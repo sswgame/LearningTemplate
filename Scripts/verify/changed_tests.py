@@ -76,6 +76,8 @@ SINGLE_SCENARIO_TIMEOUT_SECONDS = int(read_script_time_limit("_singleScenarioCte
 CTEST_LIST_TIMEOUT_SECONDS = read_script_time_limit("_ctestListSeconds")   # `ctest --show-only` — 항목만 읽는다
 # 단위 실행의 기준 파일 없음(`SnapshotMissing`)은 시나리오와 같은 이름으로 적는다 — 표의 한 칸이 "기록했으니 보고 커밋할 것" 을 뜻한다.
 UNIT_KIND_ALIAS = {"SnapshotMissing": "MissingBaseline"}
+# 단위 케이스 선언의 인자(본문 `{` 앞까지): `SW_TEST_CASE` · `_STEPPED` · `_F` · `_EACH`. 인자에 `{` 가 들면 꺼짐을 못 보고 그 TU 를 고른다(도는 쪽으로 틀린다).
+TEST_CASE_HEAD = re.compile(r"\bSW_TEST_CASE\w*\s*\(([^{;]*)")
 ROW_BACKEND = re.compile(r"^\[(?:백엔드 )?([^\]]+)\]")   # 시나리오 줄 까닭의 머리 — `[백엔드 vk]` · `[전제]` · `[dx11,vk]`
 
 
@@ -178,12 +180,19 @@ def describe_change(list_file: Sequence[ChangedFile]) -> str:
     return "새것" if any(changed.status == "A" for changed in list_file) else "바뀐 것"
 
 
-def select_unit_tests(list_changed: Sequence[ChangedFile], map_reach: Mapping[str, Reach],
+def is_disabled_only(path: str, read_text: Callable[[str], str]) -> bool:
+    """케이스가 모두 `._disabledReason` 을 단 테스트 TU(벤치). `--test-run-disabled` 없이는 아무것도 돌지 않아, 고르면 실행이 NO_TESTS 로 진다."""
+    list_head = TEST_CASE_HEAD.findall(read_text(path))
+    return bool(list_head) and all("_disabledReason" in head for head in list_head)
+
+
+def select_unit_tests(list_changed: Sequence[ChangedFile], map_reach: Mapping[str, Reach], read_text: Callable[[str], str],
                       limit: int = DEPENDENT_TEST_LIMIT) -> tuple[dict[str, list[ChangedFile]], DependentSelection]:
     """
     단위 실행의 `--test-source` 항목(모듈 폴더 꼴 `Source/…`, TestRunner 가 케이스 파일 경로에서 찾는 글) → 그 항목을 고른 바뀐 파일.
     바뀐 테스트 TU 와 바뀐 스냅숏의 폴더(TestRunner 가 케이스 파일 옆 `Snapshots/` 에 둔다)는 그대로 돈다. 바뀐 소스에 닿는 테스트 TU(@p map_reach,
     `affected_unit_tests.find_dependent_tests`)는 가까운 차례로 @p limit 개까지 돈다. 에디터 케이스(`/Editor/`)는 `App --test` 에 등록되지 않아 빼고 `UnitTests.Editor` 가 돈다.
+    케이스가 모두 꺼진 TU(`is_disabled_only`, 저장소 기준 경로를 @p read_text 로 읽는다)는 고르지 않는다.
     """
     map_changed_file = {changed.path: changed for changed in list_changed}
     map_source: dict[str, list[ChangedFile]] = {}
@@ -192,9 +201,10 @@ def select_unit_tests(list_changed: Sequence[ChangedFile], map_reach: Mapping[st
             continue
         if "/Snapshots/" in changed.path:
             map_source.setdefault(to_source_form(changed.path).split("/Snapshots/")[0] + "/", []).append(changed)
-        elif changed.path.endswith(".cpp"):
+        elif changed.path.endswith(".cpp") and not is_disabled_only(changed.path, read_text):
             map_source.setdefault(to_source_form(changed.path), []).append(changed)
-    map_unit_reach = {to_source_form(unit): reach for unit, reach in map_reach.items() if "/Editor/" not in unit}
+    map_unit_reach = {to_source_form(unit): reach for unit, reach in map_reach.items()
+                      if "/Editor/" not in unit and not is_disabled_only(unit, read_text)}
     selection = select_nearest(list(map_source), {unit: reach.rank for unit, reach in map_unit_reach.items()}, limit)
     for unit in selection.dependent[:selection.limit]:
         map_source[unit] = [map_changed_file[map_unit_reach[unit].origin]]
@@ -247,10 +257,13 @@ class UnitScope:
 
 def select_unit_scope(project_root: Path, list_changed: Sequence[ChangedFile]) -> UnitScope:
     """@p list_changed 가 (헤더 · 짝 .cpp 를 거쳐서라도) 닿는 단위 테스트 TU 와 에디터 단위 테스트를 돌게 하는 파일을 고른다."""
+    def read_text(path: str) -> str:
+        return (project_root / path).read_text(encoding="utf-8", errors="replace")
+
     map_test_reach = find_dependent_tests([changed.path for changed in list_changed], make_include_index(project_root), project_root)
-    map_folder, selection = select_unit_tests(list_changed, map_test_reach)
+    map_folder, selection = select_unit_tests(list_changed, map_test_reach, read_text)
     map_changed_file = {changed.path: changed for changed in list_changed}
-    list_editor_file = select_editor_files(list_changed, lambda path: (project_root / path).read_text(encoding="utf-8", errors="replace"))
+    list_editor_file = select_editor_files(list_changed, read_text)
     # 바뀐 소스가 에디터 테스트 TU 에 닿아도 에디터 단위 테스트를 돈다(그 케이스는 `App --test` 에 없다)
     list_editor_file += [changed for changed in dict.fromkeys(map_changed_file[reach.origin] for unit, reach in map_test_reach.items() if "/Editor/" in unit)
                          if changed not in list_editor_file]

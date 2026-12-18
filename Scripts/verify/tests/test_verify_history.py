@@ -48,14 +48,22 @@ class VerifyHistoryTest(unittest.TestCase):
                                                                              ("M", "Content/game/new/automation/c.scenario.xml")], list_moved
         # 닿음(`affected_unit_tests.find_dependent_tests`)은 포함 관계로 센다 — 여기서는 그 결과를 손으로 준다
         map_reach = {"Test/Unit/Engine/Bar/TestBar.cpp": Reach(2, "Source/Engine/Bar/Deep/Bar.cpp", False), "Test/Unit/Engine/Baz/TestBaz.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False),
-                     "Test/Unit/Editor/Panel/TestPanel2.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False)}
-        map_folder, unit_selection = select_unit_tests(list_changed, map_reach)
+                     "Test/Unit/Editor/Panel/TestPanel2.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False),
+                     "Test/Unit/Engine/Foo/TestFooBench.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False)}
+        # 케이스가 모두 꺼진 벤치 TU 는 `--test-run-disabled` 없이 아무것도 돌지 않아(NO_TESTS) 바뀌어도 · 닿아도 고르지 않는다. 하나라도 켜진 TU 는 고른다.
+        bench_case = 'SW_TEST_CASE( FooBench, Cost, ._tags = "bench", ._disabledReason = "bench" )\n{\n}\n'
+        map_text = {"Test/Unit/Engine/Foo/TestFooBench.cpp": bench_case, "Test/Unit/Engine/Foo/TestFooMixed.cpp": bench_case + "SW_TEST_CASE( FooMixed, Runs )\n{\n}\n"}
+        list_changed += parse_name_status("M\tTest/Unit/Engine/Foo/TestFooBench.cpp\nM\tTest/Unit/Engine/Foo/TestFooMixed.cpp\n")
+        def read_text(path: str) -> str:
+            return map_text.get(path, "SW_TEST_CASE( S, N )\n{\n}\n")
+
+        map_folder, unit_selection = select_unit_tests(list_changed, map_reach, read_text)
         assert sorted(map_folder) == ["Source/Engine/Bar/TestBar.cpp", "Source/Engine/Baz/TestBaz.cpp", "Source/Engine/Foo/", "Source/Engine/Foo/TestFoo.cpp",
-                                      "Source/Game/Framework/Kits/Feature/Inv/TestInv.cpp"], map_folder   # 에디터 케이스는 빠진다
+                                      "Source/Engine/Foo/TestFooMixed.cpp", "Source/Game/Framework/Kits/Feature/Inv/TestInv.cpp"], map_folder   # 에디터 케이스는 빠진다
         assert unit_selection.dependent == ["Source/Engine/Baz/TestBaz.cpp", "Source/Engine/Bar/TestBar.cpp"], "가까운 차례"
         assert [changed.path for changed in map_folder["Source/Engine/Bar/TestBar.cpp"]] == ["Source/Engine/Bar/Deep/Bar.cpp"], "닿게 한 바뀐 파일"
         assert map_folder["Source/Engine/Foo/"][0].path.endswith(".txt"), "스냅숏은 케이스 파일 옆 폴더"
-        _, limited = select_unit_tests(list_changed, map_reach, limit=1)
+        _, limited = select_unit_tests(list_changed, map_reach, read_text, limit=1)
         assert limited.count_dropped() == 1 and limited.list_run()[-1] == "Source/Engine/Baz/TestBaz.cpp", limited
 
         # 골든의 시나리오는 메타의 `scenario` 칸이다(파일 이름 앞머리 `game.g.old` · `game.g.old.view` 로 짐작하지 않는다)
@@ -125,7 +133,7 @@ class VerifyHistoryTest(unittest.TestCase):
         by_item = {run.item: run for run in make_unit_runs(list_item, map_folder, Path("O"))}
         assert sorted(by_item) == ["UnitTests", "UnitTests.Rpg"], by_item   # 거르개 항목은 빠지고, 온라인 키트는 바뀐 폴더가 없다
         assert sorted(read_value(by_item["UnitTests"].command, "test-source").split(",")) == ["Source/Engine/Bar/TestBar.cpp", "Source/Engine/Baz/TestBaz.cpp",
-                                                                                              "Source/Engine/Foo/", "Source/Engine/Foo/TestFoo.cpp"]
+                                                                                              "Source/Engine/Foo/", "Source/Engine/Foo/TestFoo.cpp", "Source/Engine/Foo/TestFooMixed.cpp"]
         assert read_value(by_item["UnitTests.Rpg"].command, "test-source") == "Source/Game/Framework/Kits/Feature/Inv/TestInv.cpp", "게임 항목은 제 폴더 아래 것만"
         unit_command = by_item["UnitTests"].command
         assert "--record-missing-snapshots" in unit_command and f"--test-report={Path('O') / 'UnitTests.json'}" in unit_command
