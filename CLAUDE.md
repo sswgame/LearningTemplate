@@ -41,6 +41,7 @@
 | 외부 API(RHI 백엔드 · Android · 웹) | `source-driven-development`. 그 판의 공식 문서를 먼저 찾는다 |
 | 성능 · 온라인 · 전수 이전 · 병합 전 읽기 · 영역 점검 | `performance-optimization`(측정 먼저) · `security-and-hardening`(온라인 서버 · HTTP · 로그인 · 영수증은 반드시) · `deprecation-and-migration` · `code-review-and-quality`(독립 검토는 에이전트 `code-reviewer`) |
 | 이전 세션에서 다뤘나 | `git log --grep` · `git log -S`(커밋 본문의 원인 · 조치 · 결과). 찾은 것은 코드와 대조한 뒤에만 쓴다 |
+| 설치한 플러그인(모두 쓴다, 사용자 결정 2026-12-18) | `superpowers` 스킬은 맞는 일이 있을 때 부른다(결함은 `systematic-debugging`, 완료 보고 전 `verification-before-completion`). `feature-dev` · `code-simplifier` 에이전트는 작업 종류 표의 종류로 띄운다. C++ 정의 · 참조는 `LSP`(clangd)도 쓴다. 규칙 문서는 `claude-md-management` 로 점검한다. 어긋나면 이 문서가 앞선다 |
 
 스킬끼리, 또는 스킬과 이 문서가 어긋나면 이 문서 → `docs/agents` → 스킬 차례로 따르고, 어긋난 줄은 그 자리에서 고친다. 같은 일의 절차는 스킬 하나에만 둔다.
 
