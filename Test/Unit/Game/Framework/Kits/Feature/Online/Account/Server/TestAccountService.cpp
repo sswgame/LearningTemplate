@@ -189,14 +189,6 @@ namespace
     /** @brief 몸을 만듭니다. */
     struct AccountServiceTestUtil
     {
-        static BitWriter makeJunk( int32 byteCount )
-        {
-            const vector<uint8> listByte( static_cast<size_t>( byteCount ), uint8( 0xFF ) );
-            BitWriter           writer;
-            writer.writeBytes( listByte.data(), byteCount );
-            return writer;
-        }
-
         /** @brief 정상 로그인 몸입니다. */
         static BitWriter makeLogin( string_view name )
         {
@@ -277,7 +269,7 @@ SW_TEST_CASE( AccountServiceTest, MalformedBodiesAreRefused )
     for ( const uint16 method : { AccountMethod::Register::kID, AccountMethod::Login::kID, AccountMethod::GuestLogin::kID, AccountMethod::PlatformLogin::kID, AccountMethod::Resume::kID } )
     {
         SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( client, method, BitWriter{} )._errorCode );
-        SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( client, method, AccountServiceTestUtil::makeJunk( 32 ) )._errorCode );
+        SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( client, method, test::makeJunkBody( 32 ) )._errorCode );
     }
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeTruncatedLogin( "alice_01", 12 ) )._errorCode );
     SW_EXPECT_EQUAL( pendingBefore, rig._loginLogic.getPendingCount() );
@@ -313,7 +305,7 @@ SW_TEST_CASE( AccountServiceTest, SessionMethodsCheckTheirBodies )
 
     for ( const uint16 method : { AccountMethod::LinkCredential::kID, AccountMethod::LinkPlatform::kID, AccountMethod::UnlinkPlatform::kID, AccountMethod::IssueGameTicket::kID } )
     {
-        SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( client, method, AccountServiceTestUtil::makeJunk( 16 ) )._errorCode );
+        SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( client, method, test::makeJunkBody( 16 ) )._errorCode );
     }
     (void)rig.getAccount( client ).issueGameTicket( "" );
     SW_EXPECT_TRUE( rig.take( client )._result.hasError( OnlineError::kInvalidRequest ) );

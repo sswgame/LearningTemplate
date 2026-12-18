@@ -16,9 +16,10 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
-#include "Unit/Engine/Scene/SceneSettingsFixture.h"
 #include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Object/GameObject/GameObjectTestCount.h"
+#include "Unit/Engine/Scene/SceneSettingsFixture.h"
 
 #include <limits>
 
@@ -64,18 +65,7 @@ namespace
             return test::ScopedScratchDomain::makeID( "shop.scene.xml" ).str();
         }
 
-        static uint32 countNamed( GameObjectManager& objects, const utf8* pName )
-        {
-            objects.processDeferredDestruction();
-            vector<GameObject*> listObject;
-            objects.findGameObjectsByBaseName( pName, listObject );
-            uint32 count = 0;
-            for ( const GameObject* pObject : listObject )
-            {
-                count += pObject->isPendingDestroy() ? 0u : 1u;
-            }
-            return count;
-        }
+        static uint32 countNamed( GameObjectManager& objects, const utf8* pName ) { return test::GameObjectTestCount::countLiveNamed( objects, pName ); }
 
         static float3 worldPosition( GameObjectManager& objects, const utf8* pName )
         {

@@ -22,10 +22,11 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Object/Component/StateHashTestComponent.h"
+#include "Unit/Engine/Object/GameObject/GameObjectTestCount.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
-#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestSceneStreaming )
 
@@ -114,19 +115,7 @@ namespace
             SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
         }
 
-        /** @brief 이름이 @p pName 인(번호 붙은 겹침 포함) 살아 있는 오브젝트 수입니다 — 같은 씬 오브젝트가 두 번 서면 2 다. */
-        static uint32 countNamed( GameObjectManager& objects, const utf8* pName )
-        {
-            objects.processDeferredDestruction();
-            vector<GameObject*> listObject;
-            objects.findGameObjectsByBaseName( pName, listObject );
-            uint32 count = 0;
-            for ( const GameObject* pObject : listObject )
-            {
-                count += pObject->isPendingDestroy() ? 0u : 1u;
-            }
-            return count;
-        }
+        static uint32 countNamed( GameObjectManager& objects, const utf8* pName ) { return test::GameObjectTestCount::countLiveNamed( objects, pName ); }
     };
     using Util = SceneStreamingTestUtil;
 

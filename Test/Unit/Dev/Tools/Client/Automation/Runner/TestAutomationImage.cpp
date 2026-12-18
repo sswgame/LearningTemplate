@@ -9,6 +9,7 @@
 #include "Engine/Graphics/RHI/RHISurfaceTransform.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Client/Automation/Runner/AutomationTestImage.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationImage )
 
@@ -18,16 +19,6 @@ namespace
 {
     struct AutomationImageMetricTestUtil
     {
-        /** @brief 화소의 세 채널이 모두 @p value 인 그림입니다. */
-        static AutomationImage makeImage( uint32 width, uint32 height, uint8 value )
-        {
-            AutomationImage image;
-            image._width  = width;
-            image._height = height;
-            image._listRGB.assign( static_cast<size_t>( width ) * height * 3u, value );
-            return image;
-        }
-
         static vector<uint8> makePpmBytes( string_view header, size_t pixelByteCount )
         {
             vector<uint8> listByte( header.begin(), header.end() );
@@ -57,7 +48,7 @@ namespace
 /** @brief [AutomationImageMetricTest] 쓴 PPM 을 그대로 읽는다 */
 SW_TEST_CASE( AutomationImageMetricTest, PpmRoundTrip )
 {
-    AutomationImage source = Util::makeImage( 2, 3, 0 );
+    AutomationImage source = test::AutomationTestImage::makeFilled( 2, 3, 0 );
     for ( size_t byteIndex = 0; byteIndex < source._listRGB.size(); ++byteIndex )
     {
         source._listRGB[byteIndex] = static_cast<uint8>( byteIndex * 10u );
@@ -83,7 +74,7 @@ SW_TEST_CASE( AutomationImageMetricTest, UnrotateRestoresTheLogicalImage )
 {
     const auto makeColumnOrRow = []( uint32 width, uint32 height, uint8 first, uint8 second )
     {
-        AutomationImage image            = Util::makeImage( width, height, 0 );
+        AutomationImage image            = test::AutomationTestImage::makeFilled( width, height, 0 );
         Util::getPixel( image, 0, 0 )[0] = first;
         if ( width > 1 )
             Util::getPixel( image, 1, 0 )[0] = second;
@@ -108,7 +99,7 @@ SW_TEST_CASE( AutomationImageMetricTest, UnrotateRestoresTheLogicalImage )
 SW_TEST_CASE( AutomationImageMetricTest, EveryTruncatedLengthIsRejected )
 {
     vector<uint8> listByte;
-    AutomationImage::encodePpm( Util::makeImage( 2, 2, 7 ), listByte );
+    AutomationImage::encodePpm( test::AutomationTestImage::makeFilled( 2, 2, 7 ), listByte );
     for ( size_t length = 0; length < listByte.size(); ++length )
     {
         Util::expectParseFails( vector<uint8>( listByte.begin(), listByte.begin() + static_cast<ptrdiff_t>( length ) ) );
@@ -186,7 +177,7 @@ SW_TEST_CASE( AutomationImageMetricTest, LoadPpmFromFile )
 {
     SW_EXPECT_LOG( "File.NotFound" );
     vector<uint8> listByte;
-    AutomationImage::encodePpm( Util::makeImage( 1, 1, 9 ), listByte );
+    AutomationImage::encodePpm( test::AutomationTestImage::makeFilled( 1, 1, 9 ), listByte );
     const AbsolutePath path = test::makeScratchPath( "image.ppm" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, listByte.data(), listByte.size() ).has_value() );
 
@@ -245,7 +236,7 @@ SW_TEST_CASE( AutomationImageMetricTest, RegionParsing )
 /** @brief [AutomationImageMetricTest] 골든 폭보다 작은 영역은 화소 그대로다 — 영역의 위치가 맞는다 */
 SW_TEST_CASE( AutomationImageMetricTest, ReduceSmallRegionKeepsPixels )
 {
-    AutomationImage image            = Util::makeImage( 4, 2, 0 );
+    AutomationImage image            = test::AutomationTestImage::makeFilled( 4, 2, 0 );
     Util::getPixel( image, 2, 1 )[0] = 100;
     Util::getPixel( image, 3, 1 )[1] = 200;
 
@@ -264,7 +255,7 @@ SW_TEST_CASE( AutomationImageMetricTest, ReduceSmallRegionKeepsPixels )
 SW_TEST_CASE( AutomationImageMetricTest, ReduceWideRegionAverages )
 {
     const uint32    sourceWidth = AutomationImage::kGoldenMaxWidth * 2u;
-    AutomationImage image       = Util::makeImage( sourceWidth, 4, 0 );
+    AutomationImage image       = test::AutomationTestImage::makeFilled( sourceWidth, 4, 0 );
     // 첫 2 × 2 상자의 빨강 합이 3 이다 — 평균 0.75 는 1 로 반올림한다.
     Util::getPixel( image, 0, 0 )[0] = 1;
     Util::getPixel( image, 1, 0 )[0] = 1;
@@ -289,7 +280,7 @@ SW_TEST_CASE( AutomationImageMetricTest, ReduceWideRegionAverages )
 /** @brief [AutomationImageMetricTest] 아주 납작한 영역도 세로는 한 줄 남는다(0 줄로 나누지 않는다) */
 SW_TEST_CASE( AutomationImageMetricTest, ReduceKeepsAtLeastOneRow )
 {
-    const AutomationImage           image   = Util::makeImage( 1000, 1, 50 );
+    const AutomationImage           image   = test::AutomationTestImage::makeFilled( 1000, 1, 50 );
     const expected<AutomationImage> reduced = AutomationImage::reduce( image, AutomationImageRegion{}, AutomationImage::kGoldenMaxWidth );
     SW_REQUIRE_TRUE( reduced.has_value() );
     SW_EXPECT_EQUAL( AutomationImage::kGoldenMaxWidth, reduced->_width );
@@ -300,8 +291,8 @@ SW_TEST_CASE( AutomationImageMetricTest, ReduceKeepsAtLeastOneRow )
 /** @brief [AutomationImageMetricTest] 화소마다 번갈아 밝기가 다른 무늬(빗방울 링 같은 고주파)는 골든 크기로 줄이면 평균이 같아 사라지고, 원본 폭으로는 남는다(`fullResolution`) */
 SW_TEST_CASE( AutomationImageMetricTest, FullResolutionKeepsHighFrequencyDetail )
 {
-    AutomationImage flat    = Util::makeImage( 640, 4, 100 );
-    AutomationImage pattern = Util::makeImage( 640, 4, 100 );
+    AutomationImage flat    = test::AutomationTestImage::makeFilled( 640, 4, 100 );
+    AutomationImage pattern = test::AutomationTestImage::makeFilled( 640, 4, 100 );
     for ( uint32 y = 0; y < 4; ++y )
     {
         for ( uint32 x = 0; x < 640; ++x )
@@ -324,7 +315,7 @@ SW_TEST_CASE( AutomationImageMetricTest, FullResolutionKeepsHighFrequencyDetail 
 /** @brief [AutomationImageMetricTest] 화소 하나도 덮지 않는 영역과 빈 그림은 이유와 함께 거절한다 */
 SW_TEST_CASE( AutomationImageMetricTest, ReduceRejectsEmptyCoverage )
 {
-    const AutomationImage image = Util::makeImage( 10, 10, 0 );
+    const AutomationImage image = test::AutomationTestImage::makeFilled( 10, 10, 0 );
     AutomationImageRegion tiny;
     tiny._x1                                    = 0.02f;
     tiny._y1                                    = 0.02f;
@@ -340,11 +331,11 @@ SW_TEST_CASE( AutomationImageMetricTest, ReduceRejectsEmptyCoverage )
 /** @brief [AutomationImageMetricTest] 크기가 다르면 비교하지 않고 다시 뜨라는 이유를 낸다(가로 · 세로 어느 쪽이든) */
 SW_TEST_CASE( AutomationImageMetricTest, CompareRejectsDifferentSizes )
 {
-    const expected<AutomationImageDifference> wider = AutomationImage::compare( Util::makeImage( 2, 2, 0 ), Util::makeImage( 3, 2, 0 ), Util::kMeasure );
+    const expected<AutomationImageDifference> wider = AutomationImage::compare( test::AutomationTestImage::makeFilled( 2, 2, 0 ), test::AutomationTestImage::makeFilled( 3, 2, 0 ), Util::kMeasure );
     SW_REQUIRE_FALSE( wider.has_value() );
     SW_EXPECT_TRUE( wider.error().detail().find( "2x2" ) != string_view::npos );
     SW_EXPECT_TRUE( wider.error().detail().find( "3x2" ) != string_view::npos );
-    const expected<AutomationImageDifference> taller = AutomationImage::compare( Util::makeImage( 2, 2, 0 ), Util::makeImage( 2, 3, 0 ), Util::kMeasure );
+    const expected<AutomationImageDifference> taller = AutomationImage::compare( test::AutomationTestImage::makeFilled( 2, 2, 0 ), test::AutomationTestImage::makeFilled( 2, 3, 0 ), Util::kMeasure );
     SW_REQUIRE_FALSE( taller.has_value() );
     SW_EXPECT_TRUE( taller.error().detail().find( "2x3" ) != string_view::npos );
 }
@@ -352,7 +343,7 @@ SW_TEST_CASE( AutomationImageMetricTest, CompareRejectsDifferentSizes )
 /** @brief [AutomationImageMetricTest] 같은 그림은 차이가 0 이고 빈 그림끼리도 0 이다(0 으로 나누지 않는다) */
 SW_TEST_CASE( AutomationImageMetricTest, CompareIdenticalImages )
 {
-    const expected<AutomationImageDifference> same = AutomationImage::compare( Util::makeImage( 4, 4, 33 ), Util::makeImage( 4, 4, 33 ), Util::kMeasure );
+    const expected<AutomationImageDifference> same = AutomationImage::compare( test::AutomationTestImage::makeFilled( 4, 4, 33 ), test::AutomationTestImage::makeFilled( 4, 4, 33 ), Util::kMeasure );
     SW_REQUIRE_TRUE( same.has_value() );
     SW_EXPECT_NEAR( 0.0, same->_differingFraction, 0.0 );
     SW_EXPECT_NEAR( 0.0, same->_meanDistance, 0.0 );
@@ -365,7 +356,7 @@ SW_TEST_CASE( AutomationImageMetricTest, CompareIdenticalImages )
 /** @brief [AutomationImageMetricTest] "다른 화소" 의 경계 — 세 채널 차의 합이 하한 미만이면 세지 않고 하한부터 센다. 평균 거리는 모두 더한다 */
 SW_TEST_CASE( AutomationImageMetricTest, CompareDifferingThreshold )
 {
-    const AutomationImage golden = Util::makeImage( 2, 1, 100 );
+    const AutomationImage golden = test::AutomationTestImage::makeFilled( 2, 1, 100 );
     const uint32          limit  = Util::kMeasure._differingMinDistance;
 
     AutomationImage below                                     = golden;
@@ -386,7 +377,7 @@ SW_TEST_CASE( AutomationImageMetricTest, CompareDifferingThreshold )
     SW_EXPECT_NEAR( static_cast<float64>( limit ) / ( 2.0 * 765.0 ), spreadDifference->_meanDistance, 0.0000001 );
 
     // 가장 먼 값 — 평균 거리는 1 이다.
-    const expected<AutomationImageDifference> farthest = AutomationImage::compare( Util::makeImage( 1, 1, 0 ), Util::makeImage( 1, 1, 255 ), Util::kMeasure );
+    const expected<AutomationImageDifference> farthest = AutomationImage::compare( test::AutomationTestImage::makeFilled( 1, 1, 0 ), test::AutomationTestImage::makeFilled( 1, 1, 255 ), Util::kMeasure );
     SW_REQUIRE_TRUE( farthest.has_value() );
     SW_EXPECT_NEAR( 1.0, farthest->_differingFraction, 0.0 );
     SW_EXPECT_NEAR( 1.0, farthest->_meanDistance, 0.0 );
@@ -396,7 +387,7 @@ SW_TEST_CASE( AutomationImageMetricTest, CompareDifferingThreshold )
 /** @brief [AutomationImageMetricTest] 깊은 화소 덩어리는 4 이웃으로 잇는다 — 대각선은 다른 덩어리이고, 가장 큰 덩어리의 화소 수를 낸다 */
 SW_TEST_CASE( AutomationImageMetricTest, CompareLargestDeepRegion )
 {
-    const AutomationImage golden = Util::makeImage( 6, 4, 0 );
+    const AutomationImage golden = test::AutomationTestImage::makeFilled( 6, 4, 0 );
     AutomationImage       actual = golden;
     // 가로 셋이 이어진 덩어리 + 대각선으로만 닿은 화소 하나 + 얕은(깊은 문턱 아래) 화소 하나
     for ( uint32 x = 0; x < 3; ++x )

@@ -333,6 +333,15 @@ namespace sw::test
             }
         }
     }
+
+    /** @brief 0xFF 바이트 @p byteCount 개로 된 요청 몸입니다. 키트 서비스가 읽지 못하는 몸을 거절하는지 볼 때 맨 요청으로 보낸다. */
+    inline BitWriter makeJunkBody( int32 byteCount )
+    {
+        const vector<uint8> listByte( static_cast<size_t>( byteCount ), uint8( 0xFF ) );
+        BitWriter           writer;
+        writer.writeBytes( listByte.data(), byteCount );
+        return writer;
+    }
 } // namespace sw::test
 
 namespace sw::test

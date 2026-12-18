@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Graph/BlendSpace.h"
@@ -64,15 +65,6 @@ namespace
                 total += weight;
             }
             return total;
-        }
-
-        /** @brief 고정 시드 xorshift 입니다(실행마다 같은 세트). */
-        static uint32 nextRandom( uint32& inoutState )
-        {
-            inoutState ^= inoutState << 13;
-            inoutState ^= inoutState >> 17;
-            inoutState ^= inoutState << 5;
-            return inoutState;
         }
 
         static int64 toInteger( float32 value ) { return static_cast<int64>( value ); }
@@ -188,18 +180,18 @@ SW_TEST_CASE( BlendSpaceTest, TwoAxisSampleWeightIsOneOnSample )
  */
 SW_TEST_CASE( BlendSpaceTest, TwoAxisRandomSetsCoverHullAndAreDelaunay )
 {
-    uint32 state = 0x2545F491u;
+    DeterministicRandom32 random{ 0x2545F491u };
     for ( uint32 setIndex = 0; setIndex < 200; ++setIndex )
     {
         const bool               bCoarse     = ( setIndex % 3u ) == 0; // 셋에 하나는 8 칸 격자 — 원 위 네 점 · 한 줄 테두리가 잦다
         const uint32             step        = bCoarse ? 8u : 1u;
-        const uint32             sampleCount = 3u + Util::nextRandom( state ) % 22u;
+        const uint32             sampleCount = 3u + random.nextUint() % 22u;
         vector<float2>           listPosition;
         vector<BlendSpaceSample> listSample;
         for ( uint32 attempt = 0; attempt < sampleCount * 4u && listPosition.size() < sampleCount; ++attempt )
         {
             const uint32 cells = static_cast<uint32>( Util::kRandomGrid ) / step + 1u;
-            const float2 position{ static_cast<float32>( ( Util::nextRandom( state ) % cells ) * step ), static_cast<float32>( ( Util::nextRandom( state ) % cells ) * step ) };
+            const float2 position{ static_cast<float32>( ( random.nextUint() % cells ) * step ), static_cast<float32>( ( random.nextUint() % cells ) * step ) };
             if ( VectorUtil::contains( listPosition, position ) )
                 continue;
             listPosition.push_back( position );
@@ -231,7 +223,7 @@ SW_TEST_CASE( BlendSpaceTest, TwoAxisRandomSetsCoverHullAndAreDelaunay )
         vector<float32> listWeight;
         for ( uint32 probe = 0; probe < 16; ++probe )
         {
-            const float2 parameter{ static_cast<float32>( Util::nextRandom( state ) % 6400u ) * 0.01f, static_cast<float32>( Util::nextRandom( state ) % 6400u ) * 0.01f };
+            const float2 parameter{ static_cast<float32>( random.nextUint() % 6400u ) * 0.01f, static_cast<float32>( random.nextUint() % 6400u ) * 0.01f };
             space.computeSampleWeights( parameter, listWeight );
             SW_EXPECT_TRUE( Util::countActive( listWeight ) <= 3u );
             SW_EXPECT_NEAR( 1.0f, Util::sum( listWeight ), 1.0e-5f );

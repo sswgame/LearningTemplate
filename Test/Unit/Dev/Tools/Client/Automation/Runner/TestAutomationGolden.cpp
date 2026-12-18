@@ -11,6 +11,7 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Client/Automation/Runner/AutomationTestImage.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationGolden )
 
@@ -26,15 +27,6 @@ namespace
         static constexpr string_view              kPolicyText =
             R"({ "_measure": { "_differingMinDistance": 12, "_deepMinDistance": 96 }, "_limits": { "_maxDifferingFraction": 0.01, "_maxMeanDistance": 0.005, "_maxDeepRegionPixels": 16 }, "_nearLimitRatio": 0.5, "_advanceDrawnFrames": 16 })";
 
-        static AutomationImage makeImage( uint32 width, uint32 height, uint8 value )
-        {
-            AutomationImage image;
-            image._width  = width;
-            image._height = height;
-            image._listRGB.assign( static_cast<size_t>( width ) * height * 3u, value );
-            return image;
-        }
-
         static GoldenResult compareAgainstGolden( const AutomationImage& actual, const AutomationImage& golden )
         {
             const expected<AutomationImageDifference> difference = AutomationImage::compare( actual, golden, kMeasure );
@@ -48,7 +40,7 @@ namespace
 /** @brief [AutomationGoldenTest] 넓고 얕은 차이(모든 화소가 1 씩 — 디더 · 반올림)는 통과하고, 작고 깊은 덩어리(전체의 0.3 % 인 마젠타 5×5)는 비율 문턱 아래여도 진다 */
 SW_TEST_CASE( AutomationGoldenTest, WideShallowPassesNarrowDeepFails )
 {
-    const AutomationImage golden = Util::makeImage( 160, 60, 100 );
+    const AutomationImage golden = test::AutomationTestImage::makeFilled( 160, 60, 100 );
 
     AutomationImage shallow = golden;
     for ( size_t byteIndex = 0; byteIndex < shallow._listRGB.size(); ++byteIndex )

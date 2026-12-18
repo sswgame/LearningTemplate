@@ -361,14 +361,6 @@ namespace
     /** @brief 답을 살핍니다. */
     struct TradeServiceTestUtil
     {
-        static BitWriter makeJunk( int32 byteCount )
-        {
-            const vector<uint8> listByte( static_cast<size_t>( byteCount ), uint8( 0xFF ) );
-            BitWriter           writer;
-            writer.writeBytes( listByte.data(), byteCount );
-            return writer;
-        }
-
         /** @brief 잔액 목록에서 자산의 값입니다. 없으면 비어 있습니다. */
         static optional<int64> findBalance( const vector<TradeBalance>& listBalance, string_view assetID )
         {
@@ -420,7 +412,7 @@ SW_TEST_CASE( TradeServiceTest, MalformedBodiesAreRefused )
     for ( const uint16 method : { TradeMethod::Invite::kID, TradeMethod::Respond::kID, TradeMethod::SetOffer::kID, TradeMethod::Lock::kID, TradeMethod::Confirm::kID, TradeMethod::Cancel::kID } )
     {
         SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( kBobSlot, method, BitWriter{} )._errorCode );
-        SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( kBobSlot, method, TradeServiceTestUtil::makeJunk( 24 ) )._errorCode );
+        SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( kBobSlot, method, test::makeJunkBody( 24 ) )._errorCode );
     }
     TradeIDRequest idRequest;
     idRequest._tradeID = tradeID;
@@ -677,7 +669,7 @@ SW_TEST_CASE( TradeServiceTest, FeatureFlagBlocksRequests )
     TradeInviteRequest request;
     request._peerDisplayName = "carol";
     SW_EXPECT_EQUAL( OnlineError::kFeatureDisabled, rig.send( kBobSlot, TradeMethod::Invite::kID, request )._errorCode );
-    SW_EXPECT_EQUAL( OnlineError::kFeatureDisabled, rig.sendRaw( kBobSlot, TradeMethod::Lock::kID, TradeServiceTestUtil::makeJunk( 4 ) )._errorCode ); // 몸을 읽기 전에 막는다
+    SW_EXPECT_EQUAL( OnlineError::kFeatureDisabled, rig.sendRaw( kBobSlot, TradeMethod::Lock::kID, test::makeJunkBody( 4 ) )._errorCode ); // 몸을 읽기 전에 막는다
     SW_EXPECT_EQUAL( 1, rig._tradeLogic.getOpenTradeCount() );
 }
 

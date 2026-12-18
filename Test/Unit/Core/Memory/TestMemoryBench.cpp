@@ -3,6 +3,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBackend.h"
 #include "Core/Time/MonotonicClock.h"
@@ -37,14 +38,6 @@ namespace
         static constexpr uint32 kOpsPerThread = 100000;
         static constexpr uint32 kLiveCount    = 1000;
 
-        static uint64 nextRandom( uint64& inoutState )
-        {
-            inoutState ^= inoutState << 13;
-            inoutState ^= inoutState >> 7;
-            inoutState ^= inoutState << 17;
-            return inoutState;
-        }
-
         /** @brief 스레드 하나의 몫을 돕니다. @p listBlock 은 다른 스레드에 넘길 블록(OtherThread)을 받는 칸입니다. */
         static void runShare( FreeShape shape, size_t size, uint64 seed, vector<void*>& listBlock )
         {
@@ -70,10 +63,10 @@ namespace
             {
                 pBlock = MemoryBackend::allocate( size );
             }
-            uint64 state = seed;
+            DeterministicRandom64 random{ seed };
             for ( uint32 op = 0; op < kOpsPerThread; ++op )
             {
-                void*& pSlot = listLive[nextRandom( state ) % kLiveCount];
+                void*& pSlot = listLive[random.nextUint64() % kLiveCount];
                 MemoryBackend::free( pSlot );
                 pSlot = MemoryBackend::allocate( size );
             }
