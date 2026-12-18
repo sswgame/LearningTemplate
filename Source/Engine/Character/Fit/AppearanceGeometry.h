@@ -183,8 +183,6 @@ namespace sw
     {
         /** @brief 길이 1 로 만든 사본입니다. 길이가 거의 0 이면 @p fallback 입니다. */
         static float3 makeUnitOr( const float3& value, const float3& fallback );
-        /** @brief 이동, 회전, 스케일로 변환 행렬을 만듭니다(행 벡터이므로 스케일, 회전, 이동 순서입니다). */
-        static float4x4 makeTransform( const float3& translation, const quaternion& rotation, const float3& scale );
         /** @brief 두 변환을 섞습니다. 이동과 스케일은 선형 보간이고, 회전은 짧은 쪽 구면 보간입니다. */
         static float4x4 blendTransforms( const float4x4& from, const float4x4& to, float32 weight );
         /** @brief 삼각형 위에서 @p point 에 가장 가까운 점의 무게중심 좌표를 구합니다(@p outU 는 두 번째 가중치, @p outV 는 세 번째 가중치입니다). */

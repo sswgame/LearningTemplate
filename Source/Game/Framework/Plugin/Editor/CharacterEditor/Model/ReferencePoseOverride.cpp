@@ -244,7 +244,7 @@ namespace sw
                 rotation = boneOverride._rotation;
             if ( ( boneOverride._fieldMask & BoneOverride::kScaleBit ) != 0 )
                 scale = boneOverride._scale;
-            local = CharacterGeometryUtil::makeTransform( translation, rotation, scale );
+            local = float4x4::makeTrs( translation, rotation, scale );
         }
         inoutBones.computeModelTransforms();
     }

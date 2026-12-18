@@ -69,7 +69,7 @@ namespace sw
         friend struct AssetTypeLoader;
 
     public:
-        /** @brief 이 데이터 종류입니다(등록은 `SurfaceState.cpp` 의 캐시 등록 줄이 로더를 더한다). 타입 있는 참조 `AssetRef<SurfaceChannelTable>` 는 경로 규칙으로 가른다. */
+        /** @brief 이 데이터 종류입니다(등록은 `CharacterSurfaceState.cpp` 의 캐시 등록 줄이 로더를 더한다). 타입 있는 참조 `AssetRef<SurfaceChannelTable>` 는 경로 규칙으로 가른다. */
         static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "surfacechannels", AssetPathRule{ {}, {}, ".surfacechannels.xml" }, {} );
 
         /** @brief XML 텍스트에서 읽습니다(기존 내용은 비웁니다). 모르는 속성이나 원소, 겹친 이름은 오류입니다. */
@@ -91,7 +91,7 @@ namespace sw
     };
 
     /**
-     * @brief 표면 채널 표를 경로마다 한 벌 나눠 줍니다("surfacechannels", 인스턴스화는 `SurfaceState.cpp`). 다시 읽으면 새 판을 넣습니다(멤버로 쥐는 쪽은 `SharedAssetRef` 로 새 판을 본다).
+     * @brief 표면 채널 표를 경로마다 한 벌 나눠 줍니다("surfacechannels", 인스턴스화는 `CharacterSurfaceState.cpp`). 다시 읽으면 새 판을 넣습니다(멤버로 쥐는 쪽은 `SharedAssetRef` 로 새 판을 본다).
      * @details 캐릭터마다 엔진 기본 채널 표를 다시 읽지 않는다. 표면 상태(`CharacterSurfaceState`)는 만들 때 표를 복사해 든다(영역 × 채널 값의 배치가 표 순서다).
      */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, SurfaceChannelTable );

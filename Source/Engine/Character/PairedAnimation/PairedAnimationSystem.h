@@ -3,7 +3,7 @@
  * @brief 씬의 페어드 애니메이션 세션을 들고 프레임마다 갱신하는 프레임 시스템입니다(`ISceneFrameSystem`, 키 `PairedAnimation`).
  * @details `FrameSystems` 단계(게임 스레드, 컴포넌트 틱 · 애니메이션 평가 앞)에서 돈다 — 세션은 다른 오브젝트의 애니메이터를 바꾸므로 틱 워커에서
  *          돌 수 없고, 평가보다 먼저 이번 프레임의 결정(진입 · 정렬 · 공유 알림)을 끝내야 한다. 참가자는 한 번에 한 세션에만 있다(`ParticipantBusy`).
- *          `PairedAnimationComponent` 가 플레이 시작에 붙이고(`acquire`), 마지막 컴포넌트가 끝나면 뗀다(엔진 모듈 타입이라 핫 리로드와 상관없다).
+ *          `PairedAnimationComponent` 가 플레이 시작에 붙이고(`getOrCreate` · `registerUser`), 마지막 컴포넌트가 끝나면 뗀다(엔진 모듈 타입이라 핫 리로드와 상관없다).
  *          끝난 세션(`Finished` · `Aborted`)은 그 프레임 동안 조회되고 다음 갱신 앞에서 빠진다.
  *          네트워크 클라이언트는 서버가 정한 id 와 상태(`PairedAnimationSessionSnapshot`)로 `restoreSession` 을 불러 세션을 이어 받는다.
  */

@@ -120,7 +120,7 @@ namespace sw
 {
     float4x4 SocketDef::makeLocalTransform() const
     {
-        return CharacterGeometryUtil::makeTransform( _translation, _rotation, _scale );
+        return float4x4::makeTrs( _translation, _rotation, _scale );
     }
 } // namespace sw
 

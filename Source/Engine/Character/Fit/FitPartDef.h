@@ -63,7 +63,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 피팅 부품 파일 루트(`<FitPart layer profile>`)의 칸입니다. */
+    /** @brief 피팅 부품 파일 루트(`<PartFit layer profile>`)의 칸입니다. */
     REFLECT()
     struct SW_API FitPartRootParams
     {

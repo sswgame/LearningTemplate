@@ -129,7 +129,7 @@ namespace sw
             float3     translation;
             (void)local.decomposeLossy( scale, rotation, translation );
             scale = float3::multiply( scale, entry._scale );
-            local = CharacterGeometryUtil::makeTransform( translation + entry._offset, rotation * makeRotation( entry ), scale );
+            local = float4x4::makeTrs( translation + entry._offset, rotation * makeRotation( entry ), scale );
         }
         inoutBones.computeModelTransforms();
     }

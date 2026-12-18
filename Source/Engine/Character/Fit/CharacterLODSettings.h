@@ -77,7 +77,6 @@ namespace sw
         [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& context );
 
     public:
-        // 조립한 캐릭터 메시의 LOD 만들기입니다(전부 static). */
         /**
          * @brief @p inoutMesh 에 표의 단계를 만들어 겁니다(`Mesh::setLODs`). 구간이 없으면 메시 전체가 구간 하나인 것처럼 단순화합니다.
          * @details 단계는 LOD 0 에서 따로 단순화한다(앞 단계에서 이어 줄이지 않는다). 구간 경계 · 열린 가장자리는 잠근다(`meshopt_SimplifyLockBorder`) — 옷과 몸 사이 틈이 벌어지지 않게.

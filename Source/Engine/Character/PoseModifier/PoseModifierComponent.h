@@ -98,7 +98,7 @@ namespace sw
         /** @brief 리그 에셋 경로를 바꾸고 다시 묶습니다. */
         void          setRigPath( string_view path );
         const string& getRigPath() const { return _rigPath.path(); }
-        /** @brief 리그를 런타임에 정합니다(저장되지 않으며, 테스트와 절차 생성에 씁니다). */
+        /** @brief 리그를 런타임에 정합니다(저장되지 않으며, 절차 생성에 씁니다). */
         void setRigAsset( shared_ptr<const RigAsset> asset );
         /** @brief 자기 유닛의 소켓 에셋 경로입니다(`*.sockets.xml`, 소켓 대상이 쓴다). */
         void setSocketSetPath( string_view path );
@@ -215,9 +215,9 @@ namespace sw
         void releaseDependencies();
         /** @brief 이름의 유닛(명시 → 자식 → 매니저)입니다. */
         SkeletalMeshComponent* findUnitByName( const hashed_string& skeletalMeshName, shared_ptr<const SocketSet>* pOutSockets ) const;
-        /** @brief 이름의 명시 연결입니다. 없으면 nullptr 입니다. */
         /** @brief 리그에 자기 유닛의 소켓을 이름으로 찾는 대상이 있으면 true 입니다(소켓 출처가 올 때까지 묶기를 미룬다 — `linkRig`). */
-        bool                       needsSockets() const;
+        bool needsSockets() const;
+        /** @brief 이름의 명시 연결입니다. 없으면 nullptr 입니다. */
         const SkeletalMeshBinding* findUnitBinding( const hashed_string& skeletalMeshName ) const;
         /** @brief 이름의 오브젝트(명시 → 매니저)입니다. */
         GameObject* findObjectByName( const hashed_string& objectName ) const;

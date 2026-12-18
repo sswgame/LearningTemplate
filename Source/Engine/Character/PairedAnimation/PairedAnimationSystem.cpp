@@ -2,6 +2,7 @@
 
 #include "Engine/Character/PairedAnimation/PairedAnimationSystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
@@ -10,10 +11,6 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-
-namespace sw
-{
-} // namespace sw
 
 namespace sw
 {
@@ -49,16 +46,8 @@ namespace sw
     void PairedAnimationSystem::runMain( GameObjectManager& manager, GameSeconds deltaTime )
     {
         // 지난 프레임에 끝난 세션은 그 프레임 동안 조회됐다. 이제 뺀다.
-        size_t keptCount = 0;
-        for ( size_t sessionIndex = 0; sessionIndex < _listSession.size(); ++sessionIndex )
-        {
-            if ( _listSession[sessionIndex]->isPlaying() == false )
-                continue;
-            if ( keptCount != sessionIndex )
-                _listSession[keptCount] = std::move( _listSession[sessionIndex] );
-            ++keptCount;
-        }
-        _listSession.resize( keptCount );
+        VectorUtil::removeIf( _listSession, []( const unique_ptr<PairedAnimationSession>& session )
+        { return session->isPlaying() == false; } );
         for ( unique_ptr<PairedAnimationSession>& session : _listSession )
         {
             session->update( manager, deltaTime.count() );
@@ -183,13 +172,8 @@ namespace sw
 
     void PairedAnimationSystem::dropSession( uint32 sessionID )
     {
-        for ( size_t sessionIndex = 0; sessionIndex < _listSession.size(); ++sessionIndex )
-        {
-            if ( _listSession[sessionIndex]->getID() != sessionID )
-                continue;
-            _listSession.erase( _listSession.begin() + static_cast<ptrdiff_t>( sessionIndex ) );
-            return;
-        }
+        VectorUtil::removeIf( _listSession, [sessionID]( const unique_ptr<PairedAnimationSession>& session )
+        { return session->getID() == sessionID; } );
     }
 
     void PairedAnimationSystem::collectRoleObjects( uint32 sessionID, const GameObjectManager& manager, vector<GameObjectHandle>& outListRoleObject ) const
@@ -246,12 +230,10 @@ namespace sw
 
     const PairedAnimationSession* PairedAnimationSystem::findSession( uint32 sessionID ) const
     {
-        for ( const unique_ptr<PairedAnimationSession>& session : _listSession )
-        {
-            if ( session->getID() == sessionID )
-                return session.get();
-        }
-        return nullptr;
+        const unique_ptr<PairedAnimationSession>* pFound =
+            VectorUtil::findIf( _listSession, [sessionID]( const unique_ptr<PairedAnimationSession>& session )
+        { return session->getID() == sessionID; } );
+        return pFound != nullptr ? pFound->get() : nullptr;
     }
 
     bool PairedAnimationSystem::isParticipant( const TComponentHandle<SkeletalAnimatorComponent>& animator ) const
