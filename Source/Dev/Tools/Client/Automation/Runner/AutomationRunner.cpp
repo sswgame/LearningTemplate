@@ -141,8 +141,7 @@ namespace sw
             /** @brief @p step 의 `watch` 가 렌더 결과를 따르는 감시 값(`AutomationReadSource::Render`)이면 true 입니다. 감시 값이 없거나 등록이 없는 이름(그 단계가 따로 진다)은 false 입니다. */
             static bool usesRenderWatch( const AutomationStep& step )
             {
-                const string*                      pWatch        = step.findAttribute( "watch" );
-                const AutomationWatchRegistration* pRegistration = pWatch != nullptr ? AutomationWatchRegistry::find( *pWatch ) : nullptr;
+                const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findForStep( step );
                 return pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Render;
             }
 
@@ -1214,8 +1213,7 @@ namespace sw
     bool AutomationRunner::canWaitWithoutDrawing( const AutomationStep& step ) const
     {
         using Internal                                   = AutomationRunnerInternal;
-        const string*                      pWatch        = step.findAttribute( "watch" );
-        const AutomationWatchRegistration* pRegistration = pWatch != nullptr ? AutomationWatchRegistry::find( *pWatch ) : nullptr;
+        const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findForStep( step );
         const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Simulation;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
         const bool bWallClockOrLoad = FrameTimeMode::current().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load._bDeclared;

@@ -441,7 +441,7 @@ namespace sw
             return;
         }
         // 읽기가 통과했으니 등록이 있다. 측정값 표지를 줄에 실어 부모(백엔드별 실행)가 등록을 찾지 않고 가른다
-        const AutomationWatchRegistration*       pRegistration = AutomationWatchRegistry::find( *step.findAttribute( "watch" ) );
+        const AutomationWatchRegistration*       pRegistration = AutomationWatchRegistry::findForStep( step );
         const utf8*                              pTag          = pRegistration != nullptr && pRegistration->_bMeasured ? AutomationWatchRegistration::kMeasuredRecordTag : "";
         StringBuilder<constant::buffer::kMax256> line;
         line.appendFormat( "frame %# %#%# = %#", context.getFrameIndex(), message, pTag, AutomationStepArgsUtil::makeValueText( value ) );

@@ -62,8 +62,7 @@ namespace sw
                     outName = step._kind;
                     return StableStep::Wait;
                 }
-                const string*                      pWatch      = pRegistration->isWaitOnly() ? step.findAttribute( "watch" ) : nullptr;
-                const AutomationWatchRegistration* pWatchEntry = pWatch != nullptr ? AutomationWatchRegistry::find( *pWatch ) : nullptr;
+                const AutomationWatchRegistration* pWatchEntry = pRegistration->isWaitOnly() ? AutomationWatchRegistry::findForStep( step ) : nullptr;
                 if ( pWatchEntry != nullptr && pWatchEntry->_bRenderStableOrder )
                 {
                     StringBuilder<constant::buffer::kMax128> name;

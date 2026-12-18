@@ -277,7 +277,7 @@ namespace sw
                 if ( comparison.has_value() == false )
                     return comparison;
                 // 바깥 일을 따르는 값(`SW_AUTOMATION_WALL_WATCH`)은 벽시계로만 기다린다 — 프레임은 실시간보다 빨리 돌아 시한이 몇 초인지 정하지 못한다.
-                const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( *step.findAttribute( "watch" ) );
+                const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findForStep( step );
                 if ( pRegistration->_bWallClock && timeout->_bWallSeconds == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "this watch follows work outside the engine frame - wait for it with timeoutWall", pRegistration->_pName } );
                 return {};
