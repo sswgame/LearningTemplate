@@ -614,10 +614,10 @@ namespace sw
         for ( size_t index = 0; index < pascalName.size(); ++index )
         {
             const utf8 ch             = pascalName[index];
-            const bool bUpperChar     = 'A' <= ch && ch <= 'Z';
-            const bool bPreviousLower = index > 0 && ( ( 'a' <= pascalName[index - 1] && pascalName[index - 1] <= 'z' ) || ( '0' <= pascalName[index - 1] && pascalName[index - 1] <= '9' ) );
-            const bool bPreviousUpper = index > 0 && 'A' <= pascalName[index - 1] && pascalName[index - 1] <= 'Z';
-            const bool bNextLower     = index + 1 < pascalName.size() && 'a' <= pascalName[index + 1] && pascalName[index + 1] <= 'z';
+            const bool bUpperChar     = CharUtil::isUpper( ch );
+            const bool bPreviousLower = index > 0 && ( CharUtil::isLower( pascalName[index - 1] ) || CharUtil::isDigit( pascalName[index - 1] ) );
+            const bool bPreviousUpper = index > 0 && CharUtil::isUpper( pascalName[index - 1] );
+            const bool bNextLower     = index + 1 < pascalName.size() && CharUtil::isLower( pascalName[index + 1] );
             const bool bWordStart     = bUpperChar && ( bPreviousLower || ( bPreviousUpper && bNextLower ) ); // `HTTPMethod` 의 M 은 대문자 줄의 끝이자 새 낱말이다
             if ( bWordStart )
                 result.push_back( '_' );

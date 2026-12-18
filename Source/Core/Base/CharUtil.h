@@ -125,14 +125,14 @@ namespace sw
         template <typename CharT>
         [[nodiscard]] static constexpr CharT toLower( const CharT ch ) noexcept
         {
-            return ( CharT( 'A' ) <= ch && ch <= CharT( 'Z' ) ) ? static_cast<CharT>( ch + ( CharT( 'a' ) - CharT( 'A' ) ) ) : ch;
+            return isUpper( ch ) ? static_cast<CharT>( ch + ( CharT( 'a' ) - CharT( 'A' ) ) ) : ch;
         }
 
         /** @brief ASCII 소문자를 대문자로 바꿉니다. 그 밖의 글자는 그대로입니다. */
         template <typename CharT>
         [[nodiscard]] static constexpr CharT toUpper( const CharT ch ) noexcept
         {
-            return ( CharT( 'a' ) <= ch && ch <= CharT( 'z' ) ) ? static_cast<CharT>( ch - ( CharT( 'a' ) - CharT( 'A' ) ) ) : ch;
+            return isLower( ch ) ? static_cast<CharT>( ch - ( CharT( 'a' ) - CharT( 'A' ) ) ) : ch;
         }
 
         /**
@@ -153,7 +153,7 @@ namespace sw
         /** @brief 글자 하나(`0`~`9` · `a`~`f` · `A`~`F`)를 0~15 로 읽습니다. 그 밖의 글자면 false 입니다. */
         [[nodiscard]] static constexpr bool tryParseHexDigit( utf8 digit, uint32& outValue ) noexcept
         {
-            if ( '0' <= digit && digit <= '9' )
+            if ( isDigit( digit ) )
             {
                 outValue = static_cast<uint32>( digit - '0' );
                 return true;
