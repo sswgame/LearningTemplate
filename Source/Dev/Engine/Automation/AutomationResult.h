@@ -34,6 +34,12 @@ namespace sw
         Count,        ///< 결과 수(종료 코드 표 크기)
     };
 
+    /** @brief 진 결과가 아닌가(통과 · 건너뜀)입니다. HUD 색 · 세션 판정 · `AutomationRunResult::isFailure` 가 같은 규칙을 쓴다. */
+    [[nodiscard]] constexpr bool isPassedOrSkipped( AutomationResult result )
+    {
+        return result == AutomationResult::Passed || result == AutomationResult::Skipped;
+    }
+
     /**
      * @brief 진 시나리오의 실패 종류입니다 — 끝 줄 · 보고 · 부모 요약이 "무엇으로 졌는가" 를 이 이름으로 가른다(`chain stage 3/9 Failed (x): GoldenMismatch - …`).
      * @details 결과(`AutomationResult`)는 종료 코드의 단위라 거칠다 — 같은 `Failed` 가 단언 · 골든 · 기준 없음을 함께 담았다. 종류가 결과를 정한다(`AutomationRunResult::failed`).
@@ -121,7 +127,7 @@ namespace sw
 
         AutomationResult getResult() const { return _result; }
         /** @brief 진 판정이면 true 입니다(통과 · 건너뜀이 아니다). 종류(`getFailureKind`)는 이때만 뜻이 있다. */
-        bool                  isFailure() const { return _result != AutomationResult::Passed && _result != AutomationResult::Skipped; }
+        bool                  isFailure() const { return isPassedOrSkipped( _result ) == false; }
         AutomationFailureKind getFailureKind() const { return _kind; }
         /** @brief 까닭 한 줄입니다(통과면 빈 글). */
         const string& getReason() const { return _reason; }

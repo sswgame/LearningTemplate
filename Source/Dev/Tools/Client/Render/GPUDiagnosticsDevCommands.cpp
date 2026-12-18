@@ -181,7 +181,7 @@ namespace sw
                     for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
                     {
                         const TransientAttachmentPool::Attachment attachment = pool.find( output._attachment );
-                        const bool                                bScannable = attachment._texture != nullptr && attachment._srv != kInvalidDescriptorIndex && GPUNanCheck::isScannableFormat( attachment._format );
+                        const bool                                bScannable = attachment._texture != nullptr && attachment._srv != kInvalidDescriptorIndex && RHIFormatInfo::isFloatTexel( attachment._format );
                         if ( bScannable == false || VectorUtil::contains( _listScannedTexture, attachment._texture ) )
                             continue;
                         _listScannedTexture.push_back( attachment._texture );

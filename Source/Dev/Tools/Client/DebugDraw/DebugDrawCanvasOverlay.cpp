@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/DebugDraw/DebugDrawCanvasOverlay.h"
 
+#include "Core/Container/vector.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 
@@ -55,10 +56,8 @@ namespace sw
             {
                 if ( gv_debugDrawGameView == false || context._pViewProj == nullptr )
                     return;
-                // 펼친 선분 버퍼는 이 부름의 지역 값이다 — 개발 겹치기 한 장이라 프레임마다 잡아도 되고, 정적 재사용 버퍼(감춘 싱글턴)를 두지 않는다.
-                vector<DebugLine> listLine;
-                const uint32      paintedCount = DebugDrawCanvasOverlay::paint( engine::getSubsystem<DebugDrawQueueSubsystem>(), *context._pViewProj, context._targetSize, context._pFontSubsystem,
-                                                                                context._glyphFrameIndex, listLine, target.acquire() );
+                const uint32 paintedCount = DebugDrawCanvasOverlay::paint( engine::getSubsystem<DebugDrawQueueSubsystem>(), *context._pViewProj, context._targetSize, context._pFontSubsystem,
+                                                                           context._glyphFrameIndex, target.acquire() );
                 if ( paintedCount > 0 )
                     target.markContentChanged();
             }
@@ -82,14 +81,14 @@ namespace sw
     }
 
     uint32 DebugDrawCanvasOverlay::paint( const DebugDrawQueueSubsystem& queue, const float4x4& viewProj, const float2& targetSize, FontSubsystem* pFontSubsystem, uint64 frameIndex,
-                                          vector<DebugLine>& inoutScratchLine, CanvasDrawList& outCanvas )
+                                          CanvasDrawList& outCanvas )
     {
-        // 재사용 버퍼는 부르는 쪽이 든다(소유자 없는 정적 버퍼를 두지 않는다).
-        inoutScratchLine.clear();
-        queue.appendVisibleSegments( ViewDimension::Scene3D, inoutScratchLine ); // 게임 카메라는 3D 로 본다 — 구는 대원 셋
+        // 펼친 선분은 이 부름의 지역 값이다 — 개발 겹치기 한 장이라 프레임마다 잡아도 되고, 정적 재사용 버퍼(감춘 싱글턴)를 두지 않는다.
+        vector<DebugLine> listLine;
+        queue.appendVisibleSegments( ViewDimension::Scene3D, listLine ); // 게임 카메라는 3D 로 본다 — 구는 대원 셋
         CanvasPainter painter( outCanvas, 1.0f );
         uint32        paintedCount = 0;
-        for ( const DebugLine& line : inoutScratchLine )
+        for ( const DebugLine& line : listLine )
         {
             float2 screenFrom;
             float2 screenTo;

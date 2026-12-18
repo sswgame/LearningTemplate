@@ -38,11 +38,8 @@ namespace sw
         GPUNanCheck( const GPUNanCheck& )            = delete;
         GPUNanCheck& operator=( const GPUNanCheck& ) = delete;
 
-        /** @brief 이 실행이 NaN 감시를 요구하는지입니다 — 진단 정책(`RenderDiagnostics::get`)이 켰을 때만 참입니다. Shipping 은 늘 거짓입니다. PSO 는 이 값으로 만들어집니다. */
-        [[nodiscard]] static bool isRequested();
-
         /**
-         * @brief 카운터 버퍼(0 으로 채운 UAV 구조 버퍼)와 되읽기 고리를 만듭니다. 요구되지 않았거나 백엔드가 못 쓰면(네이티브 bindless 가 없음) 만들지 않고 true 입니다(못 쓰는 이유는 경고로 남긴다).
+         * @brief 카운터 버퍼(0 으로 채운 UAV 구조 버퍼)와 되읽기 고리를 만듭니다. 진단 정책(`RenderDiagnostics::get()._bNanCheck`)이 요구하지 않았거나 백엔드가 못 쓰면(네이티브 bindless 가 없음) 만들지 않고 true 입니다(못 쓰는 이유는 경고로 남긴다).
          * @return 요구됐고 쓸 수 있는데 만들지 못하면 false 입니다(이유는 로그).
          */
         [[nodiscard]] bool initialize( IRHIDevice* pDevice );
@@ -50,9 +47,6 @@ namespace sw
         void shutdown();
         /** @brief 감시가 켜져 PSO 와 버퍼가 갖춰졌는지입니다. */
         bool isActive() const { return _buffer.isValid(); }
-
-        /** @brief 텍스처 포맷이 NaN · Inf 를 담을 수 있는 부동소수 컬러인지입니다(감시 대상). */
-        static bool isScannableFormat( RHIFormat format );
 
         /**
          * @brief 컴퓨트 디스패치 하나를 기록합니다 — 호출하기 전에 @p texture 를 셰이더 읽기 상태로 옮겨 둔다. 이름의 슬롯이 없으면 새로 잡고, 슬롯이 모두 차면 오류를 한 번 남기고 건너뜁니다.

@@ -3,6 +3,7 @@
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
@@ -268,8 +269,7 @@ namespace sw
             return false;
         for ( const utf8 character : build )
         {
-            const bool bLetterOrDigit  = ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || ( '0' <= character && character <= '9' );
-            const bool bOtherCharacter = bLetterOrDigit == false && character != '.' && character != '_' && character != '-';
+            const bool bOtherCharacter = CharUtil::isAlphaNumeric( character ) == false && CharUtil::isAnyOf( character, "._-" ) == false;
             if ( bOtherCharacter )
                 return false;
         }

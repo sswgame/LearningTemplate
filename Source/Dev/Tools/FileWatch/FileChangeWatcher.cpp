@@ -606,11 +606,10 @@ namespace sw
                 else
                     listBatch.push_back( inoutListEvent[eventIndex] );
             }
-            const auto itWatch = std::find_if( _listWatch.begin(), _listWatch.end(), [watchID = watchID]( const WatchEntry& entry )
-            { return entry._id == watchID; } );
-            if ( itWatch == _listWatch.end() )
+            const WatchEntry* const pWatch = VectorUtil::findBy<&WatchEntry::_id>( _listWatch, watchID );
+            if ( pWatch == nullptr )
                 continue;
-            const FileChangeDelegate onMatch = itWatch->_onMatch;
+            const FileChangeDelegate onMatch = pWatch->_onMatch;
             if ( onMatch.isBound() )
                 onMatch( bAll ? inoutListEvent : listBatch );
         }
@@ -623,11 +622,8 @@ namespace sw
         // 감시가 하나도 남지 않은 루트는 감시자(핸들 · 스레드)를 내린다. 도는 훑기에는 멈추라고 알린다(일감은 잡이 함께 들고 있다).
         VectorUtil::removeIf( _listRoot, [this]( const Root& root )
         {
-            for ( const WatchEntry& entry : _listWatch )
-            {
-                if ( entry._rootID == root._id )
-                    return false;
-            }
+            if ( VectorUtil::containsBy<&WatchEntry::_rootID>( _listWatch, root._id ) )
+                return false;
             root._pScan->_bCancel.store( true, std::memory_order_relaxed );
             return true;
         } );
@@ -640,11 +636,7 @@ namespace sw
 
         // 접미사로 본다. `hasExtension` 은 마지막 점 뒤만 보므로 `.prefab.xml` 같은 복합
         // 접미사가 걸리지 않는다(프리팹 핫 리로드가 등록은 되는데 이벤트를 받지 못한다).
-        for ( const string& allowed : entry._listExtension )
-        {
-            if ( StringUtil::endsWith( filename, allowed, TextCase::IgnoreCase ) )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( entry._listExtension, [filename]( const string& allowed )
+        { return StringUtil::endsWith( filename, allowed, TextCase::IgnoreCase ); } );
     }
 } // namespace sw

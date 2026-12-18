@@ -2,7 +2,7 @@
  * @file EditorModuleHeadlessSession.h
  * @brief 에디터 인스턴스 없이 에디터 모듈만 올려 부르는 헤드리스 작업(임포트 · 로컬라이제이션 · 에셋 참조 검사)과 그 작업 표입니다.
  * @details 작업 하나는 표의 한 줄이다(`EditorModuleCommandlet` — 청하는 인자 · 도는 호스트 · 실행). 엔진의 `Headless` 단계에 올리는 줄(창 · RHI 없이 세우기 · 서버 거절)도
- *          같은 표에서 나온다 — 예전에는 인자 목록이 엔진 헤더(`HeadlessSubsystem.h`)와 App 의 작업 표에 두 벌이라 새 작업마다 두 곳을 고쳤고, 에디터 모듈의 인자가 배포 엔진의 공개 헤더에 있었다.
+ *          같은 표에서 나온다. 인자 목록을 두 벌 두면 새 작업마다 두 곳을 고치고, 에디터 모듈의 인자가 배포 엔진의 공개 헤더에 드러난다.
  *          개발 계층(`IHostDevLayer::runEditorModuleCommandlets`)으로 호스트가 부른다 — 배포에는 이 폴더도 그 인자(`ArgumentList.xxx` 의 `Dev`)도 없다.
  *          모듈을 올리는 길의 정의는 동적 모듈 구성에만 있다(`EditorModuleHeadlessSession.cpp`). 부르는 자리가 `build::kStaticModules` 로 갈라 정적 구성(웹 · Android 개발)에서는 버려지는 갈래다.
  */
@@ -24,7 +24,7 @@ namespace sw
     /**
      * @class EditorModuleHeadlessSession
      * @brief 헤드리스 실행 한 번에 에디터 모듈을 한 번만 올리고 끝에 내립니다(임포트 · 로컬라이제이션 · 참조 검사가 함께 쓴다).
-     * @details 예전에는 작업마다 모듈을 올리고(정적 등록 · 타입 등록 · ABI 대조) 내렸다 — `--import-textures --import-models --check-asset-refs` 한 실행이 세 번 올렸다.
+     * @details 작업마다 모듈을 올리고(정적 등록 · 타입 등록 · ABI 대조) 내리면 `--import-textures --import-models --check-asset-refs` 한 실행이 세 번 올린다.
      *          언리얼 커맨드릿이 엔진 · 모듈을 한 번 올린 뒤 일을 도는 것과 같다. 작업 표를 도는 쪽(`EditorModuleCommandlet::runRequested`)이 이 객체를 쥐고 작업에 넘긴다.
      *          정적 모듈 구성(배포 · 웹 · Android 개발)에는 에디터 모듈이 없어 아무것도 올리지 않는다(작업이 그 전에 실패로 답한다).
      */
@@ -41,8 +41,6 @@ namespace sw
         [[nodiscard]] const EditorAPI* acquireEditorAPI( const utf8* pPurpose );
         /** @brief 켜진 에디터 확장 모듈(`EditorExtension`)을 의존 순서로 올립니다(에디터 모듈 뒤 — 올린 것은 소멸이 거꾸로 내린다). 하나라도 못 올리면 false 입니다. */
         [[nodiscard]] bool loadExtensions();
-        /** @brief 이 실행에서 모듈을 올린 횟수입니다(0 또는 1 — 테스트 · 로그용). */
-        uint32 getLoadCount() const { return _loadCount; }
 
         /**
          * @brief 에디터 인스턴스 없이 에디터 모듈만 로드해 @p kind 원본을 임포트하거나 대조합니다(`App --import-textures`, `--import-models` 와 `--check-*`).
@@ -75,7 +73,6 @@ namespace sw
         vector<ModuleLibrary>   _listExtension;      ///< 올린 확장 모듈(올린 순서)
         ModuleLibrary           _editorModule;       ///< 올린 에디터 모듈(없으면 빈 값)
         EditorAPI               _api;                ///< 올린 에디터 모듈이 채운 표(`exportEditorAPI`)
-        uint32                  _loadCount;          ///< 올린 횟수
         [[maybe_unused]] uint32 _entryCallCount;     ///< 표를 받은 작업 수
         [[maybe_unused]] uint8  _bLoadAttempted : 1; ///< 올리기를 한 번 해 봤다(실패해도 다시 하지 않는다)
         [[maybe_unused]] uint8  _reserved       : 7;

@@ -1230,9 +1230,8 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackCooker.ChunkDigestProviderMissing", "Pack cook: deferred chunks need a SHA-256 provider for the chunk manifest but no INetSecurityProvider is published (GameFramework is not loaded)" );
                     return false;
                 }
-                const unordered_set<string>  setStartupChunk{ string{} };
-                vector<PackSceneEntry>       listScene = PackSceneChunkPlan::makeSceneChunks( selection._listSceneReach, mapPlacedChunk, setStartupChunk );
-                const vector<PackChunkIssue> listIssue = PackSceneChunkPlan::findUncovered( selection._listSceneReach, mapPlacedChunk, setStartupChunk, listScene );
+                vector<PackSceneEntry>       listScene = PackSceneChunkPlan::makeSceneChunks( selection._listSceneReach, mapPlacedChunk );
+                const vector<PackChunkIssue> listIssue = PackSceneChunkPlan::findUncovered( selection._listSceneReach, mapPlacedChunk, listScene );
                 for ( const PackChunkIssue& gap : listIssue )
                 {
                     SW_LOG_ERROR_ID( "PackCooker.SceneChunkGap", "Pack cook: scene '%#' uses '%#' but it is in chunk '%#' - neither a startup chunk nor one the scene mounts", gap._sceneID, gap._assetID,

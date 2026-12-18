@@ -608,7 +608,7 @@ namespace sw
         {
             const string line = _pChain->describeStageEnd( stageIndex, runResult, stageName );
             // 건너뜀은 실패가 아니다 - 까닭과 등급(빌드 구성이면 Info, 환경 탓이면 Warning)은 실행기의 SKIP 줄이 이미 남겼다.
-            if ( result == AutomationResult::Passed || result == AutomationResult::Skipped )
+            if ( isPassedOrSkipped( result ) )
                 SW_LOG_INFO_ID( "AutomationSessionSubsystem.ChainStageEnded", "[Scenario] %#", line.c_str() );
             else
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.ChainStageFailed", "[Scenario] %#", line.c_str() );

@@ -290,7 +290,7 @@ namespace sw
                     writer.addLine( "scenario", status._scenarioName );
                 writer.addLineFormat( "step", "%# %#", status._stepNumber, status._stepKind.empty() ? "-" : status._stepKind.c_str() );
                 const bool bRunning = status._result == AutomationResult::Running;
-                const bool bGood    = status._result == AutomationResult::Passed || status._result == AutomationResult::Skipped;
+                const bool bGood    = isPassedOrSkipped( status._result );
                 // 진행 중의 실패는 이미 적혀 끝에서 Failed 가 된다 — 진행 중이어도 경고색이다.
                 const bool bWarn = ( bRunning == false && bGood == false ) || status._failureCount > 0;
                 writer.addLine( "state", bRunning ? "running" : getEnumName( status._result ), bWarn ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
@@ -311,7 +311,7 @@ namespace sw
                 writer.addLineFormat( "frame", "%#", status._frame );
                 if ( status._previousStageName.empty() == false )
                 {
-                    const bool                               bPreviousGood = status._previousStageResult == AutomationResult::Passed || status._previousStageResult == AutomationResult::Skipped;
+                    const bool                               bPreviousGood = isPassedOrSkipped( status._previousStageResult );
                     StringBuilder<constant::buffer::kMax256> previousBuilder;
                     previousBuilder.appendFormat( "%# %#", status._previousStageName.c_str(), getEnumName( status._previousStageResult ) );
                     if ( bPreviousGood == false && status._previousStageResultLine.empty() == false )

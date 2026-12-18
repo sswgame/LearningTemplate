@@ -41,8 +41,7 @@ SW_TEST_CASE( DebugDrawCanvasTest, PaintAddsOneQuadPerVisibleSegment )
 
     CanvasDrawList canvas;
     canvas._targetSize = float2{ 256.0f, 256.0f };
-    vector<DebugLine> listScratchLine;
-    const uint32      paintedCount  = DebugDrawCanvasOverlay::paint( queue, float4x4{}, canvas._targetSize, nullptr, 0, listScratchLine, canvas );
+    const uint32      paintedCount  = DebugDrawCanvasOverlay::paint( queue, float4x4{}, canvas._targetSize, nullptr, 0, canvas );
     const uint32      expectedCount = 1 + 3 * DebugDrawQueueSubsystem::kSphereCircleSegmentCount;
     SW_EXPECT_EQUAL( expectedCount, paintedCount );
     SW_EXPECT_EQUAL( size_t{ expectedCount }, canvas._listQuad.size() );
