@@ -60,8 +60,6 @@ namespace sw::editor
                 kRootQuarterTurns, ///< 열린 패스가 미리 돌린 스왑체인 이미지면 시계 방향 90 도 회전 수(`RHISurfaceRotation::getQuarterTurns`), 텍스처 · 보조 창은 0
                 kRootConstantCount,
             };
-            /** @brief 버퍼가 모자라면 이 배율로 키운다(창이 커지며 프레임마다 조금씩 늘 때 다시 만들기를 줄인다). */
-            static constexpr float32 kBufferGrowth = 1.5f;
             /**
              * @brief `ImTextureStatus_WantDestroy` 텍스처를 파괴하기 전에 기다릴 ImGui 프레임 수입니다.
              * @details 렌더 스레드가 그리는 스냅샷(최대 `kMaxFrameCountInFlight` 장)이 옛 아틀라스를 아직 그릴 수 있다. 파괴 연산은 그 뒤에 내고, GPU 사용은 백엔드의 해제(번호 · 텍스처)가 기다린다.
@@ -452,16 +450,12 @@ namespace sw::editor
         if ( _listWord.empty() )
             return;
         const uint32 wordCount = static_cast<uint32>( _listWord.size() );
-        if ( _wordBuffer.isValid() == false || _wordBuffer._capacityElements < wordCount )
+        // 모자라면 `ensureCapacity` 가 1.5 배로 키워 다시 만든다(창이 커지며 프레임마다 조금씩 늘 때 다시 만들기를 줄인다).
+        if ( _wordBuffer.ensureCapacity( &device, sizeof( uint32 ), wordCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
         {
-            const uint32 capacity = MathUtil::max( wordCount, static_cast<uint32>( static_cast<float32>( _wordBuffer._capacityElements ) * Internal::kBufferGrowth ) );
-            _wordBuffer.release( &device );
-            if ( _wordBuffer.ensureCapacity( &device, sizeof( uint32 ), capacity, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
-            {
-                SW_LOG_ERROR_ONCE_ID( "ImGuiRenderer.BufferFailed", "Failed to create the editor UI buffer (%# words) - the editor UI is not drawn", capacity );
-                _mapListBase.clear();
-                return;
-            }
+            SW_LOG_ERROR_ONCE_ID( "ImGuiRenderer.BufferFailed", "Failed to create the editor UI buffer (%# words) - the editor UI is not drawn", wordCount );
+            _mapListBase.clear();
+            return;
         }
         (void)_wordBuffer.upload( phase, _listWord.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
     }

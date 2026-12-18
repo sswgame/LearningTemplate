@@ -59,19 +59,6 @@ namespace sw
             /** @brief GPU 방출기의 버퍼 안 시작 위치 자리표입니다 — 자기 렌더 입력 버퍼를 0 부터 읽는다. */
             static constexpr uint32 kNoSharedBase = constant::invalid_index::kUint32;
 
-            /** @brief 입자 버퍼가 모자라면 이 배율로 키운다(입자 수가 프레임마다 조금씩 늘 때 다시 만들기를 줄인다). */
-            static constexpr float32 kParticleBufferGrowth = 1.5f;
-
-            /** @brief 프레임마다 통째로 올리는 구조 버퍼가 @p count 원소를 담게 합니다. 모자라면 `kParticleBufferGrowth` 배로 다시 만든다. 못 만들면 false 다. */
-            static bool ensureUploadBuffer( IRHIDevice& device, RHIStructuredBuffer& buffer, uint32 stride, uint32 count )
-            {
-                if ( buffer._capacityElements >= count && buffer.isValid() )
-                    return true;
-                const uint32 capacity = MathUtil::max( count, static_cast<uint32>( static_cast<float32>( buffer._capacityElements ) * kParticleBufferGrowth ) );
-                buffer.release( &device );
-                return buffer.ensureCapacity( &device, stride, capacity, RHIBufferUsage::ShaderResource, true, false, nullptr );
-            }
-
             /** @brief 방출기 하나의 그리기 기록입니다. 입자 구간은 부르는 쪽이 정했다. */
             static DrawData makeDrawData( const GPUParticleBatch& batch, uint32 particleBase, uint32 particleCount )
             {
@@ -144,7 +131,7 @@ namespace sw
         // 2) 순서 목록 — 정렬 모드가 있는 방출기의 구간들(게임 스레드가 뷰마다 만들었다). 비어도 한 칸을 올려 슬롯을 늘 건다.
         using Internal          = VFXParticleRendererInternal;
         const uint32 orderCount = MathUtil::max( 1u, static_cast<uint32>( listParticleOrder.size() ) );
-        if ( Internal::ensureUploadBuffer( device, _orderBuffer, sizeof( uint32 ), orderCount ) == false )
+        if ( _orderBuffer.ensureCapacity( &device, sizeof( uint32 ), orderCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ID( "VFXParticleRenderer.FailedCreateOrderBuffer", "Failed to create the particle order buffer (%# entries) - particles are not drawn", orderCount );
             return;
@@ -174,7 +161,7 @@ namespace sw
                 _listUploadScratch.insert( _listUploadScratch.end(), pListParticle->begin(), pListParticle->end() );
         }
         const uint32 drawCount = static_cast<uint32>( listBatch.size() );
-        if ( Internal::ensureUploadBuffer( device, _drawBuffer, sizeof( Internal::DrawData ), drawCount ) == false )
+        if ( _drawBuffer.ensureCapacity( &device, sizeof( Internal::DrawData ), drawCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ID( "VFXParticleRenderer.FailedCreateDrawBuffer", "Failed to create the particle draw record buffer (%# emitters) - particles are not drawn", drawCount );
             return;
@@ -189,7 +176,7 @@ namespace sw
         const uint32 particleCount = static_cast<uint32>( _listUploadScratch.size() );
         if ( particleCount == 0 )
             return;
-        if ( Internal::ensureUploadBuffer( device, _particleBuffer, sizeof( GPUParticle ), particleCount ) == false )
+        if ( _particleBuffer.ensureCapacity( &device, sizeof( GPUParticle ), particleCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ID( "VFXParticleRenderer.FailedCreateParticleBuffer", "Failed to create the particle buffer (%# particles) - particles are not drawn", particleCount );
             return;
