@@ -44,13 +44,8 @@ namespace sw
             static constexpr float32   kFreeformDefaultHalfSize{ 1.0f };
             static constexpr float32   kFreeformDefaultFalloff{ 1.0f };
 
-            /** @brief 2D 빛 공통 덧칸(그림자 원천 반경 · 섞는 방식 · 뒤 원소 수)을 씁니다 — 칸의 뜻은 lighting_2d.hlsli 머리 주석의 표. */
-            static float4 makeExtra( float32 shadowSoftness, Light2DBlendStyle blendStyle, uint32 trailingCount )
-            {
-                // w 는 쿠키 아틀라스 칸 — 빛은 모른다(렌더러가 칸을 나눠 적는다, LightCookieAtlas). 칸이 없다는 값으로 둔다.
-                return float4{ MathUtil::max( shadowSoftness, 0.0f ), static_cast<float32>( static_cast<uint8>( blendStyle ) ), static_cast<float32>( trailingCount ),
-                               static_cast<float32>( shaderslot::kLightNoCookieCell ) };
-            }
+            /** @brief 셰이더가 그릴 수 있는 꼭짓점 수(3 ~ 변 상한)인지 봅니다. */
+            static bool isValidPolygon( size_t cornerCount ) { return 3 <= cornerCount && cornerCount <= shaderslot::kLight2DMaxFreeformEdges; }
 
             /** @brief 점에서 선분까지의 거리입니다. */
             static float32 computeSegmentDistance( const float2& point, const float2& start, const float2& end )
@@ -73,6 +68,45 @@ namespace sw
     } // namespace
 
     /**
+     * @class Light2DComponent
+     * @brief 그림자 · 노멀 맵 높이 · 섞는 방식을 가진 2D 빛(점 · 다각형)의 공통 부분입니다(Godot Light2D 의 자리). 바탕 빛은 이 칸이 없어 `LightComponent` 를 바로 잇는다.
+     */
+    REFLECT( Abstract, Category = "Rendering 2D", DisplayName = "Light 2D", Tooltip = "Common part of the point and freeform 2D lights", Meta = "Icon=LightPoint, IconColor=Light, Billboard" )
+    class Light2DComponent : public LightComponent
+    {
+    public:
+        REFLECT_BODY();
+        ~Light2DComponent() override = default;
+
+        void setCastShadows( bool bCastShadows ) { _bCastShadows = bCastShadows; }
+        void setNormalMapHeight( float32 height ) { _normalMapHeight = height; }
+        /** @brief 그림자 원천 반경(m)입니다. 0 이면 딱딱한 그림자, 크면 반그림자가 넓어집니다. 음수는 0 으로 자릅니다. */
+        void setShadowSoftness( float32 softness ) { _shadowSoftness = MathUtil::max( softness, 0.0f ); }
+        void setBlendStyle( Light2DBlendStyle blendStyle ) { _blendStyle = blendStyle; }
+
+    protected:
+        Light2DComponent( uint32 lightType, bool bCastShadows );
+
+        /** @brief 위치 칸 z 에 싣는 노멀 맵 높이입니다(0 이면 셰이더가 나눗셈에서 무너진다). */
+        float32 getGPUNormalMapHeight() const { return MathUtil::max( _normalMapHeight, 1e-3f ); }
+        float32 getGPUCastShadows() const { return _bCastShadows ? 1.0f : 0.0f; }
+        /** @brief 2D 빛 공통 덧칸(그림자 원천 반경 · 섞는 방식 · 뒤 원소 수)입니다 — 칸의 뜻은 lighting_2d.hlsli 머리 주석의 표. */
+        float4 makeGPUExtra( uint32 trailingCount ) const;
+
+    private:
+        PROPERTY( Category = "Light", DisplayName = "Normal Map Height", Min = 0.0, Tooltip = "How far in front of the sprite plane the light sits for normal maps",
+                  Units = m )
+        float32 _normalMapHeight{ 1.0f };
+        PROPERTY( Category = "Light", DisplayName = "Cast Shadows", Tooltip = "Shadow Caster 2D shapes block this light (seen from the light position)" )
+        uint8 _bCastShadows : 1;
+        PROPERTY( Category = "Light", DisplayName = "Shadow Softness", Min = 0.0, Tooltip = "Radius of the light source; 0 casts hard shadows, larger values widen the penumbra",
+                  Units = m )
+        float32 _shadowSoftness{ 0.0f };
+        PROPERTY( Category = "Light", DisplayName = "Blend Style", Tooltip = "How this light combines with the other 2D lights" )
+        Light2DBlendStyle _blendStyle{ Light2DBlendStyle::Additive };
+    };
+
+    /**
      * @class PointLight2DComponent
      * @brief 한 점에서 퍼지는 2D 빛입니다. 바깥 각을 줄이면 스폿(원뿔)입니다. 그림자를 켜면 2D 가림막(`ShadowCaster2DComponent`)에 가려집니다.
      * @details 유니티 Light 2D(Point · 안/바깥 반경 · 안/바깥 각 · Falloff · Normal Map Distance · Shadows), Godot PointLight2D 의 자리입니다.
@@ -80,7 +114,7 @@ namespace sw
      *          원뿔 방향은 컴포넌트의 로컬 +X 를 월드 회전으로 돌린 것입니다(2D 는 Z 축 회전).
      */
     REFLECT( Category = "Rendering 2D", DisplayName = "Point Light 2D", Tooltip = "2D point or spot light for lit sprites", Meta = "Icon=LightPoint, IconColor=Light, Billboard" )
-    class PointLight2DComponent : public LightComponent
+    class PointLight2DComponent : public Light2DComponent
     {
     public:
         REFLECT_BODY();
@@ -96,12 +130,7 @@ namespace sw
         void setRadius( float32 innerRadius, float32 outerRadius );
         void setFalloffExponent( float32 exponent ) { _falloffExponent = exponent; }
         /** @brief 원뿔의 안 · 바깥 전체 각(라디안)입니다. 2π 면 원뿔이 없습니다. */
-        void setConeAngles( float32 innerAngle, float32 outerAngle );
-        void setCastShadows( bool bCastShadows ) { _bCastShadows = bCastShadows; }
-        void setNormalMapHeight( float32 height ) { _normalMapHeight = height; }
-        /** @brief 그림자 원천 반경(m)입니다. 0 이면 딱딱한 그림자, 크면 반그림자가 넓어집니다. 음수는 0 으로 자릅니다. */
-        void    setShadowSoftness( float32 softness );
-        void    setBlendStyle( Light2DBlendStyle blendStyle ) { _blendStyle = blendStyle; }
+        void    setConeAngles( float32 innerAngle, float32 outerAngle );
         float32 getOuterRadius() const { return _outerRadius; }
         /**
          * @brief 빛 텍스처(쿠키) 경로를 정합니다. 비면 쿠키가 없습니다. 텍스처는 바깥 반경의 정사각형을 덮고 원뿔 방향(로컬 +X)이 텍스처의 +U 다(유니티 Sprite Light 2D 의 자리).
@@ -124,16 +153,6 @@ namespace sw
         Radians _innerAngle;
         PROPERTY( Category = "Light", DisplayName = "Outer Angle", Min = 0.0, Max = 360.0, Tooltip = "Cone angle where the light reaches zero; a full turn is a point light" )
         Radians _outerAngle;
-        PROPERTY( Category = "Light", DisplayName = "Normal Map Height", Min = 0.0, Tooltip = "How far in front of the sprite plane the light sits for normal maps",
-                  Units = m )
-        float32 _normalMapHeight{ 1.0f };
-        PROPERTY( Category = "Light", DisplayName = "Cast Shadows", Tooltip = "Shadow Caster 2D shapes block this light" )
-        uint8 _bCastShadows : 1;
-        PROPERTY( Category = "Light", DisplayName = "Shadow Softness", Min = 0.0, Tooltip = "Radius of the light source; 0 casts hard shadows, larger values widen the penumbra",
-                  Units = m )
-        float32 _shadowSoftness{ 0.0f };
-        PROPERTY( Category = "Light", DisplayName = "Blend Style", Tooltip = "How this light combines with the other 2D lights" )
-        Light2DBlendStyle _blendStyle{ Light2DBlendStyle::Additive };
         PROPERTY( Category = "Light", DisplayName = "Cookie Texture", Tooltip = "Texture multiplied into the light color; it covers the outer radius square, +U along the cone direction" )
         AssetRef<Texture2D> _cookieTexturePath{};
     };
@@ -146,7 +165,7 @@ namespace sw
      *          감쇠: 안은 1, 밖은 (1 − 다각형까지 거리 / 감쇠 거리)^지수(`computeAttenuation` — 셰이더 lighting_2d.hlsli 와 같은 식).
      */
     REFLECT( Category = "Rendering 2D", DisplayName = "Freeform Light 2D", Tooltip = "2D light shaped by a polygon for lit sprites", Meta = "Icon=LightPoint, IconColor=Light, Billboard" )
-    class FreeformLight2DComponent : public LightComponent
+    class FreeformLight2DComponent : public Light2DComponent
     {
     public:
         REFLECT_BODY();
@@ -167,11 +186,6 @@ namespace sw
         const vector<float2>& getPoints() const { return _listPoint; }
         /** @brief 다각형 밖에서 빛이 0 이 되는 거리(m)와 감쇠 지수입니다. */
         void setFalloff( float32 distance, float32 exponent );
-        void setCastShadows( bool bCastShadows ) { _bCastShadows = bCastShadows; }
-        void setNormalMapHeight( float32 height ) { _normalMapHeight = height; }
-        /** @brief 그림자 원천 반경(m)입니다(`PointLight2DComponent::setShadowSoftness` 와 같다). */
-        void setShadowSoftness( float32 softness );
-        void setBlendStyle( Light2DBlendStyle blendStyle ) { _blendStyle = blendStyle; }
         /** @brief 꼭짓점을 월드 XY 로 옮깁니다. */
         void computeWorldPolygon( vector<float2>& outListPoint ) const;
 
@@ -187,15 +201,6 @@ namespace sw
         float32 _falloffDistance{ Light2DComponentInternal::kFreeformDefaultFalloff };
         PROPERTY( Category = "Light", DisplayName = "Falloff Exponent", Min = 0.01, Tooltip = "1 fades linearly, larger values fade faster near the edge" )
         float32 _falloffExponent{ 1.0f };
-        PROPERTY( Category = "Light", DisplayName = "Normal Map Height", Min = 0.0, Tooltip = "How far in front of the sprite plane the light sits for normal maps",
-                  Units = m )
-        float32 _normalMapHeight{ 1.0f };
-        PROPERTY( Category = "Light", DisplayName = "Cast Shadows", Tooltip = "Shadow Caster 2D shapes block this light (seen from the component origin)" )
-        uint8 _bCastShadows : 1;
-        PROPERTY( Category = "Light", DisplayName = "Shadow Softness", Min = 0.0, Tooltip = "Radius of the light source; 0 casts hard shadows", Units = m )
-        float32 _shadowSoftness{ 0.0f };
-        PROPERTY( Category = "Light", DisplayName = "Blend Style", Tooltip = "How this light combines with the other 2D lights" )
-        Light2DBlendStyle _blendStyle{ Light2DBlendStyle::Additive };
     };
 
     /**
@@ -220,17 +225,24 @@ namespace sw
                        static_cast<uint32>( Light2DBlendStyle::Subtractive ) == shaderslot::kLight2DBlendSubtractive,
                    "Light2DBlendStyle 값은 셰이더 SW_LIGHT2D_BLEND_* 와 같아야 한다" );
 
-    PointLight2DComponent::PointLight2DComponent()
-        : LightComponent( shaderslot::kLightTypePoint2D, Light2DComponentInternal::kPointDefaultColor, Light2DComponentInternal::kPointDefaultIntensity )
-        , _innerAngle{ Radians::fromRadians( 2.0f * MathUtil::kPi ) }
-        , _outerAngle{ Radians::fromRadians( 2.0f * MathUtil::kPi ) }
-        , _bCastShadows{ SW_TRUE }
+    Light2DComponent::Light2DComponent( uint32 lightType, bool bCastShadows )
+        : LightComponent( lightType, Light2DComponentInternal::kPointDefaultColor, Light2DComponentInternal::kPointDefaultIntensity )
+        , _bCastShadows{ bCastShadows ? SW_TRUE : SW_FALSE }
     {
     }
 
-    void PointLight2DComponent::setShadowSoftness( float32 softness )
+    float4 Light2DComponent::makeGPUExtra( uint32 trailingCount ) const
     {
-        _shadowSoftness = MathUtil::max( softness, 0.0f );
+        // w 는 쿠키 아틀라스 칸 — 빛은 모른다(렌더러가 칸을 나눠 적는다, LightCookieAtlas). 칸이 없다는 값으로 둔다.
+        return float4{ MathUtil::max( _shadowSoftness, 0.0f ), static_cast<float32>( static_cast<uint8>( _blendStyle ) ), static_cast<float32>( trailingCount ),
+                       static_cast<float32>( shaderslot::kLightNoCookieCell ) };
+    }
+
+    PointLight2DComponent::PointLight2DComponent()
+        : Light2DComponent( shaderslot::kLightTypePoint2D, true )
+        , _innerAngle{ Radians::fromRadians( 2.0f * MathUtil::kPi ) }
+        , _outerAngle{ Radians::fromRadians( 2.0f * MathUtil::kPi ) }
+    {
     }
 
     float32 PointLight2DComponent::computeAttenuation( float32 distance, float32 innerRadius, float32 outerRadius, float32 exponent )
@@ -265,21 +277,20 @@ namespace sw
             direction2D = float2{ 1.0f, 0.0f };
         direction2D = direction2D.normalize();
         // 칸의 뜻은 lighting_2d.hlsli 머리 주석의 표 — z 는 2D 거리에 쓰이지 않아 노멀 맵 높이를 싣는다.
-        outLight._positionRadius = float4{ position._x, position._y, MathUtil::max( _normalMapHeight, 1e-3f ), _outerRadius };
+        outLight._positionRadius = float4{ position._x, position._y, getGPUNormalMapHeight(), _outerRadius };
         outLight._directionType  = float4{ direction2D._x, direction2D._y, _innerRadius, outLight._directionType._w };
-        outLight._params         = float4{ _bCastShadows ? 1.0f : 0.0f, Internal::computeHalfAngleCos( _outerAngle.radians() ),
-                                   Internal::computeHalfAngleCos( _innerAngle.radians() ), MathUtil::max( _falloffExponent, 1e-3f ) };
-        outLight._extra          = Internal::makeExtra( _shadowSoftness, _blendStyle, 0 );
+        outLight._params         = float4{ getGPUCastShadows(), Internal::computeHalfAngleCos( _outerAngle.radians() ), Internal::computeHalfAngleCos( _innerAngle.radians() ),
+                                   MathUtil::max( _falloffExponent, 1e-3f ) };
+        outLight._extra          = makeGPUExtra( 0 );
     }
 
     FreeformLight2DComponent::FreeformLight2DComponent()
-        : LightComponent( shaderslot::kLightTypeFreeform2D, Light2DComponentInternal::kPointDefaultColor, Light2DComponentInternal::kPointDefaultIntensity ), _listPoint{
-                                                                                                                                                                  float2{-Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
-                                                                                                                                                                  float2{ Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
-                                                                                                                                                                  float2{ Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize},
-                                                                                                                                                                  float2{-Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize}
-    },
-        _bCastShadows{ SW_FALSE }
+        : Light2DComponent( shaderslot::kLightTypeFreeform2D, false ), _listPoint{
+                                                                           float2{-Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
+                                                                           float2{ Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
+                                                                           float2{ Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize},
+                                                                           float2{-Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize}
+    }
     {
     }
 
@@ -308,8 +319,7 @@ namespace sw
 
     bool FreeformLight2DComponent::setPoints( const vector<float2>& listPoint )
     {
-        const bool bValidCount = listPoint.size() >= 3 && listPoint.size() <= shaderslot::kLight2DMaxFreeformEdges;
-        if ( bValidCount == false )
+        if ( Light2DComponentInternal::isValidPolygon( listPoint.size() ) == false )
         {
             SW_LOG_ERROR_ID( "Light2D.FreeformLight2DComponentSetPointsCornersNeeds", "FreeformLight2DComponent::setPoints: %# corners (needs 3 to %#) - the polygon is unchanged", static_cast<uint64>( listPoint.size() ), shaderslot::kLight2DMaxFreeformEdges );
             return false;
@@ -322,11 +332,6 @@ namespace sw
     {
         _falloffDistance = MathUtil::max( distance, 0.0f );
         _falloffExponent = MathUtil::max( exponent, 1e-3f );
-    }
-
-    void FreeformLight2DComponent::setShadowSoftness( float32 softness )
-    {
-        _shadowSoftness = MathUtil::max( softness, 0.0f );
     }
 
     void FreeformLight2DComponent::computeWorldPolygon( vector<float2>& outListPoint ) const
@@ -342,11 +347,10 @@ namespace sw
 
     void FreeformLight2DComponent::writeGPULightKindProperties( GPULight& outLight ) const
     {
-        using Internal = Light2DComponentInternal;
         vector<float2> listWorld;
         computeWorldPolygon( listWorld );
         // 데이터(씬 파일)가 상한을 넘는 다각형을 들고 왔으면 변을 싣지 않는다 — 셰이더 루프가 끝까지 돌지 못한다. 오류로 알린다.
-        const bool bValidPolygon = listWorld.size() >= 3 && listWorld.size() <= shaderslot::kLight2DMaxFreeformEdges;
+        const bool bValidPolygon = Light2DComponentInternal::isValidPolygon( listWorld.size() );
         if ( bValidPolygon == false )
             SW_LOG_ERROR_ID( "Light2D.FreeformLight2DComponentCornersNeedsLight", "FreeformLight2DComponent: %# corners (needs 3 to %#) - the light is not drawn", static_cast<uint64>( listWorld.size() ), shaderslot::kLight2DMaxFreeformEdges );
         const float3 origin = getLightPosition();
@@ -356,18 +360,17 @@ namespace sw
             reach = MathUtil::max( reach, ( point - float2{ origin._x, origin._y } ).getLength() );
         }
         // 칸의 뜻은 lighting_2d.hlsli 머리 주석의 표 — 반경(w)은 원점에서 빛이 닿는 가장 먼 거리다.
-        outLight._positionRadius = float4{ origin._x, origin._y, MathUtil::max( _normalMapHeight, 1e-3f ), reach + _falloffDistance };
+        outLight._positionRadius = float4{ origin._x, origin._y, getGPUNormalMapHeight(), reach + _falloffDistance };
         outLight._directionType  = float4{ 0.0f, 0.0f, _falloffDistance, outLight._directionType._w };
-        outLight._params         = float4{ _bCastShadows ? 1.0f : 0.0f, 0.0f, 0.0f, MathUtil::max( _falloffExponent, 1e-3f ) };
-        outLight._extra          = Internal::makeExtra( _shadowSoftness, _blendStyle, bValidPolygon ? static_cast<uint32>( listWorld.size() ) : 0u );
+        outLight._params         = float4{ getGPUCastShadows(), 0.0f, 0.0f, MathUtil::max( _falloffExponent, 1e-3f ) };
+        outLight._extra          = makeGPUExtra( bValidPolygon ? static_cast<uint32>( listWorld.size() ) : 0u );
     }
 
     void FreeformLight2DComponent::appendGPUTrailingElements( vector<GPULight>& inoutListLight ) const
     {
         vector<float2> listWorld;
         computeWorldPolygon( listWorld );
-        const bool bValidPolygon = listWorld.size() >= 3 && listWorld.size() <= shaderslot::kLight2DMaxFreeformEdges;
-        if ( bValidPolygon == false )
+        if ( Light2DComponentInternal::isValidPolygon( listWorld.size() ) == false )
             return; // writeGPULightKindProperties 가 변 수 0 으로 적고 오류를 남겼다
         for ( size_t index = 0; index < listWorld.size(); ++index )
         {

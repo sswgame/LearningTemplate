@@ -437,7 +437,7 @@
     "Source/Engine/UserSettings/UserSettingsVariables.cpp": {"float": 1},
     "Source/Engine/VFX/VFXCPUSimulation.cpp": {"integer": 1},
     "Source/Engine/Visual/2D/PixelPerfectCameraComponent.cpp": {"float": 2},
-    "Source/Engine/Visual/2D/PointLight2DComponent.cpp": {"float": 7},
+    "Source/Engine/Visual/2D/PointLight2DComponent.cpp": {"float": 6},
     "Source/Engine/Visual/2D/SpriteComponent.h": {"float": 1},
     "Source/Engine/Visual/2D/SpriteRenderUtil.cpp": {"hex": 1},
     "Source/Engine/Visual/Component/DirectionalLightComponent.cpp": {"float": 3},

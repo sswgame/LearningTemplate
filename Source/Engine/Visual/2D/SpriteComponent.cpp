@@ -35,12 +35,17 @@ namespace sw
     void SpriteComponent::resolveRenderAssets()
     {
         MeshComponent::resolveRenderAssets();
+        reloadClip();
+        refreshSortKey();
+    }
+
+    void SpriteComponent::reloadClip()
+    {
         refreshClip();
         validateClipLabels();
         refreshTextureInstance();
         refreshSpriteFrame();
         refreshDrawModeMesh();
-        refreshSortKey();
     }
 
     void SpriteComponent::onPropertyChanged( hashed_string propertyName )
@@ -62,11 +67,7 @@ namespace sw
         const bool                 bDrawModeMeshChanged = propertyName == s_drawMode || propertyName == s_size || propertyName == s_sliceBorder;
         if ( propertyName == s_clipPath || propertyName == s_spriteLibraryPath )
         {
-            refreshClip();
-            validateClipLabels();
-            refreshTextureInstance();
-            refreshSpriteFrame();
-            refreshDrawModeMesh();
+            reloadClip();
         }
         else if ( propertyName == s_textureName || propertyName == s_normalMapName )
         {
@@ -102,21 +103,13 @@ namespace sw
     void SpriteComponent::setClipPath( string_view path )
     {
         _clipPath = path;
-        refreshClip();
-        validateClipLabels();
-        refreshTextureInstance();
-        refreshSpriteFrame();
-        refreshDrawModeMesh();
+        reloadClip();
     }
 
     void SpriteComponent::setSpriteLibraryPath( string_view path )
     {
         _spriteLibraryPath = path;
-        refreshClip();
-        validateClipLabels();
-        refreshTextureInstance();
-        refreshSpriteFrame();
-        refreshDrawModeMesh();
+        reloadClip();
     }
 
     void SpriteComponent::setClipFrame( int32 frame )

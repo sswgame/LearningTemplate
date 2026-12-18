@@ -33,6 +33,12 @@ namespace sw
         Component::onEndPlay();
     }
 
+    void OcclusionSilhouetteComponent::onPropertyChanged( hashed_string propertyName )
+    {
+        Component::onPropertyChanged( propertyName );
+        applyToMeshes();
+    }
+
     void OcclusionSilhouetteComponent::setEnabled( bool bEnabled )
     {
         _bEnabled = bEnabled ? SW_TRUE : SW_FALSE;

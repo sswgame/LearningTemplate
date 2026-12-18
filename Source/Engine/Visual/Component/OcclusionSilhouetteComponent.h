@@ -39,6 +39,8 @@ namespace sw
 
         void onBeginPlay() override;
         void onEndPlay() override;
+        /** @brief 인스펙터 · 데이터 편집도 설정자처럼 메시에 바로 건다. */
+        void onPropertyChanged( hashed_string propertyName ) override;
 
         void                    setEnabled( bool bEnabled );
         bool                    isEnabled() const { return _bEnabled != 0; }
