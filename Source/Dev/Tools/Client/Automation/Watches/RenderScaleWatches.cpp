@@ -30,7 +30,7 @@ namespace sw
             const FrameRendererSubsystem* const pSubsystem = findFrameRendererSubsystem();
             if ( pSubsystem == nullptr )
                 return false;
-            outValue = static_cast<float64>( pSubsystem->getPacketBuilder().getLastAutoRenderScale() );
+            outValue = static_cast<float64>( pSubsystem->getPacketBuilder().getViewSetup().getLastAutoRenderScale() );
             return true;
         }
 

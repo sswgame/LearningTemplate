@@ -25,6 +25,13 @@ namespace sw
             return true;
         }
 
+        /** @brief 시작 · 끝 슬롯 쌍을 나노초 구간으로 바꿉니다. 한쪽이라도 기록되지 않았거나 끝이 시작보다 앞이면 false 입니다(엔진 프로파일러와 같은 규칙). */
+        [[nodiscard]] bool tryFindSpanNanos( const RHITimestampFrame& frame, uint32 beginSlot, uint32 endSlot, int64& outBeginNanos, int64& outEndNanos )
+        {
+            const bool bWritten = findSlotNanos( frame, beginSlot, outBeginNanos ) && findSlotNanos( frame, endSlot, outEndNanos );
+            return bWritten && outEndNanos >= outBeginNanos;
+        }
+
         /** @brief 구간을 시작 순으로 정렬합니다(패스 번호 순이 곧 시간 순은 아니다. 프레임 그래프가 앞에 선다). 패스는 열몇 개라 삽입 정렬이면 된다. */
         template <typename TSpan>
         void sortSpanByBegin( vector<TSpan>& listSpan )
@@ -130,15 +137,13 @@ namespace sw
             int64        beginNanos{ 0 };
             int64        endNanos{ 0 };
             const uint32 beginSlot = static_cast<uint32>( passIndex * 2u );
-            const bool   bWritten  = listPassSite[passIndex] != nullptr && findSlotNanos( frame, beginSlot, beginNanos ) &&
-                                  findSlotNanos( frame, beginSlot + 1u, endNanos ) && endNanos >= beginNanos;
+            const bool   bWritten  = listPassSite[passIndex] != nullptr && tryFindSpanNanos( frame, beginSlot, beginSlot + 1u, beginNanos, endNanos );
             if ( bWritten )
                 _listScratchSpan.push_back( Span{ beginNanos, endNanos, listPassSite[passIndex] } );
         }
         int64      computeBeginNanos{ 0 };
         int64      computeEndNanos{ 0 };
-        const bool bFrameGraphWritten = findSlotNanos( frame, GPUTimestampSlotLayout::kComputeBegin, computeBeginNanos ) &&
-                                        findSlotNanos( frame, GPUTimestampSlotLayout::kComputeEnd, computeEndNanos ) && computeEndNanos >= computeBeginNanos;
+        const bool bFrameGraphWritten = tryFindSpanNanos( frame, GPUTimestampSlotLayout::kComputeBegin, GPUTimestampSlotLayout::kComputeEnd, computeBeginNanos, computeEndNanos );
         if ( bFrameGraphWritten )
             _listScratchSpan.push_back( Span{ computeBeginNanos, computeEndNanos, &computeSite } );
         // 프레임 패스(컬링 · 그리드 · 스킨 …)는 프레임 그래프 구간 안의 조각이다 — 형제가 아니라 그 구간의 자식으로 낸다(형제로 내면 겹쳐 잘린다).
@@ -152,8 +157,7 @@ namespace sw
                 break;
             int64      beginNanos{ 0 };
             int64      endNanos{ 0 };
-            const bool bWritten = listFramePassSite[framePassIndex] != nullptr && findSlotNanos( frame, beginSlot, beginNanos ) &&
-                                  findSlotNanos( frame, beginSlot + 1u, endNanos ) && endNanos >= beginNanos;
+            const bool bWritten = listFramePassSite[framePassIndex] != nullptr && tryFindSpanNanos( frame, beginSlot, beginSlot + 1u, beginNanos, endNanos );
             if ( bWritten == false )
                 continue;
             vector<Span>& listQueueSpan = frame._computeQueueMask.test( beginSlot ) ? _listScratchComputeSpan : _listScratchChildSpan;

@@ -63,13 +63,6 @@ namespace sw
          * @details 디바이스가 바뀌면 GPU 컨텍스트를 새로 열고(그때 GPU 시계를 한 번 읽습니다), 읽기가 싼 시계(DX12, GL)는 몇 프레임마다 다시 맞춥니다.
          */
         void exportToExternalTimeline( IRHIDevice* pDevice, const RHITimestampFrame& frame );
-        /**
-         * @brief 패스 @p passIndex 의 `GPU.<패스>` 프로파일러 슬롯입니다. 그 슬롯의 패스 이름이 바뀌었을 때만 다시 등록합니다.
-         * @details 파이프라인을 다시 읽어 패스 구성이 바뀌어도 이름 비교로 알아챈다(슬롯마다 해시 비교 한 번).
-         */
-        uint32 getOrCreateScopeSlot( size_t passIndex, const hashed_string& passName );
-        /** @brief 프레임 패스 @p framePassIndex 의 `GPU.<프레임 패스>` 프로파일러 슬롯과 Tracy 지점입니다(`getOrCreateScopeSlot` 과 같은 규칙, 따로 둔 목록). */
-        uint32 getOrCreateFrameScopeSlot( size_t framePassIndex, const hashed_string& passName );
 
     private:
         /** @brief 패스 하나의 GPU 스코프입니다. 그 슬롯을 만든 패스 이름, 프로파일러 슬롯, 외부 프로파일러 지점을 담습니다. */
@@ -79,6 +72,13 @@ namespace sw
             const ProfileZoneSite* _pZoneSite{ nullptr }; ///< Tracy GPU 구간 이름(패스 이름이며 프로세스 수명 동안 유지되는 사본)
             uint32                 _profilerSlot{ 0xFFFFFFFFu };
         };
+
+    private:
+        /**
+         * @brief 목록 @p list 의 @p index 번째 `GPU.<패스>` 프로파일러 슬롯과 Tracy 지점(분류 @p pCategory, 줄 @p line)입니다. 그 슬롯의 패스 이름이 바뀌었을 때만 다시 등록합니다.
+         * @details 파이프라인을 다시 읽어 패스 구성이 바뀌어도 이름 비교로 알아챈다(슬롯마다 해시 비교 한 번). 패스 목록과 프레임 패스 목록이 같은 규칙을 쓴다.
+         */
+        uint32 getOrCreateSlot( vector<PassScope>& list, size_t index, const hashed_string& passName, const utf8* pCategory, uint32 line );
 
     private:
         /**

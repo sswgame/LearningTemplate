@@ -25,14 +25,16 @@ namespace sw
     {
         struct VFXParticleRendererInternal
         {
-            /** @brief 루트 상수 칸입니다. particle.hlsl 의 SwRootConstants 순서(그리기 기록 번호 · 텍스처 · 플래그 · 기록 수 · 방출기 행렬의 열 0..2)다. 크기 배율은 셰이더가 열에서 구한다. */
-            static constexpr uint32 kRootDraw          = 0;
-            static constexpr uint32 kRootTexture       = 1;
-            static constexpr uint32 kRootFlags         = 2;
-            static constexpr uint32 kRootDrawCount     = 3;
-            static constexpr uint32 kRootColumn0       = 4;
-            static constexpr uint32 kRootConstantCount = kRootColumn0 + VFXGPUSimulation::kWorldColumnWordCount;
-            static_assert( kRootConstantCount * sizeof( uint32 ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/particle.hlsl", shaderslot::cbname::kRootConstants ),
+            /** @brief 루트 상수입니다. particle.hlsl 의 SwRootConstants 배치를 그대로 옮긴다. 크기 배율은 셰이더가 열에서 구한다. */
+            struct RootConstants
+            {
+                uint32 _draw; ///< 그리기 기록 번호
+                uint32 _texture;
+                uint32 _flags;
+                uint32 _drawCount;
+                uint32 _arrWorldColumn[VFXGPUSimulation::kWorldColumnWordCount]; ///< 방출기 행렬의 열 0..2(`VFXGPUSimulation::writeWorldColumns`)
+            };
+            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/particle.hlsl", shaderslot::cbname::kRootConstants ),
                            "particle.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
             /** @brief 플래그 칸의 비트입니다(particle.hlsl 의 kParticleFlag* 와 같다). 비트 2 · 3 은 정렬, 위 비트는 순서 구간이다. */
             static constexpr uint32 kFlagAdditive  = 1u << 0;
@@ -224,11 +226,11 @@ namespace sw
                 boundParticles = particleSRV;
             }
 
-            uint32 arrRoot[Root::kRootConstantCount]{};
-            arrRoot[Root::kRootDraw]      = batchIndex;
-            arrRoot[Root::kRootDrawCount] = static_cast<uint32>( listBatch.size() );
-            arrRoot[Root::kRootFlags]     = ( batch._bAdditive == SW_TRUE ? Root::kFlagAdditive : 0u ) | ( batch._bRibbon == SW_TRUE ? Root::kFlagRibbon : 0u ) |
-                                        ( static_cast<uint32>( batch._sprite._alignment ) << kRootFlagAlignmentShift );
+            Root::RootConstants root{};
+            root._draw      = batchIndex;
+            root._drawCount = static_cast<uint32>( listBatch.size() );
+            root._flags     = ( batch._bAdditive == SW_TRUE ? Root::kFlagAdditive : 0u ) | ( batch._bRibbon == SW_TRUE ? Root::kFlagRibbon : 0u ) |
+                          ( static_cast<uint32>( batch._sprite._alignment ) << kRootFlagAlignmentShift );
             // 정렬하는 방출기는 이 뷰의 순서 구간을 싣는다(첫 칸 + 1, 0 = 순서 없음). CPU 방출기는 게임 스레드가 정렬한 목록, GPU 방출기는 컴퓨트가 이번 프레임에 쓴 버퍼다
             // (정렬 일이 기록되지 않은 GPU 방출기는 옛 칸을 읽지 않게 순서 없이 그린다).
             const bool              bHasOrder = slot._order._first != constant::invalid_index::kUint32;
@@ -240,13 +242,13 @@ namespace sw
                 boundOrder = orderSRV;
             }
             if ( bOrdered && slot._order._first <= Root::kMaxOrderFirst )
-                arrRoot[Root::kRootFlags] |= ( slot._order._first + 1u ) << kRootFlagOrderShift;
+                root._flags |= ( slot._order._first + 1u ) << kRootFlagOrderShift;
             else if ( bOrdered )
                 SW_LOG_ERROR_ONCE_ID( "VFXParticleRenderer.OrderRangeTooFar", "Particle order list is too long for the root flags (%# entries) - an emitter draws unsorted", slot._order._first );
             // 입자 구간(시작 · 수)은 그리기 기록에 있다(prepareFrame). 셰이더가 그 밖의 입자를 읽지 않는다(particle.hlsl loadParticle).
-            arrRoot[Root::kRootTexture] = Texture2D::bindMaterialTexture( cmd, srv, 0, _textures.findReady( batch._texturePath ) ); // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수
-            VFXGPUSimulation::writeWorldColumns( batch._world, arrRoot + Root::kRootColumn0 );
-            cmd.setGraphicsRootConstants( Root::kRootConstantCount, arrRoot, 0 );
+            root._texture = Texture2D::bindMaterialTexture( cmd, srv, 0, _textures.findReady( batch._texturePath ) ); // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수
+            VFXGPUSimulation::writeWorldColumns( batch._world, root._arrWorldColumn );
+            cmd.setGraphicsRootConstants( sizeof( root ) / sizeof( uint32 ), &root, 0 );
             ++drawnBatchCount;
             if ( bGPUBatch )
             {

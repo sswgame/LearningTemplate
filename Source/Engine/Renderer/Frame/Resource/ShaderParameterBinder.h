@@ -8,6 +8,7 @@
  *          `resolveSharedConstantBuffer` 가 뷰 · 프레임마다 한 번 올려 그 뷰 · 프레임의 패스가 같은 슬롯을 건다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/array.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
@@ -15,6 +16,7 @@
 
 #include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
 {
@@ -28,8 +30,6 @@ namespace sw
     class EngineConstantValues;
     class ShaderBindingLayout;
     class SharedConstantBufferTable;
-
-    enum class EngineConstantBuffer : uint8;
 } // namespace sw
 
 namespace sw
@@ -40,10 +40,16 @@ namespace sw
      */
     struct EngineConstantBufferSlots
     {
-        RHIBufferSlice    _passSlice{};
-        RHIBufferSRVIndex _passIndex{ kInvalidDescriptorIndex };
-        RHIBufferSRVIndex _viewIndex{ kInvalidDescriptorIndex };  ///< `ShaderParameterBinder::resolveSharedConstantBuffer` 가 뷰마다 한 번 올린 ViewCB
-        RHIBufferSRVIndex _frameIndex{ kInvalidDescriptorIndex }; ///< 같은 길로 프레임마다 한 번 올린 FrameCB
+        RHIBufferSlice _passSlice{};
+        /// @brief 버퍼마다 걸 슬롯 번호입니다. ViewCB · FrameCB 는 `ShaderParameterBinder::resolveSharedConstantBuffer` 가 뷰 · 프레임마다 한 번 올린 것이다. 이름 · 레지스터는 `shaderslot::kEngineConstantBuffers`.
+        EnumArray<EngineConstantBuffer, RHIBufferSRVIndex> _arrIndex{
+            makeKeyedEnumTable<EngineConstantBuffer, RHIBufferSRVIndex>( {
+                                                                          { EngineConstantBuffer::Pass, kInvalidDescriptorIndex },
+                                                                          { EngineConstantBuffer::View, kInvalidDescriptorIndex },
+                                                                          { EngineConstantBuffer::Frame, kInvalidDescriptorIndex },
+                                                                          }
+              )
+        };
     };
 
     /**

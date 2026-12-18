@@ -89,17 +89,11 @@ namespace sw
 
     void CanvasGlyphAtlasTexture::release( IRHIDevice* pDevice )
     {
-        destroyRetiredTextures( pDevice );
         for ( AtlasPage& page : _listPage )
         {
-            if ( pDevice != nullptr && page._texture != nullptr )
-            {
-                if ( page._srv != kInvalidDescriptorIndex )
-                    pDevice->unregisterBindlessTexture( page._srv );
-                pDevice->releaseHandle( page._texture );
-            }
             // 끝나지 않은 전송이 있어도 파괴할 수 있다 — 백엔드가 GPU 자원 해제를 전송 뒤로 미룬다(전송 계약 6). 티켓은 옛 장치 것이라 버린다.
-            page._texture        = nullptr;
+            if ( page._texture != nullptr )
+                retirePageTexture( page );
             page._srv            = kInvalidDescriptorIndex;
             page._registerTicket = RHITransferTicket{};
             page._bFailed        = SW_FALSE;
@@ -107,6 +101,7 @@ namespace sw
             // 거울은 남긴다 — 다음 uploadPages 가 텍스처를 다시 만들고 전체를 올린다.
             page._bWholePageDirty = page._bytes.empty() ? SW_FALSE : SW_TRUE;
         }
+        destroyRetiredTextures( pDevice );
     }
 
     void CanvasGlyphAtlasTexture::mergeUploadRegions( vector<GlyphAtlasRect>& inoutListRegion, uint32 maxRegionCount )

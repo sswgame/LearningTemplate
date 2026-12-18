@@ -772,15 +772,19 @@ namespace sw
 
         // 뷰 · 프레임 상수 버퍼는 그 뷰 · 프레임의 첫 패스가 한 번 올린 슬롯을 함께 건다. 이 패스가 이미 찾았으면(세대 · 배치가 같다) 표를 다시 묻지 않는다.
         EngineConstantBufferSlots engineBuffers{};
-        engineBuffers._passSlice  = context._passCb;
-        engineBuffers._passIndex  = context._passCbIndex;
-        engineBuffers._viewIndex  = resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::View, _state._engineCbRing.getViewTable(), context._viewCbMemo );
-        engineBuffers._frameIndex = resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::Frame, _state._engineCbRing.getFrameTable(), context._frameCbMemo );
+        engineBuffers._passSlice                            = context._passCb;
+        engineBuffers._arrIndex[EngineConstantBuffer::Pass] = context._passCbIndex;
+        engineBuffers._arrIndex[EngineConstantBuffer::View] =
+            resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::View, _state._engineCbRing.getViewTable(), context._viewCbMemo );
+        engineBuffers._arrIndex[EngineConstantBuffer::Frame] =
+            resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::Frame, _state._engineCbRing.getFrameTable(), context._frameCbMemo );
         // 셰이더가 읽는 뷰 · 프레임 버퍼를 못 걸면(배치가 칸보다 크다) 그리지 않는다 — 걸리지 않은 루트 CBV 를 읽으면 DX12 는 페이지 폴트다(바인더가 이유를 남겼다).
-        const bool bViewCbMissing  = pLayout->getEngineCbPlan( EngineConstantBuffer::View ).isEmpty() == false && engineBuffers._viewIndex == kInvalidDescriptorIndex;
-        const bool bFrameCbMissing = pLayout->getEngineCbPlan( EngineConstantBuffer::Frame ).isEmpty() == false && engineBuffers._frameIndex == kInvalidDescriptorIndex;
-        if ( bViewCbMissing || bFrameCbMissing )
-            return false;
+        for ( const EngineConstantBuffer buffer : { EngineConstantBuffer::View, EngineConstantBuffer::Frame } )
+        {
+            const bool bMissing = pLayout->getEngineCbPlan( buffer ).isEmpty() == false && engineBuffers._arrIndex[buffer] == kInvalidDescriptorIndex;
+            if ( bMissing )
+                return false;
+        }
 
         const BindlessIndexCheckSite  indexCheck{ _pDevice, context._passName };
         const BindlessIndexCheckSite* pIndexCheck = &indexCheck;

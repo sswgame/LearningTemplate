@@ -23,7 +23,7 @@ namespace sw
             const FrameRendererSubsystem* const pFrameRenderer = engine::findSubsystem<FrameRendererSubsystem>();
             if ( pFrameRenderer == nullptr )
                 return false;
-            outValue = static_cast<float64>( pFrameRenderer->getPacketBuilder().getLastHiddenViewCount() );
+            outValue = static_cast<float64>( pFrameRenderer->getPacketBuilder().getViewSetup().getLastHiddenViewCount() );
             return true;
         }
 
@@ -34,7 +34,7 @@ namespace sw
             const FrameRendererSubsystem* const pFrameRenderer = engine::findSubsystem<FrameRendererSubsystem>();
             if ( pFrameRenderer == nullptr )
                 return false;
-            outValue = static_cast<float64>( pFrameRenderer->getPacketBuilder().getLastOverflowViewCount() );
+            outValue = static_cast<float64>( pFrameRenderer->getPacketBuilder().getViewSetup().getLastOverflowViewCount() );
             return true;
         }
     } // namespace
