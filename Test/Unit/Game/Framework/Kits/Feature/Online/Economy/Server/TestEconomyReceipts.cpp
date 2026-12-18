@@ -4,7 +4,6 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Time/IClock.h"
 
 #include "Engine/Observability/MetricRegistry.h"
 
@@ -19,8 +18,6 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Steam/SteamReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
-#include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
-#include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
@@ -29,6 +26,8 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceAuditTestCount.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
@@ -52,33 +51,6 @@ namespace
         policy._receiptRedeemWindow  = Duration::fromMilliseconds( 60000 );
         return policy;
     }
-
-    /** @brief 영수증 지급 요청 창을 세는 메모리 캐시입니다(서비스 `attachCache`). 시계를 움직이지 않아 창은 케이스 동안 닫히지 않는다. */
-    struct ReceiptWindowCache
-    {
-        ManualClock         _clock;
-        MemoryCacheDatabase _data;
-        MemoryCacheStore    _store;
-        CacheStoreRouter    _router;
-
-        ReceiptWindowCache()
-            : _clock{ MonotonicMilliseconds{ 1000 } }
-            , _data{ _clock }
-            , _store{ &_data }
-            , _router{}
-        {
-            _router.initialize( _store );
-        }
-
-        ~ReceiptWindowCache() { _router.shutdown(); }
-
-        void poll()
-        {
-            while ( _router.poll() > 0 )
-            {
-            }
-        }
-    };
 
     constexpr AccountID        kBuyer = 42;
     constexpr AccountID        kOther = 43;
@@ -407,7 +379,7 @@ namespace
         FakeReceiptValidator     _validator;
         ReceiptValidatorRegistry _registry;
         MetricRegistry           _metricRegistry;
-        ReceiptWindowCache       _cache;
+        test::MemoryCacheRig     _cache; ///< 영수증 지급 요청 창을 센다(`attachCache`)
         EconomyService           _service;
         EconomyReplySink         _sink;
         EconomyServiceResult     _lastServiceResult; ///< 마지막 `call` 의 결과이다
@@ -442,7 +414,7 @@ namespace
         {
             for ( int32 round = 0; round < 4; ++round )
             {
-                _cache.poll(); // 지급 요청은 창 셈의 답을 받은 뒤에 레지스트리로 간다
+                _cache.pollUntilIdle(); // 지급 요청은 창 셈의 답을 받은 뒤에 레지스트리로 간다
                 _service.update( kNow );
                 while ( _store.pollCompletions() > 0 )
                 {
@@ -480,7 +452,7 @@ namespace
         DeliveryRecordingValidator _validator;
         ReceiptValidatorRegistry   _registry;
         MetricRegistry             _metricRegistry;
-        ReceiptWindowCache         _cache;
+        test::MemoryCacheRig       _cache;
         EconomyService             _service;
         EconomyReplySink           _sink;
         MemoryServiceStore&        _store;
@@ -516,7 +488,7 @@ namespace
         {
             for ( int32 round = 0; round < 4; ++round )
             {
-                _cache.poll();
+                _cache.pollUntilIdle();
                 _service.update( _now );
                 while ( _store.pollCompletions() > 0 )
                 {
@@ -1571,9 +1543,9 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
     settings._pReceiptRegistry              = &registry;
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
-    MetricRegistry     metricRegistry;
-    ReceiptWindowCache cache;
-    EconomyService     service{ metricRegistry };
+    MetricRegistry       metricRegistry;
+    test::MemoryCacheRig cache;
+    EconomyService       service{ metricRegistry };
     SW_REQUIRE_TRUE( service.initialize( store, settings ) );
     service.attachCache( cache._router );
 
@@ -1584,7 +1556,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     call._redeem._storeName = "hold";
     call._redeem._payload   = "r";
     service.submitCall( call, SW_DELEGATE_METHOD( EconomyService::ReplyDelegate, &EconomyReplySink::onReply, &sink ) );
-    cache.poll();
+    cache.pollUntilIdle();
     service.update( kNow );
     while ( store.pollCompletions() > 0 )
     {
@@ -1601,18 +1573,7 @@ namespace
     /** @brief 계정 @p accountID 의 영수증 지급 거절 감사 줄(`economy.redeem.denied`) 수입니다. */
     int32 countRedeemDeniedOf( MemoryServiceDatabase& database, AccountID accountID )
     {
-        vector<ServiceAuditEntry>               listEntry;
-        string                                  nextCursor;
-        StringBuilder<constant::buffer::kMax32> subjectPrefix;
-        subjectPrefix.appendFormat( "%#/", ServiceAuditLog::makeAccountInstigator( accountID ) );
-        SW_EXPECT_TRUE( ServiceAuditLog::listEntries( database, subjectPrefix.view(), "", 16, listEntry, nextCursor ) == ServiceStoreResult::Ok );
-        int32 count = 0;
-        for ( const ServiceAuditEntry& entry : listEntry )
-        {
-            if ( entry._action == "economy.redeem.denied" )
-                ++count;
-        }
-        return count;
+        return test::ServiceAuditTestCount::countAction( database, ServiceAuditLog::makeAccountInstigator( accountID ), "economy.redeem.denied" );
     }
 } // namespace
 

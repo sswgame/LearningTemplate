@@ -37,5 +37,13 @@ namespace sw::test
         {
             _router.initialize( _store );
         }
+
+        /** @brief 라우터가 넘길 답이 없을 때까지 돌립니다(답 델리게이트가 낸 다음 요청의 답까지). */
+        void pollUntilIdle()
+        {
+            while ( _router.poll() > 0 )
+            {
+            }
+        }
     };
 } // namespace sw::test

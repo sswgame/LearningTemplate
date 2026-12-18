@@ -9,6 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Time/IClock.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
@@ -68,13 +69,7 @@ namespace
 
         int32 countOf( const utf8* pReasonCode ) const
         {
-            int32 count = 0;
-            for ( const string& reasonCode : _listReasonCode )
-            {
-                if ( reasonCode == pReasonCode )
-                    ++count;
-            }
-            return count;
+            return VectorUtil::countIf( _listReasonCode, [pReasonCode]( const string& reasonCode ) { return reasonCode == pReasonCode; } );
         }
     };
 
