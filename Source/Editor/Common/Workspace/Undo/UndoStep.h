@@ -273,20 +273,18 @@ namespace sw::editor
         uint64               _heldBytes{ 0 };    ///< 코드 단계가 쥔 자료의 바이트(되돌리기 바이트 한도가 센다)
     };
 
-    template <auto TFunction, typename TSignature = decltype( TFunction )>
-    struct UndoStepFunction;
-
     /**
-     * @struct UndoStepFunction
+     * @struct UndoStepFunctionBody
      * @brief 정적 함수 `TFunction` 을 데이터 단계로 부르는 틀입니다. `make` 가 처음 쓰일 때 처리기가 표에 오른다.
+     * @details `TTakesContext` 면 함수의 첫 인자가 실행 문맥(`UndoStepContext&`)이다. 문맥은 적지 않고 실행할 때 넘긴다. @p TArgs 는 문맥을 뺀 인자다.
      */
-    template <auto TFunction, typename... TArgs>
-    struct UndoStepFunction<TFunction, void ( * )( TArgs... )>
+    template <auto TFunction, bool TTakesContext, typename... TArgs>
+    struct UndoStepFunctionBody
     {
         /** @brief 이 함수의 처리기 열쇠입니다. 이 틀의 형식 키라 함수의 정규 이름(`TFunction`)과 문맥을 받는 판인지가 든다. */
-        static constexpr uint64 getHash() { return Hash::computeTypeKey<UndoStepFunction>(); }
+        static constexpr uint64 getHash() { return Hash::computeTypeKey<UndoStepFunctionBody>(); }
 
-        /** @brief 인자를 읽어 함수를 부릅니다(문맥은 받지 않는 처리기다). */
+        /** @brief 인자를 읽어 함수를 부릅니다. */
         static bool invoke( Archive& arguments, [[maybe_unused]] UndoStepContext& context )
         {
             std::tuple<std::remove_cv_t<std::remove_reference_t<TArgs>>...> tupleArgument{};
@@ -294,7 +292,15 @@ namespace sw::editor
             { return ( readUndoArgument( arguments, value ) && ... ); }, tupleArgument );
             if ( bRead == false )
                 return false;
-            std::apply( TFunction, tupleArgument );
+            if constexpr ( TTakesContext )
+            {
+                std::apply( [&context]( auto&... value )
+                { TFunction( context, value... ); }, tupleArgument );
+            }
+            else
+            {
+                std::apply( TFunction, tupleArgument );
+            }
             return true;
         }
 
@@ -316,42 +322,18 @@ namespace sw::editor
         static inline const UndoStepRegistrar s_registrar{ getHash(), &invoke };
     };
 
-    /** @brief 첫 인자로 실행 문맥(`UndoStepContext&`)을 받는 처리기입니다 — 문맥은 적지 않고 실행할 때 넘긴다. */
+    /** @brief 함수 꼴에서 문맥 인자를 가려 `UndoStepFunctionBody` 를 고릅니다(첫 인자가 `UndoStepContext&` 인 꼴이 더 좁아 그쪽이 뽑힌다). */
+    template <auto TFunction, typename TSignature = decltype( TFunction )>
+    struct UndoStepFunction;
+
     template <auto TFunction, typename... TArgs>
-    struct UndoStepFunction<TFunction, void ( * )( UndoStepContext&, TArgs... )>
+    struct UndoStepFunction<TFunction, void ( * )( TArgs... )> : UndoStepFunctionBody<TFunction, false, TArgs...>
     {
-        /** @brief 이 함수의 처리기 열쇠입니다. 이 틀의 형식 키라 함수의 정규 이름(`TFunction`)과 문맥을 받는 판인지가 든다. */
-        static constexpr uint64 getHash() { return Hash::computeTypeKey<UndoStepFunction>(); }
+    };
 
-        /** @brief 인자를 읽어 문맥과 함께 함수를 부릅니다. */
-        static bool invoke( Archive& arguments, UndoStepContext& context )
-        {
-            std::tuple<std::remove_cv_t<std::remove_reference_t<TArgs>>...> tupleArgument{};
-            const bool                                                      bRead = std::apply( [&arguments]( auto&... value )
-            { return ( readUndoArgument( arguments, value ) && ... ); }, tupleArgument );
-            if ( bRead == false )
-                return false;
-            std::apply( [&context]( auto&... value )
-            { TFunction( context, value... ); }, tupleArgument );
-            return true;
-        }
-
-        /** @brief 인자를 바이트로 적은 단계를 만듭니다. */
-        template <typename... TValues>
-        static UndoStep make( const TValues&... values )
-        {
-            static_assert( sizeof...( TValues ) == sizeof...( TArgs ), "UndoStepFunction::make: argument count differs from the function" );
-            (void)s_registrar; // 처음 쓰일 때 표에 오른다(정적 멤버 정의가 이 줄로 인스턴스화된다)
-            Archive archive;
-            ( writeUndoArgument( archive, static_cast<const std::remove_cv_t<std::remove_reference_t<TArgs>>&>( values ) ), ... );
-            UndoStep result;
-            result._functionHash = getHash();
-            result._arguments.assign( archive.getData(), archive.getData() + archive.getSize() );
-            return result;
-        }
-
-    private:
-        static inline const UndoStepRegistrar s_registrar{ getHash(), &invoke };
+    template <auto TFunction, typename... TArgs>
+    struct UndoStepFunction<TFunction, void ( * )( UndoStepContext&, TArgs... )> : UndoStepFunctionBody<TFunction, true, TArgs...>
+    {
     };
 } // namespace sw::editor
 
