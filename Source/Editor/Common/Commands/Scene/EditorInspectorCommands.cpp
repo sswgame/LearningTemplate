@@ -27,6 +27,7 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneObjectReference.h"
 #include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Serialization/Inherit/DataInheritance.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -166,12 +167,12 @@ namespace sw::editor
         if ( pOldPrefab == nullptr || pOldPrefab->makeBaseState( oldBaseState ) == false )
             oldBaseState.clear();
 
-        // 형식은 경로가 정한다(`.prefab.json` 에는 JSON). 프리팹 경로가 아니면 쓰지 않는다.
+        // 프리팹 원본 경로(`.prefab.xml`)가 아니면 쓰지 않는다.
         PrefabAsset asset;
         asset.setFromGameObject( pObject );
         // 변형은 변형으로 남는다 — 전체 상태로 쓰면 부모와의 연결이 끊긴다(유니티 Apply 도 Variant 를 Variant 로 저장한다).
         if ( bHadFile )
-            asset.setBasePath( PrefabAsset::readBasePathFromSource( oldFileText ) );
+            asset.setBasePath( DataInheritance::findBasePath( oldFileText ) );
         const AssetWriteResult written = writer.saveAsset( *filePath, asset );
         if ( written == AssetWriteResult::Refused )
             return false; // 문이 이미 알렸다

@@ -63,7 +63,7 @@ namespace sw
                 return nullptr;
             }
 
-            /** @brief @p def 의 접미사 중 @p accept 가 받고 @p path 끝에 맞는 가장 긴 것(`.prefab.json` 이 `.prefab` 보다 먼저, 같으면 먼저 적은 것)입니다. 없으면 nullptr 입니다. */
+            /** @brief @p def 의 접미사 중 @p accept 가 받고 @p path 끝에 맞는 가장 긴 것(`.prefab.bin` 이 `.prefab` 보다 먼저, 같으면 먼저 적은 것)입니다. 없으면 nullptr 입니다. */
             template <typename FAccept>
             static const AssetSuffix* findLongestSuffix( const AssetTypeDef& def, string_view path, const FAccept& accept )
             {

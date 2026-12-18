@@ -77,7 +77,7 @@
         "*.gen.cpp": "cpp",
         "*.gen.h": "cpp",
         "*.scene.xml": "xml",
-        "*.prefab.json": "json",
+        "*.prefab.xml": "xml",
         "*.input.xml": "xml"
     },
     // ==========================================

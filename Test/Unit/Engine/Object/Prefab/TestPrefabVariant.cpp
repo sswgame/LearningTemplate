@@ -8,6 +8,7 @@
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
+#include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -109,7 +110,7 @@ SW_TEST_CASE( PrefabVariantTest, SaveKeepsVariantAndRoundTrips )
 
     string savedText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( savedPath, savedText ).has_value() );
-    SW_EXPECT_EQUAL( asset.getBasePath(), PrefabAsset::readBasePathFromSource( savedText ) );
+    SW_EXPECT_EQUAL( asset.getBasePath(), DataInheritance::findBasePath( savedText ) );
     SW_EXPECT_TRUE( savedText.find( "<GameObject" ) == string::npos );
     SW_EXPECT_TRUE( savedText.find( "_localScale" ) == string::npos ); // 부모와 같은 칸은 쓰지 않는다
 
@@ -136,30 +137,6 @@ SW_TEST_CASE( PrefabVariantTest, SaveOmitsDefaultValues )
     SW_REQUIRE_TRUE( FileUtil::readTextFile( savedPath, savedText ).has_value() );
     SW_EXPECT_TRUE( savedText.find( "_localPosition=\"1,2,3\"" ) != string::npos );
     SW_EXPECT_TRUE( savedText.find( "_bActive" ) == string::npos ); // 기본값(켜짐)이다
-
-    PrefabAsset reread;
-    SW_REQUIRE_TRUE( reread.loadFromDiskFile( savedPath ) );
-    string before;
-    string after;
-    SW_REQUIRE_TRUE( asset.makeBaseState( before ) );
-    SW_REQUIRE_TRUE( reread.makeBaseState( after ) );
-    SW_EXPECT_EQUAL( before, after );
-}
-
-/** @brief [PrefabVariantTest] JSON 저장도 형식 기본값과 같은 칸을 쓰지 않고, 다시 읽으면 같은 값이다(예전에는 모든 칸을 썼다) */
-SW_TEST_CASE( PrefabVariantTest, JSONSaveOmitsDefaultValues )
-{
-    const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.prefab.xml" ), Util::makeBase( "1,2,3" ) ).has_value() );
-    PrefabAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromDiskFile( domain.makeDiskPath( "base.prefab.xml" ) ) );
-    const AbsolutePath savedPath = domain.makeDiskPath( "saved.prefab.json" );
-    SW_REQUIRE_TRUE( asset.saveToFile( Util::makeAbsolute( savedPath.str() ) ) );
-
-    string savedText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( savedPath, savedText ).has_value() );
-    SW_EXPECT_TRUE( savedText.find( "\"_localPosition\"" ) != string::npos );
-    SW_EXPECT_TRUE( savedText.find( "\"_bActive\"" ) == string::npos ); // 기본값(켜짐)이다
 
     PrefabAsset reread;
     SW_REQUIRE_TRUE( reread.loadFromDiskFile( savedPath ) );
@@ -299,11 +276,11 @@ SW_TEST_CASE( PrefabVariantTest, NestedInstancesAreInherited )
 
 /**
  * @brief [PrefabVariantTest] 프리팹 파일 형식은 종류의 접미사 칸이 정한다 — 가장 긴 접미사가 이기고, 프리팹 접미사가 아니면 형식이 없다
- * @details 음성 대조: 접미사 찾기가 가장 긴 것을 고르지 않으면 `.prefab.json` 이 `.prefab`(쿠킹본)으로 읽혀 JSON 기대가 진다.
+ * @details 음성 대조: 접미사 찾기가 가장 긴 것을 고르지 않으면 `.prefab.xml` 이 `.prefab`(쿠킹본)으로 읽혀 XML 기대가 진다. JSON 은 프리팹 파일 형식이 아니다.
  */
 SW_TEST_CASE( PrefabVariantTest, FileFormatComesFromTheSuffixRow )
 {
-    SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.prefab.json" ) == SerializeFormat::JSON );
+    SW_EXPECT_FALSE( PrefabAsset::findFileFormat( "game/prefabs/crate.prefab.json" ).has_value() );
     SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.PREFAB.XML" ) == SerializeFormat::XML );
     SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.prefab.bin" ) == SerializeFormat::Binary );
     SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.prefab" ) == SerializeFormat::Binary );

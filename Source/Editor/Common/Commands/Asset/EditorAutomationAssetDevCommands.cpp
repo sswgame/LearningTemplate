@@ -572,7 +572,7 @@ namespace sw::editor
 
             /**
              * @brief 고른 오브젝트(주 선택)를 임시 프리팹 파일로 저장하고 그 오브젝트를 프리팹 인스턴스로 연결합니다(유니티의 "오브젝트를 Project 로 끌어 프리팹 만들기").
-             * @details 경로는 `asset.open` 과 같은 임시 에셋 규칙(작업 폴더의 `Saved/Automation/` 아래, 콘텐츠 트리 밖)이고 확장자(`.prefab.xml` · `.prefab.json`)가
+             * @details 경로는 `asset.open` 과 같은 임시 에셋 규칙(작업 폴더의 `Saved/Automation/` 아래, 콘텐츠 트리 밖)이고 확장자(`.prefab.xml`)가
              *          형식을 정한다. 시나리오가 저장소 에셋을 바꾸지 않고 프리팹 만들기, 고치기, 적용을 거치는 경로다. 시나리오를 반복하므로 이미 있는 파일은 덮어쓴다.
              */
             static DevCommandResult runCreatePrefab( const vector<string>& listArgument )

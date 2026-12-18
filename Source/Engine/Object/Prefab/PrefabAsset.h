@@ -40,7 +40,6 @@ namespace sw
     class AssetReadOrigin;
     class GameObject;
     class GameObjectManager;
-    class JSONDocument;
     class PrefabCache;
     class XMLDocument;
 
@@ -93,29 +92,29 @@ namespace sw
         /**
          * @brief 형식 @p format 의 프리팹 파일을 로드합니다. 각 형식은 `save` 가 쓰는 형태 하나만 받습니다.
          * @details XML 은 `<Prefab formatVersion="0" name="..."><GameObject …/><PrefabInstance …/></Prefab>` 이고, 중첩 인스턴스 `<PrefabInstance name prefab attach>` 안에
-         *          `<PrefabOverrides>` 와 그 인스턴스에 붙는 `<PrefabInstance>` 를 둔다. JSON 은 GameObject 상태 JSON 에 중첩 인스턴스 배열 `_listPrefabInstance` 를 더한 것이다.
+         *          `<PrefabOverrides>` 와 그 인스턴스에 붙는 `<PrefabInstance>` 를 둔다. 저작 형식은 XML 하나다(JSON 파일은 오류).
          *          `Binary` 는 쿠킹본(PFB2)이고 다른 버전의 쿠킹본은 거절한다(다시 쿠킹한다).
          */
         [[nodiscard]] bool load( const AssetID& assetID, SerializeFormat format );
-        /** @brief 저작 원본을 접미사의 형식(`PrefabAssetKind::kArrAssetSuffix`)으로 골라 읽습니다. `.prefab.json` 은 JSON, 그 밖(GUID 참조 포함)은 XML 입니다. */
+        /** @brief 저작 원본(XML, GUID 참조 포함)을 읽습니다. */
         [[nodiscard]] bool loadFromSourceFile( const AssetID& assetID );
         /** @brief @p path 의 파일 형식입니다(접미사 칸). 프리팹 접미사가 아니면 비어 있습니다. */
         [[nodiscard]] static optional<SerializeFormat> findFileFormat( string_view path );
         /**
-         * @brief 디스크 파일에서 프리팹 원본을 로드합니다(형식은 확장자 `.prefab.xml` · `.prefab.json`). 에셋 id 로 풀지 않고 팩을 보지 않습니다.
+         * @brief 디스크 파일에서 프리팹 원본을 로드합니다(`.prefab.xml`). 에셋 id 로 풀지 않고 팩을 보지 않습니다.
          * @details 소스 트리를 디스크로 훑은 쿠커 · 테스트용입니다 — 콘텐츠 루트 안 절대 경로를 `load` 에 넣으면 팩 전용 구성이 거절합니다.
          *          게임 런타임 코드는 쓰지 않습니다.
          */
         [[nodiscard]] bool loadFromDiskFile( const AbsolutePath& diskPath );
         /**
-         * @brief 형식 @p format 으로 저장합니다. 글 형식(XML · JSON)은 쿠킹본 형식(펼친 중첩 인스턴스)을 저작 파일로 쓸 수 없어 false 입니다.
-         * @details XML 은 `<Prefab formatVersion="0" name="...">` 이고 JSON 은 GameObject 상태 JSON + `_listPrefabInstance` 다. 형식 기본값과 같은 칸은 쓰지 않고
-         *          (`PrefabOverrides::omitDefaultValues`), 변형(`getBasePath` 가 있음)은 부모와 다른 점만 `<PrefabOverrides>` 로 쓴다. 상태를 JSON 으로 옮기지 못하면 쓰지 않고 오류다.
+         * @brief 형식 @p format 으로 저장합니다. XML 은 쿠킹본 형식(펼친 중첩 인스턴스)을 저작 파일로 쓸 수 없어 false 이고, JSON 은 프리팹 파일 형식이 아니라 false 입니다.
+         * @details XML 은 `<Prefab formatVersion="0" name="...">` 다. 형식 기본값과 같은 칸은 쓰지 않고
+         *          (`PrefabOverrides::omitDefaultValues`), 변형(`getBasePath` 가 있음)은 부모와 다른 점만 `<PrefabOverrides>` 로 쓴다.
          *          `Binary` 는 Shipping 쿠킹용 PFB2 다(magic + version + name + 상태 데이터 + 중첩 인스턴스 노드).
          */
         [[nodiscard]] bool save( const AbsolutePath& absPath, SerializeFormat format ) const;
         /**
-         * @brief 경로의 확장자로 형식을 골라 저장합니다(`.prefab.xml`, `.prefab.json`). 프리팹 원본 경로가 아니면 쓰지 않고 false 입니다.
+         * @brief 저작 원본 경로(`.prefab.xml`)에 저장합니다. 프리팹 원본 경로가 아니면 쓰지 않고 false 입니다.
          * @details 에디터가 프리팹을 쓰는 경로(Apply to Prefab, 격리 편집 저장)는 이 함수만 쓴다. 로더와 쿠커와 같은 규칙이다.
          */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
@@ -135,12 +134,10 @@ namespace sw
          *          스폰 · 씬 복원 · 쿠킹은 변형인지 모른다. 부모를 고치면 적지 않은 칸이 따라간다. 변형은 물려받은 중첩 인스턴스를 지울 수 없다(유니티도 같다).
          */
         const string& getBasePath() const { return _basePath; }
-        /** @brief 저장을 변형으로 할지 정합니다(에디터가 `setFromGameObject` 뒤에 파일의 부모를 되돌려 놓는다 — `readBasePathFromSource`). */
+        /** @brief 저장을 변형으로 할지 정합니다(에디터가 `setFromGameObject` 뒤에 파일의 부모를 되돌려 놓는다 — `DataInheritance::findBasePath`). */
         void setBasePath( string_view basePath ) { _basePath = string{ basePath }; }
         /** @brief 이름과 루트 상태 글을 바꿉니다. 중첩 인스턴스는 그대로다(저장이 기본값을 뺀 글이 같게 읽히는지 맞대기, 쿠킹 변환이 고친 루트 쓰기). 상태가 비면 false 입니다. */
         [[nodiscard]] bool setNameAndState( string_view name, string_view stateText, SerializeFormat format );
-        /** @brief 파일 글(XML · JSON)에 적힌 부모 경로입니다. 없으면 빈 글입니다. */
-        [[nodiscard]] static string readBasePathFromSource( string_view sourceText );
         /** @brief 변형 파일이 적은 다른 점입니다(`PrefabCache::findFieldOrigin`). 변형이 아니면 빈 글입니다. */
         const string& getVariantOverrides() const { return _variantOverrideXML; }
         /** @brief 변형 사슬이 물려받은 중첩 부품에 덮어쓴 것입니다(`<Part>`, 경로는 이 프리팹 루트에서). 스폰과 펼치기가 노드 위에 얹습니다. */
@@ -213,14 +210,10 @@ namespace sw
          * @param bRead 입구의 읽기 결과입니다. @param origin 읽은 자리입니다(로그 이름 · 프리팹 이름).
          */
         [[nodiscard]] bool readXMLSource( XMLDocument& doc, bool bRead, const AssetReadOrigin& origin, AssetLoadScope& loadScope );
-        /** @brief JSON 원본 읽기 입구 둘(`load` · `loadFromDiskFile`)이 읽은 문서를 풉니다. */
-        [[nodiscard]] bool readJSONSource( JSONDocument& doc, bool bRead, const AssetReadOrigin& origin );
         /** @brief 쿠킹본(PFB2)을 읽습니다(`load` 의 `Binary`). */
         [[nodiscard]] bool readCookedBinary( const AssetID& assetID );
         /** @brief XML 원본을 씁니다(`save` 의 `XML`). */
         [[nodiscard]] bool writeXMLSource( const AbsolutePath& absPath ) const;
-        /** @brief JSON 원본을 씁니다(`save` 의 `JSON`). */
-        [[nodiscard]] bool writeJSONSource( const AbsolutePath& absPath ) const;
         /** @brief 쿠킹본(PFB2)을 씁니다(`save` 의 `Binary`). */
         [[nodiscard]] bool writeCookedBinary( const AbsolutePath& absPath ) const;
 

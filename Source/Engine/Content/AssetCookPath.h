@@ -50,11 +50,11 @@ namespace sw
     {
         /**
          * @brief 경로의 쿠킹본 경로입니다. 쿠킹하는 것이 아니면 빈 글입니다.
-         * @details `.scene.xml` → `.scene.bin`, `.prefab.xml` · `.prefab.json` → `.prefab.bin`. 이미 쿠킹본이면 그대로, 확장자 없는
+         * @details `.scene.xml` → `.scene.bin`, `.prefab.xml` → `.prefab.bin`. 이미 쿠킹본이면 그대로, 확장자 없는
          *          `.scene` · `.prefab` 은 `.bin` 을 붙입니다. 대소문자는 가리지 않습니다.
          */
         static string toCookedPath( string_view path );
-        /** @brief 쿠커가 쿠킹하는 저작 소스(`.scene.xml` · `.prefab.xml` · `.prefab.json`)이면 true 입니다. */
+        /** @brief 쿠커가 쿠킹하는 저작 소스(`.scene.xml` · `.prefab.xml`)이면 true 입니다. */
         static bool isCookableSource( string_view path );
         /** @brief 쿠커가 만드는 쿠킹본 이름(`.scene.bin` · `.prefab.bin`)이면 true 입니다. 소스 트리에서 보이면 낡은 잔재입니다(팩 쿠커가 넣지 않는다). */
         static bool isCookedOutput( string_view path );
