@@ -331,30 +331,15 @@ namespace sw
 
     /**
      * @class OnlineKitDependencies
-     * @brief 필수 · 선택 · 구현 형식 목록에서 찾은 인터페이스 묶음입니다. 선언하지 않은 형식은 꺼낼 수 없습니다(`static_assert`).
+     * @brief 필수 · 선택 · 구현 형식 목록에서 찾은 인터페이스 묶음입니다. 필수 `get` · 선택 `find` 는 기반(`ServerKitResolvedInterfaces`)이고 선언하지 않은 형식은 꺼낼 수 없습니다(`static_assert`).
      * @details 필수 · 선택 · 구현의 제공 키트는 이 키트보다 먼저 서므로 `initialize` 부터 쓸 수 있다. 묶음은 키트가 소유한 값이고 인터페이스는 지역 범위 · 문맥과 함께 산다.
      */
     template <class... TRequired, class... TOptional, class... TImplementation>
     class OnlineKitDependencies<OnlineKitRequired<TRequired...>, OnlineKitOptional<TOptional...>, OnlineKitImplementationList<TImplementation...>>
+        : public ServerKitResolvedInterfaces<ServerKitRequired<TRequired...>, ServerKitOptional<TOptional...>>
     {
     public:
         OnlineKitDependencies() = default;
-
-        /** @brief 필수 인터페이스 @p T 입니다. 묶음이 선 뒤에는 늘 있습니다. */
-        template <class T>
-        T& get() const
-        {
-            static_assert( ServerKitInterfaceList::kIsListed<T, TRequired...>, "OnlineKitDependencies::get needs T in the kit's OnlineKitRequired list" );
-            return *std::get<T*>( _required );
-        }
-
-        /** @brief 선택 인터페이스 @p T 입니다. 제공 키트가 설정에 없으면 null 입니다. */
-        template <class T>
-        T* find() const
-        {
-            static_assert( ServerKitInterfaceList::kIsListed<T, TOptional...>, "OnlineKitDependencies::find needs T in the kit's OnlineKitOptional list" );
-            return std::get<T*>( _optional );
-        }
 
         /** @brief 여러 키트가 내는 인터페이스 @p T 의 구현을 모두 돌려줍니다. 순서는 키트가 선 순서이고, 제공 키트가 설정에 없으면 빈 목록입니다. */
         template <class T>
@@ -366,8 +351,6 @@ namespace sw
         }
 
     private:
-        std::tuple<TRequired*...>               _required{};
-        std::tuple<TOptional*...>               _optional{};
         std::tuple<vector<TImplementation*>...> _implementationList{};
 
         template <class, class, class, class>
@@ -376,25 +359,15 @@ namespace sw
 
     /**
      * @class OnlineKitUnorderedDependencies
-     * @brief 순서 없는 형식 목록에서 찾은 인터페이스 묶음입니다. `start` 에만 넘어옵니다. 선언하지 않은 형식은 꺼낼 수 없습니다(`static_assert`).
+     * @brief 순서 없는 형식 목록에서 찾은 인터페이스 묶음입니다(`find` — 그 키트가 없으면 null). `start` 에만 넘어옵니다. 선언하지 않은 형식은 꺼낼 수 없습니다(`static_assert`).
      */
     template <class... TUnordered>
-    class OnlineKitUnorderedDependencies
+    class OnlineKitUnorderedDependencies : public ServerKitResolvedInterfaces<ServerKitRequired<>, ServerKitOptional<TUnordered...>>
     {
     public:
         OnlineKitUnorderedDependencies() = default;
 
-        /** @brief 순서 없는 인터페이스 @p T 입니다. 그 키트가 없으면 null 입니다. */
-        template <class T>
-        T* find() const
-        {
-            static_assert( ServerKitInterfaceList::kIsListed<T, TUnordered...>, "OnlineKitUnorderedDependencies::find needs T in the kit's OnlineKitUnordered list" );
-            return std::get<T*>( _unordered );
-        }
-
     private:
-        std::tuple<TUnordered*...> _unordered{};
-
         template <class, class, class, class>
         friend class OnlineServerKit;
     };
@@ -444,11 +417,8 @@ namespace sw
         [[nodiscard]] expected<void> resolveAndInitialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry ) final
         {
             // 필수 · 선택의 제공 키트는 이름 의존으로 먼저 섰다(그 `initialize` 에서 걸었다) — 지금 찾아도 `start` 에서 찾는 것과 같다.
-            _dependencies._required = std::tuple<TRequired*...>{ context._kits.find<TRequired>()... };
-            _dependencies._optional = std::tuple<TOptional*...>{ context._kits.find<TOptional>()... };
+            const utf8* pMissingKit = _dependencies.fill( context._kits );
             ( collectImplementationList( context, std::get<vector<TImplementation*>>( _dependencies._implementationList ) ), ... );
-            const utf8* pMissingKit = nullptr;
-            ( ( pMissingKit = ( pMissingKit == nullptr && std::get<TRequired*>( _dependencies._required ) == nullptr ) ? std::remove_const_t<TRequired>::kProviderKit : pMissingKit ), ... );
             if ( pMissingKit != nullptr )
             {
                 Error error{ ErrorKind::NotFound, "the online kit needs an interface its provider kit did not expose", entry._name };
@@ -457,7 +427,7 @@ namespace sw
             }
             if ( context._pConfig->_topology == OnlineServerTopology::MultiServer )
             {
-                ( ( pMissingKit = ( pMissingKit == nullptr && internal::kIsRequiredInMultiServer<TOptional> && std::get<TOptional*>( _dependencies._optional ) == nullptr )
+                ( ( pMissingKit = ( pMissingKit == nullptr && internal::kIsRequiredInMultiServer<TOptional> && _dependencies.template find<TOptional>() == nullptr )
                                     ? std::remove_const_t<TOptional>::kProviderKit
                                     : pMissingKit ),
                   ... );
@@ -474,7 +444,7 @@ namespace sw
         [[nodiscard]] expected<void> resolveAndStart( OnlineServerKitContext& context ) final
         {
             UnorderedDependencies unordered;
-            unordered._unordered = std::tuple<TUnordered*...>{ context._kits.find<TUnordered>()... };
+            (void)unordered.fill( context._kits ); // 필수 목록이 없어 빠진 키트가 없다
             return start( context, _dependencies, unordered );
         }
 

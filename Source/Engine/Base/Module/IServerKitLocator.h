@@ -74,13 +74,60 @@ namespace sw
         };
     } // namespace ServerKitInterfaceList
 
+    template <class TRequired, class TOptional>
+    class ServerKitResolvedInterfaces;
+
+    /**
+     * @class ServerKitResolvedInterfaces
+     * @brief 필수 · 선택 인터페이스 형식 목록을 범위에서 찾은 포인터 묶음입니다. 선언하지 않은 형식은 꺼낼 수 없습니다(`static_assert`).
+     * @details 게임 모듈의 묶음(`ServerKitDependencies`)과 온라인 서버 키트의 묶음(`OnlineKitDependencies` · `OnlineKitUnorderedDependencies`)의 기반이다. 채우기는 파생의 몫이다.
+     */
+    template <class... TRequired, class... TOptional>
+    class ServerKitResolvedInterfaces<ServerKitRequired<TRequired...>, ServerKitOptional<TOptional...>>
+    {
+    public:
+        /** @brief 필수 인터페이스 @p T 입니다. 묶음이 선 뒤에는 늘 있습니다. */
+        template <class T>
+        T& get() const
+        {
+            static_assert( ServerKitInterfaceList::kIsListed<T, TRequired...>, "get needs T in the required interface list" );
+            return *std::get<T*>( _required );
+        }
+
+        /** @brief 선택 인터페이스 @p T 입니다. 제공 키트가 없으면 null 입니다. */
+        template <class T>
+        T* find() const
+        {
+            static_assert( ServerKitInterfaceList::kIsListed<T, TOptional...>, "find needs T in the optional interface list" );
+            return std::get<T*>( _optional );
+        }
+
+    protected:
+        ServerKitResolvedInterfaces() = default;
+
+        /** @brief @p scope 에서 두 목록을 찾아 채웁니다. 범위에 걸리지 않은 첫 필수 인터페이스의 제공 키트 이름을 돌려주고, 모두 있으면 nullptr 입니다. */
+        [[nodiscard]] const utf8* fill( const ISubsystemLocator& scope )
+        {
+            (void)scope; // 두 목록이 비면 팩 확장이 범위를 쓰지 않는다
+            _required               = std::tuple<TRequired*...>{ findInLocator<TRequired>( scope )... };
+            _optional               = std::tuple<TOptional*...>{ findInLocator<TOptional>( scope )... };
+            const utf8* pMissingKit = nullptr;
+            ( ( pMissingKit = ( pMissingKit == nullptr && std::get<TRequired*>( _required ) == nullptr ) ? std::remove_const_t<TRequired>::kProviderKit : pMissingKit ), ... );
+            return pMissingKit;
+        }
+
+    private:
+        std::tuple<TRequired*...> _required{};
+        std::tuple<TOptional*...> _optional{};
+    };
+
     /**
      * @class ServerKitDependencies
      * @brief 게임 모듈이 받을 서버 키트 인터페이스 형식 목록 하나와, 그 목록에서 찾은 묶음입니다. 선언하지 않은 형식은 꺼낼 수 없습니다(`static_assert`).
      * @details 묶음의 포인터는 받은 호출 안에서만 쓴다 — 조립은 리로드 · 종료마다 다시 선다.
      */
     template <class... TRequired, class... TOptional>
-    class ServerKitDependencies<ServerKitRequired<TRequired...>, ServerKitOptional<TOptional...>>
+    class ServerKitDependencies<ServerKitRequired<TRequired...>, ServerKitOptional<TOptional...>> : public ServerKitResolvedInterfaces<ServerKitRequired<TRequired...>, ServerKitOptional<TOptional...>>
     {
     public:
         /** @brief 필수 형식 목록의 제공 키트 이름입니다. 같은 이름이 거듭될 수 있습니다. */
@@ -97,7 +144,8 @@ namespace sw
             const ISubsystemLocator* const pScope = findScope( pLocator );
             if ( pScope == nullptr )
                 return {};
-            const utf8* const pMissingKit = findMissingKit( *pScope );
+            ServerKitDependencies dependencies;
+            const utf8* const     pMissingKit = dependencies.fill( *pScope );
             if ( pMissingKit != nullptr )
                 return unexpected( Error{ ErrorKind::NotFound, "the game module needs a server kit interface its provider kit did not expose", pMissingKit } );
             return {};
@@ -107,46 +155,17 @@ namespace sw
         [[nodiscard]] static optional<ServerKitDependencies> resolve( const IServerKitLocator* pLocator )
         {
             const ISubsystemLocator* const pScope = findScope( pLocator );
-            if ( pScope == nullptr || findMissingKit( *pScope ) != nullptr )
+            if ( pScope == nullptr )
                 return nullopt;
             ServerKitDependencies dependencies;
-            dependencies._required = std::tuple<TRequired*...>{ findInLocator<TRequired>( *pScope )... };
-            dependencies._optional = std::tuple<TOptional*...>{ findInLocator<TOptional>( *pScope )... };
+            if ( dependencies.fill( *pScope ) != nullptr )
+                return nullopt;
             return dependencies;
-        }
-
-        /** @brief 필수 인터페이스 @p T 입니다. 묶음이 있으면 늘 있습니다. */
-        template <class T>
-        T& get() const
-        {
-            static_assert( ServerKitInterfaceList::kIsListed<T, TRequired...>, "ServerKitDependencies::get needs T in the ServerKitRequired list" );
-            return *std::get<T*>( _required );
-        }
-
-        /** @brief 선택 인터페이스 @p T 입니다. 제공 키트가 없으면 null 입니다. */
-        template <class T>
-        T* find() const
-        {
-            static_assert( ServerKitInterfaceList::kIsListed<T, TOptional...>, "ServerKitDependencies::find needs T in the ServerKitOptional list" );
-            return std::get<T*>( _optional );
         }
 
     private:
         ServerKitDependencies() = default;
 
         static const ISubsystemLocator* findScope( const IServerKitLocator* pLocator ) { return pLocator != nullptr ? pLocator->findKitScope() : nullptr; }
-
-        /** @brief 범위에 걸리지 않은 첫 필수 인터페이스의 제공 키트 이름입니다. 모두 있으면 nullptr 입니다. */
-        static const utf8* findMissingKit( const ISubsystemLocator& scope )
-        {
-            (void)scope; // 필수 목록이 비면 폴드 식이 범위를 쓰지 않는다
-            const utf8* pMissingKit = nullptr;
-            ( ( pMissingKit = ( pMissingKit == nullptr && findInLocator<TRequired>( scope ) == nullptr ) ? std::remove_const_t<TRequired>::kProviderKit : pMissingKit ), ... );
-            return pMissingKit;
-        }
-
-    private:
-        std::tuple<TRequired*...> _required{};
-        std::tuple<TOptional*...> _optional{};
     };
 } // namespace sw
