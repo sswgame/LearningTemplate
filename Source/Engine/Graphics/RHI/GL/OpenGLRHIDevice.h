@@ -118,8 +118,7 @@ namespace sw
          * @return 만들 수 없으면(초기화 전 · 크기 0) 0 입니다.
          */
         RHIBufferHandle createGlBuffer( const OpenGLBufferCreateDesc& desc );
-        /** @brief 빈 OpenGL 디바이스를 만듭니다. */
-        /** @brief @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
+        /** @brief 빈 OpenGL 디바이스를 만듭니다. @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
         explicit OpenGLRHIDevice( uint32 deviceGeneration );
         /** @brief 컨텍스트와 GL 객체를 정리합니다. */
         ~OpenGLRHIDevice() override;
@@ -187,7 +186,6 @@ namespace sw
 
         /** @brief 장치 손실 흉내입니다. GL 은 문맥을 일부러 잃을 API 가 없어 DX11 처럼 첫 손실을 본 뒤의 상태(전송 거절 · 대기 멈춤)만 만든다 — GPU 는 살아 있다. */
         bool debugRemoveDevice() override { return simulateDeviceLost( _bInitialized != SW_FALSE ); }
-        /** @brief 장치 손실 표시를 든 전송 시리얼입니다(`IRHIDevice::isDeviceLost` 가 읽는다). */
 
         /** @brief 백엔드 타입(OpenGL)을 반환합니다. */
         RHIBackend getBackendType() const override { return RHIBackend::OpenGL; }
@@ -265,7 +263,6 @@ namespace sw
             /** @brief 구간 @p span 을 담은 GL 버퍼 이름입니다(`GL_PIXEL_UNPACK_BUFFER` · `GL_PIXEL_PACK_BUFFER` 로 건다). */
             [[nodiscard]] uint32 getBuffer( const RHIStagingSpan& span ) const { return span.isSolo() ? _solo._buffer : _buffer; }
         };
-        struct OpenGLTextureRecord;
 
         /// @brief GLuint 텍스처와 타깃, 포맷입니다.
         struct OpenGLTextureRecord
@@ -391,11 +388,6 @@ namespace sw
          */
         [[nodiscard]] bool tryRetireFinishedTransfers();
         /**
-         * @brief 업로드 스테이징 링(영속 매핑 PBO)을 만듭니다. 초기화 끝에 컨텍스트를 쥔 채 부릅니다.
-         * @param soloMaxBytes 링보다 큰 업로드 한 장을 일회성 버퍼로 받는 상한입니다(`RHIStagingAllocator::initialize`).
-         * @return `GL_ARB_buffer_storage`(GL 4.4)가 없어 링을 만들지 않았어도 true 입니다(그때 업로드는 모두 `Rejected`). 용량 설정이 0 이거나 GL 이 버퍼를 만들지 못하면 false 입니다.
-         */
-        /**
          * @brief 4.6 핵심 함수를 문맥이 확장으로 내주면 glad 의 같은 칸에 넣습니다.
          * @details glad 는 문맥 판이 4.6 일 때만 4.6 함수를 채운다. Mesa llvmpipe 처럼 4.5 문맥에 같은 기능을
          *          확장으로 내주는 드라이버에서는 칸이 비어 기능이 없는 것으로 보인다. 확장 목록을 훑는 김에 GL_KHR_shader_subgroup 의 웨이브 능력도 묻는다.
@@ -511,7 +503,6 @@ namespace sw
         /** @brief 프로그램을 링크하고, 실패하면 로그와 함께 지웁니다. 그래픽스와 컴퓨트가 같은 경로를 씁니다. */
         static bool linkProgram( uint32 program, const utf8* pLabel );
 
-    private:
     private:
         /** @brief 플랫폼 GL 컨텍스트(WGL, GLX)입니다. 생성, 바인딩, 프레젠트, VSync 를 모두 여기가 압니다. */
         unique_ptr<IOpenGLPlatformContext> _platformContext;

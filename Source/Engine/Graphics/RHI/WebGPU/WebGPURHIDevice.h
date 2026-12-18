@@ -319,13 +319,11 @@ namespace sw
         explicit WebGPURHIDevice( uint32 deviceGeneration );
         ~WebGPURHIDevice() override;
 
-        [[nodiscard]] bool initializeInternal( const RHIDeviceDesc& deviceDesc ) override;
-        void               shutdownInternal() override;
-        [[nodiscard]] bool resizeInternal( RHILogicalExtent extent ) override;
-        void               applyVSyncInternal() override;
-        bool               isFrameStarted() const override { return _frameEncoder != nullptr; } // 잃은 장치의 beginFrame 은 인코더를 열지 않는다
-        /** @brief 장치 손실 표시를 든 전송 시리얼입니다(`IRHIDevice::isDeviceLost` 가 읽는다 — 손실 콜백이 따로 들던 비트필드는 다른 스레드가 쓰는 경쟁이라 없앴다). */
-
+        [[nodiscard]] bool          initializeInternal( const RHIDeviceDesc& deviceDesc ) override;
+        void                        shutdownInternal() override;
+        [[nodiscard]] bool          resizeInternal( RHILogicalExtent extent ) override;
+        void                        applyVSyncInternal() override;
+        bool                        isFrameStarted() const override { return _frameEncoder != nullptr; } // 잃은 장치의 beginFrame 은 인코더를 열지 않는다
         RHIFormat                   getBackBufferFormat() const override { return _swapChain.getRHIFormat(); }
         RHIPhysicalExtent           getBackBufferImageExtent() const override { return _swapChain.getImageExtent(); }
         RHICapabilities             getCapabilities() const override;
@@ -411,6 +409,8 @@ namespace sw
         void submitPending();
         /** @brief 이번 프레임에 복사 도착지가 된 읽기 버퍼를 매핑합니다(제출 뒤). 매핑이 끝나야 그 프레임이 끝난 것으로 본다. */
         void mapQueuedReadbacks( uint64 frameSerial );
+        /** @brief 메인 창과 가진 창 전부의 이번 프레임을 끝냅니다(@p bPresent 면 표시, 아니면 놓기만). */
+        void finishWindowFrames( bool bPresent );
         /** @brief 완료 콜백 · 매핑 콜백을 처리합니다(네이티브는 이벤트를 돌리고, 브라우저는 이벤트 루프가 이미 불렀다). 해제 큐와 전송 워터마크를 올린다. */
         void processCompletions();
         /** @brief 앞에서부터 끝난 프레임을 거둬 완료 시리얼을 올립니다(`processCompletions`). */
@@ -537,7 +537,6 @@ namespace sw
         /** @brief 읽기 버퍼 매핑이 끝나면 부르는 콜백입니다. userdata1 은 전송 표지(장치 · 시리얼을 든다)입니다. 패딩을 벗긴 바이트를 결과에 담는다. */
         static void onReadbackMapped( WGPUMapAsyncStatus status, WGPUStringView message, void* pUserdata1, void* pUserdata2 );
 
-    private:
     private:
         WGPUInstance _instance;
         WGPUAdapter  _adapter;

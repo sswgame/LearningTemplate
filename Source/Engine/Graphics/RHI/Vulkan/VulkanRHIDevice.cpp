@@ -494,10 +494,7 @@ namespace sw
 
             for ( const unique_ptr<VulkanRHISwapChain>& pWindow : _windowSwapChains.getOwnedList() )
             {
-                pWindow->destroy();
-                pWindow->destroyRenderPasses();
-                pWindow->destroySemaphores();
-                pWindow->destroySurface();
+                pWindow->destroyAll();
             }
             _windowSwapChains.clear();
             _swapChain.destroy();
@@ -608,6 +605,23 @@ namespace sw
             VkPhysicalDeviceProperties properties{};
             vkGetPhysicalDeviceProperties( physicalDevice, &properties );
             return ProcessRoots::get()._saved.join( RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", properties.vendorID, properties.deviceID, properties.driverVersion ) );
+        }
+
+        /** @brief 공용 오프스크린 렌더패스의 컬러 형식(VkFormat)입니다. 이 형식의 렌더 타깃만 공용 패스를 쓴다. */
+        uint32 getOffscreenColorVkFormat()
+        {
+            return static_cast<uint32>( VulkanRHIUtil::toVulkanTextureFormat( constant::render::kOffscreenColorFormat ) );
+        }
+
+        /** @brief 그래픽스 리스트 @p cmd 에 이미지 배리어를 모아 내는 묶음입니다. 낼 때마다 `RT.Barrier.*` 를 센다(전송 리스트의 `recordLayoutDetour` 는 세지 않는다). */
+        auto makeCountedImageBarrierBatch( VkCommandBuffer cmd )
+        {
+            return VulkanRHIBarrier::makeBatch<VkImageMemoryBarrier>( [cmd]( VkPipelineStageFlags sourceStage, VkPipelineStageFlags destinationStage, const VkImageMemoryBarrier* pBarrier, uint32 barrierCount )
+            {
+                vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, barrierCount, pBarrier );
+                SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
+                SW_PROFILE_COUNT( "RT.Barrier.transitions", barrierCount );
+            } );
         }
 
         struct VulkanRHIDeviceInternal
@@ -1553,7 +1567,7 @@ namespace sw
         createInfo.enabledLayerCount = 0;
 
         VkDevice device{ VK_NULL_HANDLE };
-        if ( vkCreateDevice( _physicalDevice, &createInfo, nullptr, &device ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateDevice( _physicalDevice, &createInfo, nullptr, &device ), "vkCreateDevice" ) == false )
             return false;
         _device.attach( nullptr, device );
         if ( _memoryAllocator.initialize( _instance.get(), _physicalDevice, _device.get(), _bMemoryBudget != SW_FALSE ) == false )
@@ -1662,16 +1676,16 @@ namespace sw
         poolInfo.flags            = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
         poolInfo.queueFamilyIndex = _graphicsQueueFamilyIndex;
         VkCommandPool pool{ VK_NULL_HANDLE };
-        if ( vkCreateCommandPool( _device.get(), &poolInfo, nullptr, &pool ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateCommandPool( _device.get(), &poolInfo, nullptr, &pool ), "vkCreateCommandPool" ) == false )
             return false;
         _objects._commandPool.attach( _device.get(), pool );
         // 일회성 제출 전용 풀. 짧게 살다 버려지는 버퍼라 TRANSIENT 를 준다.
         poolInfo.flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT;
-        if ( vkCreateCommandPool( _device.get(), &poolInfo, nullptr, &pool ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateCommandPool( _device.get(), &poolInfo, nullptr, &pool ), "vkCreateCommandPool" ) == false )
             return false;
         _objects._oneShotCommandPool.attach( _device.get(), pool );
         // 업로드 커맨드버퍼 전용 풀(아무 스레드나 `_uploadMutex` 아래 기록한다) — 프레임 펜스 뒤에 하나씩 놓으므로 TRANSIENT 다.
-        if ( vkCreateCommandPool( _device.get(), &poolInfo, nullptr, &pool ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateCommandPool( _device.get(), &poolInfo, nullptr, &pool ), "vkCreateCommandPool" ) == false )
             return false;
         _objects._uploadCommandPool.attach( _device.get(), pool );
         return true;
@@ -1686,7 +1700,7 @@ namespace sw
         allocInfo.level              = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
         allocInfo.commandBufferCount = static_cast<uint32>( _listCommandBuffer.size() );
 
-        if ( vkAllocateCommandBuffers( _device.get(), &allocInfo, _listCommandBuffer.data() ) != VK_SUCCESS )
+        if ( isVkSuccess( vkAllocateCommandBuffers( _device.get(), &allocInfo, _listCommandBuffer.data() ), "vkAllocateCommandBuffers" ) == false )
             return false;
 
         // 씬 텍스처의 기본 샘플러다(선형 + 가장자리 고정). 비등방을 켜지 않아 1.0 이 곧 "쓰지 않는다" 이고, maxLod 를 열어 두어 밉이 있는 텍스처도 그대로 읽는다.
@@ -1721,7 +1735,7 @@ namespace sw
         for ( VulkanOwned<VkFence>& ownedFence : _listInFlightFence )
         {
             VkFence fence{ VK_NULL_HANDLE };
-            if ( vkCreateFence( _device.get(), &fenceInfo, nullptr, &fence ) != VK_SUCCESS )
+            if ( isVkSuccess( vkCreateFence( _device.get(), &fenceInfo, nullptr, &fence ), "vkCreateFence" ) == false )
                 return false;
             ownedFence.attach( _device.get(), fence );
         }
@@ -1829,10 +1843,7 @@ namespace sw
                               pSwapChain->getActualBackBufferFormat() == windowFormat;
         if ( bCreated == false )
         {
-            pSwapChain->destroy();
-            pSwapChain->destroyRenderPasses();
-            pSwapChain->destroySemaphores();
-            pSwapChain->destroySurface();
+            pSwapChain->destroyAll();
             return nullptr;
         }
         return _windowSwapChains.add( std::move( pSwapChain ) );
@@ -1846,10 +1857,7 @@ namespace sw
     void VulkanRHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )
     {
         VulkanRHISwapChain& window = static_cast<VulkanRHISwapChain&>( swapChain ); // 이 디바이스가 만든 것만 들어온다(`createSwapChain`)
-        window.destroy();
-        window.destroyRenderPasses();
-        window.destroySemaphores();
-        window.destroySurface();
+        window.destroyAll();
         _windowSwapChains.remove( window );
     }
 
@@ -1857,11 +1865,7 @@ namespace sw
     {
         if ( _windowSwapChains.getRebuildList().empty() )
             return;
-        {
-            const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       queueLock{ _queueMutex };
-            (void)waitForQueuesIdle( "rebuildPendingWindowSwapChains: queue idle" ); // 실패는 장치 소실로 보고됐다 — 아래가 본다
-        }
+        lockAndWaitForQueuesIdle( "rebuildPendingWindowSwapChains: queue idle" );
         if ( isDeviceLost() == false )
         {
             _frameFenceRing.markAllCompleted(); // GPU 가 쉰다
@@ -1946,18 +1950,12 @@ namespace sw
     {
         if ( _device.isValid() == false )
             return;
-        {
-            const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       queueLock{ _queueMutex };
-            (void)waitForQueuesIdle( "releaseSurface: queue idle" ); // 실패는 장치 소실로 보고됐다 — 아래가 본다
-        }
+        lockAndWaitForQueuesIdle( "releaseSurface: queue idle" );
         if ( isDeviceLost() == false )
             _frameFenceRing.markAllCompleted();
         // 네이티브 창(ANativeWindow)은 이 함수가 돌아온 뒤 사라진다 — 스왑체인 · 표면을 지금 놓는다. 장치 · 자원은 그대로다(돌아오면 표면만 다시 짓는다).
         destroyFrameFences();
-        _swapChain.destroySemaphores();
-        _swapChain.destroy();
-        _swapChain.destroySurface();
+        _swapChain.destroyAll();
     }
 
     bool VulkanRHIDevice::restoreSurfaceInternal()
@@ -1979,11 +1977,7 @@ namespace sw
         const bool bCannotRecreateSwapChain = _device.isValid() == false || _requestedExtent.isEmpty() || isDeviceLost();
         if ( bCannotRecreateSwapChain )
             return false;
-        {
-            const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       queueLock{ _queueMutex };
-            (void)waitForQueuesIdle( "recreateSwapChain: queue idle" ); // 실패는 장치 소실로 보고됐다 — 아래가 본다
-        }
+        lockAndWaitForQueuesIdle( "recreateSwapChain: queue idle" );
         // 대기에서 잃었음을 봤으면 다시 만들지 않는다 — 잃은 장치의 스왑체인 생성은 같은 손실만 다시 듣는다.
         if ( isDeviceLost() )
             return false;
@@ -2043,19 +2037,13 @@ namespace sw
         const bool bCannotRecreateSurface = _device.isValid() == false || _instance.isValid() == false || isDeviceLost();
         if ( bCannotRecreateSurface )
             return false;
-        {
-            const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       queueLock{ _queueMutex };
-            (void)waitForQueuesIdle( "recreateSurfaceAndSwapChain: queue idle" ); // 실패는 장치 소실로 보고됐다 — 아래가 본다
-        }
+        lockAndWaitForQueuesIdle( "recreateSurfaceAndSwapChain: queue idle" );
         if ( isDeviceLost() )
             return false;
         _frameFenceRing.markAllCompleted(); // GPU 가 쉰다 — 새 펜스는 신호된 채 만든다
         // 스왑체인이 서피스 위에 있으므로 스왑체인 → 서피스 순으로 버리고 서피스 → 스왑체인 순으로 만든다.
         destroyFrameFences();
-        _swapChain.destroySemaphores();
-        _swapChain.destroy();
-        _swapChain.destroySurface();
+        _swapChain.destroyAll();
         if ( _swapChain.createSurface( _instance.get(), _pHWnd, _pDisplayHandle, _wsiKind ) == false )
             return false;
         // 새 서피스를 이 큐가 프레젠트할 수 있는지 — 고를 때(pickPhysicalDevice) 본 것은 옛 서피스다.
@@ -2208,21 +2196,21 @@ namespace sw
         return bIdle;
     }
 
+    void VulkanRHIDevice::lockAndWaitForQueuesIdle( const utf8* pWhat )
+    {
+        const ScopedDeferredLog deferredLog;
+        ScopedLock<mutex>       queueLock{ _queueMutex };
+        (void)waitForQueuesIdle( pWhat ); // 실패는 장치 소실로 보고됐다 — 부르는 쪽이 본다
+    }
+
     uint32 VulkanRHIDevice::readLastBreadcrumbs( uint32* pOutID, uint32 capacity )
     {
         if ( pOutID == nullptr || capacity == 0 )
             return 0;
         if ( _breadcrumbMode == VulkanBreadcrumbMode::AMDBufferMarker )
         {
-            // 큐마다 [시작 · 끝] — 그래픽스 다음 컴퓨트. 0 인 칸(아직 쓰지 않음)은 싣지 않는다(DX12 와 같은 모양, 푸는 일은 GPUBreadcrumbs::parse).
-            uint32 filledMarker = 0;
-            for ( uint32 slot = 0; slot < kBreadcrumbSlotCount && filledMarker < capacity && _pBreadcrumbMapped != nullptr; ++slot )
-            {
-                const uint32 marker = _pBreadcrumbMapped[slot];
-                if ( marker != 0 )
-                    pOutID[filledMarker++] = marker;
-            }
-            return filledMarker;
+            // 큐마다 [시작 · 끝] — 그래픽스 다음 컴퓨트. 푸는 일은 GPUBreadcrumbs::parse.
+            return _pBreadcrumbMapped != nullptr ? GPUBreadcrumbs::appendFilledMarkers( _pBreadcrumbMapped, kBreadcrumbSlotCount, pOutID, 0, capacity ) : 0;
         }
         if ( _breadcrumbMode != VulkanBreadcrumbMode::NVCheckpoints || _graphicsQueue == VK_NULL_HANDLE )
             return 0;
@@ -2380,7 +2368,7 @@ namespace sw
             poolInfo.queryType  = VK_QUERY_TYPE_TIMESTAMP;
             poolInfo.queryCount = 1;
             VkQueryPool clockPool{ VK_NULL_HANDLE };
-            if ( vkCreateQueryPool( _device.get(), &poolInfo, nullptr, &clockPool ) != VK_SUCCESS )
+            if ( isVkSuccess( vkCreateQueryPool( _device.get(), &poolInfo, nullptr, &clockPool ), "vkCreateQueryPool" ) == false )
                 return false;
             _objects._clockQueryPool.attach( _device.get(), clockPool );
         }
@@ -2487,7 +2475,7 @@ namespace sw
         poolInfo.queryType  = VK_QUERY_TYPE_TIMESTAMP;
         poolInfo.queryCount = constant::render::kMaxGPUTimestampSlot * constant::render::kMaxFrameCountInFlight;
         VkQueryPool timestampPool{ VK_NULL_HANDLE };
-        if ( vkCreateQueryPool( _device.get(), &poolInfo, nullptr, &timestampPool ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateQueryPool( _device.get(), &poolInfo, nullptr, &timestampPool ), "vkCreateQueryPool" ) == false )
             return;
         _timestampPool.attach( _device.get(), timestampPool );
         _timestampPeriod = properties.limits.timestampPeriod;
@@ -2679,26 +2667,7 @@ namespace sw
         _frameStreamContext->beginRecording();
 
         _bFrameStarted = SW_TRUE;
-
-        constexpr float32 kDefaultViewportX        = 0.0f;
-        constexpr float32 kDefaultViewportMinDepth = 0.0f;
-        constexpr float32 kDefaultViewportMaxDepth = 1.0f;
-
-        VkViewport viewport{};
-        viewport.x = kDefaultViewportX;
-
-        const RHIPhysicalExtent imageExtent = _swapChain.getImageExtent();
-        viewport.y                          = static_cast<float32>( imageExtent._height );
-        viewport.width                      = static_cast<float32>( imageExtent._width );
-        viewport.height                     = -static_cast<float32>( imageExtent._height );
-        viewport.minDepth                   = kDefaultViewportMinDepth;
-        viewport.maxDepth                   = kDefaultViewportMaxDepth;
-        vkCmdSetViewport( _activeFrameBuffer, 0, 1, &viewport );
-
-        VkRect2D scissor{};
-        scissor.offset = { 0, 0 };
-        scissor.extent = { imageExtent._width, imageExtent._height };
-        vkCmdSetScissor( _activeFrameBuffer, 0, 1, &scissor );
+        setFullBackBufferViewport();
 
         // 백버퍼 렌더패스는 여기서 열지 않는다. beginFrame 은 프레임 수명주기 전용이고, 백버퍼
         // 타깃팅은 RenderThread 가 여는 beginRenderPass(`kRHIBackBufferTexture`) 가 명시적으로 한다.
@@ -2848,7 +2817,7 @@ namespace sw
         poolInfo.flags            = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
         poolInfo.queueFamilyIndex = _graphicsQueueFamilyIndex;
         VkCommandPool pool{ VK_NULL_HANDLE };
-        if ( vkCreateCommandPool( _device.get(), &poolInfo, nullptr, &pool ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateCommandPool( _device.get(), &poolInfo, nullptr, &pool ), "vkCreateCommandPool" ) == false )
             return entry;
         entry._pool.attach( _device.get(), pool );
 
@@ -2858,7 +2827,7 @@ namespace sw
         allocInfo.level              = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
         allocInfo.commandBufferCount = 1;
         VkCommandBuffer buffer{ VK_NULL_HANDLE };
-        if ( vkAllocateCommandBuffers( _device.get(), &allocInfo, &buffer ) != VK_SUCCESS )
+        if ( isVkSuccess( vkAllocateCommandBuffers( _device.get(), &allocInfo, &buffer ), "vkAllocateCommandBuffers" ) == false )
         {
             entry = VulkanCommandListEntry{}; // 풀도 함께 놓인다
             return entry;
@@ -3373,15 +3342,22 @@ namespace sw
         _activeFrameBuffer = nextSegment;
         _recordingState    = VulkanRecordingState{};
         _frameStreamContext->beginRecording();
+        setFullBackBufferViewport();
+    }
 
+    void VulkanRHIDevice::setFullBackBufferViewport()
+    {
+        // y 를 뒤집은 뷰포트(높이 음수, 1.1 코어 — VK_KHR_maintenance1)로 D3D 와 같은 화면 좌표를 쓴다.
+        constexpr float32       kMinDepth   = 0.0f;
+        constexpr float32       kMaxDepth   = 1.0f;
         const RHIPhysicalExtent imageExtent = _swapChain.getImageExtent();
         VkViewport              viewport{};
         viewport.x        = 0.0f;
         viewport.y        = static_cast<float32>( imageExtent._height );
         viewport.width    = static_cast<float32>( imageExtent._width );
         viewport.height   = -static_cast<float32>( imageExtent._height );
-        viewport.minDepth = 0.0f;
-        viewport.maxDepth = 1.0f;
+        viewport.minDepth = kMinDepth;
+        viewport.maxDepth = kMaxDepth;
         vkCmdSetViewport( _activeFrameBuffer, 0, 1, &viewport );
 
         VkRect2D scissor{};
@@ -3404,7 +3380,7 @@ namespace sw
         poolInfo.flags            = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT | VK_COMMAND_POOL_CREATE_TRANSIENT_BIT;
         poolInfo.queueFamilyIndex = _graphicsQueueFamilyIndex;
         VkCommandPool transferPool{ VK_NULL_HANDLE };
-        if ( vkCreateCommandPool( _device.get(), &poolInfo, nullptr, &transferPool ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateCommandPool( _device.get(), &poolInfo, nullptr, &transferPool ), "vkCreateCommandPool" ) == false )
         {
             SW_LOG_ERROR_ID( "Vulkan.FailedCreateVulkanTransfer", "Failed to create the Vulkan transfer command pool" );
             return false;
@@ -3837,7 +3813,7 @@ namespace sw
                 samplerInfo.borderColor      = VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
                 samplerInfo.maxLod           = 1000.0f;
                 VkSampler sampler{ VK_NULL_HANDLE };
-                if ( vkCreateSampler( _device.get(), &samplerInfo, nullptr, &sampler ) != VK_SUCCESS )
+                if ( isVkSuccess( vkCreateSampler( _device.get(), &samplerInfo, nullptr, &sampler ), "vkCreateSampler" ) == false )
                     return false;
                 _objects._arrStaticSampler[samplerIndex].attach( _device.get(), sampler );
             }
@@ -3874,7 +3850,7 @@ namespace sw
             layoutInfo.bindingCount = vk::kSlotBindingCount;
             layoutInfo.pBindings    = arrBinding;
             VkDescriptorSetLayout slotSetLayout{ VK_NULL_HANDLE };
-            if ( vkCreateDescriptorSetLayout( _device.get(), &layoutInfo, nullptr, &slotSetLayout ) != VK_SUCCESS )
+            if ( isVkSuccess( vkCreateDescriptorSetLayout( _device.get(), &layoutInfo, nullptr, &slotSetLayout ), "vkCreateDescriptorSetLayout" ) == false )
             {
                 SW_LOG_ERROR_ID( "Vulkan.FailedCreateSlotSet", "Failed to create the slot set layout (descriptor indexing / partially-bound unsupported?)." );
                 return false;
@@ -3930,7 +3906,7 @@ namespace sw
             layoutInfo.bindingCount = kBindingCount;
             layoutInfo.pBindings    = arrBinding;
             VkDescriptorSetLayout textureSetLayout{ VK_NULL_HANDLE };
-            if ( vkCreateDescriptorSetLayout( _device.get(), &layoutInfo, nullptr, &textureSetLayout ) != VK_SUCCESS )
+            if ( isVkSuccess( vkCreateDescriptorSetLayout( _device.get(), &layoutInfo, nullptr, &textureSetLayout ), "vkCreateDescriptorSetLayout" ) == false )
             {
                 SW_LOG_ERROR_ID( "Vulkan.FailedCreateTextureArray", "Failed to create the texture array set layout (update-after-bind unsupported?)." );
                 return false;
@@ -3954,7 +3930,7 @@ namespace sw
             pipelineLayoutInfo.pushConstantRangeCount = 1;
             pipelineLayoutInfo.pPushConstantRanges    = &pushRange;
             VkPipelineLayout pipelineLayout{ VK_NULL_HANDLE };
-            if ( vkCreatePipelineLayout( _device.get(), &pipelineLayoutInfo, nullptr, &pipelineLayout ) != VK_SUCCESS )
+            if ( isVkSuccess( vkCreatePipelineLayout( _device.get(), &pipelineLayoutInfo, nullptr, &pipelineLayout ), "vkCreatePipelineLayout" ) == false )
                 return false;
             _objects._pipelineLayout.attach( _device.get(), pipelineLayout );
         }
@@ -3973,7 +3949,7 @@ namespace sw
             poolInfo.poolSizeCount = static_cast<uint32>( sizeof( arrPoolSize ) / sizeof( arrPoolSize[0] ) );
             poolInfo.pPoolSizes    = arrPoolSize;
             VkDescriptorPool descriptorPool{ VK_NULL_HANDLE };
-            if ( vkCreateDescriptorPool( _device.get(), &poolInfo, nullptr, &descriptorPool ) != VK_SUCCESS )
+            if ( isVkSuccess( vkCreateDescriptorPool( _device.get(), &poolInfo, nullptr, &descriptorPool ), "vkCreateDescriptorPool" ) == false )
                 return false;
             _objects._descriptorPool.attach( _device.get(), descriptorPool );
             // 디스크립터 풀의 크기는 Vulkan 이 알려 주지 않는다. 0 으로 숨기지 않고 "크기 모름" 칸에서 센다.
@@ -4049,7 +4025,7 @@ namespace sw
         viewInfo.subresourceRange.levelCount = 1;
         viewInfo.subresourceRange.layerCount = 1;
         VkImageView dummyView{ VK_NULL_HANDLE };
-        if ( vkCreateImageView( _device.get(), &viewInfo, nullptr, &dummyView ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateImageView( _device.get(), &viewInfo, nullptr, &dummyView ), "vkCreateImageView" ) == false )
             return false;
         _objects._bindlessDummyView.attach( _device.get(), dummyView );
 
@@ -4063,7 +4039,7 @@ namespace sw
         allocInfo.descriptorPool     = _objects._descriptorPool.get();
         allocInfo.descriptorSetCount = constant::render::kMaxFrameCountInFlight;
         allocInfo.pSetLayouts        = arrLayout;
-        if ( vkAllocateDescriptorSets( _device.get(), &allocInfo, _arrTextureSet ) != VK_SUCCESS )
+        if ( isVkSuccess( vkAllocateDescriptorSets( _device.get(), &allocInfo, _arrTextureSet ), "vkAllocateDescriptorSets" ) == false )
         {
             for ( VkDescriptorSet& textureSet : _arrTextureSet )
             {
@@ -4142,30 +4118,37 @@ namespace sw
         const bool bInvalidStorageImageSlotWrite = hasTextureSet() == false || view == VK_NULL_HANDLE || index >= kBindlessStorageImageCount;
         if ( bInvalidStorageImageSlotWrite )
             return;
+        // 새 번호만 온다 — 기능이 있으면 모든 링 슬롯 세트에 바로(UPDATE_UNUSED_WHILE_PENDING), 없으면 지금 슬롯 세트만 쓰고 나머지는 그 차례에(`flushBindlessRingSlot`).
+        if ( _bWriteAllRingSetsNow == SW_TRUE )
+        {
+            for ( uint32 slot = 0; slot < constant::render::kMaxFrameCountInFlight; ++slot )
+            {
+                writeBindlessStorageImageSlotAt( slot, index, view );
+            }
+            return;
+        }
+        _storageRingMirror.recordRewrite( index );
+        writeBindlessStorageImageSlotAt( getFrameSlot(), index, view );
+    }
 
+    void VulkanRHIDevice::writeBindlessStorageImageSlotAt( uint32 slot, RHIDescriptorIndex index, VkImageView view )
+    {
+        const VkDescriptorSet textureSet = getTextureSet( slot );
+        if ( textureSet == VK_NULL_HANDLE || view == VK_NULL_HANDLE )
+            return;
         VkDescriptorImageInfo imageInfo{};
         imageInfo.imageView   = view;
         imageInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL; // 스토리지 이미지는 GENERAL. prepareTextureForUnorderedAccess 가 맞춘다
 
-        // 새 번호만 온다 — 기능이 있으면 모든 링 슬롯 세트에 바로(UPDATE_UNUSED_WHILE_PENDING), 없으면 지금 슬롯 세트만 쓰고 나머지는 그 차례에(`flushBindlessRingSlot`).
-        if ( _bWriteAllRingSetsNow == SW_FALSE )
-            _storageRingMirror.recordRewrite( index );
-        for ( uint32 slot = 0; slot < constant::render::kMaxFrameCountInFlight; ++slot )
-        {
-            const bool bWriteThisSlot = _bWriteAllRingSetsNow == SW_TRUE || slot == getFrameSlot() % constant::render::kMaxFrameCountInFlight;
-            if ( bWriteThisSlot == false )
-                continue;
-            const VkDescriptorSet textureSet = _arrTextureSet[slot];
-            VkWriteDescriptorSet  write{};
-            write.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-            write.dstSet          = textureSet;
-            write.dstBinding      = shaderslot::bindless::kVkRwTextureBinding;
-            write.dstArrayElement = index;
-            write.descriptorType  = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-            write.descriptorCount = 1;
-            write.pImageInfo      = &imageInfo;
-            vkUpdateDescriptorSets( _device.get(), 1, &write, 0, nullptr );
-        }
+        VkWriteDescriptorSet write{};
+        write.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        write.dstSet          = textureSet;
+        write.dstBinding      = shaderslot::bindless::kVkRwTextureBinding;
+        write.dstArrayElement = index;
+        write.descriptorType  = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+        write.descriptorCount = 1;
+        write.pImageInfo      = &imageInfo;
+        vkUpdateDescriptorSets( _device.get(), 1, &write, 0, nullptr );
     }
 
     bool VulkanRHIDevice::findBindlessSampleView( RHITextureHandle texture, VkImageView& outView, uint32& outLayout )
@@ -4196,24 +4179,11 @@ namespace sw
         } );
         _storageRingMirror.flushSlot( slot, [this, slot]( RHIDescriptorIndex index )
         {
-            const RHIBindlessResourceEntry* const pEntry     = _textureUAVRegistry.find( index ); // RW 텍스처 배열 원소만 온다
-            const VulkanTextureRecord* const      pTexture   = pEntry != nullptr && pEntry->_texture != nullptr ? resolveTexture( pEntry->_texture ) : nullptr;
-            const VkDescriptorSet                 textureSet = getTextureSet( slot );
-            const bool                            bNoView    = pTexture == nullptr || pTexture->_views._imageView.get() == VK_NULL_HANDLE;
-            if ( bNoView || textureSet == VK_NULL_HANDLE )
-                return; // 놓인 RW 원소는 쓰지 않는다 — PARTIALLY_BOUND 라 동적으로 쓰지 않는 원소는 무효여도 된다
-            VkDescriptorImageInfo imageInfo{};
-            imageInfo.imageView   = pTexture->_views._imageView.get();
-            imageInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
-            VkWriteDescriptorSet write{};
-            write.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-            write.dstSet          = textureSet;
-            write.dstBinding      = shaderslot::bindless::kVkRwTextureBinding;
-            write.dstArrayElement = index;
-            write.descriptorType  = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-            write.descriptorCount = 1;
-            write.pImageInfo      = &imageInfo;
-            vkUpdateDescriptorSets( _device.get(), 1, &write, 0, nullptr );
+            const RHIBindlessResourceEntry* const pEntry   = _textureUAVRegistry.find( index ); // RW 텍스처 배열 원소만 온다
+            const VulkanTextureRecord* const      pTexture = pEntry != nullptr && pEntry->_texture != nullptr ? resolveTexture( pEntry->_texture ) : nullptr;
+            // 놓인 RW 원소는 쓰지 않는다(빈 뷰는 안에서 거른다) — PARTIALLY_BOUND 라 동적으로 쓰지 않는 원소는 무효여도 된다
+            if ( pTexture != nullptr )
+                writeBindlessStorageImageSlotAt( slot, index, pTexture->_views._imageView.get() );
         } );
     }
 
@@ -4230,7 +4200,7 @@ namespace sw
         poolInfo.poolSizeCount = static_cast<uint32>( sizeof( arrPoolSize ) / sizeof( arrPoolSize[0] ) );
         poolInfo.pPoolSizes    = arrPoolSize;
         VkDescriptorPool pool{ VK_NULL_HANDLE };
-        if ( vkCreateDescriptorPool( _device.get(), &poolInfo, nullptr, &pool ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateDescriptorPool( _device.get(), &poolInfo, nullptr, &pool ), "vkCreateDescriptorPool" ) == false )
             return VK_NULL_HANDLE;
         // 디스크립터 풀의 크기는 Vulkan 이 알려 주지 않는다. 0 으로 숨기지 않고 "크기 모름" 칸에서 센다. 내리는 자리는 destroyDescriptorPoolSet 하나다.
         getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( pool ), RHIMemoryKind::Descriptor, kRHIMemoryUnknownBytes );
@@ -4310,12 +4280,7 @@ namespace sw
             return;
 
         bool bReported{ false };
-        auto batch = VulkanRHIBarrier::makeBatch<VkImageMemoryBarrier>( [cmd]( VkPipelineStageFlags sourceStage, VkPipelineStageFlags destinationStage, const VkImageMemoryBarrier* pBarrier, uint32 barrierCount )
-        {
-            vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, barrierCount, pBarrier );
-            SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
-            SW_PROFILE_COUNT( "RT.Barrier.transitions", barrierCount );
-        } );
+        auto batch = makeCountedImageBarrierBatch( cmd );
         for ( uint32 index = 0; index < count; ++index )
         {
             const VulkanLayoutRequest& request = pRequest[index];
@@ -4384,12 +4349,7 @@ namespace sw
         SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
 
         // 추적 레이아웃(서브리소스마다일 수 있다)으로 UNDEFINED 에서 옮겨 내용을 버린다. UNDEFINED 인 서브리소스는 다음 전이가 이미 거기서 출발한다.
-        auto         batch     = VulkanRHIBarrier::makeBatch<VkImageMemoryBarrier>( [cmd]( VkPipelineStageFlags sourceStage, VkPipelineStageFlags destinationStage, const VkImageMemoryBarrier* pBarrier, uint32 barrierCount )
-        {
-            vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, barrierCount, pBarrier );
-            SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
-            SW_PROFILE_COUNT( "RT.Barrier.transitions", barrierCount );
-        } );
+        auto         batch     = makeCountedImageBarrierBatch( cmd );
         const uint32 mipLevels = record._mipLevels > 0 ? record._mipLevels : 1u;
         record._layout.forEachState( [&]( uint32 subresource, uint32 layout )
         {
@@ -4491,20 +4451,15 @@ namespace sw
         destinationStage                              = transition._destinationStages;
     }
 
-    bool VulkanRHIDevice::ensureOffscreenRenderPass( uint32 vkFormat )
+    bool VulkanRHIDevice::ensureOffscreenRenderPass()
     {
         if ( _objects._offscreenRenderPass.get() != VK_NULL_HANDLE )
             return true;
         if ( _device.isValid() == false )
             return false;
 
-        // 공용 오프스크린 렌더패스는 계약 포맷일 때만 재사용한다. 다른 포맷은 전용 RP 를 만든다.
-        const uint32 sharedFormat = static_cast<uint32>( VulkanRHIUtil::toVulkanTextureFormat( constant::render::kOffscreenColorFormat ) );
-        if ( vkFormat != 0 && vkFormat != sharedFormat )
-            return false;
-
         VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
-        passKey.addColor( sharedFormat, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
+        passKey.addColor( getOffscreenColorVkFormat(), VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
         const VkRenderPass renderPass = VulkanRHIRenderPassCache::createFromKey( _device.get(), passKey );
         if ( renderPass == VK_NULL_HANDLE )
             return false;
@@ -4517,10 +4472,11 @@ namespace sw
         if ( record._views._imageView.isValid() == false || record._bRenderTarget == SW_FALSE )
             return false;
 
-        const bool bUseSharedPass = ( record._format == static_cast<uint32>( VK_FORMAT_R8G8B8A8_UNORM ) );
+        // 공용 오프스크린 렌더패스는 계약 포맷(`constant::render::kOffscreenColorFormat`)일 때만 재사용한다. 다른 포맷은 전용 RP 를 만든다.
+        const bool bUseSharedPass = record._format == getOffscreenColorVkFormat();
         if ( bUseSharedPass )
         {
-            if ( ensureOffscreenRenderPass( record._format ) == false )
+            if ( ensureOffscreenRenderPass() == false )
                 return false;
             record._renderPass = _objects._offscreenRenderPass.get();
         }
@@ -4552,7 +4508,7 @@ namespace sw
             fbInfo.height          = MathUtil::max( record._height >> mip, 1u );
             fbInfo.layers          = 1;
             VkFramebuffer framebuffer{ VK_NULL_HANDLE };
-            if ( vkCreateFramebuffer( _device.get(), &fbInfo, nullptr, &framebuffer ) != VK_SUCCESS )
+            if ( isVkSuccess( vkCreateFramebuffer( _device.get(), &fbInfo, nullptr, &framebuffer ), "vkCreateFramebuffer" ) == false )
             {
                 // 만들다 만 것은 어느 커맨드 버퍼도 가리킨 적이 없다 — 펜스를 기다리지 않고 바로 놓는다.
                 record._views._listFramebuffer.clear();

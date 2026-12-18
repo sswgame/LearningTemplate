@@ -6,6 +6,7 @@
 #include "Core/Hash/RandomMix.h"
 
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
+#include "Engine/Graphics/RHI/Vulkan/VulkanResultCheck.h"
 
 #include <vulkan/vulkan.h>
 
@@ -178,7 +179,7 @@ namespace sw
         rpInfo.pDependencies   = &dependency;
 
         VkRenderPass renderPass = VK_NULL_HANDLE;
-        if ( vkCreateRenderPass( device, &rpInfo, nullptr, &renderPass ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateRenderPass( device, &rpInfo, nullptr, &renderPass ), "vkCreateRenderPass" ) == false )
             return VK_NULL_HANDLE;
         return renderPass;
     }
@@ -229,7 +230,7 @@ namespace sw
         fbInfo.layers          = 1;
 
         VkFramebuffer framebuffer{ VK_NULL_HANDLE };
-        if ( vkCreateFramebuffer( device, &fbInfo, nullptr, &framebuffer ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateFramebuffer( device, &fbInfo, nullptr, &framebuffer ), "vkCreateFramebuffer" ) == false )
             return false;
         entry._framebuffer.attach( device, framebuffer );
         entry._width  = width;

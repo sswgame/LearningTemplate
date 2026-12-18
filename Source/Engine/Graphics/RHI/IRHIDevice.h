@@ -226,8 +226,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 가상 소멸자입니다. */
         virtual ~IRHIDevice();
-        /** @brief 빈 디바이스를 만듭니다. initialize 전에 setRenderSurface 를 불러야 합니다. */
-        /** @brief @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다, 0 이 아니다). */
+        /** @brief 빈 디바이스를 만듭니다. initialize 전에 setRenderSurface 를 불러야 합니다. @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다, 0 이 아니다). */
         explicit IRHIDevice( uint32 deviceGeneration );
         /** @brief 복사를 금지합니다. */
         IRHIDevice( const IRHIDevice& ) = delete;

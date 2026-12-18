@@ -171,8 +171,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1) 수명: 디바이스, 큐, 스왑체인, 프레임
         // ------------------------------------------------------------------------------
-        /** @brief 빈 D3D12 디바이스를 만듭니다. */
-        /** @brief @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
+        /** @brief 빈 D3D12 디바이스를 만듭니다. @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
         explicit D3D12RHIDevice( uint32 deviceGeneration );
         /** @brief D3D12 자원과 펜스를 해제합니다. */
         ~D3D12RHIDevice() override;
@@ -198,8 +197,7 @@ namespace sw
 
         bool isFrameStarted() const override { return _frameStreamState._bRecording != SW_FALSE; } // 제거된 장치의 beginFrame 은 리스트를 열지 못한다
         /** @brief `ID3D12Device5::RemoveDevice` 로 장치를 제거합니다. 이후 펜스는 끝난 값(UINT64_MAX)을 돌려주고 호출은 DXGI_ERROR_DEVICE_REMOVED 로 실패한다. */
-        bool debugRemoveDevice() override;
-        /** @brief 장치 손실 표시를 든 전송 시리얼입니다(`IRHIDevice::isDeviceLost` 가 읽는다). */
+        bool   debugRemoveDevice() override;
         uint32 readLastBreadcrumbs( uint32* pOutID, uint32 capacity ) override;
         /** @brief DRED 자동 브레드크럼 · 페이지 폴트 할당을 로그로 남깁니다(손실 보고가 처음 한 번 부른다). */
         void   reportDeviceFaultInternal() override;
@@ -682,6 +680,8 @@ namespace sw
         void submitFrameJobNow();
         /** @brief 프레임 스트림의 새 조각을 열고 바인딩 캐시 · 뷰포트 · 시저를 다시 깝니다(`executeCommandList` · `submitFrameJobNow` 가 함께 쓴다). */
         void openNextFrameSegment();
+        /** @brief 지금 프레임 리스트에 백버퍼 전체 뷰포트 · 시저를 겁니다(`beginFrameInternal` · `openNextFrameSegment`). */
+        void setFullBackBufferViewport();
         /**
          * @brief 링 상수 버퍼의 `slot` 슬롯에 씁니다. 미러의 잠금 안에서 부릅니다(파괴가 같은 잠금 안에서 레코드를 거둔다 — `RHIConstantBufferMirror::remove`).
          * @details 만들 때 크기를 넘는 쓰기는 자른다. 그대로 복사하면 다음 슬롯(다음 프레임의 값)까지 덮어쓴다.

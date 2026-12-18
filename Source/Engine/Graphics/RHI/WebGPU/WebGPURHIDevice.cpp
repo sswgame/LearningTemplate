@@ -1407,12 +1407,7 @@ namespace sw
                     wgpuCommandBufferRelease( buffer );
             }
             _listPendingCommandBuffer.clear();
-            _swapChain.finishFrame( _device, false );
-            for ( const unique_ptr<WebGPURHISwapChain>& pSwapChain : _windowSwapChains.getOwnedList() )
-            {
-                pSwapChain->finishFrame( _device, false );
-            }
-            _windowSwapChains.clearFrame();
+            finishWindowFrames( false );
             return;
         }
         resolveTimestamps(); // 프레임 인코더는 이 프레임의 마지막 세그먼트다 — 앞서 낸 리스트의 시각까지 모두 풀린다
@@ -1434,6 +1429,12 @@ namespace sw
         mapTimestampReadback( pFence ); // 위 매핑 수 기록 뒤에 더한다(`mapQueuedReadbacks` 는 수를 덮어 적는다)
 
         // 메인 창은 이번 프레임에 백버퍼를 쓴 패스 · 복사가 받았을 때만 표시한다(`useSwapChain`). 받지 않은 창은 놓기만 한다.
+        finishWindowFrames( bPresent );
+        (void)_frameFenceRing.markSubmitted();
+    }
+
+    void WebGPURHIDevice::finishWindowFrames( bool bPresent )
+    {
         // 받다 실패한 창도 다음 프레임에 다시 받게 가진 창 전부를 끝낸다(`WebGPURHISwapChain::acquire` 는 프레임에 한 번만 묻는다).
         _swapChain.finishFrame( _device, bPresent );
         for ( const unique_ptr<WebGPURHISwapChain>& pSwapChain : _windowSwapChains.getOwnedList() )
@@ -1441,7 +1442,6 @@ namespace sw
             pSwapChain->finishFrame( _device, bPresent );
         }
         _windowSwapChains.clearFrame();
-        (void)_frameFenceRing.markSubmitted();
     }
 
     void WebGPURHIDevice::mapQueuedReadbacks( uint64 frameSerial )

@@ -20,7 +20,7 @@ namespace sw
      * @brief acquire / present 결과 중 프레임 루프가 실제로 분기하는 네 가지입니다.
      * @details `VkResult` 를 그대로 내보내지 않는 이유는 두 가지입니다. 헤더에 Vulkan 열거형을 노출하지
      *          않으려는 것이 하나고(`VulkanRHIHandle.h` 참고), 40여 개 결과 코드 중 프레임 루프가
-     *          정말 구분하는 것은 이 넷뿐이라는 것이 다른 하나입니다.
+     *          정말 구분하는 것은 아래 값들뿐이라는 것이 다른 하나입니다.
      */
     enum class VulkanSwapChainStatus : uint8
     {
@@ -115,6 +115,8 @@ namespace sw
 
         /** @brief 프레임버퍼, 이미지 뷰, 스왑체인을 파괴합니다(서피스는 남습니다). 물려줄 옛 스왑체인(`retireForRecreate`)도 놓는다. 논리 장치보다 먼저 부릅니다. */
         void destroy();
+        /** @brief `destroy` 에 더해 렌더 패스 · 세마포어 · 서피스까지 놓습니다(창을 닫거나 서피스를 다시 만들 때). */
+        void destroyAll();
 
         /**
          * @brief 다시 만들기 전에 프레임버퍼 · 이미지 뷰를 놓고 스왑체인 핸들은 다음 `create` 의 `oldSwapchain` 으로 물려줍니다(R-8).

@@ -176,8 +176,7 @@ namespace sw
         friend class VulkanRHICommandContext;
 
     public:
-        /** @brief 빈 Vulkan 디바이스를 만듭니다. */
-        /** @brief @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
+        /** @brief 빈 Vulkan 디바이스를 만듭니다. @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
         explicit VulkanRHIDevice( uint32 deviceGeneration );
         /** @brief 인스턴스, 디바이스, 스왑체인을 정리합니다. */
         ~VulkanRHIDevice() override;
@@ -208,8 +207,7 @@ namespace sw
          *        뒤와 같은 상태(`isDeviceLost`)를 만든다. 그 뒤로 제출 · 대기 · 표시를 하지 않고 프레임을 건너뛰며, 종료는 기다리지 않고 끝난다.
          *        손실 뒤에는 펜스 · 큐 · 장치 대기를 부르지 않는다 — 사양은 손실 뒤 대기가 유한 시간에 돌아온다고 하지만 TDR 중의 드라이버 안 대기는 그 보장 밖이다.
          */
-        bool debugRemoveDevice() override { return simulateDeviceLost( _device.isValid() ); }
-        /** @brief 장치 손실 표시를 든 전송 시리얼입니다(`IRHIDevice::isDeviceLost` 가 읽는다). */
+        bool   debugRemoveDevice() override { return simulateDeviceLost( _device.isValid() ); }
         uint32 readLastBreadcrumbs( uint32* pOutID, uint32 capacity ) override;
 
         /** @brief 크기를 기록하고, 스왑체인 재생성은 beginFrame 까지 미룹니다. */
@@ -248,9 +246,9 @@ namespace sw
             _renderThread.assumeHeldByJoinedTask(); // 커맨드 리스트 기록(병렬 패스 태스크 포함)이 부른다 — 렌더 스레드가 합류를 기다린다
             return _timestampPool.get();
         }
-        /** @brief 이번 프레임이 쓰는 쿼리 구간의 시작 인덱스입니다. */
         /** @brief 기록 중인 프레임의 인플라이트 칸(0..kMaxFrameCountInFlight-1)입니다. 어느 스레드에서나 읽는다. */
         uint32 getFrameSlot() const { return _frameFenceRing.getRecordingSlot(); }
+        /** @brief 이번 프레임이 쓰는 쿼리 구간의 시작 인덱스입니다. */
         uint32 getTimestampBase() const { return getFrameSlot() * constant::render::kMaxGPUTimestampSlot; }
         /** @brief 슬롯 하나를 기록했다고 표시합니다. 여러 패스 스레드가 동시에 부를 수 있습니다. */
         void markTimestampWritten( uint32 slotIndex ) { _timestampRing.markWritten( slotIndex ); }
@@ -349,6 +347,9 @@ namespace sw
     private:
         struct VulkanBufferRecord;
         struct VulkanTextureRecord;
+
+        /** @brief 큐 잠금을 쥐고(로그는 잠금 밖으로 미룬다) `waitForQueuesIdle` 을 부릅니다. 실패는 장치 소실로 보고되므로 부르는 쪽은 `isDeviceLost` 를 본다. */
+        void lockAndWaitForQueuesIdle( const utf8* pWhat );
 
         /** @brief 텍스처 배열 세트(set 1)의 원소 수입니다. DX12 는 힙 하나(kMaxShaderVisibleDescriptors)를 쓰므로 값이 다릅니다. */
         static constexpr uint32 kBindlessTextureCount = shaderslot::bindless::kVkTextureCount;
@@ -599,7 +600,7 @@ namespace sw
         [[nodiscard]] bool createBreadcrumbBuffer();
         /** @brief AMD 표지 버퍼를 풀고 지웁니다. 여러 번 불러도 된다. */
         void destroyBreadcrumbBuffer();
-        /** @brief 브레드크럼 칸 수입니다 — [0] 시작 표지 · [1] 끝 표지(DX12 와 같다). */
+        /** @brief 브레드크럼 칸 수입니다 — 큐마다 [시작 표지 · 끝 표지] 두 칸(DX12 는 큐마다 따로 버퍼라 2). */
         static constexpr uint32 kBreadcrumbSlotCount       = 4; ///< 큐마다 둘([시작 · 끝]) — 그래픽스 [0,1] · 비동기 컴퓨트 [2,3]. 두 큐가 같은 칸을 쓰면 서로 기다리지 않는 쓰기다
         static constexpr uint32 kComputeBreadcrumbSlotBase = 2; ///< 비동기 컴퓨트 리스트의 칸 시작
         /**
@@ -718,6 +719,8 @@ namespace sw
         bool hasTextureSet() const { return _arrTextureSet[0] != nullptr; }
         /** @brief RW 텍스처 배열(set 1 binding 3)의 원소 하나를 갱신합니다(GENERAL 레이아웃). */
         void writeBindlessStorageImageSlot( RHIDescriptorIndex index, VkImageView view );
+        /** @brief 링 슬롯 @p slot 의 RW 텍스처 원소 @p index 하나에 씁니다(`writeBindlessTextureSlotAt` 의 스토리지 이미지 짝). */
+        void writeBindlessStorageImageSlotAt( uint32 slot, RHIDescriptorIndex index, VkImageView view );
         /**
          * @brief 풀 묶음에서 슬롯 세트(set 0) 하나를 할당합니다. 풀이 차면 다음 풀을 만듭니다(상한 없음). 풀 · 세트를 만들지 못하면(장치 메모리 부족) 멈춥니다 — 앞 세트로 그리지 않습니다.
          * @details 락이 없다. 풀 묶음은 커맨드 버퍼 하나(기록 스레드 하나)의 것이다.
@@ -749,6 +752,8 @@ namespace sw
         VkCommandBuffer beginNextFrameSegment();
         /** @brief 프레임 스트림의 새 세그먼트를 열고 기록 상태 · 뷰포트 · 시저를 다시 깝니다(`executeCommandList` · `submitFrameJobNow` 가 함께 쓴다). 못 열면 프레임을 멈춘다. */
         void openNextFrameSegment();
+        /** @brief 지금 프레임 버퍼에 백버퍼 전체 뷰포트 · 시저를 겁니다(`beginFrame` · `openNextFrameSegment`). */
+        void setFullBackBufferViewport();
         /**
          * @brief 대기 중인 그래픽스 버퍼(`_listPendingSubmit`)를 곧바로 그래픽스 큐에 냅니다. 남은 acquire 대기와 비동기 컴퓨트 대기를 이 제출이 기다리고, @p signal 이 있으면 신호합니다.
          * @details 즉시 모드 비우기 · 포크 · 조인이 함께 쓴다. 부르는 쪽이 큐 락을 쥐지 않는다.
@@ -812,8 +817,8 @@ namespace sw
          *          (추적이 UNDEFINED 면 다음 전이가 이미 UNDEFINED 에서 출발한다). DX12 는 앞 리소스를 특정하지 않는 앨리어싱 배리어다.
          */
         void beginImageAlias( VkCommandBuffer cmd, VulkanTextureRecord& record, uint32 aspect );
-        /** @brief 오프스크린 VkRenderPass 를 확보합니다. */
-        [[nodiscard]] bool ensureOffscreenRenderPass( uint32 vkFormat );
+        /** @brief 계약 포맷(`constant::render::kOffscreenColorFormat`)의 공용 오프스크린 VkRenderPass 를 확보합니다. */
+        [[nodiscard]] bool ensureOffscreenRenderPass();
         /** @brief 오프스크린 텍스처용 프레임버퍼를 만듭니다. */
         [[nodiscard]] bool createOffscreenFramebuffer( VulkanTextureRecord& record );
         /**
@@ -1009,7 +1014,6 @@ namespace sw
         /** @brief 현재 프레임 슬롯의 스테이징에서 sizeBytes 를 bump 할당합니다(부족하면 키우고 이전 버퍼는 펜스 뒤 해제). */
         bool acquireStructuredUploadStaging( uint64 sizeBytes, uint64& outOffset, VkBuffer& outBuffer );
 
-    private:
     private:
         // 꼭대기 셋은 부모를 위에 적는다. 종료(`shutdownInternal`)가 장치 → 메신저 → 서피스 → 인스턴스 차례로 놓는다. 종료를 거치지 않아도 소멸은 선언의 역순이라 자식이 부모보다 먼저 놓인다.
         VulkanOwned<VkInstance, std::nullptr_t>           _instance;

@@ -21,6 +21,7 @@
 #include "Engine/Graphics/RHI/Transfer/RHITextureTransferUtil.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
+#include "Engine/Graphics/RHI/Vulkan/VulkanResultCheck.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
@@ -553,7 +554,7 @@ namespace sw
         viewInfo.subresourceRange.layerCount     = desc._arraySize;
 
         VkImageView imageView{ VK_NULL_HANDLE };
-        if ( vkCreateImageView( _device.get(), &viewInfo, nullptr, &imageView ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateImageView( _device.get(), &viewInfo, nullptr, &imageView ), "vkCreateImageView" ) == false )
         {
             _memoryAllocator.destroyImage( record._image, record._memory );
             SW_LOG_ERROR_ID( "VulkanRHIDevice.FailedCreateVkImageViewTexture", "Failed to create the VkImageView for a texture." );
@@ -590,7 +591,7 @@ namespace sw
                 sliceInfo.subresourceRange.baseArrayLayer = slice;
                 sliceInfo.subresourceRange.layerCount     = 1;
                 VkImageView sliceView{ VK_NULL_HANDLE };
-                if ( vkCreateImageView( _device.get(), &sliceInfo, nullptr, &sliceView ) != VK_SUCCESS )
+                if ( isVkSuccess( vkCreateImageView( _device.get(), &sliceInfo, nullptr, &sliceView ), "vkCreateImageView" ) == false )
                 {
                     SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateTextureSliceViewCreation", "createTexture: slice view %# creation failed", slice );
                     break;
@@ -1188,7 +1189,7 @@ namespace sw
         vsInfo.pCode    = reinterpret_cast<const uint32*>( vsStage._bytecode.data() );
         // 모듈을 못 만들면 PSO 도 만들지 않는다(핸들 0). 결과를 보지 않으면 빈 모듈로 파이프라인을 만들려다 검증 오류 · 드라이버 크래시가 된다.
         VkShaderModule vertShaderModule{ VK_NULL_HANDLE };
-        if ( vkCreateShaderModule( _device.get(), &vsInfo, nullptr, &vertShaderModule ) != VK_SUCCESS || vertShaderModule == VK_NULL_HANDLE )
+        if ( isVkSuccess( vkCreateShaderModule( _device.get(), &vsInfo, nullptr, &vertShaderModule ), "vkCreateShaderModule" ) == false || vertShaderModule == VK_NULL_HANDLE )
         {
             SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateVkCreateShaderModuleFailedVertex", "createPipelineState: vkCreateShaderModule failed for the vertex shader '%#'", desc._vertexShaderPath );
             return nullptr;
@@ -1205,7 +1206,7 @@ namespace sw
             psInfo.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
             psInfo.codeSize = psStage._bytecode.size();
             psInfo.pCode    = reinterpret_cast<const uint32*>( psStage._bytecode.data() );
-            if ( vkCreateShaderModule( _device.get(), &psInfo, nullptr, &fragShaderModule ) != VK_SUCCESS || fragShaderModule == VK_NULL_HANDLE )
+            if ( isVkSuccess( vkCreateShaderModule( _device.get(), &psInfo, nullptr, &fragShaderModule ), "vkCreateShaderModule" ) == false || fragShaderModule == VK_NULL_HANDLE )
             {
                 SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateVkCreateShaderModuleFailedPixel", "createPipelineState: vkCreateShaderModule failed for the pixel shader '%#'", desc._pixelShaderPath );
                 return nullptr;
@@ -1243,7 +1244,7 @@ namespace sw
             moduleInfo.codeSize = stageDesc._bytecode.size();
             moduleInfo.pCode    = reinterpret_cast<const uint32*>( stageDesc._bytecode.data() );
             VkShaderModule shaderModule{ VK_NULL_HANDLE };
-            if ( vkCreateShaderModule( _device.get(), &moduleInfo, nullptr, &shaderModule ) != VK_SUCCESS )
+            if ( isVkSuccess( vkCreateShaderModule( _device.get(), &moduleInfo, nullptr, &shaderModule ), "vkCreateShaderModule" ) == false )
                 return false;
             arrOwnedModule[ownedModuleCount++].attach( _device.get(), shaderModule );
             VkPipelineShaderStageCreateInfo& stageInfo = arrShaderStage[shaderStageCount++];
@@ -1455,7 +1456,7 @@ namespace sw
         csInfo.pCode    = reinterpret_cast<const uint32*>( computeStage._bytecode.data() );
         // 핸들을 초기화하고 결과를 검사한다. 실패를 그냥 쓰면 쓰레기 값을 파이프라인 생성에 넘긴다.
         VkShaderModule compShaderModule{ VK_NULL_HANDLE };
-        if ( vkCreateShaderModule( _device.get(), &csInfo, nullptr, &compShaderModule ) != VK_SUCCESS ||
+        if ( isVkSuccess( vkCreateShaderModule( _device.get(), &csInfo, nullptr, &compShaderModule ), "vkCreateShaderModule" ) == false ||
              compShaderModule == VK_NULL_HANDLE )
         {
             SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateComputePipelineStateVkCreateShaderModuleFailed", "createComputePipelineState: vkCreateShaderModule failed" );
@@ -1477,7 +1478,7 @@ namespace sw
         pipelineInfo.stage  = compShaderStageInfo;
 
         VkPipeline newPipeline{ VK_NULL_HANDLE };
-        if ( vkCreateComputePipelines( _device.get(), _objects._pipelineCache.get(), 1, &pipelineInfo, nullptr, &newPipeline ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateComputePipelines( _device.get(), _objects._pipelineCache.get(), 1, &pipelineInfo, nullptr, &newPipeline ), "vkCreateComputePipelines" ) == false )
             newPipeline = VK_NULL_HANDLE;
 
         if ( newPipeline == VK_NULL_HANDLE )

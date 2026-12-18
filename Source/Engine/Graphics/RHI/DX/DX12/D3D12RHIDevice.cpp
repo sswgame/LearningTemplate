@@ -1113,18 +1113,12 @@ namespace sw
     {
         if ( pOutID == nullptr || capacity == 0 )
             return 0;
-        // 큐마다 [0] 시작 표지 · [1] 끝 표지 — 그래픽스 다음 컴퓨트. 0 인 칸(아직 쓰지 않음)은 싣지 않는다. 푸는 일은 GPUBreadcrumbs::parse 가 한다.
+        // 큐마다 [0] 시작 표지 · [1] 끝 표지 — 그래픽스 다음 컴퓨트. 푸는 일은 GPUBreadcrumbs::parse 가 한다.
         uint32 filled = 0;
         for ( const BreadcrumbTrack& track : _arrBreadcrumb )
         {
-            if ( track._pMapped == nullptr )
-                continue;
-            for ( uint32 slot = 0; slot < kBreadcrumbSlotCount && filled < capacity; ++slot )
-            {
-                const uint32 marker = track._pMapped[slot];
-                if ( marker != 0 )
-                    pOutID[filled++] = marker;
-            }
+            if ( track._pMapped != nullptr )
+                filled = GPUBreadcrumbs::appendFilledMarkers( track._pMapped, kBreadcrumbSlotCount, pOutID, filled, capacity );
         }
         return filled;
     }
@@ -1644,17 +1638,23 @@ namespace sw
         _frameStreamState._bRecording = SW_TRUE;
         _frameStreamContext->rebindCommandList( pNextSegment );
         _frameStreamContext->beginRecording();
+        setFullBackBufferViewport();
+    }
 
-        const RHIPhysicalExtent image = _swapChain.getImageExtent();
+    void D3D12RHIDevice::setFullBackBufferViewport()
+    {
+        constexpr float32       kMinDepth = 0.0f;
+        constexpr float32       kMaxDepth = 1.0f;
+        const RHIPhysicalExtent image     = _swapChain.getImageExtent();
         D3D12_VIEWPORT          viewport{};
         viewport.Width    = static_cast<float32>( image._width );
         viewport.Height   = static_cast<float32>( image._height );
-        viewport.MinDepth = 0.0f;
-        viewport.MaxDepth = 1.0f;
-        pNextSegment->RSSetViewports( 1, &viewport );
+        viewport.MinDepth = kMinDepth;
+        viewport.MaxDepth = kMaxDepth;
+        _pActiveFrameList->RSSetViewports( 1, &viewport );
 
         D3D12_RECT scissor{ 0, 0, static_cast<LONG>( image._width ), static_cast<LONG>( image._height ) };
-        pNextSegment->RSSetScissorRects( 1, &scissor );
+        _pActiveFrameList->RSSetScissorRects( 1, &scissor );
     }
 
     void D3D12RHIDevice::submitPendingIfImmediate()
@@ -2212,24 +2212,7 @@ namespace sw
         // 백버퍼 바인딩(RENDER_TARGET 배리어 + OMSetRenderTargets + Clear)은 여기서 하지 않는다.
         // beginFrame 은 프레임 수명주기 전용이고, 백버퍼 타깃팅은 RenderThread 가 여는 beginRenderPass(`kRHIBackBufferTexture`) 가
         // 배리어까지 포함해 명시적으로 한다. 뷰포트/시저는 기본값으로 남긴다.
-
-        constexpr float32 kDefaultViewportX        = 0.0f;
-        constexpr float32 kDefaultViewportY        = 0.0f;
-        constexpr float32 kDefaultViewportMinDepth = 0.0f;
-        constexpr float32 kDefaultViewportMaxDepth = 1.0f;
-
-        const RHIPhysicalExtent image = _swapChain.getImageExtent();
-        D3D12_VIEWPORT          viewport{};
-        viewport.Width    = static_cast<float32>( image._width );
-        viewport.Height   = static_cast<float32>( image._height );
-        viewport.MinDepth = kDefaultViewportMinDepth;
-        viewport.MaxDepth = kDefaultViewportMaxDepth;
-        viewport.TopLeftX = kDefaultViewportX;
-        viewport.TopLeftY = kDefaultViewportY;
-        _pActiveFrameList->RSSetViewports( 1, &viewport );
-
-        D3D12_RECT scissorRect{ 0, 0, static_cast<LONG>( image._width ), static_cast<LONG>( image._height ) };
-        _pActiveFrameList->RSSetScissorRects( 1, &scissorRect );
+        setFullBackBufferViewport();
     }
 
     // 길이를 나누지 않는다: 닫기 · 타임스탬프 해석 · 제출 · 펜스 · Present 의 프레임 끝 순서가 곧 뜻이고,

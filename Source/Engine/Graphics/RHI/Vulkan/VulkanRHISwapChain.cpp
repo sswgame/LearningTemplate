@@ -4,6 +4,7 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/RHI/Backend/RHIFenceWait.h"
 #include "Engine/Graphics/RHI/RHIDeviceDesc.h"
@@ -34,7 +35,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief VkResult 를 프레임 루프가 분기하는 네 분기로 접습니다. */
+        /** @brief VkResult 를 프레임 루프가 가르는 `VulkanSwapChainStatus` 로 접습니다. */
         VulkanSwapChainStatus toSwapChainStatus( VkResult result )
         {
             if ( result == VK_SUCCESS )
@@ -223,7 +224,7 @@ namespace sw
                 createInfo.hwnd      = static_cast<HWND>( pWindowHandle );
                 createInfo.hinstance = GetModuleHandleW( nullptr );
 
-                if ( vkCreateWin32SurfaceKHR( instance, &createInfo, nullptr, &outSurface ) != VK_SUCCESS )
+                if ( isVkSuccess( vkCreateWin32SurfaceKHR( instance, &createInfo, nullptr, &outSurface ), "vkCreateWin32SurfaceKHR" ) == false )
                 {
                     SW_LOG_ERROR_ID( "Vulkan.FailedCreateWindowSurface", "Failed to create window surface!" );
                     return false;
@@ -281,7 +282,7 @@ namespace sw
         VkAndroidSurfaceCreateInfoKHR createInfo{};
         createInfo.sType  = VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR;
         createInfo.window = static_cast<ANativeWindow*>( pWindowHandle );
-        if ( vkCreateAndroidSurfaceKHR( instance, &createInfo, nullptr, &outSurface ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateAndroidSurfaceKHR( instance, &createInfo, nullptr, &outSurface ), "vkCreateAndroidSurfaceKHR" ) == false )
         {
             SW_LOG_ERROR_ID( "Vulkan.FailedCreateAndroidSurface", "Failed to create the Android Vulkan surface" );
             return false;
@@ -311,17 +312,20 @@ namespace sw
         if ( bFormatsRead == false || outListFormat.empty() )
             return false;
 
-        // 출력 능력 — HDR 색 공간은 엔진 포맷과 짝인 표면 포맷이 있을 때만 받는다(HDR10 = A2B10G10R10 + ST2084, scRGB = R16G16B16A16_SFLOAT + 확장 선형 sRGB).
-        // `VK_EXT_swapchain_colorspace` 를 켜지 않은 인스턴스는 그 색 공간을 쓸 수 없어 SDR 만이다. 언리얼 `FVulkanSwapChain` 의 HDR 표면 포맷 고르기와 같은 짝이다.
+        // 출력 능력 — HDR 색 공간은 엔진 포맷과 짝인 표면 포맷(`RHISwapChainDesc::getFormatFor`)이 있을 때만 받는다. 언리얼 `FVulkanSwapChain` 의 HDR 표면 포맷 고르기와 같은 짝이다.
+        // `VK_EXT_swapchain_colorspace` 를 켜지 않은 인스턴스는 그 색 공간을 쓸 수 없어 SDR 만이다.
         _displayOutputSupport = makeColorSpaceBit( RHIColorSpace::SRGBNonLinear );
-        for ( const VkSurfaceFormatKHR& availableFormat : outListFormat )
+        for ( const RHIColorSpace colorSpace : EnumRange<RHIColorSpace>{} )
         {
-            if ( _bColorSpaceExtension == SW_FALSE )
-                break;
-            if ( availableFormat.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT && availableFormat.format == VK_FORMAT_A2B10G10R10_UNORM_PACK32 )
-                _displayOutputSupport = static_cast<uint8>( _displayOutputSupport | makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
-            if ( availableFormat.colorSpace == VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT && availableFormat.format == VK_FORMAT_R16G16B16A16_SFLOAT )
-                _displayOutputSupport = static_cast<uint8>( _displayOutputSupport | makeColorSpaceBit( RHIColorSpace::ExtendedSRGBLinear ) );
+            if ( _bColorSpaceExtension == SW_FALSE || colorSpace == RHIColorSpace::SRGBNonLinear )
+                continue;
+            const VkColorSpaceKHR vkColorSpace = VulkanRHISwapChainColorSpace::toVulkan( colorSpace );
+            const VkFormat        vkFormat     = VulkanRHIUtil::toVulkanTextureFormat( RHISwapChainDesc::getFormatFor( colorSpace, _requestedFormat ) );
+            for ( const VkSurfaceFormatKHR& availableFormat : outListFormat )
+            {
+                if ( availableFormat.colorSpace == vkColorSpace && availableFormat.format == vkFormat )
+                    _displayOutputSupport = static_cast<uint8>( _displayOutputSupport | makeColorSpaceBit( colorSpace ) );
+            }
         }
         return true;
     }
@@ -435,15 +439,8 @@ namespace sw
         VkExtent2D extent = capabilities.currentExtent;
         if ( capabilities.currentExtent.width == UINT32_MAX || capabilities.currentExtent.height == UINT32_MAX )
         {
-            extent = { requestedExtent._width, requestedExtent._height };
-            if ( extent.width < capabilities.minImageExtent.width )
-                extent.width = capabilities.minImageExtent.width;
-            if ( extent.width > capabilities.maxImageExtent.width )
-                extent.width = capabilities.maxImageExtent.width;
-            if ( extent.height < capabilities.minImageExtent.height )
-                extent.height = capabilities.minImageExtent.height;
-            if ( extent.height > capabilities.maxImageExtent.height )
-                extent.height = capabilities.maxImageExtent.height;
+            extent.width  = MathUtil::clamp( requestedExtent._width, capabilities.minImageExtent.width, capabilities.maxImageExtent.width );
+            extent.height = MathUtil::clamp( requestedExtent._height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height );
         }
 
         // 창이 최소화되거나 파괴되는 중이면 서피스가 0 크기를 보고한다. 그대로 넘기면
@@ -459,11 +456,9 @@ namespace sw
         }
 
         // 백버퍼 개수도 백엔드 간 계약이다. 요청값을 존중하되 서피스 능력으로 클램프한다.
-        uint32 imageCount = ( _requestedBufferCount > 0 ) ? _requestedBufferCount : ( capabilities.minImageCount + 1 );
-        if ( imageCount < capabilities.minImageCount )
-            imageCount = capabilities.minImageCount;
-        if ( capabilities.maxImageCount > 0 && imageCount > capabilities.maxImageCount )
-            imageCount = capabilities.maxImageCount;
+        // maxImageCount 0 은 상한이 없다는 뜻이다(사양 VkSurfaceCapabilitiesKHR).
+        const uint32 maxImageCount = capabilities.maxImageCount > 0 ? capabilities.maxImageCount : UINT32_MAX;
+        const uint32 imageCount    = MathUtil::clamp( _requestedBufferCount > 0 ? _requestedBufferCount : capabilities.minImageCount + 1, capabilities.minImageCount, maxImageCount );
 
         VkCompositeAlphaFlagBitsKHR compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
         if ( ( capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR ) == 0 )
@@ -578,7 +573,7 @@ namespace sw
             createInfo.subresourceRange.layerCount     = 1;
 
             VkImageView imageView{ VK_NULL_HANDLE };
-            if ( vkCreateImageView( device, &createInfo, nullptr, &imageView ) != VK_SUCCESS )
+            if ( isVkSuccess( vkCreateImageView( device, &createInfo, nullptr, &imageView ), "vkCreateImageView" ) == false )
             {
                 _listImageView.clear(); // 앞서 만든 뷰를 놓는다
                 return false;
@@ -642,7 +637,7 @@ namespace sw
             framebufferInfo.height          = getImageExtent()._height;
             framebufferInfo.layers          = 1;
             VkFramebuffer framebuffer{ VK_NULL_HANDLE };
-            if ( vkCreateFramebuffer( device, &framebufferInfo, nullptr, &framebuffer ) != VK_SUCCESS )
+            if ( isVkSuccess( vkCreateFramebuffer( device, &framebufferInfo, nullptr, &framebuffer ), "vkCreateFramebuffer" ) == false )
             {
                 _listFramebuffer.clear(); // 앞서 만든 프레임버퍼를 놓는다
                 return false;
@@ -666,14 +661,14 @@ namespace sw
         for ( VulkanOwned<VkSemaphore>& ownedSemaphore : _listImageAvailableSemaphore )
         {
             VkSemaphore semaphore{ VK_NULL_HANDLE };
-            if ( vkCreateSemaphore( device, &semaphoreInfo, nullptr, &semaphore ) != VK_SUCCESS )
+            if ( isVkSuccess( vkCreateSemaphore( device, &semaphoreInfo, nullptr, &semaphore ), "vkCreateSemaphore" ) == false )
                 return false;
             ownedSemaphore.attach( device, semaphore );
         }
         for ( VulkanOwned<VkSemaphore>& ownedSemaphore : _listRenderFinishedSemaphore )
         {
             VkSemaphore semaphore{ VK_NULL_HANDLE };
-            if ( vkCreateSemaphore( device, &semaphoreInfo, nullptr, &semaphore ) != VK_SUCCESS )
+            if ( isVkSuccess( vkCreateSemaphore( device, &semaphoreInfo, nullptr, &semaphore ), "vkCreateSemaphore" ) == false )
                 return false;
             ownedSemaphore.attach( device, semaphore );
         }
@@ -698,6 +693,15 @@ namespace sw
     {
         destroyCurrent();
         _retiredSwapChain.reset();
+    }
+
+    void VulkanRHISwapChain::destroyAll()
+    {
+        // 스왑체인이 서피스 위에 있으므로 서피스가 마지막이다. 렌더 패스는 다음 `createFramebuffers` 가 다시 만든다.
+        destroy();
+        destroyRenderPasses();
+        destroySemaphores();
+        destroySurface();
     }
 
     void VulkanRHISwapChain::destroyCurrent()

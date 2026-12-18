@@ -86,6 +86,21 @@ namespace sw
          */
         [[nodiscard]] static Report parse( const uint32* pMarker, uint32 markerCount );
 
+        /**
+         * @brief 백엔드 표지 칸 @p pSlot (@p slotCount 개)에서 0 이 아닌 값(쓴 칸)을 @p pOutID 의 @p filled 자리부터 @p capacity 까지 잇습니다(DX12 · Vulkan 버퍼 표지).
+         * @return 이은 뒤의 수입니다.
+         */
+        [[nodiscard]] static uint32 appendFilledMarkers( const volatile uint32* pSlot, uint32 slotCount, uint32* pOutID, uint32 filled, uint32 capacity )
+        {
+            for ( uint32 slot = 0; slot < slotCount && filled < capacity; ++slot )
+            {
+                const uint32 marker = pSlot[slot]; // GPU 가 쓰는 매핑이라 한 번만 읽는다
+                if ( marker != 0 )
+                    pOutID[filled++] = marker;
+            }
+            return filled;
+        }
+
         /** @brief CPU 가 마지막으로 기록한 패스의 id 입니다(0 = 없음). GPU 표지를 못 쓰는 백엔드의 소실 보고가 이것을 읽습니다. */
         [[nodiscard]] static uint32 getLastRecordedID();
 
