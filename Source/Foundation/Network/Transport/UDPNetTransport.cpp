@@ -14,9 +14,8 @@ namespace sw
     {
         struct UDPNetTransportInternal
         {
-            static constexpr int32 kWakePollLimit            = 64;  ///< 한 번 깰 때 비우는 깨우기 데이터그램 상한 — 다른 로컬 프로세스가 쏟아부어도 여기서 묶이지 않는다
-            static constexpr uint8 kWakeByte                 = 1;   ///< 깨우기 데이터그램의 한 바이트(값은 보지 않는다)
-            static constexpr int64 kPollRoundingMicroseconds = 500; ///< poll 은 밀리초를 받는다 — 반 밀리초를 더해 가장 가까운 밀리초로 반올림한다
+            static constexpr int32 kWakePollLimit = 64; ///< 한 번 깰 때 비우는 깨우기 데이터그램 상한 — 다른 로컬 프로세스가 쏟아부어도 여기서 묶이지 않는다
+            static constexpr uint8 kWakeByte      = 1;  ///< 깨우기 데이터그램의 한 바이트(값은 보지 않는다)
         };
     } // namespace
 
@@ -145,9 +144,8 @@ namespace sw
     {
         if ( isOpen() == false )
             return INetTransport::waitForReceive( timeout );
-        const int32  timeoutMilli = static_cast<int32>( ( timeout + Duration::fromMicroseconds( UDPNetTransportInternal::kPollRoundingMicroseconds ) ).toMilliseconds() );
-        const uint64 arrSocket[]  = { _socketHandle, _wakeSocketHandle };
-        const bool   bReadable    = PlatformSocketUtil::waitReadable( arrSocket, static_cast<int32>( sizeof( arrSocket ) / sizeof( arrSocket[0] ) ), timeoutMilli > 0 ? timeoutMilli : 0 );
+        const uint64 arrSocket[] = { _socketHandle, _wakeSocketHandle };
+        const bool   bReadable   = PlatformSocketUtil::waitReadable( arrSocket, static_cast<int32>( sizeof( arrSocket ) / sizeof( arrSocket[0] ) ), timeout.toWaitMilliseconds() );
         // 깨우기 바이트를 비운다 — 남기면 다음 poll 이 바로 돌아온다.
         uint8      arrByte[sizeof( uint64 )]{};
         NetAddress from{};

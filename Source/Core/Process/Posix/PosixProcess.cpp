@@ -138,8 +138,7 @@ namespace sw
          */
         [[nodiscard]] bool waitForAnyProcessExit( const vector<pid_t>& listPid, Duration timeout )
         {
-            constexpr int64 kMaxPollMilliseconds = 0x7fffffff; // poll 의 시한은 int 다
-            vector<pollfd>  listPoll;
+            vector<pollfd> listPoll;
             listPoll.reserve( listPid.size() );
             bool bExited = false;
             for ( const pid_t pid : listPid )
@@ -155,10 +154,7 @@ namespace sw
             const MonotonicNanoseconds deadline = MonotonicClock::now() + timeout;
             while ( bExited == false )
             {
-                // 밀리초 아래를 올림한다 — 시한보다 일찍 깨어 다시 도는 일이 없게.
-                const Duration remaining      = deadline - MonotonicClock::now();
-                const int64    remainingMilli = remaining > Duration::zero() ? remaining.toMilliseconds() + 1 : 0;
-                const int32    readyCount     = poll( listPoll.data(), static_cast<nfds_t>( listPoll.size() ), static_cast<int32>( remainingMilli < kMaxPollMilliseconds ? remainingMilli : kMaxPollMilliseconds ) );
+                const int32 readyCount = poll( listPoll.data(), static_cast<nfds_t>( listPoll.size() ), ( deadline - MonotonicClock::now() ).toWaitMilliseconds() );
                 if ( readyCount > 0 )
                     bExited = true;
                 else if ( readyCount == 0 || errno != EINTR )

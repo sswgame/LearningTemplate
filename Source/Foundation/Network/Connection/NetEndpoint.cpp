@@ -831,7 +831,7 @@ namespace sw
         {
             // 전송이 없으면 기한도 없다(update 가 아무것도 하지 않는다) — `wake` 가 올 때까지, 많아야 maxWait 만큼 잠든다.
             if ( maxWait > Duration::zero() )
-                (void)Futex::waitFor( _idleWake, 0, static_cast<uint32>( MathUtil::min<int64>( maxWait.toMilliseconds(), MathUtil::kMaxInt32 - 1 ) ) + 1 );
+                (void)Futex::waitFor( _idleWake, 0, static_cast<uint32>( maxWait.toWaitMilliseconds() ) );
             _idleWake.store( 0, std::memory_order_release );
         }
         ScopedLock<mutex> lock{ _mutex };

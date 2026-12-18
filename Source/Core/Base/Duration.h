@@ -98,6 +98,18 @@ namespace sw
         [[nodiscard]] constexpr int64 toMicroseconds() const noexcept { return _nanoseconds / constant::time::kNanosecondsPerMicrosecond; }
         /** @brief 밀리초입니다(0 쪽으로 버린다). */
         [[nodiscard]] constexpr int64 toMilliseconds() const noexcept { return _nanoseconds / constant::time::kNanosecondsPerMillisecond; }
+        /**
+         * @brief OS 대기(poll · futex · 이벤트)의 밀리초 칸에 넘길 값입니다. 1 ms 아래 나머지는 올림하고 [0, 2^31-1] 로 자른다.
+         * @details 버리면 기한 전에 깨어 한 번 더 돌고, int32 로 그냥 바꾸면 2^31 ms 위가 음수(poll 의 "시한 없음")가 된다. 0 이하 길이는 0 이다.
+         */
+        [[nodiscard]] constexpr int32 toWaitMilliseconds() const noexcept
+        {
+            constexpr int64 kMaxWaitMilliseconds = 0x7fffffff;
+            if ( _nanoseconds <= 0 )
+                return 0;
+            const int64 milliseconds = ( _nanoseconds - 1 ) / constant::time::kNanosecondsPerMillisecond + 1;
+            return static_cast<int32>( milliseconds < kMaxWaitMilliseconds ? milliseconds : kMaxWaitMilliseconds );
+        }
         /** @brief 초(실수)입니다. 경과 · 지연을 초로 내는 곳(히스토그램 · 프로파일)이 씁니다. */
         [[nodiscard]] constexpr float64 toSeconds() const noexcept { return static_cast<float64>( _nanoseconds ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ); }
         /** @brief 초를 float32 로 낸 값입니다. 매 프레임 float 계산과 견주는 자리용이고 긴 길이는 `toSeconds` 를 쓴다. */

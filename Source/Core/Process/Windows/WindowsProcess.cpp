@@ -574,10 +574,8 @@ namespace sw
         }
         if ( handleCount == 0 )
             return false;
-        constexpr int64 kMaxWaitMilliseconds = 0x7fffffff;                                                    // INFINITE(0xFFFFFFFF)와 겹치지 않게 자른다
-        const int64     timeoutMilli         = timeout > Duration::zero() ? timeout.toMilliseconds() + 1 : 0; // 밀리초 아래를 올림한다
-        const DWORD     waited               = WaitForMultipleObjects( handleCount, arrHandle, FALSE, static_cast<DWORD>( timeoutMilli < kMaxWaitMilliseconds ? timeoutMilli : kMaxWaitMilliseconds ) );
-        return waited < WAIT_OBJECT_0 + handleCount; // 시한(WAIT_TIMEOUT) · 실패(WAIT_FAILED)는 그보다 크다
+        const DWORD waited = WaitForMultipleObjects( handleCount, arrHandle, FALSE, static_cast<DWORD>( timeout.toWaitMilliseconds() ) ); // int32 상한이라 INFINITE 와 겹치지 않는다
+        return waited < WAIT_OBJECT_0 + handleCount;                                                                                      // 시한(WAIT_TIMEOUT) · 실패(WAIT_FAILED)는 그보다 크다
     }
 
     int32 Process::getCurrentProcessID()

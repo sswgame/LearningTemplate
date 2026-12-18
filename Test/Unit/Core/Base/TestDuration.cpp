@@ -20,6 +20,13 @@ static_assert( sw::Duration::fromMilliseconds( 5 ) - sw::Duration::fromMilliseco
 // 콘솔 변수처럼 범위를 보지 않은 실수도 미정의 변환 없이 끝값으로 묶인다(1e30 초는 int64 나노초를 넘는다).
 static_assert( sw::Duration::fromSeconds( int64( 9'000'000'000 ) ) < sw::Duration::fromSeconds( 1.0e30f ), "a huge positive float saturates" );
 static_assert( sw::Duration::fromSeconds( -1.0e30 ) < sw::Duration::fromSeconds( int64( -9'000'000'000 ) ), "a huge negative float saturates" );
+// OS 대기 밀리초: 1 ms 아래는 올림, 0 이하는 0, int32 위는 int32 최대(그냥 바꾸면 2^31 ms 위가 음수 — poll 의 "시한 없음").
+static_assert( sw::Duration::fromMilliseconds( -5 ).toWaitMilliseconds() == 0 && sw::Duration::zero().toWaitMilliseconds() == 0, "non-positive waits are zero" );
+static_assert( sw::Duration::fromNanoseconds( 1 ).toWaitMilliseconds() == 1, "a sub-millisecond wait rounds up" );
+static_assert( sw::Duration::fromMilliseconds( 1234 ).toWaitMilliseconds() == 1234, "whole milliseconds stay" );
+static_assert( sw::Duration::fromNanoseconds( 1'234'000'001 ).toWaitMilliseconds() == 1235, "a remainder rounds up" );
+static_assert( sw::Duration::fromMilliseconds( int64{ 1 } << 31 ).toWaitMilliseconds() == std::numeric_limits<int32>::max(), "clamped to int32" );
+static_assert( sw::Duration::fromNanoseconds( std::numeric_limits<int64>::max() ).toWaitMilliseconds() == std::numeric_limits<int32>::max(), "the longest duration is clamped" );
 
 /**
  * @brief [DurationTest] NaN 실수로 만든 길이는 0 이다(상수식은 NaN 연산을 컴파일러마다 다르게 받아 실행 때 본다)

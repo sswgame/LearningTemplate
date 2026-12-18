@@ -7,6 +7,7 @@
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Process/Process.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
@@ -205,9 +206,9 @@ namespace sw
                 return;
             }
             // 멈춤(`stop` 이 상태를 바꾸고 깨운다)이나 남은 시한까지 잠든다. 빼는 바쁜 시간은 늘기만 해 시한은 뒤로만 간다 — 깬 뒤 다시 잰다.
-            constexpr int64 kMaxWaitMilliseconds = 0x7fffffff;                                                             // 대기 시한은 uint32 밀리초다
-            const int64     remainingMilli       = ( _settings._limit + _settings._grace - elapsed ).toMilliseconds() + 1; // 밀리초 아래를 올림한다(넘어야 행이다)
-            (void)Futex::waitFor( _state, static_cast<uint32>( State::Running ), static_cast<uint32>( remainingMilli < kMaxWaitMilliseconds ? remainingMilli : kMaxWaitMilliseconds ) );
+            // 밀리초 아래를 올림한다(넘어야 행이다). 위 판정이 시한 전이라 남은 것은 양수다
+            const Duration remaining = _settings._limit + _settings._grace - elapsed;
+            (void)Futex::waitFor( _state, static_cast<uint32>( State::Running ), static_cast<uint32>( MathUtil::max( remaining.toWaitMilliseconds(), 1 ) ) );
         }
     }
 

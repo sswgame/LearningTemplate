@@ -1231,7 +1231,7 @@ namespace sw
             if ( pDeadline != nullptr && pDeadline->getRemaining() < parkTime )
                 parkTime = pDeadline->getRemaining();
             // 1 ms 아래로 내리지 않는다 — `commitWait` 은 0 을 무제한으로 읽어 진단 · 기한을 지나쳐 잠든다.
-            const uint32 parkMilli = MathUtil::max( static_cast<uint32>( parkTime.toMilliseconds() ), 1u );
+            const uint32 parkMilli = static_cast<uint32>( MathUtil::max( parkTime.toWaitMilliseconds(), 1 ) );
             parkOnBroadcast( [&pendingCount]()
             { return pendingCount() > 0; }, parkMilli, true );
         }

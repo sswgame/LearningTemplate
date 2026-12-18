@@ -769,7 +769,7 @@ namespace sw
                 }
             }
             // I/O 스레드가 없으면 이 스레드가 전송을 돌린다 — 소켓에 일이 생길 때까지 전송 안에서 기다린다(`HTTPClient::waitForProgress` 와 같다).
-            (void)_transport->pollIO( static_cast<int32>( remaining.toMilliseconds() ) + 1 );
+            (void)_transport->pollIO( remaining.toWaitMilliseconds() );
         }
         SW_LOG_WARNING_ID( "RespCacheStore.RESPSubscriptionNotConfirmed", "RESP subscription was not confirmed within %# ms", _settings->_timeout.toMilliseconds() );
     }

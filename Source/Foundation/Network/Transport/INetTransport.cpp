@@ -14,20 +14,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct INetTransportInternal
-        {
-            /** @brief 기다릴 시간을 `Futex::waitFor` 의 밀리초로 바꿉니다. 밀리초 아래는 올림한다 — 기한 전에 깨어 다시 도는 일이 없게. */
-            static uint32 toWaitMilliseconds( Duration timeout )
-            {
-                constexpr int64 kMaxWaitMilliseconds = 0x7fffffff;
-                const int64     milliseconds         = timeout.toMilliseconds() + 1;
-                return static_cast<uint32>( milliseconds < kMaxWaitMilliseconds ? milliseconds : kMaxWaitMilliseconds );
-            }
-        };
-    } // namespace
-
     // ------------------------------------------------------------------------------
     // INetTransport
     // ------------------------------------------------------------------------------
@@ -35,7 +21,7 @@ namespace sw
     {
         // 받을 것을 알릴 수단이 없는 전송이다 — `wake` 가 올리는 워드에서 기한까지 잠든다. 잠들기 전의 `wake` 는 워드를 올려 둬 바로 돌아온다.
         if ( timeout > Duration::zero() )
-            (void)Futex::waitFor( _wakeWord, 0, INetTransportInternal::toWaitMilliseconds( timeout ) );
+            (void)Futex::waitFor( _wakeWord, 0, static_cast<uint32>( timeout.toWaitMilliseconds() ) );
         _wakeWord.store( 0, std::memory_order_release );
         return false;
     }
@@ -205,7 +191,7 @@ namespace sw
             const Duration remaining = deadline.getRemaining();
             if ( _bWakeRequested.exchange( false, std::memory_order_acq_rel ) || remaining <= Duration::zero() )
                 return false;
-            (void)Futex::waitFor( _activityEpoch, epoch, INetTransportInternal::toWaitMilliseconds( remaining ) );
+            (void)Futex::waitFor( _activityEpoch, epoch, static_cast<uint32>( remaining.toWaitMilliseconds() ) );
         }
     }
 
