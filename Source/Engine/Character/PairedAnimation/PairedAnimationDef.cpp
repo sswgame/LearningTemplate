@@ -213,17 +213,8 @@ namespace sw
 
     void PairedAnimationDef::readRole( const XMLNode& node, CharacterDataReader& reader )
     {
-        PairedAnimationRoleParams params = reader.readProperties<PairedAnimationRoleParams>( node )._value;
-        PairedAnimationRoleDef    role;
-        role._name         = params._name;
-        role._clip         = params._clip;
-        role._exitState    = params._exitState;
-        role._skeletonPath = params._skeleton;
-        role._bRequired    = params._bRequired;
-        role._bAnchor      = params._bAnchor;
-        role._startSeconds = params._start;
-        role._enterBlend   = params._enterBlend;
-        role._exitBlend    = params._exitBlend;
+        // 정렬 칸(offset · yaw · maxAlignDistance · warpEnd)도 함께 읽힌다. 정렬하지 않는 역할에 적으면 아래가 오류로 막으니 남는 값은 기본값뿐이다.
+        PairedAnimationRoleDef role = reader.readProperties<PairedAnimationRoleDef>( node )._value;
         PairedAnimationDefInternal::requireNonNegative( reader, node, "start", role._startSeconds );
         PairedAnimationDefInternal::requireNonNegative( reader, node, "enterBlend", role._enterBlend );
         PairedAnimationDefInternal::requireNonNegative( reader, node, "exitBlend", role._exitBlend );
@@ -244,9 +235,6 @@ namespace sw
                 if ( node.hasAttribute( pName ) == false )
                     reader.addError( "Character.AttributeMissing", node, "needs attribute '%#'", pName );
             }
-            role._offset           = params._offset;
-            role._yaw              = params._yaw;
-            role._maxAlignDistance = params._maxAlignDistance;
             for ( uint32 axis = 0; axis < 3; ++axis )
             {
                 PairedAnimationDefInternal::requireFinite( reader, node, "offset", role._offset.data()[axis] );
@@ -266,7 +254,6 @@ namespace sw
         {
             if ( node.hasAttribute( "warpEnd" ) == false )
                 reader.addError( "Character.AttributeMissing", node, "needs attribute 'warpEnd'" );
-            role._warpEndSeconds = params._warpEnd;
             PairedAnimationDefInternal::requireFinite( reader, node, "warpEnd", role._warpEndSeconds );
             // 크로스페이드가 끝나야 루트 모션 프레임의 클립이 이 역할의 클립이 된다 — 그 전에 창이 끝나면 한 번도 휘지 않는다.
             if ( role._warpEndSeconds <= role._enterBlend.toSecondsFloat32() ) // warpEnd 는 클립 타임라인 시각(float)이다
@@ -286,31 +273,24 @@ namespace sw
 
     void PairedAnimationDef::readNotify( const XMLNode& node, CharacterDataReader& reader )
     {
-        PairedAnimationNotifyParams params = reader.readProperties<PairedAnimationNotifyParams>( node )._value;
-        PairedAnimationNotifyDef    notify;
-        notify._name = params._name;
-        notify._role = params._role;
-        notify._time = params._time;
+        const PairedAnimationNotifyDef notify = reader.readProperties<PairedAnimationNotifyDef>( node )._value;
         PairedAnimationDefInternal::requireNonNegative( reader, node, "time", notify._time );
         _content._listNotify.push_back( notify );
     }
 
     void PairedAnimationDef::readSelect( const XMLNode& node, CharacterDataReader& reader )
     {
-        PairedAnimationSelectParams params = reader.readProperties<PairedAnimationSelectParams>( node )._value;
+        const PairedAnimationSelectDef select = reader.readProperties<PairedAnimationSelectDef>( node )._value;
         if ( _content._bHasSelect )
         {
             reader.addError( "Character.PairedSelectRepeated", node, "repeats <Select> (a paired animation has at most one)" );
             return;
         }
-        _content._bHasSelect          = true;
-        _content._select._role        = params._role;
-        _content._select._maxDistance = params._maxDistance;
-        _content._select._minBearing  = params._minAngle;
-        _content._select._maxBearing  = params._maxAngle;
-        PairedAnimationDefInternal::requireHalfTurn( reader, node, "minAngle", params._minAngle );
-        PairedAnimationDefInternal::requireHalfTurn( reader, node, "maxAngle", params._maxAngle );
-        PairedAnimationDefInternal::requireNonNegative( reader, node, "maxDistance", _content._select._maxDistance );
+        _content._bHasSelect = true;
+        _content._select     = select;
+        PairedAnimationDefInternal::requireHalfTurn( reader, node, "minAngle", select._minBearing );
+        PairedAnimationDefInternal::requireHalfTurn( reader, node, "maxAngle", select._maxBearing );
+        PairedAnimationDefInternal::requireNonNegative( reader, node, "maxDistance", select._maxDistance );
     }
 
     void PairedAnimationDef::validate( CharacterDataReader& reader )
