@@ -8,6 +8,7 @@
  *          실행 칸을 이 표에 두지 않는 까닭: 이 표는 파이프라인 층(쿠커도 읽는다)이라 프레임 층 실행기의 멤버를 알면 층이 뒤집힌다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -617,14 +618,8 @@ namespace sw
         /** @brief 머티리얼 define 목록에 이 define 이 있는지 반환합니다. nullptr(머티리얼 없는 배치)이면 false 입니다. */
         static bool hasMaterialDefine( const vector<string>* pListMaterialDefine, const utf8* pDefine )
         {
-            if ( pListMaterialDefine == nullptr )
-                return false;
-            for ( const string& define : *pListMaterialDefine )
-            {
-                if ( define == pDefine )
-                    return true;
-            }
-            return false;
+            return pListMaterialDefine != nullptr && VectorUtil::containsIf( *pListMaterialDefine, [pDefine]( const string& define )
+            { return define == pDefine; } );
         }
 
     private:
@@ -638,15 +633,7 @@ namespace sw
         {
             if ( hasFlag( RenderPassTraitFlag::kHasInputContract ) == false )
                 return kAnyRoleMask;
-            uint64 mask = 0;
-            for ( uint32 index = 0; index < _inputContract._requiredCount; ++index )
-            {
-                mask |= uint64{ 1 } << static_cast<uint32>( _inputContract._arrRequired[index] );
-            }
-            for ( uint32 index = 0; index < _inputContract._optionalCount; ++index )
-            {
-                mask |= uint64{ 1 } << static_cast<uint32>( _inputContract._arrOptional[index] );
-            }
+            uint64 mask = _inputContract.getRoleMask();
             if ( historyRole != EngineTextureRole::Invalid )
                 mask |= uint64{ 1 } << static_cast<uint32>( historyRole );
             return mask;
@@ -750,14 +737,6 @@ namespace sw
         optional<RenderPassShaderStage> _computeImplementation;
 
         /** @brief 스테이지 @p stage 가 있으면 true 입니다. */
-        [[nodiscard]] bool hasStage( ShaderStage stage ) const
-        {
-            for ( const RenderPassShaderStage& entry : _listStage )
-            {
-                if ( entry._stage == stage )
-                    return true;
-            }
-            return false;
-        }
+        [[nodiscard]] bool hasStage( ShaderStage stage ) const { return VectorUtil::containsBy<&RenderPassShaderStage::_stage>( _listStage, stage ); }
     };
 } // namespace sw

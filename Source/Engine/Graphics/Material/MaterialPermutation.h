@@ -181,6 +181,8 @@ namespace sw
 
         /** @brief define 목록에 이름 @p name 의 define(`NAME` 또는 `NAME=VALUE` — `mergeDefine` 과 같은 이름 규칙)이 있으면 true 입니다. */
         [[nodiscard]] static bool hasDefineName( const vector<string>& listDefine, string_view name );
+        /** @brief define 의 이름 부분(`NAME=VALUE` 의 `=` 앞, `=` 가 없으면 통째)입니다. 같은 이름 규칙을 쓰는 곳은 이것만 부른다. */
+        [[nodiscard]] static string_view getDefineName( string_view define ) { return define.substr( 0, define.find( '=' ) ); }
 
         /** @brief `MATERIAL_TEXTURE_COUNT=<count>` define 입니다(`kMaterialTextureCountDefine`). */
         static string makeTextureCountDefine( uint32 count );

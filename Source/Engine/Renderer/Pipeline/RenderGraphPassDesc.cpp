@@ -6,15 +6,48 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/Color.h"
 
+#include "Engine/Graphics/Material/MaterialPermutation.h"
+#include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
+#include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 능력 하나가 잇는 칸 셋 — 능력 비트, 장치 칸(`RHICapabilities`), 그 능력을 요구하는 패스 진입점 칸. 새 능력은 여기 한 줄이다. */
+        struct RenderPassCapabilityRow
+        {
+            RenderPassCapability _capability;
+            uint8 RHICapabilities::* _pDeviceFlag;
+            string RenderGraphPassDesc::* _pEntryPoint;
+        };
+
+        // 네이티브 bindless 를 요구하는 패스는 없다. 컴퓨트 구현(`_implementation="Compute"`)은 에뮬 백엔드에서 같은 패스의 픽셀 구현이 돌고,
+        // 이름 바인딩 패스(풀스크린 · 컴퓨트)는 에뮬에서 머티리얼 칸 띠를 빌린다(`FrameRecorder::executeFullscreenPass`).
+        const RenderPassCapabilityRow kArrCapabilityRow[] = {
+            {     RenderPassCapability::GeometryStage,      &RHICapabilities::_bGeometryStage, &RenderGraphPassDesc::_geometryEntryPoint},
+            {RenderPassCapability::TessellationStages, &RHICapabilities::_bTessellationStages,     &RenderGraphPassDesc::_hullEntryPoint},
+        };
+    } // namespace
+
     RHIAttachmentOps RenderPassAttachment::getOps() const
     {
         return RHIAttachmentOps{ _bClearColorSRGB != 0 ? Color::decodeSRGB( _clearColor ) : _clearColor, _clearDepth, _clearStencil, _loadOp, _storeOp };
+    }
+
+    RenderGraphPassDesc::RenderGraphPassDesc()
+        : _bTemporalJitter{ SW_FALSE }
+        , _bSuspendRenderPass{ SW_FALSE }
+        , _reservedPassFlags{ 0 }
+    {
+    }
+
+    bool RenderGraphPassDesc::canDiscardAttachment( const hashed_string& name ) const
+    {
+        return name.empty() == false && VectorUtil::contains( _listDiscardedAttachment, name );
     }
 
     uint32 RenderGraphPassDesc::collectColorOutputFormats( const vector<RenderPassAttachment>& listAttachment, RHIFormat* pOutFormat, uint32 capacity, uint32 fallbackCount ) const
@@ -27,25 +60,15 @@ namespace sw
         {
             if ( colorCount >= capacity )
                 break;
-            if ( outName == getSwapchainOutputName() )
-            {
-                if ( pOutFormat != nullptr )
-                    pOutFormat[colorCount] = RHIFormat::Unknown;
-                ++colorCount;
+            // 스왑체인은 대상마다 형식이 달라 Unknown 으로 둔다. 선언하지 않은 이름 · 깊이 첨부는 컬러 칸이 아니다.
+            const bool                        bSwapchain  = outName == getSwapchainOutputName();
+            const RenderPassAttachment* const pAttachment = bSwapchain ? nullptr : VectorUtil::findBy<&RenderPassAttachment::_name>( listAttachment, outName );
+            const bool                        bColor      = pAttachment != nullptr && RHIFormatInfo::isDepth( pAttachment->_format ) == false;
+            if ( bSwapchain == false && bColor == false )
                 continue;
-            }
-            for ( const RenderPassAttachment& attachment : listAttachment )
-            {
-                if ( attachment._name != outName )
-                    continue;
-                if ( RHIFormatInfo::isDepth( attachment._format ) == false )
-                {
-                    if ( pOutFormat != nullptr )
-                        pOutFormat[colorCount] = attachment._format;
-                    ++colorCount;
-                }
-                break;
-            }
+            if ( pOutFormat != nullptr )
+                pOutFormat[colorCount] = bSwapchain ? RHIFormat::Unknown : pAttachment->_format;
+            ++colorCount;
         }
         return colorCount;
     }
@@ -77,11 +100,8 @@ namespace sw
         bool bMatch = true;
         for ( const hashed_string& name : listFilled )
         {
-            bool bDeclared = false;
-            for ( const ShaderVariableInfo& member : listPassCbMember )
-            {
-                bDeclared = bDeclared || ( isUserParam( member ) && hashed_string( member._name.c_str() ) == name );
-            }
+            const bool bDeclared = VectorUtil::containsIf( listPassCbMember, [&isUserParam, &name]( const ShaderVariableInfo& member )
+            { return isUserParam( member ) && hashed_string( member._name.c_str() ) == name; } );
             if ( bDeclared )
                 continue;
             SW_LOG_ERROR_ID( "RenderGraphPassDesc.NamedPassCBParamUndeclared",
@@ -98,5 +118,102 @@ namespace sw
             bMatch = false;
         }
         return bMatch;
+    }
+
+    RenderPassShaderSelection RenderGraphPassDesc::selectComputeShader( const EngineDefaultAssets& engineDefaultAssets ) const
+    {
+        RenderPassShaderSelection selection = RenderPassKindInfo::selectShader( _type, this, this, engineDefaultAssets );
+        const string              computeDefine{ kPassComputeImplementationDefine };
+        VectorUtil::addUnique( selection._listDefine, computeDefine );
+        return selection;
+    }
+
+    RenderPassShaderSelection RenderGraphPassDesc::selectDeferredTileShader( uint32 tileClass, const EngineDefaultAssets& engineDefaultAssets ) const
+    {
+        constexpr uint32 kDecimalDigitCount = 10;
+        static_assert( kDeferredTileClassCount <= kDecimalDigitCount, "타일 종류 define 은 한 자리 숫자로 적는다" );
+        RenderPassShaderSelection selection = RenderPassKindInfo::selectShader( _type, this, this, engineDefaultAssets );
+        string                    classDefine{ "SW_DEFERRED_TILE_CLASS=" };
+        classDefine.push_back( static_cast<char>( '0' + tileClass ) );
+        selection._listDefine.push_back( std::move( classDefine ) );
+        return selection;
+    }
+
+    bool RenderGraphPassDesc::usesTonemap() const
+    {
+        if ( _type == RenderPassKind::Tonemap )
+            return true;
+        return _type == RenderPassKind::Present && hasPermutationDefine( kPostTonemapDefine );
+    }
+
+    bool RenderGraphPassDesc::supportsScreenBufferView() const
+    {
+        return usesTonemap() || ( _type == RenderPassKind::Present && hasPermutationDefine( kPostDisplayEncodeDefine ) );
+    }
+
+    bool RenderGraphPassDesc::hasPermutationDefine( string_view define ) const
+    {
+        // "이름" 또는 "이름=값" — 이름 부분만 비교한다(post_chain.hlsl 은 `defined()` 로 본다).
+        return MaterialPermutation::hasDefineName( _listPermutation, define );
+    }
+
+    bool RenderGraphPassDesc::usesComputeImplementation( bool bNativeBindless ) const
+    {
+        return bNativeBindless && _implementation == RenderPassExecutionMode::Compute && RenderPassKindInfo::find( _type ).hasComputeImplementation();
+    }
+
+    bool RenderGraphPassDesc::usesUAVOutputs( bool bNativeBindless ) const
+    {
+        return RenderPassKindInfo::find( _type ).isComputePass() || usesComputeImplementation( bNativeBindless );
+    }
+
+    bool RenderGraphPassDesc::usesEngineResource( RenderPassEngineResource resource ) const
+    {
+        if ( RenderPassKindInfo::find( _type ).usesEngineResource( resource ) == false )
+            return false;
+        if ( resource == RenderPassEngineResource::ShadowCacheLayer )
+            return _resolvedDepthRole == EngineTextureRole::LocalShadowMap;
+        if ( resource == RenderPassEngineResource::PostProcessChainBeforeTonemap )
+            return _blendableLocation == PostProcessBlendableLocation::BeforeTonemap;
+        if ( resource == RenderPassEngineResource::PostProcessChainAfterTonemap )
+            return _blendableLocation == PostProcessBlendableLocation::AfterTonemap;
+        return true;
+    }
+
+    bool RenderGraphPassDesc::usesUAVInputs() const
+    {
+        return RenderPassKindInfo::find( _type ).isPipelineComputePass() && _inputBinding == RenderPassInputBinding::Role;
+    }
+
+    RenderPassCapability RenderGraphPassDesc::findRequiredCapabilities() const
+    {
+        uint32 bits = 0;
+        for ( const RenderPassCapabilityRow& row : kArrCapabilityRow )
+        {
+            if ( ( this->*row._pEntryPoint ).empty() == false )
+                bits |= static_cast<uint32>( row._capability );
+        }
+        return static_cast<RenderPassCapability>( bits );
+    }
+
+    RenderPassCapability RenderGraphPassDesc::findSupportedCapabilities( const RHICapabilities& caps )
+    {
+        uint32 bits = 0;
+        for ( const RenderPassCapabilityRow& row : kArrCapabilityRow )
+        {
+            if ( caps.*row._pDeviceFlag != SW_FALSE )
+                bits |= static_cast<uint32>( row._capability );
+        }
+        return static_cast<RenderPassCapability>( bits );
+    }
+
+    bool RenderGraphPassDesc::isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, const hashed_string& attachmentName, bool bNativeBindless )
+    {
+        return VectorUtil::containsIf( listPass, [&attachmentName, bNativeBindless]( const RenderGraphPassDesc& pass )
+        {
+            const bool bWritesUAV = pass.usesUAVOutputs( bNativeBindless ) && VectorUtil::contains( pass._listOutput, attachmentName );
+            const bool bReadsUAV  = pass.usesUAVInputs() && VectorUtil::contains( pass._listInput, attachmentName );
+            return bWritesUAV || bReadsUAV;
+        } );
     }
 } // namespace sw

@@ -53,6 +53,23 @@ namespace sw
 
         /** @brief 이 역할을 읽는지(필수 또는 선택) 확인합니다. */
         bool hasRole( EngineTextureRole role ) const;
+        /** @brief 이 역할이 필수 입력인지 확인합니다. */
+        bool isRequired( EngineTextureRole role ) const;
+
+        /** @brief 필수 · 선택 역할의 비트 집합입니다(비트 = 역할 값). 표의 계약은 칸 역할만 적어 64 비트 안이다(표 검사가 상수 평가에서 부른다). */
+        constexpr uint64 getRoleMask() const
+        {
+            uint64 mask = 0;
+            for ( uint32 index = 0; index < _requiredCount; ++index )
+            {
+                mask |= uint64{ 1 } << static_cast<uint32>( _arrRequired[index] );
+            }
+            for ( uint32 index = 0; index < _optionalCount; ++index )
+            {
+                mask |= uint64{ 1 } << static_cast<uint32>( _arrOptional[index] );
+            }
+            return mask;
+        }
 
         /**
          * @brief 풀스크린 패스 타입의 입력 계약을 반환합니다(`RenderPassKindInfo` 의 항목). 메시 패스(Shadow, GBuffer, ForwardOpaque, Transparent …)는 nullptr 입니다.

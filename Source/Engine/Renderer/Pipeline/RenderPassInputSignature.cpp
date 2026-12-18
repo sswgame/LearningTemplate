@@ -7,6 +7,8 @@
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 
+#include <algorithm>
+
 namespace sw
 {
     namespace
@@ -94,17 +96,14 @@ namespace sw
 
     bool RenderPassInputSignature::hasRole( EngineTextureRole role ) const
     {
-        for ( uint32 index = 0; index < _requiredCount; ++index )
-        {
-            if ( _arrRequired[index] == role )
-                return true;
-        }
-        for ( uint32 index = 0; index < _optionalCount; ++index )
-        {
-            if ( _arrOptional[index] == role )
-                return true;
-        }
-        return false;
+        const EngineTextureRole* const pOptionalEnd = _arrOptional + _optionalCount;
+        return isRequired( role ) || std::find( _arrOptional, pOptionalEnd, role ) != pOptionalEnd;
+    }
+
+    bool RenderPassInputSignature::isRequired( EngineTextureRole role ) const
+    {
+        const EngineTextureRole* const pRequiredEnd = _arrRequired + _requiredCount;
+        return std::find( _arrRequired, pRequiredEnd, role ) != pRequiredEnd;
     }
 
     const RenderPassInputSignature* RenderPassInputSignature::find( RenderPassKind type )
