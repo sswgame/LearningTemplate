@@ -3,15 +3,14 @@
  * @brief 온라인 부하 테스트 봇의 진입점(모듈 `OnlineLoadBotCore` 가 내보낸다) — `OnlineLoadBot --scenario=<json> --load=<.scenario.xml> (--server=<ip:port> [--tls=<신뢰 PEM>] | --local-server=<port> --online-config=<json>
  *        [--store-config=<서버 설정 json>]) [--game=<ip:port>] [--report=<json>] [--max-error-percent=N] [--light-hash]`.
  * @details - 실행 파일(`Main.cpp`)이 엔진을 세우고 이 모듈을 올린 뒤 부른다(`LoadBotModuleEntry.h`). 로그는 엔진 로거(콘솔 · 파일)로 간다.
- *          - 인자는 `CommandLine` 이 읽는다(경로는 기동 폴더 기준으로 한 번 절대화, 틀린 인자는 모두 모아 종료 코드 2).
+ *          - 인자는 `CommandLine` 이 읽는다(경로는 기동 폴더 기준으로 한 번 절대화, 틀린 인자는 모두 모아 `ProcessExitCode::UsageError`).
  *          - 부하 값(봇 수 · 늘리는 시간 · 길이)은 `--load` 의 Automation `<Load>` 한 곳에서 온다 — 시나리오 JSON 은 단계만 든다.
  *          - `--local-server` 는 같은 프로세스에 서버 조립(`LoadBotLocalServer` — 전용 서버와 같은 `OnlineServerRuntime`)을 띄우고 루프백 TCP(플랫폼 전송, 평문)로 붙는다.
- *            키트 목록 · 옵션은 `--online-config`(`LoadBot.online.json`)를 전용 서버와 같은 로더로 읽는다. 포트 0 이면 OS 가 고른다. 서버 시각은 UTC 벽시계, 봇 지연은 `MonotonicClock`.
+ *            키트 목록 · 옵션은 `--online-config`(`LoadBot.online.json`)를 전용 서버와 같은 로더로 읽는다. 포트 0 이면 OS 가 고른다. 서버 시각은 UTC 벽시계, 봇 지연은 주입한 `SystemMonotonicClock`.
  *          - `--server` 는 전용 서버(`Server` 의 온라인 서비스)에 붙는다. 그 서비스 포트는 TLS 1.3 이므로 `--tls=<신뢰 PEM>` 을 함께 준다(값이 없으면 오류 - 개발용 인증서로 대신하지 않는다).
  *          - `--store-config` 는 로컬 서버가 쓸 저장소 · 캐시를 전용 서버의 서버 설정(`Hub.external.json` — PostgreSQL · RESP, 비밀은 환경 변수)에서 고른다. 없으면 메모리.
- *          - 로컬 서버면 끝에 원장 감사(재화 총량 보존 — `LedgerAuditReport`)와 저장소 커밋 · 충돌 수를 읽어 보고서에 싣는다. 감사가 균형이 아니면 종료 코드 5.
- *          - 끝에 동작별 지연 백분위 표를 로그로, `--report` 면 JSON 을 파일로 쓴다. 오류율이 상한(기본 1 %)을 넘으면 종료 코드 1, 인자 · 시나리오 오류는 2,
- *            보고서를 쓰지 못하면 4, 원장 감사가 깨지면 5(`LoadBotModuleEntry`).
+ *          - 로컬 서버면 끝에 원장 감사(재화 총량 보존 — `LedgerAuditReport`)와 저장소 커밋 · 충돌 수를 읽어 보고서에 싣는다.
+ *          - 끝에 동작별 지연 백분위 표를 로그로, `--report` 면 JSON 을 파일로 쓴다. 종료 코드의 뜻은 `PFN_RunOnlineLoadBot` 한 곳에 적는다.
  */
 #include "pch.h"
 
@@ -24,7 +23,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
-#include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
@@ -175,6 +173,15 @@ namespace sw
                 return {};
             }
 
+            /** @brief 설정 파일 읽기 결과가 `Read` 가 아니면 어느 파일이 왜(없음 · 틀림) 안 읽혔는지 남기고 false 입니다. */
+            [[nodiscard]] static bool validateConfigRead( ReadResult read, string_view what, const AbsolutePath& path )
+            {
+                if ( read == ReadResult::Read )
+                    return true;
+                SW_LOG_ERROR_ID( "OnlineLoadBot.ConfigUnread", "OnlineLoadBot: %# '%#' is %#", what, path.str(), read == ReadResult::Missing ? "missing" : "invalid" );
+                return false;
+            }
+
             static void logLines( LogLevel level, const string& text )
             {
                 StringUtil::forEachLine( text, [level]( const string_view line )
@@ -216,21 +223,13 @@ namespace sw
                 {
                     LoadBotLocalServerSettings serverSettings;
                     // 전용 서버의 `<이름>.online.json` 과 같은 로더로 읽는다(모르는 키 · 범위 밖 값은 오류).
-                    const ReadResult configRead = OnlineServerConfig::readFile( serverSettings._config, params._onlineConfigPath );
-                    if ( configRead != ReadResult::Read )
-                    {
-                        SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotOnlineConfig", "OnlineLoadBot: online config '%#' is %#", params._onlineConfigPath.str(), configRead == ReadResult::Missing ? "missing" : "invalid" );
+                    if ( validateConfigRead( OnlineServerConfig::readFile( serverSettings._config, params._onlineConfigPath ), "online config", params._onlineConfigPath ) == false )
                         return ProcessExitCode::UsageError;
-                    }
                     if ( params._storeConfigPath.empty() == false )
                     {
                         // 전용 서버의 `<이름>.json` 과 같은 로더로 읽는다 — 저장소 · 캐시 항목과 비밀 환경 변수 이름만 쓴다
-                        const ReadResult storeRead = ConfigSubsystem::readConfigFile( storeConfig, params._storeConfigPath );
-                        if ( storeRead != ReadResult::Read )
-                        {
-                            SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotStoreConfig", "OnlineLoadBot: store config '%#' is %#", params._storeConfigPath.str(), storeRead == ReadResult::Missing ? "missing" : "invalid" );
+                        if ( validateConfigRead( ConfigSubsystem::readConfigFile( storeConfig, params._storeConfigPath ), "store config", params._storeConfigPath ) == false )
                             return ProcessExitCode::UsageError;
-                        }
                         serverSettings._pStoreConfig = &storeConfig;
                     }
                     serverSettings._port               = static_cast<uint16>( params._localServerPort );

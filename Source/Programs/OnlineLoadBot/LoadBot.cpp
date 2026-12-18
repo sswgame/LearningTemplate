@@ -78,19 +78,7 @@ namespace sw
     {
         struct LoadBotInternal
         {
-            struct StatusName
-            {
-                SocialPresenceStatus _status;
-                string_view          _name;
-            };
-
-            static constexpr StatusName kArrStatusName[] = {
-                { SocialPresenceStatus::Online,  "online"},
-                {   SocialPresenceStatus::Away,    "away"},
-                {   SocialPresenceStatus::Busy,    "busy"},
-                { SocialPresenceStatus::InGame, "in_game"},
-                {SocialPresenceStatus::Offline, "offline"},
-            };
+            static_assert( SW_COUNT_OF( LoadBotStep::kArrPresenceStatus ) == static_cast<size_t>( SocialPresenceStatus::Count ), "상태 낱말 표는 SocialPresenceStatus 값 순서와 수가 같다" );
 
             static constexpr string_view kGameBuild           = "loadbot";
             static constexpr string_view kClientBuild         = "1.0.0";
@@ -107,14 +95,17 @@ namespace sw
             /** @brief 봇마다 다른 씨앗 — 시나리오 씨앗과 봇 번호를 섞는다(같은 씨앗 → 같은 난수열). */
             static uint64 makeBotKey( uint32 seed, int32 botIndex ) { return RandomMix::mix64( ( static_cast<uint64>( seed ) << 32 ) | static_cast<uint32>( botIndex ) ); }
 
-            static SocialPresenceStatus findStatus( string_view name )
+            /** @brief 시나리오 상태 낱말의 값입니다. 비면 online, 표에 없으면 빈 값입니다(시나리오 읽기가 이미 거절한다 — 대신할 값을 고르지 않는다). */
+            static optional<SocialPresenceStatus> findStatus( string_view name )
             {
-                for ( const StatusName& entry : kArrStatusName )
+                if ( name.empty() )
+                    return SocialPresenceStatus::Online;
+                for ( size_t index = 0; index < SW_COUNT_OF( LoadBotStep::kArrPresenceStatus ); ++index )
                 {
-                    if ( entry._name == name )
-                        return entry._status;
+                    if ( LoadBotStep::kArrPresenceStatus[index] == name )
+                        return static_cast<SocialPresenceStatus>( index );
                 }
-                return SocialPresenceStatus::Online;
+                return nullopt;
             }
         };
     } // namespace
@@ -469,7 +460,7 @@ namespace sw
     void LoadBot::startLogin( const LoadBotStep& step )
     {
         _awaitKind      = AwaitKind::Response;
-        _bPasswordLogin = step._text == "password" ? SW_TRUE : SW_FALSE;
+        _bPasswordLogin = step._text == LoadBotStep::kLoginModePassword ? SW_TRUE : SW_FALSE;
         if ( _bPasswordLogin == SW_TRUE )
         {
             _pendingAccountOperation = AccountMethodName::Register;                              // 처음이면 가입 — 이름이 있으면 그대로 로그인
@@ -531,8 +522,11 @@ namespace sw
             }
             case LoadBotAction::SocialPresence:
             {
+                const optional<SocialPresenceStatus> status = LoadBotInternal::findStatus( step._text );
+                if ( status.has_value() == false )
+                    return false;
                 SocialPresenceRequest request;
-                request._status = LoadBotInternal::findStatus( step._text );
+                request._status = *status;
                 request._text   = step._secondText;
                 callKit<SocialMethod::SetPresence>( _socialClient, request );
                 return true;
