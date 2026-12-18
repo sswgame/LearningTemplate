@@ -9,7 +9,7 @@
         "_listSavedFolder": [
             { "_name": "TidyCache", "_unusedFileAgeDays": 14, "_maxSizeGB": 2 },
             { "_name": "ShaderSyntaxCache", "_unusedFileAgeDays": 14, "_maxSizeGB": 1 },
-            { "_name": "SyntaxCache", "_unusedFileAgeDays": 14, "_maxSizeGB": 2 }
+            { "_name": "IncludeIndexCache", "_unusedFileAgeDays": 14, "_maxSizeGB": 1 }
         ]
     },
     "_derivedData": {

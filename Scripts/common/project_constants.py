@@ -33,7 +33,6 @@ GAME_NAME = "Hub"
 DEBUG_PRESET = "Ninja-Debug"
 RELEASE_PRESET = "Ninja-Release"
 SANITIZER_PRESET = "Ninja-Release-ASan"
-STD_CONTAINER_PRESET = "Ninja-Release-STL"
 RELEASE_SERVER_PRESET = "Ninja-Release-Server"
 # 배포 프리셋. 플레이어 Client 는 대상 종류를 비운 `Ninja-Shipping` 이 정적 구성에서 Client 로 풀린다(shipping_check.py 머리말).
 SHIPPING_CLIENT_PRESET = "Ninja-Shipping"
@@ -43,7 +42,7 @@ WEB_SHIPPING_PRESET = "Web-Shipping"
 WEB_RELEASE_PRESET = "Web-Release"   # 웹 개발 구성(실행기 · 시나리오 팩이 든다)
 ANDROID_SHIPPING_PRESET = "Android-Shipping"
 ANDROID_RELEASE_PRESET = "Android-Release"
-ALL_PRESETS: tuple[str, ...] = (DEBUG_PRESET, RELEASE_PRESET, SANITIZER_PRESET, STD_CONTAINER_PRESET, RELEASE_SERVER_PRESET, *SHIPPING_PRESETS,
+ALL_PRESETS: tuple[str, ...] = (DEBUG_PRESET, RELEASE_PRESET, SANITIZER_PRESET, RELEASE_SERVER_PRESET, *SHIPPING_PRESETS,
                                 WEB_SHIPPING_PRESET, WEB_RELEASE_PRESET, ANDROID_SHIPPING_PRESET, ANDROID_RELEASE_PRESET)
 # 호스트 설정의 플랫폼 덮어쓰기 폴더 — `<플랫폼>/EngineConfig.json`(플랫폼 이름은 SW_PLATFORM_NAME: Windows · Linux · Android · Web). 없으면 덮어쓰기가 없다.
 # 언리얼의 플랫폼 ini 층(`Config/<Platform>/<Platform>Engine.ini` 가 DefaultEngine.ini 를 덮는다)과 같은 자리. 정적 구성은 configure 가 굽는다.

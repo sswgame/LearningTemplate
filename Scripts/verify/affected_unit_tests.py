@@ -1,7 +1,7 @@
 """
 바뀐 파일에 기대는 단위 테스트 TU 고르기. 갈래 병합 검사(`merge-branch`)와 묶음 검증의 `changed` 단계가 함께 쓴다.
 
-닿음은 구문 확인과 같은 역 포함 표(`IncludeIndex.find_including_units`)로 센다. 상한을 넘으면 가까운 것부터 고르고(`Reach.rank`), 같은 자리면 이름 차례다.
+닿음은 tidy 와 같은 역 포함 표(`IncludeIndex.find_including_units`)로 센다. 상한을 넘으면 가까운 것부터 고르고(`Reach.rank`), 같은 자리면 이름 차례다.
 """
 
 from __future__ import annotations

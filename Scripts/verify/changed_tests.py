@@ -46,7 +46,7 @@ from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, make_st
 from verify.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
 from verify.affected_scenarios import read_reach, select_reached
 from verify.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, Reach, find_dependent_tests, select_nearest
-from verify.cpp_syntax_check import make_include_index
+from common.compile_database import make_include_index
 from assets.asset_guid import CONTENT_FOLDER, CONTENT_RAW_FOLDER, make_source_disk_path
 from verify.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, find_resume_point, format_progress_line, format_remaining, make_one_line, write_failed_tests
 from common.cpp_text import is_reflection_input

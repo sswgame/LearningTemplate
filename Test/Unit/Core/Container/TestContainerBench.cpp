@@ -1,7 +1,7 @@
 /**
  * @file TestContainerBench.cpp
  * @brief 기본 해시(`DefaultHash`) · 해시 표 · vector · small_vector 한 연산의 비용입니다. 시간 문턱은 두지 않고 값을 로그(`ContainerBenchTest.*`)로 남긴다.
- * @details 재는 법: 검사를 끈 Release(`Ninja-Release-NoChecks`)와 std 구성(`Ninja-Release-STL`)에서 `App --test --test-run-disabled --test-filter=ContainerBenchTest.*` 5 번, 줄마다 중앙값.
+ * @details 재는 법: 검사를 끈 Release(`Ninja-Release-NoChecks`)와 같은 구성에 `SW_ENABLE_STL_CONTAINER=ON` 을 더한 빌드에서 `App --test --test-run-disabled --test-filter=ContainerBenchTest.*` 5 번, 줄마다 중앙값.
  *          값은 연산 1000 번의 ns 다(한 번이 1 ns 아래라 ns 로 적으면 0 이 된다). 결과 합(`checksum`)을 함께 찍어 최적화가 루프를 지우지 못하게 한다.
  */
 #include "pch.h"

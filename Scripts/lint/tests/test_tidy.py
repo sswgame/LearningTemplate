@@ -40,7 +40,7 @@ class SelectEntriesTest(unittest.TestCase):
 
 
 class ValidateSkippedTest(unittest.TestCase):
-    """건너뛴 파일은 끝 줄에 세고, 새 파일이 건너뛰었거나 볼 파일이 있는데 TU 가 0 개면 진다(tidy · syntax 가 함께 쓴다)."""
+    """건너뛴 파일은 끝 줄에 세고, 새 파일이 건너뛰었거나 볼 파일이 있는데 TU 가 0 개면 진다."""
 
     def test_added_file_or_zero_units_fail_and_other_platform_folders_do_not(self) -> None:
         other = {"Linux", "Android"}

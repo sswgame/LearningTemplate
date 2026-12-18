@@ -255,7 +255,7 @@ MODULE_MESSAGE = (f"Module header {HEADER_TOKEN} belongs to a module outside the
 def plan_guard_units(map_rule: dict[str, list[str]], map_allow: dict[str, list[str]], map_folder: dict[str, list[str]], list_module: list[ModuleManifest]
                      ) -> tuple[dict[str, list[str]], dict[str, tuple[list[str], list[str], list[str], set[str]]], dict[str, tuple[int, frozenset[str]]]]:
     """(가드 → 단위 이름, 표 줄 단위 → (쓰는 가드, 접두어, 폴더 이름, `[allow]` 로 연 헤더), 모듈 단위 → (묶음, 묶음 안에서 보는 모듈 폴더)).
-    헤더를 훑지 않고 표 · 매니페스트만 본다. `cpp-syntax-check` 가 빌린 명령의 가드를 바꿀 때도 이 함수로 단위를 고른다."""
+    헤더를 훑지 않고 표 · 매니페스트만 본다."""
     list_reserved = [guard_name for guard_name in map_rule if guard_name in (PATH_UNIT_GROUP, FOLDER_UNIT_GROUP, MODULE_UNIT_GROUP, DEV_ALLOW_FOLDER_NAME)]
     if list_reserved:
         raise GeneratorError(RULE_FILE, f"가드 이름이 단위 폴더 묶음 이름과 같다: {', '.join(list_reserved)} — 가드 이름을 바꾸세요")
@@ -376,15 +376,8 @@ def read_target_rules() -> tuple[dict[str, list[str]], dict[str, list[str]], dic
             require_value(table, "devAllow", dict, RULE_FILE))
 
 
-def read_guard_units(source_dir: Path) -> dict[str, list[str]]:
-    """가드 이름 → 단위 이름(`sw_apply_target_layer_guard` 가 include 자리에 두는 폴더). 표 · 매니페스트만 읽는다."""
-    map_rule, map_allow, map_folder, _ = read_target_rules()
-    return plan_guard_units(map_rule, map_allow, map_folder, read_module_manifests(source_dir))[0]
-
-
 def write_target_guard_folders(guard_dir: Path) -> tuple[dict[str, list[str]], dict[str, list[str]], dict[str, list[str]], int]:
-    """표대로 @p guard_dir 에 단위 가드 · `Dev/` 소스의 잇는 파일을 맞춘다. (가드 → 단위, 가드 → `Dev/` 소스에 여는 헤더, `[allow]`, 가드 파일 수) 를 돌려준다.
-    `cpp-syntax-check` 는 워크트리 전용 폴더에 같은 것을 쓴다."""
+    """표대로 @p guard_dir 에 단위 가드 · `Dev/` 소스의 잇는 파일을 맞춘다. (가드 → 단위, 가드 → `Dev/` 소스에 여는 헤더, `[allow]`, 가드 파일 수) 를 돌려준다."""
     map_rule, map_allow, map_folder, map_dev_allow = read_target_rules()
     source_dir = get_project_root() / "Source"
     map_unit, map_guard_unit, map_guard = collect_guard_units(source_dir, map_rule, map_allow, map_folder)
@@ -398,15 +391,6 @@ def write_target_guard_folders(guard_dir: Path) -> tuple[dict[str, list[str]], d
 def make_dev_allow_files(source_dir: Path, map_dev_header: dict[str, list[str]]) -> dict[str, tuple[list[str], str]]:
     """`devallow/<가드>` → (여는 헤더, @p source_dir 의 그 헤더를 include 하는 잇는 파일 내용)."""
     return {f"{DEV_ALLOW_FOLDER_NAME}/{guard_name}": (list_header, f"#include \"{source_dir.as_posix()}/{HEADER_TOKEN}\"\n") for guard_name, list_header in map_dev_header.items()}
-
-
-def write_dev_allow_folders(guard_dir: Path) -> None:
-    """`Dev/` 소스의 잇는 파일만 @p guard_dir 에 쓴다(이 트리의 Source 를 가리킨다). 단위 가드는 쓰지 않는다.
-    타깃 표가 main 과 같은 워크트리의 `cpp-syntax-check` 가 쓴다. 본 트리 잇는 파일은 본 트리 Source 절대 경로라 워크트리가 고친 헤더 대신 main 의 것을 읽혔다."""
-    map_rule, map_allow, map_folder, map_dev_allow = read_target_rules()
-    source_dir = get_project_root() / "Source"
-    map_guard = collect_guard_units(source_dir, map_rule, map_allow, map_folder)[2]
-    write_guard_set(guard_dir, make_dev_allow_files(source_dir, collect_dev_allow_headers(map_rule, map_dev_allow, map_guard)))
 
 
 def generate_target_guards(output_path: Path) -> None:

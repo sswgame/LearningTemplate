@@ -23,7 +23,8 @@ from common.project_paths import get_project_root  # noqa: E402
 from generators.generator_output import BUILD_ROOT_NAME, GeneratorError, require_build_output_dir  # noqa: E402
 from common.module_manifest import read_module_manifests  # noqa: E402
 from generators.target_guards import (CLIENT_GUARD_NAME, GUARD_FOLDER_NAME, HEADER_TOKEN, MONOTONIC_CLOCK_HEADER, RULE_FILE, SERVER_GUARD_NAME, collect_dev_allow_headers,  # noqa: E402
-                                      collect_guard_units, collect_guards, generate_target_guards, plan_guard_units, read_guard_rules, write_guard_files, write_guard_set)
+                                      collect_guard_units, collect_guards, generate_target_guards, make_dev_allow_files, plan_guard_units, read_guard_rules, write_guard_files,
+                                      write_guard_set)
 
 DEBUG_DRAW_HEADER = "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
 DEV_HEADER = "Game/Samples/Hub/Dev/ScenarioTest/NavWanderComponent.h"
@@ -197,6 +198,13 @@ class GuardStaleFileTest(unittest.TestCase):
             self.assertFalse((guard_dir / "old.stamp").exists())
             self.assertTrue((guard_dir / "module" / "K" / "B.h").is_file())
             self.assertTrue((guard_dir / "devallow" / "game" / "C.h").is_file())
+
+    def test_dev_allow_files_include_the_given_source(self) -> None:
+        """잇는 파일은 받은 Source 의 그 헤더를 절대 경로로 include 한다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            guard_dir, source_dir = Path(temporary).resolve() / "guards", Path(temporary).resolve() / "tree" / "Source"
+            write_guard_set(guard_dir, make_dev_allow_files(source_dir, {"game": ["Dev/A.h"]}))
+            self.assertEqual((guard_dir / "devallow/game/Dev/A.h").read_text(encoding="utf-8"), f'#include "{source_dir.as_posix()}/Dev/A.h"\n')
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.run_process import ProcessResult  # noqa: E402
 from verify.merge_branch import evaluate_run, select_suite_list  # noqa: E402
-from verify.cpp_syntax_check import make_include_index  # noqa: E402
+from common.compile_database import make_include_index  # noqa: E402
 
 
 class EvaluateRunTest(unittest.TestCase):

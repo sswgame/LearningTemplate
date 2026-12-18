@@ -33,8 +33,8 @@ from verify.preflight_run import (  # noqa: E402
     NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, Job, PreflightParams, PreflightRun, StageContext, Stage, StageFailedError, TimeLimit, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
 )
 from verify.preflight_stages import (  # noqa: E402
-    AppStartup, ChangedStage, CppSyntaxJob, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
-    DebugBuildJob, ShippingBuildJob, StlStage, TidyStage, TreeStage, list_stages,
+    AppStartup, ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
+    DebugBuildJob, ShippingBuildJob, TidyStage, TreeStage, list_stages,
 )
 from verify.changed_tests import ChangedFile, ChangedRun  # noqa: E402
 from verify.gpu_scope import GpuPlan  # noqa: E402
@@ -159,7 +159,7 @@ class StageTest(PreflightTest):
 
     def test_every_class_is_a_stage_in_file_order(self) -> None:
         list_name = [stage.name for stage in list_stages()]
-        self.assertEqual(list_name, ["build", "tidy", "stl", "changed", "cpu", "gpu-release", "load", "flaky", "tree", "linux", "sanitize"])
+        self.assertEqual(list_name, ["build", "tidy", "changed", "cpu", "gpu-release", "load", "flaky", "tree", "linux", "sanitize"])
         self.assertEqual(list_start_names(list_stages()), ["build", "changed", "cpu", "gpu-release", "load", "linux"])
         for stage in list_stages():
             with self.subTest(stage=stage.name):
@@ -238,14 +238,13 @@ class StageTest(PreflightTest):
             (ShippingBuildJob(), [line for preset in ("Ninja-Shipping", "Ninja-Release-Server", "Ninja-Shipping-Server") for line in (f"cmake --preset {preset}", f"cmake --build --preset {preset} -- -k 0")]
              + ["py -3 -m Scripts preflight shipping-check --skip-build"]),
             (DebugBuildJob(), ["cmake --preset Ninja-Debug", "cmake --build --preset Ninja-Debug -- -k 0"]),
-            (CppSyntaxJob(), ["py -3 -m Scripts cpp-syntax-check --changed origin/main"]),
         ):
             with self.subTest(job=job.name):
                 shell = self.shell()
                 self.assertTrue(job.run(shell))
                 self.assertEqual(self.commands(shell), want)
-                want_scope = [("cpu",)] if isinstance(job, (ServerUnitJob, SanitizerCpuJob)) else [("cpu.syntax",)] if isinstance(job, CppSyntaxJob) else []
-                self.assertEqual(shell.list_scope, want_scope, "이어 돌 진 이름을 읽는 갈래는 단계의 범위 기준을, 바뀐 파일만 보는 갈래는 제 기록의 범위 기준을 본다")
+                want_scope = [("cpu",)] if isinstance(job, (ServerUnitJob, SanitizerCpuJob)) else []
+                self.assertEqual(shell.list_scope, want_scope, "이어 돌 진 이름을 읽는 갈래는 단계의 범위 기준을 본다")
                 self.assertFalse(job.run(self.shell(want[-1])), "마지막 명령이 지면 갈래가 진다")
 
     def test_shader_warm_without_requests_has_nothing_to_do(self) -> None:
@@ -297,16 +296,6 @@ class StageTest(PreflightTest):
                 self.assertTrue(any(f"verify-history stage tidy --commit {SHA} --result {'failed' if failing else 'passed'}" in line for line in shell.list_call))
                 self.assertEqual(read_failures(self.root), [])
         self.assertEqual(TidyStage().read_last_result(self.root / "none"), "", "로그가 없으면 빈 글")
-
-    def test_stl_detached_body_builds_and_leaves_result_line(self) -> None:
-        self.assertEqual(StlStage().make_command(SHA), ["py", "-3", "-m", "Scripts", "preflight", "stl", "--sha", SHA])
-        for failing, result, code in (("", "PASSED", 0), ("--build --preset Ninja-Release-STL", "FAILED", 1)):
-            with self.subTest(failing=failing):
-                reset_failures(self.root)
-                shell = self.shell(failing) if failing else self.shell()
-                self.assertEqual(StlStage().run_detached(shell), code)
-                self.assertEqual(StlStage().read_last_result(self.root), f"STL_RESULT={result} sha={SHA} exit={code} · 다시: cmake --build --preset Ninja-Release-STL")
-                self.assertEqual(read_failures(self.root), [], "떼어 낸 STL 빌드의 실패는 본 실행의 실패 요약에 섞지 않는다(push 를 막지 않는 단계다)")
 
     def test_real_detached_child_runs_without_being_waited(self) -> None:
         marker = self.root / "detached.done"
@@ -553,7 +542,7 @@ class StageTest(PreflightTest):
             LoadStage().run(self.shell("-L ^load$"))
 
     def test_load_holds_every_machine_slot(self) -> None:
-        """측정 동안 같은 폴더의 토큰을 다른 도구(= 다른 프로세스의 syntax · tidy)가 하나도 쥐지 못하고, 끝나면 놓는다."""
+        """측정 동안 같은 폴더의 토큰을 다른 도구(= 다른 프로세스의 tidy · 셰이더 검사)가 하나도 쥐지 못하고, 끝나면 놓는다."""
         other = verify_config.CpuSlots(2, self.root / "slots")
         self.addCleanup(other.close)
         list_taken: list[bool] = []
@@ -677,11 +666,11 @@ class RunTest(PreflightTest):
     """실행기 — 차례 · 겹침 · 기록 · 멈춤."""
 
     BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "startup-check", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
-             "--preset Ninja-Release-ASan", "tidy", "stl", "--preset Ninja-Debug"]
-    REST = ["verify-history changed", "-L nogpu", "Server.exe", "vscode-extension", "--cook-shaders", "cpp-syntax-check", "-LE ^load$", "-L ^load$", "load-budget", "flaky"]
+             "--preset Ninja-Release-ASan", "tidy", "--preset Ninja-Debug"]
+    REST = ["verify-history changed", "-L nogpu", "Server.exe", "vscode-extension", "--cook-shaders", "-LE ^load$", "-L ^load$", "load-budget", "flaky"]
     AFTER = ["linux-verify all", "sanitize address"]
     BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.startup", "build.import", "build.shipping", "build.Ninja-Release-ASan", "build.debug"]
-    CPU_STEP_RECORDS = ["cpu.nogpu", "cpu.server", "cpu.extensions", "cpu.shaderwarm", "cpu.syntax"]
+    CPU_STEP_RECORDS = ["cpu.nogpu", "cpu.server", "cpu.extensions", "cpu.shaderwarm"]
 
     def order(self, **options: object) -> list[str]:
         """--dry-run 이 찍는 명령 차례 — 알아볼 낱말로 줄인다."""
@@ -697,16 +686,16 @@ class RunTest(PreflightTest):
     def test_order_per_arguments(self) -> None:
         self.assertEqual(self.order(), [*self.BUILD, *self.REST, *self.AFTER])
         self.assertEqual(self.order(no_linux=True), [*self.BUILD, *self.REST])
-        inputs = ["--preset Ninja-Release", "--preset Ninja-Release-ASan", "tidy", "stl", "--preset Ninja-Release-Server", "-L import"]
+        inputs = ["--preset Ninja-Release", "--preset Ninja-Release-ASan", "tidy", "--preset Ninja-Release-Server", "-L import"]
         shipping = [*self.REST[:3], "shipping-check", *self.REST[3:]]
         self.assertEqual(self.order(start="changed", no_linux=True), [*inputs, *shipping])
         self.assertEqual(self.order(start="cpu", no_linux=True), [*inputs, *shipping[1:]])
         load = ["-L ^load$", "load-budget", "flaky"]
-        self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "--preset Ninja-Release-ASan", "tidy", "stl", "-LE ^load$", *load])
+        self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "--preset Ninja-Release-ASan", "tidy", "-LE ^load$", *load])
         self.assertEqual(self.order(start="load", no_linux=True), ["--preset Ninja-Release", *load], "--from load 도 Release 를 증분 빌드한 뒤 돈다")
         self.assertEqual(self.order(start="linux"), ["flaky", *self.AFTER])
         self.assertEqual(self.order(start="linux", record=True), ["flaky", *self.AFTER[:1]])
-        self.assertEqual(self.order(skipped=["build", "tidy", "stl", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", self.REST[0], "-LE ^load$", *load])
+        self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", self.REST[0], "-LE ^load$", *load])
         self.assertEqual(self.order(skipped=["linux"]), [*self.BUILD, *self.REST])
 
     def test_passed_run_records_every_stage(self) -> None:
@@ -754,7 +743,7 @@ class RunTest(PreflightTest):
         shell = self.shell("vscode-extension", start="cpu", no_linux=True)
         self.assertEqual(self.run_all(shell), 1)
         passed = [record for record in self.CPU_STEP_RECORDS if f"py -3 -m Scripts verify-history pass {record} {SHA}" in shell.list_call]
-        self.assertEqual(passed, ["cpu.nogpu", "cpu.server", "cpu.shaderwarm", "cpu.syntax"], "진 하위 일만 기록을 남기지 않는다")
+        self.assertEqual(passed, ["cpu.nogpu", "cpu.server", "cpu.shaderwarm"], "진 하위 일만 기록을 남기지 않는다")
         self.assertFalse(any(f"verify-history pass cpu {SHA}" in line for line in shell.list_call))
         shell = self.shell(skipped=passed, start="cpu", no_linux=True)
         self.assertEqual(self.run_all(shell), 0)
@@ -1086,10 +1075,9 @@ class MemoryJobsTest(unittest.TestCase):
     def test_real_query_and_config(self) -> None:
         self.assertGreater(read_available_commit_bytes(), 0)
         root = Path(__file__).resolve().parents[3]
-        for kind in ("tidy", "syntax", *(preset.preset for preset in (preflight_stages.RELEASE, preflight_stages.SANITIZER, preflight_stages.SERVER))):
+        for kind in ("tidy", *(preset.preset for preset in (preflight_stages.RELEASE, preflight_stages.SANITIZER, preflight_stages.SERVER))):
             self.assertGreaterEqual(verify_config.count_memory_jobs(kind, 4, root), 1)
-        for kind in ("tidy", "syntax"):
-            self.assertEqual(verify_config.MemoryAdmission(kind, 4, root, cpu_slots=self.slots).run(lambda: kind), kind)
+        self.assertEqual(verify_config.MemoryAdmission("tidy", 4, root, cpu_slots=self.slots).run(lambda: "tidy"), "tidy")
 
     def test_out_of_memory_lines(self) -> None:
         log = self.root / "a.log"
