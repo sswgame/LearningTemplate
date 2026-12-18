@@ -46,17 +46,16 @@ namespace sw
 
     void GPUVertexAnimationPool::repack( const RHIUploadPhase& phase )
     {
-        IRHIDevice* const        pDevice                                 = &phase.getDevice();
-        constexpr RHIBufferUsage kUsage                                  = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        constexpr uint32         arrMinimum[SpanPolicy::kAllocatorCount] = { kMinWordCount };
-        constexpr uint32         arrMaximum[SpanPolicy::kAllocatorCount] = { kMaxWordCount };
+        IRHIDevice* const pDevice                                 = &phase.getDevice();
+        constexpr uint32  arrMinimum[SpanPolicy::kAllocatorCount] = { kMinWordCount };
+        constexpr uint32  arrMaximum[SpanPolicy::kAllocatorCount] = { kMaxWordCount };
         // 늘 새 버퍼로 다시 만든다(옛 버퍼는 장치가 프레임 지연으로 놓는다 — 정점 풀 · 모프 풀과 같은 규칙). 크기가 맞는다고 옛 버퍼를 그대로 쓰면 펜스를 기다리던
         // 반납 구간을 0 번부터 바로 덮는다. 평소 길(`placeAdded`)은 그 구간을 펜스가 지난 뒤에만 다시 쓴다. 못 만들면(장치 메모리 부족) 테이블 없이 번호만 나가지 않게
         // 구간 풀이 모든 자리를 지운다. 그 배치들은 그리지 않고, 다음 rebuild 가 다시 시도한다.
         const auto create = [&]( const uint32( &arrCapacity )[SpanPolicy::kAllocatorCount] )
         {
             _table.release( pDevice );
-            if ( _table.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), arrCapacity[0], kUsage, true, false, nullptr ) )
+            if ( _table.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), arrCapacity[0], kRHIStructuredReadUsage, true, false, nullptr ) )
                 return true;
             SW_LOG_ERROR_ID( "GPUVertexAnimationPool.CouldNotCreateVertex", "Could not create the vertex animation table (%# words) - meshes with vertex animation are not drawn", arrCapacity[0] );
             _listBuiltContentID.clear();

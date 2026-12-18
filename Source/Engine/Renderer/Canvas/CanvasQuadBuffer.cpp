@@ -56,7 +56,7 @@ namespace sw
             _quadBuffer.release( &device );
             _uploadedRevision = 0;
         }
-        const RHIBufferUsage quadUsage = bNeedsUAV ? ( RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess ) : RHIBufferUsage::ShaderResource;
+        const RHIBufferUsage quadUsage = bNeedsUAV ? kRHIStructuredReadWriteUsage : RHIBufferUsage::ShaderResource;
         signature                      = signature == 0 ? 1 : signature;
         const bool bSameContent        = bKnown && signature == _uploadedRevision && quadCount == _uploadedQuadCount && _quadBuffer.isValid();
         if ( bSameContent )

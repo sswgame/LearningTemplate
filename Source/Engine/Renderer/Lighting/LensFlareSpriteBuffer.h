@@ -86,6 +86,5 @@ namespace sw
         vector<LensFlareSprite>    _listSpriteScratch;
         vector<LensFlareDrawRange> _listRange;
         uint32                     _spriteCount{ 0 };
-        uint8                      _bReportedFailure{ SW_FALSE };
     };
 } // namespace sw

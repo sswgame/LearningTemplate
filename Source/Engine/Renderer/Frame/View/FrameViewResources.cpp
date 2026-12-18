@@ -523,12 +523,11 @@ namespace sw
         if ( depth._texture == nullptr || view._hzbCreate.canAttempt( depthExtent ) == false )
             return;
         // 피라미드는 풀(텍스처) 크기의 배치로 만든다 — 자동 렌더 배율의 사각형은 그보다 작아 늘 들어간다(`HZBOcclusion::record` 가 확인한다).
-        constexpr RHIBufferUsage kUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
-        const HZBLayout          layout = HZBLayout::make( depth._width, depth._height );
-        view._occlusionColumns          = MathUtil::divideAndRoundUp( depth._width, FrameRendererUtil::kOcclusionTileSize );
-        view._occlusionRows             = MathUtil::divideAndRoundUp( depth._height, FrameRendererUtil::kOcclusionTileSize );
-        const bool bCreated             = view._hzb.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), layout._texelCount, kUsage, true, true, nullptr ) &&
-                              view._occlusionTiles.ensureCapacity( _pDevice, sizeof( float32 ), view._occlusionColumns * view._occlusionRows, kUsage, true, true, nullptr );
+        const HZBLayout layout = HZBLayout::make( depth._width, depth._height );
+        view._occlusionColumns = MathUtil::divideAndRoundUp( depth._width, FrameRendererUtil::kOcclusionTileSize );
+        view._occlusionRows    = MathUtil::divideAndRoundUp( depth._height, FrameRendererUtil::kOcclusionTileSize );
+        const bool bCreated    = view._hzb.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), layout._texelCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) &&
+                              view._occlusionTiles.ensureCapacity( _pDevice, sizeof( float32 ), view._occlusionColumns * view._occlusionRows, kRHIStructuredReadWriteUsage, true, true, nullptr );
         if ( bCreated == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateHZB",

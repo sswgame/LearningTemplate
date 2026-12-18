@@ -58,7 +58,7 @@ namespace sw
         if ( _probeBuffer.isValid() == false )
         {
             const array<uint32, kWordCount> arrZero{};
-            if ( _probeBuffer.ensureCapacity( &device, Internal::kWordBytes, kWordCount, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, arrZero.data() ) == false )
+            if ( _probeBuffer.ensureCapacity( &device, Internal::kWordBytes, kWordCount, kRHIStructuredReadUsage, true, false, arrZero.data() ) == false )
                 return; // 이유는 ensureCapacity 가 남겼다
         }
         if ( _readback.isInitialized() == false && _readback.initialize( &device, Internal::kWordBytes, kWordCount ) == false )

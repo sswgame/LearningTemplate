@@ -21,8 +21,6 @@ namespace sw
     {
         struct GPUMeshMorphPoolInternal
         {
-            static constexpr RHIBufferUsage kReadUsage  = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-            static constexpr RHIBufferUsage kWriteUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
             /// @brief 버퍼 원소는 float4 / uint4 다. 셰이더 선언과 stride 가 같아야 DX11 이 SRV 를 받는다.
             static constexpr uint32 kElementStride = static_cast<uint32>( sizeof( float4 ) );
 
@@ -71,7 +69,7 @@ namespace sw
                 }
                 // 못 만들면 오류다 — 그 버퍼를 읽는 구간은 디스패치되지 않고(isDispatchable · isSkinDispatchable) 그 메시들은 그리지 않는다(getBaseOf).
                 // 첫 내용은 넘기지 않는다. 바로 아래에서 올리므로 넘기면 같은 내용을 두 번 올린다.
-                if ( slot.ensureCapacity( pDevice, kElementStride, elementCount, kReadUsage, true, false, nullptr ) == false )
+                if ( slot.ensureCapacity( pDevice, kElementStride, elementCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
                 {
                     SW_LOG_ERROR_ID( "GPUMeshMorphPool.CouldNotCreateMesh", "Could not create a mesh deform buffer (%# float4) - the meshes that need it are not drawn", elementCount );
                     return RHISubmitResult::Rejected;
@@ -297,9 +295,9 @@ namespace sw
             _skinRest.release( pDevice );
             _skinWeight.release( pDevice );
             const bool bCreated = _skinRest.ensureCapacity( pDevice, GPUMeshMorphPoolInternal::kElementStride, restCapacity * shaderslot::kMorphFloat4PerVertex,
-                                                            GPUMeshMorphPoolInternal::kReadUsage, true, false, nullptr ) &&
+                                                            kRHIStructuredReadUsage, true, false, nullptr ) &&
                                   _skinWeight.ensureCapacity( pDevice, GPUMeshMorphPoolInternal::kElementStride, weightCapacity * shaderslot::kSkinFloat4PerVertex,
-                                                              GPUMeshMorphPoolInternal::kReadUsage, true, false, nullptr );
+                                                              kRHIStructuredReadUsage, true, false, nullptr );
             if ( bCreated )
                 return true;
             // 못 만들면 오류다 — 그 버퍼를 읽는 구간은 디스패치되지 않고(isSkinDispatchable) 스킨 메시들은 그리지 않는다(getBaseOf).
@@ -461,20 +459,20 @@ namespace sw
         IRHIDevice* const pDevice = &phase.getDevice();
         // 결과는 컴퓨트가 채우므로 초기값이 필요 없어 구간이 바뀌어도 올릴 것이 없다(용량만 맞춘다). 스킨 구간은 두 벌이다(지난 프레임 결과, 머리말 참고).
         const bool bMorphBuffer = _morph.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), getResultVertexCapacity() * shaderslot::kMorphResultWordsPerVertex,
-                                                         GPUMeshMorphPoolInternal::kWriteUsage, true, true, nullptr );
+                                                         kRHIStructuredReadWriteUsage, true, true, nullptr );
         recordUploadResult( GPUMeshMorphPoolInternal::uploadAll( phase, _skinInstance, _listSkinRow.data(), static_cast<uint32>( _listSkinRow.size() ) * shaderslot::kSkinUint4PerInstance ) );
         // 칸 표 — 원소가 uint2 라 셰이더 선언(StructuredBuffer<uint2>)과 같은 stride 로 만든다. 못 만들면 표가 걸리지 않아 스킨 메시는 그리지 않는다(셰이더가 NaN 위치로 버린다).
         const uint32 skinResultOffsetCount = static_cast<uint32>( _listSkinResultOffset.size() );
         if ( skinResultOffsetCount == 0 )
             _skinResultOffsets.release( pDevice );
-        else if ( _skinResultOffsets.ensureCapacity( pDevice, static_cast<uint32>( sizeof( GPUSkinResultOffset ) ), skinResultOffsetCount, GPUMeshMorphPoolInternal::kReadUsage, true, false, nullptr ) == false )
+        else if ( _skinResultOffsets.ensureCapacity( pDevice, static_cast<uint32>( sizeof( GPUSkinResultOffset ) ), skinResultOffsetCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
             SW_LOG_ERROR_ID( "GPUMeshMorphPool.FailedCreateSkinResultOffset", "Failed to create the skin slot table (%# slots) - skinned meshes are not drawn", skinResultOffsetCount );
         else
             recordUploadResult( _skinResultOffsets.upload( phase, _listSkinResultOffset.data(), skinResultOffsetCount * static_cast<uint32>( sizeof( GPUSkinResultOffset ) ) ) );
         if ( _skinBoneCount > 0 )
         {
             if ( _skinPalette.ensureCapacity( pDevice, GPUMeshMorphPoolInternal::kElementStride, _skinBoneCount * shaderslot::kSkinFloat4PerBone + ( _skinFrameValueCount + 3u ) / 4u,
-                                              GPUMeshMorphPoolInternal::kReadUsage, true, false, nullptr ) == false )
+                                              kRHIStructuredReadUsage, true, false, nullptr ) == false )
                 SW_LOG_ERROR_ID( "GPUMeshMorphPool.FailedCreateSkinPalette", "Failed to create the skin palette buffer (%# bones) - skinned meshes are not drawn", _skinBoneCount );
         }
         else

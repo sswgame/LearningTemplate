@@ -74,7 +74,7 @@ namespace sw
 
             static bool createValues( IRHIDevice& device, const float4& value, RHIStructuredBuffer& outBuffer )
             {
-                return outBuffer.ensureCapacity( &device, sizeof( float4 ), 1, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, &value );
+                return outBuffer.ensureCapacity( &device, sizeof( float4 ), 1, kRHIStructuredReadUsage, true, false, &value );
             }
 
             /** @brief 한 픽셀 @p column 만 덮는 뷰포트입니다. */

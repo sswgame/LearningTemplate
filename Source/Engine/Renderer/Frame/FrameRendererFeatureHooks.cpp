@@ -65,10 +65,9 @@ namespace sw
             {
                 pView->_cascadeTileView = FrameShadowData::appendCascadeTileViews( pView->_shadow, state._listShadowTileView );
             }
-            constexpr RHIBufferUsage kReadUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-            constexpr uint32         kStride    = static_cast<uint32>( sizeof( float4x4 ) );
-            const uint32             count      = static_cast<uint32>( state._listShadowTileView.size() );
-            const bool               bUploaded  = state._shadowTileViews.ensureCapacity( &phase.getDevice(), kStride, count, kReadUsage, true, false, nullptr ) &&
+            constexpr uint32 kStride   = static_cast<uint32>( sizeof( float4x4 ) );
+            const uint32     count     = static_cast<uint32>( state._listShadowTileView.size() );
+            const bool       bUploaded = state._shadowTileViews.ensureCapacity( &phase.getDevice(), kStride, count, kRHIStructuredReadUsage, true, false, nullptr ) &&
                                    state._shadowTileViews.upload( phase, state._listShadowTileView.data(), count * kStride ) == RHISubmitResult::Accepted;
             // 못 올린 프레임은 표 없이 타일마다 따로 그린다(그림은 같다).
             if ( bUploaded == false )

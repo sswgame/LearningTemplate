@@ -402,8 +402,7 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "VFXGPUSimulation.VFXParticleSortPSO", "The VFX particle sort compute PSO is missing - sorted GPU emitters draw unsorted" );
             return;
         }
-        constexpr RHIBufferUsage kOrderUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
-        if ( _orderBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), MathUtil::max( 1u, gpuOrderCount ), kOrderUsage, true, true, nullptr ) == false )
+        if ( _orderBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), MathUtil::max( 1u, gpuOrderCount ), kRHIStructuredReadWriteUsage, true, true, nullptr ) == false )
         {
             SW_LOG_ERROR_ONCE_ID( "VFXGPUSimulation.FailedCreateOrderBuffer", "Failed to create the GPU particle order buffer (%# entries) - sorted GPU emitters draw unsorted", gpuOrderCount );
             return;
@@ -489,7 +488,7 @@ namespace sw
             return;
         const uint32 rowCount = static_cast<uint32>( _listParamWord.size() / Internal::kWordsPerRow );
         if ( _paramBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ) * Internal::kWordsPerRow, rowCount,
-                                          RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
+                                          kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ID( "VFXGPUSimulation.FailedCreateVFXSimulation", "Failed to create the VFX simulation parameter buffer (%# rows) - GPU-simulated emitters are not drawn", rowCount );
             dropFrameDispatches( listBatch.size() );
@@ -523,8 +522,7 @@ namespace sw
         EmitterState& state = *found->second;
         state._bSeen        = SW_TRUE;
 
-        const VFXEmitterDef&     def         = state._clock.getDef();
-        constexpr RHIBufferUsage kStateUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
+        const VFXEmitterDef&     def = state._clock.getDef();
         constexpr RHIBufferUsage kArgsUsage =
             RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw | RHIBufferUsage::ShaderResource;
         // 고정 단어 뒤에 빈 인스턴스 칸 스택 · 살아 있는 칸 목록(풀 크기씩 — 셰이더가 재생 시작에 채운다), 다중 그룹 경로는 그 뒤에 그룹마다 한 칸(생존 수 · 시작 위치)이 더 든다.
@@ -533,8 +531,8 @@ namespace sw
         listInitialArgs[0]      = SW_VFX_PARTICLE_VERTEX_COUNT;
         const uint32 stateCount = def._maxParticles * Internal::kStateHalfCount;
         // ensureCapacity 가 true 면 요청한 뷰(SRV · UAV)가 모두 있다.
-        const bool bStateReady    = state._stateBuffer.ensureCapacity( &device, Internal::kStateStride, stateCount, kStateUsage, false, true, nullptr );
-        const bool bParticleReady = state._particleBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( GPUParticle ) ), def._maxParticles, kStateUsage, true, true, nullptr );
+        const bool bStateReady    = state._stateBuffer.ensureCapacity( &device, Internal::kStateStride, stateCount, kRHIStructuredReadWriteUsage, false, true, nullptr );
+        const bool bParticleReady = state._particleBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( GPUParticle ) ), def._maxParticles, kRHIStructuredReadWriteUsage, true, true, nullptr );
         // 인자 버퍼는 메시 인스턴스 쓰기가 살아 있는 수를 읽으므로 SRV 도 둔다.
         const bool bArgsReady    = state._argsBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), argsWordCount, kArgsUsage, true, true, listInitialArgs.data() );
         const bool bBuffersReady = bStateReady && bParticleReady && bArgsReady;

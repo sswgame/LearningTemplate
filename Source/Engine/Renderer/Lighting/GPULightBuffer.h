@@ -164,6 +164,8 @@ namespace sw
         [[nodiscard]] static uint32 computeLTCTableElementCount();
         /** @brief IES 표 자리의 원소 수입니다(표 + 프로브 단위로 올린 덧칸). */
         [[nodiscard]] static uint32 computeLightProfileElementCount();
+        /** @brief 원본 하나를 열쇠 두 단어(@p keyA · @p keyB)와 함께 이번 수집에 붙이고 원소 @p elementCount 개 자리를 잡습니다. */
+        void pushSource( uint64 keyA, uint64 keyB, const Source& source, uint32 elementCount );
         /** @brief 원본 목록을 펼쳐 새 묶음을 만듭니다. */
         void rebuildElements();
 
@@ -331,10 +333,6 @@ namespace sw
         void updateCPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj );
         /** @brief GPU 생산자 — 뷰마다 뷰 정보를 올리고 그리드 버퍼를 잡습니다. */
         void updateGPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj );
-        /** @brief 그리드를 만들지 못한 이유를 한 번만 남깁니다. */
-        void reportGridFailure( const utf8* pReason, uint32 viewIndex );
-        /** @brief GPU 구간을 거절한 이유(생산자가 GPU 가 아니다)를 한 번만 남깁니다. */
-        void reportGPULightRefused( uint32 requestedSlotCount );
 
     private:
         RHIStructuredBuffer              _buffer;
@@ -368,12 +366,6 @@ namespace sw
         uint32                           _maskVolumeCount{ 0 };                    ///< 올린 마스크 볼륨 수(못 올렸으면 0)
         uint32                           _gpuGridViewCount{ 0 };                   ///< GPU 생산자가 이번 프레임에 채울 뷰 수
         LightGridProducer                _gridProducer{ LightGridProducer::None }; ///< 이번 프레임에 그리드 버퍼를 채운 쪽
-        /// @brief 상한 초과 경고를 한 번만 남기기 위한 표시입니다.
-        uint8 _bWarnedOverflow{ SW_FALSE };
-        /// @brief 그리드를 만들지 못한 뷰의 오류를 한 번만 남기기 위한 표시입니다.
-        uint8 _bWarnedGrid{ SW_FALSE };
-        /// @brief GPU 구간을 거절한 오류를 한 번만 남기기 위한 표시입니다.
-        uint8 _bWarnedGPULightRefused{ SW_FALSE };
         /// @brief 백엔드가 라이트 버퍼의 UAV 를 거절했습니다(다시 잡아 봐야 같다 — 오류도 한 번만).
         uint8 _bUAVDenied{ SW_FALSE };
         uint8 _bProbeUAVDenied{ SW_FALSE }; ///< 프로브 버퍼의 UAV 를 백엔드가 거절했다(한 번만 알리고 다시 잡지 않는다)

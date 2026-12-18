@@ -272,7 +272,7 @@ namespace sw
         // 0 으로 채워 만든다 — 순번 + 1 이 0 인 칸이 "빈 칸" 이고 선택 칸은 updateControl 이 첫 프레임 앞에 채운다. Vulkan 은 새 버퍼를 지우지 않는다.
         const vector<uint32> zeroed( SW_GPU_MESSAGE_BUFFER_UINTS, 0u );
         const bool           bCreated = _buffer.ensureCapacity( pDevice, sizeof( uint32 ), SW_GPU_MESSAGE_BUFFER_UINTS,
-                                                                RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess, true, true, zeroed.data() );
+                                                                kRHIStructuredReadWriteUsage, true, true, zeroed.data() );
         if ( bCreated == false )
         {
             SW_LOG_ERROR_ID( "GPUMessage.FailedCreateRing", "Failed to create the GPU message ring buffer (%# uints) - GPU messages cannot run", static_cast<uint32>( SW_GPU_MESSAGE_BUFFER_UINTS ) );

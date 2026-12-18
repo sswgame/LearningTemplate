@@ -36,7 +36,7 @@ namespace sw
         ElementBuffer& element = _mapElementBuffer[materialPath];
         element._lastUsedFrame = _frame;
         const bool bFits       = element._buffer.isValid() && element._buffer._elementSize == stride;
-        if ( bFits == false && element._buffer.ensureCapacity( _pDevice, stride, 1u, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
+        if ( bFits == false && element._buffer.ensureCapacity( _pDevice, stride, 1u, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FramePostProcessMaterials.CouldNotCreateElement", "Could not create the element buffer of post process material '%#' (stride %#) - it is not drawn", materialPath.c_str(), stride );
             return nullptr;

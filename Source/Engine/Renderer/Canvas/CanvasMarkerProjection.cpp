@@ -79,8 +79,7 @@ namespace sw
             _listMarkerRowScratch[rowAt + 2] = float4{ record._worldOffset._x, record._worldOffset._y, record._worldOffset._z, BitUtil::bitsToFloat( record._instanceSlot.value_or( Internal::kNoInstanceSlot ) ) };
             bAnyInstanceSlot                 = bAnyInstanceSlot || record._instanceSlot.has_value();
         }
-        constexpr RHIBufferUsage kRowUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        if ( _markerRowBuffer.ensureCapacity( &device, sizeof( float4 ), rowCount, kRowUsage, true, false, nullptr ) == false )
+        if ( _markerRowBuffer.ensureCapacity( &device, sizeof( float4 ), rowCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ID( "Canvas.FailedCreateCanvasMarker", "Failed to create the canvas marker input buffer (%# rows) - GPU-projected markers are not placed", rowCount );
             return;

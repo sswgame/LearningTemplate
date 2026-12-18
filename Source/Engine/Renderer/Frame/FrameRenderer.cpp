@@ -630,8 +630,7 @@ namespace sw
         const uint32 decalCount = static_cast<uint32>( _state._listFrameDecalDraw.size() );
         if ( decalCount == 0 )
             return;
-        constexpr RHIBufferUsage kDecalUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        if ( _state._decalBuffer.ensureCapacity( _pDevice, static_cast<uint32>( sizeof( FrameRenderState::GPUDecal ) ), decalCount, kDecalUsage, true, false, nullptr ) == false )
+        if ( _state._decalBuffer.ensureCapacity( _pDevice, static_cast<uint32>( sizeof( FrameRenderState::GPUDecal ) ), decalCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
             // ensureCapacity 가 크기와 usage 를 오류로 남겼다 — 원소 없이 그리지 않는다(Decal 패스가 버퍼가 없으면 데칼을 건너뛴다).
             _state._listFrameDecalDraw.clear();
@@ -690,10 +689,9 @@ namespace sw
             element._screenRect                          = float4{ rectMin._x, rectMin._y, rectMax._x, rectMax._y };
         }
         // 볼륨이 없어도 원소 하나짜리 버퍼를 둔다 — froxel 주입 PSO 가 늘 t11 을 선언하므로 걸 것이 있어야 한다(수가 0 이라 셰이더는 읽지 않는다).
-        const uint32             count        = static_cast<uint32>( _state._listLocalFogVolumeUploadScratch.size() );
-        constexpr RHIBufferUsage kVolumeUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        constexpr uint32         kStride      = static_cast<uint32>( sizeof( FrameRenderState::GPULocalFogVolume ) );
-        if ( _state._localFogVolumeBuffer.ensureCapacity( _pDevice, kStride, MathUtil::max( count, 1u ), kVolumeUsage, true, false, nullptr ) == false )
+        const uint32     count   = static_cast<uint32>( _state._listLocalFogVolumeUploadScratch.size() );
+        constexpr uint32 kStride = static_cast<uint32>( sizeof( FrameRenderState::GPULocalFogVolume ) );
+        if ( _state._localFogVolumeBuffer.ensureCapacity( _pDevice, kStride, MathUtil::max( count, 1u ), kRHIStructuredReadUsage, true, false, nullptr ) == false )
             return; // ensureCapacity 가 오류를 남겼다 — 지역 볼륨 없이 그린다
         if ( count == 0 )
             return;
