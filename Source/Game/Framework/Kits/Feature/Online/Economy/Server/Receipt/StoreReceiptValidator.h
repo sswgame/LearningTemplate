@@ -124,6 +124,9 @@ namespace sw
         /** @brief 이번 조회의 끝 시각입니다. */
         UnixMilliseconds getTo() const { return _start; }
         bool             isInFlight() const { return _bInFlight == SW_TRUE; }
+        /** @brief 이번 조회의 한 쪽에 읽지 못한 항목이 있었습니다. 끝까지 가면 `finishIncomplete` 로 맺습니다. 새 조회(잇는 조회가 아닌)가 시작될 때 지워집니다. */
+        void markIncomplete() { _bIncomplete = SW_TRUE; }
+        bool isIncomplete() const { return _bIncomplete == SW_TRUE; }
         /** @brief 끝까지 읽었습니다. 다음 조회의 기준을 이번 조회로 옮깁니다. */
         void finishRead();
         /** @brief 읽지 못했습니다. 다음 조회가 같은 시작점에서 다시 읽습니다. */
@@ -141,7 +144,8 @@ namespace sw
         UnixMilliseconds _last;   ///< 시작점의 기준(지난 성공한 조회의 시작 시각, 없으면 첫 조회의 시각)
         UnixMilliseconds _start;  ///< 지금 조회의 시작 시각
         UnixMilliseconds _cursor; ///< 잘린 조회를 잇는 시각(유닉스 시각 0 이면 잇는 중이 아니다)
-        uint8            _bInFlight : 1;
+        uint8            _bInFlight   : 1;
+        uint8            _bIncomplete : 1; ///< 지금 조회(잇는 조회 포함)의 어느 쪽에 읽지 못한 것이 있었다
     };
 } // namespace sw
 
@@ -239,9 +243,8 @@ namespace sw
         EventBuffer<ReceiptDeliveryResult>     _deliveryResultBuffer; ///< 지급 알림 결과 — `pollDeliveryResults`
         unordered_set<string>                  _uniqueSetNotifiedRefund;
         HTTPClient*                            _pHTTPClient;
-        uint8                                  _bRefundIncomplete : 1; ///< 지금 조회의 어느 쪽에 읽지 못한 것이 있었다
-        uint8                                  _bStopped          : 1; ///< `shutdown` 뒤에는 새 요청을 보내지 않는다
-        uint8                                  _bCursorRestored   : 1; ///< 저장소의 기준 시각을 받았다. 그 전에는 조회하지 않는다
-        uint8                                  _bCursorMoved      : 1; ///< 끝까지 읽은 조회가 기준을 옮겼고 아직 꺼내 가지 않았다
+        uint8                                  _bStopped        : 1; ///< `shutdown` 뒤에는 새 요청을 보내지 않는다
+        uint8                                  _bCursorRestored : 1; ///< 저장소의 기준 시각을 받았다. 그 전에는 조회하지 않는다
+        uint8                                  _bCursorMoved    : 1; ///< 끝까지 읽은 조회가 기준을 옮겼고 아직 꺼내 가지 않았다
     };
 } // namespace sw

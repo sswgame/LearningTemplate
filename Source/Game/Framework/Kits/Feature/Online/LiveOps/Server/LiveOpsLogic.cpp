@@ -31,8 +31,6 @@ namespace sw
                 static const ServiceRecordTable<LiveEventDef> s_table{ "liveops_event" };
                 return s_table;
             }
-
-            static void addText( Hasher& inoutHasher, const string_view text ) { inoutHasher.add( text, TextCase::Exact ); }
         };
     } // namespace
 } // namespace sw
@@ -83,6 +81,7 @@ namespace sw
 {
     LiveOpsLogic::LiveOpsLogic()
         : _listEvent{}
+        , _listEventHash{}
         , _listOpenWindow{}
         , _startedBuffer{}
         , _writeQueue{}
@@ -136,7 +135,18 @@ namespace sw
         _reloadJob.finish();
         if ( bReadOk == false )
             return; // 저장소에 문제가 있으므로 이전 값을 두고 다음 주기에 다시 읽는다
-        _listEvent = std::move( listEvent );
+        // 정의 전체(대상 지역 · 출시 비율 · 최소 빌드 · 보임 · 종류 포함)의 해시다. 계정별 목록을 바꾸는 칸이 바뀌면 클라이언트가 다시 받는다
+        vector<uint64> listHash;
+        listHash.reserve( listEvent.size() );
+        for ( const LiveEventDef& definition : listEvent )
+        {
+            SecretBytes bytes;
+            if ( LiveOpsLogicInternal::getEventTable().encode( definition, bytes ) == false )
+                return; // 코덱이 오류를 남겼다. 읽기 실패와 같이 이전 값을 둔다
+            listHash.push_back( Hasher{}.add( bytes.reveal().data(), bytes.reveal().size() ).finish() );
+        }
+        _listEvent     = std::move( listEvent );
+        _listEventHash = std::move( listHash );
         markIfChanged( now );
     }
 
@@ -199,25 +209,19 @@ namespace sw
 
     uint64 LiveOpsLogic::computeOpenHash( UnixMilliseconds now ) const
     {
-        using Internal = LiveOpsLogicInternal;
         Hasher hasher;
         if ( isKillSwitchOff() )
             return hasher.finish();
         if ( _dependencies._pRemoteConfig != nullptr )
             hasher.add( _dependencies._pRemoteConfig->getSnapshotHash() ); // '@' 값이 바뀌어도 클라이언트가 다시 받게 한다
-        for ( const LiveEventDef& definition : _listEvent )
+        for ( size_t index = 0; index < _listEvent.size(); ++index )
         {
             UnixMilliseconds windowStart{};
             UnixMilliseconds windowEnd{};
-            if ( LiveEventRules::findOpenWindow( definition, now, windowStart, windowEnd ) == false )
+            if ( LiveEventRules::findOpenWindow( _listEvent[index], now, windowStart, windowEnd ) == false )
                 continue;
-            Internal::addText( hasher, definition._eventID );
+            hasher.add( _listEventHash[index] );
             hasher.add( static_cast<uint64>( windowEnd.count() ) ); // 반복 회차가 바뀌어도 해시가 바뀐다
-            for ( const LiveEventParameter& parameter : definition._listParameter )
-            {
-                Internal::addText( hasher, parameter._key );
-                Internal::addText( hasher, parameter._value );
-            }
         }
         return hasher.finish();
     }

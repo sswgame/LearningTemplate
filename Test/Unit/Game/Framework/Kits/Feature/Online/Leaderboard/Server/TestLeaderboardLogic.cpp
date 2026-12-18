@@ -699,6 +699,27 @@ SW_TEST_CASE( LeaderboardLogicTest, StatsFeedLinkedBoards )
     SW_EXPECT_EQUAL( int64( 5 ), stats._listStat[0]._value );
 }
 
+/** @brief [LeaderboardLogicTest] 커밋이 적용된 뒤 응답을 잃은 쓰기의 재시도: 멱등 기록이 그때의 값을 돌려주고, 그 커밋 뒤에 못 한 연결 보드 쓰기를 다시 한다 */
+SW_TEST_CASE( LeaderboardLogicTest, ReplayedStatWriteFeedsLinkedBoards )
+{
+    LeaderboardWorld        world;
+    const NetIdempotencyKey key = NetIdempotencyKey::create();
+    world._rig._service.changeStat( 1, "name", "kills", 3, LeaderboardUpdate::Sum, key, kNow, 1 );
+    SW_EXPECT_EQUAL( int64( 3 ), world._rig.take( 1 )._score ); // 연결 보드가 없는 서버다 — 커밋 뒤 처리를 못 한 첫 시도의 자리다
+
+    LeaderboardFixture retry( world._clock, world._database );
+    LeaderboardDef     linked;
+    linked._boardID    = "kills_board";
+    linked._sourceStat = "kills";
+    linked._update     = LeaderboardUpdate::Latest;
+    SW_REQUIRE_TRUE( retry._service.registerBoard( linked ) );
+    retry._service.changeStat( 1, "name", "kills", 3, LeaderboardUpdate::Sum, key, kNow, 2 );
+    SW_EXPECT_EQUAL( int64( 3 ), retry.take( 2 )._score ); // 다시 더하지 않는다
+    const LeaderboardCompletion top = retry.top( "kills_board" );
+    SW_REQUIRE_EQUAL( size_t( 1 ), top._listEntry.size() );
+    SW_EXPECT_EQUAL( int64( 3 ), top._listEntry[0]._score );
+}
+
 /** @brief [LeaderboardLogicTest] 통계 메모리: 읽기 전 NotLoaded, 읽은 뒤 Found · Missing, 바뀌면 같이 고친다. 잡은 쪽이 모두 놓아야 지운다. 읽기 실패는 경고하고 NotLoaded 로 남으며 다음 잡기가 다시 읽는다 */
 SW_TEST_CASE( LeaderboardLogicTest, AccountStatCacheFollowsConnection )
 {

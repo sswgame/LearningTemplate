@@ -564,22 +564,19 @@ SW_TEST_CASE( AppleLoginProviderTest, OfficialEndpointsMatchTheDocumentation )
 /** @brief [AppleLoginProviderTest] 티켓 `ID 토큰|nonce|인가 코드` 를 나눈다 — nonce 없이 `||`, 인가 코드 없이 `|nonce`, 구분자 없이 토큰만 */
 SW_TEST_CASE( AppleLoginProviderTest, SplitsTheTicket )
 {
-    string idToken;
-    string nonce;
-    string code;
-    AppleLoginProvider::splitTicket( "T|N|C", idToken, nonce, code );
-    SW_EXPECT_EQUAL( string( "T" ), idToken );
-    SW_EXPECT_EQUAL( string( "N" ), nonce );
-    SW_EXPECT_EQUAL( string( "C" ), code );
-    AppleLoginProvider::splitTicket( "T||C", idToken, nonce, code );
-    SW_EXPECT_TRUE( nonce.empty() );
-    SW_EXPECT_EQUAL( string( "C" ), code );
-    AppleLoginProvider::splitTicket( "T|N", idToken, nonce, code );
-    SW_EXPECT_EQUAL( string( "N" ), nonce );
-    SW_EXPECT_TRUE( code.empty() );
-    AppleLoginProvider::splitTicket( "T", idToken, nonce, code );
-    SW_EXPECT_EQUAL( string( "T" ), idToken );
-    SW_EXPECT_TRUE( nonce.empty() && code.empty() );
+    OidcLoginProvider::TicketParts parts = OidcLoginProvider::splitTicket( "T|N|C" );
+    SW_EXPECT_EQUAL( string( "T" ), string( parts._idToken ) );
+    SW_EXPECT_EQUAL( string( "N" ), string( parts._nonce ) );
+    SW_EXPECT_EQUAL( string( "C" ), string( parts._code ) );
+    parts = OidcLoginProvider::splitTicket( "T||C" );
+    SW_EXPECT_TRUE( parts._nonce.empty() );
+    SW_EXPECT_EQUAL( string( "C" ), string( parts._code ) );
+    parts = OidcLoginProvider::splitTicket( "T|N" );
+    SW_EXPECT_EQUAL( string( "N" ), string( parts._nonce ) );
+    SW_EXPECT_TRUE( parts._code.empty() );
+    parts = OidcLoginProvider::splitTicket( "T" );
+    SW_EXPECT_EQUAL( string( "T" ), string( parts._idToken ) );
+    SW_EXPECT_TRUE( parts._nonce.empty() && parts._code.empty() );
 }
 
 /** @brief [AppleLoginProviderTest] nonce 를 요구하면 가운데 칸만 서버 nonce 로 내놓는다. 로그인 서비스가 그 nonce 를 한 번 지워야 훔친 토큰 + nonce 재사용을 거절한다 */

@@ -307,6 +307,22 @@ SW_TEST_CASE( PushDispatcherTest, RegistrationCompletions )
     SW_EXPECT_TRUE( rig._provider.getSent().empty() );
 }
 
+/** @brief [PushDispatcherTest] 저장소가 없으면 등록 · 해지 모두 Unavailable 이다 — 맞는 요청을 잘못된 요청으로 답하지 않는다 */
+SW_TEST_CASE( PushDispatcherTest, NoStoreAnswersUnavailableForBothWrites )
+{
+    PushNotificationDispatcher dispatcher;
+    PushDeviceRegistration     registration;
+    registration._providerID = "fake";
+    registration._token      = "a";
+    dispatcher.registerDevice( kAccount, registration, 1 );
+    dispatcher.unregisterDevice( kAccount, "fake", "a", 2 );
+    vector<LiveOpsCompletion> listCompletion;
+    dispatcher.takeCompletions( listCompletion );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );
+    SW_EXPECT_TRUE( listCompletion[0]._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( listCompletion[1]._result.hasError( OnlineError::kUnavailable ) );
+}
+
 /** @brief [PushDispatcherTest] 저장소를 읽지 못한 알림은 버린다(배달은 최대 한 번) — 멈추거나 빈 목록으로 기기를 지우지 않는다 */
 SW_TEST_CASE( PushDispatcherTest, StoreFailureDropsTheNotification )
 {

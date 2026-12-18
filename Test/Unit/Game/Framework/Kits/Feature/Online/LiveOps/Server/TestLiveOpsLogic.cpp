@@ -206,6 +206,22 @@ SW_TEST_CASE( LiveOpsLogicTest, StateChangeFiresOnOpenAndClose )
     SW_EXPECT_TRUE( rig._service.takeStateChange() );
 }
 
+/** @brief [LiveOpsLogicTest] 바뀜 알림: 열린 이벤트의 대상 칸(출시 비율 · 지역)만 바뀌어도 켜진다 — 계정별 목록이 달라지므로 클라이언트가 다시 받아야 한다 */
+SW_TEST_CASE( LiveOpsLogicTest, StateChangeFiresOnAudienceChange )
+{
+    LiveOpsFixture rig;
+    LiveEventDef   definition = LiveOpsTestUtil::makeEvent();
+    SW_EXPECT_TRUE( rig.setEvent( definition ) == LiveOpsResult::Ok );
+    rig.update( kStart );
+    SW_EXPECT_TRUE( rig._service.takeStateChange() );
+
+    definition._listRegion.push_back( "kr" );
+    SW_EXPECT_TRUE( rig.setEvent( definition ) == LiveOpsResult::Ok );
+    rig._service.notifyChanged();
+    rig.update( kStart + Duration::fromMilliseconds( 1 ) );
+    SW_EXPECT_TRUE( rig._service.takeStateChange() );
+}
+
 /** @brief [LiveOpsLogicTest] 시작 푸시: 창이 열리면 한 번 나가고 지역을 싣는다. 푸시를 달지 않은 이벤트는 없고, 열린 지 오래된 창을 처음 보면(서버 재시작) 내지 않는다 */
 SW_TEST_CASE( LiveOpsLogicTest, StartPushOncePerWindow )
 {

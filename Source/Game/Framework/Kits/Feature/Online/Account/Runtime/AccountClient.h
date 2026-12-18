@@ -73,7 +73,7 @@ namespace sw
         /** @brief 보관 중인 토큰으로 재접속합니다. 토큰이 없으면 바로 InvalidToken 으로 응답합니다. */
         uint64 resume();
         uint64 logout();
-        uint64 linkCredential( string_view loginName, string_view password );
+        uint64 linkCredential( string_view loginName, const SecretText& password );
         uint64 linkPlatform( string_view provider, const SecretBuffer& ticket );
         uint64 issueGameTicket( string_view serverID );
         uint64 unlinkPlatform( string_view provider );

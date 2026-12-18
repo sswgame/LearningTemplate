@@ -468,7 +468,7 @@ namespace sw
             string                   _displayName{}; ///< 점수와 함께 남긴 표시 이름이다(제출이 비웠으면 이름 색인이 채운 것)
             int64                    _finalValue{ 0 };
             LeaderboardServiceResult _result{ LeaderboardServiceResult::fail( OnlineError::kUnavailable ) };
-            uint8                    _bChanged{ SW_FALSE };
+            uint8                    _bApplied{ SW_FALSE }; ///< 이 요청의 값이 저장돼 있다(이번 커밋, 또는 앞 시도가 커밋한 뒤 실패로 끝났을 수 있는 재시도). 켜지면 캐시 · 연결 처리를 한다(모두 멱등)
         };
 
         /** @brief 읽기 일이 완료로 넘기는 값과 결과입니다. */
@@ -526,7 +526,10 @@ namespace sw
                     {
                         const ServiceStoreResult replayed = findReplayedValue( attempt, input, write._finalValue );
                         if ( replayed == ServiceStoreResult::Ok )
-                            return LeaderboardServiceResult{ LeaderboardResult::Ok }; // 이미 적용했다 — 그때의 값을 돌려준다
+                        {
+                            write._bApplied = SW_TRUE; // 이미 적용했다 — 그때의 값을 돌려주고, 그 커밋 뒤에 못 한 캐시 · 연결 처리를 다시 한다
+                            return LeaderboardServiceResult{ LeaderboardResult::Ok };
+                        }
                         if ( replayed == ServiceStoreResult::Invalid )
                             return LeaderboardServiceResult::fail( OnlineError::kInvalidRequest );
                         if ( replayed != ServiceStoreResult::NotFound )
@@ -541,7 +544,11 @@ namespace sw
                     bool       bChanged = false;
                     write._finalValue   = Internal::applyUpdate( input._update, input._order, bHasOld, oldValue, input._value, bChanged );
                     if ( bChanged == false )
-                        return LeaderboardServiceResult{ LeaderboardResult::Ok }; // 더 좋지 않으므로 쓰지 않는다
+                    {
+                        // 더 좋지 않으므로 쓰지 않는다. 저장된 값이 낸 값과 같으면 앞 시도(멱등 기록이 없는 Best)가 커밋한 뒤 실패로 끝났을 수 있어 처리를 다시 한다
+                        write._bApplied = bHasOld && oldValue == input._value ? SW_TRUE : SW_FALSE;
+                        return LeaderboardServiceResult{ LeaderboardResult::Ok };
+                    }
                     ServiceTransaction transaction;
                     transaction.put( *input._pTable, input._key, Internal::encodeScore( write._finalValue, input._now, input._displayName ), record._version );
                     if ( readResult == ServiceStoreResult::NotFound && input._expiryBase.has_value() ) // 계정 · 기간마다 한 번이다(같은 줄을 여럿이 쓰지 않는다)
@@ -565,7 +572,7 @@ namespace sw
                         return nullopt;
                     if ( committed != ServiceStoreResult::Ok )
                         return LeaderboardServiceResult::fail( OnlineError::kUnavailable );
-                    write._bChanged = SW_TRUE;
+                    write._bApplied = SW_TRUE;
                     return LeaderboardServiceResult{ LeaderboardResult::Ok };
                 } );
                 return write;
@@ -1239,7 +1246,7 @@ namespace sw
             write._displayName           = std::move( named._displayName );
             return write; },
                        [this, boardID, now = input._now, accountID, periodID, requestTag, operation]( const LeaderboardWriteResult& write )
-        { applyScoreWrite( boardID, periodID, accountID, write._displayName, write._finalValue, write._bChanged == SW_TRUE, write._result, requestTag, operation, now ); } );
+        { applyScoreWrite( boardID, periodID, accountID, write._displayName, write._finalValue, write._bApplied == SW_TRUE, write._result, requestTag, operation, now ); } );
     }
 
     void LeaderboardLogic::changeStat( AccountID accountID, string_view displayName, string_view statName, int64 value, LeaderboardUpdate update,
@@ -1265,7 +1272,7 @@ namespace sw
         submitWrite( input, string( statName ), accountID, 0, requestTag, LeaderboardOperation::StatChange );
     }
 
-    void LeaderboardLogic::applyScoreWrite( const string& boardID, uint64 periodID, AccountID accountID, const string& displayName, int64 finalScore, bool bChanged,
+    void LeaderboardLogic::applyScoreWrite( const string& boardID, uint64 periodID, AccountID accountID, const string& displayName, int64 finalScore, bool bApplied,
                                             LeaderboardServiceResult result, uint64 requestTag, LeaderboardOperation operation, UnixMilliseconds now )
     {
         if ( requestTag != 0 )
@@ -1278,7 +1285,7 @@ namespace sw
             completion._periodID   = periodID;
             _completionBuffer.push( std::move( completion ) );
         }
-        if ( result != LeaderboardResult::Ok || bChanged == false )
+        if ( result != LeaderboardResult::Ok || bApplied == false )
             return;
         if ( operation == LeaderboardOperation::StatChange )
         {

@@ -149,6 +149,7 @@ namespace sw
 
     private:
         vector<LiveEventDef>                    _listEvent;
+        vector<uint64>                          _listEventHash;  ///< `_listEvent` 와 같은 차례의 정의 전체 해시(레코드 바이트)다. 다시 읽을 때 한 번 만든다
         vector<OpenWindow>                      _listOpenWindow; ///< 지난번 판정에서 열려 있던 창
         EventBuffer<LiveEventStart>             _startedBuffer;
         ServiceAuditedWriteQueue<LiveOpsResult> _writeQueue;

@@ -109,7 +109,7 @@ namespace sw
         return call<AccountMethod::Logout>( SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::Logout>, &AccountClient::onGrantReply, this ) );
     }
 
-    uint64 AccountClient::linkCredential( string_view loginName, string_view password )
+    uint64 AccountClient::linkCredential( string_view loginName, const SecretText& password )
     {
         return call<AccountMethod::LinkCredential>( AccountCredentialRequest{ string( loginName ), password },
                                                     SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::LinkCredential>, &AccountClient::onGrantReply, this ) );

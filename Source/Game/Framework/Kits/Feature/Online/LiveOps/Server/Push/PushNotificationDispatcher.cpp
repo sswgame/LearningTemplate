@@ -502,17 +502,15 @@ namespace sw
     {
         // 길이 상한(토큰 · 언어)은 `PushDeviceRegistration` 의 `PROPERTY( MaxCount )` 가 원본이다. 요청 본문 읽기(스키마 결합형)와 레코드 쓰기(기기 표의 형식)가 막으므로 여기 다시 적지 않는다.
         const bool bValid = accountID != kInvalidAccountID && PushLimit::isValidProviderID( registration._providerID ) && registration._token.empty() == false;
-        if ( bValid == false || _store.hasStore() == false )
+        if ( bValid == false )
         {
-            if ( requestTag != 0 )
-                _completionBuffer.push( LiveOpsCompletion{ requestTag, bValid ? LiveOpsServiceResult::fail( OnlineError::kUnavailable ) : LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
+            applyWrite( requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
         SecretBytes probe; // 쓰기 전에 표 형식(선언 범위)으로 쓸 수 있는지 본다 — 못 쓰는 등록을 저장 일까지 보내지 않는다
         if ( PushNotificationDispatcher::getDeviceTable().encode( registration, probe ) == false )
         {
-            if ( requestTag != 0 )
-                _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } ); // 쓰기가 오류 로그를 남겼다
+            applyWrite( requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) ); // 쓰기가 오류 로그를 남겼다
             return;
         }
         submitDeviceWrite( accountID, registration._providerID, registration._token, optional<PushDeviceRegistration>{ registration }, requestTag );
@@ -520,11 +518,9 @@ namespace sw
 
     void PushNotificationDispatcher::unregisterDevice( AccountID accountID, string_view providerID, string_view token, uint64 requestTag )
     {
-        const bool bInvalidUnregister = PushLimit::isValidProviderID( providerID ) == false || token.empty() || _store.hasStore() == false;
-        if ( bInvalidUnregister )
+        if ( PushLimit::isValidProviderID( providerID ) == false || token.empty() )
         {
-            if ( requestTag != 0 )
-                _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
+            applyWrite( requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
         submitDeviceWrite( accountID, providerID, token, nullopt, requestTag );
@@ -532,22 +528,21 @@ namespace sw
 
     void PushNotificationDispatcher::submitDeviceWrite( AccountID accountID, string_view providerID, string_view token, optional<PushDeviceRegistration>&& registration, uint64 requestTag )
     {
+        if ( _store.hasStore() == false )
+        {
+            applyWrite( requestTag, LiveOpsServiceResult::fail( OnlineError::kUnavailable ) ); // 등록 · 해제 모두 요청은 맞고 서버가 못 받는다
+            return;
+        }
         const uint64                       tokenHash = PushNotificationDispatcherInternal::hashToken( token );
         const optional<PushDeviceKey>      key       = PushDeviceKey::tryMake( accountID, providerID, tokenHash );
         const optional<PushDeviceOwnerKey> ownerKey  = PushDeviceOwnerKey::tryMake( providerID, tokenHash );
         if ( key.has_value() == false || ownerKey.has_value() == false )
         {
             // 제공자 id 에 '.' 이 들면 다른 제공자의 키와 겹칠 수 있다(`PushLimit::isValidProviderID` 가 먼저 막는다)
-            if ( requestTag != 0 )
-                _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
+            applyWrite( requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
-        submitWrite( accountID, string( key->view() ), string( ownerKey->view() ), std::move( registration ), requestTag );
-    }
-
-    void PushNotificationDispatcher::submitWrite( AccountID accountID, string&& key, string&& ownerKey, optional<PushDeviceRegistration>&& registration, uint64 requestTag )
-    {
-        _store.submit( [accountID, key = std::move( key ), ownerKey = std::move( ownerKey ), registration = std::move( registration ), maxDevice = _settings._pushMaxDevicePerAccount]( IServiceStoreConnection& connection )
+        _store.submit( [accountID, key = string( key->view() ), ownerKey = string( ownerKey->view() ), registration = std::move( registration ), maxDevice = _settings._pushMaxDevicePerAccount]( IServiceStoreConnection& connection )
         { return PushStoreRun::writeDevice( connection, accountID, key, ownerKey, registration.has_value() ? &*registration : nullptr, maxDevice ); },
                        [this, requestTag]( LiveOpsServiceResult result )
         { applyWrite( requestTag, result ); } );

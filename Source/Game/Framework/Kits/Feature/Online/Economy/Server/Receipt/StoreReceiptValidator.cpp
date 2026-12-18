@@ -46,6 +46,7 @@ namespace sw
         , _start{}
         , _cursor{}
         , _bInFlight{ SW_FALSE }
+        , _bIncomplete{ SW_FALSE }
     {
     }
 
@@ -56,8 +57,9 @@ namespace sw
         _bInFlight = SW_TRUE;
         _next      = now + _interval;
         if ( _cursor != UnixMilliseconds{} )
-            return true; // 잘린 조회를 잇는다 — 끝 시각은 처음 정한 그대로다
-        _start = now;
+            return true;         // 잘린 조회를 잇는다 — 끝 시각도, 앞 쪽의 읽지 못한 표시도 그대로다
+        _bIncomplete = SW_FALSE; // 실패로 끝난 조회의 표시가 새 조회의 구간을 묶지 않게 한다
+        _start       = now;
         if ( _last == UnixMilliseconds{} )
             _last = now;
         return true;
@@ -96,8 +98,9 @@ namespace sw
 
     void ReceiptPollWindow::finishIncomplete()
     {
-        _cursor    = UnixMilliseconds{};
-        _bInFlight = SW_FALSE;
+        _cursor      = UnixMilliseconds{};
+        _bInFlight   = SW_FALSE;
+        _bIncomplete = SW_FALSE;
     }
 
     void ReceiptPollWindow::continueFrom( UnixMilliseconds cursor )
@@ -120,7 +123,6 @@ namespace sw
         , _deliveryResultBuffer{}
         , _uniqueSetNotifiedRefund{}
         , _pHTTPClient{ pHTTPClient }
-        , _bRefundIncomplete{ SW_FALSE }
         , _bStopped{ SW_FALSE }
         , _bCursorRestored{ SW_FALSE }
         , _bCursorMoved{ SW_FALSE }
@@ -483,7 +485,7 @@ namespace sw
         ReceiptRefundPage page;
         parseRefundPage( document.getRoot(), now, page );
         if ( page._bIncomplete == SW_TRUE )
-            _bRefundIncomplete = SW_TRUE;
+            _refundWindow.markIncomplete();
         if ( page._nextPageToken.empty() == false )
         {
             const bool bLooping = page._nextPageToken == call._pageToken || call._page + 1 >= kMaxRefundPages;
@@ -511,9 +513,8 @@ namespace sw
             _refundWindow.finishFailed();
             return;
         }
-        if ( _bRefundIncomplete == SW_TRUE )
+        if ( _refundWindow.isIncomplete() )
         {
-            _bRefundIncomplete = SW_FALSE;
             _refundWindow.finishIncomplete(); // 끝까지 갔지만 읽지 못한 항목이 있다 — 그 항목을 지나치지 않게 처음부터 다시 읽는다
             return;
         }

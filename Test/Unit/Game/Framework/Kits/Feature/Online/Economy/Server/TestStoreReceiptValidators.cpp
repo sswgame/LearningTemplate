@@ -474,6 +474,25 @@ SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowMovesOnlyAfterAFullRead )
     SW_EXPECT_EQUAL( int64( 1190 ), window.getFrom().count() );
 }
 
+/** @brief [StoreReceiptValidatorTest] 조회 구간: 읽지 못한 표시는 잇는 조회에는 남고, 실패로 끝난 뒤 새로 시작한 조회에는 남지 않는다(남으면 성공한 조회가 구간을 한 번 옮기지 않는다) */
+SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowIncompleteMarkEndsWithItsQuery )
+{
+    ReceiptPollWindow window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::zero() );
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1000 } ) );
+    window.markIncomplete();
+    window.continueFrom( UnixMilliseconds{ 995 } );
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1001 } ) );
+    SW_EXPECT_TRUE( window.isIncomplete() ); // 잇는 조회는 앞 쪽의 표시를 지닌다
+    window.finishIncomplete();
+    SW_EXPECT_FALSE( window.isIncomplete() );
+
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1101 } ) );
+    window.markIncomplete();
+    window.finishFailed();
+    SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1201 } ) );
+    SW_EXPECT_FALSE( window.isIncomplete() );
+}
+
 /** @brief [StoreReceiptValidatorTest] 조회 구간: 시작점은 스토어가 받는 가장 오랜 시각으로 잘린다 — 그보다 앞이면 조회가 영원히 400 이다 */
 SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowClampsToTheStoreLimit )
 {

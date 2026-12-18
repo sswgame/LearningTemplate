@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
 
+#include "Core/String/StringUtil.h"
+
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
 
@@ -39,25 +41,38 @@ namespace sw
     {
     }
 
+    OidcLoginProvider::TicketParts OidcLoginProvider::splitTicket( string_view ticket )
+    {
+        TicketParts parts{ ticket, string_view{}, string_view{} };
+        string_view rest;
+        if ( StringUtil::trySplitOnce( ticket, '|', parts._idToken, rest ) == false )
+            return parts;
+        if ( StringUtil::trySplitOnce( rest, '|', parts._nonce, parts._code ) == false )
+            parts._nonce = rest;
+        return parts;
+    }
+
     bool OidcLoginProvider::findServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const
     {
         if ( _settings._bRequireNonce == SW_FALSE )
             return false;
-        const string_view text = ticketBytes.revealText();
-        const size_t      bar  = text.find( '|' );
-        outNonce               = bar == string_view::npos ? string{} : string( text.substr( bar + 1 ) ); // 없으면 빈 글 — 로그인 서비스가 거절한다
+        outNonce = string( splitTicket( ticketBytes.revealText() )._nonce ); // 없으면 빈 글 — 로그인 서비스가 거절한다
         return true;
     }
 
     uint64 OidcLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now )
     {
         (void)now;
-        const string_view text    = ticketBytes.revealText();
-        const size_t      bar     = text.find( '|' );
-        PendingTicket&    pending = _listPending.emplace_back();
-        pending._token            = string( text.substr( 0, bar ) );
-        pending._nonce            = bar == string_view::npos ? string{} : string( text.substr( bar + 1 ) );
-        pending._verificationID   = _verificationIDAllocator.allocate();
+        const TicketParts parts = splitTicket( ticketBytes.revealText() );
+        return submitParts( parts._idToken, parts._nonce );
+    }
+
+    uint64 OidcLoginProvider::submitParts( string_view idToken, string_view nonce )
+    {
+        PendingTicket& pending  = _listPending.emplace_back();
+        pending._token          = SecretText( idToken );
+        pending._nonce          = SecretText( nonce );
+        pending._verificationID = _verificationIDAllocator.allocate();
         return pending._verificationID;
     }
 
@@ -138,7 +153,7 @@ namespace sw
     OidcLoginProvider::Decision OidcLoginProvider::evaluate( const PendingTicket& pending, UnixMilliseconds now, PlatformLoginVerification& outVerification )
     {
         JWTUnverified unverified;
-        if ( unverified.parse( pending._token ) == false )
+        if ( unverified.parse( pending._token.reveal() ) == false )
         {
             outVerification._bRejected = SW_TRUE;
             return Decision::Done;
@@ -160,7 +175,7 @@ namespace sw
         {
             vector<string>                           listIgnoredKey;
             const PropertyReadResult<OidcNonceClaim> nonce = JSONFields::readExternal<OidcNonceClaim>( claims, "oidc id token", listIgnoredKey );
-            bNonceOk                                       = nonce._bValid && nonce._value._nonce == pending._nonce;
+            bNonceOk                                       = nonce._bValid && pending._nonce.isEqual( nonce._value._nonce );
         }
         // 주체 경로는 프로필 제공자와 같은 점 경로 규칙이다(`PlatformLoginProviderConfig::_subjectPath`).
         string     subject;
