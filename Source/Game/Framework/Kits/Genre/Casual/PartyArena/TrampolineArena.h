@@ -176,6 +176,9 @@ namespace sw
         uint8                    _bShield{ SW_FALSE };
         uint8                    _bHitThisDash{ SW_FALSE };
         TrampolinePlayerState    _state{ TrampolinePlayerState::Air };
+
+        /** @brief 판 위(공중이거나 닿은 중)에 있으면 true 입니다. 떨어지는 중 · 탈락은 맞지도 겨눠지지도 않는다. */
+        bool isOnBoard() const { return _state == TrampolinePlayerState::Air || _state == TrampolinePlayerState::Contact; }
     };
 } // namespace sw
 

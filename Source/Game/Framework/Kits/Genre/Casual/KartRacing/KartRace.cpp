@@ -261,7 +261,7 @@ namespace sw
             const float32        side     = ( racerIndex % 2 ) == 0 ? -laneOffset : laneOffset;
             const float32        distance = -( _settings._gridFirstDistance + _settings._gridRowSpacing * static_cast<float32>( row ) );
             const KartTrackFrame frame    = _pTrack->sample( distance );
-            const float3         position{ frame._position._x + frame._right._x * side, frame._position._y, frame._position._z + frame._right._z * side };
+            const float3         position = frame.makePoint( side );
             kart._motor.reset( position, MathUtil::atan2( frame._tangent._x, frame._tangent._z ) );
             kart._previousPosition = position;
             kart._distance         = _pTrack->project( position )._distance;
@@ -886,10 +886,8 @@ namespace sw
         const float32 scale = computeRubberBandScale( racer );
         if ( scale == kart._speedScale )
             return;
-        kart._speedScale                  = scale;
-        KinematicVehicleSettings settings = kart._baseSettings;
-        settings._maxSpeed *= scale;
-        kart._motor.setSettings( settings );
+        kart._speedScale = scale;
+        kart.applySpeedScale();
     }
 
     void KartRace::resolveRaceEnd()
@@ -994,10 +992,8 @@ namespace sw
                 continue;
             if ( io.isOk() == false || io.check( isKnownItem( kart._itemID ) ) == false )
                 return;
-            // 러버밴딩 배율이 바꾼 최고 속도를 기본 설정에서 다시 계산한다(`updateRubberBand` 와 같은 식이다).
-            KinematicVehicleSettings settings = kart._baseSettings;
-            settings._maxSpeed *= kart._speedScale;
-            kart._motor.setSettings( settings );
+            // 러버밴딩 배율이 바꾼 최고 속도를 기본 설정에서 다시 계산한다.
+            kart.applySpeedScale();
         }
         if ( io.isReading() )
             _eventBuffer.clear();

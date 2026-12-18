@@ -167,15 +167,9 @@ namespace sw
 
     float32 KartTrack::computeHeadingChange( float32 distance, float32 ahead ) const
     {
-        const float3  fromTangent = sample( distance )._tangent;
-        const float3  toTangent   = sample( distance + ahead )._tangent;
-        const float32 fromYaw     = MathUtil::atan2( fromTangent._x, fromTangent._z );
-        float32       change      = MathUtil::atan2( toTangent._x, toTangent._z ) - fromYaw;
-        if ( change > MathUtil::kPi )
-            change -= 2.0f * MathUtil::kPi;
-        else if ( change < -MathUtil::kPi )
-            change += 2.0f * MathUtil::kPi;
-        return change;
+        const float3 fromTangent = sample( distance )._tangent;
+        const float3 toTangent   = sample( distance + ahead )._tangent;
+        return MathUtil::deltaAngle( MathUtil::atan2( fromTangent._x, fromTangent._z ), MathUtil::atan2( toTangent._x, toTangent._z ) );
     }
 
     int32 KartTrack::computeGateCrossing( int32 gateIndex, const float3& from, const float3& to ) const
@@ -269,15 +263,14 @@ namespace sw
         KartTrackGate        gate;
         gate._distance = wrapDistance( distance );
         gate._forward  = frame._tangent;
-        gate._left     = float3{ frame._position._x - frame._right._x * halfWidth, frame._position._y, frame._position._z - frame._right._z * halfWidth };
-        gate._right    = float3{ frame._position._x + frame._right._x * halfWidth, frame._position._y, frame._position._z + frame._right._z * halfWidth };
+        gate._left     = frame.makePoint( -halfWidth );
+        gate._right    = frame.makePoint( halfWidth );
         return gate;
     }
 
     float3 KartTrack::makeSurfacePoint( float32 fraction, float32 offset ) const
     {
-        const KartTrackFrame frame = sample( fraction * getLength() );
-        return float3{ frame._position._x + frame._right._x * offset, frame._position._y, frame._position._z + frame._right._z * offset };
+        return sample( fraction * getLength() ).makePoint( offset );
     }
 
     bool KartTrack::isWithinSpan( float32 distance, float32 fromDistance, float32 toDistance ) const

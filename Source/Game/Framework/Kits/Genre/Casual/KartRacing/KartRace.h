@@ -247,6 +247,14 @@ namespace sw
         uint8                    _bAI{ SW_FALSE };
         uint8                    _bFinished{ SW_FALSE };
         uint8                    _bWrongWay{ SW_FALSE };
+
+        /** @brief 러버밴딩 배율 `_speedScale` 을 기본 설정의 최고 속도에 걸어 모터에 넣습니다. */
+        void applySpeedScale()
+        {
+            KinematicVehicleSettings settings = _baseSettings;
+            settings._maxSpeed *= _speedScale;
+            _motor.setSettings( settings );
+        }
     };
 } // namespace sw
 
@@ -369,9 +377,11 @@ namespace sw
         /** @brief 경기 최고 랩 타임입니다. 아무도 바퀴를 마치지 않았으면 비어 있습니다. */
         optional<float32> getBestLapTime() const { return _bestLapTime; }
         /** @brief 걸음 수 @p steps 를 초로 바꿉니다(경기의 고정 걸음). 랩 기록(`KartRacer::_listLapStepCount`)을 화면에 낼 때 쓴다. */
-        float32          toSeconds( KartStep steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
-        float32          toSeconds( uint64 stepCount ) const { return toSeconds( KartStep{ stepCount } ); }
-        int32            getRacerCount() const { return static_cast<int32>( _listRacer.size() ); }
+        float32 toSeconds( KartStep steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
+        float32 toSeconds( uint64 stepCount ) const { return toSeconds( KartStep{ stepCount } ); }
+        int32   getRacerCount() const { return static_cast<int32>( _listRacer.size() ); }
+        /** @brief 순위가 확정된 차 수입니다(결승한 차와 시한에 끝낸 차). */
+        int32            getFinishedCount() const { return _finishedCount; }
         const KartRacer* findRacer( int32 racer ) const;
         /** @brief @p place 등(1부터)인 차의 번호를 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findRacerAtPlace( int32 place ) const;

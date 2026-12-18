@@ -184,6 +184,12 @@ namespace sw
         int32 _block{ 0 };
         PROPERTY( Min = 0 )
         int32 _intentIndex{ 0 };
+
+        /** @brief 이번 적 차례에 실행할 의도입니다. 의도가 없으면 nullptr 입니다. */
+        const CardBattleEffect* findIntent() const
+        {
+            return _listIntent.empty() ? nullptr : &_listIntent[static_cast<size_t>( _intentIndex ) % _listIntent.size()];
+        }
     };
 } // namespace sw
 
@@ -209,6 +215,8 @@ namespace sw
                                        const CardBattleEnemy& enemy, uint32 seed );
         /** @brief 손의 @p handIndex 번째 패를 씁니다. 에너지가 모자라거나 내 턴이 아니면 false 를 반환합니다. */
         [[nodiscard]] bool playCard( int32 handIndex );
+        /** @brief 손의 @p handIndex 번째 패를 지금 낼 수 있는지(진행 중 · 손 안 · 에너지 충분)입니다. */
+        bool canPlay( int32 handIndex ) const;
         /** @brief 턴을 마칩니다. 손을 버리고, 적이 의도를 실행하고, 살아 있으면 다음 턴을 시작합니다(방어 초기화, 에너지, 뽑기). */
         void endTurn();
 

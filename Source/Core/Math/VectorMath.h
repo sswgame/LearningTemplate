@@ -575,6 +575,9 @@ namespace sw
         /** @brief 높이(y)를 뺀 수평(XZ 평면) 거리의 제곱을 구합니다. */
         static float32 getHorizontalDistanceSquared( const float3& from, const float3& to ) noexcept;
 
+        /** @brief 높이(y)를 0 으로 둔 수평(XZ 평면) 사본입니다. 수평 방향은 `getHorizontal().normalizeOr( … )` 다(언리얼 `FVector::GetSafeNormal2D`). */
+        float3 getHorizontal() const noexcept { return float3{ _x, 0.0f, _z }; }
+
         /**
          * @brief 선분 @p from → @p to 위에서 @p point 에 가장 가까운 점의 비율(0 = from, 1 = to)입니다. 선분이 점이면 0 입니다.
          * @details 가장 가까운 점은 `from + ( to - from ) * ratio` 다. 탄 · 칼날 휩쓸기 · 스프링 충돌이 같은 식을 손으로 적던 자리가 쓴다.

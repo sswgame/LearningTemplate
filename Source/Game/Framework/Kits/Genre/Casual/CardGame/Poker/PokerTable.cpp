@@ -50,18 +50,6 @@ namespace sw
                 }
                 return CardPile::isPileSetValid( { &holes, &deck, &board }, &CardPile::isStandardCard );
             }
-
-            static bool isSameSeatList( const vector<int32>& listLhsSeat, const vector<int32>& listRhsSeat )
-            {
-                if ( listLhsSeat.size() != listRhsSeat.size() )
-                    return false;
-                for ( size_t index = 0; index < listLhsSeat.size(); ++index )
-                {
-                    if ( listLhsSeat[index] != listRhsSeat[index] )
-                        return false;
-                }
-                return true;
-            }
         };
     } // namespace
 } // namespace sw
@@ -96,7 +84,7 @@ namespace sw
                 continue;
             // 아무도 못 가져가는 몫(폴드한 사람만 낸 꼭대기)과, 가져갈 사람이 같은 이웃 팟은 아래 팟에 붙인다.
             const bool bMerge = outListPot.empty() == false &&
-                                ( pot._listEligibleSeat.empty() || PokerTableInternal::isSameSeatList( pot._listEligibleSeat, outListPot.back()._listEligibleSeat ) );
+                                ( pot._listEligibleSeat.empty() || pot._listEligibleSeat == outListPot.back()._listEligibleSeat );
             if ( bMerge )
                 outListPot.back()._amount += pot._amount;
             else

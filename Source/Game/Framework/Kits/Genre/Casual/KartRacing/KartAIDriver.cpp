@@ -27,13 +27,11 @@ namespace sw
         const float32 cornerRatio = _settings._cornerAngle > 0.0f ? MathUtil::clamp( corner / _settings._cornerAngle, -1.0f, 1.0f ) : 0.0f;
         const float32 lineOffset  = cornerRatio * _settings._racingLine * track.getWidth() * 0.5f;
 
-        const KartTrackFrame target = track.sample( trackDistance + lookAhead );
-        const float32        aimX   = target._position._x + target._right._x * lineOffset;
-        const float32        aimZ   = target._position._z + target._right._z * lineOffset;
-        const float3&        here   = motor.getPosition();
-        const float32        aimYaw = MathUtil::atan2( aimX - here._x, aimZ - here._z );
-        const float32        error  = MathUtil::wrapAngle( aimYaw - motor.getYaw() );
-        input._steer                = MathUtil::clamp( error * _settings._steerGain, -1.0f, 1.0f );
+        const float3  aim    = track.sample( trackDistance + lookAhead ).makePoint( lineOffset );
+        const float3& here   = motor.getPosition();
+        const float32 aimYaw = MathUtil::atan2( aim._x - here._x, aim._z - here._z );
+        const float32 error  = MathUtil::wrapAngle( aimYaw - motor.getYaw() );
+        input._steer         = MathUtil::clamp( error * _settings._steerGain, -1.0f, 1.0f );
 
         // 2) 페달: 아주 급한 곡선에서만 늦춘다.
         const float32 absCorner = MathUtil::abs( corner );

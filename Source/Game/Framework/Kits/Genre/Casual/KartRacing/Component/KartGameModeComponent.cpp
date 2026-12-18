@@ -160,12 +160,7 @@ namespace sw
 
     int32 KartGameModeComponent::getFinishedCount() const
     {
-        int32 finishedCount = 0;
-        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
-        {
-            finishedCount += _race.findRacer( racer )->_finishPlace > 0 ? 1 : 0;
-        }
-        return finishedCount;
+        return _race.getFinishedCount();
     }
 
     bool KartGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
