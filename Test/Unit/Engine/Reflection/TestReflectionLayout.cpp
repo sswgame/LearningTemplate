@@ -980,7 +980,7 @@ SW_TEST_CASE( ReflectionContainersTest, HandReadFieldIsAcceptedButLeftToTheOwner
     const sw::XMLNode root = document.appendRoot( "Row" );
     root.setAttribute( "layout", "grid 3x2" );
     root.setAttribute( "count", "3" );
-    root.setAttribute( "formatVersion", "0" ); // 공용 머리(`XMLFields::kArrCommonHeaderName`)는 어느 형식의 칸이 아니어도 받는다
+    root.setAttribute( "formatVersion", "0" ); // 공용 머리(`XMLFields::isCommonHeaderName`)는 어느 형식의 칸이 아니어도 받는다
 
     const sw::HandReadSubject defaults{};
     const sw::TypeInfo&       typeInfo = *sw::HandReadSubject::StaticType();
