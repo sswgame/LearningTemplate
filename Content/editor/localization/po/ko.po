@@ -781,7 +781,7 @@ msgctxt "EdCommon.CurvePreviewEdit"
 msgid "Click to edit the curve"
 msgstr "클릭하면 곡선을 편집합니다"
 
-#: Source/Editor/Common/Widgets/PropertyGrid/DataPathPropertyDrawer.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EdCommon.DataPathHint"
 msgid "Asset id, or drop an asset"
 msgstr "에셋 id 를 치거나 에셋을 끌어 놓기"

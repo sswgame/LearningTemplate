@@ -737,7 +737,7 @@
 		</entry>
 		<entry key="EdCommon.DataPathHint" source="Asset id, or drop an asset">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/DataPathPropertyDrawer.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.DebugHUDNotRunning" source="Debug HUD is not running">

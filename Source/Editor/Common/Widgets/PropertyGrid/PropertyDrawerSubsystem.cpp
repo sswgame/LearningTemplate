@@ -276,6 +276,38 @@ namespace sw::editor
             AssetPickerState _assetPicker{}; ///< 이 위젯의 에셋 선택 팝업 상태
         };
 
+        /**
+         * @brief 값 사본이 C++ 타입 @p T 인 내장 칸의 틀입니다. 비트필드 · 빈 사본 · 읽기 전용을 여기서 한 번 처리하고 편집만 `drawTyped` 에 맡긴다.
+         * @details 비트필드는 정수 · bool 칸에만 생긴다(모델의 `fillBuiltinRow`). 글 칸의 읽기 전용은 값 글(`_valueText`, 512 바이트로 자른다) 대신 사본을 그대로 보인다.
+         */
+        template <typename T>
+        class TypedProperty : public BuiltinPropertyBase
+        {
+        public:
+            bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
+            {
+                if ( row._kind == PropertyRowKind::BitField )
+                    return drawBitFieldCheckbox( row, model );
+                const T* pValue = findRowValue<T>( row );
+                if ( pValue == nullptr )
+                    return true;
+                if ( row._bReadOnly != SW_FALSE )
+                {
+                    if constexpr ( std::is_same_v<T, string> || std::is_same_v<T, hashed_string> )
+                        drawReadOnlyText( row, pValue->c_str() );
+                    else
+                        drawReadOnlyText( row, row._valueText.c_str() );
+                    return true;
+                }
+                drawTyped( row, model, *pValue );
+                return true;
+            }
+
+        protected:
+            /** @brief 고칠 수 있는 값 @p value 의 위젯을 그리고, 바뀌면 모델 명령으로 돌려줍니다. */
+            virtual void drawTyped( const PropertyValueRow& row, PropertyGridViewModel& model, const T& value ) = 0;
+        };
+
         // ------------------------------------------------------------------------------
         // 값 위젯. 프로퍼티와 CallInEditor 인자를 같은 함수로 그린다. 분기는 `PropertyGridWidgetFor<T>` 가 정한다
         // ------------------------------------------------------------------------------
@@ -577,25 +609,13 @@ namespace sw::editor
         // 위젯은 값 행의 사본을 고치고, 바뀌면 실수는 저장 단위 값을 `setRowNumber` 로(허용 범위 자르기는 모델이 한다), 정수는 범위로 자른 값을 `setRowValue` 로 돌려준다
         // ------------------------------------------------------------------------------
         template <typename T>
-        class NumericProperty : public BuiltinPropertyBase
+        class NumericProperty : public TypedProperty<T>
         {
             static constexpr bool kIsInteger = std::is_integral_v<T>;
 
-        public:
-            bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
+        protected:
+            void drawTyped( const PropertyValueRow& row, PropertyGridViewModel& model, const T& value ) override
             {
-                if ( row._kind == PropertyRowKind::BitField )
-                    return drawBitFieldCheckbox( row, model );
-
-                const T* pValue = findRowValue<T>( row );
-                if ( pValue == nullptr )
-                    return true;
-                if ( row._bReadOnly != SW_FALSE )
-                {
-                    drawReadOnlyText( row, row._valueText.c_str() );
-                    return true;
-                }
-
                 // 표시 단위(라디안에서 도)의 배율은 실수에만 적용한다. 정수는 단위를 문자열로만 붙인다. 단위 · 서식은 모델이 묶음과 함께 캐시한다.
                 const float64 scale     = kIsInteger ? 1.0 : static_cast<float64>( row._scale );
                 const float32 dragSpeed = kIsInteger ? 1.0f : ( row._dragSpeed > 0.0f ? row._dragSpeed : 0.01f );
@@ -607,21 +627,20 @@ namespace sw::editor
                 const T*                        pMax     = range._bHasWidgetMax ? &maxValue : nullptr;
                 const utf8* const               pFormat  = model.getUnitNumberFormat( row._rowID, getNumberFormat<T>() );
 
-                T    widgetValue = kIsInteger ? *pValue : static_cast<T>( static_cast<float64>( *pValue ) * scale );
+                T    widgetValue = kIsInteger ? value : static_cast<T>( static_cast<float64>( value ) * scale );
                 bool bChanged    = false;
                 if ( range._bSlider )
                     bChanged = EditorWidgets::sliderScalar( kValueWidgetID, getNumberDataType<T>(), &widgetValue, pMin, pMax, pFormat );
                 else
                     bChanged = EditorWidgets::dragScalar( kValueWidgetID, getNumberDataType<T>(), &widgetValue, dragSpeed, pMin, pMax, pFormat );
-                showTooltipIfHovered( row );
+                this->showTooltipIfHovered( row );
                 if ( bChanged == false )
-                    return true;
+                    return;
                 // 정수는 값 그대로 쓴다 — 수 명령(float64)을 거치면 2^53 을 넘는 int64 · uint64 의 아래 비트가 깎인다.
                 if constexpr ( kIsInteger )
                     model.setRowValue( row._rowID, TaskValue{ PropertyGridLayout::clampIntegerToAllowedRange( range, widgetValue ) } );
                 else
                     model.setRowNumber( row._rowID, static_cast<float64>( widgetValue ) / scale );
-                return true;
             }
         };
 
@@ -629,19 +648,11 @@ namespace sw::editor
          * @brief 시간 길이 칸입니다. 칸 단위(…Ms 면 밀리초)로 센 수를 드래그하고, 범위가 있으면 같은 단위로 슬라이더를 그린다(언리얼 `ForceUnits` 칸과 같은 자리).
          * @details 배율(`row._scale`)은 모델이 칸 단위로 정했다. 바뀐 수는 그 단위 그대로 모델 명령(`setRowNumber`)으로 돌려주고 나노초로 바꾸는 일은 칸이 한다(`PropertyInfo::writeNumber`).
          */
-        class DurationProperty : public BuiltinPropertyBase
+        class DurationProperty : public TypedProperty<Duration>
         {
-        public:
-            bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
+        protected:
+            void drawTyped( const PropertyValueRow& row, PropertyGridViewModel& model, const Duration& value ) override
             {
-                const Duration* pValue = findRowValue<Duration>( row );
-                if ( pValue == nullptr )
-                    return true;
-                if ( row._bReadOnly != SW_FALSE )
-                {
-                    drawReadOnlyText( row, row._valueText.c_str() );
-                    return true;
-                }
                 constexpr float32               kDragSpeed = 0.1f;
                 const PropertyGridNumericRange& range      = row._range;
                 const float64                   minValue   = range._widgetMin;
@@ -650,7 +661,7 @@ namespace sw::editor
                 const float64*                  pMax       = range._bHasWidgetMax ? &maxValue : nullptr;
                 const utf8* const               pFormat    = model.getUnitNumberFormat( row._rowID, getNumberFormat<float64>() );
 
-                float64 shown    = static_cast<float64>( pValue->toNanoseconds() ) * static_cast<float64>( row._scale );
+                float64 shown    = static_cast<float64>( value.toNanoseconds() ) * static_cast<float64>( row._scale );
                 bool    bChanged = false;
                 if ( range._bSlider )
                     bChanged = EditorWidgets::sliderScalar( kValueWidgetID, ImGuiDataType_Double, &shown, pMin, pMax, pFormat );
@@ -659,62 +670,27 @@ namespace sw::editor
                 showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowNumber( row._rowID, shown );
-                return true;
             }
         };
 
         // ------------------------------------------------------------------------------
         // 그 밖의 내장 타입 — 사본을 고쳐 바뀌면 `setRowValue` 로 돌려준다
         // ------------------------------------------------------------------------------
-        /** @brief bool 과 reflected_atomic<bool> 의 체크박스입니다. 정수 비트필드와 같은 체크박스를 씁니다. */
+        /**
+         * @brief 메타데이터가 필요 없는 분기(bool 체크박스, float2, 행렬, 회전, 핸들, 태그, 압축 값, 방향)의 프로퍼티입니다. 편집 위젯은 인자 입력란과 같습니다.
+         * @details reflected_atomic<bool> 을 되돌리기에서 빼는 일은 모델이 한다(`PropertyGridViewModel::ensureEditSpan`).
+         */
         template <typename T>
-        class CheckboxProperty : public BuiltinPropertyBase
+        class ValueProperty : public TypedProperty<T>
         {
-        public:
-            bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
+        protected:
+            void drawTyped( const PropertyValueRow& row, PropertyGridViewModel& model, const T& value ) override
             {
-                if ( row._kind == PropertyRowKind::BitField )
-                    return drawBitFieldCheckbox( row, model );
-
-                const T* pValue = findRowValue<T>( row );
-                if ( pValue == nullptr )
-                    return true;
-                if ( row._bReadOnly != SW_FALSE )
-                {
-                    drawReadOnlyText( row, row._valueText.c_str() );
-                    return true;
-                }
-                T          edited   = *pValue;
+                T          edited   = value;
                 const bool bChanged = drawValueWidget( kValueWidgetID, edited );
-                showTooltipIfHovered( row );
-                // reflected_atomic<bool> 을 되돌리기에서 빼는 일은 모델이 한다(`PropertyGridViewModel::ensureEditSpan`).
+                this->showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ std::move( edited ) } );
-                return true;
-            }
-        };
-
-        /** @brief 메타데이터가 필요 없는 분기(행렬, 회전, 핸들, 태그, 압축 값, 방향)의 프로퍼티입니다. 편집 위젯은 인자 입력란과 같습니다. */
-        template <typename T>
-        class ValueProperty : public BuiltinPropertyBase
-        {
-        public:
-            bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
-            {
-                const T* pValue = findRowValue<T>( row );
-                if ( pValue == nullptr )
-                    return true;
-                if ( row._bReadOnly != SW_FALSE )
-                {
-                    drawReadOnlyText( row, row._valueText.c_str() );
-                    return true;
-                }
-                T          edited   = *pValue;
-                const bool bChanged = drawValueWidget( kValueWidgetID, edited );
-                showTooltipIfHovered( row );
-                if ( bChanged )
-                    model.setRowValue( row._rowID, TaskValue{ std::move( edited ) } );
-                return true;
             }
         };
 
@@ -723,34 +699,32 @@ namespace sw::editor
          * @details 선택기가 쓰는 값은 열거한 컴포넌트의 `getHandle()` 뿐이라 타입이 틀린 값이 들어갈 수 없다(모델의 `collectComponentChoices`).
          *          대상 타입이나 편집 대상의 씬이 없으면 모델이 오류 글을 채우고 한 번 로그를 남긴다 — 선택기를 그리지 않는다. 활성 씬이나 모든 컴포넌트로 넓히는 것은 폴백이다.
          */
-        class ComponentHandleProperty : public BuiltinPropertyBase
+        class ComponentHandleProperty : public ValueProperty<ComponentHandle>
         {
         public:
             bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
             {
-                if ( row._bHandlePicker == SW_FALSE )
-                    return _untyped.draw( row, model );
-                if ( row._bHandleUnavailable != SW_FALSE )
-                {
-                    ImGui::TextDisabled( "%s", _pLabel );
-                    ImGui::SameLine();
-                    EditorThemeUtil::textError( row._valueText.c_str() );
-                    showTooltipIfHovered( row );
-                    return true;
-                }
-                const ComponentHandle* pValue = findRowValue<ComponentHandle>( row );
-                if ( pValue == nullptr )
-                    return true;
-                if ( row._bReadOnly != SW_FALSE )
-                {
-                    drawReadOnlyText( row, row._valueText.c_str() );
-                    return true;
-                }
+                if ( row._bHandlePicker == SW_FALSE || row._bHandleUnavailable == SW_FALSE )
+                    return ValueProperty::draw( row, model );
+                ImGui::TextDisabled( "%s", _pLabel );
+                ImGui::SameLine();
+                EditorThemeUtil::textError( row._valueText.c_str() );
+                showTooltipIfHovered( row );
+                return true;
+            }
 
+        protected:
+            void drawTyped( const PropertyValueRow& row, PropertyGridViewModel& model, const ComponentHandle& value ) override
+            {
+                if ( row._bHandlePicker == SW_FALSE )
+                {
+                    ValueProperty::drawTyped( row, model, value );
+                    return;
+                }
                 ComponentHandle picked{};
                 // 고른 것은 모델 명령 한 번(통지 · 되돌리기)이다. Selectable 은 위젯의 활성 ~ 해제가 아니라 되돌리기 추적을 부르지 않는다.
-                const bool bPicked = drawPicker( _pLabel, row._valueText, row._handleState, *pValue, model, row._handleTargetTypeName, _listChoice, picked );
-                if ( bPicked || acceptComponentDrop( row, model, *pValue, picked ) )
+                const bool bPicked = drawPicker( _pLabel, row._valueText, row._handleState, value, model, row._handleTargetTypeName, _listChoice, picked );
+                if ( bPicked || acceptComponentDrop( row, model, value, picked ) )
                 {
                     // `picked` 는 값 자체라 값 주소 쪽 변환(`formatValueText`)으로 쓴다. 객체 주소 쪽(`formatPropertyText`)은 오프셋을 한 번 더 더한다.
                     const string undoLabel = PropertyGridLayout::makeUndoLabel( row._label.c_str() );
@@ -758,9 +732,9 @@ namespace sw::editor
                                            undoLabel.c_str() );
                 }
                 showTooltipIfHovered( row );
-                return true;
             }
 
+        public:
             /**
              * @brief 계층 행(`GameObject` 페이로드)을 칸에 놓았으면 그 오브젝트의 첫 대상 타입 컴포넌트 핸들을 @p outPicked 에 담고 true 입니다(언리얼 액터 칸 · 유니티 컴포넌트 칸).
              * @details 대상 타입 컴포넌트가 없는 오브젝트는 놓을 자리를 열지 않는다(R11). 지금 값과 같으면 false 입니다. 직전 항목(선택기 콤보)이 놓을 자리다.
@@ -828,48 +802,28 @@ namespace sw::editor
             }
 
         private:
-            ValueProperty<ComponentHandle>      _untyped;
             vector<PropertyGridComponentChoice> _listChoice; ///< 콤보가 열리는 프레임에만 채운다
         };
 
-        class StringProperty : public BuiltinPropertyBase
+        class StringProperty : public TypedProperty<string>
         {
-        public:
-            bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
+        protected:
+            void drawTyped( const PropertyValueRow& row, PropertyGridViewModel& model, const string& value ) override
             {
-                const string* pValue = findRowValue<string>( row );
-                if ( pValue == nullptr )
-                    return true;
-                if ( row._bReadOnly != SW_FALSE )
-                {
-                    drawReadOnlyText( row, pValue->c_str() );
-                    return true;
-                }
-
-                string     edited   = *pValue;
+                string     edited   = value;
                 const bool bChanged = row._bMultiline != SW_FALSE ? EditorWidgets::drawTextFieldMultiline( _pLabel, edited ) : EditorWidgets::drawTextField( _pLabel, edited );
                 showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ std::move( edited ) } );
-                return true;
             }
         };
 
-        class HashedStringProperty : public BuiltinPropertyBase
+        class HashedStringProperty : public TypedProperty<hashed_string>
         {
-        public:
-            bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
+        protected:
+            void drawTyped( const PropertyValueRow& row, PropertyGridViewModel& model, const hashed_string& value ) override
             {
-                const hashed_string* pValue = findRowValue<hashed_string>( row );
-                if ( pValue == nullptr )
-                    return true;
-                if ( row._bReadOnly != SW_FALSE )
-                {
-                    drawReadOnlyText( row, pValue->c_str() );
-                    return true;
-                }
-
-                hashed_string edited         = *pValue;
+                hashed_string edited         = value;
                 bool          bChanged       = false;
                 bool          bUnknownSource = row._nameSource.empty();
                 if ( bUnknownSource == false )
@@ -880,14 +834,13 @@ namespace sw::editor
                 // 되돌리기는 프로퍼티 값 글(이름 글)로 남는다 — 인턴된 문자열은 해제되지 않으므로 되돌린 이름도 언제나 다시 인턴된다.
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ edited } );
-                return true;
             }
         };
 
         /**
-         * @brief `AssetRef<T>` 칸입니다 — 글로 치거나 끌어 놓거나 대상 종류로 거른 선택 팝업에서 고릅니다.
+         * @brief `AssetRef<T>` · `DataPath` 칸입니다 — 글로 치거나 끌어 놓거나 받는 종류로 거른 선택 팝업에서 고릅니다(언리얼 FSoftObjectPath 칸).
          * @details 값은 칸을 떠날 때 모델에 글로 넣어(`setPropertyText`) 되돌리기에 남고 종류 검사를 지난다. 값 행의 값 글(`_valueText`)이 경로다.
-         *          글을 치는 칸은 한 번에 하나라 버퍼도 하나다(`DataPathPropertyDrawer` 와 같다).
+         *          받는 종류는 `AssetRef<T>` 면 대상 종류, `DataPath` 면 `FileFilter` 다(모델의 `canAcceptAssetPath`). 글을 치는 칸은 한 번에 하나라 버퍼도 하나다.
          */
         class AssetRefProperty : public BuiltinPropertyBase
         {
@@ -906,8 +859,8 @@ namespace sw::editor
                 {
                     if ( ImGui::GetActiveID() != ImGui::GetID( pID ) )
                         _buffer = row._valueText;
-                    EditorWidgets::drawTextField( pID, _buffer );
-                    bEdited = ImGui::IsItemDeactivatedAfterEdit();
+                    // 칸 id 는 @p pID 그대로다 — 위의 활성 비교와 같은 id 라야 치는 동안 버퍼를 값으로 덮지 않는다.
+                    bEdited = EditorWidgets::drawHintField( pID, _buffer, SW_LOCKEY( "EdCommon", "DataPathHint" ), nullptr )._bDeactivatedAfterEdit;
                 },
                     row, model, string_view{ row._valueText }, droppedPath );
                 const bool bTextEdited = bEdited && _buffer != row._valueText;
@@ -970,21 +923,13 @@ namespace sw::editor
             bool           _bListed{ false };                              ///< 표에 그 종류의 줄이 있었다
         };
 
-        class Float3Property : public BuiltinPropertyBase
+        class Float3Property : public TypedProperty<float3>
         {
-        public:
-            bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
+        protected:
+            void drawTyped( const PropertyValueRow& row, PropertyGridViewModel& model, const float3& value ) override
             {
-                const float3* pValue = findRowValue<float3>( row );
-                if ( pValue == nullptr )
-                    return true;
-                if ( row._bReadOnly != SW_FALSE )
-                {
-                    drawReadOnlyText( row, row._valueText.c_str() );
-                    return true;
-                }
                 // 라디안으로 저장한 각도(`Units=rad`)는 도로 보여 주고 편집한다. 바뀌었을 때만 다시 쓴다.
-                float3 edited   = *pValue;
+                float3 edited   = value;
                 bool   bChanged = false;
                 if ( row._bColor != SW_FALSE )
                 {
@@ -1004,74 +949,33 @@ namespace sw::editor
                 showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ edited } );
-                return true;
             }
         };
 
-        class Float2Property : public BuiltinPropertyBase
+        class Float4Property : public TypedProperty<float4>
         {
-        public:
-            bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
+        protected:
+            void drawTyped( const PropertyValueRow& row, PropertyGridViewModel& model, const float4& value ) override
             {
-                const float2* pValue = findRowValue<float2>( row );
-                if ( pValue == nullptr )
-                    return true;
-                if ( row._bReadOnly != SW_FALSE )
-                {
-                    drawReadOnlyText( row, row._valueText.c_str() );
-                    return true;
-                }
-                float2     edited   = *pValue;
-                const bool bChanged = EditorWidgets::dragFloat2( kValueWidgetID, &edited._x, 0.1f );
-                showTooltipIfHovered( row );
-                if ( bChanged )
-                    model.setRowValue( row._rowID, TaskValue{ edited } );
-                return true;
-            }
-        };
-
-        class Float4Property : public BuiltinPropertyBase
-        {
-        public:
-            bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
-            {
-                const float4* pValue = findRowValue<float4>( row );
-                if ( pValue == nullptr )
-                    return true;
-                if ( row._bReadOnly != SW_FALSE )
-                {
-                    drawReadOnlyText( row, row._valueText.c_str() );
-                    return true;
-                }
-                float4     edited   = *pValue;
+                float4     edited   = value;
                 const bool bChanged = row._bColor != SW_FALSE ? EditorWidgets::colorEdit4( kValueWidgetID, &edited._x, getColorFlags( row ) ) : EditorWidgets::dragFloat4( kValueWidgetID, &edited._x, 0.01f );
                 showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ edited } );
-                return true;
             }
         };
 
         /** @brief 적는 색(`SRGBColor`)은 형식만 보고 색 선택기로 그린다. ImGui 색 선택기는 감마 공간이라 적은 sRGB 값을 그대로 편집한다. */
-        class SRGBColorProperty : public BuiltinPropertyBase
+        class SRGBColorProperty : public TypedProperty<SRGBColor>
         {
-        public:
-            bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
+        protected:
+            void drawTyped( const PropertyValueRow& row, PropertyGridViewModel& model, const SRGBColor& value ) override
             {
-                const SRGBColor* pValue = findRowValue<SRGBColor>( row );
-                if ( pValue == nullptr )
-                    return true;
-                if ( row._bReadOnly != SW_FALSE )
-                {
-                    drawReadOnlyText( row, row._valueText.c_str() );
-                    return true;
-                }
-                SRGBColor  edited   = *pValue;
+                SRGBColor  edited   = value;
                 const bool bChanged = EditorWidgets::colorEdit4( kValueWidgetID, &edited._r, ImGuiColorEditFlags_Float );
                 showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ edited } );
-                return true;
             }
         };
 
@@ -1091,14 +995,10 @@ namespace sw::editor
                 return make_unique<DurationProperty>();
             else if constexpr ( kWidget == PropertyGridValueWidget::Number )
                 return make_unique<NumericProperty<T>>();
-            else if constexpr ( kWidget == PropertyGridValueWidget::Checkbox )
-                return make_unique<CheckboxProperty<T>>();
             else if constexpr ( kWidget == PropertyGridValueWidget::Text )
                 return make_unique<StringProperty>();
             else if constexpr ( kWidget == PropertyGridValueWidget::Name )
                 return make_unique<HashedStringProperty>();
-            else if constexpr ( kWidget == PropertyGridValueWidget::Vector2 )
-                return make_unique<Float2Property>();
             else if constexpr ( kWidget == PropertyGridValueWidget::Vector3 )
                 return make_unique<Float3Property>();
             else if constexpr ( kWidget == PropertyGridValueWidget::Vector4 )
@@ -1160,6 +1060,7 @@ namespace sw::editor
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
         (void)_registry.addOwnedLogged( make_unique<AssetRefProperty>(), kRegistryLabel, AssetRefBase::kTypeName );
+        (void)_registry.addOwnedLogged( make_unique<AssetRefProperty>(), kRegistryLabel, "DataPath" ); // 종류를 가르지 않는 에셋 경로다 — 같은 칸을 쓴다
         (void)_registry.addOwnedLogged( make_unique<CatalogKeyProperty>(), kRegistryLabel, CatalogKeyBase::kTypeName );
     }
 
