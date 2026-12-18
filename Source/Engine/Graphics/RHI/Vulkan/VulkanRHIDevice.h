@@ -5,7 +5,6 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/fixed_string.h"
@@ -21,6 +20,7 @@
 #include "Engine/Graphics/RHI/Backend/RHISwapChainManager.h"
 #include "Engine/Graphics/RHI/Backend/RHITimestampRing.h"
 #include "Engine/Graphics/RHI/Backend/RHITrackedState.h"
+#include "Engine/Graphics/RHI/Backend/RHITransientHeapTable.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
@@ -1228,9 +1228,7 @@ namespace sw
         FixedCountArray<atomic<uint64>, kBindlessBufferCapacity>          _arrBufferReadSlice; ///< SRV/CB 번호의 페이지 구간(오프셋 << 32 | 크기, 0 이면 버퍼 전체 — 감사 R-4). 버퍼 칸보다 먼저 쓴다
 
         SlotHandleTable<VulkanTextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle> _gpuTextures;
-        /// @brief 트랜지언트 힙 핸들 표입니다. 생성 · 파괴는 셋업 스레드다(DX12 와 같다). 종료가 텍스처 표보다 먼저 비워 마지막 참조가 장치가 살아 있을 때 놓이게 한다.
-        unordered_map<RHITransientHeapHandle, shared_ptr<VulkanHeapMemory>> _mapTransientHeap;
-        IDAllocator<uint64>                                                 _transientHeapAllocator; ///< 힙 핸들의 packed 값
+        RHITransientHeapTable<shared_ptr<VulkanHeapMemory>>                                                _transientHeaps; ///< 트랜지언트 힙 핸들 표(DX12 와 같은 형식)
         /// @brief PSO 호환 렌더 패스, 합성 프레임버퍼, desc 렌더 패스 캐시입니다. Vulkan 만 가지고 있습니다(스왑체인 RP 는 스왑체인이 든다 — `VulkanRHISwapChain::getRenderPass`).
         VulkanRHIRenderPassCache _renderPassCache;
 

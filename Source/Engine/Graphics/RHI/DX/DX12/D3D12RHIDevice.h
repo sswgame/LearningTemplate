@@ -7,9 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/SlotHandleTable.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
@@ -25,6 +23,7 @@
 #include "Engine/Graphics/RHI/Backend/RHISwapChainManager.h"
 #include "Engine/Graphics/RHI/Backend/RHITimestampRing.h"
 #include "Engine/Graphics/RHI/Backend/RHITrackedState.h"
+#include "Engine/Graphics/RHI/Backend/RHITransientHeapTable.h" // IDAllocator · unordered_map 도 이 헤더가 준다
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHISwapChain.h"
 #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Graphics/RHI/DX/RHIDxResultCheck.h"
@@ -948,9 +947,8 @@ namespace sw
         [[nodiscard]] bool openUploadList( uint32 slotIndex );
 
     private:
-        /// @brief 트랜지언트 힙(`createTransientHeap`)입니다. 핸들을 놓아도 그 위의 placed 텍스처가 각자 힙을 붙든다(`SetPrivateDataInterface`). 생성 · 파괴는 셋업 스레드다.
-        unordered_map<RHITransientHeapHandle, Microsoft::WRL::ComPtr<D3D12MA::Allocation>> _mapTransientHeap;
-        IDAllocator<uint64>                                                                _transientHeapAllocator; ///< 힙 핸들의 packed 값
+        /// @brief 트랜지언트 힙(`createTransientHeap`)입니다. 핸들을 놓아도 그 위의 placed 텍스처가 각자 힙을 붙든다(`SetPrivateDataInterface`).
+        RHITransientHeapTable<Microsoft::WRL::ComPtr<D3D12MA::Allocation>> _transientHeaps;
 
     private:
         /// @brief 구조 버퍼 복사 리스트(`StructuredUploadSlot`)의 기록과, 프레임 리스트 제출 · 프레임 펜스 Signal 과 값 올리기를 지킵니다. 열어 두는 동안 잠급니다.

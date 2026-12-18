@@ -69,7 +69,7 @@ namespace sw
 
     void D3D12RHIDevice::releaseTransientHeaps()
     {
-        _mapTransientHeap.clear();
+        _transientHeaps.clear();
     }
 
     RHIBufferHandle D3D12RHIDevice::createBufferNative( const RHIBufferDesc& desc )
@@ -810,13 +810,13 @@ namespace sw
     {
         if ( desc._placement._heap == nullptr )
             return createTextureResource( desc, nullptr, 0 );
-        const auto it = _mapTransientHeap.find( desc._placement._heap );
-        if ( it == _mapTransientHeap.end() )
+        const Microsoft::WRL::ComPtr<D3D12MA::Allocation>* const pHeap = _transientHeaps.find( desc._placement._heap );
+        if ( pHeap == nullptr )
         {
             SW_LOG_ERROR_ID( "D3D12RHIDevice.PlacedTextureNoHeap", "createTexture: transient heap %# does not exist", desc._placement._heap.getPacked() );
             return nullptr;
         }
-        return createTextureResource( desc, it->second.Get(), desc._placement._offsetBytes );
+        return createTextureResource( desc, pHeap->Get(), desc._placement._offsetBytes );
     }
 
     RHITextureAllocationInfo D3D12RHIDevice::getTextureAllocationInfoNative( const RHITextureDesc& desc )
@@ -843,15 +843,13 @@ namespace sw
         if ( isHrSuccess( _allocator->AllocateMemory( &allocationDesc, &allocationInfo, heap.GetAddressOf() ), "D3D12MA::Allocator::AllocateMemory (transient heap)" ) == false )
             return nullptr;
         heap->SetName( L"TransientHeap" );
-        const RHITransientHeapHandle handle{ _transientHeapAllocator.allocate() };
-        _mapTransientHeap.emplace( handle, std::move( heap ) );
-        return handle;
+        return _transientHeaps.add( std::move( heap ) );
     }
 
     bool D3D12RHIDevice::destroyTransientHeapNative( RHITransientHeapHandle heap )
     {
         // 그 위의 placed 텍스처가 각자 힙을 붙든다 — 핸들 표에서만 지운다. 마지막 텍스처가 (해제 큐가 GPU 를 기다린 뒤) 놓일 때 힙이 사라진다.
-        return _mapTransientHeap.erase( heap ) != 0;
+        return _transientHeaps.erase( heap );
     }
 
     RHITextureHandle D3D12RHIDevice::createTextureResource( const RHITextureDesc& desc, D3D12MA::Allocation* pHeap, uint64 offsetBytes )

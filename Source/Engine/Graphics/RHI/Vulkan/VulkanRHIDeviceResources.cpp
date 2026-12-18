@@ -460,28 +460,26 @@ namespace sw
         if ( _memoryAllocator.allocateHeap( requirements, "TransientHeap", pHeap->_memory ) == false )
             return nullptr;
         pHeap->_pOwner = &_memoryAllocator;
-        const RHITransientHeapHandle handle{ _transientHeapAllocator.allocate() };
-        _mapTransientHeap.emplace( handle, std::move( pHeap ) );
-        return handle;
+        return _transientHeaps.add( std::move( pHeap ) );
     }
 
     bool VulkanRHIDevice::destroyTransientHeapNative( RHITransientHeapHandle heap )
     {
         // 그 위의 placed 텍스처가 각자 힙 참조를 든다 — 핸들 표에서만 지운다. 마지막 텍스처의 해제 대리자가 (펜스 뒤) 놓일 때 메모리가 풀린다.
-        return _mapTransientHeap.erase( heap ) != 0;
+        return _transientHeaps.erase( heap );
     }
 
     RHITextureHandle VulkanRHIDevice::createTextureNative( const RHITextureDesc& desc )
     {
         if ( desc._placement._heap == nullptr )
             return createTextureResource( desc, nullptr, 0 );
-        const auto it = _mapTransientHeap.find( desc._placement._heap );
-        if ( it == _mapTransientHeap.end() )
+        const shared_ptr<VulkanRHIDevice::VulkanHeapMemory>* const pHeap = _transientHeaps.find( desc._placement._heap );
+        if ( pHeap == nullptr )
         {
             SW_LOG_ERROR_ID( "VulkanRHIDevice.PlacedTextureNoHeap", "createTexture: transient heap %# does not exist", desc._placement._heap.getPacked() );
             return nullptr;
         }
-        return createTextureResource( desc, it->second, desc._placement._offsetBytes );
+        return createTextureResource( desc, *pHeap, desc._placement._offsetBytes );
     }
 
     RHITextureHandle VulkanRHIDevice::createTextureResource( const RHITextureDesc& desc, const shared_ptr<VulkanRHIDevice::VulkanHeapMemory>& pHeap, uint64 offsetBytes )

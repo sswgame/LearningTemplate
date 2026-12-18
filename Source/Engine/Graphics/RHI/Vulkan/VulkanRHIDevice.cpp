@@ -420,7 +420,7 @@ namespace sw
                 _memoryAllocator.destroyImage( record._image, record._memory );
             } );
             // 힙 핸들 표를 텍스처 표보다 먼저 비운다 — 이미지는 위에서 모두 지웠고, 남은 참조(레코드 · 해제 대리자)가 놓일 때 장치가 아직 살아 있다.
-            _mapTransientHeap.clear();
+            _transientHeaps.clear();
             _gpuTextures.clear();
             _bufferRegistry.clear(); // 빈 목록도 함께 — 남기면 다음 장치가 표 밖 번호를 낸다
             _uavRegistry.clear();
