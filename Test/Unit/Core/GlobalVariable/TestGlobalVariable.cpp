@@ -12,6 +12,7 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestGlobalVariable )
@@ -400,11 +401,7 @@ SW_TEST_CASE( GlobalVariableTest, MultithreadedStringReadWriteThreadSafety, ._ta
     } );
 
     // 읽는 쪽이 돌기 시작한 뒤에 쓴다(위 설명).
-    const sw::Deadline waitDeadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( 10000 ) );
-    while ( readCount.load() == 0 && waitDeadline.isExpired() == false )
-    {
-        sw::ThreadUtil::yield();
-    }
+    (void)sw::test::waitUntil( [&readCount]() { return readCount.load() != 0; } ); // 판정은 아래 겹친 읽기 수다
     const uint32 readBeforeWrite = readCount.load();
 
     // 쓰는 동안 겹친 읽기가 충분해야 한다 — 1000 번을 쓰고도 모자라면 읽기가 채워질 때까지 더 쓴다.
@@ -456,11 +453,7 @@ SW_TEST_CASE( GlobalVariableTest, GlobalStringCopyStaysWholeWhileAnotherThreadWr
         }
     } );
 
-    const sw::Deadline waitDeadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( 10000 ) );
-    while ( writeCount.load() == 0 && waitDeadline.isExpired() == false )
-    {
-        sw::ThreadUtil::yield();
-    }
+    (void)sw::test::waitUntil( [&writeCount]() { return writeCount.load() != 0; } ); // 판정은 아래 겹친 쓰기 수다
     const uint32 writeBeforeRead = writeCount.load();
 
     constexpr uint32   kMinOverlappedWrite = 100;

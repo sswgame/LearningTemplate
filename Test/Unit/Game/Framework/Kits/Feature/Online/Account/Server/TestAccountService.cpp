@@ -20,6 +20,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestAccountService )
@@ -31,49 +32,7 @@ namespace
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr const utf8*      kPassword = "password123";
 
-    constexpr Duration kHashWait = Duration::fromSeconds( 10 ); ///< 테스트가 해시 하나를 기다리는 상한(실패해도 멈추지 않게)
-
-    /**
-     * @brief 결정적인 가짜 비밀번호 해시입니다. 부른 수와 "작업 풀 워커가 아닌 스레드에서 불렸다" 를 셉니다(스레드 안전 — 워커가 부른다).
-     * @details 메모리 저장소는 맡긴 스레드(테스트 스레드)에서 일을 돌리므로, 해시가 저장소 일 안에서 돌면 워커가 아닌 스레드에서 불린다(감사 O-3 이전 모양).
-     *          `_bHeld` 가 참인 동안 해시는 끝나지 않는다(상한 `kHashWait`). 로그인이 커밋 앞 어느 단계에 있는지를 워커 속도와 상관없이 정할 때 쓴다.
-     */
-    class FakeWorkerHasher final : public IPasswordHasher
-    {
-    public:
-        atomic<int32> _callCount{ 0 };
-        atomic<int32> _offWorkerCount{ 0 };
-        atomic<bool>  _bHeld{ false };
-
-        bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut, int32 outSize ) override
-        {
-            (void)params;
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), kHashWait );
-            while ( _bHeld.load( std::memory_order_acquire ) && deadline.isExpired() == false )
-            {
-                SystemMonotonicClock::sleep( Duration::fromMilliseconds( 1 ) );
-            }
-            const TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
-            if ( pTaskManager == nullptr || pTaskManager->isWorkerThread() == false )
-                _offWorkerCount.fetch_add( 1, std::memory_order_relaxed );
-            _callCount.fetch_add( 1, std::memory_order_relaxed );
-            Hasher hasher;
-            for ( const utf8 character : password )
-            {
-                hasher.add( static_cast<uint8>( character ) );
-            }
-            for ( int32 index = 0; index < saltSize; ++index )
-            {
-                hasher.add( pSalt[index] );
-            }
-            for ( int32 index = 0; index < outSize; ++index )
-            {
-                hasher.add( static_cast<uint8>( index ) );
-                pOut[index] = static_cast<uint8>( hasher.finish() >> 24 );
-            }
-            return true;
-        }
-    };
+    constexpr Duration kHashWait = test::FakeWorkerHasher::kHashWait; ///< 테스트가 해시 하나를 기다리는 상한(실패해도 멈추지 않게)
 
     /** @brief 맨 요청(`sendRequest`)의 답을 받습니다. 깨진 몸을 그대로 보내는 테스트가 씁니다. */
     struct RawResponseSink
@@ -104,17 +63,7 @@ namespace
     /** @brief 테스트의 로그인 설정입니다. 운영 값 · 해시 줄 상한은 키트 설정의 필수 칸이라 기본값이 없다. */
     LoginLogicDesc makeAccountServiceLoginSettings()
     {
-        LoginLogicDesc settings;
-        settings._sessionLifetime             = Duration::fromMilliseconds( 43200000 );
-        settings._reconnectGrace              = Duration::fromMilliseconds( 120000 );
-        settings._tombstoneLifetime           = Duration::fromMilliseconds( 600000 );
-        settings._ticketLifetime              = Duration::fromMilliseconds( 60000 );
-        settings._lockout                     = Duration::fromMilliseconds( 300000 );
-        settings._attemptRefill               = Duration::fromMilliseconds( 2000 );
-        settings._deletionGrace               = Duration::fromMilliseconds( 2592000000ll );
-        settings._revocationScan              = Duration::fromMilliseconds( 60000 );
-        settings._revocationBatchSize         = 16;
-        settings._maxFailedCount              = 5;
+        LoginLogicDesc settings               = test::LoginTestUtil::makeBaseSettings();
         settings._accountLockout              = Duration::fromMilliseconds( 900000 );
         settings._maxAccountFailedCount       = 20;
         settings._addressLockout              = Duration::fromMilliseconds( 3600000 );
@@ -134,7 +83,7 @@ namespace
     struct AccountServiceFixture
     {
         test::FakeLoginCrypto               _crypto{};
-        FakeWorkerHasher                    _hasher{};
+        test::FakeWorkerHasher              _hasher{};
         LoginLogic                          _loginLogic{};
         vector<unique_ptr<AccountClient>>   _listAccount{};
         unique_ptr<test::OnlineTestFixture> _pRig{ make_unique<test::OnlineTestFixture>( false ) };
@@ -195,8 +144,7 @@ namespace
         AccountClientReply take( int32 index )
         {
             vector<AccountClientReply> listReply = takeAll( index );
-            SW_EXPECT_EQUAL( size_t( 1 ), listReply.size() );
-            return listReply.empty() ? AccountClientReply{} : listReply.front();
+            return test::OnlineCompletionTestUtil::takeOnly( listReply );
         }
 
         vector<AccountClientEvent> takeEvents( int32 index )

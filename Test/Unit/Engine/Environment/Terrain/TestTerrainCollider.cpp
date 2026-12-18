@@ -31,18 +31,6 @@ namespace
         /** @brief 해상도 — 청크 칸 기본값(32)의 청크 하나다. 크기 32 m 라 칸 하나가 1 m 다. */
         static constexpr uint32 kResolution = 33;
 
-        /** @brief 평평한 높이장(구멍 없음)을 케이스 도메인에 쓰고 그 에셋 id 를 돌려줍니다. */
-        static string writeFlatHeightfield( const test::ScopedScratchDomain& domain )
-        {
-            HeightfieldAsset asset;
-            asset._resolution = kResolution;
-            asset._listHeight.assign( static_cast<size_t>( kResolution ) * kResolution, uint16{ 0 } );
-            vector<uint8> bytes;
-            asset.saveToMemory( bytes );
-            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "flat.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ).has_value() );
-            return test::ScopedScratchDomain::makeID( "flat.heightfield" ).str();
-        }
-
         /** @brief 이번 프레임 3D 이벤트 가운데 바디 @p body 가 낀 시작 · 끝 수입니다. */
         static uint32 countEdges( const ScenePhysicsSubsystem& physics, PhysicsBodyHandle body )
         {
@@ -65,7 +53,7 @@ SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
 {
     using Internal = TestTerrainColliderInternal;
     const test::ScopedScratchDomain domain;
-    const string                    heightfieldID = Internal::writeFlatHeightfield( domain );
+    const string                    heightfieldID = test::TerrainTestUtil::writeFlatHeightfield( domain, Internal::kResolution );
     const test::TerrainTestServices services;
     GameObjectManager               manager{ services.makeServices() };
     GameObject*                     pGround = manager.createGameObject( hashed_string( "Ground" ) );

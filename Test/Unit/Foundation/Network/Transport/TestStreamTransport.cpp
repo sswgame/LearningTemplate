@@ -13,7 +13,9 @@
 #include "Foundation/Network/Transport/ProxyProtocolAcceptTransport.h"
 #include "Foundation/Network/Transport/StreamConnectionState.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
 
 SW_TEST_FILE_BEGIN( TestStreamTransport )
 
@@ -24,89 +26,9 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 받은 사건을 모으는 처리기 — I/O 스레드가 부르므로 잠금. */
-    class StreamRecorder final : public IStreamHandler
+    /** @brief 공용 전송 쌍에 루프백 망 만들기를 더합니다. */
+    struct StreamFixture : test::StreamTransportPair
     {
-    public:
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            (void)remote;
-            (void)origin;
-            _listOpened.push_back( handle );
-        }
-        void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            (void)handle;
-            _receivedBytes.insert( _receivedBytes.end(), pData, pData + size );
-        }
-        void onStreamWritable( StreamConnectionHandle handle ) override
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            (void)handle;
-            ++_writableCount;
-        }
-        void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            (void)handle;
-            _listClosedReason.push_back( reason );
-        }
-
-        int32 getOpenedCount() const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return static_cast<int32>( _listOpened.size() );
-        }
-        StreamConnectionHandle getOpened( int32 index ) const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return _listOpened[static_cast<size_t>( index )];
-        }
-        int32 getReceivedCount() const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return static_cast<int32>( _receivedBytes.size() );
-        }
-        vector<uint8> copyReceived() const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return _receivedBytes;
-        }
-        int32 getClosedCount() const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return static_cast<int32>( _listClosedReason.size() );
-        }
-        StreamCloseReason getClosedReason( int32 index ) const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return _listClosedReason[static_cast<size_t>( index )];
-        }
-        int32 getWritableCount() const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return _writableCount;
-        }
-
-    private:
-        mutable mutex                  _mutex;
-        vector<StreamConnectionHandle> _listOpened;
-        vector<StreamCloseReason>      _listClosedReason;
-        vector<uint8>                  _receivedBytes;
-        int32                          _writableCount{ 0 };
-    };
-
-    /** @brief 서버 · 클라이언트 전송 한 쌍과 "조건이 설 때까지 돌리기" 입니다. */
-    struct StreamFixture
-    {
-        StreamRecorder                    _serverRecorder{}; ///< 전송보다 먼저 선언 — 전송이 먼저 죽으며 닫힘을 알린다
-        StreamRecorder                    _clientRecorder{};
-        unique_ptr<LoopbackStreamNetwork> _network{};
-        unique_ptr<IStreamTransport>      _server{};
-        unique_ptr<IStreamTransport>      _client{};
-
         static bool makeLoopback( StreamFixture& outRig, const StreamTransportDesc& baseSettings, const LoopbackStreamConditions& conditions )
         {
             outRig._network = make_unique<LoopbackStreamNetwork>( 7u );
@@ -116,27 +38,6 @@ namespace
             StreamTransportDesc settings = baseSettings;
             settings._ioThreadCount      = 0;
             return outRig._server->initialize( &outRig._serverRecorder, settings ) && outRig._client->initialize( &outRig._clientRecorder, settings );
-        }
-
-        /** @brief @p predicate 가 설 때까지(최대 @p timeoutMilli) 두 전송을 돕니다. 시한은 멈춘 실행을 잡는 그물이라 느린 구성 · 동시 실행에도 넉넉하게 둔다. */
-        template <typename TPredicate>
-        bool runUntil( TPredicate&& predicate, int64 timeoutMilli = 10000 )
-        {
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMilli ) );
-            while ( predicate() == false )
-            {
-                if ( deadline.isExpired() )
-                    return false;
-                (void)_server->pollIO( 0 );
-                (void)_client->pollIO( 0 );
-            }
-            return true;
-        }
-
-        void shutdown() const
-        {
-            _client->shutdown();
-            _server->shutdown();
         }
     };
 
@@ -229,21 +130,17 @@ namespace
         const vector<uint8> chunk     = makePattern( 32 * 1024, 9u );
         int32               sentBytes = 0;
         bool                bSawHigh  = false;
-        bool                bSawFull  = false;
-        const Deadline      deadline  = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) );
-        while ( bSawFull == false && deadline.isExpired() == false )
+        const bool          bSawFull  = test::waitUntil( [&]()
         {
             const StreamSendResult result = rig._client->send( clientHandle, chunk.data(), static_cast<int32>( chunk.size() ) );
             if ( result == StreamSendResult::QueueFull )
-            {
-                bSawFull = true;
-                break;
-            }
+                return true;
             sentBytes += static_cast<int32>( chunk.size() );
             bSawHigh = bSawHigh || result == StreamSendResult::QueuedAboveHighWatermark;
-            (void)rig.runUntil( []()
-            { return false; }, 1 ); // 한 바퀴
-        }
+            (void)rig._server->pollIO( 0 ); // 한 바퀴
+            (void)rig._client->pollIO( 0 );
+            return false;
+        } );
         SW_EXPECT_TRUE( bSawHigh );
         SW_REQUIRE_TRUE( bSawFull );
 
@@ -280,8 +177,8 @@ SW_TEST_CASE( StreamTransportTest, LoopbackConnectToClosedPortFails )
 SW_TEST_CASE( StreamTransportTest, LoopbackShutsDownAfterThePeerTransportIsDestroyed )
 {
     LoopbackStreamNetwork        network{ 21u };
-    StreamRecorder               serverRecorder;
-    StreamRecorder               clientRecorder;
+    test::StreamTestRecorder              serverRecorder;
+    test::StreamTestRecorder              clientRecorder;
     StreamTransportDesc          settings;
     unique_ptr<IStreamTransport> server = network.createTransport();
     settings._ioThreadCount             = 0;
@@ -335,16 +232,18 @@ SW_TEST_CASE( StreamTransportTest, PlatformReadBudgetSplitsABurstAcrossRounds )
     const int32         totalBytes = 64 * 1024;
     const vector<uint8> payload    = makePattern( totalBytes, 11u );
     SW_REQUIRE_TRUE( rig._client->send( clientHandle, payload.data(), totalBytes ) != StreamSendResult::Closed );
-    int32          maxRoundBytes = 0;
-    const Deadline deadline      = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) );
-    while ( rig._serverRecorder.getReceivedCount() < totalBytes && deadline.isExpired() == false )
+    int32 maxRoundBytes = 0;
+    (void)test::waitUntil( [&]()
     {
+        if ( rig._serverRecorder.getReceivedCount() >= totalBytes )
+            return true;
         (void)rig._client->pollIO( 0 );
         const int32 before = rig._serverRecorder.getReceivedCount();
         (void)rig._server->pollIO( 0 );
         const int32 roundBytes = rig._serverRecorder.getReceivedCount() - before;
         maxRoundBytes          = roundBytes > maxRoundBytes ? roundBytes : maxRoundBytes;
-    }
+        return rig._serverRecorder.getReceivedCount() >= totalBytes;
+    } );
     SW_REQUIRE_EQUAL( totalBytes, rig._serverRecorder.getReceivedCount() );
     SW_EXPECT_TRUE( rig._serverRecorder.copyReceived() == payload );
     SW_EXPECT_TRUE( maxRoundBytes <= settings._maxReadBytesPerEvent );
@@ -355,7 +254,7 @@ SW_TEST_CASE( StreamTransportTest, PlatformReadBudgetSplitsABurstAcrossRounds )
 SW_TEST_CASE( StreamTransportTest, PlatformRejectsAReadBudgetBelowOneChunk )
 {
     SW_EXPECT_LOG( "StreamTransportDesc.InvalidReadBudget" );
-    StreamRecorder      recorder;
+    test::StreamTestRecorder     recorder;
     StreamTransportDesc settings;
     settings._ioThreadCount                = 0;
     settings._maxReadBytesPerEvent         = settings._receiveChunkBytes - 1;

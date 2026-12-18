@@ -10,6 +10,7 @@
 #include "Foundation/Network/Transport/StreamNetTransport.h"
 #include "Foundation/Network/Transport/WebSocketAcceptTransport.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
 SW_TEST_FILE_BEGIN( TestStreamNetTransport )
@@ -288,14 +289,13 @@ SW_TEST_CASE( StreamNetTransportTest, PlatformHalfOpenConnectionClosesAtHandshak
     };
     auto runUntil = [&]( auto&& predicate )
     {
-        const Deadline deadline = Deadline::after( clock, Duration::fromSeconds( 10 ) );
-        while ( predicate() == false )
+        return test::waitUntil( [&]()
         {
-            if ( deadline.isExpired() )
-                return false;
+            if ( predicate() )
+                return true;
             stepOnce();
-        }
-        return true;
+            return predicate();
+        } );
     };
     SW_REQUIRE_TRUE( runUntil( [&]()
     { return future.isReady(); } ) );

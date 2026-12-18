@@ -18,6 +18,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestTradeLogic )
@@ -97,13 +98,7 @@ namespace
         TradeCompletion take( uint64 tag )
         {
             poll();
-            vector<TradeCompletion> listCompletion;
-            _service.takeCompletions( listCompletion );
-            SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
-            if ( listCompletion.empty() )
-                return TradeCompletion{};
-            SW_EXPECT_EQUAL( tag, listCompletion[0]._requestTag );
-            return std::move( listCompletion[0] );
+            return test::OnlineCompletionTestUtil::takeSingle<TradeCompletion>( _service, tag );
         }
 
         TradeCompletion invite( AccountID fromID, AccountID toID )
@@ -183,26 +178,16 @@ namespace
 
         void grant( AccountID accountID, string_view assetID, int64 amount )
         {
-            LedgerTransferRequest request{ test::OpenLedgerPolicy::get() };
-            request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), LedgerAssetID::parseOrEmpty( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/grant/%#/%#", accountID, assetID );
-            request._journalKey = string( journalKey.view() );
-            request._reason     = "test.grant";
-            LedgerTransferResult result;
-            SW_EXPECT_TRUE( Ledger::executeTransfer( _database, request, result ) == LedgerResult::Ok );
+            test::LedgerTestUtil::grant( _database, test::OpenLedgerPolicy::get(), accountID, assetID, amount, journalKey.view() );
         }
 
         void spend( AccountID accountID, string_view assetID, int64 amount )
         {
-            LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
-            request.addPosting( LedgerHolder::makeAccount( accountID ), LedgerHolder::makeSink(), LedgerAssetID::parseOrEmpty( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/spend/%#/%#", accountID, assetID );
-            request._journalKey = string( journalKey.view() );
-            request._reason     = "test.spend";
-            LedgerTransferResult result;
-            SW_EXPECT_TRUE( Ledger::executeTransfer( _database, request, result ) == LedgerResult::Ok );
+            test::LedgerTestUtil::spend( _database, accountID, assetID, amount, journalKey.view() );
         }
 
         int64 getBalanceOf( AccountID accountID, string_view assetID ) { return test::LedgerTestUtil::readAccountBalance( _database, accountID, assetID ); }

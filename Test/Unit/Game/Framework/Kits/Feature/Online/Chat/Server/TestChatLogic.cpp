@@ -31,6 +31,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestChatLogic )
 
@@ -251,13 +252,7 @@ namespace
         ChatCompletion take( uint64 tag )
         {
             poll();
-            vector<ChatCompletion> listCompletion;
-            _service.takeCompletions( listCompletion );
-            SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
-            if ( listCompletion.empty() )
-                return ChatCompletion{};
-            SW_EXPECT_EQUAL( tag, listCompletion[0]._requestTag );
-            return std::move( listCompletion[0] );
+            return test::OnlineCompletionTestUtil::takeSingle<ChatCompletion>( _service, tag );
         }
 
         ChatServiceResult join( AccountID accountID, string_view channelID = kWorld )

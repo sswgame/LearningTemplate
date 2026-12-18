@@ -32,18 +32,6 @@ namespace TerrainLODTestUtil
 {
     /** @brief 해상도 — 청크 칸 기본값(32)으로 4 × 4 청크다. */
     constexpr uint32 kResolution = 129;
-
-    /** @brief 평평한 높이장을 케이스 도메인에 쓰고 그 에셋 id 를 돌려줍니다. */
-    string writeFlatHeightfield( const test::ScopedScratchDomain& domain )
-    {
-        HeightfieldAsset asset;
-        asset._resolution = kResolution;
-        asset._listHeight.assign( static_cast<size_t>( kResolution ) * kResolution, uint16{ 0 } );
-        vector<uint8> bytes;
-        asset.saveToMemory( bytes );
-        SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "lod.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ).has_value() );
-        return test::ScopedScratchDomain::makeID( "lod.heightfield" ).str();
-    }
 } // namespace TerrainLODTestUtil
 
 /**
@@ -53,7 +41,7 @@ SW_TEST_CASE( TerrainLODTest, ReturningLODsReuseCachedChunkMeshes )
 {
     namespace Util = TerrainLODTestUtil;
     const test::ScopedScratchDomain domain;
-    const string                    heightfieldID = Util::writeFlatHeightfield( domain );
+    const string                    heightfieldID = test::TerrainTestUtil::writeFlatHeightfield( domain, Util::kResolution, "lod.heightfield" );
     const test::TerrainTestServices services;
     GameObjectManager               manager{ services.makeServices() };
     GameObject*                     pObject = manager.createGameObject( hashed_string( "Terrain" ) );

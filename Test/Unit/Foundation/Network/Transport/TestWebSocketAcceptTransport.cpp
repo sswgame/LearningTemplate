@@ -1,17 +1,14 @@
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/IClock.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Transport/WebSocketAcceptTransport.h"
 #include "Foundation/Network/Transport/WebSocketProtocol.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
 
 SW_TEST_FILE_BEGIN( TestWebSocketAcceptTransport )
 
@@ -22,69 +19,13 @@ using namespace sw;
 
 namespace
 {
-    class ByteRecorder final : public IStreamHandler
+    struct WebSocketRig : test::StreamTransportPair
     {
-    public:
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            (void)remote;
-            (void)origin;
-            _listOpened.push_back( handle );
-        }
-        void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            (void)handle;
-            _received.insert( _received.end(), pData, pData + size );
-        }
-        void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            (void)handle;
-            (void)reason;
-            ++_closedCount;
-        }
-
-        int32 getOpenedCount() const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return static_cast<int32>( _listOpened.size() );
-        }
-        StreamConnectionHandle getOpened( int32 index ) const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return _listOpened[static_cast<size_t>( index )];
-        }
-        vector<uint8> copyReceived() const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return _received;
-        }
-        int32 getClosedCount() const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return _closedCount;
-        }
-
-    private:
-        mutable mutex                  _mutex;
-        vector<StreamConnectionHandle> _listOpened;
-        vector<uint8>                  _received;
-        int32                          _closedCount{ 0 };
-    };
-
-    struct WebSocketRig
-    {
-        ByteRecorder                      _serverRecorder{};
-        ByteRecorder                      _clientRecorder{};
-        unique_ptr<LoopbackStreamNetwork> _network{ make_unique<LoopbackStreamNetwork>( 11u ) };
-        unique_ptr<IStreamTransport>      _server{};
-        unique_ptr<IStreamTransport>      _client{};
-        StreamConnectionHandle            _clientHandle{};
+        StreamConnectionHandle _clientHandle{};
 
         bool start()
         {
+            _network                     = make_unique<LoopbackStreamNetwork>( 11u );
             _server                      = make_unique<WebSocketAcceptTransport>( _network->createTransport() );
             _client                      = _network->createTransport();
             StreamTransportDesc settings = {};
@@ -96,20 +37,6 @@ namespace
             _clientHandle = _client->connect( NetAddress::makeLoopback( _server->getListenPort() ) );
             return runUntil( [this]()
             { return _serverRecorder.getOpenedCount() == 1 && _clientRecorder.getOpenedCount() == 1; } );
-        }
-
-        template <typename TPredicate>
-        bool runUntil( TPredicate&& predicate )
-        {
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) ); // 멈춘 실행을 잡는 그물 — 판정은 조건이다(느린 구성 · 동시 실행에도 넉넉하게)
-            while ( predicate() == false )
-            {
-                if ( deadline.isExpired() )
-                    return false;
-                (void)_server->pollIO( 0 );
-                (void)_client->pollIO( 0 );
-            }
-            return true;
         }
 
         void sendText( string_view text ) const { (void)_client->send( _clientHandle, reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) ); }

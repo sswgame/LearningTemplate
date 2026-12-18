@@ -1,15 +1,12 @@
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/IClock.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Transport/ProxyProtocolAcceptTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
 
 SW_TEST_FILE_BEGIN( TestProxyProtocol )
 
@@ -30,65 +27,14 @@ namespace
         return bytes;
     }
 
-    class ProxyRecorder final : public IStreamHandler
-    {
-    public:
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            (void)handle;
-            (void)origin;
-            _listRemote.push_back( remote );
-        }
-        void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            (void)handle;
-            _received.insert( _received.end(), pData, pData + size );
-        }
-        void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            (void)handle;
-            (void)reason;
-            ++_closedCount;
-        }
-
-        vector<NetAddress> copyRemoteList() const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return _listRemote;
-        }
-        vector<uint8> copyReceived() const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return _received;
-        }
-        int32 getClosedCount() const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return _closedCount;
-        }
-
-    private:
-        mutable mutex      _mutex;
-        vector<NetAddress> _listRemote;
-        vector<uint8>      _received;
-        int32              _closedCount{ 0 };
-    };
-
     /** @brief 장식자 서버 하나와 감싸지 않은 클라이언트(프록시 흉내) 하나입니다. */
-    struct ProxyRig
+    struct ProxyRig : test::StreamTransportPair
     {
-        ProxyRecorder                     _serverRecorder{};
-        ProxyRecorder                     _clientRecorder{};
-        unique_ptr<LoopbackStreamNetwork> _network{ make_unique<LoopbackStreamNetwork>( 13u ) };
-        unique_ptr<IStreamTransport>      _server{};
-        unique_ptr<IStreamTransport>      _client{};
-        StreamConnectionHandle            _clientHandle{};
+        StreamConnectionHandle _clientHandle{};
 
         bool start( vector<uint32> listTrustedProxy )
         {
+            _network                     = make_unique<LoopbackStreamNetwork>( 13u );
             _server                      = make_unique<ProxyProtocolAcceptTransport>( _network->createTransport(), std::move( listTrustedProxy ) );
             _client                      = _network->createTransport();
             StreamTransportDesc settings = {};
@@ -98,20 +44,6 @@ namespace
             if ( _server->listen( NetAddress::makeLoopback( 0 ) ) == false )
                 return false;
             _clientHandle = _client->connect( NetAddress::makeLoopback( _server->getListenPort() ) );
-            return true;
-        }
-
-        template <typename TPredicate>
-        bool runUntil( TPredicate&& predicate )
-        {
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) ); // 멈춘 실행을 잡는 그물 — 판정은 조건이다(느린 구성 · 동시 실행에도 넉넉하게)
-            while ( predicate() == false )
-            {
-                if ( deadline.isExpired() )
-                    return false;
-                (void)_server->pollIO( 0 );
-                (void)_client->pollIO( 0 );
-            }
             return true;
         }
 

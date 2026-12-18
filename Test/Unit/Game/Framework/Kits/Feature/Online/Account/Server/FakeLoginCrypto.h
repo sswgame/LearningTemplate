@@ -1,11 +1,16 @@
 /**
  * @file FakeLoginCrypto.h
- * @brief 계정 키트 테스트가 함께 쓰는 결정적인 가짜 암호입니다(Tests 폴더라 배포에 없다). 같은 입력이면 같은 해시, 난수는 세는 값이다.
+ * @brief 계정 키트 테스트가 함께 쓰는 결정적인 가짜 암호 · 비밀번호 해시와 로그인 설정입니다(Tests 폴더라 배포에 없다). 같은 입력이면 같은 해시, 난수는 세는 값이다.
  */
 #pragma once
+#include "Core/Concurrency/atomic.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+
+#include "Framework/TestWait.h"
 
 namespace sw::test
 {
@@ -48,5 +53,65 @@ namespace sw::test
 
     private:
         uint32 _counter{ 0 };
+    };
+
+    /**
+     * @brief 결정적인 가짜 비밀번호 해시입니다. 부른 수와 "작업 풀 워커가 아닌 스레드에서 불렸다" 를 셉니다(스레드 안전 — 워커가 부른다).
+     * @details 메모리 저장소는 맡긴 스레드(테스트 스레드)에서 일을 돌리므로, 해시가 저장소 일 안에서 돌면 워커가 아닌 스레드에서 불린다(감사 O-3 이전 모양).
+     *          `_bHeld` 가 참인 동안 해시는 끝나지 않는다(상한 `kHashWait`). 로그인이 커밋 앞 어느 단계에 있는지를 워커 속도와 상관없이 정할 때 쓴다.
+     */
+    class FakeWorkerHasher final : public IPasswordHasher
+    {
+    public:
+        static constexpr Duration kHashWait = Duration::fromSeconds( 10 ); ///< 해시 하나를 붙잡아 두는 상한(실패해도 멈추지 않게)
+
+        atomic<int32> _callCount{ 0 };
+        atomic<int32> _offWorkerCount{ 0 };
+        atomic<bool>  _bHeld{ false };
+
+        bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut, int32 outSize ) override
+        {
+            (void)params;
+            (void)waitUntil( [this]() { return _bHeld.load( std::memory_order_acquire ) == false; }, kHashWait );
+            const TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
+            if ( pTaskManager == nullptr || pTaskManager->isWorkerThread() == false )
+                _offWorkerCount.fetch_add( 1, std::memory_order_relaxed );
+            _callCount.fetch_add( 1, std::memory_order_relaxed );
+            Hasher hasher;
+            for ( const utf8 character : password )
+            {
+                hasher.add( static_cast<uint8>( character ) );
+            }
+            for ( int32 index = 0; index < saltSize; ++index )
+            {
+                hasher.add( pSalt[index] );
+            }
+            for ( int32 index = 0; index < outSize; ++index )
+            {
+                hasher.add( static_cast<uint8>( index ) );
+                pOut[index] = static_cast<uint8>( hasher.finish() >> 24 );
+            }
+            return true;
+        }
+    };
+
+    struct LoginTestUtil
+    {
+        /** @brief 세 로그인 테스트가 함께 쓰는 수명 · 잠금 칸입니다. 해시 줄 · 창 상한처럼 테스트마다 다른 칸은 부르는 쪽이 더한다. */
+        static LoginLogicDesc makeBaseSettings()
+        {
+            LoginLogicDesc settings;
+            settings._sessionLifetime     = Duration::fromMilliseconds( 43200000 );
+            settings._reconnectGrace      = Duration::fromMilliseconds( 120000 );
+            settings._tombstoneLifetime   = Duration::fromMilliseconds( 600000 );
+            settings._ticketLifetime      = Duration::fromMilliseconds( 60000 );
+            settings._lockout             = Duration::fromMilliseconds( 300000 );
+            settings._attemptRefill       = Duration::fromMilliseconds( 2000 );
+            settings._deletionGrace       = Duration::fromMilliseconds( 2592000000ll );
+            settings._revocationScan      = Duration::fromMilliseconds( 60000 );
+            settings._revocationBatchSize = 16;
+            settings._maxFailedCount      = 5;
+            return settings;
+        }
     };
 } // namespace sw::test

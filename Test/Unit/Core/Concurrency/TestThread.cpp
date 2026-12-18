@@ -15,6 +15,7 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -85,14 +86,7 @@ namespace
     /** @brief @p bFlag 가 서거나 @p timeoutMilliseconds 가 지날 때까지 기다립니다. 섰으면 true 입니다. */
     bool waitForThreadTestFlag( const atomic<bool>& bFlag, int64 timeoutMilliseconds )
     {
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMilliseconds ) );
-        while ( bFlag.load() == false )
-        {
-            if ( deadline.isExpired() )
-                return false;
-            ThreadUtil::yield();
-        }
-        return true;
+        return test::waitUntil( [&bFlag]() { return bFlag.load(); }, Duration::fromMilliseconds( timeoutMilliseconds ) );
     }
 
     /** @brief 멤버 함수가 정지 토큰을 마지막 인자로 받는 소유자입니다(`thread( &X::run, this, … )`). */
@@ -189,11 +183,7 @@ SW_TEST_CASE( ThreadTest, JoinWhileHoldingALockTheThreadWaitsForIsADeadlock )
     {
         detector.recordLockAttempt( pHeldLock ); // 합류하는 쪽이 쥔 락을 기다린다
         bWorkerWaiting.store( true );
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 5000 ) );
-        while ( capture.getCount() == 0 && deadline.isExpired() == false )
-        {
-            ThreadUtil::yield();
-        }
+        (void)test::waitUntil( [&capture]() { return capture.getCount() != 0; }, Duration::fromMilliseconds( 5000 ) ); // 시한이 지나도 합류하는 쪽의 단언 검사가 잡는다
     } };
     const bool bWaiting = waitForThreadTestFlag( bWorkerWaiting, 5000 );
     SW_EXPECT_TRUE( bWaiting );
@@ -262,12 +252,8 @@ SW_TEST_CASE( ThreadTest, MemberFunctionTakesTheStopTokenAsLastArgument )
 {
     StopTokenLastArgumentOwner owner;
     {
-        thread         worker{ ThreadTestAccess::getKey(), &StopTokenLastArgumentOwner::run, &owner, 7 };
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 5000 ) );
-        while ( owner._loopCount.load() == 0 && deadline.isExpired() == false )
-        {
-            ThreadUtil::yield();
-        }
+        thread worker{ ThreadTestAccess::getKey(), &StopTokenLastArgumentOwner::run, &owner, 7 };
+        (void)test::waitUntil( [&owner]() { return owner._loopCount.load() != 0; }, Duration::fromMilliseconds( 5000 ) ); // 판정은 아래 단언이다
     }
     SW_EXPECT_EQUAL( 7, owner._seenValue.load() );
     SW_EXPECT_TRUE( owner._loopCount.load() >= 1 );

@@ -268,14 +268,9 @@ namespace
 
         void grant( AccountID accountID, string_view assetID, int64 amount ) const
         {
-            LedgerTransferRequest request{ test::OpenLedgerPolicy::get() };
-            request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), LedgerAssetID::parseOrEmpty( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/grant/%#/%#", accountID, assetID );
-            request._journalKey = string( journalKey.view() );
-            request._reason     = "test.grant";
-            LedgerTransferResult serviceResult;
-            SW_EXPECT_TRUE( Ledger::executeTransfer( _pRig->_database, request, serviceResult ) == LedgerResult::Ok );
+            test::LedgerTestUtil::grant( _pRig->_database, test::OpenLedgerPolicy::get(), accountID, assetID, amount, journalKey.view() );
         }
 
         int64 getBalanceOf( AccountID accountID, string_view assetID ) const { return test::LedgerTestUtil::readAccountBalance( _pRig->_database, accountID, assetID ); }

@@ -2,10 +2,10 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Time/IClock.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Message/StreamEndpointPair.h"
 
@@ -153,12 +153,12 @@ SW_TEST_CASE( StreamEndpointTest, PingMeasuresRoundTripAndFailedConnectStillClos
     StreamEndpointTestRecord clientRecord;
     test::StreamEndpointPair pair( serverRecord, clientRecord, settings, LoopbackStreamConditions{} );
     SW_REQUIRE_TRUE( pair._bReady );
-    const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) ); // 멈춘 실행을 잡는 그물 — 판정은 왕복 시간이 잰 것이다
-    while ( pair._client.getRoundTripSeconds( pair._clientHandle ) < 0.0 && deadline.isExpired() == false )
+    // 시한은 멈춘 실행을 잡는 그물이고, 판정은 왕복 시간을 잰 값이다.
+    SW_EXPECT_TRUE( test::waitUntil( [&pair]()
     {
         pair.step( 1 );
-    }
-    SW_EXPECT_TRUE( pair._client.getRoundTripSeconds( pair._clientHandle ) >= 0.0 );
+        return pair._client.getRoundTripSeconds( pair._clientHandle ) >= 0.0;
+    } ) );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( clientRecord._listMessage.size() ) ); // 핑 · 퐁은 리스너에 오지 않는다
 
     const StreamConnectionHandle failed = pair._client.connect( NetAddress::makeLoopback( 1 ) ); // 아무도 듣지 않는 포트
@@ -230,12 +230,13 @@ SW_TEST_CASE( StreamEndpointTest, OutstandingPingsCloseWithIdleTimeout )
     pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) );
     SW_EXPECT_LOG( "Stream.ClosedForError" );
-    const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) ); // 멈춘 실행을 잡는 그물 — 판정은 닫힘 사건이다
-    while ( serverRecord._listClosedReason.empty() && deadline.isExpired() == false )
+    // 시한은 멈춘 실행을 잡는 그물이고, 판정은 닫힘 사건이다.
+    (void)test::waitUntil( [&pair, &serverRecord]()
     {
         (void)pair._serverTransport->pollIO( 0 );
         (void)pair._server.poll( serverRecord );
-    }
+        return serverRecord._listClosedReason.empty() == false;
+    } );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
     SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::IdleTimeout );
 }

@@ -21,6 +21,7 @@
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakePlatformLoginProvider.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestLoginLogic )
@@ -32,55 +33,10 @@ namespace
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr uint64           kClientKey = 77;
 
-    /**
-     * @brief 결정적인 가짜 비밀번호 해시입니다. 부른 수와 "작업 풀 워커가 아닌 스레드에서 불렸다" 를 셉니다(스레드 안전 — 워커가 부른다).
-     * @details 메모리 저장소는 맡긴 스레드(테스트 스레드)에서 일을 돌리므로, 해시가 저장소 일 안에서 돌면 워커가 아닌 스레드에서 불린다(감사 O-3 이전 모양).
-     */
-    class FakeWorkerHasher final : public IPasswordHasher
-    {
-    public:
-        atomic<int32> _callCount{ 0 };
-        atomic<int32> _offWorkerCount{ 0 };
-
-        bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut, int32 outSize ) override
-        {
-            (void)params;
-            const TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
-            if ( pTaskManager == nullptr || pTaskManager->isWorkerThread() == false )
-                _offWorkerCount.fetch_add( 1, std::memory_order_relaxed );
-            _callCount.fetch_add( 1, std::memory_order_relaxed );
-            Hasher hasher;
-            for ( const utf8 character : password )
-            {
-                hasher.add( static_cast<uint8>( character ) );
-            }
-            for ( int32 index = 0; index < saltSize; ++index )
-            {
-                hasher.add( pSalt[index] );
-            }
-            for ( int32 index = 0; index < outSize; ++index )
-            {
-                hasher.add( static_cast<uint8>( index ) );
-                pOut[index] = static_cast<uint8>( hasher.finish() >> 24 );
-            }
-            return true;
-        }
-    };
-
     /** @brief 테스트의 로그인 설정입니다. 해시 줄 상한 · nonce 수명은 키트 설정의 필수 칸이라 기본값이 없다. */
     LoginLogicDesc makeLoginLogicSettings()
     {
-        LoginLogicDesc settings;
-        settings._sessionLifetime             = Duration::fromMilliseconds( 43200000 );
-        settings._reconnectGrace              = Duration::fromMilliseconds( 120000 );
-        settings._tombstoneLifetime           = Duration::fromMilliseconds( 600000 );
-        settings._ticketLifetime              = Duration::fromMilliseconds( 60000 );
-        settings._lockout                     = Duration::fromMilliseconds( 300000 );
-        settings._attemptRefill               = Duration::fromMilliseconds( 2000 );
-        settings._deletionGrace               = Duration::fromMilliseconds( 2592000000ll );
-        settings._revocationScan              = Duration::fromMilliseconds( 60000 );
-        settings._revocationBatchSize         = 16;
-        settings._maxFailedCount              = 5;
+        LoginLogicDesc settings               = test::LoginTestUtil::makeBaseSettings();
         settings._accountLockout              = Duration::fromMilliseconds( 900000 );
         settings._maxAccountFailedCount       = 8; // 쌍 상한(5)보다 크다 — 한 주소의 공격은 쌍 창이 먼저 막는다
         settings._addressLockout              = Duration::fromMilliseconds( 3600000 );
@@ -105,7 +61,7 @@ namespace
         CacheStoreRouter                _router;
         MemoryServiceStore              _store;
         test::FakeLoginCrypto           _crypto;
-        FakeWorkerHasher                _hasher;
+        test::FakeWorkerHasher          _hasher;
         test::FakePlatformLoginProvider _provider;
         LoginLogic                      _service;
         uint64                          _nextTag{ 1 };
@@ -153,13 +109,7 @@ namespace
         LoginCompletion take( uint64 tag )
         {
             poll();
-            vector<LoginCompletion> listCompletion;
-            _service.takeCompletions( listCompletion );
-            SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
-            if ( listCompletion.empty() )
-                return LoginCompletion{};
-            SW_EXPECT_EQUAL( tag, listCompletion[0]._requestTag );
-            return std::move( listCompletion[0] );
+            return test::OnlineCompletionTestUtil::takeSingle<LoginCompletion>( _service, tag );
         }
 
         LoginServiceResult registerAccount( string_view name, uint64 clientKey = kClientKey )

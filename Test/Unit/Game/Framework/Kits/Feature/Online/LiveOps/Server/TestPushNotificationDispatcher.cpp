@@ -15,6 +15,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestPushNotificationDispatcher )
 
@@ -110,8 +111,9 @@ namespace
         {
             vector<LiveOpsCompletion> listCompletion;
             _dispatcher.takeCompletions( listCompletion );
-            SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
-            return listCompletion.empty() ? LiveOpsServiceResult::fail( OnlineError::kUnavailable ) : listCompletion[0]._result;
+            LiveOpsCompletion missing;
+            missing._result = LiveOpsServiceResult::fail( OnlineError::kUnavailable );
+            return test::OnlineCompletionTestUtil::takeOnly( listCompletion, missing )._result;
         }
     };
 } // namespace
