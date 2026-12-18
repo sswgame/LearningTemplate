@@ -112,7 +112,6 @@ namespace sw
         [[nodiscard]] bool initialize( INetPeers* pHost, IRollbackGame* pGame, int32 playerCount, int32 localPlayer, const RollbackDesc& settings );
         /** @brief 이번 프레임의 내 입력을 넣고 한 프레임 진행합니다. 필요하면 먼저 되감습니다. 너무 앞서 멈췄거나 시간 동기로 쉬었으면 false 를 반환합니다. */
         bool advanceFrame( uint8 localInput );
-        /** @brief 롤백 입력 메시지를 처리합니다. 같은 영역의 락스텝 입력과 체크섬은 `LockstepSession` 이 처리합니다. */
         /** @brief 롤백 입력을 받습니다(표의 메시지). 같은 영역의 락스텝 메시지는 `LockstepSession` 이 받는다. */
         NetHandleResult receive( NetLockstepMessage::RollbackInput, const NetMessageContext& context, BitReader& body );
 

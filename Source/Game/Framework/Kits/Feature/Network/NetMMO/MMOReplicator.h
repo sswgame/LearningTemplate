@@ -261,12 +261,7 @@ namespace sw
         void setTaskManager( TaskSubsystem* pTaskManager, uint32 serialThreshold = NetParallelFor::kDefaultSerialThreshold );
 
         /**
-         * @brief 관찰자마다 조종하는 복제 객체의 위치를 채웁니다(활성이고 복제 객체가 있는 관찰자만, 연결 번호 순).
-         * @param outListPosition 비우고 채웁니다.
-         */
-        void collectObserverPositions( vector<float3>& outListPosition ) const;
-        /**
-         * @brief 관찰자마다 스트리밍 소스(조종하는 복제 객체 위치 · 관찰자 반경 · 우선순위)를 채웁니다. 순서 · 고르는 관찰자는 `collectObserverPositions` 와 같습니다.
+         * @brief 관찰자마다 스트리밍 소스(조종하는 복제 객체 위치 · 관찰자 반경 · 우선순위)를 채웁니다. 활성이고 복제 객체가 있는 관찰자만 연결 번호 순으로 담습니다.
          * @param outListSource 비우고 채웁니다.
          */
         void collectStreamingSources( vector<StreamingSource>& outListSource ) const;

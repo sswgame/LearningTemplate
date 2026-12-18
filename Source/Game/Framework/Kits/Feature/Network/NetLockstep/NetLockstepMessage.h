@@ -83,5 +83,13 @@ namespace sw
         static constexpr uint8 kRollbackInput = Table::getKindOf<RollbackInput>();
         static constexpr uint8 kLeave         = Table::getKindOf<Leave>();
         static constexpr int32 kMaxInputBytes = LockstepLimit::kMaxInputBytes; ///< 값은 `LockstepLimit` 한 곳(본문 형식의 MaxCount 와 같은 값)
+
+        // 플레이어 번호 규칙은 락스텝 · 롤백 세션이 함께 쓴다: 서버가 플레이어 0, 연결 n 이 플레이어 n + 1 이다.
+        /** @brief 플레이어 수가 1 이상이고 내 번호가 그 안이면 true 입니다. 두 세션의 시작 검사입니다. */
+        static constexpr bool isValidPlayerSetup( int32 playerCount, int32 localPlayer ) { return playerCount >= 1 && 0 <= localPlayer && localPlayer < playerCount; }
+        /** @brief 연결 @p connectionID 가 맡은 플레이어 번호입니다. */
+        static constexpr int32 getConnectionPlayer( int32 connectionID ) { return connectionID + 1; }
+        /** @brief 서버(@p bServer)가 받은 메시지의 플레이어 번호가 보낸 연결의 번호가 아니면 true 입니다(남의 입력 위조). 클라이언트는 서버가 나눈 메시지를 받으므로 보지 않습니다. */
+        static constexpr bool isSpoofedPlayer( bool bServer, int32 connectionID, int32 player ) { return bServer && player != getConnectionPlayer( connectionID ); }
     };
 } // namespace sw
