@@ -6,7 +6,7 @@
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
-#include "Engine/Renderer/Capture/ScreenshotLocalTime.h"
+#include "Engine/Renderer/Capture/RenderTargetImageFile.h"
 
 namespace sw
 {
@@ -21,7 +21,7 @@ namespace sw
                 AbsolutePath path;
                 if ( listArgument.empty() )
                 {
-                    path = ScreenshotLocalTime::makeDefaultPathNow();
+                    path = RenderTargetImageFile::makeScreenshotPathNow();
                 }
                 else
                 {

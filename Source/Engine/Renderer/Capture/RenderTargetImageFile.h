@@ -15,12 +15,22 @@
 
 namespace sw
 {
+    struct LocalCalendarTime;
+
     /**
      * @struct RenderTargetImageFile
-     * @brief 읽어 온 픽셀을 RGBA8 로 풀고 파일로 쓰는 정적 함수 모음입니다.
+     * @brief 읽어 온 픽셀을 RGBA8 로 풀고 파일로 쓰는 정적 함수 모음입니다. 실행 중 스크린샷(`RenderThread::requestScreenshot`)의 기본 경로도 여기서 짓는다.
      */
     struct SW_API RenderTargetImageFile
     {
+        /** @brief 저장 폴더(`constant::path::kSavedFolder`) 아래 스크린샷 폴더 이름입니다. */
+        static constexpr const utf8* kScreenshotFolderName = "Screenshots";
+
+        /** @brief @p localTime 의 스크린샷 기본 경로 `Saved/Screenshots/<yyyyMMdd-HHmmss>.png` 입니다(언리얼 HighResShot, 유니티 Game view 스크린샷과 같은 PNG). */
+        static AbsolutePath makeScreenshotPath( const LocalCalendarTime& localTime );
+        /** @brief 지금 지역 시각의 스크린샷 기본 경로를 빈 파일로 잡아 돌려줍니다(같은 초면 `-2` …). 잡지 못하면 빈 글입니다(이유는 로그). */
+        static AbsolutePath makeScreenshotPathNow();
+
         /**
          * @brief 읽어 온 픽셀을 빈틈없는 RGBA8(위 행부터, 알파 255)로 풉니다. PPM 과 PNG 가 같이 씁니다.
          *        단일 채널(깊이 읽기 레이아웃 `kRHIDepthReadbackFormat` = R32_FLOAT 는 [0,1] 을 0..255 로, R8 은 그대로)은 회색이고, 그 밖의 3 채널 미만 포맷이면 false 입니다.

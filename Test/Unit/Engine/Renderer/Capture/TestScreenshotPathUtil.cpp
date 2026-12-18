@@ -4,7 +4,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Renderer/Capture/ScreenshotLocalTime.h"
+#include "Engine/Renderer/Capture/RenderTargetImageFile.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -22,7 +22,7 @@ SW_TEST_CASE( ScreenshotPathUtilTest, DefaultPathIsTimestampPNGUnderSaved )
     localTime._hour   = 9;
     localTime._minute = 5;
     localTime._second = 1;
-    SW_EXPECT_TRUE( sw::ScreenshotLocalTime::makeDefaultPath( localTime ) == sw::ProcessRoots::get()._saved.join( "Screenshots/20260307-090501.png" ) );
+    SW_EXPECT_TRUE( sw::RenderTargetImageFile::makeScreenshotPath( localTime ) == sw::ProcessRoots::get()._saved.join( "Screenshots/20260307-090501.png" ) );
 }
 
 /**
@@ -30,7 +30,7 @@ SW_TEST_CASE( ScreenshotPathUtilTest, DefaultPathIsTimestampPNGUnderSaved )
  */
 SW_TEST_CASE( ScreenshotPathUtilTest, NowPathHasTheSameShape )
 {
-    const sw::string path     = sw::ScreenshotLocalTime::makeDefaultPathNow().str();
+    const sw::string path     = sw::RenderTargetImageFile::makeScreenshotPathNow().str();
     const sw::string expected = sw::ProcessRoots::get()._saved.join( "Screenshots/20260307-090501.png" ).str();
     SW_EXPECT_EQUAL( path.size(), expected.size() );
     SW_EXPECT_TRUE( sw::StringUtil::endsWith( path, ".png", sw::TextCase::Exact ) );

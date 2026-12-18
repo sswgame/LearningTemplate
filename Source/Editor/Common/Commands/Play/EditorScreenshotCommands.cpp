@@ -11,7 +11,7 @@
 
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Renderer/Capture/ScreenshotLocalTime.h"
+#include "Engine/Renderer/Capture/RenderTargetImageFile.h"
 
 namespace sw::editor
 {
@@ -68,7 +68,7 @@ namespace sw::editor
 {
     void EditorScreenshotCommands::captureGameView()
     {
-        EditorScreenshotCommandsInternal::request( ScreenshotLocalTime::makeDefaultPathNow().str(), nullptr );
+        EditorScreenshotCommandsInternal::request( RenderTargetImageFile::makeScreenshotPathNow().str(), nullptr );
     }
 
     void EditorScreenshotCommands::captureSceneView()
@@ -80,7 +80,7 @@ namespace sw::editor
             editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotNoSceneView" ), NotificationKind::Warning } );
             return;
         }
-        EditorScreenshotCommandsInternal::request( ScreenshotLocalTime::makeDefaultPathNow().str(), renderTarget );
+        EditorScreenshotCommandsInternal::request( RenderTargetImageFile::makeScreenshotPathNow().str(), renderTarget );
     }
 
     void EditorScreenshotCommands::captureFocusedView()
