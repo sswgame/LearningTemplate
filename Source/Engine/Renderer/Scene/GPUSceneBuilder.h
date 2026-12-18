@@ -787,6 +787,8 @@ namespace sw
         [[nodiscard]] bool collectPermutationDirtySlots( uint64 sinceGeneration, uint64 untilGeneration );
         /** @brief 후보에서 GPU 인스턴스 페이로드(월드, 바운드, 블렌드, 시드, 스프라이트 프레임과 색)를 채웁니다. 배치와 머티리얼 인덱스는 건드리지 않습니다. */
         static void fillPayload( const DrawCandidate& candidate, GPUInstance& outInstance );
+        /** @brief 후보 @p candidateIndex 의 raw 를 채웁니다(`fillPayload` + 칸에 들어온 차례). 전체 · 더티 칸 갈래가 같이 쓴다. */
+        void fillScratchRaw( uint32 candidateIndex );
         /**
          * @brief 월드 행렬만 바뀐 프리미티브(`_listTransformDirtyPrimitive`)의 후보에 트랜스폼 저장소의 행렬과 바운드 중심을 옮깁니다.
          * @details 컴포넌트, 메시, 머티리얼은 읽지 않는다. 부분 수집 안에서만 부르고, 후보 슬롯은 지난 프레임 것 그대로다

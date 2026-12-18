@@ -886,6 +886,13 @@ namespace sw
         candidate._permutationHash = GPUMaterialRegistry::computePermutationHashFor( candidate._material.get(), candidate._instance.get(), candidate.usesAppearanceDither() );
     }
 
+    void GPUSceneBuilder::fillScratchRaw( uint32 candidateIndex )
+    {
+        GPUInstance& raw = _listScratchRaw[candidateIndex];
+        fillPayload( _listScratchCandidate[candidateIndex], raw );
+        raw._slotSerial = candidateIndex < _listSlotSerial.size() ? _listSlotSerial[candidateIndex] : 0u;
+    }
+
     void GPUSceneBuilder::fillPayload( const DrawCandidate& candidate, GPUInstance& outInstance )
     {
         outInstance._world        = candidate._world;
@@ -1498,16 +1505,14 @@ namespace sw
                 const uint32 candidateIndex = _listPrimitiveToCandidate[slot];
                 if ( candidateIndex >= count )
                     continue;
-                fillPayload( _listScratchCandidate[candidateIndex], _listScratchRaw[candidateIndex] );
-                _listScratchRaw[candidateIndex]._slotSerial = candidateIndex < _listSlotSerial.size() ? _listSlotSerial[candidateIndex] : 0u;
+                fillScratchRaw( candidateIndex );
             }
         }
         else
         {
             for ( uint32 candidateIndex = 0; candidateIndex < count; ++candidateIndex )
             {
-                fillPayload( _listScratchCandidate[candidateIndex], _listScratchRaw[candidateIndex] );
-                _listScratchRaw[candidateIndex]._slotSerial = candidateIndex < _listSlotSerial.size() ? _listSlotSerial[candidateIndex] : 0u;
+                fillScratchRaw( candidateIndex );
             }
         }
 
