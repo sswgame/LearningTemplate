@@ -13,7 +13,7 @@
 
 #include "binding_slots.hlsli"
 #include "shader_shared.hlsli"
-// kShadingMathPi — 2π 를 두 언어가 같은 값으로 쓴다. C++ 는 다리(HLSL 내장 함수 sin · cos · sqrt · max 의 C++ 판, sin · cos 는 결정적 MathUtil 판)가 shading_math.hlsli 를 읽는다.
+// 2π 는 shader_shared.hlsli 의 kPi 를 두 언어가 함께 쓴다. C++ 는 다리(HLSL 내장 함수 sin · cos · sqrt · max 의 C++ 판, sin · cos 는 결정적 MathUtil 판)가 shading_math.hlsli 를 읽는다.
 #if defined( __cplusplus )
     #include "Engine/Graphics/Lighting/ShadingMath.h"
 #else
@@ -78,7 +78,7 @@ SW_SHADER_SHARED_DEFINITION GerstnerTerm GerstnerMath::computeTerm( float angle,
                                                                     float time, float gravity )
 {
     const float  active     = ( amplitude > 0.0f && wavelength > 0.0f && activeCount != 0u ) ? 1.0f : 0.0f;
-    const float  waveNumber = 2.0f * kShadingMathPi / max( wavelength, 1e-6f );
+    const float  waveNumber = 2.0f * kPi / max( wavelength, 1e-6f );
     GerstnerTerm term;
     term._directionX = cos( angle );
     term._directionZ = sin( angle );

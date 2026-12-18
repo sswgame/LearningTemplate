@@ -41,4 +41,12 @@ namespace sw::shadermath
     #define SW_SHADER_SHARED_CONSTANT static const
 #endif
 
+SW_SHADER_SHARED_BEGIN
+// 원주율과 그 배수. 셰이더 전역(common.hlsli)과 두 언어 헤더(shading_math · vfx_module_math)가 이 한 벌을 쓴다.
+SW_SHADER_SHARED_CONSTANT float kPi     = 3.14159265358979323846f;
+SW_SHADER_SHARED_CONSTANT float kTwoPi  = 6.28318530717958647692f;
+SW_SHADER_SHARED_CONSTANT float kHalfPi = 1.57079632679489661923f;
+SW_SHADER_SHARED_CONSTANT float kInvPi  = 0.31830988618379067154f;
+SW_SHADER_SHARED_END
+
 #endif // SW_ENGINE_SHADERSHARED_HLSLI

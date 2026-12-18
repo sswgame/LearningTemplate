@@ -12,7 +12,7 @@
 #define SW_ENGINE_MESHMODIFIERMATH_HLSLI
 
 #include "shader_shared.hlsli"
-// kShadingMathPi — 도 · 2π 를 두 언어가 같은 값으로 쓴다. C++ 는 다리(HLSL 내장 함수의 C++ 판, sin · cos · tan 은 결정적 MathUtil 판)가 shading_math.hlsli 를 읽는다.
+// 도 · 2π 는 shader_shared.hlsli 의 kPi · kTwoPi 를 두 언어가 함께 쓴다. C++ 는 다리(HLSL 내장 함수의 C++ 판, sin · cos · tan 은 결정적 MathUtil 판)가 shading_math.hlsli 를 읽는다.
 #if defined( __cplusplus )
     #include "Engine/Graphics/Lighting/ShadingMath.h"
 #else
@@ -81,8 +81,7 @@ SW_SHADER_SHARED_BEGIN
 
 SW_SHADER_SHARED_CONSTANT float kModifierEpsilon            = 1e-6f; // MathUtil::kEpsilon 과 같다(MeshModifier.cpp 가 견준다)
 SW_SHADER_SHARED_CONSTANT uint  kModifierBezierSegmentCount = 64u;   // Bezier Attractor 가 곡선을 나누는 선분 수
-static const float              kModifierDegreeToRadian     = kShadingMathPi / 180.0f;
-static const float              kModifierTwoPi              = 2.0f * kShadingMathPi;
+static const float              kModifierDegreeToRadian     = kPi / 180.0f;
 
 /** @brief 주축 틀의 점 · 벡터입니다. 다음 축은 (주축 + 1) % 3, 그다음 축은 (주축 + 2) % 3 입니다. */
 struct ModifierAxisPoint
@@ -285,7 +284,7 @@ SW_SHADER_SHARED_DEFINITION ModifierAxisPoint MeshModifierMath::applyWave( Modif
     {
         const float distance = bRadial ? sqrt( location._u * location._u + location._v * location._v ) : location._u;
         const float phase    = ( phaseDegree + speed * time ) * kModifierDegreeToRadian;
-        const float angle    = kModifierTwoPi * distance / wavelength + phase;
+        const float angle    = kTwoPi * distance / wavelength + phase;
         result._height       = location._height + amplitude * sin( angle ) * exp( -decay * abs( distance ) );
     }
     return result;
@@ -324,7 +323,7 @@ SW_SHADER_SHARED_DEFINITION ModifierAxisPoint MeshModifierMath::applyDisplace( M
     ModifierAxisPoint result = location;
     if ( abs( amount ) >= kModifierEpsilon )
     {
-        const float scaledFrequency = kModifierTwoPi * frequency;
+        const float scaledFrequency = kTwoPi * frequency;
         const float phase           = phaseDegree * kModifierDegreeToRadian;
         const float offset          = amount * ( sin( scaledFrequency * location._u + phase ) * cos( scaledFrequency * location._v + phase ) );
         result._height              = location._height + normal._height * offset;
@@ -467,7 +466,7 @@ SW_SHADER_SHARED_DEFINITION ModifierAxisPoint MeshModifierMath::applySinusCurve(
     if ( abs( amplitude ) >= kModifierEpsilon )
     {
         const float fraction = MeshModifierMath::computeAxisFraction( location._height, lowerBound, axisLength );
-        const float shift    = amplitude * sin( kModifierTwoPi * frequency * fraction + phaseDegree * kModifierDegreeToRadian );
+        const float shift    = amplitude * sin( kTwoPi * frequency * fraction + phaseDegree * kModifierDegreeToRadian );
         result               = MeshModifierMath::applySideShift( location, shift, directionDegree );
     }
     return result;
@@ -487,7 +486,7 @@ SW_SHADER_SHARED_DEFINITION ModifierAxisPoint MeshModifierMath::applyRolled( Mod
         const float rollX        = location._u * cosDirection + location._v * sinDirection; // 말리는 방향 성분
         const float sideY        = -location._u * sinDirection + location._v * cosDirection;
         const float arc          = location._height - start;
-        const float rolled       = min( arc, turns * kModifierTwoPi * radius );
+        const float rolled       = min( arc, turns * kTwoPi * radius );
         const float extra        = arc - rolled;
         const float phi          = rolled / radius;
         const float cosPhi       = cos( phi );
@@ -554,7 +553,7 @@ SW_SHADER_SHARED_DEFINITION ModifierAxisPoint MeshModifierMath::applyDynamicRipp
     if ( abs( amplitude ) >= kModifierEpsilon && radius <= front )
     {
         const float falloff = radiusLimit > kModifierEpsilon ? saturate( 1.0f - radius / radiusLimit ) : 1.0f;
-        const float angle   = kModifierTwoPi * ( radius - front ) / max( wavelength, 0.001f );
+        const float angle   = kTwoPi * ( radius - front ) / max( wavelength, 0.001f );
         result._height      = location._height + amplitude * sin( angle ) * exp( -damping * clampedTime ) * falloff;
     }
     return result;
@@ -573,7 +572,7 @@ SW_SHADER_SHARED_DEFINITION ModifierPagePoint MeshModifierMath::applyPageFlip( f
     result._height     = height;
     if ( progress >= kModifierEpsilon && bBoundsValid && width >= kModifierEpsilon && arc > 0.0f )
     {
-        const float halfTurn = kShadingMathPi * radius;
+        const float halfTurn = kPi * radius;
         const float theta    = arc / radius;
         const bool  bCurled  = arc <= halfTurn;
         result._coordinate   = bCurled ? curl + ( radius - height ) * sin( theta ) : curl - ( arc - halfTurn );
@@ -592,7 +591,7 @@ SW_SHADER_SHARED_DEFINITION ModifierAxisPoint MeshModifierMath::applyTreeBend( M
     {
         const float inverseLength = 1.0f / windLength;
         const float ratio         = height / axisLength;
-        const float swayScale     = 1.0f + sway * sin( kModifierTwoPi * frequency * time );
+        const float swayScale     = 1.0f + sway * sin( kTwoPi * frequency * time );
         const float scale         = strength * swayScale * ratio * ratio;
         result._u                 = location._u + wind._u * inverseLength * scale;
         result._v                 = location._v + wind._v * inverseLength * scale;
@@ -632,7 +631,7 @@ SW_SHADER_SHARED_DEFINITION float MeshModifierMath::computeWavingCoordinate( flo
     {
         const float ratio = distance / ( span > kModifierEpsilon ? span : 1.0f );
         const float phase = distance / max( wavelength, 0.001f ) - speed * time;
-        result            = moveCoordinate + amplitude * ratio * sin( kModifierTwoPi * phase );
+        result            = moveCoordinate + amplitude * ratio * sin( kTwoPi * phase );
     }
     return result;
 }
@@ -952,9 +951,9 @@ SW_SHADER_SHARED_DEFINITION ModifierAxisPoint MeshModifierMath::applyVertexAnim(
     ModifierAxisPoint result        = location;
     if ( lengthSquared >= kModifierEpsilon * kModifierEpsilon )
     {
-        const float sineHeight = sin( kModifierTwoPi * cycle._height );
-        const float sineU      = sin( kModifierTwoPi * cycle._u );
-        const float sineV      = sin( kModifierTwoPi * cycle._v );
+        const float sineHeight = sin( kTwoPi * cycle._height );
+        const float sineU      = sin( kTwoPi * cycle._u );
+        const float sineV      = sin( kTwoPi * cycle._v );
         result._height         = location._height + amplitude._height * ( sineHeight + ( noise._height - sineHeight ) * noiseMix );
         result._u              = location._u + amplitude._u * ( sineU + ( noise._u - sineU ) * noiseMix );
         result._v              = location._v + amplitude._v * ( sineV + ( noise._v - sineV ) * noiseMix );

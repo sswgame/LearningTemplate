@@ -26,6 +26,7 @@ static const float kSurfaceDeformPuddleDepth = 0.02f;
 struct SurfaceDeformLayer
 {
     static bool   isBound();
+    static float4 sampleTexel( float2 worldXZ, out float outFade );
     static float  sampleHeight( float2 worldXZ );
     static float  sampleWetness( float2 worldXZ );
     static float  computePuddleFill( float2 worldXZ, float wetness );
@@ -38,18 +39,25 @@ static bool SurfaceDeformLayer::isBound()
     return g_SurfaceDeformIndex != kInvalidIndex && g_SurfaceDeformParams.z > 0.0f;
 }
 
+/** @brief 월드 (x, z) 의 층 텍셀(밉 0)과 창 가장자리 감쇠 @p outFade(창 밖 0)입니다. 층이 걸렸을 때만 부른다. */
+static float4 SurfaceDeformLayer::sampleTexel( float2 worldXZ, out float outFade )
+{
+    const float4 params = g_SurfaceDeformParams;
+    const float2 uv     = ( worldXZ - params.xy ) * params.z;
+    const float2 edge   = min( uv, 1.0f - uv );
+    outFade             = saturate( min( edge.x, edge.y ) * kSurfaceDeformEdgeFadeScale );
+    return Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SurfaceDeform ), saturate( uv ) );
+}
+
 /** @brief 월드 (x, z) 의 변형 높이(m, 음수 = 꺼짐)입니다. 층이 없거나 창 밖이면 0 이다. 이른 반환 없이 출구가 하나다. */
 static float SurfaceDeformLayer::sampleHeight( float2 worldXZ )
 {
     float height = 0.0f;
     if ( SurfaceDeformLayer::isBound() )
     {
-        const float4 params = g_SurfaceDeformParams;
-        const float2 uv     = ( worldXZ - params.xy ) * params.z;
-        const float2 edge   = min( uv, 1.0f - uv );
-        const float  fade   = saturate( min( edge.x, edge.y ) * kSurfaceDeformEdgeFadeScale );
-        const float4 texel  = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SurfaceDeform ), saturate( uv ) );
-        height              = ( texel.r - texel.g ) * params.w * fade;
+        float        fade;
+        const float4 texel = SurfaceDeformLayer::sampleTexel( worldXZ, fade );
+        height             = ( texel.r - texel.g ) * g_SurfaceDeformParams.w * fade;
     }
     return height;
 }
@@ -60,12 +68,9 @@ static float SurfaceDeformLayer::sampleWetness( float2 worldXZ )
     float wetness = 0.0f;
     if ( SurfaceDeformLayer::isBound() )
     {
-        const float4 params = g_SurfaceDeformParams;
-        const float2 uv     = ( worldXZ - params.xy ) * params.z;
-        const float2 edge   = min( uv, 1.0f - uv );
-        const float  fade   = saturate( min( edge.x, edge.y ) * kSurfaceDeformEdgeFadeScale );
-        const float4 texel  = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SurfaceDeform ), saturate( uv ) );
-        wetness             = saturate( 1.0f - texel.b ) * fade;
+        float        fade;
+        const float4 texel = SurfaceDeformLayer::sampleTexel( worldXZ, fade );
+        wetness            = saturate( 1.0f - texel.b ) * fade;
     }
     return wetness;
 }

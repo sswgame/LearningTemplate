@@ -216,7 +216,6 @@ struct AppearanceSurface
 
     static AppearanceSurface make( PixelContext context );
     static float4            sampleBaseTexture( PixelContext context );
-    static float3            computeBaseNormal( PixelContext context );
     static float3            getTangent( PixelContext context );
     void                     perturbNormal( float2 slope, PixelContext context ); // UV 공간 높이 기울기로 노멀을 기울인다(무늬)
     void                     applyWetFilm( PixelContext context );
@@ -242,11 +241,6 @@ static float4 AppearanceSurface::sampleBaseTexture( PixelContext context )
 #endif
 
 #if defined( SW_MATERIAL_USES_TANGENT )
-static float3 AppearanceSurface::computeBaseNormal( PixelContext context )
-{
-    return applyNormalMap( context._material._normalMap, context._material._normalScale, context._uv, context._normal, context._tangent );
-}
-
 static float3 AppearanceSurface::getTangent( PixelContext context )
 {
     return context._tangent.xyz;
@@ -261,11 +255,6 @@ void AppearanceSurface::perturbNormal( float2 slope, PixelContext context )
     _normal                 = normalize( _normal - tangent * slope.x - bitangent * slope.y );
 }
 #else
-static float3 AppearanceSurface::computeBaseNormal( PixelContext context )
-{
-    return context._normal;
-}
-
 static float3 AppearanceSurface::getTangent( PixelContext context )
 {
     return float3( 1.0f, 0.0f, 0.0f );
@@ -312,7 +301,7 @@ static AppearanceSurface AppearanceSurface::make( PixelContext context )
     AppearanceSurface surface;
     surface._albedo = context._color * material._color * AppearanceSurface::sampleBaseTexture( context );
     surface._albedo.rgb *= orm.r;
-    surface._normal    = AppearanceSurface::computeBaseNormal( context );
+    surface._normal    = context.computeMappedNormal( context._material._normalMap, context._material._normalScale, context._uv );
     surface._roughness = saturate( orm.g * material._roughness );
     surface._metallic  = saturate( orm.b * material._metallic );
     // 피부 층(화장 · 문신 · 번짐)을 구운 표면 덮어쓰기 — 원래 × (1 − 무게) + 값(layer_bake.hlsl 이 프리멀티플라이로 적는다). 걸리지 않았으면 읽지 않는다(흰색은 "모두 덮어쓰기" 라 기본값이 될 수 없다).

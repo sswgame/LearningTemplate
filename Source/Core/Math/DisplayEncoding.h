@@ -18,6 +18,21 @@ namespace sw
         static constexpr float32 kPQMaxNits = 10000.0f;
         /** @brief scRGB 의 1.0 이 뜻하는 휘도(nits)입니다(sRGB 기준 흰색). */
         static constexpr float32 kScRGBReferenceNits = 80.0f;
+        /**
+         * @brief SMPTE ST 2084 상수입니다(정의 그대로의 분수). 차례로 표준의 m1 · m2 · c1 · c2 · c3 이다.
+         * @details 셰이더 짝은 binding_slots.hlsli `SW_DISPLAY_PQ_*` 이고 FrameDisplayEncode.cpp 의 static_assert 가 견준다.
+         */
+        static constexpr float64 kPQInputExponent    = 2610.0 / 16384.0;
+        static constexpr float64 kPQOutputExponent   = 2523.0 / 4096.0 * 128.0;
+        static constexpr float64 kPQOffset           = 3424.0 / 4096.0;
+        static constexpr float64 kPQNumeratorScale   = 2413.0 / 4096.0 * 32.0;
+        static constexpr float64 kPQDenominatorScale = 2392.0 / 4096.0 * 32.0;
+        /** @brief Rec.709 → BT.2020 원색 행렬(ITU-R BT.2087 표 1, 행 우선)입니다. 행마다 합이 1 이라 흰색은 그대로다. 셰이더 짝은 `SW_DISPLAY_REC709_TO_REC2020_*` 이다. */
+        static constexpr float32 kArrRec709ToRec2020[3][3] = {
+            {0.6274040f, 0.3292820f, 0.0433136f},
+            {0.0690970f, 0.9195400f, 0.0113612f},
+            {0.0163916f, 0.0880132f, 0.8955950f},
+        };
 
         /** @brief 휘도 @p nits 를 PQ 신호(0 ~ 1)로 인코딩합니다. 0 아래 · 10000 위는 자릅니다. */
         [[nodiscard]] static float32 encodePQ( float32 nits ) noexcept;

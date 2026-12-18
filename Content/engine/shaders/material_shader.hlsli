@@ -68,6 +68,7 @@
 #define SW_ENGINE_MATERIALSHADER_HLSLI
 
 #include "lighting.hlsli"
+#include "normal_map.hlsli"
 
 // 웹은 머티리얼 변형이 가진 텍스처 칸만 선언한다 — 칸 수(MATERIAL_TEXTURE_COUNT)는 머티리얼 정의(Material::computeShaderDefines)나 씬 메시 패스 define(0 — 머티리얼 없는 배치)이 낸다.
 // 둘 다 없는 컴파일은 쿠킹 요청의 결함이다 — 기본 칸 수로 대신하지 않는다(binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT).
@@ -347,12 +348,26 @@ struct PixelContext
     void                fillPixelValues( inout SurfaceShading inoutShading ); // 픽셀 값(화면 속도 · LOD 항목)을 출력에 실을 셰이딩 값에 옮긴다
     static float3       faceNormal( float3 normal, bool bFrontFace );         // 양면 머티리얼의 뒷면은 노멀을 뒤집는다
     void                copyTangent( MaterialInterpolants input );
-    void                readMaterial( MaterialInterpolants input );         // 픽셀에서 읽는 셰이더만 읽는다
-    void                addEmissive( inout float3 inoutLit );               // SW_MATERIAL_EMISSIVE 의 단계(포워드 빛 · G버퍼 셰이딩 값)
-    static uint         getShadingModel();                                  // G버퍼에 적을 셰이딩 모델 번호
-    SurfaceShading      makeShading( MaterialSurface surface );             // G버퍼에 적을 셰이딩 값(SW_MATERIAL_CUSTOM_SHADING 이면 훅)
-    float4              computeSelectedLighting( MaterialSurface surface ); // 조명 훅의 선택(훅 정의 · 기본 PBR · 조명 없음)을 푼다
-    SurfaceOutput       storeSurface( MaterialSurface surface );            // 패스가 원하는 출력(포워드 색 · G버퍼 셋)으로 낸다
+    void                readMaterial( MaterialInterpolants input );                          // 픽셀에서 읽는 셰이더만 읽는다
+    void                addEmissive( inout float3 inoutLit );                                // SW_MATERIAL_EMISSIVE 의 단계(포워드 빛 · G버퍼 셰이딩 값)
+    static uint         getShadingModel();                                                   // G버퍼에 적을 셰이딩 모델 번호
+    SurfaceShading      makeShading( MaterialSurface surface );                              // G버퍼에 적을 셰이딩 값(SW_MATERIAL_CUSTOM_SHADING 이면 훅)
+    float4              computeSelectedLighting( MaterialSurface surface );                  // 조명 훅의 선택(훅 정의 · 기본 PBR · 조명 없음)을 푼다
+    SurfaceOutput       storeSurface( MaterialSurface surface );                             // 패스가 원하는 출력(포워드 색 · G버퍼 셋)으로 낸다
+    float3              computeMappedNormal( uint normalMap, float normalScale, float2 uv ); // 노멀 맵을 얹은 노멀(정점 탄젠트가 없는 변형은 노멀 그대로)
 };
+
+// 노멀 맵은 정점 탄젠트가 있는 변형(SW_MATERIAL_USES_TANGENT)만 읽는다. 깊이 · 그림자 패스처럼 탄젠트를 넘기지 않는 변형은 맵을 읽지 않는다.
+#if defined( SW_MATERIAL_USES_TANGENT )
+float3 PixelContext::computeMappedNormal( uint normalMap, float normalScale, float2 uv )
+{
+    return applyNormalMap( normalMap, normalScale, uv, _normal, _tangent );
+}
+#else
+float3 PixelContext::computeMappedNormal( uint normalMap, float normalScale, float2 uv )
+{
+    return _normal;
+}
+#endif
 
 #endif // SW_ENGINE_MATERIALSHADER_HLSLI

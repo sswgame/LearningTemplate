@@ -13,7 +13,7 @@
 #endif
 #include "binding.hlsli"
 
-static const uint kImGuiVertexWords = 5u; // ImDrawVert 하나 = uint 다섯
+static const uint kImGuiVertexWords = 5u; // ImDrawVert 하나 = uint 다섯(TestImGuiRendererShader 가 이 줄을 읽어 sizeof( ImDrawVert ) 와 견준다)
 
 SW_DECLARE_STRUCTURED_BUFFER( uint, g_SwImGuiWords, SW_SLOT_PASS_SRV );
 

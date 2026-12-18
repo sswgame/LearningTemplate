@@ -19,8 +19,6 @@
 
 SW_SHADER_SHARED_BEGIN
 
-// common.hlsli 의 kPi 와 같은 값 — C++ 가 읽는 이 파일은 셰이더 공용 헤더를 include 할 수 없다.
-static const float kShadingMathPi = 3.14159265358979323846f;
 // 분모의 하한 — 0 으로 나누지 않는다.
 static const float kShadingMathEpsilon = 1e-5f;
 
@@ -301,7 +299,7 @@ SW_SHADER_SHARED_DEFINITION float ShadingMath::computeThinFilmReflectance( float
     const float r23s        = ( filmIor * cos2 - baseIor * cos3 ) / max( filmIor * cos2 + baseIor * cos3, kShadingMathEpsilon );
     const float r23p        = ( baseIor * cos2 - filmIor * cos3 ) / max( baseIor * cos2 + filmIor * cos3, kShadingMathEpsilon );
     // 막 안을 한 번 오가는 위상차 δ = 4π n₂ d cos θ₂ / λ.
-    const float cosPhase = cos( 4.0f * kShadingMathPi * filmIor * thicknessNm * cos2 / max( wavelengthNm, 1.0f ) );
+    const float cosPhase = cos( 4.0f * kPi * filmIor * thicknessNm * cos2 / max( wavelengthNm, 1.0f ) );
     const float reflectS = ( r12s * r12s + r23s * r23s + 2.0f * r12s * r23s * cosPhase ) / max( 1.0f + r12s * r12s * r23s * r23s + 2.0f * r12s * r23s * cosPhase, kShadingMathEpsilon );
     const float reflectP = ( r12p * r12p + r23p * r23p + 2.0f * r12p * r23p * cosPhase ) / max( 1.0f + r12p * r12p * r23p * r23p + 2.0f * r12p * r23p * cosPhase, kShadingMathEpsilon );
     return saturate( 0.5f * ( reflectS + reflectP ) );
@@ -427,7 +425,7 @@ SW_SHADER_SHARED_DEFINITION float ShadingMath::computeLTCEdgeWeight( float cosin
     const float exact   = acos( clamped ) / max( sine, 1e-6f );
     const float series  = 1.0f + ( 1.0f - clamped ) / 3.0f;
     const float ratio   = ( clamped > 0.0f && sine < 1e-3f ) ? series : exact;
-    return ratio / ( 2.0f * kShadingMathPi );
+    return ratio / ( 2.0f * kPi );
 }
 
 SW_SHADER_SHARED_DEFINITION float ShadingMath::computeLTCClippedSphereFormFactor( float length, float z )

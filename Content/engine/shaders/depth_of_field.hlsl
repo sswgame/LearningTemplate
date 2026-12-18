@@ -37,11 +37,17 @@ float sampleViewDepth( float2 uv )
     return Transform::computeViewDepthFromDepth( uv, PassTexture::sampleDepthPoint( uv ).r );
 }
 
+/** @brief 렌즈 값 @p lens(초점 거리, 배율, 상한)로 낸 그 깊이의 착란원 반지름(px)입니다. 컴퓨트 구현은 루트 상수의 렌즈 값으로 부른다. */
+float computeBlurRadiusWith( float viewDepth, float3 lens )
+{
+    const float focusRatio = lens.x / max( viewDepth, 1e-4f );
+    return min( lens.y * abs( 1.0f - focusRatio ), lens.z );
+}
+
 /** @brief 그 깊이의 착란원 반지름(px)입니다. 상한(g_CameraLens.z)으로 자른다. */
 float computeBlurRadius( float viewDepth )
 {
-    const float focusRatio = g_CameraLens.x / max( viewDepth, 1e-4f );
-    return min( g_CameraLens.y * abs( 1.0f - focusRatio ), g_CameraLens.z );
+    return computeBlurRadiusWith( viewDepth, g_CameraLens.xyz );
 }
 
 #if defined( SW_PASS_COMPUTE )
@@ -67,13 +73,6 @@ float4 fetchColorDepth( int2 texel, int2 tileOrigin )
     const int2 local   = texel - tileOrigin;
     const bool bInTile = all( local >= int2( 0, 0 ) ) && all( local < int2( (int)kDofTileSize, (int)kDofTileSize ) );
     return bInTile ? s_arrDofTile[(uint)local.y * kDofTileSize + (uint)local.x] : loadColorDepth( texel );
-}
-
-/** @brief 그 깊이의 착란원 반지름(px)입니다 — 픽셀 구현의 computeBlurRadius 와 같은 식을 루트 상수의 렌즈 값으로 쓴다. */
-float computeBlurRadiusWith( float viewDepth, float3 lens )
-{
-    const float focusRatio = lens.x / max( viewDepth, 1e-4f );
-    return min( lens.y * abs( 1.0f - focusRatio ), lens.z );
 }
 
 SW_NUMTHREADS( 8, 8, 1 )

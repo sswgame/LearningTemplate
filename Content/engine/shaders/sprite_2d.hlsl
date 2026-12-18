@@ -1,7 +1,7 @@
 /**
  * sprite_2d.hlsl — 2D 스프라이트(유니티 Sprite-Unlit-Default). 텍스처 × 머티리얼 색 × 정점 색 × 인스턴스 색을 조명 없이 그린다.
  *
- * 머티리얼 셰이더 뼈대(material_shader.hlsli · material_shader_main.hlsli)의 사용자다. 이 파일은 월드 위치 오프셋(픽셀 스냅) · 사용자 보간 칸 · 표면 훅만 정의한다.
+ * 머티리얼 셰이더 뼈대(material_shader.hlsli · material_shader_main.hlsli)의 사용자다. 이 파일은 사용자 보간 칸 · 표면 훅만 정의하고, 픽셀 스냅 · 프레임 UV · 텍스처 읽기는 sprite_common.hlsli 가 sprite_2d_lit.hlsl 과 함께 쓴다.
  * 스프라이트 머티리얼은 MATERIAL_VERTEX_DEFORM(픽셀 스냅이 오프셋이다) · MATERIAL_BLEND_TRANSLUCENT(알파를 쓴다)를 가진다.
  */
 #include "lighting.hlsli"
@@ -31,41 +31,24 @@ struct MaterialVaryings
     float4 _tinted : TEXCOORD9;  // 정점 색 × 인스턴스 색
 };
 #include "material_shader.hlsli"
-
-/**
- * @brief 픽셀 스냅: 인스턴스 원점의 X · Y 를 자산 픽셀 격자(1 / PPU)에 붙인다(정점마다가 아니라 원점을 — 사각형이 찌그러지지 않는다).
- * @details 그리는 눈은 화면 픽셀 격자에 붙어 있고 배율이 정수라(PixelPerfectCameraComponent) 자산 픽셀이 화면 픽셀 배율 칸에 딱 맞고, 스프라이트끼리 아트 픽셀이 어긋나지 않는다.
- */
-float3 computeWorldPositionOffset( VertexContext context )
-{
-    return context._instance.computePixelSnapOffset();
-}
+#include "sprite_common.hlsli"
 
 MaterialVaryings computeMaterialVaryings( VertexContext context )
 {
-    // 사각형의 UV 는 메시의 것이다(PrimitiveMeshBuilder::createSpriteQuad — 양면이고 면마다 u 의 방향이 달라 어느 쪽에서 봐도 뒤집히지 않는다).
-    // 위치에서 지어내면(u = x + 0.5) 그 u 는 이 사각형이 보이는 쪽 카메라에서 화면 왼쪽으로 늘어 모든 스프라이트가 좌우로 뒤집힌다.
-    // 인스턴스의 UV 사각형(아틀라스 프레임)은 여기서, 머티리얼의 uvRect 는 픽셀 단계에서 그 위에 적용한다 — 머티리얼은 픽셀 단계에서만 읽는다
-    // (binding.hlsli SW_MATERIAL: 두 단계가 읽으면 GL 이 링크를 거절한다). 둘 다 아핀이라 정점에서 한 것과 픽셀에서 한 것이 같다.
-    // 합성은 "머티리얼 사각형 안의 인스턴스 사각형" 이다.
-    // 인스턴스 색은 정점 색에 곱해 넘긴다 — 프레임 · 색은 머티리얼 인스턴스가 아니라 인스턴스에 실려, 같은 텍스처의 스프라이트가 한 배치로 남는다.
-    const float4     frame = context._instance.computeUvRect();
     MaterialVaryings varyings;
-    varyings._frameUv = context._input._uv * frame.zw + frame.xy;
-    varyings._tinted  = context._input._color * context._instance.computeTint();
+    varyings._frameUv = SpriteFrame::computeFrameUv( context );
+    varyings._tinted  = SpriteFrame::computeTint( context );
     return varyings;
 }
 
 MaterialSurface computeMaterialSurface( PixelContext context )
 {
-    const MaterialData material = context._material;
-    // 머티리얼 uvRect (x=u, y=v, z=폭, w=높이) — 인스턴스 사각형이 이미 들어간 UV 위에 얹는다
-    const float2 uv           = context._user._frameUv * material._uvRect.zw + material._uvRect.xy;
-    float4       textureColor = float4( 1.0f, 1.0f, 1.0f, 1.0f );
+    const MaterialData material     = context._material;
+    const float2       uv           = SpriteFrame::computeMaterialUv( context );
+    float4             textureColor = float4( 1.0f, 1.0f, 1.0f, 1.0f );
     if ( material._albedoMap != kInvalidIndex )
     {
-        // 점 필터(픽셀 아트)면 텍셀 중심에 붙여 읽는다 — 확대해도 텍셀 경계가 번지지 않는다(유니티 Filter Mode Point · Godot TEXTURE_FILTER_NEAREST).
-        textureColor = ( material._pointFilter != 0u ) ? MaterialTexture::samplePoint( material._albedoMap, uv ) : MaterialTexture::sampleIndex( material._albedoMap, uv );
+        textureColor = SpriteFrame::sampleTexture( material, material._albedoMap, uv );
         // 프리멀티플라이 텍스처(월드 공간 UI 의 렌더 텍스처 — 캔버스가 프리멀티플라이로 그린다)는 곧은 알파로 되돌린다 — 투명 블렌드가 SrcAlpha 를 다시 곱한다.
         if ( material._premultipliedTexture != 0u && textureColor.a > 0.0f )
             textureColor.rgb /= textureColor.a;
