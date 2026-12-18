@@ -17,8 +17,6 @@ namespace sw::editor
     {
         struct EditorPreviewViewportViewInternal
         {
-            static constexpr float32 kMinDistance           = 0.2f;
-            static constexpr float32 kMaxPitch              = 1.5f;
             static constexpr float32 kRotateRadiansPerPixel = 0.01f;
             /** @brief 자유 카메라에서 휠 한 칸이 시선 방향으로 옮기는 거리(m)입니다. */
             static constexpr float32 kFreeMoveMetersPerWheel = 0.5f;
@@ -47,25 +45,24 @@ namespace sw::editor
             {
                 _orbitYaw -= pointer._delta._x * EditorPreviewViewportViewInternal::kRotateRadiansPerPixel;
                 _orbitPitch = MathUtil::clamp( _orbitPitch + pointer._delta._y * EditorPreviewViewportViewInternal::kRotateRadiansPerPixel,
-                                               -EditorPreviewViewportViewInternal::kMaxPitch, EditorPreviewViewportViewInternal::kMaxPitch );
+                                               -kMaxPitch, kMaxPitch );
             }
+            float3 forward{};
+            float3 right{};
+            float3 up{};
+            computeViewBasis( forward, right, up );
             // 씬 뷰와 같은 휠 줌과 가운데 단추 팬이다(`EditorOrbitMath`). 궤도 중심이 같이 움직여 이어지는 회전이 같은 점을 돈다.
             if ( pointer._wheel != 0.0f && _bFreeCamera )
             {
                 // 자유 카메라의 휠은 시선 방향으로 움직인다(줌인 = 앞으로, 휠 한 눈금 고정 거리).
-                const float3 forward{ -MathUtil::sin( _orbitYaw ) * MathUtil::cos( _orbitPitch ), -MathUtil::sin( _orbitPitch ), -MathUtil::cos( _orbitYaw ) * MathUtil::cos( _orbitPitch ) };
                 _freeEye += forward * ( pointer._wheel * EditorPreviewViewportViewInternal::kFreeMoveMetersPerWheel );
             }
             else if ( pointer._wheel != 0.0f )
             {
-                _orbitDistance = EditorOrbitMath::dolly( _orbitDistance, pointer._wheel, EditorPreviewViewportViewInternal::kMinDistance );
+                _orbitDistance = EditorOrbitMath::dolly( _orbitDistance, pointer._wheel, kMinDistance );
             }
             if ( pointer.isDown( EditorMouseButton::Middle ) )
             {
-                // 시선 f 는 눈에서 대상으로, 오른쪽은 위쪽 축과 f 의 외적(왼손 좌표계), 카메라 위쪽은 f 와 오른쪽의 외적이다.
-                const float3  forward{ -MathUtil::sin( _orbitYaw ) * MathUtil::cos( _orbitPitch ), -MathUtil::sin( _orbitPitch ), -MathUtil::cos( _orbitYaw ) * MathUtil::cos( _orbitPitch ) };
-                const float3  right = float3{ forward._z, 0.0f, -forward._x }.normalize();
-                const float3  up{ forward._y * right._z, forward._z * right._x - forward._x * right._z, -forward._y * right._x };
                 const float32 scale = EditorOrbitMath::panWorldPerPixel( _orbitDistance, _fieldOfViewY, size._y );
                 const float3  pan   = right * ( -pointer._delta._x * scale ) + up * ( pointer._delta._y * scale );
                 _orbitTarget += pan;
@@ -81,10 +78,11 @@ namespace sw::editor
     {
         if ( _imageSize._x <= 1.0f || _imageSize._y <= 1.0f )
             return;
-        // 시선 f, 오른쪽 r, 위 u 는 draw 의 팬과 같은 식이다(왼손 좌표계). 월드 축 a 의 화면 방향은 ( a·r, -a·u ) 다.
-        const float3  forward{ -MathUtil::sin( _orbitYaw ) * MathUtil::cos( _orbitPitch ), -MathUtil::sin( _orbitPitch ), -MathUtil::cos( _orbitYaw ) * MathUtil::cos( _orbitPitch ) };
-        const float3  right = float3{ forward._z, 0.0f, -forward._x }.normalize();
-        const float3  up{ forward._y * right._z, forward._z * right._x - forward._x * right._z, -forward._y * right._x };
+        // 월드 축 a 의 화면 방향은 ( a·r, -a·u ) 다.
+        float3 forward{};
+        float3 right{};
+        float3 up{};
+        computeViewBasis( forward, right, up );
         const float32 length = ImGui::GetTextLineHeight() * 1.6f;
         const ImVec2  origin{ _imagePosition._x + length * 1.5f, _imagePosition._y + _imageSize._y - length * 1.5f };
         struct Axis

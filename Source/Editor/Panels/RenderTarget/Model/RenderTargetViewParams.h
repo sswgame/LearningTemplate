@@ -8,6 +8,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Graphics/RHI/RHIMinimal.h"
+#include "Engine/Object/Component/CameraComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -30,15 +31,15 @@ namespace sw::editor
     /** @brief 미리보기 계산의 입력입니다. */
     struct RenderTargetViewParams
     {
-        float32             _nearPlane{ 0.1f };                    ///< 깊이 선형화에 쓰는 가까운 면(월드 단위)
-        float32             _farPlane{ 100.0f };                   ///< 깊이 선형화에 쓰는 먼 면(월드 단위)
-        float32             _exposure{ 0.0f };                     ///< 색에 곱하는 노출(EV — 2^EV 배). HDR 타깃의 1 넘는 값을 내려 보거나 어두운 값을 올려 본다(언리얼 `vis` 의 범위 조절)
-        float32             _rangeLow{ 0.0f };                     ///< 고정 범위(`_bFixedRange`)의 아래 끝 — 이 값이 검정이다. 깊이는 보는 값(선형화했으면 거리)이다
-        float32             _rangeHigh{ 1.0f };                    ///< 고정 범위의 위 끝 — 이 값이 흰색이다
-        RenderTargetChannel _channel{ RenderTargetChannel::RGBA }; ///< 보여 줄 채널
-        uint8               _bLinearizeDepth{ SW_TRUE };           ///< 깊이를 원근 투영 값으로 보고 거리로 되돌린다
-        uint8               _bAutoDepthRange{ SW_TRUE };           ///< 깊이의 회색 범위를 화면에 있는 값(배경 제외)의 최솟값과 최댓값에 맞춘다
-        uint8               _bFixedRange{ SW_FALSE };              ///< 값 범위를 `_rangeLow` ~ `_rangeHigh` 로 고정한다(RenderDoc 텍스처 보기의 범위 고정). 깊이에서는 자동 범위보다 앞선다
+        float32             _nearPlane{ CameraComponent::kDefaultNearZ }; ///< 깊이 선형화에 쓰는 가까운 면(월드 단위). 기본은 카메라 기본값이고 다른 카메라를 보면 창에서 고친다
+        float32             _farPlane{ CameraComponent::kDefaultFarZ };   ///< 깊이 선형화에 쓰는 먼 면(월드 단위)
+        float32             _exposure{ 0.0f };                            ///< 색에 곱하는 노출(EV — 2^EV 배). HDR 타깃의 1 넘는 값을 내려 보거나 어두운 값을 올려 본다(언리얼 `vis` 의 범위 조절)
+        float32             _rangeLow{ 0.0f };                            ///< 고정 범위(`_bFixedRange`)의 아래 끝 — 이 값이 검정이다. 깊이는 보는 값(선형화했으면 거리)이다
+        float32             _rangeHigh{ 1.0f };                           ///< 고정 범위의 위 끝 — 이 값이 흰색이다
+        RenderTargetChannel _channel{ RenderTargetChannel::RGBA };        ///< 보여 줄 채널
+        uint8               _bLinearizeDepth{ SW_TRUE };                  ///< 깊이를 원근 투영 값으로 보고 거리로 되돌린다
+        uint8               _bAutoDepthRange{ SW_TRUE };                  ///< 깊이의 회색 범위를 화면에 있는 값(배경 제외)의 최솟값과 최댓값에 맞춘다
+        uint8               _bFixedRange{ SW_FALSE };                     ///< 값 범위를 `_rangeLow` ~ `_rangeHigh` 로 고정한다(RenderDoc 텍스처 보기의 범위 고정). 깊이에서는 자동 범위보다 앞선다
 
         /** @brief 노출의 한계(EV)입니다. 반정밀도 실수의 범위(약 2^16)를 덮는다. */
         static constexpr float32 kMaxExposure = 16.0f;

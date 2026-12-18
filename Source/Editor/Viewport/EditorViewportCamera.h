@@ -87,6 +87,10 @@ namespace sw::editor
         /** @brief 회전(도)의 화면 위쪽 방향입니다. 시선과 오른쪽에 직교한다(왼손 좌표계). */
         static float3 computeUp( const float3& rotation );
 
+        /** @brief 비행 속도(m/s)의 범위입니다. 오버레이 툴바 슬라이더와 오른쪽 단추 휠이 같은 범위를 쓴다. */
+        static constexpr float32 kFlySpeedMin = 0.5f;
+        static constexpr float32 kFlySpeedMax = 20.0f;
+
     private:
         /** @brief 숫자 북마크 키의 수(1 ~ 9)입니다. */
         static constexpr uint32 kBookmarkKeyCount = 9;

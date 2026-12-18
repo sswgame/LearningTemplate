@@ -7,6 +7,7 @@
  * @note 목록은 `RenderTargetRegistrySubsystem` 의 스냅샷이다. 렌더 스레드가 트랜지언트를 다시 만드는 동안 이미 사라진 핸들을 그리지 않도록, 세대 번호가 바뀌면 목록을 다시 가져오고 등록을 놓는다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -41,6 +42,9 @@ namespace sw::editor
         uint8                    _bHasHistogram{ SW_FALSE }; ///< `_histogram` 이 고른 타깃의 스냅샷에서 센 것이다
         uint8                    _bAutoRefresh{ SW_FALSE };  ///< 일정 간격으로 스냅샷을 다시 읽는다
         uint8                    _bProbedPixel{ SW_FALSE };  ///< `_probedPixel` 이 유효하다
+
+        /** @brief 고른 타깃입니다. 없으면 nullptr 입니다. */
+        const RenderTargetInfo* findSelected() const { return VectorUtil::findBy<&RenderTargetInfo::_name>( _listTarget, _selectedName ); }
     };
 
     /** @brief 미리보기 위 한 픽셀을 읽은 결과입니다(값만). */
@@ -101,6 +105,8 @@ namespace sw::editor
         [[nodiscard]] bool probePixel( const float2& localPosition, const float2& drawSize, RenderTargetPixelProbe& outProbe );
 
     private:
+        /** @brief 고른 타깃입니다. 없으면 nullptr 입니다. */
+        const RenderTargetInfo* findSelected() const { return VectorUtil::findBy<&RenderTargetInfo::_name>( _listTarget, _selectedName ); }
         /** @brief 레지스트리 세대가 바뀌었으면 목록을 다시 가져옵니다. */
         void refreshTargetsIfStale();
         /** @brief 사라진 선택을 놓고, 선택이 없으면 화면에 나가는 것(없으면 첫 색 타깃)을 고릅니다. */

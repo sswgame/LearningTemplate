@@ -36,12 +36,6 @@ namespace sw::editor
         constexpr float32 kRangeDragSpeed   = 0.01f;    ///< 고정 범위 끌기 한 픽셀의 값
         constexpr float32 kRangeLimit       = 65504.0f; ///< 고정 범위 입력의 끝 — 반정밀도 실수의 최댓값(HDR 타깃이 담을 수 있는 값)
         constexpr float32 kHistogramLines   = 4.0f;     ///< 분포 막대의 높이(글자 줄 수)
-
-        /** @brief 고른 타깃을 이름으로 찾습니다. 없으면 nullptr 입니다. */
-        const RenderTargetInfo* findByName( const vector<RenderTargetInfo>& listTarget, const string& name )
-        {
-            return VectorUtil::findBy<&RenderTargetInfo::_name>( listTarget, name );
-        }
     } // namespace
 
     namespace
@@ -69,13 +63,13 @@ namespace sw::editor
 
     bool RenderTargetPanel::isSelectedDepth() const
     {
-        const RenderTargetInfo* pSelected = findByName( _viewState._listTarget, _viewState._selectedName );
+        const RenderTargetInfo* pSelected = _viewState.findSelected();
         return pSelected != nullptr && pSelected->_bDepth != SW_FALSE;
     }
 
     uint32 RenderTargetPanel::getSelectedPassUseCount() const
     {
-        const RenderTargetInfo* pSelected = findByName( _viewState._listTarget, _viewState._selectedName );
+        const RenderTargetInfo* pSelected = _viewState.findSelected();
         return pSelected != nullptr ? static_cast<uint32>( pSelected->_listProducer.size() + pSelected->_listConsumer.size() ) : 0u;
     }
 
@@ -344,7 +338,7 @@ namespace sw::editor
     {
         const EditorChildScope childScope = EditorWidgets::beginChild( "##rtpreview", EditorSize::inherit(), ImGuiChildFlags_Borders );
 
-        const RenderTargetInfo* pSelected = findByName( _viewState._listTarget, _viewState._selectedName );
+        const RenderTargetInfo* pSelected = _viewState.findSelected();
         if ( pSelected == nullptr )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderTarget", "PickTargetHint" ) );
