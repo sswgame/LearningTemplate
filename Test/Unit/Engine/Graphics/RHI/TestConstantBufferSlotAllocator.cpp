@@ -3,6 +3,7 @@
 
 #include "Engine/Graphics/RHI/ConstantBufferSlotAllocator.h"
 
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestConstantBufferSlotAllocator )
@@ -75,6 +76,33 @@ SW_TEST_CASE( ConstantBufferSlotAllocatorTest, ReusesSlotsAndClosesEmptyPages )
     SW_EXPECT_TRUE( bNewPage );
     SW_EXPECT_EQUAL( first._pageIndex, other._pageIndex );
     SW_EXPECT_EQUAL( 512u, other._sizeBytes );
+}
+
+/**
+ * @brief [ConstantBufferSlotAllocatorTest] 이미 돌려준 칸 · 등급 경계에 맞지 않는 오프셋을 다시 돌려주면 거절하고, 빈 칸 목록에 같은 오프셋이 둘 오르지 않는다
+ * @details 변이: 나가 있는지 보지 않고 받아 주면 둘째 release 가 같은 오프셋을 또 쌓아 다음 두 할당이 한 칸을 받는다(마지막 단언이 진다).
+ */
+SW_TEST_CASE( ConstantBufferSlotAllocatorTest, RejectsDoubleRelease )
+{
+    ConstantBufferSlotAllocator allocator;
+    bool                        bNewPage = false;
+    const ConstantBufferSlot    first    = allocator.allocate( 200, bNewPage );
+    const ConstantBufferSlot    second   = allocator.allocate( 200, bNewPage );
+    (void)allocator.allocate( 200, bNewPage ); // 페이지가 닫히지 않게 칸 하나를 남긴다
+    SW_EXPECT_FALSE( allocator.release( second ) );
+    {
+        test::ScopedAssertCapture capture;
+        SW_EXPECT_FALSE( allocator.release( second ) );
+        ConstantBufferSlot misaligned = first;
+        misaligned._offset += 16u;
+        SW_EXPECT_FALSE( allocator.release( misaligned ) );
+        if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+            SW_EXPECT_EQUAL( 2u, capture.getCount() );
+    }
+    const ConstantBufferSlot reused = allocator.allocate( 200, bNewPage );
+    const ConstantBufferSlot fresh  = allocator.allocate( 200, bNewPage );
+    SW_EXPECT_EQUAL( second._offset, reused._offset );
+    SW_EXPECT_TRUE( fresh._offset != reused._offset );
 }
 
 SW_TEST_FILE_END()

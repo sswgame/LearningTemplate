@@ -23,6 +23,7 @@ namespace sw
      *          - `using Owner = ...;` — 칸을 받는 컴포넌트 형식.
      *          - `void initializeSlot( uint32 pageIndex, Owner* pOwner )` — 받은 칸을 기본값으로(칸을 받은 호출자 스레드에서, 잠금 밖).
      *          - `void releaseSlot( uint32 pageIndex )` — 놓은 칸이 누구의 것으로도 읽히지 않게(놓는 호출자 스레드에서, 잠금 밖).
+     *          - `Owner* _arrOwner[kSlotCount]` — 칸 주인. `initializeSlot` 이 채우고 `releaseSlot` 이 nullptr 로 비운다(`freeSlot` 이 두 번 놓기를 이것으로 거른다).
      *
      *          페이지는 한 번 만들면 옮기지도 해제하지도 않는다(저장소가 소멸할 때까지) — 컴포넌트는 자기 페이지 포인터를 들고 표 없이 찾는다.
      *          칸 받기 · 놓기는 뮤텍스 안이고(씬 로드 워커와 게임 스레드가 함께 만든다), 페이지 표는 고정 크기 + release 발행이라 `findPage` 는 잠금이 없다.
@@ -102,7 +103,10 @@ namespace sw
             return slot;
         }
 
-        /** @brief 칸을 반환합니다. 어느 스레드에서 불러도 됩니다. `kInvalidSlot` 이면 아무것도 하지 않습니다. */
+        /**
+         * @brief 칸을 반환합니다. 어느 스레드에서 불러도 됩니다. `kInvalidSlot` 이면 아무것도 하지 않습니다.
+         * @details 이미 놓은 칸(주인이 nullptr)은 단언하고 무시한다. 받아 주면 빈 칸 스택에 같은 번호가 둘 올라 다음 두 컴포넌트가 한 칸을 나눠 쓴다.
+         */
         void freeSlot( uint32 slot )
         {
             if ( slot == kInvalidSlot )
@@ -110,7 +114,12 @@ namespace sw
             TPage* pPage = findPage( slot );
             if ( pPage == nullptr )
                 return;
-            pPage->releaseSlot( slot & TPage::kSlotMask );
+            const uint32 pageIndex = slot & TPage::kSlotMask;
+            const bool   bLive     = pPage->_arrOwner[pageIndex] != nullptr;
+            SW_ASSERT( bLive && "ComponentDataPool::freeSlot: 이미 놓은 칸을 다시 놓는다(두 번 놓기)" );
+            if ( bLive == false )
+                return;
+            pPage->releaseSlot( pageIndex );
 
             ScopedLock<mutex> lock{ _mutex };
             _freeSlot.push( slot );

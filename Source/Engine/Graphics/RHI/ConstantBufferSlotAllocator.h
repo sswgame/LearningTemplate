@@ -45,6 +45,7 @@ namespace sw
         [[nodiscard]] ConstantBufferSlot allocate( uint32 sizeBytes, bool& outbNewPage );
         /**
          * @brief 칸을 돌려줍니다. 그 페이지의 칸이 모두 비면 페이지를 닫고 true 입니다(부르는 쪽이 그 번호의 RHI 버퍼를 놓는다 — 번호는 다음 새 페이지가 다시 쓴다).
+         * @details 이미 빈 칸 · 등급 경계에 맞지 않는 오프셋은 단언하고 false 다. 받아 주면 빈 칸 목록에 같은 오프셋이 둘 올라 두 할당이 한 칸을 나눠 쓴다.
          */
         [[nodiscard]] bool release( const ConstantBufferSlot& slot );
         /** @brief 열린 페이지 수입니다(백엔드 할당 수 — 측정 · 테스트). */
@@ -53,12 +54,26 @@ namespace sw
         static uint32 findSlotBytes( uint32 sizeBytes );
 
     private:
+        /** @brief 페이지 하나의 가장 많은 칸 수(가장 작은 등급)입니다. */
+        static constexpr uint32 kMaxSlotsPerPage = kPageBytes / kMinSlotBytes;
+        /** @brief 쓰임 비트 낱말 하나의 비트 수입니다. */
+        static constexpr uint32 kBitsPerMask = sizeof( uint64 ) * 8u;
+
         /** @brief 페이지 하나입니다. 닫힌 페이지는 `_slotBytes` 0 이다. */
         struct Page
         {
-            vector<uint32> _listFreeOffset; ///< 빈 칸 오프셋(뒤에서 꺼낸다)
+            vector<uint32> _listFreeOffset;                                 ///< 빈 칸 오프셋(뒤에서 꺼낸다)
+            uint64         _arrUsedMask[kMaxSlotsPerPage / kBitsPerMask]{}; ///< 칸 번호(오프셋 / 등급)마다 나가 있으면 켜진다. 두 번 돌려주기를 거른다(헤더 fan-in 상한 때문에 DynamicBitset 대신 고정 배열)
             uint32         _slotBytes{ 0 };
             uint32         _usedCount{ 0 };
+
+            bool isUsed( const uint32 slotIndex ) const { return ( _arrUsedMask[slotIndex / kBitsPerMask] & ( uint64{ 1 } << ( slotIndex % kBitsPerMask ) ) ) != 0; }
+            void markUsed( const uint32 slotIndex, const bool bUsed )
+            {
+                uint64&      word = _arrUsedMask[slotIndex / kBitsPerMask];
+                const uint64 bit  = uint64{ 1 } << ( slotIndex % kBitsPerMask );
+                word              = bUsed ? ( word | bit ) : ( word & ~bit );
+            }
         };
 
     private:
