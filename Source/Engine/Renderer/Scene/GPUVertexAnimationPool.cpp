@@ -77,18 +77,9 @@ namespace sw
         IRHIDevice* const pDevice = &phase.getDevice();
         // 테이블은 베이크하고 나면 변하지 않는다. 목록(메시마다 내용 토큰 — 주소가 아니다)이 같고 `Busy` 로 미룬 업로드가 없으면 아무것도 하지 않는다.
         const bool bUploadRetry = _uploadRetry.consumeRetry();
-        bool       bSame        = _listBuiltContentID.size() == listMesh.size();
-        for ( size_t index = 0; bSame && index < listMesh.size(); ++index )
-        {
-            bSame = listMesh[index] != nullptr && _listBuiltContentID[index] == listMesh[index]->getContentID();
-        }
-        if ( bSame && bUploadRetry == false )
+        if ( Mesh::isSameContentList( listMesh, _listBuiltContentID ) && bUploadRetry == false )
             return;
-        _listBuiltContentID.clear();
-        for ( const Mesh* pMesh : listMesh )
-        {
-            _listBuiltContentID.push_back( pMesh != nullptr ? pMesh->getContentID() : IdentityToken{} );
-        }
+        Mesh::collectContentIDs( listMesh, _listBuiltContentID );
 
         // 반납한 구간은 이번 펜스 값을 GPU 가 끝낸 뒤에야 다시 내준다(앞 프레임이 아직 읽는 구간을 덮어쓰지 않는다).
         _spans.beginUpdate( *pDevice );

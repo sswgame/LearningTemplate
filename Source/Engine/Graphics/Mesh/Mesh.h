@@ -673,6 +673,10 @@ namespace sw
          *          같은 스켈레탈 메시의 정점 팩토리를 공유하는 방식). 캐릭터마다 사본을 두지 않고 결과만 스킨 칸(`AnimationSkinSlot`)마다다.
          */
         const IdentityToken& getContentID() const { return _contentID; }
+        /** @brief @p listMesh 의 내용 토큰이 차례대로 @p listContentID 와 같으면 true 입니다. null 메시는 다르다고 본다. 풀이 메시 목록이 지난번과 같은지 이것으로 본다. */
+        static bool isSameContentList( const vector<Mesh*>& listMesh, const vector<IdentityToken>& listContentID );
+        /** @brief @p listMesh 의 내용 토큰을 차례대로 @p outListContentID 에 담습니다(앞 내용은 지운다, null 메시는 빈 토큰). */
+        static void collectContentIDs( const vector<Mesh*>& listMesh, vector<IdentityToken>& outListContentID );
 
         /**
          * @brief GPU 정점 · 인덱스 버퍼(렌더 프록시)입니다. 렌더러 · 업로드 큐가 `MeshRenderData.h` 를 include 해 업로드 · 바인딩한다.

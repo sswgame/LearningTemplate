@@ -259,6 +259,29 @@ namespace sw
 
     Mesh::~Mesh() = default;
 
+    bool Mesh::isSameContentList( const vector<Mesh*>& listMesh, const vector<IdentityToken>& listContentID )
+    {
+        // 주소가 아니라 내용 토큰을 본다 — 지워진 자리의 새 메시 · 정점을 바꾼 메시는 토큰이 다르다(토큰은 살아 있는 메시 하나의 것이다).
+        if ( listContentID.size() != listMesh.size() )
+            return false;
+        for ( size_t index = 0; index < listMesh.size(); ++index )
+        {
+            const Mesh* pMesh = listMesh[index];
+            if ( pMesh == nullptr || listContentID[index] != pMesh->_contentID )
+                return false;
+        }
+        return true;
+    }
+
+    void Mesh::collectContentIDs( const vector<Mesh*>& listMesh, vector<IdentityToken>& outListContentID )
+    {
+        outListContentID.clear();
+        for ( const Mesh* pMesh : listMesh )
+        {
+            outListContentID.push_back( pMesh != nullptr ? pMesh->_contentID : IdentityToken{} );
+        }
+    }
+
     MeshCPUView Mesh::getCPUView() const
     {
         if ( getCPUAccess() == MeshCPUAccess::Keep )

@@ -290,8 +290,6 @@ namespace sw
         static constexpr uint32 kMaxSkinSourceElements = 16u * 1024u * 1024u;
         static constexpr uint32 kMinSkinSourceElements = 4u * 1024u;
 
-        /** @brief 목록이 지난 update 와 같은지(메시마다 내용 토큰) 확인합니다. */
-        static bool isSameList( const vector<Mesh*>& listMesh, const vector<IdentityToken>& listBuiltContentID );
         /** @brief 스킨 원본 집합을 맞춥니다. 새로 들어온 원본의 구간만 올리고, 나간 원본의 구간은 미뤄 돌려받습니다. */
         void rebuildSkinSources( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh );
         /** @brief 원본의 레스트 · 차이 · 가중치를 올릴 조각으로 모읍니다(`flushSkinSourceUpload` 가 올립니다). */

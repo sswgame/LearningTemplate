@@ -100,20 +100,6 @@ namespace sw
                _skinWeight._srv != kInvalidDescriptorIndex && _skinInstance._srv != kInvalidDescriptorIndex && _skinPalette._srv != kInvalidDescriptorIndex;
     }
 
-    bool GPUMeshMorphPool::isSameList( const vector<Mesh*>& listMesh, const vector<IdentityToken>& listBuiltContentID )
-    {
-        // 주소가 아니라 내용 토큰을 본다 — 지워진 자리의 새 메시 · 정점을 바꾼 메시는 토큰이 다르다(토큰은 살아 있는 메시 하나의 것이다).
-        if ( listBuiltContentID.size() != listMesh.size() )
-            return false;
-        for ( size_t index = 0; index < listMesh.size(); ++index )
-        {
-            const Mesh* pMesh = listMesh[index];
-            if ( pMesh == nullptr || listBuiltContentID[index] != pMesh->getContentID() )
-                return false;
-        }
-        return true;
-    }
-
     void GPUMeshMorphPool::rebuildSkinSources( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh )
     {
         // 원본 = 스킨 데이터 번호. 같은 메시를 그리는 칸들은 구간 한 벌을 나눠 쓴다(`_markCount` 가 나눠 쓰는 수).
@@ -343,18 +329,14 @@ namespace sw
         // 모프 구간은 바뀐 메시만 올린다. 레스트 포즈 · 스킨 가중치는 변하지 않으므로 한 번만 올린다 — 매 프레임 올리면 이 클래스가 없애려던
         // 바로 그 비용(정점 재업로드)을 다시 치르게 된다.
         const bool bMorphChanged = updateMorphMeshes( phase, listMorphMesh, bRepack );
-        const bool bSameSkin     = isSameList( listSkinMesh, _listBuiltSkinContentID ) && listSkinSlot == _listBuiltSkinSlot && listSkinLOD == _listBuiltSkinLOD;
+        const bool bSameSkin     = Mesh::isSameContentList( listSkinMesh, _listBuiltSkinContentID ) && listSkinSlot == _listBuiltSkinSlot && listSkinLOD == _listBuiltSkinLOD;
         if ( bMorphChanged == false && bSameSkin )
             return;
 
         _listBuiltSkinSlot  = listSkinSlot;
         _listBuiltSkinLOD   = listSkinLOD;
         _bSkinLayoutChanged = SW_TRUE; // 결과 자리나 칸의 주인(세대)이 바뀐다 — 지난 벌은 이 배치의 지난 프레임이 아니다
-        _listBuiltSkinContentID.clear();
-        for ( const Mesh* pMesh : listSkinMesh )
-        {
-            _listBuiltSkinContentID.push_back( pMesh != nullptr ? pMesh->getContentID() : IdentityToken{} );
-        }
+        Mesh::collectContentIDs( listSkinMesh, _listBuiltSkinContentID );
 
         // 스킨 구간은 모프 용량 뒤에서 시작한다 — 모프 메시가 들고 나도 용량이 그대로면 스킨 인스턴스의 시작이 그대로다.
         _skinVertexBase = _morphSpans.getAllocator( 0 ).getCapacity();
