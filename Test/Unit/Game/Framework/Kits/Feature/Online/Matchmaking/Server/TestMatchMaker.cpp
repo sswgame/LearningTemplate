@@ -194,4 +194,76 @@ SW_TEST_CASE( MatchMakerTest, BackfillFillsOneTeamsOpenSlot )
     SW_EXPECT_TRUE( maker.hasTicket( 1 ) );
 }
 
+/** @brief [MatchMakerTest] 실력 차는 int32 로 빼지 않는다 — 통계를 int32 끝까지 자른 두 실력의 차가 감겨 창 안으로 들어오면 안 된다(경기 · 백필 모두) */
+SW_TEST_CASE( MatchMakerTest, ExtremeRatingsDoNotWrapIntoTheWindow )
+{
+    MatchMaker maker = makeMaker( 2, 1 );
+    SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, INT32_MAX, "eu", 0 ) ) == MatchmakingResult::Ok );
+    SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, INT32_MIN, "eu", 0 ) ) == MatchmakingResult::Ok );
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 0 }, listMatch, listTimedOut );
+    SW_EXPECT_TRUE( listMatch.empty() );
+
+    MatchBackfillRequest request;
+    request._modeID        = "duel";
+    request._region        = "eu";
+    request._matchID       = 900;
+    request._listOpenSlot  = { 1, 0 };
+    request._averageRating = INT32_MIN;
+    SW_REQUIRE_TRUE( maker.addBackfill( request ) == MatchmakingResult::Ok );
+    vector<MatchBackfilled> listBackfilled;
+    maker.processBackfills( UnixMilliseconds{ 0 }, listBackfilled );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listBackfilled.size() ); // 같은 끝 실력(2)만 들어간다
+    SW_EXPECT_EQUAL( uint64( 2 ), listBackfilled[0]._ticket._ticketID );
+}
+
+/** @brief [MatchMakerTest] 후보는 앵커에 가까운 실력 순, 거리가 같으면 오래 기다린 순이다 — 실력이 앵커 아래인 같은 실력 묶음 안에서도 오래 기다린 쪽이 먼저다 */
+SW_TEST_CASE( MatchMakerTest, CandidatesComeByRatingDistanceThenAge )
+{
+    MatchMaker maker = makeMaker( 2, 1 );
+    SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, 1500, "eu", 0 ) ) == MatchmakingResult::Ok );
+    SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, 1560, "eu", 300 ) ) == MatchmakingResult::Ok );
+    SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 5, 1440, "eu", 250 ) ) == MatchmakingResult::Ok );
+    SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 3, 1440, "eu", 200 ) ) == MatchmakingResult::Ok );
+
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 1000 }, listMatch, listTimedOut );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMatch.size() ); // 남은 2 · 5 는 실력 차 120 이 창 100 밖이다
+    SW_REQUIRE_EQUAL( size_t( 2 ), listMatch[0]._listTicket.size() );
+    SW_EXPECT_EQUAL( uint64( 1 ), listMatch[0]._listTicket[0]._ticketID );
+    SW_EXPECT_EQUAL( uint64( 3 ), listMatch[0]._listTicket[1]._ticketID );
+    SW_EXPECT_TRUE( maker.hasTicket( 2 ) && maker.hasTicket( 5 ) );
+}
+
+/** @brief [MatchMakerTest] 늦게 온 오래된 티켓이 앵커 · 백필의 앞이다 — 대기열은 넣을 때 기다린 순을 지키고 처리마다 다시 정렬하지 않는다 */
+SW_TEST_CASE( MatchMakerTest, OutOfOrderTicketsKeepTheAgeOrder )
+{
+    MatchMaker maker = makeMaker( 2, 1 );
+    SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, 1500, "us", 500 ) ) == MatchmakingResult::Ok );
+    SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, 1500, "eu", 100 ) ) == MatchmakingResult::Ok );
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 20000 }, listMatch, listTimedOut ); // 둘 다 지역 완화 뒤다
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMatch.size() );
+    SW_EXPECT_EQUAL( string( "eu" ), listMatch[0]._region ); // 앵커는 먼저 기다린 2 다
+
+    MatchMaker           backfillMaker = makeMaker( 2, 1 );
+    MatchBackfillRequest request;
+    request._modeID        = "duel";
+    request._region        = "eu";
+    request._matchID       = 900;
+    request._listOpenSlot  = { 1, 0 };
+    request._averageRating = 1500;
+    SW_REQUIRE_TRUE( backfillMaker.addBackfill( request ) == MatchmakingResult::Ok );
+    SW_REQUIRE_TRUE( backfillMaker.addTicket( makeTicket( 7, 1500, "eu", 500 ) ) == MatchmakingResult::Ok );
+    SW_REQUIRE_TRUE( backfillMaker.addTicket( makeTicket( 8, 1500, "eu", 100 ) ) == MatchmakingResult::Ok );
+    vector<MatchBackfilled> listBackfilled;
+    backfillMaker.processBackfills( UnixMilliseconds{ 1000 }, listBackfilled );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listBackfilled.size() );
+    SW_EXPECT_EQUAL( uint64( 8 ), listBackfilled[0]._ticket._ticketID );
+    SW_EXPECT_TRUE( backfillMaker.hasTicket( 7 ) );
+}
+
 SW_TEST_FILE_END()

@@ -67,11 +67,13 @@ namespace sw
         int32 computeRatingWindow( const MatchTicket& ticket, UnixMilliseconds now ) const;
 
     private:
-        [[nodiscard]] bool tryFormMatch( int32 anchorIndex, UnixMilliseconds now, vector<uint8>& inoutListUsed, MatchFormed& outMatch ) const;
+        /** @brief @p listRating 은 티켓마다 평균 실력, @p listByRating 은 (실력, 티켓 번호) 오름차순의 티켓 번호다(`process` 가 처리마다 한 번 만든다). */
+        [[nodiscard]] bool tryFormMatch( int32 anchorIndex, UnixMilliseconds now, const vector<int32>& listRating, const vector<int32>& listByRating, vector<uint8>& inoutListUsed,
+                                         MatchFormed& outMatch ) const;
         [[nodiscard]] bool partitionIntoTeams( const vector<int32>& listTicketIndex, MatchFormed& outMatch ) const;
 
     private:
-        vector<MatchTicket>          _listTicket;
+        vector<MatchTicket>          _listTicket;   ///< 늘 오래 기다린 순(넣은 시각, 같으면 티켓 id)이다. `addTicket` 이 제자리에 넣고 빼기는 순서를 지킨다
         vector<MatchBackfillRequest> _listBackfill; ///< 들어온 순서(오래된 것 먼저)이다
         MatchModeDef                 _definition;
     };
