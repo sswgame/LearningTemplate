@@ -530,8 +530,7 @@ namespace sw
                         const ComponentReference reference = computeComponentReference( pValue );
                         written                            = reference._keyHash == 0 ? ComponentHandle{} : ComponentHandle::makeOwned( reference._objectID, reference._keyHash );
                     }
-                    const uint8* pByte = reinterpret_cast<const uint8*>( &written );
-                    outListBuffer.insert( outListBuffer.end(), pByte, pByte + sizeof( ComponentHandle ) );
+                    ByteWriter{ outListBuffer }.writePod( written );
                 }
 
                 uint64 computeSavedID( const void* pValue ) const
@@ -546,9 +545,7 @@ namespace sw
                 /** @brief 기본 바이너리 처리기와 같은 형태(핸들 하나의 바이트)로 저장할 id 를 씁니다. 읽기는 기본 처리기를 그대로 씁니다. */
                 void writeBinary( const void* pValue, vector<uint8>& outListBuffer ) const
                 {
-                    const GameObjectHandle savedHandle = GameObjectHandle::fromValue( computeSavedID( pValue ) );
-                    const uint8*           pByte       = reinterpret_cast<const uint8*>( &savedHandle );
-                    outListBuffer.insert( outListBuffer.end(), pByte, pByte + sizeof( GameObjectHandle ) );
+                    ByteWriter{ outListBuffer }.writePod( GameObjectHandle::fromValue( computeSavedID( pValue ) ) );
                 }
             };
 

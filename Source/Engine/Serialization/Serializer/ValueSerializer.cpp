@@ -222,13 +222,12 @@ namespace sw
                 SerializeContext::OpaqueElementView opaque{};
                 if ( context.queryOpaqueElement( pObject, opaque ) && opaque._format == SerializeFormat::Binary )
                 {
-                    ByteOrderCodec::appendUint32( buffer, static_cast<uint32>( opaque._typeName.size() ) );
-                    const uint8* pNameBytes = reinterpret_cast<const uint8*>( opaque._typeName.data() );
-                    buffer.insert( buffer.end(), pNameBytes, pNameBytes + opaque._typeName.size() );
-                    ByteOrderCodec::appendUint32( buffer, static_cast<uint32>( opaque._byteCount ) );
-                    if ( opaque._pBytes != nullptr && opaque._byteCount > 0 )
-                        buffer.insert( buffer.end(), opaque._pBytes, opaque._pBytes + opaque._byteCount );
-                    return true;
+                    ByteWriter writer{ buffer };
+                    writer.writeString( opaque._typeName );
+                    writer.writeUint32( static_cast<uint32>( opaque._byteCount ) );
+                    if ( opaque._pBytes != nullptr )
+                        writer.writeBytes( opaque._pBytes, opaque._byteCount );
+                    return writer.hasFailed() == false;
                 }
                 const TypeInfo* pRuntimeType = ( pObject != nullptr ) ? context.getRuntimeTypeInfo( pObject ) : nullptr;
 
@@ -239,14 +238,8 @@ namespace sw
                     return true;
                 }
 
-                const utf8*  pName      = pRuntimeType->_name.c_str();
-                const uint32 nameLength = ( pName != nullptr ) ? static_cast<uint32>( pRuntimeType->_name.size() ) : 0;
-                ByteOrderCodec::appendUint32( buffer, nameLength );
-                if ( nameLength > 0 )
-                {
-                    const uint8* pNameBytes = reinterpret_cast<const uint8*>( pName );
-                    buffer.insert( buffer.end(), pNameBytes, pNameBytes + nameLength );
-                }
+                const utf8* const pName = pRuntimeType->_name.c_str();
+                ByteWriter{ buffer }.writeString( pName != nullptr ? string_view( pName, pRuntimeType->_name.size() ) : string_view{} );
 
                 return writeSizedBlock( buffer, [&]()
                 { return NestedObjectCodec::writeBinary( pObject, *pRuntimeType, buffer, context ); } );

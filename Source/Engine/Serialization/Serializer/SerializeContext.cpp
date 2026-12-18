@@ -54,8 +54,7 @@ namespace sw
             template <typename T>
             static void writeBuiltinBinary( const void* pPointer, vector<uint8>& listBuffer )
             {
-                const uint8* pByte = reinterpret_cast<const uint8*>( pPointer );
-                listBuffer.insert( listBuffer.end(), pByte, pByte + sizeof( T ) );
+                ByteWriter{ listBuffer }.writePod( *static_cast<const T*>( pPointer ) );
             }
 
             template <typename T>
