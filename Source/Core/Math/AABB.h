@@ -40,6 +40,9 @@ namespace sw
             };
         }
 
+        /** @brief 중심 @p center 에서 축마다 @p halfSize 만큼 뻗은 상자입니다(언리얼 `FBox::BuildAABB`). 볼륨 · 프로브처럼 전체 길이를 든 쪽은 반을 넘긴다. */
+        static AABB fromCenterHalfSize( const float3& center, const float3& halfSize ) noexcept { return AABB{ center - halfSize, center + halfSize }; }
+
         /** @brief min≤max 이면 유효합니다. */
         bool isValid() const noexcept { return _min._x <= _max._x && _min._y <= _max._y && _min._z <= _max._z; }
         /**

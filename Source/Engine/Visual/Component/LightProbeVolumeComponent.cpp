@@ -71,9 +71,7 @@ namespace sw
     AABB LightProbeVolumeComponent::computeRealtimeVoxelBounds() const
     {
         const float32 margin = MathUtil::max( _spacing, 0.0f ) + LightProbeVolumeComponentInternal::kVoxelMargin;
-        const float3  center = getWorldPosition();
-        const float3  half   = _extent * 0.5f + float3{ margin, margin, margin };
-        return AABB{ center - half, center + half };
+        return AABB::fromCenterHalfSize( getWorldPosition(), _extent * 0.5f + float3{ margin, margin, margin } );
     }
 
     shared_ptr<const SceneVoxelizeInput> LightProbeVolumeComponent::findRealtimeVoxelScene( uint64& outPrimitiveSetGeneration, uint64& outMeshChangeGeneration ) const
@@ -98,14 +96,13 @@ namespace sw
 
     bool LightProbeVolumeComponent::computeStreamingBounds( AABB& outBox ) const
     {
-        const float3 center = getWorldPosition();
-        outBox              = AABB{ center - _extent * 0.5f, center + _extent * 0.5f };
+        outBox = AABB::fromCenterHalfSize( getWorldPosition(), _extent * 0.5f );
         return true;
     }
 
     void LightProbeVolumeComponent::setExtent( const float3& extent )
     {
-        _extent = float3{ MathUtil::max( extent._x, 0.0f ), MathUtil::max( extent._y, 0.0f ), MathUtil::max( extent._z, 0.0f ) };
+        _extent = float3::max( extent, float3{ 0.0f, 0.0f, 0.0f } );
         onPropertyChanged( hashed_string( "_extent" ) );
     }
 
