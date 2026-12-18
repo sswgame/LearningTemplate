@@ -184,6 +184,26 @@ namespace sw
     };
 
     /**
+     * @brief 기록 때 번호를 자원으로 푸는 백엔드(GL · WebGPU · DX11 버퍼 · Vulkan UAV)의 칸 값입니다. 버퍼 칸이면 `_buffer`, 텍스처 · RW 텍스처 칸이면 `_texture` 다(둘 다 0 이면 빈 칸).
+     * @details 뷰 · 힙 핸들을 함께 드는 백엔드(DX12 · DX11 UAV)는 제 칸 형식을 둔다. 쓰지 않는 칸은 0 으로 둔다.
+     */
+    struct RHIBindlessResourceEntry
+    {
+        RHIBufferHandle  _buffer{ 0 };
+        RHITextureHandle _texture{ 0 };
+        uint32           _sliceOffset{ 0 }; ///< 상수 버퍼 페이지 구간의 오프셋(감사 R-4). 크기 0 이면 버퍼 전체
+        uint32           _sliceSize{ 0 };
+
+        /** @brief 등록표가 "이 칸이 비었는가" 를 묻는 데 씁니다. */
+        bool operator==( const RHIBindlessResourceEntry& other ) const
+        {
+            return _buffer == other._buffer && _texture == other._texture && _sliceOffset == other._sliceOffset && _sliceSize == other._sliceSize;
+        }
+        /** @brief 자원을 부술 때 이 칸을 찾는 주인입니다(`RHIBindlessRegistry::releaseBuffer` · `releaseTexture`). */
+        RHIBindlessOwner getBindlessOwner() const { return RHIBindlessOwner{ _buffer, _texture }; }
+    };
+
+    /**
      * @class RHIBindlessIndexAllocator
      * @brief 번호 공간 하나의 발급기입니다 — 돌려받은 번호부터, 없으면 다음 새 번호(상한까지)를 냅니다. 잠금은 등록표와 같이 쓰는 쪽 것이다.
      */

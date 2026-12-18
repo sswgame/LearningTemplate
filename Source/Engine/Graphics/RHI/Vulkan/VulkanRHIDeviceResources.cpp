@@ -9,6 +9,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
 #include "Engine/Graphics/RHI/RHICompiledGraphicsStages.h"
@@ -1110,7 +1111,7 @@ namespace sw
         if ( resolveAllocatedBuffer( buffer ) == nullptr )
             return kInvalidDescriptorIndex;
         UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
-        VulkanRHIDevice::UAVEntry    entry{};
+        RHIBindlessResourceEntry     entry{};
         entry._buffer                  = buffer;
         const RHIDescriptorIndex index = _uavRegistry.allocate( entry );
         if ( index == kInvalidDescriptorIndex )
@@ -1128,7 +1129,7 @@ namespace sw
         // 버퍼 UAV 와 같은 번호 공간의 텍스처 구간(RW 텍스처 배열 칸 수 미만)이다. 번호가 곧 RW 텍스처 배열(set 1 binding 3)의 원소다. 읽기 표 칸은 0(버퍼 아님) 그대로다.
         const ScopedDeferredLog      deferredLog;
         UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
-        VulkanRHIDevice::UAVEntry    entry{};
+        RHIBindlessResourceEntry     entry{};
         entry._texture                   = texture;
         VulkanRHIDevice* const   pDevice = this;
         const VkImageView        view    = pResolved->_views._imageView.get();

@@ -24,7 +24,6 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
 #include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHIStagingRing.h"
@@ -40,6 +39,7 @@
 
 namespace sw
 {
+    struct RHIBufferSlice;
     struct RHIDeviceDesc;
     struct RHIMemoryBudget;
     struct RHIMemoryHeapStats;
@@ -796,8 +796,7 @@ namespace sw
         /** @brief `recordReadbackCopy` 의 장벽 몸통입니다(TRANSFER_WRITE → HOST_READ). 되읽기 복사는 `recordReadbackCopy` 로만 기록한다. */
         static void recordHostReadBarrier( VkCommandBuffer cmd, VkBuffer readback, uint64 offset, uint64 size );
         /** @brief UAV 번호 @p index 가 든 표입니다(RW 텍스처 배열 칸 수 미만이면 텍스처 표, 아니면 버퍼 표 — `_uavRegistry` 설명). */
-        struct UAVEntry;
-        RHIBindlessRegistry<UAVEntry>& findUAVRegistry( RHIDescriptorIndex index );
+        RHIBindlessRegistry<RHIBindlessResourceEntry>& findUAVRegistry( RHIDescriptorIndex index );
 
         /**
          * @brief 텍스처를 `targetLayout` 으로 전이합니다. 확인, 배리어, 기록이 한 덩어리입니다.
@@ -1218,24 +1217,15 @@ namespace sw
         /// 읽기는 공유 락이라 서로를 막지 않습니다.
         mutable RHIBindlessMutex _bindlessMutex;
 
-        /// @brief UAV 번호 하나의 원본입니다 — 버퍼 UAV 면 `_buffer`, RW 텍스처 배열 원소(set 1 binding 3)면 `_texture`.
-        struct UAVEntry
-        {
-            RHIBufferHandle  _buffer{ 0 };
-            RHITextureHandle _texture{ 0 };
-
-            bool             operator==( const UAVEntry& other ) const { return _buffer == other._buffer && _texture == other._texture; }
-            RHIBindlessOwner getBindlessOwner() const { return RHIBindlessOwner{ _buffer, _texture }; }
-        };
         /// @brief SRV/CB 버퍼 번호 → 원본 버퍼(`_bindlessMutex` 아래). 디스크립터는 그리는 순간 슬롯 세트에 쓰므로 비운 번호도 이 프레임이 끝난 뒤 다시 낸다(`RHIBindlessReuse::AfterFence`).
         RHIBindlessRegistry<RHIBufferHandle, RHIBindlessBufferOwnerOf> _bufferRegistry;
         /**
          * @brief UAV 번호 → 원본(`_bindlessMutex` 아래). 번호 공간은 버퍼 UAV 와 RW 텍스처가 하나로 쓰되 구간을 나눈다 — RW 텍스처는 그 배열 칸 수
          *        (`kBindlessStorageImageCount`) 미만, 버퍼 UAV 는 그 위다. 한 발급기를 나누면 버퍼 UAV 가 1024 개를 넘게 살 때 텍스처 번호가 배열 밖으로 나가 등록이 줄줄이 실패했다.
-         *        표를 고르는 것은 `findUAVRegistry` 하나다.
+         *        표를 고르는 것은 `findUAVRegistry` 하나다. 칸 값은 버퍼 UAV 면 `_buffer`, RW 텍스처 배열 원소(set 1 binding 3)면 `_texture` 다(구간 칸은 0).
          */
-        RHIBindlessRegistry<UAVEntry> _uavRegistry;
-        RHIBindlessRegistry<UAVEntry> _textureUAVRegistry;
+        RHIBindlessRegistry<RHIBindlessResourceEntry> _uavRegistry;
+        RHIBindlessRegistry<RHIBindlessResourceEntry> _textureUAVRegistry;
         /**
          * @brief 기록 경로가 버퍼 번호로 읽는 원본 버퍼 핸들입니다(SRV/CB 와 UAV 각각, 번호마다 한 칸 · 크기 고정).
          * @details 바인딩마다 `_bindlessMutex` 읽기 락과 등록표 · 상수 버퍼 크기 해시 맵을 거치던 것을 걷어 낸 자리다(DX12 `BindlessReadSlot` 과 같은 모양).

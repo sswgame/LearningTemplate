@@ -1205,7 +1205,7 @@ namespace sw
         return table.isLive( index );
     }
 
-    WebGPUBindlessEntry WebGPURHIDevice::findBindless( const WebGPUBindlessTable& table, RHIDescriptorIndex index ) const
+    RHIBindlessResourceEntry WebGPURHIDevice::findBindless( const WebGPUBindlessTable& table, RHIDescriptorIndex index ) const
     {
         ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return table.get( index );

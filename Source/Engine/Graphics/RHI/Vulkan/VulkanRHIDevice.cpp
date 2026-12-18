@@ -44,6 +44,7 @@
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIStaticSamplerDesc.h"
@@ -4319,10 +4320,10 @@ namespace sw
         } );
         _storageRingMirror.flushSlot( slot, [this, slot]( RHIDescriptorIndex index )
         {
-            const UAVEntry* const            pEntry     = _textureUAVRegistry.find( index ); // RW 텍스처 배열 원소만 온다
-            const VulkanTextureRecord* const pTexture   = pEntry != nullptr && pEntry->_texture != nullptr ? resolveTexture( pEntry->_texture ) : nullptr;
-            const VkDescriptorSet            textureSet = getTextureSet( slot );
-            const bool                       bNoView    = pTexture == nullptr || pTexture->_views._imageView.get() == VK_NULL_HANDLE;
+            const RHIBindlessResourceEntry* const pEntry     = _textureUAVRegistry.find( index ); // RW 텍스처 배열 원소만 온다
+            const VulkanTextureRecord* const      pTexture   = pEntry != nullptr && pEntry->_texture != nullptr ? resolveTexture( pEntry->_texture ) : nullptr;
+            const VkDescriptorSet                 textureSet = getTextureSet( slot );
+            const bool                            bNoView    = pTexture == nullptr || pTexture->_views._imageView.get() == VK_NULL_HANDLE;
             if ( bNoView || textureSet == VK_NULL_HANDLE )
                 return; // 놓인 RW 원소는 쓰지 않는다 — PARTIALLY_BOUND 라 동적으로 쓰지 않는 원소는 무효여도 된다
             VkDescriptorImageInfo imageInfo{};
@@ -4526,7 +4527,7 @@ namespace sw
         } );
     }
 
-    RHIBindlessRegistry<VulkanRHIDevice::UAVEntry>& VulkanRHIDevice::findUAVRegistry( RHIDescriptorIndex index )
+    RHIBindlessRegistry<RHIBindlessResourceEntry>& VulkanRHIDevice::findUAVRegistry( RHIDescriptorIndex index )
     {
         return index < kBindlessStorageImageCount ? _textureUAVRegistry : _uavRegistry;
     }

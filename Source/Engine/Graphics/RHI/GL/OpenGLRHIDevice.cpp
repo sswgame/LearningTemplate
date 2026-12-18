@@ -361,13 +361,13 @@ namespace sw
         return _bufferRegistry.isLive( index );
     }
 
-    OpenGLRHIDevice::BindlessResourceRecord OpenGLRHIDevice::findBindlessBuffer( RHIBufferSRVIndex index ) const
+    RHIBindlessResourceEntry OpenGLRHIDevice::findBindlessBuffer( RHIBufferSRVIndex index ) const
     {
         ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _bufferRegistry.get( index );
     }
 
-    OpenGLRHIDevice::BindlessResourceRecord OpenGLRHIDevice::findBindlessUAV( RHIUnorderedAccessIndex index ) const
+    RHIBindlessResourceEntry OpenGLRHIDevice::findBindlessUAV( RHIUnorderedAccessIndex index ) const
     {
         ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _uavRegistry.get( index );

@@ -1052,14 +1052,14 @@ namespace sw
     RHITextureSRVIndex WebGPURHIDevice::registerBindlessTextureNative( RHITextureHandle texture )
     {
         UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHITextureSRVIndex{ _textureTable.allocate( WebGPUBindlessEntry{ 0, texture } ) };
+        return RHITextureSRVIndex{ _textureTable.allocate( RHIBindlessResourceEntry{ 0, texture } ) };
     }
 
     bool WebGPURHIDevice::rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
     {
         // 바인드 그룹은 기록 때 번호를 뷰로 풀어 그 뷰로 캐시한다(`WebGPUBindGroupCache` — 번호 키가 아니다). 등록표 값만 바꾸면 다음 그룹이 새 뷰를 쓴다.
         UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _textureTable.rebind( index, WebGPUBindlessEntry{ 0, texture } );
+        return _textureTable.rebind( index, RHIBindlessResourceEntry{ 0, texture } );
     }
 
     RHITextureSRVIndex WebGPURHIDevice::reserveBindlessTextureIndexNative()
@@ -1071,7 +1071,7 @@ namespace sw
     bool WebGPURHIDevice::activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
     {
         UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return _textureTable.assign( index, WebGPUBindlessEntry{ 0, texture }, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽의 것이다
+        return _textureTable.assign( index, RHIBindlessResourceEntry{ 0, texture }, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽의 것이다
     }
 
     bool WebGPURHIDevice::unregisterBindlessTextureNative( RHITextureSRVIndex index )
@@ -1085,12 +1085,12 @@ namespace sw
         if ( findBuffer( buffer ) == nullptr )
             return kInvalidDescriptorIndex;
         UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHIBufferSRVIndex{ _bufferTable.allocate( WebGPUBindlessEntry{ buffer } ) };
+        return RHIBufferSRVIndex{ _bufferTable.allocate( RHIBindlessResourceEntry{ buffer } ) };
     }
 
     RHIBufferSRVIndex WebGPURHIDevice::registerBindlessBufferSRVNative( const RHIBufferSlice& slice )
     {
-        WebGPUBindlessEntry entry{};
+        RHIBindlessResourceEntry entry{};
         entry._buffer      = slice._buffer;
         entry._sliceOffset = slice._offset;
         entry._sliceSize   = slice._size;
@@ -1109,13 +1109,13 @@ namespace sw
         if ( findBuffer( buffer ) == nullptr )
             return kInvalidDescriptorIndex;
         UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHIUnorderedAccessIndex{ _uavTable.allocate( WebGPUBindlessEntry{ buffer } ) };
+        return RHIUnorderedAccessIndex{ _uavTable.allocate( RHIBindlessResourceEntry{ buffer } ) };
     }
 
     RHIUnorderedAccessIndex WebGPURHIDevice::registerBindlessTextureUAVNative( RHITextureHandle texture )
     {
         UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHIUnorderedAccessIndex{ _uavTable.allocate( WebGPUBindlessEntry{ 0, texture } ) };
+        return RHIUnorderedAccessIndex{ _uavTable.allocate( RHIBindlessResourceEntry{ 0, texture } ) };
     }
 
     bool WebGPURHIDevice::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )

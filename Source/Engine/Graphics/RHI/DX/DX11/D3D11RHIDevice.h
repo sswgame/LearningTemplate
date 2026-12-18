@@ -26,7 +26,6 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
 #include "Engine/Graphics/RHI/RHISwapChainDesc.h"
@@ -42,6 +41,7 @@
 
 namespace sw
 {
+    struct RHIBufferSlice;
     struct RHIDeviceDesc;
     struct RHIMemoryBudget;
     struct RHIReleasedResource;
@@ -659,17 +659,8 @@ namespace sw
             RHIBindlessOwner getBindlessOwner() const { return RHIBindlessOwner{ _sourceBuffer, _sourceTexture }; }
         };
         /// @brief 세 번호 공간(`RHIBindlessRegistry`, `_bindlessMutex` 아래). DX11 은 번호를 기록 때 뷰로 풀므로 비운 번호는 바로 다시 쓴다(`RHIBindlessReuse::Immediately`).
-        /// @brief 버퍼 번호 하나입니다 — 버퍼와, 상수 버퍼 페이지 구간이면 그 오프셋 · 크기(크기 0 이면 버퍼 전체).
-        struct BufferEntry
-        {
-            RHIBufferHandle _buffer{ 0 };
-            uint32          _sliceOffset{ 0 };
-            uint32          _sliceSize{ 0 };
-
-            bool             operator==( const BufferEntry& other ) const { return _buffer == other._buffer && _sliceOffset == other._sliceOffset && _sliceSize == other._sliceSize; }
-            RHIBindlessOwner getBindlessOwner() const { return RHIBindlessOwner{ _buffer, 0 }; }
-        };
-        RHIBindlessRegistry<BufferEntry>                                 _bufferRegistry;
+        ///        버퍼 칸은 버퍼와, 상수 버퍼 페이지 구간이면 그 오프셋 · 크기다(`_texture` 는 늘 0).
+        RHIBindlessRegistry<RHIBindlessResourceEntry>                    _bufferRegistry;
         RHIBindlessRegistry<RHITextureHandle, RHIBindlessTextureOwnerOf> _textureRegistry;
         RHIBindlessRegistry<UAVEntry>                                    _uavRegistry;
 
