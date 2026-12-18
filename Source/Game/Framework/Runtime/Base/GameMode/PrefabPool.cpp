@@ -11,8 +11,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-
 #include <algorithm>
 
 namespace sw
@@ -83,13 +81,12 @@ namespace sw
         }
         else
         {
-            AssetManager* pAssetManager = game::findSubsystem<AssetManager>();
-            if ( pAssetManager == nullptr || _prefabPath.empty() )
+            if ( manager.findAssetManager() == nullptr || _prefabPath.empty() )
             {
                 SW_LOG_ERROR_ID( "PrefabPool.PrefabPoolCannotSpawn", "Prefab pool '%#' cannot spawn - %#", _prefabPath, _prefabPath.empty() ? "no prefab path" : "no asset manager" );
                 return nullptr;
             }
-            pObject = pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, _prefabPath, _lifetime, pInstanceName );
+            pObject = PrefabCache::spawnInScene( manager, _prefabPath, _lifetime, pInstanceName );
         }
         if ( pObject == nullptr )
             return nullptr;

@@ -7,7 +7,6 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Object/GameObject/DerivedKey.h"
@@ -46,9 +45,8 @@ namespace sw
                     GameObject* pObject = manager.createGameObject( hashed_string( "AIController" ) );
                     return pObject != nullptr ? pObject->addComponent<AIControllerComponent>() : nullptr;
                 }
-                AssetManager*          pAssetManager = game::findSubsystem<AssetManager>();
-                GameObject*            pObject       = pAssetManager != nullptr ? pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, prefabPath, SpawnLifetime::Derived, "AIController" ) : nullptr;
-                AIControllerComponent* pAI           = pObject != nullptr ? pObject->getComponent<AIControllerComponent>() : nullptr;
+                GameObject*            pObject = PrefabCache::spawnInScene( manager, prefabPath, SpawnLifetime::Derived, "AIController" );
+                AIControllerComponent* pAI     = pObject != nullptr ? pObject->getComponent<AIControllerComponent>() : nullptr;
                 if ( pAI == nullptr )
                 {
                     const utf8* pPawnName = pawn.getOwner() != nullptr ? pawn.getOwner()->getName().c_str() : "?";

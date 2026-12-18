@@ -6,7 +6,6 @@
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -119,8 +118,7 @@ namespace sw
                 GameObjectManager* pManager = &manager;
                 manager.executeOrDeferPostTick( [pManager, prefab, position]()
                 {
-                    AssetManager*   pAssetManager = game::findSubsystem<AssetManager>();
-                    GameObject*     pSpawned      = pAssetManager != nullptr ? pAssetManager->getAssetCache<PrefabCache>().spawn( pManager, prefab, SpawnLifetime::Persistent ) : nullptr;
+                    GameObject*     pSpawned      = PrefabCache::spawnInScene( *pManager, prefab, SpawnLifetime::Persistent );
                     SceneComponent* pSpawnedScene = pSpawned != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
                     if ( pSpawnedScene != nullptr )
                         pSpawnedScene->setWorldPosition( position );

@@ -6,7 +6,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Graphics/Material/Material.h"
@@ -23,7 +22,6 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -191,10 +189,9 @@ namespace sw
 
     GameObjectHandle VoxelWorldViewComponent::spawnChunk( GameObjectManager& manager, const VoxelGameModeComponent& director, int32 chunkX, int32 chunkZ )
     {
-        AssetManager* const pAssets = game::findSubsystem<AssetManager>();
-        if ( _bPrefabInvalid == SW_TRUE || pAssets == nullptr )
+        if ( _bPrefabInvalid == SW_TRUE )
             return GameObjectHandle{};
-        GameObject* const          pObject = pAssets->getAssetCache<PrefabCache>().spawn( &manager, _chunkPrefab.path(), SpawnLifetime::Derived, "VoxelChunk" );
+        GameObject* const          pObject = PrefabCache::spawnInScene( manager, _chunkPrefab.path(), SpawnLifetime::Derived, "VoxelChunk" );
         VoxelChunkComponent* const pChunk  = pObject != nullptr ? pObject->getComponent<VoxelChunkComponent>() : nullptr;
         MeshComponent* const       pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
         if ( pChunk == nullptr || pMesh == nullptr )

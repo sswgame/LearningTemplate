@@ -9,7 +9,6 @@
 #include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Character/Hit/MeleeHit.h"
 #include "Engine/Character/PoseModifier/PoseModifierComponent.h"
@@ -1277,10 +1276,9 @@ namespace sw
 
     GameObjectHandle ShooterPlayerComponent::spawnBodyObject( GameObjectManager& manager, const utf8* pName ) const
     {
-        AssetManager* const pAssets = game::findSubsystem<AssetManager>();
-        if ( pAssets == nullptr || _bodyPrefab.empty() )
+        if ( _bodyPrefab.empty() )
             return GameObjectHandle{};
-        GameObject* const pBody = pAssets->getAssetCache<PrefabCache>().spawn( &manager, _bodyPrefab, SpawnLifetime::Derived, pName );
+        GameObject* const pBody = PrefabCache::spawnInScene( manager, _bodyPrefab, SpawnLifetime::Derived, pName );
         if ( pBody != nullptr && pBody->getComponent<ShooterAvatarComponent>() != nullptr )
             return pBody->getHandle();
         SW_LOG_ERROR_ID( "ShooterPlayer.BodyPrefabNoShooterAvatarComponent", "[Shooter] body prefab '%#' has no ShooterAvatarComponent - the player has no visible body", _bodyPrefab.c_str() );

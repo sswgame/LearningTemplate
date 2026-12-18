@@ -7,7 +7,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -21,7 +20,6 @@
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/Component/CreatureTownGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -314,8 +312,7 @@ namespace sw
 
     GameObjectHandle CreatureTownViewComponent::spawnView( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const float2& center ) const
     {
-        AssetManager* const pAssets = game::findSubsystem<AssetManager>();
-        GameObject* const   pView   = pAssets != nullptr && prefab.empty() == false ? pAssets->getAssetCache<PrefabCache>().spawn( &manager, prefab, SpawnLifetime::Derived, "CreatureTownView" ) : nullptr;
+        GameObject* const pView = prefab.empty() == false ? PrefabCache::spawnInScene( manager, prefab, SpawnLifetime::Derived, "CreatureTownView" ) : nullptr;
         if ( pView == nullptr )
             return GameObjectHandle{}; // 읽지 못한 까닭은 프리팹 캐시가 남겼다
         SceneComponent* const pRoot = pView->getComponent<SceneComponent>();

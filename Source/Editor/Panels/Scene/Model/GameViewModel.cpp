@@ -103,8 +103,8 @@ namespace sw::editor
 
     RHITextureHandle GameViewModel::findDevOverlayTexture()
     {
-        AssetManager* const    pAssets  = editor::findSubsystem<AssetManager>();
-        const Texture2D* const pTexture = pAssets != nullptr ? pAssets->getAssetCache<TextureCache>().find( CanvasFrameData::kDevOverlayTargetPath ) : nullptr;
+        const TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( editor::findSubsystem<AssetManager>() );
+        const Texture2D* const    pTexture  = pTextures != nullptr ? pTextures->find( CanvasFrameData::kDevOverlayTargetPath ) : nullptr;
         return pTexture != nullptr && pTexture->isRHIValid() ? pTexture->getHandle() : RHITextureHandle{ 0 };
     }
 

@@ -237,8 +237,7 @@ namespace sw
             /** @brief 소켓 부품 프리팹 @p asset 을 파생 오브젝트로 스폰하고 @p material 을 입힙니다(비면 프리팹의 것). 에셋 서비스가 없거나 못 스폰하면 nullptr 입니다. */
             static GameObject* spawnSocketPrefab( GameObjectManager& manager, const hashed_string& asset, const hashed_string& material, const hashed_string& partName )
             {
-                AssetManager* const pAssetManager = game::findSubsystem<AssetManager>();
-                GameObject* const   pObject       = pAssetManager != nullptr ? pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, asset.view(), SpawnLifetime::Derived, partName.c_str() ) : nullptr;
+                GameObject* const pObject = PrefabCache::spawnInScene( manager, asset.view(), SpawnLifetime::Derived, partName.c_str() );
                 // 같은 메시를 머티리얼만 달리한 변형(`material` · `<MaterialVariant>`)이다.
                 if ( pObject != nullptr && material.empty() == false )
                 {

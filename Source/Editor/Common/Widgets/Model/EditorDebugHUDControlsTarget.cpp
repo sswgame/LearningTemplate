@@ -13,11 +13,9 @@ namespace sw::editor
     {
         outState._listSection.clear();
         outState._listCornerName.clear();
-        const DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
-        outState._bAvailable          = pHUD != nullptr;
-        if ( pHUD == nullptr )
+        gatherToggle( outState );
+        if ( outState._bAvailable == false )
             return;
-        outState._bShown     = pHUD->isShown();
         outState._corner     = static_cast<int32>( DebugHUDSubsystem::getCorner() );
         outState._opacity    = DebugHUDSubsystem::getOpacity();
         outState._minOpacity = DebugHUDSubsystem::kMinOpacity;
@@ -35,6 +33,13 @@ namespace sw::editor
             if ( pSection->isUserSection() )
                 outState._listSection.push_back( EditorDebugHUDSectionRow{ pSection->_pName, pSection->_pTitle, DebugHUDSubsystem::isSectionShown( *pSection ) } );
         }
+    }
+
+    void EditorDebugHUDControls::gatherToggle( EditorDebugHUDControlsState& outState )
+    {
+        const DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
+        outState._bAvailable          = pHUD != nullptr;
+        outState._bShown              = pHUD != nullptr && pHUD->isShown();
     }
 
     void EditorDebugHUDControls::setShown( bool bShown )

@@ -818,8 +818,7 @@ namespace sw
         const uint32  columns    = ( gv_stressTestCharacterColumns > 0 ) ? static_cast<uint32>( gv_stressTestCharacterColumns ) : characterCount;
         const float32 origin     = -0.5f * static_cast<float32>( MathUtil::min( columns, characterCount ) - 1 ) * _settings._characterSpacing;
         const string  prefabPath = gv_stressTestCharacterPrefab.get();
-        AssetManager* pAssets    = prefabPath.empty() ? nullptr : game::findSubsystem<AssetManager>();
-        if ( prefabPath.empty() == false && pAssets == nullptr )
+        if ( prefabPath.empty() == false && pObjects->findAssetManager() == nullptr )
         {
             SW_LOG_ERROR_ID( "StressTestScene.CharacterPrefabNoAssets", "[Bench] Character prefab '%#' cannot be spawned - there is no asset manager", prefabPath );
             return;
@@ -832,9 +831,9 @@ namespace sw
             const uint32 column   = index % columns;
             const uint32 row      = index / columns;
             const float3 position = float3{ origin + static_cast<float32>( column ) * _settings._characterSpacing, 0.0f, static_cast<float32>( row ) * _settings._characterSpacing };
-            if ( pAssets != nullptr )
+            if ( prefabPath.empty() == false )
             {
-                GameObject*            pSpawned = pAssets->getAssetCache<PrefabCache>().spawn( pObjects, prefabPath, SpawnLifetime::Persistent, nameBuilder.c_str() );
+                GameObject*            pSpawned = PrefabCache::spawnInScene( *pObjects, prefabPath, SpawnLifetime::Persistent, nameBuilder.c_str() );
                 SkeletalMeshComponent* pBody    = pSpawned != nullptr ? pSpawned->getComponent<SkeletalMeshComponent>() : nullptr;
                 if ( pBody == nullptr )
                 {

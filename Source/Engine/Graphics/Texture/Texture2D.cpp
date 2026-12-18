@@ -33,8 +33,8 @@ namespace sw
             {
                 if ( engine::isEveryEngineSubsystemBound() == false )
                     return {};
-                const AssetManager* const pAssets = engine::findSubsystem<AssetManager>();
-                return pAssets != nullptr ? pAssets->getAssetCache<TextureCache>().getFormatVariantSuffix() : string{};
+                const TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
+                return pTextures != nullptr ? pTextures->getFormatVariantSuffix() : string{};
             }
         };
     } // namespace

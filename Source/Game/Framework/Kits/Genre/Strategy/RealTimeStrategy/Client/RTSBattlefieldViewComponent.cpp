@@ -5,7 +5,6 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
@@ -19,7 +18,6 @@
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Client/RTSUnitViewComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/RTSGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -188,8 +186,7 @@ namespace sw
 
     void RTSBattlefieldViewComponent::spawnCliffs( GameObjectManager& manager, const RTSSimulation& world )
     {
-        _bCliffsSpawned             = SW_TRUE;
-        AssetManager* const pAssets = game::findSubsystem<AssetManager>();
+        _bCliffsSpawned = SW_TRUE;
         // 절벽은 타일마다 바위 하나다(바위는 늘이면 모양이 망가져 줄을 상자 하나로 잇지 않는다). 고르기 · 요는 타일 자리의 해시다.
         const int32 width  = world.getGrid().getWidth();
         const int32 height = world.getGrid().getHeight();
@@ -199,14 +196,14 @@ namespace sw
             {
                 if ( world.isTerrainBlocked( x, y ) == false )
                     continue;
-                if ( _listCliffPrefab.empty() || pAssets == nullptr )
+                if ( _listCliffPrefab.empty() )
                 {
                     SW_LOG_ERROR_ID( "RTSBattlefieldView.CliffPrefabsEmpty", "RTSBattlefieldViewComponent: the map has blocked terrain but _listCliffPrefab is empty - the scene must give at least one cliff prefab" );
                     return;
                 }
                 const uint32      hash   = DeterministicRandom32::step( DeterministicRandom32::step( static_cast<uint32>( y * width + x ) + 1u ) );
                 const string&     prefab = _listCliffPrefab[hash % static_cast<uint32>( _listCliffPrefab.size() )].path();
-                GameObject* const pCliff = pAssets->getAssetCache<PrefabCache>().spawn( &manager, prefab, SpawnLifetime::Derived, "RTSCliff" );
+                GameObject* const pCliff = PrefabCache::spawnInScene( manager, prefab, SpawnLifetime::Derived, "RTSCliff" );
                 SceneComponent*   pRoot  = pCliff != nullptr ? pCliff->getComponent<SceneComponent>() : nullptr;
                 if ( pCliff != nullptr )
                     _listCliff.push_back( pCliff->getHandle() );

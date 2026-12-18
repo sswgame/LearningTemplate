@@ -23,8 +23,8 @@ namespace sw::editor
     void EditorDebugHUDControls::drawMasterToggle( const utf8* pMark )
     {
         EditorDebugHUDControlsState state;
-        gather( state );
-        const bool bShown = state._bAvailable && state._bShown;
+        gatherToggle( state );
+        const bool bShown = state._bShown;
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( state._bAvailable == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##debugHUD", bShown, SW_EDITOR_ICON( "Chart" ),

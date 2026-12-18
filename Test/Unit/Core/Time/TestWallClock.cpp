@@ -25,8 +25,8 @@ SW_TEST_CASE( WallClockTest, ReturnsUnixMilliseconds )
 SW_TEST_CASE( WallClockTest, LocalCalendarTextIsZeroPadded )
 {
     const sw::LocalCalendarTime calendar{ 2026, 1, 5, 3, 4, 5 };
-    sw::utf8                    arrFileName[sw::LocalCalendarTime::kFileNameTextLength + 1];
-    sw::utf8                    arrDisplay[sw::LocalCalendarTime::kDisplayTextLength + 1];
+    utf8                        arrFileName[sw::LocalCalendarTime::kFileNameTextLength + 1];
+    utf8                        arrDisplay[sw::LocalCalendarTime::kDisplayTextLength + 1];
     calendar.writeFileNameText( arrFileName );
     calendar.writeDisplayText( arrDisplay );
     SW_EXPECT_EQUAL( sw::string_view( arrFileName ), sw::string_view( "20260105-030405" ) );

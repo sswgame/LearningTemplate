@@ -3,7 +3,6 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -14,7 +13,6 @@
 
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Base/Presentation/IAbilityCueSink.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
 namespace sw
@@ -36,9 +34,8 @@ namespace sw
             {
                 if ( cueDef._prefab.empty() == false )
                 {
-                    AssetManager*   pAssetManager = game::findSubsystem<AssetManager>();
-                    GameObject*     pSpawned      = pAssetManager != nullptr ? pAssetManager->getAssetCache<PrefabCache>().spawn( &sceneManager, cueDef._prefab.view(), SpawnLifetime::Derived ) : nullptr;
-                    SceneComponent* pScene        = pSpawned != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
+                    GameObject*     pSpawned = PrefabCache::spawnInScene( sceneManager, cueDef._prefab.view(), SpawnLifetime::Derived );
+                    SceneComponent* pScene   = pSpawned != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
                     if ( pScene != nullptr )
                         pScene->setWorldPosition( position );
                     else // 같은 큐가 맞을 때마다 나므로 한 번만 남긴다(데이터 결함이라 첫 줄로 충분하다)

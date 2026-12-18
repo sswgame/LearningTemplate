@@ -8,7 +8,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -22,7 +21,6 @@
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Component/ParkGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -331,10 +329,9 @@ namespace sw
 
     GameObject* ParkViewComponent::spawnView( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName )
     {
-        AssetManager* const pAssetManager = game::findSubsystem<AssetManager>();
-        if ( pAssetManager == nullptr || prefab.empty() )
+        if ( prefab.empty() )
             return nullptr;
-        GameObject* const pObject = pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, prefab.path(), SpawnLifetime::Derived, pName );
+        GameObject* const pObject = PrefabCache::spawnInScene( manager, prefab.path(), SpawnLifetime::Derived, pName );
         if ( pObject == nullptr )
             return nullptr;
         pObject->setAlwaysLoaded( true ); // 하위 레벨로 얹은 공원의 모습이다 — 스트리밍하는 바탕 씬의 셀이 삼키지 않는다(하위 레벨 앵커와 같다)

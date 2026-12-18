@@ -4,7 +4,6 @@
 
 #include "Core/Log/LogOnce.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
@@ -19,7 +18,6 @@
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Client/CityWalkerViewComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -318,8 +316,7 @@ namespace sw
 
     GameObject* CityViewComponent::spawnView( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName )
     {
-        AssetManager* const pAssets = game::findSubsystem<AssetManager>();
-        return pAssets != nullptr ? pAssets->getAssetCache<PrefabCache>().spawn( &manager, prefab.path(), SpawnLifetime::Derived, pName ) : nullptr;
+        return PrefabCache::spawnInScene( manager, prefab.path(), SpawnLifetime::Derived, pName );
     }
 
     // ------------------------------------------------------------------------------

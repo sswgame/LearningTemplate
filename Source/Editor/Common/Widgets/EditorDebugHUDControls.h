@@ -55,6 +55,8 @@ namespace sw::editor
 
         /** @brief HUD 서브시스템과 섹션 등록표에서 그릴 값을 채웁니다. HUD 가 없으면 `_bAvailable` 만 false 로 둔다. */
         static void gather( EditorDebugHUDControlsState& outState );
+        /** @brief `_bAvailable` · `_bShown` 만 채웁니다. 툴바 단추는 프레임마다 그려지므로 섹션 등록표를 잠그고 복사하는 `gather` 를 부르지 않는다. */
+        static void gatherToggle( EditorDebugHUDControlsState& outState );
         static void setShown( bool bShown );
         /** @brief 섹션 켜짐을 바꿉니다. 그 사이 등록이 풀렸거나 HUD 가 없으면 false 입니다. */
         [[nodiscard]] static bool setSectionShown( const utf8* pName, bool bShown );

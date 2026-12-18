@@ -7,7 +7,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Config/IGameAutoplayQuery.h"
 #include "Engine/Object/GameObject/DerivedKey.h"
@@ -388,10 +387,9 @@ namespace sw
 
     GameObject* GameModeComponent::spawnPrefab( GameObjectManager& manager, string_view prefabPath, DerivedKey key, const utf8* pName )
     {
-        AssetManager* pAssetManager = game::findSubsystem<AssetManager>();
-        if ( pAssetManager == nullptr || prefabPath.empty() )
+        if ( prefabPath.empty() )
             return nullptr;
-        GameObject* pObject = pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, prefabPath, SpawnLifetime::Derived, pName );
+        GameObject* pObject = PrefabCache::spawnInScene( manager, prefabPath, SpawnLifetime::Derived, pName );
         if ( pObject != nullptr )
             trackSpawned( *pObject, key );
         return pObject;

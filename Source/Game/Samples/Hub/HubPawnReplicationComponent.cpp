@@ -8,7 +8,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -894,11 +893,10 @@ namespace sw
 
     GameObject* HubPawnReplicationComponent::spawnPawnObject( GameObjectManager& manager, const utf8* pName, const float3& localPosition ) const
     {
-        AssetManager* const pAssetManager = game::findSubsystem<AssetManager>();
-        GameObject* const   pObject       = pAssetManager != nullptr ? pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, _pawnPrefab.path(), SpawnLifetime::Derived, pName ) : nullptr;
-        const GameObject*   pLocal        = manager.resolveGameObject( _localPawn );
-        SceneComponent*     pRoot         = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
-        PawnComponent*      pPawn         = pObject != nullptr ? pObject->getComponent<PawnComponent>() : nullptr;
+        GameObject* const pObject = PrefabCache::spawnInScene( manager, _pawnPrefab.path(), SpawnLifetime::Derived, pName );
+        const GameObject* pLocal  = manager.resolveGameObject( _localPawn );
+        SceneComponent*   pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+        PawnComponent*    pPawn   = pObject != nullptr ? pObject->getComponent<PawnComponent>() : nullptr;
         // 튜닝은 씬의 플레이어 몸 하나가 원본이다 — 서버의 폰 · 남의 모습이 클라이언트가 예측하는 몸과 다른 걸음 · 캡슐을 갖지 않는다.
         CharacterMovementComponent*         pMovement         = pObject != nullptr ? pObject->getComponent<CharacterMovementComponent>() : nullptr;
         CharacterControllerComponent*       pController       = pObject != nullptr ? pObject->getComponent<CharacterControllerComponent>() : nullptr;

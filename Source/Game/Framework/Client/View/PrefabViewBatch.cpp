@@ -2,15 +2,12 @@
 
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Visual/Component/MeshComponent.h"
-
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -33,9 +30,8 @@ namespace sw
         MeshComponent* pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
         if ( pObject == nullptr )
         {
-            AssetManager* const pAssets = game::findSubsystem<AssetManager>();
-            pObject                     = pAssets != nullptr && prefab.empty() == false ? pAssets->getAssetCache<PrefabCache>().spawn( &manager, prefab, SpawnLifetime::Derived, "RuleView" ) : nullptr;
-            pMesh                       = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
+            pObject = prefab.empty() == false ? PrefabCache::spawnInScene( manager, prefab, SpawnLifetime::Derived, "RuleView" ) : nullptr;
+            pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
             if ( pMesh == nullptr )
             {
                 SW_LOG_ERROR_ID( "PrefabViewBatch.PrefabUnusable", "View prefab '%#' could not be spawned or has no mesh on its root object - its views are not shown", prefab.c_str() );

@@ -4,7 +4,6 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -18,7 +17,6 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmSoilComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 
 namespace sw
@@ -175,10 +173,9 @@ namespace sw
 
     GameObject* FarmFieldViewComponent::spawnTile( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName )
     {
-        AssetManager* const pAssetManager = game::findSubsystem<AssetManager>();
-        if ( pAssetManager == nullptr || prefab.empty() )
+        if ( prefab.empty() )
             return nullptr;
-        GameObject* const pObject = pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, prefab.path(), SpawnLifetime::Derived, pName );
+        GameObject* const pObject = PrefabCache::spawnInScene( manager, prefab.path(), SpawnLifetime::Derived, pName );
         if ( pObject != nullptr )
             _listTileObject.push_back( pObject->getHandle() );
         return pObject;

@@ -7,7 +7,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -20,7 +19,6 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmPlotGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -180,8 +178,7 @@ namespace sw
 
     GameObjectHandle FarmPlotViewComponent::spawnTile( GameObjectManager& manager, const float3& center, uint8 look )
     {
-        AssetManager* const pAssets = game::findSubsystem<AssetManager>();
-        GameObject* const   pView   = pAssets != nullptr && _tilePrefab.empty() == false ? pAssets->getAssetCache<PrefabCache>().spawn( &manager, _tilePrefab, SpawnLifetime::Derived, "FarmPlotTile" ) : nullptr;
+        GameObject* const pView = _tilePrefab.empty() == false ? PrefabCache::spawnInScene( manager, _tilePrefab, SpawnLifetime::Derived, "FarmPlotTile" ) : nullptr;
         if ( pView == nullptr )
             return GameObjectHandle{}; // 읽지 못한 까닭은 프리팹 캐시가 남겼다
         MeshComponent* const pMesh = pView->getComponent<MeshComponent>();
