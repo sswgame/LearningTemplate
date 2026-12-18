@@ -13,6 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"
+#include "Unit/Engine/Graphics/Shader/Binding/ShaderTestReflection.h"
 
 SW_TEST_FILE_BEGIN( TestShaderBindingValidatorIssue )
 
@@ -27,33 +28,10 @@ namespace
         static constexpr const utf8* kViolationLogID = "ShaderBindingValidator.ContractViolated";
         static constexpr RHIBackend  kArrFormat[]    = { RHIBackend::DirectX11, RHIBackend::DirectX12, RHIBackend::Vulkan, RHIBackend::OpenGL };
 
-        /** @brief 손으로 적는 리플렉션 라벨을 종류로 바꿉니다(리플렉터가 내던 옛 글자 그대로 — 테스트 표를 읽기 쉽게 둔다). */
-        static ShaderBindingKind toKind( string_view label )
-        {
-            if ( label == "Texture" )
-                return ShaderBindingKind::Texture;
-            if ( label == "Sampler" )
-                return ShaderBindingKind::Sampler;
-            if ( label == "ConstantBuffer" )
-                return ShaderBindingKind::ConstantBuffer;
-            if ( label == "StructuredBuffer" || label == "StorageBuffer" )
-                return ShaderBindingKind::StructuredBuffer;
-            if ( label == "UAV" || label == "RWStructuredBuffer" )
-                return ShaderBindingKind::RwStructuredBuffer;
-            if ( label == "RWTexture" )
-                return ShaderBindingKind::RwTexture;
-            return ShaderBindingKind::Unknown;
-        }
-
+        /** @brief 라벨 @p pType 의 리소스를 더합니다. 이 파일의 배열 크기 기본값은 0 이다. */
         static void addResource( ShaderReflectionData& reflection, const utf8* pName, const utf8* pType, uint32 space, uint32 bindPoint, uint32 bindCount = 0 )
         {
-            ShaderReflectedBinding resource{};
-            resource._name          = pName;
-            resource._kind          = toKind( pType );
-            resource._registerSpace = space;
-            resource._bindPoint     = bindPoint;
-            resource._bindCount     = bindCount;
-            reflection._listResource.push_back( resource );
+            test::ShaderTestReflection::addResource( reflection, pName, test::ShaderTestReflection::toKind( pType ), space, bindPoint, bindCount );
         }
 
         /** @brief 리소스 하나만 있는 리플렉션의 위반 수입니다. */

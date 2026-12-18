@@ -38,23 +38,10 @@ namespace
             return string( builder.view() );
         }
 
-        /** @brief 씬 오브젝트 글 @p listSceneObject 를 차례로 담은 씬입니다. */
-        static string makeScene( const utf8* pName, std::initializer_list<string_view> listSceneObject )
-        {
-            StringBuilder<constant::buffer::kMax4096> builder;
-            builder.append( "<entities>" );
-            for ( const string_view sceneObject : listSceneObject )
-            {
-                builder.append( sceneObject );
-            }
-            builder.append( "</entities>" );
-            return test::makeMinimalSceneXML( pName, builder.view() );
-        }
-
         /** @brief 하위 레벨로 넣을 씬 — Box(파일 id 1)와 Box 에 붙은 Lid(2). 바깥 씬의 씬 오브젝트 1 과 id 가 같다. */
         static string makeShopScene()
         {
-            return makeScene( "Shop", { makeSceneObject( "1", "Box", "0,1,0" ), makeSceneObject( "2", "Lid", "0,2,0", "_attachOwner=\"Box\" _attachOwnerID=\"1\" _attachComponent=\"#0000000000000001\"" ) } );
+            return test::makeSceneObjectsXML( "Shop", { makeSceneObject( "1", "Box", "0,1,0" ), makeSceneObject( "2", "Lid", "0,2,0", "_attachOwner=\"Box\" _attachOwnerID=\"1\" _attachComponent=\"#0000000000000001\"" ) } );
         }
 
         /** @brief 바깥 씬 — 씬 오브젝트 1 하나(Ground). */

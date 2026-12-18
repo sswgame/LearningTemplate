@@ -43,16 +43,6 @@ namespace
          */
         static void writeScene( const test::ScopedScratchDomain& domain, uint32 mergeMaxInstanceCount = 0 )
         {
-            StringBuilder<constant::buffer::kMax4096> scene;
-            scene.append( "<entities>" );
-            for ( const string& sceneObject : { makeMesh( "1", "Rock1", "Cube", "2,0,2", "1,1,1", "true" ), makeMesh( "2", "Rock2", "Cube", "5,0,5", "1,1,1", "true" ),
-                                                makeMesh( "3", "Lamp", "Cube", "15,0,5", "1,1,1", "false" ), makeMesh( "4", "Ghost", "Cube", "16,0,5", "1,1,1", "true", "false" ),
-                                                makeMesh( "5", "Barrel", "Sphere", "25,0,5", "2,2,2", "true" ),
-                                                makeMesh( "6", "Ground", "Cube", "1,0,1", "1,1,1", "true", "true", " _bAlwaysLoaded=\"true\"" ) } )
-            {
-                scene.append( sceneObject );
-            }
-            scene.append( "</entities>" );
             StringBuilder<constant::buffer::kMax64> mergeAttribute;
             mergeAttribute.appendFormat( "_hlodMergeMaxInstanceCount=\"%#\"", mergeMaxInstanceCount );
             test::SceneSettingsFixture settings{};
@@ -62,7 +52,13 @@ namespace
             settings._cellSize                     = 10;
             settings._loadingRadius                = 10;
             settings._extraAttributes              = mergeAttribute.view();
-            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlod.scene.xml" ), test::makeMinimalSceneXML( "HLODCook", scene.view(), settings ) ).has_value() );
+            const string scene                     = test::makeSceneObjectsXML( "HLODCook",
+                                                                                { makeMesh( "1", "Rock1", "Cube", "2,0,2", "1,1,1", "true" ), makeMesh( "2", "Rock2", "Cube", "5,0,5", "1,1,1", "true" ),
+                                                                                  makeMesh( "3", "Lamp", "Cube", "15,0,5", "1,1,1", "false" ), makeMesh( "4", "Ghost", "Cube", "16,0,5", "1,1,1", "true", "false" ),
+                                                                                  makeMesh( "5", "Barrel", "Sphere", "25,0,5", "2,2,2", "true" ),
+                                                                                  makeMesh( "6", "Ground", "Cube", "1,0,1", "1,1,1", "true", "true", " _bAlwaysLoaded=\"true\"" ) },
+                                                                                settings );
+            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlod.scene.xml" ), scene ).has_value() );
         }
 
         /** @brief @p object 의 합친 대리(부품을 가진 인스턴스 메시)입니다. 없으면 nullptr 입니다. */

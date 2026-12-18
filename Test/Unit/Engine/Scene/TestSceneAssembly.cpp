@@ -45,16 +45,9 @@ namespace
         /** @brief 씬 오브젝트 글 @p listSceneObject 를 차례로 담은 씬입니다. */
         static string makeScene( const utf8* pName, std::initializer_list<string_view> listSceneObject, const utf8* pLayers = "", const utf8* pRootExtra = "" )
         {
-            StringBuilder<constant::buffer::kMax4096> builder;
-            builder.append( "<entities>" );
-            for ( const string_view sceneObject : listSceneObject )
-            {
-                builder.append( sceneObject );
-            }
-            builder.append( "</entities>" );
             test::SceneSettingsFixture settings{};
             settings._extraChildren = pLayers;
-            return test::makeMinimalSceneXML( pName, builder.view(), settings, pRootExtra );
+            return test::makeSceneObjectsXML( pName, listSceneObject, settings, pRootExtra );
         }
 
         /** @brief 부모(1) 와 부모에 붙은 자식(2) 을 가진 내부 씬입니다. */
