@@ -4,7 +4,6 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h"
 
 #include "Engine/Base/CommandletRegistration.h"
@@ -42,14 +41,14 @@ SW_TEST_CASE( AutomationPerBackendTest, ParentOpensModulesFromShadowCopies )
  */
 SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchNamesRecordAndEachBackendValue )
 {
-    const sw::vector<sw::string> listSame{ "frame 300 Nile.Month = 3", "frame 300 Nile.Money = 120" };
+    const sw::vector<sw::AutomationRecord> listSame{ { 300, "Nile.Month", "3" }, { 300, "Nile.Money", "120" } };
     SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
                                                                         {"dx11", listSame},
                                                                         {  "vk", listSame}
     } )
                         .empty() );
 
-    const sw::vector<sw::string> listDifferent{ "frame 300 Nile.Month = 3", "frame 300 Nile.Money = 118" };
+    const sw::vector<sw::AutomationRecord> listDifferent{ { 300, "Nile.Month", "3" }, { 300, "Nile.Money", "118" } };
     const sw::vector<sw::string> listMismatch =
         sw::AutomationPerBackend::findRecordMismatches( {
             {"dx11",      listSame},
@@ -67,14 +66,14 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchNamesRecordAndEachBackendV
 SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchReportsMissingAndRenamedLines )
 {
     SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
-                                                                        { "dx12", { "frame 1 A = 1" } }
+                                                                        { "dx12", { { 1, "A", "1" } } }
     } )
                         .empty() );
 
     const sw::vector<sw::string> listMismatch =
         sw::AutomationPerBackend::findRecordMismatches( {
-            {"dx11", { "frame 1 A = 1", "frame 2 B = 2" }},
-            {  "gl",                  { "frame 1 C = 1" }}
+            {"dx11", { { 1, "A", "1" }, { 2, "B", "2" } }},
+            {  "gl",                     { { 1, "C", "1" } }}
     } );
     SW_EXPECT_EQUAL( size_t{ 2 }, listMismatch.size() );
     if ( listMismatch.size() == 2 )
@@ -85,29 +84,23 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchReportsMissingAndRenamedLi
 }
 
 /**
- * @brief [AutomationPerBackendTest] 측정 기록(`[measured]`)은 값이 달라도 어긋남이 아니고, 결정 기록과 측정 기록이 빠진 백엔드는 그대로 어긋남이다
+ * @brief [AutomationPerBackendTest] 측정 기록(`measured` 칸)은 값이 달라도 어긋남이 아니고, 결정 기록과 측정 기록이 빠진 백엔드는 그대로 어긋남이다
  */
 SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchSkipsMeasuredValues )
 {
-    const auto measured = []( const char* pValue )
-    {
-        sw::string line( "frame 60 Save.CaptureMs" );
-        line.append( sw::AutomationWatchRegistration::kMeasuredRecordTag );
-        line.append( " = " );
-        line.append( pValue );
-        return line;
-    };
+    const auto measured = []( const char* pValue ) { return sw::AutomationRecord{ 60, "Save.CaptureMs", pValue, true }; };
+    const sw::AutomationRecord month{ 60, "Nile.Month", "3" };
     SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
-                                                                        {"dx11", { measured( "1.25" ), "frame 60 Nile.Month = 3" }},
-                                                                        {  "vk", { measured( "0.75" ), "frame 60 Nile.Month = 3" }}
+                                                                        {"dx11", { measured( "1.25" ), month }},
+                                                                        {  "vk", { measured( "0.75" ), month }}
     } )
                         .empty() );
 
     const sw::vector<sw::string> listMismatch =
         sw::AutomationPerBackend::findRecordMismatches( {
-            {"dx11", { measured( "1.25" ), "frame 60 Nile.Month = 3" }},
-            {  "vk", { measured( "0.75" ), "frame 60 Nile.Month = 4" }},
-            {  "gl",                     { "frame 60 Nile.Month = 3" }}
+            {"dx11", { measured( "1.25" ), month }},
+            {  "vk", { measured( "0.75" ), { 60, "Nile.Month", "4" } }},
+            {  "gl",                                         { month }}
     } );
     SW_EXPECT_EQUAL( size_t{ 2 }, listMismatch.size() ); // #1 은 gl 에 측정 줄 대신 결정 줄이 있다, #2 는 vk 의 결정 값이 다르다
 }

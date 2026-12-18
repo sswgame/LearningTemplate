@@ -109,12 +109,8 @@ class ChildProcess:
         return read_stage_runs(entry)[0].report or {}
 
     def records(self) -> dict[str, float]:
-        """시나리오의 `<Record watch>` 값들(보고의 `records[]` — `frame N <감시 값> = <수>`). 감시 값 이름 → 마지막 값."""
-        values = {}
-        for line in self.scenario_report().get(ReportKey.records, []):
-            head, _, value = line.rpartition(" = ")
-            values[head.split(" ", 2)[2]] = float(value)
-        return values
+        """시나리오의 `<Record watch>` 값들(보고의 `records[]` — `{frame, watch, value, measured}`). 감시 값 이름 → 마지막 값."""
+        return {record[ReportKey.watch]: float(record[ReportKey.value]) for record in self.scenario_report().get(ReportKey.records, [])}
 
     def scenario_problems(self) -> list[str]:
         """시나리오로 띄운 프로세스가 통과하지 않은 까닭(통과면 빈 목록)."""

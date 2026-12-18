@@ -120,7 +120,7 @@ namespace sw
         AutomationSceneWatchFunction _pSceneFunction{}; ///< 씬을 도는 감시 값(인자 없음, 수) — 레지스트리가 순회 열쇠를 넘긴다
         /// 벽시계 감시 값의 활동 수(`_bWallClock` 만). nullptr 은 진척을 낼 수 없는 바깥 일이다 — 그 대기는 시한만 본다(등록 자리에 까닭을 적는다)
         AutomationWatchActivityFunction _pActivityFunction{ nullptr };
-        /// 측정값(시간 · 메모리)이라 실행마다 · 백엔드마다 다르다. `<Record>` 줄에 `kMeasuredRecordTag` 가 붙고 백엔드 비교(`findRecordMismatches`)에서 빠진다.
+        /// 측정값(시간 · 메모리)이라 실행마다 · 백엔드마다 다르다. `<Record>` 의 `measured` 칸이 참이고 백엔드 비교(`findRecordMismatches`)는 이름만 본다.
         bool _bMeasured{ false };
         /// 값이 무엇을 따라 바뀌는가 — 등록 매크로가 꼭 받는 인자라 기본값이 없다(`AutomationReadSource`)
         AutomationReadSource         _source;
@@ -130,8 +130,6 @@ namespace sw
         bool _bRenderStableOrder{ false };
 
         static constexpr const utf8* kEntryKind = "Automation watch";
-        /** @brief 측정 감시 값의 기록 줄에서 이름 뒤, ` = ` 앞에 붙는 표지입니다(`frame 300 Save.CaptureMs [measured] = 1.2`). */
-        static constexpr const utf8* kMeasuredRecordTag = " [measured]";
 
         /** @brief 씬 감시 값 항목입니다(`SW_AUTOMATION_WATCH`). 등록 매크로마다 위치 인자 열두 개를 적지 않게 종류마다 생성 함수를 둔다. */
         static constexpr AutomationWatchRegistration makeWatch( const utf8* pName, const utf8* pTooltip, AutomationWatchFunction pFunction, AutomationReadSource source )

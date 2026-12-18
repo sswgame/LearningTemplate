@@ -21,6 +21,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
+
 namespace sw
 {
     class AutomationScenario;
@@ -57,11 +59,11 @@ namespace sw
         string                 _userDataRoot{};                        ///< 부모의 사용자 데이터 뿌리(`AutomationUserDataRoot::resolve`) — 비지 않으면 자식마다 제 실행 뿌리의 `userdata` 를 건다. 비면(사람이 OS 폴더를 고름) 환경을 그대로 물려준다
     };
 
-    /** @struct AutomationBackendRecords @brief 한 시나리오를 한 백엔드에서 돌린 기록 줄(자식 보고의 `records[]`, 적은 순서)입니다. */
+    /** @struct AutomationBackendRecords @brief 한 시나리오를 한 백엔드에서 돌린 기록(자식 보고의 `records[]`, 적은 순서)입니다. */
     struct AutomationBackendRecords
     {
-        string         _backend{};
-        vector<string> _listRecordLine{};
+        string                   _backend{};
+        vector<AutomationRecord> _listRecord{};
     };
 
     /** @struct AutomationStageFailure @brief 한 백엔드에서 진 단계 하나의 판정(자식 단계 보고의 `name` · `failure`)입니다 — 부모 요약(`foldFailures`)의 재료입니다. */
@@ -114,7 +116,7 @@ namespace sw
 
         /**
          * @brief 같은 시나리오의 백엔드별 기록(@p listRecords)을 순번마다 견주어, 다른 순번마다 한 줄을 돌려줍니다(모두 같거나 백엔드가 하나면 빈 목록).
-         * @details 줄 모양: `record #2 'frame 300 Nile.Money': dx11=120 dx12=120 vk=118 gl=120`. 이름(` = ` 앞)이 다른 백엔드는 줄 전체를, 그 순번이 없는 백엔드는 `(none)` 을 적는다.
+         * @details 줄 모양: `record #2 'frame 300 Nile.Money': dx11=120 dx12=120 vk=118 gl=120`. 이름(프레임 · 감시 값)이 다른 백엔드는 `'frame N 이름 = 값'` 을, 그 순번이 없는 백엔드는 `(none)` 을 적는다.
          */
         static vector<string> findRecordMismatches( const vector<AutomationBackendRecords>& listRecords );
 

@@ -1355,7 +1355,7 @@ namespace sw
         report._pListUnhandledLog    = &_evaluator.getUnhandledLogs();
         report._pListAllowedLog      = &_evaluator.getAllowedLogIDs();
         report._pListMetric          = &_evaluator.getMetricLines();
-        report._pListRecord          = &_evaluator.getRecordLines();
+        report._pListRecord          = &_evaluator.getRecords();
         // 실행 환경 — 이 보고만으로 어디서 어떻게 돌았고 어떻게 다시 돌리는지 알게 한다.
         const string   backendName    = findBackendName();
         const string   lastStep       = describeRunPosition();

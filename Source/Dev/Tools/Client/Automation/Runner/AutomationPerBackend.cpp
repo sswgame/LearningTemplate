@@ -154,25 +154,26 @@ namespace sw
 
             static bool isSkip( int32 exitCode ) { return exitCode == getAutomationExitStatus( AutomationResult::Skipped ) || exitCode == kRHIUnusableHereExitCode; }
 
-            /** @brief 기록 줄(`frame 300 Nile.Month = 3`)의 이름 · 값 경계(마지막 ` = `)입니다. 없으면 npos — 줄 전체가 이름이다. */
-            static size_t      findRecordValueSeparator( string_view line ) { return line.rfind( " = " ); }
-            static string_view getRecordLabel( string_view line ) { return line.substr( 0, findRecordValueSeparator( line ) ); }
-            static string_view getRecordValue( string_view line )
+            /** @brief 두 기록의 이름(프레임 · 감시 값)이 같은지입니다. */
+            static bool isSameRecordName( const AutomationRecord& lhs, const AutomationRecord& rhs ) { return lhs._frame == rhs._frame && lhs._watch == rhs._watch; }
+
+            /** @brief `records[]` 의 객체 하나를 읽습니다. 칸이 빠졌거나 형식이 다르면 false 다(옛 앱의 글 줄 포함). */
+            [[nodiscard]] static bool readRecord( const JSONValue& value, AutomationRecord& outRecord )
             {
-                const size_t separator = findRecordValueSeparator( line );
-                return separator == string_view::npos ? line : line.substr( separator + 3 );
+                return value.isObject() && value.readMember( AutomationReportKey::kFrame, Requirement::Required, outRecord._frame ) &&
+                       value.readMember( AutomationReportKey::kWatch, Requirement::Required, outRecord._watch ) &&
+                       value.readMember( AutomationReportKey::kValue, Requirement::Required, outRecord._value ) &&
+                       value.readMember( AutomationReportKey::kMeasured, Requirement::Required, outRecord._bMeasured );
             }
-            /** @brief 측정 감시 값의 기록 줄(이름 끝에 `kMeasuredRecordTag`)인지입니다. */
-            static bool isMeasuredRecord( string_view line ) { return StringUtil::endsWith( getRecordLabel( line ), AutomationWatchRegistration::kMeasuredRecordTag ); }
 
             /** @brief 단계 보고 하나(테스트 보고 공통 형식, 종류 Scenario)의 판정 · 기록입니다(`readStageReport`). */
             struct StageReportResult
             {
-                string         _name{};
-                string         _kind{}; ///< 실패 종류 이름(통과 · 건너뜀이면 빈 글)
-                string         _reason{};
-                vector<string> _listRecordLine{}; ///< 항목의 `records[]`(적은 순서)
-                int32          _exitCode{ 0 };
+                string                   _name{};
+                string                   _kind{}; ///< 실패 종류 이름(통과 · 건너뜀이면 빈 글)
+                string                   _reason{};
+                vector<AutomationRecord> _listRecord{}; ///< 항목의 `records[]`(적은 순서)
+                int32                    _exitCode{ 0 };
             };
 
             /**
@@ -203,9 +204,11 @@ namespace sw
                 runResult._name     = item.get( AutomationReportKey::kName ).asString();
                 runResult._kind     = item.get( AutomationReportKey::kFailureKind ).asString();
                 runResult._reason   = item.get( AutomationReportKey::kReason ).asString();
+                runResult._listRecord.resize( records.size() );
                 for ( size_t i = 0; i < records.size(); ++i )
                 {
-                    runResult._listRecordLine.push_back( records.at( i ).asString() );
+                    if ( readRecord( records.at( i ), runResult._listRecord[i] ) == false )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "a records[] entry is not { frame, watch, value, measured } (an older app wrote it - run it again)", reportPath.str() } );
                 }
                 return runResult;
             }
@@ -319,7 +322,7 @@ namespace sw
                         }
                         if ( stageReport->_exitCode != 0 )
                             continue;
-                        AutomationBackendRecords records{ child._backend, stageReport->_listRecordLine };
+                        AutomationBackendRecords records{ child._backend, stageReport->_listRecord };
                         auto                     it = std::find_if( listScenarioRecords.begin(), listScenarioRecords.end(), [&]( const auto& entry )
                                             { return entry.first == listPath[stage]; } );
                         if ( it == listScenarioRecords.end() )
@@ -602,53 +605,54 @@ namespace sw
         vector<string> listMismatch;
         if ( listRecords.size() < 2 )
             return listMismatch;
-        size_t lineCount = 0;
+        size_t recordCount = 0;
         for ( const AutomationBackendRecords& records : listRecords )
         {
-            lineCount = MathUtil::max( lineCount, records._listRecordLine.size() );
+            recordCount = MathUtil::max( recordCount, records._listRecord.size() );
         }
-        for ( size_t lineIndex = 0; lineIndex < lineCount; ++lineIndex )
+        for ( size_t recordIndex = 0; recordIndex < recordCount; ++recordIndex )
         {
-            const auto lineAt = [lineIndex]( const AutomationBackendRecords& records ) -> optional<string_view>
+            const auto recordAt = [recordIndex]( const AutomationBackendRecords& records ) -> const AutomationRecord*
             {
-                return lineIndex < records._listRecordLine.size() ? optional<string_view>{ records._listRecordLine[lineIndex] } : nullopt;
+                return recordIndex < records._listRecord.size() ? &records._listRecord[recordIndex] : nullptr;
             };
-            const optional<string_view> firstLine = lineAt( listRecords.front() );
+            const AutomationRecord* const pFirst = recordAt( listRecords.front() );
             if ( std::all_of( listRecords.begin(), listRecords.end(), [&]( const AutomationBackendRecords& records )
-            { return lineAt( records ) == firstLine; } ) )
+            {
+                const AutomationRecord* const pRecord = recordAt( records );
+                return pRecord == pFirst || ( pRecord != nullptr && pFirst != nullptr && *pRecord == *pFirst );
+            } ) )
                 continue;
             // 측정값은 이름만 견준다. 값은 백엔드마다 달라도 보고 · 이력에는 그대로 남는다
-            const bool bSameMeasuredLabel = firstLine.has_value() && Internal::isMeasuredRecord( *firstLine ) &&
-                                            std::all_of( listRecords.begin(), listRecords.end(), [&]( const AutomationBackendRecords& records )
+            const bool bSameMeasuredName = pFirst != nullptr && pFirst->_bMeasured &&
+                                           std::all_of( listRecords.begin(), listRecords.end(), [&]( const AutomationBackendRecords& records )
             {
-                const optional<string_view> line = lineAt( records );
-                return line.has_value() && Internal::getRecordLabel( *line ) == Internal::getRecordLabel( *firstLine );
+                const AutomationRecord* const pRecord = recordAt( records );
+                return pRecord != nullptr && pRecord->_bMeasured && Internal::isSameRecordName( *pRecord, *pFirst );
             } );
-            if ( bSameMeasuredLabel )
+            if ( bSameMeasuredName )
                 continue;
             // 이름은 그 순번이 있는 첫 백엔드의 것이다 — 다른 백엔드의 값은 이름이 같을 때만 값으로 적는다.
-            string_view label{};
+            const AutomationRecord* pNamed = nullptr;
             for ( const AutomationBackendRecords& records : listRecords )
             {
-                const optional<string_view> line = lineAt( records );
-                if ( line.has_value() )
-                {
-                    label = Internal::getRecordLabel( *line );
+                pNamed = recordAt( records );
+                if ( pNamed != nullptr )
                     break;
-                }
             }
+            SW_ASSERT( pNamed != nullptr ); // 이 순번은 어느 백엔드엔가 있다(recordCount)
             StringBuilder<constant::buffer::kMax256> message;
-            message.appendFormat( "record #%# '%#':", static_cast<uint64>( lineIndex + 1 ), label );
+            message.appendFormat( "record #%# 'frame %# %#':", static_cast<uint64>( recordIndex + 1 ), pNamed->_frame, pNamed->_watch );
             for ( const AutomationBackendRecords& records : listRecords )
             {
-                const optional<string_view> line = lineAt( records );
+                const AutomationRecord* const pRecord = recordAt( records );
                 message.appendFormat( " %#=", records._backend );
-                if ( line.has_value() == false )
+                if ( pRecord == nullptr )
                     message.append( "(none)" );
-                else if ( Internal::getRecordLabel( *line ) == label )
-                    message.append( Internal::getRecordValue( *line ) );
+                else if ( Internal::isSameRecordName( *pRecord, *pNamed ) )
+                    message.append( pRecord->_value );
                 else
-                    message.appendFormat( "'%#'", *line );
+                    message.appendFormat( "'frame %# %# = %#'", pRecord->_frame, pRecord->_watch, pRecord->_value );
             }
             listMismatch.emplace_back( message.view() );
         }

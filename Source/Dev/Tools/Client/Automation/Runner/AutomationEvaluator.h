@@ -16,6 +16,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogCapture.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
 
 #include "Engine/Automation/Watch/AutomationWatchValue.h"
 
@@ -104,8 +105,6 @@ namespace sw
          * @param kind 이 줄의 실패 종류 — 첫 줄의 종류가 통과로 끝맺은 판정의 종류가 된다(`getFirstFailureKind`). 단계 문맥의 `recordFailure` 는 단언이다
          */
         void addFailure( const AutomationStep& step, string_view message, AutomationFailureKind kind = AutomationFailureKind::Assertion );
-        /** @brief 감시 값 값 한 줄을 보고의 `records` 에 남깁니다(`<Record>`). */
-        void addRecordLine( string line );
 
         /** @brief `<ExpectVisited>` 가 보는 감시 값마다 이번 프레임 값을 읽어 바뀌었으면 적습니다(씬 틱 뒤, 단계 전). */
         void sampleWatches( IAutomationStepContext& context );
@@ -161,8 +160,8 @@ namespace sw
         const vector<string>& getAllowedLogIDs() const { return _listAllowedLogID; }
         /** @brief 이미지 비교 줄들입니다(`park.ppm vs golden 'park' (dx12): 0.4% differing`). */
         const vector<string>& getMetricLines() const { return _listMetricLine; }
-        /** @brief 기록 값 줄들입니다(`frame 300 Scene.TransformHash = 12345` — 백엔드끼리 같아야 한다). */
-        const vector<string>& getRecordLines() const { return _listRecordLine; }
+        /** @brief 기록 값들입니다(`<Record>` — 측정값이 아니면 백엔드끼리 같아야 한다). */
+        const vector<AutomationRecord>& getRecords() const { return _listRecord; }
         /** @brief 시작 때 읽은 판정 정책(`Config/Dev/DevConfig.json:_goldenImage`)입니다. 못 읽었으면 그 이유입니다 — `<AdvanceSimulation>` 의 그리는 끝 프레임 수도 여기서 읽는다. */
         const expected<AutomationGoldenPolicy>& getGoldenPolicy() const { return _goldenPolicy; }
 
@@ -242,7 +241,7 @@ namespace sw
         vector<string>                    _listUnhandledLog;                                     ///< 로그 게이트가 처리하지 않았다고 본 줄(`[Warning] [호출자] (id=…) 본문`)
         vector<string>                    _listAllowedLogID;                                     ///< 이 실행에서 허용 항목이 맞은 로그 id
         vector<string>                    _listMetricLine;                                       ///< 보고에 적는 지표 값
-        vector<string>                    _listRecordLine;                                       ///< 보고에 적는 기록 값(결정성 대조)
+        vector<AutomationRecord>          _listRecord;                                           ///< 보고에 적는 기록 값(결정성 대조)
         vector<WatchHistory>              _listWatch;                                            ///< `<ExpectVisited>` 가 보는 감시 값 이력
         /// `<Store as="이름">` 이 남긴 감시 값(끝의 0 을 정리한 글). 경계(플레이 · 백엔드 교체 · 모듈 리로드)를 넘긴 뒤 `sameAs` · `differsFrom` 이 비교한다 — 판정은 엔진 쪽이라 리로드 · 교체를 넘어 남고, 시나리오가 시작할 때 비운다
         AutomationTextStore _stored;

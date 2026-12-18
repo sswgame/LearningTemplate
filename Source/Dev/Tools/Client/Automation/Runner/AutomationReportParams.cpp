@@ -138,7 +138,23 @@ namespace sw
         writeAutomationReportList( writer, AutomationReportKey::kUnhandledLogs, params._pListUnhandledLog );
         writeAutomationReportList( writer, AutomationReportKey::kAllowedLogs, params._pListAllowedLog );
         writeAutomationReportList( writer, AutomationReportKey::kMetrics, params._pListMetric );
-        writeAutomationReportList( writer, AutomationReportKey::kRecords, params._pListRecord );
+        writer.key( AutomationReportKey::kRecords );
+        writer.beginArray();
+        for ( size_t index = 0; params._pListRecord != nullptr && index < params._pListRecord->size(); ++index )
+        {
+            const AutomationRecord& record = ( *params._pListRecord )[index];
+            writer.beginObject();
+            writer.key( AutomationReportKey::kFrame );
+            writer.valueUint( record._frame );
+            writer.key( AutomationReportKey::kWatch );
+            writer.valueString( record._watch );
+            writer.key( AutomationReportKey::kValue );
+            writer.valueString( record._value );
+            writer.key( AutomationReportKey::kMeasured );
+            writer.valueBool( record._bMeasured );
+            writer.endObject();
+        }
+        writer.endArray();
     }
 
     void AutomationReportParams::write( const AbsolutePath& reportPath ) const

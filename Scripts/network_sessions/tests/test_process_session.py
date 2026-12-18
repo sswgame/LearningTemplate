@@ -148,7 +148,8 @@ class MultiProcessSessionTest(unittest.TestCase):
             child = group.start("child", [sys.executable, "-c", "raise SystemExit(10)"], stdin=False)
             child.report_path = group.out_dir / "child.report.json"
             child.report_path.write_text(json.dumps(make_scenario_report({"name": "child", "result": "Failed", "startedAtUnixMs": 1,
-                                                                          "records": ["frame 3 Hub.PawnFloorX = -1.4305115e-06", "frame 4 Object.X(Player) = 2"],
+                                                                          "records": [{"frame": 3, "watch": "Hub.PawnFloorX", "value": "-1.4305115e-06", "measured": False},
+                                                                                      {"frame": 4, "watch": "Object.X(Player)", "value": "2", "measured": False}],
                                                                           "failureKind": "WatchMismatch", "reason": "why", "step": "step 4",
                                                                           "unhandledLogs": ["[Warning] (id=A.Lost) lost"]})), encoding="utf-8")
             child.wait(30)
