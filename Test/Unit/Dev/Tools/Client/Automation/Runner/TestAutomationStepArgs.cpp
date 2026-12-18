@@ -91,4 +91,31 @@ SW_TEST_CASE( AutomationStepArgsTest, NumberComparisonReadsTheExpectedValueAsDou
     SW_EXPECT_FALSE( matches( "equals", 0.2 ) );
 }
 
+/**
+ * @brief [AutomationStepArgsTest] 감시 값 단계의 비교는 표의 속성 하나로 정한다. 검사와 실행이 이 종류로 가른다
+ * @details 변이: 표의 차례가 `WatchRule` 과 어긋나면 `isOneOf` 가 다른 종류로 읽히고, 둘을 적은 단계를 받으면 실행이 앞쪽 하나만 본다.
+ */
+SW_TEST_CASE( AutomationStepArgsTest, WatchComparisonIsExactlyOneTableAttribute )
+{
+    using Rule      = AutomationStepArgsUtil::WatchRule;
+    const auto find = []( std::initializer_list<AutomationAttribute> listRule )
+    {
+        AutomationStep step{};
+        step._kind = "Expect";
+        step._listAttribute.push_back( AutomationAttribute{ "watch", "Test.Value" } );
+        for ( const AutomationAttribute& attribute : listRule )
+        {
+            step._listAttribute.push_back( attribute );
+        }
+        const expected<AutomationStepArgsUtil::WatchComparison> found = AutomationStepArgsUtil::findWatchComparison( step );
+        return found.has_value() ? optional<pair<Rule, string>>{ pair<Rule, string>{ found->_rule, *found->_pOperand } } : nullopt;
+    };
+    SW_EXPECT_TRUE( ( find( { AutomationAttribute{ "isOneOf", "A,B" } } ) == pair<Rule, string>{ Rule::IsOneOf, "A,B" } ) );
+    SW_EXPECT_TRUE( ( find( { AutomationAttribute{ "increaseBy", "3" }, AutomationAttribute{ "increaseFrom", "frames" } } ) == pair<Rule, string>{ Rule::IncreaseBy, "3" } ) );
+    SW_EXPECT_FALSE( find( {} ).has_value() );
+    SW_EXPECT_FALSE( find( { AutomationAttribute{ "is", "A" }, AutomationAttribute{ "equals", "1" } } ).has_value() );
+    SW_EXPECT_TRUE( AutomationStepArgsUtil::isTextComparison( Rule::SameAs ) );
+    SW_EXPECT_FALSE( AutomationStepArgsUtil::isTextComparison( Rule::OppositeOf ) );
+}
+
 SW_TEST_FILE_END()

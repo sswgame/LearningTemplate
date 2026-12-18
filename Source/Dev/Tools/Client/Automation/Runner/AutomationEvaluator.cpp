@@ -184,143 +184,160 @@ namespace sw
         outMatched = false;
         if ( readWatchValue( context, step, value, outMessage ) == false )
             return false;
+        using Rule                                           = Internal::WatchRule;
+        const expected<Internal::WatchComparison> comparison = Internal::findWatchComparison( step );
+        if ( comparison.has_value() == false )
+        {
+            outMessage = toString( comparison.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+            return false;
+        }
         const string                             valueText = Internal::makeValueText( value );
         const string                             subject   = outMessage;
+        const string&                            operand   = *comparison->_pOperand;
         bool                                     bOk       = true;
         string                                   rule;
         StringBuilder<constant::buffer::kMax256> text;
-        const bool                               bNumberRule = step.findAttribute( "is" ) == nullptr && step.findAttribute( "isAsset" ) == nullptr && step.findAttribute( "isOneOf" ) == nullptr &&
-                                 step.findAttribute( "sameAs" ) == nullptr && step.findAttribute( "differsFrom" ) == nullptr;
-        if ( bNumberRule && value._bText )
+        if ( Internal::isTextComparison( comparison->_rule ) == false && value._bText )
         {
             text.appendFormat( "%# is text ('%#') - compare it with is=\"…\"", subject, value._text );
             outMessage = string( text.view() );
             return false;
         }
-        const string* pSameAs      = step.findAttribute( "sameAs" );
-        const string* pDiffersFrom = step.findAttribute( "differsFrom" );
-        if ( pSameAs != nullptr || pDiffersFrom != nullptr )
+        switch ( comparison->_rule )
         {
-            // 기억한 값과는 글 그대로 비교한다 — 64 비트 해시 같은 값이 수 비교(float32)에서 뭉개지지 않는다.
-            const string& name    = pSameAs != nullptr ? *pSameAs : *pDiffersFrom;
-            const string* pStored = _stored.find( name );
-            if ( pStored == nullptr )
+            case Rule::SameAs:
+            case Rule::DiffersFrom:
             {
-                text.appendFormat( "%#: nothing was stored as '%#' (add <Store as=\"%#\"> before this step)", subject, name, name );
-                outMessage = string( text.view() );
-                return false;
-            }
-            bool bSame = valueText == *pStored;
-            // 허용 폭을 주면 수로 견준다 — 지난 프레임 포즈 같은 실수는 같은 상태여도 끝자리가 다르다(글 비교는 해시처럼 끝자리까지 같아야 하는 값에 쓴다).
-            if ( step.findAttribute( "tolerance" ) != nullptr )
-            {
-                float32 tolerance  = MathUtil::kLooseEpsilon;
-                float32 remembered = 0.0f;
-                if ( Internal::readFloat( step, "tolerance", tolerance ).has_value() == false )
-                    return false; // 검사가 본다 — 단계가 바뀌었다(핫 리로드)
-                if ( value._bText || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
+                // 기억한 값과는 글 그대로 비교한다 — 64 비트 해시 같은 값이 수 비교(float32)에서 뭉개지지 않는다.
+                const bool    bSameAs = comparison->_rule == Rule::SameAs;
+                const string& name    = operand;
+                const string* pStored = _stored.find( name );
+                if ( pStored == nullptr )
                 {
-                    text.appendFormat( "%#: tolerance compares numbers, but '%#' ('%#') or the value (%#) is not a number", subject, name, *pStored, valueText );
+                    text.appendFormat( "%#: nothing was stored as '%#' (add <Store as=\"%#\"> before this step)", subject, name, name );
                     outMessage = string( text.view() );
                     return false;
                 }
-                bSame = MathUtil::abs( value._number - static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
-            }
-            bOk               = pSameAs != nullptr ? bSame : bSame == false;
-            outMatched        = bOk;
-            const utf8* pRule = pSameAs != nullptr ? " same as " : " differs from ";
-            if ( AutomationEvaluatorInternal::isMultiLine( valueText ) || AutomationEvaluatorInternal::isMultiLine( *pStored ) )
-                text.appendFormat( "%#%#%#, %#", subject, pRule, name, bSame ? string( "the text is the same" ) : AutomationEvaluatorInternal::describeLineDifference( *pStored, valueText ) );
-            else
-                text.appendFormat( "%#%#%# ('%#'), got %#", subject, pRule, name, *pStored, valueText );
-            outMessage = string( text.view() );
-            return true;
-        }
-        const string* pOppositeOf = step.findAttribute( "oppositeOf" );
-        if ( pOppositeOf != nullptr )
-        {
-            // 기억한 수의 부호를 뒤집은 값과 허용 폭 안이다(미러가 좌우 본의 X 를 뒤집었는지). 수끼리 보므로 글 비교(sameAs)의 자릿수 차이에 지지 않는다.
-            const string* pStored    = _stored.find( *pOppositeOf );
-            float32       remembered = 0.0f;
-            if ( pStored == nullptr || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
-            {
-                text.appendFormat( "%#: no number was remembered as '%#' (add <Remember as=\"%#\"> on a number watch before this step)", subject, *pOppositeOf, *pOppositeOf );
+                bool bSame = valueText == *pStored;
+                // 허용 폭을 주면 수로 견준다 — 지난 프레임 포즈 같은 실수는 같은 상태여도 끝자리가 다르다(글 비교는 해시처럼 끝자리까지 같아야 하는 값에 쓴다).
+                if ( step.findAttribute( "tolerance" ) != nullptr )
+                {
+                    float32 tolerance  = MathUtil::kLooseEpsilon;
+                    float32 remembered = 0.0f;
+                    if ( Internal::readFloat( step, "tolerance", tolerance ).has_value() == false )
+                        return false; // 검사가 본다 — 단계가 바뀌었다(핫 리로드)
+                    if ( value._bText || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
+                    {
+                        text.appendFormat( "%#: tolerance compares numbers, but '%#' ('%#') or the value (%#) is not a number", subject, name, *pStored, valueText );
+                        outMessage = string( text.view() );
+                        return false;
+                    }
+                    bSame = MathUtil::abs( value._number - static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
+                }
+                bOk               = bSameAs ? bSame : bSame == false;
+                outMatched        = bOk;
+                const utf8* pRule = bSameAs ? " same as " : " differs from ";
+                if ( AutomationEvaluatorInternal::isMultiLine( valueText ) || AutomationEvaluatorInternal::isMultiLine( *pStored ) )
+                    text.appendFormat( "%#%#%#, %#", subject, pRule, name, bSame ? string( "the text is the same" ) : AutomationEvaluatorInternal::describeLineDifference( *pStored, valueText ) );
+                else
+                    text.appendFormat( "%#%#%# ('%#'), got %#", subject, pRule, name, *pStored, valueText );
                 outMessage = string( text.view() );
-                return false;
+                return true;
             }
-            float32 tolerance = MathUtil::kLooseEpsilon;
-            if ( Internal::readFloat( step, "tolerance", tolerance ).has_value() == false )
-                return false; // 검사가 본다 — 단계가 바뀌었다(핫 리로드)
-            bOk        = MathUtil::abs( value._number + static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
-            outMatched = bOk;
-            text.appendFormat( "%# opposite of %# ('%#'), got %#", subject, *pOppositeOf, *pStored, valueText );
-            outMessage = string( text.view() );
-            return true;
-        }
-        const string* pIncreaseFrom = step.findAttribute( "increaseFrom" );
-        if ( pIncreaseFrom != nullptr )
-        {
-            // 기억한 수에서 increaseBy 이상 늘었다(그린 프레임 수 같은 누적 값 — "앞으로 N 장 더" 를 고정 대기 대신 센다).
-            const string*        pStored       = _stored.find( *pIncreaseFrom );
-            const expected<bool> increaseMatch = Internal::matchesIncrease( step, value._number, pStored );
-            if ( increaseMatch.has_value() == false )
+            case Rule::OppositeOf:
             {
-                text.appendFormat( "%# (increaseFrom '%#'): %#", subject, *pIncreaseFrom, toString( increaseMatch.error() ) );
+                // 기억한 수의 부호를 뒤집은 값과 허용 폭 안이다(미러가 좌우 본의 X 를 뒤집었는지). 수끼리 보므로 글 비교(sameAs)의 자릿수 차이에 지지 않는다.
+                const string* const pOppositeOf = &operand;
+                const string*       pStored     = _stored.find( *pOppositeOf );
+                float32             remembered  = 0.0f;
+                if ( pStored == nullptr || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
+                {
+                    text.appendFormat( "%#: no number was remembered as '%#' (add <Remember as=\"%#\"> on a number watch before this step)", subject, *pOppositeOf, *pOppositeOf );
+                    outMessage = string( text.view() );
+                    return false;
+                }
+                float32 tolerance = MathUtil::kLooseEpsilon;
+                if ( Internal::readFloat( step, "tolerance", tolerance ).has_value() == false )
+                    return false; // 검사가 본다 — 단계가 바뀌었다(핫 리로드)
+                bOk        = MathUtil::abs( value._number + static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
+                outMatched = bOk;
+                text.appendFormat( "%# opposite of %# ('%#'), got %#", subject, *pOppositeOf, *pStored, valueText );
                 outMessage = string( text.view() );
-                return false;
+                return true;
             }
-            bOk        = *increaseMatch;
-            outMatched = bOk;
-            text.appendFormat( "%# increase by %# from %# ('%#'), got %#", subject, *step.findAttribute( "increaseBy" ), *pIncreaseFrom, *pStored, valueText );
-            outMessage = string( text.view() );
-            return true;
-        }
-        if ( step.findAttribute( "is" ) != nullptr )
-        {
-            bOk = valueText == *step.findAttribute( "is" );
-            StringBuilder<constant::buffer::kMax256> ruleText;
-            ruleText.appendFormat( "is '%#'", *step.findAttribute( "is" ) );
-            rule = string( ruleText.view() );
-        }
-        else if ( step.findAttribute( "isAsset" ) != nullptr )
-        {
-            // 경로 칸(`DataPath`)으로 읽어 GUID 를 지금 경로로 푼다. `WaitUntil` 은 같은 칸을 물려받은 제 스키마로 읽는다(시한 칸이 모르는 속성이 되지 않게).
-            const expected<string> asset = step.readProperties<TParams>().transform( []( const TParams& params )
-            { return params._isAsset.get(); } );
-            if ( asset.has_value() == false )
+            case Rule::IncreaseBy:
             {
-                outMessage = toString( asset.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
-                return false;
+                // 기억한 수에서 increaseBy 이상 늘었다(그린 프레임 수 같은 누적 값 — "앞으로 N 장 더" 를 고정 대기 대신 센다).
+                const string* const pIncreaseFrom = step.findAttribute( "increaseFrom" );
+                if ( pIncreaseFrom == nullptr )
+                {
+                    outMessage = "increaseBy needs increaseFrom"; // 검사가 짝을 본다 — 단계가 바뀌었다(핫 리로드)
+                    return false;
+                }
+                const string*        pStored       = _stored.find( *pIncreaseFrom );
+                const expected<bool> increaseMatch = Internal::matchesIncrease( step, value._number, pStored );
+                if ( increaseMatch.has_value() == false )
+                {
+                    text.appendFormat( "%# (increaseFrom '%#'): %#", subject, *pIncreaseFrom, toString( increaseMatch.error() ) );
+                    outMessage = string( text.view() );
+                    return false;
+                }
+                bOk        = *increaseMatch;
+                outMatched = bOk;
+                text.appendFormat( "%# increase by %# from %# ('%#'), got %#", subject, operand, *pIncreaseFrom, *pStored, valueText );
+                outMessage = string( text.view() );
+                return true;
             }
-            bOk = valueText == *asset;
-            StringBuilder<constant::buffer::kMax256> ruleText;
-            ruleText.appendFormat( "is asset '%#'", *asset );
-            rule = string( ruleText.view() );
-        }
-        else
-        {
-            const string* pIsOneOf = step.findAttribute( "isOneOf" );
-            if ( pIsOneOf != nullptr )
+            case Rule::Is:
+            {
+                bOk = valueText == operand;
+                StringBuilder<constant::buffer::kMax256> ruleText;
+                ruleText.appendFormat( "is '%#'", operand );
+                rule = string( ruleText.view() );
+                break;
+            }
+            case Rule::IsAsset:
+            {
+                // 경로 칸(`DataPath`)으로 읽어 GUID 를 지금 경로로 푼다. `WaitUntil` 은 같은 칸을 물려받은 제 스키마로 읽는다(시한 칸이 모르는 속성이 되지 않게).
+                const expected<string> asset = step.readProperties<TParams>().transform( []( const TParams& params )
+                { return params._isAsset.get(); } );
+                if ( asset.has_value() == false )
+                {
+                    outMessage = toString( asset.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                    return false;
+                }
+                bOk = valueText == *asset;
+                StringBuilder<constant::buffer::kMax256> ruleText;
+                ruleText.appendFormat( "is asset '%#'", *asset );
+                rule = string( ruleText.view() );
+                break;
+            }
+            case Rule::IsOneOf:
             {
                 // 쉼표로 가른 글 가운데 하나다(앞뒤 공백을 뗀다) — 열거 감시가 여러 상태 중 어디로든 끝날 수 있을 때(준비됨 또는 실패) 번호 크기 비교 대신 쓴다.
                 bOk = false;
-                for ( const string_view choice : StringUtil::split( *pIsOneOf, ",", StringUtil::kSplitTrimDropEmpty ) )
+                for ( const string_view choice : StringUtil::split( operand, ",", StringUtil::kSplitTrimDropEmpty ) )
                 {
                     bOk = bOk || string_view{ valueText } == choice;
                 }
                 StringBuilder<constant::buffer::kMax256> ruleText;
-                ruleText.appendFormat( "is one of '%#'", *pIsOneOf );
+                ruleText.appendFormat( "is one of '%#'", operand );
                 rule = string( ruleText.view() );
+                break;
             }
-            else
+            case Rule::Equals:
+            case Rule::Near:
+            case Rule::AtLeast:
+            case Rule::AtMost:
             {
-                const expected<Internal::NumberComparison> comparison = Internal::parseNumberComparison( step, MathUtil::kLooseEpsilon );
-                if ( comparison.has_value() == false )
+                const expected<Internal::NumberComparison> number = Internal::parseNumberComparison( step, MathUtil::kLooseEpsilon );
+                if ( number.has_value() == false )
                 {
-                    outMessage = toString( comparison.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                    outMessage = toString( number.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
                     return false;
                 }
-                bOk = Internal::matchesNumber( *comparison, value._number, rule );
+                bOk = Internal::matchesNumber( *number, value._number, rule );
+                break;
             }
         }
         outMatched = bOk;

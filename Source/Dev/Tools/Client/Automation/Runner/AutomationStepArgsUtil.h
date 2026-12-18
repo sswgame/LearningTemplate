@@ -34,6 +34,35 @@ namespace sw
             AtMost,
         };
 
+        /**
+         * @brief 감시 값 단계(`Expect` · `WaitUntil`)의 비교 종류입니다. 속성 이름은 `kArrWatchRuleAttribute` 의 같은 순번이다.
+         * @details 앞 넷은 `NumberRule` 과 같은 차례다(수 비교). 검사(`validateWatchComparison`)와 실행(`AutomationEvaluator::compareWatch`)이 이 종류로 갈라
+         *          비교를 더하면 표 한 줄과 두 `switch` 의 갈래다(빠뜨리면 `-Werror=switch` 가 멈춘다).
+         */
+        enum class WatchRule : uint8
+        {
+            Equals,
+            Near,
+            AtLeast,
+            AtMost,
+            Is,
+            IsAsset,
+            IsOneOf,
+            SameAs,
+            DiffersFrom,
+            OppositeOf,
+            IncreaseBy,
+        };
+        /** @brief 비교 속성 이름입니다(`WatchRule` 차례). */
+        static constexpr const utf8* kArrWatchRuleAttribute[] = { "equals", "near", "atLeast", "atMost", "is", "isAsset", "isOneOf", "sameAs", "differsFrom", "oppositeOf", "increaseBy" };
+
+        /** @brief 단계에 적힌 비교 하나입니다. @p _pOperand 는 그 속성의 글이고 단계가 사는 동안 산다. */
+        struct WatchComparison
+        {
+            const string* _pOperand{ nullptr };
+            WatchRule     _rule{ WatchRule::Equals };
+        };
+
         /** @brief 수 비교 하나입니다. */
         struct NumberComparison
         {
@@ -87,7 +116,11 @@ namespace sw
         /** @brief 있으면 한 단위가 @p unitNanoseconds 나노초인 수로 길이를 읽습니다(`Duration::fromKeyUnit`). 수가 아니거나 범위 밖이면 이유이고 값은 그대로입니다. */
         [[nodiscard]] static expected<void> readDuration( const AutomationStep& step, string_view name, int64 unitNanoseconds, Duration& inoutValue );
 
-        /** @brief 수 비교 하나를 읽습니다. `equals` · `near` · `atLeast` · `atMost` 중 적힌 것이 없으면 오류입니다(정확히 하나인지는 단계의 검사 함수가 봅니다). */
+        /** @brief 감시 값 단계의 비교 속성(`kArrWatchRuleAttribute`)이 정확히 하나면 그것입니다. 없거나 둘 이상이면 이름 목록을 적은 오류입니다. */
+        [[nodiscard]] static expected<WatchComparison> findWatchComparison( const AutomationStep& step );
+        /** @brief 값을 글 그대로 견주는 비교(`is` · `isAsset` · `isOneOf` · `sameAs` · `differsFrom`)인지입니다. 나머지는 수 감시 값에만 맞다. */
+        static bool isTextComparison( WatchRule rule );
+        /** @brief 수 비교 하나를 읽습니다. 단계의 비교(`findWatchComparison`)가 `equals` · `near` · `atLeast` · `atMost` 가 아니면 오류입니다. */
         [[nodiscard]] static expected<NumberComparison> parseNumberComparison( const AutomationStep& step, float32 nearTolerance );
         /** @brief @p comparison 대로 @p value 를 비교합니다. 실패 메시지의 규칙 글을 @p outRule 에 씁니다. */
         static bool matchesNumber( const NumberComparison& comparison, float64 value, string& outRule );

@@ -66,31 +66,66 @@ namespace sw
         return unexpected( Error{ ErrorKind::InvalidArgument, "must be a non-negative integer", name }.appendDetail( "=" ).appendDetail( *pValue ) );
     }
 
-    expected<AutomationStepArgsUtil::NumberComparison> AutomationStepArgsUtil::parseNumberComparison( const AutomationStep& step, float32 nearTolerance )
+    expected<AutomationStepArgsUtil::WatchComparison> AutomationStepArgsUtil::findWatchComparison( const AutomationStep& step )
     {
-        static constexpr pair<const utf8*, NumberRule> kArrRule[] = {
-            { "equals",  NumberRule::Equals},
-            {   "near",    NumberRule::Near},
-            {"atLeast", NumberRule::AtLeast},
-            { "atMost",  NumberRule::AtMost},
-        };
-        NumberComparison comparison;
-        comparison._tolerance = nearTolerance;
-        for ( const pair<const utf8*, NumberRule>& entry : kArrRule )
+        WatchComparison comparison;
+        uint32          count = 0;
+        for ( size_t index = 0; index < SW_COUNT_OF( kArrWatchRuleAttribute ); ++index )
         {
-            const string* pText = step.findAttribute( entry.first );
+            const string* pText = step.findAttribute( kArrWatchRuleAttribute[index] );
             if ( pText == nullptr )
                 continue;
-            comparison._rule = entry.second;
-            comparison._text = *pText;
-            if ( StringUtil::parseDouble( string_view{ *pText }, comparison._expected ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "must be a number", entry.first }.appendDetail( "=" ).appendDetail( *pText ) );
-            const expected<void> read = readFloat( step, "tolerance", comparison._tolerance );
-            if ( read.has_value() == false )
-                return unexpected( read.error() );
-            return comparison;
+            comparison._pOperand = pText;
+            comparison._rule     = static_cast<WatchRule>( index );
+            ++count;
         }
-        return unexpected( Error{ ErrorKind::InvalidArgument, "needs one of equals · near · atLeast · atMost" } );
+        if ( count != 1 )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "needs exactly one of", StringUtil::join( kArrWatchRuleAttribute, " · " ) } );
+        return comparison;
+    }
+
+    bool AutomationStepArgsUtil::isTextComparison( const WatchRule rule )
+    {
+        switch ( rule )
+        {
+            case WatchRule::Is:
+            case WatchRule::IsAsset:
+            case WatchRule::IsOneOf:
+            case WatchRule::SameAs:
+            case WatchRule::DiffersFrom:
+                return true;
+            case WatchRule::Equals:
+            case WatchRule::Near:
+            case WatchRule::AtLeast:
+            case WatchRule::AtMost:
+            case WatchRule::OppositeOf:
+            case WatchRule::IncreaseBy:
+                return false;
+        }
+        return false;
+    }
+
+    expected<AutomationStepArgsUtil::NumberComparison> AutomationStepArgsUtil::parseNumberComparison( const AutomationStep& step, float32 nearTolerance )
+    {
+        static_assert( static_cast<uint8>( WatchRule::AtMost ) == static_cast<uint8>( NumberRule::AtMost ), "the first four WatchRule values are the NumberRule values" );
+        const expected<WatchComparison> found = findWatchComparison( step );
+        if ( found.has_value() == false )
+            return unexpected( found.error() );
+        if ( found->_rule > WatchRule::AtMost )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "needs one of equals · near · atLeast · atMost" } );
+        NumberComparison comparison;
+        comparison._tolerance = nearTolerance;
+        comparison._rule      = static_cast<NumberRule>( found->_rule );
+        comparison._text      = *found->_pOperand;
+        if ( StringUtil::parseDouble( string_view{ comparison._text }, comparison._expected ) == false )
+        {
+            return unexpected( Error{ ErrorKind::InvalidArgument, "must be a number", kArrWatchRuleAttribute[static_cast<size_t>( found->_rule )] }.appendDetail( "=" ).appendDetail(
+                comparison._text ) );
+        }
+        const expected<void> read = readFloat( step, "tolerance", comparison._tolerance );
+        if ( read.has_value() == false )
+            return unexpected( read.error() );
+        return comparison;
     }
 
     bool AutomationStepArgsUtil::matchesNumber( const NumberComparison& comparison, float64 value, string& outRule )

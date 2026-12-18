@@ -220,39 +220,48 @@ namespace sw
                 const expected<void> reference = validateWatchReference( step );
                 if ( reference.has_value() == false )
                     return reference;
-                if ( countComparisons( step, { "equals", "near", "atLeast", "atMost", "is", "isAsset", "isOneOf", "sameAs", "differsFrom", "oppositeOf", "increaseBy" } ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "needs exactly one of equals · near · atLeast · atMost · is · isAsset · isOneOf · sameAs · differsFrom · oppositeOf · increaseBy" } );
+                using Rule                                                    = AutomationStepArgsUtil::WatchRule;
+                const expected<AutomationStepArgsUtil::WatchComparison> found = AutomationStepArgsUtil::findWatchComparison( step );
+                if ( found.has_value() == false )
+                    return unexpected( found.error() );
                 // `increaseFrom` 은 `increaseBy` 의 짝이다 — 한쪽만 있으면 무엇에서 늘었는지 모른다.
-                if ( ( step.findAttribute( "increaseBy" ) != nullptr ) != ( step.findAttribute( "increaseFrom" ) != nullptr ) )
+                if ( ( found->_rule == Rule::IncreaseBy ) != ( step.findAttribute( "increaseFrom" ) != nullptr ) )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "increaseBy=\"N\" and increaseFrom=\"<stored name>\" go together" } );
-                // 에셋 경로 글을 `is` 에 적으면 에셋을 옮길 때 낡는다. 읽는 경계에서 막고 `isAsset` 으로 적게 한다.
-                const string* pIs = step.findAttribute( "is" );
-                if ( pIs != nullptr && isAssetPathText( *pIs ) )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "is=\"…\" holds an asset path - write it as isAsset=\"guid:…\" so asset moves follow it", *pIs } );
-                const bool bIsRule   = step.findAttribute( "is" ) != nullptr || step.findAttribute( "isAsset" ) != nullptr || step.findAttribute( "isOneOf" ) != nullptr;
-                const bool bTextRule = bIsRule || step.findAttribute( "sameAs" ) != nullptr || step.findAttribute( "differsFrom" ) != nullptr;
-                if ( bTextRule )
+                float32 number = MathUtil::kLooseEpsilon;
+                switch ( found->_rule )
                 {
-                    if ( step.findAttribute( "tolerance" ) == nullptr )
+                    case Rule::Is:
+                    case Rule::IsAsset:
+                    case Rule::IsOneOf:
+                    {
+                        // 에셋 경로 글을 `is` 에 적으면 에셋을 옮길 때 낡는다. 읽는 경계에서 막고 `isAsset` 으로 적게 한다.
+                        if ( found->_rule == Rule::Is && isAssetPathText( *found->_pOperand ) )
+                            return unexpected( Error{ ErrorKind::InvalidArgument, "is=\"…\" holds an asset path - write it as isAsset=\"guid:…\" so asset moves follow it", *found->_pOperand } );
+                        if ( step.findAttribute( "tolerance" ) != nullptr )
+                            return unexpected( Error{ ErrorKind::InvalidArgument, "tolerance goes with near · oppositeOf · sameAs · differsFrom (is · isAsset · isOneOf compare text)" } );
                         return {};
-                    if ( bIsRule )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "tolerance goes with near · oppositeOf · sameAs · differsFrom (is · isAsset · isOneOf compare text)" } );
-                    float32 tolerance = MathUtil::kLooseEpsilon;
-                    return AutomationStepArgsUtil::readFloat( step, "tolerance", tolerance ); // sameAs · differsFrom 을 수로 견준다
+                    }
+                    case Rule::SameAs:
+                    case Rule::DiffersFrom:
+                    case Rule::OppositeOf:
+                    {
+                        return AutomationStepArgsUtil::readFloat( step, "tolerance", number ); // 기억한 값은 실행 때 본다(sameAs · differsFrom 은 tolerance 가 있으면 수로 견준다)
+                    }
+                    case Rule::IncreaseBy:
+                    {
+                        return AutomationStepArgsUtil::readFloat( step, "increaseBy", number ); // 기억한 수는 실행 때 본다
+                    }
+                    case Rule::Equals:
+                    case Rule::Near:
+                    case Rule::AtLeast:
+                    case Rule::AtMost:
+                    {
+                        const expected<AutomationStepArgsUtil::NumberComparison> comparison = AutomationStepArgsUtil::parseNumberComparison( step, MathUtil::kLooseEpsilon );
+                        if ( comparison.has_value() == false )
+                            return unexpected( comparison.error() );
+                        return {};
+                    }
                 }
-                if ( step.findAttribute( "increaseBy" ) != nullptr )
-                {
-                    float32 increase = 0.0f;
-                    return AutomationStepArgsUtil::readFloat( step, "increaseBy", increase ); // 기억한 수는 실행 때 본다
-                }
-                if ( step.findAttribute( "oppositeOf" ) != nullptr )
-                {
-                    float32 tolerance = MathUtil::kLooseEpsilon;
-                    return AutomationStepArgsUtil::readFloat( step, "tolerance", tolerance ); // 기억한 수는 실행 때 본다
-                }
-                const expected<AutomationStepArgsUtil::NumberComparison> comparison = AutomationStepArgsUtil::parseNumberComparison( step, MathUtil::kLooseEpsilon );
-                if ( comparison.has_value() == false )
-                    return unexpected( comparison.error() );
                 return {};
             }
 
