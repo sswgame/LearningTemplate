@@ -265,10 +265,6 @@ namespace sw
         WebGPURHISwapChain( const WebGPURHISwapChain& )            = delete;
         WebGPURHISwapChain& operator=( const WebGPURHISwapChain& ) = delete;
 
-        /** @brief 표면 텍스처 크기입니다. WebGPU 캔버스는 미리 돌리지 않아 논리 크기와 같다. */
-        RHIPhysicalExtent getImageExtent() const { return _rotation.getPhysicalExtent(); }
-        RHILogicalExtent  getLogicalExtent() const override { return _rotation._logicalExtent; }
-
         /** @brief 창 핸들로 표면을 만듭니다. @p adapter 는 표면 능력을 물을 어댑터다(장치가 들고 있다 — 웹 헤더에는 장치에서 어댑터를 꺼내는 함수가 없다). 표면 종류가 이 빌드에 없으면 이유를 남기고 false 입니다. */
         [[nodiscard]] bool createSurface( WGPUInstance instance, WGPUAdapter adapter, const RHISwapChainDesc& desc );
         /** @brief 표면을 이 크기로 구성합니다. 0 크기(최소화)는 구성을 미룬다. */
@@ -299,7 +295,6 @@ namespace sw
         WGPUTextureView        _currentView;
         WGPUTextureFormat      _format;
         RHIFormat              _rhiFormat;
-        RHISurfaceRotation     _rotation; ///< 늘 Identity 다. 이미지 크기는 여기서만 나온다(`getImageExtent`)
         uint8                  _bConfigured   : 1;
         uint8                  _bVSync        : 1;
         uint8                  _bAcquireTried : 1; ///< 이번 프레임에 받기를 물었다(성공 여부와 무관). `releaseCurrent` 가 끈다

@@ -20,20 +20,16 @@ namespace sw
     public:
         OpenGLRHISwapChain( void* pSurface, RHILogicalExtent extent )
             : _pSurface{ pSurface }
-            , _rotation{ RHISurfaceTransform::Identity, extent }
         {
+            _rotation = RHISurfaceRotation{ RHISurfaceTransform::Identity, extent };
         }
 
-        /** @brief 백버퍼 이미지 크기입니다. 기본 프레임버퍼는 창 크기라 돌리지 않으면 논리 크기와 같다. */
-        RHIPhysicalExtent getImageExtent() const { return _rotation.getPhysicalExtent(); }
-        RHILogicalExtent  getLogicalExtent() const override { return _rotation._logicalExtent; }
         /** @brief 창 크기와 회전을 적습니다. GL 의 기본 프레임버퍼는 창을 따라가므로 다시 만들 것이 없습니다. */
         void setRotation( const RHISurfaceRotation& rotation ) { _rotation = rotation; }
         /** @brief 플랫폼 표면입니다. 메인 창은 nullptr 입니다. */
         void* getSurface() const { return _pSurface; }
 
     private:
-        void*              _pSurface;
-        RHISurfaceRotation _rotation; ///< 이미지 크기는 여기서만 나온다(`getImageExtent`)
+        void* _pSurface;
     };
 } // namespace sw

@@ -267,7 +267,6 @@ namespace sw
         , _currentView{ nullptr }
         , _format{ WGPUTextureFormat_Undefined }
         , _rhiFormat{ RHIFormat::R8G8B8A8_UNORM }
-        , _rotation{}
         , _bConfigured{ SW_FALSE }
         , _bVSync{ SW_TRUE }
         , _bAcquireTried{ SW_FALSE }

@@ -163,7 +163,6 @@ namespace sw
         , _renderPassLoad{}
         , _renderPassImageFormat{ 0 }
         , _imageFormat{ 0 }
-        , _rotation{}
         , _imageIndex{ 0 }
         , _createdTransform{ 0 }
         , _requestedFormat{ constant::render::kBackBufferFormat }
