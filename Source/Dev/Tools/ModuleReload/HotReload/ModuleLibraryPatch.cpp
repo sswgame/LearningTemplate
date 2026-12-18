@@ -72,6 +72,25 @@ namespace sw
                 return false;
             }
 
+            /**
+             * @brief 동적 섹션의 항목(태그 · 값)을 DT_NULL 앞까지 차례로 @p visit( 태그, 값 ) 에 넘깁니다. @p visit 가 false 를 돌려주면 거기서 멈춘다.
+             * @return 항목을 읽다 파일 끝에 닿았으면(잘린 라이브러리) false 입니다.
+             */
+            template <typename TVisit>
+            [[nodiscard]] static bool forEachDynamicEntry( const vector<uint8>& bytes, uint64 dynamicOffset, uint64 dynamicSize, TVisit visit )
+            {
+                for ( uint64 entryOffset = 0; entryOffset + kDynamicEntrySize <= dynamicSize; entryOffset += kDynamicEntrySize )
+                {
+                    int64  tag{ 0 };
+                    uint64 value{ 0 };
+                    if ( readAt( bytes, dynamicOffset + entryOffset, tag ) == false || readAt( bytes, dynamicOffset + entryOffset + kDynamicValue, value ) == false )
+                        return false;
+                    if ( tag == kTagNull || visit( tag, value ) == false )
+                        return true;
+                }
+                return true;
+            }
+
             /** @brief ELF64 LE 인지 보고, 동적 섹션과 문자열 표의 파일 위치를 찾습니다. */
             [[nodiscard]] static bool findDynamic( const vector<uint8>& bytes, DynamicView& outView )
             {
@@ -104,16 +123,10 @@ namespace sw
                 if ( bFoundDynamic == false )
                     return false;
 
-                uint64 stringAddress{ 0 };
-                bool   bHasStringTable = false;
-                for ( uint64 entryOffset = 0; entryOffset + kDynamicEntrySize <= outView._dynamicSize; entryOffset += kDynamicEntrySize )
-                {
-                    int64  tag{ 0 };
-                    uint64 value{ 0 };
-                    if ( readAt( bytes, outView._dynamicOffset + entryOffset, tag ) == false || readAt( bytes, outView._dynamicOffset + entryOffset + kDynamicValue, value ) == false )
-                        return false;
-                    if ( tag == kTagNull )
-                        break;
+                uint64     stringAddress{ 0 };
+                bool       bHasStringTable   = false;
+                const bool bEntriesRead      = forEachDynamicEntry( bytes, outView._dynamicOffset, outView._dynamicSize, [&]( int64 tag, uint64 value )
+                     {
                     if ( tag == kTagStringTable )
                     {
                         stringAddress   = value;
@@ -123,8 +136,10 @@ namespace sw
                     {
                         outView._stringSize = value;
                     }
-                }
-                if ( bHasStringTable == false || outView._stringSize == 0 )
+                    return true;
+                } );
+                const bool bStringTableFound = bEntriesRead && bHasStringTable && outView._stringSize != 0;
+                if ( bStringTableFound == false )
                     return false;
                 if ( mapAddressToOffset( bytes, programHeaderOffset, programHeaderCount, programHeaderSize, stringAddress, outView._stringOffset ) == false )
                     return false;
@@ -297,25 +312,19 @@ namespace sw
         if ( ModuleLibraryPatchInternal::findDynamic( bytes, view ) == false )
             return false;
 
-        for ( uint64 entryOffset = 0; entryOffset + ModuleLibraryPatchInternal::kDynamicEntrySize <= view._dynamicSize;
-              entryOffset += ModuleLibraryPatchInternal::kDynamicEntrySize )
+        // 잘린 라이브러리는 거기서 끝난 것으로 본다(DT_NULL 과 같다). 첫 DT_SONAME 만 본다.
+        string_view soname;
+        (void)ModuleLibraryPatchInternal::forEachDynamicEntry( bytes, view._dynamicOffset, view._dynamicSize, [&]( int64 tag, uint64 value )
         {
-            int64  tag{ 0 };
-            uint64 value{ 0 };
-            // 잘린 라이브러리는 거기서 끝난 것으로 본다(DT_NULL 과 같다).
-            const bool bRead = ModuleLibraryPatchInternal::readAt( bytes, view._dynamicOffset + entryOffset, tag ) &&
-                               ModuleLibraryPatchInternal::readAt( bytes, view._dynamicOffset + entryOffset + ModuleLibraryPatchInternal::kDynamicValue, value );
-            if ( bRead == false || tag == ModuleLibraryPatchInternal::kTagNull )
-                break;
             if ( tag != kTagSoname )
-                continue;
-            const string_view soname = ModuleLibraryPatchInternal::stringAt( bytes, view, value );
-            if ( soname.empty() )
-                return false;
-            outSoname = string{ soname };
-            return true;
-        }
-        return false;
+                return true;
+            soname = ModuleLibraryPatchInternal::stringAt( bytes, view, value );
+            return false;
+        } );
+        if ( soname.empty() )
+            return false;
+        outSoname = string{ soname };
+        return true;
     }
 
     uint32 ModuleLibraryPatch::replaceDynamicString( vector<uint8>& inoutBytes, int64 tag, string_view from, string_view to )
@@ -327,22 +336,17 @@ namespace sw
         if ( ModuleLibraryPatchInternal::findDynamic( inoutBytes, view ) == false )
             return 0;
 
+        // 잘린 라이브러리는 거기서 끝난 것으로 본다(DT_NULL 과 같다).
         uint32 replacedCount{ 0 };
-        for ( uint64 entryOffset = 0; entryOffset + ModuleLibraryPatchInternal::kDynamicEntrySize <= view._dynamicSize;
-              entryOffset += ModuleLibraryPatchInternal::kDynamicEntrySize )
+        (void)ModuleLibraryPatchInternal::forEachDynamicEntry( inoutBytes, view._dynamicOffset, view._dynamicSize, [&]( int64 entryTag, uint64 value )
         {
-            int64  entryTag{ 0 };
-            uint64 value{ 0 };
-            // 잘린 라이브러리는 거기서 끝난 것으로 본다(DT_NULL 과 같다).
-            const bool bRead = ModuleLibraryPatchInternal::readAt( inoutBytes, view._dynamicOffset + entryOffset, entryTag ) &&
-                               ModuleLibraryPatchInternal::readAt( inoutBytes, view._dynamicOffset + entryOffset + ModuleLibraryPatchInternal::kDynamicValue, value );
-            if ( bRead == false || entryTag == ModuleLibraryPatchInternal::kTagNull )
-                break;
-            if ( entryTag != tag || ModuleLibraryPatchInternal::stringAt( inoutBytes, view, value ) != from )
-                continue;
-            Memory::copy( inoutBytes.data() + view._stringOffset + value, to.data(), to.size() );
-            ++replacedCount;
-        }
+            if ( entryTag == tag && ModuleLibraryPatchInternal::stringAt( inoutBytes, view, value ) == from )
+            {
+                Memory::copy( inoutBytes.data() + view._stringOffset + value, to.data(), to.size() );
+                ++replacedCount;
+            }
+            return true;
+        } );
         return replacedCount;
     }
 
