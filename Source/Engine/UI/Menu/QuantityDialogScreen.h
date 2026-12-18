@@ -24,10 +24,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        QuantityDialogViewModel();
-        ~QuantityDialogViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
         void            setTitle( const string& title );
         void            setCount( int32 count );
 

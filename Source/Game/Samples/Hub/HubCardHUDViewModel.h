@@ -25,10 +25,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        HubCardHUDViewModel();
-        ~HubCardHUDViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
 
         /** @brief 앉았는지와 받은 모습 @p view, 내 차례인지를 보입니다. 앉지 않았으면 모두 접습니다. */
         void setTable( bool bSeated, const HubCardSeatView& view, bool bMyTurn );

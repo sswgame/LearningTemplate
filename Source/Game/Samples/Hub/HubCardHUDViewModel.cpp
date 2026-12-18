@@ -38,18 +38,6 @@ namespace sw
 
 namespace sw
 {
-    HubCardHUDViewModel::HubCardHUDViewModel()
-        : UIViewModel{}
-    {
-    }
-
-    HubCardHUDViewModel::~HubCardHUDViewModel() = default;
-
-    const TypeInfo* HubCardHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void HubCardHUDViewModel::setTable( bool bSeated, const HubCardSeatView& view, bool bMyTurn )
     {
         using Internal = HubCardHUDInternal;

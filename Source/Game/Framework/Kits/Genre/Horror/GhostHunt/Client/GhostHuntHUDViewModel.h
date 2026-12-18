@@ -24,10 +24,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        GhostHuntHUDViewModel();
-        ~GhostHuntHUDViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
 
         /** @brief 불을 켜야 할 남은 방 수입니다. */
         void setDarkRooms( int32 value );

@@ -18,10 +18,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        UIStatusViewModel();
-        ~UIStatusViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
         void            setStatus( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _status, text ); }
 
     private:

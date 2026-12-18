@@ -24,10 +24,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        AsymmetricHorrorHUDViewModel();
-        ~AsymmetricHorrorHUDViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
 
         /** @brief 전원까지 남은 발전기 수입니다. */
         void setRemainingGenerators( int32 value );

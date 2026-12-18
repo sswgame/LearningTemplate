@@ -4,18 +4,6 @@
 
 namespace sw
 {
-    MonsterHuntHUDViewModel::MonsterHuntHUDViewModel()
-        : UIViewModel{}
-    {
-    }
-
-    MonsterHuntHUDViewModel::~MonsterHuntHUDViewModel() = default;
-
-    const TypeInfo* MonsterHuntHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void MonsterHuntHUDViewModel::setPhase( MonsterHuntPhase phase, MatchResult result )
     {
         const bool bOngoing = result == MatchResult::Ongoing;

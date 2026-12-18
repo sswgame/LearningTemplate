@@ -23,10 +23,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        SettingsConfirmViewModel();
-        ~SettingsConfirmViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
         void            setSecondsLeft( float32 secondsLeft );
 
     private:

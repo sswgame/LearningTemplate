@@ -19,10 +19,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        InventoryViewModel();
-        ~InventoryViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
         void            setDetails( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _details, text ); }
         void            setStats( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _stats, text ); }
         void            setWeight( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _weight, text ); }

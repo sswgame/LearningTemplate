@@ -24,10 +24,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        KartHUDViewModel();
-        ~KartHUDViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
 
         /** @brief 지금 순위입니다(1 부터). */
         void setPlace( int32 place );

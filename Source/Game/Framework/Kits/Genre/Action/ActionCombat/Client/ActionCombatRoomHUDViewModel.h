@@ -20,10 +20,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ActionCombatRoomHUDViewModel();
-        ~ActionCombatRoomHUDViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
 
         /** @brief 문이 잠겼다는 표시를 보이거나 숨깁니다. */
         void setGateLockedShown( bool bShown );

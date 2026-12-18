@@ -45,10 +45,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        ConfirmDialogViewModel();
-        ~ConfirmDialogViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
         void            apply( const ConfirmDialogDesc& desc );
 
     private:

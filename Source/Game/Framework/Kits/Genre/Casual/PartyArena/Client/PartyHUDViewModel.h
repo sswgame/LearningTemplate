@@ -26,10 +26,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        PartyHUDViewModel();
-        ~PartyHUDViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
 
         /** @brief 지금 라운드입니다(1 부터). */
         void setRound( int32 round );

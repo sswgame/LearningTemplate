@@ -24,10 +24,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        RhythmHUDViewModel();
-        ~RhythmHUDViewModel() override;
-
-        const TypeInfo* getTypeInfo() const override;
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
 
         /** @brief 점수입니다. */
         void setScore( int32 score );

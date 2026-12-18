@@ -4,18 +4,6 @@
 
 namespace sw
 {
-    RestaurantHUDViewModel::RestaurantHUDViewModel()
-        : UIViewModel{}
-    {
-    }
-
-    RestaurantHUDViewModel::~RestaurantHUDViewModel() = default;
-
-    const TypeInfo* RestaurantHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void RestaurantHUDViewModel::setPhase( RestaurantPhase phase, MatchResult result )
     {
         const bool bOngoing = result == MatchResult::Ongoing;
