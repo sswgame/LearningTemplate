@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
@@ -40,15 +41,7 @@ namespace sw
             return false;
         _traffic._sentBytes += static_cast<uint64>( MathUtil::max( 0, size ) );
         ++_traffic._sentPacketCount;
-        Destination* pDestination = nullptr;
-        for ( Destination& destination : _listDestination )
-        {
-            if ( destination._to == to )
-            {
-                pDestination = &destination;
-                break;
-            }
-        }
+        Destination* pDestination = VectorUtil::findBy<&Destination::_to>( _listDestination, to );
         if ( pDestination == nullptr )
         {
             _listDestination.push_back( Destination{ to, 0 } );
@@ -99,12 +92,8 @@ namespace sw
 
     uint64 NetSimTrafficCounter::getSentBytesTo( const NetAddress& to ) const
     {
-        for ( const Destination& destination : _listDestination )
-        {
-            if ( destination._to == to )
-                return destination._sentBytes;
-        }
-        return 0;
+        const Destination* pDestination = VectorUtil::findBy<&Destination::_to>( _listDestination, to );
+        return pDestination != nullptr ? pDestination->_sentBytes : 0;
     }
 } // namespace sw
 
@@ -287,12 +276,7 @@ namespace sw
 
     NetSimHarness::Link* NetSimHarness::findLink( int32 worldIndex )
     {
-        for ( unique_ptr<Link>& pLink : _listLink )
-        {
-            if ( pLink->_worldIndex == worldIndex )
-                return pLink.get();
-        }
-        return nullptr;
+        return VectorUtil::findBy<&Link::_worldIndex>( _listLink, worldIndex );
     }
 
     unique_ptr<NetSimWorld> NetSimHarness::createWorld( NetPeerRole role, int32 worldIndex, Link& link )
@@ -370,11 +354,7 @@ namespace sw
 
     bool NetSimHarness::setInputFocus( int32 worldIndex )
     {
-        NetSimWorld* pTarget = nullptr;
-        if ( worldIndex == 0 && _pServer != nullptr )
-            pTarget = _pServer.get();
-        else if ( worldIndex > 0 )
-            pTarget = findClient( worldIndex );
+        NetSimWorld* const pTarget = findWorld( worldIndex );
         if ( worldIndex != constant::invalid_index::kInt32 && pTarget == nullptr )
             return false;
         if ( _pServer != nullptr )
@@ -402,12 +382,14 @@ namespace sw
 
     NetSimWorld* NetSimHarness::findClient( int32 worldIndex ) const
     {
-        for ( const unique_ptr<NetSimWorld>& pWorld : _listClient )
-        {
-            if ( pWorld->getWorldIndex() == worldIndex )
-                return pWorld.get();
-        }
-        return nullptr;
+        return VectorUtil::findBy<&NetSimWorld::getWorldIndex>( _listClient, worldIndex );
+    }
+
+    NetSimWorld* NetSimHarness::findWorld( int32 worldIndex ) const
+    {
+        if ( worldIndex == 0 )
+            return _pServer.get();
+        return worldIndex > 0 ? findClient( worldIndex ) : nullptr;
     }
 
     void NetSimHarness::collectClients( vector<NetSimWorld*>& outListWorld ) const

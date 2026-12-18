@@ -13,8 +13,6 @@
 
 namespace sw::editor
 {
-    static_assert( MultiplayerInProcessViewModel::kMaxClients == NetSimEditorSubsystem::kMaxClients, "the view model's client limit follows the session" );
-
     namespace
     {
         struct MultiplayerInProcessViewModelInternal
@@ -39,6 +37,7 @@ namespace sw::editor
         }
         const NetSimEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
         outState._lastError                  = _lastError;
+        outState._maxClientCount             = NetSimEditorSubsystem::kMaxClients;
         outState._bRunning                   = session.isRunning() ? SW_TRUE : SW_FALSE;
         outState._tick                       = session.isRunning() ? static_cast<uint64>( session.getHarness()->getTick() ) : 0;
         gatherWorlds( outState );
@@ -61,12 +60,8 @@ namespace sw::editor
         settings._gameName    = listGame[static_cast<size_t>( gameIndex )]->_name;
         settings._clientCount = clientCount;
         _lastError.clear();
-        const expected<void> started = session.start( settings );
-        if ( started.has_value() )
-        {
-            (void)session.setInputFocus( 1 ); // 첫 클라이언트가 입력을 받으며 시작한다
-        }
-        else
+        const expected<void> started = session.start( settings ); // 성공하면 첫 클라이언트가 입력 초점을 받는다
+        if ( started.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> error;
             error.appendFormat( "%#", started.error() );

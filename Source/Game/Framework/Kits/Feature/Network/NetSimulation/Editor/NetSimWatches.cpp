@@ -86,7 +86,7 @@ namespace sw::editor
                     outValue.setText( "no one-process play session is running" );
                     return false;
                 }
-                NetSimWorld* pWorld = worldIndex == 0 ? &pHarness->getServer() : pHarness->findClient( worldIndex );
+                NetSimWorld* pWorld = pHarness->findWorld( worldIndex );
                 if ( pWorld == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -121,7 +121,7 @@ namespace sw::editor
                 }
                 const NetSimEditorSubsystem* pSession = findRunningSession();
                 NetSimHarness*               pHarness = pSession != nullptr ? pSession->getHarness() : nullptr;
-                NetSimWorld*                 pWorld   = pHarness == nullptr ? nullptr : ( worldIndex == 0 ? &pHarness->getServer() : pHarness->findClient( worldIndex ) );
+                NetSimWorld*                 pWorld   = pHarness != nullptr ? pHarness->findWorld( worldIndex ) : nullptr;
                 const INetSimSession*        pGame    = pWorld != nullptr ? pWorld->getSession() : nullptr;
                 if ( pGame == nullptr || pGame->readValue( query._key, outValue ) == false )
                 {
@@ -156,7 +156,6 @@ namespace sw::editor
                     errorBuilder.appendFormat( "netsim.start: %#", started.error() );
                     return DevCommandFailure::make( errorBuilder.view() );
                 }
-                (void)session.setInputFocus( 1 );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "netsim.start: %# with %# client(s)", settings._gameName, clientCount );
                 return DevCommandReply::ok( string( replyBuilder.view() ) );

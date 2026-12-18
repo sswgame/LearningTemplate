@@ -95,7 +95,7 @@ namespace sw::editor
                 }
             }
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "Clients" ) );
-            EditorWidgets::sliderInt( SW_WIDGET_ID( "##Clients" ), &_clientCount, 1, MultiplayerInProcessViewModel::kMaxClients );
+            EditorWidgets::sliderInt( SW_WIDGET_ID( "##Clients" ), &_clientCount, 1, _viewState._maxClientCount );
             const bool bStartClicked = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "StartInProcess" ) } );
             EditorAutomationMarks::record( "multiplayer.inprocess.start" );
             if ( bStartClicked )

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Model/NetSimPreviewSceneSource.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Scene/Scene.h"
@@ -43,24 +44,21 @@ namespace sw
 
     void NetSimPreviewSceneSource::releaseScene( Scene& scene )
     {
-        for ( size_t index = 0; index < _listBorrowed.size(); ++index )
+        const optional<size_t> index = VectorUtil::findIndexBy<&BorrowedScene::_pScene>( _listBorrowed, &scene );
+        if ( index.has_value() == false )
         {
-            if ( _listBorrowed[index]._pScene != &scene )
-                continue;
-            (void)_pSceneManager->destroyPreviewScene( &scene );
-            _listBorrowed.erase( _listBorrowed.begin() + static_cast<std::ptrdiff_t>( index ) );
+            SW_ASSERT( false && "NetSimPreviewSceneSource::releaseScene got a scene it did not lend" );
             return;
         }
-        SW_ASSERT( false && "NetSimPreviewSceneSource::releaseScene got a scene it did not lend" );
+        (void)_pSceneManager->destroyPreviewScene( &scene );
+        VectorUtil::removeAt( _listBorrowed, *index );
     }
 
     optional<SceneKey> NetSimPreviewSceneSource::findSceneKey( int32 worldIndex ) const
     {
-        for ( const BorrowedScene& borrowed : _listBorrowed )
-        {
-            if ( borrowed._worldIndex == worldIndex )
-                return borrowed._sceneKey;
-        }
-        return nullopt;
+        const BorrowedScene* pBorrowed = VectorUtil::findBy<&BorrowedScene::_worldIndex>( _listBorrowed, worldIndex );
+        if ( pBorrowed == nullptr )
+            return nullopt;
+        return pBorrowed->_sceneKey;
     }
 } // namespace sw

@@ -33,7 +33,8 @@ namespace sw
     struct NetSimSampleLimit
     {
         static constexpr int32 kMaxAvatarCount = 64; ///< 상태 메시지 하나의 아바타 수 상한(연결 하나에 아바타 하나)
-        static constexpr int32 kAxisMax        = 1;  ///< 이동 입력 한 축의 정수 범위(−1..1) — 아래 `PROPERTY( Min · Max )` 와 같다
+        static constexpr int32 kAxisMin        = -1; ///< 이동 입력 한 축의 정수 범위 아래 끝(본문 `PROPERTY( Min )` 이 이 값을 쓴다)
+        static constexpr int32 kAxisMax        = 1;  ///< 이동 입력 한 축의 정수 범위 위 끝
     };
 
     /** @brief 이동 입력(클라이언트 → 서버) 본문입니다. 순서가 뒤바뀐 낡은 입력은 서버가 버린다. */
@@ -43,9 +44,9 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         uint32 _clientTick{ 0 };
-        PROPERTY( Min = -1, Max = 1 )
+        PROPERTY( Min = NetSimSampleLimit::kAxisMin, Max = NetSimSampleLimit::kAxisMax )
         int32 _moveX{ 0 };
-        PROPERTY( Min = -1, Max = 1 )
+        PROPERTY( Min = NetSimSampleLimit::kAxisMin, Max = NetSimSampleLimit::kAxisMax )
         int32 _moveY{ 0 };
     };
 

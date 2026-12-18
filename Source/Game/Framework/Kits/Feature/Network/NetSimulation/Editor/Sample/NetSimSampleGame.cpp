@@ -78,7 +78,7 @@ namespace sw
             }
 
             /** @brief 이동 입력을 정수 축으로 양자화합니다. */
-            static int32 quantizeAxis( float32 value ) { return MathUtil::clamp( MathUtil::roundToInt<int32>( value ), -NetSimSampleLimit::kAxisMax, NetSimSampleLimit::kAxisMax ); }
+            static int32 quantizeAxis( float32 value ) { return MathUtil::clamp( MathUtil::roundToInt<int32>( value ), NetSimSampleLimit::kAxisMin, NetSimSampleLimit::kAxisMax ); }
 
             /** @brief 아바타 오브젝트를 만들거나 찾아 위치를 놓습니다. */
             static void placeAvatar( GameObjectManager& manager, uint32 netObjectID, float32 x, float32 z )
@@ -128,16 +128,6 @@ namespace sw
                 _routerSubscription = world.getRouter().registerHandler( &_messageHandler );
                 if ( _routerSubscription.isActive() == false )
                     SW_LOG_ERROR_ID( "NetSimSampleGame.NetSimSampleGameServerCouldNot", "NetSimSampleGame: the server could not claim its message kinds - no input arrives" );
-            }
-
-            uint8                   getMessageRangeBase() const { return NetSimSampleGameInternal::MessageTable::kRangeBase; }
-            uint16                  getMessageKindMask() const { return NetSimSampleGameInternal::MessageTable::makeMask<NetSimSampleGameInternal::InputMessage>(); }
-            NetMessageDirectionMask getMessageDirectionMask() const { return NetSimSampleGameInternal::MessageTable::makeDirectionMask<NetSimSampleGameInternal::InputMessage>(); }
-
-            /** @brief 맡은 종류가 입력 하나뿐이다 — 표 받기(`NetMessageDelivery`)가 본문을 다 읽은 뒤 `receive` 로 넘긴다. */
-            NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body )
-            {
-                return NetMessageDelivery::deliver<NetSimSampleGameInternal::InputMessage>( *this, context, body );
             }
 
             NetHandleResult receive( NetSimSampleGameInternal::InputMessage, const NetMessageContext& context, const NetSimSampleInputBody& body )
@@ -213,8 +203,8 @@ namespace sw
             }
 
         private:
-            /** @brief 월드 라우터에 거는 메시지 처리 능력입니다. 세션의 같은 이름 함수로 넘깁니다(수명은 세션과 같다). */
-            class MessageHandler final : public INetMessageHandler
+            /** @brief 월드 라우터에 거는 메시지 처리기입니다. 영역 · 마스크 · 디스패치는 표가 맡고, 받은 입력과 연결 사건을 세션으로 넘깁니다(수명은 세션과 같다). */
+            class MessageHandler final : public NetTableHandler<MessageHandler, NetSimSampleGameInternal::MessageTable, NetSimSampleGameInternal::InputMessage>
             {
             public:
                 explicit MessageHandler( NetSimSampleServerSession& owner )
@@ -222,14 +212,9 @@ namespace sw
                 {
                 }
 
-                uint8                   getMessageRangeBase() const override { return _owner.getMessageRangeBase(); }
-                uint16                  getMessageKindMask() const override { return _owner.getMessageKindMask(); }
-                NetMessageDirectionMask getMessageDirectionMask() const override { return _owner.getMessageDirectionMask(); }
-                uint32                  getMaxPerPoll( uint8 kind ) const override { return NetSimSampleGameInternal::MessageTable::getMaxPerPollOf( kind ); }
-                uint32                  getWireVersion() const override { return NetSimSampleGameInternal::MessageTable::computeWireVersion(); }
-                NetHandleResult         handleNetMessage( const NetMessageContext& context, BitReader& body ) override { return _owner.handleNetMessage( context, body ); }
-                void                    onConnectionOpened( int32 connectionID ) override { _owner.onConnectionOpened( connectionID ); }
-                void                    onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override { _owner.onConnectionClosed( connectionID, reason ); }
+                NetHandleResult receive( NetSimSampleGameInternal::InputMessage message, const NetMessageContext& context, const NetSimSampleInputBody& body ) { return _owner.receive( message, context, body ); }
+                void            onConnectionOpened( int32 connectionID ) override { _owner.onConnectionOpened( connectionID ); }
+                void            onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override { _owner.onConnectionClosed( connectionID, reason ); }
 
             private:
                 NetSimSampleServerSession& _owner;
@@ -278,22 +263,17 @@ namespace sw
             {
                 vector<int32> listConnection;
                 world.getPeers().collectConnected( listConnection );
-                for ( size_t avatarIndex = 0; avatarIndex < _listAvatar.size(); )
+                GameObjectManager& manager = world.getObjectManager();
+                VectorUtil::removeIf( _listAvatar, [&manager, &listConnection]( const Avatar& avatar )
                 {
-                    const bool bGone = std::find( listConnection.begin(), listConnection.end(), _listAvatar[avatarIndex]._connectionID ) == listConnection.end();
-                    if ( bGone == false )
-                    {
-                        ++avatarIndex;
-                        continue;
-                    }
-                    NetSimSampleGameInternal::removeAvatar( world.getObjectManager(), _listAvatar[avatarIndex]._netObjectID );
-                    _listAvatar.erase( _listAvatar.begin() + static_cast<std::ptrdiff_t>( avatarIndex ) );
-                }
+                    if ( VectorUtil::contains( listConnection, avatar._connectionID ) )
+                        return false;
+                    NetSimSampleGameInternal::removeAvatar( manager, avatar._netObjectID );
+                    return true;
+                } );
                 for ( const int32 connectionID : listConnection )
                 {
-                    const bool bKnown = VectorUtil::containsIf( _listAvatar, [connectionID]( const Avatar& avatar )
-                    { return avatar._connectionID == connectionID; } );
-                    if ( bKnown )
+                    if ( VectorUtil::containsBy<&Avatar::_connectionID>( _listAvatar, connectionID ) )
                         continue;
                     Avatar avatar;
                     avatar._connectionID = connectionID;
@@ -333,16 +313,6 @@ namespace sw
                     SW_LOG_ERROR_ID( "NetSimSampleGame.NetSimSampleGameClientCouldNot", "NetSimSampleGame: the client could not claim its message kinds - nothing is shown" );
             }
 
-            uint8                   getMessageRangeBase() const { return NetSimSampleGameInternal::MessageTable::kRangeBase; }
-            uint16                  getMessageKindMask() const { return NetSimSampleGameInternal::MessageTable::makeMask<NetSimSampleGameInternal::StateMessage>(); }
-            NetMessageDirectionMask getMessageDirectionMask() const { return NetSimSampleGameInternal::MessageTable::makeDirectionMask<NetSimSampleGameInternal::StateMessage>(); }
-
-            /** @brief 맡은 종류가 상태 하나뿐이다 — 표 받기(`NetMessageDelivery`)가 본문을 다 읽은 뒤 `receive` 로 넘긴다. */
-            NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body )
-            {
-                return NetMessageDelivery::deliver<NetSimSampleGameInternal::StateMessage>( *this, context, body );
-            }
-
             NetHandleResult receive( NetSimSampleGameInternal::StateMessage, const NetMessageContext& context, const NetSimSampleStateBody& body )
             {
                 (void)context; // 서버(연결 0)가 보낸 것뿐이다
@@ -365,8 +335,8 @@ namespace sw
             }
 
         private:
-            /** @brief 월드 라우터에 거는 메시지 처리 능력입니다. 세션의 같은 이름 함수로 넘깁니다(수명은 세션과 같다). */
-            class MessageHandler final : public INetMessageHandler
+            /** @brief 월드 라우터에 거는 메시지 처리기입니다. 영역 · 마스크 · 디스패치는 표가 맡고, 받은 상태를 세션으로 넘깁니다(수명은 세션과 같다). */
+            class MessageHandler final : public NetTableHandler<MessageHandler, NetSimSampleGameInternal::MessageTable, NetSimSampleGameInternal::StateMessage>
             {
             public:
                 explicit MessageHandler( NetSimSampleClientSession& owner )
@@ -374,11 +344,7 @@ namespace sw
                 {
                 }
 
-                uint8                   getMessageRangeBase() const override { return _owner.getMessageRangeBase(); }
-                uint16                  getMessageKindMask() const override { return _owner.getMessageKindMask(); }
-                NetMessageDirectionMask getMessageDirectionMask() const override { return _owner.getMessageDirectionMask(); }
-                uint32                  getWireVersion() const override { return NetSimSampleGameInternal::MessageTable::computeWireVersion(); }
-                NetHandleResult         handleNetMessage( const NetMessageContext& context, BitReader& body ) override { return _owner.handleNetMessage( context, body ); }
+                NetHandleResult receive( NetSimSampleGameInternal::StateMessage message, const NetMessageContext& context, const NetSimSampleStateBody& body ) { return _owner.receive( message, context, body ); }
 
             private:
                 NetSimSampleClientSession& _owner;
@@ -415,19 +381,13 @@ namespace sw
                     pShown->_z = approach( pShown->_z, target._z );
                     NetSimSampleGameInternal::placeAvatar( manager, pShown->_netObjectID, pShown->_x, pShown->_z );
                 }
-                for ( size_t shownIndex = 0; shownIndex < _listShown.size(); )
+                VectorUtil::removeIf( _listShown, [this, &manager]( const NetSimSampleAvatarState& shown )
                 {
-                    const uint32 shownID = _listShown[shownIndex]._netObjectID;
-                    const bool   bKept   = VectorUtil::containsIf( _listTarget, [shownID]( const NetSimSampleAvatarState& target )
-                        { return target._netObjectID == shownID; } );
-                    if ( bKept )
-                    {
-                        ++shownIndex;
-                        continue;
-                    }
-                    NetSimSampleGameInternal::removeAvatar( manager, shownID );
-                    _listShown.erase( _listShown.begin() + static_cast<std::ptrdiff_t>( shownIndex ) );
-                }
+                    if ( VectorUtil::containsBy<&NetSimSampleAvatarState::_netObjectID>( _listTarget, shown._netObjectID ) )
+                        return false;
+                    NetSimSampleGameInternal::removeAvatar( manager, shown._netObjectID );
+                    return true;
+                } );
             }
 
             NetSimSampleAvatarState* findShown( uint32 netObjectID )
