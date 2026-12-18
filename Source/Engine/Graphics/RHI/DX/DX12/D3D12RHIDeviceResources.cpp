@@ -342,12 +342,8 @@ namespace sw
 
         // 조각을 모두 한 스테이징에 모아 한 번만 제출한다. 조각마다 부르면 스테이징 확보와 큐
         // 제출이 그만큼 되풀이돼 비용이 구간 수에 선형으로 붙는다(호출당 ~3.3 us).
-        constexpr uint32 kCopyAlignment = 4;
-        uint64           totalSize      = 0; // 조각마다 버퍼 안이어도 합은 32비트를 넘을 수 있다(넘치면 작은 스테이징에 큰 복사가 된다)
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
-        {
-            totalSize += MathUtil::align( regions.getRegion( regionIndex )._sizeBytes, kCopyAlignment );
-        }
+        // 조각 크기는 정렬 단위의 배수다(`RHICheckedBufferRegions::check`). 합은 64 비트다 — 조각마다 버퍼 안이어도 합은 32 비트를 넘을 수 있다.
+        const uint64 totalSize = regions.getTotalBytes();
         if ( totalSize == 0 )
             return RHISubmitResult::Accepted;
 
@@ -357,15 +353,7 @@ namespace sw
         if ( acquireUploadStaging( totalSize, constant::render::kConstantBufferAlignment, slotIndex, stagingOffset, pMapped ) == false )
             return RHISubmitResult::Busy; // 스테이징 힙을 못 만들었다(메모리). 장치 · 큐가 없는 경우는 위에서 걸렀다
 
-        uint64 cursor{ stagingOffset };
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
-        {
-            const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
-            if ( region._sizeBytes == 0 )
-                continue;
-            Memory::copy( static_cast<uint8*>( pMapped ) + cursor, regions.getRegionSource( regionIndex ), region._sizeBytes );
-            cursor += MathUtil::align( region._sizeBytes, kCopyAlignment );
-        }
+        regions.packTo( static_cast<uint8*>( pMapped ) + stagingOffset );
 
         D3D12RHIDevice::StructuredUploadSlot& slot  = _arrStructuredUploadSlot[slotIndex];
         ID3D12GraphicsCommandList*            pList = _pActiveFrameList;
@@ -400,14 +388,14 @@ namespace sw
             pList->ResourceBarrier( 1, &toCopyDestination );
         }
 
-        cursor = stagingOffset;
+        uint64 cursor{ stagingOffset };
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes == 0 )
                 continue;
             pList->CopyBufferRegion( pDestinationResource, region._destinationOffset, slot._uploadHeap.Get(), cursor, region._sizeBytes );
-            cursor += MathUtil::align( region._sizeBytes, kCopyAlignment );
+            cursor += region._sizeBytes;
         }
 
         // 올린 뒤에는 셰이더 읽기 상태로 둔다. 주의: UAV 로 끝내면 그래픽스가 SRV 로만 읽는 버퍼(배치 정보 · 머티리얼 데이터 · 라이트, 회전

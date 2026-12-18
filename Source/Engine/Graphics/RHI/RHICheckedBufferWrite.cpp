@@ -32,6 +32,17 @@ namespace sw
         return write;
     }
 
+    void RHICheckedBufferRegions::packTo( uint8* pDestination ) const
+    {
+        uint64 cursor = 0;
+        for ( uint32 regionIndex = 0; regionIndex < _regionCount; ++regionIndex )
+        {
+            const uint32 sizeBytes = _pRegions[regionIndex]._sizeBytes;
+            Memory::copy( pDestination + cursor, getRegionSource( regionIndex ), sizeBytes );
+            cursor += sizeBytes;
+        }
+    }
+
     RHICheckedBufferRegions RHICheckedBufferRegions::check( RHIBufferHandle buffer, uint64 bufferBytes, const void* pBaseSource, uint64 sourceBytes, const RHIBufferCopyRegion* pRegions,
                                                             uint32 regionCount, const utf8* pCaller )
     {

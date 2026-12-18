@@ -666,12 +666,12 @@ namespace sw
         QueuedBufferUpload upload;
         upload._buffer = regions.getBuffer();
         upload._bytes.resize( static_cast<size_t>( regions.getTotalBytes() ) );
+        regions.packTo( upload._bytes.data() );
         upload._listRegion.reserve( regions.getRegionCount() );
         uint32 cursor = 0;
         for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
-            Memory::copy( upload._bytes.data() + cursor, regions.getRegionSource( regionIndex ), region._sizeBytes );
             upload._listRegion.push_back( RHIBufferCopyRegion{ cursor, region._destinationOffset, region._sizeBytes } );
             cursor += region._sizeBytes;
         }

@@ -73,6 +73,11 @@ namespace sw
         const uint8* getRegionSource( uint32 index ) const { return _pBaseSource + _pRegions[index]._sourceOffset; }
         /** @brief 조각 크기의 합(바이트)입니다. 프레임 업로드 예산(`IRHIDevice::chargeUploadBytes`)이 센다. */
         uint64 getTotalBytes() const { return _totalBytes; }
+        /**
+         * @brief 조각 원본을 @p pDestination 에 차례로 빈틈없이 모읍니다(`getTotalBytes` 바이트). 조각은 앞 조각 크기의 합 자리에 놓인다.
+         * @details 크기가 `kRHIBufferCopyAlignment` 의 배수라(`check`) 그 자리도 정렬된다. 스테이징 하나에 모아 한 번에 복사하는 백엔드 · 미룬 갱신 줄이 쓴다.
+         */
+        void packTo( uint8* pDestination ) const;
 
     private:
         RHICheckedBufferRegions() = default;

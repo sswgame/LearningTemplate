@@ -241,15 +241,10 @@ namespace sw
         // 조각을 모두 한 스테이징에 모아 배리어 한 쌍 · 복사 한 번으로 끝낸다. 조각마다 부르면
         // 스테이징 확보와 제출이 그만큼 되풀이된다(DX12 에서 호출당 ~3.3 us).
         // `vkCmdCopyBuffer` 는 영역 배열을 그대로 받으므로 여기서는 나눌 이유가 아예 없다.
-        constexpr uint32     kCopyAlignment = 4;
         vector<VkBufferCopy> listRegion;
         listRegion.reserve( regionCount );
-        // 조각마다 버퍼 안이어도 합은 32 비트를 넘을 수 있다(겹친 조각). 64 비트로 더한다.
-        uint64 totalSize = 0;
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
-        {
-            totalSize += MathUtil::align( static_cast<uint64>( regions.getRegion( regionIndex )._sizeBytes ), uint64{ kCopyAlignment } );
-        }
+        // 조각 크기는 정렬 단위의 배수다(`RHICheckedBufferRegions::check`). 합은 64 비트다 — 겹친 조각이면 32 비트를 넘을 수 있다.
+        const uint64 totalSize = regions.getTotalBytes();
         if ( totalSize == 0 )
             return RHISubmitResult::Accepted;
 
@@ -278,22 +273,15 @@ namespace sw
             return RHISubmitResult::Busy;
 
         const VulkanAllocation& staging = _arrStructuredUploadSlot[getFrameSlot()]._memory;
-        uint64                  cursor{ stagingOffset };
+        regions.packTo( staging._pMapped + stagingOffset );
+        uint64 cursor{ stagingOffset };
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes == 0 )
                 continue;
-
-            Memory::copy( staging._pMapped + cursor, regions.getRegionSource( regionIndex ), region._sizeBytes );
-
-            VkBufferCopy vkRegion{};
-            vkRegion.srcOffset = cursor;
-            vkRegion.dstOffset = region._destinationOffset;
-            vkRegion.size      = region._sizeBytes;
-            listRegion.push_back( vkRegion );
-
-            cursor += MathUtil::align( static_cast<uint64>( region._sizeBytes ), uint64{ kCopyAlignment } );
+            listRegion.push_back( VkBufferCopy{ cursor, region._destinationOffset, region._sizeBytes } );
+            cursor += region._sizeBytes;
         }
         if ( listRegion.empty() )
             return RHISubmitResult::Accepted;
