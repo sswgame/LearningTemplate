@@ -149,6 +149,23 @@ namespace sw::editor
     };
 
     /**
+     * @class EditorDeferredPopup
+     * @brief 다음 그리기에서 팝업을 열라는 요청 하나입니다. 맥락 메뉴 · 표 · 끌어 놓기 대상 안에서는 ID 범위가 달라 창 단위 팝업을 바로 열 수 없어,
+     *        요청만 남기고 팝업을 그리는 자리에서 `openIfRequested` 로 연다.
+     */
+    class SW_EDITOR_API EditorDeferredPopup
+    {
+    public:
+        /** @brief 다음 `openIfRequested` 에서 열도록 남깁니다. */
+        void request() { _bRequested = true; }
+        /** @brief 요청이 있으면 팝업 @p pPopupID 를 열고 요청을 지웁니다. 이번에 열었으면 true 입니다(여는 프레임에만 놓을 자리를 정하는 창이 쓴다). */
+        bool openIfRequested( const utf8* pPopupID );
+
+    private:
+        bool _bRequested = false;
+    };
+
+    /**
      * @struct EditorInputGUI
      * @brief 맥락 메뉴 · 끌어 놓기 · 포인터 어댑터입니다. ImGui 프레임 안에서 부릅니다.
      */

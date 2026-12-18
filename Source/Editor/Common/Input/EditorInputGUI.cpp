@@ -383,6 +383,15 @@ namespace sw::editor
         (void)ImGui::OpenPopup( pPopupID ); // 이미 열려 있으면 그대로다
     }
 
+    bool EditorDeferredPopup::openIfRequested( const utf8* pPopupID )
+    {
+        if ( _bRequested == false )
+            return false;
+        EditorInputGUI::openPopup( pPopupID );
+        _bRequested = false;
+        return true;
+    }
+
     bool EditorInputGUI::wasActionTriggered( EditorInputAction action )
     {
         return editor::getSubsystem<EditorInputActionSubsystem>().wasActionTriggered( action );

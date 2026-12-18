@@ -306,14 +306,14 @@ namespace sw::editor
         , _lastFallbackGlyphCount{ 0 }
         , _visibleSubAssetCount{ 0 }
         , _viewMode{ ViewMode::Tiles }
-        , _bOpenDeleteConfirm{ SW_FALSE }
-        , _bOpenReferenceResults{ SW_FALSE }
+        , _openDeleteConfirm{}
+        , _openReferenceResults{}
+        , _openMoveConfirm{}
+        , _openSaveSearch{}
+        , _openNewCollection{}
         , _bFocusRenameInput{ SW_FALSE }
         , _bContentVisible{ SW_FALSE }
-        , _bOpenMoveConfirm{ SW_FALSE }
         , _bCollectionsLoaded{ SW_FALSE }
-        , _bOpenSaveSearch{ SW_FALSE }
-        , _bOpenNewCollection{ SW_FALSE }
         , _bActiveCollectionShared{ SW_FALSE }
         , _bNewEntryShared{ SW_FALSE }
         , _reservedFlags2{ 0 }
@@ -406,7 +406,7 @@ namespace sw::editor
             {
                 _collectionNameBuffer = _searchBuffer.c_str();
                 _bNewEntryShared      = SW_FALSE;
-                _bOpenSaveSearch      = SW_TRUE;
+                _openSaveSearch.request();
             }
         }
         EditorAutomationMarks::record( "contentBrowser.saveSearch" );
@@ -415,8 +415,8 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "NewCollection" ) } ) )
         {
             _collectionNameBuffer.clear();
-            _bNewEntryShared    = SW_FALSE;
-            _bOpenNewCollection = SW_TRUE;
+            _bNewEntryShared = SW_FALSE;
+            _openNewCollection.request();
         }
         EditorAutomationMarks::record( "contentBrowser.newCollection" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "NewCollectionTooltip" ) );
@@ -427,16 +427,8 @@ namespace sw::editor
     {
         constexpr const utf8* kSaveSearchPopup    = "Save Search##cb_saveSearch";
         constexpr const utf8* kNewCollectionPopup = "New Collection##cb_newCollection";
-        if ( _bOpenSaveSearch == SW_TRUE )
-        {
-            EditorInputGUI::openPopup( kSaveSearchPopup );
-            _bOpenSaveSearch = SW_FALSE;
-        }
-        if ( _bOpenNewCollection == SW_TRUE )
-        {
-            EditorInputGUI::openPopup( kNewCollectionPopup );
-            _bOpenNewCollection = SW_FALSE;
-        }
+        _openSaveSearch.openIfRequested( kSaveSearchPopup );
+        _openNewCollection.openIfRequested( kNewCollectionPopup );
         for ( const utf8* pPopup : { kSaveSearchPopup, kNewCollectionPopup } )
         {
             const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( pPopup );
@@ -548,16 +540,12 @@ namespace sw::editor
     void ContentBrowserPanel::requestDeleteAsset( const AbsolutePath& absolutePath )
     {
         _model.requestDeleteAsset( absolutePath );
-        _bOpenDeleteConfirm = SW_TRUE;
+        _openDeleteConfirm.request();
     }
 
     void ContentBrowserPanel::drawDeleteConfirmModal()
     {
-        if ( _bOpenDeleteConfirm == SW_TRUE )
-        {
-            EditorInputGUI::openPopup( ContentBrowserPanelInternal::kDeleteConfirmPopupName );
-            _bOpenDeleteConfirm = SW_FALSE;
-        }
+        _openDeleteConfirm.openIfRequested( ContentBrowserPanelInternal::kDeleteConfirmPopupName );
         const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( ContentBrowserPanelInternal::kDeleteConfirmPopupName );
         if ( popupScope.isOpen() == false )
             return;
@@ -633,16 +621,12 @@ namespace sw::editor
         if ( sourcePath.empty() )
             return;
         _model.requestMoveToFolder( sourcePath, folderAbs );
-        _bOpenMoveConfirm = SW_TRUE;
+        _openMoveConfirm.request();
     }
 
     void ContentBrowserPanel::drawMoveConfirmModal()
     {
-        if ( _bOpenMoveConfirm == SW_TRUE )
-        {
-            EditorInputGUI::openPopup( ContentBrowserPanelInternal::kMoveConfirmPopupName );
-            _bOpenMoveConfirm = SW_FALSE;
-        }
+        _openMoveConfirm.openIfRequested( ContentBrowserPanelInternal::kMoveConfirmPopupName );
         const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( ContentBrowserPanelInternal::kMoveConfirmPopupName );
         if ( popupScope.isOpen() == false )
             return;
@@ -751,15 +735,13 @@ namespace sw::editor
     void ContentBrowserPanel::showReferences( const AbsolutePath& absolutePath, bool bDependencies )
     {
         _model.showReferences( absolutePath, bDependencies );
-        _bOpenReferenceResults = SW_TRUE;
+        _openReferenceResults.request();
     }
 
     void ContentBrowserPanel::drawReferenceResults()
     {
-        if ( _bOpenReferenceResults == SW_TRUE )
+        if ( _openReferenceResults.openIfRequested( ContentBrowserPanelInternal::kReferenceResultsPopupName ) )
         {
-            EditorInputGUI::openPopup( ContentBrowserPanelInternal::kReferenceResultsPopupName );
-            _bOpenReferenceResults = SW_FALSE;
             // 마우스 위치에 열면 아래쪽 도킹 노드에서 테이블이 화면 밖으로 나간다. 주 뷰포트 가운데에 연다.
             ImGui::SetNextWindowPos( ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2( 0.5f, 0.5f ) );
         }

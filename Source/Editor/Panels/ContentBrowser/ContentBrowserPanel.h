@@ -11,6 +11,7 @@
 
 #include "Editor/Common/GUI/EditorThumbnailCache.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
+#include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserCollectionStore.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
@@ -230,17 +231,17 @@ namespace sw::editor
         uint32                                  _lastFallbackGlyphCount; /**< 지난 그리기의 값. 감시 값이 읽는다 */
         uint32                                  _visibleSubAssetCount;   /**< 지난 그리기에서 보인 하위 에셋 수. 감시 값이 읽는다 */
         ViewMode                                _viewMode;
-        uint8                                   _bOpenDeleteConfirm      : 1; /**< 다음 그리기에서 삭제 확인 모달을 연다. 우클릭 메뉴 안에서는 창 단위 팝업을 열 수 없기 때문이다 */
-        uint8                                   _bOpenReferenceResults   : 1; /**< 다음 그리기에서 참조 결과 창을 연다 */
+        EditorDeferredPopup                     _openDeleteConfirm;           /**< 다음 그리기에서 삭제 확인 모달을 연다. 우클릭 메뉴 안에서는 창 단위 팝업을 열 수 없기 때문이다 */
+        EditorDeferredPopup                     _openReferenceResults;        /**< 다음 그리기에서 참조 결과 창을 연다 */
+        EditorDeferredPopup                     _openMoveConfirm;             /**< 다음 그리기에서 옮기기 확인 모달을 연다(끌어 놓기 대상 위에서는 창 단위 팝업을 열 수 없다) */
+        EditorDeferredPopup                     _openSaveSearch;              /**< 다음 그리기에서 저장 검색 이름 창을 연다 */
+        EditorDeferredPopup                     _openNewCollection;           /**< 다음 그리기에서 새 컬렉션 이름 창을 연다 */
         uint8                                   _bFocusRenameInput       : 1; /**< 다음 그리기에서 이름 입력란에 포커스를 준다 */
         uint8                                   _bContentVisible         : 1; /**< 마지막 그리기에서 내용을 그렸다(가려진 탭 · 접힌 창 · 닫힌 패널이 아니다) */
-        uint8                                   _bOpenMoveConfirm        : 1; /**< 다음 그리기에서 옮기기 확인 모달을 연다(끌어 놓기 대상 위에서는 창 단위 팝업을 열 수 없다) */
         uint8                                   _bCollectionsLoaded      : 1; /**< 저장 검색 · 컬렉션 파일을 읽었다(첫 그리기) */
-        uint8                                   _bOpenSaveSearch         : 1; /**< 다음 그리기에서 저장 검색 이름 창을 연다 */
-        uint8                                   _bOpenNewCollection      : 1; /**< 다음 그리기에서 새 컬렉션 이름 창을 연다 */
         uint8                                   _bActiveCollectionShared : 1; /**< 보고 있는 컬렉션이 공유 범위다 */
         uint8                                   _bNewEntryShared         : 1; /**< 이름 창에서 공유 범위를 골랐다(프로젝트 파일 `Config/Editor/ContentCollections.txt`) */
-        [[maybe_unused]] uint8                  _reservedFlags2          : 6;
+        [[maybe_unused]] uint8                  _reservedFlags2          : 3;
         ContentBrowserCollectionStore           _collections;          /**< 저장 검색 · 컬렉션(로컬 · 공유) */
         string                                  _activeCollectionName; /**< 오른쪽에 펼친 컬렉션. 비었으면 폴더 보기다 */
         string                                  _collectionNameBuffer; /**< 저장 검색 · 새 컬렉션 이름 입력 */

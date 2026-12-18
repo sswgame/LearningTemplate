@@ -13,6 +13,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorCurveEditorState.h"
 #include "Editor/Panels/Catalog/Model/CatalogChildSection.h"
 #include "Editor/Panels/Catalog/Model/CatalogCurve.h"
@@ -82,18 +83,18 @@ namespace sw::editor
         [[nodiscard]] CatalogTableEditResult applyPending( CatalogDocument& inoutDocument );
 
     private:
-        vector<CatalogCurve>                    _listCurve;           ///< 곡선 창이 이번 프레임에 그리는 곡선
-        vector<CatalogGradient>                 _listGradient;        ///< 그 가운데 네 채널이 갖춰진 묶음
-        vector<CatalogCurve>                    _listProbeCurve;      ///< 행마다 "곡선이 있나" 를 묻는 재사용 버퍼
-        vector<float32>                         _listSample;          ///< 곡선 표본 재사용 버퍼
-        vector<float4>                          _listGradientColor;   ///< 그래디언트 표본 재사용 버퍼
-        vector<int32>                           _listVisibleRow;      ///< 행 거르개에 맞는 행 재사용 버퍼
-        vector<CatalogChildSection>             _listChildSection;    ///< 자식 창이 이번 프레임에 그리는 표들
-        optional<int32>                         _curveOwner;          ///< 곡선 창이 보는 원소(비면 닫힘)
-        optional<int32>                         _childOwner;          ///< 자식 창이 보는 행(비면 닫힘). 고쳐도 번호가 그대로다 - 행 안쪽만 고치고 원소 번호는 문서 순서다
-        string                                  _graphCurveLabel;     ///< 곡선 창의 그래프가 고치는 곡선의 경로(`CatalogCurve::_label`, 비면 그래프를 닫았다). 원소 번호는 키를 더하고 빼면 밀린다
-        uint8                                   _bOpenCurvePopup : 1; ///< 다음 그리기에서 창을 연다
-        uint8                                   _bOpenChildPopup : 1; ///< 다음 그리기에서 자식 창을 연다
+        vector<CatalogCurve>                    _listCurve;         ///< 곡선 창이 이번 프레임에 그리는 곡선
+        vector<CatalogGradient>                 _listGradient;      ///< 그 가운데 네 채널이 갖춰진 묶음
+        vector<CatalogCurve>                    _listProbeCurve;    ///< 행마다 "곡선이 있나" 를 묻는 재사용 버퍼
+        vector<float32>                         _listSample;        ///< 곡선 표본 재사용 버퍼
+        vector<float4>                          _listGradientColor; ///< 그래디언트 표본 재사용 버퍼
+        vector<int32>                           _listVisibleRow;    ///< 행 거르개에 맞는 행 재사용 버퍼
+        vector<CatalogChildSection>             _listChildSection;  ///< 자식 창이 이번 프레임에 그리는 표들
+        optional<int32>                         _curveOwner;        ///< 곡선 창이 보는 원소(비면 닫힘)
+        optional<int32>                         _childOwner;        ///< 자식 창이 보는 행(비면 닫힘). 고쳐도 번호가 그대로다 - 행 안쪽만 고치고 원소 번호는 문서 순서다
+        string                                  _graphCurveLabel;   ///< 곡선 창의 그래프가 고치는 곡선의 경로(`CatalogCurve::_label`, 비면 그래프를 닫았다). 원소 번호는 키를 더하고 빼면 밀린다
+        EditorDeferredPopup                     _openCurvePopup;    ///< 다음 그리기에서 창을 연다
+        EditorDeferredPopup                     _openChildPopup;    ///< 다음 그리기에서 자식 창을 연다
         string                                  _editText;
         string                                  _lastActionText;
         uint32                                  _editID;

@@ -32,7 +32,7 @@ namespace sw::editor
     ModulesPanel::ModulesPanel()
         : EditorPanel( EditorPanelOpenState::Closed, ModulesPanelInternal::kInitialSize )
         , _model{}
-        , _bOpenPreview{ SW_FALSE }
+        , _openPreview{}
         , _filter{}
     {
     }
@@ -133,11 +133,7 @@ namespace sw::editor
                 EditorWidgets::drawNoSearchResultHint( filter.getText() );
         }
         drawDetail();
-        if ( _bOpenPreview )
-        {
-            EditorInputGUI::openPopup( "Confirm Module Change" );
-            _bOpenPreview = SW_FALSE;
-        }
+        _openPreview.openIfRequested( "Confirm Module Change" );
         drawPreview();
     }
 
@@ -280,7 +276,7 @@ namespace sw::editor
     void ModulesPanel::requestToggle( const string& moduleName, bool bEnabled )
     {
         if ( _model.requestToggle( moduleName, bEnabled ) )
-            _bOpenPreview = SW_TRUE; // 그래프가 깨지면 모델이 로그를 남기고 묻지 않는다
+            _openPreview.request(); // 그래프가 깨지면 모델이 로그를 남기고 묻지 않는다
     }
 
     uint32 ModulesPanel::getPreviewNewlyInactiveCount()

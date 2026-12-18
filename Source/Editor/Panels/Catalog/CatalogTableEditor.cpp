@@ -64,8 +64,8 @@ namespace sw::editor
         , _curveOwner{}
         , _childOwner{}
         , _graphCurveLabel{}
-        , _bOpenCurvePopup{ SW_FALSE }
-        , _bOpenChildPopup{ SW_FALSE }
+        , _openCurvePopup{}
+        , _openChildPopup{}
         , _editText{}
         , _lastActionText{}
         , _editID{ 0 }
@@ -83,8 +83,8 @@ namespace sw::editor
         _curveOwner.reset();
         _childOwner.reset();
         _graphCurveLabel.clear();
-        _bOpenCurvePopup = SW_FALSE;
-        _bOpenChildPopup = SW_FALSE;
+        _openCurvePopup = {};
+        _openChildPopup = {};
     }
 
     CatalogTableEditResult CatalogTableEditor::draw( CatalogDocument& inoutDocument )
@@ -182,8 +182,8 @@ namespace sw::editor
             // 자식 창 버튼은 줄 동작과 함께 고정 열에 둔다 - 끝 열이면 칸이 많은 표에서 가로로 스크롤해야 보인다.
             if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorCatalog", "Children" ) } ) )
             {
-                _childOwner      = elementIndex;
-                _bOpenChildPopup = SW_TRUE;
+                _childOwner = elementIndex;
+                _openChildPopup.request();
             }
             if ( rowPosition == 0 && bFirstGroup )
                 EditorAutomationMarks::record( "catalog.children.open" );
@@ -216,8 +216,8 @@ namespace sw::editor
             {
                 if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Curves" ) } ) )
                 {
-                    _curveOwner      = elementIndex;
-                    _bOpenCurvePopup = SW_TRUE;
+                    _curveOwner = elementIndex;
+                    _openCurvePopup.request();
                     _graphCurveLabel.clear(); // 경로는 행 안쪽 경로라 두면 다른 행의 같은 경로 곡선이 그래프에 열린다
                 }
                 if ( inoutbFirstCurveButton )
@@ -315,11 +315,7 @@ namespace sw::editor
     void CatalogTableEditor::drawChildPopup( const CatalogDocument& document )
     {
         constexpr const utf8* kPopupName = "Children##catalogChildren";
-        if ( _bOpenChildPopup )
-        {
-            EditorInputGUI::openPopup( kPopupName );
-            _bOpenChildPopup = SW_FALSE;
-        }
+        _openChildPopup.openIfRequested( kPopupName );
         EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 100.0f, 30.0f ), EditorSizeCond::Appearing );
         bool                   bOpen      = true;
         const EditorPopupScope popupScope = EditorInputGUI::beginModal( kPopupName, &bOpen, 0 );
@@ -614,11 +610,7 @@ namespace sw::editor
     void CatalogTableEditor::drawCurvePopup( const CatalogDocument& document )
     {
         constexpr const utf8* kPopupName = "Curves##catalogCurves";
-        if ( _bOpenCurvePopup )
-        {
-            EditorInputGUI::openPopup( kPopupName );
-            _bOpenCurvePopup = SW_FALSE;
-        }
+        _openCurvePopup.openIfRequested( kPopupName );
         EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 75.0f, 40.0f ), EditorSizeCond::Appearing ); // 그래프(12 줄) 아래에 곡선 목록이 보일 높이
         bool                   bOpen      = true;
         const EditorPopupScope popupScope = EditorInputGUI::beginModal( kPopupName, &bOpen, 0 );

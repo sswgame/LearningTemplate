@@ -56,11 +56,11 @@ namespace sw::editor
         void drawRevertConfirm();
 
     private:
-        string                 _selectedPath;    ///< 고른 파일(저장소 기준 경로). 비었으면 없다
-        string                 _revertPath;      ///< 확인을 기다리는 되돌리기
-        uint8                  _bOpenRevert : 1; ///< 다음 그리기에서 되돌리기 확인 모달을 연다
-        uint8                  _bRequested  : 1; ///< 창을 처음 그릴 때 변경 목록을 청했다
-        [[maybe_unused]] uint8 _reserved    : 6;
+        string                 _selectedPath;   ///< 고른 파일(저장소 기준 경로). 비었으면 없다
+        string                 _revertPath;     ///< 확인을 기다리는 되돌리기
+        EditorDeferredPopup    _openRevert;     ///< 다음 그리기에서 되돌리기 확인 모달을 연다
+        uint8                  _bRequested : 1; ///< 창을 처음 그릴 때 변경 목록을 청했다
+        [[maybe_unused]] uint8 _reserved   : 7;
     };
 
     namespace
@@ -123,7 +123,7 @@ namespace sw::editor
         : EditorPanel( EditorPanelOpenState::Closed )
         , _selectedPath{}
         , _revertPath{}
-        , _bOpenRevert{ SW_FALSE }
+        , _openRevert{}
         , _bRequested{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -238,8 +238,8 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanRevert == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Revert" ) } ) )
             {
-                _revertPath  = pSelected->_path;
-                _bOpenRevert = SW_TRUE;
+                _revertPath = pSelected->_path;
+                _openRevert.request();
             }
         }
         EditorAutomationMarks::record( "sourceControl.revert" );
@@ -279,11 +279,7 @@ namespace sw::editor
     void SourceControlChangesPanel::drawRevertConfirm()
     {
         using Internal = SourceControlChangesPanelInternal;
-        if ( _bOpenRevert == SW_TRUE )
-        {
-            EditorInputGUI::openPopup( Internal::kRevertPopupName );
-            _bOpenRevert = SW_FALSE;
-        }
+        _openRevert.openIfRequested( Internal::kRevertPopupName );
         const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( Internal::kRevertPopupName );
         if ( popupScope.isOpen() == false )
             return;
