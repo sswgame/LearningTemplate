@@ -487,16 +487,16 @@ namespace sw
 
     bool ValueSerializer::hasBinaryValueCodec( const hashed_string& typeName, const SerializeContext& context )
     {
-        // `serializeValueBinary` · `deserializeValueBinary` 가 고르는 순서와 같다. 바이너리 처리기, 열거형, 구조체, 텍스트 처리기다.
-        const hashed_string resolved = ValueSerializer::resolveHandlerTypeName( typeName, context );
-        if ( context.findBinaryWriter( resolved ) != nullptr && context.findBinaryReader( resolved ) != nullptr )
-            return true;
-        if ( context.getTypeRegistry().findEnum( typeName ) != nullptr )
-            return true;
-        const TypeInfo* pStructInfo = context.getTypeRegistry().findType( typeName );
-        if ( pStructInfo != nullptr && pStructInfo->isPrimitive() == false )
-            return true;
-        return context.findTextWriter( resolved ) != nullptr && context.findTextReader( resolved ) != nullptr;
+        // `serializeValueBinary` · `deserializeValueBinary` 가 고르는 갈래 가운데 하나라도 있으면 된다(바이너리 처리기, 열거형, 구조체, 텍스트 처리기).
+        const ValueCodecs codecs         = findValueCodecs( typeName, nullptr, context );
+        const bool        bBinaryHandler = codecs.findBinaryWriter( context ) != nullptr && codecs.findBinaryReader( context ) != nullptr;
+        return bBinaryHandler || codecs.hasTextCodec( context );
+    }
+
+    bool ValueSerializer::ValueCodecs::hasTextCodec( const SerializeContext& context ) const
+    {
+        const bool bTextHandler = findTextWriter( context ) != nullptr && findTextReader( context ) != nullptr;
+        return bTextHandler || findEnum( context ) != nullptr || findStructType( context ) != nullptr;
     }
 
     const SerializeContext::BinaryWriteFn* ValueSerializer::ValueCodecs::findBinaryWriter( const SerializeContext& context ) const
@@ -794,15 +794,9 @@ namespace sw
     {
         if ( typeName.empty() )
             return false;
-        // 바이너리는 텍스트 처리기로 물러나므로(`serializeValueBinary` 의 마지막 분기) 텍스트 처리기 짝이 있으면 세 형식 모두 된다. 바이너리 처리기만 있는
+        // 바이너리는 텍스트 처리기로 물러나므로(`serializeValueBinary` 의 마지막 분기) 글 갈래가 있으면 세 형식 모두 된다. 바이너리 처리기만 있는
         // 타입은 XML, JSON 에 "null" 로 나간다. 실어 나르지 못한다.
-        const hashed_string resolved = resolveHandlerTypeName( typeName, context );
-        if ( context.findTextWriter( resolved ) != nullptr && context.findTextReader( resolved ) != nullptr )
-            return true;
-        if ( context.getTypeRegistry().findEnum( typeName ) != nullptr )
-            return true;
-        const TypeInfo* pStructInfo = context.getTypeRegistry().findType( typeName );
-        return pStructInfo != nullptr && pStructInfo->isPrimitive() == false;
+        return findValueCodecs( typeName, nullptr, context ).hasTextCodec( context );
     }
 
     string ValueSerializer::formatValueText( ValueAddress value, const hashed_string& typeName, const SerializeContext& context )

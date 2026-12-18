@@ -303,58 +303,53 @@ namespace sw
                     if ( PropertySerializer::shouldSerializeProperty( typeInfo, prop, context ) == false )
                         return ReflectVisitFlow::Continue;
 
-                    if ( prop._bIsBitField == SW_TRUE )
-                    {
-                        const bool bValue = prop.getValue<bool>( pInstance );
-                        backend.writeAttribute( prop._name.c_str(), bValue ? "true" : "false" );
-                        return ReflectVisitFlow::Continue;
-                    }
-
                     const ValueAddress propValue{ prop.getRawPointer( pInstance ) };
-
-                    if ( PropertySerializer::findOptional( prop ) != nullptr )
+                    const bool         bSkipsEmpty = prop._metadata->_bSkipIfEmpty == SW_TRUE && context.shouldWriteEmptyValues() == false;
+                    switch ( PropertySerializer::classifyProperty( prop ) )
                     {
-                        // optional 은 원소를 속성 하나로 쓰고, 빈 값은 쓰지 않는다(읽기가 없는 속성을 빈 값으로 받는다).
-                        if ( PropertySerializer::isOptionalEmpty( prop, instance ) == false )
+                        case PropertyFieldKind::BitField:
+                        case PropertyFieldKind::KeyUnitDuration:
+                        {
+                            // 불리언 글 · 칸의 `Units` 로 센 수다(`formatPropertyText`).
                             backend.writeAttribute( prop._name.c_str(), PropertySerializer::formatPropertyText( prop, instance, context ).c_str() );
-                    }
-                    else if ( prop._bIsContainer && prop.hasContainerWrapper() )
-                    {
-                        // 프로퍼티 이름이 곧 컨테이너 요소다. 그 안에 원소들이 들어간다.
-                        const bool bSkipsEmpty = prop._metadata->_bSkipIfEmpty == SW_TRUE && context.shouldWriteEmptyValues() == false;
-                        if ( bSkipsEmpty && prop._containerWrapper->getSize( propValue.get() ) == 0 )
-                            return ReflectVisitFlow::Continue; // 글 칸과 같은 규칙 — 스키마가 생략을 허락한 빈 목록은 쓰지 않는다
-                        backend.beginMap( prop._name.c_str() );
-                        const NestedContainerInfo shape = prop.getContainerShape();
-                        ContainerWriter           writer( backend, context, shape );
-                        ContainerVisitor::write( propValue, shape, writer, context );
-                        backend.endMap();
-                    }
-                    else
-                    {
-                        const TypeInfo* pNestedType = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
-                        if ( pNestedType != nullptr )
+                            break;
+                        }
+                        case PropertyFieldKind::Optional:
                         {
+                            // optional 은 원소를 속성 하나로 쓰고, 빈 값은 쓰지 않는다(읽기가 없는 속성을 빈 값으로 받는다).
+                            if ( PropertySerializer::isOptionalEmpty( prop, instance ) == false )
+                                backend.writeAttribute( prop._name.c_str(), PropertySerializer::formatPropertyText( prop, instance, context ).c_str() );
+                            break;
+                        }
+                        case PropertyFieldKind::Container:
+                        {
+                            // 프로퍼티 이름이 곧 컨테이너 요소다. 그 안에 원소들이 들어간다.
+                            if ( bSkipsEmpty && prop._containerWrapper->getSize( propValue.get() ) == 0 )
+                                break; // 글 칸과 같은 규칙 — 스키마가 생략을 허락한 빈 목록은 쓰지 않는다
                             backend.beginMap( prop._name.c_str() );
-                            writeXMLProperties( ObjectAddress{ propValue.get() }, *pNestedType, backend, context );
+                            const NestedContainerInfo shape = prop.getContainerShape();
+                            ContainerWriter           writer( backend, context, shape );
+                            ContainerVisitor::write( propValue, shape, writer, context );
                             backend.endMap();
+                            break;
                         }
-                        else if ( PropertySerializer::isKeyUnitDuration( prop ) )
+                        case PropertyFieldKind::Value:
                         {
-                            backend.writeAttribute( prop._name.c_str(), PropertySerializer::formatKeyUnitDuration( prop, instance ).c_str() ); // 칸의 `Units` 로 센 수
-                        }
-                        else
-                        {
+                            const TypeInfo* pNestedType = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
+                            if ( pNestedType != nullptr )
+                            {
+                                backend.beginMap( prop._name.c_str() );
+                                writeXMLProperties( ObjectAddress{ propValue.get() }, *pNestedType, backend, context );
+                                backend.endMap();
+                                break;
+                            }
                             StringBuilder<constant::buffer::kMax8192> ss;
                             ValueSerializer::valueToText( ss, propValue, prop._typeName, context, prop.findValueBinding() );
-
                             // 기본은 "모두 쓴다" 이다. 그래야 파일에 없음과 명시적으로 비어 있음이
                             // 구분된다. 생략해도 좋다고 스키마가 선언한 필드만 비었을 때 뺀다.
-                            const bool bSkipsEmpty = prop._metadata->_bSkipIfEmpty == SW_TRUE && context.shouldWriteEmptyValues() == false;
-                            if ( bSkipsEmpty && ss.size() == 0 )
-                                return ReflectVisitFlow::Continue;
-
-                            backend.writeAttribute( prop._name.c_str(), ss.c_str() );
+                            if ( bSkipsEmpty == false || ss.size() != 0 )
+                                backend.writeAttribute( prop._name.c_str(), ss.c_str() );
+                            break;
                         }
                     }
                     return ReflectVisitFlow::Continue;
@@ -372,11 +367,18 @@ namespace sw
             /** @brief 칸이 원소로 적히면(컨테이너 · 중첩 구조체) true, 속성으로 적히면 false 입니다. 쓰기(`writeXMLProperties`) · 읽기(`readXMLIntoInstance`)가 고르는 순서와 같습니다. */
             static bool isElementProperty( const PropertyInfo& prop, const SerializeContext& context )
             {
-                if ( prop._bIsBitField == SW_TRUE || PropertySerializer::findOptional( prop ) != nullptr )
-                    return false;
-                if ( prop._bIsContainer && prop.hasContainerWrapper() )
-                    return true;
-                return ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) != nullptr;
+                switch ( PropertySerializer::classifyProperty( prop ) )
+                {
+                    case PropertyFieldKind::BitField:
+                    case PropertyFieldKind::Optional:
+                    case PropertyFieldKind::KeyUnitDuration:
+                        return false;
+                    case PropertyFieldKind::Container:
+                        return true;
+                    case PropertyFieldKind::Value:
+                        return ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) != nullptr;
+                }
+                return false;
             }
 
             /**
@@ -493,7 +495,7 @@ namespace sw
                         return;
                     // 비트필드는 그 비트만 쓴다. 불리언이 아닌 글("ture")은 false 로 삼키지 않고 실패로 남긴다.
                     // 비트필드 · 시간 길이 칸(칸의 `Units` 로 읽는다) · optional 칸(원소 하나)은 칸째 읽기를 탄다.
-                    const bool bWholeField = prop._bIsBitField == SW_TRUE || PropertySerializer::isKeyUnitDuration( prop ) || PropertySerializer::findOptional( prop ) != nullptr;
+                    const bool bWholeField = PropertySerializer::classifyProperty( prop ) != PropertyFieldKind::Value;
                     const bool bApplied    = bWholeField ? PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, stringValue, _context )
                                                          : parseTextValueCoerced( MutableValueAddress{ pPropPointer }, prop._typeName, prop.findValueBinding(), stringValue, _context );
                     _session.finishField( bApplied ? FieldReadResult::Read : FieldReadResult::FieldFailed, [&]()
@@ -526,22 +528,15 @@ namespace sw
                             state._session.rejectForbidden( prop );
                         return ReflectVisitFlow::Continue;
                     }
-                    if ( PropertySerializer::findOptional( prop ) != nullptr )
-                    {
-                        state.readScalarProperty( prop ); // 원소 하나가 속성이다. 없으면 빈 값이다(`applyPropertyDefault`)
-                    }
-                    else if ( prop._bIsContainer && prop.hasContainerWrapper() )
-                    {
+                    // 원소로 적힌 칸(`isElementProperty`)만 따로 읽고, 나머지는 속성 하나다(optional 은 없으면 빈 값 — `applyPropertyDefault`).
+                    const PropertyFieldKind kind        = PropertySerializer::classifyProperty( prop );
+                    const TypeInfo* const   pNestedType = kind == PropertyFieldKind::Value ? ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) : nullptr;
+                    if ( kind == PropertyFieldKind::Container )
                         state.readContainerProperty( prop );
-                    }
+                    else if ( pNestedType != nullptr )
+                        state.readNestedProperty( prop, *pNestedType );
                     else
-                    {
-                        const TypeInfo* pNestedType = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
-                        if ( pNestedType != nullptr )
-                            state.readNestedProperty( prop, *pNestedType );
-                        else
-                            state.readScalarProperty( prop );
-                    }
+                        state.readScalarProperty( prop );
                     return state._session.isRejected() ? ReflectVisitFlow::Stop : ReflectVisitFlow::Continue;
                 } );
 

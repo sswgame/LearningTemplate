@@ -47,6 +47,8 @@ namespace sw
             const EnumInfo* findEnum( const SerializeContext& context ) const;
             /** @brief 구조체(원시 형식이 아닌) 정보입니다. 아니면 nullptr 입니다. */
             const TypeInfo* findStructType( const SerializeContext& context ) const;
+            /** @brief 글로 쓰고 읽을 갈래(텍스트 처리기 짝 · 열거형 · 구조체)가 있으면 true 입니다. `hasBinaryValueCodec` · `canCarryValueType` 이 함께 본다. */
+            bool hasTextCodec( const SerializeContext& context ) const;
         };
         /** @brief @p typeName 값의 처리기 · 형식을 고릅니다. @p pBinding 은 그 이름에 묶은 사실이고 없으면(nullptr) 이름으로 찾습니다. */
         SW_API static ValueCodecs findValueCodecs( const hashed_string& typeName, const ReflectValueBinding* pBinding, const SerializeContext& context );
