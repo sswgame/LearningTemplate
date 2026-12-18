@@ -8,6 +8,8 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 
 #include "Engine/Object/Component/Component.h"
 
@@ -16,8 +18,10 @@
 namespace sw
 {
     class GameObjectManager;
+    class INetMessageHandler;
     struct NetLinkValue;
     class SceneIterationKey;
+    class Subscription;
 
     /**
      * @class NetSessionComponent
@@ -40,5 +44,13 @@ namespace sw
          * @param key 씬 순회 열쇠입니다. 이 호출 안에서만 쓰고 멤버에 두지 않는다(틱이 씬을 돌게 된다).
          */
         virtual void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) = 0;
+
+        /**
+         * @brief 처리기 @p handler 를 링크의 라우터에 달고 시작 · 거절을 로그로 남깁니다(@p pSessionName 은 로그의 세션 이름). 메시지 영역을 다른 처리기가 쥐었으면 빈 구독입니다.
+         * @details 받은 구독은 파생이 처리기보다 뒤에 선언한 멤버에 둔다 — 처리기보다 먼저 풀린다. `onEndPlay` 에서 푼다.
+         */
+        [[nodiscard]] static Subscription registerSessionHandler( const NetLinkValue& link, INetMessageHandler& handler, const utf8* pSessionName );
+        /** @brief 누적 셈을 전역 세션의 복제 표(프로파일러의 `replicas=`)에 올립니다. 이 월드의 링크가 전역 세션의 창구가 아니면(가상 서버 하니스의 월드) 올리지 않는다. */
+        void reportReplicaStats( string_view name, uint64 updateCount, uint64 byteCount ) const;
     };
 } // namespace sw

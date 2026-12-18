@@ -24,25 +24,13 @@ namespace sw
 
     void SequenceNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
-        _bServer                     = link._role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
-        INetMessageHandler* pHandler = nullptr;
+        _bServer = link._role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
         if ( _bServer == SW_TRUE )
-        {
             _server.initialize( link._pPeers, &manager, key );
-            pHandler = &_server;
-        }
         else
-        {
             _client.initialize( link._pPeers, &manager, key );
-            pHandler = &_client;
-        }
-        _routerSubscription = link._pRouter->registerHandler( pHandler );
-        if ( _routerSubscription.isActive() == false )
-        {
-            SW_LOG_ERROR_ID( "SequenceNetSession.RangeTaken", "Sequence net session not started: another handler owns the sequence message range" );
-            return;
-        }
-        SW_LOG_INFO_ID( "SequenceNetSession.Started", "Sequence net session started as %#", _bServer == SW_TRUE ? "server" : "client" );
+        INetMessageHandler& handler = _bServer == SW_TRUE ? static_cast<INetMessageHandler&>( _server ) : static_cast<INetMessageHandler&>( _client );
+        _routerSubscription         = registerSessionHandler( link, handler, "Sequence" );
     }
 
     void SequenceNetSessionComponent::onEndPlay()

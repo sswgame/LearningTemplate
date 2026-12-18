@@ -172,10 +172,8 @@ namespace sw
         void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
 
     private:
-        /** @brief 틱 뒤(게임 스레드): 복제를 한 번 돌린 뒤 셈을 올립니다. */
+        /** @brief 틱 뒤(게임 스레드): 복제를 한 번 돌린 뒤 누적 셈을 `destruction` 줄로 올립니다(`reportReplicaStats`). */
         void updateSession();
-        /** @brief 파괴 복제의 누적 셈을 `NetSessionSubsystem::setReplicaStats( "destruction" … )` 로 올립니다(Profiler 탭의 `replicas=` 표). */
-        void reportReplicaStats();
 
     private:
         PROPERTY( Category = "Network", DisplayName = "Hash Interval", Min = 0.1, Tooltip = "How often the server sends its structure hash for the clients to compare", Units = s )
