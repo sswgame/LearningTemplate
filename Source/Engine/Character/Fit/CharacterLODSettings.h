@@ -46,23 +46,18 @@ namespace sw
         bool _bPrune{ false }; ///< 작은 떨어진 조각(눈썹 등)을 지운다 — 가장 먼 단계(`meshopt_SimplifyPrune`)
     };
 
-    /** @brief LOD 표 파일 루트의 모양입니다. 받는 자식 원소(`Level`)를 칸으로 선언한다 — 단계 차례를 보며 `CharacterLODSettings` 가 손으로 읽는다. */
-    REFLECT()
-    struct SW_API CharacterLODSettingsFileShape
-    {
-        REFLECT_BODY();
-
-        PROPERTY( HandRead, Name = "Level" )
-        vector<CharacterLODLevelRule> _listLevel{};
-    };
-
     /**
      * @struct CharacterLODSettings
      * @brief 조립한 캐릭터 메시의 LOD 표입니다(데이터 `engine/characters/characterlod.xml`):
      *        `<CharacterLODSettings><Level triangle_ratio="0.5" max_error="0.01" lock_border="true" permissive="false" prune="false"/>…</CharacterLODSettings>`.
+     * @details 리플렉션 칸이 파일 루트의 모양(받는 자식 원소 `Level`)이다. 단계는 차례를 보며 `parseRoot` 가 손으로 읽는다.
      */
+    REFLECT()
     struct SW_API CharacterLODSettings
     {
+        REFLECT_BODY();
+
+        PROPERTY( HandRead, Name = "Level" )
         vector<CharacterLODLevelRule> _listLevel{};
 
         /** @brief XML 을 읽습니다. 모르는 이름, 범위 밖 값, 앞 단계보다 크거나 같은 비율은 오류이고 false 입니다(표는 부르기 전 그대로다). */

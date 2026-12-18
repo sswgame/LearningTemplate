@@ -253,13 +253,8 @@ namespace sw
 
     void SocketSet::readVirtualBone( const XMLNode& node, CharacterDataReader& reader )
     {
-        VirtualBoneParams params = reader.readProperties<VirtualBoneParams>( node )._value;
-        VirtualBoneDef    virtualBone;
-        virtualBone._name                 = params._name;
-        virtualBone._from                 = params._from;
-        virtualBone._to                   = params._to;
-        virtualBone._weight               = params._weight;
-        const bool bIncompleteVirtualBone = virtualBone._name.empty() || virtualBone._from.empty() || virtualBone._to.empty();
+        const VirtualBoneDef virtualBone            = reader.readProperties<VirtualBoneDef>( node )._value;
+        const bool           bIncompleteVirtualBone = virtualBone._name.empty() || virtualBone._from.empty() || virtualBone._to.empty();
         if ( bIncompleteVirtualBone )
             return;
         if ( findVirtualBone( virtualBone._name ) != nullptr )

@@ -52,8 +52,8 @@ namespace sw
     bool CharacterLODSettings::parseRoot( const XMLNode& root, ValidationContext& context )
     {
         // 판정은 문맥에 적고 읽기를 멈추는 자리에서 낸다.
-        const bool bShape = XMLFields::readProperties<CharacterLODSettingsFileShape>( root, context )._bValid;
-        if ( XMLFields::hasOnlyFieldChildren<CharacterLODSettingsFileShape>( root, context ) == false || bShape == false )
+        const bool bShape = XMLFields::readProperties<CharacterLODSettings>( root, context )._bValid;
+        if ( XMLFields::hasOnlyFieldChildren<CharacterLODSettings>( root, context ) == false || bShape == false )
             return false;
         float32 previousRatio = 1.0f;
         for ( XMLNode level = root.findChild( "Level" ); level.isValid(); level = level.findNextSibling( "Level" ) )
