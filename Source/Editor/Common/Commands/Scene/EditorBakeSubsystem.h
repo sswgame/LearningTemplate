@@ -19,6 +19,7 @@
 
 namespace sw
 {
+    class GameObject;
     class GameObjectManager;
     class Scene;
 } // namespace sw
@@ -139,8 +140,14 @@ namespace sw::editor
         void recordBakedTarget() { ++_bakedCount; }
         /** @brief 실패를 오류 로그로 남기고 끝 알림에 싣습니다. */
         void reportFailure( const string& error );
-        /** @brief 이미 경고로 알린 실패(쓰기 문의 거절)를 끝 알림에만 싣습니다. */
-        void recordReportedFailure( const string& error ) { _lastError = error; }
+        /**
+         * @brief 주인 @p pOwner 의 결과 에셋 id(`makeSceneBakeAssetPath`)입니다. 저장한 적 없는 씬, 이름 없는 주인, 디스크 자리로 풀리지 않는 id 면 실패를 알리고 빈 글입니다.
+         * @details 쓸 자리는 굽기 전에 정한다. 씬 · 서비스는 이 스레드에서만 본다.
+         */
+        [[nodiscard]] string resolveOutputPath( const Scene& scene, const GameObject* pOwner, string_view extension );
+        /** @brief 구운 @p data 를 @p assetPath 에 씁니다(`AssetWriter`). 못 쓰면 실패를 끝 알림에 싣고 false 입니다. 쓰기 문이 거절했으면 문이 이미 경고로 알렸다. */
+        template <class TData>
+        [[nodiscard]] bool writeBaked( const string& assetPath, const TData& data );
         /** @brief 편집 잠금을 풀고 결과를 알립니다. */
         void finish( bool bCanceled );
 

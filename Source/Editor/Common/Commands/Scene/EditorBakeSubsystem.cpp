@@ -2,13 +2,18 @@
 
 #include "Editor/Common/Commands/Scene/EditorBakeSubsystem.h"
 
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
+#include "Engine/Content/AssetPaths.h"
+#include "Engine/Graphics/Lighting/LightProbeGrid.h"
+#include "Engine/Graphics/Lighting/ReflectionProbeAsset.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
@@ -153,6 +158,48 @@ namespace sw::editor
         _lastError = error;
     }
 
+    string EditorBakeSubsystem::resolveOutputPath( const Scene& scene, const GameObject* pOwner, string_view extension )
+    {
+        const string& sceneAssetID = scene.getSourcePath(); // 씬의 소스는 늘 에셋 id 다(`SceneSubsystem::saveActiveSceneAs`)
+        if ( sceneAssetID.empty() )
+        {
+            reportFailure( "the scene has never been saved - save it before baking" );
+            return {};
+        }
+        const string                             assetPath = pOwner != nullptr ? makeSceneBakeAssetPath( sceneAssetID, pOwner->getName().view(), extension ) : string{};
+        StringBuilder<constant::buffer::kMax512> failureBuilder;
+        if ( assetPath.empty() )
+        {
+            failureBuilder.appendFormat( "no bake output for scene '%#' - it must be a .scene.xml resource and the target needs a named owner", sceneAssetID );
+            reportFailure( string( failureBuilder.view() ) );
+            return {};
+        }
+        if ( editor::getSubsystem<AssetPaths>().toDiskPath( assetPath ).has_value() == false )
+        {
+            failureBuilder.appendFormat( "could not write %#", assetPath );
+            reportFailure( string( failureBuilder.view() ) ); // 쓸 자리가 없으면 굽지 않는다
+            return {};
+        }
+        return assetPath;
+    }
+
+    template <class TData>
+    bool EditorBakeSubsystem::writeBaked( const string& assetPath, const TData& data )
+    {
+        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
+        AssetWriter              writer;
+        const AssetWriteResult   written = diskPath.has_value() ? writer.saveAsset( *diskPath, data ) : AssetWriteResult::Failed;
+        if ( written == AssetWriteResult::Written )
+            return true;
+        StringBuilder<constant::buffer::kMax512> failureBuilder;
+        failureBuilder.appendFormat( "could not write %#", assetPath );
+        if ( written == AssetWriteResult::Refused )
+            _lastError = string( failureBuilder.view() ); // 문이 이미 경고로 알렸다 — 끝 알림에만 싣는다
+        else
+            reportFailure( string( failureBuilder.view() ) );
+        return false;
+    }
+
     void EditorBakeSubsystem::finish( bool bCanceled )
     {
         onFinish();
@@ -237,4 +284,6 @@ namespace sw::editor
     template void                       EditorBakeSubsystem::collectTargetsOf<ReflectionProbeComponent>( GameObjectManager&, vector<uint64>& );
     template ReflectionProbeComponent*  EditorBakeSubsystem::findTargetOf<ReflectionProbeComponent>( uint64 );
     template bool                       EditorBakeSubsystem::tryGetBakedTargetCount<ReflectionProbeComponent>( const GameObjectManager*, float64& );
+    template bool                       EditorBakeSubsystem::writeBaked<LightProbeGrid>( const string&, const LightProbeGrid& );
+    template bool                       EditorBakeSubsystem::writeBaked<ReflectionProbeAsset>( const string&, const ReflectionProbeAsset& );
 } // namespace sw::editor

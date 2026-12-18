@@ -2,18 +2,15 @@
 
 #include "Editor/Common/Commands/Scene/EditorLightProbeBakeSubsystem.h"
 
-#include "Core/String/StringBuilder.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
-#include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Lighting/LightProbeGrid.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Physics/IPhysicsScene.h"
@@ -109,34 +106,9 @@ namespace sw::editor
             reportFailure( "a light probe volume was removed while it was baked" );
             return;
         }
-        // 출력 경로 규칙(`<씬>.<오브젝트 이름>.probes`)은 반사 프로브 베이크와 같은 함수 하나다.
-        const string& sceneAssetID = scene.getSourcePath(); // 씬의 소스는 늘 에셋 id 다(`SceneSubsystem::saveActiveSceneAs`)
-        if ( sceneAssetID.empty() )
-        {
-            reportFailure( "the scene has never been saved - save it before baking light probes" );
+        const string assetPath = resolveOutputPath( scene, pVolume->getOwner(), LightProbeGrid::kExtension );
+        if ( assetPath.empty() || writeBaked( assetPath, grid ) == false )
             return;
-        }
-        const string assetPath = pVolume->getOwner() != nullptr ? makeSceneBakeAssetPath( sceneAssetID, pVolume->getOwner()->getName().view(), LightProbeGrid::kExtension ) : string{};
-        if ( assetPath.empty() )
-        {
-            StringBuilder<constant::buffer::kMax512> failureBuilder;
-            failureBuilder.appendFormat( "no bake output for scene '%#' - it must be a .scene.xml resource and the volume needs a named owner", sceneAssetID );
-            reportFailure( string( failureBuilder.view() ) );
-            return;
-        }
-        const optional<DiskPath> gridPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
-        AssetWriter              writer;
-        const AssetWriteResult   written = gridPath.has_value() ? writer.saveAsset( *gridPath, grid ) : AssetWriteResult::Failed;
-        if ( written != AssetWriteResult::Written )
-        {
-            StringBuilder<constant::buffer::kMax512> failureBuilder;
-            failureBuilder.appendFormat( "could not write %#", assetPath );
-            if ( written == AssetWriteResult::Refused )
-                recordReportedFailure( string( failureBuilder.view() ) ); // 문이 이미 경고로 알렸다
-            else
-                reportFailure( string( failureBuilder.view() ) );
-            return;
-        }
         const uint32 probeCount = static_cast<uint32>( grid._listProbe.size() );
         if ( pVolume->applyProbeData( std::move( grid ), assetPath ) == false )
         {

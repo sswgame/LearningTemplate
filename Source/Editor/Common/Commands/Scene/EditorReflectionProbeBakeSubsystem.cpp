@@ -3,12 +3,9 @@
 #include "Editor/Common/Commands/Scene/EditorReflectionProbeBakeSubsystem.h"
 
 #include "Core/Math/PackedValues.h"
-#include "Core/String/StringBuilder.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/ReflectionProbeCapture.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -17,7 +14,6 @@
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Lighting/ReflectionProbeAsset.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Renderer/RenderThread.h"
@@ -27,20 +23,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct EditorReflectionProbeBakeSubsystemInternal
-        {
-            /** @brief "could not write <경로>" 입니다. */
-            static string makeWriteError( const string& assetPath )
-            {
-                utf8 arrMessage[constant::buffer::kMax512];
-                formatTruncated( arrMessage, constant::buffer::kMax512, "could not write %#", assetPath.c_str() );
-                return string{ arrMessage };
-            }
-        };
-    } // namespace
-
     /** @brief 접기 잡의 결과입니다. */
     struct EditorReflectionProbeFilterResult
     {
@@ -143,7 +125,6 @@ namespace sw::editor
 
     void EditorReflectionProbeBakeSubsystem::applyResult( EditorReflectionProbeFilterResult& result )
     {
-        using Internal = EditorReflectionProbeBakeSubsystemInternal;
         if ( result._bSucceeded == false )
         {
             reportFailure( result._error );
@@ -156,19 +137,8 @@ namespace sw::editor
             return;
         }
         // 파일은 넘기기 직전에 쓴다. 취소 · 사라진 프로브의 결과는 여기까지 오지 않아 파일을 남기지 않는다.
-        const optional<DiskPath> dataPath = editor::getSubsystem<AssetPaths>().toDiskPath( result._assetPath );
-        AssetWriter              writer;
-        const AssetWriteResult   written = dataPath.has_value() ? writer.saveAsset( *dataPath, result._data ) : AssetWriteResult::Failed;
-        if ( written == AssetWriteResult::Refused )
-        {
-            recordReportedFailure( Internal::makeWriteError( result._assetPath ) ); // 문이 이미 경고로 알렸다
+        if ( writeBaked( result._assetPath, result._data ) == false )
             return;
-        }
-        if ( written == AssetWriteResult::Failed )
-        {
-            reportFailure( Internal::makeWriteError( result._assetPath ) );
-            return;
-        }
         const uint32 resolution = result._data._resolution;
         if ( pProbe->applyProbeData( std::move( result._data ), result._assetPath ) == false )
         {
@@ -196,26 +166,10 @@ namespace sw::editor
             reportFailure( "no render thread with a graphics device" );
             return;
         }
-        // 쓸 경로는 찍기 전에 정한다 - 씬 · 서비스는 이 스레드에서만 본다(워커는 경로 사본을 받는다). 저장 안 한 씬이면 찍지 않는다.
-        const string& sceneAssetID = scene.getSourcePath(); // 씬의 소스는 늘 에셋 id 다(`SceneSubsystem::saveActiveSceneAs`)
-        if ( sceneAssetID.empty() )
-        {
-            reportFailure( "the scene has never been saved - save it before baking reflection probes" );
-            return;
-        }
-        const string assetPath = pProbe->getOwner() != nullptr ? makeSceneBakeAssetPath( sceneAssetID, pProbe->getOwner()->getName().view(), ReflectionProbeAsset::kExtension ) : string{};
+        // 쓸 경로는 찍기 전에 정한다(워커는 경로 사본을 받는다). 쓸 자리가 없으면 찍지 않는다.
+        const string assetPath = resolveOutputPath( scene, pProbe->getOwner(), ReflectionProbeAsset::kExtension );
         if ( assetPath.empty() )
-        {
-            StringBuilder<constant::buffer::kMax512> failureBuilder;
-            failureBuilder.appendFormat( "no bake output for scene '%#' - it must be a .scene.xml resource and the probe needs a named owner", sceneAssetID );
-            reportFailure( string( failureBuilder.view() ) );
             return;
-        }
-        if ( editor::getSubsystem<AssetPaths>().toDiskPath( assetPath ).has_value() == false )
-        {
-            reportFailure( EditorReflectionProbeBakeSubsystemInternal::makeWriteError( assetPath ) ); // 쓸 자리가 없으면 찍지 않는다
-            return;
-        }
         // 프로브 하나씩 찍는다 — 씬 → 패킷은 이 스레드가, 그리기 · 읽기는 렌더 스레드가 명령으로 한다(`ReflectionProbeCapture::captureProbes`).
         vector<ReflectionProbeComponent*> listProbe;
         listProbe.push_back( pProbe );
