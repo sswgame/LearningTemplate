@@ -342,6 +342,127 @@ SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex13, g_SwMaterialTex13Sampler, SW_SL
 SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex14, g_SwMaterialTex14Sampler, SW_SLOT_MATERIAL_TEX14 );
 SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex15, g_SwMaterialTex15Sampler, SW_SLOT_MATERIAL_TEX15 );
     #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_COUNT != 16
+        #error "SW_MATERIAL_TEXTURE_SLOT_COUNT changed - match the declarations above and SW_MATERIAL_TEXTURE_CASE_<n>"
+    #endif
+
+    // 머티리얼 칸 서수 @p ordinal 의 텍스처와 샘플러. DX11 은 정적 세트의 머티리얼 샘플러(아래 #error 가 0 번임을 지킨다), GL 은 슬롯의 결합 샘플러다.
+    #define SW_MATERIAL_TEXTURE( ordinal ) SW_CAT( g_SwMaterialTex, ordinal )
+    #if defined( SW_SEPARATE_SAMPLER_EMULATION )
+        #define SW_MATERIAL_SAMPLER( ordinal ) g_SwSampler0
+    #else
+        #define SW_MATERIAL_SAMPLER( ordinal ) SW_CAT( SW_MATERIAL_TEXTURE( ordinal ), Sampler )
+    #endif
+    // 칸 하나의 갈래. 문장은 부르는 쪽이 정의한 SW_OP( 텍스처, 샘플러 )다. FXC 는 함수꼴 매크로 이름을 인자로 받아 한 단계 더 넘기면 인자를 잃어 이름을 고정한다.
+    #define SW_MATERIAL_TEXTURE_CASE( ordinal )                                     \
+        case ordinal##u:                                                            \
+            SW_OP( SW_MATERIAL_TEXTURE( ordinal ), SW_MATERIAL_SAMPLER( ordinal ) ) \
+            break;
+    // 칸 상한(SW_MATERIAL_TEXTURE_SLOT_LIMIT) 밖 칸은 갈래를 두지 않는다. 그 칸의 선언이 셰이더에서 빠져 웹 단계 한도 · GL 텍스처 유닛 한도 안에 남는다.
+    // 매크로 몸통 안에는 #if 를 쓸 수 없어 칸마다 정의를 고른다.
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 0
+        #define SW_MATERIAL_TEXTURE_CASE_0 SW_MATERIAL_TEXTURE_CASE( 0 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_0
+    #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 1
+        #define SW_MATERIAL_TEXTURE_CASE_1 SW_MATERIAL_TEXTURE_CASE( 1 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_1
+    #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 2
+        #define SW_MATERIAL_TEXTURE_CASE_2 SW_MATERIAL_TEXTURE_CASE( 2 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_2
+    #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 3
+        #define SW_MATERIAL_TEXTURE_CASE_3 SW_MATERIAL_TEXTURE_CASE( 3 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_3
+    #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 4
+        #define SW_MATERIAL_TEXTURE_CASE_4 SW_MATERIAL_TEXTURE_CASE( 4 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_4
+    #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 5
+        #define SW_MATERIAL_TEXTURE_CASE_5 SW_MATERIAL_TEXTURE_CASE( 5 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_5
+    #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 6
+        #define SW_MATERIAL_TEXTURE_CASE_6 SW_MATERIAL_TEXTURE_CASE( 6 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_6
+    #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 7
+        #define SW_MATERIAL_TEXTURE_CASE_7 SW_MATERIAL_TEXTURE_CASE( 7 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_7
+    #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 8
+        #define SW_MATERIAL_TEXTURE_CASE_8 SW_MATERIAL_TEXTURE_CASE( 8 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_8
+    #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 9
+        #define SW_MATERIAL_TEXTURE_CASE_9 SW_MATERIAL_TEXTURE_CASE( 9 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_9
+    #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 10
+        #define SW_MATERIAL_TEXTURE_CASE_10 SW_MATERIAL_TEXTURE_CASE( 10 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_10
+    #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 11
+        #define SW_MATERIAL_TEXTURE_CASE_11 SW_MATERIAL_TEXTURE_CASE( 11 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_11
+    #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 12
+        #define SW_MATERIAL_TEXTURE_CASE_12 SW_MATERIAL_TEXTURE_CASE( 12 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_12
+    #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 13
+        #define SW_MATERIAL_TEXTURE_CASE_13 SW_MATERIAL_TEXTURE_CASE( 13 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_13
+    #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 14
+        #define SW_MATERIAL_TEXTURE_CASE_14 SW_MATERIAL_TEXTURE_CASE( 14 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_14
+    #endif
+    #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 15
+        #define SW_MATERIAL_TEXTURE_CASE_15 SW_MATERIAL_TEXTURE_CASE( 15 )
+    #else
+        #define SW_MATERIAL_TEXTURE_CASE_15
+    #endif
+    // 머티리얼 칸 서수 @p ordinal 의 텍스처 · 샘플러로 SW_OP( 텍스처, 샘플러 ) 문장을 펼친다(SW_ENGINE_TEXTURE_SWITCH 와 같은 까닭의 리터럴 분기). 칸 밖이면 아무것도 하지 않는다.
+    #define SW_MATERIAL_TEXTURE_SWITCH( ordinal ) \
+        switch ( ordinal )                        \
+        {                                         \
+            SW_MATERIAL_TEXTURE_CASE_0            \
+            SW_MATERIAL_TEXTURE_CASE_1            \
+            SW_MATERIAL_TEXTURE_CASE_2            \
+            SW_MATERIAL_TEXTURE_CASE_3            \
+            SW_MATERIAL_TEXTURE_CASE_4            \
+            SW_MATERIAL_TEXTURE_CASE_5            \
+            SW_MATERIAL_TEXTURE_CASE_6            \
+            SW_MATERIAL_TEXTURE_CASE_7            \
+            SW_MATERIAL_TEXTURE_CASE_8            \
+            SW_MATERIAL_TEXTURE_CASE_9            \
+            SW_MATERIAL_TEXTURE_CASE_10           \
+            SW_MATERIAL_TEXTURE_CASE_11           \
+            SW_MATERIAL_TEXTURE_CASE_12           \
+            SW_MATERIAL_TEXTURE_CASE_13           \
+            SW_MATERIAL_TEXTURE_CASE_14           \
+            SW_MATERIAL_TEXTURE_CASE_15           \
+            default:                              \
+                break;                            \
+        }
 
     #if defined( SW_SEPARATE_SAMPLER_EMULATION )
 // DX11 정적 샘플러 세트 s9..s15 (binding_slots.hlsli 4) — 엔진이 디바이스 초기화 때 건다(D3D11RHIDevice::bindStaticSamplers).
@@ -745,142 +866,11 @@ static float4 MaterialTexture::sampleMipColor( uint taggedIndex, float2 uv )
     return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwBindlessTex2D[NonUniformResourceIndex( slot )], g_SwSampler0, uv ) );
             #endif
         #else
-    switch ( index )
-    {
-            #if defined( SW_SEPARATE_SAMPLER_EMULATION )
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 0
-        case 0u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex0, g_SwSampler0, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 1
-        case 1u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex1, g_SwSampler0, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 2
-        case 2u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex2, g_SwSampler0, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 3
-        case 3u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex3, g_SwSampler0, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 4
-        case 4u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex4, g_SwSampler0, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 5
-        case 5u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex5, g_SwSampler0, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 6
-        case 6u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex6, g_SwSampler0, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 7
-        case 7u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex7, g_SwSampler0, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 8
-        case 8u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex8, g_SwSampler0, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 9
-        case 9u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex9, g_SwSampler0, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 10
-        case 10u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex10, g_SwSampler0, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 11
-        case 11u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex11, g_SwSampler0, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 12
-        case 12u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex12, g_SwSampler0, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 13
-        case 13u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex13, g_SwSampler0, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 14
-        case 14u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex14, g_SwSampler0, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 15
-        case 15u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex15, g_SwSampler0, uv ) );
-                #endif
-            #else
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 0
-        case 0u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex0, g_SwMaterialTex0Sampler, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 1
-        case 1u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex1, g_SwMaterialTex1Sampler, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 2
-        case 2u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex2, g_SwMaterialTex2Sampler, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 3
-        case 3u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex3, g_SwMaterialTex3Sampler, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 4
-        case 4u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex4, g_SwMaterialTex4Sampler, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 5
-        case 5u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex5, g_SwMaterialTex5Sampler, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 6
-        case 6u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex6, g_SwMaterialTex6Sampler, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 7
-        case 7u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex7, g_SwMaterialTex7Sampler, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 8
-        case 8u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex8, g_SwMaterialTex8Sampler, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 9
-        case 9u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex9, g_SwMaterialTex9Sampler, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 10
-        case 10u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex10, g_SwMaterialTex10Sampler, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 11
-        case 11u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex11, g_SwMaterialTex11Sampler, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 12
-        case 12u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex12, g_SwMaterialTex12Sampler, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 13
-        case 13u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex13, g_SwMaterialTex13Sampler, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 14
-        case 14u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex14, g_SwMaterialTex14Sampler, uv ) );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 15
-        case 15u:
-            return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwMaterialTex15, g_SwMaterialTex15Sampler, uv ) );
-                #endif
-            #endif
-        default:
-            return float4( 1, 1, 1, 1 );
-    }
+    float4 color = float4( 1, 1, 1, 1 );
+            #define SW_OP( tex, smp ) color = ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( tex, smp, uv ) );
+    SW_MATERIAL_TEXTURE_SWITCH( index )
+            #undef SW_OP
+    return color;
         #endif
 }
     #endif
@@ -910,144 +900,13 @@ static float4 MaterialTexture::sampleIndexTexture( uint taggedIndex, float2 uv )
     const uint index = MaterialTexture::toTextureIndex( taggedIndex );
     // 에뮬 백엔드: index 는 전역 인덱스가 아니라 **머티리얼 텍스처 서수**(0..15)다.
     // 엔진이 그 서수 순서대로 t16..t31 에 바인딩해 둔다. SM5.0 은 리소스 배열 동적 인덱싱이 안 되므로
-    // (그건 SM5.1 = D3D12) 리터럴 분기로 고른다 — 칸 수가 16 이라 분기도 16 개다.
+    // (그건 SM5.1 = D3D12) 리터럴 분기(SW_MATERIAL_TEXTURE_SWITCH, 칸마다 하나)로 고른다.
     // DX11 은 정적 세트의 머티리얼 샘플러로, GL 은 슬롯의 결합 샘플러(엔진이 머티리얼 샘플러를 건다)로 읽는다.
-    switch ( index )
-    {
-            #if defined( SW_SEPARATE_SAMPLER_EMULATION )
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 0
-        case 0u:
-            return g_SwMaterialTex0.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 1
-        case 1u:
-            return g_SwMaterialTex1.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 2
-        case 2u:
-            return g_SwMaterialTex2.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 3
-        case 3u:
-            return g_SwMaterialTex3.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 4
-        case 4u:
-            return g_SwMaterialTex4.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 5
-        case 5u:
-            return g_SwMaterialTex5.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 6
-        case 6u:
-            return g_SwMaterialTex6.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 7
-        case 7u:
-            return g_SwMaterialTex7.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 8
-        case 8u:
-            return g_SwMaterialTex8.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 9
-        case 9u:
-            return g_SwMaterialTex9.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 10
-        case 10u:
-            return g_SwMaterialTex10.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 11
-        case 11u:
-            return g_SwMaterialTex11.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 12
-        case 12u:
-            return g_SwMaterialTex12.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 13
-        case 13u:
-            return g_SwMaterialTex13.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 14
-        case 14u:
-            return g_SwMaterialTex14.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 15
-        case 15u:
-            return g_SwMaterialTex15.SampleBias( g_SwSampler0, uv, g_TextureMipBias.x );
-                #endif
-            #else
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 0
-        case 0u:
-            return g_SwMaterialTex0.SampleBias( g_SwMaterialTex0Sampler, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 1
-        case 1u:
-            return g_SwMaterialTex1.SampleBias( g_SwMaterialTex1Sampler, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 2
-        case 2u:
-            return g_SwMaterialTex2.SampleBias( g_SwMaterialTex2Sampler, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 3
-        case 3u:
-            return g_SwMaterialTex3.SampleBias( g_SwMaterialTex3Sampler, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 4
-        case 4u:
-            return g_SwMaterialTex4.SampleBias( g_SwMaterialTex4Sampler, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 5
-        case 5u:
-            return g_SwMaterialTex5.SampleBias( g_SwMaterialTex5Sampler, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 6
-        case 6u:
-            return g_SwMaterialTex6.SampleBias( g_SwMaterialTex6Sampler, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 7
-        case 7u:
-            return g_SwMaterialTex7.SampleBias( g_SwMaterialTex7Sampler, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 8
-        case 8u:
-            return g_SwMaterialTex8.SampleBias( g_SwMaterialTex8Sampler, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 9
-        case 9u:
-            return g_SwMaterialTex9.SampleBias( g_SwMaterialTex9Sampler, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 10
-        case 10u:
-            return g_SwMaterialTex10.SampleBias( g_SwMaterialTex10Sampler, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 11
-        case 11u:
-            return g_SwMaterialTex11.SampleBias( g_SwMaterialTex11Sampler, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 12
-        case 12u:
-            return g_SwMaterialTex12.SampleBias( g_SwMaterialTex12Sampler, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 13
-        case 13u:
-            return g_SwMaterialTex13.SampleBias( g_SwMaterialTex13Sampler, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 14
-        case 14u:
-            return g_SwMaterialTex14.SampleBias( g_SwMaterialTex14Sampler, uv, g_TextureMipBias.x );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 15
-        case 15u:
-            return g_SwMaterialTex15.SampleBias( g_SwMaterialTex15Sampler, uv, g_TextureMipBias.x );
-                #endif
-            #endif
-        default:
-            return float4( 1, 1, 1, 1 );
-    }
+    float4 color = float4( 1, 1, 1, 1 );
+            #define SW_OP( tex, smp ) color = tex.SampleBias( smp, uv, g_TextureMipBias.x );
+    SW_MATERIAL_TEXTURE_SWITCH( index )
+            #undef SW_OP
+    return color;
 }
         #endif
     #endif
@@ -1097,142 +956,11 @@ static float4 MaterialTexture::sampleLevelTexture( uint taggedIndex, float2 uv, 
     return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].SampleLevel( g_SwSampler0, uv, level );
         #endif
     #else
-    switch ( index )
-    {
-        #if defined( SW_SEPARATE_SAMPLER_EMULATION )
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 0
-        case 0u:
-            return g_SwMaterialTex0.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 1
-        case 1u:
-            return g_SwMaterialTex1.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 2
-        case 2u:
-            return g_SwMaterialTex2.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 3
-        case 3u:
-            return g_SwMaterialTex3.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 4
-        case 4u:
-            return g_SwMaterialTex4.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 5
-        case 5u:
-            return g_SwMaterialTex5.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 6
-        case 6u:
-            return g_SwMaterialTex6.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 7
-        case 7u:
-            return g_SwMaterialTex7.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 8
-        case 8u:
-            return g_SwMaterialTex8.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 9
-        case 9u:
-            return g_SwMaterialTex9.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 10
-        case 10u:
-            return g_SwMaterialTex10.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 11
-        case 11u:
-            return g_SwMaterialTex11.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 12
-        case 12u:
-            return g_SwMaterialTex12.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 13
-        case 13u:
-            return g_SwMaterialTex13.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 14
-        case 14u:
-            return g_SwMaterialTex14.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 15
-        case 15u:
-            return g_SwMaterialTex15.SampleLevel( g_SwSampler0, uv, level );
-            #endif
-        #else
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 0
-        case 0u:
-            return g_SwMaterialTex0.SampleLevel( g_SwMaterialTex0Sampler, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 1
-        case 1u:
-            return g_SwMaterialTex1.SampleLevel( g_SwMaterialTex1Sampler, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 2
-        case 2u:
-            return g_SwMaterialTex2.SampleLevel( g_SwMaterialTex2Sampler, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 3
-        case 3u:
-            return g_SwMaterialTex3.SampleLevel( g_SwMaterialTex3Sampler, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 4
-        case 4u:
-            return g_SwMaterialTex4.SampleLevel( g_SwMaterialTex4Sampler, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 5
-        case 5u:
-            return g_SwMaterialTex5.SampleLevel( g_SwMaterialTex5Sampler, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 6
-        case 6u:
-            return g_SwMaterialTex6.SampleLevel( g_SwMaterialTex6Sampler, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 7
-        case 7u:
-            return g_SwMaterialTex7.SampleLevel( g_SwMaterialTex7Sampler, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 8
-        case 8u:
-            return g_SwMaterialTex8.SampleLevel( g_SwMaterialTex8Sampler, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 9
-        case 9u:
-            return g_SwMaterialTex9.SampleLevel( g_SwMaterialTex9Sampler, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 10
-        case 10u:
-            return g_SwMaterialTex10.SampleLevel( g_SwMaterialTex10Sampler, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 11
-        case 11u:
-            return g_SwMaterialTex11.SampleLevel( g_SwMaterialTex11Sampler, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 12
-        case 12u:
-            return g_SwMaterialTex12.SampleLevel( g_SwMaterialTex12Sampler, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 13
-        case 13u:
-            return g_SwMaterialTex13.SampleLevel( g_SwMaterialTex13Sampler, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 14
-        case 14u:
-            return g_SwMaterialTex14.SampleLevel( g_SwMaterialTex14Sampler, uv, level );
-            #endif
-            #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 15
-        case 15u:
-            return g_SwMaterialTex15.SampleLevel( g_SwMaterialTex15Sampler, uv, level );
-            #endif
-        #endif
-        default:
-            return float4( 1, 1, 1, 1 );
-    }
+    float4 color = float4( 1, 1, 1, 1 );
+        #define SW_OP( tex, smp ) color = tex.SampleLevel( smp, uv, level );
+    SW_MATERIAL_TEXTURE_SWITCH( index )
+        #undef SW_OP
+    return color;
     #endif
 }
 #endif
@@ -1283,142 +1011,11 @@ static float4 MaterialTexture::sampleGradTexture( uint taggedIndex, float2 uv, f
     return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].SampleGrad( g_SwSampler0, uv, gradX, gradY );
             #endif
         #else
-    switch ( index )
-    {
-            #if defined( SW_SEPARATE_SAMPLER_EMULATION )
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 0
-        case 0u:
-            return g_SwMaterialTex0.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 1
-        case 1u:
-            return g_SwMaterialTex1.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 2
-        case 2u:
-            return g_SwMaterialTex2.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 3
-        case 3u:
-            return g_SwMaterialTex3.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 4
-        case 4u:
-            return g_SwMaterialTex4.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 5
-        case 5u:
-            return g_SwMaterialTex5.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 6
-        case 6u:
-            return g_SwMaterialTex6.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 7
-        case 7u:
-            return g_SwMaterialTex7.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 8
-        case 8u:
-            return g_SwMaterialTex8.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 9
-        case 9u:
-            return g_SwMaterialTex9.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 10
-        case 10u:
-            return g_SwMaterialTex10.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 11
-        case 11u:
-            return g_SwMaterialTex11.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 12
-        case 12u:
-            return g_SwMaterialTex12.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 13
-        case 13u:
-            return g_SwMaterialTex13.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 14
-        case 14u:
-            return g_SwMaterialTex14.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 15
-        case 15u:
-            return g_SwMaterialTex15.SampleGrad( g_SwSampler0, uv, gradX, gradY );
-                #endif
-            #else
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 0
-        case 0u:
-            return g_SwMaterialTex0.SampleGrad( g_SwMaterialTex0Sampler, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 1
-        case 1u:
-            return g_SwMaterialTex1.SampleGrad( g_SwMaterialTex1Sampler, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 2
-        case 2u:
-            return g_SwMaterialTex2.SampleGrad( g_SwMaterialTex2Sampler, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 3
-        case 3u:
-            return g_SwMaterialTex3.SampleGrad( g_SwMaterialTex3Sampler, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 4
-        case 4u:
-            return g_SwMaterialTex4.SampleGrad( g_SwMaterialTex4Sampler, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 5
-        case 5u:
-            return g_SwMaterialTex5.SampleGrad( g_SwMaterialTex5Sampler, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 6
-        case 6u:
-            return g_SwMaterialTex6.SampleGrad( g_SwMaterialTex6Sampler, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 7
-        case 7u:
-            return g_SwMaterialTex7.SampleGrad( g_SwMaterialTex7Sampler, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 8
-        case 8u:
-            return g_SwMaterialTex8.SampleGrad( g_SwMaterialTex8Sampler, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 9
-        case 9u:
-            return g_SwMaterialTex9.SampleGrad( g_SwMaterialTex9Sampler, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 10
-        case 10u:
-            return g_SwMaterialTex10.SampleGrad( g_SwMaterialTex10Sampler, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 11
-        case 11u:
-            return g_SwMaterialTex11.SampleGrad( g_SwMaterialTex11Sampler, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 12
-        case 12u:
-            return g_SwMaterialTex12.SampleGrad( g_SwMaterialTex12Sampler, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 13
-        case 13u:
-            return g_SwMaterialTex13.SampleGrad( g_SwMaterialTex13Sampler, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 14
-        case 14u:
-            return g_SwMaterialTex14.SampleGrad( g_SwMaterialTex14Sampler, uv, gradX, gradY );
-                #endif
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 15
-        case 15u:
-            return g_SwMaterialTex15.SampleGrad( g_SwMaterialTex15Sampler, uv, gradX, gradY );
-                #endif
-            #endif
-        default:
-            return float4( 1, 1, 1, 1 );
-    }
+    float4 color = float4( 1, 1, 1, 1 );
+            #define SW_OP( tex, smp ) color = tex.SampleGrad( smp, uv, gradX, gradY );
+    SW_MATERIAL_TEXTURE_SWITCH( index )
+            #undef SW_OP
+    return color;
         #endif
     #endif
 }
@@ -1435,70 +1032,9 @@ static float2 MaterialTexture::computeSize( uint taggedIndex )
     if ( index != kInvalidIndex )
         g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( index ) )].GetDimensions( width, height );
     #else
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 0
-    if ( index == 0u )
-        g_SwMaterialTex0.GetDimensions( width, height );
-        #endif
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 1
-    if ( index == 1u )
-        g_SwMaterialTex1.GetDimensions( width, height );
-        #endif
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 2
-    if ( index == 2u )
-        g_SwMaterialTex2.GetDimensions( width, height );
-        #endif
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 3
-    if ( index == 3u )
-        g_SwMaterialTex3.GetDimensions( width, height );
-        #endif
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 4
-    if ( index == 4u )
-        g_SwMaterialTex4.GetDimensions( width, height );
-        #endif
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 5
-    if ( index == 5u )
-        g_SwMaterialTex5.GetDimensions( width, height );
-        #endif
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 6
-    if ( index == 6u )
-        g_SwMaterialTex6.GetDimensions( width, height );
-        #endif
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 7
-    if ( index == 7u )
-        g_SwMaterialTex7.GetDimensions( width, height );
-        #endif
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 8
-    if ( index == 8u )
-        g_SwMaterialTex8.GetDimensions( width, height );
-        #endif
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 9
-    if ( index == 9u )
-        g_SwMaterialTex9.GetDimensions( width, height );
-        #endif
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 10
-    if ( index == 10u )
-        g_SwMaterialTex10.GetDimensions( width, height );
-        #endif
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 11
-    if ( index == 11u )
-        g_SwMaterialTex11.GetDimensions( width, height );
-        #endif
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 12
-    if ( index == 12u )
-        g_SwMaterialTex12.GetDimensions( width, height );
-        #endif
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 13
-    if ( index == 13u )
-        g_SwMaterialTex13.GetDimensions( width, height );
-        #endif
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 14
-    if ( index == 14u )
-        g_SwMaterialTex14.GetDimensions( width, height );
-        #endif
-        #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > 15
-    if ( index == 15u )
-        g_SwMaterialTex15.GetDimensions( width, height );
-        #endif
+        #define SW_OP( tex, smp ) tex.GetDimensions( width, height );
+    SW_MATERIAL_TEXTURE_SWITCH( index )
+        #undef SW_OP
     #endif
     return float2( max( width, 1u ), max( height, 1u ) );
 }

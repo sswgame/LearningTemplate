@@ -262,19 +262,6 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 
 #else
 
-// 노멀 맵은 정점 탄젠트가 있는 변형(SW_MATERIAL_USES_TANGENT)만 읽는다.
-    #if defined( SW_MATERIAL_USES_TANGENT )
-float3 computeSurfaceNormal( PixelContext context, float2 uv )
-{
-    return applyNormalMap( context._material._normalMap, context._material._normalScale, uv, context._normal, context._tangent );
-}
-    #else
-float3 computeSurfaceNormal( PixelContext context, float2 uv )
-{
-    return context._normal;
-}
-    #endif
-
 MaterialSurface computeMaterialSurface( PixelContext context )
 {
     // UV 애니메이션(MToon uvAnimation*)은 모든 머티리얼 텍스처에 같은 UV 로 적용한다 — 맷캡만 시선 UV 다.
@@ -282,7 +269,7 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     MaterialSurface surface;
     // 알파 컷오프의 알파는 깊이 패스와 같은 값(정점 색 × 기본색 × 기본 텍스처)이다 — 뼈대가 같은 값으로 오린다.
     surface._albedo    = context._color * context._material._baseColor * MaterialTexture::sampleIndex( context._material._baseColorMap, uv );
-    surface._normal    = computeSurfaceNormal( context, uv );
+    surface._normal    = context.computeMappedNormal( context._material._normalMap, context._material._normalScale, uv );
     surface._roughness = kRoughDielectricRoughness;
     surface._metallic  = kRoughDielectricMetallic;
     surface.setAlphaCutoff( context._material._alphaCutoff );

@@ -2,7 +2,10 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Container/set.h"
+#include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelMesher.h"
@@ -277,6 +280,24 @@ SW_TEST_CASE( VoxelMesherTest, FaceShadeDarkensSidesAndBottom )
     SW_EXPECT_NEAR( 0.85f, VoxelMesher::getFaceShade( VoxelFace::NegativeZ ), 1.0e-6f );
     SW_EXPECT_NEAR( 0.75f, VoxelMesher::getFaceShade( VoxelFace::PositiveX ), 1.0e-6f );
     SW_EXPECT_NEAR( 0.75f, VoxelMesher::getFaceShade( VoxelFace::NegativeX ), 1.0e-6f );
+}
+
+/**
+ * @brief [VoxelMesherTest] voxel_blocks.hlsl 의 kVoxelTileUVStride 가 VoxelMesher::kTileUVStride 와 같다
+ * @details 키트 셰이더 상수는 엔진의 셰이더 ↔ C++ 계약(binding_slots.hlsli)에 두지 않는다(엔진이 키트 값을 품게 된다). 그래서 셰이더 글을 읽어 대조한다.
+ *          어긋나면 셰이더가 타일 칸과 면 안 블록 좌표를 다른 간격으로 나눠 아틀라스의 엉뚱한 타일을 읽는다.
+ */
+SW_TEST_CASE( VoxelMesherTest, ShaderTileStrideMatchesMesher )
+{
+    const AbsolutePath projectRoot = ProcessRoots::get()._project;
+    SW_REQUIRE_FALSE( projectRoot.empty() );
+    string shaderText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/game/voxelcraft/shaders/voxel_blocks.hlsl" ), shaderText ).has_value() );
+
+    string declaration = "static const float kVoxelTileUVStride = ";
+    StringUtil::appendNumber( declaration, VoxelMesher::kTileUVStride, 1 );
+    declaration += "f;";
+    SW_EXPECT_TRUE_MSG( string_view( shaderText ).find( string_view( declaration ) ) != string_view::npos, declaration.c_str() );
 }
 
 SW_TEST_FILE_END()

@@ -15,6 +15,7 @@
 #ifndef SW_ENGINE_VFXMODULEMATH_HLSLI
 #define SW_ENGINE_VFXMODULEMATH_HLSLI
 
+#include "binding_slots.hlsli"
 #include "hash.hlsli"
 #include "shader_shared.hlsli"
 #include "vfx_simulate.hlsli"
@@ -37,15 +38,10 @@ struct VFXModuleVector
 };
 #endif
 
-// common.hlsli 의 kTwoPi 와 같은 값. C++ 가 읽는 이 파일은 셰이더 공용 헤더를 include 할 수 없다.
-static const float kVFXModuleTwoPi = 6.28318530717958647692f;
 // 부피가 고르게 차는 거리 비율의 차원. 원판은 넓이(2), 구 · 원뿔은 부피(3).
 static const float kVFXCircleDimension = 2.0f;
 static const float kVFXVolumeDimension = 3.0f;
-// 격자 해시의 좌표 · 채널 곱수.
-static const uint kVFXHashMultiplierX       = 0x8DA6B343u;
-static const uint kVFXHashMultiplierY       = 0xD8163841u;
-static const uint kVFXHashMultiplierZ       = 0xCB1AB31Fu;
+// 격자 해시의 채널 곱수. 좌표 곱수는 타일 해시와 같은 SW_TILE_HASH_*(binding_slots.hlsli)다.
 static const uint kVFXHashMultiplierChannel = 0x165667B1u;
 // 3 차 smoothstep 3t² - 2t³ 의 계수. 기울기 6t(1 - t) 는 두 계수의 곱 × t(1 - t) 다.
 static const float kVFXFadeSquareCoefficient = 3.0f;
@@ -130,14 +126,14 @@ SW_SHADER_SHARED_DEFINITION VFXSpawnSample VFXModuleMath::computeSpawnOffset( ui
         // 구는 높이를, 원뿔은 축과의 각의 코사인을 고르게 뽑는다(띠의 넓이가 그 값에 비례해 겉면이 고르게 찬다).
         const float height = shapeType == SW_VFX_SPAWN_SHAPE_SPHERE ? 1.0f - 2.0f * u0 : interpolate( 1.0f, cos( coneAngle ), u0 );
         const float ring   = sqrt( max( 0.0f, 1.0f - height * height ) );
-        const float angle  = kVFXModuleTwoPi * u1;
+        const float angle  = kTwoPi * u1;
         const float scale  = radius * computeRadiusRatio( inner, u2, kVFXVolumeDimension );
         sample._direction  = makeVector( ring * cos( angle ), height, ring * sin( angle ) );
         sample._offset     = makeVector( sample._direction._x * scale, sample._direction._y * scale, sample._direction._z * scale );
     }
     else if ( shapeType == SW_VFX_SPAWN_SHAPE_CIRCLE )
     {
-        const float angle = kVFXModuleTwoPi * u0;
+        const float angle = kTwoPi * u0;
         const float scale = radius * computeRadiusRatio( inner, u1, kVFXCircleDimension );
         sample._direction = makeVector( cos( angle ), 0.0f, sin( angle ) );
         sample._offset    = makeVector( sample._direction._x * scale, 0.0f, sample._direction._z * scale );
@@ -164,7 +160,7 @@ SW_SHADER_SHARED_DEFINITION float VFXModuleMath::hashLatticeValue( int cellX, in
 {
     // 좌표마다 큰 홀수를 곱해 섞고 lowbias32 로 비트를 흩는다. int → uint 는 두 언어 모두 비트를 그대로 둔다(음수 칸도 같다).
     // [0, 1) 를 [-1, 1) 로 펴는 곱 2 는 2 의 거듭제곱이라 끝 비트가 바뀌지 않는다.
-    const uint hash = HashMix::mix32( ( uint( cellX ) * kVFXHashMultiplierX ) ^ ( uint( cellY ) * kVFXHashMultiplierY ) ^ ( uint( cellZ ) * kVFXHashMultiplierZ ) ^ ( channel * kVFXHashMultiplierChannel ) );
+    const uint hash = HashMix::mix32( ( uint( cellX ) * SW_TILE_HASH_X ) ^ ( uint( cellY ) * SW_TILE_HASH_Y ) ^ ( uint( cellZ ) * SW_TILE_HASH_Z ) ^ ( channel * kVFXHashMultiplierChannel ) );
     return HashMix::toUnit( hash ) * 2.0f - 1.0f;
 }
 

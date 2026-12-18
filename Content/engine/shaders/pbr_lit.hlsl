@@ -94,11 +94,7 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     MaterialSurface surface;
     surface._albedo = context._color * context._material._color * albedoTexture;
     surface.setOcclusion( occlusion );
-#if defined( SW_MATERIAL_USES_TANGENT )
-    surface._normal = applyNormalMap( context._material._normalMap, context._material._normalScale, context._uv, context._normal, context._tangent );
-#else
-    surface._normal = context._normal;
-#endif
+    surface._normal          = context.computeMappedNormal( context._material._normalMap, context._material._normalScale, context._uv );
     const float detailTiling = context._material._detailTiling;
     if ( detailTiling > 0.0f )
     {

@@ -35,9 +35,9 @@ struct DisplayEncode
 /// SDR 화면이 신호를 보이는 감마 — 출력 신호(톤맵 결과)를 디스플레이 기준 선형으로 풀 때 쓴다(C++ FrameDisplayEncode 와 같은 정의).
 static const float kDisplaySignalGamma = SW_DISPLAY_SIGNAL_GAMMA;
 /// PQ(SMPTE ST 2084)가 나타내는 최대 휘도(nits) — C++ `DisplayEncoding::kPQMaxNits`.
-static const float kDisplayPQMaxNits = 10000.0f;
+static const float kDisplayPQMaxNits = SW_DISPLAY_PQ_MAX_NITS;
 /// scRGB 의 1.0 이 뜻하는 휘도(nits) — C++ `DisplayEncoding::kScRGBReferenceNits`.
-static const float kDisplayScRGBReferenceNits = 80.0f;
+static const float kDisplayScRGBReferenceNits = SW_DISPLAY_SCRGB_REFERENCE_NITS;
 
 /// 톤 곡선 번호(PassCB `g_DisplayOutput.y`) — C++ `ToneCurve`(PostProcessValues.h)와 같은 차례다.
 static const uint kToneCurveReinhard = 0u;
@@ -131,21 +131,16 @@ static float3 DisplayEncode::toDisplayNits( float3 signal, float peakNits )
 /** @brief 휘도 @p nits 를 PQ 신호(0 ~ 1)로 인코딩합니다(SMPTE ST 2084 — C++ `DisplayEncoding::encodePQ` 와 같은 상수 · 식). */
 static float DisplayEncode::encodePQ( float nits )
 {
-    const float m1      = 2610.0f / 16384.0f;
-    const float m2      = 2523.0f / 4096.0f * 128.0f;
-    const float c1      = 3424.0f / 4096.0f;
-    const float c2      = 2413.0f / 4096.0f * 32.0f;
-    const float c3      = 2392.0f / 4096.0f * 32.0f;
-    const float powered = pow( saturate( nits / kDisplayPQMaxNits ), m1 );
-    return pow( ( c1 + c2 * powered ) / ( 1.0f + c3 * powered ), m2 );
+    const float powered = pow( saturate( nits / kDisplayPQMaxNits ), SW_DISPLAY_PQ_M1 );
+    return pow( ( SW_DISPLAY_PQ_C1 + SW_DISPLAY_PQ_C2 * powered ) / ( 1.0f + SW_DISPLAY_PQ_C3 * powered ), SW_DISPLAY_PQ_M2 );
 }
 
 /** @brief 선형 Rec.709 원색을 선형 BT.2020 원색으로 옮깁니다(ITU-R BT.2087 — C++ `DisplayEncoding::convertRec709ToRec2020` 과 같은 행렬). */
 static float3 DisplayEncode::convertRec709ToRec2020( float3 linearRec709 )
 {
-    const float3x3 rec709ToRec2020 = float3x3( 0.6274040f, 0.3292820f, 0.0433136f,
-                                               0.0690970f, 0.9195400f, 0.0113612f,
-                                               0.0163916f, 0.0880132f, 0.8955950f );
+    const float3x3 rec709ToRec2020 = float3x3( SW_DISPLAY_REC709_TO_REC2020_00, SW_DISPLAY_REC709_TO_REC2020_01, SW_DISPLAY_REC709_TO_REC2020_02,
+                                               SW_DISPLAY_REC709_TO_REC2020_10, SW_DISPLAY_REC709_TO_REC2020_11, SW_DISPLAY_REC709_TO_REC2020_12,
+                                               SW_DISPLAY_REC709_TO_REC2020_20, SW_DISPLAY_REC709_TO_REC2020_21, SW_DISPLAY_REC709_TO_REC2020_22 );
     return mul( rec709ToRec2020, linearRec709 );
 }
 

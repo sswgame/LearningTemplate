@@ -3,6 +3,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/VFX/GPUParticle.h"
@@ -243,6 +244,22 @@ SW_TEST_CASE( VFXModuleMathTest, LatticeHashAndTurbulenceMatchReferenceValues )
     SW_EXPECT_NEAR( 0.8038542866706848f, turbulence._x, 1.0e-4f );
     SW_EXPECT_NEAR( 5.38972282409668f, turbulence._y, 1.0e-4f );
     SW_EXPECT_NEAR( 1.1218297481536865f, turbulence._z, 1.0e-4f );
+}
+
+static_assert( shadermath::kHashMixMultiplier0 == RandomMix::kLowBiasMultiplier0 && shadermath::kHashMixMultiplier1 == RandomMix::kLowBiasMultiplier1,
+               "hash.hlsli 의 lowbias32 곱수가 RandomMix 와 다르다" );
+
+/**
+ * @brief [VFXModuleMathTest] 셰이더 해시(hash.hlsli HashMix)가 C++ 짝 RandomMix 와 비트까지 같은 값을 낸다
+ * @details Core 는 셰이더 헤더를 보지 못해 두 벌을 합치지 못한다. 한쪽만 고치면 메시 변형 미리보기(GPU)와 굽기(CPU) 모양이 갈린다.
+ */
+SW_TEST_CASE( VFXModuleMathTest, HashMixMatchesRandomMix )
+{
+    for ( const uint32 value : { 0u, 1u, 2u, 0x7fffffffu, 0x80000000u, 0xffffffffu, 0x12345678u, 0x9e3779b9u } )
+    {
+        SW_EXPECT_EQUAL( RandomMix::mix32( value ), shadermath::HashMix::mix32( value ) );
+        SW_EXPECT_EQUAL( RandomMix::toUnitFloatExclusive( value ), shadermath::HashMix::toUnitLow( value ) );
+    }
 }
 
 /** @brief [VFXModuleMathTest] 생성 모양 · 회전 · 항력 · 튀기 · 커브 구간 식이 손으로 셈한 값을 낸다 */

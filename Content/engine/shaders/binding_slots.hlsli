@@ -582,7 +582,7 @@
 // 실시간 프로브 갱신의 입력 행 배치(probe_update.hlsl · C++ RealtimeProbeUpdater) — 머리 행 1 + 하늘 SH 행 7 뒤에 볼륨마다 행 여덟.
 #define SW_PROBE_UPDATE_HEADER_ROW_COUNT 8u
 #define SW_PROBE_UPDATE_VOLUME_ROW_COUNT 8u
-// 타일 반복 깨기의 해시 곱수(서로 다른 홀수)와 소금(material_functions.hlsli SurfaceFunction · C++ MaterialProjection).
+// 타일 반복 깨기의 해시 곱수(서로 다른 홀수)와 소금(material_functions.hlsli SurfaceFunction · C++ MaterialProjection). 곱수 셋은 입자 격자 해시(vfx_module_math.hlsli)도 쓴다.
 #define SW_TILE_HASH_X    0x8DA6B343u
 #define SW_TILE_HASH_Y    0xD8163841u
 #define SW_TILE_HASH_Z    0xCB1AB31Fu
@@ -676,6 +676,24 @@
 #define SW_TERRAIN_RULE_MIN_FADE 1.0e-4f
 // SDR 화면이 신호를 보이는 감마(display_encode.hlsli · C++ FrameDisplayEncode 의 UI 휘도 역변환).
 #define SW_DISPLAY_SIGNAL_GAMMA 2.2f
+// HDR 출력 인코딩(display_encode.hlsli · C++ DisplayEncoding, FrameDisplayEncode.cpp 의 static_assert 가 견준다). PQ 최대 휘도 · scRGB 1.0 의 휘도(nits),
+// SMPTE ST 2084 상수(정의의 분수 2610/16384 · 2523/32 · 3424/4096 · 2413/128 · 2392/128 을 그대로 적은 2 진 유한 소수), Rec.709 → BT.2020 행렬(ITU-R BT.2087 표 1, 행 우선).
+#define SW_DISPLAY_PQ_MAX_NITS          10000.0f
+#define SW_DISPLAY_SCRGB_REFERENCE_NITS 80.0f
+#define SW_DISPLAY_PQ_M1                0.1593017578125f
+#define SW_DISPLAY_PQ_M2                78.84375f
+#define SW_DISPLAY_PQ_C1                0.8359375f
+#define SW_DISPLAY_PQ_C2                18.8515625f
+#define SW_DISPLAY_PQ_C3                18.6875f
+#define SW_DISPLAY_REC709_TO_REC2020_00 0.6274040f
+#define SW_DISPLAY_REC709_TO_REC2020_01 0.3292820f
+#define SW_DISPLAY_REC709_TO_REC2020_02 0.0433136f
+#define SW_DISPLAY_REC709_TO_REC2020_10 0.0690970f
+#define SW_DISPLAY_REC709_TO_REC2020_11 0.9195400f
+#define SW_DISPLAY_REC709_TO_REC2020_12 0.0113612f
+#define SW_DISPLAY_REC709_TO_REC2020_20 0.0163916f
+#define SW_DISPLAY_REC709_TO_REC2020_21 0.0880132f
+#define SW_DISPLAY_REC709_TO_REC2020_22 0.8955950f
 // 메시 모디파이어 GPU 프로그램(mesh_modifier.hlsli · C++ MeshModifier · MeshModifierGPUProgram). 기록 하나의 고정 float4 수, 텍스처 입력 격자 한 변 텍셀 수(4 의 배수),
 // 스플라인 입력의 표본 구간 수(표본은 하나 더, 하나에 float4 셋), 곡선 매개변수의 표본 수(4 의 배수).
 #define SW_MODIFIER_RECORD_FLOAT4      17

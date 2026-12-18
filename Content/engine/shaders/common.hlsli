@@ -18,6 +18,7 @@
 #define SW_ENGINE_COMMON_HLSLI
 
 #include "binding_slots.hlsli"
+#include "shader_shared.hlsli" // 원주율 상수(kPi · kTwoPi · kHalfPi · kInvPi)
 
 // 토큰 붙이기(##)는 인자를 매크로 확장하기 **전에** 붙인다. 한 겹으로는 register( SW_CAT( t, slot ) ) 에 리터럴만 넘길 수
 // 있어 슬롯 번호를 손으로 다시 적어야 한다(어긋나면 엉뚱한 슬롯을 읽는다). 한 겹 더
@@ -229,12 +230,8 @@ void storageBarrierWithGroupSync()
 #endif
 
 // ------------------------------------------------------------------------------
-// 5) Common Math Constants
+// 5) Common Math Constants — 원주율은 shader_shared.hlsli(두 언어 헤더와 한 벌)
 // ------------------------------------------------------------------------------
-static const float kPi     = 3.14159265358979323846f;
-static const float kTwoPi  = 6.28318530717958647692f;
-static const float kHalfPi = 1.57079632679489661923f;
-static const float kInvPi  = 0.31830988618379067154f;
 
 // 선형 Rec.709 휘도 가중치 — 노출 측정 · 그레이딩 · 가닥 흔들림이 같은 값을 쓴다.
 static const float3 kLuminanceWeights = float3( 0.2126f, 0.7152f, 0.0722f );

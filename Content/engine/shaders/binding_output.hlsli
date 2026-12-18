@@ -325,7 +325,7 @@ static const float3 kViewModeShadowCascadeColor[SW_SHADOW_CASCADE_MAX] = { float
 static float3 ViewMode::computeShadowCascadeColor( float3 worldPosition, float3 albedo )
 {
     const uint   cascadeIndex = ShadowCascade::select( mul( float4( worldPosition, 1.0f ), g_ViewProj ).w );
-    const float  shade        = 0.35f + 0.65f * dot( albedo, float3( 0.2126f, 0.7152f, 0.0722f ) );
+    const float  shade        = 0.35f + 0.65f * dot( albedo, kLuminanceWeights );
     const float3 color        = cascadeIndex < ShadowCascade::count() ? kViewModeShadowCascadeColor[min( cascadeIndex, SW_SHADOW_CASCADE_MAX - 1u )] : float3( 0.5f, 0.5f, 0.5f );
     return color * shade;
 }
