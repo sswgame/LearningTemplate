@@ -77,17 +77,14 @@ namespace sw
     private:
         static constexpr float32 kHalfCell = 0.5f;
 
-        // 키가 `CatalogKey` 라 `hashed_string` 과 견주는 `==` 가 없어(형식 섞임을 막는다) `findBy` 대신 `key()` 를 견준다.
         static const CreatureTownObjectView* findView( const vector<CreatureTownObjectView>& listView, const hashed_string& object )
         {
-            return VectorUtil::findIf( listView, [&object]( const CreatureTownObjectView& view )
-            { return view._object.key() == object; } );
+            return VectorUtil::findBy<&CreatureTownObjectView::_object>( listView, CatalogKey<HabitatCell>{ object } );
         }
 
         static const CreatureTownCreatureView* findView( const vector<CreatureTownCreatureView>& listView, const hashed_string& species )
         {
-            return VectorUtil::findIf( listView, [&species]( const CreatureTownCreatureView& view )
-            { return view._species.key() == species; } );
+            return VectorUtil::findBy<&CreatureTownCreatureView::_species>( listView, CatalogKey<CreatureSpeciesDef>{ species } );
         }
 
     public:
