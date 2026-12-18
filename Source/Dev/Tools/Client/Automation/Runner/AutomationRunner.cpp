@@ -238,22 +238,27 @@ namespace sw
         const expected<void> loaded = _scenario.loadFromPath( assetID );
         if ( loaded.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#", loaded.error() );
-            SW_LOG_ERROR_ID( "Automation.CouldNotLoad", "[Scenario] could not load '%#': %#", scenarioPath, error.view() );
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error.view(), {} ) );
+            const string error = toString( loaded.error() );
+            SW_LOG_ERROR_ID( "Automation.CouldNotLoad", "[Scenario] could not load '%#': %#", scenarioPath, error );
+            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error, {} ) );
             return;
         }
+        (void)beginLoaded( scenarioPath ); // false 면 건너뜀 · 사본 실패로 이미 끝났다
+    }
+
+    bool AutomationRunner::beginLoaded( string_view sourceText )
+    {
         _outputFolder = AutomationRunnerInternal::makeOutputFolder( _scenario.getName() );
         _wallLimit    = computeWallLimit( _scenario );
         if ( skipIfThisBuildCannotRun() || prepareScratchFolders() == false )
-            return;
-        SW_LOG_INFO_ID( "Automation.LoadedStepFixedDelta", "[Scenario] %# loaded from %# (%# step(s), fixed delta %#)", _scenario.getName().c_str(), string( scenarioPath ).c_str(),
+            return false;
+        SW_LOG_INFO_ID( "Automation.LoadedStepFixedDelta", "[Scenario] %# loaded from %# (%# step(s), fixed delta %#)", _scenario.getName().c_str(), sourceText,
                         static_cast<uint32>( _scenario.getSteps().size() ), _scenario.getFixedDelta() );
         if ( _scenario.getInputMode() == VirtualInputMode::Mixed )
             SW_LOG_WARNING_ID( "Automation.UsesMixedInputDo", "[Scenario] %# uses mixed input - do not touch the keyboard or mouse while it runs", _scenario.getName().c_str() );
         _evaluator.startLogCapture(); // 시작을 기다리는 동안(시작 씬 로드)의 줄도 이 시나리오의 것이다 — 위의 실행기 자신의 안내는 빼고
         startHangWatchdog();
+        return true;
     }
 
     void AutomationRunner::requireStartScene( string_view scenePath )
@@ -310,20 +315,10 @@ namespace sw
         const expected<void> parsed = _scenario.parse( xmlText, "<text>" );
         if ( parsed.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax256> reason;
-            reason.appendFormat( "%#", parsed.error() );
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, reason.view(), {} ) );
+            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, toString( parsed.error() ), {} ) );
             return false;
         }
-        _outputFolder     = AutomationRunnerInternal::makeOutputFolder( _scenario.getName() );
-        _wallLimit        = computeWallLimit( _scenario );
-        const bool bReady = skipIfThisBuildCannotRun() == false && prepareScratchFolders();
-        if ( bReady )
-        {
-            _evaluator.startLogCapture(); // 시작을 기다리는 동안(시작 씬 로드)의 줄도 이 시나리오의 것이다
-            startHangWatchdog();
-        }
-        return bReady;
+        return beginLoaded( "<text>" );
     }
 
     bool AutomationRunner::prepareScratchFolders()
@@ -335,10 +330,9 @@ namespace sw
             const expected<void> prepared = AutomationScratchWorkspace::prepare( folder );
             if ( prepared.has_value() == false )
             {
-                StringBuilder<constant::buffer::kMax256> error;
-                error.appendFormat( "%#", prepared.error() );
-                SW_LOG_ERROR_ID( "Automation.ScratchFolderCouldNot", "[Scenario] %#: scratch folder %# could not be prepared: %#", _scenario.getName().c_str(), folder._scratchID.c_str(), error.view() );
-                finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error.view(), {} ) );
+                const string error = toString( prepared.error() );
+                SW_LOG_ERROR_ID( "Automation.ScratchFolderCouldNot", "[Scenario] %#: scratch folder %# could not be prepared: %#", _scenario.getName().c_str(), folder._scratchID.c_str(), error );
+                finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error, {} ) );
                 return false;
             }
             SW_LOG_INFO_ID( "Automation.CopiedFreshRun", "[Scenario] %#: %# copied to %# (fresh for this run)", _scenario.getName().c_str(), folder._sourceID.c_str(), folder._scratchID.c_str() );
