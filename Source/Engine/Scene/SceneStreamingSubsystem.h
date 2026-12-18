@@ -301,6 +301,17 @@ namespace sw
             uint64                                 _changeSerial{ 0 };                               ///< 마지막으로 오르거나 내려간 때의 `SceneStreamingSubsystem::_changeSerial`
             bool                                   _bContentHeld{ SW_FALSE };                        ///< `_listNode` 를 짓고 나서도 든다(메모리 문서의 셀 · 떠 둔 상태) — 아니면 지은 뒤 버리고 다시 올릴 때 다시 읽는다
             bool                                   _bFromDocument{ SW_FALSE };                       ///< 문서(쿠킹본)의 조각이다 — 바닥이 될 정적 바디가 있을 수 있다. 옮겨 온 오브젝트를 받으려 만든 조각은 아니다
+
+            /** @brief 올랐거나 짓지 못해 더 나아가지 않는 단계면 true 입니다(바닥 쥐기 · 보류 판정의 끝남). */
+            bool isDone() const { return _state == CellState::Loaded || _state == CellState::Failed; }
+            /** @brief 들지 않는 내용(파일에서 읽은 것)을 버립니다. 다시 올리면 다시 읽는다(색인만 상주). */
+            void releaseFileContent()
+            {
+                if ( _bContentHeld )
+                    return;
+                _listNode.clear();
+                _listNode.shrink_to_fit();
+            }
         };
 
         /** @brief 번호의 조각입니다(`_listCell` 은 조각을 따로 들어, 조각을 더해도 짓는 중인 조각의 주소가 흔들리지 않는다 — `Scene::CellBuild` 가 `_listNode` 를 가리킨다). */

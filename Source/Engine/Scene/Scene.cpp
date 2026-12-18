@@ -1071,32 +1071,36 @@ namespace sw
         } );
         // 짓지 않은 레이어 묶음과 프리팹을 찾지 못한 씬 오브젝트는 읽은 그대로 다시 쓴다(`instantiate` 설명). 파일 id 도 그대로다. 그 자식들이 그 id 로 가리킨다.
         // 인스턴스 멤버는 쓰지 않는다 — 앵커가 다시 펼친다. 한 씬 오브젝트가 양쪽에 있으면(레이어 묶음의 프리팹을 못 찾았다) 한 번만 쓴다.
-        unordered_set<uint64> uniqueWritten;
-        const auto            writeHeldNode = [&outDoc, &uniqueWritten]( const SceneDocument::SceneObjectNode& node )
+        unordered_set<uint64>                         uniqueWritten;
+        vector<const SceneDocument::SceneObjectNode*> listDocumentOnly;
+        collectDocumentOnlyNodes( listDocumentOnly );
+        for ( const SceneDocument::SceneObjectNode* pNode : listDocumentOnly )
         {
-            if ( node._instanceAnchorFileID == 0 && uniqueWritten.insert( node._fileID ).second )
-                outDoc._listSceneObjectNode.push_back( node );
-        };
+            if ( pNode->_instanceAnchorFileID == 0 && uniqueWritten.insert( pNode->_fileID ).second )
+                outDoc._listSceneObjectNode.push_back( *pNode );
+        }
+        return true;
+    }
+
+    void Scene::collectDocumentOnlyNodes( vector<const SceneDocument::SceneObjectNode*>& outListNode ) const
+    {
+        outListNode.clear();
         for ( const SceneDataLayerSubsystem::Group& group : _objectManager->getSubsystem<SceneDataLayerSubsystem>().getGroups() )
         {
             if ( group._bBuilt )
                 continue;
             for ( const SceneDocument::SceneObjectNode& node : group._listNode )
             {
-                writeHeldNode( node );
+                outListNode.push_back( &node );
             }
         }
         for ( const SceneDocument::SceneObjectNode& unresolved : _listUnresolvedSceneObject )
         {
-            writeHeldNode( unresolved );
+            outListNode.push_back( &unresolved );
         }
         vector<const SceneDocument::SceneObjectNode*> listStateHeld;
         collectLiveStateHeldNodes( listStateHeld );
-        for ( const SceneDocument::SceneObjectNode* pHeld : listStateHeld )
-        {
-            writeHeldNode( *pHeld );
-        }
-        return true;
+        outListNode.insert( outListNode.end(), listStateHeld.begin(), listStateHeld.end() );
     }
 
     void Scene::collectLiveStateHeldNodes( vector<const SceneDocument::SceneObjectNode*>& outListNode ) const
@@ -1136,29 +1140,12 @@ namespace sw
         };
 
         // 올리지 않은 멤버는 살아 있는 값이 없다 — 읽은 것을 그대로 다시 적는다. 안 그러면 레이어를 끈 채 저장할 때 덮어쓴 값을 잃는다.
-        const auto addHeldNode = [&addPart]( const SceneDocument::SceneObjectNode& node )
+        vector<const SceneDocument::SceneObjectNode*> listDocumentOnly;
+        collectDocumentOnlyNodes( listDocumentOnly );
+        for ( const SceneDocument::SceneObjectNode* pNode : listDocumentOnly )
         {
-            if ( node._instanceAnchorFileID != 0 )
-                addPart( node._instancePartPath, node._instanceTopOverrideXML );
-        };
-        for ( const SceneDataLayerSubsystem::Group& group : _objectManager->getSubsystem<SceneDataLayerSubsystem>().getGroups() )
-        {
-            if ( group._bBuilt )
-                continue;
-            for ( const SceneDocument::SceneObjectNode& node : group._listNode )
-            {
-                addHeldNode( node );
-            }
-        }
-        for ( const SceneDocument::SceneObjectNode& unresolved : _listUnresolvedSceneObject )
-        {
-            addHeldNode( unresolved );
-        }
-        vector<const SceneDocument::SceneObjectNode*> listStateHeld;
-        collectLiveStateHeldNodes( listStateHeld );
-        for ( const SceneDocument::SceneObjectNode* pHeld : listStateHeld )
-        {
-            addHeldNode( *pHeld );
+            if ( pNode->_instanceAnchorFileID != 0 )
+                addPart( pNode->_instancePartPath, pNode->_instanceTopOverrideXML );
         }
 
         if ( _mapInstanceMember.empty() )

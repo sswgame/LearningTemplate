@@ -223,9 +223,9 @@ namespace sw
     void SceneStreamingSubsystem::setSlotState( CellSlot& slot, const CellState state )
     {
         const bool bWasLoaded = slot._state == CellState::Loaded;
-        const bool bWasDone   = bWasLoaded || slot._state == CellState::Failed;
+        const bool bWasDone   = slot.isDone();
         slot._state           = state;
-        if ( bWasDone != ( state == CellState::Loaded || state == CellState::Failed ) )
+        if ( bWasDone != slot.isDone() )
             ++_floorSerial;
         if ( slot._hlodFileID != 0 && bWasLoaded != ( state == CellState::Loaded ) )
             _listHLODDirty.push_back( slot._slotIndex );
@@ -406,7 +406,7 @@ namespace sw
     bool SceneStreamingSubsystem::isSlotUnfinished( const CellSlot& slot ) const
     {
         // 문서(쿠킹본)의 조각만 기다린다 — 바닥이 될 정적 바디가 있을 수 있다. 옮겨 온 오브젝트를 받으려 만든 조각(런타임 스폰 · 걸어 온 NPC)은 바닥이 아니다.
-        const bool bPending = slot._state != CellState::Loaded && slot._state != CellState::Failed;
+        const bool bPending = slot.isDone() == false;
         return slot._bFromDocument && bPending && isEverySlotLayerActive( slot );
     }
 
@@ -441,7 +441,7 @@ namespace sw
         const auto collectSlot = [this]( uint32 slotIndex )
         {
             const CellSlot& slot    = getSlot( slotIndex );
-            const bool      bStable = slot._state == CellState::Loaded || slot._state == CellState::Failed || isEverySlotLayerActive( slot ) == false; // 이미 올라 있거나 짓지 못한 셀이거나 레이어가 꺼졌다
+            const bool      bStable = slot.isDone() || isEverySlotLayerActive( slot ) == false; // 이미 올라 있거나 짓지 못한 셀이거나 레이어가 꺼졌다
             if ( bStable == false )
                 _listScratchLoad.push_back( slotIndex ); // 원점 반경이 겹치면 같은 셀이 여럿 들어온다 — 아래에서 한 번에 거른다
         };
@@ -620,7 +620,7 @@ namespace sw
             if ( key._slotIndex >= _listCell.size() )
                 continue; // 그 뒤 월드를 바꿨다(복원이 조각을 다시 만들었다)
             const CellSlot& slot     = getSlot( key._slotIndex );
-            const bool      bPending = slot._state != CellState::Loaded && slot._state != CellState::Failed && isEverySlotLayerActive( slot );
+            const bool      bPending = slot.isDone() == false && isEverySlotLayerActive( slot );
             if ( bPending )
                 outListEntry.push_back( LoadQueueEntry{ slot._cell, slot._listDataLayer, key._priority, MathUtil::sqrt( key._distanceSquared ), slot._state } );
         }
@@ -733,7 +733,7 @@ namespace sw
             if ( earlierIndex == slotIndex )
                 return true; // 조각은 문서 순서다 — 여기까지가 앞 조각이다
             const CellSlot& earlier   = getSlot( earlierIndex );
-            const bool      bComplete = earlier._state == CellState::Loaded || earlier._state == CellState::Failed || isEverySlotLayerActive( earlier ) == false;
+            const bool      bComplete = earlier.isDone() || isEverySlotLayerActive( earlier ) == false;
             if ( bComplete == false )
                 return false;
         }
@@ -990,12 +990,7 @@ namespace sw
         if ( result == Scene::CellBuildResult::InProgress )
             return false;
         slot._pBuild.reset();
-        // 파일에서 읽은 내용은 지은 뒤 버린다 — 다시 올리면 다시 읽는다(색인만 상주).
-        if ( slot._bContentHeld == false )
-        {
-            slot._listNode.clear();
-            slot._listNode.shrink_to_fit();
-        }
+        slot.releaseFileContent(); // 파일에서 읽은 내용은 지은 뒤 버린다
         if ( result == Scene::CellBuildResult::Failed )
         {
             SW_LOG_ERROR_ID( "SceneStreaming.SceneCouldNotLoad", "Scene '%#' could not load cell (%#, %#) - it stays unloaded", _pScene->getName(), slot._cell._x, slot._cell._z );
@@ -1028,11 +1023,7 @@ namespace sw
             }
             case CellState::Ready:
             {
-                if ( slot._bContentHeld == false )
-                {
-                    slot._listNode.clear();
-                    slot._listNode.shrink_to_fit();
-                }
+                slot.releaseFileContent();
                 break;
             }
             case CellState::Building:
@@ -1041,11 +1032,7 @@ namespace sw
                 slot._pBuild.reset();
                 _pScene->unloadCell( slot._listObjectID );
                 slot._listObjectID.clear();
-                if ( slot._bContentHeld == false )
-                {
-                    slot._listNode.clear();
-                    slot._listNode.shrink_to_fit();
-                }
+                slot.releaseFileContent();
                 break;
             }
             case CellState::Loaded:

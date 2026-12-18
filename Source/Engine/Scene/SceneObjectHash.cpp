@@ -28,7 +28,6 @@
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <algorithm>
-#include <charconv>
 #include <cstring>
 
 namespace sw
@@ -129,25 +128,23 @@ namespace sw
     bool SceneObjectHash::parseObjectReport( string_view text, vector<SceneObjectHash>& outListObject )
     {
         outListObject.clear();
-        for ( string_view line : StringUtil::split( text, "\n" ) )
+        bool bValid = true;
+        StringUtil::forEachLine( text, [&outListObject, &bValid]( const string_view line )
         {
-            while ( line.empty() == false && ( line.back() == '\r' ) )
-            {
-                line.remove_suffix( 1 );
-            }
             if ( line.empty() )
-                continue;
+                return true;
             SceneObjectHash object;
-            const bool      bHasHash = line.size() > 17 && line[16] == ' ' && StringUtil::parseUint64( line.substr( 0, 16 ), object._hash, 16 );
-            if ( bHasHash == false )
+            bValid = line.size() > 17 && line[16] == ' ' && StringUtil::parseUint64( line.substr( 0, 16 ), object._hash, 16 );
+            if ( bValid )
             {
-                outListObject.clear();
-                return false;
+                object._name = string( line.substr( 17 ) );
+                outListObject.push_back( std::move( object ) );
             }
-            object._name = string( line.substr( 17 ) );
-            outListObject.push_back( object );
-        }
-        return true;
+            return bValid;
+        } );
+        if ( bValid == false )
+            outListObject.clear();
+        return bValid;
     }
 
     void SceneObjectHash::writeTickedObjectReport( uint64 tick, const vector<SceneObjectHash>& listObject, string& outText )
@@ -162,18 +159,14 @@ namespace sw
     {
         outListObject.clear();
         constexpr string_view kPrefix = "tick ";
-        const size_t          lineEnd = text.find( '\n' );
-        if ( text.substr( 0, kPrefix.size() ) != kPrefix || lineEnd == string_view::npos )
+        size_t                cursor{ 0 };
+        string_view           tickLine;
+        if ( StringUtil::takeLine( text, cursor, tickLine ) == false || tickLine.substr( 0, kPrefix.size() ) != kPrefix )
             return false;
-        string_view tickText = text.substr( kPrefix.size(), lineEnd - kPrefix.size() );
-        while ( tickText.empty() == false && tickText.back() == '\r' )
-        {
-            tickText.remove_suffix( 1 );
-        }
         uint64 tick = 0;
-        if ( StringUtil::parseUint64( tickText, tick ) == false )
+        if ( StringUtil::parseUint64( tickLine.substr( kPrefix.size() ), tick ) == false )
             return false;
-        if ( parseObjectReport( text.substr( lineEnd + 1 ), outListObject ) == false )
+        if ( parseObjectReport( text.substr( cursor < text.size() ? cursor : text.size() ), outListObject ) == false )
             return false;
         outTick = tick;
         return true;
@@ -455,14 +448,12 @@ namespace sw
         return true;
     }
 
-    const StateHashHistorySubsystem::Channel* StateHashHistorySubsystem::findChannel( string_view name ) const
+    const StateHashHistorySubsystem::Ring* StateHashHistorySubsystem::findRing( string_view name ) const
     {
-        for ( const Channel& channel : _listChannel )
-        {
-            if ( channel._name == name )
-                return &channel;
-        }
-        return nullptr;
+        if ( name == kSceneChannelName )
+            return &_scene;
+        const Channel* const pChannel = VectorUtil::findBy<&Channel::_name>( _listChannel, name );
+        return pChannel != nullptr ? &pChannel->_ring : nullptr;
     }
 
     Subscription StateHashHistorySubsystem::registerChannel( string_view name, const IStateHashProvider* pProvider )
@@ -472,11 +463,7 @@ namespace sw
             SW_LOG_ERROR_ID( "State.ChannelInvalid", "StateHashHistorySubsystem: channel '%#' not registered - the name must be [a-z0-9_.-] (1-32, not 'scene') and the provider must exist", name );
             return Subscription{};
         }
-        Channel* pChannel = nullptr;
-        for ( Channel& channel : _listChannel )
-        {
-            pChannel = channel._name == name ? &channel : pChannel;
-        }
+        Channel* pChannel = VectorUtil::findBy<&Channel::_name>( _listChannel, name );
         if ( pChannel != nullptr && pChannel->_pProvider != nullptr )
         {
             SW_LOG_ERROR_ID( "State.ChannelTaken", "StateHashHistorySubsystem: channel '%#' is already provided by another owner - not registered", name );
@@ -517,37 +504,28 @@ namespace sw
 
     bool StateHashHistorySubsystem::hasChannel( string_view name ) const
     {
-        return name == kSceneChannelName || findChannel( name ) != nullptr;
+        return findRing( name ) != nullptr;
     }
 
     bool StateHashHistorySubsystem::tryGetLatestChannel( string_view name, StateHashSample& outSample ) const
     {
-        if ( name == kSceneChannelName )
-            return tryGetLatest( outSample );
-        const Channel* pChannel = findChannel( name );
-        return pChannel != nullptr && pChannel->_ring.tryGetLatest( _capacity, outSample );
+        const Ring* const pRing = findRing( name );
+        return pRing != nullptr && pRing->tryGetLatest( _capacity, outSample );
     }
 
     void StateHashHistorySubsystem::collectChannel( string_view name, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const
     {
         outListSample.clear();
-        if ( name == kSceneChannelName )
-        {
-            collect( fromTick, count, outListSample );
-            return;
-        }
-        const Channel* pChannel = findChannel( name );
-        if ( pChannel != nullptr )
-            pChannel->_ring.collect( _capacity, fromTick, count, outListSample );
+        const Ring* const pRing = findRing( name );
+        if ( pRing != nullptr )
+            pRing->collect( _capacity, fromTick, count, outListSample );
     }
 
     void StateHashHistorySubsystem::writeReport( const vector<StateHashSample>& listSample, string& outText )
     {
         for ( const StateHashSample& sample : listSample )
         {
-            utf8                       arrBuffer[constant::buffer::kMax32];
-            const std::to_chars_result result = std::to_chars( arrBuffer, arrBuffer + sizeof( arrBuffer ), sample._tick );
-            outText.append( arrBuffer, result.ptr );
+            StringUtil::appendNumber( outText, sample._tick );
             outText += ' ';
             HexUtil::appendUint64( outText, sample._hash );
             outText += '\n';

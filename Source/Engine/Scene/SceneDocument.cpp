@@ -134,19 +134,6 @@ namespace sw
                 VectorUtil::sortUnique( outListLayer );
             }
 
-            /** @brief 레이어 이름 목록을 칸 글로 씁니다. */
-            static string joinDataLayers( const vector<string>& listLayer )
-            {
-                string text;
-                for ( const string& name : listLayer )
-                {
-                    if ( text.empty() == false )
-                        text += ',';
-                    text += name;
-                }
-                return text;
-            }
-
             /** @brief 씬 오브젝트가 쓰는 레이어를 씬이 모두 선언했는지 봅니다 — 이름을 잘못 적으면 그 씬 오브젝트가 영영 오르지 않는다. 없으면 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool validateDataLayersDeclared( const SceneDocument& doc, string_view absPath )
             {
@@ -673,7 +660,7 @@ namespace sw
                 return false;
             }
             XMLNode sceneObjectNode = sceneObjects.appendChild( SceneDocumentInternal::kSceneObject );
-            XMLFields::writeProperties( sceneObjectNode, SceneObjectParams{ sceneObject._fileID, sceneObject._name, AssetRef<PrefabAsset>{ sceneObject._prefab }, AssetRef<SceneDocument>{ sceneObject._sceneInstance }, SceneDocumentInternal::joinDataLayers( sceneObject._listDataLayer ) } );
+            XMLFields::writeProperties( sceneObjectNode, SceneObjectParams{ sceneObject._fileID, sceneObject._name, AssetRef<PrefabAsset>{ sceneObject._prefab }, AssetRef<SceneDocument>{ sceneObject._sceneInstance }, StringUtil::join( sceneObject._listDataLayer, "," ) } );
             if ( sceneObject._prefabOverrideXML.empty() == false )
             {
                 XMLDocument overrideDoc;

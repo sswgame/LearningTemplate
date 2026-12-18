@@ -220,7 +220,8 @@ namespace sw
         /** @brief 제공자의 등록 구독이 풀렸습니다. 그 제공자가 맡은 줄을 비웁니다(이력은 남긴다). 주소로만 찾는다. */
         void releaseProvider( const IStateHashProvider* pProvider );
 
-        const Channel* findChannel( string_view name ) const;
+        /** @brief 이름 붙은 줄의 링입니다(@p name 이 `kSceneChannelName` 이면 씬 줄). 없으면 nullptr 입니다. */
+        const Ring* findRing( string_view name ) const;
 
     private:
         Ring                    _scene; ///< 씬 줄
