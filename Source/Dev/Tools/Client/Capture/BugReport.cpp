@@ -143,6 +143,35 @@ namespace sw
                 }
                 return scene.getActiveGameCamera();
             }
+
+            /** @brief 읽은 기록 @p report 의 씬 · 카메라 자리로 옮깁니다(`BugReport::goTo` 의 본문). replay 는 환경 대조에 쓸 기록을 한 번만 읽고 이것을 부른다. */
+            static DevCommandResult moveTo( SceneSubsystem& sceneManager, const AbsolutePath& folder, const BugReport& report )
+            {
+                Scene*     pScene      = sceneManager.getActiveScene();
+                const bool bOtherScene = report._scenePath.empty() == false && ( pScene == nullptr || pScene->getSourcePath() != report._scenePath );
+                if ( bOtherScene )
+                {
+                    // 다른 씬이면 원래 씬을 연다(사본은 그 순간의 기록일 뿐 — 열어서 저장하면 BugReport 폴더에 쓰게 된다). 로드는 워커가 하고 교체는 이 스레드가 한다.
+                    const TaskFuture<SceneHandle> future = sceneManager.requestLoadFuture( report._scenePath, SceneLoadKind::Tool );
+                    if ( future.waitFor( kSceneLoadTimeout ) == false )
+                    {
+                        StringBuilder<constant::buffer::kMax1024> reply;
+                        reply.appendFormat( "bugreport.goto: the scene '%#' did not load in time", report._scenePath );
+                        return DevCommandFailure::make( reply.view() );
+                    }
+                    sceneManager.updateTransitions();
+                    pScene = sceneManager.getActiveScene();
+                }
+                CameraComponent* pCamera = pScene != nullptr ? findViewCamera( *pScene ) : nullptr;
+                if ( pCamera == nullptr )
+                    return DevCommandFailure::make( "bugreport.goto: no camera to move in the active scene" );
+                pCamera->setWorldPosition( report._cameraPosition );
+                pCamera->lookAt( report._cameraPosition + BugReport::computeForward( report._cameraRotationDegrees ) );
+                SW_LOG_INFO_ID( "BugReport.GotoMoved", "bugreport.goto moved the view camera to %# from %#", formatFloat3( report._cameraPosition ), folder.str() );
+                StringBuilder<constant::buffer::kMax1024> reply;
+                reply.appendFormat( "bugreport.goto -> %# (camera %#)", folder.str(), formatFloat3( report._cameraPosition ) );
+                return DevCommandReply::ok( string( reply.view() ) );
+            }
         };
 
         struct BugReportDevCommandsInternal
@@ -201,12 +230,12 @@ namespace sw
                 if ( pHost == nullptr )
                     return DevCommandFailure::make( "bugreport.replay: no dev tools host service" );
                 const AbsolutePath folder = listArgument.empty() ? BugReport::findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
-                DevCommandResult   moved  = BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), folder.str() );
+                BugReport          recorded;
+                if ( folder.empty() || BugReport::readInfo( folder, recorded ) == false )
+                    return DevCommandFailure::make( "bugreport.replay: could not read the report info (see the log)" );
+                DevCommandResult moved = BugReportInternal::moveTo( engine::getSubsystem<SceneSubsystem>(), folder, recorded );
                 if ( moved.has_value() == false )
                     return moved;
-                BugReport recorded;
-                if ( BugReport::readInfo( folder, recorded ) == false )
-                    return DevCommandFailure::make( "bugreport.replay: could not read the report info (see the log)" );
                 const BugReportInputs current = BugReport::makeInputs( string_view{} );
                 for ( const string& line : BugReport::findEnvironmentMismatches( recorded, current._report ) )
                 {
@@ -499,30 +528,7 @@ namespace sw
             reply.appendFormat( "bugreport.goto: no BugReport folder at '%#'", folder.str() );
             return DevCommandFailure::make( reply.view() );
         }
-        Scene*     pScene      = sceneManager.getActiveScene();
-        const bool bOtherScene = report._scenePath.empty() == false && ( pScene == nullptr || pScene->getSourcePath() != report._scenePath );
-        if ( bOtherScene )
-        {
-            // 다른 씬이면 원래 씬을 연다(사본은 그 순간의 기록일 뿐 — 열어서 저장하면 BugReport 폴더에 쓰게 된다). 로드는 워커가 하고 교체는 이 스레드가 한다.
-            const TaskFuture<SceneHandle> future = sceneManager.requestLoadFuture( report._scenePath, SceneLoadKind::Tool );
-            if ( future.waitFor( BugReportInternal::kSceneLoadTimeout ) == false )
-            {
-                StringBuilder<constant::buffer::kMax1024> reply;
-                reply.appendFormat( "bugreport.goto: the scene '%#' did not load in time", report._scenePath );
-                return DevCommandFailure::make( reply.view() );
-            }
-            sceneManager.updateTransitions();
-            pScene = sceneManager.getActiveScene();
-        }
-        CameraComponent* pCamera = pScene != nullptr ? BugReportInternal::findViewCamera( *pScene ) : nullptr;
-        if ( pCamera == nullptr )
-            return DevCommandFailure::make( "bugreport.goto: no camera to move in the active scene" );
-        pCamera->setWorldPosition( report._cameraPosition );
-        pCamera->lookAt( report._cameraPosition + computeForward( report._cameraRotationDegrees ) );
-        SW_LOG_INFO_ID( "BugReport.GotoMoved", "bugreport.goto moved the view camera to %# from %#", BugReportInternal::formatFloat3( report._cameraPosition ), folder.str() );
-        StringBuilder<constant::buffer::kMax1024> reply;
-        reply.appendFormat( "bugreport.goto -> %# (camera %#)", folder.str(), BugReportInternal::formatFloat3( report._cameraPosition ) );
-        return DevCommandReply::ok( string( reply.view() ) );
+        return BugReportInternal::moveTo( sceneManager, folder, report );
     }
 
     SW_DEV_COMMAND( BugReport, "bugreport", "bugreport [note...]", "Collect a bug report (info, screenshot, log, scene copy, repro) under Saved/BugReports/<time>",

@@ -177,7 +177,6 @@ namespace sw
         , _reproduceInput{}
         , _hangPayload{}
         , _hangWatchdog{}
-        , _pObjectManagerOverride{ nullptr }
         , _pInputManager{ nullptr }
         , _startedUnixMs{ 0 }
         , _wallLimit{ AutomationTimeLimits::kDefaultWallTimeout }
@@ -392,8 +391,6 @@ namespace sw
 
     GameObjectManager* AutomationRunner::findActiveObjectManager() const
     {
-        if ( _pObjectManagerOverride != nullptr )
-            return _pObjectManagerOverride;
         return engine::findActiveObjectManager();
     }
 

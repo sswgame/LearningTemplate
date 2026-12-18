@@ -38,9 +38,8 @@ namespace sw
     {
         struct AnimationRewindInternal
         {
-            /** @brief 기록 창 길이의 기본값과 하한입니다. */
-            static constexpr Duration kDefaultWindow = Duration::fromSeconds( 10 );
-            static constexpr Duration kMinWindow     = Duration::fromMilliseconds( 100 );
+            /** @brief 기록 창 길이의 하한입니다. 기본값은 `gv_animationRewindSeconds` 하나다. */
+            static constexpr Duration kMinWindow = Duration::fromMilliseconds( 100 );
             static Duration           clampWindow( Duration window ) { return window < kMinWindow ? kMinWindow : window; }
 
             /** @brief 본 하나가 차지하는 바이트입니다(회전 넷 + 이동 셋, 스케일을 실으면 셋 더 — 모두 int16). */
@@ -183,6 +182,13 @@ namespace sw
                 return pManager != nullptr ? &pManager->getSubsystem<AnimationSubsystem>() : nullptr;
             }
 
+            /** @brief 활성 씬 애니메이션 시스템의 되감기 기록기입니다(씬 · 관찰자가 없으면 nullptr). */
+            static AnimationRewindRecorder* findActiveRewind()
+            {
+                AnimationSubsystem* const pSystem = findActiveAnimationSystem();
+                return pSystem != nullptr ? AnimationRewindRecorder::find( *pSystem ) : nullptr;
+            }
+
             /** @brief 되감기 상태 한 줄입니다. */
             static string describeRewind( const AnimationRewindRecorder& rewind )
             {
@@ -206,8 +212,7 @@ namespace sw
                         return DevCommandFailure::invalidArguments();
                     AnimationRewindRecorder::setRecordingRequested( bOn );
                 }
-                const AnimationSubsystem*      pSystem = findActiveAnimationSystem();
-                const AnimationRewindRecorder* pRewind = pSystem != nullptr ? AnimationRewindRecorder::find( *pSystem ) : nullptr;
+                const AnimationRewindRecorder* pRewind = findActiveRewind();
                 if ( pRewind != nullptr )
                     return DevCommandReply::ok( describeRewind( *pRewind ) );
                 return DevCommandReply::ok( AnimationRewindRecorder::isRecordingRequested() ? "rewind on (no active scene)" : "rewind off (no active scene)" );
@@ -219,8 +224,7 @@ namespace sw
              */
             static void writeSection( DebugHUDSectionWriter& writer )
             {
-                const AnimationSubsystem*      pSystem = findActiveAnimationSystem();
-                const AnimationRewindRecorder* pRewind = pSystem != nullptr ? AnimationRewindRecorder::find( *pSystem ) : nullptr;
+                const AnimationRewindRecorder* pRewind = findActiveRewind();
                 if ( pRewind == nullptr )
                 {
                     writer.addLine( "rewind", AnimationRewindRecorder::isRecordingRequested() ? "on (no active scene)" : "off (anim.rewind on)" );
@@ -313,8 +317,7 @@ namespace sw
 
     const AnimationRewindRecorder* AnimationRewindRecorder::find( const AnimationSubsystem& system )
     {
-        IAnimationFrameObserver* const pObserver = system.findFrameObserver( AnimationRewindObserver::kObserverName );
-        return pObserver != nullptr ? &static_cast<AnimationRewindObserver*>( pObserver )->getRecorder() : nullptr;
+        return find( const_cast<AnimationSubsystem&>( system ) ); // 관찰자 찾기는 시스템을 바꾸지 않는다 — 몸통은 하나다
     }
 
     AnimationRewindRecorder::AnimationRewindRecorder()
@@ -322,7 +325,7 @@ namespace sw
         , _mapTrackIndex{}
         , _clock{ 0.0 }
         , _scrubTime{ 0.0 }
-        , _window{ AnimationRewindInternal::kDefaultWindow }
+        , _window{ AnimationRewindInternal::clampWindow( getRequestedWindowSeconds() ) }
         , _bEnabled{ SW_FALSE }
         , _bScrubbing{ SW_FALSE }
         , _reserved{ 0 }
@@ -354,7 +357,7 @@ namespace sw
         const bool bRequested = isRecordingRequested();
         if ( bRequested != isEnabled() )
             setEnabled( bRequested );
-        const Duration requestedSeconds = AnimationRewindInternal::clampWindow( Duration::fromSeconds( static_cast<float32>( gv_animationRewindSeconds ) ) );
+        const Duration requestedSeconds = AnimationRewindInternal::clampWindow( getRequestedWindowSeconds() );
         if ( requestedSeconds != _window )
             setWindowSeconds( requestedSeconds );
     }

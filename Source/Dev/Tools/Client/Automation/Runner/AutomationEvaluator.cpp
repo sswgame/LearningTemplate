@@ -333,7 +333,6 @@ namespace sw
 
     void AutomationEvaluator::prepareWatches( const AutomationScenario& scenario )
     {
-        _listWatch.clear();
         for ( const AutomationStep& step : scenario.getSteps() )
         {
             // 앞 프레임의 값 이력을 읽는 단계(`_bReadsFrameHistory`)의 감시 값을 프레임마다 모은다.
@@ -909,13 +908,7 @@ namespace sw
     void AutomationEvaluator::prepare( const AutomationScenario& scenario )
     {
         _pLogPolicy->prepare( scenario );
-        prepareWatches( scenario );
-        _stored.clear();
-        _listUpdatedGolden.clear();
-        _listReferencedGolden.clear();
-        _listNearLimitGolden.clear();
-        _listGoldenSample.clear();
-        _recordingCommit.clear();
+        prepareWatches( scenario );                                                             // 판정기는 실행 하나에 한 번 준비한다(실행기를 단계마다 새로 짓는다) — 모은 목록을 비우지 않는다
         _goldenPolicy     = ConfigSubsystem::readConfig( AutomationGoldenPolicy::kConfigFile ); // 이미지 단언이 없는 시나리오는 오류를 쓰지 않는다 — 단언이 그 이유로 진다
         _goldenFolderID   = AutomationGoldenUtil::makeGoldenFolderID( scenario.getSourcePath() );
         _goldenPrefix     = scenario.getName();
