@@ -65,16 +65,7 @@ namespace sw
         bool bValid = true;
         for ( const PhysicsAssetBodyDef& body : _listBody )
         {
-            bool bFound = false;
-            for ( const hashed_string& boneName : listBoneName )
-            {
-                if ( boneName == body._bone )
-                {
-                    bFound = true;
-                    break;
-                }
-            }
-            if ( bFound == false )
+            if ( VectorUtil::contains( listBoneName, body._bone ) == false )
             {
                 SW_LOG_ERROR_ID( "PhysicsAsset.BoneNotSkeleton", "%#: bone '%#' is not in the skeleton", sourceName, body._bone.c_str() );
                 bValid = false;
