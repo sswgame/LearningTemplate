@@ -555,12 +555,6 @@ namespace sw::editor
         selectAnimation( _animationSelection.get() );
     }
 
-    const DocumentEditRecorder& SpriteClipViewModel::getEditRecorder() const
-    {
-        SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`registerDocumentEditRecorder`)
-        return *_pEditRecorder;
-    }
-
     // 위젯이 칸을 바로 고친 자리의 확정
     void SpriteClipViewModel::commitAtlasPath() const
     {

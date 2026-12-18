@@ -831,12 +831,6 @@ namespace sw::editor
         return EditorToolAssetCommands::hasToolDocument( path );
     }
 
-    const DocumentEditRecorder& TileMapViewModel::getEditRecorder() const
-    {
-        SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`registerDocumentEditRecorder`)
-        return *_pEditRecorder;
-    }
-
     void TileMapViewModel::commitName()
     {
         getEditRecorder().notifyEdited( "Edit Tile Map Name" );

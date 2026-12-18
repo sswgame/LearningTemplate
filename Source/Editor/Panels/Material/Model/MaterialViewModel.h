@@ -36,8 +36,6 @@ namespace sw::editor
     class MaterialViewModel : public EditorDocumentModel<shared_ptr<Material>>
     {
     public:
-        /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
-        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         MaterialViewModel();
 
         // ------------------------------------------------------------------------------
@@ -92,24 +90,18 @@ namespace sw::editor
     private:
         ToolAssetLoadResult readDocument( string_view path, shared_ptr<Material>& outStaged, string& outStatus ) const override;
         void                applyDocument( string_view path, shared_ptr<Material>&& staged, ToolAssetLoadResult result ) noexcept override;
-        /**
-         * @brief 편집 알림 창구입니다 — `edit( 라벨, 본체 )` 로 고치면 바뀐 때만 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나). 창구를 걸지 않았으면 멈춘다.
-         * @details 이 모델의 편집 연산만 쓴다(감사 E-16) — 무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고, View 는 연산만 부른다.
-         */
-        const DocumentEditRecorder& getEditRecorder() const;
         /** @brief 사본의 이름 · 셰이더를 입력란에 옮깁니다. */
         void syncNameBuffers();
         /** @brief @p pScene 에 `populateScene` 이 놓은 구입니다. 씬이나 구가 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
         [[nodiscard]] MeshComponent* findPreviewSubject( Scene* pScene ) const;
 
     private:
-        shared_ptr<Material>        _material; ///< 편집 사본. Material 은 create() 로만 만들 수 있습니다
-        string                      _name;
-        string                      _shaderPath;
-        string                      _previewMaterialPath;      ///< 미리보기 구에 건 머티리얼 경로(비면 다음 `syncPreviewSubject` 가 다시 건다)
-        GameObjectHandle            _previewSubject;           ///< `populateScene` 이 놓은 구(이름으로 다시 찾지 않는다 — 같은 이름의 다른 오브젝트를 집지 않게)
-        float32                     _previewRedMinusBlue;      ///< 지난 그리기의 미리보기 평균 (R - B)
-        uint8                       _bPreviewDrawn : 1;        ///< 지난 그리기에서 미리보기를 그렸다
-        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
+        shared_ptr<Material> _material; ///< 편집 사본. Material 은 create() 로만 만들 수 있습니다
+        string               _name;
+        string               _shaderPath;
+        string               _previewMaterialPath; ///< 미리보기 구에 건 머티리얼 경로(비면 다음 `syncPreviewSubject` 가 다시 건다)
+        GameObjectHandle     _previewSubject;      ///< `populateScene` 이 놓은 구(이름으로 다시 찾지 않는다 — 같은 이름의 다른 오브젝트를 집지 않게)
+        float32              _previewRedMinusBlue; ///< 지난 그리기의 미리보기 평균 (R - B)
+        uint8                _bPreviewDrawn : 1;   ///< 지난 그리기에서 미리보기를 그렸다
     };
 } // namespace sw::editor

@@ -7,6 +7,7 @@
  *          유니티 AssetImporter 가 가져오기와 적용을 나누는 것과 같은 자리다. 값 하나를 읽는 곳은 `StagedRead` 를 쓰고, 이 기반은 뷰모델의 화면 상태까지 묶는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
@@ -15,6 +16,8 @@
 
 namespace sw::editor
 {
+    class DocumentEditRecorder;
+
     /**
      * @class EditorDocumentModel
      * @brief 문서 @p TDocument 를 여는 뷰모델의 기반입니다. 파일 머리말 참고.
@@ -43,9 +46,23 @@ namespace sw::editor
         /** @brief 패널이 보이는 상태 줄입니다(읽기 · 저장 · 편집 결과). */
         const string& getStatus() const { return _status; }
 
+        /** @brief 편집 알림 창구를 겁니다. 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
+        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
+
     protected:
         EditorDocumentModel()  = default;
         ~EditorDocumentModel() = default;
+
+        /**
+         * @brief 편집 알림 창구입니다. 창구를 걸지 않았으면 멈춘다.
+         * @details 편집 연산은 `edit( 이름, 본체 )` 로 고치고, 바뀌었으면 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나).
+         *          무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고 View 는 연산만 부른다(감사 E-16).
+         */
+        const DocumentEditRecorder& getEditRecorder() const
+        {
+            SW_ASSERT( _pEditRecorder != nullptr );
+            return *_pEditRecorder;
+        }
 
     private:
         /**
@@ -60,5 +77,7 @@ namespace sw::editor
     protected:
         // 상태 줄은 읽기 단계(const)도 실패 문구를 남겨야 해 기반이 든다. 파생은 저장 · 편집 결과를 여기에 바로 쓴다.
         string _status{};
+        // 편집 알림 창구. 테스트는 걸지 않고 부르기도 해, 걸었을 때만 알리는 모델(충돌 응답 표)은 이 값을 직접 본다.
+        const DocumentEditRecorder* _pEditRecorder{ nullptr };
     };
 } // namespace sw::editor

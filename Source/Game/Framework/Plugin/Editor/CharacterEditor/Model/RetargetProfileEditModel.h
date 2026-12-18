@@ -24,9 +24,6 @@ namespace sw::editor
     class RetargetProfileEditModel : public EditorDocumentModel<RetargetProfile>
     {
     public:
-        /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). */
-        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
-
         const RetargetProfile& getProfile() const { return _profile; }
         // 파일 읽기는 기반의 `loadDocument( path )` 다. 새 프로필에 읽어 다 읽었을 때만 바꾸므로, 읽지 못하면 열린 프로필이 그대로다.
         /** @brief 문서를 통째로 바꿉니다(되돌리기). 편집이 아니라 알리지 않는다. */
@@ -56,11 +53,8 @@ namespace sw::editor
          */
         ToolAssetLoadResult readDocument( string_view path, RetargetProfile& outStaged, string& outStatus ) const override;
         void                applyDocument( string_view /*path*/, RetargetProfile&& staged, ToolAssetLoadResult /*result*/ ) noexcept override { _profile = std::move( staged ); }
-        /** @brief 편집 알림 창구입니다(이 모델의 편집 연산만 쓴다 — 감사 E-16). 창구를 걸지 않았으면 멈춘다. */
-        const DocumentEditRecorder& getEditRecorder() const;
 
     private:
-        RetargetProfile             _profile{};
-        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
+        RetargetProfile _profile{};
     };
 } // namespace sw::editor

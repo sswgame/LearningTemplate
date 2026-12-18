@@ -38,8 +38,6 @@ namespace sw::editor
     class SpriteClipViewModel : public EditorDocumentModel<SpriteClipAsset>
     {
     public:
-        /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
-        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         /** @brief 아틀라스를 나눌 열 · 행 수의 범위입니다. */
         static constexpr int32 kMaxSliceCount = 64;
 
@@ -182,12 +180,6 @@ namespace sw::editor
         ToolAssetLoadResult readDocument( string_view path, SpriteClipAsset& outStaged, string& outStatus ) const override;
         /** @brief 읽은 클립을 받고 맨 앞 항목을 고릅니다(범위는 `applyClip` 이 묶는다). */
         void applyDocument( string_view path, SpriteClipAsset&& staged, ToolAssetLoadResult result ) noexcept override;
-        /**
-         * @brief 편집 알림 창구입니다. 창구를 걸지 않았으면 멈춘다.
-         * @details 편집 연산은 `edit( 이름, 본체 )` 로 고치고, 바뀌었으면 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나).
-         *          무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고 View 는 연산만 부른다(감사 E-16).
-         */
-        const DocumentEditRecorder& getEditRecorder() const;
         /** @brief 빈 프레임을 끝에 더하고 고릅니다(알리지 않는다 — 프레임을 더하는 연산들이 함께 쓴다). */
         void appendFrame();
         /** @brief 파일과 같은 내용의 새 클립입니다. 아틀라스는 @p atlasPath, 빈 프레임 하나입니다. */
@@ -201,17 +193,16 @@ namespace sw::editor
         float32 getPreviewFrameSeconds( int32 frameIndex ) const { return _clip.getFrameDurationSeconds( frameIndex, kPreviewFrameSeconds ); }
 
     private:
-        SpriteClipAsset             _clip; ///< 편집 중인 클립 하나다 — 칸을 따로 옮겨 담으면 새 칸(`_atlasPixelSize`)이 저장에서 빠진다. 아틀라스 경로만 입력란(`_atlasPath`)에서 저장할 때 옮긴다
-        string                      _atlasPath;
-        string                      _animationName;       ///< 고른 애니메이션 이름의 편집 칸입니다. 고름이 바뀌면 `selectAnimation` 이 함께 바꾼다
-        float2                      _atlasPixelSizeInput; ///< 아틀라스 픽셀 크기의 편집 칸입니다
-        ListSelection               _frameSelection;
-        ListSelection               _keySelection;
-        ListSelection               _animationSelection;
-        int32                       _sliceColumns;   ///< 아틀라스를 나눌 열 수(셀 고르기)
-        int32                       _sliceRows;      ///< 아틀라스를 나눌 행 수
-        float32                     _previewSeconds; ///< 미리보기 구간 시작부터 흐른 시간(초)
-        uint8                       _bPreviewPlaying : 1;
-        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
+        SpriteClipAsset _clip; ///< 편집 중인 클립 하나다 — 칸을 따로 옮겨 담으면 새 칸(`_atlasPixelSize`)이 저장에서 빠진다. 아틀라스 경로만 입력란(`_atlasPath`)에서 저장할 때 옮긴다
+        string          _atlasPath;
+        string          _animationName;       ///< 고른 애니메이션 이름의 편집 칸입니다. 고름이 바뀌면 `selectAnimation` 이 함께 바꾼다
+        float2          _atlasPixelSizeInput; ///< 아틀라스 픽셀 크기의 편집 칸입니다
+        ListSelection   _frameSelection;
+        ListSelection   _keySelection;
+        ListSelection   _animationSelection;
+        int32           _sliceColumns;   ///< 아틀라스를 나눌 열 수(셀 고르기)
+        int32           _sliceRows;      ///< 아틀라스를 나눌 행 수
+        float32         _previewSeconds; ///< 미리보기 구간 시작부터 흐른 시간(초)
+        uint8           _bPreviewPlaying : 1;
     };
 } // namespace sw::editor

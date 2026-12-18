@@ -50,8 +50,6 @@ namespace sw::editor
     class MaterialGraphViewModel : public EditorDocumentModel<MaterialGraphDocument>
     {
     public:
-        /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
-        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         /** @brief 노드 하나가 쓰는 핀 id 칸의 수입니다. 핀 번호의 위쪽 절반이 출력 핀이다. */
         static constexpr uint32 kPinScale = 256;
         /** @brief 핀 번호에서 출력 핀을 가르는 값입니다. 쪽마다 핀이 이보다 많으면 id 가 겹치므로 `rebuildPins` 가 넘는 핀을 오류로 알리고 뗀다. */
@@ -137,11 +135,6 @@ namespace sw::editor
         void refreshPreview( Scene* pScene, string_view documentPath );
 
     private:
-        /**
-         * @brief 편집 알림 창구입니다 — 알리면 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나). 창구를 걸지 않았으면 멈춘다.
-         * @details 이 모델의 편집 연산만 쓴다(감사 E-16) — 무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고, View 는 연산만 부른다.
-         */
-        const DocumentEditRecorder& getEditRecorder() const;
         struct NodePins
         {
             vector<MaterialGraphPinInfo> _listInput;
@@ -160,22 +153,21 @@ namespace sw::editor
         [[nodiscard]] bool usesNode( uint32 fromIndex, uint32 targetIndex, vector<uint8>& inoutListSeen ) const;
 
     private:
-        MaterialGraphDef            _graph;
-        MaterialGraphNodeLibrary    _packKinds; ///< 이 창이 올려 둔 팩 노드 종류(`reloadPackKinds`)
-        MaterialGraphCompileResult  _result;
-        MaterialViewModel           _preview;     ///< 미리보기 구(머티리얼 창과 같은 일) — 사본 칸은 쓰지 않는다
-        vector<NodePins>            _listNodePin; ///< 노드 번호와 같은 순서의 핀 표
-        EditorGraphNodeIDTable      _nodeIDs;     ///< 노드 번호 → 캔버스 id(`rebuildPins` 가 맞춘다)
-        string                      _basePath;    ///< 파일의 `_base`(저장이 부모와 다른 칸만 적는다)
-        string                      _previewPath; ///< 구에 건 미리보기 머티리얼
-        MaterialGraphEdit           _pendingEdit;
-        uint32                      _previewFramesLeft;
-        ListSelection               _selectedNode;
-        int32                       _pendingPlacedNode;
-        int32                       _placingNode;
-        uint8                       _bCompileDirty : 1;
-        uint8                       _bPreviewDirty : 1;
-        uint8                       _bSubgraph     : 1;
-        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
+        MaterialGraphDef           _graph;
+        MaterialGraphNodeLibrary   _packKinds; ///< 이 창이 올려 둔 팩 노드 종류(`reloadPackKinds`)
+        MaterialGraphCompileResult _result;
+        MaterialViewModel          _preview;     ///< 미리보기 구(머티리얼 창과 같은 일) — 사본 칸은 쓰지 않는다
+        vector<NodePins>           _listNodePin; ///< 노드 번호와 같은 순서의 핀 표
+        EditorGraphNodeIDTable     _nodeIDs;     ///< 노드 번호 → 캔버스 id(`rebuildPins` 가 맞춘다)
+        string                     _basePath;    ///< 파일의 `_base`(저장이 부모와 다른 칸만 적는다)
+        string                     _previewPath; ///< 구에 건 미리보기 머티리얼
+        MaterialGraphEdit          _pendingEdit;
+        uint32                     _previewFramesLeft;
+        ListSelection              _selectedNode;
+        int32                      _pendingPlacedNode;
+        int32                      _placingNode;
+        uint8                      _bCompileDirty : 1;
+        uint8                      _bPreviewDirty : 1;
+        uint8                      _bSubgraph     : 1;
     };
 } // namespace sw::editor

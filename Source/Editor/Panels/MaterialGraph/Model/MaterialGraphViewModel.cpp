@@ -412,12 +412,6 @@ namespace sw::editor
         _preview.syncPreviewSubject( pScene, _previewPath );
     }
 
-    const DocumentEditRecorder& MaterialGraphViewModel::getEditRecorder() const
-    {
-        SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`registerDocumentEditRecorder`)
-        return *_pEditRecorder;
-    }
-
     void MaterialGraphViewModel::markCommentsEdited( EditorGraphCommentEdit edit )
     {
         static constexpr const utf8* kArrLabel[] = { "Add Material Graph Comment", "Rename Material Graph Comment", "Move Material Graph Comment", "Delete Material Graph Comment" };

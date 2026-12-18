@@ -35,9 +35,6 @@ namespace sw::editor
     public:
         CollisionResponseEditModel();
 
-        /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다. */
-        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
-
         /** @brief 원문 @p text 를 문서로 둡니다(테스트). 물리 설정으로 읽히면 true 이고, 아니면 열린 문서 그대로입니다. */
         [[nodiscard]] bool loadText( string_view text );
         /** @brief 원문을 디스크 파일 @p diskPath 에 씁니다. 실패하면 상태 줄에 까닭을 두고 false 입니다. */
@@ -76,8 +73,7 @@ namespace sw::editor
         [[nodiscard]] bool acceptText( string text );
 
     private:
-        string                      _text;
-        PhysicsSettings             _physicsSettings;
-        const DocumentEditRecorder* _pEditRecorder{ nullptr };
+        string          _text;
+        PhysicsSettings _physicsSettings;
     };
 } // namespace sw::editor

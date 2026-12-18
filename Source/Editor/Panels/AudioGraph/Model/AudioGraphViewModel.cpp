@@ -263,12 +263,6 @@ namespace sw::editor
         _nodeIDs.rename( previousName.view(), pNode->_name.view() ); // 이름을 바꿔도 캔버스 id 는 그대로다
     }
 
-    const DocumentEditRecorder& AudioGraphViewModel::getEditRecorder() const
-    {
-        SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`registerDocumentEditRecorder`)
-        return *_pEditRecorder;
-    }
-
     void AudioGraphViewModel::markCommentsEdited( EditorGraphCommentEdit edit )
     {
         static constexpr const utf8* kArrLabel[] = { "Add Audio Graph Comment", "Rename Audio Graph Comment", "Move Audio Graph Comment", "Delete Audio Graph Comment" };

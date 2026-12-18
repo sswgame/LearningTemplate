@@ -418,10 +418,4 @@ namespace sw::editor
         const TileBrush* pBrush = findSelectedBrush();
         _ruleSelection.clamp( pBrush != nullptr ? pBrush->_listRule.size() : 0 );
     }
-
-    const DocumentEditRecorder& TileSetEditModel::getEditRecorder() const
-    {
-        SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`registerDocumentEditRecorder`)
-        return *_pEditRecorder;
-    }
 } // namespace sw::editor

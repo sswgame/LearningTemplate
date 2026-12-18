@@ -186,10 +186,4 @@ namespace sw::editor
         GameObject* pSubject = findObjectInScene( pScene, _previewSubject );
         return pSubject != nullptr ? pSubject->getComponent<MeshComponent>() : nullptr;
     }
-
-    const DocumentEditRecorder& MaterialViewModel::getEditRecorder() const
-    {
-        SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`registerDocumentEditRecorder`)
-        return *_pEditRecorder;
-    }
 } // namespace sw::editor

@@ -32,8 +32,6 @@ namespace sw::editor
     class TileSetEditModel : public EditorDocumentModel<TileSetContent>
     {
     public:
-        /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
-        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         TileSetEditModel();
 
         // ------------------------------------------------------------------------------
@@ -114,13 +112,7 @@ namespace sw::editor
     private:
         ToolAssetLoadResult readDocument( string_view path, TileSetContent& outStaged, string& outStatus ) const override;
         void                applyDocument( string_view path, TileSetContent&& staged, ToolAssetLoadResult result ) noexcept override;
-        /**
-         * @brief 편집 알림 창구입니다. 창구를 걸지 않았으면 멈춘다.
-         * @details 편집 연산은 `edit( 이름, 본체 )` 로 고치고, 바뀌었으면 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나).
-         *          무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고 View 는 연산만 부른다(감사 E-16).
-         */
-        const DocumentEditRecorder& getEditRecorder() const;
-        TileBrush*                  editSelectedBrush();
+        TileBrush*          editSelectedBrush();
         /** @brief 고른 브러시의 바이트 칸 @p pField 를 @p value 로 바꿉니다(되돌리기 한 단계). 브러시가 없거나 같은 값이면 false 입니다. */
         [[nodiscard]] bool setSelectedBrushField( uint8 TileBrush::* pField, uint8 value );
         TileVisual*        editSelectedVisual();
@@ -128,10 +120,9 @@ namespace sw::editor
         void clampSelection();
 
     private:
-        ValidationContext           _issues; ///< 지난 `refreshIssues` 의 위반(자리는 결과의 프로퍼티 경로)
-        TileSetContent              _content;
-        ListSelection               _brushSelection;
-        ListSelection               _ruleSelection;            ///< 비어 있으면 브러시의 기본 모습을 고친다
-        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
+        ValidationContext _issues; ///< 지난 `refreshIssues` 의 위반(자리는 결과의 프로퍼티 경로)
+        TileSetContent    _content;
+        ListSelection     _brushSelection;
+        ListSelection     _ruleSelection; ///< 비어 있으면 브러시의 기본 모습을 고친다
     };
 } // namespace sw::editor

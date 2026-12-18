@@ -884,12 +884,6 @@ namespace sw::editor
         return _itemSelection.isIn( _asset._listItem.size() );
     }
 
-    const DocumentEditRecorder& SequenceEditModel::getEditRecorder() const
-    {
-        SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`registerDocumentEditRecorder`)
-        return *_pEditRecorder;
-    }
-
     // 위젯이 문서를 바로 고친 자리의 확정
     void SequenceEditModel::commitTimelineEdit() const
     {
