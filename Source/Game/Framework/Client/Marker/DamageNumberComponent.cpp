@@ -154,14 +154,8 @@ namespace sw
         const GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getManager() : nullptr;
         if ( pManager == nullptr )
             return;
-        // 핸들로 다시 찾는다 — 그 사이 지워졌으면(구조 변경 큐가 먼저 돈다) 아무것도 하지 않는다.
-        const TComponentHandle<DamageNumberComponent> handle{ this };
-        pManager->executeOrDeferPostTickOnScene( [handle]( GameObjectManager& sceneManager )
-        {
-            DamageNumberComponent* pResolved = sceneManager.resolveComponent( handle );
-            if ( pResolved != nullptr )
-                pResolved->refreshWidget();
-        } );
+        pManager->executeOrDeferPostTickOnComponent( *this, []( DamageNumberComponent& number )
+        { number.refreshWidget(); } );
     }
 
     void DamageNumberComponent::refreshWidget()
