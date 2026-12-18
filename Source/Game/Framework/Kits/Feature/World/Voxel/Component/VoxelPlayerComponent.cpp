@@ -302,7 +302,7 @@ namespace sw
         for ( const CatalogKey<VoxelBlockDef>& blockID : _listStartBlock )
         {
             if ( const optional<VoxelBlockIndex> index = VoxelPlayerComponentInternal::findBlockOrReport( catalog, blockID.key(), bKnown ) )
-                (void)_hotbar.addBlock( *index, 64 ); // 핫바 슬롯보다 많으면 넘친 블록은 버립니다. 슬롯 수는 핫바가 정합니다.
+                (void)_hotbar.addBlock( *index, VoxelHotbar::kMaxStack ); // 핫바 슬롯보다 많으면 넘친 블록은 버립니다. 슬롯 수는 핫바가 정합니다.
         }
         return bKnown;
     }

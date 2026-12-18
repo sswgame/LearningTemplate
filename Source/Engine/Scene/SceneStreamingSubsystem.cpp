@@ -669,7 +669,7 @@ namespace sw
 
     uint64 SceneStreamingSubsystem::makeCellKey( const StreamingCellCoord& cell )
     {
-        return ( static_cast<uint64>( static_cast<uint32>( cell._x ) ) << 32 ) | static_cast<uint64>( static_cast<uint32>( cell._z ) );
+        return MathUtil::packInt32Pair( cell._x, cell._z );
     }
 
     span<const StreamingSource> SceneStreamingSubsystem::getActiveSources() const

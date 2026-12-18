@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/World/Overworld/TileMap.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
@@ -134,13 +135,13 @@ namespace sw
         _mapWarpIndex.clear();
         for ( size_t index = 0; index < _data._listWarp.size(); ++index )
         {
-            _mapWarpIndex[getWarpKey( _data._listWarp[index]._tileX, _data._listWarp[index]._tileY )] = index;
+            _mapWarpIndex[MathUtil::packInt32Pair( _data._listWarp[index]._tileX, _data._listWarp[index]._tileY )] = index;
         }
     }
 
     const TileWarp* TileMap::findWarp( int32 x, int32 y ) const
     {
-        auto it = _mapWarpIndex.find( getWarpKey( x, y ) );
+        auto it = _mapWarpIndex.find( MathUtil::packInt32Pair( x, y ) );
         if ( it != _mapWarpIndex.end() && it->second < _data._listWarp.size() )
             return &_data._listWarp[it->second];
         return nullptr;
@@ -185,13 +186,13 @@ namespace sw
 
     void TileMap::setOrUpdateWarp( const TileWarp& warp )
     {
-        auto it = _mapWarpIndex.find( getWarpKey( warp._tileX, warp._tileY ) );
+        auto it = _mapWarpIndex.find( MathUtil::packInt32Pair( warp._tileX, warp._tileY ) );
         if ( it != _mapWarpIndex.end() && it->second < _data._listWarp.size() )
         {
             _data._listWarp[it->second] = warp;
             return;
         }
-        _mapWarpIndex[getWarpKey( warp._tileX, warp._tileY )] = _data._listWarp.size();
+        _mapWarpIndex[MathUtil::packInt32Pair( warp._tileX, warp._tileY )] = _data._listWarp.size();
         _data._listWarp.push_back( warp );
     }
 

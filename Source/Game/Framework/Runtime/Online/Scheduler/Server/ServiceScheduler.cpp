@@ -3,9 +3,9 @@
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/CalendarDate.h"
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -237,7 +237,7 @@ namespace sw
         if ( now < kEpoch )
             return nullopt;
         const Duration         minuteOffset = ServiceSchedulerInternal::kMinute * definition._minuteOfDay;
-        const int64            dayIndex     = CalendarDate::floorDivide( now.count(), ServiceSchedulerInternal::kDay.toMilliseconds() ); // 날짜 칸은 정수 나눗셈이다
+        const int64            dayIndex     = MathUtil::floorDivide( now.count(), ServiceSchedulerInternal::kDay.toMilliseconds() ); // 날짜 칸은 정수 나눗셈이다
         const UnixMilliseconds dayStart     = kEpoch + ServiceSchedulerInternal::kDay * dayIndex;
         UnixMilliseconds       occurrence   = kEpoch;
         switch ( definition._kind )
@@ -268,7 +268,7 @@ namespace sw
             case ScheduleKind::Interval:
             {
                 const int64 intervalMs = definition._interval.toMilliseconds(); // 회차 시각이 정수 밀리초라 그 단위로 나눈다
-                occurrence             = UnixMilliseconds{ CalendarDate::floorDivide( now.count(), intervalMs ) * intervalMs };
+                occurrence             = UnixMilliseconds{ MathUtil::floorDivide( now.count(), intervalMs ) * intervalMs };
                 break;
             }
         }

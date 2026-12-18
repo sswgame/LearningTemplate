@@ -258,6 +258,23 @@ namespace sw
             return ( numerator + divisor - T( 1 ) ) / divisor;
         }
 
+        /** @brief 내림 나눗셈입니다(C++ 의 `/` 는 0 쪽으로 자른다). 음수 좌표를 칸으로, 1970 앞의 초를 일로 가를 때 쓴다. @p divisor 는 0 이 아니어야 한다. */
+        [[nodiscard]] static SW_INLINE constexpr int64 floorDivide( const int64 value, const int64 divisor ) noexcept
+        {
+            const int64 quotient   = value / divisor;
+            const bool  bRemainder = value % divisor != 0;
+            const bool  bNegative  = ( value < 0 ) != ( divisor < 0 );
+            return bRemainder && bNegative ? quotient - 1 : quotient;
+        }
+
+        /** @brief 정수 둘을 사전 키 하나로 묶습니다(@p high 가 높은 32비트). 칸 · 청크 좌표 키가 쓴다. 풀기는 `unpackHighInt32` · `unpackLowInt32`. */
+        [[nodiscard]] static SW_INLINE constexpr uint64 packInt32Pair( const int32 high, const int32 low ) noexcept
+        {
+            return ( static_cast<uint64>( static_cast<uint32>( high ) ) << 32 ) | static_cast<uint64>( static_cast<uint32>( low ) );
+        }
+        [[nodiscard]] static SW_INLINE constexpr int32 unpackHighInt32( const uint64 packed ) noexcept { return static_cast<int32>( static_cast<uint32>( packed >> 32 ) ); }
+        [[nodiscard]] static SW_INLINE constexpr int32 unpackLowInt32( const uint64 packed ) noexcept { return static_cast<int32>( static_cast<uint32>( packed ) ); }
+
         /**
          * @brief 정수들을 `size_t` 로 넓힌 뒤 곱합니다. 바이트 수 · 원소 수 · 버퍼 오프셋(가로 × 세로 × 픽셀 바이트)을 셀 때 씁니다.
          * @details `uint32 * uint32` 는 32 비트에서 넘친 뒤에야 `size_t` 로 넓혀진다(bugprone-implicit-widening-of-multiplication-result).

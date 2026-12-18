@@ -9,6 +9,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -28,9 +29,15 @@ namespace sw
     /** @brief 청크 하나의 블록 수입니다. */
     constexpr int32 kVoxelChunkVolume = kVoxelChunkSize * kVoxelChunkSize * kVoxelChunkHeight;
 
-    /** @brief 올라온 청크 하나입니다. 블록은 `(y × size + z) × size + x` 인덱스에 저장합니다. */
+    /** @brief 올라온 청크 하나입니다. 블록은 `computeLocalIndex` 자리에 저장합니다. */
     struct VoxelChunk
     {
+        /** @brief 청크 안 블록 (@p localX, @p y, @p localZ) 의 인덱스 `(y × size + z) × size + x` 입니다. 생성 · 메싱 · 월드가 같은 식을 쓴다. */
+        static constexpr size_t computeLocalIndex( int32 localX, int32 y, int32 localZ )
+        {
+            return static_cast<size_t>( ( y * kVoxelChunkSize + localZ ) * kVoxelChunkSize + localX );
+        }
+
         vector<VoxelBlockIndex> _listBlock{};
         uint32                  _revision{ 0 };         ///< 블록이나 이웃 면이 바뀔 때마다 새 번호다(월드 하나에서 되풀이하지 않는다). 뷰가 지은 때의 번호와 견주어 메시를 다시 만든다
         uint8                   _bModified{ SW_FALSE }; ///< 생성하거나 저장본에서 올린 뒤 블록이 바뀌었다 — 내릴 때 저장본에 적는다
@@ -101,15 +108,12 @@ namespace sw
         /** @brief 저장본(내린 뒤에도 남는 바뀐 청크)의 수입니다. */
         uint32 getStoredChunkCount() const { return static_cast<uint32>( _mapStoredChunk.size() ); }
         /** @brief 청크 좌표 → 사전 키입니다(x 가 높은 32비트). 게임이 청크마다 뷰를 둘 때도 같은 키를 쓴다. */
-        static constexpr uint64 makeChunkKey( int32 chunkX, int32 chunkZ )
-        {
-            return ( static_cast<uint64>( static_cast<uint32>( chunkX ) ) << 32 ) | static_cast<uint64>( static_cast<uint32>( chunkZ ) );
-        }
+        static constexpr uint64 makeChunkKey( int32 chunkX, int32 chunkZ ) { return MathUtil::packInt32Pair( chunkX, chunkZ ); }
         /** @brief `makeChunkKey` 의 거꿀입니다. */
-        static constexpr int32 toChunkX( uint64 key ) { return static_cast<int32>( static_cast<uint32>( key >> 32 ) ); }
-        static constexpr int32 toChunkZ( uint64 key ) { return static_cast<int32>( static_cast<uint32>( key ) ); }
+        static constexpr int32 toChunkX( uint64 key ) { return MathUtil::unpackHighInt32( key ); }
+        static constexpr int32 toChunkZ( uint64 key ) { return MathUtil::unpackLowInt32( key ); }
         /** @brief 블록 좌표 → 그 블록이 든 청크 좌표(내림 나눗셈 — 음수도 바르다)입니다. */
-        static constexpr int32 toChunkCoord( int32 blockCoord ) { return blockCoord >= 0 ? blockCoord / kVoxelChunkSize : ( blockCoord + 1 ) / kVoxelChunkSize - 1; }
+        static constexpr int32 toChunkCoord( int32 blockCoord ) { return static_cast<int32>( MathUtil::floorDivide( blockCoord, kVoxelChunkSize ) ); }
 
         /** @brief 블록 번호를 반환합니다. 월드 밖 · 올라오지 않은 청크는 공기입니다. */
         VoxelBlockIndex getBlock( int32 x, int32 y, int32 z ) const;
@@ -153,6 +157,8 @@ namespace sw
         VoxelChunk* findChunkMutable( int32 chunkX, int32 chunkZ );
         /** @brief 올라온 청크에 새 판 번호를 줍니다(올라오지 않았으면 할 일이 없다). */
         void advanceChunkRevision( int32 chunkX, int32 chunkZ );
+        /** @brief 청크를 올리거나 내릴 때 여덟 이웃의 판 번호를 올립니다. 이웃의 경계 면과 꼭짓점 그늘이 바뀐다. */
+        void advanceNeighborRevision( int32 chunkX, int32 chunkZ );
         /** @brief 생성 훅으로 @p outBlocks 를 채웁니다. 훅이 없으면 오류를 남기고 공기로 둔 채 false 입니다. */
         [[nodiscard]] bool fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks ) const;
 

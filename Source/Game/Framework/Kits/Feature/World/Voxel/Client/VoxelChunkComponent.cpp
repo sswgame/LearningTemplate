@@ -16,11 +16,8 @@ namespace sw
     {
         struct VoxelChunkComponentInternal
         {
-            /** @brief 키트 정점 → 메시를 짓는 정점입니다(같은 네 속성). GPU 정점 칸으로 옮기는 일은 메시가 한다(`Mesh::setBuildVertices`). */
-            static MeshBuildVertex toBuildVertex( const VoxelMeshVertex& source ) { return MeshBuildVertex{ source._position, source._normal, source._uv, source._color }; }
-
-            /** @brief 메시 컴포넌트 하나에 정점을 옮겨 담습니다(비면 숨긴다). */
-            static void applyVertices( MeshComponent* pMeshComponent, const vector<VoxelMeshVertex>& listVertex )
+            /** @brief 메시 컴포넌트 하나에 정점으로 지은 메시를 답니다(비면 숨긴다). GPU 정점 칸으로 옮기는 일은 메시가 한다(`Mesh::setBuildVertices`). */
+            static void applyVertices( MeshComponent* pMeshComponent, const vector<MeshBuildVertex>& listVertex )
             {
                 if ( pMeshComponent == nullptr )
                     return;
@@ -29,16 +26,10 @@ namespace sw
                     pMeshComponent->setVisible( false );
                     return;
                 }
-                vector<MeshBuildVertex> listBuildVertex;
-                listBuildVertex.reserve( listVertex.size() );
-                for ( const VoxelMeshVertex& vertex : listVertex )
-                {
-                    listBuildVertex.push_back( toBuildVertex( vertex ) );
-                }
                 shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
                 if ( mesh == nullptr )
                     return;
-                mesh->setBuildVertices( listBuildVertex );
+                mesh->setBuildVertices( listVertex );
                 pMeshComponent->setMesh( mesh );
                 pMeshComponent->setVisible( true );
             }

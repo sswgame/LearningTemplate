@@ -116,31 +116,8 @@ namespace sw
 
     void OverworldTileMover::getFacingTile( int32& outX, int32& outY ) const
     {
-        outX = _tile._x;
-        outY = _tile._y;
-        switch ( _loco.getFacing() )
-        {
-            case FacingDirection::Up:
-            {
-                --outY;
-                break;
-            }
-            case FacingDirection::Down:
-            {
-                ++outY;
-                break;
-            }
-            case FacingDirection::Left:
-            {
-                --outX;
-                break;
-            }
-            case FacingDirection::Right:
-            {
-                ++outX;
-                break;
-            }
-        }
+        outX = _tile._x + FacingDirectionInfo::getStepX( _loco.getFacing() );
+        outY = _tile._y + FacingDirectionInfo::getStepY( _loco.getFacing() );
     }
 
     void OverworldTileMover::serializeState( StateIO& io )

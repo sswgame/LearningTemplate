@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Steam/SteamReceiptValidator.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/CalendarDate.h"
@@ -181,7 +182,7 @@ namespace sw
     string SteamReceiptValidator::formatTime( UnixMilliseconds time )
     {
         const int64                             totalSec = time.toSeconds();
-        const int64                             days     = CalendarDate::floorDivide( totalSec, constant::time::kSecondsPerDay );
+        const int64                             days     = MathUtil::floorDivide( totalSec, constant::time::kSecondsPerDay );
         const int64                             secOfDay = totalSec - days * constant::time::kSecondsPerDay;
         const CalendarDate                      date     = CalendarDate::fromUnixDays( days );
         StringBuilder<constant::buffer::kMax64> text;

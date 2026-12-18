@@ -17,6 +17,7 @@
 namespace sw
 {
     struct VoxelBlockDef;
+    struct VoxelTerrainPalette;
     struct VoxelTerrainReport;
 
     /** @brief 돌 속 광석 한 층입니다. 층들의 확률은 앞에서부터 쌓여 한 칸에 광석 하나만 고른다. */
@@ -32,7 +33,7 @@ namespace sw
         int32 _maxHeight{ 0 }; ///< 이 높이(y) 아래에만 놓는다
     };
 
-    /** @brief 지형 생성 설정입니다. 값은 데이터(디렉터의 `_terrain`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. 블록은 id 로 고르며, 카탈로그에 없으면 그 층을 건너뜁니다(디렉터는 시작할 때 모두 있는지 본다). */
+    /** @brief 지형 생성 설정입니다. 값은 데이터(디렉터의 `_terrain`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. 블록은 id 로 고르며 모두 카탈로그에 있어야 한다(`resolvePalette`, 디렉터가 시작할 때 본다). */
     REFLECT()
     struct SW_KIT_API VoxelTerrainRules
     {
@@ -78,27 +79,15 @@ namespace sw
         PROPERTY( Required, Tooltip = "Ore layers placed underground, the first one wins" )
         vector<VoxelOreLayer> _listOreLayer{}; ///< 돌 속 광석. 지면 3 블록 아래부터 y = 1 까지
 
-        /** @brief 설정이 부르는 블록 id 마다 @p onBlock 을 부릅니다(디렉터가 시작할 때 카탈로그에 있는지 본다). */
-        template <typename TOnBlock>
-        void forEachBlock( TOnBlock onBlock ) const
-        {
-            for ( const CatalogKey<VoxelBlockDef>* pBlock : { &_grassBlock, &_dirtBlock, &_stoneBlock, &_sandBlock, &_waterBlock, &_bedrockBlock, &_logBlock, &_leavesBlock, &_snowBlock } )
-            {
-                onBlock( *pBlock );
-            }
-            for ( const VoxelOreLayer& layer : _listOreLayer )
-            {
-                onBlock( layer._block );
-            }
-        }
-
+        /** @brief 설정이 부르는 블록(광석 포함)을 카탈로그 번호로 풉니다. 카탈로그에 없는 블록이 있으면 그 id 마다 오류를 남기고 비어 있습니다(공기로 건너뛰지 않는다). */
+        [[nodiscard]] static optional<VoxelTerrainPalette> resolvePalette( const VoxelBlockCatalog& catalog, const VoxelTerrainRules& settings );
         // 청크 하나를 지형으로 채웁니다(생성 훅 — `VoxelWorld::setChunkGenerator`). 기둥마다 아래에서 위로 기반암, 돌, 흙을 채우고, 맨 위는 물가 2블록 안이면 모래,
         // 아니면 풀로 덮습니다. 물 높이까지는 물로 채웁니다. 이웃 청크를 읽지 않고 같은 씨앗이면 같은 블록이 나오므로, 내린 청크를 다시 올려도 같다.
         // 나무는 풀 위에 시드 해시로 서고(줄기 4~6블록과 잎 덩어리), 3블록 안의 다른 나무 자리보다 해시가 클 때만 선다 — 이웃 청크에 선 나무의 잎도 순서 없이 같은 자리에 온다.
         // 나무는 월드 가장자리 2블록 안에는 서지 않는다. 끝으로 높은 풀 꼭대기를 눈으로 덮고 돌 속에 광석을 시드 해시로 놓는다.
         /** @brief 기둥의 지면 높이(맨 위 블록의 y)입니다. 월드를 쓰지 않으므로 미리보기와 스폰 위치에도 씁니다. */
         static int32 computeSurfaceHeight( int32 x, int32 z, const VoxelTerrainRules& settings );
-        /** @brief 청크 (@p chunkX, @p chunkZ) 의 블록을 @p outBlocks(`kVoxelChunkVolume` 칸, 공기로 받는다)에 채웁니다. 월드는 크기와 카탈로그만 읽습니다. */
+        /** @brief 청크 (@p chunkX, @p chunkZ) 의 블록을 @p outBlocks(`kVoxelChunkVolume` 칸, 공기로 받는다)에 채웁니다. 월드는 크기와 카탈로그만 읽습니다. 블록을 풀지 못하면(`resolvePalette`) 공기 그대로다. */
         static VoxelTerrainReport fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks );
         /** @brief @p settings 사본으로 `fillChunk` 를 부르는 생성 훅입니다. */
         static VoxelChunkGenerator makeChunkGenerator( const VoxelTerrainRules& settings );
@@ -113,5 +102,20 @@ namespace sw
         int32  _minHeight{ 0 };
         int32  _maxHeight{ 0 };
         uint32 _treeCount{ 0 }; ///< 줄기가 이 청크에 선 나무 수
+    };
+
+    /** @brief 지형 설정이 부르는 블록의 카탈로그 번호입니다(`VoxelTerrainRules::resolvePalette`). 광석은 `_listOreLayer` 와 같은 차례다. */
+    struct VoxelTerrainPalette
+    {
+        VoxelBlockIndex         _grass{ kVoxelAirBlock };
+        VoxelBlockIndex         _dirt{ kVoxelAirBlock };
+        VoxelBlockIndex         _stone{ kVoxelAirBlock };
+        VoxelBlockIndex         _sand{ kVoxelAirBlock };
+        VoxelBlockIndex         _water{ kVoxelAirBlock };
+        VoxelBlockIndex         _bedrock{ kVoxelAirBlock };
+        VoxelBlockIndex         _log{ kVoxelAirBlock };
+        VoxelBlockIndex         _leaves{ kVoxelAirBlock };
+        VoxelBlockIndex         _snow{ kVoxelAirBlock };
+        vector<VoxelBlockIndex> _listOre{};
     };
 } // namespace sw

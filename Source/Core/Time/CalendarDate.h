@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/MathUtil.h"
 
 namespace sw
 {
@@ -15,18 +16,11 @@ namespace sw
         int32 _month{ 1 };
         int32 _day{ 1 };
 
-        /** @brief 내림 나눗셈입니다(C++ 의 `/` 는 0 쪽으로 자른다) — 1970 앞의 초 · 일을 가를 때 쓴다. */
-        static constexpr int64 floorDivide( int64 value, int64 divisor )
-        {
-            const int64 quotient = value / divisor;
-            return ( value % divisor != 0 && ( value < 0 ) != ( divisor < 0 ) ) ? quotient - 1 : quotient;
-        }
-
         /** @brief 1970-01-01 부터 그 날짜까지의 일 수입니다. 그 달에 없는 날(02-31)은 다음 달로 넘어간 날짜의 일 수다(`isValid` 로 먼저 본다). */
         constexpr int64 toUnixDays() const
         {
             const int64 year         = _year - ( _month <= kMonthBeforeMarch ? 1 : 0 );
-            const int64 era          = floorDivide( year, kYearPerEra );
+            const int64 era          = MathUtil::floorDivide( year, kYearPerEra );
             const int64 yearOfEra    = year - era * kYearPerEra;
             const int64 monthShifted = _month > kMonthBeforeMarch ? _month - kMarch : _month + kMonthPerYear - kMarch;
             const int64 dayOfYear    = ( kDaySlope * monthShifted + kDayBias ) / kDayDivisor + _day - 1;
@@ -38,7 +32,7 @@ namespace sw
         static constexpr CalendarDate fromUnixDays( int64 unixDays )
         {
             const int64  shifted      = unixDays + kDayToUnixEpoch;
-            const int64  era          = floorDivide( shifted, kDayPerEra );
+            const int64  era          = MathUtil::floorDivide( shifted, kDayPerEra );
             const int64  dayOfEra     = shifted - era * kDayPerEra;
             const int64  yearOfEra    = ( dayOfEra - dayOfEra / kDayPerFourYear + dayOfEra / kDayPerHundredYear - dayOfEra / ( kDayPerEra - 1 ) ) / kDayPerYear;
             const int64  dayOfYear    = dayOfEra - ( kDayPerYear * yearOfEra + yearOfEra / kFourYear - yearOfEra / kHundredYear );
