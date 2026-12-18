@@ -85,7 +85,7 @@ namespace sw
         _latinFace = openFirstFace( WaylandTextPainterInternal::kLatinFonts );
         if ( _latinFace == kInvalidFontFaceID )
         {
-            SW_LOG_ERROR_ID( "WaylandTextPainter.WaylandTextNoLatin", "Wayland text: no Latin font from the system font folders (DejaVuSansMono, LiberationMono, NotoSansMono ...) - text is not drawn" );
+            SW_LOG_ERROR_ID( "WaylandTextPainter.WaylandTextNoLatin", "Wayland text: no Latin font from the system font folders (NotoSans, DejaVuSans, LiberationSans ...) - text is not drawn" );
             return false;
         }
         _fallbackFace = openFirstFace( WaylandTextPainterInternal::kFallbackFonts );

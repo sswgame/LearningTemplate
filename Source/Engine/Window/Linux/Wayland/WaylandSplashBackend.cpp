@@ -2,8 +2,6 @@
 
 #include "Engine/Window/Linux/Wayland/WaylandSplashBackend.h"
 
-#include "Core/String/StringUtil.h"
-
 #if defined( SW_WITH_WAYLAND )
     #include "Engine/Window/Linux/Wayland/WaylandShell.h"
     #include "Engine/Window/Linux/Wayland/WaylandShmBuffer.h"
@@ -60,16 +58,9 @@ namespace sw
 
     bool WaylandSplashBackend::open( const SplashWindow& splash, const utf8* pTitle )
     {
-        LinuxSplashFrame frame;
-        frame._title           = StringUtil::isNullOrEmpty( pTitle ) ? string( "SW Engine" ) : string( pTitle );
-        frame._listScaledPixel = splash.createScaledImage(); // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open`) — 없으면 글과 진행 막대만 그린다
-        frame._width           = splash.getWidth();
-        frame._height          = splash.getHeight();
-        LinuxSplashThread::PaintState initialState;
-        initialState._status   = splash.getStatus();
-        initialState._progress = splash.getProgress();
+        const LinuxSplashFrame frame = LinuxSplashFrame::capture( splash, pTitle );
         return _splashThread.start( [frame]( LinuxSplashChannel& channel )
-        { runEventLoop( channel, frame ); }, initialState, kStartupTimeout );
+        { runEventLoop( channel, frame ); }, LinuxSplashThread::PaintState::capture( splash ), kStartupTimeout );
     }
 
     void WaylandSplashBackend::runEventLoop( LinuxSplashChannel& channel, const LinuxSplashFrame& frame )
@@ -212,10 +203,7 @@ namespace sw
 
     void WaylandSplashBackend::redraw( const SplashWindow& splash )
     {
-        LinuxSplashThread::PaintState paintState;
-        paintState._status   = splash.getStatus();
-        paintState._progress = splash.getProgress();
-        _splashThread.requestRedraw( paintState ); // 그리기는 스플래시 스레드가 한다
+        _splashThread.requestRedraw( LinuxSplashThread::PaintState::capture( splash ) ); // 그리기는 스플래시 스레드가 한다
     }
 
     void WaylandSplashBackend::close()

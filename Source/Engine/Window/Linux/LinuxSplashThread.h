@@ -19,10 +19,12 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
-#include <condition_variable>
+#include "Engine/Window/SplashStartupHandshake.h"
 
 namespace sw
 {
+    class SplashWindow;
+
     /** @brief `LinuxSplashChannel::waitForEvents` 가 깬 까닭(비트)입니다. */
     enum class LinuxSplashWakeReason : uint8
     {
@@ -40,6 +42,9 @@ namespace sw
         vector<uint8> _listScaledPixel; ///< 창 크기로 줄인 BGRA 픽셀(`SplashWindow::createScaledImage`). 비면 그리지 않는다
         uint32        _width{ 0 };
         uint32        _height{ 0 };
+
+        /** @brief @p splash 의 크기 · 줄인 이미지와 제목(비면 "SW Engine")을 담습니다. X11 · Wayland 의 `open` 이 같이 쓴다. */
+        [[nodiscard]] static LinuxSplashFrame capture( const SplashWindow& splash, const utf8* pTitle );
     };
 
     /**
@@ -55,6 +60,9 @@ namespace sw
         {
             string  _status;
             float32 _progress{ 0.0f };
+
+            /** @brief @p splash 의 지금 상태 글과 진행률입니다. X11 · Wayland 의 `open` · `redraw` 가 같이 쓴다. */
+            [[nodiscard]] static PaintState capture( const SplashWindow& splash );
         };
 
         /** @brief eventfd 를 만듭니다. 못 만들면 `isValid` 가 false 다. */
@@ -89,12 +97,11 @@ namespace sw
         [[nodiscard]] bool waitUntilReported( Duration timeout, bool& outReady );
 
     private:
-        mutex                       _mutex;
-        std::condition_variable_any _readyCondition;
-        PaintState _paintState      SW_GUARDED_BY( _mutex );
-        uint8 _requestMask          SW_GUARDED_BY( _mutex ){ 0 }; ///< 기동 스레드가 청한 것(`LinuxSplashWakeReason::Redraw` · `Quit`)
-        uint8 _startMask            SW_GUARDED_BY( _mutex ){ 0 }; ///< 1 = 창이 섰다, 2 = 못 섰다
-        int32                       _wakeFD;                      ///< eventfd(기동 스레드가 쓰고 스플래시 스레드가 읽는다). 없으면 -1
+        mutex                  _mutex;
+        PaintState _paintState SW_GUARDED_BY( _mutex );
+        uint8 _requestMask     SW_GUARDED_BY( _mutex ){ 0 }; ///< 기동 스레드가 청한 것(`LinuxSplashWakeReason::Redraw` · `Quit`)
+        SplashStartupHandshake _startup;                     ///< 창이 섰는지 · 못 섰는지(Win32 스플래시와 같은 합의)
+        int32                  _wakeFD;                      ///< eventfd(기동 스레드가 쓰고 스플래시 스레드가 읽는다). 없으면 -1
     };
 
     /** @class LinuxSplashThread @brief 파일 머리말 참고. 기동 스레드 쪽 손잡이다. */
