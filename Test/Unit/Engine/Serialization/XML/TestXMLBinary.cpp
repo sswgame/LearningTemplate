@@ -14,6 +14,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Serialization/Compose/ScopedAssetTags.h"
 
 #include <cstring>
 
@@ -24,28 +25,6 @@ using sw::test::ScopedScratchDomain;
 
 namespace
 {
-    /** @brief 케이스 동안 덮어쓰기 층을 바꾸고 소멸자에서 되돌립니다. */
-    class XMLBinaryTestLayers
-    {
-    public:
-        explicit XMLBinaryTestLayers( const string& root )
-            : _listPrevious{ engine::getSubsystem<AssetComposition>().getLayers() }
-        {
-            (void)engine::getSubsystem<AssetComposition>().setLayers( { root } );
-        }
-        ~XMLBinaryTestLayers()
-        {
-            (void)engine::getSubsystem<AssetComposition>().setLayers( _listPrevious );
-            vector<string> listPending;
-            engine::getSubsystem<AssetComposition>().takePendingReload( listPending );
-        }
-        XMLBinaryTestLayers( const XMLBinaryTestLayers& )            = delete;
-        XMLBinaryTestLayers& operator=( const XMLBinaryTestLayers& ) = delete;
-
-    private:
-        vector<string> _listPrevious;
-    };
-
     constexpr const utf8* kXMLBinaryTestText = R"(<!-- 주석은 담지 않는다 -->
 <CropCatalog season="spring">
     <Crop id="turnip" days="4"><Note>a &lt;b&gt; &amp; c</Note></Crop>
@@ -154,7 +133,8 @@ SW_TEST_CASE( XMLBinaryTest, LayersAddRowsToACookedCatalog )
         SW_EXPECT_EQUAL( 3u, rowCount );
     };
     SW_REQUIRE_TRUE( FileUtil::writeFile( layerPath, kLayerText ).has_value() );
-    const XMLBinaryTestLayers layers( root );
+    const test::ScopedAssetTags scope{ engine::getSubsystem<AssetTags>().capture() }; // 태그는 그대로 두고, 아래에서 얹는 층을 끝에 되돌린다
+    (void)engine::getSubsystem<AssetComposition>().setLayers( { root } );
     expectRows();
     SW_REQUIRE_TRUE( FileUtil::writeFile( layerPath, layerBytes.data(), layerBytes.size() ).has_value() );
     expectRows();

@@ -28,6 +28,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
+#include "Unit/Engine/Serialization/Compose/ScopedAssetTags.h"
 
 SW_TEST_FILE_BEGIN( TestAssetEntrances )
 
@@ -36,41 +37,18 @@ using sw::test::ScopedScratchDomain;
 
 namespace
 {
-    /** @brief 케이스 동안 태그 · 층을 바꾸고 소멸자에서 되돌립니다. */
-    class XEntranceScope
+    struct XEntranceTestUtil
     {
-    public:
-        XEntranceScope()
-            : _previous{ engine::getSubsystem<AssetTags>().exchange( makeTags() ) }
-            , _listPreviousLayer{ engine::getSubsystem<AssetComposition>().getLayers() }
-        {
-        }
-        ~XEntranceScope()
-        {
-            (void)engine::getSubsystem<AssetTags>().exchange( _previous );
-            (void)engine::getSubsystem<AssetComposition>().setLayers( _listPreviousLayer );
-            vector<string> listPending;
-            engine::getSubsystem<AssetComposition>().takePendingReload( listPending ); // 케이스가 만든 다시 읽기 목록을 다음 케이스에 남기지 않는다
-        }
-        XEntranceScope( const XEntranceScope& )            = delete;
-        XEntranceScope& operator=( const XEntranceScope& ) = delete;
+        /** 거짓인 로드 축 조건입니다 — 값은 바꾸지 않고 "이 합성은 품질에 기댄다" 는 기록만 남긴다. */
+        static constexpr const utf8* kWhen = R"(<_when _if="region.us" _neverRead="1" />)";
 
-    private:
+        /** @brief 케이스 동안 프로세스 태그입니다(`kWhen` 이 거짓이 되는 지역). */
         static AssetTagSet makeTags()
         {
             AssetTagSet tags;
             tags.add( "region.kr" );
             return tags;
         }
-
-        AssetTagSet    _previous;
-        vector<string> _listPreviousLayer;
-    };
-
-    struct XEntranceTestUtil
-    {
-        /** 거짓인 로드 축 조건입니다 — 값은 바꾸지 않고 "이 합성은 품질에 기댄다" 는 기록만 남긴다. */
-        static constexpr const utf8* kWhen = R"(<_when _if="region.us" _neverRead="1" />)";
 
         static bool isRecorded( const AssetID& id )
         {
@@ -103,8 +81,8 @@ namespace
 /** @brief [AssetEntranceTest] 손 형식 · 리플렉션 형식 · 합치기 함수 없는 일반 형식이 에셋 id 로 읽으면 로드 축 조건에 기댄 합성이 기록된다(접속 대조 · 다시 읽기의 입력) */
 SW_TEST_CASE( AssetEntranceTest, ReadingByIDRecordsTheComposition )
 {
-    const ScopedScratchDomain domain;
-    const XEntranceScope      scope;
+    const ScopedScratchDomain   domain;
+    const test::ScopedAssetTags scope{ Util::makeTags() };
 
     StringBuilder<constant::buffer::kMax512> retargetXML;
     retargetXML.appendFormat( R"(<RetargetProfile><root source="root" target="root" /><pelvis source="pelvis" target="hips" /><chains><item name="LeftArm"><source><item>a</item></source><target><item>b</item></target></item></chains>%#</RetargetProfile>)", Util::kWhen );
@@ -146,8 +124,8 @@ SW_TEST_CASE( AssetEntranceTest, ReadingByIDRecordsTheComposition )
  */
 SW_TEST_CASE( AssetEntranceTest, SettingsAndRootFormatsRecordTheComposition )
 {
-    const ScopedScratchDomain domain;
-    const XEntranceScope      scope;
+    const ScopedScratchDomain   domain;
+    const test::ScopedAssetTags scope{ Util::makeTags() };
 
     StringBuilder<constant::buffer::kMax256> meshLODText;
     meshLODText.appendFormat( R"(<MeshLODSettings _refineHysteresis="0.1" _skinnedBoundsScale="1.2" _maxErrorPixels="1" _referenceViewHeight="1080">%#</MeshLODSettings>)", Util::kWhen );
@@ -182,7 +160,7 @@ SW_TEST_CASE( AssetEntranceTest, SettingsAndRootFormatsRecordTheComposition )
 SW_TEST_CASE( AssetEntranceTest, TileMapLoadRecordsTheComposition )
 {
     const ScopedScratchDomain                domain;
-    const XEntranceScope                     scope;
+    const test::ScopedAssetTags              scope{ Util::makeTags() };
     StringBuilder<constant::buffer::kMax256> tileMapXML;
     tileMapXML.appendFormat( R"(<TileMap width="2" height="1">%#</TileMap>)", Util::kWhen );
     Util::write( domain, "a.tilemap.xml", tileMapXML.view() );
@@ -196,8 +174,8 @@ SW_TEST_CASE( AssetEntranceTest, TileMapLoadRecordsTheComposition )
 /** @brief [AssetEntranceTest] 결함: 디스크 도메인을 떼도 그 도메인 에셋의 합성 기록이 남아, 뒤에 도는 세션 테스트의 접속 대조가 GUID 없는 줄을 보냈다. 떼면 기록도 지운다 */
 SW_TEST_CASE( AssetEntranceTest, UnmountingTheDomainForgetsItsRecords )
 {
-    const XEntranceScope scope;
-    const AssetID        tileMapID = ScopedScratchDomain::makeID( "forget.tilemap.xml" );
+    const test::ScopedAssetTags scope{ Util::makeTags() };
+    const AssetID               tileMapID = ScopedScratchDomain::makeID( "forget.tilemap.xml" );
     {
         const ScopedScratchDomain                domain;
         StringBuilder<constant::buffer::kMax256> tileMapXML;
@@ -213,7 +191,7 @@ SW_TEST_CASE( AssetEntranceTest, UnmountingTheDomainForgetsItsRecords )
 /** @brief [AssetEntranceTest] 글 입구는 id 가 없어 기록을 남기지 않는다 — 같은 글을 id 로 읽은 것과 갈린다 */
 SW_TEST_CASE( AssetEntranceTest, ReadingTextRecordsNothing )
 {
-    const XEntranceScope                     scope;
+    const test::ScopedAssetTags              scope{ Util::makeTags() };
     PhysicsAsset                             physics;
     StringBuilder<constant::buffer::kMax256> xml;
     xml.appendFormat( "<PhysicsAsset>%#</PhysicsAsset>", Util::kWhen );
@@ -224,8 +202,8 @@ SW_TEST_CASE( AssetEntranceTest, ReadingTextRecordsNothing )
 /** @brief [AssetEntranceTest] 손 형식의 층은 그 형식의 규칙으로 얹는다 — 머티리얼은 범용 문서 입구로 읽어 층이 규칙을 못 찾고(`AssetLayer.NoRule`) 멈췄다 */
 SW_TEST_CASE( AssetEntranceTest, LayerOverHandFormatUsesItsRule )
 {
-    const ScopedScratchDomain domain;
-    const XEntranceScope      scope;
+    const ScopedScratchDomain   domain;
+    const test::ScopedAssetTags scope{ Util::makeTags() };
     (void)domain.makeDiskFolder( "layers/night/testproject" ).str();
 
     Util::write( domain, "b.material", Util::makeMaterial( "Base", "" ) );
@@ -247,8 +225,8 @@ SW_TEST_CASE( AssetEntranceTest, LayerOverHandFormatUsesItsRule )
 /** @brief [AssetEntranceTest] 씬 상속을 에셋 id 로 읽어도 저장이 쓰는 부모 id 는 남는다(펼친 글에는 `_base` 가 없다) */
 SW_TEST_CASE( AssetEntranceTest, SceneKeepsItsBaseIDThroughTheRule )
 {
-    const ScopedScratchDomain domain;
-    const XEntranceScope      scope;
+    const ScopedScratchDomain   domain;
+    const test::ScopedAssetTags scope{ Util::makeTags() };
     Util::write( domain, "base.scene.xml", Util::makeScene( "Base", "<entities />" ) );
     const string                             baseID = ScopedScratchDomain::makeID( "base.scene.xml" ).str();
     StringBuilder<constant::buffer::kMax256> sceneXML;
@@ -264,8 +242,8 @@ SW_TEST_CASE( AssetEntranceTest, SceneKeepsItsBaseIDThroughTheRule )
 /** @brief [AssetEntranceTest] 진짜 형식의 저장 입구를 지난다 — 조건을 푼 사본을 저장해도 파일에 조건이 남고, 다시 읽으면 같은 값이다 */
 SW_TEST_CASE( AssetEntranceTest, FormatSaveKeepsConditionsInTheFile )
 {
-    const ScopedScratchDomain domain;
-    const XEntranceScope      scope;
+    const ScopedScratchDomain   domain;
+    const test::ScopedAssetTags scope{ Util::makeTags() };
     SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setAxisValue( "quality", "low" ) );
     const AbsolutePath path = domain.makeDiskPath( "a.retarget.xml" );
     const string       text = R"(<RetargetProfile height_ratio="2"><_when _if="region.us" height_ratio="3" /><root source="root" target="root" /><pelvis source="pelvis" target="hips" />)"

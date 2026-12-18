@@ -29,6 +29,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Log/FormattedLogCapture.h"
+#include "Unit/Core/Log/ScopedGlobalLogBackend.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -50,69 +52,13 @@ namespace
     /**
      * @class LogCapture
      * @brief 전역 백엔드에 리스너를 붙여 접두사가 맞는 LogEntry만 모으는 테스트 백엔드
-     * @note 접두사로 걸러 다른 스레드/서브시스템의 로그가 섞이지 않게 합니다.
+     * @note 접두사로 걸러 다른 스레드/서브시스템의 로그가 섞이지 않게 합니다. 여러 스레드가 함께 로그를 남기는 케이스도 쓰니 목록은 잠금 아래 둔다.
      */
     class LogCapture
     {
     public:
         /** @brief 전역 백엔드에 리스너를 등록합니다. */
         LogCapture()
-        {
-            _subscription = sw::Logger::registerGlobalListener( SW_DELEGATE_LAMBDA(
-                sw::LogWrittenDelegate,
-                [this]( const sw::LogEntry& entry )
-            {
-                if ( sw::StringUtil::startsWith( entry._message, kCapturePrefix ) )
-                    _listEntry.push_back( entry );
-            } ) );
-        }
-
-        LogCapture( const LogCapture& )            = delete;
-        LogCapture& operator=( const LogCapture& ) = delete;
-
-        /** @brief 리스너가 실제로 등록되었는지 반환합니다. */
-        bool isAttached() const
-        {
-            return _subscription.isActive();
-        }
-
-        /** @brief 수집된 로그 목록입니다. */
-        [[maybe_unused]] const sw::vector<sw::LogEntry>& getEntries() const
-        {
-            return _listEntry;
-        }
-
-        /** @brief 수집된 로그 개수입니다. */
-        uint32 getCount() const
-        {
-            return static_cast<uint32>( _listEntry.size() );
-        }
-
-        /** @brief 수집된 줄 가운데 id 가 @p pID 인 줄 수입니다(id 없는 줄은 세지 않는다). */
-        uint32 countWithID( const utf8* pID ) const
-        {
-            uint32 count = 0;
-            for ( const sw::LogEntry& entry : _listEntry )
-            {
-                if ( entry._pID != nullptr && sw::StringUtil::equals( entry._pID, pID ) )
-                    ++count;
-            }
-            return count;
-        }
-
-    private:
-        sw::vector<sw::LogEntry> _listEntry;
-        sw::Subscription         _subscription; ///< 마지막 멤버라 먼저 풀린다(목록보다 먼저)
-    };
-
-    /**
-     * @class ThreadSafeLogCapture
-     * @brief 멀티스레드 동시 로깅 테스트용 스레드 안전 로그 캡처 백엔드
-     */
-    class ThreadSafeLogCapture
-    {
-    public:
-        ThreadSafeLogCapture()
         {
             _subscription = sw::Logger::registerGlobalListener( SW_DELEGATE_LAMBDA(
                 sw::LogWrittenDelegate,
@@ -126,24 +72,40 @@ namespace
             } ) );
         }
 
-        ThreadSafeLogCapture( const ThreadSafeLogCapture& )            = delete;
-        ThreadSafeLogCapture& operator=( const ThreadSafeLogCapture& ) = delete;
+        LogCapture( const LogCapture& )            = delete;
+        LogCapture& operator=( const LogCapture& ) = delete;
 
+        /** @brief 리스너가 실제로 등록되었는지 반환합니다. */
         bool isAttached() const
         {
             return _subscription.isActive();
         }
 
+        /** @brief 수집된 로그 목록의 사본입니다(잠금 밖에서 읽는다). */
         [[maybe_unused]] sw::vector<sw::LogEntry> getEntries() const
         {
             sw::ScopedLock<sw::mutex> lock{ _mutex };
             return _listEntry;
         }
 
+        /** @brief 수집된 로그 개수입니다. */
         uint32 getCount() const
         {
             sw::ScopedLock<sw::mutex> lock{ _mutex };
             return static_cast<uint32>( _listEntry.size() );
+        }
+
+        /** @brief 수집된 줄 가운데 id 가 @p pID 인 줄 수입니다(id 없는 줄은 세지 않는다). */
+        uint32 countWithID( const utf8* pID ) const
+        {
+            sw::ScopedLock<sw::mutex> lock{ _mutex };
+            uint32                    count = 0;
+            for ( const sw::LogEntry& entry : _listEntry )
+            {
+                if ( entry._pID != nullptr && sw::StringUtil::equals( entry._pID, pID ) )
+                    ++count;
+            }
+            return count;
         }
 
     private:
@@ -160,16 +122,6 @@ namespace
         [[nodiscard]] bool open() override { return true; }
         void               close() override {}
         void               write( const sw::LogRecord& ) override { ++_writeCount; }
-    };
-
-    /** @brief 받은 줄의 완성된 글(`LogRecord::_formatted` — 파일 · 콘솔이 쓰는 그것)을 모으는 테스트용 출력 장치. */
-    class CapturingLogOutput final : public sw::ILogOutput
-    {
-    public:
-        sw::vector<sw::string> _listFormatted;
-        [[nodiscard]] bool     open() override { return true; }
-        void                   close() override {}
-        void                   write( const sw::LogRecord& record ) override { _listFormatted.push_back( sw::string( record._formatted.view() ) ); }
     };
 
     /**
@@ -282,9 +234,10 @@ SW_TEST_CASE( LogTest, WriteLogDeliversEveryLevel )
 
     SW_REQUIRE_EQUAL( expectedCount, capture.getCount() );
 
+    const sw::vector<sw::LogEntry> listEntry = capture.getEntries();
     for ( uint32 logIndex = 0; logIndex < expectedCount; ++logIndex )
     {
-        const sw::LogEntry& entry = capture.getEntries()[logIndex];
+        const sw::LogEntry& entry = listEntry[logIndex];
         SW_EXPECT_EQUAL( static_cast<uint32>( expectedLevels[logIndex] ), static_cast<uint32>( entry._level ) );
         SW_EXPECT_EQUAL( sw::string( expectedMessages[logIndex] ), entry._message );
         SW_EXPECT_EQUAL( sw::string( SW_LOG_TAG ), entry._tag );
@@ -519,8 +472,9 @@ SW_TEST_CASE( LogTest, DeferredLineKeepsTheMomentItWasLogged )
         SW_REQUIRE_EQUAL( 1u, capture.getCount() ); // 다른 스레드의 줄은 미루지 않는다
     }
     SW_REQUIRE_EQUAL( 2u, capture.getCount() );
-    const sw::LogEntry& other    = capture.getEntries()[0];
-    const sw::LogEntry& deferred = capture.getEntries()[1];
+    const sw::vector<sw::LogEntry> listEntry = capture.getEntries();
+    const sw::LogEntry&            other     = listEntry[0];
+    const sw::LogEntry&            deferred  = listEntry[1];
     SW_REQUIRE_TRUE( deferred._message == "[TestLog] deferred" );
 
     SW_EXPECT_TRUE( loggedFrom <= deferred._metadata._time && deferred._metadata._time <= loggedTo );
@@ -561,9 +515,9 @@ SW_TEST_CASE( LogTest, CrashFlushWritesDeferredLinesWithTheirOwnMoment )
  */
 SW_TEST_CASE( LogTest, BackendWritesTheMomentOfTheEvent )
 {
-    sw::AsyncLogBackend                logger( sw::test::makeScratchPath( "backend.log" ) );
-    sw::unique_ptr<CapturingLogOutput> output     = sw::make_unique<CapturingLogOutput>();
-    CapturingLogOutput* const          pCapturing = output.get();
+    sw::AsyncLogBackend                           logger( sw::test::makeScratchPath( "backend.log" ) );
+    sw::unique_ptr<sw::test::FormattedLogCapture> output     = sw::make_unique<sw::test::FormattedLogCapture>();
+    sw::test::FormattedLogCapture* const          pCapturing = output.get();
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
     sw::vector<sw::LogEntry> listEntry;
     const sw::Subscription   subscription = logger.registerLogWrittenListener( SW_DELEGATE_LAMBDA( sw::LogWrittenDelegate, [&listEntry]( const sw::LogEntry& entry )
@@ -615,7 +569,7 @@ SW_TEST_CASE( LogTest, LogCategoryComesFromID )
  */
 SW_TEST_CASE( LogTest, ConcurrentMultiThreadedLogging )
 {
-    ThreadSafeLogCapture capture;
+    LogCapture capture;
     SW_REQUIRE_TRUE( capture.isAttached() );
 
     constexpr uint32 kThreadCount       = 8;
@@ -648,7 +602,7 @@ SW_TEST_CASE( LogTest, ConcurrentMultiThreadedLogging )
  */
 SW_TEST_CASE( LogTest, QueueOverflowFallbackStress )
 {
-    ThreadSafeLogCapture capture;
+    LogCapture capture;
     SW_REQUIRE_TRUE( capture.isAttached() );
 
     constexpr uint32 kHeavyLogCount = 6000;
@@ -665,7 +619,7 @@ SW_TEST_CASE( LogTest, QueueOverflowFallbackStress )
  */
 SW_TEST_CASE( LogTest, ShutdownQueueDrainConsistency )
 {
-    ThreadSafeLogCapture capture;
+    LogCapture capture;
     SW_REQUIRE_TRUE( capture.isAttached() );
 
     constexpr uint32 kPollCount = 500;
@@ -759,8 +713,8 @@ SW_TEST_CASE( LogTest, InvalidUTF8ByteIsEscapedNotTheWholeLine )
 {
     sw::AsyncLogBackend logger( sw::test::makeScratchPath( "backend.log" ) ); // 기본 파일 장치도 케이스 폴더에 쓴다
     logger.initialize();
-    sw::unique_ptr<CapturingLogOutput> output   = sw::make_unique<CapturingLogOutput>();
-    CapturingLogOutput*                pCapture = output.get();
+    sw::unique_ptr<sw::test::FormattedLogCapture> output   = sw::make_unique<sw::test::FormattedLogCapture>();
+    sw::test::FormattedLogCapture*                pCapture = output.get();
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
 
     logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "\xED\x95\x9C\xEA\xB8\x80 \xFF end", __FILE__, __LINE__ } ); // "한글 <FF> end" - 지역 백엔드의 콘솔 장치로도 나가므로 오류 줄로 남기지 않는다
@@ -920,24 +874,6 @@ namespace
         }
     };
 
-    /** @brief 스코프 동안 전역 백엔드를 @p pBackend 로 바꿉니다 — `SW_LOG_*` 가 그 백엔드로 들어가 백엔드가 자기 로그를 받는 길을 만든다. 백엔드보다 나중에 만든다(소멸이 거꾸로). */
-    class GlobalLogBackendSwap
-    {
-    public:
-        explicit GlobalLogBackendSwap( sw::ILogBackend* pBackend )
-            : _suspension{ sw::Logger::suspendGlobalBackend() }
-            , _subscription{ sw::Logger::registerGlobalBackend( pBackend ) }
-        {
-        }
-
-        GlobalLogBackendSwap( const GlobalLogBackendSwap& )            = delete;
-        GlobalLogBackendSwap& operator=( const GlobalLogBackendSwap& ) = delete;
-
-    private:
-        sw::Logger::GlobalBackendSuspension   _suspension;   ///< 호스트 백엔드를 떼어 둔다(소멸할 때 되돌린다)
-        sw::Logger::GlobalBackendSubscription _subscription; ///< 떼어 둔 동안 건 백엔드(먼저 풀린다)
-    };
-
     /** @brief 교착 시나리오 하나를 자식으로 돌린다 — 교착이면 시한에 자식이 죽고 `runChildRole` 이 실패를 적는다. */
     sw::test::ChildRunResult runDeadlockScenario( const utf8* pScenario )
     {
@@ -953,9 +889,9 @@ namespace
  */
 SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
 {
-    const sw::string     scenario = sw::test::getChildRoleArgument();
-    sw::AsyncLogBackend  logger( sw::test::makeScratchPath( "backend.log" ) );
-    GlobalLogBackendSwap globalBackendSwap{ &logger };
+    const sw::string                       scenario = sw::test::getChildRoleArgument();
+    sw::AsyncLogBackend                    logger( sw::test::makeScratchPath( "backend.log" ) );
+    const sw::test::ScopedGlobalLogBackend globalBackendSwap{ logger }; // `SW_LOG_*` 가 이 백엔드로 들어가 백엔드가 자기 로그를 받는 길을 만든다
 
     if ( scenario == "initialize" )
     {

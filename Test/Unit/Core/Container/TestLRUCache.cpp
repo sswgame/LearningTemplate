@@ -7,6 +7,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Container/HashCountingKey.h"
 
 SW_TEST_FILE_BEGIN( TestLRUCache )
 
@@ -25,19 +26,7 @@ namespace
         return listKey;
     }
 
-    /** @brief 해시할 때마다 바깥 횟수를 올리는 키입니다. */
-    struct HashCountingKey
-    {
-        int32   _value{ 0 };
-        uint32* _pHashCount{ nullptr };
-
-        size_t computeHash() const noexcept
-        {
-            ++*_pHashCount;
-            return static_cast<size_t>( _value );
-        }
-        bool operator==( const HashCountingKey& other ) const noexcept { return _value == other._value; }
-    };
+    using test::HashCountingKey;
 } // namespace
 
 /**

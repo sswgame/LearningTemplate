@@ -19,6 +19,7 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Log/ScopedGlobalLogBackend.h"
 
 #include <sstream>
 
@@ -1723,21 +1724,6 @@ namespace
         sw::string_view getLogFolderPath() override { return _folderPath; }
         sw::string      getLogFilePath() override { return sw::string{}; }
     };
-
-    /** @brief 스코프 동안 전역 로그 백엔드를 바꿔 끼우고 끝에서 되돌립니다. */
-    struct ScopedGlobalLogBackendInternal
-    {
-
-        sw::Logger::GlobalBackendSuspension   _suspension;   ///< 호스트 백엔드를 떼어 둔다(소멸할 때 되돌린다)
-        sw::Logger::GlobalBackendSubscription _subscription; ///< 떼어 둔 동안 건 시험 백엔드(먼저 풀린다)
-        explicit ScopedGlobalLogBackendInternal( sw::ILogBackend& sink )
-            : _suspension{ sw::Logger::suspendGlobalBackend() }
-            , _subscription{ sw::Logger::registerGlobalBackend( &sink ) }
-        {
-        }
-        ScopedGlobalLogBackendInternal( const ScopedGlobalLogBackendInternal& )            = delete;
-        ScopedGlobalLogBackendInternal& operator=( const ScopedGlobalLogBackendInternal& ) = delete;
-    };
 } // namespace
 
 /**
@@ -2011,7 +1997,7 @@ SW_TEST_CASE( StringTest, FixedStringTryAssignAndAppend )
 {
     CountingLogBackend sink;
     {
-        const ScopedGlobalLogBackendInternal swappedBackend{ sink };
+        const sw::test::ScopedGlobalLogBackend swappedBackend{ sink };
 
         sw::fixed_string<5> text;
         SW_EXPECT_TRUE( text.try_assign( "abc" ) );

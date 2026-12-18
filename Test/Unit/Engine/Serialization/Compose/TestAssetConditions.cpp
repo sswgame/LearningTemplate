@@ -21,6 +21,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Serialization/Compose/ScopedAssetTags.h"
 #include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 
 #include <initializer_list>
@@ -32,32 +33,6 @@ using sw::test::ScopedScratchDomain;
 
 namespace
 {
-    /** @brief 케이스 동안 프로세스 태그 · 층을 바꾸고 소멸자에서 되돌립니다. */
-    class XTestTagScope
-    {
-    public:
-        explicit XTestTagScope( const AssetTagSet& tags )
-            : _previous{ engine::getSubsystem<AssetTags>().exchange( tags ) }
-            , _listPreviousLayer{ engine::getSubsystem<AssetComposition>().getLayers() }
-        {
-        }
-        ~XTestTagScope()
-        {
-            (void)engine::getSubsystem<AssetTags>().exchange( _previous );
-            (void)engine::getSubsystem<AssetComposition>().setLayers( _listPreviousLayer );
-            vector<string> listPending;
-            engine::getSubsystem<AssetComposition>().takePendingReload( listPending ); // 케이스가 만든 다시 읽기 목록을 다음 케이스에 남기지 않는다
-            // 디스크 도메인 없이 글로 합성한 `testproject/…` 기록도 지운다 — 남으면 뒤에 도는 접속 테스트가 접속 대조 목록에서 GUID 없는 에셋을 본다(NetSessionSubsystem.DigestNoGUID).
-            engine::getSubsystem<AssetComposition>().removeDomain( ScopedScratchDomain::kDomain );
-        }
-        XTestTagScope( const XTestTagScope& )            = delete;
-        XTestTagScope& operator=( const XTestTagScope& ) = delete;
-
-    private:
-        AssetTagSet    _previous;
-        vector<string> _listPreviousLayer;
-    };
-
     struct XTestUtil
     {
         /** @brief 게임 상태를 묻는 조건 자리입니다. 에셋 조건은 이 조건을 부르지 못한다. */
@@ -156,7 +131,7 @@ SW_TEST_CASE( AssetTagsTest, InvalidTestsAreLoadErrors )
 /** @brief [AssetTagsTest] 값 하나 축은 값을 바꾸고, 여러 값 축은 켜고 끈다. 틀린 축 · 값은 오류이고 값을 바꾸지 않는다 */
 SW_TEST_CASE( AssetTagsTest, SettersKeepAxisArity )
 {
-    const XTestTagScope scope{ AssetTagSet{} };
+    const test::ScopedAssetTags scope{ AssetTagSet{} };
     SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setAxisValue( "quality", "low" ) );
     SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setAxisValue( "quality", "high" ) );
     SW_EXPECT_FALSE( engine::getSubsystem<AssetTags>().capture().contains( "quality.low" ) );
@@ -291,10 +266,10 @@ SW_TEST_CASE( AssetConditionTest, ConditionsStackAcrossTheBaseChain )
  */
 SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheAsset )
 {
-    const ScopedScratchDomain domain;
-    const XTestTagScope       scope{ XTestUtil::makeTags( { "quality.low" } ) };
-    const AssetID             id   = ScopedScratchDomain::makeID( "data/doc.xml" );
-    const string              root = ScopedScratchDomain::makeID( "layers/night" ).str();
+    const ScopedScratchDomain   domain;
+    const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "quality.low" } ) };
+    const AssetID               id   = ScopedScratchDomain::makeID( "data/doc.xml" );
+    const string                root = ScopedScratchDomain::makeID( "layers/night" ).str();
     // 층 파일 id 는 `<뿌리>/<id>` 다 — 도메인 폴더 안에서는 `layers/night/testproject/data/doc.xml`.
     SW_REQUIRE_EQUAL( ScopedScratchDomain::makeID( "layers/night/testproject/data/doc.xml" ).str(), AssetLayers::makeLayerAssetID( root, id.view() ) );
     (void)domain.makeDiskFolder( "layers/night/testproject/data" ).str();
@@ -334,10 +309,10 @@ SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheAsset )
 /** @brief [AssetCompositionTest] 로드 축 태그에 기댄 합성은 그 태그가 바뀔 때 다시 읽을 목록에 오르고, 접속 대조 목록에 든다. 기대지 않은 합성은 들지 않는다 */
 SW_TEST_CASE( AssetCompositionTest, LoadTagDependentsAreReloadedAndDigested )
 {
-    const XTestTagScope scope{ XTestUtil::makeTags( { "region.us" } ) };
-    const AssetID       dependent{ "testproject/data/dependent.xml" };
-    const AssetID       plain{ "testproject/data/plain.xml" };
-    string              flatText;
+    const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "region.us" } ) };
+    const AssetID               dependent{ "testproject/data/dependent.xml" };
+    const AssetID               plain{ "testproject/data/plain.xml" };
+    string                      flatText;
     bool                bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1"><_when _if="region.us" a="2" /></Doc>)", dependent.view(), AssetComposeContext::forDocument().withAsset( dependent ), flatText, bComposed ) );
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1" />)", plain.view(), AssetComposeContext::forDocument().withAsset( plain ), flatText, bComposed ) );
@@ -362,10 +337,10 @@ SW_TEST_CASE( AssetCompositionTest, LoadTagDependentsAreReloadedAndDigested )
 /** @brief [AssetRemapTest] 같은 id 의 줄은 위에서부터 보고 처음 참인 줄의 파일을 읽는다. 에셋 입구(읽기 · 있는지 묻기)가 한 번 바꾸고, 로드 축 태그가 바뀌면 그 id 를 다시 읽는다 */
 SW_TEST_CASE( AssetRemapTest, ReadsTheFirstMatchingTarget )
 {
-    const ScopedScratchDomain domain;
-    const XTestTagScope       scope{ XTestUtil::makeTags( { "locale.ko" } ) };
-    const AssetID             logo   = ScopedScratchDomain::makeID( "ui/logo.txt" );
-    const AssetID             logoKo = ScopedScratchDomain::makeID( "ui/logo_ko.txt" );
+    const ScopedScratchDomain   domain;
+    const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "locale.ko" } ) };
+    const AssetID               logo   = ScopedScratchDomain::makeID( "ui/logo.txt" );
+    const AssetID               logoKo = ScopedScratchDomain::makeID( "ui/logo_ko.txt" );
     (void)domain.makeDiskFolder( "ui" ).str();
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "ui/logo.txt" ), "base" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "ui/logo_ko.txt" ), "korean" ).has_value() );
@@ -411,10 +386,10 @@ SW_TEST_CASE( AssetRemapTest, MalformedTablesAreRejected )
 /** @brief [AssetCompositionTest] 품질 · 언어에만 기댄 합성은 플레이어끼리 달라도 되어 접속 대조에 오르지 않고, 함께 쓰는 축이나 층에 기대면 오른다. */
 SW_TEST_CASE( AssetCompositionTest, PerClientAxesAreNotCompared )
 {
-    const XTestTagScope scope{ XTestUtil::makeTags( { "quality.low", "feature.night" } ) };
-    const AssetID       localOnly{ "testproject/data/perclient-local.xml" };
-    const AssetID       shared{ "testproject/data/perclient-shared.xml" };
-    string              flatText;
+    const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "quality.low", "feature.night" } ) };
+    const AssetID               localOnly{ "testproject/data/perclient-local.xml" };
+    const AssetID               shared{ "testproject/data/perclient-shared.xml" };
+    string                      flatText;
     bool                bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)", localOnly.view(), AssetComposeContext::forDocument().withAsset( localOnly ), flatText, bComposed ) );
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1"><_when _if="feature.night" a="2" /></Doc>)", shared.view(), AssetComposeContext::forDocument().withAsset( shared ), flatText, bComposed ) );
@@ -432,10 +407,10 @@ SW_TEST_CASE( AssetCompositionTest, PerClientAxesAreNotCompared )
 /** @brief [AssetCompositionTest] 접속 대조는 이 프로세스가 로드 축 · 층에 기대 합성한 에셋만 본다 — 같은 해시는 통과, 다른 해시는 어긋남, 모르는 id 는 대조하지 않는다 */
 SW_TEST_CASE( AssetCompositionTest, DigestMismatchComparesOnlyKnownCompositions )
 {
-    const XTestTagScope   scope{ XTestUtil::makeTags( { "region.us" } ) };
-    const AssetID         id{ "testproject/data/digest.xml" };
-    constexpr const utf8* kText = R"(<Doc a="1"><_when _if="region.us" a="2" /></Doc>)";
-    string                flatText;
+    const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "region.us" } ) };
+    const AssetID               id{ "testproject/data/digest.xml" };
+    constexpr const utf8*       kText = R"(<Doc a="1"><_when _if="region.us" a="2" /></Doc>)";
+    string                      flatText;
     bool                  bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
     SW_REQUIRE_TRUE( bComposed );
@@ -450,10 +425,10 @@ SW_TEST_CASE( AssetCompositionTest, DigestMismatchComparesOnlyKnownCompositions 
 /** @brief [AssetCompositionTest] 서버가 층 · 조건 없이 읽은 표도 대조한다 — 클라이언트만 층을 얹으면 서버 쪽에 기댄 것이 없어도 어긋남이다 */
 SW_TEST_CASE( AssetCompositionTest, DigestComparesPlainCompositionsToo )
 {
-    const XTestTagScope scope{ AssetTagSet{} }; // 케이스가 남긴 합성 기록을 소멸자가 지운다
-    const AssetID       id{ "testproject/data/digest-plain.xml" };
-    string              flatText;
-    bool                bComposed = false;
+    const test::ScopedAssetTags scope{ AssetTagSet{} }; // 케이스가 남긴 합성 기록을 소멸자가 지운다
+    const AssetID               id{ "testproject/data/digest-plain.xml" };
+    string                      flatText;
+    bool                        bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1" />)", id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
     SW_EXPECT_FALSE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ R"(<Doc a="1" />)" }, TextCase::Exact ) } ) );
     SW_EXPECT_TRUE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ R"(<Doc a="layer" />)" }, TextCase::Exact ) } ) );
@@ -462,9 +437,9 @@ SW_TEST_CASE( AssetCompositionTest, DigestComparesPlainCompositionsToo )
 /** @brief [AssetCompositionTest] 번호 뒤의 합성만 나온다 — 접속 뒤에 새로 읽은 에셋과 태그로 바뀐 결과가 서버에 간다. 기대지 않은 합성은 보낼 줄이 아니다 */
 SW_TEST_CASE( AssetCompositionTest, ChangesSinceARevisionAreCollected )
 {
-    const XTestTagScope      scope{ XTestUtil::makeTags( { "region.us" } ) };
-    uint64                   revision = 0;
-    vector<AssetDigestEntry> listEntry;
+    const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "region.us" } ) };
+    uint64                      revision = 0;
+    vector<AssetDigestEntry>    listEntry;
     engine::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, listEntry );
     engine::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, listEntry );
     SW_EXPECT_TRUE( listEntry.empty() );
@@ -496,9 +471,9 @@ SW_TEST_CASE( AssetCompositionTest, ChangesSinceARevisionAreCollected )
 /** @brief [AssetDigestComparerTest] 상대 줄이 먼저 오고 서버가 나중에 읽어도 만난다 — 접속 뒤에 합성한 에셋의 어긋남을 유예가 지난 뒤 알린다 */
 SW_TEST_CASE( AssetDigestComparerTest, ServerReadingLaterStillCompares )
 {
-    const XTestTagScope scope{ XTestUtil::makeTags( { "quality.low" } ) };
-    const AssetID       id{ "testproject/data/compare-later.xml" };
-    AssetDigestComparer comparer{ engine::getSubsystem<AssetComposition>() };
+    const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "quality.low" } ) };
+    const AssetID               id{ "testproject/data/compare-later.xml" };
+    AssetDigestComparer         comparer{ engine::getSubsystem<AssetComposition>() };
     SW_REQUIRE_TRUE( comparer.addPeerLine( 7, AssetDigestEntry{ id.str(), 12345u }, MonotonicNanoseconds{ 0 } ) ); // 서버는 아직 이 에셋을 읽지 않았다
 
     vector<AssetDigestMismatch> listMismatch;
@@ -519,10 +494,10 @@ SW_TEST_CASE( AssetDigestComparerTest, ServerReadingLaterStillCompares )
 /** @brief [AssetDigestComparerTest] 유예 안에 맞으면 끊지 않는다 — 복제되는 태그는 양쪽이 다른 프레임에 바뀐다. 닫힌 연결의 줄은 맞대지 않는다 */
 SW_TEST_CASE( AssetDigestComparerTest, GraceHealsAndClosedPeersAreForgotten )
 {
-    const XTestTagScope   scope{ XTestUtil::makeTags( { "quality.low" } ) };
-    const AssetID         id{ "testproject/data/compare-grace.xml" };
-    constexpr const utf8* kText = R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)";
-    string                flatText;
+    const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "quality.low" } ) };
+    const AssetID               id{ "testproject/data/compare-grace.xml" };
+    constexpr const utf8*       kText = R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)";
+    string                      flatText;
     bool                  bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
     const uint64 lowHash = Hash::compute( string_view{ flatText }, TextCase::Exact );
@@ -568,10 +543,10 @@ SW_TEST_CASE( AssetDigestComparerTest, LinesPerPeerAreBounded )
  */
 SW_TEST_CASE( AssetDigestComparerTest, MismatchesComeOutInPeerOrder )
 {
-    const XTestTagScope   scope{ XTestUtil::makeTags( { "quality.low" } ) };
-    const AssetID         first{ "testproject/data/order-a.xml" };
-    const AssetID         second{ "testproject/data/order-b.xml" };
-    constexpr const utf8* kText = R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)";
+    const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "quality.low" } ) };
+    const AssetID               first{ "testproject/data/order-a.xml" };
+    const AssetID               second{ "testproject/data/order-b.xml" };
+    constexpr const utf8*       kText = R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)";
     string                flatText;
     bool                  bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, first.view(), AssetComposeContext::forDocument().withAsset( first ), flatText, bComposed ) );
@@ -630,8 +605,8 @@ SW_TEST_CASE( AssetCompositionTest, ChangeDuringReadMarksTheReadStale )
  */
 SW_TEST_CASE( AssetRemapTest, ChangingTheTableReloadsItsIDs )
 {
-    const XTestTagScope scope{ XTestUtil::makeTags( { "locale.ko" } ) };
-    vector<string>      listPending;
+    const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "locale.ko" } ) };
+    vector<string>              listPending;
     engine::getSubsystem<AssetComposition>().takePendingReload( listPending );
     SW_REQUIRE_TRUE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="testproject/ui/a.dds" when="locale.ko" to="testproject/ui/a_ko.dds" /></AssetRemap>)", "test" ) );
     engine::getSubsystem<AssetComposition>().takePendingReload( listPending );
@@ -657,9 +632,9 @@ SW_TEST_CASE( AssetRemapTest, ChangingTheTableReloadsItsIDs )
  */
 SW_TEST_CASE( AssetTagsTest, ConcurrentWritesDoNotLoseUpdates )
 {
-    const XTestTagScope     scope{ AssetTagSet{} };
-    static constexpr uint32 kCountPerThread = 200;
-    const auto              turnOn          = []( const utf8* pPrefix )
+    const test::ScopedAssetTags scope{ AssetTagSet{} };
+    static constexpr uint32     kCountPerThread = 200;
+    const auto                  turnOn          = []( const utf8* pPrefix )
     {
         for ( uint32 index = 0; index < kCountPerThread; ++index )
         {
@@ -680,10 +655,10 @@ SW_TEST_CASE( AssetTagsTest, ConcurrentWritesDoNotLoseUpdates )
 /** @brief [AssetConditionTest] 바꿔 끼운 태그(미리보기 문맥)로 합치면 그 축의 변형을 고르고, 엔진 태그는 그대로이며 다시 읽기 · 접속 대조 기록에 남지 않는다 */
 SW_TEST_CASE( AssetConditionTest, TagOverridePicksVariantWithoutTouchingEngineTags )
 {
-    const XTestTagScope   scope{ XTestUtil::makeTags( { "screen.regular", "orientation.landscape" } ) };
-    const AssetID         id{ "testproject/ui/override.ui.xml" };
-    constexpr const utf8* kText       = R"(<Doc a="wide"><_when _if="screen.compact" a="narrow" /></Doc>)";
-    const AssetTagSet     tagOverride = XTestUtil::makeTags( { "screen.compact" } );
+    const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "screen.regular", "orientation.landscape" } ) };
+    const AssetID               id{ "testproject/ui/override.ui.xml" };
+    constexpr const utf8*       kText       = R"(<Doc a="wide"><_when _if="screen.compact" a="narrow" /></Doc>)";
+    const AssetTagSet           tagOverride = XTestUtil::makeTags( { "screen.compact" } );
     string                flatText;
     bool                  bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ).withTagOverride( tagOverride ), flatText, bComposed ) );
@@ -704,8 +679,8 @@ SW_TEST_CASE( AssetConditionTest, TagOverridePicksVariantWithoutTouchingEngineTa
 /** @brief [AssetTagsTest] 축 바꿔 끼우기는 그 축의 값만 바꾸고(`overrideAxes`), 엔진 값 넣기(`setAxisTags`)는 값 하나 축 · 닫힌 목록만 받는다 */
 SW_TEST_CASE( AssetTagsTest, AxisOverrideReplacesOnlyItsAxes )
 {
-    const XTestTagScope scope{ XTestUtil::makeTags( { "screen.regular", "quality.low" } ) };
-    const AssetTagSet   tags = engine::getSubsystem<AssetTags>().captureWith( XTestUtil::makeTags( { "screen.compact", "orientation.portrait" } ) );
+    const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "screen.regular", "quality.low" } ) };
+    const AssetTagSet           tags = engine::getSubsystem<AssetTags>().captureWith( XTestUtil::makeTags( { "screen.compact", "orientation.portrait" } ) );
     SW_EXPECT_TRUE( tags.contains( "screen.compact" ) );
     SW_EXPECT_FALSE( tags.contains( "screen.regular" ) );
     SW_EXPECT_TRUE( tags.contains( "orientation.portrait" ) );
