@@ -79,9 +79,7 @@ namespace sw
 
     float32 BattleRoyaleFlightPath::computeLength() const
     {
-        const float32 dx = _end._x - _start._x;
-        const float32 dy = _end._y - _start._y;
-        return MathUtil::sqrt( dx * dx + dy * dy );
+        return float2::getDistance( _start, _end );
     }
 
     Duration BattleRoyaleFlightPath::computeDuration() const
@@ -93,7 +91,7 @@ namespace sw
     {
         const float32 duration = computeDuration().toSecondsFloat32(); // 비행 시각이 float 초다
         const float32 ratio    = duration > 0.0f ? MathUtil::saturate( time / duration ) : 1.0f;
-        return float2{ MathUtil::lerp( _start._x, _end._x, ratio ), MathUtil::lerp( _start._y, _end._y, ratio ) };
+        return float2::lerp( _start, _end, ratio );
     }
 
     bool BattleRoyaleFlightPath::canJump( float32 time ) const

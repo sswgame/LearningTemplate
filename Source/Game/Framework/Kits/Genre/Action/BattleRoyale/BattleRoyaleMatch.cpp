@@ -320,11 +320,7 @@ namespace sw
         // 기절한 뒤의 죽음(출혈, 자기장, 전멸)은 기절시킨 사람의 처치로 센다.
         const optional<int32> killer = instigator.has_value() && isValidPlayer( *instigator ) ? instigator : target.findDownedBy();
         endRevive( player );
-        for ( BattleRoyalePlayer& other : _listPlayer )
-        {
-            if ( other._revivingTarget == player )
-                other._revivingTarget = constant::invalid_index::kInt32;
-        }
+        (void)releaseRevivers( player );
         target._revive.reset();
         const bool bValidKiller = killer.has_value() && isValidPlayer( *killer );
         if ( bValidKiller && isHostileTeam( _listPlayer[static_cast<size_t>( *killer )]._team, target._team ) )
@@ -338,11 +334,7 @@ namespace sw
     void BattleRoyaleMatch::interruptRevive( int32 target, bool bNotify )
     {
         BattleRoyalePlayer& downed = _listPlayer[static_cast<size_t>( target )];
-        for ( BattleRoyalePlayer& other : _listPlayer )
-        {
-            if ( other._revivingTarget == target )
-                other._revivingTarget = constant::invalid_index::kInt32;
-        }
+        (void)releaseRevivers( target );
         downed._revive.reset();
         downed._healthMachine.stopRevive();
         if ( bNotify )
@@ -351,17 +343,8 @@ namespace sw
 
     void BattleRoyaleMatch::finishRevive( int32 target )
     {
-        BattleRoyalePlayer& downed = _listPlayer[static_cast<size_t>( target )];
-        optional<int32>     reviver{};
-        for ( size_t index = 0; index < _listPlayer.size(); ++index )
-        {
-            if ( _listPlayer[index]._revivingTarget == target )
-            {
-                if ( reviver.has_value() == false )
-                    reviver = static_cast<int32>( index );
-                _listPlayer[index]._revivingTarget = constant::invalid_index::kInt32;
-            }
-        }
+        BattleRoyalePlayer&   downed  = _listPlayer[static_cast<size_t>( target )];
+        const optional<int32> reviver = releaseRevivers( target );
         // 진행이 다 찼다. 멈춰 둔 HealthStateMachine 의 부활 시계를 한 번에 끝까지 돌린다.
         (void)downed._healthMachine.startRevive( reviver.value_or( constant::invalid_index::kInt32 ), 1.0f ); // 살린 쪽은 체력 상태 바이트 칸이라 없으면 -1
         downed._healthMachine.update( GameSeconds{ downed._healthMachine.getSettings()._reviveTime.toSecondsFloat32() } );
@@ -369,6 +352,20 @@ namespace sw
         downed._revive.reset();
         downed._downedBy = constant::invalid_index::kInt32;
         pushEvent( BattleRoyaleEvent::Kind::PlayerRevived, target, reviver, downed._team, 0 );
+    }
+
+    optional<int32> BattleRoyaleMatch::releaseRevivers( int32 target )
+    {
+        optional<int32> first{};
+        for ( size_t index = 0; index < _listPlayer.size(); ++index )
+        {
+            if ( _listPlayer[index]._revivingTarget != target )
+                continue;
+            if ( first.has_value() == false )
+                first = static_cast<int32>( index );
+            _listPlayer[index]._revivingTarget = constant::invalid_index::kInt32;
+        }
+        return first;
     }
 
     void BattleRoyaleMatch::resolveTeamWipe( int32 team )

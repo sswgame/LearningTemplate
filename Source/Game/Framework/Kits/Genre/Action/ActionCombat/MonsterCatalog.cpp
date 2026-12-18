@@ -59,16 +59,6 @@ namespace sw
                abilities.setAttributeBaseValue( CombatAttributes::attackPower(), static_cast<float32>( _atk ) ) && abilities.setAttributeBaseValue( CombatAttributes::moveSpeed(), _speed );
     }
 
-    bool MonsterCatalog::loadFromAsset( const AssetID& assetID )
-    {
-        const string_view assetRelativePath = assetID.view();
-        if ( XMLCatalog<MonsterCatalog>::loadFromAsset( assetID ) )
-            return true;
-        // 파일이나 루트가 없거나 `<Monster>` 가 하나도 없는 경우다(읽는 쪽이 이미 원인을 알렸다). 코드 폴백 없이 부르기 전 카탈로그를 둔다(처음 읽기면 비어 있다).
-        SW_LOG_ERROR_ID( "MonsterCatalog.GaveNoMonsterDefinitions", "%# gave no monster definitions - the monster catalog keeps its previous entries", assetRelativePath );
-        return false;
-    }
-
     XMLElementReadResult MonsterCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 각 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 몬스터를 넣지 않고 오류다(readProperties 가 남긴다).
@@ -77,7 +67,7 @@ namespace sw
             Element::of<&MonsterCatalog::loadMonster>( "Monster" ),
         };
         // 읽었는데 하나도 없으면 실패로 본다. 성공으로 넘기면 `<Monster>` 를 `<monster>` 로 잘못 적은 오타 하나가
-        // 텅 빈 카탈로그가 되고, 모든 `findMonster` 가 nullptr 을 반환해서 그 널을 다루는 쪽이 조용히 아무것도 하지 않는다.
+        // 텅 빈 카탈로그가 되고, 모든 `find` 가 nullptr 을 반환해서 그 널을 다루는 쪽이 조용히 아무것도 하지 않는다.
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         if ( result.isLoaded() )
             SW_LOG_INFO_ID( "MonsterCatalog.LoadedMonsterDefinitions", "Loaded %# monster definitions from %#", static_cast<int32>( result.getLoadedCount() ), context.getSourceLabel() );

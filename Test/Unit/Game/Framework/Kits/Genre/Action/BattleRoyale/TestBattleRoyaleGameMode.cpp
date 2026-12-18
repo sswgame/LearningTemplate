@@ -140,11 +140,11 @@ namespace
         /** @brief 단계가 @p phase 에 닿을 때까지 프레임을 돌립니다. 상한 안에 닿았으면 true 입니다. */
         [[nodiscard]] bool runUntil( BattleRoyalePhase phase )
         {
-            for ( int32 frame = 0; frame < kBattleRoyaleGameModeFrameLimit && _pGameMode->getMatchPhase() != phase; ++frame )
+            for ( int32 frame = 0; frame < kBattleRoyaleGameModeFrameLimit && _pGameMode->getPhase() != phase; ++frame )
             {
                 _manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );
             }
-            return _pGameMode->getMatchPhase() == phase;
+            return _pGameMode->getPhase() == phase;
         }
     };
 } // namespace
@@ -219,7 +219,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, RestoredKeyStepsLikeTheRecord )
     replayed._manager.beginPlay();
     SW_REQUIRE_TRUE( replayed._pGameMode->isStarted() );
     sw::ComponentStateCodec::restoreComponent( *replayed._pGameMode, std::move( keyBytes ) );
-    SW_REQUIRE_TRUE( replayed._pGameMode->getMatchPhase() == BattleRoyalePhase::Battle );
+    SW_REQUIRE_TRUE( replayed._pGameMode->getPhase() == BattleRoyalePhase::Battle );
     for ( int32 frame = 0; frame < kStepsAfterKey; ++frame )
     {
         replayed._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame } );

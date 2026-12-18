@@ -208,13 +208,13 @@ namespace sw
         GameObject* const          pOwner  = getOwner();
         if ( pBinder != nullptr && pOwner != nullptr )
             (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
-        const bool bEnded = director.getMatchPhase() == BattleRoyalePhase::Ended;
+        const bool bEnded = director.getPhase() == BattleRoyalePhase::Ended;
         _hudViewModel->setHealth( director.computePlayerHealthRatio() );
         _hudViewModel->setRemaining( director.getRemaining() );
         const ItemDef* const pWeaponItem = director.findPlayerWeaponItem();
         _hudViewModel->setWeapon( pWeaponItem != nullptr ? string_view( pWeaponItem->_name ) : string_view{}, director.getPlayerMagazine(), director.getPlayerSpareAmmo() );
         _hudViewModel->setZoneSeconds( director.getMatch().getZone().getStageRemaining() );
-        _hudViewModel->setHints( director.getMatchPhase() == BattleRoyalePhase::Drop && director.getPlayerDropStage() == BattleRoyaleDropStage::OnPlane, director.isPlayerDowned() && bEnded == false );
+        _hudViewModel->setHints( director.getPhase() == BattleRoyalePhase::Drop && director.getPlayerDropStage() == BattleRoyaleDropStage::OnPlane, director.isPlayerDowned() && bEnded == false );
         _hudViewModel->setResult( director.getMatchResult() );
     }
 } // namespace sw

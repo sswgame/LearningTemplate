@@ -20,15 +20,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct AdventureGameModeComponentInternal
-        {
-            /** @brief 축 입력이 이보다 작으면 바라보는 쪽을 바꾸지 않는다(패드 스틱의 떨림). */
-            static constexpr float32 kFacingDeadZone = 0.2f;
-        };
-    } // namespace
-
     AdventureGameModeComponent::AdventureGameModeComponent()
         : _pRegions{}
         , _pQuests{}
@@ -98,10 +89,7 @@ namespace sw
 
     void AdventureGameModeComponent::movePlayer( const float2& move, float32 deltaTime, const AdventureRegionCatalog& regions )
     {
-        if ( move._x > AdventureGameModeComponentInternal::kFacingDeadZone )
-            _facing = FacingDirection::Right;
-        else if ( move._x < -AdventureGameModeComponentInternal::kFacingDeadZone )
-            _facing = FacingDirection::Left;
+        FacingDirectionInfo::turnByAxisX( _facing, move._x );
         const float2 next{ _playerPosition._x + move._x * _moveSpeed * deltaTime, _playerPosition._y + move._y * _moveSpeed * deltaTime };
         if ( _encounterRegion.empty() == false )
         {

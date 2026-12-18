@@ -99,7 +99,6 @@ namespace sw
         PROPERTY( Min = 0.01 )
         float32 _radius{ 0.35f }; ///< 몸 반지름(m). 액션 룸의 맞음 상자다
 
-        /** @brief 이 종의 스탯을 @p unit 에 정합니다. 단위는 같습니다(이동 속도는 m/s, 무적 시간은 s). */
         /** @brief 체력 · 최대 체력 · 공격력 · 이동 속도를 전투 세트의 base 에 씁니다. 방어 · 피격 뒤 무적은 액션 룸의 규칙이라 옮기지 않는다(세트의 방어는 감쇠 공식이 다르다). 전투 세트가 없으면 false 입니다. */
         [[nodiscard]] bool applyTo( AbilitySystemComponent& abilities ) const;
     };
@@ -171,7 +170,6 @@ namespace sw
     class SW_KIT_API MonsterCatalog : public GameCatalog<MonsterDef, XMLCatalog<MonsterCatalog>>
     {
         friend class XMLCatalog<MonsterCatalog>;
-        friend struct AssetTypeLoader;
 
     public:
         /** @brief 데이터 종류 이름입니다. 액션 룸이 게임 서비스로 찾으므로 게임은 `GameInstance::loadRequiredCatalog` 로 팩의 `data/monsters.xml` 을 건다(탄 `ProjectileCatalog` 와 같은 길). */
@@ -190,21 +188,13 @@ namespace sw
         MonsterCatalog& operator=( const MonsterCatalog& ) = delete;
         MonsterCatalog& operator=( MonsterCatalog&& )      = default; ///< 카탈로그 읽기가 새 카탈로그에 읽어 옮긴다(`XMLCatalog`)
 
-        /** @brief 몬스터 ID 로 정의를 찾습니다. */
-        const MonsterDef* findMonster( const hashed_string& id ) const { return find( id ); }
-
     private:
         static constexpr const utf8* kXMLRootName = "MonsterCatalog"; ///< 루트 원소(`XMLCatalog`)
 
         /**
-         * @brief XML 에서 몬스터 정의 테이블을 로드합니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<MonsterCatalog>::acquire` 로 받는다.
-         * @return 틀린 몬스터 없이 하나 이상 읽었으면 true 입니다. 아니면 오류를 남기고 false 이며 카탈로그는 부르기 전 그대로입니다(코드 폴백 정의는 없습니다).
-         * @details 실패는 세 가지이고 모두 같게 다룬다. 파일이 없는 경우, 루트가 `<MonsterCatalog>` 가 아닌 경우, 읽었는데 `<Monster>` 가 하나도 없는 경우다.
-         *          마지막 경우를 성공으로 취급하면 태그 철자를 틀렸을 때 텅 빈 카탈로그가 조용히 만들어진다.
+         * @brief `<MonsterCatalog>` 루트의 `<Monster>` 들을 표로 읽습니다(`XMLCatalog`).
+         * @details `<Monster>` 가 하나도 없으면 실패다. 성공으로 넘기면 태그 철자를 틀렸을 때 텅 빈 카탈로그가 조용히 만들어진다. 실패하면 카탈로그는 부르기 전 그대로다(코드 폴백 정의는 없다).
          */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-
-        /** @brief `<MonsterCatalog>` 루트의 `<Monster>` 들을 표로 읽습니다(`XMLCatalog`). */
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
         /**

@@ -186,10 +186,12 @@ namespace sw
         void               handleDeath( int32 player, optional<int32> instigator );
         void               interruptRevive( int32 target, bool bNotify );
         void               finishRevive( int32 target );
-        void               resolveTeamWipe( int32 team );
-        void               dropSupply();
-        void               collectMatchEvents();
-        void               pushEvent( BattleRoyaleEvent::Kind kind, optional<int32> player, optional<int32> other, optional<int32> team, int32 value );
+        /** @brief @p target 을 살리던 사람을 모두 풀고, 그 가운데 번호가 가장 앞인 사람을 돌려줍니다. 없으면 비어 있다. */
+        optional<int32> releaseRevivers( int32 target );
+        void            resolveTeamWipe( int32 team );
+        void            dropSupply();
+        void            collectMatchEvents();
+        void            pushEvent( BattleRoyaleEvent::Kind kind, optional<int32> player, optional<int32> other, optional<int32> team, int32 value );
 
     private:
         PROPERTY( CustomState )

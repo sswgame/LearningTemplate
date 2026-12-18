@@ -87,12 +87,7 @@ namespace sw
         int32        getRespawnCount() const { return _respawnCount; }
         /** @brief 마지막 부활의 정책입니다. 아직 부활하지 않았으면 값이 없다. */
         FUNCTION( Watch = "ActionPlatformer.LastRespawnPolicy", Tooltip = "RespawnPolicyKind name of the last respawn (no value before the first one)" )
-        optional<RespawnPolicyKind> findLastRespawnPolicy() const
-        {
-            if ( _lastRespawnPolicy < 0 )
-                return nullopt;
-            return static_cast<RespawnPolicyKind>( _lastRespawnPolicy );
-        }
+        optional<RespawnPolicyKind> findLastRespawnPolicy() const { return _lastRespawnPolicy; }
         FUNCTION( Watch = "ActionPlatformer.InPlaceUses", Tooltip = "Respawns used by the in-place policy" )
         int32 getInPlaceUses() const { return _respawn.getPolicyUses( RespawnPolicyKind::InPlace ); }
 
@@ -147,7 +142,7 @@ namespace sw
         PROPERTY( RuntimeState, Watch = "ActionPlatformer.Respawns", Tooltip = "Times the player stood up again" )
         int32 _respawnCount{ 0 };
         PROPERTY( RuntimeState )
-        int32 _lastRespawnPolicy{ constant::invalid_index::kInt32 }; ///< 마지막 부활의 정책(`RespawnPolicyKind`, −1 이면 아직 없음)
+        optional<RespawnPolicyKind> _lastRespawnPolicy{}; ///< 마지막 부활의 정책. 아직 부활하지 않았으면 비어 있다
         PROPERTY( RuntimeState, Watch = "ActionPlatformer.LastRespawnShift", Tooltip = "Distance between where the player died and where it stood up last time (m)" )
         float32 _lastRespawnShift{ 0.0f }; ///< 마지막 부활에서 죽은 자리와 선 자리의 거리(m)
         PROPERTY( Transient )

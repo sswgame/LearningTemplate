@@ -2,7 +2,7 @@
     "_name": "Game_Overworld",
     "_version": "1.0.0",
     "_kind": "Kit",
-    "_description": "오버월드 키트 — GameFramework.dll delay-load",
+    "_description": "오버월드 키트 — 타일 칸 단위 이동(TileStepLocomotion)",
     "_listDependency": [
         {
             "_name": "GameFramework"

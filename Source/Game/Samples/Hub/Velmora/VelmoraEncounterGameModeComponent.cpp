@@ -64,7 +64,7 @@ namespace sw
             {
                 for ( const AdventureSpawnDef& spawn : *pListSpawn )
                 {
-                    if ( pMonsters->findMonster( spawn._monsterID ) != nullptr )
+                    if ( pMonsters->find( spawn._monsterID ) != nullptr )
                         continue;
                     SW_LOG_ERROR_ID( "Velmora.UnknownMonster", "Velmora: region '%#' places monster '%#', which the monster catalog does not have", region._id.c_str(), spawn._monsterID.c_str() );
                     bAllFound = false;

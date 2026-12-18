@@ -109,8 +109,7 @@ namespace sw
         FUNCTION( Watch = "BattleRoyale.PlayerMagazine", Tooltip = "Rounds in the player weapon" )
         int32 getPlayerMagazine() const { return _listPerson.empty() ? 0 : _listPerson[kPlayer]._weapon.getMagazineAmmo(); }
         /** @brief 플레이어가 든 총에 더 넣을 탄(예비탄과 인벤토리)입니다. */
-        int32             getPlayerSpareAmmo() const { return _listPerson.empty() ? 0 : countSpareAmmo( kPlayer ); }
-        BattleRoyalePhase getMatchPhase() const { return _phase; }
+        int32 getPlayerSpareAmmo() const { return _listPerson.empty() ? 0 : countSpareAmmo( kPlayer ); }
         FUNCTION( Watch = "BattleRoyale.Phase", Tooltip = "BattleRoyalePhase name of the battle royale match" )
         BattleRoyalePhase getPhase() const { return _phase; }
         FUNCTION( Watch = "BattleRoyale.Remaining", Tooltip = "People not dead (downed included)" )
@@ -144,9 +143,9 @@ namespace sw
         [[nodiscard]] bool initializeMatch( BattleRoyaleMatch& outMatch ) const;
         /** @brief `_listWeaponID` 의 총마다 기본 탄 · 장비 아이템 · 탄 아이템이 표에 있는지 봅니다. 아니면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateWeapons() const;
-        /** @brief 비행 경로와 뛰어내릴 시각 · 첫 총을 정하고 바닥 전리품을 놓습니다. */
         /** @brief 이 판의 씨앗(`_matchSeed`)과 카탈로그로 비행 경로를 정합니다. 비행 설정이 범위 밖이면 false 입니다. */
         [[nodiscard]] bool makeFlightPath();
+        /** @brief 비행 경로와 뛰어내릴 시각 · 첫 총을 정하고 바닥 전리품을 놓습니다. */
         [[nodiscard]] bool prepareDrop();
         void               stepDrop( StepSeconds step );
         void               stepBattle( StepSeconds step );

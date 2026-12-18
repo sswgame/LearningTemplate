@@ -253,7 +253,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ActionCombatRoom.MonsterNoMonsterCatalogRegistered", "Monster '%#': no MonsterCatalog is registered as a game service - the action room does not spawn it", monsterID.c_str() );
             return constant::invalid_index::kInt32;
         }
-        const MonsterDef* pFound = pCatalog->findMonster( monsterID );
+        const MonsterDef* pFound = pCatalog->find( monsterID );
         if ( pFound == nullptr )
         {
             SW_LOG_ERROR_ID( "Action.RoomMonsterNotInCatalog", "Monster '%#' is not in the monster catalog - the action room does not spawn it", monsterID.c_str() );

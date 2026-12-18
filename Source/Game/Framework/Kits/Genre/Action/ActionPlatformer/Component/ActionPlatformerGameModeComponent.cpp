@@ -132,9 +132,8 @@ namespace sw
             SW_LOG_INFO_ID( "ActionPlatformer.Checkpoint", "[ActionPlatformer] checkpoint '%#'", stage._listCheckpoint[nextCheckpoint].c_str() );
         for ( size_t secretIndex = 0; secretIndex < _listSecretPosition.size(); ++secretIndex )
         {
-            const float2 delta     = position - _listSecretPosition[secretIndex];
-            const bool   bInReach  = delta._x * delta._x + delta._y * delta._y <= _pickupRadius * _pickupRadius;
-            const bool   bPickedUp = bInReach && _run.collectSecret( stage._listSecret[secretIndex] );
+            const bool bInReach  = float2::getDistanceSquared( position, _listSecretPosition[secretIndex] ) <= _pickupRadius * _pickupRadius;
+            const bool bPickedUp = bInReach && _run.collectSecret( stage._listSecret[secretIndex] );
             if ( bPickedUp )
                 SW_LOG_INFO_ID( "ActionPlatformer.Secret", "[ActionPlatformer] secret '%#' picked up", stage._listSecret[secretIndex].c_str() );
         }
@@ -194,9 +193,10 @@ namespace sw
             return;
         placeBody( float2{ respawn->_position._x, respawn->_position._y } );
         ++_respawnCount;
-        _lastRespawnPolicy = static_cast<int32>( respawn->_policy );
+        _lastRespawnPolicy = respawn->_policy;
         _lastRespawnShift  = float3::getDistance( respawn->_position, death );
-        SW_LOG_INFO_ID( "ActionPlatformer.Respawned", "[ActionPlatformer] stood up by policy %# at (%#, %#) at '%#'", _lastRespawnPolicy, respawn->_position._x, respawn->_position._y,
+        SW_LOG_INFO_ID( "ActionPlatformer.Respawned", "[ActionPlatformer] stood up by policy %# at (%#, %#) at '%#'", static_cast<int32>( respawn->_policy ), respawn->_position._x,
+                        respawn->_position._y,
                         respawn->_pointID.empty() ? "-" : respawn->_pointID.c_str() );
     }
 

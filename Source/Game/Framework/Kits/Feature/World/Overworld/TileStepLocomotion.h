@@ -20,7 +20,7 @@ namespace sw
     class ValidationContext;
 
     // ------------------------------------------------------------------------------
-    // 1) LocomotionState. 타일 스텝 이동 FSM 의 상태이다(FacingDirection 은 Utility/FacingDirection.h)
+    // 1) LocomotionState. 타일 스텝 이동 FSM 의 상태이다(FacingDirection 은 Runtime/Base/Grid/FacingDirection.h)
     // ------------------------------------------------------------------------------
     /** @brief 타일 스텝 이동 상태입니다. */
     ENUM()

@@ -77,7 +77,7 @@ namespace sw
     class Archive;
 
     // ------------------------------------------------------------------------------
-    // 1) 룸 종류와 프레임 입출력(FacingDirection 은 Utility/FacingDirection.h)
+    // 1) 룸 종류와 프레임 입출력(FacingDirection 은 Runtime/Base/Grid/FacingDirection.h)
     // ------------------------------------------------------------------------------
     /** @brief 액션 룸 전투 종류입니다. */
     ENUM()
@@ -177,11 +177,16 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 룸에 스폰할 적 하나입니다. 종 id(`MonsterCatalog`)와 위치(m)입니다. */
+    /** @brief 룸에 스폰할 적 하나입니다. 종 id(`MonsterCatalog`)와 위치(m)입니다. 게임 모드 컴포넌트가 씬 PROPERTY 로 듭니다. */
+    REFLECT()
     struct ActionCombatRoomSpawnDef
     {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Monster id (MonsterCatalog)" )
         hashed_string _monsterID;
-        float2        _position{ 0.0f, 0.0f };
+        PROPERTY( Units = m, Tooltip = "Room-plane position" )
+        float2 _position{ 0.0f, 0.0f };
     };
 } // namespace sw
 

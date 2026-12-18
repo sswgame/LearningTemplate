@@ -2,7 +2,7 @@
     "_name": "Game_ActionCombat",
     "_version": "1.0.0",
     "_kind": "Kit",
-    "_description": "액션 컴뱃 키트 — GameFramework.dll delay-load",
+    "_description": "액션 컴뱃 키트 — 방 단위 근접 전투(공격 · 대시 · 무적), 몬스터 카탈로그, 사격 탄",
     "_listDependency": [
         {
             "_name": "GameFramework"

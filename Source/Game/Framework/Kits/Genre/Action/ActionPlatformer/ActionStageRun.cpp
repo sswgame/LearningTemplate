@@ -59,20 +59,17 @@ namespace sw
     {
         if ( _state != ActionStageState::Playing )
             return false;
-        for ( size_t index = 0; index < _pStage->_listCheckpoint.size(); ++index )
-        {
-            if ( _pStage->_listCheckpoint[index] != checkpointID )
-                continue;
-            // 앞쪽 체크포인트로 되돌아가지 않는다. 이미 지난 체크포인트를 다시 밟아도 시작점은 그대로다(공통 상태의 앞으로만 규칙).
-            CheckpointDef def;
-            def._id    = checkpointID;
-            def._order = static_cast<int32>( index );
-            if ( _checkpoints.activate( def, position, 0.0f ) != CheckpointActivation::Activated )
-                return false;
-            commitSecrets();
-            return true;
-        }
-        return false;
+        const optional<int32> index = VectorUtil::findIndex<int32>( _pStage->_listCheckpoint, checkpointID );
+        if ( index.has_value() == false )
+            return false;
+        // 앞쪽 체크포인트로 되돌아가지 않는다. 이미 지난 체크포인트를 다시 밟아도 시작점은 그대로다(공통 상태의 앞으로만 규칙).
+        CheckpointDef def;
+        def._id    = checkpointID;
+        def._order = *index;
+        if ( _checkpoints.activate( def, position, 0.0f ) != CheckpointActivation::Activated )
+            return false;
+        commitSecrets();
+        return true;
     }
 
     int32 ActionStageRun::getCheckpointIndex() const
@@ -160,10 +157,7 @@ namespace sw
 
     void ActionStageRun::commitSecrets()
     {
-        for ( const hashed_string& secretID : _listSecretPending )
-        {
-            _listSecretCommitted.push_back( secretID );
-        }
+        _listSecretCommitted.insert( _listSecretCommitted.end(), _listSecretPending.begin(), _listSecretPending.end() );
         _listSecretPending.clear();
     }
 

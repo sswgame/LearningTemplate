@@ -349,7 +349,6 @@
     "Source/Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h": {"try-out": 2},
     "Source/Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureElementGrid.cpp": {"try-out": 1},
     "Source/Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.cpp": {"try-out": 1},
-    "Source/Game/Framework/Kits/Genre/Action/ActionCombat/Component/ActionCombatGameModeComponent.h": {"try-out": 1},
     "Source/Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleSkydiver.h": {"try-out": 1},
     "Source/Game/Framework/Kits/Genre/Casual/KartRacing/KartAIDriver.h": {"mutable-query": 1},
     "Source/Game/Framework/Kits/Genre/RPG/ClassicJRPG/Component/JRPGGameModeComponent.h": {"try-out": 1},

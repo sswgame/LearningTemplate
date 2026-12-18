@@ -761,7 +761,7 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
   </Monster>
 </MonsterCatalog>)",
                                                    "reads" ) );
-    const sw::MonsterDef* pBoss = catalog.findMonster( sw::hashed_string( "boss" ) );
+    const sw::MonsterDef* pBoss = catalog.find( sw::hashed_string( "boss" ) );
     SW_REQUIRE_NOT_NULL( pBoss );
     SW_EXPECT_TRUE( pBoss->_archetype == sw::MonsterArchetype::RangedShooter );
     SW_EXPECT_EQUAL( 220, pBoss->_stats._hp );
@@ -780,7 +780,7 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
     SW_EXPECT_EQUAL( sw::string( "prefabs/boss" ), pBoss->_prefabPath );
     SW_EXPECT_EQUAL( 3, pBoss->getDrop( sw::hashed_string( "souls" ) ) );
     SW_EXPECT_EQUAL( 0, pBoss->getDrop( sw::hashed_string( "gold" ) ) );
-    SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "ghost" ) ) == nullptr );
+    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "ghost" ) ) == nullptr );
 
     catalog.clear();
     SW_EXPECT_TRUE( catalog.isEmpty() );
@@ -833,7 +833,7 @@ SW_TEST_CASE( MonsterCatalogTest, BrokenMonstersAreSkipped )
     SW_EXPECT_TRUE( catalog.isEmpty() );
 
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="still" name="s"><AI coolTime="0"/></Monster></MonsterCatalog>)", "still" ) );
-    SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "still" ) ) != nullptr ); // 쏘지 않는 종은 간격 0 이어도 된다
+    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "still" ) ) != nullptr ); // 쏘지 않는 종은 간격 0 이어도 된다
 }
 
 /**
@@ -848,7 +848,7 @@ SW_TEST_CASE( MonsterCatalogTest, ReadingNothingFails )
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monstr id="typo" name="t"/></MonsterCatalog>)", "typo" ) );
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="one" name="o"/></MonsterCatalog>)", "one" ) );
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog/>)", "empty" ) );
-    SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "one" ) ) != nullptr );
+    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "one" ) ) != nullptr );
 }
 
 /** @brief [MonsterCatalogTest] 결함: 순찰 · 감지 · 공격 거리를 읽고 액션 룸이 버렸다. 칸을 지웠으므로 적으면 파일째 거절한다 - 적은 값이 말없이 버려지지 않는다 */

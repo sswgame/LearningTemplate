@@ -22,13 +22,6 @@ namespace sw
         {
             static constexpr float32 kMaxStageRemainingSeconds = 1000000000.0f; ///< 받은 남은 시간의 위 경계(다른 원 상태 칸의 `Max` 와 같다)
 
-            static float32 computeDistance( const float2& lhs, const float2& rhs )
-            {
-                const float32 dx = lhs._x - rhs._x;
-                const float32 dy = lhs._y - rhs._y;
-                return MathUtil::sqrt( dx * dx + dy * dy );
-            }
-
             /** @brief @p center 둘레의 반지름 @p radius 원판에서 고르게 뽑은 점을 반환합니다. */
             static float2 pickInDisk( GameRandom& random, const float2& center, float32 radius )
             {
@@ -97,7 +90,7 @@ namespace sw
             if ( _stage == BattleRoyaleZoneStage::Shrinking && pPhase != nullptr )
             {
                 const float32 ratio = pPhase->_shrinkTime > Duration::zero() ? _stageRemaining.getProgress( pPhase->_shrinkTime ) : 1.0f;
-                _center             = float2{ MathUtil::lerp( _fromCenter._x, _nextCenter._x, ratio ), MathUtil::lerp( _fromCenter._y, _nextCenter._y, ratio ) };
+                _center             = float2::lerp( _fromCenter, _nextCenter, ratio );
                 _radius             = MathUtil::lerp( _fromRadius, _nextRadius, ratio );
             }
             if ( _stageRemaining.isActive() )
@@ -125,12 +118,12 @@ namespace sw
 
     bool BattleRoyaleZone::isInside( const float2& position ) const
     {
-        return BattleRoyaleZoneInternal::computeDistance( position, _center ) <= _radius;
+        return float2::getDistance( position, _center ) <= _radius;
     }
 
     float32 BattleRoyaleZone::computeDistanceOutside( const float2& position ) const
     {
-        return MathUtil::max( 0.0f, BattleRoyaleZoneInternal::computeDistance( position, _center ) - _radius );
+        return MathUtil::max( 0.0f, float2::getDistance( position, _center ) - _radius );
     }
 
     float32 BattleRoyaleZone::computeDamagePerSecond( const float2& position ) const
