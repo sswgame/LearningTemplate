@@ -332,7 +332,7 @@ namespace sw
                 if ( _instances._generation != generationBefore )
                     _slotBuffer.markFullUpload();
                 RHISubmitResult result = RHISubmitResult::Accepted;
-                if ( _slotBuffer.collectRuns( kMaxInstanceScatterRunCount, _listScratchSlotRun ) )
+                if ( _slotBuffer.collectRuns( GPUInstanceDirtyRange::kMaxRunCount, _listScratchSlotRun ) )
                 {
                     // 바뀐 칸만 흩어 올린다 — 한 번의 호출이다(구간마다 부르면 스테이징 확보 · 제출이 되풀이된다).
                     _listScratchCopyRegion.clear();
@@ -538,7 +538,7 @@ namespace sw
         if ( _previousInstanceWorlds._generation != generationBefore )
             dirty.markFullUpload();
         RHISubmitResult result = RHISubmitResult::Accepted;
-        if ( dirty.collectRuns( kMaxInstanceScatterRunCount, _listScratchSlotRun ) )
+        if ( dirty.collectRuns( GPUInstanceDirtyRange::kMaxRunCount, _listScratchSlotRun ) )
         {
             _listScratchCopyRegion.clear();
             for ( const GPUInstanceDirtyRange& run : _listScratchSlotRun )

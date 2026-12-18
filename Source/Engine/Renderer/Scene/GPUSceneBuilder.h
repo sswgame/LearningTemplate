@@ -544,15 +544,6 @@ namespace sw
             }
         };
         /**
-         * @brief 부분 업로드로 나눌 구간 수의 상한입니다. 넘으면 전체를 올립니다.
-         *
-         * @details 구간들은 한 번의 호출로 올라가므로(`updateBufferRegions`) 비용이 구간
-         *          수에 비례하지 않는다. 그래도 상한을 두는 이유는 두 가지다. 구간 목록 자체가 스냅샷에
-         *          실려 복사되고, 변경이 배열 전체에 고르게 흩어졌다면 통째로 올리는 것이 단순하고 싸다.
-         */
-        static constexpr size_t kMaxDirtyInstanceRange = 256;
-
-        /**
          * @struct InstanceRefreshChunk
          * @brief 전체 제자리 갱신을 청크로 나눠 돌릴 때 청크 하나의 결과입니다.
          * @details 청크는 인스턴스 슬롯의 연속 구간이라 더티 구간(run)도 청크 안에서 만들고, 끝난 뒤
@@ -567,7 +558,7 @@ namespace sw
             uint8                 _bFailed{ SW_FALSE };
             uint8                 _bTooManyRun{ SW_FALSE };
             uint8                 _bHighlightChanged{ SW_FALSE }; ///< 강조 값이 바뀐 칸이 있었다(배치 강조 비트를 다시 센다)
-            GPUInstanceDirtyRange _arrRun[kMaxDirtyInstanceRange];
+            GPUInstanceDirtyRange _arrRun[GPUInstanceDirtyRange::kMaxRunCount];
         };
         // 투명 꼬리를 자르는 위치(불투명 인스턴스 수 · 원소 항목 수)는 따로 들지 않는다. 경계는 스냅샷의 불투명 배치 수 하나이고
         // 나머지는 그 배치에서 끌어낸다(`GPUSceneSnapshot::getOpaqueInstanceCount`, `BatchElementTable::truncateToBatches`).

@@ -486,7 +486,7 @@ namespace sw
     {
         if ( ioTooManyRuns )
             return;
-        if ( GPUInstanceDirtyRange::appendSlot( _snapshot._listDirtyInstanceRange, slot, kMaxDirtyInstanceRange ) == false )
+        if ( GPUInstanceDirtyRange::appendSlot( _snapshot._listDirtyInstanceRange, slot, GPUInstanceDirtyRange::kMaxRunCount ) == false )
             ioTooManyRuns = true;
     }
 
@@ -2186,7 +2186,7 @@ namespace sw
                 ioTooManyRuns = true;
             totalRunCount += chunk._runCount;
         }
-        if ( ioTooManyRuns == false && totalRunCount > kMaxDirtyInstanceRange )
+        if ( ioTooManyRuns == false && totalRunCount > GPUInstanceDirtyRange::kMaxRunCount )
             ioTooManyRuns = true;
         if ( ioTooManyRuns )
             return true;
@@ -2307,7 +2307,7 @@ namespace sw
             const bool bContinuesRun = chunk._runCount > 0 && chunk._arrRun[chunk._runCount - 1]._start + chunk._arrRun[chunk._runCount - 1]._count == slot;
             if ( bContinuesRun )
                 ++chunk._arrRun[chunk._runCount - 1]._count;
-            else if ( chunk._runCount >= kMaxDirtyInstanceRange )
+            else if ( chunk._runCount >= GPUInstanceDirtyRange::kMaxRunCount )
                 chunk._bTooManyRun = SW_TRUE;
             else
                 chunk._arrRun[chunk._runCount++] = GPUInstanceDirtyRange{ slot, 1 };

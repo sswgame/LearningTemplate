@@ -608,11 +608,6 @@ namespace sw
         vector<RHIBufferCopyRegion> _listScratchCopyRegion;
         /// @brief 바뀐 칸을 모은 구간입니다(스크래치).
         vector<GPUInstanceDirtyRange> _listScratchSlotRun;
-        /**
-         * @brief 바뀐 칸 구간이 이보다 많으면 칸 순 버퍼 전체를 올립니다. 구간은 한 번의 호출로 올라가지만(`uploadRegions`) 고르게 흩어진 변경은 통째로가 단순하고 싸다
-         *        (빌더의 차례 구간 상한 `GPUSceneBuilder::kMaxDirtyInstanceRange` 와 같은 값).
-         */
-        static constexpr uint32 kMaxInstanceScatterRunCount = 256;
 
         /**
          * @brief 칸 순 인스턴스 버퍼(`_instances`)의 CPU 사본과 바뀐 칸입니다. 원소 번호가 GPUScene 칸이고, 그리는 순서는 `_instanceOrder` 가 정한다.

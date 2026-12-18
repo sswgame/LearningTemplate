@@ -312,6 +312,13 @@ namespace sw
     /** @brief 인스턴스 배열에서 바뀐 구간 `[_start, _start + _count)` 입니다. */
     struct GPUInstanceDirtyRange
     {
+        /**
+         * @brief 부분 업로드로 나눌 구간 수의 상한입니다. 넘으면 전체를 올립니다. 빌더의 바뀐 구간 목록과 GPUScene 의 칸 버퍼 업로드가 함께 쓴다.
+         * @details 구간들은 한 번의 호출로 올라가므로(`updateBufferRegions`) 비용이 구간 수에 비례하지 않는다. 그래도 상한을 두는 이유는 두 가지다.
+         *          구간 목록 자체가 스냅샷에 실려 복사되고, 변경이 배열 전체에 고르게 흩어졌다면 통째로 올리는 것이 단순하고 싸다.
+         */
+        static constexpr uint32 kMaxRunCount = 256;
+
         uint32 _start{ 0 };
         uint32 _count{ 0 };
 
