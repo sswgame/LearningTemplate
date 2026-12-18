@@ -425,8 +425,6 @@
     "Source/Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/World/Land/AreaGraph.h": {"try-out": 1},
     "Source/Game/Samples/Hub/HubPawnReplicationComponent.h": {"try-out": 1},
-    "Source/Game/Samples/Hub/Online/Dev/HubOnlineDevCommands.cpp": {"try-out": 1},
-    "Source/Game/Samples/Hub/Online/Dev/OnlinePeopleWatches.cpp": {"try-out": 1},
     "Source/Game/Samples/Hub/Online/HubOnlineFlow.h": {"failing-require": 1},
     "Source/Game/Samples/Hub/Shooter3D/ShooterAvatarComponent.h": {"mutable-query": 1},
     "Source/Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h": {"try-out": 1},

@@ -1,30 +1,35 @@
 /**
  * @file HubDevCommands.cpp
- * @brief 허브 월드(`HubSimulationComponent`)와 카드 탁자(`HubCardTableComponent`)의 개발 명령(`hub.*`)과 감시 값(`Hub.*`)입니다. `Dev/` 라 배포 구성은 짓지 않는다.
+ * @brief 허브 월드(`HubSimulationComponent`)와 카드 탁자(`HubCardTableComponent`)의 개발 명령(`hub.*`) · 감시 값(`Hub.*`)과 자동 플레이 스위치(`gv_hubAutoPlay`)입니다. `Dev/` 라 배포 구성은 짓지 않는다.
  */
 #include "pch.h"
 
+#include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Config/GameAutoplay.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
-#include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Samples/Hub/HubCardTableComponent.h"
 #include "Game/Samples/Hub/HubSimulationComponent.h"
 
 namespace sw
 {
+    // 자동 플레이 스위치다. 디렉터는 이 줄을 모르고 `GameModeComponent::isAutoPlayOn` 이 런타임 칸 `IGameAutoplayQuery` 로 읽는다(배포본은 씬 데이터 `_bAutoPlay` 뿐이다).
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_hubAutoPlay, 0, "Hub: 지금 씬의 디렉터가 자동 플레이한다 - 서부극은 기수를 가장 가까운 말에 태운다 (1=켜기)" );
+    SW_GAME_AUTOPLAY( gv_hubAutoPlay, "Hub", "The active scene's game mode plays by itself (the western rider mounts the nearest horse)" );
+
     namespace
     {
         /** @brief 개발 명령과 감시 값입니다. 허브 컴포넌트는 활성 씬에서 찾습니다. */
@@ -36,9 +41,7 @@ namespace sw
             /** @brief 활성 씬의 연결된 허브 컴포넌트입니다. 없으면 nullptr 이고 부르는 쪽이 `kNoHubReply` 로 답한다. */
             [[nodiscard]] static HubSimulationComponent* findHub()
             {
-                const SceneSubsystem* const pScenes  = game::findSubsystem<SceneSubsystem>();
-                const Scene* const          pScene   = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
-                GameObjectManager* const    pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                GameObjectManager* const pManager = engine::findActiveObjectManager();
                 // 연결된 허브 클라이언트는 씬에 하나다 — 둘이면 오류로 명령을 보내지 않는다(등록 순서로 고르지 않는다).
                 return pManager != nullptr ? pManager->getComponentRegistry().findUnique<HubSimulationComponent>( []( const HubSimulationComponent& hub )
                 { return hub.getClient().isActive(); } )
@@ -135,9 +138,7 @@ namespace sw
         {
             [[nodiscard]] static HubCardTableComponent* findTable()
             {
-                const SceneSubsystem* const pScenes  = game::findSubsystem<SceneSubsystem>();
-                const Scene* const          pScene   = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
-                GameObjectManager* const    pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                GameObjectManager* const pManager = engine::findActiveObjectManager();
                 return pManager != nullptr ? HubCardTableComponent::findClientTable( *pManager ) : nullptr;
             }
 

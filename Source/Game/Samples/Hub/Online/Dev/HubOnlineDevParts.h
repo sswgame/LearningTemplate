@@ -1,0 +1,42 @@
+/**
+ * @file HubOnlineDevParts.h
+ * @brief 허브 온라인 개발 명령 · 감시 값(`hub.online.*` · `Hub.*`)이 함께 쓰는 세션 · 흐름 찾기입니다. `Dev/` 라 배포 구성은 짓지 않는다.
+ * @details 클라이언트 명령 둘(`HubOnlineDevCommands.cpp` · `OnlinePeopleWatches.cpp`)과 서버 명령(`Server/Dev/OnlineSelfMailDevCommands.cpp`)이 include 한다.
+ */
+#pragma once
+#include "Core/Base/TypeAliases.h"
+
+#include "Dev/Engine/Automation/AutomationComponentWatch.h"
+
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
+#include "Game/Samples/Hub/Online/HubOnlineFlow.h"
+
+namespace sw
+{
+    /** @brief 게임 범위의 온라인 세션과 허브 흐름을 찾는 개발 도우미입니다. */
+    struct HubOnlineDevParts
+    {
+        /** @brief 세션 · 흐름이 없을 때의 명령 답입니다. */
+        static constexpr const utf8* kNoGameReply = "hub.online: no Hub game instance";
+
+        /** @brief 게임 범위의 세션과 흐름입니다. 하나라도 없으면 false 이고 부르는 쪽이 `kNoGameReply` 로 답한다. */
+        [[nodiscard]] static bool tryFindParts( OnlineSessionSubsystem*& pOutSession, HubOnlineFlow*& pOutFlow )
+        {
+            pOutSession = game::findSubsystem<OnlineSessionSubsystem>();
+            pOutFlow    = game::findSubsystem<HubOnlineFlow>();
+            return pOutSession != nullptr && pOutFlow != nullptr;
+        }
+
+        /** @brief 흐름의 인자 없는 const 게터(수 · 열거) @p TGetter 를 읽는 감시 값입니다(`SW_AUTOMATION_WATCH`). 흐름이 없으면 값이 없다. */
+        template <auto TGetter>
+        [[nodiscard]] static bool readFlowGetter( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        {
+            const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+            if ( pFlow == nullptr )
+                return false;
+            AutomationComponentWatch::write( ( pFlow->*TGetter )(), outValue );
+            return true;
+        }
+    };
+} // namespace sw

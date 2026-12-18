@@ -26,6 +26,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
+#include "Game/Samples/Hub/Online/Dev/HubOnlineDevParts.h"
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
 
 namespace sw
@@ -127,10 +128,10 @@ namespace sw
                 int32 amount = 0;
                 if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, MathUtil::kMaxInt32, amount ) == false )
                     return DevCommandFailure::invalidArguments();
-                OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                HubOnlineFlow* const          pFlow    = game::findSubsystem<HubOnlineFlow>();
-                if ( pSession == nullptr || pFlow == nullptr )
-                    return DevCommandFailure::make( "hub.online: no Hub game instance" );
+                OnlineSessionSubsystem* pSession = nullptr;
+                HubOnlineFlow*          pFlow    = nullptr;
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
                 const string& currency = pSession->getGameSettings()._onlineSoftCurrency;
                 if ( HubOnlineFlow::requireSetting( currency, "onlineSoftCurrency" ) == false )
                     return DevCommandFailure::make( "hub.online.sendmail: the game setting onlineSoftCurrency is empty" );

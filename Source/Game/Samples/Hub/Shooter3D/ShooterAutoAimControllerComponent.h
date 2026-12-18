@@ -53,6 +53,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
+        static constexpr float32 kDefaultChestHeight = 0.55f; ///< `_chestHeight` 의 기본값. 치트 `cheat.shooter.aim enemy` 도 이 높이를 겨눈다
+
         ShooterAutoAimControllerComponent();
         ~ShooterAutoAimControllerComponent() override = default;
 
@@ -67,7 +69,7 @@ namespace sw
         PROPERTY( Category = "Auto Play", DisplayName = "Aim Tolerance", Tooltip = "Fires when the aim is off by less than this (blackboard AimTolerance, radians)", Min = 0.0 )
         Radians _aimTolerance{ Radians::fromDegrees( 3.0f ) };
         PROPERTY( Category = "Auto Play", DisplayName = "Chest Height", Tooltip = "Fraction of the enemy's height aimed at", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _chestHeight{ 0.55f };
+        float32 _chestHeight{ kDefaultChestHeight };
         PROPERTY( Category = "Auto Play", DisplayName = "Circle Tangent", Tooltip = "Sideways part of the circling move, multiplied by the position", Min = 0.0 )
         float32 _circleTangent{ 0.08f };
         PROPERTY( Category = "Auto Play", DisplayName = "Circle Inward", Tooltip = "Part of the circling move that pulls toward the centre, multiplied by the position", Min = 0.0 )

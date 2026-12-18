@@ -14,9 +14,7 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
-#include "Game/Samples/Hub/Online/HubOnlineFlow.h"
+#include "Game/Samples/Hub/Online/Dev/HubOnlineDevParts.h"
 
 namespace sw
 {
@@ -24,21 +22,12 @@ namespace sw
     {
         struct OnlinePeopleInternal
         {
-            static constexpr const utf8* kNoGameReply = "hub.online: no Hub game instance";
-
-            [[nodiscard]] static bool findParts( OnlineSessionSubsystem*& pOutSession, HubOnlineFlow*& pOutFlow )
-            {
-                pOutSession = game::findSubsystem<OnlineSessionSubsystem>();
-                pOutFlow    = game::findSubsystem<HubOnlineFlow>();
-                return pOutSession != nullptr && pOutFlow != nullptr;
-            }
-
             static DevCommandResult runFriend( const vector<string>& listArgument )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( findParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( kNoGameReply );
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
                 if ( listArgument[0] == "request" && listArgument.size() == 2 )
                 {
                     pFlow->requestFriend( *pSession, listArgument[1] );
@@ -64,8 +53,8 @@ namespace sw
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( findParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( kNoGameReply );
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
                 TradeClient&  trade   = pSession->get<TradeClient>();
                 const uint64  tradeID = trade.getSnapshot()._tradeID;
                 const string& verb    = listArgument[0];
@@ -115,7 +104,7 @@ namespace sw
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( findParts( pSession, pFlow ) == false )
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
                     return false;
                 outValue = static_cast<float64>( read( *pSession, *pFlow ) );
                 return true;
@@ -125,18 +114,6 @@ namespace sw
             {
                 return tryGetFlow( outValue, []( OnlineSessionSubsystem& /*session*/, HubOnlineFlow& flow )
                 { return flow.getFriends().getEntries().size(); } );
-            }
-
-            [[nodiscard]] static bool tryGetRefusedCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return tryGetFlow( outValue, []( OnlineSessionSubsystem& /*session*/, HubOnlineFlow& flow )
-                { return flow.getPeopleRefusedCount(); } );
-            }
-
-            [[nodiscard]] static bool tryGetTradeSettledCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return tryGetFlow( outValue, []( OnlineSessionSubsystem& /*session*/, HubOnlineFlow& flow )
-                { return flow.getTradeSettledCount(); } );
             }
 
             [[nodiscard]] static bool tryGetFriendPendingCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -150,7 +127,7 @@ namespace sw
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( findParts( pSession, pFlow ) == false )
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
                     return false;
                 const TradeSnapshot&  snapshot  = pSession->get<TradeClient>().getSnapshot();
                 const optional<int32> sideIndex = snapshot.findSideIndex( pSession->get<AccountClient>().getIdentity()._accountID );
@@ -219,6 +196,6 @@ namespace sw
     SW_AUTOMATION_WATCH( hubTradeLockedCount, "Hub.TradeLockedCount", "Sides of the trade that locked their offer (0 to 2)", &OnlinePeopleInternal::tryGetTradeLockedCount, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubTradeState, "Hub.TradeState", "State of the last trade the server sent (none, Invited, Open, Settled, Failed, Cancelled)", &OnlinePeopleInternal::tryGetTradeState, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubTradeRefusal, "Hub.TradeRefusal", "Result of the last refused trade call: a TradeResult name or an OnlineError name (Ok before one)", &OnlinePeopleInternal::tryGetTradeRefusal, false, false, Simulation );
-    SW_AUTOMATION_WATCH( hubPeopleRefusedCount, "Hub.PeopleRefusedCount", "Friend requests and trade calls the server refused", &OnlinePeopleInternal::tryGetRefusedCount, Simulation );
-    SW_AUTOMATION_WATCH( hubTradeSettledCount, "Hub.TradeSettledCount", "Trades the server has settled for this player", &OnlinePeopleInternal::tryGetTradeSettledCount, Simulation );
+    SW_AUTOMATION_WATCH( hubPeopleRefusedCount, "Hub.PeopleRefusedCount", "Friend requests and trade calls the server refused", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getPeopleRefusedCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubTradeSettledCount, "Hub.TradeSettledCount", "Trades the server has settled for this player", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getTradeSettledCount>, Simulation );
 } // namespace sw

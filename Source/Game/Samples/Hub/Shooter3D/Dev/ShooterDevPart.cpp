@@ -21,7 +21,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
@@ -82,9 +81,7 @@ namespace sw
 
             void update( GameSeconds deltaTime ) override
             {
-                SceneSubsystem* const    pSceneManager = game::findSubsystem<SceneSubsystem>();
-                Scene* const             pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
-                GameObjectManager* const pManager      = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
                 if ( gv_shooterMotionTrace.get().empty() )

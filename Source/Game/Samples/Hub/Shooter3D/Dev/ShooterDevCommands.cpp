@@ -48,6 +48,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterAutoAimControllerComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterAvatarComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEffectComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
@@ -67,8 +68,7 @@ namespace sw
             /** @brief 활성 씬의 슈터 플레이어를 모읍니다. 씬이 없거나 하나도 없으면 그 까닭(문장이 명령 답이다)입니다. */
             [[nodiscard]] static expected<vector<ShooterPlayerComponent*>> collectPlayers()
             {
-                SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
-                GameObjectManager*    pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
+                GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "cheat: no active scene" } );
                 vector<ShooterPlayerComponent*> listPlayer;
@@ -187,8 +187,7 @@ namespace sw
                 return DevCommandFailure::make( "cheat.shooter.face: no other player in sight" );
             }
 
-            static constexpr float32 kFaceHeight = 0.9f;  ///< 겨누는 높이(몸 가운데, m) — 반동이 위로 튀어도 몸 안에 남는다
-            static constexpr float32 kChestRatio = 0.55f; ///< 적을 겨누는 높이(키에 곱한다 — 자동 조준 `_chestHeight` 와 같은 값)
+            static constexpr float32 kFaceHeight = 0.9f; ///< 겨누는 높이(몸 가운데, m) — 반동이 위로 튀어도 몸 안에 남는다
 
             /**
              * @brief `cheat.shooter.aim <object|enemy> [height]` — 슈터 플레이어를 이름 붙은 오브젝트의 자리(주 씬 컴포넌트, 위로 height m)로, `enemy` 면 가장 가까운 적의 가슴으로 돌립니다.
@@ -221,7 +220,7 @@ namespace sw
                         float32 best = MathUtil::kMaxFloat;
                         for ( const ShooterEnemyView& view : pGameMode->getEnemyViews() )
                         {
-                            const float3  chest    = view._position._value + float3{ 0.0f, view._height * kChestRatio + height, 0.0f };
+                            const float3  chest    = view._position._value + float3{ 0.0f, view._height * ShooterAutoAimControllerComponent::kDefaultChestHeight + height, 0.0f };
                             const float32 distance = float3::getDistance( eye, chest );
                             if ( distance < best )
                             {
@@ -296,7 +295,7 @@ namespace sw
                 float32      best = MathUtil::kMaxFloat;
                 for ( const ShooterEnemyView& view : pGameMode->getEnemyViews() )
                 {
-                    best = MathUtil::min( best, float3::getDistance( eye, view._position._value + float3{ 0.0f, view._height * ShooterDevCommandsInternal::kChestRatio, 0.0f } ) );
+                    best = MathUtil::min( best, float3::getDistance( eye, view._position._value + float3{ 0.0f, view._height * ShooterAutoAimControllerComponent::kDefaultChestHeight, 0.0f } ) );
                 }
                 outValue = static_cast<float64>( best );
                 return true;
