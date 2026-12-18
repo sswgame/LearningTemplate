@@ -129,11 +129,8 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the account client could not be registered (method range already taken)" } );
             _bServiceRegistered = SW_TRUE;
         }
-        OnlineServiceClientDesc settings{ security, OnlineRetryPolicy::none() }; // 막는 개발 도구다 — 시한 안의 실패를 바로 보인다
-        settings._transportSettings._ioThreadCount = 0;                          // `poll` 의 `update` 가 전송을 돌린다
-        settings._serverAddress                    = *loginAddress;
-        settings._gameBuild                        = request._gameBuild;
-        expected<void> result                      = _client.initialize( &transport, settings );
+        // 막는 개발 도구다 — 시한 안의 실패를 바로 보이고, `poll` 의 `update` 가 전송을 돌린다
+        expected<void> result = _client.initialize( &transport, OnlineServiceClientDesc::makeTool( security, *loginAddress, request._gameBuild ) );
         if ( result.has_value() == false )
             return result;
         _loginName   = std::move( request._loginName );

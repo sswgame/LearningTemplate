@@ -68,11 +68,8 @@ namespace sw::editor
             return unexpected( tlsContext.error() );
         }
         _tlsContext = std::move( *tlsContext );
-        OnlineServiceClientDesc settings{ OnlineClientSecurity::tls( *_tlsContext ), OnlineRetryPolicy::none() }; // 운영 도구 — 사람이 오류를 보고 다시 한다
-        settings._transportSettings._ioThreadCount = 0;                                                           // 에디터 프레임의 update 가 전송을 돌린다
-        settings._serverAddress                    = serverAddress;
-        settings._gameBuild                        = string( gameBuild );
-        expected<void> started                     = _client.initialize( _pTransport.get(), settings );
+        // 에디터 프레임의 update 가 전송을 돌린다
+        expected<void> started = _client.initialize( _pTransport.get(), OnlineServiceClientDesc::makeTool( OnlineClientSecurity::tls( *_tlsContext ), serverAddress, gameBuild ) );
         if ( started.has_value() == false )
         {
             _state = AdminToolConnectionState::Failed;

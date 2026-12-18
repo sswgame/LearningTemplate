@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/WallClock.h"
 
@@ -77,32 +78,26 @@ namespace sw::editor
 
     void AdminToolPanel::drawContent()
     {
-        if ( AdminToolSubsystem* pConnectionSession = AdminToolSubsystem::find() )
-            pConnectionSession->updateConnection();
-        drawProviderBar();
-        ImGui::Separator();
-        drawAccountSection();
-        drawAdjustSection();
-        drawSanctionSection();
-        drawAuditSection();
-        drawReportSection();
-        drawDirectorySection();
-        drawLiveEventSection();
-
-        const AdminToolSubsystem* pSession = AdminToolSubsystem::find();
-        if ( pSession == nullptr )
-            return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
-        const AdminToolSubsystem& session = *pSession;
-        ImGui::Separator();
-        EditorWidgets::drawPanelStatus( session.getStatusLine().empty() ? "Ready" : session.getStatusLine().c_str() );
-    }
-
-    void AdminToolPanel::drawProviderBar()
-    {
         AdminToolSubsystem* pSession = AdminToolSubsystem::find();
         if ( pSession == nullptr )
             return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
         AdminToolSubsystem& session = *pSession;
+        session.updateConnection();
+        drawProviderBar( session );
+        ImGui::Separator();
+        drawAccountSection( session );
+        drawAdjustSection( session );
+        drawSanctionSection( session );
+        drawAuditSection( session );
+        drawReportSection( session );
+        drawDirectorySection( session );
+        drawLiveEventSection( session );
+        ImGui::Separator();
+        EditorWidgets::drawPanelStatus( session.getStatusLine().empty() ? "Ready" : session.getStatusLine().c_str() );
+    }
+
+    void AdminToolPanel::drawProviderBar( AdminToolSubsystem& session )
+    {
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "Provider", TextArgumentList().addText( "providerName", session.getProvider().getProviderName() ) ).c_str() );
         if ( session.getProvider().isLive() == false )
         {
@@ -146,12 +141,8 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", login.getFailureText().c_str() ); // 서버가 거절한 로그인 — 서버가 준 이유 글을 그대로 보인다
     }
 
-    void AdminToolPanel::drawAccountSection()
+    void AdminToolPanel::drawAccountSection( AdminToolSubsystem& session )
     {
-        AdminToolSubsystem* pSession = AdminToolSubsystem::find();
-        if ( pSession == nullptr )
-            return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
-        AdminToolSubsystem& session = *pSession;
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Account" ) );
 
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "AccountIdHex" ), "Account id (hex)" ), _accountText, EditorWidth::columns( AdminToolPanelInternal::kShortFieldColumns ) );
@@ -189,21 +180,17 @@ namespace sw::editor
             }
         }
 
-        for ( int32 kindIndex = 0; kindIndex < static_cast<int32>( ServiceSanctionKind::Count ); ++kindIndex )
+        for ( const ServiceSanctionKind kind : EnumRange<ServiceSanctionKind>{} )
         {
-            const string state = AdminToolSubsystem::formatSanction( lookup._sanction._arrUntil[static_cast<ServiceSanctionKind>( kindIndex )], WallClock::nowUnixMilliseconds() );
-            ImGui::Text( "%s: %s", getEnumName( static_cast<ServiceSanctionKind>( kindIndex ) ), state.c_str() );
-            if ( kindIndex + 1 < static_cast<int32>( ServiceSanctionKind::Count ) )
+            if ( kind != ServiceSanctionKind{} )
                 ImGui::SameLine();
+            const string state = AdminToolSubsystem::formatSanction( lookup._sanction._arrUntil[kind], WallClock::nowUnixMilliseconds() );
+            ImGui::Text( "%s: %s", getEnumName( kind ), state.c_str() );
         }
     }
 
-    void AdminToolPanel::drawAdjustSection()
+    void AdminToolPanel::drawAdjustSection( AdminToolSubsystem& session )
     {
-        AdminToolSubsystem* pSession = AdminToolSubsystem::find();
-        if ( pSession == nullptr )
-            return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
-        AdminToolSubsystem& session = *pSession;
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "GrantRevoke" ) );
 
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "AssetId" ), "Asset id" ), _assetText, EditorWidth::columns( AdminToolPanelInternal::kShortFieldColumns ) );
@@ -229,19 +216,14 @@ namespace sw::editor
         }
     }
 
-    void AdminToolPanel::drawSanctionSection()
+    void AdminToolPanel::drawSanctionSection( AdminToolSubsystem& session )
     {
-        AdminToolSubsystem* pSession = AdminToolSubsystem::find();
-        if ( pSession == nullptr )
-            return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
-        AdminToolSubsystem& session = *pSession;
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Sanction" ) );
 
-        constexpr ServiceSanctionKind kArrKind[] = { ServiceSanctionKind::ChatMute, ServiceSanctionKind::Suspend, ServiceSanctionKind::Ban };
         EditorChrome::setNextItemWidthColumns( 21.0f );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Kind" ), "Kind" ), getEnumName( _sanctionKind ) ) )
         {
-            for ( const ServiceSanctionKind kind : kArrKind )
+            for ( const ServiceSanctionKind kind : EnumRange<ServiceSanctionKind>{} )
             {
                 if ( EditorWidgets::drawSelectable( { getEnumName( kind ), kind == _sanctionKind } ) )
                     _sanctionKind = kind;
@@ -270,12 +252,8 @@ namespace sw::editor
         }
     }
 
-    void AdminToolPanel::drawAuditSection()
+    void AdminToolPanel::drawAuditSection( AdminToolSubsystem& session )
     {
-        AdminToolSubsystem* pSession = AdminToolSubsystem::find();
-        if ( pSession == nullptr )
-            return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
-        AdminToolSubsystem& session = *pSession;
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "AuditLog" ) );
 
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "SubjectPrefix" ), "Subject prefix" ), _auditSubjectText, EditorWidth::columns( AdminToolPanelInternal::kMediumFieldColumns ) );
@@ -305,12 +283,8 @@ namespace sw::editor
         }
     }
 
-    void AdminToolPanel::drawReportSection()
+    void AdminToolPanel::drawReportSection( AdminToolSubsystem& session )
     {
-        AdminToolSubsystem* pSession = AdminToolSubsystem::find();
-        if ( pSession == nullptr )
-            return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
-        AdminToolSubsystem& session = *pSession;
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Reports" ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "OpenReports" ) } ) )
             session.requestReports( true );
@@ -363,12 +337,8 @@ namespace sw::editor
             session.requestResolveReport( resolveKey, resolveStatus, _memoText );
     }
 
-    void AdminToolPanel::drawDirectorySection()
+    void AdminToolPanel::drawDirectorySection( AdminToolSubsystem& session )
     {
-        AdminToolSubsystem* pSession = AdminToolSubsystem::find();
-        if ( pSession == nullptr )
-            return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
-        AdminToolSubsystem& session = *pSession;
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "MaintenanceAnnouncement" ) );
 
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ScopeAllOrServerKind" ), "Scope (all or server kind)" ), _scopeText, EditorWidth::columns( AdminToolPanelInternal::kShortFieldColumns ) );
@@ -408,12 +378,8 @@ namespace sw::editor
         }
     }
 
-    void AdminToolPanel::drawLiveEventSection()
+    void AdminToolPanel::drawLiveEventSection( AdminToolSubsystem& session )
     {
-        AdminToolSubsystem* pSession = AdminToolSubsystem::find();
-        if ( pSession == nullptr )
-            return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
-        AdminToolSubsystem& session = *pSession;
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "LiveEvents" ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ListLiveEvents" ) } ) )
             session.requestLiveEvents();

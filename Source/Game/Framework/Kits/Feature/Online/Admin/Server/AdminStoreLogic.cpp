@@ -465,7 +465,7 @@ namespace sw
             static bool isWellFormed( const AdminCommand& command )
             {
                 const AdminRequest& request = command._request;
-                if ( AdminMethod::isMutating( command._method ) == false )
+                if ( AdminProtocol::Table::needsIdempotencyKey( command._method ) == false )
                     return true;
                 const bool bKeyOk  = ( command._keyHigh | command._keyLow ) != 0;
                 const bool bMemoOk = request._memo.empty() == false && request._memo.size() <= static_cast<size_t>( AdminProtocol::kMaxMemoSize );

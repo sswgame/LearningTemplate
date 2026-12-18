@@ -259,11 +259,6 @@ namespace sw
         using SetLiveEvent       = Method<MethodName::SetLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;       ///< `_eventJSON` 정의 하나를 올리거나 덮어쓴다
         using RemoveLiveEvent    = Method<MethodName::RemoveLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;    ///< 이벤트 `_eventID` 를 지운다
 
-        /** @brief 상태를 바꾸는 명령이면 true 입니다. 이 경우 멱등 키와 메모가 필수입니다. 멱등 키는 서술자의 호출 규칙과 같습니다. */
-        static constexpr bool isMutating( uint16 method )
-        {
-            return method != LookupAccount::kID && method != ListAudit::kID && method != ListReports::kID && method != ListLiveEvents::kID;
-        }
         /** @brief 서버 디렉터리 키트(`IServerDirectoryControl`)가 효과를 쓰는 명령이면 true 입니다. GM 키트는 등급만 확인하고 넘깁니다. */
         static constexpr bool isDirectoryMethod( uint16 method )
         {

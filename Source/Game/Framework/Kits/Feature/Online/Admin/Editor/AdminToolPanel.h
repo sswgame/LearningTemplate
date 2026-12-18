@@ -14,6 +14,8 @@
 
 namespace sw::editor
 {
+    class AdminToolSubsystem;
+
     /**
      * @class AdminToolPanel
      * @brief GM 도구 패널입니다. 입력 칸의 값만 들고 있고 결과는 세션에서 읽어 그립니다.
@@ -34,14 +36,15 @@ namespace sw::editor
         void        drawContent() override;
 
     private:
-        void drawProviderBar();
-        void drawAccountSection();
-        void drawAdjustSection();
-        void drawSanctionSection();
-        void drawAuditSection();
-        void drawReportSection();
-        void drawDirectorySection();
-        void drawLiveEventSection();
+        // 세션은 `drawContent` 가 한 번 찾아 넘긴다
+        void drawProviderBar( AdminToolSubsystem& session );
+        void drawAccountSection( AdminToolSubsystem& session );
+        void drawAdjustSection( AdminToolSubsystem& session );
+        void drawSanctionSection( AdminToolSubsystem& session );
+        void drawAuditSection( AdminToolSubsystem& session );
+        void drawReportSection( AdminToolSubsystem& session );
+        void drawDirectorySection( AdminToolSubsystem& session );
+        void drawLiveEventSection( AdminToolSubsystem& session );
 
     private:
         string              _gmAddressText;

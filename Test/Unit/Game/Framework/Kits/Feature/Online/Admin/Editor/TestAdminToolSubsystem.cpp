@@ -335,10 +335,10 @@ SW_TEST_CASE( AdminToolSubsystemTest, MethodNames )
     SW_EXPECT_EQUAL( string( "AdjustAsset" ), string( AdminToolSubsystem::getMethodName( AdminMethod::AdjustAsset::kID ) ) );
     SW_EXPECT_EQUAL( string( "SetSanction" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SetSanction::kID ) ) );
     SW_EXPECT_EQUAL( string( "ListAudit" ), string( AdminToolSubsystem::getMethodName( AdminMethod::ListAudit::kID ) ) );
-    SW_EXPECT_EQUAL( string( "Report" ), string( AdminToolSubsystem::getMethodName( AdminMethod::ResolveReport::kID ) ) );
-    SW_EXPECT_EQUAL( string( "ServerDirectory" ), string( AdminToolSubsystem::getMethodName( AdminMethod::PostAnnouncement::kID ) ) );
-    SW_EXPECT_EQUAL( string( "LiveEvent" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SetLiveEvent::kID ) ) );
-    SW_EXPECT_EQUAL( string( "Command" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SendMail::kID ) ) );
+    SW_EXPECT_EQUAL( string( "ResolveReport" ), string( AdminToolSubsystem::getMethodName( AdminMethod::ResolveReport::kID ) ) ); // 이름은 메서드 열거자 그대로다
+    SW_EXPECT_EQUAL( string( "PostAnnouncement" ), string( AdminToolSubsystem::getMethodName( AdminMethod::PostAnnouncement::kID ) ) );
+    SW_EXPECT_EQUAL( string( "SendMail" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SendMail::kID ) ) );
+    SW_EXPECT_EQUAL( string( "Unknown" ), string( AdminToolSubsystem::getMethodName( 0 ) ) );
 }
 
 SW_TEST_FILE_END()

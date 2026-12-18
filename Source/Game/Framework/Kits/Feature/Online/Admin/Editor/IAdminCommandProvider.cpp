@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw::editor
 {
@@ -40,7 +41,7 @@ namespace sw::editor
             static string makeAccountSubject( AccountID accountID )
             {
                 StringBuilder<constant::buffer::kMax64> text;
-                text.appendFormat( "acct.%#/admin", Fmt( accountID, Format( 16, Format::Padding::Zero ).hex() ) );
+                text.appendFormat( "acct.%#/admin", ServiceKeyUtil::makeHex64( accountID ) );
                 return string( text.view() );
             }
 
@@ -118,21 +119,16 @@ namespace sw::editor
 
     void FakeAdminProvider::sendCommand( uint16 method, const AdminRequest& request, const NetIdempotencyKey& key, AdminClient::ReplyDelegate onReply )
     {
-        const bool              bMutating = AdminMethod::isMutating( method );
+        const bool              bMutating = AdminProtocol::Table::needsIdempotencyKey( method );
         const NetIdempotencyKey usedKey   = bMutating && key.isValid() == false ? NetIdempotencyKey::create() : key;
         AdminReply              reply;
-        if ( bMutating )
+        const RecordedReply*    pRecorded = bMutating ? VectorUtil::findBy<&RecordedReply::_key>( _listRecorded, usedKey ) : nullptr;
+        if ( pRecorded != nullptr )
         {
-            for ( const RecordedReply& recorded : _listRecorded )
-            {
-                if ( recorded._key == usedKey )
-                {
-                    reply            = recorded._reply;
-                    reply._bReplayed = SW_TRUE;
-                    AdminCommandProviderInternal::deliver( onReply, method, usedKey, 0, reply );
-                    return;
-                }
-            }
+            reply            = pRecorded->_reply;
+            reply._bReplayed = SW_TRUE;
+            AdminCommandProviderInternal::deliver( onReply, method, usedKey, 0, reply );
+            return;
         }
 
         const AdminServiceResult result = execute( method, request, reply );
@@ -153,7 +149,7 @@ namespace sw::editor
         const AdminRole required = AdminProtocol::getRequiredRole( method, request._sanctionKind );
         if ( AdminCommandProviderInternal::isRoleAtLeast( _actingRole, required ) == false )
             return AdminServiceResult::fail( OnlineError::kForbidden );
-        if ( AdminMethod::isMutating( method ) )
+        if ( AdminProtocol::Table::needsIdempotencyKey( method ) ) // 상태를 바꾸는 명령은 메모(처리 근거)가 필수다
         {
             const bool bMemoValid = request._memo.empty() == false && static_cast<int32>( request._memo.size() ) <= AdminProtocol::kMaxMemoSize;
             if ( bMemoValid == false )

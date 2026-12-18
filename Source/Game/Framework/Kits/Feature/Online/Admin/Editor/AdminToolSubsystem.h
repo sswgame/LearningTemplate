@@ -35,9 +35,8 @@ namespace sw::editor
         /** @brief 끝 시각이 없는 값입니다(제재 없음 · 끝 없는 기간). */
         static constexpr UnixMilliseconds kNoEnd{};
 
-        /** @brief 계정 id 칸의 진법과 자릿수입니다(64 비트 id 의 16 진 글). */
-        static constexpr int32 kHexBase            = 16;
-        static constexpr int32 kAccountIDHexDigits = 16;
+        /** @brief 계정 id 칸의 진법입니다(64 비트 id 의 16 진 글). */
+        static constexpr int32 kHexBase = 16;
 
         const utf8* getSubsystemName() const override { return kSubsystemName; }
         void        resetToFreshEditor() override;
@@ -148,13 +147,12 @@ namespace sw::editor
             Result,  ///< GM 이 낸 명령. 상태 줄 · 결과 칸에 적는다(`onReply`)
             Refresh, ///< 명령 뒤의 새로 고침. 결과 칸과 상태 줄을 덮지 않는다(`onRefreshReply`)
         };
-        /** @brief 보낼 명령 하나입니다. */
+        /** @brief 보낼 명령 하나입니다. 멱등 키는 넘기지 않는다 — 상태를 바꾸는 명령의 새 키는 제공자(클라이언트 `call` · 메모리 제공자)가 만든다(도구는 다시 보내지 않는다). */
         struct AdminSendDesc
         {
-            uint16            _method{ 0 };
-            AdminRequest      _request{};
-            NetIdempotencyKey _key{}; ///< 상태를 바꾸는 명령만 새 키(`NetIdempotencyKey::create`), 읽기 · 새로 고침은 빈 키
-            ReplyRoute        _route{ ReplyRoute::Result };
+            uint16       _method{ 0 };
+            AdminRequest _request{};
+            ReplyRoute   _route{ ReplyRoute::Result };
         };
 
         /** @brief 계정을 정한 연결을 엽니다(`connectWithLogin` 만 부른다 — 로그인 없는 연결 길을 두지 않는다). */

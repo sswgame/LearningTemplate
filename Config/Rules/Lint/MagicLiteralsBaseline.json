@@ -501,7 +501,6 @@
     "Source/Game/Framework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.cpp": {"integer": 2},
     "Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp": {"float": 11, "integer": 1},
     "Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSelfTests.cpp": {"integer": 6},
-    "Source/Game/Framework/Kits/Feature/Online/Admin/Editor/IAdminCommandProvider.cpp": {"integer": 1},
     "Source/Game/Framework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h": {"integer": 1},
     "Source/Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Steam/SteamReceiptValidator.cpp": {"integer": 12},
     "Source/Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h": {"minus-one": 1},
