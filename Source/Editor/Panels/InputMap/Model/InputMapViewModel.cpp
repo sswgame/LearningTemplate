@@ -34,13 +34,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct InputMapViewModelInternal
-        {
-        };
-    } // namespace
-
     InputMapViewModel::InputMapViewModel( const DocumentEditRecorder& recorder )
         : _pRecorder{ &recorder }
         , _pInputMap{ std::make_unique<InputMap>() }

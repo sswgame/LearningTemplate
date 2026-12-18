@@ -24,10 +24,6 @@
 
 namespace sw
 {
-} // namespace sw
-
-namespace sw
-{
     RHISubsystem::RHISubsystem()
         : _rhi{ nullptr }
         , _initResult{ RHIInitResult::NotStarted }
@@ -108,13 +104,6 @@ namespace sw
     {
         return EngineSubsystemHost::kClient;
     }
-
-    namespace
-    {
-        struct RHISubsystemInternal
-        {
-        };
-    } // namespace
 } // namespace sw
 
 namespace sw

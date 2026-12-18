@@ -16,16 +16,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct WesternHorseInternal
-        {
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     WesternHorse::WesternHorse()
         : _eventBuffer{}
         , _pCatalog{ nullptr }

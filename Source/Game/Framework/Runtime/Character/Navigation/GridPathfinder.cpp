@@ -11,16 +11,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct GridPathfinderInternal
-        {
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     GridPathfinder::GridPathfinder()
         : _listCostSoFar{}
         , _listParent{}

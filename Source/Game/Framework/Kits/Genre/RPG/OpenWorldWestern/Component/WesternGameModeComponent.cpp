@@ -24,13 +24,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct WesternGameModeComponentInternal
-        {
-        };
-    } // namespace
-
     WesternGameModeComponent::WesternGameModeComponent()
         : _outlaw{}
         , _pWesternCatalog{}

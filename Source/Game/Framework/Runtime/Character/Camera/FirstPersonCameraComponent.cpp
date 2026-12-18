@@ -193,13 +193,6 @@ namespace sw
         } );
         return pFound;
     }
-
-    namespace
-    {
-        struct FirstPersonLookInternal
-        {
-        };
-    } // namespace
 } // namespace sw
 
 namespace sw

@@ -15,16 +15,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct ReflectionProbeComponentInternal
-        {
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     ReflectionProbeComponent::ReflectionProbeComponent()
         : _probeData{}
         , _probeDataRevision{ 0 }
