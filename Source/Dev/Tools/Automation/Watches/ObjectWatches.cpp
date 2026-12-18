@@ -11,6 +11,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -49,29 +50,15 @@ namespace sw
             return true;
         }
 
-        /** @brief 감시 값 `Object.X` · `Object.Y` · `Object.Z` 의 몸통입니다. */
-        [[nodiscard]] bool tryGetObjectAxis( const AutomationWatchQuery& query, uint32 axis, AutomationWatchValue& outValue )
+        /** @brief 감시 값 `Object.X` · `Object.Y` · `Object.Z` 입니다(축 0 · 1 · 2). */
+        template <uint32 kAxis>
+        [[nodiscard]] bool tryGetObjectAxis( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             float3 position{};
             if ( tryGetTargetPosition( query, position, outValue ) == false )
                 return false;
-            outValue.setNumber( static_cast<float64>( axis == 0 ? position._x : ( axis == 1 ? position._y : position._z ) ) );
+            outValue.setNumber( static_cast<float64>( kAxis == 0 ? position._x : ( kAxis == 1 ? position._y : position._z ) ) );
             return true;
-        }
-
-        [[nodiscard]] bool tryGetObjectX( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-        {
-            return tryGetObjectAxis( query, 0, outValue );
-        }
-
-        [[nodiscard]] bool tryGetObjectY( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-        {
-            return tryGetObjectAxis( query, 1, outValue );
-        }
-
-        [[nodiscard]] bool tryGetObjectZ( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-        {
-            return tryGetObjectAxis( query, 2, outValue );
         }
 
         /** @brief 감시 값 `Object.Exists` 입니다. 활성 씬에 그 오브젝트가 있으면 1, 없으면 0 입니다. 고를 수 없는 대상(같은 이름 여럿, 틀린 번호 글)은 값이 없습니다. */
@@ -98,14 +85,15 @@ namespace sw
             const GameObject* pTarget = query.findTargetObject( outValue );
             if ( pTarget == nullptr )
                 return false;
-            const size_t dot = query._key.find( '.' );
-            if ( dot == string_view::npos )
+            string_view componentText;
+            string_view propertyText;
+            if ( StringUtil::trySplitOnce( query._key, '.', componentText, propertyText ) == false )
             {
                 outValue.setText( "key must be <ComponentType>.<property>" );
                 return false;
             }
-            const string componentName( query._key.substr( 0, dot ) );
-            const string propertyName( query._key.substr( dot + 1 ) );
+            const string componentName( componentText );
+            const string propertyName( propertyText );
             Component*   pComponent = pTarget->findComponentByTypeName( hashed_string( componentName ) );
             if ( pComponent == nullptr || pComponent->getTypeInfo() == nullptr )
             {
@@ -189,9 +177,9 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( objectX, "Object.X", "World X of the target object (m)", &tryGetObjectX, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( objectY, "Object.Y", "World Y of the target object (m)", &tryGetObjectY, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( objectZ, "Object.Z", "World Z of the target object (m)", &tryGetObjectZ, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectX, "Object.X", "World X of the target object (m)", \& tryGetObjectAxis<0>, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectY, "Object.Y", "World Y of the target object (m)", \& tryGetObjectAxis<1>, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectZ, "Object.Z", "World Z of the target object (m)", \& tryGetObjectAxis<2>, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( objectExists, "Object.Exists", "1 when the active scene has an object named target", &tryGetObjectExists, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( objectProperty, "Object.Property", "Component property of the target object (key = <ComponentType>.<property>; numbers and strings)",
                                &tryGetObjectProperty, true, true, Simulation );

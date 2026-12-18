@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
@@ -208,15 +209,13 @@ namespace sw
 
     string AutomationScratchWorkspace::rebaseIdentities( string_view text, const unordered_map<AssetGUID, AssetGUID>& mapGUID )
     {
-        const auto isWordCharacter = []( utf8 character )
-        { return ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || ( '0' <= character && character <= '9' ); };
         string result;
         result.reserve( text.size() );
         size_t cursor = 0;
         while ( cursor < text.size() )
         {
             size_t end = cursor;
-            while ( end < text.size() && isWordCharacter( text[end] ) )
+            while ( end < text.size() && CharUtil::isAlphaNumeric( text[end] ) )
             {
                 ++end;
             }

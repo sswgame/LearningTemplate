@@ -7,6 +7,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
@@ -26,15 +27,16 @@ namespace sw
                 const PoseModifierComponent* pRig = query.findTargetComponent<PoseModifierComponent>( outValue );
                 if ( pRig == nullptr )
                     return false;
-                const size_t dot       = query._key.find( '.' );
-                const bool   bTwoNames = dot != string_view::npos && dot != 0 && dot + 1 < query._key.size();
+                string_view nodeName;
+                string_view outputName;
+                const bool  bTwoNames = StringUtil::trySplitOnce( query._key, '.', nodeName, outputName ) \&\& nodeName.empty() == false \&\& outputName.empty() == false;
                 if ( bTwoNames == false )
                 {
                     outValue.setText( "key must be '<node>.<output>'" );
                     return false;
                 }
                 float32 value = 0.0f;
-                if ( pRig->getNodeOutputValue( hashed_string( query._key.substr( 0, dot ) ), hashed_string( query._key.substr( dot + 1 ) ), value ) == false )
+                if ( pRig->getNodeOutputValue( hashed_string( nodeName ), hashed_string( outputName ), value ) == false )
                 {
                     outValue.setText( pRig->isRigReady() ? query.describeMissing( "that rig node output" ) : query.describeMissing( "a bound rig" ) );
                     return false;

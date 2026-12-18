@@ -62,7 +62,7 @@ namespace sw
                 }
                 const float4x4               world    = pScene->getWorldMatrix();
                 const float3                 origin   = pScene->getWorldPosition();
-                const float3                 up       = float3::transform( float3{ 0.0f, 1.0f, 0.0f }, world ) - float3::transform( float3{}, world );
+                const float3                 up       = float3::transformVector( float3{ 0.0f, 1.0f, 0.0f }, world );
                 const IPhysicsScene3D* const pPhysics = query._pManager->getSubsystem<ScenePhysicsSubsystem>().findScene3D();
                 if ( pPhysics == nullptr || up.getLengthSquared() <= MathUtil::kEpsilon )
                 {

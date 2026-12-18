@@ -43,11 +43,17 @@ namespace sw
         {
             static constexpr utf8 kNone[] = "none";
 
-            static string describeFocus( const UISubsystem& ui )
+            /** @brief 포커스 위젯입니다(없으면 nullptr). */
+            static const Widget* findFocusedWidget( const UISubsystem\& ui )
             {
-                const UIFocusManager& focus   = ui.getInputRouter().getFocusManager();
-                const WidgetTree*     pTree   = focus.getFocusedTree();
-                const Widget*         pWidget = pTree != nullptr ? pTree->findWidgetByID( focus.getFocusedWidget() ) : nullptr;
+                const UIFocusManager\& focus = ui.getInputRouter().getFocusManager();
+                const WidgetTree*      pTree = focus.getFocusedTree();
+                return pTree != nullptr ? pTree->findWidgetByID( focus.getFocusedWidget() ) : nullptr;
+            }
+
+            static string describeFocus( const UISubsystem\& ui )
+            {
+                const Widget* const pWidget = findFocusedWidget( ui );
                 if ( pWidget == nullptr )
                     return kNone;
                 return pWidget->getName().empty() ? string( "(unnamed)" ) : string( pWidget->getName().c_str() );
@@ -82,14 +88,6 @@ namespace sw
                     return false;
                 outValue.setText( describeActiveScreen( *pUISystem ) );
                 return true;
-            }
-
-            /** @brief 포커스 위젯입니다(없으면 nullptr). */
-            static const Widget* findFocusedWidget( const UISubsystem& ui )
-            {
-                const UIFocusManager& focus = ui.getInputRouter().getFocusManager();
-                const WidgetTree*     pTree = focus.getFocusedTree();
-                return pTree != nullptr ? pTree->findWidgetByID( focus.getFocusedWidget() ) : nullptr;
             }
 
             /** @brief 감시 값 `UI.FocusedWidget` 입니다. 포커스 위젯 이름(조각 안이면 `조각.이름`)이고 없으면 `none` 입니다. */

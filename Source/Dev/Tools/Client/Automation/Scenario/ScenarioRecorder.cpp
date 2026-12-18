@@ -4,6 +4,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
@@ -215,7 +216,7 @@ namespace sw
                 if ( size <= 1 )
                     return 0.0f;
                 const float32 fraction = static_cast<float32>( value ) / static_cast<float32>( size - 1 );
-                return fraction < 0.0f ? 0.0f : ( fraction > 1.0f ? 1.0f : fraction );
+                return MathUtil::saturate( fraction );
             }
 
             /** @brief 슬롯 하나의 누름(@p bPressed) · 뗌 단계를 씁니다. 액션의 단추면 액션 단계로, 글로 못 쓰는 슬롯이면 건너뛴 이벤트로 셉니다. */
@@ -560,13 +561,15 @@ namespace sw
     expected<ScenarioRecordCheckpoint> ScenarioRecorder::readCheckpoint( string_view checkpointText, const GameObjectManager* pManager )
     {
         ScenarioRecordCheckpoint checkpoint;
-        const size_t             firstAt  = checkpointText.find( '@' );
-        const size_t             secondAt = firstAt == string_view::npos ? string_view::npos : checkpointText.find( '@', firstAt + 1 );
-        checkpoint._watch                 = string( StringUtil::trim( checkpointText.substr( 0, firstAt ) ) );
-        if ( firstAt != string_view::npos )
-            checkpoint._target = string( StringUtil::trim( checkpointText.substr( firstAt + 1, secondAt == string_view::npos ? string_view::npos : secondAt - firstAt - 1 ) ) );
-        if ( secondAt != string_view::npos )
-            checkpoint._key = string( StringUtil::trim( checkpointText.substr( secondAt + 1 ) ) );
+        // `감시 값[@대상[@키]]` — 대상 칸은 두 번째 '@' 앞까지다
+        string_view watchText = checkpointText;
+        string_view targetText;
+        string_view keyText;
+        if ( StringUtil::trySplitOnce( checkpointText, '@', watchText, targetText ) )
+            (void)StringUtil::trySplitOnce( targetText, '@', targetText, keyText ); // 두 번째 '@' 가 없으면 대상은 나머지 전부
+        checkpoint._watch                                = string( StringUtil::trim( watchText ) );
+        checkpoint._target                               = string( StringUtil::trim( targetText ) );
+        checkpoint._key                                  = string( StringUtil::trim( keyText ) );
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( checkpoint._watch );
         if ( pRegistration == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "unknown watch", checkpoint._watch } );

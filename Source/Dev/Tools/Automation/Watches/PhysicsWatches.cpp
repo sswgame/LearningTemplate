@@ -160,7 +160,7 @@ namespace sw
                 const SceneComponent* const pSceneComponent = pTarget->getPrimarySceneComponent();
                 const float4x4              world           = pSceneComponent->getWorldMatrix();
                 const float3                origin          = pSceneComponent->getWorldPosition();
-                const float3                ahead           = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, world ) - float3::transform( float3{}, world );
+                const float3                ahead           = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world );
                 PhysicsCastHit3D            hit;
                 const bool                  bHit = ahead.getLength() > 0.0f && pScene->raycast( origin, ahead * ( 1.0f / ahead.getLength() ), kMaxDistance, *filter, hit );
                 outValue.setNumber( bHit ? static_cast<float64>( hit._distance ) : 0.0 );
