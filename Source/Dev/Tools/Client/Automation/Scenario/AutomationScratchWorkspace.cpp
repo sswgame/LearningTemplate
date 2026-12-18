@@ -3,7 +3,6 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
@@ -15,6 +14,7 @@
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Engine/Automation/AutomationScratch.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIndex.h"
@@ -124,15 +124,9 @@ namespace sw
                 const AbsolutePath fixtureRoot = projectRoot.join( kAutomationFixtureFolder );
                 if ( reachesFolder( fixtureRoot, RootInclusion::IncludeRoot ) )
                 {
-                    bool bUpdateGolden        = false;
-                    bool bRecordMissingGolden = false;
-                    if ( engine::isEveryEngineSubsystemBound() )
-                    {
-                        const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
-                        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_UPDATE_GOLDEN, bUpdateGolden );
-                        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD_MISSING_GOLDEN, bRecordMissingGolden );
-                    }
-                    const bool bWritesGolden = bUpdateGolden || bRecordMissingGolden;
+                    // 두 깃발을 함께 줬으면 기록 실행이 아니다 — 그 까닭은 이미지 단언이 알린다(`AutomationGoldenUtil::readWriteMode`).
+                    const expected<test::BaselineWriteMode> writeMode     = AutomationGoldenUtil::readWriteMode();
+                    const bool                              bWritesGolden = writeMode.has_value() && *writeMode != test::BaselineWriteMode::Off;
                     if ( bWritesGolden && target.isUnder( fixtureRoot.join( kAutomationGoldenFolder ), RootInclusion::ExcludeRoot ) )
                         return {};
                     return unexpected( Error{ ErrorKind::Unsupported, "자동화 실행은 골든을 기록할 때(-scenario-update-golden · -scenario-record-missing-golden)만 시나리오 픽스처의 golden/ 아래에 쓴다",

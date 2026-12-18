@@ -189,7 +189,7 @@ namespace sw
     {
         if ( _pVariables != nullptr )
             return _pVariables;
-        return engine::isEveryEngineSubsystemBound() ? &engine::getSubsystem<GlobalVariableManager>() : nullptr;
+        return engine::findSubsystem<GlobalVariableManager>();
     }
 
     DevConsoleReply DevConsole::execute( string_view line ) const

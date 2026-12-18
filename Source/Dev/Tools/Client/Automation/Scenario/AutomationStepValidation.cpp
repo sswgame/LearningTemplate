@@ -157,10 +157,10 @@ namespace sw
         }
 
         // 전역 변수를 가리키는 단계(`Variable`)의 검사 함수가 `name` 을 전역 변수 관리자에 묻는다. 엔진 서비스가 묶이지 않았으면 묻지 못하므로 모르는 것으로 센다.
-        const bool    bNeedsVariable = pRegistration->_reference == AutomationStepReference::GlobalVariable;
-        const string* pVariable      = bNeedsVariable ? step.findAttribute( "name" ) : nullptr;
-        const bool    bUnknownVariable =
-            pVariable != nullptr && ( engine::isEveryEngineSubsystemBound() == false || engine::getSubsystem<GlobalVariableManager>().findVariable( *pVariable ) == nullptr );
+        const bool                   bNeedsVariable   = pRegistration->_reference == AutomationStepReference::GlobalVariable;
+        const string*                pVariable        = bNeedsVariable ? step.findAttribute( "name" ) : nullptr;
+        GlobalVariableManager* const pVariables       = engine::findSubsystem<GlobalVariableManager>();
+        const bool                   bUnknownVariable = pVariable != nullptr && ( pVariables == nullptr || pVariables->findVariable( *pVariable ) == nullptr );
         if ( bUnknownVariable )
         {
             outName = *pVariable;

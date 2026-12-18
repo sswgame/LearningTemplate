@@ -369,7 +369,7 @@ namespace sw
         if ( build._bSucceeded == false )
         {
             // 빌드 실패도 모듈 리로드 실패다 — 옛 이미지로 계속 돈다(집계가 낡음으로 보인다). 이 프로세스가 시작한 빌드만 여기에 온다.
-            if ( HotReloadTrackerSubsystem* const pTracker = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<HotReloadTrackerSubsystem>() : nullptr )
+            if ( HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>() )
                 pTracker->record( HotReloadKind::Module, build._finishedModuleName, ReloadResult::Failed, "the module build failed - the previous image runs" );
             // 실패한 빌드가 다시 쓴 모듈은 반쯤 완성된 집합일 수 있으므로 로드하지 않는다. 파일은 그대로라 다음에 성공한 빌드의 변경과 함께 로드된다.
             for ( auto& [name, pContext] : _mapModule )
@@ -951,7 +951,7 @@ namespace sw
         if ( runCascade( listSubgraphName ) == false )
             return;
         ++_finishedReloadCount;
-        HotReloadTrackerSubsystem* const pTracker = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<HotReloadTrackerSubsystem>() : nullptr;
+        HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
         if ( pTracker == nullptr )
             return;
         const bool bSucceeded = _completedReloadCount > completedBefore;

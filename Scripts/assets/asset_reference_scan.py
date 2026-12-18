@@ -288,11 +288,6 @@ class AssetSet:
         return asset_id in self.set_file or asset_id in self.set_folder
 
 
-def resolves(asset_id: str, assets: AssetSet, config: FieldConfig) -> bool:   # noqa: ARG001 — 부르는 쪽 모양을 C++ `canResolve` 와 맞춘다
-    """있는 파일 · 폴더면 참입니다. 산출물은 `assets` 에 원본 `.meta` 산출물 표의 id 를 넣어 둔다(`make_asset_set`)."""
-    return assets.contains(asset_id)
-
-
 def make_asset_set(list_index: Iterable[str], list_output_id: Iterable[str]) -> AssetSet:
     """인덱스 파일의 에셋 id 와 원본 `.meta` 산출물 표의 산출물 id(`open_index_outputs` 의 요약 열쇠)로 있음 집합을 짓습니다."""
     list_id = [asset_id for path in list_index if (asset_id := find_asset_id(path)) is not None]
@@ -566,7 +561,7 @@ def collect_reference_problems(map_reference: dict[str, list[Reference]], assets
         for reference in list_reference:
             if not is_checked(reference, config) or reference.field in config.list_write_target_field:
                 continue
-            if not resolves(reference.path, assets, config):
+            if not assets.contains(reference.path):
                 list_problem.append(f"{relative_path}:{reference.line}: {reference.field} = '{reference.path}' 가 없습니다")
     return list_problem
 

@@ -153,13 +153,13 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ImportedOutputsResolveOnlyWhenTheyExist 
     assets.addFile( "raw/common/models/kaykit/knight.glb" );
     assets.addFile( "common/models/kaykit/knight.mesh" );
     assets.addFile( "common/models/kaykit/knight/clips/idle.animclip" );
-    SW_EXPECT_TRUE( params.canResolve( "common/models/kaykit/knight.mesh", assets ) );
-    SW_EXPECT_TRUE( params.canResolve( "common/models/kaykit/knight/clips", assets ) ); // 옆 폴더
-    SW_EXPECT_TRUE( params.canResolve( "common/models", assets ) );                               // 콘텐츠 폴더
-    SW_EXPECT_TRUE( params.canResolve( "raw/common/models", assets ) );                           // 원본 폴더
-    SW_EXPECT_FALSE( params.canResolve( "common/models/kaykit/knight/typo.material", assets ) ); // 원본은 있지만 산출물이 없다
-    SW_EXPECT_FALSE( params.canResolve( "common/models/kaykit/knight/knight.skeleton.xml", assets ) );
-    SW_EXPECT_FALSE( params.canResolve( "common/models/kaykit/rogue.mesh", assets ) );
+    SW_EXPECT_TRUE( assets.contains( "common/models/kaykit/knight.mesh" ) );
+    SW_EXPECT_TRUE( assets.contains( "common/models/kaykit/knight/clips" ) ); // 옆 폴더
+    SW_EXPECT_TRUE( assets.contains( "common/models" ) );                               // 콘텐츠 폴더
+    SW_EXPECT_TRUE( assets.contains( "raw/common/models" ) );                           // 원본 폴더
+    SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/knight/typo.material" ) ); // 원본은 있지만 산출물이 없다
+    SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/knight/knight.skeleton.xml" ) );
+    SW_EXPECT_FALSE( assets.contains( "common/models/kaykit/rogue.mesh" ) );
     SW_EXPECT_FALSE( params.isChecked( "scratch/assetmanage/probe.material" ) );
     // 산출물과 손 머티리얼은 id 로 갈리지 않는다 — 부르는 쪽이 이름 판정과 디스크 정체성(`isImportOutput`)을 함께 묻는다
     SW_EXPECT_TRUE( params.isReferrer( "common/models/kaykit/knight/materials/a.material" ) );
@@ -270,8 +270,8 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesResolveThroughTheIndexAndA
     SW_EXPECT_EQUAL( listPath[1], string( "guid:0000000000000000000000000000dead" ) );
     AssetIDSet assets;
     assets.addFile( "game/x/a.material" );
-    SW_EXPECT_TRUE( params.canResolve( listPath[0], assets ) );
-    SW_EXPECT_FALSE( params.canResolve( listPath[1], assets ) );
+    SW_EXPECT_TRUE( assets.contains( listPath[0] ) );
+    SW_EXPECT_FALSE( assets.contains( listPath[1] ) );
 
     SW_EXPECT_EQUAL( params.rewrite( text, AssetReferenceSyntax::XML, params.makeRewriteRules( "game/x/a.material", "game/y/b.material", false ) ), 0u );
     SW_EXPECT_TRUE( text.find( "guid:0000000000000000000000000000f1e1" ) != string::npos );

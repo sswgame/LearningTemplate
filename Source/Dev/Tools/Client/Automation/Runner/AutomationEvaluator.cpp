@@ -795,7 +795,7 @@ namespace sw
                 text.appendFormat( "differs from its golden: %#", line );
                 addFailure( step, text.view(), AutomationFailureKind::GoldenMismatch );
                 // 그림이 어긋난 자리에서 GPU 정점을 CPU 정점과 견준다(결과는 로그) — 깨진 정점은 그 메시가 사라질 때까지만 남는다.
-                if ( RenderDebugRegistrySubsystem* const pRenderDebug = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<RenderDebugRegistrySubsystem>() : nullptr )
+                if ( RenderDebugRegistrySubsystem* const pRenderDebug = engine::findSubsystem<RenderDebugRegistrySubsystem>() )
                     pRenderDebug->requestMeshVertexCheck();
                 return;
             }

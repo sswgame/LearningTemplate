@@ -64,7 +64,7 @@ namespace sw::editor
                 for ( const AssetReference& reference : listReference )
                 {
                     const bool bSkipped = params.isChecked( reference._path ) == false || params.isWriteTarget( reference._field );
-                    if ( bSkipped || params.canResolve( reference._path, assets ) )
+                    if ( bSkipped || assets.contains( reference._path ) )
                         continue;
                     SW_LOG_ERROR_ID( "AssetReferenceCheck.Missing", "%#:%#: %# = '%#' does not exist", label, reference._line, reference._field, reference._path );
                     ++problemCount;
