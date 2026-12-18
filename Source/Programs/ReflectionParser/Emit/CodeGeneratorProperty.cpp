@@ -29,7 +29,7 @@ namespace sw
                 const vector<ParsedRangeTerm> listTerm = ParsedRangeExpr::splitTerms( text );
                 if ( listTerm.size() != 1 || listTerm.front()._kind != RangeTermKind::Field )
                     return nullptr;
-                const ParsedPropertyInfo* pField = findOwnProperty( typeInfo, listTerm.front()._name );
+                const ParsedPropertyInfo* pField = typeInfo.findProperty( listTerm.front()._name );
                 if ( pField != nullptr )
                     outbNegate = listTerm.front()._bNegate == SW_TRUE;
                 return pField;
@@ -53,29 +53,14 @@ namespace sw
             /** @brief 범위를 받는 칸 @p site 가 시간 길이(컨테이너면 원소)이면 `Units` 한 단위의 나노초 수이고, 아니면 0 입니다. */
             static int64 findSiteDurationUnitNanoseconds( const ParsedPropertyInfo& site )
             {
-                const ParsedLayoutType* pLeaf = site._layoutType != nullptr ? &*site._layoutType : nullptr;
-                while ( pLeaf != nullptr && pLeaf->_element != nullptr )
-                {
-                    pLeaf = pLeaf->_element.get();
-                }
-                return pLeaf != nullptr && pLeaf->_bDuration == SW_TRUE ? site.getDurationUnitNanoseconds() : 0;
-            }
-
-            /** @brief 이 타입이 선언한 프로퍼티 중 C++ 이름이 @p name 인 것입니다. 없으면(기반의 이름 포함) nullptr 입니다. */
-            static const ParsedPropertyInfo* findOwnProperty( const ParsedTypeInfo& typeInfo, const string_view name )
-            {
-                for ( const ParsedPropertyInfo& candidate : typeInfo._listProperty )
-                {
-                    if ( string_view( candidate._memberName ) == name )
-                        return &candidate;
-                }
-                return nullptr;
+                const bool bDuration = site._layoutType != nullptr && site._layoutType->getLeaf()._bDuration == SW_TRUE;
+                return bDuration ? site.getDurationUnitNanoseconds() : 0;
             }
 
             /** @brief 인스턴스 `o` 에서 그 이름의 값을 읽는 C++ 식입니다. 이 타입의 접근자 프로퍼티면 메서드를 부르고, 기반의 이름은 필드로 읽는다(틀리면 컴파일 오류). */
             static string makeMemberRead( const ParsedTypeInfo& typeInfo, const string_view name )
             {
-                const ParsedPropertyInfo*                pOwn  = findOwnProperty( typeInfo, name );
+                const ParsedPropertyInfo*                pOwn  = typeInfo.findProperty( name );
                 const bool                               bCall = pOwn != nullptr && pOwn->_bIsAccessor == SW_TRUE;
                 StringBuilder<constant::buffer::kMax128> b;
                 b.appendFormat( "o.%#%#", name, bCall ? "()" : "" );

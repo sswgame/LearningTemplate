@@ -188,6 +188,23 @@ namespace sw
             , _reserved{ 0 }
         {
         }
+
+        /** @brief 등록 값이 되는 열거자입니다(선언 순서). 개수 표식과, 앞 열거자와 값이 겹친 열거자는 뺀다. */
+        vector<const ParsedEnumeratorInfo*> collectDistinctValues() const
+        {
+            vector<const ParsedEnumeratorInfo*> listDistinct;
+            for ( const ParsedEnumeratorInfo& enumerator : _listEnumerator )
+            {
+                bool bSkip = enumerator._name == _countEnumerator;
+                for ( const ParsedEnumeratorInfo* pSeen : listDistinct )
+                {
+                    bSkip = bSkip || pSeen->_value == enumerator._value;
+                }
+                if ( bSkip == false )
+                    listDistinct.push_back( &enumerator );
+            }
+            return listDistinct;
+        }
     };
 } // namespace sw
 
@@ -226,6 +243,17 @@ namespace sw
             , _bDuration{ SW_FALSE }
             , _reserved{ 0 }
         {
+        }
+
+        /** @brief 쓰기 · 읽기 · 비교 · 정규 문자열이 볼 원소 종류입니다. 컨테이너(Vector · StaticArray, `_element` 가 있는 종류)는 원소까지 내려갑니다. */
+        const ParsedLayoutType& getLeaf() const noexcept
+        {
+            const ParsedLayoutType* pType = this;
+            while ( pType->_element != nullptr )
+            {
+                pType = pType->_element.get();
+            }
+            return *pType;
         }
     };
 } // namespace sw
@@ -416,6 +444,8 @@ namespace sw
          * @details 생성기(`ReflectionParserEmit`)는 libclang include 경로가 없어 AST 를 읽는 `DeclarationValidator` 를 include 하지 못한다. 그래서 DTO 에 둔다.
          */
         [[nodiscard]] int64 getDurationUnitNanoseconds() const noexcept { return ReflectUnit::getNanosecondsOf( ReflectUnit::getKindOf( _units ) ); }
+        /** @brief 값의 정규 타입 이름입니다. 컨테이너면 원소 타입입니다. */
+        const string& getLeafTypeName() const noexcept { return _bIsContainer == SW_TRUE ? _elementTypeName : _typeName; }
     };
 } // namespace sw
 
@@ -628,6 +658,17 @@ namespace sw
             , _bInterface{ SW_FALSE }
             , _reservedTraits{ 0 }
         {
+        }
+
+        /** @brief 이 타입이 선언한 프로퍼티 중 C++ 이름이 @p memberName 인 것입니다. 없으면(기반의 이름 포함) nullptr 입니다. */
+        const ParsedPropertyInfo* findProperty( const string_view memberName ) const
+        {
+            for ( const ParsedPropertyInfo& prop : _listProperty )
+            {
+                if ( string_view( prop._memberName ) == memberName )
+                    return &prop;
+            }
+            return nullptr;
         }
 
         bool needsTypeAPI() const noexcept { return _bReflectBody == SW_TRUE; }

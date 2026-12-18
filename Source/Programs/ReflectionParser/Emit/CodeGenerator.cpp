@@ -267,8 +267,7 @@ namespace sw
         const bool bNotCarried = prop._bTransient == SW_TRUE || prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE;
         if ( bNotCarried )
             return false;
-        const string& leafType = prop._bIsContainer == SW_TRUE ? prop._elementTypeName : prop._typeName;
-        return _session._typeNameMap.findTraits( leafType ) == nullptr;
+        return _session._typeNameMap.findTraits( prop.getLeafTypeName() ) == nullptr;
     }
 
     bool CodeGenerator::hasStateValueProperty() const

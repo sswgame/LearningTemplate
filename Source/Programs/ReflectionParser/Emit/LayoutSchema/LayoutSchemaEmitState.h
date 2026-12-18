@@ -79,23 +79,29 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 칸 묶음 하나(전체 스키마 또는 복제 스키마)의 표 재료입니다. 만드는 동안은 `LayoutSchemaEmitState` 가, 계획 뒤에는 `LayoutSchemaGenerator` 가 든다. */
+    struct LayoutSchemaTables
+    {
+        vector<LayoutSchemaNode>        _listRootNode;   ///< 최상위 필드 칸입니다
+        vector<const ParsedLayoutEnum*> _listEnum;       ///< 열거자 값 표를 낼 열거형입니다(플래그가 아닌 것)
+        vector<pair<string, string>>    _listDependency; ///< (필드 이름, FQN). 실행 시간에 찾는 스키마입니다. 기반이 있으면 0 번입니다
+    };
+
     /** @brief 최상위 타입 하나의 스키마를 만드는 동안의 상태입니다. */
     struct LayoutSchemaEmitState
     {
-        const ParsedHeader*             _pHeader;
-        const string*                   _pSourcePath;
-        const ParsedTypeInfo*           _pRoot;
-        vector<LayoutSchemaNode>        _listRootNode; ///< 최상위 필드 칸입니다
-        vector<pair<string, string>>    _listDependency;
-        vector<const ParsedLayoutEnum*> _listEnum; ///< 열거자 값 표를 낼 열거형입니다(플래그가 아닌 것)
-        vector<LayoutSchemaScopeFrame>  _listScope;
-        vector<string>                  _listInlineFqn;   ///< 지금 펼치는 중첩 타입들입니다(순환을 막습니다)
-        vector<string>                  _listResolvedFqn; ///< 펼치며 바깥 범위 이름을 푼 중첩 타입입니다
-        string                          _reason;
-        string                          _unresolvedName;
-        string                          _unresolvedMember;
-        uint32                          _unresolvedLine;
-        uint8                           _bError;
+        const ParsedHeader*            _pHeader;
+        const string*                  _pSourcePath;
+        const ParsedTypeInfo*          _pRoot;
+        LayoutSchemaTables             _tables;
+        vector<LayoutSchemaScopeFrame> _listScope;
+        vector<string>                 _listInlineFqn;   ///< 지금 펼치는 중첩 타입들입니다(순환을 막습니다)
+        vector<string>                 _listResolvedFqn; ///< 펼치며 바깥 범위 이름을 푼 중첩 타입입니다
+        string                         _reason;
+        string                         _unresolvedName;
+        string                         _unresolvedMember;
+        uint32                         _unresolvedLine;
+        uint8                          _bError;
 
         LayoutSchemaEmitState( const ParsedHeader& header, const string& sourcePath, const ParsedTypeInfo& root );
 
@@ -106,7 +112,6 @@ namespace sw
         uint32 addDependency( const string& fieldName, const string& fqn );
         void   addEnum( const ParsedLayoutEnum& enumInfo );
 
-        static string formatFloat( float64 value );
         /** @brief 플래그가 아닌 열거형의 등록 값 표 이름입니다(`static constexpr int64 …[]`). */
         static string makeEnumValueTableName( const ParsedLayoutEnum& enumInfo );
     };

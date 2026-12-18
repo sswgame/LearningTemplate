@@ -78,13 +78,7 @@ namespace sw
             /** @brief 조건식이 보는 이름이 @p type 이 선언한 프로퍼티(C++ 이름)인지 봅니다. */
             static bool hasEditConditionSubject( const ParsedTypeInfo& type, const string_view text )
             {
-                const string_view name = ParsedEditCondition::split( text )._subject;
-                for ( const ParsedPropertyInfo& prop : type._listProperty )
-                {
-                    if ( string_view( prop._memberName ) == name )
-                        return true;
-                }
-                return false;
+                return type.findProperty( ParsedEditCondition::split( text )._subject ) != nullptr;
             }
 
             /** @brief @p type 이 부모를 가리키는 칸(`InheritParent`)을 선언했는지 봅니다. */
@@ -456,7 +450,7 @@ namespace sw
                 return false;
             }
         }
-        const string&            leafType = prop._bIsContainer == SW_TRUE ? prop._elementTypeName : prop._typeName;
+        const string&            leafType = prop.getLeafTypeName();
         const BuiltinTypeTraits* pTraits  = typeNameMap.findTraits( leafType );
         if ( pTraits == nullptr || pTraits->hasRole( ReflectBuiltinRole::State ) ) // 내장 타입이 아니면 열거 · 반사 구조체다 — 실행 중 판정(`StateIO::reflected`)이 맡는다
             return true;

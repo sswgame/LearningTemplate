@@ -1,14 +1,14 @@
 #include "pch.h"
 
-#include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaValueEmitter.h"
-
 #include "Core/Base/Duration.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Programs/ReflectionParser/Emit/CodeEmit.h"
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaEmitState.h"
+#include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
 #include <cmath>
@@ -233,20 +233,6 @@ namespace sw
     {
         struct LayoutSchemaValueEmitterInternal
         {
-            /** @brief 쓰기 · 읽기 · 비교 · 정규 문자열이 볼 원소 종류입니다. 컨테이너는 원소까지 내려갑니다. */
-            static const ParsedLayoutType& findLeafType( const ParsedLayoutType& type )
-            {
-                const ParsedLayoutType* pType = &type;
-                while ( pType->_element != nullptr )
-                {
-                    const bool bContainer = pType->_kind == LayoutValueKind::Vector || pType->_kind == LayoutValueKind::StaticArray;
-                    if ( bContainer == false )
-                        break;
-                    pType = pType->_element.get();
-                }
-                return *pType;
-            }
-
             /** @brief 가변 길이 단계 수입니다(vector · 문자열). 중첩 REFLECT 타입 안은 그 타입의 키가 맡으므로 세지 않습니다. */
             static int32 countVariableLengthLevels( const ParsedLayoutType& type )
             {
@@ -292,7 +278,7 @@ namespace sw
                 if ( prop._maxRangeExpr._text.empty() == false )
                     out.appendFormat( ":max=%#", prop._maxRangeExpr._text );
                 if ( prop._bHasStep == SW_TRUE )
-                    out.appendFormat( ":step=%#", LayoutSchemaEmitState::formatFloat( static_cast<float64>( prop._step ) ) );
+                    out.appendFormat( ":step=%#", CodeEmit::floatText( static_cast<float64>( prop._step ) ) );
                 if ( prop._bHasMaxCount == SW_TRUE )
                     out.appendFormat( ":maxcount=%#", static_cast<int64>( prop._maxCount ) );
                 out.append( ':' );
@@ -314,7 +300,7 @@ namespace sw
                 {
                     // `Step` 은 float32 · float32 수학 타입만 받는다(아니면 `emitProperty` 가 생성 오류로 멈춘다). 간격은 %.9g 라 float32 로 되돌려도 같은 값이다.
                     call.appendFormat( "::sw::LayoutFieldDesc::makeFloat32( %#, %#, %#, static_cast<float32>( %# )", site._offsetExpr, LayoutSchemaBoundResolver::makeFloatBound( minBound, true ),
-                                       LayoutSchemaBoundResolver::makeFloatBound( maxBound, true ), LayoutSchemaEmitState::formatFloat( static_cast<float64>( prop._step ) ) );
+                                       LayoutSchemaBoundResolver::makeFloatBound( maxBound, true ), CodeEmit::floatText( static_cast<float64>( prop._step ) ) );
                 }
                 else if ( kind == LayoutValueKind::Float32 )
                 {
@@ -373,16 +359,15 @@ namespace sw
                 // 범위는 [가장 작은 열거자, Count - 1] 이고, `Count` 가 없으면 [가장 작은 열거자, 가장 큰 열거자] 입니다. 기반 타입 전체 폭으로
                 // 쓰지 않습니다 — 열거자 셋에 8 비트를 쓰고, 그 폭은 선언에 `Count` 를 적었는지라는 우연으로 갈립니다(언리얼도 열거형 프로퍼티를
                 // 가장 큰 열거자 값의 비트 수로 복제합니다). 어느 열거자가 끝인지는 파서의 값으로 고르고 값은 컴파일러가 계산합니다.
-                const ParsedEnumeratorInfo* pMin = nullptr;
-                const ParsedEnumeratorInfo* pMax = nullptr;
-                for ( const ParsedEnumeratorInfo& enumerator : enumInfo._listEnumerator )
+                const vector<const ParsedEnumeratorInfo*> listValue = enumInfo.collectDistinctValues();
+                const ParsedEnumeratorInfo*               pMin      = nullptr;
+                const ParsedEnumeratorInfo*               pMax      = nullptr;
+                for ( const ParsedEnumeratorInfo* pEnumerator : listValue )
                 {
-                    if ( enumerator._name == enumInfo._countEnumerator )
-                        continue;
-                    if ( pMin == nullptr || enumerator._value < pMin->_value )
-                        pMin = &enumerator;
-                    if ( pMax == nullptr || enumerator._value > pMax->_value )
-                        pMax = &enumerator;
+                    if ( pMin == nullptr || pEnumerator->_value < pMin->_value )
+                        pMin = pEnumerator;
+                    if ( pMax == nullptr || pEnumerator->_value > pMax->_value )
+                        pMax = pEnumerator;
                 }
                 if ( pMin == nullptr || pMax == nullptr )
                 {
@@ -402,16 +387,7 @@ namespace sw
                     return false;
                 }
                 state.addEnum( enumInfo );
-                uint32        valueCount = 0;
-                vector<int64> listSeen;
-                for ( const ParsedEnumeratorInfo& enumerator : enumInfo._listEnumerator )
-                {
-                    const bool bDuplicate = std::find( listSeen.begin(), listSeen.end(), enumerator._value ) != listSeen.end();
-                    if ( enumerator._name == enumInfo._countEnumerator || bDuplicate )
-                        continue;
-                    listSeen.push_back( enumerator._value );
-                    ++valueCount;
-                }
+                const uint32                             valueCount = static_cast<uint32>( listValue.size() );
                 StringBuilder<constant::buffer::kMax512> maxExpr;
                 if ( enumInfo._countEnumerator.empty() )
                     maxExpr.appendFormat( "static_cast<int64>( %#::%# )", enumType, pMax->_name );
@@ -592,17 +568,6 @@ namespace sw
                 }
             }
 
-            /** @brief 열거형 값이 있는지 봅니다. `Count` 열거자는 값이 아닙니다. */
-            static bool hasEnumValues( const ParsedLayoutEnum& enumInfo )
-            {
-                for ( const ParsedEnumeratorInfo& enumerator : enumInfo._listEnumerator )
-                {
-                    if ( enumerator._name != enumInfo._countEnumerator )
-                        return true;
-                }
-                return false;
-            }
-
             /**
              * @brief 프로퍼티 하나의 키를 검사하고 칸을 냅니다. 적격이 아니면 이유만 남기고 칸을 내지 않습니다.
              * @details 키를 잘못 적은 것은 타입이 적격이든 아니든 생성 오류입니다. 고칠 곳이 선언에 있기 때문입니다.
@@ -617,7 +582,7 @@ namespace sw
                     return;
                 }
                 const ParsedLayoutType& type     = *prop._layoutType;
-                const ParsedLayoutType& leaf     = findLeafType( type );
+                const ParsedLayoutType& leaf     = type.getLeaf();
                 const LayoutValueKind   leafKind = leaf._kind;
                 const int32             variable = countVariableLengthLevels( type );
                 const bool              bNumeric = leafKind == LayoutValueKind::Integer || leafKind == LayoutValueKind::Float32 || leafKind == LayoutValueKind::Float64 ||
@@ -738,7 +703,7 @@ namespace sw
                     state.markIneligible( prop, "variable-length value without MaxCount" );
                     return;
                 }
-                if ( leafKind == LayoutValueKind::Enum && hasEnumValues( *leaf._enum ) == false )
+                if ( leafKind == LayoutValueKind::Enum && leaf._enum->collectDistinctValues().empty() )
                 {
                     state.markIneligible( prop, "enum has no enumerators" );
                     return;

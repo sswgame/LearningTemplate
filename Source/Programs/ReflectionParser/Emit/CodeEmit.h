@@ -206,15 +206,21 @@ namespace sw
          */
         static string floatLiteral( const float32 value )
         {
-            utf8 arrBuffer[constant::buffer::kMax64]{};
-            if ( formatInto( arrBuffer, sizeof( arrBuffer ), "%.9g", static_cast<float64>( value ) ).isTruncated() ) // 잘린 수는 다른 상수를 만든다
-                SW_LOW_LEVEL_FATAL( "float literal does not fit %u bytes", static_cast<uint32>( sizeof( arrBuffer ) ) );
             StringBuilder<constant::buffer::kMax64> literal;
-            literal.append( arrBuffer );
+            literal.append( floatText( static_cast<float64>( value ) ) );
             if ( literal.view().find_first_of( ".eE" ) == string_view::npos )
                 literal.append( ".0" );
             literal.append( 'f' );
             return literal.toString();
+        }
+
+        /** @brief float32 가 되돌아오는 자릿수(9)의 수 글(`1.5`)입니다. 레이아웃 스키마의 정규 문자열과 `floatLiteral` 이 같은 글을 쓴다. */
+        static string floatText( const float64 value )
+        {
+            utf8 arrBuffer[constant::buffer::kMax64]{};
+            if ( formatInto( arrBuffer, sizeof( arrBuffer ), "%.9g", value ).isTruncated() ) // 잘린 수는 다른 상수를 만든다
+                SW_LOW_LEVEL_FATAL( "float literal does not fit %u bytes", static_cast<uint32>( sizeof( arrBuffer ) ) );
+            return string( arrBuffer );
         }
 
         /** @brief 이름들로 문자열 리터럴 표 `static constexpr const ::utf8* <이름>[]` 을 씁니다(옛 이름 · 지운 이름). */

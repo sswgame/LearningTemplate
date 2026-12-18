@@ -6,7 +6,6 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Programs/ReflectionParser/Emit/CodeEmit.h"
-#include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaValueEmitter.h"
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
 namespace sw
@@ -14,9 +13,7 @@ namespace sw
     LayoutSchemaGenerator::TypePlan::TypePlan() noexcept
         : _canonical{}
         , _reason{}
-        , _listRootNode{}
-        , _listEnum{}
-        , _listDependency{}
+        , _full{}
         , _replicatedCanonical{}
         , _replicated{}
         , _unresolvedName{}
@@ -67,11 +64,12 @@ namespace sw
              * @brief 서술자 표 · 의존 표를 @p pTablePrefix 이름(`s_arrLayoutField` · `s_arrLayoutDependency` 꼴)으로 쓰고, 스키마 생성자의 (표, 개수) · (의존 표, 개수) 인자 글을 돌려줍니다.
              * @param listEmittedEnum 이 등록 함수 안에서 이미 낸 열거자 값 표입니다(같은 이름을 두 번 정의하지 않는다).
              */
-            static pair<string, string> emitTables( CodeEmit& emit, const vector<LayoutSchemaNode>& listRootNode, const vector<const ParsedLayoutEnum*>& listEnum,
-                                                    const vector<pair<string, string>>& listDependency, const string& tablePrefix, vector<string>& listEmittedEnum )
+            static pair<string, string> emitTables( CodeEmit& emit, const LayoutSchemaTables& tables, const string& tablePrefix, vector<string>& listEmittedEnum )
             {
+                const vector<LayoutSchemaNode>&     listRootNode   = tables._listRootNode;
+                const vector<pair<string, string>>& listDependency = tables._listDependency;
                 // 플래그가 아닌 열거형의 등록 값(`Count` · 겹친 값 제외)입니다. 읽은 값이 이 안에 없으면 OutOfRange 입니다.
-                for ( const ParsedLayoutEnum* pEnum : listEnum )
+                for ( const ParsedLayoutEnum* pEnum : tables._listEnum )
                 {
                     const string tableName = LayoutSchemaEmitState::makeEnumValueTableName( *pEnum );
                     if ( std::find( listEmittedEnum.begin(), listEmittedEnum.end(), tableName ) != listEmittedEnum.end() )
@@ -79,14 +77,9 @@ namespace sw
                     listEmittedEnum.push_back( tableName );
                     emit.linef( "static constexpr int64 %#[] =", tableName );
                     emit.line( "{" ).push();
-                    vector<int64> listSeen;
-                    for ( const ParsedEnumeratorInfo& enumerator : pEnum->_listEnumerator )
+                    for ( const ParsedEnumeratorInfo* pEnumerator : pEnum->collectDistinctValues() )
                     {
-                        const bool bDuplicate = std::find( listSeen.begin(), listSeen.end(), enumerator._value ) != listSeen.end();
-                        if ( enumerator._name == pEnum->_countEnumerator || bDuplicate )
-                            continue;
-                        listSeen.push_back( enumerator._value );
-                        emit.linef( "static_cast<int64>( ::%#::%# ),", pEnum->_fullyQualifiedName, enumerator._name );
+                        emit.linef( "static_cast<int64>( ::%#::%# ),", pEnum->_fullyQualifiedName, pEnumerator->_name );
                     }
                     emit.pop().line( "};" );
                 }
@@ -150,7 +143,7 @@ namespace sw
                 (void)state.addDependency( LayoutSchemaGeneratorInternal::kBaseFieldName, type._parentFQN ); // 기반은 의존 0 번이다(런타임 `LayoutSchema::_pBaseCast`)
             }
             state._listInlineFqn.push_back( type._fullyQualifiedName );
-            LayoutSchemaValueEmitter::emitProperties( state, type, canonical, state._listRootNode );
+            LayoutSchemaValueEmitter::emitProperties( state, type, canonical, state._tables._listRootNode );
 
             if ( state._bError == SW_TRUE )
                 bValid = false;
@@ -165,12 +158,10 @@ namespace sw
                 plan._reason = state._reason;
                 continue;
             }
-            plan._bEligible      = SW_TRUE;
-            plan._bHasBase       = bHasBase ? SW_TRUE : SW_FALSE;
-            plan._canonical      = canonical.toString();
-            plan._listDependency = std::move( state._listDependency );
-            plan._listRootNode   = std::move( state._listRootNode );
-            plan._listEnum       = std::move( state._listEnum );
+            plan._bEligible = SW_TRUE;
+            plan._bHasBase  = bHasBase ? SW_TRUE : SW_FALSE;
+            plan._canonical = canonical.toString();
+            plan._full      = std::move( state._tables );
         }
 
         // 바깥 타입의 필드를 범위로 쓰는 타입은 같은 헤더의 부모가 펼치며 그 이름을 풀어야 합니다. 아무도 풀지 않았으면 선언이 틀렸습니다.
@@ -218,7 +209,7 @@ namespace sw
         LayoutCanonicalBuilder canonical;
         canonical.appendFormat( "R=%#|", type._fullyQualifiedName );
         state._listInlineFqn.push_back( type._fullyQualifiedName );
-        LayoutSchemaValueEmitter::emitProperties( state, replicatedType, canonical, state._listRootNode );
+        LayoutSchemaValueEmitter::emitProperties( state, replicatedType, canonical, state._tables._listRootNode );
         if ( state._bError == SW_TRUE )
             return false;
         if ( state._reason.empty() == false )
@@ -234,10 +225,8 @@ namespace sw
                                     state._unresolvedMember, state._unresolvedName );
             return false;
         }
-        outPlan._replicatedCanonical        = canonical.toString();
-        outPlan._replicated._listRootNode   = std::move( state._listRootNode );
-        outPlan._replicated._listEnum       = std::move( state._listEnum );
-        outPlan._replicated._listDependency = std::move( state._listDependency );
+        outPlan._replicatedCanonical = canonical.toString();
+        outPlan._replicated          = std::move( state._tables );
         return true;
     }
 
@@ -251,8 +240,7 @@ namespace sw
         const utf8* pReplicated = "nullptr";
         if ( plan._replicatedCanonical.empty() == false )
         {
-            const pair<string, string> tableArgs =
-                LayoutSchemaGeneratorInternal::emitTables( emit, plan._replicated._listRootNode, plan._replicated._listEnum, plan._replicated._listDependency, "s_arrReplicated", listEmittedEnum );
+            const pair<string, string> tableArgs = LayoutSchemaGeneratorInternal::emitTables( emit, plan._replicated, "s_arrReplicated", listEmittedEnum );
             emit.linef( "static ::sw::LayoutSchema s_replicatedSchema( %#, %#, %#, nullptr, nullptr, nullptr );", tableArgs.first, CodeEmit::quoted( plan._replicatedCanonical ), tableArgs.second );
             pReplicated = "&s_replicatedSchema";
         }
@@ -264,7 +252,7 @@ namespace sw
         else
         {
             const ParsedTypeInfo&      type      = _header._listType[typeIndex];
-            const pair<string, string> tableArgs = LayoutSchemaGeneratorInternal::emitTables( emit, plan._listRootNode, plan._listEnum, plan._listDependency, "s_arrLayout", listEmittedEnum );
+            const pair<string, string> tableArgs = LayoutSchemaGeneratorInternal::emitTables( emit, plan._full, "s_arrLayout", listEmittedEnum );
 
             string baseCast = "nullptr";
             if ( plan._bHasBase == SW_TRUE )

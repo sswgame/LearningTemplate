@@ -43,9 +43,7 @@ namespace sw
         : _pHeader{ &header }
         , _pSourcePath{ &sourcePath }
         , _pRoot{ &root }
-        , _listRootNode{}
-        , _listDependency{}
-        , _listEnum{}
+        , _tables{}
         , _listScope{}
         , _listInlineFqn{}
         , _listResolvedFqn{}
@@ -55,14 +53,6 @@ namespace sw
         , _unresolvedLine{ 0 }
         , _bError{ SW_FALSE }
     {
-    }
-
-    string LayoutSchemaEmitState::formatFloat( const float64 value )
-    {
-        utf8 arrBuffer[constant::buffer::kMax64]{};
-        if ( formatInto( arrBuffer, sizeof( arrBuffer ), "%.9g", value ).isTruncated() ) // 잘린 수는 다른 상수를 만든다
-            SW_LOW_LEVEL_FATAL( "float literal does not fit %u bytes", static_cast<uint32>( sizeof( arrBuffer ) ) );
-        return string( arrBuffer );
     }
 
     string LayoutSchemaEmitState::makeEnumValueTableName( const ParsedLayoutEnum& enumInfo )
@@ -90,22 +80,23 @@ namespace sw
 
     uint32 LayoutSchemaEmitState::addDependency( const string& fieldName, const string& fqn )
     {
-        for ( size_t index = 0; index < _listDependency.size(); ++index )
+        vector<pair<string, string>>& listDependency = _tables._listDependency;
+        for ( size_t index = 0; index < listDependency.size(); ++index )
         {
-            if ( _listDependency[index].second == fqn )
+            if ( listDependency[index].second == fqn )
                 return static_cast<uint32>( index );
         }
-        _listDependency.emplace_back( fieldName, fqn );
-        return static_cast<uint32>( _listDependency.size() - 1 );
+        listDependency.emplace_back( fieldName, fqn );
+        return static_cast<uint32>( listDependency.size() - 1 );
     }
 
     void LayoutSchemaEmitState::addEnum( const ParsedLayoutEnum& enumInfo )
     {
-        for ( const ParsedLayoutEnum* pEnum : _listEnum )
+        for ( const ParsedLayoutEnum* pEnum : _tables._listEnum )
         {
             if ( pEnum->_fullyQualifiedName == enumInfo._fullyQualifiedName )
                 return;
         }
-        _listEnum.push_back( &enumInfo );
+        _tables._listEnum.push_back( &enumInfo );
     }
 } // namespace sw
