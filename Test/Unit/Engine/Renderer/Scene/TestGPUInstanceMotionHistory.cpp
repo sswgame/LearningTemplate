@@ -8,6 +8,7 @@
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Renderer/Scene/GPUTestInstance.h"
 
 SW_TEST_FILE_BEGIN( TestGPUInstanceMotionHistory )
 
@@ -20,10 +21,8 @@ namespace
         /** @brief 열쇠 @p key 로 x 축 @p x 에 놓인 인스턴스입니다. */
         static GPUInstance makeInstance( uint64 key, float32 x )
         {
-            GPUInstance instance{};
+            GPUInstance instance = test::GPUTestInstance::makeAt( x );
             instance.setMotionKey( key );
-            instance._world     = float4x4::Identity;
-            instance._world._41 = x;
             return instance;
         }
 

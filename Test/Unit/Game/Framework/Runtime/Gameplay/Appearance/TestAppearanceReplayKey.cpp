@@ -8,9 +8,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Character/Socket/SocketBindingComponent.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
@@ -18,6 +18,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -30,7 +31,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
+#include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyProbe.h"
 
 SW_TEST_FILE_BEGIN( TestAppearanceReplayKey )
 
@@ -50,15 +51,6 @@ namespace
                                   pName, pName, pHalfExtents );
             return string( builder.view() );
         }
-
-        /** @brief @p pObject 의 첫 강체의 월드 자리입니다. 강체가 없으면 (-1e9, -1e9, -1e9) 입니다. */
-        static float3 readBodyPosition( const GameObject* pObject )
-        {
-            const RigidBodyComponent* pBody = pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
-            return pBody != nullptr ? pBody->getWorldPosition() : float3{ -1.0e9f, -1.0e9f, -1.0e9f };
-        }
-
-        static bool isSame( const float3& left, const float3& right ) { return left._x == right._x && left._y == right._y && left._z == right._z; }
 
         /** @brief 칼(MainHand · 부품 Blade)과 방패(OffHand · 부품 Board)를 든 프리셋 Knight 를 싣습니다. @p pBladeAttributes 는 Blade 부품에 더할 속성 글입니다. */
         static void loadKnight( ItemCatalog& catalog, AppearanceDatabase& database, const string& swordID, const string& shieldID, const utf8* pBladeAttributes )
@@ -165,8 +157,8 @@ SW_TEST_CASE( AppearanceReplayKeyTest, ArmedCharacterKeyReplaysExactly )
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        listRecordedSword.push_back( AppearanceReplayKeyTestUtil::readBodyPosition( manager.resolveGameObject( capturedSword ) ) );
-        listRecordedShield.push_back( AppearanceReplayKeyTestUtil::readBodyPosition( manager.resolveGameObject( capturedShield ) ) );
+        listRecordedSword.push_back( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( capturedSword ) ) );
+        listRecordedShield.push_back( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( capturedShield ) ) );
     }
     for ( uint32 index = 0; index < 5; ++index )
     {
@@ -185,8 +177,8 @@ SW_TEST_CASE( AppearanceReplayKeyTest, ArmedCharacterKeyReplaysExactly )
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        SW_EXPECT_TRUE( AppearanceReplayKeyTestUtil::isSame( AppearanceReplayKeyTestUtil::readBodyPosition( manager.resolveGameObject( restoredSword ) ), listRecordedSword[step] ) );
-        SW_EXPECT_TRUE( AppearanceReplayKeyTestUtil::isSame( AppearanceReplayKeyTestUtil::readBodyPosition( manager.resolveGameObject( restoredShield ) ), listRecordedShield[step] ) );
+        SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( restoredSword ) ), listRecordedSword[step] ) );
+        SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( restoredShield ) ), listRecordedShield[step] ) );
     }
     manager.endPlay();
 }
@@ -271,8 +263,8 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        listRecordedSword.push_back( AppearanceReplayKeyTestUtil::readBodyPosition( manager.resolveGameObject( capturedSword ) ) );
-        listRecordedShield.push_back( AppearanceReplayKeyTestUtil::readBodyPosition( manager.resolveGameObject( capturedShield ) ) );
+        listRecordedSword.push_back( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( capturedSword ) ) );
+        listRecordedShield.push_back( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( capturedShield ) ) );
     }
     for ( uint32 index = 0; index < 5; ++index )
     {
@@ -301,8 +293,8 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        SW_EXPECT_TRUE( AppearanceReplayKeyTestUtil::isSame( AppearanceReplayKeyTestUtil::readBodyPosition( manager.resolveGameObject( restoredSword ) ), listRecordedSword[step] ) );
-        SW_EXPECT_TRUE( AppearanceReplayKeyTestUtil::isSame( AppearanceReplayKeyTestUtil::readBodyPosition( manager.resolveGameObject( restoredShield ) ), listRecordedShield[step] ) );
+        SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( restoredSword ) ), listRecordedSword[step] ) );
+        SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( restoredShield ) ), listRecordedShield[step] ) );
     }
     manager.endPlay();
 }

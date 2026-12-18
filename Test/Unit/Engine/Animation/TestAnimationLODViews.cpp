@@ -1,14 +1,13 @@
 // AnimationLODViewsTest — 애니메이션 LOD 의 뷰 입력: 뷰를 받은 뒤 뷰가 0 개인 프레임은 판정하지 않고 지난 등급을 둔다(메시 LOD · 텍스처 스트리밍과 같은 `LODView::hasViewToMeasure`, nogpu).
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Graphics/View/LODView.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Graphics/View/LODTestView.h"
 
 SW_TEST_FILE_BEGIN( TestAnimationLODViews )
 
@@ -36,15 +35,6 @@ namespace
             ++_applyCount;
         }
     };
-
-    /** @brief (0, 0, -10) 에서 +Z 를 보는 시야각 90° 뷰입니다. */
-    LODView makeView()
-    {
-        const float3   eye  = float3{ 0.0f, 0.0f, -10.0f };
-        const float4x4 view = float4x4::makeLookAt( eye, float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f } );
-        const float4x4 proj = float4x4::makePerspectiveFieldOfView( MathUtil::kPi * 0.5f, 1.0f, 0.1f, 1000.0f );
-        return LODView::make( view * proj, eye );
-    }
 } // namespace
 
 /**
@@ -61,7 +51,7 @@ SW_TEST_CASE( AnimationLODViewsTest, EmptyViewListKeepsLastGrade )
     CountingLODClient   client;
     const Subscription  registration = animation.registerLODClient( &client );
 
-    animation.setLODViews( vector<LODView>{ makeView() } );
+    animation.setLODViews( vector<LODView>{ test::LODTestView::make() } );
     animation.update( GameSeconds{ 1.0f / 60.0f } );
     SW_REQUIRE_EQUAL( 1u, client._applyCount );
     SW_REQUIRE_TRUE( client._lastState._bVisible == SW_TRUE );

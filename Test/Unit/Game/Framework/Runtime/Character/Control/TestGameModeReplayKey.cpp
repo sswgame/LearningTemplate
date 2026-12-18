@@ -6,8 +6,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
@@ -15,6 +15,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -24,7 +25,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/GameModeEnemyTestComponent.h"
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
+#include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyProbe.h"
 
 // 헤더가 선언한 `sw` 형식의 정의라 감싸개 밖이다.
 void sw::DerivedOwnerTestComponent::onBeginPlay()
@@ -43,15 +44,6 @@ namespace
 {
     struct GameModeReplayKeyTestUtil
     {
-        /** @brief @p pObject 의 첫 강체의 월드 자리입니다. 강체가 없으면 (-1e9, -1e9, -1e9) 입니다. */
-        static float3 readBodyPosition( const GameObject* pObject )
-        {
-            const RigidBodyComponent* pBody = pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
-            return pBody != nullptr ? pBody->getWorldPosition() : float3{ -1.0e9f, -1.0e9f, -1.0e9f };
-        }
-
-        static bool isSame( const float3& left, const float3& right ) { return left._x == right._x && left._y == right._y && left._z == right._z; }
-
         /** @brief @p pObject 의 몸 상태 수(`GameModeBodyCounterTestComponent`)입니다. 없으면 uint32 최댓값입니다. */
         static uint32 readBodyCount( const GameObject* pObject )
         {
@@ -156,7 +148,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedEnemyKeyReplaysExactly )
         world.stepTick();
         for ( size_t index = 0; index < kEnemyCount; ++index )
         {
-            listRecorded[index].push_back( GameModeReplayKeyTestUtil::readBodyPosition( manager.resolveGameObject( listCaptured[index] ) ) );
+            listRecorded[index].push_back( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( listCaptured[index] ) ) );
         }
     }
     for ( uint32 index = 0; index < 5; ++index )
@@ -182,8 +174,8 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedEnemyKeyReplaysExactly )
         world.stepTick();
         for ( size_t index = 0; index < kEnemyCount; ++index )
         {
-            const float3 position = GameModeReplayKeyTestUtil::readBodyPosition( manager.resolveGameObject( listRestored[index] ) );
-            SW_EXPECT_TRUE( GameModeReplayKeyTestUtil::isSame( position, listRecorded[index][step] ) );
+            const float3 position = test::ReplayBodyProbe::readPosition( manager.resolveGameObject( listRestored[index] ) );
+            SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( position, listRecorded[index][step] ) );
         }
     }
     manager.endPlay();

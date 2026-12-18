@@ -19,6 +19,7 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/Mesh/MeshTestShapes.h"
+#include "Unit/Engine/Graphics/View/LODTestView.h"
 
 SW_TEST_FILE_BEGIN( TestMeshLODSubsystem )
 
@@ -82,15 +83,6 @@ namespace
             }
             return mesh->setLODs( std::move( listLevel ) ) ? mesh : nullptr;
         }
-
-        /** @brief (0, 0, -10) 에서 +Z 를 보는 시야각 90° · 정사각 화면의 뷰입니다. 투영 y 배율이 1 이라 클립 w 가 곧 +Z 거리다. */
-        static LODView makeView()
-        {
-            const float3   eye  = float3{ 0.0f, 0.0f, -10.0f };
-            const float4x4 view = float4x4::makeLookAt( eye, float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f } );
-            const float4x4 proj = float4x4::makePerspectiveFieldOfView( MathUtil::kPi * 0.5f, 1.0f, 0.1f, 1000.0f );
-            return LODView::make( view * proj, eye );
-        }
     };
 } // namespace
 
@@ -103,7 +95,7 @@ SW_TEST_CASE( MeshLODSystemTest, ProjectedErrorBoundaryPicksLevel )
 {
     using Internal                  = TestMeshLODSystemInternal;
     const MeshLODSettings& settings = MeshLODSettings::getDefault();
-    const LODView          view     = Internal::makeView();
+    const LODView          view     = test::LODTestView::make();
     constexpr float32      kDepth   = 30.0f;
     const float3           center{ 0.0f, 0.0f, kDepth - 10.0f };
     const float32          allowed = LODView::computeAllowedError( view, center, 0.5f, settings.computeErrorNDC() );
@@ -153,7 +145,7 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
     SW_REQUIRE_EQUAL( kMeshCount, static_cast<uint32>( manager.getPrimitiveRegistry().getLODPrimitives().size() ) );
 
     MeshLODSubsystem& lodSystem = manager.getSubsystem<MeshLODSubsystem>();
-    lodSystem.setViews( vector<LODView>{ TestMeshLODSystemInternal::makeView() } );
+    lodSystem.setViews( vector<LODView>{ test::LODTestView::make() } );
     // 기대값은 고르기 전에 같은 입력(허용 오차 · 지금 단계)으로 하나씩 구한다.
     vector<uint32> listExpected;
     for ( const MeshComponent* pMesh : listComponent )
@@ -207,7 +199,7 @@ SW_TEST_CASE( MeshLODSystemTest, EmptyViewListKeepsLastLOD )
     manager.flushSceneTransforms();
 
     MeshLODSubsystem& lodSystem = manager.getSubsystem<MeshLODSubsystem>();
-    lodSystem.setViews( vector<LODView>{ TestMeshLODSystemInternal::makeView() } );
+    lodSystem.setViews( vector<LODView>{ test::LODTestView::make() } );
     lodSystem.update( GameSeconds{ 0.0f } );
     const uint32 picked = pMesh->getLODIndex();
     SW_REQUIRE_TRUE( picked + 1 < mesh->getLODCount() ); // 가장 거친 단계가 아니어야 판정이 뜻을 가진다

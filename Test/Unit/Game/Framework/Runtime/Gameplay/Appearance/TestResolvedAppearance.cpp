@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceTestSlot.h"
 
 SW_TEST_FILE_BEGIN( TestResolvedAppearance )
 
@@ -84,15 +85,7 @@ namespace
 
         void load( const utf8* pXML ) { SW_REQUIRE_TRUE( _database.loadSectionFromDetachedText( pXML, "test" ) ); }
 
-        AppearanceSlotRequest& equip( const utf8* pSlot, const utf8* pVisual )
-        {
-            AppearanceSlotRequest request;
-            request._slot          = hashed_string( pSlot );
-            request._itemID        = hashed_string( pVisual );
-            request._visibleVisual = hashed_string( pVisual );
-            _spec._listSlot.push_back( request );
-            return _spec._listSlot.back();
-        }
+        AppearanceSlotRequest& equip( const utf8* pSlot, const utf8* pVisual ) { return test::AppearanceTestSlot::equip( _spec, pSlot, pVisual ); }
 
         void resolve() { ResolvedAppearance::resolve( _database, _spec, _resolved ); }
 

@@ -4,6 +4,7 @@
 #include "Engine/Renderer/Scene/GPUSceneSlotBuffer.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Renderer/Scene/GPUTestInstance.h"
 
 SW_TEST_FILE_BEGIN( TestGPUSceneSlotBuffer )
 
@@ -16,9 +17,7 @@ namespace
         /** @brief x 축 @p x 에 놓인 인스턴스입니다(칸 차례 @p serial). */
         static GPUInstance makeInstance( float32 x, uint32 serial = 1u )
         {
-            GPUInstance instance{};
-            instance._world        = float4x4::Identity;
-            instance._world._41    = x;
+            GPUInstance instance   = test::GPUTestInstance::makeAt( x );
             instance._slotSerial   = serial;
             instance._boundsRadius = 1.0f;
             return instance;

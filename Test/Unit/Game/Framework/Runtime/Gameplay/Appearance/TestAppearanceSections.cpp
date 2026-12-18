@@ -13,6 +13,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceTestSlot.h"
 
 SW_TEST_FILE_BEGIN( TestAppearanceSections )
 
@@ -53,16 +54,6 @@ namespace
             load( database, kSchemaXML );
         }
 
-        static AppearanceSlotRequest& equip( CharacterAppearanceSpec& inoutSpec, const utf8* pSlot, const utf8* pVisual )
-        {
-            AppearanceSlotRequest request;
-            request._slot          = hashed_string( pSlot );
-            request._itemID        = hashed_string( pVisual );
-            request._visibleVisual = hashed_string( pVisual );
-            inoutSpec._listSlot.push_back( request );
-            return inoutSpec._listSlot.back();
-        }
-
         static hashed_string findSectionMaterial( const ResolvedPart& part, const utf8* pSection )
         {
             for ( const AppearanceSectionDef& section : part._listSection )
@@ -91,7 +82,7 @@ SW_TEST_CASE( AppearanceSectionsTest, VariantsChangeNamedSections )
     Util::loadAll( database );
     CharacterAppearanceSpec spec;
     spec._bodyVisual            = hashed_string( "body" );
-    AppearanceSlotRequest& suit = Util::equip( spec, "Torso", "suit" );
+    AppearanceSlotRequest& suit = test::AppearanceTestSlot::equip( spec, "Torso", "suit" );
     suit._damage                = 0.5f;
     ResolvedAppearance resolved;
     ResolvedAppearance::resolve( database, spec, resolved );
@@ -133,7 +124,7 @@ SW_TEST_CASE( AppearanceSectionsTest, RulesSwapSectionsNarrowestLast )
     </AppearanceRuleCatalog>)" );
     CharacterAppearanceSpec spec;
     spec._bodyVisual = hashed_string( "body" );
-    (void)Util::equip( spec, "Torso", "suit" );
+    (void)test::AppearanceTestSlot::equip( spec, "Torso", "suit" );
     ResolvedAppearance resolved;
     ResolvedAppearance::resolve( database, spec, resolved );
 
@@ -157,8 +148,8 @@ SW_TEST_CASE( AppearanceSectionsTest, RigidAndSpritePartsAreSocketBound )
     ResolvedAppearance bare;
     ResolvedAppearance::resolve( database, spec, bare );
 
-    (void)Util::equip( spec, "Shoulder", "pauldron" );
-    (void)Util::equip( spec, "Head", "paper" );
+    (void)test::AppearanceTestSlot::equip( spec, "Shoulder", "pauldron" );
+    (void)test::AppearanceTestSlot::equip( spec, "Head", "paper" );
     ResolvedAppearance resolved;
     ResolvedAppearance::resolve( database, spec, resolved );
     const ResolvedPart* pPlate = resolved.findPart( hashed_string( "Shoulder" ), hashed_string( "Plate" ) );
@@ -271,7 +262,7 @@ SW_TEST_CASE( AppearanceSectionsTest, DyeChangesResolveHashButNotMeshHash )
     </Schema></CustomizationSchemaCatalog>)" );
     CharacterAppearanceSpec spec;
     spec._bodyVisual               = hashed_string( "body" );
-    AppearanceSlotRequest& request = Util::equip( spec, "Torso", "cloak" );
+    AppearanceSlotRequest& request = test::AppearanceTestSlot::equip( spec, "Torso", "cloak" );
     ResolvedAppearance     plain;
     ResolvedAppearance::resolve( database, spec, plain );
     request._customization.setColor( hashed_string( "Tint" ), float4{ 0.8f, 0.1f, 0.1f, 1.0f } );
