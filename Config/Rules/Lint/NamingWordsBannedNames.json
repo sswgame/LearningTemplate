@@ -1999,7 +1999,7 @@
     "PoolGateJob": "PoolLatchJob — 풀 때까지 막는 테스트 장치는 latch(std::latch)",
     "PostNotice": "PostAnnouncement — 운영 공지는 Announcement(NamingCpp.md 알림 줄, Discord · Steam announcement)",
     "RTSForged": "RTSFixture — 테스트 조립 값은 Fixture(GoogleTest TEST_F · NamingCpp.md 형식 끝말 줄)",
-    "RemoteCallRejectNotice": "RemoteCallRejectNotification — 망 · 플레이어 알림은 Notification(언리얼 FNotificationInfo · 넷 PacketNotify, NamingCpp.md 알림 줄)",
+    "RemoteCallRejectNotice": "RemoteCallRejectedBody — 망 · 플레이어 알림은 Notification(언리얼 FNotificationInfo · 넷 PacketNotify, NamingCpp.md 알림 줄)",
     "RemoveNotice": "RemoveAnnouncement — 운영 공지는 Announcement(NamingCpp.md 알림 줄, Discord · Steam announcement)",
     "RestaurantForged": "RestaurantFixture — 테스트 조립 값은 Fixture(GoogleTest TEST_F · NamingCpp.md 형식 끝말 줄)",
     "RhythmForged": "RhythmFixture — 테스트 조립 값은 Fixture(GoogleTest TEST_F · NamingCpp.md 형식 끝말 줄)",
@@ -8159,6 +8159,13 @@
     "RetargetPoseBoneParams": "RetargetPoseBone — 런타임 형식이 <target_pose><item> 칸을 바로 읽고 쓴다(과분할 R2-11)",
     "PairedAnimationNotifyParams": "PairedAnimationNotifyDef — 런타임 형식이 <Notify> 칸을 바로 읽는다(과분할 R2-11)",
     "ContentPackDependsParams": "ContentPackDependency — 런타임 형식이 <Depends> 칸을 바로 읽는다(과분할 R2-11)",
+    "BoneMirrorPair": "SkeletonMirrorPair — 기준 포즈 덮어쓰기의 좌우 짝도 미러 표와 같은 줄이다(과분할 R2-12)",
+    "BoneMirrorParams": "SkeletonMirrorPair — 기준 포즈 덮어쓰기의 <Mirror> 도 미러 표 줄 형식으로 읽는다(과분할 R2-12)",
+    "RemoteCallRejectNotification": "RemoteCallRejectedBody — 과분할 형식: 받은 본문 형식을 칸마다 옮겨 담던 사본이다(과분할 R2-13)",
+    "AccountClientEvent": "AccountRevokedPush — 과분할 형식: 받은 본문 형식을 칸마다 옮겨 담던 사본이다(과분할 R2-13)",
+    "LeaderboardStatPage": "LeaderboardStatsReply — 과분할 형식: 받은 본문 형식을 칸마다 옮겨 담던 사본이다(과분할 R2-13)",
+    "LeaderboardAchievementPage": "LeaderboardAchievementsReply — 과분할 형식: 받은 본문 형식을 칸마다 옮겨 담던 사본이다(과분할 R2-13)",
+    "DestructionHashRecord": "DestructionHashBody — 과분할 형식: 받은 본문 형식을 칸마다 옮겨 담던 사본이다(과분할 R2-13)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

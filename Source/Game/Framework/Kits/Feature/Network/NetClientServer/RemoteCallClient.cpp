@@ -113,14 +113,11 @@ namespace sw
     NetHandleResult RemoteCallClient::receive( NetRemoteCallMessage::Rejected, const NetMessageContext& context, const RemoteCallRejectedBody& body )
     {
         (void)context;
-        RemoteCallRejectNotification notification;
-        notification._sequence = body._sequence;
-        notification._error    = body._error; // 등록 열거자 밖 까닭은 본문 읽기가 거절했다
-        _rejections.push( notification );
+        _rejections.push( body ); // 등록 열거자 밖 까닭은 본문 읽기가 거절했다
         return NetHandleResult::Handled;
     }
 
-    void RemoteCallClient::pollRejections( vector<RemoteCallRejectNotification>& outListNotification )
+    void RemoteCallClient::pollRejections( vector<RemoteCallRejectedBody>& outListNotification )
     {
         _rejections.moveAllTo( outListNotification );
     }

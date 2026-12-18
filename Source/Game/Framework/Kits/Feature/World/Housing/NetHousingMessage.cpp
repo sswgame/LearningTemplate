@@ -690,12 +690,7 @@ namespace sw
     NetHandleResult HousingReplicationClient::receive( NetHousingMessage::Reply, const NetMessageContext& context, const HousingReplyBody& body )
     {
         (void)context;
-        ReceivedReply received;
-        received._requestID   = body._requestID;
-        received._plotHash    = body._plotHash;
-        received._result      = body._result; // 등록 열거자 밖 값은 본문 읽기가 거절했다
-        received._placementID = body._placementID;
-        _listReply.push_back( received );
+        _listReply.push_back( body ); // 등록 열거자 밖 결과 값은 본문 읽기가 거절했다
         return NetHandleResult::Handled;
     }
 
@@ -885,7 +880,7 @@ namespace sw
         }
         _listOp = std::move( listKept );
         // 판정 — 모르는 부지의 답은 버린다(그 부지에 요청을 보낸 적이 없다).
-        for ( const ReceivedReply& received : _listReply )
+        for ( const HousingReplyBody& received : _listReply )
         {
             const optional<size_t> plotIndex = Internal::findPlotIndex( listPlot, received._plotHash );
             if ( plotIndex.has_value() == false )

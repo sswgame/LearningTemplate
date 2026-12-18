@@ -131,7 +131,7 @@ namespace sw
             return;
         _listRejectScratch.clear();
         _remoteCalls.pollRejections( _listRejectScratch );
-        for ( const RemoteCallRejectNotification& notification : _listRejectScratch )
+        for ( const RemoteCallRejectedBody& notification : _listRejectScratch )
         {
             SW_LOG_WARNING_ID( "Hub.CallRejected", "[Hub] the server did not take call %# (%#)", notification._sequence, static_cast<int32>( notification._error ) );
         }

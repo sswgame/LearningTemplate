@@ -456,7 +456,7 @@ SW_TEST_CASE( RemoteCallTest, UnknownTargetAndBadArgumentsAreRejected )
     SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "noSuchFunction", {}, NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
     rig.pollUntilDelivered();
 
-    vector<RemoteCallRejectNotification> listNotification;
+    vector<RemoteCallRejectedBody> listNotification;
     rig._client.pollRejections( listNotification );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listNotification.size() );
     SW_EXPECT_EQUAL( sequence, listNotification[0]._sequence );
@@ -501,8 +501,8 @@ SW_TEST_CASE( RemoteCallTest, MulticastReachesEveryClient )
     peers.connectInWorld( 2 );
     RemoteCallServer server;
     SW_REQUIRE_TRUE( server.initialize( &peers, nullptr, kRoomyCallLimit ) );
-    RemoteCallTestBroadcast  target;
-    const Subscription registration = server.registerTarget( kAvatarID, *RemoteCallTestBroadcast::StaticType(), &target, 1 );
+    RemoteCallTestBroadcast target;
+    const Subscription      registration = server.registerTarget( kAvatarID, *RemoteCallTestBroadcast::StaticType(), &target, 1 );
     SW_REQUIRE_TRUE( registration.isActive() );
     SW_EXPECT_TRUE( server.callClient( kAvatarID, "receiveAnnouncement", { ReflectedValue::make( int32{ 7 } ) } ) );
     const vector<test::FakeNetPeers::Sent> listSent = peers.takeSent();
@@ -627,7 +627,7 @@ SW_TEST_CASE( RemoteCallTest, CallsOverTheRateLimitAreRejected )
     SW_EXPECT_TRUE( rig._cluster.getServer().getConnectionState( rig._connectionID ) == NetConnectionState::Connected );
 
     rig.pollUntilDelivered();
-    vector<RemoteCallRejectNotification> listNotification;
+    vector<RemoteCallRejectedBody> listNotification;
     rig._client.pollRejections( listNotification );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listNotification.size() );
     SW_EXPECT_TRUE( listNotification[0]._error == RemoteCallError::RateLimited );
@@ -647,7 +647,7 @@ SW_TEST_CASE( RemoteCallTest, RejectionFloodIsThrottled )
     SW_EXPECT_EQUAL( uint64{ 14 }, rig._server.getStats()._rejectSuppressedCount );
 
     rig.pollUntilDelivered();
-    vector<RemoteCallRejectNotification> listNotification;
+    vector<RemoteCallRejectedBody> listNotification;
     rig._client.pollRejections( listNotification );
     SW_EXPECT_EQUAL( size_t{ 3 }, listNotification.size() );
 }
@@ -737,7 +737,7 @@ SW_TEST_CASE( RemoteCallTest, RejectedBodyRefusesOldLayoutAndTruncation )
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, writer.getBytes() ) );
     const uint8 arrTruncated[] = { NetRemoteCallMessage::kRejected };
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, arrTruncated, 1 ) );
-    vector<RemoteCallRejectNotification> listNotification;
+    vector<RemoteCallRejectedBody> listNotification;
     client.pollRejections( listNotification );
     SW_EXPECT_TRUE( listNotification.empty() );
 
@@ -763,7 +763,7 @@ SW_TEST_CASE( RemoteCallTest, CallFromAnEarlierWorldIsRejected )
     rig._serverRouter.openWorld( rig._cluster.getServer(), 0 );
     rig.pollUntilDelivered();
     SW_EXPECT_EQUAL( uint64{ 0 }, rig._server.getStats()._invokedCount );
-    vector<RemoteCallRejectNotification> listNotification;
+    vector<RemoteCallRejectedBody> listNotification;
     rig._client.pollRejections( listNotification );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listNotification.size() );
     SW_EXPECT_TRUE( listNotification[0]._error == RemoteCallError::UnknownTarget );

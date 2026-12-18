@@ -156,7 +156,7 @@ namespace sw
         return static_cast<int32>( _replyBuffer.moveAllTo( outListReply ) );
     }
 
-    int32 AccountClient::pollEvents( vector<AccountClientEvent>& outListEvent )
+    int32 AccountClient::pollEvents( vector<AccountRevokedPush>& outListEvent )
     {
         return static_cast<int32>( _eventBuffer.moveAllTo( outListEvent ) );
     }
@@ -172,12 +172,9 @@ namespace sw
 
     void AccountClient::onPush( AccountMethod::Revoked, const AccountRevokedPush& body )
     {
-        AccountClientEvent event;
-        event._reason     = body._reason;
-        event._reasonCode = body._reasonCode;
-        _bLoggedIn        = SW_FALSE;
-        _token            = LoginSessionToken{}; // 밀려난 세션은 돌아올 수 없으므로 다시 로그인해야 한다
-        _eventBuffer.push( std::move( event ) );
+        _bLoggedIn = SW_FALSE;
+        _token     = LoginSessionToken{}; // 밀려난 세션은 돌아올 수 없으므로 다시 로그인해야 한다
+        _eventBuffer.push( body );
     }
 
     void AccountClient::onClientReady( OnlineServiceClient& client )

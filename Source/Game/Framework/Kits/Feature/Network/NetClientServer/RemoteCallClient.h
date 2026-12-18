@@ -36,13 +36,6 @@ namespace sw
     struct FunctionInfo;
     struct TypeInfo;
 
-    /** @brief 서버가 돌려준 거절 하나입니다(`RemoteCallClient::pollRejections`). */
-    struct RemoteCallRejectNotification
-    {
-        uint32          _sequence{ 0 }; ///< `callServer` 가 돌려준 순번
-        RemoteCallError _error{ RemoteCallError::UnknownTarget };
-    };
-
     /**
      * @class RemoteCallClient
      * @brief 클라이언트 쪽입니다. 서버의 `Server` 함수를 부르고, 서버가 부른 `Client` · `Multicast` 함수를 등록한 대상에서 부릅니다.
@@ -77,7 +70,7 @@ namespace sw
         NetHandleResult receive( NetRemoteCallMessage::Rejected, const NetMessageContext& context, const RemoteCallRejectedBody& body );
 
         /** @brief 쌓인 거절 알림을 @p outListNotification 뒤에 옮깁니다. */
-        void   pollRejections( vector<RemoteCallRejectNotification>& outListNotification );
+        void   pollRejections( vector<RemoteCallRejectedBody>& outListNotification );
         uint64 getInvokedCount() const { return _invokedCount; }
 
     private:
@@ -85,13 +78,13 @@ namespace sw
         void releaseTarget( uint64 registrationID );
 
     private:
-        RemoteCallTargets                                _targets;
-        NotificationBuffer<RemoteCallRejectNotification> _rejections; ///< 게임이 꺼내지 않아도 상한에서 오래된 것을 버린다
-        NetMessageWriter                                 _messageWriter;
-        INetPeers*                                       _pPeers;
-        const NetMessageRouter*                          _pRouter; ///< 월드 세대를 묻는다(소유하지 않음)
-        uint64                                           _invokedCount;
-        IDAllocator<uint32>                              _sequenceAllocator;
-        SubscriptionList<>                               _targetSubscriptions; ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
+        RemoteCallTargets                          _targets;
+        NotificationBuffer<RemoteCallRejectedBody> _rejections; ///< 게임이 꺼내지 않아도 상한에서 오래된 것을 버린다
+        NetMessageWriter                           _messageWriter;
+        INetPeers*                                 _pPeers;
+        const NetMessageRouter*                    _pRouter; ///< 월드 세대를 묻는다(소유하지 않음)
+        uint64                                     _invokedCount;
+        IDAllocator<uint32>                        _sequenceAllocator;
+        SubscriptionList<>                         _targetSubscriptions; ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
     };
 } // namespace sw

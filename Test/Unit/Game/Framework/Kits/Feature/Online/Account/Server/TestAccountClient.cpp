@@ -552,7 +552,7 @@ SW_TEST_CASE( AccountClientTest, RevokedPush )
     SW_REQUIRE_TRUE( AccountProtocol::MessageTypes::write( body, push ) );
     SW_EXPECT_TRUE( host.sendPush( kAccountID, static_cast<uint16>( AccountMethod::Revoked::kKind + 1 ), body ) );
     rig.poll();
-    vector<AccountClientEvent> listEvent;
+    vector<AccountRevokedPush> listEvent;
     SW_EXPECT_EQUAL( 0, rig._account.pollEvents( listEvent ) );
     SW_EXPECT_TRUE( rig._account.isLoggedIn() );
     SW_EXPECT_FALSE( rig._account.getToken().isEmpty() );

@@ -239,19 +239,19 @@ namespace sw
     uint64 DestructionNetSession::computeStateHash() const
     {
         // 등록 순서가 아니라 번호 순으로 접는다 — 서버와 클라이언트가 번호를 받는 순서가 달라도 같은 값이다.
-        vector<DestructionHashRecord> listEntryHash;
+        vector<DestructionHashBody> listEntryHash;
         listEntryHash.reserve( _listEntry.size() );
         for ( const Entry& entry : _listEntry )
         {
             const FractureComponent* const pFracture = _pManager->resolveComponent( entry._fracture );
             if ( pFracture == nullptr )
                 continue; // 지워진 오브젝트 — 두 쪽 모두 같은 지움을 복제받으므로 빼도 같은 값이다
-            listEntryHash.push_back( DestructionHashRecord{ pFracture->getState().computeStateHash(), entry._netID, 0 } );
+            listEntryHash.push_back( DestructionHashBody{ entry._netID, 0, pFracture->getState().computeStateHash() } );
         }
-        VectorUtil::sort( listEntryHash, []( const DestructionHashRecord& left, const DestructionHashRecord& right )
+        VectorUtil::sort( listEntryHash, []( const DestructionHashBody& left, const DestructionHashBody& right )
         { return left._netID < right._netID; } );
         Hasher builder;
-        for ( const DestructionHashRecord& record : listEntryHash )
+        for ( const DestructionHashBody& record : listEntryHash )
         {
             builder.add( record._netID );
             builder.add( record._hash );
@@ -273,7 +273,7 @@ namespace sw
         return it != _mapEntryIndex.end() ? string_view{ _listEntry[it->second]._name } : string_view{};
     }
 
-    string DestructionNetSession::formatHashLine( NetPeerRole side, const DestructionHashRecord& record, string_view objectName )
+    string DestructionNetSession::formatHashLine( NetPeerRole side, const DestructionHashBody& record, string_view objectName )
     {
         constexpr int32                          kHashHexDigits = static_cast<int32>( sizeof( record._hash ) * 2 ); ///< 64 비트 해시의 16 진수 자리 수
         StringBuilder<constant::buffer::kMax256> text;
@@ -296,7 +296,7 @@ namespace sw
             if ( eventCount == entry._loggedCount )
                 continue;
             entry._loggedCount = eventCount;
-            const DestructionHashRecord record{ state.computeStateHash(), entry._netID, eventCount };
+            const DestructionHashBody record{ entry._netID, eventCount, state.computeStateHash() };
             if ( _listRecord.size() >= kMaxHashRecordCount )
                 _listRecord.erase( _listRecord.begin(), _listRecord.begin() + static_cast<std::ptrdiff_t>( kMaxHashRecordCount / 2 ) );
             _listRecord.push_back( record );

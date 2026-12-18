@@ -43,16 +43,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 서버가 세션을 끝냈다는 알림입니다. */
-    struct AccountClientEvent
-    {
-        string            _reasonCode{};
-        LoginRevokeReason _reason{ LoginRevokeReason::None };
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class AccountClient
      * @brief 계정 클라이언트입니다.
@@ -84,7 +74,7 @@ namespace sw
         uint64 issueLoginNonce();
 
         int32 pollReplies( vector<AccountClientReply>& outListReply );
-        int32 pollEvents( vector<AccountClientEvent>& outListEvent );
+        int32 pollEvents( vector<AccountRevokedPush>& outListEvent );
 
         bool                     isLoggedIn() const { return _bLoggedIn == SW_TRUE; }
         const LoginSessionToken& getToken() const { return _token; }
@@ -114,7 +104,7 @@ namespace sw
 
     private:
         NotificationBuffer<AccountClientReply> _replyBuffer; ///< 응답이 세션 토큰을 들므로 꺼내지 않는 게임에서 끝없이 쌓여 머물지 않게 상한을 둔다
-        NotificationBuffer<AccountClientEvent> _eventBuffer;
+        NotificationBuffer<AccountRevokedPush> _eventBuffer;
         AccountClientInfo                      _clientInfo;
         AccountIdentity                        _identity;
         LoginSessionToken                      _token;
