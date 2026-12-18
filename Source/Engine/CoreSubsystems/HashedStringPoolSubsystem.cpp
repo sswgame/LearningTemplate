@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/CoreSubsystems/NamePoolSubsystem.h"
+#include "Engine/CoreSubsystems/HashedStringPoolSubsystem.h"
 
 #include "Core/String/Name/hashed_string.h"
 
@@ -8,25 +8,25 @@
 
 namespace sw
 {
-    NamePoolSubsystem::NamePoolSubsystem()
+    HashedStringPoolSubsystem::HashedStringPoolSubsystem()
         : _bInitialized{ SW_FALSE }
     {
     }
 
-    NamePoolSubsystem::~NamePoolSubsystem()
+    HashedStringPoolSubsystem::~HashedStringPoolSubsystem()
     {
         if ( _bInitialized )
             HashedStringPool::shutdown();
     }
 
-    SubsystemInitResult NamePoolSubsystem::initializeSubsystem()
+    SubsystemInitResult HashedStringPoolSubsystem::initializeSubsystem()
     {
         HashedStringPool::initialize();
         _bInitialized = SW_TRUE;
         return SubsystemInitResult::Succeeded;
     }
 
-    span<const utf8* const> NamePoolSubsystem::getSubsystemDependencies() const
+    span<const utf8* const> HashedStringPoolSubsystem::getSubsystemDependencies() const
     {
         // 풀의 블록도 메모리 프로파일러가 센다 — 그것이 먼저 선다.
         static constexpr const utf8* kArrDependency[] = { DiagnosticsSubsystem::kSubsystemName };

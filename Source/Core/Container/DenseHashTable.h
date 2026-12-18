@@ -30,6 +30,11 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
+namespace sw
+{
+    struct ContainerUtil; // 자체 표의 `shrink_to_fit` 을 여는 곳(std 해시 컨테이너에 없는 연산)
+} // namespace sw
+
 namespace sw::internal
 {
     /** @brief 해시 태그로 밀집 배열 번호를 찾는 색인입니다. 노드 배열은 표가 들고 호출마다 넘깁니다(체인이 노드 안에 있다). */
@@ -397,10 +402,13 @@ namespace sw::internal
             _index.rehash( _listDenseData, count );
         }
 
+    protected:
+        friend struct ::sw::ContainerUtil;
+
         /**
          * @brief 남는 용량을 놓습니다. 비었으면 버킷 테이블과 밀집 배열의 버퍼를 모두 놓아 처음 상태로 돌아갑니다.
-         * @details `clear()` 는 용량을 남긴다(다시 채울 때 할당하지 않도록). 버퍼까지 놓는 비우기는 `clear()` + `shrink_to_fit()` 이다.
-         *          원소가 있으면 버킷 수를 원소 수 이상인 가장 작은 2의 거듭제곱으로 줄인다(기본 구성의 버킷 표).
+         * @details `clear()` 는 용량을 남긴다(다시 채울 때 할당하지 않도록). 버퍼까지 놓는 비우기는 `clear()` 뒤 `ContainerUtil::shrinkToFit` 이다.
+         *          원소가 있으면 버킷 수를 원소 수 이상인 가장 작은 2의 거듭제곱으로 줄인다. std 해시 컨테이너에 없는 연산이라 공개하지 않는다.
          */
         void shrink_to_fit()
         {
@@ -409,7 +417,6 @@ namespace sw::internal
             _index.shrink( _listDenseData );
         }
 
-    protected:
         /** @brief 빈 자리를 나타내는 센티넬 값(모든 비트 1)입니다. */
         static constexpr uint32 kEmptySlot = constant::invalid_index::kUint32;
 

@@ -24,7 +24,6 @@
 
 라. 정적 등록 · 서브시스템 단일화
 - 서브시스템 일곱 종류, `ObserverSlot` · `DelegateSlot` · `RegistrationSlot` · `SubscriptionList` 는 합치지 않는다(수명 · 층 방향 · 상수 초기화 · 주인 하나라는 계약이 다르다).
-
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 
 시나리오는 `App -scenario=<Content 기준 경로> -unattended -scenario-keep-going`(`engine/automation/editor/` 는 `-EnableEditor`)로 돌리고, 아래 짧은 이름은 `game/testbed/automation/<이름>.scenario.xml` 이다.

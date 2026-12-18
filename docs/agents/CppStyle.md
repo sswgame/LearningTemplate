@@ -15,7 +15,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 밖에서 안 쓰는 private 정적 함수 · 도우미 형식은 `.cpp` 의 `XxxInternal`. 오래 살고 인스턴스가 적은 클래스는 pimpl, 컴포넌트 · 값 형식 · 매 프레임 많은 것 · 템플릿은 헤더. `.cpp` 의 `REFLECT` 도 받는다(한계: `.cpp` 안 `ENUM(Flags)` 연산자).
 - 여러 층에 같은 일이 있으면 의존이 허락하는 한 Engine · Core 로 올려 하나로 만든다(개발 전용 · 위 층 개념은 제외).
 - 바깥 데이터(시나리오 XML · Config JSON · 명령줄 · 경로)는 읽는 경계에서 한 번 정규화하고 안쪽은 원문 문자열을 견주지 않는다. 열거 값은 경계에서 `tryParseEnum`. 대소문자: XML · JSON 태그 · 속성 · 키와 `hashed_string` 은 무시(`XMLNode::isSameName` 한 곳, 쓸 때는 정본 철자), 열거 값 글은 철자 그대로(모르면 오류 + 철자 제안), Content 경로 · 에셋 id 는 소문자(`AssetPaths::validateLowercaseAssetName` · `normalizeAssetID`). 경로 구분자 · `.` · `..` 는 형식을 만들 때 정규화한다.
-- `Core/Container` 는 `SW_ENABLE_STL_CONTAINER` 로 std 와 바꿔 끼울 수 있어야 한다(켜면 공개 이름이 std 형식 별칭). 자체 구현의 검사(레이스 · 범위 밖 자르기)는 std 구성에서 없어도 된다. 같은 이름 감싸기 클래스로 계약을 지키려 하지 않는다.
+- `Core/Container` 는 `SW_ENABLE_STL_CONTAINER` 로 std 와 바꿔 끼울 수 있어야 한다(켜면 공개 이름이 std 형식 별칭). 자체 구현의 검사(레이스 · 범위 밖 자르기)는 std 구성에서 없어도 된다. 같은 이름 감싸기 클래스로 계약을 지키려 하지 않는다. std 짝에 없는 연산은 컨테이너 멤버로 두지 않고 `ContainerUtil` · `VectorUtil` 에 둔다(`cpp-style` 규칙 31 강제, 사용자 결정 2026-12-19).
 - 편의 매크로(`BLOCK` · `SW_DELEGATE_*` · `SW_DECLARE_DELEGATE` · `SW_TRUE` · `SW_FALSE` · `SW_COUNT_OF` · `SW_OFFSET_OF` · `SW_GLOBAL_VARIABLE_*` · `sw_placement_new` 등)는 표준 기능을 감싼 것이어도 남긴다. `SW_MEMORY_SCOPE` 는 쓰지 않는다.
 - 부르는 곳 없는 공개 API 는 지우지 않는다(지우는 것은 중복 · 잔재). 안 쓰는 실행 · ctest · 스크립트 인자는 지우고 옛 이름은 `_bannedNames` 에 올린다.
 - bool 모드 인자를 `enum class` 로 바꾸면 옛 bool 오버로드는 지운다(옛 호출이 컴파일 오류가 된다). `= delete` 는 정수 · 실수 오버로드가 `true` 를 삼킬 때만 이유 한 줄과 함께.
