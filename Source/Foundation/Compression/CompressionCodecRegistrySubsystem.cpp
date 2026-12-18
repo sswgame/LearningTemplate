@@ -20,20 +20,6 @@ namespace sw
          * @details 렌더 스레드와 잡 스레드가 압축 경로를 동시에 지나가므로 원자적으로 읽고 씁니다.
          */
         ObserverSlot<CompressionCodecRegistrySubsystem> s_activeRegistrySlot{};
-
-        /** @brief 내장 코덱입니다. 프로세스 수명의 정적 객체라 레지스트리 · `findCodec` 이 소유하지 않는 포인터로 내준다(별칭 생성자). */
-        NullCompressionCodec s_nullCodec;
-        RLECompressionCodec  s_rleCodec;
-
-        /** @brief @p type 이 내장 코덱이면 그 코덱, 아니면 nullptr 입니다. */
-        shared_ptr<ICompressionCodec> findBuiltinCodec( CompressionCodecKind type )
-        {
-            if ( type == CompressionCodecKind::None )
-                return shared_ptr<ICompressionCodec>( shared_ptr<void>{}, &s_nullCodec );
-            if ( type == CompressionCodecKind::RLE )
-                return shared_ptr<ICompressionCodec>( shared_ptr<void>{}, &s_rleCodec );
-            return nullptr;
-        }
     } // namespace
 
     CompressionCodecRegistrySubsystem::ActiveSubscription CompressionCodecRegistrySubsystem::bindActive( CompressionCodecRegistrySubsystem* pRegistry )
@@ -55,13 +41,12 @@ namespace sw
     {
         if ( pRegistry == nullptr )
             pRegistry = getActive();
-        if ( pRegistry != nullptr )
+        if ( pRegistry == nullptr )
         {
-            shared_ptr<ICompressionCodec> pCodec = pRegistry->getCodec( type );
-            if ( pCodec != nullptr )
-                return pCodec;
+            SW_LOG_ERROR_ID( "Compression.NoRegistry", "No codec registry is bound - codec %# cannot be looked up", static_cast<uint32>( type ) );
+            return nullptr;
         }
-        return findBuiltinCodec( type );
+        return pRegistry->getCodec( type );
     }
 
     CompressionCodecRegistrySubsystem::CompressionCodecRegistrySubsystem()
@@ -73,7 +58,7 @@ namespace sw
 
     CompressionCodecRegistrySubsystem::~CompressionCodecRegistrySubsystem()
     {
-        // 슬롯 등록을 먼저 걷는다 — 소유자가 사라진 뒤의 압축 경로(`CompressionStream`)가 해제된 레지스트리를 읽지 않고 내장 코덱으로 간다. 다른 쪽이 건 토큰은 그쪽이 먼저 놓는다.
+        // 슬롯 등록을 먼저 걷는다 — 소유자가 사라진 뒤의 압축 경로(`CompressionStream`)는 해제된 레지스트리를 읽지 않고 실패한다. 다른 쪽이 건 토큰은 그쪽이 먼저 놓는다.
         _activeSubscription.reset();
         SW_ASSERT( s_activeRegistrySlot.get() != this && "CompressionCodecRegistrySubsystem destroyed while still bound as the active registry - release the bindActive token first" );
     }
@@ -150,8 +135,8 @@ namespace sw
 
     void CompressionCodecRegistrySubsystem::registerBuiltinCodecs()
     {
-        _mapCodec[CompressionCodecKind::None] = CodecEntry{ findBuiltinCodec( CompressionCodecKind::None ), 0 };
-        _mapCodec[CompressionCodecKind::RLE]  = CodecEntry{ findBuiltinCodec( CompressionCodecKind::RLE ), 0 };
+        _mapCodec[CompressionCodecKind::None] = CodecEntry{ sw::make_shared<NullCompressionCodec>(), 0 };
+        _mapCodec[CompressionCodecKind::RLE]  = CodecEntry{ sw::make_shared<RLECompressionCodec>(), 0 };
     }
 
 } // namespace sw

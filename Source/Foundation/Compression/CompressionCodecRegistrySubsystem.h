@@ -56,15 +56,14 @@ namespace sw
 
         /**
          * @brief 연결된 레지스트리를 반환합니다. 아직 없으면 `nullptr` 입니다.
-         * @details `CompressionStream` 이 레지스트리를 따로 받지 않았을 때 여기를 봅니다. `nullptr` 이면 스트림은 내장 코덱으로
-         *          대신합니다(레지스트리를 걸지 않은 실행).
+         * @details `CompressionStream` 이 레지스트리를 따로 받지 않았을 때 여기를 봅니다. `nullptr` 이면 코덱 조회(`findCodec`)가 오류로 실패합니다.
          * @note 슬롯의 실체는 `Engine.dll`(Core · Foundation 오브젝트가 들어갑니다)에 하나뿐이라, 로드되는 모듈들도 같은 슬롯을 봅니다.
          */
         static CompressionCodecRegistrySubsystem* getActive();
 
         /**
-         * @brief @p type 의 코덱을 찾습니다. @p pRegistry 가 없으면 활성 레지스트리(`getActive`)를 봅니다. 레지스트리가 없거나 거기 없으면 내장 코덱(None · RLE)이고, 그 밖은 nullptr 입니다.
-         * @details 레지스트리를 고르는 일과 내장 코덱으로 대신하는 일을 한 곳에 둔다(스트림 · 팩 · 망 봉투 · 세이브 봉투가 부른다).
+         * @brief @p type 의 코덱을 찾습니다. @p pRegistry 가 없으면 활성 레지스트리(`getActive`)를 봅니다. 둘 다 없으면 오류를 남기고 nullptr, 레지스트리에 없는 종류도 nullptr 입니다.
+         * @details 스트림 · 팩 · 망 봉투 · 세이브 봉투가 부른다. 내장 코덱(None · RLE)도 레지스트리가 든다. 레지스트리 없이 내장 코덱으로 대신하면 서비스 배선이 빠진 실행을 가린다.
          *          없는 코덱을 Null 로 대신하지 않는다. 그러면 헤더에는 Zstd 라 적고 압축하지 않은 페이로드를 쓰거나, 모르는 코덱 표식을 "해제" 해 체크섬에서야 걸린다.
          */
         [[nodiscard]] static shared_ptr<ICompressionCodec> findCodec( CompressionCodecKind type, const CompressionCodecRegistrySubsystem* pRegistry = nullptr );

@@ -571,22 +571,22 @@ SW_TEST_CASE( CompressionTest, SubscriptionFromBeforeShutdownKeepsBuiltinAfterRe
 }
 
 /**
- * @brief [CompressionTest] `findCodec` 은 준 레지스트리 → 활성 레지스트리 → 내장 코덱 차례로 찾는다
- * @details 팩 · 넷 · 세이브가 저마다 두던 조회를 이 함수 하나로 모았다. 레지스트리가 없는 실행도 내장 None · RLE 는 받고,
- *          내장에 없는 종류는 null 이다. 준 레지스트리에서 덮어쓴 코덱이 내장보다 앞선다.
+ * @brief [CompressionTest] `findCodec` 은 준 레지스트리 → 활성 레지스트리를 보고, 둘 다 없으면 내장 코덱으로 대신하지 않고 실패한다
+ * @details 팩 · 넷 · 세이브가 저마다 두던 조회를 이 함수 하나로 모았다. 레지스트리가 없는 실행은 서비스 배선이 빠진 것이라 None · RLE 도 null 이다.
+ *          준 레지스트리에서 덮어쓴 코덱이 그 레지스트리의 내장보다 앞선다.
  */
-SW_TEST_CASE( CompressionTest, FindCodecFallsBackToBuiltinWithoutRegistry )
+SW_TEST_CASE( CompressionTest, FindCodecFailsWithoutRegistry )
 {
     // 호스트가 건 레지스트리를 떼어 활성 레지스트리가 없는 실행을 만든다.
     const sw::CompressionCodecRegistrySubsystem::ActiveSuspension noRegistry = sw::CompressionCodecRegistrySubsystem::suspendActive();
 
-    const sw::shared_ptr<sw::ICompressionCodec> pRLE = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::RLE );
-    SW_REQUIRE_NOT_NULL( pRLE.get() );
-    SW_EXPECT_EQUAL( sw::string( "RLE" ), sw::string( pRLE->getCodecName() ) );
-    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::None ) != nullptr );
-    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::Custom ) == nullptr );
+    SW_EXPECT_LOG( "Compression.NoRegistry" ); // 배선이 빠진 실행을 알리는 오류가 이 케이스가 보려는 동작이다
+    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::RLE ) == nullptr );
+    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::None ) == nullptr );
 
     sw::CompressionCodecRegistrySubsystem registry;
+    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::None, &registry ) != nullptr );
+    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::Custom, &registry ) == nullptr );
     const sw::Subscription overRLE = registry.registerCodec( sw::make_unique<XorTestCodec>( sw::CompressionCodecKind::RLE ) );
     const sw::shared_ptr<sw::ICompressionCodec> pOver = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::RLE, &registry );
     SW_REQUIRE_NOT_NULL( pOver.get() );
