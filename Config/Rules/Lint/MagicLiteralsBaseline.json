@@ -140,7 +140,7 @@
     "Source/Editor/Common/Widgets/EditorCurveEditorState.cpp": {"float": 13},
     "Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp": {"integer": 1},
     "Source/Editor/Common/Widgets/EditorNodeGraph.cpp": {"float": 9},
-    "Source/Editor/Common/Widgets/EditorWidgets.cpp": {"float": 9, "integer": 1},
+    "Source/Editor/Common/Widgets/EditorWidgets.cpp": {"float": 9},
     "Source/Editor/Common/Widgets/EditorWidgets.h": {"float": 2},
     "Source/Editor/Common/Widgets/Model/EditorCurveView.cpp": {"float": 4},
     "Source/Editor/Common/Widgets/Model/EditorCurveView.h": {"float": 1},

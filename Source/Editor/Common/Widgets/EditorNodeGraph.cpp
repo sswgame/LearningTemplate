@@ -628,13 +628,8 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphCommentTip" ) );
             }
             ImGui::SameLine();
-            {
-                const EditorStyleScope toggleColor{
-                    { ImGuiCol_Button, _bMinimapVisible ? SW_THEME_COLOR( "Base", "ToggleActive" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
-                };
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphMinimap" ), "Minimap" ) } ) )
-                    _bMinimapVisible = _bMinimapVisible == false;
-            }
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphMinimap" ), "Minimap" ), _bMinimapVisible != SW_FALSE } ) )
+                _bMinimapVisible = _bMinimapVisible == false;
             EditorAutomationMarks::recordFormat( "%#.view.minimap", _markScope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphMinimapTip" ) );
             const ImVec2 barSize = ImGui::GetWindowSize();

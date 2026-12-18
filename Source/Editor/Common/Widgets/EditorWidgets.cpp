@@ -151,10 +151,6 @@ namespace sw::editor
                 outListLine.push_back( remaining );
             }
 
-            /** @brief 애셋 슬롯 버튼 바탕(평소 · 호버)입니다. */
-            static constexpr Color kAssetSlotButton{ 0.15f, 0.15f, 0.15f, 1.0f };
-            static constexpr Color kAssetSlotButtonHovered{ 0.25f, 0.25f, 0.25f, 1.0f };
-
             /**
              * @brief InputText 가 요구하는 만큼 `string` 버퍼를 늘려 줍니다.
              * @details ImGui 는 알고 있는 크기를 넘는 입력이 오면 이 콜백으로 되묻습니다. 늘린 뒤 새 주소를 알려 주지 않으면 옛
@@ -239,7 +235,10 @@ namespace sw::editor
                 return bChanged;
             }
 
-            /** @brief 단추 · 토글이 함께 쓰는 툴팁입니다. 막힌 항목도 띄우고, 까닭이 있으면 막혔을 때 가장 필요한 글이라 툴팁 대신 그것을 보인다. 단축키 글은 띄울 때만 만든다. */
+            /**
+             * @brief 단추 · 토글 · 고르기 항목 · 메뉴 항목이 함께 쓰는 툴팁입니다. 막힌 항목도 띄우고, 까닭이 있으면 막혔을 때 가장 필요한 글이라 툴팁 대신 그것을 보인다.
+             * @details 단축키 글은 띄울 때만 만든다. 보일 글이 하나도 없으면(단축키가 비어 나온 경우 포함) 빈 툴팁을 열지 않는다.
+             */
             static void drawItemTooltip( const utf8* pDisabledReason, const utf8* pTooltip, const utf8* pDetail, const EditorButtonShortcut& shortcut )
             {
                 const bool  bShowReason = StringUtil::isNullOrEmpty( pDisabledReason ) == false;
@@ -253,6 +252,9 @@ namespace sw::editor
                 string shortcutLabel;
                 if ( bHasKey )
                     shortcut._pFormat( shortcut._pContext, shortcutLabel );
+                const bool bHasLine = bHasText || bHasDetail;
+                if ( bHasLine == false && shortcutLabel.empty() )
+                    return;
                 if ( const EditorPopupScope tooltip = EditorInputGUI::beginTooltip() )
                 {
                     const EditorStyleScope wrap( tooltipWrap() );
@@ -263,6 +265,22 @@ namespace sw::editor
                     if ( shortcutLabel.empty() == false )
                         ImGui::TextDisabled( "%s", shortcutLabel.c_str() );
                 }
+            }
+
+            static constexpr size_t kCountTextBytes = 64; ///< 건수 글 버퍼(수 둘과 단위)
+
+            /** @brief 건수 글("보이는 수 / 전체 수 단위")을 만듭니다. @p total 이 0 이면 보이는 수만 쓴다. 건수 이름표와 거르개 줄이 같은 꼴을 쓴다. */
+            static void formatCountText( uint32 visible, uint32 total, const utf8* pUnit, utf8 ( &outText )[kCountTextBytes] )
+            {
+                const bool bHasUnit = StringUtil::isNullOrEmpty( pUnit ) == false;
+                if ( total == 0 && bHasUnit )
+                    formatTruncated( outText, sizeof( outText ), "%# %#", visible, pUnit );
+                else if ( total == 0 )
+                    formatTruncated( outText, sizeof( outText ), "%#", visible );
+                else if ( bHasUnit )
+                    formatTruncated( outText, sizeof( outText ), "%# / %# %#", visible, total, pUnit );
+                else
+                    formatTruncated( outText, sizeof( outText ), "%# / %#", visible, total );
             }
 
             /** @brief 직전 항목 위에 포인터가 머물렀으면 true 입니다. 막힌 항목도 띄운다(막혔을 때 까닭이 가장 필요한 글이다). `EditorInputGUI::beginItemTooltip` 과 같은 판정이다. */
@@ -613,20 +631,9 @@ namespace sw::editor
 
     void EditorWidgets::drawCountLabel( uint32 visible, uint32 total, const utf8* pUnit )
     {
-        const bool bHasUnit = ( StringUtil::isNullOrEmpty( pUnit ) == false );
-        if ( total == 0 )
-        {
-            if ( bHasUnit )
-                ImGui::TextDisabled( "%u %s", visible, pUnit );
-            else
-                ImGui::TextDisabled( "%u", visible );
-            return;
-        }
-
-        if ( bHasUnit )
-            ImGui::TextDisabled( "%u / %u %s", visible, total, pUnit );
-        else
-            ImGui::TextDisabled( "%u / %u", visible, total );
+        utf8 countText[EditorWidgetsInternal::kCountTextBytes];
+        EditorWidgetsInternal::formatCountText( visible, total, pUnit, countText );
+        ImGui::TextDisabled( "%s", countText );
     }
 
     void EditorWidgets::drawPanelStatus( const utf8* pText )
@@ -740,16 +747,8 @@ namespace sw::editor
     bool EditorWidgets::drawFilterBar( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, uint32 visible, uint32 total, const utf8* pUnit, const utf8* pMark )
     {
         // 건수 글을 먼저 재고, 검색 칸이 그 폭을 뺀 남은 폭을 쓴다. 건수는 줄 오른쪽 끝에 붙는다.
-        utf8       countText[64];
-        const bool bHasUnit = StringUtil::isNullOrEmpty( pUnit ) == false;
-        if ( total == 0 && bHasUnit )
-            formatTruncated( countText, sizeof( countText ), "%# %#", visible, pUnit );
-        else if ( total == 0 )
-            formatTruncated( countText, sizeof( countText ), "%#", visible );
-        else if ( bHasUnit )
-            formatTruncated( countText, sizeof( countText ), "%# / %# %#", visible, total, pUnit );
-        else
-            formatTruncated( countText, sizeof( countText ), "%# / %#", visible, total );
+        utf8 countText[EditorWidgetsInternal::kCountTextBytes];
+        EditorWidgetsInternal::formatCountText( visible, total, pUnit, countText );
         const float32 countWidth = ImGui::CalcTextSize( countText ).x;
         const float32 spacing    = ImGui::GetStyle().ItemSpacing.x;
         const float32 avail      = ImGui::GetContentRegionAvail().x;
@@ -950,10 +949,14 @@ namespace sw::editor
             utf8                         arrSlotLabel[constant::buffer::kMax256]{};
             const uint32                 shownLength = formatTruncated( arrSlotLabel, constant::buffer::kMax256 - static_cast<uint32>( kSlotID.size() ), "%#", pDisplayPath );
             (void)formatInto( arrSlotLabel + shownLength, constant::buffer::kMax256 - shownLength, "%#", kSlotID );
-            ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( EditorWidgetsInternal::kAssetSlotButton ) );
-            ImGui::PushStyleColor( ImGuiCol_ButtonHovered, EditorColorUtil::toImVec4( EditorWidgetsInternal::kAssetSlotButtonHovered ) );
-            (void)drawButton( EditorButtonDesc::sizedText( arrSlotLabel, EditorSize{ EditorWidth::measured( inputWidth ), EditorHeight::inherit() } ) );
-            ImGui::PopStyleColor( 2 );
+            {
+                // 슬롯은 입력 칸처럼 보인다 — 바탕은 테마의 입력 칸 색(언리얼 에셋 피커 칸과 같은 자리)
+                const EditorStyleScope slotColors{
+                    EditorStyleColor{       ImGuiCol_Button,        EditorThemeUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_FrameBg ) )},
+                    EditorStyleColor{ImGuiCol_ButtonHovered, EditorThemeUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_FrameBgHovered ) )}
+                };
+                (void)drawButton( EditorButtonDesc::sizedText( arrSlotLabel, EditorSize{ EditorWidth::measured( inputWidth ), EditorHeight::inherit() } ) );
+            }
             drawTooltip( SW_LOCKEY( "EdCommon", "AssetSlotDrop" ) );
             slotItem = ImGui::GetCurrentContext()->LastItemData;
 
@@ -1373,35 +1376,6 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct EditorSelectableInternal
-        {
-            /** @brief 직전 항목 위에 막힘 까닭(글이 있으면)이나 단축키를 툴팁으로 띄웁니다. 막힌 항목에도 뜬다(`drawButton` 과 같은 규칙). */
-            static void drawReasonOrShortcutTooltip( const utf8* pDisabledReason, const EditorButtonShortcut& shortcut )
-            {
-                const bool bShowReason = StringUtil::isNullOrEmpty( pDisabledReason ) == false;
-                const bool bHasKey     = pDisabledReason == nullptr && shortcut._pFormat != nullptr;
-                const bool bHasContent = bShowReason || bHasKey;
-                if ( bHasContent == false || EditorWidgetsInternal::isTooltipHovered() == false )
-                    return;
-                string shortcutLabel;
-                if ( bHasKey )
-                    shortcut._pFormat( shortcut._pContext, shortcutLabel );
-                if ( bShowReason == false && shortcutLabel.empty() )
-                    return;
-                if ( const EditorPopupScope tooltip = EditorInputGUI::beginTooltip() )
-                {
-                    const EditorStyleScope wrap( EditorWidgetsInternal::tooltipWrap() );
-                    if ( bShowReason )
-                        ImGui::TextUnformatted( pDisabledReason );
-                    else
-                        ImGui::TextDisabled( "%s", shortcutLabel.c_str() );
-                }
-            }
-        };
-    } // namespace
-
     bool EditorWidgets::drawSelectable( const EditorSelectableDesc& desc )
     {
         const bool           bDisabled = desc._pDisabledReason != nullptr;
@@ -1413,7 +1387,7 @@ namespace sw::editor
         if ( EnumUtil::hasFlag( desc._flags, EditorSelectableFlags::AllowOverlap ) )
             flags |= ImGuiSelectableFlags_AllowOverlap;
         const bool bPressed = ImGui::Selectable( desc._pLabel, desc._bSelected, flags, ImVec2{ desc._width.toImGui(), 0.0f } );
-        EditorSelectableInternal::drawReasonOrShortcutTooltip( desc._pDisabledReason, desc._shortcut );
+        EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, nullptr, nullptr, desc._shortcut );
         return bPressed && bDisabled == false;
     }
 
@@ -1425,7 +1399,7 @@ namespace sw::editor
             desc._shortcut._pFormat( desc._shortcut._pContext, shortcutLabel );
         const bool bPressed = ImGui::MenuItem( desc._pLabel, shortcutLabel.empty() ? nullptr : shortcutLabel.c_str(), desc._bChecked, bDisabled == false );
         // 단축키는 메뉴 오른쪽 칸에 이미 보이므로 툴팁은 까닭만 띄운다.
-        EditorSelectableInternal::drawReasonOrShortcutTooltip( desc._pDisabledReason, EditorButtonShortcut{} );
+        EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, nullptr, nullptr, EditorButtonShortcut{} );
         return bPressed && bDisabled == false;
     }
 
@@ -1528,7 +1502,7 @@ namespace sw::editor
     EditorMenuScope EditorWidgets::beginMenu( const utf8* pLabel, const utf8* pDisabledReason )
     {
         const bool bOpen = ImGui::BeginMenu( pLabel, pDisabledReason == nullptr );
-        EditorSelectableInternal::drawReasonOrShortcutTooltip( pDisabledReason, EditorButtonShortcut{} );
+        EditorWidgetsInternal::drawItemTooltip( pDisabledReason, nullptr, nullptr, EditorButtonShortcut{} );
         return EditorMenuScope{ bOpen, EditorMenuScope::Kind::Menu };
     }
 

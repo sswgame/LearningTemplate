@@ -89,8 +89,6 @@ namespace sw::editor
         const ImGuiChildFlags childFlags = ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding;
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##previewBar", EditorSize::inherit(), childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
-            const Color& toggleOn  = SW_THEME_COLOR( "Base", "ToggleActive" );
-            const Color& toggleOff = SW_THEME_COLOR( "Base", "ToggleInactive" );
             // 재생 · 멈춤 한 단추(라벨이 상태를 말한다) — 언리얼 Persona · 유니티 미리보기의 재생 단추.
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, _bPreviewPaused ? EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPlay" ), "PreviewPlayPause" )
                                                                                             : EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPause" ), "PreviewPlayPause" ) } ) )
@@ -160,27 +158,17 @@ namespace sw::editor
             if ( _viewport.hasFloor() || _bFloorShown == false )
             {
                 ImGui::SameLine();
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFloor" ), "PreviewFloor" ), _bFloorShown != SW_FALSE } ) )
                 {
-                    const EditorStyleScope toggleColor{
-                        { ImGuiCol_Button, _bFloorShown ? toggleOn : toggleOff }
-                    };
-                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFloor" ), "PreviewFloor" ) } ) )
-                    {
-                        _bFloorShown   = _bFloorShown == false;
-                        _bFloorChanged = SW_TRUE; // 씬의 바닥 오브젝트는 Model(`applyPreviewBar`)이 켜고 끈다
-                    }
+                    _bFloorShown   = _bFloorShown == false;
+                    _bFloorChanged = SW_TRUE; // 씬의 바닥 오브젝트는 Model(`applyPreviewBar`)이 켜고 끈다
                 }
                 EditorAutomationMarks::recordFormat( "%#.floor", scope );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewFloorTip" ) );
             }
             ImGui::SameLine();
-            {
-                const EditorStyleScope toggleColor{
-                    { ImGuiCol_Button, _bAxesShown ? toggleOn : toggleOff }
-                };
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewAxes" ), "PreviewAxes" ) } ) )
-                    _bAxesShown = _bAxesShown == false;
-            }
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewAxes" ), "PreviewAxes" ), _bAxesShown != SW_FALSE } ) )
+                _bAxesShown = _bAxesShown == false;
             EditorAutomationMarks::recordFormat( "%#.axes", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewAxesTip" ) );
             const ImVec2 barSize = ImGui::GetWindowSize();
