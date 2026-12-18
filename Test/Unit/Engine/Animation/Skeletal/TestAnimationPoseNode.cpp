@@ -360,6 +360,55 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorRecomputesTheFrameOffsetWhenTheRefere
 }
 
 /**
+ * @brief [AnimationPoseNodeTest] 짝 번호 표는 같은 자리(주소)의 스켈레톤이 다른 본 배치로 바뀌면 다시 만든다 — 핫 리로드가 같은 주소에 새 스켈레톤을 두어도 낡은 번호를 내지 않는다
+ * @details 변이: `SkeletonMirrorBoneMap::find` 가 `Skeleton::getContentID` 대신 스켈레톤 주소만 견주면 둘째 `find` 가 옛 번호(arm_l 이 1)를 그대로 내 단언이 진다.
+ */
+SW_TEST_CASE( AnimationPoseNodeTest, MirrorBoneMapRebuildsForAReplacedSkeletonAtTheSameAddress )
+{
+    shared_ptr<SkeletonMirrorTable> table = make_shared<SkeletonMirrorTable>();
+    SW_REQUIRE_TRUE( table->loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
+    SkeletonMirrorBoneMap boneMap;
+    boneMap.setTable( table );
+    Skeleton              skeleton = Util::makeArmSkeleton();
+    const vector<uint32>* pFirst   = boneMap.find( skeleton, "arms" );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_EXPECT_EQUAL( 2u, ( *pFirst )[1] );
+
+    // 같은 객체에 본 차례가 다른 스켈레톤을 담는다(척추가 앞).
+    Skeleton reordered;
+    (void)reordered.addBone( hashed_string( "root" ), -1, test::makeBoneTransform( float3{ 0.0f, 0.0f, 0.0f } ) );
+    (void)reordered.addBone( hashed_string( "spine" ), 0, test::makeBoneTransform( float3{ 0.0f, 1.0f, 0.0f } ) );
+    (void)reordered.addBone( hashed_string( "arm_l" ), 0, test::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) );
+    (void)reordered.addBone( hashed_string( "arm_r" ), 0, test::makeBoneTransform( float3{ -1.0f, 0.0f, 0.0f } ) );
+    skeleton                     = reordered;
+    const vector<uint32>* pAgain = boneMap.find( skeleton, "arms" );
+    SW_REQUIRE_NOT_NULL( pAgain );
+    SW_EXPECT_EQUAL( 1u, ( *pAgain )[1] ); // 척추는 자기 자신
+    SW_EXPECT_EQUAL( 3u, ( *pAgain )[2] );
+    SW_EXPECT_EQUAL( 2u, ( *pAgain )[3] );
+}
+
+/**
+ * @brief [SkeletonTest] 내용 토큰은 사본이 함께 들고, 본 · 부품 여부를 바꾸면 새로 받는다 — 스켈레톤에서 지은 표가 주소 대신 이 토큰으로 낡은 것을 알아챈다
+ * @details 변이: `Skeleton::addBone` 이나 `setPartial` 이 토큰을 새로 받지 않으면 바꾼 뒤의 비교가 같다고 나와 단언이 진다.
+ */
+SW_TEST_CASE( SkeletonTest, ContentIDFollowsCopiesAndChangesWithContent )
+{
+    Skeleton            skeleton = Util::makeArmSkeleton();
+    const IdentityToken before   = skeleton.getContentID();
+    SW_REQUIRE_TRUE( before.isValid() );
+    const Skeleton copy = skeleton;
+    SW_EXPECT_TRUE( copy.getContentID() == before );
+
+    SW_REQUIRE_TRUE( skeleton.addBone( hashed_string( "hand_l" ), 1, test::makeBoneTransform( float3{ 1.0f, 0.0f, 0.0f } ) ).has_value() );
+    const IdentityToken afterBone = skeleton.getContentID();
+    SW_EXPECT_TRUE( afterBone != before );
+    SW_EXPECT_TRUE( copy.getContentID() == before ); // 사본은 제 내용 그대로다
+    skeleton.setPartial( true );
+    SW_EXPECT_TRUE( skeleton.getContentID() != afterBone );
+}
+
+/**
  * @brief [SkeletonTest] 스켈레톤은 같은 이름의 본을 둘 받지 않는다 — 이름이 본을 찾는 열쇠라 뒤 본은 리그 · 클립 트랙에서 찾을 수 없다. 레퍼런스 모델 공간은 붙인 본만 쌓인다
  * @details 변이: `Skeleton::addBone` 의 이름 검사를 빼면 둘째 `arm_l` 이 붙고 글 읽기도 통과해 단언이 진다.
  */

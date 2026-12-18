@@ -399,9 +399,9 @@ namespace sw
         vector<optional<uint32>> _listLeaderBone; ///< 내 본에서 리더 본으로 가는 인덱스다(리더에 없으면 없음 — 지을 때 알린다)
         PROPERTY( Transient )
         TComponentHandle<SkeletalMeshComponent> _leader;
-        const Skeleton*                         _pLeaderSkeletonForMap; ///< `_listLeaderBone` 을 만든 리더 스켈레톤이다(동일성만 확인한다)
+        IdentityToken                           _leaderMapSkeletonID;   ///< `_listLeaderBone` 을 만든 리더 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
         IdentityToken                           _skinBindingContentID;  ///< `refreshSkinBinding` 이 마지막으로 본 스킨 메시의 내용 토큰
-        const Skeleton*                         _pSkinBindingSkeleton;  ///< `refreshSkinBinding` 이 마지막으로 본 스켈레톤이다(동일성만 확인한다)
+        IdentityToken                           _skinBindingSkeletonID; ///< `refreshSkinBinding` 이 마지막으로 본 스켈레톤의 내용 토큰
         AnimationSubsystem*                     _pAnimationSystem;
         PROPERTY( Transient )
         AnimationFrameContext _frameContext;
@@ -414,7 +414,7 @@ namespace sw
         PROPERTY( Transient )
         vector<vector<uint8>> _listBoneLODMask;      ///< 본 LOD 단계 n + 1 의 본 마스크
         IdentityToken         _boneLODRevision;      ///< 마스크를 만든 본 LOD 내용 토큰이다(비면 다시 만든다)
-        const Skeleton*       _pBoneLODMaskSkeleton; ///< 마스크를 만든 스켈레톤이다(동일성만 확인한다)
+        IdentityToken         _boneLODSkeletonID;    ///< 마스크를 만든 스켈레톤의 내용 토큰이다(비면 다시 만든다)
         IdentityToken         _boneLODMeshContentID; ///< 마스크를 만든 스킨 원본 메시의 내용 토큰이다
         PROPERTY( Transient )
         vector<uint32> _listBoneLODMaskCount; ///< 마스크마다 남는 본 수(`getEvaluatedBoneCount`)

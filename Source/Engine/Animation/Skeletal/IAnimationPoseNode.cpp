@@ -96,7 +96,7 @@ namespace sw
         , _listModel{}
         , _listMirroredModel{}
         , _listFrameOffset{}
-        , _listCachedReferenceModel{}
+        , _cachedSkeletonID{}
         , _listCachedMirrored{}
     {
     }
@@ -127,7 +127,7 @@ namespace sw
         const float3            reflectScale{ _axis == AnimationMirrorAxis::X ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Y ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Z ? -1.0f : 1.0f };
         const float4x4          reflect            = float4x4::makeScale( reflectScale );
         const vector<float4x4>& listReferenceModel = skeleton.getReferenceModel();
-        const bool              bOffsetsFresh      = _listCachedReferenceModel == listReferenceModel && _listCachedMirrored == listMirrored;
+        const bool              bOffsetsFresh      = _cachedSkeletonID == skeleton.getContentID() && _listCachedMirrored == listMirrored;
         if ( bOffsetsFresh == false )
         {
             // 짝 본 축이 서로 거울상이 아닐 수 있다 — 레퍼런스에서 "비춘 짝 → 이 본" 의 로컬 차이를 구해 먼저 곱한다(행 벡터 규약: 로컬이 왼쪽). 레퍼런스 · 짝 표가 바뀔 때만 구한다.
@@ -136,8 +136,8 @@ namespace sw
             {
                 _listFrameOffset[boneIndex] = listReferenceModel[boneIndex] * ( reflect * listReferenceModel[listMirrored[boneIndex]] * reflect ).inverse();
             }
-            _listCachedReferenceModel = listReferenceModel;
-            _listCachedMirrored       = listMirrored;
+            _cachedSkeletonID   = skeleton.getContentID();
+            _listCachedMirrored = listMirrored;
         }
         _listMirroredModel.resize( boneCount );
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )

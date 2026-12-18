@@ -108,7 +108,7 @@ namespace sw
         , _listPendingImpulse{}
         , _listDetachedBone{}
         , _physicsPose{}
-        , _pBoneNameSkeleton{ nullptr }
+        , _boneNameSkeletonID{}
         , _pUnit{ nullptr }
         , _assetReload{}
         , _flinchLayer{}
@@ -326,9 +326,9 @@ namespace sw
 
     void RagdollComponent::refreshBoneNames( const Skeleton& skeleton )
     {
-        if ( _pBoneNameSkeleton == &skeleton && _listBoneName.size() == skeleton.getBoneCount() )
+        if ( _boneNameSkeletonID == skeleton.getContentID() )
             return;
-        _pBoneNameSkeleton = &skeleton;
+        _boneNameSkeletonID = skeleton.getContentID();
         _listBoneName.resize( skeleton.getBoneCount() );
         for ( uint32 boneIndex = 0; boneIndex < skeleton.getBoneCount(); ++boneIndex )
         {

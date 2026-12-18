@@ -17,6 +17,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -260,8 +261,8 @@ namespace sw
         PROPERTY( Transient )
         vector<hashed_string> _listDetachedBone; ///< 떼어 낸 뼈(절단) — 바디를 다시 지어도 떼어 둔다
         PROPERTY( Transient )
-        Pose                   _physicsPose; ///< 후처리용 스크래치 버퍼다.
-        const Skeleton*        _pBoneNameSkeleton;
+        Pose                   _physicsPose;        ///< 후처리용 스크래치 버퍼다.
+        IdentityToken          _boneNameSkeletonID; ///< `_listBoneName` 을 지은 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
         SkeletalMeshComponent* _pUnit;
         PROPERTY( Transient )
         AssetReloadWatch<PhysicsAsset> _assetReload;

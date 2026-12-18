@@ -59,6 +59,7 @@ namespace sw
         , _listHierarchyHash{}
         , _listClipRule{}
         , _listBasePath{}
+        , _contentID{ IdentityToken::make() }
         , _firstAddedBone{ constant::invalid_index::kUint32 }
         , _translationRatio{ 1.0f }
         , _bPartial{ SW_FALSE }
@@ -89,6 +90,7 @@ namespace sw
         Hasher hasher{ _listHierarchyHash.empty() ? Hash::kSeed64 : _listHierarchyHash.back() };
         hasher.add( reinterpret_cast<const uint8*>( nameText.data() ), nameText.size() ).add( parentIndex );
         _listHierarchyHash.push_back( hasher.finish() );
+        _contentID = IdentityToken::make();
         return boneCount;
     }
 
@@ -141,6 +143,13 @@ namespace sw
         _firstAddedBone   = constant::invalid_index::kUint32;
         _translationRatio = 1.0f;
         _bPartial         = SW_FALSE;
+        _contentID        = IdentityToken::make();
+    }
+
+    void Skeleton::setPartial( bool bPartial )
+    {
+        _bPartial  = bPartial ? SW_TRUE : SW_FALSE;
+        _contentID = IdentityToken::make();
     }
 
     const SkeletonSocket* Skeleton::findSocket( const hashed_string& name ) const
@@ -183,6 +192,7 @@ namespace sw
             return false;
         }
         _listSocket.push_back( socket );
+        _contentID = IdentityToken::make();
         return true;
     }
 
@@ -208,6 +218,7 @@ namespace sw
         rule._scale           = float3::multiply( rule._scale, boneOverride._scale );
         rule._translationMode = boneOverride._translationMode;
         rule._bActive         = SW_TRUE;
+        _contentID            = IdentityToken::make();
         return true;
     }
 
@@ -278,6 +289,7 @@ namespace sw
             }
             _listAttachment.push_back( attachment );
         }
+        _contentID = IdentityToken::make(); // 고친 칸이 없어도 부모와 다른 스켈레톤이다(부모 경로 · 부품 여부)
         if ( bValid == false )
             clear();
         return bValid;

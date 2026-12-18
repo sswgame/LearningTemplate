@@ -7,6 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
@@ -275,7 +276,12 @@ namespace sw
         /** @brief 다른 스켈레톤의 일부인 부품(복장 · 소품)이면 true 입니다 — 클립 트랙과 리더 본 중 이 스켈레톤에 없는 것은 오류가 아닙니다. */
         bool isPartial() const { return _bPartial == SW_TRUE; }
         /** @brief 부품으로 선언합니다(임포트 규칙 `_bPartialSkeleton`, 코드가 지은 스켈레톤). */
-        void setPartial( bool bPartial ) { _bPartial = bPartial ? SW_TRUE : SW_FALSE; }
+        void setPartial( bool bPartial );
+        /**
+         * @brief 내용 토큰입니다(`IdentityToken`). 본 · 기준 포즈 · 소켓 · 부품 여부를 바꾸면 새 토큰을 받고, 사본은 같은 토큰을 든다.
+         * @details 스켈레톤에서 지은 값(본 번호 표 · 마스크 · 리타기터)을 기억하는 쪽은 주소가 아니라 이 토큰을 들고 견준다. 다시 읽은 스켈레톤은 지난 판이 놓인 주소에 올 수 있다.
+         */
+        const IdentityToken& getContentID() const { return _contentID; }
         /** @brief 변형이 뒤에 붙인 본이면 true 입니다 — 부모에 없으므로 리더 · 클립에 없어도 됩니다. */
         bool isAddedBone( uint32 boneIndex ) const { return boneIndex >= _firstAddedBone; }
         /** @brief 변형이 고친 본이 있어 클립 트랙에 규칙을 걸어야 하면 true 입니다. */
@@ -353,6 +359,8 @@ namespace sw
         vector<SkeletonClipRule> _listClipRule;
         /** @brief 변형의 부모 경로입니다(`getBasePaths`). */
         vector<string> _listBasePath;
+        /** @brief 내용 토큰입니다(`getContentID`). 내용을 바꾸는 함수가 새로 받습니다. */
+        IdentityToken _contentID;
         /** @brief 변형이 붙인 첫 본의 번호입니다(`isAddedBone`). 붙인 본이 없으면 어느 번호보다 큽니다. */
         uint32 _firstAddedBone;
         /** @brief ScaleByPelvisHeight 의 비입니다(이 스켈레톤 골반 높이 / 클립이 저작된 맨 위 스켈레톤 골반 높이). */
@@ -362,6 +370,6 @@ namespace sw
         [[maybe_unused]] uint8 _reserved : 7;
     };
 
-    /** @brief 스켈레톤을 경로별로 나눠 줍니다("Skeleton"). 같은 경로는 같은 객체라서 클립에서 본으로 가는 테이블을 스켈레톤 포인터로 캐시할 수 있습니다. */
+    /** @brief 스켈레톤을 경로별로 나눠 줍니다("Skeleton"). 다시 읽으면 새 객체가 되므로 스켈레톤에서 지은 표는 포인터가 아니라 `Skeleton::getContentID` 로 캐시합니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, Skeleton );
 } // namespace sw

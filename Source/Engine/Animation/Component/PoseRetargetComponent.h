@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
@@ -93,8 +94,8 @@ namespace sw
         PROPERTY( Transient )
         TComponentHandle<SkeletalMeshComponent> _source;
         SkeletalMeshComponent*                  _pSkeletalMesh;
-        const Skeleton*                         _pBoundSourceSkeleton; ///< 리타기터를 묶은 원본 스켈레톤(정체성만 본다)
-        const Skeleton*                         _pBoundTargetSkeleton;
+        IdentityToken                           _boundSourceSkeletonID; ///< 리타기터를 묶은 원본 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
+        IdentityToken                           _boundTargetSkeletonID; ///< 리타기터를 묶은 대상 스켈레톤의 내용 토큰
         PROPERTY( Transient )
         uint8 _bBindFailed; ///< 워커가 쓰고 게임 스레드 마무리가 읽는다. 게임 스레드가 읽는 비트 칸과 같은 바이트에 두면 경쟁이라 따로 둔다
         PROPERTY( Category = "Retarget", DisplayName = "Source From Parent", Tooltip = "Use the parent object's skeletal mesh as the source" )

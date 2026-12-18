@@ -175,7 +175,7 @@ namespace sw
         , _pGroundQueryOverride{ nullptr }
         , _pFrameAnimator{ nullptr }
         , _pSkeletalMesh{ nullptr }
-        , _pBoundSkeleton{ nullptr }
+        , _boundSkeletonID{}
         , _boundContentID{}
         , _bRigEnabled{ SW_TRUE }
         , _reserved{ 0 }
@@ -387,7 +387,7 @@ namespace sw
             if ( _pSkeletalMesh != nullptr )
                 _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
         }
-        _pBoundSkeleton = ( _pSkeletalMesh != nullptr ) ? &_pSkeletalMesh->getSkeleton() : nullptr;
+        _boundSkeletonID = ( _pSkeletalMesh != nullptr ) ? _pSkeletalMesh->getSkeleton().getContentID() : IdentityToken{};
         if ( _pSkeletalMesh == nullptr || _asset == nullptr )
             return;
         // 데이터 스켈레톤을 아직 받지 않은 유닛(전용 서버는 외형을 입히지 않고, 외형은 시작 뒤에 입혀질 수 있다)에는 묶지 않는다 — 리그는 그 뼈를
@@ -724,7 +724,7 @@ namespace sw
             return;
         // 리그가 핫 리로드됐거나(내용 번호가 바뀜) 유닛이 다른 스켈레톤을 받았으면(외형을 입음) 다시 묶는다.
         const bool bRigChanged      = _asset != nullptr && _asset->getContentID() != _boundContentID && skeletalMesh.hasDataSkeleton();
-        const bool bSkeletonChanged = &skeletalMesh.getSkeleton() != _pBoundSkeleton;
+        const bool bSkeletonChanged = skeletalMesh.getSkeleton().getContentID() != _boundSkeletonID;
         if ( bRigChanged || bSkeletonChanged )
             linkRig();
         if ( _instance.isInitialized() == false )

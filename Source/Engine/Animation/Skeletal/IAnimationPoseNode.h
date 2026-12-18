@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
@@ -177,11 +178,11 @@ namespace sw
     private:
         const IAnimationPlayable* _pInput;
         AnimationMirrorAxis       _axis;
-        mutable vector<float4x4>  _listModel;                ///< 입력 포즈의 모델 공간(평가 임시)
-        mutable vector<float4x4>  _listMirroredModel;        ///< 뒤집은 모델 공간(평가 임시)
-        mutable vector<float4x4>  _listFrameOffset;          ///< 본마다 "비춘 짝 → 이 본" 레퍼런스 차이다. 아래 둘이 같은 동안 다시 구하지 않는다
-        mutable vector<float4x4>  _listCachedReferenceModel; ///< `_listFrameOffset` 을 구한 레퍼런스 모델 공간(내용으로 견준다 — 주소는 다시 읽은 스켈레톤과 겹칠 수 있다)
-        mutable vector<uint32>    _listCachedMirrored;       ///< `_listFrameOffset` 을 구한 짝 표(내용으로 견준다)
+        mutable vector<float4x4>  _listModel;          ///< 입력 포즈의 모델 공간(평가 임시)
+        mutable vector<float4x4>  _listMirroredModel;  ///< 뒤집은 모델 공간(평가 임시)
+        mutable vector<float4x4>  _listFrameOffset;    ///< 본마다 "비춘 짝 → 이 본" 레퍼런스 차이다. 아래 둘이 같은 동안 다시 구하지 않는다
+        mutable IdentityToken     _cachedSkeletonID;   ///< `_listFrameOffset` 을 구한 스켈레톤의 내용 토큰(`Skeleton::getContentID`, 기준 포즈가 바뀌면 새로 받는다)
+        mutable vector<uint32>    _listCachedMirrored; ///< `_listFrameOffset` 을 구한 짝 표(내용으로 견준다)
     };
 
     /**

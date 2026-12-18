@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -200,8 +201,8 @@ namespace sw
         PROPERTY( Transient )
         TComponentHandle<SkeletalAnimatorComponent> _animator; ///< 같은 오브젝트의 애니메이터(표정 커브 — 게임 스레드가 프레임마다 찾아 둔다)
         SkeletalMeshComponent*                      _pSkeletalMesh;
-        const Mesh*                                 _pBoundMesh;     ///< 번호를 지은 메시(정체성만)
-        const Skeleton*                             _pBoundSkeleton; ///< 번호를 지은 스켈레톤(정체성만)
+        IdentityToken                               _boundMeshID;     ///< 번호를 지은 메시의 내용 토큰(`Mesh::getContentID`, 메시가 없으면 빈 토큰)
+        IdentityToken                               _boundSkeletonID; ///< 번호를 지은 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
         PROPERTY( Transient )
         float3 _lookAtWorld;
         PROPERTY( Transient )

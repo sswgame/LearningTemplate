@@ -166,9 +166,9 @@ namespace sw
         , _phaseTaskSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalMeshComponent::detachAnimationPhaseTask, this ) }
         , _listLeaderBone{}
         , _leader{}
-        , _pLeaderSkeletonForMap{ nullptr }
+        , _leaderMapSkeletonID{}
         , _skinBindingContentID{}
-        , _pSkinBindingSkeleton{ nullptr }
+        , _skinBindingSkeletonID{}
         , _pAnimationSystem{ nullptr }
         , _frameContext{}
         , _lodClient{ *this }
@@ -176,7 +176,7 @@ namespace sw
         , _boneLOD{}
         , _listBoneLODMask{}
         , _boneLODRevision{}
-        , _pBoneLODMaskSkeleton{ nullptr }
+        , _boneLODSkeletonID{}
         , _boneLODMeshContentID{}
         , _listBoneLODMaskCount{}
         , _listBoneRequirement{}
@@ -398,11 +398,11 @@ namespace sw
     {
         const IdentityToken revision      = _boneLOD != nullptr ? _boneLOD->getRevision() : IdentityToken{};
         const IdentityToken meshContentID = _skinSourceMesh != nullptr ? _skinSourceMesh->getContentID() : IdentityToken{};
-        const bool          bFresh        = _bBoneLODDirty == SW_FALSE && _boneLODRevision == revision && _pBoneLODMaskSkeleton == _skeleton.get() && _boneLODMeshContentID == meshContentID;
+        const bool          bFresh        = _bBoneLODDirty == SW_FALSE && _boneLODRevision == revision && _boneLODSkeletonID == _skeleton->getContentID() && _boneLODMeshContentID == meshContentID;
         if ( bFresh )
             return;
         _boneLODRevision      = revision;
-        _pBoneLODMaskSkeleton = _skeleton.get();
+        _boneLODSkeletonID    = _skeleton->getContentID();
         _boneLODMeshContentID = meshContentID;
         _bBoneLODDirty        = SW_FALSE;
         _bBoneLODAuto         = SW_FALSE;
@@ -564,10 +564,10 @@ namespace sw
         _localPose.setToReference( *_skeleton );
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
         refreshSkinPalette();
-        _pLeaderSkeletonForMap = nullptr;
-        _bPoseDirty            = SW_TRUE;
-        _bInterpolationReady   = SW_FALSE;
-        _pBoneLODMaskSkeleton  = nullptr;
+        _leaderMapSkeletonID.reset();
+        _bPoseDirty          = SW_TRUE;
+        _bInterpolationReady = SW_FALSE;
+        _boneLODSkeletonID.reset();
         refreshBoneLODMasks();
     }
 
@@ -587,12 +587,12 @@ namespace sw
         const shared_ptr<Mesh>& mesh = getMesh();
         if ( mesh == nullptr || mesh->hasSkin() == false )
             return; // 군중 VAT 메시처럼 스킨이 없으면 팔레트를 쓰지 않는다 — 스킨 원본으로 돌아오면 지난 값 그대로다
-        const bool bSameBinding = _skinBindingContentID == mesh->getContentID() && _pSkinBindingSkeleton == _skeleton.get();
+        const bool bSameBinding = _skinBindingContentID == mesh->getContentID() && _skinBindingSkeletonID == _skeleton->getContentID();
         if ( bSameBinding )
             return;
-        _skinBindingContentID = mesh->getContentID();
-        _pSkinBindingSkeleton = _skeleton.get();
-        _bPoseDirty           = SW_TRUE;
+        _skinBindingContentID  = mesh->getContentID();
+        _skinBindingSkeletonID = _skeleton->getContentID();
+        _bPoseDirty            = SW_TRUE;
         // 암묵 스켈레톤은 외형을 입기 전의 자리다 — 본이 하나뿐이라 비교할 것이 없다.
         if ( hasDataSkeleton() && _skeleton->canDrawSkinBinding( mesh->getSkinBinding() ) == false )
         {
@@ -628,8 +628,8 @@ namespace sw
             return;
         if ( pOld != nullptr )
             removeAnimationDependency( pOld );
-        _leader                = ( pLeader != nullptr && pLeader != this ) ? TComponentHandle<SkeletalMeshComponent>{ pLeader } : TComponentHandle<SkeletalMeshComponent>{};
-        _pLeaderSkeletonForMap = nullptr;
+        _leader = ( pLeader != nullptr && pLeader != this ) ? TComponentHandle<SkeletalMeshComponent>{ pLeader } : TComponentHandle<SkeletalMeshComponent>{};
+        _leaderMapSkeletonID.reset();
         if ( pLeader != nullptr && pLeader != this )
             addAnimationDependency( pLeader );
         _bPoseDirty = SW_TRUE;
@@ -1027,7 +1027,7 @@ namespace sw
     void SkeletalMeshComponent::copyLeaderPose( const SkeletalMeshComponent& leader )
     {
         const Skeleton& leaderSkeleton = leader.getSkeleton();
-        if ( _pLeaderSkeletonForMap != &leaderSkeleton )
+        if ( _leaderMapSkeletonID != leaderSkeleton.getContentID() )
         {
             // 리더 스켈레톤이 바뀌었을 때만 이름 표를 다시 짓는다(본 수십 개의 이름 찾기).
             _listLeaderBone.resize( _skeleton->getBoneCount() );
@@ -1042,7 +1042,7 @@ namespace sw
                                      _skeleton->getBone( boneIndex )._name.c_str() );
                 }
             }
-            _pLeaderSkeletonForMap = &leaderSkeleton;
+            _leaderMapSkeletonID = leaderSkeleton.getContentID();
         }
         const Pose& leaderPose = leader.getLocalPose();
         for ( uint32 boneIndex = 0; boneIndex < static_cast<uint32>( _listLeaderBone.size() ); ++boneIndex )

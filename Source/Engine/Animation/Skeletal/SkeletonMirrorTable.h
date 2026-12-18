@@ -109,8 +109,8 @@ namespace sw
     private:
         SharedAssetRef<SkeletonMirrorTable> _table;
         vector<uint32>                      _listMirroredBone;
-        IdentityToken                       _builtRevision;  ///< 짝 번호 표를 만든 표 내용 토큰이다
-        const Skeleton*                     _pBuiltSkeleton; ///< 짝 번호 표를 만든 스켈레톤이다(동일성만 확인한다)
+        IdentityToken                       _builtRevision;   ///< 짝 번호 표를 만든 표 내용 토큰이다
+        IdentityToken                       _builtSkeletonID; ///< 짝 번호 표를 만든 스켈레톤 내용 토큰이다(`Skeleton::getContentID`). 비면 아직 만들지 않았다
     };
 
     /** @brief 스켈레톤 옆의 미러 표를 나눠 줍니다("SkeletonMirrorTable"). 짝 번호 표를 든 쪽은 `SkeletonMirrorTable::getRevision` 으로 다시 읽힌 것을 알아챕니다. */
