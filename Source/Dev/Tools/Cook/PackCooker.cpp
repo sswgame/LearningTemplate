@@ -650,22 +650,11 @@ namespace sw
                 inoutSelection._scenePlan = std::move( *plan );
                 for ( const auto& [assetID, chunk] : inoutSelection._scenePlan._mapAssetChunk )
                 {
-                    inoutSelection._mapStemChunk.try_emplace( makeStemKey( assetID ), chunk );
+                    inoutSelection._mapStemChunk.try_emplace( PackStagedSelection::makeStemKey( assetID ), chunk );
                 }
                 SW_LOG_INFO_ID( "PackCooker.SceneChunkPlan", "Pack cook: %# scenes deferred to scene chunks, %# assets outside the startup set (%# startup assets)",
                                 static_cast<uint64>( listScene.size() ), static_cast<uint64>( inoutSelection._scenePlan._mapAssetChunk.size() ), static_cast<uint64>( startupReach._setIncluded.size() ) );
                 return true;
-            }
-
-            /** @brief `<폴더 id>/<첫 . 앞 줄기>` 입니다 — 산출물과 그 원본이 같은 키다(`PackStagedSelection` 과 같은 규칙). */
-            static string makeStemKey( string_view assetID )
-            {
-                const size_t                             slash    = assetID.rfind( '/' );
-                const string_view                        fileName = slash == string_view::npos ? assetID : assetID.substr( slash + 1 );
-                const string_view                        folder   = slash == string_view::npos ? string_view{} : assetID.substr( 0, slash );
-                StringBuilder<constant::buffer::kMax512> builder;
-                builder.appendFormat( "%#/%#", folder, fileName.substr( 0, fileName.find( '.' ) ) );
-                return string( builder.view() );
             }
 
             /** @brief 항목 하나의 씬 청크입니다 — 원본은 계획의 것, 스테이징 산출물은 같은 줄기 원본의 것. 없으면 빈 글(기본 청크)입니다. */
@@ -679,7 +668,7 @@ namespace sw
                 }
                 if ( item._source == PackItemSource::Staged )
                 {
-                    const auto itChunk = selection._mapStemChunk.find( makeStemKey( assetID ) );
+                    const auto itChunk = selection._mapStemChunk.find( PackStagedSelection::makeStemKey( assetID ) );
                     return itChunk != selection._mapStemChunk.end() ? itChunk->second : string{};
                 }
                 return {};

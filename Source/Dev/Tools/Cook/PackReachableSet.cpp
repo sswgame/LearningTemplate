@@ -5,6 +5,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -44,29 +45,6 @@ namespace sw
             static constexpr const utf8* kEntryBaseAttribute = "_base";
             /** @brief 목록 원소 요소의 이름입니다(`<_listX><item>id</item></_listX>`). */
             static constexpr const utf8* kItemElement = "item";
-            /** @brief 파일 이름의 줄기(첫 `.` 앞)입니다. */
-            static string_view getFirstStem( string_view fileName )
-            {
-                const size_t dot = fileName.find( '.' );
-                return dot == string_view::npos ? fileName : fileName.substr( 0, dot );
-            }
-
-            /** @brief 경로의 파일 이름입니다. */
-            static string_view getFileName( string_view path )
-            {
-                const size_t slash = path.rfind( '/' );
-                return slash == string_view::npos ? path : path.substr( slash + 1 );
-            }
-
-            /** @brief 원본 표의 열쇠(`<폴더 id>/<줄기>`)입니다. */
-            static string makeSourceStemKey( string_view assetID )
-            {
-                const string_view                        fileName = getFileName( assetID );
-                StringBuilder<constant::buffer::kMax512> builder;
-                builder.appendFormat( "%#%#", assetID.substr( 0, assetID.size() - fileName.size() ), getFirstStem( fileName ) );
-                return string( builder.view() );
-            }
-
             /** @brief 두 낱말의 열쇠(`<앞>\t<뒤>` — 불린 항목의 이름 공간 · id)입니다. */
             static string makeTabKey( string_view first, string_view second )
             {
@@ -919,6 +897,14 @@ namespace sw
         return traversal._bFailed == SW_FALSE;
     }
 
+    string PackStagedSelection::makeStemKey( string_view assetID )
+    {
+        const string_view                        fileName = PathText::getFileNamePart( assetID );
+        StringBuilder<constant::buffer::kMax512> builder;
+        builder.appendFormat( "%#%#", assetID.substr( 0, assetID.size() - fileName.size() ), fileName.substr( 0, fileName.find( '.' ) ) );
+        return string( builder.view() );
+    }
+
     void PackStagedSelection::build( const vector<PackDomainSources>& listSources, const PackReachableSet& reach, const PackShaderBinaryMap& mapShaderBinary )
     {
         const auto isUsed = [&reach]( const string& assetID )
@@ -929,7 +915,7 @@ namespace sw
         {
             for ( const string& assetID : sources._listExistingID )
             {
-                bool& bStemUsed = _mapSourceStem.try_emplace( PackReachabilityInternal::makeSourceStemKey( assetID ), false ).first->second;
+                bool& bStemUsed = _mapSourceStem.try_emplace( makeStemKey( assetID ), false ).first->second;
                 bStemUsed       = bStemUsed || isUsed( assetID );
             }
         }
@@ -945,7 +931,7 @@ namespace sw
         const string assetID = AssetPaths::makeAssetID( domain, relativePath );
         if ( ShaderBinaryLocation::findBinaryFormat( assetID ).has_value() )
             return ContainerUtil::contains( _setUnusedShaderBinary, assetID ) == false; // 요청 밖(스탬프 · 반사 목록)은 담는다
-        const auto itSource = _mapSourceStem.find( PackReachabilityInternal::makeSourceStemKey( assetID ) );
+        const auto itSource = _mapSourceStem.find( makeStemKey( assetID ) );
         return itSource == _mapSourceStem.end() || itSource->second;
     }
 } // namespace sw
