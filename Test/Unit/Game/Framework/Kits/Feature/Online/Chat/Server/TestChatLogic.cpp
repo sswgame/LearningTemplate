@@ -892,6 +892,33 @@ SW_TEST_CASE( ChatLogicTest, ReportCapturesContext )
     SW_EXPECT_EQUAL( target._text, report._listLine[1]._text ); // 마지막 줄이 신고 대상이다
 }
 
+/** @brief [ChatLogicTest] 같은 신고자가 같은 메시지를 다시 신고하면(사유가 달라도, 응답을 잃은 재시도도) Ok 로 답하고 열린 신고는 하나다. 다른 메시지 신고는 따로 쌓인다 */
+SW_TEST_CASE( ChatLogicTest, RepeatedReportOfAMessageIsStoredOnce )
+{
+    MemoryServiceDatabase database;
+    ChatLogicDesc         settings = ChatTestUtil::makeOpenSettings();
+    settings._reportBurst          = 10; // 서버 전체 창은 5 개다 — 아래 세 번은 모두 창 안이라 RateLimited 로 통과하지 않는다
+    ChatFixture rig( database, nullptr, kServerA, settings );
+    SW_EXPECT_TRUE( rig.join( kAlice ) == ChatResult::Ok );
+    SW_EXPECT_TRUE( rig.join( kBob ) == ChatResult::Ok );
+    const ChatMessage first  = rig.send( kAlice, "abusive", kWorld, kNow )._message;
+    const ChatMessage second = rig.send( kAlice, "again", kWorld, kNow + Duration::fromMilliseconds( 1 ) )._message;
+    rig.flush();
+
+    SW_EXPECT_TRUE( rig.report( kBob, first ) == ChatResult::Ok );
+    SW_EXPECT_TRUE( rig.report( kBob, first, "spam" ) == ChatResult::Ok );
+    vector<ServiceReport> listReport;
+    string                nextCursor;
+    SW_REQUIRE_TRUE( ServiceReportStore::listReports( database, true, "", 10, listReport, nextCursor ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listReport.size() );
+    SW_EXPECT_EQUAL( string( "abuse" ), listReport[0]._reason ); // 처음 신고가 남는다
+
+    SW_EXPECT_TRUE( rig.report( kBob, second ) == ChatResult::Ok );
+    listReport.clear();
+    SW_REQUIRE_TRUE( ServiceReportStore::listReports( database, true, "", 10, listReport, nextCursor ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 2 ), listReport.size() );
+}
+
 /** @brief [ChatLogicTest] 차단한 사람의 글은 기록(History)으로도 읽히지 않는다 — 실시간 전달만 막고 기록으로 다시 보이던 구멍(감사 O-18). 차단하지 않은 사람은 그대로 본다 */
 SW_TEST_CASE( ChatLogicTest, HistoryHidesBlockedSenders )
 {
