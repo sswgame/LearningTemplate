@@ -98,11 +98,12 @@ namespace sw
         /** @brief 주인 @p pOwner(머티리얼 · 인스턴스) → 원소 목록에서 @p ref 를 뺍니다. */
         void unlinkOwner( const void* pOwner, const ElementRef& ref );
 
-        /** @brief 원소의 게임 쪽 소유입니다. 스냅샷(패킷)에는 싣지 않는다 — 렌더 스레드가 Material 을 보지 않게. */
-        struct MaterialElementOwner
+        /** @brief 원소의 게임 쪽 기록(소유 · 회수 시계)입니다. 스냅샷(패킷)에는 싣지 않는다 — 렌더 스레드가 Material 을 보지 않게. 회수하면 비운다. */
+        struct ElementRecord
         {
             shared_ptr<Material>         _material;
             shared_ptr<MaterialInstance> _instance;
+            uint64                       _lastUsedBuild{ 0 }; ///< 마지막으로 쓰인 빌드 번호(오래 쓰이지 않은 원소를 회수하는 기준)
         };
         /**
          * @brief 머티리얼 그룹의 원소 인덱스 테이블입니다. `GPUSceneSnapshot::getMaterialGroups` 과 같은 인덱스로 나란히 둡니다.
@@ -111,10 +112,8 @@ namespace sw
         struct MaterialGroupState
         {
             unordered_map<GPUMaterialElementKey, uint32> _mapEntryToIndex;
-            /// @brief 원소별로 마지막으로 쓰인 빌드 번호입니다. 오래 쓰이지 않은 원소를 회수하는 기준입니다.
-            vector<uint64> _listEntryLastUsedBuild;
-            /// @brief 원소별 게임 쪽 소유입니다(`_listEntry` 와 같은 인덱스). 회수하면 비운다.
-            vector<MaterialElementOwner> _listEntryOwner;
+            /// @brief 원소별 게임 쪽 기록입니다(스냅샷 그룹의 `_listEntry` 와 같은 인덱스).
+            vector<ElementRecord> _listEntryRecord;
             /// @brief 회수된 원소 슬롯입니다. 인덱스를 옮기지 않고 재사용합니다. 옮기면 영속 ID 가 아니게 됩니다.
             IDAllocator<uint32, IDPolicy::Reuse> _freeEntry;
             /// @brief 직전 조회 결과입니다. 배치 안의 인스턴스는 정렬되어 있어 대부분 같은 원소를 연속으로 조회합니다.
