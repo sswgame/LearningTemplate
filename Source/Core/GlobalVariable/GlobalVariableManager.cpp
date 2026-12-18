@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -385,23 +386,13 @@ namespace sw
                 makeGlobalVariableTypeRow<GlobalVariableSecretOps>( GlobalVariableType::Secret, "Secret" ),
             };
 
-            static constexpr bool isInTypeOrder()
-            {
-                for ( uint32 rowIndex = 0; rowIndex < kTypeCount; ++rowIndex )
-                {
-                    if ( kArrRow[rowIndex]._type != static_cast<GlobalVariableType>( rowIndex ) )
-                        return false;
-                }
-                return true;
-            }
-
             static bool isValidType( GlobalVariableType type ) { return static_cast<uint32>( type ) < kTypeCount; }
 
             /** @brief @p type 의 행입니다. 등록이 범위 밖 타입을 거절하므로 등록된 변수의 타입은 늘 범위 안이다. */
             static const GlobalVariableTypeOps& getRow( GlobalVariableType type ) { return kArrRow[static_cast<uint32>( type )]; }
         };
         static_assert( SW_COUNT_OF( GlobalVariableTypeTable::kArrRow ) == GlobalVariableTypeTable::kTypeCount, "GlobalVariableType needs one row per enumerator" );
-        static_assert( GlobalVariableTypeTable::isInTypeOrder(), "GlobalVariableTypeTable rows must follow GlobalVariableType order" );
+        static_assert( isEnumKeyedTableOrdered( GlobalVariableTypeTable::kArrRow, &GlobalVariableTypeOps::_type ), "GlobalVariableTypeTable rows must follow GlobalVariableType order" );
     } // namespace
 } // namespace sw
 

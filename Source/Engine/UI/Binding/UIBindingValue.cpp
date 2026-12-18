@@ -206,9 +206,6 @@ namespace sw
                 const uint32 index = static_cast<uint32>( kind );
                 return index < UIBindingValueInternal::kKindCount ? kArrKindOps[index] : kArrKindOps[static_cast<uint32>( ReflectBuiltinClass::None )];
             }
-
-            /** @brief 종류 표의 줄마다 줄 위치가 그 줄의 종류 값과 같으면 true 입니다. 열거 순서가 바뀌어도 개수가 같으면 크기 검사만으로는 못 잡는다. */
-            static constexpr bool isKindRowListOrdered();
         };
 
         /** @brief 내장 타입 줄 하나의 숫자 읽기 · 쓰기입니다. 숫자 갈래(`ReflectBuiltinClass::Number`)가 아니면 빈 줄입니다. */
@@ -237,17 +234,8 @@ namespace sw
             { ReflectBuiltinClass::Other,      &UIBindingValueInternal::readOther,      &UIBindingValueInternal::writeOther},
         };
         static_assert( SW_COUNT_OF( UIBindingValueInternal::kArrKindOps ) == UIBindingValueInternal::kKindCount, "kind table must have one row per ReflectBuiltinClass" );
-
-        constexpr bool UIBindingValueInternal::isKindRowListOrdered()
-        {
-            for ( uint32 index = 0; index < UIBindingValueInternal::kKindCount; ++index )
-            {
-                if ( static_cast<uint32>( kArrKindOps[index].kind ) != index )
-                    return false;
-            }
-            return true;
-        }
-        static_assert( UIBindingValueInternal::isKindRowListOrdered(), "kind table rows must follow the ReflectBuiltinClass value order" );
+        // 열거 순서가 바뀌어도 개수가 같으면 크기 검사만으로는 못 잡는다
+        static_assert( isEnumKeyedTableOrdered( UIBindingValueInternal::kArrKindOps, &UIBindingValueInternal::KindOps::kind ), "kind table rows must follow the ReflectBuiltinClass value order" );
     } // namespace
 } // namespace sw
 

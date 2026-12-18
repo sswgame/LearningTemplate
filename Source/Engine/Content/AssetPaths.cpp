@@ -536,15 +536,7 @@ namespace sw
 
             static constexpr const Row& getRow( ContentRootKind kind ) { return kArrRow[static_cast<size_t>( kind )]; }
 
-            static constexpr bool isOrderedByKind()
-            {
-                for ( size_t index = 0; index < SW_COUNT_OF( kArrRow ); ++index )
-                {
-                    if ( kArrRow[index]._kind != static_cast<ContentRootKind>( index ) )
-                        return false;
-                }
-                return SW_COUNT_OF( kArrRow ) == kEnumCount<ContentRootKind>;
-            }
+            static constexpr bool isOrderedByKind() { return SW_COUNT_OF( kArrRow ) == kEnumCount<ContentRootKind> && isEnumKeyedTableOrdered( kArrRow, &Row::_kind ); }
 
             /** @brief 뿌리 폴더가 모두 이름 한 마디면 true 입니다. `findContentRootOf` 가 조상의 끝 이름만 견주는 근거다. */
             static constexpr bool hasSingleComponentFolders()
@@ -576,15 +568,7 @@ namespace sw
             static constexpr RoleRow kArrRoleRow[] = { SW_ASSET_DOMAIN_ROLE_TABLE( SW_ASSET_DOMAIN_ROLE_ROW ) };
 #undef SW_ASSET_DOMAIN_ROLE_ROW
 
-            static constexpr bool isOrderedByRole()
-            {
-                for ( size_t index = 0; index < SW_COUNT_OF( kArrRoleRow ); ++index )
-                {
-                    if ( kArrRoleRow[index]._role != static_cast<AssetDomainRole>( index ) )
-                        return false;
-                }
-                return SW_COUNT_OF( kArrRoleRow ) == kEnumCount<AssetDomainRole>;
-            }
+            static constexpr bool isOrderedByRole() { return SW_COUNT_OF( kArrRoleRow ) == kEnumCount<AssetDomainRole> && isEnumKeyedTableOrdered( kArrRoleRow, &RoleRow::_role ); }
         };
         static_assert( AssetPathsRootInternal::isOrderedByKind(), "SW_CONTENT_ROOT_TABLE needs one row per ContentRootKind in enum order (ContentFolders.json _roots)" );
         static_assert( AssetPathsRootInternal::hasSingleComponentFolders(), "every root of ContentFolders.json _roots must be one folder name under the project" );

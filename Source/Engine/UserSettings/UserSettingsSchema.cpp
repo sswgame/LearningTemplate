@@ -156,17 +156,6 @@ namespace sw
                 return MathUtil::abs( inoutValue - original ) > 1.0e-6;
             }
 
-            /** @brief 표 순서가 열거자 순서와 같은지 봅니다(`getTypeTraits` 가 열거자 값으로 줄을 고른다). */
-            static constexpr bool isTypeTraitsInEnumOrder()
-            {
-                for ( size_t index = 0; index < SW_COUNT_OF( kArrTypeTraits ); ++index )
-                {
-                    if ( static_cast<size_t>( kArrTypeTraits[index]._type ) != index )
-                        return false;
-                }
-                return true;
-            }
-
             // ------------------------------------------------------------------------------
             // 스키마 읽기 — `loadRoot` 가 요소마다 부른다. 반환값은 "오류 없음"이다(false 여도 읽기는 이어 가 모든 오류를 로그로 보인다).
             // ------------------------------------------------------------------------------
@@ -523,7 +512,8 @@ namespace sw
             }
         };
 
-        static_assert( UserSettingsSchemaInternal::isTypeTraitsInEnumOrder(), "kArrTypeTraits rows must follow UserSettingKind order" );
+        // `getTypeTraits` 가 열거자 값으로 줄을 고른다
+        static_assert( isEnumKeyedTableOrdered( UserSettingsSchemaInternal::kArrTypeTraits, &UserSettingKindTraits::_type ), "kArrTypeTraits rows must follow UserSettingKind order" );
         static_assert( SW_COUNT_OF( UserSettingsSchemaInternal::kArrTypeTraits ) == kEnumCount<UserSettingKind>,
                        "kArrTypeTraits needs one row per UserSettingKind" );
     } // namespace

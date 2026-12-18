@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -149,16 +150,7 @@ namespace sw
         {                 ReflectUnitKind::Nits,    "nits",    ReflectUnitDimension::Luminance,                     1.0},
     };
 
-    constexpr bool isReflectUnitTableOrdered() noexcept
-    {
-        for ( size_t index = 0; index < SW_COUNT_OF( kArrReflectUnit ); ++index )
-        {
-            if ( static_cast<size_t>( kArrReflectUnit[index]._kind ) != index + 1 )
-                return false;
-        }
-        return true;
-    }
-    static_assert( isReflectUnitTableOrdered(), "kArrReflectUnit must list ReflectUnitKind in enum order (findUnit( kind ) indexes it)" );
+    static_assert( isEnumKeyedTableOrdered( kArrReflectUnit, &ReflectUnit::_kind, 1 ), "kArrReflectUnit must list ReflectUnitKind in enum order (findUnit( kind ) indexes it)" );
 
     constexpr ReflectUnitKind ReflectUnit::getKindOf( const string_view name ) noexcept
     {
