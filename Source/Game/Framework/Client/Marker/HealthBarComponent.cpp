@@ -221,7 +221,7 @@ namespace sw
         WidgetComponent* pWidget = findWidgetComponent();
         if ( pWidget == nullptr )
             return;
-        pWidget->setHidden( ( _bVisible && isActive() ) == false );
+        pWidget->setHidden( ( _bVisible && isActiveInHierarchy() ) == false );
         ProgressBarWidget* pTrail = findBar( kTrailBarIndex );
         ProgressBarWidget* pFill  = findBar( kFillBarIndex );
         if ( pTrail == nullptr || pFill == nullptr )

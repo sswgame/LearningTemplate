@@ -47,12 +47,12 @@ namespace sw
         if ( pMesh == nullptr )
         {
             // 세운 뒤 메시를 뗀 인스턴스다 — 다른 쪽이 한 일이라 다시 붙이지 않는다. 그 칸은 건너뛰어 숨긴다(칸을 넘기지 않으면 뒤 모습이 모두 이 칸에 걸려 하나도 보이지 않는다).
-            if ( pObject->isActive() )
+            if ( pObject->isActiveSelf() )
                 pObject->setActive( false );
             ++_shownCount;
             return false;
         }
-        if ( pObject->isActive() == false )
+        if ( pObject->isActiveSelf() == false )
             pObject->setActive( true );
         pMesh->setLocalPosition( manager.getWorldOrigin().toLocal( position + slot._prefabOffset ) );
         pMesh->setLocalRotation( float3{ 0.0f, yaw, 0.0f } );
@@ -72,7 +72,7 @@ namespace sw
         for ( size_t slotIndex = _shownCount; slotIndex < _listSlot.size(); ++slotIndex )
         {
             GameObject* const pObject = manager.resolveGameObject( _listSlot[slotIndex]._object );
-            if ( pObject != nullptr && pObject->isActive() )
+            if ( pObject != nullptr && pObject->isActiveSelf() )
                 pObject->setActive( false );
         }
     }

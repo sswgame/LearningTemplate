@@ -19,7 +19,7 @@ namespace sw
     {
         outSettings                          = RainOcclusionSettings{};
         const RainOcclusionComponent* pFound = manager.getComponentRegistry().findUnique<RainOcclusionComponent>( []( const RainOcclusionComponent& rain )
-        { return rain.isPendingDestroy() == false && rain.isActive(); } );
+        { return rain.isPendingDestroy() == false && rain.isActiveInHierarchy(); } );
         if ( pFound == nullptr )
             return false;
         outSettings = pFound->makeSettings();

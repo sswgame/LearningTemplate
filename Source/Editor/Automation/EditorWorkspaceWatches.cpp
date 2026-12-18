@@ -304,7 +304,7 @@ namespace sw::editor
             const GameObject* pObject = findWatchedObject();
             if ( pObject == nullptr )
                 return false;
-            outValue = pObject->isActive() ? 1.0 : 0.0;
+            outValue = pObject->isActiveSelf() ? 1.0 : 0.0;
             return true;
         }
 

@@ -391,7 +391,7 @@ namespace sw
             }
         }
         const SceneComponent* pScene        = pOwner->getPrimarySceneComponent();
-        const bool            bMarkerHidden = pScene == nullptr || inoutView._pCamera == nullptr || isActive() == false || _bHidden == SW_TRUE || shouldShowMarker() == false;
+        const bool            bMarkerHidden = pScene == nullptr || inoutView._pCamera == nullptr || isActiveInHierarchy() == false || _bHidden == SW_TRUE || shouldShowMarker() == false;
         // GPU 투영 — 프레임의 공용 카메라는 첫 GPU 마커의 관리자 것이다(패킷의 값이 하나). 다른 관리자의 마커는 CPU 투영으로 남는다.
         const bool bCameraReady  = inoutView._pCamera != nullptr;
         const bool bManagerUnset = bCameraReady && inoutView._pGPUManager == nullptr;
@@ -595,7 +595,7 @@ namespace sw
         (void)pQuad->attachToParent( pOwner ); // 방금 만든 같은 씬의 사각형이라 거부될 이유가 없다(틱 중이면 미뤄진다)
         // 렌더 텍스처 크기는 처음 만드는 쪽이 정한다. 머티리얼 인스턴스(렌더 스레드)가 캔버스보다 먼저 빌려도 위젯 크기로 만들어지도록 먼저 알린다.
         const float2  textureSize   = getWorldTextureSize();
-        AssetManager* pAssetManager = pManager->findAssetManager();
+        AssetManager* pAssetManager = pManager->getSceneEngineSubsystems()._pAssetManager;
         if ( pAssetManager != nullptr )
         {
             pAssetManager->getAssetCache<TextureCache>().declareRenderTarget( getRenderTargetPath(), static_cast<uint32>( textureSize._x ),
@@ -619,9 +619,8 @@ namespace sw
         if ( _worldQuad.isValid() == false )
             return;
         GameObjectManager* pManager = findMutableManager();
-        GameObject*        pQuad    = pManager != nullptr ? pManager->resolveGameObject( _worldQuad ) : nullptr;
-        if ( pQuad != nullptr )
-            pQuad->destroy();
+        if ( pManager != nullptr )
+            pManager->destroyGameObject( _worldQuad ); // 이미 사라진 사각형이면 할 일이 없다
         _worldQuad = GameObjectHandle{};
     }
 } // namespace sw

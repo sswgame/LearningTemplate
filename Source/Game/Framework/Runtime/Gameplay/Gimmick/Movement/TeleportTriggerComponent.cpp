@@ -135,7 +135,7 @@ namespace sw
 
     void TeleportTriggerComponent::expectArrival( GameObjectHandle arrived )
     {
-        if ( isActive() == false )
+        if ( isActiveInHierarchy() == false )
             return; // 꺼진 볼륨은 진입을 내지 않는다 — 다시 켜졌을 때 안에 있으면 들어온 것이다(트리거 계약)
         const GameObjectManager* const pManager = findManager();
         // 도착한 채 사라진 것의 표시를 남기지 않는다.

@@ -95,7 +95,7 @@ namespace sw
             TComponent* const pListener = &listener;
             return ( pOwner->getOrCreateEvents().*pEvent ).add( [pListener]( const TInfo& info )
             {
-                const bool bCannotReceive = pListener->isPendingDestroy() || pListener->isSelfActive() == false;
+                const bool bCannotReceive = pListener->isPendingDestroy() || pListener->isActiveSelf() == false;
                 if ( bCannotReceive )
                     return;
                 std::invoke( Method, pListener, info );

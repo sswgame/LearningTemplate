@@ -46,7 +46,7 @@ namespace sw
         {
             const GameObject* const pDerived     = _registry.resolveGameObject( entry.second._object );
             const Component* const  pSpawner     = pDerived != nullptr ? _registry.resolveComponent( entry.second._spawner ) : nullptr;
-            const bool              bLive        = pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActive();
+            const bool              bLive        = pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActiveSelf();
             const bool              bSpawnerLive = pSpawner != nullptr && pSpawner->isPendingDestroy() == false;
             if ( bLive && bSpawnerLive )
                 outListRecord.push_back( entry.second );
@@ -67,7 +67,7 @@ namespace sw
                 if ( record == _mapDerivedSpawn.end() || record->second._spawner != spawner )
                     continue; // 다른 주인이 다시 꺼냈다
                 const GameObject* const pDerived = _registry.resolveGameObject( record->second._object );
-                const bool              bLive    = pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActive();
+                const bool              bLive    = pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActiveSelf();
                 if ( bLive )
                     outListRecord.push_back( record->second );
             }

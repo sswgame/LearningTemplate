@@ -26,12 +26,15 @@ SW_TEST_CASE( AbilityCueSinkTest, EmptyCueSpawnsNothing )
     GameObjectManager manager;
     (void)manager.createGameObject( hashed_string( "Caster" ) );
     manager.beginPlay();
-    const size_t           countBefore = manager.getAllGameObjects( SceneIterationTestAccess::getKey() ).size();
+    vector<GameObject*> listObject;
+    manager.getAllGameObjects( SceneIterationTestAccess::getKey(), listObject );
+    const size_t           countBefore = listObject.size();
     AbilityPresentationDef cue;
     cue._cueTag = "AbilityCueSinkTest.Empty"_tag;
     pSink->presentCue( manager, cue, float3{ 1.0f, 2.0f, 3.0f } );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_EQUAL( countBefore, manager.getAllGameObjects( SceneIterationTestAccess::getKey() ).size() );
+    manager.getAllGameObjects( SceneIterationTestAccess::getKey(), listObject );
+    SW_EXPECT_EQUAL( countBefore, listObject.size() );
 }
 
 /** @brief [AbilityCueSinkTest] 흔들림을 적은 큐는 큐 자리에서 적은 크기 · 길이 · 반경으로 흔들림을 한 번 요청하고, 적지 않은 큐는 요청하지 않는다 */

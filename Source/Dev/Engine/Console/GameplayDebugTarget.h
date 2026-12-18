@@ -60,9 +60,11 @@ namespace sw
                 if ( pComponent != nullptr )
                     return pComponent;
             }
-            T*     pLowest  = nullptr;
-            uint64 lowestID = 0;
-            for ( const GameObject* pObject : manager.getAllGameObjects( key ) )
+            T*                  pLowest  = nullptr;
+            uint64              lowestID = 0;
+            vector<GameObject*> listObject;
+            manager.getAllGameObjects( key, listObject );
+            for ( const GameObject* pObject : listObject )
             {
                 T*         pComponent = pObject != nullptr ? pObject->getComponent<T>() : nullptr;
                 const bool bLowerID   = pComponent != nullptr && ( pLowest == nullptr || pObject->getObjectID() < lowestID );

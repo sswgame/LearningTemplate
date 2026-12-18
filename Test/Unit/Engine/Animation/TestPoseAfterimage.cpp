@@ -46,7 +46,7 @@ SW_TEST_CASE( PoseAfterimageTest, PoolIsPreparedAndReleased )
     SW_REQUIRE_NOT_NULL( manager.findGameObjectByName( hashed_string( "Actor_Afterimage0" ) ) );
     SW_EXPECT_TRUE( manager.findGameObjectByName( hashed_string( "Actor_Afterimage5" ) ) != nullptr ); // 기본 6
     SW_EXPECT_TRUE( manager.findGameObjectByName( hashed_string( "Actor_Afterimage6" ) ) == nullptr );
-    SW_EXPECT_FALSE( manager.findGameObjectByName( hashed_string( "Actor_Afterimage0" ) )->isActive() );
+    SW_EXPECT_FALSE( manager.findGameObjectByName( hashed_string( "Actor_Afterimage0" ) )->isActiveSelf() );
 
     pAfterimage->startCapturing();
     {

@@ -76,7 +76,7 @@ namespace
             const uint64      objectID = scene.findObjectIDByFileID( kProxyFileIDBase + static_cast<uint64>( x ) );
             const GameObject* pProxy   = scene.getObjectManager()->findGameObjectByID( objectID );
             SW_EXPECT_NOT_NULL( pProxy );
-            return pProxy != nullptr && pProxy->isActive();
+            return pProxy != nullptr && pProxy->isActiveSelf();
         }
 
         static void setSource( SceneStreamingSubsystem& streaming, const float3& position, Priority priority )

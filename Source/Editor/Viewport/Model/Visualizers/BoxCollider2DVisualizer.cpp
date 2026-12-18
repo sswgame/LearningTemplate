@@ -30,7 +30,7 @@ namespace sw::editor
             for ( const BoxCollider2DComponent* pBox : *args._pListCollider )
             {
                 const GameObject* pOwner       = ( pBox != nullptr ) ? pBox->getOwner() : nullptr;
-                const bool        bInactiveBox = pOwner == nullptr || pOwner->isActive() == false || pBox->isActive() == false;
+                const bool        bInactiveBox = pOwner == nullptr || pOwner->isActiveSelf() == false || pBox->isActiveInHierarchy() == false;
                 if ( bInactiveBox )
                     continue;
                 float3 arrCorner[4];

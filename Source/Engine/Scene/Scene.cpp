@@ -1526,7 +1526,9 @@ namespace sw
         _mapStateHeldNode.clear();
         if ( _objectManager != nullptr )
         {
-            for ( GameObject* pSceneObject : _objectManager->getAllGameObjects( SceneIterationKey{} ) )
+            vector<GameObject*> listSceneObject;
+            _objectManager->getAllGameObjects( SceneIterationKey{}, listSceneObject );
+            for ( GameObject* pSceneObject : listSceneObject )
             {
                 if ( pSceneObject != nullptr )
                     _objectManager->destroyGameObject( pSceneObject );

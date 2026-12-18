@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
@@ -24,7 +25,7 @@ namespace sw
         {
             const GameObject*     pOwner     = pWitness->getOwner();
             const SceneComponent* pScene     = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
-            const bool            bCannotSee = pScene == nullptr || pOwner->isActiveInHierarchy() == false || pOwner->hasTag( TargetFilter::getDeadTag(), TagMatch::Exact );
+            const bool            bCannotSee = pScene == nullptr || pOwner->isActiveInHierarchy() == false || pOwner->getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact );
             if ( bCannotSee )
                 continue; // 쓰러진 목격자는 보지도 신고하지도 못한다
             WesternWitness witness;

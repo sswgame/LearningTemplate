@@ -150,7 +150,7 @@ namespace sw
                 continue;
             for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( kind ) ) )
             {
-                const bool bInactive = pLight == nullptr || pLight->isActive() == false;
+                const bool bInactive = pLight == nullptr || pLight->isActiveInHierarchy() == false;
                 if ( bInactive || pLight->getLensFlarePath().empty() )
                     continue;
                 const string& path    = pLight->getLensFlarePath();
@@ -187,7 +187,7 @@ namespace sw
             return;
         for ( const DecalComponent* pDecal : pObjects->getComponentRegistry().getAll<DecalComponent>() )
         {
-            if ( pDecal == nullptr || pDecal->isActive() == false )
+            if ( pDecal == nullptr || pDecal->isActiveInHierarchy() == false )
                 continue;
             DecalDrawData& data = packet._listDecal.emplace_back();
             pDecal->writeDrawData( data );
@@ -205,7 +205,7 @@ namespace sw
             return;
         for ( const LocalFogVolumeComponent* pVolume : pObjects->getComponentRegistry().getAll<LocalFogVolumeComponent>() )
         {
-            if ( pVolume == nullptr || pVolume->isActive() == false )
+            if ( pVolume == nullptr || pVolume->isActiveInHierarchy() == false )
                 continue;
             pVolume->writeDrawData( packet._listLocalFogVolume.emplace_back() );
         }

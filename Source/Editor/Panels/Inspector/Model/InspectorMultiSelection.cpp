@@ -16,10 +16,10 @@ namespace sw::editor
         ActiveState state{};
         if ( listObject.empty() )
             return state;
-        state._bActive = listObject[0]->isActive();
+        state._bActive = listObject[0]->isActiveSelf();
         for ( const GameObject* pObject : listObject )
         {
-            state._bMixed = state._bMixed || pObject->isActive() != state._bActive;
+            state._bMixed = state._bMixed || pObject->isActiveSelf() != state._bActive;
         }
         return state;
     }

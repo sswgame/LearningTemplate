@@ -47,7 +47,7 @@ namespace sw
         }
 
         // 머티리얼을 놓을 때(`shutdown`)도 잡은 매니저에 돌려준다 — 매니저의 에셋 매니저를 여기서 한 번 든다.
-        _pAssetManager      = manager.findAssetManager();
+        _pAssetManager      = manager.getSceneEngineSubsystems()._pAssetManager;
         Material* pMaterial = nullptr;
         if ( _pAssetManager != nullptr )
         {

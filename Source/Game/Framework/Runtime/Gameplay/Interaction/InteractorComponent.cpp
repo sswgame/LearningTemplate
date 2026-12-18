@@ -13,6 +13,7 @@
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationSystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
@@ -277,7 +278,7 @@ namespace sw
     {
         const GameObject*     pObject = interactable.getOwner();
         const SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
-        const bool            bUsable = pScene != nullptr && pObject != &owner && interactable.isPendingDestroy() == false && interactable.isActive() &&
+        const bool            bUsable = pScene != nullptr && pObject != &owner && interactable.isPendingDestroy() == false && interactable.isActiveInHierarchy() &&
                              pObject->isActiveInHierarchy() && interactable.getDefinition() != nullptr;
         if ( bUsable == false || interactable.isAvailableFor( owner ) == false )
             return;
@@ -414,7 +415,7 @@ namespace sw
     void InteractorComponent::updateActiveSession( const GameObjectManager& manager, const InteractionView& viewer, GameSeconds frameTime, bool bHeld, bool bPressed )
     {
         const InteractableComponent* pTarget = manager.resolveComponent( _focusComponent );
-        bool                         bKeep   = pTarget != nullptr && pTarget->isActive() && pTarget->getDefinition() != nullptr;
+        bool                         bKeep   = pTarget != nullptr && pTarget->isActiveInHierarchy() && pTarget->getDefinition() != nullptr;
         if ( bKeep )
         {
             InteractionCandidate candidate;
@@ -556,7 +557,7 @@ namespace sw
         InteractionView viewer;
         makeView( viewer );
         // 쓰러진 몸은 상호작용하지 않는다 — 조종은 그대로라 누른 채 죽으면 쥐고 있던 상호작용이 끝까지 간다.
-        const bool bDead = owner.hasTag( TargetFilter::getDeadTag(), TagMatch::Exact );
+        const bool bDead = owner.getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact );
         if ( bDead )
             _listCandidate.clear();
         else

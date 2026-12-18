@@ -270,7 +270,7 @@ namespace sw
         for ( LightComponent* pLight : manager.getComponentRegistry().getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Directional ) ) )
         {
             const DirectionalLightComponent* pSun = static_cast<const DirectionalLightComponent*>( pLight );
-            if ( pSun == nullptr || pSun->isActive() == false )
+            if ( pSun == nullptr || pSun->isActiveInHierarchy() == false )
                 continue;
             // 해 쪽으로 쏜 광선이 막히면 그늘 · 실내다 — 주변광만 받는다. 시간대(`DaylightComponent`) · 날씨(카탈로그의 SunIntensity 바인딩)는 해 세기에 이미 들어 있다.
             const float3    towardSun = -pSun->getLightDirection();
@@ -281,7 +281,7 @@ namespace sw
         }
         for ( LightComponent* pLight : manager.getComponentRegistry().getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Point ) ) )
         {
-            if ( pLight == nullptr || pLight->isActive() == false )
+            if ( pLight == nullptr || pLight->isActiveInHierarchy() == false )
                 continue;
             const float32 distanceSquared = ( pLight->getLightPosition() - eye ).getLengthSquared();
             luminance += pLight->getIntensity() / ( 1.0f + distanceSquared ); // 거리 제곱 감쇠(가까운 횃불 · 실내등)

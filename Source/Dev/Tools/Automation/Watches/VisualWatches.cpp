@@ -242,7 +242,7 @@ namespace sw
         /** @brief 감시 값 `Texture.StreamingQueueCount` 입니다. 위쪽 밉을 기다리거나 읽는 중이거나 업로드 중인 텍스처 요청 수(텍스처 로드 큐 — `TextureCache::captureStreamingQueue`)입니다. */
         [[nodiscard]] bool tryGetTextureStreamingQueueCount( const GameObjectManager* pManager, float64& outValue )
         {
-            AssetManager* pAssets = pManager != nullptr ? pManager->findAssetManager() : nullptr;
+            AssetManager* pAssets = pManager != nullptr ? pManager->getSceneEngineSubsystems()._pAssetManager : nullptr;
             if ( pAssets == nullptr )
                 return false;
             const TextureStreamingQueueSnapshot snapshot = pAssets->getAssetCache<TextureCache>().captureStreamingQueue();

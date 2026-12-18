@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
 
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -31,7 +32,7 @@ namespace sw
         {
             const GameObjectManager* const pManager = owner.getManager();
             const bool                     bPlaying = pManager != nullptr && pManager->hasBegunPlay();
-            if ( bPlaying == false || owner.hasTag( TargetFilter::getDeadTag(), TagMatch::Exact ) == bDead )
+            if ( bPlaying == false || owner.getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact ) == bDead )
                 return;
             const GameObjectHandle handle = owner.getHandle();
             pManager->executeOrDeferPostTickOnScene( [handle]( GameObjectManager& manager )

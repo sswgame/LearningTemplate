@@ -73,7 +73,9 @@ namespace sw
     };
 
     /// @brief 씬 하나의 얼굴입니다 — 저장소(`GameObjectRegistry`) · 틱 디스패치(`SceneTickScheduler`) · 틱 중 규칙(`StructuralChangeBuffer`) · 레지스트리 · 물리를 소유하고
-    ///        `tick` 의 단계를 정합니다. 게임이 부르는 API 는 같은 이름으로 각 단위에 전달합니다.
+    ///        `tick` 의 단계를 정합니다. 단위를 공개 getter 로 내주면 같은 일을 하는 전달 함수는 두지 않는다(`getTransformHierarchy().registerRoot`).
+    ///        전달 함수는 단위가 공개되지 않았거나, 부르는 쪽이 단위 헤더를 include 하지 않게 하거나(`flushSceneTransforms` · `markTickStagesDirty`), 매니저 인자를 묶거나(`applyTransformBatch`),
+    ///        형식으로 고르는 유일한 길일 때(`getSubsystem<T>`, 범위는 부모 범위까지 찾는 선택 조회에만 내준다)만 둔다.
     class SW_API GameObjectManager
     {
         friend class GameObject;
@@ -87,12 +89,14 @@ namespace sw
          * @details 남의 컴포넌트를 주인으로 적는 길을 막으려고 비공개로 둔다. 적는 길은 `Component::recordDerived` · `Component::spawnDerived` 다.
          */
         void recordDerivedSpawn( GameObject& derived, const Component& spawner, DerivedKey key );
+        /** @brief 읽고 아직 입히지 않은 @p spawner 의 열쇠 @p key 상태가 있으면 true 입니다(저장 때 그 몸이 있었다). 묻는 길은 `Component::hasRestoredDerivedState` 하나다. */
+        [[nodiscard]] bool hasRestoredDerivedState( const Component& spawner, DerivedKey key ) const;
 
     public:
         /**
          * @brief 엔진 서비스 묶음 @p services 를 받아 만듭니다(씬이 자기 묶음을 넘깁니다). 오브젝트는 없는 채로 시작합니다.
          * @details 묶음은 이 매니저가 한 번 들고, 씬 서브시스템(`ScenePhysicsSubsystem` · `SceneAudioSubsystem` …)이 만들어질 때 `getSceneEngineSubsystems` 로 자기 칸을 읽습니다.
-         *          에셋 매니저는 씬 안의 코드가 `findAssetManager` 로 씁니다. 빈 칸은 그 서비스가 없다는 뜻입니다.
+         *          씬 안의 코드도 에셋 매니저를 전역 조회 대신 그 묶음의 `_pAssetManager` 로 읽습니다. 빈 칸은 그 서비스가 없다는 뜻입니다.
          */
         explicit GameObjectManager( const SceneEngineSubsystems& services );
         /** @brief 바인딩된 서비스 표에서 묶음을 한 번 읽어 만듭니다(`SceneEngineSubsystems::makeFromBoundEngine`). 테스트 · 손수 만든 매니저용입니다. */
@@ -161,15 +165,10 @@ namespace sw
 
         /**
          * @brief 살아 있는 오브젝트를 outList 에 채웁니다(부르는 쪽 버퍼 재사용).
-         * @details 값 반환형은 호출마다 씬
-         *          전체를 새로 할당 · 복사하므로, 매 프레임 도는 곳이나 두 번 이상 쓰는 곳은 이쪽을
-         *          씁니다. 순회만 하면 되는 곳은 forEachGameObject 가 복사조차 하지 않습니다.
+         * @details 받은 목록은 잠금 밖에서 돌므로 순회 중에 만들고 지워도 된다. 순회만 하는 곳은 복사하지 않는 forEachGameObject 를 씁니다.
          * @note 씬 전체 순회는 열쇠(`SceneIterationKey`)를 받는다 — 컴포넌트 틱은 열쇠가 없다(찾기는 `getComponentRegistry`, 이름은 `findGameObjectsByBaseName`).
          */
         void getAllGameObjects( const SceneIterationKey& key, vector<GameObject*>& outListGameObject ) const;
-
-        /** @brief 살아 있는 오브젝트 목록을 새 벡터로 반환합니다(한 번만 쓰는 곳 전용). */
-        vector<GameObject*> getAllGameObjects( const SceneIterationKey& key ) const;
 
         /**
          * @brief 힙 할당 없이 등록된 모든 유효한 GameObject 를 순회합니다.
@@ -224,7 +223,7 @@ namespace sw
          * @brief 오브젝트 구조 세대입니다. 오브젝트 생성 · 파괴 표시 · 이름 · 부모 · 형제 순서 · 컴포넌트 붙이기와 떼기가 바뀔 때마다 오릅니다.
          * @details 계층 창의 행 모델 · HUD 의 오브젝트 수처럼 구조를 매 프레임 다시 모으던 쪽이 마지막 값과 비교해 바뀔 때만 다시 짓습니다.
          *          값은 같은 엔진(번호 공간 `ObjectIDAllocatorSubsystem`)의 매니저끼리 겹치지 않는다(`GameObjectRegistry::getStructureGeneration`). 그래서 지운 매니저와 같은 주소에 새 매니저가 생겨도 캐시가 틀리지 않는다.
-         *          읽기는 잠금이 없고 어느 스레드에서나 됩니다. 트랜스폼 · 활성 · 태그는 넣지 않습니다(트랜스폼은 `getTransformGeneration`, 태그는 `TagIndex::getGeneration`).
+         *          읽기는 잠금이 없고 어느 스레드에서나 됩니다. 트랜스폼 · 활성 · 태그는 넣지 않습니다(트랜스폼은 `SceneTransformHierarchy::getGeneration`, 태그는 `TagIndex::getGeneration`).
          */
         uint64 getStructureGeneration() const;
         /**
@@ -337,7 +336,7 @@ namespace sw
         SceneTransformHierarchy&       getTransformHierarchy();
         const SceneTransformHierarchy& getTransformHierarchy() const;
 
-        /** @brief 더티 루트의 SceneComponent 월드 캐시를 계층 순으로 갱신합니다. `getTransformHierarchy().flush()` 와 같습니다. */
+        /** @brief 더티 루트의 SceneComponent 월드 캐시를 계층 순으로 갱신합니다. `getTransformHierarchy().flush()` 와 같고, 부르는 쪽(게임 · 에디터 · 씬 서비스 20 여 곳)이 계층 헤더를 include 하지 않게 둔다. */
         void flushSceneTransforms();
 
         /** @brief 플러시를 기다리는 더티 루트가 하나라도 있으면 true 입니다. */
@@ -391,13 +390,6 @@ namespace sw
         void queueTransformWrite( const SceneTransformWrite& write );
 
         /**
-         * @brief 이 스레드가 지금 틱하고 있는 오브젝트입니다. 오브젝트 그룹 틱 · 선행 조건 스테이지가 항목을 도는 동안 채워지고, 그 밖에서는 nullptr 입니다.
-         * @details 씬 컴포넌트의 세터가 "내 오브젝트를 틱하는 스레드인가" 를 묻습니다. 그렇다면 한 오브젝트의 항목은 동시에 한 워커만 도므로
-         *          칸의 대기 자리에 잠금 없이 바로 쓰고, 아니면(다른 오브젝트의 컴포넌트) 쓰기 큐로 갑니다.
-         */
-        static const GameObject* getTickingObject() { return StructuralChangeBuffer::getTickingObject(); }
-
-        /**
          * @brief 병렬 틱이 끝난 뒤 메인 스레드에서 실행할 작업을 넣습니다.
          * @details GameObject 생성 · addComponent · 데미지 · 태그 변경 같은 구조 · 공유 상태 변경에 씁니다.
          */
@@ -448,12 +440,6 @@ namespace sw
         PostTickDelegate makeComponentPostTickTask( const TComponent& self, TFunc func ) const;
 
     public:
-        /** @brief SceneComponent 가 루트가 됐음을 트랜스폼 계층에 알립니다(더티면 플러시 목록에 오릅니다). */
-        void registerRootSceneComponent( SceneComponent* pComp );
-
-        /** @brief 부모가 생기거나 파괴된 SceneComponent 를 트랜스폼 계층의 플러시 목록에서 뺍니다. */
-        void unregisterRootSceneComponent( SceneComponent* pComp );
-
         /**
          * @brief 그릴 수 있는 컴포넌트의 레지스트리입니다.
          * @details `PrimitiveRegistry` 와 같은 자리입니다. 능력은 별도 타입으로 두고 매니저는 그것을 소유만
@@ -507,7 +493,7 @@ namespace sw
         const Component* resolveComponent( ComponentHandle handle ) const;
 
         /**
-         * @brief 컴포넌트 레지스트리에 타입 T 로 오른 것 중 켜진 것(`Component::isActive`, 삭제 대기 아님)마다 @p func( T& ) 를 등록 순서로 부릅니다.
+         * @brief 컴포넌트 레지스트리에 타입 T 로 오른 것 중 켜진 것(`Component::isActiveInHierarchy`, 삭제 대기 아님)마다 @p func( T& ) 를 등록 순서로 부릅니다.
          * @details 틱 대신 씬 서브시스템 · 프레임 시스템이 자기 타입을 한 곳에서 한 번에 도는 길이다(언리얼 WorldSubsystem 이 등록받은 목록을 돌고 Mass 처리기가 한 종류를 한 번에 도는 자리 —
          *          매 틱 자기 일을 통째로 틱 뒤 큐로 미루던 컴포넌트가 여기로 온다, `Gameplay.md`). 핸들 사본(@p inoutScratch, 부르는 쪽의 재사용 버퍼)을 돌고 하나씩 다시 찾으므로
          *          @p func 가 구조를 바꿔도(만들기 · 지우기 · 등록) 된다. 게임 스레드, 틱 밖에서 부른다.
@@ -548,11 +534,6 @@ namespace sw
         const SceneEngineSubsystems& getSceneEngineSubsystems() const { return _services; }
         /** @brief 오브젝트 · 컴포넌트 id 를 내는 번호 공간입니다(엔진 범위 — 엔진 없는 매니저는 자기 것). 워커에서도 부른다(원자값). */
         ObjectIDAllocatorSubsystem& getObjectIDAllocator() const { return *_pObjectIDAllocator; }
-        /**
-         * @brief 생성자로 받은 에셋 매니저입니다(빌림). 없으면 nullptr 입니다.
-         * @details 씬 안의 엔진 코드(스프라이트 배치 · 애니메이션 알림)가 전역 조회 대신 씁니다. 게임 모듈은 `game::findSubsystem<AssetManager>()` 를 씁니다.
-         */
-        AssetManager* findAssetManager() const { return _services._pAssetManager; }
         /**
          * @brief 이 씬의 범위입니다 — 씬 서브시스템을 소유하고, 부모가 엔진 범위라 엔진 서비스도 타입으로 찾는다(`findSubsystemFrom<T>( &scope )`).
          * @details 언리얼 `UWorld` 의 서브시스템 컬렉션과 같은 자리입니다.
@@ -655,8 +636,6 @@ namespace sw
          *          짝짓지 못한 상태는 주인이 시작한 뒤 처음 오는 시작 단계에서 버린다(주인이 그 열쇠를 다시 세우지 않았다).
          */
         void restoreDerivedStates( const Component& spawner, vector<DerivedBodyState>&& listState );
-        /** @brief 읽고 아직 입히지 않은 @p spawner 의 열쇠 @p key 상태가 있으면 true 입니다(저장 때 그 몸이 있었다). */
-        [[nodiscard]] bool hasRestoredDerivedState( const Component& spawner, DerivedKey key ) const;
         /** @brief 읽고 아직 입히지 않은 @p spawner 의 상태를 @p outListState 뒤에 붙입니다. 상태를 뜨는 쪽이 같은 열쇠의 산 몸 대신 쓴다. */
         void collectRestoredDerivedStates( const Component& spawner, vector<DerivedBodyState>& outListState ) const;
 
@@ -698,11 +677,6 @@ namespace sw
 
         /** @brief 이름으로 만들 수 있는 컴포넌트 타입(리플렉션 표에서 `_addComponent` 가 있는 타입)의 짧은 이름 목록입니다. 에디터의 "Add Component" 가 씁니다. */
         static vector<hashed_string> getRegisteredComponentTypeNames();
-
-        /** @brief 트랜스폼이 바뀌었음을 알려 세대를 올립니다(`getTransformHierarchy().notifyDirtied()`). */
-        void notifyTransformDirty();
-        /** @brief 현재 트랜스폼 더티 세대 번호를 반환합니다. */
-        uint64 getTransformGeneration() const;
 
     private:
         /** @brief @p component 의 타입이 @p pToType 이거나 그 파생이면 true 입니다. 타입 정보가 없으면(모듈이 내려감) false 입니다. */
@@ -808,7 +782,7 @@ namespace sw
         unique_ptr<State> _pState;
         /** @brief 이번 프레임의 게임 카메라입니다(`setFrameCamera`). 씬이 갱신 전에 채운다. */
         ComponentHandle _frameCamera;
-        /** @brief 생성자로 받은 엔진 서비스 묶음(빌린 포인터들)입니다(`getSceneEngineSubsystems` · `findAssetManager`). */
+        /** @brief 생성자로 받은 엔진 서비스 묶음(빌린 포인터들)입니다(`getSceneEngineSubsystems`). */
         SceneEngineSubsystems _services;
         /** @brief false 면 `Physics` 단계를 건너뜁니다(`setPhysicsStepEnabled`). */
         uint8 _bPhysicsStepEnabled : 1;

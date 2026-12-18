@@ -110,7 +110,8 @@ namespace sw::editor
         GameObjectManager* pManager = editor::getActiveObjectManager();
         if ( pManager == nullptr )
             return; // 선택(②): 미리보기는 씬이 없는 에디터에서도 열 수 있다. 재생할 대상이 없다
-        const vector<GameObject*> listObject = pManager->getAllGameObjects( editor::EditorSceneIterationAccess::getKey() );
+        vector<GameObject*> listObject;
+        pManager->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
         for ( GameObject* pObject : listObject )
         {
             if ( pObject == nullptr || pObject == pPrimary )
@@ -135,7 +136,8 @@ namespace sw::editor
         GameObjectHandle   speakerObject{};
         if ( pManager != nullptr )
         {
-            const vector<GameObject*> listObject = pManager->getAllGameObjects( editor::EditorSceneIterationAccess::getKey() );
+            vector<GameObject*> listObject;
+            pManager->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
             for ( GameObject* pObject : listObject )
             {
                 if ( pObject == nullptr )

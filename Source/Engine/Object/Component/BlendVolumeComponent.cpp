@@ -29,7 +29,7 @@ namespace sw
 
     float32 BlendVolumeComponent::computeActiveWeight( const float3& position ) const
     {
-        if ( isPendingDestroy() || isActive() == false )
+        if ( isPendingDestroy() || isActiveInHierarchy() == false )
             return 0.0f;
         return computeWeight( position );
     }

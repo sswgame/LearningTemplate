@@ -98,12 +98,12 @@ SW_TEST_CASE( SequencePlaybackTest, StopRestoresTheStateBeforePlay )
     SW_REQUIRE_TRUE( pPlayer->isPlaying() );
     Util::update( manager, *pPlayer, 0.1f );
     SW_EXPECT_NEAR( 5.0f, Util::readX( *pHero ), 1e-4f );
-    SW_EXPECT_TRUE( pHero->isActive() );
+    SW_EXPECT_TRUE( pHero->isActiveSelf() );
 
     pPlayer->stop();
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_NEAR( 1.0f, Util::readX( *pHero ), 1e-4f );
-    SW_EXPECT_FALSE( pHero->isActive() );
+    SW_EXPECT_FALSE( pHero->isActiveSelf() );
     SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
     SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countKind( SequenceHistoryKind::Stopped ) );
 }
@@ -126,7 +126,7 @@ SW_TEST_CASE( SequencePlaybackTest, KeepStateLeavesTheLastFrame )
     }
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_NEAR( 5.0f, Util::readX( *pHero ), 1e-4f );
-    SW_EXPECT_TRUE( pHero->isActive() );
+    SW_EXPECT_TRUE( pHero->isActiveSelf() );
     SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countKind( SequenceHistoryKind::Finished ) );
 }
 
@@ -150,7 +150,7 @@ SW_TEST_CASE( SequencePlaybackTest, FinishAndReplayRestore )
         Util::update( manager, *pPlayer, 0.05f );
     }
     SW_EXPECT_NEAR( 1.0f, Util::readX( *pHero ), 1e-4f );
-    SW_EXPECT_FALSE( pHero->isActive() );
+    SW_EXPECT_FALSE( pHero->isActiveSelf() );
 }
 
 /** @brief [SequencePlaybackTest] 시간만 재는 재생(`copyTimelineFrom`)은 같은 시퀀스의 적용하는 재생과 함께 돌아도 묶인 오브젝트를 건드리지 않고, 끝 · 멈춤이 그 재생의 상태를 풀지 않는다 */
@@ -172,7 +172,7 @@ SW_TEST_CASE( SequencePlaybackTest, TimelineOnlyPlayTouchesNothing )
     Util::update( manager, *pTimer, 0.1f );
     SW_REQUIRE_TRUE( pTimer->isPlaying() );
     SW_EXPECT_NEAR( 1.0f, Util::readX( *pHero ), 1e-4f );
-    SW_EXPECT_FALSE( pHero->isActive() );
+    SW_EXPECT_FALSE( pHero->isActiveSelf() );
 
     pPlayer->play();
     Util::update( manager, *pPlayer, 0.1f );
@@ -182,7 +182,7 @@ SW_TEST_CASE( SequencePlaybackTest, TimelineOnlyPlayTouchesNothing )
     SW_EXPECT_EQUAL( 1u, pTimer->getHistory().countKind( SequenceHistoryKind::Finished ) );
     SW_EXPECT_TRUE( pPlayer->isPlaying() ); // 적용하는 재생은 그대로다
     SW_EXPECT_NEAR( 5.0f, Util::readX( *pHero ), 1e-4f );
-    SW_EXPECT_TRUE( pHero->isActive() );
+    SW_EXPECT_TRUE( pHero->isActiveSelf() );
     pPlayer->stop();
     SW_EXPECT_NEAR( 1.0f, Util::readX( *pHero ), 1e-4f );
 }
@@ -953,7 +953,7 @@ SW_TEST_CASE( SequencePlaybackTest, SavedStateMidCutsceneContinuesTheSamePlaybac
     SW_EXPECT_TRUE( pResume->isReversed() );
     SW_EXPECT_EQUAL( 0u, pResume->getHistory().countKind( SequenceHistoryKind::Started ) ); // 스스로 틀지 않았다
     SW_EXPECT_NEAR( Util::readX( *pRecordHero ), Util::readX( *pResumeHero ), 1e-5f );
-    SW_EXPECT_TRUE( pResumeHero->isActive() );
+    SW_EXPECT_TRUE( pResumeHero->isActiveSelf() );
 
     for ( int32 tickIndex = 0; tickIndex < 8; ++tickIndex )
     {
@@ -966,7 +966,7 @@ SW_TEST_CASE( SequencePlaybackTest, SavedStateMidCutsceneContinuesTheSamePlaybac
 
     pResume->stop();
     SW_EXPECT_NEAR( 1.0f, Util::readX( *pResumeHero ), 1e-4f ); // 실린 되돌릴 값이다(다시 지은 쪽의 지금 값이 아니다)
-    SW_EXPECT_FALSE( pResumeHero->isActive() );
+    SW_EXPECT_FALSE( pResumeHero->isActiveSelf() );
     resumeManager.endPlay();
 }
 
@@ -988,7 +988,7 @@ SW_TEST_CASE( SequencePlaybackTest, SavedStoppedStateDoesNotAutoPlay )
     ComponentStateCodec::restoreComponent( *pPlayer, std::move( bytes ) );
     manager.beginPlay();
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
-    SW_EXPECT_FALSE( pHero->isActive() );
+    SW_EXPECT_FALSE( pHero->isActiveSelf() );
     manager.endPlay();
 }
 

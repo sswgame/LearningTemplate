@@ -126,12 +126,12 @@ namespace sw
     {
         _pManager = &manager;
         if ( getParent() == nullptr )
-            manager.registerRootSceneComponent( this );
+            manager.getTransformHierarchy().registerRoot( this );
     }
 
     void SceneComponent::unlinkFromManager( GameObjectManager& manager )
     {
-        manager.unregisterRootSceneComponent( this );
+        manager.getTransformHierarchy().unregisterRoot( this );
         _pManager = nullptr;
     }
 
@@ -549,7 +549,7 @@ namespace sw
         pParent->setTransformFlag( SceneTransformPage::kHasChildren, true );
 
         if ( _pManager != nullptr )
-            _pManager->unregisterRootSceneComponent( this );
+            _pManager->getTransformHierarchy().unregisterRoot( this );
 
         markTransformDirty();
         refreshOwnerActiveInHierarchy();
@@ -600,7 +600,7 @@ namespace sw
         _pParent = nullptr;
 
         if ( _pManager != nullptr )
-            _pManager->registerRootSceneComponent( this );
+            _pManager->getTransformHierarchy().registerRoot( this );
 
         markTransformDirty();
         refreshOwnerActiveInHierarchy();
@@ -683,7 +683,7 @@ namespace sw
         }
 
         if ( _pManager != nullptr )
-            _pManager->notifyTransformDirty();
+            _pManager->getTransformHierarchy().notifyDirty();
 
         SceneComponent* pRoot = markSelfAndAncestorsDirty();
         if ( pRoot != nullptr && _pManager != nullptr )

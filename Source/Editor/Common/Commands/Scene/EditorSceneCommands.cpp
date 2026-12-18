@@ -23,6 +23,7 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -316,7 +317,7 @@ namespace sw::editor
 
     void EditorSceneCommands::setActive( EditorTransaction& transaction, GameObject* pObject, bool bActive )
     {
-        if ( pObject == nullptr || pObject->isActive() == bActive )
+        if ( pObject == nullptr || pObject->isActiveSelf() == bActive )
             return;
         const EditorSceneEditRoute route = EditorPlaySessionSubsystem::routeSceneEdit( "Set active" );
         if ( route == EditorSceneEditRoute::Refused )
@@ -343,7 +344,7 @@ namespace sw::editor
         Component*                     pComp          = pObject->getMutableManager()->addComponentByName( pObject, typeName );
         if ( pComp == nullptr )
             return nullptr;
-        // 저작으로 더한 컴포넌트는 새 고정 지역 id 를 받는다(이름으로 만드는 길은 직렬화와 같이 주지 않는다 — `GameObject::addComponentTo`).
+        // 저작으로 더한 컴포넌트는 새 고정 지역 id 를 받는다(이름으로 만드는 길은 직렬화와 같이 주지 않는다 — `GameObject::addComponentForReflection`).
         ComponentStableKey::assignFreshLocalID( pComp );
         pComp->onPostLoad();
         commitModify( transaction, pObject, beforeSnapshot, "Add Component" );
@@ -419,7 +420,7 @@ namespace sw::editor
             return;
         manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [tag, &outListObject]( GameObject* pObject )
         {
-            const bool bMatchingLiveObject = pObject != nullptr && pObject->isPendingDestroy() == false && pObject->hasTag( tag );
+            const bool bMatchingLiveObject = pObject != nullptr && pObject->isPendingDestroy() == false && pObject->getTags().hasTag( tag );
             if ( bMatchingLiveObject )
                 outListObject.push_back( pObject );
         } );

@@ -183,7 +183,7 @@ namespace sw
 
     bool PhysicsComponent::isSimulated() const
     {
-        return hasBegunPlay() && isActive() && isPendingDestroy() == false && getOwner() != nullptr && _bStreamingHeld == false;
+        return hasBegunPlay() && isActiveInHierarchy() && isPendingDestroy() == false && getOwner() != nullptr && _bStreamingHeld == false;
     }
 } // namespace sw
 

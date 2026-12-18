@@ -62,7 +62,7 @@ namespace sw
             static void runTickItemIfLive( const TickFrameTime& time, const TickItem& item )
             {
                 Component* pComp                  = item._pComponent;
-                const bool bInactiveTickComponent = pComp == nullptr || pComp->isPendingDestroy() || pComp->isSelfActive() == false;
+                const bool bInactiveTickComponent = pComp == nullptr || pComp->isPendingDestroy() || pComp->isActiveSelf() == false;
                 if ( bInactiveTickComponent )
                     return;
                 runTickItem( time, item );

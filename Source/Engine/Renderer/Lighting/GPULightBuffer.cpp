@@ -403,7 +403,7 @@ namespace sw
         {
             for ( const LightComponent* pLight : registry.getAll<LightComponent>( lightType ) )
             {
-                if ( pLight == nullptr || pLight->isActive() == false )
+                if ( pLight == nullptr || pLight->isActiveInHierarchy() == false )
                     continue;
 
                 GPULight light{};
@@ -450,7 +450,7 @@ namespace sw
         {
             for ( const LightProbeVolumeComponent* pVolume : registry.getAll<LightProbeVolumeComponent>() )
             {
-                if ( pVolume == nullptr || pVolume->isActive() == false )
+                if ( pVolume == nullptr || pVolume->isActiveInHierarchy() == false )
                     continue;
                 if ( pVolume->isRealtime() )
                 {
@@ -466,7 +466,7 @@ namespace sw
             // 반사 프로브는 볼륨 뒤에 붙는다. 쓸 수 있는 베이크가 없는 프로브(베이크하지 않음 · 옮긴 뒤 다시 베이크하지 않음)는 넣지 않는다.
             for ( const ReflectionProbeComponent* pProbe : registry.getAll<ReflectionProbeComponent>() )
             {
-                const ReflectionProbeAsset* pData = ( pProbe != nullptr && pProbe->isActive() ) ? pProbe->findProbeData() : nullptr;
+                const ReflectionProbeAsset* pData = ( pProbe != nullptr && pProbe->isActiveInHierarchy() ) ? pProbe->findProbeData() : nullptr;
                 if ( pData != nullptr )
                     outList.push_back( GPULightBufferInternal::makeReflectionProbeElement( *pProbe, *pData, *pOutProbeElement ) );
             }

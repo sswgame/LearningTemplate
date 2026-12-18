@@ -343,7 +343,7 @@ namespace sw
             }
 
             GameObject* pObject = pManager->resolveGameObject( inoutListSpawned[spawnedIndex]._object );
-            if ( pObject != nullptr && pObject->isActive() != bShown )
+            if ( pObject != nullptr && pObject->isActiveSelf() != bShown )
                 pObject->setActive( bShown );
         }
     }
@@ -378,7 +378,7 @@ namespace sw
             if ( pTarget == nullptr )
                 continue;
             const bool bCovered = SequenceTimelineUtilInternal::isTargetCovered( listActive, item._binding );
-            if ( pTarget->isActive() != bCovered )
+            if ( pTarget->isActiveSelf() != bCovered )
                 pTarget->setActive( bCovered );
         }
 
@@ -708,7 +708,7 @@ namespace sw
                 continue;
             SequenceRestoreEntry entry;
             entry._sourceIndex = itemIndex;
-            entry._bActive     = pTarget->isActive() ? SW_TRUE : SW_FALSE;
+            entry._bActive     = pTarget->isActiveSelf() ? SW_TRUE : SW_FALSE;
             outListRestore.push_back( entry );
         }
         for ( uint32 trackIndex = 0; trackIndex < static_cast<uint32>( asset._listTrack.size() ); ++trackIndex )
@@ -741,7 +741,7 @@ namespace sw
                 continue;
             GameObject* pTarget = findTarget( pManager, bindings, asset._listItem[entry._sourceIndex]._binding );
             const bool  bActive = entry._bActive == SW_TRUE;
-            if ( pTarget != nullptr && pTarget->isActive() != bActive )
+            if ( pTarget != nullptr && pTarget->isActiveSelf() != bActive )
                 pTarget->setActive( bActive );
         }
     }

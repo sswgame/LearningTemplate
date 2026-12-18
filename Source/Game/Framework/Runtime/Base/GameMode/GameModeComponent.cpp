@@ -280,7 +280,7 @@ namespace sw
             return;
         }
         // 앞 디렉터의 규칙 뒤에만 돌면 된다 — 그 자리를 읽지 않는다
-        if ( addSubTickPrerequisite( kRuleSubTick, pBefore->getRuleTickHandle(), TickPrerequisiteKind::OrderOnly ) == false )
+        if ( addTickPrerequisite( kRuleSubTick, pBefore->getRuleTickHandle(), TickPrerequisiteKind::OrderOnly ) == false )
             SW_LOG_ERROR_ID( "GameMode.RuleTickPrerequisiteRejected", "GameMode: _tickAfter 디렉터의 규칙 틱에 선행 조건을 걸지 못했다 - 규칙은 앞 디렉터와 순서 없이 서브틱에서 돈다" );
     }
 

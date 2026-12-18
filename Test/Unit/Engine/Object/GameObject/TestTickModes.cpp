@@ -466,9 +466,9 @@ namespace
             for ( uint32 index = 1; index < kLinkCount; ++index )
             {
                 const TickPrerequisiteKind kind = index == kReadsWritesLink ? TickPrerequisiteKind::ReadsWrites : TickPrerequisiteKind::OrderOnly;
-                SW_EXPECT_TRUE( _listLink[index]->addSubTickPrerequisite( TickModeChainTestComponent::kChainSubTick, _listLink[index - 1]->_chainHandle, kind ) );
+                SW_EXPECT_TRUE( _listLink[index]->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, _listLink[index - 1]->_chainHandle, kind ) );
             }
-            SW_EXPECT_TRUE( _pSecond->addSubTickPrerequisite( TickModeChainTestComponent::kChainSubTick, _listLink[3]->_chainHandle, TickPrerequisiteKind::OrderOnly ) );
+            SW_EXPECT_TRUE( _pSecond->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, _listLink[3]->_chainHandle, TickPrerequisiteKind::OrderOnly ) );
         }
 
         void run( uint32 frameCount )
@@ -538,10 +538,10 @@ SW_TEST_CASE( TickModesTest, OrderOnlyPrerequisitesBecomeTaskEdges )
     // 종류를 바꾸면 스테이지가 다시 갈린다 — 모두 쓰기를 보면 고리마다 레벨 하나(간선 없는 스테이지, 2b 는 4 와 같은 레벨).
     for ( uint32 index = 1; index < TickChainRig::kLinkCount; ++index )
     {
-        SW_REQUIRE_TRUE( batched._listLink[index]->addSubTickPrerequisite( TickModeChainTestComponent::kChainSubTick, batched._listLink[index - 1]->_chainHandle,
-                                                                           TickPrerequisiteKind::ReadsWrites ) );
+        SW_REQUIRE_TRUE( batched._listLink[index]->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, batched._listLink[index - 1]->_chainHandle,
+                                                                        TickPrerequisiteKind::ReadsWrites ) );
     }
-    SW_REQUIRE_TRUE( batched._pSecond->addSubTickPrerequisite( TickModeChainTestComponent::kChainSubTick, batched._listLink[3]->_chainHandle, TickPrerequisiteKind::ReadsWrites ) );
+    SW_REQUIRE_TRUE( batched._pSecond->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, batched._listLink[3]->_chainHandle, TickPrerequisiteKind::ReadsWrites ) );
     batched.run( 2 );
     batched.expectChainValues();
     uint32 maxLevel = 0;
@@ -600,7 +600,7 @@ namespace
             for ( uint32 index = 1; index < kLinkCount; ++index )
             {
                 const TickPrerequisiteKind kind = index == kReadsWritesLink ? TickPrerequisiteKind::ReadsWrites : TickPrerequisiteKind::OrderOnly;
-                SW_EXPECT_TRUE( _listLink[index]->addTickPrerequisite( _listLink[index - 1]->getTickHandle(), kind ) );
+                SW_EXPECT_TRUE( _listLink[index]->addTickPrerequisite( Component::kMainTickID, _listLink[index - 1]->getTickHandle(), kind ) );
             }
             _manager.beginPlay();
         }
@@ -638,7 +638,7 @@ namespace
         {
             _pLeader   = _manager.createGameObject( hashed_string( "Leader" ) )->addComponent<TickModeProtectedTickTestComponent>();
             _pFollower = _manager.createGameObject( hashed_string( "Follower" ) )->addComponent<TickModeMainChainTestComponent>();
-            SW_EXPECT_TRUE( _pFollower->addTickPrerequisite( _pLeader->getTickHandle(), kind ) );
+            SW_EXPECT_TRUE( _pFollower->addTickPrerequisite( Component::kMainTickID, _pLeader->getTickHandle(), kind ) );
             _manager.beginPlay();
         }
     };
@@ -681,10 +681,10 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisitesOrderTheMainTick )
  */
 SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
 {
-    const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    MainTickLeaderRig           rig{ services, TickPrerequisiteKind::OrderOnly };
+    const SceneEngineSubsystems     services = SceneEngineSubsystems::makeFromBoundEngine();
+    MainTickLeaderRig               rig{ services, TickPrerequisiteKind::OrderOnly };
     TickModeMainChainTestComponent* pFollower = rig._pFollower;
-    SW_EXPECT_FALSE( pFollower->addTickPrerequisite( pFollower->getTickHandle(), TickPrerequisiteKind::OrderOnly ) );
+    SW_EXPECT_FALSE( pFollower->addTickPrerequisite( Component::kMainTickID, pFollower->getTickHandle(), TickPrerequisiteKind::OrderOnly ) );
     SW_EXPECT_FALSE( ComponentTestAccess::unregisterSubTick( *pFollower, 0 ) );
     const vector<SubTickPrerequisite>* pListPrerequisite = ComponentTestAccess::findTickPrerequisites( *pFollower, 0 );
     SW_REQUIRE_TRUE( pListPrerequisite != nullptr );
@@ -698,8 +698,8 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
     SW_EXPECT_EQUAL( uint32{ 1 }, pFollower->_frame );
     SW_EXPECT_EQUAL( uint32{ 1 }, rig._pLeader->_tickCount );
 
-    SW_EXPECT_TRUE( pFollower->removeTickPrerequisite( rig._pLeader->getTickHandle() ) );
-    SW_EXPECT_FALSE( pFollower->removeTickPrerequisite( rig._pLeader->getTickHandle() ) ); // 이미 빠졌다
+    SW_EXPECT_TRUE( pFollower->removeTickPrerequisite( Component::kMainTickID, rig._pLeader->getTickHandle() ) );
+    SW_EXPECT_FALSE( pFollower->removeTickPrerequisite( Component::kMainTickID, rig._pLeader->getTickHandle() ) ); // 이미 빠졌다
     rig._manager.update( GameSeconds{ kMainChainDeltaTime } );
     SW_EXPECT_TRUE( findMainTickStage( registry, pFollower ) == nullptr );
     SW_EXPECT_FALSE( registry.hasPrerequisites() );
@@ -735,17 +735,17 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteOnDestroyedTargetKeepsTicking )
  */
 SW_TEST_CASE( TickModesTest, MainTickPrerequisiteAddedDuringTickIsDeferred )
 {
-    const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    GameObjectManager           manager{ services };
+    const SceneEngineSubsystems           services = SceneEngineSubsystems::makeFromBoundEngine();
+    GameObjectManager                     manager{ services };
     const TickModeMainChainTestComponent* pLeader = manager.createGameObject( hashed_string( "Leader" ) )->addComponent<TickModeMainChainTestComponent>();
     DeferredSetterProbeTestComponent*     pProbe  = manager.createGameObject( hashed_string( "Probe" ) )->addComponent<DeferredSetterProbeTestComponent>();
     SW_REQUIRE_TRUE( pLeader != nullptr && pProbe != nullptr );
-    const SubTickHandle leaderHandle  = pLeader->getTickHandle();
-    bool                bAccepted     = false;
+    const SubTickHandle leaderHandle    = pLeader->getTickHandle();
+    bool                bAccepted       = false;
     bool                bListDuringTick = true;
-    pProbe->_onFirstTick              = Delegate<void( Component& )>( [&]( Component& self )
+    pProbe->_onFirstTick                = Delegate<void( Component& )>( [&]( Component& self )
     {
-        bAccepted       = self.addTickPrerequisite( leaderHandle, TickPrerequisiteKind::OrderOnly );
+        bAccepted       = self.addTickPrerequisite( Component::kMainTickID, leaderHandle, TickPrerequisiteKind::OrderOnly );
         bListDuringTick = ComponentTestAccess::findTickPrerequisites( self, 0 ) != nullptr;
     } );
     manager.beginPlay();

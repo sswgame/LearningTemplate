@@ -248,7 +248,7 @@ namespace sw::editor
     void EditorPreviewViewport::setFloorVisible( bool bVisible )
     {
         GameObject* pFloor = findObjectInScene( _pScene, _floor );
-        if ( pFloor != nullptr && pFloor->isActive() != bVisible )
+        if ( pFloor != nullptr && pFloor->isActiveSelf() != bVisible )
             pFloor->setActive( bVisible );
     }
 

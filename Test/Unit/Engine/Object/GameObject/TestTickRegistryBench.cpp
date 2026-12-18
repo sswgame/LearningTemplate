@@ -97,7 +97,7 @@ SW_TEST_CASE( TickRegistryBenchTest, FullRefreshCost, ._tags = "bench", ._disabl
                 const bool                      bFollower = followerEvery != 0 && index % followerEvery == 1;
                 if ( bFollower == false )
                     continue;
-                SW_EXPECT_TRUE( pLink->addTickPrerequisite( scene._listLink[index - 1]->getTickHandle(), TickPrerequisiteKind::OrderOnly ) );
+                SW_EXPECT_TRUE( pLink->addTickPrerequisite( Component::kMainTickID, scene._listLink[index - 1]->getTickHandle(), TickPrerequisiteKind::OrderOnly ) );
                 ++followerCount;
             }
             scene.beginPlay();
@@ -127,7 +127,7 @@ SW_TEST_CASE( TickRegistryBenchTest, StageRebuildCost, ._tags = "bench", ._disab
         {
             TickModeMainChainTestComponent* pLink = scene.addLink();
             if ( index > 0 )
-                SW_EXPECT_TRUE( pLink->addTickPrerequisite( scene._listLink[index - 1]->getTickHandle(), TickPrerequisiteKind::ReadsWrites ) );
+                SW_EXPECT_TRUE( pLink->addTickPrerequisite( Component::kMainTickID, scene._listLink[index - 1]->getTickHandle(), TickPrerequisiteKind::ReadsWrites ) );
         }
         scene.beginPlay();
         TickRegistry& registry = scene._manager.getTickRegistry();
@@ -149,7 +149,7 @@ SW_TEST_CASE( TickRegistryBenchTest, StageRebuildCost, ._tags = "bench", ._disab
         for ( uint32 index = 0; index < followerCount; ++index )
         {
             TickModeMainChainTestComponent* pFollower = scene.addLink();
-            SW_EXPECT_TRUE( pFollower->addTickPrerequisite( scene._listLink[index % Internal::kLeaderCount]->getTickHandle(), TickPrerequisiteKind::OrderOnly ) );
+            SW_EXPECT_TRUE( pFollower->addTickPrerequisite( Component::kMainTickID, scene._listLink[index % Internal::kLeaderCount]->getTickHandle(), TickPrerequisiteKind::OrderOnly ) );
         }
         scene.beginPlay();
         TickRegistry& registry = scene._manager.getTickRegistry();
@@ -179,7 +179,7 @@ SW_TEST_CASE( TickRegistryBenchTest, LeafEditCost, ._tags = "bench", ._disabledR
         for ( uint32 index = 0; index < followerCount; ++index )
         {
             TickModeMainChainTestComponent* pFollower = scene.addLink();
-            SW_EXPECT_TRUE( pFollower->addTickPrerequisite( scene._listLink[index % Internal::kLeaderCount]->getTickHandle(), TickPrerequisiteKind::OrderOnly ) );
+            SW_EXPECT_TRUE( pFollower->addTickPrerequisite( Component::kMainTickID, scene._listLink[index % Internal::kLeaderCount]->getTickHandle(), TickPrerequisiteKind::OrderOnly ) );
         }
         scene.beginPlay();
         TickRegistry& registry = scene._manager.getTickRegistry();

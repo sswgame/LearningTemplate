@@ -76,7 +76,7 @@ namespace sw::editor
         GameObjectManager* pObjects = editor::getActiveObjectManager();
         if ( pObjects == nullptr )
             return;
-        // 값으로 반환하는 `getAllGameObjects()` 는 씬 전체를 복사한다. 순회만 하므로 복사하지 않는 쪽을 쓴다.
+        // `getAllGameObjects` 는 씬 전체를 목록에 복사한다. 순회만 하므로 복사하지 않는 쪽을 쓴다.
         pObjects->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&inoutListItem]( GameObject* pObject )
         {
             EditorSearchItem item{};

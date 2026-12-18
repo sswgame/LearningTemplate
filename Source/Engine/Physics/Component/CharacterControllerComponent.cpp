@@ -229,7 +229,7 @@ namespace sw
         if ( isSimulated() == false || isSuspended() )
         {
             releasePhysics( physics );
-            const bool bStoppedAfterBegin = hasBegunPlay() && ( isActive() == false || isSuspended() );
+            const bool bStoppedAfterBegin = hasBegunPlay() && ( isActiveInHierarchy() == false || isSuspended() );
             if ( bStoppedAfterBegin )
                 discardPendingCommands(); // 시작 전 · 스트리밍이 붙잡은 동안의 요청은 첫 걸음의 것이라 남긴다
             return;

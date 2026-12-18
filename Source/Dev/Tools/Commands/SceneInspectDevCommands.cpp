@@ -66,7 +66,7 @@ namespace sw
                     row._objectID             = pObject->getObjectID();
                     row._name                 = pObject->getName().c_str();
                     row._parentName           = pParent != nullptr ? pParent->getName().c_str() : "";
-                    row._bActive              = pObject->isActive();
+                    row._bActive              = pObject->isActiveSelf();
                     pObject->forEachComponent( [&row]( Component* pComponent )
                     {
                         const TypeInfo* pType = pComponent->getTypeInfo();
@@ -90,7 +90,7 @@ namespace sw
                 replyText += listArgument[0];
                 replyText += " id=";
                 StringUtil::appendNumber( replyText, pObject->getObjectID() );
-                replyText += pObject->isActive() ? " active=1\n" : " active=0\n";
+                replyText += pObject->isActiveSelf() ? " active=1\n" : " active=0\n";
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Snapshot );
                 pObject->forEachComponent( [&replyText, &context]( Component* pComponent )
                 {

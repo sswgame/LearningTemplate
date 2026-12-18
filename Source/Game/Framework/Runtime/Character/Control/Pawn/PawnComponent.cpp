@@ -103,7 +103,7 @@ namespace sw
         GameObject* const        pOwner   = getOwner();
         GameObjectManager* const pManager = findMutableManager();
         const bool               bWants   = pManager != nullptr && _autoPossess == PawnAutoPossess::AI && _bAutoPossessDone == SW_FALSE && pOwner->isActiveInHierarchy();
-        if ( bWants && pManager->hasRestoredDerivedState( *this, kSpawnedControllerKey ) )
+        if ( bWants && hasRestoredDerivedState( kSpawnedControllerKey ) )
             ControlSystem::autoPossessPawn( *pManager, *this );
     }
 

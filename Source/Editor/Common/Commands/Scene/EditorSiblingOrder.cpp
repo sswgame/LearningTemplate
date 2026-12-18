@@ -11,6 +11,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -173,7 +174,7 @@ namespace sw::editor
 
     bool EditorSiblingOrder::isFolder( const GameObject& object )
     {
-        return object.hasTag( TagRegistry::requireNative( kFolderTagName ), TagMatch::Exact );
+        return object.getTags().hasTag( TagRegistry::requireNative( kFolderTagName ), TagMatch::Exact );
     }
 
     GameObject* EditorSiblingOrder::createFolder( GameObjectManager& manager, GameObject* pParent )

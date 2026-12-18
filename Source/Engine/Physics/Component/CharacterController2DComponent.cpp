@@ -130,7 +130,7 @@ namespace sw
         {
             releasePhysics( physics );
             // 꺼진 동안의 충격(점프 · 발사 · 오르기)은 버린다 — 켜진 첫 걸음에 몰아 나가지 않는다(3D 와 같다). 시작 전 · 스트리밍이 붙잡은 동안의 것은 첫 걸음의 것이라 남긴다.
-            if ( hasBegunPlay() && isActive() == false )
+            if ( hasBegunPlay() && isActiveInHierarchy() == false )
             {
                 editCommand( []( CharacterCommand2D& command )
                 {

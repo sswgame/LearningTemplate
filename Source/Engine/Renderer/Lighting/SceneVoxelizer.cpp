@@ -36,7 +36,7 @@ namespace sw
             {
                 const Mesh*     pRawMesh  = mesh.getRawMesh();
                 const Material* pMaterial = resolveMaterial( mesh, pSceneDefault );
-                return pRawMesh != nullptr && pMaterial != nullptr && mesh.isActive() && mesh.isVisible() && pMaterial->getBlendMode() == BlendMode::Opaque &&
+                return pRawMesh != nullptr && pMaterial != nullptr && mesh.isActiveInHierarchy() && mesh.isVisible() && pMaterial->getBlendMode() == BlendMode::Opaque &&
                        pRawMesh->hasSkin() == false;
             }
 

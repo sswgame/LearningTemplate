@@ -50,7 +50,7 @@ namespace sw
     {
         for ( const ClimbZoneComponent* pZone : manager.getComponentRegistry().getAll<ClimbZoneComponent>() )
         {
-            const bool bUsableClimbZone = pZone->isPendingDestroy() == false && pZone->isActive() && pZone->contains( object );
+            const bool bUsableClimbZone = pZone->isPendingDestroy() == false && pZone->isActiveInHierarchy() && pZone->contains( object );
             if ( bUsableClimbZone )
                 return pZone;
         }

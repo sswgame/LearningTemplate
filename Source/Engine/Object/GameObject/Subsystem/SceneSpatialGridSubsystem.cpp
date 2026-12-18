@@ -318,7 +318,7 @@ namespace sw
     bool SceneSpatialGridSubsystem::isActiveKey( const Component& key )
     {
         // 꺼진 열쇠(컴포넌트나 그 주인이 계층에서 꺼짐, 풀에 든 적)는 질의에 들지 않는다. 언리얼 · 유니티의 꺼진 액터처럼 판정 · 겹침에서 빠진다. 항목은 두어 다시 켜면 바로 돌아온다.
-        return key.isActive();
+        return key.isActiveInHierarchy();
     }
 
     float32 SceneSpatialGridSubsystem::getMaxExtent( const SpatialGridLayerDesc& layer ) const

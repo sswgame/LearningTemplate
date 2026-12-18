@@ -506,7 +506,7 @@ namespace sw
         const hashed_string    defaultName = pDefault != nullptr ? pDefault->_name : hashed_string{};
         for ( const NavMeshSurfaceComponent* pSurface : _listSurface )
         {
-            if ( pSurface->isActive() && pSurface->supportsAgentType( agentType, defaultName ) )
+            if ( pSurface->isActiveInHierarchy() && pSurface->supportsAgentType( agentType, defaultName ) )
                 return pSurface;
         }
         return nullptr;
@@ -722,7 +722,7 @@ namespace sw
         outListAgentType.clear();
         for ( const NavMeshSurfaceComponent* pSurface : _listSurface )
         {
-            if ( pSurface->isActive() == false )
+            if ( pSurface->isActiveInHierarchy() == false )
                 continue;
             if ( pSurface->getAgentTypes().empty() )
                 outListAgentType.push_back( hashed_string{} );

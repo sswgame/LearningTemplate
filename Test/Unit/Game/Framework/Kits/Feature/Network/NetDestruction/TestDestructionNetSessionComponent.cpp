@@ -60,7 +60,7 @@ namespace sw
             if ( _bBound == SW_FALSE )
             {
                 _bBound = SW_TRUE;
-                (void)addSubTickPrerequisite( kReadSubTickID, _pSession->getTickHandle(), TickPrerequisiteKind::OrderOnly );
+                (void)addTickPrerequisite( kReadSubTickID, _pSession->getTickHandle(), TickPrerequisiteKind::OrderOnly );
             }
             _seenServerTick = _pSession->getSession().getServerTick();
         }

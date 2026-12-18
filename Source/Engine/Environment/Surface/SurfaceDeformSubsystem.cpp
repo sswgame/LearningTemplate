@@ -208,7 +208,7 @@ namespace sw
 
     void SurfaceDeformSubsystem::uploadTexture()
     {
-        AssetManager* pAssets = _pManager->findAssetManager();
+        AssetManager* pAssets = _pManager->getSceneEngineSubsystems()._pAssetManager;
         if ( pAssets == nullptr || _grid.hasDirtyRect() == false )
             return;
         TextureCache& cache      = pAssets->getAssetCache<TextureCache>();
@@ -238,7 +238,7 @@ namespace sw
     {
         if ( _texturePath.empty() )
             return;
-        AssetManager* pAssets = _pManager->findAssetManager();
+        AssetManager* pAssets = _pManager->getSceneEngineSubsystems()._pAssetManager;
         if ( pAssets != nullptr )
             pAssets->getAssetCache<TextureCache>().releaseCPUTexture( _texturePath );
         _texture = TextureHandle{};

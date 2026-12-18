@@ -570,7 +570,7 @@ namespace sw
             if ( pProxy == nullptr )
                 return false;
             const bool bShow = slot._state != CellState::Loaded;
-            if ( pProxy->isActive() != bShow )
+            if ( pProxy->isActiveSelf() != bShow )
                 pProxy->setActive( bShow );
             return true;
         };
@@ -642,7 +642,7 @@ namespace sw
         for ( const unique_ptr<CellSlot>& pSlot : _listCell )
         {
             const GameObject* pProxy = pSlot->_hlodObjectID != 0 && _pScene != nullptr ? _pScene->getObjectManager()->findGameObjectByID( pSlot->_hlodObjectID ) : nullptr;
-            count += pProxy != nullptr && pProxy->isActive() ? 1u : 0u;
+            count += pProxy != nullptr && pProxy->isActiveSelf() ? 1u : 0u;
         }
         return count;
     }

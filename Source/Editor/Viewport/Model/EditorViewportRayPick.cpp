@@ -102,7 +102,7 @@ namespace sw::editor
             /** @brief 이 컴포넌트를 피킹 후보로 볼 수 있는지(활성 · 메시면 보이는 것)입니다. */
             static bool isPickable( const SceneComponent* pScene )
             {
-                if ( pScene->isActive() == false )
+                if ( pScene->isActiveInHierarchy() == false )
                     return false;
                 const MeshComponent* pMesh = castTo<MeshComponent>( pScene );
                 return pMesh == nullptr || pMesh->isVisible();
@@ -284,7 +284,7 @@ namespace sw::editor
              */
             static void hitTestObject( GameObject* pObject, const Ray& ray, ViewDimension dimension, float64 vertexAnimationClock, EditorPickResult& ioBest )
             {
-                if ( pObject == nullptr || pObject->isActive() == false )
+                if ( pObject == nullptr || pObject->isActiveSelf() == false )
                     return;
 
                 Component* pBestComp     = nullptr;
@@ -295,7 +295,7 @@ namespace sw::editor
                 for ( Component* pComp : pObject->getComponents() )
                 {
                     SceneComponent* pScene = castTo<SceneComponent>( pComp );
-                    if ( pScene == nullptr || pScene->isActive() == false )
+                    if ( pScene == nullptr || pScene->isActiveInHierarchy() == false )
                         continue;
                     float3  center{};
                     float32 radius{ 0.0f };

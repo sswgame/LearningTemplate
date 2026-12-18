@@ -133,7 +133,7 @@ namespace sw
     template <typename TComponent>
     bool shouldRunTickElement( const TComponent& comp, uint32 subTickID )
     {
-        if ( comp.isPendingDestroy() || comp.isSelfActive() == false )
+        if ( comp.isPendingDestroy() || comp.isActiveSelf() == false )
             return false;
         return subTickID == 0 ? comp.canEverTick() : comp.isSubTickActive( subTickID );
     }

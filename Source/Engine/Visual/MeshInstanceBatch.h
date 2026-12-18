@@ -112,7 +112,7 @@ namespace sw
         const hashed_string& getDrawSection() const { return _sectionName; }
 
         /**
-         * @brief 이 배치를 든 컴포넌트입니다. 그 컴포넌트가 꺼지면(자기 비트 · 소유 오브젝트의 계층 활성 — `Component::isActive`) 빌더가 항목 모두를 뺍니다.
+         * @brief 이 배치를 든 컴포넌트입니다. 그 컴포넌트가 꺼지면(자기 비트 · 소유 오브젝트의 계층 활성 — `Component::isActiveInHierarchy`) 빌더가 항목 모두를 뺍니다.
          * @details `MeshComponent` 와 같은 규칙입니다. 든 쪽은 활성이 바뀔 때 `markAllEntriesDirty` 를 불러야 합니다 — 부르지 않으면 부분 수집이 지난 프레임 후보를 쓴다.
          *          nullptr 이면(벤치처럼 컴포넌트 없이 쓰는 배치) 늘 그립니다. 소유하지 않습니다.
          *          @p renderFlags 는 든 컴포넌트의 패스 · 레이어 값입니다(메시 컴포넌트와 같은 형식). 주인과 함께 받아서 배치를 드는 컴포넌트가 빠뜨릴 수 없다.

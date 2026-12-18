@@ -436,7 +436,7 @@ namespace sw
 
     void VFXComponent::appendGPULights( vector<GPULight>& outList ) const
     {
-        if ( isActive() == false )
+        if ( isActiveInHierarchy() == false )
             return;
         for ( size_t emitterIndex = 0; emitterIndex < _listSimulation.size(); ++emitterIndex )
         {

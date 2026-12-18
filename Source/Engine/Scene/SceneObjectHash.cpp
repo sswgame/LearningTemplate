@@ -42,7 +42,7 @@ namespace sw
             {
                 Hasher builder;
                 builder.add( object.getName() );
-                builder.add( static_cast<uint8>( object.isActive() ? 1 : 0 ) );
+                builder.add( static_cast<uint8>( object.isActiveSelf() ? 1 : 0 ) );
                 object.forEachComponent( [&builder]( const Component* pComponent )
                 {
                     if ( pComponent->isTransient() == false ) // 붙인 쪽이 다시 붙이는 파생 컴포넌트는 상태가 아니다

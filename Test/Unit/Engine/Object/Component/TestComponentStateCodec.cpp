@@ -60,7 +60,7 @@ namespace
     using Util = ComponentStateCodecTestUtil;
 } // namespace
 
-/** @brief [ComponentStateCodecTest] `addComponent` 는 이름 · 순번에서 정한 지역 id 를 붙일 때 적는다. 같은 차례로 두 번 세우면 같고, 이름으로 만드는 길(`addComponentTo`)과도 같다 */
+/** @brief [ComponentStateCodecTest] `addComponent` 는 이름 · 순번에서 정한 지역 id 를 붙일 때 적는다. 같은 차례로 두 번 세우면 같고, 이름으로 만드는 길(`GameObjectManager::addComponentByName`)과도 같다 */
 SW_TEST_CASE( ComponentStateCodecTest, RuntimeAddedComponentGetsSameLocalIDWhenRebuilt )
 {
     GameObjectManager                  first;
@@ -78,8 +78,8 @@ SW_TEST_CASE( ComponentStateCodecTest, RuntimeAddedComponentGetsSameLocalIDWhenR
     GameObjectManager third;
     GameObject*       pByName = third.createGameObject( hashed_string( "Controller" ) );
     SW_REQUIRE_NOT_NULL( pByName );
-    const Component* pFirstByName  = GameObject::addComponentTo<HandleTargetTestComponent>( pByName );
-    const Component* pSecondByName = GameObject::addComponentTo<HandleTargetTestComponent>( pByName );
+    const Component* pFirstByName  = third.addComponentByName( pByName, hashed_string( "sw::HandleTargetTestComponent" ) );
+    const Component* pSecondByName = third.addComponentByName( pByName, hashed_string( "sw::HandleTargetTestComponent" ) );
     SW_EXPECT_EQUAL( listFirst[0]->getStoredLocalID(), ComponentStableKey::getLocalID( pFirstByName ) );
     SW_EXPECT_EQUAL( listFirst[1]->getStoredLocalID(), ComponentStableKey::getLocalID( pSecondByName ) );
 }

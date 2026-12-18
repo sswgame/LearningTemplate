@@ -32,7 +32,8 @@ namespace sw::editor
                 if ( pScopeRoot == nullptr )
                     return;
 
-                const vector<GameObject*> listObject = manager.getAllGameObjects( editor::EditorSceneIterationAccess::getKey() );
+                vector<GameObject*> listObject;
+                manager.getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
                 for ( GameObject* pObject : listObject )
                 {
                     if ( pObject == nullptr || pObject->isPendingDestroy() )
@@ -44,7 +45,7 @@ namespace sw::editor
 
                     PrefabIsolationHiddenObject entry{};
                     entry._objectID   = pObject->getObjectID();
-                    entry._bWasActive = pObject->isActive() ? SW_TRUE : SW_FALSE;
+                    entry._bWasActive = pObject->isActiveSelf() ? SW_TRUE : SW_FALSE;
                     outHidden.push_back( entry );
                     pObject->setActive( false );
                 }
@@ -72,8 +73,9 @@ namespace sw::editor
                 return pPreferred;
         }
 
-        GameObject*               pFirst     = nullptr;
-        const vector<GameObject*> listObject = manager.getAllGameObjects( editor::EditorSceneIterationAccess::getKey() );
+        GameObject*         pFirst = nullptr;
+        vector<GameObject*> listObject;
+        manager.getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
         for ( GameObject* pObject : listObject )
         {
             if ( pObject == nullptr || pObject->isPendingDestroy() )

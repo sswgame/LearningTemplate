@@ -189,7 +189,7 @@ namespace sw
         for ( const MinimapMarkerComponent* pMarker : context.getManager().getComponentRegistry().getAll<MinimapMarkerComponent>() )
         {
             const GameObject* pObject = pMarker->getOwner();
-            const bool        bUsable = pMarker->isPendingDestroy() == false && pMarker->isActive() && pObject != nullptr && pObject->isActiveInHierarchy();
+            const bool        bUsable = pMarker->isPendingDestroy() == false && pMarker->isActiveInHierarchy() && pObject != nullptr && pObject->isActiveInHierarchy();
             if ( bUsable == false )
                 continue;
             const SceneComponent* const pTarget = pObject->getPrimarySceneComponent();

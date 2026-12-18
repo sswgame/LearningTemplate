@@ -303,7 +303,7 @@ namespace sw
         {
             const GameObject*     pVehicle         = pSeat != nullptr ? pSeat->getOwner() : nullptr;
             const SceneComponent* pVehicleRoot     = pVehicle != nullptr && pVehicle != pRider ? pVehicle->getPrimarySceneComponent() : nullptr;
-            const bool            bSeatUnavailable = pVehicleRoot == nullptr || pSeat->isFree() == false || pSeat->isActive() == false;
+            const bool            bSeatUnavailable = pVehicleRoot == nullptr || pSeat->isFree() == false || pSeat->isActiveInHierarchy() == false;
             if ( bSeatUnavailable )
                 continue;
             const float3  vehiclePosition = pVehicleRoot->getWorldPosition();

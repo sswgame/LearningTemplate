@@ -27,14 +27,12 @@ namespace sw
     struct ObjectIdentity;
     struct ObjectSaveParams;
     struct TagID;
-    enum class TagMatch : uint8;
 
     class GameObjectManager;
     class ObjectStateSerializer;
     class PoolAllocator;
     class SceneComponent;
     class TagContainer;
-    class TagQuery;
 
     /**
      * @brief 오브젝트의 컴포넌트 목록입니다(인라인 슬롯 4개). 보통의 오브젝트(씬 컴포넌트, 메시, 로직 한두 개)는 힙을 쓰지 않습니다.
@@ -84,7 +82,10 @@ namespace sw
         /** @brief 에디터 · 직렬화가 프로퍼티를 바꿀 때 불리는 콜백입니다. */
         void onPropertyChanged( hashed_string propertyName );
 
-        /** @brief 프레임이 끝날 때 안전하게 파괴되도록 미룹니다(`GameObjectManager::destroyGameObject`). */
+        /**
+         * @brief 프레임이 끝날 때 안전하게 파괴되도록 미룹니다(`GameObjectManager::destroyGameObject`).
+         * @details 틱 안에서 제 오브젝트를 지우는 길이다. 틱에서는 쓰기 가능한 매니저를 꺼낼 수 없고(`getMutableManager` 가 Debug 에서 멈춘다) 파괴 표시는 원자적이라 워커에서 불러도 된다.
+         */
         void destroy();
 
         /** @brief 이름을 설정하고 매니저 이름 맵도 갱신합니다. */
@@ -155,8 +156,11 @@ namespace sw
          */
         void setActive( bool bActive );
 
-        /** @brief 자기 활성 비트를 반환합니다. */
-        bool isActive() const { return _bActive.load( std::memory_order_relaxed ); }
+        /**
+         * @brief 자기 활성 비트를 반환합니다(유니티 `activeSelf`). 부모가 꺼져 있어도 true 일 수 있습니다.
+         * @details 계층까지 본 값은 `isActiveInHierarchy` 다. 컴포넌트도 같은 두 이름을 쓴다(`Component::isActiveSelf` · `isActiveInHierarchy`).
+         */
+        bool isActiveSelf() const { return _bActive.load( std::memory_order_relaxed ); }
 
         /**
          * @brief 렌더에서만 뺍니다(언리얼 `SetActorHiddenInGame` — 활성 · 틱 · 충돌은 그대로). 저장되지 않는 실행 상태입니다.
@@ -243,16 +247,13 @@ namespace sw
         void addTag( TagID tag );
         /** @brief 태그를 제거합니다. TagComponent 가 없으면 아무것도 하지 않습니다. */
         void removeTag( TagID tag );
-        /** @brief 태그를 모두 제거합니다(직렬화 로드 전 정리용). */
+        /** @brief 태그를 모두 제거합니다. 틱 중이면 `addTag` 처럼 미룹니다. */
         void clearTags();
-        /** @brief 태그를 가졌는지 검사합니다. TagComponent 가 없으면 false 입니다. */
-        bool hasTag( TagID tag, TagMatch match = TagMatch{} ) const; // `TagMatch{}` 는 `Hierarchy`(0) 다 — 앞 선언만 보이는 헤더라 열거자 이름을 쓸 수 없다
-        /** @brief TagQuery(불리언 복합 질의)를 만족하는지 검사합니다. */
-        bool matchesTagQuery( const TagQuery& query ) const;
         /**
          * @brief TagComponent 의 태그 컨테이너입니다. 없으면 빈 컨테이너입니다. 읽기 전용이며, 쓰기는 `addTag`, `removeTag`, `clearTags` 로만 합니다.
-         * @details 컨테이너를 쓰기용으로 내주지 않는다. 내주면 미루기 규칙을 거치지 않고 살아 있는 컨테이너에 쓰게 된다.
-         *          쓰기는 미루기 규칙을 지키는 함수로만 한다.
+         * @details 질의는 이 컨테이너 하나에 한다(`getTags().hasTag( tag, match )` · `query.matches( getTags() )`). 오브젝트에 같은 뜻의 질의 함수를 따로 두지 않는다.
+         *          태그 쓰기는 틱 중이면 틱 뒤로 미뤄지므로 병렬 틱에서 남의 오브젝트를 읽어도 된다.
+         *          컨테이너를 쓰기용으로 내주지 않는다. 내주면 미루기 규칙을 거치지 않고 살아 있는 컨테이너에 쓰게 된다.
          */
         const TagContainer& getTags() const;
 
@@ -267,25 +268,6 @@ namespace sw
         T* addComponent( Args&&... args )
         {
             return addComponentWithLocalID<T>( true, std::forward<Args>( args )... );
-        }
-
-        /**
-         * @brief @p pOwner 에 T 를 기본 생성해 붙입니다(`addComponent<T>()`). @p pOwner 가 nullptr 이면 nullptr 를 반환합니다.
-         * @details 리플렉션 테이블의 생성 함수 슬롯(`TypeInfo::_addComponent`)이 이 함수의 주소를 가진다. 코드젠이 컴포넌트 타입마다 적는다.
-         */
-        template <typename T>
-        static Component* addComponentTo( GameObject* pOwner )
-        {
-            if ( pOwner == nullptr )
-                return nullptr;
-            // 이름으로 만드는 길(직렬화 · 에디터)은 지역 id 를 주지 않는다 — 읽을 상태가 id 를 적고, 없으면 이름과 순번에서 정한다(`ComponentStableKey`).
-            return pOwner->addComponentWithLocalID<T>( false );
-        }
-        /** @brief 리플렉션 표의 생성 칸(`TypeInfo::_addComponent`, 불투명 형식)이 가리키는 연결 함수입니다. 코드젠만 씁니다. */
-        template <typename T>
-        static void* addComponentForReflection( void* pOwner )
-        {
-            return addComponentTo<T>( static_cast<GameObject*>( pOwner ) );
         }
 
         /** @brief 소유한 Component 개수입니다. 삭제 예정(pending-destroy)은 제외합니다. */
@@ -533,7 +515,7 @@ namespace sw
          * @brief 타입 `pTypeInfo` 의 풀(없으면 만듭니다)에서 슬롯 하나를, 풀을 만들 수 없으면 힙에서 `typeSize` 바이트를 잡습니다. 실패하면 빈 슬롯을 반환합니다.
          * @details 해체 중인 오브젝트(소멸자 안)에는 잡지 않는다. 오류를 남기고 빈 슬롯을 돌려 `addComponent` 가 nullptr 를 반환한다. 해체가 부르는
          *          `onEndPlay` · `onUnregister` · `onDestroy` 에서 붙인 컴포넌트는 이미 비운 목록에 남아 파괴되지 않고, 버킷에 해제된 소유자를 가리킨 채
-         *          남는다(유니티 "game object is being destroyed" 와 같은 거절). 모든 붙이기(`addComponent`, 이름으로 붙이는 `addComponentTo`)가 생성 전에
+         *          남는다(유니티 "game object is being destroyed" 와 같은 거절). 모든 붙이기(`addComponent`, 이름으로 붙이는 `addComponentForReflection`)가 생성 전에
          *          이 함수를 지나므로 여기 하나에서 막는다. 풀과 힙 모두 @p alignment(`alignof( T )`)를 지킨다.
          */
         ComponentStorage allocateComponentStorage( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment );
@@ -548,11 +530,24 @@ namespace sw
         void attachCreatedComponent( Component* pComp, const TypeInfo* pTypeInfo, ComponentPoolEntry* pPoolEntry, bool bOverridesTick, TickGroup tickGroup, Duration tickInterval );
         /**
          * @brief `addComponent` 의 본체입니다. @p bFreezeLocalID 면 붙인 뒤 이름 · 순번에서 정한 지역 id 를 적는다(게임 코드가 붙인 컴포넌트, 세이브가 그 id 로 가리킨다).
-         * @details 이름으로 만드는 길(`addComponentTo`: 직렬화 · 에디터)은 적지 않는다. 곧 읽을 상태의 id 가 맞고, 로드 중에 굳히면 뒤 형제의 적힌 id 와 겹칠 수 있다.
+         * @details 이름으로 만드는 길(`addComponentForReflection`: 직렬화 · 에디터)은 적지 않는다. 곧 읽을 상태의 id 가 맞고, 로드 중에 굳히면 뒤 형제의 적힌 id 와 겹칠 수 있다.
          *          적지 않아도 같은 규칙이라 그 순간의 값은 같다.
          */
         template <typename T, typename... Args>
         T* addComponentWithLocalID( bool bFreezeLocalID, Args&&... args );
+        /**
+         * @brief @p pOwner(`GameObject*`)에 T 를 기본 생성해 붙이고 그 `Component*` 를 돌려줍니다. @p pOwner 가 nullptr 이면 nullptr 입니다.
+         * @details 리플렉션 표의 생성 칸(`TypeInfo::_addComponent`, 불투명 형식)이 가리키는 함수라 코드젠의 등록기(`generated::Registrar`, `REFLECT_BODY()` 의 friend)만 부른다.
+         *          게임 코드는 `addComponent<T>`, 이름으로 붙이는 쪽은 `GameObjectManager::addComponentByName` 을 쓴다(언리얼 `UClass` 의 생성 칸도 엔진만 부른다).
+         *          이름으로 만드는 길(직렬화 · 에디터)은 지역 id 를 주지 않는다. 읽을 상태가 id 를 적고, 없으면 이름과 순번에서 정한다(`ComponentStableKey`).
+         */
+        template <typename T>
+        static void* addComponentForReflection( void* pOwner )
+        {
+            if ( pOwner == nullptr )
+                return nullptr;
+            return static_cast<Component*>( static_cast<GameObject*>( pOwner )->addComponentWithLocalID<T>( false ) );
+        }
         /** @brief 막 붙인 @p pComp 의 지역 id 를 적습니다(`ComponentStableKey::freezeLocalID`). */
         static void freezeAddedLocalID( Component* pComp );
         /**
