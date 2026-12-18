@@ -51,6 +51,27 @@ namespace sw::editor
                 }
                 return false;
             }
+
+            /**
+             * @brief @p list 에서 이름이 @p name 인 줄마다 @p write( 줄, bOverride ) 를 부릅니다. 변형(@p bVariant)인데 줄이 없으면 덮어쓰기 줄을 먼저 더한다.
+             * @return 그 이름의 줄이 하나도 없으면 false 입니다.
+             */
+            template <typename TWrite>
+            static bool writeNamedItem( XMLNode list, bool bVariant, const hashed_string& name, TWrite&& write )
+            {
+                const bool bOverride = bVariant && hasNamedItem( list, name ) == false; // 물려받은 값을 덮으므로 모든 칸을 적는다
+                if ( bOverride )
+                    list.appendChild( "item" ).setAttribute( "name", name.view() ); // 물려받은 줄을 고친다 — 덮어쓰기 줄
+                bool bFound = false;
+                for ( XMLNode item = list.findChild(); item.isValid(); item = item.findNextSibling() )
+                {
+                    if ( hashed_string( string_view{ item.getAttributeText( "name" ) } ) != name )
+                        continue;
+                    bFound = true;
+                    write( item, bOverride );
+                }
+                return bFound;
+            }
         };
     } // namespace
 
@@ -79,16 +100,8 @@ namespace sw::editor
             targets = root.appendChild( "targets" );
         for ( const RigTargetSaveParams& params : saveParams._listTarget )
         {
-            bool       bFound    = false;
-            const bool bOverride = bVariant && RigFileRewriteInternal::hasNamedItem( targets, params._name ) == false; // 물려받은 값을 덮으므로 모든 칸을 적는다
-            if ( bOverride )
-                targets.appendChild( "item" ).setAttribute( "name", params._name.view() ); // 물려받은 대상을 고친다 — 덮어쓰기 줄
-            for ( XMLNode target = targets.findChild(); target.isValid(); target = target.findNextSibling() )
+            const bool bFound = RigFileRewriteInternal::writeNamedItem( targets, bVariant, params._name, [&params]( XMLNode& target, bool bOverride )
             {
-                const bool bNamed = hashed_string( string_view{ target.getAttributeText( "name" ) } ) == params._name;
-                if ( bNamed == false )
-                    continue;
-                bFound = true;
                 // 읽기(`XMLReadUtil::readAttribute` 의 float3 · quaternion)와 같은 배치로 쓴다. 회전은 도 단위 [피치, 요, 롤].
                 const float3 degrees           = params._rotation.getEulerAngles() * MathUtil::kRadianToDegree;
                 const bool   bHasTranslation   = params._translation.getLengthSquared() > 0.0f;
@@ -99,7 +112,7 @@ namespace sw::editor
                     target.setAttribute( "translation", string_view{ XMLReadUtil::makeFloatListText( &params._translation._x, 3 ) } );
                 if ( bWriteRotation )
                     target.setAttribute( "rotation", string_view{ XMLReadUtil::makeFloatListText( &degrees._x, 3 ) } );
-            }
+            } );
             if ( bFound == false )
             {
                 SW_LOG_ERROR_ID( "RigFileRewrite.RigTargetNotFile", "Rig '%#': target '%#' is not in the file, rig settings not saved", sourceLabel, params._name.c_str() );
@@ -108,21 +121,13 @@ namespace sw::editor
         }
         for ( const RigNodeSaveParams& params : saveParams._listNode )
         {
-            bool       bFound    = false;
-            const bool bOverride = bVariant && RigFileRewriteInternal::hasNamedItem( nodes, params._name ) == false; // 물려받은 값을 덮으므로 모든 칸을 적는다
-            if ( bOverride )
-                nodes.appendChild( "item" ).setAttribute( "name", params._name.view() ); // 물려받은 노드를 고친다 — 덮어쓰기 줄
-            for ( XMLNode node = nodes.findChild(); node.isValid(); node = node.findNextSibling() )
+            const bool bFound = RigFileRewriteInternal::writeNamedItem( nodes, bVariant, params._name, [&params]( XMLNode& node, bool bOverride )
             {
-                const bool bNamed = hashed_string( string_view{ node.getAttributeText( "name" ) } ) == params._name;
-                if ( bNamed == false )
-                    continue;
-                bFound = true;
                 node.setAttribute( "weight", params._weight );
                 const bool bWriteEnabled = params._bEnabled == false || bOverride || node.findAttribute( "enabled" ) != nullptr;
                 if ( bWriteEnabled )
                     node.setAttribute( "enabled", string_view{ params._bEnabled ? "true" : "false" } );
-            }
+            } );
             if ( bFound == false )
             {
                 SW_LOG_ERROR_ID( "RigFileRewrite.RigNodeNotFile", "Rig '%#': node '%#' is not in the file, rig settings not saved", sourceLabel, params._name.c_str() );
