@@ -118,11 +118,33 @@ namespace sw
                 return message;
             }
 
-            static AdminServiceResult stageAdjust( IServiceStoreConnection& connection, const AdminCommand& command, ServiceTransaction& inoutTransaction, AdminReply& outReply,
-                                                   ServiceAuditEntry& inoutAudit )
+            /**
+             * @brief 대상 계정의 GM 등급이 @p instigatorRole 보다 낮은지 봅니다(관리자 위계). 같거나 높으면 거절 감사 줄과 Forbidden, 등급을 읽지 못하면 Unavailable, 낮거나 플레이어면 Ok 입니다.
+             * @details 대상 등급은 시도 연결로 읽어 커밋 조건이 된다. 읽은 뒤 대상이 승격되면 다시 읽고 거절한다. 같은 등급끼리의 일은 윗 등급이나 등급 회수(SetRole) 뒤에 한다.
+             */
+            static AdminServiceResult validateTargetRole( IServiceStoreConnection& connection, const AdminCommand& command, AdminRole instigatorRole, AdminReply& outReply )
             {
-                const AdminRequest&           request   = command._request;
-                const bool                    bGrant    = request._amount > 0;
+                AdminRole targetRole    = AdminRole::None;
+                uint64    targetVersion = 0;
+                if ( AdminStoreLogic::readRole( connection, command._request._accountID, targetRole, targetVersion ) != ServiceStoreResult::Ok )
+                    return AdminServiceResult::fail( OnlineError::kUnavailable );
+                if ( targetRole != AdminRole::None && targetRole >= instigatorRole )
+                    return refuseForRole( connection, command, "target-role", outReply );
+                return AdminResult::Ok;
+            }
+
+            /** @brief 자산을 지급하거나 회수합니다. 회수는 대상을 해치는 일이라 제재처럼 관리자 위계를 본다(`validateTargetRole`). 지급은 등급의 상한(`isWithinRoleLimit`)이 묶는다. */
+            static AdminServiceResult stageAdjust( IServiceStoreConnection& connection, const AdminCommand& command, AdminRole instigatorRole, ServiceTransaction& inoutTransaction,
+                                                   AdminReply& outReply, ServiceAuditEntry& inoutAudit )
+            {
+                const AdminRequest& request = command._request;
+                const bool          bGrant  = request._amount > 0;
+                if ( bGrant == false )
+                {
+                    const AdminServiceResult roleCheck = validateTargetRole( connection, command, instigatorRole, outReply );
+                    if ( roleCheck != AdminResult::Ok )
+                        return roleCheck;
+                }
                 const int64                   magnitude = bGrant ? request._amount : -request._amount;
                 const LedgerHolder            account   = LedgerHolder::makeAccount( request._accountID );
                 const optional<LedgerAssetID> assetID   = LedgerAssetID::tryParse( request._assetID.getText() ); // 명령 검사(`isValidCommand`)가 거른 id 다
@@ -160,18 +182,15 @@ namespace sw
 
             /**
              * @brief 제재를 붙입니다. 대상의 GM 등급이 @p instigatorRole 과 같거나 높으면 거절 감사 줄을 남기고 Forbidden 이다(관리자 위계 — Operator 가 Super 를, 같은 등급끼리 서로를 정지시키지 못한다).
-             * @details 대상 등급은 시도 연결로 읽어 커밋 조건이 된다. 읽은 뒤 대상이 승격되면 다시 읽고 거절한다. 같은 등급의 제재 · 해제는 윗 등급이나 등급 회수(SetRole) 뒤에 한다.
+             * @details 위계 판정은 `validateTargetRole` 하나가 한다(회수와 같은 규칙).
              */
             static AdminServiceResult stageSanction( IServiceStoreConnection& connection, const AdminCommand& command, AdminRole instigatorRole, ServiceTransaction& inoutTransaction,
                                                      AdminReply& outReply, ServiceAuditEntry& inoutAudit )
             {
-                const AdminRequest& request       = command._request;
-                AdminRole           targetRole    = AdminRole::None;
-                uint64              targetVersion = 0;
-                if ( AdminStoreLogic::readRole( connection, request._accountID, targetRole, targetVersion ) != ServiceStoreResult::Ok )
-                    return AdminServiceResult::fail( OnlineError::kUnavailable );
-                if ( targetRole != AdminRole::None && targetRole >= instigatorRole )
-                    return refuseForRole( connection, command, "target-role", outReply );
+                const AdminRequest&      request   = command._request;
+                const AdminServiceResult roleCheck = validateTargetRole( connection, command, instigatorRole, outReply );
+                if ( roleCheck != AdminResult::Ok )
+                    return roleCheck;
                 ServiceSanctionState state;
                 if ( ServiceSanction::readState( connection, request._accountID, state ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
@@ -371,7 +390,7 @@ namespace sw
                 {
                     case AdminMethod::AdjustAsset::kID:
                     {
-                        staged = stageAdjust( connection, command, inoutTransaction, outReply, audit );
+                        staged = stageAdjust( connection, command, instigatorRole, inoutTransaction, outReply, audit );
                         break;
                     }
                     case AdminMethod::SetSanction::kID:
