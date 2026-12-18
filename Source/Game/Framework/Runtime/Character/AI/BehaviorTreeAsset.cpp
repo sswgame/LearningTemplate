@@ -10,7 +10,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
-#include "Engine/Serialization/Inherit/BehaviorTreeSchema.h"
+#include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -130,7 +130,7 @@ namespace sw
                 return false;
             }
             string flatText;
-            if ( DataInheritance::flatten( text, treePath, BehaviorTreeSchema::make(), _source, flatText ) == false )
+            if ( DataInheritance::flatten( text, treePath, DataInheritanceSchema::makeBehaviorTree(), _source, flatText ) == false )
                 return false;
             XMLDocument document;
             if ( document.parse( flatText, treePath ) == false )
@@ -407,7 +407,7 @@ namespace sw
         // 에셋 id 로 읽는다 - 조건 · 덮어쓰기 층 · 다시 읽기 기록이 이 합성 한 길을 지난다.
         string flatText;
         bool   bComposed = false;
-        if ( AssetComposer::compose( text, assetID.view(), AssetComposeContext::forSchema( &BehaviorTreeSchema::make ).withAsset( assetID ), flatText, bComposed ) == false )
+        if ( AssetComposer::compose( text, assetID.view(), AssetComposeContext::forSchema( &DataInheritanceSchema::makeBehaviorTree ).withAsset( assetID ), flatText, bComposed ) == false )
         {
             _tree = BehaviorTree{};
             return false;
@@ -426,7 +426,7 @@ namespace sw
     {
         // 쿠킹본은 이미 펼쳤다 — 글 검색 한 번으로 지나간다.
         string flatText;
-        if ( DataInheritance::flatten( xmlText, sourceName, BehaviorTreeSchema::make(), source, flatText ) == false )
+        if ( DataInheritance::flatten( xmlText, sourceName, DataInheritanceSchema::makeBehaviorTree(), source, flatText ) == false )
         {
             _tree = BehaviorTree{};
             return false;

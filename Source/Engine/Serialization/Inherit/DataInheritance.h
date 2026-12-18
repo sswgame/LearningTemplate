@@ -116,6 +116,11 @@ namespace sw
         explicit DataInheritanceSchema( string_view name );
         /** @brief 자식들이 속성 @p keyAttribute 를 열쇠로 하는 목록 원소 @p name 의 노드를 만듭니다(손으로 읽는 XML 형식의 규칙에서 `<nodes>` · `<chains>` 같은 목록 한 줄). */
         [[nodiscard]] static DataInheritanceSchema makeKeyedList( string_view name, string_view keyAttribute );
+        /**
+         * @brief 행동 트리 파일(`*.bt.xml`)의 규칙입니다. 노드 `id` 가 열쇠라 `_base` 트리에서 가지만 바꿉니다.
+         * @details 실행기는 GameFramework 에 있지만 규칙은 여기 둔다. 팩 쿠킹은 게임 모듈을 올리기 전에 돌아 GameFramework 의 정적 등록을 볼 수 없다.
+         */
+        [[nodiscard]] static DataInheritanceSchema makeBehaviorTree();
         /** @brief @p name 의 자식 칸입니다. 없으면 nullptr 이고, 그 칸은 통째로 바뀝니다. */
         [[nodiscard]] const DataInheritanceSchema* findField( string_view name ) const;
         /** @brief 열쇠 있는 목록의 원소 @p element 의 열쇠입니다. 열쇠 속성이 없거나 글이 비면 비어 있습니다. */

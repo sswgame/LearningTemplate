@@ -400,74 +400,6 @@ namespace sw
                 return schema._keyAttribute.empty() ? mergeFieldElements( parent, child, schema, out, sourceName ) : mergeKeyedList( parent, child, schema, out, sourceName );
             }
 
-            /**
-             * @brief @p text 를 합쳐 @p outText 에 씁니다. @p inoutChain 은 지나온 부모 id 입니다.
-             */
-            [[nodiscard]] static bool flattenChain( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, vector<string>& inoutChain, string& outText )
-            {
-                XMLDocument childDoc;
-                if ( childDoc.parse( text, sourceName ) == false )
-                {
-                    SW_LOG_ERROR_ID( "DataInheritance.NotXML", "'%#' could not be parsed: %#", sourceName, childDoc.getLastError() );
-                    return false;
-                }
-                const XMLNode childRoot = childDoc.getRoot();
-                if ( childRoot.isValid() == false )
-                {
-                    SW_LOG_ERROR_ID( "DataInheritance.NoRoot", "'%#' has no root element", sourceName );
-                    return false;
-                }
-                const string baseID = DataInheritance::resolveBaseText( childRoot.getAttributeText( DataInheritance::kBaseAttribute ) );
-                if ( baseID.empty() )
-                {
-                    outText = string{ text };
-                    return true;
-                }
-                if ( VectorUtil::contains( inoutChain, baseID ) )
-                {
-                    DataInheritance::reportCycle( baseID, sourceName );
-                    return false;
-                }
-                const optional<uint32> maxDepth = source.findMaxDepth();
-                if ( maxDepth.has_value() == false )
-                {
-                    DataInheritance::reportNoDepthLimit( sourceName );
-                    return false;
-                }
-                if ( inoutChain.size() >= *maxDepth )
-                {
-                    DataInheritance::reportTooDeep( baseID, sourceName, *maxDepth );
-                    return false;
-                }
-                inoutChain.push_back( baseID );
-
-                string baseText;
-                if ( source.readText( baseID, baseText ) == false )
-                {
-                    DataInheritance::reportBaseNotFound( baseID, sourceName );
-                    return false;
-                }
-                string flatBaseText;
-                if ( flattenChain( baseText, baseID, schema, source, inoutChain, flatBaseText ) == false )
-                    return false;
-                XMLDocument baseDoc;
-                if ( baseDoc.parse( flatBaseText, baseID ) == false )
-                    return false;
-                const XMLNode baseRoot = baseDoc.getRoot( childRoot.getName() );
-                if ( baseRoot.isValid() == false )
-                {
-                    SW_LOG_ERROR_ID( "DataInheritance.BaseFormatDiffers", "'%#': base '%#' is not a <%#> document", sourceName, baseID, childRoot.getName() );
-                    return false;
-                }
-
-                XMLDocument   mergedDoc;
-                const XMLNode mergedRoot = mergedDoc.appendRoot( childRoot.getName() );
-                if ( mergeElement( baseRoot, childRoot, schema, mergedRoot, sourceName ) == false )
-                    return false;
-                outText = mergedDoc.saveToString();
-                return true;
-            }
-
             /** @brief 저장이 @p attributeName 을 지우지 않는 칸이면 true 입니다. */
             static bool isKeptAttribute( const DataInheritanceSchema& schema, string_view attributeName )
             {
@@ -760,6 +692,15 @@ namespace sw
         return list;
     }
 
+    DataInheritanceSchema DataInheritanceSchema::makeBehaviorTree()
+    {
+        DataInheritanceSchema schema = makeKeyedList( "BehaviorTree", "id" );
+        schema._bSelfNested          = SW_TRUE;
+        return schema;
+    }
+
+    SW_DATA_INHERITANCE_SCHEMA( BehaviorTree, &DataInheritanceSchema::makeBehaviorTree );
+
     const DataInheritanceSchema* DataInheritanceSchema::findField( string_view name ) const
     {
         for ( const DataInheritanceSchema& field : _listField )
@@ -841,20 +782,51 @@ namespace sw
 
     bool DataInheritance::flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText )
     {
-        vector<string> listChain;
-        return DataInheritanceInternal::flattenChain( text, sourceName, schema, source, listChain, outText );
+        vector<DataInheritanceLayer> listLayer;
+        if ( collectChain( text, sourceName, source, listLayer ) == false )
+            return false;
+        // 사슬 검사(순환 · 깊이 · 없는 부모)는 `collectChain` 한 곳이다. 여기서는 맨 위 층부터 아래 층을 하나씩 얹는다.
+        string      flatText;
+        string_view flatID;
+        for ( const DataInheritanceLayer& layer : listLayer )
+        {
+            XMLDocument layerDoc;
+            if ( layerDoc.parse( layer._text, layer._id ) == false )
+            {
+                SW_LOG_ERROR_ID( "DataInheritance.NotXML", "'%#' could not be parsed: %#", layer._id, layerDoc.getLastError() );
+                return false;
+            }
+            const XMLNode layerRoot = layerDoc.getRoot();
+            if ( &layer == &listLayer.front() )
+            {
+                flatText = layer._text;
+                flatID   = layer._id;
+                continue;
+            }
+            XMLDocument baseDoc;
+            if ( baseDoc.parse( flatText, flatID ) == false )
+                return false;
+            const XMLNode baseRoot = baseDoc.getRoot( layerRoot.getName() );
+            if ( baseRoot.isValid() == false )
+            {
+                SW_LOG_ERROR_ID( "DataInheritance.BaseFormatDiffers", "'%#': base '%#' is not a <%#> document", layer._id, flatID, layerRoot.getName() );
+                return false;
+            }
+            XMLDocument   mergedDoc;
+            const XMLNode mergedRoot = mergedDoc.appendRoot( layerRoot.getName() );
+            if ( DataInheritanceInternal::mergeElement( baseRoot, layerRoot, schema, mergedRoot, layer._id ) == false )
+                return false;
+            flatText = mergedDoc.saveToString();
+            flatID   = layer._id;
+        }
+        outText = std::move( flatText );
+        return true;
     }
 
     bool DataInheritance::collectChain( string_view text, string_view sourceName, DataInheritanceSource& source, vector<DataInheritanceLayer>& outListLayer )
     {
         outListLayer.clear();
         outListLayer.push_back( DataInheritanceLayer{ string{ sourceName }, string{ text } } );
-        const optional<uint32> maxDepth = source.findMaxDepth();
-        if ( maxDepth.has_value() == false )
-        {
-            reportNoDepthLimit( sourceName );
-            return false;
-        }
         vector<string> listChain;
         while ( true )
         {
@@ -862,6 +834,13 @@ namespace sw
             const string childID = outListLayer.back()._id;
             if ( baseID.empty() )
                 break;
+            // 깊이 상한은 부모가 있을 때만 쓴다 — 부모 없는 문서(거의 전부)는 상한 없이도 읽힌다.
+            const optional<uint32> maxDepth = source.findMaxDepth();
+            if ( maxDepth.has_value() == false )
+            {
+                reportNoDepthLimit( sourceName );
+                return false;
+            }
             if ( VectorUtil::contains( listChain, baseID ) )
             {
                 reportCycle( baseID, childID );

@@ -519,12 +519,12 @@ namespace sw
                 bool                  bListed = false;
                 if ( order == MergeRuleOrder::CatalogThenDocument )
                 {
-                    if ( DataCatalogInheritance::loadSchema( rootName, schema, bListed ) == false )
+                    if ( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, rootName, schema, bListed ) == false )
                         return false;
                     if ( bListed )
                         return DataCatalogInheritance::flatten( text, id, schema, source, outText );
                 }
-                if ( DataCatalogInheritance::loadDocumentRule( rootName, schema, bListed ) == false )
+                if ( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Document, rootName, schema, bListed ) == false )
                     return false;
                 if ( bListed )
                     return DataInheritance::flatten( text, id, schema, source, outText );

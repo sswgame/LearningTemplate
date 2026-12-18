@@ -274,7 +274,7 @@ SW_TEST_CASE( DataCatalogInheritance, RuleTableAndPassThrough )
 {
     DataInheritanceSchema schema{ "x" };
     bool                  bListed = false;
-    SW_REQUIRE_TRUE( DataCatalogInheritance::loadSchema( "ItemVisualCatalog", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "ItemVisualCatalog", schema, bListed ) );
     SW_EXPECT_TRUE( bListed );
     const DataInheritanceSchema* pVisual = schema.findField( "ItemVisual" );
     SW_REQUIRE_TRUE( pVisual != nullptr );
@@ -282,7 +282,7 @@ SW_TEST_CASE( DataCatalogInheritance, RuleTableAndPassThrough )
     SW_REQUIRE_TRUE( pVisual->findField( "Part" ) != nullptr );
     SW_EXPECT_EQUAL( string( "name" ), pVisual->findField( "Part" )->_keyAttribute );
 
-    SW_REQUIRE_TRUE( DataCatalogInheritance::loadSchema( "NoSuchCatalog", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "NoSuchCatalog", schema, bListed ) );
     SW_EXPECT_FALSE( bListed );
 
     DataCatalogTestSource source;
@@ -309,7 +309,7 @@ SW_TEST_CASE( DataCatalogInheritance, InputMapLayersMergeByName )
 {
     DataInheritanceSchema schema{ "x" };
     bool                  bListed = false;
-    SW_REQUIRE_TRUE( DataCatalogInheritance::loadSchema( "InputMap", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "InputMap", schema, bListed ) );
     SW_REQUIRE_TRUE( bListed );
     const DataInheritanceSchema* pLayers = schema.findField( "layers" );
     SW_REQUIRE_TRUE( pLayers != nullptr );

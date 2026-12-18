@@ -368,17 +368,19 @@ namespace sw
 
 namespace sw
 {
-    bool DataCatalogInheritance::parseSchema( string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
+    bool DataCatalogInheritance::parseRule( DataInheritanceRuleKind kind, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
     {
-        using Internal = DataCatalogInheritanceInternal;
-        return Internal::parseRow( tableText, Internal::kCatalogElement, Internal::kEntryElement, true, rootName, outSchema, outbListed );
+        using Internal      = DataCatalogInheritanceInternal;
+        const bool bCatalog = kind == DataInheritanceRuleKind::Catalog;
+        return Internal::parseRow( tableText, bCatalog ? Internal::kCatalogElement : Internal::kDocumentElement, bCatalog ? Internal::kEntryElement : Internal::kFieldElement, bCatalog, rootName,
+                                   outSchema, outbListed );
     }
 
-    bool DataCatalogInheritance::loadSchema( string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
+    bool DataCatalogInheritance::loadRule( DataInheritanceRuleKind kind, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
     {
         outbListed = false;
         string text;
-        return DataCatalogInheritanceInternal::readTable( text ) && parseSchema( text, rootName, outSchema, outbListed );
+        return DataCatalogInheritanceInternal::readTable( text ) && parseRule( kind, text, rootName, outSchema, outbListed );
     }
 
     bool DataCatalogInheritance::flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText )
@@ -452,25 +454,12 @@ namespace sw
             return true;
         DataInheritanceSchema schema{ root.getName() };
         bool                  bListed = false;
-        if ( loadSchema( root.getName(), schema, bListed ) == false )
+        if ( loadRule( DataInheritanceRuleKind::Catalog, root.getName(), schema, bListed ) == false )
             return false;
         if ( bListed == false )
             return true; // 파이프라인 · 머티리얼 · 프리팹은 자기 입구가 펼친다
         outbFlattened = true;
         return flatten( text, sourceName, schema, source, outText );
-    }
-
-    bool DataCatalogInheritance::parseDocumentRule( string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
-    {
-        using Internal = DataCatalogInheritanceInternal;
-        return Internal::parseRow( tableText, Internal::kDocumentElement, Internal::kFieldElement, false, rootName, outSchema, outbListed );
-    }
-
-    bool DataCatalogInheritance::loadDocumentRule( string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
-    {
-        outbListed = false;
-        string text;
-        return DataCatalogInheritanceInternal::readTable( text ) && parseDocumentRule( text, rootName, outSchema, outbListed );
     }
 } // namespace sw
 

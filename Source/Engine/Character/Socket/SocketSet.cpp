@@ -170,7 +170,7 @@ namespace sw
                 DataInheritance::reportBaseNotFound( _baseID, absPath.str() );
                 return false;
             }
-            const bool bSchemaListed = DataCatalogInheritance::loadSchema( "SocketSet", schema, bListed ) && bListed;
+            const bool bSchemaListed = DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "SocketSet", schema, bListed ) && bListed;
             if ( bSchemaListed == false || DataCatalogInheritance::makeFileDelta( fullText, parent.saveToString(), schema, _baseID, text ) == false )
             {
                 SW_LOG_ERROR_ID( "SocketSet.DeltaNotMade", "Socket set '%#': the difference from base '%#' could not be made (rule <SocketSet> in %#)", absPath.str(), _baseID, DataCatalogInheritance::kTableAssetID );
