@@ -1653,20 +1653,12 @@ namespace sw
 
     bool TextureCache::isCached( string_view relativePath ) const
     {
-        if ( relativePath.empty() || _impl == nullptr )
-            return false;
-
-        const string                   key = AssetIndex::toCacheKey( relativePath );
-        ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        return _impl->_entryTable.find( key ) != _impl->_entryTable.end();
+        return _impl != nullptr && isCachedIn( _impl->_entryTable, _impl->_mutex, relativePath );
     }
 
     size_t TextureCache::getCachedCount() const
     {
-        if ( _impl == nullptr )
-            return 0;
-        ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        return _impl->_entryTable.size();
+        return _impl != nullptr ? countCachedIn( _impl->_entryTable, _impl->_mutex ) : 0;
     }
 
     void TextureCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const

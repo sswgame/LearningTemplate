@@ -254,10 +254,7 @@ namespace sw
 
     size_t MaterialCache::getCachedCount() const
     {
-        if ( _impl == nullptr )
-            return 0;
-        ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        return _impl->_entryTable.size();
+        return _impl != nullptr ? countCachedIn( _impl->_entryTable, _impl->_mutex ) : 0;
     }
 
     void MaterialCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
@@ -408,12 +405,7 @@ namespace sw
 
     bool MaterialCache::isCached( string_view relativePath ) const
     {
-        if ( relativePath.empty() || _impl == nullptr )
-            return false;
-
-        const string                   key = AssetIndex::toCacheKey( relativePath );
-        ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        return _impl->_entryTable.find( key ) != _impl->_entryTable.end();
+        return _impl != nullptr && isCachedIn( _impl->_entryTable, _impl->_mutex, relativePath );
     }
 
     AssetPin MaterialCache::pinAsset( string_view relativePath )
