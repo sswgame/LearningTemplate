@@ -609,6 +609,7 @@ namespace sw
                 case RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing:
                 case RHIDeviceFeature::VulkanMemoryModel:
                 case RHIDeviceFeature::BufferDeviceAddress:
+                case RHIDeviceFeature::Count:
                 {
                     return false;
                 }

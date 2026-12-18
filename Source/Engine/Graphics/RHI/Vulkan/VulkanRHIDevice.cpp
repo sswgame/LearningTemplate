@@ -61,20 +61,6 @@
 
 namespace sw
 {
-    /**
-     * @brief 기능 열거자 수는 정본 표(`RHIDeviceFeatureTable::kRules`)의 줄 수다. 열거형에 끝 표식(`Count`)이 없어 표가 센다.
-     * @details 열거자를 더하고 표에 줄을 더하면 아래 `kArrFeatureSlot` 에 줄이 모자라 컴파일이 멈춘다. 표에 줄이 없는 열거자는 어느 백엔드도 켜지 않는다.
-     */
-    template <>
-    struct EnumCount<RHIDeviceFeature>
-    {
-        static constexpr size_t kValue = SW_COUNT_OF( RHIDeviceFeatureTable::kRules );
-    };
-
-} // namespace sw
-
-namespace sw
-{
     VulkanRHIDevice::VulkanRHIDevice( uint32 deviceGeneration )
         : IRHIDevice{ deviceGeneration }
         , _instance{}
