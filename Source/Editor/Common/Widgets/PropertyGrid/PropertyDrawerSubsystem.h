@@ -34,7 +34,7 @@ namespace sw::editor
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "PropertyDrawerSubsystem";
+        SW_SUBSYSTEM_NAME( "PropertyDrawerSubsystem" );
         PropertyDrawerSubsystem();
         ~PropertyDrawerSubsystem() override;
 
@@ -44,7 +44,6 @@ namespace sw::editor
             registerDefaults();
             return SubsystemInitResult::Succeeded;
         }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         void                    resetToFreshEditor() override {} // 등록 줄에서 만든 그리기 표다
         span<const utf8* const> getSubsystemDependencies() const override;
         PropertyDrawerSubsystem( const PropertyDrawerSubsystem& )            = delete;

@@ -151,7 +151,7 @@ namespace sw::editor
                 if ( appendChild( ownerIndex, node.getName(), listAttribute ) == false )
                     return false;
                 const int32 copied = get( ownerIndex )._listChild.back();
-                for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : node.children() )
                 {
                     const bool bNamed = child.getName() != nullptr && child.getName()[0] != '\0';
                     if ( bNamed && copyNode( copied, child ) == false )
@@ -418,7 +418,7 @@ namespace sw::editor
         const bool bUnchanged = bWrote == false && bCleared == false;
         if ( bUnchanged && parentOwner.isValid() )
         {
-            for ( XMLNode child = parentOwner.findChild( nameText.c_str() ); child.isValid(); child = child.findNextSibling( nameText.c_str() ) )
+            for ( const XMLNode child : parentOwner.children( nameText.c_str() ) )
             {
                 if ( draft.copyNode( ownerIndex, child ) == false )
                     return false;
@@ -598,7 +598,7 @@ namespace sw::editor
         const optional<int32> ownerIndex = draft.ensure( ownerPath );
         if ( ownerIndex.has_value() == false || draft.removeGroup( *ownerIndex, name ) == false )
             return false;
-        for ( XMLNode child = parentOwner.findChild( nameText.c_str() ); child.isValid(); child = child.findNextSibling( nameText.c_str() ) )
+        for ( const XMLNode child : parentOwner.children( nameText.c_str() ) )
         {
             if ( draft.copyNode( *ownerIndex, child ) == false )
                 return false;

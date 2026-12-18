@@ -130,7 +130,7 @@ namespace sw
     {
         auto [range, bValid] = XMLFields::readProperties<KartRankRangeDef>( node, context );
         vector<LootEntry> listEntry;
-        for ( XMLNode entryNode = node.findChild( "Entry" ); entryNode; entryNode = entryNode.findNextSibling( "Entry" ) )
+        for ( const XMLNode entryNode : node.children( "Entry" ) )
         {
             auto [entry, bEntryRead] = XMLFields::readProperties<WeightedItemRowDef>( entryNode, context );
             if ( bEntryRead == false )

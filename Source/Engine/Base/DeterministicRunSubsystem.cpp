@@ -27,29 +27,10 @@ namespace sw
         return Hash::compute<HashAlgorithm::Local>( flags, Hash::compute<HashAlgorithm::Local>( _fixedFrameDelta.toNanoseconds() ) );
     }
 
-    LoadingScreenMinimumTime LoadingScreenMinimumTime::current() noexcept
+    const DeterministicRunPolicy& engine::getRunPolicy() noexcept
     {
-        return engine::isEveryEngineSubsystemBound() ? fromPolicy( engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() ) : LoadingScreenMinimumTime{};
-    }
-
-    LoadingScreenMinimumTime LoadingScreenMinimumTime::fromPolicy( const DeterministicRunPolicy& policy ) noexcept
-    {
-        LoadingScreenMinimumTime minimum;
-        minimum._bSkip = policy._bSkipLoadingScreenMinimum;
-        return minimum;
-    }
-
-    FrameTimeMode FrameTimeMode::current() noexcept
-    {
-        return engine::isEveryEngineSubsystemBound() ? fromPolicy( engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() ) : FrameTimeMode{};
-    }
-
-    FrameTimeMode FrameTimeMode::fromPolicy( const DeterministicRunPolicy& policy ) noexcept
-    {
-        FrameTimeMode mode;
-        mode._fixedFrameDelta   = policy._fixedFrameDelta;
-        mode._realTimeFrameRate = policy._realTimeFrameRate;
-        return mode;
+        static const DeterministicRunPolicy s_defaultPolicy;
+        return isEveryEngineSubsystemBound() ? getSubsystem<DeterministicRunSubsystem>().getPolicy() : s_defaultPolicy;
     }
 
     DeterministicRunSubsystem::DeterministicRunSubsystem()

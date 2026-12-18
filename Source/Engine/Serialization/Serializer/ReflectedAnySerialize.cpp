@@ -18,19 +18,13 @@ namespace sw
         {
             static void writeReflectAnyBinary( const void* pPointer, vector<uint8>& listBuffer )
             {
-                const ReflectedAny& any        = *static_cast<const ReflectedAny*>( pPointer );
-                const string_view   fqn        = any._typeFqn.view();
-                const uint32        nameLength = static_cast<uint32>( fqn.size() );
-                const uint32        blobLength = static_cast<uint32>( any._bytes.size() );
-                const uint8*        pNameBytes = reinterpret_cast<const uint8*>( &nameLength );
-                const uint8*        pBlobBytes = reinterpret_cast<const uint8*>( &blobLength );
-
-                listBuffer.reserve( listBuffer.size() + sizeof( uint32 ) * 2 + fqn.size() + any._bytes.size() );
-                listBuffer.insert( listBuffer.end(), pNameBytes, pNameBytes + sizeof( uint32 ) );
-                listBuffer.insert( listBuffer.end(), reinterpret_cast<const uint8*>( fqn.data() ),
-                                   reinterpret_cast<const uint8*>( fqn.data() ) + fqn.size() );
-                listBuffer.insert( listBuffer.end(), pBlobBytes, pBlobBytes + sizeof( uint32 ) );
-                listBuffer.insert( listBuffer.end(), any._bytes.begin(), any._bytes.end() );
+                const ReflectedAny& any = *static_cast<const ReflectedAny*>( pPointer );
+                const string_view   fqn = any._typeFqn.view();
+                ByteWriter          writer{ listBuffer };
+                writer.reserve( sizeof( uint32 ) * 2 + fqn.size() + any._bytes.size() );
+                // 읽는 쪽(readStringView · readByteVector)과 같은 길이 머리 꼴이다.
+                writer.writeString( fqn );
+                writer.writeByteVector( any._bytes );
             }
 
             [[nodiscard]] static bool readReflectAnyBinary( void* pPointer, const uint8* pData, size_t size, size_t& offset )
@@ -104,16 +98,14 @@ namespace sw
 
     void registerReflectAnyHandlers( SerializeContext& context )
     {
-        const hashed_string typeName( "sw::ReflectedAny" );
-        context.registerBinaryHandler( typeName, SW_DELEGATE_FUNCTION( SerializeContext::BinaryWriteFn, ReflectAnyInternal::writeReflectAnyBinary ),
-                                       SW_DELEGATE_FUNCTION( SerializeContext::BinaryReadFn, ReflectAnyInternal::readReflectAnyBinary ) );
-        context.registerTextHandler( typeName, SW_DELEGATE_FUNCTION( SerializeContext::TextWriteFn, ReflectAnyInternal::writeReflectAnyText ),
-                                     SW_DELEGATE_FUNCTION( SerializeContext::TextReadFn, ReflectAnyInternal::readReflectAnyText ) );
-        context.registerBinaryHandler( hashed_string( "ReflectedAny" ),
-                                       SW_DELEGATE_FUNCTION( SerializeContext::BinaryWriteFn, ReflectAnyInternal::writeReflectAnyBinary ),
-                                       SW_DELEGATE_FUNCTION( SerializeContext::BinaryReadFn, ReflectAnyInternal::readReflectAnyBinary ) );
-        context.registerTextHandler( hashed_string( "ReflectedAny" ),
-                                     SW_DELEGATE_FUNCTION( SerializeContext::TextWriteFn, ReflectAnyInternal::writeReflectAnyText ),
-                                     SW_DELEGATE_FUNCTION( SerializeContext::TextReadFn, ReflectAnyInternal::readReflectAnyText ) );
+        // 이름공간이 붙은 이름과 짧은 이름이 같은 처리기를 받는다.
+        for ( const utf8* const pTypeName : { "sw::ReflectedAny", "ReflectedAny" } )
+        {
+            const hashed_string typeName( pTypeName );
+            context.registerBinaryHandler( typeName, SW_DELEGATE_FUNCTION( SerializeContext::BinaryWriteFn, ReflectAnyInternal::writeReflectAnyBinary ),
+                                           SW_DELEGATE_FUNCTION( SerializeContext::BinaryReadFn, ReflectAnyInternal::readReflectAnyBinary ) );
+            context.registerTextHandler( typeName, SW_DELEGATE_FUNCTION( SerializeContext::TextWriteFn, ReflectAnyInternal::writeReflectAnyText ),
+                                         SW_DELEGATE_FUNCTION( SerializeContext::TextReadFn, ReflectAnyInternal::readReflectAnyText ) );
+        }
     }
 } // namespace sw

@@ -55,9 +55,8 @@ namespace sw
             /** @brief 부품 오브젝트를 상태 글로 다시 씁니다(스폰이 읽는 꼴). 바깥 부모는 적지 않는다(스폰이 노드의 붙는 자리로 붙인다). 못 쓰면 까닭을 남기고 빈 값입니다. */
             static optional<string> savePart( const SceneCookObject& object, const PrefabAsset& asset )
             {
-                ObjectSaveParams params{ SerializePurpose::Authoring };
-                params._bOmitExternalParent = SW_TRUE;
-                expected<string> state      = ObjectStateSerializer::save( object._pObject, SerializeFormat::XML, params );
+                const ObjectSaveParams params = ObjectSaveParams::makePrefabAuthoring();
+                expected<string>       state  = ObjectStateSerializer::save( object._pObject, SerializeFormat::XML, params );
                 if ( state.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCookTransform.PrefabPartNotSaved", "Cook transform: part %# of prefab '%#' could not be saved: %#", object._key, asset.getName(), state.error() );

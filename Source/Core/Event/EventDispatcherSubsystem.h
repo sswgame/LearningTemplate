@@ -56,9 +56,8 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 구독은 건 쪽이 복원 때 다시 걸고, 큐는 키를 찍기 전에 비운다(`ControlSceneRewindWorld::captureKey`)
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
-        static constexpr const utf8* kSubsystemName = "Event";
+        SW_SUBSYSTEM_NAME( "Event" );
 
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
         void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8* findGameInstanceState() const override;
 

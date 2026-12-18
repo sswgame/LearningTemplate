@@ -11,6 +11,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Base/WorldOrigin.h"
@@ -35,21 +36,12 @@ namespace sw
         vector<SceneDocument::SceneObjectNode> _listNode;
     };
 
-    namespace
-    {
-        struct SceneSubLevelInternal
-        {
-            /** @brief 멤버 이름의 앞머리를 가르는 글자입니다(씬 인스턴스 `SceneDocument::expandSceneInstances` 와 같다). */
-            static constexpr const utf8* kNameSeparator = "/";
-        };
-    } // namespace
-
     SceneSubLevelSubsystem::SceneSubLevelSubsystem( GameObjectManager& manager )
         : _pScene{ nullptr }
         , _pManager{ &manager }
         , _readStage{}
         , _listSubLevel{}
-        , _mapObjectSubLevel{}
+        , _objectSubLevels{}
     {
     }
 
@@ -69,18 +61,12 @@ namespace sw
 
     void SceneSubLevelSubsystem::makeMemberNodes( const SceneDocument& doc, string_view name, const uint64 anchorFileID, vector<SceneDocument::SceneObjectNode>& outListNode )
     {
-        outListNode                                    = doc._listSceneObjectNode;
-        const uint64                             scope = SceneDocument::computeInstanceIDScope( anchorFileID );
-        StringBuilder<constant::buffer::kMax256> memberName;
+        outListNode        = doc._listSceneObjectNode;
+        const uint64 scope = SceneDocument::computeInstanceIDScope( anchorFileID );
         for ( SceneDocument::SceneObjectNode& member : outListNode )
         {
-            member._instanceAnchorFileID = member._instanceAnchorFileID == 0 ? anchorFileID : ( member._instanceAnchorFileID ^ scope );
-            member._fileID ^= scope;
-            member._idScope ^= scope;            // 글 상태의 참조(내부 id → 평평한 id)
+            SceneDocument::rebaseMember( member, anchorFileID, name );
             member._cookedStateIDScope ^= scope; // 쿠킹된 바이너리 상태의 참조(쿠킹본 안에서 이미 평평한 id → 이 하위 레벨의 id)
-            memberName.clear();
-            memberName.appendFormat( "%#%#%#", name, SceneSubLevelInternal::kNameSeparator, member._name );
-            member._name = string( memberName.view() );
         }
     }
 
@@ -148,7 +134,7 @@ namespace sw
 
     void SceneSubLevelSubsystem::releaseObject( const uint64 objectID )
     {
-        if ( _mapObjectSubLevel.erase( objectID ) == 0 )
+        if ( _objectSubLevels.take( objectID ).has_value() == false )
             return;
         for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
         {
@@ -160,7 +146,7 @@ namespace sw
     {
         // 오브젝트는 씬이 모두 지운다 — 짓기 진행만 놓는다.
         _listSubLevel.clear();
-        _mapObjectSubLevel.clear();
+        _objectSubLevels.clear();
         _pScene = nullptr;
     }
 
@@ -168,7 +154,7 @@ namespace sw
     {
         // 매니저가 오브젝트를 비웠다(세이브 복원) — 남길 오브젝트가 없다. 세이브에 실린 하위 레벨은 복원이 다시 세운다(`applySaveState`).
         _listSubLevel.clear();
-        _mapObjectSubLevel.clear();
+        _objectSubLevels.clear();
     }
 
     void SceneSubLevelSubsystem::onModuleUnloading( string_view moduleName )
@@ -291,7 +277,7 @@ namespace sw
 
         // 2. 짓기 — 더한 순서대로, 셀과 같은 시간 예산. 결정적 실행은 읽기를 그 프레임에 기다리고 예산(`FrameTimeBudget`)도 무제한이라 다 짓는다.
         FrameTimeBudget budget = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( static_cast<int64>( _pScene->getSceneSettings()._addToWorldBudgetMicroseconds ) ) );
-        buildSubLevels( budget, FrameJobCompletion::current().shouldFinishThisFrame() );
+        buildSubLevels( budget, engine::getRunPolicy().shouldFinishAssetJobsEachFrame() );
     }
 
     void SceneSubLevelSubsystem::buildRestoredSubLevels()
@@ -387,7 +373,7 @@ namespace sw
         includeAnchorObject( subLevel ); // 짓는 중에 빼도 앵커가 남지 않게
         for ( const uint64 objectID : subLevel._listObjectID )
         {
-            _mapObjectSubLevel.erase( objectID );
+            _objectSubLevels.erase( objectID );
         }
         if ( _pScene != nullptr )
             _pScene->unloadCell( subLevel._listObjectID );
@@ -397,16 +383,16 @@ namespace sw
 
     void SceneSubLevelSubsystem::rebuildObjectMap()
     {
-        _mapObjectSubLevel.clear();
+        _objectSubLevels.clear();
         for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
         {
             if ( pSubLevel->_anchorObjectID != 0 )
-                _mapObjectSubLevel[pSubLevel->_anchorObjectID] = pSubLevel->_anchorObjectID;
+                _objectSubLevels.set( pSubLevel->_anchorObjectID, pSubLevel->_anchorObjectID );
             if ( pSubLevel->_state == SubLevelState::Building )
                 continue; // 지은 멤버는 아직 숨어 있다(`stageGameObjects`) — 다 지으면 든다
             for ( const uint64 objectID : pSubLevel->_listObjectID )
             {
-                _mapObjectSubLevel[objectID] = pSubLevel->_anchorObjectID;
+                _objectSubLevels.set( objectID, pSubLevel->_anchorObjectID );
             }
         }
     }
@@ -441,7 +427,7 @@ namespace sw
 
     bool SceneSubLevelSubsystem::isListedObject( const uint64 objectID ) const
     {
-        return _mapObjectSubLevel.find( objectID ) != _mapObjectSubLevel.end();
+        return _objectSubLevels.contains( objectID );
     }
 
     bool SceneSubLevelSubsystem::isObjectInSubLevel( string_view name, uint64 objectID ) const
@@ -452,16 +438,11 @@ namespace sw
 
     optional<uint64> SceneSubLevelSubsystem::findAnchorObjectID( uint64 objectID ) const
     {
-        if ( _pScene == nullptr || _mapObjectSubLevel.empty() )
+        // 멤버에 붙은 자식(중첩 프리팹 부품 · 게임이 붙인 것)은 하위 레벨과 함께 선다.
+        const uint64* const pAnchorObjectID = _pScene != nullptr ? _objectSubLevels.findInChain( _pManager->findGameObjectByID( objectID ) ) : nullptr;
+        if ( pAnchorObjectID == nullptr )
             return nullopt;
-        // 멤버에 붙은 자식(중첩 프리팹 부품 · 게임이 붙인 것)은 하위 레벨과 함께 선다. 부모가 지워져도 남는 것(탑승자)은 조상의 몫이 아니다.
-        for ( const GameObject* pObject = _pManager->findGameObjectByID( objectID ); pObject != nullptr; pObject = pObject->isKeptWhenParentDestroyed() ? nullptr : pObject->getParent() )
-        {
-            const auto itAnchor = _mapObjectSubLevel.find( pObject->getObjectID() );
-            if ( itAnchor != _mapObjectSubLevel.end() )
-                return itAnchor->second;
-        }
-        return nullopt;
+        return *pAnchorObjectID;
     }
 
     void SceneSubLevelSubsystem::SavedSubLevel::serializeState( StateIO& io )
@@ -495,13 +476,6 @@ namespace sw
         io.list( _listSubLevel, sizeof( uint32 ) * 3, [&io]( SavedSubLevel& subLevel )
         { io.value( subLevel ); } );
         io.end();
-    }
-
-    void SceneSubLevelSubsystem::writeSaveState( vector<uint8>& outBytes ) const
-    {
-        SaveState state;
-        captureSaveState( state );
-        StateIO::writeBytes( state, outBytes );
     }
 
     void SceneSubLevelSubsystem::captureSaveState( SaveState& outState ) const
@@ -552,7 +526,7 @@ namespace sw
             unloadSubLevel( *pSubLevel ); // 복원은 비운 매니저 위다 — 남은 오브젝트가 있으면 세이브의 상태로 갈아 끼운다
         }
         _listSubLevel.clear();
-        _mapObjectSubLevel.clear();
+        _objectSubLevels.clear();
         _pScene = &scene;
         for ( SavedSubLevel& saved : state._listSubLevel )
         {

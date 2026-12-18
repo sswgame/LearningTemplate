@@ -307,7 +307,7 @@ namespace sw::editor
             /** @brief 선언을 든 칸 @p prop 의 형식입니다 — 구조체 시퀀스면 원소 형식, 구조체 칸 하나면 그 형식이다. 등록 형식이 아니면 nullptr 입니다. */
             static const TypeInfo* findOwnerType( const PropertyInfo& prop, const TypeRegistry& registry )
             {
-                const bool bSequence = prop._containerWrapper != nullptr && prop._containerWrapper->asSequence() != nullptr;
+                const bool bSequence = prop.findFlatSequence() != nullptr;
                 return registry.findType( bSequence ? prop._elementTypeName : prop._typeName );
             }
 
@@ -341,7 +341,7 @@ namespace sw::editor
                 const TypeRegistry& registry = editor::getSubsystem<TypeRegistry>();
                 for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
                 {
-                    const ISequenceContainerWrapper* pSequence = prop._containerWrapper != nullptr ? prop._containerWrapper->asSequence() : nullptr;
+                    const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
                     if ( pSequence == nullptr && prop._bIsContainer == SW_FALSE )
                     {
                         // 구조체 칸 하나(볼륨 모양 `VolumeShape _volume`)는 그 칸 자리에서 형식의 선언을 돈다. 내장 형식(float3 · 이름)은 등록 형식이 아니거나 선언이 없다.
@@ -717,7 +717,7 @@ namespace sw::editor
         if ( handle._listProperty.empty() == false )
         {
             const PropertyInfo*              pListProp = type.findPropertyInHierarchy( handle._listProperty );
-            const ISequenceContainerWrapper* pSequence = pListProp != nullptr && pListProp->_containerWrapper != nullptr ? pListProp->_containerWrapper->asSequence() : nullptr;
+            const ISequenceContainerWrapper* pSequence = pListProp != nullptr ? pListProp->findFlatSequence() : nullptr;
             if ( pListProp == nullptr )
                 return false;
             if ( pSequence != nullptr )

@@ -107,11 +107,6 @@ namespace sw
         return computeCellBounds( cell ).computeDistanceSquared( position );
     }
 
-    void StreamingCellGrid::computeCellsInRange( const float3& origin, vector<StreamingCellCoord>& outListCell ) const
-    {
-        computeCellsInRadius( origin, _def._loadingRadius, outListCell );
-    }
-
     void StreamingCellGrid::computeCellsInRadius( const float3& origin, const float32 radius, vector<StreamingCellCoord>& outListCell ) const
     {
         outListCell.clear();

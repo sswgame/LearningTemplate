@@ -1302,8 +1302,8 @@ namespace sw
             }
             if ( prop._type == MaterialPropertyKind::Range )
             {
-                item.appendAttribute( "min", prop._min );
-                item.appendAttribute( "max", prop._max );
+                item.setAttribute( "min", prop._min );
+                item.setAttribute( "max", prop._max );
             }
             if ( prop._type == MaterialPropertyKind::Color )
             {
@@ -1324,7 +1324,7 @@ namespace sw
                 {
                     XMLNode eItem = list.appendChild( "item" );
                     MaterialXML::appendAttribute( eItem, "name", enumEntry._name );
-                    eItem.appendAttribute( "value", enumEntry._value );
+                    eItem.setAttribute( "value", enumEntry._value );
                 }
             }
         }
@@ -1374,7 +1374,7 @@ namespace sw
             XMLNode props = root.findChild( "_properties" );
             if ( props.isValid() )
             {
-                for ( XMLNode item = props.findChild( "item" ); item; item = item.findNextSibling( "item" ) )
+                for ( const XMLNode item : props.children( "item" ) )
                 {
                     MaterialProperty prop{};
                     if ( MaterialXML::parsePropertyNode( item, prop ) == false )

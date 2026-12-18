@@ -3,6 +3,7 @@
  * @brief 객체 하나를 읽는 동안의 상태입니다. 세 형식(JSON · XML · 바이너리 태그 스트림)의 객체 읽기가 함께 씁니다.
  */
 #pragma once
+#include "Core/Container/DynamicBitset.h"
 #include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Base/EngineMinimal.h"
@@ -113,7 +114,7 @@ namespace sw
         [[nodiscard]] bool isMatched( size_t propIndex ) const;
 
     private:
-        /** @brief 읽은 칸 기록 가운데 할당 없이 드는 칸 수입니다(`uint64` 의 비트 수). 넘는 칸은 `_listMatchedWord` 에 든다. */
+        /** @brief 읽은 칸 기록 가운데 할당 없이 드는 칸 수입니다(`uint64` 의 비트 수). 넘는 칸은 `_overflowMatched` 에 든다 — 객체 읽기마다 비트셋을 할당하지 않으려고 앞 64 칸만 따로 든다. */
         static constexpr size_t kInlineMatchedBits = 64;
 
         MutableObjectAddress          _instance;
@@ -122,7 +123,7 @@ namespace sw
         vector<SchemaOrphanValue>*    _pOutListOrphan;
         vector<RestoredPropertyValue> _listRestored{};
         vector<uint8>                 _bytesBeforeRead{};
-        vector<uint64>                _listMatchedWord{};
+        DynamicBitset                 _overflowMatched{};
         uint64                        _matchedBits{ 0 };
         const PropertyInfo*           _pKeptProperty{ nullptr };
         uint8                         _bContinuesAfterUnreadable : 1;

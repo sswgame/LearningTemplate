@@ -30,12 +30,11 @@ namespace sw
     class SW_API GameTimeScaleSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "GameTimeScaleSubsystem";
-        static constexpr float32     kMinScale      = 0.0f;
-        static constexpr float32     kMaxScale      = 16.0f;
+        SW_SUBSYSTEM_NAME( "GameTimeScaleSubsystem" );
+        static constexpr float32 kMinScale = 0.0f;
+        static constexpr float32 kMaxScale = 16.0f;
 
         GameTimeScaleSubsystem();
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 지금 배율입니다(범위로 자른 값). 정지 요청이 하나라도 걸려 있으면 0 입니다. */
         float32 get() const;

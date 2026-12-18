@@ -1,7 +1,7 @@
 /**
  * @file XMLDocument.h
  * @brief 리플렉션 없이 XML 을 파싱하고 탐색합니다. 콘텐츠 테이블, 맵, 툴에서 씁니다.
- * @note 리플렉션 객체 그래프는 XMLSerializer 나 IXMLBackend 를 사용합니다.
+ * @note 리플렉션 객체 그래프는 XMLSerializer 를 사용합니다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -21,6 +21,7 @@ namespace sw
 {
     class ValidationContext;
     class XMLDocument; // Windows SDK msxml.h 의 전역 XMLDocument 대신 이것을 friend 로 찾게 먼저 선언한다
+    class XMLChildRange;
 
     struct AssetComposeContext;
     class AssetReadOrigin;
@@ -62,6 +63,9 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `XMLNode::readAttribute` · `readChild` 가 받는 값 형식 목록입니다. 형식 판정(`kIsReadableValue`) · extern 선언 · 명시적 인스턴스화가 이 한 목록을 펼친다. */
+#define SW_XML_READABLE_VALUE_LIST( X ) X( int32 ) X( uint32 ) X( float32 ) X( bool ) X( string )
+
     /**
      * @class XMLNode
      * @brief XMLDocument 안의 가벼운 핸들입니다. clear 나 destroy 이후에는 무효가 됩니다. 글을 읽은 문서와 이진 쿠킹본(`XMLBinary`)이 같은 핸들이다 — 읽는 쪽은 가르지 않는다.
@@ -115,11 +119,10 @@ namespace sw
         XMLNode findChild( const utf8* pName = nullptr ) const;
         /** @brief 다음 형제 노드를 반환합니다. */
         XMLNode findNextSibling( const utf8* pName = nullptr ) const;
+        /** @brief 자식들의 범위입니다(`XMLChildRange`). 이름이 @p pName 인 자식만, nullptr 이면 모든 자식입니다. */
+        [[nodiscard]] XMLChildRange children( const utf8* pName = nullptr ) const;
         /** @brief 이름이 일치하는 자식의 텍스트를 반환합니다. */
         const utf8* findChildText( const utf8* pName ) const;
-
-        /** @brief 비어 있지 않은 자식 텍스트를 destination 에 복사합니다. 복사했으면 true 입니다. */
-        bool tryCopyChildText( const utf8* pName, string& destination ) const;
 
         // ------------------------------------------------------------------------------
         // 1-0) 모르는 이름 검사 — 원소가 받는 속성 · 자식 원소 표에 없는 이름을 찾고 알립니다.
@@ -182,7 +185,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] bool readAttribute( const utf8* pName, Requirement requirement, optional<T>& outValue, ValidationContext& context ) const
         {
-            static_assert( kIsReadableValue<T>, "XMLNode::readAttribute: int32 / uint32 / float32 / bool / string only" );
+            static_assert( kIsReadableValue<T>, "XMLNode::readAttribute 는 SW_XML_READABLE_VALUE_LIST 의 형식만 읽는다" );
             T                value{};
             const ReadResult read = parseAttributeValue( pName, value, context );
             outValue              = read == ReadResult::Read ? optional<T>{ value } : nullopt;
@@ -192,7 +195,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] bool readChild( const utf8* pName, Requirement requirement, optional<T>& outValue, ValidationContext& context ) const
         {
-            static_assert( kIsReadableValue<T>, "XMLNode::readChild: int32 / uint32 / float32 / bool / string only" );
+            static_assert( kIsReadableValue<T>, "XMLNode::readChild 는 SW_XML_READABLE_VALUE_LIST 의 형식만 읽는다" );
             T                value{};
             const ReadResult read = parseChildValue( pName, value, context );
             outValue              = read == ReadResult::Read ? optional<T>{ value } : nullopt;
@@ -238,20 +241,10 @@ namespace sw
             return childNode;
         }
 
-        /** @brief 새 속성을 추가합니다. */
-        void appendAttribute( const utf8* pName, const utf8* pValue ) const;
-        /** @brief 새 속성을 추가합니다. */
-        void appendAttribute( const utf8* pName, string_view value ) const;
-        /** @brief bool 속성(1/0)을 추가합니다. */
-        void appendAttribute( const utf8* pName, bool value ) const;
-        /** @brief 숫자 속성을 추가합니다(int32, uint32, float32). */
-        template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
-        void appendAttribute( const utf8* pName, T value ) const
-        {
-            appendAttribute( pName, formatNumber( value ).c_str() );
-        }
-
-        /** @brief 기존 속성 값을 바꾸거나, 없으면 추가합니다. */
+        /**
+         * @brief 기존 속성 값을 바꾸거나, 없으면 추가합니다. 속성 쓰기는 이 하나다.
+         * @details 따로 "덧붙이기" 를 두지 않는다 — 같은 이름을 두 번 덧붙이면 읽기가 거절하는 겹친 속성이 생긴다. 원소마다 속성이 몇 개라 찾기 비용은 없다시피 하다.
+         */
         void setAttribute( const utf8* pName, const utf8* pValue ) const;
         /** @brief 기존 속성 값을 바꾸거나, 없으면 추가합니다. */
         void setAttribute( const utf8* pName, string_view value ) const;
@@ -266,8 +259,6 @@ namespace sw
 
         /** @brief 노드 이름을 설정합니다. */
         void setName( const utf8* pName ) const;
-        /** @brief 속성 @p pOldName 의 이름을 @p pNewName 으로 바꿉니다(값 · 자리는 그대로). 없으면 false 입니다. 판 올림 단계가 칸 이름을 바꿀 때 쓴다. */
-        bool renameAttribute( const utf8* pOldName, const utf8* pNewName ) const;
         /** @brief 노드 값을 설정합니다. */
         void setValue( const utf8* pValue ) const;
         /** @brief 노드 값을 설정합니다. */
@@ -287,6 +278,11 @@ namespace sw
         XMLNode appendClone( XMLNode source ) const;
         /** @brief 이 노드의 자식 @p child 를 서브트리째 지웁니다. 이 노드의 자식이 아니면 false 이고 아무것도 바꾸지 않습니다(판 올림이 옛 래퍼 원소를 걷어 낼 때). */
         bool removeChild( XMLNode child ) const;
+        /**
+         * @brief 없는 값(@p pKind 는 `"attribute"` · `"child"`)의 판정입니다. 선택이면 true, 필수면 원소 이름과 함께 `Xml.MissingRequired` 오류를 남기고 false 입니다.
+         * @details 이 오류 글은 여기 하나다. 손 읽기(`XMLReadUtil` · 키트의 XML 도우미)도 빠진 값은 이것으로 알린다.
+         */
+        [[nodiscard]] bool acceptMissing( const utf8* pKind, const utf8* pName, Requirement requirement, ValidationContext& context ) const;
 
     private:
         friend class XMLDocument;
@@ -305,7 +301,9 @@ namespace sw
         }
         /** @brief `readAttribute` · `readChild` 가 받는 값 형식입니다. 몸통은 XMLDocument.cpp 에 있고 이 형식마다 명시적으로 인스턴스화한다(헤더 끝 `extern template`). */
         template <typename T>
-        static constexpr bool kIsReadableValue = std::is_same_v<T, int32> || std::is_same_v<T, uint32> || std::is_same_v<T, float32> || std::is_same_v<T, bool> || std::is_same_v<T, string>;
+#define SW_XML_IS_READABLE_VALUE( Type ) std::is_same_v<T, Type> ||
+        static constexpr bool kIsReadableValue = SW_XML_READABLE_VALUE_LIST( SW_XML_IS_READABLE_VALUE ) false;
+#undef SW_XML_IS_READABLE_VALUE
         /** @brief 속성 @p pName 의 글을 @p outValue 형식으로 읽습니다. 깨졌으면 원소 · 이름 · 글과 함께 @p context 에 오류를 적습니다. */
         template <typename T>
         ReadResult parseAttributeValue( const utf8* pName, T& outValue, ValidationContext& context ) const;
@@ -324,17 +322,56 @@ namespace sw
         void* _pNode{ nullptr };
     };
 
+    /**
+     * @class XMLChildRange
+     * @brief `XMLNode::children` 이 돌려주는 자식 범위입니다. `for ( const XMLNode row : node.children( "Row" ) )` 가 `findChild` · `findNextSibling` 손 루프를 대신한다.
+     * @details 이름을 주면 그 이름의 자식만(`isSameName`), nullptr 이면 글 · 주석 노드까지 모든 자식이다(`findChild()` 와 같다).
+     */
+    class XMLChildRange
+    {
+    public:
+        class Iterator
+        {
+        public:
+            Iterator( XMLNode node, const utf8* pName )
+                : _node{ node }
+                , _pName{ pName } {}
+            const XMLNode& operator*() const { return _node; }
+            Iterator&      operator++()
+            {
+                _node = _node.findNextSibling( _pName );
+                return *this;
+            }
+            /** @brief 끝(`end`)과만 견준다 — 범위 for 문이 쓰는 꼴이다. */
+            bool operator!=( const Iterator& ) const { return _node.isValid(); }
+
+        private:
+            XMLNode     _node;
+            const utf8* _pName;
+        };
+
+        XMLChildRange( const XMLNode& parent, const utf8* pName )
+            : _parent{ parent }
+            , _pName{ pName } {}
+        Iterator begin() const { return Iterator{ _parent.findChild( _pName ), _pName }; }
+        Iterator end() const { return Iterator{ XMLNode{}, _pName }; }
+
+    private:
+        XMLNode     _parent;
+        const utf8* _pName;
+    };
+
+    inline XMLChildRange XMLNode::children( const utf8* pName ) const
+    {
+        return XMLChildRange{ *this, pName };
+    }
+
     // `XMLNode::kIsReadableValue` 형식마다 XMLDocument.cpp 가 인스턴스화한다. 다른 모듈은 인라인 `readAttribute` · `readChild` 를 거쳐 DLL 너머의 이것을 부른다.
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<int32>( const utf8*, int32&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<uint32>( const utf8*, uint32&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<float32>( const utf8*, float32&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<bool>( const utf8*, bool&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<string>( const utf8*, string&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<int32>( const utf8*, int32&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<uint32>( const utf8*, uint32&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<float32>( const utf8*, float32&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<bool>( const utf8*, bool&, ValidationContext& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<string>( const utf8*, string&, ValidationContext& ) const;
+#define SW_XML_EXTERN_READ( Type )                                                                                                        \
+    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<Type>( const utf8*, Type&, ValidationContext& ) const; \
+    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<Type>( const utf8*, Type&, ValidationContext& ) const;
+    SW_XML_READABLE_VALUE_LIST( SW_XML_EXTERN_READ )
+#undef SW_XML_EXTERN_READ
 } // namespace sw
 
 namespace sw
@@ -379,6 +416,7 @@ namespace sw
          * @brief XML 전체 문서를 파싱합니다(내부 버퍼에 복사합니다).
          * @param sourceName 오류에 적는 이름(대개 경로)입니다. 비우면 `<memory>` 입니다.
          * @return 실패하면 false 이고 문서는 부르기 전 그대로입니다(parse · load 모두). 까닭은 `getLastError` 입니다.
+         *         성공하면 루트 원소가 늘 있다(원소 없는 글 · 빈 쿠킹본은 실패다) — 부르는 쪽은 이름 없는 `getRoot()` 를 다시 검사하지 않는다.
          */
         [[nodiscard]] bool parse( string_view xmlText, string_view sourceName = {} );
         /**
@@ -449,12 +487,6 @@ namespace sw
          */
         [[nodiscard]] bool saveCompleteToFile( const AbsolutePath& absPath ) const;
 
-        // ------------------------------------------------------------------------------
-        // 6) 문자열 유틸: escape, unescape
-        // ------------------------------------------------------------------------------
-        /** @brief XML 씬 오브젝트 문자열(&amp;, &lt;, &gt;, &quot;, &apos;)을 원래 문자로 복원합니다. 쓰는 쪽(이스케이프)은 `XMLWriter::appendEscaped` 하나다. */
-        static string unescapeString( string_view text );
-
         /** @brief @p context 로 합친 글을 파싱합니다(`parseData` · `loadAsset` 의 본문). 문맥을 고르는 읽는 쪽(UI 문서 · 스타일 시트 캐시 — 에셋 id 와 미리보기 변형의 태그)이 직접 부릅니다. */
         [[nodiscard]] bool parseComposed( string_view xmlText, string_view sourceName, const AssetComposeContext& context );
 
@@ -474,6 +506,16 @@ namespace sw
             string _message;
             bool   _bNotFound{ false };
         };
+
+        /** @brief 실패 까닭을 서식 @p pFormat 으로 적고("파일 없음" 아님) false 를 돌려줍니다. 실패 자리마다 `return setError( … );` 한 줄이다. */
+        template <typename... Args>
+        [[nodiscard]] bool setError( const utf8* pFormat, const Args&... args )
+        {
+            StringBuilder<constant::buffer::kMax1024> message;
+            message.appendFormat( pFormat, args... );
+            _lastError = LastError{ string( message.view() ) };
+            return false;
+        }
 
     private:
         unique_ptr<Impl> _impl;
@@ -498,6 +540,15 @@ namespace sw
         [[nodiscard]] uint32 findLine( const XMLNode& node ) const { return _text.empty() ? 0 : XMLDocument::computeLineNumber( _text, node.getSourceOffset() ); }
         /** @brief @p node 에서 난 읽기 오류를 id @p pLogID 로 @p context 에 적습니다. */
         void addError( ValidationContext& context, const utf8* pLogID, const XMLNode& node, string_view message ) const;
+        /** @brief `addError` 의 서식 판입니다. 늘 false 를 돌려줘 읽기 함수가 `return source.addErrorFormat( … )` 로 끝낸다. */
+        template <typename... Args>
+        bool addErrorFormat( ValidationContext& context, const utf8* pLogID, const XMLNode& node, string_view format, Args&&... args ) const
+        {
+            StringBuilder<constant::buffer::kMax256> message;
+            message.appendFormat( format, std::forward<Args>( args )... );
+            addError( context, pLogID, node, message.view() );
+            return false;
+        }
         /** @brief 원문을 모르는 읽기(`XMLFields::readProperties`)가 @p issues 에 적은 결과를 id 그대로 @p node 의 줄에서 난 오류로 @p context 에 옮깁니다. */
         void addIssues( ValidationContext& context, const XMLNode& node, const ValidationContext& issues ) const;
     };

@@ -61,14 +61,14 @@ namespace sw
         for ( const AssetPackIndexEntry& entry : listSorted )
         {
             const XMLNode line = root.appendChild( Internal::kEntryName );
-            line.appendAttribute( Internal::kGUIDAttribute, string_view{ entry._guid.toString() } );
-            line.appendAttribute( Internal::kPathAttribute, string_view{ entry._path } );
+            line.setAttribute( Internal::kGUIDAttribute, string_view{ entry._guid.toString() } );
+            line.setAttribute( Internal::kPathAttribute, string_view{ entry._path } );
         }
         for ( const AssetIdentityRedirect& redirect : _listRedirect ) // 표의 글 순서다 — 같은 입력은 같은 바이트
         {
             const XMLNode line = root.appendChild( Internal::kRedirectName );
-            line.appendAttribute( Internal::kFromAttribute, string_view{ redirect._from.toString() } );
-            line.appendAttribute( Internal::kToAttribute, string_view{ redirect._to.toString() } );
+            line.setAttribute( Internal::kFromAttribute, string_view{ redirect._from.toString() } );
+            line.setAttribute( Internal::kToAttribute, string_view{ redirect._to.toString() } );
         }
         return document.saveToString();
     }
@@ -83,7 +83,7 @@ namespace sw
         if ( root.isValid() == false || AssetXMLFormat::readXMLVersion( root ) != kFormatVersion )
             return unexpected( Error{ ErrorKind::Unsupported, "the asset index root or formatVersion is not this build's", sourceName } );
         AssetPackIndex index;
-        for ( XMLNode line = root.findChild(); line.isValid(); line = line.findNextSibling() )
+        for ( const XMLNode line : root.children() )
         {
             if ( line.isNamed( Internal::kRedirectName ) )
             {

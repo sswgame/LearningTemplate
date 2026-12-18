@@ -87,19 +87,18 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "ContentHashCacheSubsystem";
+        SW_SUBSYSTEM_NAME( "ContentHashCacheSubsystem" );
 
         ContentHashCacheSubsystem();
 
         // Subsystem — 파일 계층에 쓰기 관찰자로 붙는다(항목은 처음 묻는 파일부터 채운다).
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief `ContentHash::computeFile` 의 본문입니다. */
         [[nodiscard]] expected<uint64> computeFile( const DiskPath& absPath ) SW_EXCLUDES_LOCK( _mutex );
-        /** @brief 영속 캐시 파일의 판입니다. 항목 모양이나 해시 규칙을 바꾸면 올린다 — 다른 판의 파일은 빈 캐시로 읽는다. */
-        static constexpr FormatDesc kCacheFormat{ "SWHC" };
+        /** @brief 영속 캐시 파일(`AssetScanCache` 틀)에 싣는 해시 바이트의 판입니다. 해시 규칙을 바꾸면 올린다 — 다른 판의 파일은 빈 캐시로 읽는다. */
+        static constexpr uint32 kCacheVersion = 0;
         /** @brief 로컬 영속 캐시 파일(`<프로젝트>/Saved/ContentHashCacheSubsystem.bin`)입니다. */
         static AbsolutePath makeLocalCachePath();
         /**

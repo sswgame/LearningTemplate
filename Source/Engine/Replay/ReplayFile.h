@@ -82,34 +82,22 @@ namespace sw
          */
         void write( vector<uint8>& outBytes ) const;
         /**
-         * @brief @p pData 의 @p byteCount 바이트를 읽어 이 파일을 바꿉니다. 빌드 id 가 @p expectedBuildID 와 같아야 받습니다.
+         * @brief @p pData 의 @p byteCount 바이트를 읽어 이 파일을 바꿉니다. @p expectedBuildID 가 있으면 빌드 id 가 그 값과 같아야 받습니다. 기록한 빌드 id 는 `getBuildID` 가 답합니다.
+         * @details 빌드 id 를 대조하지 않는 쪽(`nullopt`)은 원시 입력(QA 선택 트랙)과 의도 트랙만 다른 폰에 틀어 주는 쪽(기록 조종자 에셋 · `intent.play`)이다. 둘 다 시뮬레이션 코드가
+         *          바뀐 빌드에서도 뜻이 같은 입력이고 궤적을 검증하지 않는다. 같은 궤적을 검증하는 재생(상태 해시 · 키 스냅샷)은 같은 빌드에서만 맞아서 빌드 id 를 넘긴다.
          * @return 거절이면(파일 머리의 거절 규칙) @p sourceName 과 까닭을 남기고 false 이며 이 파일은 그대로입니다.
          */
-        [[nodiscard]] bool read( const uint8* pData, size_t byteCount, uint64 expectedBuildID, string_view sourceName );
+        [[nodiscard]] bool read( const uint8* pData, size_t byteCount, optional<uint64> expectedBuildID, string_view sourceName );
         /**
-         * @brief `read` 와 같되 빌드 id 를 대조하지 않습니다. 기록한 빌드 id 는 `getBuildID` 가 답합니다.
-         * @details 원시 입력(QA 선택 트랙)과 의도 트랙만 다른 폰에 틀어 주는 쪽(기록 조종자 에셋 · `intent.play`)이 쓴다. 둘 다 시뮬레이션 코드가 바뀐 빌드에서도
-         *          뜻이 같은 입력이고 궤적을 검증하지 않는다. 같은 궤적을 검증하는 재생(상태 해시 · 키 스냅샷)은 같은 빌드에서만 맞아서 `read` 로 읽는다.
-         */
-        [[nodiscard]] bool readFromAnyBuild( const uint8* pData, size_t byteCount, string_view sourceName );
-        /**
-         * @brief 디스크 파일 @p path 를 읽어 `read` 합니다(명령줄 `-replay` 의 읽는 경계).
+         * @brief 디스크 파일 @p path 를 읽어 `read` 합니다(명령줄 `-replay` 의 읽는 경계). @p expectedBuildID 는 `read` 와 같다. 크기를 먼저 재어 `kMaxFileBytes` 를 넘으면 읽지 않는다.
          * @return 파일이 없거나 `kMaxFileBytes` 를 넘거나 읽지 못하거나 `read` 가 거절하면 까닭을 남기고 false 이며 이 파일은 그대로입니다.
          */
-        [[nodiscard]] bool readFile( const DiskPath& path, uint64 expectedBuildID );
-        /** @brief `readFile` 과 같되 빌드 id 를 대조하지 않습니다(`readFromAnyBuild` 의 파일 판). 크기 상한 검사는 같다. */
-        [[nodiscard]] bool readFileFromAnyBuild( const DiskPath& path );
+        [[nodiscard]] bool readFile( const DiskPath& path, optional<uint64> expectedBuildID );
         /** @brief `write` 한 바이트를 디스크 파일 @p path 에 씁니다. `kMaxFileBytes` 를 넘거나 쓰지 못하면 실패입니다. */
         [[nodiscard]] expected<void> writeFile( const AbsolutePath& path ) const;
 
         uint64                     getBuildID() const { return _buildID; }
         const vector<ReplayChunk>& getChunks() const { return _listChunk; }
-
-    private:
-        /** @brief 두 읽기의 몸통입니다. @p pExpectedBuildID 가 nullptr 이면 빌드 id 를 대조하지 않습니다. */
-        [[nodiscard]] bool readChecked( const uint8* pData, size_t byteCount, const uint64* pExpectedBuildID, string_view sourceName );
-        /** @brief 두 파일 읽기의 몸통입니다. 크기를 먼저 재어 `kMaxFileBytes` 를 넘으면 읽지 않는다. */
-        [[nodiscard]] bool readFileChecked( const DiskPath& path, const uint64* pExpectedBuildID );
 
     private:
         vector<ReplayChunk> _listChunk;

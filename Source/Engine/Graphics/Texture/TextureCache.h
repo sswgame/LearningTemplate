@@ -177,7 +177,7 @@ namespace sw
          */
         uint32 completePendingLoads( IRHIDevice* pDevice, FrameCountLimit maxCount );
         /**
-         * @brief `completePendingLoads` 의 차단 판입니다 — 기다리는 로드를 상한 없이 모두 제출하고 업로드 끝남까지 기다립니다(결정적 실행, `FrameJobCompletion`).
+         * @brief `completePendingLoads` 의 차단 판입니다 — 기다리는 로드를 상한 없이 모두 제출하고 업로드 끝남까지 기다립니다(결정적 실행, `DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`).
          * @details 스테이징이 차서 `Busy` 로 돌아간 로드는 앞 업로드가 끝난 뒤 다시 낸다 — 두 목록이 빌 때까지 되풀이한다. 끝낸 수를 반환합니다.
          */
         uint32 finishPendingLoads( IRHIDevice* pDevice );
@@ -191,7 +191,7 @@ namespace sw
          *          제출한다. 읽는 중 · 제출 대기 바이트의 합은 `TextureStreamingBudget::_maxBytesInFlight` 아래다. 읽는 사이 마지막 참조가 놓인 텍스처는 올리지 않고 버린다.
          *          내리기(R6-6): 알린 화면 크기를 필요한 밉으로 바꿔 항목에 적고, 풀 예산을 넘으면 `TextureStreamingPolicy` 가 고른 텍스처를 작은 밉 사슬로 다시 만들어 같은 SRV 번호에
          *          다시 묶는다(읽기 · 제출은 올리기와 같은 줄). 내린 텍스처가 다시 보이고 예산이 남으면 필요한 밉까지 다시 올린다.
-         *          결정적 실행(`FrameJobCompletion`)이면 앞 프레임에 낸 위쪽 밉 읽기와 제출한 업로드의 끝남을 이 자리에서 기다리고 업로드 바이트 예산을 풀어, 밉이 오는 때가
+         *          결정적 실행(`DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`)이면 앞 프레임에 낸 위쪽 밉 읽기와 제출한 업로드의 끝남을 이 자리에서 기다리고 업로드 바이트 예산을 풀어, 밉이 오는 때가
          *          IO · GPU 속도 대신 프레임 수로만 정해진다(DX11 은 첫 단계에서 늦게 와 같은 시나리오가 체인 위치에 따라 다른 사진을 냈다).
          */
         uint32 updateStreaming( IRHIDevice* pDevice, const TextureStreamingBudget& budget, FrameCountLimit maxCount );

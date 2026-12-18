@@ -77,12 +77,12 @@ SW_TEST_CASE( AssetComposerTest, DocumentTableRowParses )
 
     DataInheritanceSchema schema{ "Kit" };
     bool                  bListed = false;
-    SW_REQUIRE_TRUE( DataCatalogInheritance::parseDocumentRule( kTable, "Kit", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritance::parseRule( DataInheritanceRuleKind::Document, kTable, "Kit", schema, bListed ) );
     SW_EXPECT_TRUE( bListed );
     SW_REQUIRE_TRUE( schema.findField( "_listX" ) != nullptr );
     SW_EXPECT_EQUAL( string( "_name" ), schema.findField( "_listX" )->_keyAttribute );
 
-    SW_REQUIRE_TRUE( DataCatalogInheritance::parseDocumentRule( kTable, "Other", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritance::parseRule( DataInheritanceRuleKind::Document, kTable, "Other", schema, bListed ) );
     SW_EXPECT_FALSE( bListed );
 }
 
@@ -105,12 +105,12 @@ SW_TEST_CASE( AssetComposerTest, DocumentTableMatchesReflection )
     XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( text, DataCatalogInheritance::kTableAssetID ) );
     SW_REQUIRE_TRUE( doc.getRoot().findChild( "Document" ).isValid() );
-    for ( XMLNode row = doc.getRoot().findChild( "Document" ); row.isValid(); row = row.findNextSibling( "Document" ) )
+    for ( const XMLNode row : doc.getRoot().children( "Document" ) )
     {
         const string          rootName{ row.getAttributeText( "root" ) };
         DataInheritanceSchema schema{ rootName };
         bool                  bListed = false;
-        SW_REQUIRE_TRUE( DataCatalogInheritance::parseDocumentRule( text, rootName, schema, bListed ) );
+        SW_REQUIRE_TRUE( DataCatalogInheritance::parseRule( DataInheritanceRuleKind::Document, text, rootName, schema, bListed ) );
         const TypeInfo* pTypeInfo = engine::getSubsystem<TypeRegistry>().findType( hashed_string( rootName.c_str() ) );
         if ( pTypeInfo != nullptr )
             SW_EXPECT_TRUE( AssetComposerTestUtil::isSameMergeRule( schema, DataInheritanceSchema::makeFromType( *pTypeInfo ) ) );

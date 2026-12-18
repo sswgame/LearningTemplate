@@ -51,10 +51,9 @@ namespace sw::editor
 
         // EditorSubsystem. 에디터 범위가 의존 순서로 초기화하고 역순으로 종료하고 소멸한다.
         /** @brief 서브시스템 이름입니다. 다른 선언의 의존 필드가 이 상수를 가리킵니다. */
-        static constexpr const utf8* kSubsystemName = "EditorSelectionSubsystem";
+        SW_SUBSYSTEM_NAME( "EditorSelectionSubsystem" );
         /** @brief 타입으로 찾지 못합니다. 메인과 창마다 여럿이므로 `editor::getMainSceneSelection`, `getFocusedSelection`, `findSelectionOf` 로 얻습니다(`kIsAccessorOnlySubsystem`). */
         static constexpr bool kAccessorOnly = true;
-        const utf8*           getSubsystemName() const override { return kSubsystemName; }
         void                  resetToFreshEditor() override { clearAll(); }
 
         // ------------------------------------------------------------------------------

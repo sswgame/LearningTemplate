@@ -26,7 +26,7 @@
     "Source/Engine/Scene/Scene.h": {"non-pch": 18, "_reason": "데이터 레이어 값은 SceneDataLayerTypes.h 로(서비스 헤더의 ISceneSubsystem 사슬을 뺐다), 저장 id 표는 별칭만 — ObjectStateSerializer.h 를 포함하지 않는다"},
     "Source/Engine/Serialization/Layout/LayoutSerializer.h": {"non-pch": 3, "_reason": "타입은 이름 캐시(TypeLookupCache)로 찾고 TypeInfo 는 참조로만 든다 — TypeRegistry.h 대신 ReflectionFwd.h 를 포함한다. 서술자 표(LayoutFieldDesc)는 포인터로만 든다"},
     "Source/Engine/Serialization/Layout/ReplicatedLayout.h": {"non-pch": 5, "_reason": "타입은 이름 캐시(TypeLookupCache · typeFqn — LayoutSerializer.h)로 찾는다 — TypeRegistry.h 를 포함하지 않는다"},
-    "Source/Engine/Serialization/Serializer/StateIO.h": {"non-pch": 3, "_reason": "DeterministicRandom32 · typeFqn 은 앞선 선언 — reflected · reflectedAs · writeReflectedHeader<T> 를 부르는 TU 가 TypeFqn.h 를 읽는다"},
+    "Source/Engine/Serialization/Serializer/StateIO.h": {"non-pch": 2, "_reason": "DeterministicRandom32 · typeFqn 은 앞선 선언 — reflected · reflectedAs · writeReflectedHeader<T> 를 부르는 TU 가 TypeFqn.h 를 읽는다"},
     "Source/Engine/Serialization/Serializer/ValueSerializer.h": {"non-pch": 13, "_reason": "프로퍼티 · 타입 기술(TypeInfo.h)만 쓴다 — 레지스트리 · 호출 · 검증 · 값 상자 헤더를 포함하지 않는다"},
     "Source/Engine/UI/UISubsystem.h": {"non-pch": 36, "_reason": "화면은 unique_ptr · 참조로만 든다 — UIScreen.h 대신 UIScreenTypes.h(번호 · UIScreenDef) · AssetTags.h · Widget.h(문서 열기 템플릿)"},
     "Source/Foundation/Reflection/EnumInfo.h": {"non-pch": 1, "_reason": "태스크 형식(TaskArgs.h)을 쓰지 않는다 — 함수 호출 형식이 필요한 FunctionInfo.h 만 포함한다"},
@@ -40,7 +40,7 @@
     "Source/Foundation/Reflection/TypeInfo.h": {"non-pch": 6, "_reason": "캐스트 머리 · 상수는 직접 포함하고, 메타데이터 상자 사슬로 오던 컨테이너 래퍼 · 글 주소를 끌지 않는다"},
     "Source/Foundation/Reflection/TypeRegistry.h": {"non-pch": 2, "_reason": "형식 정보를 포인터로만 다룬다 — TypeInfo.h · ReflectionCast.h 대신 ReflectionFwd.h, 멤버를 읽는 몸통은 cpp, 생성 코드의 등록자는 TypeRegistrar.h"},
     "Source/Game/Framework/Runtime/Base/GameData/XMLCatalog.h": {"_reason": "AssetID 는 참조로만 받는다(앞선 선언) — 캐시를 선언하는 카탈로그 헤더는 SharedAssetCache.h 를 직접 포함한다"},
-    "Source/Game/Framework/Runtime/Gameplay/Inventory/Wallet.h": {"non-pch": 11, "_reason": "지갑만 쓰는 TU 가 가게 카탈로그 · 인벤토리 · 조건식을 끌어오지 않게 Shop.h 에서 나눴다"},
+    "Source/Game/Framework/Runtime/Gameplay/Inventory/Wallet.h": {"non-pch": 10, "_reason": "지갑만 쓰는 TU 가 가게 카탈로그 · 인벤토리 · 조건식을 끌어오지 않게 Shop.h 에서 나눴다"},
     "Source/Game/Framework/Runtime/Instance/GameInstance.h": {"non-pch": 49, "_reason": "복제 채널은 가상 훅의 참조 인자로만 받는다 — NetMessageChannel.h(복제 배치 · 리플렉션 레지스트리 사슬) 대신 전방 선언. 값으로 드는 SaveLock 은 구독 id 를 목록 끝 id 에서 매겨 IDAllocator.h 를 들이지 않는다"},
     "Source/Game/Framework/Runtime/Online/Service/OnlineServiceClient.h": {"non-pch": 14, "_reason": "프로토콜 항목은 참조로만 돌려준다 — OnlineProtocolRegistry.h(고정 배치 코덱 사슬) 대신 전방 선언"}
   }

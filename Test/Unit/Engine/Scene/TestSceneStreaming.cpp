@@ -16,6 +16,7 @@
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/File/IContentFileSource.h"
@@ -601,7 +602,9 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
     SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
 
     vector<uint8> bytes;
-    streaming.writeSaveState( bytes );
+    SceneStreamingSubsystem::SaveState written;
+    streaming.captureSaveState( written );
+    StateIO::writeBytes( written, bytes );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     SW_EXPECT_TRUE( state._listCell.empty() == false );
@@ -650,7 +653,9 @@ SW_TEST_CASE( SceneStreamingTest, RestoredSaveBuildsLoadedCellsAtOnce )
     SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
 
     vector<uint8> bytes;
-    streaming.writeSaveState( bytes );
+    SceneStreamingSubsystem::SaveState written;
+    streaming.captureSaveState( written );
+    StateIO::writeBytes( written, bytes );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
 

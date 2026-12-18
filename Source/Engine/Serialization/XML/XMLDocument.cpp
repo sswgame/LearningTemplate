@@ -673,16 +673,11 @@ namespace sw
         return static_cast<ReadResult>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
     }
 
-    template SW_API ReadResult XMLNode::parseAttributeValue<int32>( const utf8*, int32&, ValidationContext& ) const;
-    template SW_API ReadResult XMLNode::parseAttributeValue<uint32>( const utf8*, uint32&, ValidationContext& ) const;
-    template SW_API ReadResult XMLNode::parseAttributeValue<float32>( const utf8*, float32&, ValidationContext& ) const;
-    template SW_API ReadResult XMLNode::parseAttributeValue<bool>( const utf8*, bool&, ValidationContext& ) const;
-    template SW_API ReadResult XMLNode::parseAttributeValue<string>( const utf8*, string&, ValidationContext& ) const;
-    template SW_API ReadResult XMLNode::parseChildValue<int32>( const utf8*, int32&, ValidationContext& ) const;
-    template SW_API ReadResult XMLNode::parseChildValue<uint32>( const utf8*, uint32&, ValidationContext& ) const;
-    template SW_API ReadResult XMLNode::parseChildValue<float32>( const utf8*, float32&, ValidationContext& ) const;
-    template SW_API ReadResult XMLNode::parseChildValue<bool>( const utf8*, bool&, ValidationContext& ) const;
-    template SW_API ReadResult XMLNode::parseChildValue<string>( const utf8*, string&, ValidationContext& ) const;
+#define SW_XML_INSTANTIATE_READ( Type )                                                                            \
+    template SW_API ReadResult XMLNode::parseAttributeValue<Type>( const utf8*, Type&, ValidationContext& ) const; \
+    template SW_API ReadResult XMLNode::parseChildValue<Type>( const utf8*, Type&, ValidationContext& ) const;
+    SW_XML_READABLE_VALUE_LIST( SW_XML_INSTANTIATE_READ )
+#undef SW_XML_INSTANTIATE_READ
 
     bool XMLNode::isKnownName( const utf8* pName, const utf8* const* ppKnown, uint32 knownCount )
     {
@@ -750,9 +745,14 @@ namespace sw
     {
         if ( read != ReadResult::Missing )
             return read == ReadResult::Read;
+        return acceptMissing( pKind, pName, requirement, context );
+    }
+
+    bool XMLNode::acceptMissing( const utf8* pKind, const utf8* pName, Requirement requirement, ValidationContext& context ) const
+    {
         if ( requirement == Requirement::Optional )
             return true;
-        context.addError( "Xml.MissingRequired", "<%#> has no required %# '%#'", getName(), pKind, pName );
+        context.addError( "Xml.MissingRequired", "<%#> has no required %# '%#'", getName() != nullptr ? getName() : "?", pKind, pName );
         return false;
     }
 
@@ -794,15 +794,6 @@ namespace sw
         return childNode.getText();
     }
 
-    bool XMLNode::tryCopyChildText( const utf8* pName, string& destination ) const
-    {
-        const utf8* pValue = findChildText( pName );
-        if ( StringUtil::isNullOrEmpty( pValue ) )
-            return false;
-        destination = pValue;
-        return true;
-    }
-
     XMLAttribute XMLNode::getFirstAttribute() const
     {
         if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( _pNode ) )
@@ -822,50 +813,16 @@ namespace sw
         return XMLNode{ pChild.internal_object() };
     }
 
-    void XMLNode::appendAttribute( const utf8* pName, const utf8* pValue ) const
-    {
-        pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
-        if ( pNode.empty() || pName == nullptr )
-            return;
-        pugi::xml_attribute pAttr = pNode.append_attribute( pName );
-        pAttr.set_value( pValue != nullptr ? pValue : "" );
-    }
-
-    void XMLNode::appendAttribute( const utf8* pName, string_view value ) const
-    {
-        pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
-        if ( pNode.empty() || pName == nullptr )
-            return;
-        pugi::xml_attribute pAttr = pNode.append_attribute( pName );
-        if ( value.empty() )
-        {
-            pAttr.set_value( "" );
-        }
-        else
-        {
-            const string valueString( value );
-            pAttr.set_value( valueString.c_str() );
-        }
-    }
-
-    void XMLNode::appendAttribute( const utf8* pName, bool value ) const
-    {
-        appendAttribute( pName, value ? "1" : "0" );
-    }
-
     void XMLNode::setAttribute( const utf8* pName, const utf8* pValue ) const
     {
         pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
         if ( pNode.empty() || pName == nullptr )
             return;
+        // 쓰기는 코드의 철자로 한다 — 대소문자만 다른 옛 철자를 찾았으면 이름도 고쳐 쓴다(파일이 정본 철자로 돌아온다).
         pugi::xml_attribute pAttr = XMLDocumentInternal::findAttr( pNode, pName );
         if ( pAttr.empty() )
-        {
-            appendAttribute( pName, pValue );
-            return;
-        }
-        // 쓰기는 코드의 철자로 한다 — 대소문자만 다른 옛 철자를 찾았으면 이름도 고쳐 쓴다(파일이 정본 철자로 돌아온다).
-        if ( StringUtil::equals( pAttr.name(), pName ) == false )
+            pAttr = pNode.append_attribute( pName );
+        else if ( StringUtil::equals( pAttr.name(), pName ) == false )
             pAttr.set_name( pName );
         pAttr.set_value( pValue != nullptr ? pValue : "" );
     }
@@ -886,18 +843,6 @@ namespace sw
         if ( pNode.empty() || pName == nullptr )
             return;
         pNode.set_name( pName );
-    }
-
-    bool XMLNode::renameAttribute( const utf8* pOldName, const utf8* pNewName ) const
-    {
-        pugi::xml_node pNode    = XMLDocumentInternal::asNode( _pNode );
-        const bool     bNoNames = pOldName == nullptr || pNewName == nullptr;
-        if ( pNode.empty() || bNoNames )
-            return false;
-        pugi::xml_attribute pAttr = XMLDocumentInternal::findAttr( pNode, pOldName );
-        if ( pAttr.empty() )
-            return false;
-        return pAttr.set_name( pNewName );
     }
 
     void XMLNode::setValue( const utf8* pValue ) const
@@ -1015,9 +960,7 @@ namespace sw
         outStaged._listCookedByte.assign( pBytes, pBytes + bytes.size() );
         if ( XMLBinary::validate( string_view( reinterpret_cast<const utf8*>( outStaged._listCookedByte.data() ), outStaged._listCookedByte.size() ) ) )
             return true;
-        StringBuilder<constant::buffer::kMax256> error;
-        error.appendFormat( "%#: the cooked document is broken or of another version - cook the pack again", sourceName );
-        _lastError = LastError{ string( error.view() ) };
+        (void)setError( "%#: the cooked document is broken or of another version - cook the pack again", sourceName );
         SW_LOG_ERROR_ID( "Xml.CookedBroken", "%#", _lastError._message );
         return false;
     }
@@ -1037,12 +980,7 @@ namespace sw
         _lastError               = LastError{};
         const string_view source = sourceName.empty() ? string_view{ "<memory>" } : sourceName;
         if ( xmlText.empty() )
-        {
-            StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#: empty document", source );
-            _lastError = LastError{ string( error.view() ) };
-            return false;
-        }
+            return setError( "%#: empty document", source );
         // 새 문서에 읽고 다 읽었을 때만 바꿔 든다. 실패한 다시 읽기는 쓰던 문서와 그 노드 핸들을 그대로 둔다(언리얼 재가져오기가 실패하면 옛 에셋을 두는 꼴).
         unique_ptr<Impl> staged = make_unique<Impl>();
         if ( XMLBinary::isBinary( xmlText ) )
@@ -1055,9 +993,7 @@ namespace sw
         // 쿠킹본은 레코드라 글보다 커서 위에서 `XMLBinary::validate` 가 제 상한으로 본다.
         if ( ReadLimits::forDocument().allowsByteCount( xmlText.size() ) == false )
         {
-            StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#: 문서가 %# 바이트로 상한 %# 바이트를 넘는다", source, xmlText.size(), ReadLimits::kMaxDocumentByteCount );
-            _lastError = LastError{ string( error.view() ) };
+            (void)setError( "%#: 문서가 %# 바이트로 상한 %# 바이트를 넘는다", source, xmlText.size(), ReadLimits::kMaxDocumentByteCount );
             SW_LOG_ERROR_ID( "Xml.TooLarge", "%#", _lastError._message );
             return false;
         }
@@ -1075,35 +1011,24 @@ namespace sw
             uint32 line   = 0;
             uint32 column = 0;
             StringUtil::getLineAndColumn( xmlText, result.offset > 0 ? static_cast<size_t>( result.offset ) : 0, line, column );
-            StringBuilder<constant::buffer::kMax1024> message;
-            message.appendFormat( "%#:%#:%#: %#", source, line, column, result.description() );
-            _lastError = LastError{ message.c_str() };
+            (void)setError( "%#:%#:%#: %#", source, line, column, result.description() );
             SW_LOG_ERROR_ID( "Xml.ParseError", "XML parse error at %#", _lastError._message );
             return false;
         }
 
         if ( doc.first_child().empty() )
-        {
-            StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#: no element", source );
-            _lastError = LastError{ string( error.view() ) };
-            return false;
-        }
+            return setError( "%#: no element", source );
 
         const XMLDocumentInternal::ExceededLimit exceeded = XMLDocumentInternal::findExceededLimit( doc );
         if ( exceeded == XMLDocumentInternal::ExceededLimit::Depth )
         {
-            StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#: elements nest deeper than %#", source, ReadLimits::kMaxDocumentDepth );
-            _lastError = LastError{ string( error.view() ) };
+            (void)setError( "%#: elements nest deeper than %#", source, ReadLimits::kMaxDocumentDepth );
             SW_LOG_ERROR_ID( "Xml.TooDeep", "%#", _lastError._message );
             return false;
         }
         if ( exceeded == XMLDocumentInternal::ExceededLimit::NodeCount )
         {
-            StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#: 원소와 속성이 상한 %# 개를 넘는다", source, ReadLimits::kMaxDocumentNodeCount );
-            _lastError = LastError{ string( error.view() ) };
+            (void)setError( "%#: 원소와 속성이 상한 %# 개를 넘는다", source, ReadLimits::kMaxDocumentNodeCount );
             SW_LOG_ERROR_ID( "Xml.TooLarge", "%#", _lastError._message );
             return false;
         }
@@ -1117,17 +1042,15 @@ namespace sw
             uint32 line   = 0;
             uint32 column = 0;
             StringUtil::getLineAndColumn( xmlText, static_cast<size_t>( duplicateNode.offset_debug() > 0 ? duplicateNode.offset_debug() : 0 ), line, column );
-            StringBuilder<constant::buffer::kMax1024> message;
             if ( bAttribute && firstName == secondName )
             {
-                message.appendFormat( "%#:%#:%#: <%#> repeats the attribute '%#'", source, line, column, duplicateNode.name(), firstName );
+                (void)setError( "%#:%#:%#: <%#> repeats the attribute '%#'", source, line, column, duplicateNode.name(), firstName );
             }
             else
             {
-                message.appendFormat( "%#:%#:%#: <%#> has %# '%#' and '%#' that differ only in case (names ignore case, so both name one field)", source, line, column,
-                                      duplicateNode.name(), bAttribute ? "attributes" : "child elements", firstName, secondName );
+                (void)setError( "%#:%#:%#: <%#> has %# '%#' and '%#' that differ only in case (names ignore case, so both name one field)", source, line, column,
+                                duplicateNode.name(), bAttribute ? "attributes" : "child elements", firstName, secondName );
             }
-            _lastError = LastError{ message.c_str() };
             SW_LOG_ERROR_ID( "Xml.ParseError", "XML parse error at %#", _lastError._message );
             return false;
         }
@@ -1144,12 +1067,7 @@ namespace sw
         // 경로로 읽은 파일도 쿠킹 작업의 입력이다 — `FileUtil` 로 바로 읽으면 기록에서 빠진다(`AssetIO::readTextFile`).
         string text;
         if ( AssetIO::readTextFile( absPath, text ) == false )
-        {
-            StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#: cannot read the file (or it was read during cooking outside a cook job)", absPath.str() );
-            _lastError = LastError{ string( error.view() ) };
-            return false;
-        }
+            return setError( "%#: cannot read the file (or it was read during cooking outside a cook job)", absPath.str() );
         return parse( text, absPath.str() );
     }
 
@@ -1162,12 +1080,7 @@ namespace sw
     {
         string text;
         if ( AssetIO::readTextFile( absPath, text ) == false )
-        {
-            StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#: cannot read the file (or it was read during cooking outside a cook job)", absPath.str() );
-            _lastError = LastError{ string( error.view() ) };
-            return false;
-        }
+            return setError( "%#: cannot read the file (or it was read during cooking outside a cook job)", absPath.str() );
         if ( pOutBaseID != nullptr )
             *pOutBaseID = DataInheritance::findBasePath( text );
         return parseComposed( text, absPath.str(), context );
@@ -1182,10 +1095,7 @@ namespace sw
     {
         const string_view relativePath = assetID.view();
         if ( relativePath.empty() )
-        {
-            _lastError = LastError{ "empty path" };
-            return false;
-        }
+            return setError( "empty path" );
         string          text;
         AssetReadOrigin origin;
         if ( AssetIO::readTextAsset( assetID, text, &origin ) == false )
@@ -1224,12 +1134,7 @@ namespace sw
         string flatText;
         bool   bComposed = false;
         if ( AssetComposer::compose( xmlText, sourceName, context, flatText, bComposed ) == false )
-        {
-            StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#: its catalog inheritance could not be flattened (the log says why)", sourceName );
-            _lastError = LastError{ string( error.view() ) };
-            return false;
-        }
+            return setError( "%#: its catalog inheritance could not be flattened (the log says why)", sourceName );
         if ( parse( bComposed ? string_view( flatText ) : xmlText, sourceName ) == false )
             return false;
         if ( bComposed )
@@ -1246,13 +1151,9 @@ namespace sw
     {
         if ( offset.has_value() == false )
             return 0;
-        const size_t end  = MathUtil::min( *offset, text.size() );
-        uint32       line = 1;
-        for ( size_t index = 0; index < end; ++index )
-        {
-            if ( text[index] == '\n' )
-                ++line;
-        }
+        uint32 line   = 0;
+        uint32 column = 0;
+        StringUtil::getLineAndColumn( text, *offset, line, column );
         return line;
     }
 
@@ -1340,71 +1241,5 @@ namespace sw
             return false;
         }
         return AssetComposer::saveText( absPath, AssetSaveText::makeComplete( text ) );
-    }
-
-    string XMLDocument::unescapeString( string_view text )
-    {
-        StringBuilder<constant::buffer::kMax1024> out;
-        for ( size_t index = 0; index < text.size(); ++index )
-        {
-            if ( text[index] == '&' )
-            {
-                const string_view remaining = text.substr( index );
-                if ( StringUtil::startsWith( remaining, "&amp;" ) )
-                {
-                    out.append( '&' );
-                    index += 4;
-                }
-                else if ( StringUtil::startsWith( remaining, "&lt;" ) )
-                {
-                    out.append( '<' );
-                    index += 3;
-                }
-                else if ( StringUtil::startsWith( remaining, "&gt;" ) )
-                {
-                    out.append( '>' );
-                    index += 3;
-                }
-                else if ( StringUtil::startsWith( remaining, "&quot;" ) )
-                {
-                    out.append( '"' );
-                    index += 5;
-                }
-                else if ( StringUtil::startsWith( remaining, "&apos;" ) )
-                {
-                    out.append( '\'' );
-                    index += 5;
-                }
-                else if ( StringUtil::startsWith( remaining, "&#" ) && remaining.find( ';' ) != string_view::npos )
-                {
-                    // 문자 참조(`&#9;` · `&#x1F600;`) — 쓰는 쪽(`XMLWriter::appendEscaped`)이 속성 값의 탭 · 줄바꿈을 이렇게 쓴다.
-                    const size_t      end       = remaining.find( ';' );
-                    const bool        bHex      = remaining.size() > 2 && ( remaining[2] == 'x' || remaining[2] == 'X' );
-                    const string_view digits    = remaining.substr( bHex ? 3 : 2, end - ( bHex ? 3 : 2 ) );
-                    uint64            codepoint = 0;
-                    const bool        bParsed   = digits.empty() == false && StringUtil::parseUint64( digits, codepoint, bHex ? 16 : 10 );
-                    if ( bParsed && codepoint <= 0x10FFFF )
-                    {
-                        string encoded;
-                        StringUtil::appendUTF8( encoded, static_cast<uint32>( codepoint ) );
-                        out.append( encoded.c_str() );
-                        index += end;
-                    }
-                    else
-                    {
-                        out.append( text[index] );
-                    }
-                }
-                else
-                {
-                    out.append( text[index] );
-                }
-            }
-            else
-            {
-                out.append( text[index] );
-            }
-        }
-        return string{ out.view() };
     }
 } // namespace sw

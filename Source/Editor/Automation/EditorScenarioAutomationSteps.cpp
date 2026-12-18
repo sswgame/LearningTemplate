@@ -55,11 +55,10 @@ namespace sw::editor
         class EditorSelfTestStepSubsystem final : public EditorSubsystem
         {
         public:
-            static constexpr const utf8* kSubsystemName  = "EditorSelfTestStepSubsystem";
-            static constexpr int32       kSubsystemOrder = 9510; ///< 자체 테스트 세션(9500) 뒤
+            SW_SUBSYSTEM_NAME( "EditorSelfTestStepSubsystem" );
+            static constexpr int32 kSubsystemOrder = 9510; ///< 자체 테스트 세션(9500) 뒤
 
-            const AutomationStep* _pRequestedStep{ nullptr }; ///< 실행을 청한 단계(빌림 — 시나리오가 단계를 든다)
-            const utf8*           getSubsystemName() const override { return kSubsystemName; }
+            const AutomationStep* _pRequestedStep{ nullptr };                                  ///< 실행을 청한 단계(빌림 — 시나리오가 단계를 든다)
             void                  resetToFreshEditor() override { _pRequestedStep = nullptr; } // 앞 시나리오의 단계는 이미 사라졌다
         };
 

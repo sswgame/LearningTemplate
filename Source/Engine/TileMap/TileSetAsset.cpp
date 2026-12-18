@@ -94,7 +94,7 @@ namespace sw
             {
                 if ( visual._listFrameCell.size() == 1 )
                 {
-                    node.appendAttribute( "cell", visual._listFrameCell[0] );
+                    node.setAttribute( "cell", visual._listFrameCell[0] );
                     return;
                 }
                 StringBuilder<constant::buffer::kMax256> frames;
@@ -104,8 +104,8 @@ namespace sw
                         frames.append( ' ' );
                     frames.appendFormat( "%#", cell );
                 }
-                node.appendAttribute( "frames", frames.view() );
-                node.appendAttribute( "fps", visual._framesPerSecond );
+                node.setAttribute( "frames", frames.view() );
+                node.setAttribute( "fps", visual._framesPerSecond );
             }
 
             /** @brief 규칙 위반 하나를 그 자리(브러시 · 규칙) 경로와 함께 적습니다. */
@@ -356,29 +356,29 @@ namespace sw
         XMLDocument   doc;
         const XMLNode root = doc.appendRoot( "TileSet" );
         if ( _name.empty() == false )
-            root.appendAttribute( "name", string_view( _name ) );
-        root.appendAttribute( "atlas", string_view{ AssetIndex::makeIndexedReferenceText( _atlasPath ) } );
+            root.setAttribute( "name", string_view( _name ) );
+        root.setAttribute( "atlas", string_view{ AssetIndex::makeIndexedReferenceText( _atlasPath ) } );
         if ( _normalAtlasPath.empty() == false )
-            root.appendAttribute( "normalAtlas", string_view{ AssetIndex::makeIndexedReferenceText( _normalAtlasPath ) } );
-        root.appendAttribute( "columns", _columnCount );
-        root.appendAttribute( "rows", _rowCount );
-        root.appendAttribute( "tileSize", _tileSize );
+            root.setAttribute( "normalAtlas", string_view{ AssetIndex::makeIndexedReferenceText( _normalAtlasPath ) } );
+        root.setAttribute( "columns", _columnCount );
+        root.setAttribute( "rows", _rowCount );
+        root.setAttribute( "tileSize", _tileSize );
         for ( const TileBrush& brush : _listBrush )
         {
             // 규칙 타일인지는 규칙이 있는지다(`TileBrush::isRuleTile`) — 규칙이 하나도 없는 규칙 타일은 `validate` 가 내지 못하므로 그냥 타일로 쓴다.
             const XMLNode node = root.appendChild( brush.isRuleTile() ? "RuleTile" : "Tile" );
-            node.appendAttribute( "name", brush._name.view() );
+            node.setAttribute( "name", brush._name.view() );
             Internal::writeVisual( node, brush._defaultVisual );
             if ( brush._bSolid == SW_TRUE )
-                node.appendAttribute( "solid", "true" );
+                node.setAttribute( "solid", "true" );
             if ( brush._navCost != 1 )
-                node.appendAttribute( "navCost", static_cast<int32>( brush._navCost ) );
+                node.setAttribute( "navCost", static_cast<int32>( brush._navCost ) );
             if ( brush._bOutsideIsSame == SW_TRUE )
-                node.appendAttribute( "outside", "same" );
+                node.setAttribute( "outside", "same" );
             for ( const TileRule& rule : brush._listRule )
             {
                 const XMLNode ruleNode = node.appendChild( "Rule" );
-                ruleNode.appendAttribute( "pattern", string_view( Internal::makePattern( rule._arrNeighbor ) ) );
+                ruleNode.setAttribute( "pattern", string_view( Internal::makePattern( rule._arrNeighbor ) ) );
                 Internal::writeVisual( ruleNode, rule._visual );
             }
         }

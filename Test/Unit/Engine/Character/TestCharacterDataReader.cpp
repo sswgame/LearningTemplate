@@ -187,7 +187,7 @@ SW_TEST_CASE( CharacterDataReaderTest, StagedLoadKeepsValueOnError )
     const auto fnRead = []( StagedLoadTarget& staged, const XMLNode& root, CharacterDataReader& reader )
     {
         reader.readAttribute( root, "value", Requirement::Required, staged._value );
-        for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             reader.reportUnknownElement( child );
         }

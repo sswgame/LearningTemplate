@@ -299,37 +299,6 @@ namespace sw
         Memory::copy( indexDigest._arrByte, listIndexDigest.data(), kPackDigestSize );
         return PackIndexTrust{ provider, indexDigest };
     }
-
-    bool PackPatchManifest::orderChain( string_view installedBuild, string_view targetBuild, const vector<PackPatchManifest>& listManifest, vector<size_t>& outListOrder )
-    {
-        outListOrder.clear();
-        string currentBuild{ installedBuild };
-        while ( currentBuild != targetBuild )
-        {
-            if ( outListOrder.size() >= listManifest.size() )
-            {
-                SW_LOG_ERROR_ID( "PackPatch.PackPatchChainBuild2", "Pack patch chain from build '%#' loops before it reaches '%#'", installedBuild, targetBuild );
-                return false;
-            }
-            size_t nextIndex  = listManifest.size();
-            int32  startCount = 0;
-            for ( size_t manifestIndex = 0; manifestIndex < listManifest.size(); ++manifestIndex )
-            {
-                if ( listManifest[manifestIndex]._fromBuild != currentBuild )
-                    continue;
-                nextIndex = manifestIndex;
-                ++startCount;
-            }
-            if ( startCount != 1 )
-            {
-                SW_LOG_ERROR_ID( "PackPatch.PackPatchChainPatches", "Pack patch chain: %# patches start at build '%#' (need exactly one to reach '%#')", startCount, currentBuild, targetBuild );
-                return false;
-            }
-            outListOrder.push_back( nextIndex );
-            currentBuild = listManifest[nextIndex]._toBuild;
-        }
-        return true;
-    }
 } // namespace sw
 
 namespace sw

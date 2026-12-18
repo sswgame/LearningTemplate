@@ -201,7 +201,7 @@ namespace sw
             /** @brief `<warps>` 의 `<warp>` 를 읽습니다. 워프의 자리와 도착 자리는 필수다 — 빠진 좌표를 (0, 0) 으로 두지 않고 그 워프를 건너뛴 채 @p inoutValid 를 내린다. */
             static void readWarps( const XMLNode& warps, TileMapXMLData& data, bool& inoutValid, ValidationContext& context )
             {
-                for ( XMLNode warpNode = warps.findChild( "warp" ); warpNode; warpNode = warpNode.findNextSibling( "warp" ) )
+                for ( const XMLNode warpNode : warps.children( "warp" ) )
                 {
                     auto [params, bParamsRead] = XMLFields::readProperties<TileWarpParams>( warpNode, context );
                     if ( bParamsRead == false )
@@ -363,7 +363,7 @@ namespace sw
                     const bool                    bHasTile   = tileIndex < tileCount;
                     const XMLNode                 tileNode   = tiles.appendChild( "t" );
                     const TileMapXMLData::Visual& tileVisual = bHasTile ? data._listVisual[tileIndex] : defaultVisual;
-                    tileNode.appendAttribute( "h", static_cast<int32>( tileVisual._height ) );
+                    tileNode.setAttribute( "h", static_cast<int32>( tileVisual._height ) );
                     // 레이어는 테이블 순서로 적는다. 속성은 기본값과 다를 때만 적고, 본문 레이어는 맨 끝 본문이 된다.
                     const utf8* pTextFlag = nullptr;
                     for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
@@ -372,13 +372,13 @@ namespace sw
                         if ( info._pXMLAttribute == nullptr )
                             pTextFlag = value != 0 ? "1" : "0";
                         else if ( ( value != 0 ) != ( info._defaultValue != 0 ) || fieldWrite == AssetFieldWrite::WriteAll )
-                            tileNode.appendAttribute( info._pXMLAttribute, value != 0 ? 1 : 0 );
+                            tileNode.setAttribute( info._pXMLAttribute, value != 0 ? 1 : 0 );
                     }
                     if ( tileVisual._atlasID != 0 || fieldWrite == AssetFieldWrite::WriteAll )
-                        tileNode.appendAttribute( "atlas", static_cast<int32>( tileVisual._atlasID ) );
-                    tileNode.appendAttribute( "tr", static_cast<int32>( tileVisual._tintR ) );
-                    tileNode.appendAttribute( "tg", static_cast<int32>( tileVisual._tintG ) );
-                    tileNode.appendAttribute( "tb", static_cast<int32>( tileVisual._tintB ) );
+                        tileNode.setAttribute( "atlas", static_cast<int32>( tileVisual._atlasID ) );
+                    tileNode.setAttribute( "tr", static_cast<int32>( tileVisual._tintR ) );
+                    tileNode.setAttribute( "tg", static_cast<int32>( tileVisual._tintG ) );
+                    tileNode.setAttribute( "tb", static_cast<int32>( tileVisual._tintB ) );
                     if ( pTextFlag != nullptr )
                         tileNode.setValue( pTextFlag );
                 }

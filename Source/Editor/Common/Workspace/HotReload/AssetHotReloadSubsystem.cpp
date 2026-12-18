@@ -914,7 +914,7 @@ namespace sw::editor
         if ( route._pCacheKindName == nullptr )
             return ReloadResult::NotTracked;
 
-        // 에디터는 `EngineServices.h` 를 볼 수 없다(모듈 경계). 호스트가 넘겨준 서비스를 쓴다. 에셋 관리자가 없는 실행(헤드리스 도구)은 가진 캐시가 없다.
+        // 에디터는 `EngineSubsystems.h` 를 볼 수 없다(모듈 경계). 호스트가 넘겨준 서비스를 쓴다. 에셋 관리자가 없는 실행(헤드리스 도구)은 가진 캐시가 없다.
         AssetManager* pAssetManager = findSubsystem<AssetManager>();
         if ( pAssetManager == nullptr )
             return ReloadResult::NotTracked;

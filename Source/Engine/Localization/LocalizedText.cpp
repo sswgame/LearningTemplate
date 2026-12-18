@@ -146,26 +146,28 @@ namespace sw
 
     const utf8* LocalizedText::find( string_view fullKey, const utf8* pSourceText )
     {
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        const LocalizationSubsystem* const pLocalization = engine::findSubsystem<const LocalizationSubsystem>();
+        if ( pLocalization == nullptr )
             return pSourceText;
-        const LocalizationSubsystem& localization = engine::getSubsystem<LocalizationSubsystem>();
-        const utf8*                  pFound       = localization.findStringByText( fullKey );
+        const utf8* pFound = pLocalization->findStringByText( fullKey );
         if ( pFound != nullptr )
             return pFound;
-        localization.reportMissingKey( fullKey );
+        pLocalization->reportMissingKey( fullKey );
         return pSourceText;
     }
 
     string LocalizedText::format( string_view fullKey, const utf8* pSourceText, const TextArgumentList& arguments )
     {
-        const utf8* pPattern = find( fullKey, pSourceText );
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        const utf8* const                  pPattern      = find( fullKey, pSourceText );
+        const string_view                  pattern       = pPattern != nullptr ? string_view( pPattern ) : string_view{};
+        const LocalizationSubsystem* const pLocalization = engine::findSubsystem<const LocalizationSubsystem>();
+        if ( pLocalization == nullptr )
         {
             string text;
-            (void)TextFormatter::format( pPattern != nullptr ? string_view( pPattern ) : string_view{}, arguments, CultureInfo{}, text );
+            (void)TextFormatter::format( pattern, arguments, CultureInfo{}, text );
             return text;
         }
-        return engine::getSubsystem<LocalizationSubsystem>().formatText( pPattern != nullptr ? string_view( pPattern ) : string_view{}, arguments );
+        return pLocalization->formatText( pattern, arguments );
     }
 
     string LocalizedText::resolve( const LocalizationSubsystem* pLocalization, string_view text )
@@ -179,7 +181,7 @@ namespace sw
 
     string LocalizedText::resolveNow( string_view text )
     {
-        return resolve( engine::isEveryEngineSubsystemBound() ? &engine::getSubsystem<LocalizationSubsystem>() : nullptr, text );
+        return resolve( engine::findSubsystem<const LocalizationSubsystem>(), text );
     }
 
     string LocalizedText::makeEnumKey( string_view enumName, string_view enumeratorName )

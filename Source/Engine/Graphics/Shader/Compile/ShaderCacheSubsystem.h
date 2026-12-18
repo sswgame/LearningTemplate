@@ -99,8 +99,8 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킵니다). */
-        static constexpr const utf8* kSubsystemName      = "ShaderCacheSubsystem";
-        static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Shader;
+        SW_SUBSYSTEM_NAME( "ShaderCacheSubsystem" );
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Shader;
         ShaderCacheSubsystem();
         ~ShaderCacheSubsystem() override;
 
@@ -124,7 +124,6 @@ namespace sw
         SubsystemInitResult initializeSubsystem() override { return initialize() ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed; }
         void                shutdownSubsystem() override { shutdown(); }
 
-        const utf8*       getSubsystemName() const override { return kSubsystemName; }
         SubsystemHostMask getSubsystemHost() const override { return SubsystemHostMask::All; }
         /** @brief 에셋 매니저 뒤에 섭니다 — 바이트코드 공급자를 고르는 콘텐츠 정책을 그것이 정한다. */
         span<const utf8* const> getSubsystemDependencies() const override;

@@ -153,12 +153,11 @@ namespace sw
 
         // Subsystem
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "UIWidgetSkin";
-        SubsystemInitResult          initializeSubsystem() override;
-        void                         shutdownSubsystem() override;
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
-        span<const utf8* const>      getSubsystemDependencies() const override;
-        SubsystemHostMask            getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
+        SW_SUBSYSTEM_NAME( "UIWidgetSkin" );
+        SubsystemInitResult     initializeSubsystem() override;
+        void                    shutdownSubsystem() override;
+        span<const utf8* const> getSubsystemDependencies() const override;
+        SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
         /** @brief 지금 겉모습입니다. 서지 않았으면(시트를 읽지 못한 기동 · 클라이언트가 아닌 호스트) 멈춥니다. */
         const UIWidgetSkin& getSkin() const;

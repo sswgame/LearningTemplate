@@ -120,8 +120,6 @@ namespace sw
             { return ( owner.*pfnReadRoot )( root, context ); } );
         }
 
-        /** @brief 원소 이름 @p name 이 @p pElement 와 같은 이름인지(`XMLNode::isSameName` 과 같은 규칙) 답합니다. 원소 이름으로 갈라 읽을 때 씁니다. */
-        [[nodiscard]] static bool isElement( string_view name, const utf8* pElement ) { return hashed_string::matchesWrittenName( name, pElement ); }
         /** @brief `id` 속성을 반환합니다. 없거나 비면 "<원소> without an id - skipped" 를 @p context 에 경고로 적고 nullptr 를 반환합니다. */
         static const utf8* findRequiredID( const XMLNode& node, ValidationContext& context );
 
@@ -152,7 +150,7 @@ namespace sw
         {
             const string_view text = node.getAttributeText( pAttribute );
             if ( text.empty() )
-                return acceptMissingAttribute( node, pAttribute, requirement, context );
+                return node.acceptMissing( "attribute", pAttribute, requirement, context );
             int32  arrValue[Count] = {};
             size_t count           = 0;
             bool   bValid          = true;
@@ -230,6 +228,9 @@ namespace sw
             } );
         }
 
+        /** @brief 속성 글의 모양이 @p pShape 와 다르다고 `Xml.AttributeShapeMismatch` 를 적고 false 를 돌려줍니다. 손 읽기(성분 수가 열린 꼴)도 이 글로 알린다. */
+        [[nodiscard]] static bool reportShapeMismatch( const XMLNode& node, const utf8* pAttribute, string_view text, const utf8* pShape, ValidationContext& context );
+
     private:
         /** @brief 문서 읽기의 몸통을 템플릿 밖에 두려고 읽기 함수를 지운 꼴입니다(`ValidationContext` 는 .cpp 에서만 완전하다). */
         using DocumentReadFunction = bool ( * )( const void* pRead, const XMLDocument& document, const XMLNode& root, ValidationContext& context );
@@ -240,21 +241,13 @@ namespace sw
         }
         [[nodiscard]] static bool readAssetDocument( const AssetID& assetID, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead );
         [[nodiscard]] static bool readDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead );
-        /** @brief 없는 속성의 판정입니다. 선택이면 true, 필수면 `Xml.MissingRequired` 와 false 입니다. */
-        [[nodiscard]] static bool acceptMissingAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context );
-        /** @brief 속성 글의 모양이 @p pShape 와 다르다고 `Xml.AttributeShapeMismatch` 를 적고 false 를 돌려줍니다. */
-        [[nodiscard]] static bool reportShapeMismatch( const XMLNode& node, const utf8* pAttribute, string_view text, const utf8* pShape, ValidationContext& context );
     };
 
     // `readAttribute` 가 받는 형식이다(XMLReadUtil.cpp 가 인스턴스화한다).
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<int32>( const XMLNode&, const utf8*, Requirement, ValidationContext&, int32& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<uint32>( const XMLNode&, const utf8*, Requirement, ValidationContext&, uint32& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float32>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float32& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<bool>( const XMLNode&, const utf8*, Requirement, ValidationContext&, bool& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float2>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float2& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float3>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float3& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float4>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float4& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<quaternion>( const XMLNode&, const utf8*, Requirement, ValidationContext&, quaternion& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<hashed_string>( const XMLNode&, const utf8*, Requirement, ValidationContext&, hashed_string& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, Requirement, ValidationContext&, vector<hashed_string>& );
+    /** @brief `XMLReadUtil::readAttribute` 가 받는 값 형식 목록입니다. extern 선언과 XMLReadUtil.cpp 의 명시적 인스턴스화가 이 한 목록을 펼친다. */
+#define SW_XML_READ_ATTRIBUTE_TYPE_LIST( X ) X( int32 ) X( uint32 ) X( float32 ) X( bool ) X( float2 ) X( float3 ) X( float4 ) X( quaternion ) X( hashed_string ) X( vector<hashed_string> )
+#define SW_XML_EXTERN_READ_ATTRIBUTE( Type ) \
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<Type>( const XMLNode&, const utf8*, Requirement, ValidationContext&, Type& );
+    SW_XML_READ_ATTRIBUTE_TYPE_LIST( SW_XML_EXTERN_READ_ATTRIBUTE )
+#undef SW_XML_EXTERN_READ_ATTRIBUTE
 } // namespace sw

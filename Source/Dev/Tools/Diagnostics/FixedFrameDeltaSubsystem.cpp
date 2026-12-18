@@ -54,7 +54,7 @@ namespace sw
         }
 
     public:
-        static constexpr const utf8* kSubsystemName = "FixedFrameDeltaSubsystem";
+        SW_SUBSYSTEM_NAME( "FixedFrameDeltaSubsystem" );
 
         SubsystemInitResult initializeSubsystem() override
         {
@@ -71,8 +71,6 @@ namespace sw
         }
 
         void shutdownSubsystem() override { _variableSubscription.reset(); }
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
     private:
         Subscription _variableSubscription; ///< 변경 콜백의 구독(변수가 먼저 사라져도 무효가 될 뿐이다)

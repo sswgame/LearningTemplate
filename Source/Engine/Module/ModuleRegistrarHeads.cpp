@@ -35,8 +35,6 @@ namespace sw
 {
     namespace
     {
-        using ModuleHeadRecord = ModuleRegistrationHostSubsystem::HeadRecord;
-
         /**
          * @brief 모듈마다의 등록 상태를 가진 서브시스템입니다(엔진 서비스 범위). 모듈 등록 · 해제는 엔진 서비스가 선 동안에만 일어난다(아래가 서비스를 부른다).
          * @details 없으면 엔진을 세우지 않은 실행의 잘못이라 모든 구성에서 멈춘다 — 예전에는 소유자 없는 엔진 수명 맵 둘이 이 상태를 들었다.
@@ -52,9 +50,26 @@ namespace sw
             static void publish( ModulePhase phase, string_view moduleName ) { getRegistrationHost().publishModulePhase( issueKey(), phase, moduleName ); }
         };
 
-        unordered_map<string, ModuleHeadRecord>& getModuleHeadCache()
+        /** @brief 모듈 이미지가 오르거나 내린 뒤 빌드 id 를 다시 적게 합니다. 크래시 처리기는 코어 범위라 바로 부르고, 기동 단계의 받는 쪽은 구독한다. */
+        void publishImagesChanged( string_view moduleName )
         {
-            return getRegistrationHost().getHeadCache();
+            CrashHandlerSubsystem* const pCrashHandler = engine::findSubsystem<CrashHandlerSubsystem>();
+            if ( pCrashHandler != nullptr )
+                pCrashHandler->refreshBuildID();
+            ModulePhasePublisher::publish( ModulePhase::ImagesChanged, moduleName );
+        }
+
+        /** @brief 로드된 씬마다 오브젝트 매니저가 있으면 @p function( 매니저 ) 를 부릅니다. */
+        template <typename TFunction>
+        void forEachSceneObjectManager( TFunction&& function )
+        {
+            vector<Scene*> listScene;
+            engine::getSubsystem<SceneSubsystem>().collectAllScenes( listScene );
+            for ( Scene* const pScene : listScene )
+            {
+                if ( pScene->getObjectManager() != nullptr )
+                    function( *pScene->getObjectManager() );
+            }
         }
 
         /** @brief @p pHead 의 등록자 가운데 @p stage 차례인 것을 만든 순서(정적 초기화 순서)로 붙이고 @p moduleName 아래 기록합니다. */
@@ -195,35 +210,16 @@ namespace sw
         static bool registerTypesFromHeads( string_view moduleName, const ModuleRegistrarHeads& heads, SceneSync sceneSync )
         {
             const ScopedMemoryTag memoryScope{ TypeRegistry::kSubsystemMemoryTag };
-            TypeRegistrar*        pTypeHead = heads._pType;
-            EnumRegistrar*        pEnumHead = heads._pEnum;
             // 모듈 이미지의 정적 등록 줄이 가장 먼저 붙는다. 타입 등록이 그 표(편집기 메타데이터)를 읽고, 서브시스템 초기화도 읽을 수 있다. 떼기는 타입을 걷은 뒤다.
             if ( heads._pObject != nullptr )
                 attachModuleObjects( moduleName, heads._pObject, ModuleObjectAttachStage::BeforeTypes );
             // 전역 변수는 새로 뗀 것만 올린다(아래 캐시에 넣지 않는다) — 각자 찍힌 모듈 이름으로. 모듈이 자기 변수를 읽기 전에 커맨드라인 보류값이 여기서 적용된다.
             if ( heads._pVariable != nullptr )
                 getSubsystem<GlobalVariableManager>().registerPendingVariables( heads._pVariable );
-            // 캐시와 인자를 합치는 유일한 자리다. 새로 받은 머리가 있으면 캐시를 갱신하고,
-            // 없으면 캐시에 남아 있던 것을 쓴다(리로드로 같은 모듈이 다시 올 때의 경로다).
-            auto&        cache           = getModuleHeadCache();
-            const string ownedModuleName = string{ moduleName };
-            const auto   it              = cache.find( ownedModuleName );
-            if ( it != cache.end() )
-            {
-                if ( pTypeHead != nullptr )
-                    it->second._pTypeHead = pTypeHead;
-                else
-                    pTypeHead = it->second._pTypeHead;
-
-                if ( pEnumHead != nullptr )
-                    it->second._pEnumHead = pEnumHead;
-                else
-                    pEnumHead = it->second._pEnumHead;
-            }
-            else if ( pTypeHead != nullptr || pEnumHead != nullptr )
-            {
-                cache[ownedModuleName] = ModuleHeadRecord{ pTypeHead, pEnumHead };
-            }
+            // 리로드로 같은 모듈이 다시 오면 머리가 비어 온다 — 캐시에 남은 것을 쓴다.
+            const ModuleRegistrationHostSubsystem::HeadRecord merged    = getRegistrationHost().mergeHeads( moduleName, { heads._pType, heads._pEnum } );
+            TypeRegistrar* const                              pTypeHead = merged._pTypeHead;
+            EnumRegistrar* const                              pEnumHead = merged._pEnumHead;
 
             // 컴포넌트 생성 함수는 타입과 함께 오른다(`TypeInfo::_addComponent`) — 씬마다 팩토리 표를 다시 채울 일이 없다.
             // 등록은 바뀐 타입과 그 자손의 상속 캐시를 비우고 다시 짓는다 — 워커가 짓는 씬 로드가 그 캐시를 읽는 중이면 경합이다. 먼저 끝나기를 기다린다.
@@ -259,25 +255,15 @@ namespace sw
                 attachModuleObjects( moduleName, heads._pObject, ModuleObjectAttachStage::AfterSubsystems );
             // 타입 · 서브시스템 · 등록 줄이 다 올랐다. 모듈 타입을 훑어 짓는 쪽(반사 개발 명령 · 감시 값 색인)이 이 모듈 몫을 더한다. 내릴 때의 `ModulePhase::Unloading` 과 짝이다.
             ModulePhasePublisher::publish( ModulePhase::TypesRegistered, moduleName );
-            // 크래시 문맥 · 텔레메트리의 빌드 id 가 이 모듈 이미지까지 접어 리플레이 머리와 같은 값이 된다. 크래시 처리기는 코어 범위(기동 단계 바깥)라
-            // 바로 부르고, 기동 단계의 받는 쪽은 구독한다 — 이 길은 Reflection 초기화 안에서도 돌아 같은 범위를 찾으면 선언하지 않은 의존이다.
-            CrashHandlerSubsystem* const pCrashHandler = findSubsystem<CrashHandlerSubsystem>();
-            if ( pCrashHandler != nullptr )
-                pCrashHandler->refreshBuildID();
-            ModulePhasePublisher::publish( ModulePhase::ImagesChanged, moduleName );
+            // 크래시 문맥 · 텔레메트리의 빌드 id 가 이 모듈 이미지까지 접어 리플레이 머리와 같은 값이 된다. 이 길은 Reflection 초기화 안에서도 돌아
+            // 기동 단계의 받는 쪽을 찾으면 선언하지 않은 의존이라 알리기만 한다.
+            publishImagesChanged( moduleName );
 
             if ( sceneSync == SceneSync::None )
                 return true;
-            vector<Scene*> listScene;
-            getSubsystem<SceneSubsystem>().collectAllScenes( listScene );
-            for ( Scene* const pScene : listScene )
-            {
-                if ( pScene->getObjectManager() != nullptr )
-                {
-                    // 다시 등록된 타입은 새 TypeInfo 지만 포인터를 든 쪽은 세대(`TypeLookupCache`)로 다시 찾는다 — 다시 묶을 것은 없고 틱 항목만 다시 짓게 한다.
-                    pScene->getObjectManager()->markTickStagesDirty();
-                }
-            }
+            // 다시 등록된 타입은 새 TypeInfo 지만 포인터를 든 쪽은 세대(`TypeLookupCache`)로 다시 찾는다 — 다시 묶을 것은 없고 틱 항목만 다시 짓게 한다.
+            forEachSceneObjectManager( []( GameObjectManager& manager )
+            { manager.markTickStagesDirty(); } );
             return true;
         }
 
@@ -298,7 +284,7 @@ namespace sw
 
         void unregisterModuleTypes( string_view moduleName )
         {
-            getModuleHeadCache().erase( string{ moduleName } );
+            getRegistrationHost().removeHeads( moduleName );
             // 모듈 타입의 인스턴스를 든 쪽(UI 화면 · 어빌리티 · 편집기)이 타입의 모듈 이름으로 자기 것을 놓는다 — 타입과 코드가 아직 있을 때다.
             ModulePhasePublisher::publish( ModulePhase::Unloading, moduleName );
             // 그다음 모듈의 등록 줄을 뗀다 — 레지스트리가 그 줄로 만든 인스턴스(패널 · 명령 …)를 이 안에서 거둔다.
@@ -307,15 +293,9 @@ namespace sw
             // 씬은 엔진이 소유해 모듈보다 오래 산다. 이 모듈 타입의 인스턴스가 남아 있으면 vtable 이 사라진 객체가 된다.
             // 타입(생성 함수 포함)을 걷기 전에 인스턴스부터 지운다(소멸자가 아직 있는 동안).
             // 미리보기 씬(열린 프리팹 · 캐릭터 창)도 같다 — 창은 자기 상태를 위 알림에서 맡아 두고 새 이미지로 되돌린다(`EditorPreviewPanel`).
-            vector<Scene*> listScene;
-            getSubsystem<SceneSubsystem>().collectAllScenes( listScene );
-            for ( Scene* const pScene : listScene )
-            {
-                if ( pScene->getObjectManager() == nullptr )
-                    continue;
-                // 남의 모듈 타입 객체를 든 컴포넌트(어빌리티 · 세트)는 위 알림(`ModulePhase::Unloading`)에서 이미 놓았다. 이제 그 모듈 타입의 컴포넌트를 지운다.
-                pScene->getObjectManager()->destroyComponentsOfModule( moduleName );
-            }
+            // 남의 모듈 타입 객체를 든 컴포넌트(어빌리티 · 세트)는 위 알림(`ModulePhase::Unloading`)에서 이미 놓았다. 이제 그 모듈 타입의 컴포넌트를 지운다.
+            forEachSceneObjectManager( [moduleName]( GameObjectManager& manager )
+            { manager.destroyComponentsOfModule( moduleName ); } );
             // 모듈 서브시스템은 그것을 빌려 쓰는 인스턴스(컴포넌트 · 등록 줄)가 모두 놓은 뒤, 타입과 코드가 아직 있을 때 걷는다.
             getRegistrationHost().unmountModule( moduleName );
             // 기본 설정 값은 읽는 쪽(컴포넌트 · 서브시스템)이 모두 내려간 뒤, 소멸 코드가 든 이미지가 아직 있을 때 놓는다.
@@ -326,10 +306,7 @@ namespace sw
             getSubsystem<GlobalVariableManager>().unregisterVariablesByModule( moduleName );
             // 정적 등록 줄은 마지막에 뗀다 — 위에서 지운 컴포넌트 · 서브시스템의 소멸이 그 표를 읽을 수 있다. 옛 이미지는 언로드를 미뤄도 여기서 표를 비운다.
             detachModuleObjects( moduleName, ModuleObjectAttachStage::BeforeTypes );
-            CrashHandlerSubsystem* const pCrashHandler = findSubsystem<CrashHandlerSubsystem>();
-            if ( pCrashHandler != nullptr )
-                pCrashHandler->refreshBuildID();
-            ModulePhasePublisher::publish( ModulePhase::ImagesChanged, moduleName );
+            publishImagesChanged( moduleName );
         }
     } // namespace engine
 } // namespace sw

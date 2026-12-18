@@ -43,12 +43,10 @@ namespace sw
     class SW_GAME_API GameFeatureSubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Game;
-        static constexpr const utf8* kSubsystemName      = "GameFeatureSubsystem";
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Game;
+        SW_SUBSYSTEM_NAME( "GameFeatureSubsystem" );
 
         GameFeatureSubsystem();
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 게임 기능을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 구독이 풀리면 뺀다. 이름 · 켜기 함수가 비었거나 같은 이름이 이미 있으면 알리고 빈 구독입니다. */
         [[nodiscard]] Subscription subscribeEntry( const GameFeatureRegistration* pRegistration );

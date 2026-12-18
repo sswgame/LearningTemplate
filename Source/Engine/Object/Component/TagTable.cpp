@@ -8,6 +8,7 @@
 
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Object/Component/DeclarationTableSubsystem.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -44,7 +45,7 @@ namespace sw
     void TagTable::readChildren( const XMLNode& node, uint32 parentIndex, ValidationContext& context )
     {
         const size_t firstSibling = _listRow.size();
-        for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : node.children() )
         {
             if ( child.isNamed( "Tag" ) == false )
             {
@@ -96,5 +97,5 @@ namespace sw
     }
 
     /** @brief 태그 표 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( TagTable, AssetTypeDef::makePackData( "tags", AssetTypeLoader::of<TagTable>() ) );
+    SW_ASSET_TYPE( TagTable, AssetTypeDef::makePackData( DeclarationTableSubsystem::kTagTableFile._pKind, AssetTypeLoader::of<TagTable>() ) );
 } // namespace sw

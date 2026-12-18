@@ -159,14 +159,12 @@ namespace sw
             _table.clear();
             getCacheStats().recordClear();
         }
-        /** @brief 쥔 값이면 합성 문맥이 바뀐 파일을 다시 읽어 제자리에서 바꿉니다(`AssetCacheSource::File`). 바꿨으면 true 입니다. */
+        /** @brief 쥔 값이면 합성 문맥이 바뀐 파일을 다시 읽어 제자리에서 바꿉니다(`AssetCacheSource::File`, 본문은 핫 리로드 `reload` 하나). 바꿨으면 true 입니다. */
         bool reloadComposed( string_view relativePath ) override
         {
             if constexpr ( kSource == AssetCacheSource::File )
             {
-                const AssetID               assetID{ relativePath };
-                const shared_ptr<ValueType> live = findLive( assetID );
-                return live != nullptr && live->reloadFromAsset( assetID );
+                return reload( AssetID{ relativePath } ) == ReloadResult::Reloaded;
             }
             else
             {

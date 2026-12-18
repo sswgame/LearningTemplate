@@ -44,7 +44,7 @@ namespace sw::editor
             /** @brief @p list 에 `name` 이 @p name 인 줄이 있으면 true 입니다. */
             static bool hasNamedItem( const XMLNode& list, const hashed_string& name )
             {
-                for ( XMLNode item = list.findChild(); item.isValid(); item = item.findNextSibling() )
+                for ( const XMLNode item : list.children() )
                 {
                     if ( hashed_string( string_view{ item.getAttributeText( "name" ) } ) == name )
                         return true;
@@ -83,7 +83,7 @@ namespace sw::editor
             const bool bOverride = bVariant && RigFileRewriteInternal::hasNamedItem( targets, params._name ) == false; // 물려받은 값을 덮으므로 모든 칸을 적는다
             if ( bOverride )
                 targets.appendChild( "item" ).setAttribute( "name", params._name.view() ); // 물려받은 대상을 고친다 — 덮어쓰기 줄
-            for ( XMLNode target = targets.findChild(); target.isValid(); target = target.findNextSibling() )
+            for ( const XMLNode target : targets.children() )
             {
                 const bool bNamed = hashed_string( string_view{ target.getAttributeText( "name" ) } ) == params._name;
                 if ( bNamed == false )
@@ -112,7 +112,7 @@ namespace sw::editor
             const bool bOverride = bVariant && RigFileRewriteInternal::hasNamedItem( nodes, params._name ) == false; // 물려받은 값을 덮으므로 모든 칸을 적는다
             if ( bOverride )
                 nodes.appendChild( "item" ).setAttribute( "name", params._name.view() ); // 물려받은 노드를 고친다 — 덮어쓰기 줄
-            for ( XMLNode node = nodes.findChild(); node.isValid(); node = node.findNextSibling() )
+            for ( const XMLNode node : nodes.children() )
             {
                 const bool bNamed = hashed_string( string_view{ node.getAttributeText( "name" ) } ) == params._name;
                 if ( bNamed == false )

@@ -113,6 +113,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( CameraComponent );
 
         static constexpr float32 kDefaultFOVY        = 0.70f;
         static constexpr float32 kDefaultNearZ       = 0.1f;
@@ -179,8 +180,8 @@ namespace sw
         /** @brief 우선순위를 반환합니다. */
         int32 getPriority() const { return _priority; }
 
-        /** @brief 월드 공간 타깃을 바라봅니다(로컬 회전을 갱신합니다). */
-        void lookAt( const float3& target, const float3& up = float3( 0.0f, 1.0f, 0.0f ) );
+        /** @brief 월드 공간 타깃을 바라봅니다(로컬 회전을 갱신합니다). 굴림은 0 이라 위 방향은 늘 월드 +Y 쪽입니다(바로 위 · 아래를 보면 요가 0 이다). */
+        void lookAt( const float3& target );
 
         /** @brief 뷰 행렬을 반환합니다. */
         float4x4 getViewMatrix() const;
@@ -303,6 +304,5 @@ namespace sw
         uint32 _cutSequence; ///< `markCut` 을 부를 때마다 오르는 차례입니다(0 은 컷 없음)
         PROPERTY( Transient )
         EnumArray<CameraCutReader, uint32> _arrCutSeenSequence; ///< 읽는 쪽마다 마지막으로 본 차례입니다
-        Subscription                       _cameraRegistration; ///< 카메라 레지스트리 등록 구독입니다(`onRegister` 가 받고 `onUnregister` 가 놓는다)
     };
 } // namespace sw

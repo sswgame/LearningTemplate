@@ -44,7 +44,6 @@ namespace sw
         , _cutFrame{ 0 }
         , _cutSequence{ 0 }
         , _arrCutSeenSequence{}
-        , _cameraRegistration{}
     {
     }
 
@@ -103,7 +102,7 @@ namespace sw
     void CameraComponent::onRegister( GameObjectManager& manager )
     {
         SceneComponent::onRegister( manager );
-        _cameraRegistration = manager.getCameraRegistry().add( this );
+        manager.getCameraRegistry().recordChanged(); // 목록에는 타입별 레지스트리가 이미 올렸다(`Component::dispatchRegister`)
         declareRenderTexture();
     }
 
@@ -165,7 +164,7 @@ namespace sw
 
     void CameraComponent::onUnregister( GameObjectManager& manager )
     {
-        _cameraRegistration.reset();
+        manager.getCameraRegistry().recordCameraRemoved( this );
         SceneComponent::onUnregister( manager );
     }
 
@@ -174,7 +173,7 @@ namespace sw
         Component::foldStateHash( inoutBuilder ); // 트랜스폼(`SceneComponent::foldStateHash`)은 건너뛴다 — 헤더 주석
     }
 
-    void CameraComponent::lookAt( const float3& target, const float3& up )
+    void CameraComponent::lookAt( const float3& target )
     {
         const float4x4 world    = getWorldMatrix();
         const float3   eye      = world.getTranslation();
@@ -186,7 +185,6 @@ namespace sw
 
         const float32 yaw   = MathUtil::atan2( forward._x, forward._z );
         const float32 pitch = -MathUtil::asin( MathUtil::clamp( forward._y, -1.0f, 1.0f ) );
-        (void)up;
         // 요 · 피치는 월드 방향이다 — 월드 행렬로 만들어 부모 기준으로 분해해 적는다(`setWorldTransform`). 그대로 로컬 회전에 넣으면
         // 돌아간 부모(플레이어에 붙인 카메라 · 회전한 리그) 아래에서 부모의 회전만큼 엉뚱한 곳을 본다.
         float3     worldScale{};

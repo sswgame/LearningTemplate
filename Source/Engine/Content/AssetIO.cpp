@@ -260,29 +260,15 @@ namespace sw
 
     bool AssetIO::hasAsset( const AssetID& id )
     {
-        // 찾는 규칙은 읽기(`readAssetCommon`)와 같다 — 경로 교체, OS 경로는 오류, 붙인 디스크 도메인은 디스크만, 나머지는 낱개 파일(허용될 때) · 팩.
-        if ( id.view().empty() || shouldRejectOSPath( id.view() ) )
-            return false;
-        string            remappedPath;
-        const string_view relativePath    = remapForRead( id.view(), remappedPath );
-        const bool        bUnreadableHere = engine::getSubsystem<AssetPaths>().isExcludedForHost( relativePath ) || PathText::hasParentComponent( relativePath );
-        if ( bUnreadableHere )
-            return false;
-
-        const PackManager* pPackManager = findPackManager();
-        const bool         bDiskDomain  = engine::getSubsystem<AssetPaths>().isMountedDiskDomainID( relativePath );
-        if ( isLooseFileAllowed( pPackManager ) || bDiskDomain )
-        {
-            // 읽기와 같은 판정이다(R7) - 읽기는 파일만 읽으므로 폴더는 "있음" 이 아니다(예전에는 `exists` 라 폴더에도 true 였다).
-            const optional<DiskPath> absPath = engine::getSubsystem<AssetPaths>().findLooseFile( relativePath );
-            if ( absPath.has_value() && IContentFileSource::getCurrent().isFile( *absPath ) )
-                return true;
-        }
-        const bool bInPack = bDiskDomain == false && pPackManager != nullptr && pPackManager->hasFile( PathText::normalizePath( relativePath ).str() );
+        // 찾는 규칙은 읽기와 같은 한 곳(`readAssetCommon`)이다. 낱개 파일은 찾았으면 있음(파일만, 폴더는 아니다), 팩은 항목이 있으면 있음이다.
+        const bool bFound = readAssetCommon(
+            id.view(), nullptr, []( const DiskPath& )
+        { return true; }, []( const PackManager& packManager, string_view key, AssetReadOrigin* )
+        { return packManager.hasFile( key ); } );
         // "없음" 도 쿠킹의 입력이다(못 찾은 읽기와 같다) — 층 파일처럼 있을 때만 읽는 에셋이 나중에 생기면 다시 구워야 한다. 있으면 뒤따르는 읽기가 내용을 기록한다.
-        if ( bInPack == false )
+        if ( bFound == false )
             CookJob::recordMissingRead( id );
-        return bInPack;
+        return bFound;
     }
 
     AssetFolderListing AssetIO::collectAssets( const AssetID& folderID, string_view extension, vector<AssetID>& outListID )

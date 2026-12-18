@@ -86,7 +86,7 @@ namespace sw::editor
                 {
                     ++keyCount;
                 }
-                for ( XMLNode child = element.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : element.children() )
                 {
                     ++keyCount;
                 }
@@ -282,7 +282,7 @@ namespace sw::editor
         if ( isElementMode() == false )
             return ConfigSubsystem::readConfigJSON( pInstance, *_pType, fileText, _path.c_str() ) ? ReadResult::Read : ReadResult::Invalid;
         XMLDocument document;
-        if ( document.parse( fileText, _path.str() ) == false || document.getRoot().isValid() == false )
+        if ( document.parse( fileText, _path.str() ) == false )
         {
             SW_LOG_ERROR_ID( "ProjectSettings.ProjectSettingsNotXML", "Project settings: %# is not XML - %#", _path.c_str(), document.getLastError().c_str() );
             return ReadResult::Invalid;
@@ -412,7 +412,7 @@ namespace sw::editor
         if ( isElementMode() )
         {
             XMLDocument document; // 차이 글은 파일이 아니라 그 요소 하나다
-            const bool  bElementRead = document.parse( differenceText, _path.str() ) && document.getRoot().isValid() &&
+            const bool  bElementRead = document.parse( differenceText, _path.str() ) &&
                                       ConfigSubsystem::readConfigXMLElement( fresh.get(), *_pType, document.getRoot(), _path.c_str() );
             if ( bElementRead == false )
                 return false;
@@ -473,9 +473,9 @@ namespace sw::editor
             const utf8* pDefaultValue = defaultRoot.isValid() ? defaultRoot.findAttribute( attr.getName() ) : nullptr;
             if ( pDefaultValue != nullptr && StringUtil::equals( pDefaultValue, attr.getValue() ) )
                 continue;
-            element.appendAttribute( attr.getName(), attr.getValue() );
+            element.setAttribute( attr.getName(), attr.getValue() );
         }
-        for ( XMLNode child = currentRoot.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : currentRoot.children() )
         {
             const XMLNode defaultChild = defaultRoot.isValid() ? defaultRoot.findChild( child.getName() ) : XMLNode{};
             if ( defaultChild.isValid() && defaultChild.toString() == child.toString() )
@@ -494,7 +494,7 @@ namespace sw::editor
         if ( isElementMode() )
         {
             XMLDocument element;
-            if ( element.parse( text ) == false || element.getRoot().isValid() == false )
+            if ( element.parse( text ) == false )
                 return 0;
             return ProjectSettingsDocumentInternal::countElementKeys( element.getRoot() );
         }

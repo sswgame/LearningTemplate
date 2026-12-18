@@ -19,14 +19,9 @@ namespace sw
 {
     AssetStreamingQueueSubsystem::AssetStreamingQueueSubsystem()
         : _mutex{}
-        , _mapAssetResult{}
-        , _uniqueActiveRequest{}
-        , _uniqueActiveDataRequest{}
-        , _mapInFlightCallback{}
-        , _mapInFlightDataCallback{}
+        , _mapPath{}
         , _requestIDAllocator{}
-        , _mapRequestGeneration{}
-        , _mapInFlightIO{}
+        , _lastGeneration{ 0 }
         , _listDetachedIO{}
         , _completedMutex{}
         , _listCompleted{}
@@ -77,9 +72,10 @@ namespace sw
         vector<AsyncReadHandle> listIO;
         {
             ScopedLock<mutex> lock{ _mutex };
-            for ( auto& [path, handle] : _mapInFlightIO )
+            for ( auto& [path, state] : _mapPath )
             {
-                listIO.push_back( handle );
+                if ( state._io.isValid() )
+                    listIO.push_back( state._io );
             }
             listIO.insert( listIO.end(), _listDetachedIO.begin(), _listDetachedIO.end() );
         }
@@ -96,60 +92,19 @@ namespace sw
 
         {
             ScopedLock<mutex> lock{ _mutex };
-            _uniqueActiveRequest.clear();
-            _uniqueActiveDataRequest.clear();
-            _mapInFlightCallback.clear();
-            _mapInFlightDataCallback.clear();
-            _mapRequestGeneration.clear();
-            _mapInFlightIO.clear();
+            // 끝난 결과는 남긴다(`isLoaded`). 진행 상태만 비운다 — 세대를 올려 아직 오지 않은 완료를 버린다.
+            for ( auto& [path, state] : _mapPath )
+            {
+                state._bActive = false;
+                state._listCallback.clear();
+                state._io         = AsyncReadHandle{};
+                state._generation = ++_lastGeneration;
+            }
             _listDetachedIO.clear();
             _bInitialized = SW_FALSE;
         }
         ScopedLock<mutex> completedLock{ _completedMutex };
         _listCompleted.clear();
-    }
-
-    StreamingRequest AssetStreamingQueueSubsystem::requestAsset( string_view assetPath, Priority priority, const OnStreamingCompleteDelegate& onComplete )
-    {
-        if ( assetPath.empty() )
-            return StreamingRequest{};
-
-        const string pathString = string( assetPath );
-
-        // 성공한 것만 여기서 끝낸다. 실패는 기록돼 있어도 아래로 흘려보내 다시 요청한다
-        // (아직 쿠킹하지 않은 셰이더, 늦게 마운트되는 팩 — 한 번 실패한 경로가 영영 실패가 되지 않게).
-        // 콜백은 락 밖에서 부른다(비동기 완료 `update` 와 같다). 락을 쥔 채 부르면 콜백이 이 큐에 다시 물을 때(`isLoaded` ·
-        // `requestAsset`) 같은 뮤텍스에 재진입해 스레드가 스스로 멈춘다.
-        bool             bAlreadyLoaded{ false };
-        StreamingRequest request{ pathString, 0 };
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        itResult = _mapAssetResult.find( pathString );
-            bAlreadyLoaded             = ( itResult != _mapAssetResult.end() && itResult->second );
-            request._requestID         = _requestIDAllocator.allocate();
-        }
-        if ( bAlreadyLoaded )
-        {
-            if ( onComplete.isBound() )
-                onComplete( pathString, true );
-            return request;
-        }
-
-        const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
-
-        if ( _uniqueActiveRequest.find( pathString ) != _uniqueActiveRequest.end() )
-        {
-            _mapInFlightCallback[pathString].push_back( RequestCallback{ request._requestID, onComplete } );
-            return request;
-        }
-
-        _uniqueActiveRequest.insert( pathString );
-        const uint64 generation = ++_mapRequestGeneration[pathString];
-        _mapInFlightCallback[pathString].push_back( RequestCallback{ request._requestID, onComplete } );
-
-        startRequestLocked( pathString, generation, false, priority );
-        return request;
     }
 
     StreamingRequest AssetStreamingQueueSubsystem::requestAssetData( string_view assetPath, Priority priority, const OnStreamingDataCompleteDelegate& onComplete )
@@ -166,27 +121,19 @@ namespace sw
             ScopedLock<mutex>       lock{ _mutex };
             request._requestID = _requestIDAllocator.allocate();
 
-            // 바이트를 읽는 요청에만 편승한다. 존재 확인 태스크(`requestAsset`)는 파일을 읽지
-            // 않으므로, 거기 붙으면 `bSuccess = true` 에 빈 버퍼를 받는다. 그때는 세대를 올려
-            // 그 태스크의 완료를 버리고 데이터 읽기를 새로 건다. `processAssetTask` 는 세대가
-            // 어긋나면 콜백 표에 손대기 전에 돌아가므로, 먼저 등록된 존재 확인 콜백도 그대로 살아
-            // 새 읽기의 완료에 함께 실린다.
-            const bool bAlreadyFetchingData = _uniqueActiveDataRequest.find( pathString ) != _uniqueActiveDataRequest.end();
-            if ( bAlreadyFetchingData )
-            {
-                _mapInFlightDataCallback[pathString].push_back( RequestDataCallback{ request._requestID, onComplete } );
+            // 같은 경로를 읽는 중이면 그 읽기에 편승한다(읽기는 하나, 요청자는 따로).
+            PathState& state = _mapPath[pathString];
+            state._listCallback.push_back( RequestCallback{ request._requestID, onComplete } );
+            if ( state._bActive )
                 return request;
-            }
 
-            _uniqueActiveRequest.insert( pathString );
-            _uniqueActiveDataRequest.insert( pathString );
-            generation = ++_mapRequestGeneration[pathString];
-            _mapInFlightDataCallback[pathString].push_back( RequestDataCallback{ request._requestID, onComplete } );
-
+            state._bActive    = true;
+            state._generation = ++_lastGeneration;
+            generation        = state._generation;
             if ( AssetLoadOperation::canLoadOnWorker() )
                 bIssueRead = true;
             else
-                startRequestLocked( pathString, generation, true, priority );
+                completeOnCallingThreadLocked( pathString );
         }
 
         // 찾기(낱개 파일의 존재 확인 — 검색 루트마다 파일 시스템 조회 한 번)는 부른 스레드가 아니라 워커에서 한다. 게임 스레드가 요청 천 개를 내면
@@ -210,43 +157,21 @@ namespace sw
         return request;
     }
 
-    TaskFuture<bool> AssetStreamingQueueSubsystem::requestAssetFuture( string_view assetPath, Priority priority )
+    void AssetStreamingQueueSubsystem::completeOnCallingThreadLocked( const string& pathString )
     {
-        sw::shared_ptr<TaskPromise<bool>> pPromise = sw::make_shared<TaskPromise<bool>>();
-        const StreamingRequest            request  = requestAsset(
-            assetPath,
-            priority,
-            SW_DELEGATE_LAMBDA(
-                OnStreamingCompleteDelegate,
-                [pPromise]( string_view /*path*/, bool bSuccess )
-        {
-            pPromise->setValue( bSuccess );
-        } ) );
-
-        if ( request.isValid() == false )
-            pPromise->setValue( false );
-        return pPromise->getFuture();
+        // 엔진 서비스가 없거나(테스트 · 툴) 쿠킹 중이면 그 자리에서 읽어 끝낸다. 비동기 읽기가 끝났을 때와 같은 완료 절차다.
+        vector<uint8> bytes;
+        const bool    bSuccess = AssetIO::readBinaryAsset( AssetID{ pathString }, ByteRange::whole(), bytes );
+        completeRequestLocked( pathString, bSuccess, std::move( bytes ) );
     }
 
-    void AssetStreamingQueueSubsystem::startRequestLocked( const string& pathString, uint64 generation, bool bFetchData, Priority priority )
+    AssetStreamingQueueSubsystem::PathState* AssetStreamingQueueSubsystem::findCurrentLocked( const string& pathString, uint64 generation )
     {
-        if ( AssetLoadOperation::canLoadOnWorker() )
-        {
-            TaskHandle handle = engine::getSubsystem<TaskSubsystem>().emplaceTask(
-                "AssetStreamingTask",
-                SW_DELEGATE_METHOD( TaskArgsDelegate, &AssetStreamingQueueSubsystem::processAssetTask, this ),
-                MakeTaskArgs( pathString, generation, bFetchData ),
-                TaskThreadAffinity::Any );
-            handle.setPriority( AsyncFileIOSubsystem::toTaskPriority( priority ) );
-            engine::getSubsystem<TaskSubsystem>().addToStage( _taskStage, handle, "AssetStreaming" ); // 잠금을 쥔 자리다(`...Locked`) — 제출 전에 넣는다
-            handle.submit();
-            return;
-        }
-
-        // 엔진 서비스가 없거나(테스트 · 툴) 쿠킹 중이면 그 자리에서 끝낸다. 태스크가 끝났을 때와 같은 완료 절차다.
-        vector<uint8> bytes;
-        const bool    bSuccess = bFetchData ? AssetIO::readBinaryAsset( AssetID{ pathString }, ByteRange::whole(), bytes ) : AssetIO::hasAsset( AssetID{ pathString } );
-        completeRequestLocked( pathString, bSuccess, std::move( bytes ) );
+        const auto itState = _mapPath.find( pathString );
+        if ( itState == _mapPath.end() )
+            return nullptr;
+        PathState& state = itState->second;
+        return ( state._bActive && state._generation == generation ) ? &state : nullptr;
     }
 
     void AssetStreamingQueueSubsystem::issueDataRead( const string& pathString, uint64 generation, Priority priority )
@@ -254,8 +179,7 @@ namespace sw
         // 찾기 태스크가 도는 사이 취소 · 다시 요청됐으면 걸지 않는다(취소가 이미 콜백을 실패로 돌려보냈다).
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        itGeneration = _mapRequestGeneration.find( pathString );
-            if ( itGeneration == _mapRequestGeneration.end() || itGeneration->second != generation )
+            if ( findCurrentLocked( pathString, generation ) == nullptr )
                 return;
         }
         const AsyncReadHandle handle = AssetIO::readBinaryAssetAsync( AssetID{ pathString }, ByteRange::whole(), priority,
@@ -265,19 +189,18 @@ namespace sw
         } ) );
 
         ScopedLock<mutex> lock{ _mutex };
-        const auto        itGeneration = _mapRequestGeneration.find( pathString );
-        const bool        bCurrent     = itGeneration != _mapRequestGeneration.end() && itGeneration->second == generation;
+        PathState* const  pState = findCurrentLocked( pathString, generation );
         if ( handle.isValid() == false )
         {
             // 어디에도 없다(낱개 파일 · 팩 모두). 읽기를 걸지 않았으니 여기서 실패로 끝낸다.
-            if ( bCurrent && _uniqueActiveDataRequest.find( pathString ) != _uniqueActiveDataRequest.end() )
+            if ( pState != nullptr )
                 completeRequestLocked( pathString, false, vector<uint8>{} );
             return;
         }
-        // 이미 끝났으면(빠른 읽기 · 취소) 진행 표에 적지 않는다 — 완료가 진행 표를 먼저 지웠다. 그래도 완료 콜백이 이 큐를 부르므로
+        // 이미 끝났으면(빠른 읽기 · 취소) 칸에 적지 않는다 — 완료가 진행 상태를 먼저 지웠다. 그래도 완료 콜백이 이 큐를 부르므로
         // `shutdown` 이 기다리도록 떨어진 핸들로 든다.
-        if ( bCurrent && _uniqueActiveDataRequest.find( pathString ) != _uniqueActiveDataRequest.end() )
-            _mapInFlightIO[pathString] = handle;
+        if ( pState != nullptr )
+            pState->_io = handle;
         else
             retainDetachedIOLocked( handle );
     }
@@ -285,85 +208,44 @@ namespace sw
     void AssetStreamingQueueSubsystem::onDataRead( const string& pathString, uint64 generation, bool bSuccess, vector<uint8>& bytes )
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        itGeneration = _mapRequestGeneration.find( pathString );
-        if ( itGeneration == _mapRequestGeneration.end() || itGeneration->second != generation )
+        if ( findCurrentLocked( pathString, generation ) == nullptr )
             return;
         completeRequestLocked( pathString, bSuccess, std::move( bytes ) );
     }
 
     void AssetStreamingQueueSubsystem::completeRequestLocked( const string& pathString, bool bSuccess, vector<uint8>&& bytes )
     {
-        _mapAssetResult[pathString] = bSuccess;
-        _uniqueActiveRequest.erase( pathString );
-        _uniqueActiveDataRequest.erase( pathString );
-        _mapInFlightIO.erase( pathString );
+        PathState& state  = _mapPath[pathString];
+        state._bActive    = false;
+        state._bHasResult = true;
+        state._bSucceeded = bSuccess;
+        state._io         = AsyncReadHandle{};
 
-        auto itCallbacks = _mapInFlightCallback.find( pathString );
-        if ( itCallbacks != _mapInFlightCallback.end() )
+        const vector<RequestCallback> listCallback = std::move( state._listCallback );
+        state._listCallback.clear();
+        const auto pushData = [&]( const RequestCallback& callback, vector<uint8>&& itemBytes )
         {
-            for ( const RequestCallback& pendingRequest : itCallbacks->second )
-            {
-                CompletedItem item{};
-                item._requestID = pendingRequest._requestID;
-                item._path      = pathString;
-                item._callback  = pendingRequest._callback;
-                item._bSuccess  = bSuccess;
-                pushCompleted( std::move( item ) );
-            }
-            _mapInFlightCallback.erase( itCallbacks );
-        }
-
-        auto itDataCallbacks = _mapInFlightDataCallback.find( pathString );
-        if ( itDataCallbacks != _mapInFlightDataCallback.end() )
+            CompletedItem item{};
+            item._requestID = callback._requestID;
+            item._path      = pathString;
+            item._callback  = callback._callback;
+            item._bSuccess  = bSuccess;
+            item._bytes     = std::move( itemBytes );
+            pushCompleted( std::move( item ) );
+        };
+        // 마지막 콜백만 바이트를 옮겨 간다. 64 KB 항목을 콜백마다 복사하지 않는다.
+        for ( size_t index = 0; index + 1 < listCallback.size(); ++index )
         {
-            const vector<RequestDataCallback>& listCallback = itDataCallbacks->second;
-            const auto                         pushData     = [&]( const RequestDataCallback& callback, vector<uint8>&& itemBytes )
-            {
-                CompletedItem item{};
-                item._requestID    = callback._requestID;
-                item._path         = pathString;
-                item._dataCallback = callback._callback;
-                item._bSuccess     = bSuccess;
-                item._bytes        = std::move( itemBytes );
-                pushCompleted( std::move( item ) );
-            };
-            // 마지막 콜백만 바이트를 옮겨 간다. 64 KB 항목을 콜백마다 복사하지 않는다.
-            for ( size_t index = 0; index + 1 < listCallback.size(); ++index )
-            {
-                pushData( listCallback[index], vector<uint8>( bytes ) );
-            }
-            if ( listCallback.empty() == false )
-                pushData( listCallback.back(), std::move( bytes ) );
-            _mapInFlightDataCallback.erase( itDataCallbacks );
+            pushData( listCallback[index], vector<uint8>( bytes ) );
         }
+        if ( listCallback.empty() == false )
+            pushData( listCallback.back(), std::move( bytes ) );
     }
 
     void AssetStreamingQueueSubsystem::pushCompleted( CompletedItem&& item )
     {
         ScopedLock<mutex> lock{ _completedMutex };
         _listCompleted.push_back( std::move( item ) );
-    }
-
-    void AssetStreamingQueueSubsystem::processAssetTask( const TaskArgs& args )
-    {
-        const string pathString = args.get<string>( 0 );
-        const uint64 generation = args.get<uint64>( 1 );
-        const bool   bFetchData = args.getCount() > 2 ? args.get<bool>( 2 ) : false;
-
-        vector<uint8> bytes;
-        bool          bSuccess = false;
-        if ( bFetchData )
-            bSuccess = AssetIO::readBinaryAsset( AssetID{ pathString }, ByteRange::whole(), bytes );
-        else
-            bSuccess = AssetIO::hasAsset( AssetID{ pathString } );
-
-        ScopedLock<mutex> innerLock{ _mutex };
-
-        const auto itGeneration = _mapRequestGeneration.find( pathString );
-        if ( itGeneration == _mapRequestGeneration.end() || itGeneration->second != generation )
-            return;
-
-        completeRequestLocked( pathString, bSuccess, std::move( bytes ) );
     }
 
     void AssetStreamingQueueSubsystem::cancelRequest( const StreamingRequest& request )
@@ -374,12 +256,11 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             // 이 요청자의 콜백만 거둬 실패로 한 번 부른다. 같은 경로의 다른 요청자는 그대로 읽기 결과를 받는다.
-            bool       bRemoved    = false;
-            bool       bOthersLeft = false;
-            const auto itCallbacks = _mapInFlightCallback.find( request._path );
-            if ( itCallbacks != _mapInFlightCallback.end() )
+            bool       bRemoved = false;
+            const auto itState  = _mapPath.find( request._path );
+            if ( itState != _mapPath.end() )
             {
-                vector<RequestCallback>& listPendingRequest = itCallbacks->second;
+                vector<RequestCallback>& listPendingRequest = itState->second._listCallback;
                 for ( size_t index = 0; index < listPendingRequest.size(); )
                 {
                     if ( listPendingRequest[index]._requestID != request._requestID )
@@ -396,29 +277,6 @@ namespace sw
                     listPendingRequest.erase( listPendingRequest.begin() + static_cast<ptrdiff_t>( index ) );
                     bRemoved = true;
                 }
-                bOthersLeft = listPendingRequest.empty() == false;
-            }
-            const auto itDataCallbacks = _mapInFlightDataCallback.find( request._path );
-            if ( itDataCallbacks != _mapInFlightDataCallback.end() )
-            {
-                vector<RequestDataCallback>& listPendingRequest = itDataCallbacks->second;
-                for ( size_t index = 0; index < listPendingRequest.size(); )
-                {
-                    if ( listPendingRequest[index]._requestID != request._requestID )
-                    {
-                        ++index;
-                        continue;
-                    }
-                    CompletedItem item{};
-                    item._requestID    = request._requestID;
-                    item._path         = request._path;
-                    item._dataCallback = listPendingRequest[index]._callback;
-                    item._bSuccess     = false;
-                    pushCompleted( std::move( item ) );
-                    listPendingRequest.erase( listPendingRequest.begin() + static_cast<ptrdiff_t>( index ) );
-                    bRemoved = true;
-                }
-                bOthersLeft = bOthersLeft || listPendingRequest.empty() == false;
             }
 
             // 이미 끝나 `update` 를 기다리는 이 요청자의 완료도 실패로 바꾼다 — 취소가 돌아온 뒤 이 요청자에게 성공이 오지 않는다는 것이 계약이다.
@@ -434,8 +292,8 @@ namespace sw
             }
 
             // 마지막 요청자였으면 읽기 자체를 거둔다.
-            if ( bRemoved && bOthersLeft == false )
-                cancelPathLocked( request._path, ioHandle );
+            if ( bRemoved && itState->second._listCallback.empty() )
+                cancelPathLocked( itState->second, ioHandle );
         }
 
         // 아직 OS 에 넘기지 않은 읽기는 큐에서 빠지고, 걸린 읽기는 결과를 버린다(세대가 올라 완료는 무시된다). 잠금 밖이다 — 취소의 완료가 이 스레드에서
@@ -444,19 +302,13 @@ namespace sw
             (void)ioHandle.cancel();
     }
 
-    void AssetStreamingQueueSubsystem::cancelPathLocked( const string& pathString, AsyncReadHandle& outIOHandle )
+    void AssetStreamingQueueSubsystem::cancelPathLocked( PathState& state, AsyncReadHandle& outIOHandle )
     {
-        _uniqueActiveRequest.erase( pathString );
-        _uniqueActiveDataRequest.erase( pathString );
-        _mapInFlightCallback.erase( pathString );
-        _mapInFlightDataCallback.erase( pathString );
-        const auto itIO = _mapInFlightIO.find( pathString );
-        if ( itIO != _mapInFlightIO.end() )
-        {
-            outIOHandle = itIO->second;
-            _mapInFlightIO.erase( itIO );
-        }
-        ++_mapRequestGeneration[pathString];
+        state._bActive = false;
+        state._listCallback.clear();
+        outIOHandle       = state._io;
+        state._io         = AsyncReadHandle{};
+        state._generation = ++_lastGeneration;
         if ( outIOHandle.isValid() )
             retainDetachedIOLocked( outIOHandle );
     }
@@ -472,34 +324,48 @@ namespace sw
     void AssetStreamingQueueSubsystem::clearCompletionRecord()
     {
         ScopedLock<mutex> lock{ _mutex };
-        _mapAssetResult.clear();
+        // 진행 중인 칸은 남긴다(그 읽기가 끝나면 결과를 다시 적는다). 세대는 큐 전체에서 늘어 지운 칸의 늦은 완료가 새 칸과 맞지 않는다.
+        for ( auto itState = _mapPath.begin(); itState != _mapPath.end(); )
+        {
+            itState->second._bHasResult = false;
+            itState                     = itState->second._bActive ? std::next( itState ) : _mapPath.erase( itState );
+        }
     }
 
     bool AssetStreamingQueueSubsystem::isStreaming( string_view assetPath ) const
     {
-        const string      pathString = string( assetPath );
         ScopedLock<mutex> lock{ _mutex };
-        return _uniqueActiveRequest.find( pathString ) != _uniqueActiveRequest.end();
+        const auto        itState = _mapPath.find( string( assetPath ) );
+        return itState != _mapPath.end() && itState->second._bActive;
     }
 
     bool AssetStreamingQueueSubsystem::isLoaded( string_view assetPath ) const
     {
-        const string      pathString = string( assetPath );
         ScopedLock<mutex> lock{ _mutex };
-        const auto        itResult = _mapAssetResult.find( pathString );
-        return itResult != _mapAssetResult.end() && itResult->second;
+        const auto        itState = _mapPath.find( string( assetPath ) );
+        return itState != _mapPath.end() && itState->second._bHasResult && itState->second._bSucceeded;
     }
 
     size_t AssetStreamingQueueSubsystem::getPendingCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _uniqueActiveRequest.size();
+        size_t            count = 0;
+        for ( const auto& [path, state] : _mapPath )
+        {
+            count += state._bActive ? 1 : 0;
+        }
+        return count;
     }
 
     size_t AssetStreamingQueueSubsystem::getCompletedCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _mapAssetResult.size();
+        size_t            count = 0;
+        for ( const auto& [path, state] : _mapPath )
+        {
+            count += state._bHasResult ? 1 : 0;
+        }
+        return count;
     }
 
     void AssetStreamingQueueSubsystem::update( const FrameCountLimit maxCompletions )
@@ -520,9 +386,7 @@ namespace sw
         for ( CompletedItem& item : listReady )
         {
             if ( item._callback.isBound() )
-                item._callback( item._path, item._bSuccess );
-            if ( item._dataCallback.isBound() )
-                item._dataCallback( item._path, item._bSuccess, item._bytes );
+                item._callback( item._path, item._bSuccess, item._bytes );
         }
     }
 } // namespace sw

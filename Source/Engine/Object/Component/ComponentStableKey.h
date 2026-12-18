@@ -71,8 +71,6 @@ namespace sw
         static string formatKey( uint64 localID );
         /** @brief 키 @p key 의 지역 id 입니다. 지역 id 키가 아니면(옛 키 `이름#n` · 틀린 글) 없음입니다. */
         static optional<uint64> parseKey( string_view key );
-        /** @brief 지역 id 키 @p key 가 @p pComp 를 가리키면 true 입니다. 지역 id 키가 아니면 false 입니다. */
-        static bool matchesKey( const Component* pComp, string_view key );
 
         /** @brief 지역 id 키가 가리키는 컴포넌트입니다. 지역 id 키가 아니거나(옛 키 `이름#n` 포함) 없으면 nullptr 입니다. */
         static Component* findComponent( GameObject* pOwner, string_view key );

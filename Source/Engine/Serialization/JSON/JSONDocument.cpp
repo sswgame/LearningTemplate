@@ -40,6 +40,15 @@ namespace sw
                 return static_cast<JSONImpl*>( pPointer );
             }
 
+            /** @brief 값 자리 @p pValue 에 @p value 를 씁니다. 무효 값(빈 핸들)이면 아무것도 하지 않는다. set* 의 한 몸통이다. */
+            template <typename T>
+            static void assign( void* pValue, T&& value )
+            {
+                JSONImpl* const pJSON = asJSON( pValue );
+                if ( pJSON != nullptr )
+                    *pJSON = std::forward<T>( value );
+            }
+
             static string fromJSONString( const JSONString& value )
             {
                 return string( value.data(), value.size() );
@@ -499,22 +508,11 @@ namespace sw
         return true;
     }
 
-    template SW_API ReadResult JSONValue::readNode<int32>( string_view, int32& ) const;
-    template SW_API ReadResult JSONValue::readNode<uint32>( string_view, uint32& ) const;
-    template SW_API ReadResult JSONValue::readNode<int64>( string_view, int64& ) const;
-    template SW_API ReadResult JSONValue::readNode<uint64>( string_view, uint64& ) const;
-    template SW_API ReadResult JSONValue::readNode<float32>( string_view, float32& ) const;
-    template SW_API ReadResult JSONValue::readNode<float64>( string_view, float64& ) const;
-    template SW_API ReadResult JSONValue::readNode<bool>( string_view, bool& ) const;
-    template SW_API ReadResult JSONValue::readNode<string>( string_view, string& ) const;
-    template SW_API ReadResult JSONValue::parseMember<int32>( string_view, int32& ) const;
-    template SW_API ReadResult JSONValue::parseMember<uint32>( string_view, uint32& ) const;
-    template SW_API ReadResult JSONValue::parseMember<int64>( string_view, int64& ) const;
-    template SW_API ReadResult JSONValue::parseMember<uint64>( string_view, uint64& ) const;
-    template SW_API ReadResult JSONValue::parseMember<float32>( string_view, float32& ) const;
-    template SW_API ReadResult JSONValue::parseMember<float64>( string_view, float64& ) const;
-    template SW_API ReadResult JSONValue::parseMember<bool>( string_view, bool& ) const;
-    template SW_API ReadResult JSONValue::parseMember<string>( string_view, string& ) const;
+#define SW_JSON_INSTANTIATE_READ( Type )                                              \
+    template SW_API ReadResult JSONValue::readNode<Type>( string_view, Type& ) const; \
+    template SW_API ReadResult JSONValue::parseMember<Type>( string_view, Type& ) const;
+    SW_JSON_READABLE_VALUE_LIST( SW_JSON_INSTANTIATE_READ )
+#undef SW_JSON_INSTANTIATE_READ
 
     void JSONValue::reportMissing( string_view key ) const
     {
@@ -639,60 +637,39 @@ namespace sw
             *pDestination = *pSource;
     }
 
-    void JSONValue::setNull() const
-    {
-        JSONImpl* pValue = JSONDocumentInternal::asJSON( _pValue );
-        if ( pValue != nullptr )
-            *pValue = nullptr;
-    }
-
     void JSONValue::setBool( bool value ) const
     {
-        JSONImpl* pJSON = JSONDocumentInternal::asJSON( _pValue );
-        if ( pJSON != nullptr )
-            *pJSON = value;
+        JSONDocumentInternal::assign( _pValue, value );
     }
 
     void JSONValue::setInt( int64 value ) const
     {
-        JSONImpl* pJSON = JSONDocumentInternal::asJSON( _pValue );
-        if ( pJSON != nullptr )
-            *pJSON = value;
+        JSONDocumentInternal::assign( _pValue, value );
     }
 
     void JSONValue::setUint( uint64 value ) const
     {
-        JSONImpl* pJSON = JSONDocumentInternal::asJSON( _pValue );
-        if ( pJSON != nullptr )
-            *pJSON = value;
+        JSONDocumentInternal::assign( _pValue, value );
     }
 
     void JSONValue::setFloat( float64 value ) const
     {
-        JSONImpl* pJSON = JSONDocumentInternal::asJSON( _pValue );
-        if ( pJSON != nullptr )
-            *pJSON = value;
+        JSONDocumentInternal::assign( _pValue, value );
     }
 
     void JSONValue::setString( string_view value ) const
     {
-        JSONImpl* pJSON = JSONDocumentInternal::asJSON( _pValue );
-        if ( pJSON != nullptr )
-            *pJSON = JSONDocumentInternal::toJSONString( value );
+        JSONDocumentInternal::assign( _pValue, JSONDocumentInternal::toJSONString( value ) );
     }
 
     void JSONValue::setObject() const
     {
-        JSONImpl* pJSON = JSONDocumentInternal::asJSON( _pValue );
-        if ( pJSON != nullptr )
-            *pJSON = JSONImpl::object();
+        JSONDocumentInternal::assign( _pValue, JSONImpl::object() );
     }
 
     void JSONValue::setArray() const
     {
-        JSONImpl* pJSON = JSONDocumentInternal::asJSON( _pValue );
-        if ( pJSON != nullptr )
-            *pJSON = JSONImpl::array();
+        JSONDocumentInternal::assign( _pValue, JSONImpl::array() );
     }
 
     JSONValue JSONValue::set( string_view key ) const
@@ -758,10 +735,7 @@ namespace sw
 
     void JSONDocument::clear()
     {
-        if ( _impl == nullptr )
-            _impl = make_unique<Impl>();
-        else
-            _impl->root = nullptr;
+        ensureImpl().root = nullptr;
     }
 
     void JSONDocument::secureZero()
@@ -801,53 +775,46 @@ namespace sw
         _impl->root = nullptr;
     }
 
-    bool JSONDocument::parse( string_view jsonText, string_view sourceName )
+    JSONDocument::Impl& JSONDocument::ensureImpl()
     {
-        _lastError.clear();
-        const string_view source = sourceName.empty() ? string_view{ "<memory>" } : sourceName;
-        if ( jsonText.empty() )
-        {
-            StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#: empty document", source );
-            _lastError = string( error.view() );
-            return false;
-        }
-
-        // 새 값에 읽고 다 읽었을 때만 옮긴다. 실패한 다시 읽기는 쓰던 문서를 그대로 둔다(XMLDocument::parseText 와 같은 약속).
-        string   strictProblem;
-        JSONImpl parsed = JSONDocumentInternal::parseStrict( jsonText, _keyCase, strictProblem );
-        if ( parsed.is_discarded() )
-        {
-            _lastError = JSONDocumentInternal::describeParseError( jsonText, source );
-            SW_LOG_ERROR_ID( "JSON.ParseError", "JSON parse error at %#", _lastError );
-            return false;
-        }
-        if ( strictProblem.empty() == false )
-        {
-            StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#: %#", source, strictProblem );
-            _lastError = string( error.view() );
-            SW_LOG_ERROR_ID( "JSON.ParseError", "JSON parse error at %#", _lastError );
-            return false;
-        }
         if ( _impl == nullptr )
             _impl = make_unique<Impl>();
-        _impl->root = std::move( parsed );
-        return true;
+        return *_impl;
+    }
+
+    bool JSONDocument::parse( string_view jsonText, string_view sourceName )
+    {
+        return parseText( jsonText, sourceName, true );
     }
 
     bool JSONDocument::tryParse( string_view jsonText )
     {
+        return parseText( jsonText, {}, false );
+    }
+
+    bool JSONDocument::parseText( string_view jsonText, string_view sourceName, bool bReport )
+    {
         _lastError.clear();
+        const string_view source = sourceName.empty() ? string_view{ "<memory>" } : sourceName;
         if ( jsonText.empty() )
+            return bReport ? setError( "%#: empty document", source ) : false;
+
+        // 새 값에 읽고 다 읽었을 때만 옮긴다. 실패한 다시 읽기는 쓰던 문서를 그대로 둔다(XMLDocument::parseText 와 같은 약속).
+        string     strictProblem;
+        JSONImpl   parsed  = JSONDocumentInternal::parseStrict( jsonText, _keyCase, strictProblem );
+        const bool bFailed = parsed.is_discarded() || strictProblem.empty() == false;
+        if ( bFailed && bReport == false )
             return false;
-        string   strictProblem;
-        JSONImpl parsed = JSONDocumentInternal::parseStrict( jsonText, _keyCase, strictProblem );
-        if ( parsed.is_discarded() || strictProblem.empty() == false )
+        if ( parsed.is_discarded() )
+            _lastError = JSONDocumentInternal::describeParseError( jsonText, source );
+        else if ( strictProblem.empty() == false )
+            (void)setError( "%#: %#", source, strictProblem );
+        if ( bFailed )
+        {
+            SW_LOG_ERROR_ID( "JSON.ParseError", "JSON parse error at %#", _lastError );
             return false;
-        if ( _impl == nullptr )
-            _impl = make_unique<Impl>();
-        _impl->root = std::move( parsed );
+        }
+        ensureImpl().root = std::move( parsed );
         return true;
     }
 
@@ -856,12 +823,7 @@ namespace sw
         // 경로로 읽은 파일도 쿠킹 작업의 입력이다 — `FileUtil` 로 바로 읽으면 기록에서 빠진다(`AssetIO::readTextFile`).
         string text;
         if ( AssetIO::readTextFile( absPath, text ) == false )
-        {
-            StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#: cannot read the file (or it was read during cooking outside a cook job)", absPath.str() );
-            _lastError = string( error.view() );
-            return false;
-        }
+            return setError( "%#: cannot read the file (or it was read during cooking outside a cook job)", absPath.str() );
         return parse( text, absPath.str() );
     }
 
@@ -869,19 +831,11 @@ namespace sw
     {
         const string_view relativePath = assetID.view();
         if ( relativePath.empty() )
-        {
-            _lastError = "empty path";
-            return false;
-        }
+            return setError( "empty path" );
         string          text;
         AssetReadOrigin origin;
         if ( AssetIO::readTextAsset( assetID, text, &origin ) == false )
-        {
-            StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#: not found (no file at that path and no resource by that name)", relativePath );
-            _lastError = string( error.view() );
-            return false;
-        }
+            return setError( "%#: not found (no file at that path and no resource by that name)", relativePath );
         if ( pOutOrigin != nullptr )
             *pOutOrigin = origin;
         return parse( text, origin.toString() );
@@ -896,17 +850,13 @@ namespace sw
 
     JSONValue JSONDocument::makeObject()
     {
-        if ( _impl == nullptr )
-            _impl = make_unique<Impl>();
-        _impl->root = JSONImpl::object();
+        ensureImpl().root = JSONImpl::object();
         return getRoot();
     }
 
     JSONValue JSONDocument::makeArray()
     {
-        if ( _impl == nullptr )
-            _impl = make_unique<Impl>();
-        _impl->root = JSONImpl::array();
+        ensureImpl().root = JSONImpl::array();
         return getRoot();
     }
 
@@ -952,21 +902,4 @@ namespace sw
             return JSONDocumentInternal::fromJSONString( parsed.get_ref<const JSONDocumentInternal::JSONString&>() );
         return string( value );
     }
-
-    string JSONDocument::extractStringField( string_view json, string_view fieldName )
-    {
-        JSONDocument doc;
-        if ( doc.parse( json ) == false )
-            return {};
-        const JSONValue root = doc.getRoot();
-        if ( root.isObject() == false )
-            return {};
-        const JSONValue field = root.get( fieldName );
-        if ( field.isValid() == false )
-            return {};
-        if ( field.isObject() || field.isArray() )
-            return {};
-        return field.asString();
-    }
-
 } // namespace sw

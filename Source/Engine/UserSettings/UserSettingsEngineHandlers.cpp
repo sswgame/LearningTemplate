@@ -37,6 +37,24 @@ namespace sw
                 return engine::getSubsystem<AssetTags>().setAxisValue( context._param, context._value );
             }
 
+            static bool parseValue( string_view text, float32& outValue ) { return StringUtil::parseFloat( text, outValue ); }
+            static bool parseValue( string_view text, bool& outValue ) { return StringUtil::tryParseBool( text, outValue ); }
+
+            /**
+             * @brief 입력 접근성 칸 하나를 고치는 핸들러의 몸통입니다 — 글을 @p TValue 로 읽고, 입력 맵이 있으면 @p apply 로 칸에 넣습니다.
+             * @details 입력 맵이 아직 없어도(게임이 맵을 만들기 전) 읽기만 통과하면 받은 것으로 친다. 맵이 생긴 뒤의 다시 적용이 넣는다.
+             */
+            template <typename TValue, typename TApply>
+            static bool applyAccessibility( InputMap* pInputMap, string_view text, TApply&& apply )
+            {
+                TValue value{};
+                if ( parseValue( text, value ) == false )
+                    return false;
+                if ( pInputMap != nullptr )
+                    apply( pInputMap->getMutableAccessibilitySettings(), value );
+                return true;
+            }
+
             /** @brief `1920x1080` 형식의 글을 만듭니다. */
             static string formatResolution( int32 width, int32 height )
             {
@@ -175,52 +193,32 @@ namespace sw
 
     bool UserSettingsEngineHandlers::applyMouseSensitivity( const UserSettingApplyParams& context ) const
     {
-        float32 sensitivity{ 0.0f };
-        if ( StringUtil::parseFloat( context._value, sensitivity ) == false )
-            return false;
-        if ( _targets._pInputMap != nullptr )
-            _targets._pInputMap->getMutableAccessibilitySettings()._mouseSensitivity = float2{ sensitivity, sensitivity };
-        return true;
+        return UserSettingsEngineHandlersInternal::applyAccessibility<float32>( _targets._pInputMap, context._value, []( InputAccessibilitySettings& settings, float32 sensitivity )
+        { settings._mouseSensitivity = float2{ sensitivity, sensitivity }; } );
     }
 
     bool UserSettingsEngineHandlers::applyGamepadSensitivity( const UserSettingApplyParams& context ) const
     {
-        float32 sensitivity{ 0.0f };
-        if ( StringUtil::parseFloat( context._value, sensitivity ) == false )
-            return false;
-        if ( _targets._pInputMap != nullptr )
-            _targets._pInputMap->getMutableAccessibilitySettings()._gamepadSensitivity = float2{ sensitivity, sensitivity };
-        return true;
+        return UserSettingsEngineHandlersInternal::applyAccessibility<float32>( _targets._pInputMap, context._value, []( InputAccessibilitySettings& settings, float32 sensitivity )
+        { settings._gamepadSensitivity = float2{ sensitivity, sensitivity }; } );
     }
 
     bool UserSettingsEngineHandlers::applyInvertX( const UserSettingApplyParams& context ) const
     {
-        bool bInvert{ false };
-        if ( StringUtil::tryParseBool( context._value, bInvert ) == false )
-            return false;
-        if ( _targets._pInputMap != nullptr )
-            _targets._pInputMap->getMutableAccessibilitySettings()._bInvertX = bInvert;
-        return true;
+        return UserSettingsEngineHandlersInternal::applyAccessibility<bool>( _targets._pInputMap, context._value, []( InputAccessibilitySettings& settings, bool bInvert )
+        { settings._bInvertX = bInvert; } );
     }
 
     bool UserSettingsEngineHandlers::applyInvertY( const UserSettingApplyParams& context ) const
     {
-        bool bInvert{ false };
-        if ( StringUtil::tryParseBool( context._value, bInvert ) == false )
-            return false;
-        if ( _targets._pInputMap != nullptr )
-            _targets._pInputMap->getMutableAccessibilitySettings()._bInvertY = bInvert;
-        return true;
+        return UserSettingsEngineHandlersInternal::applyAccessibility<bool>( _targets._pInputMap, context._value, []( InputAccessibilitySettings& settings, bool bInvert )
+        { settings._bInvertY = bInvert; } );
     }
 
     bool UserSettingsEngineHandlers::applyStickDeadzone( const UserSettingApplyParams& context ) const
     {
-        float32 deadzone{ 0.0f };
-        if ( StringUtil::parseFloat( context._value, deadzone ) == false )
-            return false;
-        if ( _targets._pInputMap != nullptr )
-            _targets._pInputMap->getMutableAccessibilitySettings()._stickDeadzoneOverride = deadzone;
-        return true;
+        return UserSettingsEngineHandlersInternal::applyAccessibility<float32>( _targets._pInputMap, context._value, []( InputAccessibilitySettings& settings, float32 deadzone )
+        { settings._stickDeadzoneOverride = deadzone; } );
     }
 
     bool UserSettingsEngineHandlers::applyToggleMode( const UserSettingApplyParams& context ) const

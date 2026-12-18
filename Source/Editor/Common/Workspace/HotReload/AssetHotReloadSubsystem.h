@@ -56,7 +56,7 @@ namespace sw::editor
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "AssetHotReloadSubsystem";
+        SW_SUBSYSTEM_NAME( "AssetHotReloadSubsystem" );
 
         /**
          * @brief 동시에 기억하는 바뀐 파일 수의 한도입니다. 넘으면 개별 파일을 알 수 없는 것으로 치고 전체를 다시 읽게 합니다.
@@ -74,9 +74,8 @@ namespace sw::editor
             (void)initialize(); // 콘텐츠 루트가 없으면(팩만 실린 실행) 꺼진 채로 둔다
             return SubsystemInitResult::Succeeded;
         }
-        void        shutdownSubsystem() override { shutdown(); }
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
-        void        resetToFreshEditor() override {} // 디스크의 변경과 맞춘 상태라 단계와 무관하다
+        void shutdownSubsystem() override { shutdown(); }
+        void resetToFreshEditor() override {} // 디스크의 변경과 맞춘 상태라 단계와 무관하다
 
         AssetHotReloadSubsystem( const AssetHotReloadSubsystem& )            = delete;
         AssetHotReloadSubsystem& operator=( const AssetHotReloadSubsystem& ) = delete;

@@ -8,16 +8,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct BlendVolumeComponentInternal
-        {
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     BlendVolumeComponent::BlendVolumeComponent()
     {
     }

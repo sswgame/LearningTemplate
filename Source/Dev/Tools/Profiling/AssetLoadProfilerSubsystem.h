@@ -48,12 +48,11 @@ namespace sw
     class SW_DEV_TOOLS_API AssetLoadProfilerSubsystem final : public Subsystem
     {
     public:
-        static constexpr uint32      kSlowestCount           = 16;
-        static constexpr uint64      kSyncLoadLogNanoseconds = static_cast<uint64>( constant::time::kNanosecondsPerMillisecond ); ///< 씬 갱신 안의 동기 로드를 알리는 문턱
-        static constexpr const utf8* kSubsystemName          = "AssetLoadProfilerSubsystem";
+        static constexpr uint32 kSlowestCount           = 16;
+        static constexpr uint64 kSyncLoadLogNanoseconds = static_cast<uint64>( constant::time::kNanosecondsPerMillisecond ); ///< 씬 갱신 안의 동기 로드를 알리는 문턱
+        SW_SUBSYSTEM_NAME( "AssetLoadProfilerSubsystem" );
 
         SubsystemInitResult initializeSubsystem() override;
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         AssetLoadProfilerSubsystem();
 

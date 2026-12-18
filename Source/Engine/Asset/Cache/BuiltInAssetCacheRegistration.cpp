@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistration.h"
 
 #include "Core/Registry/RegistrationList.h"
 

@@ -349,7 +349,7 @@ namespace sw
             loadGraph();
         // 결정적 실행이면 첫 포즈를 디스크 지연에 맡기지 않는다(`DeterministicRunPolicy::setWaitForAnimationClips`, 언리얼 자동화의 FlushAsyncLoading) — 첫 프레임에 포즈가 있느냐가 래그돌 · 물리의 이력을 가른다.
         const uint8 bStartWhenReady = _bPlayOnBegin == SW_TRUE || _bPlaybackRestorePending == SW_TRUE ? SW_TRUE : SW_FALSE;
-        if ( _bClipsPending == SW_TRUE && engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bWaitForAnimationClips == SW_TRUE )
+        if ( _bClipsPending == SW_TRUE && engine::getRunPolicy().shouldWaitForAnimationClips() )
         {
             _bStartPending = bStartWhenReady;
             waitForAnimationAssets();

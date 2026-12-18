@@ -42,6 +42,7 @@
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Scene/SceneObjectGroupTable.h"
 #include "Engine/Scene/SceneSubLevelCapture.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -59,10 +60,9 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 하위 레벨 적재는 스냅숏 복원이 다시 세운다.
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "SceneSubLevels";
+        SW_SUBSYSTEM_NAME( "SceneSubLevels" );
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        const utf8*                              getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief @p manager 의 하위 레벨 서비스를 만듭니다(서비스 레지스트리가 매니저마다 부른다). */
         explicit SceneSubLevelSubsystem( GameObjectManager& manager );
@@ -143,11 +143,9 @@ namespace sw
 
             SW_DECLARE_STATE_IO();
         };
-        /** @brief 하위 레벨마다 이름 · 씬 · 자리 · 지금 상태를 @p outBytes 에 씁니다(비우고 채운다). 실패 · 빼는 중인 하위 레벨은 싣지 않습니다. */
-        void writeSaveState( vector<uint8>& outBytes ) const;
-        /** @brief `writeSaveState` 가 쓸 값을 @p outState 에 채웁니다(바이트 없이 — 세이브 봉투의 씬 몫이 제 선언 안에서 쓴다). */
+        /** @brief 하위 레벨마다 이름 · 씬 · 자리 · 지금 상태를 @p outState 에 채웁니다(비우고 채운다). 실패 · 빼는 중인 하위 레벨은 싣지 않습니다. 바이트로는 세이브 봉투의 씬 몫이 쓴다(`StateIO`). */
         void captureSaveState( SaveState& outState ) const;
-        /** @brief `writeSaveState` 의 짝입니다(검증 — 씬을 건드리지 않는다). 잘렸거나 자리 · 회전이 유한하지 않으면 오류를 남기고 false 입니다. 씬을 못 푸는 하위 레벨은 오류를 남기고 그것만 뺍니다. */
+        /** @brief `SaveState` 를 쓴 바이트를 풉니다(검증 — 씬을 건드리지 않는다). 잘렸거나 자리 · 회전이 유한하지 않으면 오류를 남기고 false 입니다. 씬을 못 푸는 하위 레벨은 오류를 남기고 그것만 뺍니다. */
         [[nodiscard]] static bool readSaveState( const uint8* pData, size_t size, SaveState& outState );
         /** @brief 세이브의 하위 레벨을 @p scene 에 다시 세웁니다(매니저를 비운 뒤). 다음 갱신이 실린 상태로 짓습니다. 이름이 겹치면 오류를 남기고 뒤의 것을 건너뜁니다. */
         void applySaveState( Scene& scene, SaveState state );
@@ -205,7 +203,7 @@ namespace sw
         void includeAnchorObject( SubLevel& subLevel );
         /** @brief 하위 레벨의 오브젝트를 내리고 표에서 뺍니다. */
         void unloadSubLevel( SubLevel& subLevel );
-        /** @brief 오브젝트 표(`_mapObjectSubLevel`)를 하위 레벨의 id 목록으로 다시 만듭니다. */
+        /** @brief 오브젝트 표(`_objectSubLevels`)를 하위 레벨의 id 목록으로 다시 만듭니다. */
         void rebuildObjectMap();
         /** @brief 오브젝트(또는 그 조상)가 든 하위 레벨의 앵커 오브젝트 id 입니다. 하위 레벨에 들지 않았으면 nullopt 입니다. */
         optional<uint64> findAnchorObjectID( uint64 objectID ) const;
@@ -215,6 +213,6 @@ namespace sw
         GameObjectManager*            _pManager;  ///< 이 서비스의 매니저(빌림)
         TaskStageHandle               _readStage; ///< 이 서비스가 낸 문서 읽기 전부(결정적 실행 · 소멸이 기다린다)
         vector<unique_ptr<SubLevel>>  _listSubLevel;
-        unordered_map<uint64, uint64> _mapObjectSubLevel; ///< 앵커 · 멤버 오브젝트 id → 앵커 오브젝트 id(`isSubLevelObject`)
+        SceneObjectGroupTable<uint64> _objectSubLevels; ///< 앵커 · 멤버 오브젝트 id → 앵커 오브젝트 id(`isSubLevelObject`)
     };
 } // namespace sw

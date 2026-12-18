@@ -8,6 +8,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -135,11 +136,9 @@ namespace sw
             _heldBytes.clear();
             Archive    archive( bytes.data(), bytes.size() );
             const bool bRestored = component.readState( archive );
-            finishApply( component, bRestored );
+            ComponentStateCodec::finishRestore( component, bRestored ); // 바로 읽기와 같은 마침(경고 · onStateApplied)
             return bRestored;
         }
-        /** @brief 거절이면 경고를 남기고 `onStateApplied( bRestored )` 를 부릅니다. 이 헤더가 로그 · 오브젝트를 끌어오지 않게 템플릿 밖에 둔다. */
-        SW_API static void finishApply( Component& component, bool bRestored );
         /** @brief 다시 묶기 결과를 알립니다. */
         SW_API static void reportRebind( const Component& component, bool bRebound );
 

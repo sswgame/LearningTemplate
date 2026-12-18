@@ -36,13 +36,12 @@ namespace sw
     class ScheduleSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "ScheduleSubsystem";
+        SW_SUBSYSTEM_NAME( "ScheduleSubsystem" );
 
         mutex                                         _mutex;
         vector<const ScheduleSimulation*> _listSystem SW_GUARDED_BY( _mutex );
 
         // Subsystem — 세울 것이 없다. 일정 시스템(컴포넌트)은 GameFramework 가 내려가기 전에 사라진다.
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
     };
 
     SW_MODULE_SUBSYSTEM( Engine, ScheduleSubsystem, ScheduleSubsystem );

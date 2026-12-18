@@ -118,7 +118,7 @@ namespace sw
         const InputTriggerRules& getTriggerRules() const;
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "Input";
+        SW_SUBSYSTEM_NAME( "Input" );
         /** @brief 기동 순서의 자리 — 모듈이 등록한 장치 · 콜백을 든다(서버는 이벤트가 오지 않는 장치 목록이다). */
         /** @brief 초기화하고 엔진 설정의 정책(`EngineConfig::_bBackgroundGamepadInput`)을 겁니다. */
         SubsystemInitResult initializeSubsystem() override;
@@ -127,7 +127,6 @@ namespace sw
         /** @brief 패드를 이번 프레임에 폴링할지입니다 — 창이 포커스를 가졌거나 정책이 배경 입력을 허락하면 true 다. */
         [[nodiscard]] static bool canPollGamepad( bool bWindowFocused, bool bBackgroundAllowed ) { return bWindowFocused || bBackgroundAllowed; }
         void                      shutdownSubsystem() override { shutdown(); }
-        const utf8*               getSubsystemName() const override { return kSubsystemName; }
         void                      resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8*               findGameInstanceState() const override;
 

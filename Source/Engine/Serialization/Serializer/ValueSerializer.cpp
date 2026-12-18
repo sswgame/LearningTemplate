@@ -32,6 +32,18 @@ namespace sw
     {
         struct ValueSerializerInternal
         {
+            /** @brief uint32 크기 머리를 두고 @p writeBody 가 붙인 바이트 수를 그 자리에 적습니다. 바이너리 값 블록(구조체 · 소유 포인터 · 글 · 상태 값)의 한 꼴이다. */
+            template <typename TWrite>
+            static bool writeSizedBlock( vector<uint8>& inoutBuffer, const TWrite& writeBody )
+            {
+                const size_t sizePosition = inoutBuffer.size();
+                ByteOrderCodec::appendUint32( inoutBuffer, 0 );
+                const size_t blockStart = inoutBuffer.size();
+                const bool   bWritten   = writeBody();
+                ByteOrderCodec::writeUint32( inoutBuffer.data() + sizePosition, static_cast<uint32>( inoutBuffer.size() - blockStart ) );
+                return bWritten;
+            }
+
             /** @brief uint32 하나를 읽고 오프셋을 그만큼 옮깁니다. */
             [[nodiscard]] static bool readUint32( const uint8* pData, size_t dataSize, size_t& inoutOffset, uint32& outValue )
             {
@@ -210,13 +222,12 @@ namespace sw
                 SerializeContext::OpaqueElementView opaque{};
                 if ( context.queryOpaqueElement( pObject, opaque ) && opaque._format == SerializeFormat::Binary )
                 {
-                    ByteOrderCodec::appendUint32( buffer, static_cast<uint32>( opaque._typeName.size() ) );
-                    const uint8* pNameBytes = reinterpret_cast<const uint8*>( opaque._typeName.data() );
-                    buffer.insert( buffer.end(), pNameBytes, pNameBytes + opaque._typeName.size() );
-                    ByteOrderCodec::appendUint32( buffer, static_cast<uint32>( opaque._byteCount ) );
-                    if ( opaque._pBytes != nullptr && opaque._byteCount > 0 )
-                        buffer.insert( buffer.end(), opaque._pBytes, opaque._pBytes + opaque._byteCount );
-                    return true;
+                    ByteWriter writer{ buffer };
+                    writer.writeString( opaque._typeName );
+                    writer.writeUint32( static_cast<uint32>( opaque._byteCount ) );
+                    if ( opaque._pBytes != nullptr )
+                        writer.writeBytes( opaque._pBytes, opaque._byteCount );
+                    return writer.hasFailed() == false;
                 }
                 const TypeInfo* pRuntimeType = ( pObject != nullptr ) ? context.getRuntimeTypeInfo( pObject ) : nullptr;
 
@@ -227,23 +238,11 @@ namespace sw
                     return true;
                 }
 
-                const utf8*  pName      = pRuntimeType->_name.c_str();
-                const uint32 nameLength = ( pName != nullptr ) ? static_cast<uint32>( pRuntimeType->_name.size() ) : 0;
-                ByteOrderCodec::appendUint32( buffer, nameLength );
-                if ( nameLength > 0 )
-                {
-                    const uint8* pNameBytes = reinterpret_cast<const uint8*>( pName );
-                    buffer.insert( buffer.end(), pNameBytes, pNameBytes + nameLength );
-                }
+                const utf8* const pName = pRuntimeType->_name.c_str();
+                ByteWriter{ buffer }.writeString( pName != nullptr ? string_view( pName, pRuntimeType->_name.size() ) : string_view{} );
 
-                const size_t sizePosition = buffer.size();
-                ByteOrderCodec::appendUint32( buffer, 0 );
-
-                const size_t bodyStart = buffer.size();
-                const bool   bWritten  = NestedObjectCodec::writeBinary( pObject, *pRuntimeType, buffer, context );
-                const uint32 bodySize  = static_cast<uint32>( buffer.size() - bodyStart );
-                ByteOrderCodec::writeUint32( buffer.data() + sizePosition, bodySize );
-                return bWritten;
+                return writeSizedBlock( buffer, [&]()
+                { return NestedObjectCodec::writeBinary( pObject, *pRuntimeType, buffer, context ); } );
             }
 
             /**
@@ -273,11 +272,9 @@ namespace sw
                 if ( nameLength == 0 )
                     return ContainerReadResult::Read;
 
-                // 찾기만 한다. 파일의 이름을 intern 하면 전역 테이블이 파일 크기만큼 늘어난다(`hashed_string::findInterned`).
-                const hashed_string typeName = hashed_string::findInterned( typeNameText );
-                const TypeInfo*     pType    = typeName.empty() ? nullptr : context.getTypeRegistry().findType( typeName );
-                void*               pObj     = ( pType != nullptr ) ? context.createOwnedPointer( typeName ) : nullptr;
-                if ( pObj == nullptr )
+                const TypeInfo* pType   = nullptr;
+                void* const     pObject = context.createOwnedPointer( typeNameText, pType );
+                if ( pObject == nullptr )
                 {
                     // 모르는(만들 수 없는) 타입이다. 이름과 본문을 보관한다(다음 저장이 그대로 다시 쓴다). 보관할 곳이 없으면 건너뛴다(위에서 이미 그만큼 밀어 두었다).
                     SerializeContext::OpaqueElementView opaque{};
@@ -289,7 +286,7 @@ namespace sw
                     return ContainerReadResult::Read;
                 }
 
-                switch ( NestedObjectCodec::readBinary( pObj, *pType, pData + bodyStart, bodySize, context ) )
+                switch ( NestedObjectCodec::readBinary( pObject, *pType, pData + bodyStart, bodySize, context ) )
                 {
                     case FieldReadResult::Read:
                         return ContainerReadResult::Read;
@@ -319,7 +316,7 @@ namespace sw
                 void endMap() override {}
                 void beginMapEntry( const ValueAddress key, const hashed_string& keyTypeName ) override
                 {
-                    recordWritten( ValueSerializer::serializeValueBinary( key, keyTypeName, _shape.findBinding( keyTypeName ), _listBuffer, _context ) );
+                    recordWritten( ValueSerializer::serializeValueBinary( key, keyTypeName, _listBuffer, _context, _shape.findBinding( keyTypeName ) ) );
                 }
                 void endMapEntry() override {}
                 void beginNestedContainer( ContainerSlot ) override {}
@@ -329,12 +326,12 @@ namespace sw
                 // 값 구조체도 값 하나를 적는 경로로 적는다. 등록된 바이너리 핸들러가 구조체보다 먼저다(`serializeValueBinary` 의 순서).
                 void writeValueObject( const ValueAddress value, const hashed_string& typeName, const TypeInfo&, ContainerSlot ) override
                 {
-                    recordWritten( ValueSerializer::serializeValueBinary( value, typeName, _shape.findBinding( typeName ), _listBuffer, _context ) );
+                    recordWritten( ValueSerializer::serializeValueBinary( value, typeName, _listBuffer, _context, _shape.findBinding( typeName ) ) );
                 }
 
                 void writeScalar( const ValueAddress value, const hashed_string& typeName, ContainerSlot ) override
                 {
-                    recordWritten( ValueSerializer::serializeValueBinary( value, typeName, _shape.findBinding( typeName ), _listBuffer, _context ) );
+                    recordWritten( ValueSerializer::serializeValueBinary( value, typeName, _listBuffer, _context, _shape.findBinding( typeName ) ) );
                 }
 
                 /** @brief 원소 · 키 · 값을 하나도 빠짐없이 썼는가입니다. 방문자의 콜백은 결과를 돌려주지 못하므로 여기에 모읍니다. */
@@ -419,7 +416,7 @@ namespace sw
                 ContainerReadResult readValue( const MutableValueAddress value, const hashed_string& typeName ) const
                 {
                     const size_t valueStart = *_pInOutOffset;
-                    switch ( ValueSerializer::deserializeValueBinary( value, typeName, _shape.findBinding( typeName ), _pData, _dataSize, *_pInOutOffset, _context, _wireVersion ) )
+                    switch ( ValueSerializer::deserializeValueBinary( value, typeName, _pData, _dataSize, *_pInOutOffset, _context, _wireVersion, _shape.findBinding( typeName ) ) )
                     {
                         case FieldReadResult::Read:
                             return ContainerReadResult::Read;
@@ -490,16 +487,16 @@ namespace sw
 
     bool ValueSerializer::hasBinaryValueCodec( const hashed_string& typeName, const SerializeContext& context )
     {
-        // `serializeValueBinary` · `deserializeValueBinary` 가 고르는 순서와 같다. 바이너리 처리기, 열거형, 구조체, 텍스트 처리기다.
-        const hashed_string resolved = ValueSerializer::resolveHandlerTypeName( typeName, context );
-        if ( context.findBinaryWriter( resolved ) != nullptr && context.findBinaryReader( resolved ) != nullptr )
-            return true;
-        if ( context.getTypeRegistry().findEnum( typeName ) != nullptr )
-            return true;
-        const TypeInfo* pStructInfo = context.getTypeRegistry().findType( typeName );
-        if ( pStructInfo != nullptr && pStructInfo->isPrimitive() == false )
-            return true;
-        return context.findTextWriter( resolved ) != nullptr && context.findTextReader( resolved ) != nullptr;
+        // `serializeValueBinary` · `deserializeValueBinary` 가 고르는 갈래 가운데 하나라도 있으면 된다(바이너리 처리기, 열거형, 구조체, 텍스트 처리기).
+        const ValueCodecs codecs         = findValueCodecs( typeName, nullptr, context );
+        const bool        bBinaryHandler = codecs.findBinaryWriter( context ) != nullptr && codecs.findBinaryReader( context ) != nullptr;
+        return bBinaryHandler || codecs.hasTextCodec( context );
+    }
+
+    bool ValueSerializer::ValueCodecs::hasTextCodec( const SerializeContext& context ) const
+    {
+        const bool bTextHandler = findTextWriter( context ) != nullptr && findTextReader( context ) != nullptr;
+        return bTextHandler || findEnum( context ) != nullptr || findStructType( context ) != nullptr;
     }
 
     const SerializeContext::BinaryWriteFn* ValueSerializer::ValueCodecs::findBinaryWriter( const SerializeContext& context ) const
@@ -568,13 +565,8 @@ namespace sw
         return codecs;
     }
 
-    bool ValueSerializer::serializeValueBinary( ValueAddress value, const hashed_string& typeName, vector<uint8>& listBuffer, const SerializeContext& context )
-    {
-        return serializeValueBinary( value, typeName, nullptr, listBuffer, context );
-    }
-
-    bool ValueSerializer::serializeValueBinary( ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, vector<uint8>& listBuffer,
-                                                const SerializeContext& context )
+    bool ValueSerializer::serializeValueBinary( ValueAddress value, const hashed_string& typeName, vector<uint8>& listBuffer, const SerializeContext& context,
+                                                const ReflectValueBinding* pBinding )
     {
         const void* const                      pValuePointer = value.get();
         const ValueCodecs                      codecs        = findValueCodecs( typeName, pBinding, context );
@@ -594,38 +586,29 @@ namespace sw
 
         if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
         {
-            const size_t sizePosition = listBuffer.size();
-            ByteOrderCodec::appendUint32( listBuffer, 0 );
-
-            const size_t structStart = listBuffer.size();
-            const bool   bWritten    = NestedObjectCodec::writeBinary( pValuePointer, *pStructInfo, listBuffer, context );
-            const uint32 structSize  = static_cast<uint32>( listBuffer.size() - structStart );
-
-            ByteOrderCodec::writeUint32( listBuffer.data() + sizePosition, structSize );
-            return bWritten;
+            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]()
+            { return NestedObjectCodec::writeBinary( pValuePointer, *pStructInfo, listBuffer, context ); } );
         }
 
         const SerializeContext::TextWriteFn* pTextWriter = codecs.findTextWriter( context );
         if ( pTextWriter != nullptr )
         {
-            string       str    = ( *pTextWriter )( pValuePointer );
-            const uint32 size   = static_cast<uint32>( str.size() );
-            const uint8* pBytes = reinterpret_cast<const uint8*>( &size );
-            listBuffer.insert( listBuffer.end(), pBytes, pBytes + sizeof( uint32 ) );
-            const uint8* pStringBytes = reinterpret_cast<const uint8*>( str.data() );
-            listBuffer.insert( listBuffer.end(), pStringBytes, pStringBytes + str.size() );
-            return true;
+            const string text = ( *pTextWriter )( pValuePointer );
+            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]()
+            {
+                listBuffer.insert( listBuffer.end(), text.begin(), text.end() );
+                return true;
+            } );
         }
 
         if ( codecs._pStateValue != nullptr )
         {
             // 상태 바이트와 같은 코덱 바이트를 크기 블록에 싣는다 — 값 형식의 규칙(NaN · 범위 · 씨앗 0)이 상태 바이트와 한 벌이다.
-            const size_t sizePosition = listBuffer.size();
-            ByteOrderCodec::appendUint32( listBuffer, 0 );
-            const size_t blockStart = listBuffer.size();
-            StateIO::writeStateValue( codecs._pStateValue, pValuePointer, listBuffer );
-            ByteOrderCodec::writeUint32( listBuffer.data() + sizePosition, static_cast<uint32>( listBuffer.size() - blockStart ) );
-            return true;
+            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]()
+            {
+                StateIO::writeStateValue( codecs._pStateValue, pValuePointer, listBuffer );
+                return true;
+            } );
         }
 
         // 실을 수 없는 타입은 아무 바이트도 쓰지 않고 실패를 돌려준다. 이유는 부른 쪽이 프로퍼티 이름과 함께 알린다(바이너리 직렬화기).
@@ -633,13 +616,7 @@ namespace sw
     }
 
     FieldReadResult ValueSerializer::deserializeValueBinary( MutableValueAddress value, const hashed_string& typeName, const uint8* pData, size_t dataSize, size_t& offset,
-                                                             const SerializeContext& context, BinaryWireVersion wireVersion )
-    {
-        return deserializeValueBinary( value, typeName, nullptr, pData, dataSize, offset, context, wireVersion );
-    }
-
-    FieldReadResult ValueSerializer::deserializeValueBinary( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, const uint8* pData,
-                                                             size_t dataSize, size_t& offset, const SerializeContext& context, BinaryWireVersion wireVersion )
+                                                             const SerializeContext& context, BinaryWireVersion wireVersion, const ReflectValueBinding* pBinding )
     {
         void* const                           pValuePointer = value.get();
         const ValueCodecs                     codecs        = findValueCodecs( typeName, pBinding, context );
@@ -700,14 +677,8 @@ namespace sw
         return ContainerVisitor::toFieldResult( ContainerVisitor::read( container, nested, reader, context ) );
     }
 
-    void ValueSerializer::valueToText( StringBuilder<constant::buffer::kMax8192>& ss, ValueAddress value, const hashed_string& typeName,
-                                       const SerializeContext& context )
-    {
-        valueToText( ss, value, typeName, nullptr, context );
-    }
-
-    void ValueSerializer::valueToText( StringBuilder<constant::buffer::kMax8192>& ss, ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding,
-                                       const SerializeContext& context )
+    void ValueSerializer::valueToText( StringBuilder<constant::buffer::kMax8192>& ss, ValueAddress value, const hashed_string& typeName, const SerializeContext& context,
+                                       const ReflectValueBinding* pBinding )
     {
         const void* const                    pValuePointer = value.get();
         const ValueCodecs                    codecs        = findValueCodecs( typeName, pBinding, context );
@@ -747,12 +718,6 @@ namespace sw
         ss.append( "null" );
     }
 
-    bool ValueSerializer::parseTextValue( MutableValueAddress value, const hashed_string& typeName, string_view valueString,
-                                          const SerializeContext& context )
-    {
-        return parseTextValue( value, typeName, nullptr, valueString, context );
-    }
-
     bool ValueSerializer::allowsTextField( string_view text )
     {
         // 글 하나만 본다. 개수 · 깊이 상한은 문서 입구 몫이다.
@@ -777,8 +742,8 @@ namespace sw
         }
     }
 
-    bool ValueSerializer::parseTextValue( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, string_view valueString,
-                                          const SerializeContext& context )
+    bool ValueSerializer::parseTextValue( MutableValueAddress value, const hashed_string& typeName, string_view valueString, const SerializeContext& context,
+                                          const ReflectValueBinding* pBinding )
     {
         void* const                         pValuePointer = value.get();
         const ValueCodecs                   codecs        = findValueCodecs( typeName, pBinding, context );
@@ -789,10 +754,7 @@ namespace sw
         const EnumInfo* pEnumInfo = codecs.findEnum( context );
         if ( pEnumInfo != nullptr )
         {
-            string_view flagsText    = valueString;
-            const bool  bQuotedFlags = flagsText.size() >= 2 && flagsText.front() == '"' && flagsText.back() == '"';
-            if ( bQuotedFlags )
-                flagsText = flagsText.substr( 1, flagsText.size() - 2 );
+            const string_view flagsText = StringUtil::trimQuotes( valueString );
             // 모르는 이름이면 쓰지 않고 실패를 반환한다(값은 그대로이며 대개 멤버 초기값이다). 읽는 쪽이 orphan 으로 남기거나 실패로 알린다.
             int64 parsedValue{ 0 };
             if ( pEnumInfo->tryParseText( flagsText, parsedValue ) == false )
@@ -820,11 +782,8 @@ namespace sw
 
         if ( codecs._pStateValue != nullptr )
         {
-            string_view hexText = StringUtil::trim( valueString );
-            const bool  bQuoted = hexText.size() >= 2 && hexText.front() == '"' && hexText.back() == '"';
-            if ( bQuoted )
-                hexText = hexText.substr( 1, hexText.size() - 2 );
-            vector<uint8> bytes;
+            const string_view hexText = StringUtil::trimQuotes( StringUtil::trim( valueString ) );
+            vector<uint8>     bytes;
             return HexUtil::decodeBytes( hexText, bytes ) && StateIO::readStateValue( codecs._pStateValue, pValuePointer, bytes.data(), bytes.size() );
         }
 
@@ -835,15 +794,9 @@ namespace sw
     {
         if ( typeName.empty() )
             return false;
-        // 바이너리는 텍스트 처리기로 물러나므로(`serializeValueBinary` 의 마지막 분기) 텍스트 처리기 짝이 있으면 세 형식 모두 된다. 바이너리 처리기만 있는
+        // 바이너리는 텍스트 처리기로 물러나므로(`serializeValueBinary` 의 마지막 분기) 글 갈래가 있으면 세 형식 모두 된다. 바이너리 처리기만 있는
         // 타입은 XML, JSON 에 "null" 로 나간다. 실어 나르지 못한다.
-        const hashed_string resolved = resolveHandlerTypeName( typeName, context );
-        if ( context.findTextWriter( resolved ) != nullptr && context.findTextReader( resolved ) != nullptr )
-            return true;
-        if ( context.getTypeRegistry().findEnum( typeName ) != nullptr )
-            return true;
-        const TypeInfo* pStructInfo = context.getTypeRegistry().findType( typeName );
-        return pStructInfo != nullptr && pStructInfo->isPrimitive() == false;
+        return findValueCodecs( typeName, nullptr, context ).hasTextCodec( context );
     }
 
     string ValueSerializer::formatValueText( ValueAddress value, const hashed_string& typeName, const SerializeContext& context )

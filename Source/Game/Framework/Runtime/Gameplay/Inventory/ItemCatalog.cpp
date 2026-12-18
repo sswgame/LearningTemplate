@@ -126,7 +126,7 @@ namespace sw
             {
                 static constexpr const utf8* kArrBuiltInChild[] = { "Stats", "Requires" };
                 bool                         bValid             = true;
-                for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
+                for ( const XMLNode child : node.children() )
                 {
                     if ( child.isElement() == false || XMLNode::isKnownName( child.getName(), kArrBuiltInChild ) )
                         continue;

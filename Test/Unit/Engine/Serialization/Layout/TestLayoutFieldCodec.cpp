@@ -4,6 +4,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Serialization/Layout/LayoutFieldCodec.h"
 
 #include "Framework/TestCaseRegistration.h"
 

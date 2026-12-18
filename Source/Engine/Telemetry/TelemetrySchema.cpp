@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
@@ -26,18 +25,6 @@ namespace sw
 
             static constexpr const utf8* kArrRootChild[]  = { "Pipeline", "Event" };
             static constexpr const utf8* kArrEventChild[] = { "Field" };
-            /** @brief 필드 이름으로 쓸 수 없는 이름 — 사건 줄의 고정 키와 겹친다. */
-            static constexpr const utf8* kArrReservedFieldName[] = { "type", "event", "seq", "t", "sample", "session" };
-
-            static bool isReservedFieldName( string_view name )
-            {
-                for ( const utf8* pReserved : kArrReservedFieldName )
-                {
-                    if ( StringUtil::equals( name, pReserved, TextCase::IgnoreCase ) )
-                        return true;
-                }
-                return false;
-            }
         };
     } // namespace
 } // namespace sw
@@ -92,12 +79,12 @@ namespace sw
         TelemetryPipelineSettings settings  = _settings;
         bValid                              = root.reportUnknownChildren( Internal::kArrRootChild, context ) && bValid;
         // 적지 않은 칸은 정의 구조체의 초기값이다. 깨진 값 · 범위 밖 값은 자르지 않고 오류이며, 파일 전체를 받지 않는다(칸 · 범위는 PROPERTY 가 정본이다).
-        for ( XMLNode node = root.findChild( "Pipeline" ); node; node = node.findNextSibling( "Pipeline" ) )
+        for ( const XMLNode node : root.children( "Pipeline" ) )
         {
             // 앞 파일 · 앞 `<Pipeline>` 이 정한 칸을 잇는다(덮어쓰기 읽기).
             bValid = XMLFields::overlayProperties( node, settings, context ) && node.reportUnknownChildren( nullptr, 0, context ) && bValid;
         }
-        for ( XMLNode node = root.findChild( "Event" ); node; node = node.findNextSibling( "Event" ) )
+        for ( const XMLNode node : root.children( "Event" ) )
         {
             auto [event, bEventRead] = XMLFields::readProperties<TelemetryEventDef>( node, context );
             bValid                   = bEventRead && bValid;
@@ -107,25 +94,21 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            for ( XMLNode fieldNode = node.findChild( "Field" ); fieldNode; fieldNode = fieldNode.findNextSibling( "Field" ) )
+            for ( const XMLNode fieldNode : node.children( "Field" ) )
             {
                 auto [field, bFieldRead] = XMLFields::readProperties<TelemetryFieldDef>( fieldNode, context );
                 bValid                   = bFieldRead && bValid;
-                const bool bBadName      = field._name.empty() || Internal::isReservedFieldName( field._name.view() ) || event.findField( field._name ) != nullptr;
+                // 필드는 사건 줄의 `fields` 객체 안에 쓰여 고정 키(`type` · `seq` …)와 겹치지 않는다(`TelemetrySubsystem` 의 줄 쓰기).
+                const bool bBadName = field._name.empty() || event.findField( field._name ) != nullptr;
                 if ( bBadName )
                 {
-                    context.addWarning( "Telemetry.FieldNameInvalid", "event '%#' has an empty, reserved or repeated field name '%#'", event._id.c_str(), field._name.c_str() );
+                    context.addWarning( "Telemetry.FieldNameInvalid", "event '%#' has an empty or repeated field name '%#'", event._id.c_str(), field._name.c_str() );
                     bValid = false;
                     continue;
                 }
                 event._listField.push_back( field );
             }
-            bool bDuplicate = false;
-            for ( const TelemetryEventDef& other : listEvent )
-            {
-                bDuplicate = bDuplicate || other._id == event._id;
-            }
-            if ( bDuplicate )
+            if ( VectorUtil::findBy<&TelemetryEventDef::_id>( listEvent, event._id ) != nullptr )
             {
                 context.addWarning( "Telemetry.EventDeclaredTwice", "event '%#' is declared twice", event._id.c_str() );
                 bValid = false;

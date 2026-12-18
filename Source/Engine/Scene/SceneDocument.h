@@ -169,7 +169,7 @@ namespace sw
             /**
              * @brief 런타임 칸. 글 · 바이너리 상태를 읽을 목적입니다. 씬 파일 · 쿠킹본에서 읽은 씬 오브젝트는 `Authoring` 이고 파일에는 쓰지 않습니다.
              * @details 스트리밍이 셀을 내릴 때 떠 둔 씬 오브젝트(`Scene::captureCellNodes`)는 `Snapshot` 이다 — 런타임 칸(`RuntimeState`)까지 실려 있어 저작 목적으로 읽으면 로드 오류다.
-             *          세이브에 실을 때는 스트리밍이 씬 오브젝트마다 따로 적는다(`SceneStreamingSubsystem::writeSaveState`).
+             *          세이브에 실을 때는 스트리밍이 씬 오브젝트마다 따로 적는다(`SceneStreamingSubsystem::captureSaveState`).
              */
             SerializePurpose _statePurpose{ SerializePurpose::Authoring };
             /**
@@ -257,6 +257,11 @@ namespace sw
         /** @brief 앵커 파일 id 에서 멤버의 id 범위를 만듭니다(0 이 아니고, 같은 앵커면 늘 같다). */
         [[nodiscard]] SW_API static uint64 computeInstanceIDScope( uint64 anchorFileID );
         /**
+         * @brief 안쪽 문서의 노드 @p inoutMember 를 앵커 아래 멤버로 옮깁니다. 파일 id · 글 상태 범위 · 앵커 id 를 앵커 범위(`computeInstanceIDScope`)로 XOR 하고 이름 앞에 `앵커이름/` 을 붙인다.
+         * @details 씬 인스턴스 펼치기(`expandSceneInstances`)와 하위 레벨(`SceneSubLevelSubsystem::makeMemberNodes`)이 같은 규칙을 쓴다. 쿠킹 상태 범위는 쿠킹본을 받는 하위 레벨만 옮긴다.
+         */
+        SW_API static void rebaseMember( SceneObjectNode& inoutMember, uint64 anchorFileID, string_view anchorName );
+        /**
          * @brief 멤버 경로(`_instancePartPath`)를 맨 위 앵커의 파일 id 와 그 안의 경로로 가릅니다.
          * @return 앵커와 경로로 갈리지 않으면 false 입니다.
          */
@@ -270,7 +275,7 @@ namespace sw
         SW_API static void writeStreamingCellContent( const vector<SceneObjectNode>& listNode, vector<uint8>& outBytes );
         /**
          * @brief 세이브에 싣는 씬 오브젝트 목록을 씁니다(비우고 채운다) — 셀 내용 형식에 씬 오브젝트마다 런타임 칸(읽을 목적 `_statePurpose` · 쿠킹 상태 범위 · 월드 원점 · 컴포넌트 상태)을 더한다. 떠 둔 상태(스냅숏)와 문서 내용(저작)이 섞여도 제 목적으로 읽힌다.
-         * @details 스트리밍 셀(`SceneStreamingSubsystem::writeSaveState`)과 데이터 레이어 묶음(`SceneDataLayerSubsystem::writeSaveState`)이 같은 형식을 쓴다.
+         * @details 스트리밍 셀(`SceneStreamingSubsystem::captureSaveState`)과 데이터 레이어 묶음(`SceneDataLayerSubsystem::captureSaveState`)이 같은 형식을 쓴다.
          */
         SW_API static void writeSavedNodes( const vector<SceneObjectNode>& listNode, vector<uint8>& outBytes );
         /**

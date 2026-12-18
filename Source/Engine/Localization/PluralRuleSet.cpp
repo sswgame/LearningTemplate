@@ -17,10 +17,6 @@ namespace sw
     {
         struct PluralRulesInternal
         {
-            /** @brief 범주 키워드입니다(`PluralCategory` 순서). 마지막 other 는 나머지라 조건 없이 보기만 받는다. */
-            static constexpr const utf8* kArrKeyword[] = { "zero", "one", "two", "few", "many", "other" };
-            /** @brief other 의 자리입니다(`kArrKeyword` 의 마지막). */
-            static constexpr size_t kOtherIndex = 5;
             /** @brief 보기 범위(`0.0~1.5`) 하나가 펼칠 수 있는 가장 많은 수입니다 — 틀린 글이 메모리를 채우지 않게 한다. CLDR 의 가장 긴 범위는 수십 개다. */
             static constexpr int64 kMaxSampleRange = 1000;
             /** @brief 보기 목록의 생략 표시 `…`(U+2026) 의 UTF-8 입니다. */
@@ -167,11 +163,8 @@ namespace sw
             /** @brief 정수 @p scaled 를 소수 @p fractionCount 자리 글로 씁니다(`150`, 2 → `1.50`). 보기 범위를 펼칠 때 쓴다. */
             static string formatScaled( int64 scaled, uint32 fractionCount )
             {
-                string digits = to_string( scaled );
-                while ( digits.size() <= fractionCount )
-                {
-                    digits.insert( digits.begin(), '0' );
-                }
+                string digits;
+                StringUtil::appendPaddedNumber( digits, static_cast<uint64>( scaled ), fractionCount + 1 ); // 보기 수는 음수가 아니다
                 if ( fractionCount > 0 )
                     digits.insert( digits.size() - fractionCount, 1, '.' );
                 return digits;
@@ -359,35 +352,33 @@ namespace sw
 {
     expected<void> PluralRuleSet::compileRule( string_view keyword, string_view ruleText )
     {
-        using Internal = PluralRulesInternal;
-        for ( size_t index = 0; index < SW_COUNT_OF( Internal::kArrKeyword ); ++index )
+        using Internal          = PluralRulesInternal;
+        PluralCategory category = PluralCategory::Other;
+        if ( CultureInfo::tryParsePluralKeyword( keyword, category ) == false )
+            return unexpected( Error{ ErrorKind::NotFound, "unknown plural category (zero, one, two, few, many, other)", keyword } );
+        const size_t           index       = static_cast<size_t>( category );
+        const bool             bOther      = category == PluralCategory::Other;
+        const size_t           sampleStart = ruleText.find( '@' );
+        const string_view      samples     = sampleStart == string_view::npos ? string_view{} : ruleText.substr( sampleStart );
+        Rule                   rule;
+        vector<PluralOperands> listSample;
+        expected<void>         read{};
+        if ( bOther && StringUtil::trim( ruleText.substr( 0, sampleStart ) ).empty() == false )
+            read = unexpected( Error{ ErrorKind::InvalidArgument, "other is the rest and takes samples only" } );
+        else if ( bOther == false )
+            read = Internal::readRule( ruleText, rule );
+        if ( read.has_value() )
+            read = Internal::readSamples( samples, listSample );
+        if ( read.has_value() == false )
         {
-            if ( keyword != Internal::kArrKeyword[index] )
-                continue;
-            const bool             bOther      = index == Internal::kOtherIndex;
-            const size_t           sampleStart = ruleText.find( '@' );
-            const string_view      samples     = sampleStart == string_view::npos ? string_view{} : ruleText.substr( sampleStart );
-            Rule                   rule;
-            vector<PluralOperands> listSample;
-            expected<void>         read{};
-            if ( bOther && StringUtil::trim( ruleText.substr( 0, sampleStart ) ).empty() == false )
-                read = unexpected( Error{ ErrorKind::InvalidArgument, "other is the rest and takes samples only" } );
-            else if ( bOther == false )
-                read = Internal::readRule( ruleText, rule );
-            if ( read.has_value() )
-                read = Internal::readSamples( samples, listSample );
-            if ( read.has_value() == false )
-            {
-                // 대상 앞에 어느 범주의 글인지 붙인다(`<keyword> rule '<ruleText>': <안쪽 대상>`, 앞에 붙이므로 뒤에서부터).
-                read.error().prependDetail( "': " ).prependDetail( ruleText ).prependDetail( " rule '" ).prependDetail( keyword );
-                return read;
-            }
-            if ( bOther == false )
-                _arrRule[index] = std::move( rule );
-            _arrSample[index] = std::move( listSample );
-            return {};
+            // 대상 앞에 어느 범주의 글인지 붙인다(`<keyword> rule '<ruleText>': <안쪽 대상>`, 앞에 붙이므로 뒤에서부터).
+            read.error().prependDetail( "': " ).prependDetail( ruleText ).prependDetail( " rule '" ).prependDetail( keyword );
+            return read;
         }
-        return unexpected( Error{ ErrorKind::NotFound, "unknown plural category (zero, one, two, few, many, other)", keyword } );
+        if ( bOther == false )
+            _arrRule[index] = std::move( rule );
+        _arrSample[index] = std::move( listSample );
+        return {};
     }
 
     size_t PluralRuleSet::countSamples( PluralCategory category ) const
@@ -398,7 +389,6 @@ namespace sw
 
     expected<void> PluralRuleSet::verifySamples() const
     {
-        using Internal = PluralRulesInternal;
         for ( size_t index = 0; index < SW_COUNT_OF( _arrSample ); ++index )
         {
             for ( const PluralOperands& sample : _arrSample[index] )
@@ -408,7 +398,7 @@ namespace sw
                     continue;
                 fixed_string<constant::buffer::kMax128> detail;
                 detail.assignFormatTruncated( "n=%# (v=%#, e=%#) of %# selects %#", sample._absoluteValue, sample._visibleFractionCount, sample._exponent,
-                                              Internal::kArrKeyword[index], Internal::kArrKeyword[selected] );
+                                              CultureInfo::getPluralKeyword( static_cast<PluralCategory>( index ) ), CultureInfo::getPluralKeyword( static_cast<PluralCategory>( selected ) ) );
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a sample selects another category - the rule text does not match its CLDR samples", detail.c_str() } );
             }
         }

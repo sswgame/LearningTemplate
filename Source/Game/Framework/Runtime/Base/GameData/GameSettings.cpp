@@ -121,7 +121,7 @@ namespace sw
             // 목록 칸은 리플렉션 XML 의 목록 모양(`<칸><item>값</item>…</칸>`)이다 — 값마다 원소 하나를 더해 그 형식의 글 읽기로 채운다.
             if ( pFound->_bIsContainer == SW_TRUE )
             {
-                const ISequenceContainerWrapper* const pSequence = pFound->_containerWrapper != nullptr ? pFound->_containerWrapper->asSequence() : nullptr;
+                const ISequenceContainerWrapper* const pSequence = pFound->findFlatSequence();
                 void* const                            pList     = pFound->getRawPointer( this );
                 if ( pSequence == nullptr || pList == nullptr )
                 {
@@ -130,7 +130,7 @@ namespace sw
                     continue;
                 }
                 pSequence->clear( pList );
-                for ( XMLNode item = child.findChild( "item" ); item.isValid(); item = item.findNextSibling( "item" ) )
+                for ( const XMLNode item : child.children( "item" ) )
                 {
                     const utf8* const pItemText = item.getText() != nullptr ? item.getText() : "";
                     pSequence->addElementDefault( pList );

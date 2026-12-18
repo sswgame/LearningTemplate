@@ -8,8 +8,21 @@
 
 namespace sw
 {
+    /** @brief 칸 하나를 글 형식(XML · JSON · 칸 글)으로 옮기는 갈래입니다. 판정 차례는 `PropertySerializer::classifyProperty` 한 곳이 정한다. */
+    enum class PropertyFieldKind : uint8
+    {
+        BitField,        ///< 그 비트 하나(불리언)
+        Optional,        ///< 원소 0 · 1 개(`findOptional`). 원소를 칸의 값 하나로 쓴다
+        Container,       ///< 래퍼가 있는 컨테이너
+        KeyUnitDuration, ///< 칸의 `Units` 로 센 시간 길이 수(`isKeyUnitDuration`)
+        Value,           ///< 값 하나(처리기 · 열거형 · 구조체)
+    };
+
     struct PropertySerializer
     {
+        /** @brief 칸 @p prop 의 갈래입니다. 비트필드 → optional → 컨테이너 → 시간 길이 → 값 차례로 고른다(래퍼 없는 컨테이너는 값이다). */
+        [[nodiscard]] SW_API static PropertyFieldKind classifyProperty( const PropertyInfo& prop );
+
         /**
          * @brief 프로퍼티에 선언된 기본값(PROPERTY `Default=`)이 있으면 적용합니다. 없으면 아무것도 하지 않습니다.
          * @details 값은 생성된 타입 있는 대입(`PropertyMetadata::_pApplyDefault`)이 넣는다 — 기본값의 철자 · 타입 결함은 컴파일 오류라 여기서 실패할 길이 없다.
@@ -109,12 +122,6 @@ namespace sw
          * @param instance 프로퍼티를 가진 객체의 주소입니다. 프로퍼티 오프셋(또는 접근자)으로 값을 찾습니다. 값 자체의 주소(`ValueAddress`)는 받지 않고 `formatValueText` 로 넘깁니다.
          */
         [[nodiscard]] SW_API static string formatPropertyText( const PropertyInfo& prop, ObjectAddress instance, const SerializeContext& context );
-
-        /**
-         * @brief 이름이 같은 칸끼리 값을 옮깁니다(@p sourceType → @p destinationType, 글로 옮기므로 타입은 글 형식이 같으면 된다). 짝이 없는 칸은 건너뜁니다.
-         * @details 한 데이터를 종류마다 다른 스키마로 읽고 쓰는 곳(행동 트리 노드 — 종류마다 받는 칸이 다르다)이 칸마다 손으로 옮기지 않게 한다. 옮기지 못한 칸이 있으면 false 입니다.
-         */
-        [[nodiscard]] SW_API static bool copySameNamedProperties( const void* pSource, const TypeInfo& sourceType, void* pDestination, const TypeInfo& destinationType );
 
         /**
          * @brief 키(JSON 멤버 이름)와 같은 이름(`hashed_string::matchesWrittenName`, 대소문자 무시)의 프로퍼티 인덱스입니다. 없으면 비어 있습니다.

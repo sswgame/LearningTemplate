@@ -33,7 +33,7 @@ namespace sw
     class SQLStoreSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "SQLStoreSubsystem";
+        SW_SUBSYSTEM_NAME( "SQLStoreSubsystem" );
 
         SQLStoreSubsystem()
             : _memoryDatabase{}
@@ -42,7 +42,6 @@ namespace sw
         }
 
         // Subsystem — 세울 것이 없다(드라이버 레지스트리는 드라이버 `.cpp` 의 등록 객체가 올린다).
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /**
          * @brief 저장소를 만들고 초기화합니다. 실패하면 그 이유입니다.

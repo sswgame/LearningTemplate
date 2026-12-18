@@ -411,7 +411,7 @@ namespace sw
         context._action   = head._action;
         context._priority = head._priority;
         bool bValid       = true;
-        for ( XMLNode mapNode = node.findChild( "Map" ); mapNode; mapNode = mapNode.findNextSibling( "Map" ) )
+        for ( const XMLNode mapNode : node.children( "Map" ) )
         {
             auto [map, bMapRead] = XMLFields::readProperties<CameraContextMap>( mapNode, issues );
             if ( bMapRead )

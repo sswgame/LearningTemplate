@@ -133,14 +133,14 @@ SW_TEST_CASE( LocalizationManagerTest, NonSingletonIndependence )
     SW_EXPECT_FALSE( locManager2.hasLanguage( "ko_KR" ) );
     SW_EXPECT_TRUE( locManager2.hasLanguage( "en_US" ) );
 
-    SW_EXPECT_EQUAL( size_t( 1 ), locManager1.getLanguageCount() );
-    SW_EXPECT_EQUAL( size_t( 1 ), locManager2.getLanguageCount() );
+    SW_EXPECT_EQUAL( size_t( 1 ), locManager1.getAvailableLanguages().size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), locManager2.getAvailableLanguages().size() );
 }
 
 /**
  * @brief [LocalizationManagerTest] 프로젝트를 올리면 문화권 사슬(ko_kr → ko → 폴백 en → 원문 en)로 찾고, 낡은 · 검토 번역은 화면에 내지 않는다
  * @details 원문이 바뀐 뒤의 번역(해시가 다르다)을 그대로 보이면 바뀐 뜻을 모르는 옛 글이 나온다 — 언리얼처럼 다음 문화권으로 떨어진다.
- *          검토 표시(번역 메모리의 근사 일치)도 같다. 상태 수는 `getStatistics` 가 센다.
+ *          검토 표시(번역 메모리의 근사 일치)도 같다.
  */
 SW_TEST_CASE( LocalizationManagerTest, ProjectCultureChainSkipsStaleAndReviewTranslations )
 {
@@ -164,11 +164,6 @@ SW_TEST_CASE( LocalizationManagerTest, ProjectCultureChainSkipsStaleAndReviewTra
 
     SW_REQUIRE_TRUE( loc.setCurrentLanguage( "ja" ) );
     SW_EXPECT_EQUAL( sw::string( "Mystery Island" ), Internal::text( loc.getString( sw::hashed_string( "ui.title" ) ) ) ); // 검토 표시 → 원문
-
-    const sw::LocalizationCultureStatistics koStatistics = loc.getStatistics( "ko" );
-    SW_EXPECT_EQUAL( uint32( 1 ), koStatistics._currentCount );
-    SW_EXPECT_EQUAL( uint32( 1 ), koStatistics._staleCount );
-    SW_EXPECT_EQUAL( uint32( 1 ), loc.getStatistics( "ja" )._reviewCount );
 }
 
 /**
@@ -367,7 +362,6 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, InitializeMountsTheGameProject )
     SW_EXPECT_EQUAL( sw::string( "신비의 섬" ), Internal::text( _loc.getString( sw::hashed_string( "ui.title" ) ) ) );
     SW_EXPECT_EQUAL( sw::string( "종료(한국)" ), Internal::text( _loc.getString( sw::hashed_string( "ui.quit" ) ) ) );
     SW_EXPECT_TRUE( _loc.hasLanguage( "ja" ) );
-    SW_EXPECT_EQUAL( sw::string( "Mystery Island" ), Internal::text( _loc.findStringFromLanguage( "en", sw::hashed_string( "ui.title" ) ) ) );
 
     sw::string       notifiedNewLang;
     sw::Subscription subscription = _loc.registerLanguageChangedCallback( [&]( sw::string_view, sw::string_view newLang )
@@ -463,19 +457,20 @@ SW_TEST_CASE( LocalizationManagerTest, LookupPointerOutlivesTableChanges )
 {
     sw::LocalizedTextArena arena;
     sw::StringTable        table( arena );
-    table.setString( sw::hashed_string( "KEY_KEEP" ), "Alpha" );
-    const utf8* pHeld = table.findString( sw::hashed_string( "KEY_KEEP" ) );
+    const uint64           keepHash = sw::LocalizationKeyIndex::computeHash( "KEY_KEEP" );
+    table.setStringByHash( keepHash, "Alpha" );
+    const utf8* pHeld = table.findByHash( keepHash );
     SW_REQUIRE_NOT_NULL( pHeld );
 
-    table.setString( sw::hashed_string( "KEY_KEEP" ), "Changed" );
-    SW_EXPECT_EQUAL( sw::string( "Changed" ), Internal::text( table.findString( sw::hashed_string( "KEY_KEEP" ) ) ) );
+    table.setStringByHash( keepHash, "Changed" );
+    SW_EXPECT_EQUAL( sw::string( "Changed" ), Internal::text( table.findByHash( keepHash ) ) );
     SW_EXPECT_EQUAL( sw::string( "Alpha" ), sw::string( pHeld ) );
 
     for ( int32 index = 0; index < 200; ++index )
     {
         sw::fixed_string<sw::constant::buffer::kMax32> key;
         key.assignFormat( "KEY_FILL_%#", index );
-        table.setString( sw::hashed_string( key.view() ), "Fill" );
+        table.setStringByHash( sw::LocalizationKeyIndex::computeHash( key.view() ), "Fill" );
     }
     table.clear();
     SW_EXPECT_EQUAL( sw::string( "Alpha" ), sw::string( pHeld ) );

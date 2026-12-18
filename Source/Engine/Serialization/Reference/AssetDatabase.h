@@ -30,6 +30,7 @@ namespace sw
 {
     class AssetScanCache;
     class ValidationContext;
+    enum class ContentRootKind : uint8;
 
     /** @brief 콘텐츠 파일 하나가 정체성을 어디에 드는가입니다(`AssetIdentityRules::classify`). */
     enum class AssetIdentityKind : uint8
@@ -74,6 +75,11 @@ namespace sw
          *          런타임은 개발 정책 파일을 읽지 않으므로 줄 대신 폴더와 확장자를 넘긴다.
          */
         [[nodiscard]] static string makePackedOutputID( string_view sourceID, string_view folder, string_view sourceExtension, string_view outputName );
+        /**
+         * @brief 뿌리가 @p sourceRoot 인 원본의 몸 @p body(원본 도메인 줄은 `raw/` 를 뗀 자리, 팩 포함 줄은 원본 id)가 이 줄의 원본이면 그 확장자, 아니면 nullptr 입니다.
+         * @details 줄기가 남아야 한다(확장자만인 이름은 아니다). 산출물 자리 짓기(`makeOutputID`)와 거꾸로 찾기(`collectImportedOutputs`)가 같은 판정을 쓴다.
+         */
+        [[nodiscard]] const string* findSourceExtension( ContentRootKind sourceRoot, string_view body ) const;
 
     private:
         /** @brief @p path 의 폴더 구간에 @p folder 가 있으면 true 입니다(대소문자 무시, 구간 경계에서만 맞춰 `voices/` · `xvoice/` 는 아니다). 도메인 바로 아래 폴더도 된다. */
@@ -89,7 +95,7 @@ namespace sw
 
     /**
      * @struct AssetIdentityRules
-     * @brief 정체성 규칙 파일(`kConfigFile`)입니다. 파이썬 도구(`Scripts/lint/asset_guid.py`)가 같은 키를 읽는다. 경로는 `Content/` 뒤의 에셋 id 이고 패턴의 `*` 는 `/` 도 넘는다(`StringUtil::matchesWildcard`).
+     * @brief 정체성 규칙 파일(`kConfigFile`)입니다. 파이썬 도구(`Scripts/assets/asset_guid.py`)가 같은 키를 읽는다. 경로는 `Content/` 뒤의 에셋 id 이고 패턴의 `*` 는 `/` 도 넘는다(`StringUtil::matchesWildcard`).
      * @details 키는 칸 이름 그대로다(`ConfigSubsystem::readConfigFile` 의 엄격 읽기 — 모르는 키 · 빠진 칸 · 빈 글은 오류). 칸마다의 뜻:
      *          - `_listSkipPattern`: 정체성이 없는 파일. 골든은 기록 도구가 통째로 다시 쓰는 증거, `*.md` 는 출처 문서, `.clang-format` 은 도구 설정, `*.po` 는 번역가와 주고받는
      *            바깥 형식(`App --export-po` 의 산출물), `*.stamp` 는 임포터 장부, `*.astc.dds` · `*.etc2.dds` 는 임포트한 DDS 곁의 형식 변형(`TextureFormatFamily`,
@@ -386,8 +392,8 @@ namespace sw
          *          줄의 GUID 나 원본 GUID 가 글 표기가 아니면 없음입니다.
          */
         [[nodiscard]] optional<AssetGUID> findOutputGUID( string_view outputName ) const;
-        /** @brief 산출물 표에 이름 @p outputName(대소문자 무시)의 줄이 있으면 true 입니다. */
-        [[nodiscard]] bool hasOutputRow( string_view outputName ) const;
+        /** @brief 산출물 표에서 이름 @p outputName(대소문자 무시)의 줄입니다. 없으면 nullptr 입니다. */
+        [[nodiscard]] const AssetImportOutput* findOutputRow( string_view outputName ) const;
         /** @brief 원본을 @p sourcePath 로 옮긴 서술로 고칩니다 — 이름만 바꾸고 GUID · 내용 주소 · 임포트 예외 · 산출물 표는 그대로입니다(읽은 서술에만 부른다). */
         void renameSource( string_view sourcePath );
         /** @brief 원본 에셋 id @p sourcePath 의 서술 id(`<id>.meta`)입니다 — 색인 키 · 오류 표시용 글. 디스크 자리는 `AbsolutePath` 판입니다. */

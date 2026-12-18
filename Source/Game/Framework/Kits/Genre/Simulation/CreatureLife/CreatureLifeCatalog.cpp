@@ -35,7 +35,7 @@ namespace sw
             [[nodiscard]] static bool parsePattern( const XMLNode& node, ValidationContext& context, const utf8* pHabitatID, HabitatDef& outHabitat )
             {
                 vector<SymbolKey> listKey;
-                for ( XMLNode keyNode = node.findChild( "Key" ); keyNode; keyNode = keyNode.findNextSibling( "Key" ) )
+                for ( const XMLNode keyNode : node.children( "Key" ) )
                 {
                     const string_view symbol = keyNode.getAttributeText( "symbol" );
                     if ( symbol.size() != 1 || symbol[0] == '.' )
@@ -48,7 +48,7 @@ namespace sw
                 outHabitat._listCell.clear();
                 int32 width  = 0;
                 int32 height = 0;
-                for ( XMLNode rowNode = node.findChild( "Row" ); rowNode; rowNode = rowNode.findNextSibling( "Row" ) )
+                for ( const XMLNode rowNode : node.children( "Row" ) )
                 {
                     const string_view cells = rowNode.getAttributeText( "cells" );
                     if ( height == 0 )

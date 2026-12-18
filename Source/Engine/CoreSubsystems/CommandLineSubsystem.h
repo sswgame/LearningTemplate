@@ -20,7 +20,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "CommandLine";
+        SW_SUBSYSTEM_NAME( "CommandLine" );
 
         /** @brief 파싱할 인자입니다. @p pArgv 는 초기화가 끝날 때까지 살아 있어야 합니다. */
         CommandLineSubsystem( int32 argc, utf8* pArgv[] );
@@ -32,7 +32,6 @@ namespace sw
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 전역 변수를 기본값으로 되돌립니다. */
         void                    shutdownSubsystem() override;
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
 
         /**

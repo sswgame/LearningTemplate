@@ -146,12 +146,12 @@ namespace sw
         const bool bNothingToAppend = parent.isValid() == false || pName == nullptr || value.empty();
         if ( bNothingToAppend )
             return;
-        parent.appendAttribute( pName, value );
+        parent.setAttribute( pName, value );
     }
 
     void MaterialXML::appendBoolAttribute( XMLNode parent, const utf8* pName, bool value )
     {
-        parent.appendAttribute( pName, value );
+        parent.setAttribute( pName, value );
     }
 
     bool MaterialXML::parsePermutationNode( XMLNode root, MaterialPermutationDef& outDesc )
@@ -177,7 +177,7 @@ namespace sw
         XMLNode switches = permutationsNode.findChild( "_staticSwitches" );
         if ( switches.isValid() )
         {
-            for ( XMLNode item = switches.findChild( "item" ); item; item = item.findNextSibling( "item" ) )
+            for ( const XMLNode item : switches.children( "item" ) )
             {
                 auto [switchProperties, bSwitchPropertiesRead] = XMLFields::readPropertiesAndReport<MaterialStaticSwitchParams>( item, sourceName );
                 if ( bSwitchPropertiesRead == false )
@@ -195,7 +195,7 @@ namespace sw
         XMLNode multiCompileNode = permutationsNode.findChild( "_multiCompiles" );
         if ( multiCompileNode.isValid() )
         {
-            for ( XMLNode item = multiCompileNode.findChild( "item" ); item; item = item.findNextSibling( "item" ) )
+            for ( const XMLNode item : multiCompileNode.children( "item" ) )
             {
                 auto [multiCompileProperties, bMultiCompilePropertiesRead] = XMLFields::readPropertiesAndReport<MaterialMultiCompileParams>( item, sourceName );
                 if ( bMultiCompilePropertiesRead == false )

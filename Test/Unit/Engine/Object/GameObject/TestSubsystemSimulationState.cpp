@@ -52,7 +52,7 @@ namespace
         uint32 _value{ 0 }; ///< 키에 싣는 값
 
         explicit StateProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        const utf8* getSubsystemName() const override { return "StateProbeSubsystem"; }
+        SW_SUBSYSTEM_NAME( "StateProbeSubsystem" );
         void        onSceneCleared() override {}
 
         bool writeSimulationState( vector<uint8>& outBytes ) const override
@@ -83,7 +83,7 @@ namespace
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
 
         explicit QuietProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        const utf8* getSubsystemName() const override { return "QuietProbeSubsystem"; }
+        SW_SUBSYSTEM_NAME( "QuietProbeSubsystem" );
         void        onSceneCleared() override {}
     };
 
@@ -92,7 +92,7 @@ namespace
     {
     public:
         explicit UndeclaredProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        const utf8* getSubsystemName() const override { return "UndeclaredProbeSubsystem"; }
+        SW_SUBSYSTEM_NAME( "UndeclaredProbeSubsystem" );
         void        onSceneCleared() override {}
     };
 
@@ -103,7 +103,7 @@ namespace
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
 
         explicit MismatchedProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        const utf8* getSubsystemName() const override { return "MismatchedProbeSubsystem"; }
+        SW_SUBSYSTEM_NAME( "MismatchedProbeSubsystem" );
         void        onSceneCleared() override {}
         bool        writeSimulationState( vector<uint8>& outBytes ) const override
         {
@@ -135,7 +135,7 @@ namespace
 
         uint32 _value{ 0 }; ///< 키에 싣는 값
 
-        const utf8*         getSubsystemName() const override { return "InstanceStateProbe"; }
+        SW_SUBSYSTEM_NAME( "InstanceStateProbe" );
 
         bool writeSimulationState( vector<uint8>& outBytes ) const override
         {
@@ -155,7 +155,7 @@ namespace
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
 
-        const utf8*         getSubsystemName() const override { return "RejectingStateProbe"; }
+        SW_SUBSYSTEM_NAME( "RejectingStateProbe" );
 
         bool writeSimulationState( vector<uint8>& outBytes ) const override
         {

@@ -166,12 +166,10 @@ namespace sw
     class SW_DEV_ENGINE_API DebugHUDRegistrySubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::EngineMisc; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        static constexpr const utf8* kSubsystemName      = "DebugHUDRegistrySubsystem";
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
+        SW_SUBSYSTEM_NAME( "DebugHUDRegistrySubsystem" );
 
         DebugHUDRegistrySubsystem();
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /**
          * @brief 섹션을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 올리면 판 번호가 오르고, 구독이 풀리면 섹션이 빠지며 판 번호가 오른다.

@@ -182,6 +182,8 @@ namespace sw
         ReflectValueFacts resolveValueFacts( const TypeRegistry& registry ) const;
         ReflectValueFacts resolveElementFacts( const TypeRegistry& registry ) const;
 
+        /** @brief 원소가 컨테이너가 아닌(평평한) 시퀀스 래퍼입니다. 컨테이너가 아니거나 맵 · 집합 · 중첩 시퀀스면 nullptr 입니다. */
+        const ISequenceContainerWrapper* findFlatSequence() const;
         /**
          * @brief 상태 직렬화 · 상태 해시가 원소 차례대로 싣는 시퀀스 래퍼입니다 — 중첩이 아니고, 원소를 제자리에서 쓰는(차례가 정해진) 시퀀스.
          *        컨테이너가 아니거나 그 밖(맵 · 집합 · 중첩)이면 nullptr 입니다.

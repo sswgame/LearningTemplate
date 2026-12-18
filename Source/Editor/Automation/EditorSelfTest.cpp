@@ -34,7 +34,7 @@ namespace sw::editor
         class EditorSelfTestSessionSubsystem final : public EditorSubsystem
         {
         public:
-            static constexpr const utf8* kSubsystemName = "EditorSelfTestSessionSubsystem";
+            SW_SUBSYSTEM_NAME( "EditorSelfTestSessionSubsystem" );
 
             EditorSelfTestSessionSubsystem()
                 : _pRun{}
@@ -49,8 +49,6 @@ namespace sw::editor
                 , _bStopping{ SW_FALSE }
             {
             }
-
-            const utf8* getSubsystemName() const override { return kSubsystemName; }
 
             /** @brief 지금 에디터 범위의 세션입니다. 에디터 범위가 없으면 nullptr 입니다. */
             static EditorSelfTestSessionSubsystem* find() { return editor::findSubsystem<EditorSelfTestSessionSubsystem>(); }

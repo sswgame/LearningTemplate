@@ -39,7 +39,7 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 업로드
-        static constexpr const utf8*              kSubsystemName   = "TelemetryUploadSubsystem";
+        SW_SUBSYSTEM_NAME( "TelemetryUploadSubsystem" );
 
         /** @param settings 팩 설정입니다. 게임 인스턴스의 칸이라 이 객체보다 오래 삽니다. */
         explicit TelemetryUploadSubsystem( const GameSettings& settings );
@@ -51,7 +51,6 @@ namespace sw
         // Subsystem - 끝점이 없으면 아무 일도 하지 않고 성공이다. 끝점이 있는데 클라이언트를 세우지 못하면(TLS 신뢰 파일 · 키 환경 변수) 실패다.
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 텔레메트리 업로더를 엔진 서비스에 꽂았으면 true 입니다. */
         bool isTelemetryLinked() const { return _pTelemetry != nullptr; }

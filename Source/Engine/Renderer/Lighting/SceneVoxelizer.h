@@ -107,7 +107,7 @@ namespace sw
          */
         [[nodiscard]] static SceneVoxelizeInput makeScene( const PrimitiveRegistry& primitives, Material* pSceneDefault, const AABB& bounds, float32 cellSize );
         /**
-         * @brief 등록 · 해제된 칸(`PrimitiveRegistry::collectMeshSetChanges`)과 움직였거나 모습이 바뀐 칸(`appendMeshChanges`)인 @p listChangedSlot 만 다시 모읍니다(같은 칸이 여럿이어도 된다). 칠한 결과가 바뀌면 true 입니다.
+         * @brief 등록 · 해제됐거나 움직였거나 모습이 바뀐 칸(`PrimitiveRegistry::collectMeshChanges`)인 @p listChangedSlot 만 다시 모읍니다(같은 칸이 여럿이어도 된다). 칠한 결과가 바뀌면 true 입니다.
          * @details 가리개가 아니거나 격자 밖인 칸의 변화(투사체 · 반투명 · 먼 스폰)와 같은 것으로 다시 든 칸은 건너뛴다 — 장면이 그대로라 GPU 가 다시 칠하지 않는다.
          *          칠해 둔 칸이 처음 바뀌면 정적 층에서 움직이는 층으로 옮기고, 그 뒤로는 움직이는 목록만 고친다(정적 층은 지난 장면과 나눠 든다).
          */

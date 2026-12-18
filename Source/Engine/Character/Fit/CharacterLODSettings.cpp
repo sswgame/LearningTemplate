@@ -54,7 +54,7 @@ namespace sw
         if ( XMLFields::hasOnlyFieldChildren<CharacterLODSettingsFileShape>( root, context ) == false || bShape == false )
             return false;
         float32 previousRatio = 1.0f;
-        for ( XMLNode level = root.findChild( "Level" ); level.isValid(); level = level.findNextSibling( "Level" ) )
+        for ( const XMLNode level : root.children( "Level" ) )
         {
             auto [rule, bRuleRead] = XMLFields::readProperties<CharacterLODLevelRule>( level, context );
             if ( bRuleRead == false )

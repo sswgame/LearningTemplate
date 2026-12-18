@@ -33,23 +33,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 열거형 선택지의 순번입니다(전역 변수에 넘길 기본 글). */
-        optional<uint32> findOptionIndex( const UserSettingDef& def, string_view value )
-        {
-            for ( uint32 optionIndex = 0; optionIndex < static_cast<uint32>( def._listOption.size() ); ++optionIndex )
-            {
-                if ( StringUtil::equals( def._listOption[optionIndex]._value, value ) )
-                    return optionIndex;
-            }
-            return nullopt;
-        }
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     UserSettingsSubsystem::UserSettingsSubsystem()
         : _schema{}
         , _registry{}
@@ -154,26 +137,34 @@ namespace sw
         return true;
     }
 
+    template <typename Func>
+    bool UserSettingsSubsystem::forEachPresetMember( const ScalabilityPresetDef& preset, Func&& func ) const
+    {
+        bool bAllMatched = true;
+        for ( const ScalabilityPresetValue& value : preset._listValue )
+        {
+            const optional<uint32> memberFound = findIndex( value._settingID );
+            string                 normalized;
+            const bool             bValid = memberFound.has_value() && UserSettingsSchema::normalizeValue( _schema.getSettings()[*memberFound], value._value, normalized ) != UserSettingSetResult::Rejected;
+            if ( bValid == false || func( *memberFound, normalized ) == false )
+                bAllMatched = false;
+        }
+        return bAllMatched;
+    }
+
     void UserSettingsSubsystem::applyPresetDefaults( const ScalabilityGroupDef& group, const hashed_string& presetName )
     {
-        for ( const ScalabilityPresetDef& preset : group._listPreset )
-        {
-            if ( preset._name != presetName )
-                continue;
-            for ( const ScalabilityPresetValue& value : preset._listValue )
-            {
-                const optional<uint32> memberFound = findIndex( value._settingID );
-                string                 normalized;
-                if ( memberFound.has_value() == false ||
-                     UserSettingsSchema::normalizeValue( _schema.getSettings()[*memberFound], value._value, normalized ) == UserSettingSetResult::Rejected )
-                    continue;
-                SettingState& member = _listState[*memberFound];
-                if ( member._committedValue == member._defaultValue )
-                    member._committedValue = normalized;
-                member._defaultValue = normalized;
-            }
+        const ScalabilityPresetDef* const pPreset = VectorUtil::findBy<&ScalabilityPresetDef::_name>( group._listPreset, presetName );
+        if ( pPreset == nullptr )
             return;
-        }
+        (void)forEachPresetMember( *pPreset, [this]( uint32 memberIndex, const string& normalized )
+        {
+            SettingState& member = _listState[memberIndex];
+            if ( member._committedValue == member._defaultValue )
+                member._committedValue = normalized;
+            member._defaultValue = normalized;
+            return true;
+        } );
     }
 
     bool UserSettingsSubsystem::setGameDefault( const hashed_string& settingID, string_view value )
@@ -314,12 +305,14 @@ namespace sw
         }
         // 로컬 저장 슬롯(GameFramework)이 아니라 FileUtil 의 원자 쓰기다. Engine 이 GameFramework 를 볼 수 없고, 사람이 고치는 평문 JSON 이다(언리얼 GameUserSettings.ini 자리).
         // 교체 재시도 sleep 이 이 안에 있다(`FileUtil::writeAtomically`, Core 라 프로파일러를 못 쓴다). 서비스가 묶이기 전 호출은 계측 없이 쓴다.
-        const bool bWritten = [&]()
+        const auto writeText = [&filePath, &text]()
+        { return FileUtil::writeFile( filePath, *text, FileWriteParams{ FileSyncMode::Durable } ).has_value(); };
+        const bool bWritten = [&writeText]()
         {
             if ( engine::isEveryEngineSubsystemBound() == false )
-                return FileUtil::writeFile( filePath, *text, FileWriteParams{ FileSyncMode::Durable } ).has_value();
-            SW_PROFILE_SCOPE( "GT.Settings.save" );
-            return FileUtil::writeFile( filePath, *text, FileWriteParams{ FileSyncMode::Durable } ).has_value();
+                return writeText();
+            SW_PROFILE_SCOPE( "GT.Settings.save" ); // 범위 객체라 갈래 안에서만 건다
+            return writeText();
         }();
         if ( bWritten == false )
         {
@@ -470,11 +463,7 @@ namespace sw
         const string* arrValue[]   = { &_listState[settingIndex]._defaultValue, &getEffectiveValue( settingIndex ) };
         for ( const string* pValue : arrValue )
         {
-            bool bListed = pValue->empty();
-            for ( const UserSettingOption& option : outListOption )
-            {
-                bListed = bListed || StringUtil::equals( option._value, *pValue );
-            }
+            const bool bListed = pValue->empty() || UserSettingOption::find( outListOption, *pValue ) != nullptr;
             if ( bListed == false )
             {
                 UserSettingOption option;
@@ -525,16 +514,10 @@ namespace sw
         {
             vector<UserSettingOption> listOption;
             collectChoicesOf( def, listOption );
-            bool bFound = listOption.empty();
-            for ( const UserSettingOption& option : listOption )
-            {
-                if ( StringUtil::equals( option._value, outNormalized ) )
-                {
-                    outNormalized = option._value;
-                    bFound        = true;
-                }
-            }
-            if ( bFound == false )
+            const UserSettingOption* const pOption = UserSettingOption::find( listOption, outNormalized );
+            if ( pOption != nullptr )
+                outNormalized = pOption->_value;
+            else if ( listOption.empty() == false )
                 return UserSettingSetResult::Rejected;
         }
         if ( def._type == UserSettingKind::KeyBinding )
@@ -996,13 +979,12 @@ namespace sw
                     return pVariable->setValueFromString( value );
 
                 // 열거형은 선택지의 `targetValue`, 없으면 선택지 순번을 넘긴다. 문자열 변수면 선택지 이름 그대로다.
-                const optional<uint32> optionIndex = findOptionIndex( def, value );
-                if ( pVariable->isTextType() || optionIndex.has_value() == false )
+                const UserSettingOption* const pOption = UserSettingOption::find( def._listOption, value );
+                if ( pVariable->isTextType() || pOption == nullptr )
                     return pVariable->setValueFromString( value );
-                const UserSettingOption& option = def._listOption[*optionIndex];
-                if ( option._targetValue.empty() == false )
-                    return pVariable->setValueFromString( option._targetValue );
-                return pVariable->setValue<int32>( static_cast<int32>( *optionIndex ) );
+                if ( pOption->_targetValue.empty() == false )
+                    return pVariable->setValueFromString( pOption->_targetValue );
+                return pVariable->setValue<int32>( static_cast<int32>( pOption - def._listOption.data() ) );
             }
             case UserSettingTargetKind::Handler:
             {
@@ -1052,25 +1034,8 @@ namespace sw
         string matchedPreset = group._customValue;
         for ( const ScalabilityPresetDef& preset : group._listPreset )
         {
-            bool bMatches = true;
-            for ( const ScalabilityPresetValue& value : preset._listValue )
-            {
-                const optional<uint32> memberFound = findIndex( value._settingID );
-                string                 normalized;
-                if ( memberFound.has_value() == false ||
-                     UserSettingsSchema::normalizeValue( _schema.getSettings()[*memberFound], value._value, normalized ) == UserSettingSetResult::Rejected )
-                {
-                    bMatches = false;
-                    break;
-                }
-                const uint32  memberIndex = *memberFound;
-                const string& current     = bCommitted ? _listState[memberIndex]._committedValue : getEffectiveValue( memberIndex );
-                if ( current != normalized )
-                {
-                    bMatches = false;
-                    break;
-                }
-            }
+            const bool bMatches = forEachPresetMember( preset, [this, bCommitted]( uint32 memberIndex, const string& normalized )
+            { return ( bCommitted ? _listState[memberIndex]._committedValue : getEffectiveValue( memberIndex ) ) == normalized; } );
             if ( bMatches )
             {
                 matchedPreset = preset._name.c_str();
@@ -1086,45 +1051,30 @@ namespace sw
 
     void UserSettingsSubsystem::fillMissingFromPreset( const ScalabilityGroupDef& group, const hashed_string& presetName, const vector<uint8>& listInFile )
     {
-        for ( const ScalabilityPresetDef& preset : group._listPreset )
-        {
-            if ( preset._name != presetName )
-                continue;
-            for ( const ScalabilityPresetValue& value : preset._listValue )
-            {
-                const optional<uint32> memberFound = findIndex( value._settingID );
-                string                 normalized;
-                const bool             bNewMember = memberFound.has_value() && listInFile[*memberFound] == 0;
-                if ( bNewMember == false || UserSettingsSchema::normalizeValue( _schema.getSettings()[*memberFound], value._value, normalized ) == UserSettingSetResult::Rejected )
-                    continue;
-                _listState[*memberFound]._committedValue = normalized;
-            }
+        const ScalabilityPresetDef* const pPreset = VectorUtil::findBy<&ScalabilityPresetDef::_name>( group._listPreset, presetName );
+        if ( pPreset == nullptr )
             return;
-        }
+        (void)forEachPresetMember( *pPreset, [this, &listInFile]( uint32 memberIndex, const string& normalized )
+        {
+            if ( listInFile[memberIndex] == 0 ) // 파일에 없던 새 설정만 채운다
+                _listState[memberIndex]._committedValue = normalized;
+            return true;
+        } );
     }
 
     void UserSettingsSubsystem::applyScalabilityPreset( const ScalabilityGroupDef& group, const hashed_string& presetName, bool bCommitted )
     {
-        for ( const ScalabilityPresetDef& preset : group._listPreset )
+        const ScalabilityPresetDef* const pPreset = VectorUtil::findBy<&ScalabilityPresetDef::_name>( group._listPreset, presetName );
+        if ( pPreset == nullptr )
+            return; // "custom" 은 프리셋이 없다. 묶인 설정은 그대로 둔다.
+        (void)forEachPresetMember( *pPreset, [this, bCommitted]( uint32 memberIndex, const string& normalized )
         {
-            if ( preset._name != presetName )
-                continue;
-            for ( const ScalabilityPresetValue& value : preset._listValue )
-            {
-                const optional<uint32> memberFound = findIndex( value._settingID );
-                string                 normalized;
-                if ( memberFound.has_value() == false ||
-                     UserSettingsSchema::normalizeValue( _schema.getSettings()[*memberFound], value._value, normalized ) == UserSettingSetResult::Rejected )
-                    continue;
-                const uint32 memberIndex = *memberFound;
-                if ( bCommitted )
-                    _listState[memberIndex]._committedValue = normalized;
-                else
-                    (void)setPendingAt( memberIndex, normalized, UserSettingSetResult::Accepted );
-            }
-            return;
-        }
-        // "custom" 은 프리셋이 없다. 묶인 설정은 그대로 둔다.
+            if ( bCommitted )
+                _listState[memberIndex]._committedValue = normalized;
+            else
+                (void)setPendingAt( memberIndex, normalized, UserSettingSetResult::Accepted );
+            return true;
+        } );
     }
 
     bool UserSettingsSubsystem::findEffectiveSlot( uint32 settingIndex, InputSlot& outSlot ) const
@@ -1218,7 +1168,7 @@ namespace sw
         // 기동 확장이 자리를 이미 정했으면(개발 도구의 `-gv_userSettingsFile` — 실행 짝 · 순서 시나리오가 파일을 이어 쓴다) 그 자리다.
         if ( _userFilePath.empty() )
         {
-            const string gameName{ PathText::getFileNamePart( PathRules::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) ) };
+            const string gameName = engine::getSubsystem<GameConfig>().getGameName();
             // 실행마다 새 폴더의 빈 자리다(`reserveUniquePath`) - 프로세스 id 파일을 그대로 쓰면 Windows 가 다시 쓴 id 의 옛 실행 설정을 읽었다.
             if ( bAutomatedRun )
             {

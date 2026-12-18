@@ -84,8 +84,8 @@ namespace sw
                     return false;
                 }
                 const ContentPackManifest* const pManifest = manifest.has_value() ? &*manifest : nullptr;
-                return declareTable<TagTable>( pack, pManifest, DeclarationTableSubsystem::kArrTableFile[0], pOutAdded != nullptr ? &pOutAdded->_listTag : nullptr ) &&
-                       declareTable<FlagTable>( pack, pManifest, DeclarationTableSubsystem::kArrTableFile[1], pOutAdded != nullptr ? &pOutAdded->_listFlag : nullptr );
+                return declareTable<TagTable>( pack, pManifest, DeclarationTableSubsystem::kTagTableFile, pOutAdded != nullptr ? &pOutAdded->_listTag : nullptr ) &&
+                       declareTable<FlagTable>( pack, pManifest, DeclarationTableSubsystem::kFlagTableFile, pOutAdded != nullptr ? &pOutAdded->_listFlag : nullptr );
             }
         };
     } // namespace

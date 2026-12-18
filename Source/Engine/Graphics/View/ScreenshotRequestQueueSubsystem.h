@@ -125,14 +125,13 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. 초기화하거나 종료할 것이 없고, 수명만 컬렉션이 정합니다. */
-        static constexpr const utf8* kSubsystemName = "ScreenshotRequestQueueSubsystem";
+        SW_SUBSYSTEM_NAME( "ScreenshotRequestQueueSubsystem" );
 
         ScreenshotRequestQueueSubsystem()                                                    = default;
         ~ScreenshotRequestQueueSubsystem() override                                          = default;
         ScreenshotRequestQueueSubsystem( const ScreenshotRequestQueueSubsystem& )            = delete;
         ScreenshotRequestQueueSubsystem& operator=( const ScreenshotRequestQueueSubsystem& ) = delete;
 
-        const utf8*                getSubsystemName() const override { return kSubsystemName; }
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
 
         /** @brief 처리를 기다릴 수 있는 요청 수입니다. 넘치면 새 요청을 받지 않고 실패로 남긴다(요청을 매 프레임 내는 결함이 메모리를 끝없이 늘리지 않게). */

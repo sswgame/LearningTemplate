@@ -134,9 +134,9 @@ namespace sw
                 defines.append( define );
             }
             const XMLNode line = root.appendChild( Internal::kEntryName );
-            line.appendAttribute( Internal::kAssetAttribute, string_view{ entry._reference } );
-            line.appendAttribute( Internal::kShaderAttribute, string_view{ entry._shaderPath } );
-            line.appendAttribute( Internal::kDefineAttribute, string_view{ defines } );
+            line.setAttribute( Internal::kAssetAttribute, string_view{ entry._reference } );
+            line.setAttribute( Internal::kShaderAttribute, string_view{ entry._shaderPath } );
+            line.setAttribute( Internal::kDefineAttribute, string_view{ defines } );
         }
         return document.saveToString();
     }
@@ -151,7 +151,7 @@ namespace sw
         if ( root.isValid() == false || AssetXMLFormat::readXMLVersion( root ) != kFormatVersion )
             return unexpected( Error{ ErrorKind::Unsupported, "the material index root or formatVersion is not this build's", sourceName } );
         MaterialTagIndex index;
-        for ( XMLNode line = root.findChild(); line.isValid(); line = line.findNextSibling() )
+        for ( const XMLNode line : root.children() )
         {
             if ( line.isNamed( Internal::kEntryName ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a material index line is not <Material asset shader defines>", sourceName } );

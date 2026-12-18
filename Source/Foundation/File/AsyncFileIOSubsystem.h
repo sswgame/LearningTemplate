@@ -205,8 +205,8 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 필드가 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName      = "FileIO";
-        static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Asset;
+        SW_SUBSYSTEM_NAME( "FileIO" );
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Asset;
 
         /** @brief 시작하지 않은 매니저입니다. 시작 전 요청은 `ShutDown` 으로 끝납니다. */
         AsyncFileIOSubsystem();
@@ -234,7 +234,6 @@ namespace sw
         void                setSubsystemSettings( const AsyncFileIODesc& settings ) { _subsystemSettings = settings; }
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 시작했고 요청을 받으면 true 입니다(내렸거나 백엔드가 죽었으면 false). */
         bool isInitialized() const;

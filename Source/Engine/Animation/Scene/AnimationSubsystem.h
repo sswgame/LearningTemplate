@@ -607,8 +607,7 @@ namespace sw
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "AnimationSubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "AnimationSubsystem" );
 
         /** @brief @p manager 의 유닛을 평가하는 시스템을 만듭니다(서비스 레지스트리가 매니저마다 부른다). 의존 핸들은 이 매니저로 해석합니다. */
         explicit AnimationSubsystem( GameObjectManager& manager );

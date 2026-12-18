@@ -14,10 +14,6 @@
 
 namespace sw
 {
-} // namespace sw
-
-namespace sw
-{
     PackEngineSettingsSubsystem::PackEngineSettingsSubsystem()
         : _settings{ make_unique<PackEngineSettings>() }
     {

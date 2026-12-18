@@ -94,8 +94,7 @@ namespace sw
             pBucket = _mapBucket.try_emplace( makeBucketKey( typeKey, channel ), sw::make_unique<Bucket>() ).first->second.get();
         if ( pBucket->_mapComponentToSerial.try_emplace( pComponent, pBucket->_nextSerial ).second == false )
             return; // 이미 있다(멱등)
-        pBucket->_listEntry.push_back( Entry{ pComponent, pComponent->getHandle() } );
-        pBucket->_listSerial.push_back( pBucket->_nextSerial );
+        pBucket->_listEntry.push_back( Entry{ pComponent, pComponent->getHandle(), pBucket->_nextSerial } );
         ++pBucket->_nextSerial;
     }
 
@@ -111,10 +110,9 @@ namespace sw
         if ( found == pBucket->_mapComponentToSerial.end() )
             return;
         // 순서를 지키며 뺀다 — 모두 도는 순회의 차례가 실행마다 같다. 순번이 오름차순이라 자리는 이분 검색이고, 뒤쪽은 바이트로 당긴다.
-        const auto      itSerial = std::lower_bound( pBucket->_listSerial.begin(), pBucket->_listSerial.end(), found->second );
-        const ptrdiff_t index    = itSerial - pBucket->_listSerial.begin();
-        pBucket->_listSerial.erase( itSerial );
-        pBucket->_listEntry.erase( pBucket->_listEntry.begin() + index );
+        const auto itEntry = std::lower_bound( pBucket->_listEntry.begin(), pBucket->_listEntry.end(), found->second, []( const Entry& entry, uint64 serial )
+        { return entry._serial < serial; } );
+        pBucket->_listEntry.erase( itEntry );
         pBucket->_mapComponentToSerial.erase( found );
     }
 

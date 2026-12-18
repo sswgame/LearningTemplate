@@ -1017,22 +1017,6 @@ SW_TEST_CASE( DataPathTest, GetOnUnsetFieldStops )
 #endif
 
 /**
- * @brief [PropertySerializerTest] 이름이 같은 칸끼리만 값이 옮겨 간다 — 형식이 달라도 이름 · 글 형식이 같으면 옮기고, 짝이 없는 칸은 양쪽 다 그대로다
- */
-SW_TEST_CASE( PropertySerializerTest, SameNamedPropertiesMoveBetweenTypes )
-{
-    SerializerSample source;
-    source._count = 42;
-    source._name  = "knight";
-    source._ratio = 0.25f;
-    SerializerSamplePart target;
-    SW_REQUIRE_TRUE( PropertySerializer::copySameNamedProperties( &source, getSampleType(), &target, *SerializerSamplePart::StaticType() ) );
-    SW_EXPECT_EQUAL( 42, target._count );
-    SW_EXPECT_EQUAL( string( "knight" ), target._name );
-    SW_EXPECT_EQUAL( 1.5f, target._extra ); // 짝이 없는 칸은 그대로다
-}
-
-/**
  * @brief [ValueSerializerTest] 프로퍼티에 묶은 사실(`ReflectValueBinding`)은 이름으로 찾은 것과 같다 — 내장형은 색인, 열거형은 `EnumInfo`, 구조체는 `TypeInfo`
  * @details 직렬화기가 값마다 이름으로 처리기 · 열거형 · 구조체를 다시 찾던 길을 세대마다 한 번 찾는 묶음으로 바꿨다. 두 번째 조회는 캐시이고 답이 같다.
  */
@@ -1065,12 +1049,12 @@ SW_TEST_CASE( ValueSerializerTest, ValueBindingMatchesNameLookup )
     vector<uint8>              byName;
     vector<uint8>              byBinding;
     SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &fast }, mode._typeName, byName, getContext() ) );
-    SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &fast }, mode._typeName, mode.findValueBinding(), byBinding, getContext() ) );
+    SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &fast }, mode._typeName, byBinding, getContext(), mode.findValueBinding() ) );
     SW_EXPECT_TRUE( byName == byBinding );
     SerializerSampleMode read   = SerializerSampleMode::Off;
     size_t               offset = 0;
-    SW_EXPECT_TRUE( ValueSerializer::deserializeValueBinary( MutableValueAddress{ &read }, mode._typeName, mode.findValueBinding(), byBinding.data(), byBinding.size(), offset,
-                                                             getContext(), kCurrentBinaryWireVersion ) == FieldReadResult::Read );
+    SW_EXPECT_TRUE( ValueSerializer::deserializeValueBinary( MutableValueAddress{ &read }, mode._typeName, byBinding.data(), byBinding.size(), offset,
+                                                             getContext(), kCurrentBinaryWireVersion, mode.findValueBinding() ) == FieldReadResult::Read );
     SW_EXPECT_TRUE( read == SerializerSampleMode::Fast );
 }
 
@@ -1138,15 +1122,15 @@ SW_TEST_CASE( ValueSerializerTest, TextPathUsesValueBinding )
     StringBuilder<constant::buffer::kMax8192> byName;
     StringBuilder<constant::buffer::kMax8192> byBinding;
     ValueSerializer::valueToText( byName, ValueAddress{ &fast }, mode._typeName, getContext() );
-    ValueSerializer::valueToText( byBinding, ValueAddress{ &fast }, mode._typeName, mode.findValueBinding(), getContext() );
+    ValueSerializer::valueToText( byBinding, ValueAddress{ &fast }, mode._typeName, getContext(), mode.findValueBinding() );
     SW_EXPECT_TRUE( byName.view() == byBinding.view() );
 
     SerializerSampleMode read = SerializerSampleMode::Off;
-    SW_EXPECT_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &read }, mode._typeName, mode.findValueBinding(), byBinding.view(), getContext() ) );
+    SW_EXPECT_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &read }, mode._typeName, byBinding.view(), getContext(), mode.findValueBinding() ) );
     SW_EXPECT_TRUE( read == SerializerSampleMode::Fast );
 
     int32 number = 0;
-    SW_EXPECT_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &number }, count._typeName, count.findValueBinding(), "42", getContext() ) );
+    SW_EXPECT_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &number }, count._typeName, "42", getContext(), count.findValueBinding() ) );
     SW_EXPECT_EQUAL( 42, number );
 }
 

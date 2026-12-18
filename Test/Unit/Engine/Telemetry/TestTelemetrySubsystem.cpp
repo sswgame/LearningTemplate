@@ -150,14 +150,14 @@ SW_TEST_CASE( TelemetrySubsystemTest, UploadDoesNotBlockRecordOrFrame )
     fixture._service.update( RealSeconds{ 0.5f } );
     fixture._service.recordFrame( "scene", RealSeconds{ 0.016f } );
     SW_EXPECT_EQUAL( uint32{ 2 }, fixture._service.getStats()._recorded );
-    SW_EXPECT_EQUAL( uint32{ 0 }, fixture._service.getStats()._uploadedFiles );
+    SW_EXPECT_EQUAL( uint32{ 0 }, fixture._service.getStats()._spool._uploadedFiles );
 
     uploader.open();
     fixture._service.releaseUploader( uploader ); // 지금 파일을 닫아 이 업로더로 보낸 뒤 돌아온다
     SW_EXPECT_EQUAL( uint32{ 2 }, uploader.getCallCount() );
     SW_EXPECT_EQUAL( string( "telemetry_old_0000.jsonl" ), PathText::getFileNamePart( uploader.getBatch( 0 )._filePath.str() ) ); // 지난 실행의 파일부터(오래된 것부터)
     SW_EXPECT_EQUAL( uint32{ 2 }, uploader.getBatch( 1 )._eventCount );
-    SW_EXPECT_EQUAL( uint32{ 2 }, fixture._service.getStats()._uploadedFiles );
+    SW_EXPECT_EQUAL( uint32{ 2 }, fixture._service.getStats()._spool._uploadedFiles );
     SW_EXPECT_FALSE( FileUtil::exists( fixture._leftoverFile ) );
     vector<AbsolutePath> listSpool;
     fixture._service.collectSpoolFiles( listSpool );
@@ -198,7 +198,7 @@ SW_TEST_CASE( TelemetrySubsystemTest, FailedUploadBacksOff )
     fixture._service.update( RealSeconds{ 10.0f } ); // 물러서기가 끝났다 — 다시 보내 받아들여진다
     fixture._service.flush();
     SW_EXPECT_EQUAL( uint32{ 3 }, uploader.getCallCount() );
-    SW_EXPECT_EQUAL( uint32{ 1 }, fixture._service.getStats()._uploadedFiles );
+    SW_EXPECT_EQUAL( uint32{ 1 }, fixture._service.getStats()._spool._uploadedFiles );
     SW_EXPECT_FALSE( FileUtil::exists( fixture._leftoverFile ) );
     fixture._service.releaseUploader( uploader );
     fixture._service.shutdown();
@@ -218,7 +218,7 @@ SW_TEST_CASE( TelemetrySubsystemTest, WithdrawnConsentRemovesAfterQueuedWrites )
     fixture._service.collectSpoolFiles( listSpool );
     SW_EXPECT_TRUE( listSpool.empty() );
     SW_EXPECT_FALSE( FileUtil::exists( fixture._leftoverFile ) );
-    SW_EXPECT_EQUAL( uint32{ 2 }, fixture._service.getStats()._removedFiles ); // 지난 실행의 파일 + 방금 쓴 파일
+    SW_EXPECT_EQUAL( uint32{ 2 }, fixture._service.getStats()._spool._removedFiles ); // 지난 실행의 파일 + 방금 쓴 파일
     fixture._service.shutdown();
 }
 

@@ -104,10 +104,9 @@ namespace sw::editor
 
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "EditorWorkspaceSubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
-        void                         resetToFreshEditor() override;
-        span<const utf8* const>      getSubsystemDependencies() const override;
+        SW_SUBSYSTEM_NAME( "EditorWorkspaceSubsystem" );
+        void                    resetToFreshEditor() override;
+        span<const utf8* const> getSubsystemDependencies() const override;
 
         // ------------------------------------------------------------------------------
         // 1) 선택: 오브젝트와 컴포넌트

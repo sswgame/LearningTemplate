@@ -62,16 +62,11 @@ namespace sw
                 inoutPosition = endPosition == pattern.size() ? endPosition : endPosition + 1;
             }
 
-            /** @brief 2 자리 이상이 되도록 0 을 채운 ASCII 정수입니다. */
+            /** @brief @p width 자리가 되도록 0 을 채운 ASCII 정수입니다(날짜 칸은 음수가 아니다). */
             static string makePadded( int64 value, uint32 width )
             {
-                utf8         arrBuffer[constant::buffer::kMax32]{};
-                const uint32 length = StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, value );
-                string       text( arrBuffer, length );
-                while ( text.size() < width )
-                {
-                    text.insert( text.begin(), '0' );
-                }
+                string text;
+                StringUtil::appendPaddedNumber( text, static_cast<uint64>( value ), width );
                 return text;
             }
 
@@ -186,20 +181,7 @@ namespace sw
                 template <typename... Args>
                 bool fail( ValidationContext& context, const XMLNode& node, string_view format, Args&&... args ) const
                 {
-                    StringBuilder<constant::buffer::kMax256> message;
-                    message.appendFormat( format, std::forward<Args>( args )... );
-                    _source.addError( context, kLogID, node, message.view() );
-                    return false;
-                }
-
-                /** @brief 원소 @p node 의 칸을 리플렉션 스키마 @p TDef 로 읽습니다. 칸 오류는 그 원소의 줄로 옮긴다. */
-                template <typename TDef>
-                [[nodiscard]] PropertyReadResult<TDef> readProperties( const XMLNode& node, ValidationContext& context ) const
-                {
-                    ValidationContext        issues;
-                    PropertyReadResult<TDef> result = XMLFields::readProperties<TDef>( node, issues );
-                    _source.addIssues( context, node, issues );
-                    return result;
+                    return _source.addErrorFormat( context, kLogID, node, format, std::forward<Args>( args )... );
                 }
 
                 /** @brief `<numberingSystems>` 의 `<numberingSystem>` 을 모두 읽습니다. */
@@ -216,7 +198,7 @@ namespace sw
                  */
                 [[nodiscard]] bool readNumberingSystem( const XMLNode& system, ValidationContext& context )
                 {
-                    auto [def, bRead] = readProperties<CultureNumberingSystemDef>( system, context );
+                    auto [def, bRead] = XMLFields::readProperties<CultureNumberingSystemDef>( system, _source, context );
                     if ( bRead == false )
                         return false;
                     if ( def._id.empty() )
@@ -249,7 +231,7 @@ namespace sw
                 /** @brief `<currency code="KRW" symbol="₩" digits="0"/>` 하나를 얹습니다. 세 속성은 모두 필수입니다. */
                 [[nodiscard]] bool readCurrency( const XMLNode& entry, ValidationContext& context )
                 {
-                    auto [def, bRead] = readProperties<CultureCurrencyDef>( entry, context );
+                    auto [def, bRead] = XMLFields::readProperties<CultureCurrencyDef>( entry, _source, context );
                     if ( bRead == false )
                         return false;
                     if ( def._code.empty() || def._symbol.empty() )
@@ -258,19 +240,13 @@ namespace sw
                         return fail( context, entry, "currency '%#' is written twice", def._code );
                     _listFileCode.push_back( def._code );
                     CurrencyInfo currency;
-                    currency._code            = def._code;
-                    currency._symbol          = def._symbol;
-                    currency._minorDigitCount = static_cast<uint8>( def._digits );
-                    bool bReplaced            = false;
-                    for ( CurrencyInfo& existing : _listCurrency )
-                    {
-                        if ( existing._code == currency._code )
-                        {
-                            existing  = currency;
-                            bReplaced = true;
-                        }
-                    }
-                    if ( bReplaced == false )
+                    currency._code                = def._code;
+                    currency._symbol              = def._symbol;
+                    currency._minorDigitCount     = static_cast<uint8>( def._digits );
+                    CurrencyInfo* const pExisting = VectorUtil::findBy<&CurrencyInfo::_code>( _listCurrency, currency._code );
+                    if ( pExisting != nullptr )
+                        *pExisting = std::move( currency );
+                    else
                         _listCurrency.push_back( std::move( currency ) );
                     return true;
                 }
@@ -469,12 +445,7 @@ namespace sw
     {
         if ( _pCurrencyList == nullptr )
             return nullptr;
-        for ( const CurrencyInfo& currency : *_pCurrencyList )
-        {
-            if ( currency._code == code )
-                return &currency;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&CurrencyInfo::_code>( *_pCurrencyList, code );
     }
 
     string_view CultureInfo::findDatePattern( string_view styleName ) const
@@ -700,12 +671,7 @@ namespace sw
     {
         if ( _pCurrencyList == nullptr )
             return nullptr;
-        for ( const CurrencyInfo& currency : *_pCurrencyList )
-        {
-            if ( currency._code == code )
-                return &currency;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&CurrencyInfo::_code>( *_pCurrencyList, code );
     }
 
     void CultureTable::clear()

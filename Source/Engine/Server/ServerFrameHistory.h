@@ -9,8 +9,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
-#include "Core/Container/vector.h"
 
 namespace sw
 {
@@ -37,19 +37,14 @@ namespace sw
         /** @brief 한 틱을 남깁니다. 가장 오래된 것을 덮어씁니다. 꺼져 있으면 아무 일도 하지 않습니다. */
         void record( const ServerFrameSample& sample );
 
-        uint32 getCapacity() const { return static_cast<uint32>( _listSample.size() ); }
+        uint32 getCapacity() const { return _ring.getCapacity(); }
         /** @brief 지금 들어 있는 칸 수입니다(용량 이하). */
-        uint32 getCount() const { return _count; }
+        uint32 getCount() const { return _ring.size(); }
         /** @brief 가장 오래된 것부터 센 @p index 번째 칸을 돌려줍니다. 범위 밖이면 false 입니다. */
         [[nodiscard]] bool tryGetSample( uint32 index, ServerFrameSample& outSample ) const;
         /** @brief 가장 새 칸입니다. 비어 있으면 false 입니다. */
         [[nodiscard]] bool tryGetLatest( ServerFrameSample& outSample ) const;
 
-        /**
-         * @brief 덤프 본문을 @p outText 뒤에 붙입니다. 머리(까닭 · 세션 · 칸 수 · 평균 · 최대 · 최대 틱)와 칸마다 한 줄(`tick=N body_us=N connections=N dropped=N`)입니다.
-         * @param reason 덤프한 까닭(`slow_tick` · `shutdown_signal` …). 줄바꿈이 없어야 한다.
-         * @param extraText 끝에 그대로 붙일 글(메시지 종류별 셈 줄 등). 비어도 된다.
-         */
         /**
          * @brief 가장 새 칸부터 최대 @p maxTicks 칸을 오래된 순서로 @p pOutText 에 씁니다(`tick=N body_us=N connections=N dropped=N` 한 줄씩, 앞에 머리 한 줄).
          * @details 할당 · 잠금이 없습니다 — 크래시 경로가 부릅니다. 게임 스레드가 쓰는 도중에 읽으면 한 칸이 어긋나 보일 수 있으나 진단용이라 받아들입니다.
@@ -57,11 +52,14 @@ namespace sw
          */
         uint32 writeCrashTail( utf8* pOutText, uint32 capacity, uint32 maxTicks ) const;
 
+        /**
+         * @brief 덤프 본문을 @p outText 뒤에 붙입니다. 머리(까닭 · 세션 · 칸 수 · 평균 · 최대 · 최대 틱)와 칸마다 한 줄(`writeCrashTail` 과 같은 꼴)입니다.
+         * @param reason 덤프한 까닭(`slow_tick` · `shutdown_signal` …). 줄바꿈이 없어야 한다.
+         * @param extraText 끝에 그대로 붙일 글(메시지 종류별 셈 줄 등). 비어도 된다.
+         */
         void writeReport( string& outText, string_view reason, string_view sessionID, string_view extraText ) const;
 
     private:
-        vector<ServerFrameSample> _listSample;
-        uint32                    _nextIndex;
-        uint32                    _count;
+        RingBuffer<ServerFrameSample, kRingDynamicCapacity> _ring;
     };
 } // namespace sw

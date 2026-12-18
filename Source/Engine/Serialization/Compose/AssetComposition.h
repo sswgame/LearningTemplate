@@ -109,8 +109,6 @@ namespace sw
         void notifyRemapChanged( const vector<string>& listAssetID );
         /** @brief 다시 읽을 에셋 id 를 꺼냅니다(비우고 채웁니다. 이름 순). 에셋 매니저가 틱 밖에서 부릅니다. */
         void takePendingReload( vector<string>& outListAssetID );
-        /** @brief 로드 축 · 층에 기댄 합성의 대조 목록입니다(비우고 채웁니다. id 순). */
-        void collectDigest( vector<AssetDigestEntry>& outListEntry ) const;
         /**
          * @brief @p inoutRevision 뒤에 결과가 새로 생기거나 바뀐, 로드 축 · 층에 기댄 합성의 대조 목록입니다(비우고 채웁니다. id 순). 클라이언트가 접속 뒤에 읽은 에셋을 서버에 알린다.
          * @param inoutRevision 지난번에 받은 번호(처음은 0 — 모두). 지금 번호로 고쳐 둡니다.

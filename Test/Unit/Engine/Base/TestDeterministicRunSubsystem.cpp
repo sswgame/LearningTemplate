@@ -25,7 +25,7 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrame
     {
         deterministicRun.advanceFrameClock();
     }
-    const int64 frameNanoseconds = FrameTimeMode::fromPolicy( policy ).getFixedFrameDelta().toNanoseconds();
+    const int64 frameNanoseconds = policy.getFixedFrameDelta().toNanoseconds();
     SW_EXPECT_EQUAL( kFrameCount * frameNanoseconds, ( deterministicRun.getClock().now() - start ).toNanoseconds() );
 
     // 고정 시간을 끄면 운영 시계로 돌아간다

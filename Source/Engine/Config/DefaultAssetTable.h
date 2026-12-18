@@ -28,6 +28,12 @@ namespace sw
             return validateRead( ReflectedXMLFile::loadDesc( assetID, outTable ), assetID, &outTable, *TTable::StaticType() );
         }
 
+        /**
+         * @brief 경로 칸 값 @p path 가 이 호스트가 읽는 에셋인데 없으면 true 입니다. 이 호스트가 읽지 않는 종류(`AssetPaths::isExcludedForHost`)와
+         *        쿠킹본의 셰이더 원본은 팩에 없어 보지 않는다. 경로 칸 표(`PackEngineSettings` 포함)의 존재 검사는 이 판정 하나를 쓴다.
+         */
+        [[nodiscard]] static bool isMissingForHost( const string& path );
+
     private:
         /** @brief 읽었으면 필수 칸을 봅니다. 형식을 지운 몸통은 .cpp 에 둔다(셰이더 · 에셋 경로 헤더를 끌지 않는다). */
         [[nodiscard]] static bool validateRead( bool bRead, const AssetID& assetID, const void* pTable, const TypeInfo& typeInfo );

@@ -188,7 +188,7 @@ namespace sw
             struct PackSourceFile
             {
                 string       _assetID;    ///< 정규화한 에셋 id
-                string       _pathInPack; ///< 팩 항목 경로(`AssetPaths::makePathInPack`)
+                string       _pathInPack; ///< 팩 항목 경로(`AssetPaths::findUnderDomain`)
                 string       _domainPath; ///< 제외 규칙이 보는 도메인 안 자리(팩 항목 경로와 같다)
                 AbsolutePath _absPath;
             };
@@ -226,7 +226,7 @@ namespace sw
             {
                 if ( node.isNamed( DataInheritance::kWhenElement ) )
                     return true;
-                for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : node.children() )
                 {
                     if ( hasCondition( child ) )
                         return true;
@@ -430,7 +430,7 @@ namespace sw
                             continue;
                         }
                         XMLDocument doc;
-                        if ( doc.parse( bComposed ? string_view{ flatText } : string_view{ text }, file._absolutePath.str() ) && doc.getRoot().isValid() )
+                        if ( doc.parse( bComposed ? string_view{ flatText } : string_view{ text }, file._absolutePath.str() ) )
                             check.addDocument( doc.getRoot(), file._assetID );
                     }
                 }
@@ -671,7 +671,7 @@ namespace sw
             /** @brief 항목 하나의 씬 청크입니다 — 원본은 계획의 것, 스테이징 산출물은 같은 줄기 원본의 것. 없으면 빈 글(기본 청크)입니다. */
             static string findAssignedChunk( const PackSelection& selection, const string& domain, const PackItem& item )
             {
-                const string assetID = AssetPaths::makePackedAssetID( domain, item._relativePath );
+                const string assetID = AssetPaths::makeAssetID( domain, item._relativePath );
                 if ( item._source == PackItemSource::Source )
                 {
                     const auto itChunk = selection._scenePlan._mapAssetChunk.find( assetID );
@@ -687,7 +687,7 @@ namespace sw
 
             /**
              * @brief 도메인 팩 작업의 설정 해시입니다 — 쿠킹 설정 해시에 그 도메인 팩이 고른 파일 목록(정렬)을 섞는다. 다른 팩의 참조가 바뀌어 고른 것이 달라지면 다시 굽는다.
-             * @details 그 팩의 파일은 `AssetPaths::makePathInPack` 이 정한다(원본이 이 도메인에 있는 산출물 포함).
+             * @details 그 팩의 파일은 `AssetPaths::findUnderDomain` 이 정한다(원본이 이 도메인에 있는 산출물 포함).
              */
             static uint64 computeSelectionHash( uint64 settingsHash, const string& domain, const PackSelection& selection )
             {
@@ -696,7 +696,7 @@ namespace sw
                 {
                     for ( const string& assetID : *pSet )
                     {
-                        if ( AssetPaths::makePathInPack( domain, assetID ).empty() == false )
+                        if ( AssetPaths::findUnderDomain( assetID, domain ).empty() == false )
                             listID.push_back( assetID );
                     }
                 }
@@ -929,7 +929,7 @@ namespace sw
                 if ( references.isRootMentioned( packedText ) )
                 {
                     XMLDocument doc;
-                    const bool  bBrokenReference = doc.parse( packedText, absPath.str() ) && doc.getRoot().isValid() && references.validateDocumentAndReport( doc.getRoot(), absPath.str() ) == false;
+                    const bool  bBrokenReference = doc.parse( packedText, absPath.str() ) && references.validateDocumentAndReport( doc.getRoot(), absPath.str() ) == false;
                     if ( bBrokenReference )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.PackCookBrokenReference", "Pack cook: '%#' names ids that are not in the file (rules in %#)", absPath.str(), DataCatalogReferenceRules::kTableAssetID );
@@ -981,7 +981,7 @@ namespace sw
                     vector<uint8> bytes;
                     bool          bRead = true;
                     if ( item._source == PackItemSource::Source )
-                        bRead = readSourceFile( item._relativePath, item._absPath, params._contentRoot, references, isLayerFile( selection, AssetPaths::makePackedAssetID( writerDesc._mountDomain, item._relativePath ) ), ioTiming, bytes );
+                        bRead = readSourceFile( item._relativePath, item._absPath, params._contentRoot, references, isLayerFile( selection, AssetPaths::makeAssetID( writerDesc._mountDomain, item._relativePath ) ), ioTiming, bytes );
                     else if ( item._source == PackItemSource::Staged )
                         bRead = readStagedFile( item._absPath, ioTiming, bytes );
                     else
@@ -1011,7 +1011,7 @@ namespace sw
              */
             [[nodiscard]] static bool addPackedIdentity( const AssetIdentityRules& rules, const string& domain, const PackItem& item, AssetPackIndex& inoutIndex )
             {
-                const string            assetID = AssetPaths::makePackedAssetID( domain, item._relativePath );
+                const string            assetID = AssetPaths::makeAssetID( domain, item._relativePath );
                 const AssetIdentityKind kind    = rules.classify( assetID );
                 if ( kind == AssetIdentityKind::Skipped || kind == AssetIdentityKind::Sidecar )
                     return true;
@@ -1038,7 +1038,7 @@ namespace sw
                     const bool bSourceMaterial = item._source == PackItemSource::Source && StringUtil::endsWith( item._relativePath, ".material", TextCase::IgnoreCase );
                     if ( params._shaderFolder.empty() || bSourceMaterial == false )
                         continue;
-                    const string     assetID   = AssetPaths::makePackedAssetID( domain, item._relativePath );
+                    const string     assetID   = AssetPaths::makeAssetID( domain, item._relativePath );
                     expected<string> reference = rules.makeIdentityReference( assetID, rules.readIdentity( item._absPath, assetID, &AssetIO::readTextFile ) );
                     if ( reference.has_value() == false )
                         return unexpected( reference.error() );
@@ -1425,7 +1425,7 @@ namespace sw
                     // 닿았지만 이 대상이 싣지 않는 원본(셰이더 원본, 전용 서버의 텍스처)도 줄은 싣는다 — 줄이 없으면 그것을 가리키는 GUID 참조가 풀리지 않아 읽기가 진다.
                     for ( const PackItem& item : listing._listReferencedExcluded )
                     {
-                        const optional<AssetGUID> guid = identityRules.readIdentity( item._absPath, AssetPaths::makePackedAssetID( domain, item._relativePath ), &AssetIO::readTextFile );
+                        const optional<AssetGUID> guid = identityRules.readIdentity( item._absPath, AssetPaths::makeAssetID( domain, item._relativePath ), &AssetIO::readTextFile );
                         if ( guid.has_value() )
                             identityIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, PathText::normalizeSeparators( item._relativePath ) } );
                     }
@@ -1888,7 +1888,7 @@ namespace sw
                         chunkKey.clear();
                         if ( ContainerUtil::contains( setStartupChunk, part._chunk ) == false )
                             chunkKey.appendFormat( "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
-                        mapPlacedChunk.emplace( AssetPaths::makePackedAssetID( domain, item._relativePath ), string( chunkKey.view() ) );
+                        mapPlacedChunk.emplace( AssetPaths::makeAssetID( domain, item._relativePath ), string( chunkKey.view() ) );
                     }
                 }
             }

@@ -84,9 +84,9 @@ namespace sw
                               PropertyNameSourceInternal::joinSourceNames() );
             return;
         }
-        const bool bSingle   = prop._bIsContainer == SW_FALSE && prop._typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
-        const bool bSequence = prop._bIsContainer == SW_TRUE && prop._containerWrapper != nullptr && prop._containerWrapper->asSequence() != nullptr &&
-                               prop._elementTypeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
+        const bool                       bSingle   = prop._bIsContainer == SW_FALSE && prop._typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
+        const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
+        const bool                       bSequence = pSequence != nullptr && prop._elementTypeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
         if ( bSingle == false && bSequence == false )
         {
             context.addError( "Reflection.NameSourceFieldType", "%# has NameSource '%#' but is not a hashed_string or vector<hashed_string> field", prop._name.c_str(), sourceName.c_str() );
@@ -104,8 +104,7 @@ namespace sw
             PropertyNameSourceInternal::validateName( prop, *pSource, listName, *static_cast<const hashed_string*>( pValue ), PropertyNameSourceInternal::canClear( prop, *pSource ), context );
             return;
         }
-        const ISequenceContainerWrapper* pSequence = prop._containerWrapper->asSequence();
-        const size_t                     count     = pSequence->getSize( pValue );
+        const size_t count = pSequence->getSize( pValue );
         for ( size_t index = 0; index < count; ++index )
         {
             PropertyNameSourceInternal::validateName( prop, *pSource, listName, *static_cast<const hashed_string*>( pSequence->getElementConst( pValue, index ) ), false, context );

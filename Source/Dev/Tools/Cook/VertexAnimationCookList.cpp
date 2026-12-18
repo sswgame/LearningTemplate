@@ -65,7 +65,7 @@ namespace sw
             context.addError( "VertexAnimationCooker.VertexAnimationListNeeds", "the list needs a non-empty <clips> list" );
             return false;
         }
-        for ( XMLNode clip = clips.findChild(); clip.isValid(); clip = clip.findNextSibling() )
+        for ( const XMLNode clip : clips.children() )
         {
             if ( clip.isNamed( "item" ) == false )
             {

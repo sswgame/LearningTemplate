@@ -26,10 +26,8 @@ namespace sw
         vector<uint32> _listGeneration SW_GUARDED_BY( _spinLock ){}; ///< 칸 번호 → 세대(놓을 때 올린다)
         uint32 _nextSlot               SW_GUARDED_BY( _spinLock ){ 0 };
 
-        static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        static constexpr const utf8* kSubsystemName      = "AnimationSkinSlotRegistrySubsystem";
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
+        SW_SUBSYSTEM_NAME( "AnimationSkinSlotRegistrySubsystem" );
 
         SW_SUBSYSTEM_SLOT( AnimationSkinSlotRegistrySubsystem, Required, HostOnly );
     };

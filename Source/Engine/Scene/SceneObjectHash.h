@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/SubscriptionList.h"
@@ -127,7 +128,7 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 해시 기록
-        static constexpr const utf8*              kSubsystemName   = "StateHashHistorySubsystem";
+        SW_SUBSYSTEM_NAME( "StateHashHistorySubsystem" );
         /** @brief 이름 붙은 줄의 상한입니다(풀린 줄도 센다). 넘으면 등록을 거절합니다. */
         static constexpr uint32 kMaxChannels = 8;
         /** @brief 씬 줄을 뜻하는 이름입니다(명령 인자에서 이름을 생략한 것과 같다). */
@@ -143,7 +144,6 @@ namespace sw
         /** @brief 이름 붙은 줄의 이름이 맞는지 봅니다(`[a-z0-9_.-]`, 1 ~ 32 자, 씬 줄의 이름 `scene` 은 쓸 수 없다). 명령 인자 · 로그 줄에 그대로 실려 공백이 없어야 한다. */
         [[nodiscard]] static bool isValidChannelName( string_view name );
 
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
         void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8* findGameInstanceState() const override;
 
@@ -198,17 +198,8 @@ namespace sw
         [[nodiscard]] static bool findFirstDivergence( const vector<StateHashSample>& listLeft, const vector<StateHashSample>& listRight, uint64& outTick );
 
     private:
-        /** @brief 링 버퍼 하나입니다(틱 오름차순으로 쌓이고 가득 차면 `_head` 부터 덮는다). 용량은 이력이 정한다. */
-        struct Ring
-        {
-            vector<StateHashSample> _listSample;
-            uint32                  _head{ 0 }; ///< 가득 찼을 때 가장 오래된 칸
-
-            void               reset( uint32 capacity );
-            void               record( uint32 capacity, const StateHashSample& sample );
-            [[nodiscard]] bool tryGetLatest( uint32 capacity, StateHashSample& outSample ) const;
-            void               collect( uint32 capacity, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const;
-        };
+        /** @brief 링 버퍼 하나입니다(틱 오름차순으로 쌓이고 가득 차면 가장 오래된 칸부터 덮는다). 용량은 이력이 정한다(`setCapacity`). */
+        using Ring = RingBuffer<StateHashSample, kRingDynamicCapacity>;
 
         /** @brief 이름 붙은 줄 하나입니다. 제공자가 nullptr 이면 구독이 풀렸고 이력만 남은 줄이다. */
         struct Channel
@@ -220,7 +211,8 @@ namespace sw
         /** @brief 제공자의 등록 구독이 풀렸습니다. 그 제공자가 맡은 줄을 비웁니다(이력은 남긴다). 주소로만 찾는다. */
         void releaseProvider( const IStateHashProvider* pProvider );
 
-        const Channel* findChannel( string_view name ) const;
+        /** @brief 이름 붙은 줄의 링입니다(@p name 이 `kSceneChannelName` 이면 씬 줄). 없으면 nullptr 입니다. */
+        const Ring* findRing( string_view name ) const;
 
     private:
         Ring                    _scene; ///< 씬 줄

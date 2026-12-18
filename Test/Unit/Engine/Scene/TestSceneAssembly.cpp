@@ -16,6 +16,7 @@
 #include "Engine/Scene/SceneCellSplitter.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -447,7 +448,9 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerSaveStateRestoresOverAClearedManager )
     pSnow->getPrimarySceneComponent()->setLocalPosition( float3{ 5.0f, 0.0f, 0.0f } );
 
     vector<uint8> bytes;
-    layers.writeSaveState( bytes );
+    SceneDataLayerSubsystem::SaveState written;
+    layers.captureSaveState( written );
+    StateIO::writeBytes( written, bytes );
     SceneDataLayerSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneDataLayerSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     pSnow->getPrimarySceneComponent()->setLocalPosition( float3{ 9.0f, 0.0f, 0.0f } ); // 저장 뒤에 바꾼다 — 복원이 덮는다
@@ -742,7 +745,9 @@ SW_TEST_CASE( SceneAssemblyTest, StateHeldOriginalsSurviveGameSaveRestore )
     SW_REQUIRE_EQUAL( size_t{ 2 }, scene.getUnresolvedSceneObjectCount() );
 
     vector<uint8> bytes;
-    layers.writeSaveState( bytes );
+    SceneDataLayerSubsystem::SaveState written;
+    layers.captureSaveState( written );
+    StateIO::writeBytes( written, bytes );
     SceneDataLayerSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneDataLayerSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
 

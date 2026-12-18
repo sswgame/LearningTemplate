@@ -21,7 +21,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "MemoryBudget";
+        SW_SUBSYSTEM_NAME( "MemoryBudget" );
 
         /** @brief @p crashHandler 는 같은 범위의 것이다(크래시 보고 프로세스인지 · 콘텐츠 루트가 섰는지를 본다). */
         explicit MemoryBudgetSubsystem( const CrashHandlerSubsystem& crashHandler );
@@ -31,7 +31,6 @@ namespace sw
 
         /** @brief 세울 것이 없다. 예산 표는 첫 프레임 끝에 건다(위 경고). */
         SubsystemInitResult     initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
 
         /**

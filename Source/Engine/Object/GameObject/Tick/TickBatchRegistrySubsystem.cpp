@@ -76,20 +76,10 @@ namespace sw
         for ( uint32 index = 0; index < count; ++index )
         {
             const TickBatchElement& element = pElement[index];
-            Component*              pComp   = element._pComponent;
             threadState._pTickingObject     = element._pObject;
             threadState._pTickWriter        = element._pObject;
-            if ( shouldRunTickElement( *pComp, call._subTickID ) == false )
-                continue;
-            const TickTurn turn = call.computeTurn( pComp->getComponentID() );
-            if ( turn._intervalCount == 0 )
-                continue;
-            TickContext context{ *element._pObject, turn };
-            if ( call._subTickID == 0 )
-                ReflectAccess<ComponentTickAccessTag>::tick( *pComp, context );
-            else
-                ReflectAccess<ComponentTickAccessTag>::subTick( *pComp, call._subTickID, context );
-            ++tickCount;
+            if ( tickElement<ReflectAccess<ComponentTickAccessTag>>( *element._pComponent, *element._pObject, call ) )
+                ++tickCount;
         }
         SW_PROFILE_COUNT_VERBOSE( "GT.Scene.tick.virtualTicks", tickCount );
     }

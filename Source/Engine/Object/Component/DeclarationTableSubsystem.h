@@ -39,13 +39,14 @@ namespace sw
     class SW_API DeclarationTableSubsystem : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "DeclarationTable";
+        SW_SUBSYSTEM_NAME( "DeclarationTable" );
 
+        /** @brief 태그 표(`TagTable`)입니다. 종류 이름은 그 에셋 종류 등록(`SW_ASSET_TYPE`)도 이 값을 쓴다. */
+        static constexpr DeclarationTableFile kTagTableFile{ "tags", true };
+        /** @brief 플래그 표(`FlagTable`)입니다. 종류 이름은 그 에셋 종류 등록도 이 값을 쓴다. */
+        static constexpr DeclarationTableFile kFlagTableFile{ "flags", false };
         /** @brief 팩마다 읽는 선언 표의 종류입니다. 아무 참조도 표를 가리키지 않으므로 팩 쿠커도 이 목록으로 굽는 팩마다 매니페스트의 그 줄을 담는다. */
-        static constexpr DeclarationTableFile kArrTableFile[] = {
-            { "tags",  true},
-            {"flags", false},
-        };
+        static constexpr DeclarationTableFile kArrTableFile[] = { kTagTableFile, kFlagTableFile };
 
         DeclarationTableSubsystem()           = default;
         ~DeclarationTableSubsystem() override = default;
@@ -65,7 +66,6 @@ namespace sw
         static void removeNames( DeclaredNameSet& inoutAdded );
 
         SubsystemInitResult     initializeSubsystem() override;
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
     };
 } // namespace sw

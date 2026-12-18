@@ -11,7 +11,7 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetLoadTable.h"
-#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Content/AssetIO.h"
@@ -103,19 +103,14 @@ namespace sw
             /** @brief 부품 경로 @p partPath 의 토막이 모두 노드 지역 id 키(`#<16진>`)면 true 입니다 — 옛 목록 인덱스 토막(`1/0`)은 받지 않는다. */
             static bool isNodeKeyPath( string_view partPath )
             {
-                if ( partPath.empty() )
-                    return false;
-                size_t start = 0;
-                while ( start <= partPath.size() )
+                bool bAllKeys = partPath.empty() == false;
+                // 빈 토막(`a//b`)도 넘겨 받아 키가 아니라고 거절한다.
+                StringUtil::forEachToken( partPath, "/", StringSplitParams{}, [&bAllKeys]( string_view token )
                 {
-                    const size_t end = partPath.find( '/', start );
-                    if ( ComponentStableKey::parseKey( partPath.substr( start, end == string_view::npos ? string_view::npos : end - start ) ).has_value() == false )
-                        return false;
-                    if ( end == string_view::npos )
-                        return true;
-                    start = end + 1;
-                }
-                return false;
+                    bAllKeys = bAllKeys && ComponentStableKey::parseKey( token ).has_value();
+                    return bAllKeys;
+                } );
+                return bAllKeys;
             }
 
             /** @brief 부품 @p partPath 에 덮어쓴 것이 하나라도 있으면 true 입니다. */
@@ -141,23 +136,31 @@ namespace sw
             }
 
             /**
-             * @brief 노드가 자기 부품 아래에 덮어쓴 것 @p inoutListInner(부품 @p partPath 에서 측정한 경로)를 바깥 루트에서 측정한 경로로 바꾸고, 그 뒤에 바깥 것 @p listEnclosingPart 를 잇습니다.
-             * @details 안쪽이 앞이라 같은 부품이면 바깥 것이 나중에 얹혀 이긴다(유니티: 씬 인스턴스의 오버라이드가 바깥 프리팹의 오버라이드를 이긴다).
+             * @brief 원본 노드 @p node(원본 @p source, 부품 @p partPath)의 아래 부품에 얹을 덮어쓴 것을 @p outListPart 에 모읍니다 — 스폰과 펼치기가 같은 규칙을 쓴다.
+             * @details 차례는 원본이 변형이면 그 다른 점, 노드가 부품 아래에 덮어쓴 것(`<Part>`), 바깥 것 @p listEnclosingPart 다. 안쪽이 앞이라 같은 부품이면 바깥 것이
+             *          나중에 얹혀 이긴다(유니티: 씬 인스턴스의 오버라이드가 바깥 프리팹의 오버라이드를 이긴다). 안쪽 경로는 바깥 루트에서 측정한 경로로 바꾼다.
+             *          노드의 `<Part>` 를 읽지 못하면 오류를 알리고 그것 없이 모은 뒤 false 입니다.
              */
-            static void prependInnerParts( string_view partPath, vector<PrefabPartOverride>& inoutListInner, const vector<PrefabPartOverride>& listEnclosingPart )
+            [[nodiscard]] static bool composeInnerParts( const PrefabInstanceNode& node, const PrefabAsset& source, string_view partPath, const vector<PrefabPartOverride>& listEnclosingPart,
+                                                         vector<PrefabPartOverride>& outListPart )
             {
-                VectorUtil::removeIf( inoutListInner, [partPath]( const PrefabPartOverride& inner )
+                const bool bNodePartsRead = PrefabOverrides::collectPartOverrides( node._overrideXML, outListPart );
+                if ( bNodePartsRead == false )
+                    outListPart.clear();
+                outListPart.insert( outListPart.begin(), source.getVariantPartOverrides().begin(), source.getVariantPartOverrides().end() );
+                VectorUtil::removeIf( outListPart, [partPath]( const PrefabPartOverride& inner )
                 {
                     if ( isNodeKeyPath( inner._partPath ) )
                         return false;
                     SW_LOG_ERROR_ID( "Prefab.NestedPartPathNotKeyed", "Override of nested prefab part '%#' under '%#' is not a path of node id keys (#<16 hex>) - old index paths are no longer read", inner._partPath, partPath );
                     return true;
                 } );
-                for ( PrefabPartOverride& inner : inoutListInner )
+                for ( PrefabPartOverride& inner : outListPart )
                 {
                     inner._partPath = PrefabPartOverride::joinPath( partPath, inner._partPath );
                 }
-                inoutListInner.insert( inoutListInner.end(), listEnclosingPart.begin(), listEnclosingPart.end() );
+                outListPart.insert( outListPart.end(), listEnclosingPart.begin(), listEnclosingPart.end() );
+                return bNodePartsRead;
             }
 
             /** @brief @p rootObjectID 인스턴스가 스폰한 부품과 그 부품들이 스폰한 부품을 모두 모읍니다(부모 부품이 앞). */
@@ -176,14 +179,7 @@ namespace sw
             /** @brief @p asset 이 읽을 때 다른 프리팹을 합쳤거나(변형) 원본을 경로로 둔 중첩 인스턴스가 있으면 true 입니다. 원본 칸을 뗄 때 함께 떼야 다음 로드가 다시 합친다. */
             static bool usesOtherPrefab( const PrefabAsset& asset )
             {
-                if ( asset.getBasePath().empty() == false )
-                    return true;
-                for ( const PrefabInstanceNode& node : asset.getNestedInstances() )
-                {
-                    if ( node.isResolved() == false )
-                        return true;
-                }
-                return false;
+                return asset.getBasePath().empty() == false || asset.hasSourceNestedInstances();
             }
         };
 
@@ -233,7 +229,7 @@ namespace sw
         // 다른 철자 · GUID 참조 글도 한 칸이다(`AssetIndex::toCacheKey` — 두 벌 올리지 않고, 순환 검사도 같은 키로 본다).
         string key = AssetIndex::toCacheKey( assetRelativePath );
 
-        // 원본 · 쿠킹본(`.prefab.xml` · `.prefab.json` · `.prefab.bin`)은 확장자 없는 이름(`.prefab`) 한 칸이다. 접미사는 종류의 표(`PrefabAssetKind::kArrAssetSuffix`)가 정한다.
+        // 원본 · 쿠킹본(`.prefab.xml` · `.prefab.bin`)은 확장자 없는 이름(`.prefab`) 한 칸이다. 접미사는 종류의 표(`PrefabAssetKind::kArrAssetSuffix`)가 정한다.
         const AssetSuffix* pSuffix = PrefabAsset::kAssetType.findSuffix( key );
         if ( pSuffix == nullptr || pSuffix->_role == AssetSuffixRole::CookedAlias )
             return key;
@@ -392,12 +388,7 @@ namespace sw
 
     bool PrefabCache::validateNestedInstances( const PrefabAsset& asset, const string& cacheKey )
     {
-        bool bHasSourceNode = false;
-        for ( const PrefabInstanceNode& node : asset.getNestedInstances() )
-        {
-            bHasSourceNode = bHasSourceNode || node.isResolved() == false;
-        }
-        if ( bHasSourceNode == false )
+        if ( asset.hasSourceNestedInstances() == false )
             return true;
 
         PrefabPathStack::List& stack      = t_prefabChain._loadStack;
@@ -536,19 +527,14 @@ namespace sw
             SW_LOG_WARNING_ID( "PrefabAsset.NestedPrefabCouldNot3", "Nested prefab '%#' could not be loaded - instance '%#' is skipped", node._prefabPath, node._name );
             return false;
         }
-        // XML 본문은 그대로 원형으로 쓴다(스폰마다 임시 매니저를 만들지 않는다). 오버라이드의 덮어쓴 칸은 이름으로 얹히므로 원형에 없는 칸은 더해진다.
-        string      convertedBase;
-        string_view baseState = pSource->getStateData();
-        if ( pSource->getStateFormat() != SerializeFormat::XML )
+        string                      convertedBase;
+        const optional<string_view> baseState = pSource->viewXMLBaseState( convertedBase );
+        if ( baseState.has_value() == false )
         {
-            if ( pSource->makeBaseState( convertedBase ) == false )
-            {
-                SW_LOG_WARNING_ID( "PrefabAsset.NestedPrefabCouldNot4", "Nested prefab '%#' could not be built as a base state - instance '%#' is skipped", node._prefabPath, node._name );
-                return false;
-            }
-            baseState = convertedBase;
+            SW_LOG_WARNING_ID( "PrefabAsset.NestedPrefabCouldNot4", "Nested prefab '%#' could not be built as a base state - instance '%#' is skipped", node._prefabPath, node._name );
+            return false;
         }
-        if ( PrefabOverrides::makeInstanceState( baseState, node._overrideXML, node._name, outStateXML ) == false )
+        if ( PrefabOverrides::makeInstanceState( *baseState, node._overrideXML, node._name, outStateXML ) == false )
         {
             SW_LOG_WARNING_ID( "PrefabAsset.OverridesNestedPrefabInstance2", "Overrides of nested prefab instance '%#' (%#) could not be applied - it is skipped", node._name, node._prefabPath );
             return false;
@@ -610,7 +596,7 @@ namespace sw
             // 아래에서 `continue` 로 빠지는 노드는 모두 건너뛴 노드다. 만든 노드만 끝에서 이 값을 되돌린다.
             ++result._skippedCount;
             const PrefabInstanceNode& node    = listNode[index];
-            GameObject*               pParent = node._parentIndex < 0 ? pRoot : listCreated[static_cast<size_t>( node._parentIndex )];
+            GameObject*               pParent = node.hasParentNode() == false ? pRoot : listCreated[static_cast<size_t>( node._parentIndex )];
             if ( pParent == nullptr )
                 continue; // 부모 노드를 건너뛰었다 — 붙을 곳이 없다
 
@@ -648,8 +634,7 @@ namespace sw
             GameObject*   pPart      = pManager->createGameObject( hashed_string( StringUtil::isNullOrEmpty( pName ) ? PrefabCacheInternal::kDefaultInstance : pName ) );
             if ( pPart == nullptr )
                 continue;
-            ObjectLoadContext context{ SerializePurpose::Authoring };
-            context._bExternalParentAllowed = false; // 부모는 노드의 자리가 정한다(아래에서 붙인다)
+            ObjectLoadContext context = ObjectLoadContext::makePrefabSpawn(); // 부모는 노드의 자리가 정한다(아래에서 붙인다)
             // 덮어쓴 것이 씬의 다른 오브젝트를 가리키면(부품의 핸들) 저장된 id 로 적혀 있다 — 바깥 인스턴스를 읽은 배치에 묻는다. 원형은 바깥 참조가 없다.
             ObjectStateBatch partBatch( ObjectIDSpace::Saved );
             const bool       bLinkOutside = bUseTemplate == false && pOwnerBatch != nullptr;
@@ -686,16 +671,8 @@ namespace sw
             if ( pSource != nullptr && pSource->getNestedInstances().empty() == false )
             {
                 vector<PrefabPartOverride> listInnerPart;
-                if ( PrefabOverrides::collectPartOverrides( node._overrideXML, listInnerPart ) == false )
-                    listInnerPart.clear();                                                                                                           // 오류는 알렸다 — 안쪽 덮어쓴 것 없이 스폰한다
-                listInnerPart.insert( listInnerPart.begin(), pSource->getVariantPartOverrides().begin(), pSource->getVariantPartOverrides().end() ); // 원본이 변형이면 그것이 가장 안쪽이다
+                (void)PrefabCacheInternal::composeInnerParts( node, *pSource, partPath, listPartOverride, listInnerPart ); // 오류는 알렸다 — 노드의 `<Part>` 없이 스폰한다
                 const PrefabPathStack::Scope scope{ spawnStack, sourceKey };
-                if ( listInnerPart.empty() )
-                {
-                    result += spawnNestedInstancesUnder( pPart, *pSource, partPath, listPartOverride, pOwnerBatch, savedIDScope, inoutListSpawnedPath );
-                    continue;
-                }
-                PrefabCacheInternal::prependInnerParts( partPath, listInnerPart, listPartOverride );
                 result += spawnNestedInstancesUnder( pPart, *pSource, partPath, listInnerPart, pOwnerBatch, savedIDScope, inoutListSpawnedPath );
             }
         }
@@ -723,8 +700,7 @@ namespace sw
         const PrefabInstanceRegistrySubsystem& scratchRegistry = scratch.getSubsystem<PrefabInstanceRegistrySubsystem>();
         vector<uint64>                         listScratchPartID;
         PrefabCacheInternal::collectPartTree( scratchRegistry, pScratchRoot->getObjectID(), listScratchPartID );
-        ObjectSaveParams params{ SerializePurpose::Authoring };
-        params._bOmitExternalParent = SW_TRUE; // 부모는 노드의 자리가 정한다
+        const ObjectSaveParams        params = ObjectSaveParams::makePrefabAuthoring(); // 부모는 노드의 자리가 정한다
         unordered_map<string, string> mapBaseState;
         for ( const uint64 scratchPartID : listScratchPartID )
         {
@@ -789,7 +765,7 @@ namespace sw
         for ( size_t index = 0; index < listNode.size(); ++index )
         {
             const PrefabInstanceNode& node       = listNode[index];
-            const int32               flatParent = node._parentIndex < 0 ? parentIndex : listFlatIndex[static_cast<size_t>( node._parentIndex )];
+            const int32               flatParent = node.hasParentNode() == false ? parentIndex : listFlatIndex[static_cast<size_t>( node._parentIndex )];
             const string              partPath   = PrefabPartOverride::joinPath( parentPath, node.makePartKey() );
             if ( node.isResolved() )
             {
@@ -826,10 +802,11 @@ namespace sw
             flat._attachKey   = node._attachKey;
             flat._partPath    = partPath;
             flat._parentIndex = flatParent;
+            // 노드가 부품 아래에 덮어쓴 것(`<Part>`)은 스폰과 같은 규칙(`composeInnerParts`)으로 아래 노드의 펼친 상태에 베이크한다.
             vector<PrefabPartOverride> listInnerPart;
             const bool                 bStateMade = PrefabOverrides::makeInstanceState( baseState, node._overrideXML, flat._name, flat._resolvedStateXML ) &&
                                     PrefabCacheInternal::applyPartOverrides( listPartOverride, partPath, flat._resolvedStateXML ) &&
-                                    PrefabOverrides::collectPartOverrides( node._overrideXML, listInnerPart );
+                                    PrefabCacheInternal::composeInnerParts( node, *pSource, partPath, listPartOverride, listInnerPart );
             if ( bStateMade == false || flat.isResolved() == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.OverridesNestedPrefabInstance3", "Overrides of nested prefab instance '%#' in '%#' could not be applied - the prefab is not flattened", flat._name, asset.getName() );
@@ -838,10 +815,6 @@ namespace sw
             const int32 flatIndex = static_cast<int32>( inoutListNode.size() );
             listFlatIndex[index]  = flatIndex;
             inoutListNode.push_back( std::move( flat ) );
-
-            // 노드가 부품 아래에 덮어쓴 것(`<Part>`)은 스폰과 같은 순서(안쪽 먼저, 바깥 것이 이김)로 아래 노드의 펼친 상태에 베이크한다.
-            listInnerPart.insert( listInnerPart.begin(), pSource->getVariantPartOverrides().begin(), pSource->getVariantPartOverrides().end() );
-            PrefabCacheInternal::prependInnerParts( partPath, listInnerPart, listPartOverride );
             const PrefabPathStack::Scope scope{ spawnStack, sourceKey };
             if ( appendFlattenedNodes( *pSource, flatIndex, partPath, listInnerPart, inoutListNode ) == false )
                 return false;

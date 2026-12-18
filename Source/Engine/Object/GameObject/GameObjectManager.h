@@ -222,7 +222,7 @@ namespace sw
          * @brief 오브젝트 구조 세대입니다. 오브젝트 생성 · 파괴 표시 · 이름 · 부모 · 형제 순서 · 컴포넌트 붙이기와 떼기가 바뀔 때마다 오릅니다.
          * @details 계층 창의 행 모델 · HUD 의 오브젝트 수처럼 구조를 매 프레임 다시 모으던 쪽이 마지막 값과 비교해 바뀔 때만 다시 짓습니다.
          *          값은 같은 엔진(번호 공간 `ObjectIDAllocatorSubsystem`)의 매니저끼리 겹치지 않는다(`GameObjectRegistry::getStructureGeneration`). 그래서 지운 매니저와 같은 주소에 새 매니저가 생겨도 캐시가 틀리지 않는다.
-         *          읽기는 잠금이 없고 어느 스레드에서나 됩니다. 트랜스폼 · 활성 · 태그는 넣지 않습니다(트랜스폼은 `SceneTransformHierarchy::getGeneration`, 태그는 `TagIndex::getGeneration`).
+         *          읽기는 잠금이 없고 어느 스레드에서나 됩니다. 트랜스폼 · 활성 · 태그는 넣지 않습니다(트랜스폼은 `getTransformHierarchy().getGeneration`, 태그는 `TagIndex::getGeneration`).
          */
         uint64 getStructureGeneration() const;
         /**
@@ -737,25 +737,8 @@ namespace sw
             return kKey;
         }
 
-        // 프레임 단계 본문. `SceneFrameStep` 의 열거자마다 하나이고, `update` 의 단계 표가 열거자 순서대로 부른다.
-        void runFrameStepMainThreadTasks( GameSeconds deltaTime );
-        void runFrameStepDestroy( GameSeconds deltaTime );
-        void runFrameStepMerge( GameSeconds deltaTime );
-        void runFrameStepBeginPlay( GameSeconds deltaTime );
-        void runFrameStepAssetArrival( GameSeconds deltaTime );
-        void runFrameStepFrameSystems( GameSeconds deltaTime );
-        void runFrameStepTickPrePhysics( GameSeconds deltaTime );
-        void runFrameStepApplyPrePhysics( GameSeconds deltaTime );
-        void runFrameStepNavigation( GameSeconds deltaTime );
-        void runFrameStepAnimation( GameSeconds deltaTime );
-        void runFrameStepFlushPostAnimation( GameSeconds deltaTime );
-        void runFrameStepPhysics( GameSeconds deltaTime );
-        void runFrameStepFlushPostPhysics( GameSeconds deltaTime );
-        void runFrameStepSpatialIndex( GameSeconds deltaTime );
-        void runFrameStepTickPostPhysics( GameSeconds deltaTime );
-        void runFrameStepApplyPostPhysics( GameSeconds deltaTime );
-        void runFrameStepFlushEnd( GameSeconds deltaTime );
-        void runFrameStepDestroyPost( GameSeconds deltaTime );
+        /** @brief 프레임 단계 @p step 의 본문입니다. `update` 가 열거자 순서대로 부른다. 열거자를 더하면 switch 가 그 칸을 요구한다(-Wswitch). */
+        void runFrameStep( SceneFrameStep step, GameSeconds deltaTime );
 
     private:
         /** @brief 미룬 등록 · 로드 뒤 처리의 한 묶음과, 나눠 부를 때 어디까지 불렀는지입니다. */

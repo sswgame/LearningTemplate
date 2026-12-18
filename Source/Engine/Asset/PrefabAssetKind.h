@@ -17,12 +17,11 @@ namespace sw
     /** @brief 프리팹 에셋 종류입니다(파일 머리말). */
     struct PrefabAssetKind
     {
-        /** @brief 프리팹 파일의 접미사와 형식(`SerializeFormat`)입니다. 저작 소스 둘(XML · JSON), 쿠킹본(PFB2 바이너리), 확장자 없는 이름(쿠킹본으로 읽는다). */
+        /** @brief 프리팹 파일의 접미사와 형식(`SerializeFormat`)입니다. 저작 소스 XML, 쿠킹본(PFB2 바이너리), 확장자 없는 이름(쿠킹본으로 읽는다). */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
-            { ".prefab.xml",  AssetSuffixRole::CookSource,    AssetSuffix::makeFormat( SerializeFormat::XML )},
-            {".prefab.json",  AssetSuffixRole::CookSource,   AssetSuffix::makeFormat( SerializeFormat::JSON )},
-            { ".prefab.bin",      AssetSuffixRole::Cooked, AssetSuffix::makeFormat( SerializeFormat::Binary )},
-            {     ".prefab", AssetSuffixRole::CookedAlias, AssetSuffix::makeFormat( SerializeFormat::Binary )},
+            {".prefab.xml",  AssetSuffixRole::CookSource,    AssetSuffix::makeFormat( SerializeFormat::XML )},
+            {".prefab.bin",      AssetSuffixRole::Cooked, AssetSuffix::makeFormat( SerializeFormat::Binary )},
+            {    ".prefab", AssetSuffixRole::CookedAlias, AssetSuffix::makeFormat( SerializeFormat::Binary )},
         };
         /** @brief 프리팹 에셋 종류입니다(등록은 `PrefabAsset.cpp` 의 `SW_ASSET_TYPE`, 캐시 등록은 `PrefabCache.cpp`). 판 0. */
         static constexpr AssetTypeDef kAssetType{ "Prefab", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), ".prefab.bin", 0, {} };

@@ -269,14 +269,9 @@ namespace sw
         else if ( agent._driveMode == NavAgentDriveMode::Transform && pScene != nullptr )
         {
             if ( bBatched )
-            {
-                write._localPosition = state._position;
-                write._bSetPosition  = SW_TRUE;
-            }
+                write.setValue( SceneTransformPage::kLocalPosition, state._position );
             else
-            {
                 pScene->setWorldPosition( state._position );
-            }
             agent._writtenPosition = state._position;
             agent._bHasWritten     = SW_TRUE;
         }
@@ -290,16 +285,11 @@ namespace sw
             const float32 maxTurn  = agent._turnRate * deltaTime;
             rotation._y            = MathUtil::wrapAngle( rotation._y + MathUtil::clamp( delta, -maxTurn, maxTurn ) );
             if ( bBatched )
-            {
-                write._localRotation = rotation;
-                write._bSetRotation  = SW_TRUE;
-            }
+                write.setValue( SceneTransformPage::kLocalRotation, rotation );
             else
-            {
                 pScene->setLocalRotation( rotation );
-            }
         }
-        if ( write._bSetPosition == SW_TRUE || write._bSetRotation == SW_TRUE )
+        if ( write.getValueMask() != 0 )
         {
             write._handle = pScene->getHandle();
             inoutListWrite.push_back( write );

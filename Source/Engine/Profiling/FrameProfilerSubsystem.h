@@ -102,9 +102,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
-        static constexpr const utf8* kSubsystemName = "FrameProfilerSubsystem";
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "FrameProfilerSubsystem" );
 
         /** @brief 등록할 수 있는 구간 수입니다. 넘으면 새 구간은 조용히 무시됩니다(측정이 실행을 막으면 안 되기 때문입니다). */
         static constexpr uint32 kMaxScope = 512;
@@ -144,7 +142,7 @@ namespace sw
 
         /**
          * @brief 매크로(`SW_PROFILE_SCOPE` · `SW_PROFILE_COUNT`)가 부르는 엔진 범위 창구입니다 — 엔진의 FrameProfilerSubsystem 를 찾는 일을 .cpp 에 둡니다.
-         * @details 매크로가 `engine::getSubsystem` 을 직접 펼치면 그 선언(엔진 · 앱 · 테스트 전용 `EngineServices.h`)을 포함하지 않은 파일과
+         * @details 매크로가 `engine::getSubsystem` 을 직접 펼치면 그 선언(엔진 · 앱 · 테스트 전용 `EngineSubsystems.h`)을 포함하지 않은 파일과
          *          모듈(GameFramework · 플러그인)에서 컴파일되지 않았다. 창구를 내보낸 함수로 두어 이 헤더 하나로 어디서나 쓴다.
          */
         static ProfileScopeID registerEngineScopeSite( const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line );

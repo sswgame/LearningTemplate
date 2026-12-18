@@ -16,12 +16,12 @@
 #include "Engine/Asset/AssetPackIndex.h"
 #include "Engine/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Base/CommandletRegistration.h"
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/GameConfig.h"
@@ -57,6 +57,18 @@ namespace sw
             return pKindName != nullptr ? string_view{ pKindName } : string_view{};
         }
 
+        /** @brief 팩 색인 @p index 를 색인 층 하나로 옮깁니다. @p domain 이 있으면 줄의 경로를 그 도메인의 에셋 id 로, 없으면 그대로 씁니다(이미 전체 에셋 id). */
+        AssetIndexLayer makePackIndexLayer( const string& source, const AssetPackIndex& index, string_view domain )
+        {
+            AssetIndexLayer layer{ source, {}, index._listRedirect };
+            layer._listEntry.reserve( index._listEntry.size() );
+            for ( const AssetPackIndexEntry& entry : index._listEntry )
+            {
+                layer._listEntry.push_back( AssetIndexEntry{ entry._guid, domain.empty() ? string{ entry._path } : AssetPaths::makeAssetID( domain, entry._path ) } );
+            }
+            return layer;
+        }
+
         /** @brief 읽기가 싣는 설정 사본(데이터 상속 깊이 상한 — `AssetComposition::setInheritanceMaxDepth`)을 뜹니다. 게임 스레드(기동 · 다시 읽기 알림)만 부른다. */
         void publishLoadPolicy()
         {
@@ -80,7 +92,7 @@ namespace sw
         // 먼저 보아 도착 프레임이 실행마다 갈린다. 언리얼 자동화의 FlushAsyncLoading 과 같은 자리이고, 군중 VAT 굽기(`AnimationCrowd`)도 같은 규칙이다.
         // shortcut: 한 프레임에 낸 로드를 나란히 읽지 않는다. 시나리오 벽시계가 문제 되면 도착을 프레임 경계에서만 드러내는 판으로 바꾼다.
         // 디스크 IO 를 금지한 스레드(렌더 스레드의 패킷 — 셰이더 요청)는 낸 자리에서 읽지 못한다. 태스크로 내도 아래 로드 단계에 올라 프레임 경계 대기가 기다린다.
-        if ( FrameJobCompletion::current().shouldFinishThisFrame() && DiskIOForbiddenScope::isActive() == false )
+        if ( engine::getRunPolicy().shouldFinishAssetJobsEachFrame() && DiskIOForbiddenScope::isActive() == false )
         {
             job();
             return;
@@ -138,7 +150,7 @@ namespace sw
     {
         // 내장 캐시는 기능 폴더가 등록표에 올린 것이다 — Resource 는 그 타입을 모른다. 모두 여기서 만들어 소유한다(정적 창구는 `getAssetCache<T>()` 로 찾는다).
         // 등록 순서는 링크 순서라 종류 이름 순으로 늘어놓아 비우기 순서를 고정한다. 등록 · "내장인가" 판정이 모두 이 목록을 본다.
-        for ( const BuiltInAssetCacheRegistration* pRegistration : BuiltInAssetCacheRegistry::getAll() )
+        for ( const BuiltInAssetCacheRegistration* pRegistration : BuiltInAssetCacheRegistration::getEntries().getItems() )
         {
             _listOwnedAssetCache.push_back( pRegistration->_pCreate() );
             _listBuiltInAssetCache.push_back( _listOwnedAssetCache.back().get() );
@@ -267,11 +279,9 @@ namespace sw
         warnAboutRemainingModuleCaches();
     }
 
-    void AssetManager::garbageCollectUnusedAssets()
+    void AssetManager::clearStreamingCompletionRecord()
     {
         engine::getSubsystem<AssetStreamingQueueSubsystem>().clearCompletionRecord();
-        // 캐시 자체는 참조가 0 이 되는 자리에서 스스로 지운다(`MaterialCache::release`).
-        // 여기서는 아직 할 일이 없다. 있게 되면 레지스트리를 훑는다.
     }
 
     uint32 AssetManager::reloadComposedDependents() const
@@ -280,16 +290,8 @@ namespace sw
         engine::getSubsystem<AssetComposition>().takePendingReload( listAssetID );
         if ( listAssetID.empty() )
             return 0;
-        const vector<AssetCacheBase*> listCache     = getAllAssetCache();
-        uint32                        reloadedCount = 0;
-        for ( const string& assetID : listAssetID )
-        {
-            for ( AssetCacheBase* pCache : listCache )
-            {
-                if ( pCache->reloadComposed( assetID ) )
-                    ++reloadedCount;
-            }
-        }
+        vector<string> listStale; // 태그 · 층이 바뀐 것만 다시 읽는다 — 다시 읽지 못한 것은 다음 바뀜이 다시 고른다
+        const uint32   reloadedCount = reloadChangedPaths( listAssetID, listStale );
         if ( reloadedCount > 0 )
             SW_LOG_INFO_ID( "Asset.ReloadedComposed", "Reloaded %# held asset(s) whose asset tags or layers changed", reloadedCount );
         return reloadedCount;
@@ -543,14 +545,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "AssetManager.PackIndexInvalid", "Cooked content: %# - %#", indexID, index.error() );
                     return false;
                 }
-                AssetIndexLayer layer{ indexID, {} };
-                layer._listRedirect = index->_listRedirect;
-                layer._listEntry.reserve( index->_listEntry.size() );
-                for ( const AssetPackIndexEntry& entry : index->_listEntry )
-                {
-                    layer._listEntry.push_back( AssetIndexEntry{ entry._guid, AssetPaths::makePackedAssetID( domain, entry._path ) } );
-                }
-                outListLayer.push_back( std::move( layer ) );
+                outListLayer.push_back( makePackIndexLayer( indexID, *index, domain ) );
             }
         }
         else
@@ -611,12 +606,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "AssetManager.PatchIndexInvalid", "%# of '%#' - %#", AssetPackIndex::kFileName, listPatchSource[patchIndex], index.error() );
                 return false;
             }
-            AssetIndexLayer layer{ listPatchSource[patchIndex], {}, index->_listRedirect };
-            for ( const AssetPackIndexEntry& entry : index->_listEntry )
-            {
-                layer._listEntry.push_back( AssetIndexEntry{ entry._guid, entry._path } );
-            }
-            listLayer.push_back( std::move( layer ) );
+            listLayer.push_back( makePackIndexLayer( listPatchSource[patchIndex], *index, {} ) ); // 패치 · 모드 팩 색인의 줄은 이미 전체 에셋 id 다
         }
         expected<AssetIndex> registry = AssetIndex::merge( listLayer );
         if ( registry.has_value() == false )

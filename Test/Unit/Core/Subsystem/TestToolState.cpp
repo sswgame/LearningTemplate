@@ -21,7 +21,7 @@ namespace
         ToolState<float32> _volume{ *this, 1.0f };
         ToolState<string>  _stopPass{ *this, string{}, &_mutex };
 
-        const utf8*         getSubsystemName() const override { return "ToolStateTest"; }
+        SW_SUBSYSTEM_NAME( "ToolStateTest" );
     };
 } // namespace
 

@@ -32,7 +32,10 @@ namespace
             bool ( *_pLoad )( const sw::AbsolutePath& absolutePath );
         };
 
-        /** @brief 엄격하게 읽고, 기본값과 같은 값을 다시 적은 키가 없는지도 봅니다(설정 파일에는 기본값과 다른 값만 적는다). */
+        /**
+         * @brief 엄격하게 읽고, 기본값과 같은 값을 다시 적은 키가 없는지도 봅니다.
+         * @details 설정 파일에는 기본값과 다른 값만 적는다(언리얼 `Default*.ini` 와 같다). 기본값을 다시 적은 줄은 코드의 기본값을 바꿔도 따라가지 않는 옛 값이 된다.
+         */
         template <typename T>
         [[nodiscard]] static bool loadStrict( const sw::AbsolutePath& absolutePath )
         {
@@ -41,8 +44,12 @@ namespace
                 return false;
             sw::string             text;
             sw::vector<sw::string> listEchoKey;
+            T                      merged{};
+            const T                defaultValue{};
             // `_base` 를 가리키는 파일은 바탕을 합친 글로 본다(바탕의 칸은 바탕 파일 자신의 검사가 본다).
-            if ( sw::ConfigSubsystem::readConfigText( absolutePath, text ) != sw::ReadResult::Read || sw::ConfigSubsystem::collectDefaultEchoKeys<T>( text, listEchoKey ) == false )
+            if ( sw::ConfigSubsystem::readConfigText( absolutePath, text ) != sw::ReadResult::Read || sw::ConfigSubsystem::readConfigJSON( merged, text, "default echo check" ) == false )
+                return false;
+            if ( sw::ConfigSubsystem::collectEqualKeys( &merged, &defaultValue, *T::StaticType(), text, listEchoKey ) == false )
                 return false;
             for ( const sw::string& key : listEchoKey )
             {

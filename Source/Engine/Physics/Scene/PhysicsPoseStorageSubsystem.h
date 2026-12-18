@@ -237,7 +237,7 @@ namespace sw
     class SW_API PhysicsPoseStorageSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "PhysicsPoseStorageSubsystem";
+        SW_SUBSYSTEM_NAME( "PhysicsPoseStorageSubsystem" );
 
         /** @brief 차원마다 페이지 표의 칸 수입니다(위 설명). */
         static constexpr uint32 kMaxPageCount = 4096;
@@ -256,7 +256,6 @@ namespace sw
         PhysicsPoseStorageSubsystem& operator=( const PhysicsPoseStorageSubsystem& ) = delete;
 
         // Subsystem — 세울 것이 없다(처음 받는 칸부터 페이지를 만든다).
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 차원 @p TDimension 의 칸 저장소입니다. */
         template <typename TDimension>

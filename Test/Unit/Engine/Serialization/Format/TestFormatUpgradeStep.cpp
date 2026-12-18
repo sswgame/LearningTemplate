@@ -25,14 +25,14 @@ namespace
             if ( pSpeed == nullptr )
                 return false;
             const string value{ pSpeed };
-            payload.getRoot().appendAttribute( "walkSpeed", value.c_str() );
+            payload.getRoot().setAttribute( "walkSpeed", value.c_str() );
             return true;
         }
 
         /** @brief v1 → v2: 새 필수 칸을 데이터로 채운다. */
         static bool addRunSpeed( FormatUpgradePayload& payload )
         {
-            payload.getRoot().appendAttribute( "runSpeed", "6" );
+            payload.getRoot().setAttribute( "runSpeed", "6" );
             return true;
         }
     };

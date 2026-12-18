@@ -119,7 +119,7 @@ namespace sw::editor
 
         SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>(); // 필수
 
-        if ( sceneManager.requestLoadAsync( loadPath, SceneLoadKind::Tool ) == false )
+        if ( sceneManager.requestLoadFuture( loadPath, SceneLoadKind::Tool ).isValid() == false )
         {
             // 여기서 알린다. 호출하는 쪽이 이 반환값을 읽지 않으므로, 조용히 false 만 반환하면 사용자가 씬을 선택했는데 아무 일도
             // 일어나지 않고 로그에도 남지 않는다.

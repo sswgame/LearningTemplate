@@ -56,8 +56,8 @@ namespace sw::test
             }
             XMLDocument   document;
             const XMLNode root = document.appendRoot( "LocalizationProject" );
-            root.appendAttribute( "name", "test" );
-            root.appendAttribute( "sourceCulture", sourceCulture );
+            root.setAttribute( "name", "test" );
+            root.setAttribute( "sourceCulture", sourceCulture );
             for ( const string& fieldName : params.getRoot().getMemberNames() )
             {
                 const JSONValue list     = params.getRoot().get( fieldName );

@@ -95,13 +95,13 @@ namespace sw
     {
         XMLDocument   document;
         const XMLNode root = document.appendRoot( "TranslationMemory" );
-        root.appendAttribute( "culture", string_view{ _culture } );
+        root.setAttribute( "culture", string_view{ _culture } );
         const XMLNode entries = root.appendChild( "entries" );
         for ( const auto& [source, stored] : _mapSourceToText )
         {
             const XMLNode entry = entries.appendChild( "entry" );
-            entry.appendAttribute( "source", string_view{ source } );
-            entry.appendAttribute( "text", string_view{ stored._text } );
+            entry.setAttribute( "source", string_view{ source } );
+            entry.setAttribute( "text", string_view{ stored._text } );
         }
         return document.saveToString();
     }

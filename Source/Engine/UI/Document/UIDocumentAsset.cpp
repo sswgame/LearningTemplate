@@ -91,12 +91,12 @@ namespace sw
                             inoutNode._listBinding.push_back( UIBindingDef{ string( propertyPath.view() ), string( attribute.getValue() ), kInvalidWidgetID, findLine( source ) } );
                             continue;
                         }
-                        destination.appendAttribute( attribute.getName(), attribute.getValue() );
+                        destination.setAttribute( attribute.getName(), attribute.getValue() );
                     }
                     const utf8* pText = source.getText();
                     if ( StringUtil::isNullOrEmpty( pText ) == false )
                         destination.setValue( pText );
-                    for ( XMLNode child = source.findChild(); child.isValid(); child = child.findNextSibling() )
+                    for ( const XMLNode child : source.children() )
                     {
                         StringBuilder<constant::buffer::kMax256> childPath;
                         childPath.appendFormat( "%#.%#", path, child.getName() );
@@ -147,11 +147,11 @@ namespace sw
                             node._listBinding.push_back( UIBindingDef{ string( pName ), string( attribute.getValue() ), kInvalidWidgetID, node._sourceLine } );
                             continue;
                         }
-                        propertyRoot.appendAttribute( pName, attribute.getValue() );
+                        propertyRoot.setAttribute( pName, attribute.getValue() );
                     }
 
                     vector<XMLNode> listChildWidget;
-                    for ( XMLNode child = element.findChild(); child.isValid(); child = child.findNextSibling() )
+                    for ( const XMLNode child : element.children() )
                     {
                         const utf8* pChildName = child.getName();
                         if ( findWidgetType( pChildName ) != nullptr )

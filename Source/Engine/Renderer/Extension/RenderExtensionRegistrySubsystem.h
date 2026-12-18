@@ -45,7 +45,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. 초기화하거나 종료할 것이 없고, 수명만 컬렉션이 정합니다. */
-        static constexpr const utf8* kSubsystemName = "ExtensionRenderPass";
+        SW_SUBSYSTEM_NAME( "ExtensionRenderPass" );
 
         /**
          * @class RenderScope
@@ -67,7 +67,6 @@ namespace sw
             ScopedLock<mutex>       _lock;
         };
 
-        const utf8*                getSubsystemName() const override { return kSubsystemName; }
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
 
         /**

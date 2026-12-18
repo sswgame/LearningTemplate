@@ -76,9 +76,8 @@ namespace sw
                         visitValue( pValue, prop._typeName, prop.resolveValueFacts( registry ), bAssetPath, topProperty, visit );
                         return;
                     }
-                    const ISequenceContainerWrapper* const pSequence = prop.hasContainerWrapper() ? prop._containerWrapper->asSequence() : nullptr;
-                    const bool                             bNoList   = pSequence == nullptr || pValue == nullptr;
-                    if ( bNoList || pSequence->allowsInPlaceElementWrite() == false )
+                    const ISequenceContainerWrapper* const pSequence = prop.findStateSequence(); // 원소를 제자리에서 쓰는 평평한 시퀀스만 — 경로를 주소로 고친다
+                    if ( pSequence == nullptr || pValue == nullptr )
                         return;
                     const ReflectValueFacts elementFacts = prop.resolveElementFacts( registry ); // 칸마다 한 번
                     for ( size_t index = 0; index < pSequence->getSize( pValue ); ++index )

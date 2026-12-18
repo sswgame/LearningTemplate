@@ -1,7 +1,7 @@
 /**
  * @file ModuleRegistrationHostSubsystem.h
  * @brief 모듈마다의 등록 상태(타입 등록자 머리 캐시 · 붙인 모듈 객체 등록자 · 모듈 서브시스템의 자식 범위)를 가진 서브시스템, 그리고 모듈이 공개한 것만 보는 조회 창구입니다.
- * @details 엔진이 서비스 범위에 둔다(`Engine::initialize`). 모듈을 올리고 내리는 길(`ModuleTypeRegistry.cpp`)의 상태는 모두 여기 있다(정적 맵을 두지 않는다).
+ * @details 엔진이 서비스 범위에 둔다(`Engine::initialize`). 모듈을 올리고 내리는 길(`Module/ModuleRegistrarHeads.cpp`)의 상태는 모두 여기 있다(정적 맵을 두지 않는다).
  *          모듈을 올리는 길(`engine::registerModuleTypes`)이 그 모듈의 등록자 사슬을 넘기면 고른 범위
  *          (프로세스 · 엔진)에 모듈 이름의 자식 범위를 매달아 서브시스템을 세우고, 내리는 길(`engine::unregisterModuleTypes`)이 그 자식 범위째 걷는다.
  *          Shipping 은 모듈을 내리지 않는다 — 자식 범위는 그것을 매단 범위가 사라질 때 함께 사라진다(`SubsystemCollection::destroyAll` 이 자식을 먼저 지운다).
@@ -60,7 +60,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "ModuleRegistrationHostSubsystem";
+        SW_SUBSYSTEM_NAME( "ModuleRegistrationHostSubsystem" );
         /** @brief 단계 알림의 모양입니다. 인자는 그 단계를 지나는 모듈 이름(`TypeInfo::_moduleName` 과 같은 값)입니다. */
         using ModulePhaseDelegate = Delegate<void( string_view moduleName )>;
 
@@ -85,8 +85,13 @@ namespace sw
             TypeRegistrar* _pTypeHead{ nullptr };
             EnumRegistrar* _pEnumHead{ nullptr };
         };
-        /** @brief 모듈 이름 → 마지막으로 걷은 등록자 머리입니다. */
-        unordered_map<string, HeadRecord>& getHeadCache() { return _mapHead; }
+        /**
+         * @brief 모듈 @p moduleName 이 새로 받은 머리 @p received 를 캐시와 합친 머리입니다. 받은 칸은 캐시를 갱신하고, 빈 칸은 캐시에 남은 것을 씁니다.
+         * @details 리로드로 같은 모듈이 다시 올 때 정적 등록자를 다시 걷지 않아 머리가 비어 온다. 캐시와 인자를 합치는 자리는 이것 하나다.
+         */
+        HeadRecord mergeHeads( string_view moduleName, HeadRecord received );
+        /** @brief 모듈 @p moduleName 의 머리 캐시를 지웁니다(모듈을 내릴 때). */
+        void removeHeads( string_view moduleName ) { (void)_mapHead.erase( string{ moduleName } ); }
         /** @brief 모듈 이름 → 붙인 모듈 객체 등록자(붙인 순서)입니다. 내리기 전에 떼고 지운다. */
         unordered_map<string, vector<ModuleObjectRegistrar*>>& getAttachedObjects() { return _mapAttachedObject; }
 
@@ -110,7 +115,6 @@ namespace sw
         void publishModulePhase( const ModulePhasePublishKey& key, ModulePhase phase, string_view moduleName );
 
         // Subsystem — 세울 것이 없다(자식 범위는 매단 범위가 소유한다).
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 매단 자식이 공개한 칸만 보는 조회 창구입니다(게임 모듈 범위의 부모 — `GameHostLoop::fillModuleSubsystemScope`). 수명은 이 서브시스템과 같다. */
         const ISubsystemLocator& getMountedLocator() const { return _mountedLocator; }

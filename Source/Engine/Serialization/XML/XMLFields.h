@@ -19,6 +19,7 @@ namespace sw
     struct TypeInfo;
     class ValidationContext;
     class XMLNode;
+    struct XMLSourceText;
 
     /**
      * @struct PropertyReadResult
@@ -44,12 +45,10 @@ namespace sw
         /** @brief 속성 이름을 다른 읽기가 맡는지 답하는 함수입니다(`XMLNode::AcceptNameFunction` 과 같은 모양). */
         using AcceptAttributeFunction = bool ( * )( const utf8* pName );
         /**
-         * @brief 어느 형식의 칸도 아니지만 모든 원소 · 객체가 적을 수 있는 공용 머리 이름입니다. 칸 읽기(`readProperties` · `JSONFields`)가 모르는 이름으로 보지 않는다.
+         * @brief @p name 이 어느 형식의 칸도 아니지만 모든 원소 · 객체가 적을 수 있는 공용 머리 이름이면 true 입니다. 칸 읽기(`readProperties` · `JSONFields`)가 모르는 이름으로 보지 않는다.
          * @details 판(`formatVersion`, AssetXMLFormat), 부모(`_base`, DataInheritance), 항목 열쇠(`id`), 판별(`kind`, 설정 항목의 형식 고르기)은
          *          형식을 고르거나 펼치는 쪽이 칸 읽기 앞에서 읽는다. 형식마다 칸을 더하면 같은 이름을 형식 수만큼 적게 된다. 칸이 같은 이름이면 칸이 먼저다.
          */
-        static constexpr string_view kArrCommonHeaderName[] = { "formatVersion", "_base", "id", "kind" };
-        /** @brief @p name 이 공용 머리 이름(`kArrCommonHeaderName`)이면 true 입니다. */
         [[nodiscard]] static bool isCommonHeaderName( string_view name );
         /** @brief @p pName 이 @p typeInfo 의 칸 이름(`getAttributeName`)이면 true 입니다. */
         [[nodiscard]] static bool isFieldName( const TypeInfo& typeInfo, const utf8* pName );
@@ -92,7 +91,7 @@ namespace sw
          *          적지 않은 칸이 지금 값을 지켜야 하면(물려받기 · 부르는 쪽이 정한 기본값) `overlayProperties` 다.
          *          `PROPERTY( Required )` 칸이 빠지면 오류다. 모르는 속성 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.
          *          읽는 코드가 리터럴로 기본값을 채우거나 범위를 조용히 자르지 않게 하는 창구다(언리얼 DataTable 행 구조체 · Godot Resource 의 export 칸 자리).
-         *          손으로 읽는 속성은 그 값을 담는 칸에 `PROPERTY( HandRead )` 를 달아 선언한다(읽기는 그 이름을 받고 값은 건너뛴다). 공용 머리(`kArrCommonHeaderName`)도 받는다.
+         *          손으로 읽는 속성은 그 값을 담는 칸에 `PROPERTY( HandRead )` 를 달아 선언한다(읽기는 그 이름을 받고 값은 건너뛴다). 공용 머리(`isCommonHeaderName`)도 받는다.
          *          @p pfnHandRead 는 열린 이름 묶음(일정 조건 속성 · 능력치 이름 표처럼 다른 읽기가 맡는 이름)을 답한다.
          *          오류(id 와 글)는 @p context 에 적는다. 로그는 읽기를 끝낸 자리의 `report` 다(글 머리의 출처 이름도 report 가 붙인다).
          * @return 오류가 하나도 없으면 true 입니다. 오류가 있어도 읽을 수 있는 칸은 채웁니다.
@@ -108,6 +107,14 @@ namespace sw
         {
             PropertyReadResult<TDef> result{};
             result._bValid = readAttributes( node, &result._value, nullptr, *TDef::StaticType(), context, pfnHandRead );
+            return result;
+        }
+        /** @brief `readProperties<TDef>` 와 같되 칸 오류를 원문 @p source 의 @p node 줄에서 난 오류로 @p context 에 적습니다(표 읽기가 함께 쓴다). */
+        template <typename TDef>
+        [[nodiscard]] static PropertyReadResult<TDef> readProperties( const XMLNode& node, const XMLSourceText& source, ValidationContext& context )
+        {
+            PropertyReadResult<TDef> result{};
+            result._bValid = readSourceProperties( node, &result._value, *TDef::StaticType(), source, context );
             return result;
         }
         /**
@@ -167,5 +174,7 @@ namespace sw
         /** @brief `readProperties` · `overlayProperties` 의 몸통입니다. @p pDefaults 가 nullptr 이면 덮어쓰기입니다(공개 입구는 기본값을 빠뜨릴 수 없게 따로 이름을 둔다). */
         [[nodiscard]] static bool readAttributes( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
                                                   AcceptAttributeFunction pfnHandRead );
+        /** @brief 원문을 아는 `readProperties<TDef>` 의 몸통입니다(템플릿이 `ValidationContext` 정의를 끌지 않게 cpp 에 둔다). */
+        [[nodiscard]] static bool readSourceProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, const XMLSourceText& source, ValidationContext& context );
     };
 } // namespace sw

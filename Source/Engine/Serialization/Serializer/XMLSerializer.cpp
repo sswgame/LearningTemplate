@@ -25,6 +25,14 @@ namespace sw
 {
     namespace
     {
+        /** @brief 요소가 PROPERTY 이름을 속성으로 가질 때의 속성 이름입니다. orphan 수집은 루트의 자식 요소가 이 속성으로 아는 PROPERTY 를 가리키면 orphan 으로 보지 않습니다. */
+        constexpr const utf8* kXMLPropertyNameAttribute = "_name";
+        /** @brief 시퀀스 원소 태그입니다. 구조체 원소는 대신 타입 이름을 태그로 씁니다. */
+        constexpr const utf8* kXMLItemTag = "item";
+        /** @brief 맵 항목 태그와 키 속성입니다(`<entry key="a">`). */
+        constexpr const utf8* kXMLEntryTag     = "entry";
+        constexpr const utf8* kXMLKeyAttribute = "key";
+
         struct XMLSerializerInternal
         {
             /** @brief 타입 이름을 태그 이름으로 바꿉니다(`::` 는 태그에 쓸 수 없어 `__`). 쓰기와 읽기가 같은 이름을 보게 한다. */
@@ -75,7 +83,7 @@ namespace sw
             class ContainerWriter final : public IContainerWriter
             {
             public:
-                ContainerWriter( IXMLBackend& backend, const SerializeContext& context, const NestedContainerInfo& shape )
+                ContainerWriter( XMLDocumentBackend& backend, const SerializeContext& context, const NestedContainerInfo& shape )
                     : _backend{ backend }
                     , _context{ context }
                     , _shape{ shape }
@@ -90,7 +98,7 @@ namespace sw
                 void beginMapEntry( const ValueAddress key, const hashed_string& keyTypeName ) override
                 {
                     StringBuilder<constant::buffer::kMax8192> keyText;
-                    ValueSerializer::valueToText( keyText, key, keyTypeName, _shape.findBinding( keyTypeName ), _context );
+                    ValueSerializer::valueToText( keyText, key, keyTypeName, _context, _shape.findBinding( keyTypeName ) );
                     _backend.beginMap( kXMLEntryTag );
                     _backend.writeAttribute( kXMLKeyAttribute, keyText.c_str() );
                 }
@@ -142,7 +150,7 @@ namespace sw
                 void writeScalar( const ValueAddress value, const hashed_string& typeName, const ContainerSlot slot ) override
                 {
                     StringBuilder<constant::buffer::kMax8192> text;
-                    ValueSerializer::valueToText( text, value, typeName, _shape.findBinding( typeName ), _context );
+                    ValueSerializer::valueToText( text, value, typeName, _context, _shape.findBinding( typeName ) );
                     if ( slot == ContainerSlot::SequenceElement )
                         _backend.writeValue( kXMLItemTag, text.c_str() );
                     else
@@ -150,7 +158,7 @@ namespace sw
                 }
 
             private:
-                IXMLBackend&            _backend;
+                XMLDocumentBackend&     _backend;
                 const SerializeContext& _context;
                 NestedContainerInfo     _shape; ///< 맨 바깥 단계의 원소 · 키 묶음(`findBinding`)
             };
@@ -159,7 +167,7 @@ namespace sw
             class ContainerReader final : public IContainerReader
             {
             public:
-                ContainerReader( IXMLBackend& backend, const SerializeContext& context, const ObjectReadSession& ownerSession, vector<RestoredPropertyValue>* pOutListRestored,
+                ContainerReader( XMLDocumentBackend& backend, const SerializeContext& context, const ObjectReadSession& ownerSession, vector<RestoredPropertyValue>* pOutListRestored,
                                  const PropertyInfo& propForOrphan )
                     : _backend{ backend }
                     , _context{ context }
@@ -208,10 +216,9 @@ namespace sw
 
                 ContainerReadResult readOwnedPointer() override
                 {
-                    // 태그 이름이 런타임 타입이다. 파일의 이름을 전역 이름 표에 넣지 않는다(`findInterned`).
-                    const hashed_string typeName = hashed_string::findInterned( _currentTagName );
-                    const TypeInfo*     pType    = typeName.empty() ? nullptr : engine::getSubsystem<TypeRegistry>().findType( typeName );
-                    void*               pObject  = ( pType != nullptr ) ? _context.createOwnedPointer( typeName ) : nullptr;
+                    // 태그 이름이 런타임 타입이다.
+                    const TypeInfo* pType   = nullptr;
+                    void* const     pObject = _context.createOwnedPointer( _currentTagName, pType );
                     if ( pObject == nullptr )
                     {
                         // 모르는(만들 수 없는) 타입이다 — 원문을 맡긴다(다음 저장이 그대로 다시 쓴다). 맡을 곳이 없으면 건너뛴다.
@@ -274,7 +281,7 @@ namespace sw
                 }
 
             private:
-                IXMLBackend&                   _backend;
+                XMLDocumentBackend&            _backend;
                 const SerializeContext&        _context;
                 const ObjectReadSession&       _ownerSession;     ///< 컨테이너 칸을 가진 객체의 세션(orphan 을 모을 곳)
                 vector<RestoredPropertyValue>* _pOutListRestored; ///< 소프트 읽기가 되돌린 칸(모든 깊이) — 루트의 범위 검사가 뺀다. 엄격 읽기는 nullptr
@@ -284,7 +291,7 @@ namespace sw
             };
 
             // 주소는 프로퍼티를 가진 객체다. 구조체 칸은 그 값 주소를 안쪽 타입의 객체 주소로 적어 다시 부른다.
-            static void writeXMLProperties( const ObjectAddress instance, const TypeInfo& typeInfo, IXMLBackend& backend,
+            static void writeXMLProperties( const ObjectAddress instance, const TypeInfo& typeInfo, XMLDocumentBackend& backend,
                                             const SerializeContext& context )
             {
                 const void* const pInstance = instance.get();
@@ -296,58 +303,53 @@ namespace sw
                     if ( PropertySerializer::shouldSerializeProperty( typeInfo, prop, context ) == false )
                         return ReflectVisitFlow::Continue;
 
-                    if ( prop._bIsBitField == SW_TRUE )
-                    {
-                        const bool bValue = prop.getValue<bool>( pInstance );
-                        backend.writeAttribute( prop._name.c_str(), bValue ? "true" : "false" );
-                        return ReflectVisitFlow::Continue;
-                    }
-
                     const ValueAddress propValue{ prop.getRawPointer( pInstance ) };
-
-                    if ( PropertySerializer::findOptional( prop ) != nullptr )
+                    const bool         bSkipsEmpty = prop._metadata->_bSkipIfEmpty == SW_TRUE && context.shouldWriteEmptyValues() == false;
+                    switch ( PropertySerializer::classifyProperty( prop ) )
                     {
-                        // optional 은 원소를 속성 하나로 쓰고, 빈 값은 쓰지 않는다(읽기가 없는 속성을 빈 값으로 받는다).
-                        if ( PropertySerializer::isOptionalEmpty( prop, instance ) == false )
+                        case PropertyFieldKind::BitField:
+                        case PropertyFieldKind::KeyUnitDuration:
+                        {
+                            // 불리언 글 · 칸의 `Units` 로 센 수다(`formatPropertyText`).
                             backend.writeAttribute( prop._name.c_str(), PropertySerializer::formatPropertyText( prop, instance, context ).c_str() );
-                    }
-                    else if ( prop._bIsContainer && prop.hasContainerWrapper() )
-                    {
-                        // 프로퍼티 이름이 곧 컨테이너 요소다. 그 안에 원소들이 들어간다.
-                        const bool bSkipsEmpty = prop._metadata->_bSkipIfEmpty == SW_TRUE && context.shouldWriteEmptyValues() == false;
-                        if ( bSkipsEmpty && prop._containerWrapper->getSize( propValue.get() ) == 0 )
-                            return ReflectVisitFlow::Continue; // 글 칸과 같은 규칙 — 스키마가 생략을 허락한 빈 목록은 쓰지 않는다
-                        backend.beginMap( prop._name.c_str() );
-                        const NestedContainerInfo shape = prop.getContainerShape();
-                        ContainerWriter           writer( backend, context, shape );
-                        ContainerVisitor::write( propValue, shape, writer, context );
-                        backend.endMap();
-                    }
-                    else
-                    {
-                        const TypeInfo* pNestedType = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
-                        if ( pNestedType != nullptr )
+                            break;
+                        }
+                        case PropertyFieldKind::Optional:
                         {
+                            // optional 은 원소를 속성 하나로 쓰고, 빈 값은 쓰지 않는다(읽기가 없는 속성을 빈 값으로 받는다).
+                            if ( PropertySerializer::isOptionalEmpty( prop, instance ) == false )
+                                backend.writeAttribute( prop._name.c_str(), PropertySerializer::formatPropertyText( prop, instance, context ).c_str() );
+                            break;
+                        }
+                        case PropertyFieldKind::Container:
+                        {
+                            // 프로퍼티 이름이 곧 컨테이너 요소다. 그 안에 원소들이 들어간다.
+                            if ( bSkipsEmpty && prop._containerWrapper->getSize( propValue.get() ) == 0 )
+                                break; // 글 칸과 같은 규칙 — 스키마가 생략을 허락한 빈 목록은 쓰지 않는다
                             backend.beginMap( prop._name.c_str() );
-                            writeXMLProperties( ObjectAddress{ propValue.get() }, *pNestedType, backend, context );
+                            const NestedContainerInfo shape = prop.getContainerShape();
+                            ContainerWriter           writer( backend, context, shape );
+                            ContainerVisitor::write( propValue, shape, writer, context );
                             backend.endMap();
+                            break;
                         }
-                        else if ( PropertySerializer::isKeyUnitDuration( prop ) )
+                        case PropertyFieldKind::Value:
                         {
-                            backend.writeAttribute( prop._name.c_str(), PropertySerializer::formatKeyUnitDuration( prop, instance ).c_str() ); // 칸의 `Units` 로 센 수
-                        }
-                        else
-                        {
+                            const TypeInfo* pNestedType = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
+                            if ( pNestedType != nullptr )
+                            {
+                                backend.beginMap( prop._name.c_str() );
+                                writeXMLProperties( ObjectAddress{ propValue.get() }, *pNestedType, backend, context );
+                                backend.endMap();
+                                break;
+                            }
                             StringBuilder<constant::buffer::kMax8192> ss;
-                            ValueSerializer::valueToText( ss, propValue, prop._typeName, prop.findValueBinding(), context );
-
+                            ValueSerializer::valueToText( ss, propValue, prop._typeName, context, prop.findValueBinding() );
                             // 기본은 "모두 쓴다" 이다. 그래야 파일에 없음과 명시적으로 비어 있음이
                             // 구분된다. 생략해도 좋다고 스키마가 선언한 필드만 비었을 때 뺀다.
-                            const bool bSkipsEmpty = prop._metadata->_bSkipIfEmpty == SW_TRUE && context.shouldWriteEmptyValues() == false;
-                            if ( bSkipsEmpty && ss.size() == 0 )
-                                return ReflectVisitFlow::Continue;
-
-                            backend.writeAttribute( prop._name.c_str(), ss.c_str() );
+                            if ( bSkipsEmpty == false || ss.size() != 0 )
+                                backend.writeAttribute( prop._name.c_str(), ss.c_str() );
+                            break;
                         }
                     }
                     return ReflectVisitFlow::Continue;
@@ -365,11 +367,18 @@ namespace sw
             /** @brief 칸이 원소로 적히면(컨테이너 · 중첩 구조체) true, 속성으로 적히면 false 입니다. 쓰기(`writeXMLProperties`) · 읽기(`readXMLIntoInstance`)가 고르는 순서와 같습니다. */
             static bool isElementProperty( const PropertyInfo& prop, const SerializeContext& context )
             {
-                if ( prop._bIsBitField == SW_TRUE || PropertySerializer::findOptional( prop ) != nullptr )
-                    return false;
-                if ( prop._bIsContainer && prop.hasContainerWrapper() )
-                    return true;
-                return ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) != nullptr;
+                switch ( PropertySerializer::classifyProperty( prop ) )
+                {
+                    case PropertyFieldKind::BitField:
+                    case PropertyFieldKind::Optional:
+                    case PropertyFieldKind::KeyUnitDuration:
+                        return false;
+                    case PropertyFieldKind::Container:
+                        return true;
+                    case PropertyFieldKind::Value:
+                        return ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) != nullptr;
+                }
+                return false;
             }
 
             /**
@@ -377,7 +386,7 @@ namespace sw
              * @details 루트 원소는 `readCurrentElementSoft` 가 따로 훑는다. 안쪽 원소의 모르는 이름은 타입 이름을 붙여 적는다(`SpriteComponent._clipPth`) —
              *          로드가 끝난 뒤 `finishVersionedRead` 이 루트 타입 이름과 함께 경고한다.
              */
-            [[nodiscard]] static FieldReadResult readNestedXMLIntoInstance( const MutableObjectAddress instance, const TypeInfo& typeInfo, IXMLBackend& backend, const SerializeContext& context,
+            [[nodiscard]] static FieldReadResult readNestedXMLIntoInstance( const MutableObjectAddress instance, const TypeInfo& typeInfo, XMLDocumentBackend& backend, const SerializeContext& context,
                                                                             vector<SchemaOrphanValue>* pOutListOrphan, vector<RestoredPropertyValue>* pOutListRestored )
             {
                 const FieldReadResult propertiesResult = readXMLIntoInstance( instance, typeInfo, backend, context, pOutListOrphan, pOutListRestored );
@@ -392,7 +401,7 @@ namespace sw
              *          쌓인 orphan 을 지우고 칸 원문 하나로 바꾼다(바이너리 · JSON 이 칸 페이로드 하나를 orphan 으로 남기는 것과 같다).
              * @return 칸 원문을 읽지 못하거나 orphan 상한(`ObjectReadSession::appendOrphan`)을 넘으면 오류를 남기고 false 입니다. 세션이 객체째 실패로 표시한다.
              */
-            [[nodiscard]] static bool keepContainerFieldOrphan( const PropertyInfo& prop, const SerializeContext& context, IXMLBackend& backend, size_t orphanCountBefore,
+            [[nodiscard]] static bool keepContainerFieldOrphan( const PropertyInfo& prop, const SerializeContext& context, XMLDocumentBackend& backend, size_t orphanCountBefore,
                                                                 vector<SchemaOrphanValue>& outListOrphan )
             {
                 string fieldXML;
@@ -415,7 +424,7 @@ namespace sw
             {
                 ObjectReadSession              _session;
                 MutableObjectAddress           _instance;
-                IXMLBackend&                   _backend;
+                XMLDocumentBackend&            _backend;
                 const SerializeContext&        _context;
                 vector<RestoredPropertyValue>* _pOutListRestored; ///< 되돌린 칸을 모을 곳(모든 깊이가 같은 목록) — 엄격 읽기는 nullptr
 
@@ -486,7 +495,7 @@ namespace sw
                         return;
                     // 비트필드는 그 비트만 쓴다. 불리언이 아닌 글("ture")은 false 로 삼키지 않고 실패로 남긴다.
                     // 비트필드 · 시간 길이 칸(칸의 `Units` 로 읽는다) · optional 칸(원소 하나)은 칸째 읽기를 탄다.
-                    const bool bWholeField = prop._bIsBitField == SW_TRUE || PropertySerializer::isKeyUnitDuration( prop ) || PropertySerializer::findOptional( prop ) != nullptr;
+                    const bool bWholeField = PropertySerializer::classifyProperty( prop ) != PropertyFieldKind::Value;
                     const bool bApplied    = bWholeField ? PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, stringValue, _context )
                                                          : parseTextValueCoerced( MutableValueAddress{ pPropPointer }, prop._typeName, prop.findValueBinding(), stringValue, _context );
                     _session.finishField( bApplied ? FieldReadResult::Read : FieldReadResult::FieldFailed, [&]()
@@ -499,7 +508,7 @@ namespace sw
              * @return 금지된 필드가 있거나 되돌리지 못하면 ObjectRejected, 엄격 읽기(orphan 목록 없음)에서 읽지 못한 필드가 있으면 FieldFailed 입니다.
              *         소프트 읽기는 읽지 못한 필드를 orphan 으로 넘기고 Read 입니다.
              */
-            [[nodiscard]] static FieldReadResult readXMLIntoInstance( const MutableObjectAddress instance, const TypeInfo& typeInfo, IXMLBackend& backend, const SerializeContext& context,
+            [[nodiscard]] static FieldReadResult readXMLIntoInstance( const MutableObjectAddress instance, const TypeInfo& typeInfo, XMLDocumentBackend& backend, const SerializeContext& context,
                                                                       vector<SchemaOrphanValue>* pOutListOrphan, vector<RestoredPropertyValue>* pOutListRestored )
             {
                 XMLReadState state{
@@ -519,22 +528,15 @@ namespace sw
                             state._session.rejectForbidden( prop );
                         return ReflectVisitFlow::Continue;
                     }
-                    if ( PropertySerializer::findOptional( prop ) != nullptr )
-                    {
-                        state.readScalarProperty( prop ); // 원소 하나가 속성이다. 없으면 빈 값이다(`applyPropertyDefault`)
-                    }
-                    else if ( prop._bIsContainer && prop.hasContainerWrapper() )
-                    {
+                    // 원소로 적힌 칸(`isElementProperty`)만 따로 읽고, 나머지는 속성 하나다(optional 은 없으면 빈 값 — `applyPropertyDefault`).
+                    const PropertyFieldKind kind        = PropertySerializer::classifyProperty( prop );
+                    const TypeInfo* const   pNestedType = kind == PropertyFieldKind::Value ? ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) : nullptr;
+                    if ( kind == PropertyFieldKind::Container )
                         state.readContainerProperty( prop );
-                    }
+                    else if ( pNestedType != nullptr )
+                        state.readNestedProperty( prop, *pNestedType );
                     else
-                    {
-                        const TypeInfo* pNestedType = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
-                        if ( pNestedType != nullptr )
-                            state.readNestedProperty( prop, *pNestedType );
-                        else
-                            state.readScalarProperty( prop );
-                    }
+                        state.readScalarProperty( prop );
                     return state._session.isRejected() ? ReflectVisitFlow::Stop : ReflectVisitFlow::Continue;
                 } );
 
@@ -546,7 +548,7 @@ namespace sw
             }
 
             /** @brief 지금 원소에 프로퍼티 @p prop 의 속성이나 자식(지금 이름 또는 옛 이름)이 있으면 true 입니다. 읽는 위치는 그대로입니다. */
-            static bool hasXMLField( IXMLBackend& backend, const PropertyInfo& prop )
+            static bool hasXMLField( XMLDocumentBackend& backend, const PropertyInfo& prop )
             {
                 string     ignoredText;
                 const bool bAttribute = tryNameOrAlias( prop, [&]( const utf8* pName )
@@ -584,7 +586,7 @@ namespace sw
                     return true;
 
                 // 이름은 대소문자를 무시해 맞춘다(`XMLNode::isSameName`) — 대소문자만 다른 태그 · 속성은 그 칸으로 읽혔고 경고가 남았다.
-                for ( XMLNode child = node.findChild( nullptr ); child.isValid(); child = child.findNextSibling( nullptr ) )
+                for ( const XMLNode child : node.children( nullptr ) )
                 {
                     const utf8* pChildName = child.getName();
                     if ( pChildName == nullptr )
@@ -718,7 +720,7 @@ namespace sw
             return;
 
         string sName = XMLSerializerInternal::sanitizeTag( pAttributeName );
-        _impl->_currentParent.appendAttribute( sName.c_str(), pValueString != nullptr ? pValueString : "" );
+        _impl->_currentParent.setAttribute( sName.c_str(), pValueString != nullptr ? pValueString : "" );
     }
 
     void XMLDocumentBackend::beginMap( const utf8* pTagName )
@@ -744,11 +746,6 @@ namespace sw
     string XMLDocumentBackend::endSerialize()
     {
         return _impl->_doc.saveToString();
-    }
-
-    XMLNode IXMLBackend::getCurrentNode() const
-    {
-        return XMLNode{};
     }
 
     XMLNode XMLDocumentBackend::getCurrentNode() const
@@ -884,7 +881,7 @@ namespace sw
 
         const XMLNode parent = _impl->_currentParent;
         bool          bAny{ false };
-        for ( XMLNode child = parent.findChild( nullptr ); child.isValid(); child = child.findNextSibling( nullptr ) )
+        for ( const XMLNode child : parent.children( nullptr ) )
         {
             // 콜백이 도는 동안 그 자식이 현재 노드가 되어야 재귀 순회가 가능하다.
             _impl->_listNodeStack.push_back( child );
@@ -964,64 +961,48 @@ namespace sw
         return XMLSerializerInternal::findNamedRoot( document, typeInfo._name.c_str() );
     }
 
+    namespace
+    {
+        /** @brief 필수 칸 걷기(`PropertyConstraints::collectMissingRequiredIn`)가 읽는 XML 원문입니다. 스칼라는 속성, 구조체 · 목록은 칸 이름의 자식 원소다. */
+        struct XMLRequiredSource
+        {
+            static bool tryFindField( const XMLNode& element, const PropertyInfo& prop, XMLNode& outChild, string& outText, bool& outbText )
+            {
+                outChild                     = element.findChild( prop._name.c_str() );
+                const utf8* const pAttribute = element.findAttribute( prop._name.c_str() );
+                outbText                     = pAttribute != nullptr;
+                outText                      = outbText ? string( pAttribute ) : string();
+                return outbText || outChild.isValid();
+            }
+            static bool hasBody( const XMLNode& child ) { return child.isValid(); }
+            static bool isObject( const XMLNode& child ) { return child.isValid(); }
+            static void collectKeys( const XMLNode& child, vector<string>& outListKey )
+            {
+                for ( const XMLNode entry : child.children() )
+                {
+                    const utf8* const pKey = entry.findAttribute( kXMLKeyAttribute );
+                    if ( pKey != nullptr )
+                        outListKey.emplace_back( pKey );
+                }
+            }
+            /** @brief 소유 포인터 목록(컴포넌트 목록)은 태그 이름이 런타임 타입이다(`readOwnedPointer` 와 같은 규칙). */
+            template <typename TVisit>
+            static void forEachElement( const XMLNode& child, const PropertyInfo& prop, const TVisit& visit )
+            {
+                (void)prop;
+                size_t elementIndex{ 0 };
+                for ( XMLNode item = child.findChild(); item.isValid(); item = item.findNextSibling(), ++elementIndex )
+                {
+                    const utf8* const pTagName = item.getName();
+                    visit( elementIndex, item, StringUtil::isNullOrEmpty( pTagName ) ? nullptr : PropertyConstraints::findWrittenType( pTagName ) );
+                }
+            }
+        };
+    } // namespace
+
     void XMLSerializer::collectMissingRequired( const XMLNode& element, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix )
     {
-        for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
-        {
-            StringBuilder<constant::buffer::kMax256> pathBuilder;
-            if ( prefix.empty() == false )
-                pathBuilder.appendFormat( "%#.", prefix );
-            pathBuilder.append( prop._name.c_str() );
-            const string      path       = string( pathBuilder.view() );
-            const XMLNode     child      = element.findChild( prop._name.c_str() );
-            const utf8* const pAttribute = element.findAttribute( prop._name.c_str() );
-            const bool        bWritten   = pAttribute != nullptr || child.isValid();
-            // 스칼라는 속성으로 적힌다 — 그 글로 빈 이름을 가른다(판정은 JSON 과 한 함수).
-            const string_view attributeText = pAttribute != nullptr ? string_view( pAttribute ) : string_view{};
-            if ( PropertyConstraints::isRequiredValueMissing( prop, bWritten, pAttribute != nullptr ? &attributeText : nullptr, RequiredScope::Root ) )
-            {
-                outListPath.push_back( path );
-                continue;
-            }
-            if ( bWritten == false )
-                continue;
-            if ( child.isValid() == false )
-                continue;
-            if ( PropertyConstraints::isRequiredEnumTable( prop ) )
-            {
-                vector<string_view> listWrittenKey;
-                for ( XMLNode entry = child.findChild(); entry.isValid(); entry = entry.findNextSibling() )
-                {
-                    if ( const utf8* const pKey = entry.findAttribute( kXMLKeyAttribute ) )
-                        listWrittenKey.push_back( pKey );
-                }
-                PropertyConstraints::collectMissingEnumKeys( prop, listWrittenKey, path, outListPath );
-            }
-            const bool      bContainer = prop._bIsContainer == SW_TRUE;
-            const TypeInfo* pNested    = ValueSerializer::findNestedObjectType( bContainer ? prop._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), SerializeContext::getDefault( SerializePurpose::Authoring ) );
-            if ( bContainer == false )
-            {
-                if ( pNested != nullptr )
-                    collectMissingRequired( child, *pNested, outListPath, path );
-                continue;
-            }
-            size_t elementIndex{ 0 };
-            for ( XMLNode item = child.findChild(); item.isValid(); item = item.findNextSibling(), ++elementIndex )
-            {
-                // 소유 포인터 목록(컴포넌트 목록)은 태그 이름이 런타임 타입이다(`readOwnedPointer` 와 같은 규칙) — 그 타입의 필수 칸을 본다.
-                const utf8* const   pTagName = item.getName();
-                const hashed_string tagType  = StringUtil::isNullOrEmpty( pTagName ) ? hashed_string{} : hashed_string::findInterned( pTagName );
-                const TypeInfo*     pTagInfo = tagType.empty() ? nullptr : engine::getSubsystem<TypeRegistry>().findType( tagType );
-                const TypeInfo*     pItem    = pTagInfo != nullptr ? pTagInfo : pNested;
-                if ( pItem == nullptr )
-                    continue;
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#[%#]", path, static_cast<uint64>( elementIndex ) );
-                if ( pTagInfo != nullptr )
-                    textBuilder.appendFormat( "(%#)", pTagInfo->_name.c_str() ); // 어느 컴포넌트인지 경로에 남긴다
-                collectMissingRequired( item, *pItem, outListPath, string( textBuilder.view() ) );
-            }
-        }
+        PropertyConstraints::collectMissingRequiredIn<XMLRequiredSource>( element, typeInfo, outListPath, prefix );
     }
 
     bool XMLSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params,

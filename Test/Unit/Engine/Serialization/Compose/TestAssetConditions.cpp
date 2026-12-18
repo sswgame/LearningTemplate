@@ -75,7 +75,7 @@ namespace
             if ( doc.parse( text ) == false )
                 return 0;
             uint32 count = 0;
-            for ( XMLNode node = doc.getRoot().findChild( pName ); node.isValid(); node = node.findNextSibling( pName ) )
+            for ( const XMLNode node : doc.getRoot().children( pName ) )
             {
                 ++count;
             }
@@ -288,7 +288,7 @@ SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheAsset )
     XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( flatText ) );
     uint32 itemCount = 0;
-    for ( XMLNode item = doc.getRoot().findChild( "Items" ).findChild( "Item" ); item.isValid(); item = item.findNextSibling( "Item" ) )
+    for ( const XMLNode item : doc.getRoot().findChild( "Items" ).children( "Item" ) )
     {
         ++itemCount;
     }
@@ -318,7 +318,8 @@ SW_TEST_CASE( AssetCompositionTest, LoadTagDependentsAreReloadedAndDigested )
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1" />)", plain.view(), AssetComposeContext::forDocument().withAsset( plain ), flatText, bComposed ) );
 
     vector<AssetDigestEntry> listEntry;
-    engine::getSubsystem<AssetComposition>().collectDigest( listEntry );
+    uint64 digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
+    engine::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, listEntry );
     const bool bDependentListed = VectorUtil::containsIf( listEntry, [&dependent]( const AssetDigestEntry& entry )
     { return entry._assetID == dependent.str(); } );
     const bool bPlainListed     = VectorUtil::containsIf( listEntry, [&plain]( const AssetDigestEntry& entry )
@@ -394,7 +395,8 @@ SW_TEST_CASE( AssetCompositionTest, PerClientAxesAreNotCompared )
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)", localOnly.view(), AssetComposeContext::forDocument().withAsset( localOnly ), flatText, bComposed ) );
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1"><_when _if="feature.night" a="2" /></Doc>)", shared.view(), AssetComposeContext::forDocument().withAsset( shared ), flatText, bComposed ) );
     vector<AssetDigestEntry> listEntry;
-    engine::getSubsystem<AssetComposition>().collectDigest( listEntry );
+    uint64 digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
+    engine::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, listEntry );
     const auto hasEntry = [&listEntry]( const AssetID& assetID )
     {
         return VectorUtil::containsIf( listEntry, [&assetID]( const AssetDigestEntry& entry )
@@ -689,7 +691,7 @@ SW_TEST_CASE( AssetTagsTest, AxisOverrideReplacesOnlyItsAxes )
 
     SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setAxisTags( XTestUtil::makeTags( { "screen.compact" } ) ) );
     SW_EXPECT_TRUE( engine::getSubsystem<AssetTags>().capture().contains( "screen.compact" ) );
-    SW_EXPECT_LOG( "AssetTags.InvalidValue4" );
+    SW_EXPECT_LOG( "AssetTags.InvalidValue" );
     SW_EXPECT_FALSE( engine::getSubsystem<AssetTags>().setAxisTags( XTestUtil::makeTags( { "screen.tiny" } ) ) );
     SW_EXPECT_LOG( "AssetTags.WrongArity" );
     SW_EXPECT_FALSE( engine::getSubsystem<AssetTags>().setAxisTags( XTestUtil::makeTags( { "layer.night" } ) ) );

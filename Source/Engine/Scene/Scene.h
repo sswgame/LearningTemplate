@@ -359,6 +359,8 @@ namespace sw
          * @param mapNestedPart 멤버마다 프리팹 부품에 덮어쓴 것입니다(오브젝트 id). 멤버의 항목 안에 함께 적습니다.
          */
         void collectSceneInstanceParts( const unordered_map<uint64, vector<PrefabPartOverride>>& mapNestedPart, unordered_map<uint64, vector<PrefabPartOverride>>& outMapAnchorPart );
+        /** @brief 살아 있는 값이 없어 읽은 원문을 그대로 다시 쓸 씬 오브젝트를 모읍니다(비우고 채운다). 짓지 않은 레이어 묶음, 프리팹을 찾지 못한 것, 살아 있는 상태 보관 원문 순서입니다. */
+        void collectDocumentOnlyNodes( vector<const SceneDocument::SceneObjectNode*>& outListNode ) const;
         /** @brief 상태를 얹지 못해 원문을 보관한 씬 오브젝트 중 그 파일 id 의 오브젝트가 지금 살아 있는 것을 파일 id 순서로 모읍니다(비우고 채웁니다). */
         void collectLiveStateHeldNodes( vector<const SceneDocument::SceneObjectNode*>& outListNode ) const;
         /** @brief `instantiateNodes` 가 짓는 조각의 종류입니다. */

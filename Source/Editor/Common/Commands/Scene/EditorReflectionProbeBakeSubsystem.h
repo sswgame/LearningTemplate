@@ -34,8 +34,7 @@ namespace sw::editor
     class EditorReflectionProbeBakeSubsystem final : public EditorBakeSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "EditorReflectionProbeBakeSubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "EditorReflectionProbeBakeSubsystem" );
 
         EditorReflectionProbeBakeSubsystem();
         ~EditorReflectionProbeBakeSubsystem() override;

@@ -57,20 +57,40 @@ namespace sw
             string _baseText;
         };
 
+        /** @brief 조건 원소(`_when`) 읽기입니다. 푸는 단계와 되돌리는 저장이 같은 판정을 쓴다. */
+        struct AssetWhenInternal
+        {
+            /** @brief 조건의 시험(`if`) · 동작(`op`) 속성이면 true 입니다. 나머지 속성은 조건이 바꾸는 값이다. */
+            [[nodiscard]] static bool isConditionAttribute( const XMLAttribute& attribute )
+            {
+                return attribute.isNamed( DataInheritance::kIfAttribute ) || attribute.isNamed( DataInheritance::kOpAttribute );
+            }
+
+            /** @brief @p element 안의 조건 원소 @p when 의 시험을 읽어 짓습니다. 시험이 없거나 틀리면 오류를 남기고 false 입니다. */
+            [[nodiscard]] static bool readTest( const XMLNode& when, const XMLNode& element, string_view id, AssetTagTest& outTest )
+            {
+                const utf8* pTest = when.findAttribute( DataInheritance::kIfAttribute );
+                if ( pTest == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "AssetCondition.NoTest", "'%#': <%#> in <%#> has no %#", id, DataInheritance::kWhenElement, element.getName(), DataInheritance::kIfAttribute );
+                    return false;
+                }
+                return AssetTags::compileTest( pTest, id, outTest );
+            }
+        };
+
         /** @brief 조건 단계입니다. 원소마다 자기 `_when` 을 풀어 속성을 바꾸거나 원소를 빼고, 자식은 위에서 아래로 같은 일을 합니다. */
         struct AssetConditionStageInternal
         {
             /** @brief 원소 하나의 조건을 푼 결과입니다. */
             struct Decision
             {
-                vector<string>  _listOverrideName;  ///< 참인 조건이 바꾼 속성 이름(나중 조건이 이긴다)
-                vector<string>  _listOverrideValue; ///< `_listOverrideName` 과 같은 순서의 값
-                vector<XMLNode> _listKept;          ///< 남긴 조건 원소(적힌 차례)
-                uint8           _bRemoved : 1;      ///< 참인 조건이 원소를 뺐다
+                vector<pair<string, string>> _listOverride; ///< 참인 조건이 바꾼 (속성 이름, 값). 나중 조건이 이긴다
+                vector<XMLNode>              _listKept;     ///< 남긴 조건 원소(적힌 차례)
+                uint8                        _bRemoved : 1; ///< 참인 조건이 원소를 뺐다
 
                 Decision()
-                    : _listOverrideName{}
-                    , _listOverrideValue{}
+                    : _listOverride{}
                     , _listKept{}
                     , _bRemoved{ SW_FALSE }
                 {
@@ -79,16 +99,12 @@ namespace sw
 
             static void setOverride( Decision& inoutDecision, const utf8* pName, const utf8* pValue )
             {
-                for ( size_t index = 0; index < inoutDecision._listOverrideName.size(); ++index )
-                {
-                    if ( inoutDecision._listOverrideName[index] == pName )
-                    {
-                        inoutDecision._listOverrideValue[index] = pValue;
-                        return;
-                    }
-                }
-                inoutDecision._listOverrideName.emplace_back( pName );
-                inoutDecision._listOverrideValue.emplace_back( pValue );
+                pair<string, string>* pFound = VectorUtil::findIf( inoutDecision._listOverride, [pName]( const pair<string, string>& entry )
+                { return entry.first == pName; } );
+                if ( pFound != nullptr )
+                    pFound->second = pValue;
+                else
+                    inoutDecision._listOverride.emplace_back( pName, pValue );
             }
 
             /** @brief @p element 의 조건 원소를 차례로 풉니다. 틀린 조건 원소는 오류를 남기고 false 입니다. */
@@ -96,9 +112,9 @@ namespace sw
                                               vector<string>& inoutListLoadTag )
             {
                 bool bKeepRest = false; // 이 원소에서 남긴 조건 뒤의 조건은 차례를 지키려 함께 남긴다
-                for ( XMLNode when = element.findChild( DataInheritance::kWhenElement ); when.isValid(); when = when.findNextSibling( DataInheritance::kWhenElement ) )
+                for ( const XMLNode when : element.children( DataInheritance::kWhenElement ) )
                 {
-                    for ( XMLNode child = when.findChild(); child.isValid(); child = child.findNextSibling() )
+                    for ( const XMLNode child : when.children() )
                     {
                         if ( child.isElement() )
                         {
@@ -107,12 +123,9 @@ namespace sw
                             return false;
                         }
                     }
-                    const utf8* pTest = when.findAttribute( DataInheritance::kIfAttribute );
-                    if ( pTest == nullptr )
-                    {
-                        SW_LOG_ERROR_ID( "AssetCondition.NoTest", "'%#': <%#> in <%#> has no %#", id, DataInheritance::kWhenElement, element.getName(), DataInheritance::kIfAttribute );
+                    AssetTagTest test;
+                    if ( AssetWhenInternal::readTest( when, element, id, test ) == false )
                         return false;
-                    }
                     const string_view op      = when.getAttributeText( DataInheritance::kOpAttribute );
                     const bool        bRemove = op == DataInheritance::kOpRemove;
                     if ( op.empty() == false && bRemove == false )
@@ -124,16 +137,13 @@ namespace sw
                     bool bSetsValue = false;
                     for ( XMLAttribute attribute = when.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
-                        bSetsValue = bSetsValue || ( attribute.isNamed( DataInheritance::kIfAttribute ) == false && attribute.isNamed( DataInheritance::kOpAttribute ) == false );
+                        bSetsValue = bSetsValue || AssetWhenInternal::isConditionAttribute( attribute ) == false;
                     }
                     if ( bSetsValue == false && bRemove == false )
                     {
                         SW_LOG_ERROR_ID( "AssetCondition.DoesNothing", "'%#': <%#> in <%#> neither sets a value nor removes the element", id, DataInheritance::kWhenElement, element.getName() );
                         return false;
                     }
-                    AssetTagTest test;
-                    if ( AssetTags::compileTest( pTest, id, test ) == false )
-                        return false;
                     for ( const string& tag : test._listLoadTag )
                     {
                         VectorUtil::addUnique( inoutListLoadTag, tag );
@@ -152,7 +162,7 @@ namespace sw
                         outDecision._bRemoved = SW_TRUE;
                     for ( XMLAttribute attribute = when.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
-                        if ( attribute.isNamed( DataInheritance::kIfAttribute ) == false && attribute.isNamed( DataInheritance::kOpAttribute ) == false )
+                        if ( AssetWhenInternal::isConditionAttribute( attribute ) == false )
                             setOverride( outDecision, attribute.getName(), attribute.getValue() );
                     }
                 }
@@ -167,9 +177,9 @@ namespace sw
                 {
                     out.setAttribute( attribute.getName(), attribute.getValue() );
                 }
-                for ( size_t index = 0; index < decision._listOverrideName.size(); ++index )
+                for ( const pair<string, string>& entry : decision._listOverride )
                 {
-                    out.setAttribute( decision._listOverrideName[index].c_str(), string_view( decision._listOverrideValue[index] ) );
+                    out.setAttribute( entry.first.c_str(), string_view( entry.second ) );
                 }
                 if ( StringUtil::isNullOrEmpty( sourceNode.getText() ) == false )
                     out.setValue( sourceNode.getText() );
@@ -177,7 +187,7 @@ namespace sw
                 {
                     (void)out.appendClone( kept );
                 }
-                for ( XMLNode child = sourceNode.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : sourceNode.children() )
                 {
                     if ( child.isElement() == false || DataInheritance::isWhenElement( child ) )
                         continue;
@@ -211,21 +221,13 @@ namespace sw
                 }
             };
 
-            [[nodiscard]] static bool isConditionName( string_view name ) { return name == DataInheritance::kIfAttribute || name == DataInheritance::kOpAttribute; }
-
             /** @brief @p element 의 조건을 지금 태그로 풀어 적힌 차례로 모읍니다. 틀린 조건은 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool readWhenElements( const XMLNode& element, string_view id, const AssetTagSet& tags, vector<When>& outListWhen )
             {
-                for ( XMLNode node = element.findChild( DataInheritance::kWhenElement ); node.isValid(); node = node.findNextSibling( DataInheritance::kWhenElement ) )
+                for ( const XMLNode node : element.children( DataInheritance::kWhenElement ) )
                 {
-                    const utf8* pTest = node.findAttribute( DataInheritance::kIfAttribute );
-                    if ( pTest == nullptr )
-                    {
-                        SW_LOG_ERROR_ID( "AssetCondition.NoTest", "'%#': <%#> in <%#> has no %#", id, DataInheritance::kWhenElement, element.getName(), DataInheritance::kIfAttribute );
-                        return false;
-                    }
                     AssetTagTest test;
-                    if ( AssetTags::compileTest( pTest, id, test ) == false )
+                    if ( AssetWhenInternal::readTest( node, element, id, test ) == false )
                         return false;
                     When& when    = outListWhen.emplace_back();
                     when._node    = node;
@@ -250,7 +252,7 @@ namespace sw
             /** @brief 아래 어디든 조건이 있으면 true 입니다. */
             [[nodiscard]] static bool hasConditions( const XMLNode& element )
             {
-                for ( XMLNode child = element.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : element.children() )
                 {
                     if ( DataInheritance::isWhenElement( child ) )
                         return true;
@@ -359,7 +361,7 @@ namespace sw
                 const string_view name       = source.getName();
                 const string_view parentName = sourceParent.getName();
                 uint32            sameNamed  = 0;
-                for ( XMLNode other = sourceParent.findChild( source.getName() ); other.isValid(); other = other.findNextSibling( source.getName() ) )
+                for ( const XMLNode other : sourceParent.children( source.getName() ) )
                 {
                     ++sameNamed;
                 }
@@ -424,7 +426,7 @@ namespace sw
                     const XMLNode clone = out.appendClone( listWhen[index]._node );
                     for ( XMLAttribute attribute = listWhen[index]._node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
-                        if ( isConditionName( attribute.getName() ) || findWinner( listWhen, attribute.getName() ) != static_cast<uint32>( index ) )
+                        if ( AssetWhenInternal::isConditionAttribute( attribute ) || findWinner( listWhen, attribute.getName() ) != static_cast<uint32>( index ) )
                             continue;
                         // 사본이 칸을 뺐으면(기본값 · 부모와 같다) 빼지 않은 글의 값이 편집한 값이다 — 기본값으로 되돌린 편집도 조건에 든다.
                         const utf8* pEdited = target.findAttribute( attribute.getName() );
@@ -436,13 +438,13 @@ namespace sw
                 }
                 // 3. 자식: 사본의 차례를 따르고, 사본에 없는 원본 원소는 원본에서 앞선 짝 뒤에 둔다.
                 vector<XMLNode> listTarget;
-                for ( XMLNode child = target.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : target.children() )
                 {
                     if ( child.isElement() )
                         listTarget.push_back( child );
                 }
                 vector<SourceChild> listSource;
-                for ( XMLNode child = source.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : source.children() )
                 {
                     if ( child.isElement() == false || DataInheritance::isWhenElement( child ) )
                         continue;
@@ -497,6 +499,46 @@ namespace sw
 
         struct AssetComposerInternal
         {
+            /** @brief 루트 이름으로 합치기 규칙을 찾을 표와 차례입니다. 읽는 문맥마다 볼 표가 다르다(쿠커는 리플렉션을 보지 않는다). */
+            enum class MergeRuleOrder : uint8
+            {
+                DocumentOnly,           ///< 문서 표만(리플렉션 형식 — 표가 코드와 같은지는 테스트가 본다)
+                CatalogThenDocument,    ///< 카탈로그 표 → 문서 표(층 파일)
+                DocumentThenRegistered, ///< 문서 표 → 코드에 등록한 합치기(팩 쿠킹)
+            };
+
+            /**
+             * @brief 루트 이름 @p rootName 의 합치기 규칙을 @p order 차례로 찾아 펼칩니다. 규칙 고르기는 이 한 곳이다.
+             * @param outbFound 규칙이 있었으면(또는 표 읽기가 실패했으면) true 입니다. false 면 규칙이 없고, 알림은 부르는 쪽이 문맥에 맞게 남긴다.
+             */
+            [[nodiscard]] static bool flattenByRule( string_view text, string_view id, string_view rootName, const MergeRuleOrder order, DataInheritanceSource& source, string& outText,
+                                                     bool& outbFound )
+            {
+                outbFound = true;
+                DataInheritanceSchema schema{ rootName };
+                bool                  bListed = false;
+                if ( order == MergeRuleOrder::CatalogThenDocument )
+                {
+                    if ( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, rootName, schema, bListed ) == false )
+                        return false;
+                    if ( bListed )
+                        return DataCatalogInheritance::flatten( text, id, schema, source, outText );
+                }
+                if ( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Document, rootName, schema, bListed ) == false )
+                    return false;
+                if ( bListed )
+                    return DataInheritance::flatten( text, id, schema, source, outText );
+                if ( order == MergeRuleOrder::DocumentThenRegistered )
+                {
+                    // 표는 대소문자를 무시해 찾는다. 뒤 조건은 늘 참이고, 철자가 갈렸으면 다른 이름 비교처럼 경고를 남긴다.
+                    const DataInheritanceSchemaEntry* pEntry = DataInheritanceSchemaRegistry::find( rootName );
+                    if ( pEntry != nullptr && hashed_string::matchesWrittenName( rootName, pEntry->_pRootName ) )
+                        return pEntry->_pfnMerge != nullptr ? pEntry->_pfnMerge( text, id, source, outText ) : DataInheritance::flatten( text, id, pEntry->_pfnMakeSchema(), source, outText );
+                }
+                outbFound = false;
+                return false;
+            }
+
             /** @brief 쿠킹본만 읽는 구성에서 `_base` 가 남아 있으면 오류를 남기고 false 입니다 — 런타임은 펼친 결과만 읽는다(`PackCooker`). */
             [[nodiscard]] static bool canFlattenAtRuntime( string_view id )
             {
@@ -522,23 +564,17 @@ namespace sw
             [[nodiscard]] static bool flattenByRootName( string_view text, string_view id, DataInheritanceSource& source, string& outText, bool& outbComposed )
             {
                 XMLDocument doc;
-                if ( doc.parse( text, id ) == false || doc.getRoot().isValid() == false )
+                if ( doc.parse( text, id ) == false )
                 {
                     SW_LOG_ERROR_ID( "DataInheritance.NotXML2", "'%#' could not be parsed: %#", id, doc.getLastError() );
                     return false;
                 }
-                const string_view     rootName = doc.getRoot().getName();
-                DataInheritanceSchema schema{ rootName };
-                bool                  bListed = false;
-                if ( DataCatalogInheritance::loadDocumentRule( rootName, schema, bListed ) == false )
-                    return false;
-                outbComposed = true;
-                if ( bListed )
-                    return DataInheritance::flatten( text, id, schema, source, outText );
-                // 표는 대소문자를 무시해 찾는다. 뒤 조건은 늘 참이고, 철자가 갈렸으면 다른 이름 비교처럼 경고를 남긴다.
-                const DataInheritanceSchemaEntry* pEntry = DataInheritanceSchemaRegistry::find( rootName );
-                if ( pEntry != nullptr && hashed_string::matchesWrittenName( rootName, pEntry->_pRootName ) )
-                    return pEntry->_pfnMerge != nullptr ? pEntry->_pfnMerge( text, id, source, outText ) : DataInheritance::flatten( text, id, pEntry->_pfnMakeSchema(), source, outText );
+                const string_view rootName = doc.getRoot().getName();
+                bool              bFound   = false;
+                const bool        bMerged  = flattenByRule( text, id, rootName, MergeRuleOrder::DocumentThenRegistered, source, outText, bFound );
+                outbComposed               = true;
+                if ( bFound )
+                    return bMerged;
                 // 리플렉션 형식은 보지 않는다 — 쿠킹 프로세스에 어떤 형식이 지어졌는지(서버는 Renderer 가 없다 · 게임 모듈은 아직 없다)에 쿠킹본이 갈리면 안 된다.
                 SW_LOG_ERROR_ID( "DataInheritance.NoSchema", "'%#': <%#> has %# but no merge rule the cook can see - add a <Document> row to %# (the cook does not read reflection)", id, rootName,
                                  DataInheritance::kBaseAttribute, DataCatalogInheritance::kTableAssetID );
@@ -572,18 +608,17 @@ namespace sw
                         outbComposed = true;
                         // 쿠커와 같은 규칙을 쓴다 — 리플렉션 형식의 규칙은 문서 표에만 있다(쿠커는 리플렉션을 보지 않는다). 표에 없으면 개발 실행도 쿠킹처럼 멈춰야 쿠킹에서야 드러나지 않는다.
                         // 표가 리플렉션과 같은지는 `AssetComposerTest.DocumentTableMatchesReflection` 이 본다.
-                        const utf8*           pRootName = context._pTypeInfo->_name.c_str();
-                        DataInheritanceSchema schema{ pRootName };
-                        bool                  bListed = false;
-                        if ( DataCatalogInheritance::loadDocumentRule( pRootName, schema, bListed ) == false )
+                        if ( canFlattenAtRuntime( id ) == false )
                             return false;
-                        if ( bListed == false )
-                        {
-                            SW_LOG_ERROR_ID( "DataInheritance.NoSchema", "'%#': <%#> has %# but no <Document> row in %# - the cook could not flatten it either", id, pRootName, DataInheritance::kBaseAttribute,
-                                             DataCatalogInheritance::kTableAssetID );
-                            return false;
-                        }
-                        return flattenFromAssets( text, id, schema, outText );
+                        const utf8*                pRootName = context._pTypeInfo->_name.c_str();
+                        DataInheritanceAssetSource source;
+                        bool                       bFound  = false;
+                        const bool                 bMerged = flattenByRule( text, id, pRootName, MergeRuleOrder::DocumentOnly, source, outText, bFound );
+                        if ( bFound )
+                            return bMerged;
+                        SW_LOG_ERROR_ID( "DataInheritance.NoSchema", "'%#': <%#> has %# but no <Document> row in %# - the cook could not flatten it either", id, pRootName, DataInheritance::kBaseAttribute,
+                                         DataCatalogInheritance::kTableAssetID );
+                        return false;
                     }
                     case AssetComposeContext::ParentRule::KnownMerge:
                     {
@@ -631,22 +666,16 @@ namespace sw
                     case AssetComposeContext::ParentRule::CatalogTable:
                     {
                         XMLDocument doc;
-                        if ( doc.parse( layerText, layerID ) == false || doc.getRoot().isValid() == false )
+                        if ( doc.parse( layerText, layerID ) == false )
                         {
                             SW_LOG_ERROR_ID( "AssetLayer.NotXML", "Asset layer '%#' could not be parsed: %#", layerID, doc.getLastError() );
                             return false;
                         }
-                        const string_view     rootName = doc.getRoot().getName();
-                        DataInheritanceSchema schema{ rootName };
-                        bool                  bListed = false;
-                        if ( DataCatalogInheritance::loadSchema( rootName, schema, bListed ) == false )
-                            return false;
-                        if ( bListed )
-                            return DataCatalogInheritance::flatten( layerText, layerID, schema, source, outText );
-                        if ( DataCatalogInheritance::loadDocumentRule( rootName, schema, bListed ) == false )
-                            return false;
-                        if ( bListed )
-                            return DataInheritance::flatten( layerText, layerID, schema, source, outText );
+                        const string_view rootName = doc.getRoot().getName();
+                        bool              bFound   = false;
+                        const bool        bMerged  = flattenByRule( layerText, layerID, rootName, MergeRuleOrder::CatalogThenDocument, source, outText, bFound );
+                        if ( bFound )
+                            return bMerged;
                         SW_LOG_ERROR_ID( "AssetLayer.NoRule", "Asset layer '%#': <%#> has no merge rule - add it to %# or read it through its own reader", layerID, rootName,
                                          DataCatalogInheritance::kTableAssetID );
                         return false;
@@ -825,7 +854,7 @@ namespace sw
     bool AssetComposer::mergeLayer( string_view layerText, string_view layerID, const AssetComposeContext& context, string_view assetID, string& inoutText )
     {
         XMLDocument layerDoc;
-        if ( layerDoc.parse( layerText, layerID ) == false || layerDoc.getRoot().isValid() == false )
+        if ( layerDoc.parse( layerText, layerID ) == false )
         {
             SW_LOG_ERROR_ID( "AssetLayer.NotXML2", "Asset layer '%#' could not be parsed: %#", layerID, layerDoc.getLastError() );
             return false;
@@ -902,7 +931,7 @@ namespace sw
         if ( sourceDoc.parse( sourceText, id ) == false || Internal::hasConditions( sourceDoc.getRoot() ) == false )
             return true; // 깨진 원본에는 지킬 조건이 없다 - 글자 `_when` 이 주석 · 값에 있었을 뿐이어도 여기로 온다
         XMLDocument savedDoc;
-        const bool  bSavedHasRoot = savedDoc.parse( savedText, id ) && savedDoc.getRoot().isValid();
+        const bool  bSavedHasRoot = savedDoc.parse( savedText, id );
         if ( bSavedHasRoot == false || string_view( savedDoc.getRoot().getName() ) != string_view( sourceDoc.getRoot().getName() ) )
         {
             SW_LOG_ERROR_ID( "AssetCondition.SaveShapeChanged", "'%#' holds asset conditions but the text to save has another root - not saved, the conditions would be lost", id );

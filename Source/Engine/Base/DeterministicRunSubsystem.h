@@ -23,18 +23,25 @@ namespace sw
     /**
      * @struct DeterministicRunPolicy
      * @brief 결정적 실행의 칸들입니다. 기본(생성자)은 모두 꺼짐 — 배포본과 평소 실행의 동작입니다.
-     * @details 칸은 모두 private 이다. 채우는 쪽은 setter 를 부르고, 읽기는 그 뜻의 주인(friend)만 한다. 읽는 곳마다 칸을 직접 읽거나 다른 구조체에
-     *          사본을 두면 같은 뜻을 두 곳이 따로 판단한다. 칸 뜻과 주인:
-     *          - 에셋 일 끝내기: `FrameJobCompletion`(예산 · 상한 · 기다림)
-     *          - 클립 기다림: `SkeletalAnimatorComponent::onBeginPlay`
-     *          - 환경 시간 멈춤: `SceneEnvironmentSubsystem::isEnvironmentTimeFrozen`(바람 · 파도)
-     *          - 로딩 화면 최소 시간 건너뛰기: `LoadingScreenMinimumTime`(GameFramework 의 `LoadingScreenSubsystem` 이 부른다. friend 는 Engine 안 형식만 둔다)
-     *          - 프레임 고정 시간 · 벽시계 상한: `FrameTimeMode`(App · 렌더러 · 페이서 · 자동화)
-     *          - 게임 시한의 시계: `DeterministicRunSubsystem::getClock`
+     * @details 채우는 쪽은 setter 를 부르고, 읽는 쪽은 그때마다 `engine::getRunPolicy()` 의 getter 를 부른다(사본을 두면 프레임 사이에 바뀐 정책을 놓친다).
+     *          게임 시한의 시계는 `DeterministicRunSubsystem::getClock` 이 읽는다.
      */
     struct SW_API DeterministicRunPolicy
     {
         DeterministicRunPolicy();
+
+        /** @brief 걸린 비동기 일(에셋 로드 · IO · 업로드 · 셀 읽기 · 굽기 · PSO)을 이번 프레임 경계에서 기다려 끝내야 하면 true 입니다(언리얼 자동화의 `FlushAsyncLoading`). */
+        [[nodiscard]] bool shouldFinishAssetJobsEachFrame() const noexcept { return _bFinishAssetJobsEachFrame == SW_TRUE; }
+        /** @brief 애니메이터가 시작 때 읽는 클립을 `onBeginPlay` 에서 기다려야 하면 true 입니다. */
+        [[nodiscard]] bool shouldWaitForAnimationClips() const noexcept { return _bWaitForAnimationClips == SW_TRUE; }
+        /** @brief 바람 · 파도 시간을 0 에 멈춰야 하면 true 입니다. */
+        [[nodiscard]] bool shouldFreezeEnvironmentTime() const noexcept { return _bFreezeEnvironmentTime == SW_TRUE; }
+        /** @brief 로딩 화면의 최소 표시 시간을 건너뛰고 로드가 끝나면 바로 닫아야 하면 true 입니다. */
+        [[nodiscard]] bool shouldSkipLoadingScreenMinimum() const noexcept { return _bSkipLoadingScreenMinimum == SW_TRUE; }
+        /** @brief 프레임마다 흘릴 고정 시간입니다. 0 이면 벽시계입니다(언리얼 `FApp::GetFixedDeltaTime`). */
+        [[nodiscard]] Duration getFixedFrameDelta() const noexcept { return _fixedFrameDelta; }
+        /** @brief 벽시계 실행의 초당 프레임 상한입니다. 0 이면 상한이 없습니다. */
+        [[nodiscard]] int32 getRealTimeFrameRate() const noexcept { return _realTimeFrameRate; }
 
         /** @brief 프레임 경계마다 걸린 에셋 로드 · IO · 업로드 · PSO · 컴포넌트 등록을 끝낼지 정합니다(도착이 벽시계 · 워커 순서에 달리지 않게). */
         void setFinishAssetJobsEachFrame( const bool bFinish ) { _bFinishAssetJobsEachFrame = bFinish ? SW_TRUE : SW_FALSE; }
@@ -55,11 +62,6 @@ namespace sw
         [[nodiscard]] uint64 makeHash() const;
 
     private:
-        friend class FrameJobCompletion;
-        friend class FrameTimeMode;
-        friend class SkeletalAnimatorComponent;
-        friend class SceneEnvironmentSubsystem;
-        friend class LoadingScreenMinimumTime;
         friend class DeterministicRunSubsystem; ///< 엔진 시계(`getClock` · `advanceFrameClock`)
 
         uint8    _bFinishAssetJobsEachFrame : 1;
@@ -73,63 +75,11 @@ namespace sw
         const IClock* _pClock;
     };
 
-    /**
-     * @class LoadingScreenMinimumTime
-     * @brief 로딩 화면의 최소 표시 시간을 지킬지입니다. 결정적 실행이면 건너뛴다(`FrameJobCompletion` 과 같은 꼴).
-     * @details 읽는 곳은 GameFramework 의 로딩 화면이다. 위 층 형식을 정책의 friend 로 두지 않으려고 Engine 에 이 형식을 둔다.
-     *          엔진 서비스가 묶이지 않은 테스트 · 도구는 최소 시간을 지킨다.
-     */
-    class SW_API LoadingScreenMinimumTime
+    namespace engine
     {
-    public:
-        /** @brief 최소 시간을 지킵니다(배포본 · 평소 실행). */
-        constexpr LoadingScreenMinimumTime() noexcept
-            : _bSkip{ SW_FALSE }
-        {
-        }
-
-        /** @brief 지금 엔진의 결정적 실행 정책을 읽습니다. 엔진 서비스가 묶이지 않았으면 최소 시간을 지킵니다. */
-        [[nodiscard]] static LoadingScreenMinimumTime current() noexcept;
-        /** @brief @p policy 사본을 읽습니다. */
-        [[nodiscard]] static LoadingScreenMinimumTime fromPolicy( const DeterministicRunPolicy& policy ) noexcept;
-
-        /** @brief 최소 표시 시간을 건너뛰고 로드가 끝나면 바로 닫아야 하면 true 입니다. */
-        [[nodiscard]] bool shouldSkip() const noexcept { return _bSkip == SW_TRUE; }
-
-    private:
-        uint8 _bSkip : 1;
-    };
-
-    /**
-     * @class FrameTimeMode
-     * @brief 프레임 시간이 흐르는 방식입니다. 고정 시간(`getFixedFrameDelta` > 0), 상한 있는 벽시계(`getRealTimeFrameRate` > 0), 그냥 벽시계(둘 다 0) 중 하나다.
-     * @details App 프레임 시계 · 렌더러 시계 · 페이서 상한 · 자동화 실행기가 모두 이 형식으로 정책을 읽는다(`FrameJobCompletion` 과 같은 꼴).
-     *          언리얼 `FApp::UseFixedTimeStep` · `FApp::GetFixedDeltaTime` 자리다. 엔진 서비스가 묶이지 않은 테스트 · 도구는 벽시계다.
-     */
-    class SW_API FrameTimeMode
-    {
-    public:
-        /** @brief 벽시계입니다(배포본 · 평소 실행). */
-        constexpr FrameTimeMode() noexcept
-            : _fixedFrameDelta{}
-            , _realTimeFrameRate{ 0 }
-        {
-        }
-
-        /** @brief 지금 엔진의 결정적 실행 정책을 읽습니다. 엔진 서비스가 묶이지 않았으면 벽시계입니다. */
-        [[nodiscard]] static FrameTimeMode current() noexcept;
-        /** @brief @p policy 사본을 읽습니다. */
-        [[nodiscard]] static FrameTimeMode fromPolicy( const DeterministicRunPolicy& policy ) noexcept;
-
-        /** @brief 프레임마다 흘릴 고정 시간입니다. 0 이면 벽시계입니다. */
-        [[nodiscard]] Duration getFixedFrameDelta() const noexcept { return _fixedFrameDelta; }
-        /** @brief 벽시계 실행의 초당 프레임 상한입니다. 0 이면 상한이 없습니다. */
-        [[nodiscard]] int32 getRealTimeFrameRate() const noexcept { return _realTimeFrameRate; }
-
-    private:
-        Duration _fixedFrameDelta;
-        int32    _realTimeFrameRate;
-    };
+        /** @brief 지금 엔진의 결정적 실행 정책입니다. 엔진 서비스가 묶이지 않은 테스트 · 도구는 기본값(모두 꺼짐)을 읽습니다. */
+        [[nodiscard]] SW_API const DeterministicRunPolicy& getRunPolicy() noexcept;
+    } // namespace engine
 
     /**
      * @class DeterministicRunSubsystem
@@ -138,11 +88,9 @@ namespace sw
     class SW_API DeterministicRunSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "DeterministicRunSubsystem";
+        SW_SUBSYSTEM_NAME( "DeterministicRunSubsystem" );
 
         DeterministicRunSubsystem();
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 지금 정책입니다. 아무도 채우지 않았으면(배포본) 기본값입니다. */
         [[nodiscard]] const DeterministicRunPolicy& getPolicy() const { return _policy; }

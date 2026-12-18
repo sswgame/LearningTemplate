@@ -267,9 +267,7 @@ namespace sw
             return false;
         if ( _bIsContainer == SW_FALSE )
             return getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) ) != 0;
-        const bool bNestedContainer = _nestedContainer != nullptr && _nestedContainer->_elementNested != nullptr;
-        const bool bSequence        = _containerWrapper != nullptr && _containerWrapper->asSequence() != nullptr && bNestedContainer == false;
-        return bSequence && getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _elementTypeName ) ) != 0;
+        return findFlatSequence() != nullptr && getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _elementTypeName ) ) != 0;
     }
 
     bool PropertyInfo::readMaxCountLength( const ReflectBuiltinIndex builtinIndex, const void* pValue, size_t& outLength ) const
@@ -403,12 +401,18 @@ namespace sw
         return flat;
     }
 
+    const ISequenceContainerWrapper* PropertyInfo::findFlatSequence() const
+    {
+        const bool bNested     = _nestedContainer != nullptr && _nestedContainer->_elementNested != nullptr;
+        const bool bNoSequence = _bIsContainer == SW_FALSE || _containerWrapper == nullptr;
+        if ( bNoSequence || bNested )
+            return nullptr;
+        return _containerWrapper->asSequence();
+    }
+
     const ISequenceContainerWrapper* PropertyInfo::findStateSequence() const
     {
-        if ( _bIsContainer == SW_FALSE || _containerWrapper == nullptr )
-            return nullptr;
-        const bool                       bNested   = _nestedContainer != nullptr && _nestedContainer->_elementNested != nullptr;
-        const ISequenceContainerWrapper* pSequence = bNested ? nullptr : _containerWrapper->asSequence();
+        const ISequenceContainerWrapper* pSequence = findFlatSequence();
         return pSequence != nullptr && pSequence->allowsInPlaceElementWrite() ? pSequence : nullptr;
     }
 

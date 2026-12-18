@@ -17,7 +17,6 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
-#include "Engine/Serialization/Inherit/BehaviorTreeSchema.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -367,7 +366,7 @@ namespace sw::editor
             value._parent              = pNew->_parent;
             *pNew                      = std::move( value );
         }
-        for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : node.children() )
         {
             const expected<uint32> loaded = loadNode( child, id, depth + 1 );
             if ( loaded.has_value() == false )
@@ -381,7 +380,7 @@ namespace sw::editor
         // `_base` 를 펼쳐 연다. 부모 id 는 들고 있다가 저장이 부모와의 차이로 쓴다(`makeSaveText`).
         string flatText;
         bool   bComposed = false; // 펼치지 않으면 flatText 는 빈 채로 남는다
-        if ( AssetComposer::compose( xmlText, "BehaviorTreeEditModel", AssetComposeContext::forSchema( &BehaviorTreeSchema::make ), flatText, bComposed ) == false )
+        if ( AssetComposer::compose( xmlText, "BehaviorTreeEditModel", AssetComposeContext::forSchema( &DataInheritanceSchema::makeBehaviorTree ), flatText, bComposed ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Its _base chain could not be flattened - see the log" } );
         XMLDocument document;
         if ( document.parse( bComposed ? string_view{ flatText } : xmlText, "BehaviorTreeEditModel" ) == false )
@@ -450,7 +449,7 @@ namespace sw::editor
         if ( AssetIO::readTextAsset( AssetID{ _baseID }, parentText ) == false || parent.parse( parentText ).has_value() == false )
             return unexpected( Error{ ErrorKind::NotFound, "The base tree could not be read - not saved", _baseID } );
         string               deltaText;
-        const expected<void> delta = AssetComposer::makeCheckedDelta( fullText, parent.write(), BehaviorTreeSchema::make(), _baseID, []( const string& text )
+        const expected<void> delta = AssetComposer::makeCheckedDelta( fullText, parent.write(), DataInheritanceSchema::makeBehaviorTree(), _baseID, []( const string& text )
         {
             BehaviorTreeEditModel reread;
             return reread.parse( text ).has_value() ? reread.write() : string{};

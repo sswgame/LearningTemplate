@@ -137,18 +137,18 @@ namespace sw
             _matchedBits |= 1ULL << propIndex;
             return;
         }
-        const size_t wordIndex = propIndex / kInlineMatchedBits - 1;
-        if ( _listMatchedWord.size() <= wordIndex )
-            _listMatchedWord.resize( wordIndex + 1, 0 );
-        _listMatchedWord[wordIndex] |= 1ULL << ( propIndex % kInlineMatchedBits );
+        const uint32 overflowIndex = static_cast<uint32>( propIndex - kInlineMatchedBits );
+        if ( _overflowMatched.size() <= overflowIndex )
+            _overflowMatched.resize( overflowIndex + 1 );
+        _overflowMatched.set( overflowIndex );
     }
 
     bool ObjectReadSession::isMatched( const size_t propIndex ) const
     {
         if ( propIndex < kInlineMatchedBits )
             return ( _matchedBits & ( 1ULL << propIndex ) ) != 0;
-        const size_t wordIndex = propIndex / kInlineMatchedBits - 1;
-        return wordIndex < _listMatchedWord.size() && ( _listMatchedWord[wordIndex] & ( 1ULL << ( propIndex % kInlineMatchedBits ) ) ) != 0;
+        const uint32 overflowIndex = static_cast<uint32>( propIndex - kInlineMatchedBits );
+        return overflowIndex < _overflowMatched.size() && _overflowMatched.test( overflowIndex );
     }
 
     void ObjectReadSession::applyDefaultsToUnmatched() const

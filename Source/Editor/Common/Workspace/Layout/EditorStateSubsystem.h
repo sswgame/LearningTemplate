@@ -30,9 +30,8 @@ namespace sw::editor
     class SW_EDITOR_API EditorStateSubsystem final : public EditorSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "EditorStateSubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
-        void                         resetToFreshEditor() override { resetAll(); }
+        SW_SUBSYSTEM_NAME( "EditorStateSubsystem" );
+        void resetToFreshEditor() override { resetAll(); }
 
         EditorStateSubsystem();
         ~EditorStateSubsystem() override;

@@ -503,8 +503,8 @@ namespace sw::editor
         class MeshModifiersVisualizerSubsystem final : public EditorSubsystem
         {
         public:
-            static constexpr const utf8* kSubsystemName  = "MeshModifiersVisualizerSubsystem";
-            static constexpr int32       kSubsystemOrder = 9500; ///< 에디터 서브시스템 등록 순서
+            SW_SUBSYSTEM_NAME( "MeshModifiersVisualizerSubsystem" );
+            static constexpr int32 kSubsystemOrder = 9500; ///< 에디터 서브시스템 등록 순서
 
             MeshModifiersVisualizerSubsystem()
                 : _drag{}
@@ -517,9 +517,8 @@ namespace sw::editor
             {
             }
 
-            const utf8* getSubsystemName() const override { return kSubsystemName; }
-            bool        isDragging() const { return _drag.isDragging(); }
-            void        resetToFreshEditor() override
+            bool isDragging() const { return _drag.isDragging(); }
+            void resetToFreshEditor() override
             {
                 _drag.end();
                 _bFrameValid = SW_FALSE;

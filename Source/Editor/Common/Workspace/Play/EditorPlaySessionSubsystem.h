@@ -213,8 +213,7 @@ namespace sw::editor
     class EditorPlaySessionSubsystem final : public EditorSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "EditorPlaySessionSubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "EditorPlaySessionSubsystem" );
         /** @brief 다음 Play 의 시작 위치와 거절 기록을 비웁니다. 도는 세션은 쓰기 열쇠를 쥔 쪽(단계 되돌리기)이 먼저 멈춘다. */
         void resetToFreshEditor() override
         {

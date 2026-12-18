@@ -27,7 +27,7 @@ namespace sw
     class DeviceLostPolicySubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "DeviceLostPolicySubsystem";
+        SW_SUBSYSTEM_NAME( "DeviceLostPolicySubsystem" );
 
         explicit DeviceLostPolicySubsystem( IEngineRenderer& engineRenderer )
             : _engineRenderer{ engineRenderer }
@@ -40,7 +40,6 @@ namespace sw
                 _engineRenderer.overrideDeviceLostPolicy( gv_deviceLostPolicy );
             return SubsystemInitResult::Succeeded;
         }
-        const utf8*       getSubsystemName() const override { return kSubsystemName; }
         SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
     private:

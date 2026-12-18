@@ -101,10 +101,9 @@ namespace sw::editor
     class ViewportInputOverlaySubsystem final : public EditorSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "ViewportInputOverlaySubsystem";
+        SW_SUBSYSTEM_NAME( "ViewportInputOverlaySubsystem" );
 
         ViewportInputOverlay _overlay{};
-        const utf8*          getSubsystemName() const override { return kSubsystemName; }
         void                 resetToFreshEditor() override { _overlay = ViewportInputOverlay{}; }
     };
 } // namespace sw::editor

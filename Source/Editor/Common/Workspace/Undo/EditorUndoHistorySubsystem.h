@@ -56,12 +56,11 @@ namespace sw::editor
          */
         [[nodiscard]] static UndoBufferLimit readConfiguredLimit( const EditorToolDefaults& defaults );
 
-        static constexpr const utf8* kSubsystemName = "EditorUndoHistorySubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
-        void                         resetToFreshEditor() override { _stack.clear(); }
-        span<const utf8* const>      getSubsystemDependencies() const override;
-        SubsystemInitResult          initializeSubsystem() override;
-        void                         shutdownSubsystem() override;
+        SW_SUBSYSTEM_NAME( "EditorUndoHistorySubsystem" );
+        void                    resetToFreshEditor() override { _stack.clear(); }
+        span<const utf8* const> getSubsystemDependencies() const override;
+        SubsystemInitResult     initializeSubsystem() override;
+        void                    shutdownSubsystem() override;
 
         /** @brief 메인 스택입니다. */
         CommandStack& getStack() { return _stack; }

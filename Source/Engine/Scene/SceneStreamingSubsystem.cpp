@@ -10,6 +10,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Base/SceneIterationKey.h"
@@ -62,7 +63,7 @@ namespace sw
         , _listActive{}
         , _listHLODDirty{}
         , _listLayeredHLOD{}
-        , _mapObjectSlot{}
+        , _objectSlots{}
         , _listExternalSource{}
         , _cameraSource{}
         , _bCameraSourceSet{ SW_FALSE }
@@ -201,7 +202,7 @@ namespace sw
         _listActive.clear();
         _listHLODDirty.clear();
         _listLayeredHLOD.clear();
-        _mapObjectSlot.clear();
+        _objectSlots.clear();
         _listRestoredSlot.clear(); // 번호가 가리키던 조각이 사라졌다
     }
 
@@ -220,9 +221,9 @@ namespace sw
     void SceneStreamingSubsystem::setSlotState( CellSlot& slot, const CellState state )
     {
         const bool bWasLoaded = slot._state == CellState::Loaded;
-        const bool bWasDone   = bWasLoaded || slot._state == CellState::Failed;
+        const bool bWasDone   = slot.isDone();
         slot._state           = state;
-        if ( bWasDone != ( state == CellState::Loaded || state == CellState::Failed ) )
+        if ( bWasDone != slot.isDone() )
             ++_floorSerial;
         if ( slot._hlodFileID != 0 && bWasLoaded != ( state == CellState::Loaded ) )
             _listHLODDirty.push_back( slot._slotIndex );
@@ -346,29 +347,19 @@ namespace sw
 
     bool SceneStreamingSubsystem::isListedObject( const uint64 objectID ) const
     {
-        return _mapObjectSlot.find( objectID ) != _mapObjectSlot.end();
+        return _objectSlots.contains( objectID );
     }
 
     void SceneStreamingSubsystem::releaseObject( const uint64 objectID )
     {
-        const auto slotIt = _mapObjectSlot.find( objectID );
-        if ( slotIt == _mapObjectSlot.end() )
-            return;
-        (void)VectorUtil::removeValue( getSlot( slotIt->second )._listObjectID, objectID );
-        _mapObjectSlot.erase( slotIt );
+        const optional<uint32> slotIndex = _objectSlots.take( objectID );
+        if ( slotIndex.has_value() )
+            (void)VectorUtil::removeValue( getSlot( *slotIndex )._listObjectID, objectID );
     }
 
     bool SceneStreamingSubsystem::isCellObject( const uint64 objectID ) const
     {
-        if ( _pScene == nullptr || _mapObjectSlot.empty() )
-            return false;
-        // 셀 씬 오브젝트에 붙은 자식(중첩 프리팹 부품)은 셀이 다시 지을 때 함께 선다 — 조상이 셀에 들었으면 셀 몫이다. 부모가 지워져도 남는 것(탑승자)은 조상의 몫이 아니다.
-        for ( const GameObject* pObject = _pScene->getObjectManager()->findGameObjectByID( objectID ); pObject != nullptr; pObject = pObject->isKeptWhenParentDestroyed() ? nullptr : pObject->getParent() )
-        {
-            if ( _mapObjectSlot.find( pObject->getObjectID() ) != _mapObjectSlot.end() )
-                return true;
-        }
-        return false;
+        return _pScene != nullptr && _objectSlots.findInChain( _pScene->getObjectManager()->findGameObjectByID( objectID ) ) != nullptr;
     }
 
     bool SceneStreamingSubsystem::isCellStreamingCompleted( const StreamingCellCoord& cell ) const
@@ -383,7 +374,7 @@ namespace sw
     bool SceneStreamingSubsystem::isSlotUnfinished( const CellSlot& slot ) const
     {
         // 문서(쿠킹본)의 조각만 기다린다 — 바닥이 될 정적 바디가 있을 수 있다. 옮겨 온 오브젝트를 받으려 만든 조각(런타임 스폰 · 걸어 온 NPC)은 바닥이 아니다.
-        const bool bPending = slot._state != CellState::Loaded && slot._state != CellState::Failed;
+        const bool bPending = slot.isDone() == false;
         return slot._bFromDocument && bPending && isEverySlotLayerActive( slot );
     }
 
@@ -392,7 +383,7 @@ namespace sw
         (void)deltaTime;
         if ( _pScene == nullptr )
             return;
-        const bool bFinishEachFrame = FrameJobCompletion::current().shouldFinishThisFrame();
+        const bool bFinishEachFrame = engine::getRunPolicy().shouldFinishAssetJobsEachFrame();
 
         // 1. 모든 원점에서 (그 원점 반경 + 여유)보다 멀거나 레이어가 꺼진 셀을 되돌린다(읽기 취소 · 상태를 떠 두고 내리기). 내리기 전에 소속을 지금 자리로 다시 정한다(파일 머리말의 셀 경계).
         _listScratchUnload.clear();
@@ -418,7 +409,7 @@ namespace sw
         const auto collectSlot = [this]( uint32 slotIndex )
         {
             const CellSlot& slot    = getSlot( slotIndex );
-            const bool      bStable = slot._state == CellState::Loaded || slot._state == CellState::Failed || isEverySlotLayerActive( slot ) == false; // 이미 올라 있거나 짓지 못한 셀이거나 레이어가 꺼졌다
+            const bool      bStable = slot.isDone() || isEverySlotLayerActive( slot ) == false; // 이미 올라 있거나 짓지 못한 셀이거나 레이어가 꺼졌다
             if ( bStable == false )
                 _listScratchLoad.push_back( slotIndex ); // 원점 반경이 겹치면 같은 셀이 여럿 들어온다 — 아래에서 한 번에 거른다
         };
@@ -597,7 +588,7 @@ namespace sw
             if ( key._slotIndex >= _listCell.size() )
                 continue; // 그 뒤 월드를 바꿨다(복원이 조각을 다시 만들었다)
             const CellSlot& slot     = getSlot( key._slotIndex );
-            const bool      bPending = slot._state != CellState::Loaded && slot._state != CellState::Failed && isEverySlotLayerActive( slot );
+            const bool      bPending = slot.isDone() == false && isEverySlotLayerActive( slot );
             if ( bPending )
                 outListEntry.push_back( LoadQueueEntry{ slot._cell, slot._listDataLayer, key._priority, MathUtil::sqrt( key._distanceSquared ), slot._state } );
         }
@@ -702,7 +693,7 @@ namespace sw
             if ( earlierIndex == slotIndex )
                 return true; // 조각은 문서 순서다 — 여기까지가 앞 조각이다
             const CellSlot& earlier   = getSlot( earlierIndex );
-            const bool      bComplete = earlier._state == CellState::Loaded || earlier._state == CellState::Failed || isEverySlotLayerActive( earlier ) == false;
+            const bool      bComplete = earlier.isDone() || isEverySlotLayerActive( earlier ) == false;
             if ( bComplete == false )
                 return false;
         }
@@ -746,12 +737,12 @@ namespace sw
             StreamingCellCoord cell{};
             if ( computeObjectCell( *pObject, cell ) == false )
                 return; // 자리가 없다 — 쿠커도 기본 묶음에 둔다
-            const uint64 objectID = pObject->getObjectID();
-            const auto   ownerIt  = _mapObjectSlot.find( objectID );
-            if ( ownerIt != _mapObjectSlot.end() )
+            const uint64        objectID   = pObject->getObjectID();
+            const uint32* const pOwnerSlot = _objectSlots.find( objectID );
+            if ( pOwnerSlot != nullptr )
             {
-                if ( getSlot( ownerIt->second )._cell != cell )
-                    listMove.push_back( MoveCandidate{ objectID, ownerIt->second, cell } );
+                if ( getSlot( *pOwnerSlot )._cell != cell )
+                    listMove.push_back( MoveCandidate{ objectID, *pOwnerSlot, cell } );
                 return;
             }
             // 셀에 들지 않은 루트 — 늘 올라 있는 것 · 레이어 묶음 · 네트워크로 복제하는 스폰(생성 번호, `NetObjectTableSubsystem::registerSpawned`)은 그대로,
@@ -832,7 +823,7 @@ namespace sw
             for ( const uint64 objectID : listGroup )
             {
                 to._listObjectID.push_back( objectID );
-                _mapObjectSlot[objectID] = toIndex;
+                _objectSlots.set( objectID, toIndex );
             }
             return;
         }
@@ -845,7 +836,7 @@ namespace sw
         _pScene->captureNodesForUnload( listGroup, listNode );
         for ( const uint64 objectID : listGroup )
         {
-            _mapObjectSlot.erase( objectID );
+            _objectSlots.erase( objectID );
         }
         _pScene->unloadCell( listGroup );
         // 짓는 중인 조각은 짓기를 처음으로 되돌린다. 짓기는 시작 때의 `_listNode` 만 지어, 들어온 씬 오브젝트는 조각이 다 지어져도 서지 않는다.
@@ -957,12 +948,7 @@ namespace sw
         if ( result == Scene::CellBuildResult::InProgress )
             return false;
         slot._pBuild.reset();
-        // 파일에서 읽은 내용은 지은 뒤 버린다 — 다시 올리면 다시 읽는다(색인만 상주).
-        if ( slot._bContentHeld == false )
-        {
-            slot._listNode.clear();
-            slot._listNode.shrink_to_fit();
-        }
+        slot.releaseFileContent(); // 파일에서 읽은 내용은 지은 뒤 버린다
         if ( result == Scene::CellBuildResult::Failed )
         {
             SW_LOG_ERROR_ID( "SceneStreaming.SceneCouldNotLoad", "Scene '%#' could not load cell (%#, %#) - it stays unloaded", _pScene->getName(), slot._cell._x, slot._cell._z );
@@ -974,7 +960,7 @@ namespace sw
         }
         for ( const uint64 objectID : slot._listObjectID )
         {
-            _mapObjectSlot[objectID] = slotIndex;
+            _objectSlots.set( objectID, slotIndex );
         }
         setSlotState( slot, CellState::Loaded );
         slot._changeSerial = ++_changeSerial;
@@ -995,11 +981,7 @@ namespace sw
             }
             case CellState::Ready:
             {
-                if ( slot._bContentHeld == false )
-                {
-                    slot._listNode.clear();
-                    slot._listNode.shrink_to_fit();
-                }
+                slot.releaseFileContent();
                 break;
             }
             case CellState::Building:
@@ -1008,11 +990,7 @@ namespace sw
                 slot._pBuild.reset();
                 _pScene->unloadCell( slot._listObjectID );
                 slot._listObjectID.clear();
-                if ( slot._bContentHeld == false )
-                {
-                    slot._listNode.clear();
-                    slot._listNode.shrink_to_fit();
-                }
+                slot.releaseFileContent();
                 break;
             }
             case CellState::Loaded:
@@ -1025,7 +1003,7 @@ namespace sw
                 }
                 for ( const uint64 objectID : slot._listObjectID )
                 {
-                    _mapObjectSlot.erase( objectID );
+                    _objectSlots.erase( objectID );
                 }
                 _pScene->unloadCell( slot._listObjectID );
                 slot._listObjectID.clear();
@@ -1057,13 +1035,6 @@ namespace sw
         io.list( _listCell, SceneStreamingSaveInternal::kMinBytesPerCell, [&io]( SavedCell& cell )
         { io.value( cell ); } );
         io.end();
-    }
-
-    void SceneStreamingSubsystem::writeSaveState( vector<uint8>& outBytes ) const
-    {
-        SaveState state;
-        captureSaveState( state );
-        StateIO::writeBytes( state, outBytes );
     }
 
     void SceneStreamingSubsystem::captureSaveState( SaveState& outState ) const

@@ -51,8 +51,7 @@ namespace sw
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "PrefabInstanceRegistrySubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "PrefabInstanceRegistrySubsystem" );
 
         /** @brief @p manager 의 부품 레지스트리를 만듭니다(서비스 레지스트리가 매니저마다 부른다). */
         explicit PrefabInstanceRegistrySubsystem( GameObjectManager& manager );
@@ -74,8 +73,6 @@ namespace sw
          * @details 같은 id 로 오브젝트를 다시 만드는 쪽(되돌리기 · 플레이 종료 복원)이 부른다. 순서를 새로 주면 프리팹으로 저장할 때 부품 순서가 바뀐다.
          */
         void restoreNestedPart( uint64 objectID, const PrefabNestedPart& part );
-        /** @brief 기록을 지웁니다. 없으면 아무것도 하지 않습니다. */
-        void unregisterNestedPart( uint64 objectID );
         /** @brief @p objectID 의 부품 기록입니다. 부품이 아니면 nullptr 입니다. */
         const PrefabNestedPart* findNestedPart( uint64 objectID ) const;
         /**

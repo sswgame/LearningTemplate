@@ -176,13 +176,7 @@ namespace sw
             [[nodiscard]] static ElementRead<T> readElement( const XMLNode& node, ValidationContext& context, const utf8* pChild )
             {
                 auto [def, bOk] = XMLFields::readProperties<T>( node, context );
-                for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
-                {
-                    if ( pChild != nullptr && child.isNamed( pChild ) )
-                        continue;
-                    context.addError( "UserSettingsSchema.UnknownChild", "<%#> has an unknown child <%#>", node.getName(), child.getName() );
-                    bOk = false;
-                }
+                bOk             = node.reportUnknownChildren( &pChild, pChild != nullptr ? 1u : 0u, context ) && bOk;
                 return ElementRead<T>{ std::move( def ), bOk };
             }
 
@@ -204,7 +198,7 @@ namespace sw
                 auto [def, bOk] = readElement<UserSettingDef>( node, context, "Option" );
                 outDef          = std::move( def );
                 outDef._order   = order;
-                for ( XMLNode optionNode = node.findChild( "Option" ); optionNode.isValid(); optionNode = optionNode.findNextSibling( "Option" ) )
+                for ( const XMLNode optionNode : node.children( "Option" ) )
                 {
                     auto [option, bOptionOk] = readElement<UserSettingOption>( optionNode, context, nullptr );
                     bOk                      = bOptionOk && bOk;
@@ -238,13 +232,13 @@ namespace sw
             {
                 auto [group, bOk] = XMLFields::readProperties<ScalabilityGroupDef>( node, context );
                 outGroup          = std::move( group );
-                for ( XMLNode groupChild = node.findChild(); groupChild.isValid(); groupChild = groupChild.findNextSibling() )
+                for ( const XMLNode groupChild : node.children() )
                 {
                     if ( groupChild.isNamed( "Preset" ) )
                     {
                         auto [preset, bPresetOk] = readElement<ScalabilityPresetDef>( groupChild, context, "Value" );
                         bOk                      = bPresetOk && bOk;
-                        for ( XMLNode valueNode = groupChild.findChild( "Value" ); valueNode.isValid(); valueNode = valueNode.findNextSibling( "Value" ) )
+                        for ( const XMLNode valueNode : groupChild.children( "Value" ) )
                         {
                             auto [value, bValueOk] = readElement<ScalabilityPresetValue>( valueNode, context, nullptr );
                             bOk                    = bValueOk && bOk;
@@ -539,6 +533,12 @@ namespace sw
 
 namespace sw
 {
+    const UserSettingOption* UserSettingOption::find( const vector<UserSettingOption>& listOption, string_view value )
+    {
+        return VectorUtil::findIf( listOption, [value]( const UserSettingOption& option )
+        { return StringUtil::equals( option._value, value ); } );
+    }
+
     UserSettingsSchema::UserSettingsSchema()
         : _listCategory{}
         , _listSetting{}
@@ -576,7 +576,7 @@ namespace sw
         UserSettingsSchemaOwner owner{ rootParams._owner, rootParams._version, {} };
 
         const uint32 orderBase = static_cast<uint32>( _listSetting.size() );
-        for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             const utf8* pName = child.getName();
             if ( XMLNode::isSameName( pName, "Category" ) )
@@ -747,15 +747,11 @@ namespace sw
                     outValue = string( value );
                     return UserSettingSetResult::Accepted;
                 }
-                for ( const UserSettingOption& option : def._listOption )
-                {
-                    if ( StringUtil::equals( value, option._value ) )
-                    {
-                        outValue = option._value;
-                        return UserSettingSetResult::Accepted;
-                    }
-                }
-                return UserSettingSetResult::Rejected;
+                const UserSettingOption* const pOption = UserSettingOption::find( def._listOption, value );
+                if ( pOption == nullptr )
+                    return UserSettingSetResult::Rejected;
+                outValue = pOption->_value;
+                return UserSettingSetResult::Accepted;
             }
             case UserSettingKind::KeyBinding:
             {

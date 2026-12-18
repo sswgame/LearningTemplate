@@ -75,14 +75,13 @@ namespace sw
         // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UISubtitleSubsystem>()`, 게임은 `game::getSubsystem<UISubtitleSubsystem>()`). 화면 스택(`UISubsystem`)에 의존하고,
         // 기동이 UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`)에 걸고 종료가 줄을 비우고 푼다.
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "UISubtitles";
+        SW_SUBSYSTEM_NAME( "UISubtitles" );
         // 자막 화면 문서는 엔진 기본 에셋 표가 기준이다(`UISubsystem::getEngineDocuments()._subtitles`). 줄 위젯 이름은 `Line<n>`(바탕), `Speaker<n>`, `Text<n>`(텍스트)입니다.
 
         UISubtitleSubsystem();
         ~UISubtitleSubsystem() override;
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         void                    resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8*             findGameInstanceState() const override;
         span<const utf8* const> getSubsystemDependencies() const override;

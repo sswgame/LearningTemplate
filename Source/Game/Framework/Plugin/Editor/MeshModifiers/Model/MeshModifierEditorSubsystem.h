@@ -50,13 +50,12 @@ namespace sw::editor
     class MeshModifierEditorSubsystem final : public EditorSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "MeshModifierEditorSubsystem";
+        SW_SUBSYSTEM_NAME( "MeshModifierEditorSubsystem" );
 
         /** @brief 미리보기 선을 그릴 최대 삼각형 수입니다. 넘으면 고르게 건너뜁니다. */
         static constexpr size_t kMaxPreviewTriangleCount = 20000;
         /** @brief 미리보기 시간 칸의 상한(초)입니다. 재생은 여기서 0 으로 되감습니다. */
         static constexpr Duration kMaxPreviewTimeSeconds = Duration::fromSeconds( 600 );
-        const utf8*               getSubsystemName() const override { return kSubsystemName; }
 
         MeshModifierEditorSubsystem();
         ~MeshModifierEditorSubsystem() override;

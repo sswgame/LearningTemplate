@@ -3,7 +3,7 @@
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"

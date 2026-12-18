@@ -289,14 +289,13 @@ namespace sw
     class SW_API AnimationPoseNodeRegistrySubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        static constexpr const utf8* kSubsystemName      = "AnimationPoseNodeRegistrySubsystem";
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
+        SW_SUBSYSTEM_NAME( "AnimationPoseNodeRegistrySubsystem" );
 
         /** @brief 엔진 노드가 든 표를 만듭니다. */
         AnimationPoseNodeRegistrySubsystem();
 
         SubsystemInitResult initializeSubsystem() override { return _bEngineTypesRegistered == SW_TRUE ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed; }
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 종류를 등록합니다. 이름이나 생성 함수가 없거나 같은 이름이 이미 있으면 오류를 남기고 false 입니다(먼저 것을 둔다). */
         [[nodiscard]] bool registerType( const hashed_string& typeName, const AnimationPoseNodeType& type );

@@ -769,18 +769,18 @@ namespace sw::editor
                 for ( const VrmExpression& expression : def._listExpression )
                 {
                     const XMLNode entry = list.appendChild( "VrmExpression" );
-                    entry.appendAttribute( "_name", string_view{ expression._name } );
-                    entry.appendAttribute( "_bPreset", makeBoolName( expression._bPreset == SW_TRUE ) );
-                    entry.appendAttribute( "_bBinary", makeBoolName( expression._bBinary == SW_TRUE ) );
-                    entry.appendAttribute( "_overrideBlink", string_view{ getEnumName( expression._overrideBlink ) } );
-                    entry.appendAttribute( "_overrideLookAt", string_view{ getEnumName( expression._overrideLookAt ) } );
-                    entry.appendAttribute( "_overrideMouth", string_view{ getEnumName( expression._overrideMouth ) } );
+                    entry.setAttribute( "_name", string_view{ expression._name } );
+                    entry.setAttribute( "_bPreset", makeBoolName( expression._bPreset == SW_TRUE ) );
+                    entry.setAttribute( "_bBinary", makeBoolName( expression._bBinary == SW_TRUE ) );
+                    entry.setAttribute( "_overrideBlink", string_view{ getEnumName( expression._overrideBlink ) } );
+                    entry.setAttribute( "_overrideLookAt", string_view{ getEnumName( expression._overrideLookAt ) } );
+                    entry.setAttribute( "_overrideMouth", string_view{ getEnumName( expression._overrideMouth ) } );
                     const XMLNode listBind = entry.appendChild( "_listBind" );
                     for ( const VrmExpressionBind& bind : expression._listBind )
                     {
                         const XMLNode bindEntry = listBind.appendChild( "VrmExpressionBind" );
-                        bindEntry.appendAttribute( "_morphTarget", string_view{ bind._morphTarget } );
-                        bindEntry.appendAttribute( "_weight", string_view{ makeNumberText( bind._weight ) } );
+                        bindEntry.setAttribute( "_morphTarget", string_view{ bind._morphTarget } );
+                        bindEntry.setAttribute( "_weight", string_view{ makeNumberText( bind._weight ) } );
                     }
                 }
             }
@@ -793,11 +793,11 @@ namespace sw::editor
                     for ( const VrmSpringCollider& collider : def._listCollider )
                     {
                         const XMLNode entry = list.appendChild( "VrmSpringCollider" );
-                        entry.appendAttribute( "_bone", string_view{ collider._bone } );
-                        entry.appendAttribute( "_bCapsule", makeBoolName( collider._bCapsule == SW_TRUE ) );
-                        entry.appendAttribute( "_radius", string_view{ makeNumberText( collider._radius ) } );
-                        entry.appendAttribute( "_offset", string_view{ makeVectorText( collider._offset ) } );
-                        entry.appendAttribute( "_tail", string_view{ makeVectorText( collider._tail ) } );
+                        entry.setAttribute( "_bone", string_view{ collider._bone } );
+                        entry.setAttribute( "_bCapsule", makeBoolName( collider._bCapsule == SW_TRUE ) );
+                        entry.setAttribute( "_radius", string_view{ makeNumberText( collider._radius ) } );
+                        entry.setAttribute( "_offset", string_view{ makeVectorText( collider._offset ) } );
+                        entry.setAttribute( "_tail", string_view{ makeVectorText( collider._tail ) } );
                     }
                 }
                 {
@@ -805,7 +805,7 @@ namespace sw::editor
                     for ( const VrmSpringColliderGroup& group : def._listColliderGroup )
                     {
                         const XMLNode entry = list.appendChild( "VrmSpringColliderGroup" );
-                        entry.appendAttribute( "_name", string_view{ group._name } );
+                        entry.setAttribute( "_name", string_view{ group._name } );
                         writeIndices( entry.appendChild( "_listCollider" ), group._listCollider );
                     }
                 }
@@ -814,19 +814,19 @@ namespace sw::editor
                     for ( const VrmSpring& spring : def._listSpring )
                     {
                         const XMLNode entry = list.appendChild( "VrmSpring" );
-                        entry.appendAttribute( "_name", string_view{ spring._name } );
-                        entry.appendAttribute( "_centerBone", string_view{ spring._centerBone } );
+                        entry.setAttribute( "_name", string_view{ spring._name } );
+                        entry.setAttribute( "_centerBone", string_view{ spring._centerBone } );
                         writeIndices( entry.appendChild( "_listColliderGroup" ), spring._listColliderGroup );
                         const XMLNode listJoint = entry.appendChild( "_listJoint" );
                         for ( const VrmSpringJoint& joint : spring._listJoint )
                         {
                             const XMLNode jointEntry = listJoint.appendChild( "VrmSpringJoint" );
-                            jointEntry.appendAttribute( "_bone", string_view{ joint._bone } );
-                            jointEntry.appendAttribute( "_hitRadius", string_view{ makeNumberText( joint._hitRadius ) } );
-                            jointEntry.appendAttribute( "_stiffness", string_view{ makeNumberText( joint._stiffness ) } );
-                            jointEntry.appendAttribute( "_gravityPower", string_view{ makeNumberText( joint._gravityPower ) } );
-                            jointEntry.appendAttribute( "_gravityDirection", string_view{ makeVectorText( joint._gravityDirection ) } );
-                            jointEntry.appendAttribute( "_dragForce", string_view{ makeNumberText( joint._dragForce ) } );
+                            jointEntry.setAttribute( "_bone", string_view{ joint._bone } );
+                            jointEntry.setAttribute( "_hitRadius", string_view{ makeNumberText( joint._hitRadius ) } );
+                            jointEntry.setAttribute( "_stiffness", string_view{ makeNumberText( joint._stiffness ) } );
+                            jointEntry.setAttribute( "_gravityPower", string_view{ makeNumberText( joint._gravityPower ) } );
+                            jointEntry.setAttribute( "_gravityDirection", string_view{ makeVectorText( joint._gravityDirection ) } );
+                            jointEntry.setAttribute( "_dragForce", string_view{ makeNumberText( joint._dragForce ) } );
                         }
                     }
                 }
@@ -865,15 +865,15 @@ namespace sw::editor
 
             static void writePose( const XMLNode& entry, string_view name, const VrmExpression* pExpression )
             {
-                entry.appendAttribute( "_name", name );
+                entry.setAttribute( "_name", name );
                 const XMLNode list = entry.appendChild( "_listTarget" );
                 if ( pExpression == nullptr )
                     return;
                 for ( const VrmExpressionBind& bind : pExpression->_listBind )
                 {
                     const XMLNode target = list.appendChild( "FacialTargetWeight" );
-                    target.appendAttribute( "_target", string_view{ bind._morphTarget } );
-                    target.appendAttribute( "_weight", bind._weight );
+                    target.setAttribute( "_target", string_view{ bind._morphTarget } );
+                    target.setAttribute( "_weight", bind._weight );
                 }
             }
 
@@ -1093,16 +1093,16 @@ namespace sw::editor
         using Internal = VrmAvatarImporterInternal;
         XMLDocument   document;
         const XMLNode root = document.appendRoot( "VrmAvatar" );
-        root.appendAttribute( "_version", kVersion );
-        root.appendAttribute( "_sourceMajorVersion", static_cast<uint32>( def._sourceMajorVersion ) );
-        root.appendAttribute( "_firstPersonBone", string_view{ def._firstPersonBone } );
-        root.appendAttribute( "_firstPersonOffset", string_view{ Internal::makeVectorText( def._firstPersonOffset ) } );
+        root.setAttribute( "_version", kVersion );
+        root.setAttribute( "_sourceMajorVersion", static_cast<uint32>( def._sourceMajorVersion ) );
+        root.setAttribute( "_firstPersonBone", string_view{ def._firstPersonBone } );
+        root.setAttribute( "_firstPersonOffset", string_view{ Internal::makeVectorText( def._firstPersonOffset ) } );
         {
             // humanoid 이름은 속성 이름이다(`hips="J_Bip_C_Hips"`) — 이름이 값마다 다른 맵이라 칸 이름을 고정할 수 없다.
             const XMLNode map = root.appendChild( "_mapHumanBone" );
             for ( const VrmHumanBone& bone : def._listHumanBone )
             {
-                map.appendAttribute( bone._humanBone.c_str(), string_view{ bone._bone } );
+                map.setAttribute( bone._humanBone.c_str(), string_view{ bone._bone } );
             }
         }
         {
@@ -1110,8 +1110,8 @@ namespace sw::editor
             for ( const VrmFirstPersonMesh& mesh : def._listFirstPersonMesh )
             {
                 const XMLNode entry = list.appendChild( "VrmFirstPersonMesh" );
-                entry.appendAttribute( "_mesh", string_view{ mesh._mesh } );
-                entry.appendAttribute( "_mode", string_view{ getEnumName( mesh._mode ) } );
+                entry.setAttribute( "_mesh", string_view{ mesh._mesh } );
+                entry.setAttribute( "_mode", string_view{ getEnumName( mesh._mode ) } );
             }
         }
         Internal::writeExpressions( root, def );
@@ -1249,22 +1249,22 @@ namespace sw::editor
                 continue;
             }
             const XMLNode node = nodes.appendChild( "item" );
-            node.appendAttribute( "type", "SpringChain" );
+            node.setAttribute( "type", "SpringChain" );
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "Spring%#", chain._springIndex );
             if ( partIndex > 0 )
                 textBuilder.appendFormat( "_%#", partIndex );
-            node.appendAttribute( "name", textBuilder.view() );
+            node.setAttribute( "name", textBuilder.view() );
             // VRM(three-vrm VRMSpringBoneJoint.update) 의 한 프레임: 다음 끝 = 끝 + (끝 − 이전 끝) × (1 − dragForce) + 뼈 방향 × stiffness × dt + gravityDir × gravityPower × dt,
             // 그 뒤 길이를 맞추고 충돌체(hitRadius + 반지름)에서 밀어낸다. 리그 사슬의 고정 스텝과 항마다 같다 — 감쇠 = dragForce, axis_pull = stiffness(m/s),
             // 중력 가속도 = gravityDir × gravityPower ÷ 스텝(스텝마다 가속도 × 스텝² = gravityPower × 스텝), 비율 당김(stiffness) 은 0, 반지름 = hitRadius.
             // 관절 j(본 j, 끝은 본 j + 1)의 값이 입자 j + 1 이다 — 사슬 본 k 의 관절 값이 joints[k] 다. 가지에서 새로 시작한 사슬의 루트(부모 본)는 이 스프링의 관절이다.
             const VrmSpringJoint& first = *Internal::findJoint( spring, chain._listBone[0], chain._listBone[1] );
-            node.appendAttribute( "stiffness", 0.0f );
-            node.appendAttribute( "axis_pull", first._stiffness );
-            node.appendAttribute( "damping", MathUtil::saturate( first._dragForce ) );
-            node.appendAttribute( "gravity", string_view{ Internal::makeFloat3Text( first._gravityDirection * ( first._gravityPower / step ) ) } );
-            node.appendAttribute( "particle_radius", first._hitRadius );
+            node.setAttribute( "stiffness", 0.0f );
+            node.setAttribute( "axis_pull", first._stiffness );
+            node.setAttribute( "damping", MathUtil::saturate( first._dragForce ) );
+            node.setAttribute( "gravity", string_view{ Internal::makeFloat3Text( first._gravityDirection * ( first._gravityPower / step ) ) } );
+            node.setAttribute( "particle_radius", first._hitRadius );
             const XMLNode bones = node.appendChild( "bones" );
             for ( const string& bone : chain._listBone )
             {
@@ -1275,11 +1275,11 @@ namespace sw::editor
             {
                 const VrmSpringJoint& joint = *Internal::findJoint( spring, chain._listBone[boneIndex], chain._listBone[boneIndex + 1] );
                 const XMLNode         entry = joints.appendChild( "item" );
-                entry.appendAttribute( "stiffness", 0.0f );
-                entry.appendAttribute( "axis_pull", joint._stiffness );
-                entry.appendAttribute( "damping", MathUtil::saturate( joint._dragForce ) );
-                entry.appendAttribute( "gravity", string_view{ Internal::makeFloat3Text( joint._gravityDirection * ( joint._gravityPower / step ) ) } );
-                entry.appendAttribute( "radius", joint._hitRadius );
+                entry.setAttribute( "stiffness", 0.0f );
+                entry.setAttribute( "axis_pull", joint._stiffness );
+                entry.setAttribute( "damping", MathUtil::saturate( joint._dragForce ) );
+                entry.setAttribute( "gravity", string_view{ Internal::makeFloat3Text( joint._gravityDirection * ( joint._gravityPower / step ) ) } );
+                entry.setAttribute( "radius", joint._hitRadius );
             }
 
             vector<uint32> listCollider;
@@ -1316,12 +1316,12 @@ namespace sw::editor
                     continue;
                 }
                 const XMLNode entry = colliders.appendChild( "item" );
-                entry.appendAttribute( "bone", string_view{ collider._bone } );
-                entry.appendAttribute( "shape", collider._bCapsule != SW_FALSE ? "Capsule" : "Sphere" );
-                entry.appendAttribute( "a", string_view{ Internal::makeFloat3Text( collider._offset ) } );
+                entry.setAttribute( "bone", string_view{ collider._bone } );
+                entry.setAttribute( "shape", collider._bCapsule != SW_FALSE ? "Capsule" : "Sphere" );
+                entry.setAttribute( "a", string_view{ Internal::makeFloat3Text( collider._offset ) } );
                 if ( collider._bCapsule != SW_FALSE )
-                    entry.appendAttribute( "b", string_view{ Internal::makeFloat3Text( collider._tail ) } );
-                entry.appendAttribute( "radius", collider._radius );
+                    entry.setAttribute( "b", string_view{ Internal::makeFloat3Text( collider._tail ) } );
+                entry.setAttribute( "radius", collider._radius );
             }
         }
         return document.saveToString();

@@ -134,19 +134,6 @@ namespace sw
                 VectorUtil::sortUnique( outListLayer );
             }
 
-            /** @brief 레이어 이름 목록을 칸 글로 씁니다. */
-            static string joinDataLayers( const vector<string>& listLayer )
-            {
-                string text;
-                for ( const string& name : listLayer )
-                {
-                    if ( text.empty() == false )
-                        text += ',';
-                    text += name;
-                }
-                return text;
-            }
-
             /** @brief 씬 오브젝트가 쓰는 레이어를 씬이 모두 선언했는지 봅니다 — 이름을 잘못 적으면 그 씬 오브젝트가 영영 오르지 않는다. 없으면 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool validateDataLayersDeclared( const SceneDocument& doc, string_view absPath )
             {
@@ -441,6 +428,18 @@ namespace sw
         return mixed != 0 ? mixed : 1;
     }
 
+    void SceneDocument::rebaseMember( SceneObjectNode& inoutMember, const uint64 anchorFileID, string_view anchorName )
+    {
+        // 내부 문서의 평평한 id · 범위에 이 앵커의 범위를 XOR 한다 — 글 상태의 내부 id 가 그대로 이 문서의 평평한 id 로 옮겨 간다.
+        const uint64 scope                = computeInstanceIDScope( anchorFileID );
+        inoutMember._instanceAnchorFileID = inoutMember._instanceAnchorFileID == 0 ? anchorFileID : ( inoutMember._instanceAnchorFileID ^ scope );
+        inoutMember._fileID ^= scope;
+        inoutMember._idScope ^= scope;
+        StringBuilder<constant::buffer::kMax256> memberName;
+        memberName.appendFormat( "%#%#%#", anchorName, SceneDocumentInternal::kInstanceNameSeparator, inoutMember._name );
+        inoutMember._name = string( memberName.view() );
+    }
+
     bool SceneDocument::splitInstancePartPath( string_view partPath, uint64& outAnchorFileID, string_view& outRelativePath )
     {
         const size_t separator = partPath.find( '/' );
@@ -516,18 +515,11 @@ namespace sw
                 _sceneSettings._listDataLayer.back()._bInherited = true;
             }
 
-            const uint64  scope = computeInstanceIDScope( anchor._fileID );
             vector<uint8> listPartUsed( listPart.size(), SW_FALSE );
             for ( SceneObjectNode& member : inner._listSceneObjectNode )
             {
-                // 내부 문서의 평평한 id · 범위에 이 앵커의 범위를 XOR 한다 — 글 상태의 내부 id 가 그대로 이 문서의 평평한 id 로 옮겨 간다.
-                const string partPath        = member._instancePartPath.empty() ? sw::to_string( member._fileID ) : member._instancePartPath;
-                member._instanceAnchorFileID = member._instanceAnchorFileID == 0 ? anchor._fileID : ( member._instanceAnchorFileID ^ scope );
-                member._fileID ^= scope;
-                member._idScope ^= scope;
-                StringBuilder<constant::buffer::kMax256> memberName;
-                memberName.appendFormat( "%#%#%#", anchor._name, SceneDocumentInternal::kInstanceNameSeparator, member._name );
-                member._name             = string( memberName.view() );
+                const string partPath = member._instancePartPath.empty() ? sw::to_string( member._fileID ) : member._instancePartPath;
+                rebaseMember( member, anchor._fileID, anchor._name );
                 member._instancePartPath = PrefabPartOverride::joinPath( sw::to_string( anchor._fileID ), partPath );
                 member._instanceTopOverrideXML.clear();
                 for ( size_t partIndex = 0; partIndex < listPart.size(); ++partIndex )
@@ -640,7 +632,7 @@ namespace sw
             return false;
 
         XMLNode root = xmlDoc.appendRoot( SceneDocumentInternal::kRoot );
-        root.appendAttribute( "formatVersion", static_cast<uint32>( kAssetType._formatVersion ) );
+        root.setAttribute( "formatVersion", static_cast<uint32>( kAssetType._formatVersion ) );
         XMLFields::writeProperties( root, SceneRootParams{ _name } );
         {
             // 펼침이 들여온 레이어 선언은 내부 씬의 것이다. 다시 읽으면 펼침이 또 들여온다.
@@ -648,8 +640,7 @@ namespace sw
             (void)VectorUtil::removeIf( fileSettings._listDataLayer, []( const SceneDataLayerDef& layer )
             { return layer._bInherited; } );
             XMLDocument sceneSettingsDoc;
-            if ( sceneSettingsDoc.parse( XMLSerializer::serialize( &fileSettings, *SceneSettings::StaticType() ) ) == false ||
-                 sceneSettingsDoc.getRoot().isValid() == false )
+            if ( sceneSettingsDoc.parse( XMLSerializer::serialize( &fileSettings, *SceneSettings::StaticType() ) ) == false )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.SceneWorldSettingsCould", "Scene '%#' world settings could not be written - the scene is not saved", _name );
                 return false;
@@ -673,11 +664,11 @@ namespace sw
                 return false;
             }
             XMLNode sceneObjectNode = sceneObjects.appendChild( SceneDocumentInternal::kSceneObject );
-            XMLFields::writeProperties( sceneObjectNode, SceneObjectParams{ sceneObject._fileID, sceneObject._name, AssetRef<PrefabAsset>{ sceneObject._prefab }, AssetRef<SceneDocument>{ sceneObject._sceneInstance }, SceneDocumentInternal::joinDataLayers( sceneObject._listDataLayer ) } );
+            XMLFields::writeProperties( sceneObjectNode, SceneObjectParams{ sceneObject._fileID, sceneObject._name, AssetRef<PrefabAsset>{ sceneObject._prefab }, AssetRef<SceneDocument>{ sceneObject._sceneInstance }, StringUtil::join( sceneObject._listDataLayer, "," ) } );
             if ( sceneObject._prefabOverrideXML.empty() == false )
             {
                 XMLDocument overrideDoc;
-                if ( overrideDoc.parse( sceneObject._prefabOverrideXML ) && overrideDoc.getRoot().isValid() )
+                if ( overrideDoc.parse( sceneObject._prefabOverrideXML ) )
                     sceneObjectNode.appendClone( overrideDoc.getRoot() );
                 else
                     SW_LOG_ERROR_ID( "SceneDocument.EntityPrefabOverridesNot", "Entity '%#' has prefab overrides that are not XML - they are not written", sceneObject._name );

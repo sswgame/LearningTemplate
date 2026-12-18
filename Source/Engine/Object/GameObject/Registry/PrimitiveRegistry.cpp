@@ -52,34 +52,8 @@ namespace sw
 
     void PrimitiveRegistry::recordMeshSetChange( uint32 slot )
     {
-        const uint64 generation = _setGeneration.fetch_add( 1, std::memory_order_relaxed ) + 1u;
-        const size_t ringIndex  = static_cast<size_t>( _meshSetChangeTotal % kMeshSetChangeLogCapacity );
-        if ( _listMeshSetChange.size() < kMeshSetChangeLogCapacity )
-        {
-            _listMeshSetChange.push_back( MeshSetChange{ generation, slot } );
-        }
-        else
-        {
-            // 가장 오랜 기록을 덮는다 — 그 세대까지는 더 이상 거슬러 갈 수 없다.
-            _meshSetChangeLogStart        = _listMeshSetChange[ringIndex]._generation;
-            _listMeshSetChange[ringIndex] = MeshSetChange{ generation, slot };
-        }
-        ++_meshSetChangeTotal;
-    }
-
-    bool PrimitiveRegistry::collectMeshSetChanges( uint64 sinceGeneration, vector<uint32>& outListSlot ) const
-    {
-        outListSlot.clear();
-        ScopedLock<mutex> lock{ _mutex };
-        // 다른 레지스트리의 세대(앞 구간이든 뒤 구간이든)는 이 기록으로 거슬러 갈 수 없다 — 다시 만든다.
-        if ( sinceGeneration < _meshSetChangeLogStart || sinceGeneration > _setGeneration.load( std::memory_order_relaxed ) )
-            return false;
-        for ( const MeshSetChange& change : _listMeshSetChange )
-        {
-            if ( change._generation > sinceGeneration )
-                outListSlot.push_back( change._slot );
-        }
-        return true;
+        markSetDirty();
+        _listMeshChangeGeneration[slot] = ++_meshChangeGeneration;
     }
 
     void PrimitiveRegistry::growMeshRegion()
@@ -87,7 +61,7 @@ namespace sw
         const uint32 oldCount = static_cast<uint32>( _listPrimitive.size() );
         const uint32 newCount = ( oldCount == 0 ) ? kInitialMeshSlotCount : oldCount * 2u;
         _listPrimitive.resize( newCount, nullptr );
-        _listPrimitiveTransformSlot.resize( newCount, SceneTransformStorageSubsystem::kInvalidSlot );
+        _listPrimitiveTransformSlot.resize( newCount, SceneTransformStorageSubsystem::Pool::kInvalidSlot );
         _listPrimitiveSerial.resize( newCount, 0u );
         // 아래에서 더티 비트를 버린다 — 버린 표시를 잃지 않게 모든 칸이 바뀐 것으로 친다(늘리기는 두 배씩이라 드물다).
         _listMeshChangeGeneration.assign( newCount, ++_meshChangeGeneration );
@@ -147,7 +121,7 @@ namespace sw
         // 칸을 비우고 프리리스트에 돌려준다 — 다른 프리미티브는 옮기지 않으므로 번호가 그대로다(옮기면 옮긴 칸과 그 뒤 인스턴스 항목이 모두 바뀐다).
         // 빈 칸을 더티로 올려 빌더가 그 칸의 후보를 빼게 한다. 트랜스폼 비트는 뜻이 없어 내린다.
         _listPrimitive[slot]              = nullptr;
-        _listPrimitiveTransformSlot[slot] = SceneTransformStorageSubsystem::kInvalidSlot;
+        _listPrimitiveTransformSlot[slot] = SceneTransformStorageSubsystem::Pool::kInvalidSlot;
         _listFreePrimitiveSlot.push_back( slot );
         if ( slot < _dirtyFlagCapacity )
         {
@@ -463,12 +437,6 @@ namespace sw
         return _bAnyDirty.load( std::memory_order_acquire ) != 0u;
     }
 
-    void PrimitiveRegistry::clearDirty()
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        clearDirtyLocked();
-    }
-
     void PrimitiveRegistry::consumeDirty( vector<uint32>& outListStateSlot, vector<uint32>& outListTransformSlot )
     {
         outListStateSlot.clear();
@@ -534,15 +502,21 @@ namespace sw
         }
     }
 
-    void PrimitiveRegistry::appendMeshChanges( uint64 sinceGeneration, vector<uint32>& inoutListSlot ) const
+    bool PrimitiveRegistry::collectMeshChanges( uint64 sinceGeneration, vector<uint32>& outListSlot ) const
     {
+        outListSlot.clear();
+        // 다른 레지스트리의 세대(앞 구간이든 뒤 구간이든)는 이 칸 세대로 거슬러 갈 수 없다 — 다시 만든다.
+        const bool bOtherRegistry = sinceGeneration < _meshChangeGenerationStart || sinceGeneration > _meshChangeGeneration;
+        if ( bOtherRegistry )
+            return false;
         if ( sinceGeneration == _meshChangeGeneration )
-            return;
+            return true;
         for ( uint32 slot = 0; slot < static_cast<uint32>( _listMeshChangeGeneration.size() ); ++slot )
         {
             if ( _listMeshChangeGeneration[slot] > sinceGeneration )
-                inoutListSlot.push_back( slot );
+                outListSlot.push_back( slot );
         }
+        return true;
     }
 
     void PrimitiveRegistry::clearDirtyLocked()

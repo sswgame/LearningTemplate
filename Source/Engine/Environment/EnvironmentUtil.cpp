@@ -19,7 +19,7 @@ namespace sw
         const CameraRegistry&  registry = manager.getCameraRegistry();
         const CameraComponent* pCamera  = registry.selectCamera( CameraRole::Game );
         if ( pCamera == nullptr && registry.getAll().empty() == false )
-            pCamera = registry.getAll().front();
+            pCamera = registry.getAll()[0];
         if ( pCamera == nullptr )
             return false;
         outPosition = pCamera->getCameraPosition();

@@ -42,13 +42,11 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 게임 기능이 붙이는 컴포넌트 규칙은 기능 범위에서 다시 건다
-        static constexpr const utf8*              kSubsystemName   = "GameFeatureComponentSubsystem";
+        SW_SUBSYSTEM_NAME( "GameFeatureComponentSubsystem" );
 
         GameFeatureComponentSubsystem();
         /** @brief 남은 받는 쪽이 이 목록을 가리키지 않게 합니다. */
         ~GameFeatureComponentSubsystem() override;
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 규칙을 더하고 시작해 있는 받는 쪽에 곧바로 붙입니다. 규칙 번호를 돌려줍니다(1 부터). */
         uint32 addRule( const hashed_string& receiver, const hashed_string& componentType, void ( *pConfigure )( Component& ) );

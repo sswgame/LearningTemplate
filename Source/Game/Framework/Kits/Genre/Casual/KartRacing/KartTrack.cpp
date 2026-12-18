@@ -326,7 +326,7 @@ namespace sw
     bool KartTrackCatalog::loadTrack( const XMLNode& trackNode, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<KartTrackDef>( trackNode, context );
-        for ( XMLNode node = trackNode.findChild(); node; node = node.findNextSibling() )
+        for ( const XMLNode node : trackNode.children() )
         {
             if ( node.isNamed( "Point" ) )
             {

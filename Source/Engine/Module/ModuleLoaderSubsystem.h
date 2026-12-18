@@ -31,7 +31,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(같은 범위의 다른 서브시스템이 의존 칸에 적는다). */
-        static constexpr const utf8* kSubsystemName = "ModuleLoader";
+        SW_SUBSYSTEM_NAME( "ModuleLoader" );
 
         /** @brief @p moduleTypeLoader 는 타입 공급자 로더입니다. 묶이지 않았으면 올릴 것이 없습니다. */
         explicit ModuleLoaderSubsystem( ModuleTypeLoaderDelegate moduleTypeLoader );
@@ -58,8 +58,6 @@ namespace sw
          * @details 키트 · 에디터 확장에 기대는 시나리오가 그 모듈 없는 빌드에서 건너뛰는 데 쓴다(`needsModule`). 해석 전과 배포 구성(매니페스트가 없다)은 false 다.
          */
         [[nodiscard]] bool isModuleActive( string_view name ) const { return _resolution.isActive( name ); }
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
     private:
         ModuleTypeLoaderDelegate       _moduleTypeLoader;

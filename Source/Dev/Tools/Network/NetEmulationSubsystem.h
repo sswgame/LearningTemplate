@@ -27,14 +27,13 @@ namespace sw
     class SW_DEV_TOOLS_API NetEmulationSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "NetEmulationSubsystem";
+        SW_SUBSYSTEM_NAME( "NetEmulationSubsystem" );
 
         explicit NetEmulationSubsystem( NetSessionSubsystem& session );
         ~NetEmulationSubsystem() override;
 
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
 
         /** @brief 샤드 @p shardIndex 의 흉내입니다. 이 서브시스템이 감싼 것이 아니면(세션을 먼저 열었다) nullptr 입니다. */

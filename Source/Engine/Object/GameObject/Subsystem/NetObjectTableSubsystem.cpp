@@ -80,15 +80,15 @@ namespace sw
             const bool             bKnown = std::binary_search( listKnown.begin(), listKnown.end(), handle );
             if ( bKnown || pObject->isPendingDestroy() )
                 continue;
-            const NetObjectID sceneID = computeSceneID( *pObject );
-            const auto        it      = std::lower_bound( _listScene.begin(), _listScene.end(), sceneID, []( const Entry& entry, NetObjectID id )
-                        { return entry._netID < id; } );
-            if ( it != _listScene.end() && it->_netID == sceneID )
+            const NetObjectID sceneID    = computeSceneID( *pObject );
+            const size_t      sceneIndex = findSceneIndex( sceneID );
+            if ( sceneIndex < _listScene.size() )
             {
                 // 같은 번호(같은 이름 또는 해시 충돌) — 어느 쪽에도 주지 않는다. 다른 오브젝트에 조용히 묶이면 복제가 엉뚱한 오브젝트를 움직인다.
-                if ( it->_bAmbiguous == SW_FALSE )
+                Entry& existing = _listScene[sceneIndex];
+                if ( existing._bAmbiguous == SW_FALSE )
                     SW_LOG_ERROR_ID( "NetObjectTableSubsystem.NetObjectSharesScene", "Net object '%#' shares its scene id %# with another object - give replicated scene objects unique names", pObject->getName().c_str(), sceneID );
-                it->_bAmbiguous = SW_TRUE;
+                existing._bAmbiguous = SW_TRUE;
                 continue;
             }
             const auto itNew = mapNewIndex.find( sceneID );
@@ -120,11 +120,17 @@ namespace sw
         std::inplace_merge( _listScene.begin(), _listScene.begin() + oldCount, _listScene.end(), byNetID );
     }
 
-    const NetObjectTableSubsystem::Entry* NetObjectTableSubsystem::findSceneEntry( NetObjectID netID ) const
+    size_t NetObjectTableSubsystem::findSceneIndex( NetObjectID netID ) const
     {
         const auto it = std::lower_bound( _listScene.begin(), _listScene.end(), netID, []( const Entry& entry, NetObjectID id )
         { return entry._netID < id; } );
-        return ( it != _listScene.end() && it->_netID == netID ) ? &*it : nullptr;
+        return ( it != _listScene.end() && it->_netID == netID ) ? static_cast<size_t>( it - _listScene.begin() ) : _listScene.size();
+    }
+
+    const NetObjectTableSubsystem::Entry* NetObjectTableSubsystem::findSceneEntry( NetObjectID netID ) const
+    {
+        const size_t index = findSceneIndex( netID );
+        return index < _listScene.size() ? &_listScene[index] : nullptr;
     }
 
     NetObjectID NetObjectTableSubsystem::findSpawnedID( GameObjectHandle object ) const

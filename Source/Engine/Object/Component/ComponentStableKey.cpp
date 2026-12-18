@@ -192,14 +192,6 @@ namespace sw
         return localID != 0 ? formatKey( localID ) : string{};
     }
 
-    bool ComponentStableKey::matchesKey( const Component* pComp, string_view key )
-    {
-        if ( pComp == nullptr || key.empty() )
-            return false;
-        const optional<uint64> localID = parseKey( key );
-        return localID.has_value() && getLocalID( pComp ) == *localID;
-    }
-
     Component* ComponentStableKey::findComponent( GameObject* pOwner, string_view key )
     {
         if ( pOwner == nullptr || key.empty() )

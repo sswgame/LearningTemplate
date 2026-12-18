@@ -88,7 +88,7 @@ namespace sw
     class SW_DEV_TOOLS_API HotReloadTrackerSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8*               kSubsystemName    = "HotReloadTrackerSubsystem";
+        SW_SUBSYSTEM_NAME( "HotReloadTrackerSubsystem" );
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터 에셋 리로드가 결과를 적는다(`AssetHotReloadSubsystem`)
         /** @brief 기억하는 경로 수의 상한입니다(고정 용량 — 체크아웃 한 번에 수천 파일이 바뀌어도 이 이상 쌓지 않는다). */
         static constexpr uint32 kMaxPathCount = 256;
@@ -97,8 +97,6 @@ namespace sw
         ~HotReloadTrackerSubsystem() override                                    = default;
         HotReloadTrackerSubsystem( const HotReloadTrackerSubsystem& )            = delete;
         HotReloadTrackerSubsystem& operator=( const HotReloadTrackerSubsystem& ) = delete;
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /**
          * @brief 리로드 하나의 결과를 적습니다. `NotTracked` 는 맡은 곳이 없다는 정상 결과라 적지 않습니다.

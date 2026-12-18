@@ -1,10 +1,10 @@
 /**
  * @file SchemaOrphanValue.h
- * @brief 바이너리 값 인코딩 버전, orphan(모르는 필드) 기록과 정책, 값 강제 변환 도우미입니다.
- * @details 이 파일은 자기 기술형 스트림 안의 값 강제 변환과 모르는 칸 정책만 맡는다 — 판이 다른 데이터의 이관은 여기가 아니라 판 사슬이다:
- *          타입 판 `REFLECT( Version = N )` + `SW_TYPE_VERSION_PATCH`(상태 바이트 `StateIO::reflected` · 서비스 레코드 `ServiceRecordUtil`), XML 에셋 종류마다
+ * @brief 리플렉션 읽기 · 쓰기 옵션(`SerializeReadParams` · `SerializeWriteParams`), orphan(모르는 필드) 기록과 정책, 스크래치 인스턴스, 값 강제 변환입니다.
+ * @details 세 형식(바이너리 · JSON · XML)의 읽기가 함께 쓰는 형식 독립 부분만 둔다. 형식마다 다른 상수(XML 태그 이름)는 그 직렬화기 안에 있다.
+ *          판이 다른 데이터의 이관은 여기가 아니라 판 사슬이다: 타입 판 `REFLECT( Version = N )` + `SW_TYPE_VERSION_PATCH`(상태 바이트 `StateIO::reflected` · 서비스 레코드 `ServiceRecordUtil`), XML 에셋 종류마다
  *          `SW_ASSET_FORMAT_UPGRADE`(`FormatUpgrade.h`), 바이트 형식은 선언이 단계를 든다(`FormatDesc`), 스키마 결합형은 `SW_LAYOUT_SCHEMA_MIGRATION`. 버전 읽기(`SerializeReadParams::versioned`) 자체는 판이 다르면 거절한다 —
- *          부르는 쪽이 사슬로 올린 뒤 지금 판으로 읽는다. 파일 이름이 `SchemaMigrate` 로 남은 것은 옛 이름이다.
+ *          부르는 쪽이 사슬로 올린 뒤 지금 판으로 읽는다.
  */
 #pragma once
 #include "Core/Delegate/Delegate.h"
@@ -45,8 +45,11 @@ namespace sw
          */
         string _writtenName;
 
-        /** @brief 경고 · 오류에 적을 이름입니다 — 텍스트에 적힌 이름(`_writtenName`)이 먼저이고, 없으면 intern 이름(`_name`)입니다. 둘 다 없으면(바이너리의 해시뿐인 값) 빈 글입니다. */
-        const utf8* getDisplayName() const { return _writtenName.empty() ? _name.c_str() : _writtenName.c_str(); }
+        /**
+         * @brief 경고 · 오류에 적을 이름입니다. 텍스트에 적힌 이름(`_writtenName`)이 먼저이고, 없으면 intern 이름(`_name`), 둘 다 없으면(바이너리의 해시뿐인 값) `#<해시>` 입니다.
+         * @details 만드는 함수 셋이 모두 `_nameHash` 를 채운다. 경고 · 거절 오류 · 엄격 읽기가 이 한 곳으로 적는다.
+         */
+        [[nodiscard]] string getDisplayName() const;
 
         // orphan 을 만드는 곳은 아래 셋뿐이다. 세 형식의 객체 읽기는 `ObjectReadSession::appendOrphan` 으로만 목록에 넣는다(읽기 한 번의 개수 · 바이트 상한).
         /**
@@ -284,15 +287,6 @@ namespace sw
 
     /** @brief JSON/XML 루트에 기록하는 스키마 버전 키입니다. */
     inline constexpr const utf8* kSchemaVersionKey = "_schemaVersion";
-    /** @brief 요소가 PROPERTY 이름을 속성으로 가질 때의 속성 이름입니다. XML orphan 수집은 루트의 자식 요소가 이 속성으로 아는 PROPERTY 를 가리키면 orphan 으로 보지 않습니다. */
-    inline constexpr const utf8* kPropertyNameKey          = "_name";
-    inline constexpr const utf8* kXMLPropertyNameAttribute = kPropertyNameKey;
-
-    /** @brief XML 시퀀스 원소 태그입니다. 구조체 원소는 대신 타입 이름을 태그로 씁니다. */
-    inline constexpr const utf8* kXMLItemTag = "item";
-    /** @brief XML 맵 항목 태그와 키 속성입니다(`<entry key="a">`). */
-    inline constexpr const utf8* kXMLEntryTag     = "entry";
-    inline constexpr const utf8* kXMLKeyAttribute = "key";
 
     // ------------------------------------------------------------------------------
     // 3) 강제 변환: 바이너리와 텍스트 강제 변환

@@ -34,7 +34,7 @@ namespace sw
     class ReflectedDevEntrySubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "ReflectedDevEntrySubsystem";
+        SW_SUBSYSTEM_NAME( "ReflectedDevEntrySubsystem" );
 
         /** @brief 반사 함수나 필드 하나에서 지은 개발 명령 또는 감시 값 한 줄입니다. 등록 줄의 글은 이 객체가 든다(주소가 바뀌지 않게 힙에 둔다). */
         struct Entry
@@ -60,7 +60,6 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /**
          * @brief 형식 @p type 이 선언한 메서드 · 필드에서 줄을 짓습니다(기반의 것은 기반 형식의 몫이다). @p bComponent 면 대상은 오브젝트의 컴포넌트입니다.

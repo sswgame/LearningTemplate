@@ -109,6 +109,9 @@ namespace sw
         string _textKey{}; ///< 메뉴에 보일 로컬라이제이션 키(비면 `_value` 를 그대로 보입니다)
         PROPERTY()
         string _targetValue{}; ///< 전역 변수 대상에 넘길 글. 비면 선택지 순번(0 부터)입니다.
+
+        /** @brief @p listOption 에서 이름(`_value`)이 @p value 와 같은 선택지입니다(철자 그대로 견준다). 없으면 nullptr 입니다. */
+        [[nodiscard]] static const UserSettingOption* find( const vector<UserSettingOption>& listOption, string_view value );
     };
 } // namespace sw
 

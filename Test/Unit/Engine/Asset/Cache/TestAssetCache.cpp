@@ -7,7 +7,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/Cache/AssetCache.h"
-#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistration.h"
 
 #include "Framework/TestCaseRegistration.h"
 

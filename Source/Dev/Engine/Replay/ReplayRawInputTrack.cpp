@@ -252,7 +252,7 @@ namespace sw
     {
         // 버그 리포트 · 입력 맵 에셋은 바깥 입력이다. 크기를 재기 전에 통째로 읽지 않는다(`ReplayFile::kMaxFileBytes`).
         ReplayFile file;
-        if ( file.readFileFromAnyBuild( filePath ) == false )
+        if ( file.readFile( filePath, nullopt ) == false ) // 빌드 id 를 대조하지 않는다
             return false;
         const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
         if ( buildID.has_value() == false || *buildID != file.getBuildID() )

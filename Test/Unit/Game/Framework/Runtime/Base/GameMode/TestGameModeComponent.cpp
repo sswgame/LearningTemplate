@@ -116,7 +116,7 @@ SW_TEST_CASE( GameModeTest, RefusedStateLeavesTheGameAsItWas )
     saved.writeData( bytes );
     pGameMode->_roundCount = 2;
     pGameMode->_handValue  = 5;
-    SW_EXPECT_LOG( "DeferredStateRestore.SavedStateUnread" );
+    SW_EXPECT_LOG( "ComponentStateCodec.SavedStateUnreadable" );
     sw::ComponentStateCodec::restoreComponent( *pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( 1u, pGameMode->_refusedCount );
     SW_EXPECT_EQUAL( 2, pGameMode->_roundCount );

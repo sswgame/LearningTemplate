@@ -15,9 +15,9 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/SubscriptionList.h"
-#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Object/GameObject/Registry/CameraShakeChannel.h"
+#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
 namespace sw
 {
@@ -29,26 +29,28 @@ namespace sw
 
     /**
      * @class CameraRegistry
-     * @brief 등록된 카메라 목록과 선택 규칙입니다.
-     * @note 락은 `ComponentRegistry` 와 같이 가장 안쪽입니다. 목록은 공통 등록 목록(`RegistrationList`)이라 등록 순서를 지킵니다(순서를 지키며
-     *       뺍니다). 선택 규칙은 그 순서에 기대지 않습니다 — 우선순위가 같으면 컴포넌트 id 가 큰(나중에 만든) 카메라입니다.
+     * @brief 카메라 선택 규칙 · 컷 자리 · 변경 번호입니다. 카메라 목록은 씬의 타입별 레지스트리(`SW_REGISTERED_COMPONENT( CameraComponent )`)가 든다.
+     * @note 락은 `ComponentRegistry` 와 같이 가장 안쪽입니다. 목록은 등록 순서를 지키지만 선택 규칙은 그 순서에 기대지 않습니다 —
+     *       우선순위가 같으면 컴포넌트 id 가 큰(나중에 만든) 카메라입니다.
      */
     class SW_API CameraRegistry
     {
     public:
-        /** @brief 빈 레지스트리를 만듭니다. */
-        CameraRegistry() = default;
-        /** @brief 레지스트리를 비웁니다. 카메라의 수명은 GameObject 가 쥡니다. */
+        /** @brief @p components(같은 씬의 타입별 레지스트리 — 이 객체보다 오래 산다)의 카메라 칸을 보는 레지스트리를 만듭니다. */
+        explicit CameraRegistry( const ComponentRegistry& components )
+            : _components{ components }
+        {
+        }
+        /** @brief 카메라의 수명은 GameObject 가 쥡니다. */
         ~CameraRegistry() = default;
 
         CameraRegistry( const CameraRegistry& )            = delete;
         CameraRegistry& operator=( const CameraRegistry& ) = delete;
 
-        /** @brief 카메라를 등록하고 그 구독을 돌려줍니다. 붙을 때 한 번 부르고, 구독이 사라지면 빠집니다. 이미 등록됐거나 nullptr 이면 빈 구독입니다. */
-        [[nodiscard]] Subscription add( CameraComponent* pCamera );
-
-        /** @brief 등록된 카메라 목록(등록 순서)입니다. 소유하지 않습니다. 활성 판정은 부르는 쪽이 합니다. */
-        const vector<CameraComponent*>& getAll() const { return _registeredCamera.getItems(); }
+        /** @brief 등록된 카메라 목록(등록 순서)입니다. 소유하지 않습니다. 활성 판정은 부르는 쪽이 합니다. 등록 · 해제가 일어나면 버립니다. */
+        ComponentRegistry::View<CameraComponent> getAll() const;
+        /** @brief 카메라 @p pCamera 가 씬에서 빠졌습니다(`CameraComponent::onUnregister`). 번호를 올리고, 그 카메라를 쥔 컷 자리를 비웁니다. 주소로만 찾고 역참조하지 않는다. */
+        void recordCameraRemoved( const CameraComponent* pCamera );
         /**
          * @brief 등록 · 해제 · 선택 · 맞춤 입력(역할 · 우선순위 · 출력 대상 · 시야각) 변경 때마다 오르는 변경 일련번호입니다(`GameObjectManager::getUpdateCount` 과 같은 방식). 읽는 쪽이 마지막 값과 비교해 카메라 집합이 바뀌었는지 압니다.
          * @details 한 프레임에 하나가 빠지고 다른 하나가 들어오는 교체도 번호가 올라 수 비교가 놓치는 경우를 잡습니다. 오름은 락 안에서, 읽기는 락 없이(어느 스레드든) 합니다. 넘치면 돌아갑니다.
@@ -116,13 +118,11 @@ namespace sw
 
         /** @brief 컷 자리 @p id 의 구독이 풀렸습니다. */
         void releaseCutClaim( uint64 id );
-        /** @brief 카메라 등록 구독이 풀렸습니다. 순서를 지키며 빼고 컷 카메라였으면 풉니다. 주소로만 찾고 역참조하지 않는다. */
-        void releaseCamera( CameraComponent* pCamera );
 
     private:
-        /** @brief 등록된 카메라입니다(등록 순서). 소유하지 않습니다. 카메라는 뷰마다 하나(화면 분할 · CCTV · 미리보기)라 많아야 수십 개이므로 선형 등록 목록으로 충분합니다. */
-        RegistrationList<CameraComponent> _registeredCamera{ "CameraRegistry.Camera", SW_DELEGATE_METHOD( RegistrationList<CameraComponent>::ReleaseFunction, &CameraRegistry::releaseCamera, this ) };
-        /** @brief 목록을 지킵니다. 등록/해제는 드물고(비동기 씬 로드는 워커에서 등록합니다), 조회는 게임 스레드입니다. */
+        /** @brief 같은 씬의 타입별 레지스트리입니다(카메라 목록의 주인). */
+        const ComponentRegistry& _components;
+        /** @brief 컷 자리를 지킵니다. 쥐고 놓기는 드물고(비동기 씬 로드는 워커에서 카메라를 등록합니다), 조회는 게임 스레드입니다. */
         mutable mutex                  _mutex;
         mutable atomic<uint32>         _registrySerial{ 0 };                                                                                                   ///< 등록 · 해제 때마다 오릅니다(`getRegistrySerial`). mutable: 바뀜 알림은 읽기 전용 레지스트리에서도 올린다(원자)
         vector<CutClaim> _listCutClaim SW_GUARDED_BY( _mutex );                                                                                                ///< 컷 자리(쥔 순서 — 뒤가 이긴다, `setCutCamera`)

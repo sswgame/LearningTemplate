@@ -30,7 +30,7 @@ namespace sw
             /** @brief `<X tag="A.B"/>` 자식들을 컨테이너에 추가합니다. 태그 속성이 비어 있는 노드는 건너뜁니다. */
             static void readTagChildren( const XMLNode& parent, const utf8* pChildName, TagContainer& outTags, ValidationContext& context )
             {
-                for ( XMLNode child = parent.findChild( pChildName ); child; child = child.findNextSibling( pChildName ) )
+                for ( const XMLNode child : parent.children( pChildName ) )
                 {
                     auto [params, bParamsRead] = XMLFields::readProperties<AbilityTagParams>( child, context );
                     if ( bParamsRead == false || params._tag.empty() )
@@ -55,7 +55,7 @@ namespace sw
                 readTagChildren( node, "RemoveEffectsWithTag", outDef._removeEffectsWithTags, context );
                 readTagChildren( node, "Cue", outDef._cueTags, context );
                 readTagChildren( node, "OngoingRequiredTag", outDef._ongoingRequiredTags, context );
-                for ( XMLNode grantNode = node.findChild( "GrantAbility" ); grantNode; grantNode = grantNode.findNextSibling( "GrantAbility" ) )
+                for ( const XMLNode grantNode : node.children( "GrantAbility" ) )
                 {
                     auto [grant, bGrantRead] = XMLFields::readProperties<AbilityIDParams>( grantNode, context );
                     if ( bGrantRead == false )
@@ -371,7 +371,7 @@ namespace sw
         if ( bDurationWithoutLength )
             context.addWarning( "AbilityCatalog.EffectHasDurationButSeconds", "effect '%#' is HasDuration but 'seconds' is not positive - it expires on the next update", pID );
 
-        for ( XMLNode modifierNode = node.findChild( "Modifier" ); modifierNode; modifierNode = modifierNode.findNextSibling( "Modifier" ) )
+        for ( const XMLNode modifierNode : node.children( "Modifier" ) )
         {
             AbilityEffectModifier modifier;
             if ( AbilityCatalogInternal::readModifier( modifierNode, pID, context, modifier ) == false )
@@ -379,7 +379,7 @@ namespace sw
             outDef._listModifier.push_back( modifier );
         }
 
-        for ( XMLNode executionNode = node.findChild( "Execution" ); executionNode; executionNode = executionNode.findNextSibling( "Execution" ) )
+        for ( const XMLNode executionNode : node.children( "Execution" ) )
         {
             const hashed_string className( executionNode.getAttributeText( "class" ) ); // 인자는 실행 클래스가 읽는다(클래스 이름 필수)
             if ( className.empty() )
@@ -484,7 +484,7 @@ namespace sw
         AbilityCatalogInternal::readTagChildren( node, "TriggerTag", outDef._triggerEventTags, context );
         AbilityCatalogInternal::readTagChildren( node, "OwnedTagTrigger", outDef._ownedTagTriggerTags, context );
 
-        for ( XMLNode paramNode = node.findChild( "Param" ); paramNode; paramNode = paramNode.findNextSibling( "Param" ) )
+        for ( const XMLNode paramNode : node.children( "Param" ) )
         {
             auto [param, bParamRead] = XMLFields::readProperties<AbilityParamEntryParams>( paramNode, context );
             if ( bParamRead == false )
@@ -522,7 +522,7 @@ namespace sw
         const utf8* const pID = head._id.c_str();
         outDef._id            = head._id;
 
-        for ( XMLNode setNode = node.findChild( "AttributeSet" ); setNode; setNode = setNode.findNextSibling( "AttributeSet" ) )
+        for ( const XMLNode setNode : node.children( "AttributeSet" ) )
         {
             AbilitySetAttributeSetEntry setEntry;
             auto [setProperties, bSetRead] = XMLFields::readProperties<AbilityClassParams>( setNode, context );
@@ -533,7 +533,7 @@ namespace sw
                 return false;
             }
 
-            for ( XMLNode attributeNode = setNode.findChild( "Attribute" ); attributeNode; attributeNode = attributeNode.findNextSibling( "Attribute" ) )
+            for ( const XMLNode attributeNode : setNode.children( "Attribute" ) )
             {
                 // 범위는 적은 쪽만 막는다 — 적지 않은 쪽은 빈 값이라 "제한 없음" 이다.
                 auto [attributeEntry, bAttributeEntryRead] = XMLFields::readProperties<AbilitySetAttributeEntry>( attributeNode, context );
@@ -555,7 +555,7 @@ namespace sw
             outDef._listAttributeSet.push_back( std::move( setEntry ) );
         }
 
-        for ( XMLNode abilityNode = node.findChild( "Ability" ); abilityNode; abilityNode = abilityNode.findNextSibling( "Ability" ) )
+        for ( const XMLNode abilityNode : node.children( "Ability" ) )
         {
             auto [abilityEntry, bAbilityEntryRead] = XMLFields::readProperties<AbilitySetAbilityEntry>( abilityNode, context ); // id 필수 · 레벨 >= 1 · 입력 >= -1
             if ( bAbilityEntryRead == false )
@@ -566,7 +566,7 @@ namespace sw
             outDef._listAbility.push_back( abilityEntry );
         }
 
-        for ( XMLNode effectNode = node.findChild( "Effect" ); effectNode; effectNode = effectNode.findNextSibling( "Effect" ) )
+        for ( const XMLNode effectNode : node.children( "Effect" ) )
         {
             auto [effectEntry, bEffectEntryRead] = XMLFields::readProperties<AbilitySetEffectEntry>( effectNode, context ); // id 필수 · 레벨 >= 1
             if ( bEffectEntryRead == false )

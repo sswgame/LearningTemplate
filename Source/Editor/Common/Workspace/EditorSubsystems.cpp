@@ -38,14 +38,13 @@ namespace sw::editor
     class EditorFocusSubsystem final : public EditorSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "EditorFocusSubsystem";
+        SW_SUBSYSTEM_NAME( "EditorFocusSubsystem" );
 
         string                            _focusedPanelID;               ///< 앞 포커스 패널의 등록 id(Ctrl+Z 를 그 패널의 지금 스택으로 보낸다). 비면 메인 스택
         EditorSelectionSubsystem*         _pFocusedSelection{ nullptr }; ///< 겨누는 미리보기 선택(목록에 오른 것만 — 그 구독이 풀리면 비운다). nullptr 이면 메인 선택
         vector<EditorSelectionSubsystem*> _listPreviewSelection;         ///< 미리보기 씬에 묶인 선택(빌림 — 구독이 사는 동안만 오른다)
         /** @brief 미리보기 선택의 등록을 구독으로 내준다. 구독이 풀리면 `releasePreviewSelection` 이 목록 · 대상에서 뺀다. 소멸이 남은 구독을 무효로 만든다. */
         SubscriptionList<EditorSelectionSubsystem*> _previewSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<EditorSelectionSubsystem*>::ReleaseFunction, &EditorFocusSubsystem::releasePreviewSelection, this ) };
-        const utf8*                                 getSubsystemName() const override { return kSubsystemName; }
         /** @brief 겨누는 대상을 메인으로 돌립니다. 미리보기 선택 목록은 그 창의 구독이 풀릴 때 빠진다. */
         void resetToFreshEditor() override
         {

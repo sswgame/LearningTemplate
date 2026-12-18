@@ -166,7 +166,7 @@ namespace
             void traverse( const XMLNode& node, string_view parentName, size_t parentOffset, size_t grandParentOffset, bool bEntry, bool bRoot ) const
             {
                 visit( node, parentName, parentOffset, grandParentOffset, bEntry );
-                for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : node.children() )
                 {
                     if ( StringUtil::isNullOrEmpty( child.getName() ) )
                         continue;
@@ -226,7 +226,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
             XMLDocument doc;
             SW_REQUIRE_TRUE( FileUtil::readTextFile( normalized, text ).has_value() );
             SW_REQUIRE_TRUE( doc.parse( text, normalized.str() ) );
-            for ( XMLNode entry = doc.getRoot().findChild( rule._entryElement.c_str() ); entry.isValid(); entry = entry.findNextSibling( rule._entryElement.c_str() ) )
+            for ( const XMLNode entry : doc.getRoot().children( rule._entryElement.c_str() ) )
             {
                 const string_view id = entry.getAttributeText( rule._idAttribute.c_str() );
                 if ( id.empty() == false )
@@ -288,7 +288,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
             continue;
         string      text;
         XMLDocument doc;
-        const bool  bDocumentRead = FileUtil::readTextFile( normalized, text ).has_value() && doc.parse( text, normalized.str() ) && doc.getRoot().isValid();
+        const bool  bDocumentRead = FileUtil::readTextFile( normalized, text ).has_value() && doc.parse( text, normalized.str() );
         if ( bDocumentRead == false )
             continue; // 읽지 못하는 글은 런타임 검증의 몫이다
         scan._relativePath = string( relativePath );

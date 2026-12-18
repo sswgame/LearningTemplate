@@ -18,7 +18,7 @@
  * [상태 보존 — 스트리밍 셀과 같다(설계 "스트리밍 셀 경계 정합 · 저장")]
  * 레이어를 꺼 묶음을 내릴 때 오브젝트의 지금 상태를 떠 두고(`Scene::captureCellNodes` — 목적 `Snapshot`, 런타임 칸까지) 다시 켜면 그 상태로 짓는다(`_listHeldNode`).
  * 세이브 복원이 매니저를 비우면(`onSceneCleared`) 묶음 · 켜진 레이어를 지키고 지은 표시만 지운다 — 다음 갱신이 다시 짓는다. 세이브 봉투는 묶음 오브젝트를 씬 섹션에서 빼고(`isGroupObject`)
- * 켜진 레이어와 묶음마다의 상태를 씬 몫에 싣는다(`writeSaveState` · `readSaveState` · `applySaveState`).
+ * 켜진 레이어와 묶음마다의 상태를 씬 몫에 싣는다(`captureSaveState` · `readSaveState` · `applySaveState`).
  *
  * [저장]
  * 짓지 않은 묶음의 씬 오브젝트는 문서 그대로 저장에 다시 쓴다(`Scene::serializeToDocument`, `_listNode` — 떠 둔 상태는 스냅숏이라 저작 파일에 쓰지 않는다). 그래서 레이어를 끈 채 열고 저장해도 그 씬 오브젝트를 잃지 않는다.
@@ -35,6 +35,7 @@
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Scene/SceneDataLayerState.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Scene/SceneObjectGroupTable.h"
 #include "Engine/Scene/SceneSettings.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -52,10 +53,9 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 레이어 상태는 씬 스냅숏이 싣는다.
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "SceneDataLayers";
+        SW_SUBSYSTEM_NAME( "SceneDataLayers" );
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        const utf8*                              getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 레이어 집합이 같은 씬 오브젝트 묶음입니다(값 형식은 `SceneDataLayerTypes.h` — 씬이 값으로 든다). */
         using Group = SceneDataLayerGroup;
@@ -131,15 +131,16 @@ namespace sw
 
             SW_DECLARE_STATE_IO();
         };
-        /** @brief 켜진 레이어와 묶음마다의 상태(지어 있으면 지금 떠서, 내려가 있으면 떠 둔 것)를 @p outBytes 에 씁니다(비우고 채운다). 씬을 받지 않았으면 빈 목록입니다. */
-        void writeSaveState( vector<uint8>& outBytes ) const;
-        /** @brief `writeSaveState` 가 쓸 값을 @p outState 에 채웁니다(바이트 없이 — 세이브 봉투의 씬 몫이 제 선언 안에서 쓴다). */
+        /**
+         * @brief 켜진 레이어와 묶음마다의 상태(지어 있으면 지금 떠서, 내려가 있으면 떠 둔 것)를 @p outState 에 채웁니다(비우고 채운다). 씬을 받지 않았으면 빈 목록입니다.
+         * @details 바이트로는 세이브 봉투의 씬 몫이 제 선언 안에서 쓴다(`StateIO`).
+         */
         void captureSaveState( SaveState& outState ) const;
-        /** @brief `writeSaveState` 의 짝입니다(검증 — 씬을 건드리지 않는다). 잘렸으면 오류를 남기고 false 입니다. */
+        /** @brief `SaveState` 를 쓴 바이트를 풉니다(검증 — 씬을 건드리지 않는다). 잘렸으면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool readSaveState( const uint8* pData, size_t size, SaveState& outState );
         /** @brief 세이브의 켜진 레이어 · 묶음 상태를 얹습니다(매니저를 비운 뒤). 다음 갱신이 켜진 묶음을 그 상태로 짓습니다. 문서에 없는 묶음 · 선언하지 않은 레이어는 오류를 남기고 건너뜁니다. */
         void applySaveState( SaveState state );
-        /** @brief 오브젝트(또는 그 조상)가 지은 묶음에 들어 있으면 true 입니다 — 세이브의 씬 섹션이 빼는 오브젝트입니다(묶음 몫은 `writeSaveState` 가 싣는다). */
+        /** @brief 오브젝트(또는 그 조상)가 지은 묶음에 들어 있으면 true 입니다 — 세이브의 씬 섹션이 빼는 오브젝트입니다(묶음 몫은 `captureSaveState` 가 싣는다). */
         bool isGroupObject( uint64 objectID ) const;
         /** @brief 오브젝트 자신이 이 서비스의 목록에 들어 있으면 true 입니다(조상은 보지 않는다) — 조상이 다른 묶음에 든 오브젝트를 두 번 뜨지 않게 가린다(`Scene::collectCellGroup`). */
         bool isListedObject( uint64 objectID ) const;
@@ -154,7 +155,7 @@ namespace sw
     private:
         /** @brief 바라는 상태와 다른 묶음을 내리고 짓습니다. 큰 집합을 먼저 내리고 작은 집합을 먼저 짓습니다. */
         void applyGroups();
-        /** @brief 묶음 오브젝트 표(`_mapObjectGroup`)를 묶음의 id 목록으로 다시 만듭니다. */
+        /** @brief 묶음 오브젝트 표(`_objectGroups`)를 묶음의 id 목록으로 다시 만듭니다. */
         void rebuildObjectGroupMap();
         /** @brief 켜진 레이어 집합을 바꾼 뒤 부릅니다. 번호(`getActiveSerial`)를 올리고 에셋 태그 `layer` 축으로 넣습니다. 에셋의 `<_when _if="layer.Winter">` 가 읽고, 그 태그에 기댄 에셋은 다음 프레임에 다시 읽힌다. */
         void publishActiveLayers();
@@ -164,9 +165,9 @@ namespace sw
         SceneSettings                 _settings;
         vector<Group>                 _listGroup;
         unordered_set<string>         _uniqueActiveLayer;
-        unordered_map<uint64, uint32> _mapObjectGroup; ///< 지은 묶음 오브젝트 id → 묶음 번호(`isGroupObject`)
-        Subscription                  _layerTags;      ///< 켜진 레이어를 에셋 태그 `layer` 축에 더한 몫(`publishActiveLayers`)
-        uint64                        _activeSerial;   ///< `getActiveSerial`
-        uint8                         _bDirty : 1;     ///< 켜고 끄기가 있었다 — 다음 갱신이 처리한다
+        SceneObjectGroupTable<uint32> _objectGroups; ///< 지은 묶음 오브젝트 id → 묶음 번호(`isGroupObject`)
+        Subscription                  _layerTags;    ///< 켜진 레이어를 에셋 태그 `layer` 축에 더한 몫(`publishActiveLayers`)
+        uint64                        _activeSerial; ///< `getActiveSerial`
+        uint8                         _bDirty : 1;   ///< 켜고 끄기가 있었다 — 다음 갱신이 처리한다
     };
 } // namespace sw

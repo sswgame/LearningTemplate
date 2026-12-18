@@ -533,7 +533,7 @@ namespace sw
                 if ( schema._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
                 // 원소 이름이 매개변수 종류라 표로 두지 않는다. 열거에 종류를 더하면 읽기가 따라온다.
-                for ( XMLNode paramNode = node.findChild(); paramNode; paramNode = paramNode.findNextSibling() )
+                for ( const XMLNode paramNode : node.children() )
                 {
                     if ( paramNode.isNamed( "Migration" ) )
                     {

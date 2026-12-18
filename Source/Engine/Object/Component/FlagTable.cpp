@@ -8,6 +8,7 @@
 #include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Object/Component/DeclarationTableSubsystem.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -35,7 +36,7 @@ namespace sw
 
     bool FlagTable::readRoot( const XMLNode& root, ValidationContext& context )
     {
-        for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             if ( child.isNamed( "Flag" ) == false )
             {
@@ -74,5 +75,5 @@ namespace sw
     }
 
     /** @brief 플래그 표 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( FlagTable, AssetTypeDef::makePackData( "flags", AssetTypeLoader::of<FlagTable>() ) );
+    SW_ASSET_TYPE( FlagTable, AssetTypeDef::makePackData( DeclarationTableSubsystem::kFlagTableFile._pKind, AssetTypeLoader::of<FlagTable>() ) );
 } // namespace sw

@@ -13,6 +13,7 @@
 #include "Core/CoreFwd.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/EngineFwd.h"
 
@@ -35,6 +36,9 @@ namespace sw
         Array,
         Object,
     };
+
+    /** @brief `JSONValue::read` · `readMember` 가 받는 값 형식 목록입니다. 형식 판정(`kIsReadableValue`) · extern 선언 · 명시적 인스턴스화가 이 한 목록을 펼친다. */
+#define SW_JSON_READABLE_VALUE_LIST( X ) X( int32 ) X( uint32 ) X( int64 ) X( uint64 ) X( float32 ) X( float64 ) X( bool ) X( string )
 
     /**
      * @class JSONValue
@@ -101,7 +105,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] optional<T> read() const
         {
-            static_assert( kIsReadableValue<T>, "JSONValue::read: int32 / uint32 / int64 / uint64 / float32 / float64 / bool / string only" );
+            static_assert( kIsReadableValue<T>, "JSONValue::read 는 SW_JSON_READABLE_VALUE_LIST 의 형식만 읽는다" );
             T value{};
             return readNode( string_view{}, value ) == ReadResult::Read ? optional<T>{ value } : nullopt;
         }
@@ -122,17 +126,6 @@ namespace sw
         [[nodiscard]] bool matchesKey( string_view written, string_view key ) const;
         /** @brief 객체에 키가 있으면 true 입니다. */
         bool has( string_view key ) const;
-        /**
-         * @brief 이 객체 안의 이름 붙은 배열을 돌며 객체 원소만 넘겨줍니다.
-         * @param pArrayName 배열 멤버 이름("nodes", "links" 등). 없거나 배열이 아니면 아무것도 하지 않습니다.
-         * @param visit `(const JSONValue& element, size_t index)` 를 받는 호출 가능 객체입니다.
-         * @details 손으로 읽는 JSON 에셋이 함께 쓴다. 배열을 얻고, 배열인지 묻고, 개수를 세고, 원소가 객체가 아니면
-         *          건너뛰는 일을 한 곳에 모았다. `isObject` 검사를 빠뜨리면 망가진 파일 하나로 그 에셋이 통째로 깨지므로, 검사를
-         *          여기 한 번만 둔다.
-         * @note 인덱스를 함께 넘기는 이유는 id 가 없는 원소에 순번을 기본값으로 쓰는 에셋이 있기 때문입니다.
-         */
-        template <typename VisitFn>
-        void forEachObjectInArray( const utf8* pArrayName, VisitFn&& visit ) const;
         /**
          * @brief 점으로 이은 경로(`response.params.status`)의 값을 글로 읽습니다. 글이나 수면 그 글이고, 경로가 끊기거나 다른 형식이면 false 이고 @p outText 는 그대로입니다.
          * @details 외부 공급자 응답(로그인 프로필 · 영수증)이 경로를 설정으로 받는다 — 공급자마다 같은 걸음을 손으로 적었다.
@@ -155,12 +148,12 @@ namespace sw
          * @brief 객체 멤버 @p key 를 타입 T 로 읽어 @p inoutValue 에 넣습니다. 읽지 못하면 @p inoutValue 는 그대로입니다.
          * @details 없으면(또는 null) @p requirement 가 정한다. `Optional` 은 true(기본값은 부르는 쪽이 넣어 둔 값이고 폴백 인자를 받지 않는다),
          *          `Required` 는 키와 함께 `JSON.MissingRequired` 오류와 false 다. 타입이 다르면(정수 칸의 실수 · 범위 밖 포함) 오류와 false 다.
-         *          XML 의 `XMLReadUtil::readAttribute` 와 같은 규칙이다. T 는 int32 · uint32 · int64 · uint64 · float32 · float64 · bool · string 입니다(길이는 단위를 받는 판).
+         *          XML 의 `XMLReadUtil::readAttribute` 와 같은 규칙이다. T 는 `SW_JSON_READABLE_VALUE_LIST` 의 형식입니다(길이는 단위를 받는 판).
          */
         template <typename T>
         [[nodiscard]] bool readMember( string_view key, Requirement requirement, T& inoutValue ) const
         {
-            static_assert( kIsReadableValue<T>, "JSONValue::readMember: int32 / uint32 / int64 / uint64 / float32 / float64 / bool / string only (a Duration takes its unit)" );
+            static_assert( kIsReadableValue<T>, "JSONValue::readMember 는 SW_JSON_READABLE_VALUE_LIST 의 형식만 읽는다(길이는 단위를 받는 판)" );
             T                value{};
             const ReadResult read = parseMember( key, value );
             if ( read == ReadResult::Read )
@@ -194,8 +187,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 2) 쓰기: 문서는 호출자가 소유한다
         // ------------------------------------------------------------------------------
-        /** @brief null 로 만듭니다. */
-        void setNull() const;
         /** @brief 불리언으로 만듭니다. */
         void setBool( bool value ) const;
         /** @brief 정수로 만듭니다. */
@@ -223,8 +214,9 @@ namespace sw
         friend class JSONDocument;
         /** @brief `read` 가 받는 값 형식입니다. 몸통은 JSONDocument.cpp 에 있고 이 형식마다 명시적으로 인스턴스화한다(헤더 끝 `extern template`). */
         template <typename T>
-        static constexpr bool kIsReadableValue = std::is_same_v<T, int32> || std::is_same_v<T, uint32> || std::is_same_v<T, int64> || std::is_same_v<T, uint64> ||
-                                                 std::is_same_v<T, float32> || std::is_same_v<T, float64> || std::is_same_v<T, bool> || std::is_same_v<T, string>;
+#define SW_JSON_IS_READABLE_VALUE( Type ) std::is_same_v<T, Type> ||
+        static constexpr bool kIsReadableValue = SW_JSON_READABLE_VALUE_LIST( SW_JSON_IS_READABLE_VALUE ) false;
+#undef SW_JSON_IS_READABLE_VALUE
         /** @brief 멤버 @p key 를 @p outValue 형식으로 읽습니다. */
         template <typename T>
         ReadResult parseMember( string_view key, T& outValue ) const;
@@ -244,42 +236,15 @@ namespace sw
     };
 
     // `JSONValue::kIsReadableValue` 형식마다 JSONDocument.cpp 가 인스턴스화한다. 다른 모듈은 인라인 `read` · `readMember` 를 거쳐 DLL 너머의 이것을 부른다.
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<int32>( string_view, int32& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<uint32>( string_view, uint32& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<int64>( string_view, int64& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<uint64>( string_view, uint64& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<float32>( string_view, float32& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<float64>( string_view, float64& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<bool>( string_view, bool& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<string>( string_view, string& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<int32>( string_view, int32& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<uint32>( string_view, uint32& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<int64>( string_view, int64& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<uint64>( string_view, uint64& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<float32>( string_view, float32& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<float64>( string_view, float64& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<bool>( string_view, bool& ) const;
-    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<string>( string_view, string& ) const;
+#define SW_JSON_EXTERN_READ( Type )                                                                          \
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<Type>( string_view, Type& ) const; \
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<Type>( string_view, Type& ) const;
+    SW_JSON_READABLE_VALUE_LIST( SW_JSON_EXTERN_READ )
+#undef SW_JSON_EXTERN_READ
 } // namespace sw
 
 namespace sw
 {
-    template <typename VisitFn>
-    void JSONValue::forEachObjectInArray( const utf8* pArrayName, VisitFn&& visit ) const
-    {
-        const JSONValue arrayValue = get( pArrayName );
-        if ( arrayValue.isArray() == false )
-            return;
-
-        const size_t count = arrayValue.size();
-        for ( size_t index = 0; index < count; ++index )
-        {
-            const JSONValue element = arrayValue.at( index );
-            if ( element.isObject() )
-                visit( element, index );
-        }
-    }
-
     /**
      * @class JSONDocument
      * @brief JSON 트리입니다. TypeInfo 없이 손으로 읽을 때 씁니다.
@@ -368,14 +333,24 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief JSON 문자열 값의 이스케이프를 해제합니다(주변 따옴표는 제외합니다). */
         static string unescapeString( string_view value );
-        /**
-         * @brief 최상위 객체에서 필드를 문자열로 추출합니다.
-         * @details 문자열이면 내용을, 그 밖의 스칼라는 dump 한 값을 반환합니다. 객체나 배열이면 빈 문자열입니다.
-         */
-        static string extractStringField( string_view json, string_view fieldName );
 
     private:
         struct Impl;
+        /** @brief 트리를 돌려줍니다. 이동으로 비었으면 새로 만든다. */
+        Impl& ensureImpl();
+        /** @brief `parse` · `tryParse` 의 본문입니다. @p bReport 가 false 면 실패 까닭을 적지도 로그로 남기지도 않는다. */
+        [[nodiscard]] bool parseText( string_view jsonText, string_view sourceName, bool bReport );
+        /** @brief 실패 까닭을 서식 @p pFormat 으로 적고 false 를 돌려줍니다. 실패 자리마다 `return setError( … );` 한 줄이다(`XMLDocument::setError` 와 같은 꼴). */
+        template <typename... Args>
+        [[nodiscard]] bool setError( const utf8* pFormat, const Args&... args )
+        {
+            StringBuilder<constant::buffer::kMax1024> message;
+            message.appendFormat( pFormat, args... );
+            _lastError = string( message.view() );
+            return false;
+        }
+
+    private:
         unique_ptr<Impl> _impl;
         string           _lastError;                       /**< 마지막 parse 나 load 의 실패 이유(`getLastError`) */
         TextCase         _keyCase{ TextCase::IgnoreCase }; /**< 키 규칙(`JSONDocument( TextCase )`). `clear` 해도 그대로다 */

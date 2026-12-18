@@ -11,9 +11,4 @@
 #include "Core/String/formatString.h"
 #include "Core/Time/IClock.h"
 
-// `Engine/Base/EngineMinimal.h` 와 같은 묶음을 직접 담는다. 그 헤더가 Base 를 include 하므로, 여기서 그것을 include 하면 층 0 안에서 순환이 생긴다.
-#include "Core/CoreMinimal.h"
-
-#include "Engine/Base/EngineConstants.h"
-
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Engine/Base/EngineMinimal.h"

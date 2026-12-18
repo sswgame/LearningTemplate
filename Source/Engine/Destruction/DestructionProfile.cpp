@@ -88,7 +88,7 @@ namespace sw
         uint8 bImpactSeen  = SW_FALSE;
         uint8 bDebrisSeen  = SW_FALSE;
         uint8 bNetworkSeen = SW_FALSE;
-        for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             if ( child.isNamed( "Strain" ) )
             {

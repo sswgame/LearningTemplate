@@ -1,7 +1,7 @@
 /**
  * @file EditorScratchDomain.h
  * @brief 에디터 테스트가 케이스 폴더를 콘텐츠 도메인으로 붙이는 픽스처입니다.
- * @details 엔진 쪽 픽스처(`ScopedScratchDomain`)는 `EngineServices.h` 를 봐 에디터가 include 하지 못한다 — 에디터 창구(`editor::getSubsystem`)를 쓴다.
+ * @details 엔진 쪽 픽스처(`ScopedScratchDomain`)는 `EngineSubsystems.h` 를 봐 에디터가 include 하지 못한다 — 에디터 창구(`editor::getSubsystem`)를 쓴다.
  */
 #pragma once
 #include "Core/Container/string.h"

@@ -158,7 +158,7 @@ namespace sw
                                                              const XMLSourceText& source )
     {
         XMLElementReadResult result = validateNames( parent, context, arrElement, source );
-        for ( XMLNode node = parent.findChild(); node; node = node.findNextSibling() )
+        for ( const XMLNode node : parent.children() )
         {
             for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )
             {
@@ -210,7 +210,7 @@ namespace sw
                                                               const XMLSourceText& source )
     {
         XMLElementReadResult result{ 0, 0 };
-        for ( XMLNode node = parent.findChild(); node; node = node.findNextSibling() )
+        for ( const XMLNode node : parent.children() )
         {
             bool bKnown = false;
             for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )

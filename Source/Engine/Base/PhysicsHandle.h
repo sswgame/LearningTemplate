@@ -50,46 +50,13 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 바디 핸들의 태그입니다. */
-    struct PhysicsBodyTag
-    {
-    };
-} // namespace sw
+    // 태그는 형식을 가르는 이름일 뿐이라 정의하지 않는다(앞 선언만으로 `PhysicsHandle<Tag>` 가 서로 다른 형식이 된다).
+    struct PhysicsBodyTag;      ///< 바디
+    struct PhysicsJointTag;     ///< 관절
+    struct PhysicsCharacterTag; ///< 캐릭터 컨트롤러
+    struct PhysicsVehicleTag;   ///< 바퀴 차(차체 바디에 붙은 탈것 구속)
+    struct PhysicsShapeTag;     ///< 미리 만들어 두고 여러 바디가 나눠 쓰는 셰이프
 
-namespace sw
-{
-    /** @brief 관절 핸들의 태그입니다. */
-    struct PhysicsJointTag
-    {
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 캐릭터 컨트롤러 핸들의 태그입니다. */
-    struct PhysicsCharacterTag
-    {
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 바퀴 차(차체 바디에 붙은 탈것 구속) 핸들의 태그입니다. */
-    struct PhysicsVehicleTag
-    {
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 미리 만들어 두고 여러 바디가 나눠 쓰는 셰이프의 핸들 태그입니다. */
-    struct PhysicsShapeTag
-    {
-    };
-} // namespace sw
-
-namespace sw
-{
     using PhysicsBodyHandle      = PhysicsHandle<PhysicsBodyTag>;
     using PhysicsJointHandle     = PhysicsHandle<PhysicsJointTag>;
     using PhysicsCharacterHandle = PhysicsHandle<PhysicsCharacterTag>;

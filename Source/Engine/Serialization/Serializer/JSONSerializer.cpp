@@ -114,7 +114,7 @@ namespace sw
                                                      const ValueSerializer::ValueCodecs& codecs, const SerializeContext& context )
             {
                 StringBuilder<constant::buffer::kMax8192> text;
-                ValueSerializer::valueToText( text, value, typeName, pBinding, context );
+                ValueSerializer::valueToText( text, value, typeName, context, pBinding );
 
                 // 묶음 없이 이름으로 찾은 길은 내장형 자리를 모른다(`findValueCodecs`). 그때만 정규 이름으로 찾는다.
                 const ReflectBuiltinIndex builtinIndex = codecs._builtinIndex != ReflectBuiltinIndex::kNone ? codecs._builtinIndex : ReflectBuiltinInfo::findBuiltinIndex( codecs.getHandlerName() );
@@ -185,7 +185,7 @@ namespace sw
                 void beginMapEntry( const ValueAddress key, const hashed_string& keyTypeName ) override
                 {
                     StringBuilder<constant::buffer::kMax8192> keyText;
-                    ValueSerializer::valueToText( keyText, key, keyTypeName, _shape.findBinding( keyTypeName ), _context );
+                    ValueSerializer::valueToText( keyText, key, keyTypeName, _context, _shape.findBinding( keyTypeName ) );
                     const JSONValue entry = _listSlot.back().set( keyText.view() );
                     _listSlot.push_back( entry );
                 }
@@ -332,9 +332,8 @@ namespace sw
                     const vector<string> listKey = element.getMemberNames();
                     if ( listKey.size() != 1 )
                         return rejectElement( element );
-                    const hashed_string typeName = hashed_string::findInterned( listKey[0] );
-                    const TypeInfo*     pType    = typeName.empty() ? nullptr : engine::getSubsystem<TypeRegistry>().findType( typeName );
-                    void*               pObject  = ( pType != nullptr ) ? _context.createOwnedPointer( typeName ) : nullptr;
+                    const TypeInfo* pType   = nullptr;
+                    void* const     pObject = _context.createOwnedPointer( listKey[0], pType );
                     if ( pObject == nullptr )
                     {
                         // 모르는(만들 수 없는) 타입이다 — 원문을 맡긴다(다음 저장이 그대로 다시 쓴다). 맡을 곳이 없으면 건너뛴다.
@@ -395,12 +394,6 @@ namespace sw
                 NestedContainerInfo        _shape; ///< 맨 바깥 단계의 원소 · 키 묶음(`findBinding`)
             };
 
-            /** @brief 값 하나를 읽었는지(`bool`)를 필드 결과로 바꿉니다. 값 하나의 실패는 그 필드의 실패입니다 — 객체째 실패는 구조체 읽기만 압니다. */
-            static FieldReadResult makeFieldResult( const bool bRead )
-            {
-                return bRead ? FieldReadResult::Read : FieldReadResult::FieldFailed;
-            }
-
             /** @brief @p source 를 @p typeName 값 하나로 읽습니다. 구조체이면 그 객체의 결과(금지된 필드면 ObjectRejected)를 그대로 돌려줍니다. */
             [[nodiscard]] static FieldReadResult readJSONValue( const MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, const JSONValue& source,
                                                                 const SerializeContext& context )
@@ -411,16 +404,16 @@ namespace sw
                 // 비밀 칸(설정 파일의 개발 계정 비밀번호)은 문서의 글을 지우는 형식으로 바로 옮긴다.
                 const optional<bool> secretRead = source.readSecretField( typeName, pValuePointer );
                 if ( secretRead.has_value() )
-                    return makeFieldResult( *secretRead );
+                    return ContainerVisitor::makeFieldResult( *secretRead );
 
                 const ValueSerializer::ValueCodecs  codecs      = ValueSerializer::findValueCodecs( typeName, pBinding, context );
                 const SerializeContext::TextReadFn* pTextReader = codecs.findTextReader( context );
                 if ( pTextReader != nullptr )
                 {
                     if ( source.isString() )
-                        return makeFieldResult( ( *pTextReader )( pValuePointer, source.asString() ) );
+                        return ContainerVisitor::makeFieldResult( ( *pTextReader )( pValuePointer, source.asString() ) );
                     const expected<string> text = source.dump();
-                    return makeFieldResult( text.has_value() && ( *pTextReader )( pValuePointer, *text ) );
+                    return ContainerVisitor::makeFieldResult( text.has_value() && ( *pTextReader )( pValuePointer, *text ) );
                 }
 
                 const EnumInfo* pEnumInfo = codecs.findEnum( context );
@@ -446,13 +439,13 @@ namespace sw
                     if ( source.isObject() )
                         return JSONSerializer::readObject( source, pValuePointer, *pStructInfo, nullptr, nullptr, context );
                     const expected<string> text = source.dump();
-                    return makeFieldResult( text.has_value() && JSONSerializer::deserialize( pValuePointer, *pStructInfo, *text, {}, context ).isRead() );
+                    return ContainerVisitor::makeFieldResult( text.has_value() && JSONSerializer::deserialize( pValuePointer, *pStructInfo, *text, {}, context ).isRead() );
                 }
 
                 if ( source.isString() )
-                    return makeFieldResult( parseTextValueCoerced( value, typeName, pBinding, source.asString(), context ) );
+                    return ContainerVisitor::makeFieldResult( parseTextValueCoerced( value, typeName, pBinding, source.asString(), context ) );
                 const expected<string> text = source.dump();
-                return makeFieldResult( text.has_value() && parseTextValueCoerced( value, typeName, pBinding, *text, context ) );
+                return ContainerVisitor::makeFieldResult( text.has_value() && parseTextValueCoerced( value, typeName, pBinding, *text, context ) );
             }
             /** @brief 이 목적이 쓰는 칸을 모두 @p destination(객체)에 씁니다. 차례(기반부터)는 걷기 한 곳(`ReflectPropertyVisitor`)이 정한다 — XML · 바이너리 쓰기와 같은 차례다. */
             static void writeProperties( JSONValue destination, const void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
@@ -466,103 +459,121 @@ namespace sw
                 } );
             }
 
+            /** @brief 시간 길이 칸의 수 글 @p numberText 를 JSON 수로 @p parent 의 @p prop 키에 씁니다(`requestTimeout: 1500`). 정수 · 실수 고르기는 XML 과 같은 글 하나가 한다. */
+            static void writeKeyUnitNumber( JSONValue parent, const PropertyInfo& prop, const string& numberText )
+            {
+                JSONDocument parsed;
+                if ( numberText.empty() == false && parsed.tryParse( numberText ) )
+                    parent.set( prop._name.c_str() ).assignFrom( parsed.getRoot() );
+            }
+
             static void writeProperty( JSONValue parent, const PropertyInfo& prop, const ObjectAddress instance, const SerializeContext& context )
             {
-                if ( prop._bIsBitField == SW_TRUE )
-                {
-                    const bool bFlag = prop.getValue<bool>( instance.get() );
-                    parent.set( prop._name.c_str() ).setBool( bFlag );
-                    return;
-                }
                 const ValueAddress propValue{ prop.getRawPointer( instance.get() ) };
-                if ( const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop ) )
+                switch ( PropertySerializer::classifyProperty( prop ) )
                 {
-                    // optional 은 원소를 칸의 값으로 쓴다. 빈 값은 키를 쓰지 않는다 — 읽기가 없는 키를 빈 값으로 받는다(`applyPropertyDefault`).
-                    if ( propValue.get() == nullptr || pOptional->getSize( propValue.get() ) == 0 )
-                        return;
-                    const ValueAddress element{ pOptional->getElementConst( propValue.get(), 0 ) };
-                    if ( prop.getDurationKeyUnit() != 0 )
+                    case PropertyFieldKind::BitField:
                     {
-                        JSONDocument parsed;
-                        if ( parsed.tryParse( PropertySerializer::formatKeyUnitDuration( prop, element ) ) )
-                            parent.set( prop._name.c_str() ).assignFrom( parsed.getRoot() );
-                        return;
+                        parent.set( prop._name.c_str() ).setBool( prop.getValue<bool>( instance.get() ) );
+                        break;
                     }
-                    writeJSONValue( parent.set( prop._name.c_str() ), element, prop._elementTypeName, prop.findElementBinding(), context );
-                    return;
+                    case PropertyFieldKind::Optional:
+                    {
+                        // optional 은 원소를 칸의 값으로 쓴다. 빈 값은 키를 쓰지 않는다 — 읽기가 없는 키를 빈 값으로 받는다(`applyPropertyDefault`).
+                        const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop );
+                        if ( propValue.get() == nullptr || pOptional->getSize( propValue.get() ) == 0 )
+                            break;
+                        const ValueAddress element{ pOptional->getElementConst( propValue.get(), 0 ) };
+                        if ( prop.getDurationKeyUnit() != 0 )
+                            writeKeyUnitNumber( parent, prop, PropertySerializer::formatKeyUnitDuration( prop, element ) );
+                        else
+                            writeJSONValue( parent.set( prop._name.c_str() ), element, prop._elementTypeName, prop.findElementBinding(), context );
+                        break;
+                    }
+                    case PropertyFieldKind::Container:
+                    {
+                        // 프로퍼티 이름 아래에 바로 배열/오브젝트로 쓴다.
+                        const NestedContainerInfo shape = prop.getContainerShape();
+                        ContainerWriter           writer( parent.set( prop._name.c_str() ), context, shape );
+                        ContainerVisitor::write( propValue, shape, writer, context );
+                        break;
+                    }
+                    case PropertyFieldKind::KeyUnitDuration:
+                    {
+                        writeKeyUnitNumber( parent, prop, PropertySerializer::formatKeyUnitDuration( prop, instance ) );
+                        break;
+                    }
+                    case PropertyFieldKind::Value:
+                    {
+                        writeJSONValue( parent.set( prop._name.c_str() ), propValue, prop._typeName, prop.findValueBinding(), context );
+                        break;
+                    }
                 }
-                if ( prop._bIsContainer && prop.hasContainerWrapper() )
-                {
-                    // 프로퍼티 이름 아래에 바로 배열/오브젝트로 쓴다.
-                    const NestedContainerInfo shape = prop.getContainerShape();
-                    ContainerWriter           writer( parent.set( prop._name.c_str() ), context, shape );
-                    ContainerVisitor::write( propValue, shape, writer, context );
-                    return;
-                }
-                if ( PropertySerializer::isKeyUnitDuration( prop ) )
-                {
-                    // 시간 길이는 칸의 `Units` 로 센 수다(`requestTimeout: 1500`). 정수 · 실수 고르기는 XML 과 같은 글 하나가 한다.
-                    const string numberText = PropertySerializer::formatKeyUnitDuration( prop, instance );
-                    JSONDocument parsed;
-                    if ( numberText.empty() == false && parsed.tryParse( numberText ) )
-                        parent.set( prop._name.c_str() ).assignFrom( parsed.getRoot() );
-                    return;
-                }
-                writeJSONValue( parent.set( prop._name.c_str() ), propValue, prop._typeName, prop.findValueBinding(), context );
+            }
+
+            /** @brief 시간 길이 칸은 칸의 `Units` 로 센 수만 받습니다. */
+            [[nodiscard]] static FieldReadResult readKeyUnitNumber( const JSONValue& field, const PropertyInfo& prop, const MutableValueAddress value )
+            {
+                if ( field.isNumber() == false )
+                    return FieldReadResult::FieldFailed;
+                const expected<string> numberText = field.dump();
+                return ContainerVisitor::makeFieldResult( numberText.has_value() && PropertySerializer::readKeyUnitDuration( prop, value, *numberText ) );
             }
 
             [[nodiscard]] static FieldReadResult readProperty( const JSONValue& field, const PropertyInfo& prop, const MutableObjectAddress instance, const SerializeContext& context,
                                                                vector<SchemaOrphanValue>* pOutListOrphan = nullptr )
             {
-                if ( prop._bIsBitField == SW_TRUE )
-                {
-                    // 불리언 · 정수 · 불리언 글만 받는다. 그 밖의 것("ture" · 0.5 · 오브젝트 · null)은 실패다.
-                    bool bFlag = false;
-                    if ( field.isBool() || field.isNumber() )
-                    {
-                        const optional<bool>  flag   = field.isBool() ? field.read<bool>() : nullopt;
-                        const optional<int64> number = field.isNumber() ? field.read<int64>() : nullopt;
-                        if ( flag.has_value() == false && number.has_value() == false )
-                            return FieldReadResult::FieldFailed;
-                        bFlag = flag.has_value() ? *flag : *number != 0;
-                    }
-                    else if ( field.isString() == false || StringUtil::tryParseBool( field.asString(), bFlag ) == false )
-                    {
-                        return FieldReadResult::FieldFailed;
-                    }
-                    prop.setValue<bool>( instance.get(), bFlag );
-                    return FieldReadResult::Read;
-                }
                 const MutableValueAddress propValue{ prop.getRawPointer( instance.get() ) };
-                if ( const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop ) )
+                switch ( PropertySerializer::classifyProperty( prop ) )
                 {
-                    if ( propValue.get() == nullptr )
-                        return FieldReadResult::FieldFailed;
-                    pOptional->clear( propValue.get() );
-                    if ( field.isNull() )
-                        return FieldReadResult::Read; // null 도 빈 값이다
-                    pOptional->addElementDefault( propValue.get() );
-                    const MutableValueAddress element{ pOptional->getElement( propValue.get(), 0 ) };
-                    if ( prop.getDurationKeyUnit() == 0 )
-                        return readJSONValue( element, prop._elementTypeName, prop.findElementBinding(), field, context );
-                    if ( field.isNumber() == false )
-                        return FieldReadResult::FieldFailed; // 칸의 `Units` 로 센 수만 받는다
-                    const expected<string> numberText = field.dump();
-                    return makeFieldResult( numberText.has_value() && PropertySerializer::readKeyUnitDuration( prop, element, *numberText ) );
+                    case PropertyFieldKind::BitField:
+                    {
+                        // 불리언 · 정수 · 불리언 글만 받는다. 그 밖의 것("ture" · 0.5 · 오브젝트 · null)은 실패다.
+                        bool bFlag = false;
+                        if ( field.isBool() || field.isNumber() )
+                        {
+                            const optional<bool>  flag   = field.isBool() ? field.read<bool>() : nullopt;
+                            const optional<int64> number = field.isNumber() ? field.read<int64>() : nullopt;
+                            if ( flag.has_value() == false && number.has_value() == false )
+                                return FieldReadResult::FieldFailed;
+                            bFlag = flag.has_value() ? *flag : *number != 0;
+                        }
+                        else if ( field.isString() == false || StringUtil::tryParseBool( field.asString(), bFlag ) == false )
+                        {
+                            return FieldReadResult::FieldFailed;
+                        }
+                        prop.setValue<bool>( instance.get(), bFlag );
+                        return FieldReadResult::Read;
+                    }
+                    case PropertyFieldKind::Optional:
+                    {
+                        const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop );
+                        if ( propValue.get() == nullptr )
+                            return FieldReadResult::FieldFailed;
+                        pOptional->clear( propValue.get() );
+                        if ( field.isNull() )
+                            return FieldReadResult::Read; // null 도 빈 값이다
+                        pOptional->addElementDefault( propValue.get() );
+                        const MutableValueAddress element{ pOptional->getElement( propValue.get(), 0 ) };
+                        if ( prop.getDurationKeyUnit() == 0 )
+                            return readJSONValue( element, prop._elementTypeName, prop.findElementBinding(), field, context );
+                        return readKeyUnitNumber( field, prop, element );
+                    }
+                    case PropertyFieldKind::Container:
+                    {
+                        ContainerReader reader( field, context, pOutListOrphan, prop );
+                        return ContainerVisitor::toFieldResult( ContainerVisitor::read( propValue, prop.getContainerShape(), reader, context ) );
+                    }
+                    case PropertyFieldKind::KeyUnitDuration:
+                    {
+                        return readKeyUnitNumber( field, prop, propValue );
+                    }
+                    case PropertyFieldKind::Value:
+                    {
+                        return readJSONValue( propValue, prop._typeName, prop.findValueBinding(), field, context );
+                    }
                 }
-                if ( prop._bIsContainer && prop.hasContainerWrapper() )
-                {
-                    ContainerReader reader( field, context, pOutListOrphan, prop );
-                    return ContainerVisitor::toFieldResult( ContainerVisitor::read( propValue, prop.getContainerShape(), reader, context ) );
-                }
-                if ( PropertySerializer::isKeyUnitDuration( prop ) )
-                {
-                    if ( field.isNumber() == false )
-                        return FieldReadResult::FieldFailed; // 칸의 `Units` 로 센 수만 받는다
-                    const expected<string> numberText = field.dump();
-                    return makeFieldResult( numberText.has_value() && PropertySerializer::readKeyUnitDuration( prop, instance, *numberText ) );
-                }
-                return readJSONValue( propValue, prop._typeName, prop.findValueBinding(), field, context );
+                return FieldReadResult::FieldFailed;
             }
         };
     } // namespace
@@ -600,75 +611,56 @@ namespace sw
         return { read.reportResult( params.getSourceName() ), 0 };
     }
 
+    namespace
+    {
+        /** @brief 필수 칸 걷기(`PropertyConstraints::collectMissingRequiredIn`)가 읽는 JSON 원문입니다. 칸은 멤버 하나이고 글 값만 빈 이름 판정을 받는다. */
+        struct JSONRequiredSource
+        {
+            static bool tryFindField( const JSONValue& object, const PropertyInfo& prop, JSONValue& outValue, string& outText, bool& outbText )
+            {
+                outValue = object.get( prop._name.c_str() );
+                outbText = outValue.isValid() && outValue.isString();
+                outText  = outbText ? outValue.asString() : string();
+                return outValue.isValid();
+            }
+            static bool hasBody( const JSONValue& value ) { return value.isValid(); }
+            static bool isObject( const JSONValue& value ) { return value.isObject(); }
+            /** @brief 맵은 객체이고 멤버 이름이 키다(`readMapKey`). 객체가 아니면 적힌 키가 없다. */
+            static void collectKeys( const JSONValue& value, vector<string>& outListKey )
+            {
+                if ( value.isObject() )
+                    outListKey = value.getMemberNames();
+            }
+            /** @brief 소유 포인터 원소(컴포넌트 목록)는 `{ "타입이름": {...} }` 다 — 그 런타임 타입의 칸으로 본다(XML 은 태그 이름, 같은 규칙). */
+            template <typename TVisit>
+            static void forEachElement( const JSONValue& value, const PropertyInfo& prop, const TVisit& visit )
+            {
+                if ( value.isArray() == false )
+                    return;
+                const bool bOwnedPointer = ValueSerializer::isOwnedPointerElementType( prop._elementTypeName );
+                for ( size_t elementIndex = 0; elementIndex < value.size(); ++elementIndex )
+                {
+                    const JSONValue element = value.at( elementIndex );
+                    if ( element.isObject() == false )
+                        continue;
+                    const vector<string> listMember = bOwnedPointer ? element.getMemberNames() : vector<string>{};
+                    if ( listMember.size() != 1 )
+                    {
+                        visit( elementIndex, element, nullptr );
+                        continue;
+                    }
+                    const TypeInfo* const pMember = PropertyConstraints::findWrittenType( listMember[0] );
+                    const JSONValue       body    = element.get( listMember[0] );
+                    if ( pMember != nullptr && body.isObject() )
+                        visit( elementIndex, body, pMember );
+                }
+            }
+        };
+    } // namespace
+
     void JSONSerializer::collectMissingRequired( const JSONValue& object, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix )
     {
-        for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
-        {
-            if ( prop._bIsBitField == SW_TRUE )
-                continue;
-            StringBuilder<constant::buffer::kMax256> pathBuilder;
-            if ( prefix.empty() == false )
-                pathBuilder.appendFormat( "%#.", prefix );
-            pathBuilder.append( prop._name.c_str() );
-            const string    path  = string( pathBuilder.view() );
-            const JSONValue value = object.get( prop._name.c_str() );
-            // 판정은 XML 과 한 함수다(`PropertyConstraints::isRequiredValueMissing`) — 빈 이름 글도 빠진 것이다.
-            const string      valueText = value.isValid() && value.isString() ? value.asString() : string{};
-            const string_view textView( valueText );
-            if ( PropertyConstraints::isRequiredValueMissing( prop, value.isValid(), value.isValid() && value.isString() ? &textView : nullptr, RequiredScope::Root ) )
-            {
-                outListPath.push_back( path );
-                continue;
-            }
-            if ( value.isValid() == false )
-                continue;
-            if ( PropertyConstraints::isRequiredEnumTable( prop ) )
-            {
-                // 맵은 객체이고 멤버 이름이 키다(`readMapKey`). 객체가 아니면 적힌 키가 없다.
-                const vector<string> listMember = value.isObject() ? value.getMemberNames() : vector<string>{};
-                vector<string_view>  listWrittenKey;
-                for ( const string& member : listMember )
-                {
-                    listWrittenKey.push_back( member );
-                }
-                PropertyConstraints::collectMissingEnumKeys( prop, listWrittenKey, path, outListPath );
-            }
-            const bool      bContainer = prop._bIsContainer == SW_TRUE;
-            const TypeInfo* pNested    = ValueSerializer::findNestedObjectType( bContainer ? prop._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), SerializeContext::getDefault( SerializePurpose::Authoring ) );
-            if ( bContainer == false && value.isObject() )
-            {
-                if ( pNested != nullptr )
-                    collectMissingRequired( value, *pNested, outListPath, path );
-                continue;
-            }
-            if ( bContainer == false || value.isArray() == false )
-                continue;
-            const bool bOwnedPointer = ValueSerializer::isOwnedPointerElementType( prop._elementTypeName );
-            for ( size_t elementIndex = 0; elementIndex < value.size(); ++elementIndex )
-            {
-                const JSONValue element = value.at( elementIndex );
-                if ( element.isObject() == false )
-                    continue;
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#[%#]", path, static_cast<uint64>( elementIndex ) );
-                // 소유 포인터 원소(컴포넌트 목록)는 `{ "타입이름": {...} }` 다 — 그 런타임 타입의 칸으로 본다(XML 은 태그 이름, 같은 규칙).
-                const vector<string> listMember = bOwnedPointer ? element.getMemberNames() : vector<string>{};
-                if ( listMember.size() == 1 )
-                {
-                    const hashed_string memberType = hashed_string::findInterned( listMember[0] );
-                    const TypeInfo*     pMember    = memberType.empty() ? nullptr : engine::getSubsystem<TypeRegistry>().findType( memberType );
-                    const JSONValue     body       = element.get( listMember[0] );
-                    if ( pMember != nullptr && body.isObject() )
-                    {
-                        textBuilder.appendFormat( "(%#)", pMember->_name.c_str() );
-                        collectMissingRequired( body, *pMember, outListPath, string( textBuilder.view() ) );
-                    }
-                    continue;
-                }
-                if ( pNested != nullptr )
-                    collectMissingRequired( element, *pNested, outListPath, string( textBuilder.view() ) );
-            }
-        }
+        PropertyConstraints::collectMissingRequiredIn<JSONRequiredSource>( object, typeInfo, outListPath, prefix );
     }
 
     bool JSONSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params,

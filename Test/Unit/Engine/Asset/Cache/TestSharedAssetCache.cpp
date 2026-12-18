@@ -76,13 +76,13 @@ namespace
     class SharedAssetCacheTestSubsystem final : public SharedAssetCacheSubsystem<SharedAssetCacheTestAsset>
     {
     public:
-        const utf8* getSubsystemName() const override { return "SharedAssetCache.Test"; }
+        SW_SUBSYSTEM_NAME( "SharedAssetCache.Test" );
     };
 
     class SharedAssetCacheOtherTestSubsystem final : public SharedAssetCacheSubsystem<SharedAssetCacheOtherTestAsset>
     {
     public:
-        const utf8* getSubsystemName() const override { return "SharedAssetCache.OtherTest"; }
+        SW_SUBSYSTEM_NAME( "SharedAssetCache.OtherTest" );
     };
 
     struct SharedAssetCacheTestUtil

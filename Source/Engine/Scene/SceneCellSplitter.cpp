@@ -45,47 +45,57 @@ namespace sw
                 return pRoot;
             }
 
-            /** @brief 오브젝트 @p pObject 와 그 자식(다른 씬 오브젝트가 아닌 것 — 중첩 프리팹 부품)의 경계를 @p inoutBounds 에 더합니다. */
-            static void includeObjectBounds( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueSceneObject, StreamingCellBounds& inoutBounds )
+            /**
+             * @brief 오브젝트 @p pObject 와 그 자식 중 다른 씬 오브젝트가 아닌 것(중첩 프리팹 부품)을 앞 순서로 @p visit 에 넘깁니다.
+             * @details 붙은 씬 오브젝트는 제 씬 오브젝트 차례에 따로 본다(같은 셀이다). @p visit 가 false 를 돌려주면 멈추고 false 입니다.
+             */
+            template <typename FVisit>
+            static bool forEachPartObject( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueSceneObject, const FVisit& visit )
             {
-                for ( const Component* pComponent : pObject->getComponents() )
-                {
-                    AABB       box{};
-                    const bool bSceneComponent = pComponent != nullptr && pComponent->isSceneComponent();
-                    if ( bSceneComponent == false || static_cast<const SceneComponent*>( pComponent )->computeStreamingBounds( box ) == false )
-                        continue;
-                    inoutBounds.include( StreamingCellBounds{ box._min._x, box._min._z, box._max._x, box._max._z } );
-                }
+                if ( visit( pObject ) == false )
+                    return false;
                 vector<GameObject*> listChild;
                 pObject->getChildren( listChild );
                 for ( const GameObject* pChild : listChild )
                 {
-                    if ( uniqueSceneObject.count( pChild ) == 0 ) // 붙은 씬 오브젝트는 제 씬 오브젝트 차례에 잰다(같은 셀이다)
-                        includeObjectBounds( pChild, uniqueSceneObject, inoutBounds );
+                    if ( uniqueSceneObject.count( pChild ) == 0 && forEachPartObject( pChild, uniqueSceneObject, visit ) == false )
+                        return false;
                 }
+                return true;
+            }
+
+            /** @brief 오브젝트 @p pObject 와 그 부품(`forEachPartObject`)의 경계를 @p inoutBounds 에 더합니다. */
+            static void includeObjectBounds( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueSceneObject, StreamingCellBounds& inoutBounds )
+            {
+                (void)forEachPartObject( pObject, uniqueSceneObject, [&inoutBounds]( const GameObject* pPart )
+                {
+                    for ( const Component* pComponent : pPart->getComponents() )
+                    {
+                        AABB       box{};
+                        const bool bSceneComponent = pComponent != nullptr && pComponent->isSceneComponent();
+                        if ( bSceneComponent == false || static_cast<const SceneComponent*>( pComponent )->computeStreamingBounds( box ) == false )
+                            continue;
+                        inoutBounds.include( StreamingCellBounds{ box._min._x, box._min._z, box._max._x, box._max._z } );
+                    }
+                    return true;
+                } );
             }
 
             /**
-             * @brief 오브젝트 @p pObject 와 그 자식(다른 씬 오브젝트가 아닌 것 — 중첩 프리팹 부품)이 가리키는 것을 @p params 의 참조 목록에 모읍니다(바이트는 버린다).
+             * @brief 오브젝트 @p pObject 와 그 부품(`forEachPartObject`)이 가리키는 것을 @p params 의 참조 목록에 모읍니다(바이트는 버린다).
              * @return 상태를 쓰지 못한 오브젝트가 있으면 오류를 남기고 false 입니다. 참조 목록이 비어 셀을 넘는 참조가 검사를 지나면 쿠킹본에서 참조가 끊긴다.
              */
             [[nodiscard]] static bool collectReferences( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueSceneObject, const ObjectSaveParams& params, string_view scenePath )
             {
                 vector<uint8> stateBytes;
-                if ( ObjectStateSerializer::save( pObject, stateBytes, params ) == false )
+                return forEachPartObject( pObject, uniqueSceneObject, [&stateBytes, &params, scenePath]( const GameObject* pPart )
                 {
+                    if ( ObjectStateSerializer::save( pPart, stateBytes, params ) )
+                        return true;
                     SW_LOG_ERROR_ID( "SceneCellSplitter.SceneCookReferencesUnread", "Scene cook: '%#' - the state of '%#' could not be written, so its references cannot be checked against cells", scenePath,
-                                     pObject->getName().c_str() );
+                                     pPart->getName().c_str() );
                     return false;
-                }
-                vector<GameObject*> listChild;
-                pObject->getChildren( listChild );
-                for ( const GameObject* pChild : listChild )
-                {
-                    if ( uniqueSceneObject.count( pChild ) == 0 && collectReferences( pChild, uniqueSceneObject, params, scenePath ) == false )
-                        return false;
-                }
-                return true;
+                } );
             }
 
             /**
@@ -277,7 +287,7 @@ namespace sw
                 }
                 const PropertyInfo* pPositionProp = pMeshType->findPropertyInHierarchy( hashed_string( "_localPosition" ) );
                 outTypes._pMergedPartsProp        = pInstancedType->findPropertyInHierarchy( hashed_string( "_listPart" ) );
-                const bool bPartsKnown            = outTypes._pMergedPartsProp != nullptr && outTypes._pMergedPartsProp->_containerWrapper != nullptr && outTypes._pMergedPartsProp->_containerWrapper->asSequence() != nullptr;
+                const bool bPartsKnown            = outTypes._pMergedPartsProp != nullptr && outTypes._pMergedPartsProp->findFlatSequence() != nullptr;
                 const bool bPlacementKnown        = bPropertiesKnown && pPositionProp != nullptr;
                 if ( bPlacementKnown == false || bPartsKnown == false )
                 {
@@ -300,7 +310,7 @@ namespace sw
             };
 
             /**
-             * @brief 오브젝트 @p pObject 와 그 자식(다른 씬 오브젝트가 아닌 것 — 중첩 프리팹 부품)의 정적 메시 · 인스턴스 메시를 @p inoutListGroup 에 모읍니다.
+             * @brief 오브젝트 @p pObject 와 그 부품(`forEachPartObject`)의 정적 메시 · 인스턴스 메시를 @p inoutListGroup 에 모읍니다.
              * @details 자리는 월드 행렬을 나눠 쓴다 — 대리는 원점에 있다. 규칙 식생(`FoliageComponent`) · 흩뿌린 소품은 실행 때 짓고 제 페이드 거리에서 사라지므로 넣지 않는다
              *          (언리얼도 런타임 생성 PCG · 랜드스케이프 잔디는 HLOD 에 없다).
              */
@@ -308,61 +318,58 @@ namespace sw
                                            vector<HLODGroup>& inoutListGroup )
             {
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-                for ( const Component* pComponent : pObject->getComponents() )
+                (void)forEachPartObject( pObject, uniqueSceneObject, [&context, &types, &inoutListGroup]( const GameObject* pPart )
                 {
-                    // 형식이 정확히 같은 것만 — 스킨 · 스프라이트(파생)는 대리가 대신 그릴 수 없다. 부품을 가진 인스턴스 메시는 이미 합친 대리다.
-                    const HLODMeshTypes::Source* pSource = nullptr;
-                    for ( const HLODMeshTypes::Source& source : types._arrSource )
+                    for ( const Component* pComponent : pPart->getComponents() )
                     {
-                        pSource = pComponent != nullptr && pComponent->getTypeInfo() == source._pType ? &source : pSource;
+                        // 형식이 정확히 같은 것만 — 스킨 · 스프라이트(파생)는 대리가 대신 그릴 수 없다. 부품을 가진 인스턴스 메시는 이미 합친 대리다.
+                        const HLODMeshTypes::Source* pSource = nullptr;
+                        for ( const HLODMeshTypes::Source& source : types._arrSource )
+                        {
+                            pSource = pComponent != nullptr && pComponent->getTypeInfo() == source._pType ? &source : pSource;
+                        }
+                        if ( pSource == nullptr || pComponent->isSceneComponent() == false )
+                            continue;
+                        const PropertyInfo& partsProp = *types._pMergedPartsProp;
+                        if ( pSource == &types._arrSource[HLODMeshTypes::kInstancedSource] && partsProp.findFlatSequence()->getSize( partsProp.getRawPointer( pComponent ) ) != 0 )
+                            continue;
+                        // 움직이는 메시(정적이 아님)와 숨긴 메시는 대리에 넣지 않는다.
+                        string arrText[HLODMeshTypes::kKeyCount] = { string{}, string{}, string{}, string{ "true" }, string{ "true" } };
+                        for ( uint32 keyIndex = 0; keyIndex < HLODMeshTypes::kKeyCount; ++keyIndex )
+                        {
+                            if ( pSource->_arrProp[keyIndex] != nullptr )
+                                arrText[keyIndex] = PropertySerializer::formatPropertyText( *pSource->_arrProp[keyIndex], ObjectAddress{ pComponent }, context );
+                        }
+                        if ( arrText[HLODMeshTypes::kStatic] != "true" || arrText[HLODMeshTypes::kVisible] != "true" )
+                            continue;
+                        const PrimitiveRenderFlags& renderFlags = *static_cast<const PrimitiveRenderFlags*>( pSource->_pRenderFlagsProp->getRawPointer( pComponent ) );
+                        HLODGroup*                  pGroup      = nullptr;
+                        for ( HLODGroup& group : inoutListGroup )
+                        {
+                            const bool bSame = group._meshText == arrText[HLODMeshTypes::kMesh] && group._materialText == arrText[HLODMeshTypes::kMaterial] &&
+                                               group._sectionText == arrText[HLODMeshTypes::kSection] && group._renderFlags == renderFlags;
+                            pGroup = pGroup == nullptr && bSame ? &group : pGroup;
+                        }
+                        vector<float4x4> listWorld;
+                        static_cast<const SceneComponent*>( pComponent )->collectDrawnTransforms( listWorld );
+                        for ( const float4x4& world : listWorld )
+                        {
+                            float3     scale{};
+                            quaternion rotation{};
+                            float3     position{};
+                            if ( world.decomposeLossy( scale, rotation, position ) == false )
+                                continue; // 스케일 0 — 그릴 것이 없다
+                            const float3 euler = rotation.getEulerAngles();
+                            if ( pGroup == nullptr )
+                                pGroup = &inoutListGroup.emplace_back( HLODGroup{ arrText[HLODMeshTypes::kMesh], arrText[HLODMeshTypes::kMaterial], arrText[HLODMeshTypes::kSection], renderFlags, {}, {} } );
+                            pGroup->_listPosition.push_back( position );
+                            pGroup->_listTransformText.push_back( ValueSerializer::formatValueText( ValueAddress{ &position }, types._vectorTypeName, context ) );
+                            pGroup->_listTransformText.push_back( ValueSerializer::formatValueText( ValueAddress{ &euler }, types._vectorTypeName, context ) );
+                            pGroup->_listTransformText.push_back( ValueSerializer::formatValueText( ValueAddress{ &scale }, types._vectorTypeName, context ) );
+                        }
                     }
-                    if ( pSource == nullptr || pComponent->isSceneComponent() == false )
-                        continue;
-                    const PropertyInfo& partsProp = *types._pMergedPartsProp;
-                    if ( pSource == &types._arrSource[HLODMeshTypes::kInstancedSource] && partsProp._containerWrapper->asSequence()->getSize( partsProp.getRawPointer( pComponent ) ) != 0 )
-                        continue;
-                    // 움직이는 메시(정적이 아님)와 숨긴 메시는 대리에 넣지 않는다.
-                    string arrText[HLODMeshTypes::kKeyCount] = { string{}, string{}, string{}, string{ "true" }, string{ "true" } };
-                    for ( uint32 keyIndex = 0; keyIndex < HLODMeshTypes::kKeyCount; ++keyIndex )
-                    {
-                        if ( pSource->_arrProp[keyIndex] != nullptr )
-                            arrText[keyIndex] = PropertySerializer::formatPropertyText( *pSource->_arrProp[keyIndex], ObjectAddress{ pComponent }, context );
-                    }
-                    if ( arrText[HLODMeshTypes::kStatic] != "true" || arrText[HLODMeshTypes::kVisible] != "true" )
-                        continue;
-                    const PrimitiveRenderFlags& renderFlags = *static_cast<const PrimitiveRenderFlags*>( pSource->_pRenderFlagsProp->getRawPointer( pComponent ) );
-                    HLODGroup*                  pGroup      = nullptr;
-                    for ( HLODGroup& group : inoutListGroup )
-                    {
-                        const bool bSame = group._meshText == arrText[HLODMeshTypes::kMesh] && group._materialText == arrText[HLODMeshTypes::kMaterial] &&
-                                           group._sectionText == arrText[HLODMeshTypes::kSection] && group._renderFlags == renderFlags;
-                        pGroup = pGroup == nullptr && bSame ? &group : pGroup;
-                    }
-                    vector<float4x4> listWorld;
-                    static_cast<const SceneComponent*>( pComponent )->collectDrawnTransforms( listWorld );
-                    for ( const float4x4& world : listWorld )
-                    {
-                        float3     scale{};
-                        quaternion rotation{};
-                        float3     position{};
-                        if ( world.decomposeLossy( scale, rotation, position ) == false )
-                            continue; // 스케일 0 — 그릴 것이 없다
-                        const float3 euler = rotation.getEulerAngles();
-                        if ( pGroup == nullptr )
-                            pGroup = &inoutListGroup.emplace_back( HLODGroup{ arrText[HLODMeshTypes::kMesh], arrText[HLODMeshTypes::kMaterial], arrText[HLODMeshTypes::kSection], renderFlags, {}, {} } );
-                        pGroup->_listPosition.push_back( position );
-                        pGroup->_listTransformText.push_back( ValueSerializer::formatValueText( ValueAddress{ &position }, types._vectorTypeName, context ) );
-                        pGroup->_listTransformText.push_back( ValueSerializer::formatValueText( ValueAddress{ &euler }, types._vectorTypeName, context ) );
-                        pGroup->_listTransformText.push_back( ValueSerializer::formatValueText( ValueAddress{ &scale }, types._vectorTypeName, context ) );
-                    }
-                }
-                vector<GameObject*> listChild;
-                pObject->getChildren( listChild );
-                for ( const GameObject* pChild : listChild )
-                {
-                    if ( uniqueSceneObject.count( pChild ) == 0 ) // 붙은 씬 오브젝트는 제 씬 오브젝트 차례에 모은다(같은 셀이다)
-                        collectHLODMeshes( pChild, uniqueSceneObject, types, inoutListGroup );
-                }
+                    return true;
+                } );
             }
 
             /**

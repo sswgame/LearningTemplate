@@ -214,7 +214,7 @@ SW_TEST_CASE( BodyProfileTest, InheritsAndOverridesByKey )
 {
     DataInheritanceSchema schema{ "BodyProfileCatalog" };
     bool                  bListed = false;
-    SW_REQUIRE_TRUE( DataCatalogInheritance::loadSchema( "BodyProfileCatalog", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "BodyProfileCatalog", schema, bListed ) );
     SW_REQUIRE_TRUE( bListed );
     test::MapDataInheritanceSource source;
     string         flatText;

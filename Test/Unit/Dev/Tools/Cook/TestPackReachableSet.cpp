@@ -214,7 +214,7 @@ SW_TEST_CASE( PackReachabilityTest, FollowsReferencesFromTheRoots )
     {
         SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( pIncluded ) ) );
     }
-    SW_EXPECT_TRUE( AssetCompanionRule::hasRule( "MeshFracture" ) );
+    SW_EXPECT_TRUE( NamedEntryRegistry<AssetCompanionRule>::find( "MeshFracture" ) != nullptr );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/a.fracture" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/textures/unused.dds" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/models/unused.mesh" ) ) );

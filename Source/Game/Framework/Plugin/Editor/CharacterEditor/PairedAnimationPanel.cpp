@@ -324,7 +324,7 @@ namespace sw::editor
             EditorWidth::fill().applyToNextItem();
             StringBuilder<constant::buffer::kMax128> prefabMark;
             prefabMark.appendFormat( "pairedanim.role.%#.prefab", role._name.c_str() );
-            (void)EditorWidgets::drawAssetPathField( "##Prefab", slot._body.editInputPath(), "Preview prefab (asset id, not saved)", ".prefab.xml,.prefab.json",
+            (void)EditorWidgets::drawAssetPathField( "##Prefab", slot._body.editInputPath(), "Preview prefab (asset id, not saved)", ".prefab.xml",
                                                      prefabMark.c_str() );
 
             if ( role._bAnchor == false )

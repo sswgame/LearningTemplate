@@ -37,19 +37,14 @@ namespace sw
             /// @brief 읽는 첨부 — 디퍼드 파이프라인의 조명 결과(하늘 · 반투명 뒤, 블룸 · 톤맵 앞, RGBA16F).
             static constexpr string_view kCaptureAttachment = "LitColor";
 
-            /** @brief 면 여섯의 보는 방향과 위 — +X −X +Y −Y +Z −Z 순. 위아래 면은 위 방향을 +Z 로 둔다(보는 방향과 나란하면 lookAt 이 정해지지 않는다). */
-            struct FaceBasis
-            {
-                float3 _forward;
-                float3 _up;
-            };
-            static constexpr FaceBasis kArrFaceBasis[ReflectionProbeAsset::kFaceCount] = {
-                { float3{ 1.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }},
-                {float3{ -1.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }},
-                { float3{ 0.0f, 1.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f }},
-                {float3{ 0.0f, -1.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f }},
-                { float3{ 0.0f, 0.0f, 1.0f }, float3{ 0.0f, 1.0f, 0.0f }},
-                {float3{ 0.0f, 0.0f, -1.0f }, float3{ 0.0f, 1.0f, 0.0f }},
+            /** @brief 면 여섯의 보는 방향 — +X −X +Y −Y +Z −Z 순. 그린 카메라의 실제 방향은 면마다 `_forward` · `_viewProj` 로 함께 남겨 접기가 그것을 읽는다. */
+            static constexpr float3 kArrFaceForward[ReflectionProbeAsset::kFaceCount] = {
+                float3{ 1.0f,  0.0f,  0.0f},
+                float3{-1.0f,  0.0f,  0.0f},
+                float3{ 0.0f,  1.0f,  0.0f},
+                float3{ 0.0f, -1.0f,  0.0f},
+                float3{ 0.0f,  0.0f,  1.0f},
+                float3{ 0.0f,  0.0f, -1.0f},
             };
 
             /** @brief IEEE 반정밀도 하나를 float32 로 폅니다(RGBA16F 첨부 읽기). 무한대 · NaN 은 가장 큰 값으로 — 거르기가 NaN 을 퍼뜨리지 않게(`half::toFiniteFloat`). */
@@ -173,9 +168,8 @@ namespace sw
         expected<void> captured{};
         for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount && captured.has_value(); ++faceIndex )
         {
-            const Internal::FaceBasis& basis = Internal::kArrFaceBasis[faceIndex];
             pCamera->setLocalPosition( capturePosition );
-            pCamera->lookAt( capturePosition + basis._forward, basis._up );
+            pCamera->lookAt( capturePosition + Internal::kArrFaceForward[faceIndex] );
             manager.flushSceneTransforms();
             ReflectionProbeFaceCapture& face = outCapture._arrFace[faceIndex];
             face._viewProj                   = pCamera->getViewProjectionMatrix( 1.0f );

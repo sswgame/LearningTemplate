@@ -235,51 +235,25 @@ namespace sw
 {
     bool AssetReadySet::isComplete() const
     {
-        for ( const shared_ptr<AssetLoadOperation>& pOperation : _listOperation )
-        {
-            if ( pOperation->getState() == AsyncLoadState::Pending )
-                return false;
-        }
-        return true;
+        return countState( AsyncLoadState::Pending ) == 0;
     }
 
     bool AssetReadySet::isReady() const
     {
-        for ( const shared_ptr<AssetLoadOperation>& pOperation : _listOperation )
-        {
-            if ( pOperation->getState() != AsyncLoadState::Ready )
-                return false;
-        }
-        return true;
+        return countState( AsyncLoadState::Ready ) == _listOperation.size();
     }
 
     bool AssetReadySet::hasFailed() const
     {
-        for ( const shared_ptr<AssetLoadOperation>& pOperation : _listOperation )
-        {
-            if ( pOperation->getState() == AsyncLoadState::Failed )
-                return true;
-        }
-        return false;
+        return countState( AsyncLoadState::Failed ) != 0;
     }
 
-    size_t AssetReadySet::countLoading() const
+    size_t AssetReadySet::countState( const AsyncLoadState state ) const
     {
         size_t count = 0;
         for ( const shared_ptr<AssetLoadOperation>& pOperation : _listOperation )
         {
-            if ( pOperation->getState() == AsyncLoadState::Pending )
-                ++count;
-        }
-        return count;
-    }
-
-    size_t AssetReadySet::countReady() const
-    {
-        size_t count = 0;
-        for ( const shared_ptr<AssetLoadOperation>& pOperation : _listOperation )
-        {
-            if ( pOperation->getState() == AsyncLoadState::Ready )
+            if ( pOperation->getState() == state )
                 ++count;
         }
         return count;

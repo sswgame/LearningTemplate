@@ -261,64 +261,64 @@ namespace sw
             static void appendNameList( const XMLNode& node, const utf8* pAttribute, const vector<hashed_string>& listName )
             {
                 if ( listName.empty() == false )
-                    node.appendAttribute( pAttribute, string_view( joinNames( listName ) ) );
+                    node.setAttribute( pAttribute, string_view( joinNames( listName ) ) );
             }
 
             static void appendName( const XMLNode& node, const utf8* pAttribute, const hashed_string& name )
             {
                 if ( name.empty() == false )
-                    node.appendAttribute( pAttribute, name.c_str() );
+                    node.setAttribute( pAttribute, name.c_str() );
             }
 
             static void writeValue( const XMLNode& parent, const CharacterAppearanceValueDef& value )
             {
                 const XMLNode node = parent.appendChild( "Value" );
-                node.appendAttribute( "name", value._parameter.c_str() );
+                node.setAttribute( "name", value._parameter.c_str() );
                 if ( value._bHasNumber == SW_TRUE && value._min == value._max )
                 {
-                    node.appendAttribute( "value", value._min );
+                    node.setAttribute( "value", value._min );
                 }
                 else if ( value._bHasNumber == SW_TRUE )
                 {
-                    node.appendAttribute( "min", value._min );
-                    node.appendAttribute( "max", value._max );
+                    node.setAttribute( "min", value._min );
+                    node.setAttribute( "max", value._max );
                 }
                 else if ( value._listOption.size() == 1 )
                 {
-                    node.appendAttribute( "option", value._listOption[0].c_str() );
+                    node.setAttribute( "option", value._listOption[0].c_str() );
                 }
                 else if ( value._listOption.empty() == false )
                 {
-                    node.appendAttribute( "options", string_view( joinNames( value._listOption ) ) );
+                    node.setAttribute( "options", string_view( joinNames( value._listOption ) ) );
                 }
                 else
                 {
                     string colors;
                     StringUtil::appendJoined( colors, value._listColor, "; ", &formatColor );
-                    node.appendAttribute( value._listColor.size() == 1 ? "color" : "colors", string_view( colors ) );
+                    node.setAttribute( value._listColor.size() == 1 ? "color" : "colors", string_view( colors ) );
                 }
             }
 
             static void writeSlot( const XMLNode& parent, const CharacterAppearanceSlotDef& slot )
             {
                 const XMLNode node = parent.appendChild( "Equip" );
-                node.appendAttribute( "slot", slot._slot.c_str() );
+                node.setAttribute( "slot", slot._slot.c_str() );
                 if ( slot._bClear == SW_TRUE )
-                    node.appendAttribute( "item", "" );
+                    node.setAttribute( "item", "" );
                 else if ( slot._listItem.size() == 1 )
-                    node.appendAttribute( "item", slot._listItem[0].c_str() );
+                    node.setAttribute( "item", slot._listItem[0].c_str() );
                 else
                     appendNameList( node, "items", slot._listItem );
                 appendName( node, "visible", slot._visibleVisual );
                 appendName( node, "state", slot._state );
                 if ( slot._damage != 0.0f )
-                    node.appendAttribute( "damage", slot._damage );
+                    node.setAttribute( "damage", slot._damage );
             }
 
             static void writeSocketOverride( const XMLNode& parent, const AppearanceSocketOverride& socketOverride )
             {
                 const XMLNode node = parent.appendChild( "SocketOverride" );
-                node.appendAttribute( "name", socketOverride._name.c_str() );
+                node.setAttribute( "name", socketOverride._name.c_str() );
                 appendNameList( node, "parent", socketOverride._placement._listSocket );
                 const float3& offset = socketOverride._placement._offset;
                 string        text;
@@ -329,7 +329,7 @@ namespace sw
                     StringUtil::appendNumber( text, offset._y );
                     text += ' ';
                     StringUtil::appendNumber( text, offset._z );
-                    node.appendAttribute( "offset", string_view( text ) );
+                    node.setAttribute( "offset", string_view( text ) );
                 }
                 if ( socketOverride._placement._rotation != EulerAngles{} )
                 {
@@ -340,7 +340,7 @@ namespace sw
                     StringUtil::appendNumber( text, degrees._arrValue[1] );
                     text += ' ';
                     StringUtil::appendNumber( text, degrees._arrValue[2] );
-                    node.appendAttribute( "rotation", string_view( text ) );
+                    node.setAttribute( "rotation", string_view( text ) );
                 }
             }
 
@@ -543,7 +543,7 @@ namespace sw
             if ( slot._customization.isEmpty() == false )
                 return unexpected( Error{ ErrorKind::Unsupported, "the slot has item instance values, which a preset asset cannot carry yet", slot._slot.c_str() } );
         }
-        outNode.appendAttribute( "id", def._id.c_str() );
+        outNode.setAttribute( "id", def._id.c_str() );
         Internal::appendName( outNode, "parent", def._parent );
         Internal::appendName( outNode, "schema", def._schema );
         Internal::appendName( outNode, "bodyProfile", def._bodyProfile );
@@ -559,14 +559,14 @@ namespace sw
             tags += tag.getString();
         }
         if ( tags.empty() == false )
-            outNode.appendAttribute( "tags", string_view( tags ) );
+            outNode.setAttribute( "tags", string_view( tags ) );
         for ( const CharacterAppearanceValueDef& value : def._listValue )
         {
             Internal::writeValue( outNode, value );
         }
         for ( const hashed_string& setID : def._listSet )
         {
-            outNode.appendChild( "Equip" ).appendAttribute( "set", setID.c_str() );
+            outNode.appendChild( "Equip" ).setAttribute( "set", setID.c_str() );
         }
         for ( const CharacterAppearanceSlotDef& slot : def._listSlot )
         {

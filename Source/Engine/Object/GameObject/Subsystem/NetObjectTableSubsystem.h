@@ -46,13 +46,12 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 네트 id 표는 오브젝트에서 다시 짓는다.
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "NetObjectTableSubsystem";
+        SW_SUBSYSTEM_NAME( "NetObjectTableSubsystem" );
 
         /** @brief 생성 번호에 켜는 비트입니다(맨 아래 — 생성 번호가 가변 길이 정수로 짧다). 씬 번호는 이 비트가 꺼져 있습니다. 0 은 번호 없음입니다. */
         static constexpr NetObjectID kSpawnedBit = 1u;
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        const utf8*                              getSubsystemName() const override { return kSubsystemName; }
 
         explicit NetObjectTableSubsystem( GameObjectManager& manager );
         ~NetObjectTableSubsystem() override = default;
@@ -60,8 +59,6 @@ namespace sw
         NetObjectTableSubsystem( const NetObjectTableSubsystem& )            = delete;
         NetObjectTableSubsystem& operator=( const NetObjectTableSubsystem& ) = delete;
 
-        /** @brief 프레임마다 할 일이 없습니다(번호는 부르는 쪽이 정할 때 바뀐다). */
-        void update( GameSeconds deltaTime ) override { (void)deltaTime; }
         /** @brief 씬 번호와 생성 번호를 모두 지웁니다. */
         void onSceneCleared() override;
 
@@ -102,6 +99,8 @@ namespace sw
             uint8            _bAmbiguous{ SW_FALSE }; ///< 씬 번호 — 이름(해시)이 같은 오브젝트가 둘 이상이다. 아무도 이 번호를 갖지 않는다
         };
 
+        /** @brief `_listScene` 에서 번호가 @p netID 인 칸의 자리입니다(번호 순서 이분 탐색). 없으면 `_listScene.size()` 입니다. 잡기와 찾기가 같은 비교를 쓴다. */
+        size_t       findSceneIndex( NetObjectID netID ) const;
         const Entry* findSceneEntry( NetObjectID netID ) const;
         /** @brief 오브젝트의 생성 번호입니다. 없으면 0 입니다(생성 번호는 `kSpawnedBit` 가 켜져 0 이 아니다). */
         NetObjectID findSpawnedID( GameObjectHandle object ) const;

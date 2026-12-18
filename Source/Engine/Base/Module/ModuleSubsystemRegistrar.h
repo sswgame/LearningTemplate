@@ -101,9 +101,7 @@ namespace sw
     class ModulePartSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = TPart::kModulePartName;
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( TPart::kModulePartName );
 
         /** @brief 공개할 구현입니다(`ModuleSubsystemRegistration::publishOne`). */
         TPart& getPublishedPart() { return _part; }

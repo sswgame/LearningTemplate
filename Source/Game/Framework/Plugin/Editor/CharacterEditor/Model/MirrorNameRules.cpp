@@ -53,7 +53,7 @@ namespace sw::editor
             static void readRoot( MirrorNameRules& inoutRules, const XMLNode& root, CharacterDataReader& reader )
             {
                 reader.reportUnexpectedAttributes( root );
-                for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+                for ( const XMLNode child : root.children() )
                 {
                     if ( child.isNamed( "Pair" ) == false )
                     {

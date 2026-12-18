@@ -43,48 +43,28 @@ namespace sw
         constexpr uint32 kD3dFormat_G32R32F       = 115;
         constexpr uint32 kD3dFormat_A32B32G32R32F = 116;
 
-        // 매핑하는 DXGI 포맷
-        constexpr uint32 kDXGIFormatBC1Unorm          = 71;
-        constexpr uint32 kDXGIFormatBC2Unorm          = 74;
-        constexpr uint32 kDXGIFormatBC3Unorm          = 77;
-        constexpr uint32 kDXGIFormatBC4Unorm          = 80;
-        constexpr uint32 kDXGIFormatBC5Unorm          = 83;
-        constexpr uint32 kDXGIFormatR8G8B8A8Unorm     = 28;
-        constexpr uint32 kDXGIFormatB8G8R8A8Unorm     = 87;
-        constexpr uint32 kDXGIFormatB8G8R8A8UnormSRGB = 91;
-        constexpr uint32 kDXGIFormatB8G8R8X8Unorm     = 88;
-        constexpr uint32 kDXGIFormatR32G32B32A32Float = 2;
-        constexpr uint32 kDXGIFormatR16G16B16A16Float = 10;
-        constexpr uint32 kDXGIFormatR32G32Float       = 16;
-        constexpr uint32 kDXGIFormatR16G16Float       = 34;
-        constexpr uint32 kDXGIFormatR32Float          = 41;
-        constexpr uint32 kDXGIFormatR16Float          = 54;
-
-        // DXGI_FORMAT_UNKNOWN. 어떤 이미지도 이 포맷일 수 없으므로 "못 알아봤다" 의 표시로 쓴다.
-        constexpr uint32 kDXGIFormatUnknown = 0;
-
         struct DDSLoaderInternal
         {
             /** @brief FourCC 코드 하나가 가리키는 DXGI 포맷의 표입니다. 가리키는 번호는 모두 `DDSFormat::getFormatTable` 에 있다(테스트 `DDSLoaderTest.FormatSizeTableCoversTheLegacyTables`). */
             static constexpr DDSLegacyFourCC kArrFourCCRow[] = {
-                {            kFourCC_DXT1,          kDXGIFormatBC1Unorm},
-                {            kFourCC_DXT2,          kDXGIFormatBC2Unorm},
-                {            kFourCC_DXT3,          kDXGIFormatBC2Unorm},
-                {            kFourCC_DXT4,          kDXGIFormatBC3Unorm},
-                {            kFourCC_DXT5,          kDXGIFormatBC3Unorm},
-                {            kFourCC_ATI1,          kDXGIFormatBC4Unorm},
-                {            kFourCC_BC4U,          kDXGIFormatBC4Unorm},
-                {            kFourCC_ATI2,          kDXGIFormatBC5Unorm},
-                {            kFourCC_BC5U,          kDXGIFormatBC5Unorm},
-                {         kD3dFormat_R16F,          kDXGIFormatR16Float},
-                {      kD3dFormat_G16R16F,       kDXGIFormatR16G16Float},
-                {kD3dFormat_A16B16G16R16F, kDXGIFormatR16G16B16A16Float},
-                {         kD3dFormat_R32F,          kDXGIFormatR32Float},
-                {      kD3dFormat_G32R32F,       kDXGIFormatR32G32Float},
-                {kD3dFormat_A32B32G32R32F, kDXGIFormatR32G32B32A32Float},
+                {            kFourCC_DXT1,          DDSFormat::kDXGIFormatBC1Unorm},
+                {            kFourCC_DXT2,          DDSFormat::kDXGIFormatBC2Unorm},
+                {            kFourCC_DXT3,          DDSFormat::kDXGIFormatBC2Unorm},
+                {            kFourCC_DXT4,          DDSFormat::kDXGIFormatBC3Unorm},
+                {            kFourCC_DXT5,          DDSFormat::kDXGIFormatBC3Unorm},
+                {            kFourCC_ATI1,          DDSFormat::kDXGIFormatBC4Unorm},
+                {            kFourCC_BC4U,          DDSFormat::kDXGIFormatBC4Unorm},
+                {            kFourCC_ATI2,          DDSFormat::kDXGIFormatBC5Unorm},
+                {            kFourCC_BC5U,          DDSFormat::kDXGIFormatBC5Unorm},
+                {         kD3dFormat_R16F,          DDSFormat::kDXGIFormatR16Float},
+                {      kD3dFormat_G16R16F,       DDSFormat::kDXGIFormatR16G16Float},
+                {kD3dFormat_A16B16G16R16F, DDSFormat::kDXGIFormatR16G16B16A16Float},
+                {         kD3dFormat_R32F,          DDSFormat::kDXGIFormatR32Float},
+                {      kD3dFormat_G32R32F,       DDSFormat::kDXGIFormatR32G32Float},
+                {kD3dFormat_A32B32G32R32F, DDSFormat::kDXGIFormatR32G32B32A32Float},
             };
 
-            /** @brief 압축 계열 FourCC 와 D3DFMT 정수 코드를 DXGI 포맷으로 바꿉니다. 모르는 코드는 `kDXGIFormatUnknown`(호출한 쪽의 포맷 검사가 실패로 끝낸다)입니다. */
+            /** @brief 압축 계열 FourCC 와 D3DFMT 정수 코드를 DXGI 포맷으로 바꿉니다. 모르는 코드는 `DDSFormat::kDXGIFormatUnknown`(호출한 쪽의 포맷 검사가 실패로 끝낸다)입니다. */
             static uint32 findDXGIFormatOfFourCC( uint32 fourCC )
             {
                 for ( const DDSLegacyFourCC& row : kArrFourCCRow )
@@ -92,7 +72,7 @@ namespace sw
                     if ( row._fourCC == fourCC )
                         return row._dxgiFormat;
                 }
-                return kDXGIFormatUnknown;
+                return DDSFormat::kDXGIFormatUnknown;
             }
 
             /**
@@ -101,14 +81,14 @@ namespace sw
              *          R8G8B8A8 로 읽는다(알파 바이트는 그 파일이 쓴 값이다).
              */
             static constexpr DDSLegacyRGBMask kArrRGBMaskRow[] = {
-                {32, 0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000, kDXGIFormatR8G8B8A8Unorm},
-                {32, 0x000000FF, 0x0000FF00, 0x00FF0000, 0x00000000, kDXGIFormatR8G8B8A8Unorm},
-                {32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000, kDXGIFormatB8G8R8A8Unorm},
-                {32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0x00000000, kDXGIFormatB8G8R8X8Unorm},
+                {32, 0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000, DDSFormat::kDXGIFormatR8G8B8A8Unorm},
+                {32, 0x000000FF, 0x0000FF00, 0x00FF0000, 0x00000000, DDSFormat::kDXGIFormatR8G8B8A8Unorm},
+                {32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000, DDSFormat::kDXGIFormatB8G8R8A8Unorm},
+                {32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0x00000000, DDSFormat::kDXGIFormatB8G8R8X8Unorm},
             };
 
             /**
-             * @brief 옛 머리의 RGB 마스크를 DXGI 포맷으로 바꿉니다. 표에 없는 모양은 `kDXGIFormatUnknown` 입니다.
+             * @brief 옛 머리의 RGB 마스크를 DXGI 포맷으로 바꿉니다. 표에 없는 모양은 `DDSFormat::kDXGIFormatUnknown` 입니다.
              * @details BGRA 계열이면 호출한 쪽이 포맷으로 `_bIsBgra` 를 켠다(`bBgraFormat`) — 여기서 따로 정하지 않는다.
              */
             static uint32 findDXGIFormatOfRGBMasks( const DDSPixelFormatHeader& pixelFormat )
@@ -120,7 +100,7 @@ namespace sw
                     if ( bSame )
                         return row._dxgiFormat;
                 }
-                return kDXGIFormatUnknown;
+                return DDSFormat::kDXGIFormatUnknown;
             }
 
             /** @brief 너비 · 높이 · 깊이 중 가장 큰 변을 1 까지 반씩 줄인 밉 수(온전한 밉 사슬의 길이)입니다. */
@@ -146,7 +126,7 @@ namespace sw
             static constexpr uint64 kOverflowBytes = ~uint64{ 0 };
 
             /** @brief 층 하나의 밉 사슬이 차지하는 바이트입니다(밉마다 블록 수 × 블록 바이트 × 그 밉의 깊이). 넘치면 `kOverflowBytes` 입니다. */
-            static uint64 computeLayerBytes( const DDSFormatSize& size, uint32 width, uint32 height, uint32 depth, uint32 mipCount )
+            static uint64 computeLayerBytes( const DDSFormatRow& size, uint32 width, uint32 height, uint32 depth, uint32 mipCount )
             {
                 uint64 total = 0;
                 for ( uint32 mip = 0; mip < mipCount; ++mip )
@@ -302,7 +282,7 @@ namespace sw
         }
         else if ( ( pHeader->_pixelFormat._flags & DDSFormat::kPixelFormatFourCCFlag ) != 0 )
         {
-            // 모르는 코드는 포맷을 정하지 않는다. 아래 `kDXGIFormatUnknown` 검사가 실패로 끝낸다.
+            // 모르는 코드는 포맷을 정하지 않는다. 아래 `DDSFormat::kDXGIFormatUnknown` 검사가 실패로 끝낸다.
             image._dxgiFormat = DDSLoaderInternal::findDXGIFormatOfFourCC( pHeader->_pixelFormat._fourCC );
         }
         else if ( ( pHeader->_pixelFormat._flags & DDSFormat::kPixelFormatRGBFlag ) != 0 )
@@ -313,14 +293,14 @@ namespace sw
         if ( dataOffset == sizeof( uint32 ) + sizeof( DDSFileHeader ) && ( pHeader->_caps2 & DDSFormat::kCaps2CubemapFlag ) != 0 )
             image._layerCount = 6;
 
-        const bool bBgraFormat = image._dxgiFormat == kDXGIFormatB8G8R8A8Unorm || image._dxgiFormat == kDXGIFormatB8G8R8X8Unorm ||
-                                 image._dxgiFormat == kDXGIFormatB8G8R8A8UnormSRGB;
+        const bool bBgraFormat = image._dxgiFormat == DDSFormat::kDXGIFormatB8G8R8A8Unorm || image._dxgiFormat == DDSFormat::kDXGIFormatB8G8R8X8Unorm ||
+                                 image._dxgiFormat == DDSFormat::kDXGIFormatB8G8R8A8UnormSRGB;
         if ( bBgraFormat )
             image._bIsBgra = 1;
 
         // 못 알아본 포맷은 실패다. `_dxgiFormat == 0` 인 채로 true 를 돌려주면 알아보지 못한 이미지가
         // "성공적으로 로드된 이미지" 로 흘러 나간다(`isValid()` 도 포맷을 본다).
-        if ( image._dxgiFormat == kDXGIFormatUnknown )
+        if ( image._dxgiFormat == DDSFormat::kDXGIFormatUnknown )
         {
             SW_LOG_ERROR_ID(
                 "DDS.UnsupportedFormat", "Unsupported DDS pixel format (pfFlags=0x%#, fourCC=0x%#, rgbBits=%#) — cannot determine a DXGI format.",
@@ -330,14 +310,14 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
         }
         // 형식은 알지만 크기 표에 없으면(DX10 머리가 적은 아무 번호) 바이트 수를 셀 수 없다 — 읽지 않는다.
-        const optional<DDSFormatSize> formatSize = DDSFormat::findFormatSize( image._dxgiFormat );
-        if ( formatSize.has_value() == false )
+        const DDSFormatRow* const pFormatRow = DDSFormat::findRow( image._dxgiFormat );
+        if ( pFormatRow == nullptr )
         {
             SW_LOG_ERROR_ID( "DDS.UnsupportedFormat", "Unsupported DXGI format %# in the DDS header — the loader has no block size for it.", image._dxgiFormat );
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
         }
-        image._bCompressed = formatSize->_blockWidth > 1 ? 1 : 0;
-        image._formatSize  = *formatSize;
+        image._bCompressed = pFormatRow->_blockWidth > 1 ? 1 : 0;
+        image._formatRow   = *pFormatRow;
 
         const uint32 fullMipCount = DDSLoaderInternal::computeFullMipCount( image._width, image._height, image._depth );
         if ( image._mipCount > fullMipCount )
@@ -353,44 +333,24 @@ namespace sw
 
     uint64 DDSHeaderInfo::computeMipBytes( uint32 mip ) const
     {
-        return DDSLoaderInternal::computeLayerBytes( _formatSize, MathUtil::max( _width >> mip, 1u ), MathUtil::max( _height >> mip, 1u ), MathUtil::max( _depth >> mip, 1u ), 1 );
+        return DDSLoaderInternal::computeLayerBytes( _formatRow, MathUtil::max( _width >> mip, 1u ), MathUtil::max( _height >> mip, 1u ), MathUtil::max( _depth >> mip, 1u ), 1 );
     }
 
     uint64 DDSHeaderInfo::computePayloadBytes() const
     {
         uint64 payloadBytes = 0;
-        if ( ByteReader::tryMultiplyCounts( { DDSLoaderInternal::computeLayerBytes( _formatSize, _width, _height, _depth, _mipCount ), _layerCount }, payloadBytes ) == false )
+        if ( ByteReader::tryMultiplyCounts( { DDSLoaderInternal::computeLayerBytes( _formatRow, _width, _height, _depth, _mipCount ), _layerCount }, payloadBytes ) == false )
             return DDSLoaderInternal::kOverflowBytes;
         return payloadBytes;
     }
 
-    vector<DDSLegacyFourCC> DDSLoader::getLegacyFourCCTable()
+    span<const DDSLegacyFourCC> DDSLoader::getLegacyFourCCTable()
     {
-        vector<DDSLegacyFourCC> listRow;
-        for ( const DDSLegacyFourCC& row : DDSLoaderInternal::kArrFourCCRow )
-        {
-            listRow.push_back( row );
-        }
-        return listRow;
+        return DDSLoaderInternal::kArrFourCCRow;
     }
 
-    vector<DDSFormatSize> DDSLoader::getFormatSizeTable()
+    span<const DDSLegacyRGBMask> DDSLoader::getLegacyRGBMaskTable()
     {
-        vector<DDSFormatSize> listRow;
-        for ( const auto& row : DDSFormat::getFormatTable() )
-        {
-            listRow.push_back( DDSFormatSize{ row.first, row.second._blockWidth, row.second._blockHeight, row.second._blockBytes } );
-        }
-        return listRow;
-    }
-
-    vector<DDSLegacyRGBMask> DDSLoader::getLegacyRGBMaskTable()
-    {
-        vector<DDSLegacyRGBMask> listRow;
-        for ( const DDSLegacyRGBMask& row : DDSLoaderInternal::kArrRGBMaskRow )
-        {
-            listRow.push_back( row );
-        }
-        return listRow;
+        return DDSLoaderInternal::kArrRGBMaskRow;
     }
 } // namespace sw

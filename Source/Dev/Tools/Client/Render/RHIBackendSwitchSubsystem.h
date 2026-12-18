@@ -32,8 +32,8 @@ namespace sw
     class SW_DEV_TOOLS_API RHIBackendSwitchSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName      = "RHIBackendSwitchSubsystem";
-        static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::EngineMisc;
+        SW_SUBSYSTEM_NAME( "RHIBackendSwitchSubsystem" );
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
 
         /** @param rhiSubsystem · renderThreadSubsystem 같은 기동 범위의 단계입니다(이것보다 먼저 만들어지고 나중에 사라진다). */
         RHIBackendSwitchSubsystem( RHISubsystem& rhiSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
@@ -46,7 +46,6 @@ namespace sw
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 변경 훅 · 렌더 스레드 훅을 뗍니다. */
         void              shutdownSubsystem() override;
-        const utf8*       getSubsystemName() const override { return kSubsystemName; }
         SubsystemHostMask getSubsystemHost() const override;
 
         // --- 자동화 창구(시나리오 단계 `SwapBackend` 와 감시 값 `RHI.*`) -------------------------------------------------

@@ -98,7 +98,7 @@ namespace sw
     class CacheStoreSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "RespCacheStoreDriver";
+        SW_SUBSYSTEM_NAME( "RespCacheStoreDriver" );
 
         CacheStoreSubsystem()
             : _memoryClock{}
@@ -108,7 +108,6 @@ namespace sw
         }
 
         // Subsystem — 세울 것이 없다.
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /**
          * @brief 저장소를 만들고 초기화합니다. 실패하면 그 이유입니다(대상에 비밀을 담지 않는다).

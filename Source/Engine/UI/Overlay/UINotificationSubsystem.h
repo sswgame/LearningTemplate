@@ -78,14 +78,13 @@ namespace sw
         // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UINotificationSubsystem>()`, 게임은 `game::getSubsystem<UINotificationSubsystem>()`). 화면 스택(`UISubsystem`)에 의존하고,
         // 기동이 UI 갱신 칸(`UISubsystem::onUpdateAfterScreens`)에 걸고 종료가 줄을 비우고 푼다.
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "UINotifications";
-        SubsystemInitResult          initializeSubsystem() override;
-        void                         shutdownSubsystem() override;
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
-        void                         resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*                  findGameInstanceState() const override;
-        span<const utf8* const>      getSubsystemDependencies() const override;
-        SubsystemHostMask            getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
+        SW_SUBSYSTEM_NAME( "UINotifications" );
+        SubsystemInitResult     initializeSubsystem() override;
+        void                    shutdownSubsystem() override;
+        void                    resetGameInstanceState( GameInstanceBoundary boundary ) override;
+        const utf8*             findGameInstanceState() const override;
+        span<const utf8* const> getSubsystemDependencies() const override;
+        SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
         /** @brief 알림을 올립니다(보일 자리가 있으면 다음 `update` 에 보이고, 없으면 기다립니다). */
         void post( const UINotificationDef& desc );

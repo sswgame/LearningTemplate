@@ -198,12 +198,9 @@ namespace sw
     {
         // 틱 중이면 틱 뒤로 미룬다. 다른 워커가 이 이름을 읽고(`getName`), 이름 테이블은 매니저의 것이기 때문이다. addTag, setActive 와 같다.
         // 지금 이름과 견주기 전에 미룬다 — 앞서 미룬 다른 이름(A → B → A)이 큐에 있으면 마지막 요청을 잃는다.
-        if ( isComponentMutationFrozen() )
-        {
-            deferOnSelfStructural( Delegate<void( GameObject& )>( [name]( GameObject& self )
-            { self.setName( name ); } ) );
+        if ( deferIfMutationFrozen( [name]( GameObject& self )
+        { self.setName( name ); } ) )
             return;
-        }
         // 철자까지 같을 때만 할 일이 없다. `==` 는 대소문자를 무시하므로(FName) 그것으로 비교하면 `hero` → `Hero` 가 아무 일도 하지 않게 된다.
         if ( name.isEqual( _name, TextCase::Exact ) )
             return;
@@ -220,12 +217,9 @@ namespace sw
     void GameObject::setActive( bool bActive )
     {
         // 틱 중(병렬 onTick 에서 시퀀서가 대상을 켜고 끄는 경우)이면 다른 오브젝트의 계층 상태를 워커가 쓰지 않게 틱 뒤로 미룬다. addTag 와 같다.
-        if ( isComponentMutationFrozen() )
-        {
-            deferOnSelfStructural( Delegate<void( GameObject& )>( [bActive]( GameObject& self )
-            { self.setActive( bActive ); } ) );
+        if ( deferIfMutationFrozen( [bActive]( GameObject& self )
+        { self.setActive( bActive ); } ) )
             return;
-        }
 
         // 컴포넌트의 자기 비트는 건드리지 않는다. 이 비트를 소유 컴포넌트마다 복사하면 꺼 둔 컴포넌트가 오브젝트를 껐다 켤 때
         // 다시 켜진다(로드, 되돌리기, 시퀀서 트랙, 에디터 계층 토글마다). `Component::isActiveInHierarchy` 가 이미 소유 오브젝트의 계층 활성을
@@ -442,12 +436,12 @@ namespace sw
         return ( pChildObject->getPrimarySceneComponent() == pChildComp ) ? pChildObject : nullptr;
     }
 
-    void GameObject::getChildren( vector<GameObject*>& outListChild ) const
+    template <typename TVisitor>
+    bool GameObject::visitChildObjects( TVisitor&& visitor ) const
     {
-        outListChild.clear();
         // primary 만이 아니라 자기 씬 컴포넌트 전부의 자식을 본다. 소켓(primary 가 아닌 씬 컴포넌트)에 붙은 오브젝트도 자식이다
-        // (`getParent` 와 `refreshActiveInHierarchy` 도 그렇게 본다). primary 의 자식만 반환하면 `destroyGameObject( 캐릭터 )` 가
-        // 소켓에 붙은 무기를 남기고, 그 무기는 루트가 되어 계속 틱하고 그려진다.
+        // (`getParent` 와 `refreshActiveInHierarchy` 도 그렇게 본다). primary 의 자식만 보면 `destroyGameObject( 캐릭터 )` 가
+        // 소켓에 붙은 무기를 남기고, 그 무기는 루트가 되어 계속 틱하고 그려진다. 파괴 대기 컴포넌트의 자식도 본다(활성 전파 `refreshActiveInHierarchy` 만 건너뛴다).
         for ( Component* pOwnComp : _listComponent )
         {
             if ( pOwnComp == nullptr || pOwnComp->isSceneComponent() == false )
@@ -455,25 +449,27 @@ namespace sw
             for ( SceneComponent* pChildComp : static_cast<SceneComponent*>( pOwnComp )->getChildren() )
             {
                 GameObject* pChildObject = findChildObjectAttachedTo( pChildComp );
-                if ( pChildObject != nullptr )
-                    outListChild.push_back( pChildObject );
-            }
-        }
-    }
-
-    bool GameObject::hasChildren() const
-    {
-        for ( Component* pOwnComp : _listComponent )
-        {
-            if ( pOwnComp == nullptr || pOwnComp->isSceneComponent() == false )
-                continue;
-            for ( SceneComponent* pChildComp : static_cast<SceneComponent*>( pOwnComp )->getChildren() )
-            {
-                if ( findChildObjectAttachedTo( pChildComp ) != nullptr )
+                if ( pChildObject != nullptr && visitor( *pChildObject ) )
                     return true;
             }
         }
         return false;
+    }
+
+    void GameObject::getChildren( vector<GameObject*>& outListChild ) const
+    {
+        outListChild.clear();
+        (void)visitChildObjects( [&outListChild]( GameObject& child )
+        {
+            outListChild.push_back( &child );
+            return false;
+        } );
+    }
+
+    bool GameObject::hasChildren() const
+    {
+        return visitChildObjects( []( GameObject& )
+        { return true; } );
     }
 
     bool GameObject::isDescendantOf( const GameObject* pAncestor ) const
@@ -513,13 +509,9 @@ namespace sw
 
     void GameObject::addTag( TagID tag )
     {
-        if ( isComponentMutationFrozen() )
-        {
-            const TagID tagCopy = tag;
-            deferOnSelfStructural( Delegate<void( GameObject& )>( [tagCopy]( GameObject& self )
-            { self.addTag( tagCopy ); } ) );
+        if ( deferIfMutationFrozen( [tag]( GameObject& self )
+        { self.addTag( tag ); } ) )
             return;
-        }
 
         TagComponent* pTagComp = getComponent<TagComponent>();
         if ( pTagComp == nullptr )
@@ -530,13 +522,9 @@ namespace sw
 
     void GameObject::removeTag( TagID tag )
     {
-        if ( isComponentMutationFrozen() )
-        {
-            const TagID tagCopy = tag;
-            deferOnSelfStructural( Delegate<void( GameObject& )>( [tagCopy]( GameObject& self )
-            { self.removeTag( tagCopy ); } ) );
+        if ( deferIfMutationFrozen( [tag]( GameObject& self )
+        { self.removeTag( tag ); } ) )
             return;
-        }
 
         TagComponent* pTagComp = getComponent<TagComponent>();
         if ( pTagComp != nullptr )
@@ -547,12 +535,9 @@ namespace sw
     {
         // `removeTag` 와 같이 틱 중이면 틱 뒤로 미룬다. 바로 지우면 병렬 틱의 다른 워커가 `hasTag` 로 같은 컨테이너를 읽는 동안 비워진다
         // (유니티 DOTS 의 `EntityCommandBuffer` 와 언리얼 Mass 의 명령 버퍼처럼 병렬 구간의 변경은 동기점에서 한다).
-        if ( isComponentMutationFrozen() )
-        {
-            deferOnSelfStructural( Delegate<void( GameObject& )>( []( GameObject& self )
-            { self.clearTags(); } ) );
+        if ( deferIfMutationFrozen( []( GameObject& self )
+        { self.clearTags(); } ) )
             return;
-        }
 
         TagComponent* pTagComp = getComponent<TagComponent>();
         if ( pTagComp != nullptr )

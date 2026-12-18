@@ -26,10 +26,8 @@ namespace sw
     class SW_API GPUPixelInspectorSubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::RenderCPU; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        static constexpr const utf8* kSubsystemName      = "GPUPixelInspectorSubsystem";
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
+        SW_SUBSYSTEM_NAME( "GPUPixelInspectorSubsystem" );
 
         /** @brief 픽셀을 고르고(셰이더 출력의 선택) 그 픽셀의 첨부 값 읽기를 한 번 요청합니다. @p attachment 가 비면 공개된 첨부 모두입니다. */
         void requestPixelInspection( uint32 x, uint32 y, string_view attachment );

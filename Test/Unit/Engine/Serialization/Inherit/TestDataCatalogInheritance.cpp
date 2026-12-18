@@ -40,7 +40,7 @@ namespace
 
         static XMLNode findEntry( const XMLDocument& doc, const utf8* pKind, string_view id )
         {
-            for ( XMLNode entry = doc.getRoot().findChild( pKind ); entry.isValid(); entry = entry.findNextSibling( pKind ) )
+            for ( const XMLNode entry : doc.getRoot().children( pKind ) )
             {
                 if ( entry.getAttributeText( "id" ) == id )
                     return entry;
@@ -50,7 +50,7 @@ namespace
 
         static XMLNode findPart( const XMLNode& entry, string_view name )
         {
-            for ( XMLNode part = entry.findChild( "Part" ); part.isValid(); part = part.findNextSibling( "Part" ) )
+            for ( const XMLNode part : entry.children( "Part" ) )
             {
                 if ( part.getAttributeText( "name" ) == name )
                     return part;
@@ -61,7 +61,7 @@ namespace
         static string partOrder( const XMLNode& entry )
         {
             string order;
-            for ( XMLNode part = entry.findChild( "Part" ); part.isValid(); part = part.findNextSibling( "Part" ) )
+            for ( const XMLNode part : entry.children( "Part" ) )
             {
                 order += order.empty() ? "" : ",";
                 order += part.getAttributeText( "name" );
@@ -72,7 +72,7 @@ namespace
         static uint32 countChildren( const XMLNode& entry, const utf8* pName )
         {
             uint32 count = 0;
-            for ( XMLNode child = entry.findChild( pName ); child.isValid(); child = child.findNextSibling( pName ) )
+            for ( const XMLNode child : entry.children( pName ) )
             {
                 ++count;
             }
@@ -248,7 +248,7 @@ SW_TEST_CASE( DataCatalogInheritance, RuleTableAndPassThrough )
 {
     DataInheritanceSchema schema{ "x" };
     bool                  bListed = false;
-    SW_REQUIRE_TRUE( DataCatalogInheritance::loadSchema( "ItemVisualCatalog", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "ItemVisualCatalog", schema, bListed ) );
     SW_EXPECT_TRUE( bListed );
     const DataInheritanceSchema* pVisual = schema.findField( "ItemVisual" );
     SW_REQUIRE_TRUE( pVisual != nullptr );
@@ -256,7 +256,7 @@ SW_TEST_CASE( DataCatalogInheritance, RuleTableAndPassThrough )
     SW_REQUIRE_TRUE( pVisual->findField( "Part" ) != nullptr );
     SW_EXPECT_EQUAL( string( "name" ), pVisual->findField( "Part" )->_keyAttribute );
 
-    SW_REQUIRE_TRUE( DataCatalogInheritance::loadSchema( "NoSuchCatalog", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "NoSuchCatalog", schema, bListed ) );
     SW_EXPECT_FALSE( bListed );
 
     test::MapDataInheritanceSource source;
@@ -283,7 +283,7 @@ SW_TEST_CASE( DataCatalogInheritance, InputMapLayersMergeByName )
 {
     DataInheritanceSchema schema{ "x" };
     bool                  bListed = false;
-    SW_REQUIRE_TRUE( DataCatalogInheritance::loadSchema( "InputMap", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "InputMap", schema, bListed ) );
     SW_REQUIRE_TRUE( bListed );
     const DataInheritanceSchema* pLayers = schema.findField( "layers" );
     SW_REQUIRE_TRUE( pLayers != nullptr );

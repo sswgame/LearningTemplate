@@ -85,6 +85,25 @@ namespace sw
             }
 
             /**
+             * @brief 전체 경로 @p relativePath 를 그대로 가진 팩 중 @p acceptPack 이 받는 것마다 `visit( mounted, pathHash, relativePath )` 을 부릅니다(우선순위 순).
+             * @details 더 높은 패치가 지운 경로는 그 아래에서 찾지 않습니다. 방문자가 true 를 반환하면 멈추고 true 입니다. 잠금은 부르는 쪽이 쥡니다.
+             */
+            template <typename FAcceptPack, typename VisitFn>
+            static bool visitFullKeyEntries( const vector<MountedPack>& listMountedPack, string_view relativePath, const FAcceptPack& acceptPack, VisitFn&& visit )
+            {
+                const uint64 pathHash  = PackReader::makePathHash( relativePath );
+                const size_t packLimit = findProvidingPackLimit( listMountedPack, pathHash );
+                for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
+                {
+                    const MountedPack& mounted  = listMountedPack[packIndex];
+                    const bool         bHasFile = mounted._pReader != nullptr && acceptPack( mounted ) && mounted._pReader->hasFile( pathHash );
+                    if ( bHasFile && visit( mounted, pathHash, relativePath ) )
+                        return true;
+                }
+                return false;
+            }
+
+            /**
              * @brief 경로를 가진 팩을 찾아 `visit( mounted, pathHash, pathInPack )` 을 부릅니다. 방문자가 true 를 반환하면 멈춥니다.
              * @details 두 단계입니다. 전체 경로의 해시로 모든 팩을 보고(산출물은 이 단계에서 맞는다), 그다음 경로가 마운트 도메인으로 시작하면(`engine/…`) 그 도메인 팩에서
              *          나머지 경로로 봅니다. `hasFile` · `readFile` · `readTextFile` 이 함께 씁니다. 잠금은 부르는 쪽이 쥡니다.
@@ -93,23 +112,18 @@ namespace sw
             template <typename VisitFn>
             static bool visitPacksWithFullKey( const vector<MountedPack>& listMountedPack, string_view relativePath, VisitFn&& visit )
             {
-                const uint64 pathHash  = Hash::compute( relativePath, TextCase::IgnoreCase );
-                const size_t packLimit = findProvidingPackLimit( listMountedPack, pathHash );
-                for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
-                {
-                    const MountedPack& mounted      = listMountedPack[packIndex];
-                    const bool         bPackHasFile = mounted._pReader != nullptr && mounted._pReader->hasFile( pathHash ) && visit( mounted, pathHash, relativePath );
-                    if ( bPackHasFile )
-                        return true;
-                }
+                if ( visitFullKeyEntries( listMountedPack, relativePath, []( const MountedPack& )
+                { return true; }, visit ) )
+                    return true;
 
+                const size_t packLimit = findProvidingPackLimit( listMountedPack, PackReader::makePathHash( relativePath ) );
                 for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
                 {
                     const MountedPack& mounted = listMountedPack[packIndex];
                     const string_view  subPath = findPathInDomainPack( mounted, relativePath );
                     if ( mounted._pReader == nullptr || subPath.empty() )
                         continue;
-                    const uint64 subHash = Hash::compute( subPath, TextCase::IgnoreCase );
+                    const uint64 subHash = PackReader::makePathHash( subPath );
                     if ( mounted._pReader->hasFile( subHash ) && visit( mounted, subHash, subPath ) )
                         return true;
                 }
@@ -134,15 +148,16 @@ namespace sw
             template <typename VisitFn>
             static bool visitPatchPacksWithFullKey( const vector<MountedPack>& listMountedPack, string_view relativePath, VisitFn&& visit )
             {
-                const uint64 pathHash  = Hash::compute( relativePath, TextCase::IgnoreCase );
-                const size_t packLimit = findProvidingPackLimit( listMountedPack, pathHash );
-                for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
-                {
-                    const MountedPack& mounted           = listMountedPack[packIndex];
-                    const bool         bPatchPackHasFile = mounted._domainName.empty() && mounted._pReader != nullptr && mounted._pReader->hasFile( pathHash );
-                    if ( bPatchPackHasFile && visit( mounted, pathHash, relativePath ) )
-                        return true;
-                }
+                return visitFullKeyEntries( listMountedPack, relativePath, []( const MountedPack& mounted )
+                { return mounted._domainName.empty(); }, visit );
+            }
+
+            /** @brief 항목 끝까지가 아닌 범위 읽기가 4 GB 를 넘지 않으면 true 입니다. 넘으면 오류를 남깁니다(항목 원본 크기는 32 비트라 끝까지 읽기는 넘을 수 없다). */
+            static bool isRangeSizeReadable( string_view relativePath, const ByteRange& range )
+            {
+                if ( range._size == ByteRange::kToEnd || range._size <= UINT32_MAX )
+                    return true;
+                SW_LOG_ERROR_ID( "PackManager.RangeReadTooLarge", "Pack range read of '%#' asks %# bytes - a range is at most 4 GB", relativePath, range._size );
                 return false;
             }
 
@@ -263,7 +278,7 @@ namespace sw
         listRemovedPathHash.reserve( listRemovedPath.size() );
         for ( const string& removedPath : listRemovedPath )
         {
-            listRemovedPathHash.push_back( Hash::compute( removedPath, TextCase::IgnoreCase ) );
+            listRemovedPathHash.push_back( PackReader::makePathHash( removedPath ) );
         }
         VectorUtil::sort( listRemovedPathHash );
         return mountReader( packFilePath, priority, std::move( listRemovedPathHash ), true, pTrust );
@@ -447,7 +462,7 @@ namespace sw
             mounted._pReader->collectFolderEntries( relativeFolder, listPackEntry );
             for ( string& entryPath : listPackEntry )
             {
-                if ( PackManagerInternal::isPathVisibleInPack( _listMountedPack, Hash::compute( entryPath, TextCase::IgnoreCase ), packIndex ) )
+                if ( PackManagerInternal::isPathVisibleInPack( _listMountedPack, PackReader::makePathHash( entryPath ), packIndex ) )
                     outListPath.push_back( std::move( entryPath ) );
             }
         }
@@ -465,7 +480,7 @@ namespace sw
             for ( const string& pathInPack : listPathInPack )
             {
                 string fullPath = PathText::joinPath( mounted._domainName, pathInPack );
-                if ( PackManagerInternal::isPathVisibleInPack( _listMountedPack, Hash::compute( fullPath, TextCase::IgnoreCase ), packIndex ) )
+                if ( PackManagerInternal::isPathVisibleInPack( _listMountedPack, PackReader::makePathHash( fullPath ), packIndex ) )
                     outListPath.push_back( std::move( fullPath ) );
             }
         }
@@ -494,14 +509,8 @@ namespace sw
         uint64                       pathHash{ 0 };
         string                       pathInPack;
         const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
-        if ( pReader == nullptr )
+        if ( pReader == nullptr || PackManagerInternal::isRangeSizeReadable( relativePath, range ) == false )
             return false;
-        // 항목 끝까지(`kToEnd`)는 항목 크기가 정한다 — 항목 원본 크기는 32 비트라 넘을 수 없다.
-        if ( range._size != ByteRange::kToEnd && range._size > UINT32_MAX )
-        {
-            SW_LOG_ERROR_ID( "PackManager.RangeReadTooLarge", "Pack range read of '%#' asks %# bytes - a range is at most 4 GB", relativePath, range._size );
-            return false;
-        }
         return pReader->readFile( pathHash, range, outBytes );
     }
 
@@ -538,14 +547,8 @@ namespace sw
         uint64                       pathHash{ 0 };
         string                       pathInPack;
         const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
-        if ( pReader == nullptr )
+        if ( pReader == nullptr || PackManagerInternal::isRangeSizeReadable( relativePath, range ) == false )
             return AsyncReadHandle{};
-        // 항목 끝까지(`kToEnd`)는 항목 크기가 정한다 — 항목 원본 크기는 32 비트라 넘을 수 없다.
-        if ( range._size != ByteRange::kToEnd && range._size > UINT32_MAX )
-        {
-            SW_LOG_ERROR_ID( "PackManager.RangeReadTooLarge", "Pack range read of '%#' asks %# bytes - a range is at most 4 GB", relativePath, range._size );
-            return AsyncReadHandle{};
-        }
         return pReader->readAsync( io, pathHash, range, priority, onComplete ); // 걸친 블록만 읽어 푼다(Blocks) · 저장 구간 그대로(Stored)
     }
 

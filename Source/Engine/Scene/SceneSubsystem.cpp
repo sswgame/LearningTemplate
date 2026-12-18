@@ -162,40 +162,10 @@ namespace sw
         _bShutDown = SW_TRUE;   // 세운 관리자는 늘 쓸 수 있다(생성자가 다 준비한다) — 초기화를 부르지 않은 관리자도 똑같이 로드를 거두고 씬을 내린다
         _pScenePreload.reset(); // 붙든 에셋을 에셋 매니저가 살아 있는 동안 놓는다
         _pAheadPreload.reset();
-        if ( _queuedPath.empty() == false )
-        {
-            _queuedPath.clear();
-            _queuedPromise.setValue( SceneHandle{} );
-        }
-        if ( _chunkWaitPath.empty() == false ) // 청크를 기다리던 씬은 로드를 띄우지 않았다 — 그 약속을 여기서 비운다
-        {
-            _chunkWaitPath.clear();
-            _bLoadInFlight.store( false, std::memory_order_release );
-            _asyncLoad->_promise.setValue( SceneHandle{} );
-        }
+        // 도는 로드를 기다려 거두고 대기열 · 청크 대기의 약속을 빈 핸들로 채운다(기다리는 쪽이 끝나지 않는 future 를 쥐지 않는다). 그 뒤로는 새 로드를 받지 않는다.
+        cancelPendingAsyncLoads();
         if ( _asyncLoad != nullptr )
             _asyncLoad->_bAccepting.store( false, std::memory_order_release );
-
-        const bool bHasAsyncLoad = ( _asyncLoad != nullptr );
-        const bool bAsyncReady   = bHasAsyncLoad && ( _asyncLoad->_bReady.load( std::memory_order_acquire ) );
-        const bool bLoading      = ( _bLoadInFlight.load( std::memory_order_acquire ) );
-        const bool bNeedWait     = _services._pTaskManager != nullptr && ( bLoading || bAsyncReady );
-
-        if ( bNeedWait )
-            _services._pTaskManager->waitStage( _loadStage, "SceneSubsystem::shutdown" ); // 오래 걸리면 남은 태스크 이름이 주기적으로 로그에 남는다
-
-        if ( _asyncLoad != nullptr )
-        {
-            {
-                ScopedLock<mutex> lock{ _asyncLoad->_mutex };
-                _asyncLoad->_scene.reset();
-                _asyncLoad->_bReady.store( false, std::memory_order_release );
-            }
-            if ( _bLoadInFlight.load( std::memory_order_acquire ) )
-                _asyncLoad->_promise.setValue( SceneHandle{} ); // 기다리는 쪽이 끝나지 않는 future 를 쥐지 않는다
-        }
-        _bRestartLoad  = SW_FALSE;
-        _bLoadInFlight = false;
         // 미리보기 씬이 먼저다 — 로드된 씬과 서비스를 공유하지 않지만, 내리는 순서를 만든 순서의 역으로 둔다.
         while ( _listPreviewScene.empty() == false )
         {
@@ -244,7 +214,8 @@ namespace sw
         {
             unloadScene( _listLoadedScene.back().get() );
         }
-        garbageCollectUnusedAssets();
+        if ( _services._pAssetManager != nullptr )
+            _services._pAssetManager->clearStreamingCompletionRecord();
     }
 
     Scene* SceneSubsystem::applyScene( unique_ptr<Scene> scene, SceneRole role )
@@ -279,7 +250,8 @@ namespace sw
         broadcastSceneObjectsInvalidated();
         if ( pPrevious != nullptr )
             unloadScene( pPrevious );
-        garbageCollectUnusedAssets();
+        if ( _services._pAssetManager != nullptr )
+            _services._pAssetManager->clearStreamingCompletionRecord();
         return pScene;
     }
 
@@ -310,11 +282,8 @@ namespace sw
         bool expected{ false };
         if ( _bLoadInFlight.compare_exchange_strong( expected, true ) == false )
         {
-            // 대기열은 한 자리다. 앞에 있던 요청은 여기서 밀려나므로 그 요청자에게
-            // 실패를 알린다. `_queuedPath` 만 덮어쓰면 밀려난 쪽이 쥔 future 는
-            // 아무도 채우지 않은 채로 남는다(영원히 끝나지 않는다).
-            if ( _queuedPath.empty() == false )
-                _queuedPromise.setValue( SceneHandle{} );
+            // 대기열은 한 자리다. 앞에 있던 요청은 여기서 밀려나므로 그 요청자에게 실패를 알린다.
+            dropQueuedRequest();
 
             // 도는 로드가 다른 경로면 그 결과는 어차피 버린다(`updateTransitions` 의 대기열 처리) — 끝까지 짓지 않게 멈춘다. 멈춘 로드는 빈 결과를 내고
             // 그 뒤 대기열을 띄운다. 언리얼 `FlushAsyncLoading` 이 아니라 `CancelAsyncLoading` 자리다.
@@ -469,11 +438,6 @@ namespace sw
         return true;
     }
 
-    bool SceneSubsystem::requestLoadAsync( string_view path, SceneLoadKind kind )
-    {
-        return requestLoadFuture( path, kind ).isValid();
-    }
-
     void SceneSubsystem::loadSceneAsyncJob( const TaskArgs& args )
     {
         shared_ptr<AsyncLoadSlot> slot       = args.get<shared_ptr<AsyncLoadSlot>>( 0 );
@@ -597,11 +561,7 @@ namespace sw
 
         _bLoadInFlight.store( false, std::memory_order_release );
         _chunkWaitPath.clear(); // 기다리던 씬의 약속은 아래에서 비운다
-        if ( _queuedPath.empty() == false )
-        {
-            _queuedPath.clear();
-            _queuedPromise.setValue( SceneHandle{} );
-        }
+        dropQueuedRequest();
 
         if ( _asyncLoad != nullptr )
         {
@@ -611,6 +571,14 @@ namespace sw
             _asyncLoad->_bAccepting.store( true, std::memory_order_release );
             _asyncLoad->_promise.setValue( SceneHandle{} );
         }
+    }
+
+    void SceneSubsystem::dropQueuedRequest()
+    {
+        if ( _queuedPath.empty() )
+            return;
+        _queuedPath.clear();
+        _queuedPromise.setValue( SceneHandle{} );
     }
 
     bool SceneSubsystem::saveActiveScene()
@@ -735,11 +703,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneSubsystem.SceneChunksFailedWhileWaiting", "Scene '%#' cannot be loaded - a pack chunk it needs could not be fetched or mounted", path );
             _bLoadInFlight.store( false, std::memory_order_release );
             _asyncLoad->_promise.setValue( SceneHandle{} );
-            if ( _queuedPath.empty() == false ) // 같은 경로의 대기열 요청도 같은 청크를 기다린다
-            {
-                _queuedPath.clear();
-                _queuedPromise.setValue( SceneHandle{} );
-            }
+            dropQueuedRequest(); // 같은 경로의 대기열 요청도 같은 청크를 기다린다
             return;
         }
         dispatchLoad( path, std::move( _asyncLoad->_promise ), _inFlightKind );
@@ -875,6 +839,16 @@ namespace sw
 
     namespace
     {
+        /** @brief @p pScene 의 미리보기 칸입니다(const 여부는 목록을 따른다). 미리보기 씬이 아니거나 nullptr 이면 nullptr 입니다. */
+        template <typename TList>
+        auto findPreviewEntry( TList& listPreviewScene, const Scene* pScene ) -> decltype( &listPreviewScene[0] )
+        {
+            if ( pScene == nullptr )
+                return nullptr;
+            return VectorUtil::findIf( listPreviewScene, [pScene]( const PreviewSceneEntry& entry )
+            { return entry._scene.get() == pScene; } );
+        }
+
         /** @brief 정책을 씬에 적용합니다(오디오 · 물리). 틱 · 시간 배율은 `tickPreviewScenes` 가 읽는다. */
         void applyPreviewPolicy( Scene& scene, const ScenePreviewPolicy& policy )
         {
@@ -908,16 +882,14 @@ namespace sw
 
     bool SceneSubsystem::destroyPreviewScene( Scene* pScene )
     {
-        const auto found = std::find_if( _listPreviewScene.begin(), _listPreviewScene.end(),
-                                         [pScene]( const PreviewSceneEntry& entry )
-        { return entry._scene.get() == pScene; } );
-        if ( pScene == nullptr || found == _listPreviewScene.end() )
+        PreviewSceneEntry* const pEntry = findPreviewEntry( _listPreviewScene, pScene );
+        if ( pEntry == nullptr )
             return false;
         if ( _pFocusedScene == pScene )
             _pFocusedScene = nullptr;
         syncPreviewPlay( *pScene, false ); // 씬이 살아 있는 동안 끝낸다
-        found->_scene.reset();             // 정리는 소멸자 한 곳이 한다. 목록을 옮기기 전에 소멸시킨다
-        _listPreviewScene.erase( found );
+        pEntry->_scene.reset();            // 정리는 소멸자 한 곳이 한다. 목록을 옮기기 전에 소멸시킨다
+        _listPreviewScene.erase( _listPreviewScene.begin() + ( pEntry - _listPreviewScene.data() ) );
         return true;
     }
 
@@ -928,14 +900,10 @@ namespace sw
 
     optional<SceneKey> SceneSubsystem::getPreviewSceneKey( const Scene* pScene ) const
     {
-        if ( pScene == nullptr )
+        const PreviewSceneEntry* const pEntry = findPreviewEntry( _listPreviewScene, pScene );
+        if ( pEntry == nullptr )
             return nullopt;
-        for ( const PreviewSceneEntry& entry : _listPreviewScene )
-        {
-            if ( entry._scene.get() == pScene )
-                return SceneKey::makePreview( entry._key );
-        }
-        return nullopt;
+        return SceneKey::makePreview( pEntry->_key );
     }
 
     optional<SceneKey> SceneSubsystem::findSceneKeyOf( const GameObjectManager* pManager ) const
@@ -977,36 +945,25 @@ namespace sw
     {
         if ( key.isActive() )
             return nullptr;
-        for ( const PreviewSceneEntry& entry : _listPreviewScene )
-        {
-            if ( entry._key == key.getPreviewKey() )
-                return entry._scene.get();
-        }
-        return nullptr;
+        const PreviewSceneEntry* const pEntry = VectorUtil::findBy<&PreviewSceneEntry::_key>( _listPreviewScene, key.getPreviewKey() );
+        return pEntry != nullptr ? pEntry->_scene.get() : nullptr;
     }
 
     bool SceneSubsystem::setPreviewPolicy( Scene* pScene, const ScenePreviewPolicy& policy )
     {
-        for ( PreviewSceneEntry& entry : _listPreviewScene )
-        {
-            if ( entry._scene.get() != pScene )
-                continue;
-            entry._policy = policy;
-            applyPreviewPolicy( *pScene, policy );
-            syncPreviewPlay( *pScene, policy._bPlay );
-            return true;
-        }
-        return false;
+        PreviewSceneEntry* const pEntry = findPreviewEntry( _listPreviewScene, pScene );
+        if ( pEntry == nullptr )
+            return false;
+        pEntry->_policy = policy;
+        applyPreviewPolicy( *pScene, policy );
+        syncPreviewPlay( *pScene, policy._bPlay );
+        return true;
     }
 
     const ScenePreviewPolicy* SceneSubsystem::findPreviewPolicy( const Scene* pScene ) const
     {
-        for ( const PreviewSceneEntry& entry : _listPreviewScene )
-        {
-            if ( entry._scene.get() == pScene )
-                return &entry._policy;
-        }
-        return nullptr;
+        const PreviewSceneEntry* const pEntry = findPreviewEntry( _listPreviewScene, pScene );
+        return pEntry != nullptr ? &pEntry->_policy : nullptr;
     }
 
     void SceneSubsystem::updatePreviewScenes( RealSeconds unscaledDeltaTime, vector_reference<const SceneKey> listDrawnSceneKey )
@@ -1289,12 +1246,6 @@ namespace sw
     void SceneSubsystem::broadcastSceneObjectsInvalidated()
     {
         _onSceneObjectsInvalidated.broadcast();
-    }
-
-    void SceneSubsystem::garbageCollectUnusedAssets() const
-    {
-        if ( _services._pAssetManager != nullptr )
-            _services._pAssetManager->garbageCollectUnusedAssets();
     }
 } // namespace sw
 

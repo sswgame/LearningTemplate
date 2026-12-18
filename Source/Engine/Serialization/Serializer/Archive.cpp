@@ -4,7 +4,6 @@
 
 #include "Core/Container/SecretBuffer.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/Hash.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
@@ -18,7 +17,6 @@
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
-#include "Engine/Serialization/Serializer/SerializerTranscode.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 #include "Foundation/Compression/CompressionStream.h"
@@ -31,14 +29,24 @@ namespace sw
         *this << format._tag << format._version;
     }
 
-    expected<void> Archive::validateFormatHead( const FormatDesc& format )
+    expected<uint32> Archive::readFormatVersion( const FormatDesc& format )
     {
         uint32 tag     = 0;
         uint32 version = 0;
         *this >> tag >> version;
         if ( isError() )
             return unexpected( Error{ ErrorKind::InvalidArgument, FormatDesc::kHeadCutReason } );
-        return format.check( tag, version );
+        if ( tag != format._tag )
+            return unexpected( format.check( tag, version ).error() );
+        return version;
+    }
+
+    expected<void> Archive::validateFormatHead( const FormatDesc& format )
+    {
+        const expected<uint32> version = readFormatVersion( format );
+        if ( version.has_value() == false )
+            return unexpected( version.error() );
+        return format.check( format._tag, *version );
     }
 
     bool Archive::readFormatHead( const FormatDesc& format, string_view sourceName )
@@ -47,8 +55,7 @@ namespace sw
     }
 
     Archive::Archive()
-        : _stringPool{}
-        , _bytes{}
+        : _bytes{}
         , _pBorrowed{ nullptr }
         , _dataSize{ 0 }
         , _offset{ 0 }
@@ -67,8 +74,7 @@ namespace sw
     }
 
     Archive::Archive( const AbsolutePath& fileName, bool bReadMode )
-        : _stringPool{}
-        , _bytes{}
+        : _bytes{}
         , _pBorrowed{ nullptr }
         , _dataSize{ 0 }
         , _offset{ 0 }
@@ -90,8 +96,7 @@ namespace sw
     }
 
     Archive::Archive( const uint8* pData, uint64 size )
-        : _stringPool{}
-        , _bytes{}
+        : _bytes{}
         , _pBorrowed{ pData }
         , _dataSize{ size }
         , _offset{ 0 }
@@ -113,7 +118,6 @@ namespace sw
             return *this;
         wipeIfSecret();
         const bool bWasSecret = _bSecret != 0;
-        _stringPool           = std::move( other._stringPool );
         _bytes                = std::move( other._bytes );
         _pBorrowed            = other._pBorrowed;
         _dataSize             = other._dataSize;
@@ -184,8 +188,6 @@ namespace sw
 
     void Archive::resetForWrite()
     {
-        if ( _stringPool.empty() == false )
-            _stringPool.clear();
         wipeIfSecret();
         _bytes.clear();
         _pBorrowed = nullptr;
@@ -325,118 +327,23 @@ namespace sw
             writeBytes( pData, byteSize );
     }
 
-    bool Archive::readSection( vector<uint8>& outBytes )
+    uint32 Archive::readSectionSize()
     {
         uint32 size = 0;
         ( *this ) >> size;
-        if ( _bError == SW_TRUE )
-            return false;
-
-        if ( size == 0 )
-        {
-            outBytes.clear();
-            return true;
-        }
-
-        if ( size > _dataSize - _offset )
-        {
+        const bool bPastEnd = size > 0 && ( getData() == nullptr || size > _dataSize - _offset );
+        if ( bPastEnd )
             _bError = SW_TRUE;
-            outBytes.clear();
-            return false;
-        }
+        return _bError == SW_TRUE ? 0 : size;
+    }
 
+    bool Archive::readSection( vector<uint8>& outBytes )
+    {
+        const uint32 size = readSectionSize();
         outBytes.resize( size );
-        return readBytes( outBytes.data(), size );
-    }
-
-    uint32 Archive::computeChecksum() const
-    {
-        if ( getData() == nullptr || _dataSize == 0 )
-            return 0;
-
-        return Hash::compute<HashAlgorithm::CRC32>( getData(), _dataSize );
-    }
-
-    void Archive::writeChecksum()
-    {
-        uint32 checksum = computeChecksum();
-        ( *this ) << checksum;
-    }
-
-    bool Archive::validateChecksum() const
-    {
-        if ( _dataSize < sizeof( uint32 ) || getData() == nullptr )
-            return false;
-
-        uint32 storedChecksum = 0;
-        Memory::copy( &storedChecksum, getData() + _dataSize - sizeof( uint32 ), sizeof( uint32 ) );
-        const uint32 computed = Hash::compute<HashAlgorithm::CRC32>( getData(), _dataSize - sizeof( uint32 ) );
-        return storedChecksum == computed;
-    }
-
-    Archive& Archive::operator<<( bool data )
-    {
-        return ( *this ) << static_cast<uint8>( data ? 1 : 0 );
-    }
-
-    Archive& Archive::operator<<( uint8 data )
-    {
-        writeBytes( &data, sizeof( uint8 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( uint16 data )
-    {
-        writeBytes( &data, sizeof( uint16 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( uint32 data )
-    {
-        writeBytes( &data, sizeof( uint32 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( uint64 data )
-    {
-        writeBytes( &data, sizeof( uint64 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( int8 data )
-    {
-        writeBytes( &data, sizeof( int8 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( int16 data )
-    {
-        writeBytes( &data, sizeof( int16 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( int32 data )
-    {
-        writeBytes( &data, sizeof( int32 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( int64 data )
-    {
-        writeBytes( &data, sizeof( int64 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( float32 data )
-    {
-        writeBytes( &data, sizeof( float32 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( float64 data )
-    {
-        writeBytes( &data, sizeof( float64 ) );
-        return *this;
+        if ( size > 0 )
+            readLatched( outBytes.data(), size ); // 남은 길이는 readSectionSize 가 보았다
+        return _bError == SW_FALSE;
     }
 
     Archive& Archive::operator<<( string_view data )
@@ -448,30 +355,6 @@ namespace sw
     Archive& Archive::operator<<( const vector<uint8>& bytes )
     {
         writeSection( bytes.data(), bytes.size() );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( const float2& data )
-    {
-        writeBytes( &data, sizeof( float2 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( const float3& data )
-    {
-        writeBytes( &data, sizeof( float3 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( const float4& data )
-    {
-        writeBytes( &data, sizeof( float4 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator<<( const float4x4& data )
-    {
-        writeBytes( &data, sizeof( float4x4 ) );
         return *this;
     }
 
@@ -488,54 +371,6 @@ namespace sw
         if ( byte > 1 )
             _bError = SW_TRUE;
         outData = byte == 1;
-        return *this;
-    }
-
-    Archive& Archive::operator>>( uint8& outData )
-    {
-        readLatched( &outData, sizeof( uint8 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator>>( uint16& outData )
-    {
-        readLatched( &outData, sizeof( uint16 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator>>( uint32& outData )
-    {
-        readLatched( &outData, sizeof( uint32 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator>>( uint64& outData )
-    {
-        readLatched( &outData, sizeof( uint64 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator>>( int8& outData )
-    {
-        readLatched( &outData, sizeof( int8 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator>>( int16& outData )
-    {
-        readLatched( &outData, sizeof( int16 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator>>( int32& outData )
-    {
-        readLatched( &outData, sizeof( int32 ) );
-        return *this;
-    }
-
-    Archive& Archive::operator>>( int64& outData )
-    {
-        readLatched( &outData, sizeof( int64 ) );
         return *this;
     }
 
@@ -575,57 +410,16 @@ namespace sw
 
     Archive& Archive::operator>>( string& outData )
     {
-        uint32 byteCount{ 0 };
-        ( *this ) >> byteCount;
-        if ( _bError == SW_TRUE )
-        {
-            outData.clear();
-            return *this;
-        }
-
-        if ( byteCount > 0 )
-        {
-            if ( getData() == nullptr || byteCount > _dataSize - _offset )
-            {
-                _bError = SW_TRUE;
-                outData.clear();
-                return *this;
-            }
-            outData.resize( byteCount );
-            readLatched( outData.data(), byteCount ); // 남은 길이를 위에서 확인했다 — 실패하지 않는다
-        }
-        else
-        {
-            outData.clear();
-        }
+        const uint32 size = readSectionSize();
+        outData.resize( size );
+        if ( size > 0 )
+            readLatched( outData.data(), size ); // 남은 길이는 readSectionSize 가 보았다
         return *this;
     }
 
     Archive& Archive::operator>>( vector<uint8>& outBytes )
     {
-        uint32 byteCount{ 0 };
-        ( *this ) >> byteCount;
-        if ( _bError == SW_TRUE )
-        {
-            outBytes.clear();
-            return *this;
-        }
-
-        if ( byteCount > 0 )
-        {
-            if ( getData() == nullptr || byteCount > _dataSize - _offset )
-            {
-                _bError = SW_TRUE;
-                outBytes.clear();
-                return *this;
-            }
-            outBytes.resize( byteCount );
-            readLatched( outBytes.data(), byteCount ); // 남은 길이를 위에서 확인했다 — 실패하지 않는다
-        }
-        else
-        {
-            outBytes.clear();
-        }
+        (void)readSection( outBytes ); // 실패는 isError 에 남는다
         return *this;
     }
 
@@ -818,34 +612,6 @@ namespace sw
         return bRead;
     }
 
-    bool Archive::convertToBinary( string_view text, const SerializeFormat format, const TypeInfo& typeInfo )
-    {
-        if ( text.empty() || typeInfo._size == 0 )
-        {
-            _bError = SW_TRUE;
-            return false;
-        }
-
-        vector<uint8> outBytes;
-        if ( SerializerTranscode::transcodeToBinary( text, format, typeInfo, outBytes ) == false )
-        {
-            _bError = SW_TRUE;
-            return false;
-        }
-
-        writeBytes( outBytes.data(), outBytes.size() );
-        return true;
-    }
-
-    string Archive::convertFromBinary( const TypeInfo& typeInfo, const SerializeFormat format, const SerializeWriteParams& params )
-    {
-        const bool bNothingToConvert = getData() == nullptr || _offset >= _dataSize || typeInfo._size == 0;
-        if ( bNothingToConvert )
-            return {};
-
-        return SerializerTranscode::transcodeFromBinary( getData() + _offset, _dataSize - _offset, typeInfo, format, params );
-    }
-
     void Archive::writeVarUint( uint64 value )
     {
         copyBorrowedBytes();
@@ -887,9 +653,8 @@ namespace sw
     template <>
     uint32 Archive::readVarUint<uint32>()
     {
-        // 범위 밖을 조용히 자르지 않는다. 자르면 망가진 아카이브가 **거부되는 대신 엉뚱하게
-        // 읽힌다.** readPooledString 의 `poolID >= getCount()` 검사는 0x1'0000'0000+n 이 n 으로
-        // 잘린 뒤라 통과해 버린다. 되감을 오프셋이 있으므로 읽기 전 자리를 기억해 둔다.
+        // 범위 밖을 조용히 자르지 않는다. 자르면 망가진 아카이브가 거부되는 대신 엉뚱하게 읽힌다(0x1'0000'0000+n 이 n 이 되어
+        // 개수 · 번호 검사를 통과한다). 되감을 오프셋이 있으므로 읽기 전 자리를 기억해 둔다.
         const uint64 startOffset = _offset;
         const uint64 value64     = readVarUint<uint64>();
         if ( _bError == SW_TRUE )
@@ -939,36 +704,5 @@ namespace sw
             return 0;
         }
         return value;
-    }
-
-    void Archive::writePooledString( string_view str )
-    {
-        const uint32 poolID = _stringPool.internString( str );
-        writeVarUint( static_cast<uint64>( poolID ) );
-    }
-
-    string Archive::readPooledString()
-    {
-        const uint64 poolID = readVarUint();
-        if ( _bError == SW_TRUE || poolID >= _stringPool.getCount() )
-        {
-            _bError = SW_TRUE;
-            return {};
-        }
-        const string_view text = _stringPool.getString( static_cast<uint32>( poolID ) );
-        return string{ text.data(), text.size() };
-    }
-
-    void Archive::saveStringPool()
-    {
-        _stringPool.save( *this );
-    }
-
-    bool Archive::loadStringPool()
-    {
-        const bool bOk = _stringPool.load( *this );
-        if ( bOk == false )
-            _bError = SW_TRUE;
-        return bOk;
     }
 } // namespace sw

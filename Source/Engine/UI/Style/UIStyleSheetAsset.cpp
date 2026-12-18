@@ -231,7 +231,7 @@ namespace sw
                         if ( addAssignment( element, rule, field, *pProperty, nullptr, nullptr, pName, attribute.getValue(), context ) == false )
                             return false;
                     }
-                    for ( XMLNode child = element.findChild(); child.isValid(); child = child.findNextSibling() )
+                    for ( const XMLNode child : element.children() )
                     {
                         const utf8*         pName = child.getName();
                         UIStyleField        field{};

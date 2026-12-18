@@ -38,8 +38,7 @@ namespace sw
 
         // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UIGlobalCommandRegistrySubsystem>()`, 게임은 `game::getSubsystem<UIGlobalCommandRegistrySubsystem>()`).
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "UIGlobalCommands";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "UIGlobalCommands" );
 
         /**
          * @brief 명령 @p command 의 처리 함수를 등록하고 그 구독을 돌려줍니다. 같은 이름이 있으면 교체합니다. 구독이 사라지면 거둡니다.

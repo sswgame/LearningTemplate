@@ -270,7 +270,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, HuntStateSurvivesARoundTrip )
     SW_REQUIRE_TRUE( restored.initialize( domain ) );
     restored.beginPlay();
     vector<uint8> truncated( bytes.begin(), bytes.end() - 4 );
-    SW_EXPECT_LOG( "DeferredStateRestore.SavedStateUnread" );
+    SW_EXPECT_LOG( "ComponentStateCodec.SavedStateUnreadable" );
     sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, std::move( truncated ) );
     SW_EXPECT_EQUAL( MonsterHuntPhase::Haggle, restored._pGameMode->getPhase() );
     sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, std::move( bytes ) );

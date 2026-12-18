@@ -167,29 +167,35 @@ namespace sw
             _pArchive->writeFormatHead( format );
             return;
         }
-        uint32 readTag     = 0;
-        uint32 readVersion = 0;
-        *_pArchive >> readTag;
-        *_pArchive >> readVersion;
-        if ( check( _pArchive->isOk() ) == false )
-            return;
-        if ( readTag != format._tag )
+        const expected<uint32> readVersion = _pArchive->readFormatVersion( format );
+        if ( readVersion.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "StateIO.HeaderTagMismatch", "State header tag %# is not the expected %# - the bytes are another format, so its version cannot be known and it is refused (no upgrade)", readTag, format._tag );
+            if ( _pArchive->isOk() ) // 잘린 바이트는 다른 읽기처럼 말없이 거절한다
+                SW_LOG_WARNING_ID( "StateIO.HeaderTagMismatch", "상태 머리의 표가 다른 형식이라 판을 알 수 없어 거절한다(올리지 않는다): %#", readVersion.error() );
             fail();
             return;
         }
-        if ( readVersion == format._version )
+        if ( *readVersion == format._version )
             return;
         // 옛 판 — 머리 뒤 바이트를 사슬로 올리고 그 바이트에서 이어 읽는다. 한 입구에서 두 번 올리는 일은 없다(안쪽 형식의 머리는 올린 바이트 안에서 다시 올린다).
         vector<uint8> bytes;
         readRemainingBytes( *_pArchive, bytes );
-        if ( check( FormatUpgradeStep::raise( format, readVersion, bytes ) ) == false )
+        if ( check( FormatUpgradeStep::raise( format, *readVersion, bytes ) ) == false )
             return;
-        unique_ptr<Archive> pUpgraded = make_unique<Archive>();
-        pUpgraded->writeBytes( bytes.data(), bytes.size() );
-        pUpgraded->setReadModeAndResetPosition( true );
-        _pUpgradedArchive = std::move( pUpgraded ); // 안쪽 형식이 올린 바이트 안에서 또 올렸으면 앞 버퍼는 이미 다 옮겼다
+        continueFromBytes( bytes ); // 안쪽 형식이 올린 바이트 안에서 또 올렸으면 앞 버퍼는 이미 다 옮겼다
+    }
+
+    Archive StateIO::makeOwnedReadArchive( const vector<uint8>& bytes )
+    {
+        Archive archive;
+        archive.writeBytes( bytes.data(), bytes.size() );
+        archive.setReadModeAndResetPosition( true );
+        return archive;
+    }
+
+    void StateIO::continueFromBytes( const vector<uint8>& bytes )
+    {
+        _pUpgradedArchive = make_unique<Archive>( makeOwnedReadArchive( bytes ) );
         _pArchive         = _pUpgradedArchive.get();
     }
 
@@ -223,10 +229,7 @@ namespace sw
         readRemainingBytes( body, bytes );
         if ( FormatUpgradeStep::raise( format, fromVersion, bytes ) == false )
             return false;
-        Archive upgraded;
-        upgraded.writeBytes( bytes.data(), bytes.size() );
-        upgraded.setReadModeAndResetPosition( true );
-        inoutBody = std::move( upgraded );
+        inoutBody = makeOwnedReadArchive( bytes );
         return true;
     }
 
@@ -304,56 +307,6 @@ namespace sw
         return true;
     }
 
-    namespace
-    {
-        template <typename TID>
-        void writeIDListImpl( Archive& outArchive, const vector<TID>& listID )
-        {
-            const optional<uint32> count = narrowLength<uint32>( listID.size() );
-            if ( count.has_value() == false )
-            {
-                outArchive.setError();
-                return;
-            }
-            outArchive << *count;
-            for ( const TID id : listID )
-            {
-                outArchive << id;
-            }
-        }
-
-        template <typename TID>
-        [[nodiscard]] bool readIDListImpl( Archive& archive, vector<TID>& outListID )
-        {
-            const uint32 count = archive.readCount( sizeof( TID ) );
-            if ( archive.isError() )
-                return false;
-            outListID.resize( count );
-            for ( TID& id : outListID )
-            {
-                archive >> id;
-            }
-            return archive.isOk();
-        }
-    } // namespace
-
-    void StateIO::writeIDList( Archive& outArchive, const vector<uint32>& listID )
-    {
-        writeIDListImpl( outArchive, listID );
-    }
-    bool StateIO::readIDList( Archive& archive, vector<uint32>& outListID )
-    {
-        return readIDListImpl( archive, outListID );
-    }
-    void StateIO::writeIDList( Archive& outArchive, const vector<uint64>& listID )
-    {
-        writeIDListImpl( outArchive, listID );
-    }
-    bool StateIO::readIDList( Archive& archive, vector<uint64>& outListID )
-    {
-        return readIDListImpl( archive, outListID );
-    }
-
     void StateIO::writeInt2( Archive& outArchive, const int2& value )
     {
         outArchive << value._x;
@@ -401,9 +354,8 @@ namespace sw
     bool StateIO::readCountdown( Archive& archive, Countdown& outCountdown )
     {
         float32 remaining = 0.0f;
-        archive >> remaining;
-        // NaN 은 자기 자신과 같지 않다
-        if ( archive.isError() || ( remaining == remaining ) == false )
+        archive >> remaining; // 유한하지 않은 값은 읽기가 오류로 남긴다(`readFiniteFloats`)
+        if ( archive.isError() )
             return false;
         outCountdown._remaining = remaining;
         return true;

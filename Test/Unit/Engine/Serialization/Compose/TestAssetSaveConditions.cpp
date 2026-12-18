@@ -104,7 +104,7 @@ SW_TEST_CASE( AssetSaveConditionTest, ConditionsFollowTheirElements )
     XMLDocument           doc;
     SW_REQUIRE_TRUE( doc.parse( Util::restore( kSaved, kSource ) ) );
     uint32 itemCount = 0;
-    for ( XMLNode item = doc.getRoot().findChild( "Item" ); item.isValid(); item = item.findNextSibling( "Item" ) )
+    for ( const XMLNode item : doc.getRoot().children( "Item" ) )
     {
         ++itemCount;
         const bool bHasWhen = item.findChild( DataInheritance::kWhenElement ).isValid();
@@ -240,7 +240,8 @@ SW_TEST_CASE( AssetSaveConditionTest, TagOverrideVariantIsReloadedWhenItsTagChan
     composition.takePendingReload( listReload );
     SW_EXPECT_EQUAL( size_t( 1 ), listReload.size() );
     vector<AssetDigestEntry> listDigest;
-    composition.collectDigest( listDigest );
+    uint64 digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
+    composition.collectTagDependentChanges( digestRevision, listDigest );
     SW_EXPECT_TRUE( listDigest.empty() );
 }
 

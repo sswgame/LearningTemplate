@@ -160,7 +160,7 @@ namespace sw
         , _frames{}
         , _consentLink{ kConsentSettingID, &StringUtil::tryParseBool, false, SW_DELEGATE_METHOD( ConsentLink<bool>::Listener, &TelemetrySubsystem::setConsent, this ) }
         , _listPendingLine{}
-        , _listBreadcrumb{}
+        , _breadcrumbs{}
         , _listEventOccurrence{}
         , _spoolFolder{}
         , _currentScene{}
@@ -168,7 +168,6 @@ namespace sw
         , _lastSubmittedJob{ 0 }
         , _flushTimer{}
         , _sequence{ 0 }
-        , _breadcrumbHead{ 0 }
         , _bInitialized{ SW_FALSE }
         , _bConsent{ SW_FALSE }
         , _bSessionSampled{ SW_TRUE }
@@ -194,11 +193,10 @@ namespace sw
         _context.set( context );
         _stats = TelemetryStats{};
         _listPendingLine.clear();
-        _listBreadcrumb.clear();
+        _breadcrumbs.clear();
         _frames.reset();
         _currentScene.clear();
         _sequence       = 0;
-        _breadcrumbHead = 0;
         _sessionSeconds = 0.0;
         _flushTimer.start( _schema.getSettings()._flush ); // 첫 flush 도 한 간격 뒤다
         _bConsent     = SW_FALSE;
@@ -261,7 +259,7 @@ namespace sw
         context._sessionID   = Process::getSessionID();
         context._buildConfig = build::kConfigName;
         context._platform    = build::kPlatformName;
-        context._game        = PathText::getFileNamePart( PathRules::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
+        context._game        = engine::getSubsystem<GameConfig>().getGameName();
         refreshBuildID(); // 뒤에 오르는 모듈은 등록 호스트의 알림으로 다시 적는다
         _moduleImagesSubscription = engine::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
             ModulePhase::ImagesChanged, SW_DELEGATE_METHOD( ModuleRegistrationHostSubsystem::ModulePhaseDelegate, &TelemetrySubsystem::onModuleBuildChanged, this ) );
@@ -462,23 +460,18 @@ namespace sw
         }
         // 크래시 때 덤프 옆에 쓰이는 고정 고리에도 — 크래시 보고가 묶는다.
         engine::getSubsystem<CrashHandler>().addBreadcrumb( text.view() );
-        if ( _listBreadcrumb.size() < capacity )
-        {
-            _listBreadcrumb.push_back( text.c_str() );
-            return;
-        }
-        _listBreadcrumb[_breadcrumbHead] = text.c_str();
-        _breadcrumbHead                  = ( _breadcrumbHead + 1 ) % static_cast<uint32>( _listBreadcrumb.size() );
+        if ( _breadcrumbs.getCapacity() != capacity )
+            _breadcrumbs.initialize( capacity ); // 설정이 바뀌면 새 용량으로 다시 쌓는다
+        _breadcrumbs.push( string{ text.c_str() } );
     }
 
     void TelemetrySubsystem::collectBreadcrumbs( vector<string>& outListBreadcrumb ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         outListBreadcrumb.clear();
-        const size_t count = _listBreadcrumb.size();
-        for ( size_t offset = 0; offset < count; ++offset )
+        for ( const string& breadcrumb : _breadcrumbs )
         {
-            outListBreadcrumb.push_back( _listBreadcrumb[( _breadcrumbHead + offset ) % count] );
+            outListBreadcrumb.push_back( breadcrumb );
         }
     }
 
@@ -506,7 +499,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             stats = _stats;
         }
-        _spool.readStats( stats );
+        stats._spool = _spool.readStats();
         return stats;
     }
 

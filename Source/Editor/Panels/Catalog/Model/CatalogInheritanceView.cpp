@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
@@ -18,8 +17,6 @@ namespace sw::editor
     {
         struct CatalogInheritanceViewInternal
         {
-            static bool isElement( const XMLNode& node ) { return node.isValid() && StringUtil::isNullOrEmpty( node.getName() ) == false; }
-
             /** @brief 원소의 글 값 칸들을 @p inoutListColumn 에 더합니다. */
             static void addNodeColumns( const XMLNode& node, vector<string>& inoutListColumn )
             {
@@ -91,9 +88,9 @@ namespace sw::editor
                 {
                     if ( pNode->isValid() == false )
                         continue;
-                    for ( XMLNode child = pNode->findChild(); child.isValid(); child = child.findNextSibling() )
+                    for ( const XMLNode child : pNode->children() )
                     {
-                        if ( isElement( child ) )
+                        if ( child.isElement() )
                             VectorUtil::addUnique( outListName, child.getName() );
                     }
                 }
@@ -305,7 +302,7 @@ namespace sw::editor
             return;
         const CatalogXMLElement& root    = parsed.getElement( parsed.getRootIndex() );
         bool                     bListed = false;
-        if ( DataCatalogInheritance::loadSchema( root._name, _schema, bListed ) == false || bListed == false )
+        if ( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, root._name, _schema, bListed ) == false || bListed == false )
             return;
         _bListed = SW_TRUE;
         if ( _pSource == nullptr )
@@ -400,7 +397,7 @@ namespace sw::editor
         }
         if ( root.isValid() == false )
             return {};
-        for ( XMLNode entry = root.findChild( row._name.c_str() ); entry.isValid(); entry = entry.findNextSibling( row._name.c_str() ) )
+        for ( const XMLNode entry : root.children( row._name.c_str() ) )
         {
             if ( entry.getAttributeText( pKey->c_str() ) == entryPart )
                 return entry;
@@ -415,7 +412,7 @@ namespace sw::editor
         if ( keyIndex.has_value() == false || _flatDoc.getRoot().isValid() == false )
             return {};
         const string_view id = row._listAttribute[*keyIndex]._value;
-        for ( XMLNode entry = _flatDoc.getRoot().findChild( row._name.c_str() ); entry.isValid(); entry = entry.findNextSibling( row._name.c_str() ) )
+        for ( const XMLNode entry : _flatDoc.getRoot().children( row._name.c_str() ) )
         {
             if ( entry.getAttributeText( pKey->c_str() ) == id )
                 return entry;
@@ -468,7 +465,7 @@ namespace sw::editor
                 return {};
             int32   occurrence = 0;
             XMLNode found;
-            for ( XMLNode child = node.findChild( step._name.c_str() ); child.isValid(); child = child.findNextSibling( step._name.c_str() ) )
+            for ( const XMLNode child : node.children( step._name.c_str() ) )
             {
                 const bool bMatch = step._keyAttribute.empty() ? occurrence == step._index : child.getAttributeText( step._keyAttribute.c_str() ) == string_view( step._key );
                 if ( bMatch )

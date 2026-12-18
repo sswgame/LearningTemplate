@@ -116,6 +116,11 @@ namespace sw
         explicit DataInheritanceSchema( string_view name );
         /** @brief 자식들이 속성 @p keyAttribute 를 열쇠로 하는 목록 원소 @p name 의 노드를 만듭니다(손으로 읽는 XML 형식의 규칙에서 `<nodes>` · `<chains>` 같은 목록 한 줄). */
         [[nodiscard]] static DataInheritanceSchema makeKeyedList( string_view name, string_view keyAttribute );
+        /**
+         * @brief 행동 트리 파일(`*.bt.xml`)의 규칙입니다. 노드 `id` 가 열쇠라 `_base` 트리에서 가지만 바꿉니다.
+         * @details 실행기는 GameFramework 에 있지만 규칙은 여기 둔다. 팩 쿠킹은 게임 모듈을 올리기 전에 돌아 GameFramework 의 정적 등록을 볼 수 없다.
+         */
+        [[nodiscard]] static DataInheritanceSchema makeBehaviorTree();
         /** @brief @p name 의 자식 칸입니다. 없으면 nullptr 이고, 그 칸은 통째로 바뀝니다. */
         [[nodiscard]] const DataInheritanceSchema* findField( string_view name ) const;
         /** @brief 열쇠 있는 목록의 원소 @p element 의 열쇠입니다. 열쇠 속성이 없거나 글이 비면 비어 있습니다. */
@@ -124,33 +129,6 @@ namespace sw
         void writeElementKey( const XMLNode& element, string_view key ) const;
         /** @brief 리플렉션 형식의 규칙을 만듭니다. 구조체 칸 · `InheritKey` 칸이 있는 구조체 목록 · `InheritKey` 를 단 글 목록(`kTextKey`)은 합치고, 필수 칸(`Required`)은 저장이 지우지 않습니다. */
         [[nodiscard]] static DataInheritanceSchema makeFromType( const TypeInfo& typeInfo );
-    };
-
-    /**
-     * @class DataInheritanceProvenance
-     * @brief "이 칸이 어디서 왔나" 의 답입니다. 도구(인스펙터의 물려받음 표시)가 묻습니다.
-     * @details 칸 경로는 `_name` · `_listPass[Present]._cullMode` · `_listPass[Present]._listInput` 입니다. 사슬의 위부터 층을 차례로 얹어 마지막으로 칸을 적은 파일이 답입니다.
-     */
-    class SW_API DataInheritanceProvenance
-    {
-    public:
-        /** @brief 칸 @p fieldPath 를 마지막으로 적은 파일의 에셋 id 입니다. 없는 칸이면 nullptr 입니다. */
-        [[nodiscard]] const string* findOrigin( string_view fieldPath ) const;
-        /** @brief 층 하나(차이 문서의 루트)를 얹습니다. 지운 목록 원소의 칸은 빠집니다. */
-        void applyLayer( const XMLNode& layerRoot, const DataInheritanceSchema& schema, string_view assetID );
-
-    private:
-        struct FieldOrigin
-        {
-            string _fieldPath;
-            string _assetID;
-        };
-        void setOrigin( const string& fieldPath, string_view assetID );
-        void eraseUnder( const string& fieldPath );
-        void applyElement( const XMLNode& element, const DataInheritanceSchema& schema, const string& prefix, string_view assetID );
-
-    private:
-        vector<FieldOrigin> _listOrigin;
     };
 
     /** @brief 부모 사슬의 파일 하나입니다(`DataInheritance::collectChain`). */
@@ -202,11 +180,10 @@ namespace sw
 
         /**
          * @brief @p text 를 사슬 끝까지 합쳐 부모가 없는 한 벌로 만듭니다. 부모를 가리키지 않으면 그대로입니다.
-         * @param sourceName 오류에 적고 출처 기록(@p pOutProvenance)에 쓰는 이름입니다(대개 에셋 id).
+         * @param sourceName 오류에 적는 이름입니다(대개 에셋 id).
          * @return 순환 · 없는 부모 · 다른 형식의 부모 · 없는 열쇠의 삭제와 교체 · 깊이 초과면 오류를 남기고 false 입니다. 부모 없이 자식 칸만으로 읽지 않습니다.
          */
-        [[nodiscard]] static bool flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText,
-                                           DataInheritanceProvenance* pOutProvenance = nullptr );
+        [[nodiscard]] static bool flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText );
 
         /**
          * @brief @p text 의 부모 사슬을 위(부모가 없는 문서)부터 @p text 까지 모읍니다. 칸을 합치지 않습니다.
@@ -224,13 +201,6 @@ namespace sw
          * @details 두 글은 같은 직렬화기가 쓴 것이어야 합니다 — 손으로 쓴 `0.0` 과 쓴 `0` 은 다른 글입니다. 이 결과를 부모 위에 `flatten` 하면 @p fullText 와 같은 칸이 나옵니다.
          */
         [[nodiscard]] static bool makeDelta( string_view fullText, string_view parentFullText, const DataInheritanceSchema& schema, string_view baseID, string& outText );
-
-        /**
-         * @brief @p contentRoot 아래에서 @p baseID 를 곧바로 부모로 가리키는 파일의 에셋 id 를 모읍니다(비우고 채웁니다. 정렬). "이 부모의 자식 목록" 의 답입니다. 도구용으로 파일을 훑습니다.
-         * @param listExtension 볼 확장자(`.xml` · `.material`)입니다.
-         * @return 폴더를 훑지 못하면 false 입니다.
-         */
-        [[nodiscard]] static bool collectChildren( const AbsolutePath& contentRoot, string_view baseID, const vector<string>& listExtension, vector<string>& outListChildID );
 
         /** @brief 사슬이 돌 때 남기는 오류입니다. 합치는 코드가 따로인 프리팹 변형도 같은 오류를 남깁니다. */
         static void reportCycle( string_view baseID, string_view sourceName );

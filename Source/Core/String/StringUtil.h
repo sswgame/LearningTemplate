@@ -608,6 +608,18 @@ namespace sw
             inoutText.append( arrBuffer, length );
         }
 
+        /** @brief 음이 아닌 정수 @p value 를 @p minDigits 자리가 되도록 앞에 0 을 채워 붙입니다(`7`, 2 → `07`). 날짜 · 시각 · 시간대 · 고정 소수 글이 함께 쓴다. */
+        static void appendPaddedNumber( string& inoutText, uint64 value, uint32 minDigits )
+        {
+            utf8         arrBuffer[constant::buffer::kMax32];
+            const uint32 length = formatNumber( arrBuffer, constant::buffer::kMax32, value );
+            for ( uint32 count = length; count < minDigits; ++count )
+            {
+                inoutText.push_back( '0' );
+            }
+            inoutText.append( arrBuffer, length );
+        }
+
         /**
          * @brief 글 조각 하나를 받는 순회 콜백을 부르고 계속할지 돌려줍니다. 콜백이 `bool` 을 돌려주면 그 값, 아니면 늘 true 입니다.
          * @details `forEachToken` · `forEachLine` · `PathRules::forEachComponent` · `forEachAncestorFolder` 가 함께 쓴다(멈출 수 있는 콜백 규칙이 한 곳이다).

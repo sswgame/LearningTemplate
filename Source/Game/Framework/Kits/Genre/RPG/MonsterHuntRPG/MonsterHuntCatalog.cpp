@@ -122,7 +122,7 @@ namespace sw
     bool MonsterHuntCatalog::loadContract( const XMLNode& node, ValidationContext& context )
     {
         auto [contract, bValid] = XMLFields::readProperties<MonsterHuntContractDef>( node, context );
-        for ( XMLNode stepNode = node.findChild( "Step" ); stepNode; stepNode = stepNode.findNextSibling( "Step" ) )
+        for ( const XMLNode stepNode : node.children( "Step" ) )
         {
             auto [step, bStepRead] = XMLFields::readProperties<MonsterHuntContractStepDef>( stepNode, context );
             bValid                 = bStepRead && bValid;

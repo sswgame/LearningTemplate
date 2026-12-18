@@ -32,11 +32,10 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr const utf8* kSubsystemName = "SavedCleanup";
+        SW_SUBSYSTEM_NAME( "SavedCleanup" );
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
     private:
         friend struct SavedCleanupTestAccess;

@@ -47,15 +47,14 @@ namespace sw
     class SW_DEV_TOOLS_API DevFeatureRegistrySubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::EngineMisc;
-        static constexpr const utf8* kSubsystemName      = "DevFeatureRegistrySubsystem";
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
+        SW_SUBSYSTEM_NAME( "DevFeatureRegistrySubsystem" );
 
         DevFeatureRegistrySubsystem();
         ~DevFeatureRegistrySubsystem() override;
 
         /** @brief 붙은 기능을 모두 풉니다(기능 DLL 이 내려가며 떼지 못한 채 종료하는 길). 그 뒤 빼기는 남은 기능을 다시 붙이지 않는다. */
-        void        shutdownSubsystem() override { setEngineRunning( false ); }
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void shutdownSubsystem() override { setEngineRunning( false ); }
 
         /**
          * @brief 개발 기능을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 엔진이 돌면 바로 붙인다. 구독이 풀리면 기능을 빼고, 붙어 있었으면 푼다.

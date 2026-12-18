@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
+#include "Engine/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
@@ -25,6 +26,9 @@ namespace sw
     {
         struct XMLFieldsInternal
         {
+            /** @brief 공용 머리 이름입니다(`XMLFields::isCommonHeaderName`). 판 · 부모 이름은 그 주인의 상수를 그대로 쓴다. */
+            static constexpr string_view kArrCommonHeaderName[] = { AssetXMLFormat::kXMLAttributeName, DataInheritance::kBaseAttribute, "id", "kind" };
+
             /** @brief 속성 하나에 이은 낱말을 칸의 목록으로 읽습니다(적은 값으로 바뀐다). 읽지 못한 낱말이 있으면 false 입니다. */
             [[nodiscard]] static bool readTextList( const PropertyInfo& prop, const ISequenceContainerWrapper& sequence, void* pInstance, string_view text, const SerializeContext& context )
             {
@@ -53,11 +57,9 @@ namespace sw
         return prop._bExternalKey == SW_TRUE ? string( prop._name.view() ) : constant::reflection::makePropertyAttributeName( prop._name.view() );
     }
 
-    static_assert( XMLFields::kArrCommonHeaderName[1] == string_view{ DataInheritance::kBaseAttribute }, "the common header list names the DataInheritance base attribute" );
-
     bool XMLFields::isCommonHeaderName( string_view name )
     {
-        return VectorUtil::containsIf( kArrCommonHeaderName, [name]( string_view header )
+        return VectorUtil::containsIf( XMLFieldsInternal::kArrCommonHeaderName, [name]( string_view header )
         { return hashed_string::matchesWrittenName( name, header ); } );
     }
 
@@ -71,9 +73,10 @@ namespace sw
     bool XMLFields::hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context )
     {
         bool bKnown = true;
-        for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : node.children() )
         {
-            if ( isFieldName( typeInfo, child.getName() ) )
+            // 이름 없는 `findChild` 는 글 · 주석 노드도 준다. 원소의 글 내용(`<Pack>a.pack</Pack>`)은 자식 원소가 아니다.
+            if ( child.isElement() == false || isFieldName( typeInfo, child.getName() ) )
                 continue;
             context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>", node.getName(), child.getName() );
             bKnown = false;
@@ -194,24 +197,20 @@ namespace sw
             }
         }
 
-        // 3) 필수 칸이 빠졌는지 본다. 초기값은 형식일 뿐이라 대신 쓰지 않는다. 부모를 가리키는 원소는 `RequiredAtRoot` 칸을 물려받는다.
-        const RequiredScope scope = PropertyConstraints::findRequiredScope( listProperty, [&node, &listAttributeName]( const size_t propIndex )
+        // 3) 필수 칸이 빠졌는지 본다. 초기값은 형식일 뿐이라 대신 쓰지 않는다. 판정은 JSON 키 읽기와 한 함수다.
+        PropertyConstraints::forEachMissingRequired( listProperty, [&node, &listAttributeName]( const size_t propIndex, string& outText, bool& outbText )
         {
-            const utf8* const pText = node.findAttribute( listAttributeName[propIndex].c_str() );
-            return pText != nullptr ? string_view( pText ) : string_view{};
+            const utf8* const pAttribute = node.findAttribute( listAttributeName[propIndex].c_str() );
+            if ( pAttribute == nullptr )
+                return false;
+            outText  = pAttribute;
+            outbText = true;
+            return true;
+        }, [&]( const size_t propIndex )
+        {
+            context.addError( "XMLFields.RequiredFieldMissing", "<%#> needs %#=\"...\" (%#)", pElement, listAttributeName[propIndex].c_str(), typeInfo._name.c_str() );
+            bOk = false;
         } );
-        for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
-        {
-            const string&     attributeName = listAttributeName[propIndex];
-            const utf8* const pAttribute    = node.findAttribute( attributeName.c_str() );
-            const string_view writtenText   = pAttribute != nullptr ? string_view( pAttribute ) : string_view{};
-            // 판정은 XML · JSON 직렬화기와 한 함수다 — 빠졌거나, 이름 · 경로 형식인데 빈 글이다.
-            if ( PropertyConstraints::isRequiredValueMissing( listProperty[propIndex], pAttribute != nullptr, pAttribute != nullptr ? &writtenText : nullptr, scope ) )
-            {
-                context.addError( "XMLFields.RequiredFieldMissing", "<%#> needs %#=\"...\" (%#)", pElement, attributeName.c_str(), typeInfo._name.c_str() );
-                bOk = false;
-            }
-        }
 
         // 4) 범위는 자르지 않고 알린다 — 잘라 쓰면 데이터의 실수가 다른 값으로 조용히 돈다. 범위의 원본은 `PROPERTY( Min · Max )` 하나다.
         //    적힌 칸만 본다: 적지 않은 칸은 코드의 초기값이라 파일의 실수가 아니다(필수 칸이 빠지면 그 초기값의 범위 오류가 덧붙어 원인을 가렸다).
@@ -248,6 +247,14 @@ namespace sw
         return bRead;
     }
 
+    bool XMLFields::readSourceProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, const XMLSourceText& source, ValidationContext& context )
+    {
+        ValidationContext issues;
+        const bool        bRead = readAttributes( node, pInstance, nullptr, typeInfo, issues, nullptr );
+        source.addIssues( context, node, issues );
+        return bRead;
+    }
+
     void XMLFields::writeProperties( const XMLNode& node, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
@@ -265,7 +272,7 @@ namespace sw
             const bool   bOmitDefault = pDefaults != nullptr && prop._metadata->_bRequired == SW_FALSE && PropertySerializer::isOptionalEmpty( prop, ObjectAddress{ pDefaults } ) == false;
             if ( bOmitDefault && text == PropertySerializer::formatPropertyText( prop, ObjectAddress{ pDefaults }, context ) )
                 continue;
-            node.appendAttribute( XMLFields::getAttributeName( prop ).c_str(), string_view{ text } );
+            node.setAttribute( XMLFields::getAttributeName( prop ).c_str(), string_view{ text } );
         }
     }
 } // namespace sw

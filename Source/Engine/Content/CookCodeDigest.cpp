@@ -26,50 +26,12 @@ namespace sw
 {
     const utf8* CookCodeDigest::getName( const CookerID cooker )
     {
-        switch ( cooker )
-        {
-            case CookerID::Scene:
-                return "Scene";
-            case CookerID::SceneSplineRoad:
-                return "SceneSplineRoad";
-            case CookerID::SceneTerrainLayers:
-                return "SceneTerrainLayers";
-            case CookerID::SceneWaterSurface:
-                return "SceneWaterSurface";
-            case CookerID::ScenePreload:
-                return "ScenePreload";
-            case CookerID::SceneHLODMesh:
-                return "SceneHLODMesh";
-            case CookerID::Prefab:
-                return "Prefab";
-            case CookerID::NavMesh:
-                return "NavMesh";
-            case CookerID::Localization:
-                return "Localization";
-            case CookerID::VertexAnimation:
-                return "VertexAnimation";
-            case CookerID::Pack:
-                return "Pack";
-            case CookerID::PackReach:
-                return "PackReach";
-            case CookerID::PackGameRules:
-                return "PackGameRules";
-            case CookerID::Shader:
-                return "Shader";
-            case CookerID::TextureImport:
-                return "TextureImport";
-            case CookerID::ModelImport:
-                return "ModelImport";
-            case CookerID::HeightfieldImport:
-                return "HeightfieldImport";
-            case CookerID::OutfitAtlasImport:
-                return "OutfitAtlasImport";
-            case CookerID::LipSyncImport:
-                return "LipSyncImport";
-            case CookerID::Count:
-                break;
-        }
-        return "";
+#define SW_COOKER_ID_NAME( Name ) #Name,
+        static constexpr const utf8* kArrName[] = { SW_COOKER_ID_TABLE( SW_COOKER_ID_NAME ) };
+#undef SW_COOKER_ID_NAME
+        static_assert( SW_COUNT_OF( kArrName ) == static_cast<size_t>( CookerID::Count ), "열거자와 이름은 SW_COOKER_ID_TABLE 한 표에서 나온다" );
+        const size_t index = static_cast<size_t>( cooker );
+        return index < SW_COUNT_OF( kArrName ) ? kArrName[index] : "";
     }
 
     uint64 CookCodeDigest::find( const CookerID cooker )

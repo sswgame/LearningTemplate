@@ -21,11 +21,10 @@ namespace sw
     class SW_API SplashSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "Splash";
+        SW_SUBSYSTEM_NAME( "Splash" );
 
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override { _pSplash->dismiss(); }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override;
 

@@ -70,6 +70,39 @@ namespace sw
                 return unexpected( Error{ ErrorKind::NotFound, "not one of the values of the axis", axis._pName }.appendDetail( "." ).appendDetail( value ) );
             }
 
+            /** @brief @p value 가 @p axis 의 값이면 true, 아니면 `AssetTags.InvalidValue` 를 남기고 false 입니다. 태그를 바꾸는 입구 모두가 이 판정을 지난다. */
+            [[nodiscard]] static bool acceptValue( const AssetTagAxis& axis, string_view value )
+            {
+                const expected<void> valid = isValidValue( axis, value );
+                if ( valid.has_value() )
+                    return true;
+                SW_LOG_ERROR_ID( "AssetTags.InvalidValue", "Asset tags not changed: %#", valid.error() );
+                return false;
+            }
+
+            /** @brief 값 목록 @p listValue 를 모두 대조해 `축.값` 태그로 만듭니다. 하나라도 틀리면 오류를 남기고 false 이고 @p outListTag 는 쓰다 만 것이다. */
+            [[nodiscard]] static bool tryMakeTags( const AssetTagAxis& axis, const vector<string>& listValue, vector<string>& outListTag )
+            {
+                for ( const string& value : listValue )
+                {
+                    if ( acceptValue( axis, value ) == false )
+                        return false;
+                    outListTag.push_back( makeTag( axis._pName, value ) );
+                }
+                return true;
+            }
+
+            /** @brief 태그 `축.값` 을 축과 값으로 가릅니다. 구분자가 없으면 false 입니다(빈 축 · 빈 값은 부르는 쪽이 본다). */
+            [[nodiscard]] static bool splitTag( string_view tag, string_view& outAxisName, string_view& outValue )
+            {
+                const size_t separator = tag.find( AssetTags::kSeparator );
+                if ( separator == string_view::npos )
+                    return false;
+                outAxisName = tag.substr( 0, separator );
+                outValue    = tag.substr( separator + 1 );
+                return true;
+            }
+
             /** @brief 축을 찾고 값 수가 @p arity 인지 봅니다. 틀리면 오류를 남기고 nullptr 입니다. */
             static const AssetTagAxis* findAxisFor( string_view axisName, AssetTagArity arity )
             {
@@ -154,16 +187,22 @@ namespace sw
     void AssetTagSet::removeAxis( string_view axisName )
     {
         (void)VectorUtil::removeIf( _listTag, [axisName]( const string& existing )
-        { return existing.size() > axisName.size() && StringUtil::startsWith( existing, axisName ) && existing[axisName.size()] == AssetTags::kSeparator; } );
+        {
+            string_view existingAxis;
+            string_view value;
+            return AssetTagsInternal::splitTag( existing, existingAxis, value ) && existingAxis == axisName;
+        } );
     }
 
     void AssetTagSet::overrideAxes( const AssetTagSet& overrideTags )
     {
         for ( const string& tag : overrideTags._listTag )
         {
-            const size_t separator = tag.find( AssetTags::kSeparator );
-            SW_ASSERT( separator != string::npos && "a resource tag is axis.value" );
-            removeAxis( string_view( tag ).substr( 0, separator ) );
+            string_view axisName;
+            string_view value;
+            const bool  bTag = AssetTagsInternal::splitTag( tag, axisName, value );
+            SW_ASSERT( bTag && "a resource tag is axis.value" );
+            removeAxis( axisName );
             add( tag );
         }
     }
@@ -187,11 +226,13 @@ namespace sw
 
     const AssetTagAxis* AssetTags::findAxisOfTag( string_view tag )
     {
-        const size_t separator   = tag.find( kSeparator );
-        const bool   bNoAxisName = separator == string_view::npos || separator == 0;
-        if ( bNoAxisName || separator + 1 >= tag.size() )
+        string_view axisName;
+        string_view value;
+        const bool  bSplit     = AssetTagsInternal::splitTag( tag, axisName, value );
+        const bool  bEmptyPart = axisName.empty() || value.empty();
+        if ( bSplit == false || bEmptyPart )
             return nullptr;
-        return findAxis( tag.substr( 0, separator ) );
+        return findAxis( axisName );
     }
 
     void AssetTags::collectAxisNames( vector<string>& outListName )
@@ -218,12 +259,8 @@ namespace sw
         const AssetTagAxis* pAxis = AssetTagsInternal::findAxisFor( axisName, AssetTagArity::Single );
         if ( pAxis == nullptr )
             return false;
-        const expected<void> valid = value.empty() ? expected<void>{} : AssetTagsInternal::isValidValue( *pAxis, value );
-        if ( valid.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "AssetTags.InvalidValue", "Asset tag not set: %#", valid.error() );
+        if ( value.empty() == false && AssetTagsInternal::acceptValue( *pAxis, value ) == false )
             return false;
-        }
         const string tag = value.empty() ? string{} : AssetTagsInternal::makeTag( axisName, value );
         mutateStored( [axisName, &tag]( AssetTagSet& stored )
         {
@@ -240,16 +277,8 @@ namespace sw
         if ( pAxis == nullptr )
             return false;
         vector<string> listTag;
-        for ( const string& value : listValue )
-        {
-            const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, value );
-            if ( valid.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "AssetTags.InvalidValue2", "Asset tags not set: %#", valid.error() );
-                return false;
-            }
-            listTag.push_back( AssetTagsInternal::makeTag( axisName, value ) );
-        }
+        if ( AssetTagsInternal::tryMakeTags( *pAxis, listValue, listTag ) == false )
+            return false;
         mutateStored( [axisName, &listTag]( AssetTagSet& stored )
         {
             stored.removeAxis( axisName );
@@ -266,12 +295,8 @@ namespace sw
         const AssetTagAxis* pAxis = AssetTagsInternal::findAxisFor( axisName, AssetTagArity::Multi );
         if ( pAxis == nullptr )
             return false;
-        const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, value );
-        if ( valid.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "AssetTags.InvalidValue3", "Asset tag not set: %#", valid.error() );
+        if ( AssetTagsInternal::acceptValue( *pAxis, value ) == false )
             return false;
-        }
         const string tag = AssetTagsInternal::makeTag( axisName, value );
         mutateStored( [bActive, &tag]( AssetTagSet& stored )
         {
@@ -300,21 +325,16 @@ namespace sw
     {
         for ( const string& tag : tags.getTags() )
         {
-            const size_t separator = tag.find( kSeparator );
-            if ( separator == string::npos )
+            string_view axisName;
+            string_view value;
+            if ( AssetTagsInternal::splitTag( tag, axisName, value ) == false )
             {
                 SW_LOG_ERROR_ID( "AssetTags.NotATag", "Asset tag '%#' is not axis.value - tags not set", tag );
                 return false;
             }
-            const AssetTagAxis* pAxis = AssetTagsInternal::findAxisFor( string_view( tag ).substr( 0, separator ), AssetTagArity::Single );
-            if ( pAxis == nullptr )
+            const AssetTagAxis* pAxis = AssetTagsInternal::findAxisFor( axisName, AssetTagArity::Single );
+            if ( pAxis == nullptr || AssetTagsInternal::acceptValue( *pAxis, value ) == false )
                 return false;
-            const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, string_view( tag ).substr( separator + 1 ) );
-            if ( valid.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "AssetTags.InvalidValue4", "Asset tags not set: %#", valid.error() );
-                return false;
-            }
         }
         mutateStored( [&tags]( AssetTagSet& stored )
         { stored.overrideAxes( tags ); } );
@@ -389,16 +409,8 @@ namespace sw
         if ( pAxis == nullptr || listValue.empty() )
             return {};
         Contribution contribution;
-        for ( const string& value : listValue )
-        {
-            const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, value );
-            if ( valid.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "AssetTags.InvalidValue5", "Asset tags not added: %#", valid.error() );
-                return {};
-            }
-            contribution._listTag.push_back( AssetTagsInternal::makeTag( axisName, value ) );
-        }
+        if ( AssetTagsInternal::tryMakeTags( *pAxis, listValue, contribution._listTag ) == false )
+            return {};
         vector<string> listChanged;
         uint64         id{ 0 };
         {

@@ -28,9 +28,9 @@ namespace sw::editor
             static void appendVariable( XMLNode& root, const GlobalVariableInfo& info )
             {
                 XMLNode varNode = root.appendChild( "Var" );
-                varNode.appendAttribute( "name", info._name );
-                varNode.appendAttribute( "type", info.getTypeName() );
-                varNode.appendAttribute( "value", info.getValueAsString() );
+                varNode.setAttribute( "name", info._name );
+                varNode.setAttribute( "type", info.getTypeName() );
+                varNode.setAttribute( "value", info.getValueAsString() );
             }
 
             /** @brief 문서의 변수 줄마다 `func( info, value )` 를 부릅니다. 등록되지 않은 이름은 건너뜁니다. */
@@ -41,7 +41,7 @@ namespace sw::editor
                 if ( root.isValid() == false )
                     return;
                 GlobalVariableManager& gvm = editor::getSubsystem<GlobalVariableManager>();
-                for ( XMLNode varNode = root.findChild( "Var" ); varNode.isValid(); varNode = varNode.findNextSibling( "Var" ) )
+                for ( const XMLNode varNode : root.children( "Var" ) )
                 {
                     const utf8* pName  = varNode.findAttribute( "name" );
                     const utf8* pValue = varNode.findAttribute( "value" );
@@ -61,7 +61,7 @@ namespace sw::editor
         const AbsolutePath stateDir = EditorPaths::getEditorStateFolder();
         if ( stateDir.empty() )
             return {};
-        const string packName{ PathText::getFileNamePart( PathRules::trimTrailingSlashes( editor::getSubsystem<const GameConfig>()._packRoot.get() ) ) };
+        const string packName = editor::getSubsystem<const GameConfig>().getGameName();
         return stateDir.join( "GlobalVariablePresets" ).join( packName );
     }
 
@@ -81,7 +81,7 @@ namespace sw::editor
 
         XMLDocument doc;
         XMLNode     root = doc.appendRoot( EditorGlobalVariableCommandsInternal::kRootName );
-        root.appendAttribute( "name", string{ presetName } );
+        root.setAttribute( "name", string{ presetName } );
 
         vector<GlobalVariableInfo*> listVariable;
         gvm.collectVariables( listVariable );
@@ -115,7 +115,7 @@ namespace sw::editor
     bool EditorGlobalVariableCommands::applyPresetText( string_view presetText )
     {
         XMLDocument doc;
-        if ( doc.parse( presetText ) == false || doc.getRoot().isValid() == false )
+        if ( doc.parse( presetText ) == false )
             return false;
         EditorGlobalVariableCommandsInternal::forEachVariable( doc, []( GlobalVariableInfo& info, const utf8* pValue )
         {

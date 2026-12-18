@@ -30,7 +30,7 @@ namespace sw
             [[nodiscard]] static bool readItems( const XMLNode& node, const utf8* pChildName, ItemStackList& outItems, ValidationContext& context )
             {
                 bool bValid = true;
-                for ( XMLNode child = node.findChild( pChildName ); child; child = child.findNextSibling( pChildName ) )
+                for ( const XMLNode child : node.children( pChildName ) )
                 {
                     auto [line, bLineRead] = XMLFields::readProperties<ItemStackParams>( child, context ); // item 필수 · count >= 1(적지 않으면 한 개)은 PROPERTY 가 본다
                     if ( bLineRead )

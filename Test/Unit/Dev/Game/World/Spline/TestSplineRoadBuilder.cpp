@@ -345,8 +345,7 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
         Util::expectBakedMatchesPreview( baked, section, *pRoadObject );
 
         // 쿠킹이 싣는 상태(글로 쓰고 다시 읽은 오브젝트)에도 구운 칸 · 충돌이 남는다.
-        ObjectSaveParams params{ SerializePurpose::Authoring };
-        params._bOmitExternalParent  = SW_TRUE;
+        const ObjectSaveParams params = ObjectSaveParams::makePrefabAuthoring();
         const expected<string> state = ObjectStateSerializer::save( pRoadObject, SerializeFormat::XML, params );
         SW_REQUIRE_TRUE( state.has_value() );
         GameObjectManager reread;
@@ -562,8 +561,7 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabNestedPartIsTransformed )
     // 스폰이 읽는 노드 상태에 구운 칸 · 충돌이 실렸다.
     GameObjectManager spawned;
     GameObject* const pPart = spawned.createGameObject();
-    ObjectLoadContext context{ SerializePurpose::Authoring };
-    context._bExternalParentAllowed = false;
+    const ObjectLoadContext context = ObjectLoadContext::makePrefabSpawn();
     SW_REQUIRE_TRUE( ObjectStateSerializer::load( pPart, asset.getNestedInstances()[0]._resolvedStateXML, SerializeFormat::XML, context ) );
     Util::expectRoadBaked( *pPart, outputID, section );
 

@@ -87,11 +87,10 @@ namespace sw::editor
     public:
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "EditorPanelRegistrySubsystem";
+        SW_SUBSYSTEM_NAME( "EditorPanelRegistrySubsystem" );
         EditorPanelRegistrySubsystem();
         ~EditorPanelRegistrySubsystem() override;
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
-        void        resetToFreshEditor() override {} // 패널은 하위 객체를 모두 되돌린 뒤 `resetAllPanels` 가 새로 만든다 — 새 패널이 되돌린 값을 읽는다
+        void resetToFreshEditor() override {} // 패널은 하위 객체를 모두 되돌린 뒤 `resetAllPanels` 가 새로 만든다 — 새 패널이 되돌린 값을 읽는다
         EditorPanelRegistrySubsystem( const EditorPanelRegistrySubsystem& )            = delete;
         EditorPanelRegistrySubsystem& operator=( const EditorPanelRegistrySubsystem& ) = delete;
 

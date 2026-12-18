@@ -146,7 +146,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8*               kSubsystemName    = "Config";
+        SW_SUBSYSTEM_NAME( "Config" );
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터의 설정 감시 · 프로젝트 설정 창이 찾는다(게임 모듈은 볼 이유가 없다)
         ConfigSubsystem();
         ~ConfigSubsystem() override;
@@ -166,8 +166,7 @@ namespace sw
          */
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 품질 단계 변수(`gv_renderQuality`)에 건 훅을 뗍니다. */
-        void        shutdownSubsystem() override;
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void shutdownSubsystem() override;
 
         /**
          * @brief 설정 하나를 파일에서 읽어 등록합니다. 테이블에 이미 같은 타입이 있으면 덮어씁니다.
@@ -183,18 +182,17 @@ namespace sw
         {
             static_assert( std::is_base_of_v<IConfig, T>, "T must inherit from IConfig" );
 
-            const AbsolutePath resolvedPath         = resolveConfigPath( filePath );
-            const AbsolutePath resolvedOverridePath = overridePath.empty() ? AbsolutePath{} : resolveConfigPath( overridePath );
-            const AbsolutePath resolvedQualityPath  = resolveQualityPath( qualityPath, qualityTier );
-            string             jsonString;
-            string             label;
-            const ReadResult   read = readLayeredFile( resolvedPath, resolvedOverridePath, resolvedQualityPath, qualityTier, jsonString, label );
+            HotReloadKind    layers = resolveDiskLayers( filePath, overridePath, qualityPath, qualityTier );
+            string           jsonString;
+            string           label;
+            const ReadResult read = readLayeredFile( layers, jsonString, label );
             if ( read != ReadResult::Read )
                 return read; // 없으면 Missing, 틀리면 Invalid(이유는 읽기 · 합치기가 오류로 남겼다)
             if ( loadConfigFromDetachedText<T>( jsonString, label.c_str() ) == false )
                 return ReadResult::Invalid;
-            _mapSource[getConfigKey<T>()] = HotReloadKind{ resolvedPath, resolvedOverridePath, resolvedQualityPath, qualityTier, T::StaticType()->_name,
-                                                           SW_DEV_ONLY_FUNCTION( &ConfigSubsystem::reloadFromSource<T> ) }; // 배포는 다시 읽지 않는다
+            layers._typeName              = T::StaticType()->_name;
+            layers._pReload               = SW_DEV_ONLY_FUNCTION( &ConfigSubsystem::reloadFromSource<T> ); // 배포는 다시 읽지 않는다
+            _mapSource[getConfigKey<T>()] = std::move( layers );
             return ReadResult::Read;
         }
 
@@ -461,21 +459,9 @@ namespace sw
         }
 
         /**
-         * @brief 설정 JSON 의 키 가운데 값이 타입의 기본값과 같은 것을 모읍니다(구조체 필드는 안으로 들어가 `_window._width` 처럼 표기). 읽지 못하는 JSON 이면 false 입니다.
-         * @details 설정 파일에는 기본값과 다른 값만 적는다(언리얼 `Default*.ini` 와 같다). 기본값을 다시 적은 줄은 코드의 기본값을 바꿔도
-         *          따라가지 않는 옛 값이 된다. 두 값은 같은 직렬화기로 다시 써서 비교하므로 숫자와 색 표기 차이는 같다고 본다.
+         * @brief @p jsonString 의 키마다 두 인스턴스의 그 필드가 같은 JSON 으로 쓰이면 @p outListKey 에 담습니다(구조체 필드는 안으로 들어가 `_window._width` 처럼 표기).
+         * @details 두 값은 같은 직렬화기로 다시 써서 비교하므로 숫자와 색 표기 차이는 같다고 본다. 읽지 못하는 JSON 이면 false 입니다.
          */
-        template <typename T>
-        [[nodiscard]] static bool collectDefaultEchoKeys( string_view jsonString, vector<string>& outListKey )
-        {
-            T loaded{};
-            if ( readConfigJSON( loaded, jsonString, "default echo check" ) == false )
-                return false;
-            const T defaultValue{};
-            return collectEqualKeys( &loaded, &defaultValue, *T::StaticType(), jsonString, outListKey );
-        }
-
-        /** @brief @p jsonString 의 키마다 두 인스턴스의 그 필드가 같은 JSON 으로 쓰이면 @p outListKey 에 담습니다(`collectDefaultEchoKeys` 의 본체). */
         [[nodiscard]] static bool collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonString, vector<string>& outListKey );
 
     private:
@@ -515,17 +501,18 @@ namespace sw
             ReloadFunc    _pReload{ nullptr };   ///< 배포 빌드는 늘 nullptr(`SW_DEV_ONLY_FUNCTION`)
         };
 
+        /** @brief 디스크 출처의 층 경로를 프로젝트 루트 기준으로 풉니다. 형식 이름 · 다시 읽기 함수는 비어 있다(`loadConfigFile` 이 채운다). */
+        [[nodiscard]] static HotReloadKind resolveDiskLayers( const string& filePath, const string& overridePath, const string& qualityPath, const string& qualityTier )
+        {
+            return HotReloadKind{ resolveConfigPath( filePath ), overridePath.empty() ? AbsolutePath{} : resolveConfigPath( overridePath ), resolveQualityPath( qualityPath, qualityTier ),
+                                  qualityTier };
+        }
         /**
-         * @brief 바탕 파일을 읽고(맨 위 `_base` 가 있으면 바탕 사슬 위에 덮는다, `PlatformConfigOverride::applyBaseFile`) 덮어쓰기 파일(@p resolvedOverridePath, 비었거나 없으면 건너뛴다), 그 위에 품질 단계(@p qualityTier, 비면 건너뛴다)를 덮은 글을 @p outJSON 에 씁니다.
+         * @brief 바탕 파일을 읽고(맨 위 `_base` 가 있으면 바탕 사슬 위에 덮는다, `PlatformConfigOverride::applyBaseFile`) 덮어쓰기 파일(비었거나 없으면 건너뛴다), 그 위에 품질 단계(비면 건너뛴다)를 덮은 글을 @p outJSON 에 씁니다.
          *        @p outLabel 은 오류 표시용 출처입니다.
          * @return 바탕이 없으면 `Missing`(로그 없음), 어느 쪽이든 읽지 못했거나 합치지 못했거나 단계를 골랐는데 표가 없으면 `Failed`(오류를 남겼다)입니다.
          */
-        [[nodiscard]] static ReadResult readLayeredFile( const AbsolutePath& resolvedPath, const AbsolutePath& resolvedOverridePath, const AbsolutePath& resolvedQualityPath,
-                                                         const string& qualityTier, string& outJSON, string& outLabel );
-        /** @brief `PlatformConfigOverride::apply` 를 부릅니다(헤더가 그 형식을 모르게 둔다). */
-        [[nodiscard]] static bool applyOverride( const string& baseJSON, const utf8* pOverrideJSON, const utf8* pOverrideLabel, string& outJSON );
-        /** @brief `RenderQualityOverride::apply` 를 부릅니다(헤더가 그 형식을 모르게 둔다). */
-        [[nodiscard]] static bool applyQualityTier( const string& baseJSON, const string& tiersJSON, const string& qualityTier, const utf8* pLabel, string& outJSON );
+        [[nodiscard]] static ReadResult readLayeredFile( const HotReloadKind& layers, string& outJSON, string& outLabel );
 
         /** @brief T 를 @p source 의 바탕(+ 덮어쓰기) 파일에서 새로 읽어 테이블의 객체에 값으로 덮어씁니다. */
         template <typename T>
@@ -538,7 +525,7 @@ namespace sw
             string label;
             // 깨진 JSON 은 바탕 합치기(`readConfigText`)에서도, 엄격 읽기에서도 걸린다. 어느 단계에서 지든 이전 값을 지킨다는 같은 경고를 낸다.
             unique_ptr<T> reloaded = make_unique<T>();
-            if ( readLayeredFile( source._resolvedPath, source._resolvedOverridePath, source._resolvedQualityPath, source._qualityTier, jsonString, label ) != ReadResult::Read ||
+            if ( readLayeredFile( source, jsonString, label ) != ReadResult::Read ||
                  readConfigJSON( *reloaded, jsonString, label.c_str() ) == false )
             {
                 SW_LOG_WARNING_ID( "Config.ReloadInvalid", "Config reload: %# could not be read or is not valid - keeping the previous values", source._resolvedPath.c_str() );

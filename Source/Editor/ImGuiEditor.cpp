@@ -330,7 +330,7 @@ namespace sw::editor
     class ImGuiEditor::EditorDataSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "EditorData";
+        SW_SUBSYSTEM_NAME( "EditorData" );
 
         explicit EditorDataSubsystem( ImGuiEditor& editor )
             : _editor{ editor }
@@ -339,7 +339,6 @@ namespace sw::editor
 
         SubsystemInitResult        initializeSubsystem() override { return _editor.initializeEditorData(); }
         void                       shutdownSubsystem() override { _editor.shutdownEditorData(); }
-        const utf8*                getSubsystemName() const override { return kSubsystemName; }
         SubsystemHostMask          getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Editor;
 
@@ -351,7 +350,7 @@ namespace sw::editor
     class ImGuiEditor::ImGuiContextSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "ImGuiContext";
+        SW_SUBSYSTEM_NAME( "ImGuiContext" );
 
         explicit ImGuiContextSubsystem( ImGuiEditor& editor )
             : _editor{ editor }
@@ -360,7 +359,6 @@ namespace sw::editor
 
         SubsystemInitResult     initializeSubsystem() override { return _editor.initializeImGuiContext(); }
         void                    shutdownSubsystem() override { _editor.shutdownImGuiContext(); }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override
         {
             static constexpr const utf8* kArrDependency[] = { EditorDataSubsystem::kSubsystemName };
@@ -377,7 +375,7 @@ namespace sw::editor
     class ImGuiEditor::PlatformBackendSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "PlatformBackend";
+        SW_SUBSYSTEM_NAME( "PlatformBackend" );
 
         explicit PlatformBackendSubsystem( ImGuiEditor& editor )
             : _editor{ editor }
@@ -386,7 +384,6 @@ namespace sw::editor
 
         SubsystemInitResult     initializeSubsystem() override { return _editor.initializePlatformBackend(); }
         void                    shutdownSubsystem() override { _editor.shutdownPlatformBackend(); }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override
         {
             static constexpr const utf8* kArrDependency[] = { ImGuiContextSubsystem::kSubsystemName };
@@ -403,7 +400,7 @@ namespace sw::editor
     class ImGuiEditor::RendererBackendSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "RendererBackend";
+        SW_SUBSYSTEM_NAME( "RendererBackend" );
 
         explicit RendererBackendSubsystem( ImGuiEditor& editor )
             : _editor{ editor }
@@ -412,7 +409,6 @@ namespace sw::editor
 
         SubsystemInitResult     initializeSubsystem() override { return _editor.initializeRendererBackend(); }
         void                    shutdownSubsystem() override { _editor.shutdownRendererBackend(); }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override
         {
             static constexpr const utf8* kArrDependency[] = { ImGuiContextSubsystem::kSubsystemName, PlatformBackendSubsystem::kSubsystemName };
@@ -429,7 +425,7 @@ namespace sw::editor
     class ImGuiEditor::EditorScopeSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "EditorScope";
+        SW_SUBSYSTEM_NAME( "EditorScope" );
 
         explicit EditorScopeSubsystem( ImGuiEditor& editor )
             : _editor{ editor }
@@ -438,7 +434,6 @@ namespace sw::editor
 
         SubsystemInitResult     initializeSubsystem() override { return _editor.initializeEditorScope(); }
         void                    shutdownSubsystem() override { _editor.shutdownEditorScope(); }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override
         {
             static constexpr const utf8* kArrDependency[] = { EditorDataSubsystem::kSubsystemName, ImGuiContextSubsystem::kSubsystemName, PlatformBackendSubsystem::kSubsystemName, RendererBackendSubsystem::kSubsystemName };
@@ -455,7 +450,7 @@ namespace sw::editor
     class ImGuiEditor::WindowCloseQuerySubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "WindowCloseQuery";
+        SW_SUBSYSTEM_NAME( "WindowCloseQuery" );
 
         explicit WindowCloseQuerySubsystem( ImGuiEditor& editor )
             : _editor{ editor }
@@ -477,7 +472,6 @@ namespace sw::editor
             _closeQuery.reset();
             _editor.shutdownWindowCloseQuery();
         }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override
         {
             static constexpr const utf8* kArrDependency[] = { EditorScopeSubsystem::kSubsystemName };

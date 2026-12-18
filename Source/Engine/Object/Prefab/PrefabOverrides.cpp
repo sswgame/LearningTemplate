@@ -15,7 +15,6 @@
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -59,7 +58,7 @@ namespace sw
             {
                 if ( parent.isValid() == false )
                     return {};
-                for ( XMLNode child = parent.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : parent.children() )
                 {
                     if ( child.isElement() && child.isNamed( pName ) )
                         return child;
@@ -70,7 +69,7 @@ namespace sw
             /** @brief 첫 자식 원소입니다(`<Override>` · `<Add>` 가 싼 컴포넌트 원소). */
             static XMLNode findFirstElement( const XMLNode& parent )
             {
-                for ( XMLNode child = parent.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : parent.children() )
                 {
                     if ( child.isElement() )
                         return child;
@@ -88,7 +87,7 @@ namespace sw
                 if ( listNode.isValid() == false )
                     return;
                 vector<ComponentLocalIDSlot> listSlot;
-                for ( XMLNode child = listNode.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : listNode.children() )
                 {
                     if ( child.isElement() == false )
                         continue;
@@ -126,17 +125,16 @@ namespace sw
              * @brief 형식 기본값의 저장 글입니다 — @p scratch 에 새로 만든 오브젝트(@p componentType 이 있으면 그 컴포넌트를 붙인 것)를 저장과 같은 직렬화기로 쓴 글입니다(언리얼 CDO 자리).
              * @details 빈 필수 칸 경고는 남기지 않는다(`_bSkipValidation` — 견본은 형식의 초기값이다). 만들지 못하는 타입이면 오류입니다.
              */
-            static expected<string> saveDefaultText( GameObjectManager& scratch, hashed_string componentType, SerializeFormat format )
+            static expected<string> saveDefaultText( GameObjectManager& scratch, hashed_string componentType )
             {
                 GameObject* pObject = scratch.createGameObject( hashed_string( kBaseName ) );
                 if ( pObject == nullptr )
                     return unexpected( Error{ ErrorKind::Unsupported, "the default sample object could not be made" } );
                 if ( componentType.empty() == false && scratch.addComponentByName( pObject, componentType, false ) == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "the component type could not be made", componentType.c_str() } );
-                ObjectSaveParams params{ SerializePurpose::Authoring };
-                params._bOmitExternalParent = SW_TRUE;
-                params._bSkipValidation     = SW_TRUE;
-                return ObjectStateSerializer::save( pObject, format, params );
+                ObjectSaveParams params = ObjectSaveParams::makePrefabAuthoring();
+                params._bSkipValidation = SW_TRUE;
+                return ObjectStateSerializer::save( pObject, SerializeFormat::XML, params );
             }
 
             /** @brief 기본값과 같아도 저장이 남기는 칸(필수 칸)입니다. 타입을 모르면 비어 있습니다. */
@@ -144,29 +142,6 @@ namespace sw
             {
                 const TypeInfo* pTypeInfo = engine::getSubsystem<TypeRegistry>().findType( typeName );
                 return pTypeInfo != nullptr ? DataInheritanceSchema::makeFromType( *pTypeInfo )._listKeptAttribute : vector<string>{};
-            }
-
-            /** @brief 두 JSON 값의 저장 글이 같으면 true 입니다. 쓸 수 없는 값은 같지 않은 것으로 봅니다(칸을 남긴다). */
-            static bool isSameText( const JSONValue& lhs, const JSONValue& rhs )
-            {
-                if ( lhs.isValid() == false || rhs.isValid() == false )
-                    return false;
-                const expected<string> left  = lhs.dump();
-                const expected<string> right = rhs.dump();
-                return left.has_value() && right.has_value() && *left == *right;
-            }
-
-            /** @brief JSON 컴포넌트 목록에서 타입 @p typeName 의 본문입니다. 없으면 무효입니다. */
-            static JSONValue findComponentBody( const JSONValue& root, string_view typeName )
-            {
-                const JSONValue list = root.get( kComponentList );
-                for ( size_t index = 0; index < list.size(); ++index )
-                {
-                    const JSONValue body = list.at( index ).get( typeName );
-                    if ( body.isValid() )
-                        return body;
-                }
-                return {};
             }
 
             /** @brief 인스턴스 원소에서 기준 원소와 다른 속성 · 자식 원소를 모읍니다. */
@@ -186,7 +161,7 @@ namespace sw
                     if ( pBaseValue == nullptr || StringUtil::equals( pBaseValue, attribute.getValue() ) == false )
                         outListAttribute.push_back( attribute );
                 }
-                for ( XMLNode child = instance.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : instance.children() )
                 {
                     if ( child.isElement() == false )
                         continue;
@@ -204,7 +179,7 @@ namespace sw
                 XMLNode partial = parent.appendChild( pName );
                 for ( const XMLAttribute& attribute : listAttribute )
                 {
-                    partial.appendAttribute( attribute.getName(), attribute.getValue() );
+                    partial.setAttribute( attribute.getName(), attribute.getValue() );
                 }
                 for ( const XMLNode& child : listChild )
                 {
@@ -221,14 +196,14 @@ namespace sw
                     const utf8* pValue   = partial.isValid() ? partial.findAttribute( attribute.getName() ) : nullptr;
                     if ( bRenamed )
                         pValue = pName;
-                    out.appendAttribute( attribute.getName(), pValue != nullptr ? pValue : attribute.getValue() );
+                    out.setAttribute( attribute.getName(), pValue != nullptr ? pValue : attribute.getValue() );
                 }
                 if ( partial.isValid() == false )
                     return;
                 for ( XMLAttribute attribute = partial.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     if ( base.findAttribute( attribute.getName() ) == nullptr && attribute.isNamed( kObjectName ) == false )
-                        out.appendAttribute( attribute.getName(), attribute.getValue() );
+                        out.setAttribute( attribute.getName(), attribute.getValue() );
                 }
             }
 
@@ -236,7 +211,7 @@ namespace sw
             static void appendMergedChildren( XMLNode out, const XMLNode& base, const XMLNode& partial, const ComponentListWriteFn* pListWriter )
             {
                 bool bListWritten = false;
-                for ( XMLNode child = base.findChild(); child.isValid(); child = child.findNextSibling() )
+                for ( const XMLNode child : base.children() )
                 {
                     if ( child.isElement() == false )
                         continue;
@@ -251,7 +226,7 @@ namespace sw
                 }
                 if ( partial.isValid() )
                 {
-                    for ( XMLNode child = partial.findChild(); child.isValid(); child = child.findNextSibling() )
+                    for ( const XMLNode child : partial.children() )
                     {
                         if ( child.isElement() && findChildElement( base, child.getName() ).isValid() == false )
                             out.appendClone( child );
@@ -275,7 +250,7 @@ namespace sw
                     reportLegacyKeys();
 
                     vector<string> listRemovedKey;
-                    for ( XMLNode entry = _overrideRoot.findChild( kRemove ); entry.isValid(); entry = entry.findNextSibling( kRemove ) )
+                    for ( const XMLNode entry : _overrideRoot.children( kRemove ) )
                     {
                         const utf8* pKey = entry.findAttribute( kKey );
                         if ( StringUtil::isNullOrEmpty( pKey ) == false )
@@ -316,7 +291,7 @@ namespace sw
                 /** @brief `after` 가 @p pAnchorKey 인 더한 컴포넌트를 문서 순서대로 씁니다. @p pAnchorKey 가 nullptr 이면 `after` 가 없는 것(맨 앞)입니다. */
                 void appendAddedAfter( XMLNode outList, const KeyedComponentNode* pAnchor ) const
                 {
-                    for ( XMLNode entry = _overrideRoot.findChild( kAdd ); entry.isValid(); entry = entry.findNextSibling( kAdd ) )
+                    for ( const XMLNode entry : _overrideRoot.children( kAdd ) )
                     {
                         const utf8* pAfter    = entry.findAttribute( kAfter );
                         const bool  bNoAnchor = StringUtil::isNullOrEmpty( pAfter );
@@ -332,17 +307,14 @@ namespace sw
                 /** @brief 앞의 물려받은 컴포넌트가 프리팹에서 사라진 더한 컴포넌트를 끝에 씁니다 — 버리지 않는다(다음 저장이 지금 자리로 다시 적는다). */
                 void appendAddedWithLostAnchor( XMLNode outList, const vector<KeyedComponentNode>& listBase ) const
                 {
-                    for ( XMLNode entry = _overrideRoot.findChild( kAdd ); entry.isValid(); entry = entry.findNextSibling( kAdd ) )
+                    for ( const XMLNode entry : _overrideRoot.children( kAdd ) )
                     {
                         const utf8* pAfter = entry.findAttribute( kAfter );
                         if ( StringUtil::isNullOrEmpty( pAfter ) )
                             continue;
-                        bool bFound = false;
-                        for ( const KeyedComponentNode& component : listBase )
-                        {
-                            bFound = bFound || component.isKey( pAfter );
-                        }
-                        const XMLNode added = findFirstElement( entry );
+                        const bool    bFound = VectorUtil::containsIf( listBase, [pAfter]( const KeyedComponentNode& component )
+                           { return component.isKey( pAfter ); } );
+                        const XMLNode added  = findFirstElement( entry );
                         if ( bFound || added.isValid() == false )
                             continue;
                         SW_LOG_TRACE_ID( "PrefabOverrides.AddedComponentFollowsWhich", "Added component follows '%#', which the prefab no longer has - appended at the end", pAfter );
@@ -353,7 +325,7 @@ namespace sw
                 /** @brief 이 컴포넌트를 가리키는 `<Override>` 의 컴포넌트 원소입니다. 원소 이름(타입)이 다르면 무효 노드입니다. */
                 XMLNode findOverride( const KeyedComponentNode& component ) const
                 {
-                    for ( XMLNode entry = _overrideRoot.findChild( kOverride ); entry.isValid(); entry = entry.findNextSibling( kOverride ) )
+                    for ( const XMLNode entry : _overrideRoot.children( kOverride ) )
                     {
                         const utf8*   pKey                    = entry.findAttribute( kKey );
                         const XMLNode partial                 = findFirstElement( entry );
@@ -364,7 +336,6 @@ namespace sw
                     return {};
                 }
 
-                /** @brief 프리팹에서 사라진(또는 타입이 바뀐) 컴포넌트를 가리키는 항목을 알립니다 — 버려지고 다음 저장에서 빠진다. */
                 /**
                  * @brief 컴포넌트를 지역 id 키(`#<16진>`)가 아닌 글로 가리키는 항목마다 오류를 남깁니다.
                  * @details 옛 순번 키(`이름#n`)는 받지 않는다 — 저장소의 데이터는 모두 id 키로 옮겼고, 순번은 앞 형제를 지우면 다른 컴포넌트를 가리킨다.
@@ -373,7 +344,7 @@ namespace sw
                 {
                     const auto reportEntries = [this]( const utf8* pElement, const utf8* pAttribute )
                     {
-                        for ( XMLNode entry = _overrideRoot.findChild( pElement ); entry.isValid(); entry = entry.findNextSibling( pElement ) )
+                        for ( const XMLNode entry : _overrideRoot.children( pElement ) )
                         {
                             const utf8* pKey = entry.findAttribute( pAttribute );
                             if ( StringUtil::isNullOrEmpty( pKey ) || ComponentStableKey::parseKey( pKey ).has_value() )
@@ -387,16 +358,14 @@ namespace sw
                     reportEntries( kAdd, kAfter );
                 }
 
+                /** @brief 프리팹에서 사라진(또는 타입이 바뀐) 컴포넌트를 가리키는 항목을 알립니다 — 버려지고 다음 저장에서 빠진다. */
                 void warnDroppedEntries( const vector<KeyedComponentNode>& listBase, const vector<string>& listRemovedKey ) const
                 {
-                    for ( XMLNode entry = _overrideRoot.findChild( kOverride ); entry.isValid(); entry = entry.findNextSibling( kOverride ) )
+                    for ( const XMLNode entry : _overrideRoot.children( kOverride ) )
                     {
                         const utf8* pKey     = entry.findAttribute( kKey );
-                        bool        bMatched = false;
-                        for ( const KeyedComponentNode& component : listBase )
-                        {
-                            bMatched = bMatched || ( pKey != nullptr && component.isKey( pKey ) && component._bUsed );
-                        }
+                        const bool  bMatched = pKey != nullptr && VectorUtil::containsIf( listBase, [pKey]( const KeyedComponentNode& component )
+                         { return component.isKey( pKey ) && component._bUsed; } );
                         if ( bMatched == false )
                         {
                             SW_LOG_WARNING_ID( "Prefab.OverrideComponentDropped", "Prefab override for component '%#' of '%#' is dropped - the prefab no longer has that component", pKey != nullptr ? pKey : "",
@@ -405,11 +374,8 @@ namespace sw
                     }
                     for ( const string& removedKey : listRemovedKey )
                     {
-                        bool bMatched = false;
-                        for ( const KeyedComponentNode& component : listBase )
-                        {
-                            bMatched = bMatched || component.isKey( removedKey );
-                        }
+                        const bool bMatched = VectorUtil::containsIf( listBase, [&removedKey]( const KeyedComponentNode& component )
+                        { return component.isKey( removedKey ); } );
                         if ( bMatched == false )
                             SW_LOG_TRACE_ID( "PrefabOverrides.RemovedPrefabComponentAlready", "Removed prefab component '%#' is already gone from the prefab", removedKey );
                     }
@@ -479,7 +445,7 @@ namespace sw
         {
             if ( baseComponent._bUsed )
                 continue;
-            outRoot.appendChild( PrefabOverridesInternal::kRemove ).appendAttribute( PrefabOverridesInternal::kKey, baseComponent._key );
+            outRoot.appendChild( PrefabOverridesInternal::kRemove ).setAttribute( PrefabOverridesInternal::kKey, baseComponent._key );
             bAny = true;
         }
         for ( const PrefabOverridesInternal::KeyedComponentNode& instanceComponent : listInstance )
@@ -492,7 +458,7 @@ namespace sw
             if ( listAttribute.empty() && listChild.empty() )
                 continue;
             XMLNode entry = outRoot.appendChild( PrefabOverridesInternal::kOverride );
-            entry.appendAttribute( PrefabOverridesInternal::kKey, instanceComponent._key );
+            entry.setAttribute( PrefabOverridesInternal::kKey, instanceComponent._key );
             PrefabOverridesInternal::appendPartial( entry, instanceComponent._node.getName(), listAttribute, listChild );
             bAny = true;
         }
@@ -507,7 +473,7 @@ namespace sw
             }
             XMLNode entry = outRoot.appendChild( PrefabOverridesInternal::kAdd );
             if ( pLastInheritedKey != nullptr )
-                entry.appendAttribute( PrefabOverridesInternal::kAfter, *pLastInheritedKey );
+                entry.setAttribute( PrefabOverridesInternal::kAfter, *pLastInheritedKey );
             entry.appendClone( instanceComponent._node );
             bAny = true;
         }
@@ -578,7 +544,7 @@ namespace sw
         bool          bAllFound    = true;
         const auto    check        = [&]( const utf8* pElement, const utf8* pAttribute, Requirement requirement )
         {
-            for ( XMLNode entry = overrideRoot.findChild( pElement ); entry.isValid(); entry = entry.findNextSibling( pElement ) )
+            for ( const XMLNode entry : overrideRoot.children( pElement ) )
             {
                 const utf8* pKey            = entry.findAttribute( pAttribute );
                 const bool  bOptionalAbsent = requirement == Requirement::Optional && pKey == nullptr;
@@ -607,12 +573,12 @@ namespace sw
         };
         if ( componentKey.empty() )
             return hasField( PrefabOverridesInternal::findChildElement( root, PrefabOverridesInternal::kObject ) );
-        for ( XMLNode entry = root.findChild( PrefabOverridesInternal::kOverride ); entry.isValid(); entry = entry.findNextSibling( PrefabOverridesInternal::kOverride ) )
+        for ( const XMLNode entry : root.children( PrefabOverridesInternal::kOverride ) )
         {
             if ( entry.getAttributeText( PrefabOverridesInternal::kKey ) == componentKey && hasField( PrefabOverridesInternal::findFirstElement( entry ) ) )
                 return true;
         }
-        for ( XMLNode entry = root.findChild( PrefabOverridesInternal::kAdd ); entry.isValid(); entry = entry.findNextSibling( PrefabOverridesInternal::kAdd ) )
+        for ( const XMLNode entry : root.children( PrefabOverridesInternal::kAdd ) )
         {
             // 더한 컴포넌트는 자기 지역 id(`_localID`)가 키다.
             const XMLNode added    = PrefabOverridesInternal::findFirstElement( entry );
@@ -629,15 +595,15 @@ namespace sw
     {
         outStateXML.clear();
         XMLDocument stateDoc;
-        if ( stateDoc.parse( stateXML ) == false || stateDoc.getRoot().isValid() == false )
+        if ( stateDoc.parse( stateXML ) == false )
             return false;
         const XMLNode stateRoot = stateDoc.getRoot();
 
         GameObjectManager      scratch;
         XMLDocument            defaultDoc;
-        const expected<string> defaultState   = PrefabOverridesInternal::saveDefaultText( scratch, hashed_string{}, SerializeFormat::XML );
+        const expected<string> defaultState   = PrefabOverridesInternal::saveDefaultText( scratch, hashed_string{} );
         const bool             bDefaultParsed = defaultState.has_value() && defaultDoc.parse( *defaultState );
-        if ( bDefaultParsed == false || defaultDoc.getRoot().isValid() == false )
+        if ( bDefaultParsed == false )
             return false;
 
         XMLDocument   outDoc;
@@ -647,14 +613,14 @@ namespace sw
         {
             const utf8* pValue = stateRoot.findAttribute( pRootField );
             if ( pValue != nullptr )
-                outRoot.appendAttribute( pRootField, pValue );
+                outRoot.setAttribute( pRootField, pValue );
         }
         vector<XMLAttribute> listAttribute;
         vector<XMLNode>      listChild;
         PrefabOverridesInternal::collectDifferences( stateRoot, defaultDoc.getRoot(), true, listAttribute, listChild );
         for ( const XMLAttribute& attribute : listAttribute )
         {
-            outRoot.appendAttribute( attribute.getName(), attribute.getValue() );
+            outRoot.setAttribute( attribute.getName(), attribute.getValue() );
         }
         for ( const XMLNode& child : listChild )
         {
@@ -669,7 +635,7 @@ namespace sw
                 continue;
             const hashed_string    typeName( component.getName() );
             XMLDocument            holderDoc;
-            const expected<string> holderState    = PrefabOverridesInternal::saveDefaultText( scratch, typeName, SerializeFormat::XML );
+            const expected<string> holderState    = PrefabOverridesInternal::saveDefaultText( scratch, typeName );
             const XMLNode          defaultElement = holderState.has_value() && holderDoc.parse( *holderState )
                                                       ? PrefabOverridesInternal::findChildElement( PrefabOverridesInternal::findChildElement( holderDoc.getRoot(), PrefabOverridesInternal::kComponentList ), component.getName() )
                                                       : XMLNode{};
@@ -684,18 +650,18 @@ namespace sw
             // 빼면 다시 읽은 컴포넌트의 id 가 0 이라 부착 키(#16진)를 찾지 못해 기본값 빼기 대조가 늘 졌다(PrefabAsset.DefaultOmitMismatch).
             const utf8* pLocalID = component.findAttribute( PrefabOverridesInternal::kLocalID );
             if ( pLocalID != nullptr )
-                element.appendAttribute( PrefabOverridesInternal::kLocalID, pLocalID );
+                element.setAttribute( PrefabOverridesInternal::kLocalID, pLocalID );
             for ( const string& required : PrefabOverridesInternal::collectKeptPropertyNames( typeName ) )
             {
                 const utf8* pValue       = component.findAttribute( required.c_str() );
                 const utf8* pDefault     = defaultElement.findAttribute( required.c_str() );
                 const bool  bBothWritten = pValue != nullptr && pDefault != nullptr;
                 if ( bBothWritten && StringUtil::equals( pValue, pDefault ) )
-                    element.appendAttribute( required.c_str(), pValue );
+                    element.setAttribute( required.c_str(), pValue );
             }
             for ( const XMLAttribute& attribute : listAttribute )
             {
-                element.appendAttribute( attribute.getName(), attribute.getValue() );
+                element.setAttribute( attribute.getName(), attribute.getValue() );
             }
             for ( const XMLNode& child : listChild )
             {
@@ -704,73 +670,6 @@ namespace sw
         }
         outStateXML = outRoot.toString();
         return outStateXML.empty() == false;
-    }
-
-    bool PrefabOverrides::omitDefaultValuesFromJSON( string_view stateJSON, string& outStateJSON )
-    {
-        outStateJSON.clear();
-        JSONDocument stateDoc;
-        if ( stateDoc.parse( stateJSON ) == false || stateDoc.getRoot().isObject() == false )
-            return false;
-        const JSONValue stateRoot = stateDoc.getRoot();
-
-        GameObjectManager      scratch;
-        JSONDocument           defaultDoc;
-        const expected<string> defaultState = PrefabOverridesInternal::saveDefaultText( scratch, hashed_string{}, SerializeFormat::JSON );
-        if ( defaultState.has_value() == false || defaultDoc.parse( *defaultState ) == false )
-            return false;
-
-        JSONDocument    outDoc;
-        const JSONValue outRoot = outDoc.makeObject();
-        for ( const string& fieldName : stateRoot.getMemberNames() )
-        {
-            if ( fieldName == PrefabOverridesInternal::kComponentList )
-                continue;                                                                           // 아래에서 원소마다 줄인다
-            const bool bAlwaysKept = PrefabOverridesInternal::isRootOnlyField( fieldName.c_str() ); // 판 · 이름은 읽기가 찾는다
-            if ( bAlwaysKept || PrefabOverridesInternal::isSameText( stateRoot.get( fieldName ), defaultDoc.getRoot().get( fieldName ) ) == false )
-                outRoot.set( fieldName ).assignFrom( stateRoot.get( fieldName ) );
-        }
-
-        const JSONValue outList = outRoot.set( PrefabOverridesInternal::kComponentList );
-        outList.setArray();
-        const JSONValue list = stateRoot.get( PrefabOverridesInternal::kComponentList );
-        for ( size_t index = 0; index < list.size(); ++index )
-        {
-            // 컴포넌트 원소는 `{ "타입이름": { 칸 } }` 하나다. 그 모양이 아니거나 만들지 못하는 타입(맡아 둔 원문)은 기본값을 모르므로 그대로 둔다.
-            const JSONValue      element  = list.at( index );
-            const vector<string> listType = element.getMemberNames();
-            const JSONValue      body     = listType.size() == 1 ? element.get( listType[0] ) : JSONValue{};
-            JSONDocument         holderDoc;
-            JSONValue            defaultBody{};
-            if ( body.isObject() )
-            {
-                const expected<string> holderState = PrefabOverridesInternal::saveDefaultText( scratch, hashed_string( listType[0].c_str() ), SerializeFormat::JSON );
-                if ( holderState.has_value() && holderDoc.parse( *holderState ) )
-                    defaultBody = PrefabOverridesInternal::findComponentBody( holderDoc.getRoot(), listType[0] );
-            }
-            const JSONValue outElement = outList.pushBack();
-            if ( defaultBody.isObject() == false )
-            {
-                outElement.assignFrom( element );
-                continue;
-            }
-            outElement.setObject();
-            const JSONValue outBody = outElement.set( listType[0] );
-            outBody.setObject();
-            const vector<string> listKeptProperty = PrefabOverridesInternal::collectKeptPropertyNames( hashed_string( listType[0].c_str() ) );
-            for ( const string& fieldName : body.getMemberNames() )
-            {
-                // 지역 id 는 컴포넌트의 정체라 늘 남긴다(XML 과 같다).
-                const bool bKept = fieldName == PrefabOverridesInternal::kLocalID || VectorUtil::contains( listKeptProperty, fieldName );
-                if ( bKept || PrefabOverridesInternal::isSameText( body.get( fieldName ), defaultBody.get( fieldName ) ) == false )
-                    outBody.set( fieldName ).assignFrom( body.get( fieldName ) );
-            }
-        }
-        expected<string> text = outDoc.dump( 0 );
-        if ( text.has_value() == false )
-            return false;
-        outStateJSON = std::move( *text );
-        return true;
     }
 
     bool PrefabOverrides::appendPartOverrides( string& inoutOverrideXML, const vector<PrefabPartOverride>& listPartOverride )
@@ -801,7 +700,7 @@ namespace sw
             if ( partRoot.isValid() == false )
                 return false;
             XMLNode entry = outRoot.appendChild( PrefabOverridesInternal::kPart );
-            entry.appendAttribute( PrefabOverridesInternal::kPath, part._partPath );
+            entry.setAttribute( PrefabOverridesInternal::kPath, part._partPath );
             entry.appendClone( partRoot );
         }
         inoutOverrideXML = outRoot.toString();

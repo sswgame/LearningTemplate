@@ -3,6 +3,8 @@
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
 #include "Core/Base/CharUtil.h"
+#include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/String/TextCursor.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -14,7 +16,10 @@ namespace sw::editor
     {
         struct CatalogXMLTextInternal
         {
-            static constexpr string_view kCrLf = "\r\n";
+            static constexpr string_view kCrLf                = "\r\n";
+            static constexpr uint32      kDecimalBase         = 10;
+            static constexpr uint32      kHexBase             = 16;
+            static constexpr uint64      kMaxUnicodeCodepoint = 0x10FFFF; ///< 문자 참조가 가리킬 수 있는 가장 큰 코드 포인트
 
             static bool isNameChar( utf8 ch ) { return CharUtil::isSpace( ch ) == false && ch != '/' && ch != '>' && ch != '=' && ch != '<' && ch != '"' && ch != '\''; }
 
@@ -139,7 +144,7 @@ namespace sw::editor
                 const size_t valueEnd    = cursor.getPosition() + closeOffset;
                 outAttribute._valueBegin = static_cast<uint32>( valueBegin );
                 outAttribute._valueEnd   = static_cast<uint32>( valueEnd );
-                outAttribute._value      = XMLDocument::unescapeString( cursor.getText().substr( valueBegin, valueEnd - valueBegin ) );
+                outAttribute._value      = CatalogXMLText::unescapeAttributeValue( cursor.getText().substr( valueBegin, valueEnd - valueBegin ) );
                 cursor.setPosition( valueEnd + 1 );
                 return {};
             }
@@ -419,5 +424,71 @@ namespace sw::editor
         const string_view original = text.substr( element._begin, element._end - element._begin );
         middle.append( original.data(), original.size() );
         return CatalogXMLTextInternal::joinPieces( text.substr( 0, element._end ), middle, text.substr( element._end ) );
+    }
+
+    string CatalogXMLText::unescapeAttributeValue( string_view text )
+    {
+        StringBuilder<constant::buffer::kMax1024> out;
+        for ( size_t index = 0; index < text.size(); ++index )
+        {
+            if ( text[index] == '&' )
+            {
+                const string_view remaining = text.substr( index );
+                if ( StringUtil::startsWith( remaining, "&amp;" ) )
+                {
+                    out.append( '&' );
+                    index += 4;
+                }
+                else if ( StringUtil::startsWith( remaining, "&lt;" ) )
+                {
+                    out.append( '<' );
+                    index += 3;
+                }
+                else if ( StringUtil::startsWith( remaining, "&gt;" ) )
+                {
+                    out.append( '>' );
+                    index += 3;
+                }
+                else if ( StringUtil::startsWith( remaining, "&quot;" ) )
+                {
+                    out.append( '"' );
+                    index += 5;
+                }
+                else if ( StringUtil::startsWith( remaining, "&apos;" ) )
+                {
+                    out.append( '\'' );
+                    index += 5;
+                }
+                else if ( StringUtil::startsWith( remaining, "&#" ) && remaining.find( ';' ) != string_view::npos )
+                {
+                    // 문자 참조(`&#9;` · `&#x1F600;`) — 쓰는 쪽(`XMLWriter::appendEscaped`)이 속성 값의 탭 · 줄바꿈을 이렇게 쓴다.
+                    const size_t      end       = remaining.find( ';' );
+                    const bool        bHex      = remaining.size() > 2 && ( remaining[2] == 'x' || remaining[2] == 'X' );
+                    const string_view digits    = remaining.substr( bHex ? 3 : 2, end - ( bHex ? 3 : 2 ) );
+                    uint64            codepoint = 0;
+                    const bool        bParsed   = digits.empty() == false && StringUtil::parseUint64( digits, codepoint, bHex ? CatalogXMLTextInternal::kHexBase : CatalogXMLTextInternal::kDecimalBase );
+                    if ( bParsed && codepoint <= CatalogXMLTextInternal::kMaxUnicodeCodepoint )
+                    {
+                        string encoded;
+                        StringUtil::appendUTF8( encoded, static_cast<uint32>( codepoint ) );
+                        out.append( encoded.c_str() );
+                        index += end;
+                    }
+                    else
+                    {
+                        out.append( text[index] );
+                    }
+                }
+                else
+                {
+                    out.append( text[index] );
+                }
+            }
+            else
+            {
+                out.append( text[index] );
+            }
+        }
+        return string{ out.view() };
     }
 } // namespace sw::editor

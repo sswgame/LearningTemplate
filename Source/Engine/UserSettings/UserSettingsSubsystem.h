@@ -162,7 +162,7 @@ namespace sw
         [[nodiscard]] Subscription addKeyBindingInputMap( InputMap& inputMap );
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "UserSettings";
+        SW_SUBSYSTEM_NAME( "UserSettings" );
         /**
          * @brief 기동 순서의 자리 — 대상(전역 변수 · 명령줄 · 입력 맵 · 오디오 · 로컬라이제이션)을 묶고, 엔진 · 게임 스키마와 기동 전에 더한 스키마(`addStartupSchema`)를
          *        읽은 뒤 사용자 파일(없으면 하드웨어로 고른 프리셋)을 적용합니다. 화면 값은 창을 만드는 RHI 가 읽는다.
@@ -171,7 +171,6 @@ namespace sw
          */
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override { shutdown(); }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
         /**
@@ -359,6 +358,12 @@ namespace sw
         void collectChoicesOf( const UserSettingDef& def, vector<UserSettingOption>& outListOption ) const;
         /** @brief 설정의 순번입니다. 스키마에 없거나 상태가 아직 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findIndex( const hashed_string& settingID ) const;
+        /**
+         * @brief 프리셋 @p preset 의 값마다 묶인 설정의 순번과 정규화한 값으로 @p func( memberIndex, normalized ) 를 부릅니다. @p func 가 false 를 돌려주면 그 값은 맞지 않은 것이다.
+         * @return 없는 설정 · 받지 않는 값이 없고 @p func 가 모두 true 면 true 입니다(없는 설정 · 받지 않는 값은 건너뛴다). 몸통은 이 서브시스템의 .cpp 에만 있다.
+         */
+        template <typename Func>
+        bool forEachPresetMember( const ScalabilityPresetDef& preset, Func&& func ) const;
         /** @brief `resolveKey` 의 본문입니다. 없거나 타입이 다르면 오류를 남기고 비어 있습니다. */
         [[nodiscard]] optional<uint32> resolveKeyIndex( const hashed_string& settingID, UserSettingKind expectedType ) const;
         /** @brief 핸들이 가리키는 지금 값입니다. 다른 스키마에서 푼 핸들이면 단언으로 멈춥니다. */

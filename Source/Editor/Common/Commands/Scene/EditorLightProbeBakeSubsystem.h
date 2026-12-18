@@ -29,8 +29,7 @@ namespace sw::editor
     class EditorLightProbeBakeSubsystem final : public EditorBakeSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "EditorLightProbeBakeSubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "EditorLightProbeBakeSubsystem" );
 
         EditorLightProbeBakeSubsystem();
 

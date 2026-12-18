@@ -177,6 +177,17 @@ namespace sw
         return AssetPaths::normalizeAssetID( stemOutput );
     }
 
+    const string* AssetImportedFolder::findSourceExtension( ContentRootKind sourceRoot, string_view body ) const
+    {
+        const bool bRootMatches = _bPackedSource ? sourceRoot == ContentRootKind::Authored : sourceRoot == ContentRootKind::Source;
+        if ( bRootMatches == false || body.empty() )
+            return nullptr;
+        const auto itExtension = std::find_if( _listSourceExtension.begin(), _listSourceExtension.end(), [body]( const string& extension )
+        { return StringUtil::endsWith( body, extension ); } );
+        const bool bHasStem    = itExtension != _listSourceExtension.end() && body.size() > itExtension->size();
+        return bHasStem ? &*itExtension : nullptr;
+    }
+
     void AssetIdentityRules::assertSourceFolder( [[maybe_unused]] bool bFound, [[maybe_unused]] string_view sourceFolder )
     {
         SW_LOG_ASSERT( bFound, "%# names no source folder '%#' - the importer and the rules disagree", kConfigFile, sourceFolder );
@@ -326,23 +337,19 @@ namespace sw
         for ( const AssetImportedFolder& imported : _listImportedFolder )
         {
             // 원본 도메인 줄은 `raw/` 를 뗀 자리가, 팩 포함 줄은 사람이 적는 뿌리의 원본 id 그대로가 산출물의 콘텐츠 경로를 준다.
-            const bool        bRootMatches = imported._bPackedSource ? sourceRoot == ContentRootKind::Authored : sourceRoot == ContentRootKind::Source;
-            const string_view body         = imported._bPackedSource ? string_view{ lowered } : string_view{ contentID };
-            if ( bRootMatches == false || body.empty() )
-                continue;
-            const auto itExtension = std::find_if( imported._listSourceExtension.begin(), imported._listSourceExtension.end(), [body]( const string& extension )
-            { return StringUtil::endsWith( body, extension ); } );
-            if ( itExtension == imported._listSourceExtension.end() || body.size() <= itExtension->size() )
+            const string_view   body       = imported._bPackedSource ? string_view{ lowered } : string_view{ contentID };
+            const string* const pExtension = imported.findSourceExtension( sourceRoot, body );
+            if ( pExtension == nullptr )
                 continue;
             string outputID;
             if ( imported._bPackedSource )
             {
                 // 팩 포함 원본은 콘텐츠 트리의 `_folder` 안에만 있다. 런타임 곁 파일 규칙과 같은 함수로 짓는다.
-                outputID = AssetImportedFolder::makePackedOutputID( lowered, imported._folder, *itExtension, loweredName );
+                outputID = AssetImportedFolder::makePackedOutputID( lowered, imported._folder, *pExtension, loweredName );
             }
             else
             {
-                string stemOutput{ body.substr( 0, body.size() - itExtension->size() ) };
+                string stemOutput{ body.substr( 0, body.size() - pExtension->size() ) };
                 stemOutput.append( loweredName );
                 outputID = AssetPaths::normalizeAssetID( stemOutput );
             }
@@ -394,13 +401,10 @@ namespace sw
         string                stemID;
         for ( const AssetImportedFolder& imported : _listImportedFolder )
         {
-            const bool bRootMatches = imported._bPackedSource ? sourceRoot == ContentRootKind::Authored : sourceRoot == ContentRootKind::Source;
-            const auto itExtension  = std::find_if( imported._listSourceExtension.begin(), imported._listSourceExtension.end(), [&body]( const string& extension )
-             { return StringUtil::endsWith( body, extension ); } );
-            const bool bHasStem     = itExtension != imported._listSourceExtension.end() && body.size() > itExtension->size();
-            if ( bRootMatches && bHasStem )
+            const string* const pExtension = imported.findSourceExtension( sourceRoot, body );
+            if ( pExtension != nullptr )
             {
-                stemID = AssetPaths::normalizeAssetID( string_view( body ).substr( 0, body.size() - itExtension->size() ) );
+                stemID = AssetPaths::normalizeAssetID( string_view( body ).substr( 0, body.size() - pExtension->size() ) );
                 break;
             }
         }
@@ -507,7 +511,7 @@ namespace sw
 
     string AssetMeta::toXML() const
     {
-        // 저장소의 서술(.meta)과 `Scripts/lint/asset_guid.py` 의 make_meta_text 는 끝 줄바꿈이 없다 — 같은 바이트여야 저장 → 다시 읽기 → 저장이 같고
+        // 저장소의 서술(.meta)과 `Scripts/assets/asset_guid.py` 의 make_meta_text 는 끝 줄바꿈이 없다 — 같은 바이트여야 저장 → 다시 읽기 → 저장이 같고
         // (editor.importsettings 되돌리기), 린트의 글 비교가 에디터가 쓴 서술을 바뀐 것으로 보지 않는다.
         string     text        = XMLSerializer::serialize( this, *StaticType() );
         const auto isLineBreak = []( utf8 character )
@@ -536,11 +540,9 @@ namespace sw
             return nullopt;
         }
         // 리맵 줄은 GUID 참조로만 가리키고 슬롯 하나에 한 줄이다 — 경로 글이나 겹친 슬롯은 어느 머티리얼을 쓸지 둘이 된다.
-        for ( size_t rowIndex = 0; rowIndex < staged._listMaterialRemap.size(); ++rowIndex )
+        for ( const AssetMaterialRemap& remap : staged._listMaterialRemap )
         {
-            const AssetMaterialRemap& remap  = staged._listMaterialRemap[rowIndex];
-            const bool                bTwice = std::any_of( staged._listMaterialRemap.begin(), staged._listMaterialRemap.begin() + static_cast<ptrdiff_t>( rowIndex ), [&remap]( const AssetMaterialRemap& earlier )
-                           { return earlier._slot == remap._slot; } );
+            const bool bTwice = VectorUtil::findBy<&AssetMaterialRemap::_slot>( staged._listMaterialRemap, remap._slot ) != &remap; // 같은 슬롯의 앞 줄이 있다
             if ( bTwice || AssetIndex::parseReferenceText( remap._material ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "AssetMeta.InvalidMaterialRemap", "%# remaps slot '%#' to '%#' - each slot appears once and points at a guid:<32 hex> reference", label, remap._slot, remap._material );
@@ -583,20 +585,18 @@ namespace sw
 
     optional<AssetGUID> AssetMeta::findOutputGUID( string_view outputName ) const
     {
-        for ( const AssetImportOutput& output : _listOutput )
-        {
-            if ( StringUtil::equals( output._name, outputName, TextCase::IgnoreCase ) )
-                return AssetGUID::tryParse( output._guid );
-        }
+        const AssetImportOutput* const pRow = findOutputRow( outputName );
+        if ( pRow != nullptr )
+            return AssetGUID::tryParse( pRow->_guid );
         const optional<AssetGUID> sourceGUID = AssetGUID::tryParse( _guid );
         if ( sourceGUID.has_value() == false )
             return nullopt;
         return AssetGUID::fromName( *sourceGUID, outputName );
     }
 
-    bool AssetMeta::hasOutputRow( string_view outputName ) const
+    const AssetImportOutput* AssetMeta::findOutputRow( string_view outputName ) const
     {
-        return std::any_of( _listOutput.begin(), _listOutput.end(), [outputName]( const AssetImportOutput& output )
+        return VectorUtil::findIf( _listOutput, [outputName]( const AssetImportOutput& output )
         { return StringUtil::equals( output._name, outputName, TextCase::IgnoreCase ); } );
     }
 
@@ -774,51 +774,59 @@ namespace sw
 
     string AssetIdentityIssue::toString() const
     {
-        StringBuilder<constant::buffer::kMax512> builder;
+        // 형식 글만 종류마다 다르다. 둘째 자리(`_otherAssetID`)는 겹친 GUID 만 쓴다.
+        const utf8* pFormat = nullptr;
         switch ( _kind )
         {
             case AssetIdentityIssueKind::DuplicateGUID:
             {
-                builder.appendFormat( "%#: has the same GUID as %# - a copy needs a new GUID (py -3 -m Scripts asset-ids --fix)", _assetID, _otherAssetID );
-                return string( builder.view() );
+                pFormat = "%#: has the same GUID as %# - a copy needs a new GUID (py -3 -m Scripts asset-ids --fix)";
+                break;
             }
             case AssetIdentityIssueKind::MissingHeader:
             {
-                builder.appendFormat( "%#: has no <?asset guid?> header (py -3 -m Scripts asset-ids --fix)", _assetID );
-                return string( builder.view() );
+                pFormat = "%#: has no <?asset guid?> header (py -3 -m Scripts asset-ids --fix)";
+                break;
             }
             case AssetIdentityIssueKind::InvalidHeader:
             {
-                builder.appendFormat( "%#: the <?asset guid?> header is unreadable, misplaced or repeated", _assetID );
-                return string( builder.view() );
+                pFormat = "%#: the <?asset guid?> header is unreadable, misplaced or repeated";
+                break;
             }
             case AssetIdentityIssueKind::MissingMeta:
             {
-                builder.appendFormat( "%#: has no .meta beside it (py -3 -m Scripts asset-ids --fix)", _assetID );
-                return string( builder.view() );
+                pFormat = "%#: has no .meta beside it (py -3 -m Scripts asset-ids --fix)";
+                break;
             }
             case AssetIdentityIssueKind::OrphanMeta:
             {
-                builder.appendFormat( "%#: its source file is missing - move the .meta with the file or let asset-ids --fix reattach it", _assetID );
-                return string( builder.view() );
+                pFormat = "%#: its source file is missing - move the .meta with the file or let asset-ids --fix reattach it";
+                break;
             }
             case AssetIdentityIssueKind::InvalidMeta:
             {
-                builder.appendFormat( "%#: the .meta is unreadable or names another source file", _assetID );
-                return string( builder.view() );
+                pFormat = "%#: the .meta is unreadable or names another source file";
+                break;
             }
             case AssetIdentityIssueKind::InvalidRedirect:
             {
-                builder.appendFormat( "%#: an <IdentityRedirect> row of the redirect table is malformed (see the log)", _assetID );
-                return string( builder.view() );
+                pFormat = "%#: an <IdentityRedirect> row of the redirect table is malformed (see the log)";
+                break;
             }
             case AssetIdentityIssueKind::Unreadable:
             {
-                builder.appendFormat( "%#: could not be read", _assetID );
-                return string( builder.view() );
+                pFormat = "%#: could not be read";
+                break;
             }
         }
-        return _assetID;
+        if ( pFormat == nullptr )
+            return _assetID;
+        StringBuilder<constant::buffer::kMax512> builder;
+        if ( _kind == AssetIdentityIssueKind::DuplicateGUID )
+            builder.appendFormat( pFormat, _assetID, _otherAssetID );
+        else
+            builder.appendFormat( pFormat, _assetID );
+        return string( builder.view() );
     }
 
     AssetDatabase AssetDatabase::build( const vector<AssetIdentityFile>& listFile, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue )
@@ -904,14 +912,10 @@ namespace sw
                     bool           bRowsValid = true;
                     for ( size_t rowIndex = 0; rowIndex < meta._listOutput.size(); ++rowIndex )
                     {
-                        const AssetImportOutput& output   = meta._listOutput[rowIndex];
-                        const optional<string>   outputID = rules.makeOutputID( sourceID, output._name );
-                        bool                     bTwice   = false;
-                        for ( size_t earlierIndex = 0; earlierIndex < rowIndex; ++earlierIndex )
-                        {
-                            bTwice = bTwice || StringUtil::equals( meta._listOutput[earlierIndex]._name, output._name, TextCase::IgnoreCase );
-                        }
-                        const bool bNoOwnPlace = outputID.has_value() == false || bTwice;
+                        const AssetImportOutput& output      = meta._listOutput[rowIndex];
+                        const optional<string>   outputID    = rules.makeOutputID( sourceID, output._name );
+                        const bool               bTwice      = meta.findOutputRow( output._name ) != &output; // 같은 이름의 앞 줄이 있다
+                        const bool               bNoOwnPlace = outputID.has_value() == false || bTwice;
                         if ( bNoOwnPlace || AssetGUID::tryParse( output._guid ).has_value() == false )
                         {
                             bRowsValid = false;
@@ -963,7 +967,7 @@ namespace sw
             // 표의 줄은 위에서 이미 올렸다. 줄이 없는 산출물(표를 아직 커밋하지 않은 임포트 · 새 산출물 종류)은 임포트가 그 줄에 적을 값으로 오른다.
             const AssetMeta&          meta        = mapSourceMeta.find( AssetIDKey( itSource->_sourceID ) )->second;
             const optional<AssetGUID> derivedGUID = meta.findOutputGUID( itSource->_outputName );
-            if ( meta.hasOutputRow( itSource->_outputName ) == false && derivedGUID.has_value() )
+            if ( meta.findOutputRow( itSource->_outputName ) == nullptr && derivedGUID.has_value() )
             {
                 Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *derivedGUID, candidate._assetID,
                                         AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, AssetMeta::makePath( itSource->_sourceID ), {} }, outListIssue );

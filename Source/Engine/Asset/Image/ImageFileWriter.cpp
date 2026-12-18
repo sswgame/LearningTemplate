@@ -5,6 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Image/DDSFormat.h"
@@ -17,26 +18,17 @@ namespace sw
     {
         struct ImageFileWriterInternal
         {
-            static constexpr uint32 kDXGIR8G8B8A8Unorm = 28;
             /** @brief PNG 의 deflate 레벨입니다 - 캡처는 자주 쓰고 크기보다 시간이 중요하다(zlib `Z_BEST_SPEED`). */
             static constexpr int32 kPNGDeflateLevel = 1;
-
-            static void appendUint32Be( vector<uint8>& inoutBytes, uint32 value )
-            {
-                for ( int32 shift = 24; shift >= 0; shift -= 8 )
-                {
-                    inoutBytes.push_back( static_cast<uint8>( ( value >> shift ) & 0xFFu ) );
-                }
-            }
 
             /** @brief PNG 청크 하나(길이 · 종류 · 내용 · CRC)를 붙입니다. CRC 는 종류 + 내용에 걸고, 붙인 자리에서 바로 센다(사본을 만들지 않는다). */
             static void appendChunk( vector<uint8>& inoutBytes, const utf8* pType, const vector<uint8>& dataBytes )
             {
-                appendUint32Be( inoutBytes, static_cast<uint32>( dataBytes.size() ) );
+                ByteOrderCodec::appendUint32<ByteOrder::Big>( inoutBytes, static_cast<uint32>( dataBytes.size() ) );
                 const size_t typeOffset = inoutBytes.size();
                 inoutBytes.insert( inoutBytes.end(), pType, pType + 4 );
                 inoutBytes.insert( inoutBytes.end(), dataBytes.begin(), dataBytes.end() );
-                appendUint32Be( inoutBytes, Hash::compute<HashAlgorithm::CRC32>( inoutBytes.data() + typeOffset, inoutBytes.size() - typeOffset ) );
+                ByteOrderCodec::appendUint32<ByteOrder::Big>( inoutBytes, Hash::compute<HashAlgorithm::CRC32>( inoutBytes.data() + typeOffset, inoutBytes.size() - typeOffset ) );
             }
 
             static bool isSizeValid( const vector<uint8>& rgbaBytes, uint32 width, uint32 height )
@@ -55,15 +47,15 @@ namespace sw
         if ( Internal::isSizeValid( rgbaBytes, width, height ) == false )
             return false;
         const vector<uint8> payload( rgbaBytes.begin(), rgbaBytes.begin() + static_cast<ptrdiff_t>( static_cast<size_t>( width ) * height * 4u ) );
-        return writeDDS( path, payload, width, height, 1, Internal::kDXGIR8G8B8A8Unorm );
+        return writeDDS( path, payload, width, height, 1, DDSFormat::kDXGIFormatR8G8B8A8Unorm );
     }
 
     bool ImageFileWriter::writeDDS( const AbsolutePath& path, const vector<uint8>& payload, uint32 width, uint32 height, uint32 mipCount, uint32 dxgiFormat )
     {
         // 행 · 밉 0 바이트와 픽셀 바이트 전체는 로더와 같은 블록 표로 셈한다. 표에 없는 형식이나 길이가 다른 사슬은 로더가 거절할 파일이라 쓰지 않는다.
-        const optional<DDSFormatSize> formatSize = DDSFormat::findFormatSize( dxgiFormat );
-        const bool                    bEmptySize = width == 0 || height == 0 || mipCount == 0;
-        if ( formatSize.has_value() == false || bEmptySize )
+        const DDSFormatRow* const pFormatRow = DDSFormat::findRow( dxgiFormat );
+        const bool                bEmptySize = width == 0 || height == 0 || mipCount == 0;
+        if ( pFormatRow == nullptr || bEmptySize )
         {
             SW_LOG_ERROR_ID( "ImageFileWriter.InvalidDDS", "DDS '%#': DXGI format %# at %# x %# with %# mips cannot be written (unknown format or empty size)", path.c_str(), dxgiFormat, width,
                              height, mipCount );
@@ -74,7 +66,7 @@ namespace sw
         info._height     = height;
         info._mipCount   = mipCount;
         info._dxgiFormat = dxgiFormat;
-        info._formatSize = *formatSize;
+        info._formatRow  = *pFormatRow;
         if ( payload.size() != info.computePayloadBytes() )
         {
             SW_LOG_ERROR_ID( "ImageFileWriter.DDSPayloadSize", "DDS '%#': payload is %# bytes but DXGI format %# at %# x %#, %# mips needs %# bytes", path.c_str(), payload.size(), dxgiFormat,
@@ -82,13 +74,13 @@ namespace sw
             return false;
         }
 
-        const bool    bCompressed = formatSize->_blockWidth > 1;
+        const bool    bCompressed = pFormatRow->_blockWidth > 1;
         DDSFileHeader header{};
         header._size                = DDSFormat::kHeaderSize;
         header._flags               = DDSFormat::kHeaderFlagsRequired | ( bCompressed ? DDSFormat::kHeaderFlagLinearSize : DDSFormat::kHeaderFlagPitch );
         header._height              = height;
         header._width               = width;
-        header._pitchOrLinearSize   = bCompressed ? static_cast<uint32>( info.computeMipBytes( 0 ) ) : width * formatSize->_blockBytes;
+        header._pitchOrLinearSize   = bCompressed ? static_cast<uint32>( info.computeMipBytes( 0 ) ) : width * pFormatRow->_blockBytes;
         header._mipMapCount         = mipCount;
         header._pixelFormat._size   = DDSFormat::kPixelFormatSize;
         header._pixelFormat._flags  = DDSFormat::kPixelFormatFourCCFlag;
@@ -106,13 +98,12 @@ namespace sw
         dxt10._arraySize  = 1;
 
         vector<uint8> bytes;
-        bytes.reserve( sizeof( uint32 ) + sizeof( header ) + sizeof( dxt10 ) + payload.size() );
-        ByteOrderCodec::appendUint32( bytes, DDSFormat::kMagic );
-        const uint8* const pHeader = reinterpret_cast<const uint8*>( &header );
-        bytes.insert( bytes.end(), pHeader, pHeader + sizeof( header ) );
-        const uint8* const pDxt10 = reinterpret_cast<const uint8*>( &dxt10 );
-        bytes.insert( bytes.end(), pDxt10, pDxt10 + sizeof( dxt10 ) );
-        bytes.insert( bytes.end(), payload.begin(), payload.end() );
+        ByteWriter    writer{ bytes };
+        writer.reserve( sizeof( uint32 ) + sizeof( header ) + sizeof( dxt10 ) + payload.size() );
+        writer.writeUint32( DDSFormat::kMagic );
+        writer.writePod( header );
+        writer.writePod( dxt10 );
+        writer.writeBytes( payload.data(), payload.size() );
         if ( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ImageFileWriter.FailedWriteDDS", "Failed to write DDS '%#'", path.c_str() );
@@ -131,8 +122,8 @@ namespace sw
         outBytes.insert( outBytes.end(), kArrSignature, kArrSignature + 8 );
 
         vector<uint8> headerBytes;
-        Internal::appendUint32Be( headerBytes, width );
-        Internal::appendUint32Be( headerBytes, height );
+        ByteOrderCodec::appendUint32<ByteOrder::Big>( headerBytes, width );
+        ByteOrderCodec::appendUint32<ByteOrder::Big>( headerBytes, height );
         headerBytes.push_back( 8 ); // 채널당 비트
         headerBytes.push_back( 6 ); // RGBA
         headerBytes.push_back( 0 ); // 압축 방식(deflate)

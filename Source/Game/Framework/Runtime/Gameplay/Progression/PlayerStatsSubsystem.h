@@ -35,10 +35,10 @@ namespace sw
     class SW_GAME_API PlayerStatsSubsystem final : public GameInstanceSubsystem
     {
     public:
-        static constexpr SubsystemSimulationState kSimulationState       = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 플랫폼 통계 · 업적이다. 규칙이 읽지 않는다
-        static constexpr const utf8*              kSubsystemName         = "PlayerStats";
-        static constexpr const utf8*              kStatsCloudFile        = "stats.bin";
-        static constexpr const utf8*              kAchievementsCloudFile = "achievements.bin";
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 플랫폼 통계 · 업적이다. 규칙이 읽지 않는다
+        SW_SUBSYSTEM_NAME( "PlayerStats" );
+        static constexpr const utf8* kStatsCloudFile        = "stats.bin";
+        static constexpr const utf8* kAchievementsCloudFile = "achievements.bin";
 
         /** @param settings 팩 설정입니다. 게임 인스턴스의 칸이라 이 객체보다 오래 삽니다. */
         explicit PlayerStatsSubsystem( const GameSettings& settings );
@@ -50,7 +50,6 @@ namespace sw
         // Subsystem - 카탈로그를 적었는데 읽지 못하거나 업적이 없는 통계를 보면 실패다(통계 없이 조용히 돌지 않는다).
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 플랫폼의 모아 둔 쓰기를 내보냅니다. 게임 인스턴스가 프레임마다 부릅니다. */
         void update();

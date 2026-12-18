@@ -114,49 +114,49 @@ namespace sw
         const bool  bWriteAll = fieldWrite == AssetFieldWrite::WriteAll;
         XMLDocument document;
         XMLNode     root = document.appendRoot( PairedAnimationDefInternal::kRootName );
-        root.appendAttribute( "duration", CharacterDataReader::formatFloat( content._duration.toSecondsFloat32() ).c_str() );
+        root.setAttribute( "duration", CharacterDataReader::formatFloat( content._duration.toSecondsFloat32() ).c_str() );
         for ( const PairedAnimationRoleDef& role : content._listRole )
         {
             XMLNode node = root.appendChild( "Role" );
-            node.appendAttribute( "name", role._name.view() );
+            node.setAttribute( "name", role._name.view() );
             if ( role._bAnchor || bWriteAll )
-                node.appendAttribute( "anchor", role._bAnchor ? "true" : "false" );
-            node.appendAttribute( "required", role._bRequired ? "true" : "false" );
-            node.appendAttribute( "clip", role._clip.view() );
+                node.setAttribute( "anchor", role._bAnchor ? "true" : "false" );
+            node.setAttribute( "required", role._bRequired ? "true" : "false" );
+            node.setAttribute( "clip", role._clip.view() );
             if ( role._startSeconds != 0.0f || bWriteAll )
-                node.appendAttribute( "start", CharacterDataReader::formatFloat( role._startSeconds ).c_str() );
+                node.setAttribute( "start", CharacterDataReader::formatFloat( role._startSeconds ).c_str() );
             if ( role._skeletonPath.empty() == false || bWriteAll )
-                node.appendAttribute( "skeleton", string_view{ role._skeletonPath.toText() } );
+                node.setAttribute( "skeleton", string_view{ role._skeletonPath.toText() } );
             if ( role._bAnchor == false )
-                node.appendAttribute( "align", getEnumName( role._align ) );
+                node.setAttribute( "align", getEnumName( role._align ) );
             const bool bAligned = role._bAnchor == false && role._align != PairedAnimationAlign::None;
             if ( bAligned )
             {
-                node.appendAttribute( "offset", CharacterDataReader::formatFloat3( role._offset ).c_str() );
+                node.setAttribute( "offset", CharacterDataReader::formatFloat3( role._offset ).c_str() );
                 if ( role._yaw != Radians{} || bWriteAll )
-                    node.appendAttribute( "yaw", CharacterDataReader::formatFloat( role._yaw.degrees() ).c_str() );
-                node.appendAttribute( "maxAlignDistance", CharacterDataReader::formatFloat( role._maxAlignDistance ).c_str() );
+                    node.setAttribute( "yaw", CharacterDataReader::formatFloat( role._yaw.degrees() ).c_str() );
+                node.setAttribute( "maxAlignDistance", CharacterDataReader::formatFloat( role._maxAlignDistance ).c_str() );
             }
             if ( role._bAnchor == false && role._align == PairedAnimationAlign::Warp )
-                node.appendAttribute( "warpEnd", CharacterDataReader::formatFloat( role._warpEndSeconds ).c_str() );
-            node.appendAttribute( "enterBlend", CharacterDataReader::formatFloat( role._enterBlend.toSecondsFloat32() ).c_str() );
-            node.appendAttribute( "exitState", role._exitState.view() );
-            node.appendAttribute( "exitBlend", CharacterDataReader::formatFloat( role._exitBlend.toSecondsFloat32() ).c_str() );
+                node.setAttribute( "warpEnd", CharacterDataReader::formatFloat( role._warpEndSeconds ).c_str() );
+            node.setAttribute( "enterBlend", CharacterDataReader::formatFloat( role._enterBlend.toSecondsFloat32() ).c_str() );
+            node.setAttribute( "exitState", role._exitState.view() );
+            node.setAttribute( "exitBlend", CharacterDataReader::formatFloat( role._exitBlend.toSecondsFloat32() ).c_str() );
         }
         for ( const PairedAnimationNotifyDef& notify : content._listNotify )
         {
             XMLNode node = root.appendChild( "Notify" );
-            node.appendAttribute( "name", notify._name.view() );
-            node.appendAttribute( "time", CharacterDataReader::formatFloat( notify._time ).c_str() );
-            node.appendAttribute( "role", notify._role.view() );
+            node.setAttribute( "name", notify._name.view() );
+            node.setAttribute( "time", CharacterDataReader::formatFloat( notify._time ).c_str() );
+            node.setAttribute( "role", notify._role.view() );
         }
         if ( content._bHasSelect )
         {
             XMLNode node = root.appendChild( "Select" );
-            node.appendAttribute( "role", content._select._role.view() );
-            node.appendAttribute( "minAngle", CharacterDataReader::formatFloat( content._select._minBearing.degrees() ).c_str() );
-            node.appendAttribute( "maxAngle", CharacterDataReader::formatFloat( content._select._maxBearing.degrees() ).c_str() );
-            node.appendAttribute( "maxDistance", CharacterDataReader::formatFloat( content._select._maxDistance ).c_str() );
+            node.setAttribute( "role", content._select._role.view() );
+            node.setAttribute( "minAngle", CharacterDataReader::formatFloat( content._select._minBearing.degrees() ).c_str() );
+            node.setAttribute( "maxAngle", CharacterDataReader::formatFloat( content._select._maxBearing.degrees() ).c_str() );
+            node.setAttribute( "maxDistance", CharacterDataReader::formatFloat( content._select._maxDistance ).c_str() );
         }
         return document.saveToString();
     }
@@ -212,7 +212,7 @@ namespace sw
         _content._duration                   = rootParams._duration;
         if ( rootParams._duration <= Duration::zero() )
             reader.addError( "Character.PairedDurationInvalid", root, "attribute 'duration' must be positive" );
-        for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             if ( child.isNamed( "Role" ) )
                 readRole( child, reader );

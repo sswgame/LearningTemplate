@@ -61,7 +61,7 @@ namespace sw::editor
     class SW_EDITOR_API EditorExtensionHostSubsystem final : public EditorSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "EditorExtensionHostSubsystem";
+        SW_SUBSYSTEM_NAME( "EditorExtensionHostSubsystem" );
 
         /** @brief 기여받은 서브시스템을 @p scope(에디터 범위)에 겁니다. 범위는 이 객체보다 오래 삽니다. */
         explicit EditorExtensionHostSubsystem( SubsystemCollection& scope );
@@ -69,8 +69,7 @@ namespace sw::editor
         EditorExtensionHostSubsystem( const EditorExtensionHostSubsystem& )            = delete;
         EditorExtensionHostSubsystem& operator=( const EditorExtensionHostSubsystem& ) = delete;
 
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
-        void        resetToFreshEditor() override;
+        void resetToFreshEditor() override;
         /** @brief 기여받은 서브시스템을 모두 역순으로 종료합니다. */
         void shutdownSubsystem() override { releaseAll(); }
 

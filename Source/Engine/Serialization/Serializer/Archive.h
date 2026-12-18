@@ -10,8 +10,6 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
-#include "Engine/Serialization/Serializer/StringPool.h"
-
 #include "Foundation/Compression/CompressionCodecKind.h"
 
 #include <type_traits>
@@ -81,7 +79,7 @@ namespace sw
         Archive& operator=( Archive&& other ) noexcept;
 
         /**
-         * @brief 같은 바이트를 빌려 읽는 아카이브를 만듭니다. 읽기 위치와 오류 상태를 이어받고, 풀 문자열 표는 싣지 않습니다.
+         * @brief 같은 바이트를 빌려 읽는 아카이브를 만듭니다. 읽기 위치와 오류 상태를 이어받습니다.
          * @details 이 아카이브가 살아 있고 더 쓰지 않는 동안만 유효합니다(`readSubArchive` 와 같은 빌림).
          */
         [[nodiscard]] Archive createReadView() const;
@@ -110,7 +108,7 @@ namespace sw
         void setReadModeAndResetPosition( bool bReadMode );
         /**
          * @brief 새로 만든 쓰기 아카이브와 같은 상태로 되돌립니다. 바이트 버퍼의 용량은 남겨 다시 쓸 때 할당하지 않는다.
-         * @details 매 틱 상태를 직렬화하는 곳(상태 해시)이 쓴다. 새로 만들면 문자열 풀이 미리 정한 이름 표를 다시 채운다. 풀은 동적 문자열이 있을 때만 비운다.
+         * @details 매 틱 상태를 직렬화하는 곳(상태 해시)이 쓴다.
          */
         void resetForWrite();
 
@@ -122,6 +120,8 @@ namespace sw
          * @details 형식은 엔진 바닥(층 0)에 있어 이 층의 `Archive` 를 모른다. 그래서 아카이브를 받는 머리 함수는 형식이 아니라 아카이브에 둔다(`FormatDesc.h`).
          */
         void writeFormatHead( const FormatDesc& format );
+        /** @brief 머리를 읽어 표가 @p format 의 것이면 적힌 판을 돌려줍니다(옛 판도 그대로 — 올려 읽는 쪽이 판을 본다). 잘렸거나 표가 다르면 까닭입니다. 로그는 남기지 않는다. */
+        [[nodiscard]] expected<uint32> readFormatVersion( const FormatDesc& format );
         /** @brief 머리를 읽어 @p format 의 지금 판인지 봅니다(`FormatDesc::check` 와 같다). 로그는 남기지 않는다. */
         [[nodiscard]] expected<void> validateFormatHead( const FormatDesc& format );
         /** @brief `validateFormatHead` 하고, 아니면 @p sourceName 과 까닭을 적은 오류(`Format.HeadRefused`)를 남기고 false 입니다(`FormatDesc::read` 와 같다). */
@@ -140,13 +140,6 @@ namespace sw
         [[nodiscard]] string readString();
         /** @brief 길이 접두사가 붙은 문자열을 복사 없이 뷰로 읽어 옵니다(읽기 모드 전용). 실패면 빈 뷰이고 `isError()` 가 섭니다. */
         [[nodiscard]] string_view readStringView();
-
-        /** @brief 현재 버퍼 데이터의 CRC32 체크섬을 계산합니다. */
-        uint32 computeChecksum() const;
-        /** @brief 계산된 체크섬을 아카이브에 기록합니다. */
-        void writeChecksum();
-        /** @brief 읽어 들인 체크섬이 맞는지 검증합니다. */
-        bool validateChecksum() const;
 
         /** @brief 오류가 났는지 반환합니다. */
         bool isError() const { return _bError == SW_TRUE; }
@@ -185,60 +178,47 @@ namespace sw
         /** @brief 크기 헤더를 읽고 그 크기만큼 페이로드 바이트 블록을 읽어 옵니다. */
         [[nodiscard]] bool readSection( vector<uint8>& outBytes );
 
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( bool data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( uint8 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( uint16 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( uint32 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( uint64 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( int8 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( int16 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( int32 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( int64 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( float32 data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( float64 data );
+        /**
+         * @brief 바이트 그대로 쓰고 읽는 값 형식입니다(정수 · 실수 · 실수 벡터 · 행렬, 쓰기는 bool 도).
+         * @details 형식을 하나씩 적는 까닭: 산술 형식 전체를 받으면 `char` · 열거가 승격 없이 제 폭으로 쓰여 읽는 쪽과 어긋난다. 목록 밖 형식은 컴파일 오류다.
+         */
+        template <typename T>
+        static constexpr bool kIsRawInteger = std::is_same_v<T, uint8> || std::is_same_v<T, uint16> || std::is_same_v<T, uint32> || std::is_same_v<T, uint64> || std::is_same_v<T, int8> ||
+                                              std::is_same_v<T, int16> || std::is_same_v<T, int32> || std::is_same_v<T, int64>;
+        template <typename T>
+        static constexpr bool kIsRawWriteValue = kIsRawInteger<T> || std::is_same_v<T, bool> || std::is_same_v<T, float32> || std::is_same_v<T, float64> || std::is_same_v<T, float2> ||
+                                                 std::is_same_v<T, float3> || std::is_same_v<T, float4> || std::is_same_v<T, float4x4>;
+
+        /** @brief 값을 바이트 그대로 기록합니다. bool 은 한 바이트(0 · 1)입니다. */
+        template <typename T, std::enable_if_t<kIsRawWriteValue<T>, int> = 0>
+        Archive& operator<<( const T& data )
+        {
+            if constexpr ( std::is_same_v<T, bool> )
+            {
+                const uint8 byte = data ? 1 : 0;
+                writeBytes( &byte, sizeof( uint8 ) );
+            }
+            else
+            {
+                writeBytes( &data, sizeof( T ) );
+            }
+            return *this;
+        }
         /** @brief 문자열을 uint32 길이 접두사와 함께 기록합니다. 길이가 uint32 를 넘으면 잘라 쓰지 않고 오류를 남깁니다. */
         Archive& operator<<( string_view data );
         /** @brief 바이트 벡터를 uint32 길이 접두사와 함께 기록합니다. 길이가 uint32 를 넘으면 잘라 쓰지 않고 오류를 남깁니다. */
         Archive& operator<<( const vector<uint8>& bytes );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( const float2& data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( const float3& data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( const float4& data );
-        /** @brief 값을 바이트 그대로 기록합니다. */
-        Archive& operator<<( const float4x4& data );
 
         /** @brief 한 바이트를 읽습니다. 0 · 1 이 아니면 깨진 데이터라 false 로 두고 오류를 남깁니다(정의 없는 `bool` 값을 만들지 않는다). */
         Archive& operator>>( bool& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( uint8& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( uint16& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( uint32& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( uint64& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( int8& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( int16& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( int32& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
-        Archive& operator>>( int64& outData );
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
+        /** @brief 정수를 바이트 그대로 읽어 옵니다. */
+        template <typename T, std::enable_if_t<kIsRawInteger<T>, int> = 0>
+        Archive& operator>>( T& outData )
+        {
+            readLatched( &outData, sizeof( T ) );
+            return *this;
+        }
+        /** @brief 실수를 읽어 옵니다. 유한하지 않으면 0 으로 두고 오류를 남깁니다(`readFiniteFloats`). */
         Archive& operator>>( float32& outData );
         /** @brief 값을 바이트 그대로 읽어 옵니다. */
         Archive& operator>>( float64& outData );
@@ -290,11 +270,6 @@ namespace sw
             return pTypeInfo != nullptr && deserializeObject( &instance, *pTypeInfo, format, params, context );
         }
 
-        /** @brief 글 형식 @p format(JSON · XML)의 @p text 를 콤팩트 바이너리로 바꿔 기록합니다. */
-        [[nodiscard]] bool convertToBinary( string_view text, SerializeFormat format, const TypeInfo& typeInfo );
-        /** @brief 아카이브의 바이너리 객체를 글 형식 @p format(JSON · XML)으로 바꿔 반환합니다. 들여쓰기는 @p params 가 정합니다(JSON 만). */
-        string convertFromBinary( const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteParams& params );
-
         // ------------------------------------------------------------------------------
         // 2) 압축 섹션 (CompressionStream 연계). 압축 객체는 `serializeObject` 에 `SerializeWriteParams::withCompression` 이다
         // ------------------------------------------------------------------------------
@@ -326,23 +301,6 @@ namespace sw
         template <typename T = int64>
         [[nodiscard]] T readVarInt();
 
-        // ------------------------------------------------------------------------------
-        // 4) 문자열 풀링 (StringPool / Interning)
-        // ------------------------------------------------------------------------------
-        /** @brief 문자열을 풀에 등록하고 풀 인덱스(VarUInt)를 기록합니다. */
-        void writePooledString( string_view str );
-        /** @brief 풀 인덱스를 읽어 그 문자열을 반환합니다. 실패면 빈 글이고 `isError()` 가 섭니다. */
-        [[nodiscard]] string readPooledString();
-
-        /** @brief 아카이브에 내장된 StringPool 을 반환합니다. */
-        StringPool&       getStringPool() { return _stringPool; }
-        const StringPool& getStringPool() const { return _stringPool; }
-
-        /** @brief StringPool 테이블 전체를 아카이브에 기록합니다. */
-        void saveStringPool();
-        /** @brief 아카이브에서 StringPool 테이블 전체를 읽어 옵니다. */
-        [[nodiscard]] bool loadStringPool();
-
     private:
         /**
          * @brief `operator>>` 가 쓰는 읽기입니다 — 실패는 끈적한 오류 상태(`isError`)에 남고 값은 건드리지 않는다.
@@ -350,6 +308,8 @@ namespace sw
          *          버리는 자리가 이 함수 하나라 연산자들에 `(void)` 가 흩어지지 않는다.
          */
         void readLatched( void* pOutBuffer, uint64 byteSize );
+        /** @brief 길이 접두사(uint32)를 읽습니다. 남은 바이트보다 길면 오류를 남기고 0 입니다(글 · 바이트 목록 · 섹션 읽기가 함께 쓴다). */
+        [[nodiscard]] uint32 readSectionSize();
         /** @brief 빌린 바이트를 자기 버퍼로 옮깁니다. 쓰기 전에 부릅니다(새 바이트는 빌린 바이트 뒤에 붙는다). */
         void copyBorrowedBytes();
         /** @brief 비밀 아카이브면 버퍼가 @p size 바이트를 담게 미리 늘립니다(옛 블록은 지우고 놓는다). 보통 아카이브는 vector 의 늘리기에 맡긴다. */
@@ -358,7 +318,6 @@ namespace sw
         void wipeIfSecret();
 
     private:
-        StringPool    _stringPool;
         vector<uint8> _bytes;
         // 빌린 바이트(버퍼 생성자 · `readSubArchive`)만 가리키고 자기 버퍼면 nullptr 이다. 자기 버퍼를 가리키게 두면 복사 · 이동한 쪽이 원본 버퍼를 가리킨다.
         const uint8*           _pBorrowed;

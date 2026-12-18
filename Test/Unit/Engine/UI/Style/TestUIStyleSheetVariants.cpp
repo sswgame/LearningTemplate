@@ -53,7 +53,7 @@ SW_TEST_CASE( UIStyleSheetVariantTest, ChildSheetMergesByKey )
 {
     DataInheritanceSchema schema{ "" };
     bool                  bListed{ false };
-    SW_REQUIRE_TRUE( DataCatalogInheritance::loadSchema( "UIStyleSheet", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "UIStyleSheet", schema, bListed ) );
     SW_REQUIRE_TRUE( bListed );
 
     test::MapDataInheritanceSource source;

@@ -44,6 +44,37 @@ namespace sw
 
 namespace sw
 {
+    namespace
+    {
+        struct UserSettingsHandlerRegistryInternal
+        {
+            /**
+             * @brief 이름의 줄을 사본으로 돌려줍니다. 없으면 델리게이트가 비어 있는 줄입니다.
+             * @details 부른 델리게이트가 등록 · 해제를 하면 벡터가 다시 할당되거나 뒤 줄이 당겨진다. 그래서 줄 주소를 내는 찾기는 두지 않고, 부르는 길은 모두 사본을 부른다.
+             */
+            template <typename TEntry>
+            [[nodiscard]] static TEntry copyEntry( const vector<TEntry>& listEntry, const hashed_string& name )
+            {
+                const TEntry* pEntry = VectorUtil::findBy<&TEntry::_name>( listEntry, name );
+                return pEntry != nullptr ? *pEntry : TEntry{};
+            }
+
+            /** @brief 구독 번호가 @p id 인 줄을 지웁니다. 지웠으면 true 입니다(바뀐 줄이면 번호가 달라 남는다). */
+            template <typename TEntry>
+            static bool eraseBySubscription( vector<TEntry>& inoutListEntry, uint64 id )
+            {
+                const optional<size_t> index = VectorUtil::findIndexBy<&TEntry::_subscriptionID>( inoutListEntry, id );
+                if ( index.has_value() == false )
+                    return false;
+                inoutListEntry.erase( inoutListEntry.begin() + static_cast<ptrdiff_t>( *index ) );
+                return true;
+            }
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
     UserSettingsHandlerRegistry::UserSettingsHandlerRegistry()
         : _listHandler{}
         , _listProvider{}
@@ -51,21 +82,22 @@ namespace sw
     {
     }
 
-    Subscription UserSettingsHandlerRegistry::registerHandler( const hashed_string& name, const UserSettingHandlerDelegate& handler, const UserSettingValueFilterDelegate& filter )
+    template <typename TEntry>
+    Subscription UserSettingsHandlerRegistry::registerEntry( vector<TEntry>& inoutList, TEntry entry )
     {
         const uint64 subscriptionID = _subscriptionIDAllocator.allocate();
-        for ( HandlerEntry& entry : _listHandler )
-        {
-            if ( entry._name == name )
-            {
-                entry._handler        = handler;
-                entry._filter         = filter;
-                entry._subscriptionID = subscriptionID;
-                return _subscriptions.issue( subscriptionID );
-            }
-        }
-        _listHandler.push_back( HandlerEntry{ name, handler, filter, subscriptionID } );
+        entry._subscriptionID       = subscriptionID;
+        TEntry* pExisting           = VectorUtil::findBy<&TEntry::_name>( inoutList, entry._name );
+        if ( pExisting != nullptr )
+            *pExisting = std::move( entry ); // 같은 이름은 바꾼다 — 앞 구독은 번호가 달라 더 아무것도 떼지 않는다
+        else
+            inoutList.push_back( std::move( entry ) );
         return _subscriptions.issue( subscriptionID );
+    }
+
+    Subscription UserSettingsHandlerRegistry::registerHandler( const hashed_string& name, const UserSettingHandlerDelegate& handler, const UserSettingValueFilterDelegate& filter )
+    {
+        return registerEntry( _listHandler, HandlerEntry{ name, handler, filter } );
     }
 
     bool UserSettingsHandlerRegistry::hasHandler( const hashed_string& name ) const
@@ -75,43 +107,25 @@ namespace sw
 
     bool UserSettingsHandlerRegistry::invokeHandler( const hashed_string& name, const UserSettingApplyParams& context ) const
     {
-        const HandlerEntry entry = copyHandlerEntry( name );
+        const HandlerEntry entry = UserSettingsHandlerRegistryInternal::copyEntry( _listHandler, name );
         return entry._handler.isBound() && entry._handler( context );
     }
 
     bool UserSettingsHandlerRegistry::canAcceptValue( const hashed_string& name, string_view value ) const
     {
-        const HandlerEntry entry = copyHandlerEntry( name );
+        const HandlerEntry entry = UserSettingsHandlerRegistryInternal::copyEntry( _listHandler, name );
         return entry._filter.isBound() == false || entry._filter( value );
     }
 
     Subscription UserSettingsHandlerRegistry::registerOptionProvider( const hashed_string& name, const UserSettingOptionProviderDelegate& provider )
     {
-        const uint64 subscriptionID = _subscriptionIDAllocator.allocate();
-        for ( ProviderEntry& entry : _listProvider )
-        {
-            if ( entry._name == name )
-            {
-                entry._provider       = provider;
-                entry._subscriptionID = subscriptionID;
-                return _subscriptions.issue( subscriptionID );
-            }
-        }
-        _listProvider.push_back( ProviderEntry{ name, provider, subscriptionID } );
-        return _subscriptions.issue( subscriptionID );
+        return registerEntry( _listProvider, ProviderEntry{ name, provider } );
     }
 
     void UserSettingsHandlerRegistry::releaseSubscription( uint64 id )
     {
-        const optional<size_t> handlerIndex = VectorUtil::findIndexBy<&HandlerEntry::_subscriptionID>( _listHandler, id );
-        if ( handlerIndex.has_value() )
-        {
-            _listHandler.erase( _listHandler.begin() + static_cast<ptrdiff_t>( *handlerIndex ) );
-            return;
-        }
-        const optional<size_t> providerIndex = VectorUtil::findIndexBy<&ProviderEntry::_subscriptionID>( _listProvider, id );
-        if ( providerIndex.has_value() )
-            _listProvider.erase( _listProvider.begin() + static_cast<ptrdiff_t>( *providerIndex ) );
+        if ( UserSettingsHandlerRegistryInternal::eraseBySubscription( _listHandler, id ) == false )
+            (void)UserSettingsHandlerRegistryInternal::eraseBySubscription( _listProvider, id );
     }
 
     bool UserSettingsHandlerRegistry::hasOptionProvider( const hashed_string& name ) const
@@ -122,7 +136,7 @@ namespace sw
     bool UserSettingsHandlerRegistry::collectChoices( const hashed_string& name, vector<UserSettingOption>& outListOption ) const
     {
         outListOption.clear();
-        const ProviderEntry entry = copyProviderEntry( name );
+        const ProviderEntry entry = UserSettingsHandlerRegistryInternal::copyEntry( _listProvider, name );
         if ( entry._provider.isBound() == false )
             return false;
         entry._provider( outListOption );
@@ -134,17 +148,5 @@ namespace sw
         _subscriptions.detachAll();
         _listHandler.clear();
         _listProvider.clear();
-    }
-
-    UserSettingsHandlerRegistry::HandlerEntry UserSettingsHandlerRegistry::copyHandlerEntry( const hashed_string& name ) const
-    {
-        const HandlerEntry* pEntry = VectorUtil::findBy<&HandlerEntry::_name>( _listHandler, name );
-        return pEntry != nullptr ? *pEntry : HandlerEntry{};
-    }
-
-    UserSettingsHandlerRegistry::ProviderEntry UserSettingsHandlerRegistry::copyProviderEntry( const hashed_string& name ) const
-    {
-        const ProviderEntry* pEntry = VectorUtil::findBy<&ProviderEntry::_name>( _listProvider, name );
-        return pEntry != nullptr ? *pEntry : ProviderEntry{};
     }
 } // namespace sw

@@ -86,9 +86,8 @@ namespace sw::editor
     class EditorThemeSubsystem final : public EditorSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "EditorThemeSubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
-        void                         resetToFreshEditor() override
+        SW_SUBSYSTEM_NAME( "EditorThemeSubsystem" );
+        void resetToFreshEditor() override
         {
             _listMissingKey.clear();
             _bTokensChanged = SW_TRUE; // 다음 프레임이 설정에 적힌 테마로 다시 적용한다(`editor.theme` 이 바꾼 벌을 되돌린다)

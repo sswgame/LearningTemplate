@@ -44,7 +44,7 @@ namespace
             if ( _pDestroyed != nullptr )
                 *_pDestroyed = true;
         }
-        const utf8*         getSubsystemName() const override { return "ScopeProbe"; }
+        SW_SUBSYSTEM_NAME( "ScopeProbe" );
         int32               getValue() const override { return 7; }
 
     private:
@@ -59,7 +59,7 @@ namespace
 
         uint32 _queuedCount{ 0 };
 
-        const utf8*         getSubsystemName() const override { return "ScopeInstance"; }
+        SW_SUBSYSTEM_NAME( "ScopeInstance" );
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override
         {
             if ( boundary == GameInstanceBoundary::Ended )
@@ -72,7 +72,7 @@ namespace
     class ScopeHalfInstanceSubsystem final : public Subsystem
     {
     public:
-        const utf8*         getSubsystemName() const override { return "ScopeHalfInstance"; }
+        SW_SUBSYSTEM_NAME( "ScopeHalfInstance" );
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override { (void)boundary; }
     };
 
@@ -80,7 +80,7 @@ namespace
     class ScopeUndeclaredInstanceSubsystem final : public Subsystem
     {
     public:
-        const utf8*         getSubsystemName() const override { return "ScopeUndeclaredInstance"; }
+        SW_SUBSYSTEM_NAME( "ScopeUndeclaredInstance" );
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override { (void)boundary; }
         const utf8*         findGameInstanceState() const override { return nullptr; }
     };
@@ -95,14 +95,14 @@ namespace
     class ScopeUndeclaredDerivedSubsystem final : public ScopeRequiredBaseSubsystem
     {
     public:
-        const utf8* getSubsystemName() const override { return "ScopeUndeclaredDerived"; }
+        SW_SUBSYSTEM_NAME( "ScopeUndeclaredDerived" );
     };
     class ScopeDeclaredDerivedSubsystem final : public ScopeRequiredBaseSubsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
 
-        const utf8* getSubsystemName() const override { return "ScopeDeclaredDerived"; }
+        SW_SUBSYSTEM_NAME( "ScopeDeclaredDerived" );
     };
 
     // 등록 줄의 수명 검사(`SW_ENGINE_SUBSYSTEM` · `SW_MODULE_SUBSYSTEM` 의 static_assert)가 보는 판정이다. 등록 줄은 수명을 적지 않고 형식의 키 선언에서 읽는다.
@@ -138,7 +138,7 @@ namespace
             int32 getValue() const override { return 9; }
         };
 
-        const utf8*         getSubsystemName() const override { return "ScopePartOwner"; }
+        SW_SUBSYSTEM_NAME( "ScopePartOwner" );
         Part&               getPart() { return _part; }
 
     private:
@@ -155,7 +155,7 @@ namespace
     class ScopeCatalogOwnerSubsystem final : public Subsystem
     {
     public:
-        const utf8*         getSubsystemName() const override { return "ScopeCatalogOwner"; }
+        SW_SUBSYSTEM_NAME( "ScopeCatalogOwner" );
         ScopeCatalog&       getCatalog() { return _catalog; }
 
     private:
@@ -197,7 +197,7 @@ namespace
     class ScopeRelaySubsystem final : public Subsystem
     {
     public:
-        const utf8*             getSubsystemName() const override { return "ScopeRelay"; }
+        SW_SUBSYSTEM_NAME( "ScopeRelay" );
         span<const utf8* const> getSubsystemDependencies() const override
         {
             static constexpr const utf8* kArrDependency[] = { "ScopeProbe" };
@@ -461,7 +461,7 @@ namespace
     public:
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;
 
-        const utf8*         getSubsystemName() const override { return "HostModuleProbe"; }
+        SW_SUBSYSTEM_NAME( "HostModuleProbe" );
     };
 
     /** @brief 호스트 모듈에 보인다고 선언한, 서브시스템이 아닌 멤버 형식입니다. */

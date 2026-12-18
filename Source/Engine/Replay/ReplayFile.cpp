@@ -76,27 +76,7 @@ namespace sw
         ReplayFileInternal::appendCRC( outBytes, endStart );
     }
 
-    bool ReplayFile::read( const uint8* pData, size_t byteCount, uint64 expectedBuildID, string_view sourceName )
-    {
-        return readChecked( pData, byteCount, &expectedBuildID, sourceName );
-    }
-
-    bool ReplayFile::readFromAnyBuild( const uint8* pData, size_t byteCount, string_view sourceName )
-    {
-        return readChecked( pData, byteCount, nullptr, sourceName );
-    }
-
-    bool ReplayFile::readFile( const DiskPath& path, uint64 expectedBuildID )
-    {
-        return readFileChecked( path, &expectedBuildID );
-    }
-
-    bool ReplayFile::readFileFromAnyBuild( const DiskPath& path )
-    {
-        return readFileChecked( path, nullptr );
-    }
-
-    bool ReplayFile::readFileChecked( const DiskPath& path, const uint64* pExpectedBuildID )
+    bool ReplayFile::readFile( const DiskPath& path, optional<uint64> expectedBuildID )
     {
         FileStat stat;
         if ( FileUtil::getFileStat( path, stat ) == false )
@@ -113,7 +93,7 @@ namespace sw
         vector<uint8> bytes;
         if ( FileUtil::readFile( path, bytes, ByteRange{ 0, stat._sizeBytes } ).has_value() == false )
             return false; // 파일 입구가 까닭을 남겼다
-        return readChecked( bytes.data(), bytes.size(), pExpectedBuildID, path.str() );
+        return read( bytes.data(), bytes.size(), expectedBuildID, path.str() );
     }
 
     expected<void> ReplayFile::writeFile( const AbsolutePath& path ) const
@@ -125,7 +105,7 @@ namespace sw
         return FileUtil::writeFile( path, bytes.data(), bytes.size() );
     }
 
-    bool ReplayFile::readChecked( const uint8* pData, size_t byteCount, const uint64* pExpectedBuildID, string_view sourceName )
+    bool ReplayFile::read( const uint8* pData, size_t byteCount, optional<uint64> expectedBuildID, string_view sourceName )
     {
         if ( pData == nullptr || byteCount < kHeadBytes )
             return ReplayFileInternal::refuseTruncated( sourceName, "the bytes are shorter than the head" );
@@ -136,10 +116,10 @@ namespace sw
         const uint64 buildID = reader.readUint64();
         if ( ReplayFileInternal::readCRC( reader, pData, 0 ) == false )
             return ReplayFileInternal::refuseTruncated( sourceName, "the head CRC does not match" );
-        if ( pExpectedBuildID != nullptr && buildID != *pExpectedBuildID )
+        if ( expectedBuildID.has_value() && buildID != *expectedBuildID )
         {
             SW_LOG_ERROR_ID( "Replay.BuildMismatch", "Replay '%#' is not read: recorded by build %# and this build is %# - a replay only plays on the build that recorded it", sourceName, buildID,
-                             *pExpectedBuildID );
+                             *expectedBuildID );
             return false;
         }
 

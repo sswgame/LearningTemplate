@@ -116,8 +116,8 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 활성 씬은 스냅숏 복원이 다시 세운다
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName      = "Scene";
-        static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Scene;
+        SW_SUBSYSTEM_NAME( "Scene" );
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Scene;
         /**
          * @brief 빈 매니저로 만듭니다. 엔진 서비스 묶음은 바인딩된 표에서 한 번 읽어 둡니다(`SceneEngineSubsystems::makeFromBoundEngine`).
          * @details 서비스 저장소(`EngineServiceCollection`)는 표를 묶기 전에 이것을 만든다 — 그래서 `initializeSubsystem` 이 묶인 뒤의 표를 다시 읽습니다.
@@ -141,7 +141,6 @@ namespace sw
         void                    shutdownSubsystem() override;
         void                    resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8*             findGameInstanceState() const override;
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
 
         /** @brief 새 씬을 만들고, 활성 씬이 없으면 활성으로 정합니다. */
@@ -165,8 +164,6 @@ namespace sw
          * @details 기다리는 쪽(시나리오 `LoadScene` · 시작 씬)이 실패한 로드를 시한까지 붙잡지 않고 바로 실패로 끝내게 판정을 한 곳에 둔다.
          */
         [[nodiscard]] SceneLoadProgress readLoadProgress( const TaskFuture<SceneHandle>& future ) const;
-        /** @brief 씬 파일의 비동기 로드를 요청합니다(TaskSubsystem 워커). */
-        bool requestLoadAsync( string_view path, SceneLoadKind kind );
         /**
          * @brief 지금 로드하는 씬의 프리로드 진행(0~1)을 @p outProgress 에 채웁니다. 프리로드 세트가 없으면(쿠킹 전 Dev 실행 · 목록이 빈 씬 · 끈 경우) false 입니다.
          * @details 요청이 들어가면 쿠킹이 옆에 구운 프리로드 목록(`ScenePreloadList`, `<씬>.preload.json`)을 `PreloadJob` 으로 연다 — 씬을 읽고 짓는 동안 그 씬이 쓸 파일을
@@ -393,8 +390,6 @@ namespace sw
         void carryPersistentObjects( Scene* pFrom, Scene* pTo );
         /** @brief `onSceneObjectsInvalidated` 구독자에게 알립니다(활성 씬이 바뀔 때 · 종료). */
         void broadcastSceneObjectsInvalidated();
-        /** @brief 받은 에셋 매니저에 더 이상 참조되지 않는 에셋을 정리하게 합니다(활성 씬이 바뀐 뒤). 없으면 아무것도 하지 않습니다. */
-        void garbageCollectUnusedAssets() const;
         /**
          * @brief 워커에 로드를 실제로 띄웁니다. 이 로드의 결과를 받을 약속을 함께 넘깁니다.
          * @details 요청 경로와 대기열 경로가 같은 자리로 모입니다 — 대기열에 넣은 요청자가 쥔 future 와 실제 로드의 약속이
@@ -403,6 +398,8 @@ namespace sw
         bool dispatchLoad( string_view path, TaskPromise<SceneHandle> promise, SceneLoadKind kind );
         /** @brief 워커에서 씬을 로드하는 잡 본문입니다. TaskArgs 는 AsyncLoadSlot shared_ptr 와 경로 문자열입니다. */
         static void loadSceneAsyncJob( const TaskArgs& args );
+        /** @brief 대기열 요청이 있으면 비우고 그 약속을 빈 핸들로 채웁니다(요청자의 future 가 끝나지 않은 채 남지 않게). */
+        void dropQueuedRequest();
 
         /**
          * @brief 청크를 기다리는 씬(`_chunkWaitPath`)을 한 프레임 진행합니다 — 준비되면 로드를 띄우고, 실패하면 약속을 비우고, 다른 씬이 대기열에 들면 그것으로 바꾼다.

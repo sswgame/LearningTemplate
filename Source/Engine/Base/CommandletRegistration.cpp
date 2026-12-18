@@ -19,17 +19,15 @@ namespace sw
                 return ( static_cast<uint8>( host ) & static_cast<uint8>( thisHost ) ) != 0;
             }
 
-            /** @brief 등록된 줄을 등록 순서(우선순위 순)로 모읍니다. */
-            static vector<const CommandletRegistration*> collectEntries()
+            /** @brief @p commandLine 이 청한 등록 작업 가운데 우선순위가 가장 앞선 것입니다(`selectAndRun` 이 고를 것). 없으면 nullptr 입니다. */
+            static const CommandletRegistration* findFirstRequested( const CommandLine& commandLine )
             {
-                const RegistrationList<const CommandletRegistration>& registrations = CommandletRegistration::getEntries();
-                vector<const CommandletRegistration*>                 listTask;
-                listTask.reserve( registrations.getCount() );
-                for ( uint32 index = 0; index < registrations.getCount(); ++index )
+                for ( const CommandletRegistration* pTask : CommandletRegistration::getEntries().getItems() )
                 {
-                    listTask.push_back( registrations.getAt( index ) );
+                    if ( pTask->_pIsRequested( commandLine ) )
+                        return pTask;
                 }
-                return listTask;
+                return nullptr;
             }
         };
     } // namespace
@@ -83,29 +81,19 @@ namespace sw
 
     bool CommandletRegistration::isAnyRequested( const CommandLine& commandLine )
     {
-        const RegistrationList<const CommandletRegistration>& registrations = getEntries();
-        for ( uint32 index = 0; index < registrations.getCount(); ++index )
-        {
-            if ( registrations.getAt( index )->_pIsRequested( commandLine ) )
-                return true;
-        }
-        return false;
+        return CommandletInternal::findFirstRequested( commandLine ) != nullptr;
     }
 
     ModuleOpenMode CommandletRegistration::findModuleOpenMode( const CommandLine& commandLine )
     {
-        const RegistrationList<const CommandletRegistration>& registrations = getEntries(); // 우선순위 순이라 처음 청해진 것이 `selectAndRun` 이 고를 작업이다
-        for ( uint32 index = 0; index < registrations.getCount(); ++index )
-        {
-            if ( registrations.getAt( index )->_pIsRequested( commandLine ) )
-                return registrations.getAt( index )->_moduleOpenMode;
-        }
-        return ModuleOpenMode::ShadowCopy;
+        const CommandletRegistration* pTask = CommandletInternal::findFirstRequested( commandLine );
+        return pTask != nullptr ? pTask->_moduleOpenMode : ModuleOpenMode::ShadowCopy;
     }
 
     CommandletResult CommandletRegistration::runRequested( CommandletContext& context )
     {
-        return selectAndRun( CommandletInternal::collectEntries(), context, CommandletLeakBaseline::Capture );
+        // 고르는 동안만 목록을 본다 — 고른 작업이 돌며 모듈을 올려도 `selectAndRun` 은 그 뒤로 목록을 읽지 않는다.
+        return selectAndRun( getEntries().getItems(), context, CommandletLeakBaseline::Capture );
     }
 
     CommandletContent CommandletRegistration::findRequiredContent( span<const CommandletRegistration* const> listRegistration, const CommandLine& commandLine )
@@ -120,6 +108,6 @@ namespace sw
 
     CommandletContent CommandletRegistration::findRequiredContent( const CommandLine& commandLine )
     {
-        return findRequiredContent( CommandletInternal::collectEntries(), commandLine );
+        return findRequiredContent( getEntries().getItems(), commandLine );
     }
 } // namespace sw

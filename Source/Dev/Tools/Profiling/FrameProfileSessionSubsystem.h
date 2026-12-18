@@ -31,7 +31,7 @@ namespace sw
     class FrameProfileSessionSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "FrameProfileSessionSubsystem";
+        SW_SUBSYSTEM_NAME( "FrameProfileSessionSubsystem" );
 
         /**
          * @brief 통계에서 버리는 초반 프레임 수입니다.
@@ -69,8 +69,6 @@ namespace sw
         explicit FrameProfileSessionSubsystem( IEngineRenderer* pEngineRenderer );
         FrameProfileSessionSubsystem( const FrameProfileSessionSubsystem& )            = delete;
         FrameProfileSessionSubsystem& operator=( const FrameProfileSessionSubsystem& ) = delete;
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /**
          * @brief 프레임 마감 뒤 한 번 부릅니다(개발 도구의 프레임 끝 훅). 목표가 새로 생겼으면 측정을 열고, 채우면 보고(로그 · GPU 메모리 표 · 캐시 표 ·

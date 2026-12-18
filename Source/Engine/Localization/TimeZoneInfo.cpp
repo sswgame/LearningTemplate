@@ -3,6 +3,7 @@
 #include "Engine/Localization/TimeZoneInfo.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/CalendarDate.h"
 
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
@@ -129,15 +130,11 @@ namespace sw
         const int32 hours     = magnitude / constant::time::kMinutesPerHour;
         const int32 minutes   = magnitude % constant::time::kMinutesPerHour;
         string      text      = offsetMinutes < 0 ? "UTC-" : "UTC+";
-        if ( bPadded && hours < 10 )
-            text.push_back( '0' );
-        text.append( to_string( static_cast<int64>( hours ) ) );
+        StringUtil::appendPaddedNumber( text, static_cast<uint64>( hours ), bPadded ? 2u : 1u );
         if ( bPadded || minutes != 0 )
         {
             text.push_back( ':' );
-            if ( minutes < 10 )
-                text.push_back( '0' );
-            text.append( to_string( static_cast<int64>( minutes ) ) );
+            StringUtil::appendPaddedNumber( text, static_cast<uint64>( minutes ), 2u );
         }
         return text;
     }

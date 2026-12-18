@@ -42,7 +42,7 @@ namespace sw
     class SW_API DebugKeyActionsSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "DebugKeyActionsSubsystem";
+        SW_SUBSYSTEM_NAME( "DebugKeyActionsSubsystem" );
 
         DebugKeyActionsSubsystem();
         ~DebugKeyActionsSubsystem() override;
@@ -51,8 +51,7 @@ namespace sw
         DebugKeyActionsSubsystem& operator=( const DebugKeyActionsSubsystem& ) = delete;
 
         /** @brief 맵을 놓습니다(`reset`). 엔진 종료는 그 전에 입력 매니저가 사라지기 전 자리에서 이미 놓았다. */
-        void        shutdownSubsystem() override { reset(); }
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void shutdownSubsystem() override { reset(); }
 
         /**
          * @brief 맵을 (처음이면 만들고) @p inputManager 에 붙여 한 프레임 돌립니다. 타이틀 레이어는 끕니다 — 셸 단축키는 화면과 상관없이 받는다.

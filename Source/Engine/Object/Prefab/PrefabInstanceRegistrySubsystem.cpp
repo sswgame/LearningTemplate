@@ -14,6 +14,32 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct PrefabInstanceRegistryInternal
+        {
+            /** @brief @p bSelect 가 고른 부품의 오브젝트 id 를 스폰(기록) 순서로 돌려줍니다 — 해시 표의 순회 순서는 정해져 있지 않다. */
+            template <typename TMap, typename SelectFunction>
+            static vector<uint64> collectInSpawnOrder( const TMap& mapNestedPart, SelectFunction&& bSelect )
+            {
+                vector<pair<uint64, uint64>> listOrdered;
+                for ( const auto& [objectID, part] : mapNestedPart )
+                {
+                    if ( bSelect( part ) )
+                        listOrdered.emplace_back( part._registrationOrder, objectID );
+                }
+                VectorUtil::sort( listOrdered );
+                vector<uint64> listObjectID;
+                listObjectID.reserve( listOrdered.size() );
+                for ( const pair<uint64, uint64>& entry : listOrdered )
+                {
+                    listObjectID.push_back( entry.second );
+                }
+                return listObjectID;
+            }
+        };
+    } // namespace
+
     SW_SCENE_SUBSYSTEM( PrefabInstanceRegistrySubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{} ) )
 
     PrefabInstanceRegistrySubsystem::PrefabInstanceRegistrySubsystem( GameObjectManager& manager )
@@ -78,11 +104,6 @@ namespace sw
         return false;
     }
 
-    void PrefabInstanceRegistrySubsystem::unregisterNestedPart( uint64 objectID )
-    {
-        _mapNestedPart.erase( objectID );
-    }
-
     const PrefabNestedPart* PrefabInstanceRegistrySubsystem::findNestedPart( uint64 objectID ) const
     {
         const auto partIt = _mapNestedPart.find( objectID );
@@ -104,40 +125,23 @@ namespace sw
 
     void PrefabInstanceRegistrySubsystem::collectNestedPartsOf( uint64 ownerObjectID, vector<uint64>& outListObjectID ) const
     {
-        outListObjectID.clear();
-        // (기록 순서, 오브젝트 id) 로 모아 정렬한다 — 해시 표의 순회 순서는 정해져 있지 않다.
-        vector<pair<uint64, uint64>> listOrdered;
-        for ( const auto& [objectID, part] : _mapNestedPart )
-        {
-            if ( part._ownerObjectID == ownerObjectID )
-                listOrdered.emplace_back( part._registrationOrder, objectID );
-        }
-        VectorUtil::sort( listOrdered );
-        outListObjectID.reserve( listOrdered.size() );
-        for ( const pair<uint64, uint64>& entry : listOrdered )
-        {
-            outListObjectID.push_back( entry.second );
-        }
+        outListObjectID = PrefabInstanceRegistryInternal::collectInSpawnOrder( _mapNestedPart, [ownerObjectID]( const PrefabNestedPart& part )
+        { return part._ownerObjectID == ownerObjectID; } );
     }
 
     void PrefabInstanceRegistrySubsystem::collectAttachedPartsOf( unordered_set<uint64>& inoutUniqueObjectID, vector<uint64>& inoutListObjectID ) const
     {
-        // 스폰 순서로 돈다 — 부모 부품이 먼저 들어가야 그 부품의 부품을 알아본다(해시 표의 순회 순서는 정해져 있지 않다).
-        vector<pair<uint64, uint64>> listOrdered;
-        listOrdered.reserve( _mapNestedPart.size() );
-        for ( const auto& [objectID, part] : _mapNestedPart )
+        // 스폰 순서로 돈다 — 부모 부품이 먼저 들어가야 그 부품의 부품을 알아본다.
+        const vector<uint64> listObjectID = PrefabInstanceRegistryInternal::collectInSpawnOrder( _mapNestedPart, []( const PrefabNestedPart& /*part*/ )
+        { return true; } );
+        for ( const uint64 objectID : listObjectID )
         {
-            listOrdered.emplace_back( part._registrationOrder, objectID );
-        }
-        VectorUtil::sort( listOrdered );
-        for ( const pair<uint64, uint64>& entry : listOrdered )
-        {
-            const PrefabNestedPart& part    = _mapNestedPart.find( entry.second )->second;
-            const bool              bPartOf = inoutUniqueObjectID.find( part._ownerObjectID ) != inoutUniqueObjectID.end() && inoutUniqueObjectID.find( entry.second ) == inoutUniqueObjectID.end();
-            if ( bPartOf == false || isAttachedNestedPart( _pManager->findGameObjectByID( entry.second ) ) == false )
+            const PrefabNestedPart& part    = _mapNestedPart.find( objectID )->second;
+            const bool              bPartOf = inoutUniqueObjectID.find( part._ownerObjectID ) != inoutUniqueObjectID.end() && inoutUniqueObjectID.find( objectID ) == inoutUniqueObjectID.end();
+            if ( bPartOf == false || isAttachedNestedPart( _pManager->findGameObjectByID( objectID ) ) == false )
                 continue;
-            inoutUniqueObjectID.insert( entry.second );
-            inoutListObjectID.push_back( entry.second );
+            inoutUniqueObjectID.insert( objectID );
+            inoutListObjectID.push_back( objectID );
         }
     }
 } // namespace sw

@@ -31,7 +31,7 @@ namespace sw
     struct SW_API DebugOverlaySubsystem : public Subsystem
     {
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
-        static constexpr const utf8*              kSubsystemName   = "DebugOverlay";
+        SW_SUBSYSTEM_NAME( "DebugOverlay" );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 디버그 화면
 
         unordered_map<hashed_string, float32> _mapFloat;
@@ -39,7 +39,6 @@ namespace sw
         uint8                                 _bVisible : 1;
         [[maybe_unused]] uint8                _reserved : 7;
 
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
         void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8* findGameInstanceState() const override;
 

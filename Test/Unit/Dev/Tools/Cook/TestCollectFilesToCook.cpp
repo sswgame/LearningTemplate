@@ -19,7 +19,7 @@ SW_TEST_CASE( CollectFilesToCookTest, LeavesInactiveGamePacksOutForEveryCooker )
 {
     // 다섯 쿠커(씬 · 내비 · VAT · 프리팹 · 로컬라이제이션)가 모두 이 훑기로 소스를 받는다. 쿠커마다의 접미사로 불러 다른 게임 팩의 파일이 빠지는지 본다.
     const AbsolutePath root        = test::makeScratchPath( "Content" );
-    const string_view  arrSuffix[] = { ".scene.xml", VertexAnimationCookList::kExtension, ".prefab.xml", ".prefab.json", LocalizationProject::kExtension };
+    const string_view  arrSuffix[] = { ".scene.xml", VertexAnimationCookList::kExtension, ".prefab.xml", LocalizationProject::kExtension };
     for ( const string_view pack : { string_view( "game/active" ), string_view( "game/minigame" ), string_view( "game/other" ), string_view( "common" ) } )
     {
         SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( pack ) ).has_value() );
@@ -47,7 +47,7 @@ SW_TEST_CASE( CollectFilesToCookTest, LeavesInactiveGamePacksOutForEveryCooker )
     };
     expectCookerSources( { ".scene.xml" } ); // 씬 · 내비
     expectCookerSources( { VertexAnimationCookList::kExtension } );
-    expectCookerSources( { ".prefab.xml", ".prefab.json" } );
+    expectCookerSources( { ".prefab.xml" } );
     expectCookerSources( { LocalizationProject::kExtension } );
 }
 

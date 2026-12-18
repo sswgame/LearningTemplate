@@ -43,7 +43,7 @@ namespace sw
     {
         ReferencePoseRootParams rootParams = reader.readProperties<ReferencePoseRootParams>( root )._value; // 오류는 읽개의 목록에 쌓인다
         _mirrorAxis                        = rootParams._mirrorAxis;
-        for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             if ( child.isNamed( "Bone" ) )
             {
@@ -95,23 +95,23 @@ namespace sw
     {
         XMLDocument document;
         XMLNode     root = document.appendRoot( "ReferencePose" );
-        root.appendAttribute( "mirrorAxis", getEnumName( _mirrorAxis ) );
+        root.setAttribute( "mirrorAxis", getEnumName( _mirrorAxis ) );
         for ( const BoneOverride& boneOverride : _listOverride )
         {
             XMLNode node = root.appendChild( "Bone" );
-            node.appendAttribute( "name", boneOverride._bone.view() );
+            node.setAttribute( "name", boneOverride._bone.view() );
             if ( ( boneOverride._fieldMask & BoneOverride::kTranslationBit ) != 0 )
-                node.appendAttribute( "translation", CharacterDataReader::formatFloat3( boneOverride._translation ).c_str() );
+                node.setAttribute( "translation", CharacterDataReader::formatFloat3( boneOverride._translation ).c_str() );
             if ( ( boneOverride._fieldMask & BoneOverride::kRotationBit ) != 0 )
-                node.appendAttribute( "rotation", CharacterDataReader::formatRotation( boneOverride._rotation ).c_str() );
+                node.setAttribute( "rotation", CharacterDataReader::formatRotation( boneOverride._rotation ).c_str() );
             if ( ( boneOverride._fieldMask & BoneOverride::kScaleBit ) != 0 )
-                node.appendAttribute( "scale", CharacterDataReader::formatFloat3( boneOverride._scale ).c_str() );
+                node.setAttribute( "scale", CharacterDataReader::formatFloat3( boneOverride._scale ).c_str() );
         }
         for ( const SkeletonMirrorPair& pair : _listMirrorPair )
         {
             XMLNode node = root.appendChild( "Mirror" );
-            node.appendAttribute( "bone", pair._bone.view() );
-            node.appendAttribute( "mirroredBone", pair._mirroredBone.view() );
+            node.setAttribute( "bone", pair._bone.view() );
+            node.setAttribute( "mirroredBone", pair._mirroredBone.view() );
         }
         return document.saveToString();
     }

@@ -25,14 +25,12 @@ namespace sw::editor
         public:
             RegistrationList<MeshModifierRegistration> _listRegistration;
 
-            static constexpr const utf8* kSubsystemName = "MeshModifierRegistrySubsystem";
+            SW_SUBSYSTEM_NAME( "MeshModifierRegistrySubsystem" );
 
             MeshModifierRegistrySubsystem()
                 : _listRegistration{ "MeshModifierRegistry", RegistrationOrder::ByOrderThenName }
             {
             }
-
-            const utf8* getSubsystemName() const override { return kSubsystemName; }
         };
 
         struct MeshModifierRegistryInternal

@@ -34,7 +34,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 재생 막대 화면
-        static constexpr const utf8*              kSubsystemName   = "ReplayBarHostSubsystem";
+        SW_SUBSYSTEM_NAME( "ReplayBarHostSubsystem" );
 
         /** @param replay 막대가 부리는 리플레이 세션(같은 게임 범위에 먼저 선다) */
         explicit ReplayBarHostSubsystem( ReplaySubsystem& replay );
@@ -42,7 +42,6 @@ namespace sw
         ReplayBarHostSubsystem( const ReplayBarHostSubsystem& )            = delete;
         ReplayBarHostSubsystem& operator=( const ReplayBarHostSubsystem& ) = delete;
 
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
         /** @brief UI 가 있으면 프레임 갱신(`UISubsystem::onUpdateBeforeScreens`)에 겁니다. */
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 막대를 닫고 프레임 갱신을 풉니다. */

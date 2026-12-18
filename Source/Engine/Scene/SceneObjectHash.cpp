@@ -28,7 +28,6 @@
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <algorithm>
-#include <charconv>
 #include <cstring>
 
 namespace sw
@@ -59,17 +58,38 @@ namespace sw
                 return static_cast<uint32>( builder.finish() );
             }
 
-            struct Entry
-            {
-                string _name;
-                uint8  _bActive{ 0 };
-                float3 _position{};
-            };
-
             /** @brief 이름에서 그대로 둘 글자입니다. 줄 구분 · 로그 꼬리 구분에 쓰는 글자와 제어 문자, '%' 자신은 `%XX` 로 쓴다(사람이 읽는 줄이라 그 밖은 남긴다). */
             static bool isKeptNameChar( utf8 ch )
             {
                 return ( ch == '%' || ch == ',' || ch == ':' || static_cast<uint8>( ch ) <= 0x20 || static_cast<uint8>( ch ) == 0x7F ) == false;
+            }
+        };
+
+        /** @brief 이력 줄(`StateHashHistorySubsystem::Ring` — 실행 중 용량 `RingBuffer`)을 읽는 도우미입니다. 줄 형식은 이력의 비공개 이름이라 템플릿으로 받는다. */
+        struct StateHashHistoryInternal
+        {
+            /** @brief 가장 새 표본입니다. 비었으면 false 입니다. */
+            template <typename TRing>
+            [[nodiscard]] static bool tryGetLatest( const TRing& ring, StateHashSample& outSample )
+            {
+                if ( ring.empty() )
+                    return false;
+                outSample = ring.back();
+                return true;
+            }
+
+            /** @brief 틱 @p fromTick 이상인 표본을 오래된 것부터 @p count 개까지 모읍니다. */
+            template <typename TRing>
+            static void collect( const TRing& ring, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample )
+            {
+                outListSample.clear();
+                for ( const StateHashSample& sample : ring )
+                {
+                    if ( outListSample.size() >= count )
+                        break;
+                    if ( sample._tick >= fromTick )
+                        outListSample.push_back( sample );
+                }
             }
         };
     } // namespace
@@ -136,25 +156,23 @@ namespace sw
     bool SceneObjectHash::parseObjectReport( string_view text, vector<SceneObjectHash>& outListObject )
     {
         outListObject.clear();
-        for ( string_view line : StringUtil::split( text, "\n" ) )
+        bool bValid = true;
+        StringUtil::forEachLine( text, [&outListObject, &bValid]( const string_view line )
         {
-            while ( line.empty() == false && ( line.back() == '\r' ) )
-            {
-                line.remove_suffix( 1 );
-            }
             if ( line.empty() )
-                continue;
+                return true;
             SceneObjectHash object;
-            const bool      bHasHash = line.size() > 17 && line[16] == ' ' && StringUtil::parseUint64( line.substr( 0, 16 ), object._hash, 16 );
-            if ( bHasHash == false )
+            bValid = line.size() > 17 && line[16] == ' ' && StringUtil::parseUint64( line.substr( 0, 16 ), object._hash, 16 );
+            if ( bValid )
             {
-                outListObject.clear();
-                return false;
+                object._name = string( line.substr( 17 ) );
+                outListObject.push_back( std::move( object ) );
             }
-            object._name = string( line.substr( 17 ) );
-            outListObject.push_back( object );
-        }
-        return true;
+            return bValid;
+        } );
+        if ( bValid == false )
+            outListObject.clear();
+        return bValid;
     }
 
     void SceneObjectHash::writeTickedObjectReport( uint64 tick, const vector<SceneObjectHash>& listObject, string& outText )
@@ -169,18 +187,14 @@ namespace sw
     {
         outListObject.clear();
         constexpr string_view kPrefix = "tick ";
-        const size_t          lineEnd = text.find( '\n' );
-        if ( text.substr( 0, kPrefix.size() ) != kPrefix || lineEnd == string_view::npos )
+        size_t                cursor{ 0 };
+        string_view           tickLine;
+        if ( StringUtil::takeLine( text, cursor, tickLine ) == false || tickLine.substr( 0, kPrefix.size() ) != kPrefix )
             return false;
-        string_view tickText = text.substr( kPrefix.size(), lineEnd - kPrefix.size() );
-        while ( tickText.empty() == false && tickText.back() == '\r' )
-        {
-            tickText.remove_suffix( 1 );
-        }
         uint64 tick = 0;
-        if ( StringUtil::parseUint64( tickText, tick ) == false )
+        if ( StringUtil::parseUint64( tickLine.substr( kPrefix.size() ), tick ) == false )
             return false;
-        if ( parseObjectReport( text.substr( lineEnd + 1 ), outListObject ) == false )
+        if ( parseObjectReport( text.substr( cursor < text.size() ? cursor : text.size() ), outListObject ) == false )
             return false;
         outTick = tick;
         return true;
@@ -361,52 +375,9 @@ namespace sw
             if ( channel._pProvider == nullptr || channel._pProvider->sampleStateHash( hostTick, sample ) == false )
                 continue;
             StateHashSample channelLatest;
-            if ( channel._ring.tryGetLatest( _capacity, channelLatest ) && channelLatest._tick == sample._tick )
+            if ( StateHashHistoryInternal::tryGetLatest( channel._ring, channelLatest ) && channelLatest._tick == sample._tick )
                 continue;
-            channel._ring.record( _capacity, sample );
-        }
-    }
-
-    void StateHashHistorySubsystem::Ring::reset( uint32 capacity )
-    {
-        _listSample.clear();
-        _head = 0;
-        if ( capacity > 0 )
-            _listSample.reserve( capacity );
-    }
-
-    void StateHashHistorySubsystem::Ring::record( uint32 capacity, const StateHashSample& sample )
-    {
-        if ( capacity == 0 )
-            return;
-        if ( _listSample.size() < capacity )
-        {
-            _listSample.push_back( sample );
-            return;
-        }
-        _listSample[_head] = sample;
-        _head              = ( _head + 1 ) % capacity;
-    }
-
-    bool StateHashHistorySubsystem::Ring::tryGetLatest( uint32 capacity, StateHashSample& outSample ) const
-    {
-        if ( _listSample.empty() )
-            return false;
-        const size_t latest = _listSample.size() < capacity ? _listSample.size() - 1 : ( _head + capacity - 1 ) % capacity;
-        outSample           = _listSample[latest];
-        return true;
-    }
-
-    void StateHashHistorySubsystem::Ring::collect( uint32 capacity, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const
-    {
-        outListSample.clear();
-        const size_t size  = _listSample.size();
-        const size_t start = size < capacity ? 0 : _head;
-        for ( size_t offset = 0; offset < size && outListSample.size() < count; ++offset )
-        {
-            const StateHashSample& sample = _listSample[( start + offset ) % size];
-            if ( sample._tick >= fromTick )
-                outListSample.push_back( sample );
+            channel._ring.push( sample );
         }
     }
 
@@ -425,26 +396,26 @@ namespace sw
     void StateHashHistorySubsystem::setCapacity( uint32 capacity )
     {
         _capacity = capacity;
-        _scene.reset( capacity );
+        _scene.initialize( capacity );
         for ( Channel& channel : _listChannel )
         {
-            channel._ring.reset( capacity );
+            channel._ring.initialize( capacity );
         }
     }
 
     void StateHashHistorySubsystem::record( uint64 tick, uint64 hash )
     {
-        _scene.record( _capacity, StateHashSample{ tick, hash } );
+        _scene.push( StateHashSample{ tick, hash } );
     }
 
     bool StateHashHistorySubsystem::tryGetLatest( StateHashSample& outSample ) const
     {
-        return _scene.tryGetLatest( _capacity, outSample );
+        return StateHashHistoryInternal::tryGetLatest( _scene, outSample );
     }
 
     void StateHashHistorySubsystem::collect( uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const
     {
-        _scene.collect( _capacity, fromTick, count, outListSample );
+        StateHashHistoryInternal::collect( _scene, fromTick, count, outListSample );
     }
 
     bool StateHashHistorySubsystem::isValidChannelName( string_view name )
@@ -462,9 +433,12 @@ namespace sw
         return true;
     }
 
-    const StateHashHistorySubsystem::Channel* StateHashHistorySubsystem::findChannel( string_view name ) const
+    const StateHashHistorySubsystem::Ring* StateHashHistorySubsystem::findRing( string_view name ) const
     {
-        return VectorUtil::findBy<&Channel::_name>( _listChannel, name );
+        if ( name == kSceneChannelName )
+            return &_scene;
+        const Channel* const pChannel = VectorUtil::findBy<&Channel::_name>( _listChannel, name );
+        return pChannel != nullptr ? &pChannel->_ring : nullptr;
     }
 
     Subscription StateHashHistorySubsystem::registerChannel( string_view name, const IStateHashProvider* pProvider )
@@ -474,11 +448,7 @@ namespace sw
             SW_LOG_ERROR_ID( "State.ChannelInvalid", "StateHashHistorySubsystem: channel '%#' not registered - the name must be [a-z0-9_.-] (1-32, not 'scene') and the provider must exist", name );
             return Subscription{};
         }
-        Channel* pChannel = nullptr;
-        for ( Channel& channel : _listChannel )
-        {
-            pChannel = channel._name == name ? &channel : pChannel;
-        }
+        Channel* pChannel = VectorUtil::findBy<&Channel::_name>( _listChannel, name );
         if ( pChannel != nullptr && pChannel->_pProvider != nullptr )
         {
             SW_LOG_ERROR_ID( "State.ChannelTaken", "StateHashHistorySubsystem: channel '%#' is already provided by another owner - not registered", name );
@@ -493,7 +463,7 @@ namespace sw
             }
             Channel& added = _listChannel.emplace_back();
             added._name    = string( name );
-            added._ring.reset( _capacity );
+            added._ring.initialize( _capacity );
             pChannel = &added;
         }
         pChannel->_pProvider = pProvider;
@@ -519,37 +489,28 @@ namespace sw
 
     bool StateHashHistorySubsystem::hasChannel( string_view name ) const
     {
-        return name == kSceneChannelName || findChannel( name ) != nullptr;
+        return findRing( name ) != nullptr;
     }
 
     bool StateHashHistorySubsystem::tryGetLatestChannel( string_view name, StateHashSample& outSample ) const
     {
-        if ( name == kSceneChannelName )
-            return tryGetLatest( outSample );
-        const Channel* pChannel = findChannel( name );
-        return pChannel != nullptr && pChannel->_ring.tryGetLatest( _capacity, outSample );
+        const Ring* const pRing = findRing( name );
+        return pRing != nullptr && StateHashHistoryInternal::tryGetLatest( *pRing, outSample );
     }
 
     void StateHashHistorySubsystem::collectChannel( string_view name, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const
     {
         outListSample.clear();
-        if ( name == kSceneChannelName )
-        {
-            collect( fromTick, count, outListSample );
-            return;
-        }
-        const Channel* pChannel = findChannel( name );
-        if ( pChannel != nullptr )
-            pChannel->_ring.collect( _capacity, fromTick, count, outListSample );
+        const Ring* const pRing = findRing( name );
+        if ( pRing != nullptr )
+            StateHashHistoryInternal::collect( *pRing, fromTick, count, outListSample );
     }
 
     void StateHashHistorySubsystem::writeReport( const vector<StateHashSample>& listSample, string& outText )
     {
         for ( const StateHashSample& sample : listSample )
         {
-            utf8                       arrBuffer[constant::buffer::kMax32];
-            const std::to_chars_result result = std::to_chars( arrBuffer, arrBuffer + sizeof( arrBuffer ), sample._tick );
-            outText.append( arrBuffer, result.ptr );
+            StringUtil::appendNumber( outText, sample._tick );
             outText += ' ';
             HexUtil::appendUint64( outText, sample._hash );
             outText += '\n';

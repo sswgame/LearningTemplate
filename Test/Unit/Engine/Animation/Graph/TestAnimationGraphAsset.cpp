@@ -28,7 +28,7 @@ namespace
                                        "</links>"
                                        "<bone_masks><bone_mask name=\"Upper\"><roots><entry bone=\"spine\" weight=\"1\"/></roots></bone_mask></bone_masks>"
                                        "<layers><layer name=\"Aim\" clip=\"AimPose\" mask=\"Upper\" weight=\"0.5\" blend=\"Additive\" loopMode=\"Once\" weight_param=\"AimWeight\"/></layers>"
-                                       "<comments><comment id=\"1\" text=\"Locomotion\" x=\"10\" y=\"20\"/></comments>"
+                                       "<comments><comment id=\"1\" text=\"Locomotion\" position=\"10 20\"/></comments>"
                                        "</AnimationGraphAsset>";
 
     /** @brief 차이 파일의 부모입니다. 상태 둘 · 전이 하나 · 레이어 둘(클립 · 슬롯)입니다. */

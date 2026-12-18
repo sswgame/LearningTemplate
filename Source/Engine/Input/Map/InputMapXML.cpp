@@ -400,7 +400,7 @@ namespace sw
         const hashed_string actionLayer = params._layer.empty() ? inheritedLayer : params._layer;
         if ( actionLayer.empty() )
         {
-            for ( XMLNode element = actionNode.findChild(); element.isValid(); element = element.findNextSibling() )
+            for ( const XMLNode element : actionNode.children() )
             {
                 if ( element.hasAttribute( "layer" ) )
                     continue;
@@ -425,7 +425,7 @@ namespace sw
         }
 
         const Internal::ActionContext action{ map, params._name, actionLayer, params._trigger, context, inoutbValid };
-        for ( XMLNode element = actionNode.findChild(); element.isValid(); element = element.findNextSibling() )
+        for ( const XMLNode element : actionNode.children() )
         {
             Internal::readElement( element, action );
         }

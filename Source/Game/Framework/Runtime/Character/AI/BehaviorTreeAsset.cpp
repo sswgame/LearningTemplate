@@ -10,7 +10,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
-#include "Engine/Serialization/Inherit/BehaviorTreeSchema.h"
+#include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -130,7 +130,7 @@ namespace sw
                 return false;
             }
             string flatText;
-            if ( DataInheritance::flatten( text, treePath, BehaviorTreeSchema::make(), _source, flatText ) == false )
+            if ( DataInheritance::flatten( text, treePath, DataInheritanceSchema::makeBehaviorTree(), _source, flatText ) == false )
                 return false;
             XMLDocument document;
             if ( document.parse( flatText, treePath ) == false )
@@ -268,7 +268,7 @@ namespace sw
             }
             if ( index.has_value() == false )
                 return false; // 노드를 더하지 못했다 - 아래를 읽을 부모가 없다
-            for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
+            for ( const XMLNode child : node.children() )
             {
                 bValid = readNode( child, *index, depth + 1 ) && bValid;
             }
@@ -360,9 +360,9 @@ namespace sw
     void BehaviorTreeXML::writeNodeProperties( const XMLNode& node, const BehaviorTreeNodeData& data )
     {
         if ( data._inheritID.empty() == false )
-            node.appendAttribute( "id", string_view{ data._inheritID } );
+            node.setAttribute( "id", string_view{ data._inheritID } );
         if ( data._name.empty() == false )
-            node.appendAttribute( "name", string_view{ data._name } );
+            node.setAttribute( "name", string_view{ data._name } );
         const InstancedStruct defaults( BehaviorTreeAssetInternal::findPropertiesOps( data._type ) );
         XMLFields::writeProperties( node, data._params.getInstance(), defaults.getInstance(), *data._params.getType() );
         if ( data._actionParams.isValid() )
@@ -372,7 +372,7 @@ namespace sw
         }
         for ( const BehaviorRawParam& param : data._listRawParam )
         {
-            node.appendAttribute( param._name.c_str(), string_view{ param._value } );
+            node.setAttribute( param._name.c_str(), string_view{ param._value } );
         }
     }
 
@@ -407,7 +407,7 @@ namespace sw
         // 에셋 id 로 읽는다 - 조건 · 덮어쓰기 층 · 다시 읽기 기록이 이 합성 한 길을 지난다.
         string flatText;
         bool   bComposed = false;
-        if ( AssetComposer::compose( text, assetID.view(), AssetComposeContext::forSchema( &BehaviorTreeSchema::make ).withAsset( assetID ), flatText, bComposed ) == false )
+        if ( AssetComposer::compose( text, assetID.view(), AssetComposeContext::forSchema( &DataInheritanceSchema::makeBehaviorTree ).withAsset( assetID ), flatText, bComposed ) == false )
         {
             _tree = BehaviorTree{};
             return false;
@@ -426,7 +426,7 @@ namespace sw
     {
         // 쿠킹본은 이미 펼쳤다 — 글 검색 한 번으로 지나간다.
         string flatText;
-        if ( DataInheritance::flatten( xmlText, sourceName, BehaviorTreeSchema::make(), source, flatText ) == false )
+        if ( DataInheritance::flatten( xmlText, sourceName, DataInheritanceSchema::makeBehaviorTree(), source, flatText ) == false )
         {
             _tree = BehaviorTree{};
             return false;

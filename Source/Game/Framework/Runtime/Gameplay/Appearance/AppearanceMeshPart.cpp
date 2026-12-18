@@ -177,7 +177,7 @@ namespace sw
         {
         public:
             static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 구운 메시 캐시는 외형 데이터에서 다시 짓는다
-            static constexpr const utf8*              kSubsystemName   = "AppearanceBakedMeshSubsystem";
+            SW_SUBSYSTEM_NAME( "AppearanceBakedMeshSubsystem" );
 
             using EntryMap = LRUCache<uint64, AppearanceMeshAssemblyInternal::BakedEntry>;
 
@@ -194,7 +194,6 @@ namespace sw
                 std::swap( retired, _mapEntry );
                 _cachedBytes = 0;
             }
-            const utf8* getSubsystemName() const override { return kSubsystemName; }
 
             /**
              * @brief 게임 인스턴스가 끝나면 구운 메시를 모두 놓습니다.

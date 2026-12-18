@@ -32,12 +32,11 @@ namespace sw::editor
     class AdminLoginSubsystem final : public EditorSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "AdminLoginSubsystem";
+        SW_SUBSYSTEM_NAME( "AdminLoginSubsystem" );
 
         /** @brief GM 도구 계정 클라이언트 정보의 플랫폼 · 빌드입니다(파일 머리말). */
         static constexpr const utf8* kGMToolPlatform = "editor";
         static constexpr const utf8* kGMToolBuild    = "1.0.0";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
         void                         resetToFreshEditor() override {} // 연결은 `AdminToolSubsystem` 이 닫고 자격은 다음 로그인이 덮는다
 
         AdminLoginSubsystem();

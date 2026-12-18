@@ -20,7 +20,7 @@ namespace
     {
     public:
         explicit AccessProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        const utf8* getSubsystemName() const override { return "AccessProbeSubsystem"; }
+        SW_SUBSYSTEM_NAME( "AccessProbeSubsystem" );
         void        onSceneCleared() override {}
     };
 
@@ -29,7 +29,7 @@ namespace
     {
     public:
         explicit AccessProbeJobSubsystem( GameObjectManager& manager ) { (void)manager; }
-        const utf8* getSubsystemName() const override { return "AccessProbeJobSubsystem"; }
+        SW_SUBSYSTEM_NAME( "AccessProbeJobSubsystem" );
         void        onSceneCleared() override {}
     };
 

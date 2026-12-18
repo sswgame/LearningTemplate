@@ -128,6 +128,25 @@ SW_TEST_CASE( RingBufferTest, PopFrontAndClear )
     SW_EXPECT_TRUE( ring.begin() == ring.end() );
 }
 
+/** @brief [RingBufferTest] 실행 중 용량을 정하는 링은 2의 거듭제곱이 아닌 용량에서도 오래된 칸부터 덮고, 용량 0 이면 쌓지 않는다. */
+SW_TEST_CASE( RingBufferTest, DynamicCapacityOverwritesOldest )
+{
+    RingBuffer<int32, kRingDynamicCapacity> ring;
+    ring.push( 1 ); // initialize 전 용량 0 은 끔이다
+    SW_EXPECT_TRUE( ring.empty() );
+
+    ring.initialize( 3 );
+    for ( int32 value = 1; value <= 5; ++value )
+    {
+        ring.push( value );
+    }
+    SW_REQUIRE_EQUAL( 3u, ring.getCapacity() );
+    SW_REQUIRE_EQUAL( 3u, ring.size() );
+    SW_EXPECT_EQUAL( 3, ring[0] );
+    SW_EXPECT_EQUAL( 4, ring[1] );
+    SW_EXPECT_EQUAL( 5, ring[2] );
+}
+
 /** @brief [RingBufferTest] (SPSC) 용량은 2의 거듭제곱으로 오르고, 빈 링은 아무것도 꺼내지 않는다. */
 SW_TEST_CASE( RingBufferTest, ProducerConsumerEmptyPopsNothing )
 {

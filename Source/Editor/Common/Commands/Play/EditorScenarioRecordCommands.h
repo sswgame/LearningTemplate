@@ -28,8 +28,7 @@ namespace sw::editor
     class EditorScenarioRecordSubsystem final : public EditorSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "EditorScenarioRecordSubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "EditorScenarioRecordSubsystem" );
 
         EditorScenarioRecordSubsystem();
         ~EditorScenarioRecordSubsystem() override;

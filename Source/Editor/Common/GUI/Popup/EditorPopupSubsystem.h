@@ -66,9 +66,8 @@ namespace sw::editor
             return SubsystemInitResult::Succeeded;
         }
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "EditorPopupSubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
-        void                         resetToFreshEditor() override
+        SW_SUBSYSTEM_NAME( "EditorPopupSubsystem" );
+        void resetToFreshEditor() override
         {
             clear();
             registerDefaultPopups();

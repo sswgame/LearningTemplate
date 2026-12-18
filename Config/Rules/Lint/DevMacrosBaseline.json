@@ -24,7 +24,7 @@
     "Source/Core/Task/TaskNode.h": {"if-shipping": 3},
     "Source/Core/Task/TaskProfileHook.h": {"if-shipping": 1},
     "Source/Core/Task/TaskSubsystem.cpp": {"if-shipping": 2},
-    "Source/Engine/Asset/Cache/BuiltInAssetCacheRegistry.h": {"k-shipping": 1},
+    "Source/Engine/Asset/Cache/BuiltInAssetCacheRegistration.h": {"k-shipping": 1},
     "Source/Engine/Config/ConfigSubsystem.h": {"dev-only-function": 1},
     "Source/Engine/Content/ContentSource.h": {"if-shipping": 1},
     "Source/Engine/CoreSubsystems/DiagnosticsSubsystem.cpp": {"k-shipping": 1},

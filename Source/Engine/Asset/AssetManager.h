@@ -43,8 +43,8 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName      = "Asset";
-        static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Asset;
+        SW_SUBSYSTEM_NAME( "Asset" );
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Asset;
         /** @brief 빈 매니저로 만듭니다. initialize() 전에 바인딩해도 됩니다. */
         AssetManager();
         /** @brief 캐시를 해제합니다. */
@@ -85,7 +85,6 @@ namespace sw
          */
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override { shutdown(); }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
         /**
          * @brief 캐시마다 런타임에 바꾼 값을 파일 값으로 되돌리고 되돌린 수를 돌려줍니다(`AssetCacheBase::resetGameInstanceValues`).
@@ -101,8 +100,8 @@ namespace sw
          */
         [[nodiscard]] bool mountStartupPacks();
 
-        /** @brief 스트리밍 큐의 완료 기록을 비웁니다. 캐시는 참조가 0 이 되는 시점에 스스로 지우므로 여기서는 할 일이 없습니다. */
-        void garbageCollectUnusedAssets();
+        /** @brief 스트리밍 큐의 완료 기록을 비웁니다(씬을 내린 뒤). 캐시는 참조가 0 이 되는 자리에서 스스로 지우므로(`MaterialCache::release`) 따로 훑는 정리는 없습니다. */
+        void clearStreamingCompletionRecord();
         /**
          * @brief 로드 축 태그 · 덮어쓰기 층이 바뀌어 결과가 달라진 에셋(`AssetComposition::takePendingReload`)을 쥔 캐시마다 다시 읽습니다. 다시 읽은 수를 돌려줍니다.
          * @details 엔진 루프가 프레임마다 틱 밖(게임 스레드)에서 부른다 — 태그는 틱 중에도 바뀌고(데이터 레이어) 공유 캐시의 다시 읽기(표에서 떼어 냄)는 틱 밖에서만 한다. 배포 구성에도 있다.
@@ -208,7 +207,7 @@ namespace sw
          * @brief @p work 를 워커에서 낮은 우선순위로 돌리는 에셋 일로 냅니다(로드 단계에 넣고 제출한다). 에셋 로드와 실행 중에 짓는 파생 에셋(외형이 합친 메시)이 쓴다.
          * @details 게임 모듈은 태스크 매니저를 보지 않는다(`HostOnly`) — 모듈의 백그라운드 일은 이 창구로 내서 결정적 실행의 프레임 경계 대기가 함께 센다(언리얼 DDC 빌드 태스크 자리).
          *          모듈을 내리기 전에는 엔진이 모든 태스크를 기다린다(`ModuleHotReloadManager::pollBeforeUnload`).
-         *          결정적 실행(`FrameJobCompletion::shouldFinishThisFrame`)이면 워커로 내지 않고 부른 자리에서 끝낸다. 도착 프레임이 워커 속도에 달리지 않게 하려는 것이다.
+         *          결정적 실행(`DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`)이면 워커로 내지 않고 부른 자리에서 끝낸다. 도착 프레임이 워커 속도에 달리지 않게 하려는 것이다.
          */
         void launchLoadJob( string_view name, const TaskDelegate& job );
         /** @brief 로드 단계의 태스크만 끝날 때까지 기다립니다(@p pOwner 는 오래 걸릴 때의 로그 이름). 로드 태스크를 낸 캐시가 지워지기 전에 부른다. */

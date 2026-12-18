@@ -25,7 +25,7 @@ namespace sw
     class RenderConvergenceStatusSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "RenderConvergenceStatus";
+        SW_SUBSYSTEM_NAME( "RenderConvergenceStatus" );
 
         RenderConvergenceStatusSubsystem()
             : _sample{}
@@ -37,8 +37,6 @@ namespace sw
         {
             store( RenderConvergenceSample{} ); // 올리기 전에 읽어도 기본값이 온다
         }
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         void store( const RenderConvergenceSample& sample )
         {

@@ -72,18 +72,6 @@ namespace sw
     {
     }
 
-    const utf8* StringTable::findString( const hashed_string& key ) const
-    {
-        return findByHash( LocalizationKeyIndex::computeHash( key.view() ) );
-    }
-
-    const utf8* StringTable::findStringByText( string_view keyText ) const
-    {
-        if ( keyText.empty() )
-            return nullptr;
-        return findByHash( LocalizationKeyIndex::computeHash( keyText ) );
-    }
-
     const utf8* StringTable::findByHash( uint64 keyHash ) const
     {
         // 가리키는 문자열은 `LocalizedTextArena` 에 있어 테이블이 바뀌어도 사라지지 않는다. 락을 놓은 뒤 가지고 있어도 된다.
@@ -92,17 +80,6 @@ namespace sw
         if ( iter != _mapTable.end() )
             return iter->second;
         return nullptr;
-    }
-
-    bool StringTable::contains( const hashed_string& key ) const
-    {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        return _mapTable.find( LocalizationKeyIndex::computeHash( key.view() ) ) != _mapTable.end();
-    }
-
-    void StringTable::setString( const hashed_string& key, const string& value )
-    {
-        setStringByHash( LocalizationKeyIndex::computeHash( key.view() ), value );
     }
 
     void StringTable::setStringByHash( uint64 keyHash, string_view value )

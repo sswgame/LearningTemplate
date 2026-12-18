@@ -148,12 +148,11 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "ScenePhysicsSubsystem";
+        SW_SUBSYSTEM_NAME( "ScenePhysicsSubsystem" );
         /** @brief 할당 용도입니다 — 만들 때 · 틱 · 프레임 일 동안 매니저가 건다(`Subsystem::getSubsystemMemoryTag`). */
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Physics;
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        const utf8*                              getSubsystemName() const override { return kSubsystemName; }
 
         /**
          * @brief 매니저 @p manager 의 서비스 묶음에 든 물리 서비스로 씬을 만들 물리를 둡니다(소유하지 않음).
@@ -478,9 +477,8 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
-        static constexpr const utf8*              kSubsystemName   = "ScenePhysicsEventsSubsystem";
-        static const SceneSubsystemRegistration&  getSceneSubsystemRegistration();
-        const utf8*                               getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "ScenePhysicsEventsSubsystem" );
+        static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         /** @brief 물리 서비스(`ScenePhysicsSubsystem`)가 먼저 선다. */
         span<const utf8* const> getSubsystemDependencies() const override;
 

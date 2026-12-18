@@ -190,7 +190,7 @@ namespace sw
         faction._maxValue   = range._max;
         faction._startValue = range._start;
         _listHonorTier.clear();
-        for ( XMLNode child = node.findChild( "Tier" ); child; child = child.findNextSibling( "Tier" ) )
+        for ( const XMLNode child : node.children( "Tier" ) )
         {
             // 한 원소가 두 스키마(경계와 효과)로 읽힌다 — 서로의 칸은 손으로 읽는 칸으로 넘긴다.
             auto [bound, bBound]   = XMLFields::readProperties<WesternHonorTierBoundDef>( child, context, &XMLFields::isFieldName<WesternHonorTierDef> );
@@ -208,7 +208,7 @@ namespace sw
         }
         VectorUtil::sort<SortStability::Stable>( faction._listTier, []( const ReputationTier& lhs, const ReputationTier& rhs )
         { return lhs._minValue < rhs._minValue; } );
-        for ( XMLNode child = node.findChild( "Action" ); child; child = child.findNextSibling( "Action" ) )
+        for ( const XMLNode child : node.children( "Action" ) )
         {
             auto [action, bActionRead] = XMLFields::readProperties<WesternHonorActionDef>( child, context );
             if ( bActionRead )

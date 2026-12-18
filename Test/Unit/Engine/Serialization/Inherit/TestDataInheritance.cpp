@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Core/File/FileUtil.h"
-
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
@@ -10,7 +8,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 
 #include <utility>
@@ -44,16 +41,16 @@ namespace
             return schema;
         }
 
-        [[nodiscard]] static bool flatten( test::MapDataInheritanceSource& source, const utf8* pText, string& outText, DataInheritanceProvenance* pProvenance = nullptr )
+        [[nodiscard]] static bool flatten( test::MapDataInheritanceSource& source, const utf8* pText, string& outText )
         {
-            return DataInheritance::flatten( pText, "child", makeSchema(), source, outText, pProvenance );
+            return DataInheritance::flatten( pText, "child", makeSchema(), source, outText );
         }
 
         /** @brief 합친 문서의 `_listPass` 이름을 쉼표로 잇습니다. */
         static string passOrder( const XMLDocument& doc )
         {
             string order;
-            for ( XMLNode pass = doc.getRoot().findChild( "_listPass" ).findChild( "Pass" ); pass.isValid(); pass = pass.findNextSibling( "Pass" ) )
+            for ( const XMLNode pass : doc.getRoot().findChild( "_listPass" ).children( "Pass" ) )
             {
                 order += order.empty() ? "" : ",";
                 order += pass.getAttributeText( "_name" );
@@ -63,7 +60,7 @@ namespace
 
         static XMLNode findPass( const XMLDocument& doc, string_view name )
         {
-            for ( XMLNode pass = doc.getRoot().findChild( "_listPass" ).findChild( "Pass" ); pass.isValid(); pass = pass.findNextSibling( "Pass" ) )
+            for ( const XMLNode pass : doc.getRoot().findChild( "_listPass" ).children( "Pass" ) )
             {
                 if ( pass.getAttributeText( "_name" ) == name )
                     return pass;
@@ -443,50 +440,6 @@ SW_TEST_CASE( DataInheritanceTest, DeltaKeepsKeptAttributes )
     SW_EXPECT_FALSE( doc.getRoot().hasAttribute( "_x" ) );
 }
 
-/** @brief [DataInheritanceTest] 칸마다 그 값을 마지막으로 적은 파일을 물을 수 있다. 지운 원소의 칸은 답이 없다 */
-SW_TEST_CASE( DataInheritanceTest, ProvenanceAnswersWhereFieldCameFrom )
-{
-    test::MapDataInheritanceSource source;
-    source.add( "base.xml", Util::kBase );
-    source.add( "mid.xml", R"(<Doc _base="base.xml" _color="blue"><_listPass><Pass _name="B" _op="Remove" /></_listPass></Doc>)" );
-    string                    flat;
-    DataInheritanceProvenance provenance;
-    SW_REQUIRE_TRUE( Util::flatten( source, R"(<Doc _base="mid.xml" _speed="3"><_listPass><Pass _name="A" _cull="Front" /></_listPass></Doc>)", flat, &provenance ) );
-
-    const auto origin = [&provenance]( string_view fieldPath )
-    {
-        const string* pOrigin = provenance.findOrigin( fieldPath );
-        return pOrigin != nullptr ? *pOrigin : string( "<none>" );
-    };
-    SW_EXPECT_EQUAL( string( "child" ), origin( "_speed" ) );
-    SW_EXPECT_EQUAL( string( "mid.xml" ), origin( "_color" ) );
-    SW_EXPECT_EQUAL( string( "base.xml" ), origin( "_name" ) );
-    SW_EXPECT_EQUAL( string( "child" ), origin( "_listPass[A]._cull" ) );
-    SW_EXPECT_EQUAL( string( "base.xml" ), origin( "_listPass[A]._listInput" ) );
-    SW_EXPECT_EQUAL( string( "base.xml" ), origin( "_inner._a" ) );
-    SW_EXPECT_EQUAL( string( "<none>" ), origin( "_listPass[B]._cull" ) );
-}
-
-/** @brief [DataInheritanceTest] 부모의 자식 목록을 물을 수 있다 — 곧바로 가리키는 파일만 */
-SW_TEST_CASE( DataInheritanceTest, CollectChildrenFindsDirectChildren )
-{
-    const test::ScopedScratchDomain domain;
-    const string                    idBase = test::ScopedScratchDomain::makeID( "base.xml" ).str();
-    const string                    idMid  = test::ScopedScratchDomain::makeID( "mid.xml" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.xml" ), "<Doc />" ).has_value() );
-    StringBuilder<constant::buffer::kMax256> body;
-    body.appendFormat( "<Doc _base=\"%#\" />", idBase );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mid.xml" ), body.view() ).has_value() );
-    body.clear();
-    body.appendFormat( "<Doc _base=\"%#\" />", idMid );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "leaf.xml" ), body.view() ).has_value() );
-
-    vector<string> listChild;
-    SW_REQUIRE_TRUE( DataInheritance::collectChildren( domain.getFolder(), idBase, { ".xml" }, listChild ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listChild.size() );
-    SW_EXPECT_EQUAL( string( "mid.xml" ), listChild[0] );
-}
-
 /** @brief [DataInheritanceTest] 규칙에 없는 이름은 같은 이름의 형제까지 묶음이다 — 자식이 적으면 부모의 묶음을 통째로 바꾸고, 안 적으면 부모 자리 그대로다 */
 SW_TEST_CASE( DataInheritanceTest, RepeatedSiblingsAreReplacedAsAGroup )
 {
@@ -499,7 +452,7 @@ SW_TEST_CASE( DataInheritanceTest, RepeatedSiblingsAreReplacedAsAGroup )
         string      tags;
         if ( doc.parse( text ) )
         {
-            for ( XMLNode tag = doc.getRoot().findChild( "Tag" ); tag.isValid(); tag = tag.findNextSibling( "Tag" ) )
+            for ( const XMLNode tag : doc.getRoot().children( "Tag" ) )
             {
                 tags += tag.getAttributeText( "v" );
             }

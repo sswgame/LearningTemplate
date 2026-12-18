@@ -49,14 +49,13 @@ namespace sw
     class SW_API RigNodeRegistrySubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        static constexpr const utf8* kSubsystemName      = "RigNodeRegistrySubsystem";
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
+        SW_SUBSYSTEM_NAME( "RigNodeRegistrySubsystem" );
 
         /** @brief 엔진 노드가 든 표를 만듭니다. */
         RigNodeRegistrySubsystem();
 
         SubsystemInitResult initializeSubsystem() override { return _bEngineNodesRegistered == SW_TRUE ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed; }
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /**
          * @brief 표의 종류를 모두 등록합니다. 이름이 비었거나 같은 이름이 이미 있는 줄은 알리고(`Registration.*`) 건너뛴다(먼저 것을 둔다). 거절된 줄이 있으면 false 입니다.

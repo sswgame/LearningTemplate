@@ -164,7 +164,7 @@ namespace sw
     void AnimationNotifyTable::readRoot( const XMLNode& root, const AnimationNotifyHandlerRegistrySubsystem& registry, CharacterDataReader& reader )
     {
         reader.reportUnexpectedAttributes( root );
-        for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             if ( child.isNamed( "Notify" ) )
                 readEntry( child, registry, reader );

@@ -81,62 +81,119 @@ namespace sw
             }
 
             /**
-             * @brief `collectRangeErrors` 와 같은 칸을 같은 규칙으로 보되 글을 만들지 않고 첫 위반에서 멈춥니다. 읽기마다 도는 빠른 길입니다.
-             * @details 범위를 선언하지 않은 숫자 칸은 값을 읽지 않습니다. 위반이 있을 때만 `collectRangeErrors` 가 경로가 붙은 글을 만듭니다.
+             * @brief 칸 @p prop 의 길이 상한과 선언한 범위를 봅니다. 범위 검사의 걷기는 이 함수와 `validateTypeRanges` 하나다.
+             * @details @p kCollect 가 false 면 글을 만들지 않고 첫 위반에서 false 를 돌려준다(읽기마다 도는 빠른 길). true 면 경로가 붙은 글을 @p pOutListError 에 모으고 끝까지 본다.
+             *          시퀀스 원소만 본다. 맵과 중첩 컨테이너는 원소 경로를 하나로 정할 수 없어 보지 않는다. 필드 경계는 원소가 아니라 이 프로퍼티를 가진 객체에서 읽는다(인스펙터와 같다).
              *          범위는 저장 목적과 관계없이 모든 칸을 본다 — 중첩 타입 판정(`findNestedObjectType`)에 내장 핸들러 표만 쓰므로 저작 목적의 기본 문맥을 쓴다.
              */
-            static bool isEveryValueWithinRange( const TypeInfo& typeInfo, const ObjectAddress instance )
+            template <bool kCollect>
+            static bool validatePropertyRange( const PropertyInfo& prop, const void* pInstance, const string& prefix, vector<string>* pOutListError, const vector<RestoredPropertyValue>* pListRestored )
             {
-                const void* const       pInstance = instance.get();
-                const SerializeContext& context   = SerializeContext::getDefault( SerializePurpose::Authoring );
+                const bool bSkipProperty = prop._bIsBitField == SW_TRUE || prop.hasValueAccessor();
+                if ( bSkipProperty )
+                    return true;
+                const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
+                const void* const       pValue  = prop.getRawPointer( pInstance );
+                // 소프트 읽기가 읽기 전 값으로 되돌린 칸은 파일 값이 아니다 — orphan 이 이미 알렸다.
+                if ( pListRestored != nullptr && VectorUtil::contains( *pListRestored, RestoredPropertyValue{ pValue, &prop } ) )
+                    return true;
+                string path;
+                if constexpr ( kCollect )
+                {
+                    StringBuilder<constant::buffer::kMax256> pathBuilder;
+                    if ( prefix.empty() == false )
+                        pathBuilder.appendFormat( "%#.", prefix );
+                    pathBuilder.append( prop._name.c_str() );
+                    path = string( pathBuilder.view() );
+                }
+                else
+                {
+                    (void)prefix;
+                }
+                size_t length = 0;
+                if ( isLengthWithinMaxCount( prop, context.getTypeRegistry(), pValue, length ) == false )
+                {
+                    if constexpr ( kCollect )
+                    {
+                        StringBuilder<constant::buffer::kMax256> textBuilder;
+                        textBuilder.appendFormat( "%# has %# entries, more than MaxCount %#", path, length, prop._metadata->_maxCount );
+                        pOutListError->push_back( string( textBuilder.view() ) );
+                    }
+                    else
+                    {
+                        return false;
+                    }
+                }
+                if ( prop._bIsContainer == SW_TRUE )
+                {
+                    const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
+                    if ( pSequence == nullptr )
+                        return true;
+                    const TypeInfo* pElement     = ValueSerializer::findNestedObjectType( prop._elementTypeName, prop.findElementBinding(), context );
+                    const bool      bNumberRange = pElement == nullptr && prop._metadata->hasAllowedRange();
+                    if ( pElement == nullptr && bNumberRange == false )
+                        return true;
+                    const PropertyAllowedRange range          = bNumberRange ? prop._metadata->computeAllowedRange( pInstance ) : PropertyAllowedRange{};
+                    const ReflectBuiltinIndex  elementBuiltin = prop.resolveElementFacts( context.getTypeRegistry() )._builtinIndex; // 칸마다 한 번
+                    const size_t               elementCount   = pSequence->getSize( pValue );
+                    for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
+                    {
+                        string elementPath;
+                        if constexpr ( kCollect )
+                        {
+                            StringBuilder<constant::buffer::kMax256> elementPathBuilder;
+                            elementPathBuilder.appendFormat( "%#[%#]", path, elementIndex );
+                            elementPath = string( elementPathBuilder.view() );
+                        }
+                        // 구조체 원소의 값 주소는 그 원소 타입의 객체 주소다.
+                        const void* const pElementValue = pSequence->getElementConst( pValue, elementIndex );
+                        const bool        bWithin       = pElement != nullptr ? validateTypeRanges<kCollect>( *pElement, pElementValue, elementPath, pOutListError, pListRestored )
+                                                                              : validateValueRange<kCollect>( elementPath, prop, elementBuiltin, ValueAddress{ pElementValue }, range, pOutListError );
+                        if ( bWithin == false )
+                            return false;
+                    }
+                    return true;
+                }
+                // 범위로 읽는 칸은 범위를 선언했을 때만 본다. 그 밖의 칸만 중첩 구조체인지 찾는다(숫자 칸마다 타입 조회를 하지 않는다).
+                const ReflectBuiltinIndex builtinIndex = prop.resolveValueFacts( context.getTypeRegistry() )._builtinIndex;
+                if ( prop.getRangeComponentCount( builtinIndex ) != 0 )
+                {
+                    if ( prop._metadata->hasAllowedRange() == false )
+                        return true;
+                    return validateValueRange<kCollect>( path, prop, builtinIndex, ValueAddress{ pValue }, prop._metadata->computeAllowedRange( pInstance ), pOutListError );
+                }
+                const TypeInfo* pNested = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
+                return pNested == nullptr || validateTypeRanges<kCollect>( *pNested, pValue, path, pOutListError, pListRestored );
+            }
+
+            /** @brief 형식 @p typeInfo 의 칸마다 `validatePropertyRange` 합니다. */
+            template <bool kCollect>
+            static bool validateTypeRanges( const TypeInfo& typeInfo, const void* pInstance, const string& prefix, vector<string>* pOutListError, const vector<RestoredPropertyValue>* pListRestored )
+            {
                 for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
                 {
-                    const bool bSkipProperty = prop._bIsBitField == SW_TRUE || prop.hasValueAccessor();
-                    if ( bSkipProperty )
-                        continue;
-                    const void* const pValue = prop.getRawPointer( pInstance );
-                    size_t            length = 0;
-                    if ( isLengthWithinMaxCount( prop, context.getTypeRegistry(), pValue, length ) == false )
-                        return false;
-                    if ( prop._bIsContainer == SW_TRUE )
-                    {
-                        const bool bNestedContainer = prop._nestedContainer != nullptr && prop._nestedContainer->_elementNested != nullptr;
-                        const bool bSequence        = prop._containerWrapper != nullptr && prop._containerWrapper->asSequence() != nullptr && bNestedContainer == false;
-                        if ( bSequence == false )
-                            continue;
-                        const TypeInfo* pElement     = ValueSerializer::findNestedObjectType( prop._elementTypeName, prop.findElementBinding(), context );
-                        const bool      bNumberRange = pElement == nullptr && prop._metadata->hasAllowedRange();
-                        if ( pElement == nullptr && bNumberRange == false )
-                            continue;
-                        // 필드 경계는 원소가 아니라 이 프로퍼티를 가진 객체에서 읽는다(인스펙터와 같다).
-                        const PropertyAllowedRange       range          = bNumberRange ? prop._metadata->computeAllowedRange( pInstance ) : PropertyAllowedRange{};
-                        const ReflectBuiltinIndex        elementBuiltin = prop.resolveElementFacts( context.getTypeRegistry() )._builtinIndex; // 칸마다 한 번
-                        const ISequenceContainerWrapper* pSequence      = prop._containerWrapper->asSequence();
-                        const size_t                     elementCount   = pSequence->getSize( pValue );
-                        for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
-                        {
-                            // 구조체 원소의 값 주소는 그 원소 타입의 객체 주소다.
-                            const void* const pElementValue = pSequence->getElementConst( pValue, elementIndex );
-                            const bool        bWithin       = pElement != nullptr ? isEveryValueWithinRange( *pElement, ObjectAddress{ pElementValue } )
-                                                                                  : isValueWithinRange( prop, elementBuiltin, ValueAddress{ pElementValue }, range );
-                            if ( bWithin == false )
-                                return false;
-                        }
-                        continue;
-                    }
-                    // 범위로 읽는 칸은 범위를 선언했을 때만 본다. 그 밖의 칸만 중첩 구조체인지 찾는다(숫자 칸마다 타입 조회를 하지 않는다).
-                    const ReflectBuiltinIndex builtinIndex = prop.resolveValueFacts( context.getTypeRegistry() )._builtinIndex;
-                    if ( prop.getRangeComponentCount( builtinIndex ) != 0 )
-                    {
-                        if ( prop._metadata->hasAllowedRange() && isValueWithinRange( prop, builtinIndex, ValueAddress{ pValue }, prop._metadata->computeAllowedRange( pInstance ) ) == false )
-                            return false;
-                        continue;
-                    }
-                    const TypeInfo* pNested = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
-                    if ( pNested != nullptr && isEveryValueWithinRange( *pNested, ObjectAddress{ pValue } ) == false )
+                    if ( validatePropertyRange<kCollect>( prop, pInstance, prefix, pOutListError, pListRestored ) == false )
                         return false;
                 }
                 return true;
+            }
+
+            /** @brief 값 하나를 범위와 견줍니다. 모으는 길은 위반 글을 더하고 true, 빠른 길은 위반이면 false 입니다. */
+            template <bool kCollect>
+            static bool validateValueRange( const string& path, const PropertyInfo& prop, const ReflectBuiltinIndex builtinIndex, const ValueAddress value, const PropertyAllowedRange& range,
+                                            vector<string>* pOutListError )
+            {
+                if constexpr ( kCollect )
+                {
+                    appendRangeError( path, prop, builtinIndex, value, range, *pOutListError );
+                    return true;
+                }
+                else
+                {
+                    (void)path;
+                    (void)pOutListError;
+                    return isValueWithinRange( prop, builtinIndex, value, range );
+                }
             }
         };
     } // namespace
@@ -201,78 +258,23 @@ namespace sw
         }
     }
 
+    const TypeInfo* PropertyConstraints::findWrittenType( string_view typeName )
+    {
+        // 인턴되지 않은 이름은 등록된 형식이 아니다 — 원문 글로 새 이름을 만들지 않는다.
+        const hashed_string type = typeName.empty() ? hashed_string{} : hashed_string::findInterned( typeName );
+        return type.empty() ? nullptr : engine::getSubsystem<TypeRegistry>().findType( type );
+    }
+
     void PropertyConstraints::collectRangeErrors( const TypeInfo& typeInfo, const ObjectAddress instance, const string& prefix, vector<string>& outListError,
                                                   const vector<RestoredPropertyValue>* pListRestored )
     {
-        for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
-        {
-            collectPropertyRangeErrors( prop, instance, prefix, outListError, pListRestored );
-        }
+        (void)PropertyConstraintsInternal::validateTypeRanges<true>( typeInfo, instance.get(), prefix, &outListError, pListRestored );
     }
 
     void PropertyConstraints::collectPropertyRangeErrors( const PropertyInfo& prop, const ObjectAddress instance, const string& prefix, vector<string>& outListError,
                                                           const vector<RestoredPropertyValue>* pListRestored )
     {
-        using Internal                  = PropertyConstraintsInternal;
-        const void* const pInstance     = instance.get();
-        const bool        bSkipProperty = prop._bIsBitField == SW_TRUE || prop.hasValueAccessor();
-        if ( bSkipProperty )
-            return;
-        const SerializeContext&                  context = SerializeContext::getDefault( SerializePurpose::Authoring );
-        StringBuilder<constant::buffer::kMax256> pathBuilder;
-        if ( prefix.empty() == false )
-            pathBuilder.appendFormat( "%#.", prefix );
-        pathBuilder.append( prop._name.c_str() );
-        const string      path   = string( pathBuilder.view() );
-        const void* const pValue = prop.getRawPointer( pInstance );
-        // 소프트 읽기가 읽기 전 값으로 되돌린 칸은 파일 값이 아니다 — orphan 이 이미 알렸다.
-        if ( pListRestored != nullptr && VectorUtil::contains( *pListRestored, RestoredPropertyValue{ pValue, &prop } ) )
-            return;
-        size_t length = 0;
-        if ( Internal::isLengthWithinMaxCount( prop, context.getTypeRegistry(), pValue, length ) == false )
-        {
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "%# has %# entries, more than MaxCount %#", path, length, prop._metadata->_maxCount );
-            outListError.push_back( string( textBuilder.view() ) );
-        }
-        if ( prop._bIsContainer == SW_TRUE )
-        {
-            // 시퀀스 원소만 본다. 맵과 중첩 컨테이너는 원소 경로를 하나로 정할 수 없어 보지 않는다.
-            const bool bNestedContainer = prop._nestedContainer != nullptr && prop._nestedContainer->_elementNested != nullptr;
-            const bool bSequence        = prop._containerWrapper != nullptr && prop._containerWrapper->asSequence() != nullptr && bNestedContainer == false;
-            if ( bSequence == false )
-                return;
-            const ISequenceContainerWrapper* pSequence      = prop._containerWrapper->asSequence();
-            const TypeInfo*                  pElement       = ValueSerializer::findNestedObjectType( prop._elementTypeName, prop.findElementBinding(), context );
-            const ReflectBuiltinIndex        elementBuiltin = prop.resolveElementFacts( context.getTypeRegistry() )._builtinIndex;
-            const size_t                     elementCount   = pSequence->getSize( pValue );
-            // 필드 경계는 원소가 아니라 이 프로퍼티를 가진 객체에서 읽는다(인스펙터와 같다).
-            const PropertyAllowedRange range = prop._metadata->hasAllowedRange() ? prop._metadata->computeAllowedRange( pInstance ) : PropertyAllowedRange{};
-            for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
-            {
-                StringBuilder<constant::buffer::kMax256> elementPathBuilder;
-                elementPathBuilder.appendFormat( "%#[%#]", path, elementIndex );
-                const string      elementPath{ elementPathBuilder.view() };
-                const void* const pElementValue = pSequence->getElementConst( pValue, elementIndex );
-                // 구조체 원소의 값 주소는 그 원소 타입의 객체 주소다.
-                if ( pElement != nullptr )
-                    collectRangeErrors( *pElement, ObjectAddress{ pElementValue }, elementPath, outListError, pListRestored );
-                else
-                    Internal::appendRangeError( elementPath, prop, elementBuiltin, ValueAddress{ pElementValue }, range, outListError );
-            }
-            return;
-        }
-        const TypeInfo* pNested = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
-        if ( pNested != nullptr )
-        {
-            collectRangeErrors( *pNested, ObjectAddress{ pValue }, path, outListError, pListRestored );
-            return;
-        }
-        if ( prop._metadata->hasAllowedRange() )
-        {
-            Internal::appendRangeError( path, prop, prop.resolveValueFacts( context.getTypeRegistry() )._builtinIndex, ValueAddress{ pValue }, prop._metadata->computeAllowedRange( pInstance ),
-                                        outListError );
-        }
+        (void)PropertyConstraintsInternal::validatePropertyRange<true>( prop, instance.get(), prefix, &outListError, pListRestored );
     }
 
     bool PropertyConstraints::isWithinDeclaredRanges( const TypeInfo& typeInfo, const ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored )
@@ -291,7 +293,7 @@ namespace sw
 
     bool PropertyConstraints::isEveryValueWithinDeclaredRange( const TypeInfo& typeInfo, const ObjectAddress instance )
     {
-        return PropertyConstraintsInternal::isEveryValueWithinRange( typeInfo, instance );
+        return PropertyConstraintsInternal::validateTypeRanges<false>( typeInfo, instance.get(), string(), nullptr, nullptr );
     }
 
     namespace
@@ -320,7 +322,7 @@ namespace sw
 
     bool PropertyConstraints::isWithinDeclaredRanges( const TypeInfo& typeInfo, const ObjectAddress instance )
     {
-        if ( PropertyConstraintsInternal::isEveryValueWithinRange( typeInfo, instance ) )
+        if ( PropertyConstraintsInternal::validateTypeRanges<false>( typeInfo, instance.get(), string(), nullptr, nullptr ) )
             return true;
         vector<string> listRangeError;
         collectRangeErrors( typeInfo, instance, string(), listRangeError );

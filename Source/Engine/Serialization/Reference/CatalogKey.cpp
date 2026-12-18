@@ -10,11 +10,8 @@ namespace sw
 {
     void CatalogKeyBase::assignText( string_view text )
     {
-        string_view id      = StringUtil::trim( text );
-        const bool  bQuoted = id.size() >= 2 && id.front() == '"' && id.back() == '"';
-        if ( bQuoted )
-            id = id.substr( 1, id.size() - 2 );
-        _key = id.empty() ? hashed_string{} : hashed_string( id.data(), static_cast<uint32>( id.size() ) );
+        const string_view id = StringUtil::trimQuotes( StringUtil::trim( text ) );
+        _key                 = id.empty() ? hashed_string{} : hashed_string( id.data(), static_cast<uint32>( id.size() ) );
     }
 
     void CatalogKeyBase::registerSerializeHandler( SerializeContext& context )

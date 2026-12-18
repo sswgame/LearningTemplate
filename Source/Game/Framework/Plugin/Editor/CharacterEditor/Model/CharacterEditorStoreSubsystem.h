@@ -28,7 +28,7 @@ namespace sw::editor
     class CharacterEditorStoreSubsystem final : public EditorSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "CharacterEditorStoreSubsystem";
+        SW_SUBSYSTEM_NAME( "CharacterEditorStoreSubsystem" );
         /** @brief 저장소 자리 - 활성 게임의 사용자 데이터 폴더 아래 상대 경로입니다. */
         static constexpr const utf8* kFolder = "editor";
         /** @brief 사용자 외형 프리셋 목록(`UserAppearancePresetStore` 본문) 슬롯입니다. */
@@ -37,9 +37,8 @@ namespace sw::editor
         /** @brief 파일 백엔드를 엽니다. 열지 못하면 오류를 남기고 실패한다(프리셋 줄이 상태 줄로 알린다). */
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 남은 쓰기를 끝까지 마치고 닫습니다. */
-        void        shutdownSubsystem() override;
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
-        void        resetToFreshEditor() override {} // 디스크 칸으로 가는 통로라 단계 상태가 없다
+        void shutdownSubsystem() override;
+        void resetToFreshEditor() override {} // 디스크 칸으로 가는 통로라 단계 상태가 없다
 
         LocalStoreChannel& getChannel() { return _channel; }
 

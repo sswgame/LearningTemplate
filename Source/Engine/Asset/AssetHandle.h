@@ -194,35 +194,20 @@ namespace sw
         /** @brief 요청을 가졌으면 true 입니다. */
         bool isValid() const { return _pOperation != nullptr; }
         /** @brief 상태입니다. 요청이 있어야 합니다. */
-        AsyncLoadState getState() const
-        {
-            if ( _pOperation == nullptr )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return _pOperation->getState();
-        }
+        AsyncLoadState getState() const { return requireOperation().getState(); }
         /** @brief 쓸 수 있으면 true 입니다(요청이 없으면 false). */
-        bool isReady() const { return _pOperation != nullptr && _pOperation->getState() == AsyncLoadState::Ready; }
+        bool isReady() const { return isInState( AsyncLoadState::Ready ); }
         /** @brief 아직 읽는 중이면 true 입니다(요청이 없으면 false). */
-        bool isLoading() const { return _pOperation != nullptr && _pOperation->getState() == AsyncLoadState::Pending; }
+        bool isLoading() const { return isInState( AsyncLoadState::Pending ); }
         /** @brief 실패했으면 true 입니다(요청이 없으면 false). */
-        bool hasFailed() const { return _pOperation != nullptr && _pOperation->getState() == AsyncLoadState::Failed; }
+        bool hasFailed() const { return isInState( AsyncLoadState::Failed ); }
 
         /** @brief `Ready` 일 때만 에셋을, 아니면 nullptr 를 돌려줍니다. 기다리지 않습니다. */
         [[nodiscard]] shared_ptr<AssetType> get() const { return isReady() ? _pOperation->getAsset() : shared_ptr<AssetType>{}; }
         /** @brief 실패 이유입니다. 요청이 있어야 합니다. */
-        const string& getError() const
-        {
-            if ( _pOperation == nullptr )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return _pOperation->getError();
-        }
+        const string& getError() const { return requireOperation().getError(); }
         /** @brief 요청 경로입니다. 요청이 있어야 합니다. */
-        const string& getPath() const
-        {
-            if ( _pOperation == nullptr )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return _pOperation->getPath();
-        }
+        const string& getPath() const { return requireOperation().getPath(); }
 
         /**
          * @brief `Ready` 나 `Failed` 가 될 때까지 기다리고 에셋을 돌려줍니다(실패하면 nullptr). 요청이 있어야 합니다.
@@ -230,9 +215,7 @@ namespace sw
          */
         [[nodiscard]] shared_ptr<AssetType> wait() const
         {
-            if ( _pOperation == nullptr )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            _pOperation->wait();
+            requireOperation().wait();
             return get();
         }
 
@@ -241,6 +224,17 @@ namespace sw
 
         /** @brief 요청을 놓습니다. */
         void reset() { _pOperation.reset(); }
+
+    private:
+        /** @brief 요청이 있어야 하는 접근의 로드 작업입니다. 없으면 계약 위반으로 멈춥니다. */
+        TOperation& requireOperation() const
+        {
+            if ( _pOperation == nullptr )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_pOperation;
+        }
+        /** @brief 요청이 있고 상태가 @p state 이면 true 입니다. */
+        bool isInState( AsyncLoadState state ) const { return _pOperation != nullptr && _pOperation->getState() == state; }
 
     private:
         shared_ptr<TOperation> _pOperation{};
@@ -275,10 +269,8 @@ namespace sw
         [[nodiscard]] bool isReady() const;
         /** @brief 하나라도 `Failed` 이면 true 입니다. */
         [[nodiscard]] bool hasFailed() const;
-        /** @brief 아직 `Loading` 인 수입니다(로딩 화면의 진행). */
-        [[nodiscard]] size_t countLoading() const;
-        /** @brief `Ready` 인 수입니다. */
-        [[nodiscard]] size_t countReady() const;
+        /** @brief 상태가 @p state 인 수입니다(로딩 화면의 진행은 `Pending` · `Ready`). */
+        [[nodiscard]] size_t countState( AsyncLoadState state ) const;
         /** @brief 넣은 핸들 수입니다. */
         size_t getCount() const { return _listOperation.size(); }
         /** @brief 실패한 로드의 "종류 경로: 이유" 를 @p outListError 에 덧붙입니다. */

@@ -25,7 +25,7 @@ namespace sw
         , _settings{}
         , _listGroup{}
         , _uniqueActiveLayer{}
-        , _mapObjectGroup{}
+        , _objectGroups{}
         , _layerTags{}
         , _activeSerial{ 0 }
         , _bDirty{ SW_FALSE }
@@ -39,7 +39,7 @@ namespace sw
         scene.recordHeldFileIDs( listLayeredNode ); // 켜지 않은 레이어의 씬 오브젝트는 오브젝트가 없다
         _listGroup.clear();
         _uniqueActiveLayer.clear();
-        _mapObjectGroup.clear();
+        _objectGroups.clear();
         for ( const SceneDataLayerDef& layer : settings._listDataLayer )
         {
             if ( bActivateAll || layer._bInitiallyActive )
@@ -103,7 +103,7 @@ namespace sw
             return;
         _listGroup.clear();
         _uniqueActiveLayer.clear();
-        _mapObjectGroup.clear();
+        _objectGroups.clear();
         _pScene = nullptr;
         _bDirty = SW_FALSE;
         publishActiveLayers();
@@ -119,7 +119,7 @@ namespace sw
             group._bBuilt  = SW_FALSE;
             group._bFailed = SW_FALSE;
         }
-        _mapObjectGroup.clear();
+        _objectGroups.clear();
         _bDirty = _pScene != nullptr ? SW_TRUE : SW_FALSE;
     }
 
@@ -190,41 +190,31 @@ namespace sw
 
     void SceneDataLayerSubsystem::rebuildObjectGroupMap()
     {
-        _mapObjectGroup.clear();
+        _objectGroups.clear();
         for ( uint32 groupIndex = 0; groupIndex < static_cast<uint32>( _listGroup.size() ); ++groupIndex )
         {
             for ( const uint64 objectID : _listGroup[groupIndex]._listObjectID )
             {
-                _mapObjectGroup[objectID] = groupIndex;
+                _objectGroups.set( objectID, groupIndex );
             }
         }
     }
 
     bool SceneDataLayerSubsystem::isListedObject( const uint64 objectID ) const
     {
-        return _mapObjectGroup.find( objectID ) != _mapObjectGroup.end();
+        return _objectGroups.contains( objectID );
     }
 
     void SceneDataLayerSubsystem::releaseObject( const uint64 objectID )
     {
-        const auto groupIt = _mapObjectGroup.find( objectID );
-        if ( groupIt == _mapObjectGroup.end() )
-            return;
-        (void)VectorUtil::removeValue( _listGroup[groupIt->second]._listObjectID, objectID );
-        _mapObjectGroup.erase( groupIt );
+        const optional<uint32> groupIndex = _objectGroups.take( objectID );
+        if ( groupIndex.has_value() )
+            (void)VectorUtil::removeValue( _listGroup[*groupIndex]._listObjectID, objectID );
     }
 
     bool SceneDataLayerSubsystem::isGroupObject( const uint64 objectID ) const
     {
-        if ( _pScene == nullptr || _mapObjectGroup.empty() )
-            return false;
-        // 묶음 씬 오브젝트에 붙은 자식(중첩 프리팹 부품)은 묶음이 다시 지을 때 함께 선다. 부모가 지워져도 남는 것(탑승자)은 조상의 몫이 아니다.
-        for ( const GameObject* pObject = _pScene->getObjectManager()->findGameObjectByID( objectID ); pObject != nullptr; pObject = pObject->isKeptWhenParentDestroyed() ? nullptr : pObject->getParent() )
-        {
-            if ( _mapObjectGroup.find( pObject->getObjectID() ) != _mapObjectGroup.end() )
-                return true;
-        }
-        return false;
+        return _pScene != nullptr && _objectGroups.findInChain( _pScene->getObjectManager()->findGameObjectByID( objectID ) ) != nullptr;
     }
 
     void SceneDataLayerSubsystem::SavedGroup::serializeState( StateIO& io )
@@ -240,13 +230,6 @@ namespace sw
         io.list( _listGroup, sizeof( uint32 ) * 2 + sizeof( uint8 ), [&io]( SavedGroup& group )
         { io.value( group ); } );
         io.end();
-    }
-
-    void SceneDataLayerSubsystem::writeSaveState( vector<uint8>& outBytes ) const
-    {
-        SaveState state;
-        captureSaveState( state );
-        StateIO::writeBytes( state, outBytes );
     }
 
     void SceneDataLayerSubsystem::captureSaveState( SaveState& outState ) const
@@ -340,7 +323,7 @@ namespace sw
             group._bStateHeld = SW_TRUE;
             for ( const uint64 objectID : group._listObjectID )
             {
-                _mapObjectGroup.erase( objectID );
+                _objectGroups.erase( objectID );
             }
             _pScene->unloadCell( group._listObjectID );
             group._listObjectID.clear();
@@ -357,7 +340,7 @@ namespace sw
                 group._bBuilt = SW_TRUE;
                 for ( const uint64 objectID : group._listObjectID )
                 {
-                    _mapObjectGroup[objectID] = static_cast<uint32>( &group - _listGroup.data() );
+                    _objectGroups.set( objectID, static_cast<uint32>( &group - _listGroup.data() ) );
                 }
                 continue;
             }

@@ -81,7 +81,7 @@ namespace sw
     void SocketKindTable::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
         reader.reportUnexpectedAttributes( root );
-        for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             if ( child.isNamed( "Kind" ) == false )
             {
@@ -170,7 +170,7 @@ namespace sw
                 DataInheritance::reportBaseNotFound( _baseID, absPath.str() );
                 return false;
             }
-            const bool bSchemaListed = DataCatalogInheritance::loadSchema( "SocketSet", schema, bListed ) && bListed;
+            const bool bSchemaListed = DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "SocketSet", schema, bListed ) && bListed;
             if ( bSchemaListed == false || DataCatalogInheritance::makeFileDelta( fullText, parent.saveToString(), schema, _baseID, text ) == false )
             {
                 SW_LOG_ERROR_ID( "SocketSet.DeltaNotMade", "Socket set '%#': the difference from base '%#' could not be made (rule <SocketSet> in %#)", absPath.str(), _baseID, DataCatalogInheritance::kTableAssetID );
@@ -198,7 +198,7 @@ namespace sw
     void SocketSet::readRoot( const XMLNode& root, const SocketKindTable& kinds, CharacterDataReader& reader )
     {
         reader.reportUnexpectedAttributes( root );
-        for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             if ( child.isNamed( "Socket" ) )
                 readSocket( child, kinds, reader );
@@ -282,32 +282,32 @@ namespace sw
         for ( const VirtualBoneDef& virtualBone : _listVirtualBone )
         {
             XMLNode node = root.appendChild( "VirtualBone" );
-            node.appendAttribute( "name", virtualBone._name.view() );
-            node.appendAttribute( "from", virtualBone._from.view() );
-            node.appendAttribute( "to", virtualBone._to.view() );
-            node.appendAttribute( "weight", CharacterDataReader::formatFloat( virtualBone._weight ).c_str() );
+            node.setAttribute( "name", virtualBone._name.view() );
+            node.setAttribute( "from", virtualBone._from.view() );
+            node.setAttribute( "to", virtualBone._to.view() );
+            node.setAttribute( "weight", CharacterDataReader::formatFloat( virtualBone._weight ).c_str() );
         }
         for ( const SocketDef& socket : _listSocket )
         {
             XMLNode node = root.appendChild( "Socket" );
-            node.appendAttribute( "name", socket._name.view() );
+            node.setAttribute( "name", socket._name.view() );
             const uint16 mask = socket._fieldMask;
             if ( ( mask & SocketFieldBit::kParent ) != 0 && socket._parent.empty() == false )
-                node.appendAttribute( "parent", socket._parent.view() );
+                node.setAttribute( "parent", socket._parent.view() );
             if ( ( mask & SocketFieldBit::kKind ) != 0 && socket._kind.empty() == false )
-                node.appendAttribute( "kind", socket._kind.view() );
+                node.setAttribute( "kind", socket._kind.view() );
             if ( ( mask & SocketFieldBit::kTranslation ) != 0 )
-                node.appendAttribute( "translation", CharacterDataReader::formatFloat3( socket._translation ).c_str() );
+                node.setAttribute( "translation", CharacterDataReader::formatFloat3( socket._translation ).c_str() );
             if ( ( mask & SocketFieldBit::kRotation ) != 0 )
-                node.appendAttribute( "rotation", CharacterDataReader::formatRotation( socket._rotation ).c_str() );
+                node.setAttribute( "rotation", CharacterDataReader::formatRotation( socket._rotation ).c_str() );
             if ( ( mask & SocketFieldBit::kScale ) != 0 )
-                node.appendAttribute( "scale", CharacterDataReader::formatFloat3( socket._scale ).c_str() );
+                node.setAttribute( "scale", CharacterDataReader::formatFloat3( socket._scale ).c_str() );
             if ( ( mask & SocketFieldBit::kPreview ) != 0 && socket._previewMesh.empty() == false )
-                node.appendAttribute( "preview", socket._previewMesh.c_str() );
+                node.setAttribute( "preview", socket._previewMesh.c_str() );
             if ( ( mask & SocketFieldBit::kFallback ) != 0 && socket._listFallback.empty() == false )
-                node.appendAttribute( "fallback", CharacterDataReader::formatNameList( socket._listFallback ).c_str() );
+                node.setAttribute( "fallback", CharacterDataReader::formatNameList( socket._listFallback ).c_str() );
             if ( ( mask & SocketFieldBit::kAnchor ) != 0 )
-                node.appendAttribute( "anchor", getEnumName( socket._anchor ) );
+                node.setAttribute( "anchor", getEnumName( socket._anchor ) );
         }
         return document.saveToString();
     }

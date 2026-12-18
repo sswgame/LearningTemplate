@@ -53,7 +53,7 @@ namespace sw
             template <typename TVisit>
             static void visitBlocks( const XMLNode& node, const TVisit& visit )
             {
-                for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
+                for ( const XMLNode child : node.children() )
                 {
                     if ( child.isNamed( "Block" ) )
                         visit( child );

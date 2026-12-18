@@ -42,14 +42,12 @@ namespace sw
     class FrameFogVolumeSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "FrameFogVolumeSubsystem";
+        SW_SUBSYSTEM_NAME( "FrameFogVolumeSubsystem" );
 
         FrameFogVolumeSubsystem()
             : _state{ static_cast<uint8>( FogVolumeState::NoFog ) }
         {
         }
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 든 상태입니다. */
         std::atomic<uint8>& getState() { return _state; }

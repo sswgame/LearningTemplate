@@ -103,7 +103,7 @@ namespace
 
 SW_TEST_CASE( MMOReplicatorParallelTest, MMOReplicatorSendsTheSameViewsOnWorkerThreads )
 {
-    // 키트는 엔진 서비스 표(EngineServices.h)를 include 하지 못한다 — 이 케이스만 쓰는 작업 스레드 셋을 둔다.
+    // 키트는 엔진 서비스 표(EngineSubsystems.h)를 include 하지 못한다 — 이 케이스만 쓰는 작업 스레드 셋을 둔다.
     TaskSubsystem taskManager;
     SW_REQUIRE_TRUE( taskManager.initialize( 3 ) );
     const vector<uint64> listSerial   = MMOReplicatorParallelTestInternal::runMMO( nullptr );

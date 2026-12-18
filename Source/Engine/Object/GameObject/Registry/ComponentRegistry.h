@@ -51,63 +51,18 @@ namespace sw
         {
             Component*      _pComponent{};
             ComponentHandle _handle;
+            uint64          _serial{ 0 }; ///< 칸 안의 등록 순번(목록에서 오름차순 — 뺄 자리를 이분 검색으로 찾는다)
         };
 
-        /** @brief 한 칸의 목록을 `T*` 로 보는 창입니다. 등록 · 해제가 일어나면 버립니다(그 사이에만 씁니다). */
-        template <typename T>
-        class View
+        /**
+         * @brief 한 칸의 목록을 `T*` 로 보는 창입니다. 등록 · 해제가 일어나면 버립니다(그 사이에만 씁니다).
+         * @details @p bPort 면 칸에 든 컴포넌트마다 인터페이스 표에서 포트를 찾아 낸다(`findPort` — 인터페이스 칸), 아니면 컴포넌트 자신이다(형식 칸).
+         */
+        template <typename T, bool bPort>
+        class EntryView
         {
         public:
             /** @brief 항목을 `T*` 로 내는 반복자입니다. */
-            class Iterator
-            {
-            public:
-                explicit Iterator( const Entry* pEntry )
-                    : _pEntry{ pEntry } {}
-                T*        operator*() const { return static_cast<T*>( _pEntry->_pComponent ); }
-                Iterator& operator++()
-                {
-                    ++_pEntry;
-                    return *this;
-                }
-                bool operator==( const Iterator& other ) const { return _pEntry == other._pEntry; }
-                bool operator!=( const Iterator& other ) const { return _pEntry != other._pEntry; }
-
-            private:
-                const Entry* _pEntry;
-            };
-
-            explicit View( const vector<Entry>& listEntry )
-                : _pListEntry{ &listEntry } {}
-
-            Iterator begin() const { return Iterator( _pListEntry->data() ); }
-            Iterator end() const { return Iterator( _pListEntry->data() + _pListEntry->size() ); }
-            size_t   size() const { return _pListEntry->size(); }
-            bool     empty() const { return _pListEntry->empty(); }
-            /** @brief 등록 순서로 @p index 번째입니다. */
-            T* operator[]( size_t index ) const { return static_cast<T*>( ( *_pListEntry )[index]._pComponent ); }
-            /** @brief 등록 순서로 @p index 번째의 핸들입니다. */
-            ComponentHandle getHandle( size_t index ) const { return ( *_pListEntry )[index]._handle; }
-
-        private:
-            const vector<Entry>* _pListEntry;
-        };
-
-        ComponentRegistry();
-        ~ComponentRegistry();
-
-        ComponentRegistry( const ComponentRegistry& )            = delete;
-        ComponentRegistry& operator=( const ComponentRegistry& ) = delete;
-
-        /**
-         * @brief 한 인터페이스 칸의 목록을 `I*`(각 컴포넌트의 포트)로 보는 창입니다. 등록 · 해제가 일어나면 버립니다.
-         * @details 칸에는 컴포넌트가 들고, 항목마다 그 컴포넌트의 인터페이스 표에서 포트를 찾는다(`Component::findInterfacePort`).
-         */
-        template <typename I>
-        class InterfaceView
-        {
-        public:
-            /** @brief 항목을 `I*` 로 내는 반복자입니다. */
             class Iterator
             {
             public:
@@ -116,7 +71,7 @@ namespace sw
                     , _pInterface{ pInterface }
                 {
                 }
-                I*        operator*() const { return static_cast<I*>( findPort( *_pEntry, _pInterface ) ); }
+                T*        operator*() const { return project( *_pEntry, _pInterface ); }
                 Iterator& operator++()
                 {
                     ++_pEntry;
@@ -130,7 +85,8 @@ namespace sw
                 const TypeInfo* _pInterface;
             };
 
-            InterfaceView( const vector<Entry>& listEntry, const TypeInfo* pInterface )
+            /** @brief @p pInterface 는 포트 창(`bPort`)의 인터페이스이고 형식 칸이면 nullptr 입니다. */
+            EntryView( const vector<Entry>& listEntry, const TypeInfo* pInterface )
                 : _pListEntry{ &listEntry }
                 , _pInterface{ pInterface }
             {
@@ -139,15 +95,37 @@ namespace sw
             Iterator end() const { return Iterator( _pListEntry->data() + _pListEntry->size(), _pInterface ); }
             size_t   size() const { return _pListEntry->size(); }
             bool     empty() const { return _pListEntry->empty(); }
-            /** @brief 등록 순서로 @p index 번째의 포트입니다. */
-            I* operator[]( size_t index ) const { return static_cast<I*>( findPort( ( *_pListEntry )[index], _pInterface ) ); }
-            /** @brief 등록 순서로 @p index 번째 항목의 컴포넌트입니다(로그 · 핸들용 — 계약은 `I*` 로 쓴다). */
+            /** @brief 등록 순서로 @p index 번째입니다. */
+            T* operator[]( size_t index ) const { return project( ( *_pListEntry )[index], _pInterface ); }
+            /** @brief 등록 순서로 @p index 번째의 핸들입니다. */
+            ComponentHandle getHandle( size_t index ) const { return ( *_pListEntry )[index]._handle; }
+            /** @brief 등록 순서로 @p index 번째 항목의 컴포넌트입니다(로그 · 핸들용 — 포트 창의 계약은 `T*` 로 쓴다). */
             const Component* getComponent( size_t index ) const { return ( *_pListEntry )[index]._pComponent; }
 
         private:
+            static T* project( const Entry& entry, const TypeInfo* pInterface )
+            {
+                if constexpr ( bPort )
+                    return static_cast<T*>( findPort( entry, pInterface ) );
+                else
+                    return static_cast<T*>( entry._pComponent );
+            }
+
             const vector<Entry>* _pListEntry;
             const TypeInfo*      _pInterface;
         };
+        /** @brief 형식 T 의 칸을 `T*` 로 보는 창입니다(`getAll`). */
+        template <typename T>
+        using View = EntryView<T, false>;
+        /** @brief 인터페이스 I 의 칸을 `I*`(각 컴포넌트의 포트)로 보는 창입니다(`getAllInterfaces`). */
+        template <typename I>
+        using InterfaceView = EntryView<I, true>;
+
+        ComponentRegistry();
+        ~ComponentRegistry();
+
+        ComponentRegistry( const ComponentRegistry& )            = delete;
+        ComponentRegistry& operator=( const ComponentRegistry& ) = delete;
 
         /**
          * @brief @p component 를 형식(조상 포함)이 표시한 목록(`SW_REGISTERED_COMPONENT`, 칸 `getRegistryChannel`)과 내보내는 인터페이스(`REFLECT_INTERFACE`) 칸(0)에 올립니다. `Component::dispatchRegister` 가 부른다.
@@ -171,7 +149,7 @@ namespace sw
         View<T> getAll( uint32 channel = 0 ) const
         {
             static_assert( HasRegistryList<T>::value, "T has no registry list - put SW_REGISTERED_COMPONENT( T ) in the component class body" );
-            return View<T>( findEntries( computeTypeKey( T::StaticType() ), channel ) );
+            return View<T>( findEntries( computeTypeKey( T::StaticType() ), channel ), nullptr );
         }
         /**
          * @brief 씬에 하나여야 하는 T(칸 @p channel) 가운데 @p isCounted 를 만족하는 것입니다. 없으면 nullptr 입니다.
@@ -218,7 +196,6 @@ namespace sw
         struct Bucket
         {
             vector<Entry>                           _listEntry{};            ///< 등록 순서
-            vector<uint64>                          _listSerial{};           ///< `_listEntry` 와 나란한 등록 순번(오름차순 — 뺄 자리를 이분 검색으로 찾는다)
             unordered_map<const Component*, uint64> _mapComponentToSerial{}; ///< 컴포넌트 → 등록 순번. 등록 여부를 목록을 훑지 않고 안다
             uint64                                  _nextSerial{ 0 };
         };

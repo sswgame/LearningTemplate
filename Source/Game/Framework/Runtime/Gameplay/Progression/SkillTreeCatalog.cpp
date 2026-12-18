@@ -77,7 +77,7 @@ namespace sw
         SkillTreeDef tree;
         tree._id        = head._id;
         bool bTreeValid = true; // 틀린 스킬이 하나라도 있으면 트리를 넣지 않는다(빠진 스킬은 영원히 배울 수 없는 칸이 된다)
-        for ( XMLNode node = treeNode.findChild( "Skill" ); node; node = node.findNextSibling( "Skill" ) )
+        for ( const XMLNode node : treeNode.children( "Skill" ) )
         {
             // 적지 않은 칸은 SkillDef 의 초기값이다. 깨진 값 · 범위 밖 값은 그 스킬을 넣지 않는 오류다(자르지 않는다).
             PropertyReadResult<SkillDef> skillRead = XMLFields::readProperties<SkillDef>( node, context );

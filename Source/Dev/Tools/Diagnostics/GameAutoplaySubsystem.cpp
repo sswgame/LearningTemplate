@@ -64,9 +64,8 @@ namespace sw
     class GameAutoplaySubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "GameAutoplaySubsystem";
+        SW_SUBSYSTEM_NAME( "GameAutoplaySubsystem" );
 
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
         IGameAutoplayQuery& getQuery() { return _query; }
 
     private:

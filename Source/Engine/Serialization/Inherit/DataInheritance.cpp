@@ -70,12 +70,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 이름이 같은 첫 자식 원소입니다. 부모가 무효이거나 없으면 무효 노드입니다. */
-            static XMLNode findChildElement( const XMLNode& parent, const utf8* pName )
-            {
-                return parent.isValid() ? parent.findChild( pName ) : XMLNode{};
-            }
-
             /** @brief 원소에 속성이나 자식이 있으면 true 입니다(차이가 있는가). */
             static bool hasContent( const XMLNode& node )
             {
@@ -159,7 +153,7 @@ namespace sw
             /** @brief @p parent 아래 이름이 @p pName 인 자식 원소를 모두 @p out 에 옮깁니다. */
             static void appendAllNamed( const XMLNode& parent, const utf8* pName, const XMLNode& out )
             {
-                for ( XMLNode element = parent.findChild( pName ); element.isValid(); element = element.findNextSibling( pName ) )
+                for ( const XMLNode element : parent.children( pName ) )
                 {
                     (void)out.appendClone( element );
                 }
@@ -169,7 +163,7 @@ namespace sw
             static string joinAllNamed( const XMLNode& parent, const utf8* pName )
             {
                 string text;
-                for ( XMLNode element = parent.findChild( pName ); element.isValid(); element = element.findNextSibling( pName ) )
+                for ( const XMLNode element : parent.children( pName ) )
                 {
                     text += element.toString();
                 }
@@ -194,11 +188,11 @@ namespace sw
                 if ( parent.isValid() )
                 {
                     vector<string> listReplacedName;
-                    for ( XMLNode element = parent.findChild(); element.isValid(); element = element.findNextSibling() )
+                    for ( const XMLNode element : parent.children() )
                     {
                         if ( element.isElement() == false || DataInheritance::isWhenElement( element ) )
                             continue;
-                        const XMLNode                childElement = findChildElement( child, element.getName() );
+                        const XMLNode                childElement = child.findChild( element.getName() );
                         const DataInheritanceSchema* pField       = schema.findField( element.getName() );
                         if ( childElement.isValid() == false )
                         {
@@ -222,10 +216,10 @@ namespace sw
                 }
                 if ( child.isValid() )
                 {
-                    for ( XMLNode element = child.findChild(); element.isValid(); element = element.findNextSibling() )
+                    for ( const XMLNode element : child.children() )
                     {
                         const bool bNotField = element.isElement() == false || DataInheritance::isWhenElement( element );
-                        if ( bNotField || findChildElement( parent, element.getName() ).isValid() )
+                        if ( bNotField || parent.findChild( element.getName() ).isValid() )
                             continue;
                         const DataInheritanceSchema* pField = schema.findField( element.getName() );
                         if ( pField == nullptr )
@@ -243,7 +237,7 @@ namespace sw
             {
                 if ( parent.isValid() == false )
                     return true;
-                for ( XMLNode element = parent.findChild(); element.isValid(); element = element.findNextSibling() )
+                for ( const XMLNode element : parent.children() )
                 {
                     if ( element.isElement() == false || DataInheritance::isWhenElement( element ) )
                         continue; // 조건 원소는 목록 원소가 아니다 — 목록 원소 자신에 얹는 차이다(`appendWhenElements`)
@@ -360,7 +354,7 @@ namespace sw
                     return false;
                 if ( child.isValid() )
                 {
-                    for ( XMLNode element = child.findChild(); element.isValid(); element = element.findNextSibling() )
+                    for ( const XMLNode element : child.children() )
                     {
                         const bool bEntry = element.isElement() && DataInheritance::isWhenElement( element ) == false;
                         if ( bEntry && applyChildEntry( element, schema, listEntry, sourceName ) == false )
@@ -382,7 +376,7 @@ namespace sw
                     {
                         if ( entry._parentNode.isValid() == false )
                         {
-                            for ( XMLNode element = entry._childNode.findChild(); element.isValid(); element = element.findNextSibling() )
+                            for ( const XMLNode element : entry._childNode.children() )
                             {
                                 (void)item.appendClone( element );
                             }
@@ -404,80 +398,6 @@ namespace sw
             {
                 mergeAttributes( parent, child, out );
                 return schema._keyAttribute.empty() ? mergeFieldElements( parent, child, schema, out, sourceName ) : mergeKeyedList( parent, child, schema, out, sourceName );
-            }
-
-            /**
-             * @brief @p text 를 합쳐 @p outText 에 씁니다. @p inoutChain 은 지나온 부모 id 입니다.
-             * @details 출처는 사슬의 위부터 얹는다 — 재귀에서 돌아오는 순서가 곧 그 순서다.
-             */
-            [[nodiscard]] static bool flattenChain( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, vector<string>& inoutChain, string& outText,
-                                                    DataInheritanceProvenance* pOutProvenance )
-            {
-                XMLDocument childDoc;
-                if ( childDoc.parse( text, sourceName ) == false )
-                {
-                    SW_LOG_ERROR_ID( "DataInheritance.NotXML", "'%#' could not be parsed: %#", sourceName, childDoc.getLastError() );
-                    return false;
-                }
-                const XMLNode childRoot = childDoc.getRoot();
-                if ( childRoot.isValid() == false )
-                {
-                    SW_LOG_ERROR_ID( "DataInheritance.NoRoot", "'%#' has no root element", sourceName );
-                    return false;
-                }
-                const string baseID = DataInheritance::resolveBaseText( childRoot.getAttributeText( DataInheritance::kBaseAttribute ) );
-                if ( baseID.empty() )
-                {
-                    outText = string{ text };
-                    if ( pOutProvenance != nullptr )
-                        pOutProvenance->applyLayer( childRoot, schema, sourceName );
-                    return true;
-                }
-                if ( VectorUtil::contains( inoutChain, baseID ) )
-                {
-                    DataInheritance::reportCycle( baseID, sourceName );
-                    return false;
-                }
-                const optional<uint32> maxDepth = source.findMaxDepth();
-                if ( maxDepth.has_value() == false )
-                {
-                    DataInheritance::reportNoDepthLimit( sourceName );
-                    return false;
-                }
-                if ( inoutChain.size() >= *maxDepth )
-                {
-                    DataInheritance::reportTooDeep( baseID, sourceName, *maxDepth );
-                    return false;
-                }
-                inoutChain.push_back( baseID );
-
-                string baseText;
-                if ( source.readText( baseID, baseText ) == false )
-                {
-                    DataInheritance::reportBaseNotFound( baseID, sourceName );
-                    return false;
-                }
-                string flatBaseText;
-                if ( flattenChain( baseText, baseID, schema, source, inoutChain, flatBaseText, pOutProvenance ) == false )
-                    return false;
-                XMLDocument baseDoc;
-                if ( baseDoc.parse( flatBaseText, baseID ) == false )
-                    return false;
-                const XMLNode baseRoot = baseDoc.getRoot( childRoot.getName() );
-                if ( baseRoot.isValid() == false )
-                {
-                    SW_LOG_ERROR_ID( "DataInheritance.BaseFormatDiffers", "'%#': base '%#' is not a <%#> document", sourceName, baseID, childRoot.getName() );
-                    return false;
-                }
-
-                XMLDocument   mergedDoc;
-                const XMLNode mergedRoot = mergedDoc.appendRoot( childRoot.getName() );
-                if ( mergeElement( baseRoot, childRoot, schema, mergedRoot, sourceName ) == false )
-                    return false;
-                outText = mergedDoc.saveToString();
-                if ( pOutProvenance != nullptr )
-                    pOutProvenance->applyLayer( childRoot, schema, sourceName );
-                return true;
             }
 
             /** @brief 저장이 @p attributeName 을 지우지 않는 칸이면 true 입니다. */
@@ -510,11 +430,11 @@ namespace sw
             [[nodiscard]] static bool writeFieldDelta( const XMLNode& full, const XMLNode& parent, const DataInheritanceSchema& schema, const XMLNode& out )
             {
                 vector<string> listComparedName;
-                for ( XMLNode element = full.findChild(); element.isValid(); element = element.findNextSibling() )
+                for ( const XMLNode element : full.children() )
                 {
                     if ( element.isElement() == false || DataInheritance::isWhenElement( element ) )
                         continue;
-                    const XMLNode                inherited = findChildElement( parent, element.getName() );
+                    const XMLNode                inherited = parent.findChild( element.getName() );
                     const DataInheritanceSchema* pField    = schema.findField( element.getName() );
                     if ( inherited.isValid() == false )
                     {
@@ -539,10 +459,10 @@ namespace sw
                     return false;
                 if ( parent.isValid() == false )
                     return true;
-                for ( XMLNode element = parent.findChild(); element.isValid(); element = element.findNextSibling() )
+                for ( const XMLNode element : parent.children() )
                 {
                     const bool bNotField = element.isElement() == false || DataInheritance::isWhenElement( element );
-                    if ( bNotField || findChildElement( full, element.getName() ).isValid() )
+                    if ( bNotField || full.findChild( element.getName() ).isValid() )
                         continue;
                     const DataInheritanceSchema* pField = schema.findField( element.getName() );
                     if ( pField != nullptr && pField->_keyAttribute.empty() == false )
@@ -622,7 +542,7 @@ namespace sw
                     if ( bNew || bReplaced )
                     {
                         mergeAttributes( XMLNode{}, fullEntry._parentNode, item );
-                        for ( XMLNode element = fullEntry._parentNode.findChild(); element.isValid(); element = element.findNextSibling() )
+                        for ( const XMLNode element : fullEntry._parentNode.children() )
                         {
                             if ( element.isElement() )
                                 (void)item.appendClone( element );
@@ -678,8 +598,7 @@ namespace sw
                     if ( prop._metadata->_bRequired == SW_TRUE && prop._metadata->_bInheritKey != SW_TRUE )
                         out._listKeptAttribute.emplace_back( prop._name.c_str() );
                     const bool      bContainer = prop._bIsContainer == SW_TRUE;
-                    const bool      bNested    = prop._nestedContainer != nullptr && prop._nestedContainer->_elementNested != nullptr;
-                    const bool      bSequence  = prop._containerWrapper != nullptr && prop._containerWrapper->asSequence() != nullptr && bNested == false;
+                    const bool      bSequence  = prop.findFlatSequence() != nullptr;
                     const TypeInfo* pFieldType = nullptr;
                     if ( bContainer == false )
                         pFieldType = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
@@ -772,6 +691,15 @@ namespace sw
         return list;
     }
 
+    DataInheritanceSchema DataInheritanceSchema::makeBehaviorTree()
+    {
+        DataInheritanceSchema schema = makeKeyedList( "BehaviorTree", "id" );
+        schema._bSelfNested          = SW_TRUE;
+        return schema;
+    }
+
+    SW_DATA_INHERITANCE_SCHEMA( BehaviorTree, &DataInheritanceSchema::makeBehaviorTree );
+
     const DataInheritanceSchema* DataInheritanceSchema::findField( string_view name ) const
     {
         for ( const DataInheritanceSchema& field : _listField )
@@ -788,92 +716,6 @@ namespace sw
         vector<const TypeInfo*> listStack;
         DataInheritanceSchemaBuilder::fill( typeInfo, schema, listStack );
         return schema;
-    }
-
-    const string* DataInheritanceProvenance::findOrigin( string_view fieldPath ) const
-    {
-        for ( const FieldOrigin& origin : _listOrigin )
-        {
-            if ( origin._fieldPath == fieldPath )
-                return &origin._assetID;
-        }
-        return nullptr;
-    }
-
-    void DataInheritanceProvenance::setOrigin( const string& fieldPath, string_view assetID )
-    {
-        for ( FieldOrigin& origin : _listOrigin )
-        {
-            if ( origin._fieldPath == fieldPath )
-            {
-                origin._assetID = string{ assetID };
-                return;
-            }
-        }
-        _listOrigin.push_back( FieldOrigin{ fieldPath, string{ assetID } } );
-    }
-
-    void DataInheritanceProvenance::eraseUnder( const string& fieldPath )
-    {
-        StringBuilder<constant::buffer::kMax256> nestedPrefixBuilder;
-        nestedPrefixBuilder.appendFormat( "%#.", fieldPath );
-        const string_view nestedPrefix = nestedPrefixBuilder.view();
-        (void)VectorUtil::removeIf( _listOrigin, [&]( const FieldOrigin& origin )
-        { return origin._fieldPath == fieldPath || StringUtil::startsWith( origin._fieldPath, nestedPrefix ); } );
-    }
-
-    void DataInheritanceProvenance::applyElement( const XMLNode& element, const DataInheritanceSchema& schema, const string& prefix, string_view assetID )
-    {
-        for ( XMLAttribute attribute = element.getFirstAttribute(); attribute; attribute = attribute.getNext() )
-        {
-            if ( DataInheritance::isMetaAttribute( attribute.getName() ) == false )
-            {
-                StringBuilder<constant::buffer::kMax256> attributePath;
-                attributePath.appendFormat( "%#%#", prefix, attribute.getName() );
-                setOrigin( string( attributePath.view() ), assetID );
-            }
-        }
-        for ( XMLNode child = element.findChild(); child.isValid(); child = child.findNextSibling() )
-        {
-            if ( child.isElement() == false || DataInheritance::isWhenElement( child ) )
-                continue; // 조건 원소는 칸이 아니다 — 어느 층이 그 칸을 적었는지는 펼친 뒤 조건 단계 앞의 값이다
-            const DataInheritanceSchema*             pField = schema.findField( child.getName() );
-            StringBuilder<constant::buffer::kMax256> pathBuilder;
-            pathBuilder.appendFormat( "%#%#", prefix, child.getName() );
-            const string path( pathBuilder.view() );
-            if ( pField == nullptr )
-            {
-                setOrigin( path, assetID );
-                continue;
-            }
-            if ( pField->_keyAttribute.empty() )
-            {
-                pathBuilder.append( '.' );
-                applyElement( child, *pField, string( pathBuilder.view() ), assetID );
-                continue;
-            }
-            for ( XMLNode item = child.findChild(); item.isValid(); item = item.findNextSibling() )
-            {
-                if ( item.isElement() == false || DataInheritance::isWhenElement( item ) )
-                    continue;
-                StringBuilder<constant::buffer::kMax256> itemPathBuilder;
-                itemPathBuilder.appendFormat( "%#[%#]", path, pField->findElementKey( item ).value_or( string{} ) ); // 열쇠 없는 원소는 펼치기가 이미 거절했다
-                const string_view op = item.getAttributeText( DataInheritance::kOpAttribute );
-                if ( op == DataInheritance::kOpRemove || op == DataInheritance::kOpReplace )
-                    eraseUnder( string( itemPathBuilder.view() ) );
-                if ( op != DataInheritance::kOpRemove )
-                {
-                    itemPathBuilder.append( '.' );
-                    applyElement( item, *pField, string( itemPathBuilder.view() ), assetID );
-                }
-            }
-        }
-    }
-
-    void DataInheritanceProvenance::applyLayer( const XMLNode& layerRoot, const DataInheritanceSchema& schema, string_view assetID )
-    {
-        if ( layerRoot.isValid() )
-            applyElement( layerRoot, schema, string{}, assetID );
     }
 
     bool DataInheritance::isWhenElement( const XMLNode& node )
@@ -937,22 +779,53 @@ namespace sw
         return baseText;
     }
 
-    bool DataInheritance::flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText, DataInheritanceProvenance* pOutProvenance )
+    bool DataInheritance::flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText )
     {
-        vector<string> listChain;
-        return DataInheritanceInternal::flattenChain( text, sourceName, schema, source, listChain, outText, pOutProvenance );
+        vector<DataInheritanceLayer> listLayer;
+        if ( collectChain( text, sourceName, source, listLayer ) == false )
+            return false;
+        // 사슬 검사(순환 · 깊이 · 없는 부모)는 `collectChain` 한 곳이다. 여기서는 맨 위 층부터 아래 층을 하나씩 얹는다.
+        string      flatText;
+        string_view flatID;
+        for ( const DataInheritanceLayer& layer : listLayer )
+        {
+            XMLDocument layerDoc;
+            if ( layerDoc.parse( layer._text, layer._id ) == false )
+            {
+                SW_LOG_ERROR_ID( "DataInheritance.NotXML", "'%#' could not be parsed: %#", layer._id, layerDoc.getLastError() );
+                return false;
+            }
+            const XMLNode layerRoot = layerDoc.getRoot();
+            if ( &layer == &listLayer.front() )
+            {
+                flatText = layer._text;
+                flatID   = layer._id;
+                continue;
+            }
+            XMLDocument baseDoc;
+            if ( baseDoc.parse( flatText, flatID ) == false )
+                return false;
+            const XMLNode baseRoot = baseDoc.getRoot( layerRoot.getName() );
+            if ( baseRoot.isValid() == false )
+            {
+                SW_LOG_ERROR_ID( "DataInheritance.BaseFormatDiffers", "'%#': base '%#' is not a <%#> document", layer._id, flatID, layerRoot.getName() );
+                return false;
+            }
+            XMLDocument   mergedDoc;
+            const XMLNode mergedRoot = mergedDoc.appendRoot( layerRoot.getName() );
+            if ( DataInheritanceInternal::mergeElement( baseRoot, layerRoot, schema, mergedRoot, layer._id ) == false )
+                return false;
+            flatText = mergedDoc.saveToString();
+            flatID   = layer._id;
+        }
+        outText = std::move( flatText );
+        return true;
     }
 
     bool DataInheritance::collectChain( string_view text, string_view sourceName, DataInheritanceSource& source, vector<DataInheritanceLayer>& outListLayer )
     {
         outListLayer.clear();
         outListLayer.push_back( DataInheritanceLayer{ string{ sourceName }, string{ text } } );
-        const optional<uint32> maxDepth = source.findMaxDepth();
-        if ( maxDepth.has_value() == false )
-        {
-            reportNoDepthLimit( sourceName );
-            return false;
-        }
         vector<string> listChain;
         while ( true )
         {
@@ -960,6 +833,13 @@ namespace sw
             const string childID = outListLayer.back()._id;
             if ( baseID.empty() )
                 break;
+            // 깊이 상한은 부모가 있을 때만 쓴다 — 부모 없는 문서(거의 전부)는 상한 없이도 읽힌다.
+            const optional<uint32> maxDepth = source.findMaxDepth();
+            if ( maxDepth.has_value() == false )
+            {
+                reportNoDepthLimit( sourceName );
+                return false;
+            }
             if ( VectorUtil::contains( listChain, baseID ) )
             {
                 reportCycle( baseID, childID );
@@ -1010,32 +890,6 @@ namespace sw
         if ( bWritten == false )
             return false;
         outText = deltaDoc.saveToString();
-        return true;
-    }
-
-    bool DataInheritance::collectChildren( const AbsolutePath& contentRoot, string_view baseID, const vector<string>& listExtension, vector<string>& outListChildID )
-    {
-        outListChildID.clear();
-        const string normalizedBase = PathText::normalizePath( baseID ).str();
-        for ( const string& extension : listExtension )
-        {
-            vector<AbsolutePath> listFile;
-            if ( AssetPaths::collectContentFiles( contentRoot, extension, listFile ) == false )
-                return false;
-            for ( const AbsolutePath& filePath : listFile )
-            {
-                string text;
-                if ( AssetIO::readTextFile( filePath, text ) == false )
-                    return false;
-                const string basePath = findBasePath( text );
-                if ( basePath.empty() || PathText::normalizePath( basePath ).str() != normalizedBase )
-                    continue;
-                string childID = AssetPaths::normalizeAssetID( AssetPaths::toContentAssetID( contentRoot, filePath.str() ) );
-                if ( childID.empty() == false )
-                    outListChildID.push_back( std::move( childID ) );
-            }
-        }
-        VectorUtil::sort( outListChildID );
         return true;
     }
 

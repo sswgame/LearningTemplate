@@ -88,15 +88,7 @@ namespace sw
         // 읽은 값은 호스트 자리(`getHostEngineConfig` · `getHostGameConfig`)에 담긴다 - 서비스 표가 그 주소를 이미 쥐고 있다.
         // 정적 구성(배포 · 웹 · Android 개발 — 기기에 프로젝트 폴더가 없다)은 디스크의 `Config/` 를 보지 않고 베이크한 JSON(엔진 설정 · 베이크한 게임의 프리셋)만 읽는다.
         // 그래서 배포 실행이 읽는 엔진 쪽 설정은 모두 엔진 설정의 섹션이다(가림 판정 · 자동 렌더 배율 · 송신 조절 · 메모리 예산). 따로 읽는 파일(`readConfig`)은 개발 도구 몫이다.
-        if constexpr ( build::kStaticModules )
-        {
-            EngineConfig probe;
-            if ( JSONSerializer::deserialize( &probe, *EngineConfig::StaticType(), shipping_host::kEngineConfigJSON ).isRead() == false )
-            {
-                SW_LOG_ERROR_ID( "ConfigSubsystem.GeneratedEngineConfigJSONDoes", "The generated EngineConfig JSON does not deserialize - a reflection registrar was dropped at link time" );
-                return SubsystemInitResult::Failed;
-            }
-        }
+        // 구운 글이 역직렬화되지 않으면(정적 링크에서 리플렉션 등록기가 빠졌다) 아래 엄격 읽기가 키 이름과 함께 실패로 드러낸다.
         // 플랫폼 덮어쓰기 층(`PlatformConfigOverride` — 언리얼 플랫폼 ini 자리)이 엔진 설정 위에 선다. 디스크 구성은 이 플랫폼의 파일(없어도 된다), 정적 구성은 구운 글.
         // 그 위에 고른 품질 단계(`RenderQualityOverride`, `gv_renderQuality`)가 선다 — 디스크 구성은 단계 표 파일, 정적 구성은 구운 표.
         const string       qualityTier  = gv_renderQuality.get();
@@ -203,18 +195,13 @@ namespace sw
     ReadResult ConfigSubsystem::readSourceText( const ConfigSource& source, string& outJSON, string& outLabel )
     {
         if ( source.isBaked() == false )
-        {
-            const AbsolutePath resolvedPath         = resolveConfigPath( source.getPath() );
-            const AbsolutePath resolvedOverridePath = source.getOverridePath().empty() ? AbsolutePath{} : resolveConfigPath( source.getOverridePath() );
-            const AbsolutePath resolvedQualityPath  = resolveQualityPath( source.getQualityTiers(), source.getQualityTier() );
-            return readLayeredFile( resolvedPath, resolvedOverridePath, resolvedQualityPath, source.getQualityTier(), outJSON, outLabel );
-        }
+            return readLayeredFile( resolveDiskLayers( source.getPath(), source.getOverridePath(), source.getQualityTiers(), source.getQualityTier() ), outJSON, outLabel );
         outLabel = "baked_config";
         outJSON  = source.getBakedJSON();
-        if ( source.getBakedOverrideJSON() != nullptr && applyOverride( string( outJSON ), source.getBakedOverrideJSON(), "baked_config override", outJSON ) == false )
+        if ( source.getBakedOverrideJSON() != nullptr && PlatformConfigOverride::apply( string( outJSON ), source.getBakedOverrideJSON(), "baked_config override", outJSON ) == false )
             return ReadResult::Invalid;
         if ( source.getQualityTier().empty() == false &&
-             applyQualityTier( string( outJSON ), source.getQualityTiers(), source.getQualityTier(), "baked_config render quality", outJSON ) == false )
+             RenderQualityOverride::apply( string( outJSON ), source.getQualityTiers(), source.getQualityTier(), "baked_config render quality", outJSON ) == false )
             return ReadResult::Invalid;
         return ReadResult::Read;
     }
@@ -361,56 +348,45 @@ namespace sw
         return PlatformConfigOverride::applyBaseFile( layerJSON, path, outJSON ) ? ReadResult::Read : ReadResult::Invalid;
     }
 
-    ReadResult ConfigSubsystem::readLayeredFile( const AbsolutePath& resolvedPath, const AbsolutePath& resolvedOverridePath, const AbsolutePath& resolvedQualityPath,
-                                                 const string& qualityTier, string& outJSON, string& outLabel )
+    ReadResult ConfigSubsystem::readLayeredFile( const HotReloadKind& layers, string& outJSON, string& outLabel )
     {
-        outLabel              = resolvedPath.str();
-        const ReadResult read = readConfigText( resolvedPath, outJSON );
+        outLabel              = layers._resolvedPath.str();
+        const ReadResult read = readConfigText( layers._resolvedPath, outJSON );
         if ( read != ReadResult::Read )
             return read;
-        if ( resolvedOverridePath.empty() == false )
+        if ( layers._resolvedOverridePath.empty() == false )
         {
             string           overrideJSON;
-            const ReadResult overrideRead = FileUtil::readOptionalTextFile( resolvedOverridePath, overrideJSON );
+            const ReadResult overrideRead = FileUtil::readOptionalTextFile( layers._resolvedOverridePath, overrideJSON );
             if ( overrideRead == ReadResult::Invalid )
                 return ReadResult::Invalid;         // 이유는 읽기가 오류로 남겼다
             if ( overrideRead == ReadResult::Read ) // 덮어쓰기 층은 선택이다 — 없으면 바탕만
             {
                 const string base = std::move( outJSON );
-                if ( applyOverride( base, overrideJSON.c_str(), resolvedOverridePath.c_str(), outJSON ) == false )
+                if ( PlatformConfigOverride::apply( base, overrideJSON.c_str(), layers._resolvedOverridePath.c_str(), outJSON ) == false )
                     return ReadResult::Invalid;
                 // 합친 글의 모르는 키 · 범위 밖 값은 어느 층에서 왔는지 모른다 — 출처에 층을 모두 적는다.
                 outLabel += " + ";
-                outLabel += resolvedOverridePath.str();
+                outLabel += layers._resolvedOverridePath.str();
             }
         }
-        if ( qualityTier.empty() )
+        if ( layers._qualityTier.empty() )
             return ReadResult::Read;
         // 단계를 골랐으면 표는 필수다 — 없는 표를 "단계 없음" 으로 읽으면 고른 단계가 조용히 무시된다.
         string           tiersJSON;
-        const ReadResult tiersRead = FileUtil::readOptionalTextFile( resolvedQualityPath, tiersJSON );
+        const ReadResult tiersRead = FileUtil::readOptionalTextFile( layers._resolvedQualityPath, tiersJSON );
         if ( tiersRead == ReadResult::Missing )
-            SW_LOG_ERROR_ID( "Config.RenderQualityMissing", "Render quality tier '%#' was chosen but the tier table %# is missing", qualityTier.c_str(), resolvedQualityPath.c_str() );
+            SW_LOG_ERROR_ID( "Config.RenderQualityMissing", "Render quality tier '%#' was chosen but the tier table %# is missing", layers._qualityTier.c_str(), layers._resolvedQualityPath.c_str() );
         if ( tiersRead != ReadResult::Read )
             return ReadResult::Invalid;
         StringBuilder<constant::buffer::kMax512> qualityLabel;
-        qualityLabel.appendFormat( "%#[%#]", resolvedQualityPath.str(), qualityTier );
+        qualityLabel.appendFormat( "%#[%#]", layers._resolvedQualityPath.str(), layers._qualityTier );
         const string base = std::move( outJSON );
-        if ( applyQualityTier( base, tiersJSON, qualityTier, qualityLabel.c_str(), outJSON ) == false )
+        if ( RenderQualityOverride::apply( base, tiersJSON, layers._qualityTier, qualityLabel.c_str(), outJSON ) == false )
             return ReadResult::Invalid;
         outLabel += " + ";
         outLabel += qualityLabel.view();
         return ReadResult::Read;
-    }
-
-    bool ConfigSubsystem::applyOverride( const string& baseJSON, const utf8* pOverrideJSON, const utf8* pOverrideLabel, string& outJSON )
-    {
-        return PlatformConfigOverride::apply( baseJSON, pOverrideJSON, pOverrideLabel, outJSON );
-    }
-
-    bool ConfigSubsystem::applyQualityTier( const string& baseJSON, const string& tiersJSON, const string& qualityTier, const utf8* pLabel, string& outJSON )
-    {
-        return RenderQualityOverride::apply( baseJSON, tiersJSON, qualityTier, pLabel, outJSON );
     }
 } // namespace sw
 

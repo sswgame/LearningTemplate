@@ -182,7 +182,7 @@ namespace sw
     expected<void> ControlIntentHistory::loadFromBytes( const vector<uint8>& bytes, string_view label )
     {
         ReplayFile file;
-        if ( file.readFromAnyBuild( bytes.data(), bytes.size(), label ) == false )
+        if ( file.read( bytes.data(), bytes.size(), nullopt, label ) == false ) // 빌드 id 를 대조하지 않는다
             return unexpected( Error{ ErrorKind::InvalidArgument, "the intent recording is not a readable replay file", label } );
         return readChunks( file, label );
     }

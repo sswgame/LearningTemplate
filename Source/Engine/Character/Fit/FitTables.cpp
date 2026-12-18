@@ -76,7 +76,7 @@ namespace sw
     {
         reader.reportUnexpectedAttributes( root );
         vector<XMLNode> listInteractionNode;
-        for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+        for ( const XMLNode child : root.children() )
         {
             const utf8* pName = child.getName();
             if ( XMLNode::isSameName( pName, "Layer" ) )

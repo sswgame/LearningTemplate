@@ -95,7 +95,7 @@ namespace sw
         [[nodiscard]] expected<void> loadFromAsset( const AssetID& assetID );
         /**
          * @brief 읽은 `.swreplay` 바이트 @p bytes 의 의도 트랙으로 이 기록을 바꿉니다. 못 읽으면 이유를 반환합니다. @p label 은 오류 글의 출처입니다.
-         * @details 빌드 id 를 대조하지 않는다(`ReplayFile::readFromAnyBuild`). 의도 트랙만 다른 폰에 틀어 주는 쪽(개발 명령 · 기록 조종자 에셋)은 검증하는 재생이 아니고,
+         * @details 빌드 id 를 대조하지 않는다(`ReplayFile::read` 에 `nullopt`). 의도 트랙만 다른 폰에 틀어 주는 쪽(개발 명령 · 기록 조종자 에셋)은 검증하는 재생이 아니고,
          *          에셋은 빌드마다 다시 녹화할 수 없다. 같은 궤적을 검증하는 전체 재생은 `ReplayFile::read` 로 빌드를 대조한다.
          */
         [[nodiscard]] expected<void> loadFromBytes( const vector<uint8>& bytes, string_view label );

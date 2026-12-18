@@ -198,11 +198,10 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "GimmickNodeKinds";
+        SW_SUBSYSTEM_NAME( "GimmickNodeKinds" );
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 내장 종류를 모두 가진 레지스트리입니다. */
         const GimmickNodeRegistry& getRegistry() const { return _registry; }

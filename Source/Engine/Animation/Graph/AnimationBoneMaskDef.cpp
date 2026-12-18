@@ -77,7 +77,7 @@ namespace sw
             return false;
         }
         // 알려진 이름은 목록 둘뿐이다. 그래프 안에 적을 때는 `name` · `file` 속성이 더해진다(`AnimationGraphAsset`) — 그 이름은 부르는 쪽이 이미 걸렀다.
-        for ( XMLNode child = element.findChild(); child.isValid(); child = child.findNextSibling() )
+        for ( const XMLNode child : element.children() )
         {
             const string_view childName{ child.getName() };
             if ( childName != AnimationBoneMaskInternal::kArrListKey[0] && childName != AnimationBoneMaskInternal::kArrListKey[1] )

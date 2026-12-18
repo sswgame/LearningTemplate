@@ -80,7 +80,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
-        static constexpr const utf8* kSubsystemName = "CrashReport";
+        SW_SUBSYSTEM_NAME( "CrashReport" );
 
         static constexpr const utf8* kConsentSettingID = "telemetry.crashReports";
         /** @brief 보고 프로세스를 띄우는 명령줄 키입니다 — `ArgumentList.xxx` 의 CRASH_REPORTER 철자(`-crash-reporter=<폴더>`). */
@@ -92,8 +92,6 @@ namespace sw
         static constexpr uint32      kMaxReports         = 10;             ///< 남겨 두는 묶음 수
         static constexpr uint64      kMaxLogBytes        = uint64{ 512 } * 1024u;
         static constexpr uint64      kMaxTextFileBytes   = uint64{ 1024 } * 1024u; ///< 컨텍스트 · 빵부스러기 · 매니페스트 읽기 상한(지난 실행이 쓴 디스크 글이다)
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         CrashReportSubsystem();
         ~CrashReportSubsystem() override;
@@ -165,11 +163,10 @@ namespace sw
     class SW_API CrashReportStartupSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "CrashReportStartup";
+        SW_SUBSYSTEM_NAME( "CrashReportStartup" );
 
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
         /** @brief 동의가 플레이어 설정이라 클라이언트만 선다. */
         SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
