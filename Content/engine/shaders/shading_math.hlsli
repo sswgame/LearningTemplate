@@ -538,10 +538,10 @@ SW_SHADER_SHARED_DEFINITION HairLobes ShadingMath::computeHairLobes( float sinTh
 
 SW_SHADER_SHARED_DEFINITION float ShadingMath::computeHairScatterScale( float fakeNormalDotLight, float tangentDotLight, float scatter )
 {
-    // 노멀은 눈 쪽으로 편 가짜 노멀이고(카드 앞뒤가 같은 밝기) 감싸기 1 이라 빛 반대쪽도 조금 밝다. 0.31830989 = 1 / π.
+    // 노멀은 눈 쪽으로 편 가짜 노멀이고(카드 앞뒤가 같은 밝기) 감싸기 1 이라 빛 반대쪽도 조금 밝다.
     const float wrapped = saturate( ( fakeNormalDotLight + 1.0f ) * 0.25f );
     const float kajiya  = 1.0f - abs( tangentDotLight );
-    return 0.31830989f * lerp( wrapped, kajiya, 0.33f ) * scatter;
+    return kInvPi * lerp( wrapped, kajiya, 0.33f ) * scatter;
 }
 
 SW_SHADER_SHARED_END

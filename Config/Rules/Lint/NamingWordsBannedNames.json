@@ -8204,6 +8204,14 @@
     "notifyTransformDirty": "notifyDirty — 트랜스폼 더러움 알림은 GameObjectManager::getTransformHierarchy().notifyDirty 하나로 한다",
     "getTransformGeneration": "getGeneration — 트랜스폼 세대는 GameObjectManager::getTransformHierarchy().getGeneration 하나로 읽는다",
     "findAssetManager": "getSceneEngineSubsystems — 씬의 에셋 매니저는 GameObjectManager::getSceneEngineSubsystems()._pAssetManager 하나로 읽는다",
+    "SlotWeight": "RigNamedWeight — 시퀀서 슬롯 가중치도 모프 출력과 같은 (이름, 가중치) 줄이다(과분할 R2-19)",
+    "AccountBlockTestList": "test::FakeAccountBlockList — 온라인 테스트의 계정 차단 목록 가짜는 Identity/Server/FakeAccountBlockList.h 하나다",
+    "FakeBlockList": "test::FakeAccountBlockList — 온라인 테스트의 계정 차단 목록 가짜는 Identity/Server/FakeAccountBlockList.h 하나다",
+    "countDeniedOf": "test::AdminTestAudit::countDenied — 운영 감사의 거절 줄 수 세기는 AdminTestAudit 하나다",
+    "kShadingMathPi": "kPi — 셰이더 원주율은 shader_shared.hlsli 의 kPi 하나다",
+    "kModifierTwoPi": "kTwoPi — 셰이더 2π 는 shader_shared.hlsli 의 kTwoPi 하나다",
+    "kCollisionDeformStride": "CollisionDeformModifier::kStride — 충돌 변형의 점 보폭은 모디파이어 형식의 상수 하나다",
+    "findTagCount": "VectorUtil::findBy — 칸 하나로 원소를 찾는 일은 VectorUtil::findBy<&T::m> 하나다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

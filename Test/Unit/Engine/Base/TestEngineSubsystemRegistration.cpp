@@ -149,12 +149,8 @@ namespace
         static string joinNames( const vector<const engine::EngineSubsystemRegistration*>& listRecord )
         {
             string joined;
-            for ( const engine::EngineSubsystemRegistration* const pRecord : listRecord )
-            {
-                if ( joined.empty() == false )
-                    joined += ' ';
-                joined += pRecord->_pTypeName;
-            }
+            StringUtil::appendJoined( joined, listRecord, " ", []( const engine::EngineSubsystemRegistration* pRecord )
+                                      { return pRecord->_pTypeName; } );
             return joined;
         }
 
@@ -175,12 +171,8 @@ namespace
         static string joinInitializeOrder( const SubsystemCollection& scope )
         {
             string joined;
-            for ( const uint32 index : scope.getInitializeOrder() )
-            {
-                if ( joined.empty() == false )
-                    joined += ' ';
-                joined += scope.getSubsystem( index ).getSubsystemName();
-            }
+            StringUtil::appendJoined( joined, scope.getInitializeOrder(), " ", [&scope]( uint32 index )
+                                      { return scope.getSubsystem( index ).getSubsystemName(); } );
             return joined;
         }
     };

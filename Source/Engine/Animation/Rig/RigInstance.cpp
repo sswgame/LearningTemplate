@@ -294,7 +294,7 @@ namespace sw
 
     void RigInstance::clearSlotWeight( const hashed_string& slotName )
     {
-        VectorUtil::removeSingleBy<&SlotWeight::_name>( _listSlotWeight, slotName );
+        VectorUtil::removeSingleBy<&RigNamedWeight::_name>( _listSlotWeight, slotName );
     }
 
     float32 RigInstance::getSlotWeight( const hashed_string& slotName ) const

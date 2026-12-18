@@ -447,14 +447,14 @@ static float SurfaceFunction::computeVeins( float3 position, float scale, float 
 {
     const float3 scaled     = position / max( scale, kDerivativeEpsilon );
     const float  turbulence = SurfaceFunction::computeFbm( scaled, 4u ) * 6.0f;
-    const float  wave       = abs( sin( ( scaled.x + scaled.y * 0.5f + turbulence ) * 3.14159f ) );
+    const float  wave       = abs( sin( ( scaled.x + scaled.y * 0.5f + turbulence ) * kPi ) );
     return pow( saturate( 1.0f - wave ), max( sharpness, 1.0f ) );
 }
 
 /** @brief 줄무늬(0..1) — 주파수 @p frequency(UV 단위당 줄 수), @p skew 는 v 에 따라 줄을 기울인다(밧줄 꼬임 · 골판지 · 고무 홈 · 헤어라인). */
 static float SurfaceFunction::computeStripes( float2 uv, float frequency, float skew )
 {
-    return 0.5f + 0.5f * sin( ( uv.x + uv.y * skew ) * frequency * 6.28318f );
+    return 0.5f + 0.5f * sin( ( uv.x + uv.y * skew ) * frequency * kTwoPi );
 }
 
 /** @brief 육각 격자 경계까지의 거리(0 = 경계, 0.5 = 칸 가운데) — 역장 무늬. */

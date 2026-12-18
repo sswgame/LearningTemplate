@@ -153,7 +153,7 @@ EnvironmentPattern evaluatePattern( float kind, float4 scale, float2 uv, float3 
         const float           cellNoise = computeCellTint( plank._cell );
         // 판자 결 — 판자마다 다른 자리에서 시작하는 길쭉한 노이즈 줄(나이테가 판자 길이를 따라 흐른다).
         const float3 grainPosition = float3( uv.x * 1.5f / scale.x, uv.y * 24.0f / scale.y, cellNoise * 37.0f );
-        const float  grain         = 0.5f + 0.5f * sin( ( uv.y / scale.y * 9.0f + SurfaceFunction::computeFbm( grainPosition, 3u ) * 5.0f ) * 6.28318f );
+        const float  grain         = 0.5f + 0.5f * sin( ( uv.y / scale.y * 9.0f + SurfaceFunction::computeFbm( grainPosition, 3u ) * 5.0f ) * kTwoPi );
         result._secondary          = max( plank._groove, grain * 0.55f );
         result._height             = 1.0f - plank._groove;
         result._cellTint           = cellNoise;
