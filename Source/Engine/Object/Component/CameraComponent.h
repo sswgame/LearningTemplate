@@ -179,8 +179,8 @@ namespace sw
         /** @brief 우선순위를 반환합니다. */
         int32 getPriority() const { return _priority; }
 
-        /** @brief 월드 공간 타깃을 바라봅니다(로컬 회전을 갱신합니다). */
-        void lookAt( const float3& target, const float3& up = float3( 0.0f, 1.0f, 0.0f ) );
+        /** @brief 월드 공간 타깃을 바라봅니다(로컬 회전을 갱신합니다). 굴림은 0 이라 위 방향은 늘 월드 +Y 쪽입니다(바로 위 · 아래를 보면 요가 0 이다). */
+        void lookAt( const float3& target );
 
         /** @brief 뷰 행렬을 반환합니다. */
         float4x4 getViewMatrix() const;

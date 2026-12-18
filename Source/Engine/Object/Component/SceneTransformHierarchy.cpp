@@ -102,16 +102,9 @@ namespace sw
 {
     SceneTransformHierarchy::SceneTransformHierarchy()
         : _listDirtyRoot{}
-        , _listDirtyRootScratch{}
-        , _pDirtyRootScratch{ nullptr }
-        , _dirtyRootScratchCount{ 0 }
-        , _listWriteScratch{}
-        , _pWriteScratch{ nullptr }
-        , _listWriteKeyScratch{}
-        , _pWriteKeyScratch{ nullptr }
-        , _listPendingSlotScratch{}
-        , _pPendingSlotScratch{ nullptr }
-        , _writeScratchCount{ 0 }
+        , _listThreadScratch{}
+        , _pThreadScratch{ nullptr }
+        , _threadScratchCount{ 0 }
         , _listActiveScratchSlot{}
         , _listActiveScratchStart{}
         , _listOrderedWrite{}
@@ -139,31 +132,28 @@ namespace sw
         // 병렬 스크래치에 있어 모르면(배치 도중의 재부모는 금지라 실제로는 없다) 훑는다.
         if ( pComp->_bQueuedDirtyRoot.exchange( SW_FALSE, std::memory_order_acq_rel ) != SW_FALSE )
         {
+            // 빈 자리를 끝 원소로 메우고 옮긴 원소의 자리 번호를 고친다.
+            const auto removeDirtyRootAt = [this]( const uint32 index )
+            {
+                SceneComponent* pMoved = _listDirtyRoot.back();
+                _listDirtyRoot[index]  = pMoved;
+                if ( pMoved != nullptr )
+                    pMoved->_dirtyRootIndex = index;
+                _listDirtyRoot.pop_back();
+            };
             const uint32 dirtyIndex = pComp->_dirtyRootIndex;
             if ( dirtyIndex < _listDirtyRoot.size() && _listDirtyRoot[dirtyIndex] == pComp )
             {
-                SceneComponent* pMoved     = _listDirtyRoot.back();
-                _listDirtyRoot[dirtyIndex] = pMoved;
-                if ( pMoved != nullptr )
-                    pMoved->_dirtyRootIndex = dirtyIndex;
-                _listDirtyRoot.pop_back();
+                removeDirtyRootAt( dirtyIndex );
             }
             else
             {
-                for ( size_t index = 0; index < _listDirtyRoot.size(); ++index )
+                const optional<uint32> found = VectorUtil::findIndex<uint32>( _listDirtyRoot, pComp );
+                if ( found.has_value() )
+                    removeDirtyRootAt( *found );
+                for ( ThreadScratch& scratch : _listThreadScratch )
                 {
-                    if ( _listDirtyRoot[index] != pComp )
-                        continue;
-                    SceneComponent* pMoved = _listDirtyRoot.back();
-                    _listDirtyRoot[index]  = pMoved;
-                    if ( pMoved != nullptr )
-                        pMoved->_dirtyRootIndex = static_cast<uint32>( index );
-                    _listDirtyRoot.pop_back();
-                    break;
-                }
-                for ( vector<SceneComponent*>& listScratch : _listDirtyRootScratch )
-                {
-                    for ( SceneComponent*& pQueued : listScratch )
+                    for ( SceneComponent*& pQueued : scratch._listDirtyRoot )
                     {
                         if ( pQueued == pComp )
                             pQueued = nullptr; // 병합·플러시가 빈 자리를 건너뛴다
@@ -193,9 +183,9 @@ namespace sw
             return;
         // 스크래치는 배치가 시작하기 전(mergeQueuedDirtyRoots 의 짝)에 슬롯 수만큼 잡혀 있다. 여기서는 자기 칸만 만진다.
         const uint32 slot = engine::getParallelScratchSlot();
-        if ( slot < _dirtyRootScratchCount )
+        if ( slot < _threadScratchCount )
         {
-            _pDirtyRootScratch[slot].push_back( pRoot );
+            _pThreadScratch[slot]._listDirtyRoot.push_back( pRoot );
         }
         else
         {
@@ -205,15 +195,21 @@ namespace sw
         }
     }
 
-    void SceneTransformHierarchy::mergeQueuedDirtyRoots()
+    void SceneTransformHierarchy::prepareThreadScratch()
     {
         const uint32 slotCount = engine::getParallelScratchSlotCount();
-        if ( _listDirtyRootScratch.size() < slotCount )
-            _listDirtyRootScratch.resize( slotCount );
-        _pDirtyRootScratch     = _listDirtyRootScratch.data();
-        _dirtyRootScratchCount = static_cast<uint32>( _listDirtyRootScratch.size() );
-        for ( vector<SceneComponent*>& listScratch : _listDirtyRootScratch )
+        if ( _listThreadScratch.size() < slotCount )
+            _listThreadScratch.resize( slotCount );
+        _pThreadScratch     = _listThreadScratch.data();
+        _threadScratchCount = static_cast<uint32>( _listThreadScratch.size() );
+    }
+
+    void SceneTransformHierarchy::mergeQueuedDirtyRoots()
+    {
+        prepareThreadScratch();
+        for ( ThreadScratch& scratch : _listThreadScratch )
         {
+            vector<SceneComponent*>& listScratch = scratch._listDirtyRoot;
             if ( listScratch.empty() )
                 continue;
             const size_t firstIndex = _listDirtyRoot.size();
@@ -230,33 +226,23 @@ namespace sw
 
     void SceneTransformHierarchy::beginTickWrites()
     {
-        const uint32 slotCount = engine::getParallelScratchSlotCount();
-        if ( _listWriteScratch.size() < slotCount )
-            _listWriteScratch.resize( slotCount );
-        if ( _listPendingSlotScratch.size() < _listWriteScratch.size() )
-            _listPendingSlotScratch.resize( _listWriteScratch.size() );
-        if ( _listWriteKeyScratch.size() < _listWriteScratch.size() )
-            _listWriteKeyScratch.resize( _listWriteScratch.size() );
-        _pWriteKeyScratch    = _listWriteKeyScratch.data();
-        _pWriteScratch       = _listWriteScratch.data();
-        _pPendingSlotScratch = _listPendingSlotScratch.data();
-        _writeScratchCount   = static_cast<uint32>( _listWriteScratch.size() );
+        prepareThreadScratch();
     }
 
     vector<uint32>* SceneTransformHierarchy::findPendingSlotList()
     {
         const uint32 slot = engine::getParallelScratchSlot();
-        return ( slot < _writeScratchCount ) ? &_pPendingSlotScratch[slot] : nullptr;
+        return ( slot < _threadScratchCount ) ? &_pThreadScratch[slot]._listPendingSlot : nullptr;
     }
 
     bool SceneTransformHierarchy::queueWriteParallel( const SceneTransformWrite& write, uint64 writerID, uint32 dispatchOrdinal )
     {
         const uint32 slot = engine::getParallelScratchSlot();
-        if ( slot >= _writeScratchCount )
+        if ( slot >= _threadScratchCount )
             return false;
 
-        vector<SceneTransformWrite>& listSlot = _pWriteScratch[slot];
-        vector<TickWriteKey>&        listKey  = _pWriteKeyScratch[slot];
+        vector<SceneTransformWrite>& listSlot = _pThreadScratch[slot]._listWrite;
+        vector<TickWriteKey>&        listKey  = _pThreadScratch[slot]._listWriteKey;
         // 같은 오브젝트의 틱이 같은 디스패치에서 같은 컴포넌트에 잇따라 쓰면 한 건으로 합친다. 마지막 값이 이긴다(세터를 차례로 부른 것과 같다). 쓴 오브젝트나
         // 디스패치가 다르면 합치지 않는다 — 합친 건은 앞 건의 순서 키를 들고 있어, 사이에 다른 스레드가 쓴 건(같은 오브젝트의 다음 파도 포함)과의 순서가 틀어진다.
         const bool bMergeableWrite = listSlot.empty() == false && listSlot.back()._handle == write._handle && listKey.back()._writerID == writerID &&
@@ -279,17 +265,11 @@ namespace sw
 
     void SceneTransformHierarchy::clearQueuedWrites()
     {
-        for ( vector<SceneTransformWrite>& listSlot : _listWriteScratch )
+        for ( ThreadScratch& scratch : _listThreadScratch )
         {
-            listSlot.clear();
-        }
-        for ( vector<TickWriteKey>& listKey : _listWriteKeyScratch )
-        {
-            listKey.clear();
-        }
-        for ( vector<uint32>& listSlot : _listPendingSlotScratch )
-        {
-            listSlot.clear();
+            scratch._listWrite.clear();
+            scratch._listWriteKey.clear();
+            scratch._listPendingSlot.clear();
         }
     }
 
@@ -297,7 +277,7 @@ namespace sw
     {
         // 렌더 프리미티브는 칸에 적힌 번호로 레지스트리에 바로 찍는다(메시 컴포넌트는 훅을 끈다). 그 밖의 파생은 알림 비트로 훅을 받는다.
         const uint32 primitiveIndex = page._arrPrimitiveIndex[pageIndex];
-        if ( primitiveIndex != SceneTransformStorageSubsystem::kNoPrimitive && pRegistry != nullptr )
+        if ( primitiveIndex != SceneTransformPage::kNoPrimitive && pRegistry != nullptr )
             pRegistry->markTransformDirty( primitiveIndex );
         SceneComponent* pOwner = page._arrOwner[pageIndex];
         if ( ( page._arrFlag[pageIndex] & SceneTransformPage::kNotifyOwner ) != 0 && pOwner != nullptr )
@@ -391,13 +371,13 @@ namespace sw
         uint32 totalCount = 0;
         _listActiveScratchSlot.clear();
         _listActiveScratchStart.clear();
-        for ( uint32 slot = 0; slot < _writeScratchCount; ++slot )
+        for ( uint32 slot = 0; slot < _threadScratchCount; ++slot )
         {
-            if ( _pPendingSlotScratch[slot].empty() )
+            if ( _pThreadScratch[slot]._listPendingSlot.empty() )
                 continue;
             _listActiveScratchSlot.push_back( slot );
             _listActiveScratchStart.push_back( totalCount );
-            totalCount += static_cast<uint32>( _pPendingSlotScratch[slot].size() );
+            totalCount += static_cast<uint32>( _pThreadScratch[slot]._listPendingSlot.size() );
         }
         if ( totalCount == 0 )
             return 0;
@@ -411,7 +391,7 @@ namespace sw
         {
             SceneTransformStorageSubsystem* _pStorage{ nullptr };
             PrimitiveRegistry*              _pRegistry{ nullptr };
-            const vector<uint32>*           _pSlotList{ nullptr };
+            const ThreadScratch*            _pScratch{ nullptr };
             const uint32*                   _pActiveSlot{ nullptr };
             const uint32*                   _pActiveStart{ nullptr }; ///< 목록마다 시작 번호, 끝에 전체 수(`activeCount + 1` 개)
             uint32                          _activeCount{ 0 };
@@ -424,7 +404,7 @@ namespace sw
                 uint32 changedCount = 0;
                 for ( uint32 cursor = start; cursor < end && listIndex < _activeCount; ++listIndex )
                 {
-                    const vector<uint32>& listSlot   = _pSlotList[_pActiveSlot[listIndex]];
+                    const vector<uint32>& listSlot   = _pScratch[_pActiveSlot[listIndex]]._listPendingSlot;
                     const uint32          listBegin  = _pActiveStart[listIndex];
                     const uint32          rangeEnd   = MathUtil::min( end, _pActiveStart[listIndex + 1] );
                     const uint32*         pSlotIndex = listSlot.data();
@@ -441,7 +421,7 @@ namespace sw
         PendingSlotJob job{};
         job._pStorage     = &engine::getSubsystem<SceneTransformStorageSubsystem>();
         job._pRegistry    = &registry;
-        job._pSlotList    = _pPendingSlotScratch;
+        job._pScratch     = _pThreadScratch;
         job._pActiveSlot  = _listActiveScratchSlot.data();
         job._pActiveStart = _listActiveScratchStart.data();
         job._activeCount  = static_cast<uint32>( _listActiveScratchSlot.size() );
@@ -469,10 +449,10 @@ namespace sw
         // 틱 큐의 대상은 같은 `tick()` 안에서 쌓이고 적용되므로 건이 든 `_pTarget` 을 믿는다(핸들을 다시 풀지 않는다).
         (void)manager;
         _listOrderedWrite.clear();
-        for ( uint32 slot = 0; slot < _writeScratchCount; ++slot )
+        for ( uint32 slot = 0; slot < _threadScratchCount; ++slot )
         {
-            const vector<SceneTransformWrite>& listWrite = std::as_const( _pWriteScratch[slot] );
-            const vector<TickWriteKey>&        listKey   = std::as_const( _pWriteKeyScratch[slot] );
+            const vector<SceneTransformWrite>& listWrite = std::as_const( _pThreadScratch[slot]._listWrite );
+            const vector<TickWriteKey>&        listKey   = std::as_const( _pThreadScratch[slot]._listWriteKey );
             for ( size_t index = 0; index < listWrite.size(); ++index )
             {
                 _listOrderedWrite.push_back( OrderedTickWrite{ &listWrite[index], listWrite[index]._handle.componentID(), listKey[index] } );
@@ -719,9 +699,9 @@ namespace sw
     void SceneTransformHierarchy::clear()
     {
         releaseDirtyRoots();
-        for ( vector<SceneComponent*>& listScratch : _listDirtyRootScratch )
+        for ( ThreadScratch& scratch : _listThreadScratch )
         {
-            listScratch.clear();
+            scratch._listDirtyRoot.clear();
         }
     }
 

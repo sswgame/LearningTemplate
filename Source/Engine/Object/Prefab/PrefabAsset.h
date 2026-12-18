@@ -66,6 +66,8 @@ namespace sw
 
         /** @brief 쿠킹본 형식(펼친 상태)이면 true 입니다. */
         bool isResolved() const { return _resolvedStateXML.empty() == false; }
+        /** @brief 앞 노드에 붙으면 true, 이 프리팹의 루트 오브젝트에 붙으면(`kRootParent`) false 입니다. */
+        bool hasParentNode() const { return _parentIndex != kRootParent; }
         /** @brief 이 노드가 스폰한 부품의 키입니다(`PrefabNestedPart::_partKey`) — 펼친 노드는 `_partPath`, 저작본 노드는 지역 id 키(`#<16진>`)입니다. */
         string makePartKey() const;
     };

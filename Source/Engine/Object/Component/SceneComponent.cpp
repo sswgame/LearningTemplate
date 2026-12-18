@@ -57,7 +57,7 @@ namespace sw
 
     SceneComponent::SceneComponent()
         : _pTransformPage{ nullptr }
-        , _transformSlot{ SceneTransformStorageSubsystem::kInvalidSlot }
+        , _transformSlot{ SceneTransformStorageSubsystem::Pool::kInvalidSlot }
         , _dirtyRootIndex{ kNotInList }
         , _pManager{ nullptr }
         , _pParent{ nullptr }
@@ -113,7 +113,7 @@ namespace sw
         detachFromParentImmediate();
         engine::getSubsystem<SceneTransformStorageSubsystem>().freeSlot( _transformSlot );
         _pTransformPage = nullptr;
-        _transformSlot  = SceneTransformStorageSubsystem::kInvalidSlot;
+        _transformSlot  = SceneTransformStorageSubsystem::Pool::kInvalidSlot;
     }
 
     void SceneComponent::onBeginPlay()

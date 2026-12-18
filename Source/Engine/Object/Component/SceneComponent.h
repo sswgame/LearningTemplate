@@ -301,7 +301,7 @@ namespace sw
          * @details 메시 컴포넌트는 끈다. 슬롯에 적힌 프리미티브 번호로 레지스트리에 바로 더티를 기록하므로, 틱 뒤 적용이 컴포넌트를 일일이 거치지 않는다.
          */
         void setWorldTransformNotify( bool bNotify );
-        /** @brief 슬롯에 렌더 프리미티브 번호를 기록합니다(`PrimitiveRegistry` 가 준 번호이며, 없으면 `SceneTransformStorageSubsystem::kNoPrimitive`). */
+        /** @brief 슬롯에 렌더 프리미티브 번호를 기록합니다(`PrimitiveRegistry` 가 준 번호이며, 없으면 `SceneTransformPage::kNoPrimitive`). */
         void setTransformPrimitiveIndex( uint32 primitiveIndex );
 
     private:

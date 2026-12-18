@@ -50,11 +50,6 @@ namespace sw
         /** @brief 칸 저장소입니다. */
         using Pool = ComponentDataPool<SceneTransformPage, kMaxPageCount>;
 
-        /** @brief 슬롯이 없음을 나타냅니다. */
-        static constexpr uint32 kInvalidSlot = Pool::kInvalidSlot;
-        /** @brief 슬롯에 렌더 프리미티브가 없음을 나타냅니다(`SceneTransformPage::_arrPrimitiveIndex`). */
-        static constexpr uint32 kNoPrimitive = SceneTransformPage::kNoPrimitive;
-
         /**
          * @brief 빈 저장소를 만듭니다. 서비스 범위가 하나 들고(등록 줄 — `EngineSubsystemRegistration.h`), 컴포넌트 · 계층 · 렌더 수집은 `engine::getSubsystem<SceneTransformStorageSubsystem>()` 로 찾는다.
          * @details 서비스 범위는 씬(엔진 범위)보다 먼저 서고 나중에 내려가 모든 컴포넌트보다 오래 산다

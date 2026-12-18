@@ -610,7 +610,7 @@ namespace sw
             // 아래에서 `continue` 로 빠지는 노드는 모두 건너뛴 노드다. 만든 노드만 끝에서 이 값을 되돌린다.
             ++result._skippedCount;
             const PrefabInstanceNode& node    = listNode[index];
-            GameObject*               pParent = node._parentIndex < 0 ? pRoot : listCreated[static_cast<size_t>( node._parentIndex )];
+            GameObject*               pParent = node.hasParentNode() == false ? pRoot : listCreated[static_cast<size_t>( node._parentIndex )];
             if ( pParent == nullptr )
                 continue; // 부모 노드를 건너뛰었다 — 붙을 곳이 없다
 
@@ -789,7 +789,7 @@ namespace sw
         for ( size_t index = 0; index < listNode.size(); ++index )
         {
             const PrefabInstanceNode& node       = listNode[index];
-            const int32               flatParent = node._parentIndex < 0 ? parentIndex : listFlatIndex[static_cast<size_t>( node._parentIndex )];
+            const int32               flatParent = node.hasParentNode() == false ? parentIndex : listFlatIndex[static_cast<size_t>( node._parentIndex )];
             const string              partPath   = PrefabPartOverride::joinPath( parentPath, node.makePartKey() );
             if ( node.isResolved() )
             {

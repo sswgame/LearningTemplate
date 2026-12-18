@@ -51,6 +51,7 @@ namespace sw
         {
             Component*      _pComponent{};
             ComponentHandle _handle;
+            uint64          _serial{ 0 }; ///< 칸 안의 등록 순번(목록에서 오름차순 — 뺄 자리를 이분 검색으로 찾는다)
         };
 
         /** @brief 한 칸의 목록을 `T*` 로 보는 창입니다. 등록 · 해제가 일어나면 버립니다(그 사이에만 씁니다). */
@@ -218,7 +219,6 @@ namespace sw
         struct Bucket
         {
             vector<Entry>                           _listEntry{};            ///< 등록 순서
-            vector<uint64>                          _listSerial{};           ///< `_listEntry` 와 나란한 등록 순번(오름차순 — 뺄 자리를 이분 검색으로 찾는다)
             unordered_map<const Component*, uint64> _mapComponentToSerial{}; ///< 컴포넌트 → 등록 순번. 등록 여부를 목록을 훑지 않고 안다
             uint64                                  _nextSerial{ 0 };
         };

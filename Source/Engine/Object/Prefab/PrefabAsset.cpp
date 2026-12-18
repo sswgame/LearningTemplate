@@ -45,7 +45,6 @@ namespace sw
         struct PrefabAssetInternal
         {
             static constexpr const utf8* kRoot            = "Prefab";
-            static constexpr int32       kRootParent      = -1; ///< 루트에 붙은 노드의 부모 번호(`PrefabInstanceNode::_parentIndex`)
             static constexpr const utf8* kName            = "name";
             static constexpr const utf8* kGameObject      = "GameObject";
             static constexpr const utf8* kNestedInstance  = "PrefabInstance";
@@ -173,7 +172,7 @@ namespace sw
                 for ( size_t index = 0; index < listNode.size(); ++index )
                 {
                     const PrefabInstanceNode& node        = listNode[index];
-                    const bool                bParentOk   = -1 <= node._parentIndex && node._parentIndex < static_cast<int32>( index );
+                    const bool                bParentOk   = PrefabInstanceNode::kRootParent <= node._parentIndex && node._parentIndex < static_cast<int32>( index );
                     const bool                bHasSource  = node.isResolved() || node._prefabPath.empty() == false;
                     const bool                bPartPathOk = node.isResolved() != node._partPath.empty();
                     const bool                bWellFormed = bParentOk && bHasSource && bPartPathOk;
@@ -376,12 +375,12 @@ namespace sw
                 for ( size_t index = inherited; index < listNode.size(); ++index )
                 {
                     PrefabInstanceNode node = listNode[index];
-                    if ( node._parentIndex >= 0 && static_cast<size_t>( node._parentIndex ) < inherited )
+                    if ( node.hasParentNode() && static_cast<size_t>( node._parentIndex ) < inherited )
                     {
                         SW_LOG_ERROR_ID( "PrefabAsset.VariantNodeUnderInherited", "Variant '%#': nested instance '%#' hangs under an inherited one - a variant adds nodes only at its root or under its own", prefabName, node._name );
                         return false;
                     }
-                    if ( node._parentIndex >= 0 )
+                    if ( node.hasParentNode() )
                         node._parentIndex -= static_cast<int32>( inherited );
                     outListOwnNode.push_back( std::move( node ) );
                 }
@@ -793,7 +792,7 @@ namespace sw
         const int32 inheritedNodeCount = static_cast<int32>( _listNestedInstance.size() );
         for ( PrefabInstanceNode& node : listOwnNode )
         {
-            if ( node._parentIndex >= 0 )
+            if ( node.hasParentNode() )
                 node._parentIndex += inheritedNodeCount;
             _listNestedInstance.push_back( std::move( node ) );
         }
@@ -938,7 +937,7 @@ namespace sw
             const bool                 bHasOverrides = bProperties && overrideXML.empty() == false;
             if ( bHasOverrides && overrideDoc.parse( overrideXML ) )
                 (void)root.appendClone( overrideDoc.getRoot() );
-            if ( bProperties == false || PrefabAssetInternal::writeNodesToXML( root, listOwnNode, PrefabAssetInternal::kRootParent ) == false )
+            if ( bProperties == false || PrefabAssetInternal::writeNodesToXML( root, listOwnNode, PrefabInstanceNode::kRootParent ) == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.PrefabVariantNotWritten", "Prefab variant '%#' could not be written - '%#' is left as it was", _name, absPath.str() );
                 return false;
@@ -956,7 +955,7 @@ namespace sw
             if ( bBodyParsed )
                 (void)completeRoot.appendClone( fullBodyDoc.getRoot() );
             const string variantText  = xmlDoc.saveToString();
-            const bool   bCompleteDoc = PrefabAssetInternal::writeNodesToXML( completeRoot, _listNestedInstance, PrefabAssetInternal::kRootParent );
+            const bool   bCompleteDoc = PrefabAssetInternal::writeNodesToXML( completeRoot, _listNestedInstance, PrefabInstanceNode::kRootParent );
             const bool   bWritten     = bCompleteDoc && variantText.empty() == false &&
                                   AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( variantText, completeDoc.saveToString() ) );
             if ( bWritten == false )
@@ -988,7 +987,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PrefabAsset.PrefabCouldNotConverted", "Prefab '%#' could not be converted to XML - '%#' is left as it was", _name, absPath.str() );
             return false;
         }
-        if ( PrefabAssetInternal::writeNodesToXML( root, _listNestedInstance, PrefabAssetInternal::kRootParent ) == false )
+        if ( PrefabAssetInternal::writeNodesToXML( root, _listNestedInstance, PrefabInstanceNode::kRootParent ) == false )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.PrefabNestedInstancesCannot", "Prefab '%#' has nested instances that cannot be written - '%#' is left as it was", _name, absPath.str() );
             return false;
@@ -1047,7 +1046,7 @@ namespace sw
             variantRoot.set( DataInheritance::kBaseAttribute ).setString( DataInheritance::makeBaseText( _basePath ) );
             if ( overrideXML.empty() == false )
                 variantRoot.set( PrefabAssetInternal::kVariantOverrides ).setString( overrideXML );
-            PrefabAssetInternal::writeNodesToJSON( variantRoot, listOwnNode, PrefabAssetInternal::kRootParent );
+            PrefabAssetInternal::writeNodesToJSON( variantRoot, listOwnNode, PrefabInstanceNode::kRootParent );
             const expected<string> variantText = variantDoc.dump( 0 );
             if ( variantText.has_value() == false )
             {

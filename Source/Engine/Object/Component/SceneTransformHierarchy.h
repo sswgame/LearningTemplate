@@ -189,6 +189,17 @@ namespace sw
             uint64                     _targetID{ 0 }; ///< 대상 componentID
             TickWriteKey               _key;
         };
+        /** @brief 스레드 슬롯 하나가 병렬 틱 중에 혼자 쓰는 목록들입니다. 틱이 끝나면 게임 스레드가 모아 적용한다. */
+        struct ThreadScratch
+        {
+            vector<SceneComponent*>     _listDirtyRoot;   ///< 워커가 올린 더티 루트(`mergeQueuedDirtyRoots` 가 본 목록으로 옮긴다)
+            vector<SceneTransformWrite> _listWrite;       ///< 다른 오브젝트의 컴포넌트에 쓴 건
+            vector<TickWriteKey>        _listWriteKey;    ///< `_listWrite` 와 같은 위치의 순서 키
+            vector<uint32>              _listPendingSlot; ///< 슬롯에 바로 쓴 컴포넌트의 트랜스폼 슬롯 번호
+        };
+
+        /** @brief 스레드 슬롯 수(`engine::getParallelScratchSlotCount()`)만큼 스크래치를 잡고 워커가 볼 포인터 · 개수를 맞춥니다(게임 스레드, 병렬 구간 밖). */
+        void prepareThreadScratch();
 
         /** @brief 루트의 대기 플래그를 잡아 본 목록에 올립니다. 이미 잡혀 있으면 false 를 반환합니다. */
         [[nodiscard]] static bool tryMarkQueued( SceneComponent* pRoot );
@@ -234,25 +245,11 @@ namespace sw
     private:
         /** @brief 이번 플러시가 순회할 루트입니다. 더러워진 노드가 자기 루트를 한 번씩 올립니다. */
         vector<SceneComponent*> _listDirtyRoot;
-        /** @brief 워커가 올린 더티 루트입니다. 스레드 슬롯마다 하나이며 `engine::getParallelScratchSlotCount()` 크기입니다. */
-        vector<vector<SceneComponent*>> _listDirtyRootScratch;
-        /// @brief 워커가 자기 스크래치를 찾는 포인터입니다. 바깥 컨테이너를 워커가 인덱싱하면 레이스 탐지기가 쓰기로 계산합니다. `mergeQueuedDirtyRoots` 가 맞춥니다.
-        vector<SceneComponent*>* _pDirtyRootScratch;
-        uint32                   _dirtyRootScratchCount;
-        /** @brief 병렬 틱 중 다른 오브젝트의 컴포넌트에 쓴 건의 큐입니다. 스레드 슬롯마다 하나이며, 틱이 끝나면 배치로 적용됩니다. */
-        vector<vector<SceneTransformWrite>> _listWriteScratch;
-        /// @brief 워커가 자기 스크래치를 찾는 포인터입니다. `_pDirtyRootScratch` 와 같은 이유입니다. `beginTickWrites` 가 맞춥니다.
-        vector<SceneTransformWrite>* _pWriteScratch;
-        /** @brief 쓰기 큐의 건마다 순서 키입니다. 스레드 슬롯마다 하나이며 건 목록과 같은 위치에 있습니다. 크기는 `_listWriteScratch` 와 같습니다. */
-        vector<vector<TickWriteKey>> _listWriteKeyScratch;
-        /// @brief 워커가 자기 스크래치를 찾는 포인터입니다. `_pWriteScratch` 와 같은 이유입니다. `beginTickWrites` 가 맞춥니다.
-        vector<TickWriteKey>* _pWriteKeyScratch;
-        /** @brief 병렬 틱 중 슬롯에 바로 쓴 컴포넌트의 슬롯 번호입니다. 스레드 슬롯마다 하나이며, 크기는 `_listWriteScratch` 와 같습니다. */
-        vector<vector<uint32>> _listPendingSlotScratch;
-        /// @brief 워커가 자기 스크래치를 찾는 포인터입니다. `_pWriteScratch` 와 같은 이유입니다. `beginTickWrites` 가 맞춥니다.
-        vector<uint32>* _pPendingSlotScratch;
-        /** @brief 쓰기 큐와 대기 슬롯 목록의 스레드 슬롯 수입니다. 둘은 같이 늘어납니다. */
-        uint32 _writeScratchCount;
+        /** @brief 스레드 슬롯마다의 스크래치입니다. `engine::getParallelScratchSlotCount()` 크기입니다(`prepareThreadScratch`). */
+        vector<ThreadScratch> _listThreadScratch;
+        /// @brief 워커가 자기 스크래치를 찾는 포인터와 개수입니다. 바깥 컨테이너를 워커가 인덱싱하면 레이스 탐지기가 쓰기로 계산합니다. `prepareThreadScratch` 가 맞춥니다.
+        ThreadScratch* _pThreadScratch;
+        uint32         _threadScratchCount;
         /** @brief 이번 적용에서 비어 있지 않은 스레드 슬롯입니다. 적용 잡의 입력이고, 할당을 재사용합니다. */
         vector<uint32> _listActiveScratchSlot;
         /** @brief 위 슬롯 목록들을 이어 붙였을 때 각 목록의 시작 번호입니다(마지막 값은 전체 수). 할당을 재사용합니다. */
