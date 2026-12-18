@@ -78,6 +78,33 @@ namespace
         }
     };
 
+    /**
+     * @brief 서버의 중계 주제(`push.<서버>`)를 구독해 접속 상태로 넘기는 서비스입니다. 운영은 `AccountService::attachHost` · `onServerBusMessage` 가 같은 일을 한다.
+     * @details 호스트에 올리지 않고 버스 구독에만 쓴다. 호스트보다 먼저 사라져 구독을 놓는다.
+     */
+    class PushTopicForwarder final : public IOnlineServerService
+    {
+    public:
+        explicit PushTopicForwarder( CacheAccountPresence& presence )
+            : _presence{ presence }
+            , _subscription{}
+        {
+        }
+
+        void subscribe( OnlineServiceHost& host ) { _subscription = host.subscribeServerBus( CacheAccountPresence::makePushTopic( host.getServerBus()->getServerID() ), this ); }
+
+        const OnlineProtocolEntry& getProtocol() const override { return AccountProtocol::kOnlineEntry; }
+        void                       onServiceRequest( OnlineServiceHost& /*host*/, const OnlineCallContext& /*context*/, BitReader& /*body*/ ) override {}
+        void                       onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& bus, const ServerBusMessage& message ) override
+        {
+            (void)_presence.handlePushMessage( bus, message );
+        }
+
+    private:
+        CacheAccountPresence& _presence;
+        Subscription          _subscription;
+    };
+
     struct FoundSink
     {
         vector<AccountPresenceResult> _listResult{};
@@ -312,6 +339,8 @@ SW_TEST_CASE( CacheAccountPresenceTest, RelayedPushFromABlockedSenderIsDroppedOn
     RevokedPushSink    sink;
     PresenceFixture    rig;
     SW_REQUIRE_TRUE( rig._presenceA.isEnabled() && rig._presenceB.isEnabled() );
+    PushTopicForwarder forwarderB( rig._presenceB ); // 호스트보다 먼저 사라져 구독을 놓는다
+    forwarderB.subscribe( rig._serverB._host );
     test::OnlineTestClients     clients( rig._network );
     const test::OnlineTestClock clock{ kNow };
     const auto                  pollAll = [&rig, &clients, &clock]()
