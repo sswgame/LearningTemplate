@@ -26,6 +26,15 @@ namespace sw
         RHIBindlessRegistry<TBufferEntry>                   _buffer;
         RHIBindlessRegistry<TUAVEntry>                      _uav;
 
+        // 집합체로 두면 `_bindless{}` 가 표를 복사 목록 초기화해 explicit 생성자를 고르지 못한다 — 표마다 직접 초기화한다.
+        RHIBindlessState()
+            : _mutex{}
+            , _texture{}
+            , _buffer{}
+            , _uav{}
+        {
+        }
+
         /** @brief 텍스처 번호 @p index 를 비웁니다. 산 칸이 아니면(이중 해제 · 다른 공간의 번호) false 다. */
         [[nodiscard]] bool releaseTexture( RHIDescriptorIndex index ) { return releaseIn( _texture, index ); }
         /** @brief 버퍼 번호 @p index 를 비웁니다. 산 칸이 아니면 false 다. */
