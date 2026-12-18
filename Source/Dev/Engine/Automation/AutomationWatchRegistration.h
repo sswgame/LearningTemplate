@@ -43,6 +43,17 @@ namespace sw
      * @details 정적 등록 줄의 함수 포인터는 상태가 없어 항목 하나에 함수 하나를 따로 적는다. 반사 함수마다 C++ 함수를 지을 수 없으므로 항목이 문맥을 들고 함수 하나가 받는다.
      */
     using AutomationBoundWatchFunction = bool ( * )( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue );
+
+    /**
+     * @brief 값 그 자체가 활동 수인 벽시계 감시 값(남은 일 수 · 캐시 바이트 · 그린 프레임 수)의 활동 수 함수입니다. 값을 못 내면 0 입니다.
+     * @details 활동 수를 따로 셈하는 함수를 두면 감시 값과 같은 읽기를 두 번 적는다 — 등록 줄이 `&readValueAsActivity<&감시 값 함수>` 를 넘긴다.
+     */
+    template <bool ( *kRead )( const GameObjectManager*, float64& )>
+    [[nodiscard]] uint64 readValueAsActivity( const GameObjectManager* pManager )
+    {
+        float64 value = 0.0;
+        return kRead( pManager, value ) ? static_cast<uint64>( value ) : 0u;
+    }
 } // namespace sw
 
 namespace sw

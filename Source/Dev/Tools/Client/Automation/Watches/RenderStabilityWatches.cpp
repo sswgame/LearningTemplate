@@ -36,18 +36,12 @@ namespace sw
             return true;
         }
 
-        /** @brief 감시 값 `Render.PresentedFrames` 입니다. 렌더 스레드가 장치의 프레임 끝(Present 길)에 넘긴 프레임 수입니다(`RenderPresentCounter`). */
+        /** @brief 감시 값 `Render.PresentedFrames` 입니다. 렌더 스레드가 장치의 프레임 끝(Present 길)에 넘긴 프레임 수입니다(`RenderPresentCounter`). 활동 수도 이 값이다. */
         [[nodiscard]] bool tryGetPresentedFrames( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;
             outValue = static_cast<float64>( RenderPresentCounter::read() );
             return true;
-        }
-
-        /** @brief `Render.PresentedFrames` 의 활동 수 — 그린 프레임 수 그 자체입니다. */
-        [[nodiscard]] uint64 getPresentedActivity( const GameObjectManager* /*pManager*/ )
-        {
-            return RenderPresentCounter::read();
         }
 
         /** @brief 감시 값 `Render.ExposureAdaptation` 입니다. 되읽은 노출의 지금 EV 와 목표 EV 의 차(절댓값, EV)입니다 — 장면 밝기가 바뀐 뒤 적응이 남은 정도. 몇 프레임 늦다. */
@@ -74,7 +68,7 @@ namespace sw
                          &tryGetExposureErrorEv, Render );
     SW_AUTOMATION_WALL_WATCH( renderPresentedFrames, "Render.PresentedFrames",
                               "Frames the render thread recorded and handed to the device's end of frame (the Present path; frames advanced without drawing do not count)",
-                              &tryGetPresentedFrames, &getPresentedActivity, Render );
+                              &tryGetPresentedFrames, &readValueAsActivity<&tryGetPresentedFrames>, Render );
     SW_AUTOMATION_WATCH( renderExposureAdaptation, "Render.ExposureAdaptation",
                          "Read-back |current EV - target EV| of auto exposure on the main view (a few frames late; 0 = adapted or fixed exposure)", &tryGetExposureAdaptation, Render );
     SW_AUTOMATION_WATCH( renderGIError, "Render.GIError", "Share of the old realtime probe GI history that is still mixed in (1 = just restarted, no value without a realtime volume)", &tryGetGIError, Render );

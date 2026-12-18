@@ -22,24 +22,29 @@ namespace sw
     {
         struct SceneAudioWatchesInternal
         {
+            /** @brief 활성 씬 오디오의 오디오 엔진입니다. 씬이나 엔진이 없으면 nullptr 입니다. */
+            [[nodiscard]] static const AudioEngine* findEngine( const GameObjectManager* pManager )
+            {
+                return pManager != nullptr ? pManager->getSubsystem<SceneAudioSubsystem>().findAudioEngine() : nullptr;
+            }
+
+            /** @brief 활성 씬 오디오가 쓰는 오디오 서비스입니다. 씬이나 서비스가 없으면 nullptr 입니다. */
+            [[nodiscard]] static const AudioSubsystem* findService( const GameObjectManager* pManager )
+            {
+                return pManager != nullptr ? pManager->getSubsystem<SceneAudioSubsystem>().findAudioSubsystem() : nullptr;
+            }
+
             /** @brief `Audio.InstanceCount` · `Audio.RenderedSeconds` 의 활동 수 — 오디오 스레드가 지금까지 렌더한 프레임 수입니다(게시가 멈추면 값도 멈춘다). */
             [[nodiscard]] static uint64 getAudioActivity( const GameObjectManager* pManager )
             {
-                const AudioEngine* pEngine = pManager != nullptr ? pManager->getSubsystem<SceneAudioSubsystem>().findAudioEngine() : nullptr;
+                const AudioEngine* pEngine = findEngine( pManager );
                 return pEngine != nullptr ? pEngine->getStats()._renderedFrameCount : 0u;
             }
 
-            /** @brief `Audio.ClipCacheBytes` 의 활동 수 — 디코드해 캐시에 든 바이트 그 자체입니다(워커가 디코드를 넣을 때마다 바뀐다). */
-            [[nodiscard]] static uint64 getClipCacheActivity( const GameObjectManager* pManager )
-            {
-                const AudioEngine* pEngine = pManager != nullptr ? pManager->getSubsystem<SceneAudioSubsystem>().findAudioEngine() : nullptr;
-                return pEngine != nullptr ? pEngine->getClipStore().getCachedBytes() : 0u;
-            }
-
-            /** @brief 감시 값 `Audio.ClipCacheBytes` 입니다. 클립 캐시에 든 디코드 바이트의 합입니다(예산은 `EngineConfig::_audio._clipCacheMegabytes`). */
+            /** @brief 감시 값 `Audio.ClipCacheBytes` 입니다. 클립 캐시에 든 디코드 바이트의 합입니다(예산은 `EngineConfig::_audio._clipCacheMegabytes`). 활동 수도 이 값이다. */
             [[nodiscard]] static bool tryGetClipCacheBytes( const GameObjectManager* pManager, float64& outValue )
             {
-                const AudioEngine* pEngine = pManager != nullptr ? pManager->getSubsystem<SceneAudioSubsystem>().findAudioEngine() : nullptr;
+                const AudioEngine* pEngine = findEngine( pManager );
                 if ( pEngine == nullptr )
                     return false;
                 outValue = static_cast<float64>( pEngine->getClipStore().getCachedBytes() );
@@ -64,7 +69,7 @@ namespace sw
             /** @brief 감시 값 `Audio.InstanceCount` 입니다. 오디오 엔진에 살아 있는 이벤트 인스턴스 수입니다. */
             [[nodiscard]] static bool tryGetInstanceCount( const GameObjectManager* pManager, float64& outValue )
             {
-                const AudioEngine* pEngine = pManager != nullptr ? pManager->getSubsystem<SceneAudioSubsystem>().findAudioEngine() : nullptr;
+                const AudioEngine* pEngine = findEngine( pManager );
                 if ( pEngine == nullptr )
                     return false;
                 outValue = static_cast<float64>( pEngine->getStats()._instanceCount );
@@ -74,7 +79,7 @@ namespace sw
             /** @brief 감시 값 `Audio.OutputUnderruns` 입니다. 지금 스트림이 연 뒤 장치가 알린 언더런 수입니다(출력이 닫혀 있으면 0). */
             [[nodiscard]] static bool tryGetOutputUnderruns( const GameObjectManager* pManager, float64& outValue )
             {
-                const AudioSubsystem* pService = pManager != nullptr ? pManager->getSubsystem<SceneAudioSubsystem>().findAudioSubsystem() : nullptr;
+                const AudioSubsystem* pService = findService( pManager );
                 if ( pService == nullptr )
                     return false;
                 outValue = static_cast<float64>( pService->getOutputUnderrunCount() );
@@ -84,7 +89,7 @@ namespace sw
             /** @brief 감시 값 `Audio.RenderedSeconds` 입니다. 오디오 스레드가 지금까지 렌더한 시간(초)입니다 — 멈춘 소리와 견줄 벽시계 쪽 시간이다. */
             [[nodiscard]] static bool tryGetRenderedSeconds( const GameObjectManager* pManager, float64& outValue )
             {
-                const AudioEngine* pEngine = pManager != nullptr ? pManager->getSubsystem<SceneAudioSubsystem>().findAudioEngine() : nullptr;
+                const AudioEngine* pEngine = findEngine( pManager );
                 if ( pEngine == nullptr )
                     return false;
                 outValue = static_cast<float64>( pEngine->getStats()._renderedFrameCount ) / static_cast<float64>( AudioBlockView::kSampleRate );
@@ -94,7 +99,7 @@ namespace sw
             /** @brief 감시 값 `Audio.RetireOverflows` 입니다. 반납 큐가 차서 오디오 스레드가 직접 놓은 명령 수입니다. */
             [[nodiscard]] static bool tryGetRetireOverflows( const GameObjectManager* pManager, float64& outValue )
             {
-                const AudioSubsystem* pService = pManager != nullptr ? pManager->getSubsystem<SceneAudioSubsystem>().findAudioSubsystem() : nullptr;
+                const AudioSubsystem* pService = findService( pManager );
                 if ( pService == nullptr )
                     return false;
                 outValue = static_cast<float64>( pService->getEngine().getRetireOverflowCount().get() );
@@ -118,10 +123,10 @@ namespace sw
     // 오디오 스레드가 명령을 옮겨야 값이 바뀐다 — 벽시계 시한으로 기다린다.
     SW_AUTOMATION_WALL_WATCH( audioInstanceCount, "Audio.InstanceCount", "Sound event instances alive in the audio engine", &SceneAudioWatchesInternal::tryGetInstanceCount, &SceneAudioWatchesInternal::getAudioActivity, Simulation );
     SW_AUTOMATION_WALL_WATCH( audioRenderedSeconds, "Audio.RenderedSeconds", "Seconds the audio engine rendered since it started, paused sounds included", &SceneAudioWatchesInternal::tryGetRenderedSeconds, &SceneAudioWatchesInternal::getAudioActivity, Simulation );
-    // 디코드 결과는 워커가 넣는다 — 같은 까닭으로 벽시계 시한이다.
     // 장치 콜백의 할당 · 잠금은 감시 값이 아니라 단언이다(`AudioRenderThread::read` 의 실시간 구간).
     SW_AUTOMATION_WATCH( audioOutputUnderruns, "Audio.OutputUnderruns", "Underruns (xruns, glitches) the output device reported since the stream opened", &SceneAudioWatchesInternal::tryGetOutputUnderruns, Simulation );
     SW_AUTOMATION_WATCH( audioRetireOverflows, "Audio.RetireOverflows", "Commands whose shared objects the audio thread freed itself because the retire queue was full", &SceneAudioWatchesInternal::tryGetRetireOverflows, Simulation );
+    // 디코드 결과는 워커가 넣는다 — 같은 까닭으로 벽시계 시한이다.
     SW_AUTOMATION_WALL_WATCH( audioClipCacheBytes, "Audio.ClipCacheBytes", "Decoded bytes held by the audio clip cache", &SceneAudioWatchesInternal::tryGetClipCacheBytes,
-                              &SceneAudioWatchesInternal::getClipCacheActivity, Simulation );
+                              &readValueAsActivity<&SceneAudioWatchesInternal::tryGetClipCacheBytes>, Simulation );
 } // namespace sw

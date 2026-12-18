@@ -1,0 +1,242 @@
+/**
+ * @file RendererWatches.cpp
+ * @brief 주 렌더러가 올린 값의 자동화 감시 값입니다: 자동 렌더 배율 · 뷰 사각형 · 풀, 2 단계 HZB 가림, PSO 대신 그리기, 패스 빼기, 대기 LUT 굽기, 컬링 통계,
+ *        추가 뷰 수집(`RenderView.*`), 볼륨 안개(`Render.FogVolumeState`), GPU 시간(`GPU.FrameMs`), GPU 메시 입자(`VFX.GPUMesh*`).
+ * @details 시나리오 · 통합 측정만 읽는 값이라 렌더러 TU 가 아니라 이 파일에 둔다. 값은 렌더 스레드 · 패킷 빌더가 원자값으로 올린 것이다(`FrameRenderer::getPublished*` ·
+ *          `RenderPacketBuilder::getLast*`). 렌더러가 없는 실행(서버 · 테스트)에는 값이 없다. 정착 조건 블록은 `RenderStabilityWatches.cpp` 에 있다.
+ */
+#include "pch.h"
+
+#include "Core/Registry/RegistrationList.h"
+
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Renderer/Frame/FrameRenderer.h"
+#include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
+#include "Engine/Renderer/Frame/Packet/RenderPacketBuilder.h"
+#include "Engine/Renderer/Frame/PostProcess/FrameFog.h"
+#include "Engine/Renderer/Frame/Timeline/GPUTimingRow.h"
+#include "Engine/Renderer/VFX/VFXGPUMeshReadback.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct RendererWatchesInternal
+        {
+            /** @brief 원자 누계(`DevCounter`)면 그 값, 수면 그대로 float64 로 옮깁니다. */
+            template <typename TValue>
+            [[nodiscard]] static float64 toWatchNumber( const TValue& value )
+            {
+                if constexpr ( std::is_arithmetic_v<TValue> )
+                    return static_cast<float64>( value );
+                else
+                    return static_cast<float64>( value.get() );
+            }
+
+            /** @brief 주 렌더러가 올린 값 하나(`FrameRenderer` 의 getter @p kGetter)를 읽습니다. */
+            template <auto kGetter>
+            [[nodiscard]] static bool tryGetPublished( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
+                if ( pSubsystem == nullptr )
+                    return false;
+                outValue = toWatchNumber( ( pSubsystem->getFrameRenderer().*kGetter )() );
+                return true;
+            }
+
+            /** @brief 주 렌더러의 패킷 빌더가 지난 수집에서 남긴 값 하나(`RenderPacketBuilder` 의 getter @p kGetter)를 읽습니다. */
+            template <auto kGetter>
+            [[nodiscard]] static bool tryGetPacketValue( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
+                if ( pSubsystem == nullptr )
+                    return false;
+                outValue = toWatchNumber( ( pSubsystem->getPacketBuilder().*kGetter )() );
+                return true;
+            }
+
+            /** @brief 패스 빼기 판정의 누계 하나(`PassVisibilityReadback` 의 getter @p kGetter)를 읽습니다. */
+            template <auto kGetter>
+            [[nodiscard]] static bool tryGetPassVisibility( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
+                if ( pSubsystem == nullptr )
+                    return false;
+                outValue = toWatchNumber( ( pSubsystem->getFrameRenderer().getPassVisibility().*kGetter )() );
+                return true;
+            }
+
+            /** @brief 주 시점 컬링 통계 하나를 읽습니다. 읽을 때마다 빠진 수 나누기를 요청한다(렌더 디버거와 같은 길 — 요청한 동안만 컬링이 센다). 아직 값이 없으면 false 다. */
+            template <typename TRead>
+            [[nodiscard]] static bool tryGetCullStats( float64& outValue, TRead read )
+            {
+                const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
+                if ( pSubsystem == nullptr )
+                    return false;
+                FrameRenderer& renderer = pSubsystem->getFrameRenderer();
+                renderer.requestCullReasons();
+                const PassVisibilityReadback::CullStats stats = renderer.getCullStats();
+                if ( stats._bValid == SW_FALSE || stats._bCullReasonsValid == SW_FALSE )
+                    return false;
+                outValue = static_cast<float64>( read( stats ) );
+                return true;
+            }
+
+            [[nodiscard]] static bool tryGetCullFrustumCulled( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                return tryGetCullStats( outValue, []( const PassVisibilityReadback::CullStats& stats )
+                { return stats._frustumCulled; } );
+            }
+
+            [[nodiscard]] static bool tryGetCullOccluded( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                return tryGetCullStats( outValue, []( const PassVisibilityReadback::CullStats& stats )
+                { return stats._occluded; } );
+            }
+
+            [[nodiscard]] static bool tryGetCullReasonGap( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                // 후보 - 그린 수 - (절두체 밖 + 가림). LOD 크로스페이드 · GPU 메시 입자 빈 칸이 없으면 0 이다.
+                return tryGetCullStats( outValue, []( const PassVisibilityReadback::CullStats& stats )
+                {
+                    return static_cast<int64>( stats._candidateInstances ) - static_cast<int64>( stats._visibleInstances ) - static_cast<int64>( stats._frustumCulled ) -
+                           static_cast<int64>( stats._occluded );
+                } );
+            }
+
+            [[nodiscard]] static bool tryGetFogVolumeState( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+            {
+                outValue.setEnum( FrameFog::getLastMainVolumeState() );
+                return true;
+            }
+
+            /** @brief `GPUPassTimeline` 이 프로파일러에 넣은 프레임 GPU 시간입니다. 프로파일러 계측이 꺼져 있으면 타임스탬프를 쓰지 않아 0 이다(`gpu.timings on` 이 켠다). */
+            [[nodiscard]] static bool tryGetGPUFrameMilliseconds( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
+                return pProfiler != nullptr && GPUTimingRow::tryFindFrameMilliseconds( *pProfiler, outValue );
+            }
+
+            /**
+             * @brief 주 렌더러의 GPU 메시 입자 되읽기입니다. 렌더러가 없거나 사본이 아직 없으면 nullptr 입니다.
+             * @details 값은 렌더 스레드가 프레임 끝에 GPU 에서 되읽어 원자값으로 낸 것이다(`VFXGPUMeshReadback`) — 몇 프레임 늦다.
+             */
+            [[nodiscard]] static const VFXGPUMeshReadback* findMeshReadback()
+            {
+                const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
+                if ( pSubsystem == nullptr )
+                    return nullptr;
+                const VFXGPUMeshReadback& readback = pSubsystem->getFrameRenderer().getVFXGPUMeshReadback();
+                return readback.hasValue() ? &readback : nullptr;
+            }
+
+            /** @brief 같은 되읽기의 산 입자 · 그린 인스턴스 수입니다. 되읽기가 없으면 false 입니다. */
+            [[nodiscard]] static bool tryReadMeshCounts( float64& outAlive, float64& outDrawn )
+            {
+                const VFXGPUMeshReadback* const pReadback = findMeshReadback();
+                if ( pReadback == nullptr )
+                    return false;
+                uint32 alive = 0;
+                uint32 drawn = 0;
+                pReadback->readCounts( alive, drawn );
+                outAlive = static_cast<float64>( alive );
+                outDrawn = static_cast<float64>( drawn );
+                return true;
+            }
+
+            [[nodiscard]] static bool tryGetMeshEmitters( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const VFXGPUMeshReadback* const pReadback = findMeshReadback();
+                if ( pReadback == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pReadback->getEmitterCount() );
+                return true;
+            }
+
+            [[nodiscard]] static bool tryGetMeshAlive( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                float64 drawn = 0.0;
+                return tryReadMeshCounts( outValue, drawn );
+            }
+
+            [[nodiscard]] static bool tryGetMeshDrawn( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                float64 alive = 0.0;
+                return tryReadMeshCounts( alive, outValue );
+            }
+
+            [[nodiscard]] static bool tryGetMeshDrawnOverAlive( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                float64 alive = 0.0;
+                float64 drawn = 0.0;
+                if ( tryReadMeshCounts( alive, drawn ) == false )
+                    return false;
+                outValue = drawn - alive;
+                return true;
+            }
+        };
+    } // namespace
+
+    SW_AUTOMATION_WATCH( renderPSOBaseFallbackBatches, "Render.PSOBaseFallbackBatches",
+                         "Batch groups drawn last frame with the base material variant while their own PSO was still building (0 = every batch drew its own variant)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedPSOBaseFallbackBatches>, Render );
+    SW_AUTOMATION_WATCH( renderPSOBaseFallbackBatchesTotal, "Render.PSOBaseFallbackBatchesTotal", "Batch groups drawn with the base material variant since start (cumulative)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedPSOBaseFallbackBatchesTotal>, Render );
+    SW_AUTOMATION_WATCH( renderVisibilitySkippedPasses, "Render.VisibilitySkippedPasses",
+                         "Main view passes left out last frame because the batches they need (refraction, distortion) were not seen on screen within EngineConfig _render._passVisibilityHoldFrames",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedVisibilitySkippedPasses>, Render );
+    SW_AUTOMATION_WATCH( renderUnreadCulledPasses, "Render.UnreadCulledPasses", "Main view passes left out last frame because no running pass read their output",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedUnreadCulledPasses>, Render );
+    SW_AUTOMATION_WATCH( renderSkyLUTBakedPasses, "Render.SkyLUTBakedPasses",
+                         "Atmosphere LUT passes the main view baked last frame (0..4; 0 while the atmosphere, sun and camera stay the same)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedSkyLUTBakedPasses>, Render );
+    SW_AUTOMATION_WATCH( renderCullFrustumCulled, "Render.CullFrustumCulled", "Main view instances the GPU cull dropped as outside the frustum (read back a few frames late; reading asks the cull to count)",
+                         &RendererWatchesInternal::tryGetCullFrustumCulled, Render );
+    SW_AUTOMATION_WATCH( renderCullOccluded, "Render.CullOccluded", "Main view instances the GPU cull dropped as occluded by the HZB (final test of two-phase occlusion)",
+                         &RendererWatchesInternal::tryGetCullOccluded, Render );
+    SW_AUTOMATION_WATCH( renderCullReasonGap, "Render.CullReasonGap",
+                         "Candidates minus drawn minus (frustum + occluded) for the main view cull - 0 when no LOD crossfade or empty GPU mesh particle slot is in the scene",
+                         &RendererWatchesInternal::tryGetCullReasonGap, Render );
+    SW_AUTOMATION_WATCH( renderVisibilityFrustumOverrides, "Render.VisibilityFrustumOverrides",
+                         "Frames since start where the readback still called a batch kind hidden but a batch of it overlapped the main view frustum, so its passes ran (cumulative)",
+                         &RendererWatchesInternal::tryGetPassVisibility<&PassVisibilityReadback::getFrustumOverrideFrames>, Render );
+    SW_AUTOMATION_WATCH( renderVisibilityHiddenDrawnFrames, "Render.VisibilityHiddenDrawnFrames",
+                         "Frames since start where the GPU drew a batch kind whose passes were left out that frame (cumulative, must stay 0)",
+                         &RendererWatchesInternal::tryGetPassVisibility<&PassVisibilityReadback::getHiddenDrawnFrames>, Render );
+    SW_AUTOMATION_WATCH( renderAutoRenderScale, "Render.AutoRenderScale", "Auto render scale applied to the main view last frame (1 = off; gv_autoRenderScaleForce pins it)",
+                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketBuilder::getLastAutoRenderScale>, Render );
+    SW_AUTOMATION_WATCH( renderViewRectWidth, "Render.ViewRectWidth", "Width (px) of the rectangle the main view drew inside its pool last frame",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedViewRectWidth>, Render );
+    SW_AUTOMATION_WATCH( renderViewRectHeight, "Render.ViewRectHeight", "Height (px) of the rectangle the main view drew inside its pool last frame",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedViewRectHeight>, Render );
+    SW_AUTOMATION_WATCH( renderViewPoolWidth, "Render.ViewPoolWidth", "Width (px) of the main view attachment pool last frame (an auto scale step must not change it)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedViewPoolWidth>, Render );
+    SW_AUTOMATION_WATCH( renderViewTransientRebuildCount, "Render.ViewTransientRebuildCount", "Times the main view attachment pool was rebuilt since start (an auto scale step must not add one)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedViewTransientRebuildCount>, Render );
+    SW_AUTOMATION_WATCH( renderOcclusionTilesBuilt, "Render.OcclusionTilesBuilt", "1 when the main view built occlusion tiles last frame (stays on below auto scale 1)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionTilesBuilt>, Render );
+    SW_AUTOMATION_WATCH( renderOcclusionTwoPhase, "Render.OcclusionTwoPhase",
+                         "1 when two-phase HZB occlusion was usable last frame (occlusion on, EngineConfig _render._occlusionCulling, culling and multi-draw-indirect backend)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionTwoPhase>, Render );
+    SW_AUTOMATION_WATCH( renderOcclusionLatePhase, "Render.OcclusionLatePhase", "1 when the main view recorded the two-phase late occlusion cull last frame (after the depth prepass)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionLatePhase>, Render );
+    SW_AUTOMATION_WATCH( renderViewOverflowCount, "RenderView.OverflowCount", "Extra views that got no view slot last frame (more cameras than EngineConfig _render._maxExtraViewCount)",
+                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketBuilder::getLastOverflowViewCount>, Render );
+    SW_AUTOMATION_WATCH( renderViewHiddenCount, "RenderView.HiddenCount", "Extra views the visibility test rested last frame (monitor off screen, behind a wall or too small)",
+                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketBuilder::getLastHiddenViewCount>, Render );
+    SW_AUTOMATION_WATCH( renderFogVolumeState, "Render.FogVolumeState", "FogVolumeState name of the main view volumetric fog last frame (Active when it ran)", &RendererWatchesInternal::tryGetFogVolumeState,
+                         Render );
+    SW_AUTOMATION_WATCH( gpuFrameMs, "GPU.FrameMs", "GPU time of the last measured frame in milliseconds (0 while the profiler is off - gpu.timings on)", &RendererWatchesInternal::tryGetGPUFrameMilliseconds,
+                         Render );
+    SW_AUTOMATION_WATCH( vfxGPUMeshEmitters, "VFX.GPUMeshEmitters", "GPU mesh emitters counted by the last GPU readback (frames late; no value before the first readback)",
+                         &RendererWatchesInternal::tryGetMeshEmitters, Render );
+    SW_AUTOMATION_WATCH( vfxGPUMeshAlive, "VFX.GPUMeshAlive", "Live particles of the GPU mesh emitters in the last GPU readback (the simulation's alive count)", &RendererWatchesInternal::tryGetMeshAlive,
+                         Render );
+    SW_AUTOMATION_WATCH( vfxGPUMeshDrawn, "VFX.GPUMeshDrawn", "Instances the main view drew for the GPU mesh emitters' batches in the last GPU readback (culled indirect instance count)",
+                         &RendererWatchesInternal::tryGetMeshDrawn, Render );
+    SW_AUTOMATION_WATCH( vfxGPUMeshDrawnOverAlive, "VFX.GPUMeshDrawnOverAlive", "Drawn minus alive from the same GPU readback - above 0 means dead slots were drawn",
+                         &RendererWatchesInternal::tryGetMeshDrawnOverAlive, Render );
+} // namespace sw

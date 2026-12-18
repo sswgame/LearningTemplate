@@ -1,7 +1,7 @@
 /**
  * @file RHIWatches.cpp
  * @brief RHI 장치 · 화면 출력 · 텍스처 변형의 자동화 감시 값(`RHI.*` · `Display.*` · `Texture.FormatVariantActive`)입니다.
- * @details 뷰 수집 감시 값(`RenderViewWatches.cpp`)과 읽는 서비스가 달라(장치 · 엔진 렌더러 · 텍스처 캐시) 따로 둔다.
+ * @details 렌더러가 올린 값(`RendererWatches.cpp`)과 읽는 서비스가 달라(장치 · 엔진 렌더러 · 텍스처 캐시) 따로 둔다.
  */
 #include "pch.h"
 
