@@ -55,15 +55,7 @@ namespace sw
         {
             if ( agent._driveMode == NavAgentDriveMode::CharacterController && pController == nullptr )
                 SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavMeshAgentDrivesCharacter", "NavMesh agent '%#' drives a character controller but the object has none - it does not move", pOwner->getName().c_str() );
-            NavCrowdAgentParams    params = agent.makeCrowdParams();
-            const NavAgentTypeDef& type   = runtime._pNavMesh->getAgentType();
-            if ( params._radius <= 0.0f )
-            {
-                params._radius                = type._radius;
-                params._collisionQueryRange   = type._radius * 12.0f;
-                params._pathOptimizationRange = type._radius * 30.0f;
-            }
-            params._height = type._height;
+            const NavCrowdAgentParams params = agent.makeCrowdParams( runtime._pNavMesh->getAgentType() );
             // 키 복원이면 기록 쪽 슬롯에 넣는다(`INavCrowd::addAgent`). 슬롯을 다른 에이전트가 차지했으면 대신 넣지 않고 오류로 알린다.
             const NavCrowdAgentID savedSlot = agent._pendingCrowdSlot;
             agent._crowdAgentID             = crowd.addAgent( origin.toAbsolute( currentPosition ), params, savedSlot );
@@ -152,11 +144,7 @@ namespace sw
         agent._bWarpPending = SW_FALSE;
         if ( agent._bParamsDirty == SW_TRUE )
         {
-            NavCrowdAgentParams params = agent.makeCrowdParams();
-            if ( params._radius <= 0.0f )
-                params._radius = runtime._pNavMesh->getAgentType()._radius;
-            params._height = runtime._pNavMesh->getAgentType()._height;
-            crowd.updateAgentParams( agent._crowdAgentID, params );
+            crowd.updateAgentParams( agent._crowdAgentID, agent.makeCrowdParams( runtime._pNavMesh->getAgentType() ) );
             agent._bParamsDirty = SW_FALSE;
         }
         // 스트리밍 월드의 먼 경로 — 타일이 오르내렸거나 가상 이동이 오른 타일에 들었으면 다시 계획한다.
