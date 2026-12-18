@@ -220,7 +220,7 @@ namespace sw
 
     void TerrainColliderComponent::appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const
     {
-        const TerrainComponent* pTerrain = getOwner() != nullptr ? getOwner()->getComponent<TerrainComponent>() : nullptr;
+        const TerrainComponent* pTerrain = findSiblingComponent<TerrainComponent>();
         if ( pTerrain == nullptr || pTerrain->getHeightfield().isValid() == false )
             return;
         const TerrainHeightfield& heightfield = pTerrain->getHeightfield();

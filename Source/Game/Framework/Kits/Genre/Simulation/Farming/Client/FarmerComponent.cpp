@@ -85,8 +85,7 @@ namespace sw
     void FarmerComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*    pOwner = getOwner();
-        MeshComponent* pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const FarmGameModeComponent* pGameMode = findGameMode<FarmGameModeComponent>();
@@ -97,7 +96,7 @@ namespace sw
         {
             pMesh->setLocalPosition( context.getManager().getWorldOrigin().toLocal( pGameMode->getPlayerPosition() + lift ) );
             // 도구를 쓸 때마다 몸이 그 동작을 한 번 한다(그래프가 끝나면 이동으로 돌아간다). 애니메이터가 없는 몸(정적 메시)은 동작이 없다.
-            SkeletalAnimatorComponent* pAnimator = pOwner->getComponent<SkeletalAnimatorComponent>();
+            SkeletalAnimatorComponent* pAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
             if ( pAnimator != nullptr && pGameMode->getToolUseCount() != _lastToolUseCount )
                 pAnimator->getParameters().fire( getToolTrigger( pGameMode->getLastUsedTool() ) );
             _lastToolUseCount = pGameMode->getToolUseCount();

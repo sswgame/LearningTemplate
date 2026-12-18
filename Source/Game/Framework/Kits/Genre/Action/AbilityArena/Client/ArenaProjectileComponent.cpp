@@ -56,16 +56,14 @@ namespace sw
 
     void ArenaProjectileComponent::placeMesh( const float3& position ) const
     {
-        GameObject*    pOwner = getOwner();
-        MeshComponent* pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
         if ( pMesh != nullptr )
-            pMesh->setLocalPosition( pOwner->getManager()->getWorldOrigin().toLocal( position + float3{ 0.0f, _visualLift, 0.0f } ) ); // 탄은 절대 자리다
+            pMesh->setLocalPosition( findManager()->getWorldOrigin().toLocal( position + float3{ 0.0f, _visualLift, 0.0f } ) ); // 탄은 절대 자리다
     }
 
     void ArenaProjectileComponent::setMeshVisible( bool bVisible ) const
     {
-        GameObject*    pOwner = getOwner();
-        MeshComponent* pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
         if ( pMesh != nullptr )
             pMesh->setVisible( bVisible );
     }

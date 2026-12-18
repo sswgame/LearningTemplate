@@ -101,8 +101,7 @@ namespace sw
             _bLookAtModelReady = SW_TRUE;
         }
         // 같은 오브젝트의 애니메이터(표정 커브)를 다시 찾는다 — 컴포넌트가 붙고 떨어질 수 있다.
-        GameObject*                pOwner    = skeletalMesh.getOwner();
-        SkeletalAnimatorComponent* pAnimator = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        SkeletalAnimatorComponent* pAnimator = skeletalMesh.findSiblingComponent<SkeletalAnimatorComponent>();
         _animator                            = TComponentHandle<SkeletalAnimatorComponent>{ pAnimator };
         pushWrinkles( skeletalMesh );
     }
@@ -229,9 +228,8 @@ namespace sw
 
     void FacialAnimationComponent::linkToUnit()
     {
-        GameObject*                pOwner        = getOwner();
-        SkeletalMeshComponent*     pSkeletalMesh = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
-        SkeletalAnimatorComponent* pAnimator     = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        SkeletalMeshComponent*     pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
+        SkeletalAnimatorComponent* pAnimator     = findSiblingComponent<SkeletalAnimatorComponent>();
         // 표정 커브를 낼 애니메이터 — 첫 평가부터 읽게 지금 찾는다(뒤에 붙으면 게임 스레드 마무리가 찾는다).
         _animator = TComponentHandle<SkeletalAnimatorComponent>{ pAnimator };
         if ( pSkeletalMesh == _pSkeletalMesh )
@@ -246,8 +244,8 @@ namespace sw
                 .withMeshDetached<&FacialAnimationComponent::onAnimationMeshDetached>();
         if ( _pSkeletalMesh != nullptr )
             _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
-        else if ( pOwner != nullptr )
-            SW_LOG_WARNING_ID( "FacialAnimation.FacialAnimationNoSkeletalMeshComponent", "'%#': facial animation has no SkeletalMeshComponent on its object", pOwner->getName().c_str() );
+        else if ( getOwner() != nullptr )
+            SW_LOG_WARNING_ID( "FacialAnimation.FacialAnimationNoSkeletalMeshComponent", "'%#': facial animation has no SkeletalMeshComponent on its object", getOwnerName().c_str() );
     }
 
     bool FacialAnimationComponent::setExpressionWeight( const hashed_string& expressionName, float32 weight )
@@ -530,9 +528,8 @@ namespace sw
 
     const SkeletalAnimatorComponent* FacialAnimationComponent::findAnimator( const SkeletalMeshComponent* pSkeletalMesh ) const
     {
-        const GameObject* pOwner      = ( pSkeletalMesh != nullptr ) ? pSkeletalMesh->getOwner() : nullptr;
-        const bool        bResolvable = _animator.isValid() && pOwner != nullptr && pOwner->getManager() != nullptr;
-        return bResolvable ? pOwner->getManager()->resolveComponent( _animator ) : nullptr;
+        const GameObjectManager* pManager = ( pSkeletalMesh != nullptr && _animator.isValid() ) ? pSkeletalMesh->findManager() : nullptr;
+        return pManager != nullptr ? pManager->resolveComponent( _animator ) : nullptr;
     }
 
     float32 FacialAnimationComponent::computeExpressionWeight( size_t poseIndex, const SkeletalAnimatorComponent* pAnimator ) const

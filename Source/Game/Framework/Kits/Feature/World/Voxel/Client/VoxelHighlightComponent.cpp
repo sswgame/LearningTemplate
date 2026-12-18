@@ -103,8 +103,7 @@ namespace sw
     void VoxelHighlightComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        GameObject*    pOwner = getOwner();
-        MeshComponent* pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         // 단계마다 하나씩 만듭니다. 블록을 부수는 동안 단계가 올라가며 색이 진해집니다. 플레이 시작은 틱 밖이라서 여기서 만듭니다.
@@ -131,8 +130,7 @@ namespace sw
     void VoxelHighlightComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*                 pOwner  = getOwner();
-        MeshComponent*              pMesh   = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent*              pMesh   = findSiblingComponent<MeshComponent>();
         const GameObject*           pObject = context.getManager().resolveGameObject( _player );
         const VoxelPlayerComponent* pPlayer = pObject != nullptr ? pObject->getComponent<VoxelPlayerComponent>() : nullptr;
         if ( pMesh == nullptr )

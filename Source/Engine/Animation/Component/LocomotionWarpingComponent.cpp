@@ -86,8 +86,7 @@ namespace sw
 
     void LocomotionWarpingComponent::linkToUnit()
     {
-        GameObject*            pOwner        = getOwner();
-        SkeletalMeshComponent* pSkeletalMesh = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent* pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
         if ( pSkeletalMesh == _pSkeletalMesh )
             return;
         unlinkFromUnit();

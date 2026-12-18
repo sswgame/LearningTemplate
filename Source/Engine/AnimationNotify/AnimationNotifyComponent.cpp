@@ -122,7 +122,7 @@ namespace sw
     void AnimationNotifyComponent::registerFootBones()
     {
         _boneRequirement.reset();
-        SkeletalMeshComponent* pUnit = getOwner() != nullptr ? getOwner()->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
         if ( pUnit == nullptr || _table == nullptr )
             return;
         vector<hashed_string> listBone;
@@ -135,7 +135,7 @@ namespace sw
 
     void AnimationNotifyComponent::validateBonesForHitDetection() const
     {
-        const SkeletalMeshComponent* pUnit = getOwner() != nullptr ? getOwner()->getComponent<SkeletalMeshComponent>() : nullptr;
+        const SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
         if ( pUnit == nullptr || _table == nullptr )
             return;
         for ( const AnimationNotifyEntry& entry : _table->getEntries() )
@@ -164,22 +164,21 @@ namespace sw
 
     void AnimationNotifyComponent::linkToAnimator()
     {
-        GameObject*                pOwner    = getOwner();
-        SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        SkeletalAnimatorComponent* pAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
         if ( pAnimator != nullptr )
         {
             pAnimator->setNotifyListener( &_binding );
             _animator = pAnimator->getHandle();
             return;
         }
-        SpriteAnimatorComponent* pSprite = pOwner != nullptr ? pOwner->getComponent<SpriteAnimatorComponent>() : nullptr;
+        SpriteAnimatorComponent* pSprite = findSiblingComponent<SpriteAnimatorComponent>();
         if ( pSprite != nullptr )
         {
             pSprite->setNotifyListener( &_binding );
             _animator = pSprite->getHandle();
             return;
         }
-        SW_LOG_WARNING_ID( "AnimationNotify.AnimationNotifyNoAnimator", "'%#': animation notify has no animator on its object", pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)" );
+        SW_LOG_WARNING_ID( "AnimationNotify.AnimationNotifyNoAnimator", "'%#': animation notify has no animator on its object", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)" );
     }
 
     void AnimationNotifyComponent::unlinkFromAnimator()
@@ -425,8 +424,7 @@ namespace sw
 
     bool AnimationNotifyComponent::is2D() const
     {
-        const GameObject* pOwner = getOwner();
-        return pOwner != nullptr && pOwner->getComponent<SkeletalMeshComponent>() == nullptr;
+        return getOwner() != nullptr && findSiblingComponent<SkeletalMeshComponent>() == nullptr;
     }
 
     bool AnimationNotifyComponent::findSocketWorldTransform( const hashed_string& socketName, float4x4& outWorldTransform ) const

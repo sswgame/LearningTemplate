@@ -113,11 +113,10 @@ namespace sw
             setCanEverTick( false );
             return;
         }
-        GameObject*                   pOwner    = getOwner();
-        FirstPersonCameraComponent*   pCamera   = pOwner != nullptr ? pOwner->getComponent<FirstPersonCameraComponent>() : nullptr;
+        FirstPersonCameraComponent*   pCamera   = findSiblingComponent<FirstPersonCameraComponent>();
         const VoxelGameModeComponent* pGameMode = findGameMode<VoxelGameModeComponent>();
         // 자동 플레이에서는 플레이어 조종자가 폰을 조종하지 않으므로 마우스도 잠그지 않습니다. 시점은 AI 가 정하며 `setAngles` 가 조종 회전을 요청합니다.
-        PawnComponent* pPawn = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        PawnComponent* pPawn = findSiblingComponent<PawnComponent>();
         if ( pPawn != nullptr )
         {
             if ( resolveIntentSlots( *pPawn ) == false )
@@ -180,9 +179,8 @@ namespace sw
     void VoxelPlayerComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*                   pOwner          = getOwner();
-        FirstPersonCameraComponent*   pCamera         = pOwner != nullptr ? pOwner->getComponent<FirstPersonCameraComponent>() : nullptr;
-        const PawnComponent*          pPawn           = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        FirstPersonCameraComponent*   pCamera         = findSiblingComponent<FirstPersonCameraComponent>();
+        const PawnComponent*          pPawn           = findSiblingComponent<PawnComponent>();
         const VoxelGameModeComponent* pGameMode       = findGameMode<VoxelGameModeComponent>();
         const VoxelBlockCatalog*      pCatalog        = game::findSubsystem<const VoxelBlockCatalog>();
         const bool                    bNotReadyToTick = pCamera == nullptr || pPawn == nullptr || pGameMode == nullptr || pCatalog == nullptr || pGameMode->isStarted() == false || context.getDeltaTime().count() <= 0.0f;
@@ -234,7 +232,7 @@ namespace sw
 
     optional<float32> VoxelPlayerComponent::findControlPitch() const
     {
-        const PawnComponent* const pPawn = getOwner() != nullptr ? getOwner()->getComponent<PawnComponent>() : nullptr;
+        const PawnComponent* const pPawn = findSiblingComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return nullopt;
         return pPawn->getIntent()._controlPitch;
@@ -242,7 +240,7 @@ namespace sw
 
     optional<float32> VoxelPlayerComponent::findControlYaw() const
     {
-        const PawnComponent* const pPawn = getOwner() != nullptr ? getOwner()->getComponent<PawnComponent>() : nullptr;
+        const PawnComponent* const pPawn = findSiblingComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return nullopt;
         return pPawn->getIntent()._controlYaw;
@@ -250,8 +248,7 @@ namespace sw
 
     optional<PawnControllerKind> VoxelPlayerComponent::findControllerKind() const
     {
-        const GameObject* const pOwner = getOwner();
-        return ControlSystem::findControllerKind( pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr );
+        return ControlSystem::findControllerKind( findSiblingComponent<PawnComponent>() );
     }
 
     // ------------------------------------------------------------------------------
@@ -263,8 +260,7 @@ namespace sw
         _startPosition = gameMode.findSpawnPosition();
         _body.setPosition( _startPosition._value );
         _bBodyPlaced                        = SW_TRUE;
-        GameObject*                 pOwner  = getOwner();
-        FirstPersonCameraComponent* pCamera = pOwner != nullptr ? pOwner->getComponent<FirstPersonCameraComponent>() : nullptr;
+        FirstPersonCameraComponent* pCamera = findSiblingComponent<FirstPersonCameraComponent>();
         if ( pCamera != nullptr )
             pCamera->setEyePosition( getOwner()->getManager()->getWorldOrigin().toLocal( _body.getEyePosition() ) ); // 복셀 월드는 절대 자리다
     }

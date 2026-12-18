@@ -217,7 +217,7 @@ namespace sw
     {
         GameObject*                pOwner    = getOwner();
         GameObjectManager*         pManager  = findMutableManager();
-        SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        SkeletalAnimatorComponent* pAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
         // 파일을 고쳐 캐시가 다시 읽었으면 새 에셋으로 시작한다(돌고 있는 세션은 옛 에셋을 끝까지 쥔다).
         const bool bAssetReloaded = _pairedAnimationPath.empty() == false && _defReload.isStale();
         if ( bAssetReloaded )

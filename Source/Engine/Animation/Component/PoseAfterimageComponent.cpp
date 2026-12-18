@@ -148,8 +148,7 @@ namespace sw
 
     SkeletalMeshComponent* PoseAfterimageComponent::findSourceMesh() const
     {
-        const GameObject* pOwner = getOwner();
-        return pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        return findSiblingComponent<SkeletalMeshComponent>();
     }
 
     void PoseAfterimageComponent::capture()

@@ -189,8 +189,7 @@ namespace sw::editor
     {
         const PhysicsAssetBodyDef* pBody    = static_cast<const PhysicsAssetBodyDef*>( editSelectedBody() );
         const RagdollComponent*    pRagdoll = findRagdoll( pScene );
-        GameObject*                pOwner   = pRagdoll != nullptr ? pRagdoll->getOwner() : nullptr;
-        SkeletalMeshComponent*     pUnit    = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent*     pUnit    = pRagdoll != nullptr ? pRagdoll->findSiblingComponent<SkeletalMeshComponent>() : nullptr;
         if ( pBody == nullptr || pUnit == nullptr )
             return false;
         const optional<uint32>  boneIndex = pUnit->getSkeleton().findBoneIndex( pBody->_bone );
@@ -403,8 +402,7 @@ namespace sw::editor
         const RagdollComponent* const pRagdoll         = findRagdoll( pScene );
         if ( pRagdoll == nullptr || pScene->getObjectManager() == nullptr )
             return;
-        GameObject* const            pOwner        = pRagdoll->getOwner();
-        SkeletalMeshComponent* const pUnit         = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent* const pUnit         = pRagdoll->findSiblingComponent<SkeletalMeshComponent>();
         IPhysicsScene3D* const       pPhysicsScene = pScene->getObjectManager()->getSubsystem<ScenePhysicsSubsystem>().findScene3D();
 
         if ( _bDrawSkeleton && pUnit != nullptr )

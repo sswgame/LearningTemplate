@@ -375,7 +375,7 @@ namespace sw
         _boneRequirement.reset();
         _boundContentID.reset();
         GameObject*            pOwner        = getOwner();
-        SkeletalMeshComponent* pSkeletalMesh = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent* pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
         if ( pSkeletalMesh != _pSkeletalMesh )
         {
             if ( _pSkeletalMesh != nullptr )
@@ -730,7 +730,7 @@ namespace sw
         if ( _instance.isInitialized() == false )
             return;
 
-        _pFrameAnimator                         = ( getOwner() != nullptr ) ? getOwner()->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        _pFrameAnimator                         = findSiblingComponent<SkeletalAnimatorComponent>();
         _worldFromModel                         = skeletalMesh.getWorldMatrix();
         const float4x4           modelFromWorld = _worldFromModel.inverse();
         const GameObjectManager* pManager       = findManager();

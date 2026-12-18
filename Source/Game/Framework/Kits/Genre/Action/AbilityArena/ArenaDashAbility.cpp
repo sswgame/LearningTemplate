@@ -75,8 +75,7 @@ namespace sw
 
         AbilitySystemComponent*       pAbilitySystem = getAbilitySystem();
         const ArenaGameModeComponent* pGameMode      = pAbilitySystem != nullptr ? ArenaGameModeComponent::findForUnit( *pAbilitySystem ) : nullptr;
-        const GameObject*             pOwner         = pAbilitySystem != nullptr ? pAbilitySystem->getOwner() : nullptr;
-        const ArenaUnitComponent*     pUnit          = pOwner != nullptr ? pOwner->getComponent<ArenaUnitComponent>() : nullptr;
+        const ArenaUnitComponent*     pUnit          = pAbilitySystem != nullptr ? pAbilitySystem->findSiblingComponent<ArenaUnitComponent>() : nullptr;
         // 어느 탄인지는 어빌리티 데이터(`<Param name="projectile">`)가 반드시 적고, 피해 · 속도 · 사거리 · 반지름은 그 탄 정의(게임 서비스 `ProjectileCatalog`)다.
         // 탄의 피해는 숫자라 피해 이펙트의 SetByCaller 로 넘긴다 — 방어 · 저항은 이펙트 계산이 한다.
         const hashed_string      projectileID = getNameParameter( "projectile" );

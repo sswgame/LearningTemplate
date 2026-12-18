@@ -28,8 +28,7 @@ namespace sw
     void CityWalkerViewComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*    pOwner = getOwner();
-        MeshComponent* pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const CityBuilderGameModeComponent* pGameMode = findGameMode<CityBuilderGameModeComponent>();
@@ -45,7 +44,7 @@ namespace sw
             return;
         const CityWalker& walker   = listWalker.data()[_walkerIndex];
         const float2      position = CitySimulation::computeWalkerPosition( walker );
-        pMesh->setLocalPosition( pOwner->getManager()->getWorldOrigin().toLocal( float3{ position._x, _height, position._y } ) );
+        pMesh->setLocalPosition( findManager()->getWorldOrigin().toLocal( float3{ position._x, _height, position._y } ) );
         const shared_ptr<MaterialInstance>& look = pCityView->findWalkerLook( walker );
         if ( look != nullptr )
             pMesh->setMaterialInstance( look ); // 같은 모습이면 메시가 거른다

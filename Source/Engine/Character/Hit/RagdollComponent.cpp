@@ -283,7 +283,7 @@ namespace sw
     void RagdollComponent::linkToUnit()
     {
         GameObject*            pOwner = getOwner();
-        SkeletalMeshComponent* pUnit  = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent* pUnit  = findSiblingComponent<SkeletalMeshComponent>();
         if ( pUnit != nullptr && pUnit == _pUnit )
             return;
         unlinkFromUnit();
@@ -438,8 +438,7 @@ namespace sw
 
     void RagdollComponent::suspendController()
     {
-        GameObject*                   pOwner      = getOwner();
-        CharacterControllerComponent* pController = pOwner != nullptr ? pOwner->getComponent<CharacterControllerComponent>() : nullptr;
+        CharacterControllerComponent* pController = findSiblingComponent<CharacterControllerComponent>();
         if ( pController != nullptr && _controllerSuspension.isActive() == false )
             _controllerSuspension = pController->suspend();
     }
@@ -531,8 +530,7 @@ namespace sw
         if ( hitBody.has_value() )
             applyHitReaction( *hitBody, impulse, hit._point );
         // 가산 움찔: 한 번 도는 레이어를 처음부터 다시 시작하고, 가중치는 `_flinch` 동안 1 에서 0 으로 줄인다.
-        GameObject*                pOwner        = getOwner();
-        SkeletalAnimatorComponent* pAnimator     = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        SkeletalAnimatorComponent* pAnimator     = findSiblingComponent<SkeletalAnimatorComponent>();
         const bool                 bCannotFlinch = _flinchClip.empty() || pAnimator == nullptr || _state == RagdollState::Ragdoll;
         if ( bCannotFlinch )
             return;
@@ -551,8 +549,7 @@ namespace sw
     void RagdollComponent::updateWeights( SkeletalMeshComponent& unit, float32 deltaSeconds )
     {
         // 움찔 레이어 가중치를 정한다.
-        GameObject*                pOwner    = unit.getOwner();
-        SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        SkeletalAnimatorComponent* pAnimator = unit.findSiblingComponent<SkeletalAnimatorComponent>();
         if ( _flinchLayer.has_value() && pAnimator != nullptr )
         {
             _flinchElapsed += deltaSeconds;
@@ -685,7 +682,7 @@ namespace sw
     {
         GameObject*                pOwner                  = getOwner();
         SceneComponent*            pRoot                   = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
-        SkeletalAnimatorComponent* pAnimator               = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        SkeletalAnimatorComponent* pAnimator               = findSiblingComponent<SkeletalAnimatorComponent>();
         const bool                 bCannotApplyPhysicsPose = _state != RagdollState::Ragdoll || _bHasPhysicsPose == false || _pUnit == nullptr || pRoot == nullptr || pAnimator == nullptr;
         if ( bCannotApplyPhysicsPose )
             return false;

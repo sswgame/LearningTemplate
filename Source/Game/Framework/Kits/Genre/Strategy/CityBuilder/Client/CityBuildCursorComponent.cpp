@@ -48,8 +48,7 @@ namespace sw
     void CityBuildCursorComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*    pOwner = getOwner();
-        MeshComponent* pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const CityBuildInputComponent* pBuildInput = findGameMode<CityBuildInputComponent>();
@@ -62,7 +61,7 @@ namespace sw
             return;
         const float32 extent = static_cast<float32>( size );
         const float3  center{ static_cast<float32>( tile._x ) + extent * 0.5f, _height, static_cast<float32>( tile._y ) + extent * 0.5f };
-        pMesh->setLocalPosition( pOwner->getManager()->getWorldOrigin().toLocal( center ) );
+        pMesh->setLocalPosition( findManager()->getWorldOrigin().toLocal( center ) );
         pMesh->setLocalScale( float3{ extent, _thickness, extent } );
     }
 } // namespace sw

@@ -54,9 +54,8 @@ namespace sw
             /** @brief 길 시작점을 덮는 지형입니다. 없으면 nullptr 입니다. */
             static TerrainComponent* findRoadTerrain( const SplineRoadComponent& road )
             {
-                const GameObject* const        pOwner   = road.getOwner();
-                const SplineComponent* const   pSpline  = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
-                const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+                const SplineComponent* const   pSpline  = road.findSiblingComponent<SplineComponent>();
+                const GameObjectManager* const pManager = road.findManager();
                 const bool                     bHasPath = pSpline != nullptr && pManager != nullptr && pSpline->getWorldPath().isValid();
                 if ( bHasPath == false )
                     return nullptr;
@@ -154,8 +153,7 @@ namespace sw
 
             void onTick( SplineRoadComponent& road, TickContext& context ) override
             {
-                const GameObject* const      pOwner  = road.getOwner();
-                const SplineComponent* const pSpline = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
+                const SplineComponent* const pSpline = road.findSiblingComponent<SplineComponent>();
                 if ( pSpline == nullptr )
                     return;
                 const SplineRoadPreviewState& state = road.getPreviewState();
@@ -190,7 +188,7 @@ namespace sw
             {
                 SplineRoadPreviewState&      state   = road.getPreviewState();
                 const GameObject* const      pOwner  = road.getOwner();
-                const SplineComponent* const pSpline = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
+                const SplineComponent* const pSpline = road.findSiblingComponent<SplineComponent>();
                 using Problem                        = SplineRoadPreviewState::Problem;
                 if ( pSpline == nullptr )
                 {
@@ -225,9 +223,8 @@ namespace sw
             static void flattenTerrain( SplineRoadComponent& road )
             {
                 SplineRoadPreviewState&        state    = road.getPreviewState();
-                const GameObject* const        pOwner   = road.getOwner();
-                const SplineComponent* const   pSpline  = pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
-                const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+                const SplineComponent* const   pSpline  = road.findSiblingComponent<SplineComponent>();
+                const GameObjectManager* const pManager = road.findManager();
                 TerrainComponent* const        pTerrain = road.isTerrainFlattened() ? SplineRoadBuilderInternal::findRoadTerrain( road ) : nullptr;
                 // 길이 다른 지형으로 옮겨 갔거나 깎기를 껐으면 덮는 지형 밖의 모든 지형에서 이 길의 레이어를 뺀다. 원본은 그대로라 옛 자리는 원래 땅이다.
                 if ( pManager != nullptr )

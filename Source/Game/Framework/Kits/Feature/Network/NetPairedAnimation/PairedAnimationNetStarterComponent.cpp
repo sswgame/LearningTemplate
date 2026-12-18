@@ -68,7 +68,7 @@ namespace sw
             _bStarts = SW_FALSE; // 클라이언트는 서버가 보낸 세션을 받기만 한다
             return;
         }
-        if ( pOwner == nullptr || pOwner->getComponent<PairedAnimationComponent>() == nullptr )
+        if ( findSiblingComponent<PairedAnimationComponent>() == nullptr )
         {
             SW_LOG_ERROR_ID( "PairedAnimationNetStarterComponent.PairedAnimationNetStarter", "'%#': the paired animation net starter needs a PairedAnimationComponent on its object", pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)" );
             _bStarts = SW_FALSE;
@@ -80,8 +80,7 @@ namespace sw
     void PairedAnimationNetStarterComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*                     pOwner  = getOwner();
-        const PairedAnimationComponent* pPaired = _bStarts == SW_TRUE && pOwner != nullptr ? pOwner->getComponent<PairedAnimationComponent>() : nullptr;
+        const PairedAnimationComponent* pPaired = _bStarts == SW_TRUE ? findSiblingComponent<PairedAnimationComponent>() : nullptr;
         if ( pPaired == nullptr )
             return;
         if ( pPaired->getSessionState() == PairedAnimationSessionState::Playing )
@@ -102,8 +101,7 @@ namespace sw
 
     void PairedAnimationNetStarterComponent::startSession()
     {
-        GameObject*               pOwner  = getOwner();
-        PairedAnimationComponent* pPaired = pOwner != nullptr ? pOwner->getComponent<PairedAnimationComponent>() : nullptr;
+        PairedAnimationComponent* pPaired = findSiblingComponent<PairedAnimationComponent>();
         if ( pPaired == nullptr )
             return;
         const PairedAnimationStartResult result = pPaired->startSession( {} );
@@ -114,7 +112,7 @@ namespace sw
         }
         if ( result == PairedAnimationStartResult::ParticipantNotReady )
             return; // 클립을 읽는 중 — 다음 틱에 다시 시도한다
-        SW_LOG_ERROR_ID( "PairedAnimationNetStarterComponent.PairedAnimationDidNot", "'%#': paired animation '%#' did not start (result %#); the net starter stops", pOwner->getName().c_str(), pPaired->getPairedAnimationPath().c_str(), static_cast<uint32>( result ) );
+        SW_LOG_ERROR_ID( "PairedAnimationNetStarterComponent.PairedAnimationDidNot", "'%#': paired animation '%#' did not start (result %#); the net starter stops", getOwnerName().c_str(), pPaired->getPairedAnimationPath().c_str(), static_cast<uint32>( result ) );
         _bStarts = SW_FALSE;
     }
 } // namespace sw

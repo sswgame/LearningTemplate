@@ -68,7 +68,7 @@ namespace sw
         (void)context;
         Blackboard&                   blackboard     = getBlackboard();
         const GameObject*             pOwner         = pawn.getOwner();
-        const AbilitySystemComponent* pAbilitySystem = pOwner != nullptr ? pOwner->getComponent<AbilitySystemComponent>() : nullptr;
+        const AbilitySystemComponent* pAbilitySystem = pawn.findSiblingComponent<AbilitySystemComponent>();
         const ArenaGameModeComponent* pGameMode      = ArenaGameModeComponent::findForPawn( pawn );
         float3                        selfPosition{};
         const bool                    bMissingBattleContext = pAbilitySystem == nullptr || pGameMode == nullptr || pGameMode->findUnitPosition( pOwner->getHandle(), selfPosition ) == false;

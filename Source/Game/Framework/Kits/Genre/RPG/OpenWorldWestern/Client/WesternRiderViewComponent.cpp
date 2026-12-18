@@ -58,7 +58,7 @@ namespace sw
 
     optional<string> WesternRiderViewComponent::findOutlawStatus() const
     {
-        const WesternGameModeComponent* const pDirector = getOwner() != nullptr ? getOwner()->getComponent<WesternGameModeComponent>() : nullptr;
+        const WesternGameModeComponent* const pDirector = findSiblingComponent<WesternGameModeComponent>();
         if ( pDirector == nullptr )
             return nullopt;
         return LocalizedText::resolveNow( formatOutlawStatus( *pDirector ) );

@@ -77,7 +77,7 @@ namespace sw
         }
         _bPending                    = SW_FALSE;
         GameObject*           pOwner = getOwner();
-        RigidBodyComponent*   pBody  = pOwner != nullptr ? pOwner->getComponent<RigidBodyComponent>() : nullptr;
+        RigidBodyComponent*   pBody  = findSiblingComponent<RigidBodyComponent>();
         const SceneComponent* pRoot  = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         const bool            bReady = pBody != nullptr && pRoot != nullptr && pBody->getBodyType() == PhysicsBodyType::Dynamic;
         if ( bReady == false )
@@ -105,7 +105,7 @@ namespace sw
         if ( _bLaunched == false || _alignGain <= 0.0f )
             return;
         GameObject*           pOwner        = getOwner();
-        RigidBodyComponent*   pBody         = pOwner != nullptr ? pOwner->getComponent<RigidBodyComponent>() : nullptr;
+        RigidBodyComponent*   pBody         = findSiblingComponent<RigidBodyComponent>();
         const SceneComponent* pRoot         = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         const bool            bHasAwakeBody = pBody != nullptr && pRoot != nullptr && pBody->isSleeping() == false;
         if ( bHasAwakeBody == false )
