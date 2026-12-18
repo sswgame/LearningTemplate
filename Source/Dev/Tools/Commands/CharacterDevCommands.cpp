@@ -106,17 +106,10 @@ namespace sw
                 }
                 else
                 {
-                    const expected<GameObject*> goal = AutomationTarget::findInActiveScene( listArgument[1] );
+                    const expected<SceneComponent*> goal = AutomationTarget::findComponentInActiveScene<SceneComponent>( listArgument[1] );
                     if ( goal.has_value() == false )
                         return DevCommandFailure::make( goal.error() );
-                    const SceneComponent* pScene = ( *goal )->getPrimarySceneComponent();
-                    if ( pScene == nullptr )
-                    {
-                        StringBuilder<constant::buffer::kMax256> reply;
-                        reply.appendFormat( "'%#' has no scene component", listArgument[1] );
-                        return DevCommandFailure::make( reply.view() );
-                    }
-                    destination = pScene->getWorldPosition();
+                    destination = ( *goal )->getWorldPosition();
                 }
                 pAgent->setDestination( destination );
                 StringBuilder<constant::buffer::kMax128> reply;

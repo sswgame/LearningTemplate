@@ -6,6 +6,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/Console/SceneTreeRow.h"
@@ -110,24 +111,21 @@ namespace sw
                 return DevCommandReply::ok( replyText );
             }
 
-            /** @brief 활성 씬에서 이름 붙은 오브젝트(`AutomationTarget` 규칙)의 주 씬 컴포넌트입니다. 못 고르거나 씬 컴포넌트가 없으면 그 까닭입니다. */
+            /** @brief 활성 씬에서 이름 붙은 오브젝트(`AutomationTarget` 규칙)의 첫 씬 컴포넌트입니다. 못 고르거나 씬 컴포넌트가 없으면 그 까닭입니다. */
             static expected<SceneComponent*, DevCommandFailure> findSceneComponent( const string& objectName )
             {
-                const expected<GameObject*> found = AutomationTarget::findInActiveScene( objectName );
+                const expected<SceneComponent*> found = AutomationTarget::findComponentInActiveScene<SceneComponent>( objectName );
                 if ( found.has_value() == false )
                     return DevCommandFailure::make( found.error() );
-                SceneComponent* const pScene = ( *found )->getPrimarySceneComponent();
-                if ( pScene == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> reply;
-                    reply.appendFormat( "'%#' has no scene component", objectName );
-                    return DevCommandFailure::make( reply.view() );
-                }
-                return pScene;
+                return *found;
             }
 
-            /** @brief 이름 붙은 오브젝트의 주 씬 컴포넌트를 로컬 위치 (x, y, z) 에 둡니다(시나리오가 카메라를 멀리 두어 LOD 를 바꾸는 단계). */
-            static DevCommandResult setObjectPosition( const vector<string>& listArgument, bool bTeleport )
+            /**
+             * @brief `<name> <x> <y> <z>` 의 오브젝트를 그 자리로 옮깁니다. 넷(teleport · move · object.place · object.move)이 좌표 공간과 옮기는 방식만 달리 이것을 부른다.
+             * @param bLocal 참이면 인자는 부모 기준 자리다(부모가 없으면 월드).
+             * @param teleport 있으면 그 종류로 순간이동한다(경로를 쓸지 않는다). 없으면 이어진 움직임이라 지난 자리를 든 것(끌린 자국 · 궤적 · 화면 속도)이 두 자리 사이를 잇는다.
+             */
+            static DevCommandResult placeObject( const vector<string>& listArgument, const bool bLocal, const optional<TeleportType> teleport, const utf8* pVerb )
             {
                 float3 position{};
                 if ( DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 1, position ) == false )
@@ -135,28 +133,44 @@ namespace sw
                 const expected<SceneComponent*, DevCommandFailure> scene = findSceneComponent( listArgument[0] );
                 if ( scene.has_value() == false )
                     return unexpected<DevCommandFailure>( scene.error() );
-                SceneComponent* const                    pScene = *scene;
-                StringBuilder<constant::buffer::kMax256> reply;
-                // 결정: "그 자리에 멈춰 놓기" 다(언리얼 `SetActorLocation( …, ETeleportType::ResetPhysics )` · 고도 `teleport`) — 순간이동으로 경로를 쓸지 않고,
-                // 옮기기 전 운동(내려앉던 캐릭터 · 떨어지던 강체의 속도)을 잇지 않는다. 인자는 로컬 위치라 부모가 있으면 월드로 바꿔 넘긴다.
-                const SceneComponent* pParent = pScene->getParent();
-                if ( bTeleport )
-                    pScene->teleportTo( pParent != nullptr ? float3::transform( position, pParent->getWorldMatrix() ) : position, TeleportType::ResetPhysics );
-                else
+                SceneComponent* const pScene  = *scene;
+                const SceneComponent* pParent = bLocal ? pScene->getParent() : nullptr;
+                if ( teleport.has_value() )
+                    pScene->teleportTo( pParent != nullptr ? float3::transform( position, pParent->getWorldMatrix() ) : position, *teleport );
+                else if ( bLocal )
                     pScene->setLocalPosition( position );
-                reply.appendFormat( "%# %#", bTeleport ? "placed" : "moved", listArgument[0] );
+                else
+                    pScene->setWorldPosition( position );
+                StringBuilder<constant::buffer::kMax256> reply;
+                reply.appendFormat( "%# %#", pVerb, listArgument[0] );
                 return DevCommandReply::ok( string( reply.view() ) );
             }
 
-            static DevCommandResult runObjectPlace( const vector<string>& listArgument )
+            /** @brief `teleport` — 월드 자리로 순간이동합니다. 속도는 잇는다(`TeleportType::TeleportPhysics`). */
+            static DevCommandResult runTeleport( const vector<string>& listArgument )
             {
-                return setObjectPosition( listArgument, true );
+                return placeObject( listArgument, false, TeleportType::TeleportPhysics, "teleported" );
             }
 
-            /** @brief 순간이동이 아니라 움직인 것으로 옮깁니다 — 지난 자리를 든 것(끌린 자국 · 궤적)이 두 자리 사이를 잇는다. */
+            /** @brief `move` — 월드 자리로 이어진 움직임으로 옮깁니다(시나리오가 이어진 카메라 움직임을 만든다). */
+            static DevCommandResult runMove( const vector<string>& listArgument )
+            {
+                return placeObject( listArgument, false, nullopt, "moved" );
+            }
+
+            /**
+             * @brief `object.place` — 로컬 자리에 "그 자리에 멈춰 놓기" 입니다(언리얼 `SetActorLocation( …, ETeleportType::ResetPhysics )` · 고도 `teleport`).
+             *        옮기기 전 운동(내려앉던 캐릭터 · 떨어지던 강체의 속도)을 잇지 않는다(시나리오가 카메라를 멀리 두어 LOD 를 바꾸는 단계).
+             */
+            static DevCommandResult runObjectPlace( const vector<string>& listArgument )
+            {
+                return placeObject( listArgument, true, TeleportType::ResetPhysics, "placed" );
+            }
+
+            /** @brief `object.move` — 로컬 자리로 이어진 움직임으로 옮깁니다. */
             static DevCommandResult runObjectMove( const vector<string>& listArgument )
             {
-                return setObjectPosition( listArgument, false );
+                return placeObject( listArgument, true, nullopt, "moved" );
             }
 
             /** @brief 이름 붙은 오브젝트의 주 씬 컴포넌트를 로컬 요 @p 도만큼 한 프레임에 돌립니다(시나리오가 빠른 회전 뒤 스프링 머리카락 · 망토를 본다). */
@@ -216,6 +230,8 @@ namespace sw
     SW_DEV_SCENE_COMMAND( SceneTree, "scene.tree", "scene.tree [limit]", "List the objects of the active scene (id, name, parent, active, components)", &SceneInspectCommandsInternal::runTree );
     SW_DEV_COMMAND( ObjectDump, "object.dump", "object.dump <name>", "Print the components and property values of a named object of the active scene",
                     &SceneInspectCommandsInternal::runObjectDump );
+    SW_DEV_COMMAND( Teleport, "teleport", "teleport <object> <x> <y> <z>", "Teleport a named object of the active scene", &SceneInspectCommandsInternal::runTeleport );
+    SW_DEV_COMMAND( Move, "move", "move <object> <x> <y> <z>", "Move a named object of the active scene without teleporting (keeps motion history)", &SceneInspectCommandsInternal::runMove );
     SW_DEV_COMMAND( ObjectPlace, "object.place", "object.place <name> <x> <y> <z>", "Teleport a named object of the active scene to a local position and stop its motion (scenarios move the camera to change LOD)",
                     &SceneInspectCommandsInternal::runObjectPlace );
     SW_DEV_COMMAND( ObjectMove, "object.move", "object.move <name> <x> <y> <z>", "Move a named object of the active scene to a local position as ordinary motion, not a teleport (trail and drag checks)",

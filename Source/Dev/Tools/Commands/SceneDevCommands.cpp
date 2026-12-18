@@ -7,7 +7,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -33,45 +32,9 @@ namespace sw
 {
     namespace
     {
-        /** @brief 활성 씬의 개발 명령(순간이동 · 데이터 레이어 · 하위 레벨 · 원점 · 스트리밍 셀 · 로드 큐 · 누수 곡선 · 시간 배율)입니다. */
+        /** @brief 활성 씬의 개발 명령(데이터 레이어 · 하위 레벨 · 원점 · 스트리밍 셀 · 로드 큐 · 누수 곡선 · 시간 배율)입니다. 오브젝트 옮기기는 `SceneInspectDevCommands.cpp` 다. */
         struct SceneCommandsInternal
         {
-            /** @brief `<object> <x> <y> <z>` 인자를 활성 씬 오브젝트의 루트 트랜스폼과 위치로 풉니다. 못 풀면 까닭을 담은 실패입니다. */
-            static expected<SceneComponent*, DevCommandFailure> resolveMoveTarget( const vector<string>& listArgument, float3& outPosition )
-            {
-                if ( DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 1, outPosition ) == false )
-                    return DevCommandFailure::invalidArguments();
-                const expected<SceneComponent*> rootNode = AutomationTarget::findComponentInActiveScene<SceneComponent>( listArgument[0] );
-                if ( rootNode.has_value() == false )
-                    return DevCommandFailure::make( rootNode.error() );
-                return *rootNode;
-            }
-
-            static DevCommandResult runTeleport( const vector<string>& listArgument )
-            {
-                float3                                             position{};
-                const expected<SceneComponent*, DevCommandFailure> rootNode = resolveMoveTarget( listArgument, position );
-                if ( rootNode.has_value() == false )
-                    return unexpected<DevCommandFailure>( rootNode.error() );
-                ( *rootNode )->teleportTo( position );
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "teleported %#", listArgument[0] );
-                return DevCommandReply::ok( string( reply.view() ) );
-            }
-
-            /** @brief `move <object> <x> <y> <z>` — 순간이동이 아니라 이어진 움직임으로 옮깁니다. 화면 속도 · 물리의 이동 경로 기록이 남는다(시나리오가 이어진 카메라 움직임을 만든다). */
-            static DevCommandResult runMove( const vector<string>& listArgument )
-            {
-                float3                                             position{};
-                const expected<SceneComponent*, DevCommandFailure> rootNode = resolveMoveTarget( listArgument, position );
-                if ( rootNode.has_value() == false )
-                    return unexpected<DevCommandFailure>( rootNode.error() );
-                ( *rootNode )->setWorldPosition( position );
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "moved %#", listArgument[0] );
-                return DevCommandReply::ok( string( reply.view() ) );
-            }
-
             /**
              * @brief `camera.cut` — 활성 게임 카메라에 컷을 표시해 다음 프레임이 시간 누적 기록(TAA · 모션 블러 · 노출)을 버리게 합니다(언리얼 `bCameraCut`).
              *        시나리오가 제자리 변화(레이어 · 변수) 뒤 사진을 같은 누적 출발점에서 찍게 한다 — 그리지 않는 프레임에 기대지 않는다(`<AdvanceSimulation>` 은 마지막 프레임을 그린다).
@@ -341,8 +304,6 @@ namespace sw
     SW_DEV_COMMAND( SceneLeakCurve, "scene.leakcurve", "scene.leakcurve <scene> [measuredRounds]",
                     "Load a scene again and again (1 warmup + N measured, default 8) and judge whether leftover memory grows (leak detection L3)",
                     &SceneCommandsInternal::runSceneLeakCurve );
-    SW_DEV_COMMAND( Teleport, "teleport", "teleport <object> <x> <y> <z>", "Teleport a named object of the active scene", &SceneCommandsInternal::runTeleport );
-    SW_DEV_COMMAND( Move, "move", "move <object> <x> <y> <z>", "Move a named object of the active scene without teleporting (keeps motion history)", &SceneCommandsInternal::runMove );
     SW_DEV_COMMAND( StreamingCells, "world.cells", "world.cells", "Show loaded streaming cells, or split the active scene into cells as the cooker would",
                     &SceneCommandsInternal::runStreamingCells );
     SW_DEV_COMMAND( StreamingQueue, "world.streamqueue", "world.streamqueue",
