@@ -25,6 +25,7 @@
 
 #include "sw/config/AutomationReportKeys.gen.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestReportWriter.h"
 
 #include <algorithm>
@@ -98,7 +99,8 @@ namespace sw
         return elapsed > limit + grace;
     }
 
-    uint32 AutomationHangPayload::format( const AutomationHangPayload& payload, uint32 elapsedMilliseconds, utf8* pOutText, uint32 capacity )
+    uint32 AutomationHangPayload::format( const AutomationHangPayload& payload, string_view resultName, string_view failureKindName, uint32 elapsedMilliseconds, utf8* pOutText,
+                                          uint32 capacity )
     {
         using Internal = AutomationHangWatchInternal;
         if ( pOutText == nullptr || capacity == 0 )
@@ -116,7 +118,7 @@ namespace sw
                                                                        string_view{ payload._reproduce }, payload._startedUnixMs > 0 ? payload._startedUnixMs : 0,
                                                                        getAutomationExitStatus( AutomationResult::TimedOut ), payload._wallLimitMilliseconds, true } );
         report.beginItems();
-        report.beginItem( TestReportItem{ string_view{ payload._scenario }, string_view{ payload._result }, string_view{ payload._failureKind }, reason.view(),
+        report.beginItem( TestReportItem{ string_view{ payload._scenario }, resultName, failureKindName, reason.view(),
                                           elapsedMilliseconds, nullptr } );
         Internal::writeStringField( writer, AutomationReportKey::kStep, lastStep );
         writer.key( AutomationReportKey::kFrames );
@@ -152,6 +154,8 @@ namespace sw
     AutomationHangWatchdog::AutomationHangWatchdog()
         : _snapshot{}
         , _settings{}
+        , _arrResultName{}
+        , _arrFailureKindName{}
         , _thread{}
         , _state{ static_cast<uint32>( State::Idle ) }
     {
@@ -167,6 +171,8 @@ namespace sw
         if ( _thread.joinable() )
             return;
         _settings = settings;
+        AutomationHangPayload::assign( _arrResultName, AutomationHangPayload::kResultBytes, getEnumName( AutomationResult::TimedOut ) );
+        AutomationHangPayload::assign( _arrFailureKindName, AutomationHangPayload::kResultBytes, getEnumName( AutomationFailureKind::Hang ) );
         _state.store( static_cast<uint32>( State::Running ) );
         _thread = thread( DevToolsThreadAccess::getKey(), [this]()
         { run(); } );
@@ -213,7 +219,7 @@ namespace sw
         if ( _snapshot.readRetrying( payload ) == false )
             payload = AutomationHangPayload{};
         utf8         arrReport[Internal::kReportCapacity]{};
-        const uint32 length = AutomationHangPayload::format( payload, elapsedMilliseconds, arrReport, Internal::kReportCapacity );
+        const uint32 length = AutomationHangPayload::format( payload, _arrResultName, _arrFailureKindName, elapsedMilliseconds, arrReport, Internal::kReportCapacity );
         if ( length == 0 )
             (void)std::fputs( "\n[Scenario] ERROR hang watchdog: the hang report did not fit its buffer - no report written\n", stderr );
         else if ( payload._reportPath[0] != '\0' )

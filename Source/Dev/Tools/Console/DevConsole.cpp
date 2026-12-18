@@ -3,6 +3,7 @@
 #include "Dev/Tools/Console/DevConsole.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/DebugReplyLine.h"
 #include "Core/Log/Logger.h"
@@ -83,6 +84,12 @@ namespace sw
                     length = index;
                 }
                 return length;
+            }
+
+            /** @brief 완성이 새 낱말을 더하는가입니다(줄이 비었거나 공백으로 끝난다). 아니면 마지막 낱말 @p listToken.back() 을 바꾼다. */
+            static bool isStartingToken( string_view line, const vector<string>& listToken )
+            {
+                return listToken.empty() || ( line.empty() == false && CharUtil::isAnyOf( line.back(), " \t" ) );
             }
 
             /** @brief 비밀 값 변수(`GlobalSecret`)면 true 입니다. 모르는 이름이면 false 입니다. */
@@ -317,8 +324,7 @@ namespace sw
         // 친 줄에는 비밀 인자가 들 수 있다 — 낱말 사본을 지우고, 빈 낱말을 덧붙여 목록을 늘리지 않는다(늘며 옮긴 짧은 글 사본은 지울 수 없다).
         vector<string>                                  listToken = StringUtil::splitQuotedTokens( line );
         const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ listToken };
-        const bool                                      bNewToken  = line.empty() == false && ( line.back() == ' ' || line.back() == '\t' );
-        const bool                                      bAppend    = bNewToken || listToken.empty();
+        const bool                                      bAppend    = DevConsoleInternal::isStartingToken( line, listToken );
         const size_t                                    tokenCount = listToken.size() + ( bAppend ? 1 : 0 );
 
         const string_view      partial      = bAppend ? string_view{} : string_view{ listToken.back() };
@@ -368,8 +374,7 @@ namespace sw
 
         vector<string>                                  listToken = StringUtil::splitQuotedTokens( inoutLine ); // 늘리지 않고 지운다(`collectCompletions` 와 같다)
         const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ listToken };
-        const bool                                      bNewToken = inoutLine.empty() == false && ( inoutLine.back() == ' ' || inoutLine.back() == '\t' );
-        const bool                                      bAppend   = bNewToken || listToken.empty();
+        const bool                                      bAppend   = DevConsoleInternal::isStartingToken( inoutLine, listToken );
         const size_t                                    keptCount = bAppend ? listToken.size() : listToken.size() - 1;
 
         string replacement;

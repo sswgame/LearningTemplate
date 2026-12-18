@@ -402,38 +402,27 @@ namespace sw
             return;
         const DebugDrawQueueSubsystemInternal::UnitCircle circle      = DebugDrawQueueSubsystemInternal::makeUnitCircle(); // 부를 때 한 번(구 · 축 · 선분마다가 아니다)
         const uint32                                      circleCount = dimension == ViewDimension::Flat2D ? 1u : 3u;
+        // 대원마다 (cos 축, sin 축) — XY · XZ · YZ 평면. 2D 뷰는 첫 줄만 쓴다.
+        const float3 arrBasis[3][2] = {
+            {float3{ 1.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }},
+            {float3{ 1.0f, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f }},
+            {float3{ 0.0f, 1.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f }},
+        };
         for ( const DebugSphere& sphere : _listVisibleSphere )
         {
             for ( uint32 axisIndex = 0; axisIndex < circleCount; ++axisIndex )
             {
+                const float3 axisCos = arrBasis[axisIndex][0] * sphere._radius;
+                const float3 axisSin = arrBasis[axisIndex][1] * sphere._radius;
                 for ( uint32 segmentIndex = 0; segmentIndex < kSphereCircleSegmentCount; ++segmentIndex )
                 {
-                    const float32 cosA = circle._arrCos[segmentIndex] * sphere._radius;
-                    const float32 sinA = circle._arrSin[segmentIndex] * sphere._radius;
-                    const float32 cosB = circle._arrCos[segmentIndex + 1] * sphere._radius;
-                    const float32 sinB = circle._arrSin[segmentIndex + 1] * sphere._radius;
-                    float3        offsetA{};
-                    float3        offsetB{};
-                    if ( axisIndex == 0 )
-                    {
-                        offsetA = float3{ cosA, sinA, 0.0f };
-                        offsetB = float3{ cosB, sinB, 0.0f };
-                    }
-                    else if ( axisIndex == 1 )
-                    {
-                        offsetA = float3{ cosA, 0.0f, sinA };
-                        offsetB = float3{ cosB, 0.0f, sinB };
-                    }
-                    else
-                    {
-                        offsetA = float3{ 0.0f, cosA, sinA };
-                        offsetB = float3{ 0.0f, cosB, sinB };
-                    }
-                    DebugLine& line = outListLine.emplace_back();
-                    line._from      = sphere._center + offsetA;
-                    line._to        = sphere._center + offsetB;
-                    line._color     = sphere._color;
-                    line._category  = sphere._category;
+                    const float3 offsetA = axisCos * circle._arrCos[segmentIndex] + axisSin * circle._arrSin[segmentIndex];
+                    const float3 offsetB = axisCos * circle._arrCos[segmentIndex + 1] + axisSin * circle._arrSin[segmentIndex + 1];
+                    DebugLine&   line    = outListLine.emplace_back();
+                    line._from           = sphere._center + offsetA;
+                    line._to             = sphere._center + offsetB;
+                    line._color          = sphere._color;
+                    line._category       = sphere._category;
                 }
             }
         }

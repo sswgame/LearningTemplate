@@ -18,7 +18,7 @@ namespace sw
 {
     /**
      * @brief 시나리오가 끝난 까닭입니다. 실행기(`AutomationRunner`)가 돌려주고 체인 · 세션이 읽습니다.
-     * @details 리플렉션 열거형이다 — 요약 줄 · 보고의 이름은 `getEnumName` 이 준다(`Passed`, `LoadError` …). 행 감시 스레드는 잠금을 타지 않게 시작할 때 복사한 이름을 쓴다(`AutomationHangPayload::_result`).
+     * @details 리플렉션 열거형이다 — 요약 줄 · 보고의 이름은 `getEnumName` 이 준다(`Passed`, `LoadError` …). 행 감시 스레드는 잠금을 타지 않게 시작할 때 복사한 이름을 쓴다(`AutomationHangWatchdog::start`).
      *          정수 값을 일부러 두지 않았다 — 종료 코드는 App 이 밖으로 내는 약속이라 이 열거형이 곧 코드가 되면 실행기의 결과 형식이 종료 코드 표에 묶인다.
      */
     ENUM()
@@ -43,7 +43,7 @@ namespace sw
     /**
      * @brief 진 시나리오의 실패 종류입니다 — 끝 줄 · 보고 · 부모 요약이 "무엇으로 졌는가" 를 이 이름으로 가른다(`chain stage 3/9 Failed (x): GoldenMismatch - …`).
      * @details 결과(`AutomationResult`)는 종료 코드의 단위라 거칠다 — 같은 `Failed` 가 단언 · 골든 · 기준 없음을 함께 담았다. 종류가 결과를 정한다(`AutomationRunResult::failed`).
-     *          리플렉션 열거형이다 — 끝 줄 · 보고 · 스크립트가 읽는 이름(`GoldenMismatch`)은 `getEnumName` 이 준다. 행 감시 스레드는 시작할 때 복사한 이름을 쓴다(`AutomationHangPayload::_failureKind`).
+     *          리플렉션 열거형이다 — 끝 줄 · 보고 · 스크립트가 읽는 이름(`GoldenMismatch`)은 `getEnumName` 이 준다. 행 감시 스레드는 시작할 때 복사한 이름을 쓴다(`AutomationHangWatchdog::start`).
      */
     ENUM()
     enum class AutomationFailureKind : uint8
