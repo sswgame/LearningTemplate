@@ -16,7 +16,6 @@ namespace sw
         , _pHost{ nullptr }
         , _settings{}
         , _updateCount{ 0 }
-        , _bRunning{ SW_FALSE }
     {
     }
 
@@ -31,8 +30,7 @@ namespace sw
             return false;
         _pHost    = pHost;
         _settings = settings;
-        _bRunning.store( true, std::memory_order_release );
-        _thread = sw::thread( FoundationThreadAccess::getKey(), &NetEndpointThread::run, this );
+        _thread   = sw::thread( FoundationThreadAccess::getKey(), &NetEndpointThread::run, this );
         return true;
     }
 
@@ -43,7 +41,6 @@ namespace sw
         _thread.request_stop();
         _pHost->wake(); // 다음 기한까지 자는 중일 수 있다
         _thread.join();
-        _bRunning.store( false, std::memory_order_release );
     }
 
     void NetEndpointThread::run( const StopToken& stopToken )

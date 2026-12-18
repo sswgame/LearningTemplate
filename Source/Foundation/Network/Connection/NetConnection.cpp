@@ -40,6 +40,9 @@ namespace sw
                 const int32 moreBits = channel == NetChannelKind::ReliableOrdered ? 1 : 0;
                 return kChannelBits + idBits + moreBits + NetConnection::kMessageSizeBits + size * 8;
             }
+
+            /** @brief @p size 바이트 신뢰 메시지가 나뉘는 조각 수입니다(빈 메시지도 조각 하나). 조각 하나가 신뢰 ID 하나다. */
+            static int32 computeFragmentCount( int32 size ) { return MathUtil::max( 1, ( size + NetConnection::kMaxSingleMessageSize - 1 ) / NetConnection::kMaxSingleMessageSize ); }
         };
     } // namespace
 } // namespace sw
@@ -121,14 +124,12 @@ namespace sw
 
     bool NetConnection::isReliableWindowFull( int32 size ) const
     {
-        const int32 fragmentCount = MathUtil::max( 1, ( size + kMaxSingleMessageSize - 1 ) / kMaxSingleMessageSize );
-        return getPendingReliableCount() + fragmentCount > kReliableWindow - 1;
+        return getPendingReliableCount() + NetConnectionInternal::computeFragmentCount( size ) > kReliableWindow - 1;
     }
 
     bool NetConnection::isReliableBulkWindowFull( int32 size ) const
     {
-        const int32 fragmentCount = MathUtil::max( 1, ( size + kMaxSingleMessageSize - 1 ) / kMaxSingleMessageSize );
-        return getPendingReliableCount() + fragmentCount > kReliableBulkWindow;
+        return getPendingReliableCount() + NetConnectionInternal::computeFragmentCount( size ) > kReliableBulkWindow;
     }
 
     bool NetConnection::sendMessage( NetChannelKind channel, const uint8* pData, int32 size )
@@ -229,7 +230,7 @@ namespace sw
     {
         // 조각 하나가 신뢰 ID 하나다. 재전송과 확인도 조각마다 한다. 창이 메시지 전체를 받을 수 없으면 조각을 하나도 넣지 않는다.
         // 신뢰 순서 없음은 조각나지 않는다(`getMaxMessageSize` 가 이미 1KB 로 막았다). 조각은 연속으로 ID를 받으므로 사이에 다른 메시지가 끼지 않는다.
-        const int32 fragmentCount = MathUtil::max( 1, ( size + kMaxSingleMessageSize - 1 ) / kMaxSingleMessageSize );
+        const int32 fragmentCount = NetConnectionInternal::computeFragmentCount( size );
         if ( isReliableWindowFull( size ) )
             return false; // 상대가 확인하지 않아 막힌 상태다(엔드포인트가 닫거나, `NetSendMode::Kind::FailOnFull` 로 보낸 쪽이 보내는 속도를 줄인다).
         for ( int32 fragment = 0; fragment < fragmentCount; ++fragment )
@@ -313,8 +314,7 @@ namespace sw
         IncomingQueue& queue = _arrIncoming[channel];
         const int32    bytes = static_cast<int32>( buffer.size() ) + kIncomingMessageOverheadBytes;
         // 비신뢰 메시지는 잃어도 되는 것이라 가장 오래된 것부터 버린다 — 앱이 멈춘 동안(백그라운드) 쌓인 옛 스냅숏 때문에 연결을 끊지 않는다(OS 의 UDP 수신 버퍼도 차면 버린다).
-        const bool bUnreliable = channel == NetChannelKind::Unreliable || channel == NetChannelKind::UnreliableSequenced;
-        if ( bUnreliable )
+        if ( isReliable( channel ) == false )
         {
             while ( queue._listMessage.empty() == false && queue._byteCount + bytes > kMaxPendingReceiveBytes )
             {
@@ -624,19 +624,11 @@ namespace sw
             {
                 // 번호는 종류(흐름)마다 따로 센다. 종류마다 마지막 번호와 비교해 늦게 온 같은 종류의 옛 메시지만 버린다.
                 const uint8      kind    = message._buffer.empty() ? static_cast<uint8>( 0 ) : message._buffer.data()[0];
-                SequencedStream* pStream = nullptr;
-                for ( SequencedStream& stream : _listSequencedReceive )
-                {
-                    if ( stream._kind == kind )
-                        pStream = &stream;
-                }
+                SequencedStream* pStream = VectorUtil::findBy<&SequencedStream::_kind>( _listSequencedReceive, kind );
                 if ( pStream != nullptr && NetSequence::isGreater( message._id, pStream->_lastID ) == false )
                     return; // 늦게 온 옛 메시지.
                 if ( pStream == nullptr )
-                {
-                    _listSequencedReceive.push_back( SequencedStream{ message._id, kind } );
-                    pStream = &_listSequencedReceive.back();
-                }
+                    pStream = &_listSequencedReceive.emplace_back( SequencedStream{ message._id, kind } ); // 처음 본 종류 — 어떤 번호든 받는다
                 pStream->_lastID = message._id;
                 recordFlow( message._channel, NetConnectionInternal::makeWirePosition( sequence, static_cast<int32>( position ) ), message._buffer.data(), message._buffer.size(), NetFlowDirection::Receive );
                 pushIncoming( NetChannelKind::UnreliableSequenced, message._buffer );
