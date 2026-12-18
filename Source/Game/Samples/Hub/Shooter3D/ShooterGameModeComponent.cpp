@@ -138,7 +138,6 @@ namespace sw
         , _tracerPool{ string{}, 0, SpawnLifetime::Derived }
         , _listPendingEnemy{}
         , _listRestoredEnemy{}
-        , _listPendingEffect{}
         , _listReplicaSample{}
         , _listPendingReplica{}
         , _tintCache{}
@@ -312,7 +311,7 @@ namespace sw
     {
         const GameObjectManager* const pManager       = getObjectManager();
         const bool                     bAutoPlayStale = pManager != nullptr && _autoPlay.isStale( *pManager, findAutoPlayPawn(), isAutoPlayOn() );
-        return _listPendingEnemy.empty() == false || _listPendingReplica.empty() == false || _listPendingEffect.empty() == false || _bAmmoPending == SW_TRUE || _pendingHeal > 0.0f || bAutoPlayStale;
+        return _listPendingEnemy.empty() == false || _listPendingReplica.empty() == false || _bAmmoPending == SW_TRUE || _pendingHeal > 0.0f || bAutoPlayStale;
     }
 
     void ShooterGameModeComponent::onViewsDespawned()
@@ -327,7 +326,6 @@ namespace sw
         }
         _listEnemyView.clear();
         _listPendingEnemy.clear(); // 판을 열며 쌓은 요청이다. 복원한 적은 `_listRestoredEnemy` 가 다음 플러시에서 다시 세운다
-        _listPendingEffect.clear();
     }
 
     void ShooterGameModeComponent::restartRound()
@@ -688,11 +686,6 @@ namespace sw
             spawnReplicaEnemy( manager, replica );
         }
         _listPendingReplica.clear();
-        for ( const EffectRequest& effect : _listPendingEffect )
-        {
-            spawnEffect( effect._position, effect._size, effect._color, effect._lifetime );
-        }
-        _listPendingEffect.clear();
         // 어긋났으면 폰은 자동 플레이가 맡는 플레이어 폰이다(`findAutoPlayPawn` 이 네트 서버의 폰을 뺐다).
         PawnComponent* const pAutoPlayPawn = _autoPlay.isStale( manager, findAutoPlayPawn(), isAutoPlayOn() ) ? findOn<PawnComponent>( _player ) : nullptr;
         if ( pAutoPlayPawn != nullptr )

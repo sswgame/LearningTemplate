@@ -291,15 +291,6 @@ namespace sw
             optional<ShooterEnemyView> _view{};   ///< 저장할 때 판 보기(`_listEnemyView`)에 있던 이 적의 칸(쓰러진 적은 없다). 오브젝트 · 번호 · 얼굴 · 종류는 기록에서 채운다
         };
 
-        /** @brief 낼 효과 하나입니다. 틱이 끝난 뒤 풀에서 꺼냅니다. */
-        struct EffectRequest
-        {
-            float4   _color{};
-            float3   _position{};
-            float32  _size{ 0.1f };
-            Duration _lifetime{ Duration::fromMilliseconds( 100 ) };
-        };
-
     private:
         /** @brief 움직이는 바닥 하나입니다. */
         struct ArenaFloor
@@ -409,8 +400,6 @@ namespace sw
         vector<EnemyRequest> _listPendingEnemy;
         PROPERTY( Transient )
         vector<RestoredEnemy> _listRestoredEnemy; ///< 상태에서 읽어 다음 플러시가 다시 세울 적(`serializeGameState`)
-        PROPERTY( Transient )
-        vector<EffectRequest> _listPendingEffect;
         PROPERTY( Transient )
         vector<ShooterReplicatedEnemy> _listReplicaSample; ///< 이번 프레임에 받은 적(네트 클라이언트)
         PROPERTY( Transient )
