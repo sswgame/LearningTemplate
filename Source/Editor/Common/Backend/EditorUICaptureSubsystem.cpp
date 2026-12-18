@@ -319,8 +319,8 @@ namespace sw::editor
 
         EditorUICaptureResult result{};
         result._job    = std::move( _renderedJob );
-        result._width  = _texture._width;
-        result._height = _texture._height;
+        result._width  = _texture._desc._width;
+        result._height = _texture._desc._height;
 
         // GPU 읽기만 이 스레드(디바이스 스레드)에서 한다. 풀기 · 뒤집기 · 마젠타 비율 · 쓰기는 워커의 일이다(`runWriteJob`).
         IRHIDevice* const    pFactory = &device;

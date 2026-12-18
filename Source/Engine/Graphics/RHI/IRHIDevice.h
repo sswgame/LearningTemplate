@@ -1541,8 +1541,8 @@ namespace sw
         void requireRegistryMutableNow( const utf8* pWhat ) const;
         /** @brief 백엔드가 표에서 뺀 자원을 GPU(전송 · 프레임)가 다 쓴 뒤로 미룹니다. @p key 는 추적기에서 줄일 자원입니다. */
         void retireResource( const RHIReleasedResource& released, const RHIMemoryKey& key );
-        /** @brief 미룬 핸들 중 기다리던 프레임이 끝난 것만 해제합니다(`notifyRenderFrameRetired`). */
-        void releaseRetiredHandles();
+        /** @brief 미룬 핸들 중 기다리던 프레임이 @p retiredFrameCount 이하인 것만 해제합니다(`notifyRenderFrameRetired`). 기한과 무관하게 모두 놓을 때(`flushDeferredHandleReleases`)는 uint64 최댓값을 준다. */
+        void releaseRetiredHandles( uint64 retiredFrameCount );
         /** @brief 할당 수 지표(`RT.RHI.liveBuffers` · `RT.RHI.constantBufferPages`)를 냅니다. `beginFrame` 이 프레임에 한 번 부른다. */
         void reportResourceCounts() const;
 

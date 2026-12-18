@@ -14,15 +14,14 @@ namespace sw
         if ( isValid() && _desc == desc )
             return RHITextureEnsureResult::Kept;
         release( &device );
-        IRHIDevice& factory = device;
-        _texture            = factory.createTexture( RHIResourceCreateKey{}, desc );
+        _texture = device.createTexture( RHIResourceCreateKey{}, desc );
         if ( _texture == nullptr )
             return RHITextureEnsureResult::Failed;
-        factory.setTextureDebugName( _texture, pDebugName );
+        device.setTextureDebugName( _texture, pDebugName );
         if ( bWantsSRV )
-            _srv = factory.registerBindlessTexture( _texture );
+            _srv = device.registerBindlessTexture( _texture );
         if ( bWantsUAV )
-            _uav = factory.registerBindlessTextureUAV( _texture );
+            _uav = device.registerBindlessTextureUAV( _texture );
         const bool bSRVMissing = bWantsSRV && _srv == kInvalidDescriptorIndex;
         const bool bUAVMissing = bWantsUAV && _uav == kInvalidDescriptorIndex;
         if ( bSRVMissing || bUAVMissing )
@@ -30,10 +29,7 @@ namespace sw
             release( &device );
             return RHITextureEnsureResult::Failed;
         }
-        _format = desc._format;
-        _width  = desc._width;
-        _height = desc._height;
-        _desc   = desc;
+        _desc = desc;
         return RHITextureEnsureResult::Created;
     }
 
@@ -42,9 +38,6 @@ namespace sw
         std::swap( _texture, other._texture );
         std::swap( _srv, other._srv );
         std::swap( _uav, other._uav );
-        std::swap( _format, other._format );
-        std::swap( _width, other._width );
-        std::swap( _height, other._height );
         std::swap( _desc, other._desc );
     }
 

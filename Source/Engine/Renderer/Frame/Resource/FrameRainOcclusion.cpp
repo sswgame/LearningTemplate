@@ -108,8 +108,8 @@ namespace sw
         VFXDepthHistoryInput input{};
         input._texture  = _particleDepth._texture;
         input._uav      = _particleDepth._uav;
-        input._width    = _particleDepth._width;
-        input._height   = _particleDepth._height;
+        input._width    = _particleDepth._desc._width;
+        input._height   = _particleDepth._desc._height;
         input._viewProj = _contentViewProj;
         input._eye      = _contentEye;
         return input;

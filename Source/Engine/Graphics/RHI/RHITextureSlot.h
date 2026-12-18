@@ -37,10 +37,7 @@ namespace sw
         RHITextureHandle        _texture{ 0 };
         RHITextureSRVIndex      _srv{ kInvalidDescriptorIndex }; ///< 서술이 셰이더 리소스면 있다
         RHIUnorderedAccessIndex _uav{ kInvalidDescriptorIndex }; ///< 서술이 UAV 면 있다
-        RHIFormat               _format{ RHIFormat::Unknown };
-        uint32                  _width{ 0 };
-        uint32                  _height{ 0 };
-        RHITextureDesc          _desc{}; ///< 만든 서술 전체. `ensure` 가 이것과 `==` 로 견준다(밉 · 면 · 용도 · 겹쳐 놓기가 달라도 다시 만든다)
+        RHITextureDesc          _desc{};                         ///< 만든 서술 전체(형식 · 크기는 여기서 읽는다). `ensure` 가 이것과 `==` 로 견준다(밉 · 면 · 용도 · 겹쳐 놓기가 달라도 다시 만든다)
 
         RHITextureSlot() = default;
         RHITextureSlot( RHITextureSlot&& other ) noexcept { swap( other ); }

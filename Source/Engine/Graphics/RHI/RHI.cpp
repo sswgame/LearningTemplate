@@ -337,27 +337,11 @@ namespace sw
         gv_rhiBackend = currentBackend;
         SW_LOG_INFO_ID( "RHI.InitializingRHIBackend", "Initializing RHI with backend: %#", getBackendTypeName( currentBackend ) );
 
-        _device = engine::getSubsystem<RHIBackendRegistrySubsystem>().createDevice( currentBackend );
-        if ( _device == nullptr )
-        {
-            SW_LOG_ERROR_ID( "RHI.FailedCreateRHIDevice", "Failed to create RHI Device!" );
+        _initResult = startDevice( currentBackend );
+        if ( _initResult != RHIInitResult::Succeeded )
             return false;
-        }
-
-        _device->setRenderSurface( _pSurface );
-        _device->setVSync( _bVSync == SW_TRUE );
-        _device->setBindlessIndexValidatorSlot( &_bindlessIndexValidator ); // 렌더 스레드가 서기 전 — 붙은 검사는 백엔드를 바꿔도 그대로다
-
-        if ( _device->initialize() == false )
-        {
-            SW_LOG_ERROR_ID( "RHI.FailedInitializeRHIDevice", "Failed to initialize RHI Device!" );
-            _initResult = _device->getInitResult();
-            _device.reset();
-            return false;
-        }
 
         SW_LOG_INFO_ID( "RHI.RHIInitializedSuccessfully", "RHI initialized successfully." );
-        _initResult          = RHIInitResult::Succeeded;
         _committedRHIBackend = currentBackend;
         _pendingRHIBackend   = currentBackend;
         return true;
@@ -380,6 +364,29 @@ namespace sw
         if ( bRequiresRecreate == false || pSurface == nullptr )
             return true;
         return pSurface->recreateSurface();
+    }
+
+    RHIInitResult RHI::startDevice( RHIBackend backend )
+    {
+        _device = engine::getSubsystem<RHIBackendRegistrySubsystem>().createDevice( backend );
+        if ( _device == nullptr )
+        {
+            SW_LOG_ERROR_ID( "RHI.FailedCreateRHIDevice", "Failed to create RHI Device!" );
+            return RHIInitResult::Failed;
+        }
+
+        _device->setRenderSurface( _pSurface );
+        _device->setVSync( _bVSync == SW_TRUE );
+        _device->setBindlessIndexValidatorSlot( &_bindlessIndexValidator ); // 렌더 스레드가 서기 전 — 붙은 검사는 백엔드를 바꿔도 그대로다
+
+        if ( _device->initialize() == false )
+        {
+            SW_LOG_ERROR_ID( "RHI.FailedInitializeRHIDevice", "Failed to initialize RHI Device!" );
+            const RHIInitResult result = _device->getInitResult();
+            _device.reset();
+            return result;
+        }
+        return RHIInitResult::Succeeded;
     }
 
     bool RHI::recreateDevice( RHIBackend backend )
@@ -408,19 +415,8 @@ namespace sw
         }
 
         gv_rhiBackend = backend;
-        _device       = engine::getSubsystem<RHIBackendRegistrySubsystem>().createDevice( backend );
-        if ( _device == nullptr )
+        if ( startDevice( backend ) != RHIInitResult::Succeeded )
             return false;
-
-        _device->setRenderSurface( _pSurface );
-        _device->setVSync( _bVSync == SW_TRUE );
-        _device->setBindlessIndexValidatorSlot( &_bindlessIndexValidator ); // 렌더 스레드가 서기 전 — 붙은 검사는 백엔드를 바꿔도 그대로다
-
-        if ( _device->initialize() == false )
-        {
-            _device.reset();
-            return false;
-        }
 
         SW_LOG_INFO_ID( "RHI.SoftRecreatedDevice", "Soft-recreated device: %#", getBackendTypeName( backend ) );
         _committedRHIBackend = backend;

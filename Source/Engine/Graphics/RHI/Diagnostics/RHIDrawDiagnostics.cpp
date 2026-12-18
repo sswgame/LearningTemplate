@@ -29,6 +29,17 @@ namespace sw
         return _reportCount.fetch_add( 1u, std::memory_order_relaxed );
     }
 
+    bool RHIDrawDiagnostics::beginReport( string& outCallStack ) const
+    {
+        if ( countReport() >= kMaxReportedDraw )
+            return false;
+        // 부른 자리를 함께 남긴다. 건너뛰는 프레임은 capture · 이 함수 · report 함수다.
+        CallStack stack{};
+        CallStackCapture::capture( stack, 3 );
+        outCallStack = CallStackCapture::symbolize( stack );
+        return true;
+    }
+
     const utf8* RHIDrawDiagnostics::getBackendName() const
     {
         return _pOwner->getBackendName();
@@ -50,92 +61,78 @@ namespace sw
 
     void RHIDrawDiagnostics::reportBufferUpdateInsideRenderPass( const utf8* pWhat ) const
     {
-        const uint32 count = countReport();
-        if ( count >= kMaxReportedDraw )
+        string callStack;
+        if ( beginReport( callStack ) == false )
             return;
         // 부른 자리를 함께 남긴다 — 업로드를 패스 앞으로 옮길 곳이 곧 그 호출자다.
-        CallStack stack{};
-        CallStackCapture::capture( stack, 2 );
         SW_LOG_ERROR_ID( "RHI.BufferUpdateInsideRenderPass", "%# %#: a buffer update inside an open render pass - the pass is ended and draws after it in that pass are dropped. Upload before beginRenderPass\n%#",
-                         getBackendName(), pWhat, CallStackCapture::symbolize( stack ).c_str() );
+                         getBackendName(), pWhat, callStack.c_str() );
     }
 
     void RHIDrawDiagnostics::reportRenderPassInterrupted( const utf8* pOperation ) const
     {
-        const uint32 count = countReport();
-        if ( count >= kMaxReportedDraw )
+        string callStack;
+        if ( beginReport( callStack ) == false )
             return;
         // 부른 자리를 함께 남긴다 — 패스를 먼저 닫거나 입력을 패스 앞으로 옮길 곳이 곧 그 호출자다.
-        CallStack stack{};
-        CallStackCapture::capture( stack, 2 );
         SW_LOG_ERROR_ID( "RHI.RenderPassInterrupted", "%# render pass interrupted by %#: work that cannot run inside a pass ended the open pass - draws after it in that pass are dropped. "
                                                       "Call endRenderPass first, or bind inputs before beginRenderPass\n%#",
-                         getBackendName(), pOperation, CallStackCapture::symbolize( stack ).c_str() );
+                         getBackendName(), pOperation, callStack.c_str() );
     }
 
     void RHIDrawDiagnostics::reportNullTexture( const utf8* pOperation ) const
     {
-        const uint32 count = countReport();
-        if ( count >= kMaxReportedDraw )
+        string callStack;
+        if ( beginReport( callStack ) == false )
             return;
         // 부른 자리를 함께 남긴다 — 0 을 만든 쪽(없는 첨부 · 선언하지 않은 접근)이 곧 그 호출자다.
-        CallStack stack{};
-        CallStackCapture::capture( stack, 2 );
         SW_LOG_ERROR_ID( "RHI.NullTextureHandle", "%# %#: texture handle 0 is invalid - the call was dropped. The back buffer is kRHIBackBufferTexture; 0 comes from a missing attachment or an undeclared graph access\n%#",
-                         getBackendName(), pOperation, CallStackCapture::symbolize( stack ).c_str() );
+                         getBackendName(), pOperation, callStack.c_str() );
     }
 
     void RHIDrawDiagnostics::reportUnusableRenderTarget( RHITextureHandle texture, const utf8* pReason ) const
     {
-        const uint32 count = countReport();
-        if ( count >= kMaxReportedDraw )
+        string callStack;
+        if ( beginReport( callStack ) == false )
             return;
         // 부른 자리를 함께 남긴다. 텍스처를 만든 서술이나 패스의 타깃을 고칠 곳이 그 호출자다.
-        CallStack stack{};
-        CallStackCapture::capture( stack, 2 );
         SW_LOG_ERROR_ID( "RHI.RenderPassTargetUnusable", "%# beginRenderPass: texture %# %# - the pass was not opened and its draws are dropped\n%#", getBackendName(), texture.getPacked(),
-                         pReason, CallStackCapture::symbolize( stack ).c_str() );
+                         pReason, callStack.c_str() );
     }
 
     void RHIDrawDiagnostics::reportConstantBufferRewrite( RHIBufferHandle handle, uint32 offset ) const
     {
-        const uint32 count = countReport();
-        if ( count >= kMaxReportedDraw )
+        string callStack;
+        if ( beginReport( callStack ) == false )
             return;
         // 부른 자리를 함께 남긴다 — 버퍼를 나눌 곳이 곧 그 호출자다.
-        CallStack stack{};
-        CallStackCapture::capture( stack, 2 );
         SW_LOG_ERROR_ID( "RHI.ConstantBufferRewrittenInFrame", "%# constant buffer %# (offset %#) was written twice in one frame - earlier draws read the last value. Give each value its own buffer (EngineConstantRing)\n%#",
-                         getBackendName(), handle.getPacked(), offset, CallStackCapture::symbolize( stack ).c_str() );
+                         getBackendName(), handle.getPacked(), offset, callStack.c_str() );
     }
 
     void RHIDrawDiagnostics::reportShaderSlotOutOfRange( const utf8* pOperation, uint32 slot, uint32 firstSlot, uint32 endSlot ) const
     {
-        const uint32 count = countReport();
-        if ( count >= kMaxReportedDraw )
+        string callStack;
+        if ( beginReport( callStack ) == false )
             return;
         // 부른 자리를 함께 남긴다 — 슬롯 번호를 고칠 곳이 곧 그 호출자다.
-        CallStack stack{};
-        CallStackCapture::capture( stack, 2 );
         SW_LOG_ERROR_ID( "RHI.ShaderSlotOutOfRange", "%# %#: slot %# is outside [%#, %#) - the binding was dropped\n%#", getBackendName(), pOperation, slot, firstSlot, endSlot,
-                         CallStackCapture::symbolize( stack ).c_str() );
+                         callStack.c_str() );
     }
 
     void RHIDrawDiagnostics::reportRootConstantsOverflow( const utf8* pOperation, uint32 firstDword, uint32 count, uint32 capacity ) const
     {
-        const uint32 reportCount = countReport();
-        if ( reportCount >= kMaxReportedDraw )
+        string callStack;
+        if ( beginReport( callStack ) == false )
             return;
-        CallStack stack{};
-        CallStackCapture::capture( stack, 2 );
         SW_LOG_ERROR_ID( "RHI.RootConstantsOverflow", "%# %#: %# dwords at %# do not fit the %#-dword root constant block - the write was dropped\n%#", getBackendName(), pOperation, count, firstDword,
-                         capacity, CallStackCapture::symbolize( stack ).c_str() );
+                         capacity, callStack.c_str() );
     }
 
     void RHIDrawDiagnostics::reportRootConstantsMismatch( const utf8* pOperation, uint32 requiredDwords, uint32 writtenMask, uint32 mismatchMask ) const
     {
-        const uint32 reportCount = countReport();
-        if ( reportCount >= kMaxReportedDraw )
+        string callStack;
+        if ( beginReport( callStack ) == false )
             return;
         uint32 firstDword = 0;
         while ( firstDword + 1u < shaderslot::kRootConstantDwords && ( ( mismatchMask >> firstDword ) & 1u ) == 0 )
@@ -144,25 +141,21 @@ namespace sw
         }
         const bool bOutside = firstDword >= requiredDwords;
         // 부른 자리를 함께 남긴다 — C++ 상수 묶음을 셰이더 블록에 맞출 곳이 곧 그 호출자다.
-        CallStack stack{};
-        CallStackCapture::capture( stack, 2 );
         SW_LOG_ERROR_ID( "RHI.RootConstantsMismatch",
                          "%# %#: root constant dword %# %# - the bound PSO's shader block (SwRootConstants) reads %# dwords and the C++ writes since the PSO was set cover mask %#. "
                          "Make the C++ constants match the shader block\n%#",
                          getBackendName(), pOperation, firstDword, bOutside ? "is written but lies outside the shader block" : "is read by the shader but was not written", requiredDwords,
-                         writtenMask, CallStackCapture::symbolize( stack ).c_str() );
+                         writtenMask, callStack.c_str() );
     }
 
     void RHIDrawDiagnostics::reportDescriptorNotRegistered( const utf8* pKind, uint32 slot, RHIDescriptorIndex index ) const
     {
-        const uint32 count = countReport();
-        if ( count >= kMaxReportedDraw )
+        string callStack;
+        if ( beginReport( callStack ) == false )
             return;
         // 부른 자리를 함께 남긴다 — 놓은 번호를 아직 쥔 쪽이 곧 그 호출자다(크기 바뀜 · 다시 만들기 뒤의 낡은 번호).
-        CallStack stack{};
-        CallStackCapture::capture( stack, 2 );
         SW_LOG_ERROR_ID( "RHI.DescriptorNotRegistered", "%# shader slot %# %#: descriptor index %# is not registered (released, or another kind of index) - the slot is left empty\n%#",
-                         getBackendName(), pKind, slot, index.getValue(), CallStackCapture::symbolize( stack ).c_str() );
+                         getBackendName(), pKind, slot, index.getValue(), callStack.c_str() );
     }
 
     void RHIDrawDiagnostics::reportIndexBufferUnbound() const

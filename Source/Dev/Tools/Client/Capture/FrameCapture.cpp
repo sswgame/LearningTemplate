@@ -231,7 +231,7 @@ namespace sw
             bool matchesOutput( uint32 width, uint32 height, RHIFormat format )
             {
                 // 캡처는 출력 크기와 `ensurePresent` 가 출력 RT 형식에 맞춰 고른 형식이다. 같은 형식이거나, 장치가 채널 순서를 바꿔 옮긴다.
-                const bool bSameSize   = _texture._width == width && _texture._height == height;
+                const bool bSameSize   = _texture._desc._width == width && _texture._desc._height == height;
                 const bool bSameFormat = RHICheckedTextureBlit::isFormatPairAllowed( format, _format, _bChannelSwizzle != SW_FALSE );
                 if ( bSameSize && bSameFormat )
                     return true;
@@ -242,7 +242,7 @@ namespace sw
                 {
                     SW_LOG_WARNING_ID( "FrameRenderer.PresentCaptureSkippedOutput",
                                        "Present capture skipped - the output render target (%#x%#, format %#) does not match the capture (%#x%#, format %#)", width, height,
-                                       static_cast<uint32>( format ), _texture._width, _texture._height, static_cast<uint32>( _format ) );
+                                       static_cast<uint32>( format ), _texture._desc._width, _texture._desc._height, static_cast<uint32>( _format ) );
                 }
                 return false;
             }

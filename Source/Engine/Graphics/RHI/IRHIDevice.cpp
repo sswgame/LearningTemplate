@@ -197,22 +197,34 @@ namespace sw
         return RHIAvailability::query( getBackendType() ); // 정적 테이블 — 런타임에 갈리는 능력은 백엔드가 override 한다
     }
 
+    namespace
+    {
+        struct IRHIDeviceInternal
+        {
+            /** @brief 비동기 컴퓨트 큐가 없는 백엔드에 그 큐를 부른 호출 쪽 결함을 한 번 알립니다. 세 입구(목록 만들기 · 제출 · 기다리기)가 같은 결함이라 알림도 한 번이다. */
+            static void reportAsyncComputeUnsupported( const utf8* pBackendName )
+            {
+                SW_LOG_ERROR_ONCE_ID( "RHI.AsyncComputeUnsupported", "%# has no async compute queue (_bAsyncCompute is false) - the caller must check the capability", pBackendName );
+            }
+        };
+    } // namespace
+
     // 비동기 컴퓨트 큐가 없는 백엔드(능력 `_bAsyncCompute` 가 거짓)의 길이다. 부르는 쪽이 능력을 먼저 물으므로 여기 오면 호출 쪽 결함이다 — 그래픽스 큐로 대신 내지 않는다.
     unique_ptr<IRHICommandList> IRHIDevice::createAsyncComputeCommandList()
     {
-        SW_LOG_ERROR_ONCE_ID( "RHI.AsyncComputeUnsupported", "%# has no async compute queue (_bAsyncCompute is false) - the caller must check the capability", getBackendName() );
+        IRHIDeviceInternal::reportAsyncComputeUnsupported( getBackendName() );
         return nullptr;
     }
 
     RHIQueueSyncPoint IRHIDevice::submitAsyncComputeInternal( [[maybe_unused]] IRHICommandList* pCmdList )
     {
-        SW_LOG_ERROR_ONCE_ID( "RHI.AsyncComputeUnsupported", "%# has no async compute queue (_bAsyncCompute is false) - the caller must check the capability", getBackendName() );
+        IRHIDeviceInternal::reportAsyncComputeUnsupported( getBackendName() );
         return RHIQueueSyncPoint{};
     }
 
     void IRHIDevice::waitForAsyncCompute( [[maybe_unused]] RHIQueueSyncPoint point )
     {
-        SW_LOG_ERROR_ONCE_ID( "RHI.AsyncComputeUnsupported", "%# has no async compute queue (_bAsyncCompute is false) - the caller must check the capability", getBackendName() );
+        IRHIDeviceInternal::reportAsyncComputeUnsupported( getBackendName() );
     }
 
     void IRHIDevice::reportBarrierDuringRecording( [[maybe_unused]] const utf8* pWhat ) const
@@ -630,20 +642,7 @@ namespace sw
 
     void IRHIDevice::flushDeferredHandleReleases()
     {
-        RHIRetireList<RHIDeferredHandleQueue::Entry> listTaken;
-        {
-            ScopedLock<mutex> lock{ _pDeferredHandleQueue->_mutex };
-            if ( _pDeferredHandleQueue->_listHandle.isEmpty() )
-                return;
-            listTaken.swap( _pDeferredHandleQueue->_listHandle );
-        }
-        vector<RHIDeferredHandleQueue::Entry> listHandle;
-        listTaken.extractAll( listHandle );
-        activateReservedBindlessTextures(); // 예약한 번호를 먼저 살린다 — 해제할 번호가 아직 살지 않았으면 놓지 못한다
-        for ( const RHIDeferredHandleQueue::Entry& entry : listHandle )
-        {
-            releaseNow( entry._kind, entry._handle );
-        }
+        releaseRetiredHandles( std::numeric_limits<uint64>::max() );
     }
 
     void IRHIDevice::notifyRenderFrameQueued()
@@ -659,13 +658,12 @@ namespace sw
         while ( current < queuedFrameCount && _pDeferredHandleQueue->_retiredFrameCount.compare_exchange_weak( current, current + 1, std::memory_order_acq_rel ) == false )
         {
         }
-        releaseRetiredHandles();
+        releaseRetiredHandles( _pDeferredHandleQueue->_retiredFrameCount.load( std::memory_order_acquire ) );
     }
 
-    void IRHIDevice::releaseRetiredHandles()
+    void IRHIDevice::releaseRetiredHandles( uint64 retiredFrameCount )
     {
         // 기한이 지난 것만 꺼낸다. 아직 끝나지 않은 프레임(또는 짓는 중인 패킷)이 읽을 수 있는 것은 남긴다.
-        const uint64                          retiredFrameCount = _pDeferredHandleQueue->_retiredFrameCount.load( std::memory_order_acquire );
         vector<RHIDeferredHandleQueue::Entry> listDue;
         {
             ScopedLock<mutex> lock{ _pDeferredHandleQueue->_mutex };

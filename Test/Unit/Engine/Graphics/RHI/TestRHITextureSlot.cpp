@@ -56,7 +56,7 @@ SW_TEST_CASE( RHITextureSlotTest, RecreatesOnlyWhenTheShapeChanges )
 
     SW_REQUIRE_TRUE( slot.ensure( device, makeDesc( 64 ), "Slot" ) == RHITextureEnsureResult::Created );
     SW_EXPECT_FALSE( slot._texture == first );
-    SW_EXPECT_EQUAL( 64u, slot._width );
+    SW_EXPECT_EQUAL( 64u, slot._desc._width );
     RHITextureDesc withoutUAV      = makeDesc( 64 );
     withoutUAV._bIsUnorderedAccess = SW_FALSE;
     SW_REQUIRE_TRUE( slot.ensure( device, withoutUAV, "Slot" ) == RHITextureEnsureResult::Created );

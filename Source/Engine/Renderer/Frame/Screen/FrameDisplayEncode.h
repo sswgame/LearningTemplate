@@ -62,8 +62,8 @@ namespace sw
          */
         float32 getToneShoulder() const;
         /** @brief 두 RT 의 크기(화면 크기)입니다. HDR 출력이 아니면 0 이다. */
-        uint32 getWidth() const { return _sceneTarget._width; }
-        uint32 getHeight() const { return _sceneTarget._height; }
+        uint32 getWidth() const { return _sceneTarget._desc._width; }
+        uint32 getHeight() const { return _sceneTarget._desc._height; }
         /** @brief 장면 출력 RT 의 포맷입니다(렌더 타깃 목록이 적는다). */
         static RHIFormat getSceneFormat();
 

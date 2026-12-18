@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/string.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
 
@@ -87,6 +88,8 @@ namespace sw
     private:
         /** @brief 횟수를 1 증가시키고 증가 전 값을 돌려줍니다. 장치를 잃었으면 세지 않고 `kMaxReportedDraw` 를 돌려줘 알리지 않게 합니다. */
         uint32 countReport() const;
+        /** @brief 알림 하나를 셉니다. 상한 안이면 부른 자리의 콜스택 글을 @p outCallStack 에 담고 true, 넘었으면 false 입니다(그 알림은 남기지 않는다). */
+        bool beginReport( string& outCallStack ) const;
         /** @brief 알림 줄에 붙일 백엔드 이름입니다. */
         const utf8* getBackendName() const;
 

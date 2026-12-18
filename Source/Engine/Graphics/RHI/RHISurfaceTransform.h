@@ -51,21 +51,7 @@ namespace sw
          * @details 풀스크린 그리기(fullscreen.hlsli `SurfaceRotation::getQuarterTurns`)와 캔버스(canvas.hlsl) 모두 루트 상수로 넘긴다.
          *          시작 정점에는 싣지 않는다. D3D11 · D3D12 의 SV_VertexID 는 비색인 그리기의 StartVertexLocation 을 더하지 않는다(D3D11.3 기능 명세 8.16).
          */
-        constexpr uint32 getQuarterTurns() const
-        {
-            switch ( _transform )
-            {
-                case RHISurfaceTransform::Rotate90:
-                    return 1;
-                case RHISurfaceTransform::Rotate180:
-                    return 2;
-                case RHISurfaceTransform::Rotate270:
-                    return 3;
-                case RHISurfaceTransform::Identity:
-                    break;
-            }
-            return 0;
-        }
+        constexpr uint32 getQuarterTurns() const { return static_cast<uint32>( _transform ); } // 열거 값이 곧 회전 수다(아래 static_assert)
         /** @brief 실제 스왑체인 이미지의 크기입니다(Vulkan imageExtent, 화면 쓰기의 렌더 영역). */
         constexpr RHIPhysicalExtent getPhysicalExtent() const
         {
@@ -86,18 +72,7 @@ namespace sw
             rect._y      = requested._y < _logicalExtent._height ? requested._y : _logicalExtent._height;
             rect._width  = requested._width < _logicalExtent._width - rect._x ? requested._width : _logicalExtent._width - rect._x;
             rect._height = requested._height < _logicalExtent._height - rect._y ? requested._height : _logicalExtent._height - rect._y;
-            switch ( _transform )
-            {
-                case RHISurfaceTransform::Rotate90:
-                    return RHIPhysicalRect{ physical._width - rect._height - rect._y, rect._x, rect._height, rect._width };
-                case RHISurfaceTransform::Rotate180:
-                    return RHIPhysicalRect{ physical._width - rect._width - rect._x, physical._height - rect._height - rect._y, rect._width, rect._height };
-                case RHISurfaceTransform::Rotate270:
-                    return RHIPhysicalRect{ rect._y, physical._height - rect._width - rect._x, rect._height, rect._width };
-                case RHISurfaceTransform::Identity:
-                    break;
-            }
-            return RHIPhysicalRect{ rect._x, rect._y, rect._width, rect._height };
+            return rotate<RHIPhysicalRect>( physical._width, physical._height, rect._x, rect._y, rect._width, rect._height );
         }
         /**
          * @brief 논리 뷰포트 @p viewport 를 실제 이미지 뷰포트로 옮깁니다. 식은 `mapLogicalRect` 와 같고 소수 픽셀을 그대로 둔다.
@@ -105,41 +80,33 @@ namespace sw
          */
         constexpr RHIViewport mapLogicalViewport( const RHILogicalViewport& viewport ) const
         {
-            const float32 physicalWidth  = static_cast<float32>( getPhysicalExtent()._width );
-            const float32 physicalHeight = static_cast<float32>( getPhysicalExtent()._height );
-            RHIViewport   mapped{ viewport._x, viewport._y, viewport._width, viewport._height }; // Identity
-            mapped._minDepth = viewport._minDepth;
-            mapped._maxDepth = viewport._maxDepth;
+            const RHIPhysicalExtent physical = getPhysicalExtent();
+            RHIViewport             mapped   = rotate<RHIViewport>( static_cast<float32>( physical._width ), static_cast<float32>( physical._height ), viewport._x, viewport._y, viewport._width, viewport._height );
+            mapped._minDepth                 = viewport._minDepth;
+            mapped._maxDepth                 = viewport._maxDepth;
+            return mapped;
+        }
+
+    private:
+        /** @brief 논리 사각형(@p x, @p y, @p width, @p height)을 실제 이미지(@p physicalWidth × @p physicalHeight) 좌표로 돌립니다. 정수 사각형과 실수 뷰포트가 같은 식을 쓴다. */
+        template <typename TRect, typename T>
+        constexpr TRect rotate( T physicalWidth, T physicalHeight, T x, T y, T width, T height ) const
+        {
             switch ( _transform )
             {
                 case RHISurfaceTransform::Rotate90:
-                {
-                    mapped._x      = physicalWidth - viewport._height - viewport._y;
-                    mapped._y      = viewport._x;
-                    mapped._width  = viewport._height;
-                    mapped._height = viewport._width;
-                    return mapped;
-                }
+                    return TRect{ physicalWidth - height - y, x, height, width };
                 case RHISurfaceTransform::Rotate180:
-                {
-                    mapped._x = physicalWidth - viewport._width - viewport._x;
-                    mapped._y = physicalHeight - viewport._height - viewport._y;
-                    return mapped;
-                }
+                    return TRect{ physicalWidth - width - x, physicalHeight - height - y, width, height };
                 case RHISurfaceTransform::Rotate270:
-                {
-                    mapped._x      = viewport._y;
-                    mapped._y      = physicalHeight - viewport._width - viewport._x;
-                    mapped._width  = viewport._height;
-                    mapped._height = viewport._width;
-                    return mapped;
-                }
+                    return TRect{ y, physicalHeight - width - x, height, width };
                 case RHISurfaceTransform::Identity:
-                {
                     break;
-                }
             }
-            return mapped;
+            return TRect{ x, y, width, height };
         }
     };
+    static_assert( static_cast<uint32>( RHISurfaceTransform::Rotate90 ) == 1 && static_cast<uint32>( RHISurfaceTransform::Rotate180 ) == 2 &&
+                       static_cast<uint32>( RHISurfaceTransform::Rotate270 ) == 3,
+                   "getQuarterTurns reads the enumerator value as the clockwise quarter-turn count" );
 } // namespace sw

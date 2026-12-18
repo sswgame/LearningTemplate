@@ -11,6 +11,21 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct ConstantBufferPagePoolInternal
+        {
+            /** @brief 상수 버퍼 페이지 꼴의 버퍼 @p byteSize 바이트를 만듭니다. 공유 페이지와 큰 머티리얼의 전용 버퍼가 같은 서술을 쓴다. 실패하면 빈 핸들입니다. */
+            static RHIBufferHandle createConstantPage( IRHIDevice& device, uint32 byteSize )
+            {
+                RHIBufferDesc pageDesc{};
+                pageDesc._kind      = RHIBufferKind::ConstantPage;
+                pageDesc._sizeBytes = byteSize;
+                return device.createBuffer( RHIResourceCreateKey{}, pageDesc );
+            }
+        };
+    } // namespace
+
     ConstantBufferPoolSlice::~ConstantBufferPoolSlice()
     {
         reset();
@@ -142,15 +157,11 @@ namespace sw
 
     bool ConstantBufferPagePool::openSlice( IRHIDevice& device, const ConstantBufferSlot& slot, const bool bNewPage, ConstantBufferPoolSlice& outSlice )
     {
-        IRHIDevice* const pFactory = &device;
-        RHIBufferHandle   page     = nullptr;
+        RHIBufferHandle page = nullptr;
         if ( bNewPage )
         {
             // 새 페이지의 칸은 지금 이것 하나라 다른 스레드가 이 번호를 만지지 않는다 — 만들기는 잠금 밖에서 하고 표에만 잠가 넣는다.
-            RHIBufferDesc pageDesc{};
-            pageDesc._kind      = RHIBufferKind::ConstantPage;
-            pageDesc._sizeBytes = ConstantBufferSlotAllocator::kPageBytes;
-            page                = pFactory->createBuffer( RHIResourceCreateKey{}, pageDesc );
+            page = ConstantBufferPagePoolInternal::createConstantPage( device, ConstantBufferSlotAllocator::kPageBytes );
             if ( page == nullptr )
             {
                 {
@@ -171,7 +182,7 @@ namespace sw
             page = _listPageBuffer[slot._pageIndex];
         }
         const RHIBufferSlice    range{ page, slot._offset, slot._sizeBytes };
-        const RHIBufferSRVIndex index = pFactory->registerBindlessBufferSRV( range );
+        const RHIBufferSRVIndex index = device.registerBindlessBufferSRV( range );
         if ( index == kInvalidDescriptorIndex )
         {
             SW_LOG_ERROR_ID( "ConstantBufferPagePool.CouldNotRegisterSlice", "Could not register a constant buffer slice (offset %#, %# bytes)", slot._offset, slot._sizeBytes );
@@ -187,19 +198,15 @@ namespace sw
     bool ConstantBufferPagePool::openDedicated( IRHIDevice& device, const uint32 sizeBytes, ConstantBufferPoolSlice& outSlice )
     {
         // 가장 큰 등급보다 큰 머티리얼은 드물다 — 페이지 꼴의 전용 버퍼 하나와 그 전체 구간이다(셰이더 계약은 같다).
-        IRHIDevice* const pFactory = &device;
-        const uint32      byteSize = MathUtil::align( sizeBytes, constant::render::kConstantBufferAlignment );
-        RHIBufferDesc     pageDesc{};
-        pageDesc._kind               = RHIBufferKind::ConstantPage;
-        pageDesc._sizeBytes          = byteSize;
-        const RHIBufferHandle buffer = pFactory->createBuffer( RHIResourceCreateKey{}, pageDesc );
+        const uint32          byteSize = MathUtil::align( sizeBytes, constant::render::kConstantBufferAlignment );
+        const RHIBufferHandle buffer   = ConstantBufferPagePoolInternal::createConstantPage( device, byteSize );
         if ( buffer == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "ConstantBufferPagePool.CouldNotCreateDedicated", "Could not create a dedicated constant buffer of %# bytes", byteSize );
             return false;
         }
         const RHIBufferSlice    range{ buffer, 0, byteSize };
-        const RHIBufferSRVIndex index = pFactory->registerBindlessBufferSRV( range );
+        const RHIBufferSRVIndex index = device.registerBindlessBufferSRV( range );
         if ( index == kInvalidDescriptorIndex )
         {
             SW_LOG_ERROR_ID( "ConstantBufferPagePool.CouldNotRegisterDedicated", "Could not register a dedicated constant buffer of %# bytes", byteSize );

@@ -142,6 +142,13 @@ namespace sw
         void applyBindlessIndexValidatorChanges();
 
     private:
+        /**
+         * @brief @p backend 의 장치를 만들어 표면 · VSync · bindless 검사 칸을 붙이고 초기화합니다. `initialize` 와 `recreateDevice` 가 함께 쓴다.
+         * @return 성공이면 Succeeded, 만들지 못했으면 Failed, 초기화가 졌으면 장치가 알린 결과이고 그때 `_device` 는 비었다.
+         */
+        RHIInitResult startDevice( RHIBackend backend );
+
+    private:
         BindlessIndexValidatorBase             _bindlessIndexValidatorBase;
         DecoratorSlot<IBindlessIndexValidator> _bindlessIndexValidator; ///< `_bindlessIndexValidatorBase` 를 감싼다. 디바이스보다 오래 산다(`_device` 보다 먼저 선언)
         unique_ptr<IRHIDevice>                 _device;
