@@ -166,7 +166,7 @@ namespace sw
         , _virtualInput{}
         , _evaluator{ std::move( pLogPolicy ) }
         , _run{}
-        , _reportWriter{}
+        , _reportPath{}
         , _wallProfile{}
         , _outputFolder{}
         , _bStarted{ SW_FALSE }
@@ -235,7 +235,7 @@ namespace sw
     {
         const string_view scenarioPath = assetID.view();
         markWallStart();
-        _reportWriter.setReportPath( reportPath );
+        _reportPath                 = reportPath;
         const expected<void> loaded = _scenario.loadFromPath( assetID );
         if ( loaded.has_value() == false )
         {
@@ -307,7 +307,7 @@ namespace sw
     bool AutomationRunner::startFromText( string_view xmlText, const AbsolutePath& reportPath )
     {
         markWallStart();
-        _reportWriter.setReportPath( reportPath );
+        _reportPath                 = reportPath;
         const expected<void> parsed = _scenario.parse( xmlText, "<text>" );
         if ( parsed.has_value() == false )
         {
@@ -875,11 +875,11 @@ namespace sw
         AutomationHangPayload::assign( _hangPayload._game, AutomationHangPayload::kGameBytes, _reproduceInput._game );
         AutomationHangPayload::assign( _hangPayload._startedAt, AutomationHangPayload::kStartedAtBytes, _startedAt );
         AutomationHangPayload::assign( _hangPayload._reproduce, AutomationHangPayload::kReproduceBytes, makeReproduceCommand() );
-        AutomationHangPayload::assign( _hangPayload._reportPath, AutomationHangPayload::kReportPathBytes, _reportWriter.getReportPath().str() );
+        AutomationHangPayload::assign( _hangPayload._reportPath, AutomationHangPayload::kReportPathBytes, _reportPath.str() );
         _hangPayload._startedUnixMs         = _startedUnixMs;
         _hangPayload._wallLimitMilliseconds = static_cast<uint32>( _wallLimit.toMilliseconds() );
         // 행에서는 보고 폴더를 만들 수 없다(할당 · 잠금 없이 쓴다) — 미리 만들어 둔다.
-        const AbsolutePath reportFolder = _reportWriter.getReportPath().getParent();
+        const AbsolutePath reportFolder = _reportPath.getParent();
         if ( reportFolder.empty() == false )
             (void)FileUtil::ensureFolderExists( reportFolder ); // 못 만들면 행 보고만 못 쓴다 — 정상 종료의 보고는 자기 쓰기가 알린다
         _hangWatchdog.publish( _hangPayload );                  // 감시가 뜨기 전에 한 번 채운다
@@ -1380,7 +1380,7 @@ namespace sw
         report._lastStep              = lastStep;
         report._reproduce             = reproduce;
         report._pTimeline             = &_wallProfile;
-        _reportWriter.write( report );
+        report.write( _reportPath );
         StringBuilder<constant::buffer::kMax64> endNote;
         endNote.appendFormat( "ended %#", getEnumName( result ) );
         updateCrashContext( endNote.view() );

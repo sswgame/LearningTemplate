@@ -23,6 +23,7 @@
 namespace sw
 {
     enum class ReadResult : uint8; // Core/Base/ReadResult.h — 골든 읽기의 없음 · 읽기 실패 · 읽음
+    class JSONWriter;
 
     /**
      * @brief 읽은 골든과 견준 판정입니다. 세 값은 한 식(`AutomationGoldenUtil::evaluate`)이 내고, `SizeChanged` 는 견주기 전에 정해진다.
@@ -157,6 +158,10 @@ namespace sw
         [[nodiscard]] static string makeMetaID( string_view goldenID );
         /** @brief 메타 JSON 글입니다. */
         [[nodiscard]] static string makeMetaText( const AutomationGoldenMeta& meta );
+        /** @brief 측정값 세 칸을 열린 객체에 씁니다(키는 `AutomationReportKey` — 메타 파일과 시나리오 보고가 같은 이름을 쓴다). */
+        static void writeDifference( JSONWriter& writer, const AutomationImageDifference& difference );
+        /** @brief 상한 세 칸을 열린 객체에 씁니다(키는 `AutomationReportKey`). */
+        static void writeLimits( JSONWriter& writer, const AutomationGoldenLimits& limits );
         /** @brief 지금 작업 트리의 커밋(`git describe --always --dirty --abbrev=40`)입니다. git 이 없거나 저장소가 아니면 오류입니다. */
         [[nodiscard]] static expected<string> findRecordingCommit();
         /**

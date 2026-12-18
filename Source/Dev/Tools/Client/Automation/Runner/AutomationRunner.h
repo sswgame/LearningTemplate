@@ -20,7 +20,7 @@
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationEvaluator.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationHangWatchdog.h"
-#include "Dev/Tools/Client/Automation/Runner/AutomationReportWriter.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunPolicy.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunTitleTracker.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationTimeline.h"
@@ -154,7 +154,7 @@ namespace sw
      *          가상 입력 원천(`VirtualInputScript`)으로 옮겨 `InputSubsystem` 에 붙이므로, 입력 단계의 프레임 번호는 가상 입력 프레임 번호와 같다.
      *          단언과 환경 단계는 그 프레임의 씬 틱 뒤(`onFrameEnd`)에 돈다. 단언 실패는 적어 두고 계속 가며, 끝에서 `Failed` 가 된다.
      *          끝나면 가상 입력을 떼고 `[Scenario]` 요약 줄과 (요청됐으면) JSON 보고를 쓴다. 게임 스레드에서만 쓴다.
-     *          판정(비교 · 실패 · 로그 게이트)은 `AutomationEvaluator`, 진행 상태(프레임 · 단계 순번 · 대기 · 시한)는 `AutomationStepTimeline`, 보고 쓰기는 `AutomationReportWriter` 가 값 멤버로 맡는다 —
+     *          판정(비교 · 실패 · 로그 게이트)은 `AutomationEvaluator`, 진행 상태(프레임 · 단계 순번 · 대기 · 시한)는 `AutomationStepTimeline` 이 값 멤버로, 보고 쓰기는 `AutomationReportParams::write` 가 맡는다 —
      *          실행기는 시작 · 프레임 · 끝맺음을 잇는 얇은 몸통이다.
      */
     class SW_DEV_TOOLS_API AutomationRunner final : public IAutomationStepContext
@@ -432,7 +432,7 @@ namespace sw
         Subscription                             _virtualInput;      ///< `_inputScript` 의 붙임(`InputSubsystem::attachVirtualInput`). 끝(`endRun`)이나 소멸이 풀고, 이 실행이 부른 재생도 함께 떨어진다
         AutomationEvaluator                      _evaluator;         ///< 판정 상태 · 비교(실패 · 미확정 · 로그 게이트 · 감시 값 이력). 시간 · 입력은 모른다
         AutomationStepTimeline                   _run;               ///< 진행 상태(프레임 · 단계 순번 · 대기 · 시한 · 스크린샷 대기열). 판정은 읽지 않는다
-        AutomationReportWriter                   _reportWriter;      ///< 보고 경로 · JSON 보고 쓰기
+        AbsolutePath                             _reportPath;        ///< JSON 보고를 쓸 경로(`AutomationReportParams::write`). 비면 쓰지 않는다 — 행 감시도 같은 자리에 쓴다
         AutomationTimeline                       _wallProfile;       ///< 벽시계가 프레임 종류(고정 대기 · 조건 대기 · 단계 …)별로 어디에 쓰였는지(보고의 `timeline`)
         AbsolutePath                             _outputFolder;
         FileWritePolicy::WriteFilterSubscription _writeFilterRegistration; ///< 쥔 쓰기 입구 게이트(`AutomationScratchWorkspace::acquireWriteFilter` — `endRun` 이나 소멸자가 놓는다)

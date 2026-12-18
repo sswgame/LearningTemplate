@@ -1,9 +1,10 @@
 #include "pch.h"
 
-#include "Dev/Tools/Client/Automation/Runner/AutomationReportWriter.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
 
 #include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 
@@ -45,18 +46,8 @@ namespace sw
                 writer.beginObject();
                 writer.key( AutomationReportKey::kGolden );
                 writer.valueString( sample._goldenID );
-                writer.key( AutomationReportKey::kDifferingFraction );
-                writer.valueFloat( sample._difference._differingFraction );
-                writer.key( AutomationReportKey::kMeanDistance );
-                writer.valueFloat( sample._difference._meanDistance );
-                writer.key( AutomationReportKey::kLargestDeepRegionPixels );
-                writer.valueUint( sample._difference._largestDeepRegionPixels );
-                writer.key( AutomationReportKey::kMaxDifferingFraction );
-                writer.valueFloat( sample._limits._maxDifferingFraction );
-                writer.key( AutomationReportKey::kMaxMeanDistance );
-                writer.valueFloat( sample._limits._maxMeanDistance );
-                writer.key( AutomationReportKey::kMaxDeepRegionPixels );
-                writer.valueUint( sample._limits._maxDeepRegionPixels );
+                AutomationGoldenUtil::writeDifference( writer, sample._difference );
+                AutomationGoldenUtil::writeLimits( writer, sample._limits );
                 writer.endObject();
             }
             writer.endArray();
@@ -110,49 +101,31 @@ namespace sw
 
 namespace sw
 {
-    AutomationReportWriter::AutomationReportWriter()
-        : _reportPath{}
-    {
-    }
-
-    void AutomationReportWriter::writeRun( JSONWriter& writer, const AutomationReportRun& run )
+    void AutomationReportRun::write( JSONWriter& writer ) const
     {
         writer.key( AutomationReportKey::kBackend );
-        writer.valueString( run._backend );
+        writer.valueString( _backend );
         writer.key( AutomationReportKey::kGame );
-        writer.valueString( run._game );
+        writer.valueString( _game );
         writer.key( AutomationReportKey::kStartedAt );
-        writer.valueString( run._startedAt );
+        writer.valueString( _startedAt );
         writer.key( AutomationReportKey::kStartedAtUnixMs );
-        writer.valueInt( run._startedUnixMs );
+        writer.valueInt( _startedUnixMs );
         writer.key( AutomationReportKey::kExitCode );
-        writer.valueInt( run._exitCode );
+        writer.valueInt( _exitCode );
         writer.key( AutomationReportKey::kWallLimitMilliseconds );
-        writer.valueUint( run._wallLimitMilliseconds );
+        writer.valueUint( _wallLimitMilliseconds );
         writer.key( AutomationReportKey::kReproduce );
-        writer.valueString( run._reproduce );
+        writer.valueString( _reproduce );
         writer.key( AutomationReportKey::kHang );
-        writer.valueBool( run._bHang );
+        writer.valueBool( _bHang );
     }
 
-    void AutomationReportWriter::write( const AutomationReportParams& params ) const
+    void AutomationReportParams::writeItemTail( JSONWriter& writer, string_view stepLocation ) const
     {
-        if ( _reportPath.empty() )
-            return;
-        // 테스트 보고 공통 형식(`TestReportWriter`, 종류 Scenario) — 행 감시 보고(`AutomationHangPayload::format`)와 같은 모양이고 항목은 이 시나리오 하나다.
-        string           json;
-        JSONWriter       writer{ json, 2 };
-        TestReportWriter report{ writer, TestReportKind::Scenario };
-        writeRun( writer, AutomationReportRun{ params._backendName, params._gameName, params._startedAt, params._reproduce, params._startedUnixMs, params._exitCode,
-                                               params._wallLimitMilliseconds, false } );
-        report.beginItems();
-        SW_ASSERT( params._pRunResult != nullptr );
-        const AutomationRunResult& runResult = *params._pRunResult;
-        // 판정 값 — 부모(`AutomationPerBackend`) · 스크립트(`scenario_bisect.py` · `linux_verify.py`)가 이 칸으로 끝 줄을 짓는다(로그 문구를 읽지 않는다).
-        report.beginItem( TestReportItem{ params._scenarioName, params._pResultName, runResult.isFailure() ? getEnumName( runResult.getFailureKind() ) : "", runResult.getReason(),
-                                          params._wallMilliseconds, params._pListFailure } );
+        const AutomationReportParams& params = *this;
         writer.key( AutomationReportKey::kStep );
-        writer.valueString( runResult.getStepLocation() );
+        writer.valueString( stepLocation );
         writer.key( AutomationReportKey::kFrames );
         writer.valueUint( params._frameCount );
         writer.key( AutomationReportKey::kLastStep );
@@ -166,11 +139,31 @@ namespace sw
         writeAutomationReportList( writer, AutomationReportKey::kAllowedLogs, params._pListAllowedLog );
         writeAutomationReportList( writer, AutomationReportKey::kMetrics, params._pListMetric );
         writeAutomationReportList( writer, AutomationReportKey::kRecords, params._pListRecord );
+    }
+
+    void AutomationReportParams::write( const AbsolutePath& reportPath ) const
+    {
+        if ( reportPath.empty() )
+            return;
+        const AutomationReportParams& params = *this;
+        // 테스트 보고 공통 형식(`TestReportWriter`, 종류 Scenario) — 행 감시 보고(`AutomationHangPayload::format`)와 같은 모양이고 항목은 이 시나리오 하나다.
+        string           json;
+        JSONWriter       writer{ json, 2 };
+        TestReportWriter report{ writer, TestReportKind::Scenario };
+        AutomationReportRun{ params._backendName, params._gameName, params._startedAt, params._reproduce, params._startedUnixMs, params._exitCode, params._wallLimitMilliseconds, false }
+            .write( writer );
+        report.beginItems();
+        SW_ASSERT( params._pRunResult != nullptr );
+        const AutomationRunResult& runResult = *params._pRunResult;
+        // 판정 값 — 부모(`AutomationPerBackend`) · 스크립트(`scenario_bisect.py` · `linux_verify.py`)가 이 칸으로 끝 줄을 짓는다(로그 문구를 읽지 않는다).
+        report.beginItem( TestReportItem{ params._scenarioName, params._pResultName, runResult.isFailure() ? getEnumName( runResult.getFailureKind() ) : "", runResult.getReason(),
+                                          params._wallMilliseconds, params._pListFailure } );
+        writeItemTail( writer, runResult.getStepLocation() );
         report.endItem();
         report.finish();
         SW_ASSERT( writer.isComplete() );
         json += '\n';
-        if ( FileUtil::writeFile( _reportPath, json ).has_value() == false )
-            SW_LOG_WARNING_ID( "Automation.CouldNotWriteReport", "[Scenario] could not write the report %#", _reportPath.c_str() );
+        if ( FileUtil::writeFile( reportPath, json ).has_value() == false )
+            SW_LOG_WARNING_ID( "Automation.CouldNotWriteReport", "[Scenario] could not write the report %#", reportPath.c_str() );
     }
 } // namespace sw

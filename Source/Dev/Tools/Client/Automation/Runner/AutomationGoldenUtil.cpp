@@ -18,6 +18,8 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 
+#include "sw/config/AutomationReportKeys.gen.h"
+
 namespace sw
 {
     namespace
@@ -27,18 +29,6 @@ namespace sw
             static constexpr string_view kImageExtension = ".ppm";
             static constexpr string_view kMetaExtension  = ".golden.json";
             static constexpr int32       kMetaIndent     = 4;
-
-            static void writeDifference( JSONWriter& writer, const AutomationImageDifference& difference )
-            {
-                writer.beginObject();
-                writer.key( "differingFraction" );
-                writer.valueFloat( difference._differingFraction );
-                writer.key( "meanDistance" );
-                writer.valueFloat( difference._meanDistance );
-                writer.key( "largestDeepRegionPixels" );
-                writer.valueUint( difference._largestDeepRegionPixels );
-                writer.endObject();
-            }
         };
     } // namespace
 } // namespace sw
@@ -192,22 +182,43 @@ namespace sw
         writer.valueUint( meta._height );
         writer.key( "previousDifference" ); // 쓰기 전 골든과 견준 값 — 없던 · 크기가 다른 골든은 null
         if ( meta._bMeasured )
-            AutomationGoldenInternal::writeDifference( writer, meta._difference );
+        {
+            writer.beginObject();
+            writeDifference( writer, meta._difference );
+            writer.endObject();
+        }
         else
+        {
             writer.valueNull();
+        }
         writer.key( "limits" );
         writer.beginObject();
-        writer.key( "maxDifferingFraction" );
-        writer.valueFloat( meta._limits._maxDifferingFraction );
-        writer.key( "maxMeanDistance" );
-        writer.valueFloat( meta._limits._maxMeanDistance );
-        writer.key( "maxDeepRegionPixels" );
-        writer.valueUint( meta._limits._maxDeepRegionPixels );
+        writeLimits( writer, meta._limits );
         writer.endObject();
         writer.endObject();
         SW_ASSERT( writer.isComplete() );
         text += '\n';
         return text;
+    }
+
+    void AutomationGoldenUtil::writeDifference( JSONWriter& writer, const AutomationImageDifference& difference )
+    {
+        writer.key( AutomationReportKey::kDifferingFraction );
+        writer.valueFloat( difference._differingFraction );
+        writer.key( AutomationReportKey::kMeanDistance );
+        writer.valueFloat( difference._meanDistance );
+        writer.key( AutomationReportKey::kLargestDeepRegionPixels );
+        writer.valueUint( difference._largestDeepRegionPixels );
+    }
+
+    void AutomationGoldenUtil::writeLimits( JSONWriter& writer, const AutomationGoldenLimits& limits )
+    {
+        writer.key( AutomationReportKey::kMaxDifferingFraction );
+        writer.valueFloat( limits._maxDifferingFraction );
+        writer.key( AutomationReportKey::kMaxMeanDistance );
+        writer.valueFloat( limits._maxMeanDistance );
+        writer.key( AutomationReportKey::kMaxDeepRegionPixels );
+        writer.valueUint( limits._maxDeepRegionPixels );
     }
 
     expected<string> AutomationGoldenUtil::findRecordingCommit()

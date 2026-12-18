@@ -20,7 +20,7 @@
 #include "Dev/Engine/Automation/AutomationTimeLimits.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCode.h"
-#include "Dev/Tools/Client/Automation/Runner/AutomationReportWriter.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
 #include "Dev/Tools/DevToolsThreadAccess.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"
@@ -45,13 +45,6 @@ namespace sw
 
             /** @brief `reason` 글의 버퍼 크기(바이트)입니다. 고정 문구(200 자 안팎)와 숫자 둘에 마지막 단계(`kLastStepBytes`)를 더해도 넉넉하다. */
             static constexpr uint32 kReasonCapacity = AutomationHangPayload::kLastStepBytes + 512;
-
-            /** @brief 문자열 멤버 하나를 씁니다. */
-            static void writeStringField( JSONWriter& writer, string_view key, string_view value )
-            {
-                writer.key( key );
-                writer.valueString( value );
-            }
         };
 
         struct AutomationHangCommandInternal
@@ -112,25 +105,18 @@ namespace sw
         reason.assignFormat( "hang watchdog: the scenario was not ended by the runner within its wall-clock limit of %# ms plus grace (elapsed %# ms) - the game thread stopped running frames; "
                              "last known position: %#",
                              payload._wallLimitMilliseconds, elapsedMilliseconds, payload._lastStep );
-        // 실행기 보고(`AutomationReportWriter`)와 같은 공통 형식 · 같은 `run` 칸이다. 행은 실패 종류 `Hang` 이다. 읽는 쪽이 `<종류> - <까닭>` 을 짓는다.
+        // 실행기 보고(`AutomationReportParams::write`)와 같은 공통 형식 · 같은 `run` 칸이다. 행은 실패 종류 `Hang` 이다. 읽는 쪽이 `<종류> - <까닭>` 을 짓는다.
         TestReportWriter report{ writer, TestReportKind::Scenario };
-        AutomationReportWriter::writeRun( writer, AutomationReportRun{ string_view{ payload._backend }, string_view{ payload._game }, string_view{ payload._startedAt },
-                                                                       string_view{ payload._reproduce }, payload._startedUnixMs > 0 ? payload._startedUnixMs : 0,
-                                                                       getAutomationExitStatus( AutomationResult::TimedOut ), payload._wallLimitMilliseconds, true } );
+        AutomationReportRun{ string_view{ payload._backend }, string_view{ payload._game }, string_view{ payload._startedAt }, string_view{ payload._reproduce },
+                             payload._startedUnixMs > 0 ? payload._startedUnixMs : 0, getAutomationExitStatus( AutomationResult::TimedOut ), payload._wallLimitMilliseconds, true }
+            .write( writer );
         report.beginItems();
         report.beginItem( TestReportItem{ string_view{ payload._scenario }, resultName, failureKindName, reason.view(),
                                           elapsedMilliseconds, nullptr } );
-        Internal::writeStringField( writer, AutomationReportKey::kStep, lastStep );
-        writer.key( AutomationReportKey::kFrames );
-        writer.valueUint( payload._frame );
-        Internal::writeStringField( writer, AutomationReportKey::kLastStep, lastStep );
-        for ( const utf8* pListName : { AutomationReportKey::kUpdatedGoldens, AutomationReportKey::kNearLimitGoldens, AutomationReportKey::kGoldenSamples, AutomationReportKey::kUnhandledLogs,
-                                        AutomationReportKey::kAllowedLogs, AutomationReportKey::kMetrics, AutomationReportKey::kRecords } )
-        {
-            writer.key( pListName );
-            writer.beginArray();
-            writer.endArray();
-        }
+        AutomationReportParams tail; // 목록 칸은 비었다(nullptr → `[]`)
+        tail._frameCount = payload._frame;
+        tail._lastStep   = lastStep;
+        tail.writeItemTail( writer, lastStep );
         report.endItem();
         report.finish();
         if ( writer.isComplete() == false )
@@ -138,7 +124,7 @@ namespace sw
             pOutText[0] = '\0';
             return 0;
         }
-        // 실행기 보고(`AutomationReportWriter`)처럼 줄바꿈으로 끝낸다.
+        // 실행기 보고(`AutomationReportParams::write`)처럼 줄바꿈으로 끝낸다.
         uint32 length = static_cast<uint32>( writer.getWrittenSize() );
         if ( length + 1 < capacity )
         {
