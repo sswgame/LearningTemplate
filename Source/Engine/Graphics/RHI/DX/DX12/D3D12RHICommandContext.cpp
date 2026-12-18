@@ -8,6 +8,7 @@
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIDevice.h"
 #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
+#include "Engine/Graphics/RHI/DX/RHIDxRenderState.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
@@ -622,20 +623,13 @@ namespace sw
 
     void D3D12RHICommandContext::setViewportNative( const RHIViewport& viewport )
     {
-        D3D12_VIEWPORT d3dViewport{};
-        d3dViewport.TopLeftX = viewport._x;
-        d3dViewport.TopLeftY = viewport._y;
-        d3dViewport.Width    = viewport._width;
-        d3dViewport.Height   = viewport._height;
-        d3dViewport.MinDepth = viewport._minDepth;
-        d3dViewport.MaxDepth = viewport._maxDepth;
+        const D3D12_VIEWPORT d3dViewport = RHIDxRenderState::toViewport<D3D12_VIEWPORT>( viewport );
         commandListForRecord()->RSSetViewports( 1, &d3dViewport );
     }
 
     void D3D12RHICommandContext::setScissorRectNative( const RHIScissorRect& rect )
     {
-        const D3D12_RECT scissor{ static_cast<LONG>( rect._x ), static_cast<LONG>( rect._y ), static_cast<LONG>( rect._x + rect._width ),
-                                  static_cast<LONG>( rect._y + rect._height ) };
+        const D3D12_RECT scissor = RHIDxRenderState::toRect( rect );
         commandListForRecord()->RSSetScissorRects( 1, &scissor );
     }
 
@@ -878,19 +872,16 @@ namespace sw
 
     void D3D12RHICommandContext::uavBarrierNative( const RHICheckedUAVBarrier& checked )
     {
-        ID3D12Resource* pResource = _pDevice->resolveBuffer( checked.getBuffer() );
-        if ( pResource == nullptr )
-            return;
-
-        D3D12_RESOURCE_BARRIER barrier{};
-        barrier.Type          = D3D12_RESOURCE_BARRIER_TYPE_UAV;
-        barrier.UAV.pResource = pResource;
-        commandListForRecord()->ResourceBarrier( 1, &barrier );
+        recordUAVBarrier( _pDevice->resolveBuffer( checked.getBuffer() ) );
     }
 
     void D3D12RHICommandContext::uavBarrierTextureNative( RHITextureHandle texture )
     {
-        ID3D12Resource* pResource = _pDevice->resolveTexture( texture );
+        recordUAVBarrier( _pDevice->resolveTexture( texture ) );
+    }
+
+    void D3D12RHICommandContext::recordUAVBarrier( ID3D12Resource* pResource )
+    {
         if ( pResource == nullptr )
             return;
         D3D12_RESOURCE_BARRIER barrier{};

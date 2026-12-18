@@ -8,6 +8,8 @@
 #include "Core/Container/EnumArray.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
+#include "Engine/Graphics/RHI/RHIScissorRect.h"
+#include "Engine/Graphics/RHI/RHIViewport.h"
 #include "Engine/GraphicsCore/RenderState.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -99,6 +101,26 @@ namespace sw
         static TDxEnum toStencilOp( StencilOp op )
         {
             return static_cast<TDxEnum>( kArrStencilOp[op] );
+        }
+
+        /** @brief 뷰포트를 `D3D11_VIEWPORT` · `D3D12_VIEWPORT` 로 옮깁니다(필드 이름이 같다). */
+        template <typename TDxViewport>
+        static TDxViewport toViewport( const RHIViewport& viewport )
+        {
+            TDxViewport dxViewport{};
+            dxViewport.TopLeftX = viewport._x;
+            dxViewport.TopLeftY = viewport._y;
+            dxViewport.Width    = viewport._width;
+            dxViewport.Height   = viewport._height;
+            dxViewport.MinDepth = viewport._minDepth;
+            dxViewport.MaxDepth = viewport._maxDepth;
+            return dxViewport;
+        }
+
+        /** @brief 가위 사각형을 `RECT`(`D3D11_RECT` · `D3D12_RECT` 의 정의)로 옮깁니다. */
+        static RECT toRect( const RHIScissorRect& rect )
+        {
+            return RECT{ static_cast<LONG>( rect._x ), static_cast<LONG>( rect._y ), static_cast<LONG>( rect._x + rect._width ), static_cast<LONG>( rect._y + rect._height ) };
         }
     };
 } // namespace sw

@@ -9,6 +9,7 @@
 
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHIDevice.h"
+#include "Engine/Graphics/RHI/DX/RHIDxRenderState.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIBufferTransition.h"
@@ -732,21 +733,14 @@ namespace sw
 
     void D3D11RHICommandContext::setViewportNative( const RHIViewport& viewport )
     {
-        D3D11_VIEWPORT d3dvp{};
-        d3dvp.TopLeftX = viewport._x;
-        d3dvp.TopLeftY = viewport._y;
-        d3dvp.Width    = viewport._width;
-        d3dvp.Height   = viewport._height;
-        d3dvp.MinDepth = viewport._minDepth;
-        d3dvp.MaxDepth = viewport._maxDepth;
-        _pContext->RSSetViewports( 1, &d3dvp );
+        const D3D11_VIEWPORT d3dViewport = RHIDxRenderState::toViewport<D3D11_VIEWPORT>( viewport );
+        _pContext->RSSetViewports( 1, &d3dViewport );
     }
 
     void D3D11RHICommandContext::setScissorRectNative( const RHIScissorRect& rect )
     {
         // 래스터라이저 상태가 가위를 늘 켜 둔다(PSO).
-        const D3D11_RECT scissor{ static_cast<LONG>( rect._x ), static_cast<LONG>( rect._y ), static_cast<LONG>( rect._x + rect._width ),
-                                  static_cast<LONG>( rect._y + rect._height ) };
+        const D3D11_RECT scissor = RHIDxRenderState::toRect( rect );
         _pContext->RSSetScissorRects( 1, &scissor );
     }
 

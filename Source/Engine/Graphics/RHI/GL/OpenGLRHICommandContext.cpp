@@ -157,6 +157,9 @@ namespace sw
             }
         };
 
+        /** @brief 디스패치(직접 · 간접) 뒤 이미지 스토어 결과를 이후 샘플링 · 읽기 · 업로드가 보게 하는 비트입니다. SSBO 는 transitionBuffer 가 따로 막는다. */
+        constexpr GLbitfield kAfterDispatchBarrierBits = GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT;
+
         /** @brief 버퍼를 이 상태로 옮길 때 기다릴 `glMemoryBarrier` 비트입니다. 0 이면 배리어를 내지 않는다. */
         constexpr auto kArrBufferStateBarrier = makeKeyedEnumTable<RHIBufferState, GLbitfield>( {
             {          RHIBufferState::Common,                                                                  0},
@@ -771,8 +774,7 @@ namespace sw
         glUseProgram( resolveComputeProgram() );
         flushBindings( RHIBindPoint::Compute );
         glDispatchCompute( threadGroupCountX, threadGroupCountY, threadGroupCountZ );
-        // 이미지 스토어 결과를 이후 샘플링 · 읽기 · 업로드가 보도록 한다. SSBO 는 transitionBuffer 가 따로 막는다.
-        glMemoryBarrier( GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT );
+        glMemoryBarrier( kAfterDispatchBarrierBits );
     }
 
     void OpenGLRHICommandContext::setViewportNative( const RHIViewport& viewport )
@@ -943,7 +945,7 @@ namespace sw
         if ( glad_glDispatchComputeIndirect != nullptr )
             glDispatchComputeIndirect( static_cast<GLintptr>( argumentBufferOffset ) );
         glBindBuffer( GL_DISPATCH_INDIRECT_BUFFER, 0 );
-        glMemoryBarrier( GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT );
+        glMemoryBarrier( kAfterDispatchBarrierBits );
     }
 
     void OpenGLRHICommandContext::transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count )
