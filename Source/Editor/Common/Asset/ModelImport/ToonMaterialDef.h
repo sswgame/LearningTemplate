@@ -106,10 +106,27 @@ namespace sw::editor
          * @param templateText 툰 머티리얼 템플릿의 글입니다(`EngineDefaultAssets::_toonMaterialTemplate`). 부르는 쪽이 모델마다 한 번 읽어 머티리얼마다 넘긴다 — 머티리얼마다 읽으면 같은 파일을 머티리얼 수만큼 연다.
          */
         static string makeMaterialXML( const ToonMaterialDef& desc, const vector<string>& listTexturePath, string_view templateText );
-        /** @brief 머티리얼 XML `_properties` 에서 그 이름의 항목을 찾습니다. 없으면 무효 노드입니다(툰 · PBR 머티리얼 임포트가 함께 쓴다). */
-        static XMLNode findMaterialProperty( const XMLNode& properties, string_view name );
 
         /** @brief 감마(sRGB) 값 하나를 선형으로 변환합니다. */
         static float32 convertGammaToLinear( float32 value );
+    };
+
+    /**
+     * @struct MaterialTemplateEditor
+     * @brief 머티리얼 견본(`.material` XML)에 임포트한 값을 채웁니다. 툰 · PBR 머티리얼 임포트가 함께 씁니다.
+     * @details 견본에 없는 프로퍼티는 조용히 건너뛰지 않고 `_bMissingProperty` 에 남긴다. 견본과 채우는 표가 어긋나면 값이 기본값으로 남은 머티리얼이 나온다.
+     */
+    struct MaterialTemplateEditor
+    {
+        XMLNode _root;
+        XMLNode _properties;
+        bool    _bMissingProperty{ false };
+
+        /** @brief @p templateText 를 @p document 에 읽고 루트 `MaterialDef` 와 `_properties` 를 잡습니다. 둘 중 하나라도 없으면 false 입니다. */
+        bool parse( XMLDocument& document, string_view templateText );
+        /** @brief 이름이 @p name 인 프로퍼티의 @p pAttribute 를 @p value 로 씁니다. 빈 값은 견본 값을 그대로 둡니다. */
+        void setProperty( string_view name, const utf8* pAttribute, string_view value );
+        /** @brief 알파 모드(`Opaque` · `Mask` · `Blend`)와 양면(컬 없음 + 양면 조명)을 루트에 씁니다. */
+        void setRenderState( const utf8* pAlphaMode, bool bTwoSided ) const;
     };
 } // namespace sw::editor

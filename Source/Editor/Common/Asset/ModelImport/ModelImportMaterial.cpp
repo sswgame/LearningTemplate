@@ -545,29 +545,16 @@ namespace sw::editor
         if ( bSourcesWritten == false )
             return false;
 
-        XMLDocument   document;
-        const bool    bParsed    = document.parse( templateText );
-        const XMLNode root       = bParsed ? document.getRoot( "MaterialDef" ) : XMLNode{};
-        const XMLNode properties = root.isValid() ? root.findChild( "_properties" ) : XMLNode{};
-        if ( properties.isValid() == false )
+        XMLDocument            document;
+        MaterialTemplateEditor editor;
+        if ( editor.parse( document, templateText ) == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate2", "glTF '%#': the PBR material template is not a material", sourcePath.str() );
             return false;
         }
-        root.setAttribute( "name", fileStem );
-        // 견본에 없는 프로퍼티는 조용히 건너뛰지 않는다 — 견본과 이 표가 어긋나면 값이 기본값으로 남은 머티리얼이 나온다.
-        bool bMissingProperty = false;
-        auto setAttribute     = [&]( MaterialStandardProperty property, const utf8* pAttribute, const string& value )
-        {
-            const XMLNode item = ToonMaterialDef::findMaterialProperty( properties, MaterialStandardPropertyInfo::getName( property ) );
-            if ( item.isValid() == false )
-            {
-                bMissingProperty = true;
-                return;
-            }
-            if ( value.empty() == false )
-                item.setAttribute( pAttribute, string_view( value ) );
-        };
+        editor._root.setAttribute( "name", fileStem );
+        auto setAttribute = [&]( MaterialStandardProperty property, const utf8* pAttribute, const string& value )
+        { editor.setProperty( MaterialStandardPropertyInfo::getName( property ), pAttribute, value ); };
         setAttribute( MaterialStandardProperty::Color, "defaultValue", ModelImportUtil::formatMaterialColor( pbr._baseColor ) );
         setAttribute( MaterialStandardProperty::Roughness, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._roughness ) );
         setAttribute( MaterialStandardProperty::Metallic, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._metallic ) );
@@ -575,16 +562,11 @@ namespace sw::editor
         setAttribute( MaterialStandardProperty::OcclusionStrength, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._occlusionStrength ) );
         setAttribute( MaterialStandardProperty::AlphaCutoff, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._alphaCutoff ) );
         // glTF alphaMode · doubleSided 는 머티리얼의 칸이다(MASK 는 `Mask`, 양면은 컬 없음 + 양면 조명).
-        root.setAttribute( "alphaMode", pbr._bAlphaCutoff == SW_TRUE ? "Mask" : "Opaque" );
-        if ( pbr._bTwoSided == SW_TRUE )
-        {
-            root.setAttribute( "cullMode", "None" );
-            root.setAttribute( "twoSidedLighting", "true" );
-        }
+        editor.setRenderState( pbr._bAlphaCutoff == SW_TRUE ? "Mask" : "Opaque", pbr._bTwoSided == SW_TRUE );
         setAttribute( MaterialStandardProperty::AlbedoMap, "assetPath", albedoPath );
         setAttribute( MaterialStandardProperty::NormalMap, "assetPath", normalPath );
         setAttribute( MaterialStandardProperty::OrmMap, "assetPath", ormPath );
-        if ( bMissingProperty )
+        if ( editor._bMissingProperty )
         {
             SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate3", "glTF '%#': the PBR material template lacks a property the importer fills", sourcePath.str() );
             return false;
