@@ -10,25 +10,12 @@ namespace sw
     void InlineSuccessorList::clearAndRelease()
     {
         lock();
-        const uint32 inlineCount = MathUtil::min<uint32>( _count, kInlineCapacity );
-        for ( uint32 index = 0; index < inlineCount; ++index )
+        for ( TaskNode* pNode : _listNode )
         {
-            if ( _arrInlineNode[index] != nullptr )
-            {
-                _arrInlineNode[index]->release();
-                _arrInlineNode[index] = nullptr;
-            }
+            if ( pNode != nullptr )
+                pNode->release();
         }
-        if ( _pOverflow != nullptr )
-        {
-            for ( TaskNode* pNode : *_pOverflow )
-            {
-                if ( pNode != nullptr )
-                    pNode->release();
-            }
-            _pOverflow.reset();
-        }
-        _count   = 0;
+        _listNode.clear(); // 넘쳐 늘린 힙 칸은 풀에서 다시 쓰는 노드가 그대로 든다(언리얼 `TArray::Reset`)
         _bClosed = false;
         unlock();
     }

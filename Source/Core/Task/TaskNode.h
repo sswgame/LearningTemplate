@@ -248,17 +248,15 @@ namespace sw
 {
     /**
      * @struct InlineSuccessorList
-     * @brief 후속 태스크 목록을 인라인 버퍼(최대 4개)에 담아 힙 할당을 피하는 small-vector 구조체입니다.
+     * @brief 후속 태스크 목록입니다. 넷까지는 노드 안 인라인 버퍼(`small_vector`)라 힙 할당이 없다. 닫힘 표시와 잠금을 함께 든다.
      */
     struct InlineSuccessorList
     {
         static constexpr uint32 kInlineCapacity = 4;
 
-        uint32                        _count{ 0 };
-        bool                          _bClosed{ false }; ///< 이 태스크가 끝나 후속을 이미 풀었다. 더 붙일 수 없다(`tryPushBack` 이 false)
-        TaskNode*                     _arrInlineNode[kInlineCapacity]{};
-        unique_ptr<vector<TaskNode*>> _pOverflow;
-        mutable SpinLock              _lock;
+        small_vector<TaskNode*, kInlineCapacity> _listNode;
+        bool                                     _bClosed{ false }; ///< 이 태스크가 끝나 후속을 이미 풀었다. 더 붙일 수 없다(`tryPushBack` 이 false)
+        mutable SpinLock                         _lock;
 
         void lock() const noexcept SW_ACQUIRE_LOCK( _lock ) { _lock.lock(); }
         void unlock() const noexcept SW_RELEASE_LOCK( _lock ) { _lock.unlock(); }
@@ -277,17 +275,7 @@ namespace sw
                 unlock();
                 return false;
             }
-            if ( _count < kInlineCapacity )
-            {
-                _arrInlineNode[_count++] = pNode;
-            }
-            else
-            {
-                if ( _pOverflow == nullptr )
-                    _pOverflow = make_unique<vector<TaskNode*>>();
-                _pOverflow->push_back( pNode );
-                ++_count;
-            }
+            _listNode.push_back( pNode );
             unlock();
             return true;
         }
@@ -300,17 +288,9 @@ namespace sw
         void appendTo( vector<TaskNode*>& outList ) const
         {
             lock();
-            const uint32 inlineCount = _count < kInlineCapacity ? _count : kInlineCapacity;
-            for ( uint32 index = 0; index < inlineCount; ++index )
+            for ( TaskNode* pNode : _listNode )
             {
-                outList.push_back( _arrInlineNode[index] );
-            }
-            if ( _pOverflow != nullptr )
-            {
-                for ( TaskNode* pNode : *_pOverflow )
-                {
-                    outList.push_back( pNode );
-                }
+                outList.push_back( pNode );
             }
             unlock();
         }
@@ -319,26 +299,14 @@ namespace sw
         template <typename Func>
         void closeAndForEach( Func&& func )
         {
-            TaskNode*         arrInlineCopy[kInlineCapacity]{};
-            uint32            inlineCopyCount{ 0 };
-            vector<TaskNode*> listOverflowCopy;
-
+            // 잠금 밖에서 부르려고 사본을 뜬다(넷까지는 사본도 인라인이다). 닫힌 뒤로는 목록이 바뀌지 않는다.
+            small_vector<TaskNode*, kInlineCapacity> listCopy;
             lock();
-            _bClosed        = true;
-            inlineCopyCount = _count < kInlineCapacity ? _count : kInlineCapacity;
-            for ( uint32 index = 0; index < inlineCopyCount; ++index )
-            {
-                arrInlineCopy[index] = _arrInlineNode[index];
-            }
-            if ( _pOverflow != nullptr )
-                listOverflowCopy = *_pOverflow;
+            _bClosed = true;
+            listCopy = _listNode;
             unlock();
 
-            for ( uint32 index = 0; index < inlineCopyCount; ++index )
-            {
-                func( arrInlineCopy[index] );
-            }
-            for ( TaskNode* pNode : listOverflowCopy )
+            for ( TaskNode* pNode : listCopy )
             {
                 func( pNode );
             }

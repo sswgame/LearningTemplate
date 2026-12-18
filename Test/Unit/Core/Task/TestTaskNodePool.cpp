@@ -144,12 +144,49 @@ SW_TEST_CASE( TaskNodePoolTest, DeallocateClearsCallableAndReleasesSuccessors )
     SW_EXPECT_EQUAL( 1, pHidden->_refCount.load() );
     SW_EXPECT_TRUE( std::holds_alternative<std::monostate>( pNode->_callable ) );
     SW_EXPECT_NULL( pNode->_pAnyOfSuccessor );
-    SW_EXPECT_EQUAL( 0u, pNode->_successors._count );
+    SW_EXPECT_TRUE( pNode->_successors._listNode.empty() );
     SW_EXPECT_FALSE( pNode->_successors._bClosed ); // 다시 열렸다
     SW_EXPECT_EQUAL( sw::string_view(), sw::string_view( pNode->_name.c_str() ) ); // 이름도 비웠다
 
     pSuccessor->release();
     pHidden->release();
+}
+
+/**
+ * @brief [TaskNodePoolTest] 후속 목록은 인라인 칸(넷)을 넘어도 붙인 순서대로 모두 돌려주고, 닫힌 뒤에는 받지 않으며, 비울 때 모두 놓고 다시 연다
+ */
+SW_TEST_CASE( TaskNodePoolTest, SuccessorListKeepsOrderPastInlineCapacity )
+{
+    unique_ptr<TaskNodePool> pPool = make_unique<TaskNodePool>( nullptr );
+    TaskNodePool&            pool  = *pPool;
+    TaskNode*                pNode = pool.allocate();
+    vector<TaskNode*>        listSuccessor;
+    for ( uint32 index = 0; index < InlineSuccessorList::kInlineCapacity + 2; ++index )
+    {
+        TaskNode* const pSuccessor = pool.allocate();
+        pSuccessor->retain(); // 목록이 쥐는 몫
+        SW_REQUIRE_TRUE( pNode->_successors.tryPushBack( pSuccessor ) );
+        listSuccessor.push_back( pSuccessor );
+    }
+    vector<TaskNode*> listAppended;
+    pNode->_successors.appendTo( listAppended );
+    SW_EXPECT_TRUE( listAppended == listSuccessor );
+
+    vector<TaskNode*> listVisited;
+    pNode->_successors.closeAndForEach( [&listVisited]( TaskNode* pVisited )
+    { listVisited.push_back( pVisited ); } );
+    SW_EXPECT_TRUE( listVisited == listSuccessor );
+    SW_EXPECT_FALSE( pNode->_successors.tryPushBack( listSuccessor[0] ) ); // 닫혔다
+
+    pNode->_successors.clearAndRelease();
+    SW_EXPECT_TRUE( pNode->_successors._listNode.empty() );
+    SW_EXPECT_FALSE( pNode->_successors._bClosed );
+    for ( TaskNode* pSuccessor : listSuccessor )
+    {
+        SW_EXPECT_EQUAL( 1, pSuccessor->_refCount.load() ); // 목록 몫을 놓았다
+        pSuccessor->release();
+    }
+    pNode->release();
 }
 
 /**
