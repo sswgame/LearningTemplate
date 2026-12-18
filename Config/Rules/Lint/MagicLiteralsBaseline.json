@@ -260,7 +260,6 @@
     "Source/Engine/Animation/Scene/AnimationCrowd.h": {"integer": 1},
     "Source/Engine/Animation/Scene/AnimationLODState.cpp": {"integer": 1},
     "Source/Engine/AnimationNotify/AnimationNotifyHandlerRegistrySubsystemBuiltIn.cpp": {"float": 2},
-    "Source/Engine/Asset/Cook/CookRecord.cpp": {"integer": 5},
     "Source/Engine/Audio/AudioBinauralFilter.cpp": {"float": 1},
     "Source/Engine/Audio/AudioClipData.cpp": {"float": 5},
     "Source/Engine/Audio/AudioDownmix.cpp": {"integer": 1},

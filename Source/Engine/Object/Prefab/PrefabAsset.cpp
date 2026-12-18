@@ -462,8 +462,7 @@ namespace sw
                                            node._name );
                         continue;
                     }
-                    ObjectSaveParams saveParams{ SerializePurpose::Authoring };
-                    saveParams._bOmitExternalParent = SW_TRUE; // 부모는 노드의 자리(부모 노드 · attach)가 적는다
+                    const ObjectSaveParams saveParams = ObjectSaveParams::makePrefabAuthoring(); // 부모는 노드의 자리(부모 노드 · attach)가 적는다
                     // 부품 아래 부품(원본이 스폰하는 것)을 고친 것은 노드의 `<Part>` 로 싣는다 — 노드로 담지 않으므로 싣지 않으면 Apply 가 버린다.
                     vector<PrefabPartOverride> listDeepPart;
                     const expected<string>     partState = ObjectStateSerializer::save( pPart, SerializeFormat::XML, saveParams );
@@ -481,14 +480,6 @@ namespace sw
                 }
             }
 
-            /** @brief 스폰이 상태를 읽는 문맥입니다 — 글(`applyStateTo` · 중첩 노드)과 원형이 같은 문맥이어야 원형으로 읽은 결과가 글로 읽은 것과 같다. */
-            static ObjectLoadContext makeSpawnLoadContext()
-            {
-                ObjectLoadContext context{ SerializePurpose::Authoring };
-                context._bExternalParentAllowed = false; // 프리팹 루트 · 부품의 부모는 스폰 자리가 정한다
-                return context;
-            }
-
             /**
              * @brief 상태 하나를 씬 밖 오브젝트에 @p readState 로 읽고 바이너리로 써 @p outTemplate 에 둡니다. 읽거나 쓰지 못하면 false 입니다.
              * @details 쓰기 문맥은 `setFromGameObject` 와 같다(저작 목적, 바깥 부모를 적지 않음 — 컴포넌트 핸들은 파일 형태 `{0, 키 해시}`). 모르는 타입은
@@ -499,10 +490,8 @@ namespace sw
             [[nodiscard]] static bool bakeSpawnTemplate( GameObjectManager& scratch, const string& objectName, ReadStateFunc&& readState, vector<uint8>& outTemplate )
             {
                 outTemplate.clear();
-                GameObject*      pTemp = scratch.createGameObject( hashed_string( objectName.empty() ? kRoot : objectName.c_str() ) );
-                ObjectSaveParams saveParams{ SerializePurpose::Authoring };
-                saveParams._bOmitExternalParent = SW_TRUE;
-                const bool bBaked               = pTemp != nullptr && readState( pTemp ) && ObjectStateSerializer::save( pTemp, outTemplate, saveParams );
+                GameObject* pTemp  = scratch.createGameObject( hashed_string( objectName.empty() ? kRoot : objectName.c_str() ) );
+                const bool  bBaked = pTemp != nullptr && readState( pTemp ) && ObjectStateSerializer::save( pTemp, outTemplate, ObjectSaveParams::makePrefabAuthoring() );
                 scratch.clear();
                 return bBaked && outTemplate.empty() == false;
             }
@@ -510,7 +499,7 @@ namespace sw
             /** @brief 원형 @p spawnTemplate 를 @p pTarget 에 읽습니다. */
             [[nodiscard]] static bool loadSpawnTemplate( GameObject* pTarget, const vector<uint8>& spawnTemplate )
             {
-                return pTarget != nullptr && ObjectStateSerializer::load( pTarget, spawnTemplate.data(), spawnTemplate.size(), makeSpawnLoadContext() ) != 0;
+                return pTarget != nullptr && ObjectStateSerializer::load( pTarget, spawnTemplate.data(), spawnTemplate.size(), ObjectLoadContext::makePrefabSpawn() ) != 0;
             }
         };
 
@@ -1156,10 +1145,8 @@ namespace sw
         }
         // 프리팹 루트에는 부모가 없다 — 자식 인스턴스로 프리팹을 만들어도 원래 부모를 싣지 않는다. 실으면 그 프리팹을 스폰할 때마다
         // 그 이름의 오브젝트에 붙는다(언리얼 · 유니티의 프리팹 루트도 부모를 들지 않는다).
-        ObjectSaveParams saveParams{ SerializePurpose::Authoring };
-        saveParams._bOmitExternalParent = SW_TRUE;
-        _name                           = pGameObject->getName().c_str();
-        expected<string> state          = ObjectStateSerializer::save( pGameObject, SerializeFormat::XML, saveParams );
+        _name                  = pGameObject->getName().c_str();
+        expected<string> state = ObjectStateSerializer::save( pGameObject, SerializeFormat::XML, ObjectSaveParams::makePrefabAuthoring() );
         if ( state.has_value() == false )
             SW_LOG_ERROR_ID( "PrefabAsset.StateNotCaptured", "Prefab '%#' could not capture its object state: %#", _name, state.error() );
         _stateData   = state.has_value() ? std::move( *state ) : string{};
@@ -1188,9 +1175,7 @@ namespace sw
         if ( StringUtil::trim( getStateData() ).empty() == false && applyStateTo( pBase ) == false )
             return false;
 
-        ObjectSaveParams saveParams{ SerializePurpose::Authoring };
-        saveParams._bOmitExternalParent = SW_TRUE;
-        expected<string> state          = ObjectStateSerializer::save( pBase, SerializeFormat::XML, saveParams );
+        expected<string> state = ObjectStateSerializer::save( pBase, SerializeFormat::XML, ObjectSaveParams::makePrefabAuthoring() );
         if ( state.has_value() == false )
         {
             SW_LOG_ERROR_ID( "PrefabOverrides.BaseStateNotSaved", "Prefab base state could not be saved: %#", state.error() );
@@ -1206,7 +1191,7 @@ namespace sw
         if ( pTarget == nullptr || _stateData.empty() )
             return false;
         // 프리팹 본문에 남은 다른 오브젝트로의 부착은 읽지 않는다(위 `setFromGameObject`). 오브젝트 안의 부착은 그대로 잇는다.
-        ObjectLoadContext context = PrefabAssetInternal::makeSpawnLoadContext();
+        ObjectLoadContext context = ObjectLoadContext::makePrefabSpawn();
         context._pIdentity        = pIdentity;
         return ObjectStateSerializer::load( pTarget, _stateData, _stateFormat, context );
     }
@@ -1255,7 +1240,7 @@ namespace sw
             if ( node.isResolved() == false )
                 continue;
             const auto readNodeState = [&]( GameObject* pTemp )
-            { return ObjectStateSerializer::load( pTemp, node._resolvedStateXML, SerializeFormat::XML, PrefabAssetInternal::makeSpawnLoadContext() ); };
+            { return ObjectStateSerializer::load( pTemp, node._resolvedStateXML, SerializeFormat::XML, ObjectLoadContext::makePrefabSpawn() ); };
             if ( PrefabAssetInternal::bakeSpawnTemplate( scratch, node._name, readNodeState, _listNestedSpawnTemplate[index] ) == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.NestedSpawnTemplateNotBuilt", "Nested instance '%#' of prefab '%#' could not be read into a spawn template - the prefab is not loaded", node._name, _name );

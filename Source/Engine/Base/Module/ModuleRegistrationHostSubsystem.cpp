@@ -35,6 +35,23 @@ namespace sw
     {
     }
 
+    ModuleRegistrationHostSubsystem::HeadRecord ModuleRegistrationHostSubsystem::mergeHeads( string_view moduleName, HeadRecord received )
+    {
+        const string ownedModuleName = string{ moduleName };
+        const auto   it              = _mapHead.find( ownedModuleName );
+        if ( it == _mapHead.end() )
+        {
+            if ( received._pTypeHead != nullptr || received._pEnumHead != nullptr )
+                _mapHead[ownedModuleName] = received;
+            return received;
+        }
+        if ( received._pTypeHead != nullptr )
+            it->second._pTypeHead = received._pTypeHead;
+        if ( received._pEnumHead != nullptr )
+            it->second._pEnumHead = received._pEnumHead;
+        return it->second;
+    }
+
     optional<uint64> ModuleRegistrationHostSubsystem::findThisBuildID()
     {
         vector<const void*>                          listImageAddress;

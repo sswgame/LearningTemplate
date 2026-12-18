@@ -133,9 +133,8 @@ namespace sw
                     return unexpected( Error{ ErrorKind::Unsupported, "the default sample object could not be made" } );
                 if ( componentType.empty() == false && scratch.addComponentByName( pObject, componentType, false ) == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "the component type could not be made", componentType.c_str() } );
-                ObjectSaveParams params{ SerializePurpose::Authoring };
-                params._bOmitExternalParent = SW_TRUE;
-                params._bSkipValidation     = SW_TRUE;
+                ObjectSaveParams params = ObjectSaveParams::makePrefabAuthoring();
+                params._bSkipValidation = SW_TRUE;
                 return ObjectStateSerializer::save( pObject, format, params );
             }
 
@@ -337,12 +336,9 @@ namespace sw
                         const utf8* pAfter = entry.findAttribute( kAfter );
                         if ( StringUtil::isNullOrEmpty( pAfter ) )
                             continue;
-                        bool bFound = false;
-                        for ( const KeyedComponentNode& component : listBase )
-                        {
-                            bFound = bFound || component.isKey( pAfter );
-                        }
-                        const XMLNode added = findFirstElement( entry );
+                        const bool    bFound = VectorUtil::containsIf( listBase, [pAfter]( const KeyedComponentNode& component )
+                           { return component.isKey( pAfter ); } );
+                        const XMLNode added  = findFirstElement( entry );
                         if ( bFound || added.isValid() == false )
                             continue;
                         SW_LOG_TRACE_ID( "PrefabOverrides.AddedComponentFollowsWhich", "Added component follows '%#', which the prefab no longer has - appended at the end", pAfter );
@@ -364,7 +360,6 @@ namespace sw
                     return {};
                 }
 
-                /** @brief 프리팹에서 사라진(또는 타입이 바뀐) 컴포넌트를 가리키는 항목을 알립니다 — 버려지고 다음 저장에서 빠진다. */
                 /**
                  * @brief 컴포넌트를 지역 id 키(`#<16진>`)가 아닌 글로 가리키는 항목마다 오류를 남깁니다.
                  * @details 옛 순번 키(`이름#n`)는 받지 않는다 — 저장소의 데이터는 모두 id 키로 옮겼고, 순번은 앞 형제를 지우면 다른 컴포넌트를 가리킨다.
@@ -387,16 +382,14 @@ namespace sw
                     reportEntries( kAdd, kAfter );
                 }
 
+                /** @brief 프리팹에서 사라진(또는 타입이 바뀐) 컴포넌트를 가리키는 항목을 알립니다 — 버려지고 다음 저장에서 빠진다. */
                 void warnDroppedEntries( const vector<KeyedComponentNode>& listBase, const vector<string>& listRemovedKey ) const
                 {
                     for ( const XMLNode entry : _overrideRoot.children( kOverride ) )
                     {
                         const utf8* pKey     = entry.findAttribute( kKey );
-                        bool        bMatched = false;
-                        for ( const KeyedComponentNode& component : listBase )
-                        {
-                            bMatched = bMatched || ( pKey != nullptr && component.isKey( pKey ) && component._bUsed );
-                        }
+                        const bool  bMatched = pKey != nullptr && VectorUtil::containsIf( listBase, [pKey]( const KeyedComponentNode& component )
+                         { return component.isKey( pKey ) && component._bUsed; } );
                         if ( bMatched == false )
                         {
                             SW_LOG_WARNING_ID( "Prefab.OverrideComponentDropped", "Prefab override for component '%#' of '%#' is dropped - the prefab no longer has that component", pKey != nullptr ? pKey : "",
@@ -405,11 +398,8 @@ namespace sw
                     }
                     for ( const string& removedKey : listRemovedKey )
                     {
-                        bool bMatched = false;
-                        for ( const KeyedComponentNode& component : listBase )
-                        {
-                            bMatched = bMatched || component.isKey( removedKey );
-                        }
+                        const bool bMatched = VectorUtil::containsIf( listBase, [&removedKey]( const KeyedComponentNode& component )
+                        { return component.isKey( removedKey ); } );
                         if ( bMatched == false )
                             SW_LOG_TRACE_ID( "PrefabOverrides.RemovedPrefabComponentAlready", "Removed prefab component '%#' is already gone from the prefab", removedKey );
                     }

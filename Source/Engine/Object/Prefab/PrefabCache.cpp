@@ -103,19 +103,14 @@ namespace sw
             /** @brief 부품 경로 @p partPath 의 토막이 모두 노드 지역 id 키(`#<16진>`)면 true 입니다 — 옛 목록 인덱스 토막(`1/0`)은 받지 않는다. */
             static bool isNodeKeyPath( string_view partPath )
             {
-                if ( partPath.empty() )
-                    return false;
-                size_t start = 0;
-                while ( start <= partPath.size() )
+                bool bAllKeys = partPath.empty() == false;
+                // 빈 토막(`a//b`)도 넘겨 받아 키가 아니라고 거절한다.
+                StringUtil::forEachToken( partPath, "/", StringSplitParams{}, [&bAllKeys]( string_view token )
                 {
-                    const size_t end = partPath.find( '/', start );
-                    if ( ComponentStableKey::parseKey( partPath.substr( start, end == string_view::npos ? string_view::npos : end - start ) ).has_value() == false )
-                        return false;
-                    if ( end == string_view::npos )
-                        return true;
-                    start = end + 1;
-                }
-                return false;
+                    bAllKeys = bAllKeys && ComponentStableKey::parseKey( token ).has_value();
+                    return bAllKeys;
+                } );
+                return bAllKeys;
             }
 
             /** @brief 부품 @p partPath 에 덮어쓴 것이 하나라도 있으면 true 입니다. */
@@ -648,8 +643,7 @@ namespace sw
             GameObject*   pPart      = pManager->createGameObject( hashed_string( StringUtil::isNullOrEmpty( pName ) ? PrefabCacheInternal::kDefaultInstance : pName ) );
             if ( pPart == nullptr )
                 continue;
-            ObjectLoadContext context{ SerializePurpose::Authoring };
-            context._bExternalParentAllowed = false; // 부모는 노드의 자리가 정한다(아래에서 붙인다)
+            ObjectLoadContext context = ObjectLoadContext::makePrefabSpawn(); // 부모는 노드의 자리가 정한다(아래에서 붙인다)
             // 덮어쓴 것이 씬의 다른 오브젝트를 가리키면(부품의 핸들) 저장된 id 로 적혀 있다 — 바깥 인스턴스를 읽은 배치에 묻는다. 원형은 바깥 참조가 없다.
             ObjectStateBatch partBatch( ObjectIDSpace::Saved );
             const bool       bLinkOutside = bUseTemplate == false && pOwnerBatch != nullptr;
@@ -723,8 +717,7 @@ namespace sw
         const PrefabInstanceRegistrySubsystem& scratchRegistry = scratch.getSubsystem<PrefabInstanceRegistrySubsystem>();
         vector<uint64>                         listScratchPartID;
         PrefabCacheInternal::collectPartTree( scratchRegistry, pScratchRoot->getObjectID(), listScratchPartID );
-        ObjectSaveParams params{ SerializePurpose::Authoring };
-        params._bOmitExternalParent = SW_TRUE; // 부모는 노드의 자리가 정한다
+        const ObjectSaveParams        params = ObjectSaveParams::makePrefabAuthoring(); // 부모는 노드의 자리가 정한다
         unordered_map<string, string> mapBaseState;
         for ( const uint64 scratchPartID : listScratchPartID )
         {

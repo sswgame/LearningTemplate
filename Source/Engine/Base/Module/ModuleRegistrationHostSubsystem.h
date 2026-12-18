@@ -85,8 +85,13 @@ namespace sw
             TypeRegistrar* _pTypeHead{ nullptr };
             EnumRegistrar* _pEnumHead{ nullptr };
         };
-        /** @brief 모듈 이름 → 마지막으로 걷은 등록자 머리입니다. */
-        unordered_map<string, HeadRecord>& getHeadCache() { return _mapHead; }
+        /**
+         * @brief 모듈 @p moduleName 이 새로 받은 머리 @p received 를 캐시와 합친 머리입니다. 받은 칸은 캐시를 갱신하고, 빈 칸은 캐시에 남은 것을 씁니다.
+         * @details 리로드로 같은 모듈이 다시 올 때 정적 등록자를 다시 걷지 않아 머리가 비어 온다. 캐시와 인자를 합치는 자리는 이것 하나다.
+         */
+        HeadRecord mergeHeads( string_view moduleName, HeadRecord received );
+        /** @brief 모듈 @p moduleName 의 머리 캐시를 지웁니다(모듈을 내릴 때). */
+        void removeHeads( string_view moduleName ) { (void)_mapHead.erase( string{ moduleName } ); }
         /** @brief 모듈 이름 → 붙인 모듈 객체 등록자(붙인 순서)입니다. 내리기 전에 떼고 지운다. */
         unordered_map<string, vector<ModuleObjectRegistrar*>>& getAttachedObjects() { return _mapAttachedObject; }
 

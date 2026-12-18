@@ -204,6 +204,23 @@ namespace sw
                                    bLostRace ? "replace lost to a different entry" : "refused or write failed" );
                 return false;
             }
+
+            /**
+             * @brief @p cache 의 층 [0, @p layerCount) 가운데 쓰기 가능 층마다 항목을 씁니다(`writeEntry`). 하나라도 못 쓰면 false 이고, 못 쓴 층은 `writeEntry` 가 알린다.
+             * @details 저장(모든 층)과 찾기의 앞 층 채우기(히트한 층 앞까지)가 함께 쓴다.
+             */
+            template <typename AppendPayloadFn>
+            static bool writeWritableLayers( const DerivedDataCache& cache, size_t layerCount, uint64 key, string_view keyDescription, uint64 payloadHash, AppendPayloadFn&& appendPayload )
+            {
+                bool bAllWritten = true;
+                for ( size_t layerIndex = 0; layerIndex < layerCount; ++layerIndex )
+                {
+                    if ( cache.getLayers()[layerIndex]._access == DerivedDataAccess::ReadOnly )
+                        continue;
+                    bAllWritten = writeEntry( cache.makePath( layerIndex, key ), keyDescription, payloadHash, appendPayload ) && bAllWritten;
+                }
+                return bAllWritten;
+            }
         };
     } // namespace
 } // namespace sw
@@ -280,8 +297,9 @@ namespace sw
             const string_view             field        = line.substr( 0, firstSpace );
             const string_view             rest         = firstSpace == string_view::npos ? string_view{} : line.substr( firstSpace + 1 );
             bool                          bParsed      = false;
-            const bool                    bHashed      = rest.size() > 17 && rest[16] == ' '; // 16 자리 해시, 빈칸, 나머지
-            const string_view             afterHash    = bHashed ? rest.substr( 17 ) : string_view{};
+            constexpr size_t              kHashWidth   = CharUtil::kMaxHexDigitCount; // 16 자리 해시, 빈칸, 나머지
+            const bool                    bHashed      = rest.size() > kHashWidth + 1 && rest[kHashWidth] == ' ';
+            const string_view             afterHash    = bHashed ? rest.substr( kHashWidth + 1 ) : string_view{};
             const size_t                  extensionEnd = afterHash.find( ' ' ); // 목록: 확장자, 빈칸, 폴더 id
             const bool                    bHasFolder   = extensionEnd != string_view::npos && extensionEnd + 1 < afterHash.size();
             const optional<CookInputKind> kind         = tryParseEnum<CookInputKind>( field ); // 입력 줄의 머리는 종류의 열거자 이름이다(옛 소문자 철자는 모르는 줄 — 다시 굽는다)
@@ -299,7 +317,7 @@ namespace sw
                 CookInput input;
                 input._kind   = *kind;
                 input._source = string( afterHash );
-                bParsed       = CookRecordInternal::parseInputHash( rest.substr( 0, 16 ), input._contentHash );
+                bParsed       = CookRecordInternal::parseInputHash( rest.substr( 0, kHashWidth ), input._contentHash );
                 outRecord._listInput.push_back( std::move( input ) );
             }
             else if ( kind == CookInputKind::Listing && bHasFolder )
@@ -308,7 +326,7 @@ namespace sw
                 input._kind      = CookInputKind::Listing;
                 input._extension = string( afterHash.substr( 0, extensionEnd ) );
                 input._source    = string( afterHash.substr( extensionEnd + 1 ) );
-                bParsed          = CookRecordInternal::parseInputHash( rest.substr( 0, 16 ), input._contentHash );
+                bParsed          = CookRecordInternal::parseInputHash( rest.substr( 0, kHashWidth ), input._contentHash );
                 outRecord._listInput.push_back( std::move( input ) );
             }
             if ( bParsed == false )
@@ -443,14 +461,8 @@ namespace sw
                 continue;
             CookRecordInternal::touchEntry( _listLayer[layerIndex], path );
             // 뒤 층 히트는 앞의 쓰기 가능 층에 채운다 — 다음 찾기는 가까운 층에서 끝난다. 채우기 실패는 히트를 무르지 않는다(다음에 다시 채운다).
-            for ( size_t fillIndex = 0; fillIndex < layerIndex; ++fillIndex )
-            {
-                const bool bFilled = _listLayer[fillIndex]._access == DerivedDataAccess::ReadOnly ||
-                                     CookRecordInternal::writeEntry( makePath( fillIndex, key ), keyDescription, payloadHash, [&]( AtomicFileWriter& writer )
-                { return writer.append( outBytes.data(), outBytes.size() ).has_value(); } );
-                if ( bFilled == false )
-                    SW_LOG_WARNING_ID( "DDC.FillFailed", "DDC: could not fill '%#' from a later layer", makePath( fillIndex, key ).str() );
-            }
+            (void)CookRecordInternal::writeWritableLayers( *this, layerIndex, key, keyDescription, payloadHash, [&]( AtomicFileWriter& writer )
+            { return writer.append( outBytes.data(), outBytes.size() ).has_value(); } );
             return true;
         }
         outBytes.clear();
@@ -481,14 +493,8 @@ namespace sw
             if ( writer.commit().has_value() == false )
                 return false;
             CookRecordInternal::touchEntry( _listLayer[layerIndex], path );
-            for ( size_t fillIndex = 0; fillIndex < layerIndex; ++fillIndex )
-            {
-                const bool bFilled = _listLayer[fillIndex]._access == DerivedDataAccess::ReadOnly ||
-                                     CookRecordInternal::writeEntry( makePath( fillIndex, key ), keyDescription, payloadHash, [&]( AtomicFileWriter& fillWriter )
-                { return CookRecordInternal::appendFile( fillWriter, outputPath ); } );
-                if ( bFilled == false )
-                    SW_LOG_WARNING_ID( "DDC.FillFailed", "DDC: could not fill '%#' from a later layer", makePath( fillIndex, key ).str() );
-            }
+            (void)CookRecordInternal::writeWritableLayers( *this, layerIndex, key, keyDescription, payloadHash, [&]( AtomicFileWriter& fillWriter )
+            { return CookRecordInternal::appendFile( fillWriter, outputPath ); } );
             return true;
         }
         return false;
@@ -496,17 +502,8 @@ namespace sw
 
     bool DerivedDataCache::store( uint64 key, string_view keyDescription, const vector<uint8>& bytes ) const
     {
-        const uint64 payloadHash = ContentHash::computeBytes( bytes );
-        bool         bAllWritten = true;
-        for ( size_t layerIndex = 0; layerIndex < _listLayer.size(); ++layerIndex )
-        {
-            if ( _listLayer[layerIndex]._access == DerivedDataAccess::ReadOnly )
-                continue;
-            bAllWritten = CookRecordInternal::writeEntry( makePath( layerIndex, key ), keyDescription, payloadHash, [&]( AtomicFileWriter& writer )
-            { return writer.append( bytes.data(), bytes.size() ).has_value(); } ) &&
-                          bAllWritten;
-        }
-        return bAllWritten;
+        return CookRecordInternal::writeWritableLayers( *this, _listLayer.size(), key, keyDescription, ContentHash::computeBytes( bytes ), [&]( AtomicFileWriter& writer )
+        { return writer.append( bytes.data(), bytes.size() ).has_value(); } );
     }
 
     bool DerivedDataCache::store( uint64 key, string_view keyDescription, const AbsolutePath& sourcePath ) const
@@ -517,16 +514,8 @@ namespace sw
             SW_LOG_WARNING_ID( "DDC.SourceUnreadable", "DDC: cannot read '%#' to store it - the next run cooks it again", sourcePath.str() );
             return false;
         }
-        bool bAllWritten = true;
-        for ( size_t layerIndex = 0; layerIndex < _listLayer.size(); ++layerIndex )
-        {
-            if ( _listLayer[layerIndex]._access == DerivedDataAccess::ReadOnly )
-                continue;
-            bAllWritten = CookRecordInternal::writeEntry( makePath( layerIndex, key ), keyDescription, *payloadHash, [&]( AtomicFileWriter& writer )
-            { return CookRecordInternal::appendFile( writer, sourcePath ); } ) &&
-                          bAllWritten;
-        }
-        return bAllWritten;
+        return CookRecordInternal::writeWritableLayers( *this, _listLayer.size(), key, keyDescription, *payloadHash, [&]( AtomicFileWriter& writer )
+        { return CookRecordInternal::appendFile( writer, sourcePath ); } );
     }
 
     DerivedDataEntryState DerivedDataCache::validateEntry( const AbsolutePath& path, string_view keyDescription, vector<uint8>& outBytes, uint64& outPayloadHash )

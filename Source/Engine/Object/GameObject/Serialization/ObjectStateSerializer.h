@@ -88,6 +88,14 @@ namespace sw
         {
         }
 
+        /** @brief 프리팹 루트 · 노드 · 부품의 저작 저장입니다. 부모 · 핸들은 노드의 자리가 적으므로 다른 오브젝트 참조를 적지 않습니다(`_bOmitExternalParent`). */
+        static ObjectSaveParams makePrefabAuthoring()
+        {
+            ObjectSaveParams params{ SerializePurpose::Authoring };
+            params._bOmitExternalParent = SW_TRUE;
+            return params;
+        }
+
         SerializePurpose getPurpose() const { return _purpose; }
 
         /**
@@ -151,6 +159,14 @@ namespace sw
             , _bRestorePreviousOnFailure{ SW_TRUE }
             , _purpose{ purpose }
         {
+        }
+
+        /** @brief 프리팹 스폰이 상태를 읽는 문맥입니다. 루트 · 부품의 부모는 스폰 자리가 정하므로 다른 오브젝트로의 부착을 읽지 않습니다. 글과 원형이 같은 문맥이어야 결과가 같다. */
+        static ObjectLoadContext makePrefabSpawn()
+        {
+            ObjectLoadContext context{ SerializePurpose::Authoring };
+            context._bExternalParentAllowed = false;
+            return context;
         }
 
         SerializePurpose getPurpose() const { return _purpose; }
