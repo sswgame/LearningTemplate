@@ -212,8 +212,8 @@ namespace sw::editor
 
     void MaterialGraphPanel::drawToolbar()
     {
-        (void)drawDocumentFileIconButton( EditorDocumentFileAction::Reload, kPanelID, SW_LOCKEY( "EditorMaterialGraph", "ReloadTip" ) );
-        (void)drawDocumentFileIconButton( EditorDocumentFileAction::Save, kPanelID, SW_LOCKEY( "EditorMaterialGraph", "SaveTip" ) ); // 막힌 까닭은 문제 목록과 로그가 알린다
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, kPanelID, SW_LOCKEY( "EditorMaterialGraph", "ReloadTip" ), EditorButtonShape::Icon );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, kPanelID, SW_LOCKEY( "EditorMaterialGraph", "SaveTip" ), EditorButtonShape::Icon ); // 막힌 까닭은 문제 목록과 로그가 알린다
     }
 
     void MaterialGraphPanel::drawCanvasNode( uint32 nodeIndex )

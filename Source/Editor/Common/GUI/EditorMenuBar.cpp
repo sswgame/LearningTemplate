@@ -63,25 +63,22 @@ namespace sw::editor
     {
         if ( const EditorMenuScope menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Panel" ), "Panel" ) ) )
         {
+            // 핵심 패널과 도구 패널은 같은 토글 항목이고 범주로만 나뉜다.
+            const auto drawPanelToggles = []( bool bCore )
+            {
+                for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorScope().getPanels() )
+                {
+                    if ( entry._pInstance == nullptr || ( entry._category == EditorPanelCategory::Core ) != bCore )
+                        continue;
+                    const bool bOpen = entry._pInstance->isOpen();
+                    if ( EditorWidgets::drawMenuItem( { entry._title.c_str(), bOpen } ) )
+                        entry._pInstance->setOpen( bOpen == false );
+                }
+            };
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Panels" ) );
-            for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorScope().getPanels() )
-            {
-                if ( entry._pInstance == nullptr || entry._category != EditorPanelCategory::Core )
-                    continue;
-                const bool bOpen = entry._pInstance->isOpen();
-                if ( EditorWidgets::drawMenuItem( { entry._title.c_str(), bOpen } ) )
-                    entry._pInstance->setOpen( bOpen == false );
-            }
-
+            drawPanelToggles( true );
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Tools" ) );
-            for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorScope().getPanels() )
-            {
-                if ( entry._pInstance == nullptr || entry._category == EditorPanelCategory::Core )
-                    continue;
-                const bool bOpen = entry._pInstance->isOpen();
-                if ( EditorWidgets::drawMenuItem( { entry._title.c_str(), bOpen } ) )
-                    entry._pInstance->setOpen( bOpen == false );
-            }
+            drawPanelToggles( false );
 
             ImGui::Separator();
             if ( EditorWidgets::drawMenuItem( { EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Layout" ), SW_LOCKEY( "EdButton", "ResetDefaultLayout" ), "Reset Default Layout" ) } ) )

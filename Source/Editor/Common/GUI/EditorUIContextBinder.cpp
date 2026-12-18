@@ -43,6 +43,18 @@ namespace sw::editor
     {
         struct EditorUIDevCommandsInternal
         {
+            /** @brief 도킹 배치입니다. 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없어 nullptr 입니다. */
+            static EditorDockLayout* findDockLayout()
+            {
+                return editor::isEditorShellActive() ? editor::findSubsystem<EditorDockLayout>() : nullptr;
+            }
+
+            /** @brief id 의 패널입니다. 셸이 없거나 그 id 가 없으면 nullptr 입니다. */
+            static EditorPanel* findPanel( const string& panelID )
+            {
+                return editor::isEditorShellActive() ? editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( panelID ) : nullptr;
+            }
+
             static DevCommandResult runTheme( const vector<string>& listArgument )
             {
                 // 적용만 한다 — 설정 파일에 쓰지 않는다(테스트 · 시나리오가 사용자 설정을 바꾸지 않게). 대화상자에서 고르면 저장된다.
@@ -68,8 +80,7 @@ namespace sw::editor
 
             static DevCommandResult runLayoutSave( const vector<string>& listArgument )
             {
-                const bool        bEditorActive     = editor::isEditorShellActive();
-                EditorDockLayout* pDock             = bEditorActive ? editor::findSubsystem<EditorDockLayout>() : nullptr; // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
+                EditorDockLayout* pDock             = findDockLayout();
                 const bool        bSaveLayoutFailed = pDock == nullptr || pDock->saveNamedLayout( listArgument[0] ) == false;
                 if ( bSaveLayoutFailed )
                     return DevCommandFailure::invalidArguments();
@@ -80,8 +91,7 @@ namespace sw::editor
 
             static DevCommandResult runLayoutLoad( const vector<string>& listArgument )
             {
-                const bool        bEditorActive     = editor::isEditorShellActive();
-                EditorDockLayout* pDock             = bEditorActive ? editor::findSubsystem<EditorDockLayout>() : nullptr; // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
+                EditorDockLayout* pDock             = findDockLayout();
                 const bool        bLoadLayoutFailed = pDock == nullptr || pDock->requestLoadNamedLayout( listArgument[0] ) == false;
                 if ( bLoadLayoutFailed )
                     return DevCommandFailure::invalidArguments();
@@ -93,8 +103,7 @@ namespace sw::editor
             /** @brief 패널을 열고 그 창을 앞으로 가져옵니다(같은 도크 영역의 탭이면 그 탭이 선택된다). 다음 프레임 시작에 적용됩니다. */
             static DevCommandResult runPanelFocus( const vector<string>& listArgument )
             {
-                const bool         bEditorActive = editor::isEditorShellActive();
-                const EditorPanel* pPanel        = bEditorActive ? editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
+                const EditorPanel* pPanel = findPanel( listArgument[0] );
                 if ( pPanel == nullptr )
                     return DevCommandFailure::invalidArguments();
                 editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( listArgument[0] );
@@ -105,8 +114,7 @@ namespace sw::editor
 
             static DevCommandResult runPanelFloat( const vector<string>& listArgument )
             {
-                const bool         bEditorActive = editor::isEditorShellActive();
-                const EditorPanel* pPanel        = bEditorActive ? editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
+                const EditorPanel* pPanel = findPanel( listArgument[0] );
                 if ( pPanel == nullptr )
                     return DevCommandFailure::invalidArguments();
                 editor::getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( listArgument[0] );
@@ -118,9 +126,8 @@ namespace sw::editor
             /** @brief 인자의 id 가 문서 패널이면 그것을, 아니면 까닭을 담은 실패를 돌려줍니다(`panel.saveDocument` · `panel.reloadDocument`). */
             static expected<EditorDocumentPanelBase*, DevCommandFailure> findDocumentPanel( const vector<string>& listArgument )
             {
-                const bool               bEditorActive = editor::isEditorShellActive();
-                EditorPanel*             pPanel        = bEditorActive ? editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
-                EditorDocumentPanelBase* pDocument     = pPanel != nullptr ? pPanel->asDocumentPanel() : nullptr;
+                EditorPanel*             pPanel    = findPanel( listArgument[0] );
+                EditorDocumentPanelBase* pDocument = pPanel != nullptr ? pPanel->asDocumentPanel() : nullptr;
                 if ( pDocument == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -269,8 +276,7 @@ namespace sw::editor
 
             static DevCommandResult runLayoutReset( const vector<string>& /*listArgument*/ )
             {
-                const bool        bEditorActive = editor::isEditorShellActive();
-                EditorDockLayout* pDock         = bEditorActive ? editor::findSubsystem<EditorDockLayout>() : nullptr; // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
+                EditorDockLayout* pDock = findDockLayout();
                 if ( pDock == nullptr )
                     return DevCommandFailure::invalidArguments();
                 pDock->requestResetDefault();

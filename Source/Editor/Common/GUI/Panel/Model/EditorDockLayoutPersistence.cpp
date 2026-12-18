@@ -19,6 +19,18 @@ namespace sw::editor
         {
             /** @brief `-gv_editorOpenPanel` 이 이 값이면 등록된 패널을 전부 엽니다. 패널 id 는 `hierarchy` 같은 소문자 이름이므로 겹치지 않습니다. */
             static constexpr const utf8* kOpenAllPanels = "all";
+
+            /** @brief 등록된 패널마다 지금 열림 상태를 모읍니다(windows.json · 이름 붙인 레이아웃이 같은 꼴로 쓴다). */
+            static EditorPanelVisibility captureVisibility()
+            {
+                EditorPanelVisibility visibility;
+                for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorScope().getPanels() )
+                {
+                    if ( entry._pInstance != nullptr )
+                        visibility._mapOpen[entry._id] = entry._pInstance->isOpen();
+                }
+                return visibility;
+            }
         };
     } // namespace
 
@@ -58,13 +70,7 @@ namespace sw::editor
         if ( targetFolder.empty() )
             return false;
 
-        EditorPanelVisibility visibility;
-        for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorScope().getPanels() )
-        {
-            if ( entry._pInstance != nullptr )
-                visibility._mapOpen[entry._id] = entry._pInstance->isOpen();
-        }
-        const bool bSaved = EditorLayoutStore::save( targetFolder, safeName, imguiINIText, visibility );
+        const bool bSaved = EditorLayoutStore::save( targetFolder, safeName, imguiINIText, EditorDockLayoutPersistenceInternal::captureVisibility() );
         if ( bSaved )
             SW_LOG_INFO_ID( "EditorDockLayout.SavedLayout", "Saved layout '%#' to %#", safeName.c_str(), targetFolder.c_str() );
         else
@@ -180,15 +186,7 @@ namespace sw::editor
         // 다음 실행부터 모든 패널이 열리거나 그 패널 하나만 열려서는 안 된다.
         if ( _panelVisibilityPath.empty() == false && isPanelOverrideActive() == false )
         {
-            EditorPanelVisibility visibility;
-            for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorScope().getPanels() )
-            {
-                if ( entry._pInstance == nullptr )
-                    continue;
-                visibility._mapOpen[entry._id] = entry._pInstance->isOpen();
-            }
-
-            if ( visibility.saveToFile( _panelVisibilityPath ) )
+            if ( EditorDockLayoutPersistenceInternal::captureVisibility().saveToFile( _panelVisibilityPath ) )
                 SW_LOG_TRACE_ID( "EditorDockLayout.SavedPanelVisibility", "Saved panel visibility to %#", _panelVisibilityPath.c_str() );
             else
                 SW_LOG_WARNING_ID( "EditorDockLayout.FailedWritePanelVisibility", "Failed to write the panel visibility file: %#", _panelVisibilityPath.c_str() );

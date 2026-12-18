@@ -15,6 +15,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 namespace sw
@@ -159,10 +160,9 @@ namespace sw::editor
         /**
          * @brief 파일 막대의 저장 · 다시 읽기 단추 하나를 앞 항목 옆에 그리고(자리가 없으면 다음 줄), 눌리면 그 동작을 합니다. 눌렸으면 true 입니다(미리보기 다시 걸기 같은 뒷일).
          * @details 레이블은 `<pMarkPrefix>.save` · `<pMarkPrefix>.reload` 이고 @p pTooltip 이 있으면 툴팁을 붙인다. 켜짐 조건(`BeginDisabled`)은 패널이 정한다.
+         *          @p shape 가 `Icon` 이면 Save · Refresh 아이콘만 그리고 글은 툴팁에 둔다(머리 줄을 아이콘으로 줄인 머티리얼 · 머티리얼 그래프). 그 밖은 글 단추다.
          */
-        bool drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip );
-        /** @brief `drawDocumentFileButton` 의 아이콘 판입니다(Save · Refresh 아이콘, 글은 툴팁만). 머리 줄을 아이콘으로 줄인 패널(머티리얼 · 머티리얼 그래프)이 쓴다. */
-        bool drawDocumentFileIconButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip );
+        bool drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip, EditorButtonShape shape = EditorButtonShape::Text );
         /** @brief 최근에 연 문서 목록을 반환합니다. 새 것이 앞이고 최대 `kMaxRecentDocumentCount` 개입니다. */
         const vector<string>& getRecentDocumentPaths() const { return _listRecentPath; }
 
