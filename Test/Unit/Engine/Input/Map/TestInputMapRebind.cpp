@@ -205,4 +205,23 @@ SW_TEST_CASE( InputMapRebindTest, CallbackRemovingAnotherActionSkipsIt )
     input.shutdown();
 }
 
+// 자동화 액션 단계와 시나리오 녹화가 함께 쓰는 고르기다. 바인딩 순서의 첫 것을 받고, 장치를 고르면 그 장치의 첫 것을 받는다.
+SW_TEST_CASE( InputMapRebindTest, FindFirstBindingFollowsOrderAndDevice )
+{
+    InputMap            map;
+    const hashed_string action( "Jump" );
+    map.bind( action, Key::A, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bind( action, InputSlot::fromGamepadButton( GamepadButton::RightShoulder, 0 ), ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+
+    const ActionBinding* pAny = map.findFirstBinding( action, &ActionBinding::isButton, nullopt );
+    SW_REQUIRE_NOT_NULL( pAny );
+    SW_EXPECT_TRUE( pAny->_arrSlot[0] == InputSlot::fromKey( Key::A ) );
+    const ActionBinding* pPad = map.findFirstBinding( action, &ActionBinding::isButton, InputDeviceKind::Gamepad );
+    SW_REQUIRE_NOT_NULL( pPad );
+    SW_EXPECT_TRUE( pPad->_arrSlot[0]._deviceKind == InputDeviceKind::Gamepad );
+    SW_EXPECT_NULL( map.findFirstBinding( action, &ActionBinding::isButton, InputDeviceKind::Mouse ) );
+    SW_EXPECT_NULL( map.findFirstBinding( action, &ActionBinding::isAxis, nullopt ) );
+    SW_EXPECT_NULL( map.findFirstBinding( hashed_string( "Nobody" ), &ActionBinding::isButton, nullopt ) );
+}
+
 SW_TEST_FILE_END()

@@ -1,6 +1,7 @@
 /**
  * @file DebugHUDSectionFormat.h
  * @brief `DebugHUDSectionWriter::addLineFormat` 의 정의입니다. 서식 줄을 쓰는 섹션 .cpp 만 include 합니다.
+ * @details 등록 헤더(`DebugHUDRegistrySubsystem.h`)는 모든 섹션 · HUD 가 include 하므로 서식 헤더(`formatString.h`)를 거기 들이지 않는다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -9,7 +10,6 @@
 
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 
-// Shipping 에서도 정의한다 — 섹션 본문은 등록만 꺼지고 컴파일은 되므로, 여기서 빼면 Shipping 에서만 컴파일 오류(undefined-func-template)가 난다(부르지 않으면 코드가 남지 않는다).
 namespace sw
 {
     template <typename... Args>

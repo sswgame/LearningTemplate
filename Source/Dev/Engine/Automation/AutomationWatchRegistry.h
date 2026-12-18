@@ -74,12 +74,12 @@ namespace sw
         /** @brief 대상에서 @p pWhat(예: `transform`)을 못 찾았을 때 실패 줄에 실을 까닭입니다 — 대상 오브젝트가 없으면 `getTargetProblem`, 있으면 `'X' has no transform` 입니다. */
         [[nodiscard]] string describeMissing( const utf8* pWhat ) const;
         /**
-         * @brief 대상 오브젝트의 첫 @p TComponent(파생 포함)입니다. 대상이 없거나 그 컴포넌트가 없으면 @p outValue 에 까닭(`describeMissing( pWhat )`)을 적고 nullptr 입니다.
-         * @details 감시 값마다 "대상 찾기 → 컴포넌트 찾기 → 없으면 까닭 적기" 를 따로 적어 까닭 글이 자리마다 갈렸다(대상 글 대신 오브젝트 이름을 적은 곳). 한 곳에 둔다.
-         *          정의는 `AutomationWatchComponent.h` 에 있다 — 이 헤더는 GameObject 를 끌어오지 않는다(에디터 창 View 가 읽는 헤더라 씬 헤더가 금지다).
+         * @brief 대상 오브젝트의 첫 @p TComponent(파생 포함)입니다. 대상이 없거나 그 컴포넌트가 없으면 @p outValue 에 까닭(`describeMissing( 형식 이름 )`)을 적고 nullptr 입니다.
+         * @details 까닭의 형식 이름은 `TComponent::StaticType()` 에서 얻는다. 호출부가 이름을 손으로 적으면 철자가 자리마다 갈린다.
+         *          정의는 `AutomationWatchComponent.h` 에 있다. 이 헤더는 에디터 창 View 가 읽어 씬 헤더(GameObject)를 끌어오지 않는다.
          */
         template <typename TComponent>
-        [[nodiscard]] const TComponent* findTargetComponent( const utf8* pWhat, AutomationWatchValue& outValue ) const;
+        [[nodiscard]] const TComponent* findTargetComponent( AutomationWatchValue& outValue ) const;
 
     private:
         AutomationWatchQuery() = default;
@@ -160,5 +160,7 @@ namespace sw
         SW_DEV_ENGINE_API static void collectSceneWatches( string_view group, vector<const AutomationWatchRegistration*>& outListWatch );
         /** @brief 감시 값 하나를 읽습니다. 씬 감시 값은 `_pManager` 만 쓰고 수를 냅니다. 값이 없으면 false 입니다. */
         [[nodiscard]] SW_DEV_ENGINE_API static bool read( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue );
+        /** @brief 단계의 `watch` 칸이 가리키는 등록입니다. 칸이 없거나 그 이름의 등록이 없으면 nullptr 입니다. */
+        [[nodiscard]] SW_DEV_ENGINE_API static const AutomationWatchRegistration* findForStep( const AutomationStep& step );
     };
 } // namespace sw

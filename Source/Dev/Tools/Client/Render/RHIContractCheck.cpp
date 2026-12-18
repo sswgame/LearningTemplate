@@ -112,8 +112,7 @@ namespace sw
 
     void RHIContractCheck::expectRejections( IRHIDevice& device )
     {
-        using Internal      = RHIContractCheckInternal;
-        IRHIDevice& factory = device;
+        using Internal = RHIContractCheckInternal;
 
         RHITextureSlot rejected;
         RHITextureDesc withoutMips = Internal::makeTargetDesc();
@@ -128,14 +127,14 @@ namespace sw
         expect( rejected.ensure( device, sliced, "RHIContractCheck" ) == RHITextureEnsureResult::Failed, "an array texture was registered as a Texture2D (RHI.BindlessTextureNotTexture2D)" );
         rejected.release( &device );
 
-        expect( factory.registerBindlessTextureUAV( _target._texture ) == kInvalidDescriptorIndex, "a texture without unordered access was registered as a UAV (RHI.BindlessTextureNotUnorderedAccess)" );
+        expect( device.registerBindlessTextureUAV( _target._texture ) == kInvalidDescriptorIndex, "a texture without unordered access was registered as a UAV (RHI.BindlessTextureNotUnorderedAccess)" );
 
         RHIConstantBuffer constants;
         const bool        bConstants = constants.create( &device, Internal::kConstantBytes );
         expect( bConstants, "the constant buffer could not be created" );
         if ( bConstants )
         {
-            expect( factory.registerBindlessBufferSRV( RHIBufferSlice{ constants._buffer, Internal::kPastThePage, Internal::kConstantBytes } ) == kInvalidDescriptorIndex,
+            expect( device.registerBindlessBufferSRV( RHIBufferSlice{ constants._buffer, Internal::kPastThePage, Internal::kConstantBytes } ) == kInvalidDescriptorIndex,
                     "a constant buffer slice past the page was registered (RHI.BadConstantBufferSlice)" );
         }
         constants.release( &device );
@@ -144,10 +143,10 @@ namespace sw
         expect( empty.createVertex( device, nullptr, sizeof( float4 ) ) == false, "a vertex buffer without content was created (RHI.BufferContentMissing)" );
         empty.release( &device );
 
-        const RHIBufferSRVIndex index = factory.registerBindlessBufferSRV( _firstValues._buffer );
+        const RHIBufferSRVIndex index = device.registerBindlessBufferSRV( _firstValues._buffer );
         expect( index != kInvalidDescriptorIndex, "a live structured buffer could not be registered twice" );
-        factory.unregisterBindlessResource( index );
-        factory.unregisterBindlessResource( index ); // 두 번째 해제는 알린다(RHI.BindlessIndexNotOwned)
+        device.unregisterBindlessResource( index );
+        device.unregisterBindlessResource( index ); // 두 번째 해제는 알린다(RHI.BindlessIndexNotOwned)
 
         // 메모리 추적: 방금 만든 대상이 이름 · 크기와 함께 올라 있다.
         vector<RHIMemoryResourceEntry> listEntry;

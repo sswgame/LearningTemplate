@@ -1,6 +1,6 @@
 /**
  * @file AutomationHotReloadSteps.cpp
- * @brief 플레이 중 리로드 단계 `OverwriteConfig` · `RestoreOverwrites` 와 판 표 읽기를 구현합니다. `RebuildModule` 은 모듈 리로드가 있는 구성만 짓는 `ModuleReload/ModuleRebuildStep.cpp` 에 있다.
+ * @brief 플레이 중 리로드 단계 `OverwriteConfig` · `RestoreOverwrites` 와 판 표 읽기를 구현합니다. `RebuildModule` 은 모듈 리로드가 있는 구성만 짓는 `ModuleReload/ModuleRebuildAutomationSteps.cpp` 에 있다.
  */
 #include "pch.h"
 
@@ -31,18 +31,6 @@ namespace sw
     {
         struct AutomationHotReloadStepsInternal
         {
-            /**
-             * @brief 글 연산으로 판정하는 상대 경로인지 봅니다 — 비지 않았고, 절대 경로가 아니며, `..` 마디와 `:` 가 없다.
-             * @details `:` 는 드라이브 상대(`C:foo` — 그 드라이브의 현재 폴더)와 NTFS 대체 데이터 흐름(`a.json:x`)이라 글로 가둘 수 없어 받지 않는다.
-             *          링크를 지나는 탈출은 글로 못 보므로 쓰는 단계가 실제 경로로 한 번 더 본다(`runOverwriteConfig`).
-             */
-            static bool isPlainRelativePath( string_view path )
-            {
-                if ( path.empty() || PathText::isAbsolutePath( path ) ) // OS 와 무관하게 같은 판정 — `C:/` 는 Linux 에서도 절대다(시나리오는 OS 사이를 옮겨 다닌다)
-                    return false;
-                return PathText::hasParentComponent( path ) == false && path.find( ':' ) == string_view::npos;
-            }
-
             static expected<void> validateOverwriteConfig( const AutomationStep& step )
             {
                 const expected<AutomationOverwriteConfigParams> read = step.readProperties<AutomationOverwriteConfigParams>();
@@ -107,7 +95,7 @@ namespace sw
 
     void ModuleRebuildVariantTable::validate( ValidationContext& context ) const
     {
-        if ( _baseline._text.empty() || AutomationHotReloadStepsInternal::isPlainRelativePath( _baseline._header ) == false )
+        if ( _baseline._text.empty() || AutomationHotReloadSteps::isPlainRelativePath( _baseline._header ) == false )
         {
             context.addError( "ModuleRebuildVariantTable.Invalid", "the module rebuild _baseline needs a non-empty _text and a relative _header under generated/ (%#)", _baseline._header );
             return;
@@ -139,12 +127,15 @@ namespace sw
 
     bool AutomationHotReloadSteps::isPlainRelativePath( string_view path )
     {
-        return AutomationHotReloadStepsInternal::isPlainRelativePath( path );
+        // `:` 는 드라이브 상대(`C:foo`)와 NTFS 대체 데이터 흐름(`a.json:x`)이라 글로 가둘 수 없어 받지 않는다. 링크를 지나는 탈출은 쓰는 단계가 실제 경로로 한 번 더 본다(`runOverwriteConfig`).
+        if ( path.empty() || PathText::isAbsolutePath( path ) ) // OS 와 무관하게 같은 판정 — `C:/` 는 Linux 에서도 절대다(시나리오는 OS 사이를 옮겨 다닌다)
+            return false;
+        return PathText::hasParentComponent( path ) == false && path.find( ':' ) == string_view::npos;
     }
 
     expected<void> AutomationHotReloadSteps::validateConfigFile( string_view file )
     {
-        if ( AutomationHotReloadStepsInternal::isPlainRelativePath( file ) == false )
+        if ( AutomationHotReloadSteps::isPlainRelativePath( file ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "OverwriteConfig configFile is a relative path under Config/ (no '..', not absolute)", file } );
         if ( PathText::hasExtension( file, ".json" ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "OverwriteConfig configFile is a .json config", file } );

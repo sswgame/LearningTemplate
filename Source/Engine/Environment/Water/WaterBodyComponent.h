@@ -194,8 +194,10 @@ namespace sw
         /** @brief 강 경로를 어댑터가 정하는가? */
         bool                  isRiverPathDriven() const { return _bRiverPathDriven; }
         const vector<float3>& getRiverPoints() const { return _listRiverPoint; }
-        float32               getRiverWidth() const { return _riverWidth; }
-        void                  setMaterialPath( string_view path ) { _materialPath = path; }
+        FUNCTION( Watch = "Water.RiverPointCount", Tooltip = "River path points of the target's water body" )
+        uint32  getRiverPointCount() const { return static_cast<uint32>( _listRiverPoint.size() ); }
+        float32 getRiverWidth() const { return _riverWidth; }
+        void    setMaterialPath( string_view path ) { _materialPath = path; }
         /** @brief 이 액체가 내는 표면 종류 이름입니다. 비면 표의 물 종류다(`SurfaceSample`) — 용암 호수는 같은 물 질의에 `Lava` 를 낸다. */
         const hashed_string& getSurfaceKind() const { return _surfaceKind; }
         void                 setSurfaceKind( const hashed_string& kind ) { _surfaceKind = kind; }

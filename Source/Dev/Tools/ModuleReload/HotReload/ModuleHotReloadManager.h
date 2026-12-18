@@ -58,15 +58,14 @@ namespace sw
     class ModuleHotReloadManager final
     {
     public:
+        // 모듈 주인 창구(`IReloadableModuleClient`)의 검사(`isLibraryUsable`)는 옛 라이브러리가 아직 돌 때(prepare) 불리고,
+        // false 면 새 라이브러리를 언로드하고 옛 것을 둔다 — 호스트가 모듈 API 테이블의 ABI 처럼 "옛 것을 언로드한 뒤에야 알 수 있던 거절 사유"를 미리 본다.
+        // 배치 직전 콜백의 false 는 "아무것도 언로드하지 않았다" 는 뜻이어야 한다(게임 상태 직렬화 실패).
         /** @brief 연쇄 교체의 첫 commit 직전에 불립니다. false 면 아무것도 바꾸지 않는다. */
         using OnBeforeCommitBatchDelegate = Delegate<bool( const vector<string>& listModuleName )>;
         using FlushWorkersDelegate        = Delegate<void()>;
         /** @brief true 를 돌려주는 동안 리로드를 잡아 둡니다(`addReloadHold`). */
         using ReloadHoldDelegate = Delegate<bool()>;
-
-        // 모듈 주인 창구(`IReloadableModuleClient`)의 검사(`isLibraryUsable`)는 옛 라이브러리가 아직 돌 때(prepare) 불리고,
-        // false 면 새 라이브러리를 언로드하고 옛 것을 둔다 — 호스트가 모듈 API 테이블의 ABI 처럼 "옛 것을 언로드한 뒤에야 알 수 있던 거절 사유"를 미리 본다.
-        // 배치 직전 콜백의 false 는 "아무것도 언로드하지 않았다" 는 뜻이어야 한다(게임 상태 직렬화 실패).
 
         /**
          * @brief 교체된 옛 라이브러리의 언로드를 몇 번의 연쇄 리로드(배치)만큼 미룰지 정합니다.
@@ -265,8 +264,6 @@ namespace sw
          * @return 제한 시간 안에 비웠으면 true. 실패하면 그래프를 깨진 상태로 표시하고 false 를 반환합니다.
          */
         bool flushTasksBeforeUnload();
-        /** @brief 렌더 · 태스크 워커를 비웁니다(`flushTasksBeforeUnload` 의 앞 절반 — 그 뒤에 이벤트 큐를 비운다). */
-        bool flushWorkersBeforeUnload();
         /** @brief 부분 그래프를, 모든 prepare 가 성공한 뒤에만 commit 합니다. 결과와 걸린 시간을 리로드 집계(`HotReloadTrackerSubsystem`, 길 Module)에 적는 한 곳입니다. */
         void reloadCascade( const vector<string>& listSubgraphName );
         /** @brief `reloadCascade` 의 본문입니다. 교체할 모듈이 없으면(빈 순서) false 이고, 그 밖에는 성공 · 실패와 상관없이 true 입니다(성공은 완료 수로 가른다). */
@@ -282,6 +279,8 @@ namespace sw
         [[nodiscard]] bool commitCascade( vector<PreparedEntry>& inoutListPrepared );
         /** @brief @p moduleName 의 컨텍스트를 돌려줍니다. 없으면 만듭니다. */
         ModuleRecord& getOrCreateRecord( string_view moduleName );
+        /** @brief @p moduleName 의 컨텍스트입니다. 등록하지 않은 모듈이면 nullptr 입니다. */
+        [[nodiscard]] ModuleRecord* findRecord( string_view moduleName ) const;
         /** @brief 모든 모듈 기록을 비웁니다. */
         void clearRecords();
         /** @brief 등록된 모듈의 의존 목록 표입니다(`ModuleDependencyOrder` 의 입력이며 종료 · 연쇄 리로드 때만 만든다). */

@@ -5,7 +5,7 @@
  *          - 빙의 · 탑승: 단계 `Mount` · `Dismount`(`VehicleSeatComponent`). 빙의 단계 `Possess` 는 조종 층(`ControlAutomationSteps`)에 있다.
  *          - 오브젝트 대상(`rider` · `vehicle`)은 `AutomationTarget` 규칙으로 고른다 — 같은 이름이 여럿이면 `Name[N]`.
  *          감시 값은 이 파일에 두지 않는다. 컴포넌트 · 서브시스템의 값은 그 헤더의 `FUNCTION( Watch )` 다(`Clock.*` · `Session.Money` 는 `GameStateComponent` · `WalletComponent`,
- *          `AI.*` 는 `AIControllerComponent`, `Pawn.Controller` 는 `PawnComponent`). 손 등록은 각 영역 폴더의 .cpp 에 있다: `Quest.Status`(`GameStateWatches.cpp`),
+ *          `AI.*` 는 `AIControllerComponent`, `Pawn.Controller` 는 `PawnComponent`). 손 등록은 각 영역 폴더의 .cpp 에 있다: `Quest.Status`(`QuestLogWatches.cpp`),
  *          `Schedule.*`(`ScheduleWatches.cpp`), `Pawn.Seat`(`VehicleWatches.cpp`). 이 파일에는 영역을 넘는 단계만 둔다.
  */
 #include "pch.h"
@@ -111,7 +111,7 @@ namespace sw
                 if ( params._toHour >= 0.0f )
                     clock.advanceToHour( params._toHour );
                 else
-                    clock.advanceMinutes( params._hours >= 0.0f ? params._hours * ( static_cast<float32>( constant::time::kSecondsPerHour ) / static_cast<float32>( constant::time::kSecondsPerMinute ) ) : params._minutes );
+                    clock.advanceMinutes( params._hours >= 0.0f ? params._hours * static_cast<float32>( constant::time::kMinutesPerHour ) : params._minutes );
                 return true;
             }
 

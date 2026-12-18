@@ -30,7 +30,7 @@ SW_TEST_CASE( AutomationStepParamsTest, ParamsReachTheirRegistrationProperties )
 {
     using Util = AutomationStepDescTestUtil;
 
-    const AutomationStepRegistration plain = AutomationStepRegistration::make( "Plain", &Util::run, nullptr, AutomationStepDesc{}, AutomationReadSource::Simulation );
+    const AutomationStepRegistration plain{ AutomationStepDesc{}, "Plain", &Util::run, nullptr, AutomationReadSource::Simulation };
     SW_EXPECT_TRUE( plain._pPrepare == nullptr );
     SW_EXPECT_TRUE( plain._pHold == nullptr );
     SW_EXPECT_FALSE( plain._bBeforeInput );
@@ -48,8 +48,7 @@ SW_TEST_CASE( AutomationStepParamsTest, ParamsReachTheirRegistrationProperties )
     AutomationStep step;
     SW_EXPECT_FALSE( plain.needsRenderStable( step ) ); // 묻는 함수가 없으면 정착을 기다리지 않는다
 
-    const AutomationStepRegistration full = AutomationStepRegistration::make( "Full", &Util::run, nullptr, AutomationStepDesc{}.withPrepare( &Util::prepare ).withHold( &Util::hold ).withBeforeInput().withDesktop().withWallBudget( Duration::fromSeconds( 7 ) ),
-                                                                              AutomationReadSource::Render );
+    const AutomationStepRegistration full{ AutomationStepDesc{}.withPrepare( &Util::prepare ).withHold( &Util::hold ).withBeforeInput().withDesktop().withWallBudget( Duration::fromSeconds( 7 ) ), "Full", &Util::run, nullptr, AutomationReadSource::Render };
     SW_EXPECT_TRUE( full._pPrepare == &Util::prepare );
     SW_EXPECT_TRUE( full._pHold == &Util::hold );
     SW_EXPECT_TRUE( full._bBeforeInput );
@@ -57,7 +56,7 @@ SW_TEST_CASE( AutomationStepParamsTest, ParamsReachTheirRegistrationProperties )
     SW_EXPECT_TRUE( full._wallBudget == Duration::fromSeconds( 7 ) );
     SW_EXPECT_TRUE( full._source == AutomationReadSource::Render );
 
-    const AutomationStepRegistration waitOnly = AutomationStepRegistration::make( "Wait", nullptr, nullptr, AutomationStepDesc{}.withHold( &Util::hold ), AutomationReadSource::Simulation );
+    const AutomationStepRegistration waitOnly{ AutomationStepDesc{}.withHold( &Util::hold ), "Wait", nullptr, nullptr, AutomationReadSource::Simulation };
     SW_EXPECT_TRUE( waitOnly.isWaitOnly() );
     SW_EXPECT_FALSE( full.isWaitOnly() );
 }
@@ -78,7 +77,7 @@ SW_TEST_CASE( AutomationStepParamsTest, TraitsReachTheirRegistrationProperties )
                                         .withFrameHistory()
                                         .withImageOutput()
                                         .withImageComparison();
-    const AutomationStepRegistration traits = AutomationStepRegistration::make( "Traits", &Util::run, nullptr, desc, AutomationReadSource::Simulation );
+    const AutomationStepRegistration traits{ desc, "Traits", &Util::run, nullptr, AutomationReadSource::Simulation };
     SW_EXPECT_TRUE( traits._pNeedsRenderStable == &Util::needsStable );
     SW_EXPECT_TRUE( traits._pDeclaredLog == &Util::declaredLog );
     SW_EXPECT_TRUE( traits._reference == AutomationStepReference::DevCommandLine );

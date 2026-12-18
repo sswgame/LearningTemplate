@@ -2,7 +2,7 @@
 Scripts/generators/report_keys_header.py
 
 Config/Dev/AutomationReportKeys.json(자동화 시나리오 보고 JSON 키의 정본)을 C++ 상수 헤더(sw/config/AutomationReportKeys.gen.h)로 옮긴다.
-보고를 쓰는 C++(AutomationReportWriter · 행 감시 보고)과 읽는 C++(AutomationPerBackend)이 이 상수를 쓰고, 파이썬(`common/automation_report_keys.py`)도
+보고를 쓰는 C++(AutomationReportParams · 행 감시 보고)과 읽는 C++(AutomationPerBackend)이 이 상수를 쓰고, 파이썬(`common/automation_report_keys.py`)도
 같은 파일을 읽는다. 키 이름을 두 언어에 따로 적지 않는다.
 """
 

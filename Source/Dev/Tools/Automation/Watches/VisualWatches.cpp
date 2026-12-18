@@ -1,12 +1,11 @@
 /**
  * @file VisualWatches.cpp
- * @brief 보이는 계통(메시 LOD · 빛 · VFX 풀)의 자동화 감시 값과 개발 명령입니다.
- * @details 기능 .cpp 끝에 있던 등록 블록을 그대로 옮겼다 — 배포 엔진에 컴파일되지 않게 개발 도구가 짓는다. 본문은 기능 형식의 공개 조회만 읽는다.
+ * @brief 보이는 계통(메시 LOD · VFX 풀)의 자동화 감시 값과 개발 명령입니다. 메시 LOD 단계 · 빛 세기는 컴포넌트의 `FUNCTION( Watch )` 다.
+ * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 본문은 기능 형식의 공개 조회만 읽는다.
  */
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -17,7 +16,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
@@ -26,11 +24,8 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Environment/EnvironmentUtil.h"
-#include "Engine/Graphics/Lighting/LensFlareAsset.h"
-#include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
@@ -48,20 +43,17 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/VFX/VFXComponent.h"
 #include "Engine/VFX/VFXEffectDef.h"
 #include "Engine/VFX/VFXEffectPoolSubsystem.h"
-#include "Engine/Visual/Component/LightComponent.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 #include "Engine/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
 #include "Engine/Visual/MeshLODSettings.h"
 #include "Engine/Visual/MeshLODSubsystem.h"
 
-// Engine/Visual/MeshLODSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace
@@ -112,49 +104,12 @@ namespace sw
                 SW_LOG_INFO_ID( "MeshLOD.Explain", "%#", replyText.c_str() );
                 return DevCommandReply::ok( replyText );
             }
-
-            /** @brief 감시 값 `Mesh.LODIndex` — 대상 오브젝트 첫 메시 컴포넌트의 지금 단계입니다. */
-            [[nodiscard]] static bool tryGetLODIndex( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const MeshComponent* pMesh = query.findTargetComponent<MeshComponent>( "mesh component", outValue );
-                if ( pMesh == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pMesh->getLODIndex() ) );
-                return true;
-            }
         };
     } // namespace
 
     SW_DEV_COMMAND( MeshLODExplain, "lod.explain", "lod.explain <object>",
                     "Explain the LOD pick of an object's meshes: current level, screen size, thresholds and who picks (cpu, gpu, forced, section)", &MeshLODDiagnosticsInternal::runExplain );
-    SW_AUTOMATION_QUERY_WATCH( meshLODIndex, "Mesh.LODIndex", "Current LOD level of the target's first mesh component", &MeshLODDiagnosticsInternal::tryGetLODIndex, true, false, Simulation );
-} // namespace sw
 
-// Engine/Visual/Component/LightComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
-    namespace
-    {
-        struct LightWatchesInternal
-        {
-            /** @brief 감시 값 `Light.Intensity` 입니다. 대상 빛의 지금 세기(적은 세기 × 날씨 배율)입니다. */
-            [[nodiscard]] static bool tryGetIntensity( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const LightComponent* pLight = query.findTargetComponent<LightComponent>( "Light", outValue );
-                if ( pLight == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pLight->getIntensity() ) );
-                return true;
-            }
-        };
-    } // namespace
-
-    SW_AUTOMATION_QUERY_WATCH( lightIntensity, "Light.Intensity", "Current intensity of the target's light (authored intensity x weather scale)", &LightWatchesInternal::tryGetIntensity, true, false, Simulation );
-} // namespace sw
-
-// Engine/VFX/VFXEffectPoolSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct VFXEffectPoolWatchesInternal
@@ -182,11 +137,7 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( vfxPoolPlayed, "VFX.PoolPlayed", "Times the pooled one-shot effect at path key played in this scene (cumulative)", &VFXEffectPoolWatchesInternal::tryGetPlayed, false,
                                true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( vfxPoolSize, "VFX.PoolSize", "Objects the pool of the one-shot effect at path key has made", &VFXEffectPoolWatchesInternal::tryGetPoolSize, false, true, Simulation );
-} // namespace sw
 
-// Engine/VFX/VFXComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct VFXComponentWatchesInternal
@@ -194,17 +145,11 @@ namespace sw
             /** @brief 감시 값 `VFX.ParticlesInBox` 입니다. 대상 효과의 CPU 입자 가운데 월드 상자 key("최소 x y z 최대 x y z") 안에 있는 수입니다. */
             [[nodiscard]] static bool tryGetParticlesInBox( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const VFXComponent* pEffect = query.findTargetComponent<VFXComponent>( "VFXComponent", outValue );
+                const VFXComponent* pEffect = query.findTargetComponent<VFXComponent>( outValue );
                 if ( pEffect == nullptr )
                     return false;
-                float32                   arrBound[6]{};
-                const vector<string_view> listToken = StringUtil::split( query._key, " " );
-                bool                      bParsed   = listToken.size() == SW_COUNT_OF( arrBound );
-                for ( size_t index = 0; bParsed && index < listToken.size(); ++index )
-                {
-                    bParsed = StringUtil::parseFloat( listToken[index], arrBound[index] );
-                }
-                if ( bParsed == false )
+                float32 arrBound[6]{};
+                if ( StringUtil::parseExactFloats( query._key, " ", arrBound, SW_COUNT_OF( arrBound ) ) == false )
                 {
                     outValue.setText( "key must be 'minX minY minZ maxX maxY maxZ'" );
                     return false;
@@ -232,11 +177,7 @@ namespace sw
 
     SW_AUTOMATION_QUERY_WATCH( vfxParticlesInBox, "VFX.ParticlesInBox", "CPU particles of the target's effect inside the world box key 'minX minY minZ maxX maxY maxZ'",
                                &VFXComponentWatchesInternal::tryGetParticlesInBox, true, true, Render );
-} // namespace sw
 
-// Engine/Visual/TextureStreamingSubsystem.cpp 에서 옮긴 감시 읽기(아래 등록이 부른다).
-namespace sw
-{
     namespace
     {
         /** @brief 감시 값 `Texture.StreamingQueueCount` 입니다. 위쪽 밉을 기다리거나 읽는 중이거나 업로드 중인 텍스처 요청 수(텍스처 로드 큐 — `TextureCache::captureStreamingQueue`)입니다. */
@@ -250,11 +191,7 @@ namespace sw
             return true;
         }
     } // namespace
-} // namespace sw
 
-// Engine/Visual/TextureStreamingSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     SW_AUTOMATION_WATCH( textureStreamingQueueCount, "Texture.StreamingQueueCount",
                          "Texture mip requests waiting, reading or uploading (the texture load queue, ordered by streaming priority then screen size; world.streamqueue lists them)",
                          &tryGetTextureStreamingQueueCount, Render );

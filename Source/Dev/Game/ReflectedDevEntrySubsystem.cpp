@@ -171,33 +171,18 @@ namespace sw
                 {
                     const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] ); // 사용법 글의 `<object>` 라 입구가 있는지 봤다
                     if ( found.has_value() == false )
-                        return DevCommandFailure::make( toString( found.error() ) );
+                        return DevCommandFailure::make( found.error() );
                     pObject = *found;
                     first   = 1;
                 }
                 const Target target = findTarget( entry, pObject, nullptr ); // 컴포넌트 명령은 오브젝트를 꼭 받았다
                 if ( target._problem.empty() == false )
                     return DevCommandFailure::make( target._problem );
-                ReflectedValue                           returned;
-                const ReflectCallResult                  result = ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, vector<string>( listArgument.begin() + static_cast<ptrdiff_t>( first ), listArgument.end() ), &returned );
-                StringBuilder<constant::buffer::kMax256> reply;
+                ReflectedValue          returned;
+                const ReflectCallResult result = ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, vector<string>( listArgument.begin() + static_cast<ptrdiff_t>( first ), listArgument.end() ), &returned );
                 if ( result != ReflectCallResult::Ok )
-                {
-                    reply.appendFormat( "%#: %#", entry._name, getEnumName( result ) );
-                    return DevCommandFailure::make( reply.view() );
-                }
-                if ( const expected<void>* const pDone = returned.findValue<expected<void>>() )
-                {
-                    if ( pDone->has_value() )
-                        return DevCommandReply::ok( entry._name );
-                    reply.appendFormat( "%#: %#", entry._name, pDone->error() );
-                    return DevCommandFailure::make( reply.view() );
-                }
-                reply.appendFormat( "%# %#", entry._name, returned.toText() );
-                const bool* const pbReturned = returned.findValue<bool>();
-                if ( pbReturned != nullptr && *pbReturned == false )
-                    return DevCommandFailure::make( reply.view() );
-                return DevCommandReply::ok( string( reply.view() ) );
+                    return DevCommandFailure::make( makeProblem( "%#: %#", entry._name, getEnumName( result ) ) );
+                return DevCommandReply::fromReflectedReturn( entry._name, returned );
             }
 
             /**

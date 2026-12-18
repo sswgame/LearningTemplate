@@ -214,6 +214,7 @@ namespace sw
          * @details 렌더 뷰를 모으는 쪽(주 시점 `RenderPacketViewSetup`, 추가 뷰 `RenderViewCollector`)이 뷰-투영을 만들 때 쓴 비를 적는다(게임 스레드).
          *          게임 쪽이 같은 비로 투영해야 할 때(대기 뷰의 LOD 미리 보기) 비를 짐작하지 않고 이 값을 읽는다.
          */
+        FUNCTION( Watch = "Camera.DrawnAspect", Tooltip = "Width over height of the view the target object's camera drew last (0 = never drawn)" )
         float32 getDrawnAspect() const { return _drawnAspect; }
         /** @brief 이 카메라로 그린 뷰의 가로세로 비를 적습니다(렌더 뷰 수집만 부른다). */
         void setDrawnAspect( float32 aspect ) { _drawnAspect = aspect; }

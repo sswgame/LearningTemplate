@@ -44,8 +44,6 @@ namespace sw
         utf8   _lastStep[kLastStepBytes]{};
         utf8   _reproduce[kReproduceBytes]{};
         utf8   _reportPath[kReportPathBytes]{};
-        utf8   _result[kResultBytes]{};      ///< 행 결과의 이름(`TimedOut`) — 게임 스레드가 시작할 때 채운다(감시 스레드는 리플렉션 조회의 잠금을 타지 않는다)
-        utf8   _failureKind[kResultBytes]{}; ///< 행의 실패 종류 이름(`Hang`, 보고의 `failure.kind`) — `_result` 와 같이 게임 스레드가 시작할 때 채운다
 
         /** @brief @p text 를 @p capacity 바이트 배열 @p pDestination 에 복사합니다(넘으면 자르고, 늘 0 으로 끝낸다). */
         static void assign( utf8* pDestination, uint32 capacity, string_view text );
@@ -56,10 +54,12 @@ namespace sw
         /**
          * @brief 행 보고 JSON 을 @p pOutText(@p capacity 바이트)에 씁니다. 할당하지 않습니다. 쓴 길이를 돌려주고 늘 0 으로 끝납니다.
          *        버퍼가 모자라 JSON 을 다 쓰지 못했으면 0 입니다 — 잘린 JSON 은 부모가 "JSON 아님" 으로 읽으므로 쓰지 않는다.
-         * @details 필드는 실행기의 보고(`AutomationReportWriter`)와 같은 이름이고 `hang` 만 더 있다. `records` 는 끝에 둔다.
+         * @details 필드는 실행기의 보고(`AutomationReportParams::write`)와 같은 이름이고 `hang` 만 더 있다. `records` 는 끝에 둔다.
+         * @param resultName 행 결과의 이름(`TimedOut`) · @param failureKindName 실패 종류 이름(`Hang`, 보고의 `failure.kind`) — 감시가 시작할 때 복사해 둔 글이다
          * @param elapsedMilliseconds 시작부터 지금까지 벽시계로 지난 시간
          */
-        [[nodiscard]] static uint32 format( const AutomationHangPayload& payload, uint32 elapsedMilliseconds, utf8* pOutText, uint32 capacity );
+        [[nodiscard]] static uint32 format( const AutomationHangPayload& payload, string_view resultName, string_view failureKindName, uint32 elapsedMilliseconds, utf8* pOutText,
+                                            uint32 capacity );
     };
 } // namespace sw
 
@@ -97,7 +97,7 @@ namespace sw
 
         /** @brief 스냅샷을 갱신합니다(게임 스레드 하나, 검사 구성은 다른 스레드의 갱신을 단언한다). 스레드를 띄우기 전에도 부를 수 있다. */
         void publish( const AutomationHangPayload& payload ) { _snapshot.write( payload ); }
-        /** @brief 감시 스레드를 띄웁니다. 이미 돌고 있으면 아무것도 하지 않습니다. */
+        /** @brief 감시 스레드를 띄웁니다. 이미 돌고 있으면 아무것도 하지 않습니다. 보고에 쓸 결과 · 실패 종류 이름을 여기(게임 스레드)서 복사한다 — 감시 스레드는 리플렉션 조회의 잠금을 타지 않는다. */
         void start( const Settings& settings );
         /**
          * @brief 감시를 내립니다(스레드 합류). 행 처리가 이미 시작됐으면 그것이 프로세스를 끝낼 때까지 기다립니다. 돌고 있지 않으면 아무것도 하지 않습니다.
@@ -122,6 +122,8 @@ namespace sw
     private:
         SeqlockCell<AutomationHangPayload, SeqlockWriters::Single> _snapshot; ///< 게임 스레드가 갱신하고 감시 스레드가 읽는다(서로 기다리지 않는다)
         Settings                                                   _settings;
+        utf8                                                       _arrResultName[AutomationHangPayload::kResultBytes];      ///< `TimedOut`(`start` 가 채운다)
+        utf8                                                       _arrFailureKindName[AutomationHangPayload::kResultBytes]; ///< `Hang`(`start` 가 채운다)
         thread                                                     _thread;
         atomic<uint32>                                             _state;
     };

@@ -4,10 +4,6 @@
  */
 #include "pch.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-#include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Math/MathUtil.h"
-#include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
@@ -15,10 +11,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/Base/WorldOrigin.h"
-#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"

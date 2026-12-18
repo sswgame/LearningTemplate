@@ -4,8 +4,6 @@
  */
 #include "pch.h"
 
-#include "Core/Base/Constants.h"
-#include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
@@ -35,10 +33,10 @@ namespace sw
             {
                 const expected<GrabberComponent*> grabber = AutomationTarget::findComponentInActiveScene<GrabberComponent>( listArgument[0] );
                 if ( grabber.has_value() == false )
-                    return DevCommandFailure::make( toString( grabber.error() ) );
+                    return DevCommandFailure::make( grabber.error() );
                 const expected<GameObject*> target = AutomationTarget::findInActiveScene( listArgument[1] );
                 if ( target.has_value() == false )
-                    return DevCommandFailure::make( toString( target.error() ) );
+                    return DevCommandFailure::make( target.error() );
                 if ( ( *grabber )->grab( **target ) == false )
                     return DevCommandFailure::make( "could not grab (already holding, the holder itself, or no scene component)" );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;

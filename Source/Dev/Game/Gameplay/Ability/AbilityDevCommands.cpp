@@ -49,7 +49,7 @@ namespace sw
             {
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
-                    return DevCommandFailure::make( toString( collected.error() ) );
+                    return DevCommandFailure::make( collected.error() );
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 int32                                 healedCount   = 0;
                 for ( AbilitySystemComponent* pComponent : listComponent )
@@ -74,7 +74,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
-                    return DevCommandFailure::make( toString( collected.error() ) );
+                    return DevCommandFailure::make( collected.error() );
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 const hashed_string                   name( listArgument[0] );
                 int32                                 changedCount = 0;
@@ -114,11 +114,11 @@ namespace sw
             {
                 const bool bExplicit = listArgument.size() == 1;
                 bool       bArgumentOn{ false };
-                if ( readOptionalBoolArgument( listArgument, 0, bArgumentOn ) == false )
+                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 0, bArgumentOn ) == false )
                     return DevCommandFailure::invalidArguments();
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
-                    return DevCommandFailure::make( toString( collected.error() ) );
+                    return DevCommandFailure::make( collected.error() );
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 const GameObjectManager*              pManager      = engine::findActiveObjectManager();
                 // 무적 태그의 하위 태그로 붙인다 — 무적 판정(`hasMatchingTag`)은 하위를 함께 보고, 치트의 몫은 이펙트가 준 무적과 따로 센다.
@@ -151,7 +151,7 @@ namespace sw
             {
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
-                    return DevCommandFailure::make( toString( collected.error() ) );
+                    return DevCommandFailure::make( collected.error() );
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 int32                                 removedCount  = 0;
                 vector<AbilitySpecHandle>             listHandle;
@@ -180,7 +180,6 @@ namespace sw
         };
     } // namespace
 
-    // 등록 줄은 기능 파일로 옮길 때(165e16647c) 빠졌다 — 함수만 남아 명령이 없었다.
     SW_DEV_COMMAND( CheatHeal, "cheat.heal", "cheat.heal", "Fill health to max health on every ability system in the active scene", &AbilityDevCommandsInternalDev::runHeal );
     SW_DEV_COMMAND( CheatAttribute, "cheat.attribute", "cheat.attribute <name> <value>", "Set an attribute's base value on every ability system in the active scene that has it",
                     &AbilityDevCommandsInternalDev::runAttribute );

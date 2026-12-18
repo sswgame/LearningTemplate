@@ -4,33 +4,13 @@
  */
 #include "pch.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/BuildConfig.h"
-#include "Core/Container/unordered_set.h"
-#include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
-#include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Hash/Hash.h"
-#include "Core/Log/Logger.h"
-#include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/AssetPackIndex.h"
-#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameConfig.h"
-#include "Engine/Config/PackStorageSettings.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/ContentHash.h"
-#include "Engine/Content/Pack/PackManager.h"
-#include "Engine/Content/Pack/PackReader.h"
-#include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSession.h"
@@ -90,7 +70,7 @@ namespace sw
             {
                 const GameConfig* const pGameConfig = game::findSubsystem<const GameConfig>();
                 if ( pGameConfig == nullptr )
-                    return DevCommandFailure::invalidArguments();
+                    return DevCommandFailure::make( "mod.pack: no game config" );
                 AbsolutePath folder;
                 if ( ModSession::exportPackedMod( listArgument[0], pGameConfig->_packRoot.get(), folder ) == false )
                 {

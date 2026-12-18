@@ -4,14 +4,10 @@
  */
 #include "pch.h"
 
-#include "Core/Base/Constants.h"
-#include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
-#include "Engine/Input/Map/InputMap.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -21,9 +17,7 @@
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
-#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/UI/Widgets/ButtonWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Game/Framework/Client/Inventory/InventoryScreen.h"
@@ -43,7 +37,7 @@ namespace sw
             static const InventoryScreen* findTopInventory( AutomationWatchValue& outValue )
             {
                 const UISubsystem* const     pUI     = game::findSubsystem<UISubsystem>();
-                const InventoryScreen* const pScreen = pUI != nullptr ? castTo<InventoryScreen>( pUI->findTopOpenScreen( *InventoryScreen::StaticType() ) ) : nullptr;
+                const InventoryScreen* const pScreen = pUI != nullptr ? pUI->findTopOpenScreen<InventoryScreen>() : nullptr;
                 if ( pScreen == nullptr )
                     outValue.setText( "no inventory screen is open" );
                 return pScreen;

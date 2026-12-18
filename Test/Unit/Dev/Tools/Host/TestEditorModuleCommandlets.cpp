@@ -122,11 +122,4 @@ SW_TEST_CASE( EditorModuleCommandletsTest, WriteAndCheckTogetherAreRejected )
     SW_EXPECT_FALSE( runBoth( "--import-models", "--check-models" ) );
 }
 
-/** @brief [EditorModuleCommandletsTest] 에디터 모듈 세션은 부르는 작업이 없으면 모듈을 올리지 않는다(헤드리스 실행 한 번에 많아야 한 번 올린다) */
-SW_TEST_CASE( EditorModuleCommandletsTest, EditorModuleSessionLoadsLazily )
-{
-    const EditorModuleHeadlessSession editorModule;
-    SW_EXPECT_EQUAL( 0u, editorModule.getLoadCount() );
-}
-
 SW_TEST_FILE_END()

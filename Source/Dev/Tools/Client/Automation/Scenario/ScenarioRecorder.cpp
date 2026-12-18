@@ -4,6 +4,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
@@ -64,17 +65,9 @@ namespace sw
             {
                 for ( const hashed_string& action : inputMap.getActionNames() )
                 {
-                    const uint32 bindingCount = inputMap.getBindingCount( action );
-                    for ( uint32 bindIndex = 0; bindIndex < bindingCount; ++bindIndex )
-                    {
-                        const ActionBinding* pBinding        = inputMap.getBinding( action, bindIndex );
-                        const bool           bButtonOfDevice = pBinding != nullptr && pBinding->_kind == BindingKind::SingleSlot && pBinding->_arrSlot[0]._deviceKind == slot._deviceKind;
-                        if ( bButtonOfDevice == false )
-                            continue;
-                        if ( pBinding->_arrSlot[0] == slot )
-                            return &action;
-                        break; // 재생은 이 바인딩을 누른다 — 다른 슬롯이면 이 액션으로 쓸 수 없다
-                    }
+                    const ActionBinding* const pBinding = inputMap.findFirstBinding( action, &ActionBinding::isButton, slot._deviceKind );
+                    if ( pBinding != nullptr && pBinding->_arrSlot[0] == slot )
+                        return &action;
                 }
                 return nullptr;
             }
@@ -94,9 +87,6 @@ namespace sw
                         return nullptr;
                 }
             }
-
-            /// 패드 스틱 축 번호입니다(왼쪽 x · y = 0 · 1, 오른쪽 x · y = 2 · 3). `ActionAxis` 재생(AutomationActionSteps)과 같은 번호다.
-            static constexpr uint16 kStickAxisCount = 4;
 
             /**
              * @struct StickTrack
@@ -123,21 +113,12 @@ namespace sw
                 const GamepadStick wanted = stick == 0 ? GamepadStick::Left : GamepadStick::Right;
                 for ( const hashed_string& action : inputMap.getActionNames() )
                 {
-                    const uint32 bindingCount = inputMap.getBindingCount( action );
-                    for ( uint32 bindIndex = 0; bindIndex < bindingCount; ++bindIndex )
-                    {
-                        const ActionBinding* pBinding = inputMap.getBinding( action, bindIndex );
-                        if ( pBinding == nullptr || pBinding->getDeviceKind() != InputDeviceKind::Gamepad )
-                            continue;
-                        const bool bComposite = pBinding->_kind == BindingKind::Axis1DComposite || pBinding->_kind == BindingKind::Vector2DComposite;
-                        if ( bComposite == false && pBinding->_kind != BindingKind::GamepadStick2D )
-                            continue; // 단추 바인딩은 ActionAxis 가 고르지 않는다
-                        const bool bSameStick = pBinding->_kind == BindingKind::GamepadStick2D && pBinding->_stick == wanted && pBinding->_deviceIndex == pad &&
-                                                pBinding->_stickAxis == GamepadStickAxis::Both;
-                        if ( bSameStick )
-                            return &action;
-                        break; // 재생은 이 바인딩에 값을 낸다 — 다른 스틱이면 이 액션으로 쓸 수 없다
-                    }
+                    // 재생은 이 바인딩에 값을 낸다. 다른 스틱이면 이 액션으로 쓸 수 없다
+                    const ActionBinding* const pBinding   = inputMap.findFirstBinding( action, &ActionBinding::isAxis, InputDeviceKind::Gamepad );
+                    const bool                 bSameStick = pBinding != nullptr && pBinding->_kind == BindingKind::GamepadStick2D && pBinding->_stick == wanted && pBinding->_deviceIndex == pad &&
+                                            pBinding->_stickAxis == GamepadStickAxis::Both;
+                    if ( bSameStick )
+                        return &action;
                 }
                 return nullptr;
             }
@@ -148,7 +129,7 @@ namespace sw
             [[nodiscard]] static bool trackStickAxis( const RawInputEvent& event, const ScenarioRecordParams& settings, vector<StickTrack>& inoutListTrack )
             {
                 const uint16 axis = event._payload._gamepadData._axisIndex;
-                if ( settings._pInputMap == nullptr || axis >= kStickAxisCount )
+                if ( settings._pInputMap == nullptr || axis >= RawInputEvent::kStickAxisCount )
                     return false;
                 const uint8 pad    = event._deviceIndex;
                 const uint8 stick  = static_cast<uint8>( axis / 2 );
@@ -215,7 +196,7 @@ namespace sw
                 if ( size <= 1 )
                     return 0.0f;
                 const float32 fraction = static_cast<float32>( value ) / static_cast<float32>( size - 1 );
-                return fraction < 0.0f ? 0.0f : ( fraction > 1.0f ? 1.0f : fraction );
+                return MathUtil::saturate( fraction );
             }
 
             /** @brief 슬롯 하나의 누름(@p bPressed) · 뗌 단계를 씁니다. 액션의 단추면 액션 단계로, 글로 못 쓰는 슬롯이면 건너뛴 이벤트로 셉니다. */
@@ -560,13 +541,15 @@ namespace sw
     expected<ScenarioRecordCheckpoint> ScenarioRecorder::readCheckpoint( string_view checkpointText, const GameObjectManager* pManager )
     {
         ScenarioRecordCheckpoint checkpoint;
-        const size_t             firstAt  = checkpointText.find( '@' );
-        const size_t             secondAt = firstAt == string_view::npos ? string_view::npos : checkpointText.find( '@', firstAt + 1 );
-        checkpoint._watch                 = string( StringUtil::trim( checkpointText.substr( 0, firstAt ) ) );
-        if ( firstAt != string_view::npos )
-            checkpoint._target = string( StringUtil::trim( checkpointText.substr( firstAt + 1, secondAt == string_view::npos ? string_view::npos : secondAt - firstAt - 1 ) ) );
-        if ( secondAt != string_view::npos )
-            checkpoint._key = string( StringUtil::trim( checkpointText.substr( secondAt + 1 ) ) );
+        // `감시 값[@대상[@키]]` — 대상 칸은 두 번째 '@' 앞까지다
+        string_view watchText = checkpointText;
+        string_view targetText;
+        string_view keyText;
+        if ( StringUtil::trySplitOnce( checkpointText, '@', watchText, targetText ) )
+            (void)StringUtil::trySplitOnce( targetText, '@', targetText, keyText ); // 두 번째 '@' 가 없으면 대상은 나머지 전부
+        checkpoint._watch                                = string( StringUtil::trim( watchText ) );
+        checkpoint._target                               = string( StringUtil::trim( targetText ) );
+        checkpoint._key                                  = string( StringUtil::trim( keyText ) );
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( checkpoint._watch );
         if ( pRegistration == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "unknown watch", checkpoint._watch } );

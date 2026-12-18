@@ -49,13 +49,12 @@ namespace sw
         _bEditorModuleActive = resolution.isActive( config::kTargetEditorModule ) ? SW_TRUE : SW_FALSE;
         // 에디터 확장은 에디터를 세울 때 로드한다(`start`). 여기서는 이름과 의존만 적어 둔다.
         _listEditorExtension.clear();
-        for ( const string& moduleName : resolution._listLoadOrder )
+        vector<const ModuleManifest*> listExtension;
+        resolution.collectLoadOrderOfKind( catalog, ModuleKind::EditorExtension, listExtension );
+        for ( const ModuleManifest* const pManifest : listExtension )
         {
-            const ModuleManifest* pManifest = catalog.findManifest( moduleName );
-            if ( pManifest == nullptr || pManifest->_kind != ModuleKind::EditorExtension )
-                continue;
             EditorExtensionModule extension{};
-            extension._name           = moduleName;
+            extension._name           = pManifest->_name;
             extension._listDependency = pManifest->collectDependencyNames();
             _listEditorExtension.push_back( std::move( extension ) );
         }

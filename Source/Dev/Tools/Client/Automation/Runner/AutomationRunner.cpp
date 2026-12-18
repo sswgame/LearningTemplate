@@ -138,31 +138,10 @@ namespace sw
                 return FileUtil::reserveUniquePath( makeAutomationOutputFolderPath().join( scenarioName ).join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryKind::Folder );
             }
 
-            /**
-             * @brief 이 구성에 없는 단계가 들어 있는 시나리오면 그 첫 단계를 반환합니다. 개발 명령을 부르는 단계(`AutomationStepReference::DevCommandLine`)는 Shipping 에서 빠집니다.
-             * @details 그런 시나리오는 이 구성에서 돌 수 없을 뿐 틀린 것이 아니다. 읽기 오류(11)가 아니라 건너뜀(13)으로 처리한다
-             *          (언리얼 자동화 테스트가 구성에 없는 문맥의 테스트를 목록에서 빼는 것과 같다).
-             */
-            static const AutomationStep* findStepMissingFromThisBuild( [[maybe_unused]] const AutomationScenario& scenario )
-            {
-#if !defined( SW_SHIPPING )
-                return nullptr;
-#else
-                for ( const AutomationStep& step : scenario.getSteps() )
-                {
-                    const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
-                    if ( pRegistration != nullptr && pRegistration->_reference == AutomationStepReference::DevCommandLine )
-                        return &step;
-                }
-                return nullptr;
-#endif
-            }
-
             /** @brief @p step 의 `watch` 가 렌더 결과를 따르는 감시 값(`AutomationReadSource::Render`)이면 true 입니다. 감시 값이 없거나 등록이 없는 이름(그 단계가 따로 진다)은 false 입니다. */
             static bool usesRenderWatch( const AutomationStep& step )
             {
-                const string*                      pWatch        = step.findAttribute( "watch" );
-                const AutomationWatchRegistration* pRegistration = pWatch != nullptr ? AutomationWatchRegistry::find( *pWatch ) : nullptr;
+                const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findForStep( step );
                 return pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Render;
             }
 
@@ -186,7 +165,7 @@ namespace sw
         , _virtualInput{}
         , _evaluator{ std::move( pLogPolicy ) }
         , _run{}
-        , _reportWriter{}
+        , _reportPath{}
         , _wallProfile{}
         , _outputFolder{}
         , _bStarted{ SW_FALSE }
@@ -197,7 +176,6 @@ namespace sw
         , _reproduceInput{}
         , _hangPayload{}
         , _hangWatchdog{}
-        , _pObjectManagerOverride{ nullptr }
         , _pInputManager{ nullptr }
         , _startedUnixMs{ 0 }
         , _wallLimit{ AutomationTimeLimits::kDefaultWallTimeout }
@@ -256,26 +234,31 @@ namespace sw
     {
         const string_view scenarioPath = assetID.view();
         markWallStart();
-        _reportWriter.setReportPath( reportPath );
+        _reportPath                 = reportPath;
         const expected<void> loaded = _scenario.loadFromPath( assetID );
         if ( loaded.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax256> error;
-            error.appendFormat( "%#", loaded.error() );
-            SW_LOG_ERROR_ID( "Automation.CouldNotLoad", "[Scenario] could not load '%#': %#", scenarioPath, error.view() );
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error.view(), {} ) );
+            const string error = toString( loaded.error() );
+            SW_LOG_ERROR_ID( "Automation.CouldNotLoad", "[Scenario] could not load '%#': %#", scenarioPath, error );
+            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error, {} ) );
             return;
         }
+        (void)beginLoaded( scenarioPath ); // false 면 건너뜀 · 사본 실패로 이미 끝났다
+    }
+
+    bool AutomationRunner::beginLoaded( string_view sourceText )
+    {
         _outputFolder = AutomationRunnerInternal::makeOutputFolder( _scenario.getName() );
         _wallLimit    = computeWallLimit( _scenario );
         if ( skipIfThisBuildCannotRun() || prepareScratchFolders() == false )
-            return;
-        SW_LOG_INFO_ID( "Automation.LoadedStepFixedDelta", "[Scenario] %# loaded from %# (%# step(s), fixed delta %#)", _scenario.getName().c_str(), string( scenarioPath ).c_str(),
+            return false;
+        SW_LOG_INFO_ID( "Automation.LoadedStepFixedDelta", "[Scenario] %# loaded from %# (%# step(s), fixed delta %#)", _scenario.getName().c_str(), sourceText,
                         static_cast<uint32>( _scenario.getSteps().size() ), _scenario.getFixedDelta() );
         if ( _scenario.getInputMode() == VirtualInputMode::Mixed )
             SW_LOG_WARNING_ID( "Automation.UsesMixedInputDo", "[Scenario] %# uses mixed input - do not touch the keyboard or mouse while it runs", _scenario.getName().c_str() );
         _evaluator.startLogCapture(); // 시작을 기다리는 동안(시작 씬 로드)의 줄도 이 시나리오의 것이다 — 위의 실행기 자신의 안내는 빼고
         startHangWatchdog();
+        return true;
     }
 
     void AutomationRunner::requireStartScene( string_view scenePath )
@@ -328,24 +311,14 @@ namespace sw
     bool AutomationRunner::startFromText( string_view xmlText, const AbsolutePath& reportPath )
     {
         markWallStart();
-        _reportWriter.setReportPath( reportPath );
+        _reportPath                 = reportPath;
         const expected<void> parsed = _scenario.parse( xmlText, "<text>" );
         if ( parsed.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax256> reason;
-            reason.appendFormat( "%#", parsed.error() );
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, reason.view(), {} ) );
+            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, toString( parsed.error() ), {} ) );
             return false;
         }
-        _outputFolder     = AutomationRunnerInternal::makeOutputFolder( _scenario.getName() );
-        _wallLimit        = computeWallLimit( _scenario );
-        const bool bReady = skipIfThisBuildCannotRun() == false && prepareScratchFolders();
-        if ( bReady )
-        {
-            _evaluator.startLogCapture(); // 시작을 기다리는 동안(시작 씬 로드)의 줄도 이 시나리오의 것이다
-            startHangWatchdog();
-        }
-        return bReady;
+        return beginLoaded( "<text>" );
     }
 
     bool AutomationRunner::prepareScratchFolders()
@@ -357,10 +330,9 @@ namespace sw
             const expected<void> prepared = AutomationScratchWorkspace::prepare( folder );
             if ( prepared.has_value() == false )
             {
-                StringBuilder<constant::buffer::kMax256> error;
-                error.appendFormat( "%#", prepared.error() );
-                SW_LOG_ERROR_ID( "Automation.ScratchFolderCouldNot", "[Scenario] %#: scratch folder %# could not be prepared: %#", _scenario.getName().c_str(), folder._scratchID.c_str(), error.view() );
-                finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error.view(), {} ) );
+                const string error = toString( prepared.error() );
+                SW_LOG_ERROR_ID( "Automation.ScratchFolderCouldNot", "[Scenario] %#: scratch folder %# could not be prepared: %#", _scenario.getName().c_str(), folder._scratchID.c_str(), error );
+                finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error, {} ) );
                 return false;
             }
             SW_LOG_INFO_ID( "Automation.CopiedFreshRun", "[Scenario] %#: %# copied to %# (fresh for this run)", _scenario.getName().c_str(), folder._sourceID.c_str(), folder._scratchID.c_str() );
@@ -382,13 +354,7 @@ namespace sw
             finish( AutomationRunResult::skipped( reason.view(), true ) );
             return true;
         }
-        const AutomationStep* pMissingStep = AutomationRunnerInternal::findStepMissingFromThisBuild( _scenario );
-        if ( pMissingStep == nullptr )
-            return false;
-        StringBuilder<constant::buffer::kMax256> reason;
-        reason.appendFormat( "%#: dev commands are compiled out of this build", pMissingStep->describe() );
-        finish( AutomationRunResult::skipped( reason.view(), true ) );
-        return true;
+        return false;
     }
 
     void AutomationRunner::restoreFileAtEnd( const AbsolutePath& absolutePath, string originalText )
@@ -418,8 +384,6 @@ namespace sw
 
     GameObjectManager* AutomationRunner::findActiveObjectManager() const
     {
-        if ( _pObjectManagerOverride != nullptr )
-            return _pObjectManagerOverride;
         return engine::findActiveObjectManager();
     }
 
@@ -436,7 +400,7 @@ namespace sw
             // 씬 플레이 중이란 활성 씬이 플레이를 시작했고 시작 차단 조건이 모두 풀렸다는 뜻이다(UI 의 로딩 화면은 게임 입력을 막으므로, 그동안 넣은 입력은 폰에 닿지 않는다).
             // `Immediately` 는 씬이 플레이 중일 필요만 없앤다 — 차단 조건(로딩 화면 · 감시 울타리)은 어느 시작 조건이든 풀려야 시작한다.
             const GameObjectManager* pManager    = findActiveObjectManager();
-            const bool               bBlocked    = AutomationBlocker::isStartBlocked();
+            const bool               bBlocked    = AutomationBlocker::findWaiting( AutomationBlockScope::Start ).isWaiting();
             const bool               bSceneReady = _scenario.getStartCondition() == AutomationStartCondition::Immediately || ( pManager != nullptr && pManager->hasBegunPlay() );
             const bool               bReady      = bSceneReady && bBlocked == false;
             // 배타 시나리오는 시작 조건을 기다리는 프레임에도 사람의 장치를 버린다. 기다리는 동안 게임이 실제 마우스 위치를 읽으면(건설 커서 등)
@@ -615,7 +579,7 @@ namespace sw
             if ( bScenarioClockRuns )
                 ++_run._frameIndex;
             // 창 닫기를 기다리는 동안은 프레임 시한을 보지 않는다(벽시계 시한이 본다). 부하 시나리오는 측정 창이 끝을 정하므로(아래) 벽시계 시한 · 행 감시만 본다.
-            const bool bLoad                = _scenario.getTestParams()._load._bDeclared;
+            const bool bLoad                = _scenario.getTestParams()._load.has_value();
             const bool bFrameTimeoutReached = isActive() && _run._exitDeadline.has_value() == false && bLoad == false && _run._frameIndex > _scenario.getTimeoutFrames();
             if ( bFrameTimeoutReached )
                 finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "timeoutFrames reached without <Pass/>", {} ) );
@@ -639,9 +603,10 @@ namespace sw
 
     void AutomationRunner::startLoadWindow()
     {
-        const AutomationLoad& load = _scenario.getTestParams()._load;
-        if ( load._bDeclared == false )
+        const optional<AutomationLoad>& declared = _scenario.getTestParams()._load;
+        if ( declared.has_value() == false )
             return;
+        const AutomationLoad& load = *declared;
         // 측정 창은 시나리오가 시작한 프레임부터다(로딩을 빼고 측정한다 — `FrameProfileSessionSubsystem` 이 늦게 건 목표를 읽는다). 끝은 실행기가 정한다: 측정 창(벽시계)과
         // 판정 단계(시뮬레이션 시계)가 둘 다 끝나야 통과다. 예전에는 측정 보고가 종료를 요청해, 부하에 느려진 실행은 판정이 돌기 전에 창이 닫혀 졌다.
         FrameProfileSessionSubsystem* const pProfileSession = engine::findSubsystem<FrameProfileSessionSubsystem>();
@@ -773,9 +738,9 @@ namespace sw
         // 더하지 않으면 정당하게 긴 대기(게임 상태를 기다리는 시나리오)가 부하 걸린 기계에서 "wall-clock limit" 으로만 졌다(프레임 시한의 "바깥 < 안쪽 대기 합" 과 같은 모양).
         Duration limit = scenario.getWallTimeout();
         // 부하 시나리오의 측정 창(워밍업 포함)도 같은 상한에 든다 — 예전에는 따로 둔 배율 없는 그물이 프레임 끝에서만 봐서, 게임 스레드가 측정 뒤 대기에서 멈추면 행 감시 없이 ctest 시한까지 갔다.
-        const AutomationLoad& load = scenario.getTestParams()._load;
-        if ( load._bDeclared )
-            limit += Duration::fromSeconds( MathUtil::ceil( load._duration.toSeconds() ) ) * 2 + AutomationTimeLimits::kLoadDeadlineSlack;
+        const optional<AutomationLoad>& load = scenario.getTestParams()._load;
+        if ( load.has_value() )
+            limit += Duration::fromSeconds( MathUtil::ceil( load->_duration.toSeconds() ) ) * 2 + AutomationTimeLimits::kLoadDeadlineSlack;
         for ( const AutomationStep& step : scenario.getSteps() )
         {
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
@@ -786,11 +751,9 @@ namespace sw
             // 읽지 못한 값은 시작 때 검사가 읽기 오류로 멈춘다 — 묻는 함수는 그때 false 다.
             if ( pRegistration != nullptr && pRegistration->needsRenderStable( step ) )
                 limit += AutomationTimeLimits::kMaxRenderStableWall;
-            const bool bDeclaresWait = step.findAttribute( "timeoutFrames" ) != nullptr || step.findAttribute( "timeout" ) != nullptr ||
-                                       step.findAttribute( "timeoutWall" ) != nullptr;
-            const expected<AutomationStepArgsUtil::WaitTimeoutArgs> timeout =
-                bDeclaresWait ? AutomationStepArgsUtil::parseWaitTimeout( step ) : expected<AutomationStepArgsUtil::WaitTimeoutArgs>( unexpected( Error{ ErrorKind::NotFound, "declares no wait" } ) );
-            if ( timeout.has_value() ) // 틀린 시한은 시작 때 검사가 읽기 오류로 멈춘다 — 여기서는 더하지 않는다
+            const expected<AutomationStepArgsUtil::WaitTimeoutArgs> timeout       = AutomationStepArgsUtil::parseWaitTimeout( step );
+            const bool                                              bDeclaresWait = timeout.has_value() && timeout->_declaredCount > 0;
+            if ( bDeclaresWait ) // 틀린 시한은 시작 때 검사가 읽기 오류로 멈춘다 — 여기서는 더하지 않는다
             {
                 limit += timeout->_bWallSeconds ? timeout->_wallTimeout
                        : timeout->_bSeconds     ? timeout->_gameTimeout
@@ -904,13 +867,11 @@ namespace sw
         AutomationHangPayload::assign( _hangPayload._game, AutomationHangPayload::kGameBytes, _reproduceInput._game );
         AutomationHangPayload::assign( _hangPayload._startedAt, AutomationHangPayload::kStartedAtBytes, _startedAt );
         AutomationHangPayload::assign( _hangPayload._reproduce, AutomationHangPayload::kReproduceBytes, makeReproduceCommand() );
-        AutomationHangPayload::assign( _hangPayload._reportPath, AutomationHangPayload::kReportPathBytes, _reportWriter.getReportPath().str() );
-        AutomationHangPayload::assign( _hangPayload._result, AutomationHangPayload::kResultBytes, getEnumName( AutomationResult::TimedOut ) );
-        AutomationHangPayload::assign( _hangPayload._failureKind, AutomationHangPayload::kResultBytes, getEnumName( AutomationFailureKind::Hang ) );
+        AutomationHangPayload::assign( _hangPayload._reportPath, AutomationHangPayload::kReportPathBytes, _reportPath.str() );
         _hangPayload._startedUnixMs         = _startedUnixMs;
         _hangPayload._wallLimitMilliseconds = static_cast<uint32>( _wallLimit.toMilliseconds() );
         // 행에서는 보고 폴더를 만들 수 없다(할당 · 잠금 없이 쓴다) — 미리 만들어 둔다.
-        const AbsolutePath reportFolder = _reportWriter.getReportPath().getParent();
+        const AbsolutePath reportFolder = _reportPath.getParent();
         if ( reportFolder.empty() == false )
             (void)FileUtil::ensureFolderExists( reportFolder ); // 못 만들면 행 보고만 못 쓴다 — 정상 종료의 보고는 자기 쓰기가 알린다
         _hangWatchdog.publish( _hangPayload );                  // 감시가 뜨기 전에 한 번 채운다
@@ -1012,9 +973,10 @@ namespace sw
         // 기동 때 정해지는 값(첫 씬 · 렌더 파이프라인)은 시나리오가 바꿀 수 없다 — 띄운 명령줄이 선언과 다르면 다른 화면을 단언하게 되므로 멈춘다.
         for ( const AutomationAttribute& variable : _scenario.getTestParams()._listLaunchVariable )
         {
-            const GlobalVariableInfo* pInfo           = engine::isEveryEngineSubsystemBound() ? engine::getSubsystem<GlobalVariableManager>().findVariable( variable._name ) : nullptr;
-            bool                      bMatched        = false;
-            const bool                bLaunchedWithIt = pInfo != nullptr && AutomationStepArgsUtil::compareVariable( *pInfo, string_view{ variable._value }, 0.0f, bMatched ) && bMatched;
+            GlobalVariableManager* const pVariables      = engine::findSubsystem<GlobalVariableManager>();
+            const GlobalVariableInfo*    pInfo           = pVariables != nullptr ? pVariables->findVariable( variable._name ) : nullptr;
+            bool                         bMatched        = false;
+            const bool                   bLaunchedWithIt = pInfo != nullptr && AutomationStepArgsUtil::compareVariable( *pInfo, string_view{ variable._value }, 0.0f, bMatched ) && bMatched;
             if ( bLaunchedWithIt == false )
             {
                 StringBuilder<constant::buffer::kMax256> reason;
@@ -1112,7 +1074,7 @@ namespace sw
 
     bool AutomationRunner::holdClockForBackgroundJobs( InputSubsystem& input )
     {
-        const utf8* pHolder = AutomationBlocker::findClockHolder()._pName;
+        const utf8* pHolder = AutomationBlocker::findWaiting( AutomationBlockScope::Clock )._pName;
         if ( pHolder == nullptr )
         {
             if ( _run._clockHoldFrameCount > 0 )
@@ -1246,11 +1208,10 @@ namespace sw
     bool AutomationRunner::canWaitWithoutDrawing( const AutomationStep& step ) const
     {
         using Internal                                   = AutomationRunnerInternal;
-        const string*                      pWatch        = step.findAttribute( "watch" );
-        const AutomationWatchRegistration* pRegistration = pWatch != nullptr ? AutomationWatchRegistry::find( *pWatch ) : nullptr;
+        const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findForStep( step );
         const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Simulation;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
-        const bool bWallClockOrLoad = engine::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load._bDeclared;
+        const bool bWallClockOrLoad = engine::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load.has_value();
         if ( bReadsState == false || bWallClockOrLoad )
             return false;
         const vector<AutomationStep>& listStep = _scenario.getSteps();
@@ -1395,7 +1356,7 @@ namespace sw
         report._pListUnhandledLog    = &_evaluator.getUnhandledLogs();
         report._pListAllowedLog      = &_evaluator.getAllowedLogIDs();
         report._pListMetric          = &_evaluator.getMetricLines();
-        report._pListRecord          = &_evaluator.getRecordLines();
+        report._pListRecord          = &_evaluator.getRecords();
         // 실행 환경 — 이 보고만으로 어디서 어떻게 돌았고 어떻게 다시 돌리는지 알게 한다.
         const string   backendName    = findBackendName();
         const string   lastStep       = describeRunPosition();
@@ -1410,7 +1371,7 @@ namespace sw
         report._lastStep              = lastStep;
         report._reproduce             = reproduce;
         report._pTimeline             = &_wallProfile;
-        _reportWriter.write( report );
+        report.write( _reportPath );
         StringBuilder<constant::buffer::kMax64> endNote;
         endNote.appendFormat( "ended %#", getEnumName( result ) );
         updateCrashContext( endNote.view() );

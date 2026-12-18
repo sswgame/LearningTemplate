@@ -19,6 +19,7 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/LightComponent.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
@@ -34,14 +35,10 @@ namespace sw
 
             static void writeGimmick( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = GameplayDebugTarget::findActiveObjectManager();
-                const GimmickComponent* const  pCircuit = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<GimmickComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
+                const GimmickComponent* const pCircuit = GameplayDebugTarget::findInActiveScene<GimmickComponent>( writer.getSceneIterationKey() );
+                GameplayDebugTarget::addTargetLine( writer, pCircuit, "none (no gimmick in the active scene)" );
                 if ( pCircuit == nullptr )
-                {
-                    writer.addLine( "target", "none (no gimmick in the active scene)" );
                     return;
-                }
-                writer.addLine( "target", pCircuit->getOwner() != nullptr ? string( pCircuit->getOwner()->getName().c_str() ) : string( "?" ) );
                 for ( const ValidationIssue& issue : pCircuit->getIssues() )
                 {
                     writer.addLine( "error", issue._message );

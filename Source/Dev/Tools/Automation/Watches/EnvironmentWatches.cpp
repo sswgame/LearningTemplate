@@ -1,19 +1,17 @@
 /**
  * @file EnvironmentWatches.cpp
  * @brief 환경 계통(표면 발자국 · 변형 · 물 · 부력 · 배 · 지형 충돌 · 수풀 영향 · 바람)의 자동화 감시 값과 개발 명령입니다.
- * @details 기능 .cpp 끝에 있던 등록 블록을 그대로 옮겼다 — 배포 엔진에 컴파일되지 않게 개발 도구가 짓는다. 본문은 기능 형식의 공개 조회만 읽는다.
+ * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 본문은 기능 형식의 공개 조회만 읽는다.
  */
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/BuildConfig.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
-#include "Core/Log/Logger.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
@@ -30,10 +28,7 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
-#include "Engine/Base/WorldOrigin.h"
-#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Environment/EnvironmentUtil.h"
 #include "Engine/Environment/Foliage/FoliageComponent.h"
 #include "Engine/Environment/Foliage/FoliageInfluencerComponent.h"
@@ -44,11 +39,9 @@
 #include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Environment/Surface/SurfaceSample.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
-#include "Engine/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/Environment/Terrain/TerrainMeshBuilder.h"
 #include "Engine/Environment/Water/BoatComponent.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
-#include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
@@ -66,8 +59,6 @@
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/Collision/PhysicsCastHit.h"
-#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
-#include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsBodyDesc.h"
@@ -76,7 +67,6 @@
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Physics/Wind/WindComponent.h"
 #include "Engine/Presentation/ISoundPlayer.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
@@ -84,7 +74,6 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
-// Engine/Environment/Surface/SurfaceFootprintSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace
@@ -238,11 +227,7 @@ namespace sw
                                (&SurfaceFootprintSystemInternal::tryGetLastSound<true, true>), true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepEffectOn, "Surface.ObjectFootstepEffectOn", "Effect of the target object's last footstep on the surface kind named key (none: no effect)",
                                (&SurfaceFootprintSystemInternal::tryGetLastEffect<true, true>), true, true, Simulation );
-} // namespace sw
 
-// Engine/Environment/Surface/SurfaceDeformSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct SurfaceDeformSystemInternal
@@ -323,35 +308,16 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformHeld, "Surface.DeformHeld", "Stamps held on the surface deform layer now", &SurfaceDeformSystemInternal::tryGetHeld, false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformWetTexels, "Surface.DeformWetTexels", "Texels of the surface deform layer still wet from wet footprints", &SurfaceDeformSystemInternal::tryGetWetTexels,
                                false, false, Render );
-} // namespace sw
 
-// Engine/Environment/Water/BoatComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
+        // 값 하나를 읽는 배 감시 값(속도 · 돛 힘 · 기울기 최댓값)은 `BoatComponent` 의 `FUNCTION( Watch )` 다. 수 또는 글을 내는 회전 반경만 여기 있다.
         struct BoatWatchesInternal
         {
-            /** @brief 질의 대상의 배입니다. 없으면 까닭을 적고 nullptr 입니다. */
-            static const BoatComponent* findTargetBoat( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                return query.findTargetComponent<BoatComponent>( "Boat", outValue );
-            }
-
-            /** @brief 감시 값 `Boat.ForwardSpeed` 입니다. 선수 방향 속도(m/s, 땅 기준)입니다. */
-            [[nodiscard]] static bool tryGetForwardSpeed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const BoatComponent* pBoat = findTargetBoat( query, outValue );
-                if ( pBoat == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pBoat->getState()._forwardSpeed ) );
-                return true;
-            }
-
             /** @brief 감시 값 `Boat.TurnRadius` 입니다. 선수 방향 속도 / 위 축 회전 속도(m)이고, 거의 돌지 않으면 글 `straight` 입니다. */
             [[nodiscard]] static bool tryGetTurnRadius( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const BoatComponent* pBoat = findTargetBoat( query, outValue );
+                const BoatComponent* pBoat = query.findTargetComponent<BoatComponent>( outValue );
                 if ( pBoat == nullptr )
                     return false;
                 const BoatState& state = pBoat->getState();
@@ -361,72 +327,12 @@ namespace sw
                     outValue.setNumber( static_cast<float64>( MathUtil::abs( state._forwardSpeed / state._yawRate ) ) );
                 return true;
             }
-
-            /** @brief 감시 값 `Boat.RollPeak` 입니다. 최근 4 ~ 8 초의 옆 기울기 크기 최댓값(rad)입니다. */
-            [[nodiscard]] static bool tryGetRollPeak( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const BoatComponent* pBoat = findTargetBoat( query, outValue );
-                if ( pBoat == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pBoat->getRollPeak() ) );
-                return true;
-            }
-
-            /** @brief 감시 값 `Boat.PitchPeak` 입니다. 최근 4 ~ 8 초의 앞뒤 기울기 크기 최댓값(rad)입니다. */
-            [[nodiscard]] static bool tryGetPitchPeak( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const BoatComponent* pBoat = findTargetBoat( query, outValue );
-                if ( pBoat == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pBoat->getPitchPeak() ) );
-                return true;
-            }
-
-            /** @brief 감시 값 `Boat.SailForce` 입니다. 마지막 스텝에 돛이 낸 앞 힘(N)입니다. */
-            [[nodiscard]] static bool tryGetSailForce( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const BoatComponent* pBoat = findTargetBoat( query, outValue );
-                if ( pBoat == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pBoat->getState()._sailForce ) );
-                return true;
-            }
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( boatForwardSpeed, "Boat.ForwardSpeed", "Forward speed (m/s, over ground) of the boat on target", &BoatWatchesInternal::tryGetForwardSpeed, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( boatTurnRadius, "Boat.TurnRadius", "Turning radius (m) of the boat on target: forward speed / yaw rate (text straight when not turning)",
                                &BoatWatchesInternal::tryGetTurnRadius, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( boatRollPeak, "Boat.RollPeak", "Largest roll (rad) of the boat on target over the last 4-8 seconds", &BoatWatchesInternal::tryGetRollPeak, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( boatPitchPeak, "Boat.PitchPeak", "Largest pitch (rad) of the boat on target over the last 4-8 seconds", &BoatWatchesInternal::tryGetPitchPeak, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( boatSailForce, "Boat.SailForce", "Forward force (N) the sail of the boat on target gave in the last physics step", &BoatWatchesInternal::tryGetSailForce, true, false, Simulation );
-} // namespace sw
 
-// Engine/Environment/Water/WaterBodyComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
-    namespace
-    {
-        struct WaterBodyWatchesInternal
-        {
-            /** @brief 감시 값 `Water.RiverPointCount` 입니다. 대상 물의 강 경로 점 수입니다(스플라인 어댑터가 몰면 곡선을 샘플한 수). */
-            [[nodiscard]] static bool tryGetRiverPointCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const WaterBodyComponent* pWater = query.findTargetComponent<WaterBodyComponent>( "water body", outValue );
-                if ( pWater == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pWater->getRiverPoints().size() ) );
-                return true;
-            }
-        };
-    } // namespace
-
-    SW_AUTOMATION_QUERY_WATCH( waterRiverPointCount, "Water.RiverPointCount", "River path points of the target's water body", &WaterBodyWatchesInternal::tryGetRiverPointCount, true, false, Simulation );
-} // namespace sw
-
-// Engine/Environment/Foliage/FoliageInfluencerComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct FoliageInfluencerWatchesInternal
@@ -449,11 +355,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( foliageInfluencerCount, "Foliage.InfluencerCount", "Active foliage influencer spheres in the scene (grass bends around them)", &FoliageInfluencerWatchesInternal::tryGetInfluencerCount, Simulation );
-} // namespace sw
 
-// Engine/Physics/Wind/WindComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct WindWatchesInternal
@@ -474,11 +376,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( windSpeed, "Wind.Speed", "Wind speed of the scene (m/s, authored speed x weather scale, without gusts)", &WindWatchesInternal::tryGetSpeed, false, false, Simulation );
-} // namespace sw
 
-// Engine/Environment/Surface/GroundSurfaceComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct GroundSurfaceComponentWatchesInternal
@@ -486,7 +384,7 @@ namespace sw
             /** @brief 감시 값 `Surface.GroundKind` 입니다. 대상의 `GroundSurfaceComponent` 가 마지막으로 읽은 표면 종류입니다(디딘 것이 없으면 값이 없다). */
             [[nodiscard]] static bool tryGetGroundKind( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const GroundSurfaceComponent* pGround = query.findTargetComponent<GroundSurfaceComponent>( "GroundSurfaceComponent", outValue );
+                const GroundSurfaceComponent* pGround = query.findTargetComponent<GroundSurfaceComponent>( outValue );
                 if ( pGround == nullptr )
                     return false;
                 if ( pGround->getGroundKind().empty() )
@@ -498,22 +396,12 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `Surface.MoveScale` 입니다. 대상 캐릭터 컨트롤러가 지난 물리 프레임에 걷는 속도에 곱한 계수입니다. */
-            [[nodiscard]] static bool tryGetMoveScale( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CharacterControllerComponent* pController = query.findTargetComponent<CharacterControllerComponent>( "CharacterControllerComponent", outValue );
-                if ( pController == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pController->getMoveScale() ) );
-                return true;
-            }
-
             /** @brief `surface.probe <object> [length]` — 오브젝트 발 아래의 표면(종류 · 형식 · 재질 · 지형 레이어 · 법선 · 표면 속도 · 물 깊이 · 젖음 · 이동 계수)을 적습니다. */
             static DevCommandResult runProbe( const vector<string>& listArgument )
             {
                 float32    length  = 1.0f;
-                const bool bParsed = listArgument.size() == 1 || StringUtil::parseFloat( listArgument[1], length );
-                if ( bParsed == false || length <= 0.0f )
+                const bool bParsed = listArgument.size() == 1 || DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[1], length );
+                if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
@@ -541,22 +429,15 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( surfaceGroundKind, "Surface.GroundKind", "Surface kind the target's GroundSurfaceComponent stood on last", &GroundSurfaceComponentWatchesInternal::tryGetGroundKind, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceMoveScale, "Surface.MoveScale", "Move scale the target's character controller applied to its walk speed last physics frame",
-                               &GroundSurfaceComponentWatchesInternal::tryGetMoveScale, true, false, Simulation );
     SW_DEV_COMMAND( SurfaceProbe, "surface.probe", "surface.probe <object> [length]",
                     "Print the surface under an object's feet: kind, source (collider, terrain layer, water), material, normal, surface velocity, water depth, wetness, move scale",
                     &GroundSurfaceComponentWatchesInternal::runProbe );
-} // namespace sw
 
-// Engine/Environment/Foliage/FoliageTerrainFollowerSubsystem.cpp 에서 옮긴 감시 읽기(아래 등록이 부른다).
-namespace sw
-{
     namespace
     {
         /**
          * @brief 활성 씬의 폴리지가 지형 편집을 아직 따라가지 못했으면 진행 중(따라가는 폴리지 수)입니다 - 편집 뒤 가라앉는 시간과 다시 계산 사이에 찍힌 사진은 편집 전 배치를 담는다.
          *        시나리오가 고정 대기로 그 시간을 넉넉히 흘려 숨기던 것을 캡처 쪽이 기다린다(flowterrain 의 지형 편집 뒤 나무 한 그루가 남았다).
-         *        주인 곁에서 등록한다 - 예전에는 자동화 층(11)의 공용 파일이 이 층(8) 헤더를 읽었다.
          */
         AutomationReadiness getFoliageFollowingTerrainReadiness()
         {
@@ -572,17 +453,9 @@ namespace sw
             return behind > 0 ? AutomationReadiness::waiting( behind, "foliage still follows a terrain edit" ) : AutomationReadiness::ready();
         }
     } // namespace
-} // namespace sw
 
-// Engine/Environment/Foliage/FoliageTerrainFollowerSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     SW_AUTOMATION_BLOCKER( foliageFollowingTerrain, "FoliageFollowingTerrain", &getFoliageFollowingTerrainReadiness, Capture );
-} // namespace sw
 
-// Engine/Environment/Foliage/FoliageComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct FoliageDrawWatchesInternal

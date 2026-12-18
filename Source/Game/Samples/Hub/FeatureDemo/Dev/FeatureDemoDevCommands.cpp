@@ -30,7 +30,7 @@ namespace sw
             {
                 const expected<TDemo*> demo = AutomationTarget::findStartedComponentInActiveScene<TDemo>( objectName );
                 if ( demo.has_value() == false )
-                    return DevCommandFailure::make( toString( demo.error() ) );
+                    return DevCommandFailure::make( demo.error() );
                 return *demo;
             }
 
@@ -149,7 +149,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<AIStimulusSourceComponent*> source = AutomationTarget::findComponentInActiveScene<AIStimulusSourceComponent>( listArgument[0] );
                 if ( source.has_value() == false )
-                    return DevCommandFailure::make( toString( source.error() ) );
+                    return DevCommandFailure::make( source.error() );
                 ( *source )->reportNoise( radius );
                 return DevCommandReply::ok( FeatureDemoCommandInternal::format( "%# makes noise of radius %#", listArgument[0], radius ) );
             }
@@ -208,8 +208,7 @@ namespace sw
 
         struct SmartObjectDemoDevCommandsInternal
         {
-            static constexpr int32   kMinutesPerHour = 60;
-            static constexpr float32 kMaxHour        = 24.0f; ///< 첫날의 끝
+            static constexpr float32 kMaxHour = 24.0f; ///< 첫날의 끝
 
             /** @brief `schedule.advance <demo object> <hour>` — 첫날 그 시각(소수 시간)까지 일정을 흘립니다. */
             static DevCommandResult runAdvance( const vector<string>& listArgument )
@@ -220,7 +219,7 @@ namespace sw
                 const expected<SmartObjectDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<SmartObjectDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )
                     return unexpected<DevCommandFailure>( demo.error() );
-                ( *demo )->advanceToMinute( static_cast<int32>( hour * static_cast<float32>( kMinutesPerHour ) ) );
+                ( *demo )->advanceToMinute( static_cast<int32>( hour * static_cast<float32>( constant::time::kMinutesPerHour ) ) );
                 return DevCommandReply::ok( FeatureDemoCommandInternal::format( "schedule at hour %#", hour ) );
             }
         };

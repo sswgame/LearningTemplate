@@ -5,15 +5,12 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -34,12 +31,12 @@ namespace sw
             {
                 CameraShakeRequest request;
                 float32            seconds = 0.0f;
-                bool               bParsed = StringUtil::parseFloat( listArgument[0], request._origin._x ) && StringUtil::parseFloat( listArgument[1], request._origin._y ) &&
-                               StringUtil::parseFloat( listArgument[2], request._origin._z ) && StringUtil::parseFloat( listArgument[3], request._amplitude ) &&
-                               StringUtil::parseFloat( listArgument[4], seconds );
+                bool               bParsed = DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 0, request._origin ) &&
+                               DevCommandRegistrySubsystem::readFloatArgument( listArgument[3], 0.0f, MathUtil::kMaxFloat, request._amplitude ) &&
+                               DevCommandRegistrySubsystem::readFloatArgument( listArgument[4], 0.0f, MathUtil::kMaxFloat, seconds );
                 request._duration = Duration::fromSeconds( seconds );
                 if ( listArgument.size() == 6 )
-                    bParsed = bParsed && StringUtil::parseFloat( listArgument[5], request._falloffRadius );
+                    bParsed = bParsed && DevCommandRegistrySubsystem::readFloatArgument( listArgument[5], 0.0f, MathUtil::kMaxFloat, request._falloffRadius );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = engine::findActiveObjectManager();

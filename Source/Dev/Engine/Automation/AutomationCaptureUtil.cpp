@@ -11,7 +11,7 @@ namespace sw
 {
     bool AutomationCaptureUtil::isReadyForCapture( const GameObjectManager* pManager )
     {
-        return AutomationBlocker::findCaptureBlocker().isWaiting() == false && countPendingJobs( pManager ) == 0;
+        return AutomationBlocker::findWaiting( AutomationBlockScope::Capture ).isWaiting() == false && countPendingJobs( pManager ) == 0;
     }
 
     uint32 AutomationCaptureUtil::countPendingJobs( const GameObjectManager* pManager )

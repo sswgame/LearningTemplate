@@ -33,8 +33,6 @@ namespace sw
         {
             /** @brief Tracy 기본 데이터 포트입니다(클라이언트 · 뷰어 공통). */
             static constexpr uint16 kDefaultDataPort = 8086;
-            /** @brief 포트 번호 최댓값입니다. */
-
 #if defined( SW_PROFILER_TRACY )
             // 지점 구조체를 Tracy 의 소스 위치 구조체로 그대로 넘긴다 — 배치가 같아야 한다.
             static_assert( sizeof( ProfileZoneSite ) == sizeof( ___tracy_source_location_data ), "ProfileZoneSite must mirror Tracy's source location" );

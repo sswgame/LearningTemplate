@@ -164,12 +164,12 @@ namespace sw
                 const expected<void> parsed = declaration.parse( text, loadPath.str() );
                 if ( parsed.has_value() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the load declaration does not parse", parsed.error() } );
-                const AutomationLoad& load = declaration.getTestParams()._load;
-                if ( load._bDeclared == false || load._clientCount == 0 )
+                const optional<AutomationLoad>& load = declaration.getTestParams()._load;
+                if ( load.has_value() == false || load->_clientCount == 0 )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "needs <Load clients=\"N\" rampUp=\"S\" duration=\"S\"/> with clients > 0", loadPath.str() } );
-                inoutScenario._botCount = static_cast<int32>( load._clientCount );
-                inoutScenario._rampUp   = load._rampUp;
-                inoutScenario._duration = load._duration;
+                inoutScenario._botCount = static_cast<int32>( load->_clientCount );
+                inoutScenario._rampUp   = load->_rampUp;
+                inoutScenario._duration = load->_duration;
                 return {};
             }
 

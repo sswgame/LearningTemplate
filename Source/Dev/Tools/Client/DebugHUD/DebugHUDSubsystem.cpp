@@ -93,27 +93,6 @@ namespace sw
                 {UICorner::BottomRight, "bottomRight"},
             } ); // 항목 수가 열거자 수와 다르면 컴파일이 멈춘다
 
-            static const hashed_string& getShownSettingID()
-            {
-                static const hashed_string s_id( "debug.hud" );
-                return s_id;
-            }
-            static const hashed_string& getSectionsSettingID()
-            {
-                static const hashed_string s_id( "debug.hudSections" );
-                return s_id;
-            }
-            static const hashed_string& getCornerSettingID()
-            {
-                static const hashed_string s_id( "debug.hudCorner" );
-                return s_id;
-            }
-            static const hashed_string& getOpacitySettingID()
-            {
-                static const hashed_string s_id( "debug.hudOpacity" );
-                return s_id;
-            }
-
             static unique_ptr<TextWidget> makeText( string_view text, float32 fontSize, const float4& color )
             {
                 unique_ptr<TextWidget> widget = make_unique<TextWidget>();
@@ -192,7 +171,7 @@ namespace sw
                     return DevCommandFailure::make( reason );
                 }
                 bool bShown = DebugHUDSubsystem::isSectionShown( *pRegistration ) == false;
-                if ( readOptionalBoolArgument( listArgument, 1, bShown ) == false )
+                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 1, bShown ) == false )
                     return DevCommandFailure::invalidArguments();
                 (void)hud.setSectionShown( pRegistration->_pName, bShown ); // 방금 레지스트리에서 찾은 이름이다
                 if ( bShown )
@@ -208,7 +187,7 @@ namespace sw
                 if ( pHUD == nullptr )
                     return DevCommandFailure::make( "no debug HUD in this run (no runtime UI)" );
                 bool bShown = pHUD->isShown() == false;
-                if ( readOptionalBoolArgument( listArgument, 0, bShown ) ) // 인자가 없으면 뒤집고, 불리언이 아니면 아래 낱말(list · corner …)로 간다
+                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 0, bShown ) ) // 인자가 없으면 뒤집고, 불리언이 아니면 아래 낱말(list · corner …)로 간다
                 {
                     pHUD->setShown( bShown );
                     return DevCommandReply::ok( bShown ? "debug HUD on" : "debug HUD off" );
@@ -234,8 +213,10 @@ namespace sw
                 }
                 if ( StringUtil::equals( word, "opacity", TextCase::IgnoreCase ) )
                 {
-                    float32 opacity = 0.0f;
-                    if ( listArgument.size() < 2 || StringUtil::parseFloat( listArgument[1], opacity ) == false )
+                    float32    opacity = 0.0f;
+                    const bool bRead   = listArgument.size() >= 2 &&
+                                       DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], DebugHUDSubsystem::kMinOpacity, DebugHUDSubsystem::kMaxOpacity, opacity );
+                    if ( bRead == false )
                         return DevCommandFailure::invalidArguments();
                     pHUD->setOpacity( opacity );
                     fixed_string<constant::buffer::kMax64> reply;
@@ -245,21 +226,26 @@ namespace sw
                 return runSectionCommand( *pHUD, listArgument );
             }
 
-            [[nodiscard]] static bool readShown( const GameObjectManager* pManager, float64& outValue )
+            /**
+             * @brief HUD 의 값 하나를 읽는 감시 값 본문입니다. HUD 가 없는 실행(UI 없음)이면 값이 없습니다.
+             * @details 반사 감시 값(`FUNCTION( Watch )`)으로 옮기지 않는다: 그 길(`ReflectedDevEntrySubsystem`)은 게임 범위 · 호스트 창구의 서브시스템만 이름으로 찾고,
+             *          HUD 는 기동 단계 범위에 선다(`DevToolsClient`).
+             */
+            template <float64 ( *TValue )( const DebugHUDSubsystem& )>
+            [[nodiscard]] static bool readHUD( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
-                const DebugHUDSubsystem* pHUD = DebugHUDInternal::findEngineHUD();
-                outValue                      = pHUD != nullptr && pHUD->isScreenOpen() && pHUD->isShown() ? 1.0 : 0.0; // 사용자 HUD 만 — 실행 상태 섹션으로 열린 화면(보이는 시나리오 실행)은 세지 않는다
-                return pHUD != nullptr;
+                const DebugHUDSubsystem* const pHUD = findEngineHUD();
+                if ( pHUD == nullptr )
+                    return false;
+                outValue = TValue( *pHUD );
+                return true;
             }
 
-            [[nodiscard]] static bool readWindowOpen( const GameObjectManager* pManager, float64& outValue )
-            {
-                (void)pManager;
-                const DebugHUDSubsystem* pHUD = DebugHUDInternal::findEngineHUD();
-                outValue                      = pHUD != nullptr && pHUD->isWindowOpen() ? 1.0 : 0.0;
-                return pHUD != nullptr;
-            }
+            /** @brief 사용자 HUD 만 셉니다. 실행 상태 섹션으로 열린 화면(보이는 시나리오 실행)은 세지 않는다. */
+            static float64 readShown( const DebugHUDSubsystem& hud ) { return hud.isScreenOpen() && hud.isShown() ? 1.0 : 0.0; }
+            static float64 readWindowOpen( const DebugHUDSubsystem& hud ) { return hud.isWindowOpen() ? 1.0 : 0.0; }
+            static float64 readSectionCount( const DebugHUDSubsystem& hud ) { return static_cast<float64>( hud.getDrawnSectionCount() ); }
+            static float64 readSectionShown( const DebugHUDSubsystem& hud ) { return hud.isSectionDrawn( gv_debugHUDWatchSection.get() ) ? 1.0 : 0.0; }
 
             [[nodiscard]] static bool readCorner( const GameObjectManager* pManager, AutomationWatchValue& outValue )
             {
@@ -270,22 +256,6 @@ namespace sw
                     return false;
                 outValue.setEnum( corner );
                 return true;
-            }
-
-            [[nodiscard]] static bool readSectionCount( const GameObjectManager* pManager, float64& outValue )
-            {
-                (void)pManager;
-                const DebugHUDSubsystem* pHUD = DebugHUDInternal::findEngineHUD();
-                outValue                      = pHUD != nullptr ? static_cast<float64>( pHUD->getDrawnSectionCount() ) : 0.0;
-                return pHUD != nullptr;
-            }
-
-            [[nodiscard]] static bool readSectionShown( const GameObjectManager* pManager, float64& outValue )
-            {
-                (void)pManager;
-                const DebugHUDSubsystem* pHUD = DebugHUDInternal::findEngineHUD();
-                outValue                      = pHUD != nullptr && pHUD->isSectionDrawn( gv_debugHUDWatchSection.get() ) ? 1.0 : 0.0;
-                return pHUD != nullptr;
             }
         };
 
@@ -684,13 +654,13 @@ namespace sw
     SW_DEV_COMMAND( debugHUD, "hud", "hud [on|off|list|window] | hud <section> [on|off] | hud corner <topLeft|topRight|bottomLeft|bottomRight> | hud opacity <0.2..1>",
                     "Show or hide the debug HUD and its sections (Ctrl+F3 toggles it)", &DebugHUDInternal::runCommand );
 
-    SW_AUTOMATION_WATCH( debugHUDShown, "DebugHUDSubsystem.Shown", "1 while the debug HUD screen is open", &DebugHUDInternal::readShown, Simulation );
-    SW_AUTOMATION_WATCH( debugHUDWindowOpen, "DebugHUDSubsystem.WindowOpen", "1 while the debug HUD settings window is open", &DebugHUDInternal::readWindowOpen, Simulation );
+    SW_AUTOMATION_WATCH( debugHUDShown, "DebugHUDSubsystem.Shown", "1 while the debug HUD screen is open", &DebugHUDInternal::readHUD<&DebugHUDInternal::readShown>, Simulation );
+    SW_AUTOMATION_WATCH( debugHUDWindowOpen, "DebugHUDSubsystem.WindowOpen", "1 while the debug HUD settings window is open", &DebugHUDInternal::readHUD<&DebugHUDInternal::readWindowOpen>, Simulation );
     SW_AUTOMATION_WATCH( debugHUDCorner, "DebugHUDSubsystem.Corner", "UICorner name of the corner the HUD panel was laid out in",
                          &DebugHUDInternal::readCorner, Simulation );
-    SW_AUTOMATION_WATCH( debugHUDSectionCount, "DebugHUDSubsystem.SectionCount", "Sections the debug HUD screen draws right now", &DebugHUDInternal::readSectionCount, Simulation );
+    SW_AUTOMATION_WATCH( debugHUDSectionCount, "DebugHUDSubsystem.SectionCount", "Sections the debug HUD screen draws right now", &DebugHUDInternal::readHUD<&DebugHUDInternal::readSectionCount>, Simulation );
     SW_AUTOMATION_WATCH( debugHUDSectionShown, "DebugHUDSubsystem.SectionShown", "1 while the debug HUD draws the section named by gv_debugHUDWatchSection",
-                         &DebugHUDInternal::readSectionShown, Simulation );
+                         &DebugHUDInternal::readHUD<&DebugHUDInternal::readSectionShown>, Simulation );
 } // namespace sw
 
 namespace sw
@@ -768,7 +738,7 @@ namespace sw
 
     void DebugHUDSubsystem::setShown( bool bShown )
     {
-        writeSetting( DebugHUDInternal::getShownSettingID(), "gv_debugHUD", bShown ? "true" : "false" );
+        writeSetting( kShownSetting, bShown ? "true" : "false" );
     }
 
     bool DebugHUDSubsystem::isRunStatusShown() const
@@ -808,7 +778,7 @@ namespace sw
             return false;
         const bool   bDefaultShown = ( pRegistration->_flags & DebugHUDSectionFlag::kDefaultOn ) != 0;
         const string stateText     = DebugHUDSectionState::makeStateText( gv_debugHUDSections.get(), pRegistration->_pName, bShown, bDefaultShown );
-        writeSetting( DebugHUDInternal::getSectionsSettingID(), "gv_debugHUDSections", stateText );
+        writeSetting( kSectionsSetting, stateText );
         return true;
     }
 
@@ -830,7 +800,7 @@ namespace sw
 
     void DebugHUDSubsystem::setCorner( UICorner corner )
     {
-        writeSetting( DebugHUDInternal::getCornerSettingID(), "gv_debugHUDCorner", getCornerName( corner ) );
+        writeSetting( kCornerSetting, getCornerName( corner ) );
     }
 
     float32 DebugHUDSubsystem::getOpacity()
@@ -841,7 +811,7 @@ namespace sw
     void DebugHUDSubsystem::setOpacity( float32 opacity )
     {
         const float32 clamped = MathUtil::clamp( opacity, kMinOpacity, kMaxOpacity );
-        writeSetting( DebugHUDInternal::getOpacitySettingID(), "gv_debugHUDOpacity", DebugHUDInternal::makeFloatText( clamped ) );
+        writeSetting( kOpacitySetting, DebugHUDInternal::makeFloatText( clamped ) );
     }
 
     bool DebugHUDSubsystem::openWindow()
@@ -906,7 +876,7 @@ namespace sw
         for ( uint32 index = 0; index < kEnumCount<UICorner>; ++index )
         {
             const bool bDigit = text.size() == 1 && text[0] == static_cast<utf8>( '0' + index );
-            if ( bDigit || StringUtil::equals( text, DebugHUDInternal::kArrCornerName[static_cast<UICorner>( index )] ) )
+            if ( bDigit || StringUtil::equals( text, DebugHUDInternal::kArrCornerName[static_cast<UICorner>( index )], TextCase::IgnoreCase ) )
             {
                 outCorner = static_cast<UICorner>( index );
                 return true;
@@ -921,17 +891,18 @@ namespace sw
         return DebugHUDInternal::kArrCornerName[static_cast<UICorner>( index )];
     }
 
-    void DebugHUDSubsystem::writeSetting( const hashed_string& settingID, const utf8* pVariableName, string_view value )
+    void DebugHUDSubsystem::writeSetting( const SettingTarget& setting, string_view value )
     {
+        const hashed_string settingID( setting._pSettingID );
         if ( _pSettings != nullptr && _pSettings->findSetting( settingID ) != nullptr )
         {
             // 이 설정 하나만 확정한다 — 옵션 메뉴가 보류한 다른 값을 HUD 단축키가 확정하지 않는다. 범위 밖이면 매니저가 보정해서 받는다.
             (void)_pSettings->applyValue( settingID, value );
             return;
         }
-        GlobalVariableInfo* pVariable = engine::getSubsystem<GlobalVariableManager>().findVariable( pVariableName );
+        GlobalVariableInfo* pVariable = engine::getSubsystem<GlobalVariableManager>().findVariable( setting._pVariableName );
         if ( pVariable == nullptr || pVariable->setValueFromString( value ) == false )
-            SW_LOG_WARNING_ID( "DebugHUDSubsystem.DebugHUDCouldNot", "Debug HUD could not write %# = '%#'", pVariableName, value );
+            SW_LOG_WARNING_ID( "DebugHUDSubsystem.DebugHUDCouldNot", "Debug HUD could not write %# = '%#'", setting._pVariableName, value );
     }
 
     void DebugHUDSubsystem::syncScreen( bool bShowScreen )

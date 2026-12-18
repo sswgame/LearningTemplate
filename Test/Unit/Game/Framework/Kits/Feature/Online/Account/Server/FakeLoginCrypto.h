@@ -8,7 +8,6 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestWait.h"
 
@@ -73,8 +72,7 @@ namespace sw::test
         {
             (void)params;
             (void)waitUntil( [this]() { return _bHeld.load( std::memory_order_acquire ) == false; }, kHashWait );
-            const TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
-            if ( pTaskManager == nullptr || pTaskManager->isWorkerThread() == false )
+            if ( TaskSubsystem::isOnPoolWorkerThread() == false )
                 _offWorkerCount.fetch_add( 1, std::memory_order_relaxed );
             _callCount.fetch_add( 1, std::memory_order_relaxed );
             Hasher hasher;

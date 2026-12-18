@@ -10,6 +10,7 @@
 #include "pch.h"
 
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
@@ -32,12 +33,6 @@ namespace sw
     {
         struct AppearanceWatchesInternal
         {
-            /** @brief 감시 값 대상 오브젝트의 외형 컴포넌트입니다. 없으면 @p outValue 에 까닭을 적고 nullptr 입니다. */
-            static const CharacterAppearanceComponent* findWatchTarget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                return query.findTargetComponent<CharacterAppearanceComponent>( "CharacterAppearanceComponent", outValue );
-            }
-
             /** @brief 씬에서 부품을 몸 메시 하나로 합친 외형 수입니다. 합친 캐릭터를 재는 부하 시나리오가 합치기 경로를 탔는지 본다. */
             [[nodiscard]] static bool tryGetMergedCharacters( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
             {
@@ -59,18 +54,19 @@ namespace sw
              */
             [[nodiscard]] static bool tryGetHiddenBy( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
+                const CharacterAppearanceComponent* pAppearance = query.findTargetComponent<CharacterAppearanceComponent>( outValue );
                 if ( pAppearance == nullptr )
                     return false;
-                const size_t dot = query._key.find( '.' );
-                if ( dot == string_view::npos )
+                string_view ownerText;
+                string_view partText;
+                if ( StringUtil::trySplitOnce( query._key, '.', ownerText, partText ) == false )
                 {
                     outValue.setText( "key must be '<owner>.<part>'" );
                     return false;
                 }
                 const ResolvedAppearance& resolved = pAppearance->getResolvedAppearance();
-                const hashed_string       owner( query._key.substr( 0, dot ) );
-                const hashed_string       part( query._key.substr( dot + 1 ) );
+                const hashed_string       owner( ownerText );
+                const hashed_string       part( partText );
                 const hashed_string       rule = resolved.findHidingRule( owner, part );
                 if ( rule.empty() == false )
                     outValue.setText( rule.c_str() );
@@ -113,20 +109,22 @@ namespace sw
              */
             [[nodiscard]] static bool tryGetPartRigOutput( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
+                const CharacterAppearanceComponent* pAppearance = query.findTargetComponent<CharacterAppearanceComponent>( outValue );
                 if ( pAppearance == nullptr )
                     return false;
-                const string_view key         = query._key;
-                const size_t      dot         = key.find( '.' );
-                const size_t      dot2        = dot == string_view::npos ? string_view::npos : key.find( '.', dot + 1 );
-                const bool        bThreeNames = dot != 0 && dot2 != string_view::npos && dot2 != dot + 1 && dot2 + 1 < key.size();
+                string_view partName;
+                string_view rest;
+                string_view nodeName;
+                string_view outputName;
+                const bool  bThreeNames = StringUtil::trySplitOnce( query._key, '.', partName, rest ) && StringUtil::trySplitOnce( rest, '.', nodeName, outputName ) && partName.empty() == false &&
+                                         nodeName.empty() == false && outputName.empty() == false;
                 if ( bThreeNames == false )
                 {
                     outValue.setText( "key must be '<part>.<node>.<output>'" );
                     return false;
                 }
                 const GameObjectManager*     pManager = query._pManager;
-                const GameObject*            pPart    = pManager != nullptr ? pManager->resolveGameObject( pAppearance->findPartObject( hashed_string( key.substr( 0, dot ) ) ) ) : nullptr;
+                const GameObject*            pPart    = pManager != nullptr ? pManager->resolveGameObject( pAppearance->findPartObject( hashed_string( partName ) ) ) : nullptr;
                 const PoseModifierComponent* pRig     = pPart != nullptr ? pPart->getComponent<PoseModifierComponent>() : nullptr;
                 if ( pRig == nullptr )
                 {
@@ -134,7 +132,7 @@ namespace sw
                     return false;
                 }
                 float32 value = 0.0f;
-                if ( pRig->getNodeOutputValue( hashed_string( key.substr( dot + 1, dot2 - dot - 1 ) ), hashed_string( key.substr( dot2 + 1 ) ), value ) == false )
+                if ( pRig->getNodeOutputValue( hashed_string( nodeName ), hashed_string( outputName ), value ) == false )
                 {
                     outValue.setText( pRig->isRigReady() ? "that rig node output is missing" : "the part rig is not bound yet" );
                     return false;
@@ -146,7 +144,7 @@ namespace sw
             /** @brief 소켓(@p query 의 key — `<소켓>.<x|y|z>`, 예: `Helmet.y` · `MainHand.Muzzle.x`)의 월드 자리에서 캐릭터 자리를 뺀 성분입니다(지난 프레임 포즈). 체형이 본을 옮기면 따라 바뀐다. */
             [[nodiscard]] static bool tryGetSocketOffset( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
+                const CharacterAppearanceComponent* pAppearance = query.findTargetComponent<CharacterAppearanceComponent>( outValue );
                 string_view                         name;
                 uint32                              axis = 0;
                 if ( pAppearance == nullptr )
@@ -168,7 +166,7 @@ namespace sw
             /** @brief 칸(@p query 의 key — `<칸>.<x|y|z>`, 예: `MainHand.x`)에 소켓으로 붙인 첫 부품 오브젝트의 월드 자리에서 캐릭터 자리를 뺀 성분입니다. 부품이 소켓을 따라왔는지 본다. */
             [[nodiscard]] static bool tryGetSlotPartOffset( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
+                const CharacterAppearanceComponent* pAppearance = query.findTargetComponent<CharacterAppearanceComponent>( outValue );
                 string_view                         slot;
                 uint32                              axis = 0;
                 if ( pAppearance == nullptr )
@@ -195,7 +193,7 @@ namespace sw
              */
             [[nodiscard]] static bool tryGetValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
+                const CharacterAppearanceComponent* pAppearance = query.findTargetComponent<CharacterAppearanceComponent>( outValue );
                 if ( pAppearance == nullptr )
                     return false;
                 const AppearanceDatabase* pDatabase = pAppearance->findDatabase();
@@ -253,21 +251,22 @@ namespace sw
              */
             [[nodiscard]] static bool tryGetPartMaterial( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
+                const CharacterAppearanceComponent* pAppearance = query.findTargetComponent<CharacterAppearanceComponent>( outValue );
                 if ( pAppearance == nullptr )
                     return false;
-                const size_t dot = query._key.find( '.' );
-                if ( dot == string_view::npos )
+                string_view slot;
+                string_view parameter;
+                if ( StringUtil::trySplitOnce( query._key, '.', slot, parameter ) == false )
                 {
                     outValue.setText( "key must be '<slot>.<material parameter>'" );
                     return false;
                 }
-                const GameObjectHandle  handle    = pAppearance->findSlotPartObject( hashed_string( query._key.substr( 0, dot ) ) );
+                const GameObjectHandle  handle    = pAppearance->findSlotPartObject( hashed_string( slot ) );
                 const GameObject*       pPart     = query._pManager != nullptr ? query._pManager->resolveGameObject( handle ) : nullptr;
                 const MeshComponent*    pMesh     = pPart != nullptr ? pPart->getComponent<MeshComponent>() : nullptr;
                 const MaterialInstance* pInstance = pMesh != nullptr ? pMesh->getMaterialInstance().get() : nullptr;
                 string                  text;
-                if ( pInstance == nullptr || pInstance->getParameter( hashed_string( query._key.substr( dot + 1 ) ), text ) == false )
+                if ( pInstance == nullptr || pInstance->getParameter( hashed_string( parameter ), text ) == false )
                 {
                     outValue.setText( "the slot has no part with a material instance holding that parameter" );
                     return false;

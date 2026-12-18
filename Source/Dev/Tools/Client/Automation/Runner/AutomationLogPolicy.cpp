@@ -43,7 +43,7 @@ namespace sw
         _listAllowedID.clear();
     }
 
-    bool AutomationLogPolicy::isExemptMessage( string_view message )
+    bool AutomationLogPolicy::isRunnerMessage( string_view message )
     {
         return StringUtil::startsWith( message, kRunnerPrefix );
     }

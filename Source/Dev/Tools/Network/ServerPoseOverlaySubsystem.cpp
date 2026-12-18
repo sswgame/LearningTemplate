@@ -25,9 +25,6 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include <algorithm>
-#include <cmath>
-
 namespace sw
 {
     /** @brief `-gv_serverPoseOverlayPort=N`: 클라이언트가 서버의 디버그 채널(루프백 포트 N)에서 포즈를 읽어 권위 고스트를 겹칩니다(0=끄기). Shipping 에는 없습니다. */
@@ -46,10 +43,10 @@ namespace sw
             static constexpr float32  kVisibleAngleDegrees     = 0.5f; ///< 이보다 덜 돌아갔으면 어긋남으로 치지 않는다
 
             /**
-             * @brief @p rest 의 끝에서 `<keyword> v0 v1 …`(숫자 @p count 개) 묶음을 떼어 @p pOutValue 에 씁니다. 묶음이 없으면 false 이고 @p rest 는 그대로입니다.
+             * @brief @p rest 의 끝에서 숫자 @p count 개를 떼어 @p pOutValue 에 앞에서부터 씁니다. 모자라거나 숫자가 아니면 false 이고 @p rest 는 그대로입니다.
              * @details 이름이 공백을 품을 수 있으므로 앞에서가 아니라 뒤에서부터 센다.
              */
-            static bool peelSection( string_view& rest, string_view keyword, float32* pOutValue, int32 count )
+            static bool peelFloats( string_view& rest, float32* pOutValue, int32 count )
             {
                 string_view job = rest;
                 for ( int32 index = count - 1; index >= 0; --index )
@@ -59,6 +56,16 @@ namespace sw
                         return false;
                     job = job.substr( 0, space );
                 }
+                rest = job;
+                return true;
+            }
+
+            /** @brief @p rest 의 끝에서 `<keyword> v0 v1 …`(숫자 @p count 개) 묶음을 떼어 @p pOutValue 에 씁니다. 묶음이 없으면 false 이고 @p rest 는 그대로입니다. */
+            static bool peelSection( string_view& rest, string_view keyword, float32* pOutValue, int32 count )
+            {
+                string_view job = rest;
+                if ( peelFloats( job, pOutValue, count ) == false )
+                    return false;
                 const size_t keywordSpace = job.rfind( ' ' );
                 if ( keywordSpace == string_view::npos || job.substr( keywordSpace + 1 ) != keyword )
                     return false;
@@ -68,7 +75,7 @@ namespace sw
 
             static float32 computeAngleDegrees( const float4& left, const float4& right )
             {
-                const float32 dot     = std::fabs( left._x * right._x + left._y * right._y + left._z * right._z + left._w * right._w );
+                const float32 dot     = MathUtil::abs( left._x * right._x + left._y * right._y + left._z * right._z + left._w * right._w );
                 const float32 cosHalf = dot > 1.0f ? 1.0f : dot;
                 return 2.0f * MathUtil::acos( cosHalf ) * MathUtil::kRadianToDegree;
             }
@@ -172,17 +179,12 @@ namespace sw
             }
             if ( pose._bHasRotation )
                 pose._rotation = float4{ arrRotation[0], arrRotation[1], arrRotation[2], arrRotation[3] };
-            bool     bOk         = true;
-            float32* arrValue[3] = { &pose._position._value._z, &pose._position._value._y, &pose._position._value._x };
-            for ( float32* pValue : arrValue )
-            {
-                const size_t space = rest.rfind( ' ' );
-                bOk                = bOk && space != string_view::npos && StringUtil::parseFloat( rest.substr( space + 1 ), *pValue );
-                if ( bOk )
-                    rest = rest.substr( 0, space );
-            }
-            if ( bOk == false || rest.empty() )
+            float32 arrPosition[3]{};
+            if ( ServerPoseOverlaySubsystemInternal::peelFloats( rest, arrPosition, 3 ) == false || rest.empty() )
                 continue;
+            pose._position = AbsolutePosition{
+                float3{ arrPosition[0], arrPosition[1], arrPosition[2] }
+            };
             pose._name = string( rest );
             outListPose.push_back( pose );
         }

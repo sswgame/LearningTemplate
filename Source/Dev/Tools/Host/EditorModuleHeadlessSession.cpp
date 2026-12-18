@@ -29,17 +29,6 @@
 
 namespace sw
 {
-    EditorModuleHeadlessSession::EditorModuleHeadlessSession()
-        : _listExtension{}
-        , _editorModule{}
-        , _api{}
-        , _loadCount{ 0 }
-        , _entryCallCount{ 0 }
-        , _bLoadAttempted{ SW_FALSE }
-        , _reserved{ 0 }
-    {
-    }
-
     EditorModuleHeadlessSession::~EditorModuleHeadlessSession()
     {
         // 확장은 에디터 모듈에 의존한다 — 올린 순서의 거꾸로 내린다.
@@ -49,7 +38,7 @@ namespace sw
         }
         if ( _editorModule.isValid() )
         {
-            SW_LOG_INFO_ID( "EditorModuleCommandlets.SessionUnloaded", "Editor module loaded %# time(s) for %# commandlet(s)", _loadCount, _entryCallCount );
+            SW_LOG_INFO_ID( "EditorModuleCommandlets.SessionUnloaded", "Editor module loaded once for %# commandlet(s)", _entryCallCount );
             _editorModule.unload();
         }
     }
@@ -66,7 +55,6 @@ namespace sw
                                  DynamicLibrary::findModuleLibraryPath( sw::config::kTargetEditorModule ).c_str() );
                 return nullptr;
             }
-            ++_loadCount;
             // 인스턴스 경로와 같은 표를 받는다 — ABI 대조와 표 받기가 한 절차다(`ModuleInstanceUtil::exportAPIFromLibrary`).
             if ( ModuleInstanceUtil::exportAPIFromLibrary<EditorAPI, PFN_ExportEditorAPI>( _editorModule.getView(), kEditorModuleSymbols, _api ) == false )
             {
@@ -86,15 +74,14 @@ namespace sw
         ModuleResolution resolution;
         if ( ModuleCatalogLoader::loadAndResolve( ModuleCatalog::getBuildTargetMask(), catalog, resolution ) == false )
             return false;
-        for ( const string& moduleName : resolution._listLoadOrder )
+        vector<const ModuleManifest*> listExtension;
+        resolution.collectLoadOrderOfKind( catalog, ModuleKind::EditorExtension, listExtension );
+        for ( const ModuleManifest* const pManifest : listExtension )
         {
-            const ModuleManifest* const pManifest = catalog.findManifest( moduleName );
-            if ( pManifest == nullptr || pManifest->_kind != ModuleKind::EditorExtension )
-                continue;
-            ModuleLibrary extension = ModuleLibrary::load( moduleName );
+            ModuleLibrary extension = ModuleLibrary::load( pManifest->_name );
             if ( extension.isValid() == false )
             {
-                SW_LOG_ERROR_ID( "EditorModuleCommandlets.CannotLoadExtension", "Editor extension module %# could not be loaded", moduleName );
+                SW_LOG_ERROR_ID( "EditorModuleCommandlets.CannotLoadExtension", "Editor extension module %# could not be loaded", pManifest->_name );
                 return false;
             }
             _listExtension.push_back( std::move( extension ) );
@@ -194,17 +181,6 @@ namespace sw
 namespace sw
 {
     // 정적 모듈 구성 — 에디터 모듈이 없다. 작업 표가 세션을 쥐지만 작업은 모듈을 찾기 전에 실패로 답한다(`build::kStaticModules`).
-    EditorModuleHeadlessSession::EditorModuleHeadlessSession()
-        : _listExtension{}
-        , _editorModule{}
-        , _api{}
-        , _loadCount{ 0 }
-        , _entryCallCount{ 0 }
-        , _bLoadAttempted{ SW_FALSE }
-        , _reserved{ 0 }
-    {
-    }
-
     EditorModuleHeadlessSession::~EditorModuleHeadlessSession() = default;
 
     const EditorAPI* EditorModuleHeadlessSession::acquireEditorAPI( const utf8* /*pPurpose*/ )
@@ -221,6 +197,16 @@ namespace sw
 
 namespace sw
 {
+    EditorModuleHeadlessSession::EditorModuleHeadlessSession()
+        : _listExtension{}
+        , _editorModule{}
+        , _api{}
+        , _entryCallCount{ 0 }
+        , _bLoadAttempted{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
     namespace
     {
         /** @brief 작업 표의 본문입니다. */

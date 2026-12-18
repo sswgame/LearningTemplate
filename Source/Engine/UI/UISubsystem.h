@@ -184,8 +184,14 @@ namespace sw
         uint32 getMenuStackDepth() const;
         /** @brief 스택의 화면들입니다(그리기 순서 — 레이어, 쌓인 순서. 입력은 역순). 화면 스택 위의 서비스가 읽기만 합니다(접근성 트리 뽑기). */
         const vector<unique_ptr<UIScreen>>& getScreens() const;
-        /** @brief 맨 위부터 내려가며 닫는 중이 아닌 첫 @p type(파생 포함) 화면입니다. 없으면 nullptr 입니다. 감시 값이 "열린 그 화면" 을 찾는다(`castTo` 로 받는다). */
+        /** @brief 맨 위부터 내려가며 닫는 중이 아닌 첫 @p type(파생 포함) 화면입니다. 없으면 nullptr 입니다. 감시 값이 "열린 그 화면" 을 찾는다. */
         const UIScreen* findTopOpenScreen( const TypeInfo& type ) const;
+        /** @brief `findTopOpenScreen( *TScreen::StaticType() )` 을 @p TScreen 으로 받은 것입니다. 부르는 곳이 형식 정보 · 형 변환을 따로 적지 않는다. */
+        template <typename TScreen>
+        const TScreen* findTopOpenScreen() const
+        {
+            return static_cast<const TScreen*>( findTopOpenScreen( *TScreen::StaticType() ) ); // 찾기가 형식(파생 포함)으로 걸렀다
+        }
 
         // --- 문서 ---------------------------------------------------------------
         /**

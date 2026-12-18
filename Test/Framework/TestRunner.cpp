@@ -1233,7 +1233,7 @@ namespace sw::test
                     state._bActive           = SW_TRUE;
                 }
                 LogOnce::clearClaims(); // 한 번만 알리는 로그(`LogOnce`)도 케이스마다 처음이다 — 앞 케이스 · 앞 회차가 알렸다고 기대 로그가 사라지지 않게
-                formatTruncated( arrBuffer, constant::buffer::kMax1024, "[ RUN      ] %#", pCase->_pName );
+                formatTruncated( arrBuffer, constant::buffer::kMax1024, "%#%#", test::kCaseRunLinePrefix, pCase->_pName );
                 Internal::writeLine( arrBuffer );
                 if ( params._pCrashHandler != nullptr )
                     params._pCrashHandler->setContextValue( sw::CrashContextKey::TestCase, pCase->_pName ); // 크래시 보고에 어느 케이스였는지 남는다
@@ -1342,9 +1342,9 @@ namespace sw::test
                 runWatchdog._failedCount.store( failedCount, std::memory_order_relaxed );
                 runWatchdog._skippedCount.store( skippedCount, std::memory_order_relaxed );
                 if ( bSkipped )
-                    formatTruncated( arrBuffer, constant::buffer::kMax1024, "[  SKIPPED ] %# (%# ms) - %#", pCase->_pName, caseMilliseconds, skipReason.c_str() );
+                    formatTruncated( arrBuffer, constant::buffer::kMax1024, "%#%# (%# ms) - %#", test::kCaseSkippedLinePrefix, pCase->_pName, caseMilliseconds, skipReason.c_str() );
                 else
-                    formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# %# (%# ms)", bPassed ? "[       OK ]" : "[  FAILED  ]", pCase->_pName, caseMilliseconds );
+                    formatTruncated( arrBuffer, constant::buffer::kMax1024, "%#%# (%# ms)", bPassed ? test::kCasePassedLinePrefix : test::kCaseFailedLinePrefix, pCase->_pName, caseMilliseconds );
                 Internal::writeLine( arrBuffer );
 
                 listCaseRecord.push_back( CaseRecord{ pCase, std::move( listFailure ), bSkipped ? std::move( skipReason ) : string{}, caseMilliseconds, roundIndex, failureKind,

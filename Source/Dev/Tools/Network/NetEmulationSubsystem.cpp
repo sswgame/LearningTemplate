@@ -56,6 +56,37 @@ namespace sw
                 return *conditions;
             }
 
+            /** @brief 프리셋 표(`EngineDefaultAssets::_netEmulationPresets`)에서 @p name 의 조건을 읽습니다. 표를 못 읽거나 없는 이름이면 그 까닭(명령 답 · 로그 문장)입니다. */
+            [[nodiscard]] static expected<NetEmulationConditions> loadPreset( const string& name )
+            {
+                NetEmulationPresetTable                   presetTable;
+                const DataPath&                           presetPath = engine::getSubsystem<EngineDefaultAssets>()._netEmulationPresets;
+                StringBuilder<constant::buffer::kMax1024> reason;
+                if ( presetTable.loadFromAsset( AssetID{ presetPath.get() } ) == false )
+                {
+                    reason.appendFormat( "net emulation presets could not be read (%#)", presetPath.get() );
+                    return unexpected( Error{ ErrorKind::NotFound, string( reason.view() ) } );
+                }
+                NetEmulationConditions conditions;
+                if ( presetTable.tryGetConditions( name, conditions ) == false )
+                {
+                    reason.appendFormat( "unknown preset '%#' (%#)", name, presetTable.makePresetNames() );
+                    return unexpected( Error{ ErrorKind::NotFound, string( reason.view() ) } );
+                }
+                return conditions;
+            }
+
+            /** @brief 세션 샤드마다 이 서브시스템이 건 흉내에 @p function 을 부릅니다. 흉내를 건 뒤에 다시 연 세션의 샤드는 감싸지 않아 건너뛴다. */
+            template <typename TFunction>
+            static void forEachShardEmulation( const NetEmulationSubsystem& tool, NetSessionSubsystem& session, TFunction&& function )
+            {
+                for ( int32 shardIndex = 0; shardIndex < session.getShardCount(); ++shardIndex )
+                {
+                    if ( NetEmulationTransport* const pEmulation = tool.find( session, shardIndex ) )
+                        function( *pEmulation );
+                }
+            }
+
             /** @brief 보내는 쪽 · 받는 쪽 조건을 한 줄로 씁니다(`net.emulation` 의 답). */
             static string describeEmulation( const NetEmulationTransport& emulation )
             {
@@ -106,12 +137,8 @@ namespace sw
                     const bool bInvalidSpikeArguments = listArgument.size() != 2 || DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], 0.0f, MathUtil::kMaxFloat, seconds ) == false;
                     if ( bInvalidSpikeArguments )
                         return DevCommandFailure::invalidArguments();
-                    for ( int32 shardIndex = 0; shardIndex < pSession->getShardCount(); ++shardIndex )
-                    {
-                        NetEmulationTransport* const pShardEmulation = pTool->find( *pSession, shardIndex );
-                        if ( pShardEmulation != nullptr ) // 흉내를 건 뒤에 다시 연 세션의 샤드는 감싸지 않았다
-                            pShardEmulation->startOutage( Duration::fromSeconds( static_cast<float64>( seconds ) ) );
-                    }
+                    forEachShardEmulation( *pTool, *pSession, [seconds]( NetEmulationTransport& shardEmulation )
+                    { shardEmulation.startOutage( Duration::fromSeconds( static_cast<float64>( seconds ) ) ); } );
                     StringBuilder<constant::buffer::kMax128> reply;
                     reply.appendFormat( "net emulation spike %# s", listArgument[1] );
                     return DevCommandReply::ok( string( reply.view() ) );
@@ -125,20 +152,10 @@ namespace sw
                 const bool             bPreset = listArgument.size() > 1 && listArgument[1].find( '=' ) == string::npos;
                 if ( bPreset )
                 {
-                    NetEmulationPresetTable presetTable;
-                    const DataPath&         presetPath = engine::getSubsystem<EngineDefaultAssets>()._netEmulationPresets;
-                    if ( presetTable.loadFromAsset( AssetID{ presetPath.get() } ) == false )
-                    {
-                        StringBuilder<constant::buffer::kMax1024> reply;
-                        reply.appendFormat( "net emulation presets could not be read (%#)", presetPath.get() );
-                        return DevCommandFailure::make( reply.view() );
-                    }
-                    if ( presetTable.tryGetConditions( listArgument[1], preset ) == false )
-                    {
-                        StringBuilder<constant::buffer::kMax512> reply;
-                        reply.appendFormat( "unknown preset '%#' (%#)", listArgument[1], presetTable.makePresetNames() );
-                        return DevCommandFailure::make( reply.view() );
-                    }
+                    const expected<NetEmulationConditions> loaded = loadPreset( listArgument[1] );
+                    if ( loaded.has_value() == false )
+                        return DevCommandFailure::make( loaded.error() );
+                    preset        = *loaded;
                     overrideStart = 2;
                 }
                 StringBuilder<constant::buffer::kMax256> overrideText;
@@ -156,16 +173,13 @@ namespace sw
                     replyBuilder.appendFormat( "net.emulation: %#", error );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
-                for ( int32 shardIndex = 0; shardIndex < pSession->getShardCount(); ++shardIndex )
+                forEachShardEmulation( *pTool, *pSession, [&]( NetEmulationTransport& shardEmulation )
                 {
-                    NetEmulationTransport* pShardEmulation = pTool->find( *pSession, shardIndex );
-                    if ( pShardEmulation == nullptr ) // 흉내를 건 뒤에 다시 연 세션의 샤드는 감싸지 않았다
-                        continue;
                     if ( bUp )
-                        pShardEmulation->setDefaultConditions( *upConditions );
+                        shardEmulation.setDefaultConditions( *upConditions );
                     if ( bDown )
-                        pShardEmulation->setIncomingConditions( *downConditions );
-                }
+                        shardEmulation.setIncomingConditions( *downConditions );
+                } );
                 return DevCommandReply::ok( describeEmulation( *pEmulation ) );
             }
         };
@@ -200,14 +214,19 @@ namespace sw
     {
         if ( shardIndex < 0 )
             return nullptr;
-        NetEmulationConditions conditions = NetEmulationSubsystemInternal::makeConditionsFromGlobalVariables();
-        if ( gv_netEmulationPreset.get().empty() == false )
+        // 프리셋이 있으면 낱값을 읽지 않는다(낱값이 틀려도 프리셋 실행에 오류를 남기지 않는다).
+        NetEmulationConditions conditions;
+        if ( gv_netEmulationPreset.get().empty() )
         {
-            NetEmulationPresetTable presetTable;
-            conditions = NetEmulationConditions{};
-            if ( presetTable.loadFromAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._netEmulationPresets.get() } ) &&
-                 presetTable.tryGetConditions( gv_netEmulationPreset.get(), conditions ) == false )
-                SW_LOG_ERROR_ID( "NetEmulationSubsystem.GvNetEmulationPresetNotPreset", "gv_netEmulationPreset '%#' is not a preset (%#) - no emulation", gv_netEmulationPreset.get().c_str(), presetTable.makePresetNames().c_str() );
+            conditions = NetEmulationSubsystemInternal::makeConditionsFromGlobalVariables();
+        }
+        else
+        {
+            const expected<NetEmulationConditions> loaded = NetEmulationSubsystemInternal::loadPreset( gv_netEmulationPreset.get() );
+            if ( loaded.has_value() )
+                conditions = *loaded;
+            else
+                SW_LOG_ERROR_ID( "NetEmulationSubsystem.GvNetEmulationPresetNotPreset", "gv_netEmulationPreset: %# - no emulation", loaded.error() );
         }
         unique_ptr<NetEmulationTransport> emulation = make_unique<NetEmulationTransport>( &inner );
         emulation->setDefaultConditions( conditions );
@@ -232,15 +251,12 @@ namespace sw
     NetEmulationReport NetEmulationSubsystem::makeReport( NetSessionSubsystem& session ) const
     {
         NetEmulationReport report = session.makeConnectionReport();
-        for ( int32 shardIndex = 0; shardIndex < session.getShardCount(); ++shardIndex )
+        NetEmulationSubsystemInternal::forEachShardEmulation( *this, session, [&report]( const NetEmulationTransport& emulation )
         {
-            const NetEmulationTransport* const pEmulation = find( session, shardIndex );
-            if ( pEmulation == nullptr )
-                continue;
-            const NetEmulationStats stats = pEmulation->getStats();
+            const NetEmulationStats stats = emulation.getStats();
             report._sentPacketCount += stats._sentCount;
             report._droppedPacketCount += stats._droppedCount + stats._incomingDroppedCount;
-        }
+        } );
         return report;
     }
 

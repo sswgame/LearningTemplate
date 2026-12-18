@@ -28,8 +28,7 @@ namespace sw
     {
         if ( _pCommandLine != nullptr )
         {
-            string reporterFolder;
-            _bCrashReporterProcess = _pCommandLine->getCommandLine().getArgument( CommandLineArgument::CRASH_REPORTER, reporterFolder ) && reporterFolder.empty() == false;
+            _bCrashReporterProcess = _pCommandLine->getCommandLine().isTextGiven( CommandLineArgument::CRASH_REPORTER );
             if ( _bCrashReporterProcess )
                 return SubsystemInitResult::Succeeded;
         }
@@ -38,8 +37,8 @@ namespace sw
         // 그 파일을 찾도록 문맥에 적는다(기본 로그는 세션 접미사로 찾는다 — `CrashContextKey::LogFile`).
         _handler.setReportFolder( Logger::getGlobalBackend()->getLogFolderPath() );
         string     fixedLogFile;
-        const bool bLogFileGiven = _pCommandLine != nullptr && _pCommandLine->getCommandLine().getArgument( CommandLineArgument::LOG_FILE, fixedLogFile );
-        if ( bLogFileGiven && fixedLogFile.empty() == false )
+        const bool bLogFileGiven = _pCommandLine != nullptr && _pCommandLine->getCommandLine().readText( CommandLineArgument::LOG_FILE, fixedLogFile );
+        if ( bLogFileGiven )
             _handler.setContextValue( CrashContextKey::LogFile, fixedLogFile );
         _handler.install();
 

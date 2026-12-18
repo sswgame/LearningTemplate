@@ -109,18 +109,17 @@ SW_TEST_CASE( PackSceneChunkPlanTest, UncoveredAssetsAreReported )
     {
         mapPlaced.emplace( assetID, string{} );
     }
-    const unordered_set<string>  setStartup{ string{} };
-    const vector<PackSceneEntry> listSceneChunks = PackSceneChunkPlan::makeSceneChunks( listScene, mapPlaced, setStartup );
+    const vector<PackSceneEntry> listSceneChunks = PackSceneChunkPlan::makeSceneChunks( listScene, mapPlaced );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listSceneChunks.size() );
     SW_EXPECT_EQUAL( string( Util::kSceneA ), listSceneChunks[0]._sceneID );
     SW_EXPECT_TRUE( listSceneChunks[0]._listChunk == ( vector<string>{ "scene_hub_alpha", "shared" } ) );
-    SW_EXPECT_TRUE( PackSceneChunkPlan::findUncovered( listScene, mapPlaced, setStartup, listSceneChunks ).empty() );
+    SW_EXPECT_TRUE( PackSceneChunkPlan::findUncovered( listScene, mapPlaced, listSceneChunks ).empty() );
 
     // 알파만 쓰는 텍스처가 베타의 청크에 놓였다(잘못 놓음) · 공유 메시가 팩에서 빠졌다.
     unordered_map<string, string> mapWrong         = mapPlaced;
     mapWrong["game/testbed/textures/alpha.dds"] = "scene_hub_beta";
     mapWrong.erase( "common/meshes/rock.mesh" );
-    const vector<PackChunkIssue> listIssue = PackSceneChunkPlan::findUncovered( listScene, mapWrong, setStartup, listSceneChunks );
+    const vector<PackChunkIssue> listIssue = PackSceneChunkPlan::findUncovered( listScene, mapWrong, listSceneChunks );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listIssue.size() ); // 알파의 텍스처, 두 씬의 메시
     SW_EXPECT_EQUAL( string( Util::kSceneA ), listIssue[0]._sceneID );
     SW_EXPECT_EQUAL( string( "common/meshes/rock.mesh" ), listIssue[0]._assetID );

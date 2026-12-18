@@ -1,7 +1,6 @@
 /**
  * @file ProfilerTraceExport.h
  * @brief `ProfilerTimeline` 의 사건을 Chrome Trace Event 형식(JSON)으로 바꾸고 저장합니다. `chrome://tracing` 과 Perfetto UI 가 읽습니다.
- * @note Shipping 에서는 통째로 빠집니다(`SW_SHIPPING` — 헤더는 비고 소스도 컴파일되지 않는다).
  * @details 변환은 저장하는 순간에만 합니다 — 링 버퍼를 복사해 문자열로 바꾸므로 프레임당 비용이 없습니다.
  *          구간은 완전 이벤트(`X`, 시작 · 길이 마이크로초), 스레드 · 프로세스 이름은 메타 이벤트(`M`), 프레임 경계는 인스턴트 이벤트(`i`)입니다.
  *          파일 머리말(`otherData`)에 저장 시점의 벽시계와 단조 시계 쌍 · 호스트 이름을 남겨, 프로세스마다 저장한 파일을 `mergeTraceJSON` 이
@@ -19,8 +18,6 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Foundation/Network/Connection/NetFlowLog.h"
-
-#if !defined( SW_SHIPPING )
 
 namespace sw
 {
@@ -100,6 +97,12 @@ namespace sw
     public:
         /** @brief 기본 파일 확장자입니다. */
         static constexpr const utf8* kFileExtension = ".trace.json";
+
+        /**
+         * @brief 트레이스 머리말에 적는 이 프로세스의 이름입니다(전용 서버 `Server`, 그 밖 `App`).
+         * @details 합치기(`mergeTraceJSON`)가 이 이름을 줄 묶음 이름으로 쓴다. 저장 길마다 이름을 따로 적으면 서버 · 클라이언트 파일이 같은 이름으로 보여, 모든 저장 길이 이 함수를 쓰고 에디터 패널만 `Editor` 로 덮는다.
+         */
+        [[nodiscard]] static const utf8* getProcessName();
 
         /**
          * @brief 모은 스레드 사건을 Trace Event JSON 문자열로 바꿉니다(순수 함수).
@@ -209,5 +212,3 @@ namespace sw
         [[nodiscard]] static CommandWord parseCommandWord( string_view word, bool& outRecordingOn );
     };
 } // namespace sw
-
-#endif // !SW_SHIPPING

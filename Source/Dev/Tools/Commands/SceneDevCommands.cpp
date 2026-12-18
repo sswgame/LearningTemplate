@@ -7,7 +7,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -33,48 +32,9 @@ namespace sw
 {
     namespace
     {
-        /** @brief 활성 씬의 개발 명령(순간이동 · 데이터 레이어 · 하위 레벨 · 원점 · 스트리밍 셀 · 로드 큐 · 누수 곡선 · 시간 배율)입니다. */
+        /** @brief 활성 씬의 개발 명령(데이터 레이어 · 하위 레벨 · 원점 · 스트리밍 셀 · 로드 큐 · 누수 곡선 · 시간 배율)입니다. 오브젝트 옮기기는 `SceneInspectDevCommands.cpp` 다. */
         struct SceneCommandsInternal
         {
-            /** @brief `<object> <x> <y> <z>` 인자를 활성 씬 오브젝트의 루트 트랜스폼과 위치로 풉니다. 못 풀면 까닭을 담은 실패입니다. */
-            static expected<SceneComponent*, DevCommandFailure> resolveMoveTarget( const vector<string>& listArgument, float3& outPosition )
-            {
-                const bool bInvalidMoveArguments = StringUtil::parseFloat( listArgument[1], outPosition._x ) == false || StringUtil::parseFloat( listArgument[2], outPosition._y ) == false ||
-                                                   StringUtil::parseFloat( listArgument[3], outPosition._z ) == false;
-                if ( bInvalidMoveArguments )
-                    return DevCommandFailure::invalidArguments();
-                const expected<SceneComponent*> rootNode = AutomationTarget::findComponentInActiveScene<SceneComponent>( listArgument[0] );
-                if ( rootNode.has_value() == false )
-                    return DevCommandFailure::make( toString( rootNode.error() ) );
-                return *rootNode;
-            }
-
-            static DevCommandResult runTeleport( const vector<string>& listArgument )
-            {
-                float3                                             position{};
-                const expected<SceneComponent*, DevCommandFailure> rootNode = resolveMoveTarget( listArgument, position );
-                if ( rootNode.has_value() == false )
-                    return unexpected<DevCommandFailure>( rootNode.error() );
-                ( *rootNode )->teleportTo( position );
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "teleported %#", listArgument[0] );
-                return DevCommandReply::ok( string( reply.view() ) );
-            }
-
-            /** @brief `move <object> <x> <y> <z>` — 순간이동이 아니라 이어진 움직임으로 옮깁니다. 화면 속도 · 물리의 이동 경로 기록이 남는다(시나리오가 이어진 카메라 움직임을 만든다). */
-            static DevCommandResult runMove( const vector<string>& listArgument )
-            {
-                float3                                             position{};
-                const expected<SceneComponent*, DevCommandFailure> rootNode = resolveMoveTarget( listArgument, position );
-                if ( rootNode.has_value() == false )
-                    return unexpected<DevCommandFailure>( rootNode.error() );
-                ( *rootNode )->setWorldPosition( position );
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "moved %#", listArgument[0] );
-                return DevCommandReply::ok( string( reply.view() ) );
-            }
-
-            /** @brief `scene.layer <name> <on|off>` — 활성 씬의 데이터 레이어를 켜고 끕니다. 인자가 없으면 켜진 레이어를 알립니다. */
             /**
              * @brief `camera.cut` — 활성 게임 카메라에 컷을 표시해 다음 프레임이 시간 누적 기록(TAA · 모션 블러 · 노출)을 버리게 합니다(언리얼 `bCameraCut`).
              *        시나리오가 제자리 변화(레이어 · 변수) 뒤 사진을 같은 누적 출발점에서 찍게 한다 — 그리지 않는 프레임에 기대지 않는다(`<AdvanceSimulation>` 은 마지막 프레임을 그린다).
@@ -89,6 +49,7 @@ namespace sw
                 return DevCommandReply::ok( "camera.cut: the next frame discards temporal history" );
             }
 
+            /** @brief `scene.layer <name> <on|off>` — 활성 씬의 데이터 레이어를 켜고 끕니다. 인자가 없으면 켜진 레이어를 알립니다. */
             static DevCommandResult runDataLayer( const vector<string>& listArgument )
             {
                 Scene* pScene = engine::findActiveScene();
@@ -107,9 +68,8 @@ namespace sw
                     }
                     return DevCommandReply::ok( string( reply.view() ) );
                 }
-                const bool bOn  = listArgument[1] == "on";
-                const bool bOff = listArgument[1] == "off";
-                if ( bOn == false && bOff == false )
+                bool bOn = false;
+                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 1, bOn ) == false )
                     return DevCommandFailure::invalidArguments();
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( layers.setLayerActive( listArgument[0], bOn ) == false )
@@ -117,7 +77,7 @@ namespace sw
                     reply.appendFormat( "the active scene does not declare data layer '%#'", listArgument[0] );
                     return DevCommandFailure::make( reply.view() );
                 }
-                reply.appendFormat( "data layer %# %#", listArgument[0], listArgument[1] );
+                reply.appendFormat( "data layer %# %#", listArgument[0], bOn ? "on" : "off" );
                 return DevCommandReply::ok( string( reply.view() ) );
             }
 
@@ -157,8 +117,8 @@ namespace sw
                 }
                 SceneSubLevelSubsystem::Placement placement{};
                 float32                           yawDegrees{ 0.0f };
-                const bool                        bParsed = listArgument[0] == "add" && ( listArgument.size() == 6 || listArgument.size() == 7 ) && StringUtil::parseFloat( listArgument[3], placement._position._x ) &&
-                                     StringUtil::parseFloat( listArgument[4], placement._position._y ) && StringUtil::parseFloat( listArgument[5], placement._position._z ) &&
+                const bool                        bParsed = listArgument[0] == "add" && ( listArgument.size() == 6 || listArgument.size() == 7 ) &&
+                                     DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 3, placement._position ) &&
                                      ( listArgument.size() == 6 || StringUtil::parseFloat( listArgument[6], yawDegrees ) );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
@@ -203,7 +163,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
-                    return DevCommandFailure::make( toString( found.error() ) );
+                    return DevCommandFailure::make( found.error() );
                 GameObject* const                        pObject = *found;
                 StringBuilder<constant::buffer::kMax256> reply;
                 const optional<TagID>                    tag = TagRegistry::find( listArgument[1] );
@@ -267,7 +227,8 @@ namespace sw
                 if ( listArgument.size() == 1 )
                 {
                     float32 scale = 1.0f;
-                    if ( StringUtil::parseFloat( listArgument[0], scale ) == false )
+                    // 범위 밖 배율은 `set` 이 말없이 자르므로 여기서 사용법으로 거절한다
+                    if ( DevCommandRegistrySubsystem::readFloatArgument( listArgument[0], GameTimeScaleSubsystem::kMinScale, GameTimeScaleSubsystem::kMaxScale, scale ) == false )
                         return DevCommandFailure::invalidArguments();
                     engine::getSubsystem<GameTimeScaleSubsystem>().set( scale );
                 }
@@ -343,8 +304,6 @@ namespace sw
     SW_DEV_COMMAND( SceneLeakCurve, "scene.leakcurve", "scene.leakcurve <scene> [measuredRounds]",
                     "Load a scene again and again (1 warmup + N measured, default 8) and judge whether leftover memory grows (leak detection L3)",
                     &SceneCommandsInternal::runSceneLeakCurve );
-    SW_DEV_COMMAND( Teleport, "teleport", "teleport <object> <x> <y> <z>", "Teleport a named object of the active scene", &SceneCommandsInternal::runTeleport );
-    SW_DEV_COMMAND( Move, "move", "move <object> <x> <y> <z>", "Move a named object of the active scene without teleporting (keeps motion history)", &SceneCommandsInternal::runMove );
     SW_DEV_COMMAND( StreamingCells, "world.cells", "world.cells", "Show loaded streaming cells, or split the active scene into cells as the cooker would",
                     &SceneCommandsInternal::runStreamingCells );
     SW_DEV_COMMAND( StreamingQueue, "world.streamqueue", "world.streamqueue",

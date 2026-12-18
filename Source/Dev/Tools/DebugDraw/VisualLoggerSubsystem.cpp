@@ -30,19 +30,11 @@ namespace sw
             }
         }
 
+        /** @brief 배열 칸 @p key 가 수 @p count 개 그대로이면 읽습니다. 칸 읽기는 `JSONValue::readFloats` 다(길이가 다르면 거절한다 — 손으로 고친 파일). */
         [[nodiscard]] bool readFloats( const JSONValue& parent, string_view key, float32* pOutValue, uint32 count )
         {
             const JSONValue array = parent.get( key );
-            if ( array.isArray() == false || array.size() != count )
-                return false;
-            for ( uint32 index = 0; index < count; ++index )
-            {
-                const auto value = array.at( index ).read<float32>();
-                if ( value.has_value() == false )
-                    return false;
-                pOutValue[index] = *value;
-            }
-            return true;
+            return array.isArray() && array.size() == count && array.readFloats( 0, pOutValue, count );
         }
 
         [[nodiscard]] bool readEntry( const JSONValue& node, VisualLogEntry& outEntry )
@@ -89,21 +81,6 @@ namespace sw
             const bool bCategoryMismatch = category.empty() == false && entry._category != category;
             return bObjectMismatch == false && bCategoryMismatch == false;
         }
-
-        /** @brief 적기 입구 다섯이 같은 칸을 채운다. 도형마다 다른 칸은 @p extent(선 · 화살표는 끝점까지의 차, 상자는 반 크기)와 @p radius 뿐이다. */
-        VisualLogEntry makeEntry( uint64 objectID, const hashed_string& category, VisualLogShape shape, const AbsolutePosition& position, const float3& extent, float32 radius, const float4& color, string_view text )
-        {
-            VisualLogEntry entry;
-            entry._objectID = objectID;
-            entry._category = category;
-            entry._shape    = shape;
-            entry._position = position;
-            entry._extent   = extent;
-            entry._radius   = radius;
-            entry._color    = color;
-            entry._text     = string( text );
-            return entry;
-        }
     } // namespace
 
     /** @brief 기록을 켭니다. 개발 명령 · 도구의 켬 스위치는 전역 변수다 — 자동화 단계가 시작 값으로 되돌린다. */
@@ -113,7 +90,6 @@ namespace sw
         : _mutex{}
         , _listEntry{}
         , _frame{ 0 }
-        , _capacity{ kDefaultCapacity }
     {
     }
 
@@ -136,19 +112,6 @@ namespace sw
     const utf8* VisualLoggerSubsystem::findGameInstanceState() const
     {
         return getEntryCount() == 0 ? nullptr : "visual log entries";
-    }
-
-    bool VisualLoggerSubsystem::setCapacity( uint32 capacity )
-    {
-        if ( capacity == 0 )
-        {
-            SW_LOG_ERROR_ID( "VisualLoggerSubsystem.VisualLoggerCapacityMustLeast", "VisualLoggerSubsystem capacity must be at least 1 entry" );
-            return false;
-        }
-        ScopedLock<mutex> lock{ _mutex };
-        _capacity = capacity;
-        trimLocked();
-        return true;
     }
 
     void VisualLoggerSubsystem::endFrame()
@@ -177,7 +140,7 @@ namespace sw
 
     void VisualLoggerSubsystem::trimLocked()
     {
-        while ( _listEntry.size() > _capacity )
+        while ( _listEntry.size() > kCapacity )
         {
             _listEntry.pop_front();
         }
@@ -198,31 +161,31 @@ namespace sw
     void VisualLoggerSubsystem::logText( uint64 objectID, const hashed_string& category, const AbsolutePosition& position, string_view text, const float4& color )
     {
         if ( isEnabled() )
-            append( makeEntry( objectID, category, VisualLogShape::Text, position, float3{}, 0.0f, color, text ) );
+            append( VisualLogEntry::make( objectID, category, VisualLogShape::Text, position, float3{}, 0.0f, color, text ) );
     }
 
     void VisualLoggerSubsystem::logLine( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note )
     {
         if ( isEnabled() )
-            append( makeEntry( objectID, category, VisualLogShape::Line, from, to._value - from._value, 0.0f, color, note ) );
+            append( VisualLogEntry::make( objectID, category, VisualLogShape::Line, from, to._value - from._value, 0.0f, color, note ) );
     }
 
     void VisualLoggerSubsystem::logSphere( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, float32 radius, const float4& color, string_view note )
     {
         if ( isEnabled() )
-            append( makeEntry( objectID, category, VisualLogShape::Sphere, center, float3{}, radius, color, note ) );
+            append( VisualLogEntry::make( objectID, category, VisualLogShape::Sphere, center, float3{}, radius, color, note ) );
     }
 
     void VisualLoggerSubsystem::logBox( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, const float3& halfExtent, const float4& color, string_view note )
     {
         if ( isEnabled() )
-            append( makeEntry( objectID, category, VisualLogShape::Box, center, halfExtent, 0.0f, color, note ) );
+            append( VisualLogEntry::make( objectID, category, VisualLogShape::Box, center, halfExtent, 0.0f, color, note ) );
     }
 
     void VisualLoggerSubsystem::logArrow( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note )
     {
         if ( isEnabled() )
-            append( makeEntry( objectID, category, VisualLogShape::Arrow, from, to._value - from._value, 0.0f, color, note ) );
+            append( VisualLogEntry::make( objectID, category, VisualLogShape::Arrow, from, to._value - from._value, 0.0f, color, note ) );
     }
 
     void VisualLoggerSubsystem::collect( uint64 firstFrame, uint64 lastFrame, uint64 objectID, const hashed_string& category, vector<VisualLogEntry>& outListEntry ) const

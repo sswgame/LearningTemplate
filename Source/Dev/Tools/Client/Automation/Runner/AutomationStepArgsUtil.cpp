@@ -66,63 +66,85 @@ namespace sw
         return unexpected( Error{ ErrorKind::InvalidArgument, "must be a non-negative integer", name }.appendDetail( "=" ).appendDetail( *pValue ) );
     }
 
-    expected<AutomationStepArgsUtil::NumberComparison> AutomationStepArgsUtil::parseNumberComparison( const AutomationStep& step, float32 nearTolerance )
+    expected<AutomationStepArgsUtil::WatchComparison> AutomationStepArgsUtil::findWatchComparison( const AutomationStep& step )
     {
-        static constexpr pair<const utf8*, NumberRule> kArrRule[] = {
-            { "equals",  NumberRule::Equals},
-            {   "near",    NumberRule::Near},
-            {"atLeast", NumberRule::AtLeast},
-            { "atMost",  NumberRule::AtMost},
-        };
-        NumberComparison comparison;
-        comparison._tolerance = nearTolerance;
-        for ( const pair<const utf8*, NumberRule>& entry : kArrRule )
+        WatchComparison comparison;
+        uint32          count = 0;
+        for ( size_t index = 0; index < SW_COUNT_OF( kArrWatchRuleAttribute ); ++index )
         {
-            const string* pText = step.findAttribute( entry.first );
+            const string* pText = step.findAttribute( kArrWatchRuleAttribute[index] );
             if ( pText == nullptr )
                 continue;
-            comparison._rule = entry.second;
-            comparison._text = *pText;
-            if ( StringUtil::parseDouble( string_view{ *pText }, comparison._expected ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "must be a number", entry.first }.appendDetail( "=" ).appendDetail( *pText ) );
-            const expected<void> read = readFloat( step, "tolerance", comparison._tolerance );
-            if ( read.has_value() == false )
-                return unexpected( read.error() );
-            return comparison;
+            comparison._pOperand = pText;
+            comparison._rule     = static_cast<WatchRule>( index );
+            ++count;
         }
-        return unexpected( Error{ ErrorKind::InvalidArgument, "needs one of equals · near · atLeast · atMost" } );
+        if ( count != 1 )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "needs exactly one of", StringUtil::join( kArrWatchRuleAttribute, " · " ) } );
+        return comparison;
+    }
+
+    bool AutomationStepArgsUtil::isTextComparison( const WatchRule rule )
+    {
+        switch ( rule )
+        {
+            case WatchRule::Is:
+            case WatchRule::IsAsset:
+            case WatchRule::IsOneOf:
+            case WatchRule::SameAs:
+            case WatchRule::DiffersFrom:
+                return true;
+            case WatchRule::Equals:
+            case WatchRule::Near:
+            case WatchRule::AtLeast:
+            case WatchRule::AtMost:
+            case WatchRule::OppositeOf:
+            case WatchRule::IncreaseBy:
+                return false;
+        }
+        return false;
+    }
+
+    expected<AutomationStepArgsUtil::NumberComparison> AutomationStepArgsUtil::parseNumberComparison( const AutomationStep& step, float32 nearTolerance )
+    {
+        static_assert( static_cast<uint8>( WatchRule::AtMost ) == static_cast<uint8>( NumberRule::AtMost ), "the first four WatchRule values are the NumberRule values" );
+        const expected<WatchComparison> found = findWatchComparison( step );
+        if ( found.has_value() == false )
+            return unexpected( found.error() );
+        if ( found->_rule > WatchRule::AtMost )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "needs one of equals · near · atLeast · atMost" } );
+        NumberComparison comparison;
+        comparison._tolerance = nearTolerance;
+        comparison._rule      = static_cast<NumberRule>( found->_rule );
+        comparison._text      = *found->_pOperand;
+        if ( StringUtil::parseDouble( string_view{ comparison._text }, comparison._expected ) == false )
+        {
+            return unexpected( Error{ ErrorKind::InvalidArgument, "must be a number", kArrWatchRuleAttribute[static_cast<size_t>( found->_rule )] }.appendDetail( "=" ).appendDetail(
+                comparison._text ) );
+        }
+        const expected<void> read = readFloat( step, "tolerance", comparison._tolerance );
+        if ( read.has_value() == false )
+            return unexpected( read.error() );
+        return comparison;
     }
 
     bool AutomationStepArgsUtil::matchesNumber( const NumberComparison& comparison, float64 value, string& outRule )
     {
-        const float64                            expected = comparison._expected;
+        static constexpr const utf8*             kArrRulePrefix[] = { "==", "near", ">=", "<=" }; // NumberRule 차례
         StringBuilder<constant::buffer::kMax256> rule;
+        rule.appendFormat( "%# %#", kArrRulePrefix[static_cast<uint32>( comparison._rule )], comparison._text );
+        outRule                = string( rule.view() );
+        const float64 expected = comparison._expected;
         switch ( comparison._rule )
         {
             case NumberRule::Equals:
-            {
-                rule.appendFormat( "== %#", comparison._text );
-                outRule = string( rule.view() );
                 return value == expected;
-            }
             case NumberRule::Near:
-            {
-                rule.appendFormat( "near %#", comparison._text );
-                outRule = string( rule.view() );
                 return MathUtil::abs( value - expected ) <= static_cast<float64>( comparison._tolerance );
-            }
             case NumberRule::AtLeast:
-            {
-                rule.appendFormat( ">= %#", comparison._text );
-                outRule = string( rule.view() );
                 return value >= expected;
-            }
             case NumberRule::AtMost:
-            {
-                rule.appendFormat( "<= %#", comparison._text );
-                outRule = string( rule.view() );
                 return value <= expected;
-            }
         }
         return false;
     }
@@ -132,6 +154,7 @@ namespace sw
         WaitTimeoutArgs args;
         args._bSeconds            = step.findAttribute( "timeout" ) != nullptr;
         args._bWallSeconds        = step.findAttribute( "timeoutWall" ) != nullptr;
+        args._declaredCount       = ( step.findAttribute( "timeoutFrames" ) != nullptr ? 1u : 0u ) + ( args._bSeconds ? 1u : 0u ) + ( args._bWallSeconds ? 1u : 0u );
         const expected<void> read = readUint( step, "timeoutFrames", args._timeoutFrames )
                                         .and_then( [&]()
         { return readDuration( step, "timeout", constant::time::kNanosecondsPerSecond, args._gameTimeout ); } )
@@ -153,13 +176,10 @@ namespace sw
         if ( bPlainName == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "golden must be a plain name (no path, no dot)", params._golden } );
         ExpectImageArgs args;
-        args._golden = params._golden;
-        if ( step.findAttribute( "tolerance" ) != nullptr )
-            args._maxDifferingFraction = static_cast<float64>( params._tolerance );
-        if ( step.findAttribute( "maxMeanDistance" ) != nullptr )
-            args._maxMeanDistance = static_cast<float64>( params._maxMeanDistance );
-        if ( step.findAttribute( "maxRegionPixels" ) != nullptr )
-            args._maxDeepRegionPixels = params._maxRegionPixels;
+        args._golden               = params._golden;
+        args._maxDifferingFraction = params._tolerance;
+        args._maxMeanDistance      = params._maxMeanDistance;
+        args._maxDeepRegionPixels  = params._maxRegionPixels;
         if ( params._region.empty() == false && AutomationImage::tryParseRegion( params._region, args._region ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "region must be x0,y0,x1,y1 in 0..1 with x0<x1 and y0<y1", params._region } );
         return args;
@@ -220,11 +240,6 @@ namespace sw
 
     string AutomationStepArgsUtil::makeValueText( const AutomationWatchValue& value )
     {
-        return value._bText ? value._text : formatNumber( value._number );
-    }
-
-    string AutomationStepArgsUtil::formatNumber( float64 value )
-    {
-        return to_string( value ); // 가장 짧은 표기라 끝의 0 이 없다 — 0 을 지우던 것이 지수의 0 을 먹었다(1.5e-10 → 1.5e-1)
+        return value._bText ? value._text : to_string( value._number ); // 가장 짧은 표기라 끝의 0 이 없고 지수의 0 도 남는다(1.5e-10)
     }
 } // namespace sw

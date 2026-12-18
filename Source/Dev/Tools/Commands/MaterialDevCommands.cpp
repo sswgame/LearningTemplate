@@ -74,8 +74,8 @@ namespace sw
             /** @brief `matswitch <머티리얼> <스위치> <0|1>` — 캐시에 든 머티리얼의 런타임 스위치를 바꿉니다. 시나리오가 런타임 퍼뮤테이션 전환(물체가 사라지지 않는다)을 확인할 때 쓴다. */
             static DevCommandResult runSetStaticSwitch( const vector<string>& listArgument )
             {
-                const bool bBadValue = listArgument[2] != "0" && listArgument[2] != "1";
-                if ( bBadValue )
+                bool bOn = false;
+                if ( StringUtil::tryParseBool( listArgument[2], bOn ) == false )
                     return DevCommandFailure::invalidArguments();
                 MaterialCache* const pCache = MaterialCache::findBound();
                 if ( pCache == nullptr || pCache->isCached( listArgument[0] ) == false )
@@ -85,7 +85,7 @@ namespace sw
                     return DevCommandFailure::make( builder.view() );
                 }
                 Material* const pMaterial = pCache->acquire( listArgument[0] );
-                const bool      bSet      = pMaterial != nullptr && pMaterial->setStaticSwitch( hashed_string( string_view( listArgument[1] ) ), listArgument[2] == "1" );
+                const bool      bSet      = pMaterial != nullptr && pMaterial->setStaticSwitch( hashed_string( string_view( listArgument[1] ) ), bOn );
                 pCache->release( listArgument[0] );
                 StringBuilder<constant::buffer::kMax256> builder;
                 if ( bSet == false )

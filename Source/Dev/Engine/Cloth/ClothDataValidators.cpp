@@ -25,7 +25,8 @@ namespace sw
                 {
                     if ( ClothComponent::kMinIterationCount <= count && count <= ClothComponent::kMaxIterationCount )
                         continue;
-                    context.addError( string( "_listLODIterationCount has a value outside 1..32 - solver iterations must be 1 to 32" ) );
+                    context.addError( "Cloth.LODIterationCountOutOfRange", "_listLODIterationCount has %# - solver iterations must be %# to %#", count, ClothComponent::kMinIterationCount,
+                                      ClothComponent::kMaxIterationCount );
                     return;
                 }
             }

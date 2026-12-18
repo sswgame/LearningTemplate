@@ -120,14 +120,14 @@ namespace sw::editor
             static State& getState() { return getEditorState<State>(); }
 
             /** @brief 활성 씬의 검증 결과 표입니다(표는 월드마다 하나 — `SceneValidationIssuesSubsystem`). 씬이 없으면 nullptr 입니다. */
-            static const ValidationIssueLog* findActiveIssueLog()
+            static const SceneValidationIssuesSubsystem* findActiveIssueLog()
             {
                 const GameObjectManager* pManager = editor::getActiveObjectManager();
-                return pManager != nullptr ? &pManager->getSubsystem<SceneValidationIssuesSubsystem>().getLog() : nullptr;
+                return pManager != nullptr ? &pManager->getSubsystem<SceneValidationIssuesSubsystem>() : nullptr;
             }
 
             /** @brief 표의 결과 번호에 활성 씬 세대를 붙인 열쇠입니다 — 씬이 바뀌면 새 표라 번호가 같아도 다시 모은다. 씬이 없으면 0 입니다. */
-            static uint64 makeRevisionKey( const ValidationIssueLog* pLog )
+            static uint64 makeRevisionKey( const SceneValidationIssuesSubsystem* pLog )
             {
                 if ( pLog == nullptr )
                     return 0;
@@ -136,7 +136,7 @@ namespace sw::editor
             }
 
             /** @brief 활성 씬 표의 결과를 모읍니다. 씬이 없으면 비웁니다. */
-            static void collectActiveIssues( const ValidationIssueLog* pLog, vector<ValidationIssue>& outListIssue )
+            static void collectActiveIssues( const SceneValidationIssuesSubsystem* pLog, vector<ValidationIssue>& outListIssue )
             {
                 outListIssue.clear();
                 if ( pLog != nullptr )
@@ -175,9 +175,9 @@ namespace sw::editor
 
     void MapCheckViewModel::syncRows()
     {
-        const ValidationIssueLog* pLog        = MapCheckViewModelInternal::findActiveIssueLog();
-        const uint64              revisionKey = MapCheckViewModelInternal::makeRevisionKey( pLog );
-        const bool                bChanged    = revisionKey != _builtRevisionKey || _builtSearch != _search;
+        const SceneValidationIssuesSubsystem* pLog        = MapCheckViewModelInternal::findActiveIssueLog();
+        const uint64                          revisionKey = MapCheckViewModelInternal::makeRevisionKey( pLog );
+        const bool                            bChanged    = revisionKey != _builtRevisionKey || _builtSearch != _search;
         if ( bChanged == false && _bRowsDirty == SW_FALSE )
             return;
         vector<ValidationIssue> listIssue;
@@ -286,9 +286,9 @@ namespace sw::editor
 
     MapCheckCounts MapCheckViewModel::updateStatusCounts()
     {
-        MapCheckViewModelInternal::State& state       = MapCheckViewModelInternal::getState();
-        const ValidationIssueLog*         pLog        = MapCheckViewModelInternal::findActiveIssueLog();
-        const uint64                      revisionKey = MapCheckViewModelInternal::makeRevisionKey( pLog );
+        MapCheckViewModelInternal::State&     state       = MapCheckViewModelInternal::getState();
+        const SceneValidationIssuesSubsystem* pLog        = MapCheckViewModelInternal::findActiveIssueLog();
+        const uint64                          revisionKey = MapCheckViewModelInternal::makeRevisionKey( pLog );
         if ( state._bStatusCounted == false || revisionKey != state._statusRevisionKey )
         {
             vector<ValidationIssue> listIssue;
@@ -308,7 +308,7 @@ namespace sw::editor
 
     bool MapCheckViewModel::readActiveIssueCount( uint32& outCount )
     {
-        const ValidationIssueLog* pLog = MapCheckViewModelInternal::findActiveIssueLog();
+        const SceneValidationIssuesSubsystem* pLog = MapCheckViewModelInternal::findActiveIssueLog();
         if ( pLog == nullptr )
             return false;
         outCount = static_cast<uint32>( pLog->getIssueCount() );

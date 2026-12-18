@@ -36,7 +36,6 @@ namespace sw
 
     /**
      * @struct PackSceneChunkPlan
-     * @brief 파일 머리말 참고.
      */
     struct PackSceneChunkPlan
     {
@@ -53,14 +52,14 @@ namespace sw
          */
         [[nodiscard]] static expected<PackSceneChunkPlan> plan( const unordered_set<string>& setStartup, const vector<PackSceneReach>& listScene );
         /**
-         * @brief 실제로 놓인 청크(@p mapAssetChunk — 팩에 담긴 모든 에셋, 기본 청크는 빈 글)로 씬마다 마운트할 청크 목록을 만듭니다(기동 필수 @p setStartupChunk 는 뺀다, 이름순).
+         * @brief 실제로 놓인 청크(@p mapAssetChunk — 팩에 담긴 모든 에셋, 기본 청크는 빈 글)로 씬마다 마운트할 청크 목록을 만듭니다(기동 때 마운트하는 기본 청크는 뺀다, 이름순).
          */
-        static vector<PackSceneEntry> makeSceneChunks( const vector<PackSceneReach>& listScene, const unordered_map<string, string>& mapAssetChunk, const unordered_set<string>& setStartupChunk );
+        static vector<PackSceneEntry> makeSceneChunks( const vector<PackSceneReach>& listScene, const unordered_map<string, string>& mapAssetChunk );
         /**
-         * @brief 씬이 닿는 에셋마다 실제 청크가 기동 필수거나 그 씬의 목록(@p listSceneChunks)에 있는지 봅니다. 빠진 것을 (씬, 에셋) 순으로 돌려줍니다.
+         * @brief 씬이 닿는 에셋마다 실제 청크가 기본 청크(빈 글)거나 그 씬의 목록(@p listSceneChunks)에 있는지 봅니다. 빠진 것을 (씬, 에셋) 순으로 돌려줍니다.
          * @details 팩에 아예 없는 에셋(@p mapAssetChunk 에 없음)도 빠진 것이다 — 씬을 열면 찾지 못한다.
          */
-        static vector<PackChunkIssue> findUncovered( const vector<PackSceneReach>& listScene, const unordered_map<string, string>& mapAssetChunk, const unordered_set<string>& setStartupChunk,
+        static vector<PackChunkIssue> findUncovered( const vector<PackSceneReach>& listScene, const unordered_map<string, string>& mapAssetChunk,
                                                      const vector<PackSceneEntry>& listSceneChunks );
     };
 } // namespace sw

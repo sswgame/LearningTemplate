@@ -71,6 +71,7 @@ namespace sw
         void setUseTemperature( bool bUseTemperature );
 
         /** @brief 지금 빛 세기입니다 — 적은 세기에 배율(`setIntensityScale`)을 곱한 것이라 그리기와 빛을 재는 쪽이 같은 값을 봅니다. */
+        FUNCTION( Watch = "Light.Intensity", Tooltip = "Current intensity of the target's light (authored intensity x weather scale)" )
         float32 getIntensity() const { return _intensity * _intensityScale; }
         /** @brief 빛 세기를 설정합니다. 음수는 0 으로 자릅니다. */
         void setIntensity( float32 intensity );

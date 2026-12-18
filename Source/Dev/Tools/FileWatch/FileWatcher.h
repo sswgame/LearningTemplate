@@ -8,7 +8,9 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -40,6 +42,10 @@ namespace sw
 
         /** @brief 바뀐 파일의 디스크 경로입니다(`_folder` 아래 `_filename`). 리스캔 신호(이름 없음)는 감시 폴더다. */
         [[nodiscard]] AbsolutePath makePath() const { return AbsolutePath::tryMake( _folder ).value_or( AbsolutePath{} ).join( _filename ); }
+        /** @brief 개별 알림을 잃어 @p folder 전체를 다시 훑으라는 신호입니다(파일 이름이 빈 `Modified`). 만드는 곳은 이것 하나다. */
+        [[nodiscard]] static FileChangeEvent makeRescan( string_view folder ) { return FileChangeEvent{ FileWatcherAction::Modified, string( folder ), string{} }; }
+        /** @brief `makeRescan` 이 만든 리스캔 신호이면 true 입니다. 받는 쪽은 스냅숏과 디스크를 견준다. */
+        [[nodiscard]] bool isRescan() const { return _filename.empty(); }
     };
 } // namespace sw
 
@@ -120,9 +126,6 @@ namespace sw
          */
         virtual void stopWatching() = 0;
 
-        /** @brief 워커가 돌고 있으면 true 입니다. */
-        virtual bool isWatching() const = 0;
-
     protected:
         /**
          * @brief 폴링하기 전까지 쌓아 둘 변경 이벤트의 상한입니다.
@@ -144,6 +147,8 @@ namespace sw
          * @param filename 디렉터리 기준 상대 경로. 비어 있으면 "전부 다시 확인하라" 는 뜻입니다
          */
         void pushChange( FileWatcherAction action, string_view folder, string_view filename );
+        /** @brief OS 가 알림을 잃었다고 알렸을 때(버퍼 넘침) 감시 폴더의 리스캔 신호(`FileChangeEvent::makeRescan`)를 큐에 넣습니다. 플랫폼 워커 스레드에서 부릅니다. */
+        void pushRescan() { pushChange( FileWatcherAction::Modified, _folderPath.str(), {} ); }
 
         /**
          * @brief 워커가 OS 오류로 감시를 잃었다고 알립니다. 플랫폼 워커 스레드에서 부르고, 부른 뒤 워커는 끝납니다.
@@ -153,9 +158,21 @@ namespace sw
          */
         void reportWatchLost( string_view reason );
 
+        /** @brief 이미 감시 중이면 오류를 남기고 true 입니다(감시자 하나에 감시 하나). 플랫폼 `startWatching` 의 첫 줄이다. */
+        [[nodiscard]] bool rejectIfWatching( const DiskPath& nextFolder ) const;
+
     protected:
         /** @brief 감시 중인 디렉터리입니다. 합성 리스캔 이벤트에 이 값을 넣습니다. */
         DiskPath _folderPath;
+
+        /** @brief 하위 폴더까지 보는지입니다(`startWatching` 이 받는다). */
+        ScanDepth _depth{ ScanDepth::Recursive };
+
+        /** @brief 플랫폼 워커 스레드입니다. 플랫폼 `stopWatching` 이 깨워 합류한다(소멸자도 그 길을 탄다). */
+        sw::thread _workerThread;
+
+        /** @brief 워커가 돈다. `stopWatching` 이 내리고, 워커가 OS 오류로 끝날 때도 스스로 내린다. */
+        atomic<bool> _bIsWatching{ false };
 
         /** @brief 큐를 보호합니다. 플랫폼 워커가 넣고, 폴링하는 쪽이 꺼냅니다. */
         mutex _eventMutex;

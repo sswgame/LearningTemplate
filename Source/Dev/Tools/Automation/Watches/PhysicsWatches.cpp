@@ -1,8 +1,8 @@
 /**
  * @file PhysicsWatches.cpp
  * @brief 물리의 자동화 감시 값입니다 — `Physics.AwakeBodies`(씬의 깨어 있는 동적 바디 수) · `Physics.StreamingHeldBodies`(바닥 셀이 없어 쥔 바디 수) · `Object.Speed`(대상 오브젝트의 속력) · `Physics.OverlapCount`(대상이 낀 겹침 쌍 수) · `Physics.TraceDistance`(트레이스 채널 광선 거리).
- * @details 시나리오가 "물리가 잠들 때까지" · "멈출 때까지" 를 조건으로 기다리게 한다 — 고정 프레임 대기(N 프레임이면 섰겠지)를 대신한다. 감시 값 레지스트리가 아래층이라
- *          물리가 자기 감시 값을 등록한다(애니메이션 `AnimationWatches` 와 같은 자리). 언리얼 자동화의 "wait for physics sleep" · 유니티 `Rigidbody.IsSleeping` 과 같은 판정이다.
+ * @details 시나리오가 "물리가 잠들 때까지" · "멈출 때까지" 를 조건으로 기다리게 한다 — 고정 프레임 대기(N 프레임이면 섰겠지)를 대신한다.
+ *          언리얼 자동화의 "wait for physics sleep" · 유니티 `Rigidbody.IsSleeping` 과 같은 판정이다.
  */
 #include "pch.h"
 
@@ -11,9 +11,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
@@ -161,7 +159,7 @@ namespace sw
                 const SceneComponent* const pSceneComponent = pTarget->getPrimarySceneComponent();
                 const float4x4              world           = pSceneComponent->getWorldMatrix();
                 const float3                origin          = pSceneComponent->getWorldPosition();
-                const float3                ahead           = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, world ) - float3::transform( float3{}, world );
+                const float3                ahead           = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world );
                 PhysicsCastHit3D            hit;
                 const bool                  bHit = ahead.getLength() > 0.0f && pScene->raycast( origin, ahead * ( 1.0f / ahead.getLength() ), kMaxDistance, *filter, hit );
                 outValue.setNumber( bHit ? static_cast<float64>( hit._distance ) : 0.0 );
@@ -183,17 +181,13 @@ namespace sw
                                &PhysicsWatchesInternal::tryGetOverlapCount, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( physicsTraceDistance, "Physics.TraceDistance", "Distance (m) a ray of the trace channel (key) cast from the target along its local +X travels before it hits; 0 when it hits nothing",
                                &PhysicsWatchesInternal::tryGetTraceDistance, true, true, Simulation );
-} // namespace sw
 
-// Engine/Cloth/ClothComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         /** @brief 감시 값 `Cloth.HorizontalOffset` 입니다. 대상 천의 아랫줄 가운데가 윗줄 가운데에서 수평으로 벗어난 거리(m)입니다 — 바람에 날린 정도. */
         [[nodiscard]] bool tryGetClothHorizontalOffset( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const ClothComponent* pCloth = query.findTargetComponent<ClothComponent>( "Cloth", outValue );
+            const ClothComponent* pCloth = query.findTargetComponent<ClothComponent>( outValue );
             if ( pCloth == nullptr )
                 return false;
             const vector<float3>& listVertex = pCloth->getVertices();
@@ -216,7 +210,7 @@ namespace sw
         template <bool bHighest>
         [[nodiscard]] bool tryGetClothHeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const ClothComponent* pCloth = query.findTargetComponent<ClothComponent>( "cloth", outValue );
+            const ClothComponent* pCloth = query.findTargetComponent<ClothComponent>( outValue );
             if ( pCloth == nullptr || pCloth->getVertices().empty() )
                 return false;
             float32 height = pCloth->getVertices().front()._y;
@@ -232,10 +226,7 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( clothHorizontalOffset, "Cloth.HorizontalOffset", "Horizontal distance (m) from the top edge centre to the bottom edge centre of the target's cloth", &tryGetClothHorizontalOffset, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( clothHighestY, "Cloth.HighestY", "World height (m) of the target cloth's highest vertex", &tryGetClothHeight<true>, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( clothLowestY, "Cloth.LowestY", "World height (m) of the target cloth's lowest vertex", &tryGetClothHeight<false>, true, false, Simulation );
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct RigidBodyPushCommandInternal
@@ -246,13 +237,12 @@ namespace sw
              */
             static DevCommandResult runPush( const vector<string>& listArgument )
             {
-                float3     velocity{};
-                const bool bParsed = StringUtil::parseFloat( listArgument[1], velocity._x ) && StringUtil::parseFloat( listArgument[2], velocity._y ) && StringUtil::parseFloat( listArgument[3], velocity._z );
-                if ( bParsed == false )
+                float3 velocity{};
+                if ( DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 1, velocity ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<RigidBodyComponent*> body = AutomationTarget::findComponentInActiveScene<RigidBodyComponent>( listArgument[0] );
                 if ( body.has_value() == false )
-                    return DevCommandFailure::make( toString( body.error() ) );
+                    return DevCommandFailure::make( body.error() );
                 ( *body )->setLinearVelocity( velocity );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "pushed %#", listArgument[0] );

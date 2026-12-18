@@ -40,11 +40,8 @@ namespace sw
         vector<hashed_string>     listAgentType;
         navigation.collectSurfaceAgentTypes( listAgentType ); // 런타임이 쿠킹본을 기대하는 범위와 같은 판정(켜진 표면)
         // 매니저 순회는 순서를 약속하지 않는다. 쿠킹 항목이 방문 순서에 따라 달라지지 않게 이름순으로 정렬하고, 같은 에이전트 타입은 한 번만 베이크한다.
-        VectorUtil::sort( listAgentType, []( const hashed_string& lhs, const hashed_string& rhs )
-        {
-            return lhs.view() < rhs.view();
-        } );
-        listAgentType.erase( std::unique( listAgentType.begin(), listAgentType.end() ), listAgentType.end() );
+        VectorUtil::sortUnique( listAgentType, []( const hashed_string& lhs, const hashed_string& rhs )
+        { return lhs.view() < rhs.view(); } );
         bool bAll = true;
         for ( const hashed_string& agentType : listAgentType )
         {
@@ -88,12 +85,6 @@ namespace sw
                 return CookOutputResult::Written;
             } ) );
         } );
-        outFailedCount += pass._failedCount;
-        // 출력 루트가 빈 것은 같은 단계의 씬 쿠킹이 먼저 알린다(`SceneCooker.SceneCookNeedsOutput`).
-        if ( pass._status == CookPassStatus::NoSourceRoot || pass._status == CookPassStatus::ListFailed )
-            SW_LOG_ERROR_ID( "SceneNavigationCooker.SceneNavigationCookCould", "Scene navigation cook could not list '%#' - nothing is cooked", contentRoot.str() );
-        else if ( pass._status == CookPassStatus::Ran )
-            SW_LOG_INFO_ID( "SceneNavigationCooker.NavmeshCookReusedDDC", "Navmesh cook: %# reused from the DDC, %# cooked", pass._stats._reusedCount, pass._stats._cookedCount );
-        return pass._stats.getWrittenCount();
+        return pass.report( "Navmesh cook", contentRoot, outFailedCount );
     }
 } // namespace sw

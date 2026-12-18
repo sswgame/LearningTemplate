@@ -16,19 +16,20 @@
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {
+    class DebugHUDSectionWriter;
+
     /** @struct GameplayDebugTarget @brief 게임플레이 디버그 섹션의 대상 고르기와 줄 상한입니다. */
     struct SW_DEV_ENGINE_API GameplayDebugTarget
     {
         /** @brief 섹션 하나가 쓰는 줄의 상한입니다(넘으면 `… N more` 한 줄). */
         static constexpr uint32 kMaxLines = 24;
 
-        /** @brief 활성 씬의 오브젝트 매니저입니다. 씬이 없으면 nullptr 입니다. */
-        static GameObjectManager* findActiveObjectManager();
         /** @brief `debug.target` · 에디터 선택이 정한 대상입니다(무효면 정하지 않았다). */
         static GameObjectHandle getTarget();
         /** @brief 대상을 정합니다(무효 핸들은 지운다). 개발 명령과 테스트가 부른다. */
@@ -42,6 +43,16 @@ namespace sw
          * @return 풀었으면 핸들, 아니면 까닭(없는 id · 없는 이름 · 겹치는 이름 — 겹치면 detail 에 id 들)입니다.
          */
         static expected<GameObjectHandle> resolveTargetArgument( const GameObjectManager& manager, string_view argument );
+        /** @brief 섹션 첫 줄 `target` 입니다. @p pComponent 주인의 이름이고(주인이 없으면 `?`), 컴포넌트가 없으면 @p pNoneText 입니다. */
+        static void addTargetLine( DebugHUDSectionWriter& writer, const Component* pComponent, const utf8* pNoneText );
+
+        /** @brief 활성 씬(`engine::findActiveObjectManager`)에서 `findTargetOrLowestIDComponent` 합니다. 씬이 없으면 nullptr 입니다. */
+        template <typename T>
+        static T* findInActiveScene( const SceneIterationKey& key )
+        {
+            const GameObjectManager* const pManager = engine::findActiveObjectManager();
+            return pManager != nullptr ? findTargetOrLowestIDComponent<T>( key, *pManager ) : nullptr;
+        }
 
         /**
          * @brief 디버그 섹션 전용 — 대상 오브젝트의 @p T 컴포넌트입니다. 대상을 정했고 그 오브젝트에 @p T 가 있으면 그것, 아니면 @p manager 에서 @p T 를 가진 오브젝트 가운데

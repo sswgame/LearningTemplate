@@ -99,6 +99,7 @@ namespace sw
         void warp( const float3& position );
 
         /** @brief 지금 상태입니다(마지막 내비게이션 갱신). */
+        FUNCTION( Watch = "Nav.AgentStatus", Tooltip = "Move status of the target's navmesh agent: Idle, Moving, Arrived or Failed" )
         NavMoveStatus getMoveStatus() const { return _moveStatus; }
         /** @brief 목적지를 걸어 두었으면(요청 대기 포함) true 입니다. */
         bool          hasDestination() const { return _bHasDestination == SW_TRUE; }

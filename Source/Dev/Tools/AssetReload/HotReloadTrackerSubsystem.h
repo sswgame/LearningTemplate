@@ -17,15 +17,12 @@
 #include "Core/CoreFwd.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Dev/Tools/AssetReload/HotReloadKind.h"
+
 #include "Engine/Serialization/Serializer/ReloadResult.h"
 
 namespace sw
 {
-    /** @brief 결과를 적은 리로드 길입니다. 정의(열거자 · 이름)는 `HotReloadKind.h` — 열거자를 쓰는 단위만 그것을 넣는다. */
-    enum class HotReloadKind : uint8;
-    /** @brief 리로드 길 수입니다(`HotReloadKind` 의 칸 수 — 길마다 세는 배열의 크기). */
-    constexpr uint32 kHotReloadKindCount = 4;
-
     /**
      * @struct HotReloadTrackerEntry
      * @brief 경로 하나의 마지막 리로드 상태입니다. 순번(`_sequence`)은 이 실행에서 적은 차례라 시계와 상관없이 앞뒤를 가른다.
@@ -92,6 +89,7 @@ namespace sw
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터 에셋 리로드가 결과를 적는다(`AssetHotReloadSubsystem`)
         /** @brief 기억하는 경로 수의 상한입니다(고정 용량 — 체크아웃 한 번에 수천 파일이 바뀌어도 이 이상 쌓지 않는다). */
         static constexpr uint32 kMaxPathCount = 256;
+        static constexpr uint32 kKindCount    = static_cast<uint32>( HotReloadKind::Count ); ///< 길마다 세는 배열의 크기
 
         HotReloadTrackerSubsystem();
         ~HotReloadTrackerSubsystem() override                                    = default;
@@ -146,8 +144,8 @@ namespace sw
         mutable mutex                            _mutex;
         vector<HotReloadTrackerEntry> _listEntry SW_GUARDED_BY( _mutex );
         IDAllocator<uint64> _sequenceAllocator   SW_GUARDED_BY( _mutex );
-        uint32                                   _arrAttemptCount[kHotReloadKindCount] SW_GUARDED_BY( _mutex );
-        float64                                  _arrLastElapsedMs[kHotReloadKindCount] SW_GUARDED_BY( _mutex );
+        uint32                                   _arrAttemptCount[kKindCount] SW_GUARDED_BY( _mutex );
+        float64                                  _arrLastElapsedMs[kKindCount] SW_GUARDED_BY( _mutex );
         ModuleReloadPhases _lastModulePhases     SW_GUARDED_BY( _mutex );
         uint32 _failedCount                      SW_GUARDED_BY( _mutex );
     };

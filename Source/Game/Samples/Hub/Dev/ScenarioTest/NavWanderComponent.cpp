@@ -47,11 +47,10 @@ namespace sw
         : _random{}
         , _pSceneNavigation{ nullptr }
         , _probe{}
-        , _cancelPending{}
+        , _cancelCheck{}
         , _retargetCount{ 0 }
         , _arrivalCount{ 0 }
         , _probeResultCount{ 0 }
-        , _cancelLeakCount{ 0 }
     {
         setCanEverTick( true );
     }
@@ -87,7 +86,7 @@ namespace sw
     {
         // 요청자가 사라진다 — 줄에 남은 질의를 버린다(언리얼 `AbortAsyncFindPathRequest`). 씬의 내비게이션보다 먼저 놓는다.
         _probe.cancel();
-        _cancelPending.cancel();
+        _cancelCheck.cancel();
         Component::onEndPlay();
     }
 
@@ -108,16 +107,10 @@ namespace sw
 
     void NavWanderComponent::collectProbeResults()
     {
-        NavPath path;
-        // 지난 프레임에 낸 질의는 이제 워커에 넘어갔다 — 구하는 중에 버린다. 버린 표로는 결과를 받을 수 없어야 한다(받으면 샌 것이다).
-        if ( _cancelPending.isValid() )
-        {
-            _cancelPending.cancel();
-            if ( _pSceneNavigation->takePathResult( _cancelPending, path ) != PathRequestState::Unknown )
-                ++_cancelLeakCount;
-        }
+        _cancelCheck.update( *_pSceneNavigation );
         if ( _probe.isValid() == false )
             return;
+        NavPath                path;
         const PathRequestState state = _pSceneNavigation->takePathResult( _probe, path );
         if ( state == PathRequestState::Ready )
             ++_probeResultCount;
@@ -140,10 +133,9 @@ namespace sw
         if ( bProbeDue == false )
             return;
         _probe = _pSceneNavigation->requestPath( agent.getAgentType(), from, destination );
-        // 버리기 시험은 하나 걸러 — 셋째 프레임에 확인이 끝나야 다음을 낸다.
-        const bool bCancelDue = ( ( _retargetCount / _probeInterval ) % 2u ) == 0 && _cancelPending.isValid() == false;
-        if ( bCancelDue )
-            _cancelPending = _pSceneNavigation->requestPath( agent.getAgentType(), from, destination );
+        // 버리기 시험은 하나 걸러 낸다.
+        if ( ( ( _retargetCount / _probeInterval ) % 2u ) == 0 )
+            _cancelCheck.request( *_pSceneNavigation, agent.getAgentType(), from, destination );
     }
 
     SW_AUTOMATION_WATCH( testbedNavWanderArrivals, "TestbedNav.WanderArrivals", "Destinations the wandering navmesh agents reached so far (all wanderers)",

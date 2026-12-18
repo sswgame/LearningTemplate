@@ -1,8 +1,8 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
@@ -37,7 +37,7 @@ namespace sw
             {
                 const expected<RagdollComponent*> ragdoll = AutomationTarget::findComponentInActiveScene<RagdollComponent>( objectName );
                 if ( ragdoll.has_value() == false )
-                    return DevCommandFailure::make( toString( ragdoll.error() ) );
+                    return DevCommandFailure::make( ragdoll.error() );
                 RagdollComponent* const pRagdoll = *ragdoll;
                 GameObject* const       pObject  = pRagdoll->getOwner();
                 const PhysicsAsset*     pAsset   = pRagdoll->getPhysicsAsset();
@@ -86,7 +86,7 @@ namespace sw
             static DevCommandResult runHit( const vector<string>& listArgument )
             {
                 float32 damage = 0.0f;
-                if ( StringUtil::parseFloat( listArgument[2], damage ) == false )
+                if ( DevCommandRegistrySubsystem::readFloatArgument( listArgument[2], 0.0f, MathUtil::kMaxFloat, damage ) == false )
                     return DevCommandFailure::invalidArguments();
                 return deliverBoneHit( listArgument[0], listArgument[1], damage, false );
             }
@@ -96,33 +96,20 @@ namespace sw
             {
                 const expected<NavMeshAgentComponent*> agent = AutomationTarget::findComponentInActiveScene<NavMeshAgentComponent>( listArgument[0] );
                 if ( agent.has_value() == false )
-                    return DevCommandFailure::make( toString( agent.error() ) );
+                    return DevCommandFailure::make( agent.error() );
                 NavMeshAgentComponent* const pAgent = *agent;
                 float3                       destination{};
                 if ( listArgument.size() == 4 )
                 {
-                    const bool bParsed = StringUtil::parseFloat( listArgument[1], destination._x ) && StringUtil::parseFloat( listArgument[2], destination._y ) &&
-                                         StringUtil::parseFloat( listArgument[3], destination._z );
-                    if ( bParsed == false )
+                    if ( DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 1, destination ) == false )
                         return DevCommandFailure::invalidArguments();
-                }
-                else if ( listArgument.size() != 2 )
-                {
-                    return DevCommandFailure::invalidArguments(); // 좌표 둘은 오브젝트 이름이 아니다 — 이름 찾기로 넘기지 않는다
                 }
                 else
                 {
-                    const expected<GameObject*> goal = AutomationTarget::findInActiveScene( listArgument[1] );
+                    const expected<SceneComponent*> goal = AutomationTarget::findComponentInActiveScene<SceneComponent>( listArgument[1] );
                     if ( goal.has_value() == false )
-                        return DevCommandFailure::make( toString( goal.error() ) );
-                    const SceneComponent* pScene = ( *goal )->getPrimarySceneComponent();
-                    if ( pScene == nullptr )
-                    {
-                        StringBuilder<constant::buffer::kMax256> reply;
-                        reply.appendFormat( "'%#' has no scene component", listArgument[1] );
-                        return DevCommandFailure::make( reply.view() );
-                    }
-                    destination = pScene->getWorldPosition();
+                        return DevCommandFailure::make( goal.error() );
+                    destination = ( *goal )->getWorldPosition();
                 }
                 pAgent->setDestination( destination );
                 StringBuilder<constant::buffer::kMax128> reply;

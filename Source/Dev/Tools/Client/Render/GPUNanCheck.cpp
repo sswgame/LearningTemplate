@@ -8,7 +8,6 @@
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 
 namespace sw
@@ -43,19 +42,9 @@ namespace sw
         shutdown();
     }
 
-    bool GPUNanCheck::isRequested()
-    {
-        return RenderDiagnostics::get()._bNanCheck == SW_TRUE; // 배포본은 상수 기본값이라 PSO 도 디스패치도 만들지 않는다
-    }
-
-    bool GPUNanCheck::isScannableFormat( RHIFormat format )
-    {
-        return RHIFormatInfo::isFloatTexel( format );
-    }
-
     bool GPUNanCheck::initialize( IRHIDevice* pDevice )
     {
-        if ( isRequested() == false || isActive() )
+        if ( RenderDiagnostics::get()._bNanCheck == SW_FALSE || isActive() )
             return true;
         if ( pDevice == nullptr )
         {

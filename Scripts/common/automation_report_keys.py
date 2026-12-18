@@ -72,7 +72,7 @@ def flatten_scenario_report(document: dict) -> dict:
     return {**document[ReportKey.run], **list_item[0]}
 
 
-#: 시나리오 보고의 `run` 칸(C++ `AutomationReportWriter::writeRun`). 나머지 칸은 항목에 있다.
+#: 시나리오 보고의 `run` 칸(C++ `AutomationReportRun::write`). 나머지 칸은 항목에 있다.
 SCENARIO_RUN_KEYS = (ReportKey.backend, ReportKey.game, ReportKey.startedAt, ReportKey.startedAtUnixMs, ReportKey.exitCode, ReportKey.wallLimitMilliseconds,
                      ReportKey.reproduce, ReportKey.hang)
 

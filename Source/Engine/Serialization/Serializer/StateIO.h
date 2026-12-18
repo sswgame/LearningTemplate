@@ -324,6 +324,12 @@ namespace sw
          *          그 표시가 있는 컴포넌트를 본다(`StateIOReflectedTest.EveryRuntimeStateFieldIsCarried` · `GameModeTest.EveryRuntimeStateFieldIsCarried`).
          */
         static void validateStateLayout( const TypeInfo& type, ValidationContext& context );
+        /**
+         * @brief 칸 배치의 정규 글입니다. `computeReflectedLayoutHash` 가 해시하는 글과 같은 걷기다(칸마다 `이름:형식;`, 시퀀스 `[원소]` · `[fixed 원소]`, 구조체 `{안쪽}`).
+         * @details @p bStateRoleOnly 가 참이면 최상위는 상태 칸만(상태 바이트), 거짓이면 Transient 가 아닌 칸 전부다(영속 레코드). 실을 수 없는 칸 · 너무 깊은 구조체는
+         *          형식 이름만 남기고 @p context 에 오류로 적는다. 출시 대조의 배치 글(`--write-state-layouts`)이 쓴다.
+         */
+        [[nodiscard]] static string describeReflectedLayout( const TypeInfo& type, bool bStateRoleOnly, ValidationContext& context );
 
         /** @brief 형식 안의 형식이지만 읽기가 그 형식만 사본에 받아 끝까지 맞으면 옮깁니다. 바깥이 사본 없는 판(`SW_DECLARE_STATE_IO_IN_PLACE`)일 때 씁니다. */
         template <typename T>

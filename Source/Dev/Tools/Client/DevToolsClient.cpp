@@ -29,6 +29,7 @@
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Config/EngineConfig.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
@@ -36,9 +37,10 @@
 #include "Engine/Launch/Engine.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Presentation/IEngineRenderer.h"
+#include "Engine/Renderer/EngineRenderer.h"
 #include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
 #include "Engine/Renderer/Frame/Packet/RenderPacketBuilder.h"
-#include "Engine/Renderer/RHISubsystem.h"
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -65,29 +67,6 @@
 
 namespace sw
 {
-    /**
-     * @class DevConsoleOverlay
-     * @brief 게임 창 위쪽에 출력 줄과 입력 줄을 런타임 UI 오버레이로 그리는 화면 하나입니다(플랫폼 창을 띄우지 않는다. 언리얼 `UConsole` 이 뷰포트 캔버스에 그리는 자리). 그리기만 한다. 키보드는 `InputSubsystem` 의 콘솔 포커스로 받는다.
-     * @details 화면은 오버레이 레이어라서 포커스 · 포인터 · 게임 입력을 받지 않는다. 줄 위젯은 처음 보일 때 정해진 수만큼 만들고 글만 바꾼다.
-     */
-    class DevConsoleOverlay final : public IDevConsoleView
-    {
-    public:
-        explicit DevConsoleOverlay( UISubsystem& ui );
-        ~DevConsoleOverlay() override;
-        DevConsoleOverlay( const DevConsoleOverlay& )            = delete;
-        DevConsoleOverlay& operator=( const DevConsoleOverlay& ) = delete;
-
-        /** @brief 화면을 열거나 닫습니다. */
-        void setVisible( bool bVisible ) override;
-        /** @brief 그릴 줄(위에서 아래로)을 넘깁니다. @p listErrorFlag 가 0 이 아닌 줄은 오류 색, 마지막 줄(입력 줄)은 입력 색으로 그립니다. */
-        void present( const vector<string>& listLine, const vector<uint8>& listErrorFlag ) override;
-
-    private:
-        UISubsystem*  _pUI;
-        UIOwnedScreen _screen; ///< 오버레이 화면입니다(닫혀 있으면 무효).
-    };
-
     namespace
     {
         /**
@@ -96,7 +75,7 @@ namespace sw
          */
         class DevConsoleScreen final : public UIScreen
         {
-        private:
+        public:
             static constexpr float32 kFontSize = 14.0f;
             static constexpr float4  kPanelColor{ 0.07f, 0.08f, 0.1f, 0.92f };
             static constexpr float4  kLineColor{ 0.84f, 0.86f, 0.9f, 1.0f };
@@ -105,7 +84,6 @@ namespace sw
             static constexpr float4  kPanelPadding{ 8.0f, 6.0f, 8.0f, 6.0f }; ///< 좌 · 위 · 우 · 아래
             static constexpr float32 kLineSpacing = 2.0f;
 
-        public:
             DevConsoleScreen( const UIScreenDef& desc, unique_ptr<Widget> root, WidgetID column )
                 : UIScreen{ desc, std::move( root ) }
                 , _column{ std::move( column ) }
@@ -142,7 +120,7 @@ namespace sw
                 return sw::make_unique<DevConsoleScreen>( desc, std::move( root ), columnID );
             }
 
-            void present( const vector<string>& listLine, const vector<uint8>& listErrorFlag )
+            void present( const vector<DevConsoleLine>& listLine )
             {
                 PanelWidget* pColumn = static_cast<PanelWidget*>( getTree().findWidgetByID( _column ) );
                 if ( pColumn == nullptr )
@@ -165,46 +143,59 @@ namespace sw
                 {
                     TextWidget*   pText  = static_cast<TextWidget*>( pColumn->getChild( index ) );
                     const bool    bInput = index + 1 == lineCount;
-                    const bool    bError = index < listErrorFlag.size() && listErrorFlag[index] != 0;
+                    const bool    bError = listLine[index]._bError == SW_TRUE;
                     const float4& color  = bInput ? kInputColor : ( bError ? kErrorColor : kLineColor );
                     pText->setColor( color );
-                    pText->setText( listLine[index] );
+                    pText->setText( listLine[index]._text );
                 }
             }
 
         private:
             WidgetID _column;
         };
-    } // namespace
 
-    DevConsoleOverlay::DevConsoleOverlay( UISubsystem& ui )
-        : _pUI{ &ui }
-        , _screen{}
-    {
-    }
-
-    DevConsoleOverlay::~DevConsoleOverlay()
-    {
-        setVisible( false );
-    }
-
-    void DevConsoleOverlay::setVisible( bool bVisible )
-    {
-        if ( bVisible == _screen.isHeld() )
-            return;
-        if ( bVisible )
+        /**
+         * @class DevConsoleOverlay
+         * @brief 게임 창 위쪽에 출력 줄과 입력 줄을 런타임 UI 오버레이로 그리는 화면 하나입니다(플랫폼 창을 띄우지 않는다. 언리얼 `UConsole` 이 뷰포트 캔버스에 그리는 자리). 그리기만 한다. 키보드는 `InputSubsystem` 의 콘솔 포커스로 받는다.
+         * @details 화면은 오버레이 레이어라서 포커스 · 포인터 · 게임 입력을 받지 않는다. 줄 위젯은 처음 보일 때 정해진 수만큼 만들고 글만 바꾼다.
+         */
+        class DevConsoleOverlay final : public IDevConsoleView
         {
-            _screen = UIOwnedScreen( *_pUI, _pUI->pushScreen( DevConsoleScreen::create() ) );
-            return;
-        }
-        _screen.reset();
-    }
+        public:
+            explicit DevConsoleOverlay( UISubsystem& ui )
+                : _pUI{ &ui }
+                , _screen{}
+            {
+            }
+            ~DevConsoleOverlay() override { setVisible( false ); }
+            DevConsoleOverlay( const DevConsoleOverlay& )            = delete;
+            DevConsoleOverlay& operator=( const DevConsoleOverlay& ) = delete;
 
-    void DevConsoleOverlay::present( const vector<string>& listLine, const vector<uint8>& listErrorFlag )
-    {
-        if ( UIScreen* pScreen = _screen.find() ) // 닫혔으면 아무것도 하지 않는다
-            static_cast<DevConsoleScreen*>( pScreen )->present( listLine, listErrorFlag );
-    }
+            /** @brief 화면을 열거나 닫습니다. */
+            void setVisible( bool bVisible ) override
+            {
+                if ( bVisible == _screen.isHeld() )
+                    return;
+                if ( bVisible )
+                {
+                    _screen = UIOwnedScreen( *_pUI, _pUI->pushScreen( DevConsoleScreen::create() ) );
+                    return;
+                }
+                _screen.reset();
+            }
+
+            /** @brief 그릴 줄(위에서 아래로)을 넘깁니다. `_bError` 인 줄은 오류 색, 마지막 줄(입력 줄)은 입력 색으로 그립니다. */
+            void present( const vector<DevConsoleLine>& listLine ) override
+            {
+                if ( UIScreen* pScreen = _screen.find() ) // 닫혔으면 아무것도 하지 않는다
+                    static_cast<DevConsoleScreen*>( pScreen )->present( listLine );
+            }
+
+        private:
+            UISubsystem*  _pUI;
+            UIOwnedScreen _screen; ///< 오버레이 화면입니다(닫혀 있으면 무효).
+        };
+    } // namespace
 
     /** @brief `-gv_meshLodForce=N` — 메시 LOD 를 화면 오차와 상관없이 단계 N 으로 그립니다(-1 이면 화면 오차로 고른다). 활성 씬에만 건다(에디터 미리보기 씬은 자기 고정을 쓴다). 언리얼 `r.ForceLOD` 자리. */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_meshLodForce, MeshLODSubsystem::kPickByScreenError, "Draw every LOD mesh of the active scene at this LOD level regardless of screen error (-1 = pick by screen error)" );
@@ -219,6 +210,11 @@ namespace sw
      * @details 크래시 리포트 경로를 실제로 확인하는 유일한 방법이다(리포트는 크래시가 나야만 만들어진다).
      */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_crashTest, 0, "일부러 크래시를 내 리포트 경로를 검증합니다 (1=널 쓰기 2=스택 오버플로 3=작업 스레드 스택 오버플로 4=abort 5=순수 가상 호출)" );
+    /**
+     * @brief `-gv_deviceLostPolicy=<정책>`: 장치 분실 정책을 설정 파일(`EngineConfig::_deviceLostPolicy`) 대신 고릅니다. `None` 이면 설정 값을 쓴다.
+     * @details 설정 파일을 고치지 않고 Recreate 길을 끝까지 본다(`devicerecreate.scenario.xml` 의 `<Launch variable="gv_deviceLostPolicy" value="Recreate"/>`). 리플렉션 enum 이라 정책이 아닌 값은 명령줄에서 거절된다.
+     */
+    SW_TEST_GLOBAL_VARIABLE( RHIDeviceLostPolicy, gv_deviceLostPolicy, RHIDeviceLostPolicy::None, "장치 분실 정책 덮기 (None=EngineConfig 값, Quit, Recreate — 시나리오가 Recreate 길을 끝까지 볼 때)" );
 
     namespace
     {
@@ -269,12 +265,19 @@ namespace sw
         internal::AssertDialogSubscription s_assertDialogRegistration{};
 #endif
 
-        /** @brief 사람이 지켜보는 실행이면 단언 대화상자를 겁니다. Windows 검사 구성이 아니면 아무것도 하지 않습니다. 개발 도구의 클라이언트 부분이 에디터 실행의 첫 프레임 끝에 한 번 부릅니다(`onFrameEnd`). */
+        /** @brief 사람이 지켜보는 에디터 실행(`-EnableEditor` 이고 무인 실행이 아님)인지 봅니다. 단언 창과 셰이더 컴파일 실패 창이 같은 판정을 쓴다. */
+        [[nodiscard]] bool isInteractiveEditorRun( const CommandLine& commandLine )
+        {
+            bool bEditor = false;
+            return commandLine.getArgument( CommandLineArgument::ENABLE_EDITOR, bEditor ) && bEditor && commandLine.isAutomatedRun() == false;
+        }
+
+        /** @brief 사람이 지켜보는 에디터 실행이면 단언 대화상자를 겁니다. Windows 검사 구성이 아니면 아무것도 하지 않습니다. 개발 도구의 클라이언트 부분이 첫 프레임 끝에 한 번 부릅니다(`onFrameEnd`). */
         void installAssertDialogForInteractiveRun( [[maybe_unused]] const CommandLine& commandLine )
         {
 #if defined( SW_DO_CHECKS ) && defined( SW_PLATFORM_WINDOWS )
             // 다시 불려도(호스트 모듈을 다시 세움) 이미 건 주인이면 다시 걸지 않는다 — 대화상자 칸은 하나라 둘째 등록은 단언이다.
-            if ( s_assertDialogRegistration.isActive() == false && commandLine.isAutomatedRun() == false )
+            if ( s_assertDialogRegistration.isActive() == false && isInteractiveEditorRun( commandLine ) )
                 s_assertDialogRegistration = internal::registerAssertDialog( &AssertDialogInternal::showAssertDialog );
 #endif
         }
@@ -286,28 +289,39 @@ namespace sw
     namespace
     {
         /**
-         * @class CrashInjectionSubsystem
-         * @brief `-gv_crashTest=N` 이면 기동 때 일부러 죽습니다(`CrashInjectionKind`). 렌더러(RHI) 뒤에 서므로 백엔드 이름이 크래시 문맥에 들어간 뒤다.
-         * @details 런타임 `RHISubsystem` 이 이 변수를 읽지 않도록 개발 도구 클라이언트가 붙인다.
+         * @class StartupFaultSwitchSubsystem
+         * @brief 렌더러 실패 길을 보는 기동 스위치 둘을 엔진 렌더러 뒤에 겁니다: `-gv_deviceLostPolicy` 는 장치 분실 정책을 덮고, `-gv_crashTest=N` 은 일부러 죽는다(`CrashInjectionKind`).
+         * @details 엔진 렌더러(RHI 뒤)가 선 뒤라 백엔드 이름이 크래시 문맥에 들어가 있고, 덮은 정책은 설정 읽기(`EngineRenderer::onStartupFinished`)보다 이긴다.
+         *          런타임 렌더러가 이 변수들을 읽지 않도록 개발 도구 클라이언트가 붙인다.
          */
-        class CrashInjectionSubsystem final : public Subsystem
+        class StartupFaultSwitchSubsystem final : public Subsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "CrashInjection" );
+            SW_SUBSYSTEM_NAME( "StartupFaultSwitch" );
             static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
+
+            explicit StartupFaultSwitchSubsystem( IEngineRenderer& engineRenderer )
+                : _engineRenderer{ engineRenderer }
+            {
+            }
 
             SubsystemInitResult initializeSubsystem() override
             {
+                if ( gv_deviceLostPolicy != RHIDeviceLostPolicy::None )
+                    _engineRenderer.overrideDeviceLostPolicy( gv_deviceLostPolicy );
                 if ( gv_crashTest != 0 )
                     CrashInjector::crash( static_cast<CrashInjectionKind>( static_cast<int32>( gv_crashTest ) ) );
                 return SubsystemInitResult::Succeeded;
             }
             span<const utf8* const> getSubsystemDependencies() const override
             {
-                static constexpr const utf8* kArrDependency[] = { RHISubsystem::kSubsystemName };
+                static constexpr const utf8* kArrDependency[] = { EngineRendererSubsystem::kSubsystemName };
                 return kArrDependency;
             }
             SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
+
+        private:
+            IEngineRenderer& _engineRenderer; // 소유하지 않는다 — 같은 기동 범위의 엔진 렌더러 단계가 든다
         };
 
         /**
@@ -370,8 +384,7 @@ namespace sw
              */
             static ShaderCompileRetrySubscription registerShaderCompileRetryDialog( const CommandLine* pCommandLine, ShaderCacheSubsystem* pShaderCache )
             {
-                bool       bEditor      = false;
-                const bool bInteractive = pCommandLine != nullptr && pCommandLine->getArgument( CommandLineArgument::ENABLE_EDITOR, bEditor ) && bEditor && pCommandLine->isAutomatedRun() == false;
+                const bool bInteractive = pCommandLine != nullptr && isInteractiveEditorRun( *pCommandLine );
                 if ( bInteractive == false || pShaderCache == nullptr )
                     return {};
 #if defined( SW_PLATFORM_WINDOWS )
@@ -403,7 +416,9 @@ namespace sw
                 {
                     (void)startup.emplaceSubsystem<ShaderHotReloadSubsystem>(
                         *pFrameRenderer, *pRenderThread, registerShaderCompileRetryDialog( findSubsystemFrom<CommandLine>( &startup ), startup.find<ShaderCacheSubsystem>() ) );
-                    (void)startup.emplaceSubsystem<CrashInjectionSubsystem>(); // `-gv_crashTest` — 렌더러 뒤에 죽어 백엔드 이름까지 보고에 든다
+                    // `-gv_deviceLostPolicy` · `-gv_crashTest` — 엔진 렌더러가 선 기동만(렌더러를 끈 기동은 엔진 렌더러가 없다)
+                    if ( EngineRendererSubsystem* const pEngineRenderer = startup.find<EngineRendererSubsystem>() )
+                        (void)startup.emplaceSubsystem<StartupFaultSwitchSubsystem>( pEngineRenderer->getEngineRenderer() );
                     (void)startup.emplaceSubsystem<StartupCaptureSubsystem>(); // `-gv_screenshot` · `-gv_screenshotQuit` — 렌더 스레드의 실행 중 요청 창구로 찍는다
                 }
                 // 디버그 HUD 는 런타임 UI 위에 그린다 — UI 가 있는 실행만.
@@ -425,11 +440,8 @@ namespace sw
                 // 예전에는 App 이 개발 폴더(`App/Dev`)를 거쳐 걸었다 — 개발 기능이 스스로 붙는다(docs/agents/CppStyle.md "Build configuration switches" 셋째 줄).
                 if ( _bAssertDialogChecked == SW_FALSE )
                 {
-                    _bAssertDialogChecked          = SW_TRUE;
-                    const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
-                    bool               bEditor     = false;
-                    if ( commandLine.getArgument( CommandLineArgument::ENABLE_EDITOR, bEditor ) && bEditor )
-                        installAssertDialogForInteractiveRun( commandLine );
+                    _bAssertDialogChecked = SW_TRUE;
+                    installAssertDialogForInteractiveRun( engine::getSubsystem<CommandLine>() );
                 }
                 // 셰이더 재컴파일 · 강제 리로드 단축키(`ReloadShaders`)는 재컴파일기가 선 실행만(`gv_shaderHotReload`). 단축키의 뜻은 재컴파일기를 가진 이쪽이 읽는다(디버그 키 맵은 입력 사실만 낸다).
                 ShaderHotReloadSubsystem* const pShaderHotReload = engine::findSubsystem<ShaderHotReloadSubsystem>();

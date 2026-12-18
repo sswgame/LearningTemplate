@@ -192,7 +192,12 @@ namespace sw
                                          ValidationContext* pContext )
             {
                 if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
-                    reportFatalError( "state type '%#' nests reflected structs deeper than %# - a struct contains itself", type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
+                {
+                    if ( pContext == nullptr )
+                        reportFatalError( "state type '%#' nests reflected structs deeper than %# - a struct contains itself", type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
+                    pContext->addError( "StateIO.StateTypeTooDeep", "%# (%#)", type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
+                    return;
+                }
                 for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
                 {
                     if ( isCarried( prop, bStateRoleOnly ) == false )
@@ -203,6 +208,8 @@ namespace sw
                     if ( prop._bIsContainer == SW_TRUE && pSequence == nullptr )
                     {
                         reportUnsupportedField( type, prop, pContext );
+                        inoutCanonical += prop._typeName.c_str();
+                        inoutCanonical += ';';
                         continue;
                     }
                     const hashed_string& leafType = pSequence != nullptr ? prop._elementTypeName : prop._typeName;
@@ -223,10 +230,7 @@ namespace sw
             {
                 const LeafKind kind = classifyField( prop, facts );
                 if ( kind == LeafKind::Unsupported )
-                {
                     reportUnsupportedField( owner, prop, pContext );
-                    return;
-                }
                 inoutCanonical += leafType.c_str();
                 if ( kind == LeafKind::Struct )
                 {
@@ -285,8 +289,14 @@ namespace sw
 
     void StateIO::validateStateLayout( const TypeInfo& type, ValidationContext& context )
     {
+        (void)describeReflectedLayout( type, true, context );
+    }
+
+    string StateIO::describeReflectedLayout( const TypeInfo& type, const bool bStateRoleOnly, ValidationContext& context )
+    {
         string canonical;
-        StateIOReflectedInternal::appendCanonical( engine::getSubsystem<TypeRegistry>(), type, true, 0, canonical, &context );
+        StateIOReflectedInternal::appendCanonical( engine::getSubsystem<TypeRegistry>(), type, bStateRoleOnly, 0, canonical, &context );
+        return canonical;
     }
 
     uint64 StateIO::findReflectedLayoutHash( const TypeInfo& type )

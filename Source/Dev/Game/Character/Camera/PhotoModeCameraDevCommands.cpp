@@ -58,18 +58,9 @@ namespace sw
                 pDirector->exitPhotoMode();
                 return DevCommandReply::ok( "photo mode: off" );
             }
-
-            static DevCommandResult runShot( const vector<string>& listArgument )
-            {
-                const DevCommandRegistration* pScreenshot = game::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "screenshot" );
-                if ( pScreenshot == nullptr )
-                    return DevCommandFailure::make( "photo mode: the screenshot command is not registered" );
-                return DevCommandRegistrySubsystem::run( *pScreenshot, listArgument );
-            }
         };
     } // namespace
 
     SW_DEV_COMMAND( PhotoOn, "photo.on", "photo.on", "Pause the game and fly a free camera from the current view (photo mode)", &PhotoModeDevCommandsInternalDev::runOn );
     SW_DEV_COMMAND( PhotoOff, "photo.off", "photo.off", "Leave photo mode and restore the game camera and time", &PhotoModeDevCommandsInternalDev::runOff );
-    SW_DEV_COMMAND( PhotoShot, "photo.shot", "photo.shot [file]", "Save the next frame as PNG (same as screenshot)", &PhotoModeDevCommandsInternalDev::runShot );
 } // namespace sw

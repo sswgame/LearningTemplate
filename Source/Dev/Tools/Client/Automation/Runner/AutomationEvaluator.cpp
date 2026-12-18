@@ -107,7 +107,7 @@ namespace sw
         , _listUnhandledLog{}
         , _listAllowedLogID{}
         , _listMetricLine{}
-        , _listRecordLine{}
+        , _listRecord{}
         , _listWatch{}
         , _stored{}
     {
@@ -137,7 +137,15 @@ namespace sw
 
     bool AutomationEvaluator::readWatchValue( const IAutomationStepContext& context, const AutomationStep& step, AutomationWatchValue& outValue, string& outMessage ) const
     {
-        const string&                      watchName     = *step.findAttribute( "watch" );
+        const string* pTarget = step.findAttribute( "target" );
+        const string* pKey    = step.findAttribute( "key" );
+        return readWatchValue( context, *step.findAttribute( "watch" ), pTarget != nullptr ? string_view{ *pTarget } : string_view{}, pKey != nullptr ? string_view{ *pKey } : string_view{},
+                               outValue, outMessage );
+    }
+
+    bool AutomationEvaluator::readWatchValue( const IAutomationStepContext& context, string_view watchName, string_view target, string_view key, AutomationWatchValue& outValue,
+                                              string& outMessage ) const
+    {
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( watchName );
         // 모듈을 언로드했다 로드하면 감시 값이 빠질 수 있다. 시작 때 있었어도 다시 찾는다.
         if ( pRegistration == nullptr )
@@ -147,20 +155,16 @@ namespace sw
             outMessage = string( text.view() );
             return false;
         }
-        const string*        pTarget = step.findAttribute( "target" );
-        const string*        pKey    = step.findAttribute( "key" );
-        const string_view    target  = pTarget != nullptr ? string_view{ *pTarget } : string_view{};
-        const string_view    key     = pKey != nullptr ? string_view{ *pKey } : string_view{};
-        AutomationWatchQuery query   = AutomationWatchQuery::make( context.findActiveObjectManager(), target, key );
-        query._pLogCounter           = &_logCapture; // 로그 수 감시 값(`Log.Count`)이 이 실행의 줄을 센다
+        AutomationWatchQuery query = AutomationWatchQuery::make( context.findActiveObjectManager(), target, key );
+        query._pLogCounter         = &_logCapture; // 로그 수 감시 값(`Log.Count`)이 이 실행의 줄을 센다
         StringBuilder<constant::buffer::kMax256> subject;
-        subject.append( string_view{ watchName } );
-        if ( pTarget != nullptr && pKey != nullptr )
-            subject.appendFormat( "(%#, %#)", *pTarget, *pKey );
-        else if ( pTarget != nullptr )
-            subject.appendFormat( "(%#)", *pTarget );
-        else if ( pKey != nullptr )
-            subject.appendFormat( "(%#)", *pKey );
+        subject.append( watchName );
+        if ( target.empty() == false && key.empty() == false )
+            subject.appendFormat( "(%#, %#)", target, key );
+        else if ( target.empty() == false )
+            subject.appendFormat( "(%#)", target );
+        else if ( key.empty() == false )
+            subject.appendFormat( "(%#)", key );
         if ( AutomationWatchRegistry::read( *pRegistration, query, outValue ) == false )
         {
             const string reason = outValue._bText && outValue._text.empty() == false ? outValue._text : string( "no target in the scene" );
@@ -180,143 +184,160 @@ namespace sw
         outMatched = false;
         if ( readWatchValue( context, step, value, outMessage ) == false )
             return false;
+        using Rule                                           = Internal::WatchRule;
+        const expected<Internal::WatchComparison> comparison = Internal::findWatchComparison( step );
+        if ( comparison.has_value() == false )
+        {
+            outMessage = toString( comparison.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+            return false;
+        }
         const string                             valueText = Internal::makeValueText( value );
         const string                             subject   = outMessage;
+        const string&                            operand   = *comparison->_pOperand;
         bool                                     bOk       = true;
         string                                   rule;
         StringBuilder<constant::buffer::kMax256> text;
-        const bool                               bNumberRule = step.findAttribute( "is" ) == nullptr && step.findAttribute( "isAsset" ) == nullptr && step.findAttribute( "isOneOf" ) == nullptr &&
-                                 step.findAttribute( "sameAs" ) == nullptr && step.findAttribute( "differsFrom" ) == nullptr;
-        if ( bNumberRule && value._bText )
+        if ( Internal::isTextComparison( comparison->_rule ) == false && value._bText )
         {
             text.appendFormat( "%# is text ('%#') - compare it with is=\"…\"", subject, value._text );
             outMessage = string( text.view() );
             return false;
         }
-        const string* pSameAs      = step.findAttribute( "sameAs" );
-        const string* pDiffersFrom = step.findAttribute( "differsFrom" );
-        if ( pSameAs != nullptr || pDiffersFrom != nullptr )
+        switch ( comparison->_rule )
         {
-            // 기억한 값과는 글 그대로 비교한다 — 64 비트 해시 같은 값이 수 비교(float32)에서 뭉개지지 않는다.
-            const string& name    = pSameAs != nullptr ? *pSameAs : *pDiffersFrom;
-            const string* pStored = _stored.find( name );
-            if ( pStored == nullptr )
+            case Rule::SameAs:
+            case Rule::DiffersFrom:
             {
-                text.appendFormat( "%#: nothing was stored as '%#' (add <Store as=\"%#\"> before this step)", subject, name, name );
-                outMessage = string( text.view() );
-                return false;
-            }
-            bool bSame = valueText == *pStored;
-            // 허용 폭을 주면 수로 견준다 — 지난 프레임 포즈 같은 실수는 같은 상태여도 끝자리가 다르다(글 비교는 해시처럼 끝자리까지 같아야 하는 값에 쓴다).
-            if ( step.findAttribute( "tolerance" ) != nullptr )
-            {
-                float32 tolerance  = MathUtil::kLooseEpsilon;
-                float32 remembered = 0.0f;
-                if ( Internal::readFloat( step, "tolerance", tolerance ).has_value() == false )
-                    return false; // 검사가 본다 — 단계가 바뀌었다(핫 리로드)
-                if ( value._bText || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
+                // 기억한 값과는 글 그대로 비교한다 — 64 비트 해시 같은 값이 수 비교(float32)에서 뭉개지지 않는다.
+                const bool    bSameAs = comparison->_rule == Rule::SameAs;
+                const string& name    = operand;
+                const string* pStored = _stored.find( name );
+                if ( pStored == nullptr )
                 {
-                    text.appendFormat( "%#: tolerance compares numbers, but '%#' ('%#') or the value (%#) is not a number", subject, name, *pStored, valueText );
+                    text.appendFormat( "%#: nothing was stored as '%#' (add <Store as=\"%#\"> before this step)", subject, name, name );
                     outMessage = string( text.view() );
                     return false;
                 }
-                bSame = MathUtil::abs( value._number - static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
-            }
-            bOk               = pSameAs != nullptr ? bSame : bSame == false;
-            outMatched        = bOk;
-            const utf8* pRule = pSameAs != nullptr ? " same as " : " differs from ";
-            if ( AutomationEvaluatorInternal::isMultiLine( valueText ) || AutomationEvaluatorInternal::isMultiLine( *pStored ) )
-                text.appendFormat( "%#%#%#, %#", subject, pRule, name, bSame ? string( "the text is the same" ) : AutomationEvaluatorInternal::describeLineDifference( *pStored, valueText ) );
-            else
-                text.appendFormat( "%#%#%# ('%#'), got %#", subject, pRule, name, *pStored, valueText );
-            outMessage = string( text.view() );
-            return true;
-        }
-        const string* pOppositeOf = step.findAttribute( "oppositeOf" );
-        if ( pOppositeOf != nullptr )
-        {
-            // 기억한 수의 부호를 뒤집은 값과 허용 폭 안이다(미러가 좌우 본의 X 를 뒤집었는지). 수끼리 보므로 글 비교(sameAs)의 자릿수 차이에 지지 않는다.
-            const string* pStored    = _stored.find( *pOppositeOf );
-            float32       remembered = 0.0f;
-            if ( pStored == nullptr || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
-            {
-                text.appendFormat( "%#: no number was remembered as '%#' (add <Remember as=\"%#\"> on a number watch before this step)", subject, *pOppositeOf, *pOppositeOf );
+                bool bSame = valueText == *pStored;
+                // 허용 폭을 주면 수로 견준다 — 지난 프레임 포즈 같은 실수는 같은 상태여도 끝자리가 다르다(글 비교는 해시처럼 끝자리까지 같아야 하는 값에 쓴다).
+                if ( step.findAttribute( "tolerance" ) != nullptr )
+                {
+                    float32 tolerance  = MathUtil::kLooseEpsilon;
+                    float32 remembered = 0.0f;
+                    if ( Internal::readFloat( step, "tolerance", tolerance ).has_value() == false )
+                        return false; // 검사가 본다 — 단계가 바뀌었다(핫 리로드)
+                    if ( value._bText || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
+                    {
+                        text.appendFormat( "%#: tolerance compares numbers, but '%#' ('%#') or the value (%#) is not a number", subject, name, *pStored, valueText );
+                        outMessage = string( text.view() );
+                        return false;
+                    }
+                    bSame = MathUtil::abs( value._number - static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
+                }
+                bOk               = bSameAs ? bSame : bSame == false;
+                outMatched        = bOk;
+                const utf8* pRule = bSameAs ? " same as " : " differs from ";
+                if ( AutomationEvaluatorInternal::isMultiLine( valueText ) || AutomationEvaluatorInternal::isMultiLine( *pStored ) )
+                    text.appendFormat( "%#%#%#, %#", subject, pRule, name, bSame ? string( "the text is the same" ) : AutomationEvaluatorInternal::describeLineDifference( *pStored, valueText ) );
+                else
+                    text.appendFormat( "%#%#%# ('%#'), got %#", subject, pRule, name, *pStored, valueText );
                 outMessage = string( text.view() );
-                return false;
+                return true;
             }
-            float32 tolerance = MathUtil::kLooseEpsilon;
-            if ( Internal::readFloat( step, "tolerance", tolerance ).has_value() == false )
-                return false; // 검사가 본다 — 단계가 바뀌었다(핫 리로드)
-            bOk        = MathUtil::abs( value._number + static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
-            outMatched = bOk;
-            text.appendFormat( "%# opposite of %# ('%#'), got %#", subject, *pOppositeOf, *pStored, valueText );
-            outMessage = string( text.view() );
-            return true;
-        }
-        const string* pIncreaseFrom = step.findAttribute( "increaseFrom" );
-        if ( pIncreaseFrom != nullptr )
-        {
-            // 기억한 수에서 increaseBy 이상 늘었다(그린 프레임 수 같은 누적 값 — "앞으로 N 장 더" 를 고정 대기 대신 센다).
-            const string*        pStored       = _stored.find( *pIncreaseFrom );
-            const expected<bool> increaseMatch = Internal::matchesIncrease( step, value._number, pStored );
-            if ( increaseMatch.has_value() == false )
+            case Rule::OppositeOf:
             {
-                text.appendFormat( "%# (increaseFrom '%#'): %#", subject, *pIncreaseFrom, toString( increaseMatch.error() ) );
+                // 기억한 수의 부호를 뒤집은 값과 허용 폭 안이다(미러가 좌우 본의 X 를 뒤집었는지). 수끼리 보므로 글 비교(sameAs)의 자릿수 차이에 지지 않는다.
+                const string* const pOppositeOf = &operand;
+                const string*       pStored     = _stored.find( *pOppositeOf );
+                float32             remembered  = 0.0f;
+                if ( pStored == nullptr || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
+                {
+                    text.appendFormat( "%#: no number was remembered as '%#' (add <Remember as=\"%#\"> on a number watch before this step)", subject, *pOppositeOf, *pOppositeOf );
+                    outMessage = string( text.view() );
+                    return false;
+                }
+                float32 tolerance = MathUtil::kLooseEpsilon;
+                if ( Internal::readFloat( step, "tolerance", tolerance ).has_value() == false )
+                    return false; // 검사가 본다 — 단계가 바뀌었다(핫 리로드)
+                bOk        = MathUtil::abs( value._number + static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
+                outMatched = bOk;
+                text.appendFormat( "%# opposite of %# ('%#'), got %#", subject, *pOppositeOf, *pStored, valueText );
                 outMessage = string( text.view() );
-                return false;
+                return true;
             }
-            bOk        = *increaseMatch;
-            outMatched = bOk;
-            text.appendFormat( "%# increase by %# from %# ('%#'), got %#", subject, *step.findAttribute( "increaseBy" ), *pIncreaseFrom, *pStored, valueText );
-            outMessage = string( text.view() );
-            return true;
-        }
-        if ( step.findAttribute( "is" ) != nullptr )
-        {
-            bOk = valueText == *step.findAttribute( "is" );
-            StringBuilder<constant::buffer::kMax256> ruleText;
-            ruleText.appendFormat( "is '%#'", *step.findAttribute( "is" ) );
-            rule = string( ruleText.view() );
-        }
-        else if ( step.findAttribute( "isAsset" ) != nullptr )
-        {
-            // 경로 칸(`DataPath`)으로 읽어 GUID 를 지금 경로로 푼다. `WaitUntil` 은 같은 칸을 물려받은 제 스키마로 읽는다(시한 칸이 모르는 속성이 되지 않게).
-            const expected<string> asset = step.readProperties<TParams>().transform( []( const TParams& params )
-            { return params._isAsset.get(); } );
-            if ( asset.has_value() == false )
+            case Rule::IncreaseBy:
             {
-                outMessage = toString( asset.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
-                return false;
+                // 기억한 수에서 increaseBy 이상 늘었다(그린 프레임 수 같은 누적 값 — "앞으로 N 장 더" 를 고정 대기 대신 센다).
+                const string* const pIncreaseFrom = step.findAttribute( "increaseFrom" );
+                if ( pIncreaseFrom == nullptr )
+                {
+                    outMessage = "increaseBy needs increaseFrom"; // 검사가 짝을 본다 — 단계가 바뀌었다(핫 리로드)
+                    return false;
+                }
+                const string*        pStored       = _stored.find( *pIncreaseFrom );
+                const expected<bool> increaseMatch = Internal::matchesIncrease( step, value._number, pStored );
+                if ( increaseMatch.has_value() == false )
+                {
+                    text.appendFormat( "%# (increaseFrom '%#'): %#", subject, *pIncreaseFrom, toString( increaseMatch.error() ) );
+                    outMessage = string( text.view() );
+                    return false;
+                }
+                bOk        = *increaseMatch;
+                outMatched = bOk;
+                text.appendFormat( "%# increase by %# from %# ('%#'), got %#", subject, operand, *pIncreaseFrom, *pStored, valueText );
+                outMessage = string( text.view() );
+                return true;
             }
-            bOk = valueText == *asset;
-            StringBuilder<constant::buffer::kMax256> ruleText;
-            ruleText.appendFormat( "is asset '%#'", *asset );
-            rule = string( ruleText.view() );
-        }
-        else
-        {
-            const string* pIsOneOf = step.findAttribute( "isOneOf" );
-            if ( pIsOneOf != nullptr )
+            case Rule::Is:
+            {
+                bOk = valueText == operand;
+                StringBuilder<constant::buffer::kMax256> ruleText;
+                ruleText.appendFormat( "is '%#'", operand );
+                rule = string( ruleText.view() );
+                break;
+            }
+            case Rule::IsAsset:
+            {
+                // 경로 칸(`DataPath`)으로 읽어 GUID 를 지금 경로로 푼다. `WaitUntil` 은 같은 칸을 물려받은 제 스키마로 읽는다(시한 칸이 모르는 속성이 되지 않게).
+                const expected<string> asset = step.readProperties<TParams>().transform( []( const TParams& params )
+                { return params._isAsset.get(); } );
+                if ( asset.has_value() == false )
+                {
+                    outMessage = toString( asset.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                    return false;
+                }
+                bOk = valueText == *asset;
+                StringBuilder<constant::buffer::kMax256> ruleText;
+                ruleText.appendFormat( "is asset '%#'", *asset );
+                rule = string( ruleText.view() );
+                break;
+            }
+            case Rule::IsOneOf:
             {
                 // 쉼표로 가른 글 가운데 하나다(앞뒤 공백을 뗀다) — 열거 감시가 여러 상태 중 어디로든 끝날 수 있을 때(준비됨 또는 실패) 번호 크기 비교 대신 쓴다.
                 bOk = false;
-                for ( const string_view choice : StringUtil::split( *pIsOneOf, ",", StringUtil::kSplitTrimDropEmpty ) )
+                for ( const string_view choice : StringUtil::split( operand, ",", StringUtil::kSplitTrimDropEmpty ) )
                 {
                     bOk = bOk || string_view{ valueText } == choice;
                 }
                 StringBuilder<constant::buffer::kMax256> ruleText;
-                ruleText.appendFormat( "is one of '%#'", *pIsOneOf );
+                ruleText.appendFormat( "is one of '%#'", operand );
                 rule = string( ruleText.view() );
+                break;
             }
-            else
+            case Rule::Equals:
+            case Rule::Near:
+            case Rule::AtLeast:
+            case Rule::AtMost:
             {
-                const expected<Internal::NumberComparison> comparison = Internal::parseNumberComparison( step, MathUtil::kLooseEpsilon );
-                if ( comparison.has_value() == false )
+                const expected<Internal::NumberComparison> number = Internal::parseNumberComparison( step, MathUtil::kLooseEpsilon );
+                if ( number.has_value() == false )
                 {
-                    outMessage = toString( comparison.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                    outMessage = toString( number.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
                     return false;
                 }
-                bOk = Internal::matchesNumber( *comparison, value._number, rule );
+                bOk = Internal::matchesNumber( *number, value._number, rule );
+                break;
             }
         }
         outMatched = bOk;
@@ -325,15 +346,8 @@ namespace sw
         return true;
     }
 
-    void AutomationEvaluator::addRecordLine( string line )
-    {
-        SW_LOG_INFO_ID( "Automation.Record", "[Scenario] record %#", line.c_str() );
-        _listRecordLine.push_back( std::move( line ) );
-    }
-
     void AutomationEvaluator::prepareWatches( const AutomationScenario& scenario )
     {
-        _listWatch.clear();
         for ( const AutomationStep& step : scenario.getSteps() )
         {
             // 앞 프레임의 값 이력을 읽는 단계(`_bReadsFrameHistory`)의 감시 값을 프레임마다 모은다.
@@ -348,30 +362,29 @@ namespace sw
             watch._watch  = *pWatch;
             watch._target = pTarget != nullptr ? *pTarget : string();
             watch._key    = pKey != nullptr ? *pKey : string();
-            bool bKnown   = false;
-            for ( const WatchHistory& existing : _listWatch )
-            {
-                bKnown = bKnown || ( existing._watch == watch._watch && existing._target == watch._target && existing._key == watch._key );
-            }
-            if ( bKnown == false )
+            if ( findWatchHistory( watch._watch, watch._target, watch._key ) == nullptr )
                 _listWatch.push_back( std::move( watch ) );
         }
+    }
+
+    const AutomationEvaluator::WatchHistory* AutomationEvaluator::findWatchHistory( string_view watch, string_view target, string_view key ) const
+    {
+        for ( const WatchHistory& history : _listWatch )
+        {
+            const bool bSame = history._watch == watch && history._target == target && history._key == key;
+            if ( bSame )
+                return &history;
+        }
+        return nullptr;
     }
 
     void AutomationEvaluator::sampleWatches( IAutomationStepContext& context )
     {
         for ( WatchHistory& watch : _listWatch )
         {
-            AutomationStep step{};
-            step._kind = "ExpectVisited";
-            step._listAttribute.push_back( AutomationAttribute{ "watch", watch._watch } );
-            if ( watch._target.empty() == false )
-                step._listAttribute.push_back( AutomationAttribute{ "target", watch._target } );
-            if ( watch._key.empty() == false )
-                step._listAttribute.push_back( AutomationAttribute{ "key", watch._key } );
             AutomationWatchValue value{};
             string               message;
-            if ( readWatchValue( context, step, value, message ) == false )
+            if ( readWatchValue( context, watch._watch, watch._target, watch._key, value, message ) == false )
                 continue;
             string text = AutomationStepArgsUtil::makeValueText( value );
             if ( watch._listValue.empty() == false && watch._listValue.back() == text )
@@ -384,18 +397,9 @@ namespace sw
     void AutomationEvaluator::runExpectVisited( IAutomationStepContext& context, const AutomationStep& step )
     {
         const AutomationExpectVisitedParams params = step.readValidatedProperties<AutomationExpectVisitedParams>();
-        const string_view                   watch  = params._watch;
-        const string_view                   target = params._target;
-        const string_view                   key    = params._key;
-        const WatchHistory*                 pWatch = nullptr;
-        for ( const WatchHistory& history : _listWatch )
-        {
-            const bool bSame = history._watch == watch && history._target == target && history._key == key;
-            if ( bSame )
-                pWatch = &history;
-        }
-        const uint32   since = params._since; // 적지 않으면 처음부터 본다
-        vector<string> listWant;
+        const WatchHistory* const           pWatch = findWatchHistory( params._watch, params._target, params._key );
+        const uint32                        since  = params._since; // 적지 않으면 처음부터 본다
+        vector<string>                      listWant;
         if ( step.findAttribute( "is" ) != nullptr )
         {
             listWant.push_back( params._is );
@@ -403,10 +407,8 @@ namespace sw
         else
         {
             // `sequence` 는 쉼표로 가른 값 목록이다(앞뒤 공백을 떼고 빈 항목은 버린다).
-            for ( const string_view value : StringUtil::split( params._sequence, ",", { ._bTrim = true, ._bDropEmpty = true } ) )
-            {
-                listWant.emplace_back( value );
-            }
+            StringUtil::forEachToken( params._sequence, ",", StringUtil::kSplitTrimDropEmpty, [&listWant]( string_view value )
+            { listWant.emplace_back( value ); } );
         }
         // `since` 프레임에 이미 들어 있던 값(그 앞의 마지막 바뀜)도 거친 것으로 본다.
         size_t first = 0;
@@ -426,9 +428,9 @@ namespace sw
         if ( wantIndex == listWant.size() )
             return;
         StringBuilder<constant::buffer::kMax256> text;
-        text.append( watch );
-        if ( target.empty() == false || key.empty() == false )
-            text.appendFormat( "(%#%#%#)", target, target.empty() || key.empty() ? "" : ", ", key );
+        text.append( string_view{ params._watch } );
+        if ( params._target.empty() == false || params._key.empty() == false )
+            text.appendFormat( "(%#%#%#)", params._target, params._target.empty() || params._key.empty() ? "" : ", ", params._key );
         text.append( " never went through '" );
         StringUtil::appendJoined( text, listWant, " > " );
         text.appendFormat( "' since frame %# (missing '%#'), saw: %#", since, listWant[wantIndex], seen.size() == 0 ? string_view{ "no value" } : seen.view() );
@@ -446,12 +448,12 @@ namespace sw
             context.recordFailure( step, text.view() );
             return;
         }
-        // 읽기가 통과했으니 등록이 있다. 측정값 표지를 줄에 실어 부모(백엔드별 실행)가 등록을 찾지 않고 가른다
-        const AutomationWatchRegistration*       pRegistration = AutomationWatchRegistry::find( *step.findAttribute( "watch" ) );
-        const utf8*                              pTag          = pRegistration != nullptr && pRegistration->_bMeasured ? AutomationWatchRegistration::kMeasuredRecordTag : "";
-        StringBuilder<constant::buffer::kMax256> line;
-        line.appendFormat( "frame %# %#%# = %#", context.getFrameIndex(), message, pTag, AutomationStepArgsUtil::makeValueText( value ) );
-        addRecordLine( string( line.view() ) );
+        // 읽기가 통과했으니 등록이 있다. 측정값 표지를 칸에 실어 부모(백엔드별 실행)가 등록을 찾지 않고 가른다
+        const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findForStep( step );
+        AutomationRecord                   record{ context.getFrameIndex(), std::move( message ), AutomationStepArgsUtil::makeValueText( value ),
+                                 pRegistration != nullptr && pRegistration->_bMeasured };
+        SW_LOG_INFO_ID( "Automation.Record", "[Scenario] record frame %# %#%# = %#", record._frame, record._watch, record._bMeasured ? " (measured)" : "", record._value );
+        _listRecord.push_back( std::move( record ) );
     }
 
     void AutomationEvaluator::runStore( IAutomationStepContext& context, const AutomationStep& step )
@@ -577,8 +579,8 @@ namespace sw
         }
         const AutomationImageDifference&         difference = *compared;
         StringBuilder<constant::buffer::kMax256> line;
-        line.appendFormat( "%# vs %#: %#%% differing (at least %#%%)", params._first, params._second, AutomationStepArgsUtil::formatNumber( difference._differingFraction * constant::ratio::kPercent<float64> ),
-                           AutomationStepArgsUtil::formatNumber( static_cast<float64>( params._minDiffering ) * constant::ratio::kPercent<float64> ) );
+        line.appendFormat( "%# vs %#: %#%% differing (at least %#%%)", params._first, params._second, to_string( difference._differingFraction * constant::ratio::kPercent<float64> ),
+                           to_string( static_cast<float64>( params._minDiffering ) * constant::ratio::kPercent<float64> ) );
         SW_LOG_INFO_ID( "Automation.ImagesDiffer", "[Scenario] image %#", line.c_str() );
         _listMetricLine.emplace_back( line.view() );
         if ( difference._differingFraction < static_cast<float64>( params._minDiffering ) )
@@ -590,7 +592,7 @@ namespace sw
         if ( difference._differingFraction > static_cast<float64>( params._maxDiffering ) )
         {
             StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "the field changed the picture more than allowed (at most %#%%) - %#", AutomationStepArgsUtil::formatNumber( static_cast<float64>( params._maxDiffering ) * constant::ratio::kPercent<float64> ),
+            text.appendFormat( "the field changed the picture more than allowed (at most %#%%) - %#", to_string( static_cast<float64>( params._maxDiffering ) * constant::ratio::kPercent<float64> ),
                                line.view() );
             context.recordFailure( step, text.view() );
         }
@@ -626,7 +628,7 @@ namespace sw
             else if ( state == AutomationDeferredValue::State::Missing )
                 text.appendFormat( "%#: the value could not be measured", check._description );
             else if ( value > check._limit )
-                text.appendFormat( "%#, got %#", check._description, AutomationStepArgsUtil::formatNumber( value ) );
+                text.appendFormat( "%#, got %#", check._description, to_string( value ) );
             if ( text.size() != 0 )
                 context.recordFailure( *check._pStep, text.view() );
         }
@@ -732,9 +734,9 @@ namespace sw
                 return "";
             };
             lineBuilder.appendFormat( "%# vs %#: %#%% differing (at most %#%%), mean distance %# (at most %#), largest deep region %# px (at most %#) - %#", file, goldenID,
-                                      AutomationStepArgsUtil::formatNumber( difference._differingFraction * constant::ratio::kPercent<float64> ),
-                                      AutomationStepArgsUtil::formatNumber( limits._maxDifferingFraction * constant::ratio::kPercent<float64> ),
-                                      AutomationStepArgsUtil::formatNumber( difference._meanDistance ), AutomationStepArgsUtil::formatNumber( limits._maxMeanDistance ),
+                                      to_string( difference._differingFraction * constant::ratio::kPercent<float64> ),
+                                      to_string( limits._maxDifferingFraction * constant::ratio::kPercent<float64> ),
+                                      to_string( difference._meanDistance ), to_string( limits._maxMeanDistance ),
                                       difference._largestDeepRegionPixels, limits._maxDeepRegionPixels, getResultName( evaluation ) );
         }
         const string line = string( lineBuilder.view() );
@@ -792,7 +794,7 @@ namespace sw
                 text.appendFormat( "differs from its golden: %#", line );
                 addFailure( step, text.view(), AutomationFailureKind::GoldenMismatch );
                 // 그림이 어긋난 자리에서 GPU 정점을 CPU 정점과 견준다(결과는 로그) — 깨진 정점은 그 메시가 사라질 때까지만 남는다.
-                if ( RenderDebugRegistrySubsystem* const pRenderDebug = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<RenderDebugRegistrySubsystem>() : nullptr )
+                if ( RenderDebugRegistrySubsystem* const pRenderDebug = engine::findSubsystem<RenderDebugRegistrySubsystem>() )
                     pRenderDebug->requestMeshVertexCheck();
                 return;
             }
@@ -906,13 +908,7 @@ namespace sw
     void AutomationEvaluator::prepare( const AutomationScenario& scenario )
     {
         _pLogPolicy->prepare( scenario );
-        prepareWatches( scenario );
-        _stored.clear();
-        _listUpdatedGolden.clear();
-        _listReferencedGolden.clear();
-        _listNearLimitGolden.clear();
-        _listGoldenSample.clear();
-        _recordingCommit.clear();
+        prepareWatches( scenario );                                                             // 판정기는 실행 하나에 한 번 준비한다(실행기를 단계마다 새로 짓는다) — 모은 목록을 비우지 않는다
         _goldenPolicy     = ConfigSubsystem::readConfig( AutomationGoldenPolicy::kConfigFile ); // 이미지 단언이 없는 시나리오는 오류를 쓰지 않는다 — 단언이 그 이유로 진다
         _goldenFolderID   = AutomationGoldenUtil::makeGoldenFolderID( scenario.getSourcePath() );
         _goldenPrefix     = scenario.getName();

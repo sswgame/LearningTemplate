@@ -7,7 +7,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"
@@ -36,23 +35,19 @@ namespace sw
              */
             static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
             {
-                UIScreen* const pCurrent = uiSystem.findScreen( current );
-                const bool      bOpen    = pCurrent != nullptr;
-                if ( gv_uiDemo == bOpen )
-                    return current;
-                if ( bOpen )
-                {
-                    pCurrent->close();
-                    return kInvalidUIScreenHandle;
-                }
+                const UIScreenHandle screen = UIScreenSwitches::syncBoolSwitch( uiSystem, current, gv_uiDemo, &openDemoScreen );
+                if ( gv_uiDemo && screen == kInvalidUIScreenHandle )
+                    gv_uiDemo = false;
+                return screen;
+            }
+
+            /** @brief 견본 문서를 열고 힌트 알림을 띄웁니다. 설정 · 문서 오류면 무효 핸들입니다. */
+            static UIScreenHandle openDemoScreen( UISubsystem& uiSystem )
+            {
                 StressTestSceneSettings settings{};
                 const UIScreenHandle    screen = StressTestSceneSettings::loadForGame( settings ) ? uiSystem.openScreen( settings._uiDemoDocument.path() ) : kInvalidUIScreenHandle;
                 if ( screen == kInvalidUIScreenHandle )
-                {
-                    gv_uiDemo = false;
                     return kInvalidUIScreenHandle;
-                }
-                uiSystem.setInputMode( UIInputMode::Navigation );
                 // 알림과 액션 글리프도 함께 보인다(오버레이 레이어, 스크린샷 확인용).
                 UINotificationDef hint{};
                 hint._text     = "[action=UI.Accept] Select";

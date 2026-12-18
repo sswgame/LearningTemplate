@@ -55,12 +55,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         ActionTraceEntry  slot;
-        const string_view name   = entry._pName != nullptr ? string_view( entry._pName ) : string_view{};
-        const size_t      length = name.size() < ActionTraceEntry::kNameCapacity - 1 ? name.size() : ActionTraceEntry::kNameCapacity - 1;
-        for ( size_t index = 0; index < length; ++index )
-        {
-            slot._arrName[index] = name[index];
-        }
+        slot._name.assignTruncated( entry._pName != nullptr ? string_view( entry._pName ) : string_view{} );
         slot._sequence     = ++_recordedCount;
         slot._result       = result;
         slot._bJustStarted = context._bJustStarted;
@@ -128,7 +123,7 @@ namespace sw
                 for ( auto it = listEntry.rbegin(); it != listEntry.rend() && lineCount < kSectionLines; ++it, ++lineCount )
                 {
                     StringBuilder<constant::buffer::kMax128> value;
-                    value.appendFormat( "%# %#", it->_arrName, getEnumName( it->_result ) );
+                    value.appendFormat( "%# %#", it->_name.c_str(), getEnumName( it->_result ) );
                     if ( it->_bAborted == SW_TRUE )
                         value.append( " (aborted)" );
                     else if ( it->_bJustStarted == SW_TRUE )

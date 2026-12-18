@@ -44,6 +44,13 @@ namespace sw
         Duration _total{};                     ///< 쿠킹 전체의 벽시계 시간. 요청 풀기 · 병렬 구간 · 매니페스트 쓰기를 모두 센다(계측용)
         /** @brief 실패도 위반도 없으면 true 입니다. */
         bool isClean() const { return _failedCount == 0 && _contractViolationCount == 0; }
+        /** @brief 쿠킹을 시작하지 못한 요약입니다(실패 하나로 센다 — `App --cook-shaders` 가 실패로 끝난다). */
+        static ShaderCookSummary makeFailed()
+        {
+            ShaderCookSummary summary{};
+            summary._failedCount = 1;
+            return summary;
+        }
     };
 
     /**

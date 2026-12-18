@@ -8,11 +8,9 @@
  *          스폰 자체는 `SpawnDirector` 가 하고 단계가 예산 배율과 태그를 바꾼다. 조건은 일정의 `ScheduleCondition` 을, 난수는 `GameRandom` 을 쓴다.
  */
 #pragma once
-#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
@@ -62,7 +60,7 @@ namespace sw
         Reward            ///< `_id` 는 보상, `_source` 는 풀, `_count` 와 `_scale` 은 데이터의 값
     };
 
-    /** @brief 감독이 낸 이벤트 하나입니다. 개발 구성의 추적(`getTrace`)도 이것을 쌓습니다. */
+    /** @brief 감독이 낸 이벤트 하나입니다. */
     struct AIDirectorEvent
     {
         hashed_string       _id{};
@@ -81,7 +79,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 항목을 막은 까닭의 비트입니다. `AIDirector::computeBlockMask` 와 `explain` 이 씁니다. */
+    /** @brief 항목을 막은 까닭의 비트입니다(`AIDirector::computeBlockMask`). */
     struct SW_GAME_API AIDirectorBlock
     {
         static constexpr uint32 kWeight    = 1u << 0; ///< 가중치 0
@@ -94,10 +92,6 @@ namespace sw
         static constexpr uint32 kArea      = 1u << 7; ///< 지역 태그가 맞지 않는다
         static constexpr uint32 kCondition = 1u << 8; ///< 일정 조건(요일, 날씨, 때, 플래그, 태그, 확률)이 거짓
         static constexpr uint32 kCost      = 1u << 9; ///< 비용이 풀의 예산 상한보다 크다(예산 풀)
-        static constexpr uint32 kCount     = 10;
-
-        /** @brief 비트 번호의 이름입니다. */
-        static const utf8* getName( uint32 bitIndex );
     };
 } // namespace sw
 
@@ -158,10 +152,7 @@ namespace sw
          * @brief 풀 하나가 한 프레임에 고르는 수 상한. dt 가 길 때 한꺼번에 쏟아지지 않게 한다.
          * @details 간격 풀은 상한까지 밀린 횟수를 몰아 고른다(`Countdown::updateRepeatCount`). 언리얼 `FTimerManager` 반복 타이머의 기본 동작과 같다.
          */
-        static constexpr int32  kMaxPicksPerUpdate = 8;
-        static constexpr uint32 kMaxTraceEvent     = 256; ///< 추적이 보관하는 최근 사건 수
-        /** @brief 추적을 쌓는 구성인가. 배포는 추적을 만들지도 쌓지도 않는다(언리얼 Visual Logger 가 `ENABLE_VISUAL_LOG` 로 빠지는 것과 같다). */
-        static constexpr bool kTraceEnabled = build::kShipping == false;
+        static constexpr int32 kMaxPicksPerUpdate = 8;
 
         AIDirector();
 
@@ -189,13 +180,11 @@ namespace sw
         const SpawnDirector&             getSpawnDirector() const { return _spawnDirector; }
         /** @brief 풀마다의 상태입니다. 칸은 프로필의 풀 순서(`AIDirectorProfile::getPools`)와 같습니다. */
         const vector<AIDirectorPoolState>& getPoolStates() const { return _listPoolState; }
-        /** @brief 최근 사건(오래된 것부터, 최대 `kMaxTraceEvent`)입니다. 배포는 쌓지 않아 비어 있습니다(`kTraceEnabled`). */
-        const deque<AIDirectorEvent>& getTrace() const { return _listTrace; }
-        hashed_string                 getPhase() const;
-        int32                         getPhaseIndex() const { return _phaseIndex; }
-        float32                       getPhaseTime() const { return _phaseTime; }
-        float32                       getTime() const { return _time; }
-        float32                       getIntensity() const { return _intensity; }
+        hashed_string                      getPhase() const;
+        int32                              getPhaseIndex() const { return _phaseIndex; }
+        float32                            getPhaseTime() const { return _phaseTime; }
+        float32                            getTime() const { return _time; }
+        float32                            getIntensity() const { return _intensity; }
         /** @brief 페이싱이 시작 단계로 돌아온 횟수입니다. 판의 "몇 번째 파도"에 해당합니다. */
         int32                         getCycle() const { return _cycle; }
         float32                       getPoolBudget( int32 poolIndex ) const;
@@ -203,29 +192,25 @@ namespace sw
 
         /** @brief 풀 @p poolIndex 의 항목 @p encounterIndex 를 지금 막는 까닭(`AIDirectorBlock` 비트)입니다. 0 이면 고를 수 있다는 뜻입니다. */
         uint32 computeBlockMask( int32 poolIndex, int32 encounterIndex ) const;
-        /** @brief 풀이 지금 단계에서 도는가(페이싱 목록이 비었거나 지금 단계를 담는다). */
-        bool isPoolActive( const AIDirectorPoolDef& pool ) const;
-        /** @brief 풀의 쿨다운이 지났는가(아직 고른 적 없으면 지났다). */
-        bool isPoolCooledDown( const AIDirectorPoolDef& pool, const AIDirectorPoolState& state ) const;
         /** @brief 결정성 확인용 상태 해시입니다. 시간, 단계, 긴장도, 난수, 풀, 항목, 스폰 상태를 담습니다. */
         uint64 computeStateHash() const;
         /**
          * @brief 감독 상태를 씁니다. 시간, 단계, 순환, 긴장도, 고른 횟수, 풀, 항목, 난수, 프로필 단계 수, 기본 긴장도 모델, 스폰 감독(리플렉션 상태 칸)을 싣는다.
          *        핫 리로드와 세이브가 웨이브를 이어 가는 데 쓴다.
-         *        게임 긴장도 모델(`setIntensityModel`)과 추적과 쌓인 이벤트는 싣지 않는다.
+         *        게임 긴장도 모델(`setIntensityModel`)과 쌓인 이벤트는 싣지 않는다.
          *        `writeState` 의 바이트로 이어 갑니다. 먼저 같은 프로필과 테이블로 `initialize` 한 감독에 부릅니다.
          *        프로필 구조(단계, 풀, 항목, 신호 수)가 다르거나 끝까지 읽지 못하면 false 를 반환하고 감독은 그대로이다(`validateRead`). 이때 부른 쪽은 처음부터 돈다.
-         *        쌓인 이벤트와 추적은 비운다(`finishStateRead`).
+         *        쌓인 이벤트는 비운다(`finishStateRead`).
          */
         SW_DECLARE_STATE_IO();
         /** @brief 읽기 검사입니다(프로필이 묶였는지, 단계 · 풀 · 항목 수와 예산 상한). 감독을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
         void validateRead( ValidationContext& context ) const;
-        /** @brief 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부릅니다. 쌓인 이벤트와 추적을 비운다. */
+        /** @brief 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부릅니다. 쌓인 이벤트를 비운다. */
         void finishStateRead();
         /**
          * @brief 판을 이어 가며 프로필을 @p pProfile 로 바꿉니다(핫 리로드 — 다시 읽어 떼어 낸 새 객체). 지금 상태를 쓰고 새 프로필로 묶은 뒤 그 상태를 읽는다(`writeState` · `readState`).
          * @details 국면 · 풀 · 항목 번호가 그대로 이어지므로 구조(국면 · 풀 · 항목 · 신호 수)가 같은 변경(수치 · 조건)만 받는다. 구조가 다르면 옛 프로필로 되돌리고 false 이며, 부른 쪽은 다음 시작에서 새 프로필을 쓴다.
-         *          테이블 · 시드 · 게임 긴장도 모델 · 문맥은 그대로이고 쌓인 이벤트와 추적은 비운다(`readState` 와 같다). @p pProfile 은 빌려 쓴다.
+         *          테이블 · 시드 · 게임 긴장도 모델 · 문맥은 그대로이고 쌓인 이벤트는 비운다(`readState` 와 같다). @p pProfile 은 빌려 쓴다.
          */
         [[nodiscard]] bool rebindProfile( const AIDirectorProfile* pProfile );
 
@@ -234,11 +219,15 @@ namespace sw
         using PoolState      = AIDirectorPoolState;
 
         IAIDirectorIntensityModel& getModel();
-        optional<int32>            findSatisfiedExit() const;
-        void                       enterPhase( int32 phaseIndex, int32 exitIndex );
-        void                       updateSpawns( float32 deltaTime );
-        void                       updatePools( float32 deltaTime );
-        void                       updateBudgetPool( int32 poolIndex, float32 deltaTime );
+        /** @brief 풀이 지금 단계에서 도는가(페이싱 목록이 비었거나 지금 단계를 담는다). */
+        bool isPoolActive( const AIDirectorPoolDef& pool ) const;
+        /** @brief 풀의 쿨다운이 지났는가(아직 고른 적 없으면 지났다). */
+        bool            isPoolCooledDown( const AIDirectorPoolDef& pool, const AIDirectorPoolState& state ) const;
+        optional<int32> findSatisfiedExit() const;
+        void            enterPhase( int32 phaseIndex, int32 exitIndex );
+        void            updateSpawns( float32 deltaTime );
+        void            updatePools( float32 deltaTime );
+        void            updateBudgetPool( int32 poolIndex, float32 deltaTime );
         /** @brief 풀에서 막히지 않은 항목 하나를 가중치로 고릅니다. 고를 것이 없으면 비어 있습니다. */
         optional<int32> pickEncounter( int32 poolIndex );
         void            emitPick( int32 poolIndex, int32 encounterIndex );
@@ -257,8 +246,6 @@ namespace sw
         vector<PoolState> _listPoolState{};
         PROPERTY( Transient )
         NotificationBuffer<AIDirectorEvent> _eventBuffer;
-        PROPERTY( Transient )
-        deque<AIDirectorEvent> _listTrace; ///< 최근 사건(오래된 것부터, 최대 `kMaxTraceEvent`). 배포는 쌓지 않아 비어 있다(`kTraceEnabled`) — 배치는 모든 구성에서 같고 저장소만 개발 구성에서 찬다. `StateIO::readAtomic` 이 감독을 복사하므로 복사되는 컨테이너다
         PROPERTY( Transient )
         vector<float32>            _listScratchWeight;
         const AIDirectorProfile*   _pProfile;

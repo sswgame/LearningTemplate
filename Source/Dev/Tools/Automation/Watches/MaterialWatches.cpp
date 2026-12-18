@@ -1,7 +1,6 @@
 /**
  * @file MaterialWatches.cpp
  * @brief 머티리얼의 자동화 감시 값입니다. `Material.CollectionValue`(쥔 머티리얼 파라미터 묶음의 값 한 채널).
- * @details 감시 값 층(5)은 그래픽 데이터 층(4)보다 위라 묶음 파일(`MaterialParameterCollection.cpp`)에 두지 못하고, 머티리얼을 쓰는 기능 층(6)에 둔다.
  */
 #include "pch.h"
 

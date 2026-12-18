@@ -61,8 +61,8 @@ namespace sw
         return waited;
     }
 
-    ModuleCompiler::ModuleCompiler( ModuleBuildWatch* pBuildWatch )
-        : _pBuildWatch{ pBuildWatch }
+    ModuleCompiler::ModuleCompiler( ModuleBuildWatch& buildWatch )
+        : _buildWatch{ buildWatch }
         , _currentProcess{}
         , _workerThread{}
         , _buildTimer{}
@@ -91,7 +91,7 @@ namespace sw
     string ModuleCompiler::resolveBuildTarget( string_view moduleName )
     {
         // 게임 모듈은 모듈 이름(`SWGame` — 산출물 Bin/Modules/SWGame)과 빌드 대상 이름이 다르다: 게임 팩마다 `SWGame_<게임>`(`sw_add_game_module`).
-        // 모듈 이름을 그대로 넘기면 ninja 가 "unknown target 'SWGame'" 으로 졌다(에디터 Compile · `<RebuildModule name="SWGame">`).
+        // 모듈 이름을 그대로 넘기면 ninja 가 "unknown target 'SWGame'" 으로 진다(에디터 Compile · `<RebuildModule name="SWGame">`).
         if ( moduleName == kGameModuleName )
         {
             StringBuilder<constant::buffer::kMax128> target;
@@ -123,8 +123,7 @@ namespace sw
         _buildState.store( BuildState::Compiling, std::memory_order_relaxed );
         _buildTimer.restart();
         // 빌드가 쓰는 모듈을 하나씩 올리지 않게 감시를 멈춘다 — 끝나면 `runBuildThread` 가 결과를 넘긴다.
-        if ( _pBuildWatch != nullptr )
-            _pBuildWatch->notifyBuildStarted();
+        _buildWatch.notifyBuildStarted();
 
         _workerThread = sw::thread( DevToolsThreadAccess::getKey(), &ModuleCompiler::runBuildThread, this, string( moduleName ), string( targetName ), Memory::getCurrentMemoryTag() );
         return true;
@@ -160,7 +159,7 @@ namespace sw
 
     AbsolutePath ModuleCompiler::findBuildFolder()
     {
-        // 빌드 트리는 바이너리 폴더(Bin)의 부모다. 없으면(패키지 · 복사한 바이너리) 빈 글 - 예전에는 Bin 으로 물러나 `cmake --build` 가 엉뚱한 이유로 실패했다.
+        // 빌드 트리는 바이너리 폴더(Bin)의 부모다. 없으면(패키지 · 복사한 바이너리) 빈 글 - Bin 으로 물러나면 `cmake --build` 가 엉뚱한 이유로 진다.
         const AbsolutePath parentDir  = ProcessRoots::get()._binary.getParent();
         const bool         bBuildTree = FileUtil::isRegularFile( parentDir.join( "build.ninja" ) ) || FileUtil::isRegularFile( parentDir.join( "CMakeCache.txt" ) );
         return bBuildTree ? parentDir : AbsolutePath{};
@@ -281,7 +280,6 @@ namespace sw
     void ModuleCompiler::notifyBuildFinished( bool bSucceeded, const string& moduleName )
     {
         // 빌드 스레드다 — 리로드는 여기서 하지 않고 넘기기만 한다. 게임 스레드의 `ModuleHotReloadManager::update` 가 처리한다.
-        if ( _pBuildWatch != nullptr )
-            _pBuildWatch->notifyBuildFinished( bSucceeded, moduleName );
+        _buildWatch.notifyBuildFinished( bSucceeded, moduleName );
     }
 } // namespace sw

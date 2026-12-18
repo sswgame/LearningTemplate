@@ -61,58 +61,25 @@ namespace sw
             return true;
         }
 
-        /**
-         * @brief 감시 값 `Scene.LoadedCellCount` 입니다. 활성 씬의 스트리밍 셀 조각 가운데 올라 있는(다 지어 드러난) 수입니다 — 셀을 스트리밍하지 않으면 0 입니다.
-         * @details 셀 경계 시나리오가 원점을 옮긴 뒤 셀이 오르고 내렸는지를 기다린다(`SceneStreamingSubsystem::getLoadedCellCount`).
-         */
-        [[nodiscard]] bool tryGetSceneLoadedCellCount( const GameObjectManager* pManager, float64& outValue )
+        /** @brief 활성 씬 서브시스템 @p TSubsystem 의 수 getter @p kRead 하나를 읽는 감시 값입니다(올라 있는 셀 · 하위 레벨 · HLOD 대리 수). */
+        template <typename TSubsystem, auto kRead>
+        [[nodiscard]] bool tryGetSceneSubsystemCount( const GameObjectManager* pManager, float64& outValue )
         {
             if ( pManager == nullptr )
                 return false;
-            outValue = static_cast<float64>( pManager->getSubsystem<SceneStreamingSubsystem>().getLoadedCellCount() );
-            return true;
-        }
-
-        /**
-         * @brief 감시 값 `Scene.SubLevelCount` 입니다. 활성 씬의 런타임 하위 레벨 수(짓는 중 · 빼는 중 포함)입니다(`SceneSubLevelSubsystem`).
-         */
-        [[nodiscard]] bool tryGetSceneSubLevelCount( const GameObjectManager* pManager, float64& outValue )
-        {
-            if ( pManager == nullptr )
-                return false;
-            outValue = static_cast<float64>( pManager->getSubsystem<SceneSubLevelSubsystem>().getSubLevelCount() );
-            return true;
-        }
-
-        /**
-         * @brief 감시 값 `Scene.LoadedSubLevelCount` 입니다. 활성 씬의 런타임 하위 레벨 가운데 다 지어 드러난 수입니다 — 하위 레벨 시나리오가 더한 뒤 오르기를 기다린다.
-         */
-        [[nodiscard]] bool tryGetSceneLoadedSubLevelCount( const GameObjectManager* pManager, float64& outValue )
-        {
-            if ( pManager == nullptr )
-                return false;
-            outValue = static_cast<float64>( pManager->getSubsystem<SceneSubLevelSubsystem>().getLoadedSubLevelCount() );
+            outValue = static_cast<float64>( ( pManager->getSubsystem<TSubsystem>().*kRead )() );
             return true;
         }
 
         /** @brief 감시 값 `Scene.WorldOriginX` · `Scene.WorldOriginZ` 입니다. 활성 씬의 월드 원점(절대 = 로컬 + 원점)입니다 — 원점 이동 시나리오가 옮긴 뒤 본다. */
-        [[nodiscard]] bool tryGetSceneWorldOrigin( bool bZ, float64& outValue )
+        template <float64 double3::* kAxis>
+        [[nodiscard]] bool tryGetSceneWorldOrigin( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            if ( engine::isEveryEngineSubsystemBound() == false )
-                return false;
-            const Scene* pScene = engine::getSubsystem<SceneSubsystem>().getActiveScene();
+            const Scene* pScene = engine::findActiveScene();
             if ( pScene == nullptr )
                 return false;
-            outValue = bZ ? pScene->getWorldOrigin()._z : pScene->getWorldOrigin()._x;
+            outValue = pScene->getWorldOrigin().*kAxis;
             return true;
-        }
-        [[nodiscard]] bool tryGetSceneWorldOriginX( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            return tryGetSceneWorldOrigin( false, outValue );
-        }
-        [[nodiscard]] bool tryGetSceneWorldOriginZ( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            return tryGetSceneWorldOrigin( true, outValue );
         }
 
         /** @brief 감시 값 `Scene.PendingCellCount` 입니다. 원점 반경 안이라 올리려는데 아직 오르지 않은 셀 조각 수(로드 큐 `SceneStreamingSubsystem::collectLoadQueue` 의 줄 수)입니다. */
@@ -126,33 +93,16 @@ namespace sw
             return true;
         }
 
-        /** @brief 감시 값 `Scene.HLODCount` 입니다. HLOD 대리가 있는 셀 조각 수입니다(쿠커 · 소스 셀 나누기가 정적 메시로 굽는다). */
-        [[nodiscard]] bool tryGetSceneHLODCount( const GameObjectManager* pManager, float64& outValue )
-        {
-            if ( pManager == nullptr )
-                return false;
-            outValue = static_cast<float64>( pManager->getSubsystem<SceneStreamingSubsystem>().getHLODCount() );
-            return true;
-        }
-
-        /** @brief 감시 값 `Scene.HLODShownCount` 입니다. 셀 조각이 올라 있지 않아 대신 그리는(켜진) HLOD 대리 수입니다. */
-        [[nodiscard]] bool tryGetSceneHLODShownCount( const GameObjectManager* pManager, float64& outValue )
-        {
-            if ( pManager == nullptr )
-                return false;
-            outValue = static_cast<float64>( pManager->getSubsystem<SceneStreamingSubsystem>().getShownHLODCount() );
-            return true;
-        }
-
         /**
          * @brief 감시 값 `Scene.Transitioning` 입니다. 비동기 씬 로드나 전환이 진행 중이면 1 입니다.
          * @details 씬 열기(`scene.open`)는 요청만 하고 돌아온다. 이미 같은 상태의 씬이 열려 있으면 다른 감시 값에 차이가 나타나지 않으므로, 열기가 끝났는지는 이 감시 값이 0 인 것으로 본다.
          */
         [[nodiscard]] bool tryGetSceneTransitioning( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            if ( engine::isEveryEngineSubsystemBound() == false )
+            const SceneSubsystem* pSceneManager = engine::findSubsystem<SceneSubsystem>();
+            if ( pSceneManager == nullptr )
                 return false;
-            outValue = engine::getSubsystem<SceneSubsystem>().isTransitioning() ? 1.0 : 0.0;
+            outValue = pSceneManager->isTransitioning() ? 1.0 : 0.0;
             return true;
         }
 
@@ -162,9 +112,7 @@ namespace sw
          */
         [[nodiscard]] bool tryGetSceneCameraYaw( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            if ( engine::isEveryEngineSubsystemBound() == false )
-                return false;
-            const Scene*           pScene  = engine::getSubsystem<SceneSubsystem>().getActiveScene();
+            const Scene*           pScene  = engine::findActiveScene();
             const CameraComponent* pCamera = pScene != nullptr ? pScene->getActiveGameCamera() : nullptr;
             if ( pCamera == nullptr )
                 return false;
@@ -202,16 +150,21 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( sceneObjectCount, "Scene.ObjectCount", "Objects in the active scene", &tryGetSceneObjectCount, Simulation );
+    // 셀 경계 시나리오가 원점을 옮긴 뒤 셀이 오르고 내렸는지를 기다린다. 셀을 스트리밍하지 않으면 0 이다.
     SW_AUTOMATION_WATCH( sceneLoadedCellCount, "Scene.LoadedCellCount", "Streaming cell fragments of the active scene that are loaded (built and shown) - 0 when it does not stream cells",
-                         &tryGetSceneLoadedCellCount, Simulation );
+                         &tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getLoadedCellCount>, Simulation );
     SW_AUTOMATION_WATCH( scenePendingCellCount, "Scene.PendingCellCount", "Streaming cell fragments within a source radius that are not loaded yet (the load queue; world.streamqueue lists them)",
                          &tryGetScenePendingCellCount, Simulation );
-    SW_AUTOMATION_WATCH( sceneHLODCount, "Scene.HLODCount", "Streaming cell fragments that have an HLOD proxy (static meshes merged into instanced meshes at cook time)", &tryGetSceneHLODCount, Simulation );
-    SW_AUTOMATION_WATCH( sceneHLODShownCount, "Scene.HLODShownCount", "HLOD proxies drawn in place of a cell fragment that is not loaded", &tryGetSceneHLODShownCount, Render );
-    SW_AUTOMATION_WATCH( sceneSubLevelCount, "Scene.SubLevelCount", "Runtime sub-levels of the active scene, including ones still building or being removed", &tryGetSceneSubLevelCount, Simulation );
-    SW_AUTOMATION_WATCH( sceneLoadedSubLevelCount, "Scene.LoadedSubLevelCount", "Runtime sub-levels of the active scene that are built and shown", &tryGetSceneLoadedSubLevelCount, Simulation );
-    SW_AUTOMATION_WATCH( sceneWorldOriginX, "Scene.WorldOriginX", "Absolute X of the active scene's world origin (m) - object positions are local to it", &tryGetSceneWorldOriginX, Simulation );
-    SW_AUTOMATION_WATCH( sceneWorldOriginZ, "Scene.WorldOriginZ", "Absolute Z of the active scene's world origin (m) - object positions are local to it", &tryGetSceneWorldOriginZ, Simulation );
+    SW_AUTOMATION_WATCH( sceneHLODCount, "Scene.HLODCount", "Streaming cell fragments that have an HLOD proxy (static meshes merged into instanced meshes at cook time)",
+                         &tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getHLODCount>, Simulation );
+    SW_AUTOMATION_WATCH( sceneHLODShownCount, "Scene.HLODShownCount", "HLOD proxies drawn in place of a cell fragment that is not loaded",
+                         &tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getShownHLODCount>, Render );
+    SW_AUTOMATION_WATCH( sceneSubLevelCount, "Scene.SubLevelCount", "Runtime sub-levels of the active scene, including ones still building or being removed",
+                         &tryGetSceneSubsystemCount<SceneSubLevelSubsystem, &SceneSubLevelSubsystem::getSubLevelCount>, Simulation );
+    SW_AUTOMATION_WATCH( sceneLoadedSubLevelCount, "Scene.LoadedSubLevelCount", "Runtime sub-levels of the active scene that are built and shown",
+                         &tryGetSceneSubsystemCount<SceneSubLevelSubsystem, &SceneSubLevelSubsystem::getLoadedSubLevelCount>, Simulation );
+    SW_AUTOMATION_WATCH( sceneWorldOriginX, "Scene.WorldOriginX", "Absolute X of the active scene's world origin (m) - object positions are local to it", &tryGetSceneWorldOrigin<&double3::_x>, Simulation );
+    SW_AUTOMATION_WATCH( sceneWorldOriginZ, "Scene.WorldOriginZ", "Absolute Z of the active scene's world origin (m) - object positions are local to it", &tryGetSceneWorldOrigin<&double3::_z>, Simulation );
     SW_AUTOMATION_WATCH( sceneCameraYaw, "Scene.CameraYaw", "Yaw (degrees) the active scene's game camera looks along (world +Z is 0, toward +X is positive)", &tryGetSceneCameraYaw, Simulation );
     // 활동 수 없음: 비동기 씬 로드는 워커 잡 하나가 다 지은 씬을 끝에 넘긴다 — 프리로드 진행(`SceneSubsystem::tryGetLoadProgress`)은 쿠킹한 프리로드 목록이 있을 때만 있어 Dev 실행에서는 낼 수 없다.
     SW_AUTOMATION_WALL_WATCH( sceneTransitioning, "Scene.Transitioning", "1 while an asynchronous scene load or transition is in flight", &tryGetSceneTransitioning, nullptr, Simulation );

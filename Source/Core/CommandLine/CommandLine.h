@@ -309,6 +309,16 @@ namespace sw
         template <typename T>
         bool getArgument( CommandLineArgument argument, T& outValue ) const;
 
+        /** @brief 글 인자 @p argument 를 읽어 @p outValue 에 둡니다. 적지 않았거나 빈 글(`-key=`)이면 false 다 — 빈 경로 · 이름을 "주지 않음" 으로 치는 읽기 하나. */
+        [[nodiscard]] bool readText( CommandLineArgument argument, string& outValue ) const { return getArgument( argument, outValue ) && outValue.empty() == false; }
+
+        /** @brief 글 인자 @p argument 가 비지 않게 적혔으면 true 입니다(`readText` 의 값을 버리는 판). */
+        [[nodiscard]] bool isTextGiven( CommandLineArgument argument ) const
+        {
+            string value;
+            return readText( argument, value );
+        }
+
         /** @brief 철자 @p key 로 찾는 `isFlagGiven` 입니다(`addArgument` 로 더한 인자, 언리얼 `FParse::Param`). */
         [[nodiscard]] bool isFlagGiven( string_view key ) const
         {

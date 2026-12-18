@@ -24,7 +24,7 @@ namespace sw
             /** @brief 남은 쓰기를 시나리오 끝(`<Pass/>`)과 에디터 정지 대기가 기다린다 — 쓰기가 끝나기 전에 파일을 읽는 단계가 오지 않게. */
             static AutomationReadiness readPendingWrites()
             {
-                const MemoryExportSubsystem* pExport = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<MemoryExportSubsystem>() : nullptr;
+                const MemoryExportSubsystem* pExport = engine::findSubsystem<MemoryExportSubsystem>();
                 if ( pExport == nullptr )
                     return AutomationReadiness::notApplicable();
                 const uint32 pendingCount = pExport->getPendingWriteCount();
@@ -108,7 +108,7 @@ namespace sw
         const AbsolutePath folder = MemorySnapshotExport::reserveFolder( root );
         if ( folder.empty() )
             return; // 이유는 `FileUtil::reserveUniquePath` 가 남겼다
-        const MemorySnapshot               snapshot = MemorySnapshotSources::makeEngine( policy->_allocationSiteLimit ).collect( MemorySnapshot::makeTimeLabel(), "local" );
+        const MemorySnapshot               snapshot = MemorySnapshotSources::captureLocal( *policy );
         const expected<MemoryExportResult> result   = MemorySnapshotExport::writeSnapshot( snapshot, folder );
         if ( result.has_value() == false )
             SW_LOG_ERROR_ID( "MemoryExport.LoopEndFailed", "-memory-export: %#", result.error() );

@@ -126,6 +126,24 @@ SW_TEST_CASE( MemorySnapshotTest, CollectReadsCacheEntriesAndTrackerResources )
     SW_EXPECT_EQUAL( 7ull, caches._listRow[0]._listCell[2]._value );
 }
 
+/** @brief [MemorySnapshotTest] 계수 칸이 없는 에셋 캐시도 캐시 시트에 줄을 낸다 — 측정 창 로그와 같은 줄(`MemorySnapshotSources::collectCacheRows`). */
+SW_TEST_CASE( MemorySnapshotTest, UncountedAssetCacheStillHasCacheRow )
+{
+    FakeMemoryAssetCache  cache;
+    MemorySnapshotSources sources{};
+    sources._listAssetCache.push_back( &cache );
+
+    const vector<MemoryCacheRow> listRow = sources.collectCacheRows();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
+    SW_EXPECT_FALSE( listRow[0]._bCounted );
+    SW_EXPECT_EQUAL( string( "test cache without lookups" ), listRow[0]._uncountedReason );
+
+    const MemorySheet& caches = sources.collect( "label", "local" ).getSheet( MemorySheetKind::Caches );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, caches._listRow.size() );
+    SW_EXPECT_EQUAL( 2ull, caches._listRow[0]._listCell[1]._value );
+    SW_EXPECT_EQUAL( 0ull, caches._listRow[0]._listCell[2]._value );
+}
+
 /**
  * @brief [MemorySnapshotTest] 비교는 키로 줄을 맞춰 늘어난 것부터 내고 새로 생김 · 늘어남 · 줄어듦 · 사라짐 · 같음을 가르며, 같은 키의 줄은 더한다
  */

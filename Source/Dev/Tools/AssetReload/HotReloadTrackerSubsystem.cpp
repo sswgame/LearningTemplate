@@ -314,7 +314,6 @@ namespace sw
 
     const utf8* HotReloadTrackerSubsystem::getSourceName( HotReloadKind source )
     {
-        static_assert( static_cast<uint32>( HotReloadKind::Count ) == kHotReloadKindCount, "HotReloadKind 열거자 수와 kHotReloadKindCount 가 같아야 한다" );
         return getEnumName( source );
     }
 
@@ -322,7 +321,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         _listEntry.clear();
-        for ( uint32 index = 0; index < kHotReloadKindCount; ++index )
+        for ( uint32 index = 0; index < kKindCount; ++index )
         {
             _arrAttemptCount[index]  = 0;
             _arrLastElapsedMs[index] = 0.0;

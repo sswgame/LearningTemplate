@@ -42,7 +42,7 @@ option(SW_ENABLE_WAYLAND "리눅스 클라이언트에 Wayland 창 계층을 짓
 option(SW_ENABLE_ATSPI "리눅스 클라이언트에 AT-SPI 접근성 브리지를 짓는다" OFF)
 
 # 리눅스 X11 입력 주입기(`Dev/Tools/Client/Input/Linux/XTestInputInjectorSubsystem`, 개발 명령 `input.xtest`). 선택 의존이다 — 켰는데 libxtst(pkg-config `xtst`)가 없으면
-# 구성을 세우지 않고 기능만 끈 채 "XTest 주입기 없음"을 알린다(`XTestInputInjectorSubsystem::isCompiledIn()` false). 패키지: libxtst-dev.
+# 구성을 세우지 않고 기능만 끈 채 "XTest 주입기 없음"을 알린다(`XTestInputInjectorSubsystem::open()` 이 Unsupported). 패키지: libxtst-dev.
 option(SW_ENABLE_XTEST "리눅스 클라이언트에 XTest 입력 주입기를 짓는다(libxtst 가 없으면 기능을 끈다)" OFF)
 
 # 끄면 활성 게임(과 그 밖의 켜진 비키트 모듈)이 의존으로 닿지 않는 키트를 짓지 않는다. 기본은 끈다 — 언리얼이 프로젝트가 켠 플러그인만 짓는 것과 같다(일상 빌드 시간).

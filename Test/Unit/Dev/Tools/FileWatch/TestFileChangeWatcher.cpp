@@ -51,10 +51,9 @@ namespace
             return true;
         }
         void stopWatching() override {}
-        bool isWatching() const override { return true; }
         void push( FileWatcherAction action, string_view filename ) { pushChange( action, _folderPath.str(), filename ); }
         /** @brief OS 버퍼가 넘친 모양입니다(Windows 워커가 받은 바이트가 0 일 때 내는 것과 같다). */
-        void pushOverflow() { pushChange( FileWatcherAction::Modified, _folderPath.str(), {} ); }
+        void pushOverflow() { pushRescan(); }
         /** @brief 워커가 OS 오류로 감시를 잃은 모양입니다(지워진 루트 · 읽기 실패). */
         void loseWatch() { reportWatchLost( "test lost the watch" ); }
 

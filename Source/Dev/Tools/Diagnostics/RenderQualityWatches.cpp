@@ -16,28 +16,24 @@ namespace sw
 {
     namespace
     {
-        [[nodiscard]] bool tryGetTexturePoolMegabytes( const GameObjectManager* /*pManager*/, float64& outValue )
+        /** @brief 엔진 설정에서 멤버 포인터 사슬 @p TMemberPath 를 따라간 수 칸 하나를 읽는 감시 값 게터입니다(`_render` → `_textureStreaming` → `_poolMegabytes`). */
+        template <auto... TMemberPath>
+        [[nodiscard]] bool tryGetEngineConfigNumber( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( engine::getSubsystem<EngineConfig>()._render._textureStreaming._poolMegabytes );
+            const EngineConfig& config = engine::getSubsystem<EngineConfig>();
+            outValue                   = static_cast<float64>( ( config.*....*TMemberPath ) );
             return true;
         }
 
-        [[nodiscard]] bool tryGetShadowLocalMinTileResolution( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            outValue = static_cast<float64>( engine::getSubsystem<EngineConfig>()._render._shadowLocalMinTileResolution );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetShadowLocalCullSlotLimit( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            outValue = static_cast<float64>( engine::getSubsystem<EngineConfig>()._render._shadowLocalCullSlotLimit );
-            return true;
-        }
+        // 등록 매크로 인자에 꺾쇠 안 쉼표를 넣지 않게 게터마다 이름을 붙인다.
+        constexpr auto kReadTexturePoolMegabytes         = &tryGetEngineConfigNumber<&EngineConfig::_render, &RenderSettings::_textureStreaming, &TextureStreamingSettings::_poolMegabytes>;
+        constexpr auto kReadShadowLocalMinTileResolution = &tryGetEngineConfigNumber<&EngineConfig::_render, &RenderSettings::_shadowLocalMinTileResolution>;
+        constexpr auto kReadShadowLocalCullSlotLimit     = &tryGetEngineConfigNumber<&EngineConfig::_render, &RenderSettings::_shadowLocalCullSlotLimit>;
     } // namespace
 
-    SW_AUTOMATION_WATCH( renderQualityTexturePoolMegabytes, "RenderQuality.TexturePoolMegabytes", "Texture streaming pool budget (MB) the renderer reads each frame", &tryGetTexturePoolMegabytes, Render );
+    SW_AUTOMATION_WATCH( renderQualityTexturePoolMegabytes, "RenderQuality.TexturePoolMegabytes", "Texture streaming pool budget (MB) the renderer reads each frame", kReadTexturePoolMegabytes, Render );
     SW_AUTOMATION_WATCH( renderQualityShadowLocalMinTileResolution, "RenderQuality.ShadowLocalMinTileResolution",
-                         "Smallest local shadow atlas tile side (texels) the renderer reads each frame", &tryGetShadowLocalMinTileResolution, Render );
+                         "Smallest local shadow atlas tile side (texels) the renderer reads each frame", kReadShadowLocalMinTileResolution, Render );
     SW_AUTOMATION_WATCH( renderQualityShadowLocalCullSlotLimit, "RenderQuality.ShadowLocalCullSlotLimit", "Local shadow lights that get their own culling slot each frame",
-                         &tryGetShadowLocalCullSlotLimit, Render );
+                         kReadShadowLocalCullSlotLimit, Render );
 } // namespace sw

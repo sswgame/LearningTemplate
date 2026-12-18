@@ -788,6 +788,15 @@ namespace sw
         return true;
     }
 
+    bool ObjectStateSerializer::collectReferencedIDs( const GameObject* pGameObject, const ObjectSavedIDMap* pSavedIDMap, vector<uint64>& outListReferencedID )
+    {
+        ObjectSaveParams params{ SerializePurpose::Authoring };
+        params._pSavedIDMap          = pSavedIDMap;
+        params._pOutListReferencedID = &outListReferencedID;
+        vector<uint8> stateBytes;
+        return save( pGameObject, stateBytes, params );
+    }
+
     size_t ObjectStateSerializer::load( GameObject* pGameObject, const uint8* pData, size_t size, const ObjectLoadContext& context )
     {
         const bool bInvalidLoadArguments = pGameObject == nullptr || pData == nullptr || size == 0;
@@ -1008,7 +1017,7 @@ namespace sw
             }
         }
 
-        // 5) 읽은 값을 검증한다(`ReflectionValidation`). 결과는 `ValidationIssueLog` 로 간다(맵 검사). 값을 고치거나 로드를 멈추지 않는다.
+        // 5) 읽은 값을 검증한다(`ReflectionValidation`). 결과는 `SceneValidationIssuesSubsystem` 로 간다(맵 검사). 값을 고치거나 로드를 멈추지 않는다.
         for ( const Entry& entry : _listEntry )
         {
             if ( entry._loadedPurpose.has_value() && entry._pObject->isPendingDestroy() == false )

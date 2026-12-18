@@ -651,7 +651,7 @@ namespace sw
         ToolState<RenderViewMode> _sceneViewMode;
         /// @brief 이 파이프라인이 그릴 수 있는 보기 모드의 비트(`1 << RenderViewMode`, `RenderPipelineAsset::supportsViewMode`)입니다. 렌더 스레드가 파이프라인을 고칠 때 쓰고 에디터가 읽는다.
         atomic<uint32> _supportedViewModeMask;
-        /// @brief 주 시점의 마지막 프레임 사각형 · 풀 너비(px), 풀을 다시 만든 누적 횟수, 가림 타일을 지었는지입니다 — 렌더 스레드가 올리고 감시 값(`RenderScaleWatches.cpp`)이 읽는다.
+        /// @brief 주 시점의 마지막 프레임 사각형 · 풀 너비(px), 풀을 다시 만든 누적 횟수, 가림 타일을 지었는지입니다 — 렌더 스레드가 올리고 감시 값(`RendererWatches.cpp`)이 읽는다.
         atomic<uint32> _publishedViewRectWidth;
         atomic<uint32> _publishedViewRectHeight;
         atomic<uint32> _publishedViewPoolWidth;

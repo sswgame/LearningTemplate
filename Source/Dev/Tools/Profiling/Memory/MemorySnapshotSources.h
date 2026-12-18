@@ -21,7 +21,25 @@ namespace sw
     class MemoryProfiler;
     struct MemorySheet;
     struct MemorySnapshot;
+    struct MemorySnapshotPolicy;
     class RHIMemoryTracker;
+
+    /**
+     * @struct MemoryCacheRow
+     * @brief 캐시 한 줄 — 캐시 계수(`CacheStats`)와 에셋 캐시 목록을 합친 것입니다. 측정 창 로그와 캐시 시트가 같은 줄을 쓴다.
+     * @details 항목 수를 계수에 알리지 않은 캐시는 같은 이름의 에셋 캐시에게 묻는다. 계수 칸이 없는 에셋 캐시(조회가 없는 어댑터 — 오디오 · 현지화)도 줄을 낸다(`_bCounted` 거짓).
+     */
+    struct MemoryCacheRow
+    {
+        string _name{};
+        uint64 _hitCount{ 0 };
+        uint64 _missCount{ 0 };
+        uint64 _clearCount{ 0 };
+        int64  _itemCount{ 0 };
+        bool   _bItemCountKnown{ false };
+        bool   _bCounted{ false };
+        string _uncountedReason{}; ///< `_bCounted` 가 아닐 때 캐시가 선언한 사유(`CacheTracking::uncounted`). 칸이 없는데 선언도 없으면 비어 있다(오류)
+    };
 
     /**
      * @struct MemorySnapshotSources
@@ -45,6 +63,8 @@ namespace sw
          * @details 엔진 서비스가 없으면(헤드리스 도구) 프로파일러 · 캐시 계수만 있는 원천이다. 반환한 포인터는 다음 프레임까지만 유효하다 — 같은 프레임에 `collect` 한다.
          */
         static MemorySnapshotSources makeEngine( uint32 allocationSiteLimit );
+        /** @brief 이 프로세스의 스냅숏을 지금 시각 머리 글(`MemorySnapshot::makeTimeLabel`) · 출처 "local" 로 찍습니다(게임 스레드). 개발 명령 · 실행 인자 · 에디터 창이 같은 길이다. */
+        static MemorySnapshot captureLocal( const MemorySnapshotPolicy& policy );
 
         void collectTags( MemorySheet& outSheet ) const;
         void collectAllocationSites( MemorySheet& outSheet ) const;
@@ -53,6 +73,8 @@ namespace sw
         uint64 collectGPUResources( MemorySheet& outSheet ) const;
         void   collectTypes( MemorySheet& outSheet ) const;
         void   collectCaches( MemorySheet& outSheet ) const;
+        /** @brief 캐시마다 한 줄(`MemoryCacheRow`)을 이름 순으로 돌려줍니다. */
+        [[nodiscard]] vector<MemoryCacheRow> collectCacheRows() const;
     };
 } // namespace sw
 

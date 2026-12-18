@@ -49,7 +49,6 @@ namespace sw
     {
         struct SharedConditionsRunResultInternal
         {
-            static constexpr int32 kMinutesPerHour = 60;
 
             static DevCommandResult run( const vector<string>& listArgument )
             {
@@ -84,9 +83,9 @@ namespace sw
                 ScheduleSimulation schedules;
                 schedules.setFlags( &flags );
                 schedules.setActionContext( world );
-                if ( schedules.initialize( *pCatalog, ScheduleSimulationRules{}, 7 * kMinutesPerHour ) == false )
+                if ( schedules.initialize( *pCatalog, ScheduleSimulationRules{}, 7 * constant::time::kMinutesPerHour ) == false )
                     return DevCommandFailure::make( "the schedule system did not start" );
-                schedules.advanceTo( 9 * kMinutesPerHour );
+                schedules.advanceTo( 9 * constant::time::kMinutesPerHour );
 
                 // 3) 대화: 둘을 모두 봤으면 보고를 남긴다.
                 DialogueRunnerComponent                  dialogue;

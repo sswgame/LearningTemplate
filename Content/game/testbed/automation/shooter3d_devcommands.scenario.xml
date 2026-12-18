@@ -15,7 +15,7 @@
 	<Expect watch="PhotoMode.Active" equals="1"/>
 	<Expect watch="Time.Paused" equals="1"/>
 	<AdvanceSimulation frames="5"/>
-	<DevCommand line="photo.shot"/>
+	<DevCommand line="screenshot"/>
 	<AdvanceSimulation frames="5"/>
 	<DevCommand line="photo.off"/>
 	<Expect watch="PhotoMode.Active" equals="0"/>

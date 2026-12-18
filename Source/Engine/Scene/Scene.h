@@ -145,8 +145,11 @@ namespace sw
         void captureNodesForUnload( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode );
         /** @brief 데이터 레이어 묶음의 씬 오브젝트를 이 씬에 더해 짓습니다(`SceneDataLayerSubsystem` 이 부릅니다). 셀과 같은 길이고, 프리팹을 찾지 못한 씬 오브젝트는 보관합니다(저장이 다시 쓴다). 내릴 때는 `unloadCell` 입니다. */
         [[nodiscard]] bool instantiateLayerNodes( const vector<SceneDocument::SceneObjectNode>& listNode, vector<uint64>& outListObjectID );
-        /** @brief 다음 `instantiate` 가 처음 상태와 상관없이 모든 데이터 레이어를 켜고 짓습니다. 쿠커가 씁니다 — 모든 씬 오브젝트를 지어 봐야 상태 · 자리 · 참조를 안다. */
-        void setBuildAllDataLayers() { _bBuildAllDataLayers = SW_TRUE; }
+        /**
+         * @brief 처음 상태와 상관없이 모든 데이터 레이어를 켜고 @p doc 을 짓습니다(`instantiate`). 쿠커 · 저장의 기준 씬이 씁니다 — 모든 씬 오브젝트를 지어 봐야 상태 · 자리 · 참조를 안다.
+         * @details 켜기와 짓기가 한 호출이다. 켜기를 따로 두면 빠뜨린 쿠커가 끈 레이어의 오브젝트를 조용히 빼고 굽는다.
+         */
+        [[nodiscard]] bool instantiateAllDataLayers( const SceneDocument& doc );
         /**
          * @brief 현재 씬의 오브젝트 상태를 씬 문서(SceneDocument)로 직렬화합니다. 부착은 부모의 파일 id 로 적습니다.
          * @details 프리팹 인스턴스는 프리팹 경로와 프리팹 원형과 다른 것만 적습니다(`PrefabOverrides` — 언리얼 · 유니티의 프리팹 인스턴스와 같다).
@@ -426,7 +429,7 @@ namespace sw
          */
         unordered_map<uint64, SceneDocument::SceneObjectNode> _mapStateHeldNode;
         uint8                                                 _bRegistrationHeld   : 1; ///< `holdRegistration` 이 쥔 미루기가 남았다(`finishHeldRegistration` 이 놓는다)
-        uint8                                                 _bBuildAllDataLayers : 1; ///< `setBuildAllDataLayers` — 쿠커의 씬
+        uint8                                                 _bBuildAllDataLayers : 1; ///< `instantiateAllDataLayers` — 쿠커의 씬
         TComponentHandle<CameraComponent>                     _activeGameCamera;        ///< 마지막 `pickActiveGameCamera` 가 고른 카메라(렌더 쪽이 O(1) 로 읽는다)
         TComponentHandle<CameraComponent>                     _gameCameraOverride;      ///< `setActiveGameCamera` 로 직접 고른 카메라
     };

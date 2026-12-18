@@ -231,12 +231,8 @@ namespace sw
                     }
                     else if ( character == '"' )
                     {
-                        size_t contentEnd = cursor + 1;
-                        while ( contentEnd < text.size() && text[contentEnd] != '"' )
-                        {
-                            contentEnd += text[contentEnd] == '\\' ? 2 : 1;
-                        }
-                        contentEnd = std::min( contentEnd, text.size() );
+                        const size_t closing    = findStringEnd( text, cursor + 1 );
+                        const size_t contentEnd = closing == string_view::npos ? text.size() : closing;
                         if ( bExpectKey && listFrame.empty() == false )
                         {
                             keyPath.resize( listFrame.back()._pathLength );
@@ -430,7 +426,7 @@ namespace sw
         // 리다이렉트 표(`redirects.xml`)는 옛 id 를 적는 글이다 — 있는지 검사하거나 옮기기가 고칠 참조가 아니다(`from` 은 다른 형식의 경로 칸 이름이기도 하다).
         if ( isTextAsset( lowered ) == false )
             return false;
-        const bool bUnchecked = AssetPaths::startsWithDomain( lowered, _listUncheckedDomain ) || AssetRedirect::isTable( lowered );
+        const bool bUnchecked = isChecked( lowered ) == false || AssetRedirect::isTable( lowered );
         return bUnchecked == false;
     }
 
@@ -884,11 +880,6 @@ namespace sw
                 return;
             }
         }
-    }
-
-    bool AssetReferenceFields::canResolve( string_view assetID, const AssetIDSet& assets ) const
-    {
-        return assets.contains( assetID );
     }
 
     vector<AssetReferenceRewriteRule> AssetReferenceFields::makeRewriteRules( string_view oldID, string_view newID, bool bFolder ) const

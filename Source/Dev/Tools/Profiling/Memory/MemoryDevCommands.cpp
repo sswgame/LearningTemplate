@@ -2,7 +2,7 @@
  * @file MemoryDevCommands.cpp
  * @brief 메모리 개발 명령입니다 — 태그 표(`memory.report` · `memory.tracking`, 언리얼 `stat llm` 자리)와 스냅숏(`memory.snapshot` · `memory.export` · `memory.exportinfo`, 언리얼 `memreport` 자리). 실행 인자 `-memory-export` 는 `MemoryExportSubsystem` 이다.
  * @details 배포 호스트는 DevTools 를 링크하지 않아 명령도 인자 처리도 없다. 설정은 `Config/Dev/DevConfig.json:_memorySnapshot`(`MemorySnapshotPolicy`) — 없으면 명령이 이유를 답하고 아무것도 쓰지 않는다.
- *          태그 명령은 예전 테스트용 변수(`-gv_memoryReport` · `-gv_memoryTracking`)를 프레임마다 읽던 감시를 대신한다. 시작부터는 `-gv_devConsoleExec=memory.tracking on`(기동 중 할당까지 세려면 Debug 구성).
+ *          시작부터 세려면 `-gv_devConsoleExec=memory.tracking on`(기동 중 할당까지 세려면 Debug 구성).
  */
 #include "pch.h"
 
@@ -42,19 +42,13 @@ namespace sw
                 return std::move( *policy );
             }
 
-            /** @brief 이 프로세스의 스냅숏을 찍습니다. */
-            static MemorySnapshot captureLocal( const MemorySnapshotPolicy& policy )
-            {
-                return MemorySnapshotSources::makeEngine( policy._allocationSiteLimit ).collect( MemorySnapshot::makeTimeLabel(), "local" );
-            }
-
             /** @brief `memory.snapshot`: 이 프로세스의 스냅숏을 전송 글로 답합니다 — 에디터의 원격 메모리 창이 디버그 채널로 부른다. */
             static DevCommandResult runSnapshot( const vector<string>& /*listArgument*/ )
             {
                 const expected<MemorySnapshotPolicy, DevCommandFailure> policy = readPolicy();
                 if ( policy.has_value() == false )
                     return DevCommandFailure::make( policy.error()._reason );
-                return DevCommandReply::ok( captureLocal( *policy ).writeText() );
+                return DevCommandReply::ok( MemorySnapshotSources::captureLocal( *policy ).writeText() );
             }
 
             /** @brief `memory.export [폴더]`: 스냅숏을 찍어 `<폴더>/<시각>/`(폴더가 없으면 `Saved/<_exportFolder>`)에 시트별 CSV 로 씁니다(워커). */
@@ -71,7 +65,7 @@ namespace sw
                         return DevCommandFailure::make( argumentRoot.error()._reason );
                     root = *argumentRoot;
                 }
-                MemorySnapshot     snapshot = captureLocal( *policy );
+                MemorySnapshot     snapshot = MemorySnapshotSources::captureLocal( *policy );
                 const AbsolutePath folder   = MemorySnapshotExport::reserveFolder( root );
                 if ( folder.empty() )
                 {
@@ -94,10 +88,10 @@ namespace sw
              */
             static DevCommandResult runExportInfo( const vector<string>& listArgument )
             {
-                const string                   sheetName = listArgument.empty() ? string{ MemorySheetSchema::find( MemorySheetKind::Tags )._pName } : listArgument[0];
-                expected<MemorySnapshotPolicy> policy    = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
+                const string                                            sheetName = listArgument.empty() ? string{ MemorySheetSchema::find( MemorySheetKind::Tags )._pName } : listArgument[0];
+                const expected<MemorySnapshotPolicy, DevCommandFailure> policy    = readPolicy();
                 if ( policy.has_value() == false )
-                    return DevCommandFailure::make( "memory.exportinfo: no policy" );
+                    return DevCommandFailure::make( policy.error()._reason );
                 const AbsolutePath                      folder = MemorySnapshotExport::findLatestFolder( MemorySnapshotExport::getDefaultRoot( *policy ) );
                 fixed_string<constant::buffer::kMax128> fileName;
                 if ( fileName.tryAssignFormat( "%#.csv", sheetName ).isTruncated() )

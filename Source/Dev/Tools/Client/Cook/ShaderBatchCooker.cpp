@@ -19,7 +19,6 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
@@ -36,8 +35,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 #include "Dev/Tools/Client/Cook/ShaderCookRequestCollector.h"
+#include "Dev/Tools/Material/MaterialGraphGeneratedPaths.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
@@ -142,11 +141,17 @@ namespace sw
                 RHIBackend               _format{ RHIBackend::DirectX11 };
             };
 
-            /** @brief 작업 @p task 의 컴파일 요청입니다. */
-            static ShaderCompileDesc makeCompileDesc( const FormatTask& task, const ShaderEnginePolicy& enginePolicy )
+            /** @brief define 목록을 "이름=값" 글 배열로 씁니다(컴파일 계획의 엔진 · 형식 · 요청 define). */
+            static void writeDefineArray( JSONWriter& writer, const vector<ShaderMacroDefine>& listDefine )
             {
-                const ShaderCookRequest& request = *task._pRequest;
-                return ShaderCooker::makeCompileDesc( task._source, request._entryPoint, request._stage, task._format, enginePolicy, request._listPermutation );
+                writer.beginArray();
+                for ( const ShaderMacroDefine& define : listDefine )
+                {
+                    StringBuilder<constant::buffer::kMax256> defineBuilder;
+                    defineBuilder.appendFormat( "%#=%#", define._name, define._value );
+                    writer.valueString( defineBuilder.view() );
+                }
+                writer.endArray();
             }
 
             /** @brief 작업 하나의 결과 칸입니다. 작업마다 자기 칸에만 쓰고(공유 상태를 건드리지 않는다), 합치는 일은 요청 순서대로 직렬로 합니다. */
@@ -227,18 +232,13 @@ namespace sw
                 /** @brief 사슬 @p chainIndex 의 컴파일 결과로 사슬의 첫 작업 결과를 만듭니다(바이너리를 쓰고 리플렉션을 뽑는다). 나머지(중복 요청)는 묶음 뒤에 실패만 함께 센다. */
                 FormatResult finishChain( uint32 chainIndex, const ShaderCompileResult& compileResult )
                 {
-                    FormatResult result;
-                    finishTask( ( *_pListTask )[( *_pListChain )[chainIndex].front()], ( *_pListDesc )[chainIndex], compileResult, result );
-                    return result;
-                }
-
-                /** @brief 작업 하나의 바이너리를 쓰고(내용이 다를 때만) 그 리플렉션을 결과 칸에 담습니다. */
-                void finishTask( const FormatTask& task, const ShaderCompileDesc& desc, const ShaderCompileResult& compileResult, FormatResult& outResult )
-                {
+                    const FormatTask&        task = ( *_pListTask )[( *_pListChain )[chainIndex].front()];
+                    const ShaderCompileDesc& desc = ( *_pListDesc )[chainIndex];
+                    FormatResult             outResult;
                     // 최신 판정은 컴파일의 쿠킹 기록 하나다 — 기록의 입력(소스 · 연 헤더 · 없던 앞자리 후보)과 도구가 그대로면 DDC 적중이라 컴파일러를 타지 않고, 파일은 내용이 다를 때만 쓴다.
                     outResult._bCompileFailed = ShaderCooker::writeBinary( desc, compileResult, task._outPath, outResult._bCooked ) == false;
                     if ( outResult._bCompileFailed )
-                        return;
+                        return outResult;
                     outResult._bytecodeHash = compileResult._record._outputHash;
 
                     // 새로 쿠킹했든 이미 최신이든 리플렉션은 항상 그 바이트에서 뽑는다 — 이전 매니페스트에서 가져오지 않는다.
@@ -253,6 +253,7 @@ namespace sw
                         outResult._violationCount += countRolesOutsideContract( *entry._pReflection, task._pRequest->_readableRoleMask, task._outPath.str() );
                     outResult._pReflection = std::move( entry._pReflection );
                     outResult._reflect     = reflectWatch.getElapsed();
+                    return outResult;
                 }
             };
 
@@ -448,7 +449,9 @@ namespace sw
                 listDesc.reserve( listChain.size() );
                 for ( const vector<uint32>& listTaskIndex : listChain )
                 {
-                    listDesc.push_back( makeCompileDesc( listTask[listTaskIndex.front()], state._enginePolicy ) );
+                    const FormatTask&        task    = listTask[listTaskIndex.front()];
+                    const ShaderCookRequest& request = *task._pRequest;
+                    listDesc.push_back( ShaderCooker::makeCompileDesc( task._source, request._entryPoint, request._stage, task._format, state._enginePolicy, request._listPermutation ) );
                 }
                 BatchReceiver        receiver{ &listTask, &listChain, &listDesc };
                 vector<FormatResult> listChainResult =
@@ -602,13 +605,10 @@ namespace sw
                 SW_LOG_INFO_ID( "ShaderCooker.StartingBatchShaderCook", "Starting batch shader cook across all domains in '%#'...", rootDir.c_str() );
 
                 // 생성된 셰이더 소스(머티리얼 그래프)를 먼저 맞춘다 — 그 뒤로는 손으로 쓴 셰이더 · 머티리얼과 같은 입력이다(컴파일 기록이 내용 해시로 추적한다).
-                // 쿠커는 생성기를 모른다 — 개발 코드가 창구(`IShaderSourceGenerator`)에 정적 등록한다. 배포 구성에는 생성기가 없다.
-                if constexpr ( build::kShipping == false )
-                {
-                    uint32 generatedCount = 0;
-                    if ( IShaderSourceGenerator::refreshAllRegistered( engine::getSubsystem<AssetPaths>(), rootDir, generatedCount ) == false )
-                        return false; // 낡은 생성물을 쿠킹하지 않는다
-                }
+                // 쿠커와 컴파일러가 모두 DevTools 라 직접 부른다(생성기가 하나뿐이다 — 언리얼 쿠커도 머티리얼 번역기를 직접 부른다).
+                uint32 generatedCount = 0;
+                if ( MaterialGraphGeneratedPaths::refreshAll( engine::getSubsystem<AssetPaths>(), rootDir, WriteMode::Apply, &generatedCount ) == false )
+                    return false; // 낡은 생성물을 쿠킹하지 않는다
 
                 // 렌더 파이프라인 에셋과 엔진 데이터로 요청을 한꺼번에 모은다
                 if ( ShaderCookRequestCollector::collectAllRequests( rootDir, outListRequest ) == false )
@@ -721,20 +721,14 @@ namespace sw
                     SW_LOG_ERROR_ID( "ShaderCooker.SampleRuleInvalid", "%#", rule.error() );
                 else
                     SW_LOG_ERROR_ID( "ShaderCooker.SampleNeedsEmptyStaging", "A sample cook needs an empty cooked folder (it would remove the binaries it does not cook): '%#'", cookedDir.str() );
-                ShaderCookSummary nothingCooked{};
-                nothingCooked._failedCount = 1;
-                return nothingCooked;
+                return ShaderCookSummary::makeFailed();
             }
             listSampleAxis = rule->_listCoverAxis;
         }
 
         vector<ShaderCookRequest> listRequest;
         if ( ShaderBatchCookerInternal::collectRequests( contentRoot, listRequest ) == false )
-        {
-            ShaderCookSummary nothingCooked{};
-            nothingCooked._failedCount = 1; // 쿠킹하지 못했다. 실패로 센다(`App --cook-shaders` 가 실패로 끝난다)
-            return nothingCooked;
-        }
+            return ShaderCookSummary::makeFailed();
         if ( scope == ShaderCookScope::Sample )
         {
             const size_t requestCount = listRequest.size();
@@ -890,14 +884,7 @@ namespace sw
         vector<ShaderMacroDefine> listEngineDefine;
         ShaderCompiler::appendEngineDefines( listEngineDefine, enginePolicy );
         writer.key( "engineDefines" );
-        writer.beginArray();
-        for ( const ShaderMacroDefine& define : listEngineDefine )
-        {
-            StringBuilder<constant::buffer::kMax256> defineBuilder;
-            defineBuilder.appendFormat( "%#=%#", define._name, define._value );
-            writer.valueString( defineBuilder.view() );
-        }
-        writer.endArray();
+        ShaderBatchCookerInternal::writeDefineArray( writer, listEngineDefine );
         writer.key( "stages" );
         writer.beginObject();
         for ( const ShaderStage stage : EnumRange<ShaderStage>{} )
@@ -945,14 +932,7 @@ namespace sw
             vector<ShaderMacroDefine> listTargetDefine;
             ShaderCompiler::appendTargetDefines( listTargetDefine, format );
             writer.key( ShaderCooker::getSubfolderForFormat( format ) );
-            writer.beginArray();
-            for ( const ShaderMacroDefine& define : listTargetDefine )
-            {
-                StringBuilder<constant::buffer::kMax256> defineBuilder;
-                defineBuilder.appendFormat( "%#=%#", define._name, define._value );
-                writer.valueString( defineBuilder.view() );
-            }
-            writer.endArray();
+            ShaderBatchCookerInternal::writeDefineArray( writer, listTargetDefine );
         }
         writer.endObject();
         writer.key( "wgslFormat" );
@@ -980,14 +960,7 @@ namespace sw
             writer.key( "stage" );
             writer.valueString( ShaderStageInfo::find( desc._stage )._pTag );
             writer.key( "defines" );
-            writer.beginArray();
-            for ( const ShaderMacroDefine& define : desc._listDefine )
-            {
-                StringBuilder<constant::buffer::kMax256> defineBuilder;
-                defineBuilder.appendFormat( "%#=%#", define._name, define._value );
-                writer.valueString( defineBuilder.view() );
-            }
-            writer.endArray();
+            ShaderBatchCookerInternal::writeDefineArray( writer, desc._listDefine );
             writer.key( "formats" );
             writer.beginArray();
             for ( const RHIBackend format : listFormat )
@@ -1019,15 +992,13 @@ namespace sw
         if ( cookedDir.empty() )
         {
             SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookNeedsCooked", "Shader cook needs -cooked-dir=<folder> (the staging folder of cooked shaders, scenes and prefabs)" );
-            state._summary._failedCount = 1; // 쿠킹하지 못했다. 실패로 센다(`App --cook-shaders` 가 실패로 끝난다)
-            return state._summary;
+            return ShaderCookSummary::makeFailed();
         }
         state._resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
         if ( state._resolver.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookCannotResolve", "Shader cook cannot resolve the shader include roots (see the error above)" );
-            state._summary._failedCount = 1; // 쿠킹하지 못했다. 실패로 센다
-            return state._summary;
+            return ShaderCookSummary::makeFailed();
         }
         state._cookedDir = cookedDir;
 

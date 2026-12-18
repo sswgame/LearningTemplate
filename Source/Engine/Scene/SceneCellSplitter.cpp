@@ -82,15 +82,15 @@ namespace sw
             }
 
             /**
-             * @brief 오브젝트 @p pObject 와 그 부품(`forEachPartObject`)이 가리키는 것을 @p params 의 참조 목록에 모읍니다(바이트는 버린다).
+             * @brief 오브젝트 @p pObject 와 그 부품(`forEachPartObject`)이 가리키는 것을 @p inoutListReferencedID 에 모읍니다(`ObjectStateSerializer::collectReferencedIDs`).
              * @return 상태를 쓰지 못한 오브젝트가 있으면 오류를 남기고 false 입니다. 참조 목록이 비어 셀을 넘는 참조가 검사를 지나면 쿠킹본에서 참조가 끊긴다.
              */
-            [[nodiscard]] static bool collectReferences( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueSceneObject, const ObjectSaveParams& params, string_view scenePath )
+            [[nodiscard]] static bool collectReferences( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueSceneObject, const ObjectSavedIDMap& mapSavedID, string_view scenePath,
+                                                         vector<uint64>& inoutListReferencedID )
             {
-                vector<uint8> stateBytes;
-                return forEachPartObject( pObject, uniqueSceneObject, [&stateBytes, &params, scenePath]( const GameObject* pPart )
+                return forEachPartObject( pObject, uniqueSceneObject, [&mapSavedID, &inoutListReferencedID, scenePath]( const GameObject* pPart )
                 {
-                    if ( ObjectStateSerializer::save( pPart, stateBytes, params ) )
+                    if ( ObjectStateSerializer::collectReferencedIDs( pPart, &mapSavedID, inoutListReferencedID ) )
                         return true;
                     SW_LOG_ERROR_ID( "SceneCellSplitter.SceneCookReferencesUnread", "Scene cook: '%#' - the state of '%#' could not be written, so its references cannot be checked against cells", scenePath,
                                      pPart->getName().c_str() );
@@ -138,10 +138,7 @@ namespace sw
                     outListRecord.push_back( record );
 
                     listReferencedID.clear();
-                    ObjectSaveParams params{ SerializePurpose::Authoring };
-                    params._pSavedIDMap          = &mapSavedID;
-                    params._pOutListReferencedID = &listReferencedID;
-                    if ( collectReferences( pObject, uniqueSceneObject, params, scenePath ) == false )
+                    if ( collectReferences( pObject, uniqueSceneObject, mapSavedID, scenePath, listReferencedID ) == false )
                         return false;
                     for ( const uint64 referencedObjectID : listReferencedID )
                     {
@@ -545,9 +542,8 @@ namespace sw
                     return false;
                 }
 
-                Scene placement{ "SceneCellSplitter.Placement", services };
-                placement.setBuildAllDataLayers();
-                const bool bBuilt = placement.instantiate( inoutDoc );
+                Scene      placement{ "SceneCellSplitter.Placement", services };
+                const bool bBuilt = placement.instantiateAllDataLayers( inoutDoc );
                 if ( bBuilt == false || placement.getUnresolvedSceneObjectCount() > 0 )
                 {
                     SW_LOG_ERROR_ID( "SceneCellSplitter.SceneCookCouldNot", "Scene cook: '%#' could not be built to place its entities in cells (%# entities without a prefab)", scenePath,

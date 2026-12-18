@@ -5,12 +5,9 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/Console/DebugHUDSectionFormat.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/Console/GameplayDebugTarget.h"
 #include "Dev/Game/Gameplay/Quest/QuestLogDebugLines.h"
@@ -39,14 +36,12 @@ namespace sw
             template <typename T>
             static const T* findDebugTarget( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager   = GameplayDebugTarget::findActiveObjectManager();
-                const T*                       pComponent = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<T>( writer.getSceneIterationKey(), *pManager ) : nullptr;
-                if ( pComponent == nullptr || pComponent->isOpen() == false )
-                {
-                    writer.addLineFormat( "target", "none (no open %# in the active scene)", T::StaticType()->_name.c_str() );
-                    return nullptr;
-                }
-                writer.addLine( "target", pComponent->getOwner() != nullptr ? string( pComponent->getOwner()->getName().c_str() ) : string( "?" ) );
+                const T* pComponent = GameplayDebugTarget::findInActiveScene<T>( writer.getSceneIterationKey() );
+                if ( pComponent != nullptr && pComponent->isOpen() == false )
+                    pComponent = nullptr;
+                fixed_string<constant::buffer::kMax128> noneText;
+                noneText.assignFormatTruncated( "none (no open %# in the active scene)", T::StaticType()->_name.c_str() );
+                GameplayDebugTarget::addTargetLine( writer, pComponent, noneText.c_str() );
                 return pComponent;
             }
 
@@ -54,7 +49,7 @@ namespace sw
             static void writeQuest( DebugHUDSectionWriter& writer )
             {
                 if ( const QuestLogComponent* pQuestLog = findDebugTarget<QuestLogComponent>( writer ) )
-                    QuestLogDebugLines::write( writer, pQuestLog->getQuestLog(), MathUtil::kMaxInt32, GameplayDebugTarget::kMaxLines );
+                    QuestLogDebugLines::write( writer, pQuestLog->getQuestLog(), GameplayDebugTarget::kMaxLines );
             }
 
             /**
@@ -66,21 +61,9 @@ namespace sw
                 const WalletComponent* const pWallet = findDebugTarget<WalletComponent>( writer );
                 if ( pWallet == nullptr )
                     return;
-                const GameStateComponent* const pWorld    = GameStateComponent::findOpen( GameplayDebugTarget::findActiveObjectManager() );
-                const InventoryComponent* const pBag      = PlayerComponentUtil::findOnOwner<InventoryComponent>( *pWallet );
-                const uint32                    maxLines  = GameplayDebugTarget::kMaxLines;
-                uint32                          lineCount = 0;
-                uint32                          skipped   = 0;
-                const auto                      add       = [&]( string_view label, string_view value )
-                {
-                    if ( lineCount >= maxLines )
-                    {
-                        ++skipped;
-                        return;
-                    }
-                    writer.addLine( label, value );
-                    ++lineCount;
-                };
+                const GameStateComponent* const pWorld = GameStateComponent::findOpen( engine::findActiveObjectManager() );
+                const InventoryComponent* const pBag   = PlayerComponentUtil::findOnOwner<InventoryComponent>( *pWallet );
+                writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines );
                 if ( pWorld != nullptr )
                 {
                     vector<GameFlagEntry> listFlag;
@@ -91,7 +74,7 @@ namespace sw
                         label.assignFormatTruncated( "flag %#", flag._name.c_str() );
                         fixed_string<constant::buffer::kMax32> value;
                         value.assignFormat( "%#", flag._value );
-                        add( label.view(), value.view() );
+                        writer.addLine( label.view(), value.view() );
                     }
                 }
                 for ( const WalletBalance& balance : pWallet->getWallet().getBalances() )
@@ -100,7 +83,7 @@ namespace sw
                     label.assignFormatTruncated( "wallet %#", balance._currency.c_str() );
                     fixed_string<constant::buffer::kMax32> value;
                     value.assignFormat( "%#", balance._amount );
-                    add( label.view(), value.view() );
+                    writer.addLine( label.view(), value.view() );
                 }
                 if ( pBag != nullptr )
                 {
@@ -114,16 +97,13 @@ namespace sw
                         label.assignFormat( "slot %#", slot );
                         fixed_string<constant::buffer::kMax256> value;
                         value.assignFormatTruncated( "%# x%#", content._itemID.c_str(), content._count );
-                        add( label.view(), value.view() );
+                        writer.addLine( label.view(), value.view() );
                     }
                 }
-                if ( skipped > 0 )
-                    writer.addLineFormat( "...", "%# more", skipped );
             }
         };
     } // namespace
 
-    // 등록 줄은 기능 파일로 옮길 때(165e16647c) 빠졌다 — 함수만 남아 명령이 없었다.
     SW_DEBUG_HUD_SECTION( quest, "quest", "Quests", PlayerStateDebugSectionsInternal::kQuestHUDOrder, DebugHUDSectionFlag::kNone, &PlayerStateDebugSectionsInternal::writeQuest );
     SW_DEBUG_HUD_SECTION( progress, "progress", "Progress (flags, wallet, bag)", PlayerStateDebugSectionsInternal::kProgressHUDOrder, DebugHUDSectionFlag::kNone, &PlayerStateDebugSectionsInternal::writeProgress );
 } // namespace sw

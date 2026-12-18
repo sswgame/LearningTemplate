@@ -83,7 +83,7 @@
 ### 생성물
 
 - 생성물(`shaders/matgraph/<줄기>_<해시>.hlsl` · `materials/…/<이름>.gen.material`)은 **커밋하고 손으로 고치지 않는다.** 그래프를 고쳤으면 `App --refresh-material-graphs -unattended` 나 편집기 저장으로 다시 쓴다(셰이더 쿠킹도 시작할 때 다시 쓴다). 낡음은 `App --check-material-graphs`(ctest `ToolCheck.materialGraphs`, 쓰지 않는다)가 잡는다.
-- 엔진은 컴파일러를 모른다. 셰이더 쿠커는 `IShaderSourceGenerator` 창구만 부르고, 엔진 · 런타임에서 그래프 코드를 include 하지 않는다.
+- 엔진은 컴파일러를 모른다. 셰이더 쿠커(DevTools)가 쿠킹 전에 `MaterialGraphGeneratedPaths::refreshAll` 을 직접 부르고, 엔진 · 런타임에서 그래프 코드를 include 하지 않는다.
 
 ### 파일에 적는 법
 

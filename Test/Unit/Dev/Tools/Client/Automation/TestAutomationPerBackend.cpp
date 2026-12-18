@@ -4,7 +4,6 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h"
 
 #include "Engine/Base/CommandletRegistration.h"
@@ -42,14 +41,14 @@ SW_TEST_CASE( AutomationPerBackendTest, ParentOpensModulesFromShadowCopies )
  */
 SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchNamesRecordAndEachBackendValue )
 {
-    const sw::vector<sw::string> listSame{ "frame 300 Nile.Month = 3", "frame 300 Nile.Money = 120" };
+    const sw::vector<sw::AutomationRecord> listSame{ { 300, "Nile.Month", "3" }, { 300, "Nile.Money", "120" } };
     SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
                                                                         {"dx11", listSame},
                                                                         {  "vk", listSame}
     } )
                         .empty() );
 
-    const sw::vector<sw::string> listDifferent{ "frame 300 Nile.Month = 3", "frame 300 Nile.Money = 118" };
+    const sw::vector<sw::AutomationRecord> listDifferent{ { 300, "Nile.Month", "3" }, { 300, "Nile.Money", "118" } };
     const sw::vector<sw::string> listMismatch =
         sw::AutomationPerBackend::findRecordMismatches( {
             {"dx11",      listSame},
@@ -67,14 +66,14 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchNamesRecordAndEachBackendV
 SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchReportsMissingAndRenamedLines )
 {
     SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
-                                                                        { "dx12", { "frame 1 A = 1" } }
+                                                                        { "dx12", { { 1, "A", "1" } } }
     } )
                         .empty() );
 
     const sw::vector<sw::string> listMismatch =
         sw::AutomationPerBackend::findRecordMismatches( {
-            {"dx11", { "frame 1 A = 1", "frame 2 B = 2" }},
-            {  "gl",                  { "frame 1 C = 1" }}
+            {"dx11", { { 1, "A", "1" }, { 2, "B", "2" } }},
+            {  "gl",                     { { 1, "C", "1" } }}
     } );
     SW_EXPECT_EQUAL( size_t{ 2 }, listMismatch.size() );
     if ( listMismatch.size() == 2 )
@@ -85,29 +84,23 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchReportsMissingAndRenamedLi
 }
 
 /**
- * @brief [AutomationPerBackendTest] 측정 기록(`[measured]`)은 값이 달라도 어긋남이 아니고, 결정 기록과 측정 기록이 빠진 백엔드는 그대로 어긋남이다
+ * @brief [AutomationPerBackendTest] 측정 기록(`measured` 칸)은 값이 달라도 어긋남이 아니고, 결정 기록과 측정 기록이 빠진 백엔드는 그대로 어긋남이다
  */
 SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchSkipsMeasuredValues )
 {
-    const auto measured = []( const char* pValue )
-    {
-        sw::string line( "frame 60 Save.CaptureMs" );
-        line.append( sw::AutomationWatchRegistration::kMeasuredRecordTag );
-        line.append( " = " );
-        line.append( pValue );
-        return line;
-    };
+    const auto measured = []( const char* pValue ) { return sw::AutomationRecord{ 60, "Save.CaptureMs", pValue, true }; };
+    const sw::AutomationRecord month{ 60, "Nile.Month", "3" };
     SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
-                                                                        {"dx11", { measured( "1.25" ), "frame 60 Nile.Month = 3" }},
-                                                                        {  "vk", { measured( "0.75" ), "frame 60 Nile.Month = 3" }}
+                                                                        {"dx11", { measured( "1.25" ), month }},
+                                                                        {  "vk", { measured( "0.75" ), month }}
     } )
                         .empty() );
 
     const sw::vector<sw::string> listMismatch =
         sw::AutomationPerBackend::findRecordMismatches( {
-            {"dx11", { measured( "1.25" ), "frame 60 Nile.Month = 3" }},
-            {  "vk", { measured( "0.75" ), "frame 60 Nile.Month = 4" }},
-            {  "gl",                     { "frame 60 Nile.Month = 3" }}
+            {"dx11", { measured( "1.25" ), month }},
+            {  "vk", { measured( "0.75" ), { 60, "Nile.Month", "4" } }},
+            {  "gl",                                         { month }}
     } );
     SW_EXPECT_EQUAL( size_t{ 2 }, listMismatch.size() ); // #1 은 gl 에 측정 줄 대신 결정 줄이 있다, #2 는 vk 의 결정 값이 다르다
 }
@@ -171,7 +164,7 @@ SW_TEST_CASE( AutomationPerBackendTest, IndependentSplitKeepsRendererWatchesOnEv
     params._scenarioPath                      = "engine/automation/isolation.scenario.xml,engine/automation/windowpresent.scenario.xml";
     params._split                             = sw::AutomationBackendSplit::Independent;
     params._splitOffset                       = 1;
-    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackend::assignScenarios( params );
+    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackend::assignScenarios( params, sw::AutomationPerBackend::loadScenarios( params._scenarioPath ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listAssigned.size() );
     SW_EXPECT_EQUAL( sw::string( "engine/automation/windowpresent.scenario.xml" ), listAssigned[0] );
     SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[1] );
@@ -182,16 +175,17 @@ SW_TEST_CASE( AutomationPerBackendTest, IndependentSplitKeepsRendererWatchesOnEv
  */
 SW_TEST_CASE( AutomationPerBackendTest, EachChildStartsWithItsOwnFirstScenario )
 {
-    const sw::vector<sw::string> listNone;
-    const sw::vector<sw::string> listFirst = sw::AutomationPerBackend::makeLaunchArguments(
-        "engine/automation/render/hdroutput.scenario.xml,engine/automation/runner.scenario.xml", listNone );
+    const sw::vector<sw::string>      listNone;
+    const sw::AutomationScenarioTable table = sw::AutomationPerBackend::loadScenarios(
+        "engine/automation/render/hdroutput.scenario.xml,engine/automation/runner.scenario.xml,engine/automation/isolation.scenario.xml" );
+    const sw::vector<sw::string> listFirst = sw::AutomationPerBackend::makeLaunchArguments( "engine/automation/render/hdroutput.scenario.xml,engine/automation/runner.scenario.xml", table, listNone );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listFirst.size() );
     SW_EXPECT_EQUAL( sw::string( "-gv_displayOutput=HDR10ST2084" ), listFirst[1] );
-    const sw::vector<sw::string> listSecond = sw::AutomationPerBackend::makeLaunchArguments( "engine/automation/runner.scenario.xml", listNone );
+    const sw::vector<sw::string> listSecond = sw::AutomationPerBackend::makeLaunchArguments( "engine/automation/runner.scenario.xml", table, listNone );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listSecond.size() );
     SW_EXPECT_TRUE( listSecond[0].find( "-gv_firstScene=" ) == 0 );
-    SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "engine/automation/runner.scenario.xml", { "-gv_firstScene=x" } ).empty() );
-    SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "engine/automation/isolation.scenario.xml", listNone ).empty() );
+    SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "engine/automation/runner.scenario.xml", table, { "-gv_firstScene=x" } ).empty() );
+    SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "engine/automation/isolation.scenario.xml", table, listNone ).empty() );
 }
 
 /**
@@ -200,9 +194,11 @@ SW_TEST_CASE( AutomationPerBackendTest, EachChildStartsWithItsOwnFirstScenario )
  */
 SW_TEST_CASE( AutomationPerBackendTest, KillTimeoutFollowsEachChildsOwnStages )
 {
-    const sw::Duration isolation = sw::AutomationPerBackend::computeProcessKillTimeout( "engine/automation/isolation.scenario.xml" );
-    const sw::Duration present   = sw::AutomationPerBackend::computeProcessKillTimeout( "engine/automation/windowpresent.scenario.xml" );
-    const sw::Duration chain     = sw::AutomationPerBackend::computeProcessKillTimeout( "engine/automation/isolation.scenario.xml,engine/automation/windowpresent.scenario.xml" );
+    const sw::string                  chainList = "engine/automation/isolation.scenario.xml,engine/automation/windowpresent.scenario.xml";
+    const sw::AutomationScenarioTable table     = sw::AutomationPerBackend::loadScenarios( chainList );
+    const sw::Duration                isolation = sw::AutomationPerBackend::computeProcessKillTimeout( "engine/automation/isolation.scenario.xml", table );
+    const sw::Duration                present   = sw::AutomationPerBackend::computeProcessKillTimeout( "engine/automation/windowpresent.scenario.xml", table );
+    const sw::Duration                chain     = sw::AutomationPerBackend::computeProcessKillTimeout( chainList, table );
     SW_EXPECT_TRUE( isolation > sw::Duration::zero() );
     SW_EXPECT_TRUE( isolation < chain );
     SW_EXPECT_TRUE( chain == isolation + present );

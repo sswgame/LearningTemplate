@@ -26,7 +26,7 @@ namespace sw
         {
             const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
             if ( found.has_value() == false )
-                return DevCommandFailure::make( toString( found.error() ) );
+                return DevCommandFailure::make( found.error() );
             return ExecFunctionCommand::run( **found, listArgument[1], vector<string>( listArgument.begin() + 2, listArgument.end() ) );
         }
     } // namespace
@@ -44,17 +44,14 @@ namespace sw
             if ( pFunction == nullptr || pFunction->_metadata->getEditor()._bExec == SW_FALSE )
                 continue;
             ReflectedValue          returned;
-            const ReflectCallResult result     = ReflectionInvoke::callWithText( *pFunction, pComponent, listArgument, &returned );
-            const bool* const       pbReturned = returned.findValue<bool>(); // bool 을 돌려주는 메서드의 false 는 하지 못했다는 답이다 — 명령도 실패다
+            const ReflectCallResult result = ReflectionInvoke::callWithText( *pFunction, pComponent, listArgument, &returned );
             if ( result != ReflectCallResult::Ok )
             {
                 reply.appendFormat( "%#.%# takes %# argument(s): %#", pType->_name.c_str(), functionName, pFunction->getParameterCount(), getEnumName( result ) );
                 return DevCommandFailure::make( reply.view() );
             }
-            reply.appendFormat( "%#.%# %#", pType->_name.c_str(), functionName, returned.toText() );
-            if ( pbReturned != nullptr && *pbReturned == false )
-                return DevCommandFailure::make( reply.view() );
-            return DevCommandReply::ok( string( reply.view() ) );
+            reply.appendFormat( "%#.%#", pType->_name.c_str(), functionName );
+            return DevCommandReply::fromReflectedReturn( reply.view(), returned );
         }
         reply.appendFormat( "no component of '%#' has a FUNCTION( Exec ) named '%#'", object.getName().c_str(), functionName );
         return DevCommandFailure::make( reply.view() );

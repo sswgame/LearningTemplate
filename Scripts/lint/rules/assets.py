@@ -24,7 +24,7 @@ from assets.asset_guid import (
 from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG
 from assets.asset_reference_scan import (CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
                                          extract_config_patterns, extract_references, find_undeclared_path_values, is_checked_path, is_config_referrer, list_pattern_files,
-                                         list_referrers, load_config, make_asset_set, read_staged_texts, resolves)
+                                         list_referrers, load_config, make_asset_set, read_staged_texts)
 from lint.index_cache import Facts, get_index_keys, open_facts
 from lint.lint_rule import LintRule, RulePart
 from lint.lint_scope import LintScope, read_staged_renames
@@ -120,8 +120,8 @@ class IdentityPart(RulePart):
         assert not list_issue and map_guid == {sample: glb, other: "common/models/a.mesh", third: "common/models/a/materials/mi_eyes.material"}, (list_issue, map_guid)
         # 참조 검사의 산출물은 표에 오른 이름만 있다 — 원본이 있어도 표에 없는 이름은 없다(감시자 6차, C++ `AssetReferenceFieldsTest.ImportedOutputsResolveOnlyWhenTheyExist`)
         listed = make_asset_set(["Content_Raw/common/models/a.glb"], read_output_ids(glb, model_meta, rules))
-        assert resolves("common/models/a/materials/mi_eyes.material", listed, None) and resolves("common/models/a", listed, None)
-        assert not resolves("common/models/a/materials/typo.material", listed, None) and not resolves("common/models/a/a.skeleton.xml", listed, None)
+        assert listed.contains("common/models/a/materials/mi_eyes.material") and listed.contains("common/models/a")
+        assert not listed.contains("common/models/a/materials/typo.material") and not listed.contains("common/models/a/a.skeleton.xml")
         list_issue, _ = collect_issues({glb: "", glb + ".meta": make_meta_text(glb, sample, outputs=((".mesh", sample),))}, rules)
         assert [issue.kind for issue in list_issue] == ["duplicate"], list_issue   # 표의 줄도 정체성이다 — 원본 GUID 와 겹치면 결함
         list_issue, _ = collect_issues({"a/w.ogg": "", "a/w.ogg.meta": make_meta_text("a/w.ogg", sample, outputs=((".mesh", other),))}, rules)
@@ -221,7 +221,7 @@ class ReferencePart(RulePart):
         list_problem = (collect_pattern_problems({path: fact[0] for path, fact in map_config.items()}, assets, config)
                         + collect_undeclared_problems({path: fact[1] for path, fact in map_config.items()}))
         # 판정은 참조한 경로만으로 난다(없는 경로) — 요약(경로마다 참조 수)으로 거르고, 걸린 것이 있을 때만 사실 전체를 읽어 줄 번호를 낸다.
-        list_failing = [path for path in open_references().summary if is_checked_path(path, config) and not resolves(path, assets, config)]
+        list_failing = [path for path in open_references().summary if is_checked_path(path, config) and not assets.contains(path)]
         if not list_failing:
             return list_problem
         map_fact = open_references(want=list_referrer).map_fact   # 걸린 때만 — 줄 번호를 내려고 모든 조각을 읽는다

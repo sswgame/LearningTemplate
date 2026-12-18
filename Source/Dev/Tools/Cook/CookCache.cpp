@@ -8,6 +8,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -22,11 +23,36 @@ namespace sw
 {
     bool CookPassResult::claimOutput( string_view outputID, string_view sourceID )
     {
-        if ( _uniqueOutputID.insert( string{ outputID } ).second )
+        if ( _uniqueOutputID.insert( StringUtil::toLower( outputID ) ).second )
             return true;
         SW_LOG_ERROR_ID( "CookCache.OutputClaimedTwice", "쿠킹: '%#' 의 출력 '%#' 를 이 바퀴의 다른 항목이 이미 굽는다 - 두 작업이 한 출력을 번갈아 덮으므로 굽지 않는다", sourceID, outputID );
         addFailure();
         return false;
+    }
+
+    uint32 CookPassResult::report( string_view cookerName, const AbsolutePath& sourceRoot, uint32& inoutFailedCount ) const
+    {
+        inoutFailedCount += _failedCount;
+        switch ( _status )
+        {
+            case CookPassStatus::NoCookedDir:
+            case CookPassStatus::NoSourceRoot:
+            {
+                SW_LOG_ERROR_ID( "CookCache.PassNeedsRoots", "%#: 소스 루트와 출력 폴더(--cooked-dir)가 있어야 굽는다", cookerName );
+                break;
+            }
+            case CookPassStatus::ListFailed:
+            {
+                SW_LOG_ERROR_ID( "CookCache.PassListFailed", "%#: '%#' 를 훑지 못해 아무것도 굽지 않았다", cookerName, sourceRoot.str() );
+                break;
+            }
+            case CookPassStatus::Ran:
+            {
+                SW_LOG_INFO_ID( "CookCache.PassSummary", "%#: %# reused from the DDC, %# cooked, %# failed", cookerName, _stats._reusedCount, _stats._cookedCount, _failedCount );
+                break;
+            }
+        }
+        return _stats.getWrittenCount();
     }
 
     CookCache::CookCache( AbsolutePath recordRootPath, DerivedDataCache derivedDataCache )

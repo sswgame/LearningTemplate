@@ -244,6 +244,8 @@ namespace sw
         bool isActive( string_view name ) const;
         /** @brief 로드 순서를 @p moduleName 과 그것이 (건너서) 의존하는 것만 남깁니다. 켜진 모듈이 아니면(엔진 · 개발 도구 이미지) 빈 순서가 됩니다. */
         void keepOnly( const ModuleCatalog& catalog, string_view moduleName );
+        /** @brief 켜진 모듈 가운데 종류가 @p kind 인 것의 매니페스트를 로드 순서대로 @p outListManifest 에 채웁니다(에디터 확장 올리기). */
+        void collectLoadOrderOfKind( const ModuleCatalog& catalog, ModuleKind kind, vector<const ModuleManifest*>& outListManifest ) const;
     };
 } // namespace sw
 

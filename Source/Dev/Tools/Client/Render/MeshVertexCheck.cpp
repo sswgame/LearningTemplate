@@ -162,7 +162,7 @@ namespace sw
         for ( const CheckedMesh& checked : _listMesh )
         {
             const GPUMeshBatchBinding& binding         = scene.getBatchBindings()[checked._batchIndex];
-            const RHIBufferHandle      proxy           = scene.getAllBatches()[checked._batchIndex]._mesh->getRenderData().getVertexBuffer();
+            const RHIBufferHandle      proxy           = checked._proxyBuffer;
             const uint32               attributeStride = constant::render::getMeshAttributeStride( checked._format );
             const uint64               positionBytes   = static_cast<uint64>( checked._vertexCount ) * constant::render::kMeshPositionStride;
             const uint64               attributeBytes  = static_cast<uint64>( checked._vertexCount ) * attributeStride;

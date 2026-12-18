@@ -41,7 +41,7 @@ namespace sw
     /**
      * @brief 참조 하나입니다 — 글의 [_offset, _offset + _length) 가 경로 `_path`(소문자 · `/`)입니다.
      * @details GUID 참조(`guid:<32자>`)는 글이 GUID 이고 `_path` 는 런타임 색인(`AssetIndex::resolve`)이 푼 지금 경로다 — 색인에 없거나 글이 틀리면 `_path` 가 글 그대로라
-     *          있음 판정(`canResolve`)에서 "없는 경로" 로 잡힌다. 옮기기의 고쳐 쓰기는 GUID 참조를 건드리지 않는다.
+     *          있음 판정(`AssetIDSet::contains`)에서 "없는 경로" 로 잡힌다. 옮기기의 고쳐 쓰기는 GUID 참조를 건드리지 않는다.
      */
     struct AssetReference
     {
@@ -67,7 +67,10 @@ namespace sw
     public:
         /** @brief 파일 에셋 id 하나를 넣고 그 위 폴더들도 넣습니다. */
         void addFile( string_view assetID );
-        /** @brief 파일이거나 파일을 가진 폴더면 true 입니다. */
+        /**
+         * @brief 파일이거나 파일을 가진 폴더면 true 입니다. 참조 있음 판정이 이것 하나를 쓴다.
+         * @details 임포트 산출물도 그 파일이 있어야 한다. 원본이 있다고 산출물을 있는 것으로 치면 원본에서 나오지 않는 이름(`x/models/a/typo.material`)이 통과했다.
+         */
         bool contains( string_view assetID ) const;
         /** @brief 넣은 파일 에셋 id(소문자)입니다. 설정 파일의 glob 패턴이 맞는 에셋이 있는지 훑는다(`AssetReferenceFields::findUnmatchedPatterns`). */
         const unordered_set<string>& getFiles() const { return _setFile; }
@@ -241,12 +244,6 @@ namespace sw
         void extract( string_view text, AssetReferenceSyntax syntax, vector<AssetReference>& outListReference ) const;
         /** @brief 파일 이름으로 문법을 고릅니다(`.json` → JSON, `CMakeLists.txt` · `.cmake` → CMake, 나머지 → XML). */
         static AssetReferenceSyntax getSyntaxOf( string_view path );
-
-        /**
-         * @brief @p assetID 가 @p assets 에 있으면(파일 · 폴더) true 입니다. 임포트 산출물도 그 파일이 있어야 한다.
-         * @details 원본이 있다고 산출물을 있는 것으로 치면 원본에서 나오지 않는 이름(`x/models/a/typo.material`)이 통과했다. 산출물은 커밋한 `Content/` 파일이다.
-         */
-        bool canResolve( string_view assetID, const AssetIDSet& assets ) const;
 
         /**
          * @brief @p oldID 를 @p newID 로 옮길 때의 규칙입니다 — 그것 자신(폴더면 그 아래 전부)과, 원본(`raw/<…>/models/x.glb`)이면 그 산출물 자리(`<…>/models/x…`).

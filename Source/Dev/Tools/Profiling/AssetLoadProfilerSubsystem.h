@@ -31,6 +31,17 @@ namespace sw
         uint32                            _count{ 0 };
         uint32                            _asyncCount{ 0 };
         uint32                            _failedCount{ 0 };
+
+        /** @brief 단계 시간의 합입니다(기록 하나의 `AssetLoadRecord::computeTotalNanos` 와 같은 규칙 — 정렬 · 표가 쓴다). */
+        [[nodiscard]] uint64 computeTotalNanos() const
+        {
+            uint64 total = 0;
+            for ( const uint64 nanos : _arrPhaseNanos )
+            {
+                total += nanos;
+            }
+            return total;
+        }
     };
 } // namespace sw
 
@@ -58,8 +69,6 @@ namespace sw
 
         /** @brief 기록이 켜졌는지입니다(게임 스레드가 뜬 사본 — 어느 스레드에서든 부른다). */
         bool isEnabled() const;
-        /** @brief 기록을 켜거나 끕니다(`-gv_assetLoadProfile` 을 바꾸고 사본도 다시 뜬다). 게임 스레드 전용입니다. */
-        void setEnabled( bool bEnabled );
         /** @brief 사본을 지금 변수 값으로 다시 뜹니다. 게임 스레드 전용(Debug 단언) — 기동 때와 프레임마다 개발 도구가 부른다(`DevToolsHostSubsystem::onFrameBegin`). */
         void refreshEnabled();
         /** @brief 로드 한 번을 더합니다. 꺼져 있으면 버립니다. */
@@ -86,8 +95,6 @@ namespace sw
         void collectSummaries( vector<AssetLoadKindSummary>& outListSummary ) const;
         /** @brief 가장 느린 로드를 느린 것부터 담습니다. */
         void collectSlowest( vector<AssetLoadRecord>& outListRecord ) const;
-        /** @brief 지금까지 받은 로드 수입니다. */
-        uint32 getLoadCount() const;
         /** @brief 종류별 표와 가장 느린 로드를 로그로 남깁니다. 받은 것이 없으면 한 줄입니다. */
         void report( const utf8* pTitle ) const;
         void reset();
@@ -124,7 +131,6 @@ namespace sw
         mutable mutex                          _mutex;
         vector<KindEntry> _listKind            SW_GUARDED_BY( _mutex );
         vector<AssetLoadRecord> _listSlowest   SW_GUARDED_BY( _mutex ); ///< 느린 것부터(최대 kSlowestCount)
-        uint32 _loadCount                      SW_GUARDED_BY( _mutex );
         SyncLoadTotal _syncLoadTotal           SW_GUARDED_BY( _mutex );
         unordered_set<string> _setSyncLoadPath SW_GUARDED_BY( _mutex ); ///< 이미 알린 경로
         atomic<uint8>                          _bEnabled;               ///< `-gv_assetLoadProfile` 의 사본(게임 스레드가 뜬다) — 로드 워커 · 렌더 스레드의 `submit` 이 잠금 없이 읽는다

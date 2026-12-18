@@ -5,25 +5,65 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/formatString.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/SceneIterationKey.h"
 
+#include "Foundation/Reflection/ReflectedValue.h"
+
 #include <limits>
 
 namespace sw
 {
+    unexpected<DevCommandFailure> DevCommandFailure::make( const Error& error )
+    {
+        return make( toString( error ) );
+    }
+
+    DevCommandResult DevCommandReply::fromReflectedReturn( string_view label, const ReflectedValue& returned )
+    {
+        StringBuilder<constant::buffer::kMax256> reply;
+        if ( const expected<void>* const pDone = returned.findValue<expected<void>>() )
+        {
+            if ( pDone->has_value() )
+                return ok( string( label ) );
+            reply.appendFormat( "%#: %#", label, pDone->error() );
+            return DevCommandFailure::make( reply.view() );
+        }
+        reply.appendFormat( "%# %#", label, returned.toText() );
+        const bool* const pbReturned = returned.findValue<bool>(); // bool 을 돌려주는 메서드의 false 는 하지 못했다는 답이다
+        if ( pbReturned != nullptr && *pbReturned == false )
+            return DevCommandFailure::make( reply.view() );
+        return ok( string( reply.view() ) );
+    }
+
     namespace
     {
         /// 씬을 도는 명령에 넘길 열쇠. 개발 층은 `SceneIterationKey` 의 친구 목록에 오르지 않고 위 층 길(`KeyIssuer`)로 연다.
         struct DevCommandSceneKeyIssuer : private KeyIssuer<SceneIterationKey>
         {
             [[nodiscard]] static SceneIterationKey getKey() { return issueKey(); }
+        };
+
+        struct DevCommandRegistryInternal
+        {
+            /** @brief 읽기가 됐고(@p bParsed) @p value 가 범위 안이면 @p outValue 에 담고 true 입니다. 비교를 뒤집어 NaN 도 범위 밖으로 친다. */
+            template <typename T>
+            [[nodiscard]] static bool storeInRange( bool bParsed, const T& value, T minValue, T maxValue, T& outValue )
+            {
+                const bool bInRange = bParsed && minValue <= value && value <= maxValue;
+                if ( bInRange == false )
+                    return false;
+                outValue = value;
+                return true;
+            }
         };
     } // namespace
 
@@ -51,33 +91,20 @@ namespace sw
 
     bool DevCommandRegistrySubsystem::readIntArgument( string_view argument, int32 minValue, int32 maxValue, int32& outValue )
     {
-        int32      value{ 0 };
-        const bool bInRange = StringUtil::parseInt( argument, value ) && minValue <= value && value <= maxValue;
-        if ( bInRange == false )
-            return false;
-        outValue = value;
-        return true;
+        int32 value{ 0 };
+        return DevCommandRegistryInternal::storeInRange( StringUtil::parseInt( argument, value ), value, minValue, maxValue, outValue );
     }
 
     bool DevCommandRegistrySubsystem::readInt64Argument( string_view argument, int64 minValue, int64 maxValue, int64& outValue )
     {
-        int64      value{ 0 };
-        const bool bInRange = StringUtil::parseInt64( argument, value ) && minValue <= value && value <= maxValue;
-        if ( bInRange == false )
-            return false;
-        outValue = value;
-        return true;
+        int64 value{ 0 };
+        return DevCommandRegistryInternal::storeInRange( StringUtil::parseInt64( argument, value ), value, minValue, maxValue, outValue );
     }
 
     bool DevCommandRegistrySubsystem::readFloatArgument( string_view argument, float32 minValue, float32 maxValue, float32& outValue )
     {
         float32 value{ 0.0f };
-        // 비교를 뒤집어 NaN 도 범위 밖으로 친다
-        const bool bInRange = StringUtil::parseFloat( argument, value ) && minValue <= value && value <= maxValue;
-        if ( bInRange == false )
-            return false;
-        outValue = value;
-        return true;
+        return DevCommandRegistryInternal::storeInRange( StringUtil::parseFloat( argument, value ), value, minValue, maxValue, outValue );
     }
 
     bool DevCommandRegistrySubsystem::readPositiveFloatArgument( string_view argument, float32& outValue )
@@ -85,6 +112,17 @@ namespace sw
         float32 value{ 0.0f };
         // 비교를 뒤집어 NaN 도 범위 밖으로 친다
         if ( StringUtil::parseFloat( argument, value ) == false || ( 0.0f < value ) == false )
+            return false;
+        outValue = value;
+        return true;
+    }
+
+    bool DevCommandRegistrySubsystem::readFloat3Argument( const vector<string>& listArgument, size_t first, float3& outValue )
+    {
+        float3     value;
+        const bool bRead = first + 3 <= listArgument.size() && StringUtil::parseFloat( listArgument[first], value._x ) &&
+                           StringUtil::parseFloat( listArgument[first + 1], value._y ) && StringUtil::parseFloat( listArgument[first + 2], value._z );
+        if ( bRead == false )
             return false;
         outValue = value;
         return true;

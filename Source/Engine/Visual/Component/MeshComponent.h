@@ -242,6 +242,7 @@ namespace sw
          */
         void setLODIndex( uint32 lodIndex );
         /** @brief 지금 그리는 LOD 단계입니다(0 = 원본). */
+        FUNCTION( Watch = "Mesh.LODIndex", Tooltip = "Current LOD level of the target's first mesh component" )
         uint32 getLODIndex() const { return _lodIndex; }
         /**
          * @brief 1인칭 시점인지를 정합니다(저장하지 않는 런타임 값). 구간의 시점 가시성(`MeshPersonVisibility`)이 이 값으로 보이고 숨습니다.

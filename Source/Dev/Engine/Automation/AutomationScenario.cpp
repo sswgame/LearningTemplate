@@ -44,7 +44,8 @@ namespace sw
             {
                 const optional<DiskPath>                 looseFile = engine::getSubsystem<AssetPaths>().findLooseFile( path );
                 const string                             loosePath = looseFile.has_value() ? looseFile->str() : string{};
-                const bool                               bPackOnly = engine::isEveryEngineSubsystemBound() && engine::getSubsystem<AssetManager>().getPackManager().allowsLooseFiles() == false;
+                const AssetManager* const                pAssets   = engine::findSubsystem<AssetManager>();
+                const bool                               bPackOnly = pAssets != nullptr && pAssets->getPackManager().allowsLooseFiles() == false;
                 StringBuilder<constant::buffer::kMax512> reason;
                 reason.appendFormat( "[read] not found (content root '%#', working folder '%#', ", engine::getSubsystem<AssetPaths>().getRootFolderPath().str(), FileUtil::getCurrentPath().str() );
                 if ( loosePath.empty() )
@@ -62,12 +63,32 @@ namespace sw
             }
 
             /** @brief 음이 아닌 정수 속성을 읽습니다. 형식이 틀리면 그 이유입니다. */
-            [[nodiscard]] static expected<uint32> readUint( const utf8* pValue, const utf8* pName )
+            [[nodiscard]] static expected<uint32> readUint( const utf8* pValue, string_view name )
             {
                 int32 value = 0;
                 if ( DevCommandRegistrySubsystem::readIntArgument( string_view{ pValue }, 0, MathUtil::kMaxInt32, value ) == false )
-                    return unexpected( makeValueError( "must be a non-negative integer", pName, pValue ) );
+                    return unexpected( makeValueError( "must be a non-negative integer", name, pValue ) );
                 return static_cast<uint32>( value );
+            }
+
+            /** @brief 칸 읽기(`XMLFields`)가 진 오류입니다. 뒤 문제는 대개 첫 문제의 결과라 첫 글만 싣는다(글이 원소 이름을 담는다). */
+            [[nodiscard]] static Error makeFieldReadError( const utf8* pMessage, const ValidationContext& issues )
+            {
+                Error error{ ErrorKind::InvalidArgument, pMessage };
+                if ( issues.getIssues().empty() == false )
+                    error.appendDetail( "attributes: " ).appendDetail( issues.getIssues().front()._message );
+                return error;
+            }
+
+            /** @brief 루트 아래 선언 원소 하나를 스키마 구조체 @p TParams 로 읽습니다. 모르는 이름 · 필수 · 범위는 `PROPERTY` 가 정한다(단계 인자 읽기와 같은 규칙). */
+            template <typename TParams>
+            [[nodiscard]] static expected<TParams> readElement( const XMLNode& node )
+            {
+                ValidationContext           issues;
+                PropertyReadResult<TParams> read = XMLFields::readProperties<TParams>( node, issues );
+                if ( read._bValid == false )
+                    return unexpected( makeFieldReadError( "attributes do not fit the element", issues ) );
+                return std::move( read._value );
             }
 
             /**
@@ -83,20 +104,13 @@ namespace sw
             }
 
             /** @brief 불리언 속성을 읽습니다(철자 표는 `StringUtil::tryParseBool`). 읽지 못하면 그 이유입니다. */
-            [[nodiscard]] static expected<bool> readBool( const utf8* pName, const utf8* pValue )
+            [[nodiscard]] static expected<bool> readBool( string_view name, const utf8* pValue )
             {
                 bool value = false;
                 if ( StringUtil::tryParseBool( string_view{ pValue }, value ) == false )
-                    return unexpected( makeValueError( "must be a boolean (true or false)", pName, pValue ) );
+                    return unexpected( makeValueError( "must be a boolean (true or false)", name, pValue ) );
                 return value;
             }
-
-            /** @brief `<AdvanceSimulation>` 하나의 읽은 값입니다. */
-            struct AdvanceRead
-            {
-                uint32 _frames{ 0 };
-                bool   _bRender{ false }; ///< `render="true"` — 모든 프레임을 그린다.
-            };
 
             /**
              * @brief `<AdvanceSimulation frames="N" [render="true"]/>` 를 읽습니다. 시뮬레이션을 고정 프레임 N 개 진행합니다 — 시간 자체가 테스트 내용인 구간(누른 채인 구간 · 이동 거리 ·
@@ -107,38 +121,11 @@ namespace sw
              *          언리얼 기능 테스트의 `FWaitForFrames` 잠복 명령 · 유니티 테스트의 `yield return new WaitForFixedUpdate()` 반복 · Godot GUT 의 `simulate( obj, N, delta )` 와 같은 자리다.
              *          예전의 `<Wait frames>` 는 그리며 흘리는 진행이었다 — 이제 `render="true"` 가 그 자리다(V3 `render=false` 결정을 기본값으로 뒤집었다).
              */
-            [[nodiscard]] static expected<AdvanceRead> readAdvanceSimulation( const XMLNode& node, bool bFixedDeltaDeclared )
+            [[nodiscard]] static expected<AutomationAdvanceSimulationParams> readAdvanceSimulation( const XMLNode& node, bool bFixedDeltaDeclared )
             {
                 if ( bFixedDeltaDeclared == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "<AdvanceSimulation> needs a fixed frame time - set fixedDelta on <Scenario> without realTime (frames on the wall clock have no fixed length)" } );
-                AdvanceRead read{};
-                bool        bFramesGiven = false;
-                for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
-                {
-                    const string_view name = attribute.getName();
-                    if ( name == "frames" )
-                    {
-                        const expected<uint32> frames = readUint( attribute.getValue(), "frames" );
-                        if ( frames.has_value() == false )
-                            return unexpected( frames.error() );
-                        read._frames = *frames;
-                        bFramesGiven = true;
-                    }
-                    else if ( name == "render" )
-                    {
-                        const expected<bool> bRender = readBool( "render", attribute.getValue() );
-                        if ( bRender.has_value() == false )
-                            return unexpected( bRender.error() );
-                        read._bRender = *bRender;
-                    }
-                    else
-                    {
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "unknown <AdvanceSimulation> attribute (frames · render)", name } );
-                    }
-                }
-                if ( bFramesGiven == false || read._frames == 0 )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "<AdvanceSimulation> needs frames=\"N\" (more than zero)" } );
-                return read;
+                return readElement<AutomationAdvanceSimulationParams>( node );
             }
 
             /**
@@ -147,18 +134,11 @@ namespace sw
              */
             [[nodiscard]] static expected<void> readLaunchVariable( const XMLNode& node, vector<AutomationAttribute>& inoutList )
             {
-                AutomationAttribute entry{};
-                for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
-                {
-                    const string_view name = attribute.getName();
-                    if ( name == "variable" )
-                        entry._name = attribute.getValue();
-                    else if ( name == "value" )
-                        entry._value = attribute.getValue();
-                    else
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "<Launch> has an unknown attribute (variable · value)", name } );
-                }
-                const bool bWellFormed = StringUtil::startsWith( entry._name, "gv_" ) && entry._value.empty() == false && entry._value.find_first_of( " 	\"'" ) == string::npos;
+                const expected<AutomationLaunchParams> read = readElement<AutomationLaunchParams>( node );
+                if ( read.has_value() == false )
+                    return unexpected( read.error() );
+                AutomationAttribute entry{ read->_variable, read->_value };
+                const bool          bWellFormed = StringUtil::startsWith( entry._name, "gv_" ) && entry._value.empty() == false && entry._value.find_first_of( " 	\"'" ) == string::npos;
                 if ( bWellFormed == false )
                     return unexpected( makeValueError( "<Launch> needs variable=\"gv_…\" and a value without spaces or quotes", entry._name, entry._value ) );
                 for ( const AutomationAttribute& declared : inoutList )
@@ -217,11 +197,7 @@ namespace sw
         ValidationContext issues;
         if ( XMLFields::readProperties( node, pParams, pDefaults, typeInfo, issues ) )
             return {};
-        // 첫 오류만 — 뒤 오류는 대개 첫 오류의 결과다.
-        Error error{ ErrorKind::InvalidArgument, "attributes do not fit the step" };
-        if ( issues.getIssues().empty() == false )
-            error.appendDetail( "attributes: " ).appendDetail( issues.getIssues().front()._message );
-        return unexpected( error );
+        return unexpected( AutomationScenarioInternal::makeFieldReadError( "attributes do not fit the step", issues ) );
     }
 
     expected<void> AutomationStep::validateAllowedAttributes( std::initializer_list<string_view> listAllowed ) const
@@ -375,7 +351,7 @@ namespace sw
         if ( name == "timeoutFrames" || name == "startTimeoutFrames" )
         {
             uint32&                target = name == "timeoutFrames" ? _timeoutFrames : _startTimeoutFrames;
-            const expected<uint32> read   = Internal::readUint( pText, name == "timeoutFrames" ? "timeoutFrames" : "startTimeoutFrames" );
+            const expected<uint32> read   = Internal::readUint( pText, name );
             if ( read.has_value() == false )
                 return unexpected( read.error() );
             target = *read;
@@ -412,11 +388,7 @@ namespace sw
                                         : name == "editor"            ? _testParams._bRequiresEditor
                                         : name == "present"           ? _testParams._bPresents
                                                                       : _testParams._bKeepsPresentCapture;
-            const expected<bool> read   = Internal::readBool( name == "requireForeground" ? "requireForeground"
-                                                              : name == "editor"          ? "editor"
-                                                              : name == "present"         ? "present"
-                                                                                          : "presentCapture",
-                                                            pText );
+            const expected<bool> read   = Internal::readBool( name, pText );
             if ( read.has_value() == false )
                 return unexpected( read.error() );
             target = *read;
@@ -481,7 +453,7 @@ namespace sw
             const string_view elementName = atNode.getName();
             if ( atNode.isNamed( "Load" ) )
             {
-                if ( _testParams._load._bDeclared )
+                if ( _testParams._load.has_value() )
                     return unexpected( Error{ ErrorKind::AlreadyExists, "only one <Load> may sit under <Scenario>", _sourcePath } );
                 expected<void> loaded = parseLoad( atNode );
                 if ( loaded.has_value() == false )
@@ -506,14 +478,13 @@ namespace sw
             if ( atNode.isNamed( "AllowLog" ) )
             {
                 // 허용은 시나리오 안에 사유와 함께 둔다(예전의 전역 허용 목록 대신). 와일드카드 · 빈 사유는 받지 않는다.
-                const string_view id     = atNode.getAttributeText( "id" );
-                const string_view reason = atNode.getAttributeText( "reason" );
-                const bool        bValid = id.empty() == false && reason.empty() == false && id.find_first_of( "*?" ) == string_view::npos &&
-                                    atNode.getFirstAttribute().isValid() && atNode.getFirstAttribute().getNext().isValid() &&
-                                    atNode.getFirstAttribute().getNext().getNext().isValid() == false;
+                const expected<AutomationAllowLogParams> allow = Internal::readElement<AutomationAllowLogParams>( atNode );
+                if ( allow.has_value() == false )
+                    return unexpected( allow.error() );
+                const bool bValid = allow->_id.empty() == false && allow->_reason.empty() == false && allow->_id.find_first_of( "*?" ) == string::npos;
                 if ( bValid == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "<AllowLog> needs exactly id=\"<log id>\" and reason=\"<why it is allowed>\" (no wildcard)", id } );
-                _testParams._listAllowedLog.push_back( AutomationAttribute{ string( id ), string( reason ) } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "<AllowLog> needs exactly id=\"<log id>\" and reason=\"<why it is allowed>\" (no wildcard)", allow->_id } );
+                _testParams._listAllowedLog.push_back( AutomationAttribute{ allow->_id, allow->_reason } );
                 continue;
             }
             if ( atNode.isNamed( "Launch" ) )
@@ -538,7 +509,7 @@ namespace sw
             }
             if ( atNode.isNamed( "AdvanceSimulation" ) )
             {
-                const expected<Internal::AdvanceRead> advance = Internal::readAdvanceSimulation( atNode, _bFixedDeltaDeclared == SW_TRUE && _bRealTime == SW_FALSE );
+                const expected<AutomationAdvanceSimulationParams> advance = Internal::readAdvanceSimulation( atNode, _bFixedDeltaDeclared == SW_TRUE && _bRealTime == SW_FALSE );
                 if ( advance.has_value() == false )
                     return unexpected( advance.error() );
                 // 진행 구간은 앞 단계가 돈 프레임 뒤부터 다음 단계가 도는 프레임 앞까지다 — 단계가 도는 프레임(판정 · 사진)은 늘 보통 프레임이다.
@@ -662,12 +633,12 @@ namespace sw
                                               step.describe() } );
                 }
             }
-            const AutomationStepRegistration* pRegistration = _testParams._load._bDeclared ? AutomationStepRegistry::find( step._kind ) : nullptr;
+            const AutomationStepRegistration* pRegistration = _testParams._load.has_value() ? AutomationStepRegistry::find( step._kind ) : nullptr;
             if ( pRegistration != nullptr && pRegistration->_bEndsWithPass )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a scenario with <Load> ends when its measurement window closes - remove <Pass/>", step.describe() } );
         }
         // 프레임 시한은 적은 프레임(고정 대기 · 단계)만 센다 — 붙잡는 대기는 저마다 제 시한이 있다. 그래서 마지막 단계가 시한 밖이면 실행 전에 늘 지는 파일이다.
-        const bool bLastStepPastTimeout = _testParams._load._bDeclared == false && _listStep.empty() == false && _listStep.back()._frameIndex > _timeoutFrames;
+        const bool bLastStepPastTimeout = _testParams._load.has_value() == false && _listStep.empty() == false && _listStep.back()._frameIndex > _timeoutFrames;
         if ( bLastStepPastTimeout )
         {
             utf8 arrFrames[constant::buffer::kMax64]{};
@@ -691,58 +662,21 @@ namespace sw
 
     expected<void> AutomationScenario::parseLoad( const XMLNode& node )
     {
-        using Internal               = AutomationScenarioInternal;
-        _testParams._load._bDeclared = true;
-        for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
-        {
-            const string_view name  = attribute.getName();
-            const utf8*       pText = attribute.getValue();
-            if ( name == "clients" )
-            {
-                const expected<uint32> read = Internal::readUint( pText, "clients" );
-                if ( read.has_value() == false )
-                    return unexpected( read.error() );
-                _testParams._load._clientCount = *read;
-            }
-            else if ( name == "meshes" )
-            {
-                const expected<uint32> read = Internal::readUint( pText, "meshes" );
-                if ( read.has_value() == false )
-                    return unexpected( read.error() );
-                _testParams._load._meshCount = *read;
-            }
-            else if ( name == "movers" )
-            {
-                const expected<uint32> read = Internal::readUint( pText, "movers" );
-                if ( read.has_value() == false )
-                    return unexpected( read.error() );
-                _testParams._load._moverCount = *read;
-            }
-            else if ( name == "duration" || name == "rampUp" )
-            {
-                Duration& outTime = name == "duration" ? _testParams._load._duration : _testParams._load._rampUp;
-                float32   number  = 0.0f;
-                if ( DevCommandRegistrySubsystem::readFloatArgument( string_view{ pText }, 0.0f, MathUtil::kMaxFloat, number ) == false ||
-                     Duration::fromKeyUnit( number, constant::time::kNanosecondsPerSecond, outTime ) == false )
-                    return unexpected( Internal::makeValueError( "<Load> needs a non-negative number", name, pText ) );
-            }
-            else if ( name == "network" )
-            {
-                NetEmulationPresetTable presetTable;
-                const DataPath&         presetPath = engine::getSubsystem<EngineDefaultAssets>()._netEmulationPresets;
-                if ( presetTable.loadFromAsset( AssetID{ presetPath.get() } ) == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "<Load network> presets could not be read", presetPath.get() } );
-                if ( presetTable.findPreset( pText ) == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "<Load> names an unknown network preset", pText }.appendDetail( " (" ).appendDetail( presetTable.makePresetNames() ).appendDetail( ")" ) );
-                _testParams._load._network = pText;
-            }
-            else
-            {
-                return unexpected( Error{ ErrorKind::InvalidArgument, "<Load> has an unknown attribute", name } );
-            }
-        }
-        if ( _testParams._load._duration <= Duration::zero() )
+        expected<AutomationLoad> load = AutomationScenarioInternal::readElement<AutomationLoad>( node );
+        if ( load.has_value() == false )
+            return unexpected( load.error() );
+        if ( load->_duration <= Duration::zero() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "<Load> needs duration > 0 (the measurement window)" } );
+        if ( load->_network.empty() == false )
+        {
+            NetEmulationPresetTable presetTable;
+            const DataPath&         presetPath = engine::getSubsystem<EngineDefaultAssets>()._netEmulationPresets;
+            if ( presetTable.loadFromAsset( AssetID{ presetPath.get() } ) == false )
+                return unexpected( Error{ ErrorKind::NotFound, "<Load network> presets could not be read", presetPath.get() } );
+            if ( presetTable.findPreset( load->_network ) == nullptr )
+                return unexpected( Error{ ErrorKind::NotFound, "<Load> names an unknown network preset", load->_network }.appendDetail( " (" ).appendDetail( presetTable.makePresetNames() ).appendDetail( ")" ) );
+        }
+        _testParams._load = std::move( *load );
         return {};
     }
 } // namespace sw

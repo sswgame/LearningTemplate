@@ -274,7 +274,7 @@ namespace sw
             /** @brief 끝 차단 `FileWatchPending` — 바깥 쓰기의 사건이 아직 받는 쪽에 가지 않았으면 진행 중입니다. 정지 대기 · `<Pass/>` 가 고정 프레임 대신 이것을 기다린다. */
             static AutomationReadiness readPendingChanges()
             {
-                const FileChangeWatcher* pFileWatch = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<FileChangeWatcher>() : nullptr;
+                const FileChangeWatcher* pFileWatch = engine::findSubsystem<FileChangeWatcher>();
                 if ( pFileWatch == nullptr )
                     return AutomationReadiness::notApplicable(); // 개발 계층이 없는 호스트(테스트 · 도구)
                 const uint32 pendingRootCount = pFileWatch->getPendingRootCount();
@@ -486,7 +486,7 @@ namespace sw
         for ( FileChangeEvent& changeEvent : listEvent )
         {
             // 파일 이름이 빈 Modified 는 감시자의 리스캔 신호다(큐 상한 · OS 버퍼 넘침으로 개별 알림을 잃었다). OS 는 잃은 알림을 돌려주지 않으므로 스냅숏과 디스크를 견준다.
-            if ( changeEvent._filename.empty() )
+            if ( changeEvent.isRescan() )
                 root._bRescanPending = true;
             else
                 root._listPending.push_back( std::move( changeEvent ) );
@@ -606,11 +606,10 @@ namespace sw
                 else
                     listBatch.push_back( inoutListEvent[eventIndex] );
             }
-            const auto itWatch = std::find_if( _listWatch.begin(), _listWatch.end(), [watchID = watchID]( const WatchEntry& entry )
-            { return entry._id == watchID; } );
-            if ( itWatch == _listWatch.end() )
+            const WatchEntry* const pWatch = VectorUtil::findBy<&WatchEntry::_id>( _listWatch, watchID );
+            if ( pWatch == nullptr )
                 continue;
-            const FileChangeDelegate onMatch = itWatch->_onMatch;
+            const FileChangeDelegate onMatch = pWatch->_onMatch;
             if ( onMatch.isBound() )
                 onMatch( bAll ? inoutListEvent : listBatch );
         }
@@ -623,11 +622,8 @@ namespace sw
         // 감시가 하나도 남지 않은 루트는 감시자(핸들 · 스레드)를 내린다. 도는 훑기에는 멈추라고 알린다(일감은 잡이 함께 들고 있다).
         VectorUtil::removeIf( _listRoot, [this]( const Root& root )
         {
-            for ( const WatchEntry& entry : _listWatch )
-            {
-                if ( entry._rootID == root._id )
-                    return false;
-            }
+            if ( VectorUtil::containsBy<&WatchEntry::_rootID>( _listWatch, root._id ) )
+                return false;
             root._pScan->_bCancel.store( true, std::memory_order_relaxed );
             return true;
         } );
@@ -640,11 +636,7 @@ namespace sw
 
         // 접미사로 본다. `hasExtension` 은 마지막 점 뒤만 보므로 `.prefab.xml` 같은 복합
         // 접미사가 걸리지 않는다(프리팹 핫 리로드가 등록은 되는데 이벤트를 받지 못한다).
-        for ( const string& allowed : entry._listExtension )
-        {
-            if ( StringUtil::endsWith( filename, allowed, TextCase::IgnoreCase ) )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( entry._listExtension, [filename]( const string& allowed )
+        { return StringUtil::endsWith( filename, allowed, TextCase::IgnoreCase ); } );
     }
 } // namespace sw

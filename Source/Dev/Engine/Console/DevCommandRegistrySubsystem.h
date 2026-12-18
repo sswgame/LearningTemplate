@@ -25,6 +25,8 @@
 namespace sw
 {
     class SceneIterationKey;
+    struct float3;
+    struct ReflectedValue;
 
     /**
      * @brief 개발 명령이 일을 못 한 까닭입니다. 까닭이 비었으면 인자가 잘못됐다는 뜻이라 콘솔 · `<DevCommand>` 단계가 사용법(`_pUsage`)을 함께 알린다.
@@ -38,6 +40,8 @@ namespace sw
         static unexpected<DevCommandFailure> invalidArguments() { return unexpected<DevCommandFailure>( DevCommandFailure{} ); }
         /** @brief 일을 못 했다. @p reason 이 비면 `invalidArguments` 와 같다(인자 도우미가 까닭을 적지 않은 경우). */
         static unexpected<DevCommandFailure> make( string_view reason ) { return unexpected<DevCommandFailure>( DevCommandFailure{ string( reason ) } ); }
+        /** @brief 일을 못 했다. 까닭은 @p error 의 글(`toString`)이다. 정의는 .cpp(서식 헤더를 이 헤더에 끌어오지 않는다). */
+        SW_DEV_ENGINE_API static unexpected<DevCommandFailure> make( const Error& error );
     };
 
     /**
@@ -59,6 +63,12 @@ namespace sw
 
         /** @brief 답 글입니다. 로그 `%#` 도 이것을 읽는다(`FormatString::has_display_text`). */
         [[nodiscard]] string_view toString() const { return _text; }
+
+        /**
+         * @brief 반사 메서드가 돌려준 값 @p returned 를 명령 결과로 바꿉니다(`exec` · 반사 명령 `FUNCTION( DevCommand )`).
+         * @details `expected<void>` 의 오류와 bool 의 false 는 실패다. 나머지는 "@p label 값" 답이다. 정의는 .cpp(반사 헤더를 이 헤더에 끌어오지 않는다).
+         */
+        SW_DEV_ENGINE_API static expected<DevCommandReply, DevCommandFailure> fromReflectedReturn( string_view label, const ReflectedValue& returned );
 
     private:
         DevCommandReply() = default;
@@ -322,18 +332,6 @@ namespace sw
         {
         }
     };
-
-    /**
-     * @brief 개발 명령의 선택 불리언 인자(`hud on`, `cheat.god off` 등)를 읽습니다. 철자 표는 `StringUtil::tryParseBool` 하나입니다.
-     * @details 명령마다 `== "on"` 을 손으로 비교하면 철자(`1`, `true`, 대소문자)가 명령마다 갈라졌다. 인자 읽기는 이 함수로만 한다.
-     * @param index    읽을 인자의 자리입니다.
-     * @param outValue 인자가 없으면 건드리지 않으므로(호출자의 뒤집기 기본값이 남는다) 미리 기본값을 넣어 두세요. 읽지 못하면 그대로 둡니다.
-     * @return 인자가 없거나(기본값을 쓴다) 불리언으로 읽었으면 true, 있는데 읽지 못하면 false(사용법으로 거절)입니다.
-     */
-    [[nodiscard]] inline bool readOptionalBoolArgument( const vector<string>& listArgument, size_t index, bool& outValue )
-    {
-        return index >= listArgument.size() || StringUtil::tryParseBool( listArgument[index], outValue );
-    }
 } // namespace sw
 
 namespace sw
@@ -373,6 +371,19 @@ namespace sw
         [[nodiscard]] static bool readFloatArgument( string_view argument, float32 minValue, float32 maxValue, float32& outValue );
         /** @brief 0 보다 큰 실수 인자(초 · 간격)를 읽습니다. 아래 끝 0 을 빼는 범위라 `readFloatArgument` 로는 적을 수 없다. 0 · 음수 · NaN 은 거절한다. */
         [[nodiscard]] static bool readPositiveFloatArgument( string_view argument, float32& outValue );
+        /** @brief @p first 부터 낱말 셋을 x · y · z 실수로 읽습니다(위치 · 속도). 셋이 모자라거나 하나라도 유한한 실수가 아니면 false 이고 @p outValue 는 그대로입니다. */
+        [[nodiscard]] static bool readFloat3Argument( const vector<string>& listArgument, size_t first, float3& outValue );
+        /**
+         * @brief 개발 명령의 선택 불리언 인자(`hud on`, `cheat.god off` 등)를 읽습니다. 철자 표는 `StringUtil::tryParseBool` 하나입니다.
+         * @details 명령마다 `== "on"` 을 손으로 비교하면 철자(`1`, `true`, 대소문자)가 명령마다 갈라졌다. 인자 읽기는 이 함수로만 한다.
+         * @param index    읽을 인자의 자리입니다.
+         * @param outValue 인자가 없으면 건드리지 않으므로(호출자의 뒤집기 기본값이 남는다) 미리 기본값을 넣어 두세요. 읽지 못하면 그대로 둡니다.
+         * @return 인자가 없거나(기본값을 쓴다) 불리언으로 읽었으면 true, 있는데 읽지 못하면 false(사용법으로 거절)입니다.
+         */
+        [[nodiscard]] static bool readOptionalBoolArgument( const vector<string>& listArgument, size_t index, bool& outValue )
+        {
+            return index >= listArgument.size() || StringUtil::tryParseBool( listArgument[index], outValue );
+        }
 
         /**
          * @brief 명령을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 구독이 풀리면 명령이 빠진다(정적 등록자와 실행 중에 지은 줄이 같은 길로 올린다).

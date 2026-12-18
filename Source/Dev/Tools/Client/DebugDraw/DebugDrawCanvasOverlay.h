@@ -6,20 +6,18 @@
  *          스크린샷 · `<ExpectImage>` 골든에는 들지 않는다. 선분은 게임 스레드에서
  *          주 시점 행렬로 투영하고(근평면에서 자른다), 글자는 캔버스 글리프로 칠한다. 깊이 테스트가 없어 가려진 선도 보인다(디버그 도형의 뜻에 맞다).
  *          켜는 것은 `-gv_debugDrawGameView=1`(에디터 게임 뷰 툴바의 단추)이다. 개발 도구의 캔버스 겹치기(`SW_CANVAS_OVERLAY`)로 붙는다 — 엔진의 패킷 채우기는 이 기능을 모르고,
- *          배포본에는 이 단위가 없다(예전에는 엔진 `Graphics/Canvas` 에 있어 패킷 채우기가 스위치를 직접 읽었다).
+ *          배포본에는 이 단위가 없다.
  *          언리얼 `DrawDebugLine` 이 게임 뷰포트에 그려지는 자리와 같다(그쪽은 배치 선 렌더러로 깊이를 쓴다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw
 {
     struct CanvasDrawList;
-    struct DebugLine;
 
     class DebugDrawQueueSubsystem;
     class FontSubsystem;
@@ -44,9 +42,8 @@ namespace sw
          * @brief 보이는 선분(구는 대원으로 펼친다)과 글자를 @p viewProj 로 투영해 @p outCanvas 뒤에 칠합니다. 반환값은 칠한 선분 수 + 글자 수입니다.
          * @param targetSize 주 출력의 픽셀 크기입니다(`outCanvas._targetSize` 와 같아야 가위가 맞는다).
          * @param pFontSubsystem 없거나 초기화 전이면 글자는 칠하지 않는다(선만).
-         * @param inoutScratchLine 펼친 선분을 담는 재사용 버퍼입니다 — 부르는 쪽(겹치기 등록)이 들고 프레임마다 넘긴다(비우고 채운다).
          */
         static uint32 paint( const DebugDrawQueueSubsystem& queue, const float4x4& viewProj, const float2& targetSize, FontSubsystem* pFontSubsystem, uint64 frameIndex,
-                             vector<DebugLine>& inoutScratchLine, CanvasDrawList& outCanvas );
+                             CanvasDrawList& outCanvas );
     };
 } // namespace sw

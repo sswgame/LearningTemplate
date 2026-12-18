@@ -71,8 +71,6 @@ namespace sw
                 AutomationHangPayload payload;
                 AutomationHangPayload::assign( payload._scenario, AutomationHangPayload::kScenarioBytes, lastStage );
                 AutomationHangPayload::assign( payload._lastStep, AutomationHangPayload::kLastStepBytes, "process shutdown after the scenario run (engine / module teardown)" );
-                AutomationHangPayload::assign( payload._result, AutomationHangPayload::kResultBytes, getEnumName( AutomationResult::TimedOut ) );
-                AutomationHangPayload::assign( payload._failureKind, AutomationHangPayload::kResultBytes, getEnumName( AutomationFailureKind::Hang ) );
                 const Duration limit           = AutomationRunner::scaleWall( AutomationTimeLimits::kShutdownWall );
                 payload._wallLimitMilliseconds = static_cast<uint32>( limit.toMilliseconds() );
                 _watchdog.publish( payload );
@@ -170,8 +168,8 @@ namespace sw
         if ( _recordPath.empty() || _recorder.isRecording() )
             return;
         Scene*                   pScene   = engine::getSubsystem<SceneSubsystem>().getActiveScene();
-        const GameObjectManager* pManager = Scene::findObjectManager( pScene );
-        const bool               bReady   = pManager != nullptr && pManager->hasBegunPlay() && AutomationBlocker::isStartBlocked() == false;
+        const GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        const bool               bReady   = pManager != nullptr && pManager->hasBegunPlay() && AutomationBlocker::findWaiting( AutomationBlockScope::Start ).isWaiting() == false;
         if ( bReady )
             _recorder.start();
     }
@@ -608,7 +606,7 @@ namespace sw
         {
             const string line = _pChain->describeStageEnd( stageIndex, runResult, stageName );
             // 건너뜀은 실패가 아니다 - 까닭과 등급(빌드 구성이면 Info, 환경 탓이면 Warning)은 실행기의 SKIP 줄이 이미 남겼다.
-            if ( result == AutomationResult::Passed || result == AutomationResult::Skipped )
+            if ( isPassedOrSkipped( result ) )
                 SW_LOG_INFO_ID( "AutomationSessionSubsystem.ChainStageEnded", "[Scenario] %#", line.c_str() );
             else
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.ChainStageFailed", "[Scenario] %#", line.c_str() );
@@ -670,7 +668,7 @@ namespace sw
     {
         string recordPath;
         string recordProbes;
-        if ( commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD, recordPath ) && recordPath.empty() == false )
+        if ( commandLine.readText( CommandLineArgument::SCENARIO_RECORD, recordPath ) )
         {
             (void)commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD_PROBES, recordProbes ); // 없으면 검사점 없이 입력만 녹화한다
             (void)_owner.beginRecording( recordPath, recordProbes );                                    // 거절하면 이유를 로그로 남기고 녹화 없이 돈다
@@ -683,7 +681,7 @@ namespace sw
         const ScenarioFailurePolicy failurePolicy   = commandLine.isArgumentProvided( CommandLineArgument::SCENARIO_KEEP_GOING ) ? ScenarioFailurePolicy::KeepGoing
                                                                                                                                  : ScenarioFailurePolicy::StopAtFailure;
         _owner._bUnattended                         = MainWindowSubsystem::shouldRenderOffScreen( commandLine ); // 지켜보는 무인 실행은 보이고 내보낸다
-        const bool bScenario                        = commandLine.getArgument( CommandLineArgument::SCENARIO, scenarioPath ) && scenarioPath.empty() == false;
+        const bool bScenario                        = commandLine.readText( CommandLineArgument::SCENARIO, scenarioPath );
         const bool bStarted                         = bScenario && _owner.begin( scenarioPath, reportPath, failurePolicy );
         _owner._pEngineRenderer                     = pEngineRenderer;
         if ( bStarted )

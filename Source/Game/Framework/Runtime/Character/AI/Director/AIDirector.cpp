@@ -26,7 +26,6 @@ namespace sw
     {
         struct AIDirectorInternal
         {
-            static constexpr const utf8* kArrBlockName[] = { "weight", "pacing", "cooldown", "maxCount", "cycle", "minTime", "intensity", "area", "condition", "cost" };
             /** @brief 스폰 감독의 씨앗을 감독 씨앗에서 떼어 낼 때 섞는 값입니다(같은 씨앗이 두 수열에서 같은 수를 내지 않게). */
             static constexpr uint32 kSpawnSeedSalt = 0x5bd1e995u;
 
@@ -36,7 +35,7 @@ namespace sw
         };
     } // namespace
 
-    // 감독을 칸으로 든 형식(키트 · 샘플)의 상태 읽기도 쌓인 알림 · 추적을 버리게 형식에 단다.
+    // 감독을 칸으로 든 형식(키트 · 샘플)의 상태 읽기도 쌓인 알림을 버리게 형식에 단다.
     SW_SERIALIZE_POST_READ( sw::AIDirector, AIDirector, &AIDirectorInternal::finishRead );
 } // namespace sw
 
@@ -50,15 +49,9 @@ namespace sw
         _condition._phase       = clock.getDayPhase();
     }
 
-    const utf8* AIDirectorBlock::getName( uint32 bitIndex )
-    {
-        return bitIndex < kCount ? AIDirectorInternal::kArrBlockName[bitIndex] : "?";
-    }
-
     AIDirector::AIDirector()
         : _context{}
         , _eventBuffer{}
-        , _listTrace{}
         , _listScratchWeight{}
         , _pProfile{ nullptr }
         , _pSpawnTable{ nullptr }
@@ -84,7 +77,6 @@ namespace sw
         const uint32 spawnSeed = _seed ^ AIDirectorInternal::kSpawnSeedSalt;
         _spawnDirector.initialize( _pSpawnTable, spawnSeed != 0 ? spawnSeed : GameRandom::kDefaultSeed ); // 시드가 소금값이면 0(난수의 고정점)이 된다. 나온 스폰 수열을 지키려고 deriveSeed 로 바꾸지 않는다
         _eventBuffer.clear();
-        _listTrace.clear();
         _time       = 0.0f;
         _phaseTime  = 0.0f;
         _intensity  = 0.0f;
@@ -427,12 +419,6 @@ namespace sw
     void AIDirector::pushEvent( const AIDirectorEvent& event )
     {
         _eventBuffer.push( event );
-        if constexpr ( kTraceEnabled )
-        {
-            if ( _listTrace.size() >= kMaxTraceEvent )
-                _listTrace.pop_front();    // 가득 차면 가장 오래된 것을 버린다
-            _listTrace.push_back( event ); // 최근 사건은 개발 모듈의 `AIDirectorDebugText::describeTrace` 가 보여 준다
-        }
     }
 
     void AIDirector::pollEvents( vector<AIDirectorEvent>& outListEvent )
@@ -496,7 +482,6 @@ namespace sw
     void AIDirector::finishStateRead()
     {
         _eventBuffer.clear();
-        _listTrace.clear();
     }
 
     bool AIDirector::rebindProfile( const AIDirectorProfile* pProfile )

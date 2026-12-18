@@ -32,11 +32,7 @@ namespace sw
 
             static void collectBusNames( vector<hashed_string>& outListName )
             {
-                outListName.clear();
-                for ( const AudioBusDef& bus : EngineStartupSettings<AudioMixerDef, &AudioBusNameSourceInternal::loadMixerFromFile>::get()._listBus )
-                {
-                    outListName.push_back( bus._name );
-                }
+                PropertyNameSource::collectDefNames( EngineStartupSettings<AudioMixerDef, &AudioBusNameSourceInternal::loadMixerFromFile>::get()._listBus, outListName );
             }
         };
     } // namespace

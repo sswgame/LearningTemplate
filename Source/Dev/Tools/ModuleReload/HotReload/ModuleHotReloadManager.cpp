@@ -148,14 +148,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "ModuleHotReloadManager.FailedReadModuleFile", "Failed to read the module %# (locked)", modulePath.str() );
                     return false;
                 }
-                string moduleDigest;
-                if ( ModuleLibraryPatch::findEngineABIDigest( bytes, moduleDigest ) == false || moduleDigest != engine::getEngineABIDigest() )
-                {
-                    SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleFileBuiltAgainstDifferent", "Module %# was built against different engine headers than the running engine (module '%#', engine %#) — rebuild them together",
-                                     moduleName, moduleDigest, engine::getEngineABIDigest() );
-                    return false;
-                }
-                return ModuleShadowCopy::shouldRejectDelayImports( moduleName, modulePath.str(), bytes ) == false;
+                return ModuleShadowCopy::validateModuleImage( moduleName, modulePath.str(), bytes, "rebuild the engine and its modules together" );
             }
         };
     } // namespace
@@ -208,18 +201,6 @@ namespace sw
         // 있는 모듈을 먼저 언로드하면 옛 라이브러리의 정적 소멸자가 언로드된 코드로 점프할 수 있다.
         _deferredUnloadQueue.unloadAll();
 
-        if ( _bReloadGraphBroken == SW_TRUE )
-        {
-            for ( auto& [moduleName, pModuleRecord] : _mapModule )
-            {
-                ModuleRecord& moduleRecord = *pModuleRecord;
-                unloadModule( moduleRecord );
-            }
-            clearRecords();
-            unloadSharedModules();
-            return;
-        }
-
         vector<string> listName;
         listName.reserve( _mapModule.size() );
         for ( const auto& [name, pRecord] : _mapModule )
@@ -227,26 +208,17 @@ namespace sw
             listName.push_back( name );
         }
 
+        // 의존 순서의 역순으로 언로드한다 — 의존하는 모듈을 먼저, 기반 모듈을 나중에. 그래프가 깨졌거나 정렬이 지면 등록 표 순서(아무 순서) 그대로 내린다.
         vector<string> listOrder;
-        if ( ModuleDependencyOrder::sortByDependency( makeDependsOnMap(), listName, listOrder ) == false )
-        {
+        const bool     bSorted = _bReloadGraphBroken == SW_FALSE && ModuleDependencyOrder::sortByDependency( makeDependsOnMap(), listName, listOrder );
+        if ( bSorted == false && _bReloadGraphBroken == SW_FALSE )
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.TopologicalSortFailedDuring", "Topological sort failed during shutdown — unloading in arbitrary order" );
-            for ( auto& [name, pContext] : _mapModule )
-            {
-                ModuleRecord& context = *pContext;
-                unloadModule( context );
-            }
-            clearRecords();
-            unloadSharedModules();
-            return;
-        }
-
-        // 역순으로 언로드한다. 의존하는 모듈을 먼저 언로드하고, 그다음 기반 모듈을 언로드한다.
-        for ( auto it = listOrder.rbegin(); it != listOrder.rend(); ++it )
+        const vector<string>& listUnload = bSorted ? listOrder : listName;
+        for ( size_t index = 0; index < listUnload.size(); ++index )
         {
-            auto mapIt = _mapModule.find( *it );
-            if ( mapIt != _mapModule.end() )
-                unloadModule( *mapIt->second );
+            const string& name = bSorted ? listUnload[listUnload.size() - 1 - index] : listUnload[index];
+            if ( ModuleRecord* const pRecord = findRecord( name ) )
+                unloadModule( *pRecord );
         }
         clearRecords();
         unloadSharedModules();
@@ -348,11 +320,11 @@ namespace sw
             return;
         }
 
-        auto iter = _mapModule.find( string( moduleName ) );
-        if ( iter == _mapModule.end() )
+        ModuleRecord* const pRecord = findRecord( moduleName );
+        if ( pRecord == nullptr )
             return;
 
-        ModuleRecord& context = *iter->second;
+        ModuleRecord& context = *pRecord;
         SW_LOG_INFO_ID( "HotReload.ManualQueued", "Manual hot reload queued for %# (debounce %#ms)...",
                         moduleName, kMtimeDebounce.toMilliseconds() );
         context._debounceStat = FileStat{};
@@ -369,7 +341,7 @@ namespace sw
         if ( build._bSucceeded == false )
         {
             // 빌드 실패도 모듈 리로드 실패다 — 옛 이미지로 계속 돈다(집계가 낡음으로 보인다). 이 프로세스가 시작한 빌드만 여기에 온다.
-            if ( HotReloadTrackerSubsystem* const pTracker = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<HotReloadTrackerSubsystem>() : nullptr )
+            if ( HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>() )
                 pTracker->record( HotReloadKind::Module, build._finishedModuleName, ReloadResult::Failed, "the module build failed - the previous image runs" );
             // 실패한 빌드가 다시 쓴 모듈은 반쯤 완성된 집합일 수 있으므로 로드하지 않는다. 파일은 그대로라 다음에 성공한 빌드의 변경과 함께 로드된다.
             for ( auto& [name, pContext] : _mapModule )
@@ -532,28 +504,31 @@ namespace sw
 
     DynamicLibraryView ModuleHotReloadManager::getModuleHandle( string_view moduleName ) const
     {
-        auto it = _mapModule.find( string( moduleName ) );
-        return it != _mapModule.end() ? it->second->_library.getView() : DynamicLibraryView{};
+        const ModuleRecord* const pRecord = findRecord( moduleName );
+        return pRecord != nullptr ? pRecord->_library.getView() : DynamicLibraryView{};
     }
 
     bool ModuleHotReloadManager::registerModuleTypes( string_view moduleName )
     {
-        const auto it = _mapModule.find( string( moduleName ) );
-        if ( it == _mapModule.end() )
-            return false;
-        return it->second->_library.registerTypes();
+        ModuleRecord* const pRecord = findRecord( moduleName );
+        return pRecord != nullptr && pRecord->_library.registerTypes();
     }
 
     void ModuleHotReloadManager::unregisterModuleTypes( string_view moduleName )
     {
+        if ( ModuleRecord* const pRecord = findRecord( moduleName ) )
+            pRecord->_library.unregisterTypes();
+    }
+
+    ModuleHotReloadManager::ModuleRecord* ModuleHotReloadManager::findRecord( string_view moduleName ) const
+    {
         const auto it = _mapModule.find( string( moduleName ) );
-        if ( it != _mapModule.end() )
-            it->second->_library.unregisterTypes();
+        return it != _mapModule.end() ? it->second.get() : nullptr;
     }
 
     unique_ptr<IModuleCompiler> ModuleHotReloadManager::createModuleCompiler()
     {
-        return make_unique<ModuleCompiler>( &_buildWatch );
+        return make_unique<ModuleCompiler>( _buildWatch );
     }
 
     ModuleHotReloadManager::ModuleRecord& ModuleHotReloadManager::getOrCreateRecord( string_view moduleName )
@@ -784,13 +759,13 @@ namespace sw
 
     bool ModuleHotReloadManager::runAfterReload( string_view moduleName )
     {
-        const auto it = _mapModule.find( string( moduleName ) );
-        if ( it == _mapModule.end() || it->second->_library.isValid() == false )
+        ModuleRecord* const pRecord = findRecord( moduleName );
+        if ( pRecord == nullptr || pRecord->_library.isValid() == false )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleNotLoadedNothing", "Module %# is not loaded - nothing to start", moduleName );
             return false;
         }
-        invokeAfterReload( *it->second );
+        invokeAfterReload( *pRecord );
         return _bReloadGraphBroken == SW_FALSE;
     }
 
@@ -845,19 +820,6 @@ namespace sw
 
     bool ModuleHotReloadManager::flushTasksBeforeUnload()
     {
-        const bool bFlushed = flushWorkersBeforeUnload();
-        // 큐에 든 이벤트는 그것을 넣은 모듈의 vtable(소멸자 · 타입)을 가진다 — 워커를 비운 지금 배달하고 비워, 내려간 코드를 가리키는 이벤트가 남지 않게 한다.
-        // 그 모듈의 구독자는 인스턴스와 함께 이미 풀렸으므로 남은 구독자(엔진 · 다른 모듈)만 받는다.
-        if ( engine::isEveryEngineSubsystemBound() )
-        {
-            if ( EventDispatcherSubsystem* const pEventDispatcher = engine::findSubsystem<EventDispatcherSubsystem>() )
-                pEventDispatcher->processEvents();
-        }
-        return bFlushed;
-    }
-
-    bool ModuleHotReloadManager::flushWorkersBeforeUnload()
-    {
         // App 경로에서는 _flushWorkers(= GameHostLoop::flushRenderWorkers)가 실제로 비우고, 아래 폴백은 헤드리스 · 테스트에서만
         // 돈다. 제한 시간 상수는 양쪽이 함께 쓴다.
 
@@ -870,16 +832,18 @@ namespace sw
 
         // 렌더 스레드는 TaskSubsystem 밖에서 돈다. Present 훅이 모듈 코드를 실행 중일 수 있으므로 먼저 비운다.
         if ( _flushWorkers.isBound() )
-        {
             _flushWorkers.get()();
-            if ( _bReloadGraphBroken == SW_TRUE )
-                return false;
-            return true;
-        }
-
         // 엔진 전체 대기가 맞다 — 모듈 코드는 어떤 태스크든 가상 함수 · 델리게이트로 들어올 수 있어 낸 쪽으로 가를 수 없다(`GameHostLoop::flushRenderWorkers` 의 같은 주석).
-        if ( engine::isEveryEngineSubsystemBound() )
+        else if ( engine::isEveryEngineSubsystemBound() )
             engine::getSubsystem<TaskSubsystem>().waitAll( "ModuleHotReloadManager::pollBeforeUnload" );
+
+        // 큐에 든 이벤트는 그것을 넣은 모듈의 vtable(소멸자 · 타입)을 가진다 — 워커를 비운 지금 배달하고 비워, 내려간 코드를 가리키는 이벤트가 남지 않게 한다.
+        // 그 모듈의 구독자는 인스턴스와 함께 이미 풀렸으므로 남은 구독자(엔진 · 다른 모듈)만 받는다.
+        if ( engine::isEveryEngineSubsystemBound() )
+        {
+            if ( EventDispatcherSubsystem* const pEventDispatcher = engine::findSubsystem<EventDispatcherSubsystem>() )
+                pEventDispatcher->processEvents();
+        }
         return _bReloadGraphBroken == SW_FALSE;
     }
 
@@ -951,7 +915,7 @@ namespace sw
         if ( runCascade( listSubgraphName ) == false )
             return;
         ++_finishedReloadCount;
-        HotReloadTrackerSubsystem* const pTracker = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<HotReloadTrackerSubsystem>() : nullptr;
+        HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
         if ( pTracker == nullptr )
             return;
         const bool bSucceeded = _completedReloadCount > completedBefore;

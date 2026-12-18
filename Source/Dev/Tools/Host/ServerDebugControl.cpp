@@ -61,14 +61,13 @@ namespace sw
         [[nodiscard]] bool openChannel();
 
     private:
-        /** @brief 개발 콘솔 · 디버그 채널입니다. .cpp 가 정의한다. */
-        struct DevParts;
-
-        ServerTickCountDelegate _tickCount;
-        unique_ptr<DevParts>    _pDev;                  ///< `startConsole` 이 세우고 `stopConsole` 이 지운다
-        uint32                  _pendingStepCount{ 0 }; ///< 일시정지 중 더 돌 틱 수(`step N`)
-        uint8                   _bPaused         : 1;   ///< 게임 틱을 멈춘다(콘솔, 종료 신호, 네트워크 스레드는 돈다)
-        uint8                   _bChannelPending : 1;   ///< 포트는 받았고 토큰을 표준 입력에서 기다린다(`poll` 이 연다)
+        ServerTickCountDelegate      _tickCount;
+        optional<DevConsole>         _console;               ///< 개발 콘솔(`startConsole` 이 세우고 `stopConsole` 이 지운다)
+        unique_ptr<IStreamTransport> _transport;             ///< 디버그 채널의 스트림 전송(채널을 종료한 뒤 지운다)
+        unique_ptr<DebugChannel>     _channel;               ///< 읽기 중심의 원격 개발 명령 채널(`gv_debugChannelPort` 가 0 이 아닐 때만)
+        uint32                       _pendingStepCount{ 0 }; ///< 일시정지 중 더 돌 틱 수(`step N`)
+        uint8                        _bPaused         : 1;   ///< 게임 틱을 멈춘다(콘솔, 종료 신호, 네트워크 스레드는 돈다)
+        uint8                        _bChannelPending : 1;   ///< 포트는 받았고 토큰을 표준 입력에서 기다린다(`poll` 이 연다)
     };
 
     /** @brief `-gv_debugChannelPort=N`: 디버그 채널(개발 명령 원격 실행, 루프백 TCP)을 이 포트에 엽니다(0=끄기). 토큰(`gv_debugChannelToken`)이 있어야 열립니다. Shipping 에는 없습니다. */
@@ -86,16 +85,11 @@ namespace sw
 
 namespace sw
 {
-    struct ServerDebugControl::DevParts
-    {
-        DevConsole                   _console;
-        unique_ptr<IStreamTransport> _transport; ///< 디버그 채널의 스트림 전송(채널을 종료한 뒤 지운다)
-        unique_ptr<DebugChannel>     _channel;   ///< 읽기 중심의 원격 개발 명령 채널(`gv_debugChannelPort` 가 0 이 아닐 때만)
-    };
-
     ServerDebugControl::ServerDebugControl( const ServerTickCountDelegate& tickCount )
         : _tickCount{ tickCount }
-        , _pDev{ nullptr }
+        , _console{}
+        , _transport{}
+        , _channel{}
         , _bPaused{ SW_FALSE }
         , _bChannelPending{ SW_FALSE }
     {
@@ -110,7 +104,7 @@ namespace sw
 
     void ServerDebugControl::startConsole()
     {
-        _pDev = make_unique<DevParts>();
+        _console.emplace();
         if ( gv_serverStartPaused )
         {
             _bPaused = SW_TRUE;
@@ -121,14 +115,14 @@ namespace sw
     void ServerDebugControl::stopConsole()
     {
         stopChannel();
-        _pDev.reset();
+        _console.reset();
     }
 
     bool ServerDebugControl::startChannel()
     {
         if ( gv_debugChannelPort <= 0 )
             return true;
-        if ( _pDev == nullptr )
+        if ( _console.has_value() == false )
         {
             SW_LOG_ERROR_ID( "Server.DebugChannelRequestedGv", "The debug channel was requested (-gv_debugChannelPort=%#) before the dev console started", static_cast<int32>( gv_debugChannelPort ) );
             return false;
@@ -147,15 +141,15 @@ namespace sw
     {
         // 토큰 변수 이름은 이 개발 파일만 안다 — 채널(관리 채널과 함께 쓰는 배포 코드)은 이름 없이 거절만 한다.
         const uint16 port = static_cast<uint16>( gv_debugChannelPort );
-        _pDev->_transport = StreamTransportFactory::createPlatformTransport();
-        _pDev->_channel   = make_unique<DebugChannel>();
+        _transport        = StreamTransportFactory::createPlatformTransport();
+        _channel          = make_unique<DebugChannel>();
         DebugChannelDesc settings;
         settings._bindAddress = NetAddress::makeLoopback( port );
         settings._token       = SecretText( gv_debugChannelToken.reveal().view() );
         StreamTransportDesc transportSettings;
         transportSettings._idleTimeout = Duration::zero(); // 에디터는 서버가 멈춰 있는 동안에도 붙어 있다
-        const bool bStarted            = _pDev->_channel->initialize( _pDev->_transport.get(), transportSettings, settings,
-                                                                      SW_DELEGATE_LAMBDA( DebugChannelExecuteDelegate, [this]( string_view line ) -> DebugChannelReply
+        const bool bStarted            = _channel->initialize( _transport.get(), transportSettings, settings,
+                                                               SW_DELEGATE_LAMBDA( DebugChannelExecuteDelegate, [this]( string_view line ) -> DebugChannelReply
                    {
             // 일시정지 · 한 틱 진행은 개발 명령이 아니라 서버 루프의 명령이다 - 같은 길로 받는다. 답은 서버가 지금 어디인지다.
             const LoopCommandResult loopResult = executePauseCommand( line );
@@ -167,7 +161,7 @@ namespace sw
                 reply.appendFormat( "%#tick %#", _bPaused ? "paused " : "running ", _tickCount() );
                 return string( reply.view() );
             }
-            DevConsoleReply executed = _pDev->_console.execute( line );
+            DevConsoleReply executed = _console->execute( line );
             if ( executed.has_value() == false )
                 return unexpected<string>( std::move( executed.error()._reason ) );
             string& consoleReply = *executed;
@@ -182,8 +176,8 @@ namespace sw
         if ( bStarted == false )
         {
             SW_LOG_ERROR_ID( "Server.DebugChannelRequestedGv2", "The debug channel was requested (-gv_debugChannelPort=%#) but could not start", static_cast<int32>( gv_debugChannelPort ) );
-            _pDev->_channel.reset();
-            _pDev->_transport.reset();
+            _channel.reset();
+            _transport.reset();
             return false;
         }
         return true;
@@ -192,24 +186,22 @@ namespace sw
     void ServerDebugControl::stopChannel()
     {
         _bChannelPending = SW_FALSE;
-        if ( _pDev == nullptr )
-            return;
-        if ( _pDev->_channel != nullptr )
-            _pDev->_channel->shutdown();
-        _pDev->_channel.reset();
-        _pDev->_transport.reset();
+        if ( _channel != nullptr )
+            _channel->shutdown();
+        _channel.reset();
+        _transport.reset();
     }
 
     void ServerDebugControl::poll()
     {
-        const bool bChannelCanOpen = _pDev != nullptr && gv_debugChannelToken.isEmpty() == false;
+        const bool bChannelCanOpen = _console.has_value() && gv_debugChannelToken.isEmpty() == false;
         if ( _bChannelPending == SW_TRUE && bChannelCanOpen )
         {
             _bChannelPending = SW_FALSE;
             (void)openChannel(); // 열지 못하면 openChannel 이 알린다 — 에디터의 채널 붙기가 시한에 진다
         }
-        if ( _pDev != nullptr && _pDev->_channel != nullptr )
-            (void)_pDev->_channel->poll();
+        if ( _channel != nullptr )
+            (void)_channel->poll();
     }
 
     bool ServerDebugControl::executeCommand( string_view command )
@@ -217,9 +209,9 @@ namespace sw
         if ( executePauseCommand( command ) != LoopCommandResult::NotLoopCommand )
             return true; // 받은 명령이다 — 틀린 인자는 경고로 알렸다
         // Dev 는 개발 콘솔과 같은 명령(개발 명령과 gv_* 전역 변수)을 받는다. Shipping 서버는 ServerApp 의 네 가지만 받는다.
-        if ( _pDev != nullptr )
+        if ( _console.has_value() )
         {
-            (void)_pDev->_console.submit( command ); // 응답과 실패는 DevConsole 이 로그에 남긴다
+            (void)_console->submit( command ); // 응답과 실패는 DevConsole 이 로그에 남긴다
             return true;
         }
         return false;

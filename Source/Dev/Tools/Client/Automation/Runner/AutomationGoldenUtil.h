@@ -1,8 +1,8 @@
 /**
  * @file AutomationGoldenUtil.h
  * @brief 골든 이미지의 판정(`GoldenResult`)과 기록 결정, 판정 정책 데이터(`Config/Dev/DevConfig.json:_goldenImage`), 골든 이름 · 메타(`*.golden.json`)입니다.
- * @details 판정은 한 식(`evaluate`)이고 기록 모드도 같은 식을 본다 — 예전에는 허용치 안이면 기록 모드를 보기 전에 돌아가, 0.99 % 로 남은 골든이 다음 실행에 1.02 % 로 졌다.
- *          이제 허용치의 일정 비율(`_nearLimitRatio`)을 넘은 골든은 `PassNearLimit` 이고 기록 모드가 다시 쓴다.
+ * @details 판정은 한 식(`evaluate`)이고 기록 모드도 같은 식을 본다. 허용치의 일정 비율(`_nearLimitRatio`)을 넘은 골든은 `PassNearLimit` 이고 기록 모드가 다시 쓴다
+ *          (허용치 바로 안에 남은 골든이 다음 실행에 넘어 지지 않게).
  *          상용 엔진 비교: 언리얼 Screenshot Comparison 은 골든 옆에 메타(.json — 플랫폼 · RHI · 허용치)를 두고 비교 결과를 보고에 모은다. 유니티 Graphics Test Framework 는
  *          `ImageComparisonSettings`(화소 문턱 · 평균 오차 상한 · 틀린 화소 비율)를 테스트마다 덮는다. 여기는 둘을 합쳐 기본은 데이터, 덮기는 `<ExpectImage>` 속성이다.
  */
@@ -23,6 +23,7 @@
 namespace sw
 {
     enum class ReadResult : uint8; // Core/Base/ReadResult.h — 골든 읽기의 없음 · 읽기 실패 · 읽음
+    class JSONWriter;
 
     /**
      * @brief 읽은 골든과 견준 판정입니다. 세 값은 한 식(`AutomationGoldenUtil::evaluate`)이 내고, `SizeChanged` 는 견주기 전에 정해진다.
@@ -157,6 +158,10 @@ namespace sw
         [[nodiscard]] static string makeMetaID( string_view goldenID );
         /** @brief 메타 JSON 글입니다. */
         [[nodiscard]] static string makeMetaText( const AutomationGoldenMeta& meta );
+        /** @brief 측정값 세 칸을 열린 객체에 씁니다(키는 `AutomationReportKey` — 메타 파일과 시나리오 보고가 같은 이름을 쓴다). */
+        static void writeDifference( JSONWriter& writer, const AutomationImageDifference& difference );
+        /** @brief 상한 세 칸을 열린 객체에 씁니다(키는 `AutomationReportKey`). */
+        static void writeLimits( JSONWriter& writer, const AutomationGoldenLimits& limits );
         /** @brief 지금 작업 트리의 커밋(`git describe --always --dirty --abbrev=40`)입니다. git 이 없거나 저장소가 아니면 오류입니다. */
         [[nodiscard]] static expected<string> findRecordingCommit();
         /**

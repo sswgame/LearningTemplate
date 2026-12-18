@@ -111,7 +111,7 @@ namespace sw
                 (void)listArgument;
                 const NetSessionSubsystem* pSession = engine::findSubsystem<NetSessionSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false )
-                    return DevCommandReply::ok( "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)" );
+                    return DevCommandReply::ok( kNoSessionReply );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "net session: %#, connected %#", getEnumName( pSession->getRole() ), pSession->getConnectedCount() );
                 if ( pSession->getRole() == NetSessionRole::Server )

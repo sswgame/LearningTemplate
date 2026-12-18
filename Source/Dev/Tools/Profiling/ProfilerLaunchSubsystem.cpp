@@ -2,7 +2,6 @@
 
 #include "Dev/Tools/Profiling/ProfilerLaunchSubsystem.h"
 
-#include "Core/Base/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -60,7 +59,7 @@ namespace sw
         // 끝나기 전에 내려가는 긴 기록(`profile.trace record` · 측정 창의 `-gv_profileTracePath`)도 모은 데까지 쓴다. 두지 않으면 파일 없이 사라진다.
         (void)ProfilerTraceExport::finishRecording( engine::getSubsystem<FrameProfilerSubsystem>() ); // 결과는 finishRecording 이 로그로 남긴다
         if ( gv_traceSaveOnExit.get().empty() == false )
-            ProfilerTraceExport::finishExitCapture( engine::getSubsystem<FrameProfilerSubsystem>(), gv_traceSaveOnExit.getPath(), getProcessName() );
+            ProfilerTraceExport::finishExitCapture( engine::getSubsystem<FrameProfilerSubsystem>(), gv_traceSaveOnExit.getPath(), ProfilerTraceExport::getProcessName() );
         const AssetLoadProfilerSubsystem* const pAssetLoadProfiler = gv_assetLoadReport != 0 ? engine::findSubsystem<AssetLoadProfilerSubsystem>() : nullptr;
         if ( pAssetLoadProfiler != nullptr )
             pAssetLoadProfiler->report( "session" );
@@ -76,11 +75,6 @@ namespace sw
         if ( _frameBeginNanos == 0 )
             return;
         ProfilerTraceExport::updateSlowFrameCapture( engine::getSubsystem<FrameProfilerSubsystem>(), gv_traceSlowTickMs, _frameBeginNanos, static_cast<uint64>( MonotonicClock::now().count() ),
-                                                     getProcessName() );
-    }
-
-    const utf8* ProfilerLaunchSubsystem::getProcessName()
-    {
-        return build::kWithClientCode ? "App" : "Server";
+                                                     ProfilerTraceExport::getProcessName() );
     }
 } // namespace sw

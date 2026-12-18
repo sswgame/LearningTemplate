@@ -1,12 +1,11 @@
 /**
  * @file NavigationWatches.cpp
  * @brief 내비게이션의 자동화 감시 값(경로 · 에이전트 · 스트리밍 타일)입니다.
- * @details 기능 .cpp 끝에 있던 등록 블록을 그대로 옮겼다 — 배포 엔진에 컴파일되지 않게 개발 도구가 짓는다. 본문은 기능 형식의 공개 조회만 읽는다.
+ * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 본문은 기능 형식의 공개 조회만 읽는다.
  */
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -16,9 +15,6 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/WorldOrigin.h"
-#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/Navigation/Component/NavMeshLinkComponent.h"
@@ -36,12 +32,10 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/Physics/IPhysicsDebugRenderer.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-// Engine/Navigation/Scene/SceneNavigationSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace
@@ -133,34 +127,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `Nav.CompletedPathRequests` — 수확한 비동기 경로 요청 수(누적)입니다. */
-            [[nodiscard]] static bool tryGetCompletedPathRequests( const GameObjectManager* pManager, float64& outValue )
-            {
-                if ( pManager == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pManager->getSubsystem<SceneNavigationSubsystem>().getCompletedPathRequestCount() );
-                return true;
-            }
-
-            /** @brief 감시 값 `Nav.AgentCount` — 씬에 등록된 내비메시 에이전트 수입니다. */
-            [[nodiscard]] static bool tryGetAgentCount( const GameObjectManager* pManager, float64& outValue )
-            {
-                if ( pManager == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pManager->getSubsystem<SceneNavigationSubsystem>().getAgentCount() );
-                return true;
-            }
-
-            /** @brief 감시 값 `Nav.AgentStatus` — 대상의 내비메시 에이전트 이동 상태 글(`Idle` · `Moving` · `Arrived` · `Failed`)입니다. 에이전트가 없으면 값이 없습니다. */
-            [[nodiscard]] static bool tryGetAgentStatus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const NavMeshAgentComponent* pAgent = query.findTargetComponent<NavMeshAgentComponent>( "navmesh agent", outValue );
-                if ( pAgent == nullptr )
-                    return false;
-                outValue.setEnum( pAgent->getMoveStatus() );
-                return true;
-            }
-
             /** @brief 마련한 종류 모두의 스트리밍 길찾기 상태에서 @p member 를 더합니다. */
             template <typename TValue>
             [[nodiscard]] static bool sumStreamStats( const GameObjectManager* pManager, TValue NavStreamStats::* member, float64& outValue )
@@ -198,9 +164,8 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( navCompletedPathRequests, "Nav.CompletedPathRequests", "Async navmesh path requests harvested so far (cancelled ones are not counted)",
-                         &SceneNavigationWatchesInternal::tryGetCompletedPathRequests, Simulation );
-    SW_AUTOMATION_WATCH( navAgentCount, "Nav.AgentCount", "NavMesh agents registered in the scene", &SceneNavigationWatchesInternal::tryGetAgentCount, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( navAgentStatus, "Nav.AgentStatus", "Move status of the target's navmesh agent: Idle, Moving, Arrived or Failed", &SceneNavigationWatchesInternal::tryGetAgentStatus, true, false, Simulation );
+                         &tryGetSceneSubsystemValue<&SceneNavigationSubsystem::getCompletedPathRequestCount>, Simulation );
+    SW_AUTOMATION_WATCH( navAgentCount, "Nav.AgentCount", "NavMesh agents registered in the scene", &tryGetSceneSubsystemValue<&SceneNavigationSubsystem::getAgentCount>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( navAreaCost, "Nav.AreaCost", "Path cost multiplier of a navigation area for an agent type (key = <agent type>:<area>; empty agent = default); -1 when the area is closed to it",
                                &SceneNavigationWatchesInternal::tryGetAreaCost, false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( navPathLength, "Nav.PathLength", "Length (m) of the navmesh path from the target to the object named by key (coarse points past streamed-out tiles included); absent without one reaching it",

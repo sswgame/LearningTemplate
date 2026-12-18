@@ -82,15 +82,21 @@ namespace sw
     struct CookPassResult
     {
         CookStats             _stats;            ///< 주 출력의 결과 수(요약 로그 · 쿠커가 돌려주는 쓴 수). 곁 출력은 세지 않는다
-        unordered_set<string> _uniqueOutputID;   ///< 이 바퀴에서 잡은 출력(`claimOutput`)
+        unordered_set<string> _uniqueOutputID;   ///< 이 바퀴에서 잡은 출력(`claimOutput`, 소문자)
         uint32                _failedCount{ 0 }; ///< 주 출력 · 곁 출력 · 소스 읽기의 실패 수
         CookPassStatus        _status{ CookPassStatus::Ran };
 
         /**
          * @brief 이 바퀴에서 출력 @p outputID 를 소스 @p sourceID 의 항목으로 잡습니다. 이미 잡힌 출력이면 오류를 남기고 실패 하나로 센 뒤 false 입니다(굽지 않는다).
          * @details 한 출력을 두 작업이 구우면 기록 · DDC 가 번갈아 덮이고 뒤 작업의 바이트만 남는다(목록 둘이 같은 메시 · 클립을 고른 VAT, 대소문자만 다른 클립 이름).
+         *          대소문자를 무시한다 — 대소문자를 가리지 않는 파일 시스템에서는 대소문자만 다른 두 출력이 한 파일이다(쿠킹본 이름이 겹치는 두 프리팹).
          */
         [[nodiscard]] bool claimOutput( string_view outputID, string_view sourceID );
+        /**
+         * @brief 바퀴를 마친 뒤 결과를 로그로 알리고 실패 수를 @p inoutFailedCount 에 더합니다. 쓴 주 출력 수(`CookStats::getWrittenCount`)를 돌려준다.
+         * @details 돌지 못했으면(출력 · 소스 루트 없음, 목록 실패) 오류, 돌았으면 DDC 재사용 · 구움 · 실패 수 요약이다. 쿠커는 로그 글의 이름(@p cookerName, `Prefab cook`)으로 가른다.
+         */
+        uint32 report( string_view cookerName, const AbsolutePath& sourceRoot, uint32& inoutFailedCount ) const;
 
         /** @brief 주 출력 하나의 결과를 셉니다. */
         void addOutput( CookResult result )
@@ -198,8 +204,7 @@ namespace sw
         [[nodiscard]] static bool collectActivePackRoots( vector<string>& outListPackRoot );
 
         /** @brief 출력 @p outputID 의 표지 기록 파일 경로입니다(파일 머리말 — 재사용 판정은 DDC 의 동작 기록을 본다). */
-        AbsolutePath            makeRecordPath( string_view outputID ) const;
-        const DerivedDataCache& getDerivedDataCache() const { return _derivedDataCache; }
+        AbsolutePath makeRecordPath( string_view outputID ) const;
         /** @brief 이 저장소로 만든 출력의 결과 수입니다(누적). */
         const CookStats& getStats() const { return _stats; }
         /** @brief 이 저장소가 출력 내용 해시(재사용 판정 · 기록 만들기)에 쓴 시간의 누적(ns)입니다. 쿠킹 요약이 전후 차로 읽는다. */

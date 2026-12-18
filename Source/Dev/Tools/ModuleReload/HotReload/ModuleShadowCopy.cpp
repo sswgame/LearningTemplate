@@ -21,12 +21,6 @@ namespace sw
     {
         struct ModuleShadowCopyInternal
         {
-            static void tryDeleteFile( const AbsolutePath& path )
-            {
-                // 아직 매핑된 그림자 사본은 지금 지울 수 없다. 남은 것은 종료의 ModuleShadowCopy::removeCopies, 그다음은 실행 뿌리째 주인 정리가 거둔다.
-                (void)FileUtil::tryRemoveFile( path );
-            }
-
             static void copyDebugSymbolsIfPresent( const AbsolutePath& originalModulePath, const AbsolutePath& shadowModulePath )
             {
                 // 원본 심볼은 Bin/Symbols 에, 섀도 복사본의 심볼은 그 복사본 옆에 둔다.
@@ -162,6 +156,18 @@ namespace sw
 #endif
     }
 
+    bool ModuleShadowCopy::validateModuleImage( string_view moduleName, string_view modulePath, const vector<uint8>& bytes, const utf8* pMismatchHint )
+    {
+        string moduleDigest;
+        if ( ModuleLibraryPatch::findEngineABIDigest( bytes, moduleDigest ) == false || moduleDigest != engine::getEngineABIDigest() )
+        {
+            SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleBuiltAgainstDifferent", "Module %# was built against different Core/Engine headers than the running engine (module %#, engine %#) — %#",
+                             moduleName, moduleDigest, engine::getEngineABIDigest(), pMismatchHint );
+            return false;
+        }
+        return shouldRejectDelayImports( moduleName, modulePath, bytes ) == false;
+    }
+
     bool ModuleShadowCopy::writeShadowCopy( const ShadowCopyParams& params, ShadowCopySerials& inoutSerials, ShadowLibraryNameState& inoutLibraryName, AbsolutePath& outShadowPath )
     {
         ++inoutSerials._reloadCount;
@@ -176,20 +182,10 @@ namespace sw
             return false;
         }
 
-        // 다이제스트가 없는 모듈도 거절한다. 다이제스트를 박지 않는 빌드 규칙으로 만든 모듈이 대조 없이 로드되지 않게 하기 위해서다(동적 모듈은 모두
-        // `sw_register_dynamic_module` 이 다이제스트를 박는다).
-        string     moduleDigest;
-        const bool bEngineABIMismatch = ModuleLibraryPatch::findEngineABIDigest( bytes, moduleDigest ) == false || moduleDigest != engine::getEngineABIDigest();
-        if ( bEngineABIMismatch )
-        {
-            // 첫 로드면 지킬 옛 모듈이 없다. 엔진과 모듈 중 한쪽만 다시 빌드된 것이므로 둘을 함께 빌드해야 한다.
-            const utf8* pHint = params._bReplacingLoadedLibrary ? "keeping the old module; restart to pick up the engine change"
-                                                                : "rebuild the engine and its modules together";
-            SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleBuiltAgainstDifferent", "Module %# was built against different Core/Engine headers than the running engine (module %#, engine %#) — %#",
-                             params._moduleName, moduleDigest, engine::getEngineABIDigest(), pHint );
-            return false;
-        }
-        if ( shouldRejectDelayImports( params._moduleName, params._originalModulePath.str(), bytes ) )
+        // 첫 로드면 지킬 옛 모듈이 없다. 엔진과 모듈 중 한쪽만 다시 빌드된 것이므로 둘을 함께 빌드해야 한다.
+        const utf8* pHint = params._bReplacingLoadedLibrary ? "keeping the old module; restart to pick up the engine change"
+                                                            : "rebuild the engine and its modules together";
+        if ( validateModuleImage( params._moduleName, params._originalModulePath.str(), bytes, pHint ) == false )
             return false;
         if ( ModuleShadowCopyInternal::rewriteLibraryNames( params, inoutSerials, inoutLibraryName, bytes ) == false )
         {
@@ -199,13 +195,11 @@ namespace sw
 
 #if defined( SW_PLATFORM_WINDOWS )
         // 로더는 import 를 파일 이름으로 맞춘다 — 복사본 파일 이름이 곧 세대 이름이다. 같은 모듈의 앞 세대와 겹치지 않게 복사본마다 제 폴더에 둔다.
-        const AbsolutePath shadowFolder = shadowDir.join( tempName );
-        const AbsolutePath shadowPath   = shadowFolder.join( inoutLibraryName._current );
-        const bool         bWritten     = FileUtil::writeFile( shadowPath, bytes.data(), bytes.size() ).has_value();
+        const AbsolutePath shadowPath = shadowDir.join( tempName ).join( inoutLibraryName._current );
 #else
         const AbsolutePath shadowPath = shadowDir.join( DynamicLibrary::formatSharedLibraryName( tempName ) );
-        const bool         bWritten   = FileUtil::writeFile( shadowPath, bytes.data(), bytes.size() ).has_value();
 #endif
+        const bool bWritten = FileUtil::writeFile( shadowPath, bytes.data(), bytes.size() ).has_value();
         if ( bWritten == false )
         {
             inoutLibraryName._current = inoutLibraryName._loaded;
@@ -223,8 +217,9 @@ namespace sw
     {
         if ( shadowPath.empty() )
             return;
-        ModuleShadowCopyInternal::tryDeleteFile( shadowPath );
-        ModuleShadowCopyInternal::tryDeleteFile( getDebugSymbolPath( shadowPath ) );
+        // 아직 매핑된 그림자 사본은 지금 지울 수 없다. 남은 것은 종료의 ModuleShadowCopy::removeCopies, 그다음은 실행 뿌리째 주인 정리가 거둔다.
+        (void)FileUtil::tryRemoveFile( shadowPath );
+        (void)FileUtil::tryRemoveFile( getDebugSymbolPath( shadowPath ) );
 #if defined( SW_PLATFORM_WINDOWS )
         // Windows 복사본은 제 폴더(`<모듈>_<번호>/<세대 이름>.dll`)에 있다 — 비었으면 폴더도 지운다(아직 매핑된 것이 남으면 종료 정리 · 주인 정리가 거둔다).
         const AbsolutePath   parentFolderPath = shadowPath.getParent();

@@ -153,9 +153,8 @@ namespace sw
 
             static DevCommandResult runFreeCamera( const vector<string>& listArgument )
             {
-                const string_view argument( listArgument[0].c_str(), listArgument[0].size() );
-                const bool        bOn = argument == string_view( "on" );
-                if ( bOn == false && argument != string_view( "off" ) )
+                bool bOn = false;
+                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 0, bOn ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
                 if ( replay.has_value() == false )

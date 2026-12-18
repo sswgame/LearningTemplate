@@ -21,9 +21,7 @@
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardClient.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxClient.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
-#include "Game/Samples/Hub/Online/HubOnlineFlow.h"
+#include "Game/Samples/Hub/Online/Dev/HubOnlineDevParts.h"
 
 #include "Foundation/Network/NetAddress.h"
 
@@ -50,17 +48,6 @@ namespace sw
                 return {};
             }
 
-            /** @brief 세션 · 흐름이 없을 때의 명령 답입니다. */
-            static constexpr const utf8* kNoGameReply = "hub.online: no Hub game instance";
-
-            /** @brief 게임 범위의 세션과 흐름입니다. 하나라도 없으면 false 이고 부르는 쪽이 `kNoGameReply` 로 답한다. */
-            [[nodiscard]] static bool findParts( OnlineSessionSubsystem*& outSession, HubOnlineFlow*& outFlow )
-            {
-                outSession = game::findSubsystem<OnlineSessionSubsystem>();
-                outFlow    = game::findSubsystem<HubOnlineFlow>();
-                return outSession != nullptr && outFlow != nullptr;
-            }
-
             static DevCommandResult runLogin( const vector<string>& listArgument )
             {
                 int32      number     = 1;
@@ -69,8 +56,8 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( findParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( kNoGameReply );
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
                 string               loginName;
                 string               password;
                 const expected<void> read = readSeedAccount( number, loginName, password );
@@ -88,8 +75,8 @@ namespace sw
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( findParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( kNoGameReply );
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
                 pFlow->requestMailList( *pSession );
                 return DevCommandReply::ok( "hub.online: mail list sent" );
             }
@@ -98,8 +85,8 @@ namespace sw
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( findParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( kNoGameReply );
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
                 pFlow->requestClaimAll( *pSession );
                 return DevCommandReply::ok( "hub.online: claim sent" );
             }
@@ -111,8 +98,8 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( findParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( kNoGameReply );
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
                 pFlow->requestSubmitKills( *pSession, kills );
                 return DevCommandReply::ok( "hub.online: score sent" );
             }
@@ -124,8 +111,8 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( findParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( kNoGameReply );
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
                 if ( ( pFlow->requestJoinHub( *pSession, address ) ) == false )
                     return DevCommandFailure::make( "hub.online: joining the hub is refused" );
                 return DevCommandReply::ok( "hub.online: hub ticket sent" );
@@ -135,8 +122,8 @@ namespace sw
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( findParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( kNoGameReply );
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
                 pFlow->requestTopKills( *pSession );
                 return DevCommandReply::ok( "hub.online: top scores sent" );
             }
@@ -145,8 +132,8 @@ namespace sw
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( findParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( kNoGameReply );
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
                 HubOnlineFlow::requestLiveEvents( *pSession );
                 return DevCommandReply::ok( "hub.online: live events sent" );
             }
@@ -155,8 +142,8 @@ namespace sw
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( findParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( kNoGameReply );
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
                 HubOnlineFlow::requestServiceStatus( *pSession );
                 return DevCommandReply::ok( "hub.online: service status sent" );
             }
@@ -181,16 +168,6 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readSubmittedCount( const GameObjectManager* pManager, float64& outValue )
-            {
-                (void)pManager;
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
-                if ( pFlow == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pFlow->getSubmittedScoreCount() );
-                return true;
-            }
-
             [[nodiscard]] static bool readTopKillsCount( const GameObjectManager* pManager, float64& outValue )
             {
                 (void)pManager;
@@ -198,16 +175,6 @@ namespace sw
                 if ( pFlow == nullptr )
                     return false;
                 outValue = static_cast<float64>( pFlow->getTopKills().size() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readMatchState( const GameObjectManager* pManager, AutomationWatchValue& outValue )
-            {
-                (void)pManager;
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
-                if ( pFlow == nullptr )
-                    return false;
-                outValue.setEnum( pFlow->getMatchState() );
                 return true;
             }
 
@@ -250,26 +217,6 @@ namespace sw
                 outValue = static_cast<float64>( pSession->get<EconomyClient>().getBalance( pSession->getGameSettings()._onlineHardCurrency ) );
                 return true;
             }
-
-            [[nodiscard]] static bool readSelfMailSent( const GameObjectManager* pManager, float64& outValue )
-            {
-                (void)pManager;
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
-                if ( pFlow == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pFlow->getSelfMailSentCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readRefusedCount( const GameObjectManager* pManager, float64& outValue )
-            {
-                (void)pManager;
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
-                if ( pFlow == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pFlow->getRefusedScoreCount() );
-                return true;
-            }
         };
     } // namespace
 
@@ -288,10 +235,10 @@ namespace sw
     SW_AUTOMATION_WATCH( hubOnlineGold, "Hub.OnlineGold", "Gold balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readGold, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGem, "Hub.OnlineGem", "Gem balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readGem, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineMatchFound, "Hub.OnlineMatchFound", "1 once the matchmaking kit assigned this player a match", &HubOnlineDevCommandsInternal::readMatchFound, Simulation );
-    SW_AUTOMATION_WATCH( hubMatchState, "Hub.MatchState", "HubMatchState name of the match session step", &HubOnlineDevCommandsInternal::readMatchState, Simulation );
+    SW_AUTOMATION_WATCH( hubMatchState, "Hub.MatchState", "HubMatchState name of the match session step", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getMatchState>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineTopKillsScore, "Hub.OnlineTopKillsScore", "Best score in the last arena_kills top list", &HubOnlineDevCommandsInternal::readTopKillsScore, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineSubmittedScoreCount, "Hub.OnlineSubmittedScoreCount", "Leaderboard score submits the server has applied", &HubOnlineDevCommandsInternal::readSubmittedCount, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineRefusedScoreCount, "Hub.OnlineRefusedScoreCount", "Client score submits the board refused (server submits only)", &HubOnlineDevCommandsInternal::readRefusedCount, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineSubmittedScoreCount, "Hub.OnlineSubmittedScoreCount", "Leaderboard score submits the server has applied", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getSubmittedScoreCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineRefusedScoreCount, "Hub.OnlineRefusedScoreCount", "Client score submits the board refused (server submits only)", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getRefusedScoreCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineTopKillsCount, "Hub.OnlineTopKillsCount", "Entries in the last arena_kills top list", &HubOnlineDevCommandsInternal::readTopKillsCount, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineSelfMailSent, "Hub.OnlineSelfMailSent", "Development mails the in-process server's store has written", &HubOnlineDevCommandsInternal::readSelfMailSent, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineSelfMailSent, "Hub.OnlineSelfMailSent", "Development mails the in-process server's store has written", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getSelfMailSentCount>, Simulation );
 } // namespace sw

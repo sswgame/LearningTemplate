@@ -51,6 +51,17 @@ namespace sw
         /** @brief 등록 목록입니다(등록 순서). 정적 초기화 · 게임 스레드에서만 만진다. */
         static RegistrationList<const PropertyNameSource>& getEntries();
 
+        /** @brief 정의 표 @p listDef 의 앞 @p maxCount 개의 `_name` 을 @p outListName 에 담습니다(먼저 비운다). 출처의 `_pCollect` 가 쓴다(런타임 번호가 닿는 만큼만 내는 표는 그 상한을 준다). */
+        template <typename TDef>
+        static void collectDefNames( const vector<TDef>& listDef, vector<hashed_string>& outListName, const size_t maxCount = SIZE_MAX )
+        {
+            outListName.clear();
+            for ( size_t index = 0; index < listDef.size() && index < maxCount; ++index )
+            {
+                outListName.push_back( listDef[index]._name );
+            }
+        }
+
         /** @brief 출처 @p source 의 이름을 표 차례로 @p outListName 에 담습니다(먼저 비운다). 아는 출처면 true, 모르면 false 이고 목록은 빈다. */
         [[nodiscard]] static bool collectNames( const hashed_string& source, vector<hashed_string>& outListName );
         /**

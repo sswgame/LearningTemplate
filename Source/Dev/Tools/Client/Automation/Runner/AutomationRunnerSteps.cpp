@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/pair.h"
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
@@ -221,39 +222,48 @@ namespace sw
             const expected<void> reference = validateWatchReference( step );
             if ( reference.has_value() == false )
                 return reference;
-            if ( countComparisons( step, { "equals", "near", "atLeast", "atMost", "is", "isAsset", "isOneOf", "sameAs", "differsFrom", "oppositeOf", "increaseBy" } ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "needs exactly one of equals · near · atLeast · atMost · is · isAsset · isOneOf · sameAs · differsFrom · oppositeOf · increaseBy" } );
+            using Rule                                                    = AutomationStepArgsUtil::WatchRule;
+            const expected<AutomationStepArgsUtil::WatchComparison> found = AutomationStepArgsUtil::findWatchComparison( step );
+            if ( found.has_value() == false )
+                return unexpected( found.error() );
             // `increaseFrom` 은 `increaseBy` 의 짝이다 — 한쪽만 있으면 무엇에서 늘었는지 모른다.
-            if ( ( step.findAttribute( "increaseBy" ) != nullptr ) != ( step.findAttribute( "increaseFrom" ) != nullptr ) )
+            if ( ( found->_rule == Rule::IncreaseBy ) != ( step.findAttribute( "increaseFrom" ) != nullptr ) )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "increaseBy=\"N\" and increaseFrom=\"<stored name>\" go together" } );
-            // 에셋 경로 글을 `is` 에 적으면 에셋을 옮길 때 낡는다. 읽는 경계에서 막고 `isAsset` 으로 적게 한다.
-            const string* pIs = step.findAttribute( "is" );
-            if ( pIs != nullptr && isAssetPathText( *pIs ) )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "is=\"…\" holds an asset path - write it as isAsset=\"guid:…\" so asset moves follow it", *pIs } );
-            const bool bIsRule   = step.findAttribute( "is" ) != nullptr || step.findAttribute( "isAsset" ) != nullptr || step.findAttribute( "isOneOf" ) != nullptr;
-            const bool bTextRule = bIsRule || step.findAttribute( "sameAs" ) != nullptr || step.findAttribute( "differsFrom" ) != nullptr;
-            if ( bTextRule )
+            float32 number = MathUtil::kLooseEpsilon;
+            switch ( found->_rule )
             {
-                if ( step.findAttribute( "tolerance" ) == nullptr )
+                case Rule::Is:
+                case Rule::IsAsset:
+                case Rule::IsOneOf:
+                {
+                    // 에셋 경로 글을 `is` 에 적으면 에셋을 옮길 때 낡는다. 읽는 경계에서 막고 `isAsset` 으로 적게 한다.
+                    if ( found->_rule == Rule::Is && isAssetPathText( *found->_pOperand ) )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "is=\"…\" holds an asset path - write it as isAsset=\"guid:…\" so asset moves follow it", *found->_pOperand } );
+                    if ( step.findAttribute( "tolerance" ) != nullptr )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "tolerance goes with near · oppositeOf · sameAs · differsFrom (is · isAsset · isOneOf compare text)" } );
                     return {};
-                if ( bIsRule )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "tolerance goes with near · oppositeOf · sameAs · differsFrom (is · isAsset · isOneOf compare text)" } );
-                float32 tolerance = MathUtil::kLooseEpsilon;
-                return AutomationStepArgsUtil::readFloat( step, "tolerance", tolerance ); // sameAs · differsFrom 을 수로 견준다
+                }
+                case Rule::SameAs:
+                case Rule::DiffersFrom:
+                case Rule::OppositeOf:
+                {
+                    return AutomationStepArgsUtil::readFloat( step, "tolerance", number ); // 기억한 값은 실행 때 본다(sameAs · differsFrom 은 tolerance 가 있으면 수로 견준다)
+                }
+                case Rule::IncreaseBy:
+                {
+                    return AutomationStepArgsUtil::readFloat( step, "increaseBy", number ); // 기억한 수는 실행 때 본다
+                }
+                case Rule::Equals:
+                case Rule::Near:
+                case Rule::AtLeast:
+                case Rule::AtMost:
+                {
+                    const expected<AutomationStepArgsUtil::NumberComparison> comparison = AutomationStepArgsUtil::parseNumberComparison( step, MathUtil::kLooseEpsilon );
+                    if ( comparison.has_value() == false )
+                        return unexpected( comparison.error() );
+                    return {};
+                }
             }
-            if ( step.findAttribute( "increaseBy" ) != nullptr )
-            {
-                float32 increase = 0.0f;
-                return AutomationStepArgsUtil::readFloat( step, "increaseBy", increase ); // 기억한 수는 실행 때 본다
-            }
-            if ( step.findAttribute( "oppositeOf" ) != nullptr )
-            {
-                float32 tolerance = MathUtil::kLooseEpsilon;
-                return AutomationStepArgsUtil::readFloat( step, "tolerance", tolerance ); // 기억한 수는 실행 때 본다
-            }
-            const expected<AutomationStepArgsUtil::NumberComparison> comparison = AutomationStepArgsUtil::parseNumberComparison( step, MathUtil::kLooseEpsilon );
-            if ( comparison.has_value() == false )
-                return unexpected( comparison.error() );
             return {};
         }
 
@@ -269,18 +279,16 @@ namespace sw
             const expected<AutomationWaitUntilParams> read = step.readProperties<AutomationWaitUntilParams>();
             if ( read.has_value() == false )
                 return unexpected( read.error() );
-            const uint32 timeoutCount = ( step.findAttribute( "timeoutFrames" ) != nullptr ? 1u : 0u ) + ( step.findAttribute( "timeout" ) != nullptr ? 1u : 0u ) +
-                                        ( step.findAttribute( "timeoutWall" ) != nullptr ? 1u : 0u );
-            if ( timeoutCount > 1 )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "give one of timeoutFrames, timeout or timeoutWall" } );
             const expected<AutomationStepArgsUtil::WaitTimeoutArgs> timeout = AutomationStepArgsUtil::parseWaitTimeout( step );
             if ( timeout.has_value() == false )
                 return unexpected( timeout.error() );
+            if ( timeout->_declaredCount > 1 )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "give one of timeoutFrames, timeout or timeoutWall" } );
             const expected<void> comparison = validateWatchComparison( step );
             if ( comparison.has_value() == false )
                 return comparison;
             // 바깥 일을 따르는 값(`SW_AUTOMATION_WALL_WATCH`)은 벽시계로만 기다린다 — 프레임은 실시간보다 빨리 돌아 시한이 몇 초인지 정하지 못한다.
-            const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( *step.findAttribute( "watch" ) );
+            const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findForStep( step );
             if ( pRegistration->_bWallClock && timeout->_bWallSeconds == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "this watch follows work outside the engine frame - wait for it with timeoutWall", pRegistration->_pName } );
             return {};
@@ -433,38 +441,45 @@ namespace sw
             return {};
         }
 
+        /**
+         * @brief 창 클라이언트 영역의 비율(@p x, @p y — 0..1)을 픽셀로 바꿉니다(시작할 때의 창 크기). `MousePosition` · `Touch` 가 같은 규칙을 쓴다.
+         * @return 창이 없으면(헤드리스) 그 위치를 낼 수 없어 @p pNoWindowReason 오류입니다.
+         */
+        [[nodiscard]] static expected<pair<int32, int32>> findClientPixel( float32 x, float32 y, const utf8* pNoWindowReason )
+        {
+            const GenericWindow* pWindow   = MainWindowSubsystem::findMainWindow();
+            const bool           bNoWindow = pWindow == nullptr || pWindow->getWidth() == 0 || pWindow->getHeight() == 0;
+            if ( bNoWindow )
+                return unexpected( Error{ ErrorKind::Unsupported, pNoWindowReason } );
+            return pair<int32, int32>{ MathUtil::roundToInt<int32>( x * static_cast<float32>( pWindow->getWidth() - 1 ) ),
+                                       MathUtil::roundToInt<int32>( y * static_cast<float32>( pWindow->getHeight() - 1 ) ) };
+        }
+
         [[nodiscard]] static expected<void> prepareMousePosition( IAutomationStepContext& context, const AutomationStep& step )
         {
-            AutomationRunner& runner = asRunner( context );
-            // 창 클라이언트 영역의 비율을 픽셀로 바꾼다(시작할 때의 창 크기). 창이 없으면(헤드리스) 그 위치를 낼 수 없다.
-            const GenericWindow* pWindow             = MainWindowSubsystem::findMainWindow();
-            const bool           bNoWindowForPointer = pWindow == nullptr || pWindow->getWidth() == 0 || pWindow->getHeight() == 0;
-            if ( bNoWindowForPointer )
-                return unexpected( Error{ ErrorKind::Unsupported, "no window to place the pointer in" } );
             const expected<AutomationMousePositionParams> read = step.readProperties<AutomationMousePositionParams>();
             if ( read.has_value() == false )
                 return unexpected( read.error() );
-            const AutomationMousePositionParams& args = *read;
-            const float32                        maxX = static_cast<float32>( pWindow->getWidth() - 1 );
-            const float32                        maxY = static_cast<float32>( pWindow->getHeight() - 1 );
-            runner._inputScript.addMousePosition( step._frameIndex, MathUtil::roundToInt<int32>( args._x * maxX ), MathUtil::roundToInt<int32>( args._y * maxY ) );
+            const expected<pair<int32, int32>> pixel = findClientPixel( read->_x, read->_y, "no window to place the pointer in" );
+            if ( pixel.has_value() == false )
+                return unexpected( pixel.error() );
+            asRunner( context )._inputScript.addMousePosition( step._frameIndex, pixel->first, pixel->second );
             return {};
         }
 
         [[nodiscard]] static expected<void> prepareTouch( IAutomationStepContext& context, const AutomationStep& step )
         {
-            AutomationRunner& runner = asRunner( context );
-            // 창 클라이언트 영역의 비율을 픽셀로 바꾼다(`MousePosition` 과 같은 규칙). 손가락은 마우스와 따로 간다 — 터치 장치의 포인터 0 이다.
-            const GenericWindow* pWindow           = MainWindowSubsystem::findMainWindow();
-            const bool           bNoWindowForTouch = pWindow == nullptr || pWindow->getWidth() == 0 || pWindow->getHeight() == 0;
-            if ( bNoWindowForTouch )
-                return unexpected( Error{ ErrorKind::Unsupported, "no window to touch" } );
-            const expected<AutomationTouchParams> read = step.readProperties<AutomationTouchParams>();
+            AutomationRunner&                     runner = asRunner( context );
+            const expected<AutomationTouchParams> read   = step.readProperties<AutomationTouchParams>();
             if ( read.has_value() == false )
                 return unexpected( read.error() );
             const AutomationTouchParams& args = *read;
-            const int32                  x    = MathUtil::roundToInt<int32>( args._x * static_cast<float32>( pWindow->getWidth() - 1 ) );
-            const int32                  y    = MathUtil::roundToInt<int32>( args._y * static_cast<float32>( pWindow->getHeight() - 1 ) );
+            // 손가락은 마우스와 따로 간다 — 터치 장치의 포인터 0 이다.
+            const expected<pair<int32, int32>> pixel = findClientPixel( args._x, args._y, "no window to touch" );
+            if ( pixel.has_value() == false )
+                return unexpected( pixel.error() );
+            const int32 x = pixel->first;
+            const int32 y = pixel->second;
             runner._inputScript.addEvent( step._frameIndex, RawInputEvent::makeTouch( RawInputEventKind::TouchDown, 0, x, y ) );
             runner._inputScript.addSpanEnd( step._frameIndex + args._holdFrameCount, RawInputEvent::makeTouch( RawInputEventKind::TouchUp, 0, x, y ), step._frameIndex );
             return {};
@@ -517,38 +532,12 @@ namespace sw
             return true;
         }
 
-        static bool runExpect( IAutomationStepContext& context, const AutomationStep& step )
+        /** @brief 판정기(`AutomationEvaluator`) 함수 @p TEvaluate 하나를 실행기를 문맥으로 부르는 단계입니다. */
+        template <auto TEvaluate>
+        static bool runEvaluator( IAutomationStepContext& context, const AutomationStep& step )
         {
             AutomationRunner& runner = asRunner( context );
-            runner._evaluator.runExpect( runner, step );
-            return true;
-        }
-
-        static bool runExpectVisited( IAutomationStepContext& context, const AutomationStep& step )
-        {
-            AutomationRunner& runner = asRunner( context );
-            runner._evaluator.runExpectVisited( runner, step );
-            return true;
-        }
-
-        static bool runRecord( IAutomationStepContext& context, const AutomationStep& step )
-        {
-            AutomationRunner& runner = asRunner( context );
-            runner._evaluator.runRecord( runner, step );
-            return true;
-        }
-
-        static bool runStore( IAutomationStepContext& context, const AutomationStep& step )
-        {
-            AutomationRunner& runner = asRunner( context );
-            runner._evaluator.runStore( runner, step );
-            return true;
-        }
-
-        static bool runExpectLog( IAutomationStepContext& context, const AutomationStep& step )
-        {
-            AutomationRunner& runner = asRunner( context );
-            runner._evaluator.runExpectLog( runner, step );
+            ( runner._evaluator.*TEvaluate )( runner, step );
             return true;
         }
 
@@ -567,13 +556,6 @@ namespace sw
             // 남은 적응량이 에셋 캐시 상태(앞 실행이 남긴 것)를 따라 사진마다 ±1~3 단계 갈렸다(유니티 HDRP 그래픽 테스트의 Fixed 노출 적응과 같은 자리).
             const PacketScreenshotExposure exposure = params._stability == AutomationScreenshotStability::Render ? PacketScreenshotExposure::Instant : PacketScreenshotExposure::AsDrawn;
             runner._run.requestScreenshot( PacketScreenshotRequest{ path, exposure } );
-            return true;
-        }
-
-        static bool runExpectImage( IAutomationStepContext& context, const AutomationStep& step )
-        {
-            AutomationRunner& runner = asRunner( context );
-            runner._evaluator.deferExpectImage( runner, step );
             return true;
         }
 
@@ -616,13 +598,13 @@ namespace sw
         }
 
         /**
-         * @brief 뒤의 일 - 요청한 스크린샷의 쓰기와 등록된 끝 차단 조건(`AutomationBlocker::findFinishBlocker`, 편집기 UI 캡처의 파일 쓰기) - 이 끝날 때까지 `<Pass/>` 를 붙잡습니다.
+         * @brief 뒤의 일 - 요청한 스크린샷의 쓰기와 등록된 끝 차단 조건(`AutomationBlocker::findWaiting( Finish )`, 편집기 UI 캡처의 파일 쓰기) - 이 끝날 때까지 `<Pass/>` 를 붙잡습니다.
          *        미룬 `<ExpectImage>` 는 그 뒤 `runPass` 가 판정한다. 상한을 넘기면 실패로 적고 끝낸다.
          */
         static AutomationStepHold holdPass( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
             AutomationRunner&                       runner   = asRunner( context );
-            const utf8*                             pBlocker = runner._run.hasPendingScreenshot() ? "Screenshot" : AutomationBlocker::findFinishBlocker()._pName;
+            const utf8*                             pBlocker = runner._run.hasPendingScreenshot() ? "Screenshot" : AutomationBlocker::findWaiting( AutomationBlockScope::Finish )._pName;
             fixed_string<constant::buffer::kMax256> waitingFor;
             waitingFor.assignFormatTruncated( "background work to finish before <Pass/> (%#)", pBlocker != nullptr ? pBlocker : "none" );
             const AutomationStepHold hold = runner.holdUntilReady( step, input, pBlocker == nullptr, AutomationTimeLimits::kMaxFinishWaitFrames, waitingFor.view() );
@@ -636,11 +618,17 @@ namespace sw
             return hold;
         }
 
+        /** @brief `Fail` · `Skip` 의 `reason` 칸입니다. 적지 않았으면 단계 글 @p stepText 다. */
+        static string readEndReason( const AutomationStep& step, string_view stepText )
+        {
+            string reason = step.readValidatedProperties<AutomationEndStepParams>()._reason;
+            return reason.empty() ? string( stepText ) : reason;
+        }
+
         static bool runFail( IAutomationStepContext& context, const AutomationStep& step )
         {
-            AutomationRunner& runner  = asRunner( context );
-            const string*     pReason = step.findAttribute( "reason" );
-            const string_view reason  = pReason != nullptr ? string_view{ *pReason } : string_view{ "<Fail/>" };
+            AutomationRunner& runner = asRunner( context );
+            const string      reason = readEndReason( step, "<Fail/>" );
             runner.recordFailure( step, reason );
             runner.finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, reason, step.describe() ) );
             return true;
@@ -648,9 +636,7 @@ namespace sw
 
         static bool runSkip( IAutomationStepContext& context, const AutomationStep& step )
         {
-            AutomationRunner& runner  = asRunner( context );
-            const string*     pReason = step.findAttribute( "reason" );
-            runner.finish( AutomationRunResult::skipped( pReason != nullptr ? string_view{ *pReason } : string_view{ "<Skip/>" }, false ) );
+            asRunner( context ).finish( AutomationRunResult::skipped( readEndReason( step, "<Skip/>" ), false ) );
             return true;
         }
 
@@ -669,10 +655,7 @@ namespace sw
                 return true;
             }
             if ( value._number == 0.0 )
-            {
-                const string* pReason = step.findAttribute( "reason" );
-                runner.finish( AutomationRunResult::skipped( pReason != nullptr ? string_view{ *pReason } : string_view{ "<SkipUnless/>" }, false ) );
-            }
+                runner.finish( AutomationRunResult::skipped( step.readValidatedProperties<AutomationSkipUnlessParams>()._reason, false ) ); // reason 은 필수 칸이다
             return true;
         }
 
@@ -706,7 +689,7 @@ namespace sw
         }
 
         /**
-         * @brief 렌더 정착: 화면 덮개(`AutomationBlocker::findCaptureBlocker`: 로딩 화면 · 화면 페이드)가 걷히고, 에셋 일이 0 이고, 정착 조건(`AutomationBlocker::findStabilityCondition`:
+         * @brief 렌더 정착: 화면 덮개(`AutomationBlocker::findWaiting( Capture )`: 로딩 화면 · 화면 페이드)가 걷히고, 에셋 일이 0 이고, 정착 조건(`AutomationBlocker::findWaiting( RenderStable )`:
          *        TAA 기록 · 노출 적응, 해당 없음은 막지 않는다)이 모두 설 때까지 붙잡습니다.
          * @return 섰으면 Run(이 프레임은 붙잡지 않고 붙잡기를 놓았다 — `holdUntilReady`), 아직이면 Hold, 정지 시한 · 벽시계 상한에 걸려 시나리오를 끝냈으면 Skip
          * @details 정지 시한은 그린 프레임(`RenderPresentCounter`)으로 센다. 장치를 다시 만드는 동안처럼 그리지 않는 프레임에는 조건이 나아갈 기회가 없다. 덮개와 에셋 일은 바깥 일(씬 로드 ·
@@ -729,14 +712,14 @@ namespace sw
                 pManager->getPrimitiveRegistry().finishTimedAssetWaits();
             AutomationStepTimeline&          run             = runner._run;
             const uint32                     pendingJobCount = AutomationCaptureUtil::countPendingJobs( pManager );
-            const AutomationWaitingCondition cover           = AutomationBlocker::findCaptureBlocker();
+            const AutomationWaitingCondition cover           = AutomationBlocker::findWaiting( AutomationBlockScope::Capture );
             const bool                       bNothingPending = pendingJobCount == 0 && cover.isWaiting() == false;
             if ( bNothingPending && run._historyRestartPresentedFrames.has_value() == false )
                 restartViewHistory( run );
             const uint64 presentedFrames = RenderPresentCounter::read();
             // 새 기록의 첫 프레임을 그리기 전에는 정착 값이 버리기 전 기록의 것이다 — 그 값으로 놓지 않는다.
             const bool                       bRestartPending = run._historyRestartPresentedFrames.has_value() && presentedFrames < *run._historyRestartPresentedFrames;
-            const AutomationWaitingCondition condition       = cover.isWaiting() ? cover : AutomationBlocker::findStabilityCondition();
+            const AutomationWaitingCondition condition       = cover.isWaiting() ? cover : AutomationBlocker::findWaiting( AutomationBlockScope::RenderStable );
             const bool                       bStable         = pendingJobCount == 0 && bRestartPending == false && condition.isWaiting() == false;
             if ( bStable )
             {
@@ -817,7 +800,7 @@ namespace sw
                 run._stableHoldFrame = run._holdFrameCount;
                 return runner.holdUntilReady( step, input, false, UINT32_MAX, "the screen to settle before the screenshot (the render settled - trailing frames)" );
             }
-            const AutomationWaitingCondition cover = AutomationBlocker::findCaptureBlocker();
+            const AutomationWaitingCondition cover = AutomationBlocker::findWaiting( AutomationBlockScope::Capture );
             // `None` 도 덮개(로딩 화면 · 화면 페이드)는 기다린다. 덮인 화면은 그 프레임의 그림이 아니어서, LoadScene 바로 뒤 사진이 검은 페이드를 찍었다.
             // 에셋 일 · 뒤 프레임은 세지 않는다. 페이드는 고정 프레임 시간 실행에서 프레임마다 같은 만큼 걷히므로 기다린 프레임 수도 실행마다 같다.
             const bool bNone           = stability == AutomationScreenshotStability::None;
@@ -875,18 +858,18 @@ namespace sw
     SW_AUTOMATION_STEP( runnerVariable, "Variable", &AutomationRunnerEngineSteps::runVariable, &AutomationRunnerEngineSteps::validateVariable, AutomationStepDesc{}.withReference( AutomationStepReference::GlobalVariable ), Simulation );
     SW_AUTOMATION_QUERY_WATCH( runnerGlobalVariable, "GlobalVariable.Value", "Value of the global variable named by key (a number for int and float variables, text otherwise)",
                                &AutomationRunnerEngineSteps::readGlobalVariable, false, true, Simulation );
-    SW_AUTOMATION_STEP( runnerExpect, "Expect", &AutomationRunnerEngineSteps::runExpect, &AutomationRunnerEngineSteps::validateExpect, AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerExpect, "Expect", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpect>, &AutomationRunnerEngineSteps::validateExpect, AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerWaitUntil, "WaitUntil", nullptr, &AutomationRunnerEngineSteps::validateWaitUntil, AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withHold( &AutomationRunnerEngineSteps::holdWaitUntil ), Simulation );
-    SW_AUTOMATION_STEP( runnerExpectVisited, "ExpectVisited", &AutomationRunnerEngineSteps::runExpectVisited, &AutomationRunnerEngineSteps::validateExpectVisited, AutomationStepDesc{}.withFrameHistory(), Simulation );
-    SW_AUTOMATION_STEP( runnerRecord, "Record", &AutomationRunnerEngineSteps::runRecord, &AutomationRunnerEngineSteps::validateRecord, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( runnerStore, "Store", &AutomationRunnerEngineSteps::runStore, &AutomationRunnerEngineSteps::validateStore, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( runnerExpectLog, "ExpectLog", &AutomationRunnerEngineSteps::runExpectLog, &AutomationRunnerEngineSteps::validateExpectLog,
+    SW_AUTOMATION_STEP( runnerExpectVisited, "ExpectVisited", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpectVisited>, &AutomationRunnerEngineSteps::validateExpectVisited, AutomationStepDesc{}.withFrameHistory(), Simulation );
+    SW_AUTOMATION_STEP( runnerRecord, "Record", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runRecord>, &AutomationRunnerEngineSteps::validateRecord, AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerStore, "Store", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runStore>, &AutomationRunnerEngineSteps::validateStore, AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerExpectLog, "ExpectLog", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpectLog>, &AutomationRunnerEngineSteps::validateExpectLog,
                         AutomationStepDesc{}.withLogDeclaration( &AutomationRunnerEngineSteps::findDeclaredLog ), Simulation );
     SW_AUTOMATION_STEP( runnerScreenshot, "Screenshot", &AutomationRunnerEngineSteps::runScreenshot, &AutomationStep::validateProperties<AutomationScreenshotParams>,
                         AutomationStepDesc{}.withHold( &AutomationRunnerEngineSteps::holdScreenshot ).withRenderStableWait( &AutomationRunnerEngineSteps::needsRenderStableForScreenshot ).withImageOutput(), Render );
     SW_AUTOMATION_STEP( runnerWaitRenderStable, "WaitRenderStable", nullptr, &AutomationStep::validateProperties<AutomationNoParams>,
                         AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withHold( &AutomationRunnerEngineSteps::holdWaitRenderStable ).withRenderStableWait( &AutomationRunnerEngineSteps::needsRenderStableAlways ), Render );
-    SW_AUTOMATION_STEP( runnerExpectImage, "ExpectImage", &AutomationRunnerEngineSteps::runExpectImage, &AutomationRunnerEngineSteps::validateExpectImage, AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerExpectImage, "ExpectImage", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::deferExpectImage>, &AutomationRunnerEngineSteps::validateExpectImage, AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerExpectImagesDiffer, "ExpectImagesDiffer", &AutomationRunnerEngineSteps::runExpectImagesDiffer, &AutomationRunnerEngineSteps::validateExpectImagesDiffer, AutomationStepDesc{}.withImageComparison(), Simulation );
     SW_AUTOMATION_STEP( runnerCloseWindow, "CloseWindow", &AutomationRunnerEngineSteps::runCloseWindow, &AutomationStep::validateProperties<AutomationCloseWindowParams>, AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerExpectExitWithin, "ExpectExitWithin", &AutomationRunnerEngineSteps::runExpectExitWithin, &AutomationStep::validateProperties<AutomationExpectExitWithinParams>, AutomationStepDesc{}, Simulation );

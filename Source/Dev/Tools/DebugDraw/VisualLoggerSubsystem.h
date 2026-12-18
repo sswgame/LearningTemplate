@@ -3,7 +3,7 @@
  * @brief 비주얼 로거입니다 — 게임 코드가 판단의 근거를 글과 도형(선, 구, 상자, 화살표)으로 프레임마다 적어 두고, 나중에 프레임을 골라 그 도형을 디버그 드로우로 다시 보는 기록입니다.
  * @details 언리얼의 Visual Logger(`UE_VLOG`)와 같은 자리다. `DebugDrawQueueSubsystem` 는 지금 프레임의 도형을 그릴 뿐이라 AI 가 왜 그렇게 판단했는지 지난 프레임에서 볼 수 없다 — 여기는 기록이 남는다.
  *          - 끈 채 시작한다(`setEnabled`). 꺼져 있으면 적는 호출은 첫 줄에서 돌아온다(문자열을 만들기 전에 `isEnabled` 로 먼저 물을 수 있다).
- *          - 고리 버퍼: 용량(`setCapacity`, 기본 `kDefaultCapacity`)을 넘으면 가장 오래된 기록부터 버린다. 프레임 번호는 `endFrame` 이 올린다(엔진 루프가 프레임마다 한 번).
+ *          - 고리 버퍼: 용량(`kCapacity`)을 넘으면 가장 오래된 기록부터 버린다. 프레임 번호는 `endFrame` 이 올린다(엔진 루프가 프레임마다 한 번).
  *          - 적기는 어느 스레드에서 해도 된다(병렬 틱). 질의 · 다시 보기 · 저장은 게임 스레드에서 부른다.
  *          - 범주: 분류 이름이 디버그 HUD 섹션 이름과 같으면 그 섹션을 켠 동안 이번 프레임의 기록을 바로 그린다(`DebugHUDSubsystem::drawSections`).
  *          - 다시 보기(`replayFrame`)는 그 프레임의 기록을 한 프레임짜리 디버그 드로우로 넣는다 — 에디터가 슬라이더로 프레임을 옮기며 부르면 도형이 따라 움직인다.
@@ -57,6 +57,22 @@ namespace sw
         float4           _color{ 1.0f, 1.0f, 1.0f, 1.0f };
         float32          _radius{ 0.0f };
         VisualLogShape   _shape{ VisualLogShape::Text };
+
+        /** @brief 적기 입구 다섯이 같은 칸을 채운 기록입니다. 모양마다 다른 칸은 @p extent(선 · 화살표는 끝점까지의 차, 상자는 반 크기)와 @p radius 뿐이다. */
+        static VisualLogEntry make( uint64 objectID, const hashed_string& category, VisualLogShape shape, const AbsolutePosition& position, const float3& extent, float32 radius, const float4& color,
+                                    string_view text )
+        {
+            VisualLogEntry entry;
+            entry._objectID = objectID;
+            entry._category = category;
+            entry._shape    = shape;
+            entry._position = position;
+            entry._extent   = extent;
+            entry._radius   = radius;
+            entry._color    = color;
+            entry._text     = string( text );
+            return entry;
+        }
     };
 } // namespace sw
 
@@ -71,8 +87,8 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 기록
         SW_SUBSYSTEM_NAME( "VisualLoggerSubsystem" );
-        /** @brief 기본 용량(기록 수)입니다. 프레임마다 수십 개를 적는 AI 몇 마리를 몇 분 동안 담는 크기다. */
-        static constexpr uint32     kDefaultCapacity = 20000;
+        /** @brief 용량(기록 수)입니다. 프레임마다 수십 개를 적는 AI 몇 마리를 몇 분 동안 담는 크기다. */
+        static constexpr uint32     kCapacity = 20000;
         static constexpr FormatDesc kFileFormat{ "SWVL" };
         /** @brief 분류를 주지 않은 기록의 분류 이름입니다. */
         static constexpr const utf8* kDefaultCategoryName = "Default";
@@ -86,8 +102,6 @@ namespace sw
         /** @brief 기록을 켜고 끕니다. 끄면 이미 쌓인 기록은 그대로 둔다. */
         void setEnabled( bool bEnabled );
         bool isEnabled() const;
-        /** @brief 용량(기록 수, 1 이상)을 바꿉니다. 줄이면 오래된 것부터 버립니다. 0 은 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool setCapacity( uint32 capacity );
         /** @brief 프레임 번호를 하나 올립니다. 엔진 루프가 프레임 끝에 한 번 부릅니다. */
         void endFrame();
         /** @brief 지금 프레임 번호입니다(적는 기록이 이 번호를 받는다). */
@@ -122,7 +136,7 @@ namespace sw
         // --- 파일 ---------------------------------------------------------------------------
         /** @brief 쌓인 기록을 `*.vlog.json` 으로 디스크 경로에 씁니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
-        /** @brief 파일의 기록으로 바꿉니다(프레임 번호도 파일의 마지막 프레임 + 1 로 맞춘다). 읽지 못하면 오류를 남기고 false 이며 지금 기록은 그대로입니다. */
+        /** @brief 파일의 기록으로 바꿉니다(프레임 번호도 파일의 `frame` 칸, 곧 저장할 때 다음에 적을 프레임으로 맞춘다). 읽지 못하면 오류를 남기고 false 이며 지금 기록은 그대로입니다. */
         [[nodiscard]] bool loadFromFile( const AbsolutePath& diskPath );
 
         /** @brief 엔진 쓰기 창구(`IVisualLogger` — 게임 코드가 적는다)로 이 기록을 봅니다. 등록이 이것을 그 칸에 건다. */
@@ -176,7 +190,6 @@ namespace sw
         mutable mutex                    _mutex;
         deque<VisualLogEntry> _listEntry SW_GUARDED_BY( _mutex );
         uint64 _frame                    SW_GUARDED_BY( _mutex );
-        uint32 _capacity                 SW_GUARDED_BY( _mutex );
         EngineView                       _engineView{ *this };
 
         SW_SUBSYSTEM_SLOT( VisualLoggerSubsystem, Required, GameVisible );

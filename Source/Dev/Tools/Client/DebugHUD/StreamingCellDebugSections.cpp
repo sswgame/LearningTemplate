@@ -70,15 +70,10 @@ namespace sw
                         const StreamingCellCoord cell{ x, z };
                         const bool               bInRange = isInRange( cell );
                         const float4&            color    = streaming.isCellLoaded( cell ) ? kLoaded : ( bInRange ? kInRange : kOutside );
-                        const float32            minX     = static_cast<float32>( x ) * cellSize;
-                        const float32            minZ     = static_cast<float32>( z ) * cellSize;
-                        const float32            maxX     = minX + cellSize;
-                        const float32            maxZ     = minZ + cellSize;
-                        // 바닥(높이 0)에 셀 테두리를 그린다. 이웃 셀과 겹치는 변은 두 번 그려지지만 색이 같은 경우가 많고 디버그 선이라 둔다.
-                        draw._queue.drawLine( worldOrigin.toLocal( AbsolutePosition{ float3( minX, 0.0f, minZ ) } ), worldOrigin.toLocal( AbsolutePosition{ float3( maxX, 0.0f, minZ ) } ), color, Duration::zero(), category );
-                        draw._queue.drawLine( worldOrigin.toLocal( AbsolutePosition{ float3( maxX, 0.0f, minZ ) } ), worldOrigin.toLocal( AbsolutePosition{ float3( maxX, 0.0f, maxZ ) } ), color, Duration::zero(), category );
-                        draw._queue.drawLine( worldOrigin.toLocal( AbsolutePosition{ float3( maxX, 0.0f, maxZ ) } ), worldOrigin.toLocal( AbsolutePosition{ float3( minX, 0.0f, maxZ ) } ), color, Duration::zero(), category );
-                        draw._queue.drawLine( worldOrigin.toLocal( AbsolutePosition{ float3( minX, 0.0f, maxZ ) } ), worldOrigin.toLocal( AbsolutePosition{ float3( minX, 0.0f, minZ ) } ), color, Duration::zero(), category );
+                        const float32            halfSize = cellSize * 0.5f;
+                        const float3             center( static_cast<float32>( x ) * cellSize + halfSize, 0.0f, static_cast<float32>( z ) * cellSize + halfSize );
+                        // 바닥(높이 0)에 셀 테두리를 그린다 — 높이가 0 인 상자는 선 넷이다. 이웃 셀과 겹치는 변은 두 번 그려지지만 색이 같은 경우가 많고 디버그 선이라 둔다.
+                        draw._queue.drawBox( worldOrigin.toLocal( AbsolutePosition{ center } ), float3( halfSize, 0.0f, halfSize ), color, Duration::zero(), category );
                     }
                 }
             }

@@ -24,13 +24,13 @@ SW_TEST_CASE( AutomationHangWatchdogTest, OverflowWritesNoTruncatedReport )
 
     static constexpr uint32 kLargeCapacity = 8192;
     utf8                    arrLarge[kLargeCapacity]{};
-    const uint32            length = AutomationHangPayload::format( payload, 1000, arrLarge, kLargeCapacity );
+    const uint32            length = AutomationHangPayload::format( payload, "TimedOut", "Hang", 1000, arrLarge, kLargeCapacity );
     SW_REQUIRE_TRUE( length > 0 );
     SW_EXPECT_TRUE( arrLarge[length - 1] == '\n' );
 
     static constexpr uint32 kSmallCapacity = 64;
     utf8                    arrSmall[kSmallCapacity]{};
-    SW_EXPECT_EQUAL( 0u, AutomationHangPayload::format( payload, 1000, arrSmall, kSmallCapacity ) );
+    SW_EXPECT_EQUAL( 0u, AutomationHangPayload::format( payload, "TimedOut", "Hang", 1000, arrSmall, kSmallCapacity ) );
     SW_EXPECT_TRUE( arrSmall[0] == '\0' );
 }
 

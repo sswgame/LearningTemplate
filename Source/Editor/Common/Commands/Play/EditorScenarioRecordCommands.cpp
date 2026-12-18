@@ -53,7 +53,7 @@ namespace sw::editor
             {
                 if ( result.has_value() )
                     return DevCommandReply::ok( *result );
-                return DevCommandFailure::make( toString( result.error() ) );
+                return DevCommandFailure::make( result.error() );
             }
 
             static DevCommandResult runRecord( const vector<string>& listArgument )

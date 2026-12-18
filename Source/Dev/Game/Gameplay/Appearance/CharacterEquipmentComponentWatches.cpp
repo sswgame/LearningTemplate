@@ -5,19 +5,15 @@
  */
 #include "pch.h"
 
-#include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
@@ -29,15 +25,10 @@ namespace sw
     {
         struct CharacterEquipmentComponentWatchesInternal
         {
-            static const CharacterEquipmentComponent* findTarget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                return query.findTargetComponent<CharacterEquipmentComponent>( "CharacterEquipmentComponent", outValue );
-            }
-
             /** @brief 감시 값 `Equipment.BagItem` — 가방 칸(key, 0 부터)의 아이템 id 와 인스턴스 값 수(`<id>` · `<id> +N`)입니다. 비었으면 `(empty)` 입니다. */
             [[nodiscard]] static bool tryGetBagItem( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const CharacterEquipmentComponent* pEquipment = findTarget( query, outValue );
+                const CharacterEquipmentComponent* pEquipment = query.findTargetComponent<CharacterEquipmentComponent>( outValue );
                 int32                              bagSlot    = 0;
                 if ( pEquipment == nullptr )
                     return false;

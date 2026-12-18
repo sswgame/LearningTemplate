@@ -1,7 +1,7 @@
 /**
  * @file FrameProfileSessionSubsystem.h
  * @brief `-gv_profileFrames=N` · `-gv_profileSeconds=S` 계측 한 회분입니다(워밍업 버리기 → 측정 → 보고 → 종료 요청). 개발 도구(`DevTools`)에 있다 — 배포 호스트는 DevTools 를 링크하지 않는다.
- * @details 예전에는 엔진(`Engine`)이 값으로 들고 프레임 끝마다 불러 배포 바이너리에 계측 실행 · 테스트용 변수가 실렸다. 계측의 재료(`FrameProfilerSubsystem` · 보고 형식
+ * @details 엔진이 들면 배포 바이너리에 계측 실행 · 테스트용 변수가 실린다. 계측의 재료(`FrameProfilerSubsystem` · 보고 형식
  *          `FrameProfileReport` · GPU 메모리 표)는 엔진에 두고, 언제 재고 언제 끝낼지는 개발 도구가 프레임 끝 훅(`DevToolsHostSubsystem::onFrameEnd`)에서 정한다 —
  *          언리얼 `stat startfile` · `-benchmark` 처럼 계측 실행은 개발 쪽의 일이다.
  */
@@ -77,9 +77,6 @@ namespace sw
          */
         EngineFrameExit onFrameEnd( string_view activeSceneID );
 
-        /** @brief 측정 창의 기계 판독 보고입니다(보고 뒤에 유효). */
-        const FrameProfileReport& getReport() const { return _report; }
-
         /**
          * @brief 보고를 낸 프레임에 종료 코드를 낼지 정합니다(기본 true — 실행 인자 `-gv_profileSeconds` 계측은 측정이 곧 실행 전체다).
          * @details 부하 시나리오는 끄고 끝을 실행기가 정한다 — 측정 창(벽시계)과 판정 단계(시뮬레이션 시계)가 따로 흘러, 느린 기계에서 창이 먼저 닫히면
@@ -108,13 +105,13 @@ namespace sw
         bool advance();
         /** @brief 보고를 낸 프레임에 엔진 쪽 표(GPU 메모리 · 캐시 적중)를 남기고 `-gv_profileReportPath` 에 JSON 을 씁니다(경로가 비면 쓰지 않는다). */
         void reportEngineTables( string_view activeSceneID );
-        /** @brief 측정 창의 프레임당 할당 수와(켰다면) 콜스택별 상위 자리를 로그로 남깁니다. */
+        /** @brief 측정 창의 프레임당 할당 수(`_report` 의 값)와(켰다면) 콜스택별 상위 자리를 로그로 남깁니다. `fillReport` 뒤에 부른다. */
         void reportAllocations( uint64 frames ) const;
         /** @brief 측정 창 안 게임 스레드 프레임 간격(벽시계) 하나를 히치 꼬리에 더합니다. */
         void recordFrameInterval( int64 intervalMicro );
         /**
-         * @brief 히치 꼬리 줄(`[Profile] hitch`)과 페이싱 줄(`[Profile] pacing`)을 남깁니다 — 최악 프레임 다섯, 임계값을 넘은 프레임 수, 중앙 간격 대비 놓친 주기.
-         *        평균 · 백분위 표가 가리는 한 번의 긴 프레임을 본다.
+         * @brief 히치 꼬리 줄(`[Profile] hitch`)과 페이싱 줄(`[Profile] pacing`)을 `_report` 의 값으로 남깁니다 — 최악 프레임들, 임계값을 넘은 프레임 수, 중앙 간격 대비 놓친 주기.
+         *        평균 · 백분위 표가 가리는 한 번의 긴 프레임을 본다. `fillReport` 뒤에 부른다.
          */
         void reportHitches() const;
         /** @brief 측정 창의 값(벽시계 · 히치 · 페이싱 · 할당 · 구간 표)을 `_report` 에 담습니다. 로그 표와 같은 값이다. */
@@ -145,7 +142,7 @@ namespace sw
         /** @brief 측정 창의 가장 긴 프레임 간격들(마이크로초, 큰 순)입니다. */
         int64 _arrWorstFrameMicro[kWorstFrameCount];
         /** @brief `kArrHitchThresholdMicro` 의 임계값마다 넘은 프레임 수입니다. */
-        uint32 _arrHitchCount[3];
+        uint32 _arrHitchCount[SW_COUNT_OF( kArrHitchThresholdMicro )];
         /** @brief 측정 창의 프레임 간격 히스토그램입니다(칸 너비 `kPacingBinMicro`). 할당 없이 중앙값과 놓친 주기를 구한다. */
         uint32 _arrPacingBin[kPacingBinCount];
         /** @brief 측정 창의 기계 판독 보고입니다(`fillReport` 가 채우고 `reportEngineTables` 가 쓴다). */

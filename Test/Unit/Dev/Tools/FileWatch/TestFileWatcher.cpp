@@ -26,7 +26,6 @@ namespace
 
         [[nodiscard]] bool startWatching( const sw::DiskPath&, sw::ScanDepth ) override { return true; }
         void               stopWatching() override {}
-        bool               isWatching() const override { return true; }
 
         /** @brief 보호된 `pushChange` 를 테스트에서 부를 수 있게 엽니다. */
         void push( sw::FileWatcherAction action, sw::string_view filename )
@@ -115,7 +114,7 @@ SW_TEST_CASE( FileWatcherTest, QueueCapCollapsesIntoSingleRescan )
     SW_EXPECT_EQUAL( static_cast<uint32>( listEvent.size() ), polled );
 
     const sw::FileChangeEvent& rescanEvent = listEvent.back();
-    SW_EXPECT_TRUE_MSG( rescanEvent._filename.empty(), "the synthetic rescan has a file name - consumers would read it as an ordinary change" );
+    SW_EXPECT_TRUE_MSG( rescanEvent.isRescan(), "the synthetic rescan has a file name - consumers would read it as an ordinary change" );
     SW_EXPECT_TRUE( rescanEvent._action == sw::FileWatcherAction::Modified );
     SW_EXPECT_EQUAL( sw::test::makeScratchPath( "root" ).str(), rescanEvent._folder );
 
@@ -170,7 +169,7 @@ SW_TEST_CASE( FileWatcherTest, WatchLostIsReportedOnceWithRescan )
     SW_EXPECT_TRUE_MSG( lost._bWatchLost, "the lost watch was not reported in the poll result" );
     SW_REQUIRE_EQUAL( 2u, lost._eventCount );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listEvent.size() );
-    SW_EXPECT_TRUE_MSG( listEvent.back()._filename.empty(), "no synthetic rescan followed the lost watch" );
+    SW_EXPECT_TRUE_MSG( listEvent.back().isRescan(), "no synthetic rescan followed the lost watch" );
 
     listEvent.clear();
     const sw::FileWatchPollResult after = watcher.pollEvents( listEvent );

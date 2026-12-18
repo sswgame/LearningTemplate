@@ -1,6 +1,6 @@
 /**
  * @file MapCheckPanel.h
- * @brief 맵 검사 창입니다. `ValidationIssueLog` 의 결과를 테이블로 보이고, 줄을 누르면 그 오브젝트를 고릅니다(언리얼 Map Check).
+ * @brief 맵 검사 창입니다. `SceneValidationIssuesSubsystem` 의 결과를 테이블로 보이고, 줄을 누르면 그 오브젝트를 고릅니다(언리얼 Map Check).
  * @details MVVM View — 값은 `MapCheckViewModel::gather` 가 담은 `MapCheckViewState` 에서만 읽는다.
  */
 #pragma once

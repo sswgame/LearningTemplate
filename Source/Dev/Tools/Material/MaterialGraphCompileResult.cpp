@@ -86,22 +86,28 @@ namespace sw
                 return text.find_first_of( "\"<>&\n\r" ) == string_view::npos;
             }
 
-            [[nodiscard]] static string formatFloatLiteral( float32 value )
+            [[nodiscard]] static string formatPlainFloat( float32 value )
             {
                 fixed_string<constant::buffer::kMax64> buffer;
                 buffer.assignFormat( "%g", value );
-                string text{ buffer.c_str() };
+                return string{ buffer.c_str() };
+            }
+
+            /** @brief HLSL float 상수 글(`1.0f` · `0.5f`)입니다. */
+            [[nodiscard]] static string formatFloatLiteral( float32 value )
+            {
+                string text = formatPlainFloat( value );
                 if ( text.find_first_of( ".en" ) == string::npos )
                     text.append( ".0" );
                 text.append( "f" );
                 return text;
             }
 
-            [[nodiscard]] static string formatPlainFloat( float32 value )
+            /** @brief @p type 이 float ~ float4 면 true 입니다(Custom 핀 · 출력, 하위 그래프 입력이 받는 형식). */
+            [[nodiscard]] static bool isVectorKind( MaterialGraphValueKind type )
             {
-                fixed_string<constant::buffer::kMax64> buffer;
-                buffer.assignFormat( "%g", value );
-                return string{ buffer.c_str() };
+                const uint32 width = static_cast<uint32>( type );
+                return 1 <= width && width <= 4;
             }
 
             /** @brief @p value 를 @p type 으로 편 식입니다. float 만 넓어지고, 다른 벡터 크기는 false 입니다. */
@@ -272,16 +278,14 @@ namespace sw
                     if ( entry.empty() )
                         continue;
                     MaterialGraphPinDecl pin;
-                    const bool           bVectorPin = MaterialGraphNodeRegistry::parsePinDecl( entry, pin ) && 1 <= static_cast<uint32>( pin._type ) && static_cast<uint32>( pin._type ) <= 4;
+                    const bool           bVectorPin = MaterialGraphNodeRegistry::parsePinDecl( entry, pin ) && isVectorKind( pin._type );
                     if ( bVectorPin == false )
                         return "Inputs must be 'Name:type' entries split by '|' with type float, float2, float3 or float4";
                     if ( isFreeName( pin._name ) == false )
                         return "an input name is not an identifier, is an HLSL word or 'context', or starts with sw_custom_";
-                    for ( const MaterialGraphPinDecl& existing : outListPin )
-                    {
-                        if ( existing._name == pin._name )
-                            return "two inputs have the same name";
-                    }
+                    if ( VectorUtil::containsIf( outListPin, [&pin]( const MaterialGraphPinDecl& existing )
+                    { return existing._name == pin._name; } ) )
+                        return "two inputs have the same name";
                     outListPin.push_back( pin );
                 }
                 return outListPin.size() <= MaterialGraphNodeKind::kMaxInput ? nullptr : "too many inputs";
@@ -311,7 +315,7 @@ namespace sw
 
             /**
              * @brief 출력 노드가 고를 수 있는 셰이딩 모델입니다(언리얼 머티리얼 Shading Model 목록 자리). 번호는 G버퍼 표(ShadingModelID) 그대로라 표가 두 벌이 아니다.
-             * @details 겹 모델(_bLayered)은 appearance_lit.hlsl 과 같은 겹 BRDF(shading_model.hlsli)와 셰이딩 훅으로 그린다. 코트는 늘 켜고, 코트가 있는 픽셀만 코트판 번호(_coatID)에 싣는다.
+             * @details 겹 모델(isLayered)은 appearance_lit.hlsl 과 같은 겹 BRDF(shading_model.hlsli)와 셰이딩 훅으로 그린다. 코트는 늘 켜고, 코트가 있는 픽셀만 코트판 번호(_coatID)에 싣는다.
              *          코트판(SubsurfaceCoat 등)은 고르는 이름이 아니다. 같은 머티리얼 안에서도 ClearCoat 핀 값이 픽셀마다 정한다.
              */
             struct ShadingModelEntry
@@ -320,18 +324,20 @@ namespace sw
                 ShadingModelID _id;
                 ShadingModelID _coatID;
                 string_view    _lobeDefines; ///< 공백으로 나눈 엽 define(shading_model.hlsli 머리말 표)
-                bool           _bLayered;
+
+                /** @brief 겹 모델인지 봅니다. 겹 모델 목록은 kLayeredModelBits 한 곳이 정한다(덧붙임 핀 표와 같은 비트). */
+                [[nodiscard]] bool isLayered() const { return ( kLayeredModelBits & makeModelBit( _id ) ) != 0; }
             };
             static constexpr ShadingModelEntry kArrShadingModel[] = {
-                {          "Unlit",           ShadingModelID::Unlit,               ShadingModelID::Unlit,                                                    "", false},
-                {     "DefaultLit",      ShadingModelID::DefaultLit,          ShadingModelID::DefaultLit,                                                    "", false},
-                {     "Subsurface",      ShadingModelID::Subsurface,      ShadingModelID::SubsurfaceCoat, "MATERIAL_LOBE_SUBSURFACE MATERIAL_LOBE_TRANSMISSION",  true},
-                {          "Cloth",           ShadingModelID::Cloth,           ShadingModelID::ClothCoat,                                 "MATERIAL_LOBE_SHEEN",  true},
-                {      "ClearCoat",       ShadingModelID::ClearCoat,           ShadingModelID::ClearCoat,                                                    "",  true},
-                {           "Hair",            ShadingModelID::Hair,                ShadingModelID::Hair,                                                    "", false},
-                {            "Eye",             ShadingModelID::Eye,                 ShadingModelID::Eye,         "MATERIAL_LOBE_SUBSURFACE MATERIAL_LOBE_IRIS",  true},
-                {"ThinTranslucent", ShadingModelID::ThinTranslucent, ShadingModelID::ThinTranslucentCoat,                          "MATERIAL_LOBE_TRANSMISSION",  true},
-                {    "Anisotropic",     ShadingModelID::Anisotropic,         ShadingModelID::Anisotropic,                            "MATERIAL_LOBE_ANISOTROPY",  true},
+                {          "Unlit",           ShadingModelID::Unlit,               ShadingModelID::Unlit,                                                    ""},
+                {     "DefaultLit",      ShadingModelID::DefaultLit,          ShadingModelID::DefaultLit,                                                    ""},
+                {     "Subsurface",      ShadingModelID::Subsurface,      ShadingModelID::SubsurfaceCoat, "MATERIAL_LOBE_SUBSURFACE MATERIAL_LOBE_TRANSMISSION"},
+                {          "Cloth",           ShadingModelID::Cloth,           ShadingModelID::ClothCoat,                                 "MATERIAL_LOBE_SHEEN"},
+                {      "ClearCoat",       ShadingModelID::ClearCoat,           ShadingModelID::ClearCoat,                                                    ""},
+                {           "Hair",            ShadingModelID::Hair,                ShadingModelID::Hair,                                                    ""},
+                {            "Eye",             ShadingModelID::Eye,                 ShadingModelID::Eye,         "MATERIAL_LOBE_SUBSURFACE MATERIAL_LOBE_IRIS"},
+                {"ThinTranslucent", ShadingModelID::ThinTranslucent, ShadingModelID::ThinTranslucentCoat,                          "MATERIAL_LOBE_TRANSMISSION"},
+                {    "Anisotropic",     ShadingModelID::Anisotropic,         ShadingModelID::Anisotropic,                            "MATERIAL_LOBE_ANISOTROPY"},
             };
 
             [[nodiscard]] static const ShadingModelEntry* findShadingModel( string_view name )
@@ -485,12 +491,8 @@ namespace sw
                         {
                             if ( pKind->getRole() != MaterialGraphNodeRole::Custom )
                                 return pKind->findInputIndex( pin ).has_value();
-                            bool bFound = bCustomPins == false;
-                            for ( const MaterialGraphPinDecl& customPin : listCustomPin )
-                            {
-                                bFound = bFound || customPin._name == pin;
-                            }
-                            return bFound;
+                            return bCustomPins == false || VectorUtil::containsIf( listCustomPin, [pin]( const MaterialGraphPinDecl& customPin )
+                            { return customPin._name == pin; } );
                         };
                         for ( const MaterialGraphLink& link : node._listLink )
                         {
@@ -570,6 +572,26 @@ namespace sw
                     return value;
                 }
 
+                /** @brief @p value 를 @p type 으로 편 식을 씁니다. 이미 문제를 남긴 값(`Invalid`)은 조용히, 크기가 다른 벡터는 TypeMismatch 를 남기고 false 입니다. */
+                [[nodiscard]] bool coerceInput( const Value& value, string_view pin, MaterialGraphValueKind type, const MaterialGraphNodeDef& node, string_view scope, string& outExpression )
+                {
+                    if ( value._type == MaterialGraphValueKind::Invalid )
+                        return false;
+                    if ( coerce( value, type, outExpression ) )
+                        return true;
+                    string message{ "pin '" };
+                    message.append( pin ).append( "' wants " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " but got " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( value._type ) );
+                    report( scope, node._name, "TypeMismatch", std::move( message ) );
+                    return false;
+                }
+
+                /** @brief 입력 핀 하나를 읽어(`resolveInput`) @p type 으로 편 식입니다. 문제면 false 이고 문제는 목록에 남았다. */
+                [[nodiscard]] bool readInput( const MaterialGraphDef& graph, const vector<NodeResult>& listResult, const MaterialGraphNodeDef& node, string_view pin, MaterialGraphValueKind type, string_view defaultText, string_view scope, string& outExpression )
+                {
+                    const Value value = resolveInput( graph, listResult, node, pin, type, defaultText, scope );
+                    return coerceInput( value, pin, type, node, scope, outExpression );
+                }
+
                 /** @brief `any` 핀들의 형식을 정합니다. 서로 다른 크기의 벡터가 섞이면 문제를 남깁니다. */
                 [[nodiscard]] MaterialGraphValueKind resolveAny( const MaterialGraphNodeKind& kind, const vector<Value>& listInput, const MaterialGraphNodeDef& node, string_view scope )
                 {
@@ -643,6 +665,30 @@ namespace sw
                         return pValue->_value;
                     const MaterialGraphSettingDecl* pSetting = kind.findSetting( name );
                     return pSetting != nullptr ? string{ pSetting->_default } : string{};
+                }
+
+                /** @brief 하위 그래프의 핀 선언 노드(GraphInput · GraphOutput) 하나입니다. 문제를 그 노드에 붙이려고 노드를 함께 둔다. */
+                struct SubgraphPin
+                {
+                    const MaterialGraphNodeDef* _pNode;
+                    MaterialGraphPinInfo        _pin;
+                };
+
+                /** @brief 하위 그래프에서 역할이 @p role 인 노드의 핀(`Name` · `Type`)을 파일 차례로 모읍니다. GraphOutput 은 형식 설정이 없어 Any 다(값을 이은 노드가 정한다). */
+                [[nodiscard]] static vector<SubgraphPin> collectSubgraphPins( const MaterialGraphDef& graph, MaterialGraphNodeRole role )
+                {
+                    vector<SubgraphPin> listPin;
+                    for ( const MaterialGraphNodeDef& inner : graph._listNode )
+                    {
+                        const MaterialGraphNodeKind* pKind = MaterialGraphNodeRegistry::find( inner._kind );
+                        if ( pKind == nullptr || pKind->getRole() != role )
+                            continue;
+                        const MaterialGraphValueKind type = role == MaterialGraphNodeRole::GraphInput ? MaterialGraphNodeRegistry::parseValueType( readSettingText( *pKind, inner, "Type" ) ) : MaterialGraphValueKind::Any;
+                        listPin.push_back( SubgraphPin{
+                            &inner, MaterialGraphPinInfo{ readSettingText( *pKind, inner, "Name" ), type }
+                        } );
+                    }
+                    return listPin;
                 }
 
                 /** @brief 수치 설정이 형식에 맞는지 봅니다(식에 쓰이지 않는 `Min` · `Default` 도 데이터의 오타를 잡는다). */
@@ -740,13 +786,8 @@ namespace sw
                         const MaterialGraphPinDecl&  pin    = kind.getInput( index );
                         const MaterialGraphValueKind wanted = pin._type == MaterialGraphValueKind::Any ? anyType : pin._type;
                         string                       expression;
-                        if ( listValue[index]._type != MaterialGraphValueKind::Invalid && coerce( listValue[index], wanted, expression ) == false )
-                        {
-                            string message{ "pin '" };
-                            message.append( pin._name ).append( "' wants " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( wanted ) ).append( " but got " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( listValue[index]._type ) );
-                            report( scope, node._name, "TypeMismatch", std::move( message ) );
+                        if ( coerceInput( listValue[index], pin._name, wanted, node, scope, expression ) == false )
                             bAllRead = false;
-                        }
                         listInput.push_back( std::move( expression ) );
                     }
                     string parameterName;
@@ -786,13 +827,10 @@ namespace sw
                  */
                 [[nodiscard]] bool pasteFile( string_view path, const MaterialGraphNodeDef& node, string_view scope, string& outText )
                 {
-                    for ( const NamedValue& pasted : _listPastedFile )
+                    if ( const NamedValue* const pPasted = VectorUtil::findBy<&NamedValue::_name>( _listPastedFile, path ) )
                     {
-                        if ( pasted._name == path )
-                        {
-                            outText = pasted._value._expression;
-                            return true;
-                        }
+                        outText = pPasted->_value._expression;
+                        return true;
                     }
                     const bool bShaderHeader = StringUtil::endsWith( path, ".hlsli", TextCase::IgnoreCase ) && ShaderSourceID{ path }.getShadersFolder().has_value() && isAttributeSafe( path );
                     if ( bShaderHeader == false )
@@ -842,14 +880,14 @@ namespace sw
                 {
                     const string                 inputsText = readSettingText( kind, node, "Inputs" );
                     vector<MaterialGraphPinDecl> listPin;
-                    const utf8*                  findCustomPinProblemResult = findCustomPinProblem( inputsText, listPin );
-                    if ( findCustomPinProblemResult != nullptr )
+                    const utf8*                  pProblem = findCustomPinProblem( inputsText, listPin );
+                    if ( pProblem != nullptr )
                     {
-                        report( scope, node._name, "BadCustom", findCustomPinProblemResult );
+                        report( scope, node._name, "BadCustom", pProblem );
                         return;
                     }
                     const MaterialGraphValueKind outputType = MaterialGraphNodeRegistry::parseValueType( readSettingText( kind, node, "Output" ) );
-                    if ( static_cast<uint32>( outputType ) < 1 || static_cast<uint32>( outputType ) > 4 )
+                    if ( isVectorKind( outputType ) == false )
                     {
                         report( scope, node._name, "BadCustom", "Output must be float, float2, float3 or float4" );
                         return;
@@ -858,18 +896,9 @@ namespace sw
                     bool   bAllRead = true;
                     for ( const MaterialGraphPinDecl& pin : listPin )
                     {
-                        const Value value = resolveInput( graph, listResult, node, pin._name, pin._type, pin._default, scope );
-                        string      expression;
-                        if ( value._type == MaterialGraphValueKind::Invalid )
+                        string expression;
+                        if ( readInput( graph, listResult, node, pin._name, pin._type, pin._default, scope, expression ) == false )
                         {
-                            bAllRead = false;
-                            continue;
-                        }
-                        if ( coerce( value, pin._type, expression ) == false )
-                        {
-                            string message{ "pin '" };
-                            message.append( pin._name ).append( "' wants " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( pin._type ) ).append( " but got " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( value._type ) );
-                            report( scope, node._name, "TypeMismatch", std::move( message ) );
                             bAllRead = false;
                             continue;
                         }
@@ -919,15 +948,14 @@ namespace sw
                             report( scope, node._name, "BadCustom", std::move( message ) );
                             return;
                         }
-                        for ( const NamedValue& called : _listFunction )
+                        const NamedValue* const pConflict = VectorUtil::findIf( _listFunction, [&]( const NamedValue& called )
+                        { return called._name == function && called._value._expression != file; } );
+                        if ( pConflict != nullptr )
                         {
-                            if ( called._name == function && called._value._expression != file )
-                            {
-                                string message{ "function '" };
-                                message.append( function ).append( "' is called from " ).append( called._value._expression ).append( " and " ).append( file );
-                                report( scope, node._name, "FunctionConflict", std::move( message ) );
-                                return;
-                            }
+                            string message{ "function '" };
+                            message.append( function ).append( "' is called from " ).append( pConflict->_value._expression ).append( " and " ).append( file );
+                            report( scope, node._name, "FunctionConflict", std::move( message ) );
+                            return;
                         }
                         _listFunction.push_back( NamedValue{
                             function, Value{ file, MaterialGraphValueKind::String }
@@ -983,22 +1011,14 @@ namespace sw
                                 message.append( pin._name ).append( "' is not read by ShadingModel " ).append( _pShadingModel->_name );
                                 report( scope, node._name, "UnusedPin", std::move( message ) );
                             }
-                            const bool bWrite = pUse->_bWhenSet ? ( bSet && bRead ) : _pShadingModel->_bLayered;
+                            const bool bWrite = pUse->_bWhenSet ? ( bSet && bRead ) : _pShadingModel->isLayered();
                             if ( bWrite == false )
                                 continue;
                             _bOcclusion = _bOcclusion || pUse->_bWhenSet;
                         }
-                        const Value value = resolveInput( graph, listResult, node, pin._name, pin._type, pin._default, scope );
-                        if ( value._type == MaterialGraphValueKind::Invalid )
-                            continue;
                         string expression;
-                        if ( coerce( value, pin._type, expression ) == false )
-                        {
-                            string message{ "pin '" };
-                            message.append( pin._name ).append( "' wants " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( pin._type ) ).append( " but got " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( value._type ) );
-                            report( scope, node._name, "TypeMismatch", std::move( message ) );
+                        if ( readInput( graph, listResult, node, pin._name, pin._type, pin._default, scope, expression ) == false )
                             continue;
-                        }
                         string field{ pin._name };
                         field[0] = static_cast<utf8>( field[0] - 'A' + 'a' );
                         _outputLines.append( "    output._" ).append( field ).append( " = " ).append( expression ).append( ";\n" );
@@ -1052,35 +1072,23 @@ namespace sw
                     MaterialGraphDef subgraph;
                     if ( loadSubgraph( node, scope, subgraph ) == false )
                         return;
-                    const MaterialGraphNodeKind* pInputKind = MaterialGraphNodeRegistry::find( "GraphInput" );
-                    vector<NamedValue>           listArgument;
-                    vector<string>               listPinName;
-                    bool                         bAllRead = true;
-                    for ( const MaterialGraphNodeDef& inner : subgraph._listNode )
+                    vector<NamedValue> listArgument;
+                    vector<string>     listPinName;
+                    bool               bAllRead = true;
+                    for ( const SubgraphPin& input : collectSubgraphPins( subgraph, MaterialGraphNodeRole::GraphInput ) )
                     {
-                        if ( inner._kind != pInputKind->getName() )
-                            continue;
-                        const string pinName = readSettingText( *pInputKind, inner, "Name" );
+                        const string&                pinName = input._pin._name;
+                        const MaterialGraphValueKind type    = input._pin._type;
                         listPinName.push_back( pinName );
-                        const MaterialGraphValueKind type = MaterialGraphNodeRegistry::parseValueType( readSettingText( *pInputKind, inner, "Type" ) );
-                        if ( static_cast<uint32>( type ) < 1 || static_cast<uint32>( type ) > 4 )
+                        if ( isVectorKind( type ) == false )
                         {
-                            report( scope, inner._name, "BadValue", "GraphInput type must be float, float2, float3 or float4" );
+                            report( scope, input._pNode->_name, "BadValue", "GraphInput type must be float, float2, float3 or float4" );
                             bAllRead = false;
                             continue;
                         }
-                        const Value value = resolveInput( graph, listResult, node, pinName, type, {}, scope );
-                        string      expression;
-                        if ( value._type == MaterialGraphValueKind::Invalid )
+                        string expression;
+                        if ( readInput( graph, listResult, node, pinName, type, {}, scope, expression ) == false )
                         {
-                            bAllRead = false;
-                            continue;
-                        }
-                        if ( coerce( value, type, expression ) == false )
-                        {
-                            string message{ "pin '" };
-                            message.append( pinName ).append( "' wants " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " but got " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( value._type ) );
-                            report( scope, node._name, "TypeMismatch", std::move( message ) );
                             bAllRead = false;
                             continue;
                         }
@@ -1126,10 +1134,8 @@ namespace sw
                 /** @brief 머티리얼 칸 하나를 더합니다. 같은 이름의 칸이 이미 있으면 문제를 남기고 false 입니다(층 칸은 노드 이름으로 정해져 겹치면 데이터의 잘못이다). */
                 [[nodiscard]] bool addLayerField( MaterialGraphField field, const MaterialGraphNodeDef& node, string_view scope )
                 {
-                    for ( const MaterialGraphField& existing : _listField )
+                    if ( VectorUtil::findBy<&MaterialGraphField::_name>( _listField, field._name ) != nullptr )
                     {
-                        if ( existing._name != field._name )
-                            continue;
                         string message{ "layer field '" };
                         message.append( field._name ).append( "' is already a field of the material" );
                         report( scope, node._name, "ParameterConflict", std::move( message ) );
@@ -1144,18 +1150,10 @@ namespace sw
                 {
                     if ( node.findLink( "Mask" ) != nullptr || node.findValue( "Mask" ) != nullptr )
                     {
-                        const Value value = resolveInput( graph, listResult, node, "Mask", MaterialGraphValueKind::Float, {}, scope );
-                        if ( value._type == MaterialGraphValueKind::Invalid )
-                            return {};
                         // 링크는 앞 노드의 형식 그대로 온다 — 벡터를 `const float` 에 넣으면 HLSL 이 조용히 첫 칸만 남긴다.
                         string expression;
-                        if ( coerce( value, MaterialGraphValueKind::Float, expression ) == false )
-                        {
-                            string message{ "pin 'Mask' wants float but got " };
-                            message.append( MaterialGraphNodeRegistry::getHLSLTypeName( value._type ) );
-                            report( scope, node._name, "TypeMismatch", std::move( message ) );
+                        if ( readInput( graph, listResult, node, "Mask", MaterialGraphValueKind::Float, {}, scope, expression ) == false )
                             return {};
-                        }
                         return expression;
                     }
                     const string channel = readSettingText( kind, node, "MaskChannel" );
@@ -1204,20 +1202,17 @@ namespace sw
                     if ( loadSubgraph( node, scope, layer ) == false )
                         return;
 
-                    const MaterialGraphNodeKind* pInputKind = MaterialGraphNodeRegistry::find( "GraphInput" );
-                    vector<NamedValue>           listArgument;
-                    bool                         bAllRead = true;
-                    for ( const MaterialGraphNodeDef& inner : layer._listNode )
+                    vector<NamedValue> listArgument;
+                    bool               bAllRead = true;
+                    for ( const SubgraphPin& input : collectSubgraphPins( layer, MaterialGraphNodeRole::GraphInput ) )
                     {
-                        if ( inner._kind != pInputKind->getName() )
-                            continue;
-                        const string          pinName    = readSettingText( *pInputKind, inner, "Name" );
+                        const string&         pinName    = input._pin._name;
                         const LayerAttribute* pAttribute = findLayerAttribute( pinName );
-                        if ( pAttribute == nullptr || MaterialGraphNodeRegistry::parseValueType( readSettingText( *pInputKind, inner, "Type" ) ) != pAttribute->_type )
+                        if ( pAttribute == nullptr || input._pin._type != pAttribute->_type )
                         {
                             string message{ "layer input '" };
                             message.append( pinName ).append( "' must be a surface attribute below the layer with its type (BaseColor float3, Metallic float, Roughness float, Normal float3, Emissive float3)" );
-                            report( scope, inner._name, "BadLayerPin", std::move( message ) );
+                            report( scope, input._pNode->_name, "BadLayerPin", std::move( message ) );
                             bAllRead = false;
                             continue;
                         }
@@ -1434,17 +1429,17 @@ namespace sw
                     return _listIssue.size() == issueCount;
                 }
 
-                /** @brief 칸 선언입니다. 원소 크기가 16 의 배수여야 해 float4 를 앞에 두고 끝을 채운다(`ShaderBindingValidatorIssue::validateStructuredElementLayouts`). */
-                [[nodiscard]] string makeFieldLines() const
+                /** @brief 칸 @p listField 의 선언입니다. 원소 크기가 16 의 배수여야 해 float4 를 앞에 두고 끝을 채운다(`ShaderBindingValidatorIssue::validateStructuredElementLayouts`). */
+                [[nodiscard]] static string makeFieldLines( const vector<MaterialGraphField>& listField )
                 {
                     string text;
-                    for ( const MaterialGraphField& field : _listField )
+                    for ( const MaterialGraphField& field : listField )
                     {
                         if ( field._hlslType == "float4" )
                             text.append( "    float4 " ).append( field._name ).append( ";\n" );
                     }
                     uint32 scalarCount = 0;
-                    for ( const MaterialGraphField& field : _listField )
+                    for ( const MaterialGraphField& field : listField )
                     {
                         if ( field._hlslType == "float4" )
                             continue;
@@ -1495,12 +1490,10 @@ namespace sw
         if ( shadingModel._id == ShadingModelID::Hair )
             MaterialGraphCompilerInternal::appendHairProperties( outResult._listField );
 
-        MaterialGraphCompilerInternal::Session fieldLines;
-        fieldLines._listField = outResult._listField;
-        string& hlsl          = outResult._hlsl;
+        string& hlsl = outResult._hlsl;
         hlsl.append( "// clang-format off\n// Generated from " ).append( sourceName ).append( " by MaterialGraphCompiler - edit the graph, not this file.\n" );
         // 겹 모델은 lighting.hlsli 가 겹 BRDF(shading_model.hlsli)를 고르도록 그 앞에 엽을 적는다. 번호는 ShadingModelID 의 값이다(shading_model_ids.hlsli 와 같은 표).
-        if ( shadingModel._bLayered )
+        if ( shadingModel.isLayered() )
         {
             hlsl.append( "#define SW_SHADING_MODEL_LAYERED\n#define MATERIAL_LOBE_COAT\n" );
             for ( const string_view lobe : StringUtil::split( shadingModel._lobeDefines, " " ) )
@@ -1512,7 +1505,7 @@ namespace sw
             ids.appendFormat( "#define SW_MATERIAL_GRAPH_SHADING_MODEL %#\n#define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL %#\n", static_cast<uint32>( shadingModel._id ), static_cast<uint32>( shadingModel._coatID ) );
             hlsl.append( ids.view() );
         }
-        hlsl.append( "#include \"lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( fieldLines.makeFieldLines() ).append( "}\nSW_MATERIAL_END\n\n" );
+        hlsl.append( "#include \"lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( MaterialGraphCompilerInternal::Session::makeFieldLines( outResult._listField ) ).append( "}\nSW_MATERIAL_END\n\n" );
         // 겹 모델 · Unlit 의 발광은 뼈대의 발광 훅(기본 PBR 전용)이 아니라 조명 · 셰이딩 훅이 더한다(material_graph_main.hlsli).
         const bool bSkeletonEmissiveHook = shadingModel._id == ShadingModelID::DefaultLit || shadingModel._id == ShadingModelID::Hair;
         if ( session._bEmissive && bSkeletonEmissiveHook )
@@ -1641,18 +1634,14 @@ namespace sw
             MaterialGraphDef subgraph;
             if ( subgraph.loadFromAsset( node._subgraph.id() ) == false )
                 return false;
-            for ( const MaterialGraphNodeDef& inner : subgraph._listNode )
+            using Session = MaterialGraphCompilerInternal::Session;
+            for ( Session::SubgraphPin& input : Session::collectSubgraphPins( subgraph, MaterialGraphNodeRole::GraphInput ) )
             {
-                const MaterialGraphNodeKind* pInnerKind = MaterialGraphNodeRegistry::find( inner._kind );
-                if ( pInnerKind == nullptr )
-                    continue;
-                if ( pInnerKind->getRole() == MaterialGraphNodeRole::GraphInput )
-                {
-                    const string typeName = MaterialGraphCompilerInternal::Session::readSettingText( *pInnerKind, inner, "Type" );
-                    outListInput.push_back( MaterialGraphPinInfo{ MaterialGraphCompilerInternal::Session::readSettingText( *pInnerKind, inner, "Name" ), MaterialGraphNodeRegistry::parseValueType( typeName ) } );
-                }
-                if ( pInnerKind->getRole() == MaterialGraphNodeRole::GraphOutput )
-                    outListOutput.push_back( MaterialGraphPinInfo{ MaterialGraphCompilerInternal::Session::readSettingText( *pInnerKind, inner, "Name" ), MaterialGraphValueKind::Any } );
+                outListInput.push_back( std::move( input._pin ) );
+            }
+            for ( Session::SubgraphPin& output : Session::collectSubgraphPins( subgraph, MaterialGraphNodeRole::GraphOutput ) )
+            {
+                outListOutput.push_back( std::move( output._pin ) );
             }
             return true;
         }

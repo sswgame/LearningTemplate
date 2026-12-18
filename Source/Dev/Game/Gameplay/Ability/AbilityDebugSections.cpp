@@ -14,6 +14,8 @@
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/Console/GameplayDebugTarget.h"
 
+#include "Engine/Scene/SceneSubsystem.h"
+
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -28,21 +30,18 @@ namespace sw
 
             static void writeAbility( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const      pManager = GameplayDebugTarget::findActiveObjectManager();
-                const AbilitySystemComponent* const pAbility = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<AbilitySystemComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
+                const AbilitySystemComponent* const pAbility = GameplayDebugTarget::findInActiveScene<AbilitySystemComponent>( writer.getSceneIterationKey() );
+                GameplayDebugTarget::addTargetLine( writer, pAbility, "none (no ability component in the active scene)" );
                 if ( pAbility == nullptr )
-                {
-                    writer.addLine( "target", "none (no ability component in the active scene)" );
                     return;
-                }
-                writer.addLine( "target", pAbility->getOwner() != nullptr ? string( pAbility->getOwner()->getName().c_str() ) : string( "?" ) );
-                uint32 lineCount = 1;
+                writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines - 1 ); // 첫 줄(target)을 뺀 몫
+                uint32 effectLineCount = 0;
                 for ( const unique_ptr<ActiveGameplayEffect>& pEffect : pAbility->getActiveEffects() )
                 {
                     const bool bLiveEffect = pEffect != nullptr && pEffect->_bPendingRemove != SW_TRUE && pEffect->_spec._pDef != nullptr;
                     if ( bLiveEffect == false )
                         continue;
-                    if ( ++lineCount > GameplayDebugTarget::kMaxLines / 2 )
+                    if ( ++effectLineCount >= GameplayDebugTarget::kMaxLines / 2 ) // 이펙트는 반까지 — 아래 기록 줄이 남게
                         break;
                     StringBuilder<constant::buffer::kMax256> value;
                     if ( pEffect->_duration > Duration::zero() )
@@ -56,18 +55,13 @@ namespace sw
                     label.assignFormatTruncated( "effect %#", pEffect->_spec._pDef->_id.c_str() );
                     writer.addLine( label.view(), value.view() );
                 }
-                StringBuilder<constant::buffer::kMax512> tags;
-                for ( const TagID& tag : pAbility->getOwnedTagCounts().getTags().getTags() )
-                {
-                    const utf8* pName = tag.getString();
-                    if ( tags.size() > 0 )
-                        tags.append( ", " );
-                    tags.append( pName != nullptr ? pName : "?" );
-                }
-                writer.addLine( "tags", tags.size() == 0 ? string_view( "-" ) : tags.view() );
+                string tags;
+                StringUtil::appendJoined( tags, pAbility->getOwnedTagCounts().getTags().getTags(), ", ", []( const TagID& tag )
+                { return tag.getString() != nullptr ? tag.getString() : "?"; } );
+                writer.addLine( "tags", tags.empty() ? string_view( "-" ) : string_view( tags ) );
                 vector<AbilityEffectLogEntry> listLog;
                 pAbility->collectEffectLog( listLog );
-                for ( auto it = listLog.rbegin(); it != listLog.rend() && ++lineCount <= GameplayDebugTarget::kMaxLines; ++it )
+                for ( auto it = listLog.rbegin(); it != listLog.rend(); ++it )
                 {
                     fixed_string<constant::buffer::kMax32> label;
                     label.assignFormat( "t %#", it->_time );

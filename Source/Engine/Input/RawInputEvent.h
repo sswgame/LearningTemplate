@@ -275,6 +275,11 @@ namespace sw
             return event;
         }
 
+        /// 패드 축 번호입니다(`GamepadDevice::setAxis`): 왼쪽 스틱 x · y 0 · 1, 오른쪽 스틱 x · y 2 · 3, 트리거 4 · 5. 스틱 y 는 x 의 다음 번호다.
+        static constexpr uint16 kLeftStickAxisX  = 0;
+        static constexpr uint16 kRightStickAxisX = 2;
+        static constexpr uint16 kStickAxisCount  = 4;
+
         static RawInputEvent makeGamepadAxis( uint16 axisIndex, float32 value, uint8 padIndex = 0 )
         {
             RawInputEvent event{};

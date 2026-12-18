@@ -1,7 +1,7 @@
 /**
  * @file AutomationStageSnapshot.h
  * @brief 자동화 단계가 시작하는 순간의 프로세스 상태 지문입니다 — 앞 단계가 무엇을 남겼는지 이름으로 냅니다.
- * @details 예전에는 남은 상태가 다음 단계의 골든이 우연히 갈릴 때만 보였다(자막 · 알림 · 멈춘 시간). 새는 순간, 새는 것의 이름으로 진다(`AutomationFailureKind::StageStateLeak`).
+ * @details 남은 상태(자막 · 알림 · 멈춘 시간)는 새는 순간, 새는 것의 이름으로 진다(`AutomationFailureKind::StageStateLeak`) — 다음 단계의 골든이 우연히 갈리기를 기다리지 않는다.
  *          게임 인스턴스와 씬이 내려가고 새 인스턴스가 서기 전에 찍는다 — 새 게임이 정당하게 만든 것과 섞이지 않는다. 언리얼 Gauntlet 이 테스트마다 새 프로세스를 띄우는 자리다.
  */
 #pragma once

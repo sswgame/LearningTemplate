@@ -43,6 +43,57 @@ namespace sw
      * @details 정적 등록 줄의 함수 포인터는 상태가 없어 항목 하나에 함수 하나를 따로 적는다. 반사 함수마다 C++ 함수를 지을 수 없으므로 항목이 문맥을 들고 함수 하나가 받는다.
      */
     using AutomationBoundWatchFunction = bool ( * )( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue );
+
+    /**
+     * @brief 값 그 자체가 활동 수인 벽시계 감시 값(남은 일 수 · 캐시 바이트 · 그린 프레임 수)의 활동 수 함수입니다. 값을 못 내면 0 입니다.
+     * @details 활동 수를 따로 셈하는 함수를 두면 감시 값과 같은 읽기를 두 번 적는다 — 등록 줄이 `&readValueAsActivity<&감시 값 함수>` 를 넘긴다.
+     */
+    template <bool ( *kRead )( const GameObjectManager*, float64& )>
+    [[nodiscard]] uint64 readValueAsActivity( const GameObjectManager* pManager )
+    {
+        float64 value = 0.0;
+        return kRead( pManager, value ) ? static_cast<uint64>( value ) : 0u;
+    }
+
+    /** @brief 감시 값 getter 의 주인 형식입니다(`tryGetSceneSubsystemValue` 가 그 서브시스템을 찾는다). */
+    template <typename TGetter>
+    struct AutomationGetterOwner;
+    template <typename TOwner, typename TValue>
+    struct AutomationGetterOwner<TValue ( TOwner::* )() const>
+    {
+        using Type = TOwner;
+    };
+    template <typename TOwner, typename TValue>
+    struct AutomationGetterOwner<TValue ( TOwner::* )() const noexcept>
+    {
+        using Type = TOwner;
+    };
+
+    /** @brief getter 값 하나를 감시 값의 수로 바꿉니다. bool 은 1 · 0, 셈 형식(`get()` 을 가진 것)은 그 값입니다. */
+    template <typename TValue>
+    [[nodiscard]] float64 toWatchNumber( const TValue& value )
+    {
+        if constexpr ( std::is_same_v<TValue, bool> )
+            return value ? 1.0 : 0.0;
+        else if constexpr ( std::is_arithmetic_v<TValue> )
+            return static_cast<float64>( value );
+        else
+            return static_cast<float64>( value.get() );
+    }
+
+    /**
+     * @brief 씬 서브시스템 getter 하나를 읽는 감시 값 함수입니다. 등록 줄이 `&tryGetSceneSubsystemValue<&AnimationSubsystem::getActiveMeshCount>` 를 넘긴다. 씬이 없으면 값이 없다.
+     * @details @p TManager 는 넘기지 않는다. 이 헤더는 매니저를 앞 선언만 하므로, 본문이 그 정의를 include 한 .cpp 에서 풀리게 매니저 형식을 템플릿 인자로 미룬다.
+     */
+    template <auto kGetter, typename TManager = GameObjectManager>
+    [[nodiscard]] bool tryGetSceneSubsystemValue( const TManager* pManager, float64& outValue )
+    {
+        using TSubsystem = typename AutomationGetterOwner<decltype( kGetter )>::Type;
+        if ( pManager == nullptr )
+            return false;
+        outValue = toWatchNumber( ( pManager->template getSubsystem<TSubsystem>().*kGetter )() );
+        return true;
+    }
 } // namespace sw
 
 namespace sw
@@ -69,7 +120,7 @@ namespace sw
         AutomationSceneWatchFunction _pSceneFunction{}; ///< 씬을 도는 감시 값(인자 없음, 수) — 레지스트리가 순회 열쇠를 넘긴다
         /// 벽시계 감시 값의 활동 수(`_bWallClock` 만). nullptr 은 진척을 낼 수 없는 바깥 일이다 — 그 대기는 시한만 본다(등록 자리에 까닭을 적는다)
         AutomationWatchActivityFunction _pActivityFunction{ nullptr };
-        /// 측정값(시간 · 메모리)이라 실행마다 · 백엔드마다 다르다. `<Record>` 줄에 `kMeasuredRecordTag` 가 붙고 백엔드 비교(`findRecordMismatches`)에서 빠진다.
+        /// 측정값(시간 · 메모리)이라 실행마다 · 백엔드마다 다르다. `<Record>` 의 `measured` 칸이 참이고 백엔드 비교(`findRecordMismatches`)는 이름만 본다.
         bool _bMeasured{ false };
         /// 값이 무엇을 따라 바뀌는가 — 등록 매크로가 꼭 받는 인자라 기본값이 없다(`AutomationReadSource`)
         AutomationReadSource         _source;
@@ -79,8 +130,6 @@ namespace sw
         bool _bRenderStableOrder{ false };
 
         static constexpr const utf8* kEntryKind = "Automation watch";
-        /** @brief 측정 감시 값의 기록 줄에서 이름 뒤, ` = ` 앞에 붙는 표지입니다(`frame 300 Save.CaptureMs [measured] = 1.2`). */
-        static constexpr const utf8* kMeasuredRecordTag = " [measured]";
 
         /** @brief 씬 감시 값 항목입니다(`SW_AUTOMATION_WATCH`). 등록 매크로마다 위치 인자 열두 개를 적지 않게 종류마다 생성 함수를 둔다. */
         static constexpr AutomationWatchRegistration makeWatch( const utf8* pName, const utf8* pTooltip, AutomationWatchFunction pFunction, AutomationReadSource source )

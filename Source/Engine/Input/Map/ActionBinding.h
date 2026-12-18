@@ -313,6 +313,15 @@ namespace sw
             return bSame && _bScaleByDelta == other._bScaleByDelta && _bNegate == other._bNegate && _triggerTime == other._triggerTime && _tapCount == other._tapCount;
         }
 
+        /** @brief 누를 수 있는 슬롯 하나(키 · 마우스 단추 · 패드 단추)인 바인딩입니다. */
+        bool isButton() const { return _kind == BindingKind::SingleSlot; }
+        /** @brief 축 값을 낼 수 있는 바인딩(합성 축 · 스틱 · 마우스 이동)입니다. */
+        bool isAxis() const
+        {
+            const bool bComposite = _kind == BindingKind::Axis1DComposite || _kind == BindingKind::Vector2DComposite;
+            return bComposite || _kind == BindingKind::GamepadStick2D || _kind == BindingKind::MouseDelta2D;
+        }
+
         /**
          * @brief 이 바인딩이 읽는 장치 종류입니다 — 스틱은 패드, 마우스 이동 · 휠 · 가상 조이스틱은 마우스, 나머지는 첫 슬롯의 장치입니다.
          * @details 자동화의 `ActionAxis device=…` 재생과 시나리오 녹화가 이 규칙 하나로 바인딩을 고른다(두 곳이 같은 switch 를 따로 들었다).

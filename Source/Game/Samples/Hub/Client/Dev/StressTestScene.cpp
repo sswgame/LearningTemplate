@@ -82,6 +82,25 @@ namespace sw
             static constexpr uint32  kHashHalfMask        = 0xFFFFu;     ///< 해시 아래 절반
             static constexpr float32 kHashHalfMax         = 65535.0f;    ///< 해시 절반의 최댓값(0..1 로 나눈다)
 
+            /** @brief 맞춤이 옮기는 카메라들입니다. 캡처 카메라(`spawnBenchViews`)는 자기 자리와 출력이 있어 뺀다(카메라를 옮기는 곳은 맞춤 한 곳이다). */
+            static vector<CameraComponent*> collectFramedCameras( GameObjectManager& objects )
+            {
+                vector<CameraComponent*> listCamera;
+                for ( CameraComponent* pCamera : objects.getCameraRegistry().getAll() )
+                {
+                    if ( pCamera != nullptr && pCamera->getRole() != CameraRole::Capture )
+                        listCamera.push_back( pCamera );
+                }
+                return listCamera;
+            }
+
+            /** @brief 시야각 @p fovY 의 카메라가 반지름 @p radius 를 화면 높이에 담는 거리입니다. 시야각이 0 에 가까우면 @p fallbackDistance 입니다. */
+            static float32 computeFitDistance( float32 fovY, float32 radius, float32 fallbackDistance )
+            {
+                const float32 tanHalf = MathUtil::tan( fovY * 0.5f );
+                return tanHalf > MathUtil::kEpsilon ? radius / tanHalf : fallbackDistance;
+            }
+
             /**
              * @brief 망토 메시를 망토 스켈레톤(`knight_cape.skeleton.xml` — 루트 + 아래로 사슬)에 높이로 나눠 묶은 스킨드 사본을 만듭니다.
              * @details 원본 망토(KayKit)는 스킨이 없는 단단한 부품이다 — 스프링 본을 보이려고 데모가 뼈 데이터를 두고 가중치를 높이로 나눈다
@@ -327,6 +346,14 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestMeshShapes, 1, "벤치가 섞어 쓸 도형 수 (1=큐브만 · 최대 5: 큐브·구·실린더·캡슐·원뿔)", 1, static_cast<int32>( SW_COUNT_OF( kArrBenchShape ) ) );
 
     /**
+     * @brief `-gv_stressTestScanProps=1`: 메시 벤치가 원시 도형 대신 스캔 소품(설정 `_listScanProp` — Poly Haven, 수천 ~ 6 만 삼각형 · 2k PBR 텍스처)을 그립니다.
+     * @details 원시 도형은 삼각형이 수십 개에 텍스처가 없어 실제 게임의 정점 · 텍스처 대역폭 · 노멀맵 셰이딩 부하를 재지 못한다. 종류 수 = 소품 수이고
+     *          (`-gv_stressTestMeshVariants` · `-gv_stressTestMeshShapes` 는 무시), 종류마다 자기 머티리얼이라 배치도 소품 수다.
+     * @note 기본값 0 은 원시 도형 측정 · 스크린샷을 그대로 둔다. GPU 모프는 원시 도형에만 건다.
+     */
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestScanProps, 0, "메시 벤치가 원시 도형 대신 스캔 소품을 그립니다 (0=원시 도형)" );
+
+    /**
      * @brief `-gv_stressTestMeshMorph=1`: 벤치 도형의 정점을 GPU 가 매 프레임 변형합니다.
      * @details 컴퓨트(mesh_morph.hlsl)가 레스트 포즈를 읽어 결과 버퍼에 쓰고, 정점 셰이더가 그 결과를
      *          `SV_VertexID` 로 읽습니다. CPU 는 정점을 한 번도 다시 업로드하지 않습니다. `Mesh::setVertices` 로
@@ -335,14 +362,6 @@ namespace sw
      * @note 기본값이 0 인 이유는 픽셀 비교 검증을 흔들지 않기 위해서입니다. 켠 상태의 검증은
      *       `-gv_screenshotFrame` 으로 서로 다른 시각을 찍어 이미지가 실제로 달라지는지로 확인합니다.
      */
-    /**
-     * @brief `-gv_stressTestScanProps=1`: 메시 벤치가 원시 도형 대신 스캔 소품(설정 `_listScanProp` — Poly Haven, 수천 ~ 6 만 삼각형 · 2k PBR 텍스처)을 그립니다.
-     * @details 원시 도형은 삼각형이 수십 개에 텍스처가 없어 실제 게임의 정점 · 텍스처 대역폭 · 노멀맵 셰이딩 부하를 재지 못한다. 종류 수 = 소품 수이고
-     *          (`-gv_stressTestMeshVariants` · `-gv_stressTestMeshShapes` 는 무시), 종류마다 자기 머티리얼이라 배치도 소품 수다.
-     * @note 기본값 0 은 원시 도형 측정 · 스크린샷을 그대로 둔다. GPU 모프는 원시 도형에만 건다.
-     */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestScanProps, 0, "메시 벤치가 원시 도형 대신 스캔 소품을 그립니다 (0=원시 도형)" );
-
     SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestMeshMorph, 0, "벤치 도형의 정점을 GPU 가 매 프레임 변형합니다 (0=사용 안 함)" );
 
     /**
@@ -534,6 +553,8 @@ namespace sw
         _instanceCubeCount = 0;
         _listBenchExtra.clear();
         _listRigBody.clear();
+        _listRagdoll.clear(); // 리로드 길은 같은 객체에 다시 spawn 한다 — 남기면 죽은 핸들이 쌓여 총수 · 위상이 밀린다
+        _ragdollFrame  = 0;
         _rigLookTarget = {};
         _listChurnInstance.clear();
         // 정리한 뒤에는 맞출 장면이 없습니다. 격자 모드로 되돌리고 입력도 지금 값으로 맞춰 두어 update 가 헛맞춤을 하지 않게 합니다.
@@ -865,7 +886,7 @@ namespace sw
             if ( gv_stressTestCharacterStagger != 0 )
             {
                 // 결정적 해시를 씁니다. 실행마다 같은 이미지여야 비교할 수 있습니다.
-                const uint32 hash = ( index + 1u ) * 2654435761u;
+                const uint32 hash = ( index + 1u ) * StressTestSceneInternal::kIndexHashMultiplier;
                 pAnimator->setInitialTime( unorm16::fromRaw( static_cast<uint16>( hash >> 16 ) ).toFloat() * _settings._characterStagger.toSecondsFloat32() );
             }
             _listBenchExtra.push_back( pMesh->getHandle() );
@@ -1101,10 +1122,8 @@ namespace sw
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
         const float32 distance = computeFaceCameraDistance( static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestFaces ), 1 ) ) );
-        for ( CameraComponent* pCamera : pScene->getObjectManager()->getCameraRegistry().getAll() )
+        for ( CameraComponent* pCamera : StressTestSceneInternal::collectFramedCameras( *pScene->getObjectManager() ) )
         {
-            if ( isFramedCamera( pCamera ) == false )
-                continue;
             pCamera->setLocalPosition( float3{ 0.0f, _settings._faceHeight, -distance } );
             pCamera->lookAt( float3{ 0.0f, _settings._faceHeight, 0.0f } );
         }
@@ -1125,12 +1144,9 @@ namespace sw
         const uint32  characterCount = static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestCharacters ), 1 ) );
         const uint32  columns        = ( gv_stressTestCharacterColumns > 0 ) ? static_cast<uint32>( gv_stressTestCharacterColumns ) : characterCount;
         const float32 depth          = static_cast<float32>( ( characterCount + columns - 1 ) / columns - 1 ) * _settings._characterSpacing;
-        for ( CameraComponent* pCamera : pScene->getObjectManager()->getCameraRegistry().getAll() )
+        for ( CameraComponent* pCamera : StressTestSceneInternal::collectFramedCameras( *pScene->getObjectManager() ) )
         {
-            if ( isFramedCamera( pCamera ) == false )
-                continue;
-            const float32 tanHalf  = MathUtil::tan( pCamera->getFieldOfViewY() * 0.5f );
-            const float32 distance = ( tanHalf > MathUtil::kEpsilon ) ? ( halfExtent * _settings._characterFrameMargin / tanHalf ) : ( halfExtent * 3.0f );
+            const float32 distance = StressTestSceneInternal::computeFitDistance( pCamera->getFieldOfViewY(), halfExtent * _settings._characterFrameMargin, halfExtent * 3.0f );
             if ( depth <= 0.0f )
             {
                 pCamera->setLocalPosition( float3{ 0.0f, _settings._characterEyeHeight, -distance } );
@@ -1259,7 +1275,7 @@ namespace sw
     SRGBColor StressTestScene::makeBenchColor( uint32 index )
     {
         // 결정적 해시를 씁니다. 실행마다 같은 이미지가 나와야 스크린샷 비교가 의미를 갖습니다.
-        uint32 hash = index * 2654435761u;
+        uint32 hash = index * StressTestSceneInternal::kIndexHashMultiplier;
         hash ^= hash >> 15;
         const float32 r = unorm8::fromRaw( static_cast<uint8>( ( hash >> 0 ) & 0xFFu ) ).toFloat();
         const float32 g = unorm8::fromRaw( static_cast<uint8>( ( hash >> 8 ) & 0xFFu ) ).toFloat();
@@ -1293,13 +1309,18 @@ namespace sw
         if ( pObjects == nullptr )
             return;
 
-        GameObject* pLightObject = pObjects->createGameObject( hashed_string( "StressTestKeyLight" ) );
-        if ( pLightObject == nullptr )
-            return;
-        DirectionalLightComponent* pLight = pLightObject->addComponent<DirectionalLightComponent>();
+        // 벤치 스위치를 겹치면 여러 번 불린다. 주광은 하나만 두고 그림자 범위만 새로 맞춘다(despawn 은 핸들 하나만 지운다).
+        DirectionalLightComponent* pLight = pObjects->resolveComponent( _keyLight );
         if ( pLight == nullptr )
-            return;
-        _keyLight = TComponentHandle<DirectionalLightComponent>{ pLight };
+        {
+            GameObject* pLightObject = pObjects->createGameObject( hashed_string( "StressTestKeyLight" ) );
+            if ( pLightObject == nullptr )
+                return;
+            pLight = pLightObject->addComponent<DirectionalLightComponent>();
+            if ( pLight == nullptr )
+                return;
+            _keyLight = TComponentHandle<DirectionalLightComponent>{ pLight };
+        }
 
         // 그림자 볼륨은 씬을 덮어야 한다. 엔진 기본값은 2 유닛이라 142 유닛 격자에서는
         // 그림자가 원점 근처 몇 개에만 걸린다.
@@ -1329,7 +1350,7 @@ namespace sw
         for ( int32 lightIndex = 0; lightIndex < lightCount; ++lightIndex )
         {
             // 결정적 해시를 씁니다. 실행마다 같은 위치에 놓여야 스크린샷 비교가 성립합니다.
-            uint32 hash = static_cast<uint32>( lightIndex ) * 2654435761u;
+            uint32 hash = static_cast<uint32>( lightIndex ) * StressTestSceneInternal::kIndexHashMultiplier;
             hash ^= hash >> 15;
             hash *= 2246822519u;
             hash ^= hash >> 13;
@@ -1451,10 +1472,8 @@ namespace sw
 
         // 씬의 모든 카메라를 맞춘다. 에디터 씬 뷰는 게임 카메라가 아니라 에디터 카메라로
         // 그리므로(App::getSceneViewCamera), 게임 카메라만 옮기면 씬 뷰에서는 아무것도 안 보인다.
-        for ( CameraComponent* pCam : pObjects->getCameraRegistry().getAll() )
+        for ( CameraComponent* pCam : StressTestSceneInternal::collectFramedCameras( *pObjects ) )
         {
-            if ( isFramedCamera( pCam ) == false )
-                continue;
             frameOneCamera( pCam, side, spacing );
         }
     }
@@ -1468,9 +1487,7 @@ namespace sw
         // 큐브 5000개(71x71 = 140 유닛)를 놓으면 화면에 몇 개밖에 걸리지 않습니다. 그러면 드로우는 실행되지만
         // 눈으로 확인할 수가 없습니다.
         const float32 halfExtent = computeHalfExtentOf( side, spacing );
-        const float32 fovY       = pCamera->getFieldOfViewY();
-        const float32 tanHalf    = MathUtil::tan( fovY * 0.5f );
-        const float32 distance   = ( tanHalf > MathUtil::kEpsilon ) ? ( halfExtent / tanHalf ) : ( halfExtent * 2.0f );
+        const float32 distance   = StressTestSceneInternal::computeFitDistance( pCamera->getFieldOfViewY(), halfExtent, halfExtent * 2.0f );
 
         // 격자는 카메라 축(Z)으로도 ±halfExtent 만큼 펼쳐져 있습니다. 중심까지의 거리만 쓰면 가까운 쪽이
         // 화면을 넘치고, 깊이까지 다 빼면 격자가 점처럼 작아집니다. 그래서 깊이의 절반만 더합니다.
@@ -1491,12 +1508,6 @@ namespace sw
         if ( pScene == nullptr )
             return;
         applyFraming( pScene, _framingMode );
-    }
-
-    bool StressTestScene::isFramedCamera( const CameraComponent* pCamera )
-    {
-        // 캡처 카메라(`spawnBenchViews`)는 자기 자리와 출력이 있어 맞춤이 옮기지 않습니다. 카메라를 옮기는 곳은 맞춤 한 곳입니다.
-        return pCamera != nullptr && pCamera->getRole() != CameraRole::Capture;
     }
 
     uint32 StressTestScene::getCameraSerial( const Scene* pScene )
@@ -1608,7 +1619,7 @@ namespace sw
         updateMaterialChurn( pObjects );
         updateSpawnChurn( pObjects, pScene );
         updateAppearanceChurn( pObjects );
-        updateRigCharacters( deltaTime );
+        updateRigCharacters( pObjects );
         updateRagdollChurn( pObjects );
 
         // 멈춰 둔 격자는 프레임마다 같은 이미지가 나옵니다. 픽셀 비교 검증의 전제입니다.
@@ -2009,10 +2020,8 @@ namespace sw
             return;
         const uint32  count    = static_cast<uint32>( _listRigBody.size() );
         const float32 halfSpan = 0.5f * static_cast<float32>( count ) * _settings._rigSpacing;
-        for ( CameraComponent* pCamera : pScene->getObjectManager()->getCameraRegistry().getAll() )
+        for ( CameraComponent* pCamera : StressTestSceneInternal::collectFramedCameras( *pScene->getObjectManager() ) )
         {
-            if ( isFramedCamera( pCamera ) == false )
-                continue;
             if ( count <= 1 )
             {
                 // 한 명 — 상반신 · 다리가 함께 들어오게 비스듬히 가까이(손잡이 · 시선 · 망토 · 발이 한 화면).
@@ -2021,21 +2030,15 @@ namespace sw
                 pCamera->lookAt( _settings._rigViewFocus );
                 continue;
             }
-            const float32 tanHalf  = MathUtil::tan( pCamera->getFieldOfViewY() * 0.5f );
-            const float32 distance = ( tanHalf > MathUtil::kEpsilon ) ? ( halfSpan * _settings._characterFrameMargin / tanHalf ) : ( halfSpan * 3.0f );
+            const float32 distance = StressTestSceneInternal::computeFitDistance( pCamera->getFieldOfViewY(), halfSpan * _settings._characterFrameMargin, halfSpan * 3.0f );
             pCamera->setLocalPosition( float3{ 0.0f, _settings._characterEyeHeight, -distance } );
             pCamera->lookAt( float3{ 0.0f, _settings._characterLookHeight, 0.0f } );
         }
     }
 
-    void StressTestScene::updateRigCharacters( GameSeconds deltaTime )
+    void StressTestScene::updateRigCharacters( GameObjectManager* pObjects )
     {
-        (void)deltaTime;
-        if ( _listRigBody.empty() )
-            return;
-        Scene* const       pScene   = game::findActiveScene();
-        GameObjectManager* pObjects = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
-        if ( pObjects == nullptr )
+        if ( _listRigBody.empty() || pObjects == nullptr )
             return;
 
         // 거리 LOD 기준점 = 첫 카메라(스프링 본의 lod_distance).
@@ -2088,14 +2091,7 @@ namespace sw
      * @details 프로파일 측정 창은 워밍업(60 프레임) 뒤에 시작하므로 그보다 뒤여야 표에 잡힌다.
      */
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestWatchFrame, 180, "한 번 일어나는 벤치 감시 값(한글 글 · 씬 로드)을 거는 프레임(측정 창 워밍업 60 뒤)", 1, MathUtil::kMaxInt32 );
-} // namespace sw
 
-namespace sw
-{
-} // namespace sw
-
-namespace sw
-{
     bool StressTestScene::attachNameplate( GameObject& object, uint32 index ) const
     {
         if ( gv_stressTestUiNameplates <= 0 || index >= static_cast<uint32>( gv_stressTestUiNameplates ) )

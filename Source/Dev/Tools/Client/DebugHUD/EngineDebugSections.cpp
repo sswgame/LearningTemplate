@@ -63,9 +63,6 @@ namespace sw
             /** @brief Scenario 섹션의 순서 값입니다 — 맨 위(지켜보는 사람이 가장 먼저 읽는 줄). */
             static constexpr int32 kScenarioSectionOrder = -100;
 
-            /** @brief 활성 씬의 오브젝트 매니저입니다(씬이 없으면 nullptr). */
-            static GameObjectManager* findActiveObjectManager() { return engine::getSubsystem<SceneSubsystem>().findActiveObjectManager(); }
-
             /**
              * @brief `objects` 섹션의 수입니다. 구조 세대(`GameObjectManager::getStructureGeneration`)가 같으면 다시 세지 않습니다.
              * @details 생성 · 파괴 · 컴포넌트 붙이기와 떼기가 세대를 올리므로 수가 바뀌는 경우를 놓치지 않는다. 세대는 매니저끼리 겹치지 않아 씬을 바꿔도 맞다.
@@ -134,7 +131,7 @@ namespace sw
                 static const uint32     s_quadSlot  = profiler.registerScope( ProfileKey::kCanvasQuads.c_str() );
                 writer.addLineFormat( "draw calls", "%#", profiler.getLastFrameCount( s_drawSlot ) );
                 writer.addLineFormat( "GPU batches", "%#", profiler.getLastFrameCount( s_batchSlot ) );
-                const GameObjectManager* pManager = findActiveObjectManager();
+                const GameObjectManager* pManager = engine::findActiveObjectManager();
                 writer.addLineFormat( "instances", "%#", pManager != nullptr ? pManager->getPrimitiveRegistry().getLiveSlotCount() : 0u );
                 writer.addLineFormat( "UI quads", "%#", profiler.getLastFrameCount( s_quadSlot ) );
                 // 렌더링 런타임 디버그 줄(언리얼 `stat rhi` · Godot Monitors 의 프리미티브 · VRAM): 삼각형은 주 시점 씬 드로우의 상한(GPU 컬링 전), 전이는 그래프가 낸 수.
@@ -175,7 +172,7 @@ namespace sw
 
             static void writeObjects( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* pManager = findActiveObjectManager();
+                const GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );
@@ -202,7 +199,7 @@ namespace sw
 
             static void writePhysics( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* pManager = findActiveObjectManager();
+                const GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );
@@ -256,7 +253,7 @@ namespace sw
 
             static void writeCamera( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* pManager = findActiveObjectManager();
+                const GameObjectManager* pManager = engine::findActiveObjectManager();
                 const CameraComponent*   pCamera  = pManager != nullptr ? pManager->getCameraRegistry().selectCamera( CameraRole::Game ) : nullptr;
                 if ( pCamera == nullptr )
                 {
@@ -293,7 +290,7 @@ namespace sw
                     writer.addLine( "scenario", status._scenarioName );
                 writer.addLineFormat( "step", "%# %#", status._stepNumber, status._stepKind.empty() ? "-" : status._stepKind.c_str() );
                 const bool bRunning = status._result == AutomationResult::Running;
-                const bool bGood    = status._result == AutomationResult::Passed || status._result == AutomationResult::Skipped;
+                const bool bGood    = isPassedOrSkipped( status._result );
                 // 진행 중의 실패는 이미 적혀 끝에서 Failed 가 된다 — 진행 중이어도 경고색이다.
                 const bool bWarn = ( bRunning == false && bGood == false ) || status._failureCount > 0;
                 writer.addLine( "state", bRunning ? "running" : getEnumName( status._result ), bWarn ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
@@ -314,7 +311,7 @@ namespace sw
                 writer.addLineFormat( "frame", "%#", status._frame );
                 if ( status._previousStageName.empty() == false )
                 {
-                    const bool                               bPreviousGood = status._previousStageResult == AutomationResult::Passed || status._previousStageResult == AutomationResult::Skipped;
+                    const bool                               bPreviousGood = isPassedOrSkipped( status._previousStageResult );
                     StringBuilder<constant::buffer::kMax256> previousBuilder;
                     previousBuilder.appendFormat( "%# %#", status._previousStageName.c_str(), getEnumName( status._previousStageResult ) );
                     if ( bPreviousGood == false && status._previousStageResultLine.empty() == false )

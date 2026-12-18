@@ -2,7 +2,7 @@
  * @file IDevToolsClientPart.h
  * @brief 개발 도구의 클라이언트 전용 부분(디버그 HUD · 셰이더 라이브 리로드 · 콘솔 오버레이)을 개발 도구 호스트에 붙이는 자리입니다.
  * @details 구현은 `Dev/Tools/Client/` 소스가 정적 등록으로 하나 건다. 전용 서버는 그 소스를 짓지 않아(`SW_CLIENT_ONLY_SOURCE_PATTERNS`) 창구가 없고,
- *          호스트 · 콘솔은 그 부분 없이 선다(설정 리로드 · 콘솔의 입력 · 시작 명령은 서버에도 선다). 예전에는 `#if SW_WITH_CLIENT_CODE` 구역이었다.
+ *          호스트 · 콘솔은 그 부분 없이 선다(설정 리로드 · 콘솔의 입력 · 시작 명령은 서버에도 선다).
  *          DevTools 는 리로드하지 않는 공유 라이브러리라 등록은 이미지 수명 동안 하나다.
  */
 #pragma once

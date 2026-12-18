@@ -12,6 +12,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationScenario.h"
+
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -99,6 +101,12 @@ namespace sw
             if ( bInGroup && bPlainRead )
                 outListWatch.push_back( pRegistration );
         }
+    }
+
+    const AutomationWatchRegistration* AutomationWatchRegistry::findForStep( const AutomationStep& step )
+    {
+        const string* pWatch = step.findAttribute( "watch" );
+        return pWatch != nullptr ? find( *pWatch ) : nullptr;
     }
 
     bool AutomationWatchRegistry::read( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue )

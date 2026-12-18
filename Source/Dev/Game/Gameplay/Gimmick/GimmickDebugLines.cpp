@@ -32,12 +32,10 @@ namespace sw
             if ( outText.size() == startSize )
                 outText.append( '-' );
         };
-        uint32 lineCount = 0;
         writer.addLineFormat( "step", "%#", circuit.getStepIndex() );
+        writer.setRemainingLineLimit( maxLines ); // 머리 줄(step)은 상한에 들지 않는다
         for ( int32 node = 0; node < circuit.getNodeCount(); ++node )
         {
-            if ( ++lineCount > maxLines )
-                break;
             const GimmickNodeKind&                   kind = circuit.getKind( node );
             StringBuilder<constant::buffer::kMax256> value;
             value.append( "out " );
@@ -54,7 +52,7 @@ namespace sw
         }
         vector<GimmickOutputTransition> listTransition;
         circuit.collectRecentTransitions( listTransition );
-        for ( auto it = listTransition.rbegin(); it != listTransition.rend() && ++lineCount <= maxLines; ++it )
+        for ( auto it = listTransition.rbegin(); it != listTransition.rend(); ++it )
         {
             const GimmickNodeKind&                 kind = circuit.getKind( it->_node );
             fixed_string<constant::buffer::kMax32> label;

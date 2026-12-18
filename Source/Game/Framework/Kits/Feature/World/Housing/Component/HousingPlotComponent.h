@@ -89,12 +89,20 @@ namespace sw
 
         const HousingLayout& getLayout() const { return _layout; }
         const Wallet&        getWallet() const { return _wallet; }
-        int64                getFunds() const;
+        FUNCTION( Watch = "Housing.Funds", Tooltip = "Balance of the target housing plot's wallet" )
+        int64 getFunds() const;
+        FUNCTION( Watch = "Housing.PlacementCount", Tooltip = "Placements on the target housing plot" )
+        uint32 getPlacementCount() const { return static_cast<uint32>( _layout.getPlacements().size() ); }
         /** @brief 지금 서 있는 부품 뷰 수입니다(고스트 제외). 배치 수와 같아야 한다 — 다시 세우기의 중복 · 누락을 시나리오가 본다. */
-        uint32             getViewCount() const;
+        FUNCTION( Watch = "Housing.ViewCount", Tooltip = "Part objects standing for the target housing plot" )
+        uint32 getViewCount() const;
+        FUNCTION( Watch = "Housing.LastResult", Tooltip = "Result of the target housing plot's last preview or edit" )
         HousingPlaceResult getLastResult() const { return _lastResult; }
         /** @brief 고스트가 서 있고 놓을 수 있는 자리면 true 입니다. */
+        FUNCTION( Watch = "Housing.GhostPlaceable", Tooltip = "1 when the target housing plot's ghost stands where the part can go" )
         bool isGhostPlaceable() const { return _bGhostShown == SW_TRUE && _ghostCheck._result == HousingPlaceResult::Ok; }
+        FUNCTION( Watch = "Housing.LandBound", Tooltip = "1 when the target housing plot claimed its cells on the shared land" )
+        bool hasClaimedLand() const { return _layout.hasClaimedLand(); }
 
         const HousingPlotDesc& getSettings() const { return _settings; }
         /**

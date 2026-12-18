@@ -52,8 +52,8 @@ namespace sw
         /** @brief 이동 대입을 금지합니다. */
         ShaderRecompiler& operator=( ShaderRecompiler&& ) = delete;
 
-        /** @brief 라벨을 기억하고 초기화된 것으로 표시합니다. */
-        [[nodiscard]] bool initialize( string_view label = "Shaders" );
+        /** @brief 재컴파일을 받는 상태로 둡니다(`shutdown` 뒤 백엔드가 다시 서면 다시 부른다). */
+        void initialize();
 
         /** @brief 어떤 셰이더든 다시 컴파일되면 부르는 콜백을 겁니다(PSO 바인딩 레이아웃 무효화용). 칸 주인은 하나다(이미 걸려 있으면 단언) — 구독이 풀리면 빈다. */
         [[nodiscard]] Subscription registerOnAnyShaderRecompiled( ShaderRecompiledDelegate onAnyRecompiled ) { return _onAnyRecompiled.bind( std::move( onAnyRecompiled ) ); }
@@ -84,7 +84,6 @@ namespace sw
         vector<ShaderCompileDesc> _listPendingReload SW_GUARDED_BY( _mutex );
         vector<ShaderReloadFailure> _listLastFailure SW_GUARDED_BY( _mutex ); ///< `copyLastFailures` — 묶음 끝마다 통째로 바꾼다
         DelegateSlot<ShaderRecompiledDelegate>       _onAnyRecompiled;
-        string                                       _label;
         atomic<bool>                                 _bInitialized{ SW_FALSE }; ///< 시작 · 종료가 쓰고 update 가 잠금 없이 읽는다 — 원자값
         atomic<uint32>                               _completedPassCount{ 0 };  ///< 게임 스레드의 `update` 가 올리고 감시 값이 읽는다
     };

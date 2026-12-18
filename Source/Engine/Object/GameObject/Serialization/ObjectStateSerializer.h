@@ -367,6 +367,12 @@ namespace sw
         [[nodiscard]] static expected<string> save( const GameObject* pGameObject, SerializeFormat format, const ObjectSaveParams& params );
         /** @brief GameObject 상태를 바이너리로 @p outBuffer 뒤에 덧붙입니다(핫 리로드 · 스냅샷 · 세이브 · 쿠킹). */
         [[nodiscard]] static bool save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveParams& params );
+        /**
+         * @brief 저작 상태가 가리키는 다른 오브젝트의 런타임 id(0 제외)를 @p outListReferencedID 뒤에 더합니다(`ObjectSaveParams::_pOutListReferencedID`, 바이트는 버린다).
+         * @param pSavedIDMap 씬 저장과 같은 길로 쓰게 하는 저장 id 표(없으면 런타임 id 그대로). 쿠커가 셀 · 데이터 레이어를 넘는 참조를 찾는다
+         * @return 상태를 쓰지 못하면 false 입니다(그때 목록은 끝까지 모이지 않았다).
+         */
+        [[nodiscard]] static bool collectReferencedIDs( const GameObject* pGameObject, const ObjectSavedIDMap* pSavedIDMap, vector<uint64>& outListReferencedID );
 
         /**
          * @brief 에셋(씬 · 프리팹 파일)의 글 @p text(형식 @p format, XML · JSON)에서 GameObject 상태를 읽습니다(ObjectID 제외). 빠졌거나 빈 필수 칸(`PROPERTY( Required )`), 타입에 없는 속성 · 자식, 읽지 못한 값이 있으면 읽지 않습니다.

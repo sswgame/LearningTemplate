@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/Automation/Runner/TestRunOutputParser.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Log/ParsedLogLine.h"
 #include "Core/String/StringBuilder.h"
@@ -16,11 +17,7 @@ namespace sw
     {
         struct TestRunOutputParserInternal
         {
-            static constexpr string_view kRunPrefix     = "[ RUN      ] ";
-            static constexpr string_view kOkPrefix      = "[       OK ] ";
-            static constexpr string_view kFailedPrefix  = "[  FAILED  ] ";
-            static constexpr string_view kSkippedPrefix = "[  SKIPPED ] ";
-            static constexpr string_view kRepeatPrefix  = "Repeating all tests (iteration ";
+            static constexpr string_view kRepeatPrefix = "Repeating all tests (iteration ";
 
             /** @brief 케이스 이름 형태(`이름.이름` — 영문자 · 숫자 · 밑줄, 점 하나, 매개변수 케이스의 `/번호`)인지입니다. */
             static bool isCaseName( string_view text )
@@ -31,8 +28,7 @@ namespace sw
                     return false;
                 for ( const utf8 character : text )
                 {
-                    const bool bWordCharacter = ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) ||
-                                                ( '0' <= character && character <= '9' ) || character == '_' || character == '.' || character == '/';
+                    const bool bWordCharacter = CharUtil::isAlphaNumeric( character ) || CharUtil::isAnyOf( character, "_./" );
                     if ( bWordCharacter == false )
                         return false;
                 }
@@ -108,24 +104,24 @@ namespace sw
 
             TestRunCaseState state{ TestRunCaseState::Running };
             string_view      rest;
-            if ( StringUtil::startsWith( line, TestRunOutputParserInternal::kRunPrefix ) )
+            if ( StringUtil::startsWith( line, test::kCaseRunLinePrefix ) )
             {
-                rest = line.substr( TestRunOutputParserInternal::kRunPrefix.size() );
+                rest = line.substr( test::kCaseRunLinePrefix.size() );
             }
-            else if ( StringUtil::startsWith( line, TestRunOutputParserInternal::kOkPrefix ) )
+            else if ( StringUtil::startsWith( line, test::kCasePassedLinePrefix ) )
             {
                 state = TestRunCaseState::Passed;
-                rest  = line.substr( TestRunOutputParserInternal::kOkPrefix.size() );
+                rest  = line.substr( test::kCasePassedLinePrefix.size() );
             }
-            else if ( StringUtil::startsWith( line, TestRunOutputParserInternal::kFailedPrefix ) )
+            else if ( StringUtil::startsWith( line, test::kCaseFailedLinePrefix ) )
             {
                 state = TestRunCaseState::Failed;
-                rest  = line.substr( TestRunOutputParserInternal::kFailedPrefix.size() );
+                rest  = line.substr( test::kCaseFailedLinePrefix.size() );
             }
-            else if ( StringUtil::startsWith( line, TestRunOutputParserInternal::kSkippedPrefix ) )
+            else if ( StringUtil::startsWith( line, test::kCaseSkippedLinePrefix ) )
             {
                 state = TestRunCaseState::Skipped;
-                rest  = line.substr( TestRunOutputParserInternal::kSkippedPrefix.size() );
+                rest  = line.substr( test::kCaseSkippedLinePrefix.size() );
             }
             else
             {

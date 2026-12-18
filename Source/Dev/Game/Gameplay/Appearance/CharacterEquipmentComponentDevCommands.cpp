@@ -7,14 +7,12 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -35,19 +33,31 @@ namespace sw
             /** @brief 명령 입구(`ControlSystem::acceptCommand`)가 거절했을 때의 답입니다. 개발 명령도 화면과 같은 길로 가방을 바꾼다. */
             static constexpr const utf8* kReadOnlyReply = "a replay is playing - the bag is read-only";
 
-            /** @brief `equipment.give <object> <item>` — 가방에 새 아이템 인스턴스 하나를 넣는다. */
-            static DevCommandResult runGive( const vector<string>& listArgument )
+            /** @brief 장비 명령의 결과입니다. 오브젝트를 찾지 못했거나 명령 입구가 거절했으면(재생 중) 그 까닭이 실패다. */
+            using EquipmentResult = expected<InventoryCommandResult, DevCommandFailure>;
+
+            /** @brief 이름이 @p objectName 인 오브젝트의 장비에 @p command 를 넣습니다(인벤토리 화면과 같은 명령 길, `applyCommand`). */
+            static EquipmentResult applyToEquipment( const string& objectName, const InventoryCommand& command )
             {
-                const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
+                const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( objectName );
                 if ( equipment.has_value() == false )
-                    return DevCommandFailure::make( toString( equipment.error() ) );
-                InventoryCommand command{};
-                command._kind                                 = InventoryCommandKind::Give;
-                command._itemID                               = hashed_string( listArgument[1] );
-                command._count                                = 1;
+                    return DevCommandFailure::make( equipment.error() );
                 const optional<InventoryCommandResult> result = ( *equipment )->applyCommand( command );
                 if ( result.has_value() == false )
                     return DevCommandFailure::make( kReadOnlyReply );
+                return *result;
+            }
+
+            /** @brief `equipment.give <object> <item>` — 가방에 새 아이템 인스턴스 하나를 넣는다. */
+            static DevCommandResult runGive( const vector<string>& listArgument )
+            {
+                InventoryCommand command{};
+                command._kind                = InventoryCommandKind::Give;
+                command._itemID              = hashed_string( listArgument[1] );
+                command._count               = 1;
+                const EquipmentResult result = applyToEquipment( listArgument[0], command );
+                if ( result.has_value() == false )
+                    return unexpected( result.error() );
                 if ( *result != InventoryCommandResult::Ok )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -65,16 +75,13 @@ namespace sw
                 int32 bagSlot = 0;
                 if ( StringUtil::parseInt( listArgument[1], bagSlot ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
-                if ( equipment.has_value() == false )
-                    return DevCommandFailure::make( toString( equipment.error() ) );
                 InventoryCommand command{};
-                command._kind                                 = InventoryCommandKind::Equip;
-                command._fromSlot                             = bagSlot;
-                command._equipSlot                            = listArgument.size() == 3 ? hashed_string( listArgument[2] ) : hashed_string{};
-                const optional<InventoryCommandResult> result = ( *equipment )->applyCommand( command );
+                command._kind                = InventoryCommandKind::Equip;
+                command._fromSlot            = bagSlot;
+                command._equipSlot           = listArgument.size() == 3 ? hashed_string( listArgument[2] ) : hashed_string{};
+                const EquipmentResult result = applyToEquipment( listArgument[0], command );
                 if ( result.has_value() == false )
-                    return DevCommandFailure::make( kReadOnlyReply );
+                    return unexpected( result.error() );
                 if ( *result != InventoryCommandResult::Ok )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -89,15 +96,12 @@ namespace sw
             /** @brief `item.pickup <character> <worldItem>` — 월드 아이템의 조각을 캐릭터 가방에 모두 넣고 그 오브젝트를 없앤다. 다 들어가지 않으면 그대로 둔다(가방 가득). */
             static DevCommandResult runPickUp( const vector<string>& listArgument )
             {
-                const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
-                if ( equipment.has_value() == false )
-                    return DevCommandFailure::make( toString( equipment.error() ) );
                 InventoryCommand command{};
-                command._kind                                 = InventoryCommandKind::PickUp;
-                command._pickupName                           = hashed_string( listArgument[1] );
-                const optional<InventoryCommandResult> result = ( *equipment )->applyCommand( command );
+                command._kind                = InventoryCommandKind::PickUp;
+                command._pickupName          = hashed_string( listArgument[1] );
+                const EquipmentResult result = applyToEquipment( listArgument[0], command );
                 if ( result.has_value() == false )
-                    return DevCommandFailure::make( kReadOnlyReply );
+                    return unexpected( result.error() );
                 if ( *result == InventoryCommandResult::InvalidSlot )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -124,7 +128,7 @@ namespace sw
             {
                 const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
                 if ( equipment.has_value() == false )
-                    return DevCommandFailure::make( toString( equipment.error() ) );
+                    return DevCommandFailure::make( equipment.error() );
                 CharacterEquipmentComponent* const pEquipment = *equipment;
                 const hashed_string                slot       = hashed_string( listArgument[1] );
                 const InventorySlot*               pWorn      = pEquipment->getEquipment().findEquipped( slot );
@@ -158,12 +162,12 @@ namespace sw
                     bRead         = valueSize == 1 && pParam->findOption( value._option ) != nullptr;
                 }
                 InventoryCommand command{};
-                command._kind                                 = InventoryCommandKind::SetCustomization;
-                command._equipSlot                            = slot;
-                command._value                                = value;
-                const optional<InventoryCommandResult> result = bRead ? pEquipment->applyCommand( command ) : optional<InventoryCommandResult>( InventoryCommandResult::Refused );
+                command._kind                = InventoryCommandKind::SetCustomization;
+                command._equipSlot           = slot;
+                command._value               = value;
+                const EquipmentResult result = bRead ? applyToEquipment( listArgument[0], command ) : EquipmentResult( InventoryCommandResult::Refused );
                 if ( result.has_value() == false )
-                    return DevCommandFailure::make( kReadOnlyReply );
+                    return unexpected( result.error() );
                 if ( *result != InventoryCommandResult::Ok )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -178,13 +182,11 @@ namespace sw
             /** @brief `equipment.sort <object>`: 가방을 정렬한다(인벤토리 화면의 정렬과 같은 명령 길, `applyCommand`). */
             static DevCommandResult runSort( const vector<string>& listArgument )
             {
-                const expected<CharacterEquipmentComponent*> equipment = AutomationTarget::findStartedComponentInActiveScene<CharacterEquipmentComponent>( listArgument[0] );
-                if ( equipment.has_value() == false )
-                    return DevCommandFailure::make( toString( equipment.error() ) );
                 InventoryCommand command{};
-                command._kind = InventoryCommandKind::Sort;
-                if ( ( *equipment )->applyCommand( command ).has_value() == false )
-                    return DevCommandFailure::make( kReadOnlyReply );
+                command._kind                = InventoryCommandKind::Sort;
+                const EquipmentResult result = applyToEquipment( listArgument[0], command );
+                if ( result.has_value() == false )
+                    return unexpected( result.error() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "sorted the bag of %#", listArgument[0] );
                 return DevCommandReply::ok( string( replyBuilder.view() ) );

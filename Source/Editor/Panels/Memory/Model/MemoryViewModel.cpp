@@ -428,7 +428,7 @@ namespace sw::editor
             _statusLine = SW_LOCKEYFORMAT( "EditorMemory", "NoPolicyStatus", TextArgumentList().addText( "reason", string{ policy.error().detail() } ) );
             return;
         }
-        addSnapshot( MemorySnapshotSources::makeEngine( policy->_allocationSiteLimit ).collect( MemorySnapshot::makeTimeLabel(), "local" ) );
+        addSnapshot( MemorySnapshotSources::captureLocal( *policy ) );
         // 힙 통계는 할당기가 모든 블록을 도는 질의라 찍을 때만 묻는다(유니티 Memory Profiler 도 스냅숏에 힙을 담는다).
         const IRHIDevice* const pDevice = editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
         if ( pDevice != nullptr )

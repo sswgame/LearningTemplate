@@ -7,7 +7,6 @@
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
 
 #include "Core/Algorithm/SampleStatistics.h"
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -17,14 +16,14 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 #include "Dev/Tools/Profiling/ProfilerTraceExport.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -62,37 +61,10 @@ namespace sw
             static constexpr uint64 kPermille           = 1000; ///< 적중률을 천분율로 셈한다
             static constexpr uint64 kPermillePerPercent = 10;   ///< 천분율 → 백분율 소수 한 자리
 
-            /** @brief 보고 한 줄입니다. 계측 칸이 있으면 `_bCounted`, 없으면 레지스트리에만 있는 `AssetCacheBase` 입니다. */
-            struct Row
-            {
-                string _name{};
-                uint64 _hitCount{ 0 };
-                uint64 _missCount{ 0 };
-                uint64 _clearCount{ 0 };
-                int64  _itemCount{ 0 };
-                bool   _bItemCountKnown{ false };
-                bool   _bCounted{ false };
-                string _uncountedReason{}; ///< `_bCounted` 가 아닐 때 캐시가 선언한 사유(`CacheTracking::uncounted`). 칸이 없는데 선언도 없으면 비어 있다(오류)
-            };
-
-            static bool isNameBefore( const Row& lhs, const Row& rhs ) { return lhs._name < rhs._name; }
-
-            /** @brief 그 이름의 줄이 이미 있는지 봅니다. */
-            static bool containsName( const vector<Row>& listRow, string_view name )
-            {
-                for ( const Row& row : listRow )
-                {
-                    if ( string_view{ row._name } == name )
-                        return true;
-                }
-                return false;
-            }
-
             /**
              * @brief 캐시 계측(`CacheStats`)의 센 값과 `AssetManager` 의 캐시 목록을 합쳐 캐시마다 한 줄로 남기는 보고입니다.
-             * @details 한 줄은 이름 · 항목 수 · 적중 · 실패 · 적중률 · 비우기 횟수입니다. 항목 수는 캐시가 계측에 알린 값(`CacheStatsCounters::addItemCount`)이고, 알리지 않은 캐시는
-             *          `AssetCacheBase::getCachedCount` 로 묻습니다. 계측에 칸이 없는 `AssetCacheBase`(조회가 없는 어댑터 — 오디오 · 현지화)는 적중 · 실패 자리에 `n/a` 를 찍어
-             *          "세지 않는 캐시" 가 보고에서 빠지지 않고 보이게 합니다. 보고는 Info 로그라 Shipping 에서는 본문이 사라집니다.
+             * @details 한 줄은 이름 · 항목 수 · 적중 · 실패 · 적중률 · 비우기 횟수입니다. 줄은 메모리 스냅숏의 캐시 시트와 같다(`MemorySnapshotSources::collectCacheRows`).
+             *          계측에 칸이 없는 캐시는 적중 · 실패 자리에 사유를 찍는다. 보고는 Info 로그라 Shipping 에서는 본문이 사라집니다.
              *
              *          `-gv_profileFrames=N` 측정 창 보고가 나온 프레임에 개발 도구의 측정 세션(`Dev/Tools/Profiling/FrameProfileSessionSubsystem`)이 GPU 메모리 표와 함께 부릅니다.
              *          적중 · 실패는 창 시작(워밍업 뒤, `CacheStats::markWindowStart`)부터의 값입니다.
@@ -102,54 +74,11 @@ namespace sw
             {
                 // 보고는 Info 로그로만 나간다. 그것이 사라지는 구성(Shipping)에는 본문도 두지 않는다.
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
-                vector<CacheStatsSnapshot> listSnapshot;
-                CacheStats::collect( listSnapshot );
-                AssetManager* pAssetManager = engine::findSubsystem<AssetManager>(); // 바인딩 전이면 nullptr — 항목 수만 모른다
-                vector<Row>   listRow;
-                listRow.reserve( listSnapshot.size() );
-                for ( const CacheStatsSnapshot& snapshot : listSnapshot )
-                {
-                    Row row{};
-                    row._name            = snapshot._name;
-                    row._hitCount        = snapshot._hitCount;
-                    row._missCount       = snapshot._missCount;
-                    row._clearCount      = snapshot._clearCount;
-                    row._itemCount       = snapshot._itemCount;
-                    row._bItemCountKnown = snapshot._bItemCountKnown;
-                    row._bCounted        = true;
-                    if ( row._bItemCountKnown == false && pAssetManager != nullptr )
-                    {
-                        const AssetCacheBase* pCache = pAssetManager->findAssetCache( row._name );
-                        if ( pCache != nullptr )
-                        {
-                            row._itemCount       = static_cast<int64>( pCache->getCachedCount() );
-                            row._bItemCountKnown = true;
-                        }
-                    }
-                    listRow.push_back( std::move( row ) );
-                }
-                // 계측 칸이 없는 캐시도 보인다 — 세지 않는 캐시가 보고에서 조용히 빠지지 않게.
-                if ( pAssetManager != nullptr )
-                {
-                    for ( const AssetCacheBase* pCache : pAssetManager->getAllAssetCache() )
-                    {
-                        const utf8* pKindName = pCache->getAssetKindName();
-                        if ( pKindName == nullptr || containsName( listRow, pKindName ) )
-                            continue;
-                        Row row{};
-                        row._name            = pKindName;
-                        row._itemCount       = static_cast<int64>( pCache->getCachedCount() );
-                        row._bItemCountKnown = true;
-                        if ( pCache->getUncountedReason() != nullptr )
-                            row._uncountedReason = pCache->getUncountedReason();
-                        listRow.push_back( std::move( row ) );
-                    }
-                }
-                VectorUtil::sort( listRow, &isNameBefore );
+                const vector<MemoryCacheRow> listRow = MemorySnapshotSources::makeEngine( 0 ).collectCacheRows();
 
                 SW_LOG_INFO_ID( "CacheStats.CachesHitMissClear", "[CacheStats] %# - %# caches (hit / miss / clear counted since the measure window started; 'no counters' = the cache has no lookup to count)", pTitle,
                                 listRow.size() );
-                for ( const Row& row : listRow )
+                for ( const MemoryCacheRow& row : listRow )
                 {
                     utf8 arrItemCount[kItemCountTextSize]{};
                     formatTruncated( arrItemCount, static_cast<uint32>( sizeof( arrItemCount ) ), "%#", row._itemCount );
@@ -241,7 +170,7 @@ namespace sw
         FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
         _profilerRequest.set( profiler, true );
         profiler.reset(); // 워밍업을 지금부터 센다
-        // 배경 창의 상한(`gv_backgroundFrameRate`)이 측정을 흐리지 않게 한다 — 예전에는 엔진이 "프로파일 실행 중" 을 앱 루프에 따로 알렸다. 실행 인자가 고른 페이싱은 그대로 둔다.
+        // 배경 창의 상한(`gv_backgroundFrameRate`)이 측정을 흐리지 않게 한다. 실행 인자가 고른 페이싱은 그대로 둔다.
         GlobalVariableManager&    variables = engine::getSubsystem<GlobalVariableManager>();
         const GlobalVariableInfo* pPacing   = variables.findVariable( "gv_framePacing" );
         if ( pPacing != nullptr && pPacing->getValueAsString() == "Auto" )
@@ -289,7 +218,7 @@ namespace sw
                             _frameTarget );
             if ( gv_profileTracePath.get().empty() == false )
             {
-                const DevCommandResult started = ProfilerTraceExport::startRecording( profiler, Duration::zero(), gv_profileTracePath.getPath(), "Game", 0 );
+                const DevCommandResult started = ProfilerTraceExport::startRecording( profiler, Duration::zero(), gv_profileTracePath.getPath(), ProfilerTraceExport::getProcessName(), 0 );
                 _bTraceRecordingStarted        = started.has_value() ? SW_TRUE : SW_FALSE;
                 if ( started.has_value() == false )
                     SW_LOG_WARNING_ID( "FrameProfileSessionSubsystem.TraceCaptureNotStarted", "[Profile] trace capture not started: %#", started.error()._reason );
@@ -319,10 +248,10 @@ namespace sw
         _bReported = SW_TRUE;
         profiler.report( "frame breakdown" );
         // 측정 구간의 벽시계 시간이다. 프레임이 실제로 몇 us 마다 나왔는지(처리량)를 본다. 구간 표만으로는 병목이 어디서 기다리는지 알 수 없다.
-        [[maybe_unused]] const int64 elapsedMicro = ( frameEnd - _measureStart ).toMicroseconds();
-        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.WallFramesMsUs", "[Profile] wall  %# frames in %# ms  = %# us/frame", frames, elapsedMicro / constant::time::kMicrosecondsPerMillisecond, elapsedMicro / static_cast<int64>( frames == 0 ? 1 : frames ) );
+        // 보고를 먼저 채우고 로그 줄은 그 값을 찍는다(로그와 JSON 이 같은 수를 낸다).
+        fillReport( profiler, frames, ( frameEnd - _measureStart ).toMicroseconds() );
+        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.WallFramesMsUs", "[Profile] wall  %# frames in %# ms  = %# us/frame", frames, _report._elapsedMicro / constant::time::kMicrosecondsPerMillisecond, _report._microPerFrame );
         reportHitches();
-        fillReport( profiler, frames, elapsedMicro );
         reportAllocations( frames );
         // 제가 연 기록만 닫는다 — 시작이 실패했으면(이미 다른 `profile.trace record` 가 돈다) 그 기록을 일찍 끊지 않는다.
         if ( _bTraceRecordingStarted == SW_TRUE )
@@ -380,6 +309,7 @@ namespace sw
         report._elapsedMicro       = elapsedMicro;
         report._microPerFrame      = elapsedMicro / static_cast<int64>( frames == 0 ? 1 : frames );
         report._listWorstFrameMicro.assign( std::begin( _arrWorstFrameMicro ), std::end( _arrWorstFrameMicro ) );
+        static_assert( SW_COUNT_OF( kArrHitchThresholdMicro ) == 3, "보고 칸(_over16ms · _over33ms · _over100ms)은 임계값 셋에 맞춘다" );
         report._over16ms                                = _arrHitchCount[0];
         report._over33ms                                = _arrHitchCount[1];
         report._over100ms                               = _arrHitchCount[2];
@@ -437,11 +367,16 @@ namespace sw
 
     void FrameProfileSessionSubsystem::reportHitches() const
     {
-        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.HitchWorstUsOver16ms", "[Profile] hitch  worst %# %# %# %# %# us  over16ms %#  over33ms %#  over100ms %#", _arrWorstFrameMicro[0], _arrWorstFrameMicro[1], _arrWorstFrameMicro[2],
-                        _arrWorstFrameMicro[3], _arrWorstFrameMicro[4], _arrHitchCount[0], _arrHitchCount[1], _arrHitchCount[2] );
+#if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
+        StringBuilder<constant::buffer::kMax256> worst;
+        for ( const int64 micro : _report._listWorstFrameMicro )
+        {
+            worst.appendFormat( "%# ", micro );
+        }
+        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.HitchWorstUsOver16ms", "[Profile] hitch  worst %#us  over16ms %#  over33ms %#  over100ms %#", worst.view(), _report._over16ms, _report._over33ms, _report._over100ms );
         // VSync 를 켠 실행이면 중앙 간격이 화면 주기라 over1.5x 가 주기를 하나 이상 놓친 프레임 수다.
-        [[maybe_unused]] const FramePacing pacing = computePacing( _arrPacingBin, kPacingBinCount );
-        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.PacingMedianUsOver1", "[Profile] pacing  median %# us  over1.5x %#  over2.5x %#", pacing._medianMicro, pacing._overOneAndHalfMedian, pacing._overTwoAndHalfMedian );
+        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.PacingMedianUsOver1", "[Profile] pacing  median %# us  over1.5x %#  over2.5x %#", _report._pacingMedianMicro, _report._pacingOverOneAndHalf, _report._pacingOverTwoAndHalf );
+#endif
     }
 
     FrameProfileSessionSubsystem::FramePacing FrameProfileSessionSubsystem::computePacing( const uint32* pArrBin, uint32 binCount )
@@ -477,18 +412,16 @@ namespace sw
     {
         // 보고는 Info 로그로만 나간다. 그것이 사라지는 구성에는 본문을 통째로 뺀다.
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
-        if ( _bAllocationTrackingStarted == SW_FALSE || frames == 0 )
-            return;
+        // `fillReport` 가 추적 · 프로파일러 · 프레임 수를 보고 할당 칸을 채웠다.
         MemoryProfiler* pMemory = MemoryProfiler::getActive();
-        if ( pMemory == nullptr )
+        if ( _report._allocationTracked == 0 || pMemory == nullptr )
             return;
 
         MemoryBudgetMonitor::logMemoryReport( *pMemory, "profile window" );
 
-        const uint64 allocationCount = pMemory->getTotalAllocationCount() - _allocationCountAtStart;
-        const uint64 perFrameX10     = ( allocationCount * 10 ) / frames;
+        const int64 perFrameX10 = _report._allocationsPerFrameX10;
         SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.AllocFrameSwAllocations", "[Profile] alloc/frame  %#.%#   (%# sw allocations / %# frames - std allocator and direct CRT calls excluded)",
-                        perFrameX10 / 10, perFrameX10 % 10, allocationCount, frames );
+                        perFrameX10 / 10, perFrameX10 % 10, _report._allocationCount, frames );
 
         if ( gv_profileAllocSites > 0 )
         {

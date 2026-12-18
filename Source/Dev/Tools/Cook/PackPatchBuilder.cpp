@@ -3,6 +3,7 @@
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
@@ -33,10 +34,14 @@ namespace sw
                 string _pathInPack{};
             };
 
-            /** @brief 폴더의 기본 팩을 모두 열어 파일마다 전체 경로 · 내용 해시 · 있는 팩을 모읍니다. 패치 목록이 있는 폴더는 거절합니다. */
-            [[nodiscard]] static bool scanPacks( const AbsolutePath& packsFolder, vector<AbsolutePath>& outListPackPath, vector<Source>& outListSource )
+            /**
+             * @brief 폴더의 기본 팩을 모두 열어 파일마다 전체 경로 · 내용 해시 · 있는 팩을 모읍니다. 패치 목록이 있는 폴더는 거절합니다.
+             * @param outListReader 연 팩(@p outListPackPath 차례). 바뀐 파일을 쓰는 쪽(`writeChangedFiles`)이 다시 열지 않고 읽는다
+             */
+            [[nodiscard]] static bool scanPacks( const AbsolutePath& packsFolder, vector<AbsolutePath>& outListPackPath, vector<PackReader>& outListReader, vector<Source>& outListSource )
             {
                 outListPackPath.clear();
+                outListReader.clear();
                 outListSource.clear();
                 if ( packsFolder.empty() || FileUtil::isFolder( packsFolder ) == false )
                 {
@@ -98,10 +103,20 @@ namespace sw
                         }
                         outListSource.push_back( std::move( source ) );
                     }
+                    outListReader.push_back( std::move( reader ) );
                 }
                 VectorUtil::sort( outListSource, []( const Source& left, const Source& right )
                 { return left._fullPath < right._fullPath; } );
                 return true;
+            }
+
+            /** @brief 빌드 기록 @p record 를 @p recordPath 에 씁니다. 못 쓰면 오류를 남기고 false 입니다. */
+            [[nodiscard]] static bool writeRecord( const PackBuildRecord& record, const AbsolutePath& recordPath )
+            {
+                if ( FileUtil::writeFile( recordPath, PackManifestXML::makeText( record ) ).has_value() )
+                    return true;
+                SW_LOG_ERROR_ID( "PackPatchBuilder.BuildRecordCouldNot", "Build record '%#' could not be written", recordPath.str() );
+                return false;
             }
 
             static vector<PackContentEntry> makeEntries( const vector<Source>& listSource )
@@ -157,22 +172,13 @@ namespace sw
              * @brief 바뀐 파일을 새 빌드의 팩에서 하나씩 읽어 전체 경로로 @p packPath 에 스트림으로 씁니다(경로 해시 순). 팩을 열지 못하거나 파일을 읽지 못하거나
              *        쓰지 못하면 오류를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool writeChangedFiles( const PackPatchBuildParams& params, const vector<AbsolutePath>& listPackPath, const vector<Source>& listSource, const PackDelta& delta,
-                                                         const AbsolutePath& packPath, PackWriteResult& outResult )
+            [[nodiscard]] static bool writeChangedFiles( const PackPatchBuildParams& params, const vector<AbsolutePath>& listPackPath, const vector<PackReader>& listReader, const vector<Source>& listSource,
+                                                         const PackDelta& delta, const AbsolutePath& packPath, PackWriteResult& outResult )
             {
                 unordered_map<string, size_t> mapFullPathToSource;
                 for ( size_t sourceIndex = 0; sourceIndex < listSource.size(); ++sourceIndex )
                 {
                     mapFullPathToSource.emplace( listSource[sourceIndex]._fullPath, sourceIndex );
-                }
-                vector<PackReader> listReader( listPackPath.size() );
-                for ( size_t packIndex = 0; packIndex < listPackPath.size(); ++packIndex )
-                {
-                    if ( listReader[packIndex].open( listPackPath[packIndex] ) == false )
-                    {
-                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotOpened", "Pack '%#' could not be opened", listPackPath[packIndex].str() );
-                        return false;
-                    }
                 }
                 vector<string> listChangedPath = delta._listChangedPath;
                 VectorUtil::sort( listChangedPath, []( const string& left, const string& right )
@@ -268,8 +274,7 @@ namespace sw
             return false;
         for ( const utf8 character : build )
         {
-            const bool bLetterOrDigit  = ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || ( '0' <= character && character <= '9' );
-            const bool bOtherCharacter = bLetterOrDigit == false && character != '.' && character != '_' && character != '-';
+            const bool bOtherCharacter = CharUtil::isAlphaNumeric( character ) == false && CharUtil::isAnyOf( character, "._-" ) == false;
             if ( bOtherCharacter )
                 return false;
         }
@@ -279,9 +284,10 @@ namespace sw
     bool PackPatchBuilder::collectBuildEntries( const AbsolutePath& packsFolder, vector<PackContentEntry>& outListEntry )
     {
         vector<AbsolutePath>                     listPackPath;
+        vector<PackReader>                       listReader;
         vector<PackPatchBuilderInternal::Source> listSource;
         outListEntry.clear();
-        if ( PackPatchBuilderInternal::scanPacks( packsFolder, listPackPath, listSource ) == false )
+        if ( PackPatchBuilderInternal::scanPacks( packsFolder, listPackPath, listReader, listSource ) == false )
             return false;
         outListEntry = PackPatchBuilderInternal::makeEntries( listSource );
         return true;
@@ -296,13 +302,8 @@ namespace sw
         }
         PackBuildRecord record;
         record._build = string( build );
-        if ( collectBuildEntries( packsFolder, record._listEntry ) == false )
+        if ( collectBuildEntries( packsFolder, record._listEntry ) == false || PackPatchBuilderInternal::writeRecord( record, recordPath ) == false )
             return false;
-        if ( FileUtil::writeFile( recordPath, PackManifestXML::makeText( record ) ).has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "PackPatchBuilder.BuildRecordCouldNot", "Build record '%#' could not be written", recordPath.str() );
-            return false;
-        }
         SW_LOG_INFO_ID( "PackPatchBuilder.PackBuildRecordBuild", "Pack build record: build %# lists %# files -> %#", build, record._listEntry.size(), recordPath.str() );
         return true;
     }
@@ -311,11 +312,8 @@ namespace sw
     {
         PackBuildRecord record;
         record._patching = PackPatching::None;
-        if ( FileUtil::writeFile( recordPath, PackManifestXML::makeText( record ) ).has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "PackPatchBuilder.BuildRecordCouldNot", "Build record '%#' could not be written", recordPath.str() );
+        if ( PackPatchBuilderInternal::writeRecord( record, recordPath ) == false )
             return false;
-        }
         SW_LOG_INFO_ID( "PackPatchBuilder.PackBuildRecordBuild2", "Pack build record: this build takes no patches (patching=\"none\") -> %#", recordPath.str() );
         return true;
     }
@@ -328,8 +326,9 @@ namespace sw
             return false;
 
         vector<AbsolutePath>     listPackPath;
+        vector<PackReader>       listReader;
         vector<Internal::Source> listSource;
-        if ( Internal::scanPacks( params._packsFolder, listPackPath, listSource ) == false )
+        if ( Internal::scanPacks( params._packsFolder, listPackPath, listReader, listSource ) == false )
             return false;
         PackBuildRecord current;
         current._build     = params._newBuild;
@@ -354,7 +353,7 @@ namespace sw
         recordFileName.appendFormat( "%#%#", params._newBuild, PackBuildRecord::kExtension );
         const AbsolutePath recordPath = params._outputFolder.join( recordFileName.view() );
         PackWriteResult    writeResult;
-        if ( Internal::writeChangedFiles( params, listPackPath, listSource, delta, packPath, writeResult ) == false )
+        if ( Internal::writeChangedFiles( params, listPackPath, listReader, listSource, delta, packPath, writeResult ) == false )
             return false;
         // 팩을 바꿔 끼운 뒤의 실패는 쓴 것을 지운다. 목록 없이 남은 patch_ 팩을 그 폴더째 내보내면 PackManager 가 도메인 팩으로 마운트하려다 Pack.MountDomainMismatch 로 거절한다.
         if ( Internal::signAndWriteLists( params, writeResult, packPath, manifestPath, recordPath, current, manifest ) == false )

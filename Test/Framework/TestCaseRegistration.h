@@ -157,6 +157,11 @@ namespace sw::test
      *          줄 모양을 바꾸지 않고(로그는 그대로 `[Error]`) 수만 알린다. 표시는 읽는 쪽이 정한다.
      */
     inline constexpr string_view kDeclaredErrorLinesPrefix = "[ DECLARED ] ";
+    /** @brief 케이스 시작 · 끝 줄의 머리입니다(gtest 꼴). 출력만 보는 쪽(`TestRunOutputParser`)이 같은 상수로 읽는다. */
+    inline constexpr string_view kCaseRunLinePrefix     = "[ RUN      ] ";
+    inline constexpr string_view kCasePassedLinePrefix  = "[       OK ] ";
+    inline constexpr string_view kCaseFailedLinePrefix  = "[  FAILED  ] ";
+    inline constexpr string_view kCaseSkippedLinePrefix = "[  SKIPPED ] ";
     /**
      * @brief 이 케이스만 쓰는 빈 폴더 아래의 절대 경로입니다(`<작업 폴더>/Saved/Test/<프로세스>/<케이스>/<회차>/<name>`).
      * @details 폴더는 처음 부를 때 만든다. 테스트는 이 밖(Bin · 소스 트리 · 고정 이름 임시 경로)에 쓰지 않는다 — 나란히 도는 프로세스 · 반복 회차가 부딪치지 않게.

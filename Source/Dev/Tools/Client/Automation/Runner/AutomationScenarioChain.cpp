@@ -45,10 +45,8 @@ namespace sw
     vector<string> AutomationScenarioChain::splitList( string_view text )
     {
         vector<string> listPath;
-        for ( const string_view path : StringUtil::split( text, ",", { ._bTrim = true, ._bDropEmpty = true } ) )
-        {
-            listPath.emplace_back( path );
-        }
+        StringUtil::forEachToken( text, ",", StringUtil::kSplitTrimDropEmpty, [&listPath]( string_view path )
+        { listPath.emplace_back( path ); } );
         return listPath;
     }
 
@@ -88,29 +86,24 @@ namespace sw
         if ( FileUtil::readTextFile( *path, text ).has_value() == false )
             return unexpected( Error{ ErrorKind::NotFound, "could not read the SW_SCENARIO_SKIP_FILE list", filePath } );
         vector<string> listPassed;
-        for ( const string_view line : StringUtil::split( text, "\r\n", { ._bTrim = true, ._bDropEmpty = true } ) )
+        StringUtil::forEachLine( text, [&listPassed]( string_view line )
         {
-            listPassed.emplace_back( line );
-        }
+            const string_view trimmed = StringUtil::trim( line );
+            if ( trimmed.empty() == false )
+                listPassed.emplace_back( trimmed );
+        } );
         vector<string>       listRemoved;
         const vector<string> listKept = removePassedStages( splitList( scenarioList ), listPassed, listRemoved );
         for ( const string& removed : listRemoved )
         {
             SW_LOG_INFO_ID( "AutomationScenarioChain.StageAlreadyPassed", "[Scenario] chain stage skipped - already passed: %# (%#)", removed.c_str(), kScenarioSkipFileVariable );
         }
-        string kept;
-        for ( const string& stage : listKept )
-        {
-            if ( kept.empty() == false )
-                kept += ',';
-            kept += stage;
-        }
-        return kept;
+        return StringUtil::join( listKept, "," );
     }
 
     void AutomationScenarioChain::begin( vector<string> listPath, ScenarioFailurePolicy failurePolicy, uint32 repeatedFailureLimit )
     {
-        SW_ASSERT( repeatedFailureLimit > 0 ); // 정책 읽기(`AutomationRunPolicy::parse`)가 1 이상을 보장한다
+        SW_ASSERT( repeatedFailureLimit > 0 ); // 정책 읽기(`AutomationRunPolicy::load` 의 `Min = 1`)가 1 이상을 보장한다
         *this                 = AutomationScenarioChain{};
         _listPath             = std::move( listPath );
         _repeatedFailureLimit = repeatedFailureLimit;

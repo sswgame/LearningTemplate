@@ -21,7 +21,7 @@ namespace sw
         /** @brief 감시 값 `Interaction.HeldDefinition` — 대상(target = 오브젝트 이름)의 상호작용 대상이 쥔 정의 객체의 주소입니다. 같은 경로를 쥔 둘이 같은 값이면 한 벌을 나눈다(사본이면 다르다). */
         [[nodiscard]] bool tryGetHeldDefinition( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const InteractableComponent* pInteractable = query.findTargetComponent<InteractableComponent>( "interactable", outValue );
+            const InteractableComponent* pInteractable = query.findTargetComponent<InteractableComponent>( outValue );
             if ( pInteractable == nullptr )
                 return false;
             const InteractionDef* pDef = pInteractable->getDefinition();

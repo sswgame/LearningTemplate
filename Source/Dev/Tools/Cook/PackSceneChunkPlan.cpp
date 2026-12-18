@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineConstants.h"
@@ -19,7 +20,7 @@ namespace sw
             static constexpr string_view kChunkPrefix = "scene_";
             static constexpr string_view kMapsFolder  = "/maps/";
 
-            static bool isNameLetter( const utf8 letter ) { return ( 'a' <= letter && letter <= 'z' ) || ( '0' <= letter && letter <= '9' ); }
+            static bool isNameLetter( const utf8 letter ) { return CharUtil::isLower( letter ) || CharUtil::isDigit( letter ); }
         };
     } // namespace
 } // namespace sw
@@ -87,7 +88,7 @@ namespace sw
         return result;
     }
 
-    vector<PackSceneEntry> PackSceneChunkPlan::makeSceneChunks( const vector<PackSceneReach>& listScene, const unordered_map<string, string>& mapAssetChunk, const unordered_set<string>& setStartupChunk )
+    vector<PackSceneEntry> PackSceneChunkPlan::makeSceneChunks( const vector<PackSceneReach>& listScene, const unordered_map<string, string>& mapAssetChunk )
     {
         vector<PackSceneEntry> listResult;
         for ( const PackSceneReach& scene : listScene )
@@ -96,7 +97,7 @@ namespace sw
             for ( const string& assetID : scene._setReached )
             {
                 const auto itChunk = mapAssetChunk.find( assetID );
-                if ( itChunk != mapAssetChunk.end() && ContainerUtil::contains( setStartupChunk, itChunk->second ) == false )
+                if ( itChunk != mapAssetChunk.end() && itChunk->second.empty() == false )
                     setChunk.insert( itChunk->second );
             }
             PackSceneEntry& entry = listResult.emplace_back();
@@ -109,7 +110,7 @@ namespace sw
         return listResult;
     }
 
-    vector<PackChunkIssue> PackSceneChunkPlan::findUncovered( const vector<PackSceneReach>& listScene, const unordered_map<string, string>& mapAssetChunk, const unordered_set<string>& setStartupChunk,
+    vector<PackChunkIssue> PackSceneChunkPlan::findUncovered( const vector<PackSceneReach>& listScene, const unordered_map<string, string>& mapAssetChunk,
                                                               const vector<PackSceneEntry>& listSceneChunks )
     {
         unordered_map<string, const PackSceneEntry*> mapSceneEntry; // 씬마다 목록 전체를 훑지 않는다
@@ -127,7 +128,7 @@ namespace sw
                 const auto   itChunk  = mapAssetChunk.find( assetID );
                 const bool   bPacked  = itChunk != mapAssetChunk.end();
                 const string chunk    = bPacked ? itChunk->second : string{};
-                const bool   bStartup = bPacked && ContainerUtil::contains( setStartupChunk, chunk );
+                const bool   bStartup = bPacked && chunk.empty();
                 const bool   bListed  = bPacked && pEntry != nullptr && VectorUtil::contains( pEntry->_listChunk, chunk );
                 if ( bStartup == false && bListed == false )
                     listIssue.push_back( PackChunkIssue{ scene._sceneID, assetID, chunk } );

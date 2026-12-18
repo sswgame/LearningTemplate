@@ -73,7 +73,6 @@ namespace sw
         ShadingModelID             _shadingModel{ ShadingModelID::DefaultLit }; ///< 출력 노드의 설정 `ShadingModel`(G버퍼 번호 표 한 벌). 코트판(_COAT)은 픽셀마다 ClearCoat 핀이 고른다
         bool                       _bPostProcess{ false };
 
-        // 파일 머리말 참고.
         /**
          * @brief @p graph 를 컴파일합니다. 순환 · 끊긴 필수 핀 · 형식 불일치 · 모르는 종류 · 없는 노드는 노드 이름과 함께 @p outResult 의 문제가 됩니다.
          * @param sourceName 생성물 머리말에 적을 그래프의 에셋 id 입니다(내용 해시에 든다).

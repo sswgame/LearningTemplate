@@ -67,6 +67,7 @@ namespace sw
         /** @brief 이 컴포넌트가 시작한 세션을 중단합니다. */
         void abortSession();
         /** @brief 마지막으로 시작한 세션의 상태입니다. 시작하지 않았거나, 끝나 목록에서 빠졌으면 `Idle` 입니다. */
+        FUNCTION( Watch = "PairedAnimation.SessionState", Tooltip = "PairedAnimationSessionState name of the last session the target's PairedAnimationComponent started" )
         PairedAnimationSessionState getSessionState() const;
         /** @brief 마지막으로 시작한 세션 id 입니다(없으면 0). */
         uint32 getSessionID() const { return _sessionID; }

@@ -20,12 +20,7 @@ namespace sw
         {
             static void collectNames( vector<hashed_string>& outListName )
             {
-                outListName.clear();
-                const vector<NavAreaDef>& listArea = NavMeshSettings::getDefault()._listArea;
-                for ( size_t index = 0; index < listArea.size() && index < NavigationConstant::kMaxAreaCount; ++index )
-                {
-                    outListName.push_back( listArea[index]._name );
-                }
+                PropertyNameSource::collectDefNames( NavMeshSettings::getDefault()._listArea, outListName, NavigationConstant::kMaxAreaCount );
             }
         };
     } // namespace

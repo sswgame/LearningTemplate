@@ -22,7 +22,7 @@ namespace sw
             /** @brief 감시 값 `SmartObject.SlotOf` — 대상에서 `key` 이름의 오브젝트가 차지한 슬롯 번호입니다. 차지하지 않았으면 `none` 입니다. */
             [[nodiscard]] static bool tryGetSlotOf( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SmartObjectComponent* pSmart = query.findTargetComponent<SmartObjectComponent>( "smart object", outValue );
+                const SmartObjectComponent* pSmart = query.findTargetComponent<SmartObjectComponent>( outValue );
                 if ( pSmart == nullptr )
                     return false;
                 const AutomationWatchQuery claimantQuery = AutomationWatchQuery::make( query._pManager, query._key, string_view{} );

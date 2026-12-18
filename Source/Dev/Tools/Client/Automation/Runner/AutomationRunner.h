@@ -20,7 +20,7 @@
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationEvaluator.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationHangWatchdog.h"
-#include "Dev/Tools/Client/Automation/Runner/AutomationReportWriter.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunPolicy.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunTitleTracker.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationTimeline.h"
@@ -154,7 +154,7 @@ namespace sw
      *          가상 입력 원천(`VirtualInputScript`)으로 옮겨 `InputSubsystem` 에 붙이므로, 입력 단계의 프레임 번호는 가상 입력 프레임 번호와 같다.
      *          단언과 환경 단계는 그 프레임의 씬 틱 뒤(`onFrameEnd`)에 돈다. 단언 실패는 적어 두고 계속 가며, 끝에서 `Failed` 가 된다.
      *          끝나면 가상 입력을 떼고 `[Scenario]` 요약 줄과 (요청됐으면) JSON 보고를 쓴다. 게임 스레드에서만 쓴다.
-     *          판정(비교 · 실패 · 로그 게이트)은 `AutomationEvaluator`, 진행 상태(프레임 · 단계 순번 · 대기 · 시한)는 `AutomationStepTimeline`, 보고 쓰기는 `AutomationReportWriter` 가 값 멤버로 맡는다 —
+     *          판정(비교 · 실패 · 로그 게이트)은 `AutomationEvaluator`, 진행 상태(프레임 · 단계 순번 · 대기 · 시한)는 `AutomationStepTimeline` 이 값 멤버로, 보고 쓰기는 `AutomationReportParams::write` 가 맡는다 —
      *          실행기는 시작 · 프레임 · 끝맺음을 잇는 얇은 몸통이다.
      */
     class SW_DEV_TOOLS_API AutomationRunner final : public IAutomationStepContext
@@ -219,8 +219,6 @@ namespace sw
         [[nodiscard]] bool needsRenderedFrame() const;
         /** @brief 렌더 스레드가 지금까지 쓴 시나리오 스크린샷 수입니다(Engine 가 `onFrameEnd` 전에 넘긴다). `<ExpectImage>` 는 이것이 오를 때까지 기다린다. */
         void setCompletedScreenshotCount( uint32 completedCount ) { _run._screenshotCompletedCount = completedCount; }
-        /** @brief 지표 값 줄들입니다(`darkFraction(0,0,1,0.12) park.ppm = 0.034`). 보고에 적습니다. */
-        const vector<string>& getMetricLines() const { return _evaluator.getMetricLines(); }
 
         // --- 단계 문맥(`IAutomationStepContext`): 단계 함수가 쓰는 좁은 면입니다 ---
 
@@ -252,7 +250,7 @@ namespace sw
         IAutomationStepState& setHeldStepState( const AutomationStep& step, unique_ptr<IAutomationStepState> state ) override;
         /**
          * @brief 대기(`<WaitUntil>` · 사진 정착 · `<WaitRenderStable/>` · 에디터 입력 대상 · `<EditorWaitStable/>`)가 시한 · 정지 시한에 걸렸다 — 실패를 적고 시나리오를 끝냅니다(포기는 그 시나리오의 끝이다).
-         * @details 예전에는 실패를 적고 다음 단계로 가서 뒤의 대기가 모두 다시 시한까지 기다렸다(사진마다 수천 프레임).
+         * @details 실패만 적고 다음 단계로 가면 뒤의 대기가 모두 다시 시한까지 기다린다(사진마다 수천 프레임).
          * @param target 감시 값 · 조건 이름. 반복 실패 차단 열쇠 `<단계 종류> <target>` 의 꼬리다(`AutomationRunResult::withRepeatKey`).
          */
         void giveUpWait( const AutomationStep& step, AutomationFailureKind kind, string_view target, string_view reason ) override;
@@ -274,7 +272,7 @@ namespace sw
         uint32 getFrameIndex() const override { return _run._frameIndex; }
         /** @brief 게임 시간 길이를 시나리오 프레임 수로 바꿉니다(고정 프레임 시간으로 반올림). 단계의 `seconds` · `timeout` 속성이 씁니다. */
         uint32 convertToFrames( Duration gameTime ) const override;
-        /** @brief 활성 씬의 오브젝트 매니저입니다(없으면 nullptr). `setObjectManager` 로 정했으면 그것입니다. */
+        /** @brief 활성 씬의 오브젝트 매니저입니다(없으면 nullptr). */
         GameObjectManager*    findActiveObjectManager() const override;
         AutomationFrameStats& getFrameStats() override { return _frameStats; }
         /** @brief 입력 단계가 이벤트를 넣는 가상 입력 원천입니다. 다른 모듈의 입력 단계(액션 단계)도 준비 함수에서 씁니다. */
@@ -306,18 +304,10 @@ namespace sw
         const optional<AutomationRunResult>& getRunResult() const { return _runResult; }
         const AutomationScenario&            getScenario() const { return _scenario; }
         const vector<string>&                getFailures() const { return _evaluator.getFailures(); }
-        /** @brief `-scenario-update-golden` 으로 이 실행이 쓴 골든(에셋 id)입니다. */
-        const vector<string>& getUpdatedGoldens() const { return _evaluator.getUpdatedGoldens(); }
         /** @brief 로그 게이트가 처리하지 않았다고 본 줄입니다. 비어 있지 않으면 실패가 없어도 결과는 `UnhandledLog` 입니다. */
         const vector<string>& getUnhandledLogs() const { return _evaluator.getUnhandledLogs(); }
         /** @brief 지금까지 모은 Warning · Error 줄 수입니다(허용 판정 전 — 진행 표시용, 판정은 끝의 로그 게이트). */
         uint32 getCapturedWarningErrorCount() const { return _evaluator.getCapturedWarningErrorCount(); }
-        /** @brief 활성 씬 대신 @p pManager 를 봅니다(테스트와 도구용이며, 씬 없이 매니저를 손으로 돌릴 때 씁니다). nullptr 이면 활성 씬입니다. */
-        void setObjectManager( GameObjectManager* pManager ) { _pObjectManagerOverride = pManager; }
-
-        /** @brief 감시 값 값 한 줄을 보고의 `records` 에 남깁니다(`<Record>`). 백엔드끼리 같아야 하는 값이다(AppScenarioTest 가 비교한다). */
-        void                  addRecordLine( string line ) { _evaluator.addRecordLine( std::move( line ) ); }
-        const vector<string>& getRecordLines() const { return _evaluator.getRecordLines(); }
 
     private:
         /** @brief 엔진 단계(`AutomationRunnerSteps.cpp`, 레지스트리에 등록)는 가상 입력 원천 · 판정 · 진행 상태(스크린샷 대기열 · 종료 시한)를 직접 만진다. */
@@ -334,6 +324,11 @@ namespace sw
         bool skipIfThisBuildCannotRun();
         /** @brief 시나리오가 선언한 사본 폴더(`<Scratch>`)를 새로 만듭니다. 하나라도 실패하면 읽기 오류(LoadError)로 끝내고 false 입니다 — 원본에 쓰며 돌지 않는다. */
         [[nodiscard]] bool prepareScratchFolders();
+        /**
+         * @brief 읽은 시나리오로 실행을 엽니다(출력 폴더 · 벽시계 상한 · 건너뜀 · 사본 · 시작 안내 · 로그 붙잡기 · 행 감시). 두 시작 길(`startFromPath` · `startFromText`)이 같이 쓴다.
+         * @return 건너뛰었거나 사본을 만들지 못했으면 false 입니다(그때는 이미 끝났다).
+         */
+        [[nodiscard]] bool beginLoaded( string_view sourceText );
         /** @brief 시작 조건이 참이 된 프레임에서 단계마다 등록의 검사 · 준비(입력 단계는 가상 입력으로 옮긴다)를 돌리고 로그 수집을 시작합니다. 실패면 끝 이유 글(어느 단계인지 붙인 보고 줄)입니다 — 길이가 정해지지 않은 보고라 오류 형식이 글이다. */
         [[nodiscard]] expected<void, string> prepare();
         /**
@@ -442,7 +437,7 @@ namespace sw
         Subscription                             _virtualInput;      ///< `_inputScript` 의 붙임(`InputSubsystem::attachVirtualInput`). 끝(`endRun`)이나 소멸이 풀고, 이 실행이 부른 재생도 함께 떨어진다
         AutomationEvaluator                      _evaluator;         ///< 판정 상태 · 비교(실패 · 미확정 · 로그 게이트 · 감시 값 이력). 시간 · 입력은 모른다
         AutomationStepTimeline                   _run;               ///< 진행 상태(프레임 · 단계 순번 · 대기 · 시한 · 스크린샷 대기열). 판정은 읽지 않는다
-        AutomationReportWriter                   _reportWriter;      ///< 보고 경로 · JSON 보고 쓰기
+        AbsolutePath                             _reportPath;        ///< JSON 보고를 쓸 경로(`AutomationReportParams::write`). 비면 쓰지 않는다 — 행 감시도 같은 자리에 쓴다
         AutomationTimeline                       _wallProfile;       ///< 벽시계가 프레임 종류(고정 대기 · 조건 대기 · 단계 …)별로 어디에 쓰였는지(보고의 `timeline`)
         AbsolutePath                             _outputFolder;
         FileWritePolicy::WriteFilterSubscription _writeFilterRegistration; ///< 쥔 쓰기 입구 게이트(`AutomationScratchWorkspace::acquireWriteFilter` — `endRun` 이나 소멸자가 놓는다)
@@ -450,18 +445,17 @@ namespace sw
         uint8                                    _bEnded          : 1;
         uint8                                    _bHangWatchArmed : 1; ///< `armHangWatchdog` 를 불렀다(실제 프로세스를 끝낼 수 있는 감시라 세션만 켠다)
         [[maybe_unused]] uint8                   _reserved        : 5;
-        string                                   _startedAt;              ///< 벽시계 시작 지역 시각 글(`2026-10-26 14:03:11`). 얻지 못하면 빈 글
-        AutomationReproduceInput                 _reproduceInput;         ///< 보고의 재현 명령 재료(`setReproduceInput`). 이 시나리오의 `<Launch>` 변수는 보고를 쓸 때 더한다
-        AutomationHangPayload                    _hangPayload;            ///< 감시 스레드에 넘기는 스냅샷의 게임 스레드 쪽 사본(바뀌지 않는 칸은 시작할 때 한 번 채운다)
-        AutomationHangWatchdog                   _hangWatchdog;           ///< 프레임이 멈춘 행을 잡는 감시 스레드(`armHangWatchdog` 로 켠 실행만)
-        GameObjectManager*                       _pObjectManagerOverride; ///< `setObjectManager` 로 정한 매니저입니다(nullptr 이면 활성 씬).
-        InputSubsystem*                          _pInputManager;          ///< 시작 프레임에 받은 입력 관리자(`onFrameBegin`)
-        int64                                    _startedUnixMs;          ///< 시작 시각의 유닉스 밀리초(보고용)
-        Duration                                 _wallLimit;              ///< 이 실행의 벽시계 상한 — 시나리오의 `wallTimeoutSeconds` + 단계 종류별 예산 + 조건 대기의 제 시한(`computeWallLimit`)
-        string                                   _startScenePath;         ///< 시작 조건 전에 열 씬(`requireStartScene`). 열렸으면 비운다
-        TaskFuture<SceneHandle>                  _startSceneLoad;         ///< 시작 씬의 로드 요청(요청 전이면 무효)
-        optional<AutomationRunResult>            _runResult;              ///< 끝난 판정(도는 중이면 없다 — `isActive`). 결과 · 종류 · 까닭이 한 값이라 따로 놀지 않는다
-        AutomationFrameStats                     _frameStats{};           ///< 벤치마크 구간의 프레임 시간(`BeginFrameStats` … `EndFrameStats`)
+        string                                   _startedAt;      ///< 벽시계 시작 지역 시각 글(`2026-10-26 14:03:11`). 얻지 못하면 빈 글
+        AutomationReproduceInput                 _reproduceInput; ///< 보고의 재현 명령 재료(`setReproduceInput`). 이 시나리오의 `<Launch>` 변수는 보고를 쓸 때 더한다
+        AutomationHangPayload                    _hangPayload;    ///< 감시 스레드에 넘기는 스냅샷의 게임 스레드 쪽 사본(바뀌지 않는 칸은 시작할 때 한 번 채운다)
+        AutomationHangWatchdog                   _hangWatchdog;   ///< 프레임이 멈춘 행을 잡는 감시 스레드(`armHangWatchdog` 로 켠 실행만)
+        InputSubsystem*                          _pInputManager;  ///< 시작 프레임에 받은 입력 관리자(`onFrameBegin`)
+        int64                                    _startedUnixMs;  ///< 시작 시각의 유닉스 밀리초(보고용)
+        Duration                                 _wallLimit;      ///< 이 실행의 벽시계 상한 — 시나리오의 `wallTimeoutSeconds` + 단계 종류별 예산 + 조건 대기의 제 시한(`computeWallLimit`)
+        string                                   _startScenePath; ///< 시작 조건 전에 열 씬(`requireStartScene`). 열렸으면 비운다
+        TaskFuture<SceneHandle>                  _startSceneLoad; ///< 시작 씬의 로드 요청(요청 전이면 무효)
+        optional<AutomationRunResult>            _runResult;      ///< 끝난 판정(도는 중이면 없다 — `isActive`). 결과 · 종류 · 까닭이 한 값이라 따로 놀지 않는다
+        AutomationFrameStats                     _frameStats{};   ///< 벤치마크 구간의 프레임 시간(`BeginFrameStats` … `EndFrameStats`)
         /// 대기 정책(`Config/Dev/DevConfig.json:_scenarioRun`: 정지 시한 · 정착 조건의 문턱). 렌더 정착 · 활동 수가 있는 벽시계 감시 값을 처음 기다릴 때 읽으므로(`loadRunPolicy`) 둘을 기다리지 않는 재생(데모)은 그 파일이 없어도 돈다
         optional<AutomationRunPolicy> _runPolicy{};
         /// 단계가 덮어쓰기 전에 맡긴 (절대 경로, 원본 글) — 끝(`endRun` · 소멸자)이나 `<RestoreOverwrites/>` 가 되돌린다(`restoreFileAtEnd`)

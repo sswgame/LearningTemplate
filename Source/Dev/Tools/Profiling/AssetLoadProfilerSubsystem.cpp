@@ -26,16 +26,6 @@ namespace sw
         struct AssetLoadProfilerInternal
         {
             [[maybe_unused]] static float64 toMilliseconds( uint64 nanos ) { return static_cast<float64>( nanos ) / constant::time::kNanosecondsPerMillisecond; }
-
-            static uint64 computeSummaryTotal( const AssetLoadKindSummary& summary )
-            {
-                uint64 total = 0;
-                for ( const uint64 nanos : summary._arrPhaseNanos )
-                {
-                    total += nanos;
-                }
-                return total;
-            }
         };
     } // namespace
 
@@ -55,7 +45,6 @@ namespace sw
         : _mutex{}
         , _listKind{}
         , _listSlowest{}
-        , _loadCount{ 0 }
         , _syncLoadTotal{}
         , _setSyncLoadPath{}
         , _bEnabled{ SW_TRUE }
@@ -73,12 +62,6 @@ namespace sw
     bool AssetLoadProfilerSubsystem::isEnabled() const
     {
         return _bEnabled.load( std::memory_order_relaxed ) != SW_FALSE;
-    }
-
-    void AssetLoadProfilerSubsystem::setEnabled( bool bEnabled )
-    {
-        gv_assetLoadProfile = bEnabled ? 1 : 0;
-        refreshEnabled();
     }
 
     void AssetLoadProfilerSubsystem::refreshEnabled()
@@ -169,7 +152,6 @@ namespace sw
             ++summary._count;
             summary._asyncCount += record._bAsync != SW_FALSE ? 1u : 0u;
             summary._failedCount += record._bSucceeded == SW_FALSE ? 1u : 0u;
-            ++_loadCount;
 
             // 가장 느린 것들 — 자리가 있거나 가장 빠른 것보다 느리면 넣고 다시 줄 세운다.
             const bool bFits = _listSlowest.size() < kSlowestCount || total > _listSlowest.back().computeTotalNanos();
@@ -204,20 +186,13 @@ namespace sw
                     outListSummary.push_back( entry._summary );
             }
         }
-        VectorUtil::sort<SortStability::Stable>( outListSummary, []( const AssetLoadKindSummary& lhs, const AssetLoadKindSummary& rhs )
-        { return AssetLoadProfilerInternal::computeSummaryTotal( lhs ) > AssetLoadProfilerInternal::computeSummaryTotal( rhs ); } );
+        VectorUtil::sort<SortStability::Stable>( outListSummary, Descending<&AssetLoadKindSummary::computeTotalNanos>{} );
     }
 
     void AssetLoadProfilerSubsystem::collectSlowest( vector<AssetLoadRecord>& outListRecord ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         outListRecord = _listSlowest;
-    }
-
-    uint32 AssetLoadProfilerSubsystem::getLoadCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _loadCount;
     }
 
     void AssetLoadProfilerSubsystem::report( [[maybe_unused]] const utf8* pTitle ) const
@@ -237,7 +212,7 @@ namespace sw
         for ( const AssetLoadKindSummary& summary : listSummary )
         {
             SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.KindSummary", "[AssetLoad]   %# %# %# %# %# %# %# %# %# %#", summary._kind.c_str(), summary._count, summary._asyncCount, summary._failedCount,
-                            summary._bytes, Internal::toMilliseconds( Internal::computeSummaryTotal( summary ) ),
+                            summary._bytes, Internal::toMilliseconds( summary.computeTotalNanos() ),
                             Internal::toMilliseconds( summary._arrPhaseNanos[AssetLoadPhase::IO] ), Internal::toMilliseconds( summary._arrPhaseNanos[AssetLoadPhase::Decode] ),
                             Internal::toMilliseconds( summary._arrPhaseNanos[AssetLoadPhase::Upload] ), Internal::toMilliseconds( summary._maxTotalNanos ) );
         }
@@ -265,7 +240,6 @@ namespace sw
             entry._summary._kind     = kind;
         }
         _listSlowest.clear();
-        _loadCount     = 0;
         _syncLoadTotal = SyncLoadTotal{};
         _setSyncLoadPath.clear();
     }

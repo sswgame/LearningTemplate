@@ -34,6 +34,35 @@ namespace sw
             AtMost,
         };
 
+        /**
+         * @brief 감시 값 단계(`Expect` · `WaitUntil`)의 비교 종류입니다. 속성 이름은 `kArrWatchRuleAttribute` 의 같은 순번이다.
+         * @details 앞 넷은 `NumberRule` 과 같은 차례다(수 비교). 검사(`validateWatchComparison`)와 실행(`AutomationEvaluator::compareWatch`)이 이 종류로 갈라
+         *          비교를 더하면 표 한 줄과 두 `switch` 의 갈래다(빠뜨리면 `-Werror=switch` 가 멈춘다).
+         */
+        enum class WatchRule : uint8
+        {
+            Equals,
+            Near,
+            AtLeast,
+            AtMost,
+            Is,
+            IsAsset,
+            IsOneOf,
+            SameAs,
+            DiffersFrom,
+            OppositeOf,
+            IncreaseBy,
+        };
+        /** @brief 비교 속성 이름입니다(`WatchRule` 차례). */
+        static constexpr const utf8* kArrWatchRuleAttribute[] = { "equals", "near", "atLeast", "atMost", "is", "isAsset", "isOneOf", "sameAs", "differsFrom", "oppositeOf", "increaseBy" };
+
+        /** @brief 단계에 적힌 비교 하나입니다. @p _pOperand 는 그 속성의 글이고 단계가 사는 동안 산다. */
+        struct WatchComparison
+        {
+            const string* _pOperand{ nullptr };
+            WatchRule     _rule{ WatchRule::Equals };
+        };
+
         /** @brief 수 비교 하나입니다. */
         struct NumberComparison
         {
@@ -54,6 +83,7 @@ namespace sw
             bool     _bSeconds{ false };
             Duration _wallTimeout{}; ///< `timeoutWall`
             bool     _bWallSeconds{ false };
+            uint32   _declaredCount{ 0 }; ///< 적은 시한 속성 수(0 이면 대기를 선언하지 않았다, 둘 이상이면 검사가 거절한다)
         };
 
         /** @brief `ExpectImage` 의 인자입니다(`file` · `golden` · `region` · 상한 덮기 `tolerance` · `maxMeanDistance` · `maxRegionPixels`). */
@@ -61,8 +91,8 @@ namespace sw
         {
             AutomationImageRegion _region{};
             string                _golden{};               ///< 골든 이름(`fixture/golden/<시나리오 폴더>/<시나리오>.<이름>.<백엔드>.ppm`)
-            optional<float64>     _maxDifferingFraction{}; ///< `tolerance` — 적지 않으면 정책의 기본
-            optional<float64>     _maxMeanDistance{};      ///< `maxMeanDistance`
+            optional<float32>     _maxDifferingFraction{}; ///< `tolerance` — 적지 않으면 정책의 기본
+            optional<float32>     _maxMeanDistance{};      ///< `maxMeanDistance`
             optional<uint32>      _maxDeepRegionPixels{};  ///< `maxRegionPixels`
 
             /** @brief 정책의 기본 @p defaults 에 이 단계가 적은 상한을 덮은 값입니다. */
@@ -70,9 +100,9 @@ namespace sw
             {
                 AutomationGoldenLimits limits = defaults;
                 if ( _maxDifferingFraction.has_value() )
-                    limits._maxDifferingFraction = *_maxDifferingFraction;
+                    limits._maxDifferingFraction = static_cast<float64>( *_maxDifferingFraction );
                 if ( _maxMeanDistance.has_value() )
-                    limits._maxMeanDistance = *_maxMeanDistance;
+                    limits._maxMeanDistance = static_cast<float64>( *_maxMeanDistance );
                 if ( _maxDeepRegionPixels.has_value() )
                     limits._maxDeepRegionPixels = *_maxDeepRegionPixels;
                 return limits;
@@ -86,7 +116,11 @@ namespace sw
         /** @brief 있으면 한 단위가 @p unitNanoseconds 나노초인 수로 길이를 읽습니다(`Duration::fromKeyUnit`). 수가 아니거나 범위 밖이면 이유이고 값은 그대로입니다. */
         [[nodiscard]] static expected<void> readDuration( const AutomationStep& step, string_view name, int64 unitNanoseconds, Duration& inoutValue );
 
-        /** @brief 수 비교 하나를 읽습니다. `equals` · `near` · `atLeast` · `atMost` 중 적힌 것이 없으면 오류입니다(정확히 하나인지는 단계의 검사 함수가 봅니다). */
+        /** @brief 감시 값 단계의 비교 속성(`kArrWatchRuleAttribute`)이 정확히 하나면 그것입니다. 없거나 둘 이상이면 이름 목록을 적은 오류입니다. */
+        [[nodiscard]] static expected<WatchComparison> findWatchComparison( const AutomationStep& step );
+        /** @brief 값을 글 그대로 견주는 비교(`is` · `isAsset` · `isOneOf` · `sameAs` · `differsFrom`)인지입니다. 나머지는 수 감시 값에만 맞다. */
+        static bool isTextComparison( WatchRule rule );
+        /** @brief 수 비교 하나를 읽습니다. 단계의 비교(`findWatchComparison`)가 `equals` · `near` · `atLeast` · `atMost` 가 아니면 오류입니다. */
         [[nodiscard]] static expected<NumberComparison> parseNumberComparison( const AutomationStep& step, float32 nearTolerance );
         /** @brief @p comparison 대로 @p value 를 비교합니다. 실패 메시지의 규칙 글을 @p outRule 에 씁니다. */
         static bool matchesNumber( const NumberComparison& comparison, float64 value, string& outRule );
@@ -104,9 +138,7 @@ namespace sw
          */
         [[nodiscard]] static bool compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& outMatched );
 
-        /** @brief 감시 값 값의 글입니다(수는 끝의 0 을 정리한다). */
+        /** @brief 감시 값 값의 글입니다(수는 `to_string` 의 가장 짧은 표기 — 1.000000 은 1). */
         static string makeValueText( const AutomationWatchValue& value );
-        /** @brief 수를 글로 씁니다(끝의 0 을 정리한다 — 1.000000 은 1). */
-        static string formatNumber( float64 value );
     };
 } // namespace sw

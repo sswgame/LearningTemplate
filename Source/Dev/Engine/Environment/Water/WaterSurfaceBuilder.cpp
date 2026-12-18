@@ -29,8 +29,6 @@ namespace sw
             static constexpr float32 kOpenWaterDepth = 100.0f;
             /** @brief 한 변의 격자 셀 수 상한입니다. 정점 수가 폭주하지 않게 합니다. */
             static constexpr uint32 kMaxCellsPerSide = 512;
-            /** @brief 셀 크기의 하한(m)입니다(속성 Min 과 같다 — 0 이면 격자가 끝나지 않는다). */
-            static constexpr float32 kMinCellSize = 0.1f;
 
             /** @brief 지형 높이 아래로 측정한 물 깊이입니다. 지형이 없거나 덮지 않으면 열린 물 깊이입니다. */
             static float32 computeDepth( const TerrainHeightfield* pTerrain, float32 worldX, float32 worldZ, float32 surfaceY )
@@ -113,7 +111,7 @@ namespace sw
             static void makeLakeVertices( const WaterBodyComponent& water, const float3& origin, const TerrainHeightfield* pTerrain, vector<MeshVertex>& outListVertex )
             {
                 const float2& size     = water.getSize();
-                const float32 cellSize = MathUtil::max( water.getCellSize(), kMinCellSize );
+                const float32 cellSize = water.getCellSize(); // 하한은 PROPERTY Min 이다 — 로드가 범위 밖 값을 거절한다(`PropertyConstraints::isWithinDeclaredRanges`)
                 const uint32  cellsX   = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( size._x / cellSize ), 1u, kMaxCellsPerSide );
                 const uint32  cellsZ   = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( size._y / cellSize ), 1u, kMaxCellsPerSide );
                 const float32 stepX    = size._x / static_cast<float32>( cellsX );
@@ -137,7 +135,7 @@ namespace sw
             /** @brief 강 띠 삼각형 정점입니다. 점이 둘 미만이면 비어 있습니다. */
             static void makeRiverVertices( const WaterBodyComponent& water, const float3& origin, const TerrainHeightfield* pTerrain, vector<MeshVertex>& outListVertex )
             {
-                const float32         cellSize    = MathUtil::max( water.getCellSize(), kMinCellSize );
+                const float32         cellSize    = water.getCellSize();
                 const float32         width       = water.getRiverWidth();
                 const vector<float3>& listPoint   = water.getRiverPoints();
                 float32               totalLength = 0.0f;

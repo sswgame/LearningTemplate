@@ -82,8 +82,7 @@ namespace sw
         {
             for ( const DataPath& path : layer._render._listRenderPipeline )
             {
-                if ( VectorUtil::contains( outListPath, path.get() ) == false )
-                    outListPath.push_back( path.get() );
+                VectorUtil::addUnique( outListPath, path.get() );
             }
         }
     }
@@ -92,8 +91,7 @@ namespace sw
     {
         for ( const ShippedRenderLayer& layer : listLayer )
         {
-            if ( VectorUtil::contains( outListCap, layer._render._maxShaderLOD ) == false )
-                outListCap.push_back( layer._render._maxShaderLOD );
+            VectorUtil::addUnique( outListCap, layer._render._maxShaderLOD );
         }
     }
 } // namespace sw

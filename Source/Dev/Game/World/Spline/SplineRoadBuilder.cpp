@@ -80,15 +80,6 @@ namespace sw
                 }
             }
 
-            /** @brief 진행 방향 @p tangent 에 수평으로 직각인 오른쪽 단위 벡터입니다(카트 트랙과 같은 (tz, 0, -tx)). 수직 접선이면 +X 입니다. */
-            static float3 makeFlatRight( const float3& tangent )
-            {
-                const float32 length = MathUtil::sqrt( tangent._x * tangent._x + tangent._z * tangent._z );
-                if ( length < kMinLength )
-                    return float3{ 1.0f, 0.0f, 0.0f };
-                return float3{ tangent._z / length, 0.0f, -tangent._x / length };
-            }
-
             static MeshVertex makeVertex( const float3& position, const float3& normal, float32 u, float32 v )
             {
                 MeshVertex vertex{};
@@ -331,7 +322,7 @@ namespace sw
         {
             const float32      distance  = step * static_cast<float32>( ring );
             const SplineSample sample    = path.sampleAtDistance( distance );
-            const float3       flatRight = Internal::makeFlatRight( sample._tangent );
+            const float3       flatRight = sample.getFlatRight();
             const float3       flatUp    = sample._tangent.cross( flatRight ).normalize();
             const float32      angle     = computeBankAngle( shape, distance / length, path.isClosed() );
             const float3       right     = flatRight * MathUtil::cos( angle ) + flatUp * MathUtil::sin( angle );

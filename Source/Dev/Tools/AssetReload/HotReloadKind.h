@@ -1,7 +1,6 @@
 /**
  * @file HotReloadKind.h
  * @brief 리로드 결과를 적은 길(설정 · 에셋 · 셰이더 · 모듈)입니다. 이름은 리플렉션(`ENUM`)이 낸다(`getEnumName`).
- * @details `HotReloadTrackerSubsystem.h` 는 불투명 선언만 든다 — 리플렉션 매크로 헤더를 집계의 모든 사용자에게 끌어오지 않으려고 열거자를 쓰는 단위만 이 헤더를 넣는다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -10,7 +9,7 @@
 
 namespace sw
 {
-    /** @enum HotReloadKind @brief 결과를 적은 리로드 길입니다. 이름(표 · 감시 값 `Reload.Count.<길>`)은 열거자 이름이다. 길을 더하면 `HotReloadTrackerSubsystem.h` 의 `kHotReloadKindCount` 와 함께. */
+    /** @enum HotReloadKind @brief 결과를 적은 리로드 길입니다. 이름(표 · 감시 값 `Reload.Count.<길>`)은 열거자 이름이다. */
     ENUM()
     enum class HotReloadKind : uint8
     {

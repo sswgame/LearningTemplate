@@ -519,6 +519,28 @@ SW_TEST_CASE( ProfilerTraceExportTest, LaunchShutdownWritesAnOpenRecording )
     SW_EXPECT_TRUE( parsed->_listThread.empty() == false );
 }
 
+/**
+ * @brief [ProfilerTraceExportTest] `profile.trace record` 의 머리말 프로세스 이름은 종료 · 느린 틱 저장과 같은 `getProcessName` 이다
+ * @details 개발 명령 · 측정 창 · 버그 보고 길만 "Game" 을 적어, 전용 서버 파일과 클라이언트 파일을 합치면 둘 다 "Game" 줄 묶음으로 보였다.
+ */
+SW_TEST_CASE( ProfilerTraceExportTest, CommandRecordingUsesTheProcessName )
+{
+    const sw::DevCommandRegistration* pTrace = sw::engine::getSubsystem<sw::DevCommandRegistrySubsystem>().findCommand( "profile.trace" );
+    SW_REQUIRE_TRUE( pTrace != nullptr );
+    sw::FrameProfilerSubsystem& profiler = sw::engine::getSubsystem<sw::FrameProfilerSubsystem>();
+    const sw::AbsolutePath      path     = sw::test::makeScratchPath( "named.trace.json" );
+    SW_REQUIRE_TRUE( sw::DevCommandRegistrySubsystem::run( *pTrace, { "record", "3600", path.str() } ).has_value() );
+    const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::now().count() );
+    profiler.getTimeline().recordEvent( 0, beginNanos, beginNanos + 1, 0 );
+    SW_REQUIRE_TRUE( sw::ProfilerTraceExport::finishRecording( profiler ) );
+
+    sw::string json;
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, json ).has_value() );
+    const sw::expected<sw::ProfilerLoadedTrace> parsed = sw::ProfilerTraceExport::parseTraceJSON( json );
+    SW_REQUIRE_TRUE( parsed.has_value() );
+    SW_EXPECT_EQUAL( sw::string( sw::ProfilerTraceExport::getProcessName() ), parsed->_meta._processName );
+}
+
 SW_TEST_FILE_END()
 
 #endif // !SW_SHIPPING

@@ -51,6 +51,13 @@ namespace sw
         static uint32 getCount() { return UIScreenSwitchRegistration::getEntries().getCount(); }
         /** @brief 도는 순서로 @p index 번째 등록입니다. */
         static const UIScreenSwitchRegistration* getAt( uint32 index ) { return UIScreenSwitchRegistration::getEntries().getAt( index ); }
+
+        /**
+         * @brief 켜고 끄는 스위치 하나를 따르는 스위치 함수의 몸통입니다. @p bWanted 와 화면 상태가 다르면 @p current 를 닫거나 @p pOpen 으로 열고, 열면 입력을 탐색(Navigation)으로 둡니다.
+         * @details @p bWanted 가 참인데 무효 핸들이 돌아오면 열기가 실패한 것이다. 부른 쪽이 스위치를 내려 프레임마다 다시 시도하지 않게 한다
+         *          (스위치는 Shipping 에서 상수라 여기서 받아 고치지 않는다).
+         */
+        SW_API static UIScreenHandle syncBoolSwitch( UISubsystem& uiSystem, UIScreenHandle current, bool bWanted, UIScreenHandle ( *pOpen )( UISubsystem& uiSystem ) );
     };
 
     /** @brief `SW_UI_SCREEN_SWITCH` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */

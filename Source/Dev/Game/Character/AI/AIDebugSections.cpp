@@ -15,6 +15,8 @@
 #include "Dev/Engine/Console/GameplayDebugTarget.h"
 #include "Dev/Game/Character/AI/Schedule/ScheduleDebugText.h"
 
+#include "Engine/Scene/SceneSubsystem.h"
+
 #include "Game/Framework/Runtime/Character/AI/Schedule/NPCScheduleComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
@@ -34,7 +36,7 @@ namespace sw
                 ScheduleSimulation::collectLiveSystems( listSystem );
                 const ScheduleSimulation*      pFound   = nullptr;
                 int32                          npcIndex = constant::invalid_index::kInt32;
-                const GameObjectManager* const pManager = GameplayDebugTarget::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::findActiveObjectManager();
                 const GameObject* const        pTarget  = pManager != nullptr ? GameplayDebugTarget::findTargetObject( *pManager ) : nullptr;
                 for ( const ScheduleSimulation* pSystem : listSystem )
                 {
@@ -75,8 +77,7 @@ namespace sw
             /** @brief AI 절 — 판단 상태 · 이동 · 행동 트리의 머문 잎 · 블랙보드 칸(이름순). */
             static void writeController( DebugHUDSectionWriter& writer, uint32 maxLines )
             {
-                const GameObjectManager* const     pManager    = GameplayDebugTarget::findActiveObjectManager();
-                const AIControllerComponent* const pController = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<AIControllerComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
+                const AIControllerComponent* const pController = GameplayDebugTarget::findInActiveScene<AIControllerComponent>( writer.getSceneIterationKey() );
                 if ( pController == nullptr )
                 {
                     writer.addLine( "ai", "none (no AI controller in the active scene)" );

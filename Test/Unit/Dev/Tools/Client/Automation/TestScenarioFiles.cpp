@@ -237,10 +237,10 @@ namespace ScenarioFilesTestUtil
         const expected<void> parsed = outScenario.parse( text.view(), "test.scenario.xml" );
         if ( parsed.has_value() == false )
             return parsed;
-        AutomationStepValidateFunction pfnValidate = nullptr;
-        if ( AutomationStepValidation::findValidator( "WaitUntil", pfnValidate ) != AutomationValidatorResult::Found )
+        const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( "WaitUntil" );
+        if ( pRegistration == nullptr || pRegistration->_pValidate == nullptr )
             return sw::unexpected( Error{ ErrorKind::NotFound, "WaitUntil has no validator in this process" } );
-        return pfnValidate( outScenario.getSteps()[0] );
+        return pRegistration->_pValidate( outScenario.getSteps()[0] );
     }
 } // namespace ScenarioFilesTestUtil
 
@@ -352,6 +352,30 @@ SW_TEST_CASE( ScenarioFilesTest, LoadScenarioRejectsAPassingEnd )
     const expected<void> rejected = scenario.parse( "<Scenario name=\"test.load\"><Load clients=\"1\" duration=\"5\"/><Pass/></Scenario>", "test.scenario.xml" );
     SW_REQUIRE_FALSE( rejected.has_value() );
     SW_EXPECT_TRUE( rejected.error().detail().find( "<Pass>" ) != string_view::npos );
+}
+
+// 루트 아래 선언 원소(`<Load>` · `<AllowLog>` · `<Launch>`)는 스키마 구조체로 읽는다 - 칸 이름(`clients` · `rampUp`)과 초 단위가 읽히고, 모르는 속성 · 빠진 필수 칸은 거절이다.
+SW_TEST_CASE( ScenarioFilesTest, DeclarationElementsReadTheirSchema )
+{
+    AutomationScenario scenario;
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.decl\"><Load clients=\"3\" meshes=\"2\" movers=\"1\" duration=\"5\" rampUp=\"1.5\"/></Scenario>", "test.scenario.xml" ).has_value() );
+    const optional<AutomationLoad>& load = scenario.getTestParams()._load;
+    SW_REQUIRE_TRUE( load.has_value() );
+    SW_EXPECT_EQUAL( uint32{ 3 }, load->_clientCount );
+    SW_EXPECT_EQUAL( uint32{ 2 }, load->_meshCount );
+    SW_EXPECT_EQUAL( uint32{ 1 }, load->_moverCount );
+    SW_EXPECT_TRUE( load->_duration == Duration::fromSeconds( 5 ) );
+    SW_EXPECT_TRUE( load->_rampUp == Duration::fromSeconds( 1.5 ) );
+    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.decl\"><Load duration=\"5\" seconds=\"1\"/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.decl\"><Load clients=\"1\"/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.decl\"><AllowLog id=\"A.b\" reason=\"r\" extra=\"x\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.decl\"><AllowLog id=\"A.*\" reason=\"r\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.decl\"><Launch variable=\"gv_a\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.decl\"><AllowLog id=\"A.b\" reason=\"r\"/><Launch variable=\"gv_a\" value=\"1\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_EXPECT_FALSE( scenario.getTestParams()._load.has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, scenario.getTestParams()._listAllowedLog.size() );
+    SW_EXPECT_EQUAL( string( "r" ), scenario.getTestParams()._listAllowedLog[0]._value );
+    SW_EXPECT_EQUAL( string( "-gv_a=1" ), scenario.getTestParams().makeLaunchArguments() );
 }
 
 SW_TEST_FILE_END()

@@ -30,7 +30,7 @@ namespace
 SW_TEST_CASE( SceneValidationIssuesTest, ReportReplacesTheObjectIssues )
 {
     sw::GameObjectManager   manager;
-    sw::ValidationIssueLog& issueLog = manager.getSubsystem<sw::SceneValidationIssuesSubsystem>().getLog();
+    sw::SceneValidationIssuesSubsystem& issueLog = manager.getSubsystem<sw::SceneValidationIssuesSubsystem>();
     sw::GameObject*         pFixed   = manager.createGameObject( sw::hashed_string( "FixedMover" ) );
     sw::GameObject*         pKept    = manager.createGameObject( sw::hashed_string( "KeptMover" ) );
     SW_REQUIRE_NOT_NULL( pFixed );
@@ -56,7 +56,7 @@ SW_TEST_CASE( SceneValidationIssuesTest, DestroyedObjectLeavesTheIssueLog )
     sw::vector<sw::ValidationIssue> listIssue;
     sw::GameObjectManager           otherWorld;
     sw::GameObjectManager           manager;
-    sw::ValidationIssueLog&         issueLog   = manager.getSubsystem<sw::SceneValidationIssuesSubsystem>().getLog();
+    sw::SceneValidationIssuesSubsystem&         issueLog   = manager.getSubsystem<sw::SceneValidationIssuesSubsystem>();
     sw::GameObject*                 pDestroyed = manager.createGameObject( sw::hashed_string( "DestroyedMover" ) );
     sw::GameObject*                 pKept      = manager.createGameObject( sw::hashed_string( "KeptMover" ) );
     SW_REQUIRE_NOT_NULL( pDestroyed );
@@ -71,7 +71,7 @@ SW_TEST_CASE( SceneValidationIssuesTest, DestroyedObjectLeavesTheIssueLog )
     issueLog.collectIssues( listIssue );
     SW_REQUIRE_TRUE_MSG( listIssue.size() == 1, "The result of the destroyed object remains in the table" );
     SW_EXPECT_EQUAL( keptID, listIssue[0]._sourceID );
-    SW_EXPECT_TRUE_MSG( otherWorld.getSubsystem<sw::SceneValidationIssuesSubsystem>().getLog().getIssueCount() == 0, "Another world's results leaked into this world's table" );
+    SW_EXPECT_TRUE_MSG( otherWorld.getSubsystem<sw::SceneValidationIssuesSubsystem>().getIssueCount() == 0, "Another world's results leaked into this world's table" );
 
     manager.clear();
     SW_EXPECT_TRUE_MSG( issueLog.getIssueCount() == 0, "Object results remain in the table after the scene was cleared" );
@@ -84,8 +84,9 @@ SW_TEST_CASE( SceneValidationIssuesTest, DestroyedObjectLeavesTheIssueLog )
  */
 SW_TEST_CASE( SceneValidationIssuesTest, ReplacingOneSourceLeavesTheOthersUnscanned )
 {
-    sw::ValidationIssueLog issueLog;
-    constexpr uint64       kSourceCount = 1000;
+    sw::GameObjectManager               manager;
+    sw::SceneValidationIssuesSubsystem& issueLog     = manager.getSubsystem<sw::SceneValidationIssuesSubsystem>();
+    constexpr uint64                    kSourceCount = 1000;
     for ( uint64 sourceID = 1; sourceID <= kSourceCount; ++sourceID )
     {
         issueLog.replaceIssues( sourceID, makeIssues( sourceID ) );

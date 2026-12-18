@@ -7,6 +7,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
@@ -23,18 +24,19 @@ namespace sw
             /** @brief `Rig.Output` 의 몸통입니다. 대상 · 리그 · 키 모양(`노드.출력`) · 노드 출력 중 하나가 없으면 까닭을 적고 false 입니다. */
             [[nodiscard]] static bool tryGetRigOutput( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const PoseModifierComponent* pRig = query.findTargetComponent<PoseModifierComponent>( "PoseModifierComponent", outValue );
+                const PoseModifierComponent* pRig = query.findTargetComponent<PoseModifierComponent>( outValue );
                 if ( pRig == nullptr )
                     return false;
-                const size_t dot       = query._key.find( '.' );
-                const bool   bTwoNames = dot != string_view::npos && dot != 0 && dot + 1 < query._key.size();
+                string_view nodeName;
+                string_view outputName;
+                const bool  bTwoNames = StringUtil::trySplitOnce( query._key, '.', nodeName, outputName ) && nodeName.empty() == false && outputName.empty() == false;
                 if ( bTwoNames == false )
                 {
                     outValue.setText( "key must be '<node>.<output>'" );
                     return false;
                 }
                 float32 value = 0.0f;
-                if ( pRig->getNodeOutputValue( hashed_string( query._key.substr( 0, dot ) ), hashed_string( query._key.substr( dot + 1 ) ), value ) == false )
+                if ( pRig->getNodeOutputValue( hashed_string( nodeName ), hashed_string( outputName ), value ) == false )
                 {
                     outValue.setText( pRig->isRigReady() ? query.describeMissing( "that rig node output" ) : query.describeMissing( "a bound rig" ) );
                     return false;

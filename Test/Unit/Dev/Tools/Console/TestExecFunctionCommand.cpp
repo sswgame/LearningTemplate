@@ -9,6 +9,8 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 
+#include "Foundation/Reflection/ReflectedValue.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestExecFunctionCommand )
@@ -48,6 +50,21 @@ SW_TEST_CASE( ExecFunctionCommandTest, FalseReturnFailsTheCommand )
     const DevCommandResult played = ExecFunctionCommand::run( *pObject, "play", { "NoSuchClip" } ); // loop 는 기본 인자다
     SW_REQUIRE_FALSE( played.has_value() );
     SW_EXPECT_TRUE( played.error()._reason.find( "SkeletalAnimatorComponent.play" ) != string::npos );
+}
+
+/**
+ * @brief [ExecFunctionCommandTest] 반사 반환 값의 명령 결과 — `expected<void>` 오류와 bool false 는 실패, 다른 값은 "이름 값" 답이다(`exec` 와 반사 명령이 같은 변환을 쓴다)
+ */
+SW_TEST_CASE( ExecFunctionCommandTest, ReflectedReturnBecomesCommandResult )
+{
+    const DevCommandResult failed = DevCommandReply::fromReflectedReturn( "T.f", ReflectedValue::make( expected<void>( unexpected<Error>( Error( ErrorKind::NotFound, "no target" ) ) ) ) );
+    SW_REQUIRE_FALSE( failed.has_value() );
+    SW_EXPECT_TRUE( failed.error()._reason.find( "no target" ) != string::npos );
+    SW_EXPECT_TRUE( DevCommandReply::fromReflectedReturn( "T.f", ReflectedValue::make( expected<void>{} ) ).has_value() );
+    SW_EXPECT_FALSE( DevCommandReply::fromReflectedReturn( "T.f", ReflectedValue::make( false ) ).has_value() );
+    const DevCommandResult counted = DevCommandReply::fromReflectedReturn( "T.f", ReflectedValue::make( int32{ 7 } ) );
+    SW_REQUIRE_TRUE( counted.has_value() );
+    SW_EXPECT_TRUE( counted->toString() == "T.f 7" );
 }
 
 SW_TEST_FILE_END()

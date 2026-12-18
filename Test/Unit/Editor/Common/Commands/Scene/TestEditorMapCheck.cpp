@@ -51,7 +51,7 @@ namespace
         static uint32 countIssues( GameObjectManager& manager )
         {
             vector<ValidationIssue> listIssue;
-            manager.getSubsystem<SceneValidationIssuesSubsystem>().getLog().collectIssues( listIssue );
+            manager.getSubsystem<SceneValidationIssuesSubsystem>().collectIssues( listIssue );
             uint32 count = 0;
             for ( const ValidationIssue& issue : listIssue )
             {

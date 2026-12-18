@@ -176,7 +176,7 @@ namespace sw
 
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Tools/Network/NetEmulationSubsystem.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:\\Repo\\Source\\Editor\\SelfTest\\EditorWatchState.h" ) );
-    static_assert( isDevelopmentSourcePath( "/home/u/Repo/Source/Game/Samples/Hub/Dev/HubAutoplay.cpp" ) );
+    static_assert( isDevelopmentSourcePath( "/home/u/Repo/Source/Game/Samples/Hub/Dev/HubDevCommands.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Game/GameSettingsLaunchOverride.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Features/ClassicJRPG/JRPGDevTools.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Kits/Genre/RPG/ClassicJRPG/Dev/X.cpp" ) == false ); // 키트의 개발 몫은 개발 기능 DLL(`Dev/Features/<키트>/`)
@@ -194,7 +194,7 @@ namespace sw
 
     static_assert( isDevFolderSourcePath( "D:/Repo/Source/Dev/Tools/DebugDraw/VisualLoggerSubsystem.cpp" ) );
     static_assert( isDevFolderSourcePath( "D:\\Repo\\Source\\Dev\\Engine\\Console\\X.cpp" ) );
-    static_assert( isDevFolderSourcePath( "/home/u/Repo/Source/Game/Samples/Hub/Dev/HubAutoplay.cpp" ) );
+    static_assert( isDevFolderSourcePath( "/home/u/Repo/Source/Game/Samples/Hub/Dev/HubDevCommands.cpp" ) );
     static_assert( isDevFolderSourcePath( "D:/Repo/Source/Editor/Panels/GlobalVariables/X.cpp" ) == false ); // 에디터 설정은 일반 변수다(전역 변수 창에 나온다)
     static_assert( isDevFolderSourcePath( "D:/Repo/Test/Unit/Dev/Tools/X.cpp" ) == false );                  // 테스트는 일반 매크로 자체를 시험한다
     static_assert( isDevFolderSourcePath( "D:/Dev/Repo/Source/Engine/Audio/AudioEngine.cpp" ) == false );

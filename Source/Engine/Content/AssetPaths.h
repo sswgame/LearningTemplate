@@ -114,6 +114,11 @@ namespace sw
          */
         [[nodiscard]] static bool collectContentFiles( const AbsolutePath& contentRoot, string_view extension, vector<AbsolutePath>& outListFile );
         /**
+         * @brief `collectContentFiles` 가 모은 파일의 에셋 id(루트 상대, `/` 구분)를 @p outListAssetID 에 더합니다. 루트가 폴더가 아니면 더할 것이 없고 true 입니다.
+         * @details 목록을 못 읽었거나 루트 밖 파일이 있으면 오류를 남기고 false 입니다. 루트 밖 파일만 빼고 나머지 id 는 더한다(부르는 쪽이 나머지를 계속 본다).
+         */
+        [[nodiscard]] static bool collectContentAssetIDs( const AbsolutePath& contentRoot, string_view extension, vector<string>& outListAssetID );
+        /**
          * @brief 콘텐츠 뿌리 @p contentRoot 아래 게임 팩의 도메인 id(`game/<팩>`, 이름 순)를 @p outListDomain 에 더합니다. `game/` 이 없으면 더할 것이 없고 true 입니다.
          * @details 게임 도메인은 이름을 코드가 알지 않고 폴더를 훑어 찾는다 - 쿠커 · 셰이더 스탬프 · 에셋 DB · 검색 순서 · 에디터가 함께 쓰는 나열 하나다.
          *          목록을 끝까지 읽지 못하면(빠진 팩을 모른 채 넘어간다) 이유를 남기고 false 입니다.

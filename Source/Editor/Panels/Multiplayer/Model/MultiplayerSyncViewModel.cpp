@@ -114,12 +114,12 @@ namespace sw::editor
                 bool                    bDone                   = false;
                 const expected<void>    loadSessionServerResult = loadSessionServer( 0 );
                 if ( loadSessionServerResult.has_value() == false )
-                    return DevCommandFailure::make( toString( loadSessionServerResult.error() ) );
+                    return DevCommandFailure::make( loadSessionServerResult.error() );
                 if ( bServer )
                 {
                     const expected<void> loaded = loadSessionServer( 1 );
                     if ( loaded.has_value() == false )
-                        return DevCommandFailure::make( toString( loaded.error() ) );
+                        return DevCommandFailure::make( loaded.error() );
                     bDone = compare.compareObjectsFromChannels();
                 }
                 else
@@ -179,7 +179,7 @@ namespace sw::editor
                 EditorStateHashCompare& compare  = getCompare();
                 const expected<void>    loaded   = loadSessionServer( 0 );
                 if ( loaded.has_value() == false )
-                    return DevCommandFailure::make( toString( loaded.error() ) );
+                    return DevCommandFailure::make( loaded.error() );
                 if ( bSave )
                 {
                     StringBuilder<constant::buffer::kMax512> replyBuilder;

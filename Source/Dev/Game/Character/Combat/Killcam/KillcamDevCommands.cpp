@@ -4,9 +4,6 @@
  */
 #include "pch.h"
 
-#include "Core/Log/Logger.h"
-#include "Core/Math/Math.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationComponentWatch.h"

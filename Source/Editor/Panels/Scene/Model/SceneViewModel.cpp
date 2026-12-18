@@ -61,7 +61,7 @@ namespace sw::editor
             static DevCommandResult runOverlayShow( const vector<string>& listArgument )
             {
                 bool       bVisible{ false };
-                const bool bInvalid = readOptionalBoolArgument( listArgument, 1, bVisible ) == false || SceneViewOverlayLayoutSubsystem::isKnownBarID( listArgument[0] ) == false;
+                const bool bInvalid = DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 1, bVisible ) == false || SceneViewOverlayLayoutSubsystem::isKnownBarID( listArgument[0] ) == false;
                 if ( bInvalid )
                     return DevCommandFailure::invalidArguments();
                 (void)editor::getSubsystem<SceneViewOverlayLayoutSubsystem>().setBarVisible( listArgument[0], bVisible ); // 씬 뷰 바는 초기화에서 모두 등록했다

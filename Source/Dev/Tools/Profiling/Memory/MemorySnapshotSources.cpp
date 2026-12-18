@@ -12,6 +12,7 @@
 
 #include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshot.h"
+#include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
@@ -37,8 +38,6 @@ namespace sw
             static MemoryCell text( string_view value ) { return MemoryCell{ string{ value }, 0 }; }
             /** @brief 숫자 칸 하나입니다. */
             static MemoryCell number( uint64 value ) { return MemoryCell{ string{}, value }; }
-
-            /** @brief 키 공간의 표시 이름입니다(GPU 자원 줄의 정체 글). */
 
             /** @brief 기호를 푼 콜스택 여러 줄을 한 줄로 접습니다(표 칸 · CSV 칸 하나). 빈 줄과 앞뒤 공백은 버린다. */
             static string foldStackText( string_view stackText )
@@ -100,9 +99,10 @@ namespace sw
         snapshot._gpuLiveBytes = collectGPUResources( snapshot.getSheet( MemorySheetKind::GPUResources ) );
         collectTypes( snapshot.getSheet( MemorySheetKind::Types ) );
         collectCaches( snapshot.getSheet( MemorySheetKind::Caches ) );
+        const uint32 liveColumn = MemorySheetSchema::find( MemorySheetKind::Tags )._sizeColumn;
         for ( const MemoryRow& row : snapshot.getSheet( MemorySheetKind::Tags )._listRow )
         {
-            snapshot._cpuLiveBytes += row._listCell[1]._value; // Live 칸
+            snapshot._cpuLiveBytes += row._listCell[liveColumn]._value;
         }
         if ( _pGPUTracker != nullptr )
         {
@@ -223,26 +223,66 @@ namespace sw
         Internal::appendTypeRows( "Component", mapComponentType, outSheet );
     }
 
+    vector<MemoryCacheRow> MemorySnapshotSources::collectCacheRows() const
+    {
+        vector<MemoryCacheRow> listRow;
+        listRow.reserve( _listCacheStats.size() );
+        for ( const CacheStatsSnapshot& stats : _listCacheStats )
+        {
+            MemoryCacheRow row{};
+            row._name            = stats._name;
+            row._hitCount        = stats._hitCount;
+            row._missCount       = stats._missCount;
+            row._clearCount      = stats._clearCount;
+            row._itemCount       = stats._itemCount;
+            row._bItemCountKnown = stats._bItemCountKnown;
+            row._bCounted        = true;
+            // 항목 수를 계수에 알리지 않는 캐시는 같은 이름의 에셋 캐시에게 묻는다(`CacheStatsSnapshot::_bItemCountKnown`).
+            const AssetCacheBase* const* ppCache = row._bItemCountKnown ? nullptr : VectorUtil::findIf( _listAssetCache, [&row]( const AssetCacheBase* pCache )
+            { return pCache != nullptr && row._name == pCache->getAssetKindName(); } );
+            if ( ppCache != nullptr )
+            {
+                row._itemCount       = static_cast<int64>( ( *ppCache )->getCachedCount() );
+                row._bItemCountKnown = true;
+            }
+            listRow.push_back( std::move( row ) );
+        }
+        // 계수 칸이 없는 캐시도 줄을 낸다 — 세지 않는 캐시가 보고 · 시트에서 조용히 빠지지 않게.
+        for ( const AssetCacheBase* pCache : _listAssetCache )
+        {
+            const utf8* pKindName = pCache != nullptr ? pCache->getAssetKindName() : nullptr;
+            if ( pKindName == nullptr || VectorUtil::containsIf( listRow, [pKindName]( const MemoryCacheRow& row )
+            { return string_view{ row._name } == pKindName; } ) )
+                continue;
+            MemoryCacheRow row{};
+            row._name            = pKindName;
+            row._itemCount       = static_cast<int64>( pCache->getCachedCount() );
+            row._bItemCountKnown = true;
+            if ( pCache->getUncountedReason() != nullptr )
+                row._uncountedReason = pCache->getUncountedReason();
+            listRow.push_back( std::move( row ) );
+        }
+        VectorUtil::sort( listRow, []( const MemoryCacheRow& lhs, const MemoryCacheRow& rhs )
+        { return lhs._name < rhs._name; } );
+        return listRow;
+    }
+
     void MemorySnapshotSources::collectCaches( MemorySheet& outSheet ) const
     {
         using Internal = MemorySnapshotSourcesInternal;
-        for ( const CacheStatsSnapshot& stats : _listCacheStats )
+        for ( const MemoryCacheRow& row : collectCacheRows() )
         {
-            // 항목 수를 레지스트리에 알리지 않는 캐시는 같은 이름의 에셋 캐시에게 묻는다(`CacheStatsSnapshot::_bItemCountKnown`).
-            uint64 itemCount = stats._bItemCountKnown && stats._itemCount > 0 ? static_cast<uint64>( stats._itemCount ) : 0;
-            if ( stats._bItemCountKnown == false )
-            {
-                for ( const AssetCacheBase* pCache : _listAssetCache )
-                {
-                    if ( pCache != nullptr && stats._name == pCache->getAssetKindName() )
-                        itemCount = static_cast<uint64>( pCache->getCachedCount() );
-                }
-            }
+            const uint64 itemCount = row._bItemCountKnown && row._itemCount > 0 ? static_cast<uint64>( row._itemCount ) : 0;
             outSheet._listRow.push_back(
                 MemoryRow{
-                    { Internal::text( stats._name ), Internal::number( itemCount ), Internal::number( stats._hitCount ), Internal::number( stats._missCount ), Internal::number( stats._clearCount ) }
+                    { Internal::text( row._name ), Internal::number( itemCount ), Internal::number( row._hitCount ), Internal::number( row._missCount ), Internal::number( row._clearCount ) }
             } );
         }
+    }
+
+    MemorySnapshot MemorySnapshotSources::captureLocal( const MemorySnapshotPolicy& policy )
+    {
+        return makeEngine( policy._allocationSiteLimit ).collect( MemorySnapshot::makeTimeLabel(), "local" );
     }
 
     MemorySnapshotSources MemorySnapshotSources::makeEngine( uint32 allocationSiteLimit )

@@ -6,16 +6,15 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Engine/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Dev/Tools/Client/Automation/Scenario/AutomationBackendSteps.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
@@ -29,6 +28,7 @@
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Renderer/RenderThreadSubsystem.h"
 
+#include "sw/config/CookContract.gen.h"
 #include "sw/config/TimeLimits.gen.h"
 
 namespace sw
@@ -43,12 +43,39 @@ namespace sw
             /** @brief gv_rhiBackend 의 변수 정보를 찾습니다. 없거나 엔진 서비스가 묶이지 않았으면(크래시 보고 프로세스) nullptr 입니다. */
             static GlobalVariableInfo* findBackendVariable()
             {
-                if ( engine::isEveryEngineSubsystemBound() == false )
-                    return nullptr;
-                return engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_rhiBackend" );
+                GlobalVariableManager* const pVariables = engine::findSubsystem<GlobalVariableManager>();
+                return pVariables != nullptr ? pVariables->findVariable( "gv_rhiBackend" ) : nullptr;
             }
 
 #if SW_WITH_DYNAMIC_MODULES
+            /** @brief `backend="other"`: 지금과 다른 백엔드(`RHIAvailability::findOtherBackend`. Windows 는 DirectX 12 가 아니면 DirectX 12, DirectX 12 면 DirectX 11, Linux 는 Vulkan ↔ OpenGL)입니다. 플랫폼마다 늘 있는 둘이라 어느 백엔드로 시작해도 건넌다. */
+            static constexpr const utf8* kOtherBackend = "other";
+            /** @brief `backend="start"`: 시나리오가 시작할 때의 백엔드입니다. `other` 로 건넌 뒤 돌아와 체인의 다음 시나리오가 같은 백엔드에서 돌게 한다. */
+            static constexpr const utf8* kStartBackend = "start";
+            /**
+             * @brief 교체 한 번이 시나리오 벽시계 상한에 더하는 초입니다. 교체는 디바이스 · 렌더 단계 · 자원과 함께 게임 · 에디터 모듈과 씬을 다시 세운다.
+             * @details Debug 에서 혼자 2~6 초, 다른 빌드가 CPU 를 쓰면 그 몇 배다(flowterrain 의 교체 넷이 혼자서 19 초, 부하에서 150 초 상한을 넘었다). 값은 `Config/Dev/TimeLimits.json`.
+             */
+            static constexpr Duration kSwapBackendWallSeconds = Duration::fromSeconds( TimeLimitConfig::kSwapBackendWallSeconds );
+
+            /** @brief `backend` 하나만 받고, 백엔드 이름(명령줄 철자 · 열거자 이름, 대소문자 무시) 또는 `other` · `start` 여야 합니다. */
+            [[nodiscard]] static expected<void> validateSwapBackend( const AutomationStep& step )
+            {
+                const expected<AutomationSwapBackendParams> read = step.readProperties<AutomationSwapBackendParams>();
+                if ( read.has_value() == false )
+                    return unexpected( read.error() );
+                const AutomationSwapBackendParams& params    = *read;
+                const bool                         bRelative = params._backend == kOtherBackend || params._backend == kStartBackend;
+                if ( bRelative == false && RHIBackendInfoTable::findByCommandLineName( params._backend ) == nullptr )
+                {
+                    // 받는 이름 목록은 쿠킹 표에서 만든다(글자 리터럴을 이어 붙인다) — 손으로 적은 목록이 `wgpu` 를 빠뜨렸다.
+    #define SW_SWAP_BACKEND_HINT_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) CommandLineName "|"
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "needs backend=\"" SW_RHI_BACKEND_TABLE( SW_SWAP_BACKEND_HINT_ROW ) "other|start\"", params._backend } );
+    #undef SW_SWAP_BACKEND_HINT_ROW
+                }
+                return {};
+            }
+
             /** @brief 준비 함수가 시나리오가 시작할 때의 백엔드를 교체기에 적습니다(`RHIBackendSwitchSubsystem::recordStartBackend`). 교체기는 백엔드 교체 · 모듈 리로드에서 내려가지 않는 기동 단계다. */
             [[nodiscard]] static expected<void> prepareSwapBackend( IAutomationStepContext& /*runner*/, const AutomationStep& /*step*/ )
             {
@@ -70,7 +97,7 @@ namespace sw
                 }
                 const string& requested = *step.findAttribute( "backend" );
                 RHIBackend    backend{};
-                if ( requested == AutomationBackendSteps::kOtherBackend )
+                if ( requested == kOtherBackend )
                 {
                     if ( RHIAvailability::findOtherBackend( committed, backend ) == false )
                     {
@@ -78,7 +105,7 @@ namespace sw
                         return true;
                     }
                 }
-                else if ( requested == AutomationBackendSteps::kStartBackend )
+                else if ( requested == kStartBackend )
                 {
                     if ( pSwitcher->findStartBackend( backend ) == false )
                     {
@@ -88,7 +115,7 @@ namespace sw
                 }
                 else
                 {
-                    (void)AutomationBackendSteps::tryParseBackend( requested, backend ); // 검사에서 확인했다
+                    backend = RHIBackendInfoTable::findByCommandLineName( requested )->_backend; // 검사에서 확인했다
                 }
                 if ( committed == backend && pSwitcher->isSwapPending() == false )
                 {
@@ -114,11 +141,9 @@ namespace sw
                 RHIBackendSwitchSubsystem* pSwitcher = engine::findSubsystem<RHIBackendSwitchSubsystem>();
                 if ( listArgument.size() == 1 )
                 {
-                    int32 waitMilliseconds = 0;
-                    if ( StringUtil::parseInt( listArgument[0], waitMilliseconds ) == false )
-                        return DevCommandFailure::invalidArguments();
-                    const bool bInRange = 1 <= waitMilliseconds && Duration::fromMilliseconds( waitMilliseconds ) <= kMaxDeviceLossDriverWait;
-                    if ( bInRange == false )
+                    int32       waitMilliseconds = 0;
+                    const int32 maxMilliseconds  = static_cast<int32>( kMaxDeviceLossDriverWait.toMilliseconds() );
+                    if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, maxMilliseconds, waitMilliseconds ) == false )
                     {
                         StringBuilder<constant::buffer::kMax256> replyBuilder;
                         replyBuilder.appendFormat( "driver wait must be 1..%# ms", kMaxDeviceLossDriverWait.toMilliseconds() );
@@ -296,7 +321,7 @@ namespace sw
                     "Remove the GPU device as a TDR would (DirectX 12; Vulkan marks it lost) to check that the engine then answers by _deviceLostPolicy (Quit: exit code DeviceLost; Recreate: a new device) without hanging; with a wait, the render thread first blocks that long where the fence wait is",
                     &RHIBackendSwitchSubsystemInternal::runRemoveDevice );
 #if SW_WITH_DYNAMIC_MODULES
-    SW_AUTOMATION_STEP( swapBackend, "SwapBackend", &RHIBackendSwitchSubsystemInternal::runSwapBackend, &AutomationBackendSteps::validateSwapBackend, AutomationStepDesc{}.withPrepare( &RHIBackendSwitchSubsystemInternal::prepareSwapBackend ).withWallBudget( AutomationBackendSteps::kSwapBackendWallSeconds ), Simulation );
+    SW_AUTOMATION_STEP( swapBackend, "SwapBackend", &RHIBackendSwitchSubsystemInternal::runSwapBackend, &RHIBackendSwitchSubsystemInternal::validateSwapBackend, AutomationStepDesc{}.withPrepare( &RHIBackendSwitchSubsystemInternal::prepareSwapBackend ).withWallBudget( RHIBackendSwitchSubsystemInternal::kSwapBackendWallSeconds ), Simulation );
 #endif
     // 설명의 백엔드 이름 목록은 쿠킹 표에서 만든다 — 손으로 적은 목록이 WebGPU 를 빠뜨렸다.
 #define SW_RHI_BACKEND_WATCH_NAME_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) " " #Backend

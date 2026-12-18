@@ -62,8 +62,7 @@ namespace sw
                     outName = step._kind;
                     return StableStep::Wait;
                 }
-                const string*                      pWatch      = pRegistration->isWaitOnly() ? step.findAttribute( "watch" ) : nullptr;
-                const AutomationWatchRegistration* pWatchEntry = pWatch != nullptr ? AutomationWatchRegistry::find( *pWatch ) : nullptr;
+                const AutomationWatchRegistration* pWatchEntry = pRegistration->isWaitOnly() ? AutomationWatchRegistry::findForStep( step ) : nullptr;
                 if ( pWatchEntry != nullptr && pWatchEntry->_bRenderStableOrder )
                 {
                     StringBuilder<constant::buffer::kMax128> name;
@@ -74,7 +73,6 @@ namespace sw
                 const string* pLine = pRegistration->_reference == AutomationStepReference::DevCommandLine ? step.findAttribute( "line" ) : nullptr;
                 if ( pLine == nullptr )
                     return StableStep::None;
-#if !defined( SW_SHIPPING )
                 const vector<string>                     listToken = StringUtil::splitQuotedTokens( *pLine );
                 const DevCommandRegistrySubsystem* const pCommands = engine::findSubsystem<DevCommandRegistrySubsystem>();
                 const DevCommandRegistration*            pCommand  = listToken.size() == 1 && pCommands != nullptr ? pCommands->findCommand( listToken[0] ) : nullptr;
@@ -82,9 +80,6 @@ namespace sw
                     return StableStep::None;
                 outName = listToken[0];
                 return StableStep::Between;
-#else
-                return StableStep::None;
-#endif
             }
 
             /**
@@ -133,15 +128,6 @@ namespace sw
         };
     } // namespace
 
-    AutomationValidatorResult AutomationStepValidation::findValidator( string_view kind, AutomationStepValidateFunction& outValidate )
-    {
-        const AutomationStepRegistration* pStep = AutomationStepRegistry::find( kind );
-        if ( pStep == nullptr )
-            return AutomationValidatorResult::Unknown;
-        outValidate = pStep->_pValidate;
-        return outValidate != nullptr ? AutomationValidatorResult::Found : AutomationValidatorResult::NoValidator;
-    }
-
     AutomationStepDependency AutomationStepValidation::findUnresolvedDependency( const AutomationStep& step, string& outName )
     {
         outName                                         = step._kind;
@@ -157,10 +143,10 @@ namespace sw
         }
 
         // 전역 변수를 가리키는 단계(`Variable`)의 검사 함수가 `name` 을 전역 변수 관리자에 묻는다. 엔진 서비스가 묶이지 않았으면 묻지 못하므로 모르는 것으로 센다.
-        const bool    bNeedsVariable = pRegistration->_reference == AutomationStepReference::GlobalVariable;
-        const string* pVariable      = bNeedsVariable ? step.findAttribute( "name" ) : nullptr;
-        const bool    bUnknownVariable =
-            pVariable != nullptr && ( engine::isEveryEngineSubsystemBound() == false || engine::getSubsystem<GlobalVariableManager>().findVariable( *pVariable ) == nullptr );
+        const bool                   bNeedsVariable   = pRegistration->_reference == AutomationStepReference::GlobalVariable;
+        const string*                pVariable        = bNeedsVariable ? step.findAttribute( "name" ) : nullptr;
+        GlobalVariableManager* const pVariables       = engine::findSubsystem<GlobalVariableManager>();
+        const bool                   bUnknownVariable = pVariable != nullptr && ( pVariables == nullptr || pVariables->findVariable( *pVariable ) == nullptr );
         if ( bUnknownVariable )
         {
             outName = *pVariable;
@@ -177,8 +163,7 @@ namespace sw
 
         if ( pRegistration->_reference == AutomationStepReference::DevCommandLine )
         {
-            const string* pLine = step.findAttribute( "line" );
-#if !defined( SW_SHIPPING )
+            const string*  pLine = step.findAttribute( "line" );
             vector<string> listToken;
             if ( pLine != nullptr )
                 listToken = StringUtil::splitQuotedTokens( *pLine );
@@ -188,11 +173,6 @@ namespace sw
                 outName = listToken[0];
                 return AutomationStepDependency::DevCommand;
             }
-#else
-            (void)pLine;
-            outName = "DevCommand";
-            return AutomationStepDependency::DevCommand;
-#endif
         }
         outName = step._kind;
         return AutomationStepDependency::Resolved;

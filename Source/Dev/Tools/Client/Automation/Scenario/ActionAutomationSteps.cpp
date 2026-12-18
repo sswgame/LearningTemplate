@@ -30,31 +30,23 @@ namespace sw
     {
         struct AutomationActionStepsInternal
         {
-            /** @brief 왼쪽 · 오른쪽 스틱의 X 축 번호입니다(Y 는 그다음 — `GamepadDevice::setAxis`). */
-            static constexpr uint16 kLeftStickAxisX  = 0;
-            static constexpr uint16 kRightStickAxisX = 2;
-
             /** @brief 누르는 길이 · 축 값을 내는 길이를 적지 않았을 때의 프레임 수입니다. */
             static constexpr uint32 kDefaultHoldFrames = 1;
-            /** @brief `device` 속성이 고른 장치입니다. 없으면 아무 장치나 받습니다. */
-            struct DeviceFilter
+            /** @brief `device` 속성이 고른 입력 장치입니다. `Any` 면 비어 아무 장치나 받습니다. */
+            static optional<InputDeviceKind> toDeviceKind( AutomationActionDevice device )
             {
-                bool            _bAny{ true };                      ///< 장치를 고르지 않았다
-                InputDeviceKind _kind{ InputDeviceKind::Keyboard }; ///< `_bAny` 가 거짓일 때 고른 장치
-            };
-
-            /** @brief 스키마의 장치를 입력 장치 고르기로 바꿉니다. */
-            static DeviceFilter makeDeviceFilter( AutomationActionDevice device )
-            {
-                DeviceFilter filter{};
-                filter._bAny = device == AutomationActionDevice::Any;
-                if ( device == AutomationActionDevice::Keyboard )
-                    filter._kind = InputDeviceKind::Keyboard;
-                else if ( device == AutomationActionDevice::Mouse )
-                    filter._kind = InputDeviceKind::Mouse;
-                else if ( device == AutomationActionDevice::Gamepad )
-                    filter._kind = InputDeviceKind::Gamepad;
-                return filter;
+                switch ( device )
+                {
+                    case AutomationActionDevice::Keyboard:
+                        return InputDeviceKind::Keyboard;
+                    case AutomationActionDevice::Mouse:
+                        return InputDeviceKind::Mouse;
+                    case AutomationActionDevice::Gamepad:
+                        return InputDeviceKind::Gamepad;
+                    case AutomationActionDevice::Any:
+                        return nullopt;
+                }
+                return nullopt;
             }
 
             /** @brief 프레임과 초를 함께 적었으면 두 속성 이름이 대상인 오류입니다. */
@@ -87,49 +79,33 @@ namespace sw
             }
 
             /**
-             * @brief 액션의 바인딩 중 @p pAccept 가 받고 @p device 에 맞는 첫 것을 찾습니다(바인딩 순서 — 입력 맵 파일의 순서). 액션이 없거나 받을 바인딩이 없으면 그 이유입니다(값은 nullptr 이 아니다).
+             * @brief 액션의 바인딩 중 @p pAccept 가 받고 @p deviceChoice 에 맞는 첫 것을 찾습니다(`InputMap::findFirstBinding`). 액션이 없거나 받을 바인딩이 없으면 그 이유입니다(값은 nullptr 이 아니다).
              * @details 바인딩은 시작 프레임의 맵에서 찾는다. 게임이 맵을 다시 읽어도 단계가 이미 낸 이벤트는 그대로다.
              */
-            static expected<const ActionBinding*> findBinding( IAutomationStepContext& runner, const string& name, AutomationActionDevice deviceChoice, bool ( *pAccept )( const ActionBinding& ),
+            static expected<const ActionBinding*> findBinding( IAutomationStepContext& runner, const string& name, AutomationActionDevice deviceChoice, bool ( ActionBinding::*pAccept )() const,
                                                                const utf8* pWhat )
             {
                 const InputSubsystem* pInput = runner.getInputManager();
-                const DeviceFilter    device = makeDeviceFilter( deviceChoice );
                 if ( pInput == nullptr )
                     return unexpected( Error{ ErrorKind::Unsupported, "there is no input manager" } );
                 const InputMap&     inputMap = pInput->getInputMap();
                 const hashed_string action( name );
                 if ( inputMap.hasAction( action ) == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the input map has no such action", name } );
-                const uint32 bindingCount = inputMap.getBindingCount( action );
-                for ( uint32 bindIndex = 0; bindIndex < bindingCount; ++bindIndex )
-                {
-                    const ActionBinding* pBinding = inputMap.getBinding( action, bindIndex );
-                    const bool           bUsable  = pBinding != nullptr && pAccept( *pBinding ) && ( device._bAny || pBinding->getDeviceKind() == device._kind );
-                    if ( bUsable )
-                        return pBinding;
-                }
+                const ActionBinding* const pBinding = inputMap.findFirstBinding( action, pAccept, toDeviceKind( deviceChoice ) );
+                if ( pBinding != nullptr )
+                    return pBinding;
                 Error error{ ErrorKind::NotFound, "the action has no binding of that kind", name };
                 error.appendDetail( ": " ).appendDetail( pWhat );
-                if ( device._bAny == false )
+                if ( deviceChoice != AutomationActionDevice::Any )
                     error.appendDetail( " on " ).appendDetail( getEnumName( deviceChoice ) );
                 return unexpected( error );
-            }
-
-            /** @brief 누를 수 있는 슬롯 하나(키 · 마우스 단추 · 패드 단추)인 바인딩입니다. */
-            static bool isButtonBinding( const ActionBinding& binding ) { return binding._kind == BindingKind::SingleSlot; }
-
-            /** @brief 축 값을 낼 수 있는 바인딩(합성 축 · 스틱 · 마우스 이동)입니다. */
-            static bool isAxisBinding( const ActionBinding& binding )
-            {
-                const bool bComposite = binding._kind == BindingKind::Axis1DComposite || binding._kind == BindingKind::Vector2DComposite;
-                return bComposite || binding._kind == BindingKind::GamepadStick2D || binding._kind == BindingKind::MouseDelta2D;
             }
 
             [[nodiscard]] static expected<void> prepareAction( IAutomationStepContext& runner, const AutomationStep& step )
             {
                 const AutomationActionParams         params  = step.readValidatedProperties<AutomationActionParams>();
-                const expected<const ActionBinding*> binding = findBinding( runner, params._name, params._device, &isButtonBinding, "single button" );
+                const expected<const ActionBinding*> binding = findBinding( runner, params._name, params._device, &ActionBinding::isButton, "single button" );
                 if ( binding.has_value() == false )
                     return unexpected( binding.error() );
                 const ActionBinding* pBinding       = *binding;
@@ -150,15 +126,12 @@ namespace sw
                 return {};
             }
 
-            [[nodiscard]] static expected<void> preparePress( IAutomationStepContext& runner, const AutomationStep& step ) { return prepareButtonEdge( runner, step, true ); }
-
-            [[nodiscard]] static expected<void> prepareRelease( IAutomationStepContext& runner, const AutomationStep& step ) { return prepareButtonEdge( runner, step, false ); }
-
-            /** @brief `ActionPress`(@p bPressed) · `ActionRelease` 의 몸통입니다. */
-            [[nodiscard]] static expected<void> prepareButtonEdge( IAutomationStepContext& runner, const AutomationStep& step, bool bPressed )
+            /** @brief `ActionPress`(@p bPressed) · `ActionRelease` 의 몸통입니다. 등록 줄이 두 값으로 바로 고른다. */
+            template <bool bPressed>
+            [[nodiscard]] static expected<void> prepareButtonEdge( IAutomationStepContext& runner, const AutomationStep& step )
             {
                 const AutomationActionButtonParams   params  = step.readValidatedProperties<AutomationActionButtonParams>();
-                const expected<const ActionBinding*> binding = findBinding( runner, params._name, params._device, &isButtonBinding, "single button" );
+                const expected<const ActionBinding*> binding = findBinding( runner, params._name, params._device, &ActionBinding::isButton, "single button" );
                 if ( binding.has_value() == false )
                     return unexpected( binding.error() );
                 const ActionBinding* pBinding = *binding;
@@ -175,12 +148,6 @@ namespace sw
                     script.addGamepadConnection( frameIndex, slot._deviceIndex );
             }
 
-            /** @brief 디지털 슬롯 하나를 @p frames 동안 누릅니다. */
-            [[nodiscard]] static bool holdSlot( VirtualInputScript& script, uint32 frameIndex, const InputSlot& slot, uint32 frames )
-            {
-                return script.addTap( frameIndex, slot, frames ); // 떼기는 구간의 끝이다 — 조건 대기가 시계를 멈춰도 제 프레임에 뗀다
-            }
-
             /**
              * @brief 축 값을 @p frames 동안 냅니다. 스틱은 그 값 그대로, 합성 축은 부호의 방향 키(크기는 1), 마우스 이동은 프레임마다 그 픽셀만큼입니다.
              * @details 합성 축 값의 크기가 1 이 아니어도 키는 켜고 끄는 것뿐이다 — 아날로그 크기가 필요하면 `device="Gamepad"` 로 스틱을 고른다.
@@ -188,7 +155,7 @@ namespace sw
             [[nodiscard]] static expected<void> prepareAxis( IAutomationStepContext& runner, const AutomationStep& step )
             {
                 const AutomationActionAxisParams     params  = step.readValidatedProperties<AutomationActionAxisParams>();
-                const expected<const ActionBinding*> binding = findBinding( runner, params._name, params._device, &isAxisBinding, "axis" );
+                const expected<const ActionBinding*> binding = findBinding( runner, params._name, params._device, &ActionBinding::isAxis, "axis" );
                 if ( binding.has_value() == false )
                     return unexpected( binding.error() );
                 const ActionBinding* pBinding = *binding;
@@ -202,7 +169,7 @@ namespace sw
                 {
                     case BindingKind::GamepadStick2D:
                     {
-                        const uint16 axisX = pBinding->_stick == GamepadStick::Left ? kLeftStickAxisX : kRightStickAxisX;
+                        const uint16 axisX = pBinding->_stick == GamepadStick::Left ? RawInputEvent::kLeftStickAxisX : RawInputEvent::kRightStickAxisX;
                         // 한 성분 바인딩(`axis="Y"`, 1D 액션)은 x 값이 그 성분이다 — 액션 값과 같은 규칙(InputMapEvaluate).
                         const bool    bYOnly = pBinding->_stickAxis == GamepadStickAxis::Y;
                         const bool    bXOnly = pBinding->_stickAxis == GamepadStickAxis::X;
@@ -215,22 +182,22 @@ namespace sw
                     }
                     case BindingKind::Vector2DComposite:
                     {
-                        // 슬롯: 0 위 · 1 아래 · 2 왼쪽 · 3 오른쪽
+                        // 슬롯: 0 위 · 1 아래 · 2 왼쪽 · 3 오른쪽. 떼기는 구간의 끝이다(조건 대기가 시계를 멈춰도 제 프레임에 뗀다).
                         if ( valueY > 0.0f )
-                            bOk = bOk && holdSlot( script, first, pBinding->_arrSlot[0], frames );
+                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[0], frames );
                         if ( valueY < 0.0f )
-                            bOk = bOk && holdSlot( script, first, pBinding->_arrSlot[1], frames );
+                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[1], frames );
                         if ( valueX < 0.0f )
-                            bOk = bOk && holdSlot( script, first, pBinding->_arrSlot[2], frames );
+                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[2], frames );
                         if ( valueX > 0.0f )
-                            bOk = bOk && holdSlot( script, first, pBinding->_arrSlot[3], frames );
+                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[3], frames );
                         break;
                     }
                     case BindingKind::Axis1DComposite:
                     {
                         // 슬롯: 0 음 · 1 양
                         if ( valueX != 0.0f )
-                            bOk = holdSlot( script, first, pBinding->_arrSlot[valueX < 0.0f ? 0 : 1], frames );
+                            bOk = script.addTap( first, pBinding->_arrSlot[valueX < 0.0f ? 0 : 1], frames );
                         break;
                     }
                     default:
@@ -251,7 +218,7 @@ namespace sw
 
     // 액션 단계는 입력 단계처럼 시작할 때 가상 입력으로 옮겨진다(프레임에 할 일이 없다).
     SW_AUTOMATION_STEP( actionTap, "Action", nullptr, &AutomationActionStepsInternal::validateAction, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::prepareAction ), Simulation );
-    SW_AUTOMATION_STEP( actionPress, "ActionPress", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::preparePress ), Simulation );
-    SW_AUTOMATION_STEP( actionRelease, "ActionRelease", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::prepareRelease ), Simulation );
+    SW_AUTOMATION_STEP( actionPress, "ActionPress", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::prepareButtonEdge<true> ), Simulation );
+    SW_AUTOMATION_STEP( actionRelease, "ActionRelease", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::prepareButtonEdge<false> ), Simulation );
     SW_AUTOMATION_STEP( actionAxis, "ActionAxis", nullptr, &AutomationActionStepsInternal::validateAxis, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::prepareAxis ), Simulation );
 } // namespace sw

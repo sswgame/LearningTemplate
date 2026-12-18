@@ -2,8 +2,8 @@
  * @file RenderStabilityWatches.cpp
  * @brief 렌더 정착의 진단 감시 값 `Render.StillFrames` · `Render.ExposureErrorEv` · `Render.PresentedFrames` · `Render.ExposureAdaptation` · `Render.GIError` 입니다.
  * @details 주 렌더러가 올린 값(`RenderConvergenceSample::publish`)을 그대로 낸다. 사진 앞 정착은 감시 값이 아니라 사진 단계가 기다리는 정착 조건이다(`RenderConvergence.cpp` 의
- *          `RenderTemporalAccumulation` · `RenderAutoExposure` · `RenderRealtimeGI` — 예전 합성 0/1 감시 값은 "해당 없음" 과 "아직" 을 같은 0 으로 냈다).
- *          값의 주인(`RenderConvergence`) 곁에서 등록한다 — 전용 서버는 `Renderer/` 를 짓지 않아 이 감시 값도 없다.
+ *          `RenderTemporalAccumulation` · `RenderAutoExposure` · `RenderRealtimeGI` — 셋은 "해당 없음" 과 "아직" 을 가른다).
+ *          클라이언트 개발 도구라 전용 서버에는 이 감시 값이 없다.
  */
 #include "pch.h"
 
@@ -36,18 +36,12 @@ namespace sw
             return true;
         }
 
-        /** @brief 감시 값 `Render.PresentedFrames` 입니다. 렌더 스레드가 장치의 프레임 끝(Present 길)에 넘긴 프레임 수입니다(`RenderPresentCounter`). */
+        /** @brief 감시 값 `Render.PresentedFrames` 입니다. 렌더 스레드가 장치의 프레임 끝(Present 길)에 넘긴 프레임 수입니다(`RenderPresentCounter`). 활동 수도 이 값이다. */
         [[nodiscard]] bool tryGetPresentedFrames( const GameObjectManager* pManager, float64& outValue )
         {
             (void)pManager;
             outValue = static_cast<float64>( RenderPresentCounter::read() );
             return true;
-        }
-
-        /** @brief `Render.PresentedFrames` 의 활동 수 — 그린 프레임 수 그 자체입니다. */
-        [[nodiscard]] uint64 getPresentedActivity( const GameObjectManager* /*pManager*/ )
-        {
-            return RenderPresentCounter::read();
         }
 
         /** @brief 감시 값 `Render.ExposureAdaptation` 입니다. 되읽은 노출의 지금 EV 와 목표 EV 의 차(절댓값, EV)입니다 — 장면 밝기가 바뀐 뒤 적응이 남은 정도. 몇 프레임 늦다. */
@@ -74,15 +68,11 @@ namespace sw
                          &tryGetExposureErrorEv, Render );
     SW_AUTOMATION_WALL_WATCH( renderPresentedFrames, "Render.PresentedFrames",
                               "Frames the render thread recorded and handed to the device's end of frame (the Present path; frames advanced without drawing do not count)",
-                              &tryGetPresentedFrames, &getPresentedActivity, Render );
+                              &tryGetPresentedFrames, &readValueAsActivity<&tryGetPresentedFrames>, Render );
     SW_AUTOMATION_WATCH( renderExposureAdaptation, "Render.ExposureAdaptation",
                          "Read-back |current EV - target EV| of auto exposure on the main view (a few frames late; 0 = adapted or fixed exposure)", &tryGetExposureAdaptation, Render );
     SW_AUTOMATION_WATCH( renderGIError, "Render.GIError", "Share of the old realtime probe GI history that is still mixed in (1 = just restarted, no value without a realtime volume)", &tryGetGIError, Render );
-} // namespace sw
 
-// Engine/Renderer/Frame/View/RenderConvergenceSample.cpp 에서 옮긴 사진 앞 렌더 정착 조건(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         /** @brief 문턱이 없을 때의 진행 중입니다 — 기본값으로 지나가지 않고 정지 시한에 이 까닭으로 진다. */

@@ -13,6 +13,7 @@
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/Console/GameplayDebugTarget.h"
 
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/Sequencer/SequenceDiagnosticRegistry.h"
 #include "Engine/Sequencer/SequencePlayerComponent.h"
@@ -28,8 +29,7 @@ namespace sw
 
             static void writeSequence( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const       pManager = GameplayDebugTarget::findActiveObjectManager();
-                const SequencePlayerComponent* const pPlayer  = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<SequencePlayerComponent>( writer.getSceneIterationKey(), *pManager ) : nullptr;
+                const SequencePlayerComponent* const pPlayer = GameplayDebugTarget::findInActiveScene<SequencePlayerComponent>( writer.getSceneIterationKey() );
                 if ( pPlayer == nullptr || pPlayer->getOwner() == nullptr )
                 {
                     writer.addLine( "sequence", "none (no sequence player in the active scene)" );
@@ -42,13 +42,11 @@ namespace sw
                 frameText.assignFormat( "%# (%#..%#)", pPlayer->getCurrentFrame(), asset._frameMin, asset._frameMax );
                 writer.addLine( "frame", frameText.c_str() );
 
-                uint32                           lineCount = 3;
+                writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines - writer.getLineCount() );
                 vector<const SequenceTrackItem*> listActive;
                 asset.collectActiveItems( pPlayer->getCurrentFrame(), listActive );
                 for ( const SequenceTrackItem* pItem : listActive )
                 {
-                    if ( ++lineCount > GameplayDebugTarget::kMaxLines )
-                        break;
                     writer.addLine( "item", string( pItem->_name.c_str() ) );
                 }
                 uint32 unboundCount = 0;

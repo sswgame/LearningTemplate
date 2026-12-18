@@ -16,15 +16,15 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Samples/Hub/Dev/ScenarioTest/NavCancelLeakCheck.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class SceneNavigationSubsystem;
-
     /**
      * @class NavPathTestComponent
-     * @brief 시작 자리 → 대상 오브젝트의 비동기 경로를 계속 묻는 탐침입니다. 파일 머리말 참고.
+     * @brief 시작 자리 → 대상 오브젝트의 비동기 경로를 계속 묻는 탐침입니다. 첫 완전 경로가 오면 같은 오브젝트의 에이전트를 보내고, 하나 걸러 버리는 질의가 새지 않는지 셉니다.
      */
     REFLECT()
     class NavPathTestComponent : public Component
@@ -45,8 +45,10 @@ namespace sw
 
         /** @brief 마지막으로 받은 경로의 길이(m)입니다. 아직 받지 못했으면 음수입니다. */
         float32 getLastPathLength() const { return _lastPathLength; }
-        uint32  getResultCount() const { return _resultCount; }
-        uint32  getCancelLeakCount() const { return _cancelLeakCount; }
+        FUNCTION( Watch = "TestbedNav.TestResultCount", Tooltip = "Async path results the probe on target received" )
+        uint32 getResultCount() const { return _resultCount; }
+        FUNCTION( Watch = "TestbedNav.TestCancelLeaks", Tooltip = "Cancelled async path queries of the probe on target that still delivered a result (must stay 0)" )
+        uint32 getCancelLeakCount() const { return _cancelCheck.getLeakCount(); }
 
     private:
         /** @brief 결과를 받고(첫 완전 경로면 에이전트를 보낸다), 버리기 시험을 한 칸 진행하고, 기다리는 질의가 없으면 새로 냅니다. */
@@ -60,17 +62,14 @@ namespace sw
         PROPERTY( Transient )
         float3 _origin; ///< 플레이를 시작한 자리 — 에이전트가 움직여도 질의는 여기서 낸다
         PROPERTY( Transient )
-        NavPathTicket _probe;
-        PROPERTY( Transient )
-        NavPathTicket _cancelPending; ///< 다음 프레임에 버릴 질의(그 사이 워커에 넘어간다)
+        NavPathTicket      _probe;
+        NavCancelLeakCheck _cancelCheck;
         PROPERTY( Transient )
         float32 _lastPathLength;
         PROPERTY( Transient )
         uint32 _requestCount;
         PROPERTY( Transient )
         uint32 _resultCount;
-        PROPERTY( Transient )
-        uint32 _cancelLeakCount;
         PROPERTY( Transient )
         uint8                  _bAgentSent : 1; ///< 첫 완전 경로로 에이전트를 대상에 보냈다
         [[maybe_unused]] uint8 _reserved   : 7;
@@ -80,16 +79,10 @@ namespace sw
     {
         struct NavPathTestInternal
         {
-            /** @brief 대상 오브젝트의 탐침입니다. 없으면 까닭을 적고 nullptr 입니다. */
-            static const NavPathTestComponent* findProbe( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                return query.findTargetComponent<NavPathTestComponent>( "NavPathTestComponent", outValue );
-            }
-
             /** @brief 감시 값 `TestbedNav.TestPathLength` — 탐침이 마지막으로 받은 비동기 경로의 길이(m)입니다. 아직 받지 못했으면 값이 없습니다. */
             [[nodiscard]] static bool readPathLength( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const NavPathTestComponent* pProbe = findProbe( query, outValue );
+                const NavPathTestComponent* pProbe = query.findTargetComponent<NavPathTestComponent>( outValue );
                 if ( pProbe == nullptr )
                     return false;
                 if ( pProbe->getLastPathLength() < 0.0f )
@@ -100,41 +93,17 @@ namespace sw
                 outValue.setNumber( static_cast<float64>( pProbe->getLastPathLength() ) );
                 return true;
             }
-
-            /** @brief 감시 값 `TestbedNav.TestResultCount` — 탐침이 받은 비동기 경로 결과 수입니다. */
-            [[nodiscard]] static bool readResultCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const NavPathTestComponent* pProbe = findProbe( query, outValue );
-                if ( pProbe == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pProbe->getResultCount() ) );
-                return true;
-            }
-
-            /** @brief 감시 값 `TestbedNav.TestCancelLeaks` — 버린 질의가 수확 뒤에도 결과를 낸 수입니다(0 이어야 한다). */
-            [[nodiscard]] static bool readCancelLeaks( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const NavPathTestComponent* pProbe = findProbe( query, outValue );
-                if ( pProbe == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pProbe->getCancelLeakCount() ) );
-                return true;
-            }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NavPathTestComponent::NavPathTestComponent()
         : _pSceneNavigation{ nullptr }
         , _origin{}
         , _probe{}
-        , _cancelPending{}
+        , _cancelCheck{}
         , _lastPathLength{ -1.0f }
         , _requestCount{ 0 }
         , _resultCount{ 0 }
-        , _cancelLeakCount{ 0 }
         , _bAgentSent{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -164,7 +133,7 @@ namespace sw
     {
         // 요청자가 사라진다 — 줄에 남은 질의를 버린다. 씬의 내비게이션보다 먼저 놓는다.
         _probe.cancel();
-        _cancelPending.cancel();
+        _cancelCheck.cancel();
         Component::onEndPlay();
     }
 
@@ -185,13 +154,7 @@ namespace sw
         NavMeshAgentComponent* pAgent    = getOwner()->getComponent<NavMeshAgentComponent>();
         const hashed_string    agentType = pAgent != nullptr ? pAgent->getAgentType() : hashed_string{};
         NavPath                path;
-        // 지난 프레임에 낸 질의는 워커에 넘어갔다 — 구하는 중에 버린다. 버린 표로는 결과를 받을 수 없어야 한다(받으면 샌 것이다).
-        if ( _cancelPending.isValid() )
-        {
-            _cancelPending.cancel();
-            if ( _pSceneNavigation->takePathResult( _cancelPending, path ) != PathRequestState::Unknown )
-                ++_cancelLeakCount;
-        }
+        _cancelCheck.update( *_pSceneNavigation );
         if ( _probe.isValid() )
         {
             const PathRequestState state = _pSceneNavigation->takePathResult( _probe, path );
@@ -219,17 +182,13 @@ namespace sw
         const float3 end = pTargetScene->getWorldPosition();
         _probe           = _pSceneNavigation->requestPath( agentType, _origin, end );
         ++_requestCount;
-        // 버리기 시험은 하나 걸러 — 확인이 끝나야(셋째 프레임) 다음을 낸다.
-        const bool bCancelDue = ( _requestCount % 2u ) == 0 && _cancelPending.isValid() == false;
-        if ( bCancelDue )
-            _cancelPending = _pSceneNavigation->requestPath( agentType, _origin, end );
+        // 버리기 시험은 하나 걸러 낸다.
+        if ( ( _requestCount % 2u ) == 0 )
+            _cancelCheck.request( *_pSceneNavigation, agentType, _origin, end );
     }
 
     SW_AUTOMATION_QUERY_WATCH( testbedNavTestPathLength, "TestbedNav.TestPathLength", "Length (m) of the last async navmesh path the probe on target received; absent before the first",
                                &NavPathTestInternal::readPathLength, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( testbedNavTestResultCount, "TestbedNav.TestResultCount", "Async path results the probe on target received", &NavPathTestInternal::readResultCount, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( testbedNavTestCancelLeaks, "TestbedNav.TestCancelLeaks", "Cancelled async path queries of the probe on target that still delivered a result (must stay 0)",
-                               &NavPathTestInternal::readCancelLeaks, true, false, Simulation );
 } // namespace sw
 
 #include "NavPathTestComponent.cpp.gen.inl"

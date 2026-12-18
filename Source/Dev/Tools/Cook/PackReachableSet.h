@@ -239,6 +239,8 @@ namespace sw
         void build( const vector<PackDomainSources>& listSources, const PackReachableSet& reach, const PackShaderBinaryMap& mapShaderBinary );
         /** @brief 도메인 기준 @p relativePath 의 산출물을 담으면 true 입니다. */
         [[nodiscard]] bool isSelected( string_view domain, string_view relativePath ) const;
+        /** @brief 산출물과 그 원본을 잇는 열쇠 `<폴더 id>/<첫 . 앞 줄기>` 입니다. 팩 쿠커의 씬 청크 배정도 같은 열쇠를 쓴다. */
+        [[nodiscard]] static string makeStemKey( string_view assetID );
 
     private:
         unordered_map<string, bool> _mapSourceStem;         ///< `<폴더 id>/<줄기>` → 그 줄기의 원본 가운데 쓰이는 것이 있는가

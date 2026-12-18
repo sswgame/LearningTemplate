@@ -2,11 +2,11 @@
 
 #include "Dev/Game/Gameplay/Quest/QuestLogDebugLines.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/Console/DebugHUDSectionFormat.h"
 
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
@@ -15,23 +15,12 @@
 
 namespace sw
 {
-    void QuestLogDebugLines::write( DebugHUDSectionWriter& writer, const QuestLog& log, int32 playerLevel, uint32 maxLines )
+    void QuestLogDebugLines::write( DebugHUDSectionWriter& writer, const QuestLog& log, uint32 maxLines )
     {
         const QuestCatalog* const pCatalog = log.getCatalog();
         if ( pCatalog == nullptr )
             return;
-        uint32     lineCount = 0;
-        uint32     skipped   = 0;
-        const auto add       = [&]( string_view label, string_view value )
-        {
-            if ( lineCount >= maxLines )
-            {
-                ++skipped;
-                return;
-            }
-            writer.addLine( label, value );
-            ++lineCount;
-        };
+        writer.setRemainingLineLimit( maxLines );
         // 받은 퀘스트를 먼저 적는다. 일지에서 진행은 카탈로그에 있는 퀘스트만 남는다(읽을 때 없는 것은 버린다).
         for ( const QuestDef& quest : pCatalog->getAll() )
         {
@@ -43,7 +32,7 @@ namespace sw
             {
                 fixed_string<constant::buffer::kMax128> status;
                 status.assignFormatTruncated( "%# x%#", getEnumName( progress._status ), progress._completedCount );
-                add( progress._questID.c_str(), status.view() );
+                writer.addLine( progress._questID.c_str(), status.view() );
                 continue;
             }
             const QuestStage* const                  pStage = quest.findStage( progress._stageID );
@@ -53,7 +42,7 @@ namespace sw
                 state.appendFormat( "/%#s", static_cast<int32>( pStage->_timeLimit.toSeconds() ) );
             if ( progress._bAwaitingChoice == SW_TRUE )
                 state.append( " (awaiting choice)" );
-            add( progress._questID.c_str(), state.view() );
+            writer.addLine( progress._questID.c_str(), state.view() );
             if ( pStage == nullptr )
                 continue;
             for ( size_t index = 0; index < pStage->_listObjective.size() && index < progress._listCount.size(); ++index )
@@ -64,7 +53,7 @@ namespace sw
                 value.assignFormatTruncated( "%#/%#%#", count, objective._count, count >= objective._count ? " done" : ( objective._bOptional ? " optional" : "" ) );
                 fixed_string<constant::buffer::kMax256> label;
                 label.assignFormatTruncated( "  %# %#", objective._kind.c_str(), objective._tag.isValid() ? objective._tag.getString() : objective._target.c_str() );
-                add( label.view(), value.view() );
+                writer.addLine( label.view(), value.view() );
             }
         }
         // 받지 않은 퀘스트는 "왜 못 받나" 를 적는다 — 빠진 선행 퀘스트의 이름까지(판정은 evaluateStart 와 같은 순서).
@@ -72,7 +61,7 @@ namespace sw
         {
             if ( log.findProgress( quest._id ) != nullptr )
                 continue;
-            const QuestStartResult                   result = log.evaluateStart( quest._id, playerLevel );
+            const QuestStartResult                   result = log.evaluateStart( quest._id, MathUtil::kMaxInt32 ); // 일지는 레벨을 모른다 — 필요 레벨은 "(level N+)" 로 적기만 한다
             StringBuilder<constant::buffer::kMax256> text;
             if ( result == QuestStartResult::Ok )
             {
@@ -95,14 +84,8 @@ namespace sw
                         }
                     }
                 }
-                else if ( result == QuestStartResult::LevelTooLow )
-                {
-                    text.appendFormat( " (needs %#)", quest._requiredLevel );
-                }
             }
-            add( quest._id.c_str(), text.view() );
+            writer.addLine( quest._id.c_str(), text.view() );
         }
-        if ( skipped > 0 )
-            writer.addLineFormat( "...", "%# more", skipped );
     }
 } // namespace sw
