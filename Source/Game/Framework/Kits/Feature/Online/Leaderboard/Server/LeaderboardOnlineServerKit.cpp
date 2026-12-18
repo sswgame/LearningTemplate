@@ -10,6 +10,7 @@
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardScoreSender.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardService.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
@@ -73,7 +74,12 @@ namespace sw
                     .and_then( [&]
                 { return addTTLRule( context, entry, scoreRule, kitConfig._pastScoreTTL ); } )
                     .and_then( [&]
-                { return addTTLRule( context, entry, resultRule, kitConfig._seasonResultTTL ); } );
+                { return addTTLRule( context, entry, resultRule, kitConfig._seasonResultTTL ); } )
+                    .and_then( [&]
+                {
+                    const ServiceTTLConfig& idempotencyTTL = ServiceIdempotency::getTTLConfig( *context._pConfig );
+                    return addSharedTTLRule( context, entry, ServiceIdempotency::makeTTLRule( idempotencyTTL.getExpireAfter() ), idempotencyTTL );
+                } );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override

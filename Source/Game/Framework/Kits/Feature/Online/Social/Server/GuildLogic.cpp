@@ -95,13 +95,8 @@ namespace sw
             /// 신청 표를 끝까지 훑을 때 한 번에 읽는 수이다. 읽은 쪽마다 읽기 집합의 범위 조건이 하나씩 붙으므로(상한 `kMaxConditionCount`) 크게 잡는다 — 죽은 신청은 TTL 쓸기가 지워 쪽 수가 늘지 않는다
             static constexpr int32 kApplicationPageSize = 256;
 
-            /** @brief 허용 부여 · 회수의 멱등 기록 범위(`guild/<계정 16진>`)입니다. 회수가 허용 기록을 지워도 이 기록은 남아 늦게 다시 온 부여를 가린다. */
-            static string makeGrantScope( AccountID accountID )
-            {
-                string scope{ "guild/" };
-                ServiceKeyUtil::appendHex64( scope, accountID );
-                return scope;
-            }
+            /// 허용 부여 · 회수의 멱등 기록 범위다. 주인은 맡긴 사람(요청한 계정)이다. 회수가 허용 기록을 지워도 이 기록은 남아 늦게 다시 온 부여를 가린다
+            static constexpr const utf8* kGrantScope = "guild.grant";
 
             /** @brief 길드 창고 보유자(`esc/guild/<길드 16진>`)입니다. 이전 가능 자산의 공용 창고입니다. */
             static LedgerHolder makeStorageHolder( uint64 guildID ) { return LedgerHolder::makeEscrow( kStorageDomain, ServiceKeyUtil::makeHex64( guildID ) ); }
@@ -1119,7 +1114,7 @@ namespace sw
              * @brief 맡긴 사람이 자기 몫의 꺼내기 허용을 주거나(받는 계정 · 자산 · 한도, 한도는 덮어쓴다) 거둡니다. 맡긴 사람 본인만 하므로 키의 맡긴 사람은 요청한 계정입니다.
              * @details 허용은 이전 불가 자산에만 뜻이 있다(공용 창고는 임원 권한이 정한다). 받는 계정은 지금 멤버여야 한다.
              *          WoW 길드 은행의 출금 한도처럼 한도는 쌓지 않고 덮어쓰며, 꺼낼 때 쓴 만큼 줄어든다.
-             *          부여 · 회수는 멱등 기록(`ServiceIdempotency`, 지우지 않는다)을 같은 트랜잭션에 남긴다 — 같은 키의 재전송은 상태를 바꾸지 않고 Ok 만 돌려주므로,
+             *          부여 · 회수는 멱등 기록(`ServiceIdempotency`, 원장 보존 기간 뒤 · 맡긴 사람 탈퇴 때 지운다)을 같은 트랜잭션에 남긴다 — 같은 키의 재전송은 상태를 바꾸지 않고 Ok 만 돌려주므로,
              *          쓴 만큼 줄어든 한도가 되돌아가거나 회수 뒤 늦게 다시 온 부여가 허용을 되살리지 않는다(Stripe Idempotency-Key 와 같다).
              */
             ServiceStoreResult runStorageGrant( ServiceCommitAttempt& connection, uint64 guildID )
@@ -1132,10 +1127,10 @@ namespace sw
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
                 if ( _ledgerPolicy.isTransferable( _request._assetID.getText() ) )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) ); // 공용 창고 자산에는 맡긴 사람별 허용이 없다
-                const string             scope = Internal::makeGrantScope( _request._accountID );
-                const NetIdempotencyKey& key   = _request._idempotencyKey;
+                const NetIdempotencyKey& key = _request._idempotencyKey;
                 vector<uint8>            listReply;
-                const ServiceStoreResult found = ServiceIdempotency::findReply( connection, scope, key.getHigh(), key.getLow(), computeGrantRequestHash( guildID ), listReply );
+                const ServiceStoreResult found =
+                    ServiceIdempotency::findReply( connection, _request._accountID, Internal::kGrantScope, key.getHigh(), key.getLow(), computeGrantRequestHash( guildID ), listReply );
                 if ( found == ServiceStoreResult::Ok )
                     return ServiceStoreResult::Ok; // 이미 적용한 요청이다(기록은 성공만 남는다)
                 if ( found == ServiceStoreResult::Invalid )
@@ -1153,7 +1148,7 @@ namespace sw
                 {
                     if ( bExists ) // 이미 없어도 기록은 남긴다 — 회수의 재전송도 같은 답이다
                         transaction.erase( GuildLogic::getGrantTable(), recordKey.view(), grantRecord._version );
-                    return changeGrant( connection, transaction, scope, guildID );
+                    return changeGrant( connection, transaction, guildID );
                 }
                 ServiceRecord targetMemberRecord;
                 GuildMember   targetMember;
@@ -1172,7 +1167,7 @@ namespace sw
                         return fail( SocialResult::StorageLimit ); // 쓰지 않는 허용을 거둔 뒤에 준다
                 }
                 transaction.put( GuildLogic::getGrantTable(), recordKey.view(), Internal::encodeGrant( _request._amount ), bExists ? grantRecord._version : ServiceRecord::kAbsentVersion );
-                return changeGrant( connection, transaction, scope, guildID );
+                return changeGrant( connection, transaction, guildID );
             }
 
             /** @brief 허용 부여 · 회수 요청의 지문입니다. 멱등 기록이 같은 키의 다른 요청을 가린다. */
@@ -1182,10 +1177,11 @@ namespace sw
             }
 
             /** @brief 허용 부여 · 회수를 커밋합니다. 적용됐는지 모르는 실패(Unavailable)는 멱등 기록이 있으면 적용된 것으로 봅니다. */
-            ServiceStoreResult changeGrant( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, string_view scope, uint64 guildID ) const
+            ServiceStoreResult changeGrant( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, uint64 guildID ) const
             {
-                return ServiceIdempotency::commit( attempt, inoutTransaction, scope, _request._idempotencyKey.getHigh(), _request._idempotencyKey.getLow(),
-                                                   computeGrantRequestHash( guildID ), vector<uint8>{ static_cast<uint8>( SocialResult::Ok ) } );
+                return ServiceIdempotency::commit( attempt, inoutTransaction, _request._accountID, GuildLogicInternal::kGrantScope, _request._idempotencyKey.getHigh(),
+                                                   _request._idempotencyKey.getLow(), computeGrantRequestHash( guildID ), _request._now,
+                                                   vector<uint8>{ static_cast<uint8>( SocialResult::Ok ) } );
             }
 
             /** @brief 성공한 뒤 멤버 목록을 읽습니다. 조회이면 정보로, 변경이면 알림 대상으로 씁니다. 창고 요청(이동 · 목록 · 허용)은 멤버 정보가 바뀌지 않으므로 읽지 않습니다. */
@@ -1477,7 +1473,11 @@ namespace sw
 
     ServiceStoreResult GuildLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
     {
-        using Internal         = GuildLogicInternal;
+        using Internal = GuildLogicInternal;
+        // 맡긴 사람이 낸 허용 부여 · 회수의 멱등 기록. 길드가 없는 계정도 지난 기록이 있으므로 길드를 읽기 전에 지운다
+        const ServiceStoreResult idempotency = ServiceIdempotency::deleteAccount( connection, accountID );
+        if ( idempotency != ServiceStoreResult::Ok )
+            return idempotency;
         const string    prefix = GuildInviteKey::makePrefix( accountID ); // 초대와 신청 역색인이 같은 `<계정>/` 앞을 쓴다
         constexpr int32 kPage  = 32;
         // 받은 초대(`<나>/<길드>`)와 그 만료 색인

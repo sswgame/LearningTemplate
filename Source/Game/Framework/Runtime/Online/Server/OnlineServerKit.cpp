@@ -59,4 +59,17 @@ namespace sw
         context._listTTLRule.push_back( std::move( rule ) );
         return {};
     }
+
+    expected<void> IOnlineServerKit::addSharedTTLRule( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, ServiceTTLRule rule, const ServiceTTLConfig& config )
+    {
+        if ( config._expireAfterDays == 0 )
+            return {};
+        for ( const ServiceTTLRule& other : context._listTTLRule )
+        {
+            const bool bSameRule = other._table == rule._table && other._keyPrefix == rule._keyPrefix && other._expireAfter == rule._expireAfter;
+            if ( bSameRule )
+                return {};
+        }
+        return addTTLRule( context, entry, std::move( rule ), config );
+    }
 } // namespace sw

@@ -7,6 +7,7 @@
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatService.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
@@ -102,7 +103,12 @@ namespace sw
                     .and_then( [&]
                 { return addTTLRule( context, entry, ChatLogic::makeSenderTTLRule( kitConfig._historyTTL.getExpireAfter() ), kitConfig._historyTTL ); } )
                     .and_then( [&]
-                { return addTTLRule( context, entry, ChatLogic::makeWhisperParticipantTTLRule( kitConfig._historyTTL.getExpireAfter() ), kitConfig._historyTTL ); } );
+                { return addTTLRule( context, entry, ChatLogic::makeWhisperParticipantTTLRule( kitConfig._historyTTL.getExpireAfter() ), kitConfig._historyTTL ); } )
+                    .and_then( [&]
+                {
+                    const ServiceTTLConfig& idempotencyTTL = ServiceIdempotency::getTTLConfig( *context._pConfig );
+                    return addSharedTTLRule( context, entry, ServiceIdempotency::makeTTLRule( idempotencyTTL.getExpireAfter() ), idempotencyTTL );
+                } );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override

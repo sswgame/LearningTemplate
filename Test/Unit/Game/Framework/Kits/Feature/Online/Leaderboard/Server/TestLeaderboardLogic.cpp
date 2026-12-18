@@ -7,6 +7,7 @@
 #include "Core/Time/IClock.h"
 
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardProtocol.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardScoreSender.h"
@@ -1048,6 +1049,29 @@ SW_TEST_CASE( LeaderboardLogicTest, AccountDeletionErasesScoresAndStats )
     SW_EXPECT_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Conflict ); // 멱등: 다시 불러도 같은 차례를 밟는다
     rig._service.eraseDeletedAccountsFromCache( kNow );
     SW_EXPECT_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok );
+}
+
+/**
+ * @brief [LeaderboardLogicTest] 계정 삭제는 그 계정이 낸 Sum 쓰기의 멱등 기록과 색인 줄도 지우고 다른 계정의 것은 남긴다
+ * @details 범위는 점수 키 `<보드>/<기간>/<계정>` 라 계정이 앞에 없다. 주인 계정을 키 앞에 두지 않으면 접두어로 찾지 못해 기록이 남아 진다.
+ */
+SW_TEST_CASE( LeaderboardLogicTest, AccountDeletionErasesWriteIdempotency )
+{
+    LeaderboardWorld    world;
+    LeaderboardFixture& rig = world._rig;
+    rig.addBoard( "sum", LeaderboardOrder::Descending, LeaderboardUpdate::Sum );
+    for ( const AccountID accountID : { AccountID{ 1 }, AccountID{ 2 } } )
+    {
+        SW_REQUIRE_TRUE( rig.submit( "sum", accountID, 10, kNow, "name", NetIdempotencyKey::create() )._result == LeaderboardResult::Ok );
+    }
+    SW_REQUIRE_EQUAL( 2, world._database.countRecords( ServiceIdempotency::getTable().getName() ) );
+
+    SW_REQUIRE_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Conflict ); // 캐시 정리를 기다린다
+    rig._service.eraseDeletedAccountsFromCache( kNow );
+    rig.poll();
+    SW_REQUIRE_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, world._database.countRecords( ServiceIdempotency::getTable().getName() ) );
+    SW_EXPECT_EQUAL( 1, world._database.countRecords( ServiceIdempotency::getExpiryTable().getName() ) );
 }
 
 /**

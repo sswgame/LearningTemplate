@@ -4,6 +4,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialLogic.h"
@@ -115,7 +116,12 @@ namespace sw
                     .and_then( [&]
                 { return addTTLRule( context, entry, GuildLogic::makeInviteTTLRule( kitConfig._expiredInviteTTL.getExpireAfter() ), kitConfig._expiredInviteTTL ); } )
                     .and_then( [&]
-                { return addTTLRule( context, entry, GuildLogic::makeApplicationTTLRule( kitConfig._expiredApplicationTTL.getExpireAfter() ), kitConfig._expiredApplicationTTL ); } );
+                { return addTTLRule( context, entry, GuildLogic::makeApplicationTTLRule( kitConfig._expiredApplicationTTL.getExpireAfter() ), kitConfig._expiredApplicationTTL ); } )
+                    .and_then( [&]
+                {
+                    const ServiceTTLConfig& idempotencyTTL = ServiceIdempotency::getTTLConfig( *context._pConfig );
+                    return addSharedTTLRule( context, entry, ServiceIdempotency::makeTTLRule( idempotencyTTL.getExpireAfter() ), idempotencyTTL );
+                } );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& unordered ) override

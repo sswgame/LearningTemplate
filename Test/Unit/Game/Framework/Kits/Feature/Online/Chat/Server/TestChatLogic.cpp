@@ -924,6 +924,7 @@ SW_TEST_CASE( ChatLogicTest, RepeatedReportOfAMessageIsStoredOnce )
     ChatTestUtil::finishParticipantBackfill( database );
     SW_REQUIRE_TRUE( ChatLogic::deleteAccount( database, kBob, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( ServiceIdempotency::getTable().getName() ) );
+    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceIdempotency::getExpiryTable().getName() ) ); // 색인 줄의 키에도 계정 id 가 든다
     listReport.clear();
     SW_REQUIRE_TRUE( ServiceReportStore::listReports( database, true, "", 10, listReport, nextCursor ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t( 2 ), listReport.size() );
