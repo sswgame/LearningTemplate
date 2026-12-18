@@ -1,4 +1,4 @@
-// EditorBackgroundJobTest: 백그라운드 잡의 규약: 상태(없음 · 도는 중 · 끝남), 결과는 한 번만, 새 요청 뒤의 옛 세대는 입력도 결과도 쓰지 못한다(워커 없이 규약만, nogpu).
+// EditorBackgroundJobTest: 백그라운드 잡의 규약: 상태(없음 · 도는 중 · 끝남), 결과는 한 번만, 새 요청 뒤의 옛 세대는 입력도 결과도 쓰지 못한다, `start` 는 본문의 값만 싣는다(nogpu).
 #include "pch.h"
 
 #include "Editor/Common/Job/EditorBackgroundJob.h"
@@ -20,6 +20,13 @@ namespace
         uint32             begin( int32 input ) { return beginRequest( input ); }
         [[nodiscard]] bool read( uint32 generation, int32& outInput ) const { return readInput( _pState, generation, outInput ); }
         void               finish( uint32 generation, int32 result ) { publish( _pState, generation, std::move( result ) ); }
+    };
+
+    /** @brief `start` 에 넘기는 본문들입니다. */
+    struct StartJobs
+    {
+        static optional<int32> doubleInput( const int32& input, const StopToken& /*stopToken*/ ) { return input * 2; }
+        static optional<int32> publishNothing( const int32& /*input*/, const StopToken& /*stopToken*/ ) { return nullopt; }
     };
 } // namespace
 
@@ -85,6 +92,24 @@ SW_TEST_CASE( EditorBackgroundJobTest, DiscardedRequestNeverYieldsAResult )
     task.finish( running, 20 );
     SW_EXPECT_TRUE( task.take( value ) == EditorJobPoll::Idle );
     SW_EXPECT_EQUAL( 0, value );
+}
+
+/**
+ * @brief [EditorBackgroundJobTest] `start` 는 본문이 돌려준 값을 싣고, 본문이 값을 돌려주지 않으면 싣지 않아 잡이 `Running` 으로 남는다
+ * @details 작업 시스템이 없으면 제출 자리에서 돌고 있으면 `waitAndTake` 가 기다리므로 두 실행 모두 같은 결과다.
+ */
+SW_TEST_CASE( EditorBackgroundJobTest, StartPublishesJobResult )
+{
+    EditorBackgroundJob<int32, int32> job;
+    job.start<&StartJobs::doubleInput>( "TestEditorBackgroundJob.Double", 21 );
+    int32 result = 0;
+    SW_EXPECT_TRUE( job.waitAndTake( result ) == EditorJobPoll::Ready );
+    SW_EXPECT_EQUAL( 42, result );
+
+    job.start<&StartJobs::publishNothing>( "TestEditorBackgroundJob.Nothing", 5 );
+    result = -1;
+    SW_EXPECT_TRUE( job.waitAndTake( result ) == EditorJobPoll::Running );
+    SW_EXPECT_EQUAL( -1, result );
 }
 
 /** @brief [EditorExternalToolJobTest] 스크립트 명령은 검색 경로의 실행기에 `-m Scripts <명령>` 을 주고, 요청하지 않은 잡은 줄도 결과도 없다 */

@@ -17,11 +17,6 @@
 
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 
-namespace sw
-{
-    class TaskArgs;
-} // namespace sw
-
 namespace sw::editor
 {
     /** @brief 문서 사본 하나(쓸 것 또는 복구 후보)와 그 디스크 규칙입니다. 세션 폴더만 받는다 — 단위 테스트가 스크래치 폴더로 부른다. */
@@ -67,21 +62,15 @@ namespace sw::editor
     {
         AbsolutePath                        _sessionFolder;
         vector<EditorDocumentAutosaveEntry> _listEntry;
+
+        /** @brief 워커 본문(`EditorBackgroundJob::start`): 사본을 모두 쓰고 쓴 사본(글은 비운 항목)을 돌려줍니다. 못 쓴 사본은 결과에 없다. 종료 신호를 보지 않고 늘 싣는다. */
+        static optional<vector<EditorDocumentAutosaveEntry>> writeAll( const EditorDocumentAutosaveBatch& batch, const StopToken& stopToken );
     };
 
     /**
-     * @class EditorDocumentAutosaveWriteJob
-     * @brief 문서 사본 묶음을 워커에서 쓰고 쓴 사본(글은 비운 항목)을 게임 스레드에 돌려줍니다(감사 E-1 — 쓰기를 UI 스레드에서 뗀다).
+     * @brief 문서 사본 묶음을 워커에서 쓰고 쓴 사본을 게임 스레드에 돌려줍니다(감사 E-1 — 쓰기를 UI 스레드에서 뗀다). `start<&EditorDocumentAutosaveBatch::writeAll>` 로 낸다.
      * @details 낸 잡이 끝나기 전에는 새로 내지 않는다(`take` 가 Running 이면 다음 주기로 미룬다) — 새 세대가 앞 묶음을 버려 사본이 빠지지 않게.
-     *          못 쓴 사본은 결과에 없다. 낸 패널이 확정을 받지 못해 다음 주기에 같은 글을 다시 낸다.
+     *          못 쓴 사본은 낸 패널이 확정을 받지 못해 다음 주기에 같은 글을 다시 낸다.
      */
-    class EditorDocumentAutosaveWriteJob final : public EditorBackgroundJob<EditorDocumentAutosaveBatch, vector<EditorDocumentAutosaveEntry>>
-    {
-    public:
-        /** @brief 묶음 @p batch 를 쓰게 냅니다. */
-        void request( EditorDocumentAutosaveBatch batch );
-
-    private:
-        static void runJob( const TaskArgs& args );
-    };
+    using EditorDocumentAutosaveWriteJob = EditorBackgroundJob<EditorDocumentAutosaveBatch, vector<EditorDocumentAutosaveEntry>>;
 } // namespace sw::editor

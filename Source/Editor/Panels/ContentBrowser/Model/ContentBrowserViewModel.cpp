@@ -342,7 +342,11 @@ namespace sw::editor
 
     void ContentBrowserViewModel::refreshCurrentFolder()
     {
-        _folderJob.request( _selectedFolderAbs, _bListingRecursive ? ScanDepth::Recursive : ScanDepth::TopOnly );
+        EditorFolderListingInput input;
+        input._folder      = _selectedFolderAbs;
+        input._pAssetPaths = &editor::getSubsystem<AssetPaths>(); // 워커는 서비스를 찾지 않는다 — 여기서 넘긴다
+        input._depth       = _bListingRecursive ? ScanDepth::Recursive : ScanDepth::TopOnly;
+        _folderJob.start<&EditorFolderListingInput::collect>( "EditorFolderListing", std::move( input ) );
         _bFolderDirty = SW_FALSE;
     }
 

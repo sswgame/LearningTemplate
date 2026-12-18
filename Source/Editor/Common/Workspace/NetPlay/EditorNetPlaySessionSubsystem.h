@@ -16,7 +16,7 @@
  *          - Stop: 모든 프로세스의 표준 입력에 `quit` 를 보내 정상 종료시키고(트레이스는 이때 쓰인다), 시한 안에 끝나지 않으면 강제 종료한다.
  *            트레이스를 켠 세션이면 남은 파일을 `ProfilerTraceExport::mergeTraceJSON` 으로 `<폴더>/merged.trace.json` 에 합친다.
  *            멈춤은 프레임을 붙잡지 않는다(`requestStop`): 끝남 기다리기는 `update` 가 프레임마다 보고(값만 읽는다), 다 끝나면 읽기 스레드 합류 · 트레이스 합치기를
- *            에디터 백그라운드 잡(`EditorNetPlayStopJob`)이 하고, 그 결과를 받은 `update` 가 마무리한다. 그동안 `isStopping` 이 참이고(감시 값 `Editor.NetPlayStopping`)
+ *            에디터 백그라운드 잡(`EditorNetPlayStopInput::runJob`)이 하고, 그 결과를 받은 `update` 가 마무리한다. 그동안 `isStopping` 이 참이고(감시 값 `Editor.NetPlayStopping`)
  *            새 `start` 는 거절한다. 종료 대기와 트레이스 병합은 백그라운드 잡에서 처리해 UI 프레임을 막지 않고, 기다리는 동안 워커를 점유하지 않는다
  *            (`EditorExternalToolJob` 과 같은 방식). 언리얼 PIE 가 멈춘 클라이언트 프로세스를 비동기로 거두는 것과 같다.
  *            같은 PC 이므로 단조 시계를 그대로 맞출 수 있어 정확하다. 어느 길(툴바 · Session 탭 · `netplay.stop`)로 멈춰도 합친 트레이스는
@@ -111,7 +111,10 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    class EditorNetPlayStopJob;
+    template <typename TInput, typename TResult>
+    class EditorBackgroundJob;
+    struct EditorNetPlayStopInput;
+    struct EditorNetPlayStopResult;
 
     /**
      * @class EditorNetPlaySessionSubsystem
@@ -319,25 +322,25 @@ namespace sw::editor
         };
 
     private:
-        FutexBroadcast                   _childActivity; ///< 읽기 스레드가 줄 · 끝남을 적을 때 깨운다(`updateUntil` · `stopAndWait` 가 잠드는 곳). 맨 앞에 둔다 — 자식 목록보다 나중에 진다
-        Processes                        _processes;
-        vector<unique_ptr<ChildProcess>> _listProcess;
-        vector<unique_ptr<ChildProcess>> _listStoppingProcess; ///< `requestStop` 이 옮긴 프로세스(멈춤이 끝날 때까지 산다 - 잡이 읽기 스레드를 원시 포인터로 합류한다)
-        unique_ptr<EditorNetPlayStopJob> _pStopJob;            ///< 읽기 스레드 합류 · 트레이스 합치기 잡
-        vector<EditorNetPlayLogLine>     _listLogLine;
-        uint64                           _logSerial; ///< `_listLogLine` 이 바뀐 수(`getLogSerial`)
-        AbsolutePath                     _traceFolder;
-        AbsolutePath                     _mergedTracePath;
-        SecretText                       _debugChannelToken; ///< 전용 서버의 디버그 채널 토큰(세션마다 새로). 채널이 없으면 비어 있다
-        EditorNetPlayParams              _activePlayParams;  ///< 실행 중인 세션의 구성
-        EditorNetPlayParams              _pendingPlayParams; ///< 다음 세션의 구성(`getPlayParams`)
-        EditorNetPlayPresetStore         _presetStore;
-        Deadline                         _stopDeadline;  ///< `WaitingForExit` 의 시한(넘으면 남은 프로세스를 강제 종료한다)
-        uint32                           _sessionSerial; ///< `start` 마다 오른다(`getSessionSerial`)
-        uint16                           _port;
-        uint16                           _debugChannelPort; ///< 전용 서버의 디버그 채널 TCP 포트. 채널이 없으면 0
-        StopPhase                        _stopPhase;
-        uint8                            _bReplayServer        : 1; ///< `startReplayServer` 가 `start` 를 부르는 동안만 참 — 클라이언트 0 을 허용하고 서버를 멈춘 채 띄운다
-        uint8                            _bMergedTraceUnopened : 1; ///< `_mergedTracePath` 를 아직 `takeUnopenedMergedTrace` 가 내주지 않았다
+        FutexBroadcast                                                                   _childActivity; ///< 읽기 스레드가 줄 · 끝남을 적을 때 깨운다(`updateUntil` · `stopAndWait` 가 잠드는 곳). 맨 앞에 둔다 — 자식 목록보다 나중에 진다
+        Processes                                                                        _processes;
+        vector<unique_ptr<ChildProcess>>                                                 _listProcess;
+        vector<unique_ptr<ChildProcess>>                                                 _listStoppingProcess; ///< `requestStop` 이 옮긴 프로세스(멈춤이 끝날 때까지 산다 - 잡이 읽기 스레드를 원시 포인터로 합류한다)
+        unique_ptr<EditorBackgroundJob<EditorNetPlayStopInput, EditorNetPlayStopResult>> _pStopJob;            ///< 읽기 스레드 합류 · 트레이스 합치기 잡
+        vector<EditorNetPlayLogLine>                                                     _listLogLine;
+        uint64                                                                           _logSerial; ///< `_listLogLine` 이 바뀐 수(`getLogSerial`)
+        AbsolutePath                                                                     _traceFolder;
+        AbsolutePath                                                                     _mergedTracePath;
+        SecretText                                                                       _debugChannelToken; ///< 전용 서버의 디버그 채널 토큰(세션마다 새로). 채널이 없으면 비어 있다
+        EditorNetPlayParams                                                              _activePlayParams;  ///< 실행 중인 세션의 구성
+        EditorNetPlayParams                                                              _pendingPlayParams; ///< 다음 세션의 구성(`getPlayParams`)
+        EditorNetPlayPresetStore                                                         _presetStore;
+        Deadline                                                                         _stopDeadline;  ///< `WaitingForExit` 의 시한(넘으면 남은 프로세스를 강제 종료한다)
+        uint32                                                                           _sessionSerial; ///< `start` 마다 오른다(`getSessionSerial`)
+        uint16                                                                           _port;
+        uint16                                                                           _debugChannelPort; ///< 전용 서버의 디버그 채널 TCP 포트. 채널이 없으면 0
+        StopPhase                                                                        _stopPhase;
+        uint8                                                                            _bReplayServer        : 1; ///< `startReplayServer` 가 `start` 를 부르는 동안만 참 — 클라이언트 0 을 허용하고 서버를 멈춘 채 띄운다
+        uint8                                                                            _bMergedTraceUnopened : 1; ///< `_mergedTracePath` 를 아직 `takeUnopenedMergedTrace` 가 내주지 않았다
     };
 } // namespace sw::editor

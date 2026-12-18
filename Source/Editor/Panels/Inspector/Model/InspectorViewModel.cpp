@@ -570,7 +570,7 @@ namespace sw::editor
         }
         else if ( _bPresetDirty == SW_TRUE && presetPoll == EditorJobPoll::Idle )
         {
-            _presetJob.request( EditorGlobalVariableCommands::collectComponentPresetFolderPaths(), ".preset.xml", ScanDepth::TopOnly ); // 게임이 싣는 팩마다의 프리셋
+            _presetJob.start<&EditorFileCollectInput::collect>( "EditorFileCollect", EditorFileCollectInput{ EditorGlobalVariableCommands::collectComponentPresetFolderPaths(), string{ ".preset.xml" }, ScanDepth::TopOnly } ); // 게임이 싣는 팩마다의 프리셋
         }
         Component* pComp = InspectorViewModelInternal::findTargetComponent( target );
         if ( pComp == nullptr )

@@ -18,7 +18,6 @@
 namespace sw
 {
     class AssetPaths;
-    class TaskArgs;
     class TaskSubsystem;
 } // namespace sw
 
@@ -46,6 +45,7 @@ namespace sw::editor
         const AssetPaths*                 _pAssetPaths{ nullptr };  ///< 임포터에 넘길 경로 상태(엔진 수명 — 잡보다 오래 산다). 워커는 찾지 않고 요청한 스레드가 넣는다
         TaskSubsystem*                    _pTaskManager{ nullptr }; ///< 원본을 나눠 돌 작업 시스템(빌림 — 요청한 스레드가 찾는다). nullptr 이면 차례로 돈다
         shared_ptr<AssetImportInputIndex> _pInputIndex;             ///< 입력 → 원본 역참조. 잡이 하나씩만 돌아 워커만 읽고 쓴다(잡이 먼저 사라져도 워커가 쥔다)
+        StopToken                         _cancel;                  ///< 이 요청의 사용자 취소(`EditorAssetImportJob::cancel`)
     };
 } // namespace sw::editor
 
@@ -91,7 +91,8 @@ namespace sw::editor
         void cancel();
 
     private:
-        static void runJob( const TaskArgs& args );
+        /** @brief 워커 본문(`EditorBackgroundJob::start`)입니다. 종료 신호는 사용자 취소와 같이 다룬다 — 도는 임포트는 끝내고 남은 원본은 건너뛴 결과를 싣는다. */
+        static optional<EditorAssetImportResult> run( const EditorAssetImportInput& input, const StopToken& stopToken );
 
         StopSource                        _cancel;      ///< 지금 요청의 취소. 워커는 자기 요청의 토큰을 쥔다
         shared_ptr<AssetImportInputIndex> _pInputIndex; ///< 입력 역참조 — 첫 잡이 트리의 스탬프로 짓고, 잡마다 그 묶음의 스탬프로 고친다

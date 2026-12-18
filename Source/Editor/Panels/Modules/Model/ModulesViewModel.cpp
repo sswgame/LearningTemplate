@@ -69,24 +69,16 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "ModulesPanel.ModulesCatalogCouldNot", "Modules: the catalog in %# could not be resolved - %#", string( folder.str() ).c_str(), snapshot._loadError.c_str() );
                 return snapshot;
             }
+
+            /** @brief 카탈로그 읽기 잡의 워커 본문입니다(`EditorBackgroundJob::start`). 종료가 시작됐으면 읽지 않는다. */
+            static optional<ModuleCatalogSnapshot> loadSnapshotJob( const AbsolutePath& folder, const StopToken& stopToken )
+            {
+                if ( stopToken.isStopRequested() )
+                    return nullopt;
+                return loadSnapshot( folder );
+            }
         };
     } // namespace
-
-    void ModuleCatalogLoadJob::request( const AbsolutePath& folder )
-    {
-        const uint32 generation = beginRequest( folder );
-        submitJob( "ModuleCatalogLoad", SW_DELEGATE_FUNCTION( TaskArgsDelegate, ModuleCatalogLoadJob::runJob ), MakeTaskArgs( _pState, generation ) );
-    }
-
-    void ModuleCatalogLoadJob::runJob( const TaskArgs& args )
-    {
-        const shared_ptr<State> pState     = args.get<shared_ptr<State>>( 0 );
-        const uint32            generation = args.get<uint32>( 1 );
-        AbsolutePath            folder;
-        if ( readInput( pState, generation, folder ) == false || isStopRaised( readStopSignal( pState ) ) )
-            return;
-        publish( pState, generation, ModulesViewModelInternal::loadSnapshot( folder ) );
-    }
 
     ModulesViewModel::ModulesViewModel()
         : _loadJob{}
@@ -107,7 +99,7 @@ namespace sw::editor
 
     void ModulesViewModel::requestReload()
     {
-        _loadJob.request( DynamicLibrary::getModuleFolder() );
+        _loadJob.start<&ModulesViewModelInternal::loadSnapshotJob>( "ModuleCatalogLoad", DynamicLibrary::getModuleFolder() );
     }
 
     void ModulesViewModel::pollReload()

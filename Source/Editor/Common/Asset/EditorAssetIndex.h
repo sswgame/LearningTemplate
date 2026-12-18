@@ -225,38 +225,29 @@ namespace sw::editor
 namespace sw::editor
 {
     /**
-     * @class EditorAssetIndexScanJob
-     * @brief 에셋 색인의 전체 스캔(`EditorAssetIndex::scan`)을 워커에서 돌립니다.
+     * @brief 에셋 색인 전체 스캔 잡의 입력이고, 그 본문(`scan`)의 주인입니다. 잡은 `EditorBackgroundJob<EditorAssetIndexScanInput, EditorAssetIndexData>` 다.
+     * @details 작업 관리자는 부른 쪽(UI 스레드)이 찾아 넣는다 — 워커는 에디터 범위를 읽지 않는다.
      */
-    class EditorAssetIndexScanJob final : public EditorBackgroundJob<AbsolutePath, EditorAssetIndexData>
+    struct EditorAssetIndexScanInput
     {
-    public:
-        /** @brief 워커에 @p contentRoot 아래 스캔을 요청합니다. 이미 대기 중이면 세대를 올리고 오래된 결과는 버립니다. 작업 관리자는 부른 쪽(UI 스레드)이 찾아 넘깁니다. */
-        void request( const AbsolutePath& contentRoot, TaskSubsystem* pTaskManager );
+        AbsolutePath   _contentRoot;
+        TaskSubsystem* _pTaskManager{ nullptr }; ///< 파일 읽기를 나눠 돌 작업 시스템(빌림). nullptr 이면 차례로 읽는다
 
-    private:
-        static void runJob( const TaskArgs& args );
+        /** @brief 워커 본문(`EditorBackgroundJob::start`): `EditorAssetIndex::scan` 을 훑기 캐시와 함께 돌립니다. 종료 신호로 멈췄으면 불완전한 색인 · 캐시를 싣지 않는다. */
+        static optional<EditorAssetIndexData> scan( const EditorAssetIndexScanInput& input, const StopToken& stopToken );
     };
 
-    /** @brief 바뀐 파일 읽기 잡의 입력입니다. */
+    /**
+     * @brief 바뀐 파일 읽기 잡의 입력이고, 그 본문(`read`)의 주인입니다. 잡은 `EditorBackgroundJob<EditorAssetIndexChangeInput, vector<EditorAssetIndexChange>>` 다.
+     * @details 브랜치 전환 · 대량 임포트는 한 묶음에 수천 개라 UI 스레드에서 읽으면 프레임이 멈춘다. 언리얼 에셋 레지스트리가 디렉터리 감시의 바뀐 파일을 배경 수집기로 읽는 자리다.
+     *          결과는 UI 스레드가 `EditorAssetIndex::applyReadChanges` 로 넣는다. 도는 잡이 있으면 그 결과는 버려지므로 부르는 쪽은 앞 결과를 꺼낸 뒤에 낸다.
+     */
     struct EditorAssetIndexChangeInput
     {
         AbsolutePath                          _contentRoot;
         vector<EditorAssetIndexChangeRequest> _listRequest;
-    };
 
-    /**
-     * @class EditorAssetIndexChangeJob
-     * @brief 바뀐 파일의 읽기(`EditorAssetIndex::readChanges`)를 워커에서 돌립니다. 결과는 UI 스레드가 `applyReadChanges` 로 넣는다.
-     * @details 브랜치 전환 · 대량 임포트는 한 묶음에 수천 개라 UI 스레드에서 읽으면 프레임이 멈춘다. 언리얼 에셋 레지스트리가 디렉터리 감시의 바뀐 파일을 배경 수집기로 읽는 자리다.
-     */
-    class EditorAssetIndexChangeJob final : public EditorBackgroundJob<EditorAssetIndexChangeInput, vector<EditorAssetIndexChange>>
-    {
-    public:
-        /** @brief 워커에 @p listRequest 의 읽기를 요청합니다. 도는 잡이 있으면 그 결과는 버려진다 — 부르는 쪽은 앞 결과를 꺼낸 뒤에 부른다. */
-        void request( const AbsolutePath& contentRoot, vector<EditorAssetIndexChangeRequest>&& listRequest );
-
-    private:
-        static void runJob( const TaskArgs& args );
+        /** @brief 워커 본문: `EditorAssetIndex::readChanges` 입니다. 종료 신호를 보지 않고 늘 싣는다. */
+        static optional<vector<EditorAssetIndexChange>> read( const EditorAssetIndexChangeInput& input, const StopToken& stopToken );
     };
 } // namespace sw::editor

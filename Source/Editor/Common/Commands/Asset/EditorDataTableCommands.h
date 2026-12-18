@@ -4,11 +4,17 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Commands/Asset/LocalizationSheet.h"
+
+namespace sw
+{
+    class StopToken;
+} // namespace sw
 
 namespace sw::editor
 {
@@ -39,5 +45,10 @@ namespace sw::editor
 
         /** @brief 활성 게임이 싣는 팩마다의 `data` 폴더 디스크 경로입니다(`EditorPaths::collectGamePackFolders`). 폴더가 없는 팩은 빠진다. */
         static vector<DiskPath> collectGameDataFolderPaths();
+
+        /** @brief 워커 본문(`EditorBackgroundJob::start`): 프로젝트 @p projectPath 를 읽습니다. 종료 신호가 오르면 싣지 않는다. 읽지 못한 테이블은 경고로 남고 그 칸만 빈다. */
+        static optional<LocalizationSheet> loadLocalizationJob( const string& projectPath, const StopToken& stopToken );
+        /** @brief 워커 본문: @p listDataFolder(`collectGameDataFolderPaths`, 게임 스레드가 찾는다)마다 XML 목록을 모아 잇습니다. 종료 신호가 오르면 싣지 않는다. */
+        static optional<vector<GameDataFileEntry>> collectGameDataJob( const vector<DiskPath>& listDataFolder, const StopToken& stopToken );
     };
 } // namespace sw::editor

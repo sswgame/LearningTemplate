@@ -400,7 +400,7 @@ SW_TEST_CASE( EditorAssetIndexTest, BatchIsReadOffTheEditorThread )
         const PlatformFileUtil::ReadObserverSubscription subscription = PlatformFileUtil::registerReadObserver( &counter._observer );
         index.makeChangeRequests( listChangedID, listRequest );
         const uint32 requestOpenCount = counter._openCount.load();
-        EditorAssetIndex::readChanges( root, listRequest, listChange ); // 워커 몫(`EditorAssetIndexChangeJob`) — 테스트는 같은 스레드에서 돌리고 단계마다 센다
+        EditorAssetIndex::readChanges( root, listRequest, listChange ); // 워커 몫(`EditorAssetIndexChangeInput::read`) — 테스트는 같은 스레드에서 돌리고 단계마다 센다
         const uint32 readOpenCount = counter._openCount.load() - requestOpenCount;
         index.applyReadChanges( std::move( listChange ) );
         const uint32 applyOpenCount = counter._openCount.load() - requestOpenCount - readOpenCount;

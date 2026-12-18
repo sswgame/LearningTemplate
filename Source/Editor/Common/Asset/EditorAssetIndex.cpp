@@ -669,60 +669,29 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    void EditorAssetIndexScanJob::request( const AbsolutePath& contentRoot, TaskSubsystem* pTaskManager )
+    optional<EditorAssetIndexData> EditorAssetIndexScanInput::scan( const EditorAssetIndexScanInput& input, const StopToken& stopToken )
     {
-        const uint32 generation = beginRequest( contentRoot );
-        submitJob( "EditorAssetIndexScan", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorAssetIndexScanJob::runJob ), MakeTaskArgs( _pState, generation, pTaskManager ) );
-    }
-
-    void EditorAssetIndexScanJob::runJob( const TaskArgs& args )
-    {
-        const shared_ptr<State> pState     = args.get<shared_ptr<State>>( 0 );
-        const uint32            generation = args.get<uint32>( 1 );
-        TaskSubsystem* const    pTasks     = args.get<TaskSubsystem*>( 2 );
-
-        AbsolutePath contentRoot;
-        if ( readInput( pState, generation, contentRoot ) == false )
-            return;
-
         EditorAssetIndexData data{};
-        const StopToken      stopToken = readStopSignal( pState );
         // 에디터를 열 때마다 모든 글 에셋 · `.meta` 를 다시 읽지 않는다(언리얼 AssetIndex 캐시 · Godot `filesystem_cache`).
         AssetScanCache       cache{ EditorAssetIndex::kScanPayloadVersion };
         const AbsolutePath   cachePath = AssetScanCache::makeLocalPath( "EditorAssetIndex.bin" );
         const expected<void> loaded    = cache.load( cachePath );
         if ( loaded.has_value() == false )
             SW_LOG_INFO_ID( "EditorAssetIndex.ScanCacheDropped", "%# - reading every asset", loaded.error() );
-        EditorAssetIndex::scan( contentRoot, AssetPaths::getScratchFolderPath(), data, pTasks, stopToken, &cache );
+        EditorAssetIndex::scan( input._contentRoot, AssetPaths::getScratchFolderPath(), data, input._pTaskManager, stopToken, &cache );
         if ( stopToken.isStopRequested() )
-            return; // 종료가 시작돼 스캔이 중간에 멈췄다 — 불완전한 색인 · 캐시를 싣지 않는다
+            return nullopt; // 종료가 시작돼 스캔이 중간에 멈췄다 — 불완전한 색인 · 캐시를 싣지 않는다
         const expected<void> saved = cache.save( cachePath );
         if ( saved.has_value() == false )
             SW_LOG_INFO_ID( "EditorAssetIndex.ScanCacheNotSaved", "%# - the next start reads again", saved.error() );
-
-        publish( pState, generation, std::move( data ) );
+        return data;
     }
 
-    void EditorAssetIndexChangeJob::request( const AbsolutePath& contentRoot, vector<EditorAssetIndexChangeRequest>&& listRequest )
+    optional<vector<EditorAssetIndexChange>> EditorAssetIndexChangeInput::read( const EditorAssetIndexChangeInput& input, const StopToken& /*stopToken*/ )
     {
-        EditorAssetIndexChangeInput input{};
-        input._contentRoot      = contentRoot;
-        input._listRequest      = std::move( listRequest );
-        const uint32 generation = beginRequest( std::move( input ) );
-        submitJob( "EditorAssetIndexChange", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorAssetIndexChangeJob::runJob ), MakeTaskArgs( _pState, generation ) );
-    }
-
-    void EditorAssetIndexChangeJob::runJob( const TaskArgs& args )
-    {
-        const shared_ptr<State> pState     = args.get<shared_ptr<State>>( 0 );
-        const uint32            generation = args.get<uint32>( 1 );
-
-        EditorAssetIndexChangeInput input{};
-        if ( readInput( pState, generation, input ) == false )
-            return;
         vector<EditorAssetIndexChange> listChange;
         EditorAssetIndex::readChanges( input._contentRoot, input._listRequest, listChange );
-        publish( pState, generation, std::move( listChange ) );
+        return listChange;
     }
 
     bool EditorAssetIndex::planDependents( string_view changedID, AssetInlinesReferencesFunc pfnInlinesReferences, vector<string>& outListOrder ) const

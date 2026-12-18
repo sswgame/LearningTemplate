@@ -174,41 +174,32 @@ namespace sw::editor
             }
         };
 
-        /** @brief 정체성 읽기 하나입니다 — 디스크 자리와 에셋 id(자리는 에디터 스레드가 지었다). */
-        struct AssetIdentityRead
-        {
-            AbsolutePath _absPath;
-            string       _assetID;
-        };
-
-        /** @brief 읽어 낸 정체성 하나입니다. */
-        struct AssetIdentityRecord
-        {
-            AssetGUID _guid;
-            string    _assetID;
-        };
-
-        /** @brief 정체성 읽기 잡의 입력입니다. 규칙은 잡이 함께 들어 에디터가 먼저 내려가도 유효하다. */
-        struct AssetIdentityReadInput
-        {
-            shared_ptr<const AssetIdentityRules> _pRules;
-            vector<AssetIdentityRead>            _listRead;
-        };
     } // namespace
 
-    /**
-     * @class AssetIdentityReadJob
-     * @brief 바뀐 파일의 정체성(머리 · `.meta`)을 워커에서 읽습니다. 에디터 스레드는 결과를 런타임 GUID 색인에 넣기만 한다(`AssetHotReloadSubsystem::pollIdentityJob`).
-     */
-    class AssetIdentityReadJob final : public EditorBackgroundJob<AssetIdentityReadInput, vector<AssetIdentityRecord>>
+    // 입력 · 결과 형식은 헤더가 잡 멤버(`_pIdentityJob`)의 형식 인자로 앞 선언하므로 익명 이름공간 밖에 둔다(입력의 칸 형식도 함께).
+
+    /** @brief 정체성 읽기 하나입니다 — 디스크 자리와 에셋 id(자리는 에디터 스레드가 지었다). */
+    struct AssetIdentityRead
     {
-    public:
-        /** @brief @p input 의 읽기를 냅니다. 앞 잡의 결과를 꺼낸 뒤에 부른다(도는 잡의 결과는 버려진다). */
-        void request( AssetIdentityReadInput&& input )
-        {
-            const uint32 generation = beginRequest( std::move( input ) );
-            submitJob( "AssetIdentityRead", SW_DELEGATE_FUNCTION( TaskArgsDelegate, AssetIdentityReadJob::runJob ), MakeTaskArgs( _pState, generation ) );
-        }
+        AbsolutePath _absPath;
+        string       _assetID;
+    };
+
+    /** @brief 읽어 낸 정체성 하나입니다. */
+    struct AssetIdentityRecord
+    {
+        AssetGUID _guid;
+        string    _assetID;
+    };
+
+    /**
+     * @brief 정체성 읽기 잡의 입력입니다. 규칙은 잡이 함께 들어 에디터가 먼저 내려가도 유효하다.
+     * @details 바뀐 파일의 정체성(머리 · `.meta`)을 워커에서 읽는다. 에디터 스레드는 결과를 런타임 GUID 색인에 넣기만 한다(`AssetHotReloadSubsystem::pollIdentityJob`).
+     */
+    struct AssetIdentityReadInput
+    {
+        shared_ptr<const AssetIdentityRules> _pRules;
+        vector<AssetIdentityRead>            _listRead;
 
         /** @brief 읽기 본문입니다(아무 스레드). */
         static void readAll( const AssetIdentityReadInput& input, vector<AssetIdentityRecord>& outListRecord )
@@ -223,17 +214,12 @@ namespace sw::editor
             }
         }
 
-    private:
-        static void runJob( const TaskArgs& args )
+        /** @brief 워커 본문(`EditorBackgroundJob::start`)입니다. 종료 신호를 보지 않고 늘 싣는다. */
+        static optional<vector<AssetIdentityRecord>> readJob( const AssetIdentityReadInput& input, const StopToken& /*stopToken*/ )
         {
-            const shared_ptr<State> pState     = args.get<shared_ptr<State>>( 0 );
-            const uint32            generation = args.get<uint32>( 1 );
-            AssetIdentityReadInput  input{};
-            if ( readInput( pState, generation, input ) == false )
-                return;
             vector<AssetIdentityRecord> listRecord;
             readAll( input, listRecord );
-            publish( pState, generation, std::move( listRecord ) );
+            return listRecord;
         }
     };
 
@@ -264,7 +250,7 @@ namespace sw::editor
         , _listChangedPath{}
         , _uniqueSetChangedPath{}
         , _pIdentityRules{}
-        , _pIdentityJob{ make_unique<AssetIdentityReadJob>() }
+        , _pIdentityJob{ make_unique<EditorBackgroundJob<AssetIdentityReadInput, vector<AssetIdentityRecord>>>() }
         , _listPendingIdentity{}
         , _uniqueSetPendingIdentity{}
         , _fencePrepareCount{ AutomationScratchWorkspace::getPrepareCount() }
@@ -501,9 +487,9 @@ namespace sw::editor
             _listPendingIdentity.clear();
             _uniqueSetPendingIdentity.clear();
             if ( bFlush )
-                AssetIdentityReadJob::readAll( input, listRecord ); // 종료 길이라 프레임이 없다 — 다음 인스턴스가 이어받지 않으므로 여기서 읽는다
+                AssetIdentityReadInput::readAll( input, listRecord ); // 종료 길이라 프레임이 없다 — 다음 인스턴스가 이어받지 않으므로 여기서 읽는다
             else
-                _pIdentityJob->request( std::move( input ) );
+                _pIdentityJob->start<&AssetIdentityReadInput::readJob>( "AssetIdentityRead", std::move( input ) );
         }
         for ( const AssetIdentityRecord& record : listRecord )
         {

@@ -610,7 +610,7 @@ namespace sw::editor
         }
         if ( batch._listEntry.empty() )
             return;
-        state._writeJob.request( std::move( batch ) );
+        state._writeJob.start<&EditorDocumentAutosaveBatch::writeAll>( "EditorDocumentAutosaveWrite", std::move( batch ) );
     }
 
     uint32 EditorDocumentAutosaveScheduler::getWrittenCopyCount()
