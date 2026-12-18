@@ -41,7 +41,7 @@ namespace sw
         NetReplayWindow();
 
         /** @brief 처음 보는 번호이고 창보다 옛것이 아니면 true 입니다. */
-        bool isAcceptable( uint64 packetNumber ) const;
+        [[nodiscard]] bool isAcceptable( uint64 packetNumber ) const;
         /** @brief 검증이 통과한 번호를 표시합니다. 더 높은 번호면 창이 앞으로 간다. */
         void markReceived( uint64 packetNumber );
         void reset();
@@ -170,7 +170,7 @@ namespace sw
          * @brief 본문(체크섬 헤더 뒤)을 엽니다. 재전송 방지 윈도우와 태그를 검사하고, 연 뒤에만 번호를 표시합니다.
          * @details 연 평문을 @p inoutPlainBytes 뒤에 덧붙인다(열지 못하면 붙인 자리를 지우고 길이를 그대로 둔다). @p receive 만 만지므로 그것을 쥔 스레드가 잠금 없이 부른다.
          */
-        static OpenResult open( NetReceiveCryptContext& receive, uint32 protocolID, const uint8* pBody, int32 bodySize, SecretBuffer& inoutPlainBytes );
+        [[nodiscard]] static OpenResult open( NetReceiveCryptContext& receive, uint32 protocolID, const uint8* pBody, int32 bodySize, SecretBuffer& inoutPlainBytes );
 
         /**
          * @brief 서버 쪽 키를 만듭니다. 일회용 키 쌍을 만들고 공유 비밀, 세션 키(@p pSecret 이 있으면 그것이 솔트), 방향별 AEAD 를 만든 뒤 개인 키를 지웁니다.
@@ -185,7 +185,7 @@ namespace sw
         /** @brief 서버가 키 확인 태그(서버에서 클라이언트로 가는 키로 빈 데이터를 봉인한 값)를 `_arrKeyConfirmTag` 에 만듭니다. */
         [[nodiscard]] static bool sealKeyConfirmTag( NetSlotSecurity& security, uint32 serverIndex, uint64 serverSalt );
         /** @brief 클라이언트가 수락에 든 키 확인 태그를 검사합니다. 틀리면 서버가 다른 키(중간자이거나 틀린 비밀)를 가진 것입니다. */
-        static bool isKeyConfirmTagValid( NetSlotSecurity& security, uint32 serverIndex, uint64 serverSalt, const uint8* pTag );
+        [[nodiscard]] static bool isKeyConfirmTagValid( NetSlotSecurity& security, uint32 serverIndex, uint64 serverSalt, const uint8* pTag );
 
         /**
          * @brief 토큰 결속의 증명 태그를 @p pOutTag 에 만듭니다. 세션 비밀로 유도한 키로 빈 데이터를 봉인한 태그이고,
@@ -194,8 +194,8 @@ namespace sw
         [[nodiscard]] static bool computeProofTag( INetSecurityProvider& provider, NetAEADAlgorithm algorithm, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt,
                                                    const uint8* pPublicKey, const uint8* pToken, int32 tokenSize, uint8* pOutTag );
         /** @brief 증명 태그를 검사합니다. */
-        static bool isProofTagValid( INetSecurityProvider& provider, NetAEADAlgorithm algorithm, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt,
-                                     const uint8* pPublicKey, const uint8* pToken, int32 tokenSize, const uint8* pTag );
+        [[nodiscard]] static bool isProofTagValid( INetSecurityProvider& provider, NetAEADAlgorithm algorithm, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt,
+                                                   const uint8* pPublicKey, const uint8* pToken, int32 tokenSize, const uint8* pTag );
 
     private:
         vector<uint8> _listSealScratch; ///< 봉인한 암호문과 태그.
