@@ -226,9 +226,12 @@ namespace sw
         input._bJumpPressed = _command._bJumpPressed;
         input._bDashPressed = _command._bDashPressed;
         input               = _abilities.filterInput( input );
-        if ( input._bDashPressed == SW_TRUE && _player.tryDodge() == false )
+        if ( _player.canDodge() == false )
             input._bDashPressed = SW_FALSE; // 스태미나가 모자라면 대시하지 못한다
         _motor.update( _terrain, input, step );
+        // 몸이 대시를 거절하면(쿨다운 · 대시 중 · 공중 대시 0) 스태미나를 쓰지 않는다.
+        if ( _motor.hasEvent( PlatformerEvent::kDashed ) )
+            (void)_player.tryDodge();
     }
 
     void MetroidvaniaGameModeComponent::hitEnemy( MetroidvaniaEnemy& enemy )

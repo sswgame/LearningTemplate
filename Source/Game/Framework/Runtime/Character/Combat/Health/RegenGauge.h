@@ -84,6 +84,8 @@ namespace sw
 
         /** @brief 한 번에 @p amount 를 씁니다. 구르기, 강공격, 부스트 대시, 한 발에 씁니다. 잠겼거나 모자라면 쓰지 않고 false 를 반환합니다. */
         [[nodiscard]] bool trySpend( float32 amount );
+        /** @brief 지금 @p amount 를 `trySpend` 로 쓸 수 있으면 true 입니다. 행동이 실제로 일어났는지 다른 시스템이 정할 때, 먼저 묻고 일어난 뒤에 씁니다. */
+        bool canSpend( float32 amount ) const;
         /**
          * @brief 계속 씁니다. 달리기, 활공, 부스트 유지에 씁니다. 이번 프레임에 @p rate × @p deltaTime 만큼 씁니다.
          * @return 다 쓸 수 있었으면 true 이다. 잠겼거나 이번에 바닥(과열)에 닿았으면 false 이며, 게임은 그 행동을 멈춘다.

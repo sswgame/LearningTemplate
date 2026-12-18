@@ -239,4 +239,27 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
     test._manager.endPlay();
 }
 
+/** @brief [MetroidvaniaGameModeTest] 대시 쿨다운 중에 다시 누른 대시는 몸이 거절하므로 스태미나도 쓰지 않는다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, RefusedDashKeepsStamina )
+{
+    MetroidvaniaDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kMetroidvaniaDirectorXML ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    const float32 full = test._pGameMode->getPlayer().getStamina().getValue();
+
+    MetroidvaniaPlayerCommand dash;
+    dash._bDashPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( dash ) );
+    test.run( 3 );
+    const float32 afterFirst = test._pGameMode->getPlayer().getStamina().getValue();
+    SW_REQUIRE_TRUE( afterFirst < full - 1.0f ); // 첫 대시는 스태미나를 쓴다
+
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( dash ) ); // 쿨다운(지속 0.15 + 0.3 초) 안
+    test.run( 3 );
+    SW_EXPECT_TRUE( test._pGameMode->getPlayer().getStamina().getValue() > afterFirst - 1.0f );
+    test._manager.endPlay();
+}
+
 SW_TEST_FILE_END()

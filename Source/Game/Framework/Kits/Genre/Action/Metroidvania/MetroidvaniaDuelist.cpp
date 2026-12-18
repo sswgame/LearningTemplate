@@ -70,7 +70,12 @@ namespace sw
 
     bool MetroidvaniaDuelist::tryDodge()
     {
-        return _pCatalog != nullptr && _healthMachine.isAlive() && _stamina.trySpend( _pCatalog->getRules()._dodgeStaminaCost );
+        return canDodge() && _stamina.trySpend( _pCatalog->getRules()._dodgeStaminaCost );
+    }
+
+    bool MetroidvaniaDuelist::canDodge() const
+    {
+        return _pCatalog != nullptr && _healthMachine.isAlive() && _stamina.canSpend( _pCatalog->getRules()._dodgeStaminaCost );
     }
 
     void MetroidvaniaDuelist::pressParry()

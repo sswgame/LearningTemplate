@@ -42,14 +42,21 @@ namespace sw
         refill();
     }
 
-    bool RegenGauge::trySpend( float32 amount )
+    bool RegenGauge::canSpend( float32 amount ) const
     {
         if ( _bLocked == SW_TRUE || amount < 0.0f )
             return false;
         if ( _settings._bOverheatMode == SW_TRUE )
+            return _value + amount <= getMax();
+        return _value >= amount;
+    }
+
+    bool RegenGauge::trySpend( float32 amount )
+    {
+        if ( canSpend( amount ) == false )
+            return false;
+        if ( _settings._bOverheatMode == SW_TRUE )
         {
-            if ( _value + amount > getMax() )
-                return false;
             _value += amount;
             markUsed();
             if ( _value >= getMax() )
@@ -59,8 +66,6 @@ namespace sw
             }
             return true;
         }
-        if ( _value < amount )
-            return false;
         _value -= amount;
         markUsed();
         if ( _value <= 0.0f && _settings._exhaustThreshold > 0.0f )
