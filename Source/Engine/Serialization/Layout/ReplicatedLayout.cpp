@@ -36,11 +36,6 @@ namespace sw
         return pSchema;
     }
 
-    void ReplicatedLayout::stopForMissingSchema( const hashed_string& fqn, const Error& reason )
-    {
-        reportFatalError( "'%#' has no replicated schema: %#", fqn.c_str(), reason );
-    }
-
     void ReplicatedLayout::collectChangedProperties( const LayoutSchema& schema, const void* pBefore, const void* pAfter, DynamicBitset& outChanged )
     {
         outChanged.resize( 0 );

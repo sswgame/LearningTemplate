@@ -379,14 +379,12 @@ namespace sw
         template <typename T>
         [[nodiscard]] static expected<const LayoutSchema*> findSchema()
         {
-            // 레지스트리를 이름으로 바로 찾는다 — `StaticType()` 은 DLL 밖으로 내보내지 않은 키트 타입에서 링크가 깨지고, 함수 정적 캐시는 감춘 싱글턴이다.
-            const TypeInfo* pType = TypeLookupCache{}.find( typeFqn<T>() );
-            if ( pType == nullptr )
-                return unexpected( Error{ ErrorKind::NotFound, "type is not registered", typeFqn<T>().c_str() } );
-            return findSchema( *pType );
+            return findSchemaWith<T>( &LayoutSerializer::findSchema );
         }
 
         [[nodiscard]] static expected<const LayoutSchema*> findSchema( const TypeInfo& type );
+        /** @brief 형식에서 스키마 하나를 고르는 함수입니다(레이아웃 스키마 `findSchema` · 복제 스키마 `ReplicatedLayout::findSchema`). */
+        using SchemaLookupFunction = expected<const LayoutSchema*> ( * )( const TypeInfo& type );
         /** @brief 스키마가 적격이고 의존 스키마가 모두 적격인지 확인합니다(첫 확인 뒤로는 원자 읽기 한 번). `findSchema` 과 복제 스키마(`ReplicatedLayout`)가 씁니다. */
         [[nodiscard]] static expected<void> validateSchema( const LayoutSchema& schema );
 
@@ -399,13 +397,31 @@ namespace sw
         [[nodiscard]] static uint64 getSchemaHash( const LayoutSchema& schema );
 
     private:
+        /** @brief @p T 를 이름으로 찾아 @p find 로 스키마를 고릅니다. 레이아웃 · 복제 스키마가 같은 찾기 규칙을 쓴다. */
         template <typename T>
-        static const LayoutSchema& requireSchema()
+        [[nodiscard]] static expected<const LayoutSchema*> findSchemaWith( const SchemaLookupFunction find )
         {
-            const expected<const LayoutSchema*> schema = findSchema<T>();
+            // 레지스트리를 이름으로 바로 찾는다 — `StaticType()` 은 DLL 밖으로 내보내지 않은 키트 타입에서 링크가 깨지고, 함수 정적 캐시는 감춘 싱글턴이다.
+            const TypeInfo* pType = TypeLookupCache{}.find( typeFqn<T>() );
+            if ( pType == nullptr )
+                return unexpected( Error{ ErrorKind::NotFound, "type is not registered", typeFqn<T>().c_str() } );
+            return find( *pType );
+        }
+
+        /** @brief `findSchemaWith` 가 실패하면 이유를 남기고 멈춥니다(대체 해시 · 빈 바이트를 내면 핸드셰이크와 스냅샷에 그 값이 섞인다). */
+        template <typename T>
+        static const LayoutSchema& requireSchemaWith( const SchemaLookupFunction find )
+        {
+            const expected<const LayoutSchema*> schema = findSchemaWith<T>( find );
             if ( schema.has_value() == false )
                 stopForMissingSchema( typeFqn<T>(), schema.error() );
             return **schema;
+        }
+
+        template <typename T>
+        static const LayoutSchema& requireSchema()
+        {
+            return requireSchemaWith<T>( &LayoutSerializer::findSchema );
         }
 
         /** @brief 스키마가 없다는 오류를 남기고 프로세스를 멈춥니다. 모든 구성에서 돌아오지 않습니다. */
