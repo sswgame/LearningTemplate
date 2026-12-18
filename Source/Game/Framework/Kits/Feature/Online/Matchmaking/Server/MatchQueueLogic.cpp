@@ -641,18 +641,21 @@ namespace sw
             match._matchID = allocateID();
             state._listUnplaced.push_back( UnplacedMatch{ std::move( match ), now } );
         }
-        for ( size_t index = 0; index < state._listUnplaced.size(); )
+        // 남는 경기를 앞으로 당겨 한 번에 줄인다. 자리마다 지우면 서버가 없는 동안 쌓인 경기 N 개에 O(N²) 이다. 먼저 만든 경기가 앞에 남는다.
+        size_t keptCount = 0;
+        for ( size_t index = 0; index < state._listUnplaced.size(); ++index )
         {
-            const UnplacedMatch& unplaced = state._listUnplaced[index];
-            const bool           bGiveUp  = now - unplaced._formed >= _dependencies._policy._noServerGiveUp;
+            UnplacedMatch& unplaced = state._listUnplaced[index];
+            const bool     bGiveUp  = now - unplaced._formed >= _dependencies._policy._noServerGiveUp;
             // 배정할 서버가 없으면 다음 틱에 다시 시도한다. 서버 목록이 바뀌기를 기다리는 것이며, 오래 기다렸으면 NoServer 로 끝낸다
-            if ( placeMatch( state, unplaced._match, bGiveUp ? MatchQueueResult::NoServer : MatchQueueResult::Count, now ) == false && bGiveUp == false )
-            {
-                ++index;
+            const bool bDone = placeMatch( state, unplaced._match, bGiveUp ? MatchQueueResult::NoServer : MatchQueueResult::Count, now ) || bGiveUp;
+            if ( bDone )
                 continue;
-            }
-            state._listUnplaced.erase( state._listUnplaced.begin() + static_cast<ptrdiff_t>( index ) );
+            if ( keptCount != index )
+                state._listUnplaced[keptCount] = std::move( unplaced );
+            ++keptCount;
         }
+        state._listUnplaced.erase( state._listUnplaced.begin() + static_cast<ptrdiff_t>( keptCount ), state._listUnplaced.end() );
     }
 
     void MatchQueueLogic::deliverBackfill( const MatchBackfilled& backfilled, UnixMilliseconds now )
