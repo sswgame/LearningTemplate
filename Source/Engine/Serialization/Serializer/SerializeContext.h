@@ -219,13 +219,12 @@ namespace sw
             return *this;
         }
 
-        /** @brief 팩토리로 소유 포인터 인스턴스를 만듭니다. 팩토리가 없으면 nullptr 입니다. */
-        void* createOwnedPointer( hashed_string typeName ) const
-        {
-            if ( _pOwnedPointerCreateFn == nullptr )
-                return nullptr;
-            return _pOwnedPointerCreateFn( _pOuterInstance, typeName );
-        }
+        /**
+         * @brief 파일에 적힌 타입 이름 @p writtenName 으로 팩토리가 소유 포인터 인스턴스를 만들고, 그 타입을 @p outType 에 둡니다.
+         * @details 이름은 찾기만 한다(`hashed_string::findInterned`). 파일의 이름을 intern 하면 전역 이름 표가 파일 크기만큼 는다.
+         *          모르는 타입이거나 팩토리가 없거나 만들지 못하면 nullptr 이고 @p outType 도 nullptr 이다.
+         */
+        void* createOwnedPointer( string_view writtenName, const TypeInfo*& outType ) const;
 
         /** @brief 인스턴스의 런타임 TypeInfo 입니다. 조회 함수를 설정하지 않았거나 함수가 건너뛰기로 답하면 nullptr 입니다. */
         const TypeInfo* getRuntimeTypeInfo( const void* pInstance ) const
@@ -255,7 +254,7 @@ namespace sw
             return _pOpaqueQueryFn != nullptr && pElement != nullptr && _pOpaqueQueryFn( pElement, outElement );
         }
 
-        /** @brief 목적 @p purpose 의 기본 전역 직렬화 컨텍스트(내장 핸들러를 모두 등록함)를 반환합니다. 목적마다 하나씩 있습니다. */
+        /** @brief 목적 @p purpose 의 기본 전역 직렬화 컨텍스트(내장 핸들러 표 한 벌을 빌림)를 반환합니다. 목적마다 하나씩 있습니다. */
         static const SerializeContext& getDefault( SerializePurpose purpose );
 
         /**
@@ -269,10 +268,13 @@ namespace sw
         static SerializeContext deriveFromDefault( SerializePurpose purpose );
 
     private:
-        /** @brief 목적 @p purpose 의 문맥에 내장 핸들러를 모두 등록해 만듭니다(`getDefault` 가 목적마다 한 번). */
-        static SerializeContext makeDefault( SerializePurpose purpose );
+        /** @brief 내장 핸들러를 모두 등록한 표 문맥입니다. 프로그램에 한 벌이고 목적별 기본 문맥(`getDefault`)이 빌린다 — 처리기는 목적을 보지 않는다. */
+        static const SerializeContext& getBuiltinHandlers();
 
-        /** @brief 내장형 처리기의 색인 배열입니다. 내장형 처리기를 등록한 문맥만 갖는다(빌려 쓰는 문맥은 비어 있다). 사본끼리 나누고 등록할 때 떼어 낸다. */
+        /**
+         * @brief 내장형 처리기의 색인 배열입니다. 내장형 처리기를 등록한 문맥만 갖는다(빌려 쓰는 문맥은 비어 있다). 사본끼리 나누고 등록할 때 떼어 낸다.
+         * @details 처리기는 한 곳에만 둔다 — 내장형 이름은 이 배열, 그 밖의 이름은 이름 맵. 이름 조회는 내장형 이름을 색인으로 바꿔 배열을 본다.
+         */
         struct BuiltinHandlerTable;
         /** @brief 내장형 처리기 칸을 쓸 표입니다(없으면 만들고, 사본과 나누고 있으면 떼어 낸다). */
         BuiltinHandlerTable& editBuiltinHandlers();
@@ -283,7 +285,7 @@ namespace sw
         unordered_map<hashed_string, TextWriteFn>   _mapTextWriter;
         unordered_map<hashed_string, TextReadFn>    _mapTextReader;
         shared_ptr<BuiltinHandlerTable>             _pBuiltinHandlers;
-        /** @brief 자기 표에 없을 때 물어볼 곳입니다. 전역 기본 컨텍스트라 수명은 프로그램 전체입니다. */
+        /** @brief 자기 표에 없을 때 물어볼 곳입니다. 전역 내장 처리기 표(`getBuiltinHandlers`)라 수명은 프로그램 전체입니다. */
         const SerializeContext* _pHandlerFallback{ nullptr };
         /** @brief 타입 · enum 을 찾을 곳입니다. nullptr 이면 엔진 전역 레지스트리입니다. */
         const TypeRegistry*    _pTypeRegistry;

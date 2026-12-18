@@ -272,11 +272,9 @@ namespace sw
                 if ( nameLength == 0 )
                     return ContainerReadResult::Read;
 
-                // 찾기만 한다. 파일의 이름을 intern 하면 전역 테이블이 파일 크기만큼 늘어난다(`hashed_string::findInterned`).
-                const hashed_string typeName = hashed_string::findInterned( typeNameText );
-                const TypeInfo*     pType    = typeName.empty() ? nullptr : context.getTypeRegistry().findType( typeName );
-                void*               pObj     = ( pType != nullptr ) ? context.createOwnedPointer( typeName ) : nullptr;
-                if ( pObj == nullptr )
+                const TypeInfo* pType   = nullptr;
+                void* const     pObject = context.createOwnedPointer( typeNameText, pType );
+                if ( pObject == nullptr )
                 {
                     // 모르는(만들 수 없는) 타입이다. 이름과 본문을 보관한다(다음 저장이 그대로 다시 쓴다). 보관할 곳이 없으면 건너뛴다(위에서 이미 그만큼 밀어 두었다).
                     SerializeContext::OpaqueElementView opaque{};
@@ -288,7 +286,7 @@ namespace sw
                     return ContainerReadResult::Read;
                 }
 
-                switch ( NestedObjectCodec::readBinary( pObj, *pType, pData + bodyStart, bodySize, context ) )
+                switch ( NestedObjectCodec::readBinary( pObject, *pType, pData + bodyStart, bodySize, context ) )
                 {
                     case FieldReadResult::Read:
                         return ContainerReadResult::Read;

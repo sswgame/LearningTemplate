@@ -216,10 +216,9 @@ namespace sw
 
                 ContainerReadResult readOwnedPointer() override
                 {
-                    // 태그 이름이 런타임 타입이다. 파일의 이름을 전역 이름 표에 넣지 않는다(`findInterned`).
-                    const hashed_string typeName = hashed_string::findInterned( _currentTagName );
-                    const TypeInfo*     pType    = typeName.empty() ? nullptr : engine::getSubsystem<TypeRegistry>().findType( typeName );
-                    void*               pObject  = ( pType != nullptr ) ? _context.createOwnedPointer( typeName ) : nullptr;
+                    // 태그 이름이 런타임 타입이다.
+                    const TypeInfo* pType   = nullptr;
+                    void* const     pObject = _context.createOwnedPointer( _currentTagName, pType );
                     if ( pObject == nullptr )
                     {
                         // 모르는(만들 수 없는) 타입이다 — 원문을 맡긴다(다음 저장이 그대로 다시 쓴다). 맡을 곳이 없으면 건너뛴다.
