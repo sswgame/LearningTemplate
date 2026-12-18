@@ -111,8 +111,7 @@ namespace sw::editor
 
     void CatalogPanel::drawCatalogList()
     {
-        EditorWidgets::drawSearchField( "##catalogFilter", _filter, SW_LOCKEY( "EditorCatalog", "FilterHint" ), EditorWidth::fill(), false );
-        EditorAutomationMarks::record( "catalog.filter" );
+        EditorWidgets::drawSearchField( "##catalogFilter", _filter, SW_LOCKEY( "EditorCatalog", "FilterHint" ), EditorWidth::fill(), false, "catalog.filter" );
         if ( _bIndexLoaded == false )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorCatalog", "Scanning" ) );

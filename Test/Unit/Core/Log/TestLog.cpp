@@ -587,7 +587,7 @@ SW_TEST_CASE( LogTest, BackendWritesTheMomentOfTheEvent )
     sw::LocalCalendarTime calendar;
     SW_REQUIRE_TRUE( sw::WallClock::toLocalCalendar( event._metadata._time.toSeconds(), calendar ) );
     sw::fixed_string<sw::constant::buffer::kMax64> expectedTime;
-    expectedTime.assignFormat( "%#-%#-%# %#:%#:%#.042", calendar._year, calendar._month, calendar._day, calendar._hour, calendar._minute, calendar._second );
+    expectedTime.assignFormat( "%04d-%02d-%02d %02d:%02d:%02d.042", calendar._year, calendar._month, calendar._day, calendar._hour, calendar._minute, calendar._second );
     SW_EXPECT_EQUAL( sw::string_view( expectedTime.c_str() ), sw::string_view( listEntry[0]._timeText ) );
 }
 
