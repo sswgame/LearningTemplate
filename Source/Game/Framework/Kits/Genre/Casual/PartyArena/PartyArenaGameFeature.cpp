@@ -6,14 +6,5 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 라운드 · 순위 점수(`PartyRoundSeries`, 팩의 `data/partyrounds.xml`)를 게임 기능 범위에 겁니다 — 미니게임 정의의 catalogs 에 `PartyRoundSeries` 가 있어야 한다. */
-        [[nodiscard]] bool activatePartyArena( GameFeatureScope& scope )
-        {
-            return scope.registerCatalog<PartyRoundSeries>();
-        }
-    } // namespace
-
-    SW_GAME_FEATURE( PartyArena, &activatePartyArena );
+    SW_GAME_FEATURE( PartyArena, &activateCatalogFeature<PartyRoundSeries> );
 } // namespace sw

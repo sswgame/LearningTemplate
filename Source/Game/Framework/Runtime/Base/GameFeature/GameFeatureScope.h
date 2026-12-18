@@ -249,4 +249,14 @@ namespace sw
         uint8                          _bActivated   : 1;    ///< `_activated` 를 찍었으면 1
         uint8                          _bDeactivated : 1;    ///< 끄고 검사했으면 1
     };
+
+    /**
+     * @brief 카탈로그만 거는 게임 기능의 켜기 함수입니다: `SW_GAME_FEATURE( Name, &activateCatalogFeature<ACatalog, BCatalog> )`. 적은 차례로 걸고 첫 실패에서 멈춘다.
+     * @details 미니게임 정의의 catalogs 에 @p TCatalog 가 모두 있어야 한다(`CatalogRule::Declared`).
+     */
+    template <class... TCatalog>
+    [[nodiscard]] bool activateCatalogFeature( GameFeatureScope& scope )
+    {
+        return ( scope.registerCatalog<TCatalog>() && ... );
+    }
 } // namespace sw
