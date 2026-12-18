@@ -16,10 +16,8 @@ namespace
     void parseCommandLine( sw::CommandLine& outCommandLine, const utf8* pArgument )
     {
         outCommandLine.initialize();
-        const sw::optional<sw::AbsolutePath> baseFolder = sw::AbsolutePath::tryMake( sw::test::makeScratchPath( "base" ).str() );
-        SW_ASSERT( baseFolder.has_value() );
         utf8* argv[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( pArgument ) };
-        outCommandLine.parse( pArgument != nullptr ? 2 : 1, argv, *baseFolder );
+        outCommandLine.parse( pArgument != nullptr ? 2 : 1, argv, sw::test::makeScratchPath( "base" ) );
     }
 } // namespace
 

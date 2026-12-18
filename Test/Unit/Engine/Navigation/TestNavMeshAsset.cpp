@@ -271,12 +271,11 @@ SW_TEST_CASE( NavMeshAssetTest, SaveToFileCreatesTheFolder )
     NavMeshAsset asset;
     asset.setEntry( Util::makeEntry( hashed_string{ "Walker" }, 1 ) );
 
-    const optional<AbsolutePath> absPath = AbsolutePath::tryMake( test::makeScratchPath( "nested/folder/level.navmesh" ).str() );
-    SW_REQUIRE_TRUE( absPath.has_value() );
-    SW_REQUIRE_TRUE( asset.saveToFile( *absPath ) );
+    const AbsolutePath absPath = test::makeScratchPath( "nested/folder/level.navmesh" );
+    SW_REQUIRE_TRUE( asset.saveToFile( absPath ) );
 
     vector<uint8> listRead;
-    SW_REQUIRE_TRUE( FileUtil::readFile( *absPath, listRead ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readFile( absPath, listRead ).has_value() );
     vector<uint8> listExpected;
     SW_REQUIRE_TRUE( asset.writeBytes( listExpected ) );
     SW_EXPECT_TRUE( listRead == listExpected );

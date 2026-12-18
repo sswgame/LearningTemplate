@@ -200,11 +200,10 @@ SW_TEST_CASE( LipSyncTest, TrackRoundTripsThroughXMLAndAFile )
     SW_EXPECT_TRUE( parsed._listViseme == track._listViseme );
     SW_EXPECT_TRUE( parsed._listWeight == track._listWeight );
 
-    const optional<AbsolutePath> path = AbsolutePath::tryMake( test::makeScratchPath( "line.visemes.xml" ).str() );
-    SW_REQUIRE_TRUE( path.has_value() );
-    SW_REQUIRE_TRUE( track.saveToFile( *path ) );
+    const AbsolutePath path = test::makeScratchPath( "line.visemes.xml" );
+    SW_REQUIRE_TRUE( track.saveToFile( path ) );
     string text;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( *path, text ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
     SW_EXPECT_TRUE( parsed.loadFromDetachedText( text, "test" ) );
     SW_EXPECT_EQUAL( parsed.getFrameCount(), 2u );
 }

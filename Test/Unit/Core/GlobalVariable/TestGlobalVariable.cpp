@@ -100,14 +100,6 @@ namespace
         outValue = number;
         return true;
     }
-
-    /** @brief 명령줄의 디스크 경로 인자 기준 폴더입니다 — 이 케이스 폴더(경로 인자는 쓰지 않지만 `parse` 가 받는다). */
-    sw::AbsolutePath makeGlobalVariableTestBaseFolder()
-    {
-        const sw::optional<sw::AbsolutePath> baseFolder = sw::AbsolutePath::tryMake( sw::test::makeScratchPath( "base" ).str() );
-        SW_ASSERT( baseFolder.has_value() );
-        return *baseFolder;
-    }
 } // namespace
 
 /**
@@ -232,7 +224,7 @@ SW_TEST_CASE( GlobalVariableTest, CommandLineIntegration )
     utf8  argument1[] = "gv_testInt=777";
     utf8  argument2[] = "gv_testString=FromCLI";
     utf8* argv[]      = { reinterpret_cast<utf8*>( argument0 ), reinterpret_cast<utf8*>( argument1 ), reinterpret_cast<utf8*>( argument2 ) };
-    cmd.parse( 3, argv, makeGlobalVariableTestBaseFolder() );
+    cmd.parse( 3, argv, sw::test::makeScratchPath( "base" ) );
 
     int32 parsedInt{ 0 };
     SW_EXPECT_TRUE( cmd.getArgument( "gv_testInt", parsedInt ) );
@@ -270,7 +262,7 @@ SW_TEST_CASE( GlobalVariableTest, EnumTakesEnumeratorNamesFromTheCommandLine )
     utf8  argument1[] = "gv_testEnumByName=Second";
     utf8  argument2[] = "gv_testEnumUnknown=Bogus";
     utf8* argv[]      = { argument0, argument1, argument2 };
-    cmd.parse( 3, argv, makeGlobalVariableTestBaseFolder() );
+    cmd.parse( 3, argv, sw::test::makeScratchPath( "base" ) );
     manager.updateFromCommandLine( &cmd );
     SW_EXPECT_EQUAL( 0, readMode( namedValue ) ); // 파서가 걸리기 전에는 이름을 적용하지 않는다
 
@@ -339,7 +331,7 @@ SW_TEST_CASE( GlobalVariableTest, EnumRejectsNumbersOnTheCommandLine )
     utf8  argument0[] = "CoreTest";
     utf8  argument1[] = "gv_testEnumNumber=2";
     utf8* argv[]      = { argument0, argument1 };
-    cmd.parse( 2, argv, makeGlobalVariableTestBaseFolder() );
+    cmd.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
     manager.updateFromCommandLine( &cmd );
     SW_EXPECT_EQUAL( 0, readMode( numberValue ) ); // 숫자는 파서가 없어도 있어도 바로 적용하지 않는다
 
@@ -577,7 +569,7 @@ SW_TEST_CASE( GlobalVariableTest, ModulePendingValueOfWrongTypeWarnsOutsideTheLo
     utf8  argument1[] = "-gv_testModuleLate=notANumber";
     utf8  argument2[] = "-gv_testModuleLateGood=5";
     utf8* argv[]      = { argument0, argument1, argument2 };
-    cmd.parse( 3, argv, makeGlobalVariableTestBaseFolder() );
+    cmd.parse( 3, argv, sw::test::makeScratchPath( "base" ) );
 
     sw::GlobalValue<int32> lateValue{ 1 };
     sw::GlobalValue<int32> lateGoodValue{ 1 };
@@ -689,7 +681,7 @@ SW_TEST_CASE( GlobalVariableTest, DeclaredRangeRejectsOutsideValuesAtEveryInput 
     utf8  argument0[] = "CoreTest";
     utf8  argument1[] = "-gv_testRangeCount=9";
     utf8* argv[]      = { argument0, argument1 };
-    cmd.parse( 2, argv, makeGlobalVariableTestBaseFolder() );
+    cmd.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
     manager.updateFromCommandLine( &cmd );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( count ) );
 }

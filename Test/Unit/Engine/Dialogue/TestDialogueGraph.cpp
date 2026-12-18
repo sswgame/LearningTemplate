@@ -240,12 +240,11 @@ SW_TEST_CASE( DialogueGraphTest, XMLRoundTripAndLoadFromFileAgree )
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( parsed._listNode[1]._listChoice.size() ) );
     SW_EXPECT_TRUE( parsed.findChoiceNextNodeID( 2, 0 ) == 3 );
 
-    const optional<AbsolutePath> filePath = AbsolutePath::tryMake( test::makeScratchPath( "graph.dialogue.xml" ).str() );
-    SW_REQUIRE_TRUE( filePath.has_value() );
-    SW_EXPECT_TRUE( source.saveToFile( *filePath ) );
+    const AbsolutePath filePath = test::makeScratchPath( "graph.dialogue.xml" );
+    SW_EXPECT_TRUE( source.saveToFile( filePath ) );
 
     DialogueGraphAsset loaded;
-    SW_REQUIRE_TRUE( loaded.loadFromDiskFile( *filePath ) );
+    SW_REQUIRE_TRUE( loaded.loadFromDiskFile( filePath ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( parsed._listNode.size() ), static_cast<uint32>( loaded._listNode.size() ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( parsed._listLink.size() ), static_cast<uint32>( loaded._listLink.size() ) );
     SW_EXPECT_EQUAL( parsed._listNode[1]._text, loaded._listNode[1]._text );

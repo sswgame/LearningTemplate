@@ -39,7 +39,7 @@ namespace
 
     AbsolutePath makeCachePath()
     {
-        return AbsolutePath::tryMake( test::makeScratchPath( "ContentHashCacheSubsystem.bin" ).str() ).value();
+        return test::makeScratchPath( "ContentHashCacheSubsystem.bin" );
     }
 } // namespace
 

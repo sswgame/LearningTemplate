@@ -4,6 +4,7 @@
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Graphics/Shader/Reflection/SPIRVTestBuilder.h"
 
 SW_TEST_FILE_BEGIN( TestSPIRVOpenGLPatch )
 
@@ -13,29 +14,19 @@ using namespace sw;
 
 namespace
 {
-    struct SPIRVOpenGLPatchTestInternal
+    /** @brief 구조체 %5 { int, int } — 멤버 1 에만 이름이 있다(DXC 의 `type.StructuredBuffer.T` 처럼 이름 빠진 멤버가 있다). */
+    vector<uint8> makeUnnamedMemberModule()
     {
-        static void append( vector<uint32>& inoutWord, SPIRVOp opcode, std::initializer_list<uint32> listOperand )
-        {
-            inoutWord.push_back( ( static_cast<uint32>( listOperand.size() + 1u ) << 16 ) | static_cast<uint32>( opcode ) );
-            inoutWord.insert( inoutWord.end(), listOperand.begin(), listOperand.end() );
-        }
-
-        /** @brief 구조체 %5 { int, int } — 멤버 1 에만 이름이 있다(DXC 의 `type.StructuredBuffer.T` 처럼 이름 빠진 멤버가 있다). */
-        static vector<uint8> makeModule()
-        {
-            vector<uint32> listWord{ ShaderReflectionUtil::kSPIRVMagic, 0x00010000u, 0u, 10u, 0u };
-            append( listWord, SPIRVOp::Capability, { 1u } );
-            append( listWord, SPIRVOp::MemoryModel, { 0u, 1u } );
-            append( listWord, SPIRVOp::Name, { 5u, 0x00000053u } );           // "S"
-            append( listWord, SPIRVOp::MemberName, { 5u, 1u, 0x00000062u } ); // 멤버 1 "b"
-            append( listWord, SPIRVOp::Decorate, { 5u, 2u } );                // Block
-            append( listWord, SPIRVOp::TypeInt, { 2u, 32u, 0u } );
-            append( listWord, SPIRVOp::TypeStruct, { 5u, 2u, 2u } );
-            const uint8* pByte = reinterpret_cast<const uint8*>( listWord.data() );
-            return vector<uint8>( pByte, pByte + listWord.size() * 4u );
-        }
-    };
+        test::SPIRVTestBuilder module{ 10u };
+        module.add( SPIRVOp::Capability, { 1u } );
+        module.add( SPIRVOp::MemoryModel, { 0u, 1u } );
+        module.add( SPIRVOp::Name, { 5u, 0x00000053u } );           // "S"
+        module.add( SPIRVOp::MemberName, { 5u, 1u, 0x00000062u } ); // 멤버 1 "b"
+        module.add( SPIRVOp::Decorate, { 5u, 2u } );                // Block
+        module.add( SPIRVOp::TypeInt, { 2u, 32u, 0u } );
+        module.add( SPIRVOp::TypeStruct, { 5u, 2u, 2u } );
+        return module.toBytes();
+    }
 } // namespace
 
 /**
@@ -43,7 +34,7 @@ namespace
  */
 SW_TEST_CASE( SPIRVOpenGLPatchTest, NamesOnlyUnnamedMembersBeforeAnnotations )
 {
-    vector<uint8> bytecode = SPIRVOpenGLPatchTestInternal::makeModule();
+    vector<uint8> bytecode = makeUnnamedMemberModule();
     SPIRVOpenGLPatch::nameStructMembers( bytecode );
 
     const uint32*   pWord     = reinterpret_cast<const uint32*>( bytecode.data() );
@@ -79,12 +70,11 @@ SW_TEST_CASE( SPIRVOpenGLPatchTest, NamesOnlyUnnamedMembersBeforeAnnotations )
  */
 SW_TEST_CASE( SPIRVOpenGLPatchTest, FlipsOnlyUpperLeftOrigin )
 {
-    vector<uint32> listWord{ ShaderReflectionUtil::kSPIRVMagic, 0x00010000u, 0u, 10u, 0u };
-    SPIRVOpenGLPatchTestInternal::append( listWord, SPIRVOp::Capability, { 1u } );
-    SPIRVOpenGLPatchTestInternal::append( listWord, SPIRVOp::ExecutionMode, { 4u, static_cast<uint32>( SPIRVExecutionMode::OriginUpperLeft ) } );
-    SPIRVOpenGLPatchTestInternal::append( listWord, SPIRVOp::ExecutionMode, { 4u, 9u } ); // EarlyFragmentTests
-    const uint8*  pByte = reinterpret_cast<const uint8*>( listWord.data() );
-    vector<uint8> bytecode( pByte, pByte + listWord.size() * 4u );
+    test::SPIRVTestBuilder module{ 10u };
+    module.add( SPIRVOp::Capability, { 1u } );
+    module.add( SPIRVOp::ExecutionMode, { 4u, static_cast<uint32>( SPIRVExecutionMode::OriginUpperLeft ) } );
+    module.add( SPIRVOp::ExecutionMode, { 4u, 9u } ); // EarlyFragmentTests
+    vector<uint8> bytecode = module.toBytes();
 
     SPIRVOpenGLPatch::patchFragmentOriginLowerLeft( bytecode );
 
