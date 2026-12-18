@@ -608,12 +608,6 @@ namespace sw
         commandListForRecord()->DrawInstanced( vertexCount, instanceCount, startVertex, startInstance );
     }
 
-    void D3D12RHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
-    {
-        if ( _pDevice != nullptr )
-            _pDevice->writeConstantBuffer( write );
-    }
-
     void D3D12RHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )
     {
         if ( prepareDispatch() == false )
@@ -946,16 +940,6 @@ namespace sw
             commandListForRecord()->ResourceBarrier( barrierCount, arrBarrier );
     }
 
-    void D3D12RHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
-    {
-        ID3D12Resource* pSource = _pDevice->resolveBuffer( copy.getSource() );
-        ID3D12Resource* pTarget = _pDevice->resolveBuffer( copy.getReadback() );
-        if ( pSource == nullptr || pTarget == nullptr )
-            return;
-        // 읽기 힙 버퍼는 만들 때부터 COPY_DEST 로 둔다(만든 곳 `createBuffer(Readback)`) — 배리어가 없다. 원본은 부르는 쪽이 COPY_SOURCE 로 옮겨 두었다.
-        commandListForRecord()->CopyBufferRegion( pTarget, 0, pSource, 0, copy.getCopyBytes() );
-    }
-
     uint64 D3D12RHICommandContext::findBufferBytes( RHIBufferHandle buffer ) const
     {
         ID3D12Resource* const pBuffer = _pDevice->resolveBuffer( buffer );
@@ -968,7 +952,7 @@ namespace sw
         ID3D12Resource* pTarget = _pDevice->resolveBuffer( copy.getDestination() );
         if ( pSource == nullptr || pTarget == nullptr )
             return;
-        // 원본은 COPY_SOURCE, 도착은 COPY_DEST 로 부르는 쪽이 옮겨 두었다(`transitionBuffers`).
+        // 원본은 COPY_SOURCE, 도착은 COPY_DEST 로 부르는 쪽이 옮겨 두었다(`transitionBuffers`). 읽기 힙 버퍼(되읽기 도착)는 만들 때부터 COPY_DEST 다(`createBuffer(Readback)`).
         commandListForRecord()->CopyBufferRegion( pTarget, copy.getDestinationOffset(), pSource, copy.getSourceOffset(), copy.getSizeBytes() );
     }
 

@@ -177,6 +177,15 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, ReadbackCopyIsAlignedAndInside )
     SW_EXPECT_TRUE( RHICheckedBufferReadback::check( source, 64, source, 64, 8, "test" ).isEmpty() );    // 같은 버퍼
     SW_EXPECT_TRUE( RHICheckedBufferReadback::check( source, 64, readback, 64, 0, "test" ).isEmpty() );
     SW_EXPECT_TRUE( RHICheckedBufferReadback::check( source, 0, readback, 64, 8, "test" ).isEmpty() ); // 놓은 핸들
+
+    // 기본 되읽기 몸통(`IRHICommandContext::copyBufferToReadbackNative`)이 넘기는 구간 복사: 원본 → 되읽기, 두 오프셋 0, 올린 크기.
+    // 변이: 원본과 도착을 바꿔 적으면 되읽기 버퍼가 원본을 덮는다.
+    const RHICheckedBufferCopy region = RHICheckedBufferCopy::fromReadback( copy );
+    SW_EXPECT_TRUE( region.getSource() == source );
+    SW_EXPECT_TRUE( region.getDestination() == readback );
+    SW_EXPECT_EQUAL( uint64{ 0 }, region.getSourceOffset() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, region.getDestinationOffset() );
+    SW_EXPECT_EQUAL( uint64{ 8 }, region.getSizeBytes() );
 }
 
 /**

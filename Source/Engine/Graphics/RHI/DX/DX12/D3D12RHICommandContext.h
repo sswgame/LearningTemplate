@@ -79,10 +79,8 @@ namespace sw
         /** @brief 앨리어싱 배리어(앞 리소스를 특정하지 않는다)를 기록합니다 — 힙에 겹쳐 놓은 텍스처의 프레임 첫 쓰기 앞. */
         void beginTextureAliasNative( RHITextureHandle texture ) override;
         /** @brief 텍스처 전이를 `ResourceBarrier` 한 번으로 냅니다(배열 크기만큼씩). */
-        void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override;
-        void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) override;
-        /** @brief 버퍼의 이번 프레임 슬롯에 씁니다. 이 백엔드의 커맨드 스트림은 버퍼 버전을 갖지 않습니다. */
-        void                     updateConstantBufferNative( const RHICheckedBufferWrite& write ) override;
+        void                     transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override;
+        void                     drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) override;
         void                     dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) override;
         void                     setViewportNative( const RHIViewport& viewport ) override;
         void                     setScissorRectNative( const RHIScissorRect& rect ) override;
@@ -98,7 +96,6 @@ namespace sw
         RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent ) override;
         void                     endRenderPassNative() override;
         void                     transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count ) override;
-        void                     copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
         uint64                   findBufferBytes( RHIBufferHandle buffer ) const override;
         void                     copyBufferRegionNative( const RHICheckedBufferCopy& copy ) override;
         void                     uavBarrierNative( const RHICheckedUAVBarrier& barrier ) override;

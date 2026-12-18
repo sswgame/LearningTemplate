@@ -447,6 +447,11 @@ namespace sw
             updateConstantBufferNative( write );
     }
 
+    void IRHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
+    {
+        getContextDevice().writeConstantBufferSliceNative( write );
+    }
+
     void IRHICommandContext::updateConstantBufferSlice( const RHIBufferSlice& slice, const void* pData, uint32 size )
     {
         IRHIDevice& device = getContextDevice();
@@ -855,6 +860,11 @@ namespace sw
         endRenderPassBefore( "copyBufferToReadback", RHIOutOfPassCommand::Copy );
         recordBufferUse( source );
         copyBufferToReadbackNative( copy );
+    }
+
+    void IRHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
+    {
+        copyBufferRegionNative( RHICheckedBufferCopy::fromReadback( copy ) );
     }
 
     void IRHICommandContext::copyBufferRegion( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes )

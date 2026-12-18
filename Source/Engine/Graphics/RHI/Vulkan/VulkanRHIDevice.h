@@ -958,12 +958,10 @@ namespace sw
         // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
         // ------------------------------------------------------------------------------
     public:
-        RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
-        RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;
-        [[nodiscard]] bool     destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
-        RHIBufferHandle        createBufferNative( const RHIBufferDesc& desc ) override;
-        /** @brief 기록 경로의 상수 버퍼 쓰기입니다(커맨드 컨텍스트만 부른다 — 두 번째 쓰기 진단은 `IRHICommandContext::updateConstantBuffer` 가 했다). */
-        void                          writeConstantBuffer( const RHICheckedBufferWrite& write );
+        RHIPipelineStateHandle        createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
+        RHIPipelineStateHandle        createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;
+        [[nodiscard]] bool            destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
+        RHIBufferHandle               createBufferNative( const RHIBufferDesc& desc ) override;
         [[nodiscard]] uint64          findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
         void                          writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
         [[nodiscard]] RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;

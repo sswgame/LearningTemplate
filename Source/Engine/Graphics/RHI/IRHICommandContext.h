@@ -225,8 +225,11 @@ namespace sw
         virtual void blitTextureNative( const RHICheckedTextureBlit& blit ) = 0;
         /** @brief 버퍼 전이의 백엔드 몸통입니다. 단일 전이(`transitionBuffer`)도 원소 하나로 여기 온다. */
         virtual void transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count ) = 0;
-        /** @brief `copyBufferToReadback` 의 백엔드 몸통입니다(렌더 패스는 닫혀 있고 핸들 · 크기는 검사를 지났다 — `getCopyBytes` 를 그대로 옮긴다). */
-        virtual void copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) = 0;
+        /**
+         * @brief `copyBufferToReadback` 의 백엔드 몸통입니다(렌더 패스는 닫혀 있고 핸들 · 크기는 검사를 지났다 — `getCopyBytes` 를 그대로 옮긴다).
+         * @details 기본은 오프셋 0 의 구간 복사(`copyBufferRegionNative`)다. 되읽기에 따로 할 일이 있는 백엔드(Vulkan 호스트 배리어 · WebGPU 맵 해제)만 재정의한다.
+         */
+        virtual void copyBufferToReadbackNative( const RHICheckedBufferReadback& copy );
         /** @brief 버퍼의 바이트 크기입니다. 모르는(놓은) 핸들이면 0 입니다. 복사의 범위 검사(`copyBufferRegion` · `copyBufferToReadback`)가 백엔드마다 갈리지 않게 여기서 묻는다. */
         virtual uint64 findBufferBytes( RHIBufferHandle buffer ) const = 0;
         /** @brief `copyBufferRegion` 의 백엔드 몸통입니다(렌더 패스는 닫혀 있다). 범위 · 정렬 · 같은 버퍼는 검사를 지났으니 백엔드는 다시 보지 않는다. */
@@ -239,8 +242,11 @@ namespace sw
         virtual void fullBarrierNative() = 0;
         /** @brief `beginTextureAlias` 의 백엔드 몸통입니다(핸들 0 은 기반이 걸렀고 렌더 패스는 닫혀 있다). 겹쳐 놓기가 없는 백엔드는 할 일이 없다. */
         virtual void beginTextureAliasNative( RHITextureHandle texture ) { (void)texture; }
-        /** @brief 버퍼의 이번 프레임 슬롯(DX11 은 이 리스트의 판)에 씁니다. 두 번째 쓰기 진단과 범위(쓰기 칸 하나) 검사는 기반이 이미 했다. */
-        virtual void updateConstantBufferNative( const RHICheckedBufferWrite& write ) = 0;
+        /**
+         * @brief 버퍼의 이번 프레임 슬롯(DX11 은 이 리스트의 판)에 씁니다. 두 번째 쓰기 진단과 범위(쓰기 칸 하나) 검사는 기반이 이미 했다.
+         * @details 기본은 오프셋 0 의 구간 쓰기(`IRHIDevice::writeConstantBufferSliceNative`)다. 커맨드 스트림이 버퍼 판을 갖는 백엔드(DX11 · WebGPU)만 재정의한다.
+         */
+        virtual void updateConstantBufferNative( const RHICheckedBufferWrite& write );
         /** @brief 네이티브 기록을 닫습니다. 열어 둔 네이티브 패스는 기반이 이미 닫았다. 리스트가 없는 문맥(프레임 스트림)은 할 일이 없다. */
         virtual void endCommandListNative() {}
         /**

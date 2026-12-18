@@ -102,6 +102,15 @@ namespace sw
         return copy;
     }
 
+    RHICheckedBufferCopy RHICheckedBufferCopy::fromReadback( const RHICheckedBufferReadback& readback )
+    {
+        RHICheckedBufferCopy copy{};
+        copy._destination = readback.getReadback();
+        copy._source      = readback.getSource();
+        copy._sizeBytes   = readback.getCopyBytes();
+        return copy;
+    }
+
     RHICheckedBufferCopy RHICheckedBufferCopy::check( RHIBufferHandle destination, uint64 destinationBytes, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceBytes, uint64 sourceOffset,
                                                       uint64 sizeBytes, const utf8* pCaller )
     {

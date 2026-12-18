@@ -784,12 +784,6 @@ namespace sw
         vkCmdDraw( commandBuffer(), vertexCount, instanceCount, startVertex, startInstance );
     }
 
-    void VulkanRHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
-    {
-        if ( _pDevice != nullptr )
-            _pDevice->writeConstantBuffer( write );
-    }
-
     void VulkanRHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )
     {
         VkCommandBuffer cmd = commandBuffer();

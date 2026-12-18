@@ -494,20 +494,6 @@ namespace sw
         }
     }
 
-    void OpenGLRHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
-    {
-        const GLuint sourceName = _pDevice->resolveGlBuffer( copy.getSource() );
-        const GLuint targetName = _pDevice->resolveGlBuffer( copy.getReadback() );
-        if ( sourceName == 0 || targetName == 0 )
-            return;
-        // 복사용 바인딩 지점을 쓴다 — SSBO · 인다이렉트 바인딩을 건드리지 않는다.
-        glBindBuffer( GL_COPY_READ_BUFFER, sourceName );
-        glBindBuffer( GL_COPY_WRITE_BUFFER, targetName );
-        glCopyBufferSubData( GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, 0, static_cast<GLsizeiptr>( copy.getCopyBytes() ) );
-        glBindBuffer( GL_COPY_READ_BUFFER, 0 );
-        glBindBuffer( GL_COPY_WRITE_BUFFER, 0 );
-    }
-
     uint64 OpenGLRHICommandContext::findBufferBytes( RHIBufferHandle buffer ) const
     {
         return _pDevice->resolveGlBufferSize( buffer );
@@ -758,12 +744,6 @@ namespace sw
 
         glBindVertexArray( 0 );
         glBindBuffer( GL_ARRAY_BUFFER, 0 );
-    }
-
-    void OpenGLRHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
-    {
-        if ( _pDevice != nullptr )
-            _pDevice->writeConstantBuffer( write );
     }
 
     void OpenGLRHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )

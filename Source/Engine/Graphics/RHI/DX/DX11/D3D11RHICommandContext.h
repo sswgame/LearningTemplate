@@ -90,7 +90,6 @@ namespace sw
         bool canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const override;
         /** @brief 배리어는 없어 원소마다 `unbindForBufferState` 만 합니다. */
         void   transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count ) override;
-        void   copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
         uint64 findBufferBytes( RHIBufferHandle buffer ) const override;
         void   copyBufferRegionNative( const RHICheckedBufferCopy& copy ) override;
         void   uavBarrierNative( const RHICheckedUAVBarrier& barrier ) override;

@@ -119,33 +119,6 @@ namespace sw
         return nullptr;
     }
 
-    void VulkanRHIDevice::writeConstantBuffer( const RHICheckedBufferWrite& write )
-    {
-        const RHIBufferHandle buffer = write.getBuffer();
-        const void* const     pData  = write.getData();
-        const uint32          size   = write.getSize();
-        // 이번 프레임 칸에 쓰고, 나머지 칸은 링이 그 칸으로 돌아올 때 채운다(`RHIConstantBufferMirror` — 값이 바뀔 때만 쓰는 머티리얼 버퍼가
-        // 세 프레임 중 두 프레임을 옛 값으로 그리던 것). 링 상수버퍼가 아니면(칸 크기가 없다) 버퍼 앞에 그대로 쓴다.
-        // 디스크립터는 여기서 손대지 않는다. 드로우 직전 슬롯 세트를 쓸 때(flushBindings) 이번 프레임 칸의 오프셋을 넣는다.
-        VulkanRHIDevice::VulkanBufferRecord* const pRecord = resolveAllocatedBuffer( buffer );
-        if ( pRecord == nullptr || pRecord->_cbSlotSize == 0 )
-        {
-            // 호스트가 보는 버퍼만 곧바로 쓴다(할당이 매핑해 둔다). 기기 로컬 버퍼에 온 쓰기는 부르는 쪽의 결함이다. 크기는 입구가 봤다.
-            const bool bWritable = pRecord != nullptr && pRecord->_memory._pMapped != nullptr;
-            SW_ASSERT( bWritable && "updateConstantBuffer needs a host visible buffer" );
-            if ( bWritable )
-            {
-                Memory::copy( pRecord->_memory._pMapped, pData, size );
-                _memoryAllocator.flush( pRecord->_memory, 0, size );
-            }
-            return;
-        }
-        SW_PROFILE_COUNT( "RT.Bind.constantBufferWrites", 1 );
-        _constantBufferMirror.write( buffer, 0, getFrameSlot() % constant::render::kMaxFrameCountInFlight, pData, size,
-                                     [this]( RHIBufferHandle target, uint32 slot, uint32 offset, const void* pBytes, uint32 byteCount )
-        { writeConstantBufferSlot( target, slot, offset, pBytes, byteCount ); } );
-    }
-
     uint64 VulkanRHIDevice::findBufferAccessBytesNative( RHIBufferHandle buffer ) const
     {
         // 링 상수 버퍼의 쓰기 칸은 프레임 칸 하나다(버퍼 크기는 칸 × 프레임 수).
@@ -157,7 +130,8 @@ namespace sw
 
     void VulkanRHIDevice::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
     {
-        // 페이지는 링 상수 버퍼다 — 이번 프레임 칸의 구간 오프셋에 쓰고 나머지 칸은 미러가 같은 오프셋에 채운다.
+        // 상수 버퍼 · 페이지는 모두 링이다(createBufferNative 가 칸 크기를 적는다). 이번 프레임 칸의 구간 오프셋에 쓰고 나머지 칸은 미러가 같은 오프셋에 채운다.
+        // 디스크립터는 여기서 손대지 않는다. 드로우 직전 슬롯 세트를 쓸 때(flushBindings) 이번 프레임 칸의 오프셋을 넣는다.
         const VulkanRHIDevice::VulkanBufferRecord* const pRecord = resolveAllocatedBuffer( write.getBuffer() );
         if ( pRecord == nullptr || pRecord->_cbSlotSize == 0 )
             return;

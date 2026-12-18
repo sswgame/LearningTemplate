@@ -135,20 +135,6 @@ namespace sw
         return handle;
     }
 
-    void D3D12RHIDevice::writeConstantBuffer( const RHICheckedBufferWrite& write )
-    {
-        const RHIBufferHandle buffer = write.getBuffer();
-        // 이번 프레임 칸에 쓰고, 나머지 칸은 링이 그 칸으로 돌아올 때 채운다(`RHIConstantBufferMirror` — 값이 바뀔 때만 쓰는 머티리얼 버퍼가
-        // 세 프레임 중 두 프레임을 옛 값으로 그리지 않게). 레코드는 등록표 잠금 없이 찾고, 부수기와는 미러의 칸 잠금이 가른다(`destroyBufferNative`).
-        const D3D12RHIDevice::BufferRecord* const pRecord = findBufferRecord( buffer );
-        if ( pRecord == nullptr || pRecord->_pConstantMapped == nullptr )
-            return;
-        SW_PROFILE_COUNT( "RT.Bind.constantBufferWrites", 1 );
-        _constantBufferMirror.write( buffer, 0, _frameFenceRing.getRecordingSlot(), write.getData(), write.getSize(),
-                                     [this]( RHIBufferHandle target, uint32 slot, uint32 offset, const void* pBytes, uint32 byteCount )
-        { writeConstantBufferSlot( target, slot, offset, pBytes, byteCount ); } );
-    }
-
     uint64 D3D12RHIDevice::findBufferAccessBytesNative( RHIBufferHandle buffer ) const
     {
         // 링 상수 버퍼의 쓰기 칸은 프레임 칸 하나다(리소스 폭은 칸 × 프레임 수).
@@ -160,7 +146,8 @@ namespace sw
 
     void D3D12RHIDevice::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
     {
-        // 버퍼 갱신과 같은 길이되 이번 프레임 칸의 구간 오프셋에 쓴다(나머지 칸은 미러가 같은 오프셋에 채운다).
+        // 이번 프레임 칸의 구간 오프셋에 쓰고, 나머지 칸은 링이 그 칸으로 돌아올 때 미러가 같은 오프셋에 채운다(`RHIConstantBufferMirror` — 값이 바뀔 때만 쓰는
+        // 머티리얼 버퍼가 세 프레임 중 두 프레임을 옛 값으로 그리지 않게). 레코드는 등록표 잠금 없이 찾고, 부수기와는 미러의 칸 잠금이 가른다(`destroyBufferNative`).
         const D3D12RHIDevice::BufferRecord* const pRecord = findBufferRecord( write.getBuffer() );
         if ( pRecord == nullptr || pRecord->_pConstantMapped == nullptr )
             return;

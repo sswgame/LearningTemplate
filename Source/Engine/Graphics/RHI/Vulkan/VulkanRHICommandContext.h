@@ -55,10 +55,8 @@ namespace sw
 
         void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         /** @brief 텍스처 전이를 `vkCmdPipelineBarrier` 한 번으로 냅니다(`VulkanRHIDevice::transitionTextureLayouts`). */
-        void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override;
-        void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) override;
-        /** @brief 버퍼의 이번 프레임 슬롯에 씁니다. 이 백엔드의 커맨드 스트림은 버퍼 버전을 갖지 않습니다. */
-        void                     updateConstantBufferNative( const RHICheckedBufferWrite& write ) override;
+        void                     transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override;
+        void                     drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) override;
         void                     dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) override;
         void                     setViewportNative( const RHIViewport& viewport ) override;
         void                     setScissorRectNative( const RHIScissorRect& rect ) override;

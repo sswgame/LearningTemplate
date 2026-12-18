@@ -253,18 +253,6 @@ namespace sw
         return createDesc._usage != 0 ? createGlBuffer( createDesc ) : RHIBufferHandle{ 0 }; // 모르는 종류는 용도가 비어 있다(입구가 이미 거절했다)
     }
 
-    void OpenGLRHIDevice::writeConstantBuffer( const RHICheckedBufferWrite& write )
-    {
-        // 가드가 먼저다. 이름은 컨텍스트를 쥔 뒤에 푼다(미룬 생성이 그때 끝난다).
-        const ScopedOpenGLContext contextScope( this );
-        const GLuint              ubo = contextScope.isHeld() ? resolveGlBuffer( write.getBuffer() ) : 0;
-        if ( ubo == 0 )
-            return;
-        glBindBuffer( GL_UNIFORM_BUFFER, ubo );
-        glBufferSubData( GL_UNIFORM_BUFFER, 0, static_cast<GLsizeiptr>( write.getSize() ), write.getData() );
-        glBindBuffer( GL_UNIFORM_BUFFER, 0 );
-    }
-
     uint64 OpenGLRHIDevice::findBufferAccessBytesNative( RHIBufferHandle buffer ) const
     {
         // 상수 버퍼도 칸이 하나다(프레임 칸 복제는 드라이버의 이름 바꾸기가 맡는다).
@@ -273,6 +261,7 @@ namespace sw
 
     void OpenGLRHIDevice::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
     {
+        // 가드가 먼저다. 이름은 컨텍스트를 쥔 뒤에 푼다(미룬 생성이 그때 끝난다).
         const ScopedOpenGLContext contextScope( this );
         const GLuint              ubo = contextScope.isHeld() ? resolveGlBuffer( write.getBuffer() ) : 0;
         if ( ubo == 0 )

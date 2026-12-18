@@ -133,6 +133,8 @@ namespace sw
          */
         [[nodiscard]] static RHICheckedBufferCopy check( RHIBufferHandle destination, uint64 destinationBytes, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceBytes, uint64 sourceOffset,
                                                          uint64 sizeBytes, const utf8* pCaller );
+        /** @brief 검사를 지난 되읽기 복사를 두 버퍼 앞(오프셋 0)의 구간 복사로 옮깁니다. 크기는 이미 정렬 배수이고 두 버퍼 안이다. */
+        [[nodiscard]] static RHICheckedBufferCopy fromReadback( const RHICheckedBufferReadback& readback );
 
         bool            isEmpty() const { return _sizeBytes == 0; }
         RHIBufferHandle getDestination() const { return _destination; }
