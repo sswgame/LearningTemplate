@@ -174,19 +174,23 @@ namespace sw
         finishIfDone();
     }
 
-    void RhythmPlaySession::press( int32 lane, float32 time )
+    bool RhythmPlaySession::acceptInput( int32 lane, float32 time, bool bPress )
     {
-        const bool bValidLane    = 0 <= lane && lane < static_cast<int32>( _listLane.size() );
-        const bool bInputIgnored = _state != MatchResult::Ongoing || bValidLane == false || _bAutoPlay == SW_TRUE;
+        const bool bInputIgnored = _state != MatchResult::Ongoing || isValidLane( lane ) == false || _bAutoPlay == SW_TRUE;
         if ( bInputIgnored )
-            return;
+            return false;
         RhythmInputRecord record;
         record._time   = time;
         record._lane   = lane;
-        record._bPress = SW_TRUE;
+        record._bPress = bPress ? SW_TRUE : SW_FALSE;
         _listInputRecord.push_back( record );
         update( time );
-        if ( _state != MatchResult::Ongoing )
+        return _state == MatchResult::Ongoing;
+    }
+
+    void RhythmPlaySession::press( int32 lane, float32 time )
+    {
+        if ( acceptInput( lane, time, true ) == false )
             return;
         pressInternal( lane, time );
         finishIfDone();
@@ -194,17 +198,7 @@ namespace sw
 
     void RhythmPlaySession::release( int32 lane, float32 time )
     {
-        const bool bValidLane    = 0 <= lane && lane < static_cast<int32>( _listLane.size() );
-        const bool bInputIgnored = _state != MatchResult::Ongoing || bValidLane == false || _bAutoPlay == SW_TRUE;
-        if ( bInputIgnored )
-            return;
-        RhythmInputRecord record;
-        record._time   = time;
-        record._lane   = lane;
-        record._bPress = SW_FALSE;
-        _listInputRecord.push_back( record );
-        update( time );
-        if ( _state != MatchResult::Ongoing )
+        if ( acceptInput( lane, time, false ) == false )
             return;
         LaneQueue& queue = _listLane[static_cast<size_t>( lane )];
         if ( queue._holdingNote < 0 )
@@ -317,8 +311,7 @@ namespace sw
 
     bool RhythmPlaySession::isHolding( int32 lane ) const
     {
-        const bool bValidLane = 0 <= lane && lane < static_cast<int32>( _listLane.size() );
-        return bValidLane && _listLane[static_cast<size_t>( lane )]._holdingNote >= 0;
+        return isValidLane( lane ) && _listLane[static_cast<size_t>( lane )]._holdingNote >= 0;
     }
 
     void RhythmPlaySession::pressInternal( int32 lane, float32 time )

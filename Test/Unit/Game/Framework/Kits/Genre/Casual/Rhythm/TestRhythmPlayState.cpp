@@ -347,4 +347,18 @@ SW_TEST_CASE_F( RhythmPlayStateTest, RanksComeFromTheSettings )
     SW_EXPECT_TRUE( custom.computeRank() == sw::hashed_string( "Gold" ) );
 }
 
+/**
+ * @brief [RhythmPlayStateTest] 노트 자리는 판의 전역 오프셋을 뺀 시각으로 센다. 뷰가 채보 시각으로 직접 세던 결함이 있어(오프셋 · 스크롤 방식이 화면에 안 실림) 뷰는 이 함수를 쓴다
+ */
+SW_TEST_CASE_F( RhythmPlayStateTest, NoteYAppliesGlobalOffset )
+{
+    sw::RhythmPlayRules settings = makeSettings();
+    settings._globalOffset       = sw::Duration::fromMilliseconds( 500 );
+    sw::RhythmPlaySession shifted;
+    SW_REQUIRE_TRUE( shifted.initialize( _chart, _judge, settings, false ) );
+    // 박 6 은 3 초. 음악 2.5 초에서 오프셋 0.5 초를 빼면 2 초라 1 초 남는다.
+    SW_EXPECT_NEAR( 1.0f, shifted.computeNoteY( 6.0f, 2.5f, 1.0f ), 1.0e-4f );
+    SW_EXPECT_NEAR( 0.5f, _session.computeNoteY( 6.0f, 2.5f, 1.0f ), 1.0e-4f );
+}
+
 SW_TEST_FILE_END()
