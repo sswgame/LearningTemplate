@@ -122,6 +122,17 @@ SW_TEST_CASE( StringTest, StringUtilBasic )
     SW_EXPECT_TRUE( sw::StringUtil::compare( "ABC", "abc", TextCase::IgnoreCase ) == 0 );
     SW_EXPECT_TRUE( sw::StringUtil::compare( "abc", "def" ) < 0 );
     SW_EXPECT_TRUE( sw::StringUtil::compare( "def", "abc" ) > 0 );
+    // 포인터 판과 뷰 판은 한 규칙이다: 앞이 같으면 짧은 쪽이 작고, 0x80 이상 바이트는 ASCII 보다 크며, 널은 글보다 작다.
+    const utf8* const pShort = "ab";
+    const utf8* const pHigh  = "\xEA\xB0\x80";
+    SW_EXPECT_TRUE( sw::StringUtil::compare( pShort, "abc" ) < 0 );
+    SW_EXPECT_TRUE( sw::StringUtil::compare( pShort, "ABC", TextCase::IgnoreCase ) < 0 );
+    SW_EXPECT_TRUE( sw::StringUtil::compare( pHigh, "z" ) > 0 );
+    SW_EXPECT_TRUE( sw::StringUtil::compare( pHigh, "Z", TextCase::IgnoreCase ) > 0 );
+    SW_EXPECT_TRUE( sw::StringUtil::compare( sw::string_view( pHigh ), sw::string_view( "z" ) ) > 0 );
+    SW_EXPECT_TRUE( sw::StringUtil::compare( static_cast<const utf8*>( nullptr ), pShort ) < 0 );
+    SW_EXPECT_TRUE( sw::StringUtil::equals( static_cast<const utf16*>( L"Scene" ), L"SCENE", TextCase::IgnoreCase ) );
+    SW_EXPECT_TRUE( sw::StringUtil::compare( static_cast<const utf16*>( L"ab" ), L"abc" ) < 0 );
 
     const sw::vector<sw::string_view> parts = sw::StringUtil::split( "apple,banana,orange", "," );
     SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), parts.size() );
@@ -407,6 +418,13 @@ SW_TEST_CASE( StringTest, FormatStringUtility )
 
     sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "Hex: 0x%#, HEX: 0x%#", sw::Fmt( 255, sw::Format().hex() ), sw::Fmt( 255, sw::Format().hexUpper() ) );
     SW_EXPECT_EQUAL( sw::string( "Hex: 0xff, HEX: 0xFF" ), sw::string( buffer ) );
+
+    // 2 진수도 to_chars 하나로 쓴다: 0, 음수 부호, uint64 최대값의 64 자리.
+    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%# %# %#", sw::Fmt( 0, sw::Format().binary() ), sw::Fmt( -5, sw::Format().binary() ),
+                         sw::Fmt( 0xABCDEFu, sw::Format().hexUpper() ) );
+    SW_EXPECT_EQUAL( sw::string( "0 -101 ABCDEF" ), sw::string( buffer ) );
+    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%#", sw::Fmt( std::numeric_limits<uint64>::max(), sw::Format().binary() ) );
+    SW_EXPECT_EQUAL( sw::string( 64, '1' ), sw::string( buffer ) );
 
     sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "Progress: %#%% complete", 100 );
     SW_EXPECT_EQUAL( sw::string( "Progress: 100% complete" ), sw::string( buffer ) );

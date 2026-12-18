@@ -560,42 +560,20 @@ namespace sw
             if ( pOutBuffer == nullptr || capacity == 0 )
                 return 0;
 
+            utf8* const          pLast = pOutBuffer + capacity - 1; // 널 문자 한 칸을 남긴다
+            std::to_chars_result result{ pOutBuffer, std::errc::value_too_large };
             if constexpr ( std::is_floating_point_v<T> )
             {
-                if ( precisionOrBase < 0 )
-                {
-                    auto [pPointer, ec] = std::to_chars( pOutBuffer, pOutBuffer + capacity - 1, value );
-                    if ( ec == std::errc{} )
-                    {
-                        const uint32 writtenLength = static_cast<uint32>( pPointer - pOutBuffer );
-                        pOutBuffer[writtenLength]  = '\0';
-                        return writtenLength;
-                    }
-                }
-                else
-                {
-                    auto [pPointer, ec] = std::to_chars( pOutBuffer, pOutBuffer + capacity - 1, value, std::chars_format::fixed, precisionOrBase );
-                    if ( ec == std::errc{} )
-                    {
-                        const uint32 writtenLength = static_cast<uint32>( pPointer - pOutBuffer );
-                        pOutBuffer[writtenLength]  = '\0';
-                        return writtenLength;
-                    }
-                }
+                result = ( precisionOrBase < 0 ) ? std::to_chars( pOutBuffer, pLast, value ) : std::to_chars( pOutBuffer, pLast, value, std::chars_format::fixed, precisionOrBase );
             }
-            else if constexpr ( std::is_integral_v<T> || std::is_enum_v<T> )
+            else
             {
-                const int32 base    = ( precisionOrBase <= 0 ) ? 10 : precisionOrBase;
-                auto [pPointer, ec] = std::to_chars( pOutBuffer, pOutBuffer + capacity - 1, value, base );
-                if ( ec == std::errc{} )
-                {
-                    const uint32 writtenLength = static_cast<uint32>( pPointer - pOutBuffer );
-                    pOutBuffer[writtenLength]  = '\0';
-                    return writtenLength;
-                }
+                static_assert( std::is_integral_v<T> || std::is_enum_v<T>, "formatNumber: 정수 · 실수만 받는다" );
+                result = std::to_chars( pOutBuffer, pLast, value, ( precisionOrBase <= 0 ) ? 10 : precisionOrBase );
             }
-            pOutBuffer[0] = '\0';
-            return 0;
+            const uint32 writtenLength = ( result.ec == std::errc{} ) ? static_cast<uint32>( result.ptr - pOutBuffer ) : 0;
+            pOutBuffer[writtenLength]  = '\0';
+            return writtenLength;
         }
 
         /** @brief @p text 안의 @p character 개수입니다(줄 수 세기 등). */
