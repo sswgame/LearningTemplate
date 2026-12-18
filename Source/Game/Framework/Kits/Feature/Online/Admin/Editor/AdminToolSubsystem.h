@@ -9,8 +9,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/DelegateSlot.h"
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/EditorSubsystem.h"
@@ -41,11 +39,6 @@ namespace sw::editor
         static constexpr int32 kHexBase            = 16;
         static constexpr int32 kAccountIDHexDigits = 16;
 
-        /** @brief 프레임마다 `updateConnection` 끝에서 부르는 처리기입니다(로그인을 맡은 쪽이 응답을 꺼내는 자리). */
-        using FrameHook = Delegate<void()>;
-
-        /** @brief 계정 이름 · 비밀번호를 받아 로그인을 맡을 쪽이 거는 처리기입니다. 받아들이면 true(계정 키트의 `AccountGMLogin::setCredentials` 가 그 모양이다). */
-        using CredentialsHandler = Delegate<bool( string_view loginName, string_view password )>;
         const utf8* getSubsystemName() const override { return kSubsystemName; }
         void        resetToFreshEditor() override;
 
@@ -66,25 +59,12 @@ namespace sw::editor
         IAdminCommandProvider& getProvider() { return *_pActive; }
         FakeAdminProvider&     getFakeProvider() { return _fake; }
 
-        /**
-         * @brief 서버의 GM 포트(`host:port`)에 연결을 걸고 실제 클라이언트로 보냅니다. 실패하면 메모리 제공자로 돌아가고 그 이유입니다.
-         * @details 로그인은 `getConnection().registerLoginHook` 으로 끼운 쪽이 한다(에디터 확장은 계정 키트를 모른다). 연결이 닫혀 있는 동안은 `Unavailable` 응답입니다.
-         */
-        [[nodiscard]] expected<void> connectLive( string_view address, string_view gameBuild );
         /** @brief 연결을 닫고 메모리 제공자로 돌아갑니다. */
         void disconnectLive();
-        /** @brief 프레임 처리기를 겁니다. 칸 주인은 하나다(이미 걸려 있으면 단언) - 구독이 풀리면 빈다. 에디터 확장이 inline 으로 부르므로 이 함수는 헤더에 둔다. */
-        [[nodiscard]] Subscription registerFrameHook( FrameHook hook ) { return _onFrame.bind( std::move( hook ) ); }
         /**
-         * @brief 계정 이름 · 비밀번호를 넘길 처리기를 겁니다. 에디터 확장은 계정 키트를 include 할 수 없어 로그인은 조립 쪽이 한다 — 조립 쪽은 이 처리기와 `getConnection().registerLoginHook` 을 함께 건다.
-         *        칸 주인은 하나다(이미 걸려 있으면 단언) — 구독이 풀리면 빈다.
-         */
-        [[nodiscard]] Subscription registerCredentialsHandler( CredentialsHandler handler ) { return _onCredentials.bind( std::move( handler ) ); }
-        /** @brief 계정 이름 · 비밀번호를 받을 처리기가 걸려 있으면 true 입니다(패널이 이름 · 비밀번호 칸을 보일지 정한다). */
-        bool hasCredentialsHandler() const { return _onCredentials.isBound(); }
-        /**
-         * @brief 계정 이름 · 비밀번호를 처리기에 넘기고 GM 포트에 연결합니다(`connectLive`). 처리기가 없거나 이름 · 비밀번호가 비었거나 처리기가 거절하면 연결하지 않고 false 입니다 — 로그인 없이 연결한 척하지 않는다.
-         * @details 비밀번호는 처리기가 받아 보관하는 쪽의 몫이다. 이 세션은 어디에도 복사해 두지 않는다(호출한 패널이 부른 뒤 입력 칸을 지운다).
+         * @brief 계정 이름 · 비밀번호를 연결의 로그인(`AccountGMLogin::setCredentials`)에 정하고 서버의 GM 포트(`host:port`)에 연결해 실제 클라이언트로 보냅니다.
+         *        이름이나 비밀번호가 비면 연결하지 않고(로그인 없이 연결한 척하지 않는다), 연결에 실패하면 메모리 제공자로 돌아가며 그 이유입니다.
+         * @details 비밀번호는 로그인 도우미만 보관하고 응답을 받으면 지운다(호출한 패널이 부른 뒤 입력 칸을 지운다). 연결이 닫혀 있는 동안은 `Unavailable` 응답입니다.
          */
         [[nodiscard]] expected<void> connectWithLogin( string_view address, string_view gameBuild, string_view loginName, string_view password );
         /** @brief 연결을 한 걸음 돌립니다(패널이 프레임마다 부른다). 연결이 없으면 아무것도 하지 않습니다. */
@@ -177,9 +157,11 @@ namespace sw::editor
             ReplyRoute        _route{ ReplyRoute::Result };
         };
 
-        void send( const AdminSendDesc& desc );
-        void onReply( const AdminClient::Reply& reply );
-        void onRefreshReply( const AdminClient::Reply& reply );
+        /** @brief 계정을 정한 연결을 엽니다(`connectWithLogin` 만 부른다 — 로그인 없는 연결 길을 두지 않는다). */
+        [[nodiscard]] expected<void> connectLive( string_view address, string_view gameBuild );
+        void                         send( const AdminSendDesc& desc );
+        void                         onReply( const AdminClient::Reply& reply );
+        void                         onRefreshReply( const AdminClient::Reply& reply );
         /** @brief 읽기 명령의 답을 결과 칸에 담습니다. */
         void storeResult( const AdminClient::Reply& reply );
         /** @brief 기간이 틀려 보내지 않은 명령을 결과 칸에 적습니다. */
@@ -189,23 +171,21 @@ namespace sw::editor
         static string       makeReplyLine( const AdminClient::Reply& reply );
 
     private:
-        FakeAdminProvider                _fake;
-        AdminClientProvider              _live;
-        IAdminCommandProvider*           _pActive;
-        AdminToolConnection              _connection;
-        DelegateSlot<CredentialsHandler> _onCredentials;
-        DelegateSlot<FrameHook>          _onFrame;
-        AdminReply                       _lookup;
-        AdminReply                       _lookupAudit;
-        AdminReply                       _reports;
-        AdminReply                       _liveEvents;
-        string                           _statusLine;
-        int32                            _completedCount;
-        int32                            _pendingCount;
-        AccountID                        _lookupAccountID;
-        AdminServiceResult               _lastResult;
-        uint16                           _lastMethod;
-        uint8                            _bHasLookup    : 1;
-        uint8                            _bLastReplayed : 1;
+        FakeAdminProvider      _fake;
+        AdminClientProvider    _live;
+        IAdminCommandProvider* _pActive;
+        AdminToolConnection    _connection;
+        AdminReply             _lookup;
+        AdminReply             _lookupAudit;
+        AdminReply             _reports;
+        AdminReply             _liveEvents;
+        string                 _statusLine;
+        int32                  _completedCount;
+        int32                  _pendingCount;
+        AccountID              _lookupAccountID;
+        AdminServiceResult     _lastResult;
+        uint16                 _lastMethod;
+        uint8                  _bHasLookup    : 1;
+        uint8                  _bLastReplayed : 1;
     };
 } // namespace sw::editor

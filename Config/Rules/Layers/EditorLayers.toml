@@ -119,7 +119,6 @@ Automation = "시나리오 단계 · 감시 값 · 자체 테스트 실행기라
 "Game/Framework/Kits/Feature/Network/NetSequence/Editor" = "샘플 게임과 테스트뿐이고 패널 View 가 없다"
 "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/NetSimWatches.cpp" = "감시 값 등록 줄"
 "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Sample" = "샘플 게임이라 씬을 만든다"
-"Game/Framework/Kits/Feature/Online/Admin/Editor/AdminLoginSubsystem.cpp" = "관리자 로그인 서브시스템이라 연결 상태를 쥔다"
 "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
 "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolConnection.cpp" = "서버 연결이라 네트워크 서비스를 쥔다"
 "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSelfTests.cpp" = "자체 테스트 단계"

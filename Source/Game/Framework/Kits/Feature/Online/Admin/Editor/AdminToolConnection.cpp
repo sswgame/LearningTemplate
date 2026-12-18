@@ -16,7 +16,7 @@ namespace sw::editor
         , _pTransport{}
         , _client{}
         , _admin{}
-        , _onReady{}
+        , _login{}
         , _state{ AdminToolConnectionState::Disconnected }
         , _bServiceRegistered{ SW_FALSE }
         , _bReadyReported{ SW_FALSE }
@@ -50,6 +50,14 @@ namespace sw::editor
             {
                 _state = AdminToolConnectionState::Failed;
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the GM client could not be registered (method range already taken)" } );
+            }
+            AccountClientInfo info;
+            info._build    = kGMToolBuild;
+            info._platform = kGMToolPlatform;
+            if ( _login.attach( _client, info ) == false ) // 로그인 없는 반쪽 연결은 열지 않는다
+            {
+                _state = AdminToolConnectionState::Failed;
+                return unexpected( Error{ ErrorKind::InvalidArgument, "the GM account client could not be registered (method range already taken)" } );
             }
             _bServiceRegistered = SW_TRUE;
         }
@@ -89,6 +97,7 @@ namespace sw::editor
         if ( _state != AdminToolConnectionState::Connecting && _state != AdminToolConnectionState::Ready )
             return;
         _client.update( now );
+        _login.update();
         const OnlineClientState clientState = _client.getState();
         if ( clientState == OnlineClientState::VersionMismatch || clientState == OnlineClientState::HandshakeFailed )
         {
@@ -105,15 +114,12 @@ namespace sw::editor
         if ( _bReadyReported == false )
         {
             _bReadyReported = SW_TRUE;
-            if ( _onReady.isBound() )
-                _onReady.get()( _client );
+            _login.onReady( _client );
         }
     }
 
     const utf8* AdminToolConnection::getStateText() const
     {
-        if ( _state == AdminToolConnectionState::Ready )
-            return _onReady.isBound() ? "Ready (login hook ran)" : "Ready (no login hook - GM commands are refused as not logged in)";
         return getEnumName( _state );
     }
 } // namespace sw::editor

@@ -24,8 +24,6 @@ namespace sw::editor
         , _live{}
         , _pActive{ &_fake }
         , _connection{}
-        , _onCredentials{}
-        , _onFrame{}
         , _lookup{}
         , _lookupAudit{}
         , _reports{}
@@ -76,28 +74,12 @@ namespace sw::editor
 
     expected<void> AdminToolSubsystem::connectWithLogin( string_view address, string_view gameBuild, string_view loginName, string_view password )
     {
-        // 오류 글은 호출자 · 로그가 읽는 영어로 두고, 상태 줄만 GM 이 읽는 번역 글로 쓴다
-        const utf8* pRefusal = nullptr;
-        const utf8* pShown   = nullptr;
-        if ( _onCredentials.isBound() == false )
+        // 빈 칸은 GM 의 입력 실수라 로그인 도우미(오류 로그)까지 보내지 않는다. 오류 글은 호출자 · 로그가 읽는 영어로 두고, 상태 줄만 GM 이 읽는 번역 글로 쓴다
+        const bool bHasCredentials = loginName.empty() == false && password.empty() == false;
+        if ( bHasCredentials == false || _connection.getLogin().setCredentials( loginName, password ) == false )
         {
-            pRefusal = "no login handler is registered - the tool assembly must register one (registerCredentialsHandler)";
-            pShown   = SW_LOCKEY( "EdPlugin", "AdminLoginNoHandler" );
-        }
-        else if ( loginName.empty() || password.empty() )
-        {
-            pRefusal = "the account name and the password are required";
-            pShown   = SW_LOCKEY( "EdPlugin", "AdminLoginNeedsCredentials" );
-        }
-        else if ( _onCredentials.get()( loginName, password ) == false )
-        {
-            pRefusal = "the login handler refused the account name or the password";
-            pShown   = SW_LOCKEY( "EdPlugin", "AdminLoginRefused" );
-        }
-        if ( pRefusal != nullptr )
-        {
-            _statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", pShown ) );
-            return unexpected( Error{ ErrorKind::InvalidArgument, pRefusal } );
+            _statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", SW_LOCKEY( "EdPlugin", "AdminLoginNeedsCredentials" ) ) );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the account name and the password are required" } );
         }
         return connectLive( address, gameBuild );
     }
@@ -131,8 +113,6 @@ namespace sw::editor
     void AdminToolSubsystem::updateConnection()
     {
         _connection.update( SystemMonotonicClock{}.nowMilliseconds() );
-        if ( _onFrame.isBound() )
-            _onFrame.get()();
     }
 
     AdminRequest AdminToolSubsystem::makeLookupRequest( AccountID accountID )
