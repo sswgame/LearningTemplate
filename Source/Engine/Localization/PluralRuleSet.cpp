@@ -36,9 +36,6 @@ namespace sw
             static constexpr float64 kDecimalBase = 10.0;
             /** @brief 반올림에 더하는 절반입니다. */
             static constexpr float64 kRoundingHalf = 0.5;
-            /** @brief 2^64 · 2^63 입니다. 이 값 미만인 음 아닌 실수만 uint64 · int64 로 바꿀 수 있다. */
-            static constexpr float64 kUint64Limit = 18446744073709551616.0;
-            static constexpr float64 kInt64Limit  = 9223372036854775808.0;
 
             /** @brief 규칙 글을 앞에서부터 읽습니다. 낱말 · 수 · 기호 사이의 공백은 아무 데나 받는다. */
             struct RuleReader
@@ -288,7 +285,8 @@ namespace sw
 
     bool PluralOperands::canMakeInteger( float64 value )
     {
-        return -PluralRulesInternal::kInt64Limit <= value && value < PluralRulesInternal::kInt64Limit;
+        // int64 끝 값을 float64 로 바꾸면 -2^63 · 2^63 이다. 2^63 은 int64 에 들지 않아 미만으로 견준다.
+        return static_cast<float64>( std::numeric_limits<int64>::min() ) <= value && value < static_cast<float64>( std::numeric_limits<int64>::max() );
     }
 
     PluralOperands PluralOperands::makeDecimal( float64 value, uint32 visibleFractionCount )
@@ -304,16 +302,16 @@ namespace sw
         const float64 absoluteValue    = scaled / scale;
         operands._absoluteValue        = absoluteValue;
         operands._visibleFractionCount = visibleFractionCount;
-        // 정수형에 들지 않는 실수(2^64 이상 · 무한대 · NaN)를 정수로 바꾸면 정의되지 않은 동작이다. 정수부는 가장 큰 값에 붙이고, 소수부가 int64 를 넘으면(소수 자리 19 이상) 가장 큰 값에 붙인다.
-        if ( ( absoluteValue < PluralRulesInternal::kUint64Limit ) == false )
+        // 정수형에 들지 않는 실수(2^64 이상 · 무한대 · NaN)를 정수로 바꾸면 정의되지 않은 동작이다. 이런 값은 정수부를 가장 큰 값에 붙이고, 소수부(소수 자리 19 이상이면 int64 를 넘는다)는 잘라 담는다.
+        constexpr uint64 kMaxIntegerDigits = std::numeric_limits<uint64>::max();
+        if ( ( absoluteValue < static_cast<float64>( kMaxIntegerDigits ) ) == false )
         {
-            operands._integerDigits = std::numeric_limits<uint64>::max();
+            operands._integerDigits = kMaxIntegerDigits;
             return operands;
         }
         const float64 integerPart = MathUtil::floor( absoluteValue );
-        const float64 fraction    = scaled - integerPart * scale + PluralRulesInternal::kRoundingHalf;
         operands._integerDigits   = static_cast<uint64>( integerPart );
-        operands._fractionDigits  = fraction < PluralRulesInternal::kInt64Limit ? static_cast<int64>( fraction ) : std::numeric_limits<int64>::max();
+        operands._fractionDigits  = MathUtil::floorToIntClamped<int64>( scaled - integerPart * scale + PluralRulesInternal::kRoundingHalf, 0, std::numeric_limits<int64>::max() );
         return operands;
     }
 
