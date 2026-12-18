@@ -361,15 +361,17 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "RenderDocNotAttached" ) );
     }
 
-    void ProfilerPanel::drawTimelineToolbar( bool bRecording )
+    void ProfilerPanel::drawRecordingControls( ProfilerRecordingView view )
     {
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, bRecording ? "Stop Recording" : "Record" } ) )
-            _timeline.toggleRecording( _capture, ProfilerRecordingView::Timeline );
-        EditorAutomationMarks::record( "profiler.timeline.record" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "TimelineRecord" ) );
+        const bool bTimeline = view == ProfilerRecordingView::Timeline;
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, ProfilerTimelineViewModel::isRecording() ? "Stop Recording" : "Record" } ) )
+            _timeline.toggleRecording( _capture, view );
+        EditorAutomationMarks::record( bTimeline ? "profiler.timeline.record" : "profiler.callTree.record" );
+        EditorWidgets::drawTooltip( bTimeline ? SW_LOCKEY( "EditorProfiler", "TimelineRecord" ) : SW_LOCKEY( "EditorProfiler", "CallTreeRecord" ) );
 
         ImGui::SameLine();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Frames" ) );
+        const EditorIDScope idScope( bTimeline ? "timelineFrames" : "callTreeFrames" );
         for ( const uint32 frameChoice : ProfilerTimelineViewModel::kArrFrameChoice )
         {
             fixed_string<constant::buffer::kMax16> label;
@@ -378,11 +380,22 @@ namespace sw::editor
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, _timeline.getFrameCount() == frameChoice } ) )
                 _timeline.setFrameCount( frameChoice );
         }
-        bool bFrozen = _timeline.isTimelineFrozen();
-        EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Freeze" ) ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Freeze" ), &bFrozen } ) )
-            _timeline.setTimelineFrozen( bFrozen );
+        bool                  bFrozen     = bTimeline ? _timeline.isTimelineFrozen() : _timeline.isCallTreeFrozen();
+        const EditorIconLabel freezeLabel = EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Freeze" ), bTimeline ? "Freeze" : "Freeze##callTree" );
+        EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( freezeLabel ) );
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, freezeLabel, &bFrozen } ) )
+        {
+            if ( bTimeline )
+                _timeline.setTimelineFrozen( bFrozen );
+            else
+                _timeline.setCallTreeFrozen( bFrozen );
+        }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "Freeze" ) );
+    }
+
+    void ProfilerPanel::drawTimelineToolbar()
+    {
+        drawRecordingControls( ProfilerRecordingView::Timeline );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Fit" ), SW_LOCKEY( "EditorProfiler", "Fit" ) ) ) )
             _timeline.fit();
 #if !defined( SW_SHIPPING )
@@ -399,7 +412,7 @@ namespace sw::editor
     void ProfilerPanel::drawTimelineTab()
     {
         const bool bRecording = ProfilerTimelineViewModel::isRecording();
-        drawTimelineToolbar( bRecording );
+        drawTimelineToolbar();
 
         _timeline.collect();
         const vector<ProfilerTimelineThread>& listDraw = _timeline.getDrawThreads();
@@ -889,25 +902,7 @@ namespace sw::editor
     void ProfilerPanel::drawCallTreeTab()
     {
         const bool bRecording = ProfilerTimelineViewModel::isRecording();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, bRecording ? "Stop Recording" : "Record" } ) )
-            _timeline.toggleRecording( _capture, ProfilerRecordingView::CallTree );
-        EditorAutomationMarks::record( "profiler.callTree.record" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "CallTreeRecord" ) );
-        ImGui::SameLine();
-        ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Frames" ) );
-        for ( const uint32 frameChoice : ProfilerTimelineViewModel::kArrFrameChoice )
-        {
-            ImGui::SameLine();
-            fixed_string<constant::buffer::kMax16> label;
-            label.assignFormat( "%#", frameChoice );
-            const EditorIDScope idScope( "callTreeFrames" );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, _timeline.getFrameCount() == frameChoice } ) )
-                _timeline.setFrameCount( frameChoice );
-        }
-        bool bFrozen = _timeline.isCallTreeFrozen();
-        EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( "Freeze##callTree" ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Freeze" ), "Freeze##callTree" ), &bFrozen } ) )
-            _timeline.setCallTreeFrozen( bFrozen );
+        drawRecordingControls( ProfilerRecordingView::CallTree );
 
         _timeline.updateCallTree();
         const ProfilerCallTreeWindow& callTree = _timeline.getCallTree();
