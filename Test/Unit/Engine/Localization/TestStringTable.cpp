@@ -63,4 +63,21 @@ SW_TEST_CASE( StringTableTest, RuntimeLanguageSwitchingOnSameUIKeys )
     SW_EXPECT_EQUAL( size_t( 0 ), stringTable.size() );
 }
 
+/**
+ * @brief [StringTableTest] 대소문자만 다른 글도 내용마다 한 번만 둔다 — 같은 글을 다시 넣으면 앞서 둔 자리를 돌려준다
+ * @details 변이: 내용 열쇠를 대소문자 무시 해시로 두면 "Start" 가 먼저 오른 뒤의 "START" 는 표에 오르지 못해 올 때마다 새 자리를 받는다(둘째 단언이 진다).
+ */
+SW_TEST_CASE( StringTableTest, ArenaKeepsOneCopyPerExactText )
+{
+    sw::LocalizedTextArena arena;
+    const utf8* const      pStart      = arena.store( "Start" );
+    const utf8* const      pUpperFirst = arena.store( "START" );
+    const utf8* const      pUpperAgain = arena.store( "START" );
+    SW_EXPECT_EQUAL( sw::string( "Start" ), sw::string( pStart ) );
+    SW_EXPECT_EQUAL( sw::string( "START" ), sw::string( pUpperFirst ) );
+    SW_EXPECT_TRUE( pUpperFirst == pUpperAgain );
+    SW_EXPECT_TRUE( arena.store( "Start" ) == pStart );
+    SW_EXPECT_TRUE( pStart != pUpperFirst );
+}
+
 SW_TEST_FILE_END()

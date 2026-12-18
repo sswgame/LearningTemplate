@@ -11,11 +11,10 @@ namespace sw
 {
     const utf8* LocalizedTextArena::store( string_view text )
     {
-        const uint64      contentHash = Hash::compute( text, TextCase::IgnoreCase );
         ScopedLock<mutex> lock{ _mutex };
-        const auto        it = _mapByContent.find( contentHash );
-        if ( it != _mapByContent.end() && string_view{ it->second } == text )
-            return it->second;
+        const auto        it = _setContent.find( text );
+        if ( it != _setContent.end() )
+            return it->data();
 
         const size_t bytes = text.size() + 1;
         if ( _pCursor == nullptr || bytes > _remainingBytes )
@@ -31,9 +30,7 @@ namespace sw
         pStored[text.size()] = '\0';
         _pCursor += bytes;
         _remainingBytes -= bytes;
-        // 해시가 같은 다른 내용이면 먼저 둔 것을 남긴다(다음에 같은 내용이 오면 새로 둔다. 드문 경우다).
-        if ( it == _mapByContent.end() )
-            _mapByContent.emplace( contentHash, pStored );
+        _setContent.insert( string_view{ pStored, text.size() } );
         return pStored;
     }
 } // namespace sw
