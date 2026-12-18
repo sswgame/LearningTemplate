@@ -38,6 +38,13 @@ namespace
         changed._accountID = accountID;
         return changed;
     }
+
+    /** @brief 버스 발행과 같이 받는 받은편지함마다 @p message 의 사본을 넣습니다. 받은 수입니다. */
+    int32 deliverCopy( sw::LocalServerBusHub& hub, const sw::ServerBusMessage& message )
+    {
+        return hub.deliver( message.getTopic(), [&message]()
+        { return message; } );
+    }
 } // namespace
 
 /**
@@ -101,14 +108,14 @@ SW_TEST_CASE( ServerBusTest, LocalHubStopsDeliveringAfterUnsubscribeOrDestroy )
         busA.subscribe( "test.local" );
         busB.subscribe( "test.local" );
         const sw::ServerBusMessage message( {}, "test.local", kServerA, 1 );
-        SW_EXPECT_EQUAL( 2, hub.deliver( message ) );
+        SW_EXPECT_EQUAL( 2, deliverCopy( hub, message ) );
 
         busA.unsubscribe( "test.local" );
-        SW_EXPECT_EQUAL( 1, hub.deliver( message ) );
+        SW_EXPECT_EQUAL( 1, deliverCopy( hub, message ) );
         busA.unsubscribe( "test.never" ); // 구독하지 않은 주제를 풀어도 아무 일 없다
     }
     const sw::ServerBusMessage message( {}, "test.local", kServerA, 2 );
-    SW_EXPECT_EQUAL( 0, hub.deliver( message ) ); // busB 가 사라지며 받은편지함도 지워졌다
+    SW_EXPECT_EQUAL( 0, deliverCopy( hub, message ) ); // busB 가 사라지며 받은편지함도 지워졌다
 
     sw::vector<sw::ServerBusMessage> listMessage;
     SW_REQUIRE_EQUAL( 1, busA.pollMessages( listMessage ) ); // 구독 중에 받은 첫 메시지만 남고, 푼 뒤의 메시지는 오지 않았다
