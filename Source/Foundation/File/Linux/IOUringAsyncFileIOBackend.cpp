@@ -37,22 +37,6 @@ namespace sw
 {
     namespace
     {
-        struct LinuxAsyncFileIOBackendInternal
-        {
-            /** @brief 깨우기용 eventfd 읽기의 user_data 입니다(읽기 연산의 포인터와 겹치지 않는 값). */
-            static constexpr uint64 kWakeUserData = 1;
-
-            static int32 setupRing( uint32 entryCount, io_uring_params& params )
-            {
-                return static_cast<int32>( syscall( __NR_io_uring_setup, entryCount, &params ) );
-            }
-
-            static int32 enterRing( int32 ringFd, uint32 submitCount, uint32 minCompleteCount, uint32 flags )
-            {
-                return static_cast<int32>( syscall( __NR_io_uring_enter, ringFd, submitCount, minCompleteCount, flags, nullptr, 0 ) );
-            }
-        };
-
         /** @brief 커널에 걸린 읽기 하나입니다. iovec 은 SQE 가 커널로 넘어갈 때까지 살아 있어야 하므로 연산에 둔다. */
         struct IOUringReadOperation
         {
@@ -76,6 +60,20 @@ namespace sw
      */
     class IOUringAsyncFileIOBackend final : public IAsyncFileIOBackend
     {
+    private:
+        /** @brief 깨우기용 eventfd 읽기의 user_data 입니다(읽기 연산의 포인터와 겹치지 않는 값). */
+        static constexpr uint64 kWakeUserData = 1;
+
+        static int32 setupRing( uint32 entryCount, io_uring_params& params )
+        {
+            return static_cast<int32>( syscall( __NR_io_uring_setup, entryCount, &params ) );
+        }
+
+        static int32 enterRing( int32 ringFd, uint32 submitCount, uint32 minCompleteCount, uint32 flags )
+        {
+            return static_cast<int32>( syscall( __NR_io_uring_enter, ringFd, submitCount, minCompleteCount, flags, nullptr, 0 ) );
+        }
+
     public:
         IOUringAsyncFileIOBackend( AsyncFileIOQueue& queue, uint32 maxInFlightCount )
             : _thread{}
@@ -117,7 +115,7 @@ namespace sw
             // 걸린 읽기(상한) + 깨우기 읽기 하나 + 여유. 상한을 큐가 지키므로 SQ 가 넘치지 않는다.
             const uint32    entryCount = MathUtil::roundUpToPowerOfTwo( _maxInFlightCount + 2 );
             io_uring_params params{};
-            _ringFd = LinuxAsyncFileIOBackendInternal::setupRing( entryCount, params );
+            _ringFd = setupRing( entryCount, params );
             if ( _ringFd < 0 )
             {
                 SW_LOG_INFO_ID( "AsyncFileIOSubsystem.IoUringNotAvailable", "io_uring is not available (errno %#) — using the thread-pool backend", errno );
@@ -236,7 +234,7 @@ namespace sw
                     return;
 
                 const uint32 submitCount = _pendingSubmitCount;
-                const int32  result      = LinuxAsyncFileIOBackendInternal::enterRing( _ringFd, submitCount, 1, IORING_ENTER_GETEVENTS );
+                const int32  result      = enterRing( _ringFd, submitCount, 1, IORING_ENTER_GETEVENTS );
                 if ( result < 0 )
                 {
                     const bool bRetryableError = errno == EINTR || errno == EAGAIN || errno == EBUSY;
@@ -350,7 +348,7 @@ namespace sw
             _wakeIov.iov_len  = sizeof( _wakeValue );
             pSqe->addr        = reinterpret_cast<uint64>( &_wakeIov );
             pSqe->len         = 1;
-            pSqe->user_data   = LinuxAsyncFileIOBackendInternal::kWakeUserData;
+            pSqe->user_data   = kWakeUserData;
             commitSqe();
             return true;
         }
@@ -366,7 +364,7 @@ namespace sw
                 return nullptr;
             while ( *_pSqTail - __atomic_load_n( _pSqHead, __ATOMIC_ACQUIRE ) >= _sqEntryCount )
             {
-                const int32 result       = LinuxAsyncFileIOBackendInternal::enterRing( _ringFd, _pendingSubmitCount, 0, 0 );
+                const int32 result       = enterRing( _ringFd, _pendingSubmitCount, 0, 0 );
                 const bool  bEnterFailed = result < 0 && errno != EINTR && errno != EAGAIN && errno != EBUSY;
                 if ( result > 0 )
                 {
@@ -407,7 +405,7 @@ namespace sw
                 ++head;
                 __atomic_store_n( _pCqHead, head, __ATOMIC_RELEASE );
 
-                if ( userData == LinuxAsyncFileIOBackendInternal::kWakeUserData )
+                if ( userData == kWakeUserData )
                 {
                     if ( _bRingFailed == false && armWakeRead() == false )
                         _bRingFailed = SW_TRUE;

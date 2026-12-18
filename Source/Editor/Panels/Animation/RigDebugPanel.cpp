@@ -33,6 +33,13 @@ namespace sw::editor
     /** @brief 리그 디버그 도구 창입니다. */
     class RigDebugPanel : public EditorPanel
     {
+    private:
+        /** @brief @p nodeIndex 번 노드 줄의 칸 @p pCell 에 표식을 남깁니다(시나리오가 켜짐 · 가중치를 고친다). */
+        static void recordNodeMark( uint32 nodeIndex, const utf8* pCell )
+        {
+            EditorAutomationMarks::recordFormat( "rigdebug.node.%#.%#", nodeIndex, pCell );
+        }
+
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "rig_debug";
@@ -58,18 +65,6 @@ namespace sw::editor
     };
 
     SW_EDITOR_PANEL( RigDebugPanel, RigDebugPanel::kPanelID, EditorPanelCategory::Tool, 1660 );
-
-    namespace
-    {
-        struct RigDebugPanelInternal
-        {
-            /** @brief @p nodeIndex 번 노드 줄의 칸 @p pCell 에 표식을 남깁니다(시나리오가 켜짐 · 가중치를 고친다). */
-            static void recordNodeMark( uint32 nodeIndex, const utf8* pCell )
-            {
-                EditorAutomationMarks::recordFormat( "rigdebug.node.%#.%#", nodeIndex, pCell );
-            }
-        };
-    } // namespace
 
     RigDebugPanel::RigDebugPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다
@@ -112,7 +107,7 @@ namespace sw::editor
                 _weightBeforeEdit = node._weight;
             if ( ImGui::IsItemDeactivatedAfterEdit() )
                 _viewModel.commitNodeWeight( nodeIndex, _weightBeforeEdit );
-            RigDebugPanelInternal::recordNodeMark( nodeIndex, "weight" );
+            recordNodeMark( nodeIndex, "weight" );
 
             ImGui::TableNextColumn();
             ImGui::Text( "%.2f", static_cast<float64>( node._effective ) );
@@ -126,7 +121,7 @@ namespace sw::editor
             bool bEnabled = node._bEnabled != SW_FALSE;
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##on", &bEnabled } ) )
                 _viewModel.setNodeEnabled( nodeIndex, bEnabled );
-            RigDebugPanelInternal::recordNodeMark( nodeIndex, "on" );
+            recordNodeMark( nodeIndex, "on" );
         }
     }
 

@@ -22,8 +22,36 @@ namespace sw
 {
     namespace
     {
-        struct FileServeMountInternal
+        /** @brief 전송과 소스를 함께 쥐는 팩 소스입니다 — 소스가 전송을 참조로 받으므로 둘의 수명을 한 객체로 묶는다. */
+        class FileServeDeviceSource final : public IContentFileSource
         {
+        public:
+            FileServeDeviceSource( const FileServeSettings& settings, const SecureURL& serverURL, const AbsolutePath& mirrorRoot )
+                : _client{ settings }
+                , _source{ _client, serverURL, ProcessRoots::get()._packs, mirrorRoot }
+            {
+            }
+
+            AsyncFileHandle open( const DiskPath& path ) const override { return _source.open( path ); }
+            bool            isFile( const DiskPath& path ) const override { return _source.isFile( path ); }
+            bool            isFolder( const DiskPath& path ) const override { return _source.isFolder( path ); }
+            bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override { return _source.collectFiles( folder, outListPath ); }
+            bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override { return _source.readFile( path, range, outBytes ); }
+            bool            readTextFile( const DiskPath& path, string& outText ) const override { return _source.readTextFile( path, outText ); }
+            AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const override
+            {
+                return _source.readAsync( io, path, range, priority, onComplete );
+            }
+
+        private:
+            PlainHTTPClient        _client; ///< `_source` 보다 먼저 선다(선언 순서)
+            FileServeContentSource _source;
+        };
+
+        /** @brief `-fileserve` 기동 창구입니다(상태가 없다). */
+        class FileServeMount final : public IFileServeMount
+        {
+        private:
             /** @brief 거울 폴더 이름(앱 폴더 아래)입니다. */
             static constexpr const utf8* kMirrorFolder = "FileServe";
 
@@ -55,37 +83,7 @@ namespace sw
                 }
                 return settings;
             }
-        };
 
-        /** @brief 전송과 소스를 함께 쥐는 팩 소스입니다 — 소스가 전송을 참조로 받으므로 둘의 수명을 한 객체로 묶는다. */
-        class FileServeDeviceSource final : public IContentFileSource
-        {
-        public:
-            FileServeDeviceSource( const FileServeSettings& settings, const SecureURL& serverURL, const AbsolutePath& mirrorRoot )
-                : _client{ settings }
-                , _source{ _client, serverURL, ProcessRoots::get()._packs, mirrorRoot }
-            {
-            }
-
-            AsyncFileHandle open( const DiskPath& path ) const override { return _source.open( path ); }
-            bool            isFile( const DiskPath& path ) const override { return _source.isFile( path ); }
-            bool            isFolder( const DiskPath& path ) const override { return _source.isFolder( path ); }
-            bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override { return _source.collectFiles( folder, outListPath ); }
-            bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override { return _source.readFile( path, range, outBytes ); }
-            bool            readTextFile( const DiskPath& path, string& outText ) const override { return _source.readTextFile( path, outText ); }
-            AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const override
-            {
-                return _source.readAsync( io, path, range, priority, onComplete );
-            }
-
-        private:
-            PlainHTTPClient        _client; ///< `_source` 보다 먼저 선다(선언 순서)
-            FileServeContentSource _source;
-        };
-
-        /** @brief `-fileserve` 기동 창구입니다(상태가 없다). */
-        class FileServeMount final : public IFileServeMount
-        {
         public:
             unique_ptr<IContentFileSource> mount( const int32 argc, utf8* argv[], const AbsolutePath& appDataRoot ) const override
             {
@@ -98,9 +96,9 @@ namespace sw
                 const expected<SecureURL> serverURL = SecureURL::parseFromConfig( baseURL );
                 if ( serverURL.has_value() == false )
                     reportFatalError( "FileServe: -fileserve='%#' must be a loopback address (use adb reverse): %#", baseURL, serverURL.error() );
-                const AbsolutePath             mirrorRoot = appDataRoot.join( FileServeMountInternal::kMirrorFolder );
-                unique_ptr<IContentFileSource> pSource    = make_unique<FileServeDeviceSource>( FileServeMountInternal::readSettings(), *serverURL, mirrorRoot );
-                SW_LOG_INFO_ID( "AndroidMain.FileServeMounted", "Packs come from Fileserve %# (mirror <app data>/%#)", baseURL, FileServeMountInternal::kMirrorFolder );
+                const AbsolutePath             mirrorRoot = appDataRoot.join( kMirrorFolder );
+                unique_ptr<IContentFileSource> pSource    = make_unique<FileServeDeviceSource>( readSettings(), *serverURL, mirrorRoot );
+                SW_LOG_INFO_ID( "AndroidMain.FileServeMounted", "Packs come from Fileserve %# (mirror <app data>/%#)", baseURL, kMirrorFolder );
                 return pSource;
             }
         };

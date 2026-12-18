@@ -26,6 +26,10 @@ namespace sw
      */
     class ServerDebugControl final : public IServerDebugControl
     {
+    private:
+        /** @brief Dev 서버 루프의 명령(`executePauseCommand`)입니다. 표준 입력 `help` 와 디버그 채널 `help` 가 같은 줄을 보입니다. */
+        static constexpr const utf8* kLoopCommandHelp = "pause | resume | step [N]";
+
     public:
         explicit ServerDebugControl( const ServerTickCountDelegate& tickCount );
         ~ServerDebugControl() override;
@@ -82,15 +86,6 @@ namespace sw
 
 namespace sw
 {
-    namespace
-    {
-        struct ServerDebugControlInternal
-        {
-            /** @brief Dev 서버 루프의 명령(`executePauseCommand`)입니다. 표준 입력 `help` 와 디버그 채널 `help` 가 같은 줄을 보입니다. */
-            static constexpr const utf8* kLoopCommandHelp = "pause | resume | step [N]";
-        };
-    } // namespace
-
     struct ServerDebugControl::DevParts
     {
         DevConsole                   _console;
@@ -181,7 +176,7 @@ namespace sw
             if ( StringUtil::equals( trimmed.substr( 0, trimmed.find( ' ' ) ), "help", TextCase::IgnoreCase ) == false )
                 return consoleReply;
             string reply{ "server loop: " };
-            reply.append( ServerDebugControlInternal::kLoopCommandHelp ).append( "\n" ).append( consoleReply );
+            reply.append( kLoopCommandHelp ).append( "\n" ).append( consoleReply );
             return reply;
         } ) );
         if ( bStarted == false )

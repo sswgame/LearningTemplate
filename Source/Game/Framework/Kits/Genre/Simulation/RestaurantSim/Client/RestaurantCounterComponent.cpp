@@ -38,6 +38,17 @@ namespace sw
              Tooltip = "Client side of a RestaurantSim run: sends commands to the Restaurant Game Mode on the same object, draws the seats and the kitchen and fills the HUD" )
     class RestaurantCounterComponent : public GameModeViewComponent
     {
+    private:
+        // 모습의 크기(m)와 입력 문턱입니다.
+        static constexpr float3  kSeatSize       = float3( 0.7f, 0.4f, 0.7f );
+        static constexpr float3  kBodyScale      = float3( 1.0f, 1.0f, 1.0f );
+        static constexpr float3  kOrderSize      = float3( 0.3f, 1.1f, 0.3f ); ///< 주방 선반 위로 솟는 높이
+        static constexpr float3  kReadySize      = float3( 0.6f, 1.3f, 0.6f );
+        static constexpr float32 kRowOffset      = 2.0f; ///< 줄(문 앞) · 주방을 자리 줄에서 띄우는 거리
+        static constexpr float32 kRowThreshold   = 0.5f; ///< 축이 이보다 기울어야 고른 줄을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
+        static constexpr float32 kMinutesPerHour = 60.0f;
+        static constexpr int32   kPriceChange    = 1; ///< 한 번 누를 때 바꾸는 가격 단계
+
     public:
         REFLECT_BODY();
 
@@ -103,22 +114,6 @@ namespace sw
         int32 _lastStep; ///< 지난 프레임의 축 방향(-1 · 0 · 1) — 놓아야 다음 줄을 고른다
     };
 
-    namespace
-    {
-        /** @brief 모습의 크기(m)와 입력 문턱입니다. */
-        struct RestaurantCounterComponentInternal
-        {
-            static constexpr float3  kSeatSize       = float3( 0.7f, 0.4f, 0.7f );
-            static constexpr float3  kBodyScale      = float3( 1.0f, 1.0f, 1.0f );
-            static constexpr float3  kOrderSize      = float3( 0.3f, 1.1f, 0.3f ); ///< 주방 선반 위로 솟는 높이
-            static constexpr float3  kReadySize      = float3( 0.6f, 1.3f, 0.6f );
-            static constexpr float32 kRowOffset      = 2.0f; ///< 줄(문 앞) · 주방을 자리 줄에서 띄우는 거리
-            static constexpr float32 kRowThreshold   = 0.5f; ///< 축이 이보다 기울어야 고른 줄을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
-            static constexpr float32 kMinutesPerHour = 60.0f;
-            static constexpr int32   kPriceChange    = 1; ///< 한 번 누를 때 바꾸는 가격 단계
-        };
-    } // namespace
-
     RestaurantCounterComponent::RestaurantCounterComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&RestaurantCounterComponent::updateCounter, &RestaurantCounterComponent::submitInput>() )
         , _bodies{}
@@ -157,7 +152,7 @@ namespace sw
 
     void RestaurantCounterComponent::submitInput( const GameModeInput& input, RestaurantGameModeComponent& director )
     {
-        const int32 step     = ControlIntent::toStep( input.getVector2D( _moveAction )._x, RestaurantCounterComponentInternal::kRowThreshold );
+        const int32 step     = ControlIntent::toStep( input.getVector2D( _moveAction )._x, kRowThreshold );
         const int32 fresh    = step != _lastStep ? step : 0;
         _lastStep            = step;
         const int32 rowCount = static_cast<int32>( director.getIngredients().size() ); // 열린 판은 재료가 하나 이상이다
@@ -166,9 +161,9 @@ namespace sw
         if ( input.wasActionTriggered( _buyAction ) )
             (void)director.submitBuy( _row );
         if ( input.wasActionTriggered( _priceUpAction ) )
-            (void)director.submitPriceChange( _row, RestaurantCounterComponentInternal::kPriceChange );
+            (void)director.submitPriceChange( _row, kPriceChange );
         if ( input.wasActionTriggered( _priceDownAction ) )
-            (void)director.submitPriceChange( _row, -RestaurantCounterComponentInternal::kPriceChange );
+            (void)director.submitPriceChange( _row, -kPriceChange );
         if ( input.wasActionTriggered( _stationAction ) )
             (void)director.submitAddStation( _row );
         if ( input.wasActionTriggered( _openAction ) )
@@ -187,7 +182,7 @@ namespace sw
         if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
             (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
         const RestaurantSimulation& simulation = director.getSimulation();
-        const int32                 hour       = pCatalog->getOpenHour() + static_cast<int32>( simulation.getMinutes() / RestaurantCounterComponentInternal::kMinutesPerHour );
+        const int32                 hour       = pCatalog->getOpenHour() + static_cast<int32>( simulation.getMinutes() / kMinutesPerHour );
         _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult() );
         _hudViewModel->setDay( director.getDay(), director.getDayCount() );
         _hudViewModel->setMoney( director.getGold(), director.getTotalProfit(), director.getTargetProfit() );
@@ -202,33 +197,32 @@ namespace sw
 
     void RestaurantCounterComponent::draw( const RestaurantGameModeComponent& director, GameObjectManager& manager )
     {
-        using Internal = RestaurantCounterComponentInternal;
         const AbsolutePosition first{
             float3{ _seatOrigin._x, 0.0f, _seatOrigin._y }
         };
         for ( int32 seat = 0; seat < director.getSettings()._seatCount; ++seat )
         {
-            _markers.showStanding( manager, _markerPrefab, first + float3( static_cast<float32>( seat ) * _seatSpacing, 0.0f, 0.0f ), Internal::kSeatSize, _seatColor );
+            _markers.showStanding( manager, _markerPrefab, first + float3( static_cast<float32>( seat ) * _seatSpacing, 0.0f, 0.0f ), kSeatSize, _seatColor );
         }
         float32 queueX = 0.0f;
         for ( const RestaurantCustomer& customer : director.getSimulation().getCustomers() )
         {
             if ( customer._seat >= 0 )
             {
-                const float3 offset( static_cast<float32>( customer._seat ) * _seatSpacing, Internal::kSeatSize._y, 0.0f ); // 의자에 앉는다
-                (void)_bodies.show( manager, _bodyPrefab, first + offset, Internal::kBodyScale, 0.0f, customer._state == CustomerState::Eating ? _eatingColor : _waitingColor );
+                const float3 offset( static_cast<float32>( customer._seat ) * _seatSpacing, kSeatSize._y, 0.0f ); // 의자에 앉는다
+                (void)_bodies.show( manager, _bodyPrefab, first + offset, kBodyScale, 0.0f, customer._state == CustomerState::Eating ? _eatingColor : _waitingColor );
             }
             else if ( customer._state == CustomerState::Queued )
             {
-                (void)_bodies.show( manager, _bodyPrefab, first + float3( queueX, 0.0f, -Internal::kRowOffset ), Internal::kBodyScale, 0.0f, _queueColor ); // 실패는 배치가 한 번 알린다
+                (void)_bodies.show( manager, _bodyPrefab, first + float3( queueX, 0.0f, -kRowOffset ), kBodyScale, 0.0f, _queueColor ); // 실패는 배치가 한 번 알린다
                 queueX += _seatSpacing;
             }
         }
         float32 orderX = 0.0f;
         for ( const KitchenOrder& order : director.getSimulation().getOrders() )
         {
-            const float3 size = order._bReady == SW_TRUE ? Internal::kReadySize : Internal::kOrderSize; // 다 된 요리는 크게
-            _markers.showStanding( manager, _markerPrefab, first + float3( orderX, 0.0f, Internal::kRowOffset ), size, _orderColor );
+            const float3 size = order._bReady == SW_TRUE ? kReadySize : kOrderSize; // 다 된 요리는 크게
+            _markers.showStanding( manager, _markerPrefab, first + float3( orderX, 0.0f, kRowOffset ), size, _orderColor );
             orderX += _seatSpacing;
         }
     }

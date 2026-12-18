@@ -56,6 +56,43 @@ namespace sw::editor
              * @return 적용한 고침 수. 오브젝트 · 컴포넌트 · 프로퍼티를 찾지 못했거나 값을 쓰지 못한 고침은 경고하고 건너뛴다.
              */
             static uint32 applyFixes( GameObjectManager* pManager, const vector<ValidationIssue>& listIssue, const utf8* pUndoLabel );
+
+        private:
+            /**
+             * @brief 결과 @p issue 를 낸 컴포넌트입니다. 결과가 든 컴포넌트 id 로 찾고, 그 컴포넌트가 이제 다른 타입이면(같은 id 를 다시 썼다) 없는 것으로 본다. 없으면 nullptr 입니다.
+             * @details 타입 이름으로 첫 컴포넌트를 고르면 같은 타입이 둘인 오브젝트에서 둘째의 고침이 첫째에 써졌다.
+             */
+            static Component* findComponent( const GameObject& object, const ValidationIssue& issue )
+            {
+                Component* const      pComponent = issue._componentID != 0 ? object.findComponentByID( issue._componentID ) : nullptr;
+                const TypeInfo* const pType      = pComponent != nullptr ? pComponent->findCachedTypeInfo() : nullptr;
+                return pType != nullptr && pType->_fullyQualifiedName == issue._typeName ? pComponent : nullptr;
+            }
+
+            /** @brief 고침 하나를 씁니다. 쓰면 true 이고, 찾지 못했거나 쓰지 못했으면 이유를 경고하고 false 입니다. */
+            static bool applyOne( GameObject& object, const ValidationIssue& issue )
+            {
+                Component* pComponent = findComponent( object, issue );
+                if ( pComponent == nullptr )
+                {
+                    SW_LOG_WARNING_ID( "MapCheckFixCommands.ComponentGone", "Fix skipped - '%#' has no %# any more", object.getName().c_str(), issue._typeName.c_str() );
+                    return false;
+                }
+                const TypeInfo*     pType = pComponent->findCachedTypeInfo();
+                const PropertyInfo* pProp = pType != nullptr ? pType->findPropertyInHierarchy( issue._fix._propertyName ) : nullptr;
+                if ( pProp == nullptr )
+                {
+                    SW_LOG_WARNING_ID( "MapCheckFixCommands.PropertyGone", "Fix skipped - %# has no property '%#'", issue._typeName.c_str(), issue._fix._propertyName.c_str() );
+                    return false;
+                }
+                if ( PropertySerializer::applyPropertyText( *pProp, MutableObjectAddress{ pComponent }, issue._fix._valueText, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
+                {
+                    SW_LOG_WARNING_ID( "MapCheckFixCommands.ValueRejected", "Fix skipped - '%#' could not be written to %#.%#", issue._fix._valueText, issue._typeName.c_str(), pProp->_name.c_str() );
+                    return false;
+                }
+                pComponent->onPropertyChanged( pProp->_name );
+                return true;
+            }
         };
     } // namespace
 } // namespace sw::editor
@@ -281,48 +318,6 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct MapCheckFixCommandsInternal
-        {
-            /**
-             * @brief 결과 @p issue 를 낸 컴포넌트입니다. 결과가 든 컴포넌트 id 로 찾고, 그 컴포넌트가 이제 다른 타입이면(같은 id 를 다시 썼다) 없는 것으로 본다. 없으면 nullptr 입니다.
-             * @details 타입 이름으로 첫 컴포넌트를 고르면 같은 타입이 둘인 오브젝트에서 둘째의 고침이 첫째에 써졌다.
-             */
-            static Component* findComponent( const GameObject& object, const ValidationIssue& issue )
-            {
-                Component* const      pComponent = issue._componentID != 0 ? object.findComponentByID( issue._componentID ) : nullptr;
-                const TypeInfo* const pType      = pComponent != nullptr ? pComponent->findCachedTypeInfo() : nullptr;
-                return pType != nullptr && pType->_fullyQualifiedName == issue._typeName ? pComponent : nullptr;
-            }
-
-            /** @brief 고침 하나를 씁니다. 쓰면 true 이고, 찾지 못했거나 쓰지 못했으면 이유를 경고하고 false 입니다. */
-            static bool applyOne( GameObject& object, const ValidationIssue& issue )
-            {
-                Component* pComponent = findComponent( object, issue );
-                if ( pComponent == nullptr )
-                {
-                    SW_LOG_WARNING_ID( "MapCheckFixCommands.ComponentGone", "Fix skipped - '%#' has no %# any more", object.getName().c_str(), issue._typeName.c_str() );
-                    return false;
-                }
-                const TypeInfo*     pType = pComponent->findCachedTypeInfo();
-                const PropertyInfo* pProp = pType != nullptr ? pType->findPropertyInHierarchy( issue._fix._propertyName ) : nullptr;
-                if ( pProp == nullptr )
-                {
-                    SW_LOG_WARNING_ID( "MapCheckFixCommands.PropertyGone", "Fix skipped - %# has no property '%#'", issue._typeName.c_str(), issue._fix._propertyName.c_str() );
-                    return false;
-                }
-                if ( PropertySerializer::applyPropertyText( *pProp, MutableObjectAddress{ pComponent }, issue._fix._valueText, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
-                {
-                    SW_LOG_WARNING_ID( "MapCheckFixCommands.ValueRejected", "Fix skipped - '%#' could not be written to %#.%#", issue._fix._valueText, issue._typeName.c_str(), pProp->_name.c_str() );
-                    return false;
-                }
-                pComponent->onPropertyChanged( pProp->_name );
-                return true;
-            }
-        };
-    } // namespace
-
     bool MapCheckFixCommands::canFix( const ValidationIssue& issue )
     {
         return issue._fix.isValid() && issue._sourceID != 0 && issue._componentID != 0;
@@ -342,7 +337,7 @@ namespace sw::editor
             if ( pObject == nullptr )
                 continue; // 지운 오브젝트의 결과다 — 표가 곧 비운다
             const expected<ObjectSnapshot> before = EditorTransaction::captureSnapshot( pObject );
-            if ( MapCheckFixCommandsInternal::applyOne( *pObject, issue ) == false )
+            if ( applyOne( *pObject, issue ) == false )
                 continue;
             EditorSceneCommands::commitModify( transaction, pObject, before, pUndoLabel );
             (void)ObjectValidation::reportGameObject( *pObject, false ); // 고친 결과가 표에서 빠진다(같은 출처를 다시 검증)

@@ -24,6 +24,10 @@ namespace sw::editor
      */
     class PrefabOverridesPanel : public EditorPanel
     {
+    private:
+        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 87.0f, 25.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr Color           kIsolationText{ 1.0f, 0.75f, 0.2f, 1.0f };
+
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "prefab_editor";
@@ -45,14 +49,6 @@ namespace sw::editor
         PrefabOverridesViewModel _model;
     };
 
-    namespace
-    {
-        struct PrefabOverridesPanelInternal
-        {
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 87.0f, 25.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr Color           kIsolationText{ 1.0f, 0.75f, 0.2f, 1.0f };
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
@@ -61,7 +57,7 @@ namespace sw::editor
 
     // 도구 패널이지만 열린 채 시작한다 — 기본 도킹이 가운데 탭(Scene · Game 옆)에 붙여 떠 있는 창으로 화면을 덮지 않는다(`EditorDockLayout::applyDefaultDockLayout`).
     PrefabOverridesPanel::PrefabOverridesPanel()
-        : EditorPanel{ EditorPanelOpenState::Open, PrefabOverridesPanelInternal::kInitialSize }
+        : EditorPanel{ EditorPanelOpenState::Open, kInitialSize }
         , _model{}
     {
     }
@@ -88,7 +84,7 @@ namespace sw::editor
 
         if ( pWindow != nullptr )
         {
-            ImGui::TextColored( EditorColorUtil::toImVec4( PrefabOverridesPanelInternal::kIsolationText ), "%s", SW_LOCKEYFORMAT( "EdFormat", "PrefabWindow", TextArgumentList().addText( "prefabPath", string{ pWindow->getIsolatedPrefabPath() }.c_str() ) ).c_str() );
+            ImGui::TextColored( EditorColorUtil::toImVec4( kIsolationText ), "%s", SW_LOCKEYFORMAT( "EdFormat", "PrefabWindow", TextArgumentList().addText( "prefabPath", string{ pWindow->getIsolatedPrefabPath() }.c_str() ) ).c_str() );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SavePrefabExitIsolation" ) } ) )
                 (void)pWindow->exitIsolation( true ); // 실패는 창이 로그와 상태 줄로 알린다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "SavePrefabExitIsolation" ) );

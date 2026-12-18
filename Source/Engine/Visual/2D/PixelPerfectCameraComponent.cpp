@@ -64,6 +64,23 @@ namespace sw
     REFLECT( Category = "Rendering 2D", DisplayName = "Pixel Perfect Camera", Tooltip = "Integer zoom, pixel-grid snapping and letterboxing for pixel art" )
     class PixelPerfectCameraComponent : public Component
     {
+    private:
+        static constexpr uint32 kBarCount = 4; ///< 좌 · 우 · 아래 · 위
+        /** @brief 띠를 눈 앞에 놓는 거리(근평면의 배수). 근평면 바로 뒤라 장면의 어떤 스프라이트보다 앞이다. */
+        static constexpr float32 kBarNearPlaneScale = 2.0f;
+        /** @brief 띠를 바깥쪽으로 더 덮는 화면 픽셀 수(가장자리 반올림 틈을 막는다). */
+        static constexpr float32 kBarOverlapPixels = 2.0f;
+
+        /** @brief 카메라 출력의 정수 업스케일 배율을 바꿉니다. 같으면 아무것도 하지 않습니다. */
+        static void applyUpscaleZoom( CameraComponent& camera, uint32 upscaleZoom )
+        {
+            if ( camera.getRenderOutput()._upscaleZoom == upscaleZoom )
+                return;
+            CameraRenderOutput output = camera.getRenderOutput();
+            output._upscaleZoom       = upscaleZoom;
+            camera.setRenderOutput( output );
+        }
+
     public:
         REFLECT_BODY();
 
@@ -134,28 +151,6 @@ namespace sw
         SpriteInstanceBatch _barBatch; ///< 레터박스 띠 넷(좌 · 우 · 아래 · 위). 저장하지 않습니다
     };
 
-    namespace
-    {
-        struct PixelPerfectCameraComponentInternal
-        {
-            static constexpr uint32 kBarCount = 4; ///< 좌 · 우 · 아래 · 위
-            /** @brief 띠를 눈 앞에 놓는 거리(근평면의 배수). 근평면 바로 뒤라 장면의 어떤 스프라이트보다 앞이다. */
-            static constexpr float32 kBarNearPlaneScale = 2.0f;
-            /** @brief 띠를 바깥쪽으로 더 덮는 화면 픽셀 수(가장자리 반올림 틈을 막는다). */
-            static constexpr float32 kBarOverlapPixels = 2.0f;
-
-            /** @brief 카메라 출력의 정수 업스케일 배율을 바꿉니다. 같으면 아무것도 하지 않습니다. */
-            static void applyUpscaleZoom( CameraComponent& camera, uint32 upscaleZoom )
-            {
-                if ( camera.getRenderOutput()._upscaleZoom == upscaleZoom )
-                    return;
-                CameraRenderOutput output = camera.getRenderOutput();
-                output._upscaleZoom       = upscaleZoom;
-                camera.setRenderOutput( output );
-            }
-        };
-    } // namespace
-
     PixelPerfectCameraComponent::PixelPerfectCameraComponent()
         : _bCropX{ SW_FALSE }
         , _bCropY{ SW_FALSE }
@@ -181,7 +176,7 @@ namespace sw
             barFlags._bRenderInCapture = false;
             _barBatch.setOwnerComponent( this, barFlags );
             // 띠의 머티리얼은 엔진이 고른다(`WidgetComponent` 의 사각형과 같다) — 작가가 고를 칸이 없다.
-            if ( _barBatch.initialize( *pManager, {}, PixelPerfectCameraComponentInternal::kBarCount, SpriteRenderUtil::getSpriteMaterialPath().view() ) == false )
+            if ( _barBatch.initialize( *pManager, {}, kBarCount, SpriteRenderUtil::getSpriteMaterialPath().view() ) == false )
                 SW_LOG_WARNING_ID( "PixelPerfectCamera.PixelPerfectLetterboxBars", "Pixel perfect letterbox bars could not be created" );
         }
     }
@@ -195,7 +190,7 @@ namespace sw
         {
             pCamera->setViewOffset( float3{ 0.0f, 0.0f, 0.0f } );
             if ( _bUpscaleRenderTexture )
-                PixelPerfectCameraComponentInternal::applyUpscaleZoom( *pCamera, 0u );
+                applyUpscaleZoom( *pCamera, 0u );
         }
         _barBatch.shutdown();
         Component::onEndPlay();
@@ -280,7 +275,7 @@ namespace sw
         const float32 eyeUnit     = upscaleZoom > 0 ? _layout._assetPixelUnit : _layout._screenPixelUnit;
         pCamera->setOrthographic( true );
         pCamera->setOrthoHeight( orthoHeight );
-        PixelPerfectCameraComponentInternal::applyUpscaleZoom( *pCamera, upscaleZoom );
+        applyUpscaleZoom( *pCamera, upscaleZoom );
         // 그리는 눈만 격자에 붙인다(트랜스폼은 그대로 — 감쇠로 따라가는 카메라가 반 픽셀 아래의 움직임을 잃지 않게).
         const float3 world = pCamera->getWorldPosition();
         const float3 offset{ snapToGrid( world._x, eyeUnit ) - world._x, snapToGrid( world._y, eyeUnit ) - world._y, 0.0f };
@@ -314,7 +309,6 @@ namespace sw
 
     void PixelPerfectCameraComponent::layoutBars( const float3& eye, uint32 viewportWidth, uint32 viewportHeight )
     {
-        using Internal = PixelPerfectCameraComponentInternal;
         if ( _barBatch.isInitialized() == false )
             return;
         const bool bShowX = _layout._barWidthPixels > 0;
@@ -331,8 +325,8 @@ namespace sw
         const float32          unit       = _layout._screenPixelUnit;
         const float32          halfWidth  = 0.5f * static_cast<float32>( viewportWidth ) * unit;
         const float32          halfHeight = 0.5f * static_cast<float32>( viewportHeight ) * unit;
-        const float32          overlap    = Internal::kBarOverlapPixels * unit;
-        const float32          barZ       = eye._z + pCamera->getNearPlane() * Internal::kBarNearPlaneScale;
+        const float32          overlap    = kBarOverlapPixels * unit;
+        const float32          barZ       = eye._z + pCamera->getNearPlane() * kBarNearPlaneScale;
         const float4           black{ 0.0f, 0.0f, 0.0f, 1.0f };
         const float4           fullUV{ 0.0f, 0.0f, 1.0f, 1.0f };
         if ( bShowX )

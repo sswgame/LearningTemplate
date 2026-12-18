@@ -35,51 +35,49 @@ namespace sw::editor
             float32        _fps{ 0.0f };
             bool           _bValid{ false };
         };
-
-        struct PointCacheModifierInternal
-        {
-            static constexpr size_t kHeaderSize = 12;
-
-            // 파일 확장자는 .mfpc(mesh-modifier point cache)다. 이 모디파이어가 정한 형식이며, 에셋 슬롯 필터도 이 확장자만 받는다.
-            // 경로는 에셋 슬롯이 고른 에셋 id 다 - 런타임 읽기 입구(`AssetIO`)로 읽는다(예전에는 `FileUtil` 이 받아 작업 폴더 기준으로 열었다).
-            [[nodiscard]] static bool load( string_view path, PointCacheData& outData )
-            {
-                outData       = PointCacheData{};
-                outData._path = string( path );
-                vector<uint8> bytes;
-                if ( AssetIO::readBinaryAsset( AssetID{ path }, ByteRange::whole(), bytes ) == false || bytes.size() < kHeaderSize )
-                    return false;
-                uint32  vertexCount = 0;
-                uint32  frameCount  = 0;
-                float32 fps         = 0.0f;
-                std::memcpy( &vertexCount, bytes.data(), 4 );
-                std::memcpy( &frameCount, bytes.data() + 4, 4 );
-                std::memcpy( &fps, bytes.data() + 8, 4 );
-                const uint64 floatCount          = static_cast<uint64>( vertexCount ) * frameCount * 3;
-                const bool   bInvalidCacheHeader = vertexCount == 0 || frameCount == 0 || MathUtil::isFinite( fps ) == false || fps <= 0.0f ||
-                                                 bytes.size() != kHeaderSize + floatCount * sizeof( float32 );
-                if ( bInvalidCacheHeader )
-                    return false;
-                outData._listFramePosition.resize( static_cast<size_t>( vertexCount ) * frameCount );
-                std::memcpy( outData._listFramePosition.data(), bytes.data() + kHeaderSize, static_cast<size_t>( floatCount * sizeof( float32 ) ) );
-                for ( const float3& value : outData._listFramePosition )
-                {
-                    const bool bNonFinitePosition = value.isFinite() == false;
-                    if ( bNonFinitePosition )
-                        return false;
-                }
-                outData._vertexCount = vertexCount;
-                outData._frameCount  = frameCount;
-                outData._fps         = fps;
-                outData._bValid      = true;
-                return true;
-            }
-        };
     } // namespace
 
     /** @brief 포인트 캐시를 재생합니다. */
     class PointCacheModifier final : public MeshModifier
     {
+    private:
+        static constexpr size_t kHeaderSize = 12;
+
+        // 파일 확장자는 .mfpc(mesh-modifier point cache)다. 이 모디파이어가 정한 형식이며, 에셋 슬롯 필터도 이 확장자만 받는다.
+        // 경로는 에셋 슬롯이 고른 에셋 id 다 - 런타임 읽기 입구(`AssetIO`)로 읽는다(예전에는 `FileUtil` 이 받아 작업 폴더 기준으로 열었다).
+        [[nodiscard]] static bool load( string_view path, PointCacheData& outData )
+        {
+            outData       = PointCacheData{};
+            outData._path = string( path );
+            vector<uint8> bytes;
+            if ( AssetIO::readBinaryAsset( AssetID{ path }, ByteRange::whole(), bytes ) == false || bytes.size() < kHeaderSize )
+                return false;
+            uint32  vertexCount = 0;
+            uint32  frameCount  = 0;
+            float32 fps         = 0.0f;
+            std::memcpy( &vertexCount, bytes.data(), 4 );
+            std::memcpy( &frameCount, bytes.data() + 4, 4 );
+            std::memcpy( &fps, bytes.data() + 8, 4 );
+            const uint64 floatCount          = static_cast<uint64>( vertexCount ) * frameCount * 3;
+            const bool   bInvalidCacheHeader = vertexCount == 0 || frameCount == 0 || MathUtil::isFinite( fps ) == false || fps <= 0.0f ||
+                                             bytes.size() != kHeaderSize + floatCount * sizeof( float32 );
+            if ( bInvalidCacheHeader )
+                return false;
+            outData._listFramePosition.resize( static_cast<size_t>( vertexCount ) * frameCount );
+            std::memcpy( outData._listFramePosition.data(), bytes.data() + kHeaderSize, static_cast<size_t>( floatCount * sizeof( float32 ) ) );
+            for ( const float3& value : outData._listFramePosition )
+            {
+                const bool bNonFinitePosition = value.isFinite() == false;
+                if ( bNonFinitePosition )
+                    return false;
+            }
+            outData._vertexCount = vertexCount;
+            outData._frameCount  = frameCount;
+            outData._fps         = fps;
+            outData._bValid      = true;
+            return true;
+        }
+
     public:
         PointCacheModifier()
             : MeshModifier()
@@ -191,7 +189,7 @@ namespace sw::editor
             if ( _bCacheTried == false || _cache._path != path )
             {
                 _bCacheTried = SW_TRUE;
-                if ( PointCacheModifierInternal::load( path, _cache ) == false )
+                if ( load( path, _cache ) == false )
                     SW_LOG_WARNING_ID( "PointCacheModifier.PointCacheCouldNot", "Point cache '%#' could not be read or is malformed - skipped", path.c_str() );
             }
             return _cache._bValid ? &_cache : nullptr;

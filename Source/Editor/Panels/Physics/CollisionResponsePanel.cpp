@@ -32,9 +32,14 @@ namespace sw::editor
     /** @class CollisionResponsePanel @brief 파일 머리말 참고. */
     class CollisionResponsePanel : public EditorDocumentPanel
     {
+    private:
+        static constexpr int32 kMaxTableColumn  = 64; ///< ImGui 표 열의 상한 — 채널 · 프로필은 32 이하라 넘지 않는다
+        static constexpr int32 kNameColumnCount = 1;  ///< 표 맨 앞의 프로필 이름 열
+
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */
-        static constexpr const utf8* kPanelID = "collision_responses";
+        static constexpr const utf8* kPanelID    = "collision_responses";
+        static constexpr int32       kPanelOrder = 1345; ///< Tool 메뉴 차례 — Ragdoll Preview(1340) 다음
 
         CollisionResponsePanel();
 
@@ -61,17 +66,7 @@ namespace sw::editor
         [[maybe_unused]] uint8     _reserved       : 7;
     };
 
-    namespace
-    {
-        struct CollisionResponsePanelInternal
-        {
-            static constexpr int32 kMaxTableColumn  = 64; ///< ImGui 표 열의 상한 — 채널 · 프로필은 32 이하라 넘지 않는다
-            static constexpr int32 kNameColumnCount = 1;
-            static constexpr int32 kPanelOrder      = 1345; ///< Tool 메뉴 차례 — Ragdoll Preview(1340) 다음  ///< 표 맨 앞의 프로필 이름 열
-        };
-    } // namespace
-
-    SW_EDITOR_PANEL( CollisionResponsePanel, CollisionResponsePanel::kPanelID, EditorPanelCategory::Tool, CollisionResponsePanelInternal::kPanelOrder );
+    SW_EDITOR_PANEL( CollisionResponsePanel, CollisionResponsePanel::kPanelID, EditorPanelCategory::Tool, CollisionResponsePanel::kPanelOrder );
 
     CollisionResponsePanel::CollisionResponsePanel()
         : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus )
@@ -127,14 +122,13 @@ namespace sw::editor
 
     void CollisionResponsePanel::drawResponseGrid()
     {
-        using Internal                         = CollisionResponsePanelInternal;
         const PhysicsSettings& physicsSettings = _model.getPhysicsSettings();
-        const int32            columnCount     = static_cast<int32>( physicsSettings._listChannel.size() ) + Internal::kNameColumnCount;
+        const int32            columnCount     = static_cast<int32>( physicsSettings._listChannel.size() ) + kNameColumnCount;
         ImGui::TextUnformatted( SW_LOCTEXT( "EditorCollision", "ResponsesTitle", "Responses by profile and channel" ) );
         EditorWidgets::drawTooltip( SW_LOCTEXT( "EditorCollision", "ResponsesTip",
                                                 "Click a cell to cycle Block, Overlap and Ignore. Two bodies use the weaker of the responses they give each other. Dim cells use the channel default." ) );
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollX | ImGuiTableFlags_BordersInnerH;
-        if ( columnCount > Internal::kMaxTableColumn )
+        if ( columnCount > kMaxTableColumn )
             return;
         vector<EditorTableColumn> listTableColumn;
         listTableColumn.reserve( static_cast<size_t>( columnCount ) );
@@ -160,7 +154,7 @@ namespace sw::editor
                     bool bReset{};
                     bool bHovered{};
                     {
-                        const EditorIDScope idScope( static_cast<int32>( profileIndex * static_cast<uint32>( Internal::kMaxTableColumn ) + channelIndex ) );
+                        const EditorIDScope idScope( static_cast<int32>( profileIndex * static_cast<uint32>( kMaxTableColumn ) + channelIndex ) );
                         const bool          bDefault = _model.isDefaultResponse( profileIndex, channelIndex ); // 채널 기본은 흐리게 — 적힌 줄만 진하다
                         bClicked                     = false;
                         {
@@ -192,14 +186,13 @@ namespace sw::editor
 
     void CollisionResponsePanel::drawPairTable()
     {
-        using Internal                         = CollisionResponsePanelInternal;
         const PhysicsSettings& physicsSettings = _model.getPhysicsSettings();
         const CollisionLayers  layers          = physicsSettings.makeCollisionLayers();
         const int32            count           = static_cast<int32>( physicsSettings._listProfile.size() );
-        const int32            columns         = count + Internal::kNameColumnCount;
+        const int32            columns         = count + kNameColumnCount;
         ImGui::TextUnformatted( SW_LOCTEXT( "EditorCollision", "PairsTitle", "Resulting response between profiles" ) );
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollX | ImGuiTableFlags_BordersInnerH;
-        if ( physicsSettings._listProfile.empty() || columns > Internal::kMaxTableColumn )
+        if ( physicsSettings._listProfile.empty() || columns > kMaxTableColumn )
             return;
         vector<EditorTableColumn> listTableColumn;
         listTableColumn.reserve( static_cast<size_t>( columns ) );

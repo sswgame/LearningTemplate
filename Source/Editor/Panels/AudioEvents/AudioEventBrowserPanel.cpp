@@ -56,7 +56,44 @@ namespace sw::editor
      */
     class AudioEventBrowserPanel final : public EditorDocumentPanel
     {
+    private:
+        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        /** @brief 사용률 막대 하나를 그립니다. 상한에 닿으면 경고색입니다. */
+        static void drawUsageBar( const utf8* pLabel, uint32 count, uint32 limit, float32 usage, bool bLimitReached )
+        {
+            ImGui::TextUnformatted( pLabel );
+            constexpr float32 kLabelColumns = 23.0f; ///< 이름표 열의 글자 칸 수
+            ImGui::SameLine( EditorChrome::measureColumns( kLabelColumns ) );
+            fixed_string<constant::buffer::kMax64> overlay;
+            if ( limit == 0 )
+                overlay.assignFormat( "%# / -", count );
+            else
+                overlay.assignFormat( "%# / %#", count, limit );
+            const EditorStyleScope colors{
+                { ImGuiCol_PlotHistogram, bLimitReached ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Success" ) }
+            };
+            EditorWidgets::progressBar( usage, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() }, overlay.c_str() );
+        }
+
     public:
+        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
+        /** @brief 오디오 스레드가 마지막으로 게시한 받아들인 이벤트 수입니다. 오디오 서비스가 없거나 시작하지 않았으면 값을 내지 않는다. */
+        [[nodiscard]] static bool readPlayedCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            AudioEngineStats stats;
+            if ( AudioEventEditModel::readStats( stats ) == false )
+                return false;
+            outValue = static_cast<float64>( stats._playedEventCount );
+            return true;
+        }
+
+        /** @brief `Editor.AudioEventsPlayed` 의 활동 수 — 오디오 스레드가 지금까지 렌더한 프레임 수입니다(게시가 멈추면 값도 멈춘다). */
+        [[nodiscard]] static uint64 readAudioActivity( const GameObjectManager* /*pManager*/ )
+        {
+            AudioEngineStats stats;
+            return AudioEventEditModel::readStats( stats ) ? stats._renderedFrameCount : 0u;
+        }
+
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "audioevents";
 
@@ -124,52 +161,12 @@ namespace sw::editor
         string                                  _visibleEventFilter;      ///< `_listVisibleEvent` 를 거른 검색 글
     };
 
-    namespace
-    {
-        struct AudioEventBrowserPanelInternal
-        {
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            /** @brief 사용률 막대 하나를 그립니다. 상한에 닿으면 경고색입니다. */
-            static void drawUsageBar( const utf8* pLabel, uint32 count, uint32 limit, float32 usage, bool bLimitReached )
-            {
-                ImGui::TextUnformatted( pLabel );
-                constexpr float32 kLabelColumns = 23.0f; ///< 이름표 열의 글자 칸 수
-                ImGui::SameLine( EditorChrome::measureColumns( kLabelColumns ) );
-                fixed_string<constant::buffer::kMax64> overlay;
-                if ( limit == 0 )
-                    overlay.assignFormat( "%# / -", count );
-                else
-                    overlay.assignFormat( "%# / %#", count, limit );
-                const EditorStyleScope colors{
-                    { ImGuiCol_PlotHistogram, bLimitReached ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Success" ) }
-                };
-                EditorWidgets::progressBar( usage, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() }, overlay.c_str() );
-            }
-
-            /** @brief 오디오 스레드가 마지막으로 게시한 받아들인 이벤트 수입니다. 오디오 서비스가 없거나 시작하지 않았으면 값을 내지 않는다. */
-            [[nodiscard]] static bool readPlayedCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                AudioEngineStats stats;
-                if ( AudioEventEditModel::readStats( stats ) == false )
-                    return false;
-                outValue = static_cast<float64>( stats._playedEventCount );
-                return true;
-            }
-
-            /** @brief `Editor.AudioEventsPlayed` 의 활동 수 — 오디오 스레드가 지금까지 렌더한 프레임 수입니다(게시가 멈추면 값도 멈춘다). */
-            [[nodiscard]] static uint64 readAudioActivity( const GameObjectManager* /*pManager*/ )
-            {
-                AudioEngineStats stats;
-                return AudioEventEditModel::readStats( stats ) ? stats._renderedFrameCount : 0u;
-            }
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
 {
     AudioEventBrowserPanel::AudioEventBrowserPanel()
-        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, AudioEventBrowserPanelInternal::kInitialSize )
+        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize )
         , _edit{ getDocumentEditRecorder() }
         , _grid{}
         , _libraryGrid{}
@@ -488,10 +485,9 @@ namespace sw::editor
 
     void AudioEventBrowserPanel::drawVoiceProfiler( const AudioEngineStats& stats )
     {
-        using Internal                  = AudioEventBrowserPanelInternal;
         const AudioVoiceProfile profile = AudioEventEditModel::makeVoiceProfile( stats );
-        Internal::drawUsageBar( SW_LOCKEY( "EditorAudioEvents", "RealVoices" ), profile._realVoiceCount, profile._maxRealVoiceCount, profile._realUsage, profile._bRealLimitReached );
-        Internal::drawUsageBar( SW_LOCKEY( "EditorAudioEvents", "AllVoices" ), profile._voiceCount, profile._maxVoiceCount, profile._voiceUsage, profile._bVoiceLimitReached );
+        drawUsageBar( SW_LOCKEY( "EditorAudioEvents", "RealVoices" ), profile._realVoiceCount, profile._maxRealVoiceCount, profile._realUsage, profile._bRealLimitReached );
+        drawUsageBar( SW_LOCKEY( "EditorAudioEvents", "AllVoices" ), profile._voiceCount, profile._maxVoiceCount, profile._voiceUsage, profile._bVoiceLimitReached );
         ImGui::Text( "%s: %u", SW_LOCKEY( "EditorAudioEvents", "VirtualVoices" ), profile._virtualVoiceCount );
         ImGui::Text( "%s: %u", SW_LOCKEY( "EditorAudioEvents", "PeakRealVoices" ), profile._peakRealVoiceCount );
         ImGui::Text( "%s: %u", SW_LOCKEY( "EditorAudioEvents", "Instances" ), profile._instanceCount );
@@ -562,6 +558,6 @@ namespace sw::editor
     SW_AUTOMATION_PANEL_WATCH( editorAudioEventEditCount, "Editor.AudioEventEditCount", "Events in the library copy the Audio Events window edits (0 while not editing)",
                                AudioEventBrowserPanel, &AudioEventBrowserPanel::getEditEventCount, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorAudioEventsPlayed, "Editor.AudioEventsPlayed", "Audio events the audio thread admitted, as it last published (follows the audio thread)",
-                              &AudioEventBrowserPanelInternal::readPlayedCount, &AudioEventBrowserPanelInternal::readAudioActivity, Simulation );
+                              &AudioEventBrowserPanel::readPlayedCount, &AudioEventBrowserPanel::readAudioActivity, Simulation );
     SW_EDITOR_PANEL_OPEN_COMMAND( AudioEventBrowserOpen, "window.audioEvents", AudioEventBrowserPanel );
 } // namespace sw::editor

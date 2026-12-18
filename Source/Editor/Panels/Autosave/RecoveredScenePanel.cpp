@@ -29,6 +29,14 @@ namespace sw::editor
     /** @brief 씬마다 가장 새 사본 한 줄 — 씬 · 언제 · 남은 세대 · 복원할 수 없는 이유, 그리고 Restore · Discard 입니다. 그 아래 문서 패널의 사본 줄이 같은 모양으로 온다. */
     class RecoveredScenePanel : public EditorPanel
     {
+    private:
+        // 두 표(씬 · 문서)가 함께 쓰는 열 크기입니다 — 같은 열은 같은 폭으로 줄이 맞는다. 고정 폭은 96 DPI 기준 논리 px(`EditorPx`)다.
+        static constexpr float32  kNameWeight   = 2.0f;   ///< 씬 · 문서 id 열의 늘어나는 몫
+        static constexpr float32  kStatusWeight = 1.6f;   ///< 상태(거절 이유) 열의 늘어나는 몫
+        static constexpr EditorPx kSavedWidth{ 90.0f };   ///< "4 min ago" 열
+        static constexpr EditorPx kCopiesWidth{ 56.0f };  ///< 세대 수 열(씬만)
+        static constexpr EditorPx kActionWidth{ 150.0f }; ///< Restore · Discard 단추 열
+
     public:
         /** @brief 패널 id 입니다(`SW_EDITOR_PANEL` — 자동 저장이 같은 상수로 연다). */
         static constexpr const utf8* kPanelID = editorpanel::kRecoveredScene.c_str();
@@ -50,19 +58,6 @@ namespace sw::editor
     private:
         RecoveredSceneViewState _viewState; ///< 프레임마다 다시 채운다
     };
-
-    namespace
-    {
-        /** @brief 두 표(씬 · 문서)가 함께 쓰는 열 크기입니다 — 같은 열은 같은 폭으로 줄이 맞는다. 고정 폭은 96 DPI 기준 논리 px(`EditorPx`)다. */
-        struct RecoveredScenePanelInternal
-        {
-            static constexpr float32  kNameWeight   = 2.0f;   ///< 씬 · 문서 id 열의 늘어나는 몫
-            static constexpr float32  kStatusWeight = 1.6f;   ///< 상태(거절 이유) 열의 늘어나는 몫
-            static constexpr EditorPx kSavedWidth{ 90.0f };   ///< "4 min ago" 열
-            static constexpr EditorPx kCopiesWidth{ 56.0f };  ///< 세대 수 열(씬만)
-            static constexpr EditorPx kActionWidth{ 150.0f }; ///< Restore · Discard 단추 열
-        };
-    } // namespace
 
     SW_EDITOR_PANEL( RecoveredScenePanel, RecoveredScenePanel::kPanelID, EditorPanelCategory::Tool, 2046 );
 
@@ -92,17 +87,16 @@ namespace sw::editor
     {
         const vector<RecoveredSceneRow>& listRow = _viewState._listRow;
         // 줄은 선과 정렬로만 나눈다(얼룩 줄 없음). 수는 오른쪽 정렬. 표는 내용 높이다 — 문서 표가 아래에 이어진다(창이 넘치면 창이 스크롤한다)
-        constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
-        using Internal                        = RecoveredScenePanelInternal;
-        uint32 restoreIndex                   = MathUtil::kMaxUInt32; // 그린 뒤에 부른다(명령이 목록을 바꾼다)
-        uint32 discardIndex                   = MathUtil::kMaxUInt32;
+        constexpr ImGuiTableFlags kTableFlags  = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
+        uint32                    restoreIndex = MathUtil::kMaxUInt32; // 그린 뒤에 부른다(명령이 목록을 바꾼다)
+        uint32                    discardIndex = MathUtil::kMaxUInt32;
         {
             const EditorTableScope table = EditorWidgets::beginHeaderTable( "##recovered_rows",
-                                                                            { EditorTableColumn::stretch( "Scene", Internal::kNameWeight ),
-                                                                              EditorTableColumn::fixed( "Saved", EditorWidth::px( Internal::kSavedWidth ) ),
-                                                                              EditorTableColumn::fixed( "Copies", EditorWidth::px( Internal::kCopiesWidth ) ),
-                                                                              EditorTableColumn::stretch( "Status", Internal::kStatusWeight ),
-                                                                              EditorTableColumn::fixed( "", EditorWidth::px( Internal::kActionWidth ) ) },
+                                                                            { EditorTableColumn::stretch( "Scene", kNameWeight ),
+                                                                              EditorTableColumn::fixed( "Saved", EditorWidth::px( kSavedWidth ) ),
+                                                                              EditorTableColumn::fixed( "Copies", EditorWidth::px( kCopiesWidth ) ),
+                                                                              EditorTableColumn::stretch( "Status", kStatusWeight ),
+                                                                              EditorTableColumn::fixed( "", EditorWidth::px( kActionWidth ) ) },
                                                                             kTableFlags );
             if ( table.isOpen() == false )
                 return;
@@ -153,16 +147,15 @@ namespace sw::editor
         const vector<RecoveredDocumentRow>& listRow = _viewState._listDocumentRow;
         ImGui::SeparatorText( SW_LOCKEY( "EditorAutosave", "DocumentsHeading" ) );
         // 씬 표와 같은 모양이다(선과 정렬로만 나눈다). 세대 열이 없다 — 문서는 가장 새 사본 하나만 둔다
-        constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
-        using Internal                        = RecoveredScenePanelInternal;
-        uint32 restoreIndex                   = MathUtil::kMaxUInt32; // 그린 뒤에 부른다(명령이 목록을 바꾼다)
-        uint32 discardIndex                   = MathUtil::kMaxUInt32;
+        constexpr ImGuiTableFlags kTableFlags  = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
+        uint32                    restoreIndex = MathUtil::kMaxUInt32; // 그린 뒤에 부른다(명령이 목록을 바꾼다)
+        uint32                    discardIndex = MathUtil::kMaxUInt32;
         {
             const EditorTableScope table = EditorWidgets::beginHeaderTable( "##recovered_documents",
-                                                                            { EditorTableColumn::stretch( "Document", Internal::kNameWeight ),
-                                                                              EditorTableColumn::fixed( "Saved", EditorWidth::px( Internal::kSavedWidth ) ),
-                                                                              EditorTableColumn::stretch( "Status", Internal::kStatusWeight ),
-                                                                              EditorTableColumn::fixed( "", EditorWidth::px( Internal::kActionWidth ) ) },
+                                                                            { EditorTableColumn::stretch( "Document", kNameWeight ),
+                                                                              EditorTableColumn::fixed( "Saved", EditorWidth::px( kSavedWidth ) ),
+                                                                              EditorTableColumn::stretch( "Status", kStatusWeight ),
+                                                                              EditorTableColumn::fixed( "", EditorWidth::px( kActionWidth ) ) },
                                                                             kTableFlags );
             if ( table.isOpen() == false )
                 return;

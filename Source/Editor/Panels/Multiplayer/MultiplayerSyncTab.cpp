@@ -18,15 +18,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct MultiplayerSyncTabInternal
-        {
-            /** @brief 슬롯 이름입니다(탭 · 명령 답). */
-            static constexpr const utf8* kArrSourceName[MultiplayerSyncViewModel::kSourceCount] = { "A", "B" };
-        };
-    } // namespace
-
     // 클라이언트 답 시한 환경설정 — 값은 `MultiplayerSyncViewModel` 이 읽는다.
     SW_EDITOR_PREFERENCES( EditorSyncPreferences, "multiplayer_sync", "Editor/Multiplayer Sync", 370, nullptr );
 } // namespace sw::editor
@@ -42,6 +33,10 @@ namespace sw::editor
      */
     class MultiplayerSyncTab final : public IMultiplayerTab
     {
+    private:
+        /** @brief 슬롯 이름입니다(탭 · 명령 답). */
+        static constexpr const utf8* kArrSourceName[MultiplayerSyncViewModel::kSourceCount] = { "A", "B" };
+
     public:
         MultiplayerSyncTab();
 
@@ -109,7 +104,7 @@ namespace sw::editor
     {
         const MultiplayerSyncSourceRow& source = _viewState._arrSource[sourceIndex];
         const EditorIDScope             idScope( sourceIndex );
-        ImGui::SeparatorText( MultiplayerSyncTabInternal::kArrSourceName[sourceIndex] );
+        ImGui::SeparatorText( kArrSourceName[sourceIndex] );
         if ( source._sampleCount == 0 )
             ImGui::TextDisabled( "empty" );
         else

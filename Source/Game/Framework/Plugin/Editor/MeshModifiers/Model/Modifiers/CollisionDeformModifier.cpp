@@ -15,61 +15,56 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct CollisionDeformModifierInternal
-        {
-            static constexpr uint32 kStride = 7;
-
-            /** @brief 구 밖으로 밉니다. 중심과 겹친 점은 +Y 로 밉니다. */
-            static float3 pushOutOfSphere( const float3& point, const float3& center, float32 radius )
-            {
-                const float3  offset   = point - center;
-                const float32 distance = offset.getLength();
-                if ( distance >= radius )
-                    return point;
-                return center + offset.normalizeOr( float3::UnitY, MathUtil::kEpsilon ) * radius;
-            }
-
-            /** @brief 축 정렬 상자 밖으로, 가장 가까운 면 쪽으로 밉니다. */
-            static float3 pushOutOfBox( const float3& point, const float3& center, const float3& halfSize )
-            {
-                const float3 local     = point - center;
-                float32      bestDepth = MathUtil::kMaxFloat;
-                uint32       bestAxis  = 0;
-                for ( uint32 axis = 0; axis < 3; ++axis )
-                {
-                    const float32 depth = MeshModifier::getComponent( halfSize, axis ) - MathUtil::abs( MeshModifier::getComponent( local, axis ) );
-                    if ( depth <= 0.0f )
-                        return point; // 한 축이라도 밖이면 상자 밖이다
-                    if ( depth < bestDepth )
-                    {
-                        bestDepth = depth;
-                        bestAxis  = axis;
-                    }
-                }
-                float3        result = point;
-                const float32 value  = MeshModifier::getComponent( local, bestAxis );
-                const float32 sign   = value >= 0.0f ? 1.0f : -1.0f;
-                MeshModifier::setComponent( result, bestAxis, MeshModifier::getComponent( center, bestAxis ) + sign * MeshModifier::getComponent( halfSize, bestAxis ) );
-                return result;
-            }
-
-            /** @brief 평면의 뒤쪽(법선 반대편)에 있는 점을 평면 위로 올립니다. */
-            static float3 pushOutOfPlane( const float3& point, const float3& center, const float3& normalDirection, float32 margin )
-            {
-                const float3  normal   = normalDirection.normalizeOr( float3::UnitY, MathUtil::kEpsilon );
-                const float32 distance = ( point - center ).dot( normal );
-                if ( distance >= margin )
-                    return point;
-                return point + normal * ( margin - distance );
-            }
-        };
-    } // namespace
-
     /** @brief 정적 충돌 도형으로 정점을 밀어냅니다. */
     class CollisionDeformModifier final : public MeshModifier
     {
+    private:
+        static constexpr uint32 kStride = 7;
+
+        /** @brief 구 밖으로 밉니다. 중심과 겹친 점은 +Y 로 밉니다. */
+        static float3 pushOutOfSphere( const float3& point, const float3& center, float32 radius )
+        {
+            const float3  offset   = point - center;
+            const float32 distance = offset.getLength();
+            if ( distance >= radius )
+                return point;
+            return center + offset.normalizeOr( float3::UnitY, MathUtil::kEpsilon ) * radius;
+        }
+
+        /** @brief 축 정렬 상자 밖으로, 가장 가까운 면 쪽으로 밉니다. */
+        static float3 pushOutOfBox( const float3& point, const float3& center, const float3& halfSize )
+        {
+            const float3 local     = point - center;
+            float32      bestDepth = MathUtil::kMaxFloat;
+            uint32       bestAxis  = 0;
+            for ( uint32 axis = 0; axis < 3; ++axis )
+            {
+                const float32 depth = MeshModifier::getComponent( halfSize, axis ) - MathUtil::abs( MeshModifier::getComponent( local, axis ) );
+                if ( depth <= 0.0f )
+                    return point; // 한 축이라도 밖이면 상자 밖이다
+                if ( depth < bestDepth )
+                {
+                    bestDepth = depth;
+                    bestAxis  = axis;
+                }
+            }
+            float3        result = point;
+            const float32 value  = MeshModifier::getComponent( local, bestAxis );
+            const float32 sign   = value >= 0.0f ? 1.0f : -1.0f;
+            MeshModifier::setComponent( result, bestAxis, MeshModifier::getComponent( center, bestAxis ) + sign * MeshModifier::getComponent( halfSize, bestAxis ) );
+            return result;
+        }
+
+        /** @brief 평면의 뒤쪽(법선 반대편)에 있는 점을 평면 위로 올립니다. */
+        static float3 pushOutOfPlane( const float3& point, const float3& center, const float3& normalDirection, float32 margin )
+        {
+            const float3  normal   = normalDirection.normalizeOr( float3::UnitY, MathUtil::kEpsilon );
+            const float32 distance = ( point - center ).dot( normal );
+            if ( distance >= margin )
+                return point;
+            return point + normal * ( margin - distance );
+        }
+
     public:
         /** @brief Colliders 표의 열 — 종류 · 중심 xyz · 크기 xyz(stride 7). */
         static constexpr MeshModifierListColumn kArrColumn[] = {
@@ -82,7 +77,7 @@ namespace sw::editor
             : MeshModifier()
             , _collidersParam{
                   addParam( MeshModifierParamDef{ "Colliders", MeshModifierParamKind::NumberList, kPositionRange, float3{ 0.0f, 0.0f, 0.0f },
-                                                 CollisionDeformModifierInternal::kStride,
+                                                 kStride,
                                                  "type(0 sphere 1 box 2 plane) cx cy cz sx sy sz" }
                                 .withColumns( kArrColumn )
                                 .withLayout( "Colliders", "Static collider shapes in modifier space (sphere uses size x as radius)" ) )
@@ -100,7 +95,7 @@ namespace sw::editor
         {
             (void)context;
             const vector<float32>& listNumber = getNumberList( _collidersParam );
-            const size_t           count      = listNumber.size() / CollisionDeformModifierInternal::kStride;
+            const size_t           count      = listNumber.size() / kStride;
             if ( count == 0 )
                 return point._position;
             const float32 margin   = getFloat( _marginParam );
@@ -108,23 +103,23 @@ namespace sw::editor
             float3        position = point._position;
             for ( size_t index = 0; index < count; ++index )
             {
-                const float32* pItem = listNumber.data() + index * CollisionDeformModifierInternal::kStride;
+                const float32* pItem = listNumber.data() + index * kStride;
                 const int32    kind  = MathUtil::clamp( MathUtil::roundToInt<int32>( pItem[0] ), 0, 2 );
                 const float3   center{ pItem[1], pItem[2], pItem[3] };
                 const float3   size{ pItem[4], pItem[5], pItem[6] };
                 float3         target = position;
                 if ( kind == 0 )
                 {
-                    target = CollisionDeformModifierInternal::pushOutOfSphere( position, center, MathUtil::abs( size._x ) + margin );
+                    target = pushOutOfSphere( position, center, MathUtil::abs( size._x ) + margin );
                 }
                 else if ( kind == 1 )
                 {
                     const float3 halfSize{ MathUtil::abs( size._x ) + margin, MathUtil::abs( size._y ) + margin, MathUtil::abs( size._z ) + margin };
-                    target = CollisionDeformModifierInternal::pushOutOfBox( position, center, halfSize );
+                    target = pushOutOfBox( position, center, halfSize );
                 }
                 else
                 {
-                    target = CollisionDeformModifierInternal::pushOutOfPlane( position, center, size, margin );
+                    target = pushOutOfPlane( position, center, size, margin );
                 }
                 position = position + ( target - position ) * keep;
             }

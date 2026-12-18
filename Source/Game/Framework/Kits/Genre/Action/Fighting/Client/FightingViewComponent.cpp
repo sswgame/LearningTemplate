@@ -36,6 +36,25 @@ namespace sw
              Tooltip = "Client side of a Fighting match: sends input commands to the Fighting Game Mode on the same object and shows both fighters and the HUD" )
     class FightingViewComponent : public GameModeViewComponent
     {
+    private:
+        /** @brief 2D 축을 넘패드 방향으로 바꿉니다(가운데 5, 오른쪽 +1, 위 +3). */
+        static uint8 toDirection( const float2& move, float32 deadZone )
+        {
+            constexpr int32 kCenter    = 5;
+            constexpr int32 kRowLength = 3;
+            return static_cast<uint8>( kCenter + ControlIntent::toStep( move._x, deadZone ) + kRowLength * ControlIntent::toStep( move._y, deadZone ) );
+        }
+        /** @brief 지금 자세의 몸 높이입니다(대전의 허트 높이와 같은 데이터). */
+        static float32 findBodyHeight( const FighterInstance& fighter, const FightingRules& rules )
+        {
+            const bool bDown = fighter._state == FighterState::Down || fighter._state == FighterState::Knockout;
+            if ( bDown )
+                return rules._downBodyHeight;
+            if ( fighter._state == FighterState::Juggle )
+                return rules._juggleBodyHeight;
+            return fighter._posture == FighterPosture::Crouching ? fighter._pDef->_crouchHeight : fighter._pDef->_standHeight;
+        }
+
     public:
         REFLECT_BODY();
 
@@ -68,30 +87,6 @@ namespace sw
         unique_ptr<FightingHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
 
-    namespace
-    {
-        struct FightingViewComponentInternal
-        {
-            /** @brief 2D 축을 넘패드 방향으로 바꿉니다(가운데 5, 오른쪽 +1, 위 +3). */
-            static uint8 toDirection( const float2& move, float32 deadZone )
-            {
-                constexpr int32 kCenter    = 5;
-                constexpr int32 kRowLength = 3;
-                return static_cast<uint8>( kCenter + ControlIntent::toStep( move._x, deadZone ) + kRowLength * ControlIntent::toStep( move._y, deadZone ) );
-            }
-            /** @brief 지금 자세의 몸 높이입니다(대전의 허트 높이와 같은 데이터). */
-            static float32 findBodyHeight( const FighterInstance& fighter, const FightingRules& rules )
-            {
-                const bool bDown = fighter._state == FighterState::Down || fighter._state == FighterState::Knockout;
-                if ( bDown )
-                    return rules._downBodyHeight;
-                if ( fighter._state == FighterState::Juggle )
-                    return rules._juggleBodyHeight;
-                return fighter._posture == FighterPosture::Crouching ? fighter._pDef->_crouchHeight : fighter._pDef->_standHeight;
-            }
-        };
-    } // namespace
-
     FightingViewComponent::FightingViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&FightingViewComponent::updateView, &FightingViewComponent::submitInput>() )
         , _hudViewModel{}
@@ -117,7 +112,7 @@ namespace sw
                 buttons = static_cast<uint16>( buttons | ( 1u << index ) );
         }
         // 대전이 끝났으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
-        (void)director.submitPlayerInput( FightingViewComponentInternal::toDirection( input.getVector2D( _moveAction ), _deadZone ), buttons );
+        (void)director.submitPlayerInput( toDirection( input.getVector2D( _moveAction ), _deadZone ), buttons );
     }
 
     void FightingViewComponent::updateBody( GameObjectManager& manager, const FightingGameModeComponent& director, int32 player, GameObjectHandle body ) const
@@ -127,7 +122,7 @@ namespace sw
         const FighterInstance& fighter = director.getMatch().getFighter( player );
         if ( pRoot == nullptr || fighter._pDef == nullptr )
             return;
-        const float32 height = FightingViewComponentInternal::findBodyHeight( fighter, director.getMatch().getSettings() );
+        const float32 height = findBodyHeight( fighter, director.getMatch().getSettings() );
         const float32 width  = fighter._pDef->_hurtRadius * 2.0f;
         pRoot->setLocalScale( float3( width, height, width ) );
         pRoot->setWorldPosition( manager.getWorldOrigin().toLocal( director.getFighterPosition( player ) + float3( 0.0f, height * 0.5f, 0.0f ) ) );

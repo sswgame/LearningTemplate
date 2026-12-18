@@ -25,7 +25,26 @@ namespace sw
     REFLECT()
     class CharacterCrowdSpawnerComponent : public Component
     {
+    private:
+        /** @brief 발을 바닥 위로 띄워 세우는 높이(m)입니다 — 처음 스텝에 바닥에 묻히지 않게. */
+        static constexpr float32 kFootClearance = 0.05f;
+
     public:
+        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
+        /** @brief 씬의 무대마다 세운 캐릭터 수를 더합니다. 씬이 없으면 false 입니다. */
+        [[nodiscard]] static bool sumSpawned( const GameObjectManager* pManager, float64& outValue )
+        {
+            if ( pManager == nullptr )
+                return false;
+            uint64 total = 0;
+            for ( const CharacterCrowdSpawnerComponent* pSpawner : pManager->getComponentRegistry().getAll<CharacterCrowdSpawnerComponent>() )
+            {
+                total += pSpawner->getSpawnedCount();
+            }
+            outValue = static_cast<float64>( total );
+            return true;
+        }
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( CharacterCrowdSpawnerComponent );
 
@@ -52,29 +71,6 @@ namespace sw
         PROPERTY( Transient )
         uint32 _spawnedCount;
     };
-
-    namespace
-    {
-        struct CharacterCrowdSpawnerInternal
-        {
-            /** @brief 발을 바닥 위로 띄워 세우는 높이(m)입니다 — 처음 스텝에 바닥에 묻히지 않게. */
-            static constexpr float32 kFootClearance = 0.05f;
-
-            /** @brief 씬의 무대마다 세운 캐릭터 수를 더합니다. 씬이 없으면 false 입니다. */
-            [[nodiscard]] static bool sumSpawned( const GameObjectManager* pManager, float64& outValue )
-            {
-                if ( pManager == nullptr )
-                    return false;
-                uint64 total = 0;
-                for ( const CharacterCrowdSpawnerComponent* pSpawner : pManager->getComponentRegistry().getAll<CharacterCrowdSpawnerComponent>() )
-                {
-                    total += pSpawner->getSpawnedCount();
-                }
-                outValue = static_cast<float64>( total );
-                return true;
-            }
-        };
-    } // namespace
 
     CharacterCrowdSpawnerComponent::CharacterCrowdSpawnerComponent()
         : _spawnedCount{ 0 }
@@ -109,7 +105,7 @@ namespace sw
             const float32 offsetX = -_halfExtent + spacing * ( static_cast<float32>( index % columns ) + 0.5f );
             const uint32  gridRow = index / columns;
             const float32 offsetZ = -_halfExtent + spacing * ( static_cast<float32>( gridRow ) + 0.5f );
-            pCharacter->setLocalPosition( float3{ center._x + offsetX, center._y + CharacterCrowdSpawnerInternal::kFootClearance, center._z + offsetZ } );
+            pCharacter->setLocalPosition( float3{ center._x + offsetX, center._y + kFootClearance, center._z + offsetZ } );
             const float32 distance = MathUtil::sqrt( offsetX * offsetX + offsetZ * offsetZ );
             const float32 scale    = distance > 0.0f ? _walkSpeed / distance : 0.0f;
             pCharacter->setMoveVelocity( float3{ -offsetX * scale, 0.0f, -offsetZ * scale } );
@@ -118,7 +114,7 @@ namespace sw
     }
 
     SW_AUTOMATION_WATCH( testbedCrowdCharacters, "TestbedLoad.CrowdCharacters", "Character controllers the crowd spawners placed (all spawners)",
-                         &CharacterCrowdSpawnerInternal::sumSpawned, Simulation );
+                         &CharacterCrowdSpawnerComponent::sumSpawned, Simulation );
 } // namespace sw
 
 #include "CharacterCrowdSpawnerComponent.cpp.gen.inl"

@@ -38,6 +38,26 @@ namespace sw::editor
      */
     class MaterialGraphPanel final : public EditorPreviewPanel
     {
+    private:
+        /** @brief 텍스처 노드가 받는 원본 확장자입니다 — 값 칸의 에셋 슬롯과 캔버스에 놓기가 같은 거르개를 쓴다. */
+        /** @brief 텍스처 칸에 놓을 수 있는 에셋입니다 — 쿠킹본과 원본 이미지(모델이 쿠킹본으로 푼다, `TextureImporter::resolveTextureAsset`). */
+        static constexpr const utf8* kArrTextureAssetExtension[] = { ".dds", ".png" };
+        static constexpr const utf8* kTextureAssetExtensions     = ".dds,.png";
+        /** @brief 텍스처를 캔버스에 놓으면 만드는 노드 종류 이름입니다(언리얼 머티리얼 그래프의 Texture Sample). */
+        static constexpr string_view kTextureSampleKindName = "TextureSample";
+        /** @brief 미리보기의 세로 / 가로 비율입니다. */
+        static constexpr float32 kPreviewAspect = 0.75f;
+        /** @brief 미리보기 구의 맞춤 반지름입니다(머티리얼 창과 같다). */
+        static constexpr float32 kPreviewRadius = 0.75f;
+
+        /** @brief 형식의 핀 색 번호입니다. `any` 는 색 표 밖이라 글자색이다. */
+        [[nodiscard]] static uint32 toPinColorIndex( MaterialGraphValueKind type )
+        {
+            const uint32 count  = static_cast<uint32>( type );
+            const bool   bTyped = 1 <= count && count <= 4;
+            return bTyped ? count - 1 : EditorNodeGraphRules::kWildcardPinType;
+        }
+
     public:
         /** @brief 패널 id 입니다. */
         static constexpr const utf8* kPanelID = "materialgraph";
@@ -83,30 +103,6 @@ namespace sw::editor
         uint32                               _kindGeneration;    ///< 메뉴를 지을 때의 등록표 빼기 세대
     };
 
-    namespace
-    {
-        struct MaterialGraphPanelInternal
-        {
-            /** @brief 텍스처 노드가 받는 원본 확장자입니다 — 값 칸의 에셋 슬롯과 캔버스에 놓기가 같은 거르개를 쓴다. */
-            /** @brief 텍스처 칸에 놓을 수 있는 에셋입니다 — 쿠킹본과 원본 이미지(모델이 쿠킹본으로 푼다, `TextureImporter::resolveTextureAsset`). */
-            static constexpr const utf8* kArrTextureAssetExtension[] = { ".dds", ".png" };
-            static constexpr const utf8* kTextureAssetExtensions     = ".dds,.png";
-            /** @brief 텍스처를 캔버스에 놓으면 만드는 노드 종류 이름입니다(언리얼 머티리얼 그래프의 Texture Sample). */
-            static constexpr string_view kTextureSampleKindName = "TextureSample";
-            /** @brief 미리보기의 세로 / 가로 비율입니다. */
-            static constexpr float32 kPreviewAspect = 0.75f;
-            /** @brief 미리보기 구의 맞춤 반지름입니다(머티리얼 창과 같다). */
-            static constexpr float32 kPreviewRadius = 0.75f;
-
-            /** @brief 형식의 핀 색 번호입니다. `any` 는 색 표 밖이라 글자색이다. */
-            [[nodiscard]] static uint32 toPinColorIndex( MaterialGraphValueKind type )
-            {
-                const uint32 count  = static_cast<uint32>( type );
-                const bool   bTyped = 1 <= count && count <= 4;
-                return bTyped ? count - 1 : EditorNodeGraphRules::kWildcardPinType;
-            }
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
@@ -146,9 +142,9 @@ namespace sw::editor
         {
             _listMenu.push_back( EditorGraphNodeKind{ _listKind[kindIndex]->getName(), _listKind[kindIndex]->getCategory(), kindIndex } );
             // 에셋 → 노드 종류 표(EditorGraphAssetNodeRule) — 텍스처는 샘플 노드로 놓인다.
-            if ( string_view{ _listKind[kindIndex]->getName() } == MaterialGraphPanelInternal::kTextureSampleKindName )
+            if ( string_view{ _listKind[kindIndex]->getName() } == kTextureSampleKindName )
             {
-                for ( const utf8* const pExtension : MaterialGraphPanelInternal::kArrTextureAssetExtension )
+                for ( const utf8* const pExtension : kArrTextureAssetExtension )
                 {
                     _listAssetNodeRule.push_back( EditorGraphAssetNodeRule{ pExtension, kindIndex } );
                 }
@@ -186,13 +182,13 @@ namespace sw::editor
     void MaterialGraphPanel::populatePreviewScene( Scene& scene )
     {
         _model.populatePreview( scene );
-        getPreviewViewport().frameSphere( float3{ 0.0f, 0.0f, 0.0f }, MaterialGraphPanelInternal::kPreviewRadius );
+        getPreviewViewport().frameSphere( float3{ 0.0f, 0.0f, 0.0f }, kPreviewRadius );
     }
 
     bool MaterialGraphPanel::findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
     {
         outCenter = float3{ 0.0f, 0.0f, 0.0f };
-        outRadius = MaterialGraphPanelInternal::kPreviewRadius;
+        outRadius = kPreviewRadius;
         return true;
     }
 
@@ -205,7 +201,7 @@ namespace sw::editor
             return false;
         const MaterialGraphValueKind type    = bInput ? _model.getInputPins( nodeIndex )[slot]._type : _model.getOutputPins( nodeIndex )[slot]._type;
         const bool                   bWidens = bInput == false && type == MaterialGraphValueKind::Float;
-        outInfo._type                        = bWidens ? EditorNodeGraphRules::kWildcardPinType : MaterialGraphPanelInternal::toPinColorIndex( type );
+        outInfo._type                        = bWidens ? EditorNodeGraphRules::kWildcardPinType : toPinColorIndex( type );
         outInfo._bInput                      = bInput;
         return true;
     }
@@ -229,7 +225,7 @@ namespace sw::editor
             for ( uint32 slot = 0; slot < static_cast<uint32>( listInput.size() ); ++slot )
             {
                 _nodeGraph.beginPin( _model.makeInputPinID( nodeIndex, slot ), EditorPinKind::Input );
-                _nodeGraph.drawPinIcon( MaterialGraphPanelInternal::toPinColorIndex( listInput[slot]._type ), node.findLink( listInput[slot]._name ) != nullptr );
+                _nodeGraph.drawPinIcon( toPinColorIndex( listInput[slot]._type ), node.findLink( listInput[slot]._name ) != nullptr );
                 ImGui::SameLine();
                 ImGui::TextUnformatted( listInput[slot]._name.c_str() );
                 _nodeGraph.endPin();
@@ -244,7 +240,7 @@ namespace sw::editor
                 _nodeGraph.beginPin( _model.makeOutputPinID( nodeIndex, slot ), EditorPinKind::Output );
                 ImGui::TextUnformatted( listOutput[slot]._name.c_str() );
                 ImGui::SameLine();
-                _nodeGraph.drawPinIcon( MaterialGraphPanelInternal::toPinColorIndex( listOutput[slot]._type ), true );
+                _nodeGraph.drawPinIcon( toPinColorIndex( listOutput[slot]._type ), true );
                 _nodeGraph.endPin();
             }
         }
@@ -460,7 +456,7 @@ namespace sw::editor
         if ( bTextureNode || bSubgraph )
         {
             string     assetPath = bSubgraph ? node._subgraph.path() : node._texture.path();
-            const bool bChanged  = EditorWidgets::drawAssetSlot( SW_LOCKEY( "EditorMaterialGraph", "AssetSlot" ), assetPath, bSubgraph ? MaterialGraphDef::kExtension.data() : MaterialGraphPanelInternal::kTextureAssetExtensions );
+            const bool bChanged  = EditorWidgets::drawAssetSlot( SW_LOCKEY( "EditorMaterialGraph", "AssetSlot" ), assetPath, bSubgraph ? MaterialGraphDef::kExtension.data() : kTextureAssetExtensions );
             if ( bChanged )
                 _model.setAssetPath( nodeIndex, assetPath );
         }
@@ -501,7 +497,7 @@ namespace sw::editor
     {
         const EditorChildScope childScope = EditorWidgets::beginChild( "##MaterialGraphSide", EditorSize::inherit(), ImGuiChildFlags_Borders );
         const float32          width      = ImGui::GetContentRegionAvail().x;
-        drawPreviewViewport( float2{ width, width * MaterialGraphPanelInternal::kPreviewAspect }, false ); // 기즈모가 없다
+        drawPreviewViewport( float2{ width, width * kPreviewAspect }, false ); // 기즈모가 없다
         drawInspector();
         ImGui::Separator();
         drawIssues();

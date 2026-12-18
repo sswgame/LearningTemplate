@@ -36,6 +36,47 @@ namespace sw
              Tooltip = "Client side of a ClassicJRPG trail: sends commands to the JRPG Game Mode on the same object, draws the trail and the enemies and fills the HUD" )
     class JRPGAvatarComponent : public GameModeViewComponent
     {
+    private:
+        // 모습의 크기(m)와 입력 문턱입니다.
+        static constexpr float3  kGoalSize        = float3( 1.0f, 1.6f, 1.0f );
+        static constexpr float3  kRestSize        = float3( 1.2f, 0.3f, 1.2f );
+        static constexpr float3  kBodyScale       = float3( 1.2f, 1.2f, 1.2f );
+        static constexpr float32 kRowSpacing      = 1.0f; ///< 한 줄에 선 몸 사이
+        static constexpr float32 kBattleDistance  = 3.0f; ///< 전투 중 파티와 적 줄 사이
+        static constexpr float32 kTargetThreshold = 0.5f; ///< 축이 이보다 기울어야 고른 적을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
+
+        /** @brief 줄 가운데가 0 이 되는 @p index 번째의 어긋남입니다. */
+        static float32 computeRowOffset( size_t index, size_t count )
+        {
+            return ( static_cast<float32>( index ) - static_cast<float32>( count - 1 ) * 0.5f ) * kRowSpacing;
+        }
+
+        /** @brief HP 가 가장 낮은 산 멤버입니다. */
+        static int32 findWeakestMember( const JRPGParty& party )
+        {
+            int32 weakest = 0;
+            for ( int32 memberIndex = 1; memberIndex < party.getMemberCount(); ++memberIndex )
+            {
+                const JRPGMember& member   = party.getMember( memberIndex );
+                const JRPGMember& current  = party.getMember( weakest );
+                const bool        bLowerHP = current.isAlive() == false || member._hp < current._hp;
+                if ( member.isAlive() && bLowerHP )
+                    weakest = memberIndex;
+            }
+            return weakest;
+        }
+
+        /** @brief 쓰러진 첫 멤버입니다. 없으면 비어 있습니다. */
+        static optional<int32> findFallenMember( const JRPGParty& party )
+        {
+            for ( int32 memberIndex = 0; memberIndex < party.getMemberCount(); ++memberIndex )
+            {
+                if ( party.getMember( memberIndex ).isAlive() == false )
+                    return memberIndex;
+            }
+            return nullopt;
+        }
+
     public:
         REFLECT_BODY();
 
@@ -111,52 +152,6 @@ namespace sw
         int32 _lastStep; ///< 지난 프레임의 축 방향(-1 · 0 · 1) — 놓아야 다음 적을 고른다
     };
 
-    namespace
-    {
-        /** @brief 모습의 크기(m)와 입력 문턱입니다. */
-        struct JRPGAvatarComponentInternal
-        {
-            static constexpr float3  kGoalSize        = float3( 1.0f, 1.6f, 1.0f );
-            static constexpr float3  kRestSize        = float3( 1.2f, 0.3f, 1.2f );
-            static constexpr float3  kBodyScale       = float3( 1.2f, 1.2f, 1.2f );
-            static constexpr float32 kRowSpacing      = 1.0f; ///< 한 줄에 선 몸 사이
-            static constexpr float32 kBattleDistance  = 3.0f; ///< 전투 중 파티와 적 줄 사이
-            static constexpr float32 kTargetThreshold = 0.5f; ///< 축이 이보다 기울어야 고른 적을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
-
-            /** @brief 줄 가운데가 0 이 되는 @p index 번째의 어긋남입니다. */
-            static float32 computeRowOffset( size_t index, size_t count )
-            {
-                return ( static_cast<float32>( index ) - static_cast<float32>( count - 1 ) * 0.5f ) * kRowSpacing;
-            }
-
-            /** @brief HP 가 가장 낮은 산 멤버입니다. */
-            static int32 findWeakestMember( const JRPGParty& party )
-            {
-                int32 weakest = 0;
-                for ( int32 memberIndex = 1; memberIndex < party.getMemberCount(); ++memberIndex )
-                {
-                    const JRPGMember& member   = party.getMember( memberIndex );
-                    const JRPGMember& current  = party.getMember( weakest );
-                    const bool        bLowerHP = current.isAlive() == false || member._hp < current._hp;
-                    if ( member.isAlive() && bLowerHP )
-                        weakest = memberIndex;
-                }
-                return weakest;
-            }
-
-            /** @brief 쓰러진 첫 멤버입니다. 없으면 비어 있습니다. */
-            static optional<int32> findFallenMember( const JRPGParty& party )
-            {
-                for ( int32 memberIndex = 0; memberIndex < party.getMemberCount(); ++memberIndex )
-                {
-                    if ( party.getMember( memberIndex ).isAlive() == false )
-                        return memberIndex;
-                }
-                return nullopt;
-            }
-        };
-    } // namespace
-
     JRPGAvatarComponent::JRPGAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&JRPGAvatarComponent::updateAvatar, &JRPGAvatarComponent::submitInput>() )
         , _bodies{}
@@ -207,7 +202,7 @@ namespace sw
     {
         // 쉼터 밖 · 모자란 돈 · 낄 것 없음 · 전직 조건은 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const float2 move = input.getVector2D( _moveAction );
-        _lastStep         = ControlIntent::toStep( move._x, JRPGAvatarComponentInternal::kTargetThreshold ); // 걷던 축을 누른 채 전투가 열려도 적을 고른 것으로 읽지 않는다
+        _lastStep         = ControlIntent::toStep( move._x, kTargetThreshold ); // 걷던 축을 누른 채 전투가 열려도 적을 고른 것으로 읽지 않는다
         (void)director.submitMove( move );
         if ( input.wasActionTriggered( _restAction ) )
             (void)director.submitRest();
@@ -219,7 +214,7 @@ namespace sw
 
     void JRPGAvatarComponent::updateTarget( const JRPGGameModeComponent& director, float32 axis )
     {
-        const int32 step                        = ControlIntent::toStep( axis, JRPGAvatarComponentInternal::kTargetThreshold );
+        const int32 step                        = ControlIntent::toStep( axis, kTargetThreshold );
         const int32 freshStep                   = step != _lastStep ? step : 0;
         _lastStep                               = step;
         const vector<JRPGEnemyState>& listEnemy = director.getBattle().getEnemies();
@@ -248,9 +243,9 @@ namespace sw
                 continue;
             optional<int32> target = _target;
             if ( pSpell->_kind == JRPGSpellKind::Heal )
-                target = JRPGAvatarComponentInternal::findWeakestMember( director.getParty() );
+                target = findWeakestMember( director.getParty() );
             else if ( pSpell->_kind == JRPGSpellKind::Revive )
-                target = JRPGAvatarComponentInternal::findFallenMember( director.getParty() );
+                target = findFallenMember( director.getParty() );
             if ( target.has_value() && director.submitCommand( JRPGCommand::makeSpell( spellID, *target ) ) )
                 return;
         }
@@ -304,17 +299,16 @@ namespace sw
 
     void JRPGAvatarComponent::draw( const JRPGGameModeComponent& director, GameObjectManager& manager )
     {
-        using Internal = JRPGAvatarComponentInternal;
-        _markers.showStanding( manager, _markerPrefab, director.getGoalPosition(), Internal::kGoalSize, _goalColor );
-        _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), Internal::kRestSize, _restColor );
+        _markers.showStanding( manager, _markerPrefab, director.getGoalPosition(), kGoalSize, _goalColor );
+        _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), kRestSize, _restColor );
         const AbsolutePosition player      = director.getPlayerPosition();
         const JRPGParty&       party       = director.getParty();
         const size_t           memberCount = static_cast<size_t>( party.getMemberCount() );
         for ( size_t memberIndex = 0; memberIndex < memberCount; ++memberIndex )
         {
             const bool   bAlive = party.getMember( static_cast<int32>( memberIndex ) ).isAlive();
-            const float3 offset( 0.0f, 0.0f, Internal::computeRowOffset( memberIndex, memberCount ) );
-            (void)_bodies.show( manager, _bodyPrefab, player + offset, Internal::kBodyScale, 0.0f, bAlive ? _partyColor : _fallenColor ); // 실패는 배치가 한 번 알린다
+            const float3 offset( 0.0f, 0.0f, computeRowOffset( memberIndex, memberCount ) );
+            (void)_bodies.show( manager, _bodyPrefab, player + offset, kBodyScale, 0.0f, bAlive ? _partyColor : _fallenColor ); // 실패는 배치가 한 번 알린다
         }
         if ( director.isInBattle() == false )
             return;
@@ -323,8 +317,8 @@ namespace sw
         {
             if ( listEnemy[enemyIndex].isAlive() == false )
                 continue;
-            const float3 offset( Internal::kBattleDistance, 0.0f, Internal::computeRowOffset( enemyIndex, listEnemy.size() ) );
-            (void)_bodies.show( manager, _bodyPrefab, player + offset, Internal::kBodyScale, 0.0f, static_cast<int32>( enemyIndex ) == _target ? _targetColor : _enemyColor );
+            const float3 offset( kBattleDistance, 0.0f, computeRowOffset( enemyIndex, listEnemy.size() ) );
+            (void)_bodies.show( manager, _bodyPrefab, player + offset, kBodyScale, 0.0f, static_cast<int32>( enemyIndex ) == _target ? _targetColor : _enemyColor );
         }
     }
 } // namespace sw

@@ -20,36 +20,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        /** @brief Wayland 입력 값 · 번호를 ImGui 로 옮기는 표입니다(이 파일은 Wayland 헤더 없이 짓는다 — 번호만 상수로 둔다). keysym 은 X11 KeySym 과 번호가 같아 키 표는 `InputKeyTable` 하나를 쓴다. */
-        struct ImGuiWaylandInternal
-        {
-            // 리눅스 입력 이벤트 버튼 번호(`linux/input-event-codes.h` 의 BTN_*, WaylandInputEvent::_button).
-            static constexpr uint32 kButtonLeft        = 0x110;
-            static constexpr uint32 kButtonRight       = 0x111;
-            static constexpr uint32 kButtonMiddle      = 0x112;
-            static constexpr uint32 kButtonSide        = 0x113; ///< 뒤로
-            static constexpr uint32 kButtonExtra       = 0x114; ///< 앞으로
-            static constexpr int32  kImGuiMouseBack    = 3;     // ImGuiKey_MouseX1
-            static constexpr int32  kImGuiMouseForward = 4;     // ImGuiKey_MouseX2
-
-            /** @brief 리눅스 버튼 번호를 ImGui 마우스 버튼 번호로 바꿉니다. 모르는 버튼은 -1 입니다. */
-            static int32 mapButton( uint32 button )
-            {
-                static const map<uint32, int32> s_mapImGuiMouseButton{
-                    {  kButtonLeft,   ImGuiMouseButton_Left},
-                    { kButtonRight,  ImGuiMouseButton_Right},
-                    {kButtonMiddle, ImGuiMouseButton_Middle},
-                    {  kButtonSide,         kImGuiMouseBack},
-                    { kButtonExtra,      kImGuiMouseForward},
-                };
-                const auto iter = s_mapImGuiMouseButton.find( button );
-                return iter != s_mapImGuiMouseButton.end() ? iter->second : -1;
-            }
-        };
-    } // namespace
-
     /**
      * @class ImGuiWaylandPlatformBackend
      * @brief Wayland 창(`WaylandWindow`)용 ImGui 플랫폼 백엔드입니다 — 창 하나만 다룬다.
@@ -60,6 +30,31 @@ namespace sw::editor
      */
     class ImGuiWaylandPlatformBackend : public ImGuiLinuxPlatformBackendBase
     {
+    private:
+        // Wayland 입력 값 · 번호를 ImGui 로 옮기는 표입니다(이 파일은 Wayland 헤더 없이 짓는다 — 번호만 상수로 둔다). keysym 은 X11 KeySym 과 번호가 같아 키 표는 `InputKeyTable` 하나를 쓴다.
+        // 리눅스 입력 이벤트 버튼 번호(`linux/input-event-codes.h` 의 BTN_*, WaylandInputEvent::_button).
+        static constexpr uint32 kButtonLeft        = 0x110;
+        static constexpr uint32 kButtonRight       = 0x111;
+        static constexpr uint32 kButtonMiddle      = 0x112;
+        static constexpr uint32 kButtonSide        = 0x113; ///< 뒤로
+        static constexpr uint32 kButtonExtra       = 0x114; ///< 앞으로
+        static constexpr int32  kImGuiMouseBack    = 3;     // ImGuiKey_MouseX1
+        static constexpr int32  kImGuiMouseForward = 4;     // ImGuiKey_MouseX2
+
+        /** @brief 리눅스 버튼 번호를 ImGui 마우스 버튼 번호로 바꿉니다. 모르는 버튼은 -1 입니다. */
+        static int32 mapButton( uint32 button )
+        {
+            static const map<uint32, int32> s_mapImGuiMouseButton{
+                {  kButtonLeft,   ImGuiMouseButton_Left},
+                { kButtonRight,  ImGuiMouseButton_Right},
+                {kButtonMiddle, ImGuiMouseButton_Middle},
+                {  kButtonSide,         kImGuiMouseBack},
+                { kButtonExtra,      kImGuiMouseForward},
+            };
+            const auto iter = s_mapImGuiMouseButton.find( button );
+            return iter != s_mapImGuiMouseButton.end() ? iter->second : -1;
+        }
+
     public:
         /** @brief `ImGuiIO::BackendPlatformName` 에 거는 이름입니다. */
         static constexpr const utf8* kPlatformName = "imgui_impl_wayland";
@@ -107,7 +102,7 @@ namespace sw::editor
                 case WaylandInputKind::PointerDown:
                 case WaylandInputKind::PointerUp:
                 {
-                    const int32 button = ImGuiWaylandInternal::mapButton( input._button );
+                    const int32 button = mapButton( input._button );
                     if ( button < 0 )
                         return false;
                     io.AddMouseButtonEvent( button, input._kind == WaylandInputKind::PointerDown );

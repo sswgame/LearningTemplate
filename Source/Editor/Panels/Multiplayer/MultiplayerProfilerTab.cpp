@@ -20,14 +20,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct MultiplayerProfilerTabInternal
-        {
-            /** @brief 그래프 한 장의 높이(글자 높이 배수)입니다. */
-            static constexpr float32 kGraphHeightInLines = 3.0f;
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
@@ -40,6 +32,10 @@ namespace sw::editor
      */
     class MultiplayerProfilerTab final : public IMultiplayerTab
     {
+    private:
+        /** @brief 그래프 한 장의 높이(글자 높이 배수)입니다. */
+        static constexpr float32 kGraphHeightInLines = 3.0f;
+
     public:
         MultiplayerProfilerTab();
 
@@ -84,7 +80,7 @@ namespace sw::editor
 
     void MultiplayerProfilerTab::drawGraphs()
     {
-        const float32 height = ImGui::GetTextLineHeight() * MultiplayerProfilerTabInternal::kGraphHeightInLines;
+        const float32 height = ImGui::GetTextLineHeight() * kGraphHeightInLines;
         for ( const EditorNetProfilerChannel channel : EnumRange<EditorNetProfilerChannel>{} )
         {
             const MultiplayerProfilerGraph&        graph = _viewState._arrGraph[channel];

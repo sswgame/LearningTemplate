@@ -7,7 +7,7 @@
  * @details App 이 직접 아는 것은 네 가지로 제한합니다. 부팅 순서, 창, 프레임 순서, 그리고 호스트 ↔ 모듈 콜백 연결입니다.
  *          시간 정책은 FrameClock, 장치 교체 · 다시 만들기와 모듈 수명은 게임 호스트 루프(`GameHostLoop` — 교체 요청은 개발 도구의 RHIBackendSwitchSubsystem)가 맡습니다.
  *          개발 전용 몫(에디터 호스트 모듈 · 자동화 실행기 · 핫 리로드 · 개발 콘솔 · 셸 액션 · 에디터 모듈 헤드리스 작업 · 초상화 굽기 · 기동 측정)은 개발 계층(`IHostDevLayer` — Server 와 같이 쓴다)이
- *          DevTools 에 든다 — 배포 App 은 그 코드를 컴파일하지 않고, 개발 전용 인자를 받으면 오류로 멈춘다. 크래시 보고 프로세스는 배포도 쓰므로 이 TU 의 `AppInternal::runHeadlessCommandlets` 다.
+ *          DevTools 에 든다 — 배포 App 은 그 코드를 컴파일하지 않고, 개발 전용 인자를 받으면 오류로 멈춘다. 크래시 보고 프로세스는 배포도 쓰므로 이 TU 의 `App::runHeadlessCommandlets` 다.
  *          자동화가 찾아야 하는 호스트 객체(핫 리로드 컨트롤러)는 정적 포인터가 아니라 호스트 범위(`HostLaunch::getHostScope`)에 걸고 `engine::findSubsystem<T>()` 로 찾게 합니다.
  *          런타임 UI 에 끼우는 것(일시정지 메뉴의 "끝내기", 운영체제 클립보드, 스크린 리더)은 엔진의 `UIPlatformBinding` 이 맡습니다.
  */
@@ -93,6 +93,70 @@ namespace sw
     /** @brief 창의 OS 메시지를 엔진에 전달하고 메인 루프를 돌리는 얇은 래퍼입니다. */
     class App
     {
+    private:
+        /**
+         * @brief 크래시 보고 프로세스(`-crash-reporter=<폴더>`)입니다. 엔진은 명령줄 처리까지만 시작한 상태이며(서비스와 게임 모듈이 없습니다) 번들만 보내고 끝냅니다. 청해지지 않았으면 false 입니다.
+         * @note App 은 GameFramework 의 HTTP 클라이언트를 링크하지 않아(층) 이 프로세스의 업로더는 보내지 않는 기본값이고 묶음을 건드리지 않습니다(`Kept`).
+         *       끝점이 있는 게임은 다음 기동의 게임 프로세스가 같은 폴더를 올립니다(`TelemetryUploadSubsystem`).
+         */
+        static bool runCrashReporter( const CommandLine& commandLine )
+        {
+            AbsolutePath reporterFolder;
+            if ( commandLine.getArgument( CommandLineArgument::CRASH_REPORTER, reporterFolder ) == false || reporterFolder.empty() )
+                return false;
+            NullCrashReportUploader       uploader;
+            [[maybe_unused]] const uint32 sentCount = CrashReportSubsystem::runReporter( reporterFolder, uploader );
+            SW_LOG_INFO_ID( "App.ReportSent", "[CrashReporter] %# report(s) sent from '%#'", sentCount, reporterFolder.c_str() );
+            return true;
+        }
+
+        /**
+         * @brief 창과 RHI 없이 선 App 의 작업(헤드리스)을 실행합니다. 엔진의 `Headless` 단계가 하지 못하는 일만 둡니다.
+         * @details 크래시 보고(`-crash-reporter`)면 그것만 하고, 아니면 개발 계층 @p pDevLayer 의 에디터 모듈 작업 표(로컬라이제이션 · 임포트 · 참조 검사,
+         *          `Dev/Tools/Host/EditorModuleCommandlets`)를 돌립니다(배포는 nullptr). 실패한 작업이 하나라도 있으면 `App::initialize` 가 false 를 반환합니다.
+         * @return 실패한 작업이 없으면 true 입니다(명령줄이 없으면 아무것도 실행하지 않고 true).
+         */
+        [[nodiscard]] static bool runHeadlessCommandlets( const CommandLine* pCommandLine, IHostDevLayer* pDevLayer )
+        {
+            if ( pCommandLine == nullptr )
+                return true;
+            if ( runCrashReporter( *pCommandLine ) )
+                return true; // 이 작업만 하고 끝낸다
+            // 에디터 모듈 작업은 개발 계층의 표가 든다 — 배포에는 개발 계층도 그 인자도 없다.
+            return pDevLayer == nullptr || pDevLayer->runEditorModuleCommandlets( *pCommandLine );
+        }
+
+        /**
+         * @brief 개발 계층에만 있는 일(에디터 · 자동화 시나리오 · 초상화 굽기)을 청하는 인자가 있으면 true 입니다. 배포는 그 일을 조용히 건너뛰지 않고 기동 오류로 멈춘다.
+         */
+        static bool hasDevOnlyArgument( const CommandLine& commandLine )
+        {
+            bool   bEnableEditor = false;
+            string value;
+            commandLine.getArgument( CommandLineArgument::ENABLE_EDITOR, bEnableEditor );
+            return bEnableEditor || commandLine.getArgument( CommandLineArgument::SCENARIO, value ) || commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD, value ) ||
+                   commandLine.getArgument( CommandLineArgument::RENDER_PORTRAITS, value );
+        }
+
+        /** @brief 이 기계 · 빌드가 그 백엔드를 못 돌린다는(환경) 결과면 true 입니다. 결함일 수 있는 `Failed` 는 false 입니다. */
+        static constexpr bool isRHIUnusableHere( RHIInitResult result )
+        {
+            return result == RHIInitResult::BackendNotBuilt || result == RHIInitResult::DriverUnsupported || result == RHIInitResult::DeviceUnsupported;
+        }
+
+        /** @brief 엔진 설정에서 프레임 시간 정책 값을 꺼냅니다(값의 출처는 `Config/Engine/EngineConfig.json` 하나다). */
+        static FrameClockParams makeFrameClockParams( const EngineConfig& config )
+        {
+            FrameClockParams params;
+            params._maxFrameDeltaTime    = config._maxFrameDeltaTime;
+            params._fixedDeltaTime       = config._fixedDeltaTime;
+            params._maxFixedStepPerFrame = config._maxFixedStepPerFrame;
+            return params;
+        }
+
+        /** @brief 표면이 없거나 앱이 멈춘 동안 창 메시지를 기다리는 최대 시간입니다. 메시지(수명 이벤트)가 오면 곧 깬다(`GenericWindow::waitForMessages`). */
+        static constexpr uint32 kPausedWaitMilliseconds = 10;
+
     public:
         App();
         ~App();
@@ -190,78 +254,6 @@ namespace sw
 
 namespace sw
 {
-    namespace
-    {
-        struct AppInternal
-        {
-            /**
-             * @brief 크래시 보고 프로세스(`-crash-reporter=<폴더>`)입니다. 엔진은 명령줄 처리까지만 시작한 상태이며(서비스와 게임 모듈이 없습니다) 번들만 보내고 끝냅니다. 청해지지 않았으면 false 입니다.
-             * @note App 은 GameFramework 의 HTTP 클라이언트를 링크하지 않아(층) 이 프로세스의 업로더는 보내지 않는 기본값이고 묶음을 건드리지 않습니다(`Kept`).
-             *       끝점이 있는 게임은 다음 기동의 게임 프로세스가 같은 폴더를 올립니다(`TelemetryUploadSubsystem`).
-             */
-            static bool runCrashReporter( const CommandLine& commandLine )
-            {
-                AbsolutePath reporterFolder;
-                if ( commandLine.getArgument( CommandLineArgument::CRASH_REPORTER, reporterFolder ) == false || reporterFolder.empty() )
-                    return false;
-                NullCrashReportUploader       uploader;
-                [[maybe_unused]] const uint32 sentCount = CrashReportSubsystem::runReporter( reporterFolder, uploader );
-                SW_LOG_INFO_ID( "App.ReportSent", "[CrashReporter] %# report(s) sent from '%#'", sentCount, reporterFolder.c_str() );
-                return true;
-            }
-
-            /**
-             * @brief 창과 RHI 없이 선 App 의 작업(헤드리스)을 실행합니다. 엔진의 `Headless` 단계가 하지 못하는 일만 둡니다.
-             * @details 크래시 보고(`-crash-reporter`)면 그것만 하고, 아니면 개발 계층 @p pDevLayer 의 에디터 모듈 작업 표(로컬라이제이션 · 임포트 · 참조 검사,
-             *          `Dev/Tools/Host/EditorModuleCommandlets`)를 돌립니다(배포는 nullptr). 실패한 작업이 하나라도 있으면 `App::initialize` 가 false 를 반환합니다.
-             * @return 실패한 작업이 없으면 true 입니다(명령줄이 없으면 아무것도 실행하지 않고 true).
-             */
-            [[nodiscard]] static bool runHeadlessCommandlets( const CommandLine* pCommandLine, IHostDevLayer* pDevLayer )
-            {
-                if ( pCommandLine == nullptr )
-                    return true;
-                if ( runCrashReporter( *pCommandLine ) )
-                    return true; // 이 작업만 하고 끝낸다
-                // 에디터 모듈 작업은 개발 계층의 표가 든다 — 배포에는 개발 계층도 그 인자도 없다.
-                return pDevLayer == nullptr || pDevLayer->runEditorModuleCommandlets( *pCommandLine );
-            }
-
-            /**
-             * @brief 개발 계층에만 있는 일(에디터 · 자동화 시나리오 · 초상화 굽기)을 청하는 인자가 있으면 true 입니다. 배포는 그 일을 조용히 건너뛰지 않고 기동 오류로 멈춘다.
-             */
-            static bool hasDevOnlyArgument( const CommandLine& commandLine )
-            {
-                bool   bEnableEditor = false;
-                string value;
-                commandLine.getArgument( CommandLineArgument::ENABLE_EDITOR, bEnableEditor );
-                return bEnableEditor || commandLine.getArgument( CommandLineArgument::SCENARIO, value ) || commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD, value ) ||
-                       commandLine.getArgument( CommandLineArgument::RENDER_PORTRAITS, value );
-            }
-
-            /** @brief 이 기계 · 빌드가 그 백엔드를 못 돌린다는(환경) 결과면 true 입니다. 결함일 수 있는 `Failed` 는 false 입니다. */
-            static constexpr bool isRHIUnusableHere( RHIInitResult result )
-            {
-                return result == RHIInitResult::BackendNotBuilt || result == RHIInitResult::DriverUnsupported || result == RHIInitResult::DeviceUnsupported;
-            }
-
-            /** @brief 엔진 설정에서 프레임 시간 정책 값을 꺼냅니다(값의 출처는 `Config/Engine/EngineConfig.json` 하나다). */
-            static FrameClockParams makeFrameClockParams( const EngineConfig& config )
-            {
-                FrameClockParams params;
-                params._maxFrameDeltaTime    = config._maxFrameDeltaTime;
-                params._fixedDeltaTime       = config._fixedDeltaTime;
-                params._maxFixedStepPerFrame = config._maxFixedStepPerFrame;
-                return params;
-            }
-
-            /** @brief 표면이 없거나 앱이 멈춘 동안 창 메시지를 기다리는 최대 시간입니다. 메시지(수명 이벤트)가 오면 곧 깬다(`GenericWindow::waitForMessages`). */
-            static constexpr uint32 kPausedWaitMilliseconds = 10;
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     App::App()
         : _launch{}
         , _pWindow{ nullptr }
@@ -319,9 +311,9 @@ namespace sw
             return false;
         markStartupPhase( "engine" );
         // 헤드리스 모드(예: --cook-shaders, --cook-scenes)면 스플래시와 창 UI 를 건너뛴다.
-        // App 이 맡는 헤드리스 작업은 크래시 보고와, 개발 계층의 에디터 모듈 작업 표(로컬라이제이션 도구, 원본 임포트)를 부르는 일이다(`AppInternal::runHeadlessCommandlets`).
+        // App 이 맡는 헤드리스 작업은 크래시 보고와, 개발 계층의 에디터 모듈 작업 표(로컬라이제이션 도구, 원본 임포트)를 부르는 일이다(`runHeadlessCommandlets`).
         if ( engineStart == HostEngineStart::Headless )
-            return AppInternal::runHeadlessCommandlets( _launch.getEngine().getCommandLine(), _launch.getDevLayer() );
+            return runHeadlessCommandlets( _launch.getEngine().getCommandLine(), _launch.getDevLayer() );
 
         // 무인 실행(-unattended)은 보는 사람이 없다 — 스플래시도 메인 창도 띄우지 않고 그리기 · 캡처만 한다(언리얼 -RenderOffScreen). 화면 표시를 보는 시나리오
         // (present="true")는 그 단계에서 자동화 세션이 메인 창을 띄운다(`AutomationSessionSubsystem::applyPresentPolicy`).
@@ -355,7 +347,7 @@ namespace sw
             return false;
         }
 
-        _frameClock.configure( AppInternal::makeFrameClockParams( *pEngineConfig ) );
+        _frameClock.configure( makeFrameClockParams( *pEngineConfig ) );
         // 에디터가 Config/ 를 감시해 다시 읽으면(ConfigSubsystem::reloadConfigFile) 프레임 시간 정책도 따라간다.
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &App::onConfigReloaded, this ) );
 
@@ -469,7 +461,7 @@ namespace sw
         if ( pCommandLine == nullptr )
             return false;
         IHostDevLayer* const pDevLayer = _launch.getDevLayer();
-        if ( pDevLayer == nullptr && AppInternal::hasDevOnlyArgument( *pCommandLine ) )
+        if ( pDevLayer == nullptr && hasDevOnlyArgument( *pCommandLine ) )
         {
             SW_LOG_ERROR_ID( "App.DevOnlyArgumentInShipping", "-EnableEditor / -scenario / -scenario-record / --render-portraits need a development build (Debug or Release) - Shipping has no dev layer" );
             return false;
@@ -665,7 +657,7 @@ namespace sw
         {
             _bRenderPaused = SW_TRUE;
             // 플랫폼 이벤트 루프가 메시지를 기다리므로 여기서 잠들지 않는다. 웹은 숨은 탭의 프레임 콜백이 멈추고, Android 는 ALooper 에서 명령을 기다린다.
-            _pWindow->waitForMessages( AppInternal::kPausedWaitMilliseconds );
+            _pWindow->waitForMessages( kPausedWaitMilliseconds );
             return true;
         }
         // 멈춘 동안 흐른 실제 시간을 한 프레임의 델타로 받지 않는다.
@@ -714,7 +706,7 @@ namespace sw
             return static_cast<int32>( _launch.getEngine().getExitCode() );
         // 환경 탓(백엔드가 이 빌드에 없거나 드라이버가 기능을 주지 않음)은 테스트와 스크립트가 건너뜀으로 읽는 코드로 끝낸다. 그 밖은 초기화 실패다 —
         // 표에 없는 -1 로 끝내면 자동화가 크래시로 셌다(언리얼도 초기화 실패 코드를 따로 낸다). 까닭은 초기화가 오류 로그로 남겼다.
-        return AppInternal::isRHIUnusableHere( _launch.getEngine().getRHIInitResult() ) ? kRHIUnusableHereExitCode : static_cast<int32>( ProcessExitCode::InitializationFailed );
+        return isRHIUnusableHere( _launch.getEngine().getRHIInitResult() ) ? kRHIUnusableHereExitCode : static_cast<int32>( ProcessExitCode::InitializationFailed );
     }
 
     int32 App::getExitCode() const
@@ -729,7 +721,7 @@ namespace sw
         const ConfigSubsystem* pConfigManager = _launch.getEngine().getConfigManager();
         const EngineConfig*    pEngineConfig  = pConfigManager != nullptr ? pConfigManager->getConfig<EngineConfig>() : nullptr;
         if ( pEngineConfig != nullptr )
-            _frameClock.configure( AppInternal::makeFrameClockParams( *pEngineConfig ) );
+            _frameClock.configure( makeFrameClockParams( *pEngineConfig ) );
     }
 
     bool App::onWindowMessage( const NativeWindowEvent& event )

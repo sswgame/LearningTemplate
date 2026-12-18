@@ -19,6 +19,10 @@ namespace sw
     REFLECT()
     class HotReloadTestComponent : public Component
     {
+    private:
+        /** @brief 모듈 판입니다 — `Scripts/verify/hot_reload_debug_check.py` 가 이 줄의 숫자만 바꿔 다시 짓고 끝나면 되돌린다. */
+        static constexpr int32 kTestVersion = 100;
+
     public:
         REFLECT_BODY();
 
@@ -39,15 +43,6 @@ namespace sw
         // HOTRELOAD-LAYOUT
     };
 
-    namespace
-    {
-        struct HotReloadTestInternal
-        {
-            /** @brief 모듈 판입니다 — `Scripts/verify/hot_reload_debug_check.py` 가 이 줄의 숫자만 바꿔 다시 짓고 끝나면 되돌린다. */
-            static constexpr int32 kTestVersion = 100;
-        };
-    } // namespace
-
 #if defined( SW_HOTRELOAD_PROBE_FOREIGN_REGISTRAR )
     // probe-foreign 판(playreload 음성 구간): 남의 모듈 이름을 단 전역 변수 등록자라 리로드 준비(`ModuleLibrary::open` 의 `verifyModuleRegistrars`)가
     // 새 이미지를 거절하고 연쇄가 적용 전에 진다. 정의 매크로는 `SW_REGISTRAR_MODULE` 을 달므로 이 한 줄 동안만 그 이름을 바꾼다.
@@ -65,7 +60,7 @@ namespace sw
 
     int32 HotReloadTestComponent::computeVersion() const
     {
-        return HotReloadTestInternal::kTestVersion + SW_HOTRELOAD_PROBE_STEP; // 판 머리의 걸음 — 기본 0, 다시 짓기 판(probe-next)은 1
+        return kTestVersion + SW_HOTRELOAD_PROBE_STEP; // 판 머리의 걸음 — 기본 0, 다시 짓기 판(probe-next)은 1
     }
 
     int32 HotReloadTestComponent::getAddedValue() const

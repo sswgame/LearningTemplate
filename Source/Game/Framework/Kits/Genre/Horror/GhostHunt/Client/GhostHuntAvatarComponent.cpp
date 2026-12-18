@@ -47,6 +47,19 @@ namespace sw
              Tooltip = "Client side of a ghost hunt: sends commands to the Ghost Hunt Game Mode on the same object, draws the game and fills the HUD" )
     class GhostHuntAvatarComponent : public GameModeViewComponent
     {
+    private:
+        // 표식의 크기(m)입니다.
+        static constexpr float32 kFloorHeight   = 0.1f;
+        static constexpr float32 kFloorInset    = 0.2f; ///< 방 바닥 사이의 틈(m)
+        static constexpr float32 kBeamSpacing   = 1.0f; ///< 손전등 빛 표식 사이(m)
+        static constexpr int32   kBeamMarkers   = 4;
+        static constexpr float3  kDoorSize      = float3( 1.0f, 0.4f, 1.0f );
+        static constexpr float3  kFurnitureSize = float3( 1.2f, 1.4f, 0.6f );
+        static constexpr float3  kGhostSize     = float3( 0.8f, 1.2f, 0.8f );
+        static constexpr float3  kBooSize       = float3( 0.5f, 0.5f, 0.5f );
+        static constexpr float3  kPlayerSize    = float3( 0.6f, 1.6f, 0.6f );
+        static constexpr float3  kBeamSize      = float3( 0.3f, 0.1f, 0.3f );
+
     public:
         REFLECT_BODY();
 
@@ -108,24 +121,6 @@ namespace sw
         unique_ptr<GhostHuntHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
 
-    namespace
-    {
-        /** @brief 표식의 크기(m)입니다. */
-        struct GhostHuntAvatarComponentInternal
-        {
-            static constexpr float32 kFloorHeight   = 0.1f;
-            static constexpr float32 kFloorInset    = 0.2f; ///< 방 바닥 사이의 틈(m)
-            static constexpr float32 kBeamSpacing   = 1.0f; ///< 손전등 빛 표식 사이(m)
-            static constexpr int32   kBeamMarkers   = 4;
-            static constexpr float3  kDoorSize      = float3( 1.0f, 0.4f, 1.0f );
-            static constexpr float3  kFurnitureSize = float3( 1.2f, 1.4f, 0.6f );
-            static constexpr float3  kGhostSize     = float3( 0.8f, 1.2f, 0.8f );
-            static constexpr float3  kBooSize       = float3( 0.5f, 0.5f, 0.5f );
-            static constexpr float3  kPlayerSize    = float3( 0.6f, 1.6f, 0.6f );
-            static constexpr float3  kBeamSize      = float3( 0.3f, 0.1f, 0.3f );
-        };
-    } // namespace
-
     GhostHuntAvatarComponent::GhostHuntAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&GhostHuntAvatarComponent::updateAvatar, &GhostHuntAvatarComponent::submitInput>() )
         , _markers{}
@@ -171,7 +166,6 @@ namespace sw
 
     void GhostHuntAvatarComponent::drawGame( GameObjectManager& manager, const GhostHuntGameModeComponent& director )
     {
-        using Internal                     = GhostHuntAvatarComponentInternal;
         using Director                     = GhostHuntGameModeComponent;
         const GhostMansion&       mansion  = director.getMansion();
         const GhostCatalog* const pCatalog = director.findCatalog();
@@ -179,7 +173,7 @@ namespace sw
             return;
         for ( const AreaDef& area : director.getGraph().getAreas() )
         {
-            const float3 size{ area._width - Internal::kFloorInset, Internal::kFloorHeight, area._height - Internal::kFloorInset };
+            const float3 size{ area._width - kFloorInset, kFloorHeight, area._height - kFloorInset };
             _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( area.getCenter() ), size, mansion.isRoomLit( area._id ) ? _litRoomColor : _darkRoomColor );
         }
         for ( const AreaLink& link : director.getGraph().getLinks() )
@@ -189,11 +183,11 @@ namespace sw
             if ( pFrom == nullptr || pTo == nullptr )
                 continue;
             const float2 middle = ( pFrom->getCenter() + pTo->getCenter() ) * 0.5f;
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( middle ), Internal::kDoorSize, director.isLinkOpen( link ) ? _openColor : _lockedColor );
+            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( middle ), kDoorSize, director.isLinkOpen( link ) ? _openColor : _lockedColor );
         }
         for ( const GhostFurnitureDef& furniture : pCatalog->getFurniture() )
         {
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( director.computeFurniturePosition( furniture ) ), Internal::kFurnitureSize,
+            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( director.computeFurniturePosition( furniture ) ), kFurnitureSize,
                                    mansion.isSearched( furniture._id ) ? _searchedColor : _furnitureColor );
         }
         for ( const HidingGhostDef& boo : pCatalog->getBoos() )
@@ -202,19 +196,19 @@ namespace sw
             const GhostFurnitureDef* const   pFurniture = pBoo != nullptr ? pCatalog->findFurniture( pBoo->_furniture ) : nullptr;
             if ( pFurniture == nullptr || pBoo->_state != HidingGhostState::Revealed )
                 continue;
-            const AbsolutePosition top = Director::toAbsolute( director.computeFurniturePosition( *pFurniture ) ) + float3{ 0.0f, Internal::kFurnitureSize._y, 0.0f };
-            _markers.showStanding( manager, _markerPrefab, top, Internal::kBooSize, _booColor );
+            const AbsolutePosition top = Director::toAbsolute( director.computeFurniturePosition( *pFurniture ) ) + float3{ 0.0f, kFurnitureSize._y, 0.0f };
+            _markers.showStanding( manager, _markerPrefab, top, kBooSize, _booColor );
         }
         for ( const GhostInstance& ghost : mansion.getEncounter().getGhosts() )
         {
             const GhostStateLook& look = _arrGhostLook[ghost._state];
             if ( look._bVisible )
-                _markers.showStanding( manager, _markerPrefab, AbsolutePosition{ ghost._position }, Internal::kGhostSize, look._color );
+                _markers.showStanding( manager, _markerPrefab, AbsolutePosition{ ghost._position }, kGhostSize, look._color );
         }
-        _markers.showStanding( manager, _markerPrefab, director.getPlayerPosition(), Internal::kPlayerSize, _playerColor );
-        for ( int32 step = 1; director.isLightOn() && step <= Internal::kBeamMarkers; ++step )
+        _markers.showStanding( manager, _markerPrefab, director.getPlayerPosition(), kPlayerSize, _playerColor );
+        for ( int32 step = 1; director.isLightOn() && step <= kBeamMarkers; ++step )
         {
-            _markers.showStanding( manager, _markerPrefab, director.getPlayerPosition() + director.getFacing() * ( static_cast<float32>( step ) * Internal::kBeamSpacing ), Internal::kBeamSize,
+            _markers.showStanding( manager, _markerPrefab, director.getPlayerPosition() + director.getFacing() * ( static_cast<float32>( step ) * kBeamSpacing ), kBeamSize,
                                    _beamColor );
         }
     }

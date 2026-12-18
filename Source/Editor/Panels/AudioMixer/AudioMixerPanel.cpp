@@ -37,7 +37,50 @@ namespace sw::editor
      */
     class AudioMixerPanel final : public EditorPanel
     {
+    private:
+        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 22.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        /** @brief 미터가 이 dB 보다 크면 노랑, kClipDb 보다 크면 빨강으로 그립니다. */
+        static constexpr float32  kMeterWarnDb = -18.0f;
+        static constexpr float32  kClipDb      = -3.0f;
+        static constexpr EditorPx kStripHeight{ 150.0f };
+        static constexpr EditorPx kStripWidth{ 28.0f }; ///< 볼륨 슬라이더 폭
+        static constexpr EditorPx kMeterWidth{ 10.0f };
+
+        static Color getMeterColor( float32 decibel )
+        {
+            if ( decibel > kClipDb )
+                return SW_THEME_COLOR( "Signal", "Error" );
+            if ( decibel > kMeterWarnDb )
+                return SW_THEME_COLOR( "Signal", "Warning" );
+            return SW_THEME_COLOR( "Signal", "Success" );
+        }
+
     public:
+        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
+        [[nodiscard]] static bool readBusCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            outValue = static_cast<float64>( AudioMixerPanel::getBusCount() );
+            return true;
+        }
+
+        [[nodiscard]] static bool readMutedCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            outValue = static_cast<float64>( AudioMixerPanel::getMutedCount() );
+            return true;
+        }
+
+        [[nodiscard]] static bool readSoloCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            outValue = static_cast<float64>( AudioMixerPanel::getSoloCount() );
+            return true;
+        }
+
+        [[nodiscard]] static bool readBusVolume( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            outValue = static_cast<float64>( AudioMixerPanel::getWatchedBusVolume() );
+            return true;
+        }
+
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "audiomixer";
 
@@ -64,58 +107,12 @@ namespace sw::editor
         string              _clipPath;
     };
 
-    namespace
-    {
-        struct AudioMixerPanelInternal
-        {
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 22.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            /** @brief 미터가 이 dB 보다 크면 노랑, kClipDb 보다 크면 빨강으로 그립니다. */
-            static constexpr float32  kMeterWarnDb = -18.0f;
-            static constexpr float32  kClipDb      = -3.0f;
-            static constexpr EditorPx kStripHeight{ 150.0f };
-            static constexpr EditorPx kStripWidth{ 28.0f }; ///< 볼륨 슬라이더 폭
-            static constexpr EditorPx kMeterWidth{ 10.0f };
-
-            static Color getMeterColor( float32 decibel )
-            {
-                if ( decibel > kClipDb )
-                    return SW_THEME_COLOR( "Signal", "Error" );
-                if ( decibel > kMeterWarnDb )
-                    return SW_THEME_COLOR( "Signal", "Warning" );
-                return SW_THEME_COLOR( "Signal", "Success" );
-            }
-
-            [[nodiscard]] static bool readBusCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( AudioMixerPanel::getBusCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readMutedCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( AudioMixerPanel::getMutedCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readSoloCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( AudioMixerPanel::getSoloCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readBusVolume( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( AudioMixerPanel::getWatchedBusVolume() );
-                return true;
-            }
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
 {
     AudioMixerPanel::AudioMixerPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, AudioMixerPanelInternal::kInitialSize )
+        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
         , _model{}
         , _clipPath{}
     {
@@ -181,7 +178,6 @@ namespace sw::editor
 
     void AudioMixerPanel::drawBusStrip( uint32 busIndex )
     {
-        using Internal               = AudioMixerPanelInternal;
         const AudioBusStatus& status = _model.getBusStatuses()[busIndex];
         const string          name   = status._name.c_str();
 
@@ -198,14 +194,14 @@ namespace sw::editor
                 ImGui::Text( "%.1f dB", static_cast<float64>( heldDb ) );
 
             float32 volume = status._userVolume;
-            if ( EditorWidgets::vSliderFloat( SW_WIDGET_ID( "##Volume" ), EditorSize::px( Internal::kStripWidth, Internal::kStripHeight ), &volume, 0.0f, 1.0f, "" ) )
+            if ( EditorWidgets::vSliderFloat( SW_WIDGET_ID( "##Volume" ), EditorSize::px( kStripWidth, kStripHeight ), &volume, 0.0f, 1.0f, "" ) )
                 _model.setBusVolume( busIndex, volume );
             EditorAutomationMarks::recordFormat( "audiomixer.volume.%#", name );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "UserVolumeTheOptionsMenuValueCtrl" ) );
 
             ImGui::SameLine();
             const ImVec2 meterMin  = ImGui::GetCursorScreenPos();
-            const ImVec2 meterSize = ImVec2{ Internal::kMeterWidth.toScreen(), Internal::kStripHeight.toScreen() };
+            const ImVec2 meterSize = ImVec2{ kMeterWidth.toScreen(), kStripHeight.toScreen() };
             EditorWidgets::dummy( EditorSize::measured( meterSize ) );
             ImDrawList*  pDrawList = ImGui::GetWindowDrawList();
             const ImVec2 meterMax{ meterMin.x + meterSize.x, meterMin.y + meterSize.y };
@@ -214,7 +210,7 @@ namespace sw::editor
             if ( fill > 0.0f )
             {
                 const ImVec2 fillMin{ meterMin.x, meterMax.y - meterSize.y * fill };
-                pDrawList->AddRectFilled( fillMin, meterMax, EditorColorUtil::toImU32( Internal::getMeterColor( heldDb ) ) );
+                pDrawList->AddRectFilled( fillMin, meterMax, EditorColorUtil::toImU32( getMeterColor( heldDb ) ) );
             }
             pDrawList->AddRect( meterMin, meterMax, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) ) );
 
@@ -273,9 +269,9 @@ namespace sw::editor
     SW_EDITOR_PANEL( AudioMixerPanel, AudioMixerPanel::kPanelID, EditorPanelCategory::Tool, 2100 );
     SW_EDITOR_PANEL_OPEN_COMMAND( AudioMixerOpen, "window.audioMixer", AudioMixerPanel );
 
-    SW_AUTOMATION_WATCH( editorAudioMixerBusCount, "Editor.AudioMixerBusCount", "Mixer buses the Audio Mixer window lists", &AudioMixerPanelInternal::readBusCount, Simulation );
-    SW_AUTOMATION_WATCH( editorAudioMixerMutedCount, "Editor.AudioMixerMutedCount", "Mixer buses that are muted", &AudioMixerPanelInternal::readMutedCount, Simulation );
-    SW_AUTOMATION_WATCH( editorAudioMixerSoloCount, "Editor.AudioMixerSoloCount", "Mixer buses that are solo", &AudioMixerPanelInternal::readSoloCount, Simulation );
+    SW_AUTOMATION_WATCH( editorAudioMixerBusCount, "Editor.AudioMixerBusCount", "Mixer buses the Audio Mixer window lists", &AudioMixerPanel::readBusCount, Simulation );
+    SW_AUTOMATION_WATCH( editorAudioMixerMutedCount, "Editor.AudioMixerMutedCount", "Mixer buses that are muted", &AudioMixerPanel::readMutedCount, Simulation );
+    SW_AUTOMATION_WATCH( editorAudioMixerSoloCount, "Editor.AudioMixerSoloCount", "Mixer buses that are solo", &AudioMixerPanel::readSoloCount, Simulation );
     SW_AUTOMATION_WATCH( editorAudioMixerBusVolume, "Editor.AudioMixerBusVolume", "User volume of the bus named by gv_editorWatchBus (-1 when there is none)",
-                         &AudioMixerPanelInternal::readBusVolume, Simulation );
+                         &AudioMixerPanel::readBusVolume, Simulation );
 } // namespace sw::editor

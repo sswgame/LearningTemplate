@@ -45,6 +45,34 @@ namespace sw::editor
      */
     class RagdollPreviewPanel : public EditorPreviewPanel
     {
+    private:
+        /// @brief 몸을 중심으로 화면에 담을 높이(미터)입니다 — 사람 크기 몸 하나가 들어간다.
+        static constexpr float32 kFrameCenterHeight = 1.0f;
+        /// @brief 화면에 담을 반지름(미터)입니다.
+        static constexpr float32 kFrameRadius = 2.5f;
+        /// @brief 바디 표의 높이(96 DPI 기준 픽셀)입니다.
+        static constexpr EditorPx kTableHeight{ 120.0f };
+        /// @brief 충격 슬라이더의 위쪽 끝(N*s)입니다 — 사람 크기 몸이 눈에 띄게 날아가는 값이다.
+        static constexpr float32 kMaxImpulse = 400.0f;
+        /// @brief 물리의 고정 스텝(초)입니다 — 엔진 기본보다 촘촘해 관절 한계가 덜 뚫린다(정책 `_fixedStepOverride`).
+        static constexpr float32 kFixedStepSeconds = 1.0f / 120.0f;
+        /// @brief 바디 편집 칸의 폭(글자 수)입니다. 창 폭이 이 두 배보다 좁으면 편집 칸이 뷰포트 아래로 내려간다.
+        static constexpr float32 kEditorColumns = 48.0f;
+        /// @brief 셰이프 손잡이 사각형의 반 변과 집을 수 있는 마우스 거리(픽셀)입니다 — 씬 뷰 모양 손잡이(`PropertyShapeTool`)와 같다.
+        static constexpr float32 kHandleHalfSize   = 4.0f;
+        static constexpr float32 kHandlePickRadius = 9.0f;
+
+        /** @brief 시나리오가 손잡이를 누를 수 있도록 화면 사각형을 기록합니다(`ragdoll.shapeHandle.<자리>`). */
+        static void recordHandle( size_t handleIndex, const ImVec2& screen )
+        {
+            if ( EditorAutomationMarks::isEnabled() == false )
+                return;
+            StringBuilder<constant::buffer::kMax64> key;
+            key.appendFormat( "ragdoll.shapeHandle.%#", handleIndex );
+            const string keyText{ key.view() };
+            EditorAutomationMarks::recordRect( keyText.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
+        }
+
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "ragdoll_preview";
@@ -101,38 +129,6 @@ namespace sw::editor
         bool                                                 _bHandleCapturing;  ///< NOLINT(sw-bool-flag): 손잡이가 마우스를 가져갔다 — 다음 그리기의 궤도 카메라를 막는다
     };
 
-    namespace
-    {
-        struct RagdollPreviewPanelInternal
-        {
-            /// @brief 몸을 중심으로 화면에 담을 높이(미터)입니다 — 사람 크기 몸 하나가 들어간다.
-            static constexpr float32 kFrameCenterHeight = 1.0f;
-            /// @brief 화면에 담을 반지름(미터)입니다.
-            static constexpr float32 kFrameRadius = 2.5f;
-            /// @brief 바디 표의 높이(96 DPI 기준 픽셀)입니다.
-            static constexpr EditorPx kTableHeight{ 120.0f };
-            /// @brief 충격 슬라이더의 위쪽 끝(N*s)입니다 — 사람 크기 몸이 눈에 띄게 날아가는 값이다.
-            static constexpr float32 kMaxImpulse = 400.0f;
-            /// @brief 물리의 고정 스텝(초)입니다 — 엔진 기본보다 촘촘해 관절 한계가 덜 뚫린다(정책 `_fixedStepOverride`).
-            static constexpr float32 kFixedStepSeconds = 1.0f / 120.0f;
-            /// @brief 바디 편집 칸의 폭(글자 수)입니다. 창 폭이 이 두 배보다 좁으면 편집 칸이 뷰포트 아래로 내려간다.
-            static constexpr float32 kEditorColumns = 48.0f;
-            /// @brief 셰이프 손잡이 사각형의 반 변과 집을 수 있는 마우스 거리(픽셀)입니다 — 씬 뷰 모양 손잡이(`PropertyShapeTool`)와 같다.
-            static constexpr float32 kHandleHalfSize   = 4.0f;
-            static constexpr float32 kHandlePickRadius = 9.0f;
-
-            /** @brief 시나리오가 손잡이를 누를 수 있도록 화면 사각형을 기록합니다(`ragdoll.shapeHandle.<자리>`). */
-            static void recordHandle( size_t handleIndex, const ImVec2& screen )
-            {
-                if ( EditorAutomationMarks::isEnabled() == false )
-                    return;
-                StringBuilder<constant::buffer::kMax64> key;
-                key.appendFormat( "ragdoll.shapeHandle.%#", handleIndex );
-                const string keyText{ key.view() };
-                EditorAutomationMarks::recordRect( keyText.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
-            }
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
@@ -216,7 +212,6 @@ namespace sw::editor
 
     void RagdollPreviewPanel::drawShapeHandles( const float4x4& viewProjection, const float2& imagePosition, const float2& imageSize )
     {
-        using Internal = RagdollPreviewPanelInternal;
         _model.gatherShapeHandles( getPreviewScene(), _listShapeHandle );
         const bool bAvailable = _handleTracker.isDragging() || _listShapeHandle.empty() == false;
         Ray        ray{};
@@ -235,14 +230,14 @@ namespace sw::editor
         const ImVec2               mouse           = ImGui::GetMousePos();
         const PropertyShapeHandle& active          = _handleTracker.getActive();
         const PropertyShapeHandle* pHovered        = nullptr;
-        float32                    hoveredDistance = Internal::kHandlePickRadius;
+        float32                    hoveredDistance = kHandlePickRadius;
         for ( size_t handleIndex = 0; handleIndex < _listShapeHandle.size(); ++handleIndex )
         {
             const PropertyShapeHandle& handle = _listShapeHandle[handleIndex];
             ImVec2                     screen;
             if ( EditorViewportProjectionUtil::projectHandle( viewProjection, handle._center, handle._direction, handle._position, imagePosition, imageSize, screen ) == false )
                 continue;
-            Internal::recordHandle( handleIndex, screen );
+            recordHandle( handleIndex, screen );
             const bool    bActive   = _handleTracker.isDragging() && handle.isSameHandle( active );
             const float32 dx        = mouse.x - screen.x;
             const float32 dy        = mouse.y - screen.y;
@@ -254,7 +249,7 @@ namespace sw::editor
                 pHovered        = &handle;
             }
             const bool   bHighlight = bActive || pHovered == &handle;
-            const float2 half{ Internal::kHandleHalfSize, Internal::kHandleHalfSize };
+            const float2 half{ kHandleHalfSize, kHandleHalfSize };
             const ImVec2 min{ screen.x - half._x, screen.y - half._y };
             const ImVec2 max{ screen.x + half._x, screen.y + half._y };
             ImGui::GetWindowDrawList()->AddRectFilled( min, max, EditorColorUtil::toImU32( bHighlight ? SW_THEME_COLOR( "Viewport", "SelectionOutline" ) : SW_THEME_COLOR( "Base", "Text" ) ) );
@@ -270,7 +265,7 @@ namespace sw::editor
         ScenePreviewPolicy policy = EditorPreviewPanel::getPreviewPolicy();
         policy._bPhysics          = true;
         policy._bPlay             = true; // 래그돌 · 강체의 onBeginPlay 가 돌아야 바디가 선다
-        policy._fixedStepOverride = Duration::fromSeconds( RagdollPreviewPanelInternal::kFixedStepSeconds );
+        policy._fixedStepOverride = Duration::fromSeconds( kFixedStepSeconds );
         return policy;
     }
 
@@ -344,7 +339,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlaceTheBodyAgainInItsStart" ) );
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "ImpulseNS" ) );
             EditorWidth::measured( ImGui::GetContentRegionAvail().x * 0.5f ).applyToNextItem();
-            (void)EditorWidgets::sliderFloat( SW_WIDGET_ID( "##ImpulseNs" ), &_model.editImpulse(), 0.0f, RagdollPreviewPanelInternal::kMaxImpulse );
+            (void)EditorWidgets::sliderFloat( SW_WIDGET_ID( "##ImpulseNs" ), &_model.editImpulse(), 0.0f, kMaxImpulse );
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "StateBuiltBodiesAsleep", TextArgumentList().addText( "state", _ragdollState._pStateName ).addInteger( "bodyCount", static_cast<int64>( _ragdollState._listBuiltBody.size() ) ).addText( "settled", _ragdollState._bAsleep != SW_FALSE ? "yes" : "no" ) ).c_str() );
         }
         else
@@ -361,7 +356,7 @@ namespace sw::editor
 
         // 왼쪽은 미리보기, 오른쪽은 고른 바디의 편집 칸 — 좁은 창에서는 편집 칸이 뷰포트 아래로 내려간다.
         float2        viewSize    = computeViewportFillSize();
-        const float32 editWidth   = EditorChrome::measureTextExtent( EditorTextExtent::ofText( RagdollPreviewPanelInternal::kEditorColumns, 0.0f ) ).x;
+        const float32 editWidth   = EditorChrome::measureTextExtent( EditorTextExtent::ofText( kEditorColumns, 0.0f ) ).x;
         const bool    bSideBySide = viewSize._x > editWidth * 2.0f;
         if ( bSideBySide )
             viewSize._x -= editWidth + ImGui::GetStyle().ItemSpacing.x;
@@ -384,7 +379,7 @@ namespace sw::editor
         const vector<RagdollPreviewBodyRow>& listBodyRow = _model.getBodyRows();
         if ( listBodyRow.empty() )
             return;
-        const float32 height = RagdollPreviewPanelInternal::kTableHeight.toScreen();
+        const float32 height = kTableHeight.toScreen();
         // 줄 전체가 고르기다 — 몸의 칸 경계(양쪽 4 px × 모니터 DPI)가 누름을 먹지 않게 칸 폭은 머리에서만 끈다.
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
         if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##ragdollPreview.bodies", { { "Bone" }, { "Shapes" }, { "Mass" }, { "Joint" }, { "Hit zone" }, { "Physics" } }, kTableFlags,
@@ -496,8 +491,8 @@ namespace sw::editor
 
     bool RagdollPreviewPanel::findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
     {
-        outCenter = float3{ 0.0f, RagdollPreviewPanelInternal::kFrameCenterHeight, 0.0f };
-        outRadius = RagdollPreviewPanelInternal::kFrameRadius;
+        outCenter = float3{ 0.0f, kFrameCenterHeight, 0.0f };
+        outRadius = kFrameRadius;
         return true;
     }
 } // namespace sw::editor

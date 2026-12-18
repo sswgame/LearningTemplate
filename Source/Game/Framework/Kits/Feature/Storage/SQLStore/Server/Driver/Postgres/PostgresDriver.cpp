@@ -29,240 +29,232 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct PostgresDriverInternal
-        {
-            /** @brief 접속 문자열을 libpq 로 풀어 `host` · `hostaddr` · `sslmode` 를 `PostgresCodec::validateTransportSecurity` 에 넘깁니다. 풀 수 없으면 그 까닭입니다. */
-            [[nodiscard]] static expected<void> validateTransportSecurity( const string& connection )
-            {
-                utf8*             pError   = nullptr;
-                PQconninfoOption* pEntries = PQconninfoParse( connection.c_str(), &pError );
-                if ( pEntries == nullptr )
-                {
-                    const Error error{ ErrorKind::InvalidArgument, "postgres connection string could not be parsed", pError != nullptr ? pError : "out of memory" };
-                    if ( pError != nullptr )
-                        PQfreemem( pError );
-                    return unexpected( error );
-                }
-                string_view host;
-                string_view hostAddress;
-                string_view sslMode;
-                for ( const PQconninfoOption* pOption = pEntries; pOption->keyword != nullptr; ++pOption )
-                {
-                    const string_view value = pOption->val != nullptr ? string_view( pOption->val ) : string_view{}; // 적지 않은 칸은 NULL 이다(기본값을 넣지 않는다)
-                    if ( string_view( pOption->keyword ) == "host" )
-                        host = value;
-                    else if ( string_view( pOption->keyword ) == "hostaddr" )
-                        hostAddress = value;
-                    else if ( string_view( pOption->keyword ) == "sslmode" )
-                        sslMode = value;
-                }
-                expected<void> result = PostgresCodec::validateTransportSecurity( host, hostAddress, sslMode );
-                PQconninfoFree( pEntries ); // 위 보기들이 가리키던 글을 놓는다 — 결과의 오류 글은 복사본이다
-                return result;
-            }
-
-            static constexpr SQLDialect kDialect{ "postgres",
-                                                  "BYTEA",
-                                                  "TEXT COLLATE \"C\"",
-                                                  "BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY",
-                                                  "BEGIN ISOLATION LEVEL SERIALIZABLE",
-                                                  "SELECT nextval( 'sw_commit_version' )",
-                                                  "LOCK TABLE sw_schema_migration IN EXCLUSIVE MODE",
-                                                  "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" }; // 트랜잭션 스냅샷 하나 — 원장 감사가 쪽마다 다른 시점을 읽지 않는다
-
-            static void ignoreNotice( void* pArgument, const utf8* pMessage )
-            {
-                (void)pArgument;
-                (void)pMessage;
-            }
-
-            static SQLResult toSQLResult( const PGresult* pResult, const PGconn* pConnection )
-            {
-                const ExecStatusType status           = PQresultStatus( pResult );
-                const bool           bStatusSucceeded = status == PGRES_COMMAND_OK || status == PGRES_TUPLES_OK || status == PGRES_EMPTY_QUERY;
-                if ( bStatusSucceeded )
-                    return SQLResult::Ok;
-                if ( PQstatus( pConnection ) == CONNECTION_BAD )
-                    return SQLResult::ConnectionLost;
-                const utf8* pState = PQresultErrorField( pResult, PG_DIAG_SQLSTATE );
-                return PostgresCodec::classifySQLState( pState != nullptr ? string_view( pState ) : string_view{} );
-            }
-
-            /** @brief 결과 하나를 꺼내 반환하고 지웁니다. */
-            class ScopedResult
-            {
-            public:
-                explicit ScopedResult( PGresult* pResult )
-                    : _pResult{ pResult }
-                {
-                }
-
-                ~ScopedResult() { PQclear( _pResult ); }
-
-                ScopedResult( const ScopedResult& )            = delete;
-                ScopedResult& operator=( const ScopedResult& ) = delete;
-
-                PGresult* get() const { return _pResult; }
-
-            private:
-                PGresult* _pResult;
-            };
-
-            /** @brief 연결 하나입니다. 연 워커 스레드 하나만 씁니다. */
-            class PostgresConnection final : public ISQLConnection
-            {
-            public:
-                explicit PostgresConnection( PGconn* pConnection )
-                    : _mapStatementName{}
-                    , _state{}
-                    , _pConnection{ pConnection }
-                    , _statementIDs{}
-                {
-                }
-
-                ~PostgresConnection() override { PQfinish( _pConnection ); }
-
-                SQLResult execute( string_view sql, const SQLValue* pParam, int32 paramCount, SQLRowSet* pOutRowSet ) override
-                {
-                    _state.beginCall();
-                    if ( pOutRowSet != nullptr )
-                        pOutRowSet->clear();
-                    SQLResult                prepareResult = SQLResult::Ok;
-                    const PreparedStatement* pStatement    = getOrPrepare( sql, prepareResult );
-                    if ( pStatement == nullptr )
-                        return prepareResult;
-                    PostgresParameters   parameters;
-                    const expected<void> encoded = PostgresCodec::encodeParameters( pParam, paramCount, pStatement->_paramCount, parameters );
-                    if ( encoded.has_value() == false )
-                    {
-                        StringBuilder<constant::buffer::kMax512> lastError;
-                        lastError.appendFormat( "%#", encoded.error() );
-                        _state.setError( lastError.view() );
-                        return SQLResult::Error;
-                    }
-                    ScopedResult    result{ PQexecPrepared( _pConnection, pStatement->_name.c_str(), pStatement->_paramCount, parameters._listValue.data(), parameters._listLength.data(),
-                                                            parameters._listFormat.data(), 1 ) };
-                    const SQLResult sqlResult = toSQLResult( result.get(), _pConnection );
-                    if ( sqlResult != SQLResult::Ok )
-                        return finish( sqlResult, result.get() );
-                    if ( pOutRowSet != nullptr )
-                    {
-                        const expected<void> read = readRows( result.get(), *pOutRowSet );
-                        if ( read.has_value() == false )
-                        {
-                            StringBuilder<constant::buffer::kMax512> lastError;
-                            lastError.appendFormat( "%#", read.error() );
-                            _state.setError( lastError.view() );
-                            pOutRowSet->clear();
-                            return SQLResult::Error;
-                        }
-                        // PQcmdTuples 는 행 수가 없는 명령이면 빈 글을 준다 — 그때만 0 이고, 숫자가 아닌 글은 드라이버 오류다.
-                        const utf8* pAffected    = PQcmdTuples( result.get() );
-                        const bool  bHasRowCount = pAffected != nullptr && pAffected[0] != '\0';
-                        if ( bHasRowCount && StringUtil::parseInt64( pAffected, pOutRowSet->_affectedRowCount ) == false )
-                        {
-                            _state.setError( "PQcmdTuples returned a non-numeric row count" );
-                            return SQLResult::Error;
-                        }
-                    }
-                    return SQLResult::Ok;
-                }
-
-                SQLResult executeScript( string_view sql ) override
-                {
-                    _state.beginCall();
-                    if ( sql.empty() )
-                        return SQLResult::Ok;
-                    const string text( sql );
-                    ScopedResult result{ PQexec( _pConnection, text.c_str() ) };
-                    return finish( toSQLResult( result.get(), _pConnection ), result.get() );
-                }
-
-                const SQLDialect& getDialect() const override { return PostgresDriverInternal::kDialect; }
-                const utf8*       getLastErrorText() const override { return _state.getLastErrorText(); }
-                bool              isAlive() const override { return _state.isAlive() && PQstatus( _pConnection ) == CONNECTION_OK; }
-
-            private:
-                struct PreparedStatement
-                {
-                    string _name{};
-                    int32  _paramCount{ 0 };
-                };
-
-                /** @brief 준비된 문장을 찾거나 만듭니다. 못 만들면 nullptr 과 까닭(@p outFailure)입니다 - 예전에는 까닭을 버려 끊김 · 직렬화 실패가 호출한 쪽에는 Error 로 보였다. */
-                const PreparedStatement* getOrPrepare( string_view sql, SQLResult& outFailure )
-                {
-                    const string key( sql );
-                    const auto   statementIt = _mapStatementName.find( key );
-                    if ( statementIt != _mapStatementName.end() )
-                        return &statementIt->second;
-                    PreparedStatement                       statement;
-                    const string                            converted = PostgresCodec::convertPlaceholders( sql, statement._paramCount );
-                    StringBuilder<constant::buffer::kMax32> name;
-                    name.appendFormat( "sw_s%#", _statementIDs.allocate() ); // 연결 안에서만 쓰는 이름이라 1 부터 시작해도 된다
-                    statement._name = string( name.view() );
-                    ScopedResult    result{ PQprepare( _pConnection, statement._name.c_str(), converted.c_str(), statement._paramCount, nullptr ) };
-                    const SQLResult sqlResult = toSQLResult( result.get(), _pConnection );
-                    if ( sqlResult != SQLResult::Ok )
-                    {
-                        outFailure = finish( sqlResult, result.get() );
-                        return nullptr;
-                    }
-                    return &_mapStatementName.emplace( key, statement ).first->second;
-                }
-
-                /** @brief 결과 행을 읽습니다. 담을 수 없는 칸(모르는 타입 · 틀린 정수 길이)이 있으면 false 와 까닭입니다 - 예전에는 모르는 타입의 이진 표현을 바이트로 그대로 건넸다. */
-                [[nodiscard]] static expected<void> readRows( const PGresult* pResult, SQLRowSet& outRowSet )
-                {
-                    const int32 rowCount    = PQntuples( pResult );
-                    const int32 columnCount = PQnfields( pResult );
-                    outRowSet._listRow.reserve( static_cast<size_t>( rowCount ) );
-                    for ( int32 rowIndex = 0; rowIndex < rowCount; ++rowIndex )
-                    {
-                        vector<SQLValue>& listValue = outRowSet._listRow.emplace_back();
-                        listValue.reserve( static_cast<size_t>( columnCount ) );
-                        for ( int32 columnIndex = 0; columnIndex < columnCount; ++columnIndex )
-                        {
-                            SQLValue& value = listValue.emplace_back();
-                            if ( PQgetisnull( pResult, rowIndex, columnIndex ) != 0 )
-                                continue;
-                            const uint8*   pData   = reinterpret_cast<const uint8*>( PQgetvalue( pResult, rowIndex, columnIndex ) );
-                            const int32    size    = PQgetlength( pResult, rowIndex, columnIndex );
-                            expected<void> decoded = PostgresCodec::decodeColumn( static_cast<uint32>( PQftype( pResult, columnIndex ) ), pData, size, value );
-                            if ( decoded.has_value() == false )
-                                return decoded;
-                        }
-                    }
-                    return {};
-                }
-
-                /** @brief 결과를 돌려줍니다. 실패의 오류 글은 결과의 글이고, 결과가 없거나 글이 비면 연결의 글이다. */
-                SQLResult finish( SQLResult result, const PGresult* pResult )
-                {
-                    const utf8* pMessage = pResult != nullptr ? PQresultErrorMessage( pResult ) : nullptr;
-                    return _state.finish( result, ( pMessage != nullptr && pMessage[0] != '\0' ) ? pMessage : PQerrorMessage( _pConnection ) );
-                }
-
-            private:
-                unordered_map<string, PreparedStatement> _mapStatementName;
-                SQLConnectionState                       _state;
-                PGconn*                                  _pConnection;
-                IDAllocator<uint32>                      _statementIDs; ///< 준비된 문장 이름(sw_s1, sw_s2, …)의 번호
-            };
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class PostgresDriver
      * @brief PostgreSQL 드라이버입니다. 상태가 없어 하나를 모든 워커가 같이 씁니다.
      */
     class PostgresDriver final : public ISQLDriver
     {
+    private:
+        /** @brief 접속 문자열을 libpq 로 풀어 `host` · `hostaddr` · `sslmode` 를 `PostgresCodec::validateTransportSecurity` 에 넘깁니다. 풀 수 없으면 그 까닭입니다. */
+        [[nodiscard]] static expected<void> validateTransportSecurity( const string& connection )
+        {
+            utf8*             pError   = nullptr;
+            PQconninfoOption* pEntries = PQconninfoParse( connection.c_str(), &pError );
+            if ( pEntries == nullptr )
+            {
+                const Error error{ ErrorKind::InvalidArgument, "postgres connection string could not be parsed", pError != nullptr ? pError : "out of memory" };
+                if ( pError != nullptr )
+                    PQfreemem( pError );
+                return unexpected( error );
+            }
+            string_view host;
+            string_view hostAddress;
+            string_view sslMode;
+            for ( const PQconninfoOption* pOption = pEntries; pOption->keyword != nullptr; ++pOption )
+            {
+                const string_view value = pOption->val != nullptr ? string_view( pOption->val ) : string_view{}; // 적지 않은 칸은 NULL 이다(기본값을 넣지 않는다)
+                if ( string_view( pOption->keyword ) == "host" )
+                    host = value;
+                else if ( string_view( pOption->keyword ) == "hostaddr" )
+                    hostAddress = value;
+                else if ( string_view( pOption->keyword ) == "sslmode" )
+                    sslMode = value;
+            }
+            expected<void> result = PostgresCodec::validateTransportSecurity( host, hostAddress, sslMode );
+            PQconninfoFree( pEntries ); // 위 보기들이 가리키던 글을 놓는다 — 결과의 오류 글은 복사본이다
+            return result;
+        }
+
+        static constexpr SQLDialect kDialect{ "postgres",
+                                              "BYTEA",
+                                              "TEXT COLLATE \"C\"",
+                                              "BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY",
+                                              "BEGIN ISOLATION LEVEL SERIALIZABLE",
+                                              "SELECT nextval( 'sw_commit_version' )",
+                                              "LOCK TABLE sw_schema_migration IN EXCLUSIVE MODE",
+                                              "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" }; // 트랜잭션 스냅샷 하나 — 원장 감사가 쪽마다 다른 시점을 읽지 않는다
+
+        static void ignoreNotice( void* pArgument, const utf8* pMessage )
+        {
+            (void)pArgument;
+            (void)pMessage;
+        }
+
+        static SQLResult toSQLResult( const PGresult* pResult, const PGconn* pConnection )
+        {
+            const ExecStatusType status           = PQresultStatus( pResult );
+            const bool           bStatusSucceeded = status == PGRES_COMMAND_OK || status == PGRES_TUPLES_OK || status == PGRES_EMPTY_QUERY;
+            if ( bStatusSucceeded )
+                return SQLResult::Ok;
+            if ( PQstatus( pConnection ) == CONNECTION_BAD )
+                return SQLResult::ConnectionLost;
+            const utf8* pState = PQresultErrorField( pResult, PG_DIAG_SQLSTATE );
+            return PostgresCodec::classifySQLState( pState != nullptr ? string_view( pState ) : string_view{} );
+        }
+
+        /** @brief 결과 하나를 꺼내 반환하고 지웁니다. */
+        class ScopedResult
+        {
+        public:
+            explicit ScopedResult( PGresult* pResult )
+                : _pResult{ pResult }
+            {
+            }
+
+            ~ScopedResult() { PQclear( _pResult ); }
+
+            ScopedResult( const ScopedResult& )            = delete;
+            ScopedResult& operator=( const ScopedResult& ) = delete;
+
+            PGresult* get() const { return _pResult; }
+
+        private:
+            PGresult* _pResult;
+        };
+
+        /** @brief 연결 하나입니다. 연 워커 스레드 하나만 씁니다. */
+        class PostgresConnection final : public ISQLConnection
+        {
+        public:
+            explicit PostgresConnection( PGconn* pConnection )
+                : _mapStatementName{}
+                , _state{}
+                , _pConnection{ pConnection }
+                , _statementIDs{}
+            {
+            }
+
+            ~PostgresConnection() override { PQfinish( _pConnection ); }
+
+            SQLResult execute( string_view sql, const SQLValue* pParam, int32 paramCount, SQLRowSet* pOutRowSet ) override
+            {
+                _state.beginCall();
+                if ( pOutRowSet != nullptr )
+                    pOutRowSet->clear();
+                SQLResult                prepareResult = SQLResult::Ok;
+                const PreparedStatement* pStatement    = getOrPrepare( sql, prepareResult );
+                if ( pStatement == nullptr )
+                    return prepareResult;
+                PostgresParameters   parameters;
+                const expected<void> encoded = PostgresCodec::encodeParameters( pParam, paramCount, pStatement->_paramCount, parameters );
+                if ( encoded.has_value() == false )
+                {
+                    StringBuilder<constant::buffer::kMax512> lastError;
+                    lastError.appendFormat( "%#", encoded.error() );
+                    _state.setError( lastError.view() );
+                    return SQLResult::Error;
+                }
+                ScopedResult    result{ PQexecPrepared( _pConnection, pStatement->_name.c_str(), pStatement->_paramCount, parameters._listValue.data(), parameters._listLength.data(),
+                                                        parameters._listFormat.data(), 1 ) };
+                const SQLResult sqlResult = toSQLResult( result.get(), _pConnection );
+                if ( sqlResult != SQLResult::Ok )
+                    return finish( sqlResult, result.get() );
+                if ( pOutRowSet != nullptr )
+                {
+                    const expected<void> read = readRows( result.get(), *pOutRowSet );
+                    if ( read.has_value() == false )
+                    {
+                        StringBuilder<constant::buffer::kMax512> lastError;
+                        lastError.appendFormat( "%#", read.error() );
+                        _state.setError( lastError.view() );
+                        pOutRowSet->clear();
+                        return SQLResult::Error;
+                    }
+                    // PQcmdTuples 는 행 수가 없는 명령이면 빈 글을 준다 — 그때만 0 이고, 숫자가 아닌 글은 드라이버 오류다.
+                    const utf8* pAffected    = PQcmdTuples( result.get() );
+                    const bool  bHasRowCount = pAffected != nullptr && pAffected[0] != '\0';
+                    if ( bHasRowCount && StringUtil::parseInt64( pAffected, pOutRowSet->_affectedRowCount ) == false )
+                    {
+                        _state.setError( "PQcmdTuples returned a non-numeric row count" );
+                        return SQLResult::Error;
+                    }
+                }
+                return SQLResult::Ok;
+            }
+
+            SQLResult executeScript( string_view sql ) override
+            {
+                _state.beginCall();
+                if ( sql.empty() )
+                    return SQLResult::Ok;
+                const string text( sql );
+                ScopedResult result{ PQexec( _pConnection, text.c_str() ) };
+                return finish( toSQLResult( result.get(), _pConnection ), result.get() );
+            }
+
+            const SQLDialect& getDialect() const override { return kDialect; }
+            const utf8*       getLastErrorText() const override { return _state.getLastErrorText(); }
+            bool              isAlive() const override { return _state.isAlive() && PQstatus( _pConnection ) == CONNECTION_OK; }
+
+        private:
+            struct PreparedStatement
+            {
+                string _name{};
+                int32  _paramCount{ 0 };
+            };
+
+            /** @brief 준비된 문장을 찾거나 만듭니다. 못 만들면 nullptr 과 까닭(@p outFailure)입니다 - 예전에는 까닭을 버려 끊김 · 직렬화 실패가 호출한 쪽에는 Error 로 보였다. */
+            const PreparedStatement* getOrPrepare( string_view sql, SQLResult& outFailure )
+            {
+                const string key( sql );
+                const auto   statementIt = _mapStatementName.find( key );
+                if ( statementIt != _mapStatementName.end() )
+                    return &statementIt->second;
+                PreparedStatement                       statement;
+                const string                            converted = PostgresCodec::convertPlaceholders( sql, statement._paramCount );
+                StringBuilder<constant::buffer::kMax32> name;
+                name.appendFormat( "sw_s%#", _statementIDs.allocate() ); // 연결 안에서만 쓰는 이름이라 1 부터 시작해도 된다
+                statement._name = string( name.view() );
+                ScopedResult    result{ PQprepare( _pConnection, statement._name.c_str(), converted.c_str(), statement._paramCount, nullptr ) };
+                const SQLResult sqlResult = toSQLResult( result.get(), _pConnection );
+                if ( sqlResult != SQLResult::Ok )
+                {
+                    outFailure = finish( sqlResult, result.get() );
+                    return nullptr;
+                }
+                return &_mapStatementName.emplace( key, statement ).first->second;
+            }
+
+            /** @brief 결과 행을 읽습니다. 담을 수 없는 칸(모르는 타입 · 틀린 정수 길이)이 있으면 false 와 까닭입니다 - 예전에는 모르는 타입의 이진 표현을 바이트로 그대로 건넸다. */
+            [[nodiscard]] static expected<void> readRows( const PGresult* pResult, SQLRowSet& outRowSet )
+            {
+                const int32 rowCount    = PQntuples( pResult );
+                const int32 columnCount = PQnfields( pResult );
+                outRowSet._listRow.reserve( static_cast<size_t>( rowCount ) );
+                for ( int32 rowIndex = 0; rowIndex < rowCount; ++rowIndex )
+                {
+                    vector<SQLValue>& listValue = outRowSet._listRow.emplace_back();
+                    listValue.reserve( static_cast<size_t>( columnCount ) );
+                    for ( int32 columnIndex = 0; columnIndex < columnCount; ++columnIndex )
+                    {
+                        SQLValue& value = listValue.emplace_back();
+                        if ( PQgetisnull( pResult, rowIndex, columnIndex ) != 0 )
+                            continue;
+                        const uint8*   pData   = reinterpret_cast<const uint8*>( PQgetvalue( pResult, rowIndex, columnIndex ) );
+                        const int32    size    = PQgetlength( pResult, rowIndex, columnIndex );
+                        expected<void> decoded = PostgresCodec::decodeColumn( static_cast<uint32>( PQftype( pResult, columnIndex ) ), pData, size, value );
+                        if ( decoded.has_value() == false )
+                            return decoded;
+                    }
+                }
+                return {};
+            }
+
+            /** @brief 결과를 돌려줍니다. 실패의 오류 글은 결과의 글이고, 결과가 없거나 글이 비면 연결의 글이다. */
+            SQLResult finish( SQLResult result, const PGresult* pResult )
+            {
+                const utf8* pMessage = pResult != nullptr ? PQresultErrorMessage( pResult ) : nullptr;
+                return _state.finish( result, ( pMessage != nullptr && pMessage[0] != '\0' ) ? pMessage : PQerrorMessage( _pConnection ) );
+            }
+
+        private:
+            unordered_map<string, PreparedStatement> _mapStatementName;
+            SQLConnectionState                       _state;
+            PGconn*                                  _pConnection;
+            IDAllocator<uint32>                      _statementIDs; ///< 준비된 문장 이름(sw_s1, sw_s2, …)의 번호
+        };
+
     public:
         static PostgresDriver& getInstance();
 
@@ -288,7 +280,7 @@ namespace sw
         // connect_timeout 은 기본값이고 뒤에 펼치는 접속 문자열이 덮는다 - libpq 기본은 무한 대기라 망이 막히면 워커와 shutdown 의 join 이 멈춘다.
         // statement_timeout 은 여기서 정하지 않는다 - 시작 옵션은 PgBouncer 가 거절할 수 있어, 운영 DB 의 `ALTER ROLE ... SET statement_timeout` 이 정할 자리다.
         const string   connectionText( connection );
-        expected<void> transport = PostgresDriverInternal::validateTransportSecurity( connectionText );
+        expected<void> transport = validateTransportSecurity( connectionText );
         if ( transport.has_value() == false )
             return unexpected( transport.error() );
         string      secretText( secret );
@@ -304,7 +296,7 @@ namespace sw
             PQfinish( pConnection );
             return unexpected( error );
         }
-        PQsetNoticeProcessor( pConnection, &PostgresDriverInternal::ignoreNotice, nullptr );
+        PQsetNoticeProcessor( pConnection, &ignoreNotice, nullptr );
         PGresult*  pResult = PQexec( pConnection, "SET TIME ZONE 'UTC'" );
         const bool bOk     = PQresultStatus( pResult ) == PGRES_COMMAND_OK;
         PQclear( pResult );
@@ -314,7 +306,7 @@ namespace sw
             PQfinish( pConnection );
             return unexpected( error );
         }
-        return unique_ptr<ISQLConnection>( make_unique<PostgresDriverInternal::PostgresConnection>( pConnection ) );
+        return unique_ptr<ISQLConnection>( make_unique<PostgresConnection>( pConnection ) );
     }
 } // namespace sw
 

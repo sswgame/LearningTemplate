@@ -27,15 +27,6 @@ namespace sw
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct MultiplayerInProcessTabInternal
-        {
-            /** @brief 월드 뷰포트 한 칸의 최소 높이(픽셀)입니다. */
-            static constexpr float32 kMinViewHeight = 160.0f;
-        };
-    } // namespace
-
     /**
      * @class MultiplayerInProcessTab
      * @brief Multiplayer 창의 In process 탭 — 한 프로세스 재생(`NetSimEditorSubsystem`)을 시작 · 멈추고 월드마다 뷰포트를 나란히 그립니다(ServerDebug S8).
@@ -44,6 +35,10 @@ namespace sw::editor
      */
     class MultiplayerInProcessTab final : public IMultiplayerTab
     {
+    private:
+        /** @brief 월드 뷰포트 한 칸의 최소 높이(픽셀)입니다. */
+        static constexpr float32 kMinViewHeight = 160.0f;
+
     public:
         void drawTab( const MultiplayerTabContext& context ) override
         {
@@ -108,7 +103,7 @@ namespace sw::editor
         {
             const ImVec2 available = ImGui::GetContentRegionAvail();
             const float2 viewSize  = NetSimWorldLayout::computeViewSize( float2{ available.x, available.y }, static_cast<int32>( _viewState._listWorldIndex.size() ), ImGui::GetStyle().ItemSpacing.x,
-                                                                         ImGui::GetTextLineHeightWithSpacing(), MultiplayerInProcessTabInternal::kMinViewHeight );
+                                                                         ImGui::GetTextLineHeightWithSpacing(), kMinViewHeight );
             for ( size_t index = 0; index < _viewState._listWorldIndex.size(); ++index )
             {
                 const int32 worldIndex = _viewState._listWorldIndex[index];

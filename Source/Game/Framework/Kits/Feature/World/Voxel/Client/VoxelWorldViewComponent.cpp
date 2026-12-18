@@ -42,6 +42,16 @@ namespace sw
              Tooltip = "Client side of a voxel world: spawns and rebuilds the chunk meshes around the body of the Voxel Game Mode on the same object" )
     class VoxelWorldViewComponent : public GameModeViewComponent
     {
+    private:
+        /** @brief 청크가 그릴 범위의 가운데에서 떨어진 체비쇼프 거리입니다. */
+        static int32 computeDistance( const VoxelGameModeComponent& director, int32 chunkX, int32 chunkZ )
+        {
+            return MathUtil::max( MathUtil::abs( chunkX - director.getCenterChunkX() ), MathUtil::abs( chunkZ - director.getCenterChunkZ() ) );
+        }
+
+        /** @brief 월드 안 청크의 뷰 슬롯 번호(z × 청크 수 X + x)입니다. */
+        static size_t computeChunkIndex( const VoxelWorld& world, int32 chunkX, int32 chunkZ ) { return MathUtil::multiplySize( chunkZ, world.getChunkCountX() ) + static_cast<size_t>( chunkX ); }
+
     public:
         REFLECT_BODY();
 
@@ -78,22 +88,6 @@ namespace sw
         [[maybe_unused]] uint8 _reserved       : 7;
     };
 
-    namespace
-    {
-
-        struct VoxelWorldViewComponentInternal
-        {
-            /** @brief 청크가 그릴 범위의 가운데에서 떨어진 체비쇼프 거리입니다. */
-            static int32 computeDistance( const VoxelGameModeComponent& director, int32 chunkX, int32 chunkZ )
-            {
-                return MathUtil::max( MathUtil::abs( chunkX - director.getCenterChunkX() ), MathUtil::abs( chunkZ - director.getCenterChunkZ() ) );
-            }
-
-            /** @brief 월드 안 청크의 뷰 슬롯 번호(z × 청크 수 X + x)입니다. */
-            static size_t computeChunkIndex( const VoxelWorld& world, int32 chunkX, int32 chunkZ ) { return MathUtil::multiplySize( chunkZ, world.getChunkCountX() ) + static_cast<size_t>( chunkX ); }
-        };
-    } // namespace
-
     VoxelWorldViewComponent::VoxelWorldViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&VoxelWorldViewComponent::updateViews>() )
         , _chunkViews{}
@@ -126,7 +120,7 @@ namespace sw
             for ( int32 chunkX = centerX - radius; chunkX <= centerX + radius; ++chunkX )
             {
                 if ( world.isChunkResident( chunkX, chunkZ ) )
-                    _chunkViews.show( VoxelWorldViewComponentInternal::computeChunkIndex( world, chunkX, chunkZ ), chunkCountX );
+                    _chunkViews.show( computeChunkIndex( world, chunkX, chunkZ ), chunkCountX );
             }
         }
         _chunkViews.endCollect();
@@ -153,11 +147,11 @@ namespace sw
             {
                 for ( int32 chunkX = centerX - ring; chunkX <= centerX + ring; ++chunkX )
                 {
-                    const bool              bOnRing = VoxelWorldViewComponentInternal::computeDistance( director, chunkX, chunkZ ) == ring;
+                    const bool              bOnRing = computeDistance( director, chunkX, chunkZ ) == ring;
                     const VoxelChunk* const pChunk  = bOnRing ? world.findChunk( chunkX, chunkZ ) : nullptr;
                     if ( pChunk == nullptr )
                         continue;
-                    VoxelChunkComponent* const pViewChunk = findChunk( manager, listSlot[VoxelWorldViewComponentInternal::computeChunkIndex( world, chunkX, chunkZ )]._object ); // 올라온 청크는 위에서 보였다
+                    VoxelChunkComponent* const pViewChunk = findChunk( manager, listSlot[computeChunkIndex( world, chunkX, chunkZ )]._object ); // 올라온 청크는 위에서 보였다
                     if ( pViewChunk == nullptr )
                         continue;
                     const optional<uint32>& requested   = pViewChunk->findRequestedRevision();

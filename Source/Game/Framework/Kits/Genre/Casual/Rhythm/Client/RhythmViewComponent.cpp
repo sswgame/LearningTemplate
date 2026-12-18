@@ -39,6 +39,13 @@ namespace sw
     REFLECT( Category = "Rhythm", DisplayName = "Rhythm View", Tooltip = "Client side of a rhythm song: plays the music and hands its segment clock over, presses lanes from input, shows the notes and fills the HUD" )
     class RhythmViewComponent : public GameModeViewComponent
     {
+    private:
+        static constexpr float32 kLaneThickness = 0.05f; ///< 레인 바닥의 두께(m)
+        static constexpr float32 kNoteHeight    = 0.15f; ///< 노트의 두께(m)
+        static constexpr float32 kNoteLength    = 0.35f; ///< 보통 노트의 길이(m)
+        static constexpr float32 kNoteGap       = 0.9f;  ///< 노트 폭이 레인 폭에서 차지하는 비율
+        static constexpr float32 kLineLength    = 0.15f; ///< 판정선의 길이(m)
+
     public:
         REFLECT_BODY();
 
@@ -109,18 +116,6 @@ namespace sw
         uint8                  _bMusicPaused : 1; ///< 게임이 멈춰 음악을 멈춰 두었다
         [[maybe_unused]] uint8 _reserved     : 7;
     };
-
-    namespace
-    {
-        struct RhythmViewComponentInternal
-        {
-            static constexpr float32 kLaneThickness = 0.05f; ///< 레인 바닥의 두께(m)
-            static constexpr float32 kNoteHeight    = 0.15f; ///< 노트의 두께(m)
-            static constexpr float32 kNoteLength    = 0.35f; ///< 보통 노트의 길이(m)
-            static constexpr float32 kNoteGap       = 0.9f;  ///< 노트 폭이 레인 폭에서 차지하는 비율
-            static constexpr float32 kLineLength    = 0.15f; ///< 판정선의 길이(m)
-        };
-    } // namespace
 
     RhythmViewComponent::RhythmViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&RhythmViewComponent::updateView, &RhythmViewComponent::submitInput>() )
@@ -224,7 +219,6 @@ namespace sw
 
     void RhythmViewComponent::showNotes( GameObjectManager& manager, const RhythmGameModeComponent& director )
     {
-        using Internal                     = RhythmViewComponentInternal;
         const RhythmChart* const pChart    = director.findChart(); // 열린 판은 채보가 있다
         const int32              laneCount = pChart->getLaneCount();
         const float32            firstX    = -0.5f * _laneWidth * static_cast<float32>( laneCount - 1 );
@@ -234,14 +228,14 @@ namespace sw
             const bool    bHeld = static_cast<size_t>( lane ) < _listLaneHeld.size() && _listLaneHeld[static_cast<size_t>( lane )] == SW_TRUE;
             const float32 x     = firstX + _laneWidth * static_cast<float32>( lane );
             (void)_laneViews.show( manager, _notePrefab, AbsolutePosition{
-                                                             float3{ x, -Internal::kLaneThickness, _viewLength * 0.5f }
+                                                             float3{ x, -kLaneThickness, _viewLength * 0.5f }
             },
-                                   float3{ _laneWidth * Internal::kNoteGap, Internal::kLaneThickness, _viewLength }, 0.0f, bHeld ? _heldColor : _laneColor );
+                                   float3{ _laneWidth * kNoteGap, kLaneThickness, _viewLength }, 0.0f, bHeld ? _heldColor : _laneColor );
         }
         (void)_laneViews.show( manager, _notePrefab, AbsolutePosition{
                                                          float3{ 0.0f, 0.0f, 0.0f }
         },
-                               float3{ _laneWidth * static_cast<float32>( laneCount ), Internal::kLaneThickness, Internal::kLineLength }, 0.0f, _heldColor );
+                               float3{ _laneWidth * static_cast<float32>( laneCount ), kLaneThickness, kLineLength }, 0.0f, _heldColor );
         _laneViews.end( manager );
 
         // 노트는 시각 순이라 화면 위로 벗어난 첫 노트에서 멈춘다. 지나간 노트는 판정선 아래로 잠깐 보이고 사라진다.
@@ -252,15 +246,15 @@ namespace sw
             const float32 startZ = ( note._time - now ) * _hiSpeed;
             if ( startZ > _viewLength )
                 break;
-            const float32 endZ = note._bLong == SW_TRUE ? MathUtil::min( ( note._endTime - now ) * _hiSpeed, _viewLength ) : startZ + Internal::kNoteLength;
+            const float32 endZ = note._bLong == SW_TRUE ? MathUtil::min( ( note._endTime - now ) * _hiSpeed, _viewLength ) : startZ + kNoteLength;
             if ( endZ < 0.0f )
                 continue;
             const float32 fromZ = MathUtil::max( startZ, 0.0f );
             const float32 x     = firstX + _laneWidth * static_cast<float32>( note._lane );
             (void)_noteViews.show( manager, _notePrefab, AbsolutePosition{
-                                                             float3{ x, Internal::kNoteHeight * 0.5f, ( fromZ + endZ ) * 0.5f }
+                                                             float3{ x, kNoteHeight * 0.5f, ( fromZ + endZ ) * 0.5f }
             },
-                                   float3{ _laneWidth * Internal::kNoteGap, Internal::kNoteHeight, MathUtil::max( endZ - fromZ, Internal::kLineLength ) }, 0.0f, _noteColor );
+                                   float3{ _laneWidth * kNoteGap, kNoteHeight, MathUtil::max( endZ - fromZ, kLineLength ) }, 0.0f, _noteColor );
         }
         _noteViews.end( manager );
     }

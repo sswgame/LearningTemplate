@@ -34,6 +34,20 @@ namespace sw
              Tooltip = "Client side of an asymmetric horror match: sends commands to the Asymmetric Horror Game Mode on the same object, draws the game and fills the HUD" )
     class AsymmetricHorrorAvatarComponent : public GameModeViewComponent
     {
+    private:
+        // 표식의 크기(m)입니다.
+        static constexpr float3 kGeneratorSize = float3( 1.2f, 1.0f, 0.8f );
+        static constexpr float3 kGateSize      = float3( 2.4f, 2.4f, 0.3f );
+        static constexpr float3 kHookSize      = float3( 0.2f, 2.2f, 0.2f );
+        static constexpr float3 kPalletSize    = float3( 0.3f, 1.6f, 0.8f );
+        static constexpr float3 kDroppedSize   = float3( 1.6f, 0.2f, 0.8f );
+        static constexpr float3 kWindowSize    = float3( 1.6f, 0.9f, 0.2f );
+        static constexpr float3 kLockerSize    = float3( 0.8f, 1.9f, 0.6f );
+        static constexpr float3 kHatchSize     = float3( 1.0f, 0.1f, 1.0f );
+        static constexpr float3 kBodySize      = float3( 0.6f, 1.7f, 0.6f );
+        static constexpr float3 kDownSize      = float3( 0.6f, 0.4f, 1.4f );
+        static constexpr float3 kKillerSize    = float3( 0.8f, 2.1f, 0.8f );
+
     public:
         REFLECT_BODY();
 
@@ -95,25 +109,6 @@ namespace sw
         unique_ptr<AsymmetricHorrorHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
 
-    namespace
-    {
-        /** @brief 표식의 크기(m)입니다. */
-        struct AsymmetricHorrorAvatarComponentInternal
-        {
-            static constexpr float3 kGeneratorSize = float3( 1.2f, 1.0f, 0.8f );
-            static constexpr float3 kGateSize      = float3( 2.4f, 2.4f, 0.3f );
-            static constexpr float3 kHookSize      = float3( 0.2f, 2.2f, 0.2f );
-            static constexpr float3 kPalletSize    = float3( 0.3f, 1.6f, 0.8f );
-            static constexpr float3 kDroppedSize   = float3( 1.6f, 0.2f, 0.8f );
-            static constexpr float3 kWindowSize    = float3( 1.6f, 0.9f, 0.2f );
-            static constexpr float3 kLockerSize    = float3( 0.8f, 1.9f, 0.6f );
-            static constexpr float3 kHatchSize     = float3( 1.0f, 0.1f, 1.0f );
-            static constexpr float3 kBodySize      = float3( 0.6f, 1.7f, 0.6f );
-            static constexpr float3 kDownSize      = float3( 0.6f, 0.4f, 1.4f );
-            static constexpr float3 kKillerSize    = float3( 0.8f, 2.1f, 0.8f );
-        };
-    } // namespace
-
     AsymmetricHorrorAvatarComponent::AsymmetricHorrorAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&AsymmetricHorrorAvatarComponent::updateAvatar, &AsymmetricHorrorAvatarComponent::submitInput>( GameModeInputUser::EachLocal ) )
         , _markers{}
@@ -158,45 +153,44 @@ namespace sw
 
     void AsymmetricHorrorAvatarComponent::drawGame( GameObjectManager& manager, const AsymmetricHorrorGameModeComponent& director )
     {
-        using Internal                     = AsymmetricHorrorAvatarComponentInternal;
         using Director                     = AsymmetricHorrorGameModeComponent;
         const AsymmetricHorrorMatch& match = director.getMatch();
         const AsymmetricHorrorStage& stage = director.getStage();
         for ( int32 index = 0; index < match.getGeneratorCount(); ++index )
         {
             const AsymmetricHorrorGenerator& generator = *match.findGenerator( index );
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( generator._position ), Internal::kGeneratorSize,
+            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( generator._position ), kGeneratorSize,
                                    generator._progress.isCompleted() ? _doneGeneratorColor : _idleGeneratorColor );
         }
         for ( int32 index = 0; index < match.getGateCount(); ++index )
         {
             const AsymmetricHorrorGate& gate   = *match.findGate( index );
             const SRGBColor&            closed = match.isEveryGatePowered() ? _poweredGateColor : _closedGateColor;
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( gate._position ), Internal::kGateSize, gate._progress.isCompleted() ? _openGateColor : closed );
+            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( gate._position ), kGateSize, gate._progress.isCompleted() ? _openGateColor : closed );
         }
         for ( const float3& hook : stage._listHook )
         {
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( hook ), Internal::kHookSize, _hookColor );
+            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( hook ), kHookSize, _hookColor );
         }
         for ( size_t index = 0; index < stage._listPallet.size(); ++index )
         {
             const PalletState state = match.getPalletState( static_cast<int32>( index ) );
             if ( state != PalletState::Broken )
             {
-                _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( stage._listPallet[index] ), state == PalletState::Upright ? Internal::kPalletSize : Internal::kDroppedSize,
+                _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( stage._listPallet[index] ), state == PalletState::Upright ? kPalletSize : kDroppedSize,
                                        _propColor );
             }
         }
         for ( const float3& window : stage._listWindow )
         {
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( window ), Internal::kWindowSize, _propColor );
+            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( window ), kWindowSize, _propColor );
         }
         for ( const float3& locker : stage._listLocker )
         {
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( locker ), Internal::kLockerSize, _propColor );
+            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( locker ), kLockerSize, _propColor );
         }
         if ( match.isHatchOpen() )
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( stage._hatch ), Internal::kHatchSize, _openHatchColor );
+            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( stage._hatch ), kHatchSize, _openHatchColor );
         for ( int32 index = 0; index < match.getSurvivorCount(); ++index )
         {
             const AsymmetricHorrorSurvivor& survivor = *match.findSurvivor( index );
@@ -204,9 +198,9 @@ namespace sw
                 continue;
             const bool       bUpright = survivor._state == SurvivorState::Healthy || survivor._state == SurvivorState::Injured;
             const SRGBColor& upright  = survivor._state == SurvivorState::Healthy ? _healthyColor : _injuredColor;
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( survivor._position ), bUpright ? Internal::kBodySize : Internal::kDownSize, bUpright ? upright : _downColor );
+            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( survivor._position ), bUpright ? kBodySize : kDownSize, bUpright ? upright : _downColor );
         }
-        _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( match.getKiller()._position ), Internal::kKillerSize,
+        _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( match.getKiller()._position ), kKillerSize,
                                match.getKiller()._abilityRemaining.isActive() ? _abilityColor : _killerColor );
     }
 

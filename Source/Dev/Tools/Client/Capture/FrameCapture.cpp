@@ -24,8 +24,14 @@ namespace sw
 {
     namespace
     {
-        struct FrameCaptureInternal
+        /**
+         * @class FrameCapture
+         * @brief 렌더러 하나의 캡처와 되읽기입니다. Present 캡처 텍스처와 스왑체인 사본을 소유하고, 트랜지언트는 렌더러의 주 시점 풀에서 빌려 읽습니다.
+         * @details 캡처 크기는 주 출력을 따르므로 트랜지언트와 함께 놓인다(`FrameRenderer::releaseTransientResources`).
+         */
+        class FrameCapture final : public IFrameCapture
         {
+        private:
             /** @brief 화면 형식(BGRA8)으로 읽은 바이트를 계약 배치(RGBA8)로 되돌린다 — 읽는 쪽은 한 배치만 안다. */
             static void restoreContractChannelOrder( RHIFormat format, vector<uint8>& inoutBytes )
             {
@@ -39,15 +45,7 @@ namespace sw
                     inoutBytes[offset + 2] = first;
                 }
             }
-        };
 
-        /**
-         * @class FrameCapture
-         * @brief 렌더러 하나의 캡처와 되읽기입니다. Present 캡처 텍스처와 스왑체인 사본을 소유하고, 트랜지언트는 렌더러의 주 시점 풀에서 빌려 읽습니다.
-         * @details 캡처 크기는 주 출력을 따르므로 트랜지언트와 함께 놓인다(`FrameRenderer::releaseTransientResources`).
-         */
-        class FrameCapture final : public IFrameCapture
-        {
         public:
             static unique_ptr<IFrameCapture> create( IRHIDevice* const& pDevice, const TransientAttachmentPool& mainPool, const RenderPipelineAsset& pipeline )
             {
@@ -152,7 +150,7 @@ namespace sw
                 }
                 // HDR 백버퍼(R10G10B10A2 · R16G16B16A16F)는 계약 배치로 되돌릴 수 없다 — 그 형식을 그대로 넘겨 사진 쓰기가 8 비트로 푼다(`RenderTargetImageFile::unpackRGBA8`).
                 const RHIFormat format = _pDevice->getTextureFormat( _backBufferCopy._texture );
-                FrameCaptureInternal::restoreContractChannelOrder( format, outBytes );
+                restoreContractChannelOrder( format, outBytes );
                 outFormat = RHICheckedTextureBlit::isChannelSwizzlePair( format, constant::render::kBackBufferFormat ) ? constant::render::kBackBufferFormat : format;
                 return outLayout._width != 0 && outLayout._height != 0;
             }
@@ -166,7 +164,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "FrameRenderer.ReadbackPresentReadbackTexture2DAndWaitFailed", "readbackPresent: readbackTexture2DAndWait failed." );
                     return false;
                 }
-                FrameCaptureInternal::restoreContractChannelOrder( _format, outBytes );
+                restoreContractChannelOrder( _format, outBytes );
                 return outLayout._width != 0 && outLayout._height != 0;
             }
 

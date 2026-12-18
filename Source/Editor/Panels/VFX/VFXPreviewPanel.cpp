@@ -36,6 +36,12 @@ namespace sw::editor
      */
     class VFXPreviewPanel : public EditorPreviewPanel
     {
+    private:
+        /// @brief 화면에 담을 반지름(미터)입니다 — 효과는 원점에 서고, 표본 효과의 불꽃이 1 m 남짓 솟는다.
+        static constexpr float32 kFrameRadius = 1.5f;
+        /// @brief 방출기 편집 칸의 폭(글자 수)입니다. 창 폭이 이 두 배보다 좁으면 편집 칸이 뷰포트 아래로 내려간다.
+        static constexpr float32 kEditorColumns = 48.0f;
+
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "vfx_preview";
@@ -86,16 +92,6 @@ namespace sw::editor
         uint32              _autoReloadCount; ///< 파일이 바뀌어 다시 읽은 횟수
     };
 
-    namespace
-    {
-        struct VFXPreviewPanelInternal
-        {
-            /// @brief 화면에 담을 반지름(미터)입니다 — 효과는 원점에 서고, 표본 효과의 불꽃이 1 m 남짓 솟는다.
-            static constexpr float32 kFrameRadius = 1.5f;
-            /// @brief 방출기 편집 칸의 폭(글자 수)입니다. 창 폭이 이 두 배보다 좁으면 편집 칸이 뷰포트 아래로 내려간다.
-            static constexpr float32 kEditorColumns = 48.0f;
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
@@ -271,7 +267,7 @@ namespace sw::editor
         }
         // 왼쪽은 미리보기, 오른쪽은 고른 방출기의 편집 칸 — 좁은 창에서는 편집 칸이 뷰포트 아래로 내려간다.
         float2        viewSize    = computeViewportFillSize();
-        const float32 editWidth   = EditorChrome::measureTextExtent( EditorTextExtent::ofText( VFXPreviewPanelInternal::kEditorColumns, 0.0f ) ).x;
+        const float32 editWidth   = EditorChrome::measureTextExtent( EditorTextExtent::ofText( kEditorColumns, 0.0f ) ).x;
         const bool    bSideBySide = viewSize._x > editWidth * 2.0f;
         if ( bSideBySide )
             viewSize._x -= editWidth + ImGui::GetStyle().ItemSpacing.x;
@@ -323,8 +319,8 @@ namespace sw::editor
 
     bool VFXPreviewPanel::findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
     {
-        outCenter = float3{ 0.0f, VFXPreviewPanelInternal::kFrameRadius * 0.5f, 0.0f };
-        outRadius = VFXPreviewPanelInternal::kFrameRadius;
+        outCenter = float3{ 0.0f, kFrameRadius * 0.5f, 0.0f };
+        outRadius = kFrameRadius;
         return true;
     }
 } // namespace sw::editor

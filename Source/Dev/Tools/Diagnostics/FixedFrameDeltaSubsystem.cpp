@@ -22,56 +22,51 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( float32, gv_fixedFrameDelta, 0.0f, "프레임마다 흘릴 고정 시간(초, 0=실시간) — 결정적 실행" );
 
-    namespace
-    {
-        struct FixedFrameDeltaSubsystemInternal
-        {
-            static constexpr const utf8* kVariableName = "gv_fixedFrameDelta";
-
-            /** @brief 지금 값을 정책에 옮깁니다. 나노초 범위를 넘는 값은 오류로 알리고 정책을 그대로 둡니다. */
-            static void applyToPolicy()
-            {
-                // 명령줄 · 콘솔 값이라 경계 변환을 쓴다. `fromSeconds` 는 범위를 보지 않아 1e30 초가 int64 로 넘치는 미정의 변환이 된다.
-                Duration delta;
-                if ( Duration::fromKeyUnit( static_cast<float32>( gv_fixedFrameDelta ), constant::time::kNanosecondsPerSecond, delta ) == false )
-                {
-                    SW_LOG_ERROR_ID( "FixedFrameDeltaSubsystem.DeltaOutOfRange", "고정 프레임 시간 '%#' 초가 범위를 넘어 정책을 바꾸지 않았습니다", static_cast<float32>( gv_fixedFrameDelta ) );
-                    return;
-                }
-                DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
-                DeterministicRunPolicy     policy = run.getPolicy();
-                policy.setFixedFrameDelta( delta );
-                run.setPolicy( policy );
-            }
-
-            static void onVariableChanged( GlobalVariableInfo* pVariable )
-            {
-                (void)pVariable;
-                applyToPolicy();
-            }
-        };
-    } // namespace
-
     /**
      * @class FixedFrameDeltaSubsystem
      * @brief 기동 때 지금 값(실행 인자)을 정책에 옮기고, 그 뒤의 변경(콘솔 · 에디터 목록)을 변경 콜백으로 받습니다.
      */
     class FixedFrameDeltaSubsystem final : public Subsystem
     {
+    private:
+        static constexpr const utf8* kVariableName = "gv_fixedFrameDelta";
+
+        /** @brief 지금 값을 정책에 옮깁니다. 나노초 범위를 넘는 값은 오류로 알리고 정책을 그대로 둡니다. */
+        static void applyToPolicy()
+        {
+            // 명령줄 · 콘솔 값이라 경계 변환을 쓴다. `fromSeconds` 는 범위를 보지 않아 1e30 초가 int64 로 넘치는 미정의 변환이 된다.
+            Duration delta;
+            if ( Duration::fromKeyUnit( static_cast<float32>( gv_fixedFrameDelta ), constant::time::kNanosecondsPerSecond, delta ) == false )
+            {
+                SW_LOG_ERROR_ID( "FixedFrameDeltaSubsystem.DeltaOutOfRange", "고정 프레임 시간 '%#' 초가 범위를 넘어 정책을 바꾸지 않았습니다", static_cast<float32>( gv_fixedFrameDelta ) );
+                return;
+            }
+            DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
+            DeterministicRunPolicy     policy = run.getPolicy();
+            policy.setFixedFrameDelta( delta );
+            run.setPolicy( policy );
+        }
+
+        static void onVariableChanged( GlobalVariableInfo* pVariable )
+        {
+            (void)pVariable;
+            applyToPolicy();
+        }
+
     public:
         static constexpr const utf8* kSubsystemName = "FixedFrameDeltaSubsystem";
 
         SubsystemInitResult initializeSubsystem() override
         {
-            GlobalVariableInfo* const pVariable = engine::getSubsystem<GlobalVariableManager>().findVariable( FixedFrameDeltaSubsystemInternal::kVariableName );
+            GlobalVariableInfo* const pVariable = engine::getSubsystem<GlobalVariableManager>().findVariable( kVariableName );
             if ( pVariable == nullptr )
             {
-                SW_LOG_ERROR_ID( "FixedFrameDeltaSubsystem.VariableMissing", "The fixed frame delta switch found no '%#' registration", FixedFrameDeltaSubsystemInternal::kVariableName );
+                SW_LOG_ERROR_ID( "FixedFrameDeltaSubsystem.VariableMissing", "The fixed frame delta switch found no '%#' registration", kVariableName );
                 return SubsystemInitResult::Failed;
             }
-            _variableSubscription = pVariable->registerOnValueChanged( SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &FixedFrameDeltaSubsystemInternal::onVariableChanged ) );
+            _variableSubscription = pVariable->registerOnValueChanged( SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &onVariableChanged ) );
             if ( gv_fixedFrameDelta > 0.0f )
-                FixedFrameDeltaSubsystemInternal::applyToPolicy(); // 사람이 준 값만 옮긴다 — 0 이면 정책(자동화가 넣었을 수 있다)을 덮지 않는다
+                applyToPolicy(); // 사람이 준 값만 옮긴다 — 0 이면 정책(자동화가 넣었을 수 있다)을 덮지 않는다
             return SubsystemInitResult::Succeeded;
         }
 

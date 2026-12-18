@@ -35,6 +35,17 @@ namespace sw
     REFLECT( Category = "SideScrollConquest", DisplayName = "Conquest View", Tooltip = "Client side of a side scroll conquest: commands from input, shows sites, soldiers and the commander and fills the HUD" )
     class ConquestViewComponent : public GameModeViewComponent
     {
+    private:
+        static constexpr float32 kSiteDepth    = 4.0f;  ///< 거점 땅의 깊이(m)
+        static constexpr float32 kSiteHeight   = 0.1f;  ///< 거점 땅의 높이(m)
+        static constexpr float32 kWallHeight   = 2.5f;  ///< 성한 성벽의 높이(m) — 남은 비율만큼 낮아진다
+        static constexpr float32 kGateHeight   = 1.6f;  ///< 성한 성문의 높이(m)
+        static constexpr float32 kWallWidth    = 0.5f;  ///< 성벽의 두께(m)
+        static constexpr float32 kGateWidth    = 0.8f;  ///< 성문의 두께(m)
+        static constexpr float32 kWallZ        = 1.0f;  ///< 성벽을 전선 뒤로 물리는 거리(m)
+        static constexpr float32 kSoldierZStep = 0.35f; ///< 병사를 앞뒤로 흩는 간격(m)
+        static constexpr int32   kSoldierRows  = 3;     ///< 병사를 흩는 줄 수
+
     public:
         REFLECT_BODY();
 
@@ -93,22 +104,6 @@ namespace sw
         unique_ptr<ConquestHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
-    namespace
-    {
-        struct ConquestViewComponentInternal
-        {
-            static constexpr float32 kSiteDepth    = 4.0f;  ///< 거점 땅의 깊이(m)
-            static constexpr float32 kSiteHeight   = 0.1f;  ///< 거점 땅의 높이(m)
-            static constexpr float32 kWallHeight   = 2.5f;  ///< 성한 성벽의 높이(m) — 남은 비율만큼 낮아진다
-            static constexpr float32 kGateHeight   = 1.6f;  ///< 성한 성문의 높이(m)
-            static constexpr float32 kWallWidth    = 0.5f;  ///< 성벽의 두께(m)
-            static constexpr float32 kGateWidth    = 0.8f;  ///< 성문의 두께(m)
-            static constexpr float32 kWallZ        = 1.0f;  ///< 성벽을 전선 뒤로 물리는 거리(m)
-            static constexpr float32 kSoldierZStep = 0.35f; ///< 병사를 앞뒤로 흩는 간격(m)
-            static constexpr int32   kSoldierRows  = 3;     ///< 병사를 흩는 줄 수
-        };
-    } // namespace
-
     ConquestViewComponent::ConquestViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&ConquestViewComponent::updateView, &ConquestViewComponent::submitInput>() )
         , _siteViews{}
@@ -152,7 +147,6 @@ namespace sw
 
     void ConquestViewComponent::showWorld( GameObjectManager& manager, const ConquestGameModeComponent& director )
     {
-        using Internal                  = ConquestViewComponentInternal;
         const ConquestSimulation& world = director.getWorld();
         _siteViews.begin();
         for ( const ConquestSite& site : world.getSites() )
@@ -160,14 +154,14 @@ namespace sw
             const ConquestSiteDef& def    = *site._pDef;
             const SRGBColor&       color  = findTeamColor( site._owner );
             const AbsolutePosition center = ConquestGameModeComponent::makePosition( def._x );
-            (void)_siteViews.show( manager, _sitePrefab, center + float3{ 0.0f, -Internal::kSiteHeight * 0.5f, 0.0f }, float3{ def._captureRadius * 2.0f, Internal::kSiteHeight, Internal::kSiteDepth }, 0.0f,
+            (void)_siteViews.show( manager, _sitePrefab, center + float3{ 0.0f, -kSiteHeight * 0.5f, 0.0f }, float3{ def._captureRadius * 2.0f, kSiteHeight, kSiteDepth }, 0.0f,
                                    color );
-            const float32 wallHeight = def._wallHealth > 0.0f ? Internal::kWallHeight * site._wallHealth / def._wallHealth : 0.0f;
+            const float32 wallHeight = def._wallHealth > 0.0f ? kWallHeight * site._wallHealth / def._wallHealth : 0.0f;
             if ( wallHeight > 0.0f )
-                (void)_siteViews.show( manager, _sitePrefab, center + float3{ 0.0f, wallHeight * 0.5f, Internal::kWallZ }, float3{ Internal::kWallWidth, wallHeight, Internal::kSiteDepth }, 0.0f, color );
-            const float32 gateHeight = def._gateHealth > 0.0f ? Internal::kGateHeight * site._gateHealth / def._gateHealth : 0.0f;
+                (void)_siteViews.show( manager, _sitePrefab, center + float3{ 0.0f, wallHeight * 0.5f, kWallZ }, float3{ kWallWidth, wallHeight, kSiteDepth }, 0.0f, color );
+            const float32 gateHeight = def._gateHealth > 0.0f ? kGateHeight * site._gateHealth / def._gateHealth : 0.0f;
             if ( gateHeight > 0.0f )
-                (void)_siteViews.show( manager, _sitePrefab, center + float3{ -def._captureRadius, gateHeight * 0.5f, 0.0f }, float3{ Internal::kGateWidth, gateHeight, Internal::kSiteDepth }, 0.0f, color );
+                (void)_siteViews.show( manager, _sitePrefab, center + float3{ -def._captureRadius, gateHeight * 0.5f, 0.0f }, float3{ kGateWidth, gateHeight, kSiteDepth }, 0.0f, color );
         }
         _siteViews.end( manager );
 
@@ -175,9 +169,9 @@ namespace sw
         _soldierViews.begin();
         for ( const ConquestUnit& unit : world.getUnits() )
         {
-            const int32   row           = static_cast<int32>( unit._unitID % static_cast<uint32>( Internal::kSoldierRows ) );
-            const int32   rowFromCenter = row - Internal::kSoldierRows / 2;
-            const float32 z             = static_cast<float32>( rowFromCenter ) * Internal::kSoldierZStep;
+            const int32   row           = static_cast<int32>( unit._unitID % static_cast<uint32>( kSoldierRows ) );
+            const int32   rowFromCenter = row - kSoldierRows / 2;
+            const float32 z             = static_cast<float32>( rowFromCenter ) * kSoldierZStep;
             (void)_soldierViews.show( manager, _soldierPrefab, ConquestGameModeComponent::makePosition( unit._x ) + float3{ 0.0f, 0.0f, z }, unitScale, 0.0f, findTeamColor( unit._team ) );
         }
         _soldierViews.end( manager );

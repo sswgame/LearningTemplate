@@ -41,7 +41,199 @@ namespace sw::editor
      */
     class MaterialPanel : public EditorPreviewPanel
     {
+    private:
+        /** @brief 텍스처 칸에 놓을 수 있는 에셋입니다 — 쿠킹본과 원본 이미지(쿠킹본으로 풀어 적는다, `TextureImporter::resolveTextureAsset`). */
+        static constexpr const utf8* kTextureAssetExtensions = ".dds,.png";
+
+        /** @brief 값이 기본값과 다르면 true 입니다. 기본값이 없는 칸(텍스처 슬롯)은 되돌릴 곳이 없어 늘 false 다. */
+        static bool isModified( const MaterialProperty& prop ) { return prop._defaultValue.empty() == false && prop._value != prop._defaultValue; }
+
+        static constexpr Color kPreviewBg{ Color::fromBytes( 38, 38, 44, 255 ) };
+        /// @brief 미리보기 한 변(96 DPI 기준 픽셀)입니다. CPU 구와 미리보기 씬 뷰포트의 높이가 같다.
+        static constexpr EditorPx kPreviewSide{ 160.0f };
+        /// @brief 미리보기 씬 뷰포트의 가로 / 세로 비율입니다.
+        static constexpr float32 kPreviewSceneAspect = 1.5f;
+        /**
+         * @brief 값 글을 형식대로 읽지 못한 행입니다. 0 으로 메운 슬라이더 대신 경고 표시와 원문 칸을 보여 사용자가 글을 고치게 한다.
+         * @return 원문 칸을 고쳤으면 true 입니다(다른 행과 같이 편집으로 알린다).
+         */
+        static bool drawUnreadableValue( const utf8* pLabel, MaterialProperty& prop )
+        {
+            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "!" );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "ThisValueDoesNotMatchItsType" ) );
+            ImGui::SameLine();
+            return EditorWidgets::drawTextField( pLabel, prop._value );
+        }
+
+        /**
+         * @brief 머티리얼 프로퍼티 하나를 타입에 맞는 위젯으로 그립니다. 바뀌었으면 true 입니다.
+         * @details 경우마다 짧은 `switch` 디스패처라 나누지 않습니다(`LongFunctions` 의 유지 기준). 타입을 더하면 `switch` 에 경우가 없다는 경고가 서므로 빠뜨릴 수 없습니다.
+         */
+        static bool drawTypedProperty( MaterialProperty& prop )
+        {
+            const string                             label = EditorDisplayNameUtil::chooseLabel( prop._displayName, prop._name ); // 인스펙터와 같은 이름표 규칙
+            StringBuilder<constant::buffer::kMax256> id;
+            id.appendFormat( "##%#", label );
+            const utf8*          pLabel   = label.c_str();
+            const EditorWidgetID widgetID = EditorWidgetID::fromString( id.c_str() );
+            const utf8*          pID      = id.c_str(); // 이름표는 왼쪽 열(`drawPropertyRowLabel`)에 둔다 — 셰이더 · 텍스처 슬롯과 같은 쪽이다
+            if ( prop._value.empty() )
+                prop._value = prop._defaultValue;
+
+            switch ( prop._type )
+            {
+                case MaterialPropertyKind::Bool:
+                {
+                    bool bValue{ false };
+                    if ( StringUtil::tryParseBool( prop._value, bValue ) == false )
+                        return drawUnreadableValue( pLabel, prop );
+                    EditorWidgets::drawPropertyRowLabel( pLabel );
+                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, pID, &bValue } ) )
+                    {
+                        prop._value = bValue ? "true" : "false";
+                        return true;
+                    }
+                    return false;
+                }
+                case MaterialPropertyKind::Float:
+                case MaterialPropertyKind::Range:
+                {
+                    float32 arrValue[1]{};
+                    if ( MaterialPreviewInputs::parseFloats( prop._value, arrValue ) == false )
+                        return drawUnreadableValue( pLabel, prop );
+                    bool bChanged{ false };
+                    EditorWidgets::drawPropertyRowLabel( pLabel );
+                    if ( prop._type == MaterialPropertyKind::Range && prop._min < prop._max )
+                        bChanged = EditorWidgets::sliderFloat( widgetID, &arrValue[0], prop._min, prop._max );
+                    else
+                        bChanged = EditorWidgets::dragFloat( widgetID, &arrValue[0], 0.01f );
+                    if ( bChanged )
+                        MaterialViewModel::writeFloats( prop._value, arrValue, 1 );
+                    return bChanged;
+                }
+                case MaterialPropertyKind::Float2:
+                {
+                    float32 arrValue[2]{};
+                    if ( MaterialPreviewInputs::parseFloats( prop._value, arrValue ) == false )
+                        return drawUnreadableValue( pLabel, prop );
+                    EditorWidgets::drawPropertyRowLabel( pLabel );
+                    const bool bChanged = EditorWidgets::dragFloat2( widgetID, arrValue, 0.01f );
+                    if ( bChanged )
+                        MaterialViewModel::writeFloats( prop._value, arrValue, 2 );
+                    return bChanged;
+                }
+                case MaterialPropertyKind::Float3:
+                {
+                    float32 arrValue[3]{};
+                    if ( MaterialPreviewInputs::parseFloats( prop._value, arrValue ) == false )
+                        return drawUnreadableValue( pLabel, prop );
+                    EditorWidgets::drawPropertyRowLabel( pLabel );
+                    const bool bChanged = EditorWidgets::dragFloat3( widgetID, arrValue, 0.01f );
+                    if ( bChanged )
+                        MaterialViewModel::writeFloats( prop._value, arrValue, 3 );
+                    return bChanged;
+                }
+                case MaterialPropertyKind::Color:
+                case MaterialPropertyKind::Float4:
+                {
+                    float32    arrValue[4]{};
+                    const bool bRead = prop._type == MaterialPropertyKind::Color ? MaterialPreviewInputs::parseColor( prop._value, arrValue )
+                                                                                 : MaterialPreviewInputs::parseFloats( prop._value, arrValue );
+                    if ( bRead == false )
+                        return drawUnreadableValue( pLabel, prop );
+                    Color      color{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
+                    const bool bChanged = EditorWidgets::drawColorEdit( pLabel, color );
+                    if ( bChanged )
+                    {
+                        arrValue[0] = color._r;
+                        arrValue[1] = color._g;
+                        arrValue[2] = color._b;
+                        arrValue[3] = color._a;
+                        MaterialViewModel::writeFloats( prop._value, arrValue, 4 );
+                    }
+                    return bChanged;
+                }
+                case MaterialPropertyKind::Int:
+                {
+                    int32 iValue{ 0 };
+                    (void)StringUtil::parseInt( prop._value, iValue ); // 화면 표시 — 못 읽으면 0
+                    EditorWidgets::drawPropertyRowLabel( pLabel );
+                    const bool bChanged = EditorWidgets::dragInt( widgetID, &iValue );
+                    if ( bChanged )
+                        prop._value = to_string( iValue );
+                    return bChanged;
+                }
+                case MaterialPropertyKind::Enum:
+                {
+                    int32 selected{ 0 };
+                    (void)StringUtil::parseInt( prop._value, selected ); // 화면 표시 — 못 읽으면 첫 항목
+                    const utf8* pPreview = prop._value.c_str();
+                    for ( const MaterialEnumEntry& entry : prop._listEnumEntry )
+                    {
+                        if ( static_cast<int32>( entry._value ) == selected )
+                            pPreview = entry._name.c_str();
+                    }
+                    bool bChanged{ false };
+                    if ( const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, pPreview ) )
+                    {
+                        for ( const MaterialEnumEntry& entry : prop._listEnumEntry )
+                        {
+                            const bool bSelected = ( static_cast<int32>( entry._value ) == selected );
+                            if ( EditorWidgets::drawSelectable( { entry._name.c_str(), bSelected } ) )
+                            {
+                                prop._value = to_string( entry._value );
+                                bChanged    = true;
+                            }
+                        }
+                    }
+                    return bChanged;
+                }
+                case MaterialPropertyKind::Texture2D:
+                case MaterialPropertyKind::TextureCube:
+                case MaterialPropertyKind::Texture3D:
+                case MaterialPropertyKind::Texture2DArray:
+                {
+                    // 텍스처는 값 글이 아니라 에셋 칸 하나다 — 파일의 칸(`MaterialPropertyParams::_assetPath`)이 쿠킹본만 받아 원본 이미지를 놓으면 그 쿠킹본을 적는다.
+                    string path = prop._assetPath;
+                    if ( EditorWidgets::drawAssetSlot( pLabel, path, kTextureAssetExtensions ) == false )
+                        return false;
+                    AssetRef<Texture2D> texture;
+                    if ( texture.assign( TextureImporter::resolveTextureAsset( path ) ) == false )
+                        return false; // 종류가 다른 에셋을 놓았다 — 칸이 이유를 남겼다
+                    prop._assetPath = texture.path();
+                    return true;
+                }
+                case MaterialPropertyKind::Float4x4:
+                case MaterialPropertyKind::Uint:
+                case MaterialPropertyKind::Uint2:
+                case MaterialPropertyKind::Uint3:
+                case MaterialPropertyKind::Uint4:
+                case MaterialPropertyKind::Int2:
+                case MaterialPropertyKind::Int3:
+                case MaterialPropertyKind::Int4:
+                case MaterialPropertyKind::BitFlag:
+                case MaterialPropertyKind::ChannelMask:
+                case MaterialPropertyKind::Keyword:
+                case MaterialPropertyKind::Unknown:
+                case MaterialPropertyKind::Count:
+                {
+                    return EditorWidgets::drawTextField( pLabel, prop._value );
+                }
+            }
+        }
+
     public:
+        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
+        [[nodiscard]] static bool readPreviewRedMinusBlue( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const MaterialPanel* pPanel = EditorPanelWatch::findPanel<MaterialPanel>();
+            float32              value{ 0.0f };
+            if ( pPanel == nullptr || pPanel->findPreviewRedMinusBlue( value ) == false )
+                return false;
+            outValue = static_cast<float64>( value );
+            return true;
+        }
+
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "material";
 
@@ -80,201 +272,6 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax64> _propertyFilter; ///< 프로퍼티 검색 글(이름 · 표시 이름 부분 일치)
     };
 
-    namespace
-    {
-        struct MaterialPanelInternal
-        {
-            /** @brief 텍스처 칸에 놓을 수 있는 에셋입니다 — 쿠킹본과 원본 이미지(쿠킹본으로 풀어 적는다, `TextureImporter::resolveTextureAsset`). */
-            static constexpr const utf8* kTextureAssetExtensions = ".dds,.png";
-
-            /** @brief 값이 기본값과 다르면 true 입니다. 기본값이 없는 칸(텍스처 슬롯)은 되돌릴 곳이 없어 늘 false 다. */
-            static bool isModified( const MaterialProperty& prop ) { return prop._defaultValue.empty() == false && prop._value != prop._defaultValue; }
-
-            static constexpr Color kPreviewBg{ Color::fromBytes( 38, 38, 44, 255 ) };
-            /// @brief 미리보기 한 변(96 DPI 기준 픽셀)입니다. CPU 구와 미리보기 씬 뷰포트의 높이가 같다.
-            static constexpr EditorPx kPreviewSide{ 160.0f };
-            /// @brief 미리보기 씬 뷰포트의 가로 / 세로 비율입니다.
-            static constexpr float32 kPreviewSceneAspect = 1.5f;
-            /**
-             * @brief 값 글을 형식대로 읽지 못한 행입니다. 0 으로 메운 슬라이더 대신 경고 표시와 원문 칸을 보여 사용자가 글을 고치게 한다.
-             * @return 원문 칸을 고쳤으면 true 입니다(다른 행과 같이 편집으로 알린다).
-             */
-            static bool drawUnreadableValue( const utf8* pLabel, MaterialProperty& prop )
-            {
-                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "!" );
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "ThisValueDoesNotMatchItsType" ) );
-                ImGui::SameLine();
-                return EditorWidgets::drawTextField( pLabel, prop._value );
-            }
-
-            /**
-             * @brief 머티리얼 프로퍼티 하나를 타입에 맞는 위젯으로 그립니다. 바뀌었으면 true 입니다.
-             * @details 경우마다 짧은 `switch` 디스패처라 나누지 않습니다(`LongFunctions` 의 유지 기준). 타입을 더하면 `switch` 에 경우가 없다는 경고가 서므로 빠뜨릴 수 없습니다.
-             */
-            static bool drawTypedProperty( MaterialProperty& prop )
-            {
-                const string                             label = EditorDisplayNameUtil::chooseLabel( prop._displayName, prop._name ); // 인스펙터와 같은 이름표 규칙
-                StringBuilder<constant::buffer::kMax256> id;
-                id.appendFormat( "##%#", label );
-                const utf8*          pLabel   = label.c_str();
-                const EditorWidgetID widgetID = EditorWidgetID::fromString( id.c_str() );
-                const utf8*          pID      = id.c_str(); // 이름표는 왼쪽 열(`drawPropertyRowLabel`)에 둔다 — 셰이더 · 텍스처 슬롯과 같은 쪽이다
-                if ( prop._value.empty() )
-                    prop._value = prop._defaultValue;
-
-                switch ( prop._type )
-                {
-                    case MaterialPropertyKind::Bool:
-                    {
-                        bool bValue{ false };
-                        if ( StringUtil::tryParseBool( prop._value, bValue ) == false )
-                            return drawUnreadableValue( pLabel, prop );
-                        EditorWidgets::drawPropertyRowLabel( pLabel );
-                        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, pID, &bValue } ) )
-                        {
-                            prop._value = bValue ? "true" : "false";
-                            return true;
-                        }
-                        return false;
-                    }
-                    case MaterialPropertyKind::Float:
-                    case MaterialPropertyKind::Range:
-                    {
-                        float32 arrValue[1]{};
-                        if ( MaterialPreviewInputs::parseFloats( prop._value, arrValue ) == false )
-                            return drawUnreadableValue( pLabel, prop );
-                        bool bChanged{ false };
-                        EditorWidgets::drawPropertyRowLabel( pLabel );
-                        if ( prop._type == MaterialPropertyKind::Range && prop._min < prop._max )
-                            bChanged = EditorWidgets::sliderFloat( widgetID, &arrValue[0], prop._min, prop._max );
-                        else
-                            bChanged = EditorWidgets::dragFloat( widgetID, &arrValue[0], 0.01f );
-                        if ( bChanged )
-                            MaterialViewModel::writeFloats( prop._value, arrValue, 1 );
-                        return bChanged;
-                    }
-                    case MaterialPropertyKind::Float2:
-                    {
-                        float32 arrValue[2]{};
-                        if ( MaterialPreviewInputs::parseFloats( prop._value, arrValue ) == false )
-                            return drawUnreadableValue( pLabel, prop );
-                        EditorWidgets::drawPropertyRowLabel( pLabel );
-                        const bool bChanged = EditorWidgets::dragFloat2( widgetID, arrValue, 0.01f );
-                        if ( bChanged )
-                            MaterialViewModel::writeFloats( prop._value, arrValue, 2 );
-                        return bChanged;
-                    }
-                    case MaterialPropertyKind::Float3:
-                    {
-                        float32 arrValue[3]{};
-                        if ( MaterialPreviewInputs::parseFloats( prop._value, arrValue ) == false )
-                            return drawUnreadableValue( pLabel, prop );
-                        EditorWidgets::drawPropertyRowLabel( pLabel );
-                        const bool bChanged = EditorWidgets::dragFloat3( widgetID, arrValue, 0.01f );
-                        if ( bChanged )
-                            MaterialViewModel::writeFloats( prop._value, arrValue, 3 );
-                        return bChanged;
-                    }
-                    case MaterialPropertyKind::Color:
-                    case MaterialPropertyKind::Float4:
-                    {
-                        float32    arrValue[4]{};
-                        const bool bRead = prop._type == MaterialPropertyKind::Color ? MaterialPreviewInputs::parseColor( prop._value, arrValue )
-                                                                                     : MaterialPreviewInputs::parseFloats( prop._value, arrValue );
-                        if ( bRead == false )
-                            return drawUnreadableValue( pLabel, prop );
-                        Color      color{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
-                        const bool bChanged = EditorWidgets::drawColorEdit( pLabel, color );
-                        if ( bChanged )
-                        {
-                            arrValue[0] = color._r;
-                            arrValue[1] = color._g;
-                            arrValue[2] = color._b;
-                            arrValue[3] = color._a;
-                            MaterialViewModel::writeFloats( prop._value, arrValue, 4 );
-                        }
-                        return bChanged;
-                    }
-                    case MaterialPropertyKind::Int:
-                    {
-                        int32 iValue{ 0 };
-                        (void)StringUtil::parseInt( prop._value, iValue ); // 화면 표시 — 못 읽으면 0
-                        EditorWidgets::drawPropertyRowLabel( pLabel );
-                        const bool bChanged = EditorWidgets::dragInt( widgetID, &iValue );
-                        if ( bChanged )
-                            prop._value = to_string( iValue );
-                        return bChanged;
-                    }
-                    case MaterialPropertyKind::Enum:
-                    {
-                        int32 selected{ 0 };
-                        (void)StringUtil::parseInt( prop._value, selected ); // 화면 표시 — 못 읽으면 첫 항목
-                        const utf8* pPreview = prop._value.c_str();
-                        for ( const MaterialEnumEntry& entry : prop._listEnumEntry )
-                        {
-                            if ( static_cast<int32>( entry._value ) == selected )
-                                pPreview = entry._name.c_str();
-                        }
-                        bool bChanged{ false };
-                        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, pPreview ) )
-                        {
-                            for ( const MaterialEnumEntry& entry : prop._listEnumEntry )
-                            {
-                                const bool bSelected = ( static_cast<int32>( entry._value ) == selected );
-                                if ( EditorWidgets::drawSelectable( { entry._name.c_str(), bSelected } ) )
-                                {
-                                    prop._value = to_string( entry._value );
-                                    bChanged    = true;
-                                }
-                            }
-                        }
-                        return bChanged;
-                    }
-                    case MaterialPropertyKind::Texture2D:
-                    case MaterialPropertyKind::TextureCube:
-                    case MaterialPropertyKind::Texture3D:
-                    case MaterialPropertyKind::Texture2DArray:
-                    {
-                        // 텍스처는 값 글이 아니라 에셋 칸 하나다 — 파일의 칸(`MaterialPropertyParams::_assetPath`)이 쿠킹본만 받아 원본 이미지를 놓으면 그 쿠킹본을 적는다.
-                        string path = prop._assetPath;
-                        if ( EditorWidgets::drawAssetSlot( pLabel, path, MaterialPanelInternal::kTextureAssetExtensions ) == false )
-                            return false;
-                        AssetRef<Texture2D> texture;
-                        if ( texture.assign( TextureImporter::resolveTextureAsset( path ) ) == false )
-                            return false; // 종류가 다른 에셋을 놓았다 — 칸이 이유를 남겼다
-                        prop._assetPath = texture.path();
-                        return true;
-                    }
-                    case MaterialPropertyKind::Float4x4:
-                    case MaterialPropertyKind::Uint:
-                    case MaterialPropertyKind::Uint2:
-                    case MaterialPropertyKind::Uint3:
-                    case MaterialPropertyKind::Uint4:
-                    case MaterialPropertyKind::Int2:
-                    case MaterialPropertyKind::Int3:
-                    case MaterialPropertyKind::Int4:
-                    case MaterialPropertyKind::BitFlag:
-                    case MaterialPropertyKind::ChannelMask:
-                    case MaterialPropertyKind::Keyword:
-                    case MaterialPropertyKind::Unknown:
-                    case MaterialPropertyKind::Count:
-                    {
-                        return EditorWidgets::drawTextField( pLabel, prop._value );
-                    }
-                }
-            }
-
-            [[nodiscard]] static bool readPreviewRedMinusBlue( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const MaterialPanel* pPanel = EditorPanelWatch::findPanel<MaterialPanel>();
-                float32              value{ 0.0f };
-                if ( pPanel == nullptr || pPanel->findPreviewRedMinusBlue( value ) == false )
-                    return false;
-                outValue = static_cast<float64>( value );
-                return true;
-            }
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
@@ -282,7 +279,7 @@ namespace sw::editor
     SW_EDITOR_PANEL( MaterialPanel, MaterialPanel::kPanelID, EditorPanelCategory::Tool, 1300 );
     SW_AUTOMATION_WATCH( editorMaterialPreviewRedMinusBlue, "Editor.MaterialPreviewRedMinusBlue",
                          "Mean (R - B) of the Material panel's sphere preview in the last frame (0..255; red materials are high)",
-                         &MaterialPanelInternal::readPreviewRedMinusBlue, Render );
+                         &MaterialPanel::readPreviewRedMinusBlue, Render );
     SW_AUTOMATION_PANEL_WATCH( editorMaterialDocumentIsWatchAsset, "Editor.MaterialDocumentIsWatchAsset",
                                "1 when the document open in the Material panel is gv_editorWatchAsset (tells a document switch that did not happen from a preview that did not follow)",
                                MaterialPanel, &EditorPreviewPanel::readDocumentIsWatchAsset, Simulation );
@@ -329,8 +326,8 @@ namespace sw::editor
         // 렌더러가 그리는 미리보기 씬의 구 — 메인 뷰포트의 선택 오브젝트를 빌리지 않는다.
         syncPreviewSubjectMaterial();
         ImGui::SameLine();
-        const float32 previewSide = MaterialPanelInternal::kPreviewSide.toScreen();
-        drawPreviewViewport( float2{ previewSide * MaterialPanelInternal::kPreviewSceneAspect, previewSide }, false ); // 기즈모가 없다
+        const float32 previewSide = kPreviewSide.toScreen();
+        drawPreviewViewport( float2{ previewSide * kPreviewSceneAspect, previewSide }, false ); // 기즈모가 없다
         EditorAutomationMarks::record( "material.previewScene" );
 
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "NameAlt" ) );
@@ -377,9 +374,9 @@ namespace sw::editor
             ++shownCount;
             const EditorIDScope idScope( static_cast<int32>( propIndex ) );
             // 값 칸 휠클릭 = 기본값으로(R10) — 되돌리기 단추와 같은 조건 · 같은 모델 연산이다.
-            const bool        bModified     = MaterialPanelInternal::isModified( *pProp );
+            const bool        bModified     = isModified( *pProp );
             EditorChromeScope resetGroup    = EditorWidgets::beginResetToDefaultGroup();
-            bool              bChanged      = MaterialPanelInternal::drawTypedProperty( edited );
+            bool              bChanged      = drawTypedProperty( edited );
             bool              bHovered      = false;
             const bool        bResetByWheel = resetGroup.finishResetToDefaultGroup( bModified, bHovered );
             EditorAutomationMarks::recordFormat( "material.property.%s", pProp->_name.c_str() );
@@ -407,7 +404,7 @@ namespace sw::editor
         uint32 count{ 0 };
         for ( const MaterialProperty& prop : _model.getMaterial().getProperties() )
         {
-            if ( prop._bHidden != SW_TRUE && MaterialPanelInternal::isModified( prop ) )
+            if ( prop._bHidden != SW_TRUE && isModified( prop ) )
                 ++count;
         }
         return count;
@@ -420,7 +417,7 @@ namespace sw::editor
         constexpr int32 kSegmentCount = 48;
 
         const MaterialPreviewInputs inputs      = MaterialPreviewInputs::readInputs( _model.getMaterial().getProperties() );
-        const float32               side        = MaterialPanelInternal::kPreviewSide.toScreen();
+        const float32               side        = kPreviewSide.toScreen();
         const ImVec2                minPosition = ImGui::GetCursorScreenPos();
         EditorWidgets::dummy( EditorSize::measured( side, side ) );
         EditorAutomationMarks::record( "material.preview" );
@@ -429,7 +426,7 @@ namespace sw::editor
         ImDrawList*   pDrawList = ImGui::GetWindowDrawList();
         const float32 radius    = side * 0.5f - 2.0f;
         const ImVec2  center( minPosition.x + side * 0.5f, minPosition.y + side * 0.5f );
-        pDrawList->AddRectFilled( minPosition, ImVec2( minPosition.x + side, minPosition.y + side ), EditorColorUtil::toImU32( MaterialPanelInternal::kPreviewBg ), 4.0f );
+        pDrawList->AddRectFilled( minPosition, ImVec2( minPosition.x + side, minPosition.y + side ), EditorColorUtil::toImU32( kPreviewBg ), 4.0f );
 
         auto toColor = [&inputs]( float32 nx, float32 ny )
         {

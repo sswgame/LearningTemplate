@@ -1359,7 +1359,7 @@ static float3 MeshDeform::ffd2D( float3 location, inout ModifierContext context 
     return result;
 }
 
-/** CollisionDeform 의 구 · 상자 · 평면 밀어내기 — `CollisionDeformModifierInternal` 과 같은 식(한 출구) */
+/** CollisionDeform 의 구 · 상자 · 평면 밀어내기 — `CollisionDeformModifier` 와 같은 식(한 출구) */
 static float3 MeshDeform::pushOutOfSphere( float3 pos, float3 center, float radius )
 {
     const float3 offset = pos - center;

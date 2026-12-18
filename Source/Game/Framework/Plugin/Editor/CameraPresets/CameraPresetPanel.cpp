@@ -47,6 +47,10 @@ namespace sw::editor
      */
     class CameraPresetPanel : public EditorPreviewPanel
     {
+    private:
+        /// @brief 프리셋 목록의 높이(줄 수)입니다.
+        static constexpr float32 kListRowCount = 6.0f;
+
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "camerapreset_preview";
@@ -76,14 +80,6 @@ namespace sw::editor
         CameraPresetViewModel _model;
     };
 
-    namespace
-    {
-        struct CameraPresetPanelInternal
-        {
-            /// @brief 프리셋 목록의 높이(줄 수)입니다.
-            static constexpr float32 kListRowCount = 6.0f;
-        };
-    } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
@@ -117,7 +113,7 @@ namespace sw::editor
         (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "camerapreset", SW_LOCKEY( "EdPluginTip", "ReadThePresetFileAgainAfterSaving" ) );
 
         // 프리셋 목록 — 고르면 뷰포트 카메라가 그 프리셋이 놓는 자리로 간다.
-        const float32 listHeight = ImGui::GetTextLineHeightWithSpacing() * CameraPresetPanelInternal::kListRowCount;
+        const float32 listHeight = ImGui::GetTextLineHeightWithSpacing() * kListRowCount;
         if ( const EditorMenuScope listBox = EditorWidgets::beginListBox( SW_WIDGET_ID( "##presets" ), EditorSize{ EditorWidth::fill(), EditorHeight::measured( listHeight ) } ) )
         {
             const CameraPresetCatalog& catalog = _model.getCatalog();
