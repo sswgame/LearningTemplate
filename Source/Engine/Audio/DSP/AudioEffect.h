@@ -19,7 +19,7 @@ namespace sw
 {
     struct AudioBlockView;
 
-    /** @brief 이펙트 파라미터 하나의 서술입니다. */
+    /** @brief 이펙트 파라미터 하나의 서술입니다. 소리 그래프 노드 종류 표(`AudioGraphNodeKindInfo`)의 값 칸도 이것이다(로그 축은 쓰지 않는다). */
     struct AudioEffectParameterInfo
     {
         const utf8* _pName{ nullptr }; ///< 데이터와 스냅샷이 쓰는 이름이다.
