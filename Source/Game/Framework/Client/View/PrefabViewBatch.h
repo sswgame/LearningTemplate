@@ -20,8 +20,11 @@
 namespace sw
 {
     class GameObjectManager;
+    class AreaGraph;
     class PrefabAsset;
     struct AbsolutePosition;
+    struct AreaDef;
+    struct AreaLink;
 
     /**
      * @class PrefabViewBatch
@@ -44,6 +47,10 @@ namespace sw
          * @details 세우지 못하는 까닭은 `show` 가 한 번 알린다.
          */
         void showStanding( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& foot, const float3& size, const SRGBColor& tint );
+        /** @brief 방 @p area 의 바닥을 땅 평면에 깝니다. 이웃 방과 사이에 틈을 두어 방 경계가 보인다. */
+        void showAreaFloor( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AreaDef& area, const SRGBColor& tint );
+        /** @brief 문 @p link 를 잇는 두 방 가운데의 중점에 @p size 로 세웁니다. 그래프에 없는 방을 잇는 문은 건너뛴다. */
+        void showAreaDoor( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AreaGraph& graph, const AreaLink& link, const float3& size, const SRGBColor& tint );
         /** @brief 적지 않은 나머지 인스턴스를 끕니다. */
         void end( GameObjectManager& manager );
         /** @brief 세운 인스턴스를 모두 지웁니다(플레이 끝). */
