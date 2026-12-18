@@ -833,8 +833,7 @@ namespace sw
                 listTouchedLink.push_back( link );
             }
         }
-        VectorUtil::sort( listTouchedLink );
-        listTouchedLink.erase( std::unique( listTouchedLink.begin(), listTouchedLink.end() ), listTouchedLink.end() );
+        VectorUtil::sortUnique( listTouchedLink );
         for ( const uint32 link : listTouchedLink )
         {
             const FractureLink& data = graph._listLink[link];

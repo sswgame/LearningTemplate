@@ -2,6 +2,7 @@
 
 #include "Engine/Physics/Jolt/JoltPhysicsScene.h"
 
+#include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
@@ -354,6 +355,27 @@ namespace sw
                 recorder.Rewind();
                 object.RestoreState( recorder );
                 return recorder.IsFailed() == false;
+            }
+
+            /**
+             * @brief 뜬 칸의 사용자 값(뜰 때의 오브젝트 id)을 @p mapUserData 로 지금 id 로 옮기고 (사용자 값, 차례) 순으로 다시 정렬합니다(`matchSavedToLive` 앞 단계).
+             * @details 옮기면 크기 차례가 바뀔 수 있어 다시 정렬한다. 짝이 없는 사용자 값이 있으면 오류를 남기고 false 입니다(바디 · 소프트 바디 · 캐릭터가 같은 길).
+             */
+            template <typename TSaved>
+            static bool tryRemapUserData( const unordered_map<uint64, uint64>& mapUserData, vector<TSaved>& inoutListSaved )
+            {
+                for ( TSaved& saved : inoutListSaved )
+                {
+                    const unordered_map<uint64, uint64>::const_iterator iter = mapUserData.find( saved._userData );
+                    if ( iter == mapUserData.end() )
+                    {
+                        SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateUserDataUnmapped", "restoreSimulationState: saved user data %# has no counterpart in this scene - the scene snapshot did not restore that object", saved._userData );
+                        return false;
+                    }
+                    saved._userData = iter->second;
+                }
+                VectorUtil::sort( inoutListSaved, Ascending<&TSaved::_userData, &TSaved::_ordinal>{} );
+                return true;
             }
 
             /**
@@ -1729,8 +1751,7 @@ namespace sw
             if ( isSimulationStateBody( record ) )
                 outListBody.push_back( SimulationBody{ record._userData, mapOrdinal[record._userData]++, record._bodyID, PhysicsBodyHandle::fromSlot( slot ) } );
         } );
-        std::sort( outListBody.begin(), outListBody.end(), []( const SimulationBody& lhs, const SimulationBody& rhs )
-        { return lhs._userData != rhs._userData ? lhs._userData < rhs._userData : lhs._ordinal < rhs._ordinal; } );
+        VectorUtil::sort( outListBody, Ascending<&SimulationBody::_userData, &SimulationBody::_ordinal>{} );
     }
 
     void JoltPhysicsScene::collectSimulationConstraints( const unordered_map<uint64, uint32>& mapBodyIndex, vector<SimulationConstraint>& outListConstraint ) const
@@ -1766,12 +1787,7 @@ namespace sw
             if ( chassis.isValid() && findIndex( chassis, indexA ) )
                 add( indexA, kVehicleBodyIndex, pConstraint );
         } );
-        std::sort( outListConstraint.begin(), outListConstraint.end(), []( const SimulationConstraint& lhs, const SimulationConstraint& rhs )
-        {
-            if ( lhs._bodyIndexA != rhs._bodyIndexA )
-                return lhs._bodyIndexA < rhs._bodyIndexA;
-            return lhs._bodyIndexB != rhs._bodyIndexB ? lhs._bodyIndexB < rhs._bodyIndexB : lhs._ordinal < rhs._ordinal;
-        } );
+        VectorUtil::sort( outListConstraint, Ascending<&SimulationConstraint::_bodyIndexA, &SimulationConstraint::_bodyIndexB, &SimulationConstraint::_ordinal>{} );
     }
 
     void JoltPhysicsScene::collectSimulationCharacters( vector<SimulationCharacter>& outListCharacter ) const
@@ -1783,8 +1799,7 @@ namespace sw
             if ( record._pCharacter != nullptr )
                 outListCharacter.push_back( SimulationCharacter{ record._desc._userData, mapOrdinal[record._desc._userData]++, PhysicsCharacterHandle::fromSlot( slot ) } );
         } );
-        std::sort( outListCharacter.begin(), outListCharacter.end(), []( const SimulationCharacter& lhs, const SimulationCharacter& rhs )
-        { return lhs._userData != rhs._userData ? lhs._userData < rhs._userData : lhs._ordinal < rhs._ordinal; } );
+        VectorUtil::sort( outListCharacter, Ascending<&SimulationCharacter::_userData, &SimulationCharacter::_ordinal>{} );
     }
 
     void JoltPhysicsScene::collectSimulationSoftBodies( vector<SimulationSoftBody>& outListSoftBody ) const
@@ -1793,8 +1808,7 @@ namespace sw
         unordered_map<uint64, uint32> mapOrdinal;
         _softBodies.forEachBody( [&outListSoftBody, &mapOrdinal]( uint64 userData, const JPH::BodyID& bodyID )
         { outListSoftBody.push_back( SimulationSoftBody{ userData, mapOrdinal[userData]++, bodyID } ); } );
-        std::sort( outListSoftBody.begin(), outListSoftBody.end(), []( const SimulationSoftBody& lhs, const SimulationSoftBody& rhs )
-        { return lhs._userData != rhs._userData ? lhs._userData < rhs._userData : lhs._ordinal < rhs._ordinal; } );
+        VectorUtil::sort( outListSoftBody, Ascending<&SimulationSoftBody::_userData, &SimulationSoftBody::_ordinal>{} );
     }
 
     bool JoltPhysicsScene::hasJoint( PhysicsBodyHandle body ) const
@@ -2027,21 +2041,13 @@ namespace sw
                              static_cast<uint32>( listLive.size() ), savedCount );
             return false;
         }
-        // 짝 표의 사용자 값은 뜰 때의 오브젝트 id 다. 지금 id 로 옮기면 크기 차례가 바뀔 수 있어, 옮긴 값으로 다시 정렬한 뒤 자리마다 산 바디와 견준다.
+        // 짝 표의 사용자 값은 뜰 때의 오브젝트 id 다. 지금 id 로 옮겨 다시 정렬한 뒤 자리마다 산 바디와 견준다. 정렬 전 자리는 `_savedIndex` 가 기억한다.
         for ( uint32 index = 0; index < savedCount; ++index )
         {
-            SavedSimulationBody& saved                               = listSaved[index];
-            saved._savedIndex                                        = index;
-            const unordered_map<uint64, uint64>::const_iterator iter = mapUserData.find( saved._userData );
-            if ( iter == mapUserData.end() )
-            {
-                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateUserDataUnmapped", "restoreSimulationState: saved user data %# has no counterpart in this scene - the scene snapshot did not restore that object", saved._userData );
-                return false;
-            }
-            saved._userData = iter->second;
+            listSaved[index]._savedIndex = index;
         }
-        std::sort( listSaved.begin(), listSaved.end(), []( const SavedSimulationBody& lhs, const SavedSimulationBody& rhs )
-        { return lhs._userData != rhs._userData ? lhs._userData < rhs._userData : lhs._ordinal < rhs._ordinal; } );
+        if ( JoltPhysicsSceneInternal::tryRemapUserData( mapUserData, listSaved ) == false )
+            return false;
         vector<uint32> listMatchedLive; // 정렬한 짝 표 자리 → 산 바디 자리
         const size_t   missingIndex = JoltPhysicsSceneInternal::matchSavedToLive( listLive, listSaved, listMatchedLive );
         if ( missingIndex != listSaved.size() )
@@ -2072,7 +2078,7 @@ namespace sw
         }
         // 짝 없는 바디가 다시 지을 번호를 쥐고 있으면 그 바디를 새 번호로 옮긴다(관절은 옮긴 바디에 새로 짓는다). 바퀴 차는 옮기지 못한다.
         // shortcut: 캐릭터 속 바디 · 소프트 바디는 짝 표 밖이라 옮기지 않는다. 그 번호를 쥐면 다시 짓기가 거절한다(`SimulationStateBodyIDTaken`). 그런 키가 나오면 같은 길로 옮긴다.
-        std::sort( listRebuildTarget.begin(), listRebuildTarget.end() );
+        VectorUtil::sort( listRebuildTarget );
         vector<size_t> listMove; // 옮길 산 바디 자리
         for ( size_t index = 0; index < listLive.size(); ++index )
         {
@@ -2137,7 +2143,7 @@ namespace sw
             {
                 listFreedIndex.push_back( listLive[index]._bodyID.GetIndex() );
             }
-            std::sort( listFreedIndex.begin(), listFreedIndex.end() );
+            VectorUtil::sort( listFreedIndex );
             JPH::BodyIDVector listUsedID;
             _system.GetBodies( listUsedID );
             for ( const JPH::BodyID& usedID : listUsedID )
@@ -2163,7 +2169,7 @@ namespace sw
         {
             const auto isMoved = [&listLive, &listMove]( PhysicsBodyHandle body )
             {
-                return body.isValid() && std::any_of( listMove.begin(), listMove.end(), [&listLive, body]( size_t index )
+                return body.isValid() && VectorUtil::containsIf( listMove, [&listLive, body]( size_t index )
                 { return listLive[index]._body == body; } );
             };
             _joints.forEachHandle( [&listMovedJoint, &isMoved]( SlotHandle slot, const JointRecord& record )
@@ -2451,19 +2457,9 @@ namespace sw
                              static_cast<uint32>( listSoftBody.size() ), static_cast<uint32>( inoutListSaved.size() ) );
             return false;
         }
-        for ( SavedSimulationSoftBody& saved : inoutListSaved )
-        {
-            const unordered_map<uint64, uint64>::const_iterator iter = mapUserData.find( saved._userData );
-            if ( iter == mapUserData.end() )
-            {
-                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateUserDataUnmapped", "restoreSimulationState: saved user data %# has no counterpart in this scene - the scene snapshot did not restore that object", saved._userData );
-                return false;
-            }
-            saved._userData = iter->second;
-        }
         // 바디와 같은 까닭으로 옮긴 사용자 값으로 다시 정렬한 뒤 짝짓는다. 뜬 뒤에 선 소프트 바디는 그대로 둔다.
-        std::sort( inoutListSaved.begin(), inoutListSaved.end(), []( const SavedSimulationSoftBody& lhs, const SavedSimulationSoftBody& rhs )
-        { return lhs._userData != rhs._userData ? lhs._userData < rhs._userData : lhs._ordinal < rhs._ordinal; } );
+        if ( JoltPhysicsSceneInternal::tryRemapUserData( mapUserData, inoutListSaved ) == false )
+            return false;
         const size_t missingIndex = JoltPhysicsSceneInternal::matchSavedToLive( listSoftBody, inoutListSaved, outListLiveIndex );
         if ( missingIndex != inoutListSaved.size() )
         {
@@ -2492,7 +2488,7 @@ namespace sw
             listSystemOrder[index]                                        = iter != mapSystemOrder.end() ? iter->second : MathUtil::kMaxUInt32;
             listByOrder[index]                                            = index;
         }
-        std::sort( listByOrder.begin(), listByOrder.end(), [&listSystemOrder]( uint32 lhs, uint32 rhs )
+        VectorUtil::sort( listByOrder, [&listSystemOrder]( uint32 lhs, uint32 rhs )
         { return listSystemOrder[lhs] != listSystemOrder[rhs] ? listSystemOrder[lhs] < listSystemOrder[rhs] : lhs < rhs; } );
         vector<uint32> listSolveOrder( listConstraint.size() );
         for ( uint32 position = 0; position < static_cast<uint32>( listByOrder.size() ); ++position )
@@ -2544,19 +2540,9 @@ namespace sw
                              static_cast<uint32>( listCharacter.size() ), static_cast<uint32>( inoutListSaved.size() ) );
             return false;
         }
-        for ( SavedSimulationCharacter& saved : inoutListSaved )
-        {
-            const unordered_map<uint64, uint64>::const_iterator iter = mapUserData.find( saved._userData );
-            if ( iter == mapUserData.end() )
-            {
-                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateUserDataUnmapped", "restoreSimulationState: saved user data %# has no counterpart in this scene - the scene snapshot did not restore that object", saved._userData );
-                return false;
-            }
-            saved._userData = iter->second;
-        }
         // 바디와 같은 까닭으로 옮긴 사용자 값으로 다시 정렬한 뒤 짝짓는다. 뜬 뒤에 선 캐릭터는 그대로 둔다.
-        std::sort( inoutListSaved.begin(), inoutListSaved.end(), []( const SavedSimulationCharacter& lhs, const SavedSimulationCharacter& rhs )
-        { return lhs._userData != rhs._userData ? lhs._userData < rhs._userData : lhs._ordinal < rhs._ordinal; } );
+        if ( JoltPhysicsSceneInternal::tryRemapUserData( mapUserData, inoutListSaved ) == false )
+            return false;
         const size_t missingIndex = JoltPhysicsSceneInternal::matchSavedToLive( listCharacter, inoutListSaved, outListLiveIndex );
         if ( missingIndex != inoutListSaved.size() )
         {
