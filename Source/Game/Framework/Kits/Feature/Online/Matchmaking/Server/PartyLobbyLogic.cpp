@@ -843,7 +843,7 @@ namespace sw
                 submitFireAndForget( CacheRequest::makeSet( PartyInviteKey{ request._targetID, request._partyID }.view(), CacheValue::makeID( request._instigatorID ),
                                                             _policy._inviteTTL ) );
                 PartyLobbyNotification notification;
-                notification._recipientID       = request._targetID;
+                notification._listRecipientID.push_back( request._targetID );
                 notification._pushKind          = MatchmakingMethod::PartyInvited::kKind;
                 notification._invite._partyID   = request._partyID;
                 notification._invite._inviterID = request._instigatorID;
@@ -955,18 +955,18 @@ namespace sw
 
     void PartyLobbyLogic::notifyParty( const PartySnapshot& party, AccountID removedID )
     {
-        for ( const AccountID memberID : party._listMemberID )
+        if ( party._listMemberID.empty() == false )
         {
             PartyLobbyNotification notification;
-            notification._recipientID = memberID;
-            notification._pushKind    = MatchmakingMethod::Party::kKind;
-            notification._party       = party;
+            notification._listRecipientID = party._listMemberID;
+            notification._pushKind        = MatchmakingMethod::Party::kKind;
+            notification._party           = party;
             _notificationBuffer.push( std::move( notification ) );
         }
         if ( removedID == kInvalidAccountID )
             return;
         PartyLobbyNotification removed;
-        removed._recipientID    = removedID;
+        removed._listRecipientID.push_back( removedID );
         removed._pushKind       = MatchmakingMethod::Party::kKind;
         removed._party._partyID = party._partyID; // 멤버가 비어 있으면 이 파티에서 빠진 것이다
         _notificationBuffer.push( std::move( removed ) );
@@ -974,18 +974,22 @@ namespace sw
 
     void PartyLobbyLogic::notifyLobby( const LobbySnapshot& lobby, AccountID removedID )
     {
-        for ( const LobbyMember& member : lobby._listMember )
+        if ( lobby._listMember.empty() == false )
         {
             PartyLobbyNotification notification;
-            notification._recipientID = member._accountID;
-            notification._pushKind    = MatchmakingMethod::Lobby::kKind;
-            notification._lobby       = lobby;
+            notification._listRecipientID.reserve( lobby._listMember.size() );
+            for ( const LobbyMember& member : lobby._listMember )
+            {
+                notification._listRecipientID.push_back( member._accountID );
+            }
+            notification._pushKind = MatchmakingMethod::Lobby::kKind;
+            notification._lobby    = lobby;
             _notificationBuffer.push( std::move( notification ) );
         }
         if ( removedID == kInvalidAccountID )
             return;
         PartyLobbyNotification removed;
-        removed._recipientID    = removedID;
+        removed._listRecipientID.push_back( removedID );
         removed._pushKind       = MatchmakingMethod::Lobby::kKind;
         removed._lobby._lobbyID = lobby._lobbyID;
         _notificationBuffer.push( std::move( removed ) );

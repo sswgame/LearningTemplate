@@ -14,6 +14,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -91,9 +92,9 @@ namespace sw
         void onPartyFound( uint64 lookupTag, MatchmakingServiceResult result, const PartySnapshot& party );
         /** @brief 이 서버 계정 @p recipientID 가 받은 파티 스냅숏으로 파티 채널 멤버를 맞춥니다. 멤버가 비었으면 빠진 것이다. */
         void syncPartyChannel( AccountID recipientID, const PartySnapshot& party );
-        /** @brief 알림 @p kind 를 이 서버의 계정에게 B 로 보내고, 없으면 다른 서버로 중계합니다(`AccountPresence::sendRemotePush`). 정의는 `.cpp` 에만 있습니다. */
+        /** @brief 알림 @p kind 를 한 번 인코딩해 받는 계정마다 이 서버면 B 로 보내고, 없으면 다른 서버로 중계합니다(`AccountPresence::sendRemotePush`). 정의는 `.cpp` 에만 있습니다. */
         template <typename TBody>
-        void push( OnlineServiceHost& host, AccountID accountID, uint16 kind, const TBody& message );
+        void push( OnlineServiceHost& host, span<const AccountID> listRecipientID, uint16 kind, const TBody& message );
 
     private:
         vector<PartyLobbyCompletion>               _listPartyCompletionScratch;

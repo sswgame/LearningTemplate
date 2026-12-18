@@ -239,23 +239,26 @@ namespace sw
         {
             if ( notification._pushKind == MatchmakingMethod::PartyInvited::kKind )
             {
-                push( host, notification._recipientID, notification._pushKind, notification._invite );
+                push( host, notification._listRecipientID, notification._pushKind, notification._invite );
             }
             else if ( notification._pushKind == MatchmakingMethod::Lobby::kKind )
             {
-                push( host, notification._recipientID, notification._pushKind, notification._lobby );
+                push( host, notification._listRecipientID, notification._pushKind, notification._lobby );
             }
             else
             {
-                push( host, notification._recipientID, notification._pushKind, notification._party );
-                syncPartyChannel( notification._recipientID, notification._party );
+                push( host, notification._listRecipientID, notification._pushKind, notification._party );
+                for ( const AccountID recipientID : notification._listRecipientID )
+                {
+                    syncPartyChannel( recipientID, notification._party );
+                }
             }
         }
         _listQueueNotificationScratch.clear();
         _pQueue->pollNotifications( _listQueueNotificationScratch );
         for ( const MatchQueueNotification& notification : _listQueueNotificationScratch )
         {
-            push( host, notification._recipientID, MatchmakingMethod::Match::kKind, notification._assignment );
+            push( host, span<const AccountID>( &notification._recipientID, 1 ), MatchmakingMethod::Match::kKind, notification._assignment );
         }
 
         _listTopicChangeScratch.clear();
@@ -388,15 +391,18 @@ namespace sw
     }
 
     template <typename TBody>
-    void MatchmakingService::push( OnlineServiceHost& host, AccountID accountID, uint16 kind, const TBody& message )
+    void MatchmakingService::push( OnlineServiceHost& host, span<const AccountID> listRecipientID, uint16 kind, const TBody& message )
     {
         BitWriter body;
         if ( MatchmakingProtocol::MessageTypes::write( body, message ) == false )
             return; // write 가 범위 밖 값을 로그에 남겼다
-        if ( host.sendPush( accountID, kind, body ) )
-            return;
-        if ( _presenceFinds.hasPresence() ) // 다른 서버에 접속한 멤버이다. 받는 서버가 자기 빌드의 번호와 B 로 다시 쓴다
-            (void)_presenceFinds.getPresence()->sendRemotePush( accountID, static_cast<MatchmakingPushName>( kind - MatchmakingMethod::kFirstPush ), message );
+        for ( const AccountID accountID : listRecipientID )
+        {
+            if ( host.sendPush( accountID, kind, body ) )
+                continue;
+            if ( _presenceFinds.hasPresence() ) // 다른 서버에 접속한 멤버이다. 받는 서버가 자기 빌드의 번호와 B 로 다시 쓴다
+                (void)_presenceFinds.getPresence()->sendRemotePush( accountID, static_cast<MatchmakingPushName>( kind - MatchmakingMethod::kFirstPush ), message );
+        }
     }
 } // namespace sw
 
