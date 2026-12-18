@@ -65,6 +65,15 @@ namespace sw
                     return false;
                 }
 
+                /** @brief `fail` 의 형식 판입니다. 까닭을 @p format(`%#` 자리)과 @p args 로 만든다(256 바이트에서 자른다). */
+                template <typename... Args>
+                bool failFormat( ValidationContext& context, const XMLNode& node, string_view format, Args&&... args ) const
+                {
+                    fixed_string<constant::buffer::kMax256> message;
+                    message.assignFormatTruncated( format, std::forward<Args>( args )... );
+                    return fail( context, node, message );
+                }
+
                 /**
                  * @brief 형식 변형 하나를 규칙으로 풉니다. @p baseClass 를 쓰는 모든 규칙(`:hover` 같은 상태와 자손 선택자 포함)을 @p variationClass 로 바꿔 복제해 시트 맨 앞에 둡니다.
                  * @details 맨 앞이라 같은 특정도에서 시트에 적은 변형 자신의 규칙이 이긴다 — 차이만 적으면 된다(Godot Theme Type Variation 의 base type, USS 는 이 기능이 없어 클래스를 둘 다 적는다).
@@ -100,11 +109,7 @@ namespace sw
                             listRule.push_back( std::move( clone ) );
                     }
                     if ( listRule.empty() )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "TypeVariation '%#' extends class '%#' that no rule uses", pName, pExtends );
-                        return fail( context, element, message );
-                    }
+                        return failFormat( context, element, "TypeVariation '%#' extends class '%#' that no rule uses", pName, pExtends );
                     for ( UIStyleRule& rule : _pSheet->_listRule )
                     {
                         listRule.push_back( std::move( rule ) );
@@ -143,30 +148,18 @@ namespace sw
                     if ( pNested != nullptr )
                         assignment._nestedProperty = PropertyHandle::of( *pNestedType, *pNested );
                     if ( resolveValue( pValue, assignment._text ) == false )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "Rule uses unknown variable '%#'", pValue );
-                        return fail( context, node, message );
-                    }
+                        return failFormat( context, node, "Rule uses unknown variable '%#'", pValue );
                     WidgetStyle scratch{};
                     void*       pTarget = pNested != nullptr ? property.getRawPointer( &scratch ) : &scratch;
                     const bool  bRead   = PropertySerializer::applyPropertyText( pNested != nullptr ? *pNested : property, MutableObjectAddress{ pTarget }, assignment._text, SerializeContext::getDefault( SerializePurpose::Authoring ) );
                     if ( bRead == false )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "Rule value '%#' cannot be read as '%#'", assignment._text, pName );
-                        return fail( context, node, message );
-                    }
+                        return failFormat( context, node, "Rule value '%#' cannot be read as '%#'", assignment._text, pName );
                     if ( field == UIStyleField::Transition )
                     {
                         UIStyleTransition    styleTransition{};
                         const expected<void> transition = UIStyleTransition::parse( assignment._text, styleTransition );
                         if ( transition.has_value() == false )
-                        {
-                            fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormatTruncated( "Rule _transition: %#", transition.error() );
-                            return fail( context, node, message );
-                        }
+                            return failFormat( context, node, "Rule _transition: %#", transition.error() );
                     }
                     inoutRule._listAssignment.push_back( std::move( assignment ) );
                     return true;
@@ -193,11 +186,7 @@ namespace sw
                         return fail( context, element, "Rule needs _selector" );
                     const expected<void> selector = UIStyleSelector::parse( pSelector, rule._selector );
                     if ( selector.has_value() == false )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "%#", selector.error() );
-                        return fail( context, element, message );
-                    }
+                        return failFormat( context, element, "%#", selector.error() );
 
                     const TypeInfo& styleType = *WidgetStyle::StaticType();
                     for ( XMLAttribute attribute = element.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
@@ -208,11 +197,7 @@ namespace sw
                         UIStyleField        field{};
                         const PropertyInfo* pProperty = styleType.findPropertyByNameText( pName );
                         if ( pProperty == nullptr || UIStyleFieldTable::tryFindField( pName, field ) == false )
-                        {
-                            fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormatTruncated( "Rule has unknown style property '%#'", pName );
-                            return fail( context, element, message );
-                        }
+                            return failFormat( context, element, "Rule has unknown style property '%#'", pName );
                         if ( addAssignment( element, rule, field, *pProperty, nullptr, nullptr, pName, attribute.getValue(), context ) == false )
                             return false;
                     }
@@ -223,20 +208,12 @@ namespace sw
                         const PropertyInfo* pProperty = styleType.findPropertyByNameText( pName );
                         const TypeInfo*     pNested   = pProperty != nullptr ? ValueSerializer::findNestedObjectType( pProperty->_typeName, pProperty->findValueBinding(), SerializeContext::getDefault( SerializePurpose::Authoring ) ) : nullptr;
                         if ( pNested == nullptr || UIStyleFieldTable::tryFindField( pName, field ) == false )
-                        {
-                            fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormatTruncated( "Rule has unknown style element <%#>", pName );
-                            return fail( context, child, message );
-                        }
+                            return failFormat( context, child, "Rule has unknown style element <%#>", pName );
                         for ( XMLAttribute attribute = child.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                         {
                             const PropertyInfo* pInner = pNested->findPropertyByNameText( attribute.getName() );
                             if ( pInner == nullptr )
-                            {
-                                fixed_string<constant::buffer::kMax256> message;
-                                message.assignFormatTruncated( "<%#> has unknown attribute '%#'", pName, attribute.getName() );
-                                return fail( context, child, message );
-                            }
+                                return failFormat( context, child, "<%#> has unknown attribute '%#'", pName, attribute.getName() );
                             if ( addAssignment( child, rule, field, *pProperty, pNested, pInner, attribute.getName(), attribute.getValue(), context ) == false )
                                 return false;
                         }
@@ -399,9 +376,7 @@ namespace sw
         {
             if ( attribute.isNamed( sw::kSchemaVersionKey ) == false )
             {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "UIStyleSheet has unknown attribute '%#'", attribute.getName() );
-                context.fail( issues, root, message );
+                context.failFormat( issues, root, "UIStyleSheet has unknown attribute '%#'", attribute.getName() );
                 continue;
             }
             int32 version{ 0 };
