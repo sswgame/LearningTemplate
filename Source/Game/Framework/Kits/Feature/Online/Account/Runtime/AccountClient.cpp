@@ -153,16 +153,12 @@ namespace sw
 
     int32 AccountClient::pollReplies( vector<AccountClientReply>& outListReply )
     {
-        const int32 count = static_cast<int32>( _replyBuffer.getCount() );
-        _replyBuffer.moveAllTo( outListReply );
-        return count;
+        return static_cast<int32>( _replyBuffer.moveAllTo( outListReply ) );
     }
 
     int32 AccountClient::pollEvents( vector<AccountClientEvent>& outListEvent )
     {
-        const int32 count = static_cast<int32>( _eventBuffer.getCount() );
-        _eventBuffer.moveAllTo( outListEvent );
-        return count;
+        return static_cast<int32>( _eventBuffer.moveAllTo( outListEvent ) );
     }
 
     void AccountClient::makeConnectCredentials( const NetGameTicket& ticket, NetConnectCredentials& outCredentials )

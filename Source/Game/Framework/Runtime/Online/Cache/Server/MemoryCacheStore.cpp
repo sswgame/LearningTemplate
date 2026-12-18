@@ -483,9 +483,7 @@ namespace sw
 
     int32 MemoryCacheStore::pollReplies( vector<CacheReply>& outListReply )
     {
-        const int32 replyCount = static_cast<int32>( _replyBuffer.getCount() );
-        _replyBuffer.moveAllTo( outListReply );
-        return replyCount;
+        return static_cast<int32>( _replyBuffer.moveAllTo( outListReply ) );
     }
 
     void MemoryCacheStore::subscribe( string_view channel )

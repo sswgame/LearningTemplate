@@ -604,8 +604,6 @@ namespace sw
 
     int32 HTTP2Connection::takeResponses( vector<HTTPClientResponse>& outListResponse )
     {
-        const int32 count = static_cast<int32>( _responseBuffer.getCount() );
-        _responseBuffer.moveAllTo( outListResponse );
-        return count;
+        return static_cast<int32>( _responseBuffer.moveAllTo( outListResponse ) );
     }
 } // namespace sw

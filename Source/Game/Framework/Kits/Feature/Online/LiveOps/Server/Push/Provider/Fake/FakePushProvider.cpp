@@ -50,8 +50,6 @@ namespace sw
 
     int32 FakePushProvider::pollResults( vector<PushDeliveryResult>& outListResult )
     {
-        const int32 count = static_cast<int32>( _resultBuffer.getCount() );
-        _resultBuffer.moveAllTo( outListResult );
-        return count;
+        return static_cast<int32>( _resultBuffer.moveAllTo( outListResult ) );
     }
 } // namespace sw

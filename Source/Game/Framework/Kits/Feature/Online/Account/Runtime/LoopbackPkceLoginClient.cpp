@@ -155,9 +155,7 @@ namespace sw
 
     int32 LoopbackPkceLoginClient::pollResults( vector<PlatformLoginClientResult>& outListResult )
     {
-        const int32 count = static_cast<int32>( _resultBuffer.getCount() );
-        _resultBuffer.moveAllTo( outListResult );
-        return count;
+        return static_cast<int32>( _resultBuffer.moveAllTo( outListResult ) );
     }
 
     void LoopbackPkceLoginClient::onHTTPRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )

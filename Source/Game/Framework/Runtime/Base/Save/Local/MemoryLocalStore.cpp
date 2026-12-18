@@ -55,9 +55,7 @@ namespace sw
 
     int32 MemoryLocalStore::pollCompletions( vector<LocalStoreCompletion>& outListCompletion )
     {
-        const int32 completionCount = static_cast<int32>( _completionBuffer.getCount() );
-        _completionBuffer.moveAllTo( outListCompletion );
-        return completionCount;
+        return static_cast<int32>( _completionBuffer.moveAllTo( outListCompletion ) );
     }
 
     void MemoryLocalStore::waitForCompletion( Duration timeout )

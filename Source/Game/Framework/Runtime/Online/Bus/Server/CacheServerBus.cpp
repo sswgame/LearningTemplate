@@ -113,9 +113,7 @@ namespace sw
 
     int32 CacheServerBus::pollMessages( vector<ServerBusMessage>& outListMessage )
     {
-        const int32 addedCount = static_cast<int32>( _messageBuffer.getCount() );
-        _messageBuffer.moveAllTo( outListMessage );
-        return addedCount;
+        return static_cast<int32>( _messageBuffer.moveAllTo( outListMessage ) );
     }
 
     void CacheServerBus::onChannelMessage( const CacheMessage& message )

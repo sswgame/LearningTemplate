@@ -207,9 +207,7 @@ namespace sw
                 handlePushValue( value );
             }
         }
-        const int32 messageCount = static_cast<int32>( _messageBuffer.getCount() );
-        _messageBuffer.moveAllTo( outListMessage );
-        return messageCount;
+        return static_cast<int32>( _messageBuffer.moveAllTo( outListMessage ) );
     }
 
     void RESPCacheStore::shutdown()

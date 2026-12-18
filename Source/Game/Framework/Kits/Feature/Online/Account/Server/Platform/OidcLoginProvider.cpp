@@ -63,9 +63,7 @@ namespace sw
 
     int32 OidcLoginProvider::pollVerifications( vector<PlatformLoginVerification>& outListVerification )
     {
-        const int32 count = static_cast<int32>( _verificationBuffer.getCount() );
-        _verificationBuffer.moveAllTo( outListVerification );
-        return count;
+        return static_cast<int32>( _verificationBuffer.moveAllTo( outListVerification ) );
     }
 
     void OidcLoginProvider::update( UnixMilliseconds now )

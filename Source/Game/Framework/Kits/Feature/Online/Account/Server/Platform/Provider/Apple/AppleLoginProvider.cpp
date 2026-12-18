@@ -213,9 +213,7 @@ namespace sw
 
     int32 AppleLoginProvider::pollVerifications( vector<PlatformLoginVerification>& outListVerification )
     {
-        const int32 count = static_cast<int32>( _verificationBuffer.getCount() );
-        _verificationBuffer.moveAllTo( outListVerification );
-        return count;
+        return static_cast<int32>( _verificationBuffer.moveAllTo( outListVerification ) );
     }
 
     void AppleLoginProvider::update( UnixMilliseconds now )
@@ -276,8 +274,6 @@ namespace sw
 
     int32 AppleLoginProvider::pollRevocations( vector<PlatformLoginRevocation>& outListRevocation )
     {
-        const int32 count = static_cast<int32>( _revocationBuffer.getCount() );
-        _revocationBuffer.moveAllTo( outListRevocation );
-        return count;
+        return static_cast<int32>( _revocationBuffer.moveAllTo( outListRevocation ) );
     }
 } // namespace sw
