@@ -111,6 +111,7 @@ namespace sw
             : _mapFace{}
             , _pLibrary{ nullptr }
             , _faceIDAllocator{}
+            , _spreadPx{ 0 }
         {
         }
 
@@ -129,10 +130,6 @@ namespace sw
                 return false;
             }
             _pLibrary = pLibrary;
-            // 거리값을 담는 폭이다. SDFRasterParams 기본값과 같다(셰이더의 거리 환산이 같은 값을 쓴다).
-            FT_Int spread = static_cast<FT_Int>( SDFRasterParams{}._spreadPx );
-            (void)FT_Property_Set( _pLibrary, "sdf", "spread", &spread );  // 윤곽 → SDF
-            (void)FT_Property_Set( _pLibrary, "bsdf", "spread", &spread ); // 비트맵 → SDF(윤곽 없는 경우의 대체)
             return true;
         }
 
@@ -338,6 +335,7 @@ namespace sw
             const bool bEmptyOutline = pSlot->format == FT_GLYPH_FORMAT_OUTLINE && pSlot->outline.n_points == 0;
             if ( bEmptyOutline )
                 return true; // 공백이라 전진만 있다
+            applySpread( params._spreadPx );
             const FT_Error error = FT_Render_Glyph( pSlot, FT_RENDER_MODE_SDF );
             if ( error != 0 )
             {
@@ -372,10 +370,22 @@ namespace sw
             return iter != _mapFace.end() ? &iter->second : nullptr;
         }
 
+        /** @brief `sdf`(윤곽) · `bsdf`(비트맵 대체) 렌더러의 거리 폭을 @p spreadPx 로 맞춥니다. 라이브러리 전역 속성이라 값이 바뀔 때만 다시 겁니다. */
+        void applySpread( uint32 spreadPx )
+        {
+            if ( spreadPx == _spreadPx )
+                return;
+            FT_Int spread = static_cast<FT_Int>( spreadPx );
+            (void)FT_Property_Set( _pLibrary, "sdf", "spread", &spread );
+            (void)FT_Property_Set( _pLibrary, "bsdf", "spread", &spread );
+            _spreadPx = spreadPx;
+        }
+
     private:
         unordered_map<FontFaceID, FaceEntry> _mapFace;
         FT_Library                           _pLibrary;
         IDAllocator<uint32>                  _faceIDAllocator;
+        uint32                               _spreadPx; ///< 라이브러리에 건 SDF 거리 폭(0 은 아직 걸지 않음)
     };
 } // namespace sw
 
