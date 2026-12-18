@@ -62,6 +62,21 @@ namespace sw
          */
         float32 _arrTangent[4];
 
+        /**
+         * @brief 위치 · 노멀 · UV · 색으로 정점을 짓습니다. 탄젠트는 0 이다 — `Mesh::setVertices` 가 위치 · 노멀 · UV 로 구한다.
+         * @details 정점을 짓는 쪽(도형 · 지형 · 천 · 파괴 · 임포트)이 칸을 하나씩 채우지 않는 한 길이다. 색 기본은 흰색(머티리얼 색이 그대로 보인다).
+         */
+        [[nodiscard]] static MeshVertex make( const float3& position, const float3& normal, const float2& uv, const float4& color = float4{ 1.0f, 1.0f, 1.0f, 1.0f } )
+        {
+            return MeshVertex{
+                { position._x, position._y, position._z },
+                { normal._x, normal._y, normal._z },
+                { uv._x, uv._y },
+                { color._x, color._y, color._z, color._w },
+                { 0.0f, 0.0f, 0.0f, 0.0f }
+            };
+        }
+
         // 칸은 배열 그대로 둔다(정점 스트림 · meshopt 가 stride 로 읽는 배치). 벡터로 읽고 쓰는 길은 아래 넷이다.
         [[nodiscard]] float3 getPosition() const { return float3{ _arrPosition[0], _arrPosition[1], _arrPosition[2] }; }
         [[nodiscard]] float3 getNormal() const { return float3{ _arrNormal[0], _arrNormal[1], _arrNormal[2] }; }

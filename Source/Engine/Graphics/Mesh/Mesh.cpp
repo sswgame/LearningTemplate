@@ -415,16 +415,7 @@ namespace sw
         listConvertedVertex.reserve( listVertex.size() );
         for ( const MeshBuildVertex& source : listVertex )
         {
-            MeshVertex vertex{};
-            vertex.setPosition( source._position );
-            vertex.setNormal( source._normal );
-            vertex._arrUV[0]    = source._uv._x;
-            vertex._arrUV[1]    = source._uv._y;
-            vertex._arrColor[0] = source._color._x;
-            vertex._arrColor[1] = source._color._y;
-            vertex._arrColor[2] = source._color._z;
-            vertex._arrColor[3] = source._color._w;
-            listConvertedVertex.push_back( vertex );
+            listConvertedVertex.push_back( MeshVertex::make( source._position, source._normal, source._uv, source._color ) );
         }
         setVertices( std::move( listConvertedVertex ) );
     }

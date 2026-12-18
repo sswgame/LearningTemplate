@@ -54,18 +54,8 @@ namespace sw
                 // x 와 z 는 (정수 셀 차이) × 셀 크기다. (원점 + 셀 × 크기) - 이동 으로 빼면 청크마다 반올림이 달라져 이웃의 같은 정점이 어긋난다.
                 const float32 localX = static_cast<float32>( static_cast<int32>( sampleX ) - static_cast<int32>( centerSampleX ) ) * cellSize._x;
                 const float32 localZ = static_cast<float32>( static_cast<int32>( sampleZ ) - static_cast<int32>( centerSampleZ ) ) * cellSize._y;
-                MeshVertex    vertex{};
-                vertex._arrPosition[0] = localX;
-                vertex._arrPosition[1] = height - translation._y;
-                vertex._arrPosition[2] = localZ;
-                vertex.setNormal( normal );
-                vertex._arrUV[0]    = static_cast<float32>( sampleX ) / last;
-                vertex._arrUV[1]    = static_cast<float32>( sampleZ ) / last;
-                vertex._arrColor[0] = 1.0f;
-                vertex._arrColor[1] = 1.0f;
-                vertex._arrColor[2] = 1.0f;
-                vertex._arrColor[3] = 1.0f;
-                return vertex;
+                return MeshVertex::make( float3{ localX, height - translation._y, localZ }, normal,
+                                         float2{ static_cast<float32>( sampleX ) / last, static_cast<float32>( sampleZ ) / last } );
             }
 
             /// 섞을 곳이 없는 청크(더 거친 LOD 가 없다)의 섞기 거리입니다 - 어떤 거리도 이 값에 닿지 않아 섞는 비율이 늘 0 이다.

@@ -611,17 +611,7 @@ namespace sw::editor
 
     MeshVertex ModelImportGeometry::makeMeshVertex( const ModelImportUtil::ImportVertex& source, const float3& faceNormal )
     {
-        const float3 normal = source._bHasNormal ? source._normal : faceNormal;
-        MeshVertex   vertex{};
-        vertex.setPosition( source._position );
-        vertex.setNormal( normal );
-        vertex._arrUV[0]    = source._uv._x;
-        vertex._arrUV[1]    = source._uv._y;
-        vertex._arrColor[0] = source._color._x;
-        vertex._arrColor[1] = source._color._y;
-        vertex._arrColor[2] = source._color._z;
-        vertex._arrColor[3] = source._color._w;
-        return vertex;
+        return MeshVertex::make( source._position, source._bHasNormal ? source._normal : faceNormal, source._uv, source._color );
     }
 
     MeshSkinVertex ModelImportGeometry::makeSkinVertex( const ModelImportUtil::ImportVertex& source )

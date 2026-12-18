@@ -98,20 +98,6 @@ namespace sw
                 return float3{ tangent._z / length, 0.0f, -tangent._x / length };
             }
 
-            static MeshVertex makeVertex( const float3& position, const float3& normal, float32 u, float32 v )
-            {
-                MeshVertex vertex{};
-                vertex.setPosition( position );
-                vertex.setNormal( normal );
-                vertex._arrUV[0] = u;
-                vertex._arrUV[1] = v;
-                for ( float32& channel : vertex._arrColor )
-                {
-                    channel = 1.0f;
-                }
-                return vertex;
-            }
-
             /** @brief 길 하나의 메시 @p road 를 @p inoutBaked 뒤에 붙입니다. 구간은 길 전체(@p sectionName)와 슬롯마다(`<이름>_slot<k>`)입니다. */
             static void appendRoad( const MeshAssetData& road, const hashed_string& sectionName, MeshAssetData& inoutBaked )
             {
@@ -357,7 +343,7 @@ namespace sw
                 for ( uint32 end = 0; end < 2; ++end )
                 {
                     const float2& point = arrPoint[segment + end];
-                    outData._listVertex.push_back( Internal::makeVertex( sample._position + right * point._x + up * point._y, normal, arrU[segment + end], v ) );
+                    outData._listVertex.push_back( MeshVertex::make( sample._position + right * point._x + up * point._y, normal, float2{ arrU[segment + end], v } ) );
                 }
             }
         }

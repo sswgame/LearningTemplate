@@ -121,18 +121,9 @@ namespace sw
                 vector<MeshVertex> listVertex( 4 );
                 for ( uint32 corner = 0; corner < 4; ++corner )
                 {
-                    MeshVertex& vertex     = listVertex[corner];
-                    vertex                 = MeshVertex{};
-                    vertex._arrPosition[0] = impostor._center._x + arrCorner[corner][0] * impostor._radius;
-                    vertex._arrPosition[1] = impostor._center._y + arrCorner[corner][1] * impostor._radius;
-                    vertex._arrPosition[2] = impostor._center._z + arrCorner[corner][2] * impostor._radius;
-                    vertex._arrNormal[2]   = 1.0f;
-                    vertex._arrUV[0]       = arrCorner[corner][0] * 0.5f + 0.5f;
-                    vertex._arrUV[1]       = 0.5f - arrCorner[corner][1] * 0.5f;
-                    for ( float32& channel : vertex._arrColor )
-                    {
-                        channel = 1.0f;
-                    }
+                    const float3 offset{ arrCorner[corner][0], arrCorner[corner][1], arrCorner[corner][2] };
+                    listVertex[corner] = MeshVertex::make( impostor._center + offset * impostor._radius, float3{ 0.0f, 0.0f, 1.0f },
+                                                           float2{ offset._x * 0.5f + 0.5f, 0.5f - offset._y * 0.5f } );
                 }
                 shared_ptr<Mesh> card = Mesh::create( MeshCPUAccess::Keep );
                 return card->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2, 0, 2, 3 } ) ? card : nullptr;

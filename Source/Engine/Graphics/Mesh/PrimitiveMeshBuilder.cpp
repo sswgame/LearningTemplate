@@ -18,46 +18,29 @@ namespace sw
 {
     namespace
     {
-        /**
-         * @struct BuildVertex
-         * @brief 생성기가 다루는 정점입니다. 위치 · 노멀 · UV 가 같이 다닙니다.
-         * @details 셋을 따로 넘기면 인자가 아홉 개가 되고, 감김을 바로잡느라 정점을 맞바꿀 때
-         *          하나를 빠뜨리기 쉽습니다. 그러면 노멀이나 UV 만 짝이 어긋나 조용히 틀린 그림이 나옵니다.
-         */
-        struct BuildVertex
-        {
-            float3 _position;
-            float3 _normal;
-            float2 _uv;
-        };
+        // 생성기는 정점을 `MeshBuildVertex`(위치 · 노멀 · UV 가 같이 다닌다)로 다룬다. 셋을 따로 넘기면 감김을 바로잡느라 맞바꿀 때 하나를 빠뜨려
+        // 노멀이나 UV 만 짝이 어긋난다. 색은 `makeShadedVertex` 가 노멀에서 뽑으므로 생성기 정점의 색 칸은 읽지 않는다.
 
         /** @brief 생성기 정점을 RHI 정점으로 바꿉니다. 색은 노멀에서 뽑아 곡면이 단색 덩어리로 보이지 않게 합니다. */
-        MeshVertex makeShadedVertex( const BuildVertex& source )
+        MeshVertex makeShadedVertex( const MeshBuildVertex& source )
         {
             // 축마다 다른 밝기를 주어 곡면이 단색 덩어리로 보이지 않게 한다(큐브의 면별 색과 같은 목적).
             const float32 shade =
                 0.45f + 0.55f * MathUtil::max( 0.0f, source._normal.dot( float3{ 0.35f, 0.85f, 0.40f }.normalize() ) );
-            MeshVertex vertex{};
-            vertex.setPosition( source._position );
-            vertex.setNormal( source._normal );
-            vertex._arrUV[0]    = source._uv._x;
-            vertex._arrUV[1]    = source._uv._y;
-            vertex._arrColor[0] = shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._x ) );
-            vertex._arrColor[1] = shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._y ) );
-            vertex._arrColor[2] = shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._z ) );
-            vertex._arrColor[3] = 1.0f;
-            return vertex;
+            const float4 color{ shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._x ) ), shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._y ) ),
+                                shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._z ) ), 1.0f };
+            return MeshVertex::make( source._position, source._normal, source._uv, color );
         }
 
         /**
          * @brief 삼각형 하나를 바깥을 향하도록 넣습니다. 감김이 반대면 두 정점을 맞바꿉니다.
          * @details 감김이 뒤집힌 면은 후면 컬링에 걸려 화면에서 그냥 사라집니다. 그림으로는
          *          "안 그려진다" 로만 보여서 렌더러 버그로 오인하기 쉽습니다. 손으로 맞추는 대신 여기서 바로잡습니다.
-         *          맞바꿀 때 노멀 · UV 가 위치와 같이 따라갑니다. `BuildVertex` 로 묶어 둔 이유입니다.
+         *          맞바꿀 때 노멀 · UV 가 위치와 같이 따라갑니다. `MeshBuildVertex` 로 묶어 둔 이유입니다.
          * @warning 원점 중심 볼록 도형에서만 맞는 판정입니다. 삼각형 중심이 곧 바깥 방향이라는 가정을
          *          씁니다. 오목하거나 원점을 품지 않는 기하를 넣으려면 이 함수를 쓰면 안 됩니다.
          */
-        void pushTriangle( vector<MeshVertex>& outList, const BuildVertex& a, const BuildVertex& b, const BuildVertex& c )
+        void pushTriangle( vector<MeshVertex>& outList, const MeshBuildVertex& a, const MeshBuildVertex& b, const MeshBuildVertex& c )
         {
             const float3 faceNormal = ( b._position - a._position ).cross( c._position - a._position );
             if ( faceNormal.getLengthSquared() <= MathUtil::kEpsilon )
@@ -101,9 +84,9 @@ namespace sw
             const float3 centroid   = ( a + b + c ) * ( 1.0f / 3.0f );
             const float3 faceNormal = ( normal.dot( centroid ) > 0.0f ) ? normal : ( normal * -1.0f );
 
-            pushTriangle( outList, BuildVertex{ a, faceNormal, planarUV( a, faceNormal ) },
-                          BuildVertex{ b, faceNormal, planarUV( b, faceNormal ) },
-                          BuildVertex{ c, faceNormal, planarUV( c, faceNormal ) } );
+            pushTriangle( outList, MeshBuildVertex{ a, faceNormal, planarUV( a, faceNormal ) },
+                          MeshBuildVertex{ b, faceNormal, planarUV( b, faceNormal ) },
+                          MeshBuildVertex{ c, faceNormal, planarUV( c, faceNormal ) } );
         }
 
         /** @brief 원점 중심 도형의 바깥 방향입니다. 길이가 0 이면 +Y 로 둡니다(극에서만 생깁니다). */
@@ -148,30 +131,18 @@ namespace sw
         /** @brief 옆면 조각을 두 삼각형으로 냅니다. 노멀은 축을 뺀 방사 방향입니다. 위치를 그대로 정규화하면 위아래로 기웁니다. */
         void pushRevolvedSide( vector<MeshVertex>& outList, const RevolvedQuad& quad, uint32 slice, uint32 sliceCount, float32 vUpper, float32 vLower )
         {
-            const float3      side0 = float3{ quad._lower0._x, 0.0f, quad._lower0._z }.normalize();
-            const float3      side1 = float3{ quad._lower1._x, 0.0f, quad._lower1._z }.normalize();
-            const BuildVertex sideLower0{ quad._lower0, side0, revolvedUV( slice, sliceCount, vLower ) };
-            const BuildVertex sideLower1{ quad._lower1, side1, revolvedUV( slice + 1, sliceCount, vLower ) };
-            const BuildVertex sideUpper0{ quad._upper0, side0, revolvedUV( slice, sliceCount, vUpper ) };
-            const BuildVertex sideUpper1{ quad._upper1, side1, revolvedUV( slice + 1, sliceCount, vUpper ) };
+            const float3          side0 = float3{ quad._lower0._x, 0.0f, quad._lower0._z }.normalize();
+            const float3          side1 = float3{ quad._lower1._x, 0.0f, quad._lower1._z }.normalize();
+            const MeshBuildVertex sideLower0{ quad._lower0, side0, revolvedUV( slice, sliceCount, vLower ) };
+            const MeshBuildVertex sideLower1{ quad._lower1, side1, revolvedUV( slice + 1, sliceCount, vLower ) };
+            const MeshBuildVertex sideUpper0{ quad._upper0, side0, revolvedUV( slice, sliceCount, vUpper ) };
+            const MeshBuildVertex sideUpper1{ quad._upper1, side1, revolvedUV( slice + 1, sliceCount, vUpper ) };
             pushTriangle( outList, sideLower0, sideUpper0, sideLower1 );
             pushTriangle( outList, sideLower1, sideUpper0, sideUpper1 );
         }
 
-        /** @brief 위치 · 노멀 · UV · 색을 RHI 정점으로 묶습니다. 탄젠트는 0 으로 둡니다 — `Mesh::setVertices` 가 위치 · 노멀 · UV 로 구합니다. */
-        MeshVertex makeMeshVertex( const float3& position, const float3& normal, const float2& uv, const float4& color )
-        {
-            return MeshVertex{
-                { position._x, position._y, position._z },
-                { normal._x, normal._y, normal._z },
-                { uv._x, uv._y },
-                { color._x, color._y, color._z, color._w },
-                { 0.0f, 0.0f, 0.0f, 0.0f }
-            };
-        }
-
         /** @brief 구의 (stack, slice) 꼭짓점입니다. UV 는 위도 · 경도 그대로 편다. 구에 평면 투영을 쓰면 극 근처가 뭉개진다. */
-        BuildVertex makeSphereVertex( uint32 stack, uint32 slice, uint32 stackCount, uint32 sliceCount, float32 radius )
+        MeshBuildVertex makeSphereVertex( uint32 stack, uint32 slice, uint32 stackCount, uint32 sliceCount, float32 radius )
         {
             const float32 phi      = MathUtil::kPi * static_cast<float32>( stack ) / static_cast<float32>( stackCount );
             const float32 theta    = sliceAngle( slice, sliceCount );
@@ -179,7 +150,7 @@ namespace sw
                                             radius * MathUtil::cos( phi ),
                                             radius * MathUtil::sin( phi ) * MathUtil::sin( theta ) };
             const float32 v        = static_cast<float32>( stack ) / static_cast<float32>( stackCount );
-            return BuildVertex{ position, radialNormal( position ), revolvedUV( slice, sliceCount, v ) };
+            return MeshBuildVertex{ position, radialNormal( position ), revolvedUV( slice, sliceCount, v ) };
         }
 
         /** @brief 캡슐 반구를 짓는 데 필요한 모양입니다. */
@@ -196,7 +167,7 @@ namespace sw
          * @details 노멀은 그 반구의 중심(0, ±halfY, 0) 기준 방향이다. 원점 기준으로 잡으면 캡슐이 길수록 어긋난다.
          *          반구의 v 는 위 [0, 0.25] · 아래 [0.75, 1] 이다. 원통부(0.25~0.75)와 이어진다.
          */
-        BuildVertex makeCapVertex( const CapsuleShape& shape, uint32 stack, uint32 slice, bool bTop )
+        MeshBuildVertex makeCapVertex( const CapsuleShape& shape, uint32 stack, uint32 slice, bool bTop )
         {
             const float32 phi    = MathUtil::kHalfPi * static_cast<float32>( stack ) / static_cast<float32>( shape._stackCount );
             const float32 theta  = sliceAngle( slice, shape._sliceCount );
@@ -209,7 +180,7 @@ namespace sw
             const float3  normal = ( delta.getLengthSquared() > MathUtil::kEpsilon ) ? delta.normalize() : float3{ 0.0f, bTop ? 1.0f : -1.0f, 0.0f };
             const float32 ratio  = static_cast<float32>( stack ) / static_cast<float32>( shape._stackCount );
             const float32 v      = bTop ? ( 0.25f - ratio * 0.25f ) : ( 0.75f + ratio * 0.25f );
-            return BuildVertex{ position, normal, revolvedUV( slice, shape._sliceCount, v ) };
+            return MeshBuildVertex{ position, normal, revolvedUV( slice, shape._sliceCount, v ) };
         }
 
         /**
@@ -224,7 +195,7 @@ namespace sw
         /** @brief 사각형 메시(XY 평면)의 꼭짓점입니다. 노멀은 +Z(이 감김의 면 노멀), UV 는 좌하단 (0,0) → 우상단 (1,1) 입니다. */
         MeshVertex makeRectVertex( float32 x, float32 y )
         {
-            return makeMeshVertex( float3{ x, y, 0.0f }, float3{ 0.0f, 0.0f, 1.0f }, float2{ x + 0.5f, 0.5f - y }, float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
+            return MeshVertex::make( float3{ x, y, 0.0f }, float3{ 0.0f, 0.0f, 1.0f }, float2{ x + 0.5f, 0.5f - y }, float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
         }
 
         /**
@@ -234,13 +205,13 @@ namespace sw
         MeshVertex makeSpriteVertex( float32 x, float32 y, float32 normalZ )
         {
             const float32 u = ( normalZ < 0.0f ) ? ( x + 0.5f ) : ( 0.5f - x );
-            return makeMeshVertex( float3{ x, y, 0.0f }, float3{ 0.0f, 0.0f, normalZ }, float2{ u, 0.5f - y }, float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
+            return MeshVertex::make( float3{ x, y, 0.0f }, float3{ 0.0f, 0.0f, normalZ }, float2{ u, 0.5f - y }, float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
         }
 
         /** @brief 잔디 잎의 정점 하나를 넣습니다. 색은 흰색입니다. */
         void pushGrassVertex( vector<MeshVertex>& outList, const float3& normal, const float3& position, float32 u, float32 v )
         {
-            outList.push_back( makeMeshVertex( position, normal, float2{ u, v }, float4{ 1.0f, 1.0f, 1.0f, 1.0f } ) );
+            outList.push_back( MeshVertex::make( position, normal, float2{ u, v }, float4{ 1.0f, 1.0f, 1.0f, 1.0f } ) );
         }
 
         /** @brief 평면 격자의 (ix, iz) 모서리입니다. 면은 로컬 y = 0, 범위는 [-0.5, 0.5] 입니다. */
@@ -336,10 +307,10 @@ namespace sw
             {
                 for ( uint32 slice = 0; slice < sliceCount; ++slice )
                 {
-                    const BuildVertex topLeft     = makeSphereVertex( stack, slice, stackCount, sliceCount, kRadius );
-                    const BuildVertex topRight    = makeSphereVertex( stack, slice + 1, stackCount, sliceCount, kRadius );
-                    const BuildVertex bottomLeft  = makeSphereVertex( stack + 1, slice, stackCount, sliceCount, kRadius );
-                    const BuildVertex bottomRight = makeSphereVertex( stack + 1, slice + 1, stackCount, sliceCount, kRadius );
+                    const MeshBuildVertex topLeft     = makeSphereVertex( stack, slice, stackCount, sliceCount, kRadius );
+                    const MeshBuildVertex topRight    = makeSphereVertex( stack, slice + 1, stackCount, sliceCount, kRadius );
+                    const MeshBuildVertex bottomLeft  = makeSphereVertex( stack + 1, slice, stackCount, sliceCount, kRadius );
+                    const MeshBuildVertex bottomRight = makeSphereVertex( stack + 1, slice + 1, stackCount, sliceCount, kRadius );
                     // 구의 노멀은 원점 기준 방향 그대로다. 면 노멀을 쓰면 각져 보인다.
                     // 극에서는 한 쪽이 한 점으로 모여 퇴화 삼각형이 된다. 그건 넣지 않는다.
                     if ( stack != 0 )
@@ -399,10 +370,10 @@ namespace sw
                     {
                         const bool bTop = ( capIndex == 0 );
 
-                        const BuildVertex nearLeft  = makeCapVertex( shape, stack, slice, bTop );
-                        const BuildVertex nearRight = makeCapVertex( shape, stack, slice + 1, bTop );
-                        const BuildVertex farLeft   = makeCapVertex( shape, stack + 1, slice, bTop );
-                        const BuildVertex farRight  = makeCapVertex( shape, stack + 1, slice + 1, bTop );
+                        const MeshBuildVertex nearLeft  = makeCapVertex( shape, stack, slice, bTop );
+                        const MeshBuildVertex nearRight = makeCapVertex( shape, stack, slice + 1, bTop );
+                        const MeshBuildVertex farLeft   = makeCapVertex( shape, stack + 1, slice, bTop );
+                        const MeshBuildVertex farRight  = makeCapVertex( shape, stack + 1, slice + 1, bTop );
                         if ( bTop )
                         {
                             pushTriangle( listVert, nearLeft, farLeft, nearRight );
@@ -447,10 +418,10 @@ namespace sw
                 // 꼭짓점의 노멀은 정의되지 않는다. 양옆 노멀의 평균을 쓴다(관례). UV 도 같은 이유로 중간이다.
                 const float3  apexNormal = ( sideNormal0 + sideNormal1 ).normalize();
                 const float32 apexU      = ( static_cast<float32>( slice ) + 0.5f ) / static_cast<float32>( sliceCount );
-                pushTriangle( listVert, BuildVertex{
+                pushTriangle( listVert, MeshBuildVertex{
                                             base0, sideNormal0, revolvedUV( slice, sliceCount, 1.0f )
                 },
-                              BuildVertex{ apex, apexNormal, float2{ apexU, 0.0f } }, BuildVertex{ base1, sideNormal1, revolvedUV( slice + 1, sliceCount, 1.0f ) } );
+                              MeshBuildVertex{ apex, apexNormal, float2{ apexU, 0.0f } }, MeshBuildVertex{ base1, sideNormal1, revolvedUV( slice + 1, sliceCount, 1.0f ) } );
                 // 밑면은 실제로 평평하다. 면 노멀(-Y)이 맞다.
                 pushFlatTriangle( listVert, float3{ 0.0f, -kHalfY, 0.0f }, base1, base0 );
             }
@@ -539,7 +510,7 @@ namespace sw
                 // 텍스처가 칸마다 반복돼 "바닥 한 장" 이 아니라 타일이 된다.
                 for ( const float3& position : { p00, p01, p11, p00, p11, p10 } )
                 {
-                    listVert.push_back( makeMeshVertex( position, kUp, float2{ position._x + 0.5f, position._z + 0.5f }, color ) );
+                    listVert.push_back( MeshVertex::make( position, kUp, float2{ position._x + 0.5f, position._z + 0.5f }, color ) );
                 }
             }
         }
