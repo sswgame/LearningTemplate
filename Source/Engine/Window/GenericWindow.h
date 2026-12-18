@@ -366,7 +366,7 @@ namespace sw
         uint32 getMinimumClientHeight() const { return _minClientHeight; }
 
     private:
-        /** 제목을 거는 길을 하나로 만든다 — 호출할 수 있는 곳은 `MainWindowSubsystem`(엔진의 제목 추적기가 `IWindowTitleTarget` 으로 부른다) 뿐이다. 다른 곳은 컴파일 오류다. */
+        /** 제목을 거는 길을 하나로 만든다 — 호출할 수 있는 곳은 `MainWindowSubsystem`(개발 도구의 제목 추적기가 `applyWindowTitle` 로 부른다) 뿐이다. 다른 곳은 컴파일 오류다. */
         friend class MainWindowSubsystem;
         /**
          * @brief 창 제목을 바꿉니다(UTF-8). 같은 제목이거나 빈 제목이면 아무것도 하지 않습니다. 창 스레드(메인 스레드)에서만 부릅니다.

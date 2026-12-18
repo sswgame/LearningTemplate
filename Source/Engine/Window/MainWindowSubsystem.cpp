@@ -30,7 +30,6 @@ namespace sw
         : _window{ nullptr }
         , _baseTitle{}
         , _framePacer{}
-        , _titleTarget{ *this }
         , _pendingClientWidth{ 0 }
         , _pendingClientHeight{ 0 }
     {
@@ -65,7 +64,7 @@ namespace sw
 
     const utf8* MainWindowSubsystem::getCurrentTitle() const
     {
-        return _window->getTitle(); // getTitleTarget 이 창이 있을 때만 내놓는다
+        return _window->getTitle();
     }
 
     void MainWindowSubsystem::applyWindowTitle( const utf8* pTitle )

@@ -15,7 +15,7 @@
 #include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Window/IWindowTitleTarget.h"
+#include "Engine/Window/MainWindowSubsystem.h"
 
 #include <algorithm>
 
@@ -221,7 +221,7 @@ namespace sw
         _bRunShown      = SW_FALSE;
     }
 
-    void AutomationRunTitleTracker::onFrameEnd( IWindowTitleTarget* pTitleTarget, const CommandLine* pCommandLine, string_view backendName,
+    void AutomationRunTitleTracker::onFrameEnd( MainWindowSubsystem* pTitleTarget, const CommandLine* pCommandLine, string_view backendName,
                                                 const AutomationRunStatus* pRunStatus )
     {
         if ( _bInitialized == false )
