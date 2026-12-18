@@ -13,6 +13,7 @@
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
@@ -914,6 +915,15 @@ SW_TEST_CASE( ChatLogicTest, RepeatedReportOfAMessageIsStoredOnce )
     SW_EXPECT_EQUAL( string( "abuse" ), listReport[0]._reason ); // 처음 신고가 남는다
 
     SW_EXPECT_TRUE( rig.report( kBob, second ) == ChatResult::Ok );
+    listReport.clear();
+    SW_REQUIRE_TRUE( ServiceReportStore::listReports( database, true, "", 10, listReport, nextCursor ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 2 ), listReport.size() );
+
+    // 신고자가 탈퇴하면 계정 id 가 든 멱등 기록은 지우고 신고(GM 증거)는 남긴다
+    SW_REQUIRE_EQUAL( 2, database.countRecords( ServiceIdempotency::getTable().getName() ) );
+    ChatTestUtil::finishParticipantBackfill( database );
+    SW_REQUIRE_TRUE( ChatLogic::deleteAccount( database, kBob, kNow ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceIdempotency::getTable().getName() ) );
     listReport.clear();
     SW_REQUIRE_TRUE( ServiceReportStore::listReports( database, true, "", 10, listReport, nextCursor ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t( 2 ), listReport.size() );

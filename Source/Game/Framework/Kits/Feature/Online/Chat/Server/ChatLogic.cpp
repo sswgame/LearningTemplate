@@ -155,6 +155,14 @@ namespace sw
                 return true;
             }
 
+            /** @brief 신고자의 신고 멱등 기록 범위 `chat.report/<계정 16진>` 입니다(`ServiceIdempotency`). 탈퇴 정리가 `<범위>/` 로 지운다. */
+            static string makeReportScope( AccountID reporterID )
+            {
+                string scope{ "chat.report/" };
+                ServiceKeyUtil::appendHex64( scope, reporterID );
+                return scope;
+            }
+
             static bool isClientJoinable( ChatChannelKind kind ) { return kind == ChatChannelKind::World || kind == ChatChannelKind::Custom; }
 
             static uint16 toMethod( bool bWhisper ) { return bWhisper ? ChatMethod::Whisper::kID : ChatMethod::Send::kID; }
@@ -386,8 +394,7 @@ namespace sw
                 report._created    = now;
                 // 같은 신고자가 같은 메시지를 다시 내면(응답을 잃은 재시도 포함) 열린 신고를 하나 더 쌓지 않고 Ok 로 답한다. 메시지 id 를 멱등 키로 신고와 같은 트랜잭션에 넣는다.
                 // 키 아래 64 비트는 서버 id 를 32 비트로 보고(서버가 낸 id 와 같은 약속) 순번과 합친다. 겹쳐도 그 신고자 자기 신고만 하나로 접힌다. 속도 창은 이미 셌다.
-                string scope{ "chat.report/" };
-                ServiceKeyUtil::appendHex64( scope, reporterID );
+                const string scope       = ChatLogicInternal::makeReportScope( reporterID );
                 const uint64 keyHigh     = static_cast<uint64>( request._sent.count() );
                 const uint64 keyLow      = ( request._serverID << 32 ) | request._sequence;
                 const uint64 requestHash = Hasher{}.add( request._channelID, TextCase::Exact ).finish();
@@ -1211,7 +1218,10 @@ namespace sw
             if ( committed != ServiceStoreResult::Ok )
                 return committed;
         }
-        return ServiceStoreResult::Ok;
+        // 신고 멱등 기록은 키에 신고자 계정이 든다. 신고 레코드(GM 증거)는 두고 기록만 지운다
+        string reportPrefix = Internal::makeReportScope( accountID );
+        reportPrefix.push_back( '/' );
+        return ServiceCommitRunner::erasePrefix( connection, ServiceIdempotency::getTable(), reportPrefix );
     }
 
     void ChatLogic::applyHistoryWrite( bool bCommitted, int32 messageCount, int32 rejectedCount, const vector<string>& listIndexKey, ServiceStoreCompletion completion )
