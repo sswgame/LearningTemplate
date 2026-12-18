@@ -6,9 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Concurrency/thread.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -63,19 +61,21 @@ namespace sw
         void removeWatch( int32 watchDescriptor );
         /** @brief @p folderPath 와 그 아래 폴더의 watch 를 모두 뗍니다(폴더가 옮겨 갔다). */
         void removeWatchTree( const DiskPath& folderPath );
+        /** @brief @p shouldRemove( wd, 경로 ) 가 true 인 watch 를 모두 뗍니다. */
+        template <typename TPredicate>
+        void removeWatchesIf( TPredicate shouldRemove );
+        /** @brief watch 한도에 닿아 하위 폴더를 볼 수 없게 됐다고 알립니다(`reportWatchLost`). */
+        void reportWatchLimitReached();
         /** @brief 사건을 잃은 뒤 watch 집합을 디스크에 맞춥니다 — 못 건 폴더를 걸고, 다시 보지 못한 watch 를 뗀다. 한도에 닿으면 감시를 잃은 것으로 알리고 false 입니다. */
         [[nodiscard]] bool resyncWatches();
         /** @brief 절대 경로를 감시 루트 기준 상대 경로로 바꿔 큐에 넣습니다. */
         void pushRelativeChange( FileWatcherAction action, const DiskPath& absoluteFolder, string_view name );
 
     private:
-        // 큐 · 뮤텍스 · 감시 경로 · 넘침 표시는 FileWatcher 가 가진다. 세 플랫폼이 똑같이 가져야 하는 것들이다.
-        sw::thread                                     _workerThread;
+        // 큐 · 뮤텍스 · 감시 경로 · 깊이 · 워커 · 넘침 표시는 FileWatcher 가 가진다. 세 플랫폼이 똑같이 가져야 하는 것들이다.
         mutex                                          _watchMutex;
         map<int32, DiskPath> _mapWatchDescriptorToPath SW_GUARDED_BY( _watchMutex ); ///< 감시 워커(이벤트 경로 풀기)와 부른 스레드(감시 더하기 · 멈추기)가 함께 본다
         int32                                          _inotifyFd;
         int32                                          _wakeFd;
-        atomic<bool>                                   _bIsWatching;
-        ScanDepth                                      _depth;
     };
 } // namespace sw

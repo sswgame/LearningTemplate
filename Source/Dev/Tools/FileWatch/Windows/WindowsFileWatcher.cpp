@@ -48,9 +48,6 @@ namespace sw
     WindowsFileWatcher::WindowsFileWatcher( const FileWatcherKey& /*key*/ )
         : _folder{}
         , _completionPort{}
-        , _workerThread{}
-        , _bIsWatching{ false }
-        , _depth{ ScanDepth::Recursive }
     {
     }
 
@@ -61,11 +58,8 @@ namespace sw
 
     bool WindowsFileWatcher::startWatching( const DiskPath& folderPath, ScanDepth depth )
     {
-        if ( _bIsWatching )
-        {
-            SW_LOG_ERROR_ID( "WindowsFileWatcher.AlreadyWatchingStopBefore", "Already watching %# - stop it before watching %#", _folderPath.str(), folderPath.str() );
+        if ( rejectIfWatching( folderPath ) )
             return false;
-        }
         stopWatching(); // 워커가 오류로 끝났으면 남은 핸들 · 스레드를 거둔다
 
         const string dirNt( folderPath.str() );

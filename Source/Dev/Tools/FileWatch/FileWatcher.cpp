@@ -43,6 +43,14 @@ namespace sw
         _listEventQueue.push_back( std::move( changeEvent ) );
     }
 
+    bool FileWatcher::rejectIfWatching( const DiskPath& nextFolder ) const
+    {
+        if ( _bIsWatching == false )
+            return false;
+        SW_LOG_ERROR_ID( "FileWatch.AlreadyWatching", "Already watching %# - stop it before watching %#", _folderPath.str(), nextFolder.str() );
+        return true;
+    }
+
     void FileWatcher::reportWatchLost( string_view reason )
     {
         SW_LOG_ERROR_ID( "FileWatch.WatchLost", "File watching of %# stopped: %#", _folderPath.str(), reason );

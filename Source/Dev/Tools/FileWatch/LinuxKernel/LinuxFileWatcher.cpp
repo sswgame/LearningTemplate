@@ -39,13 +39,10 @@ namespace sw
     }
 
     LinuxFileWatcher::LinuxFileWatcher( const FileWatcherKey& /*key*/ )
-        : _workerThread{}
-        , _watchMutex{}
+        : _watchMutex{}
         , _mapWatchDescriptorToPath{}
         , _inotifyFd{ -1 }
         , _wakeFd{ -1 }
-        , _bIsWatching{ false }
-        , _depth{ ScanDepth::Recursive }
     {
     }
 
@@ -56,11 +53,8 @@ namespace sw
 
     bool LinuxFileWatcher::startWatching( const DiskPath& folderPath, ScanDepth depth )
     {
-        if ( _bIsWatching.load( std::memory_order_relaxed ) == true )
-        {
-            SW_LOG_ERROR_ID( "LinuxFileWatcher.AlreadyWatchingStopBefore", "Already watching %# - stop it before watching %#", _folderPath.c_str(), folderPath.c_str() );
+        if ( rejectIfWatching( folderPath ) )
             return false;
-        }
         stopWatching(); // 워커가 오류로 끝났으면 남은 fd · 스레드를 거둔다
 
         if ( FileUtil::isFolder( folderPath ) == false )
@@ -279,7 +273,7 @@ namespace sw
             const DiskPath childDir = watchedDir.join( name );
             if ( addWatchRecursive( childDir, nullptr ) == WatchAddResult::LimitReached )
             {
-                reportWatchLost( "the inotify watch limit was reached (/proc/sys/fs/inotify/max_user_watches) - folders below it would not be watched" );
+                reportWatchLimitReached();
                 return false;
             }
         }
@@ -334,12 +328,13 @@ namespace sw
         return WatchAddResult::Added;
     }
 
-    void LinuxFileWatcher::removeWatchTree( const DiskPath& folderPath )
+    template <typename TPredicate>
+    void LinuxFileWatcher::removeWatchesIf( TPredicate shouldRemove )
     {
         ScopedLock<mutex> lock{ _watchMutex };
         for ( auto it = _mapWatchDescriptorToPath.begin(); it != _mapWatchDescriptorToPath.end(); )
         {
-            if ( PathText::isPathUnderRoot( folderPath.str(), it->second.str(), RootInclusion::IncludeRoot ) == false )
+            if ( shouldRemove( it->first, it->second ) == false )
             {
                 ++it;
                 continue;
@@ -349,6 +344,17 @@ namespace sw
         }
     }
 
+    void LinuxFileWatcher::reportWatchLimitReached()
+    {
+        reportWatchLost( "the inotify watch limit was reached (/proc/sys/fs/inotify/max_user_watches) - folders below it would not be watched" );
+    }
+
+    void LinuxFileWatcher::removeWatchTree( const DiskPath& folderPath )
+    {
+        removeWatchesIf( [&folderPath]( int32, const DiskPath& watchedPath )
+        { return PathText::isPathUnderRoot( folderPath.str(), watchedPath.str(), RootInclusion::IncludeRoot ); } );
+    }
+
     bool LinuxFileWatcher::resyncWatches()
     {
         if ( _depth == ScanDepth::TopOnly )
@@ -356,22 +362,13 @@ namespace sw
         vector<int32> listLiveWatchDescriptor;
         if ( addWatchRecursive( _folderPath, &listLiveWatchDescriptor ) == WatchAddResult::LimitReached )
         {
-            reportWatchLost( "the inotify watch limit was reached (/proc/sys/fs/inotify/max_user_watches) - folders below it would not be watched" );
+            reportWatchLimitReached();
             return false;
         }
         // 디스크에서 다시 보지 못한 watch 는 트리 밖으로 옮겨졌거나 지워진 폴더다 — 옛 경로로 사건을 내지 않게 뗀다.
         std::sort( listLiveWatchDescriptor.begin(), listLiveWatchDescriptor.end() );
-        ScopedLock<mutex> lock{ _watchMutex };
-        for ( auto it = _mapWatchDescriptorToPath.begin(); it != _mapWatchDescriptorToPath.end(); )
-        {
-            if ( std::binary_search( listLiveWatchDescriptor.begin(), listLiveWatchDescriptor.end(), it->first ) )
-            {
-                ++it;
-                continue;
-            }
-            inotify_rm_watch( _inotifyFd, it->first );
-            it = _mapWatchDescriptorToPath.erase( it );
-        }
+        removeWatchesIf( [&listLiveWatchDescriptor]( int32 watchDescriptor, const DiskPath& )
+        { return std::binary_search( listLiveWatchDescriptor.begin(), listLiveWatchDescriptor.end(), watchDescriptor ) == false; } );
         return true;
     }
 

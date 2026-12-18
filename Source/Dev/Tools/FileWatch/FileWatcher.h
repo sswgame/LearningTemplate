@@ -8,7 +8,9 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -156,9 +158,21 @@ namespace sw
          */
         void reportWatchLost( string_view reason );
 
+        /** @brief 이미 감시 중이면 오류를 남기고 true 입니다(감시자 하나에 감시 하나). 플랫폼 `startWatching` 의 첫 줄이다. */
+        [[nodiscard]] bool rejectIfWatching( const DiskPath& nextFolder ) const;
+
     protected:
         /** @brief 감시 중인 디렉터리입니다. 합성 리스캔 이벤트에 이 값을 넣습니다. */
         DiskPath _folderPath;
+
+        /** @brief 하위 폴더까지 보는지입니다(`startWatching` 이 받는다). */
+        ScanDepth _depth{ ScanDepth::Recursive };
+
+        /** @brief 플랫폼 워커 스레드입니다. 플랫폼 `stopWatching` 이 깨워 합류한다(소멸자도 그 길을 탄다). */
+        sw::thread _workerThread;
+
+        /** @brief 워커가 돈다. `stopWatching` 이 내리고, 워커가 OS 오류로 끝날 때도 스스로 내린다. */
+        atomic<bool> _bIsWatching{ false };
 
         /** @brief 큐를 보호합니다. 플랫폼 워커가 넣고, 폴링하는 쪽이 꺼냅니다. */
         mutex _eventMutex;
