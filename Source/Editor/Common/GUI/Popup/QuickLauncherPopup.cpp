@@ -22,48 +22,22 @@
 
 #include <imgui.h>
 
-// QuickLauncherLayout — 이 파일만 쓴다(한 파일 전용 도우미는 따로 헤더를 두지 않는다)
-namespace sw::editor
-{
-    /** @brief 결과 줄 하나의 배치입니다(줄 왼쪽 위 기준 픽셀). */
-    struct QuickLauncherRowLayout
-    {
-        float32 _badgeX{ 0.0f };         ///< 종류 표시(`[Material]`)의 x
-        float32 _titleX{ 0.0f };         ///< 이름의 x
-        float32 _titleClipRight{ 0.0f }; ///< 이름을 자르는 오른쪽 끝 — 경로 열 앞
-        float32 _detailX{ 0.0f };        ///< 경로의 x
-        float32 _rowHeight{ 0.0f };      ///< 줄 높이
-        float32 _textOffsetY{ 0.0f };    ///< 글자를 줄 가운데에 놓는 y
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    /**
-     * @struct QuickLauncherLayoutUtil
-     * @brief 결과 줄의 열 위치를 글자 크기 · 배율에서 정합니다.
-     * @details 열 위치를 고정하면(이름 x 95, 경로 x 300, 줄 높이 34) 글자 크기와 UI 배율을 따라가지 못해 `[GameObject]` 와 이름이 겹쳐
-     *          `[GameObjectGameCamera` 처럼 보이고, 긴 에셋 이름이 경로 글과 겹친다.
-     */
-    struct QuickLauncherLayoutUtil
-    {
-        /**
-         * @brief 줄 배치를 만듭니다.
-         * @param availWidth 줄 폭
-         * @param widestBadgeWidth 이번 목록의 종류 표시 가운데 가장 넓은 글의 폭
-         * @param frameHeight `ImGui::GetFrameHeight()` — 줄 높이는 그 1.5 배
-         * @param textHeight 글자 줄 높이
-         * @param spacing 열 사이 여백(`ItemSpacing.x`)
-         */
-        static QuickLauncherRowLayout makeRowLayout( float32 availWidth, float32 widestBadgeWidth, float32 frameHeight, float32 textHeight, float32 spacing );
-    };
-} // namespace sw::editor
-
 namespace sw::editor
 {
     namespace
     {
-        struct QuickLauncherLayoutInternal
+        /** @brief 결과 줄 하나의 배치입니다(줄 왼쪽 위 기준 픽셀). */
+        struct QuickLauncherRowLayout
+        {
+            float32 _badgeX{ 0.0f };         ///< 종류 표시(`[Material]`)의 x
+            float32 _titleX{ 0.0f };         ///< 이름의 x
+            float32 _titleClipRight{ 0.0f }; ///< 이름을 자르는 오른쪽 끝 — 경로 열 앞
+            float32 _detailX{ 0.0f };        ///< 경로의 x
+            float32 _rowHeight{ 0.0f };      ///< 줄 높이
+            float32 _textOffsetY{ 0.0f };    ///< 글자를 줄 가운데에 놓는 y
+        };
+
+        struct QuickLauncherPopupInternal
         {
             static constexpr float32 kRowHeightScale       = 1.5f;  ///< 줄 높이 = 프레임 높이 × 이것
             static constexpr float32 kDetailColumnPosition = 0.55f; ///< 경로 열 = 이름 열 뒤 남은 폭의 이 비율 지점
@@ -72,38 +46,34 @@ namespace sw::editor
             static constexpr float32 kPaletteColumns       = 77.0f; ///< Command Palette 창 폭(글자 칸)
             static constexpr float32 kPaletteRows          = 19.0f; ///< Command Palette 창 높이(줄)
             static constexpr float32 kPaletteDetailColumns = 24.0f; ///< Command Palette 오른쪽 끝의 설명 열이 차지하는 글자 칸 수
-        };
-    } // namespace
-} // namespace sw::editor
+            static constexpr Color   kSelectedRowBg{ Color::fromBytes( 40, 75, 130, 220 ) };
+            static constexpr Color   kSelectedRowBorder{ Color::fromBytes( 80, 140, 240, 255 ) };
+            static constexpr Color   kTitleText{ Color::fromBytes( 240, 240, 245, 255 ) };
+            static constexpr Color   kDetailText{ Color::fromBytes( 150, 155, 170, 200 ) };
+            static constexpr Color   kGameObjectBadge{ 0.95f, 0.85f, 0.30f, 1.0f };
 
-namespace sw::editor
-{
-    QuickLauncherRowLayout QuickLauncherLayoutUtil::makeRowLayout( float32 availWidth, float32 widestBadgeWidth, float32 frameHeight, float32 textHeight,
-                                                                   float32 spacing )
-    {
-        QuickLauncherRowLayout layout{};
-        layout._badgeX         = spacing;
-        layout._titleX         = layout._badgeX + widestBadgeWidth + spacing * 2.0f;
-        const float32 rest     = MathUtil::max( 0.0f, availWidth - layout._titleX );
-        layout._detailX        = layout._titleX + rest * QuickLauncherLayoutInternal::kDetailColumnPosition;
-        layout._titleClipRight = layout._detailX - spacing;
-        layout._rowHeight      = frameHeight * QuickLauncherLayoutInternal::kRowHeightScale;
-        layout._textOffsetY    = MathUtil::max( 0.0f, ( layout._rowHeight - textHeight ) * 0.5f );
-        return layout;
-    }
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    namespace
-    {
-        struct QuickLauncherPopupInternal
-        {
-            static constexpr Color kSelectedRowBg{ Color::fromBytes( 40, 75, 130, 220 ) };
-            static constexpr Color kSelectedRowBorder{ Color::fromBytes( 80, 140, 240, 255 ) };
-            static constexpr Color kTitleText{ Color::fromBytes( 240, 240, 245, 255 ) };
-            static constexpr Color kDetailText{ Color::fromBytes( 150, 155, 170, 200 ) };
-            static constexpr Color kGameObjectBadge{ 0.95f, 0.85f, 0.30f, 1.0f };
+            /**
+             * @brief 결과 줄의 열 위치를 글자 크기 · 배율에서 정합니다.
+             * @details 열 위치를 고정하면(이름 x 95, 경로 x 300, 줄 높이 34) 글자 크기와 UI 배율을 따라가지 못해 `[GameObject]` 와 이름이 겹쳐
+             *          `[GameObjectGameCamera` 처럼 보이고, 긴 에셋 이름이 경로 글과 겹친다.
+             * @param availWidth 줄 폭
+             * @param widestBadgeWidth 이번 목록의 종류 표시 가운데 가장 넓은 글의 폭
+             * @param frameHeight `ImGui::GetFrameHeight()` — 줄 높이는 그 1.5 배
+             * @param textHeight 글자 줄 높이
+             * @param spacing 열 사이 여백(`ItemSpacing.x`)
+             */
+            static QuickLauncherRowLayout makeRowLayout( float32 availWidth, float32 widestBadgeWidth, float32 frameHeight, float32 textHeight, float32 spacing )
+            {
+                QuickLauncherRowLayout layout{};
+                layout._badgeX         = spacing;
+                layout._titleX         = layout._badgeX + widestBadgeWidth + spacing * 2.0f;
+                const float32 rest     = MathUtil::max( 0.0f, availWidth - layout._titleX );
+                layout._detailX        = layout._titleX + rest * kDetailColumnPosition;
+                layout._titleClipRight = layout._detailX - spacing;
+                layout._rowHeight      = frameHeight * kRowHeightScale;
+                layout._textOffsetY    = MathUtil::max( 0.0f, ( layout._rowHeight - textHeight ) * 0.5f );
+                return layout;
+            }
 
             /** @brief 배지 색 — 파일 항목은 콘텐츠 브라우저와 같은 종류 색(애셋 종류 등록)이다. */
             static Color getCategoryColor( const EditorSearchItem& item )
@@ -327,8 +297,8 @@ namespace sw::editor
         {
             // 열 위치는 후보 전체의 가장 넓은 종류 표시와 글자 크기에서 정한다 — 걸러 낸 결과로 재면 칠 때마다 이름 열이 좌우로 움직인다
             // (VS Code Quick Open · 언리얼 팔레트도 열을 입력과 무관하게 고정). 고정 x 는 배율 · 글꼴이 바뀌면 겹친다.
-            const QuickLauncherRowLayout layout = QuickLauncherLayoutUtil::makeRowLayout( ImGui::GetContentRegionAvail().x, getWidestBadgeWidth(),
-                                                                                          ImGui::GetFrameHeight(), ImGui::GetTextLineHeight(), ImGui::GetStyle().ItemSpacing.x );
+            const QuickLauncherRowLayout layout = Internal::makeRowLayout( ImGui::GetContentRegionAvail().x, getWidestBadgeWidth(),
+                                                                           ImGui::GetFrameHeight(), ImGui::GetTextLineHeight(), ImGui::GetStyle().ItemSpacing.x );
 
             EditorVirtualList virtualList( filteredCount );         // 에셋 후보 전부(수천) — 보이는 줄만 그린다
             virtualList.includeItemByIndex( _selectedIndex.get() ); // 키로 고른 줄은 화면 밖이어도 그려 그 자리로 스크롤한다
@@ -397,7 +367,7 @@ namespace sw::editor
                     if ( item._detail.empty() == false )
                     {
                         ImGui::SameLine();
-                        ImGui::SetCursorPosX( overlayWidth - QuickLauncherLayoutInternal::kPaletteDetailColumns * ImGui::CalcTextSize( "0" ).x );
+                        ImGui::SetCursorPosX( overlayWidth - QuickLauncherPopupInternal::kPaletteDetailColumns * ImGui::CalcTextSize( "0" ).x );
                         ImGui::TextDisabled( "%s", item._detail.c_str() );
                     }
                 }
@@ -438,8 +408,8 @@ namespace sw::editor
         editor::EditorSearchOverlayDesc overlayDesc{};
         overlayDesc._pID          = bQuickOpen ? "##QuickLauncherOverlay" : "##CommandPalette";
         overlayDesc._pOpen        = &inoutKeepOpen;
-        overlayDesc._size         = bQuickOpen ? EditorTextExtent::ofText( QuickLauncherLayoutInternal::kQuickOpenColumns, QuickLauncherLayoutInternal::kQuickOpenRows )
-                                               : EditorTextExtent::ofText( QuickLauncherLayoutInternal::kPaletteColumns, QuickLauncherLayoutInternal::kPaletteRows );
+        overlayDesc._size         = bQuickOpen ? EditorTextExtent::ofText( QuickLauncherPopupInternal::kQuickOpenColumns, QuickLauncherPopupInternal::kQuickOpenRows )
+                                               : EditorTextExtent::ofText( QuickLauncherPopupInternal::kPaletteColumns, QuickLauncherPopupInternal::kPaletteRows );
         overlayDesc._pFocusOnOpen = &_bJustOpened;
 
         bool                                   bVisible      = false;

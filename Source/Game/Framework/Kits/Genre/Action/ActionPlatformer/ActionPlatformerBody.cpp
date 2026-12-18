@@ -42,6 +42,8 @@ namespace sw
 
             /** @brief 이보다 짧은 입력 · 속도는 방향이 없다(대신값을 쓴다). */
             static constexpr float32 kMinDirectionLength = 1.0e-2f;
+
+            static void finishRead( void* pValuePointer ) { static_cast<ActionPlatformerBody*>( pValuePointer )->finishStateRead(); }
         };
     } // namespace
 } // namespace sw
@@ -407,14 +409,6 @@ namespace sw
         _events = 0;
     }
 
-    namespace
-    {
-        struct ActionPlatformerBodyPostRead
-        {
-            static void finishRead( void* pValuePointer ) { static_cast<ActionPlatformerBody*>( pValuePointer )->finishStateRead(); }
-        };
-    } // namespace
-
     // 몸을 칸으로 든 형식의 상태 읽기도 기반 몸의 설정을 모드에 맞추게 형식에 단다.
-    SW_SERIALIZE_POST_READ( sw::ActionPlatformerBody, ActionPlatformerBody, &ActionPlatformerBodyPostRead::finishRead );
+    SW_SERIALIZE_POST_READ( sw::ActionPlatformerBody, ActionPlatformerBody, &ActionPlatformerBodyInternal::finishRead );
 } // namespace sw

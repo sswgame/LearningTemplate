@@ -110,6 +110,19 @@ namespace sw
                     return DevCommandFailure::make( "no server poses received yet" );
                 return DevCommandReply::ok( reply );
             }
+
+            /** @brief `scene.poses` — 서버가 내는 포즈 글(이 고스트가 읽는 형식과 같은 파일에 둔다): 이름 있는 오브젝트의 월드 위치 · 회전 · 히트박스, 이름 순. */
+            static DevCommandResult runPoses( const vector<string>& /*listArgument*/ )
+            {
+                string             reply;
+                GameObjectManager* pManager = engine::findActiveObjectManager();
+                if ( pManager == nullptr )
+                    return DevCommandFailure::make( "no active scene" );
+                vector<AuthorityPose> listPose;
+                ServerPoseOverlaySubsystem::collectPoses( *pManager, listPose );
+                ServerPoseOverlaySubsystem::writePoses( listPose, reply );
+                return DevCommandReply::ok( reply );
+            }
         };
     } // namespace
 
@@ -422,24 +435,5 @@ namespace sw
         return true;
     }
 
-    namespace
-    {
-        /** @brief `scene.poses` — 서버가 내는 포즈 글(이 고스트가 읽는 형식과 같은 파일에 둔다): 이름 있는 오브젝트의 월드 위치 · 회전 · 히트박스, 이름 순. */
-        struct ServerPoseOverlayCommands
-        {
-            static DevCommandResult runPoses( const vector<string>& /*listArgument*/ )
-            {
-                string             reply;
-                GameObjectManager* pManager = engine::findActiveObjectManager();
-                if ( pManager == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
-                vector<AuthorityPose> listPose;
-                ServerPoseOverlaySubsystem::collectPoses( *pManager, listPose );
-                ServerPoseOverlaySubsystem::writePoses( listPose, reply );
-                return DevCommandReply::ok( reply );
-            }
-        };
-    } // namespace
-
-    SW_DEV_COMMAND( ScenePoses, "scene.poses", "scene.poses", "Print the world position, rotation and hit box of every named object that has a transform (name x y z [rot qx qy qz qw] [box cx cy cz hx hy hz])", &ServerPoseOverlayCommands::runPoses );
+    SW_DEV_COMMAND( ScenePoses, "scene.poses", "scene.poses", "Print the world position, rotation and hit box of every named object that has a transform (name x y z [rot qx qy qz qw] [box cx cy cz hx hy hz])", &ServerPoseOverlaySubsystemInternal::runPoses );
 } // namespace sw

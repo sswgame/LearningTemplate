@@ -28,6 +28,17 @@ namespace sw
                 SW_ASSERT( AccountMethod::kFirstMethod <= method && method < AccountMethod::kFirstMethod + AccountMethod::kCount );
                 return static_cast<AccountMethodName>( method - AccountMethod::kFirstMethod );
             }
+
+            /** @brief 계정 클라이언트는 로그인에 빌드 글 · 플랫폼을 싣는다. */
+            static unique_ptr<OnlineClientService> create( OnlineServiceClient& client, const OnlineSessionInfo& info )
+            {
+                AccountClientInfo clientInfo;
+                clientInfo._build                 = info._gameBuild;
+                clientInfo._platform              = info._platform;
+                unique_ptr<AccountClient> pClient = make_unique<AccountClient>();
+                pClient->initialize( &client, clientInfo );
+                return pClient;
+            }
         };
     } // namespace
 } // namespace sw
@@ -303,26 +314,6 @@ namespace sw
             failureCode = OnlineError::kUnauthenticated;
         _pServiceClient->releaseSessionRequests( failureCode );
     }
-} // namespace sw
 
-namespace sw
-{
-    namespace
-    {
-        struct AccountClientRegistration
-        {
-            /** @brief 계정 클라이언트는 로그인에 빌드 글 · 플랫폼을 싣는다. */
-            static unique_ptr<OnlineClientService> create( OnlineServiceClient& client, const OnlineSessionInfo& info )
-            {
-                AccountClientInfo clientInfo;
-                clientInfo._build                 = info._gameBuild;
-                clientInfo._platform              = info._platform;
-                unique_ptr<AccountClient> pClient = make_unique<AccountClient>();
-                pClient->initialize( &client, clientInfo );
-                return pClient;
-            }
-        };
-    } // namespace
-
-    SW_REGISTER_ONLINE_CLIENT_WITH( AccountClient, &AccountClientRegistration::create );
+    SW_REGISTER_ONLINE_CLIENT_WITH( AccountClient, &AccountClientInternal::create );
 } // namespace sw
