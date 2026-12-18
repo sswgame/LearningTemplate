@@ -64,7 +64,7 @@ namespace sw::editor
         const uint64      objectID = pPrimary != nullptr ? pPrimary->getObjectID() : 0;
         if ( selection.isPreviewScope() )
         {
-            // 미리보기 창의 선택은 자기 칸에만 — 메인 씬 칸 · 애셋 칸을 건드리지 않는다(창의 부품이 메인 씬을 덮지 않는다).
+            // 미리보기 창의 선택은 자기 칸에만 — 메인 씬 칸을 건드리지 않는다(창의 부품이 메인 씬을 덮지 않는다).
             publish( EditorSelectionContext::PreviewScene, asset, objectID );
             return;
         }
@@ -79,26 +79,12 @@ namespace sw::editor
             return;
         entry._assetPath = string{ assetPath };
         entry._objectID  = objectID;
-        entry._context   = context;
         entry._sequence  = _sequenceIDs.allocate();
     }
 
     const EditorSelectionSyncEntry& EditorSelectionSyncSubsystem::getEntry( EditorSelectionContext context ) const
     {
         return _arrEntry[context];
-    }
-
-    const EditorSelectionSyncEntry* EditorSelectionSyncSubsystem::findLatest( uint8 acceptedMask ) const
-    {
-        const EditorSelectionSyncEntry* pLatest = nullptr;
-        for ( const EditorSelectionSyncEntry& entry : _arrEntry )
-        {
-            const bool bAccepted = ( acceptedMask & makeSelectionContextBit( entry._context ) ) != 0 && entry._sequence != 0 && entry._assetPath.empty() == false;
-            const bool bNewer    = pLatest == nullptr || entry._sequence > pLatest->_sequence;
-            if ( bAccepted && bNewer )
-                pLatest = &entry;
-        }
-        return pLatest;
     }
 
     string EditorSelectionSyncSubsystem::findObjectAssetPath( const GameObject& object )

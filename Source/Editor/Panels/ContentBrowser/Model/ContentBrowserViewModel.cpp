@@ -493,10 +493,6 @@ namespace sw::editor
         if ( entry._bIsFolder )
             return;
         editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( entry._relativePath.c_str() );
-        // 콘텐츠 브라우저 문맥의 칸 — 메인 씬 선택을 바꾸지 않는다(문맥마다 따로, `EditorSelectionSyncSubsystem`).
-        EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
-        if ( pSync != nullptr )
-            pSync->publish( EditorSelectionContext::ContentBrowser, entry._relativePath, 0 );
     }
 
     AbsolutePath ContentBrowserViewModel::findAssetFile( string_view assetID )
@@ -830,8 +826,7 @@ namespace sw::editor
     {
         // 선택 동기화: 메인 씬 칸만 따른다 — 미리보기 창(프리팹 창)에서 고른 부품은 콘텐츠 브라우저를 움직이지 않는다(`EditorSelectionSyncSubsystem`).
         const EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
-        const EditorSelectionSyncEntry*     pMain = pSync != nullptr ? pSync->findLatest( makeSelectionContextBit( EditorSelectionContext::MainScene ) ) : nullptr;
-        return pMain != nullptr ? pMain->_assetPath : string{};
+        return pSync != nullptr ? pSync->getEntry( EditorSelectionContext::MainScene )._assetPath : string{};
     }
 
     bool ContentBrowserViewModel::readReferenceIndexCurrent( bool& outCurrent )
