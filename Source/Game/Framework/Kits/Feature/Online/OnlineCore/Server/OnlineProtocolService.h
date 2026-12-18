@@ -82,17 +82,14 @@ namespace sw
             return callID;
         }
 
-        /** @brief @p message 로 응답하고 @p resultIndex 로 셉니다. 끝난 결과이므로 요청 층이 기억합니다. 모르는 id 면 경고를 남기고 false 입니다. */
+        /** @brief @p message 로 응답하고 @p resultIndex 로 셉니다. 기억 여부는 응답 형식의 재시도 판정이 정합니다(`OnlineServiceHost::respondReply`). 모르는 id 면 경고를 남기고 false 입니다. */
         template <typename TMessages, typename TMessage>
         bool respond( uint64 callID, const TMessage& message, int32 resultIndex )
         {
             Call call;
             if ( take( callID, call ) == false )
                 return false;
-            if constexpr ( OnlineReplyHasRetryCheck<TMessage>::value )
-                (void)call._pHost->template respondReply<TMessages>( call._token, message );
-            else
-                (void)call._pHost->template respondMessage<TMessages>( call._token, message );
+            (void)call._pHost->template respondReply<TMessages>( call._token, message );
             _metrics.observeRequest( call._methodIndex, resultIndex, call._received );
             return true;
         }

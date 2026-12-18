@@ -3,7 +3,7 @@
  * @brief 거래 키트의 클라이언트입니다. `OnlineServiceClient` 에 등록하는 `OnlineClientService` 이며, 신청, 수락, 제시, 잠금, 확정, 취소를 보내고(`OnlineProtocolClient`) 응답과 알림(스냅샷)을 꺼냅니다.
  * @details - 모든 요청에 멱등 키를 싣는다. 같은 버튼을 두 번 누르거나 다시 연결한 뒤 재시도해도 두 번 적용되지 않는다. 정산은 분개 키로도 막힌다. 재시도할 때는 응답에 실린 키를 다시 넘긴다.
  *          - 화면이 비추는 스냅샷 하나(`getSnapshot`)를 보관한다. 확정은 그 스냅샷의 두 버전을 싣는다. 내가 본 것만 확정한다는 뜻이다.
- *          - 정산 잔액(`TradeBalance`)은 서버가 경제 키트의 잔액 변경 알림으로도 보내 지갑이 스스로 맞는다. 인벤토리 미러는 게임이 넣는다. 원장이 소유의 원본이다.
+ *          - 정산 잔액(`LedgerBalance`)은 서버가 경제 키트의 잔액 변경 알림으로도 보내 지갑이 스스로 맞는다. 인벤토리 미러는 게임이 넣는다. 원장이 소유의 원본이다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -13,7 +13,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeSessionRecord.h"
+#include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeProtocol.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
@@ -27,13 +27,13 @@ namespace sw
     /** @brief 거래 클라이언트 응답 하나입니다. */
     struct TradeClientReply
     {
-        TradeSnapshot        _snapshot{};
-        vector<TradeBalance> _listBalance{};
-        NetIdempotencyKey    _idempotencyKey{}; ///< 재시도할 때 그대로 다시 넘기는 키이다
-        uint64               _requestID{ 0 };
-        uint16               _method{ 0 };
-        uint16               _errorCode{ 0 }; ///< 전송 오류나 공통 범주(`OnlineError`)이다. 0이 아니면 `_result` 는 뜻이 없다
-        TradeResult          _result{ TradeResult::Ok };
+        TradeSnapshot         _snapshot{};
+        vector<LedgerBalance> _listBalance{};
+        NetIdempotencyKey     _idempotencyKey{}; ///< 재시도할 때 그대로 다시 넘기는 키이다
+        uint64                _requestID{ 0 };
+        uint16                _method{ 0 };
+        uint16                _errorCode{ 0 }; ///< 전송 오류나 공통 범주(`OnlineError`)이다. 0이 아니면 `_result` 는 뜻이 없다
+        TradeResult           _result{ TradeResult::Ok };
     };
 } // namespace sw
 
@@ -42,9 +42,9 @@ namespace sw
     /** @brief 거래 알림 하나입니다. */
     struct TradeClientUpdate
     {
-        TradeSnapshot        _snapshot{};
-        vector<TradeBalance> _listBalance{};
-        uint16               _kind{ 0 }; ///< `TradeMethod` 의 `Invited`, `Update`, `Closed` 번호(`kKind`) 중 하나이다
+        TradeSnapshot         _snapshot{};
+        vector<LedgerBalance> _listBalance{};
+        uint16                _kind{ 0 }; ///< `TradeMethod` 의 `Invited`, `Update`, `Closed` 번호(`kKind`) 중 하나이다
     };
 } // namespace sw
 
@@ -54,7 +54,7 @@ namespace sw
      * @class TradeClient
      * @brief 거래 클라이언트입니다.
      */
-    class SW_KIT_API TradeClient final : public OnlineProtocolClient<TradeClient, TradeSessionRecord>
+    class SW_KIT_API TradeClient final : public OnlineProtocolClient<TradeClient, TradeProtocol>
     {
     public:
         /**

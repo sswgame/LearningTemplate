@@ -16,7 +16,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresenceTracker.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
-#include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeSessionRecord.h"
+#include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeLogic.h"
 
 namespace sw
@@ -30,7 +30,7 @@ namespace sw
      * @class TradeService
      * @brief 거래 바인딩입니다. 호스트 `tick` 스레드에서 씁니다.
      */
-    class SW_KIT_SERVER_API TradeService final : public OnlineProtocolService<TradeService, TradeSessionRecord>
+    class SW_KIT_SERVER_API TradeService final : public OnlineProtocolService<TradeService, TradeProtocol>
     {
     public:
         static constexpr const utf8* kFeatureFlag = "feature.trade_enabled";
@@ -75,7 +75,7 @@ namespace sw
 
         void        pushSnapshot( OnlineServiceHost& host, const TradeSnapshot& snapshot );
         void        respondImmediately( uint64 callID, TradeServiceResult result );
-        static void collectBalances( const LedgerTransferResult& ledger, AccountID accountID, vector<TradeBalance>& outListBalance );
+        static void collectBalances( const LedgerTransferResult& ledger, AccountID accountID, vector<LedgerBalance>& outListBalance );
         /** @brief 정산으로 바뀐 잔액을 계정마다 알립니다(경제 키트의 `BalanceChanged`). */
         void notifySettledBalances( const LedgerTransferResult& ledger );
 

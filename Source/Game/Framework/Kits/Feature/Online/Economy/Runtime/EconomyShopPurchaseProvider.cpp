@@ -2,10 +2,10 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyShopPurchaseProvider.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
@@ -21,7 +21,6 @@ namespace sw
         ShopPurchaseDelegate  _onFinished{};
         string                _offerID{};
         vector<LedgerBalance> _listBefore{}; ///< 보내기 전 사본의 잔액(상품의 자산마다)
-        string                _receiptID{};
         int64                 _total{ 0 };
         int32                 _count{ 0 };
         uint32                _finishedCount{ 0 };
@@ -32,17 +31,6 @@ namespace sw
     {
         struct EconomyShopPurchaseProviderInternal
         {
-            /** @brief @p listBalance 에서 @p assetID 의 잔액을 찾습니다. */
-            static const LedgerBalance* findBalance( const vector<LedgerBalance>& listBalance, string_view assetID )
-            {
-                for ( const LedgerBalance& balance : listBalance )
-                {
-                    if ( balance._assetID.getText() == assetID )
-                        return &balance;
-                }
-                return nullptr;
-            }
-
             /** @brief @p amount × @p count 가 원장 범위 안이면 @p outProduct 에 씁니다. */
             static bool multiplyInRange( int64 amount, int32 count, int64& outProduct )
             {
@@ -69,11 +57,7 @@ namespace sw
                     int64 total = 0;
                     if ( multiplyInRange( grant._amount, count, total ) == false )
                         return false;
-                    LedgerBalance* pSame = nullptr;
-                    for ( LedgerBalance& change : outListChange )
-                    {
-                        pSame = change._assetID == grant._assetID ? &change : pSame;
-                    }
+                    LedgerBalance* pSame = VectorUtil::findBy<&LedgerBalance::_assetID>( outListChange, grant._assetID );
                     if ( pSame != nullptr )
                         pSame->_amount += total; // 같은 자산을 내고 받는 상품(교환)은 순변화를 본다
                     else
@@ -87,43 +71,22 @@ namespace sw
                 // 줄 순서는 `EconomyResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
                 static constexpr auto kArrStatus = makeKeyedEnumTable<EconomyResult, ShopPurchaseStatus>( {
                     {               EconomyResult::Ok,    ShopPurchaseStatus::Succeeded},
-                    // Ok
                     {     EconomyResult::UnknownOffer,     ShopPurchaseStatus::Rejected},
-                    // UnknownOffer
                     {        EconomyResult::NotOnSale,     ShopPurchaseStatus::Rejected},
-                    // NotOnSale
                     {   EconomyResult::NotPurchasable,     ShopPurchaseStatus::Rejected},
-                    // NotPurchasable
                     {     EconomyResult::LimitReached, ShopPurchaseStatus::LimitReached},
-                    // LimitReached
                     {   EconomyResult::UnknownProduct,     ShopPurchaseStatus::Rejected},
-                    // UnknownProduct
                     {   EconomyResult::ReceiptInvalid,     ShopPurchaseStatus::Rejected},
-                    // ReceiptInvalid
                     {  EconomyResult::ReceiptRefunded,     ShopPurchaseStatus::Rejected},
-                    // ReceiptRefunded
                     {   EconomyResult::ReceiptPending,     ShopPurchaseStatus::Rejected},
-                    // ReceiptPending
                     {  EconomyResult::AlreadyRedeemed,     ShopPurchaseStatus::Rejected},
-                    // AlreadyRedeemed
                     {  EconomyResult::AlreadyRefunded,     ShopPurchaseStatus::Rejected},
-                    // AlreadyRefunded
                     {EconomyResult::WithdrawalExpired,     ShopPurchaseStatus::Rejected},
-                    // WithdrawalExpired
                     {     EconomyResult::NotPurchaser,     ShopPurchaseStatus::Rejected},
-                    // NotPurchaser
                     {EconomyResult::NothingToWithdraw,     ShopPurchaseStatus::Rejected},
-                    // NothingToWithdraw
                     {EconomyResult::BuyerTokenMissing,     ShopPurchaseStatus::Rejected},
-                } ); // BuyerTokenMissing
+                } );
                 return kArrStatus[result];
-            }
-
-            static string makeReceiptID( const NetIdempotencyKey& key )
-            {
-                fixed_string<constant::buffer::kMax64> text{};
-                text.assignFormat( "%016llx%016llx", static_cast<unsigned long long>( key.getHigh() ), static_cast<unsigned long long>( key.getLow() ) );
-                return string( text.c_str() );
             }
         };
     } // namespace
@@ -214,8 +177,7 @@ namespace sw
         _state->_offerID    = pDef->_id;
         _state->_count      = count;
         _state->_total      = total;
-        _state->_receiptID.clear();
-        _state->_bPending = SW_TRUE;
+        _state->_bPending   = SW_TRUE;
 
         EconomyPurchaseRequest request{};
         request._offerID                   = pDef->_id;
@@ -243,32 +205,31 @@ namespace sw
             return ShopPurchaseStatus::Unverified;
         for ( const LedgerBalance& after : result._reply._listBalance )
         {
-            const LedgerBalance* pChange  = Internal::findBalance( listChange, after._assetID.getText() );
+            const LedgerBalance* pChange  = VectorUtil::findBy<&LedgerBalance::_assetID>( listChange, after._assetID );
             const bool           bInRange = -LedgerConstant::kMaxAmount <= after._amount && after._amount <= LedgerConstant::kMaxAmount;
             if ( pChange == nullptr || bInRange == false )
                 return ShopPurchaseStatus::Unverified; // 이 상품과 무관한 자산 · 범위 밖 잔액
             if ( result._reply._bReplayed == SW_TRUE )
                 continue; // 같은 키의 지난 답 — 그 사이 다른 변화가 있어 차이로 대조할 수 없다
-            const LedgerBalance* pBefore = Internal::findBalance( listBefore, after._assetID.getText() );
+            const LedgerBalance* pBefore = VectorUtil::findBy<&LedgerBalance::_assetID>( listBefore, after._assetID );
             if ( pBefore == nullptr || after._amount - pBefore->_amount != pChange->_amount )
                 return ShopPurchaseStatus::Unverified; // 값 · 수량만큼 움직이지 않았다
         }
         // 값 화폐가 답에 없으면 서버가 돈을 받았는지 모른다 — 대조할 수 없다.
-        if ( def._listPrice.empty() || Internal::findBalance( result._reply._listBalance, def._listPrice[0]._currencyID.getText() ) == nullptr )
+        if ( def._listPrice.empty() || VectorUtil::containsBy<&LedgerBalance::_assetID>( result._reply._listBalance, def._listPrice[0]._currencyID ) == false )
             return ShopPurchaseStatus::Unverified;
         return ShopPurchaseStatus::Succeeded;
     }
 
     void EconomyShopPurchaseProvider::onReply( const weak_ptr<PurchaseState>& weakState, const OnlineResult<EconomyPurchaseReply>& result )
     {
-        using Internal                        = EconomyShopPurchaseProviderInternal;
         const shared_ptr<PurchaseState> state = weakState.lock();
         if ( state == nullptr )
             return; // 공급자가 먼저 사라졌다 — 정본은 서버, 다음 지갑 받기가 맞춘다
         ShopPurchaseReceipt receipt{};
         receipt._offerID     = state->_offerID;
         receipt._count       = state->_count;
-        receipt._receiptID   = Internal::makeReceiptID( result._idempotencyKey );
+        receipt._receiptID   = result._idempotencyKey.toString();
         const OfferDef* pDef = state->_pOffers->findOffer( state->_offerID );
         receipt._status      = pDef != nullptr ? evaluateReply( *pDef, state->_count, state->_listBefore, result ) : ShopPurchaseStatus::Unverified;
         receipt._paid        = receipt._status == ShopPurchaseStatus::Succeeded ? state->_total : 0;

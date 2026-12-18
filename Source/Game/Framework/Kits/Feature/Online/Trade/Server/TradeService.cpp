@@ -209,12 +209,12 @@ namespace sw
         _pBalanceNotification->notifyChanges( listChange ); // 지갑은 서버의 잔액 변경 알림으로 맞는다 — 게임이 정산 잔액을 옮기지 않는다
     }
 
-    void TradeService::collectBalances( const LedgerTransferResult& ledger, AccountID accountID, vector<TradeBalance>& outListBalance )
+    void TradeService::collectBalances( const LedgerTransferResult& ledger, AccountID accountID, vector<LedgerBalance>& outListBalance )
     {
         for ( const LedgerTransferResult::HolderBalance& holderBalance : ledger._listHolderBalance )
         {
             if ( holderBalance._holder._kind == LedgerHolderKind::Account && holderBalance._holder._accountID == accountID )
-                outListBalance.push_back( TradeBalance{ holderBalance._balance._assetID, holderBalance._balance._amount } );
+                outListBalance.push_back( holderBalance._balance ); // `_version` 은 와이어에 싣지 않는다
         }
     }
 } // namespace sw
@@ -222,7 +222,7 @@ namespace sw
 namespace sw
 {
     // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
-    const OnlinePushRelayEntry kTradeInvitedRelay{ "Trade.Invited", TradeMethod::Invited{}, TradeSessionRecord::MessageTypes{} };
-    const OnlinePushRelayEntry kTradeUpdateRelay{ "Trade.Update", TradeMethod::Update{}, TradeSessionRecord::MessageTypes{} };
-    const OnlinePushRelayEntry kTradeClosedRelay{ "Trade.Closed", TradeMethod::Closed{}, TradeSessionRecord::MessageTypes{} };
+    const OnlinePushRelayEntry kTradeInvitedRelay{ "Trade.Invited", TradeMethod::Invited{}, TradeProtocol::MessageTypes{} };
+    const OnlinePushRelayEntry kTradeUpdateRelay{ "Trade.Update", TradeMethod::Update{}, TradeProtocol::MessageTypes{} };
+    const OnlinePushRelayEntry kTradeClosedRelay{ "Trade.Closed", TradeMethod::Closed{}, TradeProtocol::MessageTypes{} };
 } // namespace sw
