@@ -31,7 +31,7 @@ namespace sw
             static constexpr float32 kCompareSplit = 0.5f;
             /// 주 렌더러의 마지막 볼륨 상태입니다. 렌더 스레드 하나가 쓰고(`publishMainVolumeState`) 게임 스레드가 읽는다 — 값 하나라 원자 변수로 둔다.
             /** @brief 상태입니다 — 엔진 범위의 `FrameFogVolumeSubsystem` 가 든다. */
-            static std::atomic<uint8>& lastMainVolumeState();
+            static atomic<uint8>& lastMainVolumeState();
         };
     } // namespace
 
@@ -52,15 +52,15 @@ namespace sw
         const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 든 상태입니다. */
-        std::atomic<uint8>& getState() { return _state; }
+        atomic<uint8>& getState() { return _state; }
 
     private:
-        std::atomic<uint8> _state;
+        atomic<uint8> _state;
 
         SW_SUBSYSTEM_SLOT( FrameFogVolumeSubsystem, Required );
     };
 
-    std::atomic<uint8>& FrameFogInternal::lastMainVolumeState()
+    atomic<uint8>& FrameFogInternal::lastMainVolumeState()
     {
         return engine::getSubsystem<FrameFogVolumeSubsystem>().getState();
     }

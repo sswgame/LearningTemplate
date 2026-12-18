@@ -188,10 +188,10 @@ namespace sw
 
     private:
         FrameSlots                _arrFrameSlots[constant::render::kMaxFrameCountInFlight];
-        IRHIDevice*               _pDevice{ nullptr };     ///< `initialize` 의 장치. 기록 중 늘리기 · `reserveForRecording` 이 쓴다
-        uint32                    _frameSlotsCount{ 1 };   ///< 돌려 쓰는 묶음 수(구간 쓰기가 그 자리에 가는 백엔드만 비행 중 프레임 수)
-        uint32                    _currentFrameSlots{ 0 }; ///< 이번 프레임의 묶음
-        uint8                     _bMeasuredFrame : 1;     ///< 앞 프레임이 슬롯을 받았다(`beginFrame` 이 최고 수위로 정한다)
+        IRHIDevice*               _pDevice;            ///< `initialize` 의 장치. 기록 중 늘리기 · `reserveForRecording` 이 쓴다
+        uint32                    _frameSlotsCount;    ///< 돌려 쓰는 묶음 수(구간 쓰기가 그 자리에 가는 백엔드만 비행 중 프레임 수)
+        uint32                    _currentFrameSlots;  ///< 이번 프레임의 묶음
+        uint8                     _bMeasuredFrame : 1; ///< 앞 프레임이 슬롯을 받았다(`beginFrame` 이 최고 수위로 정한다)
         atomic<uint32>            _cursor;
         atomic<uint32>            _highWater;
         SharedConstantBufferTable _viewTable;

@@ -73,7 +73,7 @@ namespace sw
          *          처음 그리는 프레임에 만드는 PSO(입자 · 쿠키 아틀라스)의 셰이더도 같은 데우기에 넣는다 — 그 프레임에는 드라이버 생성만 남는다.
          */
         void createPassPSOs();
-        /** @brief 소유한 저장소의 PSO · 레이아웃과 폴백 버퍼를 놓습니다. 빌린 저장소는 놓지 않습니다(소유자의 몫). 디바이스가 없으면 핸들만 잊습니다. */
+        /** @brief 소유한 저장소의 PSO · 레이아웃을 놓습니다. 빌린 저장소는 놓지 않습니다(소유자의 몫). 디바이스가 없으면 핸들만 잊습니다. */
         void release();
         /** @brief 셰이더 핫 리로드 — 소유한 저장소에서 그 셰이더를 쓰는 PSO 와 레이아웃만 놓습니다(`RenderPSOCache::releasePSOsUsingShader`). 다시 채우기는 `createPassPSOs` 입니다. */
         void onShaderRecompiled( string_view shaderPath );
@@ -139,7 +139,7 @@ namespace sw
          * @details 결정적 실행(`FrameJobCompletion`)은 빌더 스레드를 쓰지 않는다. false 이면 렌더 스레드가 같은 줄을 셋업 구간에서 직접 만든다.
          */
         [[nodiscard]] bool usesAsyncMaterialPSOBuilder() const;
-        /** @brief 빌더가 끝낸 머티리얼 변형을 저장소에 합치고(스레드를 쓰지 않으면 이 자리에서 만들고), 새로 `Ready` 가 된 것이 있으면 폴백 버퍼를 점검합니다. 셋업 구간에서만 부릅니다. */
+        /** @brief 빌더가 끝낸 머티리얼 변형을 저장소에 합칩니다(스레드를 쓰지 않으면 이 자리에서 만든다). 셋업 구간에서만 부릅니다. */
         void pollMaterialPSOBuilds();
         /** @brief 이번 프레임의 (배치 변형 조건, 패스 PSO, 보기 모드) → PSO 표를 짓습니다. `ensureMaterialPSOs` 와 마지막 `pollMaterialPSOBuilds` 뒤, 기록 전에 한 번 부릅니다. */
         void buildBatchPSOTable( uint32 viewModeMask );
@@ -152,6 +152,6 @@ namespace sw
 
     private:
         struct Impl;
-        unique_ptr<Impl> _impl; ///< 저장소 · 엔진 패스 PSO · 머티리얼 변형(`MaterialPSOVariantManager`)(이 파일만 안다 — 언리얼 `TPimplPtr`)
+        unique_ptr<Impl> _impl; ///< 저장소 · 엔진 패스 PSO · 머티리얼 변형(`MaterialPSOVariantManager`)(이 파일만 안다 — 언리얼 `TPimplPtr`). 데이터와 도움 함수만 숨기고 공개 함수 몸통은 바깥 클래스에 한 번 적는다
     };
 } // namespace sw

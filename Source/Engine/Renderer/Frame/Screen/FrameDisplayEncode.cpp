@@ -86,10 +86,14 @@ namespace sw
         if ( _bClearPending == SW_FALSE )
             return;
         _bClearPending = SW_FALSE;
-        cmd.prepareTextureForRenderTarget( _sceneTarget._texture );
-        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( _sceneTarget._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f } ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
-        cmd.prepareTextureForRenderTarget( _uiTarget._texture );
-        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( _uiTarget._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 0.0f } ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
+        clearTarget( cmd, _sceneTarget, 1.0f );
+        clearTarget( cmd, _uiTarget, 0.0f );
+    }
+
+    void FrameDisplayEncode::clearTarget( IRHICommandList& cmd, const RHITextureSlot& target, float32 alpha ) const
+    {
+        cmd.prepareTextureForRenderTarget( target._texture );
+        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( target._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, alpha } ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
     }
 
     RHITextureEnsureResult FrameDisplayEncode::ensureTarget( RHITextureSlot& target, RHIFormat format, uint32 width, uint32 height, const utf8* pDebugName ) const
@@ -151,8 +155,7 @@ namespace sw
         cmd.endRenderPass();
         cmd.prepareTextureForRenderTarget( _sceneTarget._texture );
         // 3) UI RT 를 비운다 — 다음 프레임의 화면 쓰기(Canvas · 렌더 스레드 UI)는 Load 로 열고, 아무도 쓰지 않은 프레임은 투명한 UI 를 합성한다.
-        cmd.prepareTextureForRenderTarget( _uiTarget._texture );
-        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( _uiTarget._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 0.0f } ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
+        clearTarget( cmd, _uiTarget, 0.0f );
     }
 
     void FrameDisplayEncode::drawFullscreen( IRHICommandList& cmd, RHIPipelineStateHandle pso, RHITextureSRVIndex srv, float32 scale, uint32 quarterTurns ) const
