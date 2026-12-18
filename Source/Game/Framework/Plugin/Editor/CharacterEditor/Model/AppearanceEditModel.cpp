@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
@@ -127,18 +129,14 @@ namespace sw::editor
 
     bool AppearanceEditModel::removeSlot( const hashed_string& slot )
     {
-        for ( size_t index = 0; index < _selection._listSlot.size(); ++index )
+        const optional<size_t> slotIndex = VectorUtil::findIndexBy<&AppearanceSlotRequest::_slot>( _selection._listSlot, slot );
+        if ( slotIndex.has_value() == false )
+            return false;
+        return commitEdit( "Remove Slot", [this, index = *slotIndex]()
         {
-            if ( _selection._listSlot[index]._slot == slot )
-            {
-                return commitEdit( "Remove Slot", [this, index]()
-                {
-                    _selection._listSlot.erase( _selection._listSlot.begin() + static_cast<ptrdiff_t>( index ) );
-                    return true;
-                } );
-            }
-        }
-        return false;
+            VectorUtil::removeAt( _selection._listSlot, index );
+            return true;
+        } );
     }
 
     bool AppearanceEditModel::setSlotHidden( const hashed_string& slot, bool bHidden )

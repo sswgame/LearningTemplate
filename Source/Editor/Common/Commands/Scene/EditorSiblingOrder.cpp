@@ -44,18 +44,6 @@ namespace sw::editor
                     transaction.recordSiblingOrder( edit._pObject, beforeKey, edit._key, getUndoLabel() );
                 }
             }
-
-            static void removeFromList( vector<GameObject*>& inoutListObject, const GameObject* pObject )
-            {
-                for ( size_t index = 0; index < inoutListObject.size(); ++index )
-                {
-                    if ( inoutListObject[index] == pObject )
-                    {
-                        inoutListObject.erase( inoutListObject.begin() + static_cast<ptrdiff_t>( index ) );
-                        return;
-                    }
-                }
-            }
         };
     } // namespace
 
@@ -131,18 +119,13 @@ namespace sw::editor
 
         vector<GameObject*> listSibling;
         Internal::collectSiblings( manager, pNewParent, listSibling );
-        Internal::removeFromList( listSibling, pDragged );
+        VectorUtil::removeSingle( listSibling, pDragged );
         if ( pSkip != nullptr )
-            Internal::removeFromList( listSibling, pSkip );
-        size_t insertPosition = listSibling.size();
-        for ( size_t position = 0; position < listSibling.size(); ++position )
-        {
-            if ( listSibling[position] == pTarget )
-            {
-                insertPosition = side == StepDirection::Next ? position + 1 : position;
-                break;
-            }
-        }
+            VectorUtil::removeSingle( listSibling, pSkip );
+        const optional<size_t> targetPosition = VectorUtil::findIndex( listSibling, pTarget );
+        size_t                 insertPosition = listSibling.size();
+        if ( targetPosition.has_value() )
+            insertPosition = side == StepDirection::Next ? *targetPosition + 1 : *targetPosition;
         listSibling.insert( listSibling.begin() + static_cast<ptrdiff_t>( insertPosition ), pDragged );
         vector<SiblingOrderEdit> listEdit;
         planKeys( listSibling, insertPosition, listEdit );
@@ -158,17 +141,14 @@ namespace sw::editor
         vector<GameObject*> listSibling;
         EditorSiblingOrderInternal::collectSiblings( manager, pObject->getParent(), listSibling );
         if ( pSkip != nullptr )
-            EditorSiblingOrderInternal::removeFromList( listSibling, pSkip );
-        for ( size_t position = 0; position < listSibling.size(); ++position )
-        {
-            if ( listSibling[position] != pObject )
-                continue;
-            if ( bNext ? position + 1 >= listSibling.size() : position == 0 )
-                return false;
-            GameObject* pNeighbor = listSibling[bNext ? position + 1 : position - 1];
-            return moveBeside( manager, pObject, pNeighbor, direction, pSkip );
-        }
-        return false;
+            VectorUtil::removeSingle( listSibling, pSkip );
+        const optional<size_t> position = VectorUtil::findIndex( listSibling, pObject );
+        if ( position.has_value() == false )
+            return false;
+        if ( bNext ? *position + 1 >= listSibling.size() : *position == 0 )
+            return false;
+        GameObject* pNeighbor = listSibling[bNext ? *position + 1 : *position - 1];
+        return moveBeside( manager, pObject, pNeighbor, direction, pSkip );
     }
 
     bool EditorSiblingOrder::isFolder( const GameObject& object )

@@ -66,14 +66,7 @@ namespace sw
 
     void UIAnimationPlayer::stop( const hashed_string& name )
     {
-        for ( size_t index = 0; index < _listActive.size(); ++index )
-        {
-            if ( _listActive[index]._name == name )
-            {
-                _listActive.erase( _listActive.begin() + static_cast<ptrdiff_t>( index ) );
-                return;
-            }
-        }
+        VectorUtil::removeSingleBy<&ActiveAnimation::_name>( _listActive, name );
     }
 
     void UIAnimationPlayer::stopAll()

@@ -46,25 +46,12 @@ namespace sw
 
     void GimmickTriggerComponent::addOccupant( const GameObject& object )
     {
-        const GameObjectHandle handle = object.getHandle();
-        for ( const GameObjectHandle& occupant : _listOccupant )
-        {
-            if ( occupant == handle )
-                return;
-        }
-        _listOccupant.push_back( handle );
+        (void)VectorUtil::addUnique( _listOccupant, object.getHandle() );
     }
 
     void GimmickTriggerComponent::removeOccupant( GameObjectHandle handle )
     {
-        for ( size_t index = 0; index < _listOccupant.size(); ++index )
-        {
-            if ( _listOccupant[index] == handle )
-            {
-                _listOccupant.erase( _listOccupant.begin() + static_cast<ptrdiff_t>( index ) );
-                return;
-            }
-        }
+        VectorUtil::removeSingle( _listOccupant, handle );
     }
 
     void GimmickTriggerComponent::handleOverlapBegin( const OverlapInfo& overlap )

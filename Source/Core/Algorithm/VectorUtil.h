@@ -256,6 +256,17 @@ namespace sw
             return extracted;
         }
 
+        /** @brief 키 `Member` 가 `value` 와 같은 첫 원소를 지우고 지운 개수(0 또는 1)를 돌려줍니다. 남은 순서는 지킵니다(`removeSingle` 의 멤버 키 판). 꺼낸 원소가 필요하면 `extractBy` 입니다. */
+        template <auto Member, typename TVector, typename TValue>
+        static size_t removeSingleBy( TVector& list, const TValue& value )
+        {
+            const optional<size_t> index = findIndexBy<Member>( list, value );
+            if ( index.has_value() == false )
+                return 0;
+            removeAt( list, *index );
+            return 1;
+        }
+
         /** @brief 키 `Member` 가 `value` 와 같은 원소가 있으면 true 입니다. */
         template <auto Member, typename TVector, typename TValue>
         [[nodiscard]] static bool containsBy( const TVector& list, const TValue& value )

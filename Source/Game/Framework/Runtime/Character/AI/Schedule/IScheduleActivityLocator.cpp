@@ -95,14 +95,7 @@ namespace sw
 
     void ScheduleSpotLocator::release( uint32 reservationID )
     {
-        for ( size_t reservationIndex = 0; reservationIndex < _listReservation.size(); ++reservationIndex )
-        {
-            if ( _listReservation[reservationIndex]._id == reservationID )
-            {
-                _listReservation.erase( _listReservation.begin() + static_cast<ptrdiff_t>( reservationIndex ) );
-                return;
-            }
-        }
+        VectorUtil::removeSingleBy<&Reservation::_id>( _listReservation, reservationID );
     }
 
     void ScheduleSpotLocator::fillState( vector<ScheduleReservationSaveState>& outListReservation ) const
@@ -161,14 +154,10 @@ namespace sw
 
     int32 ScheduleSpotLocator::countOthersOverlapping( const hashed_string& npc, int32 spotIndex, int32 day, int32 startMinute, int32 endMinute ) const
     {
-        int32 count = 0;
-        for ( const Reservation& reservation : _listReservation )
+        return VectorUtil::countIf( _listReservation, [&]( const Reservation& reservation )
         {
-            const bool bOverlaps        = reservation._startMinute < endMinute && startMinute < reservation._endMinute;
-            const bool bSameSpotOverlap = reservation._npc != npc && reservation._spotIndex == spotIndex && reservation._day == day && bOverlaps;
-            if ( bSameSpotOverlap )
-                ++count;
-        }
-        return count;
+            const bool bOverlaps = reservation._startMinute < endMinute && startMinute < reservation._endMinute;
+            return reservation._npc != npc && reservation._spotIndex == spotIndex && reservation._day == day && bOverlaps;
+        } );
     }
 } // namespace sw

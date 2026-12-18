@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Delegate/SubscriptionList.h"
 
 namespace sw
@@ -29,13 +30,6 @@ namespace sw
 
     void SaveLock::releaseBlock( uint64 id )
     {
-        for ( size_t index = 0; index < _listBlock.size(); ++index )
-        {
-            if ( _listBlock[index]._id == id )
-            {
-                _listBlock.erase( _listBlock.begin() + static_cast<ptrdiff_t>( index ) );
-                return;
-            }
-        }
+        VectorUtil::removeSingleBy<&Block::_id>( _listBlock, id );
     }
 } // namespace sw
