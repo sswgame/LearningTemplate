@@ -244,7 +244,7 @@ namespace sw::editor
         outState._bStopping          = session.isStopping() ? SW_TRUE : SW_FALSE;
     }
 
-    void MultiplayerSessionViewModel::gatherLog( int32 processIndex, vector<MultiplayerLogRow>& outListRow ) const
+    void MultiplayerSessionViewModel::gatherLog( int32 processIndex, vector<EditorNetPlayLogLine>& outListRow ) const
     {
         size_t rowCount = 0;
         for ( const EditorNetPlayLogLine& line : getSession().getLogLines() )
@@ -253,9 +253,7 @@ namespace sw::editor
                 continue;
             if ( rowCount == outListRow.size() )
                 outListRow.emplace_back();
-            MultiplayerLogRow& row = outListRow[rowCount++]; // 있는 줄에 덮어써 글자 저장 공간을 다시 쓴다
-            row._text              = line._text;
-            row._processIndex      = line._processIndex;
+            outListRow[rowCount++] = line; // 있는 줄에 덮어써 글자 저장 공간을 다시 쓴다
         }
         outListRow.resize( rowCount );
     }

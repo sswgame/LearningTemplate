@@ -8166,6 +8166,10 @@
     "LeaderboardStatPage": "LeaderboardStatsReply — 과분할 형식: 받은 본문 형식을 칸마다 옮겨 담던 사본이다(과분할 R2-13)",
     "LeaderboardAchievementPage": "LeaderboardAchievementsReply — 과분할 형식: 받은 본문 형식을 칸마다 옮겨 담던 사본이다(과분할 R2-13)",
     "DestructionHashRecord": "DestructionHashBody — 과분할 형식: 받은 본문 형식을 칸마다 옮겨 담던 사본이다(과분할 R2-13)",
+    "MultiplayerLogRow": "EditorNetPlayLogLine — 세션이 모은 로그 줄을 Session 탭도 그대로 받는다(과분할 R2-14)",
+    "ComponentDistributionRow": "ProfilerComponentRow — 씬 분포 집계는 Profiler ViewModel 이 ViewState 행에 바로 채운다(과분할 R2-14)",
+    "collectSceneStatistics": "ProfilerViewModel::gatherScene — 씬 분포 집계는 Profiler ViewModel 이 ViewState 에 바로 채운다(과분할 R2-14)",
+    "StageBaselineValue": "ScalabilityPresetValue — 단계 기준 한 줄은 프리셋 값 한 줄과 같은 (설정 id, 값) 이다(과분할 R2-14)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

@@ -3,7 +3,6 @@
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/map.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/TagID.h"
@@ -536,57 +535,6 @@ namespace sw::editor
 
         const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pObject );
         transaction.recordModify( pObject, before, afterSnapshot, undoLabel );
-    }
-
-    EditorSceneCommands::SceneStatistics EditorSceneCommands::collectSceneStatistics( GameObjectManager* pManager )
-    {
-        SceneStatistics stats{};
-        if ( pManager == nullptr )
-            return stats;
-
-        // 타입 이름에서 인스턴스 수로의 대응이다. 이름으로 묶으므로 게임과 키트의 것을 포함해 등록된 모든 컴포넌트가 잡힌다.
-        map<string, uint32> mapTypeToCount;
-
-        pManager->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&]( GameObject* pObject )
-        {
-            if ( pObject == nullptr )
-                return;
-
-            ++stats._objectCount;
-            if ( pObject->getParent() == nullptr )
-                ++stats._rootCount;
-
-            pObject->forEachComponent( [&]( Component* pComp )
-            {
-                if ( pComp == nullptr )
-                    return;
-
-                ++stats._componentCount;
-
-                const TypeInfo* pTypeInfo = pComp->getTypeInfo();
-                if ( pTypeInfo == nullptr )
-                    return;
-
-                // 인스턴스마다 센다. 한 오브젝트에 같은 타입이 여럿이면 그 수만큼 센다.
-                ++mapTypeToCount[string{ pTypeInfo->_name.c_str() }];
-            } );
-        } );
-
-        stats._listDistribution.reserve( mapTypeToCount.size() );
-        for ( const auto& [typeName, count] : mapTypeToCount )
-        {
-            stats._listDistribution.push_back( ComponentDistributionRow{ typeName, count } );
-        }
-
-        // 많은 것부터 보여 주는 편이 읽기 쉽다. 수가 같으면 이름순으로 안정화한다.
-        VectorUtil::sort( stats._listDistribution, []( const ComponentDistributionRow& lhs, const ComponentDistributionRow& rhs )
-        {
-            if ( lhs._instanceCount != rhs._instanceCount )
-                return lhs._instanceCount > rhs._instanceCount;
-            return lhs._typeName < rhs._typeName;
-        } );
-
-        return stats;
     }
 
     void EditorSceneCommands::setHiddenInEditor( GameObject* pObject, bool bHidden, EditorHiddenScope scope )

@@ -33,13 +33,6 @@ namespace sw::editor
         uint8              _bConnected{ SW_FALSE }; ///< 클라이언트가 서버에 붙어 있다
     };
 
-    /** @brief 모은 로그 한 줄입니다(Session 탭의 출처 거르기를 거친 것). */
-    struct MultiplayerLogRow
-    {
-        string _text{};
-        int32  _processIndex{ 0 }; ///< `MultiplayerSessionViewState::_listProcess` 의 번호
-    };
-
     /** @brief 세션 하나가 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct MultiplayerSessionViewState
     {
@@ -80,7 +73,7 @@ namespace sw::editor
         /** @brief 창이 그릴 세션 값을 채웁니다(@p outState 의 목록은 저장 공간을 다시 쓴다). */
         void gather( MultiplayerSessionViewState& outState ) const;
         /** @brief 모은 로그를 @p outListRow 에 다시 씁니다. @p processIndex 가 0 이상이면 그 프로세스의 줄만입니다(Session 탭이 보일 때만 부른다). */
-        void gatherLog( int32 processIndex, vector<MultiplayerLogRow>& outListRow ) const;
+        void gatherLog( int32 processIndex, vector<EditorNetPlayLogLine>& outListRow ) const;
 
         /** @brief 다음 세션의 구성을 @p playParams 로 둡니다(바뀐 구성은 다음 Play 에 쓰인다). */
         void setPlayParams( const EditorNetPlayParams& playParams );

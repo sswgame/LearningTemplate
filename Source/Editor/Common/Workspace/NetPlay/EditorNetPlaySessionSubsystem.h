@@ -58,16 +58,6 @@
 
 namespace sw::editor
 {
-    /** @brief 모은 로그 한 줄입니다. */
-    struct EditorNetPlayLogLine
-    {
-        string _text;
-        int32  _processIndex{ 0 }; ///< `getProcessLabel` 의 번호
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
     /** @brief 패널이 그리는 프로세스 하나의 상태입니다. 세션의 자식 프로세스가 들고, 패널 · 탭은 `getProcessStatus` 로 빌려 읽는다. */
     struct EditorNetPlayProcessStatus
     {

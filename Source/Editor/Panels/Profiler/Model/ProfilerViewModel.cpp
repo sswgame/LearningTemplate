@@ -2,10 +2,12 @@
 
 #include "Editor/Panels/Profiler/Model/ProfilerViewModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/map.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
+#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
@@ -13,7 +15,12 @@
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Localization/LocalizedText.h"
+#include "Engine/Object/Component/Component.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Scene/Scene.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {
@@ -123,17 +130,40 @@ namespace sw::editor
         Scene* pScene            = editor::getActiveScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
-        // 집계는 ImGui 에 의존하지 않는 EditorSceneCommands 가 한다. 테스트가 있다.
-        const EditorSceneCommands::SceneStatistics stats = EditorSceneCommands::collectSceneStatistics( pScene->getObjectManager() );
-        outState._objectCount                            = stats._objectCount;
-        outState._rootCount                              = stats._rootCount;
-        outState._componentCount                         = stats._componentCount;
-        outState._bHasScene                              = SW_TRUE;
-        outState._listRow.reserve( stats._listDistribution.size() );
-        for ( const EditorSceneCommands::ComponentDistributionRow& row : stats._listDistribution )
+        outState._bHasScene = SW_TRUE;
+
+        // 타입 이름으로 묶으므로 게임 · 키트의 컴포넌트도 표에 나온다. 한 오브젝트에 같은 타입이 여럿이면 그 수만큼 센다("Active Instances").
+        map<string, uint32> mapTypeToCount;
+        pScene->getObjectManager()->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&]( GameObject* pObject )
         {
-            outState._listRow.push_back( ProfilerComponentRow{ row._typeName, row._instanceCount } );
+            if ( pObject == nullptr )
+                return;
+            ++outState._objectCount;
+            if ( pObject->getParent() == nullptr )
+                ++outState._rootCount;
+            pObject->forEachComponent( [&]( Component* pComp )
+            {
+                if ( pComp == nullptr )
+                    return;
+                ++outState._componentCount;
+                const TypeInfo* pTypeInfo = pComp->getTypeInfo();
+                if ( pTypeInfo != nullptr )
+                    ++mapTypeToCount[string{ pTypeInfo->_name.c_str() }];
+            } );
+        } );
+
+        outState._listRow.reserve( mapTypeToCount.size() );
+        for ( const auto& [typeName, count] : mapTypeToCount )
+        {
+            outState._listRow.push_back( ProfilerComponentRow{ typeName, count } );
         }
+        // 많은 것부터 보여 주고, 수가 같으면 이름순으로 둔다.
+        VectorUtil::sort( outState._listRow, []( const ProfilerComponentRow& lhs, const ProfilerComponentRow& rhs )
+        {
+            if ( lhs._instanceCount != rhs._instanceCount )
+                return lhs._instanceCount > rhs._instanceCount;
+            return lhs._typeName < rhs._typeName;
+        } );
     }
 
     void ProfilerViewModel::openTracyViewer()

@@ -61,15 +61,15 @@ namespace sw::editor
         void drawLog( MultiplayerSessionViewModel& viewModel, const MultiplayerSessionViewState& state );
 
     private:
-        EditorNetPlayParams       _playParams;        ///< 이 프레임에 고치는 구성 사본(모은 값에서 복사한다 — 저장 공간을 다시 쓴다)
-        vector<MultiplayerLogRow> _listLogRow;        ///< 거른 로그 줄(보일 때, 로그나 출처가 바뀌었을 때만 모은다)
-        string                    _presetName;        ///< 저장할 프리셋 이름(편집 필드). 비어 있으면 고른 프리셋을 덮는다
-        uint64                    _gatheredLogSerial; ///< `_listLogRow` 를 모은 때의 세션 로그 번호
-        int32                     _stepTickCount;     ///< "Step" 이 서버를 돌릴 틱 수
-        int32                     _logSource;         ///< 로그 거르기 — -1 이면 모두, 아니면 프로세스 번호
-        int32                     _gatheredLogSource; ///< `_listLogRow` 를 모은 때의 출처
-        bool                      _bFollowLog;        ///< 새 줄이 오면 끝으로 스크롤 NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
-        uint8                     _bLogGathered : 1;  ///< 한 번이라도 모았다(번호가 0 부터라 첫 프레임을 번호로 가를 수 없다)
+        EditorNetPlayParams          _playParams;        ///< 이 프레임에 고치는 구성 사본(모은 값에서 복사한다 — 저장 공간을 다시 쓴다)
+        vector<EditorNetPlayLogLine> _listLogRow;        ///< 거른 로그 줄(보일 때, 로그나 출처가 바뀌었을 때만 모은다)
+        string                       _presetName;        ///< 저장할 프리셋 이름(편집 필드). 비어 있으면 고른 프리셋을 덮는다
+        uint64                       _gatheredLogSerial; ///< `_listLogRow` 를 모은 때의 세션 로그 번호
+        int32                        _stepTickCount;     ///< "Step" 이 서버를 돌릴 틱 수
+        int32                        _logSource;         ///< 로그 거르기 — -1 이면 모두, 아니면 프로세스 번호
+        int32                        _gatheredLogSource; ///< `_listLogRow` 를 모은 때의 출처
+        bool                         _bFollowLog;        ///< 새 줄이 오면 끝으로 스크롤 NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        uint8                        _bLogGathered : 1;  ///< 한 번이라도 모았다(번호가 0 부터라 첫 프레임을 번호로 가를 수 없다)
     };
 } // namespace sw::editor
 
@@ -336,7 +336,7 @@ namespace sw::editor
             {
                 for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                 {
-                    const MultiplayerLogRow& line = _listLogRow[static_cast<size_t>( rowIndex )];
+                    const EditorNetPlayLogLine& line = _listLogRow[static_cast<size_t>( rowIndex )];
                     ImGui::TextDisabled( "[%s]", line._processIndex < processCount ? state._listProcess[static_cast<size_t>( line._processIndex )]._label.c_str() : "?" );
                     ImGui::SameLine();
                     ImGui::TextUnformatted( line._text.c_str() );

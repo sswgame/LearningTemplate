@@ -1,6 +1,6 @@
 /**
  * @file EditorNetPlayParams.h
- * @brief 멀티 프로세스 재생 구성(`EditorNetPlayParams`)과 그 구성을 이름 붙여 저장하는 사용자 프리셋 파일의 형식입니다. ImGui 에 의존하지 않습니다.
+ * @brief 멀티 프로세스 재생 구성(`EditorNetPlayParams`), 그 구성을 이름 붙여 저장하는 사용자 프리셋 파일의 형식, 모은 로그 한 줄(`EditorNetPlayLogLine`)입니다. ImGui 에 의존하지 않습니다.
  * @details 리플렉션 타입이라 파일 읽기 · 쓰기가 프로퍼티 그래프를 따른다(`EditorNetPlayPresetStore`). 칸을 더하면 저장도 따라오므로 손으로 직렬화하지 않는다.
  *          모든 칸이 `Required` 다 — 사용자 프리셋 파일에 칸이 빠졌으면 그 파일은 깨진 것으로 보고(`EditorUserFile`) 조용히 코드 기본값을 넣지 않는다.
  */
@@ -99,5 +99,15 @@ namespace sw::editor
         vector<EditorNetPlayPreset> _listPreset{};
         PROPERTY( Required )
         string _selectedPresetName{}; ///< 마지막으로 고른 프리셋. 비어 있으면 고른 것이 없다. 비어 있지 않으면 `_listPreset` 에 있어야 한다
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    /** @brief 세션이 모은 로그 한 줄입니다. Multiplayer 창의 Session 탭도 이 줄을 값으로 받는다(MVVM 값 헤더라 여기 둔다). */
+    struct EditorNetPlayLogLine
+    {
+        string _text;
+        int32  _processIndex{ 0 }; ///< `EditorNetPlaySessionSubsystem::getProcessLabel` · `MultiplayerSessionViewState::_listProcess` 의 번호
     };
 } // namespace sw::editor
