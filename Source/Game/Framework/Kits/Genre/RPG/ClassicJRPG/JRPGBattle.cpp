@@ -84,7 +84,7 @@ namespace sw
             }
             JRPGEnemyState state;
             state._enemyID = enemyID;
-            state._hp      = pEnemy->_arrStat[static_cast<size_t>( JRPGStat::MaxHP )];
+            state._hp      = pEnemy->_stats._maxHP;
             _listEnemy.push_back( state );
         }
         _listCommand.assign( static_cast<size_t>( party.getMemberCount() ), JRPGCommand{} );
@@ -214,7 +214,7 @@ namespace sw
                 continue;
             if ( pEnemy->_bBoss )
                 return 0.0f;
-            enemyAgility += static_cast<float32>( pEnemy->_arrStat[static_cast<size_t>( JRPGStat::Agility )] );
+            enemyAgility += static_cast<float32>( pEnemy->_stats._agility );
             ++enemyCount;
         }
         float32 partyAgility = 0.0f;
@@ -265,7 +265,7 @@ namespace sw
                 continue;
             }
             const JRPGEnemyDef* pEnemy  = _pCatalog->findEnemy( _listEnemy[static_cast<size_t>( enemyIndex )]._enemyID );
-            const float32       agility = pEnemy != nullptr ? static_cast<float32>( pEnemy->_arrStat[static_cast<size_t>( JRPGStat::Agility )] ) : 1.0f;
+            const float32       agility = pEnemy != nullptr ? static_cast<float32>( pEnemy->_stats._agility ) : 1.0f;
             _turnOrder.addCombatant( combatant, agility );
             _turnOrder.setSpeed( combatant, agility );
             _turnOrder.setPriority( combatant, 0 );
@@ -317,7 +317,7 @@ namespace sw
         const JRPGMember&     member  = _pParty->getMember( memberIndex );
         const JRPGClassDef*   pClass  = _pCatalog->findClass( member._classID );
         const JRPGEnemyDef*   pEnemy  = _pCatalog->findEnemy( _listEnemy[static_cast<size_t>( target )]._enemyID );
-        const int32           defense = pEnemy != nullptr ? pEnemy->_arrStat[static_cast<size_t>( JRPGStat::Vitality )] / 2 : 0;
+        const int32           defense = pEnemy != nullptr ? pEnemy->_stats._vitality / 2 : 0;
         vector<hashed_string> listType;
         if ( pClass != nullptr && pClass->_attackType.empty() == false )
             listType.push_back( pClass->_attackType );
@@ -475,7 +475,7 @@ namespace sw
             const int32         power     = basePower * ( remaining + 1 ) / ( enemy._lockTotal + 1 );
             enemy._listLock.clear();
             pushEvent( JRPGBattleEvent::Kind::CastReleased, kJRPGEnemyTeam, enemyIndex, nullopt, power, pEnemy->_castSpellID );
-            const int32 scaled = power * ( constant::ratio::kPercent<int32> + pEnemy->_arrStat[static_cast<size_t>( JRPGStat::Intellect )] ) / constant::ratio::kPercent<int32>;
+            const int32 scaled = power * ( constant::ratio::kPercent<int32> + pEnemy->_stats._intellect ) / constant::ratio::kPercent<int32>;
             for ( int32 memberIndex = 0; memberIndex < _pParty->getMemberCount(); ++memberIndex )
             {
                 if ( _pParty->getMember( memberIndex ).isAlive() )
@@ -504,7 +504,7 @@ namespace sw
             return;
         const int32 target = listAlive[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( listAlive.size() ) - 1 ) )];
         pushEvent( JRPGBattleEvent::Kind::Attack, kJRPGEnemyTeam, enemyIndex, target );
-        hitMember( enemyIndex, target, computePhysicalDamage( _settings, pEnemy->_arrStat[static_cast<size_t>( JRPGStat::Strength )], _pParty->computeDefense( target ), _random ) );
+        hitMember( enemyIndex, target, computePhysicalDamage( _settings, pEnemy->_stats._strength, _pParty->computeDefense( target ), _random ) );
     }
 
     void JRPGBattle::hitEnemy( int32 memberIndex, int32 enemyIndex, int32 damage, const vector<hashed_string>& listDamageType )
@@ -690,7 +690,7 @@ namespace sw
         // 잠금 전체가 음수이면 시전을 터뜨릴 때 0 으로 나눈다(`_lockTotal + 1`). 시전 중이 아니면 남은 잠금이 없다(터뜨리기 · 취소 · 쓰러짐이 모두 비운다).
         const int32 lockCount = static_cast<int32>( enemy._listLock.size() );
         const int32 lockLimit = static_cast<int32>( pEnemy->_listLock.size() );
-        return 0 <= enemy._hp && enemy._hp <= pEnemy->_arrStat[static_cast<size_t>( JRPGStat::MaxHP )] && 0 <= enemy._castTurnsLeft && enemy._castTurnsLeft <= pEnemy->_castTurns &&
+        return 0 <= enemy._hp && enemy._hp <= pEnemy->_stats._maxHP && 0 <= enemy._castTurnsLeft && enemy._castTurnsLeft <= pEnemy->_castTurns &&
                lockCount <= enemy._lockTotal && enemy._lockTotal <= lockLimit && ( lockCount == 0 || enemy.isCasting() ) && 0 <= enemy._turnsTaken;
     }
 

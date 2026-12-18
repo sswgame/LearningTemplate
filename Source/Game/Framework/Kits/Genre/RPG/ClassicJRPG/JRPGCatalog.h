@@ -26,7 +26,7 @@ namespace sw
     class XMLNode;
     struct ItemDef;
 
-    /** @brief 능력치입니다. XML 속성 이름은 `hp mp str agi vit intellect luck` 이고, 성장치는 `growHP` 처럼 씁니다. */
+    /** @brief 능력치입니다. XML 속성 이름은 `JRPGStats` 의 칸 이름(`hp mp str agi vit intellect luck`)입니다. */
     enum class JRPGStat : uint8
     {
         MaxHP = 0,
@@ -41,6 +41,31 @@ namespace sw
 
     /** @brief 능력치 수입니다. */
     static constexpr int32 kJRPGStatCount = static_cast<int32>( JRPGStat::Count );
+
+    /** @brief 능력치 일곱 칸입니다. 직업 · 적 원소의 속성과 직업의 `<Growth>` 자식이 이 칸으로 읽힌다. 적지 않은 칸은 Def 가 정한 초기값이다. */
+    REFLECT()
+    struct SW_KIT_API JRPGStats
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "hp", Min = 0 )
+        int32 _maxHP{ 0 };
+        PROPERTY( Name = "mp", Min = 0 )
+        int32 _maxMP{ 0 };
+        PROPERTY( Name = "str", Min = 0 )
+        int32 _strength{ 0 };
+        PROPERTY( Name = "agi", Min = 0 )
+        int32 _agility{ 0 };
+        PROPERTY( Name = "vit", Min = 0 )
+        int32 _vitality{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _intellect{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _luck{ 0 };
+
+        /** @brief @p stat 칸의 값입니다. 능력치를 차례로 훑는 쪽(파티의 레벨 계산)이 쓴다. */
+        [[nodiscard]] int32 get( JRPGStat stat ) const;
+    };
 
     /** @brief 주문과 특기가 하는 일입니다. */
     ENUM()
@@ -91,8 +116,8 @@ namespace sw
         PROPERTY( Name = "requires" )
         CatalogKey<ItemDef>    _requiredItem{}; ///< 이 직업으로 바꾸려면 가지고 있어야 하는 아이템(DQ3 현자의 깨달음의 책)
         vector<JRPGLearnEntry> _listLearn{};
-        int32                  _arrBase[kJRPGStatCount]{ 20, 0, 5, 5, 5, 5, 5 };
-        int32                  _arrGrowth[kJRPGStatCount]{ 5, 0, 2, 2, 2, 1, 1 };
+        JRPGStats              _base{ 20, 0, 5, 5, 5, 5, 5 };  ///< 레벨 1 능력치(원소의 속성)
+        JRPGStats              _growth{ 5, 0, 2, 2, 2, 1, 1 }; ///< 레벨당 성장치(`<Growth>` 자식)
     };
 } // namespace sw
 
@@ -204,8 +229,8 @@ namespace sw
         PROPERTY( Name = "weak" )
         vector<hashed_string> _listWeakness{};
         PROPERTY( Name = "locks" )
-        vector<hashed_string> _listLock{}; ///< 시전 중에 적용되는 잠금(피해 유형 하나씩이며, 같은 유형이 여럿일 수 있다)
-        int32                 _arrStat[kJRPGStatCount]{ 10, 0, 5, 5, 5, 5, 5 };
+        vector<hashed_string> _listLock{};                    ///< 시전 중에 적용되는 잠금(피해 유형 하나씩이며, 같은 유형이 여럿일 수 있다)
+        JRPGStats             _stats{ 10, 0, 5, 5, 5, 5, 5 }; ///< 원소의 속성
         PROPERTY( Min = 0 )
         int32 _exp{ 1 };
         PROPERTY( Min = 0 )
@@ -257,9 +282,9 @@ namespace sw
     /**
      * @class JRPGCatalog
      * @brief 다음 구조의 XML 을 읽는 카탈로그입니다. `<JRPGCatalog><ExperienceCurve .../><Class/><Spell/><Combo/><Manual><Stage/></Manual><Enemy/><Area><Group/></Area></JRPGCatalog>`
-     * @details 칸은 각 Def 의 `PROPERTY` 가 스키마다(기본값 = 초기값, 범위 = Min · Max, 이름 `name` 은 필수). 능력치(`hp` ~ `luck`, `growHP` ~ `growLuck`)는
-     *          0 이상의 정수이고 적지 않으면 Def 의 초기값이다. 예시는 다음과 같다.
-     *          `<Class id="mage" name="Mage" hp="18" mp="12" str="4" intellect="14" growMP="4" attackType="Blunt" requires=""><Learn level="1" spell="frizz"/></Class>`
+     * @details 칸은 각 Def 의 `PROPERTY` 가 스키마다(기본값 = 초기값, 범위 = Min · Max, 이름 `name` 은 필수). 능력치(`JRPGStats`, `hp` ~ `luck`)는
+     *          0 이상의 정수이고 적지 않으면 Def 의 초기값이다. 직업의 성장치는 같은 이름으로 `<Growth>` 자식에 적는다. 예시는 다음과 같다.
+     *          `<Class id="mage" name="Mage" hp="18" mp="12" str="4" intellect="14" attackType="Blunt" requires=""><Growth mp="4"/><Learn level="1" spell="frizz"/></Class>`
      *          `<Spell id="frizz" kind="Damage" mp="2" power="12" type="Fire" target="One"/>`, `<Spell id="pine_cut" manual="pine_sword" inner="20" power="20" type="Sword" proficiency="10"/>`
      *          `<Combo id="eclipse" members="zale,valere" points="3" power="40" types="Sun,Moon" target="All"/>`
      *          `<Manual id="pine_sword"><Stage proficiency="0" technique="pine_cut"/><Stage proficiency="30" technique="pine_storm"/></Manual>`

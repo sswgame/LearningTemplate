@@ -7,13 +7,17 @@
 -->
 <JRPGCatalog>
 	<ExperienceCurve base="60" exponent="1.5" maxLevel="20"/>
-	<Class id="lantern_guard" name="Lantern Guard" hp="100" mp="0" str="80" agi="50" vit="20" intellect="5" luck="5" growHP="12" growMP="0" growStr="4" growAgi="2" growVit="3" growIntellect="1" growLuck="1" attackSound="JRPGBlade" attackType="Sword"/>
-	<Class id="wick_mage" name="Wick Mage" hp="80" mp="24" str="60" agi="40" vit="12" intellect="40" luck="5" growHP="7" growMP="4" growStr="2" growAgi="2" growVit="2" growIntellect="5" growLuck="1" attackSound="JRPGStaff" attackType="Blunt">
+	<Class id="lantern_guard" name="Lantern Guard" hp="100" mp="0" str="80" agi="50" vit="20" intellect="5" luck="5" attackSound="JRPGBlade" attackType="Sword">
+		<Growth hp="12" mp="0" str="4" agi="2" vit="3" intellect="1" luck="1"/>
+	</Class>
+	<Class id="wick_mage" name="Wick Mage" hp="80" mp="24" str="60" agi="40" vit="12" intellect="40" luck="5" attackSound="JRPGStaff" attackType="Blunt">
+		<Growth hp="7" mp="4" str="2" agi="2" vit="2" intellect="5" luck="1"/>
 		<Learn level="1" spell="spark"/>
 		<Learn level="3" spell="balm"/>
 	</Class>
 	<!-- 쉼터가 가르치는 직업 — 잉걸의 책(common/data/items.xml)이 있어야 한다. 전직하면 능력치가 절반에서 다시 자란다. -->
-	<Class id="ember_sage" name="Ember Sage" hp="70" mp="30" str="30" agi="36" vit="10" intellect="50" luck="5" growHP="6" growMP="6" growStr="1" growAgi="2" growVit="2" growIntellect="7" growLuck="1" attackSound="JRPGStaff" attackType="Blunt" requires="tome_ember">
+	<Class id="ember_sage" name="Ember Sage" hp="70" mp="30" str="30" agi="36" vit="10" intellect="50" luck="5" attackSound="JRPGStaff" attackType="Blunt" requires="tome_ember">
+		<Growth hp="6" mp="6" str="1" agi="2" vit="2" intellect="7" luck="1"/>
 		<Learn level="1" spell="cinder_wave"/>
 	</Class>
 	<Spell id="spark" name="Spark" mp="4" power="30" type="Fire" castSound="JRPGSpark"/>
