@@ -119,8 +119,7 @@ namespace sw
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         static constexpr const utf8* kSubsystemName = "Input";
-        /** @brief 기동 순서의 자리 — 모듈이 등록한 장치 · 콜백을 든다(서버는 이벤트가 오지 않는 장치 목록이다). */
-        /** @brief 초기화하고 엔진 설정의 정책(`EngineConfig::_bBackgroundGamepadInput`)을 겁니다. */
+        /** @brief 초기화하고 엔진 설정의 정책(`EngineConfig::_bBackgroundGamepadInput`)을 겁니다. 서버는 이벤트가 오지 않는 장치 목록이다. */
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 창이 배경일 때도 패드를 폴링할지 정합니다(`EngineConfig::_bBackgroundGamepadInput`). 끄면 포커스가 없는 동안 패드 장치를 폴링하지 않는다. */
         void setBackgroundGamepadInput( bool bAllowed ) { _bBackgroundGamepadInput = bAllowed ? SW_TRUE : SW_FALSE; }
@@ -492,9 +491,11 @@ namespace sw
         void pairLocalUsers();
         /** @brief 모든 패드의 가상 세션을 켜거나 끕니다(배타 가상 입력이 붙고 뗄 때). */
         void setGamepadVirtualSession( bool bVirtual );
+        /** @brief 종류마다 첫 장치를 대표 포인터(`_pKeyboard` · `_pMouse` · `_pTouch` · `_pGamepad`)로 다시 잡습니다. 장치 목록이 바뀔 때 부릅니다. */
+        void cacheFirstDevices();
 
         // ------------------------------------------------------------------------------
-        // 9) 플랫폼별 구현(Windows: InputManagerWin32.cpp, Linux: InputManagerX11.cpp, 리눅스 전용 서버: Headless/InputManagerHeadless.cpp)
+        // 9) 플랫폼별 구현(Windows: InputSubsystemWin32.cpp, Linux: InputSubsystemX11.cpp, 리눅스 전용 서버: Headless/InputSubsystemHeadless.cpp)
         //    InputSubsystem.cpp 는 이 함수들을 부르기만 한다. 거기에 #ifdef 를 추가하지 말 것.
         // ------------------------------------------------------------------------------
         /** @brief 플랫폼별 게임패드 백엔드를 만들어 registerDevice() 로 등록합니다(Windows: XInput, Linux: 조이스틱 API). */

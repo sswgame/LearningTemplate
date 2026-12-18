@@ -200,11 +200,10 @@ namespace sw
         const VirtualCursor& cursor = input.getVirtualCursor();
         if ( cursor.isEnabled() == false || slot._deviceKind != InputDeviceKind::Mouse )
             return false;
-        const VirtualCursorSettings& settings = cursor.getSettings();
         if ( slot._controlIndex == static_cast<uint16>( MouseButton::Left ) )
-            return isSlotConsumed( InputSlot::fromGamepadButton( settings._primaryButton, settings._padIndex ) );
+            return isSlotConsumed( InputSlot::fromGamepadButton( VirtualCursorSettings::kPrimaryButton, VirtualCursorSettings::kPadIndex ) );
         if ( slot._controlIndex == static_cast<uint16>( MouseButton::Right ) )
-            return isSlotConsumed( InputSlot::fromGamepadButton( settings._secondaryButton, settings._padIndex ) );
+            return isSlotConsumed( InputSlot::fromGamepadButton( VirtualCursorSettings::kSecondaryButton, VirtualCursorSettings::kPadIndex ) );
         return false;
     }
 

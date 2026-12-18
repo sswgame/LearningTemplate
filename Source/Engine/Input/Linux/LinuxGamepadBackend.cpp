@@ -259,7 +259,7 @@ namespace sw
     {
         if ( _fdJoystick < 0 )
         {
-            if ( _reconnectTimer.updateRepeat( RealSeconds{ deltaTime }, kReconnectInterval, true ) == false )
+            if ( _reconnectTimer.updateRepeat( RealSeconds{ deltaTime }, Duration::fromSeconds( kReconnectIntervalSeconds ), true ) == false )
                 return;
             tryOpenJoystick();
             if ( _fdJoystick < 0 )
@@ -287,7 +287,7 @@ namespace sw
             {
                 closeForceFeedback();
                 closeJoystick();
-                _reconnectTimer.start( kReconnectInterval ); // 한 간격 뒤에 다시 열어 본다
+                _reconnectTimer.start( Duration::fromSeconds( kReconnectIntervalSeconds ) ); // 한 간격 뒤에 다시 열어 본다
                 pad.setHardwareConnected( false );
                 break;
             }

@@ -122,16 +122,15 @@ namespace sw
         return pEntry != nullptr && pEntry->_state._bToggleState == SW_TRUE;
     }
 
+    // 이름 질의는 핸들 질의로 넘긴다. 모든 액션은 만들 때 핸들 번호를 받는다(`getOrCreateAction`).
     bool InputMap::wasActionTriggered( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        return pEntry != nullptr && pEntry->_state._bTriggered == SW_TRUE;
+        return wasActionTriggered( getActionHandle( action ) );
     }
 
     bool InputMap::isActionDown( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        return pEntry != nullptr && pEntry->_state._bDown == SW_TRUE;
+        return isActionDown( getActionHandle( action ) );
     }
 
     ActionHandle InputMap::getActionHandle( const hashed_string& action ) const
@@ -167,8 +166,7 @@ namespace sw
 
     bool InputMap::wasActionPressed( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        return pEntry != nullptr && pEntry->_state._bPressed == SW_TRUE;
+        return wasActionPressed( getActionHandle( action ) );
     }
 
     bool InputMap::wasActionPressed( ActionHandle handle ) const
@@ -218,8 +216,7 @@ namespace sw
 
     bool InputMap::wasActionReleased( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        return pEntry != nullptr && pEntry->_state._bReleased == SW_TRUE;
+        return wasActionReleased( getActionHandle( action ) );
     }
 
     bool InputMap::wasActionReleased( ActionHandle handle ) const
@@ -230,8 +227,7 @@ namespace sw
 
     float32 InputMap::getActionHeldSeconds( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        return pEntry != nullptr ? pEntry->_state._heldSeconds : 0.0f;
+        return getActionHeldSeconds( getActionHandle( action ) );
     }
 
     float32 InputMap::getActionHeldSeconds( ActionHandle handle ) const
@@ -248,8 +244,7 @@ namespace sw
 
     ActionPhase InputMap::getActionPhase( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        return pEntry != nullptr ? pEntry->_state._currentPhase : ActionPhase::None;
+        return getActionPhase( getActionHandle( action ) );
     }
 
     ActionPhase InputMap::getActionPhase( ActionHandle handle ) const

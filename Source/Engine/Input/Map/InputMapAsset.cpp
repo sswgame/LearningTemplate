@@ -24,6 +24,28 @@
 
 namespace sw
 {
+    namespace InputMapAssetInternal
+    {
+        void logSameLayerConflict( string_view sourceName, const hashed_string& action, const hashed_string& other, const hashed_string& layer )
+        {
+            SW_LOG_ERROR_ID( "InputMap.InputMapActionUsesSame", "InputMap %#: action '%#' uses the same input as '%#' in layer '%#' - one press would fire both", sourceName, action.c_str(), other.c_str(),
+                             layer.c_str() );
+        }
+
+        void logEmptySourceList()
+        {
+            SW_LOG_ERROR_ID( "InputMap.BundleEmpty", "InputMap: a bundle needs at least one map" );
+        }
+
+        [[nodiscard]] bool saveDocument( XMLDocument& doc, const AbsolutePath& absPath )
+        {
+            if ( doc.saveCompleteToFile( absPath ) )
+                return true;
+            SW_LOG_ERROR_ID( "InputMap.CouldNotWriteInputMap", "Could not write InputMap %#", absPath.str() );
+            return false;
+        }
+    } // namespace InputMapAssetInternal
+
     bool InputMap::loadFromAsset( const AssetID& assetID )
     {
         const string_view relativePath = assetID.view();
@@ -39,7 +61,7 @@ namespace sw
     {
         if ( listAsset.empty() )
         {
-            SW_LOG_ERROR_ID( "InputMap.BundleEmpty", "InputMap: a bundle needs at least one map" );
+            InputMapAssetInternal::logEmptySourceList();
             clear();
             return false;
         }
@@ -55,7 +77,7 @@ namespace sw
     {
         if ( listSource.empty() )
         {
-            SW_LOG_ERROR_ID( "InputMap.BundleEmpty", "InputMap: a bundle needs at least one map" );
+            InputMapAssetInternal::logEmptySourceList();
             clear();
             return false;
         }
@@ -358,8 +380,7 @@ namespace sw
                 hashed_string other{};
                 if ( findSameLayerInputConflict( action, bindIndex, other ) == false || VectorUtil::contains( listVisited, other ) )
                     continue; // 짝의 앞쪽에서 이미 알렸다
-                SW_LOG_ERROR_ID( "InputMap.InputMapActionUsesSame", "InputMap %#: action '%#' uses the same input as '%#' in layer '%#' - one press would fire both", sourceName, action.c_str(), other.c_str(),
-                                 findBindingLayer( action, bindIndex ).c_str() );
+                InputMapAssetInternal::logSameLayerConflict( sourceName, action, other, findBindingLayer( action, bindIndex ) );
                 ++conflictCount;
             }
             listVisited.push_back( action );
@@ -378,8 +399,7 @@ namespace sw
             hashed_string otherName{};
             if ( findSameLayerInputConflict( action, bindIndex, otherName ) == false )
                 continue;
-            SW_LOG_ERROR_ID( "InputMap.InputMapActionUsesSame", "InputMap %#: action '%#' uses the same input as '%#' in layer '%#' - one press would fire both", sourceName, action.c_str(), otherName.c_str(),
-                             pEntry->_listBinding[bindIndex]._binding._layer.c_str() );
+            InputMapAssetInternal::logSameLayerConflict( sourceName, action, otherName, pEntry->_listBinding[bindIndex]._binding._layer );
             ++conflictCount;
         }
         return conflictCount;
@@ -438,12 +458,12 @@ namespace sw
     {
         if ( virtualCursor == InputMapVirtualCursor::Off )
             return false;
-        const VirtualCursorSettings cursor{};
-        const GamepadStick          cursorStick       = virtualCursor == InputMapVirtualCursor::RightStick ? GamepadStick::Right : GamepadStick::Left;
-        const InputSlot             arrCursorButton[] = { InputSlot::fromGamepadButton( cursor._primaryButton, cursor._padIndex ),
-                                                          InputSlot::fromGamepadButton( cursor._secondaryButton, cursor._padIndex ) };
-        const bool                  bCursorStick      = binding._kind == BindingKind::GamepadStick2D && binding._stick == cursorStick && binding._deviceIndex == cursor._padIndex;
-        bool                        bCursorButton     = false;
+        using Cursor                         = VirtualCursorSettings;
+        const GamepadStick cursorStick       = virtualCursor == InputMapVirtualCursor::RightStick ? GamepadStick::Right : GamepadStick::Left;
+        const InputSlot    arrCursorButton[] = { InputSlot::fromGamepadButton( Cursor::kPrimaryButton, Cursor::kPadIndex ),
+                                                 InputSlot::fromGamepadButton( Cursor::kSecondaryButton, Cursor::kPadIndex ) };
+        const bool         bCursorStick      = binding._kind == BindingKind::GamepadStick2D && binding._stick == cursorStick && binding._deviceIndex == Cursor::kPadIndex;
+        bool               bCursorButton     = false;
         for ( const InputSlot& slot : binding._arrSlot )
         {
             for ( const InputSlot& button : arrCursorButton )
@@ -465,12 +485,7 @@ namespace sw
         XMLDocument doc;
         if ( fillMapDocument( doc ) == false )
             return false;
-        if ( doc.saveCompleteToFile( absPath ) == false )
-        {
-            SW_LOG_ERROR_ID( "InputMap.CouldNotWriteInputMap", "Could not write InputMap %#", absPath.str() );
-            return false;
-        }
-        return true;
+        return InputMapAssetInternal::saveDocument( doc, absPath );
     }
 
     bool InputMap::saveToString( string& outText ) const
@@ -595,12 +610,7 @@ namespace sw
         XMLDocument doc;
         if ( fillSourceDocument( sourceIndex, doc ) == false )
             return false;
-        if ( doc.saveCompleteToFile( absPath ) == false )
-        {
-            SW_LOG_ERROR_ID( "InputMap.CouldNotWriteInputMap", "Could not write InputMap %#", absPath.str() );
-            return false;
-        }
-        return true;
+        return InputMapAssetInternal::saveDocument( doc, absPath );
     }
 
     /** @brief 입력 맵 에셋 종류입니다(스키마 테스트 · 종류 판정이 이 줄로 파일을 가르고 읽는다). */

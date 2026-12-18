@@ -58,6 +58,9 @@ namespace sw
     class SW_API IGamepadBackend : public IInputFeedbackDevice
     {
     public:
+        /** @brief 끊긴 동안 하드웨어를 다시 물어보는 간격(초)입니다. 없는 패드를 매 프레임 물으면 느리다(`XInputGetState` · joydev 열기). */
+        static constexpr int32 kReconnectIntervalSeconds = 1;
+
         /** @brief 하드웨어를 읽어 @p pad 에 넣습니다. `GamepadDevice::poll` 이 부릅니다. */
         virtual void poll( GamepadDevice& pad, float32 deltaTime ) = 0;
         /** @brief 연결된 패드의 배터리입니다. 패드는 하드웨어가 연결돼 있을 때만 묻습니다. 모르면 기본값입니다. */
@@ -93,6 +96,14 @@ namespace sw
     {
     public:
         using GamepadConnectionDelegate = Delegate<void( uint32, bool )>;
+
+        // 버튼 뒤의 컨트롤 번호(`isControlDown` · `getControlValue`). 버튼 열거자와 겹치지 않게 100 부터 쓴다.
+        static constexpr uint16 kLeftTriggerControl  = 100;
+        static constexpr uint16 kRightTriggerControl = 101;
+        static constexpr uint16 kLeftStickXControl   = 102;
+        static constexpr uint16 kLeftStickYControl   = 103;
+        static constexpr uint16 kRightStickXControl  = 104;
+        static constexpr uint16 kRightStickYControl  = 105;
 
         /** @brief 칸 @p deviceIndex 의 패드입니다. @p pBackend 가 비면 폴링할 하드웨어가 없다(서버 · 이벤트로 밀어 주는 Android). */
         explicit GamepadDevice( uint32 deviceIndex = 0, unique_ptr<IGamepadBackend> pBackend = nullptr );

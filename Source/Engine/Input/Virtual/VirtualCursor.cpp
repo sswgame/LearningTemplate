@@ -70,14 +70,14 @@ namespace sw
                 outListEvent.push_back( RawInputEvent::makeMouseMove( target._x, target._y ) );
         }
 
-        const bool bPrimaryDown = pPad->isButtonDown( _settings._primaryButton );
+        const bool bPrimaryDown = pPad->isButtonDown( VirtualCursorSettings::kPrimaryButton );
         if ( bPrimaryDown != _bPrimaryDown )
         {
             outListEvent.push_back( bPrimaryDown ? RawInputEvent::makeMouseButtonDown( MouseButton::Left, target._x, target._y )
                                                  : RawInputEvent::makeMouseButtonUp( MouseButton::Left, target._x, target._y ) );
             _bPrimaryDown = bPrimaryDown;
         }
-        const bool bSecondaryDown = pPad->isButtonDown( _settings._secondaryButton );
+        const bool bSecondaryDown = pPad->isButtonDown( VirtualCursorSettings::kSecondaryButton );
         if ( bSecondaryDown != _bSecondaryDown )
         {
             outListEvent.push_back( bSecondaryDown ? RawInputEvent::makeMouseButtonDown( MouseButton::Right, target._x, target._y )

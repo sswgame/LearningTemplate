@@ -178,9 +178,9 @@ namespace sw
 
     bool GamepadDevice::isControlDown( uint16 controlIndex ) const
     {
-        if ( controlIndex == 100 ) // 왼쪽 트리거
+        if ( controlIndex == kLeftTriggerControl )
             return isLeftTriggerDown( getCheckedPressThreshold() );
-        if ( controlIndex == 101 ) // 오른쪽 트리거
+        if ( controlIndex == kRightTriggerControl )
             return isRightTriggerDown( getCheckedPressThreshold() );
         if ( controlIndex >= static_cast<uint16>( GamepadButton::Count ) )
             return false;
@@ -189,9 +189,9 @@ namespace sw
 
     bool GamepadDevice::wasControlPressed( uint16 controlIndex ) const
     {
-        if ( controlIndex == 100 )
+        if ( controlIndex == kLeftTriggerControl )
             return ( _leftTrigger >= getCheckedPressThreshold() ) && ( _previousLeftTrigger < _triggerPressThreshold );
-        if ( controlIndex == 101 )
+        if ( controlIndex == kRightTriggerControl )
             return ( _rightTrigger >= getCheckedPressThreshold() ) && ( _previousRightTrigger < _triggerPressThreshold );
         if ( controlIndex >= static_cast<uint16>( GamepadButton::Count ) )
             return false;
@@ -200,9 +200,9 @@ namespace sw
 
     bool GamepadDevice::wasControlReleased( uint16 controlIndex ) const
     {
-        if ( controlIndex == 100 )
+        if ( controlIndex == kLeftTriggerControl )
             return ( _leftTrigger < getCheckedPressThreshold() ) && ( _previousLeftTrigger >= _triggerPressThreshold );
-        if ( controlIndex == 101 )
+        if ( controlIndex == kRightTriggerControl )
             return ( _rightTrigger < getCheckedPressThreshold() ) && ( _previousRightTrigger >= _triggerPressThreshold );
         if ( controlIndex >= static_cast<uint16>( GamepadButton::Count ) )
             return false;
@@ -211,17 +211,17 @@ namespace sw
 
     float32 GamepadDevice::getControlValue( uint16 controlIndex ) const
     {
-        if ( controlIndex == 100 ) // 왼쪽 트리거
+        if ( controlIndex == kLeftTriggerControl )
             return _leftTrigger;
-        if ( controlIndex == 101 ) // 오른쪽 트리거
+        if ( controlIndex == kRightTriggerControl )
             return _rightTrigger;
-        if ( controlIndex == 102 ) // 왼쪽 스틱 X
+        if ( controlIndex == kLeftStickXControl )
             return _leftStick._x;
-        if ( controlIndex == 103 ) // 왼쪽 스틱 Y
+        if ( controlIndex == kLeftStickYControl )
             return _leftStick._y;
-        if ( controlIndex == 104 ) // 오른쪽 스틱 X
+        if ( controlIndex == kRightStickXControl )
             return _rightStick._x;
-        if ( controlIndex == 105 ) // 오른쪽 스틱 Y
+        if ( controlIndex == kRightStickYControl )
             return _rightStick._y;
         return isControlDown( controlIndex ) ? 1.0f : 0.0f;
     }
@@ -250,7 +250,7 @@ namespace sw
         if ( index >= kEnumCount<GamepadButton> )
             return;
 
-        const uint32 bit = 1u << index;
+        const uint32 bit = EnumUtil::bit<uint32>( button );
         if ( bDown )
             _buttonMask |= bit;
         else

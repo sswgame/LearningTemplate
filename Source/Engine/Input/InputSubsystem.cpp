@@ -24,12 +24,8 @@
 
 // 이 파일은 플랫폼에 독립적이다. 플랫폼별 구현(게임패드 백엔드, 커서 잠금과 표시,
 // 접근성 단축키 억제)은 InputSubsystem.h 의 "플랫폼별 구현" 절에 있는 훅(registerPlatformGamepads() 등)으로만
-// 연결하고, 실제 구현은 Windows/InputManagerWin32.cpp 와 Linux/InputManagerX11.cpp 에 있다.
+// 연결하고, 실제 구현은 Windows/InputSubsystemWin32.cpp 와 Linux/InputSubsystemX11.cpp 에 있다.
 // 새 플랫폼을 추가하거나 플랫폼 동작을 바꿀 때 이 파일을 건드릴 필요가 없어야 한다.
-
-namespace sw
-{
-} // namespace sw
 
 namespace sw
 {
@@ -37,18 +33,15 @@ namespace sw
     {
         struct InputManagerInternal
         {
-            /// `GamepadDevice::isControlDown` 이 트리거에 쓰는 컨트롤 번호입니다.
-            static constexpr uint16 kLeftTriggerControl  = 100;
-            static constexpr uint16 kRightTriggerControl = 101;
-            static constexpr uint32 kLeftTriggerBit      = 1u << static_cast<uint32>( GamepadButton::Count );
-            static constexpr uint32 kRightTriggerBit     = 1u << ( static_cast<uint32>( GamepadButton::Count ) + 1 );
+            static constexpr uint32 kLeftTriggerBit  = 1u << static_cast<uint32>( GamepadButton::Count );
+            static constexpr uint32 kRightTriggerBit = 1u << ( static_cast<uint32>( GamepadButton::Count ) + 1 );
 
             /** @brief 컨트롤 하나의 가림 비트입니다(버튼은 열거자 번호, 트리거는 버튼 뒤 두 비트). 모르는 컨트롤은 0 입니다. */
             static uint32 makeGamepadControlBit( uint16 controlIndex )
             {
-                if ( controlIndex == kLeftTriggerControl )
+                if ( controlIndex == GamepadDevice::kLeftTriggerControl )
                     return kLeftTriggerBit;
-                if ( controlIndex == kRightTriggerControl )
+                if ( controlIndex == GamepadDevice::kRightTriggerControl )
                     return kRightTriggerBit;
                 if ( controlIndex < static_cast<uint16>( GamepadButton::Count ) )
                     return 1u << controlIndex;
@@ -64,11 +57,31 @@ namespace sw
                     if ( pad.isControlDown( control ) )
                         mask |= makeGamepadControlBit( control );
                 }
-                if ( pad.isControlDown( kLeftTriggerControl ) )
+                if ( pad.isControlDown( GamepadDevice::kLeftTriggerControl ) )
                     mask |= kLeftTriggerBit;
-                if ( pad.isControlDown( kRightTriggerControl ) )
+                if ( pad.isControlDown( GamepadDevice::kRightTriggerControl ) )
                     mask |= kRightTriggerBit;
                 return mask;
+            }
+
+            /** @brief 글 이벤트 한 칸(`RawInputEvent::kMaxTextBytes`)에 넣을 앞 조각의 바이트 수입니다. 글자 중간에서 자르지 않는다. 경계가 없으면(UTF-8 이 아니다) 0 입니다. */
+            static size_t findTextChunkLength( string_view text )
+            {
+                if ( text.size() <= RawInputEvent::kMaxTextBytes )
+                    return text.size();
+                return StringUtil::backOffToUTF8CharacterStart( text.data(), RawInputEvent::kMaxTextBytes );
+            }
+
+            /** @brief 목록에서 @p kind 종류의 첫 장치입니다(등록 순서). 없으면 nullptr 입니다. */
+            template <typename TDevice>
+            static TDevice* findFirstDevice( const vector<unique_ptr<IInputDevice>>& listDevice, InputDeviceKind kind )
+            {
+                for ( const unique_ptr<IInputDevice>& pDevice : listDevice )
+                {
+                    if ( pDevice != nullptr && pDevice->getDeviceKind() == kind )
+                        return static_cast<TDevice*>( pDevice.get() );
+                }
+                return nullptr;
             }
 
             /** @brief 시각을 이벤트 시각(`RawInputEvent::_timeMicroseconds`)으로 바꿉니다. 녹화 파일에 저장되는 칸이라 정수 마이크로초다. */
@@ -335,36 +348,14 @@ namespace sw
     {
         if ( pDevice == nullptr )
             return;
-
-        if ( pDevice->getDeviceKind() == InputDeviceKind::Keyboard && _pKeyboard == nullptr )
-            _pKeyboard = static_cast<KeyboardDevice*>( pDevice.get() );
-        else if ( pDevice->getDeviceKind() == InputDeviceKind::Mouse && _pMouse == nullptr )
-            _pMouse = static_cast<MouseDevice*>( pDevice.get() );
-        else if ( pDevice->getDeviceKind() == InputDeviceKind::Touch && _pTouch == nullptr )
-            _pTouch = static_cast<TouchDevice*>( pDevice.get() );
-        else if ( pDevice->getDeviceKind() == InputDeviceKind::Gamepad && _pGamepad == nullptr )
-            _pGamepad = static_cast<GamepadDevice*>( pDevice.get() );
-
         _listDevice.push_back( std::move( pDevice ) );
+        cacheFirstDevices();
     }
 
     void InputSubsystem::unregisterDevice( IInputDevice* pDevice )
     {
         if ( pDevice == nullptr )
             return;
-
-        const bool bWasKeyboard = ( _pKeyboard == pDevice );
-        const bool bWasMouse    = ( _pMouse == pDevice );
-        const bool bWasGamepad  = ( _pGamepad == pDevice );
-        if ( bWasKeyboard )
-            _pKeyboard = nullptr;
-        if ( bWasMouse )
-            _pMouse = nullptr;
-        if ( bWasGamepad )
-            _pGamepad = nullptr;
-        if ( _pTouch == pDevice )
-            _pTouch = nullptr;
-
         for ( auto it = _listDevice.begin(); it != _listDevice.end(); ++it )
         {
             if ( it->get() == pDevice )
@@ -373,26 +364,15 @@ namespace sw
                 break;
             }
         }
+        cacheFirstDevices(); // 대표 장치가 빠졌으면 남은 같은 종류의 첫 장치로 다시 잡는다(터치 포함)
+    }
 
-        // 대표 편의 포인터(키보드, 마우스, 게임패드)가 해제되면 남은 장치 중 같은 종류로 다시 잡는다.
-        const bool bNoPrimaryDeviceRemoved = bWasKeyboard == false && bWasMouse == false && bWasGamepad == false;
-        if ( bNoPrimaryDeviceRemoved )
-            return;
-
-        for ( const auto& pRemaining : _listDevice )
-        {
-            if ( pRemaining == nullptr )
-                continue;
-            const bool bAssignAsMouse   = bWasMouse && _pMouse == nullptr && pRemaining->getDeviceKind() == InputDeviceKind::Mouse;
-            const bool bAssignAsGamepad = bWasGamepad && _pGamepad == nullptr && pRemaining->getDeviceKind() == InputDeviceKind::Gamepad;
-            const bool bReplaceKeyboard = bWasKeyboard && _pKeyboard == nullptr && pRemaining->getDeviceKind() == InputDeviceKind::Keyboard;
-            if ( bReplaceKeyboard )
-                _pKeyboard = static_cast<KeyboardDevice*>( pRemaining.get() );
-            else if ( bAssignAsMouse )
-                _pMouse = static_cast<MouseDevice*>( pRemaining.get() );
-            else if ( bAssignAsGamepad )
-                _pGamepad = static_cast<GamepadDevice*>( pRemaining.get() );
-        }
+    void InputSubsystem::cacheFirstDevices()
+    {
+        _pKeyboard = InputManagerInternal::findFirstDevice<KeyboardDevice>( _listDevice, InputDeviceKind::Keyboard );
+        _pMouse    = InputManagerInternal::findFirstDevice<MouseDevice>( _listDevice, InputDeviceKind::Mouse );
+        _pTouch    = InputManagerInternal::findFirstDevice<TouchDevice>( _listDevice, InputDeviceKind::Touch );
+        _pGamepad  = InputManagerInternal::findFirstDevice<GamepadDevice>( _listDevice, InputDeviceKind::Gamepad );
     }
 
     IInputDevice* InputSubsystem::getDevice( InputDeviceKind kind, uint32 deviceIndex ) const
@@ -500,7 +480,7 @@ namespace sw
         {
             // 커서는 게임 화면 안에 머문다(창 전체가 아니다 — 에디터 게임 뷰는 창의 일부다).
             const size_t firstCursorEvent = _listPolledEvent.size();
-            _virtualCursor.emitFrame( getGamepad( _virtualCursor.getSettings()._padIndex ), _pMouse->getPosition(), _gameView, unscaledDeltaSeconds, _listPolledEvent );
+            _virtualCursor.emitFrame( getGamepad( VirtualCursorSettings::kPadIndex ), _pMouse->getPosition(), _gameView, unscaledDeltaSeconds, _listPolledEvent );
             for ( size_t eventIndex = firstCursorEvent; eventIndex < _listPolledEvent.size(); ++eventIndex )
             {
                 _listPolledEvent[eventIndex]._frameFraction = 1.0f; // 패드를 지금 폴링해 만든 이벤트다 — 프레임 끝의 순간이다
@@ -757,6 +737,7 @@ namespace sw
             }
 
             case RawInputEventKind::MouseButtonDown:
+            case RawInputEventKind::MouseDoubleClick: // 장치에는 두 번째 누름이다
             {
                 if ( _pMouse != nullptr )
                 {
@@ -774,17 +755,6 @@ namespace sw
                     _pMouse->setPosition( rawEvent._payload._mouseData._x, rawEvent._payload._mouseData._y );
                     _pMouse->setButtonDown( rawEvent._payload._mouseData._button, false );
                 }
-                break;
-            }
-
-            case RawInputEventKind::MouseDoubleClick:
-            {
-                if ( _pMouse != nullptr )
-                {
-                    _pMouse->setPosition( rawEvent._payload._mouseData._x, rawEvent._payload._mouseData._y );
-                    _pMouse->setButtonDown( rawEvent._payload._mouseData._button, true );
-                }
-                setActiveGlyphStyle( InputGlyphStyle::KeyboardMouse );
                 break;
             }
 
@@ -1168,7 +1138,7 @@ namespace sw
         string_view rest = event._text;
         while ( rest.empty() == false )
         {
-            const size_t length = rest.size() <= RawInputEvent::kMaxTextBytes ? rest.size() : StringUtil::backOffToUTF8CharacterStart( rest.data(), RawInputEvent::kMaxTextBytes );
+            const size_t length = InputManagerInternal::findTextChunkLength( rest );
             if ( length == 0 )
                 return; // UTF-8 이 아닌 글이다(연속 바이트만 있다) - 나눌 경계가 없다
             (void)postRawEvent( RawInputEvent::makeTextInput( rest.substr( 0, length ) ) );
@@ -1181,7 +1151,7 @@ namespace sw
         string_view rest = text;
         do
         {
-            size_t length = rest.size() <= RawInputEvent::kMaxTextBytes ? rest.size() : StringUtil::backOffToUTF8CharacterStart( rest.data(), RawInputEvent::kMaxTextBytes );
+            size_t length = InputManagerInternal::findTextChunkLength( rest );
             if ( length == 0 && rest.empty() == false )
                 length = rest.size(); // UTF-8 이 아닌 글이다(나눌 경계가 없다) - 마지막 조각으로 넣어 칸에서 잘린다, 이어짐을 남기지 않는다
             const string_view piece = rest.substr( 0, length );

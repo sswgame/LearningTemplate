@@ -30,10 +30,6 @@ namespace sw
         void               stopVibration() override;
 
     private:
-        /** @brief 끊긴 동안 다시 물어보는 간격입니다. 없는 패드에 `XInputGetState` 를 매 프레임 부르면 느리다. */
-        static constexpr Duration kReconnectInterval = Duration::fromSeconds( 1 );
-
-    private:
         uint32        _userIndex;      ///< XInput 사용자 번호(패드 칸 번호와 같다)
         RealCountdown _reconnectTimer; ///< 끊긴 동안 다음에 물어볼 때까지 남은 시간(쉬면 첫 프레임에 바로 묻는다)
     };

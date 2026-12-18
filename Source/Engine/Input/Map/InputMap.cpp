@@ -54,6 +54,35 @@ namespace sw
             }
             return nullopt;
         }
+
+        /** @brief 키 하나로 다시 잡을 슬롯 번호입니다. 종류가 키 하나로 못 바꾸거나 `slot` 을 담지 못하면 알리고 nullopt 를 줍니다. */
+        [[nodiscard]] optional<uint32> findRebindTargetSlot( const hashed_string& action, uint32 bindIndex, const ActionBinding& binding, const InputSlot& slot )
+        {
+            const optional<uint32> foundSlotIndex = BindingKinds::findRebindSlotIndex( binding._kind );
+            if ( foundSlotIndex.has_value() == false )
+            {
+                SW_LOG_WARNING_ID( "InputMap.RebindBindingBindingOne", "rebind: binding %# of '%#' is a '%#' binding - one key cannot replace it (bind it again, or edit its parts)", bindIndex,
+                                   action.c_str(), BindingKinds::toName( binding._kind ) );
+                return nullopt;
+            }
+            if ( BindingKinds::canHoldSlot( binding._kind, slot ) == false )
+            {
+                SW_LOG_WARNING_ID( "InputMap.RebindSlotWrongDevice", "rebind: '%#' 의 바인딩 %# 은 '%#' 종류라 '%#' 를 담지 못한다 - 바꾸지 않는다", action.c_str(), bindIndex, BindingKinds::toName( binding._kind ),
+                                   InputSlot::toText( slot ).c_str() );
+                return nullopt;
+            }
+            return foundSlotIndex;
+        }
+
+        /** @brief 바인딩에서 키 하나로 다시 잡는 슬롯을 읽습니다. 그런 슬롯이 없는 종류면 false 입니다. */
+        [[nodiscard]] bool readRebindSlot( const ActionBinding& binding, InputSlot& outSlot )
+        {
+            const optional<uint32> foundSlotIndex = BindingKinds::findRebindSlotIndex( binding._kind );
+            if ( foundSlotIndex.has_value() == false )
+                return false;
+            outSlot = binding._arrSlot[*foundSlotIndex];
+            return true;
+        }
     } // namespace
 
     InputMap::InputMap()
@@ -403,19 +432,9 @@ namespace sw
 
         // 종류는 그대로 두고 그 종류에서 키가 들어가는 슬롯만 바꾼다(`rebindKey` 설명 참고). 단일 키로 바꾸면 수식 키와 축이 사라진다.
         ActionBinding&         binding        = pEntry->_listBinding[bindIndex]._binding;
-        const optional<uint32> foundSlotIndex = BindingKinds::findRebindSlotIndex( binding._kind );
+        const optional<uint32> foundSlotIndex = findRebindTargetSlot( action, bindIndex, binding, slot );
         if ( foundSlotIndex.has_value() == false )
-        {
-            SW_LOG_WARNING_ID( "InputMap.RebindBindingBindingOne", "rebind: binding %# of '%#' is a '%#' binding - one key cannot replace it (bind it again, or edit its parts)", bindIndex,
-                               action.c_str(), BindingKinds::toName( binding._kind ) );
             return false;
-        }
-        if ( BindingKinds::canHoldSlot( binding._kind, slot ) == false )
-        {
-            SW_LOG_WARNING_ID( "InputMap.RebindSlotWrongDevice", "rebind: '%#' 의 바인딩 %# 은 '%#' 종류라 '%#' 를 담지 못한다 - 바꾸지 않는다", action.c_str(), bindIndex, BindingKinds::toName( binding._kind ),
-                               InputSlot::toText( slot ).c_str() );
-            return false;
-        }
         const uint32 slotIndex = *foundSlotIndex;
         // 맵 읽기와 같은 검사 — 가상 커서가 마우스로 바꾸는 스틱 · 버튼으로는 다시 묶지 않는다(사용자 설정의 키 바인딩도 이 길이다).
         ActionBinding candidate       = binding;
@@ -538,19 +557,9 @@ namespace sw
         // 대상의 어느 슬롯을 바꾸는지는 `rebindSlot` 과 같은 규칙이다(Chord 는 방아쇠, 키 하나로 못 바꾸는 종류는 거절). 늘 0 번에 쓰면
         // Chord 의 수식 키를 덮어쓰고, 겹침도 다른 액션의 0 번 슬롯만 보면 Chord 의 방아쇠나 축의 양의 키와 겹쳐도 알 수 없다.
         const ActionBinding&   target          = pEntry->_listBinding[bindIndex]._binding;
-        const optional<uint32> foundTargetSlot = BindingKinds::findRebindSlotIndex( target._kind );
+        const optional<uint32> foundTargetSlot = findRebindTargetSlot( action, bindIndex, target, newSlot );
         if ( foundTargetSlot.has_value() == false )
-        {
-            SW_LOG_WARNING_ID( "InputMap.RebindBindingBindingOne", "rebind: binding %# of '%#' is a '%#' binding - one key cannot replace it (bind it again, or edit its parts)", bindIndex,
-                               action.c_str(), BindingKinds::toName( target._kind ) );
             return false;
-        }
-        if ( BindingKinds::canHoldSlot( target._kind, newSlot ) == false )
-        {
-            SW_LOG_WARNING_ID( "InputMap.RebindSlotWrongDevice", "rebind: '%#' 의 바인딩 %# 은 '%#' 종류라 '%#' 를 담지 못한다 - 바꾸지 않는다", action.c_str(), bindIndex, BindingKinds::toName( target._kind ),
-                               InputSlot::toText( newSlot ).c_str() );
-            return false;
-        }
         const uint32  targetSlot       = *foundTargetSlot;
         ActionBinding candidate        = target;
         candidate._arrSlot[targetSlot] = newSlot;
@@ -629,13 +638,7 @@ namespace sw
         const ActionEntry* pEntry = findAction( action );
         if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return false;
-        const ActionBinding&   binding        = pEntry->_listBinding[bindIndex]._binding;
-        const optional<uint32> foundSlotIndex = BindingKinds::findRebindSlotIndex( binding._kind );
-        if ( foundSlotIndex.has_value() == false )
-            return false;
-        const uint32 slotIndex = *foundSlotIndex;
-        outSlot                = binding._arrSlot[slotIndex];
-        return true;
+        return readRebindSlot( pEntry->_listBinding[bindIndex]._binding, outSlot );
     }
 
     bool InputMap::findDefaultRebindSlot( const hashed_string& action, uint32 bindIndex, InputSlot& outSlot ) const
@@ -643,13 +646,7 @@ namespace sw
         const ActionEntry* pEntry = findAction( action );
         if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return false;
-        const ActionBinding&   binding        = pEntry->_listBinding[bindIndex]._defaultBinding;
-        const optional<uint32> foundSlotIndex = BindingKinds::findRebindSlotIndex( binding._kind );
-        if ( foundSlotIndex.has_value() == false )
-            return false;
-        const uint32 slotIndex = *foundSlotIndex;
-        outSlot                = binding._arrSlot[slotIndex];
-        return true;
+        return readRebindSlot( pEntry->_listBinding[bindIndex]._defaultBinding, outSlot );
     }
 
     hashed_string InputMap::findBindingLayer( const hashed_string& action, uint32 bindIndex ) const
