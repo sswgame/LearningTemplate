@@ -155,6 +155,8 @@ namespace sw
          * @details 진단이다 — 오브젝트 하나의 상태가 바뀌었다는 것만으로는 어느 컴포넌트의 칸을 고칠지 모른다(`GameObjectManager.DerivedStateOverwritten`).
          */
         static string describeChangedEntries( const vector<uint8>& before, const vector<uint8>& after );
+        /** @brief 읽은 결과를 마칩니다. 거절이면 경고(형식 · 오브젝트 이름)를 남기고, 두 경우 모두 `onStateApplied` 를 부릅니다. 바로 읽기와 늦은 적용(`DeferredStateRestore`)이 함께 쓴다. */
+        static void finishRestore( Component& component, bool bRestored );
 
     private:
         template <typename TComponent>
@@ -180,8 +182,6 @@ namespace sw
         {
             restoreComponent( static_cast<TComponent&>( component ), std::move( bytes ) );
         }
-        /** @brief 바로 읽은 결과를 마칩니다. 거절이면 경고(형식 · 오브젝트 이름)를 남기고, 두 경우 모두 `onStateApplied` 를 부릅니다. */
-        static void finishRestore( Component& component, bool bRestored );
     };
 
     /** @brief `SW_COMPONENT_STATE_CODEC` · `StatefulComponentRegistrar` 가 두는 정적 등록자입니다. 형식 이름으로 올라 겹치면 거절하고, 모듈이 내려가면 뺀다. */
