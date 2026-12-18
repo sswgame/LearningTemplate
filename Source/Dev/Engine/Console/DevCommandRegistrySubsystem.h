@@ -25,6 +25,7 @@ namespace sw
 {
     class SceneIterationKey;
     struct float3;
+    struct ReflectedValue;
 
     /**
      * @brief 개발 명령이 일을 못 한 까닭입니다. 까닭이 비었으면 인자가 잘못됐다는 뜻이라 콘솔 · `<DevCommand>` 단계가 사용법(`_pUsage`)을 함께 알린다.
@@ -61,6 +62,12 @@ namespace sw
 
         /** @brief 답 글입니다. 로그 `%#` 도 이것을 읽는다(`FormatString::has_display_text`). */
         [[nodiscard]] string_view toString() const { return _text; }
+
+        /**
+         * @brief 반사 메서드가 돌려준 값 @p returned 를 명령 결과로 바꿉니다(`exec` · 반사 명령 `FUNCTION( DevCommand )`).
+         * @details `expected<void>` 의 오류와 bool 의 false 는 실패다. 나머지는 "@p label 값" 답이다. 정의는 .cpp(반사 헤더를 이 헤더에 끌어오지 않는다).
+         */
+        SW_DEV_ENGINE_API static expected<DevCommandReply, DevCommandFailure> fromReflectedReturn( string_view label, const ReflectedValue& returned );
 
     private:
         DevCommandReply() = default;

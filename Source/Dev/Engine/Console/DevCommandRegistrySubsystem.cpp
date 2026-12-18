@@ -16,6 +16,8 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/SceneIterationKey.h"
 
+#include "Foundation/Reflection/ReflectedValue.h"
+
 #include <limits>
 
 namespace sw
@@ -23,6 +25,23 @@ namespace sw
     unexpected<DevCommandFailure> DevCommandFailure::make( const Error& error )
     {
         return make( toString( error ) );
+    }
+
+    DevCommandResult DevCommandReply::fromReflectedReturn( string_view label, const ReflectedValue& returned )
+    {
+        StringBuilder<constant::buffer::kMax256> reply;
+        if ( const expected<void>* const pDone = returned.findValue<expected<void>>() )
+        {
+            if ( pDone->has_value() )
+                return ok( string( label ) );
+            reply.appendFormat( "%#: %#", label, pDone->error() );
+            return DevCommandFailure::make( reply.view() );
+        }
+        reply.appendFormat( "%# %#", label, returned.toText() );
+        const bool* const pbReturned = returned.findValue<bool>(); // bool 을 돌려주는 메서드의 false 는 하지 못했다는 답이다
+        if ( pbReturned != nullptr && *pbReturned == false )
+            return DevCommandFailure::make( reply.view() );
+        return ok( string( reply.view() ) );
     }
 
     namespace
