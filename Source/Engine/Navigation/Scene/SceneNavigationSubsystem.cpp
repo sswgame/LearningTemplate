@@ -281,26 +281,45 @@ namespace sw
         return _settings;
     }
 
+    template <typename TComponent>
+    bool SceneNavigationSubsystem::addIndexed( vector<TComponent*>& list, TComponent* pItem )
+    {
+        if ( pItem == nullptr || pItem->_navIndex != kNotRegistered )
+            return false;
+        pItem->_navIndex = static_cast<uint32>( list.size() );
+        list.push_back( pItem );
+        return true;
+    }
+
+    template <typename TComponent>
+    bool SceneNavigationSubsystem::isIndexed( const vector<TComponent*>& list, const TComponent* pItem )
+    {
+        return pItem != nullptr && pItem->_navIndex < list.size() && list[pItem->_navIndex] == pItem;
+    }
+
+    template <typename TComponent>
+    void SceneNavigationSubsystem::removeIndexed( vector<TComponent*>& list, TComponent& item )
+    {
+        TComponent* pMoved   = list.back();
+        list[item._navIndex] = pMoved;
+        pMoved->_navIndex    = item._navIndex;
+        list.pop_back();
+        item._navIndex = kNotRegistered;
+    }
+
     Subscription SceneNavigationSubsystem::registerAgent( NavMeshAgentComponent* pAgent )
     {
-        if ( pAgent == nullptr || pAgent->_navIndex != kNotRegistered )
+        if ( addIndexed( _listAgent, pAgent ) == false )
             return {};
-        pAgent->_navIndex = static_cast<uint32>( _listAgent.size() );
-        _listAgent.push_back( pAgent );
         return _agentSubscriptions.issue( pAgent );
     }
 
     void SceneNavigationSubsystem::unregisterAgent( NavMeshAgentComponent* pAgent )
     {
-        const bool bNotRegisteredAgent = pAgent == nullptr || pAgent->_navIndex >= _listAgent.size() || _listAgent[pAgent->_navIndex] != pAgent;
-        if ( bNotRegisteredAgent )
+        if ( isIndexed( _listAgent, pAgent ) == false )
             return;
         releaseAgent( pAgent );
-        NavMeshAgentComponent* pMoved = _listAgent.back();
-        _listAgent[pAgent->_navIndex] = pMoved;
-        pMoved->_navIndex             = pAgent->_navIndex;
-        _listAgent.pop_back();
-        pAgent->_navIndex = kNotRegistered;
+        removeIndexed( _listAgent, *pAgent );
     }
 
     void SceneNavigationSubsystem::releaseAgent( NavMeshAgentComponent* pAgent )
@@ -346,25 +365,18 @@ namespace sw
 
     Subscription SceneNavigationSubsystem::registerObstacle( NavMeshObstacleComponent* pObstacle )
     {
-        if ( pObstacle == nullptr || pObstacle->_navIndex != kNotRegistered )
+        if ( addIndexed( _listObstacle, pObstacle ) == false )
             return {};
-        pObstacle->_navIndex = static_cast<uint32>( _listObstacle.size() );
-        _listObstacle.push_back( pObstacle );
         return _obstacleSubscriptions.issue( pObstacle );
     }
 
     void SceneNavigationSubsystem::unregisterObstacle( NavMeshObstacleComponent* pObstacle )
     {
-        const bool bNotRegisteredObstacle = pObstacle == nullptr || pObstacle->_navIndex >= _listObstacle.size() || _listObstacle[pObstacle->_navIndex] != pObstacle;
-        if ( bNotRegisteredObstacle )
+        if ( isIndexed( _listObstacle, pObstacle ) == false )
             return;
         _tileRebaker.untrackObstacle( *pObstacle, _listRuntime ); // 다시 베이크 종류는 그 자리를 알리고, 캐시 종류는 캐시 장애물을 뺀다
-        NavMeshObstacleComponent* pMoved    = _listObstacle.back();
-        _listObstacle[pObstacle->_navIndex] = pMoved;
-        pMoved->_navIndex                   = pObstacle->_navIndex;
-        _listObstacle.pop_back();
-        pObstacle->_navIndex = kNotRegistered;
-        pObstacle->_bCarved  = SW_FALSE;
+        removeIndexed( _listObstacle, *pObstacle );
+        pObstacle->_bCarved = SW_FALSE;
     }
 
     Subscription SceneNavigationSubsystem::registerGeometrySource( INavGeometrySource* pSource )
@@ -380,25 +392,17 @@ namespace sw
 
     Subscription SceneNavigationSubsystem::registerLink( NavMeshLinkComponent* pLink )
     {
-        if ( pLink == nullptr || pLink->_navIndex != kNotRegistered )
+        if ( addIndexed( _listLink, pLink ) == false )
             return {};
-        pLink->_navIndex = static_cast<uint32>( _listLink.size() );
         // 막힌 채 들어온 링크(씬 데이터)는 다음 갱신에 막는다.
         pLink->_bEnabledDirty = pLink->_bLinkEnabled ? SW_FALSE : SW_TRUE;
-        _listLink.push_back( pLink );
         return _linkSubscriptions.issue( pLink );
     }
 
     void SceneNavigationSubsystem::unregisterLink( NavMeshLinkComponent* pLink )
     {
-        const bool bNotRegisteredLink = pLink == nullptr || pLink->_navIndex >= _listLink.size() || _listLink[pLink->_navIndex] != pLink;
-        if ( bNotRegisteredLink )
-            return;
-        NavMeshLinkComponent* pMoved = _listLink.back();
-        _listLink[pLink->_navIndex]  = pMoved;
-        pMoved->_navIndex            = pLink->_navIndex;
-        _listLink.pop_back();
-        pLink->_navIndex = kNotRegistered;
+        if ( isIndexed( _listLink, pLink ) )
+            removeIndexed( _listLink, *pLink );
     }
 
     const NavMeshLinkComponent* SceneNavigationSubsystem::findLink( uint32 linkID ) const
@@ -665,11 +669,7 @@ namespace sw
             vector<int2> listTile;
             for ( const NavConvexVolume& volume : *pVolume )
             {
-                pRuntime->_pNavMesh->collectTilesOverlapping( volume.computeBounds(), listTile );
-                for ( const int2& tile : listTile )
-                {
-                    pRuntime->addDirtyTile( tile );
-                }
+                pRuntime->addDirtyTilesOverlapping( volume.computeBounds(), listTile );
             }
             SW_LOG_INFO_ID( "SceneNavigationSubsystem.NavmeshLoadedCookedFile", "Navmesh '%#' loaded from the cooked file: %# tiles, %# polygons, %# ms", pType->_name.c_str(), pRuntime->_bakeStats._filledTileCount,
                             pRuntime->_bakeStats._polygonCount, pRuntime->_bakeStats._milliseconds );

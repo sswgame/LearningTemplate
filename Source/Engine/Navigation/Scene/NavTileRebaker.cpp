@@ -131,9 +131,7 @@ namespace sw
             NavCacheObstacleDesc desc;
             if ( pObstacle->_bCarved == SW_FALSE || pObstacle->makeCacheObstacle( desc ) == false )
                 continue;
-            const NavObstacleRef ref = runtime._pNavMesh->addCacheObstacle( desc );
-            if ( ref != 0 )
-                runtime._listCacheObstacle.push_back( NavCacheObstacleEntry{ pObstacle, ref } );
+            runtime.addCacheObstacle( pObstacle, desc );
         }
     }
 
@@ -182,9 +180,8 @@ namespace sw
                 if ( pRuntime->usesObstacleCache() == false )
                     continue;
                 pRuntime->removeCacheObstacle( pObstacle );
-                const NavObstacleRef ref = bHasDesc ? pRuntime->_pNavMesh->addCacheObstacle( desc ) : NavObstacleRef{ 0 };
-                if ( ref != 0 )
-                    pRuntime->_listCacheObstacle.push_back( NavCacheObstacleEntry{ pObstacle, ref } );
+                if ( bHasDesc )
+                    pRuntime->addCacheObstacle( pObstacle, desc );
             }
         }
     }
@@ -260,11 +257,7 @@ namespace sw
                     continue;
                 for ( const AABB& area : *pListArea )
                 {
-                    pRuntime->_pNavMesh->collectTilesOverlapping( area, listTile );
-                    for ( const int2& tile : listTile )
-                    {
-                        pRuntime->addDirtyTile( tile );
-                    }
+                    pRuntime->addDirtyTilesOverlapping( area, listTile );
                 }
             }
         }

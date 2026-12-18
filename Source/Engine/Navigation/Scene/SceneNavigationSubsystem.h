@@ -396,10 +396,19 @@ namespace sw
         // 등록 구독이 풀렸을 때 부르는 해제 — 종류마다 구독 목록 하나라 id 에 종류를 싣지 않는다. 구독은 컴포넌트 · 소스가 살아 있는 동안 풀린다(`onUnregister`).
         /** @brief 기하 소스를 순서를 지키며 뺍니다. */
         void releaseGeometrySource( INavGeometrySource* pSource );
-        void unregisterAgent( NavMeshAgentComponent* pAgent );
-        void unregisterSurface( NavMeshSurfaceComponent* pSurface );
-        void unregisterObstacle( NavMeshObstacleComponent* pObstacle );
-        void unregisterLink( NavMeshLinkComponent* pLink );
+        /** @brief @p pItem 을 목록 끝에 넣고 `_navIndex` 에 자리를 적는다. nullptr · 이미 든 것은 false 다(에이전트 · 장애물 · 링크가 같은 꼴이다). */
+        template <typename TComponent>
+        static bool addIndexed( vector<TComponent*>& list, TComponent* pItem );
+        /** @brief @p pItem 이 `addIndexed` 로 목록에 들어 있으면 true 다. */
+        template <typename TComponent>
+        static bool isIndexed( const vector<TComponent*>& list, const TComponent* pItem );
+        /** @brief 든 @p pItem 을 끝 원소와 자리를 바꿔 O(1) 로 뺀다(`isIndexed` 가 참이어야 한다). */
+        template <typename TComponent>
+        static void removeIndexed( vector<TComponent*>& list, TComponent& item );
+        void        unregisterAgent( NavMeshAgentComponent* pAgent );
+        void        unregisterSurface( NavMeshSurfaceComponent* pSurface );
+        void        unregisterObstacle( NavMeshObstacleComponent* pObstacle );
+        void        unregisterLink( NavMeshLinkComponent* pLink );
 
     private:
         NavMeshSettings                   _settings;
