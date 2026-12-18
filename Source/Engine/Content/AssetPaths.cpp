@@ -38,11 +38,11 @@ namespace sw
          */
         struct AssetPathTable
         {
-            AbsolutePath         _contentRootFolderPath{}; ///< Content/ 최상위 루트(유일한 기준점)
-            vector<string>       _listSearchPriority{};    ///< 검색 우선순위 토큰 목록
-            vector<AbsolutePath> _listAssetFolder{};       ///< findLooseFile 의 검색 루트 목록
-            vector<string>       _listHostExcludedGroup{}; ///< 이 호스트가 읽지 않는 에셋 묶음(`Texture` · `ShaderBinary` · `Audio`, 종류 표의 `_excludeGroup`)
-            AbsolutePath         _cookedOverlayFolder{};   ///< 쿠킹 세션이 콘텐츠 루트 위에 덮는 쿠킹 폴더(`openCookSession`). 비면 덮지 않는다
+            AbsolutePath          _contentRootFolderPath{}; ///< Content/ 최상위 루트(유일한 기준점)
+            vector<string>        _listSearchPriority{};    ///< 검색 우선순위 토큰 목록
+            vector<AbsolutePath>  _listAssetFolder{};       ///< findLooseFile 의 검색 루트 목록
+            optional<BuildTarget> _excludingHostTarget{};   ///< 읽지 않는 에셋 묶음이 있는 호스트 대상(`isExcludedForTarget` 로 판정한다). 빼는 묶음이 없으면 비어 판정을 건너뛴다
+            AbsolutePath          _cookedOverlayFolder{};   ///< 쿠킹 세션이 콘텐츠 루트 위에 덮는 쿠킹 폴더(`openCookSession`). 비면 덮지 않는다
         };
 
         /**
@@ -167,7 +167,7 @@ namespace sw
             {
                 return left._contentRootFolderPath == right._contentRootFolderPath &&
                        left._listSearchPriority == right._listSearchPriority && left._listAssetFolder == right._listAssetFolder &&
-                       left._listHostExcludedGroup == right._listHostExcludedGroup && left._cookedOverlayFolder == right._cookedOverlayFolder;
+                       left._excludingHostTarget == right._excludingHostTarget && left._cookedOverlayFolder == right._cookedOverlayFolder;
             }
 
             /**
@@ -536,6 +536,18 @@ namespace sw
 
             static constexpr const Row& getRow( ContentRootKind kind ) { return kArrRow[static_cast<size_t>( kind )]; }
 
+            /** @brief @p assetID 가 도메인 그 자체이거나 그 아래인 뿌리 줄입니다. 사람이 적는 뿌리(빈 도메인)는 맞지 않습니다. 없으면 nullptr 입니다. */
+            static const Row* findRootRow( string_view assetID )
+            {
+                for ( const Row& row : kArrRow )
+                {
+                    const bool bInDomain = row._domain.empty() == false && ( StringUtil::equals( assetID, row._domain, TextCase::IgnoreCase ) || AssetPaths::isUnderDomain( assetID, row._domain ) );
+                    if ( bInDomain )
+                        return &row;
+                }
+                return nullptr;
+            }
+
             static constexpr bool isOrderedByKind()
             {
                 for ( size_t index = 0; index < SW_COUNT_OF( kArrRow ); ++index )
@@ -763,16 +775,11 @@ namespace sw
 
     ContentRootKind AssetPaths::findRootKind( string_view assetID )
     {
-        using Internal                = AssetPathsRootInternal;
-        const string_view scratchRest = findUnderDomain( assetID, getDomainName( AssetDomainRole::Scratch ) );
-        const string_view inside      = scratchRest.empty() ? assetID : scratchRest;
-        for ( const Internal::Row& row : Internal::kArrRow )
-        {
-            const bool bInDomain = row._domain.empty() == false && ( StringUtil::equals( inside, row._domain, TextCase::IgnoreCase ) || findUnderDomain( inside, row._domain ).empty() == false );
-            if ( bInDomain )
-                return row._kind;
-        }
-        return ContentRootKind::Authored;
+        using Internal                   = AssetPathsRootInternal;
+        const string_view    scratchRest = findUnderDomain( assetID, getDomainName( AssetDomainRole::Scratch ) );
+        const string_view    inside      = scratchRest.empty() ? assetID : scratchRest;
+        const Internal::Row* pRow        = Internal::findRootRow( inside );
+        return pRow != nullptr ? pRow->_kind : ContentRootKind::Authored;
     }
 
     AbsolutePath AssetPaths::joinContentPath( const AbsolutePath& contentRoot, string_view assetID )
@@ -780,12 +787,9 @@ namespace sw
         if ( isScratchAssetID( assetID ) )
             return getScratchFolderPath().join( findUnderDomain( assetID, getDomainName( AssetDomainRole::Scratch ) ) );
         // 원본 뿌리는 콘텐츠 뿌리의 이웃 폴더다. 뿌리만 받은 쪽(색인 워커 · 핫 리로드)도 서비스 없이 잇게 붙인 도메인 가운데 이것만 여기서 푼다.
-        for ( const AssetPathsRootInternal::Row& row : AssetPathsRootInternal::kArrRow )
-        {
-            const bool bInDomain = row._domain.empty() == false && ( StringUtil::equals( assetID, row._domain, TextCase::IgnoreCase ) || isUnderDomain( assetID, row._domain ) );
-            if ( bInDomain )
-                return contentRoot.getParent().join( row._folder ).join( findUnderDomain( assetID, row._domain ) );
-        }
+        const AssetPathsRootInternal::Row* pRow = AssetPathsRootInternal::findRootRow( assetID );
+        if ( pRow != nullptr )
+            return contentRoot.getParent().join( pRow->_folder ).join( findUnderDomain( assetID, pRow->_domain ) );
         return contentRoot.join( assetID );
     }
 
@@ -1160,12 +1164,8 @@ namespace sw
     bool AssetPaths::isMountedDiskDomainID( string_view assetID ) const
     {
         // 원본 뿌리(`raw`)도 붙여 두지만 콘텐츠라 낱개 파일 정책을 따르고 에셋 색인에 든다. 디스크만 보는 도메인으로 치면 배포본 판정이 이 뿌리를 팩 밖 자리로 읽는다.
-        for ( const AssetPathsRootInternal::Row& row : AssetPathsRootInternal::kArrRow )
-        {
-            const bool bInDomain = row._domain.empty() == false && ( StringUtil::equals( assetID, row._domain, TextCase::IgnoreCase ) || isUnderDomain( assetID, row._domain ) );
-            if ( bInDomain )
-                return false;
-        }
+        if ( AssetPathsRootInternal::findRootRow( assetID ) != nullptr )
+            return false;
         return assetID.empty() == false && PathText::isAbsolutePath( assetID ) == false &&
                AssetPathsInternal::findMountedDiskDomain( *_pState, PathText::normalizePath( assetID ).str() ).has_value();
     }
@@ -1244,33 +1244,21 @@ namespace sw
     void AssetPaths::setHostTarget( BuildTarget target )
     {
         AssetPathsInternal::assertSerialPhase( "setHostTarget" );
-        vector<string> listHostExcludedGroup;
-#define SW_ADD_HOST_EXCLUDED_GROUP( Target, Group ) \
-    if ( target == BuildTarget::Target )            \
-        listHostExcludedGroup.emplace_back( #Group );
-        SW_TARGET_EXCLUDED_GROUP_TABLE( SW_ADD_HOST_EXCLUDED_GROUP )
-#undef SW_ADD_HOST_EXCLUDED_GROUP
-        const size_t excludedCount = listHostExcludedGroup.size();
-        (void)AssetPathsInternal::publishTable( *_pState, [&]( AssetPathTable& table )
-        { table._listHostExcludedGroup = std::move( listHostExcludedGroup ); } );
+        uint32 excludedCount = 0;
+#define SW_COUNT_HOST_EXCLUDED_GROUP( Target, Group ) excludedCount += target == BuildTarget::Target ? 1u : 0u;
+        SW_TARGET_EXCLUDED_GROUP_TABLE( SW_COUNT_HOST_EXCLUDED_GROUP )
+#undef SW_COUNT_HOST_EXCLUDED_GROUP
+        const optional<BuildTarget> excludingTarget = excludedCount > 0 ? optional<BuildTarget>{ target } : nullopt;
+        (void)AssetPathsInternal::publishTable( *_pState, [&excludingTarget]( AssetPathTable& table )
+        { table._excludingHostTarget = excludingTarget; } );
         if ( excludedCount > 0 )
             SW_LOG_INFO_ID( "AssetPaths.HostTargetDoesNot", "Host target %# does not read %# asset groups", BuildTargetInfo::getName( target ), excludedCount );
     }
 
     bool AssetPaths::isExcludedForHost( string_view assetPath ) const
     {
-        const vector<string>& listHostExcludedGroup = AssetPathsInternal::getTable( *_pState )._listHostExcludedGroup; // 표 하나를 잡아 그 안에서 읽는다
-        if ( listHostExcludedGroup.empty() )
-            return false;
-        const string_view group = AssetTypeRegistry::findExcludeGroup( assetPath );
-        if ( group.empty() )
-            return false;
-        for ( const string& excluded : listHostExcludedGroup )
-        {
-            if ( StringUtil::equals( excluded, group, TextCase::IgnoreCase ) )
-                return true;
-        }
-        return false;
+        const optional<BuildTarget>& excludingTarget = AssetPathsInternal::getTable( *_pState )._excludingHostTarget; // 표 하나를 잡아 그 안에서 읽는다
+        return excludingTarget.has_value() && isExcludedForTarget( *excludingTarget, assetPath );
     }
 
     bool AssetPaths::isExcludedForTarget( BuildTarget target, string_view assetPath )

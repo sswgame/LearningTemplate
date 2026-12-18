@@ -82,6 +82,11 @@ namespace sw
          * @return 헤더가 SWPK 가 아니거나, 블록 해시 표가 없거나(신뢰로 열 수 없는 팩), 색인 시작이 파일 밖이거나, 요약을 세지 못하면 false 입니다.
          */
         [[nodiscard]] static bool tryComputeIndexDigest( INetSecurityProvider& provider, const uint8* pFileData, uint64 fileSize, PackDigest& outDigest );
+        /**
+         * @brief 팩 항목 경로(구분자 '/')의 해시입니다(대소문자 무시). FAT · 폴더 색인 · 마운트 조회 · 쓰기가 모두 이것으로 센다.
+         * @details 구분자가 섞였을 수 있는 쿠커 입력은 `PackStreamWriter::makePathHash` 가 접은 뒤 이것을 부른다.
+         */
+        [[nodiscard]] static uint64 makePathHash( string_view relativePath );
 
         /**
          * @brief 열려 있는 팩 파일을 닫고 인덱스 메모리를 해제합니다. 진행 중인 읽기는 제 파일 핸들 사본으로 끝까지 읽습니다.

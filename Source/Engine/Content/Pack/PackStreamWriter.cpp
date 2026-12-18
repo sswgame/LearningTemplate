@@ -119,7 +119,7 @@ namespace sw
 
     uint64 PackStreamWriter::makePathHash( string_view relativePath )
     {
-        return Hash::compute( PathText::normalizeSeparators( relativePath ), TextCase::IgnoreCase );
+        return PackReader::makePathHash( PathText::normalizeSeparators( relativePath ) );
     }
 
     unexpected<Error> PackStreamWriter::fail( Error error )
@@ -133,8 +133,7 @@ namespace sw
     {
         if ( _state != State::Closed || _packPath.empty() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack stream writer writes one pack - make a new writer for the next", packPath.str() } );
-        const bool bBlockSizeValid = kPackMinBlockSize <= desc._blockSize && desc._blockSize <= kPackMaxBlockSize && ( desc._blockSize & ( desc._blockSize - 1 ) ) == 0;
-        if ( bBlockSizeValid == false )
+        if ( isPackBlockSizeValid( desc._blockSize ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack block size must be a power of two within the format limits (PackConfig _blockSize)", packPath.str() } );
         if ( desc._writeWindowBytes == 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack write window must not be zero (PackConfig _writeWindowBytes)", packPath.str() } );
@@ -204,7 +203,6 @@ namespace sw
         VectorUtil::sort( listPlaced, []( const Placed& left, const Placed& right )
         { return left._offset < right._offset; } );
         uint64 payloadEnd = 0;
-        uint64 usedBytes  = 0;
         for ( size_t index = 0; index < listPlaced.size(); ++index )
         {
             const Placed& placed    = listPlaced[index];
@@ -218,11 +216,10 @@ namespace sw
             }
             _mapPreviousSlot[placed._hash] = { placed._offset, nextBegin - placed._offset };
             payloadEnd                     = payloadEnd > usedEnd ? payloadEnd : usedEnd;
-            usedBytes += PackWriterInternal::alignToPackSector( placed._size );
         }
         if ( _mapPreviousSlot.empty() )
             return {};
-        (void)usedBytes; // 빈 자리 판정은 이번 빌드가 다 쓴 뒤에 한다(`close`)
+        // 빈 자리 판정은 이번 빌드가 다 쓴 뒤에 한다(`close`).
         // 앞 자리를 덮어쓸 구역을 0 으로 늘린다(성긴 파일의 구멍 — 디스크를 쓰지 않는다). 이 뒤의 쓰기는 앞 자리면 덮고 아니면 끝에 붙는다.
         // shortcut: 앞 자리를 덮어쓰므로 내용 해시는 닫은 뒤 파일을 조각으로 다시 읽어 센다 — 내용 해시(FNV-1a)는 바이트를 자리 순으로 섞어 덮어쓴 블록의 해시를 이을 수 없다.
         //           슬롯 배치를 배포 쿠킹에 켜면 쿠킹 기록의 팩 출력 해시를 블록 해시 목록(언리얼 IoStore 청크 해시 자리)으로 바꾼다.
@@ -240,7 +237,7 @@ namespace sw
         PendingEntry entry;
         entry._storage      = storage;
         entry._relativePath = PathText::normalizeSeparators( relativePath );
-        entry._pathHash     = Hash::compute( entry._relativePath, TextCase::IgnoreCase );
+        entry._pathHash     = PackReader::makePathHash( entry._relativePath );
         entry._bytes        = std::move( bytes );
         // FAT 은 경로 해시 오름차순이고 리더는 해시 하나에 항목 하나만 든다 — 같은 해시도 오류다(어느 쪽이 이길지 조용히 정하지 않는다).
         if ( _entryCount > 0 && entry._pathHash == _lastPathHash )
