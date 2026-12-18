@@ -6,6 +6,8 @@
 
 - 단일화 · 결함 남은 몫(병합 담당이 묶음마다 줄인다):
   - 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다.
+  - 배포 패키지의 `packchunks.*.xml`(패치 목록 · 빌드 기록 XML 포함)을 팩 안 · 바이너리로 옮긴다([AssetLoading](agents/AssetLoading.md) "에셋 읽기 입구").
+  - 남은 과분할을 합친다: `MaterialCache` · `TextureCache` 의 같은 `isCached`, 키 옆 해시 구조체(커밋 `5133eabaca` 본문의 11 곳).
 - 전수 감사(구조 · 성능 · 결함, 청크 목록은 감사 작업 폴더 `audit/index.txt` 104 개, 청크마다 파일을 모두 읽고 "읽은 파일 N / 전체 M" 을 보고):
   - Core 청크 006–013 은 끝났고 고침 셋(컨테이너 · 문자열 · 직렬화 · 수학 / 동시성 · 메모리 · 파일 / 로그 · 크래시 · 이벤트 · run_process)이 도는 중이다.
   - 아직 안 읽은 청크: Scripts 001–005 · 104, Dev 014–019, Editor 020–033, Engine 034–069, Foundation 070–074, Game 075–101, Host · Programs 102–103. 8 개씩 물결로 돌리고 찾은 것은 파일별로 묶어 고침 갈래에 맡긴다.
