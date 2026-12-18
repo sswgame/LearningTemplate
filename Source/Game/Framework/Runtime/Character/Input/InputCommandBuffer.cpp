@@ -300,20 +300,21 @@ namespace sw
         {
             if ( isCompleted( command, facing ) == false )
                 continue;
-            if ( pBest == nullptr || command._priority > pBest->_priority )
-            {
-                pBest = &command;
-                continue;
-            }
-            if ( command._priority != pBest->_priority )
-                continue;
-            // 같은 우선도 — 단계가 많은 것, 단계 수도 같으면 방향 · 버튼을 더 많이 적은 것("d/f+1" 이 "1" 을 이긴다).
-            const size_t stepCount     = command._listStep.size();
-            const size_t bestCount     = pBest->_listStep.size();
-            const bool   bMoreSpecific = stepCount == bestCount && InputCommandInternal::computeSpecificity( command ) > InputCommandInternal::computeSpecificity( *pBest );
-            if ( stepCount > bestCount || bMoreSpecific )
+            if ( pBest == nullptr || isPreferred( command, *pBest ) )
                 pBest = &command;
         }
         return pBest;
+    }
+
+    bool InputCommandBuffer::isPreferred( const InputCommand& candidate, const InputCommand& best )
+    {
+        if ( candidate._priority != best._priority )
+            return candidate._priority > best._priority;
+        // 같은 우선도 — 단계가 많은 것, 단계 수도 같으면 방향 · 버튼을 더 많이 적은 것("d/f+1" 이 "1" 을 이긴다).
+        const size_t stepCount = candidate._listStep.size();
+        const size_t bestCount = best._listStep.size();
+        if ( stepCount != bestCount )
+            return stepCount > bestCount;
+        return InputCommandInternal::computeSpecificity( candidate ) > InputCommandInternal::computeSpecificity( best );
     }
 } // namespace sw

@@ -14,6 +14,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -247,6 +248,8 @@ namespace sw
 
         /** @brief 지금 쓰는 기술입니다. 없으면 nullptr 입니다. */
         const FighterMove* findCurrentMove() const;
+        /** @brief 바닥 평면 위치 (x, z) 입니다. */
+        float2 getGroundPosition() const { return float2{ _x, _z }; }
     };
 } // namespace sw
 
