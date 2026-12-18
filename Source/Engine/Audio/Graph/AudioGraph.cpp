@@ -233,7 +233,7 @@ namespace sw
         }
 
         shared_ptr<AudioGraph> pGraph = make_shared<AudioGraph>();
-        pGraph->_frameCount           = static_cast<uint32>( def._duration.toSeconds() * static_cast<float64>( AudioBlockView::kSampleRate ) );
+        pGraph->_frameCount           = AudioBlockView::secondsToFrames( def._duration );
         pGraph->_outputIndex          = listDataToOrder[def.findNodeIndex( def._output ).value()]; // validate 가 출력 노드를 확인했다
         pGraph->_listNode.resize( listOrder.size() );
         for ( uint32 orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )

@@ -577,7 +577,7 @@ namespace sw
                 SW_ASSERT( 1 <= channelCount && channelCount <= AudioChannelLayoutInfo::kStereoChannelCount ); // `convertPCM` 이 모노 · 스테레오로 바꾼다(응답 스펙트럼 칸 수)
                 const float64 ratio      = static_cast<float64>( clip._sampleRate ) / static_cast<float64>( AudioBlockView::kSampleRate );
                 const uint32  frameCount = static_cast<uint32>( static_cast<float64>( clip._frameCount ) / ratio );
-                if ( static_cast<float32>( frameCount ) > kMaxImpulseSeconds.toSecondsFloat32() * static_cast<float32>( AudioBlockView::kSampleRate ) )
+                if ( frameCount > AudioBlockView::secondsToFrames( kMaxImpulseSeconds ) )
                 {
                     SW_LOG_ERROR_ID( "AudioEffect.ConvolutionReverbImpulseResponseLonger", "ConvolutionReverb impulse response '%#' is longer than %# s", path.get(), kMaxImpulseSeconds.toSecondsFloat32() );
                     return false;

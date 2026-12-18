@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -35,6 +36,12 @@ namespace sw
         float32* _pData{ nullptr };  ///< 채널 0 의 첫 샘플입니다. 없으면 빈 블록입니다.
         uint32   _channelCount{ 0 }; ///< 채널 수입니다.
         uint32   _frameCount{ 0 };   ///< 이번 블록의 유효 프레임입니다(`AudioBlockView::kBlockFrameCount` 이하).
+
+        /** @brief 길이 @p duration 의 프레임 수(믹서 샘플레이트, 버림)입니다. 0 이하는 0 이다. */
+        static constexpr uint32 secondsToFrames( Duration duration )
+        {
+            return duration <= Duration::zero() ? 0u : static_cast<uint32>( duration.toSeconds() * static_cast<float64>( kSampleRate ) );
+        }
 
         /** @brief 블록이 비어 있는지입니다. */
         bool isEmpty() const { return _pData == nullptr; }

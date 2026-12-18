@@ -1160,7 +1160,7 @@ namespace sw
                 const bool bEvent = slot._instanceIndex.has_value() && _listInstance[*slot._instanceIndex]._pDesc != nullptr;
                 fade              = bEvent ? _listInstance[*slot._instanceIndex]._pDesc->_fadeOut : Duration::zero();
             }
-            const uint32 fadeFrames            = static_cast<uint32>( fade.toSecondsFloat32() * static_cast<float32>( AudioBlockView::kSampleRate ) );
+            const uint32 fadeFrames            = AudioBlockView::secondsToFrames( fade );
             const bool   bStopVoiceImmediately = slot._bWaitingForClip || fadeFrames == 0 || slot._bVirtual || slot._voice.isPaused(); // 멈춘 보이스는 페이드가 흐르지 않는다
             if ( bStopVoiceImmediately )
                 AudioVoicePool::free( slot );
@@ -1216,7 +1216,7 @@ namespace sw
         if ( slot._fadeIn > Duration::zero() )
         {
             slot._voice.setFade( 0.0f, 0, 0, false );
-            slot._voice.setFade( 1.0f, static_cast<uint32>( slot._fadeIn.toSecondsFloat32() * static_cast<float32>( AudioBlockView::kSampleRate ) ), 0, false );
+            slot._voice.setFade( 1.0f, AudioBlockView::secondsToFrames( slot._fadeIn ), 0, false );
         }
         slot._bWaitingForClip = false;
     }
@@ -1235,7 +1235,7 @@ namespace sw
     {
         // 한 극 추종: 블록마다 남은 차이의 (1 − e^(−블록/τ)) 만큼 다가간다.
         const float32 smoothing    = _pMixer->getDesc()._occlusion._smoothing.toSecondsFloat32();
-        const float32 blockSeconds = static_cast<float32>( AudioBlockView::kBlockFrameCount ) / static_cast<float32>( AudioBlockView::kSampleRate );
+        const float32 blockSeconds = AudioBlockView::kBlockSeconds;
         const float32 step         = smoothing <= 0.0f ? 1.0f : 1.0f - MathUtil::pow( MathUtil::kEuler, -blockSeconds / smoothing );
         for ( auto& entry : _mapEmitter )
         {
@@ -1419,7 +1419,7 @@ namespace sw
     {
         if ( _pMixer == nullptr )
             return 0;
-        return static_cast<uint32>( _pMixer->getDesc()._voiceStealFade.toSecondsFloat32() * static_cast<float32>( AudioBlockView::kSampleRate ) );
+        return AudioBlockView::secondsToFrames( _pMixer->getDesc()._voiceStealFade );
     }
 
     void AudioEngine::sweepRemovedEmitters()
@@ -1723,7 +1723,7 @@ namespace sw
     bool AudioEngine::tryAcceptEvent( const EventState& state, const AudioEventDef& event )
     {
         // 쿨다운은 오디오 시각(렌더한 프레임)으로 측정한다.
-        const uint64 cooldownFrames = static_cast<uint64>( event._cooldown.toSecondsFloat32() * static_cast<float32>( AudioBlockView::kSampleRate ) );
+        const uint64 cooldownFrames = AudioBlockView::secondsToFrames( event._cooldown );
         const bool   bInCooldown    = cooldownFrames > 0 && state._bPostedOnce && _renderedFrameCount - state._lastPostFrame < cooldownFrames;
         if ( bInCooldown )
         {
