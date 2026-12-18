@@ -238,6 +238,31 @@ namespace sw
                     return true;
                 }
             };
+
+            /** @brief `<Rule>` 하나를 읽어 카탈로그에 더합니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
+            static bool readEntry( XMLCatalogEntryReader<AppearanceRuleDef>& reader, const XMLNode& node, ValidationContext& context )
+            {
+                AppearanceRuleDef rule = GameDataXML::readDef<AppearanceRuleDef>( node, reader._source, context )._value;
+                if ( rule._id.empty() )
+                    return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
+                using Element                          = XMLCatalogElement<RuleReader>;
+                static constexpr Element kArrElement[] = {
+                    Element::of<&RuleReader::readWhen>( "When" ),
+                    Element::of<&RuleReader::readAction<&readHide>>( "Hide" ),
+                    Element::of<&RuleReader::readAction<&readVariant>>( "Variant" ),
+                    Element::of<&RuleReader::readAction<&readSwapMesh>>( "SwapMesh" ),
+                    Element::of<&RuleReader::readAction<&readSwapMaterial>>( "SwapMaterial" ),
+                    Element::of<&RuleReader::readAction<&readMorph>>( "Morph" ),
+                    Element::of<&RuleReader::readAction<&readMaterialValue>>( "MaterialValue" ),
+                    Element::of<&RuleReader::readAction<&readOverrideSocket>>( "OverrideSocket" ),
+                };
+                RuleReader ruleReader{ rule, reader._source };
+                (void)XMLElementReadResult::readChildren( ruleReader, node, context, kArrElement, reader._source );
+                if ( rule._listAction.empty() )
+                    context.addError( "Appearance.RuleNoAction", "%#: rule '%#' has no action", reader._source._path, rule._id.c_str() );
+                (void)GameDataXML::addUnique( rule, node, reader._source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다
+                return true;
+            }
         };
     } // namespace
 } // namespace sw
@@ -284,43 +309,12 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
-        /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. */
-        struct CatalogReader
-        {
-            AppearanceRuleCatalog& _catalog;
-            const XMLSourceText&   _source;
-
-            bool readRule( const XMLNode& node, ValidationContext& context )
-            {
-                AppearanceRuleDef rule = GameDataXML::readDef<AppearanceRuleDef>( node, _source, context )._value;
-                if ( rule._id.empty() )
-                    return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
-                using Internal                         = AppearanceRuleInternal;
-                using Reader                           = Internal::RuleReader;
-                using Element                          = XMLCatalogElement<Reader>;
-                static constexpr Element kArrElement[] = {
-                    Element::of<&Reader::readWhen>( "When" ),
-                    Element::of<&Reader::readAction<&Internal::readHide>>( "Hide" ),
-                    Element::of<&Reader::readAction<&Internal::readVariant>>( "Variant" ),
-                    Element::of<&Reader::readAction<&Internal::readSwapMesh>>( "SwapMesh" ),
-                    Element::of<&Reader::readAction<&Internal::readSwapMaterial>>( "SwapMaterial" ),
-                    Element::of<&Reader::readAction<&Internal::readMorph>>( "Morph" ),
-                    Element::of<&Reader::readAction<&Internal::readMaterialValue>>( "MaterialValue" ),
-                    Element::of<&Reader::readAction<&Internal::readOverrideSocket>>( "OverrideSocket" ),
-                };
-                Reader reader{ rule, _source };
-                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source );
-                if ( rule._listAction.empty() )
-                    context.addError( "Appearance.RuleNoAction", "%#: rule '%#' has no action", _source._path, rule._id.c_str() );
-                (void)GameDataXML::addUnique( rule, node, _source, context, _catalog._ruleCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
-                return true;
-            }
-        };
-        using Element                          = XMLCatalogElement<CatalogReader>;
+        using Reader                           = XMLCatalogEntryReader<AppearanceRuleDef>;
+        using Element                          = XMLCatalogElement<Reader>;
         static constexpr Element kArrElement[] = {
-            Element::of<&CatalogReader::readRule>( "Rule" ),
+            Element::of<&AppearanceRuleInternal::readEntry>( "Rule" ),
         };
-        CatalogReader reader{ *this, source };
+        Reader reader{ _ruleCatalog, source };
         (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         reportConflicts( context, source );
         return context.getIssues().size() == errorCountBefore;

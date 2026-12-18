@@ -161,6 +161,18 @@ namespace sw
                     return true;
                 }
             };
+
+            /** @brief `<BodyProfile>` 하나를 읽어 카탈로그에 더합니다. 줄은 늘 true 다(위와 같은 까닭). */
+            static bool readEntry( XMLCatalogEntryReader<CharacterBodyProfileDef>& reader, const XMLNode& node, ValidationContext& context )
+            {
+                CharacterBodyProfileDef profile;
+                AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, profile._id, context, reader._source );
+                if ( profile._id.empty() )
+                    return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
+                readProfile( node, profile, context, reader._source );
+                (void)GameDataXML::addUnique( profile, node, reader._source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다
+                return true;
+            }
         };
     } // namespace
 } // namespace sw
@@ -233,28 +245,12 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
-        /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. */
-        struct CatalogReader
-        {
-            CharacterBodyProfileCatalog& _catalog;
-            const XMLSourceText&         _source;
-
-            bool readProfile( const XMLNode& node, ValidationContext& context )
-            {
-                CharacterBodyProfileDef profile;
-                AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, profile._id, context, _source );
-                if ( profile._id.empty() )
-                    return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
-                BodyProfileInternal::readProfile( node, profile, context, _source );
-                (void)GameDataXML::addUnique( profile, node, _source, context, _catalog._profileCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
-                return true;
-            }
-        };
-        using Element                          = XMLCatalogElement<CatalogReader>;
+        using Reader                           = XMLCatalogEntryReader<CharacterBodyProfileDef>;
+        using Element                          = XMLCatalogElement<Reader>;
         static constexpr Element kArrElement[] = {
-            Element::of<&CatalogReader::readProfile>( "BodyProfile" ),
+            Element::of<&BodyProfileInternal::readEntry>( "BodyProfile" ),
         };
-        CatalogReader reader{ *this, source };
+        Reader reader{ _profileCatalog, source };
         (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         return context.getIssues().size() == errorCountBefore;
     }

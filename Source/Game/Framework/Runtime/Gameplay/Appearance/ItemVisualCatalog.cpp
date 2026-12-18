@@ -564,6 +564,18 @@ namespace sw
                         context.addError( "Appearance.DamageStageUnknown", "%#: visual '%#' part '%#' breaks at unknown damage stage '%#'", source._path, outVisual._id.c_str(), part._name.c_str(), part._breakStage.c_str() );
                 }
             }
+
+            /** @brief `<ItemVisual>` 하나를 읽어 카탈로그에 더합니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
+            static bool readEntry( XMLCatalogEntryReader<ItemVisualDef>& reader, const XMLNode& node, ValidationContext& context )
+            {
+                ItemVisualDef visual;
+                AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, visual._id, context, reader._source );
+                if ( visual._id.empty() )
+                    return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
+                readVisual( node, visual, context, reader._source );
+                (void)GameDataXML::addUnique( visual, node, reader._source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다
+                return true;
+            }
         };
     } // namespace
 } // namespace sw
@@ -650,28 +662,12 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
-        /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. */
-        struct CatalogReader
-        {
-            ItemVisualCatalog&   _catalog;
-            const XMLSourceText& _source;
-
-            bool readVisual( const XMLNode& node, ValidationContext& context )
-            {
-                ItemVisualDef visual;
-                AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, visual._id, context, _source );
-                if ( visual._id.empty() )
-                    return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
-                ItemVisualInternal::readVisual( node, visual, context, _source );
-                (void)GameDataXML::addUnique( visual, node, _source, context, _catalog._visualCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
-                return true;
-            }
-        };
-        using Element                          = XMLCatalogElement<CatalogReader>;
+        using Reader                           = XMLCatalogEntryReader<ItemVisualDef>;
+        using Element                          = XMLCatalogElement<Reader>;
         static constexpr Element kArrElement[] = {
-            Element::of<&CatalogReader::readVisual>( "ItemVisual" ),
+            Element::of<&ItemVisualInternal::readEntry>( "ItemVisual" ),
         };
-        CatalogReader reader{ *this, source };
+        Reader reader{ _visualCatalog, source };
         (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         return context.getIssues().size() == errorCountBefore;
     }
