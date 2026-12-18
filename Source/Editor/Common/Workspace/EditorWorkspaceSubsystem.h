@@ -175,13 +175,7 @@ namespace sw::editor
         // 4) 창 열기 요청. 메뉴가 넣고 셸이 소비한다(`EditorMenuBar::processOpenPanelRequests`). 요청은 창 제목이 아니라 패널을 가리킨다 —
         //    제목을 키로 받으면 제목이 바뀐 패널의 요청이 말없이 버려진다. 제목은 셸이 찾은 인스턴스에서 읽고, 찾지 못하면 오류로 남긴다
         // ------------------------------------------------------------------------------
-        /** @brief 패널 클래스로 열기를 요청합니다. id 는 그 클래스의 `kPanelID` 하나에서 온다(등록 · `findPanel<T>()` 와 같은 상수). */
-        template <typename TPanel>
-        void requestOpenPanel()
-        {
-            requestOpenPanelByID( TPanel::kPanelID );
-        }
-        /** @brief 실행 중에 들어온 id(콘솔 인자 · 패널 서비스)로 열기를 요청합니다. 코드가 아는 패널은 `requestOpenPanel<T>()` 를 씁니다. */
+        /** @brief 패널 id 로 열기를 요청합니다. 코드가 아는 패널은 그 클래스의 `kPanelID`(등록 · `findPanel<T>()` 와 같은 상수)를 넘깁니다. */
         void requestOpenPanelByID( string_view panelID );
         /** @brief 열린 패널의 도킹을 풀어 메인 창 밖의 제 OS 창으로 띄우기를 요청합니다(개발 명령 `panel.float` — 보조 창 그리기 · 스왑체인 경로를 시나리오가 본다). */
         void requestFloatPanelByID( string_view panelID );

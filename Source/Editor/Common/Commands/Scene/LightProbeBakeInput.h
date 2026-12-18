@@ -52,12 +52,6 @@ namespace sw
                                                           LightProbeBakeInput& outInput );
 
         /**
-         * @brief 격자 @p layout 의 프로브마다 간접광을 투영해 @p outGrid 를 채웁니다.
-         * @return 입력이 모자라면(물리 씬이 없거나 레이 수가 0) 그 까닭이고 @p outGrid 는 비어 있습니다.
-         */
-        [[nodiscard]] static expected<void> bakeGrid( const LightProbeGridLayout& layout, const LightProbeBakeInput& input, LightProbeGrid& outGrid );
-
-        /**
          * @brief 위치 @p position · 노멀 @p normal 인 면이 라이트에서 직접 받는 빛(세기 × 감쇠 × max(0, n·l), 가려진 빛은 빼고)입니다.
          * @details 조명 식(`Lighting::shadeLights`)의 반사율 앞 항과 같은 식이다. 가림은 면에서 라이트 쪽으로 쏜 레이가 라이트보다 가까이에서 닿았는지로 본다.
          */
@@ -76,7 +70,7 @@ namespace sw
 {
     /**
      * @class LightProbeBakeJob
-     * @brief 볼륨 하나의 베이크를 프로브 단위로 나눠 진행합니다(에디터의 비동기 베이크). `LightProbeBakeInput::bakeGrid` 도 이 길 하나로 베이크한다.
+     * @brief 볼륨 하나의 베이크를 프로브 단위로 나눠 진행합니다(에디터의 비동기 베이크). 테스트의 한 번에 베이크도 이 길 하나로 베이크한다.
      * @details 프로브는 서로 독립이고 방향 수열이 고정이라, 몇 번에 나눠 굽든 한 번에 베이크한 것과 비트까지 같다.
      *          입력(라이트 · 하늘 · 레이 수 · 반사율)은 `begin` 때 복사해 두지만 가림 씬은 빌린다 — 부르는 쪽이 베이크하는 동안 살려 둔다(`LightProbeBakeInput::collectInput`).
      *          에디터는 베이크하는 동안 씬 편집을 막는다(`EditorPlaySessionSubsystem::holdSceneEdits` — 베이크하는 볼륨과 결과를 쓸 오브젝트가 그대로여야 한다).

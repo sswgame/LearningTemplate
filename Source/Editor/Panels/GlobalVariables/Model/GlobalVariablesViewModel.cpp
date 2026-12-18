@@ -302,9 +302,4 @@ namespace sw::editor
     {
         return enumType.empty() == false ? editor::getSubsystem<TypeRegistry>().findEnum( hashed_string( enumType.c_str() ) ) : nullptr;
     }
-
-    const utf8* GlobalVariablesViewModel::findEnumName( const string& enumType, int32 value )
-    {
-        return editor::getSubsystem<TypeRegistry>().enumToString( hashed_string( enumType.c_str() ), value );
-    }
 } // namespace sw::editor

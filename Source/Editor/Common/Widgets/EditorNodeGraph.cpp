@@ -104,12 +104,16 @@ namespace sw::editor
 
     EditorNodeGraph::~EditorNodeGraph()
     {
-        destroyContext();
+        shutdown();
     }
 
     void EditorNodeGraph::shutdown()
     {
-        destroyContext();
+        if ( _pEditor != nullptr )
+        {
+            ed::DestroyEditor( _pEditor );
+            _pEditor = nullptr;
+        }
     }
 
     void EditorNodeGraph::ensureContext( const utf8* pStateFileName )
@@ -129,15 +133,6 @@ namespace sw::editor
         }
 
         _pEditor = ed::CreateEditor( &config );
-    }
-
-    void EditorNodeGraph::destroyContext()
-    {
-        if ( _pEditor != nullptr )
-        {
-            ed::DestroyEditor( _pEditor );
-            _pEditor = nullptr;
-        }
     }
 
     bool EditorNodeGraph::beginCanvas( const utf8* pCanvasID, const utf8* pStateFileName, const utf8* pMarkScope )

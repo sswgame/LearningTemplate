@@ -196,8 +196,6 @@ namespace sw::editor
 
         /** @brief 등록된 커맨드를 모두 지웁니다. */
         void clear();
-        /** @brief 커맨드를 등록하고 메뉴를 다시 만듭니다. id 가 비어 있으면 무시합니다. */
-        void registerCommand( EditorCommandDesc desc );
         /** @brief 커맨드 여럿을 등록하고 메뉴를 한 번만 다시 만듭니다(등록 줄 전체를 올리는 길). 하나씩 올리면 메뉴 정렬이 명령 수만큼 돈다. id 가 빈 것은 건너뜁니다. */
         void registerCommands( vector<EditorCommandDesc> listDesc );
 
@@ -380,7 +378,7 @@ namespace sw::editor
         vector<EditorCommandDesc>         _listCommand;
         vector<EditorMenu>                _listMenu;
         vector<uint8>                     _listEnabledSnapshot;   ///< `publishEnabledState` 가 낸 대상 없는 켜짐(명령 인덱스 순, 1 = 켜짐)
-        uint32                            _commandRevision{ 0 };  ///< 등록부가 바뀔 때마다(`clear` · `registerCommand`) 오른다
+        uint32                            _commandRevision{ 0 };  ///< 등록부가 바뀔 때마다(`clear` · `registerCommands`) 오른다
         uint32                            _snapshotRevision{ 0 }; ///< `_listEnabledSnapshot` 을 낸 때의 `_commandRevision`. 다르면 값 묶음이 낡았다
         LockedSwapQueue<RequestedCommand> _requestedQueue;        ///< `request` 가 넘긴 씬 편집 명령(요청 순서). UI 가 넣고 게임 스레드가 꺼낸다
         vector<RequestedCommand>          _listRunning;           ///< 이번 게임 단계가 실행하는 명령(게임 스레드만 — 프레임마다 재사용)

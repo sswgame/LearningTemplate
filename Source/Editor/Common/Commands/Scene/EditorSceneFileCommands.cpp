@@ -141,7 +141,7 @@ namespace sw::editor
             return false;
 
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>(); // 필수
-        if ( EditorSessionPolicy::needsUnsavedPrompt( workspace.isSceneUnsaved() ) )
+        if ( workspace.isSceneUnsaved() )
         {
             workspace.setPendingSceneAction( EditorPendingSceneAction::Load, path );
             return true;
@@ -155,7 +155,7 @@ namespace sw::editor
             return false;
 
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>(); // 필수
-        if ( EditorSessionPolicy::needsUnsavedPrompt( workspace.isSceneUnsaved() ) )
+        if ( workspace.isSceneUnsaved() )
         {
             workspace.setPendingSceneAction( EditorPendingSceneAction::New );
             return true;

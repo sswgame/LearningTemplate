@@ -81,13 +81,6 @@ namespace sw::editor
         ++_commandRevision;
     }
 
-    void EditorCommandSubsystem::registerCommand( EditorCommandDesc desc )
-    {
-        vector<EditorCommandDesc> listDesc;
-        listDesc.push_back( std::move( desc ) );
-        registerCommands( std::move( listDesc ) );
-    }
-
     void EditorCommandSubsystem::registerCommands( vector<EditorCommandDesc> listDesc )
     {
         for ( EditorCommandDesc& desc : listDesc )

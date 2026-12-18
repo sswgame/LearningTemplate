@@ -50,8 +50,6 @@ namespace sw::editor
         static bool reparent( EditorTransaction& transaction, GameObject* pChild, GameObject* pNewParent, string_view undoLabel = "Reparent GameObject" );
         /** @brief 부모에서 분리해 루트로 만듭니다. */
         static bool unparent( EditorTransaction& transaction, GameObject* pObject, string_view undoLabel = "Unparent GameObject" );
-        /** @brief 삭제를 Undo 에 기록하고 매니저에서 제거합니다. */
-        static bool destroy( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObject );
         /**
          * @brief 선택한 오브젝트들을 되돌리기 한 단계로 지웁니다. 선택한 조상이 있는 오브젝트는 그 조상과 함께 지워지므로 건너뜁니다. 지운 수를 반환합니다.
          */

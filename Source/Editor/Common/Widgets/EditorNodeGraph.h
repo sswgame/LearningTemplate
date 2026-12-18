@@ -233,8 +233,6 @@ namespace sw::editor
         /** @brief 노드 위치를 그래프가 스스로 정하면(행동 트리의 자동 배치) true 로 둡니다. 보기 막대가 정렬 메뉴를 감춥니다 — 맞춘 위치가 다음 배치에 사라진다. */
         void setAutoLayout( bool bAutoLayout ) { _bAutoLayout = bAutoLayout; }
 
-        /** @brief 컨텍스트가 만들어져 있으면 true 입니다. */
-        bool isReady() const { return _pEditor != nullptr; }
         /** @brief 노드 편집기 컨텍스트를 반환합니다. 확장 모듈이 자기 imgui-node-editor 사본에 바인딩할 때 씁니다. 없으면 nullptr 입니다. */
         ax::NodeEditor::EditorContext* getContext() const { return _pEditor; }
 
@@ -352,7 +350,6 @@ namespace sw::editor
         bool takeAutoLink( const Delegate<bool( uint32, EditorGraphPinInfo& )>& findPin, uint32& outFromPin, uint32& outToPin );
 
         void ensureContext( const utf8* pStateFileName );
-        void destroyContext();
 
     private:
         ax::NodeEditor::EditorContext*         _pEditor;

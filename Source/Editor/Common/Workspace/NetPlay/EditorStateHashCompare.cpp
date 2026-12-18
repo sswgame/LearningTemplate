@@ -196,20 +196,6 @@ namespace sw::editor
         return 0 <= sourceIndex && sourceIndex < kSourceCount && _arrChannel[sourceIndex]._bValid;
     }
 
-    bool EditorStateHashCompare::compareObjectReports( string_view leftText, string_view rightText )
-    {
-        vector<SceneObjectHash> listLeft;
-        vector<SceneObjectHash> listRight;
-        uint64                  leftTick  = 0;
-        uint64                  rightTick = 0;
-        if ( SceneObjectHash::parseTickedObjectReport( leftText, leftTick, listLeft ) == false || SceneObjectHash::parseTickedObjectReport( rightText, rightTick, listRight ) == false )
-        {
-            _lastError = "an answer is not a ticked object hash list (tick <n>, then <hex hash> <name> per line)";
-            return false;
-        }
-        return compareObjects( leftTick, listLeft, rightTick, listRight );
-    }
-
     bool EditorStateHashCompare::compareObjects( uint64 leftTick, const vector<SceneObjectHash>& listLeft, uint64 rightTick, const vector<SceneObjectHash>& listRight )
     {
         if ( leftTick != rightTick )

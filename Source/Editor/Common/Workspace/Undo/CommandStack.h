@@ -180,8 +180,6 @@ namespace sw
         void suspendHistory();
         /** @brief 보관한 내역을 되돌려 놓습니다(현재 내역은 버립니다). 보관한 것이 없으면 비우기만 합니다. Stop 이 씬을 되돌린 뒤 부릅니다. */
         void resumeHistory();
-        /** @brief 보관한 내역이 있으면 true 입니다. */
-        bool hasSuspendedHistory() const { return _bHistorySuspended; }
         /** @brief 취소할 명령의 레이블을 반환합니다. */
         const string& peekUndoLabel() const;
         /** @brief 다시 실행할 명령의 레이블을 반환합니다. */

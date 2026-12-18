@@ -287,20 +287,6 @@ namespace sw::editor
         }
     }
 
-    bool EditorSceneCommands::destroy( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObject )
-    {
-        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Destroy GameObject" ) == false )
-            return false;
-        if ( pManager == nullptr || pObject == nullptr )
-            return false;
-
-        vector<GameObject*> listSubtree;
-        EditorSceneCommandsInternal::collectSubtreeChildFirst( pObject, listSubtree );
-        EditorSceneCommandsInternal::removeFromSelection( *pManager, listSubtree );
-        EditorSceneCommandsInternal::recordAndDestroySubtree( transaction, *pManager, listSubtree, 0, listSubtree.size() );
-        return true;
-    }
-
     bool EditorSceneCommands::rename( EditorTransaction& transaction, GameObject* pObject, const utf8* pNewName )
     {
         if ( EditorPlaySessionSubsystem::validateSceneEdit( "Rename GameObject" ) == false )

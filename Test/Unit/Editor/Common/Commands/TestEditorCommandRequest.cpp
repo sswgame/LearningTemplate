@@ -29,14 +29,14 @@ SW_TEST_CASE( EditorCommandRequestTest, SceneEditsWaitForGameStep )
     uiCommand._edit   = EditorCommandEdit::NoScene;
     uiCommand._action = [&uiRunCount]( const EditorCommandTarget& /*target*/ )
     { ++uiRunCount; };
-    registry.registerCommand( uiCommand );
+    registry.registerCommands( { uiCommand } );
 
     EditorCommandDesc sceneCommand;
     sceneCommand._id          = "test.sceneEdit";
     sceneCommand._edit        = EditorCommandEdit::Scene;
     sceneCommand._sceneAction = [&sceneRunCount]( const EditorCommandTarget& /*target*/, EditorTransaction& /*transaction*/ )
     { ++sceneRunCount; };
-    registry.registerCommand( sceneCommand );
+    registry.registerCommands( { sceneCommand } );
 
     SW_EXPECT_TRUE( registry.request( "test.window", EditorCommandTarget::none() ) );
     SW_EXPECT_EQUAL( 1u, uiRunCount );
@@ -61,7 +61,7 @@ SW_TEST_CASE( EditorCommandRequestTest, MenusReadThePublishedEnabledState )
     command._action           = []( const EditorCommandTarget& /*target*/ ) {};
     command._enabledPredicate = [&bCanRun]( const EditorCommandTarget& /*target*/ )
     { return bCanRun; };
-    registry.registerCommand( command );
+    registry.registerCommands( { command } );
 
     SW_EXPECT_FALSE( registry.isEnabledInSnapshot( 0 ) ); // 아직 내지 않았다
 
@@ -80,7 +80,7 @@ SW_TEST_CASE( EditorCommandRequestTest, MenusReadThePublishedEnabledState )
     other._id     = "test.other";
     other._edit   = EditorCommandEdit::NoScene;
     other._action = []( const EditorCommandTarget& /*target*/ ) {};
-    registry.registerCommand( other );
+    registry.registerCommands( { other } );
     SW_EXPECT_FALSE( registry.isEnabledInSnapshot( 0 ) ); // 등록부가 바뀌면 낡은 값을 읽지 않는다
     registry.publishEnabledState();
     SW_EXPECT_TRUE( registry.isEnabledInSnapshot( 0 ) );
@@ -102,7 +102,7 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
     single._action           = []( const EditorCommandTarget& /*target*/ ) {};
     single._enabledPredicate = []( const EditorCommandTarget& target )
     { return target.hasSingleSelection(); };
-    registry.registerCommand( single );
+    registry.registerCommands( { single } );
 
     EditorCommandDesc always;
     always._id               = "test.copy";
@@ -110,14 +110,14 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
     always._contextMenuKind  = EditorCommandTargetKind::GameObject;
     always._contextMenuOrder = 10;
     always._action           = []( const EditorCommandTarget& /*target*/ ) {};
-    registry.registerCommand( always );
+    registry.registerCommands( { always } );
 
     EditorCommandDesc otherKind;
     otherKind._id              = "test.assetOnly";
     otherKind._edit            = EditorCommandEdit::NoScene;
     otherKind._contextMenuKind = EditorCommandTargetKind::Asset;
     otherKind._action          = []( const EditorCommandTarget& /*target*/ ) {};
-    registry.registerCommand( otherKind );
+    registry.registerCommands( { otherKind } );
 
     EditorCommandTarget target{};
     target._kind           = EditorCommandTargetKind::GameObject;

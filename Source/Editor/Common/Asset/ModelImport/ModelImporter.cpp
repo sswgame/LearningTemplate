@@ -1432,21 +1432,6 @@ namespace sw::editor
         return true;
     }
 
-    bool ModelImporter::clearSideFiles( const AbsolutePath& importedMeshPath )
-    {
-        vector<AbsolutePath> listFile;
-        if ( collectSideFiles( importedMeshPath, listFile ) == false )
-            return false;
-        for ( const AbsolutePath& path : listFile )
-        {
-            if ( FileUtil::removeFile( path ).has_value() )
-                continue;
-            SW_LOG_ERROR_ID( "ModelImporter.FailedClearImportedModel", "Failed to clear the imported model file %#", path.c_str() );
-            return false;
-        }
-        return true;
-    }
-
     AbsolutePath ModelImporter::makeClipDataPath( const AbsolutePath& sourcePath )
     {
         return sourcePath.removeExtension().appendSuffix( ModelImportUtil::kClipDataSuffix );

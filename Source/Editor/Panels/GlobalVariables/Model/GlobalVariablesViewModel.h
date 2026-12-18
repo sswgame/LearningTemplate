@@ -109,8 +109,6 @@ namespace sw::editor
         [[nodiscard]] bool applySessionText( string_view text );
         /** @brief 열거형 전역 변수의 리플렉션 열거 정보입니다. @p enumType 이 비었거나 등록되지 않았으면 nullptr 입니다. */
         static const EnumInfo* findEnumInfo( const string& enumType );
-        /** @brief 열거형 @p enumType 의 값 @p value 의 이름입니다. 없으면 nullptr 입니다. */
-        static const utf8* findEnumName( const string& enumType, int32 value );
         /** @brief 프리셋 파일 경로 @p presetFile 의 표시 이름(파일 이름에서 `.gvpreset.xml` 을 뗀 것)입니다. */
         static string makePresetDisplayName( string_view presetFile );
 

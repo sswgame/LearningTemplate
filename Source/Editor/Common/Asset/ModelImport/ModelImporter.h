@@ -261,8 +261,6 @@ namespace sw::editor
          * @return 옆 폴더나 원본 쪽 자취를 끝까지 훑지 못하면 false 입니다(목록은 읽은 데까지). 부른 쪽은 그 목록으로 지우거나 "다 있다" 고 답하지 않는다.
          */
         [[nodiscard]] static bool collectSideFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath );
-        /** @brief 다시 임포트하기 앞서 이 모델이 옆 폴더에 쓴 파일을 지웁니다(규칙에서 빠진 클립 · 사라진 부착 메시가 남지 않게). 못 지우면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool clearSideFiles( const AbsolutePath& importedMeshPath );
         /** @brief 원본 경로에서 부가 데이터 경로를 만듭니다(`<y>.glb` → `<y>.clips.json`). */
         static AbsolutePath makeClipDataPath( const AbsolutePath& sourcePath );
 

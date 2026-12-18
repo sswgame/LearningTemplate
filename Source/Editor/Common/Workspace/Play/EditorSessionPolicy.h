@@ -36,8 +36,6 @@ namespace sw::editor
     class SW_EDITOR_API EditorSessionPolicy
     {
     public:
-        /** @brief 저장하지 않은 변경이 있으면 확인이 필요합니다. */
-        static bool needsUnsavedPrompt( bool bDirty ) { return bDirty == true; }
         /** @brief 씬이나 도구 문서가 dirty 이면 종료 확인이 필요합니다. */
         static bool needsQuitPrompt( bool bSceneDirty, uint32 dirtyDocumentCount )
         {
