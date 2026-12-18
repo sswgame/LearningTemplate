@@ -1246,13 +1246,9 @@ namespace sw
     {
         if ( offset.has_value() == false )
             return 0;
-        const size_t end  = MathUtil::min( *offset, text.size() );
-        uint32       line = 1;
-        for ( size_t index = 0; index < end; ++index )
-        {
-            if ( text[index] == '\n' )
-                ++line;
-        }
+        uint32 line   = 0;
+        uint32 column = 0;
+        StringUtil::getLineAndColumn( text, *offset, line, column );
         return line;
     }
 

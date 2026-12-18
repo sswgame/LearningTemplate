@@ -35,14 +35,7 @@ namespace sw
         if ( root.isValid() == false )
             return;
 
-        const string versionString = sw::to_string( static_cast<uint32>( version ) );
-
-        if ( root.findAttribute( kXMLAttributeName ) != nullptr )
-        {
-            root.setAttribute( kXMLAttributeName, versionString.c_str() );
-            return;
-        }
-        root.appendAttribute( kXMLAttributeName, versionString.c_str() );
+        root.setAttribute( kXMLAttributeName, static_cast<uint32>( version ) );
     }
 
     bool AssetXMLFormat::upgradeToCurrentXMLVersion( const AssetTypeDef& type, XMLNode root )

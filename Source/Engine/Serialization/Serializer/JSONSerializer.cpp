@@ -395,12 +395,6 @@ namespace sw
                 NestedContainerInfo        _shape; ///< 맨 바깥 단계의 원소 · 키 묶음(`findBinding`)
             };
 
-            /** @brief 값 하나를 읽었는지(`bool`)를 필드 결과로 바꿉니다. 값 하나의 실패는 그 필드의 실패입니다 — 객체째 실패는 구조체 읽기만 압니다. */
-            static FieldReadResult makeFieldResult( const bool bRead )
-            {
-                return bRead ? FieldReadResult::Read : FieldReadResult::FieldFailed;
-            }
-
             /** @brief @p source 를 @p typeName 값 하나로 읽습니다. 구조체이면 그 객체의 결과(금지된 필드면 ObjectRejected)를 그대로 돌려줍니다. */
             [[nodiscard]] static FieldReadResult readJSONValue( const MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, const JSONValue& source,
                                                                 const SerializeContext& context )
@@ -411,16 +405,16 @@ namespace sw
                 // 비밀 칸(설정 파일의 개발 계정 비밀번호)은 문서의 글을 지우는 형식으로 바로 옮긴다.
                 const optional<bool> secretRead = source.readSecretField( typeName, pValuePointer );
                 if ( secretRead.has_value() )
-                    return makeFieldResult( *secretRead );
+                    return ContainerVisitor::makeFieldResult( *secretRead );
 
                 const ValueSerializer::ValueCodecs  codecs      = ValueSerializer::findValueCodecs( typeName, pBinding, context );
                 const SerializeContext::TextReadFn* pTextReader = codecs.findTextReader( context );
                 if ( pTextReader != nullptr )
                 {
                     if ( source.isString() )
-                        return makeFieldResult( ( *pTextReader )( pValuePointer, source.asString() ) );
+                        return ContainerVisitor::makeFieldResult( ( *pTextReader )( pValuePointer, source.asString() ) );
                     const expected<string> text = source.dump();
-                    return makeFieldResult( text.has_value() && ( *pTextReader )( pValuePointer, *text ) );
+                    return ContainerVisitor::makeFieldResult( text.has_value() && ( *pTextReader )( pValuePointer, *text ) );
                 }
 
                 const EnumInfo* pEnumInfo = codecs.findEnum( context );
@@ -446,13 +440,13 @@ namespace sw
                     if ( source.isObject() )
                         return JSONSerializer::readObject( source, pValuePointer, *pStructInfo, nullptr, nullptr, context );
                     const expected<string> text = source.dump();
-                    return makeFieldResult( text.has_value() && JSONSerializer::deserialize( pValuePointer, *pStructInfo, *text, {}, context ).isRead() );
+                    return ContainerVisitor::makeFieldResult( text.has_value() && JSONSerializer::deserialize( pValuePointer, *pStructInfo, *text, {}, context ).isRead() );
                 }
 
                 if ( source.isString() )
-                    return makeFieldResult( parseTextValueCoerced( value, typeName, pBinding, source.asString(), context ) );
+                    return ContainerVisitor::makeFieldResult( parseTextValueCoerced( value, typeName, pBinding, source.asString(), context ) );
                 const expected<string> text = source.dump();
-                return makeFieldResult( text.has_value() && parseTextValueCoerced( value, typeName, pBinding, *text, context ) );
+                return ContainerVisitor::makeFieldResult( text.has_value() && parseTextValueCoerced( value, typeName, pBinding, *text, context ) );
             }
             /** @brief 이 목적이 쓰는 칸을 모두 @p destination(객체)에 씁니다. 차례(기반부터)는 걷기 한 곳(`ReflectPropertyVisitor`)이 정한다 — XML · 바이너리 쓰기와 같은 차례다. */
             static void writeProperties( JSONValue destination, const void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
@@ -548,7 +542,7 @@ namespace sw
                     if ( field.isNumber() == false )
                         return FieldReadResult::FieldFailed; // 칸의 `Units` 로 센 수만 받는다
                     const expected<string> numberText = field.dump();
-                    return makeFieldResult( numberText.has_value() && PropertySerializer::readKeyUnitDuration( prop, element, *numberText ) );
+                    return ContainerVisitor::makeFieldResult( numberText.has_value() && PropertySerializer::readKeyUnitDuration( prop, element, *numberText ) );
                 }
                 if ( prop._bIsContainer && prop.hasContainerWrapper() )
                 {
@@ -560,7 +554,7 @@ namespace sw
                     if ( field.isNumber() == false )
                         return FieldReadResult::FieldFailed; // 칸의 `Units` 로 센 수만 받는다
                     const expected<string> numberText = field.dump();
-                    return makeFieldResult( numberText.has_value() && PropertySerializer::readKeyUnitDuration( prop, instance, *numberText ) );
+                    return ContainerVisitor::makeFieldResult( numberText.has_value() && PropertySerializer::readKeyUnitDuration( prop, instance, *numberText ) );
                 }
                 return readJSONValue( propValue, prop._typeName, prop.findValueBinding(), field, context );
             }

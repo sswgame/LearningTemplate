@@ -59,13 +59,6 @@ namespace sw
                 return static_cast<uint32>( builder.finish() );
             }
 
-            struct Entry
-            {
-                string _name;
-                uint8  _bActive{ 0 };
-                float3 _position{};
-            };
-
             /** @brief 이름에서 그대로 둘 글자입니다. 줄 구분 · 로그 꼬리 구분에 쓰는 글자와 제어 문자, '%' 자신은 `%XX` 로 쓴다(사람이 읽는 줄이라 그 밖은 남긴다). */
             static bool isKeptNameChar( utf8 ch )
             {

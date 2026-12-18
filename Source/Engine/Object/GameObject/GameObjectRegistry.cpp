@@ -7,6 +7,7 @@
 #include "Engine/Object/GameObject/GameObjectRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/span.h"
@@ -249,7 +250,7 @@ namespace sw
             return name;
         for ( size_t index = underscore + 1; index < name.size(); ++index )
         {
-            if ( name[index] < '0' || name[index] > '9' )
+            if ( CharUtil::isDigit( name[index] ) == false )
                 return name;
         }
         return name.substr( 0, underscore );

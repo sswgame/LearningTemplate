@@ -401,9 +401,8 @@ namespace sw
     bool StateIO::readCountdown( Archive& archive, Countdown& outCountdown )
     {
         float32 remaining = 0.0f;
-        archive >> remaining;
-        // NaN 은 자기 자신과 같지 않다
-        if ( archive.isError() || ( remaining == remaining ) == false )
+        archive >> remaining; // 유한하지 않은 값은 읽기가 오류로 남긴다(`readFiniteFloats`)
+        if ( archive.isError() )
             return false;
         outCountdown._remaining = remaining;
         return true;

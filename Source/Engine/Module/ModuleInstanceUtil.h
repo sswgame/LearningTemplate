@@ -47,23 +47,16 @@ namespace sw
         using InstanceHandleOf = decltype( std::declval<const TAPI&>().create() );
 
         /**
-         * @brief 모듈이 이 호스트와 같은 헤더(표 구조 · 경계 구조체)로 빌드됐는지 대조합니다 — 모든 동적 모듈과 같은 엔진 ABI 다이제스트 대조다(`engine::isModuleBuiltWithThisEngine`).
-         * @details `create != nullptr && destroy != nullptr` 만으로는 막지 못합니다 — 그 둘은 표 맨 앞이라 가운데에 끼워도 채워진다. 핫 리로드는 모듈만 다시 빌드해 이 어긋남이 생기는 바로 그 상황이다.
-         */
-        static bool matchesModuleABI( DynamicLibraryView library, const ModuleAPISymbols& symbols )
-        {
-            return engine::isModuleBuiltWithThisEngine( library, symbols._pModuleName );
-        }
-
-        /**
          * @brief 모듈 라이브러리의 ABI 를 대조하고 API 표를 받습니다(에디터 · 게임 공통). 받지 못하면 @p outAPI 는 빈 표입니다.
          * @details 리로드 전 검사(`is*LibraryUsable`)와 바인딩(`bind*API`)이 같은 절차를 씁니다.
+         *          ABI 는 모든 동적 모듈과 같은 엔진 다이제스트로 대조한다(`engine::isModuleBuiltWithThisEngine`). `create` · `destroy` 가 있는지만 보면 막지 못한다 —
+         *          그 둘은 표 맨 앞이라 가운데에 칸을 끼워도 채워진다. 핫 리로드는 모듈만 다시 빌드해 이 어긋남이 생기는 바로 그 상황이다.
          */
         template <typename TAPI, typename TExportFn>
         [[nodiscard]] static bool exportAPIFromLibrary( DynamicLibraryView library, const ModuleAPISymbols& symbols, TAPI& outAPI )
         {
             outAPI = {};
-            if ( library.isValid() == false || matchesModuleABI( library, symbols ) == false )
+            if ( library.isValid() == false || engine::isModuleBuiltWithThisEngine( library, symbols._pModuleName ) == false )
                 return false;
             const TExportFn pfnExport = reinterpret_cast<TExportFn>( library.findSymbol( symbols._pExportSymbol ) );
             if ( pfnExport == nullptr || pfnExport( &outAPI ) == false )

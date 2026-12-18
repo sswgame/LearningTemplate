@@ -789,10 +789,7 @@ namespace sw
         const EnumInfo* pEnumInfo = codecs.findEnum( context );
         if ( pEnumInfo != nullptr )
         {
-            string_view flagsText    = valueString;
-            const bool  bQuotedFlags = flagsText.size() >= 2 && flagsText.front() == '"' && flagsText.back() == '"';
-            if ( bQuotedFlags )
-                flagsText = flagsText.substr( 1, flagsText.size() - 2 );
+            const string_view flagsText = StringUtil::trimQuotes( valueString );
             // 모르는 이름이면 쓰지 않고 실패를 반환한다(값은 그대로이며 대개 멤버 초기값이다). 읽는 쪽이 orphan 으로 남기거나 실패로 알린다.
             int64 parsedValue{ 0 };
             if ( pEnumInfo->tryParseText( flagsText, parsedValue ) == false )
@@ -820,11 +817,8 @@ namespace sw
 
         if ( codecs._pStateValue != nullptr )
         {
-            string_view hexText = StringUtil::trim( valueString );
-            const bool  bQuoted = hexText.size() >= 2 && hexText.front() == '"' && hexText.back() == '"';
-            if ( bQuoted )
-                hexText = hexText.substr( 1, hexText.size() - 2 );
-            vector<uint8> bytes;
+            const string_view hexText = StringUtil::trimQuotes( StringUtil::trim( valueString ) );
+            vector<uint8>     bytes;
             return HexUtil::decodeBytes( hexText, bytes ) && StateIO::readStateValue( codecs._pStateValue, pValuePointer, bytes.data(), bytes.size() );
         }
 
