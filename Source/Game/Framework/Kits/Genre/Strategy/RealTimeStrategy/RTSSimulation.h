@@ -204,6 +204,7 @@ namespace sw
         bool            isBuilding() const { return _pDef != nullptr && _pDef->_kind == RTSUnitKind::Building; }
         bool            isResource() const { return _pDef != nullptr && _pDef->_kind == RTSUnitKind::Resource; }
         bool            isMobile() const { return _pDef != nullptr && _pDef->isMobile(); }
+        bool            isGroundUnit() const { return _pDef != nullptr && _pDef->_bAir == SW_FALSE; }
         bool            isIdle() const { return _listOrder.empty(); }
         const RTSOrder* findOrder() const { return _listOrder.empty() ? nullptr : &_listOrder.front(); }
     };
@@ -413,10 +414,12 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
-        RTSUnit*  findUnitMutable( RTSUnitID unitID );
-        void      freeDeadUnits();
-        void      beginOrder( RTSUnit& unit );
-        void      releaseOrder( RTSUnit& unit, RTSOrder& order );
+        RTSUnit* findUnitMutable( RTSUnitID unitID );
+        void     freeDeadUnits();
+        void     beginOrder( RTSUnit& unit );
+        void     releaseOrder( RTSUnit& unit, RTSOrder& order );
+        /** @brief 명령마다 잡은 경로 · 흐름장을 놓고 명령 목록을 비웁니다. 다음 명령은 시작하지 않는다. */
+        void      releaseAllOrders( RTSUnit& unit );
         void      snapToWalkable( RTSUnit& unit );
         float32   computeRectDistance( const float3& position, const int2& cell, int32 footprint ) const;
         RTSUnitID allocateUnit();
@@ -435,7 +438,7 @@ namespace sw
         void updateBuild( RTSUnit& unit, RTSOrder& order, float32 deltaTime );
         void updateProduction( RTSUnit& building, float32 deltaTime );
         void updateMovement( RTSUnit& unit, float32 deltaTime );
-        void updateCombat( RTSUnit& unit, float32 deltaTime );
+        void updateCombat( RTSUnit& unit );
         void updateVision();
         void updateDefeat();
 

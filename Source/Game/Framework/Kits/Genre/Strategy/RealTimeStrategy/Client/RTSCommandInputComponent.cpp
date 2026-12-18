@@ -37,6 +37,10 @@ namespace sw
         {
             static constexpr int32   kGeyserSearchRadius = 8;     ///< 정제소를 놓을 간헐천을 커서 둘레에서 찾는 반경(칸)
             static constexpr float32 kDragBoxThickness   = 0.05f; ///< 끌기 상자의 두께 · 가장 얇은 폭(m)
+
+            /** @brief `submitCommand` 결과(0 보다 크면 받은 유닛 수, 음수면 서버로 보냄, 0 이면 거절)를 로그 글로 바꿉니다. */
+            static const utf8* describeSubmit( int32 count ) { return count > 0 ? "ok" : count < 0 ? "sent"
+                                                                                                   : "refused"; }
         };
     } // namespace
 } // namespace sw
@@ -412,8 +416,7 @@ namespace sw
         command._defID                     = pDef->_id;
         command._cell                      = cell;
         [[maybe_unused]] const int32 count = director.submitCommand( std::move( command ) );
-        SW_LOG_INFO_ID( "RTSCommandInput.Build", "[Skirmish] build %# at (%#, %#): %#", pDef->_name.c_str(), cell._x, cell._y, count > 0 ? "ok" : count < 0 ? "sent"
-                                                                                                                                                            : "refused" );
+        SW_LOG_INFO_ID( "RTSCommandInput.Build", "[Skirmish] build %# at (%#, %#): %#", pDef->_name.c_str(), cell._x, cell._y, RTSCommandInputComponentInternal::describeSubmit( count ) );
     }
 
     void RTSCommandInputComponent::trainFromPrimary( SkirmishGameModeComponent& director, int32 productIndex )
@@ -431,8 +434,7 @@ namespace sw
         command._listUnit                  = { pPrimary->_id };
         command._defID                     = product._id;
         [[maybe_unused]] const int32 count = director.submitCommand( std::move( command ) );
-        SW_LOG_INFO_ID( "RTSCommandInput.Train", "[Skirmish] train %# at %#: %#", product._name.c_str(), pPrimary->_pDef->_name.c_str(), count > 0 ? "ok" : count < 0 ? "sent"
-                                                                                                                                                                      : "refused" );
+        SW_LOG_INFO_ID( "RTSCommandInput.Train", "[Skirmish] train %# at %#: %#", product._name.c_str(), pPrimary->_pDef->_name.c_str(), RTSCommandInputComponentInternal::describeSubmit( count ) );
     }
 
     bool RTSCommandInputComponent::findGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const

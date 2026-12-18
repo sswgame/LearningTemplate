@@ -124,7 +124,9 @@ namespace sw
 
     void ConquestSimulation::issueOrder( ConquestOrder order )
     {
-        const float32 spacing = _pCatalog != nullptr ? _pCatalog->getRules()._formationSpacing : 1.0f;
+        if ( _pCatalog == nullptr )
+            return; // 카탈로그가 없으면 유닛도 없다
+        const float32 spacing = _pCatalog->getRules()._formationSpacing;
         for ( ConquestUnit& unit : _listUnit )
         {
             if ( unit._bAlive == SW_FALSE || unit._squadSlot < 0 )
@@ -792,7 +794,7 @@ namespace sw
         const int32 waveSize = computeWaveSize();
         for ( int32 index = 0; index < waveSize; ++index )
         {
-            // 모르는 waveUnit 이면 -1 이다. 카탈로그 로드가 이미 경고했다
+            // 모르는 waveUnit 이면 빈 값이다. 카탈로그 로드가 이미 경고했다
             (void)spawnUnit( rules._waveUnit, kConquestEnemyTeam, pSpawnSite->_pDef->_x + static_cast<float32>( index ) * rules._formationSpacing, ConquestOrder::Charge );
         }
         pushEvent( ConquestEvent::Kind::WaveSpawned, pSpawnSite->_pDef->_id, waveSize, kConquestEnemyTeam );
