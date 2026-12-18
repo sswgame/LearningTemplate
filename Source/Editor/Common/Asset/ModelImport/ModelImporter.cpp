@@ -1319,7 +1319,7 @@ namespace sw::editor
                 summary._listProblem.push_back( "ModelImporter: the game pack list could not be read - shared results of unlisted packs are not swept" );
             (void)ImportedAssetStore::removeUnreferenced( listDomain, summary._listProblem );
         }
-        for ( const string& rule : AssetImportPathFilter::findRulesMatchingNothing( config.getRules(), summary._listSourcePath ) )
+        for ( const string& rule : config.findRulesMatchingNothing( summary._listSourcePath ) )
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
             problemBuilder.appendFormat( "ModelImportConfig: rule %# matches no model source - its patterns are dead (a moved folder?)", rule );
