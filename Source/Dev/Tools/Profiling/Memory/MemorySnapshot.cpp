@@ -66,14 +66,14 @@ namespace sw
 
             /** @brief `MemorySheetKind` 순서의 서술입니다. */
             static constexpr MemorySheetSchema kArrSchema[] = {
-                {           "Tags",   kArrTagColumn,   static_cast<uint32>( sizeof( kArrTagColumn ) / sizeof( MemoryColumn ) ), 1, kMemoryNoColumn},
-                {"AllocationSites",  kArrSiteColumn,  static_cast<uint32>( sizeof( kArrSiteColumn ) / sizeof( MemoryColumn ) ), 1, kMemoryNoColumn},
-                {         "Assets", kArrAssetColumn, static_cast<uint32>( sizeof( kArrAssetColumn ) / sizeof( MemoryColumn ) ), 2,               0},
-                {   "GPUResources",   kArrGPUColumn,   static_cast<uint32>( sizeof( kArrGPUColumn ) / sizeof( MemoryColumn ) ), 8,               2},
-                {          "Types",  kArrTypeColumn,  static_cast<uint32>( sizeof( kArrTypeColumn ) / sizeof( MemoryColumn ) ), 3,               0},
-                {         "Caches", kArrCacheColumn, static_cast<uint32>( sizeof( kArrCacheColumn ) / sizeof( MemoryColumn ) ), 1, kMemoryNoColumn},
+                {           "Tags",   kArrTagColumn,   static_cast<uint32>( SW_COUNT_OF( kArrTagColumn ) ), 1, kMemoryNoColumn},
+                {"AllocationSites",  kArrSiteColumn,  static_cast<uint32>( SW_COUNT_OF( kArrSiteColumn ) ), 1, kMemoryNoColumn},
+                {         "Assets", kArrAssetColumn, static_cast<uint32>( SW_COUNT_OF( kArrAssetColumn ) ), 2,               0},
+                {   "GPUResources",   kArrGPUColumn,   static_cast<uint32>( SW_COUNT_OF( kArrGPUColumn ) ), 8,               2},
+                {          "Types",  kArrTypeColumn,  static_cast<uint32>( SW_COUNT_OF( kArrTypeColumn ) ), 3,               0},
+                {         "Caches", kArrCacheColumn, static_cast<uint32>( SW_COUNT_OF( kArrCacheColumn ) ), 1, kMemoryNoColumn},
             };
-            static_assert( sizeof( kArrSchema ) / sizeof( kArrSchema[0] ) == kMemorySheetCount, "kArrSchema needs one schema per MemorySheetKind" );
+            static_assert( SW_COUNT_OF( kArrSchema ) == kMemorySheetCount, "kArrSchema needs one schema per MemorySheetKind" );
 
             /** @brief 전송 글의 첫 줄입니다(판이 바뀌면 숫자를 올린다). */
             static constexpr string_view kTextMagic = "swmem 1";
@@ -138,29 +138,13 @@ namespace sw
                 return true;
             }
 
-            /** @brief @p line 을 탭으로 나눕니다. */
-            static void splitTabs( string_view line, vector<string_view>& outListField )
-            {
-                outListField.clear();
-                size_t start = 0;
-                for ( size_t index = 0; index <= line.size(); ++index )
-                {
-                    if ( index == line.size() || line[index] == '\t' )
-                    {
-                        outListField.push_back( line.substr( start, index - start ) );
-                        start = index + 1;
-                    }
-                }
-            }
-
             /** @brief `<이름>\t<값>` 머리 줄 하나를 읽습니다. */
             [[nodiscard]] static bool readHeaderField( string_view text, size_t& inoutOffset, string_view name, string& outValue )
             {
-                string_view         line;
-                vector<string_view> listField;
+                string_view line;
                 if ( StringUtil::takeLine( text, inoutOffset, line ) == false )
                     return false;
-                splitTabs( line, listField );
+                const vector<string_view> listField = StringUtil::split( line, "\t" ); // 빈 칸도 칸이다
                 return listField.size() == 2 && listField[0] == name && readEscaped( listField[1], outValue );
             }
 
@@ -272,7 +256,7 @@ namespace sw
             const MemorySheetSchema& schema = MemorySnapshotInternal::kArrSchema[sheetIndex];
             if ( StringUtil::takeLine( text, offset, line ) == false )
                 return false;
-            MemorySnapshotInternal::splitTabs( line, listField );
+            listField = StringUtil::split( line, "\t" );
             uint64     rowCount{ 0 };
             const bool bSheetHeader = listField.size() == 3 && listField[0] == "sheet" && listField[1] == schema._pName && StringUtil::parseUint64( listField[2], rowCount );
             if ( bSheetHeader == false )
@@ -285,7 +269,7 @@ namespace sw
             {
                 if ( StringUtil::takeLine( text, offset, line ) == false )
                     return false;
-                MemorySnapshotInternal::splitTabs( line, listField );
+                listField = StringUtil::split( line, "\t" );
                 if ( listField.size() != schema._columnCount )
                     return false;
                 MemoryRow& row = sheet._listRow.emplace_back();

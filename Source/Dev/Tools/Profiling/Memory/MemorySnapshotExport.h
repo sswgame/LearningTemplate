@@ -91,9 +91,7 @@ namespace sw
         /** @brief 스냅숏 머리(이름 · 원천 · GPU · 합 · 시트별 줄 수)를 CSV 표로 바꿉니다. */
         static CSVTable makeSummaryTable( const MemorySnapshot& snapshot );
         /** @brief 바이트를 사람용 MB 글(소수 셋째 자리, 1 MB = 1048576 바이트)로 씁니다. */
-        static string formatMegabytes( uint64 bytes );
-        /** @brief 부호 있는 바이트(비교의 차이)를 MB 글로 씁니다. */
-        static string formatSignedMegabytes( int64 bytes );
+        static string formatMegabytes( float64 bytes );
 
         /** @brief 내보내기 폴더의 뿌리입니다 — 혼자 뜬 실행은 `Saved/<_exportFolder>`, 부모가 실행 뿌리를 준 실행은 `<실행 뿌리>/<_exportFolder>`(BugReport 와 같은 규칙). */
         [[nodiscard]] static AbsolutePath getDefaultRoot( const MemorySnapshotPolicy& policy );

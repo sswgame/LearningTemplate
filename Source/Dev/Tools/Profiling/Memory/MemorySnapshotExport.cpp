@@ -44,7 +44,7 @@ namespace sw
                     case MemoryColumnKind::Bytes:
                     {
                         outListField.push_back( to_string( cell._value ) );
-                        outListField.push_back( MemorySnapshotExport::formatMegabytes( cell._value ) );
+                        outListField.push_back( MemorySnapshotExport::formatMegabytes( static_cast<float64>( cell._value ) ) );
                         return;
                     }
                 }
@@ -128,17 +128,10 @@ namespace sw
         return;
     }
 
-    string MemorySnapshotExport::formatMegabytes( uint64 bytes )
+    string MemorySnapshotExport::formatMegabytes( float64 bytes )
     {
         string text;
-        StringUtil::appendNumber( text, static_cast<float64>( bytes ) / static_cast<float64>( constant::memory::kBytesPerMegabyte ), 3 );
-        return text;
-    }
-
-    string MemorySnapshotExport::formatSignedMegabytes( int64 bytes )
-    {
-        string text;
-        StringUtil::appendNumber( text, static_cast<float64>( bytes ) / static_cast<float64>( constant::memory::kBytesPerMegabyte ), 3 );
+        StringUtil::appendNumber( text, bytes / static_cast<float64>( constant::memory::kBytesPerMegabyte ), 3 );
         return text;
     }
 
@@ -200,13 +193,13 @@ namespace sw
             {
                 listField.push_back( to_string( value ) );
                 if ( bBytes )
-                    listField.push_back( formatMegabytes( value ) );
+                    listField.push_back( formatMegabytes( static_cast<float64>( value ) ) );
             }
             string delta;
             StringUtil::appendNumber( delta, row._delta );
             listField.push_back( std::move( delta ) );
             if ( bBytes )
-                listField.push_back( formatSignedMegabytes( row._delta ) );
+                listField.push_back( formatMegabytes( static_cast<float64>( row._delta ) ) );
             listField.push_back( getEnumName( row._status ) );
         }
         return table;
@@ -221,9 +214,9 @@ namespace sw
         Internal::appendNamedRow( table, "Source", snapshot._source );
         Internal::appendNamedRow( table, "GPU", snapshot._gpuDescription );
         Internal::appendNamedRow( table, "CPU Live (bytes)", to_string( snapshot._cpuLiveBytes ) );
-        Internal::appendNamedRow( table, "CPU Live (MB)", formatMegabytes( snapshot._cpuLiveBytes ) );
+        Internal::appendNamedRow( table, "CPU Live (MB)", formatMegabytes( static_cast<float64>( snapshot._cpuLiveBytes ) ) );
         Internal::appendNamedRow( table, "GPU Live (bytes)", to_string( snapshot._gpuLiveBytes ) );
-        Internal::appendNamedRow( table, "GPU Live (MB)", formatMegabytes( snapshot._gpuLiveBytes ) );
+        Internal::appendNamedRow( table, "GPU Live (MB)", formatMegabytes( static_cast<float64>( snapshot._gpuLiveBytes ) ) );
         for ( uint32 sheetIndex = 0; sheetIndex < kMemorySheetCount; ++sheetIndex )
         {
             const MemorySheetKind                   kind = static_cast<MemorySheetKind>( sheetIndex );
