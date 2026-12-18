@@ -83,6 +83,27 @@ namespace sw
     /** @brief 파일럿 능력치의 개수입니다. */
     static constexpr int32 kSRPGPilotStatCount = static_cast<int32>( SRPGPilotStat::Count );
 
+    /** @brief 파일럿 능력치 다섯 칸입니다. `<Pilot>` 원소의 속성과 그 `<Growth>` 자식이 이 칸으로 읽힌다. 적지 않은 칸은 Def 가 정한 초기값이다. */
+    REFLECT()
+    struct SW_KIT_API SRPGPilotStats
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        int32 _shooting{ 0 };
+        PROPERTY()
+        int32 _melee{ 0 };
+        PROPERTY()
+        int32 _reaction{ 0 };
+        PROPERTY()
+        int32 _awaken{ 0 };
+        PROPERTY()
+        int32 _defense{ 0 };
+
+        /** @brief @p stat 칸의 값입니다. `Count` 는 0 이다. */
+        [[nodiscard]] int32 get( SRPGPilotStat stat ) const;
+    };
+
     /** @brief 지형 하나입니다. */
     REFLECT()
     struct SRPGTerrainDef
@@ -209,9 +230,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        string _name{};
-        int32  _arrStat[kSRPGPilotStatCount]{ kSRPGDefaultPilotStat, kSRPGDefaultPilotStat, kSRPGDefaultPilotStat, 0, kSRPGDefaultPilotStat };
-        int32  _arrGrowth[kSRPGPilotStatCount]{ 1, 1, 1, 0, 1 };
+        string         _name{};
+        SRPGPilotStats _stats{ kSRPGDefaultPilotStat, kSRPGDefaultPilotStat, kSRPGDefaultPilotStat, 0, kSRPGDefaultPilotStat }; ///< 레벨 1 능력치(원소의 속성)
+        SRPGPilotStats _growth{ 1, 1, 1, 0, 1 };                                                                                ///< 레벨당 성장치(`<Growth>` 자식)
 
         int32 computeStat( SRPGPilotStat stat, int32 level ) const;
     };
@@ -297,7 +318,7 @@ namespace sw
      * @class SRPGCatalog
      * @brief `<SRPGCatalog><Rules baseHit="70" .../><PilotCurve base="100" maxLevel="30"/><UnitCurve .../><Terrain .../><Weapon .../><Unit .../><Pilot .../></SRPGCatalog>` 를 읽습니다.
      * @details 속성 형식은 다음과 같다. 지형은 `cost="1 1 - 2"`(지상 공중 우주 수중 순서, `-` 는 들어갈 수 없음), 기체는 `aptitude="A B - C"`(S 120, A 100, B 90, C 80, D 60, `-` 는 0),
-     *          `weapons="vulcan,rifle"`, `developsTo="gundam:5 gmcustom:3"`, 무기는 `map="Self" pattern="1,0 2,0 3,0"`, 파일럿은 `shooting="20" growShooting="2"` 이다.
+     *          `weapons="vulcan,rifle"`, `developsTo="gundam:5 gmcustom:3"`, 무기는 `map="Self" pattern="1,0 2,0 3,0"`, 파일럿은 `shooting="20"` 에 성장치 자식 `<Growth shooting="2"/>` 이다.
      *          경험치 곡선은 기반 클래스 `ExperienceCurve` 의 속성을 그대로 쓴다.
      */
     class SW_KIT_API SRPGCatalog : public XMLCatalog<SRPGCatalog>
