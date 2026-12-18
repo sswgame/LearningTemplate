@@ -7,7 +7,6 @@
  *            다른 스레드가 같은 `HTTPClient` 를 돌리면 안 됩니다. 그래서 플랫폼 전송 · TLS 컨텍스트와 함께(`OwnedHTTPClient`) 이 객체가 소유하고 밖에 내놓지 않습니다.
  *            제공자 클라이언트와 같은 묶음이라 `https://` 끝점은 신뢰 파일이 있어야 하고, 없으면 `registerHostTLS` 가 오류입니다(개발 인증서로 바꾸지 않는다).
  *            여러 스레드가 동시에 `send` 를 부르면 잠금 하나로 한 번에 하나씩 보냅니다.
- *          - 방법은 GET 과 POST 만 받습니다(`HTTPClient` 가 아는 방법). 다른 방법은 보내지 않고 `_status` 0 과 까닭으로 돌려줍니다.
  *          - 시한은 요청마다 `HTTPClientRequest::_timeout` 기본값이며, 넘으면 `HTTPClient` 가 전송 실패로 끝냅니다.
  *          언리얼의 `FHttpModule` 위에 막는 호출을 감싸는 것과 같은 구조입니다.
  */
@@ -44,11 +43,8 @@ namespace sw
         /** @brief @p url 호스트의 TLS 컨텍스트를 @p trustFile(CA 번들 PEM)로 만들어 등록합니다(`OwnedHTTPClient::registerHostTLS`). 실패하면 오류입니다. */
         [[nodiscard]] expected<void> registerHostTLS( const SecureURL& url, string_view trustFile, string_view trustOption );
 
-        /** @brief 요청 하나를 보내고 응답까지 막습니다. 보내지 못하면 `_status` 0 과 `_error` 입니다. */
-        HTTPResponse send( const HTTPRequest& request ) override;
-
-        /** @brief 엔진 요청을 GameFramework 요청으로 바꿉니다. 방법이 GET 과 POST 가 아니면 false 입니다. 테스트가 직접 부릅니다. */
-        [[nodiscard]] static bool makeClientRequest( const HTTPRequest& request, HTTPClientRequest& outRequest );
+        /** @brief 요청 하나를 보내고 응답까지 막습니다. 보내지 못하면 전송 실패 응답입니다. */
+        HTTPClientResponse send( const HTTPClientRequest& request ) override;
 
     private:
         mutex                   _sendMutex; ///< `send` 를 한 번에 하나로 묶는다

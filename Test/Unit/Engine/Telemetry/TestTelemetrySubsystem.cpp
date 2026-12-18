@@ -4,6 +4,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Network/HTTPMessageParser.h"
 #include "Engine/Network/IHTTPClient.h"
 #include "Engine/Telemetry/ITelemetryUploader.h"
 #include "Engine/Telemetry/TelemetryEvent.h"
@@ -286,12 +287,13 @@ namespace
         string _apiKey{};
         int32  _callCount{ 0 };
 
-        HTTPResponse send( const HTTPRequest& request ) override
+        HTTPClientResponse send( const HTTPClientRequest& request ) override
         {
             ++_callCount;
-            _apiKey = string( request.findHeader( "X-Api-Key" ) );
-            HTTPResponse response;
-            response._status = 200;
+            const HTTPHeader* const pKey = HTTPHeader::find( request._listHeader, "X-Api-Key" );
+            _apiKey                      = pKey != nullptr ? pKey->_value : string{};
+            HTTPClientResponse response;
+            response.setStatusCode( HTTPConstant::kStatusOk );
             return response;
         }
     };

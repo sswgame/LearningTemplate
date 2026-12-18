@@ -6,6 +6,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Network/HTTPMessageParser.h"
 #include "Engine/Network/IHTTPClient.h"
 #include "Engine/Network/SecureURL.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -115,11 +116,11 @@ namespace
     public:
         int32 _sendCount{ 0 };
 
-        HTTPResponse send( const HTTPRequest& ) override
+        HTTPClientResponse send( const HTTPClientRequest& ) override
         {
             ++_sendCount;
-            HTTPResponse response;
-            response._status = 200;
+            HTTPClientResponse response;
+            response.setStatusCode( HTTPConstant::kStatusOk );
             return response;
         }
     };

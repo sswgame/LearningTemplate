@@ -23,29 +23,26 @@ namespace sw
             static constexpr uint8       kLastVisible  = 0x7E;
 
             /** @brief 파서 상태를 응답으로 옮깁니다. @p bStreamEnded 면 닫힘을 먼저 알린다(길이 없는 본문의 끝 · 끝나기 전 닫힘의 거절). */
-            static HTTPResponseParseStatus takeResponse( HTTPMessageParser& parser, bool bStreamEnded, HTTPResponse& outResponse )
+            static HTTPResponseParseStatus takeResponse( HTTPMessageParser& parser, bool bStreamEnded, HTTPClientResponse& outResponse )
             {
                 const StreamParseResult state = bStreamEnded ? parser.finishOnClose() : parser.getState();
-                outResponse._status           = 0;
-                outResponse._error.clear();
-                outResponse._body.clear();
+                outResponse                   = HTTPClientResponse{};
                 if ( state == StreamParseResult::NeedMore )
                     return HTTPResponseParseStatus::Incomplete;
                 if ( state == StreamParseResult::Failed )
                 {
-                    outResponse._error = parser.getFailureText();
+                    outResponse.setTransportFailed( parser.getFailureText() );
                     return HTTPResponseParseStatus::Rejected;
                 }
-                const SecretBuffer& body = parser.getBody();
-                outResponse._body.assign( body.data(), body.data() + body.size() );
-                outResponse._status = parser.getStatusCode();
+                outResponse._bodyBytes = std::move( parser.getBody() );
+                outResponse.setStatusCode( parser.getStatusCode() );
                 return HTTPResponseParseStatus::Complete;
             }
 
-            static HTTPResponse fail( const utf8* pReason )
+            static HTTPClientResponse fail( const utf8* pReason )
             {
-                HTTPResponse response;
-                response._error = pReason;
+                HTTPClientResponse response;
+                response.setTransportFailed( pReason );
                 return response;
             }
 
@@ -91,7 +88,7 @@ namespace sw
         return splitURL( url, hostAndPort, target ) && target == "/" && url.back() != '/' && url.find( '?' ) == string_view::npos;
     }
 
-    HTTPResponseParseStatus PlainHTTPClient::parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPResponse& outResponse )
+    HTTPResponseParseStatus PlainHTTPClient::parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPClientResponse& outResponse )
     {
         HTTPMessageParser parser;
         parser.reset( HTTPMessageKind::Response, maxBodyBytes, maxHeaderBytes );
@@ -99,10 +96,10 @@ namespace sw
         return PlainHTTPClientInternal::takeResponse( parser, bStreamEnded, outResponse );
     }
 
-    HTTPResponse PlainHTTPClient::send( const HTTPRequest& request )
+    HTTPClientResponse PlainHTTPClient::send( const HTTPClientRequest& request )
     {
         using Internal = PlainHTTPClientInternal;
-        if ( request._method != "GET" )
+        if ( request._method != HTTPMethod::Get )
             return Internal::fail( "only GET is supported" );
         string hostAndPort;
         string target;
@@ -118,9 +115,9 @@ namespace sw
 
         StringBuilder<constant::buffer::kMax512> requestBuilder;
         requestBuilder.appendFormat( "GET %# HTTP/1.1\r\nHost: %#\r\nConnection: close\r\nAccept-Encoding: identity\r\n\r\n", target, hostAndPort );
-        const string_view requestBytes = requestBuilder.view();
-        HTTPResponse      response;
-        size_t            sentBytes = 0;
+        const string_view  requestBytes = requestBuilder.view();
+        HTTPClientResponse response;
+        size_t             sentBytes = 0;
         while ( sentBytes < requestBytes.size() )
         {
             const int32 sent = PlatformSocketUtil::sendStream( socketHandle, reinterpret_cast<const uint8*>( requestBytes.data() + sentBytes ), static_cast<int32>( requestBytes.size() - sentBytes ) );

@@ -1,7 +1,7 @@
 /**
  * @file SecureURL.h
  * @brief 나눈 URL(`HTTPAddress`)과 비밀을 싣는 요청의 주소 형식(`SecureURL`)입니다.
- * @details 엔진의 HTTP 창구(`HTTPRequest` · 텔레메트리 · 크래시 보고 · Fileserve)와 GameFramework 의 HTTP 클라이언트(제공자 · 로그인 · 영수증 · 푸시)가 같은 형식을 쓴다.
+ * @details 엔진의 HTTP 창구(`IHTTPClient` · 텔레메트리 · 크래시 보고 · Fileserve)와 GameFramework 의 HTTP 클라이언트(제공자 · 로그인 · 영수증 · 푸시)가 같은 형식을 쓴다.
  *          층마다 주소 규칙을 따로 두면 한쪽만 평문을 받는 틈이 생기므로 아래 층(엔진)에 하나로 둔다.
  */
 #pragma once

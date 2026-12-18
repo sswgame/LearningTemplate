@@ -417,7 +417,6 @@
     "Source/Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h": {"try-out": 4},
     "Source/Game/Framework/Runtime/Online/Directory/ServerRecord.h": {"try-out": 1},
-    "Source/Game/Framework/Runtime/Online/HTTP/BlockingHTTPClient.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h": {"try-out": 2},
     "Source/Game/Framework/Runtime/Online/Ledger/LedgerTypes.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.cpp": {"try-out": 1},

@@ -6,7 +6,7 @@
  *          여러 스레드가 함께 불러도 된다. 리다이렉트 · 압축 · 1xx · keep-alive 는 하지 않는다.
  *          시한은 잇기 · 보내기 · 받기를 덮지만 호스트 이름 해석(`getaddrinfo`, OS 해석기 시한)은 덮지 않는다. `-fileserve` 에는 IP 리터럴(`adb reverse` 면 127.0.0.1)을 준다.
  *          응답은 믿지 않는다. 문법 · 몸 길이 규칙 · 1xx 거절 · chunked 몸 · 머리말 · 본문 · 원시 바이트 상한은 엔진의 HTTP/1.1 파서 하나(`HTTPMessageParser`)가 보고,
- *          여기서는 요청 시한만 본다. 넘치면 그 요청은 실패(`_status` 0 + `_error`)다. 한도는 `EngineConfig::_fileServe`(`FileServeSettings`).
+ *          여기서는 요청 시한만 본다. 넘치면 그 요청은 전송 실패(상태 0 + 까닭)다. 한도는 `EngineConfig::_fileServe`(`FileServeSettings`).
  *          EngineDev 라 배포 구성은 짓지 않는다. 언리얼 쿡 데이터 네트워크 파일(`FNetworkPlatformFile`)의 개발 전용 전송 자리다.
  */
 #pragma once
@@ -23,8 +23,8 @@ namespace sw
     enum class HTTPResponseParseStatus : uint8
     {
         Incomplete, ///< 더 받아야 한다
-        Complete,   ///< 응답 하나가 끝났다(`_status` · `_body` 가 찼다)
-        Rejected,   ///< 문법 · 한도 위반이거나 끝나기 전에 닫혔다(`_error` 가 이유다)
+        Complete,   ///< 응답 하나가 끝났다(상태 코드 · 본문이 찼다)
+        Rejected,   ///< 문법 · 한도 위반이거나 끝나기 전에 닫혔다(전송 실패, `getFailureText` 가 이유다)
     };
 
     /**
@@ -37,8 +37,8 @@ namespace sw
         /** @param settings 응답 한도 · 시한(복사해 둔다). */
         explicit PlainHTTPClient( const FileServeSettings& settings );
 
-        /** @brief GET 만 받는다(그 밖은 `_status` 0). URL 은 `http://<호스트>[:<포트>][/<경로>[?<질의>]]` 이다. */
-        HTTPResponse send( const HTTPRequest& request ) override;
+        /** @brief GET 만 받는다(그 밖은 전송 실패). URL 은 `http://<호스트>[:<포트>][/<경로>[?<질의>]]` 이다. */
+        HTTPClientResponse send( const HTTPClientRequest& request ) override;
 
         /**
          * @brief URL 을 연결 대상(`호스트[:포트]`)과 요청 대상(`/경로?질의`)으로 나눕니다.
@@ -54,7 +54,7 @@ namespace sw
          * @param maxHeaderBytes 상태 줄 + 헤더(빈 줄까지) 상한이고 트레일러 합에도 같은 상한이다(청크 크기 줄은 파서의 고정 상한).
          * @param maxBodyBytes 본문 상한이다. 원시 바이트(머리말 + chunked 틀 포함)는 `maxHeaderBytes + 2 × maxBodyBytes` 까지다.
          */
-        [[nodiscard]] static HTTPResponseParseStatus parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPResponse& outResponse );
+        [[nodiscard]] static HTTPResponseParseStatus parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPClientResponse& outResponse );
 
     private:
         FileServeSettings _settings;

@@ -11,6 +11,7 @@
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Network/HTTPMessageParser.h"
 #include "Engine/Network/IHTTPClient.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
@@ -22,10 +23,6 @@ namespace sw
     {
         struct FileServeContentSourceInternal
         {
-            /** @brief HTTP 성공 · 없음 상태입니다. */
-            static constexpr int32 kStatusOK       = 200;
-            static constexpr int32 kStatusNotFound = 404;
-
             static string_view toText( const vector<uint8>& bytes ) { return string_view{ reinterpret_cast<const char*>( bytes.data() ), bytes.size() }; }
 
             /** @brief 기동 창구의 자리입니다(이미지에 하나, EngineDev 의 정적 등록자가 건다). */
@@ -79,18 +76,18 @@ namespace sw
             SW_LOG_WARNING_ID( "FileServe.RequestLeavesBaseURL", "Fileserve request '%#' was not sent: %#", url, sameOrigin.error() );
             return false;
         }
-        HTTPRequest request;
-        request._method       = "GET";
-        request._url          = std::move( *sameOrigin );
-        HTTPResponse response = _client.send( request );
-        if ( response._status == FileServeContentSourceInternal::kStatusOK )
+        HTTPClientRequest request;
+        request._method                   = HTTPMethod::Get;
+        request._url                      = std::move( *sameOrigin );
+        const HTTPClientResponse response = _client.send( request );
+        if ( response.getStatusCode() == HTTPConstant::kStatusOk )
         {
-            outBody = std::move( response._body );
+            outBody.assign( response._bodyBytes.data(), response._bodyBytes.data() + response._bodyBytes.size() );
             return true;
         }
-        outbMissing = response._status == FileServeContentSourceInternal::kStatusNotFound;
+        outbMissing = response.getKind() == HTTPResponseKind::NotFound;
         if ( outbMissing == false )
-            SW_LOG_WARNING_ID( "FileServe.RequestFailed", "Fileserve request '%#' failed (status %#: %#)", url, response._status, response._error );
+            SW_LOG_WARNING_ID( "FileServe.RequestFailed", "Fileserve request '%#' failed (status %#: %#)", url, response.getStatusCode(), response.getFailureText() );
         return false;
     }
 

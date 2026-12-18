@@ -4,6 +4,8 @@
 
 #include "Dev/Engine/Network/PlainHTTPClient.h"
 
+#include "Engine/Network/HTTPMessageParser.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestPlainHTTPClient )
@@ -15,36 +17,36 @@ namespace
     constexpr uint32 kHeaderLimit = 256;
     constexpr uint32 kBodyLimit   = 64;
 
-    HTTPResponseParseStatus parse( string_view bytes, bool bStreamEnded, HTTPResponse& outResponse )
+    HTTPResponseParseStatus parse( string_view bytes, bool bStreamEnded, HTTPClientResponse& outResponse )
     {
         return PlainHTTPClient::parseResponse( bytes, bStreamEnded, kHeaderLimit, kBodyLimit, outResponse );
     }
 
     HTTPResponseParseStatus parse( string_view bytes, bool bStreamEnded = false )
     {
-        HTTPResponse response;
+        HTTPClientResponse response;
         return parse( bytes, bStreamEnded, response );
     }
 
-    string bodyText( const HTTPResponse& response )
+    string bodyText( const HTTPClientResponse& response )
     {
-        return string( reinterpret_cast<const char*>( response._body.data() ), response._body.size() );
+        return string( response.getBodyText() );
     }
 } // namespace
 
 SW_TEST_CASE( PlainHTTPClientTest, ContentLengthBodyCompletesOnlyWhenWhole )
 {
     const string whole = "HTTP/1.1 200 OK\r\nContent-Length: 5\r\nContent-Type: text/plain\r\n\r\nhello";
-    HTTPResponse response;
+    HTTPClientResponse response;
     SW_REQUIRE_TRUE( parse( whole, false, response ) == HTTPResponseParseStatus::Complete );
-    SW_REQUIRE_EQUAL( 200, response._status );
+    SW_REQUIRE_EQUAL( 200, response.getStatusCode() );
     SW_REQUIRE_TRUE( bodyText( response ) == "hello" );
 
     const string_view cut = string_view{ whole }.substr( 0, whole.size() - 2 );
     SW_REQUIRE_TRUE( parse( cut, false, response ) == HTTPResponseParseStatus::Incomplete );
     SW_REQUIRE_TRUE( parse( cut, true, response ) == HTTPResponseParseStatus::Rejected ); // 끝나기 전 닫힘
-    SW_REQUIRE_EQUAL( 0, response._status );
-    SW_REQUIRE_TRUE( response._error.empty() == false );
+    SW_REQUIRE_EQUAL( 0, response.getStatusCode() );
+    SW_REQUIRE_TRUE( response.getFailureText().empty() == false );
 
     SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\nContent-Le", false ) == HTTPResponseParseStatus::Incomplete ); // 머리말 중간
     SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\nContent-Le", true ) == HTTPResponseParseStatus::Rejected );
@@ -52,11 +54,11 @@ SW_TEST_CASE( PlainHTTPClientTest, ContentLengthBodyCompletesOnlyWhenWhole )
 
 SW_TEST_CASE( PlainHTTPClientTest, StatusLineAndNoBodyResponses )
 {
-    HTTPResponse response;
+    HTTPClientResponse response;
     SW_REQUIRE_TRUE( parse( "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n", false, response ) == HTTPResponseParseStatus::Complete );
-    SW_REQUIRE_EQUAL( 404, response._status );
+    SW_REQUIRE_EQUAL( 404, response.getStatusCode() );
     SW_REQUIRE_TRUE( parse( "HTTP/1.1 204 No Content\r\n\r\n", false, response ) == HTTPResponseParseStatus::Complete );
-    SW_REQUIRE_EQUAL( 204, response._status );
+    SW_REQUIRE_EQUAL( 204, response.getStatusCode() );
     // 길이 없는 본문은 닫힘이 끝이다.
     SW_REQUIRE_TRUE( parse( "HTTP/1.0 200\r\n\r\nabc", false ) == HTTPResponseParseStatus::Incomplete );
     SW_REQUIRE_TRUE( parse( "HTTP/1.0 200\r\n\r\nabc", true, response ) == HTTPResponseParseStatus::Complete );
@@ -71,7 +73,7 @@ SW_TEST_CASE( PlainHTTPClientTest, StatusLineAndNoBodyResponses )
     }
 }
 
-// 머리 줄 문법 · 길이 규칙의 경우 목록은 HTTP1MessageHeadTest 에 있다. 여기서는 그 거절이 응답 실패(`_error`)로 나오는지만 본다.
+// 머리 줄 문법 · 길이 규칙의 경우 목록은 HTTP1MessageHeadTest 에 있다. 여기서는 그 거절이 응답 실패(`getFailureText`)로 나오는지만 본다.
 SW_TEST_CASE( PlainHTTPClientTest, MalformedOrAmbiguousHeadersAreRejected )
 {
     for ( const string_view bad : {
@@ -79,12 +81,12 @@ SW_TEST_CASE( PlainHTTPClientTest, MalformedOrAmbiguousHeadersAreRejected )
               string_view{ "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Length: 1\r\n\r\n0\r\n\r\n" }, // 둘 다(밀반입)
           } )
     {
-        HTTPResponse rejected;
+        HTTPClientResponse rejected;
         SW_REQUIRE_TRUE( parse( bad, true, rejected ) == HTTPResponseParseStatus::Rejected );
-        SW_REQUIRE_TRUE( rejected._error.empty() == false );
+        SW_REQUIRE_TRUE( rejected.getFailureText().empty() == false );
     }
     // 같은 길이가 두 번이면 받는다(RFC 9110 8.6). 이름은 대소문자를 가리지 않는다.
-    HTTPResponse response;
+    HTTPClientResponse response;
     SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\ncontent-length: 1\r\nCONTENT-LENGTH: 1\r\n\r\nx", false, response ) == HTTPResponseParseStatus::Complete );
     SW_REQUIRE_TRUE( bodyText( response ) == "x" );
 }
@@ -92,7 +94,7 @@ SW_TEST_CASE( PlainHTTPClientTest, MalformedOrAmbiguousHeadersAreRejected )
 SW_TEST_CASE( PlainHTTPClientTest, ChunkedBodyIsJoinedAndChecked )
 {
     const string whole = "HTTP/1.1 200 OK\r\nTransfer-Encoding: Chunked\r\n\r\n5;name=value\r\nhello\r\n6\r\n world\r\n0\r\nX-Trailer: 1\r\n\r\n";
-    HTTPResponse response;
+    HTTPClientResponse response;
     SW_REQUIRE_TRUE( parse( whole, false, response ) == HTTPResponseParseStatus::Complete );
     SW_REQUIRE_TRUE( bodyText( response ) == "hello world" );
     SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nA\r\n0123456789\r\n0\r\n\r\n", false, response ) == HTTPResponseParseStatus::Complete );
@@ -186,21 +188,21 @@ SW_TEST_CASE( PlainHTTPClientTest, SendRefusesWithoutNetworkForNonGETOrBadURL )
     settings._maxResponseHeaderBytes = kHeaderLimit;
     settings._maxResponseBodyBytes   = kBodyLimit;
     settings._requestTimeout         = Duration::fromMilliseconds( 1 );
-    PlainHTTPClient client{ settings };
-    HTTPRequest     request;
-    request._method         = "POST";
-    request._url            = SecureURL::parseFromConfig( "http://127.0.0.1:1/" ).value(); // 루프백 평문은 개발 빌드만 받는다
-    const HTTPResponse post = client.send( request );
-    SW_REQUIRE_EQUAL( 0, post._status );
-    SW_REQUIRE_TRUE( post._error.empty() == false );
-    request._method          = "GET";
-    request._url             = SecureURL::parse( "https://127.0.0.1:1/" ).value();
-    const HTTPResponse https = client.send( request );
-    SW_REQUIRE_EQUAL( 0, https._status );
-    SW_REQUIRE_TRUE( https._error.empty() == false );
-    request._url             = SecureURL{};
-    const HTTPResponse empty = client.send( request ); // 빈 주소는 보내지 않는다
-    SW_REQUIRE_EQUAL( 0, empty._status );
+    PlainHTTPClient   client{ settings };
+    HTTPClientRequest request;
+    request._method               = HTTPMethod::Post;
+    request._url                  = SecureURL::parseFromConfig( "http://127.0.0.1:1/" ).value(); // 루프백 평문은 개발 빌드만 받는다
+    const HTTPClientResponse post = client.send( request );
+    SW_REQUIRE_EQUAL( 0, post.getStatusCode() );
+    SW_REQUIRE_TRUE( post.getFailureText().empty() == false );
+    request._method                = HTTPMethod::Get;
+    request._url                   = SecureURL::parse( "https://127.0.0.1:1/" ).value();
+    const HTTPClientResponse https = client.send( request );
+    SW_REQUIRE_EQUAL( 0, https.getStatusCode() );
+    SW_REQUIRE_TRUE( https.getFailureText().empty() == false );
+    request._url                   = SecureURL{};
+    const HTTPClientResponse empty = client.send( request ); // 빈 주소는 보내지 않는다
+    SW_REQUIRE_EQUAL( 0, empty.getStatusCode() );
 }
 
 /** @brief [PlainHTTPClientTest] 엔진 요청 주소도 같은 규칙이다 — 개발 빌드도 루프백 밖의 평문은 담을 수 없고, https 는 어디든 받는다 */

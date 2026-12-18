@@ -365,7 +365,6 @@
     "Source/Engine/Navigation/Scene/NavDebugView.cpp": {"float": 24, "integer": 1},
     "Source/Engine/Navigation/Scene/NavTileRebaker.cpp": {"float": 1},
     "Source/Engine/Navigation/Scene/SceneNavigationSubsystem.cpp": {"float": 1},
-    "Source/Engine/Network/IHTTPClient.h": {"integer": 2},
     "Source/Engine/Network/NetSessionSubsystem.cpp": {"float": 1},
     "Source/Engine/Network/NetSessionSubsystem.h": {"hex": 4},
     "Source/Engine/Object/Component/CameraComponent.cpp": {"float": 6},
