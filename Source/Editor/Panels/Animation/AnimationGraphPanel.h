@@ -124,17 +124,16 @@ namespace sw::editor
         void linkSelectedNodes();
 
     private:
-        AnimationGraphPreviewViewModel _preview;              ///< 미리보기 그래프 사본 · 플레이어 · 재생 상태
-        AnimationGraphLayerEditor      _layerEditor;          ///< 레이어 탭의 레이어 · 본 마스크 편집
-        AnimationGraphParameterEditor  _parameterEditor;      ///< 파라미터 탭의 선언 목록 편집
-        string                         _nameEditBuffer;       ///< 상태 이름 입력란의 텍스트
-        EditorTextFieldDraft           _nameDraft;            ///< 포즈 노드 이름 칸의 초안(`drawNameField`)
-        vector<hashed_string>          _listPoseTypeName;     ///< 노드 더하기 메뉴의 포즈 노드 종류(`collectAddKinds` 가 채운다)
-        AnimationGraphPoseNodeDef      _poseDraft;            ///< 아직 들이지 않은 포즈 노드 정의(`_poseDraftNodeID` 가 0 이면 없다)
-        uint32                         _poseDraftNodeID;      ///< 초안의 노드 id(0 = 초안 없음)
-        vector<uint32>                 _listSelectionOrder;   ///< 캔버스에서 선택한 노드를 선택한 순서대로 담는다
-        vector<EditorGraphNodeIssue>   _listUnreachableIssue; ///< 진입에서 닿지 못하는 상태(`_unreachableGraphKey` 의 그래프로 셈했다)
-        uint64                         _unreachableGraphKey;  ///< 위 판정을 셈한 노드 · 전환 · 진입의 해시
+        AnimationGraphPreviewViewModel _preview;             ///< 미리보기 그래프 사본 · 플레이어 · 재생 상태
+        AnimationGraphLayerEditor      _layerEditor;         ///< 레이어 탭의 레이어 · 본 마스크 편집
+        AnimationGraphParameterEditor  _parameterEditor;     ///< 파라미터 탭의 선언 목록 편집
+        string                         _nameEditBuffer;      ///< 상태 이름 입력란의 텍스트
+        EditorTextFieldDraft           _nameDraft;           ///< 포즈 노드 이름 칸의 초안(`drawNameField`)
+        vector<hashed_string>          _listPoseTypeName;    ///< 노드 더하기 메뉴의 포즈 노드 종류(`collectAddKinds` 가 채운다)
+        AnimationGraphPoseNodeDef      _poseDraft;           ///< 아직 들이지 않은 포즈 노드 정의(`_poseDraftNodeID` 가 0 이면 없다)
+        uint32                         _poseDraftNodeID;     ///< 초안의 노드 id(0 = 초안 없음)
+        vector<uint32>                 _listSelectionOrder;  ///< 캔버스에서 선택한 노드를 선택한 순서대로 담는다
+        uint64                         _unreachableGraphKey; ///< 캔버스에 넘긴 도달 판정을 셈한 노드 · 전환 · 진입의 해시
         uint32                         _selectedNodeID;
         uint32                         _selectedLinkID;
         uint32                         _canvasLinkID; ///< 지난 프레임에 캔버스에서 선택한 링크다. 바뀐 때만 따라간다
