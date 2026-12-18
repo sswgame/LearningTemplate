@@ -118,7 +118,7 @@ namespace sw
             }
 
             // 동작 원소마다 읽기 하나다. 주인(`target`)의 필수 여부는 동작 종류마다 달라 읽기마다 확인한다. false 는 필수 칸이 빠졌다는 뜻이다.
-            using ReadActionFunction = bool ( * )( const XMLNode&, AppearanceRuleAction&, ValidationContext&, string_view, const hashed_string& );
+            using ReadActionFunction = bool ( * )( const XMLNode&, AppearanceRuleAction&, ValidationContext&, const XMLSourceText&, const hashed_string& );
 
             [[nodiscard]] static bool readHide( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& ruleID )
             {
