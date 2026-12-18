@@ -581,7 +581,7 @@ namespace sw
                 return staged;
             const ServiceStoreResult commitResult = attempt.commit( transaction );
             if ( commitResult == ServiceStoreResult::Conflict )
-                return nullopt; // 같은 계정이 그사이 다른 곳에서 로그인했거나 실패 횟수가 바뀌었으므로 다시 읽는다(솔트 · 매개변수가 같으면 계산한 해시를 다시 쓴다)
+                return nullopt; // 같은 계정이 그사이 다른 곳에서 로그인했거나 계정 레코드가 바뀌었으므로 다시 읽는다(솔트 · 매개변수가 같으면 계산한 해시를 다시 쓴다)
             if ( commitResult != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable ); // 적용됐는지 알 수 없다. 클라이언트가 다시 로그인하면 그 세션을 밀어낸다
 

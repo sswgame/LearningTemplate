@@ -607,7 +607,6 @@ namespace sw
 
     void SocialLogic::listLinks( AccountID accountID, uint64 requestTag )
     {
-        (void)_mapAccountToLocal[accountID];
         startLoad( accountID, requestTag ); // 목록은 항상 저장소에서 읽고, 메모리는 그 결과로 교체한다
     }
 

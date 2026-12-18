@@ -136,7 +136,7 @@ namespace sw
         [[nodiscard]] bool setAfterDeleteAccount( vector<AfterDeleteAccountEntry> listEntry, ServiceScheduler* pScheduler, Duration rollout );
         /** @brief 외부 확인 결과와 끝난 비밀번호 해시를 회수합니다. 제공자의 `tick` 과 `pollVerifications` 를 부르며, 서비스 스레드의 틱마다 호출합니다. */
         void update( UnixMilliseconds now );
-        /** @brief 도는 비밀번호 해시가 끝나거나 @p timeoutMs 가 지날 때까지 잡니다(작업 풀 일을 돕지 않는다). 완료는 다음 `update` 가 잇는다. 테스트가 쓴다. */
+        /** @brief 도는 비밀번호 해시가 끝나거나 @p timeout 이 지날 때까지 잡니다(작업 풀 일을 돕지 않는다). 완료는 다음 `update` 가 잇는다. 테스트가 쓴다. */
         bool waitForPasswordHashes( Duration timeout ) { return _hashQueue.waitForRunning( timeout ); }
         /**
          * @brief 서버 사이에 나누는 휘발 저장소를 받습니다(빌려 쓴다, 서비스보다 오래 산다). 키트 조립이 `start` 에서 부릅니다.

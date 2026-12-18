@@ -16,7 +16,7 @@
  *          - `account_after_delete_replay`: 키트 이름에서 그 훅의 다시 돌기 진행(`ServiceBackfillRecord`, 판 · 커서 · 끝 표지)으로 가는 테이블이다. 판이 오른 훅만 쓴다(`replayAfterDeleteAccount`).
  *          - `login_revoke_queue`: `<제공자>/<계정 16진>` 에서 암호화된 연동 비밀로 가는 테이블이다. 탈퇴 정리와 연동 해제가 비밀을 여기로 옮기고, 서비스가 제공자에 철회한 뒤 지운다.
  *
- *          레코드의 첫 바이트는 형식 버전(1)이며 다른 버전은 읽지 않는다. 비밀번호, 장치 비밀, 외부 주체는 다이제스트만 저장한다.
+ *          레코드는 `ServiceRecordTable` 의 반사 레코드다. 비밀번호, 장치 비밀, 외부 주체는 다이제스트만 저장한다.
  *          같은 계정의 동시 로그인은 `login_account_session` 의 조건부 쓰기로 한쪽만 이기고, 진 쪽은 다시 읽어 이긴 세션을 밀어낸다. 마지막 로그인이 이기는 것이다.
  *          연동은 이름과 외부 주체 레코드를 "없어야 함" 조건으로 넣는다. 이미 다른 계정의 것이면 `AlreadyLinked` 이며, 계정을 자동으로 합치지 않는 것은 사용자가 정한 정책이다.
  *
@@ -153,7 +153,7 @@ namespace sw
         LoginServiceResult readLoginChallenge( string_view loginName, PasswordHashChallenge& outChallenge );
         /**
          * @brief 비밀번호 로그인의 커밋 단계입니다. 다시 읽은 계정의 솔트 · 매개변수가 문제와 같으면 @p hashResult 의 해시로 확인하고 세션을 엽니다(Conflict 면 다시 읽는다).
-         * @param outbHashStale 그사이 비밀번호 · 매개변수가 바뀌어 계산한 해시를 쓸 수 없으면 true — 부른 쪽이 읽기 단계부터 다시 한다(`kStoreRetryLimit` 안에서).
+         * @param outbHashStale 그사이 비밀번호 · 매개변수가 바뀌어 계산한 해시를 쓸 수 없으면 true — 부른 쪽이 읽기 단계부터 다시 한다(`kMaxHashRestartCount` 안에서).
          */
         LoginServiceResult passwordLogin( const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult, UnixMilliseconds now, LoginGrant& outGrant, bool& outbHashStale );
         /** @brief 장치 비밀로 들어옵니다. 그 장치의 게스트 계정이 없으면 만들고 `_bCreated` 를 켭니다. 비밀은 저장하지 않고 다이제스트만 저장합니다. */

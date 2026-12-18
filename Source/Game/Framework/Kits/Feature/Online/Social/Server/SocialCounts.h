@@ -72,7 +72,7 @@ namespace sw
 
         bool isZero() const { return _friendCount == 0 && _incomingCount == 0 && _outgoingCount == 0 && _blockedCount == 0; }
 
-        // 관계 바꾸기 규칙을 담은 순수 함수 모음입니다. */
+        /** @brief 관계 바꾸기 규칙입니다(순수 함수). */
         static SocialLinkDecision decide( const SocialLinkPolicy& policy, SocialLinkOperation operation, SocialLinkState selfState, SocialLinkState otherState,
                                           const SocialCounts& selfCounts, const SocialCounts& otherCounts );
     };

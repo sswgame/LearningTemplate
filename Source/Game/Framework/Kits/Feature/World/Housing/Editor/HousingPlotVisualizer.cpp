@@ -2,7 +2,7 @@
  * @file HousingPlotVisualizer.cpp
  * @brief 뷰포트 시각화 housing.plot(툴바 "Plots")을 구현합니다. 씬의 하우징 부지마다 경계 · 칸 · id 와 크기를 씬 뷰 도형 값으로 모읍니다(그리기는 `EditorViewportVisualizer::drawAll`).
  * @details 플레이 전에도 그린다(부지를 놓을 자리를 고를 때 보인다 — 언리얼 Landscape 구역 선 · 유니티 Gizmos.DrawWireCube 자리). 칸 선은 옅은 토큰, 경계는 진한 토큰이고
- *          같은 씬의 다른 부지와 겹침은 맵 검사(`HousingPlotComponent::validatePlot`)가 알린다 — 여기서는 판정하지 않고 그리기만 한다.
+ *          같은 씬의 다른 부지와 겹침은 맵 검사(`Source/Dev/Features/Housing/HousingPlotComponentDevCommands.cpp` 의 `validatePlot`)가 알린다 — 여기서는 판정하지 않고 그리기만 한다.
  */
 #include "pch.h"
 

@@ -65,14 +65,14 @@ namespace sw
         ServerDirectoryReader( const ServerDirectoryReader& )            = delete;
         ServerDirectoryReader& operator=( const ServerDirectoryReader& ) = delete;
 
-        /** @brief @p pRouter 는 빌려 쓴다. 첫 읽기는 다음 `tick` 에. @p seatReservationTTL 은 좌석 예약 창이다(서버 설정 `_seatReservation`, 필수 — 0 보다 길다). */
+        /** @brief @p pRouter 는 빌려 쓴다. 첫 읽기는 다음 `update` 에. @p seatReservationTTL 은 좌석 예약 창이다(서버 설정 `_seatReservation`, 필수 — 0 보다 길다). */
         void initialize( CacheStoreRouter* pRouter, string_view kind, Duration refreshPeriod, Duration seatReservationTTL );
         /** @brief 기다리던 캐시 요청을 취소하고 스냅숏을 비웁니다. 두 번 불러도 됩니다. */
         void shutdown();
 
         /** @brief 주기가 됐거나(또는 `requestRefresh`) 읽는 중이 아니면 새로 읽기 시작합니다. */
         void update( UnixMilliseconds now );
-        /** @brief 다음 `tick` 에 주기와 상관없이 읽습니다(읽는 중이면 끝난 뒤의 `tick` 에). */
+        /** @brief 다음 `update` 에 주기와 상관없이 읽습니다(읽는 중이면 끝난 뒤의 `update` 에). */
         void requestRefresh();
 
         /** @brief 서버를 고릅니다. 고르면 그 서버에 @p query 의 `_seatCount` 를 더합니다(다음 스냅숏까지). */

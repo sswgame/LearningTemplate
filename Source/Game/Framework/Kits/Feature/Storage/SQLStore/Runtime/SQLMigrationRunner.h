@@ -2,7 +2,7 @@
  * @file SQLMigrationRunner.h
  * @brief 마이그레이션 실행기입니다. 번호가 붙은 SQL 을 차례로 적용하고 `sw_schema_migration` 에 기록합니다.
  * @details 스키마는 SQL 에만 있으므로 이 키트에 둔다. 메모리 구현과 캐시에는 스키마가 없다.
- *          파일 이름은 `NNNN_이름.sql`(공통) 또는 `NNNN_이름.<드라이버>.sql`(방언 분기)이다. 방언 분기 파일은 같은 번호의 공통 파일 대신 쓴다. 번호는 1부터 빈틈없이 매긴다.
+ *          파일 이름은 `NNNN_이름.sql`(공통) 또는 `NNNN_이름.<드라이버>.sql`(방언 분기)이다. 방언 분기 파일은 같은 번호의 공통 파일 대신 쓴다. 번호는 0부터 빈틈없이 매긴다.
  *          목록의 원본은 폴더 옆 `migrations.xml` 이다(`<SQLMigrationList><Migration _name="0000_records" _compatibility="Backward" /></SQLMigrationList>`, 적용 순서대로 `NNNN_이름`).
  *          Shipping 은 SQL 을 팩에서 읽는데 팩에는 폴더 목록이 없어서, 실행기는 폴더를 훑지 않고 목록의 이름으로 `AssetIO` 에서 읽는다(낱개 · 팩 · 절대 경로가 한 길).
  *          원본 폴더가 디스크에 있으면(개발 · 테스트 · CI) 목록에 없는 `.sql` 이 있는지 대조해 오류로 멈춘다 — 목록에 빠뜨린 마이그레이션이 조용히 건너뛰어지지 않는다.
@@ -59,7 +59,7 @@ namespace sw
 
         /**
          * @brief 에셋 폴더 @p folder(`common/sql/servicestore`. OS 경로는 `AssetPaths::mountDiskDomain` 으로 붙여 id 로 준다)의 목록(`migrations.xml`)대로 `.sql` 을 읽어 @p driverName 에 맞게 고릅니다.
-         * @return 목록을 못 읽거나, 번호가 1 부터 빈틈없이 이어지지 않거나, 그 드라이버의 파일이 없거나, 디스크 폴더에 목록에 없는 `.sql` 이 있으면 false 를 반환합니다.
+         * @return 목록을 못 읽거나, 번호가 0 부터 빈틈없이 이어지지 않거나, 그 드라이버의 파일이 없거나, 디스크 폴더에 목록에 없는 `.sql` 이 있으면 false 를 반환합니다.
          */
         [[nodiscard]] static expected<void> loadMigrations( string_view folder, string_view driverName, vector<SQLMigration>& outListMigration );
         /**
