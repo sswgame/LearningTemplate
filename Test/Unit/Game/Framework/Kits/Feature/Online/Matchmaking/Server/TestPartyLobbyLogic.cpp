@@ -2,8 +2,6 @@
 // 다른 로비로 옮기면 앞 로비에서 빠지는 것, 계정이 떠날 때. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Time/IClock.h"
-
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
@@ -12,6 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingTestPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 #include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 
@@ -45,36 +44,29 @@ namespace
 
     struct PartyFixture
     {
-        ManualClock           _clock;
-        MemoryCacheDatabase   _cacheData;
-        MemoryCacheStore      _cache;
-        CacheStoreRouter      _router;
+        test::MemoryCacheRig  _cache;
         MemoryServiceDatabase _storeData;
         MemoryServiceStore    _store; ///< 차단 읽기(`linkBlockList`)를 거는 테스트만 쓴다
         PartyLobbyLogic       _service;
 
         explicit PartyFixture( int32 maxPartySize = 3 )
-            : _clock{ MonotonicMilliseconds{ 1000 } }
-            , _cacheData{ _clock }
-            , _cache{ &_cacheData }
-            , _router{}
+            : _cache{}
             , _storeData{}
             , _store{ &_storeData }
             , _service{}
         {
-            _router.initialize( _cache );
-            SW_EXPECT_TRUE( _service.initialize( &_router, 1, test::MatchmakingTestPolicy::makePartyLobby(), maxPartySize ) );
+            SW_EXPECT_TRUE( _service.initialize( &_cache._router, 1, test::MatchmakingTestPolicy::makePartyLobby(), maxPartySize ) );
         }
 
         ~PartyFixture()
         {
             _service.shutdown();
-            _router.shutdown();
+            _cache._router.shutdown();
         }
 
         void poll()
         {
-            while ( _router.poll() + _store.pollCompletions() > 0 )
+            while ( _cache._router.poll() + _store.pollCompletions() > 0 )
             {
             }
         }
@@ -183,7 +175,7 @@ namespace
         PartyLobbyLogic  _service;
 
         explicit SecondPartyServer( PartyFixture& rig )
-            : _cache{ &rig._cacheData }
+            : _cache{ &rig._cache._database }
             , _router{}
             , _service{}
         {
@@ -226,8 +218,8 @@ SW_TEST_CASE( PartyLobbyLogicTest, RefusesBadMaxPartySize )
     SW_EXPECT_LOG( "PartyLobbyLogic.PartyLobbyLogicRefusedStartMax" );
     PartyFixture    rig;
     PartyLobbyLogic service;
-    SW_EXPECT_FALSE( service.initialize( &rig._router, 2, test::MatchmakingTestPolicy::makePartyLobby(), PartyLobbyLimit::kMinPartySize - 1 ) );
-    SW_EXPECT_FALSE( service.initialize( &rig._router, 2, test::MatchmakingTestPolicy::makePartyLobby(), PartyLobbyLimit::kMaxPartySize + 1 ) );
+    SW_EXPECT_FALSE( service.initialize( &rig._cache._router, 2, test::MatchmakingTestPolicy::makePartyLobby(), PartyLobbyLimit::kMinPartySize - 1 ) );
+    SW_EXPECT_FALSE( service.initialize( &rig._cache._router, 2, test::MatchmakingTestPolicy::makePartyLobby(), PartyLobbyLimit::kMaxPartySize + 1 ) );
 
     PartyFoundSink sink; // 시작하지 못한 서비스는 찾기에 Unavailable 로 답한다
     service.findPartyOfAccount( kAlice, 9, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &PartyFoundSink::onFound, &sink ) );
@@ -272,7 +264,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, InviteLimitIsSharedAcrossServers )
     SW_EXPECT_TRUE( second.invite( kCarol, kDave ).hasError( OnlineError::kRateLimited ) );
 
     static_assert( PartyLobbyLogic::kInviteSentLimit._window >= PartyLobbyLogic::kInviteReceivedLimit._window, "긴 창만큼 밀면 두 창이 다 지난다" );
-    rig._clock.advance( PartyLobbyLogic::kInviteSentLimit._window );
+    rig._cache._clock.advance( PartyLobbyLogic::kInviteSentLimit._window );
     SW_EXPECT_FALSE( second.invite( kAlice, 201 ).hasError( OnlineError::kRateLimited ) );
     SW_EXPECT_FALSE( second.invite( kCarol, kDave ).hasError( OnlineError::kRateLimited ) );
 }
@@ -281,7 +273,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, InviteLimitIsSharedAcrossServers )
 SW_TEST_CASE( PartyLobbyLogicTest, InvitesAreRefusedWhileCacheIsDown )
 {
     PartyFixture rig;
-    rig._cache.shutdown();
+    rig._cache._store.shutdown();
     for ( int32 index = 0; index <= PartyLobbyLogic::kInviteSentLimit._limit; ++index )
     {
         SW_EXPECT_TRUE( rig.invite( kAlice, 100 + static_cast<AccountID>( index ) ).hasError( OnlineError::kUnavailable ) );
@@ -429,10 +421,10 @@ SW_TEST_CASE( PartyLobbyLogicTest, QueueingExtendsTheAccountIndex )
 {
     PartyFixture rig;
     const uint64 partyID = rig.makeParty( kAlice );
-    rig._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._partyTTL - sw::Duration::fromMilliseconds( 1000 ) );
+    rig._cache._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._partyTTL - sw::Duration::fromMilliseconds( 1000 ) );
     rig._service.reservePartyTicket( partyID, 0x100000001ull, vector<AccountID>{ kAlice }, PartyLobbyLogic::PartyFoundDelegate{} );
     rig.poll();
-    rig._clock.advance( sw::Duration::fromMilliseconds( 2000 ) );
+    rig._cache._clock.advance( sw::Duration::fromMilliseconds( 2000 ) );
     SW_EXPECT_TRUE( rig.find( kAlice )._result == MatchmakingResult::Ok );
     rig._service.leaveParty( kAlice, 2 );
     SW_EXPECT_TRUE( rig.take( 2 )._result == MatchmakingResult::Ok );
@@ -506,7 +498,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, PartyExpires )
 {
     PartyFixture rig;
     (void)rig.makeParty( kAlice );
-    rig._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._partyTTL + sw::Duration::fromMilliseconds( 1 ) );
+    rig._cache._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._partyTTL + sw::Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_TRUE( rig.find( kAlice )._result == MatchmakingResult::NotInParty );
     (void)rig.makeParty( kAlice );
 }
@@ -668,7 +660,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, LeavingExpiredLobbyForgetsIt )
 {
     PartyFixture rig;
     const uint64 expired = rig.makeLobby( kAlice );
-    rig._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._lobbyTTL + sw::Duration::fromMilliseconds( 1 ) );
+    rig._cache._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._lobbyTTL + sw::Duration::fromMilliseconds( 1 ) );
     rig._service.leaveLobby( kAlice, expired, 10 );
     SW_EXPECT_TRUE( rig.take( 10 )._result == MatchmakingResult::NotInLobby );
 

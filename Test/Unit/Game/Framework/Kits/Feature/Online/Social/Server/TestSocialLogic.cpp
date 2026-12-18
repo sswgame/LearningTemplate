@@ -3,7 +3,6 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Time/IClock.h"
 
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialCounts.h"
@@ -18,6 +17,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Social/Server/SocialTestPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
@@ -185,18 +185,16 @@ namespace
     /** @brief 시계 · 데이터와 서버 하나의 묶음입니다. */
     struct SocialWorld
     {
-        ManualClock           _clock;
         MemoryServiceDatabase _database;
-        MemoryCacheDatabase   _cacheData;
+        test::MemoryCacheData _cache;
         LocalServerBusHub     _hub;
         SocialFixture         _rig;
 
         explicit SocialWorld( bool bBus = false )
-            : _clock{ MonotonicMilliseconds{ 1000 } }
-            , _database{}
-            , _cacheData{ _clock }
+            : _database{}
+            , _cache{}
             , _hub{}
-            , _rig{ _database, _cacheData, bBus ? &_hub : nullptr, kServerA }
+            , _rig{ _database, _cache._database, bBus ? &_hub : nullptr, kServerA }
         {
         }
 
@@ -319,7 +317,7 @@ SW_TEST_CASE( SocialLogicTest, BlockIsUnknownUntilTheLoginLoadEnds )
 SW_TEST_CASE( SocialLogicTest, BusChangeReloadsEvenDuringALoad )
 {
     SocialWorld    world( true );
-    SocialFixture  rigB( world._database, world._cacheData, &world._hub, kServerB );
+    SocialFixture  rigB( world._database, world._cache._database, &world._hub, kServerB );
     SocialFixture& rigA = world._rig;
     (void)rigA.links( kAlice );
     SW_EXPECT_TRUE( rigA._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::NotBlocked );
@@ -456,7 +454,7 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionWithCorruptRecords )
 SW_TEST_CASE( SocialLogicTest, PresenceReachesFriends )
 {
     SocialWorld    world( true );
-    SocialFixture  rigB( world._database, world._cacheData, &world._hub, kServerB );
+    SocialFixture  rigB( world._database, world._cache._database, &world._hub, kServerB );
     SocialFixture& rigA = world._rig;
     rigA.befriend( kAlice, kBob );
     (void)rigA.links( kAlice );
@@ -567,21 +565,21 @@ SW_TEST_CASE( SocialLogicTest, LeavingGoesOffline )
 SW_TEST_CASE( SocialLogicTest, PresenceExpiresWithoutRefresh )
 {
     SocialWorld    world;
-    SocialFixture  other( world._database, world._cacheData, nullptr, kServerB );
+    SocialFixture  other( world._database, world._cache._database, nullptr, kServerB );
     SocialFixture& rig = world._rig;
     rig.befriend( kAlice, kBob );
     (void)other.links( kBob );
     constexpr sw::Duration kTTL = sw::Duration::fromMilliseconds( 90000 ); // `SocialLogic.cpp` 의 접속 상태 시한
     SW_EXPECT_TRUE( rig.setPresence( kAlice, SocialPresenceStatus::Online ) == SocialResult::Ok );
 
-    world._clock.advance( kTTL - sw::Duration::fromMilliseconds( 1000 ) );
+    world._cache._clock.advance( kTTL - sw::Duration::fromMilliseconds( 1000 ) );
     rig._service.update( kNow + kTTL - sw::Duration::fromMilliseconds( 1000 ) ); // 연장한다
     rig.poll();
-    world._clock.advance( sw::Duration::fromMilliseconds( 2000 ) );
+    world._cache._clock.advance( sw::Duration::fromMilliseconds( 2000 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), other.queryPresence( kBob ).size() );
     SW_EXPECT_TRUE( other.queryPresence( kBob )[0]._status == SocialPresenceStatus::Online );
 
-    world._clock.advance( kTTL + sw::Duration::fromMilliseconds( 1 ) ); // 더 연장하지 않는다
+    world._cache._clock.advance( kTTL + sw::Duration::fromMilliseconds( 1 ) ); // 더 연장하지 않는다
     SW_EXPECT_TRUE( other.queryPresence( kBob )[0]._status == SocialPresenceStatus::Offline );
 }
 
@@ -635,7 +633,7 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionReloadsOnlineCounterparts )
 {
     constexpr AccountID kBlocker = 15;
     SocialWorld         world( true );
-    SocialFixture       rigB( world._database, world._cacheData, &world._hub, kServerB );
+    SocialFixture       rigB( world._database, world._cache._database, &world._hub, kServerB );
     SocialFixture&      rigA = world._rig;
     SW_REQUIRE_TRUE( rigA.change( SocialLinkOperation::Block, kBlocker, kAlice ) == SocialResult::Ok );
     SW_REQUIRE_TRUE( rigB.change( SocialLinkOperation::Block, kBob, kAlice ) == SocialResult::Ok );

@@ -3,8 +3,6 @@
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Time/IClock.h"
-
 #include "Engine/Observability/MetricRegistry.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSender.h"
@@ -23,6 +21,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingTestPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestMatchQueueLogic )
@@ -243,15 +242,13 @@ namespace
     /** @brief 서버 한 대 묶음입니다. */
     struct SoloWorld
     {
-        ManualClock         _clock;
-        MemoryCacheDatabase _cacheData;
-        QueueServer         _server;
-        GameServerEntry     _game;
+        test::MemoryCacheData _cache;
+        QueueServer           _server;
+        GameServerEntry       _game;
 
         SoloWorld()
-            : _clock{ MonotonicMilliseconds{ 1000 } }
-            , _cacheData{ _clock }
-            , _server{ _cacheData, nullptr, kServerA }
+            : _cache{}
+            , _server{ _cache._database, nullptr, kServerA }
             , _game{}
         {
         }
@@ -270,19 +267,17 @@ namespace
     /** @brief 서버 둘(캐시 · 버스를 같이 씀) 묶음입니다. 임대 시한을 시계로 민다. */
     struct PairWorld
     {
-        ManualClock         _clock;
-        MemoryCacheDatabase _cacheData;
-        LocalServerBusHub   _hub;
-        QueueServer         _serverA;
-        QueueServer         _serverB;
-        GameServerEntry     _game;
+        test::MemoryCacheData _cache;
+        LocalServerBusHub     _hub;
+        QueueServer           _serverA;
+        QueueServer           _serverB;
+        GameServerEntry       _game;
 
         PairWorld()
-            : _clock{ MonotonicMilliseconds{ 1000 } }
-            , _cacheData{ _clock }
+            : _cache{}
             , _hub{}
-            , _serverA{ _cacheData, &_hub, kServerA }
-            , _serverB{ _cacheData, &_hub, kServerB }
+            , _serverA{ _cache._database, &_hub, kServerA }
+            , _serverB{ _cache._database, &_hub, kServerB }
             , _game{}
         {
         }
@@ -605,7 +600,7 @@ SW_TEST_CASE( MatchQueueLogicTest, AuthorityFailsOverAndLostTicketsTimeOut )
     world._serverA.poll( kNow );
     SW_EXPECT_EQUAL( 1, world._serverA._queue.getQueuedTicketCount( "duel" ) );
 
-    world._clock.advance( test::MatchmakingTestPolicy::makeQueue()._leaseTTL + sw::Duration::fromMilliseconds( 1 ) );
+    world._cache._clock.advance( test::MatchmakingTestPolicy::makeQueue()._leaseTTL + sw::Duration::fromMilliseconds( 1 ) );
     const UnixMilliseconds takeover = kNow + test::MatchmakingTestPolicy::makeQueue()._leaseTTL + Duration::fromMilliseconds( 1 );
     world._serverB.update( takeover ); // A 는 돌지 않는다
     SW_EXPECT_TRUE( world._serverB._queue.isAuthority( "duel" ) );
@@ -909,7 +904,7 @@ SW_TEST_CASE( MatchQueueLogicTest, RestartedServerDoesNotReuseMatchIDs )
     const uint64 firstMatchID = placeOneMatch( world._server );
     const uint64 firstLobbyID = placeOneLobby( world._server );
 
-    QueueServer restarted{ world._cacheData, nullptr, kServerA };
+    QueueServer restarted{ world._cache._database, nullptr, kServerA };
     restarted.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
     restarted.update( kNow ); // 서버 목록 첫 읽기를 맡긴다
     restarted.update( kNow ); // 답을 스냅숏에 넣는다

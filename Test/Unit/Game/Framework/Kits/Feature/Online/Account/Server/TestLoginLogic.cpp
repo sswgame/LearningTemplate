@@ -6,7 +6,6 @@
 #include "Core/Hash/Hash.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/IClock.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginSecretVault.h"
@@ -21,6 +20,7 @@
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakePlatformLoginProvider.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
@@ -56,8 +56,7 @@ namespace
     /** @brief 서버 하나입니다. 영속 데이터는 빌립니다 — 데이터를 같이 쓰면 "서버 둘" 입니다. 휘발 저장소도 @p pSharedCache 로 나눌 수 있습니다. */
     struct LoginFixture
     {
-        ManualClock                     _clock;
-        MemoryCacheDatabase             _ownCacheData;
+        test::MemoryCacheData           _ownCache;
         MemoryCacheStore                _cache;
         CacheStoreRouter                _router;
         MemoryServiceStore              _store;
@@ -68,9 +67,8 @@ namespace
         uint64                          _nextTag{ 1 };
 
         explicit LoginFixture( MemoryServiceDatabase& database, const LoginLogicDesc& settings = makeLoginLogicSettings(), MemoryCacheDatabase* pSharedCache = nullptr )
-            : _clock{ MonotonicMilliseconds{ 1000 } }
-            , _ownCacheData{ _clock }
-            , _cache{ pSharedCache != nullptr ? pSharedCache : &_ownCacheData }
+            : _ownCache{}
+            , _cache{ pSharedCache != nullptr ? pSharedCache : &_ownCache._database }
             , _router{}
             , _store{ &database }
             , _crypto{}
@@ -738,7 +736,7 @@ SW_TEST_CASE( LoginLogicTest, SharedAttemptWindowSpansServers )
     settings._sharedAttemptLimit   = 2;
     settings._sharedAttemptWindow  = Duration::fromMilliseconds( 60000 );
     LoginFixture serverA( database, settings );
-    LoginFixture serverB( database, settings, &serverA._ownCacheData );
+    LoginFixture serverB( database, settings, &serverA._ownCache._database );
 
     SW_EXPECT_TRUE( serverA.registerAccount( "alice" ) == LoginResult::Ok ); // 가입도 센다
     SW_EXPECT_TRUE( serverB.login( "alice" )._result == LoginResult::Ok );   // 다른 서버의 둘째 시도
