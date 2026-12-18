@@ -117,6 +117,8 @@ namespace sw
          *          떼지 않으므로(백엔드가 소유) 복사한 포인터는 백엔드 수명 동안 유효합니다.
          */
         uint32 snapshotOutputs( ILogOutput* ( &outArrDevice )[_s_kMaxOutput] );
+        /** @brief `snapshotOutputs` 의 몸통입니다. `_mutex` 는 부른 쪽이 쥐었다(크래시 경로 `flushForCrash` 는 `try_lock` 으로 쥔다). */
+        uint32 copyOutputsLocked( ILogOutput* ( &outArrDevice )[_s_kMaxOutput] ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         /**

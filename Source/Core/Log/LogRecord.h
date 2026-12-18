@@ -15,6 +15,12 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
+/// @brief 수준 번호의 이름입니다. 전처리기 조건(`SW_LOG_LEVEL_COMPILED`)은 열거자를 쓸 수 없어 매크로가 필요하고, `LogLevel` 열거자가 이 값으로 정의돼 둘이 어긋날 수 없다.
+#define SW_LOG_VERBOSITY_ERROR   0
+#define SW_LOG_VERBOSITY_WARNING 1
+#define SW_LOG_VERBOSITY_INFO    2
+#define SW_LOG_VERBOSITY_TRACE   3
+
 namespace sw
 {
     // ------------------------------------------------------------------------------
@@ -70,11 +76,11 @@ namespace sw
      */
     enum class LogLevel
     {
-        Error,   /**< 심각한 오류. 프로그램 흐름에 영향을 준다 */
-        Warning, /**< 경고. 잠재적인 문제가 있다 */
-        Info,    /**< 일반 정보(초기화, 종료 등) */
-        Trace,   /**< 자세한 디버그 추적 정보 */
-        Count    /**< 로그 수준의 개수 */
+        Error   = SW_LOG_VERBOSITY_ERROR,   /**< 심각한 오류. 프로그램 흐름에 영향을 준다 */
+        Warning = SW_LOG_VERBOSITY_WARNING, /**< 경고. 잠재적인 문제가 있다 */
+        Info    = SW_LOG_VERBOSITY_INFO,    /**< 일반 정보(초기화, 종료 등) */
+        Trace   = SW_LOG_VERBOSITY_TRACE,   /**< 자세한 디버그 추적 정보 */
+        Count                               /**< 로그 수준의 개수 */
     };
 
     /** @brief 로그 줄에 붙는 호스트 시계의 종류입니다(`Logger::setClockNumber`). */
@@ -90,10 +96,8 @@ namespace sw
      */
     struct LogIDTag
     {
-        static constexpr const utf8* kOpen        = "[id:";
-        static constexpr size_t      kOpenLength  = 4; ///< `kOpen` 의 글자 수
-        static constexpr const utf8* kClose       = "] ";
-        static constexpr size_t      kCloseLength = 2; ///< `kClose` 의 글자 수
+        static constexpr string_view kOpen  = "[id:";
+        static constexpr string_view kClose = "] ";
     };
 } // namespace sw
 

@@ -18,8 +18,6 @@ namespace sw
                 {   LogLevel::Info,    "Info"},
                 {  LogLevel::Trace,   "Trace"},
             } );
-            /** @brief 머리와 본문을 가르는 글입니다(`AsyncLogBackend` 의 `- `). */
-            static constexpr string_view kMessageSeparator = "- ";
         };
     } // namespace
 
@@ -49,19 +47,19 @@ namespace sw
         }
         if ( levelEnd == string_view::npos )
             return false;
-        const size_t separator = line.find( LogLineFormatInternal::kMessageSeparator, levelEnd );
+        const size_t separator = line.find( kMessageSeparator, levelEnd );
         if ( separator == string_view::npos )
             return false;
         // id 꼬리표 `[id:영역.사건] ` 는 구분 뒤 본문 맨 앞에 붙는다(`AsyncLogBackend::formatLine`).
-        string_view body = line.substr( separator + LogLineFormatInternal::kMessageSeparator.size() );
+        string_view body = line.substr( separator + kMessageSeparator.size() );
         outLine._id      = string_view{};
-        if ( body.substr( 0, LogIDTag::kOpenLength ) == LogIDTag::kOpen )
+        if ( body.substr( 0, LogIDTag::kOpen.size() ) == LogIDTag::kOpen )
         {
-            const size_t idClose = body.find( LogIDTag::kClose, LogIDTag::kOpenLength );
+            const size_t idClose = body.find( LogIDTag::kClose, LogIDTag::kOpen.size() );
             if ( idClose != string_view::npos )
             {
-                outLine._id = body.substr( LogIDTag::kOpenLength, idClose - LogIDTag::kOpenLength );
-                body        = body.substr( idClose + LogIDTag::kCloseLength );
+                outLine._id = body.substr( LogIDTag::kOpen.size(), idClose - LogIDTag::kOpen.size() );
+                body        = body.substr( idClose + LogIDTag::kClose.size() );
             }
         }
         outLine._message = body;

@@ -135,8 +135,8 @@ namespace sw
                                     const utf8* pContextTag, const utf8* pIDTag, const utf8* pMessage, const utf8* pFile, int32 line )
             {
                 const utf8* pHeader = ParsedLogLine::getLevelLabel( level ); // 읽는 쪽(`ParsedLogLine::tryParse`)과 같은 표
-                (void)formatTruncated( outBuffer, constant::buffer::kMax8192, "[%#] [%#] [%#] %#%#- %#%#\n -> %#:%#\n", dateText._text.c_str(), pTag, pHeader, pTickTag,
-                                       pContextTag, pIDTag, pMessage, pFile, line );
+                (void)formatTruncated( outBuffer, constant::buffer::kMax8192, "[%#] [%#] [%#] %#%#%#%#%#\n -> %#:%#\n", dateText._text.c_str(), pTag, pHeader, pTickTag,
+                                       pContextTag, ParsedLogLine::kMessageSeparator, pIDTag, pMessage, pFile, line );
             }
 
             /** @brief 본문에 텍스트 줄의 모양을 바꾸는 글자(줄바꿈 · 탭 밖의 제어 문자)가 있으면 true 입니다. */
@@ -299,14 +299,9 @@ namespace sw
     {
         // 크래시 경로다. 로거 락을 쥔 채 죽은 스레드가 있으면 기다리지 않고 포기한다.
         ILogOutput* arrDevice[_s_kMaxOutput]{};
-        uint32      deviceCount{ 0 };
         if ( _mutex.try_lock() == false )
             return;
-        for ( unique_ptr<ILogOutput>& output : _listOutput )
-        {
-            if ( output != nullptr && deviceCount < SW_COUNT_OF( arrDevice ) )
-                arrDevice[deviceCount++] = output.get();
-        }
+        const uint32 deviceCount = copyOutputsLocked( arrDevice );
         _mutex.unlock();
 
         // 큐는 여러 스레드가 함께 꺼내도 되는 큐다. 작업 스레드가 동시에 꺼내도 한 줄은 한 번만 쓰인다.
@@ -475,8 +470,13 @@ namespace sw
     {
         // `_mutex` 는 잎 락이다 — 이 안에서는 목록과 리스너 사본만 만지고 로그 · 장치 · 리스너를 부르지 않는다. 부르면 그 로그가 이 백엔드로
         // 되돌아와 같은 `_mutex` 를 잡는다(재진입 불가 → 같은 스레드가 영구 정지). 장치 포인터를 복사해 락 밖에서 부르는 것이 그 규칙의 모양이다.
-        uint32            deviceCount{ 0 };
         ScopedLock<mutex> lock{ _mutex };
+        return copyOutputsLocked( outArrDevice );
+    }
+
+    uint32 AsyncLogBackend::copyOutputsLocked( ILogOutput* ( &outArrDevice )[_s_kMaxOutput] )
+    {
+        uint32 deviceCount{ 0 };
         for ( unique_ptr<ILogOutput>& output : _listOutput )
         {
             if ( output != nullptr && deviceCount < _s_kMaxOutput )
