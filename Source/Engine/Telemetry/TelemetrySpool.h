@@ -50,18 +50,24 @@ namespace sw
         TelemetrySpoolJobKind     _kind{ TelemetrySpoolJobKind::Write };
     };
 
-    /** @brief 파이프라인 계수입니다. 앞 넷은 게임 쪽(`TelemetrySubsystem`), 뒤 다섯은 스풀 쪽이 센다. */
-    struct TelemetryStats
+    /** @brief 스풀(`TelemetrySpool`)이 세는 계수입니다. */
+    struct TelemetrySpoolStats
     {
-        uint32 _recorded{ 0 };
-        uint32 _blockedByConsent{ 0 };
-        uint32 _sampledOut{ 0 };
-        uint32 _rejected{ 0 };
         uint32 _writtenEvents{ 0 };
         uint32 _rotatedFiles{ 0 }; ///< 크기 상한으로 닫은 파일
         uint32 _droppedFiles{ 0 }; ///< 수 · 전체 크기 상한으로 지운 파일(보내지 못한 채)
         uint32 _uploadedFiles{ 0 };
         uint32 _removedFiles{ 0 }; ///< 동의를 거둬 지운 파일
+    };
+
+    /** @brief 파이프라인 계수입니다. 앞 넷은 게임 쪽(`TelemetrySubsystem`)이 세고, 스풀 쪽은 `_spool` 이다. */
+    struct TelemetryStats
+    {
+        uint32              _recorded{ 0 };
+        uint32              _blockedByConsent{ 0 };
+        uint32              _sampledOut{ 0 };
+        uint32              _rejected{ 0 };
+        TelemetrySpoolStats _spool{};
     };
 } // namespace sw
 
@@ -114,8 +120,8 @@ namespace sw
 
         /** @brief 스풀 파일(닫힌 것 · 지금 것)입니다. 아직 처리하지 않은 일은 반영되지 않는다(`wait`). */
         void collectFiles( vector<AbsolutePath>& outListFilePath ) const;
-        /** @brief 스풀 쪽 계수(written · rotated · dropped · uploaded · removed)를 @p outStats 에 적습니다. 게임 쪽 계수는 건드리지 않는다. */
-        void readStats( TelemetryStats& outStats ) const;
+        /** @brief 스풀 쪽 계수의 사본입니다. */
+        [[nodiscard]] TelemetrySpoolStats readStats() const;
 
     private:
         void         processJob( TelemetrySpoolJob& job, bool bStopping );
@@ -133,7 +139,7 @@ namespace sw
         std::condition_variable_any          _progress;               ///< 일 하나를 마치거나 올리기 하나가 끝날 때 깨운다(`wait`)
         AbsolutePath _folder                 SW_GUARDED_BY( _mutex ); ///< `begin` 이 정한다
         TelemetryContext _context            SW_GUARDED_BY( _mutex ); ///< `begin` 이 정한다
-        TelemetryStats _stats                SW_GUARDED_BY( _mutex ); ///< 스풀 쪽 계수만 쓴다
+        TelemetrySpoolStats _stats           SW_GUARDED_BY( _mutex );
         vector<AbsolutePath> _listClosedFile SW_GUARDED_BY( _mutex ); ///< 올릴 파일(오래된 것부터)
         AbsolutePath _currentFile            SW_GUARDED_BY( _mutex );
         NullTelemetryUploader                _nullUploader;           ///< 기본 업로더(값) — 아무 데도 보내지 않는다

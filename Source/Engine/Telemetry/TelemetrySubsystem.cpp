@@ -261,7 +261,7 @@ namespace sw
         context._sessionID   = Process::getSessionID();
         context._buildConfig = build::kConfigName;
         context._platform    = build::kPlatformName;
-        context._game        = PathText::getFileNamePart( PathRules::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
+        context._game        = engine::getSubsystem<GameConfig>().getGameName();
         refreshBuildID(); // 뒤에 오르는 모듈은 등록 호스트의 알림으로 다시 적는다
         _moduleImagesSubscription = engine::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
             ModulePhase::ImagesChanged, SW_DELEGATE_METHOD( ModuleRegistrationHostSubsystem::ModulePhaseDelegate, &TelemetrySubsystem::onModuleBuildChanged, this ) );
@@ -506,7 +506,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             stats = _stats;
         }
-        _spool.readStats( stats );
+        stats._spool = _spool.readStats();
         return stats;
     }
 

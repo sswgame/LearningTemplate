@@ -105,7 +105,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         _folder  = folderPath;
         _context = context;
-        _stats   = TelemetryStats{};
+        _stats   = TelemetrySpoolStats{};
         _listClosedFile.swap( listLeftover );
         _currentFile       = {};
         _currentFileBytes  = 0;
@@ -168,14 +168,10 @@ namespace sw
             outListFilePath.push_back( _currentFile );
     }
 
-    void TelemetrySpool::readStats( TelemetryStats& outStats ) const
+    TelemetrySpoolStats TelemetrySpool::readStats() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        outStats._writtenEvents = _stats._writtenEvents;
-        outStats._rotatedFiles  = _stats._rotatedFiles;
-        outStats._droppedFiles  = _stats._droppedFiles;
-        outStats._uploadedFiles = _stats._uploadedFiles;
-        outStats._removedFiles  = _stats._removedFiles;
+        return _stats;
     }
 
     void TelemetrySpool::processJob( TelemetrySpoolJob& job, bool bStopping )

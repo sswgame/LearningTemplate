@@ -55,13 +55,18 @@ namespace sw
                 {"breadcrumbs.txt", "crash.breadcrumbs.txt"},
             };
 
-            [[nodiscard]] static bool parseState( string_view text, CrashReportState& outState )
+            /**
+             * @brief 이름 표 @p arrName 에서 @p text 의 열거자를 찾습니다. 모르는 이름이면 false 입니다.
+             * @details 리플렉션 `ENUM()` 이름(PascalCase)을 쓰지 않는다 — 글은 사용자 설정 선택지 · 번역 키(`settings.privacy.crashReports.local`) · 매니페스트에 저장된 소문자 값이다.
+             */
+            template <typename E>
+            [[nodiscard]] static bool parseName( const EnumArray<E, const utf8*>& arrName, string_view text, E& outValue )
             {
-                for ( const CrashReportState state : EnumRange<CrashReportState>{} )
+                for ( const E value : EnumRange<E>{} )
                 {
-                    if ( StringUtil::equals( text, kArrStateName[state] ) )
+                    if ( StringUtil::equals( text, arrName[value] ) )
                     {
-                        outState = state;
+                        outValue = value;
                         return true;
                     }
                 }
@@ -73,6 +78,23 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> name;
                 name.appendFormat( "crash_%#.%#", sessionID, pExtension );
                 return folder.join( name.c_str() );
+            }
+
+            /** @brief 세션 @p sessionID 의 묶음 폴더(`<묶음 폴더>/crash_<세션>`)입니다. */
+            static AbsolutePath makeReportFolderPath( const AbsolutePath& reportsFolder, string_view sessionID )
+            {
+                StringBuilder<constant::buffer::kMax128> reportName;
+                reportName.appendFormat( "%#%#", CrashReportSubsystem::kReportFolderPrefix, sessionID );
+                return reportsFolder.join( reportName.view() );
+            }
+
+            /** @brief 매니페스트의 `files` 배열에 묶은 파일 하나(이름 · 바이트 수)를 더합니다. */
+            static void appendFileEntry( const JSONValue& files, const utf8* pName, uint64 byteCount )
+            {
+                const JSONValue entry = files.pushBack();
+                entry.setObject();
+                entry.set( "name" ).setString( pName );
+                entry.set( "bytes" ).setUint( byteCount );
             }
 
             /** @brief 컨텍스트 파일 이름이면 세션 id 를 꺼냅니다(`crash_<세션>.txt` — `.stack.txt` · `.breadcrumbs.txt` 는 아니다). */
@@ -131,7 +153,7 @@ namespace sw
             static CrashReportState getState( const JSONDocument& manifest )
             {
                 CrashReportState state = CrashReportState::Local;
-                (void)parseState( manifest.getRoot().get( "state" ).asString(), state ); // 모르는 이름이면 Local 로 둔다 — 보내지 않는 쪽이 안전하다
+                (void)parseName( kArrStateName, manifest.getRoot().get( "state" ).asString(), state ); // 모르는 이름이면 Local 로 둔다 — 보내지 않는 쪽이 안전하다
                 return state;
             }
 
@@ -244,15 +266,7 @@ namespace sw
 
     bool parseCrashReportConsent( string_view text, CrashReportConsent& outConsent )
     {
-        for ( const CrashReportConsent consent : EnumRange<CrashReportConsent>{} )
-        {
-            if ( StringUtil::equals( text, CrashReportSubsystemInternal::kArrConsentName[consent] ) )
-            {
-                outConsent = consent;
-                return true;
-            }
-        }
-        return false;
+        return CrashReportSubsystemInternal::parseName( CrashReportSubsystemInternal::kArrConsentName, text, outConsent );
     }
 
     CrashReportSubsystem::CrashReportSubsystem()
@@ -317,10 +331,8 @@ namespace sw
 
     bool CrashReportSubsystem::createReportFolder( string_view sessionID, const AbsolutePath& contextPath )
     {
-        using Internal = CrashReportSubsystemInternal;
-        StringBuilder<constant::buffer::kMax128> reportName;
-        reportName.appendFormat( "%#%#", kReportFolderPrefix, sessionID );
-        const AbsolutePath reportFolder = _reportsFolder.join( reportName.view() );
+        using Internal                  = CrashReportSubsystemInternal;
+        const AbsolutePath reportFolder = Internal::makeReportFolderPath( _reportsFolder, sessionID );
         // 묶음은 매니페스트를 쓰고서야 끝난다. 매니페스트 없이 남은 폴더는 원본이 그대로라 다시 묶는다.
         if ( FileUtil::exists( reportFolder.join( kManifestFileName ) ) || FileUtil::ensureFolderExists( reportFolder ).has_value() == false )
             return false;
@@ -411,25 +423,17 @@ namespace sw
             if ( StringUtil::equals( kind._pExtension, "breadcrumbs.txt" ) )
                 breadcrumbCount = StringUtil::countChar( Internal::readText( target ), '\n' );
             listCopiedSource.push_back( std::move( *sourceTarget ) );
-            const JSONValue entry = files.pushBack();
-            entry.setObject();
-            entry.set( "name" ).setString( kind._pReportFileName );
             uint64   byteCount = 0;
             FileStat targetStat{};
             if ( FileUtil::getFileStat( target, targetStat ) )
                 byteCount = targetStat._sizeBytes;
             else
                 SW_LOG_WARNING_ID( "CrashReport.CrashReportCannotRead2", "Crash report: cannot read the size of %#", target.str() );
-            entry.set( "bytes" ).setUint( byteCount );
+            Internal::appendFileEntry( files, kind._pReportFileName, byteCount );
         }
         const string log = bCarryLog ? Internal::collectSessionLog( _crashFolder, sessionID, fixedLogPath, kMaxLogBytes ) : string{};
         if ( log.empty() == false && FileUtil::writeFile( reportFolder.join( Internal::kLogFileName ), log ).has_value() )
-        {
-            const JSONValue entry = files.pushBack();
-            entry.setObject();
-            entry.set( "name" ).setString( Internal::kLogFileName );
-            entry.set( "bytes" ).setUint( log.size() );
-        }
+            Internal::appendFileEntry( files, Internal::kLogFileName, log.size() );
         root.set( "breadcrumbCount" ).setUint( breadcrumbCount );
         root.set( "attempts" ).setUint( 0 );
         CrashReportState state = CrashReportState::Local;
@@ -538,10 +542,8 @@ namespace sw
 
     bool CrashReportSubsystem::decide( string_view sessionID, bool bSend )
     {
-        using Internal = CrashReportSubsystemInternal;
-        StringBuilder<constant::buffer::kMax128> reportName;
-        reportName.appendFormat( "%#%#", kReportFolderPrefix, sessionID );
-        const AbsolutePath reportFolder = _reportsFolder.join( reportName.view() );
+        using Internal                  = CrashReportSubsystemInternal;
+        const AbsolutePath reportFolder = Internal::makeReportFolderPath( _reportsFolder, sessionID );
         JSONDocument       manifest;
         if ( Internal::loadManifest( reportFolder, manifest ) == false || Internal::getState( manifest ) != CrashReportState::AwaitingDecision )
             return false;
