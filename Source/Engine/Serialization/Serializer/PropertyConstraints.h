@@ -3,6 +3,8 @@
  * @brief `PROPERTY` 가 선언한 제약(`Min` · `Max` · `Required`)을 읽은 값이 지키는지 봅니다. 세 형식의 읽기 끝과 설정 · 데이터 로드가 함께 씁니다.
  */
 #pragma once
+#include "Core/String/StringBuilder.h"
+
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Serialization/Serializer/ObjectReadSession.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
@@ -52,6 +54,68 @@ namespace sw
          * @param listWrittenKey 원문에 적힌 키 글(순서 무관)
          */
         SW_API static void collectMissingEnumKeys( const PropertyInfo& prop, const vector<string_view>& listWrittenKey, const string& path, vector<string>& outListPath );
+        /** @brief 원문에 적힌 런타임 형식 이름(소유 포인터 원소의 태그 · 멤버 이름)의 형식입니다. 모르는 이름이면 nullptr 입니다. */
+        [[nodiscard]] SW_API static const TypeInfo* findWrittenType( string_view typeName );
+
+        /**
+         * @brief `PROPERTY( Required )` 칸 가운데 원문 @p node 에 적히지 않은 것을 경로(`_listBone[2]._parentIndex`)로 모읍니다. 구조체 칸과 목록 원소 안까지 본다.
+         * @details 걷기는 이 함수 하나이고 XML · JSON 은 원문 읽기 @p TSource 만 준다(한쪽만 바뀌면 두 포맷이 같은 데이터를 다르게 통과시킨다). TSource 의 정적 함수:
+         *          `tryFindField( node, prop, outChild, outText, outbText )` 는 칸이 적혔으면 true 이고 글 하나로 적혔으면 @p outbText 를 켠다.
+         *          `hasBody( child )` 는 안을 볼 원문이 있는지, `isObject( child )` 는 구조체 칸으로 들어갈지, `collectKeys( child, outListKey )` 는 맵 키 글을 모은다.
+         *          `forEachElement( child, prop, fn )` 는 목록 원소마다 `fn( index, element, pRuntimeType )` 를 부르고, 소유 포인터 원소는 런타임 형식을 함께 준다.
+         */
+        template <typename TSource, typename TNode>
+        static void collectMissingRequiredIn( const TNode& node, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix )
+        {
+            const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
+            for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
+            {
+                if ( prop._bIsBitField == SW_TRUE )
+                    continue;
+                StringBuilder<constant::buffer::kMax256> pathBuilder;
+                if ( prefix.empty() == false )
+                    pathBuilder.appendFormat( "%#.", prefix );
+                pathBuilder.append( prop._name.c_str() );
+                const string      path  = string( pathBuilder.view() );
+                TNode             child = {};
+                string            text;
+                bool              bText    = false;
+                const bool        bWritten = TSource::tryFindField( node, prop, child, text, bText );
+                const string_view textView( text );
+                if ( isRequiredValueMissing( prop, bWritten, bText ? &textView : nullptr, RequiredScope::Root ) )
+                {
+                    outListPath.push_back( path );
+                    continue;
+                }
+                if ( bWritten == false || TSource::hasBody( child ) == false )
+                    continue;
+                if ( isRequiredEnumTable( prop ) )
+                {
+                    vector<string> listKey;
+                    TSource::collectKeys( child, listKey );
+                    collectMissingEnumKeys( prop, vector<string_view>( listKey.begin(), listKey.end() ), path, outListPath );
+                }
+                const bool      bContainer = prop._bIsContainer == SW_TRUE;
+                const TypeInfo* pNested    = ValueSerializer::findNestedObjectType( bContainer ? prop._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), context );
+                if ( bContainer == false )
+                {
+                    if ( pNested != nullptr && TSource::isObject( child ) )
+                        collectMissingRequiredIn<TSource>( child, *pNested, outListPath, path );
+                    continue;
+                }
+                TSource::forEachElement( child, prop, [&]( const size_t elementIndex, const TNode& element, const TypeInfo* pRuntimeType )
+                {
+                    const TypeInfo* pItem = pRuntimeType != nullptr ? pRuntimeType : pNested;
+                    if ( pItem == nullptr )
+                        return;
+                    StringBuilder<constant::buffer::kMax256> elementPath;
+                    elementPath.appendFormat( "%#[%#]", path, static_cast<uint64>( elementIndex ) );
+                    if ( pRuntimeType != nullptr )
+                        elementPath.appendFormat( "(%#)", pRuntimeType->_name.c_str() ); // 어느 컴포넌트인지 경로에 남긴다
+                    collectMissingRequiredIn<TSource>( element, *pItem, outListPath, string( elementPath.view() ) );
+                } );
+            }
+        }
 
         /**
          * @brief `Min`/`Max` 밖 숫자 칸마다 "경로 = 값 is outside [아래, 위]" 한 줄을 모읍니다(로드 시점 계약 검사 — 설정 JSON 과 데이터 XML 이 함께 씁니다).

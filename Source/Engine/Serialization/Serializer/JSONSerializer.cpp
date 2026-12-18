@@ -594,75 +594,56 @@ namespace sw
         return { read.reportResult( params.getSourceName() ), 0 };
     }
 
+    namespace
+    {
+        /** @brief 필수 칸 걷기(`PropertyConstraints::collectMissingRequiredIn`)가 읽는 JSON 원문입니다. 칸은 멤버 하나이고 글 값만 빈 이름 판정을 받는다. */
+        struct JSONRequiredSource
+        {
+            static bool tryFindField( const JSONValue& object, const PropertyInfo& prop, JSONValue& outValue, string& outText, bool& outbText )
+            {
+                outValue = object.get( prop._name.c_str() );
+                outbText = outValue.isValid() && outValue.isString();
+                outText  = outbText ? outValue.asString() : string();
+                return outValue.isValid();
+            }
+            static bool hasBody( const JSONValue& value ) { return value.isValid(); }
+            static bool isObject( const JSONValue& value ) { return value.isObject(); }
+            /** @brief 맵은 객체이고 멤버 이름이 키다(`readMapKey`). 객체가 아니면 적힌 키가 없다. */
+            static void collectKeys( const JSONValue& value, vector<string>& outListKey )
+            {
+                if ( value.isObject() )
+                    outListKey = value.getMemberNames();
+            }
+            /** @brief 소유 포인터 원소(컴포넌트 목록)는 `{ "타입이름": {...} }` 다 — 그 런타임 타입의 칸으로 본다(XML 은 태그 이름, 같은 규칙). */
+            template <typename TVisit>
+            static void forEachElement( const JSONValue& value, const PropertyInfo& prop, const TVisit& visit )
+            {
+                if ( value.isArray() == false )
+                    return;
+                const bool bOwnedPointer = ValueSerializer::isOwnedPointerElementType( prop._elementTypeName );
+                for ( size_t elementIndex = 0; elementIndex < value.size(); ++elementIndex )
+                {
+                    const JSONValue element = value.at( elementIndex );
+                    if ( element.isObject() == false )
+                        continue;
+                    const vector<string> listMember = bOwnedPointer ? element.getMemberNames() : vector<string>{};
+                    if ( listMember.size() != 1 )
+                    {
+                        visit( elementIndex, element, nullptr );
+                        continue;
+                    }
+                    const TypeInfo* const pMember = PropertyConstraints::findWrittenType( listMember[0] );
+                    const JSONValue       body    = element.get( listMember[0] );
+                    if ( pMember != nullptr && body.isObject() )
+                        visit( elementIndex, body, pMember );
+                }
+            }
+        };
+    } // namespace
+
     void JSONSerializer::collectMissingRequired( const JSONValue& object, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix )
     {
-        for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
-        {
-            if ( prop._bIsBitField == SW_TRUE )
-                continue;
-            StringBuilder<constant::buffer::kMax256> pathBuilder;
-            if ( prefix.empty() == false )
-                pathBuilder.appendFormat( "%#.", prefix );
-            pathBuilder.append( prop._name.c_str() );
-            const string    path  = string( pathBuilder.view() );
-            const JSONValue value = object.get( prop._name.c_str() );
-            // 판정은 XML 과 한 함수다(`PropertyConstraints::isRequiredValueMissing`) — 빈 이름 글도 빠진 것이다.
-            const string      valueText = value.isValid() && value.isString() ? value.asString() : string{};
-            const string_view textView( valueText );
-            if ( PropertyConstraints::isRequiredValueMissing( prop, value.isValid(), value.isValid() && value.isString() ? &textView : nullptr, RequiredScope::Root ) )
-            {
-                outListPath.push_back( path );
-                continue;
-            }
-            if ( value.isValid() == false )
-                continue;
-            if ( PropertyConstraints::isRequiredEnumTable( prop ) )
-            {
-                // 맵은 객체이고 멤버 이름이 키다(`readMapKey`). 객체가 아니면 적힌 키가 없다.
-                const vector<string> listMember = value.isObject() ? value.getMemberNames() : vector<string>{};
-                vector<string_view>  listWrittenKey;
-                for ( const string& member : listMember )
-                {
-                    listWrittenKey.push_back( member );
-                }
-                PropertyConstraints::collectMissingEnumKeys( prop, listWrittenKey, path, outListPath );
-            }
-            const bool      bContainer = prop._bIsContainer == SW_TRUE;
-            const TypeInfo* pNested    = ValueSerializer::findNestedObjectType( bContainer ? prop._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), SerializeContext::getDefault( SerializePurpose::Authoring ) );
-            if ( bContainer == false && value.isObject() )
-            {
-                if ( pNested != nullptr )
-                    collectMissingRequired( value, *pNested, outListPath, path );
-                continue;
-            }
-            if ( bContainer == false || value.isArray() == false )
-                continue;
-            const bool bOwnedPointer = ValueSerializer::isOwnedPointerElementType( prop._elementTypeName );
-            for ( size_t elementIndex = 0; elementIndex < value.size(); ++elementIndex )
-            {
-                const JSONValue element = value.at( elementIndex );
-                if ( element.isObject() == false )
-                    continue;
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#[%#]", path, static_cast<uint64>( elementIndex ) );
-                // 소유 포인터 원소(컴포넌트 목록)는 `{ "타입이름": {...} }` 다 — 그 런타임 타입의 칸으로 본다(XML 은 태그 이름, 같은 규칙).
-                const vector<string> listMember = bOwnedPointer ? element.getMemberNames() : vector<string>{};
-                if ( listMember.size() == 1 )
-                {
-                    const hashed_string memberType = hashed_string::findInterned( listMember[0] );
-                    const TypeInfo*     pMember    = memberType.empty() ? nullptr : engine::getSubsystem<TypeRegistry>().findType( memberType );
-                    const JSONValue     body       = element.get( listMember[0] );
-                    if ( pMember != nullptr && body.isObject() )
-                    {
-                        textBuilder.appendFormat( "(%#)", pMember->_name.c_str() );
-                        collectMissingRequired( body, *pMember, outListPath, string( textBuilder.view() ) );
-                    }
-                    continue;
-                }
-                if ( pNested != nullptr )
-                    collectMissingRequired( element, *pNested, outListPath, string( textBuilder.view() ) );
-            }
-        }
+        PropertyConstraints::collectMissingRequiredIn<JSONRequiredSource>( object, typeInfo, outListPath, prefix );
     }
 
     bool JSONSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params,

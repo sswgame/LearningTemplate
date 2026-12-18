@@ -967,64 +967,48 @@ namespace sw
         return XMLSerializerInternal::findNamedRoot( document, typeInfo._name.c_str() );
     }
 
-    void XMLSerializer::collectMissingRequired( const XMLNode& element, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix )
+    namespace
     {
-        for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
+        /** @brief 필수 칸 걷기(`PropertyConstraints::collectMissingRequiredIn`)가 읽는 XML 원문입니다. 스칼라는 속성, 구조체 · 목록은 칸 이름의 자식 원소다. */
+        struct XMLRequiredSource
         {
-            StringBuilder<constant::buffer::kMax256> pathBuilder;
-            if ( prefix.empty() == false )
-                pathBuilder.appendFormat( "%#.", prefix );
-            pathBuilder.append( prop._name.c_str() );
-            const string      path       = string( pathBuilder.view() );
-            const XMLNode     child      = element.findChild( prop._name.c_str() );
-            const utf8* const pAttribute = element.findAttribute( prop._name.c_str() );
-            const bool        bWritten   = pAttribute != nullptr || child.isValid();
-            // 스칼라는 속성으로 적힌다 — 그 글로 빈 이름을 가른다(판정은 JSON 과 한 함수).
-            const string_view attributeText = pAttribute != nullptr ? string_view( pAttribute ) : string_view{};
-            if ( PropertyConstraints::isRequiredValueMissing( prop, bWritten, pAttribute != nullptr ? &attributeText : nullptr, RequiredScope::Root ) )
+            static bool tryFindField( const XMLNode& element, const PropertyInfo& prop, XMLNode& outChild, string& outText, bool& outbText )
             {
-                outListPath.push_back( path );
-                continue;
+                outChild                     = element.findChild( prop._name.c_str() );
+                const utf8* const pAttribute = element.findAttribute( prop._name.c_str() );
+                outbText                     = pAttribute != nullptr;
+                outText                      = outbText ? string( pAttribute ) : string();
+                return outbText || outChild.isValid();
             }
-            if ( bWritten == false )
-                continue;
-            if ( child.isValid() == false )
-                continue;
-            if ( PropertyConstraints::isRequiredEnumTable( prop ) )
+            static bool hasBody( const XMLNode& child ) { return child.isValid(); }
+            static bool isObject( const XMLNode& child ) { return child.isValid(); }
+            static void collectKeys( const XMLNode& child, vector<string>& outListKey )
             {
-                vector<string_view> listWrittenKey;
                 for ( XMLNode entry = child.findChild(); entry.isValid(); entry = entry.findNextSibling() )
                 {
-                    if ( const utf8* const pKey = entry.findAttribute( kXMLKeyAttribute ) )
-                        listWrittenKey.push_back( pKey );
+                    const utf8* const pKey = entry.findAttribute( kXMLKeyAttribute );
+                    if ( pKey != nullptr )
+                        outListKey.emplace_back( pKey );
                 }
-                PropertyConstraints::collectMissingEnumKeys( prop, listWrittenKey, path, outListPath );
             }
-            const bool      bContainer = prop._bIsContainer == SW_TRUE;
-            const TypeInfo* pNested    = ValueSerializer::findNestedObjectType( bContainer ? prop._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), SerializeContext::getDefault( SerializePurpose::Authoring ) );
-            if ( bContainer == false )
+            /** @brief 소유 포인터 목록(컴포넌트 목록)은 태그 이름이 런타임 타입이다(`readOwnedPointer` 와 같은 규칙). */
+            template <typename TVisit>
+            static void forEachElement( const XMLNode& child, const PropertyInfo& prop, const TVisit& visit )
             {
-                if ( pNested != nullptr )
-                    collectMissingRequired( child, *pNested, outListPath, path );
-                continue;
+                (void)prop;
+                size_t elementIndex{ 0 };
+                for ( XMLNode item = child.findChild(); item.isValid(); item = item.findNextSibling(), ++elementIndex )
+                {
+                    const utf8* const pTagName = item.getName();
+                    visit( elementIndex, item, StringUtil::isNullOrEmpty( pTagName ) ? nullptr : PropertyConstraints::findWrittenType( pTagName ) );
+                }
             }
-            size_t elementIndex{ 0 };
-            for ( XMLNode item = child.findChild(); item.isValid(); item = item.findNextSibling(), ++elementIndex )
-            {
-                // 소유 포인터 목록(컴포넌트 목록)은 태그 이름이 런타임 타입이다(`readOwnedPointer` 와 같은 규칙) — 그 타입의 필수 칸을 본다.
-                const utf8* const   pTagName = item.getName();
-                const hashed_string tagType  = StringUtil::isNullOrEmpty( pTagName ) ? hashed_string{} : hashed_string::findInterned( pTagName );
-                const TypeInfo*     pTagInfo = tagType.empty() ? nullptr : engine::getSubsystem<TypeRegistry>().findType( tagType );
-                const TypeInfo*     pItem    = pTagInfo != nullptr ? pTagInfo : pNested;
-                if ( pItem == nullptr )
-                    continue;
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#[%#]", path, static_cast<uint64>( elementIndex ) );
-                if ( pTagInfo != nullptr )
-                    textBuilder.appendFormat( "(%#)", pTagInfo->_name.c_str() ); // 어느 컴포넌트인지 경로에 남긴다
-                collectMissingRequired( item, *pItem, outListPath, string( textBuilder.view() ) );
-            }
-        }
+        };
+    } // namespace
+
+    void XMLSerializer::collectMissingRequired( const XMLNode& element, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix )
+    {
+        PropertyConstraints::collectMissingRequiredIn<XMLRequiredSource>( element, typeInfo, outListPath, prefix );
     }
 
     bool XMLSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params,
