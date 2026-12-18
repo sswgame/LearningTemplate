@@ -6,6 +6,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/formatString.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -166,14 +167,6 @@ namespace
     {
         static constexpr engine::EngineSubsystemStage kStartup = engine::EngineSubsystemStage::Startup;
         static constexpr engine::EngineSubsystemStage kShared  = engine::EngineSubsystemStage::Shared;
-
-        /** @brief 오류를 `문장 (대상)` 글로 잇습니다(문장 · 대상 어느 쪽의 낱말이든 찾게). */
-        static string describe( const Error& error )
-        {
-            StringBuilder<constant::buffer::kMax512> text;
-            text.appendFormat( "%#", error );
-            return string( text.view() );
-        }
 
         /** @brief 순서대로 놓인 공장의 이름을 공백으로 잇습니다. */
         static string joinNames( const vector<const engine::EngineSubsystemRegistration*>& listRecord )
@@ -356,7 +349,7 @@ SW_TEST_CASE( EngineRegistrationTest, BuildOrderRejectsCycleUnknownAndOtherStage
         vector<const engine::EngineSubsystemRegistration*> listOrder;
         const expected<void>                               ordered = list.orderSubsystems( Util::kStartup, listOrder );
         SW_REQUIRE_FALSE( ordered.has_value() );
-        const string error = Util::describe( ordered.error() );
+        const string error = toString( ordered.error() );
         SW_EXPECT_TRUE_MSG( error.find( "cycle" ) != string::npos, error );
         SW_EXPECT_TRUE( listOrder.empty() );
     }
@@ -366,7 +359,7 @@ SW_TEST_CASE( EngineRegistrationTest, BuildOrderRejectsCycleUnknownAndOtherStage
         vector<const engine::EngineSubsystemRegistration*> listOrder;
         const expected<void>                               ordered = list.orderSubsystems( Util::kStartup, listOrder );
         SW_REQUIRE_FALSE( ordered.has_value() );
-        const string error = Util::describe( ordered.error() );
+        const string error = toString( ordered.error() );
         SW_EXPECT_TRUE_MSG( error.find( "no registration" ) != string::npos, error );
     }
     {
@@ -376,7 +369,7 @@ SW_TEST_CASE( EngineRegistrationTest, BuildOrderRejectsCycleUnknownAndOtherStage
         vector<const engine::EngineSubsystemRegistration*> listOrder;
         const expected<void>                               ordered = list.orderSubsystems( Util::kStartup, listOrder );
         SW_REQUIRE_FALSE( ordered.has_value() );
-        const string error = Util::describe( ordered.error() );
+        const string error = toString( ordered.error() );
         SW_EXPECT_TRUE_MSG( error.find( "another stage" ) != string::npos, error );
     }
 }
@@ -461,7 +454,7 @@ SW_TEST_CASE( EngineRegistrationTest, LifetimeDependencyMustFollowTheAfterList )
     const vector<vector<uint32>>                             listBadBuilt{ { 0 }, { 3 } };
     const expected<void>                                     mismatch = engine::EngineRegistrationList::findLifetimeMismatch( listBad, listBadBuilt, scope );
     SW_REQUIRE_FALSE( mismatch.has_value() );
-    const string error = Util::describe( mismatch.error() );
+    const string error = toString( mismatch.error() );
     SW_EXPECT_TRUE_MSG( error.find( "Foxtrot" ) != string::npos && error.find( "Alpha" ) != string::npos && error.find( "does not depend" ) != string::npos, error );
 
     // 서브시스템이 아닌 것만 건 공장(인터페이스 줄)은 대조할 것이 없다.
@@ -486,7 +479,7 @@ SW_TEST_CASE( EngineRegistrationTest, LifetimeCheckSkipsListOnlyHelperOfTheAfter
     const vector<const engine::EngineSubsystemRegistration*> listOrder{ &alphaRecord, &deltaRecord };
     const vector<vector<uint32>>                             listBuilt{ { 0, 1 }, { 2 } };
     const expected<void>                                     result = engine::EngineRegistrationList::findLifetimeMismatch( listOrder, listBuilt, scope );
-    SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? string{} : Util::describe( result.error() ) );
+    SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? string{} : toString( result.error() ) );
 }
 
 /**

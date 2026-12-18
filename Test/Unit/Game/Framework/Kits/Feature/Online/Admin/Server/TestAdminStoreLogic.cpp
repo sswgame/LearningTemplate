@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Admin/Server/AdminTestAudit.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestAdminStoreLogic )
@@ -71,23 +72,6 @@ namespace
         LedgerBalance balance;
         SW_EXPECT_TRUE( Ledger::readBalance( database, LedgerHolder::makeAccount( kPlayer ), *LedgerAssetID::tryParse( "cur.gold" ), balance ) == ServiceStoreResult::Ok );
         return balance._amount;
-    }
-
-    /** @brief 운영자 @p adminID 의 거절 감사 줄(`admin.command.denied`) 수입니다. */
-    int32 countDeniedOf( MemoryServiceDatabase& database, AccountID adminID )
-    {
-        vector<ServiceAuditEntry>               listEntry;
-        string                                  nextCursor;
-        StringBuilder<constant::buffer::kMax32> subjectPrefix;
-        subjectPrefix.appendFormat( "%#/", ServiceAuditLog::makeOperatorInstigator( adminID ) );
-        SW_EXPECT_TRUE( ServiceAuditLog::listEntries( database, subjectPrefix.view(), "", 16, listEntry, nextCursor ) == ServiceStoreResult::Ok );
-        int32 count = 0;
-        for ( const ServiceAuditEntry& entry : listEntry )
-        {
-            if ( entry._action == "admin.command.denied" )
-                ++count;
-        }
-        return count;
     }
 
     /** @brief 운영자 @p adminID 의 등급을 @p role 로 내립니다(다른 운영자의 강등이 끼어든 것). */
@@ -155,8 +139,8 @@ SW_TEST_CASE( AdminStoreLogicTest, ViewerCannotAdjustAssets )
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kViewer, 100, 1 ), reply ).hasError( OnlineError::kForbidden ) );
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kPlayer, 100, 2 ), reply ).hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( getGoldOf( fixture.database ), int64( 0 ) );
-    SW_EXPECT_EQUAL( 1, countDeniedOf( fixture.database, kViewer ) );
-    SW_EXPECT_EQUAL( 1, countDeniedOf( fixture.database, kPlayer ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture.database, kViewer ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture.database, kPlayer ) );
 }
 
 /** @brief [AdminStoreLogicTest] 운영 등급의 지급은 같은 멱등 키로 다시 보내도 한 번만 적용된다(감사 기록도 하나) */
@@ -238,7 +222,7 @@ SW_TEST_CASE( AdminStoreLogicTest, DemotionBetweenReadAndCommitRefusesTheCommand
     InterleavingConnection connection( fixture.database, kOperator );
     SW_EXPECT_TRUE( AdminStoreLogic::execute( connection, makeAdjust( kOperator, 100, 9 ), reply ).hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( getGoldOf( fixture.database ), getGoldOf( reference.database ) );
-    SW_EXPECT_EQUAL( 1, countDeniedOf( fixture.database, kOperator ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture.database, kOperator ) );
 }
 
 /** @brief [AdminStoreLogicTest] 라이브 운영 쓰기의 등급 가드는 쓰는 일 안에서 등급을 읽어 커밋 조건으로 건다 — 읽기와 커밋 사이에 강등되면 커밋이 충돌하고, 실행기의 다음 시도가 강등된 등급을 읽어 Forbidden 이다(감사 "다음 할 일" 5 번) */
@@ -273,7 +257,7 @@ SW_TEST_CASE( AdminStoreLogicTest, DemotedSuperIsHeldToTheOperatorLimit )
     InterleavingConnection connection( fixture.database, kSuper, AdminRole::Operator );
     SW_EXPECT_TRUE( AdminStoreLogic::execute( connection, makeAdjust( kSuper, kOperatorMaxGrant + 1, 11 ), reply ).hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( fixture.database ) );
-    SW_EXPECT_EQUAL( 1, countDeniedOf( fixture.database, kSuper ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture.database, kSuper ) );
 
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, kOperatorMaxGrant, 12 ), reply ) == AdminResult::Ok ); // 상한까지는 된다
     SW_EXPECT_EQUAL( kOperatorMaxGrant, getGoldOf( fixture.database ) );
