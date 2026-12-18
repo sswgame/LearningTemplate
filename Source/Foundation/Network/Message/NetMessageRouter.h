@@ -263,7 +263,7 @@ namespace sw
         /** @brief 깨진 라우터 메시지를 보낸 연결을 세고 끊습니다. */
         void refuseMalformed( INetPeers& peers, int32 connectionID, uint8 kind );
         /** @brief 종류 @p kind 를 역할 @p role 쪽이 받을 수 있으면 true 입니다(맡은 처리기의 방향 선언). */
-        bool isInboundAllowed( uint8 kind, NetPeerRole role ) const;
+        [[nodiscard]] bool isInboundAllowed( uint8 kind, NetPeerRole role ) const;
         /** @brief 반대 방향 종류를 보낸 연결 @p connectionID 를 세고 끊습니다. 같은 `poll` 의 남은 메시지도 넘기지 않는다. */
         void refuseWrongDirection( INetPeers& peers, int32 connectionID, uint8 kind, NetPeerRole role );
         /**

@@ -129,7 +129,7 @@ namespace sw
         /** @brief @p now 가 속한 윈도우의 챌린지 값입니다. 0 이 되지 않습니다. */
         uint64 makeToken( const NetAddress& address, uint64 clientSalt, MonotonicNanoseconds now ) const;
         /** @brief @p token 이 이번 윈도우나 바로 앞 윈도우에서 만든 값인지 봅니다. */
-        bool isTokenValid( const NetAddress& address, uint64 clientSalt, uint64 token, MonotonicNanoseconds now ) const;
+        [[nodiscard]] bool isTokenValid( const NetAddress& address, uint64 clientSalt, uint64 token, MonotonicNanoseconds now ) const;
 
         /** @brief @p now 가 속한 윈도우 번호입니다(`kWindow` 로 내림 나눗셈). */
         static int64 computeWindow( MonotonicNanoseconds now );

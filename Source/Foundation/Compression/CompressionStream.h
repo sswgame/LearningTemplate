@@ -98,9 +98,9 @@ namespace sw
         /**
          * @brief 압축 스트림의 헤더를 검증하고 메타데이터를 읽습니다.
          */
-        static bool verifyHeader( const void*        pData,
-                                  size_t             dataSize,
-                                  CompressionHeader& outHeader );
+        [[nodiscard]] static bool verifyHeader( const void*        pData,
+                                                size_t             dataSize,
+                                                CompressionHeader& outHeader );
 
         /**
          * @brief 버퍼의 FNV-1a 32비트 체크섬을 구합니다.

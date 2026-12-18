@@ -249,8 +249,9 @@ namespace sw
             finishStep( string_view{} );
             return;
         }
-        if ( _bFinished == SW_FALSE && _awaitKind != AwaitKind::Ready )
-            _bFinished = SW_TRUE; // 시나리오가 끊지 않았는데 끊겼다(로그아웃 뒤 · 서버가 닫음) — 더 돌 수 없다
+        if ( _bFinished == SW_FALSE && _awaitKind == AwaitKind::Ready ) // 내리는 중(`stop` · `shutdown`)에 닫힌 것은 지표에 적지 않는다
+            finishStep( "reconnect.closed" );                           // 다시 연결이 열리지 못했거나 Hello · 재접속 응답 전에 닫혔다. 그대로 두면 봇이 실행 시한까지 기다리기만 한다
+        _bFinished = SW_TRUE;                                           // 시나리오가 끊지 않았는데 끊겼다(로그아웃 뒤 · 서버가 닫음) — 더 돌 수 없다
     }
 
     bool LoadBot::update( MonotonicNanoseconds now )

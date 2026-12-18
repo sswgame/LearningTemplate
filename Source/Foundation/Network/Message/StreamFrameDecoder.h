@@ -95,9 +95,9 @@ namespace sw
     public:
         explicit StreamFrameDecoder( int32 maxBodySize = StreamFrameView::kDefaultMaxFrameSize );
 
-        void              append( const uint8* pData, int32 size );
-        FrameDecodeResult next( StreamFrameView& outFrame );
-        int32             getBufferedBytes() const;
+        void                            append( const uint8* pData, int32 size );
+        [[nodiscard]] FrameDecodeResult next( StreamFrameView& outFrame );
+        int32                           getBufferedBytes() const;
 
     private:
         SecretReceiveBuffer _bytes;
