@@ -200,6 +200,12 @@ namespace sw
             return openScreen<ScreenType>( documentPath, []( ScreenType& )
             { return true; } );
         }
+        /** @brief `openScreen<ScreenType>` 으로 올린 화면 자체입니다(올린 뒤에 값을 넣는 엔진 메뉴 · 대화 상자). 열지 못하면 nullptr 이고 까닭은 `openScreen` 이 남겼다. */
+        template <typename ScreenType>
+        [[nodiscard]] ScreenType* openScreenAs( string_view documentPath )
+        {
+            return static_cast<ScreenType*>( findScreen( openScreen<ScreenType>( documentPath ) ) );
+        }
         /**
          * @brief @p ScreenType 화면을 만들고, 올리기 전에 @p prepare( 화면 ) 을 부릅니다 — 코드가 위젯을 짓는 화면(가방 칸 · 상품 줄)은 여기서 짓는다(언리얼 CommonUI `PushWidget` 의 올리기 전 람다 자리).
          * @details 올리는 순간 탐색 방식이면 기본 포커스가 선다 — 그때 기본 포커스 위젯이 아직 없으면 첫 위젯으로 튄다(가방이 `Slot0` 대신 `Sort`). @p prepare 가 false 면 올리지 않고 무효 핸들이다.
@@ -502,7 +508,7 @@ namespace sw
         AssetTagSet                                                    _screenTags; ///< 마지막으로 올린 화면 태그(`syncScreenTags`). 아직 없으면 빈 집합
         UICanvasPaintState                                             _paintState; ///< 그리기 목록, 재사용 판정 상태, 레이어 숨김 요청 수입니다.
         UIScreenHandle                                                 _activeScreen;
-        vector<UIScreenHandle>                                         _listTickScratch;          ///< `tickScreens` 가 도는 번호입니다(프레임마다 다시 씁니다).
+        vector<UIScreenHandle>                                         _listTickScratch;          ///< `updateScreens` 가 도는 번호입니다(프레임마다 다시 씁니다).
         vector<SwitchScreen>                                           _listSwitchScreen;         ///< 화면 스위치(`UIScreenSwitches`)마다 연 화면입니다(이름으로 찾습니다).
         UIEngineDocuments                                              _engineDocuments;          ///< 엔진 UI 문서 경로입니다(`setEngineDocuments`).
         string                                                         _optionsMenuDocument;      ///< 옵션 메뉴 문서입니다.

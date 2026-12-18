@@ -38,6 +38,7 @@ namespace sw
     class CanvasPainter;
     class PanelWidget;
     class UIOwnStyle;
+    class UISubsystem;
     class WidgetTree;
 } // namespace sw
 
@@ -79,6 +80,8 @@ namespace sw
         void         setName( const hashed_string& name );
         PanelWidget* getParent() const { return _pParent; }
         WidgetTree*  getTree() const { return _pTree; }
+        /** @brief 이 위젯이 속한 화면의 UI 시스템입니다. 트리 · 화면에 붙지 않았거나 화면 스택 밖 화면이면 nullptr 입니다. */
+        UISubsystem* findUISubsystem() const;
         /** @brief 부모를 따라 올라가 센 깊이입니다(부모가 없으면 1). 트리에 붙지 않은 위젯은 자기가 속한 덩어리의 뿌리에서 센다. */
         uint32 computeTreeDepth() const;
         /** @brief 스타일 클래스(공백으로 구분한 이름들)입니다. 바뀌면 kStyle 로 무효화합니다. */

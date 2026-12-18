@@ -39,14 +39,12 @@ namespace sw
 
     UIScreenHandle SettingsConfirmScreen::open( UISubsystem& ui, UserSettingsSubsystem& settings, string_view documentPath )
     {
-        const UIScreenHandle handle  = ui.openScreen<SettingsConfirmScreen>( documentPath );
-        UIScreen*            pScreen = ui.findScreen( handle );
+        SettingsConfirmScreen* const pScreen = ui.openScreenAs<SettingsConfirmScreen>( documentPath );
         if ( pScreen == nullptr )
             return kInvalidUIScreenHandle;
-        SettingsConfirmScreen& screen = static_cast<SettingsConfirmScreen&>( *pScreen );
-        screen._pSettings             = &settings;
-        screen._viewModel.setSecondsLeft( settings.getConfirmSecondsLeft() );
-        return handle;
+        pScreen->_pSettings = &settings;
+        pScreen->_viewModel.setSecondsLeft( settings.getConfirmSecondsLeft() );
+        return pScreen->getHandle();
     }
 
     bool SettingsConfirmScreen::onCommand( const hashed_string& command, Widget& source )

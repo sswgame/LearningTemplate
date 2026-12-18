@@ -115,6 +115,8 @@ namespace sw
          * @details 잘못된 바이트는 U+FFFD 로 읽고 한 바이트 이상 넘깁니다(무한 반복이 없습니다). 오프셋이 끝이면 0 을 돌려주고 옮기지 않습니다.
          */
         static uint32 decodeUTF8( string_view text, size_t& inoutOffset );
+        /** @brief UTF-8 글 @p text 의 코드 포인트 수입니다(잘못된 바이트는 `decodeUTF8` 처럼 U+FFFD 하나로 센다). */
+        static uint32 countUTF8Codepoints( string_view text );
         /** @brief UTF-8 글자 하나의 최대 바이트 수입니다. */
         static constexpr uint32 kMaxUTF8CharacterBytes = 4;
 

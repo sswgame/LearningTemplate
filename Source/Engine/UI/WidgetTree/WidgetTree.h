@@ -91,7 +91,7 @@ namespace sw
         const vector<WidgetID>& getStyleDirtyWidgets() const { return _listStyleDirty; }
         /**
          * @brief 모든 무효화를 처리한 것으로 표시합니다. 위젯의 더티 비트와 세 목록을 비웁니다.
-         * @details 순회하는 쪽(레이아웃, 스타일, 그리기)이 할 일을 마친 뒤 부른다. 순회가 아직 없는 단계에서는 프레임 끝에 부른다.
+         * @details 순회하는 쪽(레이아웃, 스타일, 그리기)이 할 일을 마친 뒤 부른다.
          */
         void clearAllDirty();
 

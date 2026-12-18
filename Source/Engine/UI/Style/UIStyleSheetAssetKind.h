@@ -1,6 +1,6 @@
 /**
  * @file Engine/UI/Style/UIStyleSheetAssetKind.h
- * @brief 스타일 시트 에셋 종류 정의만 담은 가벼운 헤더입니다 — 시트 칸(`AssetRef<UIStyleSheetAsset>`)을 드는 반사 헤더가 위젯 스타일 전체(`UIStyleSheet.h`)를 끌지 않게 합니다(`PrefabAssetKind.h` 와 같은 꼴).
+ * @brief 스타일 시트 에셋 종류 정의만 담은 가벼운 헤더입니다 — 시트 칸(`AssetRef<UIStyleSheetAsset>`)을 드는 반사 헤더가 위젯 스타일 전체(`UIStyleSheetAsset.h`)를 끌지 않게 합니다(`PrefabAssetKind.h` 와 같은 꼴).
  */
 #pragma once
 #include "Engine/Asset/AssetRef.h"
@@ -16,7 +16,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".uistyle.xml", AssetSuffixRole::Plain },
         };
-        /** @brief 이 에셋 종류입니다(등록은 `UIStyleSheet.cpp` 의 `SW_ASSET_TYPE`). */
+        /** @brief 이 에셋 종류입니다(등록은 `UIStyleSheetAsset.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDef kAssetType{ "UIStyleSheetAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
     };
 

@@ -275,10 +275,8 @@ namespace sw
         const bool       bNotDragging   = bDown == false || _bTouchActive == SW_FALSE;
         if ( bEdge == false && bNotDragging )
             return;
-        const int2     pixel   = pTouch->getPointerPosition( kPrimaryFinger );
-        const float32  uiScale = viewport._uiScale > 0.0f ? viewport._uiScale : 1.0f;
         UIPointerEvent event{};
-        event._position        = float2{ static_cast<float32>( pixel._x - viewport._pointerOrigin._x ) / uiScale, static_cast<float32>( pixel._y - viewport._pointerOrigin._y ) / uiScale };
+        event._position        = viewport.toUIPoint( pTouch->getPointerPosition( kPrimaryFinger ) );
         event._button          = MouseButton::Left;
         event._touchTargetSize = viewport._touchTargetSize;
         if ( bPressed )
@@ -322,10 +320,7 @@ namespace sw
         }
         // 창 픽셀을 UI 단위로 바꾼다(지난 `update` 뷰포트의 자리와 배율을 쓴다. 입력은 이번 프레임 레이아웃 앞이라 지난 프레임에 그린 화면 기준이다).
         // 에디터 게임 뷰면 창 픽셀에서 패널 안 이미지 자리를 빼야 게임 뷰 픽셀이다(`UIViewport::_pointerOrigin`).
-        const int2     pixel   = pMouse->getPosition();
-        const float32  uiScale = viewport._uiScale > 0.0f ? viewport._uiScale : 1.0f;
-        const float2   position{ static_cast<float32>( pixel._x - viewport._pointerOrigin._x ) / uiScale,
-                               static_cast<float32>( pixel._y - viewport._pointerOrigin._y ) / uiScale };
+        const float2   position = viewport.toUIPoint( pMouse->getPosition() );
         UIPointerEvent event{};
         event._position      = position;
         event._delta         = _bPointerKnown == SW_TRUE ? float2{ position._x - _lastPointerPosition._x, position._y - _lastPointerPosition._y } : float2{};
@@ -595,10 +590,10 @@ namespace sw
         // 후보 창을 글 커서 자리 아래에 놓는다(`processPointer` 의 픽셀 → UI 단위 변환을 거꾸로 한다). 글자 배치는 위젯 안의 일이라 커서 자리는 위젯이 답한다.
         const WidgetGeometry& geometry = pFocused->getGeometry();
         const float2          origin   = geometry.transformPoint( float2{ pFocused->getTextCaretLocalX(), 0.0f } );
-        const float32         uiScale  = viewport._uiScale > 0.0f ? viewport._uiScale : 1.0f;
+        const float4          client   = viewport.toClientRect( float4{ origin._x, origin._y, 0.0f, geometry._size._y } );
         WindowTextInputArea   area;
-        area._position   = int2{ static_cast<int32>( origin._x * uiScale ) + viewport._pointerOrigin._x, static_cast<int32>( origin._y * uiScale ) + viewport._pointerOrigin._y };
-        area._lineHeight = static_cast<int32>( geometry._size._y * uiScale );
+        area._position   = int2{ static_cast<int32>( client._x ), static_cast<int32>( client._y ) };
+        area._lineHeight = static_cast<int32>( client._w );
         _pInput->setTextInputArea( area );
     }
 

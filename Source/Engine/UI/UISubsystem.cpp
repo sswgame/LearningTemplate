@@ -63,7 +63,7 @@
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
-/** @brief UI 안전 영역 비율입니다(정의와 설명은 `UIScale.cpp`). */
+/** @brief UI 안전 영역 비율입니다(정의와 설명은 `UIScaleSettings.cpp`). */
 SW_EXTERN_GLOBAL_VARIABLE( float32, gv_uiSafeZone );
 
 // UILayoutDump — 이 파일만 쓴다(한 파일 전용 도우미는 따로 헤더를 두지 않는다)
@@ -139,7 +139,6 @@ namespace sw
     {
         struct UISystemInternal
         {
-            /** @brief vtable 이 범위 안에 있는 화면이나 위젯이 하나라도 있으면 true 입니다. */
             /** @brief @p pType 이 @p moduleName 의 타입이면 true 입니다. */
             static bool isTypeOfModule( const TypeInfo* pType, string_view moduleName )
             {
@@ -405,7 +404,7 @@ namespace sw
             }
             SW_PROFILE_COUNT( "UI.LayoutWidgets", measuredCount );
         }
-        // 그리기: 더티한 위젯만 다시 칠하고 화면마다 캐시를 이어 붙인다(스타일 순회(5-2) 전까지는 그리기가 kStyle 도 비운다).
+        // 그리기: 더티한 위젯만 다시 칠하고 화면마다 캐시를 이어 붙인다.
         paintScreens();
         _onUpdateAfterPaint.broadcast( unscaledDeltaTime ); // 화면 마커 앵커 · World 위젯 렌더 텍스처 · 스택 밖 화면(오프스크린 — 에디터 미리보기)
     }

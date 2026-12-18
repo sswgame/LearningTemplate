@@ -207,13 +207,7 @@ namespace sw
 
     Duration UISubtitleSubsystem::computeReadingSeconds( string_view text ) const
     {
-        uint32 characterCount = 0;
-        size_t offset         = 0;
-        while ( offset < text.size() )
-        {
-            (void)StringUtil::decodeUTF8( text, offset );
-            ++characterCount;
-        }
+        const uint32 characterCount = StringUtil::countUTF8Codepoints( text );
         return MathUtil::max( _config._minDisplay, _config._readingPerCharacter * static_cast<int64>( characterCount ) );
     }
 

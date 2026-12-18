@@ -1250,6 +1250,18 @@ namespace sw
         outColumn = column;
     }
 
+    uint32 StringUtil::countUTF8Codepoints( string_view text )
+    {
+        uint32 count  = 0;
+        size_t offset = 0;
+        while ( offset < text.size() )
+        {
+            (void)decodeUTF8( text, offset );
+            ++count;
+        }
+        return count;
+    }
+
     uint32 StringUtil::decodeUTF8( string_view text, size_t& inoutOffset )
     {
         if ( inoutOffset >= text.size() )

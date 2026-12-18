@@ -484,10 +484,7 @@ namespace sw
                     POINT clientPoint{ static_cast<LONG>( x ), static_cast<LONG>( y ) };
                     (void)ScreenToClient( hwnd, &clientPoint );
                     const UIViewport&      viewport = _pCore->_pUI->getViewport();
-                    const float64          scale    = viewport._uiScale > 0.0f ? static_cast<float64>( viewport._uiScale ) : 1.0;
-                    const float64          uiX      = static_cast<float64>( clientPoint.x - viewport._pointerOrigin._x ) / scale;
-                    const float64          uiY      = static_cast<float64>( clientPoint.y - viewport._pointerOrigin._y ) / scale;
-                    const optional<uint32> found    = pSnapshot->findNodeAt( float2{ static_cast<float32>( uiX ), static_cast<float32>( uiY ) } );
+                    const optional<uint32> found    = pSnapshot->findNodeAt( viewport.toUIPoint( int2{ static_cast<int32>( clientPoint.x ), static_cast<int32>( clientPoint.y ) } ) );
                     if ( found.has_value() )
                         *ppOutFragment = createElement( *_pCore, pSnapshot->_listNode[*found]._screen, pSnapshot->_listNode[*found]._widget, false );
                     return S_OK;

@@ -198,7 +198,6 @@ namespace sw
         void updateWorldCanvas( const UILayoutContext& baseLayout, const UIPaintContext& basePaint );
         /** @brief World 목록을 렌더 텍스처 대상으로 덧붙입니다(`UIWidgetComponentSubsystem::appendWorldCanvases`). World 가 아니거나 트리가 없으면 아무것도 하지 않습니다. */
         void appendWorldCanvas( vector<CanvasTargetDrawList>& inoutListTarget ) const;
-        /** @brief 트리가 그대로라 칠하기 · 견주기를 건너뛴 `updateWorldCanvas` 호출 수입니다(테스트용). */
         /** @brief World 사각형 오브젝트입니다(없으면 무효이며, 시작할 때 오브젝트 아래에 만듭니다). */
         GameObjectHandle getWorldQuad() const { return _worldQuad; }
 
@@ -316,7 +315,7 @@ namespace sw
         uint8 _bClampToScreenEdge : 1;
         PROPERTY( DisplayName = "Scale With Distance" )
         uint8 _bScaleWithDistance : 1;
-        PROPERTY( DisplayName = "Accepts Input", Tooltip = "World: pointer rays (mouse, or code through UISubsystem) reach the widgets; they are not drawn differently" )
+        PROPERTY( DisplayName = "Accepts Input", Tooltip = "World: pointer rays (mouse, or code through UIWidgetComponentSubsystem::routeWorldPointer) reach the widgets; they are not drawn differently" )
         uint8 _bAcceptsInput : 1;
         PROPERTY( DisplayName = "Occluded By Physics", Tooltip = "World input: a physics body in front of the quad blocks the ray. Screen: hide the marker while a body is between the camera and the marker point" )
         uint8 _bOccludedByPhysics : 1;

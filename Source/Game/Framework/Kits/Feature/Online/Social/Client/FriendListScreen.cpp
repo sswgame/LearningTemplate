@@ -51,16 +51,15 @@ namespace sw
 
     UIScreenHandle FriendListScreen::open( UISubsystem& ui, string_view documentPath, FriendList& model )
     {
-        const UIScreenHandle handle  = ui.openScreen<FriendListScreen>( documentPath );
-        UIScreen*            pScreen = ui.findScreen( handle );
-        if ( pScreen == nullptr )
+        FriendListScreen* const pOpened = ui.openScreenAs<FriendListScreen>( documentPath );
+        if ( pOpened == nullptr )
             return kInvalidUIScreenHandle;
-        FriendListScreen& screen = static_cast<FriendListScreen&>( *pScreen );
+        FriendListScreen& screen = *pOpened;
         screen._model            = WeakRef<FriendList>{ model };
         if ( model.getState() == AsyncLoadState::Idle )
             (void)model.refresh(); // 실패는 모델이 Failed 로 보이고 rebuild 가 상태 글로 적는다
         screen.rebuild();
-        return handle;
+        return screen.getHandle();
     }
 
     unique_ptr<Widget> FriendListScreen::makeRow()

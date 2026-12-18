@@ -382,6 +382,12 @@ namespace sw
             pScreen->onWidgetValueEdited( *this, propertyName );
     }
 
+    UISubsystem* Widget::findUISubsystem() const
+    {
+        const UIScreen* const pScreen = _pTree != nullptr ? _pTree->getScreen() : nullptr;
+        return pScreen != nullptr ? pScreen->getUISystem() : nullptr;
+    }
+
     uint32 Widget::computeTreeDepth() const
     {
         uint32 depth = 1;

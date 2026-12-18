@@ -46,15 +46,13 @@ namespace sw
 
     UIScreenHandle ChatScreen::open( UISubsystem& ui, string_view documentPath, ChatLog& model, string_view channelID )
     {
-        const UIScreenHandle handle  = ui.openScreen<ChatScreen>( documentPath );
-        UIScreen*            pScreen = ui.findScreen( handle );
+        ChatScreen* const pScreen = ui.openScreenAs<ChatScreen>( documentPath );
         if ( pScreen == nullptr )
             return kInvalidUIScreenHandle;
-        ChatScreen& screen = static_cast<ChatScreen&>( *pScreen );
-        screen._model      = WeakRef<ChatLog>{ model };
-        screen._channelID  = string( channelID );
-        screen.rebuild();
-        return handle;
+        pScreen->_model     = WeakRef<ChatLog>{ model };
+        pScreen->_channelID = string( channelID );
+        pScreen->rebuild();
+        return pScreen->getHandle();
     }
 
     string ChatScreen::makeStatusText( const ChatServiceResult& result, Duration retryAfter )

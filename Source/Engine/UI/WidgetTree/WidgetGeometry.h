@@ -197,5 +197,11 @@ namespace sw
             const float32 scale = _uiScale > 0.0f ? _uiScale : 1.0f;
             return float4{ uiRect._x * scale + static_cast<float32>( _pointerOrigin._x ), uiRect._y * scale + static_cast<float32>( _pointerOrigin._y ), uiRect._z * scale, uiRect._w * scale };
         }
+        /** @brief 창 클라이언트 픽셀 @p pixel 을 UI 단위 점으로 옮깁니다(`toClientRect` 의 역, 포인터 · 접근성 적중 판정). */
+        float2 toUIPoint( const int2& pixel ) const
+        {
+            const float32 scale = _uiScale > 0.0f ? _uiScale : 1.0f;
+            return float2{ static_cast<float32>( pixel._x - _pointerOrigin._x ) / scale, static_cast<float32>( pixel._y - _pointerOrigin._y ) / scale };
+        }
     };
 } // namespace sw

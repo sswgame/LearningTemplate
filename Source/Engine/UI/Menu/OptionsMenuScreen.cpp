@@ -116,14 +116,12 @@ namespace sw
             SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsMenuNeedsUser", "[UI] Options menu needs the user settings service" );
             return kInvalidUIScreenHandle;
         }
-        const UIScreenHandle handle  = ui.openScreen<OptionsMenuScreen>( ui.getOptionsMenuDocument() );
-        UIScreen*            pScreen = ui.findScreen( handle );
+        OptionsMenuScreen* const pScreen = ui.openScreenAs<OptionsMenuScreen>( ui.getOptionsMenuDocument() );
         if ( pScreen == nullptr )
             return kInvalidUIScreenHandle;
-        OptionsMenuScreen& screen = static_cast<OptionsMenuScreen&>( *pScreen );
-        screen._pSettings         = pSettings;
-        screen.rebuild();
-        return handle;
+        pScreen->_pSettings = pSettings;
+        pScreen->rebuild();
+        return pScreen->getHandle();
     }
 
     const string& OptionsMenuScreen::findRowDocument( const UIEngineDocuments& documents, const UserSettingDef& setting, UIInputMode mode )
