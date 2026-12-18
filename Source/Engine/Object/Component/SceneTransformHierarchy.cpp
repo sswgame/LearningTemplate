@@ -58,16 +58,20 @@ namespace sw
                 return true;
             }
 
-            /** @brief 틱 큐 건의 적용 순서입니다 — 대상(componentID), 쓴 오브젝트, 디스패치 순번, 그 스레드의 순번. 같은 대상의 건이 연속하고 마지막이 이깁니다. */
+            /**
+             * @brief 틱 큐 건의 적용 순서입니다 — 대상(componentID), 디스패치 순번, 쓴 오브젝트, 그 스레드의 순번. 같은 대상의 건이 연속하고 마지막이 이깁니다.
+             * @details 대상 다음은 미룬 일(`DeferredDelegateQueue::flush`)과 같은 (순번, 쓴 오브젝트, 넣은 순서) 다. 스테이지가 선행 항목에 앞 순번을 주므로
+             *          뒤 디스패치의 쓰기가 이긴다(쓴 오브젝트를 먼저 보면 id 가 큰 선행 항목의 쓰기가 뒤 항목의 쓰기를 덮었다).
+             */
             template <typename TOrderedWrite>
             static bool isWriteOrderedBefore( const TOrderedWrite& left, const TOrderedWrite& right )
             {
                 if ( left._targetID != right._targetID )
                     return left._targetID < right._targetID;
-                if ( left._key._writerID != right._key._writerID )
-                    return left._key._writerID < right._key._writerID;
                 if ( left._key._dispatchOrdinal != right._key._dispatchOrdinal )
                     return left._key._dispatchOrdinal < right._key._dispatchOrdinal;
+                if ( left._key._writerID != right._key._writerID )
+                    return left._key._writerID < right._key._writerID;
                 return left._key._sequence < right._key._sequence;
             }
 

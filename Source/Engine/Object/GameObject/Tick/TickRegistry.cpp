@@ -299,18 +299,14 @@ namespace sw
 
     TickWave& TickRegistry::getOrCreateWave( uint32 group, uint8 orderKey, uint8 ordinal )
     {
+        // 파도는 (orderKey, ordinal) 순이다.
         vector<TickWave>& listWave = _arrListWave[group];
-        size_t            position = 0;
-        while ( position < listWave.size() )
-        {
-            const TickWave& wave = listWave[position];
-            if ( wave._orderKey == orderKey && wave._ordinal == ordinal )
-                return listWave[position];
-            const bool bAfterKey = wave._orderKey > orderKey || ( wave._orderKey == orderKey && wave._ordinal > ordinal );
-            if ( bAfterKey )
-                break;
-            ++position;
-        }
+        const auto        waveIt   = std::lower_bound( listWave.begin(), listWave.end(), std::make_pair( orderKey, ordinal ), []( const TickWave& wave, const std::pair<uint8, uint8>& key )
+                 { return std::make_pair( wave._orderKey, wave._ordinal ) < key; } );
+        const size_t      position = static_cast<size_t>( waveIt - listWave.begin() );
+        const bool        bFound   = waveIt != listWave.end() && waveIt->_orderKey == orderKey && waveIt->_ordinal == ordinal;
+        if ( bFound )
+            return *waveIt;
         TickWave created{};
         created._orderKey = orderKey;
         created._ordinal  = ordinal;

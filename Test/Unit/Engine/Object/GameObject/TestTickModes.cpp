@@ -564,9 +564,9 @@ namespace
     {
         for ( const TickStage& stage : registry.getStages() )
         {
-            for ( const TickItem& item : stage._listItem )
+            for ( const TickStageItem& entry : stage._listItem )
             {
-                if ( item._pComponent == pComponent && item._subTickID == 0 )
+                if ( entry._item._pComponent == pComponent && entry._item._subTickID == 0 )
                     return &stage;
             }
         }

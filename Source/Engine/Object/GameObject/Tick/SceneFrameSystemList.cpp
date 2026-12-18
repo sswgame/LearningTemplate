@@ -2,6 +2,7 @@
 
 #include "Engine/Object/GameObject/Tick/SceneFrameSystemList.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -40,10 +41,10 @@ namespace sw
 
     void FrameSystemParallelPlan::build( span<const SceneFrameAccess> listAccess )
     {
-        // 파도 벡터는 비우되 안의 용량은 프레임 사이에 둔다(`_listSystem` 만 비운다).
-        for ( FrameSystemWave& wave : _listWave )
+        // 파도 벡터는 비우되 안의 용량은 프레임 사이에 둔다(파도마다 든 목록만 비운다).
+        for ( vector<uint32>& listSystem : _listWave )
         {
-            wave._listSystem.clear();
+            listSystem.clear();
         }
         uint32 waveCount = 0;
         // 앞 시스템의 파도 번호 — 계획은 입력 순서로 한 번 훑어 만든다(앞 시스템이 이미 정해져 있다).
@@ -61,7 +62,7 @@ namespace sw
             listWaveOf.push_back( wave );
             if ( _listWave.size() <= wave )
                 _listWave.resize( wave + 1 );
-            _listWave[wave]._listSystem.push_back( static_cast<uint32>( systemIndex ) );
+            _listWave[wave].push_back( static_cast<uint32>( systemIndex ) );
             waveCount = MathUtil::max( waveCount, wave + 1 );
         }
         _listWave.resize( waveCount );
@@ -82,12 +83,9 @@ namespace sw
 
     ISceneFrameSystem* SceneFrameSystemList::find( const hashed_string& key ) const
     {
-        for ( const Entry& entry : _listEntry )
-        {
-            if ( entry._pSystem != nullptr && entry._key == key )
-                return entry._pSystem.get();
-        }
-        return nullptr;
+        const Entry* const pEntry = VectorUtil::findIf( _listEntry, [&key]( const Entry& entry )
+        { return entry._pSystem != nullptr && entry._key == key; } );
+        return pEntry != nullptr ? pEntry->_pSystem.get() : nullptr;
     }
 
     ISceneFrameSystem* SceneFrameSystemList::findLast() const
@@ -162,10 +160,10 @@ namespace sw
             _listAccess.push_back( pSystem != nullptr ? pSystem->getFrameAccess() : SceneFrameAccess{} );
         }
         _parallelPlan.build( span<const SceneFrameAccess>( _listAccess.data(), _listAccess.size() ) );
-        for ( const FrameSystemWave& wave : _parallelPlan._listWave )
+        for ( const vector<uint32>& listWaveSystem : _parallelPlan._listWave )
         {
             _listParallelJob.clear();
-            for ( const uint32 systemIndex : wave._listSystem )
+            for ( const uint32 systemIndex : listWaveSystem )
             {
                 ISceneFrameSystem* pSystem = _listEntry[systemIndex]._pSystem.get();
                 if ( pSystem == nullptr )
@@ -190,7 +188,7 @@ namespace sw
             // 둘 이상 같이 돌기 전에 게임 스레드가 한 번 펼쳐 둔다(이 파도의 다른 시스템은 선언상 트랜스폼을 쓰지 않는다).
             if ( _listParallelJob.size() >= 2 && manager.hasDirtySceneTransforms() )
             {
-                for ( const uint32 systemIndex : wave._listSystem )
+                for ( const uint32 systemIndex : listWaveSystem )
                 {
                     const SceneFrameAccess& parallelAccess  = _listAccess[systemIndex];
                     const bool              bParallel       = _listEntry[systemIndex]._pSystem != nullptr && _listEntry[systemIndex]._pSystem->findParallelSystem() != nullptr;
@@ -213,16 +211,8 @@ namespace sw
     {
         if ( _listRetired.empty() )
             return;
-        size_t keptCount = 0;
-        for ( size_t systemIndex = 0; systemIndex < _listEntry.size(); ++systemIndex )
-        {
-            if ( _listEntry[systemIndex]._pSystem == nullptr )
-                continue;
-            if ( keptCount != systemIndex )
-                _listEntry[keptCount] = std::move( _listEntry[systemIndex] );
-            ++keptCount;
-        }
-        _listEntry.resize( keptCount );
+        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
+        { return entry._pSystem == nullptr; } );
         _listRetired.clear();
     }
 } // namespace sw

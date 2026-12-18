@@ -22,12 +22,6 @@ namespace sw
     class ISceneParallelFrameSystem;
     class StructuralChangeBuffer;
 
-    /** @brief 계획 한 칸 — 파도 번호와 그 파도에 든 시스템 번호들(입력 순서대로)입니다. */
-    struct FrameSystemWave
-    {
-        vector<uint32> _listSystem;
-    };
-
     /** @brief 한 파도에서 워커로 보낼 프레임 시스템 하나입니다 — 구간 값을 함께 복사해 든다(같은 파도의 시스템이 시스템을 붙이면 시스템 목록이 옮겨진다). */
     struct FrameSystemParallelEntry
     {
@@ -38,7 +32,7 @@ namespace sw
     /** @brief 파도의 순서 목록입니다. 호출처가 재사용해도 됩니다(`build` 가 비우고 채운다). */
     struct FrameSystemParallelPlan
     {
-        vector<FrameSystemWave> _listWave;
+        vector<vector<uint32>> _listWave; ///< 파도마다 그 파도에 든 시스템 번호(입력 순서대로)
         /** @brief 만드는 중 쓰는 칸 — 시스템마다 정해진 파도 번호입니다(프레임 사이에 용량을 둔다). */
         vector<uint32> _listWaveOf;
 

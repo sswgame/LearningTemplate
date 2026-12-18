@@ -28,6 +28,15 @@ namespace sw
     class StructuralChangeBuffer;
     class StructuralFreezeScope;
 
+    /** @struct TickDispatch @brief 디스패치 하나의 틱 문맥입니다. 잡 · 태스크가 함께 들고, 도는 스레드의 틱 상태에 넣는다(`SceneTickScheduler.cpp` 의 `TickThreadScope`). */
+    struct TickDispatch
+    {
+        SceneTransformHierarchy* _pHierarchy{ nullptr };
+        uint32                   _dispatchOrdinal{ 0 }; ///< `TickThreadState::_dispatchOrdinal`
+        TickFrameTime            _time{};
+        uint8                    _group{ 0 }; ///< 병렬이면 그 틱 그룹, Main 모드는 없음 값(`TickThreadState::_parallelTickGroup`)
+    };
+
     /** @class SceneTickScheduler @brief 씬 하나의 컴포넌트 틱 디스패치입니다. 파일 머리말 참고. */
     class SW_API SceneTickScheduler
     {
@@ -80,11 +89,8 @@ namespace sw
         /** @brief Task 모드 오브젝트 하나를 도는 태스크입니다(`tickGroupModes` 가 그룹마다 띄운다). 원소 주소를 태스크가 들므로 목록은 띄우기 전에 크기를 정한다. */
         struct EntryTask
         {
-            const TickObjectEntry*   _pEntry{ nullptr };
-            SceneTransformHierarchy* _pHierarchy{ nullptr };
-            uint32                   _dispatchOrdinal{ 0 };
-            TickFrameTime            _time{};
-            uint8                    _group{ 0 }; ///< 이 태스크의 틱 그룹(`TickThreadState::_parallelTickGroup`)
+            const TickObjectEntry* _pEntry{ nullptr };
+            TickDispatch           _dispatch{};
 
             void run() const;
         };
@@ -92,24 +98,14 @@ namespace sw
         /** @brief 순서만 간선이 있는 스테이지의 항목 하나를 도는 태스크입니다(`dispatchStageGraph`). 일괄 목록 하나(원소 0 또는 1)를 그 함수에 넘긴다. */
         struct StageItemTask
         {
-            const TickBatchList*     _pBatchList{ nullptr };
-            SceneTransformHierarchy* _pHierarchy{ nullptr };
-            uint32                   _dispatchOrdinal{ 0 };
-            TickFrameTime            _time{};
-            uint8                    _group{ 0 }; ///< 이 태스크의 틱 그룹(`TickThreadState::_parallelTickGroup`)
+            const TickBatchList* _pBatchList{ nullptr };
+            TickDispatch         _dispatch{};
 
             void run();
         };
 
-        /** @brief 간선 있는 스테이지의 위상 정렬(Kahn, `dispatchStageGraph`)이 쓰는 임시 배열입니다. 스테이지마다 다시 채우고 할당만 재사용합니다. */
-        struct StageOrderScratch
-        {
-            vector<uint32> _listOffset{};   ///< 항목마다 나가는 간선의 시작 번호(CSR — 끝에 전체 수)
-            vector<uint32> _listTarget{};   ///< 간선의 도착 항목(출발 항목 순)
-            vector<uint32> _listCursor{};   ///< CSR 을 채우는 동안 항목마다의 쓰기 자리
-            vector<uint32> _listInDegree{}; ///< 항목마다 남은 선행 수
-            vector<uint32> _listOrder{};    ///< 위상 순서(항목 번호)
-        };
+        /** @brief 이번 프레임 · 이 씬의 디스패치 문맥입니다. */
+        TickDispatch makeDispatch( uint32 dispatchOrdinal, uint8 group ) const { return TickDispatch{ _pHierarchy, dispatchOrdinal, _frameTime, group }; }
 
         /** @brief 레지스트리의 오브젝트를 그룹 순으로 틱합니다(그룹마다 모드 → 그 그룹의 선행 조건 스테이지). */
         void tickGroups( uint32 firstGroup, uint32 endGroup );
@@ -139,7 +135,6 @@ namespace sw
         vector<uint32>           _listBatchStart;    ///< 한 일괄 디스패치(파도 · 스테이지)에서 일괄 목록마다 시작 번호(끝에 전체 수). 할당을 재사용한다
         vector<EntryTask>        _listEntryTask;     ///< 한 그룹의 Task 모드 태스크(할당을 재사용한다)
         vector<StageItemTask>    _listStageItemTask; ///< 간선 있는 스테이지 하나의 항목 태스크(할당을 재사용한다)
-        StageOrderScratch        _stageOrderScratch; ///< 간선 있는 스테이지 하나의 위상 정렬 임시 배열(할당을 재사용한다)
         uint32                   _dispatchOrdinal;   ///< 디스패치마다 오르는 순번(`TickThreadState::_dispatchOrdinal` — 같은 오브젝트가 디스패치마다 다른 스레드에서 쓴 건의 선후). 되감지 않는다
     };
 } // namespace sw

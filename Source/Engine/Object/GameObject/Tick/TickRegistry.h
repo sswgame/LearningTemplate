@@ -177,6 +177,13 @@ namespace sw
         uint8  _orderKey{ 0 };
     };
 
+    /** @struct TickStageItem @brief 스테이지의 항목 하나와 그 자리 키입니다(증분 갱신이 오브젝트 id 로 항목을 찾고 끼울 자리를 고른다). */
+    struct TickStageItem
+    {
+        TickItem       _item;
+        TickStageOrder _order;
+    };
+
     /** @struct TickStageEdge @brief 스테이지 안의 순서만 간선 하나입니다 — `_listItem` 의 @c _source 항목이 끝난 뒤 @c _target 항목이 돈다(태스크 간선). */
     struct TickStageEdge
     {
@@ -190,19 +197,19 @@ namespace sw
      * @details `_bApplyBefore` 가 켜져 있으면 매니저가 이 스테이지를 실행하기 전에 그때까지 쌓인 틱 중 트랜스폼 쓰기를 적용한다
      *          (`SceneTickScheduler`). 앞에서 실행된 선행 조건이 옮긴 위치를 이 스테이지가 같은 프레임에 읽게 하려는 것이다.
      *          기다리는 항목이 없는 스테이지(레벨 0, 같은 레벨을 오브젝트별로 나눈 둘째 이후)에는 켜지 않는다.
-     *          항목(`_listItem` · `_listItemOrder`)이 편집의 정본이고, 디스패치는 `refresh` 끝이 거기서 지은 일괄 목록(`_listBatch`)만 읽는다 — 파도와 같은
+     *          항목(`_listItem`)이 편집의 정본이고, 디스패치는 `refresh` 끝이 거기서 지은 일괄 목록(`_listBatch`)만 읽는다 — 파도와 같은
      *          모양이라 같은 잡이 돈다. 간선(`_listEdge`)이 있으면 일괄 목록이 항목마다 하나(`_listBatch[i]` = `_listItem[i]`)이고, 디스패치는 항목마다 태스크를
      *          띄워 간선을 `runAfter` 로 건다 — 같은 레벨의 순서만 간선이 장벽 없이 지켜진다.
      */
     struct TickStage
     {
-        vector<TickItem>       _listItem;                 ///< `TickStageOrder` 순의 항목이다
-        vector<TickStageEdge>  _listEdge;                 ///< 이 스테이지 항목 사이의 순서만 간선이다(비면 항목 사이에 기다림이 없다 — 일괄 포크-조인)
-        vector<TickStageOrder> _listItemOrder;            ///< `_listItem` 과 같은 순서로, 항목마다 그 자리 키다(증분 갱신이 오브젝트 id 로 항목을 찾고 끼울 자리를 고른다)
-        vector<TickBatchList>  _listBatch;                ///< 이웃한 같은 (타입 함수, 서브틱 id) 항목의 일괄 목록이다(`refresh` 끝이 `_listItem` 에서 짓는다)
-        uint32                 _level{ 0 };               ///< 이 스테이지가 속한 선행 조건 레벨이다(0 = 후보 사이에 기다릴 것이 없는 레벨, 순환의 남은 항목은 최댓값)
-        uint8                  _group{ 0 };               ///< 이 스테이지 항목의 그룹이다(한 스테이지는 한 그룹)
-        uint8                  _bApplyBefore{ SW_FALSE }; ///< 실행하기 전에 틱 중 트랜스폼 쓰기를 적용할지 나타낸다
+        vector<TickStageItem> _listItem;                 ///< `TickStageOrder` 순의 항목이다
+        vector<TickStageEdge> _listEdge;                 ///< 이 스테이지 항목 사이의 순서만 간선이다(비면 항목 사이에 기다림이 없다 — 일괄 포크-조인)
+        vector<TickBatchList> _listBatch;                ///< 이웃한 같은 (타입 함수, 서브틱 id) 항목의 일괄 목록이다(`refresh` 끝이 `_listItem` 에서 짓는다)
+        vector<uint32>        _listRunOrder;             ///< 간선이 있으면 항목 번호의 위상 순서다(`refresh` 끝이 짓는다 — 디스패치 순번이 이 순서로 오른다). 없으면 비어 있다
+        uint32                _level{ 0 };               ///< 이 스테이지가 속한 선행 조건 레벨이다(0 = 후보 사이에 기다릴 것이 없는 레벨, 순환의 남은 항목은 최댓값)
+        uint8                 _group{ 0 };               ///< 이 스테이지 항목의 그룹이다(한 스테이지는 한 그룹)
+        uint8                 _bApplyBefore{ SW_FALSE }; ///< 실행하기 전에 틱 중 트랜스폼 쓰기를 적용할지 나타낸다
     };
 } // namespace sw
 

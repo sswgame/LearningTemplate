@@ -8,7 +8,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/DependencyGraph.h"
-#include "Core/Hash/RandomMix.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/Component/Component.h"
@@ -28,8 +29,6 @@ namespace sw
         {
             /** @brief 물리 뒤 단계의 첫 그룹입니다. 같은 단계의 그룹끼리는 그 사이에 틱 결과 적용이 없습니다. */
             static constexpr uint8 kPostPhysicsGroup = static_cast<uint8>( TickGroup::PostPhysics );
-            /** @brief 후보 찾기 표의 가장 작은 칸 수입니다(2 의 거듭제곱). */
-            static constexpr uint64 kMinCandidateIndexCapacity = 16;
 
             /** @brief 선행 조건 스테이지를 지을 때의 후보 하나입니다(선행 조건을 가진 항목 + 그 선행 목록). */
             struct StageCandidate
@@ -100,62 +99,33 @@ namespace sw
                 return nullopt;
             }
 
-            /** @brief 후보를 (구성요소 id, 서브틱 id) 로 찾는 평평한 열린 주소 표입니다. 해시맵의 노드 할당 없이 한 번 짓고 그래프와 바깥 선행 조건 검사가 함께 씁니다. */
+            /** @brief 후보를 (구성요소 id, 서브틱 id) 로 찾는 표입니다. 한 번 짓고 그래프와 바깥 선행 조건 검사가 함께 씁니다. */
             struct CandidateIndex
             {
-                /** @brief 빈 칸 표시입니다(열린 주소 표의 칸이라 optional 로 키우지 않는다 — 밖으로는 find 가 optional 로 낸다). */
-                static constexpr uint32 kEmptySlot = constant::invalid_index::kUint32;
-
-                struct Slot
+                struct KeyHash
                 {
-                    uint64 _componentID{ 0 };
-                    uint32 _subTickID{ 0 };
-                    uint32 _index{ kEmptySlot };
+                    uint64 operator()( const SubTickHandle& key ) const { return Hash::compute<HashAlgorithm::Local>( key._componentID, key._subTickID ); }
                 };
 
-                vector<Slot> _listSlot;
-                uint64       _mask{ 0 };
-
-                static uint64 hash( uint64 componentID, uint32 subTickID )
-                {
-                    return RandomMix::mix64( componentID ^ ( ( static_cast<uint64>( subTickID ) + 1 ) * RandomMix::kGoldenRatio64 ) );
-                }
+                unordered_map<SubTickHandle, uint32, KeyHash> _mapIndex;
 
                 void build( const vector<StageCandidate>& listCandidate )
                 {
-                    uint64 capacity = kMinCandidateIndexCapacity;
-                    while ( capacity < listCandidate.size() * 2 )
-                    {
-                        capacity <<= 1;
-                    }
-                    _listSlot.assign( static_cast<size_t>( capacity ), Slot{} );
-                    _mask = capacity - 1;
+                    _mapIndex.clear();
+                    _mapIndex.reserve( listCandidate.size() );
                     for ( uint32 index = 0; index < listCandidate.size(); ++index )
                     {
-                        const uint64 componentID = listCandidate[index]._componentID;
-                        const uint32 subTickID   = listCandidate[index]._item._subTickID;
-                        uint64       cursor      = hash( componentID, subTickID ) & _mask;
-                        while ( _listSlot[static_cast<size_t>( cursor )]._index != kEmptySlot )
-                        {
-                            cursor = ( cursor + 1 ) & _mask;
-                        }
-                        _listSlot[static_cast<size_t>( cursor )] = Slot{ componentID, subTickID, index };
+                        _mapIndex.emplace( SubTickHandle{ listCandidate[index]._componentID, listCandidate[index]._item._subTickID }, index );
                     }
                 }
 
                 /** @brief 후보 번호를 돌려줍니다. 없으면 비어 있습니다. */
                 optional<uint32> find( uint64 componentID, uint32 subTickID ) const
                 {
-                    uint64 cursor = hash( componentID, subTickID ) & _mask;
-                    while ( true )
-                    {
-                        const Slot& slot = _listSlot[static_cast<size_t>( cursor )];
-                        if ( slot._index == kEmptySlot )
-                            return nullopt;
-                        if ( slot._componentID == componentID && slot._subTickID == subTickID )
-                            return slot._index;
-                        cursor = ( cursor + 1 ) & _mask;
-                    }
+                    const auto it = _mapIndex.find( SubTickHandle{ componentID, subTickID } );
+                    if ( it == _mapIndex.end() )
+                        return nullopt;
+                    return it->second;
                 }
             };
 
@@ -181,37 +151,6 @@ namespace sw
 
             /** @brief 순환에 든 항목이 모이는 스테이지의 레벨입니다(어느 정상 레벨보다 뒤이고, 오류 로그와 함께 마지막에 돈다). */
             static constexpr uint32 kCycleLevel = constant::invalid_index::kUint32;
-
-            /**
-             * @brief 한 레벨을 오브젝트별 스테이지로 가릅니다. 같은 오브젝트의 항목은 0 번부터 차례로 찹니다.
-             * @details 오브젝트마다 "이미 든 스테이지 수" 하나면 됩니다. 후보가 오브젝트 순번(`_objectOrdinal`)을 가지므로 맵 없이 칸 배열 하나로 셉니다. 레벨을 마치면 쓴 칸만 0 으로 되돌립니다.
-             *          @p bWaits 면 레벨의 첫 스테이지에만 "돌기 전에 적용" 을 세웁니다 — 같은 레벨의 항목은 서로 기다리지 않으므로 둘째부터는
-             *          이미 적용된 값을 봅니다.
-             */
-            static void splitByObject( const vector<uint32>& listLevel, const vector<StageCandidate>& listCandidate, bool bWaits, uint32 level, vector<uint32>& inOutListSlot,
-                                       vector<TickStage>& outListStage )
-            {
-                const size_t firstStage = outListStage.size();
-                for ( const uint32 candidateIndex : listLevel )
-                {
-                    const StageCandidate& candidate = listCandidate[candidateIndex];
-                    uint32&               slot      = inOutListSlot[candidate._objectOrdinal];
-                    if ( firstStage + slot == outListStage.size() )
-                    {
-                        TickStage& stage    = outListStage.emplace_back();
-                        stage._group        = candidate._item._group;
-                        stage._level        = level;
-                        stage._bApplyBefore = ( bWaits && slot == 0 ) ? SW_TRUE : SW_FALSE;
-                    }
-                    outListStage[firstStage + slot]._listItem.push_back( candidate._item );
-                    outListStage[firstStage + slot]._listItemOrder.push_back( candidate._stageOrder );
-                    ++slot;
-                }
-                for ( const uint32 candidateIndex : listLevel )
-                {
-                    inOutListSlot[listCandidate[candidateIndex]._objectOrdinal] = 0;
-                }
-            }
 
             /**
              * @brief 후보들 사이의 선행 조건 그래프를 짓습니다. 후보에 없는 선행 조건은 여기서 보지 않습니다(보통 길 — `findExternalGroup`).
@@ -432,8 +371,8 @@ namespace sw
                             if ( _listVisited[member] == 0 )
                                 listRemaining.push_back( member );
                         }
-                        sortLevel( listCandidate, listRemaining );
-                        splitByObject( listRemaining, listCandidate, true, kCycleLevel, _listSlot, outListStage );
+                        // 위상 순서에 들지 않은 후보끼리는 레벨 간선이 없어 오브젝트별 칸 나누기만 남는다.
+                        appendLevelStages( listCandidate, listRemaining, graph, group, kCycleLevel, true, outListStage );
                     }
                 }
 
@@ -442,8 +381,9 @@ namespace sw
                  * @brief 한 레벨(@p listLevel — 같은 그룹 · 같은 레벨의 후보)을 오브젝트별 칸 스테이지로 붙이고, 같은 칸의 순서만 간선을 스테이지 간선으로 적습니다.
                  * @details 레벨 안 간선은 모두 순서만이다(쓰기를 보는 간선은 레벨을 올린다). 순서 키 순위가 작은 것부터 위상 순(`DependencyGraph::sortInDataOrder`)으로 걸으며 칸을 고른다 —
                  *          칸 = max(그 오브젝트의 다음 칸, 순서만 선행이 든 칸). 그래서 같은 오브젝트는 칸이 갈리고(한 스테이지에 하나), 간선의 뒤쪽은 앞쪽과 같은 칸
-                 *          (스테이지 간선 → 태스크 간선)이거나 뒤 칸(장벽)이다. 간선이 없으면 순서 키 순 그대로라 옛 `splitByObject` 와 같은 칸이 나온다.
+                 *          (스테이지 간선 → 태스크 간선)이거나 뒤 칸(장벽)이다. 간선이 없으면 순서 키 순 그대로 오브젝트마다 0 번 칸부터 찬다.
                  *          칸 안의 항목은 자리 키 순(`isBefore`)으로 놓는다 — 일괄 목록이 같은 타입 · 서브틱 이웃을 묶는다.
+                 *          @p bWaits 면 첫 칸에만 "돌기 전에 적용" 을 세운다. 같은 레벨은 서로 기다리지 않으니 둘째 칸부터는 이미 적용된 값을 본다.
                  */
                 void appendLevelStages( const vector<StageCandidate>& listCandidate, vector<uint32>& listLevel, const PrerequisiteGraph& graph, uint8 group, uint32 level,
                                         bool bWaits, vector<TickStage>& outListStage )
@@ -490,8 +430,7 @@ namespace sw
                         {
                             const StageCandidate& candidate     = listCandidate[listMember[position]];
                             _listPosition[listMember[position]] = position;
-                            stage._listItem.push_back( candidate._item );
-                            stage._listItemOrder.push_back( candidate._stageOrder );
+                            stage._listItem.push_back( TickStageItem{ candidate._item, candidate._stageOrder } );
                         }
                         for ( const uint32 member : listMember )
                         {
@@ -516,7 +455,7 @@ namespace sw
                 vector<uint32> _listMinSlot;      ///< 같은 레벨 순서만 선행이 든 칸 중 가장 뒤 — 이보다 앞 칸에 들지 않는다
                 vector<uint32> _listAssignedSlot; ///< 후보가 든 레벨 안 칸
                 vector<uint32> _listPosition;     ///< 후보의 스테이지 안 자리(간선을 항목 번호로 바꿀 때)
-                vector<uint32> _listSlot;         ///< 오브젝트 순번마다 이미 든 스테이지 수(`splitByObject` · 레벨 칸 고르기)
+                vector<uint32> _listSlot;         ///< 오브젝트 순번마다 이미 든 스테이지 수(레벨 칸 고르기)
             };
 
             /**
@@ -561,18 +500,11 @@ namespace sw
             /** @brief 항목을 스테이지에 끼웁니다. 전체 재구축과 같은 순서 규칙(`isOrderedBefore`)을 쓰고, 같은 키면 뒤에 붙는다. */
             static void insertIntoStage( TickStage& inoutStage, const TickItem& item, const TickStageOrder& stageOrder )
             {
-                size_t low  = 0;
-                size_t high = inoutStage._listItem.size();
-                while ( low < high )
-                {
-                    const size_t middle = low + ( high - low ) / 2;
-                    if ( isOrderedBefore( stageOrder, inoutStage._listItemOrder[middle] ) )
-                        high = middle;
-                    else
-                        low = middle + 1;
-                }
-                inoutStage._listItem.insert( inoutStage._listItem.begin() + static_cast<ptrdiff_t>( low ), item );
-                inoutStage._listItemOrder.insert( inoutStage._listItemOrder.begin() + static_cast<ptrdiff_t>( low ), stageOrder );
+                const auto   orderIt = std::upper_bound( inoutStage._listItem.begin(), inoutStage._listItem.end(), stageOrder,
+                                                         []( const TickStageOrder& order, const TickStageItem& entry )
+                  { return isOrderedBefore( order, entry._order ); } );
+                const size_t low     = static_cast<size_t>( orderIt - inoutStage._listItem.begin() );
+                inoutStage._listItem.insert( orderIt, TickStageItem{ item, stageOrder } );
                 for ( TickStageEdge& edge : inoutStage._listEdge ) // 끼운 자리 뒤 항목의 번호가 하나씩 밀렸다
                 {
                     edge._source += edge._source >= low ? 1u : 0u;
@@ -719,9 +651,9 @@ namespace sw
             {
                 listNewIndex.assign( stage._listEdge.empty() ? 0 : stage._listItem.size(), TickRegistry::kNotInList );
                 size_t keptCount = 0;
-                for ( size_t index = 0; index < stage._listItemOrder.size(); ++index )
+                for ( size_t index = 0; index < stage._listItem.size(); ++index )
                 {
-                    const uint64 objectID = stage._listItemOrder[index]._objectID;
+                    const uint64 objectID = stage._listItem[index]._order._objectID;
                     const auto   position = findRemoval( objectID );
                     const bool   bRemoved = position != listRemoval.end() && position->_objectID == objectID;
                     if ( bRemoved )
@@ -730,16 +662,12 @@ namespace sw
                         continue;
                     }
                     if ( keptCount != index )
-                    {
-                        stage._listItem[keptCount]      = stage._listItem[index];
-                        stage._listItemOrder[keptCount] = stage._listItemOrder[index];
-                    }
+                        stage._listItem[keptCount] = stage._listItem[index];
                     if ( listNewIndex.empty() == false )
                         listNewIndex[index] = static_cast<uint32>( keptCount );
                     ++keptCount;
                 }
                 stage._listItem.resize( keptCount );
-                stage._listItemOrder.resize( keptCount );
                 if ( listNewIndex.empty() )
                     continue;
                 // 빠진 항목에 닿은 간선은 버린다 — 빠진 쪽이 기다리던 간선이면 기다릴 이가 없고, 빠진 쪽을 기다리던 간선이면 그 순서는 이제 없다.
@@ -819,7 +747,7 @@ namespace sw
             return left._item._orderKey < right._item._orderKey;
         } );
 
-        // 그룹마다 같은 오브젝트의 항목을 레벨 0 의 0 번 스테이지부터 차례로 넣는다(전체 재구축의 `splitByObject` 와 같은 규칙). 넣는 일은 `flushStageEdits` 가 한다.
+        // 그룹마다 같은 오브젝트의 항목을 레벨 0 의 0 번 스테이지부터 차례로 넣는다(전체 재구축의 `appendLevelStages` 와 같은 규칙). 넣는 일은 `flushStageEdits` 가 한다.
         size_t cursor = 0;
         while ( cursor < listNew.size() )
         {
@@ -866,8 +794,9 @@ namespace sw
         {
             stage._listBatch.clear();
             const bool bPerItem = stage._listEdge.empty() == false;
-            for ( const TickItem& item : stage._listItem )
+            for ( const TickStageItem& entry : stage._listItem )
             {
+                const TickItem&  item  = entry._item;
                 Component* const pComp = item._pComponent;
                 if ( pComp == nullptr )
                 {
@@ -886,6 +815,19 @@ namespace sw
                     created._interval      = item._interval;
                 }
                 stage._listBatch.back()._listElement.push_back( TickBatchElement{ pComp, pComp->getOwner() } );
+            }
+            stage._listRunOrder.clear();
+            if ( bPerItem )
+            {
+                // 간선은 레벨 안 DAG 에서 지었고 편집은 빼거나 번호만 민다 — 순환이 생길 수 없다. 프레임마다 다시 정렬하지 않게 여기서 한 번 정한다.
+                DependencyGraph dependencyGraph( static_cast<uint32>( stage._listItem.size() ) );
+                for ( const TickStageEdge& edge : stage._listEdge )
+                {
+                    dependencyGraph.addDependency( edge._target, edge._source );
+                }
+                DependencyOrder order = dependencyGraph.sortInDataOrder();
+                SW_ASSERT( order.isSorted() );
+                stage._listRunOrder = std::move( order._listOrder );
             }
         }
     }

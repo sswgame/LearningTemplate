@@ -150,13 +150,13 @@ namespace sw
     struct ReflectAccess<TickAccessTag>
     {
         template <typename TComponent>
-        static void onTick( TComponent& comp, TickContext& context )
+        static void tick( TComponent& comp, TickContext& context )
         {
             comp.TComponent::onTick( context );
         }
 
         template <typename TComponent>
-        static void onSubTick( TComponent& comp, const uint32 subTickID, TickContext& context )
+        static void subTick( TComponent& comp, const uint32 subTickID, TickContext& context )
         {
             comp.TComponent::onSubTick( subTickID, context );
         }
@@ -192,6 +192,26 @@ namespace sw
     };
 
     /**
+     * @brief 원소 하나를 틱합니다 — `shouldRunTickElement` 와 주기 차례를 보고 @p TAccess 의 `tick` · `subTick` 으로 부릅니다. 돌았으면 true 입니다.
+     * @details 일괄 함수(정확한 타입, `ReflectAccess<TickAccessTag>`) · 가상 일괄 함수 · 칸 길(`ReflectAccess<ComponentTickAccessTag>`)이 함께 쓰는 한 벌이다.
+     */
+    template <typename TAccess, typename TComponent>
+    bool tickElement( TComponent& comp, GameObject& owner, const TickBatchCall& call )
+    {
+        if ( shouldRunTickElement( comp, call._subTickID ) == false )
+            return false;
+        const TickTurn turn = call.computeTurn( comp.getComponentID() );
+        if ( turn._intervalCount == 0 )
+            return false;
+        TickContext context{ owner, turn };
+        if ( call._subTickID == 0 )
+            TAccess::tick( comp, context );
+        else
+            TAccess::subTick( comp, call._subTickID, context );
+        return true;
+    }
+
+    /**
      * @brief 타입 @p TComponent 의 일괄 틱 함수입니다. `SW_REGISTER_TICK_TYPE` 이 그 타입의 등록 TU 에서 인스턴스화합니다(`onTick` 이 인라인될 수 있게).
      * @details 원소마다 `shouldRunTickElement` 를 보고 `TComponent::onTick` / `TComponent::onSubTick` 을 한정 이름으로 부릅니다. 레지스트리가 정확한
      *          타입만 넣으므로 가상 호출과 같은 함수입니다. 부를 때마다 @p TScopeName 구간(타입 이름 — 구간 하나 = 워커 청크 하나)을 엽니다.
@@ -205,19 +225,9 @@ namespace sw
             for ( uint32 index = 0; index < count; ++index )
             {
                 const TickBatchElement& element = pElement[index];
-                TComponent*             pComp   = static_cast<TComponent*>( element._pComponent );
                 threadState._pTickingObject     = element._pObject;
                 threadState._pTickWriter        = element._pObject;
-                if ( shouldRunTickElement( *pComp, call._subTickID ) == false )
-                    continue;
-                const TickTurn turn = call.computeTurn( pComp->getComponentID() );
-                if ( turn._intervalCount == 0 )
-                    continue;
-                TickContext context{ *element._pObject, turn };
-                if ( call._subTickID == 0 )
-                    ReflectAccess<TickAccessTag>::onTick( *pComp, context );
-                else
-                    ReflectAccess<TickAccessTag>::onSubTick( *pComp, call._subTickID, context );
+                (void)tickElement<ReflectAccess<TickAccessTag>>( *static_cast<TComponent*>( element._pComponent ), *element._pObject, call );
             }
         }
     };
