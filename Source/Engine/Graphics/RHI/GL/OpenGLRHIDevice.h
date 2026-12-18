@@ -299,21 +299,16 @@ namespace sw
                 }
                 return true;
             }
-        };
-
-        /// @brief CompositeFboKey 의 해시입니다.
-        struct CompositeFboKeyHash
-        {
-            /** @brief 키의 해시를 반환합니다. */
-            size_t operator()( const CompositeFboKey& key ) const
+            /** @brief 키의 해시를 반환합니다(`DefaultHash` 가 부른다). */
+            size_t computeHash() const
             {
-                size_t hash = static_cast<size_t>( key._depth.getPacked() ) * 1315423911u;
-                hash ^= static_cast<size_t>( key._colorCount ) + RandomMix::kGoldenRatio32;
-                hash ^= static_cast<size_t>( key._depthSlice ) * 2654435761u;
-                for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
+                size_t hash = static_cast<size_t>( _depth.getPacked() ) * 1315423911u;
+                hash ^= static_cast<size_t>( _colorCount ) + RandomMix::kGoldenRatio32;
+                hash ^= static_cast<size_t>( _depthSlice ) * 2654435761u;
+                for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
                 {
-                    hash ^= static_cast<size_t>( key._arrColor[colorIndex].getPacked() ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
-                    hash ^= static_cast<size_t>( key._arrColorSlice[colorIndex] ) * 2246822519u;
+                    hash ^= static_cast<size_t>( _arrColor[colorIndex].getPacked() ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+                    hash ^= static_cast<size_t>( _arrColorSlice[colorIndex] ) * 2246822519u;
                 }
                 return hash;
             }
@@ -593,7 +588,7 @@ namespace sw
         RHIBindlessRegistry<RHIBindlessResourceEntry> _uavRegistry;
 
         SlotHandleTable<OpenGLTextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle> _gpuTextures;
-        unordered_map<CompositeFboKey, uint32, CompositeFboKeyHash>                                        _mapCompositeFbo;
+        unordered_map<CompositeFboKey, uint32>                                                             _mapCompositeFbo;
 
         RHIBindlessRegistry<BindlessTextureRecord> _textureRegistry;
 

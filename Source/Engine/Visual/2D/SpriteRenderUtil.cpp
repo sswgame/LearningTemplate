@@ -30,14 +30,11 @@ namespace sw
                 {
                     return _pParent == other._pParent && _texture == other._texture && _normalMap == other._normalMap;
                 }
-            };
-
-            struct TextureInstanceKeyHash
-            {
-                size_t operator()( const TextureInstanceKey& key ) const noexcept
+                /** @brief 표의 키 해시입니다(`DefaultHash` 가 부른다). */
+                size_t computeHash() const noexcept
                 {
-                    return std::hash<const void*>{}( key._pParent ) ^ ( static_cast<size_t>( key._texture.getHash() ) * RandomMix::kGoldenRatio64 ) ^
-                           ( static_cast<size_t>( key._normalMap.getHash() ) * 0xC2B2AE3D27D4EB4Full );
+                    return std::hash<const void*>{}( _pParent ) ^ ( static_cast<size_t>( _texture.getHash() ) * RandomMix::kGoldenRatio64 ) ^
+                           ( static_cast<size_t>( _normalMap.getHash() ) * 0xC2B2AE3D27D4EB4Full );
                 }
             };
 
@@ -46,7 +43,6 @@ namespace sw
             {
                 using KeyType                                    = TextureInstanceKey;
                 using ValueType                                  = MaterialInstance;
-                using KeyHash                                    = TextureInstanceKeyHash;
                 static constexpr const utf8*      kAssetKindName = "SpriteTextureInstance";
                 static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
             };

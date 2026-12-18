@@ -29,6 +29,8 @@ namespace sw
         uint8  _bTiled{ SW_FALSE };               ///< 가운데와 변을 늘리지 않고 자연 크기로 반복합니다
 
         bool operator==( const SlicedSpriteDef& other ) const;
+        /** @brief 메시 캐시의 키 해시입니다(값의 비트를 섞는다, `DefaultHash` 가 부른다). */
+        size_t computeHash() const;
 
         // 9-슬라이스와 타일 스프라이트의 정점을 만듭니다. 유니티의 `SpriteRenderer.drawMode`(Sliced, Tiled), Godot 의 `NinePatchRect` 에 해당합니다.
         // 정점 규약은 `PrimitiveMeshBuilder::createSpriteQuad` 와 같습니다. XY 평면에 앞면(-Z 노멀)과 그것을 X 로 거울에 비친 뒷면(+Z 노멀)이 같은 UV 를 쓰므로

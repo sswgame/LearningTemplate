@@ -124,14 +124,11 @@ namespace sw
             {
                 return _pScene == other._pScene && _pAsset == other._pAsset && _material == other._material && _scale == other._scale && _shrink == other._shrink;
             }
-        };
-
-        struct KeyHash
-        {
-            size_t operator()( const Key& key ) const;
+            /** @brief 표의 키 해시입니다(`DefaultHash` 가 부른다). */
+            size_t computeHash() const;
         };
 
     private:
-        WeakInternTable<Key, FractureLeafShapeManager, KeyHash> _table;
+        WeakInternTable<Key, FractureLeafShapeManager> _table;
     };
 } // namespace sw

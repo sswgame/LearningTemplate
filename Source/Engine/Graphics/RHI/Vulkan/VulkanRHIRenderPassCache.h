@@ -70,13 +70,8 @@ namespace sw
             uint8            _depthMip{ 0 };
             /** @brief 키가 같으면 true 를 반환합니다. */
             bool operator==( const CompositeKey& other ) const;
-        };
-
-        /// @brief CompositeKey 의 해시입니다.
-        struct CompositeKeyHash
-        {
-            /** @brief 키의 해시를 반환합니다. */
-            size_t operator()( const CompositeKey& key ) const;
+            /** @brief 키의 해시를 반환합니다(`DefaultHash` 가 부른다). */
+            size_t computeHash() const;
         };
 
         /// @brief 캐시된 합성 프레임버퍼를 가리키는 값입니다(빌린 핸들). 소유는 캐시의 `CompositeEntry` 에 있습니다.
@@ -139,13 +134,8 @@ namespace sw
             uint32 _depthFormat{ 0 };                       ///< VkFormat; 0 = 깊이 없음
             /** @brief 키가 같으면 true 를 반환합니다. */
             bool operator==( const PipelineKey& other ) const;
-        };
-
-        /// @brief PipelineKey 의 해시입니다.
-        struct PipelineKeyHash
-        {
-            /** @brief 키의 해시를 반환합니다. */
-            size_t operator()( const PipelineKey& key ) const;
+            /** @brief 키의 해시를 반환합니다(`DefaultHash` 가 부른다). */
+            size_t computeHash() const;
         };
 
         VulkanRHIRenderPassCache();
@@ -178,10 +168,10 @@ namespace sw
 
     private:
         /// @brief 합성 프레임버퍼 캐시를 보호합니다. 여러 스레드가 동시에 beginRenderPass 를 부릅니다.
-        mutable mutex                                                               _compositeMutex;
-        unordered_map<CompositeKey, CompositeEntry, CompositeKeyHash> _mapComposite SW_GUARDED_BY( _compositeMutex );
+        mutable mutex                                             _compositeMutex;
+        unordered_map<CompositeKey, CompositeEntry> _mapComposite SW_GUARDED_BY( _compositeMutex );
         /// @brief PSO 호환 렌더패스 맵을 보호합니다(PSO 생성이 워커 스레드에서 불릴 수 있다).
-        mutable mutex                                                                                 _pipelineMutex;
-        unordered_map<PipelineKey, VulkanOwned<VkRenderPass>, PipelineKeyHash> _mapPipelineRenderPass SW_GUARDED_BY( _pipelineMutex );
+        mutable mutex                                                                _pipelineMutex;
+        unordered_map<PipelineKey, VulkanOwned<VkRenderPass>> _mapPipelineRenderPass SW_GUARDED_BY( _pipelineMutex );
     };
 } // namespace sw

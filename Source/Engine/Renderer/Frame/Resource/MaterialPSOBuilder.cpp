@@ -14,10 +14,10 @@
 
 namespace sw
 {
-    size_t MaterialPSOKeyHash::operator()( const MaterialPSOKey& key ) const noexcept
+    uint64 MaterialPSOKey::computeHash() const noexcept
     {
-        const uint64 axes = ( static_cast<uint64>( key._viewMode ) << 16 ) | ( static_cast<uint64>( key._vertexFormat ) << 8 ) | key._bReverseCulling;
-        return static_cast<size_t>( Hash::compute<HashAlgorithm::Local>( key._passPSO.getPacked(), key._permutationHash, axes ) );
+        const uint64 axes = ( static_cast<uint64>( _viewMode ) << 16 ) | ( static_cast<uint64>( _vertexFormat ) << 8 ) | _bReverseCulling;
+        return Hash::compute<HashAlgorithm::Local>( _passPSO.getPacked(), _permutationHash, axes );
     }
 
     MaterialPSOBuilder::~MaterialPSOBuilder()

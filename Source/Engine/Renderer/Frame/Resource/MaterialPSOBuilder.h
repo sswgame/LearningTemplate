@@ -49,12 +49,8 @@ namespace sw
             return _passPSO == other._passPSO && _permutationHash == other._permutationHash && _viewMode == other._viewMode && _vertexFormat == other._vertexFormat &&
                    _bReverseCulling == other._bReverseCulling;
         }
-    };
-
-    /** @brief `MaterialPSOKey` 의 맵 해시입니다. */
-    struct MaterialPSOKeyHash
-    {
-        size_t operator()( const MaterialPSOKey& key ) const noexcept;
+        /** @brief 맵 해시입니다(`DefaultHash` 가 부른다). */
+        uint64 computeHash() const noexcept;
     };
 
     /**

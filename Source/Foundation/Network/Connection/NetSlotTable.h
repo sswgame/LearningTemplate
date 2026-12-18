@@ -158,10 +158,10 @@ namespace sw
         [[nodiscard]] optional<size_t> findLive( int32 slotIndex ) const;
 
     private:
-        vector<NetEndpointSlot>                            _listSlot;
-        vector<NetLiveSlot>                                _listLiveSlot;     ///< 살아 있는 슬롯, 번호 오름차순 — 순서를 번호 순으로 두어 사건 · 메시지를 꺼내는 순서가 예전 전 슬롯 훑기와 같다.
-        vector<int32>                                      _listFreeSlot;     ///< 빈 슬롯, 번호 내림차순 — 끝이 가장 낮은 번호다.
-        unordered_map<uint32, int32>                       _mapSlotByToken;   ///< 연결 값 → 슬롯 — 주소가 바뀐 연결을 찾는다(QUIC 의 연결 ID 자리)
-        unordered_map<NetAddress, int32, NetAddress::Hash> _mapSlotByAddress; ///< 연결이 많아도 패킷마다 선형 탐색하지 않게 한다. 키는 주소 전체다 — 줄인 키는 IPv6 두 상대를 한 슬롯에 묶는다
+        vector<NetEndpointSlot>          _listSlot;
+        vector<NetLiveSlot>              _listLiveSlot;     ///< 살아 있는 슬롯, 번호 오름차순 — 순서를 번호 순으로 두어 사건 · 메시지를 꺼내는 순서가 예전 전 슬롯 훑기와 같다.
+        vector<int32>                    _listFreeSlot;     ///< 빈 슬롯, 번호 내림차순 — 끝이 가장 낮은 번호다.
+        unordered_map<uint32, int32>     _mapSlotByToken;   ///< 연결 값 → 슬롯 — 주소가 바뀐 연결을 찾는다(QUIC 의 연결 ID 자리)
+        unordered_map<NetAddress, int32> _mapSlotByAddress; ///< 연결이 많아도 패킷마다 선형 탐색하지 않게 한다. 키는 주소 전체다 — 줄인 키는 IPv6 두 상대를 한 슬롯에 묶는다
     };
 } // namespace sw

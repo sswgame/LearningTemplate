@@ -164,11 +164,10 @@ namespace sw
      * @brief 키 하나에 살아 있는 값 하나를 약한 참조로 듭니다. 소유는 받아 간 쪽에 있습니다.
      * @details 나눠 주는 포인터는 값을 감싼 칸 주인(`LiveOwner`, 값의 판)의 별칭 포인터입니다. 마지막 사용자가 놓으면 칸 주인의 소멸자가 표에서 자기 칸을 지우고,
      *          그 뒤(잠금 밖)에 값이 사라집니다 — 값의 소멸자가 같은 표의 다른 값을 놓아도 잠금이 겹치지 않습니다.
-     * @tparam KeyType   표의 키입니다(`==` 와 @p KeyHash 로 찾습니다).
+     * @tparam KeyType   표의 키입니다(`==` 와 `DefaultHash` 로 찾습니다. 여러 칸 키는 `computeHash` 를 둔다).
      * @tparam ValueType 나눠 줄 값의 타입입니다.
-     * @tparam KeyHash   키 해시 함수 객체입니다.
      */
-    template <typename KeyType, typename ValueType, typename KeyHash = std::hash<KeyType>>
+    template <typename KeyType, typename ValueType>
     class WeakInternTable
     {
         // shared_from_this 는 값을 지은 쪽의 제어 블록을 돌려줘 칸 주인을 살려 두지 않는다 — 칸이 일찍 지워져 같은 키가 두 벌 지어진다.
@@ -343,7 +342,7 @@ namespace sw
         {
             _pFollowers->releaseRetired(); // 표의 잠금 밖 — 놓는 옛 판의 칸 주인이 표를 잠근다
             ScopedLock<mutex> lock{ _pState->_mutex };
-            _pState->_mapValue = unordered_map<KeyType, weak_ptr<ValueType>, KeyHash>{};
+            _pState->_mapValue = unordered_map<KeyType, weak_ptr<ValueType>>{};
         }
 
     private:
@@ -364,7 +363,7 @@ namespace sw
         struct State
         {
             mutable mutex                                                         _mutex;
-            unordered_map<KeyType, weak_ptr<ValueType>, KeyHash> _mapValue        SW_GUARDED_BY( _mutex );
+            unordered_map<KeyType, weak_ptr<ValueType>> _mapValue                 SW_GUARDED_BY( _mutex );
             unordered_map<const void*, WeakInternVersion<ValueType>*> _mapVersion SW_GUARDED_BY( _mutex ); ///< 값 주소 → 판(칸 주인). `clear` 뒤에도 산 값은 남고 칸 주인이 지운다
         };
 

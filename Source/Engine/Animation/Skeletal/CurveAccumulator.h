@@ -52,8 +52,8 @@ namespace sw
         [[nodiscard]] const vector<float32>&       getValues() const { return _listValue; }
 
     private:
-        vector<hashed_string>                                         _listName;
-        vector<float32>                                               _listValue; ///< `_listName` 과 인덱스가 같은 값
-        unordered_map<hashed_string, size_t, hashed_string::HashFunc> _mapIndex;
+        vector<hashed_string>                _listName;
+        vector<float32>                      _listValue; ///< `_listName` 과 인덱스가 같은 값
+        unordered_map<hashed_string, size_t> _mapIndex;
     };
 } // namespace sw

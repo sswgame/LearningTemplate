@@ -145,21 +145,14 @@ namespace sw
             return _pSkeleton == other._pSkeleton && _skinDataID == other._skinDataID && _pClip == other._pClip && _playRate == other._playRate &&
                    _bAnchorRootMotion == other._bAnchorRootMotion && _skinningMethod == other._skinningMethod && bSameBlend;
         }
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief `AnimationCrowdBucketKey` 의 해시입니다. */
-    struct AnimationCrowdBucketKeyHash
-    {
-        size_t operator()( const AnimationCrowdBucketKey& key ) const
+        /** @brief 묶음 표의 해시입니다(`DefaultHash` 가 부른다). */
+        size_t computeHash() const
         {
-            size_t hash = reinterpret_cast<size_t>( key._pSkeleton ) * 1315423911u;
-            hash ^= static_cast<size_t>( key._skinDataID.getKey() ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
-            hash ^= reinterpret_cast<size_t>( key._pClip ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
-            hash ^= static_cast<size_t>( ( key._variation * 2u + key._bAnchorRootMotion ) * 2u + static_cast<uint32>( key._skinningMethod ) ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
-            hash ^= reinterpret_cast<size_t>( key._pNextClip ) + static_cast<size_t>( key._blendStartFrame ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            size_t hash = reinterpret_cast<size_t>( _pSkeleton ) * 1315423911u;
+            hash ^= static_cast<size_t>( _skinDataID.getKey() ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash ^= reinterpret_cast<size_t>( _pClip ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash ^= static_cast<size_t>( ( _variation * 2u + _bAnchorRootMotion ) * 2u + static_cast<uint32>( _skinningMethod ) ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash ^= reinterpret_cast<size_t>( _pNextClip ) + static_cast<size_t>( _blendStartFrame ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
             return hash;
         }
     };
@@ -360,14 +353,14 @@ namespace sw
                                                  const shared_ptr<const AnimationClip>& nextClip, const shared_ptr<Mesh>& sourceMesh, bool& outbCreated );
 
     private:
-        AnimationCrowdSettings                                                                     _settings;
-        vector<unique_ptr<AnimationCrowdBucket>>                                                   _listBucket;
-        unordered_map<AnimationCrowdBucketKey, AnimationCrowdBucket*, AnimationCrowdBucketKeyHash> _mapBucket;
-        vector<AnimationCrowdBucket*>                                                              _listScratchEvaluate;
-        unordered_map<AnimationCrowdBucketKey, VertexAnimationEntry, AnimationCrowdBucketKeyHash>  _mapVertexAnimation;
-        TaskStageHandle                                                                            _vertexAnimationStage; ///< VAT 읽기 · 베이크 태스크
-        float64                                                                                    _clock;
-        uint32                                                                                     _frameIndex; ///< `beginFrame` 마다 오른다(섞기 묶음의 시작 프레임)
-        uint32                                                                                     _evaluatedBucketCount;
+        AnimationCrowdSettings                                        _settings;
+        vector<unique_ptr<AnimationCrowdBucket>>                      _listBucket;
+        unordered_map<AnimationCrowdBucketKey, AnimationCrowdBucket*> _mapBucket;
+        vector<AnimationCrowdBucket*>                                 _listScratchEvaluate;
+        unordered_map<AnimationCrowdBucketKey, VertexAnimationEntry>  _mapVertexAnimation;
+        TaskStageHandle                                               _vertexAnimationStage; ///< VAT 읽기 · 베이크 태스크
+        float64                                                       _clock;
+        uint32                                                        _frameIndex; ///< `beginFrame` 마다 오른다(섞기 묶음의 시작 프레임)
+        uint32                                                        _evaluatedBucketCount;
     };
 } // namespace sw
