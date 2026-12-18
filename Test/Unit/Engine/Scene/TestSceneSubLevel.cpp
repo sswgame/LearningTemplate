@@ -20,6 +20,7 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Object/GameObject/GameObjectTestCount.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
+#include "Unit/Engine/Scene/SceneTestNode.h"
 
 #include <limits>
 
@@ -51,11 +52,7 @@ namespace
             SceneDocument doc{};
             doc._name   = "Hub";
             doc._bValid = true;
-            SceneDocument::SceneObjectNode node{};
-            node._fileID      = 1;
-            node._name        = "Ground";
-            node._embeddedXML = "<GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,0,0\" /></_listComponent></GameObject>";
-            doc._listSceneObjectNode.push_back( std::move( node ) );
+            doc._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0" ) );
             return doc;
         }
 

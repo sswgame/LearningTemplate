@@ -26,6 +26,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestPlayerStateComponents )
 
@@ -227,12 +228,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     doc._bValid                                      = true;
     SceneDocument::StreamingCell cell{};
     cell._cell = StreamingCellCoord{ 0, 0 };
-    SceneDocument::SceneObjectNode node{};
-    node._fileID      = 1;
-    node._name        = "Chest";
-    node._embeddedXML = "<GameObject _schemaVersion=\"0\" _name=\"Chest\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" _localPosition=\"2,0,2\" />"
-                        "<WalletComponent _localID=\"2\" /></_listComponent></GameObject>";
-    cell._listSceneObjectNode.push_back( node );
+    cell._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Chest", "2,0,2", "_localID=\"1\" ", "<WalletComponent _localID=\"2\" />" ) );
     doc._listStreamingCell.push_back( std::move( cell ) );
 
     Scene scene{ "Cells" };
@@ -299,11 +295,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     doc._bValid                                      = true;
     SceneDocument::StreamingCell cell{};
     cell._cell = StreamingCellCoord{ 0, 0 };
-    SceneDocument::SceneObjectNode node{};
-    node._fileID      = 1;
-    node._name        = "Cart";
-    node._embeddedXML = "<GameObject _schemaVersion=\"0\" _name=\"Cart\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" _localPosition=\"2,0,2\" /></_listComponent></GameObject>";
-    cell._listSceneObjectNode.push_back( node );
+    cell._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Cart", "2,0,2", "_localID=\"1\" " ) );
     doc._listStreamingCell.push_back( std::move( cell ) );
 
     Scene scene{ "Parts" };

@@ -27,6 +27,7 @@
 #include "Unit/Engine/Object/Component/StateHashTestComponent.h"
 #include "Unit/Engine/Object/GameObject/GameObjectTestCount.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
+#include "Unit/Engine/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestSceneStreaming )
 
@@ -39,18 +40,6 @@ namespace
         static constexpr uint32 kWholeBudgetMicroseconds = 1'000'000'000u; ///< 한 프레임에 모두 짓는 예산
         static constexpr uint32 kCellCount               = 3;
         static constexpr uint32 kSceneObjectsPerCell     = 2;
-
-        /** @brief 씬 컴포넌트 하나를 가진 씬 오브젝트입니다. */
-        static SceneDocument::SceneObjectNode makeNode( uint64 fileID, string_view name, string_view position )
-        {
-            SceneDocument::SceneObjectNode node{};
-            node._fileID = fileID;
-            node._name   = string( name );
-            StringBuilder<constant::buffer::kMax512> xml;
-            xml.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"%#\" /></_listComponent></GameObject>", name, position );
-            node._embeddedXML = string( xml.view() );
-            return node;
-        }
 
         /**
          * @brief 셀 (0,0) · (1,0) · … 에 씬 오브젝트 @p sceneObjectsPerCell 개씩(파일 id 1 부터)인 스트리밍 문서입니다. 셀 한 변 10 m, 로딩 반경 6 m.
@@ -79,7 +68,7 @@ namespace
                     position.assignFormat( "%#,0,5", static_cast<int64>( x * 10 + offset ) );
                     fixed_string<constant::buffer::kMax32> name;
                     name.assignFormat( "Crate%#", static_cast<int64>( fileID ) );
-                    cell._listSceneObjectNode.push_back( makeNode( fileID, name, position ) );
+                    cell._listSceneObjectNode.push_back( test::SceneTestNode::make( fileID, name, position ) );
                     fileID += 1;
                 }
                 doc._listStreamingCell.push_back( std::move( cell ) );
@@ -339,13 +328,13 @@ SW_TEST_CASE( SceneStreamingTest, CookedReadRejectsBadBoundsAndFileIDs )
     SW_EXPECT_FALSE( saveAndLoad( infiniteBounds, "infinitebounds.scene.bin" ) );
 
     SceneDocument repeatedID = Util::makeDocument( Util::kWholeBudgetMicroseconds );
-    repeatedID._listSceneObjectNode.push_back( Util::makeNode( 100, "AlwaysA", "0,0,0" ) );
-    repeatedID._listSceneObjectNode.push_back( Util::makeNode( 100, "AlwaysB", "1,0,0" ) );
+    repeatedID._listSceneObjectNode.push_back( test::SceneTestNode::make( 100, "AlwaysA", "0,0,0" ) );
+    repeatedID._listSceneObjectNode.push_back( test::SceneTestNode::make( 100, "AlwaysB", "1,0,0" ) );
     SW_EXPECT_FALSE( saveAndLoad( repeatedID, "repeatedid.scene.bin" ) );
     SW_EXPECT_TRUE( saveAndLoad( Util::makeDocument( Util::kWholeBudgetMicroseconds ), "valid.scene.bin" ) ); // 손대지 않은 쿠킹본은 읽힌다
 
     vector<uint8> cellBytes;
-    SceneDocument::writeStreamingCellContent( vector<SceneDocument::SceneObjectNode>{ Util::makeNode( 0, "NoID", "0,0,0" ) }, cellBytes );
+    SceneDocument::writeStreamingCellContent( vector<SceneDocument::SceneObjectNode>{ test::SceneTestNode::make( 0, "NoID", "0,0,0" ) }, cellBytes );
     vector<SceneDocument::SceneObjectNode> listCellNode;
     SW_EXPECT_FALSE( SceneDocument::readStreamingCellContent( cellBytes.data(), cellBytes.size(), listCellNode, "test" ) );
 

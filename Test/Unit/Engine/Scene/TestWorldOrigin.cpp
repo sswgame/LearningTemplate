@@ -17,6 +17,7 @@
 #include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
+#include "Unit/Engine/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestWorldOrigin )
 
@@ -26,15 +27,12 @@ namespace
 {
     struct WorldOriginTestUtil
     {
+        /** @brief 씬 컴포넌트의 로컬 id 를 1 로 둔 줄입니다(붙이기 칸 @p attach 가 그 id 를 가리킨다). */
         static SceneDocument::SceneObjectNode makeNode( uint64 fileID, string_view name, string_view position, string_view attach = {} )
         {
-            SceneDocument::SceneObjectNode node{};
-            node._fileID = fileID;
-            node._name   = string( name );
-            StringBuilder<constant::buffer::kMax512> xml;
-            xml.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" _localPosition=\"%#\" %# /></_listComponent></GameObject>", name, position, attach );
-            node._embeddedXML = string( xml.view() );
-            return node;
+            StringBuilder<constant::buffer::kMax256> attributes;
+            attributes.appendFormat( "_localID=\"1\" %# ", attach );
+            return test::SceneTestNode::make( fileID, name, position, attributes.view() );
         }
 
         /** @brief 루트 Ground(1000, 0, 500)와 거기 붙은 Lid(로컬 0, 2, 0), 레이어 Winter 의 Snow(5, 0, 0) — Winter 는 처음에 켜져 있다. */

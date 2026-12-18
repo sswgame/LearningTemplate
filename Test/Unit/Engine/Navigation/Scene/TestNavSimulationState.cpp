@@ -25,6 +25,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Navigation/NavTestSettings.h"
+#include "Unit/Engine/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestNavSimulationState )
 
@@ -114,12 +115,7 @@ namespace
             SceneDocument doc{};
             doc._name   = "NavRestore";
             doc._bValid = true;
-            SceneDocument::SceneObjectNode node{};
-            node._fileID      = 1;
-            node._name        = "Ground";
-            node._embeddedXML = "<GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,0,0\" />"
-                                "<NavMeshSurfaceComponent _geometrySource=\"Both\" /></_listComponent></GameObject>";
-            doc._listSceneObjectNode.push_back( std::move( node ) );
+            doc._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" ) );
             return doc;
         }
 

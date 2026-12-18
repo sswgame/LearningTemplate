@@ -26,6 +26,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedContentSource.h"
 #include "Unit/Engine/Navigation/NavTestSettings.h"
+#include "Unit/Engine/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestSceneNavigationBake )
 
@@ -63,13 +64,7 @@ namespace
             SceneDocument doc{};
             doc._name   = "NavBake";
             doc._bValid = true;
-            SceneDocument::SceneObjectNode node{};
-            node._fileID      = 1;
-            node._name        = "Ground";
-            node._embeddedXML = bSurface ? "<GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,0,0\" />"
-                                           "<NavMeshSurfaceComponent _geometrySource=\"Both\" /></_listComponent></GameObject>"
-                                         : "<GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,0,0\" /></_listComponent></GameObject>";
-            doc._listSceneObjectNode.push_back( std::move( node ) );
+            doc._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, bSurface ? "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" : "" ) );
             return doc;
         }
     };

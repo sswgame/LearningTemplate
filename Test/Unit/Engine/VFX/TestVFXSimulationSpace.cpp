@@ -19,6 +19,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/VFX/VFXTestCurve.h"
 
 SW_TEST_FILE_BEGIN( TestVFXSimulationSpace )
 
@@ -29,16 +30,6 @@ namespace
     struct VFXSimulationSpaceTestUtil
     {
         static constexpr float32 kStep = 0.1f;
-
-        static FloatCurve makeFlatCurve()
-        {
-            FloatCurve    curve;
-            FloatCurveKey key;
-            key._time  = 0.0f;
-            key._value = 1.0f;
-            curve._listKey.push_back( key );
-            return curve;
-        }
 
         /** @brief 움직이지 않는 입자를 상자에서 내는 방출기입니다. */
         static VFXEmitterDef makeEmitter( VFXSimulationSpace space )
@@ -53,11 +44,7 @@ namespace
             emitter._lifetimeMax          = Duration::fromSeconds( 5.0 );
             emitter._shape._halfExtents   = float3{ 2.0f, 0.5f, 3.0f };
             emitter._space                = space;
-            emitter._sizeOverLife         = makeFlatCurve();
-            emitter._colorOverLife._red   = makeFlatCurve();
-            emitter._colorOverLife._green = makeFlatCurve();
-            emitter._colorOverLife._blue  = makeFlatCurve();
-            emitter._colorOverLife._alpha = makeFlatCurve();
+            test::VFXTestCurve::setOverLife( emitter, test::VFXTestCurve::make( 1.0f ) );
             return emitter;
         }
 

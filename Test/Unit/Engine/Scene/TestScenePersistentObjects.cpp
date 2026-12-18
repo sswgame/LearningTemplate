@@ -12,6 +12,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/Component/ScopedSceneStateRegistration.h"
+#include "Unit/Engine/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestScenePersistentObjects )
 
@@ -33,13 +34,9 @@ namespace
             doc._sceneSettings._maxCellLoadsPerFrame         = 4;
             doc._sceneSettings._addToWorldBudgetMicroseconds = 1'000'000'000u;
             doc._bValid                                      = true;
-            SceneDocument::SceneObjectNode node{};
-            node._fileID      = 1;
-            node._name        = "Music";
-            node._embeddedXML = "<GameObject _schemaVersion=\"0\" _name=\"Music\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"2,0,5\" /></_listComponent></GameObject>";
             SceneDocument::StreamingCell cell{};
             cell._cell = StreamingCellCoord{ 0, 0 };
-            cell._listSceneObjectNode.push_back( std::move( node ) );
+            cell._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Music", "2,0,5" ) );
             doc._listStreamingCell.push_back( std::move( cell ) );
             return doc;
         }

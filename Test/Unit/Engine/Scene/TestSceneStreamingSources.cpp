@@ -12,6 +12,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/Scene/SceneTestNode.h"
 
 #include <limits>
 
@@ -44,16 +45,11 @@ namespace
             {
                 SceneDocument::StreamingCell cell{};
                 cell._cell = StreamingCellCoord{ x, 0 };
-                SceneDocument::SceneObjectNode node{};
-                node._fileID = static_cast<uint64>( x ) + 1;
-                StringBuilder<constant::buffer::kMax512> text;
-                text.appendFormat( "Crate%#", static_cast<int64>( x ) );
-                node._name = string( text.view() );
-                text.clear();
-                text.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"%#,0,5\" /></_listComponent></GameObject>", node._name,
-                                   static_cast<int64>( x * 10 + 5 ) );
-                node._embeddedXML = string( text.view() );
-                cell._listSceneObjectNode.push_back( std::move( node ) );
+                StringBuilder<constant::buffer::kMax32> name;
+                name.appendFormat( "Crate%#", static_cast<int64>( x ) );
+                StringBuilder<constant::buffer::kMax32> position;
+                position.appendFormat( "%#,0,5", static_cast<int64>( x * 10 + 5 ) );
+                cell._listSceneObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, name.view(), position.view() ) );
                 doc._listStreamingCell.push_back( std::move( cell ) );
             }
             return doc;
@@ -242,11 +238,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, ContentBoundsDecideLoading )
     doc._bValid                                      = true;
     SceneDocument::StreamingCell cell{};
     cell._cell = StreamingCellCoord{ 0, 0 };
-    SceneDocument::SceneObjectNode node{};
-    node._fileID      = 1;
-    node._name        = "Bridge";
-    node._embeddedXML = "<GameObject _schemaVersion=\"0\" _name=\"Bridge\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"5,0,5\" /></_listComponent></GameObject>";
-    cell._listSceneObjectNode.push_back( node );
+    cell._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Bridge", "5,0,5" ) );
     cell._contentBounds = StreamingCellBounds{ 2.0f, 4.0f, 45.0f, 6.0f }; // 피벗 셀 (0,0) 에서 X 45 까지 뻗은 다리
     doc._listStreamingCell.push_back( std::move( cell ) );
 

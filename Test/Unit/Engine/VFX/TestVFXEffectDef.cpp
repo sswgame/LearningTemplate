@@ -15,6 +15,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Engine/VFX/VFXTestCurve.h"
 
 SW_TEST_FILE_BEGIN( TestVFXEffectDef )
 
@@ -24,21 +25,7 @@ namespace
 {
     struct VFXEffectDefTestUtil
     {
-        static FloatCurve makeCurve()
-        {
-            FloatCurve    curve;
-            FloatCurveKey first;
-            first._time  = 0.0f;
-            first._value = 1.0f;
-            FloatCurveKey last;
-            last._time  = 1.0f;
-            last._value = 0.0f;
-            curve._listKey.push_back( first );
-            curve._listKey.push_back( last );
-            return curve;
-        }
-
-        /** @brief 모든 필수 칸을 채운 빌보드 방출기입니다. 테스트는 여기서 한 칸씩 망가뜨립니다. */
+        /** @brief 모든 필수 칸을 채운 빌보드 방출기입니다(수명 곡선은 1 에서 0 으로). 테스트는 여기서 한 칸씩 망가뜨립니다. */
         static VFXEmitterDef makeEmitter( string_view name = "Sparks" )
         {
             VFXEmitterDef emitter;
@@ -49,11 +36,7 @@ namespace
             emitter._spawnRate            = 10.0f;
             emitter._lifetimeMin          = Duration::fromSeconds( 0.5 );
             emitter._lifetimeMax          = Duration::fromSeconds( 1.0 );
-            emitter._sizeOverLife         = makeCurve();
-            emitter._colorOverLife._red   = makeCurve();
-            emitter._colorOverLife._green = makeCurve();
-            emitter._colorOverLife._blue  = makeCurve();
-            emitter._colorOverLife._alpha = makeCurve();
+            test::VFXTestCurve::setOverLife( emitter, test::VFXTestCurve::make( 1.0f, 0.0f ) );
             return emitter;
         }
 
