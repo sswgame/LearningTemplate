@@ -94,17 +94,20 @@ namespace sw
             vector<uint64> _listKey; ///< 정렬 · 중복 없음. 태그마다 자기와 조상의 `TagID::getID` 다. TagID 를 키로 두면 이 다이어트 헤더가 TagID.h 를 끌고, 키는 .cpp 의 `appendTagKeys` 만 짓는다
         };
 
-        /** @brief 잠금을 쥔 채 @p record 의 칸에서 소유 오브젝트를 뺍니다. */
+        /** @brief 잠금을 쥔 채 @p record 의 칸에서 소유 오브젝트를 뺍니다(그 칸의 수를 하나 내리고 0 이면 뺀다). */
         void removeFromBucketsLocked( const Record& record ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 작업 칸 하나를 질의가 도는 목록 사본으로 만듭니다. 오브젝트는 한 번씩 든다(태그 컴포넌트가 둘이어도). */
+        static shared_ptr<const vector<GameObject*>> makeBucketSnapshot( const unordered_map<GameObject*, uint32>& bucket );
 
     private:
-        mutable shared_mutex                                             _mutex;
-        unordered_map<uint64, vector<GameObject*>> _mapKeyToObject       SW_GUARDED_BY( _mutex ); ///< 태그 id(조상 포함) → 오브젝트. 빈 칸도 용량을 위해 남긴다
-        unordered_map<const TagComponent*, Record> _mapComponentToRecord SW_GUARDED_BY( _mutex );
-        vector<uint64> _listScratchKey                                   SW_GUARDED_BY( _mutex ); ///< `update` 가 새 칸을 모으는 버퍼
-        mutable vector<uint64> _listDirtyKey                             SW_GUARDED_BY( _mutex ); ///< 지금 낸 스냅샷 뒤에 바뀐 칸(중복 있음). 새 스냅샷은 이 칸만 복사한다
-        mutable vector<unique_ptr<Snapshot>> _listSnapshot               SW_GUARDED_BY( _mutex ); ///< 낸 스냅샷 전부(끝이 지금 것). 옛 것은 `releaseRetiredSnapshots` 가 놓는다
-        mutable atomic<const Snapshot*>                                  _pPublished;             ///< 질의가 읽는 스냅샷(늘 차 있다)
-        atomic<uint64>                                                   _generation;
+        mutable shared_mutex _mutex;
+        /// 태그 id(조상 포함) → 오브젝트와 그 오브젝트를 이 칸에 넣은 태그 컴포넌트 수. 빈 칸도 용량을 위해 남긴다. 목록이 아니라 표인 까닭: 같은 태그의 오브젝트 N 개를 한 프레임에 지우면 빼기가 목록 훑기라 N² 였다
+        unordered_map<uint64, unordered_map<GameObject*, uint32>> _mapKeyToObject SW_GUARDED_BY( _mutex );
+        unordered_map<const TagComponent*, Record> _mapComponentToRecord          SW_GUARDED_BY( _mutex );
+        vector<uint64> _listScratchKey                                            SW_GUARDED_BY( _mutex ); ///< `update` 가 새 칸을 모으는 버퍼
+        mutable vector<uint64> _listDirtyKey                                      SW_GUARDED_BY( _mutex ); ///< 지금 낸 스냅샷 뒤에 바뀐 칸(중복 있음). 새 스냅샷은 이 칸만 복사한다
+        mutable vector<unique_ptr<Snapshot>> _listSnapshot                        SW_GUARDED_BY( _mutex ); ///< 낸 스냅샷 전부(끝이 지금 것). 옛 것은 `releaseRetiredSnapshots` 가 놓는다
+        mutable atomic<const Snapshot*>                                           _pPublished;             ///< 질의가 읽는 스냅샷(늘 차 있다)
+        atomic<uint64>                                                            _generation;
     };
 } // namespace sw

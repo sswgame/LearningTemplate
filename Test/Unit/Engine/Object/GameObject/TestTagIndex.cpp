@@ -80,6 +80,41 @@ SW_TEST_CASE( TagIndexTest, AncestorBucketsRefreshWithTheChild )
     SW_EXPECT_TRUE( findSorted( manager, "Faction" ).empty() );
 }
 
+// 칸은 오브젝트마다 그 칸에 넣은 태그 컴포넌트 수를 센다 — 한 컴포넌트를 빼도 다른 컴포넌트가 넣은 줄은 남고, 질의는 오브젝트를 한 번만 돌려준다.
+// 많은 오브젝트가 한 칸을 나눠도 하나를 빼면 그것만 빠진다. 변이: 수를 세지 않고 오브젝트를 지우면 첫 `remove` 뒤 질의가 비어 진다.
+SW_TEST_CASE( TagIndexTest, BucketCountsEachTagComponentOfAnOwner )
+{
+    GameObjectManager manager;
+    GameObject*       pShared = manager.createGameObject( hashed_string( "Shared" ) );
+    GameObject*       pOther  = manager.createGameObject( hashed_string( "Other" ) );
+    SW_REQUIRE_NOT_NULL( pShared );
+    SW_REQUIRE_NOT_NULL( pOther );
+    const TagContainer tags{ test::declareTestTag( "Count.Shared" ) };
+    const TagComponent first;
+    const TagComponent second;
+    const TagComponent third;
+    TagIndex           index;
+    index.update( first, pShared, tags );
+    index.update( second, pShared, tags );
+    index.update( third, pOther, tags );
+
+    vector<GameObject*> listObject;
+    index.findObjectsWithTags( tags, listObject );
+    SW_EXPECT_TRUE( sorted( listObject ) == sorted( { pShared, pOther } ) );
+
+    index.remove( first );
+    index.findObjectsWithTags( tags, listObject );
+    SW_EXPECT_TRUE( sorted( listObject ) == sorted( { pShared, pOther } ) );
+
+    index.remove( third );
+    index.findObjectsWithTags( tags, listObject );
+    SW_EXPECT_TRUE( listObject == vector<GameObject*>{ pShared } );
+
+    index.remove( second );
+    index.findObjectsWithTags( tags, listObject );
+    SW_EXPECT_TRUE( listObject.empty() );
+}
+
 // 풀 반환은 실행 중에 쓴 태그(쓰러짐 · 숨음)를 걷고 저작한 태그는 남긴다 — 실행 중에 붙은 태그 컴포넌트가 풀을 거절하게 하지 않는다.
 SW_TEST_CASE( TagIndexTest, SpawnResetDropsRuntimeTags )
 {

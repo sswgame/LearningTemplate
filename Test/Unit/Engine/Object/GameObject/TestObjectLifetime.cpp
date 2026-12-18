@@ -362,6 +362,42 @@ SW_TEST_CASE( ObjectLifetimeTest, NumberedNamesStayInsideTheNamePool )
 }
 
 /**
+ * @brief [ObjectLifetimeTest] 같은 밑 이름으로 만든 오브젝트 여럿을 병합 전에 반만 지워도 나머지는 밑 이름 · id 로 그대로 찾힌다
+ * @details 대기 목록 · 밑 이름 색인에서 빼기를 오브젝트마다 목록 훑기에서 한 번 훑기 · 집합으로 바꿨다. 변이: 모은 집합으로 대기 목록을 거르지 않으면
+ *          지운 오브젝트가 대기 목록에 남아 병합이 풀린 메모리를 목록에 올리고, 집합에서 빼지 않으면 밑 이름 찾기가 64 개를 돌려준다.
+ */
+SW_TEST_CASE( ObjectLifetimeTest, DestroyingHalfOfUnmergedSameNameObjectsKeepsTheRest )
+{
+    constexpr uint32    kCount = 64;
+    GameObjectManager   manager;
+    vector<GameObject*> listBullet;
+    for ( uint32 index = 0; index < kCount; ++index )
+    {
+        GameObject* const pBullet = manager.createGameObject( hashed_string( "MassBullet" ) );
+        SW_REQUIRE_NOT_NULL( pBullet );
+        listBullet.push_back( pBullet );
+    }
+    vector<uint64> listKeptID;
+    for ( uint32 index = 0; index < kCount; ++index )
+    {
+        if ( index % 2 == 0 )
+            manager.destroyGameObject( listBullet[index] );
+        else
+            listKeptID.push_back( listBullet[index]->getObjectID() );
+    }
+    manager.update( GameSeconds{ kFrameSeconds } );
+
+    vector<GameObject*> listFound;
+    manager.findGameObjectsByBaseName( "MassBullet", listFound );
+    SW_EXPECT_EQUAL( size_t{ kCount / 2 }, listFound.size() );
+    for ( const uint64 objectID : listKeptID )
+    {
+        SW_EXPECT_NOT_NULL( manager.findGameObjectByID( objectID ) );
+    }
+    manager.update( GameSeconds{ kFrameSeconds } ); // 병합 · 틱이 지운 오브젝트를 다시 보지 않는다
+}
+
+/**
  * @brief [ObjectLifetimeTest] id 공간이 다른 두 매니저의 번호 이름이 풀의 한 몫에서 세인다
  * @details 변이: 몫을 id 공간(엔진 · 엔진 없는 매니저마다)이 세면 공간마다 풀의 3/4 를 받아 합이 풀을 넘고, 이 케이스에서 한 매니저의 이름이 다른 매니저의 수에 보이지 않는다.
  */

@@ -10,6 +10,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/span.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -219,10 +220,10 @@ namespace sw
         const auto             it = _mapBaseNameToObject.find( baseName );
         if ( it == _mapBaseNameToObject.end() )
             return;
-        for ( GameObject* pTarget : it->second )
+        for ( const auto& entry : it->second )
         {
-            if ( pTarget->isPendingDestroy() == false )
-                outListGameObject.push_back( pTarget );
+            if ( entry.first->isPendingDestroy() == false )
+                outListGameObject.push_back( entry.first );
         }
     }
 
@@ -233,10 +234,10 @@ namespace sw
         const auto             it = _mapBaseNameToObject.find( baseName );
         if ( it == _mapBaseNameToObject.end() )
             return;
-        for ( const GameObject* pTarget : it->second )
+        for ( const auto& entry : it->second )
         {
-            if ( pTarget->isPendingDestroy() == false )
-                outListGameObject.push_back( pTarget );
+            if ( entry.first->isPendingDestroy() == false )
+                outListGameObject.push_back( entry.first );
         }
     }
 
@@ -259,7 +260,7 @@ namespace sw
         const string_view   text{ name.c_str() };
         const string_view   base = computeBaseName( text );
         const hashed_string key  = base.size() == text.size() ? name : hashed_string( base.data(), static_cast<uint32>( base.size() ) );
-        _mapBaseNameToObject[key].push_back( pTarget );
+        _mapBaseNameToObject[key].insert_or_assign( pTarget, name );
     }
 
     void GameObjectRegistry::removeBaseNameLocked( hashed_string name, GameObject* pTarget )
@@ -270,7 +271,7 @@ namespace sw
         const auto          it   = _mapBaseNameToObject.find( key );
         if ( it == _mapBaseNameToObject.end() )
             return;
-        (void)VectorUtil::removeSingleSwap( it->second, pTarget ); // 없으면 이미 빠진 것이다
+        (void)it->second.erase( pTarget ); // 없으면 이미 빠진 것이다
         if ( it->second.empty() )
             _mapBaseNameToObject.erase( it );
     }
@@ -595,7 +596,8 @@ namespace sw
 
         if ( _listProcessingDestroyObject.empty() == false )
         {
-            UniqueLock<shared_mutex> lock{ _mutex };
+            UniqueLock<shared_mutex>   lock{ _mutex };
+            unordered_set<GameObject*> setUnmerged;
             for ( GameObject* pTarget : _listProcessingDestroyObject )
             {
                 if ( pTarget != nullptr )
@@ -610,11 +612,9 @@ namespace sw
                     }
                     else
                     {
-                        // 본 목록에 없으면 이번 프레임에 만들어져 아직 병합되지 않은 것이다. 그때만 대기 목록을 훑는다
-                        // (항상 훑으면 프레임에 100 개를 만들고 100 개를 지울 때 만 번 비교한다).
-                        // 나눠 짓는 셀의 드러나지 않은 오브젝트(`stageGameObjects`)면 그 목록에 있다.
-                        if ( VectorUtil::removeSingleSwap( _listPendingAdd, pTarget ) == false )
-                            (void)VectorUtil::removeSingleSwap( _listStagedObject, pTarget ); // 없으면 이미 빠진 것이다
+                        // 본 목록에 없으면 이번 프레임에 만들어져 아직 병합되지 않은 것이다(나눠 짓는 셀의 드러나지 않은 오브젝트면 `_listStagedObject`).
+                        // 모아 두었다가 아래에서 두 대기 목록을 한 번씩만 훑는다 — 오브젝트마다 훑으면 만들고 바로 지운 수의 제곱이다.
+                        setUnmerged.insert( pTarget );
                     }
                     const auto nameIt = _mapNameToObject.find( pTarget->getName() );
                     if ( nameIt != _mapNameToObject.end() && nameIt->second._pObject == pTarget )
@@ -626,6 +626,13 @@ namespace sw
                     _objectIDTable.erase( pTarget->getObjectID(), pTarget );
                     outListDestroyedID.push_back( pTarget->getObjectID() );
                 }
+            }
+            if ( setUnmerged.empty() == false )
+            {
+                const auto isUnmerged = [&setUnmerged]( GameObject* pTarget )
+                { return setUnmerged.find( pTarget ) != setUnmerged.end(); };
+                (void)VectorUtil::removeIf( _listPendingAdd, isUnmerged );
+                (void)VectorUtil::removeIf( _listStagedObject, isUnmerged ); // 둘 다에 없으면 이미 빠진 것이다
             }
         }
         // 처리 목록은 이 함수만 만진다(대기 목록과 맞바꾼 것이다). 지역 벡터로 복사하지 않는다. 목록은 용량을 가지고 있다.
@@ -712,12 +719,10 @@ namespace sw
     void GameObjectRegistry::stageGameObjects( span<const uint64> listObjectID )
     {
         UniqueLock<shared_mutex> lock{ _mutex };
-        for ( const uint64 objectID : listObjectID )
+        vector<GameObject*>      listMoved;
+        moveListedLocked( listObjectID, _listPendingAdd, _listStagedObject, listMoved );
+        for ( GameObject* pTarget : listMoved )
         {
-            GameObject* pTarget = findRegisteredLocked( objectID );
-            if ( pTarget == nullptr || VectorUtil::removeSingleSwap( _listPendingAdd, pTarget ) == false )
-                continue;
-            _listStagedObject.push_back( pTarget );
             for ( Component* pComp : pTarget->_listComponent )
             {
                 if ( pComp != nullptr )
@@ -728,20 +733,45 @@ namespace sw
 
     void GameObjectRegistry::releaseStagedGameObjects( span<const uint64> listObjectID, vector<GameObject*>& outListObject )
     {
-        outListObject.clear();
         UniqueLock<shared_mutex> lock{ _mutex };
-        for ( const uint64 objectID : listObjectID )
+        moveListedLocked( listObjectID, _listStagedObject, _listPendingAdd, outListObject );
+        for ( GameObject* pTarget : outListObject )
         {
-            GameObject* pTarget = findRegisteredLocked( objectID );
-            if ( pTarget == nullptr || VectorUtil::removeSingleSwap( _listStagedObject, pTarget ) == false )
-                continue;
-            _listPendingAdd.push_back( pTarget );
             for ( Component* pComp : pTarget->_listComponent )
             {
                 if ( pComp != nullptr )
                     pComp->_bStaged = SW_FALSE;
             }
-            outListObject.push_back( pTarget );
+        }
+    }
+
+    void GameObjectRegistry::moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutFrom, vector<GameObject*>& inoutTo, vector<GameObject*>& outListMoved )
+    {
+        outListMoved.clear();
+        // 셀 하나가 오브젝트 수천 개를 한 번에 숨기고 드러낸다 — id 마다 목록을 훑으면 (id 수 × 목록 길이)라 한 번 훑어 집합으로 거른다.
+        unordered_set<GameObject*> setListed;
+        for ( const uint64 objectID : listObjectID )
+        {
+            GameObject* const pTarget = findRegisteredLocked( objectID );
+            if ( pTarget != nullptr )
+                setListed.insert( pTarget );
+        }
+        unordered_set<GameObject*> setFound;
+        (void)VectorUtil::removeIf( inoutFrom, [&setListed, &setFound]( GameObject* pTarget )
+        {
+            if ( setListed.find( pTarget ) == setListed.end() )
+                return false;
+            setFound.insert( pTarget );
+            return true;
+        } );
+        // 옮긴 차례는 부르는 쪽 id 차례다(같은 id 가 두 번 와도 한 번만).
+        for ( const uint64 objectID : listObjectID )
+        {
+            GameObject* const pTarget = findRegisteredLocked( objectID );
+            if ( pTarget == nullptr || setFound.erase( pTarget ) == 0 )
+                continue;
+            inoutTo.push_back( pTarget );
+            outListMoved.push_back( pTarget );
         }
     }
 

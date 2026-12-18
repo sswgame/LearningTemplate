@@ -67,7 +67,7 @@ namespace sw
             if ( workingIt == _mapKeyToObject.end() || workingIt->second.empty() )
                 fresh->_mapKeyToObject.erase( key );
             else
-                fresh->_mapKeyToObject.insert_or_assign( key, shared_ptr<const vector<GameObject*>>{ make_shared<vector<GameObject*>>( workingIt->second ) } );
+                fresh->_mapKeyToObject.insert_or_assign( key, makeBucketSnapshot( workingIt->second ) );
         }
         _listDirtyKey.clear();
         pSnapshot = fresh.get();
@@ -111,7 +111,7 @@ namespace sw
         {
             for ( const uint64 key : _listScratchKey )
             {
-                _mapKeyToObject[key].push_back( pOwner );
+                ++_mapKeyToObject[key][pOwner];
                 _listDirtyKey.push_back( key );
             }
             _mapComponentToRecord.emplace( &tagComponent, Record{ pOwner, _listScratchKey } );
@@ -161,10 +161,29 @@ namespace sw
         for ( const uint64 key : record._listKey )
         {
             _listDirtyKey.push_back( key );
+            // 넣을 때 칸마다 한 번 세었다. 없으면 색인이 깨진 것이다.
             const auto bucketIt = _mapKeyToObject.find( key );
-            // 넣을 때 칸마다 한 번 넣었다. 없으면 색인이 깨진 것이다.
-            [[maybe_unused]] const bool bRemoved = bucketIt != _mapKeyToObject.end() && VectorUtil::removeSingleSwap( bucketIt->second, record._pOwner );
-            SW_ASSERT( bRemoved );
+            SW_ASSERT( bucketIt != _mapKeyToObject.end() );
+            if ( bucketIt == _mapKeyToObject.end() )
+                continue;
+            unordered_map<GameObject*, uint32>& bucket  = bucketIt->second;
+            const auto                          ownerIt = bucket.find( record._pOwner );
+            SW_ASSERT( ownerIt != bucket.end() );
+            if ( ownerIt == bucket.end() )
+                continue;
+            if ( --ownerIt->second == 0 )
+                bucket.erase( record._pOwner );
         }
+    }
+
+    shared_ptr<const vector<GameObject*>> TagIndex::makeBucketSnapshot( const unordered_map<GameObject*, uint32>& bucket )
+    {
+        shared_ptr<vector<GameObject*>> pList = make_shared<vector<GameObject*>>();
+        pList->reserve( bucket.size() );
+        for ( const auto& entry : bucket )
+        {
+            pList->push_back( entry.first );
+        }
+        return pList;
     }
 } // namespace sw
