@@ -274,8 +274,9 @@ namespace sw
             _receivedCondition.notify_all();
     }
 
-    void StreamNetTransport::handleClosed( StreamConnectionHandle handle )
+    void StreamNetTransport::handleClosed( StreamConnectionHandle handle, StreamCloseReason reason )
     {
+        (void)reason; // 끊김의 까닭은 엔드포인트의 시간 초과 · 끊김 알림이 말한다
         ScopedLock<mutex> lock{ _mutex };
         _bConnecting     = SW_FALSE; // 클라이언트의 연결은 하나다 — 다음 `send` 가 다시 건다
         const auto found = _mapPeer.find( handle.packed() );

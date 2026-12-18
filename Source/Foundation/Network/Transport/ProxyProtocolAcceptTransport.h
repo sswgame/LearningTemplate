@@ -55,6 +55,8 @@ namespace sw
 
     class SW_API ProxyProtocolAcceptTransport final : public StreamTransportDecorator
     {
+        friend class StreamHandlerRelay<ProxyProtocolAcceptTransport>;
+
     public:
         /**
          * @param pInner 감쌀 전송(소유권을 받는다)
@@ -86,33 +88,17 @@ namespace sw
             uint8        _bRejected{ SW_FALSE }; ///< 닫기를 걸었다 — 남은 바이트 · 닫힘을 위로 알리지 않는다
         };
 
-        class InnerHandler final : public IStreamHandler
-        {
-        public:
-            explicit InnerHandler( ProxyProtocolAcceptTransport& owner )
-                : _owner{ owner }
-            {
-            }
-
-            void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override { _owner.handleOpened( handle, remote, origin ); }
-            void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override { _owner.handleReceived( handle, pData, size ); }
-            void onStreamWritable( StreamConnectionHandle handle ) override { _owner._pHandler->onStreamWritable( handle ); }
-            void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override { _owner.handleClosed( handle, reason ); }
-
-        private:
-            ProxyProtocolAcceptTransport& _owner;
-        };
-
         void                   handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin );
         void                   handleReceived( StreamConnectionHandle handle, const uint8* pData, int32 size );
+        void                   handleWritable( StreamConnectionHandle handle ) { _pHandler->onStreamWritable( handle ); }
         void                   handleClosed( StreamConnectionHandle handle, StreamCloseReason reason );
         shared_ptr<Connection> findConnection( StreamConnectionHandle handle ) const;
 
     private:
-        InnerHandler                                  _innerHandler;
-        IStreamHandler*                               _pHandler;
-        vector<uint32>                                _listTrustedProxy;
-        mutable mutex                                 _mutex;         ///< `_mapConnection` 만 지킨다(안쪽 · 위를 부르는 동안 쥐지 않는다)
-        unordered_map<uint64, shared_ptr<Connection>> _mapConnection; ///< 받은 연결만(키 `StreamConnectionHandle::packed`)
+        StreamHandlerRelay<ProxyProtocolAcceptTransport> _innerHandler; ///< 안쪽 전송의 처리기
+        IStreamHandler*                                  _pHandler;
+        vector<uint32>                                   _listTrustedProxy;
+        mutable mutex                                    _mutex;         ///< `_mapConnection` 만 지킨다(안쪽 · 위를 부르는 동안 쥐지 않는다)
+        unordered_map<uint64, shared_ptr<Connection>>    _mapConnection; ///< 받은 연결만(키 `StreamConnectionHandle::packed`)
     };
 } // namespace sw

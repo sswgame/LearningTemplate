@@ -27,6 +27,8 @@ namespace sw
 {
     class SW_API StreamNetTransport final : public INetTransport
     {
+        friend class StreamHandlerRelay<StreamNetTransport>;
+
     public:
         /** @param pStream 나를 스트림 전송(소유권을 받는다). `listen` · `connect` 가 초기화한다. */
         explicit StreamNetTransport( unique_ptr<IStreamTransport> pStream );
@@ -66,35 +68,16 @@ namespace sw
             uint8              _bRejected{ SW_FALSE }; ///< 깨진 프레임으로 닫는 중이다 — 남은 바이트를 읽지 않는다
         };
 
-        /** @brief 스트림 전송의 처리기 — 전송이 처리기를 겸하지 않게 멤버로 든다. */
-        class StreamHandler final : public IStreamHandler
-        {
-        public:
-            explicit StreamHandler( StreamNetTransport& owner )
-                : _owner{ owner }
-            {
-            }
-
-            void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override { _owner.handleOpened( handle, remote, origin ); }
-            void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override { _owner.handleReceived( handle, pData, size ); }
-            void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
-            {
-                (void)reason; // 끊김의 까닭은 엔드포인트의 시간 초과 · 끊김 알림이 말한다
-                _owner.handleClosed( handle );
-            }
-
-        private:
-            StreamNetTransport& _owner;
-        };
-
         void handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin );
         void handleReceived( StreamConnectionHandle handle, const uint8* pData, int32 size );
-        void handleClosed( StreamConnectionHandle handle );
+        /** @brief 보낼 줄이 차면 버리므로(데이터그램) 물금 알림을 쓰지 않는다. */
+        void handleWritable( StreamConnectionHandle handle ) { (void)handle; }
+        void handleClosed( StreamConnectionHandle handle, StreamCloseReason reason );
         /** @brief 클라이언트 — 걸려 있는 연결이 없으면 하나 겁니다. */
         void startConnect();
 
     private:
-        StreamHandler                                                       _handler;
+        StreamHandlerRelay<StreamNetTransport>                              _handler;           ///< 스트림 전송의 처리기
         mutable mutex                                                       _mutex;             ///< 아래 표 · 편지함 · 깃발을 지킨다. 쥔 채 스트림 전송을 부르지 않는다(전송이 자기 잠금을 쥐고 콜백을 부를 수 있다)
         std::condition_variable_any                                         _receivedCondition; ///< 편지함이 차거나 깨움이 왔다
         unordered_map<NetAddress, StreamConnectionHandle, NetAddress::Hash> _mapHandleByAddress;

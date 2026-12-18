@@ -38,6 +38,29 @@ namespace sw
         /** @brief 연결이 닫혔습니다 — 이 핸들의 마지막 콜백입니다. */
         virtual void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) = 0;
     };
+
+    /**
+     * @class StreamHandlerRelay
+     * @brief 안쪽 스트림 전송의 콜백을 주인 @p TOwner 의 `handleOpened` · `handleReceived` · `handleWritable` · `handleClosed` 로 넘기는 처리기입니다.
+     * @details 전송이 처리기를 겸하지 않게 주인이 멤버로 든다(장식자 · 데이터그램 전송). 주인은 `friend class StreamHandlerRelay<주인>;` 으로 그 네 함수를 비공개로 둔다.
+     */
+    template <typename TOwner>
+    class StreamHandlerRelay final : public IStreamHandler
+    {
+    public:
+        explicit StreamHandlerRelay( TOwner& owner )
+            : _owner{ owner }
+        {
+        }
+
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override { _owner.handleOpened( handle, remote, origin ); }
+        void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override { _owner.handleReceived( handle, pData, size ); }
+        void onStreamWritable( StreamConnectionHandle handle ) override { _owner.handleWritable( handle ); }
+        void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override { _owner.handleClosed( handle, reason ); }
+
+    private:
+        TOwner& _owner;
+    };
 } // namespace sw
 
 namespace sw
