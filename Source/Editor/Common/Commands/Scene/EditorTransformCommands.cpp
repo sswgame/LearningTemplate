@@ -248,13 +248,7 @@ namespace sw::editor
     void EditorTransformCommands::snapSelectedToGround()
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
-        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
-        if ( pSelection == nullptr )
-            return;
-
-        vector<GameObject*> listSel;
-        pSelection->getSelectedObjects( listSel );
-        snapObjectsToGround( listSel );
+        snapObjectsToGround( editor::collectFocusedSelectedObjects() );
     }
 
     void EditorTransformCommands::snapObjectsToGround( const vector<GameObject*>& listSelected )
@@ -290,14 +284,8 @@ namespace sw::editor
 
     void EditorTransformCommands::alignSelectedObjects( CoordinateAxis axis, AlignKind type )
     {
-        // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
-        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
-        if ( pSelection == nullptr )
-            return;
-
-        vector<GameObject*> listSel;
-        pSelection->getSelectedObjects( listSel );
-        alignObjects( listSel, axis, type );
+        // 전역 명령이므로 대상 창의 선택을 쓴다(`snapSelectedToGround` 와 같다).
+        alignObjects( editor::collectFocusedSelectedObjects(), axis, type );
     }
 
     void EditorTransformCommands::alignObjects( const vector<GameObject*>& listSelected, CoordinateAxis axis, AlignKind type )
@@ -346,14 +334,8 @@ namespace sw::editor
 
     void EditorTransformCommands::distributeSelectedObjects( CoordinateAxis axis )
     {
-        // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
-        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
-        if ( pSelection == nullptr )
-            return;
-
-        vector<GameObject*> listSel;
-        pSelection->getSelectedObjects( listSel );
-        distributeObjects( std::move( listSel ), axis );
+        // 전역 명령이므로 대상 창의 선택을 쓴다(`snapSelectedToGround` 와 같다).
+        distributeObjects( editor::collectFocusedSelectedObjects(), axis );
     }
 
     void EditorTransformCommands::distributeObjects( const vector<GameObject*>& listSelected, CoordinateAxis axis )

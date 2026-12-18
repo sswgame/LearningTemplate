@@ -5,7 +5,6 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -46,12 +45,7 @@ namespace sw::editor
             /** @brief 겨누는 창의 선택에서 회로를 가진 첫 오브젝트의 회로입니다 — 고른 오브젝트의 컴포넌트를 고치는 창(디테일 패널의 확장)이라 미리보기 창의 오브젝트도 편집한다. */
             [[nodiscard]] static GimmickComponent* findSelectedCircuit()
             {
-                const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
-                if ( pSelection == nullptr )
-                    return nullptr;
-                vector<GameObject*> listSelected;
-                pSelection->getSelectedObjects( listSelected );
-                for ( GameObject* pObject : listSelected )
+                for ( GameObject* pObject : editor::collectFocusedSelectedObjects() )
                 {
                     GimmickComponent* pCircuit = pObject != nullptr ? pObject->getComponent<GimmickComponent>() : nullptr;
                     if ( pCircuit != nullptr && pCircuit->getOwner() != nullptr )
@@ -117,10 +111,7 @@ namespace sw::editor
     GameObjectHandle GimmickEditSession::findFirstSelectedObject() const
     {
         // 회로(`sync`)와 같은 선택에서 고른다 — 대상은 회로와 같은 씬에 있어야 한다.
-        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
-        vector<GameObject*>             listSelected;
-        if ( pSelection != nullptr )
-            pSelection->getSelectedObjects( listSelected );
+        const vector<GameObject*> listSelected = editor::collectFocusedSelectedObjects();
         return listSelected.empty() == false && listSelected[0] != nullptr ? listSelected[0]->getHandle() : GameObjectHandle{};
     }
 

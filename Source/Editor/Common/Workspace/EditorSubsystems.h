@@ -181,6 +181,8 @@ namespace sw::editor
      *          메인 선택이 바뀌거나 창이 닫히면 메인으로 돌아온다(`EditorSelectionSubsystem::notifyChanged`, `unlinkPreviewScope`). 둘 다 없으면 nullptr 다.
      */
     SW_EDITOR_API EditorSelectionSubsystem* getFocusedSelection();
+    /** @brief 대상 선택(`getFocusedSelection`)의 고른 오브젝트들입니다. 대상 선택이 없으면 비어 있습니다(전역 명령 · 확장이 "지금 고른 것" 을 읽는 한 곳). */
+    SW_EDITOR_API vector<GameObject*> collectFocusedSelectedObjects();
     /**
      * @brief 대상 선택을 정합니다(nullptr 이면 메인 선택). 메인 씬 창(씬 뷰, 계층)이 포커스를 얻으면 nullptr 로 되돌립니다.
      * @details 미리보기 목록에 오른 선택(`registerPreviewSelection` 의 구독이 살아 있는 것)만 대상이 된다 — 그 구독이 풀리면(창이 닫히거나 선택이 사라지면) 대상도 메인으로 돌아온다.

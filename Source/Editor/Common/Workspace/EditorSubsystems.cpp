@@ -192,6 +192,15 @@ namespace sw::editor
         return findMainSceneSelectionInScope();
     }
 
+    vector<GameObject*> collectFocusedSelectedObjects()
+    {
+        vector<GameObject*>             listObject;
+        const EditorSelectionSubsystem* pSelection = getFocusedSelection();
+        if ( pSelection != nullptr )
+            pSelection->getSelectedObjects( listObject );
+        return listObject;
+    }
+
     void setFocusedSelection( EditorSelectionSubsystem* pSelection )
     {
         assertEditorThread();

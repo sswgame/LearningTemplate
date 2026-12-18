@@ -249,7 +249,7 @@ namespace sw::editor
         { return EditorGlobalVariableCommands::captureValues( listName ); } );
         source._restore = SW_DELEGATE_LAMBDA( Delegate<bool( string_view )>, [this]( string_view text )
         {
-            if ( EditorGlobalVariableCommands::restoreValues( text ) == false )
+            if ( EditorGlobalVariableCommands::applyPresetText( text ) == false )
                 return false;
             _editName.clear();
             _bUndoMoved = SW_TRUE;
