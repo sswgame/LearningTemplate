@@ -3,6 +3,9 @@
  * @brief X11 · Wayland ImGui 플랫폼 백엔드가 함께 쓰는 창 접착(클립보드 · 커서 · 글 입력 · 프레임 시간 · DPI)입니다.
  * @details 클립보드와 커서 모양은 창 종류를 가르지 않고 `GenericWindow` 의 능력 질의로 잇는다. 창 시스템마다 다른 입력 이벤트 · 모니터 · 커서를 거는 길만 파생이 채운다.
  *          Godot 의 `DisplayServerX11` · `DisplayServerWayland` 가 공통 기반 위에서 나뉘는 것과 같은 자리다.
+ *          글 입력: 창의 입력기(`GenericWindow::requestTextInput` · `kMessageTextInput`)를 ImGui 에 잇는다. Win32 는 ImGui 내장(`Platform_SetImeDataFn` 기본 구현, IMM32)과
+ *          OS 의 조합 창이 맡는다. X11 · Wayland 는 조합 글을 받는 쪽이 그려야 하는데(`XIMPreeditCallbacks` · `zwp_text_input_v3`) ImGui 글 칸은 조합 글을 모르므로
+ *          글 커서 자리에 덧그린다(SDL · GLFW 예제의 조합 표시와 같은 자리). 조합이 없으면 그리는 것이 없어 스크린샷이 바뀌지 않는다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -10,10 +13,11 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/Backend/IImGuiPlatformBackend.h"
-#include "Editor/Common/Backend/Platform/ImGuiTextInputBridge.h"
 
 struct ImGuiContext;
 struct ImGuiIO;
+struct ImGuiPlatformImeData;
+struct ImGuiViewport;
 
 namespace sw::editor
 {
@@ -23,8 +27,9 @@ namespace sw::editor
     public:
         /** @brief 화면 크기 · 모니터 · 프레임 시간 · 창 시스템 입력 · 커서를 이 차례로 갱신합니다. 창이 없으면 하지 않는다. */
         void newFrame() final;
-        /** @brief 글 이벤트는 글 입력 다리가 먼저 받고, 나머지는 `processPlatformEvent` 로 넘깁니다. */
+        /** @brief 글 이벤트(`kMessageTextInput`)는 여기서 ImGui 에 넣고, 나머지는 `processPlatformEvent` 로 넘깁니다. */
         bool processEvent( const NativeWindowEvent& event ) final;
+        /** @brief 조합 중 글을 글 커서 자리에 그립니다. `ImGui::Render` 앞에 부른다. */
         void drawOverlay() final;
         /** @brief 창의 내용 배율입니다. 창이 없거나 0 이하면 1 입니다. */
         float32 getDPIScale() const final;
@@ -61,14 +66,21 @@ namespace sw::editor
     private:
         static const utf8* getClipboardTextThunk( ImGuiContext* pContext );
         static void        setClipboardTextThunk( ImGuiContext* pContext, const utf8* pText );
+        /** @brief `Platform_SetImeDataFn` 입니다. ImGui 가 글 커서를 옮기거나 글 칸을 켜고 끌 때 활성 백엔드의 `applyIMEData` 를 부른다. */
+        static void setIMEDataThunk( ImGuiContext* pContext, ImGuiViewport* pViewport, ImGuiPlatformImeData* pData );
+        void        applyIMEData( const ImGuiViewport& viewport, const ImGuiPlatformImeData& data );
         /** @brief ImGui 가 권하는 커서를 바뀔 때만 겁니다. `HasMouseCursors` 를 알리고 걸지 않으면 커서가 늘 그대로다. */
         void updateCursor( const ImGuiIO& io );
 
     private:
-        GenericWindow*       _pWindow;
-        Stopwatch            _timer;
-        string               _clipboardText; ///< `Platform_GetClipboardTextFn` 이 돌려주는 글(다음 호출까지 살아 있어야 한다)
-        ImGuiTextInputBridge _textInput;     ///< 창의 입력기와 ImGui 를 잇는다
-        int32                _appliedCursor; ///< 창에 건 `ImGuiMouseCursor`. 처음에는 `ImGuiMouseCursor_COUNT` 라 첫 프레임에 건다
+        GenericWindow* _pWindow;
+        Stopwatch      _timer;
+        string         _clipboardText; ///< `Platform_GetClipboardTextFn` 이 돌려주는 글(다음 호출까지 살아 있어야 한다)
+        string         _composition;   ///< 입력기의 조합 중 글(UTF-8)
+        float32        _inputX;        ///< 글 커서(ImGui 좌표)
+        float32        _inputY;
+        float32        _inputLineHeight;
+        uint32         _inputViewportID; ///< 글 커서가 있는 뷰포트(`ImGuiID`)
+        int32          _appliedCursor;   ///< 창에 건 `ImGuiMouseCursor`. 처음에는 `ImGuiMouseCursor_COUNT` 라 첫 프레임에 건다
     };
 } // namespace sw::editor

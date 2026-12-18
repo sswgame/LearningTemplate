@@ -59,7 +59,7 @@ namespace sw::editor
     void EditorLightProbeBakeSubsystem::bakeSlice( Scene& scene )
     {
         const Stopwatch stopwatch;
-        while ( isRunning() && stopwatch.getElapsed() < EditorBakeSession::kFrameBudget )
+        while ( isRunning() && stopwatch.getElapsed() < kFrameBudget )
         {
             if ( _bJobActive == false && beginNextVolume( scene ) == false )
                 continue; // 다음 볼륨으로(이유는 끝 알림에 실린다) — 끝이면 `finish` 가 베이크를 끝낸다

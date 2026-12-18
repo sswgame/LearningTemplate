@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
@@ -16,13 +17,17 @@
 
 #include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
+#include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
+#include "Editor/Common/GUI/EditorChrome.h"
+#include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Engine/Content/AssetPaths.h"
@@ -123,6 +128,12 @@ namespace sw::editor
     }
 
     EditorPanelRegistrySubsystem::~EditorPanelRegistrySubsystem() = default;
+
+    span<const utf8* const> EditorPanelRegistrySubsystem::getSubsystemDependencies() const
+    {
+        static constexpr const utf8* kArrDependency[] = { EditorWorkspaceSubsystem::kSubsystemName }; // 패널 열기(`focusPanel`)가 작업 공간에 요청한다
+        return kArrDependency;
+    }
 
     EditorPanelRegistrySubsystem* EditorPanelRegistrySubsystem::findInEditorScope()
     {
@@ -423,6 +434,74 @@ namespace sw::editor
             EditorDocumentPanelBase* const pDocument = entry._pInstance != nullptr ? entry._pInstance->asDocumentPanel() : nullptr;
             if ( pDocument != nullptr )
                 pDocument->discardDirtyDocument();
+        }
+    }
+
+    bool EditorPanelRegistrySubsystem::focusPanel( EditorPanelID panelID )
+    {
+        if ( findPanelByID( panelID.getView() ) == nullptr )
+            return false;
+        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( panelID.getView() );
+        return true;
+    }
+
+    bool EditorPanelRegistrySubsystem::maximizePanel( EditorPanelID keepPanelID )
+    {
+        EditorDockLayout* pDock = editor::findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
+        if ( pDock == nullptr )
+            return false;
+        // 직전 배치는 에디터 상태 폴더의 임시 레이아웃으로 둔다(이름 붙인 레이아웃 목록에 섞이지 않게).
+        const AbsolutePath folder = EditorPaths::getEditorStateFolder().join( "Temp" );
+        if ( pDock->saveNamedLayout( kMaximizeLayoutName, folder ) == false )
+            return false;
+        vector<string> listCloseID;
+        for ( const EditorPanelEntry& entry : _listPanel )
+        {
+            const bool bPanelToClose = entry._id != keepPanelID.getView() && entry._pInstance != nullptr && entry._pInstance->isOpen();
+            if ( bPanelToClose )
+                listCloseID.push_back( entry._id );
+        }
+        for ( const string& panelID : listCloseID )
+        {
+            (void)setPanelOpen( panelID, false ); // 이미 닫혔으면 할 일이 없다
+        }
+        (void)focusPanel( keepPanelID ); // 없는 id 면 닫기만 한 것이다
+        return true;
+    }
+
+    bool EditorPanelRegistrySubsystem::restoreMaximizedLayout()
+    {
+        EditorDockLayout* pDock = editor::findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
+        if ( pDock == nullptr )
+            return false;
+        const AbsolutePath folder = EditorPaths::getEditorStateFolder().join( "Temp" );
+        return pDock->requestLoadNamedLayout( kMaximizeLayoutName, folder );
+    }
+
+    void EditorPanelRegistrySubsystem::collectOpenDocuments( vector<EditorOpenDocument>& outList ) const
+    {
+        for ( const EditorPanelEntry& entry : _listPanel )
+        {
+            const EditorDocumentPanelBase* const pDocument = entry._pInstance != nullptr ? entry._pInstance->asDocumentPanel() : nullptr;
+            if ( pDocument == nullptr || pDocument->getDocumentAssetPath().empty() )
+                continue;
+            const bool bDirty      = pDocument->isDocumentDirty();
+            string     unsavedText = bDirty ? pDocument->captureUnsavedText() : string{};
+            const bool bFollows    = bDirty == false || unsavedText.empty() == false; // 글이 있어야 새 자리에서 다시 읽은 뒤 편집을 얹는다
+            outList.push_back( EditorOpenDocument{ string{ pDocument->getDocumentAssetPath() }, bDirty, std::move( unsavedText ), bFollows } );
+        }
+    }
+
+    void EditorPanelRegistrySubsystem::collectPanelCommandStacks( uint32& outFocusedWindowID, vector<EditorPanelCommandStack>& outList ) const
+    {
+        outFocusedWindowID = EditorChrome::findFocusedRootWindowID();
+        outList.clear();
+        for ( const EditorPanelEntry& entry : _listPanel )
+        {
+            EditorPanel* const pPanel = entry._pInstance.get();
+            if ( pPanel == nullptr || pPanel->isOpen() == false )
+                continue;
+            outList.push_back( EditorPanelCommandStack{ pPanel->getWindowID(), pPanel->findPanelCommandStack(), pPanel->shouldKeepFocusedCommandStack(), entry._id } );
         }
     }
 

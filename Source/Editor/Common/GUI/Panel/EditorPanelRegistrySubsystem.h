@@ -10,20 +10,13 @@
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/EditorExtensionRegistration.h"
-#include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
+#include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-namespace sw
-{
-} // namespace sw
-
 namespace sw::editor
 {
-    enum class EditorDocumentSaveScope : uint8;  // IEditorPanelSubsystem.h
-    enum class EditorDocumentSaveResult : uint8; // IEditorPanelSubsystem.h
-
     /** @brief 에디터 패널의 카테고리입니다. */
     ENUM()
     enum class EditorPanelCategory : uint8
@@ -81,17 +74,21 @@ namespace sw::editor
     /**
      * @class EditorPanelRegistrySubsystem
      * @brief 에디터 패널 인스턴스를 한곳에서 등록하고 관리합니다. 에디터 범위가 소유합니다.
+     * @details 아래 층이 보는 패널 진입점(`IEditorPanelSubsystem`)도 이것이 구현한다. 에디터 범위가 그 인터페이스로도 드러낸다(`EditorBuiltinSubsystems::install`).
      */
-    class SW_EDITOR_API EditorPanelRegistrySubsystem : public EditorSubsystem
+    class SW_EDITOR_API EditorPanelRegistrySubsystem : public IEditorPanelSubsystem
     {
     public:
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         static constexpr const utf8* kSubsystemName = "EditorPanelRegistrySubsystem";
+        /** @brief Shift+Space 최대화와 플레이 때 최대화가 함께 쓰는 임시 레이아웃 이름입니다(에디터 상태 폴더의 `Temp`). */
+        static constexpr const utf8* kMaximizeLayoutName = "maximize-restore";
         EditorPanelRegistrySubsystem();
         ~EditorPanelRegistrySubsystem() override;
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
-        void        resetToFreshEditor() override {} // 패널은 하위 객체를 모두 되돌린 뒤 `resetAllPanels` 가 새로 만든다 — 새 패널이 되돌린 값을 읽는다
+        const utf8*             getSubsystemName() const override { return kSubsystemName; }
+        span<const utf8* const> getSubsystemDependencies() const override;
+        void                    resetToFreshEditor() override {} // 패널은 하위 객체를 모두 되돌린 뒤 `resetAllPanels` 가 새로 만든다 — 새 패널이 되돌린 값을 읽는다
         EditorPanelRegistrySubsystem( const EditorPanelRegistrySubsystem& )            = delete;
         EditorPanelRegistrySubsystem& operator=( const EditorPanelRegistrySubsystem& ) = delete;
 
@@ -177,12 +174,19 @@ namespace sw::editor
         /** @brief 마지막으로 등록 목록을 맞출 때 패널을 만드는 데 든 시간(ns)입니다 — 닫힌 패널까지 모두 만든다(감시 값 `Editor.PanelCreateMs`, 지연 생성의 판정 근거). */
         uint64 getLastPanelCreateNanoseconds() const { return _lastPanelCreateNanos; }
         void   shutdownAllPanels();
+
+        // IEditorPanelSubsystem
+        bool               focusPanel( EditorPanelID panelID ) override;
+        [[nodiscard]] bool maximizePanel( EditorPanelID keepPanelID ) override;
+        [[nodiscard]] bool restoreMaximizedLayout() override;
         /** @brief @p scope 안의 dirty 도구 문서를 저장합니다. Focused 는 열려 있고 포커스된 패널만 보고 하나를 저장하면 멈추며, All 은 닫힌 패널까지 모두 저장합니다. */
-        [[nodiscard]] EditorDocumentSaveResult saveDirtyDocuments( EditorDocumentSaveScope scope );
+        [[nodiscard]] EditorDocumentSaveResult saveDirtyDocuments( EditorDocumentSaveScope scope ) override;
         /** @brief 열린 패널과 닫힌 패널을 모두 포함한 dirty 문서 개수를 반환합니다. */
-        uint32 countDirtyDocuments() const;
+        uint32 countDirtyDocuments() const override;
         /** @brief 모든 dirty 도구 문서를 저장하지 않고 버립니다. */
-        void discardAllDirtyDocuments();
+        void discardAllDirtyDocuments() override;
+        void collectOpenDocuments( vector<EditorOpenDocument>& outList ) const override;
+        void collectPanelCommandStacks( uint32& outFocusedWindowID, vector<EditorPanelCommandStack>& outList ) const override;
 
     private:
         /** @brief 아직 등록 목록과 맞춘 적이 없다는 표시값입니다. */

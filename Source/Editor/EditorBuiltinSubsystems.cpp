@@ -15,7 +15,6 @@
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Config/EditorToolDefaultsReloadSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/GUI/Panel/EditorPanelSubsystem.h"
 #include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
@@ -58,8 +57,7 @@ namespace sw::editor
         scope.emplaceSubsystem<EditorStateSubsystem>(); // 한 파일 안의 상태(감시 값이 읽는 값 · 캐시)의 주인 — 범위와 함께 생기고 사라진다
         EditorSelectionSubsystem&     selection    = scope.emplaceSubsystem<EditorSelectionSubsystem>();
         EditorPanelRegistrySubsystem& panelManager = scope.emplaceSubsystem<EditorPanelRegistrySubsystem>();
-        EditorPanelSubsystem&         panelService = scope.emplaceSubsystem<EditorPanelSubsystem>( panelManager );
-        (void)scope.expose<IEditorPanelSubsystem>( panelService ); // 패널 매니저(GUI)를 모르는 레이어가 인터페이스로 찾는다 — 새 범위라 겹치지 않는다
+        (void)scope.expose<IEditorPanelSubsystem>( panelManager ); // 패널 매니저(GUI)를 모르는 레이어가 인터페이스로 찾는다 — 새 범위라 겹치지 않는다
         EditorWorkspaceSubsystem& workspace = scope.emplaceSubsystem<EditorWorkspaceSubsystem>( &selection, EditorUndoHistorySubsystem::readConfiguredLimit( toolDefaults ) );
         scope.emplaceSubsystem<EditorNotificationSubsystem>();
         scope.emplaceSubsystem<EditorCommandSubsystem>();

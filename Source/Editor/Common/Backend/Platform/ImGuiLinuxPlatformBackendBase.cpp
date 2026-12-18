@@ -2,7 +2,11 @@
 
 #include "Editor/Common/Backend/Platform/ImGuiLinuxPlatformBackendBase.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Window/GenericWindow.h"
+#include "Engine/Window/NativeWindowEvent.h"
+#include "Engine/Window/WindowTextInputEvent.h"
 
 #include <imgui.h>
 
@@ -18,7 +22,11 @@ namespace sw::editor
         : _pWindow{ nullptr }
         , _timer{}
         , _clipboardText{}
-        , _textInput{}
+        , _composition{}
+        , _inputX{ 0.0f }
+        , _inputY{ 0.0f }
+        , _inputLineHeight{ 0.0f }
+        , _inputViewportID{ 0 }
         , _appliedCursor{ ImGuiMouseCursor_COUNT }
     {
     }
@@ -42,14 +50,37 @@ namespace sw::editor
 
     bool ImGuiLinuxPlatformBackendBase::processEvent( const NativeWindowEvent& event )
     {
-        if ( _textInput.processEvent( event ) )
-            return ImGui::GetIO().WantCaptureKeyboard;
-        return processPlatformEvent( event );
+        if ( event._message != NativeWindowEvent::kMessageTextInput || event._lParam == 0 )
+            return processPlatformEvent( event );
+        const WindowTextInputEvent& input = *reinterpret_cast<const WindowTextInputEvent*>( event._lParam );
+        if ( input._kind == WindowTextInputKind::Composition )
+        {
+            _composition.assign( input._text.data(), input._text.size() );
+        }
+        else
+        {
+            const string text( input._text ); // AddInputCharactersUTF8 은 널로 끝나는 글을 받는다
+            ImGui::GetIO().AddInputCharactersUTF8( text.c_str() );
+        }
+        return ImGui::GetIO().WantCaptureKeyboard;
     }
 
     void ImGuiLinuxPlatformBackendBase::drawOverlay()
     {
-        _textInput.drawComposition();
+        if ( _composition.empty() )
+            return;
+        ImGuiViewport* const pViewport = ImGui::FindViewportByID( _inputViewportID );
+        if ( pViewport == nullptr )
+            return; // 글 칸의 창이 닫혔다 - 곧 조합도 끝난다
+        // 앱 화면 규칙: 강조색은 쓰지 않는다. 팝업 바탕 · 본문 글자에 밑줄로 조합 중임을 보인다(Win32 의 조합 창과 같은 표시).
+        ImDrawList* const pDrawList = ImGui::GetForegroundDrawList( pViewport );
+        const ImVec2      position( _inputX, _inputY );
+        const ImVec2      textSize = ImGui::CalcTextSize( _composition.c_str(), _composition.c_str() + _composition.size() );
+        const ImVec2      rectEnd( position.x + textSize.x, position.y + MathUtil::max( textSize.y, _inputLineHeight ) );
+        const ImU32       textColor = ImGui::GetColorU32( ImGuiCol_Text );
+        pDrawList->AddRectFilled( position, rectEnd, ImGui::GetColorU32( ImGuiCol_PopupBg ) );
+        pDrawList->AddText( position, textColor, _composition.c_str(), _composition.c_str() + _composition.size() );
+        pDrawList->AddLine( ImVec2( position.x, rectEnd.y - 1.0f ), ImVec2( rectEnd.x, rectEnd.y - 1.0f ), textColor );
     }
 
     float32 ImGuiLinuxPlatformBackendBase::getDPIScale() const
@@ -73,18 +104,20 @@ namespace sw::editor
         ImGuiPlatformIO& platformIO            = ImGui::GetPlatformIO();
         platformIO.Platform_GetClipboardTextFn = &getClipboardTextThunk;
         platformIO.Platform_SetClipboardTextFn = &setClipboardTextThunk;
-        _textInput.initialize( window );
+        platformIO.Platform_SetImeDataFn       = &setIMEDataThunk;
     }
 
     void ImGuiLinuxPlatformBackendBase::unbindWindow()
     {
-        _textInput.shutdown();
+        if ( _pWindow != nullptr )
+            _pWindow->requestTextInput( WindowTextInputClient::Editor, false );
         ImGuiIO& io = ImGui::GetIO();
         if ( io.BackendPlatformUserData == this )
         {
             ImGuiPlatformIO& platformIO            = ImGui::GetPlatformIO();
             platformIO.Platform_GetClipboardTextFn = nullptr;
             platformIO.Platform_SetClipboardTextFn = nullptr;
+            platformIO.Platform_SetImeDataFn       = nullptr;
             io.BackendPlatformUserData             = nullptr;
         }
         _pWindow       = nullptr;
@@ -116,6 +149,31 @@ namespace sw::editor
         // 복사가 조용히 사라지지 않게 알린다(`PlatformClipboard::writeText` 와 같다). Wayland 는 키 · 버튼 입력의 일련번호가 아직 없으면 실패한다.
         if ( pBackend->_pWindow->writeClipboardText( pText ) == false )
             SW_LOG_WARNING_ID( "ImGuiLinux.ClipboardWriteFailed", "Could not take the clipboard selection (X11: the server refused ownership; Wayland: no key/button input serial yet) - nothing copied" );
+    }
+
+    void ImGuiLinuxPlatformBackendBase::setIMEDataThunk( ImGuiContext* pContext, ImGuiViewport* pViewport, ImGuiPlatformImeData* pData )
+    {
+        (void)pContext;
+        ImGuiLinuxPlatformBackendBase* pBackend = getActive();
+        const bool                     bHasData = pBackend != nullptr && pBackend->_pWindow != nullptr && pViewport != nullptr && pData != nullptr;
+        if ( bHasData )
+            pBackend->applyIMEData( *pViewport, *pData );
+    }
+
+    void ImGuiLinuxPlatformBackendBase::applyIMEData( const ImGuiViewport& viewport, const ImGuiPlatformImeData& data )
+    {
+        _pWindow->requestTextInput( WindowTextInputClient::Editor, data.WantVisible );
+        if ( data.WantVisible == false )
+            return;
+        _inputX          = data.InputPos.x;
+        _inputY          = data.InputPos.y;
+        _inputLineHeight = data.InputLineHeight;
+        _inputViewportID = viewport.ID;
+        // 입력기의 자리는 키보드 포커스를 가진 창 기준이다 - ImGui 는 글 칸이 있는 뷰포트를 알리고 그 창이 포커스를 가진다.
+        WindowTextInputArea area;
+        area._position   = int2{ static_cast<int32>( data.InputPos.x - viewport.Pos.x ), static_cast<int32>( data.InputPos.y - viewport.Pos.y ) };
+        area._lineHeight = static_cast<int32>( data.InputLineHeight );
+        _pWindow->setTextInputArea( area );
     }
 
     void ImGuiLinuxPlatformBackendBase::updateCursor( const ImGuiIO& io )

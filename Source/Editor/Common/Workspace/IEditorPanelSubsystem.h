@@ -1,6 +1,6 @@
 /**
  * @file IEditorPanelSubsystem.h
- * @brief 아래 층(커맨드 · 작업 공간 · 뷰포트)이 패널과 도킹을 부르는 진입점입니다. 구현은 GUI 층(`EditorPanelSubsystem`)에 있습니다.
+ * @brief 아래 층(커맨드 · 작업 공간 · 뷰포트)이 패널과 도킹을 부르는 진입점입니다. 구현은 GUI 층의 패널 매니저(`EditorPanelRegistrySubsystem`)입니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
