@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/SubscriptionList.h"
@@ -198,17 +199,8 @@ namespace sw
         [[nodiscard]] static bool findFirstDivergence( const vector<StateHashSample>& listLeft, const vector<StateHashSample>& listRight, uint64& outTick );
 
     private:
-        /** @brief 링 버퍼 하나입니다(틱 오름차순으로 쌓이고 가득 차면 `_head` 부터 덮는다). 용량은 이력이 정한다. */
-        struct Ring
-        {
-            vector<StateHashSample> _listSample;
-            uint32                  _head{ 0 }; ///< 가득 찼을 때 가장 오래된 칸
-
-            void               reset( uint32 capacity );
-            void               record( uint32 capacity, const StateHashSample& sample );
-            [[nodiscard]] bool tryGetLatest( uint32 capacity, StateHashSample& outSample ) const;
-            void               collect( uint32 capacity, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const;
-        };
+        /** @brief 링 버퍼 하나입니다(틱 오름차순으로 쌓이고 가득 차면 가장 오래된 칸부터 덮는다). 용량은 이력이 정한다(`setCapacity`). */
+        using Ring = RingBuffer<StateHashSample, kRingDynamicCapacity>;
 
         /** @brief 이름 붙은 줄 하나입니다. 제공자가 nullptr 이면 구독이 풀렸고 이력만 남은 줄이다. */
         struct Channel

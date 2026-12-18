@@ -1,8 +1,8 @@
 /**
  * @file RingBuffer.h
  * @brief 넣은 차례로 다루는 링 버퍼입니다. 스레드 모델(`RingThreading`)과 넘침 정책(`RingOverflow`)을 템플릿 인자로 고릅니다.
- * @details 용량은 2 의 거듭제곱이라 위치를 나머지 대신 마스크로 셉니다. 쓰는 조합은 셋입니다.
- *          - `SingleThread` + `OverwriteOldest`: 최근 N 개의 기록(프레임 시간, 지연 표본, 입력 기록). 첨자 · 순회 · `popFront` 가 있다.
+ * @details 고정 용량은 2 의 거듭제곱이라 위치를 나머지 대신 마스크로 셉니다. 쓰는 조합은 셋입니다.
+ *          - `SingleThread` + `OverwriteOldest`: 최근 N 개의 기록(프레임 시간, 지연 표본, 입력 기록, 서버 틱 · 상태 해시 이력). 첨자 · 순회 · `popFront` 가 있고, 용량을 실행 중에 정하려면 `kRingDynamicCapacity` 를 준다.
  *          - `SingleProducerSingleConsumer` + `RejectNew`: 생산자 하나가 묶음으로 넣고 소비자 하나가 묶음으로 꺼낸다(오디오 샘플, 언리얼 `Audio::TCircularAudioBuffer`).
  *            위치는 늘기만 하는 `uint32` 라 2^32 에서 넘쳐도 차(`write - read`)와 마스크가 맞다. 용량을 실행 중에 정하려면 `kRingDynamicCapacity` 를 준다.
  *          - `SeqlockSingleWriter` · `SeqlockMultipleWriters` + `OverwriteOldest`: 잠금 없이 넣고 다른 스레드가 읽는 진단 기록(프로파일러, 네트워크 흐름, 크래시 빵부스러기).
@@ -19,6 +19,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/array.h"
 #include "Core/Container/span.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
@@ -139,15 +140,18 @@ namespace sw
     };
 
     /**
-     * @brief 한 스레드만 만지는 고정 용량 링입니다. 가득 차면 가장 오래된 값을 덮어쓰고, 오래된 것부터 새것 순서로 순회합니다.
+     * @brief 한 스레드만 만지는 링입니다. 가득 차면 가장 오래된 값을 덮어쓰고, 오래된 것부터 새것 순서로 순회합니다.
+     * @details 고정 용량(2 의 거듭제곱, 배열)과 실행 중 용량(`kRingDynamicCapacity`, `initialize` 가 정한다 — 설정 값 · 명령줄로 정하는 기록)이 같은 꼴이다.
+     *          실행 중 용량은 2 의 거듭제곱이 아니어도 되고 0 이면 넣어도 남지 않는다(꺼짐).
      * @tparam T 요소 타입(기본 생성 가능)
      */
     template <typename T, uint32 TCapacity, RingOverflow TOverflow>
     class RingBuffer<T, TCapacity, RingThreading::SingleThread, TOverflow>
     {
-        static_assert( TCapacity != kRingDynamicCapacity && ( TCapacity & ( TCapacity - 1 ) ) == 0, "a single-thread RingBuffer needs a fixed power-of-2 capacity" );
+        static constexpr bool kFixed = TCapacity != kRingDynamicCapacity;
+        static_assert( ( TCapacity & ( TCapacity - 1 ) ) == 0, "a fixed single-thread RingBuffer needs a power-of-2 capacity" );
         static_assert( TOverflow == RingOverflow::OverwriteOldest, "a single-thread RingBuffer keeps the newest values (a bounded hand-off is the SingleProducerSingleConsumer ring)" );
-        static constexpr uint32 kMask = TCapacity - 1;
+        using Storage = std::conditional_t<kFixed, array<T, TCapacity>, vector<T>>;
 
     public:
         /** @brief 오래된 것부터 새것 순서로 도는 반복자입니다. */
@@ -183,9 +187,25 @@ namespace sw
         {
         }
 
-        /** @brief 새것으로 넣습니다. 가득 차 있으면 가장 오래된 값을 덮어씁니다. */
-        void push( const T& item ) { _arrItem[acquireSlot()] = item; }
-        void push( T&& item ) { _arrItem[acquireSlot()] = std::move( item ); }
+        /** @brief (실행 중 용량) 용량을 @p capacity 개로 정하고 비웁니다. 0 이면 꺼진 링이다. */
+        void initialize( uint32 capacity )
+        {
+            static_assert( kFixed == false, "a fixed-capacity RingBuffer is sized by its type" );
+            _arrItem.assign( capacity, T{} );
+            clear();
+        }
+
+        /** @brief 새것으로 넣습니다. 가득 차 있으면 가장 오래된 값을 덮어씁니다. 꺼진 링(실행 중 용량 0)은 넣지 않습니다. */
+        void push( const T& item )
+        {
+            if ( getCapacity() > 0 )
+                _arrItem[acquireSlot()] = item;
+        }
+        void push( T&& item )
+        {
+            if ( getCapacity() > 0 )
+                _arrItem[acquireSlot()] = std::move( item );
+        }
 
         /** @brief 가장 오래된 값을 뺍니다. 비어 있으면 부르지 않습니다. */
         void popFront()
@@ -194,7 +214,7 @@ namespace sw
             // 검사는 배포에서 사라진다. 빈 링에서 `--_count` 가 감기면 size() 가 UINT32_MAX 가 된다(vector::pop_back 과 같은 가드).
             if ( _count == 0 )
                 return;
-            _head = ( _head + 1 ) & kMask;
+            _head = ( _head + 1 ) % getCapacity();
             --_count;
         }
 
@@ -209,22 +229,35 @@ namespace sw
         T& operator[]( uint32 index )
         {
             SW_CHECK_INDEX( index, _count );
-            return _arrItem[( _head + index ) & kMask];
+            return _arrItem[( _head + index ) % getCapacity()];
         }
         const T& operator[]( uint32 index ) const
         {
             SW_CHECK_INDEX( index, _count );
-            return _arrItem[( _head + index ) & kMask];
+            return _arrItem[( _head + index ) % getCapacity()];
         }
         T&       front() { return ( *this )[0]; }
         const T& front() const { return ( *this )[0]; }
         T&       back() { return ( *this )[_count - 1]; }
         const T& back() const { return ( *this )[_count - 1]; }
 
-        uint32                  size() const { return _count; }
-        bool                    empty() const { return _count == 0; }
-        bool                    full() const { return _count == TCapacity; }
-        static constexpr uint32 capacity() { return TCapacity; }
+        uint32 size() const { return _count; }
+        bool   empty() const { return _count == 0; }
+        bool   full() const { return _count == getCapacity(); }
+        /** @brief 고정 용량입니다(형식이 정한다). 실행 중 용량은 `getCapacity` 다. */
+        static constexpr uint32 capacity()
+        {
+            static_assert( kFixed, "a dynamic-capacity RingBuffer reports its capacity with getCapacity()" );
+            return TCapacity;
+        }
+        /** @brief 지금 용량입니다(고정 용량이면 형식의 값, 고정 용량의 나머지는 컴파일러가 마스크로 바꾼다). */
+        uint32 getCapacity() const
+        {
+            if constexpr ( kFixed )
+                return TCapacity;
+            else
+                return static_cast<uint32>( _arrItem.size() );
+        }
 
         Iterator<RingBuffer, T>             begin() { return { this, 0 }; }
         Iterator<RingBuffer, T>             end() { return { this, _count }; }
@@ -235,18 +268,19 @@ namespace sw
         /** @brief 새 값이 들어갈 슬롯을 돌려줍니다. 가득 차 있으면 가장 오래된 슬롯이며 시작을 한 칸 민다. */
         uint32 acquireSlot()
         {
-            const uint32 slot = ( _head + _count ) & kMask;
-            if ( _count == TCapacity )
-                _head = ( _head + 1 ) & kMask;
+            const uint32 capacity = getCapacity();
+            const uint32 slot     = ( _head + _count ) % capacity;
+            if ( _count == capacity )
+                _head = ( _head + 1 ) % capacity;
             else
                 ++_count;
             return slot;
         }
 
     private:
-        array<T, TCapacity> _arrItem;
-        uint32              _head;  ///< 가장 오래된 값의 슬롯
-        uint32              _count; ///< 들어 있는 값의 수
+        Storage _arrItem;
+        uint32  _head;  ///< 가장 오래된 값의 슬롯
+        uint32  _count; ///< 들어 있는 값의 수
     };
 
     /**

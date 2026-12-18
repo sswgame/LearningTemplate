@@ -9,8 +9,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
-#include "Core/Container/vector.h"
 
 namespace sw
 {
@@ -37,9 +37,9 @@ namespace sw
         /** @brief 한 틱을 남깁니다. 가장 오래된 것을 덮어씁니다. 꺼져 있으면 아무 일도 하지 않습니다. */
         void record( const ServerFrameSample& sample );
 
-        uint32 getCapacity() const { return static_cast<uint32>( _listSample.size() ); }
+        uint32 getCapacity() const { return _ring.getCapacity(); }
         /** @brief 지금 들어 있는 칸 수입니다(용량 이하). */
-        uint32 getCount() const { return _count; }
+        uint32 getCount() const { return _ring.size(); }
         /** @brief 가장 오래된 것부터 센 @p index 번째 칸을 돌려줍니다. 범위 밖이면 false 입니다. */
         [[nodiscard]] bool tryGetSample( uint32 index, ServerFrameSample& outSample ) const;
         /** @brief 가장 새 칸입니다. 비어 있으면 false 입니다. */
@@ -60,8 +60,6 @@ namespace sw
         void writeReport( string& outText, string_view reason, string_view sessionID, string_view extraText ) const;
 
     private:
-        vector<ServerFrameSample> _listSample;
-        uint32                    _nextIndex;
-        uint32                    _count;
+        RingBuffer<ServerFrameSample, kRingDynamicCapacity> _ring;
     };
 } // namespace sw

@@ -64,6 +64,34 @@ namespace sw
                 return ( ch == '%' || ch == ',' || ch == ':' || static_cast<uint8>( ch ) <= 0x20 || static_cast<uint8>( ch ) == 0x7F ) == false;
             }
         };
+
+        /** @brief 이력 줄(`StateHashHistorySubsystem::Ring` — 실행 중 용량 `RingBuffer`)을 읽는 도우미입니다. 줄 형식은 이력의 비공개 이름이라 템플릿으로 받는다. */
+        struct StateHashHistoryInternal
+        {
+            /** @brief 가장 새 표본입니다. 비었으면 false 입니다. */
+            template <typename TRing>
+            [[nodiscard]] static bool tryGetLatest( const TRing& ring, StateHashSample& outSample )
+            {
+                if ( ring.empty() )
+                    return false;
+                outSample = ring.back();
+                return true;
+            }
+
+            /** @brief 틱 @p fromTick 이상인 표본을 오래된 것부터 @p count 개까지 모읍니다. */
+            template <typename TRing>
+            static void collect( const TRing& ring, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample )
+            {
+                outListSample.clear();
+                for ( const StateHashSample& sample : ring )
+                {
+                    if ( outListSample.size() >= count )
+                        break;
+                    if ( sample._tick >= fromTick )
+                        outListSample.push_back( sample );
+                }
+            }
+        };
     } // namespace
 } // namespace sw
 
@@ -347,52 +375,9 @@ namespace sw
             if ( channel._pProvider == nullptr || channel._pProvider->sampleStateHash( hostTick, sample ) == false )
                 continue;
             StateHashSample channelLatest;
-            if ( channel._ring.tryGetLatest( _capacity, channelLatest ) && channelLatest._tick == sample._tick )
+            if ( StateHashHistoryInternal::tryGetLatest( channel._ring, channelLatest ) && channelLatest._tick == sample._tick )
                 continue;
-            channel._ring.record( _capacity, sample );
-        }
-    }
-
-    void StateHashHistorySubsystem::Ring::reset( uint32 capacity )
-    {
-        _listSample.clear();
-        _head = 0;
-        if ( capacity > 0 )
-            _listSample.reserve( capacity );
-    }
-
-    void StateHashHistorySubsystem::Ring::record( uint32 capacity, const StateHashSample& sample )
-    {
-        if ( capacity == 0 )
-            return;
-        if ( _listSample.size() < capacity )
-        {
-            _listSample.push_back( sample );
-            return;
-        }
-        _listSample[_head] = sample;
-        _head              = ( _head + 1 ) % capacity;
-    }
-
-    bool StateHashHistorySubsystem::Ring::tryGetLatest( uint32 capacity, StateHashSample& outSample ) const
-    {
-        if ( _listSample.empty() )
-            return false;
-        const size_t latest = _listSample.size() < capacity ? _listSample.size() - 1 : ( _head + capacity - 1 ) % capacity;
-        outSample           = _listSample[latest];
-        return true;
-    }
-
-    void StateHashHistorySubsystem::Ring::collect( uint32 capacity, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const
-    {
-        outListSample.clear();
-        const size_t size  = _listSample.size();
-        const size_t start = size < capacity ? 0 : _head;
-        for ( size_t offset = 0; offset < size && outListSample.size() < count; ++offset )
-        {
-            const StateHashSample& sample = _listSample[( start + offset ) % size];
-            if ( sample._tick >= fromTick )
-                outListSample.push_back( sample );
+            channel._ring.push( sample );
         }
     }
 
@@ -411,26 +396,26 @@ namespace sw
     void StateHashHistorySubsystem::setCapacity( uint32 capacity )
     {
         _capacity = capacity;
-        _scene.reset( capacity );
+        _scene.initialize( capacity );
         for ( Channel& channel : _listChannel )
         {
-            channel._ring.reset( capacity );
+            channel._ring.initialize( capacity );
         }
     }
 
     void StateHashHistorySubsystem::record( uint64 tick, uint64 hash )
     {
-        _scene.record( _capacity, StateHashSample{ tick, hash } );
+        _scene.push( StateHashSample{ tick, hash } );
     }
 
     bool StateHashHistorySubsystem::tryGetLatest( StateHashSample& outSample ) const
     {
-        return _scene.tryGetLatest( _capacity, outSample );
+        return StateHashHistoryInternal::tryGetLatest( _scene, outSample );
     }
 
     void StateHashHistorySubsystem::collect( uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const
     {
-        _scene.collect( _capacity, fromTick, count, outListSample );
+        StateHashHistoryInternal::collect( _scene, fromTick, count, outListSample );
     }
 
     bool StateHashHistorySubsystem::isValidChannelName( string_view name )
@@ -478,7 +463,7 @@ namespace sw
             }
             Channel& added = _listChannel.emplace_back();
             added._name    = string( name );
-            added._ring.reset( _capacity );
+            added._ring.initialize( _capacity );
             pChannel = &added;
         }
         pChannel->_pProvider = pProvider;
@@ -510,7 +495,7 @@ namespace sw
     bool StateHashHistorySubsystem::tryGetLatestChannel( string_view name, StateHashSample& outSample ) const
     {
         const Ring* const pRing = findRing( name );
-        return pRing != nullptr && pRing->tryGetLatest( _capacity, outSample );
+        return pRing != nullptr && StateHashHistoryInternal::tryGetLatest( *pRing, outSample );
     }
 
     void StateHashHistorySubsystem::collectChannel( string_view name, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const
@@ -518,7 +503,7 @@ namespace sw
         outListSample.clear();
         const Ring* const pRing = findRing( name );
         if ( pRing != nullptr )
-            pRing->collect( _capacity, fromTick, count, outListSample );
+            StateHashHistoryInternal::collect( *pRing, fromTick, count, outListSample );
     }
 
     void StateHashHistorySubsystem::writeReport( const vector<StateHashSample>& listSample, string& outText )
