@@ -315,6 +315,8 @@ namespace sw
     protected:
         /** @brief `_meshID` 가 비었을 때의 메시 id 입니다. 빈 문자열이면 단위 큐브입니다(`PrimitiveMeshBuilder::acquirePrimitive`). */
         virtual string_view getDefaultMeshID() const { return {}; }
+        /** @brief 지금 그릴 메시 id 입니다(`_meshID`, 비었으면 `getDefaultMeshID`). */
+        string_view getEffectiveMeshID() const { return _meshID.empty() ? getDefaultMeshID() : string_view{ _meshID }; }
         /**
          * @brief 스프라이트 프레임(UV 사각형)과 색을 바꿉니다. 값이 달라졌을 때만 렌더 상태를 더티로 표시하므로, 같은 프레임을 다시 넣는 애니메이터는 비용이 없습니다.
          * @details 픽셀 스냅 단위는 그대로 둔다(픽셀 퍼펙트 카메라가 `setPixelSnapUnit` 으로 정한다).

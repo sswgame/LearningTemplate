@@ -22,7 +22,7 @@ namespace sw
 
     bool SpriteClipPlayable::configure( const SpriteClipAsset* pClip, int32 firstFrame, int32 frameCount, LoopMode loopMode, float32 animatorFrameSeconds )
     {
-        // 맞추지 않고 거절한다(예전에는 첫 프레임 0 · 프레임 수 1 · 프레임 길이 1/12 초로 조용히 바꿨다).
+        // 기본값으로 조용히 맞추지 않고 거절한다(틀린 데이터가 다른 구간을 그리지 않게).
         const bool bValid = firstFrame >= 0 && frameCount >= 1 && animatorFrameSeconds > 0.0f;
         if ( bValid == false )
         {

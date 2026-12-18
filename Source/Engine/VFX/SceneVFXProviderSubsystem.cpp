@@ -59,7 +59,7 @@ namespace sw
                 SceneParticleBatchDesc desc{};
                 desc._world        = world;
                 desc._sortPosition = position;
-                desc._texturePath  = hashed_string( def._texturePath.c_str() );
+                desc._texturePath  = pVFX->getEmitterTexturePath( emitterIndex );
                 desc._bAdditive    = def._blendMode == VFXBlendMode::Additive ? SW_TRUE : SW_FALSE;
                 desc._bRibbon      = bRibbon ? SW_TRUE : SW_FALSE;
                 desc._sortMode     = def._sortMode;

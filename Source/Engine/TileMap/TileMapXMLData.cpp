@@ -99,7 +99,7 @@ namespace sw
 
             /**
              * @brief 이름 · 크기 · 장면 · 역할(루트 속성 — `TileMapHeaderParams`) · 시작 위치를 읽습니다.
-             * @details 크기는 필수이고 1 이상이다 — 빠지거나 깨진 크기를 다른 크기(옛 8x8)로 바꿔 읽지 않는다. 크기는 지원 범위(`isSizeSupported`) 안이어야 한다:
+             * @details 크기는 필수이고 1 이상이다 — 빠지거나 깨진 크기를 다른 크기로 바꿔 읽지 않는다. 크기는 지원 범위(`isSizeSupported`) 안이어야 한다:
              *          파일이 말한 크기를 그대로 잡지 않는다 — 바로 뒤에서 `_width x _height` 셀짜리 배열 넷을 잡으므로, 손상되거나 손으로 잘못 적은 맵 하나가 수십억 셀 요청이 된다.
              */
             [[nodiscard]] static bool readHeader( const XMLNode& root, TileMapXMLData& data, bool& inoutValid, ValidationContext& context )
@@ -668,12 +668,9 @@ namespace sw
         uint16 value = 0;
         if ( brushName.empty() == false )
         {
-            size_t paletteIndex = 0;
-            while ( paletteIndex < _listPaletteName.size() && _listPaletteName[paletteIndex] != brushName )
-            {
-                ++paletteIndex;
-            }
-            if ( paletteIndex == _listPaletteName.size() )
+            const optional<size_t> found        = VectorUtil::findIndex( _listPaletteName, brushName );
+            const size_t           paletteIndex = found.has_value() ? *found : _listPaletteName.size();
+            if ( found.has_value() == false )
                 _listPaletteName.push_back( string( brushName ) );
             value = static_cast<uint16>( paletteIndex + 1 );
         }

@@ -429,7 +429,7 @@ namespace sw
 
     bool TileSetAsset::parseContent( string_view xmlText, string_view sourceName, TileSetContent& outContent )
     {
-        // 데이터 문서 길로 읽는다 — 조건(`_when`)을 푼다. 예전의 `parse` 는 조건을 풀지 않았다.
+        // 데이터 문서 길로 읽는다 — 조건(`_when`)을 푼다.
         XMLDocument doc;
         if ( doc.parseData( xmlText, sourceName ) == false )
         {

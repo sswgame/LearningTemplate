@@ -49,7 +49,7 @@ namespace sw
 
     /**
      * @brief 맵 머리(`<TileMap name width height scene role>` 루트 속성)의 칸입니다. 크기가 1 이상이고 지원 범위 안인지는 읽기가 본다(빠지면 0 이라 같은 오류다).
-     * @details 예전에는 자식 원소 글(`<width>3</width>`)을 손으로 읽어 장면 칸(`scene`)을 참조 칸 손 표가 따로 적었다 — 속성 칸이라 이제 이 선언이 정본이다(Tiled TMX `<map width height>` 와 같은 모양).
+     * @details 속성 칸이라 이 선언이 정본이다(Tiled TMX `<map width height>` 와 같은 모양).
      */
     REFLECT()
     struct SW_API TileMapHeaderParams
@@ -116,7 +116,6 @@ namespace sw
         int32 _default{ 0 };
     };
 
-    class TileSetAsset;
     class XMLDocument;
 
     /**
