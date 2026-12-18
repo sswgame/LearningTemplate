@@ -19,6 +19,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
@@ -329,6 +330,7 @@ namespace sw::editor
     void AudioEventBrowserPanel::drawEventList()
     {
         (void)EditorWidgets::drawSearchField( "##AudioEventFilter", _filter, nullptr, EditorWidth::fill() );
+        EditorAutomationMarks::record( "audioevents.filter" );
         // 이름 목록이나 검색 글이 바뀐 프레임에만 거르고 정렬한다.
         if ( _bVisibleEventStale || _visibleEventFilter != _filter.c_str() )
         {
@@ -346,11 +348,17 @@ namespace sw::editor
             EditorWidgets::drawNoSearchResultHint( string_view{ _filter.c_str() } );
             return;
         }
-        for ( const hashed_string& name : _listVisibleEvent )
+        // 모든 라이브러리의 이벤트라 길이가 묶이지 않는다. 보이는 줄만 그린다(시나리오는 검색 칸으로 거른 뒤 줄을 누른다).
+        EditorVirtualList virtualList( static_cast<int32>( _listVisibleEvent.size() ) );
+        while ( virtualList.step() )
         {
-            if ( EditorWidgets::drawSelectable( { name.c_str(), name == _selectedEvent } ) )
-                _selectedEvent = name;
-            EditorAutomationMarks::recordFormat( "audioevents.event.%#", name.c_str() ); // 시나리오가 이벤트를 고른다
+            for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
+            {
+                const hashed_string& name = _listVisibleEvent[static_cast<size_t>( rowIndex )];
+                if ( EditorWidgets::drawSelectable( { name.c_str(), name == _selectedEvent } ) )
+                    _selectedEvent = name;
+                EditorAutomationMarks::recordFormat( "audioevents.event.%#", name.c_str() ); // 시나리오가 이벤트를 고른다
+            }
         }
         EditorAutomationMarks::record( "audioevents.list" );
     }

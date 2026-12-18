@@ -21,6 +21,10 @@
 	<DevCommand line="panel.focus audioevents"/>
 	<WaitUntil watch="Editor.AudioEventCount" atLeast="3" timeoutFrames="60"/>
 	<Expect watch="Editor.AudioEventSelected" equals="0"/>
+	<!-- 목록은 보이는 줄만 그린다 — 창 높이와 무관하게 줄이 보이도록 검색 칸으로 먼저 거른다 -->
+	<EditorClick mark="audioevents.filter"/>
+	<EditorText value="ParkBuilt"/>
+	<EditorWaitStable/>
 	<EditorClick mark="audioevents.event.ParkBuilt"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.AudioEventSelected" equals="1"/>
