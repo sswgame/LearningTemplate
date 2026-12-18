@@ -2,6 +2,7 @@
 
 #include "Engine/Text/RichTextParser.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/MarkupToken.h"
 #include "Core/String/StringUtil.h"
 
@@ -156,7 +157,8 @@ namespace sw
                         }
                         case TagKind::Size:
                         {
-                            outSpan._sizeScale *= tag._sizeScale;
+                            // 태그마다 상한을 봐도 포갠 배율은 곱으로 커진다. 합친 값도 같은 상한으로 자른다([size=16] 서른두 겹이면 float 무한대).
+                            outSpan._sizeScale = MathUtil::min( outSpan._sizeScale * tag._sizeScale, kMaxSizeScale );
                             break;
                         }
                         case TagKind::Unknown:
