@@ -221,6 +221,13 @@ namespace sw::editor
         /** @brief 활성 상태이면 @p target 에 커맨드를 실행하고 true 를 반환합니다. */
         static bool executeDesc( const EditorCommandDesc& desc, const EditorCommandTarget& target );
         /**
+         * @brief 에셋 칸의 글 @p assetText 를 겨누는 `Asset` 대상입니다. id 는 끌기 · 콘텐츠 브라우저와 같은 에셋 페이로드 id 입니다.
+         * @details 에셋 id 가 아닌 글(빈 글 · 디스크 경로 · 루트 밖)이면 id 를 비워 둔다 — 에셋 명령의 켜짐 판정이 끈다.
+         */
+        [[nodiscard]] static EditorCommandTarget makeAssetTarget( string_view assetText );
+        /** @brief 에디터 범위의 명령 @p commandID 를 에셋 @p assetText 에 대고 부릅니다(패널을 모르는 창이 `asset.browseTo` 를 부르는 길). 범위가 없거나 명령이 꺼져 있으면 false 입니다. */
+        static bool executeOnAsset( string_view commandID, string_view assetText );
+        /**
          * @brief UI 쪽 실행 입구(메뉴 · 단축키 · 맥락 메뉴 · 팔레트) — 씬을 바꾸는 명령(거래를 여는 `Scene` · `SceneDuringPlay`)은 게임 스레드에 넘기고, 나머지는 지금 실행합니다.
          *        활성 상태가 아니면 아무것도 하지 않고 false 입니다.
          * @details 넘긴 명령은 이 UI 프레임 뒤 게임 단계(`EditorGameStepOrder::kSceneCommands`)가 요청한 순서대로 실행한다 — 그때 활성 조건을 다시 본다(그 사이 꺼졌으면 아무 일도 없다).

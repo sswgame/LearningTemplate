@@ -15,10 +15,13 @@
 #include "Editor/Common/Commands/EditorCommandInfo.h"
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
+#include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
+
+#include "Engine/Content/AssetPaths.h"
 
 namespace sw::editor
 {
@@ -200,6 +203,25 @@ namespace sw::editor
         if ( pDesc == nullptr )
             return false;
         return executeDesc( *pDesc, target );
+    }
+
+    EditorCommandTarget EditorCommandSubsystem::makeAssetTarget( string_view assetText )
+    {
+        EditorCommandTarget target{};
+        target._kind         = EditorCommandTargetKind::Asset;
+        const string assetID = AssetPaths::normalizeAssetID( assetText ); // 디스크 경로면 비어 있다 — 페이로드 id 로 올리지 않는다
+        if ( assetID.empty() == false )
+        {
+            target._hoveredID = EditorDragPayload::registerAssetID( assetID );
+            target._listSelectedID.push_back( target._hoveredID );
+        }
+        return target;
+    }
+
+    bool EditorCommandSubsystem::executeOnAsset( string_view commandID, string_view assetText )
+    {
+        const EditorCommandSubsystem* pCommands = findInEditorScope();
+        return pCommands != nullptr && pCommands->execute( commandID, makeAssetTarget( assetText ) );
     }
 
     bool EditorCommandSubsystem::executeDesc( const EditorCommandDesc& desc, const EditorCommandTarget& target )

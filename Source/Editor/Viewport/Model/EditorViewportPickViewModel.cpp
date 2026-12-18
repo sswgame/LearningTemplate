@@ -154,13 +154,7 @@ namespace sw::editor
 
     void EditorViewportPickViewModel::getSelectedIDs( vector<uint64>& outListID )
     {
-        outListID.clear();
-        vector<GameObject*> listSelected;
-        editor::getMainSceneSelection().getSelectedObjects( listSelected );
-        for ( const GameObject* pSelected : listSelected )
-        {
-            outListID.push_back( pSelected->getObjectID() );
-        }
+        editor::getMainSceneSelection().getSelectedObjectIDs( outListID );
     }
 
     void EditorViewportPickViewModel::selectOnly( uint64 objectID )

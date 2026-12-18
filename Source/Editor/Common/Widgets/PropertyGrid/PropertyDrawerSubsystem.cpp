@@ -231,7 +231,7 @@ namespace sw::editor
                     {
                         const EditorChromeScope disabledScope = EditorChrome::beginDisabled( currentPath.empty() );
                         if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "FolderOpen" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
-                            revealInContentBrowser( currentPath );
+                            (void)EditorCommandSubsystem::executeOnAsset( editorcommand::kAssetBrowseTo, currentPath ); // 창은 그 명령이 연다(이 그리드는 패널을 모른다). 디스크에 없는 에셋이면 명령이 꺼져 있다
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowInContentBrowser" ) );
 
@@ -260,18 +260,6 @@ namespace sw::editor
                     return true;
                 }
                 return false;
-            }
-
-            /** @brief 그 에셋을 콘텐츠 브라우저에서 보입니다(명령 `asset.browseTo` — 창은 그 명령이 연다. 이 그리드는 패널을 모른다). */
-            static void revealInContentBrowser( string_view assetPath )
-            {
-                EditorCommandSubsystem* pCommands = EditorCommandSubsystem::findInEditorScope();
-                if ( pCommands == nullptr )
-                    return;
-                EditorCommandTarget target;
-                target._kind      = EditorCommandTargetKind::Asset;
-                target._hoveredID = EditorDragPayload::registerAssetID( PathText::normalizePath( assetPath ).str() );
-                (void)pCommands->execute( editorcommand::kAssetBrowseTo, target ); // 디스크에 없는 에셋이면 명령이 꺼져 있다
             }
 
         protected:

@@ -10,7 +10,6 @@
 
 #include "Editor/Common/Commands/EditorCommandIDs.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
-#include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
@@ -21,7 +20,6 @@
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Common/Workspace/EditorDragPayload.h"
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
@@ -61,16 +59,7 @@ namespace sw::editor
             }
 
             /** @brief 검사가 적은 에셋 @p assetID 를 콘텐츠 브라우저에서 보입니다(디스크에 없는 에셋이면 명령이 꺼져 있다). */
-            static void browseTo( const string& assetID )
-            {
-                EditorCommandSubsystem* pCommands = EditorCommandSubsystem::findInEditorScope();
-                if ( pCommands == nullptr )
-                    return;
-                EditorCommandTarget target;
-                target._kind      = EditorCommandTargetKind::Asset;
-                target._hoveredID = EditorDragPayload::registerAssetID( assetID );
-                (void)pCommands->execute( editorcommand::kAssetBrowseTo, target );
-            }
+            static void browseTo( const string& assetID ) { (void)EditorCommandSubsystem::executeOnAsset( editorcommand::kAssetBrowseTo, assetID ); }
 
             /** @brief 감시 값 `Editor.MapCheckIssueCount` — 활성 씬 표의 결과 수(거르기 전)입니다. */
             [[nodiscard]] static bool readIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )

@@ -114,6 +114,18 @@ namespace sw::editor
         }
     }
 
+    void EditorSelectionSubsystem::getSelectedObjectIDs( vector<uint64>& outListID ) const
+    {
+        outListID.clear();
+        outListID.reserve( _listSelectedObject.size() );
+        for ( const GameObjectHandle handle : _listSelectedObject )
+        {
+            const GameObject* pObject = findObject( handle );
+            if ( pObject != nullptr )
+                outListID.push_back( pObject->getObjectID() );
+        }
+    }
+
     void EditorSelectionSubsystem::getTopLevelObjects( vector<GameObject*>& outListObject ) const
     {
         vector<GameObject*> listSelected;
