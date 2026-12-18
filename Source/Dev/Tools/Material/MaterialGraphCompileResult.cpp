@@ -315,7 +315,7 @@ namespace sw
 
             /**
              * @brief 출력 노드가 고를 수 있는 셰이딩 모델입니다(언리얼 머티리얼 Shading Model 목록 자리). 번호는 G버퍼 표(ShadingModelID) 그대로라 표가 두 벌이 아니다.
-             * @details 겹 모델(_bLayered)은 appearance_lit.hlsl 과 같은 겹 BRDF(shading_model.hlsli)와 셰이딩 훅으로 그린다. 코트는 늘 켜고, 코트가 있는 픽셀만 코트판 번호(_coatID)에 싣는다.
+             * @details 겹 모델(isLayered)은 appearance_lit.hlsl 과 같은 겹 BRDF(shading_model.hlsli)와 셰이딩 훅으로 그린다. 코트는 늘 켜고, 코트가 있는 픽셀만 코트판 번호(_coatID)에 싣는다.
              *          코트판(SubsurfaceCoat 등)은 고르는 이름이 아니다. 같은 머티리얼 안에서도 ClearCoat 핀 값이 픽셀마다 정한다.
              */
             struct ShadingModelEntry
@@ -324,18 +324,20 @@ namespace sw
                 ShadingModelID _id;
                 ShadingModelID _coatID;
                 string_view    _lobeDefines; ///< 공백으로 나눈 엽 define(shading_model.hlsli 머리말 표)
-                bool           _bLayered;
+
+                /** @brief 겹 모델인지 봅니다. 겹 모델 목록은 kLayeredModelBits 한 곳이 정한다(덧붙임 핀 표와 같은 비트). */
+                [[nodiscard]] bool isLayered() const { return ( kLayeredModelBits & makeModelBit( _id ) ) != 0; }
             };
             static constexpr ShadingModelEntry kArrShadingModel[] = {
-                {          "Unlit",           ShadingModelID::Unlit,               ShadingModelID::Unlit,                                                    "", false},
-                {     "DefaultLit",      ShadingModelID::DefaultLit,          ShadingModelID::DefaultLit,                                                    "", false},
-                {     "Subsurface",      ShadingModelID::Subsurface,      ShadingModelID::SubsurfaceCoat, "MATERIAL_LOBE_SUBSURFACE MATERIAL_LOBE_TRANSMISSION",  true},
-                {          "Cloth",           ShadingModelID::Cloth,           ShadingModelID::ClothCoat,                                 "MATERIAL_LOBE_SHEEN",  true},
-                {      "ClearCoat",       ShadingModelID::ClearCoat,           ShadingModelID::ClearCoat,                                                    "",  true},
-                {           "Hair",            ShadingModelID::Hair,                ShadingModelID::Hair,                                                    "", false},
-                {            "Eye",             ShadingModelID::Eye,                 ShadingModelID::Eye,         "MATERIAL_LOBE_SUBSURFACE MATERIAL_LOBE_IRIS",  true},
-                {"ThinTranslucent", ShadingModelID::ThinTranslucent, ShadingModelID::ThinTranslucentCoat,                          "MATERIAL_LOBE_TRANSMISSION",  true},
-                {    "Anisotropic",     ShadingModelID::Anisotropic,         ShadingModelID::Anisotropic,                            "MATERIAL_LOBE_ANISOTROPY",  true},
+                {          "Unlit",           ShadingModelID::Unlit,               ShadingModelID::Unlit,                                                    ""},
+                {     "DefaultLit",      ShadingModelID::DefaultLit,          ShadingModelID::DefaultLit,                                                    ""},
+                {     "Subsurface",      ShadingModelID::Subsurface,      ShadingModelID::SubsurfaceCoat, "MATERIAL_LOBE_SUBSURFACE MATERIAL_LOBE_TRANSMISSION"},
+                {          "Cloth",           ShadingModelID::Cloth,           ShadingModelID::ClothCoat,                                 "MATERIAL_LOBE_SHEEN"},
+                {      "ClearCoat",       ShadingModelID::ClearCoat,           ShadingModelID::ClearCoat,                                                    ""},
+                {           "Hair",            ShadingModelID::Hair,                ShadingModelID::Hair,                                                    ""},
+                {            "Eye",             ShadingModelID::Eye,                 ShadingModelID::Eye,         "MATERIAL_LOBE_SUBSURFACE MATERIAL_LOBE_IRIS"},
+                {"ThinTranslucent", ShadingModelID::ThinTranslucent, ShadingModelID::ThinTranslucentCoat,                          "MATERIAL_LOBE_TRANSMISSION"},
+                {    "Anisotropic",     ShadingModelID::Anisotropic,         ShadingModelID::Anisotropic,                            "MATERIAL_LOBE_ANISOTROPY"},
             };
 
             [[nodiscard]] static const ShadingModelEntry* findShadingModel( string_view name )
@@ -989,7 +991,7 @@ namespace sw
                                 message.append( pin._name ).append( "' is not read by ShadingModel " ).append( _pShadingModel->_name );
                                 report( scope, node._name, "UnusedPin", std::move( message ) );
                             }
-                            const bool bWrite = pUse->_bWhenSet ? ( bSet && bRead ) : _pShadingModel->_bLayered;
+                            const bool bWrite = pUse->_bWhenSet ? ( bSet && bRead ) : _pShadingModel->isLayered();
                             if ( bWrite == false )
                                 continue;
                             _bOcclusion = _bOcclusion || pUse->_bWhenSet;
@@ -1501,7 +1503,7 @@ namespace sw
         string& hlsl = outResult._hlsl;
         hlsl.append( "// clang-format off\n// Generated from " ).append( sourceName ).append( " by MaterialGraphCompiler - edit the graph, not this file.\n" );
         // 겹 모델은 lighting.hlsli 가 겹 BRDF(shading_model.hlsli)를 고르도록 그 앞에 엽을 적는다. 번호는 ShadingModelID 의 값이다(shading_model_ids.hlsli 와 같은 표).
-        if ( shadingModel._bLayered )
+        if ( shadingModel.isLayered() )
         {
             hlsl.append( "#define SW_SHADING_MODEL_LAYERED\n#define MATERIAL_LOBE_COAT\n" );
             for ( const string_view lobe : StringUtil::split( shadingModel._lobeDefines, " " ) )
