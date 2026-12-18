@@ -56,7 +56,7 @@ namespace sw
     {
         const bool                   bCompute = point == RHIBindPoint::Compute;
         const RHIPipelineStateHandle handle   = bCompute ? _bindings._computePSO : _bindings._graphicsPSO;
-        reportFatalError( "%# %# without a registered %# PSO (handle %#)", getContextDevice().getBackendName(), bCompute ? "dispatch" : "draw", bCompute ? "compute" : "graphics",
+        reportFatalError( "%# %#: 등록된 %# PSO 가 없다(핸들 %#)", getContextDevice().getBackendName(), bCompute ? "dispatch" : "draw", bCompute ? "compute" : "graphics",
                           handle.getPacked() );
     }
 

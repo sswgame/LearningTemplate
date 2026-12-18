@@ -554,7 +554,7 @@ namespace sw
     {
         // 멀티 드로우 · count 버퍼가 없다(`_bMultiDrawIndirect` 거짓) — 인자마다 한 번씩 낸다(DX11 의 루프와 같다). count 버퍼를 넘긴 호출은 능력을 무시한 결함이다.
         if ( args.getCountBuffer() != nullptr )
-            reportFatalError( "WebGPU %# with a count buffer - the backend reports no multi-draw-indirect", bIndexed ? "drawIndexedIndirect" : "drawIndirect" );
+            reportFatalError( "WebGPU %# 에 개수 버퍼가 왔다 - 이 백엔드는 멀티 드로우 간접을 알리지 않았다", bIndexed ? "drawIndexedIndirect" : "drawIndirect" );
         const WebGPUBufferRecord* pArgs     = _pDevice->findBuffer( args.getArgumentBuffer() );
         const bool                bNoTarget = _state._renderPass == nullptr || pArgs == nullptr;
         if ( bNoTarget || prepareDraw() == false )

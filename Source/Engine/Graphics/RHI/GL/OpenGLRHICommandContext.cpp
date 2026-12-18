@@ -798,7 +798,7 @@ namespace sw
         const RHIIndirectDrawPath path            = RHIIndirectDrawPathInfo::select( countBuffer != nullptr, bCountSupported, countName != 0, bMultiDraw );
         if ( path == RHIIndirectDrawPath::Drop )
         {
-            SW_LOG_ERROR_ONCE_ID( "OpenGL.IndirectCountBufferDestroyed", "OpenGL indirect draw: the count buffer %# is destroyed - the draw is dropped", countBuffer.getPacked() );
+            SW_LOG_ERROR_ONCE_ID( "OpenGL.IndirectCountBufferDestroyed", "OpenGL 간접 드로우: 개수 버퍼 %# 가 부서져 드로우를 버린다", countBuffer.getPacked() );
             return;
         }
         if ( argumentBuffer == 0 )

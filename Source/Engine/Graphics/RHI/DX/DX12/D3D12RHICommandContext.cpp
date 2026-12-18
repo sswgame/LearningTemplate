@@ -641,7 +641,7 @@ namespace sw
         const RHIIndirectDrawPath path           = RHIIndirectDrawPathInfo::select( countBuffer != nullptr, true, pCountResource != nullptr, true );
         if ( path == RHIIndirectDrawPath::Drop )
         {
-            SW_LOG_ERROR_ONCE_ID( "D3D12.IndirectCountBufferDestroyed", "D3D12 indirect draw: the count buffer %# is destroyed - the draw is dropped", countBuffer.getPacked() );
+            SW_LOG_ERROR_ONCE_ID( "D3D12.IndirectCountBufferDestroyed", "D3D12 간접 드로우: 개수 버퍼 %# 가 부서져 드로우를 버린다", countBuffer.getPacked() );
             return;
         }
         if ( prepareDraw( bIndexed ) == false )
