@@ -340,8 +340,5 @@ namespace sw
         void validateSnapshots( ValidationContext& context ) const;
         /** @brief 곡선 점이 입력 오름차순인지입니다. */
         static bool isCurveSorted( const vector<AudioCurvePoint>& listPoint );
-
-        /** @brief 파일 없이 쓰는 기본 그래프입니다. master 아래에 music, sfx, voice, ambient, ui 버스가 있고 센드는 없습니다. */
-        static AudioMixerDef makeDefault();
     };
 } // namespace sw

@@ -228,23 +228,6 @@ namespace sw
         return order.isSorted();
     }
 
-    AudioMixerDef AudioMixerDef::makeDefault()
-    {
-        AudioMixerDef desc;
-        AudioBusDef   master;
-        master._name = hashed_string( AudioMixerDef::kBusMaster );
-        desc._listBus.push_back( master );
-        const utf8* arrChildName[] = { AudioMixerDef::kBusMusic, AudioMixerDef::kBusSFX, AudioMixerDef::kBusVoice, AudioMixerDef::kBusAmbient, AudioMixerDef::kBusUI };
-        for ( const utf8* pName : arrChildName )
-        {
-            AudioBusDef child;
-            child._name              = hashed_string( pName );
-            child._parent            = master._name;
-            child._bPlaysInGamePause = child._name == hashed_string( AudioMixerDef::kBusMusic ) || child._name == hashed_string( AudioMixerDef::kBusUI );
-            desc._listBus.push_back( child );
-        }
-        return desc;
-    }
 } // namespace sw
 
 namespace sw

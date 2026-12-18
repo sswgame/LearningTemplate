@@ -30,11 +30,30 @@ namespace sw::test
         static constexpr const utf8* kLoopEvent = "test.loop";
         static constexpr const utf8* kClipPath  = "test/loop.wav";
 
+        /** @brief 테스트 믹서입니다. master 아래에 music, sfx, voice, ambient, ui 버스가 있고(music · ui 는 게임 일시정지에도 돈다) 센드는 없다. 운영 기본값은 `engine/audio/default.audiomixer.xml` 이다. */
+        static AudioMixerDef makeDefaultMixer()
+        {
+            AudioMixerDef desc;
+            AudioBusDef   master;
+            master._name = hashed_string( AudioMixerDef::kBusMaster );
+            desc._listBus.push_back( master );
+            const utf8* arrChildName[] = { AudioMixerDef::kBusMusic, AudioMixerDef::kBusSFX, AudioMixerDef::kBusVoice, AudioMixerDef::kBusAmbient, AudioMixerDef::kBusUI };
+            for ( const utf8* pName : arrChildName )
+            {
+                AudioBusDef child;
+                child._name              = hashed_string( pName );
+                child._parent            = master._name;
+                child._bPlaysInGamePause = child._name == hashed_string( AudioMixerDef::kBusMusic ) || child._name == hashed_string( AudioMixerDef::kBusUI );
+                desc._listBus.push_back( child );
+            }
+            return desc;
+        }
+
         OfflineAudioEngine()
             : _engine{}
             , _listOutput( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * 2, 0.0f )
         {
-            SW_REQUIRE_TRUE( _engine.initialize( AudioMixerDef::makeDefault(), AudioChannelLayout::Stereo ) );
+            SW_REQUIRE_TRUE( _engine.initialize( makeDefaultMixer(), AudioChannelLayout::Stereo ) );
             shared_ptr<AudioClipData> pClip = make_shared<AudioClipData>();
             pClip->_listSample.assign( AudioBlockView::kSampleRate, 0.25f ); // 1 초 모노
             pClip->_frameCount   = AudioBlockView::kSampleRate;

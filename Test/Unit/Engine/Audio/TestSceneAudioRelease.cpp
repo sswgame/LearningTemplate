@@ -43,7 +43,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, ReverbSnapshotLeavesWithTheScene )
 {
     test::OfflineAudioEngine offline;
     const hashed_string      snapshot{ "TestCave" };
-    AudioMixerDef            mixer = AudioMixerDef::makeDefault();
+    AudioMixerDef            mixer = sw::test::OfflineAudioEngine::makeDefaultMixer();
     AudioSnapshotDef         cave{};
     cave._name = snapshot;
     mixer._listSnapshot.push_back( cave );
