@@ -92,9 +92,8 @@ namespace sw
 
     void WeatherDirectorComponent::onEndPlay()
     {
-        GameObject* const pOwner = getOwner();
-        if ( pOwner != nullptr && pOwner->getManager() != nullptr )
-            DecalRainWashSystem::release( *pOwner->getMutableManager() );
+        if ( findManager() != nullptr )
+            DecalRainWashSystem::release( *findMutableManager() );
         Component::onEndPlay();
     }
 } // namespace sw

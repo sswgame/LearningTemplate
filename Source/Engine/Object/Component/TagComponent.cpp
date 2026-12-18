@@ -111,8 +111,8 @@ namespace sw
 
     bool TagComponent::isStructureFrozen() const
     {
-        const GameObject* pOwner = getOwner();
-        return pOwner != nullptr && pOwner->getManager() != nullptr && pOwner->getManager()->isStructuralMutationFrozen();
+        const GameObjectManager* pManager = findManager();
+        return pManager != nullptr && pManager->isStructuralMutationFrozen();
     }
 
     bool TagComponent::hasTag( TagID tag, TagMatch match ) const

@@ -190,13 +190,12 @@ namespace sw
 
     void TurretComponent::serializeState( StateIO& io )
     {
-        const GameObject* pOwner         = getOwner();
-        const bool        bNothingFlying = io.isWriting() && _projectiles.getProjectiles().empty();
-        const bool        bNoWorld       = pOwner == nullptr || pOwner->getManager() == nullptr;
-        if ( bNothingFlying || bNoWorld )
+        const GameObjectManager* pManager       = findManager();
+        const bool               bNothingFlying = io.isWriting() && _projectiles.getProjectiles().empty();
+        if ( bNothingFlying || pManager == nullptr )
             return;
         // 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다 — 자리는 절대로 싣는다.
-        const WorldOrigin&   origin      = pOwner->getManager()->getWorldOrigin();
+        const WorldOrigin&   origin      = pManager->getWorldOrigin();
         ProjectileSimulation projectiles = _projectiles;
         projectiles.applyWorldOffset( origin.toAbsolute( float3{} ) );
         io.header( TurretComponentInternal::kStateFormat );

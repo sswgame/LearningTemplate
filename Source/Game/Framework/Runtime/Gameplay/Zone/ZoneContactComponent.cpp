@@ -167,7 +167,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Zone.ProfileMissing", "%#: zone profile could not be read", sourceName );
         else if ( pZone->_compiled.compile( *pProfile, sourceName, game::findSubsystem<const AbilityCatalog>() ) )
             pZone->_bValid = SW_TRUE;
-        const bool bInWorld = pOwner != nullptr && pOwner->getManager() != nullptr;
+        const bool bInWorld = findManager() != nullptr;
         if ( pZone->_bValid == SW_TRUE && bInWorld )
             ZoneTracker::onZoneOpened( *pOwner->getMutableManager(), pZone->_compiled );
         _listSurfaceZone.push_back( std::move( pZone ) );
