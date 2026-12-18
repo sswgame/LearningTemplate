@@ -1,14 +1,17 @@
 // CacheAccountPresenceTest — 서버 여러 대의 접속 상태: 한 서버가 적은 계정을 다른 서버가 id · 표시 이름(대소문자 무시)으로 찾고, 떠나면 지우되 다른 서버로 옮긴 기록은 남기며,
 // 캐시 장애와 캐시가 없는 호스트의 찾기는 "접속 안 함" 이 아니라 찾기 실패로 끝나고, 놓은 주인 몫의 찾기는 부르지 않는다. 서버 둘이 메모리 캐시 · 로컬 버스를 나눈다(`OnlineHostTestUtil.h`).
-// 알림 중계(`relayRemotePush`)는 거래 · 우편 끝단 테스트의 몫이다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
+// 알림 중계는 A 의 `sendRemotePushFrom` → 버스 → B 의 받은 계정 차단 거름 → 클라이언트까지 진짜 사슬로 본다(거래 · 우편 테스트는 가짜 접속 상태를 쓴다).
+// 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/CacheAccountPresence.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Core/Time/IClock.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 SW_TEST_FILE_BEGIN( TestCacheAccountPresence )
@@ -21,6 +24,59 @@ namespace
     constexpr AccountID        kAlice  = 42;
     constexpr uint64           kServer = 1;
     constexpr uint64           kOther  = 2;
+
+    // 운영은 `Revoked` 를 중계하지 않는다. 계정 키트 안에서 쓸 수 있는 알림이 이것뿐이라 이 테스트만 중계 항목으로 올린다(이름은 빌드에서 하나뿐이어야 한다).
+    const OnlinePushRelayEntry kRevokedRelayForTest{ "CacheAccountPresenceTest.Revoked", AccountMethod::Revoked{}, AccountProtocol::MessageTypes{} };
+
+    /** @brief 받는 계정 Bob 의 차단 목록입니다. `kBlockedSender` 는 막았고, Carol 과의 관계는 아직 읽지 않았다(Unknown). */
+    class RecipientBlockList final : public IAccountBlockList
+    {
+    public:
+        static constexpr AccountID kBob     = 43;
+        static constexpr AccountID kBlockedSender = 50;
+        static constexpr AccountID kCarol   = 51;
+        static constexpr AccountID kDave    = 52;
+
+        AccountBlockState queryBlock( AccountID ownerID, AccountID otherID ) const override
+        {
+            if ( ownerID != kBob )
+                return AccountBlockState::NotBlocked;
+            if ( otherID == kBlockedSender )
+                return AccountBlockState::Blocked;
+            return otherID == kCarol ? AccountBlockState::Unknown : AccountBlockState::NotBlocked;
+        }
+        ServiceStoreResult readBlockState( IServiceStoreConnection& /*connection*/, AccountID /*ownerID*/, AccountID /*otherID*/, AccountBlockState& outState ) const override
+        {
+            outState = AccountBlockState::Unknown;
+            return ServiceStoreResult::Unavailable;
+        }
+    };
+
+    /** @brief Bob 의 클라이언트에 온 `Revoked` 알림의 사유 코드를 적습니다. 경우마다 사유 코드를 달리 보내 어느 알림이 왔는지 가른다. */
+    class RevokedPushSink final : public OnlineClientService
+    {
+    public:
+        vector<string> _listReasonCode{};
+
+        const OnlineProtocolEntry& getProtocol() const override { return AccountProtocol::kOnlineEntry; }
+        void                       onServicePush( uint16 kind, BitReader& body ) override
+        {
+            AccountRevokedPush push;
+            if ( kind == AccountMethod::Revoked::kKind && AccountProtocol::MessageTypes::read( body, push ) == LayoutReadResult::Ok )
+                _listReasonCode.push_back( push._reasonCode );
+        }
+
+        int32 countOf( const utf8* pReasonCode ) const
+        {
+            int32 count = 0;
+            for ( const string& reasonCode : _listReasonCode )
+            {
+                if ( reasonCode == pReasonCode )
+                    ++count;
+            }
+            return count;
+        }
+    };
 
     struct FoundSink
     {
@@ -111,6 +167,13 @@ namespace
             identity._accountID   = accountID;
             identity._displayName = pDisplayName;
             return identity;
+        }
+
+        static AccountRevokedPush makeRevoked( const utf8* pReasonCode )
+        {
+            AccountRevokedPush push;
+            push._reasonCode = pReasonCode;
+            return push;
         }
     };
 } // namespace
@@ -235,6 +298,57 @@ SW_TEST_CASE( CacheAccountPresenceTest, ReleasedOwnerIsNotCalled )
 
     SW_EXPECT_LOG( "CacheAccountPresence.CacheAccountPresenceFindWithoutLive" );
     SW_EXPECT_EQUAL( uint64( 0 ), rig._presenceB.submitFindByAccount( kAlice, rig.makeDelegate(), owner ) );
+}
+
+/**
+ * @brief [CacheAccountPresenceTest] 서버 A 가 보낸 계정 알림(`sendRemotePushFrom`)은 버스를 건너 서버 B 에서 받는 계정의 차단으로 걸러진다. 막은 사람과 관계를 아직 모르는 사람의 알림은 가지 않는다
+ * @details 변이: B 의 `deliverRelay` 가 `sendPush` 를 부르거나 봉투가 `_senderID` 를 싣지 않으면 막힌 사람 · Carol 의 알림이 Bob 에게 가서 첫 단언이 진다.
+ *          음성 대조: 막지 않은 사람과 시스템 알림은 가고, 차단 목록을 떼면 막힌 사람의 알림도 간다(버린 까닭이 중계 항목 · 연결이 아니라 차단이다).
+ */
+SW_TEST_CASE( CacheAccountPresenceTest, RelayedPushFromABlockedSenderIsDroppedOnTheReceivingServer )
+{
+    using Block = RecipientBlockList;
+    RecipientBlockList blockList; // 호스트보다 오래 산다
+    RevokedPushSink    sink;
+    PresenceFixture    rig;
+    SW_REQUIRE_TRUE( rig._presenceA.isEnabled() && rig._presenceB.isEnabled() );
+    test::OnlineTestClients     clients( rig._network );
+    const test::OnlineTestClock clock{ kNow };
+    const auto                  pollAll = [&rig, &clients, &clock]()
+    {
+        for ( int32 round = 0; round < 8; ++round )
+        {
+            clients.update( clock._clientTime );
+            rig.poll();
+        }
+    };
+
+    const int32 bobClient = clients.connect( rig._serverB._port, { &sink } );
+    pollAll();
+    SW_REQUIRE_TRUE( clients.getClient( bobClient ).isReady() );
+    clients.login( bobClient, Block::kBob );
+    rig._presenceB.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( Block::kBob, "Bob" ) );
+    pollAll();
+    rig._serverB._host.setPushBlockList( &blockList );
+
+    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kBlockedSender, Block::kBob, AccountPushName::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) );
+    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kCarol, Block::kBob, AccountPushName::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "unread" ) ) );
+    pollAll();
+    SW_EXPECT_TRUE( sink._listReasonCode.empty() );
+
+    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kDave, Block::kBob, AccountPushName::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "friend" ) ) );
+    SW_EXPECT_TRUE( rig._presenceA.sendRemotePush( Block::kBob, AccountPushName::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "system" ) ) );
+    pollAll();
+    SW_EXPECT_EQUAL( 1, sink.countOf( "friend" ) );
+    SW_EXPECT_EQUAL( 1, sink.countOf( "system" ) );
+
+    rig._serverB._host.setPushBlockList( nullptr );
+    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kBlockedSender, Block::kBob, AccountPushName::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) );
+    pollAll();
+    SW_EXPECT_EQUAL( 1, sink.countOf( "blocked" ) );
+    SW_EXPECT_EQUAL( 0, sink.countOf( "unread" ) );
+    SW_EXPECT_EQUAL( size_t( 3 ), sink._listReasonCode.size() );
+    SW_EXPECT_EQUAL( uint64( 0 ), rig._relayLogB.getRejectedCount() ); // 모두 B 의 빌드로 바뀌었다 — 버린 것은 차단뿐이다
 }
 
 SW_TEST_FILE_END()

@@ -226,9 +226,10 @@ namespace sw
 {
     /** @brief 세션 종료 알림(`Revoked`)의 본문입니다. 사유 코드 상한은 `LoginConstant::kMaxReasonCodeSize` 와 같습니다. */
     REFLECT()
-    struct AccountRevokedPush
+    struct SW_KIT_API AccountRevokedPush
     {
         REFLECT_BODY();
+        static constexpr uint32 kBusVersion = 0; ///< push 중계(`OnlinePushRelay`)의 의미 버전. 운영 서버는 끊김을 `AccountRevoked` 버스로 알리고, 이 알림의 중계는 접속 상태 끝단 테스트만 쓴다
         PROPERTY( MaxCount = LoginConstant::kMaxReasonCodeSize )
         string _reasonCode{};
         PROPERTY()
