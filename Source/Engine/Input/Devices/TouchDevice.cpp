@@ -6,9 +6,7 @@ namespace sw
 {
     TouchDevice::TouchDevice()
         : _arrPosition{}
-        , _downMask{ 0 }
-        , _pressedMask{ 0 }
-        , _releasedMask{ 0 }
+        , _pointers{}
     {
     }
 
@@ -18,36 +16,32 @@ namespace sw
 
     void TouchDevice::onFrameBegin( [[maybe_unused]] float32 deltaTime )
     {
-        _pressedMask  = 0;
-        _releasedMask = 0;
+        _pointers.clearEdges();
     }
 
     void TouchDevice::onFrameEnd()
     {
-        _pressedMask  = 0;
-        _releasedMask = 0;
+        _pointers.clearEdges();
     }
 
     void TouchDevice::resetState()
     {
-        _downMask     = 0;
-        _pressedMask  = 0;
-        _releasedMask = 0;
+        _pointers.reset();
     }
 
     bool TouchDevice::isControlDown( const uint16 controlIndex ) const
     {
-        return controlIndex < kMaxPointerCount && ( _downMask & ( 1u << controlIndex ) ) != 0;
+        return _pointers.isDown( controlIndex );
     }
 
     bool TouchDevice::wasControlPressed( const uint16 controlIndex ) const
     {
-        return controlIndex < kMaxPointerCount && ( _pressedMask & ( 1u << controlIndex ) ) != 0;
+        return _pointers.wasPressed( controlIndex );
     }
 
     bool TouchDevice::wasControlReleased( const uint16 controlIndex ) const
     {
-        return controlIndex < kMaxPointerCount && ( _releasedMask & ( 1u << controlIndex ) ) != 0;
+        return _pointers.wasReleased( controlIndex );
     }
 
     void TouchDevice::setPointerState( const uint16 pointerIndex, const int32 x, const int32 y, const bool bDown )
@@ -55,18 +49,7 @@ namespace sw
         if ( pointerIndex >= kMaxPointerCount )
             return;
         _arrPosition[pointerIndex] = int2{ x, y };
-        const uint16 bit           = static_cast<uint16>( 1u << pointerIndex );
-        const bool   bWasDown      = ( _downMask & bit ) != 0;
-        if ( bDown && bWasDown == false )
-        {
-            _downMask |= bit;
-            _pressedMask |= bit;
-        }
-        else if ( bDown == false && bWasDown )
-        {
-            _downMask = static_cast<uint16>( _downMask & ~bit );
-            _releasedMask |= bit;
-        }
+        _pointers.setDown( pointerIndex, bDown );
     }
 
     int2 TouchDevice::getPointerPosition( const uint16 pointerIndex ) const

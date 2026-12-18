@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 
+#include "Engine/Input/Devices/InputButtonState.h"
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/InputCore/Key.h"
 
@@ -49,18 +50,13 @@ namespace sw
         bool isKeyDown( Key key ) const;
         bool wasKeyPressed( Key key ) const;
         bool wasKeyReleased( Key key ) const;
-        bool wasAnyKeyPressed() const { return _bAnyKeyPressed == SW_TRUE; }
+        bool wasAnyKeyPressed() const { return _keys.wasAnyPressed(); }
 
-        void setKeyDown( Key key, bool bDown );
+        void setKeyDown( Key key, bool bDown ) { _keys.setDown( static_cast<size_t>( key ), bDown ); }
 
     private:
-        static constexpr size_t kKeyCount  = kEnumCount<Key>;
-        static constexpr size_t kWordCount = ( kKeyCount + 63 ) / 64;
+        static constexpr size_t kKeyCount = kEnumCount<Key>;
 
-        uint64                 _arrKeyMask[kWordCount];      /**< 이번 프레임의 키 눌림 비트마스크입니다(Key 인덱스 / 64 = 워드, % 64 = 비트). */
-        uint64                 _arrPressedMask[kWordCount];  /**< 이번 프레임에 새로 눌린 키 비트마스크(엣지)입니다. onFrameBegin/onFrameEnd 에서 초기화합니다. */
-        uint64                 _arrReleasedMask[kWordCount]; /**< 이번 프레임에 새로 떼어진 키 비트마스크(엣지)입니다. */
-        uint8                  _bAnyKeyPressed : 1;          /**< 이번 프레임에 어떤 키든 새로 눌렸는지 나타냅니다. wasAnyKeyPressed() 가 참조합니다. */
-        [[maybe_unused]] uint8 _reserved       : 7;
+        InputButtonState<kKeyCount> _keys; /**< Key 번호의 눌림 · 순간 비트입니다. 순간은 onFrameBegin/onFrameEnd 에서 지운다. */
     };
 } // namespace sw
