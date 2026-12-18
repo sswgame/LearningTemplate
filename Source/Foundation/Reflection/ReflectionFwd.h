@@ -23,6 +23,16 @@ namespace sw
         ~StateIOBase() = default;
     };
 
+    // 생성 코드가 내는 프로퍼티 함수 꼴이다. 서술자(`PropertyBindingDesc`)와 `PropertyInfo` 가 서로를 모르므로 둘 다 보는 이 머리에 한 번만 둔다.
+    /** @brief 값 형식 하나를 형식을 지운 채 상태 바이트로 싣는 함수입니다. `StateIO::findStateValue` 가 내고 프로퍼티 · 형식 묶음 · 서술자가 든다. */
+    using StateValueFunction = void ( * )( StateIOBase& io, void* pValue );
+    /** @brief 값이 객체 밖에 있는 프로퍼티의 값 주소를 돌려주는 함수입니다(`PropertyInfo::_pValueAccessor`). */
+    using PropertyValueAccessor = void* (*)( void* pInstance );
+    /** @brief `RepNotify` 함수를 부르는 함수입니다(`PropertyInfo::_pRepNotify`). @p pOldValue 는 바뀌기 전 값의 주소입니다. */
+    using PropertyRepNotifyFunction = void ( * )( void* pInstance, const void* pOldValue );
+    /** @brief 비트필드에서 그 비트 하나만 1 로 세우는 함수입니다. 인자는 0 으로 채운, 그 타입 크기의 메모리입니다(`PropertyInfo::resolveBitField`). */
+    using PropertySetBitFunction = void ( * )( void* pInstance );
+
     /** @brief 칸 배치 스키마(Engine `LayoutSchema`)의 빈 바탕입니다. `TypeInfo` 가 이 포인터로 들고 Engine 이 `LayoutSchema` 로 되돌려 읽습니다. */
     struct LayoutSchemaBase
     {

@@ -315,7 +315,7 @@ namespace sw
         return findMaxCountTextKind( ReflectBuiltinInfo::findBuiltinIndex( _typeName ), _typeName ) != MaxCountTextKind::None; // 등록 때 한 번이라 이름으로 찾는다
     }
 
-    bool PropertyInfo::resolveBitField( size_t ownerSize, SetBitFunction pSetBit )
+    bool PropertyInfo::resolveBitField( size_t ownerSize, PropertySetBitFunction pSetBit )
     {
         _bIsBitField = SW_TRUE;
         _offset      = 0;
@@ -415,32 +415,18 @@ namespace sw
     PropertyInfo::PropertyInfo( hashed_string name, hashed_string typeName, size_t offset,
                                 bool bIsContainer, ContainerKind containerKind,
                                 hashed_string elementTypeName, hashed_string keyTypeName,
-                                const IContainerWrapper* pContainerWrapper,
-                                hashed_string            alias )
-        : _containerWrapper{ pContainerWrapper }
-        , _nestedContainer{ nullptr }
-        , _pValueAccessor{ nullptr }
-        , _pRepNotify{ nullptr }
-        , _pStateValue{ nullptr }
-        , _name{ name }
-        , _typeName{ typeName }
-        , _elementTypeName{ elementTypeName }
-        , _keyTypeName{ keyTypeName }
-        , _listAlias{}
-        , _metadata{}
-        , _pValueBindings{ make_shared<PropertyValueBindings>() }
-        , _pNestedLevels{}
-        , _bitOffset{ 0 }
-        , _containerKind{ containerKind }
-        , _bIsContainer{ static_cast<uint8>( bIsContainer ? SW_TRUE : SW_FALSE ) }
-        , _bIsBitField{ SW_FALSE }
-        , _bExternalKey{ SW_FALSE }
-        , _reservedFlags{ 0 }
-        , _offset{ offset }
-        , _bitMask{ MathUtil::kMaxUInt8 }
+                                const IContainerWrapper* pContainerWrapper )
+        : PropertyInfo()
     {
-        if ( alias.empty() == false )
-            _listAlias.push_back( alias );
+        _containerWrapper = pContainerWrapper;
+        _name             = name;
+        _typeName         = typeName;
+        _elementTypeName  = elementTypeName;
+        _keyTypeName      = keyTypeName;
+        _pValueBindings   = make_shared<PropertyValueBindings>();
+        _containerKind    = containerKind;
+        _bIsContainer     = bIsContainer ? SW_TRUE : SW_FALSE;
+        _offset           = offset;
     }
 
     PropertyInfo::PropertyInfo( const PropertyDesc& desc )

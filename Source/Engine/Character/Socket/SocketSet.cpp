@@ -21,7 +21,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Foundation/Reflection/TypeRegistry.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -312,7 +312,7 @@ namespace sw
             if ( ( mask & SocketFieldBit::kFallback ) != 0 && socket._listFallback.empty() == false )
                 node.appendAttribute( "fallback", CharacterDataReader::formatNameList( socket._listFallback ).c_str() );
             if ( ( mask & SocketFieldBit::kAnchor ) != 0 )
-                node.appendAttribute( "anchor", engine::getSubsystem<TypeRegistry>().enumToString( socket._anchor ) );
+                node.appendAttribute( "anchor", getEnumName( socket._anchor ) );
         }
         return document.saveToString();
     }

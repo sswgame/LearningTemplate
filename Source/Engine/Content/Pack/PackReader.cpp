@@ -13,7 +13,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
@@ -23,7 +22,6 @@
 #include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Reflection/EnumNameCache.h"
-#include "Foundation/Reflection/TypeRegistry.h"
 
 #include <algorithm>
 
@@ -222,17 +220,8 @@ namespace sw
 #endif
         lock.unlock(); // 잠금은 잎이다 — 안내 로그는 놓은 뒤에 쓴다
 #if defined( SW_DO_CHECKS )
-        if ( engine::isEveryEngineSubsystemBound() )
-        {
-            const utf8* pCompressionName = engine::getSubsystem<TypeRegistry>().enumToString( compression );
-            const utf8* pEncryptionName  = engine::getSubsystem<TypeRegistry>().enumToString( encryption );
-
-            SW_LOG_INFO_ID( "PackReader.OpenedPackFilesCompression", "Opened pack %# (Files: %# | Compression: %# | Encryption: %#)",
-                            packFilePath.str(),
-                            fileCount,
-                            pCompressionName != nullptr ? pCompressionName : "Raw",
-                            pEncryptionName != nullptr ? pEncryptionName : "None" );
-        }
+        SW_LOG_INFO_ID( "PackReader.OpenedPackFilesCompression", "Opened pack %# (Files: %# | Compression: %# | Encryption: %#)", packFilePath.str(), fileCount,
+                        getEnumName( compression ), getEnumName( encryption ) );
 #endif
 
         return true;

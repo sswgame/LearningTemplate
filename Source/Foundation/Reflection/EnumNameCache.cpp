@@ -9,12 +9,6 @@
 
 namespace sw
 {
-    const utf8* getEnumName( const hashed_string& enumTypeFqn, int64 value )
-    {
-        const utf8* pName = findEnumName( enumTypeFqn, value );
-        return pName != nullptr ? pName : EnumNameCache::kUnknownName;
-    }
-
     const utf8* findEnumName( const hashed_string& enumTypeFqn, int64 value )
     {
         const TypeRegistry* const pRegistry = TypeRegistry::findBound();

@@ -1151,12 +1151,6 @@ namespace sw
         return pEntry != nullptr ? pEntry->_name : hashed_string{};
     }
 
-    const utf8* TypeRegistry::enumToString( const hashed_string& enumName, int64 value ) const
-    {
-        const EnumInfo* pInfo = findEnum( enumName );
-        return pInfo != nullptr ? pInfo->valueToCString( value ) : nullptr;
-    }
-
     bool TypeRegistry::hasFlag( const hashed_string& enumName, int64 flags, int64 contains ) const
     {
         const EnumInfo* pInfo = findEnum( enumName );
@@ -1203,12 +1197,6 @@ namespace sw
                 listResult.push_back( pCandidate );
         }
         return listResult;
-    }
-
-    const utf8* TypeRegistry::enumToStringByTypeFqn( const hashed_string& fqn, const int64 value ) const
-    {
-        const EnumInfo* pInfo = findEnumByTypeFqn( fqn );
-        return pInfo != nullptr ? pInfo->valueToCString( value ) : nullptr;
     }
 
     bool TypeRegistry::isBitFlagByTypeFqn( const hashed_string& fqn ) const

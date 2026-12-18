@@ -38,17 +38,15 @@ SW_TEST_CASE( EnumNameTest, SparseEnumNamesOnlyDeclaredValues )
     SW_REQUIRE_TRUE( pLZ4 != nullptr );
     SW_EXPECT_EQUAL( string( "LZ4" ), string( pLZ4 ) );
     SW_EXPECT_TRUE( findEnumName( fqn, 7 ) == nullptr );
-    SW_EXPECT_EQUAL( string( "LZ4" ), string( getEnumName( fqn, 2 ) ) );
 }
 
 /**
- * @brief [EnumNameTest] 등록되지 않은 열거형 이름은 찾기가 nullptr, 표시용은 `Unknown` 이다
+ * @brief [EnumNameTest] 등록되지 않은 열거형 이름은 찾기가 nullptr 이다
  */
 SW_TEST_CASE( EnumNameTest, UnregisteredEnumHasNoNames )
 {
     const hashed_string unknownFqn( "sw::EnumNameTestNoSuchEnum" );
     SW_EXPECT_TRUE( findEnumName( unknownFqn, 0 ) == nullptr );
-    SW_EXPECT_EQUAL( string( EnumNameCache::kUnknownName ), string( getEnumName( unknownFqn, 0 ) ) );
 }
 
 /**
