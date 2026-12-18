@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Client/ParkViewComponent.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -157,11 +158,10 @@ namespace sw
 
     void ParkViewComponent::logThoughts( const ParkGameModeComponent& director )
     {
-        constexpr ParkGuestThought kArrThought[] = { ParkGuestThought::GreatRide, ParkGuestThought::TooIntense, ParkGuestThought::TooTame,
-                                                     ParkGuestThought::TooExpensive, ParkGuestThought::QueueTooLong, ParkGuestThought::Sick,
-                                                     ParkGuestThought::Tired, ParkGuestThought::OutOfCash, ParkGuestThought::NothingToRide };
-        for ( const ParkGuestThought thought : kArrThought )
+        for ( const ParkGuestThought thought : EnumRange<ParkGuestThought>{} )
         {
+            if ( thought == ParkGuestThought::None )
+                continue;
             const uint32 count = director.getSimulation().countGuestsThinking( thought );
             if ( count > 0 )
                 SW_LOG_INFO_ID( "ParkView.GuestsThink", "[Park] %# guests think: %#", count, getEnumName( thought ) );

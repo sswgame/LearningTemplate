@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Component/ParkGameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
@@ -87,12 +88,7 @@ namespace sw
 
     optional<int32> ParkGameModeComponent::findCoasterIndex( int32 placementIndex ) const
     {
-        for ( size_t coasterIndex = 0; coasterIndex < _listCoaster.size(); ++coasterIndex )
-        {
-            if ( _listCoaster[coasterIndex]->_placementIndex == placementIndex )
-                return static_cast<int32>( coasterIndex );
-        }
-        return nullopt;
+        return VectorUtil::findIndexBy<&CoasterState::_placementIndex, int32>( _listCoaster, placementIndex );
     }
 
     // ------------------------------------------------------------------------------
@@ -300,10 +296,10 @@ namespace sw
         {
             // 코스터는 건설하고 테스트 운행으로 평가를 받는다. 못 돌면(언덕을 못 넘는다) 건설하지 않는다.
             const CoasterLayoutDef* pLayout = _pLayoutCatalog->find( placement._layoutID );
-            CoasterRideStats        stats{};
-            pCoaster = createCoaster( placementIndex, stats );
+            pCoaster                        = createCoaster( placementIndex );
             if ( pLayout == nullptr || pCoaster == nullptr )
                 return false;
+            const CoasterRideStats stats = CoasterRideStats::analyze( *pCoaster->_pTrack, _pLayoutCatalog->getPhysics() );
             if ( stats._bCompleted == SW_FALSE )
             {
                 SW_LOG_WARNING_ID( "ParkGameMode.FailedTestRunStalled", "[Park] %# failed its test run (stalled) - not built", pLayout->_name.c_str() );
@@ -332,7 +328,7 @@ namespace sw
         return true;
     }
 
-    unique_ptr<ParkGameModeComponent::CoasterState> ParkGameModeComponent::createCoaster( int32 placementIndex, CoasterRideStats& outStats ) const
+    unique_ptr<ParkGameModeComponent::CoasterState> ParkGameModeComponent::createCoaster( int32 placementIndex ) const
     {
         if ( placementIndex < 0 || placementIndex >= static_cast<int32>( _listPlacement.size() ) )
             return nullptr;
@@ -340,15 +336,11 @@ namespace sw
         const CoasterLayoutDef* pLayout   = _pLayoutCatalog->find( placement._layoutID );
         if ( pLayout == nullptr )
             return nullptr;
-        CoasterTrackBuilder builder;
-        builder.reset( placement._position + float3{ 0.0f, pLayout->_startHeight, 0.0f }, placement._heading );
-        builder.appendPieces( pLayout->_listPiece );
-        unique_ptr<CoasterState> pCoaster   = make_unique<CoasterState>();
-        pCoaster->_pTrack                   = make_unique<CoasterTrack>( builder.makeTrack( true ) );
-        pCoaster->_placementIndex           = placementIndex;
-        const CoasterPhysicsParams& physics = _pLayoutCatalog->getPhysics(); // 규칙 자산(`coasters.xml` 의 `<Physics>` · `<Rating>`)
-        outStats                            = CoasterRideStats::analyze( *pCoaster->_pTrack, physics );
-        if ( pCoaster->_train.initialize( pCoaster->_pTrack.get(), physics, 0.0f ) == false )
+        unique_ptr<CoasterState> pCoaster = make_unique<CoasterState>();
+        pCoaster->_pTrack                 = make_unique<CoasterTrack>( pLayout->makeTrack( placement._position, placement._heading ) );
+        pCoaster->_placementIndex         = placementIndex;
+        // 물리는 규칙 자산(`coasters.xml` 의 `<Physics>` · `<Rating>`)
+        if ( pCoaster->_train.initialize( pCoaster->_pTrack.get(), _pLayoutCatalog->getPhysics(), 0.0f ) == false )
             return nullptr;
         return pCoaster;
     }
@@ -393,8 +385,7 @@ namespace sw
             io.value( speed );
             if ( io.isWriting() )
                 continue;
-            CoasterRideStats         stats{};
-            unique_ptr<CoasterState> pCoaster = io.isOk() ? createCoaster( placementIndex, stats ) : nullptr;
+            unique_ptr<CoasterState> pCoaster = io.isOk() ? createCoaster( placementIndex ) : nullptr;
             if ( io.check( pCoaster != nullptr ) == false )
                 return;
             // NaN · 큰 값은 감기 · 바퀴 수 계산을 망친다. 감아서 받아 주지 않고 거절한다.

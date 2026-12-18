@@ -124,7 +124,7 @@ namespace
  */
 SW_TEST_CASE( CoasterTrainTest, InitializeRefusesOutOfRangeParams )
 {
-    SW_EXPECT_LOG( "CoasterTrain.CoasterPhysicsParamsRefusedFixedStepNeeds" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     const CoasterTrack track = Util::makeTrack( { Util::makePiece( CoasterPieceKind::Straight, 20.0f ) }, false );
     CoasterTrain       train;
 
@@ -150,7 +150,7 @@ SW_TEST_CASE( CoasterTrainTest, InitializeRefusesOutOfRangeParams )
  */
 SW_TEST_CASE( CoasterTrainTest, ZeroGravityIsRefused )
 {
-    SW_EXPECT_LOG( "CoasterTrain.CoasterPhysicsParamsRefusedFixedStepNeeds" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     const CoasterTrack   track  = Util::makeTrack( { Util::makePiece( CoasterPieceKind::Station, 20.0f ) }, false );
     CoasterPhysicsParams params = Util::makeFrictionlessParams();
     params._gravity             = 0.0f;
@@ -527,7 +527,7 @@ SW_TEST_CASE( CoasterTrainTest, CatalogWithoutPhysicsIsRefused )
     SW_EXPECT_LOG( "CoasterLayoutCatalog.PhysicsMissing" );
     SW_EXPECT_LOG( "CoasterLayoutCatalog.PhysicsInvalid" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
-    SW_EXPECT_LOG( "CoasterTrain.CoasterPhysicsParamsRefusedFixedStepNeeds" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     CoasterLayoutCatalog bare;
     SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<CoasterLayoutCatalog><Rating maxRating="10" intensityPerPositiveG="0.9" intensityPerNegativeG="1.5" intensityPerLateralG="1.2" intensitySpeedScale="15" nauseaPerLateralG="1.5" nauseaPerInversion="1" nauseaPerAirtime="0.3" nauseaPerIntensity="0.25" excitementSpeedScale="10" excitementPerAirtime="0.6" excitementPerInversion="0.8" excitementPerDrop="0.3" excitementDropHeightScale="15" excitementLengthScale="400" excitementIntensityLimit="8"/></CoasterLayoutCatalog>)", "CoasterTrainTest" ) );
     CoasterLayoutCatalog partial;

@@ -31,18 +31,24 @@ namespace sw
         {
             static constexpr float32 kMinDivisor         = 1.0e-3f; ///< 걷는 시간 · 줄 방향 길이를 나눌 때 0 나누기를 막는 하한
             static constexpr int32   kWanderSearchRadius = 8;       ///< 둘러볼 자리가 막혔으면 이 칸 수 안의 걸을 칸을 찾는다
-            static constexpr float32 kMinWalkSpeed       = 0.1f;    ///< 설정의 걷기 속도가 0 이어도 걷는 시간이 무한이 되지 않게 하는 하한(m/s)
 
             /**
              * @brief 줄 또는 탑승자 목록 하나가 손님과 맞는지 봅니다. 모든 id 는 그 놀이기구를 고른 손님이고, 그 상태이며, 다른 목록에 또 있지 않아야 합니다.
              * @details 손님은 id 오름차순이다(`findGuest` 가 이분 탐색을 쓴다). @p inoutListListed 는 손님마다 목록에 있는지를 쌓는다.
              */
+            /** @brief id 가 @p guestID 이상인 첫 손님입니다. 손님은 id 오름차순이다. */
+            template <typename TList>
+            [[nodiscard]] static auto lowerBoundGuest( TList& listGuest, uint32 guestID )
+            {
+                return std::lower_bound( listGuest.begin(), listGuest.end(), guestID, []( const ParkGuest& guest, uint32 id )
+                { return guest._id < id; } );
+            }
+
             [[nodiscard]] static bool isGuestListValid( const vector<uint32>& listGuestID, const vector<ParkGuest>& listGuest, int32 rideIndex, ParkGuestState state, vector<uint8>& inoutListListed )
             {
                 for ( const uint32 guestID : listGuestID )
                 {
-                    const auto guestIter    = std::lower_bound( listGuest.begin(), listGuest.end(), guestID, []( const ParkGuest& guest, uint32 id )
-                       { return guest._id < id; } );
+                    const auto guestIter    = lowerBoundGuest( listGuest, guestID );
                     const bool bGuestFound  = guestIter != listGuest.end() && guestIter->_id == guestID;
                     const bool bListedRight = bGuestFound && guestIter->_state == state && guestIter->_targetRideIndex == rideIndex;
                     if ( bListedRight == false )
@@ -240,13 +246,8 @@ namespace sw
 
     uint32 ThemeParkSimulation::getGuestCount() const
     {
-        uint32 guestCount = 0;
-        for ( const ParkGuest& guest : _listGuest )
-        {
-            if ( guest._state != ParkGuestState::Left )
-                ++guestCount;
-        }
-        return guestCount;
+        const int32 leftCount = VectorUtil::countBy<&ParkGuest::_state>( _listGuest, ParkGuestState::Left );
+        return static_cast<uint32>( _listGuest.size() ) - static_cast<uint32>( leftCount );
     }
 
     float32 ThemeParkSimulation::getAverageHappiness() const
@@ -450,12 +451,8 @@ namespace sw
                         chooseNextRide( guest );
                         break;
                     }
-                    ParkRide& ride      = _listRide[static_cast<size_t>( guest._targetRideIndex )];
-                    size_t    lineIndex = 0;
-                    while ( lineIndex < ride._listQueue.size() && ride._listQueue[lineIndex] != guest._id )
-                    {
-                        ++lineIndex;
-                    }
+                    ParkRide&    ride      = _listRide[static_cast<size_t>( guest._targetRideIndex )];
+                    const size_t lineIndex = VectorUtil::findIndex( ride._listQueue, guest._id ).value_or( ride._listQueue.size() );
                     ensureQueueRoute( ride );
                     guest._position = computeQueuePosition( ride, lineIndex );
                     break;
@@ -594,7 +591,7 @@ namespace sw
     {
         guest._walkFrom           = guest._position;
         guest._walkTo             = to;
-        const float32 walkSeconds = MathUtil::max( minSeconds.toSecondsFloat32(), float3::getDistance( guest._position, to ) / MathUtil::max( ThemeParkInternal::kMinWalkSpeed, _settings._walkSpeed ) );
+        const float32 walkSeconds = MathUtil::max( minSeconds.toSecondsFloat32(), float3::getDistance( guest._position, to ) / _settings._walkSpeed ); // `_walkSpeed` 는 Min 0.01 이라 0 이 아니다
         guest._walkDuration       = Duration::fromSeconds( walkSeconds );
         guest._walkTimer          = walkSeconds; // 남은 시간은 걸음마다 deltaTime 을 빼는 누적이라 float 초다
     }
@@ -627,31 +624,16 @@ namespace sw
     void ThemeParkSimulation::leaveQueue( ParkGuest& guest )
     {
         if ( 0 <= guest._targetRideIndex && guest._targetRideIndex < static_cast<int32>( _listRide.size() ) )
-        {
-            vector<uint32>& listQueue = _listRide[static_cast<size_t>( guest._targetRideIndex )]._listQueue;
-            for ( size_t queueIndex = 0; queueIndex < listQueue.size(); ++queueIndex )
-            {
-                if ( listQueue[queueIndex] == guest._id )
-                {
-                    listQueue.erase( listQueue.begin() + static_cast<ptrdiff_t>( queueIndex ) );
-                    break;
-                }
-            }
-        }
+            VectorUtil::removeSingle( _listRide[static_cast<size_t>( guest._targetRideIndex )]._listQueue, guest._id );
         guest._state = ParkGuestState::Walking;
     }
 
     void ThemeParkSimulation::updateParkRating()
     {
-        uint32 openRideCount = 0;
-        for ( const ParkRide& ride : _listRide )
-        {
-            if ( ride._bOpen == SW_TRUE )
-                ++openRideCount;
-        }
-        const float32 rideBonus  = static_cast<float32>( MathUtil::min( openRideCount, _settings._ratedOpenRideCount ) ) * _settings._ratingPerOpenRide;
-        const uint32  guestCount = getGuestCount();
-        float32       rating     = 0.0f;
+        const uint32  openRideCount = static_cast<uint32>( VectorUtil::countBy<&ParkRide::_bOpen>( _listRide, SW_TRUE ) );
+        const float32 rideBonus     = static_cast<float32>( MathUtil::min( openRideCount, _settings._ratedOpenRideCount ) ) * _settings._ratingPerOpenRide;
+        const uint32  guestCount    = getGuestCount();
+        float32       rating        = 0.0f;
         if ( guestCount == 0 )
         {
             rating = _settings._emptyParkRating + rideBonus;
@@ -674,8 +656,7 @@ namespace sw
 
     ParkGuest* ThemeParkSimulation::findGuest( uint32 guestID )
     {
-        const auto guestIter = std::lower_bound( _listGuest.begin(), _listGuest.end(), guestID, []( const ParkGuest& guest, uint32 id )
-        { return guest._id < id; } );
+        const auto guestIter = ThemeParkInternal::lowerBoundGuest( _listGuest, guestID );
         return ( guestIter != _listGuest.end() && guestIter->_id == guestID ) ? &*guestIter : nullptr;
     }
 } // namespace sw

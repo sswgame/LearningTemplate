@@ -94,7 +94,6 @@ namespace sw
 
     bool ParkLayout::loadFlatRide( const XMLNode& node, ValidationContext& context )
     {
-
         auto [def, bDefRead] = XMLFields::readProperties<ParkFlatRideDef>( node, context );
         if ( bDefRead == false )
             return false;
@@ -125,7 +124,6 @@ namespace sw
 
     bool ParkLayout::loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, ValidationContext& context )
     {
-
         auto [def, bDefRead] = XMLFields::readProperties<ParkCoasterDef>( node, context );
         if ( bDefRead == false )
             return false;

@@ -140,14 +140,14 @@ namespace sw
     {
         ParkRide      _ride{};
         hashed_string _layoutID{}; ///< 비어 있으면 평지 놀이기구이다
-        string        _shape{ "Cylinder" };
+        string        _shape{};    ///< 평지 놀이기구 칸(`_shape` · `_size`)이다. 값은 모두 `ParkLayout` 이 데이터에서 채운다
         float3        _position{};
-        float3        _size{ 4.0f, 1.0f, 4.0f };
+        float3        _size{};
         SRGBColor     _color{};
         float32       _heading{ 0.0f }; ///< 코스터 스테이션의 방향(도)
         float32       _spin{ 0.0f };    ///< 평지 놀이기구가 운행 중 도는 빠르기(rad/s)
-        Duration      _loadTime{ Duration::fromSeconds( 15 ) };
-        int32         _buildCost{ 1000 };
+        Duration      _loadTime{};      ///< 코스터 칸이다
+        int32         _buildCost{ 0 };
     };
 } // namespace sw
 

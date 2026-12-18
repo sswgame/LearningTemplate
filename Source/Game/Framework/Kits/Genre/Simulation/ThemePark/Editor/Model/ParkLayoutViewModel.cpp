@@ -205,12 +205,7 @@ namespace sw::editor
                 ride._time                      = placement._loadTime;
                 const CoasterLayoutDef* pLayout = catalog.find( placement._layoutID );
                 if ( pLayout != nullptr ) // `ParkLayout` 이 없는 레이아웃을 이미 거절했다
-                {
-                    CoasterTrackBuilder builder;
-                    builder.reset( placement._position + float3{ 0.0f, pLayout->_startHeight, 0.0f }, placement._heading );
-                    builder.appendPieces( pLayout->_listPiece );
-                    ParkLayoutViewModelInternal::sampleTrack( builder.makeTrack( true ), ride._listTrackPoint );
-                }
+                    ParkLayoutViewModelInternal::sampleTrack( pLayout->makeTrack( placement._position, placement._heading ), ride._listTrackPoint );
             }
             else
             {

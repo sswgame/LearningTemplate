@@ -162,7 +162,7 @@ namespace sw
      * @class CoasterTrackBuilder
      * @brief 거북이처럼 현재 위치와 진행 방향을 가지고 조각을 하나씩 이어 붙입니다.
      * @details `appendPiece` 마다 점이 쌓이고, `makeTrack( bCloseCircuit )` 이 트랙을 만들어 준다. 닫으면 끝에서 시작점으로 에르미트 연결 곡선을 더한다
-     *          (끝이 이미 시작점과 같으면 더하지 않는다). 만드는 도중에도 `getPosition` 과 `getHeading` 으로 지금 위치를 물을 수 있다(에디터 미리보기).
+     *          (끝이 이미 시작점과 같으면 더하지 않는다). 만드는 도중에도 `getPosition` 과 `getHeading` 으로 지금 위치를 물을 수 있다.
      */
     class SW_KIT_API CoasterTrackBuilder
     {
@@ -224,6 +224,9 @@ namespace sw
         float32 _startHeight{ 1.0f }; ///< 스테이션 높이(m)
 
         vector<CoasterTrackPiece> _listPiece{}; ///< `<Piece>` 자식에서 읽는다
+
+        /** @brief 스테이션 자리 @p stationPosition 에서 `_startHeight` 만큼 올려 방향 @p headingDegrees(요, 도)로 조각을 이은 닫힌 트랙을 만듭니다. 건설과 에디터 미리보기가 같이 쓴다. */
+        CoasterTrack makeTrack( const float3& stationPosition, float32 headingDegrees ) const;
     };
 } // namespace sw
 

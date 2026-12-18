@@ -17,10 +17,7 @@ namespace sw
     {
         struct CoasterTrackInternal
         {
-
             static float32 smoothStepSlope( float32 t ) { return 6.0f * t * ( 1.0f - t ); }
-
-            /** @brief 길이가 거의 0 이면 @p fallback 을 반환하는 정규화입니다. */
 
             /** @brief @p up 을 @p tangent 에 직교하는 단위 벡터로 맞춥니다. 퇴화하면 @p fallback 을 반환합니다. */
             static float3 orthogonalize( const float3& up, const float3& tangent, const float3& fallback )
@@ -404,6 +401,17 @@ namespace sw
         point._up       = up;
         point._flags    = flags;
         _listPoint.push_back( point );
+    }
+
+    // ------------------------------------------------------------------------------
+    // CoasterLayoutDef
+    // ------------------------------------------------------------------------------
+    CoasterTrack CoasterLayoutDef::makeTrack( const float3& stationPosition, float32 headingDegrees ) const
+    {
+        CoasterTrackBuilder builder;
+        builder.reset( stationPosition + float3{ 0.0f, _startHeight, 0.0f }, headingDegrees );
+        builder.appendPieces( _listPiece );
+        return builder.makeTrack( true );
     }
 
     // ------------------------------------------------------------------------------

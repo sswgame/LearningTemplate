@@ -5,6 +5,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Character/Movement/InertiaSettings.h"
 
 namespace sw
@@ -13,27 +14,12 @@ namespace sw
     {
         struct CoasterTrainInternal
         {
-            static constexpr float32 kMinFixedStep     = 1.0f / 2000.0f; ///< 적분 간격 하한(s) — 더 짧으면 한 프레임이 수천 번의 적분이 된다
-            static constexpr float32 kMaxFixedStep     = 1.0f / 30.0f;   ///< 적분 간격 상한(s) — 더 길면 적분이 거칠어진다
-            static constexpr float32 kOpenEndTolerance = 0.01f;          ///< 열린 코스의 끝에 닿았다고 보는 거리 여유(m)
-            static constexpr float32 kDropThreshold    = 2.0f;           ///< 이만큼 넘게 내려가야 낙하로 센다(m)
-            static constexpr float32 kDropRecovery     = 1.0f;           ///< 바닥에서 이만큼 올라오면 낙하가 끝난 것이다(m)
-            static constexpr float32 kInversionUpY     = -0.2f;          ///< 좌석 위의 y 가 이보다 작으면 뒤집힌 것이다
-            static constexpr float32 kUprightUpY       = 0.2f;           ///< 이보다 크면 바로 선 것이다
+            static constexpr float32 kOpenEndTolerance = 0.01f; ///< 열린 코스의 끝에 닿았다고 보는 거리 여유(m)
+            static constexpr float32 kDropThreshold    = 2.0f;  ///< 이만큼 넘게 내려가야 낙하로 센다(m)
+            static constexpr float32 kDropRecovery     = 1.0f;  ///< 바닥에서 이만큼 올라오면 낙하가 끝난 것이다(m)
+            static constexpr float32 kInversionUpY     = -0.2f; ///< 좌석 위의 y 가 이보다 작으면 뒤집힌 것이다
+            static constexpr float32 kUprightUpY       = 0.2f;  ///< 이보다 크면 바로 선 것이다
             static constexpr uint8   kDrivenFlags      = CoasterSegmentFlag::kLift | CoasterSegmentFlag::kStation | CoasterSegmentFlag::kBooster;
-
-            /** @brief 매개변수가 범위 안인지 봅니다. 밖이면 오류를 남기고 false 입니다(자르지 않는다). 적분 간격은 1/2000..1/30 초여야 한 프레임이 수천 번의 적분이 되지 않고 적분이 거칠어지지 않는다. 중력은 G 의 분모라 0 보다 커야 한다. */
-            [[nodiscard]] static bool acceptParams( const CoasterPhysicsParams& params )
-            {
-                const bool bStepValid   = kMinFixedStep <= params._fixedStep && params._fixedStep <= kMaxFixedStep;
-                const bool bNonNegative = 0.0f < params._gravity && 0.0f <= params._rollingResistance && 0.0f <= params._dragCoefficient && 0.0f <= params._liftSpeed &&
-                                          0.0f <= params._stationSpeed && 0.0f <= params._boosterSpeed && 0.0f <= params._boosterAcceleration && 0.0f <= params._brakeSpeed &&
-                                          0.0f <= params._brakeDeceleration && 0.0f <= params._stallSpeed && Duration::zero() <= params._stall && Duration::zero() <= params._gForceWarmup;
-                if ( bStepValid && bNonNegative )
-                    return true;
-                SW_LOG_ERROR_ID( "CoasterTrain.CoasterPhysicsParamsRefusedFixedStepNeeds", "CoasterPhysicsParams: refused - fixedStep %# (needs %#..%#), gravity needs more than 0, the other constants need 0 or more", params._fixedStep, kMinFixedStep, kMaxFixedStep );
-                return false;
-            }
 
             /** @brief 낙하 세기입니다. 꼭대기에서 `kDropThreshold` 넘게 내려가기 시작해 바닥을 찍고 `kDropRecovery` 올라오면 하나로 셉니다. */
             struct DropTracker
@@ -105,7 +91,8 @@ namespace sw
 
     bool CoasterTrain::initialize( const CoasterTrack* pTrack, const CoasterPhysicsParams& params, float32 startDistance )
     {
-        if ( CoasterTrainInternal::acceptParams( params ) == false )
+        // 범위는 `CoasterPhysicsParams` 의 PROPERTY( Min · Max ) 한 곳에 적는다. 밖이면 자르지 않고 거절한다.
+        if ( ConfigRangeUtil::acceptRanges( params, "CoasterPhysicsParams" ) == false )
             return false;
         _pTrack               = pTrack;
         _params               = params;
