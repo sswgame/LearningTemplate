@@ -151,27 +151,17 @@ namespace sw::editor
         if ( choice == EditorUnsavedChoice::None )
             return;
 
-        if ( EditorSessionPolicy::shouldSaveBeforeAction( choice ) )
-        {
-            // 저장 순서는 기반 클래스가 정한다. 성공했을 때만 dirty 가 지워진다.
-            if ( saveDocumentAndClearDirty() == false )
-            {
-                _bConfirmSwitch = SW_FALSE;
-                _pendingFocusPath.clear();
-                return;
-            }
-        }
-        if ( EditorSessionPolicy::shouldClearDirtyWithoutSave( choice ) )
-            clearDocumentDirty();
-
-        if ( EditorSessionPolicy::shouldProceedWithAction( choice ) )
-        {
-            acceptFocusedDocument();
+        // 저장 순서는 기반 클래스가 정한다. 성공했을 때만 dirty 가 지워진다.
+        const bool bActionRun = EditorSessionPolicy::applyUnsavedChoice(
+            choice, [this]()
+        { return saveDocumentAndClearDirty(); }, [this]()
+        { clearDocumentDirty(); }, [this]()
+        { acceptFocusedDocument(); } );
+        if ( bActionRun )
             return;
-        }
-
         _bConfirmSwitch = SW_FALSE;
         _pendingFocusPath.clear();
-        restoreFocusAfterCancel();
+        if ( choice == EditorUnsavedChoice::Cancel )
+            restoreFocusAfterCancel();
     }
 } // namespace sw::editor

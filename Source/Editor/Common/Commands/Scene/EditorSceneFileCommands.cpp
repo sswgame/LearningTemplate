@@ -184,42 +184,36 @@ namespace sw::editor
         if ( ws.getPendingSceneAction() == EditorPendingSceneAction::None )
             return;
 
-        EditorNotificationSubsystem& notifications = editor::getSubsystem<EditorNotificationSubsystem>();
-        if ( EditorSessionPolicy::shouldSaveBeforeAction( choice ) )
+        // 저장하지 못했으면(실패 · 저장 대화상자로 넘김) 동작을 남겨 둔다. 대화상자가 고른 자리에 쓰면 `saveSceneAsRequested` 가 이어 한다.
+        const auto save = [&ws]()
         {
             if ( editor::getSubsystem<IEditorPanelSubsystem>().saveDirtyDocuments( EditorDocumentSaveScope::All ) == EditorDocumentSaveResult::SomeFailed )
             {
-                notifications.push( { SW_LOCKEY( "EdCommon", "NotifyEditorTitle" ), SW_LOCKEY( "EdCommon", "NotifyDocumentSaveFailed" ), NotificationKind::Error } );
-                return;
+                editor::getSubsystem<EditorNotificationSubsystem>().push(
+                    { SW_LOCKEY( "EdCommon", "NotifyEditorTitle" ), SW_LOCKEY( "EdCommon", "NotifyDocumentSaveFailed" ), NotificationKind::Error } );
+                return false;
             }
-            if ( ws.isSceneUnsaved() )
+            if ( ws.isSceneUnsaved() == false )
+                return true;
+            const Scene* pScene = editor::getActiveScene();
+            if ( pScene == nullptr || pScene->getSourcePath().empty() )
             {
-                Scene* pScene = editor::getActiveScene();
-                if ( pScene != nullptr && pScene->getSourcePath().empty() == false )
-                {
-                    if ( saveActiveScene() == false )
-                    {
-                        EditorSceneFileCommandsInternal::notifyScene( SW_LOCKEY( "EdCommon", "NotifySaveFailed" ), NotificationKind::Error );
-                        return;
-                    }
-                }
-                else
-                {
-                    saveActiveSceneOrPrompt();
-                    return;
-                }
+                saveActiveSceneOrPrompt();
+                return false;
             }
-        }
-
-        if ( EditorSessionPolicy::shouldClearDirtyWithoutSave( choice ) )
+            if ( saveActiveScene() )
+                return true;
+            EditorSceneFileCommandsInternal::notifyScene( SW_LOCKEY( "EdCommon", "NotifySaveFailed" ), NotificationKind::Error );
+            return false;
+        };
+        const auto discard = [&ws]()
         {
             ws.markSceneSaved();
             editor::getSubsystem<IEditorPanelSubsystem>().discardAllDirtyDocuments();
-        }
-
-        if ( EditorSessionPolicy::shouldProceedWithAction( choice ) )
-            EditorSceneFileCommandsInternal::runPendingSceneAction();
-        else
+        };
+        const bool bActionRun = EditorSessionPolicy::applyUnsavedChoice( choice, save, discard, []()
+        { EditorSceneFileCommandsInternal::runPendingSceneAction(); } );
+        if ( bActionRun == false && choice == EditorUnsavedChoice::Cancel )
             ws.clearPendingSceneAction();
     }
 

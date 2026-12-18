@@ -1076,6 +1076,8 @@
     "getProbedBusVolume": "getWatchedBusVolume — 감시 값 Editor.AudioMixerBusVolume 이 보는 버스의 볼륨",
     "_probedBusVolume": "_watchedBusVolume",
     "readMetaValue": "EditorAutosaveCommands::findMetaValue — 없을 수 있는 값을 찾는 조회는 find(read 는 바이트 스트림 · Archive)",
+    "shouldSaveBeforeAction": "EditorSessionPolicy::applyUnsavedChoice — 저장 · 버리기 · 이어 하기 차례는 한 함수다",
+    "shouldClearDirtyWithoutSave": "EditorSessionPolicy::applyUnsavedChoice — 저장 · 버리기 · 이어 하기 차례는 한 함수다",
     "FavFolder": "FavoriteFolder — 줄임말 금지",
     "_testVibLeft": "_testVibrationLeft — 줄임말 금지",
     "_testVibRight": "_testVibrationRight — 줄임말 금지",

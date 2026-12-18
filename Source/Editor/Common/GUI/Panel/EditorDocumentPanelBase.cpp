@@ -138,12 +138,11 @@ namespace sw::editor
         if ( choice == EditorUnsavedChoice::None )
             return;
         _bConfirmClose = SW_FALSE;
-        if ( EditorSessionPolicy::shouldSaveBeforeAction( choice ) && saveDocumentAndClearDirty() == false )
-            return;
-        if ( EditorSessionPolicy::shouldClearDirtyWithoutSave( choice ) )
-            discardDirtyDocument();
-        if ( EditorSessionPolicy::shouldProceedWithAction( choice ) )
-            closeNow();
+        (void)EditorSessionPolicy::applyUnsavedChoice(
+            choice, [this]()
+        { return saveDocumentAndClearDirty(); }, [this]()
+        { discardDirtyDocument(); }, [this]()
+        { closeNow(); } );
     }
 
     bool EditorDocumentPanelBase::beginCloseConfirmIfNeeded()

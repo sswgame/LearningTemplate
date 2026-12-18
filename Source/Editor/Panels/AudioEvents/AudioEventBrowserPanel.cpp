@@ -319,10 +319,11 @@ namespace sw::editor
         if ( choice == EditorUnsavedChoice::None )
             return;
         _bConfirmStopEditing = SW_FALSE;
-        if ( EditorSessionPolicy::shouldSaveBeforeAction( choice ) && saveDocumentAndClearDirty() == false )
-            return; // 저장이 거절됐다 — 사본을 그대로 둔다
-        if ( EditorSessionPolicy::shouldProceedWithAction( choice ) )
-            stopEditing();
+        // 저장이 거절되면 사본을 그대로 둔다. Don't Save 는 고치기를 끝내며 사본을 버린다(`stopEditing`).
+        (void)EditorSessionPolicy::applyUnsavedChoice(
+            choice, [this]()
+        { return saveDocumentAndClearDirty(); }, []() {}, [this]()
+        { stopEditing(); } );
     }
 
     void AudioEventBrowserPanel::drawEventList()
