@@ -1,18 +1,13 @@
 /**
  * @file AdminToolSelfTests.cpp
- * @brief GM 도구 확장의 에디터 자체 테스트입니다. 패널이 에디터의 ImGui 컨텍스트에 그려지는지, 메모리 제공자로 조회 · 지급 · 회수 · 제재 · 감사 열람이 돌고 규칙(메모 필수, 잔액 부족, 등급)이 지켜지는지 확인합니다.
+ * @brief GM 도구 확장의 에디터 자체 테스트입니다. 확장 서브시스템이 에디터 범위에 걸리는지, 메모리 제공자로 조회 · 지급 · 회수 · 제재 · 감사 열람이 돌고 규칙(메모 필수, 잔액 부족, 등급)이 지켜지는지 확인합니다.
  */
 #include "pch.h"
 
 #include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.h"
 #include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.h"
-
-#include <imgui.h>
-#include <imgui_internal.h>
 
 namespace sw::editor
 {
@@ -49,21 +44,11 @@ namespace sw::editor
                 return 0;
             }
 
-            /** @brief 확장 패널이 등록 목록에 올라 그려지는지 확인합니다. 결속기가 틀리면 확장의 ImGui::Begin 이 다른 컨텍스트로 가서 이 창이 에디터에 없습니다. */
-            static test::TestStep runPanelDraws( test::TestStepContext& context )
+            /** @brief 확장 서브시스템이 에디터 범위에 걸렸는지 확인합니다. 패널 그리기는 `panels.everyPanelDraws` 가 등록된 모든 패널에 대해 본다. */
+            static test::TestStep runSubsystemBound( test::TestStepContext& context )
             {
-                const bool bEditorActive = editor::isEditorShellActive();
-                if ( context.expect( bEditorActive, "no editor context" ) == false )
-                    return test::TestStep::Done;
-                if ( context.getStepIndex() == 0 )
-                {
+                if ( context.expect( editor::isEditorShellActive(), "no editor context" ) )
                     context.expect( findSubsystem<AdminToolSubsystem>() != nullptr, "the extension subsystem AdminToolSubsystem is not bound in the editor scope" );
-                    context.expect( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<AdminToolPanel>( true ), "GM tool panel is not registered" );
-                    return test::TestStep::WaitStable; // 열린 패널이 도킹 · 그리기를 마칠 때까지
-                }
-                const ImGuiWindow* pWindow = ImGui::FindWindowByName( AdminToolPanel::kPanelTitle );
-                context.expect( pWindow != nullptr && pWindow->DrawList->VtxBuffer.Size > 0, "GM tool panel drew nothing in the editor's ImGui context" );
-                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<AdminToolPanel>( false ); // 닫기 실패는 위의 expect 가 이미 알렸다
                 return test::TestStep::Done;
             }
 
@@ -124,7 +109,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SELF_TEST( admin, panelDraws, &AdminToolSelfTestsInternal::runPanelDraws )
+    SW_EDITOR_SELF_TEST( admin, subsystemBound, &AdminToolSelfTestsInternal::runSubsystemBound )
     SW_EDITOR_SELF_TEST( admin, fakeRoundTrip, &AdminToolSelfTestsInternal::runFakeRoundTrip )
     SW_EDITOR_SELF_TEST( admin, credentialsHandoff, &AdminToolSelfTestsInternal::runCredentialsHandoff )
 

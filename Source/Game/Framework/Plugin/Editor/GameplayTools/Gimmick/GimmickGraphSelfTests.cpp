@@ -1,21 +1,16 @@
 /**
  * @file GimmickGraphSelfTests.cpp
- * @brief 기믹 그래프 확장의 에디터 자체 테스트입니다. 확장 패널이 에디터의 ImGui 컨텍스트에 그려지는지(바인더)와, 회로 편집 모델이 확장 안에서 동작하는지 확인합니다.
+ * @brief 기믹 그래프 확장의 에디터 자체 테스트입니다. 회로 편집 모델이 확장 안에서 동작하는지 확인합니다.
+ *        패널이 에디터의 ImGui 컨텍스트에 그려지는지(바인더)는 `panels.everyPanelDraws` 가 등록된 모든 패널에 대해 본다.
  */
 #include "pch.h"
 
 #include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.h"
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickGraphEditModel.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
-
-#include <imgui.h>
-#include <imgui_internal.h>
 
 namespace sw::editor
 {
@@ -25,23 +20,6 @@ namespace sw::editor
     {
         struct GimmickGraphSelfTestsInternal
         {
-            /** @brief 확장 패널이 등록 목록에 올라 그려지는지 확인합니다. 바인더가 틀리면 확장의 ImGui::Begin 이 다른 컨텍스트로 가서 이 창이 에디터에 없습니다. */
-            static test::TestStep runPanelDraws( test::TestStepContext& context )
-            {
-                const bool bEditorActive = editor::isEditorShellActive();
-                if ( context.expect( bEditorActive, "no editor context" ) == false )
-                    return test::TestStep::Done;
-                if ( context.getStepIndex() == 0 )
-                {
-                    context.expect( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<GimmickGraphPanel>( true ), "gimmick graph panel is not registered" );
-                    return test::TestStep::WaitStable; // 열린 패널이 도킹 · 그리기를 마칠 때까지
-                }
-                const ImGuiWindow* pWindow = ImGui::FindWindowByName( GimmickGraphPanel::kPanelTitle );
-                context.expect( pWindow != nullptr && pWindow->DrawList->VtxBuffer.Size > 0, "gimmick graph panel drew nothing in the editor's ImGui context" );
-                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<GimmickGraphPanel>( false ); // 닫기 실패는 위의 expect 가 이미 알렸다
-                return test::TestStep::Done;
-            }
-
             /** @brief 모델이 확장 이미지 안에서 노드 · 배선을 만들고 내보내는지 확인합니다. 기본 노드 종류 레지스트리가 확장에서도 보여야 합니다. */
             static test::TestStep runModelBuildsACircuit( test::TestStepContext& context )
             {
@@ -82,7 +60,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SELF_TEST( gimmick, panelDraws, &GimmickGraphSelfTestsInternal::runPanelDraws )
     SW_EDITOR_SELF_TEST( gimmick, modelBuildsACircuit, &GimmickGraphSelfTestsInternal::runModelBuildsACircuit )
 
     SW_TEST_FILE_END()

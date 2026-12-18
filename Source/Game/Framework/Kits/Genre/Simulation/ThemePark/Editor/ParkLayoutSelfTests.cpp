@@ -1,18 +1,13 @@
 /**
  * @file ParkLayoutSelfTests.cpp
- * @brief ThemePark 확장의 에디터 셀프 테스트입니다. 확장 패널이 에디터의 ImGui 컨텍스트에 그려지는지(바인더), 배치 파일이 키트 로더로 읽히는지 확인합니다.
+ * @brief ThemePark 확장의 에디터 셀프 테스트입니다. 확장 서브시스템이 에디터 범위에 걸리는지, 배치 파일이 키트 로더로 읽히는지 확인합니다.
  */
 #include "pch.h"
 
 #include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPanel.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreviewSubsystem.h"
-
-#include <imgui.h>
-#include <imgui_internal.h>
 
 namespace sw::editor
 {
@@ -22,21 +17,11 @@ namespace sw::editor
     {
         struct ParkLayoutSelfTestsInternal
         {
-            /** @brief 확장 패널이 등록 목록에 올라 그려지는지 확인합니다. 바인더가 틀리면 확장의 ImGui::Begin 이 다른 컨텍스트로 가서 이 창이 에디터에 없습니다. */
-            static test::TestStep runExtensionPanelDraws( test::TestStepContext& context )
+            /** @brief 확장 서브시스템이 에디터 범위에 걸렸는지 확인합니다. 패널 그리기는 `panels.everyPanelDraws` 가 등록된 모든 패널에 대해 본다. */
+            static test::TestStep runSubsystemBound( test::TestStepContext& context )
             {
-                const bool bEditorActive = editor::isEditorShellActive();
-                if ( context.expect( bEditorActive, "no editor context" ) == false )
-                    return test::TestStep::Done;
-                if ( context.getStepIndex() == 0 )
-                {
+                if ( context.expect( editor::isEditorShellActive(), "no editor context" ) )
                     context.expect( findSubsystem<ParkLayoutPreviewSubsystem>() != nullptr, "the extension subsystem ParkLayoutPreviewSubsystem is not bound in the editor scope" );
-                    context.expect( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<ParkLayoutPanel>( true ), "extension panel is not registered" );
-                    return test::TestStep::WaitStable; // 열린 패널이 도킹 · 그리기를 마칠 때까지
-                }
-                const ImGuiWindow* pWindow = ImGui::FindWindowByName( ParkLayoutPanel::kPanelTitle );
-                context.expect( pWindow != nullptr && pWindow->DrawList->VtxBuffer.Size > 0, "extension panel drew nothing in the editor's ImGui context" );
-                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<ParkLayoutPanel>( false ); // 닫기 실패는 위의 expect 가 이미 알렸다
                 return test::TestStep::Done;
             }
 
@@ -57,7 +42,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SELF_TEST( themepark, extensionPanelDraws, &ParkLayoutSelfTestsInternal::runExtensionPanelDraws )
+    SW_EDITOR_SELF_TEST( themepark, subsystemBound, &ParkLayoutSelfTestsInternal::runSubsystemBound )
     SW_EDITOR_SELF_TEST( themepark, layoutPreviewLoads, &ParkLayoutSelfTestsInternal::runLayoutPreviewLoads )
 
     SW_TEST_FILE_END()
