@@ -8,8 +8,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Editor/Common/Backend/Model/FileDialog.h"
 
@@ -221,11 +219,11 @@ namespace sw
 
                 if ( params._listFilterExtension.empty() == false )
                 {
-                    const string label = params._description.empty() ? "Files" : params._description;
-                    const string globs = makeCombinedGlobList( params._listFilterExtension );
+                    // 확장자 수 · 설명 길이는 호출자가 정해 길이가 묶이지 않는다. 고정 버퍼에 담으면 넘칠 때 멈춘다.
+                    string filterText = params._description.empty() ? string{ "Files" } : params._description;
+                    filterText += " | ";
+                    filterText += makeCombinedGlobList( params._listFilterExtension );
                     cmd += " --file-filter=";
-                    fixed_string<constant::buffer::kMax512> filterText;
-                    filterText.assignFormat( "%# | %#", label, globs );
                     cmd += shellQuote( filterText );
                     // 선언한 확장자 밖도 고를 수 있게 둘째 필터(zenity · yad 모두 --file-filter 를 여러 번 받는다).
                     cmd += " --file-filter=";
@@ -234,13 +232,19 @@ namespace sw
                 return cmd;
             }
 
-            /** @brief zenity · yad 의 출력(구분자 줄바꿈, `buildGtkStyleCommand`)을 경로 목록으로 바꿉니다. */
-            [[nodiscard]] static bool collectGtkStyleOutput( string_view output, bool bMulti, vector<string>& outListPath )
+            /**
+             * @brief 대화상자 명령을 돌리고 출력을 경로 목록으로 바꿉니다. 취소 · 실패 · 빈 출력이면 false 입니다.
+             * @details 세 도구 모두 여러 경로를 줄바꿈으로 가른다(zenity · yad `--separator`, kdialog `--separate-output`).
+             */
+            [[nodiscard]] static bool runDialogCommand( string_view command, bool bMulti, vector<string>& outListPath )
             {
+                const optional<string> output = runCommandCapture( command );
+                if ( output.has_value() == false || output->empty() )
+                    return false;
                 if ( bMulti )
-                    splitPaths( output, '\n', outListPath );
+                    splitPaths( *output, '\n', outListPath );
                 else
-                    outListPath.push_back( PathText::normalizeSeparators( output ) );
+                    outListPath.push_back( PathText::normalizeSeparators( *output ) );
                 return outListPath.empty() == false;
             }
 
@@ -253,27 +257,15 @@ namespace sw
             /** @brief zenity(또는 호환 도구)로 다이얼로그를 엽니다. */
             [[nodiscard]] static bool openWithZenity( string_view toolPath, const FileDialogParams& params, vector<string>& outListPath )
             {
-                const bool   bMulti = isMultiselectEnabled( params );
-                const string cmd    = buildGtkStyleCommand( toolPath, "--file-selection", params, bMulti );
-
-                const optional<string> output = runCommandCapture( cmd );
-                if ( output.has_value() == false || output->empty() )
-                    return false;
-
-                return collectGtkStyleOutput( *output, bMulti, outListPath );
+                const bool bMulti = isMultiselectEnabled( params );
+                return runDialogCommand( buildGtkStyleCommand( toolPath, "--file-selection", params, bMulti ), bMulti, outListPath );
             }
 
             /** @brief yad 로 다이얼로그를 엽니다. */
             [[nodiscard]] static bool openWithYad( string_view toolPath, const FileDialogParams& params, vector<string>& outListPath )
             {
-                const bool   bMulti = isMultiselectEnabled( params );
-                const string cmd    = buildGtkStyleCommand( toolPath, "--file", params, bMulti );
-
-                const optional<string> output = runCommandCapture( cmd );
-                if ( output.has_value() == false || output->empty() )
-                    return false;
-
-                return collectGtkStyleOutput( *output, bMulti, outListPath );
+                const bool bMulti = isMultiselectEnabled( params );
+                return runDialogCommand( buildGtkStyleCommand( toolPath, "--file", params, bMulti ), bMulti, outListPath );
             }
 
             /** @brief kdialog 로 다이얼로그를 엽니다. */
@@ -288,7 +280,7 @@ namespace sw
                 cmd += " --title ";
                 cmd += shellQuote( dialogTitle( params ) );
 
-                const bool bMulti = params._bEnableMultiselect && params._type == FileDialogParams::Kind::Open;
+                const bool bMulti = isMultiselectEnabled( params );
                 if ( bMulti )
                     cmd += " --multiple --separate-output";
 
@@ -300,24 +292,15 @@ namespace sw
 
                 if ( params._listFilterExtension.empty() == false )
                 {
-                    const string label = params._description.empty() ? "Files" : params._description;
-                    const string globs = makeCombinedGlobList( params._listFilterExtension );
                     // kdialog 필터 형식: "Description (*.ext *.ext2)"
+                    string filterText = params._description.empty() ? string{ "Files" } : params._description;
+                    filterText += " (";
+                    filterText += makeCombinedGlobList( params._listFilterExtension );
+                    filterText += ")";
                     cmd.push_back( ' ' );
-                    fixed_string<constant::buffer::kMax512> filterText;
-                    filterText.assignFormat( "%# (%#)", label, globs );
                     cmd += shellQuote( filterText );
                 }
-
-                const optional<string> output = runCommandCapture( cmd );
-                if ( output.has_value() == false || output->empty() )
-                    return false;
-
-                if ( bMulti )
-                    splitPaths( *output, '\n', outListPath );
-                else
-                    outListPath.push_back( PathText::normalizeSeparators( *output ) );
-                return outListPath.empty() == false;
+                return runDialogCommand( cmd, bMulti, outListPath );
             }
         };
     } // namespace

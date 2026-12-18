@@ -116,7 +116,6 @@ namespace sw::editor
         , _poseDraft{}
         , _poseDraftNodeID{ 0 }
         , _listSelectionOrder{}
-        , _listUnreachableIssue{}
         , _unreachableGraphKey{ 0 }
         , _selectedNodeID{ 0 }
         , _selectedLinkID{ 0 }
@@ -365,9 +364,9 @@ namespace sw::editor
         {
             graphKey.add( link._fromNode ).add( link._toNode );
         }
+        // 캔버스가 지난 판정을 들고 있으니 같은 그래프면 목록을 다시 넘기지 않는다(넘기면 프레임마다 사본을 할당한다).
         if ( graphKey.finish() == _unreachableGraphKey )
         {
-            _nodeGraph.setNodeIssues( _listUnreachableIssue );
             _nodeGraph.drawNodeIssues();
             return;
         }
@@ -385,8 +384,9 @@ namespace sw::editor
         {
             listEdge.push_back( EditorGraphEdge{ link._fromNode, link._toNode } );
         }
-        EditorNodeGraphRules::collectUnreachableNodes( listNode, listStartNode, listEdge, _listUnreachableIssue );
-        _nodeGraph.setNodeIssues( _listUnreachableIssue );
+        vector<EditorGraphNodeIssue> listIssue;
+        EditorNodeGraphRules::collectUnreachableNodes( listNode, listStartNode, listEdge, listIssue );
+        _nodeGraph.setNodeIssues( std::move( listIssue ) );
         _nodeGraph.drawNodeIssues();
     }
 

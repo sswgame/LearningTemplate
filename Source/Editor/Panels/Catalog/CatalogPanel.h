@@ -71,12 +71,13 @@ namespace sw::editor
 
     private:
         void rebuildFileList( const vector<EditorAssetIndexEntry>& listEntry );
+        /** @brief 목록의 @p rowIndex 번째 파일 줄(이름 + 회색 폴더)을 그립니다. @p bFirstFile 이면 시나리오 표식 `catalog.file.first` 를 단다. */
+        void drawCatalogFileRow( uint32 rowIndex, bool bFirstFile );
         void restorePreviousFile();
 
     private:
         fixed_string<constant::buffer::kMax128> _filter;
-        CatalogFileList                         _fileList;
-        vector<CatalogFileGroup>                _listFileGroup; ///< 거르개에 맞는 파일의 재사용 버퍼
+        CatalogFileList                         _fileList; ///< 거른 묶음도 든다(거르개 · 목록이 바뀐 때만 다시 모은다)
         EditorAssetIndexJob                     _indexJob;
         CatalogFileSession                      _session; ///< 문서는 틀의 상속 읽기 자리(`getInheritanceSource`)를 가리킨다
         CatalogTableEditor                      _tableEditor;

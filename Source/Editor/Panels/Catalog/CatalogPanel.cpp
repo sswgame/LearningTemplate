@@ -17,6 +17,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Catalog/Model/CatalogValidation.h"
 
@@ -45,7 +46,6 @@ namespace sw::editor
         : CatalogPanelBase( CatalogPanelDesc{ CatalogPanelInternal::kInitialSize, "catalog", EditorWidth::columns( CatalogPanelInternal::kFileListColumns ) } )
         , _filter{}
         , _fileList{}
-        , _listFileGroup{}
         , _indexJob{}
         , _session{ getDocumentCommandStack(), &getInheritanceSource(), SW_DELEGATE_LAMBDA( CatalogDocument::InteractionDelegate, []()
     { return EditorWidgets::getEditInteraction(); } ) } // 기반이 먼저 섰다. 문서의 편집이 이 패널의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
@@ -124,13 +124,13 @@ namespace sw::editor
             return;
         }
 
-        if ( _fileList.collectGroups( _filter.c_str(), _listFileGroup ) == 0 )
+        const vector<CatalogFileGroup>& listGroup = _fileList.updateGroups( _filter.c_str() );
+        if ( listGroup.empty() )
         {
             EditorWidgets::drawNoSearchResultHint( _filter.c_str() ); // 머리만 남으면 왜 비었는지 알 수 없다
             return;
         }
-        bool bFirstFile = true;
-        for ( const CatalogFileGroup& group : _listFileGroup )
+        for ( const CatalogFileGroup& group : listGroup )
         {
             StringBuilder<constant::buffer::kMax128> header;
             header.appendFormat( "%# (%#)###kind_%#", group._kindLabel, group._listRow.size(), group._kindLabel );
@@ -138,36 +138,43 @@ namespace sw::editor
             const EditorTreeNodeScope kindNode = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, header.c_str(), EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::NoPushOnOpen } );
             if ( kindNode.isOpen() == false )
                 continue;
-            for ( const uint32 rowIndex : group._listRow )
+            // 팩의 모든 카탈로그 파일이라 길이가 묶이지 않는다. 종류마다 보이는 줄만 그린다.
+            EditorVirtualList virtualList( static_cast<int32>( group._listRow.size() ) );
+            while ( virtualList.step() )
             {
-                const CatalogFileRow&                    file      = _fileList.getRows()[rowIndex];
-                const bool                               bSelected = file._assetID == getLoadedAssetPath();
-                const string                             fileName{ PathText::getFileNamePart( file._assetID ) };
-                StringBuilder<constant::buffer::kMax512> label;
-                label.appendFormat( "%###%#", fileName, file._assetID );
-                if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
+                for ( int32 groupRow = virtualList.getBegin(); groupRow < virtualList.getEnd(); ++groupRow )
                 {
-                    if ( _session.getDocument().isUnsaved() )
-                        _session.setStatus( SW_LOCKEY( "EditorCatalog", "SaveOrRevertFirst" ) );
-                    else
-                        requestOpenDocument( file._assetID ); // 콘텐츠 브라우저와 같은 길 — 다음 그리기의 `updateFocusedDocument` 가 연다
-                }
-                if ( bFirstFile )
-                {
-                    EditorAutomationMarks::record( "catalog.file.first" ); // 표식은 마지막 항목을 가리킨다 — 회색 폴더 글보다 먼저
-                    bFirstFile = false;
-                }
-                EditorWidgets::drawTooltip( file._assetID.c_str() );
-                const string_view folder = string_view( file._assetID ).substr( 0, file._assetID.size() - fileName.size() );
-                if ( folder.empty() == false )
-                {
-                    // 선택 줄은 폭 전체를 쓰므로 같은 줄에 잇지 않고 그 줄 위, 파일 이름 뒤에 회색으로 얹는다(배치는 바꾸지 않는다).
-                    const ImVec2  itemMin = ImGui::GetItemRectMin();
-                    const float32 textY   = itemMin.y + ( ImGui::GetItemRectSize().y - ImGui::GetFontSize() ) * 0.5f; // 선택 줄이 이름을 세로 가운데에 그리는 자리
-                    const ImVec2  at{ itemMin.x + ImGui::CalcTextSize( fileName.c_str() ).x + ImGui::GetStyle().ItemSpacing.x, textY };
-                    ImGui::GetWindowDrawList()->AddText( at, ImGui::GetColorU32( ImGuiCol_TextDisabled ), folder.data(), folder.data() + folder.size() );
+                    drawCatalogFileRow( group._listRow[static_cast<size_t>( groupRow )], &group == &listGroup.front() && groupRow == 0 );
                 }
             }
+        }
+    }
+
+    void CatalogPanel::drawCatalogFileRow( uint32 rowIndex, bool bFirstFile )
+    {
+        const CatalogFileRow&                    file      = _fileList.getRows()[rowIndex];
+        const bool                               bSelected = file._assetID == getLoadedAssetPath();
+        const string                             fileName{ PathText::getFileNamePart( file._assetID ) };
+        StringBuilder<constant::buffer::kMax512> label;
+        label.appendFormat( "%###%#", fileName, file._assetID );
+        if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
+        {
+            if ( _session.getDocument().isUnsaved() )
+                _session.setStatus( SW_LOCKEY( "EditorCatalog", "SaveOrRevertFirst" ) );
+            else
+                requestOpenDocument( file._assetID ); // 콘텐츠 브라우저와 같은 길 — 다음 그리기의 `updateFocusedDocument` 가 연다
+        }
+        if ( bFirstFile )
+            EditorAutomationMarks::record( "catalog.file.first" ); // 표식은 마지막 항목을 가리킨다 — 회색 폴더 글보다 먼저
+        EditorWidgets::drawTooltip( file._assetID.c_str() );
+        const string_view folder = string_view( file._assetID ).substr( 0, file._assetID.size() - fileName.size() );
+        if ( folder.empty() == false )
+        {
+            // 선택 줄은 폭 전체를 쓰므로 같은 줄에 잇지 않고 그 줄 위, 파일 이름 뒤에 회색으로 얹는다(배치는 바꾸지 않는다).
+            const ImVec2  itemMin = ImGui::GetItemRectMin();
+            const float32 textY   = itemMin.y + ( ImGui::GetItemRectSize().y - ImGui::GetFontSize() ) * 0.5f; // 선택 줄이 이름을 세로 가운데에 그리는 자리
+            const ImVec2  at{ itemMin.x + ImGui::CalcTextSize( fileName.c_str() ).x + ImGui::GetStyle().ItemSpacing.x, textY };
+            ImGui::GetWindowDrawList()->AddText( at, ImGui::GetColorU32( ImGuiCol_TextDisabled ), folder.data(), folder.data() + folder.size() );
         }
     }
 

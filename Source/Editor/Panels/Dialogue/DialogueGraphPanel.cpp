@@ -4,6 +4,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -120,6 +121,7 @@ namespace sw::editor
         vector<string>                _listActionName;       ///< 고르기 목록
         const ActionEntry*            _pActionEntry;         ///< `_actionProperties` 의 등록 줄
         DialogueNode*                 _pActionTargetNode;    ///< 그리는 동안만 쓴다 — 칸을 고치면 이 노드의 명령을 모델 연산으로 고친다
+        uint64                        _unreachableGraphKey;  ///< 캔버스에 넘긴 도달 판정을 셈한 노드 · 링크의 해시
     };
 
     namespace
@@ -193,6 +195,7 @@ namespace sw::editor
         , _listActionName{}
         , _pActionEntry{ nullptr }
         , _pActionTargetNode{ nullptr }
+        , _unreachableGraphKey{ 0 }
     {
         _nodeGraph.setPinTypeColors( { SW_THEME_COLOR( "Graph", "FlowPin" ) } ); // 흐름 핀 하나
     }
@@ -529,6 +532,20 @@ namespace sw::editor
     void DialogueGraphPanel::updateNodeIssues()
     {
         // 들어오는 핀이 없는 노드(시작)에서 링크를 따라 닿지 못하는 노드는 대화 중에 돌지 않는다.
+        // 노드 종류 · 링크가 그대로면 판정도 그대로다. 캔버스가 지난 판정을 들고 있으니 프레임마다 목록 · 표를 다시 짓지 않는다.
+        Hasher graphKey;
+        graphKey.add( static_cast<uint32>( _graph._listNode.size() ) ).add( static_cast<uint32>( _graph._listLink.size() ) );
+        for ( const DialogueNode& node : _graph._listNode )
+        {
+            graphKey.add( node._id ).add( node._type );
+        }
+        for ( const DialogueLink& link : _graph._listLink )
+        {
+            graphKey.add( link._fromPin ).add( link._toPin );
+        }
+        if ( graphKey.finish() == _unreachableGraphKey )
+            return;
+        _unreachableGraphKey = graphKey.finish();
         vector<uint32> listNode;
         vector<uint32> listStartNode;
         for ( const DialogueNode& node : _graph._listNode )

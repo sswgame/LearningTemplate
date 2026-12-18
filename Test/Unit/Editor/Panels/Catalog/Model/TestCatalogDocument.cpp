@@ -794,18 +794,35 @@ SW_TEST_CASE( CatalogFileListTest, SortsByKindThenIDAndFiltersIntoGroups )
     SW_EXPECT_TRUE( list.getRows()[0]._assetID == "game/a.items.xml" );
     SW_EXPECT_TRUE( list.getRows()[2]._kindLabel == "VFX" );
 
-    vector<CatalogFileGroup> listGroup;
-    SW_EXPECT_EQUAL( 3u, list.collectGroups( "", listGroup ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listGroup.size() );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listGroup[0]._listRow.size() );
+    const vector<CatalogFileGroup>& listAll = list.updateGroups( "" );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listAll.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listAll[0]._listRow.size() );
 
-    SW_EXPECT_EQUAL( 1u, list.collectGroups( "Z.ITEMS", listGroup ) ); // 거르면 머리의 수도 맞는 파일 수다
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listGroup.size() );
-    SW_EXPECT_EQUAL( 1u, listGroup[0]._listRow[0] );
+    const vector<CatalogFileGroup>& listItems = list.updateGroups( "Z.ITEMS" ); // 거르면 머리의 수도 맞는 파일 수다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listItems.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listItems[0]._listRow.size() );
+    SW_EXPECT_EQUAL( 1u, listItems[0]._listRow[0] );
 
-    SW_EXPECT_EQUAL( 1u, list.collectGroups( "vfx", listGroup ) ); // 종류 이름으로도 찾는다
-    SW_EXPECT_EQUAL( 0u, list.collectGroups( "nothing", listGroup ) );
-    SW_EXPECT_TRUE( listGroup.empty() ); // 빈 머리를 남기지 않는다
+    SW_EXPECT_EQUAL( size_t{ 1 }, list.updateGroups( "vfx" ).size() ); // 종류 이름으로도 찾는다
+    SW_EXPECT_TRUE( list.updateGroups( "nothing" ).empty() );          // 빈 머리를 남기지 않는다
+}
+
+// 창은 그릴 때마다 묶음을 묻는다. 거르개와 목록이 그대로면 다시 모으지 않고, 목록이 바뀌면 같은 거르개로도 다시 모은다.
+SW_TEST_CASE( CatalogFileListTest, GroupsAreRebuiltOnlyWhenTheFilterOrRowsChange )
+{
+    CatalogFileList list;
+    list.setRows( { CatalogFileRow{ "game/a.items.xml", "Items" } } );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, list.updateGroups( "items" ).size() );
+    const uint32 builtCount = list.getGroupRebuildCount();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, list.updateGroups( "items" ).size() );
+    SW_EXPECT_EQUAL( builtCount, list.getGroupRebuildCount() ); // 같은 프레임 꼴의 물음은 모으지 않는다
+
+    list.setRows( { CatalogFileRow{ "game/a.items.xml", "Items" }, CatalogFileRow{ "game/b.vfx.xml", "VFX" } } );
+    SW_EXPECT_EQUAL( size_t{ 2 }, list.updateGroups( "" ).size() );
+    SW_EXPECT_EQUAL( builtCount + 1, list.getGroupRebuildCount() );
+
+    list.setRows( { CatalogFileRow{ "game/b.vfx.xml", "VFX" } } );
+    SW_EXPECT_TRUE( list.updateGroups( "" ).front()._kindLabel == "VFX" ); // 거르개가 같아도 새 목록으로 모은다
 }
 
 // ---------------------------------------------------------------------- 열린 파일
