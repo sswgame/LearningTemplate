@@ -21,12 +21,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        /// @brief 미리보기 씬에 스폰하는 구 오브젝트 이름입니다.
-        constexpr const utf8* kPreviewSubjectName = "PreviewSubject";
-    } // namespace
-
     MaterialViewModel::MaterialViewModel()
         : _material{ Material::create() }
         , _name{}
@@ -147,9 +141,8 @@ namespace sw::editor
 
     void MaterialViewModel::populateScene( Scene& scene )
     {
-        GameObjectManager* pManager = scene.getObjectManager();
-        GameObject*        pSubject = pManager != nullptr ? pManager->createGameObject( hashed_string( kPreviewSubjectName ) ) : nullptr;
-        MeshComponent*     pMesh    = pSubject != nullptr ? pSubject->addComponent<MeshComponent>() : nullptr;
+        GameObject*    pSubject = editor::spawnPreviewSubject( scene );
+        MeshComponent* pMesh    = pSubject != nullptr ? pSubject->addComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr )
             pMesh->setMeshID( "Sphere" );
         _previewSubject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};

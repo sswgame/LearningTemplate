@@ -141,6 +141,8 @@ namespace sw::editor
     SW_EDITOR_API GameObject* findObjectInScene( const Scene* pScene, GameObjectHandle handle );
     /** @brief 지금 편집 중인 씬의 오브젝트 @p objectID 입니다(`findObjectInScene( getActiveScene(), … )`). */
     SW_EDITOR_API GameObject* findActiveObject( uint64 objectID );
+    /** @brief 미리보기 씬 @p scene 에 보일 대상 오브젝트(`PreviewSubject`)를 만듭니다. 컴포넌트는 부르는 쪽이 붙입니다. 오브젝트 관리자가 없으면 nullptr 입니다. */
+    SW_EDITOR_API GameObject* spawnPreviewSubject( Scene& scene );
     /** @brief @p manager 에서 id 목록의 오브젝트를 같은 차례로 모읍니다(@p outListObject 를 비우고 채운다). 0 · 없는 id 는 건너뜁니다. */
     SW_EDITOR_API void findObjectsByID( GameObjectManager& manager, span<const uint64> listObjectID, vector<GameObject*>& outListObject );
     /**

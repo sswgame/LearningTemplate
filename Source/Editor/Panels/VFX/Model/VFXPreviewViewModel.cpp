@@ -37,8 +37,6 @@ namespace sw::editor
     {
         struct VFXPreviewViewModelInternal
         {
-            /// @brief 미리보기 씬에 스폰하는 효과 오브젝트 이름입니다.
-            static constexpr const utf8* kPreviewSubjectName = "PreviewSubject";
             /// @brief 효과 문서의 방출기 목록 칸과 방출기의 열쇠 칸입니다(`VFXEffectDef::_listEmitter` · `VFXEmitterDef::_name`).
             static constexpr string_view kEmitterList = "_listEmitter";
             static constexpr string_view kEmitterKey  = "_name";
@@ -357,8 +355,7 @@ namespace sw::editor
 
     void VFXPreviewViewModel::populateScene( Scene& scene )
     {
-        GameObjectManager* pManager = scene.getObjectManager();
-        GameObject*        pSubject = pManager != nullptr ? pManager->createGameObject( hashed_string( VFXPreviewViewModelInternal::kPreviewSubjectName ) ) : nullptr;
+        GameObject* pSubject = editor::spawnPreviewSubject( scene );
         if ( pSubject != nullptr )
             (void)pSubject->addComponent<VFXComponent>(); // 효과 파일은 문서를 읽은 뒤 건다(syncEffect)
         _subject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};

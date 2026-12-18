@@ -6,6 +6,8 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+
 #include "Engine/Content/AssetID.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -64,9 +66,8 @@ namespace sw::editor
 
     void CameraPresetViewModel::populateScene( Scene& scene )
     {
-        GameObjectManager* pManager = scene.getObjectManager();
-        GameObject*        pSubject = pManager != nullptr ? pManager->createGameObject( hashed_string( "PreviewSubject" ) ) : nullptr;
-        MeshComponent*     pMesh    = pSubject != nullptr ? pSubject->addComponent<MeshComponent>() : nullptr;
+        GameObject*    pSubject = editor::spawnPreviewSubject( scene );
+        MeshComponent* pMesh    = pSubject != nullptr ? pSubject->addComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr )
         {
             pMesh->setMeshID( "Capsule" );

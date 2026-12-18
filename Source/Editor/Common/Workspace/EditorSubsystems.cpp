@@ -7,6 +7,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/EditorSubsystem.h"
@@ -298,6 +299,12 @@ namespace sw::editor
     GameObject* findActiveObject( uint64 objectID )
     {
         return findObjectInScene( getActiveScene(), objectID );
+    }
+
+    GameObject* spawnPreviewSubject( Scene& scene )
+    {
+        GameObjectManager* pManager = scene.getObjectManager();
+        return pManager != nullptr ? pManager->createGameObject( hashed_string( "PreviewSubject" ) ) : nullptr;
     }
 
     void findObjectsByID( GameObjectManager& manager, span<const uint64> listObjectID, vector<GameObject*>& outListObject )
