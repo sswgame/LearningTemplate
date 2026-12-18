@@ -9,11 +9,9 @@
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavClusterGraph.h"
+#include "Engine/Navigation/Scene/NavAgentCrowdSync.h"
 #include "Engine/Navigation/Scene/NavMeshState.h"
-#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Physics/Component/CharacterControllerComponent.h"
 
 namespace sw
 {
@@ -342,29 +340,10 @@ namespace sw
             clearAgentRoute( agent );
             agent._moveStatus = NavMoveStatus::Arrived;
         }
-        GameObject*                   pOwner      = agent.getOwner();
-        SceneComponent*               pScene      = pOwner->getPrimarySceneComponent();
-        CharacterControllerComponent* pController = agent.getDriveMode() == NavAgentDriveMode::CharacterController ? pOwner->getComponent<CharacterControllerComponent>() : nullptr;
-        if ( pController != nullptr )
-        {
-            pController->setMoveVelocity( float3{} );
-            pController->setWorldPosition( position );
-            return;
-        }
-        if ( agent.getDriveMode() != NavAgentDriveMode::Transform || pScene == nullptr )
-            return;
-        agent._writtenPosition = position;
-        agent._bHasWritten     = SW_TRUE;
-        if ( pScene->getParent() != nullptr )
-        {
-            pScene->setWorldPosition( position );
-            return;
-        }
         SceneTransformWrite write{};
-        write._handle        = pScene->getHandle();
-        write._localPosition = position;
-        write._bSetPosition  = SW_TRUE;
-        inoutListWrite.push_back( write );
+        NavAgentCrowdSync::writeAgentPosition( agent, position, write );
+        if ( write._bSetPosition == SW_TRUE )
+            inoutListWrite.push_back( write );
     }
 } // namespace sw
 

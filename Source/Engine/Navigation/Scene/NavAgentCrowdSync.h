@@ -62,6 +62,11 @@ namespace sw
          * @return 결과를 썼으면 true 입니다(군중에 에이전트 상태가 없으면 false — 그때는 쓴 번호도 적지 않는다).
          */
         [[nodiscard]] static bool writeAgentResult( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite );
+        /**
+         * @brief 에이전트 오브젝트를 @p position(로컬)으로 옮깁니다. 컨트롤러 방식은 속도를 0 으로 두고 순간이동하고, `Transform` 방식은 자리를 쓴다.
+         * @details 부모 없는 트랜스폼은 @p inoutWrite 에 자리를 싣고(부른 쪽이 목록에 붙인다), 부모가 있으면 세터로 바로 쓴다. 군중 결과(링크 위)와 가상 이동이 같은 규칙을 쓴다.
+         */
+        static void writeAgentPosition( NavMeshAgentComponent& agent, const float3& position, SceneTransformWrite& inoutWrite );
         /** @brief 쓰기를 적용 · 펼친 뒤 자기 쓰기 뒤의 월드 변경 번호를 적습니다(`Transform` 방식만 — 다음 갱신의 순간이동 판정이 본다). */
         static void recordWrittenTransform( NavMeshAgentComponent& agent );
 

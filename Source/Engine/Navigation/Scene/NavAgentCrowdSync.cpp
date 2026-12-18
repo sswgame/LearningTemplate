@@ -238,36 +238,16 @@ namespace sw
             }
         }
 
-        GameObject*                   pOwner      = agent.getOwner();
         CharacterControllerComponent* pController = Internal::findDrivenController( agent );
-        SceneComponent*               pScene      = pOwner->getPrimarySceneComponent();
+        SceneComponent*               pScene      = agent.getOwner()->getPrimarySceneComponent();
         // 부모 없는 트랜스폼은 월드가 곧 로컬이다 — 자리 · 회전을 한 건으로 모아 부른 쪽이 한 번에 적용한다(에이전트마다 세터 · 월드 합성을 부르지 않는다).
         const bool          bBatched = pScene != nullptr && pScene->getParent() == nullptr;
         SceneTransformWrite write{};
-        if ( pController != nullptr && state._bOnOffMeshLink )
-        {
-            // 링크(사다리 · 틈)는 물리로 걸을 수 없다 — 건너는 동안은 군중이 정한 위치로 컨트롤러를 옮긴다.
-            pController->setMoveVelocity( float3{} );
-            pController->setWorldPosition( state._position );
-        }
-        else if ( pController != nullptr )
-        {
+        // 링크(사다리 · 틈)는 물리로 걸을 수 없다 — 건너는 동안은 군중이 정한 위치로 컨트롤러를 옮긴다.
+        if ( pController != nullptr && state._bOnOffMeshLink == false )
             pController->setMoveVelocity( float3{ state._velocity._x, 0.0f, state._velocity._z } );
-        }
-        else if ( agent._driveMode == NavAgentDriveMode::Transform && pScene != nullptr )
-        {
-            if ( bBatched )
-            {
-                write._localPosition = state._position;
-                write._bSetPosition  = SW_TRUE;
-            }
-            else
-            {
-                pScene->setWorldPosition( state._position );
-            }
-            agent._writtenPosition = state._position;
-            agent._bHasWritten     = SW_TRUE;
-        }
+        else
+            writeAgentPosition( agent, state._position, write );
         const float32 speed           = MathUtil::sqrt( state._velocity._x * state._velocity._x + state._velocity._z * state._velocity._z );
         const bool    bTurnToVelocity = agent._bUpdateRotation && pScene != nullptr && speed > Internal::kTurnSpeed;
         if ( bTurnToVelocity )
@@ -293,6 +273,30 @@ namespace sw
             inoutListWrite.push_back( write );
         }
         return true;
+    }
+
+    void NavAgentCrowdSync::writeAgentPosition( NavMeshAgentComponent& agent, const float3& position, SceneTransformWrite& inoutWrite )
+    {
+        CharacterControllerComponent* pController = NavAgentCrowdSyncInternal::findDrivenController( agent );
+        if ( pController != nullptr )
+        {
+            pController->setMoveVelocity( float3{} );
+            pController->setWorldPosition( position );
+            return;
+        }
+        SceneComponent* pScene = agent.getOwner()->getPrimarySceneComponent();
+        if ( agent._driveMode != NavAgentDriveMode::Transform || pScene == nullptr )
+            return;
+        agent._writtenPosition = position;
+        agent._bHasWritten     = SW_TRUE;
+        if ( pScene->getParent() != nullptr )
+        {
+            pScene->setWorldPosition( position );
+            return;
+        }
+        inoutWrite._handle        = pScene->getHandle();
+        inoutWrite._localPosition = position;
+        inoutWrite._bSetPosition  = SW_TRUE;
     }
 
     void NavAgentSimulationState::serializeState( StateIO& io )
