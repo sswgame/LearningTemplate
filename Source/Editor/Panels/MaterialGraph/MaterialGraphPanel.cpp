@@ -474,6 +474,6 @@ namespace sw::editor
         _model.publishEdit(); // 이번 그리기의 편집을 모델이 정한 이름으로 알린다
     }
 
-    SW_EDITOR_PANEL( MaterialGraphPanel, MaterialGraphPanel::kPanelID, EditorPanelCategory::Tool, 1301 );
+    SW_EDITOR_PANEL( MaterialGraphPanel, MaterialGraphPanel::kPanelID, EditorPanelCategory::Tool, MaterialGraph );
     SW_EDITOR_PANEL_OPEN_COMMAND( MaterialGraphOpen, "window.materialGraph", MaterialGraphPanel );
 } // namespace sw::editor

@@ -129,7 +129,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( TileMapPanel, TileMapPanel::kPanelID, EditorPanelCategory::Tool, 1500 );
+    SW_EDITOR_PANEL( TileMapPanel, TileMapPanel::kPanelID, EditorPanelCategory::Tool, TileMap );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapFlagCells, "Editor.TileMapFlagCells", "Cells set in the Tile Map Tool's selected flag layer (0 on other layers)",
                                    TileMapPanel, &TileMapPanel::countSelectedFlagCells, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapDataLayers, "Editor.TileMapDataLayers", "Data layers of the Tile Map Tool's map", TileMapPanel, &TileMapPanel::getDataLayerCount, Simulation );

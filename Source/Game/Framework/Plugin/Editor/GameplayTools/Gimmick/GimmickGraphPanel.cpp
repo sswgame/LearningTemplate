@@ -741,5 +741,5 @@ namespace sw::editor
         commitEdit( "Invert Gimmick Wire" );
     }
 
-    SW_EDITOR_PANEL( GimmickGraphPanel, GimmickGraphPanel::kPanelID, EditorPanelCategory::Custom, 9300 );
+    SW_EDITOR_PANEL( GimmickGraphPanel, GimmickGraphPanel::kPanelID, EditorPanelCategory::Custom, Extension );
 } // namespace sw::editor

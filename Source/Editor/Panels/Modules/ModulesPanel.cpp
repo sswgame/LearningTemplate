@@ -275,5 +275,5 @@ namespace sw::editor
         return static_cast<uint32>( pPanel->_model.getNewlyInactive().size() );
     }
 
-    SW_EDITOR_PANEL( ModulesPanel, ModulesPanel::kPanelID, EditorPanelCategory::Tool, 2020 );
+    SW_EDITOR_PANEL( ModulesPanel, ModulesPanel::kPanelID, EditorPanelCategory::Tool, Modules );
 } // namespace sw::editor

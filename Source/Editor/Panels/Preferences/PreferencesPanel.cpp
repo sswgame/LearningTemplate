@@ -113,6 +113,6 @@ namespace sw::editor
         _model.recordEdited( label.view() );
     }
 
-    SW_EDITOR_PANEL( PreferencesPanel, PreferencesPanel::kPanelID, EditorPanelCategory::Tool, 2000 );
+    SW_EDITOR_PANEL( PreferencesPanel, PreferencesPanel::kPanelID, EditorPanelCategory::Tool, Preferences );
     SW_EDITOR_PANEL_OPEN_COMMAND( EditorPreferences, "editor.preferences", PreferencesPanel );
 } // namespace sw::editor

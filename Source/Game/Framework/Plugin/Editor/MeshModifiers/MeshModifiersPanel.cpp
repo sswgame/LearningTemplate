@@ -1168,5 +1168,5 @@ namespace sw::editor
         }
     }
 
-    SW_EDITOR_PANEL( MeshModifiersPanel, MeshModifiersPanel::kPanelID, EditorPanelCategory::Custom, 9010 );
+    SW_EDITOR_PANEL( MeshModifiersPanel, MeshModifiersPanel::kPanelID, EditorPanelCategory::Custom, Extension );
 } // namespace sw::editor

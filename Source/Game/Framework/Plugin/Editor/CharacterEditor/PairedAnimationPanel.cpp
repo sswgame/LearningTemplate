@@ -54,7 +54,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( PairedAnimationPanel, PairedAnimationPanel::kPanelID, EditorPanelCategory::Custom, 9030 );
+    SW_EDITOR_PANEL( PairedAnimationPanel, PairedAnimationPanel::kPanelID, EditorPanelCategory::Custom, Extension );
     SW_AUTOMATION_WATCH( editorPairedAnimationRoleCount, "Editor.PairedAnimationRoleCount", "Roles in the paired animation file the Paired Animation panel has open (fails while the panel is closed or has no file)",
                          &PairedAnimationPanelInternal::readRoleCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorPairedAnimationSceneFrames, "Editor.PairedAnimationSceneFrames", "Frames the Paired Animation panel asked the renderer to draw its preview scene",

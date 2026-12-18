@@ -135,7 +135,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PANEL( RecoveredScenePanel, RecoveredScenePanel::kPanelID, EditorPanelCategory::Tool, 2046 );
+    SW_EDITOR_PANEL( RecoveredScenePanel, RecoveredScenePanel::kPanelID, EditorPanelCategory::Tool, RecoveredScene );
 
     RecoveredScenePanel::RecoveredScenePanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 후보가 있을 때 자동 저장이 연다

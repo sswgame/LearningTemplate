@@ -29,7 +29,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( SequencerPanel, SequencerPanel::kPanelID, EditorPanelCategory::Tool, 1000 );
+    SW_EDITOR_PANEL( SequencerPanel, SequencerPanel::kPanelID, EditorPanelCategory::Tool, Sequencer );
 
     namespace
     {

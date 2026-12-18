@@ -25,7 +25,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( RenderDebuggerPanel, RenderDebuggerPanel::kPanelID, EditorPanelCategory::Tool, RenderDebuggerPanel::kMenuOrder );
+    SW_EDITOR_PANEL( RenderDebuggerPanel, RenderDebuggerPanel::kPanelID, EditorPanelCategory::Tool, RenderDebugger );
 
     namespace ed = ax::NodeEditor;
 

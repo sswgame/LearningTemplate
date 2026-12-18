@@ -149,7 +149,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PANEL( AbilityCatalogPanel, AbilityCatalogPanel::kPanelID, EditorPanelCategory::Custom, 9305 );
+    SW_EDITOR_PANEL( AbilityCatalogPanel, AbilityCatalogPanel::kPanelID, EditorPanelCategory::Custom, Extension );
     SW_AUTOMATION_WATCH( editorAbilityCatalogEntryCount, "Editor.AbilityCatalogEntryCount", "Entries (effects, abilities, sets, presentations) of the file open in the Ability Catalog window",
                          &AbilityCatalogPanelInternal::readEntryCount, Simulation );
     SW_AUTOMATION_WATCH( editorAbilityCatalogIssueCount, "Editor.AbilityCatalogIssueCount", "Unresolved references and repeated ids the Ability Catalog window shows",

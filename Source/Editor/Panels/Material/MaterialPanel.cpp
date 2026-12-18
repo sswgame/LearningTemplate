@@ -242,7 +242,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( MaterialPanel, MaterialPanel::kPanelID, EditorPanelCategory::Tool, 1300 );
+    SW_EDITOR_PANEL( MaterialPanel, MaterialPanel::kPanelID, EditorPanelCategory::Tool, Material );
     SW_AUTOMATION_PANEL_WATCH( editorMaterialPreviewRedMinusBlue, "Editor.MaterialPreviewRedMinusBlue",
                                "Mean (R - B) of the Material panel's sphere preview in the last frame (0..255; red materials are high)",
                                MaterialPanel, &MaterialPanel::findPreviewRedMinusBlue, Render );

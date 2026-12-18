@@ -251,7 +251,7 @@ namespace sw::editor
         _model.setTextShown( bExplanationShown, bRawTimelineShown );
     }
 
-    SW_EDITOR_PANEL( ScheduleDebugPanel, ScheduleDebugPanel::kPanelID, EditorPanelCategory::Custom, 9310 );
+    SW_EDITOR_PANEL( ScheduleDebugPanel, ScheduleDebugPanel::kPanelID, EditorPanelCategory::Custom, Extension );
 
     SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorNPCScheduleCount, "Editor.NPCScheduleCount", "NPCs of the schedule system the NPC Schedule window shows",
                                          ScheduleDebugPanel, &ScheduleDebugPanel::getPublished, &ScheduleDebugPublished::_npcCount, Simulation );

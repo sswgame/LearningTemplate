@@ -107,7 +107,7 @@ namespace sw::editor
         uint8                     _bEdgeMoved  : 1; ///< 이번 끌기에서 가장자리가 옮겨졌다(뗄 때 되돌리기 하나)
     };
 
-    SW_EDITOR_PANEL( SpriteClipPanel, SpriteClipPanel::kPanelID, EditorPanelCategory::Tool, 1600 );
+    SW_EDITOR_PANEL( SpriteClipPanel, SpriteClipPanel::kPanelID, EditorPanelCategory::Tool, SpriteClip );
     SW_AUTOMATION_PANEL_WATCH( editorSpriteClipFrameCount, "Editor.SpriteClipFrameCount", "Frames of the document the Sprite Clip window holds (fails while it is closed or has no document)",
                                SpriteClipPanel, &SpriteClipPanel::tryGetFrameCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorSpriteClipSelectedFrameWidth, "Editor.SpriteClipSelectedFrameWidthPx", "Width in atlas pixels of the frame selected in the Sprite Clip window",

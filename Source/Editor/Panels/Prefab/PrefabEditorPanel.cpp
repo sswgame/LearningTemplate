@@ -33,7 +33,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( PrefabEditorPanel, PrefabEditorPanel::kPanelID, EditorPanelCategory::Tool, 1410 );
+    SW_EDITOR_PANEL( PrefabEditorPanel, PrefabEditorPanel::kPanelID, EditorPanelCategory::Tool, PrefabEditor );
 
     PrefabEditorPanel::PrefabEditorPanel()
         : EditorPreviewPanel{ PrefabEditorViewModel::getDocumentType(), EditorDocumentLoadPolicy::OnFocus, PrefabEditorPanelInternal::kInitialSize }

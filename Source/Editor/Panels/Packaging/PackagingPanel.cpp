@@ -91,7 +91,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( PackagingPanel, PackagingPanel::kPanelID, EditorPanelCategory::Tool, 2050 );
+    SW_EDITOR_PANEL( PackagingPanel, PackagingPanel::kPanelID, EditorPanelCategory::Tool, Packaging );
     // 패키징은 창을 닫아도 자식 프로세스가 돈다 — 닫힌 창도 읽는다(`readGetter` 의 bOpenOnly = false).
     SW_AUTOMATION_WALL_WATCH( editorPackagingState, "Editor.PackagingState", "PackagingState name of the Packaging window",
                               (&EditorPanelWatch::readGetter<PackagingPanel, &PackagingPanel::getState, false>), &PackagingPanelInternal::readPackagingActivity, Simulation );

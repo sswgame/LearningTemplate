@@ -97,7 +97,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PANEL( TileSetPanel, TileSetPanel::kPanelID, EditorPanelCategory::Tool, 1510 );
+    SW_EDITOR_PANEL( TileSetPanel, TileSetPanel::kPanelID, EditorPanelCategory::Tool, TileSet );
     SW_AUTOMATION_PANEL_WATCH( editorTileSetBrushCount, "Editor.TileSetBrushCount", "Brushes of the tile set the Tile Set Editor holds", TileSetPanel, &TileSetPanel::tryGetBrushCount,
                                Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorTileSetRuleCount, "Editor.TileSetRuleCount", "Rules of the brush selected in the Tile Set Editor", TileSetPanel, &TileSetPanel::tryGetRuleCount, Simulation );

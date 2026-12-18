@@ -52,7 +52,7 @@ namespace sw::editor
         StreamingCellsViewState _viewState; ///< 프레임마다 `gather` 가 채운다
     };
 
-    SW_EDITOR_PANEL( StreamingCellsPanel, StreamingCellsPanel::kPanelID, EditorPanelCategory::Tool, 2042 );
+    SW_EDITOR_PANEL( StreamingCellsPanel, StreamingCellsPanel::kPanelID, EditorPanelCategory::Tool, StreamingCells );
 
     StreamingCellsPanel::StreamingCellsPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다

@@ -151,5 +151,5 @@ namespace sw::editor
         _capture.cancel( _viewModel );
     }
 
-    SW_EDITOR_PANEL( ShortcutsPanel, ShortcutsPanel::kPanelID, EditorPanelCategory::Tool, 2010 );
+    SW_EDITOR_PANEL( ShortcutsPanel, ShortcutsPanel::kPanelID, EditorPanelCategory::Tool, Shortcuts );
 } // namespace sw::editor

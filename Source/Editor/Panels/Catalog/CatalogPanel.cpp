@@ -271,7 +271,7 @@ namespace sw::editor
         SW_LOG_INFO_ID( "CatalogPanel.CatalogRestored", "Catalog restored %#", getLoadedAssetPath().c_str() );
     }
 
-    SW_EDITOR_PANEL( CatalogPanel, CatalogPanel::kPanelID, EditorPanelCategory::Tool, 1710 );
+    SW_EDITOR_PANEL( CatalogPanel, CatalogPanel::kPanelID, EditorPanelCategory::Tool, Catalog );
 } // namespace sw::editor
 
 namespace sw

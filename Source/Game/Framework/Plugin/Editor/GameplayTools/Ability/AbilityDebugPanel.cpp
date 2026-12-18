@@ -240,7 +240,7 @@ namespace sw::editor
             ImGui::TextUnformatted( source.c_str() );
     }
 
-    SW_EDITOR_PANEL( AbilityDebugPanel, AbilityDebugPanel::kPanelID, EditorPanelCategory::Custom, 9310 );
+    SW_EDITOR_PANEL( AbilityDebugPanel, AbilityDebugPanel::kPanelID, EditorPanelCategory::Custom, Extension );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorAbilityDebugAttributeCount, "Editor.AbilityDebugAttributeCount",
                                      "Attributes of the Ability Debugger's target as it last drew (fails while closed, stopped or without a target)",
                                      AbilityDebugPanel, &AbilityDebugPanel::findSnapshot, &AbilityDebugSnapshot::_listAttribute, Simulation );

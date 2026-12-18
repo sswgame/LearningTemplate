@@ -24,7 +24,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( SceneViewPanel, SceneViewPanel::kPanelID, EditorPanelCategory::Core, 300 );
+    SW_EDITOR_PANEL( SceneViewPanel, SceneViewPanel::kPanelID, EditorPanelCategory::Core, SceneView );
 
     SceneViewPanel::SceneViewPanel()
         : _viewportClient{}

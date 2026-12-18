@@ -83,7 +83,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( BehaviorTreePanel, BehaviorTreePanel::kPanelID, EditorPanelCategory::Custom, 9320 );
+    SW_EDITOR_PANEL( BehaviorTreePanel, BehaviorTreePanel::kPanelID, EditorPanelCategory::Custom, Extension );
 
     BehaviorTreePanel::BehaviorTreePanel()
         : EditorGraphDocumentPanelBase{ EditorAssetType{ EditorAssetTypeIDs::kData }, "Move Behavior Tree Nodes", &ed::SetCurrentEditor, EditorDocumentLoadPolicy::OnFocus,

@@ -212,6 +212,6 @@ namespace sw::editor
     }
 
     // [doc:panel-register]
-    SW_EDITOR_PANEL( ParkLayoutPanel, ParkLayoutPanel::kPanelID, EditorPanelCategory::Custom, 9000 );
+    SW_EDITOR_PANEL( ParkLayoutPanel, ParkLayoutPanel::kPanelID, EditorPanelCategory::Custom, Extension );
     // [/doc:panel-register]
 } // namespace sw::editor

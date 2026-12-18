@@ -73,7 +73,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PANEL( MemoryPanel, MemoryPanel::kPanelID, EditorPanelCategory::Tool, MemoryPanel::kMenuOrder );
+    SW_EDITOR_PANEL( MemoryPanel, MemoryPanel::kPanelID, EditorPanelCategory::Tool, Memory );
 
     MemoryPanel::MemoryPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다

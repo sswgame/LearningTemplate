@@ -439,7 +439,7 @@ namespace sw::editor
         }
     }
 
-    SW_EDITOR_PANEL( ProjectSettingsPanel, ProjectSettingsPanel::kPanelID, EditorPanelCategory::Tool, 2010 );
+    SW_EDITOR_PANEL( ProjectSettingsPanel, ProjectSettingsPanel::kPanelID, EditorPanelCategory::Tool, ProjectSettings );
     SW_EDITOR_PANEL_OPEN_COMMAND( ProjectSettingsOpen, "editor.projectSettings", ProjectSettingsPanel );
 
     // 닫힌 창도 읽는다: 목록 · 고른 페이지 · 편집은 창을 닫아도 남는다.

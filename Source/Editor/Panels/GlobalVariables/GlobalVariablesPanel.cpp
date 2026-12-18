@@ -170,7 +170,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( GlobalVariablesPanel, GlobalVariablesPanel::kPanelID, EditorPanelCategory::Tool, 800 );
+    SW_EDITOR_PANEL( GlobalVariablesPanel, GlobalVariablesPanel::kPanelID, EditorPanelCategory::Tool, GlobalVariables );
 
     GlobalVariablesPanel::GlobalVariablesPanel()
         : EditorStateDocumentPanel( GlobalVariablesPanelInternal::kInitialSize )

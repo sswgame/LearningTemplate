@@ -440,5 +440,5 @@ namespace sw::editor
         }
     }
 
-    SW_EDITOR_PANEL( AdminToolPanel, AdminToolPanel::kPanelID, EditorPanelCategory::Custom, 9200 );
+    SW_EDITOR_PANEL( AdminToolPanel, AdminToolPanel::kPanelID, EditorPanelCategory::Custom, Extension );
 } // namespace sw::editor

@@ -66,12 +66,11 @@ namespace sw::editor
         struct CollisionResponsePanelInternal
         {
             static constexpr int32 kMaxTableColumn  = 64; ///< ImGui 표 열의 상한 — 채널 · 프로필은 32 이하라 넘지 않는다
-            static constexpr int32 kNameColumnCount = 1;
-            static constexpr int32 kPanelOrder      = 1345; ///< Tool 메뉴 차례 — Ragdoll Preview(1340) 다음  ///< 표 맨 앞의 프로필 이름 열
+            static constexpr int32 kNameColumnCount = 1;  ///< 표 맨 앞의 프로필 이름 열
         };
     } // namespace
 
-    SW_EDITOR_PANEL( CollisionResponsePanel, CollisionResponsePanel::kPanelID, EditorPanelCategory::Tool, CollisionResponsePanelInternal::kPanelOrder );
+    SW_EDITOR_PANEL( CollisionResponsePanel, CollisionResponsePanel::kPanelID, EditorPanelCategory::Tool, CollisionResponse );
 
     CollisionResponsePanel::CollisionResponsePanel()
         : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus )

@@ -23,7 +23,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( RenderTargetPanel, RenderTargetPanel::kPanelID, EditorPanelCategory::Tool, 900 );
+    SW_EDITOR_PANEL( RenderTargetPanel, RenderTargetPanel::kPanelID, EditorPanelCategory::Tool, RenderTarget );
 
     namespace
     {

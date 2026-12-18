@@ -48,7 +48,7 @@ namespace sw::editor
         string             _note;      ///< 메모 칸의 편집 버퍼(모으면 비운다)
     };
 
-    SW_EDITOR_PANEL( BugReportPanel, BugReportPanel::kPanelID, EditorPanelCategory::Tool, 2045 );
+    SW_EDITOR_PANEL( BugReportPanel, BugReportPanel::kPanelID, EditorPanelCategory::Tool, BugReport );
 
     BugReportPanel::BugReportPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다

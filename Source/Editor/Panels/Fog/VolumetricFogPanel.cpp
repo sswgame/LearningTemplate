@@ -53,7 +53,7 @@ namespace sw::editor
         VolumetricFogViewState _viewState; ///< 프레임마다 `gather` 가 채운다
     };
 
-    SW_EDITOR_PANEL( VolumetricFogPanel, VolumetricFogPanel::kPanelID, EditorPanelCategory::Tool, 910 );
+    SW_EDITOR_PANEL( VolumetricFogPanel, VolumetricFogPanel::kPanelID, EditorPanelCategory::Tool, VolumetricFog );
 
     namespace
     {

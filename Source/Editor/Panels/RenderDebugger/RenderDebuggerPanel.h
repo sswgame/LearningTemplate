@@ -23,8 +23,7 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다(등록 · 조회 · `panel.focus`). */
         static constexpr const utf8* kPanelID     = "render_debugger";
-        static constexpr int32       kMenuOrder   = 910; ///< 도구 메뉴 차례 — 렌더 타깃 창(900) 바로 뒤
-        static constexpr int32       kNoStopEvent = -1;  ///< `getStopEventIndex` 의 "멈춤 없음"
+        static constexpr int32       kNoStopEvent = -1; ///< `getStopEventIndex` 의 "멈춤 없음"
 
         /** @brief 도구 창이라 닫힌 채로 시작합니다. */
         RenderDebuggerPanel();

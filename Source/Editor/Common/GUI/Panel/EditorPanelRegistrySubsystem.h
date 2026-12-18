@@ -26,6 +26,68 @@ namespace sw::editor
         Custom    // 게임/플러그인 커스텀 패널
     };
 
+    /**
+     * @brief Panel 메뉴와 그리기 차례입니다. 에디터 패널마다 열거자 하나이고, 위에서부터 앞이다. 값을 적지 않아 두 패널이 한 자리를 손 번호로 겹칠 수 없다.
+     * @details 확장 모듈의 패널은 `Extension`(맨 뒤)이나 이웃 에디터 패널의 열거자를 쓴다. 값이 같은 패널끼리는 id 사전순이다(`EditorExtensionRegistration::_order`).
+     *          언리얼 탭 스포너는 메뉴 그룹 안 등록 차례, 유니티 `MenuItem` 은 손 번호(priority)다. 여기는 에디터 패널 차례를 한 표로 둔다.
+     */
+    enum class EditorPanelOrder : int32
+    {
+        Hierarchy,
+        Inspector,
+        SceneView,
+        GameView,
+        OutputLog,
+        Profiler,
+        ContentBrowser,
+        History,
+        GlobalVariables,
+        RenderTarget,
+        RenderDebugger,
+        VolumetricFog,
+        UIPreview,
+        Sequencer,
+        SequenceDebugger,
+        AnimationGraph,
+        DialogueGraph,
+        Material,
+        MaterialGraph,
+        VFXPreview,
+        MeshPreview,
+        AnimationClipPreview,
+        RagdollPreview,
+        CollisionResponse,
+        PrefabOverrides,
+        PrefabEditor,
+        TileMap,
+        TileSet,
+        SpriteClip,
+        AnimationRewind,
+        RigDebug,
+        DataTable,
+        Catalog,
+        InputMap,
+        UserSettings,
+        Preferences,
+        ProjectSettings,
+        Shortcuts,
+        Modules,
+        TestRunner,
+        Multiplayer,
+        MapCheck,
+        StreamingCells,
+        DataLayers,
+        BugReport,
+        RecoveredScene,
+        Memory,
+        SourceControlChanges,
+        Packaging,
+        AudioMixer,
+        AudioEventBrowser,
+        AudioGraph,
+        Extension, ///< 확장 모듈 패널(같은 값끼리 id 사전순)
+    };
+
     struct EditorPanelRegistration;
 
     /** @brief 등록된 에디터 패널 항목의 메타데이터입니다. */
@@ -206,14 +268,15 @@ namespace sw::editor
 } // namespace sw::editor
 
 /**
- * @brief 패널 종류를 그 패널의 .cpp 에서 등록합니다. 예: `SW_EDITOR_PANEL( HierarchyPanel, HierarchyPanel::kPanelID, EditorPanelCategory::Core, 100 );`
+ * @brief 패널 종류를 그 패널의 .cpp 에서 등록합니다. 예: `SW_EDITOR_PANEL( HierarchyPanel, HierarchyPanel::kPanelID, EditorPanelCategory::Core, Hierarchy );`
  * @param TPanel   기본 생성자가 있는 `EditorPanel` 구현입니다.
  * @param pID      가시성을 저장하는 키입니다. 패널 클래스의 `kPanelID` 를 넘긴다 — 조회(`findPanel<T>()`)가 같은 상수를 쓴다. 종류 안에서 유일해야 합니다.
  * @param category Panel 메뉴의 그룹입니다.
- * @param order    Panel 메뉴와 그리기 순서입니다. 작을수록 앞입니다.
+ * @param order    Panel 메뉴와 그리기 순서 `EditorPanelOrder` 의 열거자 이름입니다(앞 이름공간 없이). 수는 받지 않는다.
  */
-#define SW_EDITOR_PANEL( TPanel, pID, category, order ) \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorPanelRegistration, Panel_##TPanel, { pID, order }, category, &::sw::editor::createEditorPanel<TPanel> )
+#define SW_EDITOR_PANEL( TPanel, pID, category, order )                                                                                                              \
+    SW_EDITOR_REGISTER( ::sw::editor::EditorPanelRegistration, Panel_##TPanel, { pID, static_cast<::sw::int32>( ::sw::editor::EditorPanelOrder::order ) }, category, \
+                        &::sw::editor::createEditorPanel<TPanel> )
 
 namespace sw::editor
 {

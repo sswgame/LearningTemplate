@@ -57,7 +57,7 @@ namespace sw::editor
         [[maybe_unused]] uint8 _reserved     : 7;
     };
 
-    SW_EDITOR_PANEL( RigDebugPanel, RigDebugPanel::kPanelID, EditorPanelCategory::Tool, 1660 );
+    SW_EDITOR_PANEL( RigDebugPanel, RigDebugPanel::kPanelID, EditorPanelCategory::Tool, RigDebug );
 
     namespace
     {

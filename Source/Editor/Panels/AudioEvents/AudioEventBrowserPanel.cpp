@@ -550,7 +550,7 @@ namespace sw::editor
         }
     }
 
-    SW_EDITOR_PANEL( AudioEventBrowserPanel, AudioEventBrowserPanel::kPanelID, EditorPanelCategory::Tool, 2101 );
+    SW_EDITOR_PANEL( AudioEventBrowserPanel, AudioEventBrowserPanel::kPanelID, EditorPanelCategory::Tool, AudioEventBrowser );
     SW_AUTOMATION_PANEL_WATCH( editorAudioEventCount, "Editor.AudioEventCount", "Audio events the Audio Events window lists (fails while it is closed)",
                                AudioEventBrowserPanel, &AudioEventBrowserPanel::getEventCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorAudioEventSelected, "Editor.AudioEventSelected", "1 while the Audio Events window has an event picked",
