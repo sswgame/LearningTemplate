@@ -28,7 +28,7 @@ from .shared_file_update import try_lock_file, unlock_file
 VERIFY_CONFIG_PATH = Path("Config") / "Dev" / "Verify.json"
 MEGABYTE = 1 << 20
 RECHECK_SECONDS = 5.0   # 자리를 기다리는 일이 남은 메모리를 다시 재는 간격(도는 일이 끝나면 곧바로 깬다)
-#: 기계 전체 CPU 토큰 폴더(잠금 파일 하나가 토큰 하나). 작업자 다섯이 저마다 cpp-syntax-check 를 동시 8 로 돌리자 컴파일러 40 개가 코어 16 개를 나눠
+#: 기계 전체 CPU 토큰 폴더(잠금 파일 하나가 토큰 하나). 작업자 다섯이 저마다 C++ 구문 검사를 동시 8 로 돌리자 컴파일러 40 개가 코어 16 개를 나눠
 #: 한 번에 26~51 분이 걸렸다(2026-12-13). GNU make jobserver 와 같은 자리이고, 프로세스가 죽으면 OS 가 잠금을 풀어 토큰이 새지 않는다.
 CPU_SLOT_FOLDER = Path(tempfile.gettempdir()) / "sw-cpu-slots"
 SLOT_RECHECK_SECONDS = 0.2
@@ -79,7 +79,7 @@ class CpuSlots:
 
     @contextlib.contextmanager
     def hold_all(self) -> Iterator[None]:
-        """토큰을 모두 쥔다. 도는 컴파일러가 끝나기를 기다렸다가, 쥐는 동안에는 토큰을 쓰는 도구(syntax · tidy · 셰이더 검사)가 새로 띄우지 못한다.
+        """토큰을 모두 쥔다. 도는 컴파일러가 끝나기를 기다렸다가, 쥐는 동안에는 토큰을 쓰는 도구(tidy · 셰이더 검사)가 새로 띄우지 못한다.
         부하 측정처럼 기계가 조용해야 하는 일이 쓴다(언리얼 Gauntlet 성능 실행이 전용 기계에서 도는 자리)."""
         with contextlib.ExitStack() as stack:
             for _ in range(self.count):
@@ -106,8 +106,8 @@ OUT_OF_MEMORY_PATTERN = re.compile(r"AddressSanitizer: out of memory|LLVM ERROR:
 def count_memory_jobs(kind: str, cpu_limit: int, project_root: Path | None = None) -> int:
     """
     동시 수: @p cpu_limit 를 넘지 않고, 남은 커밋 메모리에서 `_memoryReserveMegabytes` 를 뺀 몫에 @p kind 작업 하나의 추정치(`_jobMegabytes`)가 들어가는 만큼(적어도 1).
-    코어 수만 보면 tidy · ASan ctest · 다른 작업자의 syntax 가 겹칠 때 커밋 한도가 바닥난다(2026-11-29). 언리얼 UBT 도 코어 수와 메모리(MemoryPerActionBytes) 가운데 작은 쪽으로 동시 수를 정한다.
-    시작 때 한 번 잰다. 자식을 스스로 띄우는 도구(ctest -j)에 넘길 값이라서다. 일을 직접 띄우는 쪽(tidy · syntax)은 `MemoryAdmission` 으로 일마다 다시 잰다.
+    코어 수만 보면 tidy · ASan ctest · 다른 작업자의 C++ 구문 검사가 겹칠 때 커밋 한도가 바닥난다(2026-11-29). 언리얼 UBT 도 코어 수와 메모리(MemoryPerActionBytes) 가운데 작은 쪽으로 동시 수를 정한다.
+    시작 때 한 번 잰다. 자식을 스스로 띄우는 도구(ctest -j)에 넘길 값이라서다. 일을 직접 띄우는 쪽(tidy)은 `MemoryAdmission` 으로 일마다 다시 잰다.
     """
     path = (project_root or get_project_root()) / VERIFY_CONFIG_PATH
     data = require_table(path)

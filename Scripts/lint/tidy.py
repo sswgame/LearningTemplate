@@ -95,7 +95,7 @@ def load_database(main_root: Path, tree_root: Path, preset: str) -> list[dict]:
 
 def find_including_unit(header: Path, entry_by_file: dict[str, dict], index: IncludeIndex, source_root: Path) -> dict | None:
     """@p header 를 (헤더를 거쳐서라도) 포함하는 TU 가운데 컴파일 DB 에 있는 가장 가까운 것의 항목. 없으면 None.
-    역 포함 표 훑기는 정본 `IncludeIndex.find_including_units` 하나다(구문 확인 · 닿는 테스트 고르기와 같은 거리)."""
+    역 포함 표 훑기는 정본 `IncludeIndex.find_including_units` 하나다(닿는 테스트 고르기와 같은 거리)."""
     tree_root = source_root.resolve().parent
     try:
         start = header.resolve().relative_to(tree_root).as_posix()

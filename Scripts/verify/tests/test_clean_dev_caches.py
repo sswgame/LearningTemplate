@@ -152,6 +152,7 @@ class RepositoryTableTest(unittest.TestCase):
     """저장소 DevConfig 의 표가 엔진 버킷 열거 · 결과 캐시 폴더 상수와 같은지."""
 
     def test_table_matches_engine_buckets_and_result_caches(self) -> None:
+        from common.compile_database import INCLUDE_INDEX_CACHE_DIR
         from lint.tidy import CACHE_DIR as TIDY_CACHE_DIR
         from verify.shader_syntax_check import CACHE_DIR as SHADER_SYNTAX_CACHE_DIR
 
@@ -162,7 +163,7 @@ class RepositoryTableTest(unittest.TestCase):
         list_engine = [name for name in re.findall(r"^\s*(\w+),", body.group(1), re.M) if name != "Count"]
         self.assertEqual(sorted(entry["_name"] for entry in section["_listDerivedDataBucket"]), sorted(list_engine))
         list_saved = [entry["_name"] for entry in section["_listSavedFolder"]]
-        for cache_dir in (TIDY_CACHE_DIR, SHADER_SYNTAX_CACHE_DIR):
+        for cache_dir in (TIDY_CACHE_DIR, SHADER_SYNTAX_CACHE_DIR, INCLUDE_INDEX_CACHE_DIR):
             self.assertEqual(cache_dir.parent, Path("Saved"))
             self.assertIn(cache_dir.name, list_saved)
 

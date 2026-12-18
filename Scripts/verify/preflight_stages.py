@@ -22,14 +22,14 @@ from verify.gpu_scope import GpuPlan
 from verify.history_store import make_ctest_name_regex
 from verify.linux_verify import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION
 from verify.load_budget import OVER_BUDGET_LINE
-from verify.preflight_run import PUSHED_BASE, SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightParams, StageContext, Stage, StageFailedError, TimeLimit, list_tree_changes, read_lines
+from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightParams, StageContext, Stage, StageFailedError, TimeLimit, list_tree_changes, read_lines
 from verify.sanitizer_scope import SanitizerPlan
 from common.app_arguments import flag, option
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
 from common.git import read_head_commit
 from common.run_process import ProcessResult
 from common.verify_config import get_machine_slots
-from common.project_constants import DEBUG_PRESET, RELEASE_PRESET, RELEASE_SERVER_PRESET, SANITIZER_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET, STD_CONTAINER_PRESET
+from common.project_constants import DEBUG_PRESET, RELEASE_PRESET, RELEASE_SERVER_PRESET, SANITIZER_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET
 
 MAX_TREE_LINES = 20
 CHANGED_SHOWN_LINE = r"^(?!(\[\d\d:\d\d:\d\d\] )?\[Changed[^\]]*\] run )"
@@ -319,24 +319,6 @@ class ShaderWarmJob(Job):
         return code == 0
 
 
-class CppSyntaxJob(Job):
-    """
-    유니티를 푼 TU 구문 확인(`cpp-syntax-check --changed <기준>`) — 작업자가 갈래마다 도는 것과 같은 명령을 병합한 트리에 한 번 더 돈다. 윈도 프리셋은 모두 유니티 빌드라
-    앞 파일이 끌어온 헤더에 기댄 TU · 서버 구성 TU · DLL 경계(새 정적 함수의 `*_API` 빠짐)를 빌드가 가려 준다(언리얼 UBT `-DisableUnity` 검사 자리).
-    기준은 이 하위 일이 마지막으로 통과한 커밋(없으면 origin/main)이고 `--full` 이면 origin/main 이다. Release · 서버 컴파일 DB 와 생성물을 읽으므로 둘을 다 지은 cpu 단계에서 돈다
-    (build 단계의 배포 갈래가 서버 구성을 다시 쓰는 동안 읽지 않게).
-    shortcut: 헤더 단독 모드(`--headers`)는 넣지 않았다 — 작업자 규칙도 TU 모드만 돌아 main 의 헤더 단독 위반 수를 모른다. 0 이 되면 같은 기준으로 붙인다.
-    """
-
-    name = "cpp-syntax-check"
-    record = "syntax"
-    log = "build/verify.syntax.log"
-
-    def run(self, shell: StageContext) -> bool:
-        base = PUSHED_BASE if shell.options.full else shell.find_scope_base(f"{CpuStage.record}.{self.record}")
-        return shell.run_logged(self.name, [*SCRIPTS, "cpp-syntax-check", "--changed", base], self.log, 20, exit_name=self.name) == 0
-
-
 # ------------------------------------------------------------------------------
 # 단계 — 적은 차례로 돈다
 # ------------------------------------------------------------------------------
@@ -378,30 +360,6 @@ class TidyStage(BackgroundStage):
         return code, f"진단 {list_count[-1] if list_count else '?'} exit={code} · 다시: {' '.join(command)}"
 
 
-class StlStage(BackgroundStage):
-    """컨테이너 저장을 std 로 바꾼 구성(SW_ENABLE_STL_CONTAINER)을 증분 빌드한다(테스트는 돌리지 않는다). 배포하지 않는 구성이고 나오는 것이 컴파일 오류뿐이라 push 를 막지 않는다
-    (사용자 결정 2026-12-13). ASan 빌드 뒤 `preflight stl --sha <sha>` 를 낮은 우선순위로 떼어 띄우고, 결과는 제 로그 끝 줄 STL_RESULT= 와 통과 기록 stl 에만 남는다.
-    다음 실행이 시작에서 그 줄을 찍고, 졌으면 그 묶음에서 고친다."""
-
-    name = "stl"
-    time_limit = "_preflightStlSeconds"
-    last_start = "gpu-release"
-    record = "stl"
-    inputs = (SANITIZER,)   # STL 은 ASan 산출물을 쓰지 않는다. 막는 빌드들이 끝난 뒤에 띄우려고 기다린다
-    title = "std container build"
-    log = f"build/{STD_CONTAINER_PRESET}/Testing/Logs/verify.stl.log"
-    lock = "build/verify.stl.lock"
-    result_prefix = "STL_RESULT="
-
-    def run_body(self, shell: StageContext) -> tuple[int, str]:
-        try:
-            shell.build(STD_CONTAINER_PRESET)
-            code = 0
-        except StageFailedError:
-            code = 1
-        return code, f"exit={code} · 다시: cmake --build --preset {STD_CONTAINER_PRESET}"
-
-
 class ChangedStage(Stage):
     """changed · gpu-release 가 마지막으로 통과한 커밋(없으면 origin/main) 뒤에 들어온 · 바뀐 테스트 · 시나리오와 바뀐 에셋 · 감시 값이 닿는 시나리오 표본(affected_scenarios.py)만 Release 로 먼저. 없는 골든 · 스냅숏만 쓰고(MissingBaseline) 쓴 것이
     있으면 멈춘다. 지면 cpu · gpu-release 를 시작하지 않는다."""
@@ -430,7 +388,7 @@ class ChangedStage(Stage):
 
 
 class CpuStage(Stage):
-    """시간을 판정하지 않는 CPU 일만 겹친다. 하위 일은 build 처럼 제 통과 기록(`cpu.nogpu` · `cpu.server` · `cpu.extensions` · `cpu.shaderwarm` · `cpu.syntax`)을 남기고,
+    """시간을 판정하지 않는 CPU 일만 겹친다. 하위 일은 build 처럼 제 통과 기록(`cpu.nogpu` · `cpu.server` · `cpu.extensions` · `cpu.shaderwarm`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다. 하나가 져도 통과한 나머지는 다시 돌지 않는다."""
 
     name = "cpu"
@@ -438,7 +396,7 @@ class CpuStage(Stage):
     last_start = "cpu"
     record = "cpu"
     inputs = (RELEASE, SANITIZER, SERVER, IMPORTED)
-    steps = (SanitizerCpuJob(), ServerUnitJob(), ExtensionTestsJob(), ShaderWarmJob(), CppSyntaxJob())
+    steps = (SanitizerCpuJob(), ServerUnitJob(), ExtensionTestsJob(), ShaderWarmJob())
 
 
 class GpuReleaseStage(Stage):
@@ -499,7 +457,7 @@ class LoadStage(Stage):
         if shell.options.dry_run:
             self._measure(shell)
             return
-        # 다른 작업자의 cpp-syntax-check 가 코어 16 개를 다 쓰는 동안 잰 시나리오 15 개가 예산의 2~6 배로 졌다(2026-12-18). 측정 동안 기계 토큰을 모두 쥔다.
+        # 다른 작업자의 C++ 구문 검사가 코어 16 개를 다 쓰는 동안 잰 시나리오 15 개가 예산의 2~6 배로 졌다(2026-12-18). 측정 동안 기계 토큰을 모두 쥔다.
         slots = get_machine_slots()
         started = time.monotonic()
         with slots.hold_all():

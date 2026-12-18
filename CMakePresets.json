@@ -156,19 +156,9 @@
       }
     },
     {
-      "name": "Ninja-Release-STL",
-      "displayName": "Windows Ninja Release + std containers (Clang-cl)",
-      "description": "컨테이너를 std 로 바꾼 구성(SW_ENABLE_STL_CONTAINER, std 짝이 있는 sw 컨테이너는 std 형식 그 자체) — 자체 컨테이너와 같은 단위 테스트(`ctest -L nogpu`)를 돌려 엔진 코드가 표준 계약 위에서도 도는지 본다(자체 구현만의 계약 테스트는 이 구성에서 빠진다). 게임 · 키트 범위는 Ninja-Debug 와 같다. 묶음 검증은 이 구성을 증분 빌드만 하고 테스트는 돌리지 않으며 push 를 막지 않는다(preflight stl 단계)",
-      "inherits": "Ninja-Release",
-      "cacheVariables": {
-        "SW_BUILD_UNUSED_KITS": "OFF",
-        "SW_ENABLE_STL_CONTAINER": "ON"
-      }
-    },
-    {
       "name": "Ninja-Release-NoChecks",
       "displayName": "Windows Ninja Release without checks - bench (Clang-cl)",
-      "description": "벤치 구성 — Release 에서 불변식 검사(SW_DO_CHECKS)만 끄고(SW_DISABLE_CHECKS) 테스트 실행기는 남긴다. 자체 컨테이너를 배포와 같은 코드로 `--test --test-run-disabled` 의 `bench` 케이스로 재어 std 구성(Ninja-Release-STL)과 견준다(언리얼 Test 구성 자리). 게임 · 키트 범위는 Ninja-Release-STL 과 같다. 묶음 검증은 이 구성을 짓지 않는다",
+      "description": "벤치 구성 — Release 에서 불변식 검사(SW_DO_CHECKS)만 끄고(SW_DISABLE_CHECKS) 테스트 실행기는 남긴다. 자체 컨테이너를 배포와 같은 코드로 `--test --test-run-disabled` 의 `bench` 케이스로 잰다(언리얼 Test 구성 자리). std 컨테이너와 견줄 때는 SW_ENABLE_STL_CONTAINER=ON 을 더해 다른 빌드 폴더에 따로 구성한다. 게임 · 키트 범위는 Ninja-Debug 와 같다. 묶음 검증은 이 구성을 짓지 않는다",
       "inherits": "Ninja-Release",
       "cacheVariables": {
         "SW_BUILD_UNUSED_KITS": "OFF",
@@ -281,10 +271,6 @@
     {
       "name": "Ninja-Release-ASan",
       "configurePreset": "Ninja-Release-ASan"
-    },
-    {
-      "name": "Ninja-Release-STL",
-      "configurePreset": "Ninja-Release-STL"
     },
     {
       "name": "Ninja-Release-NoChecks",

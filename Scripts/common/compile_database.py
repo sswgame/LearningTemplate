@@ -1,5 +1,6 @@
 """
-본 트리 컴파일 DB(`build/<프리셋>/compile_commands.json`)를 읽기만 하는 명령(`tidy` · `cpp-syntax-check`)이 함께 쓰는 것 — DB 읽기, 명령 고쳐 쓰기, 바뀐 C++ 파일, 건너뛴 파일 판정, 역 포함 표, 낮은 우선순위.
+본 트리 컴파일 DB(`build/<프리셋>/compile_commands.json`)를 읽기만 하는 `tidy` 가 쓰는 것(DB 읽기, 명령 고쳐 쓰기, 바뀐 C++ 파일, 건너뛴 파일 판정, 낮은 우선순위)과
+닿는 테스트 고르기(`changed_tests` · `merge-branch`)도 함께 쓰는 역 포함 표.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from common.shared_file_update import replace_text_atomically
 DEFAULT_BASE = "origin/main"
 #: 컴파일 DB 를 뜬 호스트의 플랫폼 폴더 — 나머지 플랫폼 폴더의 파일은 이 DB 에 없는 것이 맞다.
 HOST_PLATFORM_FOLDER = "Windows"
-#: 빌드가 컴파일하는 C++ 폴더. 테스트 TU(`Test/Unit/…`)도 모듈 대상(`<모듈>_layerN_objects`)에 들어 함께 컴파일되므로 구문 확인은 둘 다 본다.
+#: 빌드가 컴파일하는 C++ 폴더. 테스트 TU(`Test/Unit/…`)도 모듈 대상(`<모듈>_layerN_objects`)에 들어 함께 컴파일되므로 역 포함 표(`make_include_index`)는 둘 다 본다.
 BUILT_CXX_FOLDERS = ("Source", "Test")
 #: 컴파일하지 않고 리플렉션 파서에만 넣는 사례 폴더(`Test/Integration/ReflectionParser/RunParserFixture.cmake`, 소문자). 여기 새 파일은 TU 에 닿지 않는 것이 맞다.
 PARSER_FIXTURE_FOLDER = "test/integration/reflectionparser/fixtures/"
@@ -204,6 +205,8 @@ INCLUDE_CACHE_RACY_NS = 2_000_000_000
 INCLUDE_CACHE_FORMAT = "1"
 #: 도구 캐시 폴더(`Saved/<도구>Cache`) 아래 역 포함 표 캐시 폴더 이름.
 INCLUDE_INDEX_FOLDER_NAME = "include-index"
+#: 결과 캐시가 없는 도구(`merge-branch`)의 역 포함 표 캐시(본 트리 기준, `clean-dev-caches` 가 `DevConfig._cacheEviction` 으로 정리한다).
+INCLUDE_INDEX_CACHE_DIR = Path("Saved") / "IncludeIndexCache"
 
 
 def iterate_files(folder: Path, set_extension: set[str]) -> Iterator[os.DirEntry[str]]:
@@ -217,7 +220,7 @@ def iterate_files(folder: Path, set_extension: set[str]) -> Iterator[os.DirEntry
 
 
 class IncludeIndex:
-    """@p roots(보통 `Source/`, 구문 확인은 `Test/` 도) 아래 파일의 역 포함 표(include 글 → 그 글을 적은 파일). 짝 .cpp 가 없는 헤더를 포함하는 TU 를 찾는다. 처음 물을 때 한 번 훑는다.
+    """@p roots(보통 `Source/`, 닿는 테스트 고르기는 `Test/` 도) 아래 파일의 역 포함 표(include 글 → 그 글을 적은 파일). 짝 .cpp 가 없는 헤더를 포함하는 TU 를 찾는다. 처음 물을 때 한 번 훑는다.
     @p cache_folder 를 주면 파일마다 (고친 시각, 크기, include 글)을 그 폴더에 뿌리별로 남겨, 다음에는 시각 · 크기가 바뀐 파일만 다시 읽는다(ninja 의 mtime 판정).
     파일 7700 개를 모두 여는 데 3~5 s, 다른 작업자의 컴파일과 디스크를 나눌 때는 몇 분이 걸렸고, 폴더 목록과 stat 만은 0.2 s 였다(2026-12-13)."""
 
@@ -277,6 +280,11 @@ class IncludeIndex:
                 else:
                     heapq.heappush(list_heap, (distance + 1, relative, tag))
         return map_unit
+
+
+def make_include_index(tree_root: Path, cache_folder: Path | None = None) -> IncludeIndex:
+    """빌드가 컴파일하는 폴더(`BUILT_CXX_FOLDERS`) 전부의 역 포함 표. 테스트 TU 도 Source 헤더를 include 한다. @p cache_folder 는 `IncludeIndex` 와 같다."""
+    return IncludeIndex(*(tree_root / folder for folder in BUILT_CXX_FOLDERS), cache_folder=cache_folder)
 
 
 def lower_priority(idle: bool = False) -> None:

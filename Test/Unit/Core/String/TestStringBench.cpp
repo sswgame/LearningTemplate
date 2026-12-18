@@ -1,7 +1,7 @@
 /**
  * @file TestStringBench.cpp
  * @brief `hashed_string` 읽기 · 리터럴 생성, `StringBuilder` 이어 붙이기(`ensureCapacity`), `formatTruncated` 리터럴 구간 쓰기, 서식 쓰기(`appendFormat` · `assignFormat`) 한 번의 비용입니다. 값을 로그(`StringBenchTest.*`)로 남긴다.
- * @details 재는 법: 검사를 끈 Release(`Ninja-Release-NoChecks`)와 std 구성(`Ninja-Release-STL`)에서 `App --test --test-run-disabled --test-filter=StringBenchTest.*` 5 번, 줄마다 중앙값.
+ * @details 재는 법: 검사를 끈 Release(`Ninja-Release-NoChecks`)와 같은 구성에 `SW_ENABLE_STL_CONTAINER=ON` 을 더한 빌드에서 `App --test --test-run-disabled --test-filter=StringBenchTest.*` 5 번, 줄마다 중앙값.
  *          값은 연산 1000 번의 ns 다. 결과 합(`checksum`)을 함께 찍어 최적화가 루프를 지우지 못하게 한다.
  */
 #include "pch.h"
