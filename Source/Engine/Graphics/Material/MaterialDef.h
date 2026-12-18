@@ -152,6 +152,9 @@ namespace sw
     /// @brief 스위치, 멀티 컴파일, 품질을 합친 퍼뮤테이션입니다. 품질 열거 값을 쓰므로 MaterialPermutation.h(패스 · 프레임 헤더가 끈다)가 아니라 여기 둔다.
     struct MaterialPermutationDef
     {
+        /** @brief 쿠킹 · 미리 만들기가 모든 조합을 다루는 런타임 스위치(`bShaderFeature="0"`) 수의 상한입니다. 조합이 2^n 이라 넘으면 에셋 상태만 쿠킹하고 오류로 알린다. */
+        static constexpr uint32 kMaxRuntimeStaticSwitchCount = 4;
+
         MaterialQualityLevel         _quality   = MaterialQualityLevel::High;
         uint32                       _shaderLOD = 300; ///< 에셋의 셰이더 LOD. define 은 이 값과 `RenderSettings::_maxShaderLOD` 중 낮은 쪽이다
         MaterialUsageFlags           _usage     = MaterialUsageFlags::StaticMesh;
@@ -168,6 +171,13 @@ namespace sw
         {
             return const_cast<MaterialStaticSwitch*>( static_cast<const MaterialPermutationDef*>( this )->findSwitch( name, bMatchKeyword ) );
         }
+        /**
+         * @brief 런타임 스위치(`bShaderFeature="0"`)의 번호를 @p outListIndex 에 모읍니다. 수가 상한(`kMaxRuntimeStaticSwitchCount`)을 넘으면 false 입니다.
+         * @details false 면 조합이 쿠킹되지 않아 에셋 상태만 쓴다 — 변형 모으기 · 기본 변형 · 장면의 기본 변형 판정이 이 한 판정을 따른다.
+         */
+        [[nodiscard]] bool collectCookedRuntimeSwitches( vector<size_t>& outListIndex ) const;
+        /** @brief 쿠킹되는 런타임 스위치 중 켠 것이 있으면 true 입니다. 그런 머티리얼만 지금 조합과 다른 기본 변형(모두 끔)을 가진다. */
+        [[nodiscard]] bool hasEnabledCookedRuntimeSwitch() const;
     };
 
     /// @brief 머티리얼 에셋의 디스크립터입니다(셰이더 경로, 프로퍼티, 퍼뮤테이션).

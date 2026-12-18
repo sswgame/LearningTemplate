@@ -74,22 +74,16 @@ namespace sw
                 vector<string> listBaseDefine;
                 Material::computeShaderDefines( desc, listProperty, desc._permutations, qualityLevel, maxShaderLOD, listBaseDefine );
                 outListDefine.push_back( std::move( listBaseDefine ) );
-                vector<size_t>                      listRuntimeSwitch;
-                const vector<MaterialStaticSwitch>& listSwitch = desc._permutations._listStaticSwitch;
-                for ( size_t switchIndex = 0; switchIndex < listSwitch.size(); ++switchIndex )
-                {
-                    if ( listSwitch[switchIndex]._bShaderFeature == SW_FALSE )
-                        listRuntimeSwitch.push_back( switchIndex );
-                }
-                if ( listRuntimeSwitch.empty() )
-                    return;
-                if ( listRuntimeSwitch.size() > Material::kMaxRuntimeStaticSwitchCount )
+                vector<size_t> listRuntimeSwitch;
+                if ( desc._permutations.collectCookedRuntimeSwitches( listRuntimeSwitch ) == false )
                 {
                     SW_LOG_ERROR_ID( "Material.RuntimeStaticSwitchLimit",
                                      "Material '%#' has %# runtime static switches (bShaderFeature=\"0\") - only %# get every combination cooked and pre-built; the asset state alone is used",
-                                     desc._name.c_str(), listRuntimeSwitch.size(), Material::kMaxRuntimeStaticSwitchCount );
+                                     desc._name.c_str(), listRuntimeSwitch.size(), MaterialPermutationDef::kMaxRuntimeStaticSwitchCount );
                     return;
                 }
+                if ( listRuntimeSwitch.empty() )
+                    return;
                 MaterialPermutationDef variantDesc = desc._permutations;
                 vector<string>         listDefine;
                 const uint32           comboCount = 1u << static_cast<uint32>( listRuntimeSwitch.size() );
@@ -127,6 +121,30 @@ namespace sw
     {
         return VectorUtil::containsIf( _listAlwaysDefine, [define]( const string& item )
         { return string_view( item ) == define; } );
+    }
+
+    bool MaterialPermutationDef::collectCookedRuntimeSwitches( vector<size_t>& outListIndex ) const
+    {
+        outListIndex.clear();
+        for ( size_t switchIndex = 0; switchIndex < _listStaticSwitch.size(); ++switchIndex )
+        {
+            if ( _listStaticSwitch[switchIndex]._bShaderFeature == SW_FALSE )
+                outListIndex.push_back( switchIndex );
+        }
+        return outListIndex.size() <= kMaxRuntimeStaticSwitchCount;
+    }
+
+    bool MaterialPermutationDef::hasEnabledCookedRuntimeSwitch() const
+    {
+        vector<size_t> listRuntimeSwitch;
+        if ( collectCookedRuntimeSwitches( listRuntimeSwitch ) == false )
+            return false;
+        for ( const size_t switchIndex : listRuntimeSwitch )
+        {
+            if ( _listStaticSwitch[switchIndex]._bEnabled != SW_FALSE )
+                return true;
+        }
+        return false;
     }
 
     const MaterialStaticSwitch* MaterialPermutationDef::findSwitch( hashed_string name, bool bMatchKeyword ) const
@@ -999,19 +1017,14 @@ namespace sw
 
     void Material::computeBaseShaderDefines( vector<string>& outListDefine ) const
     {
-        MaterialPermutationDef baseDesc     = _desc._permutations;
-        uint32                 runtimeCount = 0;
-        for ( const MaterialStaticSwitch& entry : baseDesc._listStaticSwitch )
-        {
-            runtimeCount += entry._bShaderFeature == SW_FALSE ? 1u : 0u;
-        }
+        MaterialPermutationDef baseDesc = _desc._permutations;
+        vector<size_t>         listRuntimeSwitch;
         // 상한을 넘은 머티리얼은 끈 조합이 쿠킹되지 않는다(`collectRuntimeSwitchVariants`) — 에셋 상태를 기본으로 둔다.
-        if ( runtimeCount <= kMaxRuntimeStaticSwitchCount )
+        if ( baseDesc.collectCookedRuntimeSwitches( listRuntimeSwitch ) )
         {
-            for ( MaterialStaticSwitch& entry : baseDesc._listStaticSwitch )
+            for ( const size_t switchIndex : listRuntimeSwitch )
             {
-                if ( entry._bShaderFeature == SW_FALSE )
-                    entry._bEnabled = 0;
+                baseDesc._listStaticSwitch[switchIndex]._bEnabled = 0;
             }
         }
         computeShaderDefines( _desc, _data._listProperty, baseDesc, _qualityLevel, _maxShaderLOD, outListDefine );

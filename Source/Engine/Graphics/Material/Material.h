@@ -211,8 +211,6 @@ namespace sw
          *          변형 define 을 모두 넣지 않는 것은 품질 상한이 레이아웃을 흔들고 겹 엽 조합의 G버퍼 #error 가 리플렉션을 막기 때문이다(그 조합은 TestMaterialLibrary 가 데이터로 본다).
          */
         vector<string> getShaderLayoutDefines() const;
-        /** @brief 쿠킹 · 미리 만들기가 모든 조합을 다루는 런타임 스위치(`bShaderFeature="0"`) 수의 상한입니다. 조합이 2^n 이라 넘으면 에셋 상태만 쿠킹하고 오류로 알린다. */
-        static constexpr uint32 kMaxRuntimeStaticSwitchCount = 4;
         /**
          * @brief 런타임 스위치(`bShaderFeature="0"`)를 켜거나 끕니다. 바꿨거나 이미 그 상태면 true 입니다.
          * @details 선언하지 않은 이름과 에셋 상태만 쿠킹되는 스위치(`bShaderFeature="1"`)는 모든 빌드에서 오류로 거절한다 — 받으면 Dev 는 실시간 컴파일이 가리고

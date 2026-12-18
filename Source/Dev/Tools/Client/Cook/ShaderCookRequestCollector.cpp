@@ -277,7 +277,7 @@ namespace sw
             /**
              * @brief 머티리얼이 런타임에 낼 수 있는 define 목록 전부입니다 — 에셋 상태 하나 + 런타임에 바꿀 수 있는 정적 스위치(`bShaderFeature="0"`)의 켬/끔 조합.
              * @details 유니티의 shader_feature(쓰는 변형만) · multi_compile(모든 변형) 구분과 같다. 조합은 런타임 PSO 미리 만들기와 같은 함수
-             *          (`Material::collectRuntimeSwitchVariants` — `setStaticSwitch` 뒤의 `getCachedShaderDefines` 와 같은 정의)로 만든다. 상한(`Material::kMaxRuntimeStaticSwitchCount`)을
+             *          (`Material::collectRuntimeSwitchVariants` — `setStaticSwitch` 뒤의 `getCachedShaderDefines` 와 같은 정의)로 만든다. 상한(`MaterialPermutationDef::kMaxRuntimeStaticSwitchCount`)을
              *          넘으면 그 함수가 오류를 남기고 에셋 상태만 낸다.
              */
             static void collectMaterialRuntimeDefines( const Material& material, vector<vector<string>>& outListDefine )
