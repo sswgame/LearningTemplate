@@ -160,12 +160,7 @@ namespace sw
 
     bool CreatureTown::isBlockingObject( const hashed_string& object ) const
     {
-        for ( const hashed_string& blockingObject : _settings._listBlockingObject )
-        {
-            if ( blockingObject == object )
-                return true;
-        }
-        return false;
+        return VectorUtil::contains( _settings._listBlockingObject, object );
     }
 
     int32 CreatureTown::attractVisitors( const WorldClock& clock, const WeatherState& weather )
@@ -785,12 +780,9 @@ namespace sw
             return false;
 
         // 생물: 종마다 하나이고(찾기는 앞의 것만 돌려준다), 서식지와 집은 실제로 있으며, 집은 그 생물을 입주자로 적었다.
-        for ( const TownCreature& creature : _listCreature )
-        {
-            if ( _pCatalog->findSpecies( creature._speciesID ) == nullptr )
-                return false;
-        }
-        if ( VectorUtil::findDuplicateBy<&TownCreature::_speciesID>( _listCreature ) != nullptr )
+        const bool bUnknownSpecies = VectorUtil::containsIf( _listCreature, [this]( const TownCreature& creature )
+        { return _pCatalog->findSpecies( creature._speciesID ) == nullptr; } );
+        if ( bUnknownSpecies || VectorUtil::findDuplicateBy<&TownCreature::_speciesID>( _listCreature ) != nullptr )
             return false;
         const int32 houseCount = static_cast<int32>( _listHouse.size() );
         for ( const TownCreature& creature : _listCreature )
@@ -811,11 +803,10 @@ namespace sw
             if ( creature._house >= 0 && VectorUtil::contains( _listHouse[static_cast<size_t>( creature._house )]._listResident, creature._speciesID ) == false )
                 return false;
         }
-        for ( const HabitatInstance& habitat : _listHabitat )
-        {
-            if ( countResidents( habitat._id ) > _pCatalog->findHabitat( habitat._habitatID )->_capacity )
-                return false;
-        }
+        const bool bOverCapacity = VectorUtil::containsIf( _listHabitat, [this]( const HabitatInstance& habitat )
+        { return countResidents( habitat._id ) > _pCatalog->findHabitat( habitat._habitatID )->_capacity; } );
+        if ( bOverCapacity )
+            return false;
 
         // 집: 정원 안이고, 입주자는 겹치지 않으며 이 집을 자기 집으로 적은 생물이다.
         for ( int32 houseIndex = 0; houseIndex < houseCount; ++houseIndex )
@@ -823,20 +814,18 @@ namespace sw
             const CreatureHouse& house = _listHouse[static_cast<size_t>( houseIndex )];
             if ( static_cast<int32>( house._listResident.size() ) > house._capacity || VectorUtil::findDuplicate( house._listResident ) != nullptr )
                 return false;
-            for ( const hashed_string& resident : house._listResident )
+            const bool bForeignResident = VectorUtil::containsIf( house._listResident, [this, houseIndex]( const hashed_string& resident )
             {
                 const TownCreature* pCreature = findCreature( resident );
-                if ( pCreature == nullptr || pCreature->_house != houseIndex )
-                    return false;
-            }
-        }
-
-        for ( const hashed_string& questID : _listOpenRequest )
-        {
-            if ( questID.empty() )
+                return pCreature == nullptr || pCreature->_house != houseIndex;
+            } );
+            if ( bForeignResident )
                 return false;
         }
-        return VectorUtil::findDuplicate( _listOpenRequest ) == nullptr;
+
+        const bool bEmptyRequest = VectorUtil::containsIf( _listOpenRequest, []( const hashed_string& questID )
+        { return questID.empty(); } );
+        return bEmptyRequest == false && VectorUtil::findDuplicate( _listOpenRequest ) == nullptr;
     }
 
     int32 CreatureTown::getDay() const

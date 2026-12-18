@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -240,11 +241,8 @@ namespace sw
                 continue;
             if ( window._bOnHitOnly == SW_TRUE && _bContact == SW_FALSE )
                 continue;
-            for ( const hashed_string& candidate : window._listMoveID )
-            {
-                if ( candidate == moveID )
-                    return true;
-            }
+            if ( VectorUtil::contains( window._listMoveID, moveID ) )
+                return true;
         }
         return false;
     }

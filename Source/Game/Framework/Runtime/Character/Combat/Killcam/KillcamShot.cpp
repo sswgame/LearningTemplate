@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Killcam/KillcamShot.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
@@ -125,12 +126,8 @@ namespace sw
 
     bool KillcamShot::hasKill() const
     {
-        for ( const KillcamHit& hit : _listHit )
-        {
-            if ( hit._bKilled == SW_TRUE )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _listHit, []( const KillcamHit& hit )
+        { return hit._bKilled == SW_TRUE; } );
     }
 
     Duration KillcamShot::computeDuration( const KillcamShot& shot, const KillcamSettings& settings )

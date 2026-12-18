@@ -826,12 +826,8 @@ namespace sw
 
     bool CharacterAppearanceComponent::hasMergedParts() const
     {
-        for ( const SpawnedPart& spawned : _listSpawnedPart )
-        {
-            if ( spawned._bMerged == SW_TRUE )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _listSpawnedPart, []( const SpawnedPart& spawned )
+        { return spawned._bMerged == SW_TRUE; } );
     }
 
     bool CharacterAppearanceComponent::isAwaitingMergedMesh() const
@@ -1818,12 +1814,8 @@ namespace sw
     {
         if ( _fitTablesLoad.isLoading() )
             return true;
-        for ( const MeshAssemblyLoad& load : _listMeshAssemblyLoad )
-        {
-            if ( load._mesh.isLoading() || load._fit.isLoading() )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _listMeshAssemblyLoad, []( const MeshAssemblyLoad& load )
+        { return load._mesh.isLoading() || load._fit.isLoading(); } );
     }
 
     bool CharacterAppearanceComponent::applyUnitMeshes( GameObjectManager& manager, SkeletalMeshComponent* pBodyUnit, bool bMerged, const vector<shared_ptr<Mesh>>& listSource,

@@ -95,13 +95,8 @@ namespace sw
         bool isHazardMessage( D3D11_MESSAGE_ID id )
         {
             // switch 로 적으면 -Wswitch-enum 이 나머지 1318개를 다루라고 요구한다. 경고를 끄는
-            // 대신 목록을 순회한다. ID 를 더 넣을 때도 한 줄이다.
-            for ( const D3D11_MESSAGE_ID hazardID : arrHazardMessageID )
-            {
-                if ( id == hazardID )
-                    return true;
-            }
-            return false;
+            // 대신 목록에서 찾는다. ID 를 더 넣을 때도 한 줄이다.
+            return VectorUtil::contains( arrHazardMessageID, id );
         }
     #endif
 

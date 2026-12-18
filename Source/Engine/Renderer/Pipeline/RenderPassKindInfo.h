@@ -8,6 +8,7 @@
  *          실행 칸을 이 표에 두지 않는 까닭: 이 표는 파이프라인 층(쿠커도 읽는다)이라 프레임 층 실행기의 멤버를 알면 층이 뒤집힌다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -619,12 +620,7 @@ namespace sw
         {
             if ( pListMaterialDefine == nullptr )
                 return false;
-            for ( const string& define : *pListMaterialDefine )
-            {
-                if ( define == pDefine )
-                    return true;
-            }
-            return false;
+            return VectorUtil::contains( *pListMaterialDefine, pDefine );
         }
 
     private:
@@ -752,12 +748,7 @@ namespace sw
         /** @brief 스테이지 @p stage 가 있으면 true 입니다. */
         [[nodiscard]] bool hasStage( ShaderStage stage ) const
         {
-            for ( const RenderPassShaderStage& entry : _listStage )
-            {
-                if ( entry._stage == stage )
-                    return true;
-            }
-            return false;
+            return VectorUtil::containsBy<&RenderPassShaderStage::_stage>( _listStage, stage );
         }
     };
 } // namespace sw

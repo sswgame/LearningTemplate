@@ -212,15 +212,9 @@ namespace sw
             /** @brief 외형에 염색하지 않는 구간이 있으면 true 입니다 — 그런 외형의 염색은 구간마다 나눠 건다. */
             static bool hasUndyeableSection( const ItemVisualDef& visual )
             {
-                for ( const AppearancePartDef& part : visual._listPart )
-                {
-                    for ( const AppearanceSectionDef& section : part._listSection )
-                    {
-                        if ( section._bDyeable == false )
-                            return true;
-                    }
-                }
-                return false;
+                return VectorUtil::containsIf( visual._listPart, []( const AppearancePartDef& part )
+                { return VectorUtil::containsIf( part._listSection, []( const AppearanceSectionDef& section )
+                  { return section._bDyeable == false; } ); } );
             }
 
             /**

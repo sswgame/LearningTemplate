@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/Shader/Compile/SPIRVOpenGLPatch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/String/fixed_string.h"
 
@@ -19,12 +20,7 @@ namespace sw
                 constexpr SPIRVOp arrPreamble[] = { SPIRVOp::SourceContinued, SPIRVOp::Source, SPIRVOp::SourceExtension, SPIRVOp::Name, SPIRVOp::MemberName,
                                                     SPIRVOp::String, SPIRVOp::Extension, SPIRVOp::ExtInstImport, SPIRVOp::MemoryModel, SPIRVOp::EntryPoint,
                                                     SPIRVOp::ExecutionMode, SPIRVOp::Capability, SPIRVOp::ModuleProcessed, SPIRVOp::ExecutionModeID };
-                for ( const SPIRVOp preamble : arrPreamble )
-                {
-                    if ( opcode == preamble )
-                        return true;
-                }
-                return false;
+                return VectorUtil::contains( arrPreamble, opcode );
             }
 
             /** @brief 매직이 맞고 단어로 나뉘는 모듈이면 단어 수, 아니면 0 입니다. */

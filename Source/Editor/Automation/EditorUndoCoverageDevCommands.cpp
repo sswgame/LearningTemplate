@@ -8,6 +8,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskArgs.h"
 
@@ -121,12 +122,7 @@ namespace sw::editor
 
             static bool isSkipped( const vector<string>& listSkip, const string& commandID )
             {
-                for ( const string& skip : listSkip )
-                {
-                    if ( skip == commandID )
-                        return true;
-                }
-                return false;
+                return VectorUtil::contains( listSkip, commandID );
             }
 
             /**

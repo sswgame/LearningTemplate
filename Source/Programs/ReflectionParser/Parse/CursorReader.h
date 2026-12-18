@@ -4,6 +4,7 @@
  * @details 수집 단계 어디서나 쓰는 바닥입니다. 판단은 하지 않습니다 — 무엇을 모을지는 `AstVisitor` · `MemberCollector` 가 정합니다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/CoreMinimal.h"
 
 #include <clang-c/Index.h>
@@ -45,12 +46,7 @@ namespace sw
         template <size_t N>
         static bool isAnyIdentity( const string_view identity, const utf8* const ( &arrIdentity )[N] ) noexcept
         {
-            for ( const utf8* pIdentity : arrIdentity )
-            {
-                if ( identity == pIdentity )
-                    return true;
-            }
-            return false;
+            return VectorUtil::contains( arrIdentity, identity );
         }
         /** @brief 형식이나 그 템플릿 형식 인자 · 배열 원소(끝까지)의 정체가 @p identity 면 true 입니다(`vector<AssetRef<T>>` 은 AssetRef 를 든다). */
         static bool containsTypeIdentity( CXType type, string_view identity );

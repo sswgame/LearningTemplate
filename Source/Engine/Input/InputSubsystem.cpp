@@ -2,6 +2,7 @@
 
 #include "Engine/Input/InputSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
@@ -1389,22 +1390,13 @@ namespace sw
 
     bool InputSubsystem::isOSInputSuppressed() const
     {
-        for ( const VirtualInputAttachment& attachment : _listVirtualInput )
-        {
-            if ( attachment._mode == VirtualInputMode::Exclusive )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsBy<&VirtualInputAttachment::_mode>( _listVirtualInput, VirtualInputMode::Exclusive );
     }
 
     bool InputSubsystem::isOSDeviceInputBlocked() const
     {
-        for ( const VirtualInputAttachment& attachment : _listVirtualInput )
-        {
-            if ( attachment._bOSDeviceInputBlocked )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _listVirtualInput, []( const VirtualInputAttachment& attachment )
+        { return attachment._bOSDeviceInputBlocked; } );
     }
 
     uint32 InputSubsystem::getVirtualFrameIndex( const IVirtualInputSource& source ) const

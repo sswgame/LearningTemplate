@@ -106,12 +106,7 @@ namespace sw::engine
 
     bool EngineSubsystemFactoryScope::isDeclared( uint64 typeHash ) const
     {
-        for ( const uint64 afterHash : _record._listAfterHash )
-        {
-            if ( afterHash == typeHash )
-                return true;
-        }
-        return false;
+        return VectorUtil::contains( _record._listAfterHash, typeHash );
     }
 
     void EngineSubsystemFactoryScope::requireDeclared( uint64 typeHash, const utf8* pLookup ) const

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/Fighting/FightingMatch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
@@ -463,13 +464,8 @@ namespace sw
         const hashed_string& moveID = fighter._pDef->_listMove[static_cast<size_t>( moveIndex )]._frame._id;
         for ( const MoveCancelWindow& window : fighter._timeline.getMove()._listCancel )
         {
-            if ( window._toFrame < fighter._timeline.getFrame() )
-                continue;
-            for ( const hashed_string& candidate : window._listMoveID )
-            {
-                if ( candidate == moveID )
-                    return true;
-            }
+            if ( window._toFrame >= fighter._timeline.getFrame() && VectorUtil::contains( window._listMoveID, moveID ) )
+                return true;
         }
         return false;
     }

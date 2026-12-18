@@ -338,17 +338,7 @@ namespace sw
     {
         if ( layer._bEnabled == SW_TRUE )
             return true;
-        for ( const LayerStackEntry& entry : _listLayerStack )
-        {
-            if ( entry._name == layer._name )
-                return true;
-        }
-        for ( const LayerEnableRequest& request : _listLayerEnable )
-        {
-            if ( request._name == layer._name )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsBy<&LayerStackEntry::_name>( _listLayerStack, layer._name ) || VectorUtil::containsBy<&LayerEnableRequest::_name>( _listLayerEnable, layer._name );
     }
 
     string_view InputMap::getCurrentTopLayer() const
@@ -521,12 +511,8 @@ namespace sw
         const ActionEntry* pEntry = findAction( action );
         if ( pEntry == nullptr )
             return false;
-        for ( const BindingEntry& entry : pEntry->_listBinding )
-        {
-            if ( entry._binding.hasSameDefinition( entry._defaultBinding ) == false )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( pEntry->_listBinding, []( const BindingEntry& entry )
+        { return entry._binding.hasSameDefinition( entry._defaultBinding ) == false; } );
     }
 
     bool InputMap::rebindWithResolution( const hashed_string& action, InputSlot newSlot, ConflictResolution strategy, uint32 bindIndex )

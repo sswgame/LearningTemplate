@@ -191,12 +191,7 @@ namespace sw
                                                                 "float2", "float3", "float4", "evaluateMaterialGraph" };
                 if ( StringUtil::isIdentifier( name ) == false || StringUtil::startsWith( name, kCustomFunctionPrefix ) )
                     return false;
-                for ( const string_view reserved : kArrReserved )
-                {
-                    if ( name == reserved )
-                        return false;
-                }
-                return true;
+                return VectorUtil::contains( kArrReserved, name ) == false;
             }
 
             /**

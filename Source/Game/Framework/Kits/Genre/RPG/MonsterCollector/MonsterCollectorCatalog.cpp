@@ -153,11 +153,8 @@ namespace sw
                 continue;
             for ( const hashed_string& immuneType : immunity._listType )
             {
-                for ( const hashed_string& type : listType )
-                {
-                    if ( type == immuneType )
-                        return true;
-                }
+                if ( VectorUtil::contains( listType, immuneType ) )
+                    return true;
             }
         }
         return false;

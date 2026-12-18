@@ -7,6 +7,7 @@
  *          부르는 차례는 구독 차례다. 사건 안에서 구독 · 해지 · 스폰 · 파괴를 해도 된다(`MulticastDelegate::broadcast` — 해지는 즉시 무효, 새 구독은 다음 사건부터).
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/PassKey.h"
 #include "Core/Base/StdHeaders.h"
@@ -30,12 +31,7 @@ namespace sw
         /** @brief @p objectID 도 함께 내려가면 true 입니다 — 다시 오를 때 함께 돌아온다. */
         bool contains( uint64 objectID ) const
         {
-            for ( const uint64 unloadedID : _listObjectID )
-            {
-                if ( unloadedID == objectID )
-                    return true;
-            }
-            return false;
+            return VectorUtil::contains( _listObjectID, objectID );
         }
 
         /** @brief @p objectID 와 @p partnerID 중 한쪽만 내려가면 true 입니다. 관계(탑승 · 쥠)를 지금 풀어야 하는 경우다. 둘 다 내려가거나 둘 다 남으면 관계를 떠 둔 채 함께 돌아온다. */

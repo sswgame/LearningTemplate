@@ -2,6 +2,7 @@
 
 #include "Programs/ReflectionParser/Parse/DeclarationValidator.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/ReflectionSchema/ReflectUnit.h"
 #include "Core/String/StringUtil.h"
@@ -79,23 +80,15 @@ namespace sw
             static bool hasEditConditionSubject( const ParsedTypeInfo& type, const string_view text )
             {
                 const string_view name = ParsedEditCondition::split( text )._subject;
-                for ( const ParsedPropertyInfo& prop : type._listProperty )
-                {
-                    if ( string_view( prop._memberName ) == name )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( type._listProperty, [name]( const ParsedPropertyInfo& prop )
+                { return string_view( prop._memberName ) == name; } );
             }
 
             /** @brief @p type 이 부모를 가리키는 칸(`InheritParent`)을 선언했는지 봅니다. */
             static bool hasInheritParent( const ParsedTypeInfo& type )
             {
-                for ( const ParsedPropertyInfo& prop : type._listProperty )
-                {
-                    if ( prop._bInheritParent == SW_TRUE )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( type._listProperty, []( const ParsedPropertyInfo& prop )
+                { return prop._bInheritParent == SW_TRUE; } );
             }
         };
     } // namespace
