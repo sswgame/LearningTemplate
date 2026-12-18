@@ -718,14 +718,10 @@ namespace sw
             pRecord->_uploadReadState = readState; // 핸들을 돌려주기 전이라 락 없이 쓴다
         // 새 버퍼의 첫 내용은 제출 맨 앞에 실행된다 — 어느 스레드 · 어느 자리에서 만들어도 이 버퍼를 쓰는 기록보다 먼저다(Vulkan `uploadDeviceLocal` 과 같다).
         const RHIBufferCopyRegion     region{ 0, 0, sizeBytes };
-        const RHICheckedBufferRegions regions = RHICheckedBufferRegions::check( handle, sizeBytes, pData, sizeBytes, &region, 1, "createBuffer(Vertex) · createBuffer(Index)" );
-        if ( regions.isEmpty() == false && recordBufferCopies( regions, UploadOrder::BeforeFrame ) == RHISubmitResult::Accepted )
-            return handle;
-        // 내용이 정해지지 않은 정점 · 인덱스 버퍼를 성공으로 내주지 않는다. 아직 추적 전이라 공용 해제 한 길로 놓는다(`IRHIDevice::uploadInitialContent` 와 같다).
-        SW_LOG_ERROR_ID( "D3D12RHIDevice.InitialContentFailed", "createBuffer(Vertex) · createBuffer(Index): could not upload the initial %# bytes of buffer %#; the buffer is released and creation fails",
-                         sizeBytes, handle.getPacked() );
-        releaseHandle( handle );
-        return nullptr;
+        const utf8* const             pCaller   = "createBuffer(Vertex) · createBuffer(Index)";
+        const RHICheckedBufferRegions regions   = RHICheckedBufferRegions::check( handle, sizeBytes, pData, sizeBytes, &region, 1, pCaller );
+        const bool                    bUploaded = regions.isEmpty() == false && recordBufferCopies( regions, UploadOrder::BeforeFrame ) == RHISubmitResult::Accepted;
+        return finishInitialUpload( handle, bUploaded, sizeBytes, pCaller );
     }
 
     RHIBufferHandle D3D12RHIDevice::createGPUVertexBufferResource( uint32 sizeBytes )

@@ -218,10 +218,14 @@ namespace sw
         recordBufferKind( buffer, RHIBufferKind::Structured );
         if ( buffer == nullptr || desc._pInitialData == nullptr )
             return buffer;
-        if ( updateBuffer( buffer, desc._pInitialData, desc._sizeBytes ) == RHISubmitResult::Accepted )
+        return finishInitialUpload( buffer, updateBuffer( buffer, desc._pInitialData, desc._sizeBytes ) == RHISubmitResult::Accepted, desc._sizeBytes, "createBuffer" );
+    }
+
+    RHIBufferHandle IRHIDevice::finishInitialUpload( RHIBufferHandle buffer, bool bUploaded, uint32 sizeBytes, const utf8* pCaller )
+    {
+        if ( bUploaded )
             return buffer;
-        // 내용이 정해지지 않은 버퍼를 성공으로 내주지 않는다. 아직 추적 전이라 공용 해제 한 길로 놓는다(추적기는 모르는 키의 해제를 건너뛴다).
-        SW_LOG_ERROR_ID( "RHI.BufferInitialContentFailed", "createBuffer: could not upload the initial %# bytes of buffer %#; the buffer is released and creation fails", desc._sizeBytes,
+        SW_LOG_ERROR_ID( "RHI.BufferInitialContentFailed", "%#: could not upload the initial %# bytes of buffer %#; the buffer is released and creation fails", pCaller, sizeBytes,
                          buffer.getPacked() );
         releaseHandle( buffer );
         return RHIBufferHandle{ 0 };
