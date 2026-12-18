@@ -45,8 +45,8 @@ namespace sw
         // 규칙은 파일마다 통째로 정한다 — 칸의 기본값은 스키마 초기값이고 앞의 값을 이어받지 않는다.
         auto [rootDef, bValid]       = XMLFields::readProperties<MetroidvaniaCatalogRootDef>( root, context );
         auto [rules, bRulesRead]     = Internal::readChildProperties<MetroidvaniaRules>( root, "Rules", context );
-        auto [health, bHealthRead]   = Internal::readChildProperties<MetroidvaniaHealthDef>( root, "Health", context );
-        auto [stamina, bStaminaRead] = Internal::readChildProperties<MetroidvaniaStaminaDef>( root, "Stamina", context );
+        auto [health, bHealthRead]   = Internal::readChildProperties<HealthRules>( root, "Health", context );
+        auto [stamina, bStaminaRead] = Internal::readChildProperties<RegenGaugeRules>( root, "Stamina", context );
         bValid                       = bRulesRead && bHealthRead && bStaminaRead && bValid;
         // 기본 몸 규칙도 데이터에만 있다 — 능력 집합이 C++ 기본값으로 몸을 열지 않는다(감사 K-4).
         PlatformerSettings baseMotor;
@@ -64,20 +64,10 @@ namespace sw
         }
         rules._currency = rootDef._currency;
 
-        HealthRules& healthMachine        = rules._health;
-        healthMachine._maxHealth          = health._maxHealth;
-        healthMachine._poiseMax           = health._poiseMax;
-        healthMachine._poiseRegenDelay    = health._poiseRegenDelay;
-        healthMachine._poiseRegenRate     = health._poiseRegenRate;
-        healthMachine._poiseBreakDuration = health._poiseBreakDuration;
-        healthMachine._healthRegenRate    = health._healthRegenRate;
-        healthMachine._bDownedEnabled     = SW_FALSE; // 소울라이크는 기절이 없다. 체력이 0이 되면 죽는다
-        RegenGaugeRules& gauge            = rules._stamina;
-        gauge._max                        = stamina._max;
-        gauge._regenRate                  = stamina._regenRate;
-        gauge._regenDelay                 = stamina._regenDelay;
-        gauge._exhaustThreshold           = stamina._exhaustThreshold;
-        gauge._bOverheatMode              = SW_FALSE;
+        rules._health                 = health;
+        rules._health._bDownedEnabled = SW_FALSE; // 소울라이크는 기절이 없다. 체력이 0이 되면 죽는다
+        rules._stamina                = stamina;
+        rules._stamina._bOverheatMode = SW_FALSE;
 
         // 패리 창은 판정의 유일한 근거다 — 코드가 대신 정한 창을 쓰지 않는다.
         const XMLNode parry = root.findChild( "Parry" );

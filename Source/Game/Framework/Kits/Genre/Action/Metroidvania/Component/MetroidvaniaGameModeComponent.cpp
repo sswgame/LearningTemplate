@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
@@ -210,12 +211,8 @@ namespace sw
 
     float2 MetroidvaniaGameModeComponent::findSitePosition( const hashed_string& siteID ) const
     {
-        for ( size_t index = 0; index < _listSite.size(); ++index )
-        {
-            if ( _listSite[index].key() == siteID )
-                return _listSitePosition[index];
-        }
-        return _startPosition; // 쉰 적이 없으면 시작 자리다
+        const optional<size_t> index = VectorUtil::findIndexBy<&CatalogKey<MetroidvaniaSiteDef>::key>( _listSite, siteID );
+        return index.has_value() ? _listSitePosition[*index] : _startPosition; // 쉰 적이 없으면 시작 자리다
     }
 
     void MetroidvaniaGameModeComponent::stepMovement( StepSeconds step )

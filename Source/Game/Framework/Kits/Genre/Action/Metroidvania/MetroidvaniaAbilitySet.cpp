@@ -20,23 +20,28 @@ namespace sw
     {
         struct MetroidvaniaAbilitySetInternal
         {
-            struct FloatField
+            // 능력이 고칠 수 있는 칸만 적은 허용 목록이다. 반사 칸 전체(`_halfExtents` · `_slopeInertia`)를 열지 않으려고 손 표로 둔다.
+            template <typename TValue>
+            struct Field
             {
                 const utf8* _pName;
-                float32 PlatformerSettings::* _pMember;
+                TValue PlatformerSettings::* _pMember;
             };
 
-            struct DurationField
-            {
-                const utf8* _pName;
-                Duration PlatformerSettings::* _pMember;
-            };
+            using FloatField    = Field<float32>;
+            using DurationField = Field<Duration>;
+            using IntField      = Field<int32>;
 
-            struct IntField
+            template <typename TValue, size_t kCount>
+            static const Field<TValue>* findField( const Field<TValue> ( &arrField )[kCount], const hashed_string& name )
             {
-                const utf8* _pName;
-                int32 PlatformerSettings::* _pMember;
-            };
+                for ( const Field<TValue>& field : arrField )
+                {
+                    if ( name == hashed_string( field._pName ) )
+                        return &field;
+                }
+                return nullptr;
+            }
 
             static constexpr FloatField kArrFloatField[] = {
                 {          "runSpeed",           &PlatformerSettings::_runSpeed},
@@ -133,21 +138,15 @@ namespace sw
                     outSettings._bWallJump = value._value != 0.0f ? SW_TRUE : outSettings._bWallJump;
                     continue;
                 }
-                for ( const MetroidvaniaAbilitySetInternal::FloatField& field : MetroidvaniaAbilitySetInternal::kArrFloatField )
-                {
-                    if ( value._name == hashed_string( field._pName ) )
-                        outSettings.*field._pMember += value._value;
-                }
-                for ( const MetroidvaniaAbilitySetInternal::DurationField& field : MetroidvaniaAbilitySetInternal::kArrDurationField )
-                {
-                    if ( value._name == hashed_string( field._pName ) )
-                        outSettings.*field._pMember += Duration::fromSeconds( value._value );
-                }
-                for ( const MetroidvaniaAbilitySetInternal::IntField& field : MetroidvaniaAbilitySetInternal::kArrIntField )
-                {
-                    if ( value._name == hashed_string( field._pName ) )
-                        outSettings.*field._pMember += MathUtil::roundToInt<int32>( value._value );
-                }
+                const MetroidvaniaAbilitySetInternal::FloatField*    pFloat    = MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrFloatField, value._name );
+                const MetroidvaniaAbilitySetInternal::DurationField* pDuration = MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrDurationField, value._name );
+                const MetroidvaniaAbilitySetInternal::IntField*      pInt      = MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrIntField, value._name );
+                if ( pFloat != nullptr )
+                    outSettings.*pFloat->_pMember += value._value;
+                if ( pDuration != nullptr )
+                    outSettings.*pDuration->_pMember += Duration::fromSeconds( value._value );
+                if ( pInt != nullptr )
+                    outSettings.*pInt->_pMember += MathUtil::roundToInt<int32>( value._value );
             }
         }
         // 다 더한 뒤에 한 번만 자른다. 더하는 중에 자르면 결과가 얻은 순서에 달려, 플래그로 복원한(카탈로그 순서) 몸이 세이브 전과 달라진다.
@@ -190,22 +189,7 @@ namespace sw
     {
         if ( name == hashed_string( MetroidvaniaAbilitySetInternal::kWallJumpName ) || name == hashed_string( MetroidvaniaAbilitySetInternal::kDashName ) )
             return true;
-        for ( const MetroidvaniaAbilitySetInternal::FloatField& field : MetroidvaniaAbilitySetInternal::kArrFloatField )
-        {
-            if ( name == hashed_string( field._pName ) )
-                return true;
-        }
-        for ( const MetroidvaniaAbilitySetInternal::DurationField& field : MetroidvaniaAbilitySetInternal::kArrDurationField )
-        {
-            if ( name == hashed_string( field._pName ) )
-                return true;
-        }
-        for ( const MetroidvaniaAbilitySetInternal::IntField& field : MetroidvaniaAbilitySetInternal::kArrIntField )
-        {
-            if ( name == hashed_string( field._pName ) )
-                return true;
-        }
-        return false;
+        return MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrFloatField, name ) != nullptr || MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrDurationField, name ) != nullptr || MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrIntField, name ) != nullptr;
     }
 
     void MetroidvaniaAbilitySet::serializeState( StateIO& io )

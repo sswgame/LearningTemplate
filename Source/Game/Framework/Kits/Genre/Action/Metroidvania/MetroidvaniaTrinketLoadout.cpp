@@ -84,15 +84,7 @@ namespace sw
 
     MetroidvaniaTrinketResult MetroidvaniaTrinketLoadout::unequip( const hashed_string& charmID )
     {
-        for ( size_t index = 0; index < _listEquipped.size(); ++index )
-        {
-            if ( _listEquipped[index] == charmID )
-            {
-                _listEquipped.erase( _listEquipped.begin() + static_cast<ptrdiff_t>( index ) );
-                return MetroidvaniaTrinketResult::Unequipped;
-            }
-        }
-        return MetroidvaniaTrinketResult::NotEquipped;
+        return VectorUtil::removeSingle( _listEquipped, charmID ) == 1 ? MetroidvaniaTrinketResult::Unequipped : MetroidvaniaTrinketResult::NotEquipped;
     }
 
     void MetroidvaniaTrinketLoadout::mergeStats( StatBlock& outStats ) const

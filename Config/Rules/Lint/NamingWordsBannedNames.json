@@ -3189,6 +3189,8 @@
     "AdventureRegionAttributeDef": "AdventureRegionDef — 속성 거울 형식을 지우고 Def 를 반사 형식으로 읽는다",
     "AdventureSiteAttributeDef": "AdventureSiteDef — 속성 거울 형식을 지우고 Def 를 반사 형식으로 읽는다",
     "AdventureSpawnAttributeDef": "AdventureSpawnDef — 속성 거울 형식을 지우고 Def 를 반사 형식으로 읽는다",
+    "MetroidvaniaHealthDef": "HealthRules — 거울 스키마를 지우고 <Health> 를 기반 규칙 형식으로 바로 읽는다",
+    "MetroidvaniaStaminaDef": "RegenGaugeRules — 거울 스키마를 지우고 <Stamina> 를 기반 규칙 형식으로 바로 읽는다",
     "VelmoraGame": "HubGame — 게임 Velmora 를 Playground 미니게임 velmora 로 흡수했다(NEXT 7 절 12 단계)",
     "MeadowFarmGameModeComponent": "FarmPlotGameModeComponent — 한 키트만 쓰는 밭 디렉터를 Farming 키트로 옮겼다(흡수 8 의 남은 몫)",
     "NileBuildingComponent": "CityBuildingViewComponent — 도시 건물 뷰는 키트 클라이언트(Game_Client_CityBuilder)의 것이다 — 게임 접두를 뗀다",

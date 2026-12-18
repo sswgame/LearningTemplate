@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaDeathRestState.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
@@ -170,12 +171,7 @@ namespace sw
 
     bool MetroidvaniaDeathRestState::isSpawnAlive( const hashed_string& spawnID ) const
     {
-        for ( const MetroidvaniaKillRecord& record : _listKill )
-        {
-            if ( record._spawnID == spawnID )
-                return false;
-        }
-        return true;
+        return VectorUtil::containsBy<&MetroidvaniaKillRecord::_spawnID>( _listKill, spawnID ) == false;
     }
 
     void MetroidvaniaDeathRestState::pollEvents( vector<MetroidvaniaDeathRestEvent>& outListEvent )
@@ -188,12 +184,8 @@ namespace sw
         healthMachine.respawn();
         _flaskCharges = _flaskMaxCharges;
         // 보스는 남기고 나머지 적은 모두 다시 나온다.
-        for ( size_t index = _listKill.size(); index > 0; --index )
-        {
-            if ( _listKill[index - 1]._bBoss == SW_TRUE )
-                continue;
-            _listKill.erase( _listKill.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-        }
+        VectorUtil::removeIf( _listKill, []( const MetroidvaniaKillRecord& record )
+        { return record._bBoss == SW_FALSE; } );
     }
 
     void MetroidvaniaDeathRestState::pushEvent( MetroidvaniaDeathRestEventKind type, const hashed_string& id, int32 amount )
@@ -207,7 +199,7 @@ namespace sw
 
     hashed_string MetroidvaniaDeathRestState::getCurrencyName() const
     {
-        return _pCatalog != nullptr ? _pCatalog->getRules()._currency : MetroidvaniaRules{}._currency;
+        return _pCatalog->getRules()._currency; // 부르는 곳은 모두 카탈로그를 먼저 확인했다
     }
 
     void MetroidvaniaDeathRestState::serializeState( StateIO& io )

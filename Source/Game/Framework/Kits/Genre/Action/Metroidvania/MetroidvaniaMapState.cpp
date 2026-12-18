@@ -146,62 +146,11 @@ namespace sw
         return constant::ratio::kPercent<float32> * static_cast<float32>( done ) / static_cast<float32>( total );
     }
 
-    void MetroidvaniaMapState::fillSaveState( vector<hashed_string>& outListRegionMap, vector<hashed_string>& outListSite, vector<hashed_string>& outListPickup ) const
-    {
-        outListRegionMap.clear();
-        outListSite.clear();
-        outListPickup.clear();
-        if ( _pCatalog == nullptr )
-            return;
-        // 얻은 순서가 아니라 카탈로그 순서로 쓴다. 그래야 같은 진행이면 항상 같은 세이브가 나온다.
-        for ( const MetroidvaniaRegionMapDef& regionMap : _pCatalog->getRegionMaps() )
-        {
-            if ( hasRegionMap( regionMap._id ) )
-                outListRegionMap.push_back( regionMap._id );
-        }
-        for ( const MetroidvaniaSiteDef& site : _pCatalog->getSites() )
-        {
-            if ( isSiteActive( site._id ) )
-                outListSite.push_back( site._id );
-        }
-        for ( const MetroidvaniaPickupDef& pickup : _pCatalog->getPickups() )
-        {
-            if ( isCollected( pickup._id ) )
-                outListPickup.push_back( pickup._id );
-        }
-    }
-
-    void MetroidvaniaMapState::restoreSaveState( const vector<hashed_string>& listRegionMap, const vector<hashed_string>& listSite, const vector<hashed_string>& listPickup )
-    {
-        _listRegionMap.clear();
-        _listSite.clear();
-        _listPickup.clear();
-        if ( _pCatalog == nullptr )
-            return;
-        for ( const hashed_string& region : listRegionMap )
-        {
-            if ( _pCatalog->findRegionMap( region ) == nullptr || hasRegionMap( region ) )
-                continue;
-            _listRegionMap.push_back( region );
-            (void)_pGraph->discoverRegion( region );
-        }
-        for ( const hashed_string& siteID : listSite )
-        {
-            if ( _pCatalog->findSite( siteID ) != nullptr && isSiteActive( siteID ) == false )
-                _listSite.push_back( siteID );
-        }
-        for ( const hashed_string& pickupID : listPickup )
-        {
-            if ( _pCatalog->findPickup( pickupID ) != nullptr && isCollected( pickupID ) == false )
-                _listPickup.push_back( pickupID );
-        }
-    }
-
     void MetroidvaniaMapState::serializeState( StateIO& io )
     {
         if ( io.check( _pCatalog != nullptr ) == false )
             return;
-        // 산 지도, 연 지점, 주운 것 순서로 놓는다. 모두 카탈로그에 있고 겹치지 않아야 한다. 읽은 뒤 유도 상태는 `restoreSaveState` 가 다시 만든다.
+        // 산 지도, 연 지점, 주운 것 순서로 놓는다. 모두 카탈로그에 있고 겹치지 않아야 한다. 읽은 뒤 산 지역을 그래프에 다시 드러낸다.
         io.reflected( *this );
         if ( io.isWriting() || io.isOk() == false )
             return;
@@ -218,13 +167,11 @@ namespace sw
             io.check( _pCatalog->findPickup( id ) != nullptr );
         }
         const bool bAllUnique = VectorUtil::findDuplicate( _listRegionMap ) == nullptr && VectorUtil::findDuplicate( _listSite ) == nullptr && VectorUtil::findDuplicate( _listPickup ) == nullptr;
-        if ( io.check( bAllUnique ) )
+        if ( io.check( bAllUnique ) == false )
+            return;
+        for ( const hashed_string& region : _listRegionMap )
         {
-            // `restoreSaveState` 는 목록을 비우고 다시 채운다 — 읽은 목록의 사본을 넘긴다
-            const vector<hashed_string> listRegionMap = _listRegionMap;
-            const vector<hashed_string> listSite      = _listSite;
-            const vector<hashed_string> listPickup    = _listPickup;
-            restoreSaveState( listRegionMap, listSite, listPickup );
+            (void)_pGraph->discoverRegion( region );
         }
     }
 

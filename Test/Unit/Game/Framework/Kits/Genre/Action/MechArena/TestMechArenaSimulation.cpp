@@ -1034,12 +1034,6 @@ SW_TEST_CASE( MechArenaTest, CatalogReadsMechsAndSkills )
 
     SW_EXPECT_NULL( catalog.findMech( hashed_string( "none" ) ) );
     SW_EXPECT_FALSE( catalog.findMechIndex( hashed_string( "none" ) ).has_value() );
-
-    MechRangeClass rangeClass = MechRangeClass::Mid;
-    SW_EXPECT_TRUE( MechCatalog::parseRangeClass( "Far", rangeClass ) );
-    SW_EXPECT_TRUE( rangeClass == MechRangeClass::Far );
-    SW_EXPECT_FALSE( MechCatalog::parseRangeClass( "Space", rangeClass ) );
-    SW_EXPECT_TRUE( rangeClass == MechRangeClass::Far );
 }
 
 /**

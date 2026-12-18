@@ -167,10 +167,6 @@ namespace sw
             }
 
             /**
-             * @brief 조종사의 덱(기체 id)과 스킬 id 를 카탈로그에서 찾아 채우고, 스킬 수만큼 타이머 슬롯을 잡습니다.
-             * @return 덱이 비었거나 카탈로그에 없는 기체 · 스킬이면 false 입니다.
-             */
-            /**
              * @brief 읽은 근접 상태가 지금 기체와 맞는지 봅니다. 콤보 중이면 근접 타임라인이 돌고, 슬롯이 지금 형태의 근접 슬롯이고, 단이 그 슬롯의 기술 수 안이어야 합니다.
              * @details `stepMelee` 가 `_meleeSlot` 으로 지금 형태의 무기 목록을 그대로 찾는다. 이 값이 어긋나면 목록 밖을 읽는다.
              */
@@ -1247,7 +1243,7 @@ namespace sw
                 }
                 stepMelee( pilotIndex, MechArenaSimulationInternal::isPressed( input._bMelee, previous._bMelee ) );
                 if ( pilot._comboStage < 0 )
-                    stepWeapons( pilotIndex, deltaTime );
+                    stepWeapons( pilotIndex );
             }
         }
         stepMovement( pilotIndex, bControl, MechArenaSimulationInternal::isPressed( input._bDash, previous._bDash ),
@@ -1351,14 +1347,13 @@ namespace sw
         (void)pilot._lockOn.update( eye, _listCandidateScratch, deltaTime );
         if ( pilot._lockOn.hasTarget() )
         {
-            const MechPilot& target = _listPilot[static_cast<size_t>( pilot._lockOn.getTarget() - 1 )];
+            const MechPilot& target = _listPilot[static_cast<size_t>( MechArenaSimulationInternal::toPilotIndex( pilot._lockOn.getTarget() ) )];
             pilot._forward          = MechArenaSimulationInternal::flattenDirection( target._position - pilot._position, pilot._forward );
         }
     }
 
-    void MechArenaSimulation::stepWeapons( int32 pilotIndex, float32 deltaTime )
+    void MechArenaSimulation::stepWeapons( int32 pilotIndex )
     {
-        (void)deltaTime;
         MechPilot&            pilot   = _listPilot[static_cast<size_t>( pilotIndex )];
         const MechModeDef*    pMode   = pilot.getMode();
         const int32           offset  = pilot.getMech()->computeSlotOffset( pilot._mode );
@@ -1439,7 +1434,7 @@ namespace sw
             const float32 reach    = slot._range.value_or( 0.0f ) + pMech->_radius + candidate.getMech()->_radius;
             const float32 distance = float3::getDistance( computeCenter( pilot ), computeCenter( candidate ) );
             // 록온 대상이 닿으면 그쪽을, 아니면 가장 가까운 적을 고른다.
-            const bool    bLocked = pilot._lockOn.getTarget() == static_cast<uint64>( other ) + 1;
+            const bool    bLocked = pilot._lockOn.getTarget() == MechArenaSimulationInternal::toLockOnID( other );
             const float32 score   = bLocked ? -1.0f : distance;
             if ( distance <= reach && score < best )
             {
