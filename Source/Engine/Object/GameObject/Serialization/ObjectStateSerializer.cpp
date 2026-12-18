@@ -779,6 +779,15 @@ namespace sw
         return true;
     }
 
+    bool ObjectStateSerializer::collectReferencedIDs( const GameObject* pGameObject, const ObjectSavedIDMap* pSavedIDMap, vector<uint64>& outListReferencedID )
+    {
+        ObjectSaveParams params{ SerializePurpose::Authoring };
+        params._pSavedIDMap          = pSavedIDMap;
+        params._pOutListReferencedID = &outListReferencedID;
+        vector<uint8> stateBytes;
+        return save( pGameObject, stateBytes, params );
+    }
+
     size_t ObjectStateSerializer::load( GameObject* pGameObject, const uint8* pData, size_t size, const ObjectLoadContext& context )
     {
         const bool bInvalidLoadArguments = pGameObject == nullptr || pData == nullptr || size == 0;

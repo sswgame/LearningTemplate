@@ -139,11 +139,7 @@ namespace sw
                     if ( objectIt == mapObjectByFileID.end() )
                         continue;
                     listReferencedID.clear();
-                    ObjectSaveParams params{ SerializePurpose::Authoring };
-                    params._pSavedIDMap          = &mapSavedID;
-                    params._pOutListReferencedID = &listReferencedID;
-                    vector<uint8> stateBytes;
-                    (void)ObjectStateSerializer::save( objectIt->second, stateBytes, params ); // 참조만 모은다 — 바이트는 버린다
+                    (void)ObjectStateSerializer::collectReferencedIDs( objectIt->second, &mapSavedID, listReferencedID ); // 참조만 모은다
                     for ( const uint64 referencedObjectID : listReferencedID )
                     {
                         const auto targetIDIt = mapSavedID.find( referencedObjectID );
@@ -742,11 +738,7 @@ namespace sw
             if ( objectIt == mapObjectByFileID.end() )
                 continue;
             listReferencedID.clear();
-            ObjectSaveParams params{ SerializePurpose::Authoring };
-            params._pSavedIDMap          = &mapSavedID;
-            params._pOutListReferencedID = &listReferencedID;
-            vector<uint8> stateBytes;
-            (void)ObjectStateSerializer::save( objectIt->second, stateBytes, params ); // 참조만 모은다
+            (void)ObjectStateSerializer::collectReferencedIDs( objectIt->second, &mapSavedID, listReferencedID ); // 참조만 모은다
             for ( const uint64 referencedObjectID : listReferencedID )
             {
                 const auto targetIt = mapSavedID.find( referencedObjectID );
