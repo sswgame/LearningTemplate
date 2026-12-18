@@ -8,6 +8,7 @@
 #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Graphics/RHI/DX/RHIDxRenderState.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
 #include "Engine/Graphics/RHI/RHICompiledGraphicsStages.h"
@@ -757,13 +758,13 @@ namespace sw
         if ( resolveBuffer( buffer ) == nullptr )
             return kInvalidDescriptorIndex;
         UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHIBufferSRVIndex{ _bufferRegistry.allocate( D3D11RHIDevice::BufferEntry{ buffer } ) };
+        return RHIBufferSRVIndex{ _bufferRegistry.allocate( RHIBindlessResourceEntry{ buffer } ) };
     }
 
     RHIBufferSRVIndex D3D11RHIDevice::registerBindlessBufferSRVNative( const RHIBufferSlice& slice )
     {
         UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHIBufferSRVIndex{ _bufferRegistry.allocate( D3D11RHIDevice::BufferEntry{ slice._buffer, slice._offset, slice._size } ) };
+        return RHIBufferSRVIndex{ _bufferRegistry.allocate( RHIBindlessResourceEntry{ slice._buffer, 0, slice._offset, slice._size } ) };
     }
 
     bool D3D11RHIDevice::unregisterBindlessResourceNative( RHIBufferSRVIndex index )

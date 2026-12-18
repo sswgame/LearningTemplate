@@ -56,12 +56,13 @@ namespace sw
                 Rotation,
             };
 
-            /** @brief 종류를 정합니다(만들 때 한 번). 위치 제약은 이동만, 회전 제약은 회전만 씁니다. */
-            void setMode( Mode mode )
+            /** @brief 종류는 만들 때 정한다(종류 표 `RigNodeType::create<RigCopyTransformNode, Mode::…>`). 위치 제약은 이동만, 회전 제약은 회전만 씁니다. */
+            explicit RigCopyTransformNode( Mode mode )
+                : RigNode{}
+                , _mode{ mode }
+                , _bPosition{ ( mode != Mode::Rotation ) ? SW_TRUE : SW_FALSE }
+                , _bRotation{ ( mode != Mode::Position ) ? SW_TRUE : SW_FALSE }
             {
-                _mode      = mode;
-                _bPosition = ( mode != Mode::Rotation ) ? SW_TRUE : SW_FALSE;
-                _bRotation = ( mode != Mode::Position ) ? SW_TRUE : SW_FALSE;
             }
 
             unique_ptr<RigNode> clone() const override
@@ -477,24 +478,6 @@ namespace sw
             RigScaleBoneParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
             uint32             _bone{ 0 };
         };
-
-        struct RigConstraintNodesFactory
-        {
-            static unique_ptr<RigNode> createCopyTransform() { return createCopy( RigCopyTransformNode::Mode::CopyTransform ); }
-            static unique_ptr<RigNode> createPosition() { return createCopy( RigCopyTransformNode::Mode::Position ); }
-            static unique_ptr<RigNode> createRotation() { return createCopy( RigCopyTransformNode::Mode::Rotation ); }
-            static unique_ptr<RigNode> createCopy( RigCopyTransformNode::Mode mode )
-            {
-                unique_ptr<RigCopyTransformNode> node = make_unique<RigCopyTransformNode>();
-                node->setMode( mode );
-                return node;
-            }
-            static unique_ptr<RigNode> createParentSwitch() { return make_unique<RigParentSwitchNode>(); }
-            static unique_ptr<RigNode> createDistance() { return make_unique<RigDistanceNode>(); }
-            static unique_ptr<RigNode> createLimitRotation() { return make_unique<RigLimitRotationNode>(); }
-            static unique_ptr<RigNode> createTwistDistribution() { return make_unique<RigTwistDistributionNode>(); }
-            static unique_ptr<RigNode> createScaleBone() { return make_unique<RigScaleBoneNode>(); }
-        };
     } // namespace
 } // namespace sw
 
@@ -503,14 +486,14 @@ namespace sw
     bool RigConstraintNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         static constexpr RigNodeType kArrType[] = {
-            {    "CopyTransform",     &RigConstraintNodesFactory::createCopyTransform},
-            {         "Position",          &RigConstraintNodesFactory::createPosition},
-            {         "Rotation",          &RigConstraintNodesFactory::createRotation},
-            {     "ParentSwitch",      &RigConstraintNodesFactory::createParentSwitch},
-            {         "Distance",          &RigConstraintNodesFactory::createDistance},
-            {    "LimitRotation",     &RigConstraintNodesFactory::createLimitRotation},
-            {"TwistDistribution", &RigConstraintNodesFactory::createTwistDistribution},
-            {        "ScaleBone",         &RigConstraintNodesFactory::createScaleBone},
+            { "CopyTransform", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::CopyTransform> },
+            { "Position", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Position> },
+            { "Rotation", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Rotation> },
+            { "ParentSwitch", &RigNodeType::create<RigParentSwitchNode> },
+            { "Distance", &RigNodeType::create<RigDistanceNode> },
+            { "LimitRotation", &RigNodeType::create<RigLimitRotationNode> },
+            { "TwistDistribution", &RigNodeType::create<RigTwistDistributionNode> },
+            { "ScaleBone", &RigNodeType::create<RigScaleBoneNode> },
         };
         return registry.registerNodes( kArrType );
     }

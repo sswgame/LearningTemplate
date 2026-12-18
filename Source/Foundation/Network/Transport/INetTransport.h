@@ -20,7 +20,7 @@
 
 namespace sw
 {
-    /** @brief 받은 데이터그램 하나입니다. 일괄 받기(`receiveBatch`)가 채우며, 버퍼는 부른 쪽이 다시 쓴다(할당을 되풀이하지 않는다). */
+    /** @brief 받은 데이터그램 하나입니다. 일괄 받기(`receiveBatch`)가 채우며 버퍼는 부른 쪽이 다시 쓴다(할당을 되풀이하지 않는다). 루프백 엔드포인트의 받은 편지함 칸도 이 형식이다. */
     struct NetReceivedDatagram
     {
         SecretBuffer _buffer{}; ///< 로그인 토큰 · 비밀번호가 실린 프레임이 지나간다 — 다시 쓸 때 · 사라질 때 받은 바이트를 지운다
@@ -120,17 +120,11 @@ namespace sw
         bool hasInbox() const { return _listInbox.empty() == false; }
 
     private:
-        struct Datagram
-        {
-            SecretBuffer _buffer{};
-            NetAddress   _from{};
-        };
-
-        LoopbackNetwork* _pNetwork;
-        deque<Datagram>  _listInbox;
-        NetAddress       _address;
-        atomic<bool>     _bWakeRequested; ///< `wake` 가 켜고 `waitForReceive` 가 끈다(아무 스레드)
-        atomic<uint32>   _activityEpoch;  ///< `notifyActivity` 가 올리는 세대 — `waitForReceive` 가 이 워드에서 잠든다
+        LoopbackNetwork*           _pNetwork;
+        deque<NetReceivedDatagram> _listInbox;
+        NetAddress                 _address;
+        atomic<bool>               _bWakeRequested; ///< `wake` 가 켜고 `waitForReceive` 가 끈다(아무 스레드)
+        atomic<uint32>             _activityEpoch;  ///< `notifyActivity` 가 올리는 세대 — `waitForReceive` 가 이 워드에서 잠든다
     };
 } // namespace sw
 

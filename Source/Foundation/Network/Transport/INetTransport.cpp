@@ -239,6 +239,6 @@ namespace sw
 
     void LoopbackTransport::deliver( const NetAddress& from, SecretBuffer&& buffer )
     {
-        _listInbox.push_back( Datagram{ std::move( buffer ), from } );
+        _listInbox.push_back( NetReceivedDatagram{ std::move( buffer ), from } );
     }
 } // namespace sw

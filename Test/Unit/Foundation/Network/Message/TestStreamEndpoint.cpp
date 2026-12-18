@@ -138,7 +138,7 @@ SW_TEST_CASE( StreamEndpointTest, EmptyFramesCountTowardThePendingReceiveCap )
         (void)pair._serverTransport->pollIO( 0 );
         (void)pair._clientTransport->pollIO( 0 );
     }
-    const uint64 wireBytes = static_cast<uint64>( kFrameCount ) * static_cast<uint64>( StreamFrameConstant::kHeaderSize );
+    const uint64 wireBytes = static_cast<uint64>( kFrameCount ) * static_cast<uint64>( StreamFrameView::kHeaderSize );
     SW_EXPECT_TRUE( pair._serverTransport->getStats()._receivedBytes < wireBytes );
     pair.step( 400 );
     SW_EXPECT_EQUAL( kFrameCount, static_cast<int32>( serverRecord._listMessage.size() ) );

@@ -179,8 +179,8 @@ SW_TEST_CASE( AudioSurroundTest, MultichannelClipKeepsTheCenterChannel )
         listSample[static_cast<size_t>( frameIndex ) * 6 + 2] = 0.5f; // FC 에만 대사
     }
     sw::vector<uint8> bytes;
-    sw::AudioWAVEncoder::encodeFloat32( listSample.data(), kFrameCount, 6, sw::AudioChannelLayoutInfo::getChannelMask( sw::AudioChannelLayout::Surround51 ),
-                                        sw::AudioBlockView::kSampleRate, bytes );
+    sw::AudioPCM::encodeWAVFloat32( listSample.data(), kFrameCount, 6, sw::AudioChannelLayoutInfo::getChannelMask( sw::AudioChannelLayout::Surround51 ),
+                                    sw::AudioBlockView::kSampleRate, bytes );
     sw::AudioPCM pcm;
     SW_REQUIRE_TRUE( sw::AudioPCM::decodeWAV( bytes.data(), bytes.size(), pcm ) );
     SW_EXPECT_EQUAL( 6u, static_cast<uint32>( pcm._channelCount ) );

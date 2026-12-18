@@ -37,9 +37,9 @@ namespace sw
             }
 
             template <typename TEvent>
-            static SurfaceReactionPairKey makePair( const TEvent& event )
+            static PhysicsBodyPairKey makePair( const TEvent& event )
             {
-                return SurfaceReactionPairKey{ event._bodyA.packed(), event._bodyB.packed() };
+                return PhysicsBodyPairKey::make( event._bodyA, event._bodyB );
             }
         };
     } // namespace
@@ -127,7 +127,7 @@ namespace sw
         return pRow;
     }
 
-    void RigidBodyReactionResolver::resolveOne( const SurfaceReactionPairKey& pair, PhysicsContactPhase phase, const hashed_string& surfaceA, const hashed_string& surfaceB,
+    void RigidBodyReactionResolver::resolveOne( const PhysicsBodyPairKey& pair, PhysicsContactPhase phase, const hashed_string& surfaceA, const hashed_string& surfaceB,
                                                 const float3& point, const float3& normal, const float3& relativeVelocity, const float3& relativeLinearVelocity, float32 impulse,
                                                 const SurfaceKindTable& table, float64 now, vector<SurfaceReactionRequest>& outListRequest )
     {

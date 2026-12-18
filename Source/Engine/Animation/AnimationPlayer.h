@@ -132,6 +132,12 @@ namespace sw
         float32 getCurrentNormalizedTime() const;
         /** @brief 동기 그룹이 현재 슬롯(과 다음 슬롯)을 리더의 정규화 위치로 맞춥니다. */
         void setNormalizedTime( float32 normalizedTime );
+        /**
+         * @brief 동기 그룹입니다. 가중치가 가장 큰 플레이어(리더)의 정규화 위치에 나머지(팔로워)를 맞춥니다(언리얼 Sync Group 의 마커 없는 위상 동기에 해당합니다).
+         * @details 걷기 1.0 초와 달리기 0.7 초를 섞어도 발이 같은 위상을 딛는다. 리더의 가중치가 같으면 앞의 것이 리더다.
+         * @return 리더의 인덱스입니다. 목록이 비었으면 -1 입니다.
+         */
+        static int32 synchronize( AnimationPlayer* const* ppPlayer, const float32* pWeight, uint32 count );
         /** @brief 마지막 갱신에서 현재 슬롯이 지나간 구간을 반환합니다(루트 모션). */
         const AnimationTimeStep& getCurrentStep() const { return _arrSlot[0]._lastStep; }
         /** @brief 마지막 갱신에서 다음 슬롯이 지나간 구간을 반환합니다. */
@@ -155,20 +161,6 @@ namespace sw
         Duration _inertializationHalfLife;
         uint32   _interruptCount;
         uint32   _inertializationCount;
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
-     * @struct AnimationSyncGroup
-     * @brief 동기 그룹입니다. 가중치가 가장 큰 플레이어(리더)의 정규화 위치에 나머지(팔로워)를 맞춥니다(언리얼 Sync Group 의 마커 없는 위상 동기에 해당합니다).
-     * @details 걷기 1.0 초와 달리기 0.7 초를 섞어도 발이 같은 위상을 딛는다. 리더의 가중치가 같으면 앞의 것이 리더다.
-     */
-    struct AnimationSyncGroup
-    {
-        /** @return 리더의 인덱스입니다. 목록이 비었으면 -1 입니다. */
-        static int32 synchronize( AnimationPlayer* const* ppPlayer, const float32* pWeight, uint32 count );
     };
 } // namespace sw
 

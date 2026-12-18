@@ -26,6 +26,8 @@ namespace sw
 {
     class SW_API WebSocketAcceptTransport final : public StreamTransportDecorator
     {
+        friend class StreamHandlerRelay<WebSocketAcceptTransport>;
+
     public:
         /** @param pInner 감쌀 전송(소유권을 받는다 — 보통 `StreamTransportFactory::createPlatformTransport()`). */
         explicit WebSocketAcceptTransport( unique_ptr<IStreamTransport> pInner );
@@ -64,26 +66,9 @@ namespace sw
             TokenBucket<MonotonicNanoseconds> _pingBucket{};  ///< 받기 길 전용 — 받은 Ping 의 몫(`kPingBurst` · `kPingRefillInterval`, 수락할 때 채운다)
         };
 
-        /** @brief 안쪽 전송의 처리기 — 받은 사건을 바깥 전송의 길로 넘긴다(전송이 처리기를 겸하지 않게 멤버로 든다). */
-        class InnerHandler final : public IStreamHandler
-        {
-        public:
-            explicit InnerHandler( WebSocketAcceptTransport& owner )
-                : _owner{ owner }
-            {
-            }
-
-            void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override { _owner.handleOpened( handle, remote, origin ); }
-            void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override { _owner.handleReceived( handle, pData, size ); }
-            void onStreamWritable( StreamConnectionHandle handle ) override { _owner._pHandler->onStreamWritable( handle ); }
-            void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override { _owner.handleClosed( handle, reason ); }
-
-        private:
-            WebSocketAcceptTransport& _owner;
-        };
-
         void handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin );
         void handleReceived( StreamConnectionHandle handle, const uint8* pData, int32 size );
+        void handleWritable( StreamConnectionHandle handle ) { _pHandler->onStreamWritable( handle ); }
         void handleClosed( StreamConnectionHandle handle, StreamCloseReason reason );
 
         shared_ptr<Connection> findConnection( StreamConnectionHandle handle ) const;
@@ -98,7 +83,7 @@ namespace sw
         static constexpr int32 kMaxRetainedSendFrameBytes = 64 * 1024; ///< 보내기 버퍼가 보낸 뒤에도 쥐고 있을 용량의 상한
 
     private:
-        InnerHandler                                  _innerHandler;
+        StreamHandlerRelay<WebSocketAcceptTransport>  _innerHandler; ///< 안쪽 전송의 처리기 — 받은 사건을 바깥 전송의 길로 넘긴다
         IStreamHandler*                               _pHandler;
         int32                                         _maxQueuedSendBytes;
         mutable mutex                                 _mutex;         ///< `_mapConnection` 만 지킨다(안쪽을 부르는 동안 쥐지 않는다)

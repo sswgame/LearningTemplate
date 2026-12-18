@@ -320,8 +320,8 @@ namespace sw
 
     WGPUTextureView WebGPURHICommandContext::resolveSampledView( uint32 slot, RHIDescriptorIndex index ) const
     {
-        const WebGPUBindlessEntry  entry    = _pDevice->findBindless( _pDevice->_textureTable, index );
-        const WebGPUTextureRecord* pTexture = entry._texture != nullptr ? _pDevice->findTexture( entry._texture ) : nullptr;
+        const RHIBindlessResourceEntry entry    = _pDevice->findBindless( _pDevice->_textureTable, index );
+        const WebGPUTextureRecord*     pTexture = entry._texture != nullptr ? _pDevice->findTexture( entry._texture ) : nullptr;
         if ( pTexture == nullptr )
         {
             if ( index != kInvalidDescriptorIndex )
@@ -373,9 +373,9 @@ namespace sw
             }
             if ( binding >= wgpu::kUShift )
             {
-                const uint32              slot  = binding - wgpu::kUShift;
-                const RHIDescriptorIndex  index = slot < RHIShaderSlots::kUnorderedAccessCount ? slots.get( RHIShaderSlotKind::UnorderedAccess, slot ) : kInvalidDescriptorIndex;
-                const WebGPUBindlessEntry entry = _pDevice->findBindless( _pDevice->_uavTable, index );
+                const uint32                   slot  = binding - wgpu::kUShift;
+                const RHIDescriptorIndex       index = slot < RHIShaderSlots::kUnorderedAccessCount ? slots.get( RHIShaderSlotKind::UnorderedAccess, slot ) : kInvalidDescriptorIndex;
+                const RHIBindlessResourceEntry entry = _pDevice->findBindless( _pDevice->_uavTable, index );
                 if ( entry._texture != nullptr )
                 {
                     const WebGPUTextureRecord* pTexture = _pDevice->findTexture( entry._texture );
@@ -415,8 +415,8 @@ namespace sw
                     listEntry.push_back( Internal::makeTextureEntry( binding, resolveSampledView( slot, index ) ) );
                     continue;
                 }
-                const WebGPUBindlessEntry entry   = _pDevice->findBindless( _pDevice->_bufferTable, index );
-                const WebGPUBufferRecord* pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
+                const RHIBindlessResourceEntry entry   = _pDevice->findBindless( _pDevice->_bufferTable, index );
+                const WebGPUBufferRecord*      pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
                 if ( pBuffer == nullptr && index != kInvalidDescriptorIndex )
                     diagnostics.reportDescriptorNotRegistered( "t", slot, index );
                 // 읽기 버퍼 자리는 버퍼 전체를 storage 로 건다. 구간 등록(상수 페이지)이나 Storage 용도가 없는 버퍼를 그대로 걸면 묶음 생성이 검증 오류다
@@ -447,9 +447,9 @@ namespace sw
             }
             else
             {
-                const RHIDescriptorIndex  index   = slot < RHIShaderSlots::kConstantBufferCount ? slots.get( RHIShaderSlotKind::ConstantBuffer, slot ) : kInvalidDescriptorIndex;
-                const WebGPUBindlessEntry entry   = _pDevice->findBindless( _pDevice->_bufferTable, index );
-                const WebGPUBufferRecord* pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
+                const RHIDescriptorIndex       index   = slot < RHIShaderSlots::kConstantBufferCount ? slots.get( RHIShaderSlotKind::ConstantBuffer, slot ) : kInvalidDescriptorIndex;
+                const RHIBindlessResourceEntry entry   = _pDevice->findBindless( _pDevice->_bufferTable, index );
+                const WebGPUBufferRecord*      pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
                 if ( pBuffer == nullptr )
                 {
                     if ( index != kInvalidDescriptorIndex )

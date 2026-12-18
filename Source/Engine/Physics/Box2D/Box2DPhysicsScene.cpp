@@ -64,10 +64,6 @@ namespace sw
 
             static b2BodyType toBodyType( PhysicsBodyType type ) { return kArrBodyType[type]; }
 
-            static pair<uint64, uint64> makePairKey( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
-            {
-                return bodyB < bodyA ? pair<uint64, uint64>{ bodyB.packed(), bodyA.packed() } : pair<uint64, uint64>{ bodyA.packed(), bodyB.packed() };
-            }
             /** @brief 위치 모터(관절 스프링)의 세기입니다. 목표에 1/5 초 안팎으로 붙습니다. */
             static constexpr float32 kPositionMotorHertz        = 5.0f;
             static constexpr float32 kPositionMotorDampingRatio = 0.7f;
@@ -817,9 +813,9 @@ namespace sw
 
     void Box2DPhysicsScene::removePairJoints( PhysicsBodyHandle body )
     {
-        for ( map<pair<uint64, uint64>, b2JointId>::iterator iter = _mapPairToJoint.begin(); iter != _mapPairToJoint.end(); )
+        for ( map<PhysicsBodyPairKey, b2JointId>::iterator iter = _mapPairToJoint.begin(); iter != _mapPairToJoint.end(); )
         {
-            if ( iter->first.first == body.packed() || iter->first.second == body.packed() )
+            if ( iter->first._first == body.packed() || iter->first._second == body.packed() )
                 iter = _mapPairToJoint.erase( iter );
             else
                 ++iter;
@@ -1084,8 +1080,8 @@ namespace sw
         const bool        bInvalidJointBodies = pRecordA == nullptr || pRecordB == nullptr || bodyA == bodyB;
         if ( bInvalidJointBodies )
             return;
-        const pair<uint64, uint64>                           key  = Box2DPhysicsSceneInternal::makePairKey( bodyA, bodyB );
-        const map<pair<uint64, uint64>, b2JointId>::iterator iter = _mapPairToJoint.find( key );
+        const PhysicsBodyPairKey                           key  = PhysicsBodyPairKey::make( bodyA, bodyB );
+        const map<PhysicsBodyPairKey, b2JointId>::iterator iter = _mapPairToJoint.find( key );
         if ( bCollide )
         {
             if ( iter == _mapPairToJoint.end() )

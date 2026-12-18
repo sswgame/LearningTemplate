@@ -15,6 +15,7 @@
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHICommandContext.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Graphics/RHI/RHIStaticSamplerDesc.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -272,7 +273,7 @@ namespace sw
     RHIBufferSlice D3D11RHIDevice::bindlessBufferSliceAt( RHIBufferSRVIndex index ) const
     {
         ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        const BufferEntry                  entry = _bufferRegistry.get( index );
+        const RHIBindlessResourceEntry     entry = _bufferRegistry.get( index );
         return RHIBufferSlice{ entry._buffer, entry._sliceOffset, entry._sliceSize };
     }
 

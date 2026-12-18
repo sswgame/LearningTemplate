@@ -583,9 +583,9 @@ namespace sw
     {
         // 인덱스는 UAV 레지스트리의 것이다. 그 레지스트리는 RW 텍스처와 버퍼를 함께 담으므로 어느 쪽인지는 레코드가 말해 준다.
         // u5..u7 은 이미지 유닛(SW_GL_IMAGE_UNIT0 + 서수), 그 앞은 SSBO `kUAVBinding0 + slot`(= `-fvk-u-shift`)이다. GL 의 번호는 단계를 가리지 않아 그래픽스도 같은 자리다.
-        const bool                                    bImageSlot = slot >= shaderslot::kComputeTextureUAV0;
-        const bool                                    bBound     = index != kInvalidDescriptorIndex;
-        const OpenGLRHIDevice::BindlessResourceRecord record     = bBound ? _pDevice->findBindlessUAV( RHIUnorderedAccessIndex{ index } ) : OpenGLRHIDevice::BindlessResourceRecord{};
+        const bool                     bImageSlot = slot >= shaderslot::kComputeTextureUAV0;
+        const bool                     bBound     = index != kInvalidDescriptorIndex;
+        const RHIBindlessResourceEntry record     = bBound ? _pDevice->findBindlessUAV( RHIUnorderedAccessIndex{ index } ) : RHIBindlessResourceEntry{};
         if ( bImageSlot )
         {
             const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = record._texture != nullptr ? _pDevice->resolveTexture( record._texture ) : nullptr;
@@ -644,9 +644,9 @@ namespace sw
         // 주의: 엔진이 16+# 에 걸면 셰이더가 PassCB 를 못 읽어 g_ViewProj 가 0 이 되고, 드로우도 GL 에러도
         // 정상인 채로 메시가 하나도 그려지지 않는다.
         // 확인 방법: 쿠킹된 .spv 의 OpDecorate 를 읽으면 `PassCB DescriptorSet 0 Binding 0` 이 그대로 보인다.
-        const bool                                    bBound = index != kInvalidDescriptorIndex;
-        const OpenGLRHIDevice::BindlessResourceRecord record = bBound ? _pDevice->findBindlessBuffer( RHIBufferSRVIndex{ index } ) : OpenGLRHIDevice::BindlessResourceRecord{};
-        const GLuint                                  ubo    = record._buffer != nullptr ? _pDevice->resolveGlBuffer( record._buffer ) : 0;
+        const bool                     bBound = index != kInvalidDescriptorIndex;
+        const RHIBindlessResourceEntry record = bBound ? _pDevice->findBindlessBuffer( RHIBufferSRVIndex{ index } ) : RHIBindlessResourceEntry{};
+        const GLuint                   ubo    = record._buffer != nullptr ? _pDevice->resolveGlBuffer( record._buffer ) : 0;
         if ( bBound && ubo == 0 )
             _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "b", slot, index );
         // 상수 버퍼 페이지의 구간이면 그 범위만 건다(감사 R-4).

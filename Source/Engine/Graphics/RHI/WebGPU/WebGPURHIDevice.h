@@ -34,7 +34,6 @@
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
-#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIGeometryBindings.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
@@ -45,6 +44,7 @@
 
 namespace sw
 {
+    struct RHIBufferSlice;
     struct RHIDeviceDesc;
     struct RHIReleasedResource;
     struct RHISwapChainDesc;
@@ -136,24 +136,8 @@ namespace sw
         uint32        _arrDynamicOffset[WebGPUPipelineRecord::kMaxDynamicUniformBuffers]{};
     };
 
-    /** @brief bindless 번호 하나가 가리키는 것입니다. 에뮬이라 번호는 슬롯에 걸 자원을 되짚는 표의 칸일 뿐이다(DX11 과 같다). */
-    struct WebGPUBindlessEntry
-    {
-        RHIBufferHandle  _buffer{ 0 };      ///< 버퍼 칸이면 그 버퍼(둘 다 0 이면 빈 칸) — 종류는 형식이 가른다(예전 정수 + 텍스처 깃발 대신, DX12 · GL 기록과 같은 모양)
-        RHITextureHandle _texture{ 0 };     ///< 텍스처 칸이면 그 텍스처
-        uint32           _sliceOffset{ 0 }; ///< 상수 버퍼 페이지 구간의 바인딩 오프셋(감사 R-4). 크기 0 이면 버퍼 전체
-        uint32           _sliceSize{ 0 };
-
-        bool operator==( const WebGPUBindlessEntry& other ) const
-        {
-            return _buffer == other._buffer && _texture == other._texture && _sliceOffset == other._sliceOffset && _sliceSize == other._sliceSize;
-        }
-        /** @brief 자원을 부술 때 이 칸을 찾는 주인입니다(`RHIBindlessRegistry::releaseBuffer` · `releaseTexture`). */
-        RHIBindlessOwner getBindlessOwner() const { return RHIBindlessOwner{ _buffer, _texture }; }
-    };
-
-    /** @brief 번호 공간 하나(텍스처 SRV · 버퍼 · UAV)의 표입니다. 기록 때 번호를 자원으로 풀므로 비운 번호는 바로 다시 쓴다(`RHIBindlessReuse::Immediately`). */
-    using WebGPUBindlessTable = RHIBindlessRegistry<WebGPUBindlessEntry>;
+    /** @brief 번호 공간 하나(텍스처 SRV · 버퍼 · UAV)의 표입니다. 에뮬이라 번호는 슬롯에 걸 자원을 되짚는 칸일 뿐이고, 기록 때 번호를 자원으로 풀므로 비운 번호는 바로 다시 쓴다(`RHIBindlessReuse::Immediately`). */
+    using WebGPUBindlessTable = RHIBindlessRegistry<RHIBindlessResourceEntry>;
 
     /**
      * @class WebGPUBindGroupCache
@@ -476,7 +460,7 @@ namespace sw
          */
         void submitRecordedBeforeQueueWrite();
         /** @brief @p table 의 @p index 칸 값을 공유 잠금 아래에서 읽습니다(빈 칸이면 빈 값). 값으로 돌려준다 — 포인터는 다른 스레드의 등록이 표를 늘리면 매달린다. */
-        WebGPUBindlessEntry findBindless( const WebGPUBindlessTable& table, RHIDescriptorIndex index ) const;
+        RHIBindlessResourceEntry findBindless( const WebGPUBindlessTable& table, RHIDescriptorIndex index ) const;
         /** @brief 세 번호 공간(텍스처 · 버퍼 · UAV)의 바뀐 횟수와 자원을 부순 횟수의 합입니다(공유 잠금 아래). 같으면 그 사이 칸도 칸이 가리키는 자원도 그대로다 — 컨텍스트가 그룹 항목을 다시 풀지 않는다. */
         uint64 findBindlessChangeSerial() const;
         /** @brief 이번 프레임(다음 제출)의 시리얼입니다. 상수 링 칸 · 지연 해제가 이 값을 쓴다. 어느 스레드에서나 읽는다. */

@@ -523,7 +523,7 @@ SW_TEST_CASE( NetRequestTest, OversizedRequestAndResponseEndAsTooLargeAndKeepThe
     ResponseLog&                 bigResponseLog = rig.makeLog();
     ResponseLog&                 afterLog       = rig.makeLog();
     const StreamConnectionHandle handle         = rig._pair._clientHandle;
-    const vector<uint8>          oversized( static_cast<size_t>( StreamFrameConstant::kDefaultMaxFrameSize ) + 1, 0x5A );
+    const vector<uint8>          oversized( static_cast<size_t>( StreamFrameView::kDefaultMaxFrameSize ) + 1, 0x5A );
     SW_EXPECT_LOG( "Stream.FrameTooLarge" );
     SW_EXPECT_EQUAL( uint64{ 0 }, rig.send( handle, 1, oversized, NetRequestParams{}, bigRequestLog ) ); // 보내지 못했다 — 콜백은 이미 불렸다
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( bigRequestLog._listStatus.size() ) );

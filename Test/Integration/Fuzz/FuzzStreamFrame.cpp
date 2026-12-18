@@ -6,7 +6,7 @@
 
 extern "C" int LLVMFuzzerTestOneInput( const uint8_t* pData, size_t size )
 {
-    if ( size > static_cast<size_t>( sw::StreamFrameConstant::kDefaultMaxFrameSize ) )
+    if ( size > static_cast<size_t>( sw::StreamFrameView::kDefaultMaxFrameSize ) )
         return 0; // 받는 쪽도 한 번에 이보다 많이 붙이지 않는다(int32 크기)
     sw::StreamFrameDecoder decoder;
     const size_t           split         = size / 2;

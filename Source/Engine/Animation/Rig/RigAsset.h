@@ -30,6 +30,13 @@ namespace sw
     /** @brief 노드 종류 표의 한 줄입니다. 등록은 표째로 한다(`RigNodeRegistrySubsystem::registerNodes`). */
     struct RigNodeType
     {
+        /** @brief 표의 생성 함수입니다(`&RigNodeType::create<RigJiggleNode>`). @p kArgs 는 생성자에 넘긴다 — 한 노드 형식이 종류 여럿을 맡을 때(`create<RigChainIKNode, true>`). */
+        template <typename TNode, auto... kArgs>
+        static unique_ptr<RigNode> create()
+        {
+            return make_unique<TNode>( kArgs... );
+        }
+
         string_view    _name;
         RigNodeFactory _factory;
     };

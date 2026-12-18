@@ -382,7 +382,7 @@ namespace sw
                     const uint8* pFrameBody = frame._pBody;
                     // 셈은 본문에 사건 칸 몫을 더한다(빈 프레임도 수신 큐를 키운다). poll 이 같은 몫을 뺀다.
                     int32 frameBodySize = frame._bodySize;
-                    if ( ( frame._flags & StreamFrameFlag::kCompressed ) != 0 )
+                    if ( ( frame._flags & StreamFrameView::kCompressedFlag ) != 0 )
                     {
                         // 원래 크기가 본문 상한이나 봉투 크기의 비율 상한을 넘으면 풀기 전에 끊는다(압축 폭탄). 모르는 코덱이나 깨진 봉투도 끊는다.
                         if ( NetCompressionDesc::decompressEnvelope( frame._pBody, frame._bodySize, _settings->_maxFrameBodySize, _settings->_maxDecompressRatio, connection._decompressScratch ) == false )
@@ -477,7 +477,7 @@ namespace sw
         {
             pFrameBody    = connection->_compressScratch.data();
             frameBodySize = static_cast<int32>( connection->_compressScratch.size() );
-            flags         = StreamFrameFlag::kCompressed;
+            flags         = StreamFrameView::kCompressedFlag;
         }
         if ( bodySize > _settings->_maxFrameBodySize ||
              StreamFrameEncoder::appendFrame( connection->_frameScratch, kind, flags, pFrameBody, frameBodySize, _settings->_maxFrameBodySize ) == false )

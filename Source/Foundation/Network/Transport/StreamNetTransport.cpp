@@ -139,7 +139,7 @@ namespace sw
             return false;
         }
         // 패킷마다 힙을 잡지 않는다 — 가장 큰 패킷과 프레임 머리가 스택의 인라인 버퍼에 든다(전송 계층은 받은 바이트를 제 큐로 베낀다).
-        small_vector<uint8, kNetMaxPacketSize + StreamFrameConstant::kHeaderSize> frame;
+        small_vector<uint8, kNetMaxPacketSize + StreamFrameView::kHeaderSize> frame;
         if ( StreamFrameEncoder::appendFrame( frame, StreamFrameKind::Message, 0, pData, size, kNetMaxPacketSize ) == false )
             return false;
         const StreamSendResult result = _pStream->send( handle, frame.data(), static_cast<int32>( frame.size() ) );
@@ -274,8 +274,9 @@ namespace sw
             _receivedCondition.notify_all();
     }
 
-    void StreamNetTransport::handleClosed( StreamConnectionHandle handle )
+    void StreamNetTransport::handleClosed( StreamConnectionHandle handle, StreamCloseReason reason )
     {
+        (void)reason; // 끊김의 까닭은 엔드포인트의 시간 초과 · 끊김 알림이 말한다
         ScopedLock<mutex> lock{ _mutex };
         _bConnecting     = SW_FALSE; // 클라이언트의 연결은 하나다 — 다음 `send` 가 다시 건다
         const auto found = _mapPeer.find( handle.packed() );

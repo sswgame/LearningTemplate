@@ -467,12 +467,6 @@ namespace sw
             float32            _radius{ 0.785f };
             uint32             _driver{ 0 };
         };
-
-        struct RigSecondaryNodesFactory
-        {
-            static unique_ptr<RigNode> createSpringChain() { return make_unique<RigSpringChainNode>(); }
-            static unique_ptr<RigNode> createPoseDriver() { return make_unique<RigPoseDriverNode>(); }
-        };
     } // namespace
 } // namespace sw
 
@@ -481,8 +475,8 @@ namespace sw
     bool RigSecondaryNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         static constexpr RigNodeType kArrType[] = {
-            {"SpringChain", &RigSecondaryNodesFactory::createSpringChain},
-            { "PoseDriver",  &RigSecondaryNodesFactory::createPoseDriver},
+            {"SpringChain", &RigNodeType::create<RigSpringChainNode>},
+            { "PoseDriver",  &RigNodeType::create<RigPoseDriverNode>},
         };
         return registry.registerNodes( kArrType );
     }

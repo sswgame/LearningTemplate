@@ -85,6 +85,29 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 바디 쌍 하나의 열쇠입니다. 작은 핸들이 `_first` 다(사건의 A · B 차례와 같다). 접촉 추적 · 표면 반응 · 2D 쌍 충돌 끄기가 쓴다. */
+    struct PhysicsBodyPairKey
+    {
+        uint64 _first{ 0 };
+        uint64 _second{ 0 };
+
+        /** @brief 두 바디의 열쇠입니다. 차례를 바꿔 불러도 같은 열쇠다. */
+        static PhysicsBodyPairKey make( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
+        {
+            const bool bSwap = bodyB < bodyA;
+            return PhysicsBodyPairKey{ bSwap ? bodyB.packed() : bodyA.packed(), bSwap ? bodyA.packed() : bodyB.packed() };
+        }
+
+        bool operator==( const PhysicsBodyPairKey& other ) const noexcept { return _first == other._first && _second == other._second; }
+        /** @brief 정렬 컨테이너의 차례입니다(`_first` 다음 `_second`). */
+        bool operator<( const PhysicsBodyPairKey& other ) const noexcept { return _first != other._first ? _first < other._first : _second < other._second; }
+        /** @brief 해시 컨테이너 열쇠의 해시입니다(`DefaultHash` 가 부른다). */
+        uint64 computeHash() const noexcept { return static_cast<uint64>( Hash::compute<HashAlgorithm::Local>( _first, _second ) ); }
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 셰이프 쌍 단위 알림을 바디 쌍 단위의 시작, 유지, 끝으로 바꿉니다. 파일 머리말을 참고하세요. */
     template <typename TDimension>
     class PhysicsContactTracker
@@ -130,7 +153,7 @@ namespace sw
          */
         bool isStayReported( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const
         {
-            typename PairMap::const_iterator iter = _mapPair.find( makeKey( bodyA, bodyB ) );
+            typename PairMap::const_iterator iter = _mapPair.find( PhysicsBodyPairKey::make( bodyA, bodyB ) );
             return iter != _mapPair.end() && iter->second._bReportStay;
         }
 
@@ -138,7 +161,7 @@ namespace sw
         void beginSubContact( const PhysicsContactBody& bodyA, const PhysicsContactBody& bodyB, const Vector& point, const Vector& normal, float32 impulse )
         {
             const bool bSwap = bodyB._body < bodyA._body;
-            PairState& state = _mapPair[makeKey( bodyA._body, bodyB._body )];
+            PairState& state = _mapPair[PhysicsBodyPairKey::make( bodyA._body, bodyB._body )];
             if ( state._bBodyRemoved )
             {
                 // 지운 바디가 같은 step 간격 안에서 다시 켜져 닿았다 — 옛 접촉은 끝내고 새로 시작한다. 지운 표시가 남으면 이 쌍을 끝내고 잊어
@@ -163,7 +186,7 @@ namespace sw
         /** @brief 계속 닿아 있는 셰이프 쌍의 이번 step 값입니다. 모르는 쌍이면 무시합니다. */
         void persistSubContact( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, const Vector& point, const Vector& normal, float32 impulse )
         {
-            typename PairMap::iterator iter = _mapPair.find( makeKey( bodyA, bodyB ) );
+            typename PairMap::iterator iter = _mapPair.find( PhysicsBodyPairKey::make( bodyA, bodyB ) );
             if ( iter == _mapPair.end() )
                 return;
             PairState& state = iter->second;
@@ -176,7 +199,7 @@ namespace sw
         /** @brief 셰이프 쌍 하나가 떨어졌습니다. 모르는 쌍(이미 끝낸 쌍)이면 무시합니다. */
         void endSubContact( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
         {
-            typename PairMap::iterator iter = _mapPair.find( makeKey( bodyA, bodyB ) );
+            typename PairMap::iterator iter = _mapPair.find( PhysicsBodyPairKey::make( bodyA, bodyB ) );
             if ( iter == _mapPair.end() || iter->second._subContactCount <= 0 )
                 return;
             --iter->second._subContactCount;
@@ -189,7 +212,7 @@ namespace sw
          */
         void suspendSubContact( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
         {
-            typename PairMap::iterator iter = _mapPair.find( makeKey( bodyA, bodyB ) );
+            typename PairMap::iterator iter = _mapPair.find( PhysicsBodyPairKey::make( bodyA, bodyB ) );
             if ( iter == _mapPair.end() || iter->second._subContactCount <= 0 )
                 return;
             --iter->second._subContactCount;
@@ -383,7 +406,7 @@ namespace sw
                     break;
                 // A · B 는 지금 씬의 핸들 차례로 다시 정한다. 다시 지은 씬은 핸들 크기 차례가 뜰 때와 다를 수 있다.
                 const bool bSwap       = second._body < first._body;
-                PairState& state       = _mapPair[makeKey( first._body, second._body )];
+                PairState& state       = _mapPair[PhysicsBodyPairKey::make( first._body, second._body )];
                 state._first           = bSwap ? second : first;
                 state._second          = bSwap ? first : second;
                 state._point           = pair._point;
@@ -411,22 +434,6 @@ namespace sw
             return resolveBody( saved._index, outBody );
         }
 
-        struct PairKey
-        {
-            uint64 _first{ 0 };
-            uint64 _second{ 0 };
-
-            bool operator==( const PairKey& other ) const noexcept { return _first == other._first && _second == other._second; }
-        };
-
-        struct PairKeyHash
-        {
-            size_t operator()( const PairKey& key ) const noexcept
-            {
-                return static_cast<size_t>( Hash::compute<HashAlgorithm::Local>( key._first, key._second ) );
-            }
-        };
-
         struct PairState
         {
             PhysicsContactBody _first{};
@@ -443,13 +450,7 @@ namespace sw
             bool               _bBodyRemoved{ false };
         };
 
-        using PairMap = unordered_map<PairKey, PairState, PairKeyHash>;
-
-        static PairKey makeKey( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
-        {
-            const bool bSwap = bodyB < bodyA;
-            return PairKey{ bSwap ? bodyB.packed() : bodyA.packed(), bSwap ? bodyA.packed() : bodyB.packed() };
-        }
+        using PairMap = unordered_map<PhysicsBodyPairKey, PairState>;
 
         bool isStayListener( const PhysicsContactBody& body ) const { return _setStayUserData.find( body._userData ) != _setStayUserData.end(); }
 

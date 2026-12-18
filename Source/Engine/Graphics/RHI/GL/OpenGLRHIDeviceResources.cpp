@@ -778,12 +778,12 @@ namespace sw
         if ( resolveGlBufferSize( buffer ) == 0 )
             return kInvalidDescriptorIndex;
         UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHIBufferSRVIndex{ _bufferRegistry.allocate( OpenGLRHIDevice::BindlessResourceRecord{ buffer } ) };
+        return RHIBufferSRVIndex{ _bufferRegistry.allocate( RHIBindlessResourceEntry{ buffer } ) };
     }
 
     RHIBufferSRVIndex OpenGLRHIDevice::registerBindlessBufferSRVNative( const RHIBufferSlice& slice )
     {
-        OpenGLRHIDevice::BindlessResourceRecord record{};
+        RHIBindlessResourceEntry record{};
         record._buffer      = slice._buffer;
         record._sliceOffset = slice._offset;
         record._sliceSize   = slice._size;
@@ -828,12 +828,12 @@ namespace sw
         if ( resolveGlBufferSize( buffer ) == 0 ) // SRV 등록과 같다 — 아직 만들지 않은 버퍼도 받는다
             return kInvalidDescriptorIndex;
         UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        return RHIUnorderedAccessIndex{ _uavRegistry.allocate( OpenGLRHIDevice::BindlessResourceRecord{ buffer } ) };
+        return RHIUnorderedAccessIndex{ _uavRegistry.allocate( RHIBindlessResourceEntry{ buffer } ) };
     }
 
     RHIUnorderedAccessIndex OpenGLRHIDevice::registerBindlessTextureUAVNative( RHITextureHandle texture )
     {
-        OpenGLRHIDevice::BindlessResourceRecord record{};
+        RHIBindlessResourceEntry record{};
         record._texture = texture;
         UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return RHIUnorderedAccessIndex{ _uavRegistry.allocate( record ) };

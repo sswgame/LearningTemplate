@@ -57,6 +57,11 @@ namespace sw
         static bool isSupportedExtension( string_view path );
         /** @brief @p path 의 확장자로 디코더를 고릅니다. 다루지 않는 확장자면 false 입니다. */
         [[nodiscard]] static bool decode( string_view path, const uint8* pBytes, size_t byteCount, AudioPCM& outPCM );
+        /**
+         * @brief float32 교차 샘플 @p frameCount 프레임 × @p channelCount 채널을 WAV(`WAVE_FORMAT_EXTENSIBLE`, IEEE float, 채널 마스크 포함) 바이트로 @p outBytes 에 씁니다(이전 내용은 지웁니다).
+         * @details `decodeWAV` 가 그대로 읽습니다. 오프라인 렌더 덤프(`Dev/Tools/Client/Audio/AudioDumpSubsystem.cpp`)와 테스트가 다채널 출력을 파일로 남겨 분석할 때 씁니다. 형식 상수는 디코더와 같은 정의를 씁니다.
+         */
+        static void encodeWAVFloat32( const float32* pInterleaved, uint32 frameCount, uint32 channelCount, uint32 channelMask, uint32 sampleRate, vector<uint8>& outBytes );
     };
     // 8 비트 모노(프레임당 1 바이트)라도 바이트 상한 안의 PCM 은 프레임 수 상한 안이다 — `AudioClipData::convertPCM` 이 바이트만 본다.
     static_assert( AudioPCM::kDecodeLimits._maxByteCount <= AudioPCM::kDecodeLimits._maxCount, "decoded PCM within the byte limit must fit a uint32 frame count" );
@@ -68,18 +73,4 @@ namespace sw
 
     class IAudioStreamDecoder;
 
-} // namespace sw
-
-namespace sw
-{
-    /**
-     * @struct AudioWAVEncoder
-     * @brief float32 교차 샘플을 WAV(`WAVE_FORMAT_EXTENSIBLE`, IEEE float, 채널 마스크 포함) 바이트로 씁니다. `AudioPCM::decodeWAV` 가 그대로 읽습니다.
-     * @details 오프라인 렌더 덤프(`Dev/Tools/Client/Audio/AudioDumpSubsystem.cpp`)와 테스트가 다채널 출력을 파일로 남겨 분석할 때 씁니다. 형식 상수는 디코더와 같은 정의를 씁니다.
-     */
-    struct SW_API AudioWAVEncoder
-    {
-        /** @brief @p frameCount 프레임 × @p channelCount 채널을 @p outBytes 에 씁니다(이전 내용은 지웁니다). */
-        static void encodeFloat32( const float32* pInterleaved, uint32 frameCount, uint32 channelCount, uint32 channelMask, uint32 sampleRate, vector<uint8>& outBytes );
-    };
 } // namespace sw

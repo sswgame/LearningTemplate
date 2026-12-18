@@ -904,7 +904,7 @@ namespace sw
             const uint32 start = listGroupStart[groupIndex];
             const uint32 count = listGroupStart[groupIndex + 1] - start;
             if ( count > 1 )
-                (void)AnimationSyncGroup::synchronize( listSortedPlayer.data() + start, listSortedWeight.data() + start, count );
+                (void)AnimationPlayer::synchronize( listSortedPlayer.data() + start, listSortedWeight.data() + start, count );
         }
     }
 } // namespace sw

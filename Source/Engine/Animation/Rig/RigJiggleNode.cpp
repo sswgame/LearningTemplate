@@ -12,17 +12,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct RigJiggleNodeFactory
-        {
-            static unique_ptr<RigNode> create() { return make_unique<RigJiggleNode>(); }
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     RigJiggleNode::RigJiggleNode()
         : RigNode{}
         , _listBoneName{}
@@ -112,7 +101,7 @@ namespace sw
     bool RigJiggleNode::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         static constexpr RigNodeType kArrType[] = {
-            { kTypeName, &RigJiggleNodeFactory::create }
+            { kTypeName, &RigNodeType::create<RigJiggleNode> }
         };
         return registry.registerNodes( kArrType );
     }

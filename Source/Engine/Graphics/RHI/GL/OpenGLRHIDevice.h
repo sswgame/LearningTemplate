@@ -25,7 +25,6 @@
 #include "Engine/Graphics/RHI/GL/OpenGLVertexAttribShadow.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
 #include "Engine/Graphics/RHI/Transfer/RHIStagingAllocator.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
@@ -34,6 +33,7 @@
 
 namespace sw
 {
+    struct RHIBufferSlice;
     struct RHIDeviceDesc;
     struct RHIMemoryBudget;
     struct RHIReleasedResource;
@@ -253,24 +253,6 @@ namespace sw
         };
         struct OpenGLTextureRecord;
 
-        /// @brief 드로우 때 바인딩할 버퍼와 텍스처 슬롯입니다.
-        struct BindlessResourceRecord
-        {
-            RHIBufferHandle  _buffer{ 0 };
-            RHITextureHandle _texture{ 0 };     ///< UAV 레지스트리에서 RW 텍스처(이미지 유닛)면 0이 아니다.
-            uint32           _sliceOffset{ 0 }; ///< 상수 버퍼 페이지 구간(`glBindBufferRange`, 감사 R-4). 크기 0 이면 버퍼 전체(`glBindBufferBase`)
-            uint32           _sliceSize{ 0 };
-
-            /** @brief `RHIBindlessRegistry` 가 "이 칸이 비었는가" 를 묻는 데 씁니다. */
-            bool operator==( const BindlessResourceRecord& other ) const
-            {
-                return _buffer == other._buffer && _texture == other._texture && _sliceOffset == other._sliceOffset && _sliceSize == other._sliceSize;
-            }
-            bool operator!=( const BindlessResourceRecord& other ) const { return ( *this == other ) == false; }
-            /** @brief 자원을 부술 때 이 칸을 찾는 주인입니다(`RHIBindlessRegistry::releaseBuffer` · `releaseTexture`). */
-            RHIBindlessOwner getBindlessOwner() const { return RHIBindlessOwner{ _buffer, _texture }; }
-        };
-
         /// @brief GLuint 텍스처와 타깃, 포맷입니다.
         struct OpenGLTextureRecord
         {
@@ -349,10 +331,10 @@ namespace sw
             RHIBindlessOwner getBindlessOwner() const { return RHIBindlessOwner{ 0, _texture }; }
         };
 
-        /** @brief 번호가 가리키는 버퍼 · UAV · 텍스처를 공유 잠금 아래에서 읽습니다(빈 칸이면 빈 값). */
-        BindlessResourceRecord findBindlessBuffer( RHIBufferSRVIndex index ) const;
-        BindlessResourceRecord findBindlessUAV( RHIUnorderedAccessIndex index ) const;
-        RHITextureHandle       findBindlessTexture( RHITextureSRVIndex index ) const;
+        /** @brief 번호가 가리키는 버퍼 · UAV · 텍스처를 공유 잠금 아래에서 읽습니다(빈 칸이면 빈 값). UAV 칸의 `_texture` 는 RW 텍스처(이미지 유닛)이고, 버퍼 칸의 구간은 `glBindBufferRange` 로 건다(크기 0 이면 `glBindBufferBase`). */
+        RHIBindlessResourceEntry findBindlessBuffer( RHIBufferSRVIndex index ) const;
+        RHIBindlessResourceEntry findBindlessUAV( RHIUnorderedAccessIndex index ) const;
+        RHITextureHandle         findBindlessTexture( RHITextureSRVIndex index ) const;
 
         /// @brief 프로그램과 래스터, 블렌드, 깊이 상태입니다.
         struct OpenGLPipelineStateRecord
@@ -606,9 +588,9 @@ namespace sw
 
         /// @brief 세 번호 공간(`RHIBindlessRegistry`)을 지킨다. 등록 · 해제는 배타, 읽기(바인딩 · `isBindlessIndexLive` 진단)는 공유 잠금이다.
         ///        GL 은 번호를 기록 때 이름으로 풀므로 비운 번호는 바로 다시 쓴다(`RHIBindlessReuse::Immediately`).
-        mutable RHIBindlessMutex                    _bindlessMutex;
-        RHIBindlessRegistry<BindlessResourceRecord> _bufferRegistry;
-        RHIBindlessRegistry<BindlessResourceRecord> _uavRegistry;
+        mutable RHIBindlessMutex                      _bindlessMutex;
+        RHIBindlessRegistry<RHIBindlessResourceEntry> _bufferRegistry;
+        RHIBindlessRegistry<RHIBindlessResourceEntry> _uavRegistry;
 
         SlotHandleTable<OpenGLTextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle> _gpuTextures;
         unordered_map<CompositeFboKey, uint32, CompositeFboKeyHash>                                        _mapCompositeFbo;
