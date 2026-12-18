@@ -406,6 +406,8 @@ namespace sw
             uint64 _materialOrder{ 0 };
             /** @brief 메시의 에셋 id 해시입니다(`Mesh::getSourceAssetHash`). 메시 포인터에서 나온 값이라 비교 · 해시에는 넣지 않는다. */
             uint64 _meshOrder{ 0 };
+            /** @brief 키의 메시를 바꾸고 메시 순서(`_meshOrder`)를 함께 맞춥니다. 메시 바꾸기가 키를 고치는 길은 이것뿐입니다. */
+            void setMesh( Mesh* pMesh );
             /** @brief 메시, 머티리얼, 인스턴스, 퍼뮤테이션, 컬 반전이 같은지 비교합니다. */
             bool operator==( const SortKey& other ) const
             {
@@ -481,15 +483,14 @@ namespace sw
                 const auto it = _mapKeyToBatch.find( key );
                 return it != _mapKeyToBatch.end() ? it->second : constant::invalid_index::kUint32;
             }
-            /** @brief 배치 @p batchIndex 의 키 메시를 바꿉니다(`swapSingleInstanceBatchMeshes`). 맵도 새 키로 옮깁니다. @p meshOrder 는 새 메시의 에셋 해시입니다. */
-            void replaceMesh( uint32 batchIndex, Mesh* pMesh, uint64 meshOrder )
+            /** @brief 배치 @p batchIndex 의 키 메시를 바꿉니다(`swapSingleInstanceBatchMeshes`). 맵도 새 키로 옮깁니다. */
+            void replaceMesh( uint32 batchIndex, Mesh* pMesh )
             {
                 SortKey&   key = _listKey[batchIndex];
                 const auto it  = _mapKeyToBatch.find( key );
                 if ( it != _mapKeyToBatch.end() && it->second == batchIndex )
                     _mapKeyToBatch.erase( it );
-                key._pMesh     = pMesh;
-                key._meshOrder = meshOrder;
+                key.setMesh( pMesh );
                 if ( pMesh != nullptr )
                     _mapKeyToBatch.emplace( key, batchIndex );
             }

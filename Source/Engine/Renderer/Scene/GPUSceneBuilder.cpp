@@ -406,10 +406,9 @@ namespace sw
             GPUMeshBatch&        batch      = listBatch[batchIndex];
             batch._mesh                     = candidate._mesh; // 소유권은 후보의 것을 함께 싣는다(`emitBatch` 와 같다)
             if ( batchIndex < _opaqueBatchKey.size() )
-                _opaqueBatchKey.replaceMesh( batchIndex, candidate._mesh.get(), candidate._mesh->getSourceAssetHash() );
-            batch._indexCount                             = candidate._sectionIndexCount > 0 ? candidate._sectionIndexCount : candidate._mesh->getIndexCount();
-            _listScratchOpaqueEntry[slot]._key._pMesh     = candidate._mesh.get();
-            _listScratchOpaqueEntry[slot]._key._meshOrder = candidate._mesh->getSourceAssetHash();
+                _opaqueBatchKey.replaceMesh( batchIndex, candidate._mesh.get() );
+            batch._indexCount = candidate._sectionIndexCount > 0 ? candidate._sectionIndexCount : candidate._mesh->getIndexCount();
+            _listScratchOpaqueEntry[slot]._key.setMesh( candidate._mesh.get() );
         }
         SW_PROFILE_COUNT( "GT.GPUScene.build.meshSwapCount", _listMeshSwapCandidate.size() );
         return true;
@@ -420,10 +419,8 @@ namespace sw
         // 항목 키에 후보의 지금 메시를 얹는다. 바꾸지 않는 항목은 그대로이고, 함께 바꾸는 이웃은 바뀐 뒤 키로 견준다.
         auto keyAfterSwap = [this]( size_t index )
         {
-            SortKey key    = _listScratchOpaqueEntry[index]._key;
-            Mesh*   pNew   = _listScratchCandidate[_listScratchOpaqueEntry[index]._sourceIndex]._mesh.get();
-            key._pMesh     = pNew;
-            key._meshOrder = pNew != nullptr ? pNew->getSourceAssetHash() : 0u;
+            SortKey key = _listScratchOpaqueEntry[index]._key;
+            key.setMesh( _listScratchCandidate[_listScratchOpaqueEntry[index]._sourceIndex]._mesh.get() );
             return key;
         };
         const SortKey& oldKey = _listScratchOpaqueEntry[entryIndex]._key;
@@ -446,6 +443,12 @@ namespace sw
                 return false;
         }
         return true;
+    }
+
+    void GPUSceneBuilder::SortKey::setMesh( Mesh* pMesh )
+    {
+        _pMesh     = pMesh;
+        _meshOrder = pMesh != nullptr ? pMesh->getSourceAssetHash() : 0u;
     }
 
     GPUSceneBuilder::SortKey GPUSceneBuilder::makeOpaqueSortKey( const DrawCandidate& candidate )
