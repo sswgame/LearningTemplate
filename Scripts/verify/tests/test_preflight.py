@@ -34,7 +34,7 @@ from verify.preflight_run import (  # noqa: E402
 )
 from verify.preflight_stages import (  # noqa: E402
     AppStartup, ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
-    ShippingBuildJob, StlStage, TidyStage, TreeStage, list_stages,
+    DebugBuildJob, ShippingBuildJob, StlStage, TidyStage, TreeStage, list_stages,
 )
 from verify.changed_tests import ChangedFile, ChangedRun  # noqa: E402
 from verify.gpu_scope import GpuPlan  # noqa: E402
@@ -237,6 +237,7 @@ class StageTest(PreflightTest):
                                 "-log-file=build/Ninja-Release/Testing/Logs/ShaderWarm.log"]),
             (ShippingBuildJob(), [line for preset in ("Ninja-Shipping", "Ninja-Release-Server", "Ninja-Shipping-Server") for line in (f"cmake --preset {preset}", f"cmake --build --preset {preset} -- -k 0")]
              + ["py -3 -m Scripts preflight shipping-check --skip-build"]),
+            (DebugBuildJob(), ["cmake --preset Ninja-Debug", "cmake --build --preset Ninja-Debug -- -k 0"]),
         ):
             with self.subTest(job=job.name):
                 shell = self.shell()
@@ -674,10 +675,10 @@ class RunTest(PreflightTest):
     """실행기 — 차례 · 겹침 · 기록 · 멈춤."""
 
     BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "startup-check", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
-             "--preset Ninja-Release-ASan", "tidy", "stl"]
+             "--preset Ninja-Release-ASan", "tidy", "stl", "--preset Ninja-Debug"]
     REST = ["verify-history changed", "-L nogpu", "Server.exe", "vscode-extension", "--cook-shaders", "-LE ^load$", "-L ^load$", "load-budget", "flaky"]
     AFTER = ["linux-verify all", "sanitize address"]
-    BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.startup", "build.import", "build.shipping", "build.Ninja-Release-ASan"]
+    BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.startup", "build.import", "build.shipping", "build.Ninja-Release-ASan", "build.debug"]
     CPU_STEP_RECORDS = ["cpu.nogpu", "cpu.server", "cpu.extensions", "cpu.shaderwarm"]
 
     def order(self, **options: object) -> list[str]:
