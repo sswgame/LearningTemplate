@@ -7,6 +7,7 @@
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
@@ -74,14 +75,12 @@ namespace sw
     void UIAccessibilitySubsystem::collectInteractiveScreens( const vector<unique_ptr<UIScreen>>& listScreen, vector<UIScreen*>& outListScreen )
     {
         outListScreen.clear();
-        for ( size_t index = listScreen.size(); index > 0; --index )
+        const uint32 floor = UIScreenStack::getInputFloor( listScreen );
+        for ( uint32 index = static_cast<uint32>( listScreen.size() ); index > floor; --index )
         {
             UIScreen& screen = *listScreen[index - 1];
-            if ( screen.isClosing() || screen.receivesPointer() == false )
-                continue;
-            outListScreen.push_back( &screen );
-            if ( screen.shouldBlockLowerInput() )
-                break;
+            if ( screen.receivesInput() )
+                outListScreen.push_back( &screen );
         }
     }
 

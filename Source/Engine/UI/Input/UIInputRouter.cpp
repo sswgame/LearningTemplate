@@ -10,6 +10,7 @@
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/WidgetTree/UINavigationSolver.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/UIWidgetPath.h"
@@ -390,15 +391,13 @@ namespace sw
     UIScreen* UIInputRouter::findPointerScreen( const vector<unique_ptr<UIScreen>>& listScreen, const float2& point )
     {
         UIWidgetPath path{};
-        for ( uint32 index = static_cast<uint32>( listScreen.size() ); index > 0; --index )
+        // 모달 아래 화면은 클릭을 받지 않는다.
+        const uint32 floor = UIScreenStack::getInputFloor( listScreen );
+        for ( uint32 index = static_cast<uint32>( listScreen.size() ); index > floor; --index )
         {
             UIScreen* pScreen = listScreen[index - 1].get();
-            if ( pScreen->isClosing() || pScreen->receivesPointer() == false )
-                continue;
-            if ( UIWidgetPath::hitTest( pScreen->getTree(), point, path ) )
+            if ( pScreen->receivesInput() && UIWidgetPath::hitTest( pScreen->getTree(), point, path ) )
                 return pScreen;
-            if ( pScreen->shouldBlockLowerInput() )
-                return nullptr; // 모달 아래 화면은 클릭을 받지 않는다
         }
         return nullptr;
     }

@@ -390,8 +390,6 @@ namespace sw
         const LocalizationSubsystem* findLocalization() const;
         /** @brief 화면마다 `_bHiddenByLayer` 를 `_paintState` 의 숨긴 레이어 집합에 맞춥니다. */
         void refreshHiddenLayers();
-        /** @brief 화면 스택을 칠합니다(`UIScreenStackPainter`). */
-        void paintScreens();
         /** @brief 등록된 화면 스위치(`UIScreenSwitches`, 견본 · 벤치 · 옵션 메뉴 등)를 순서대로 돌려 개발 스위치에 맞게 화면을 열고 닫습니다. */
         void syncScreenSwitches();
         /**

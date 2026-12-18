@@ -47,7 +47,6 @@
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Screen/UIScreenDocuments.h"
 #include "Engine/UI/Screen/UIScreenStack.h"
-#include "Engine/UI/Screen/UIScreenStackPainter.h"
 #include "Engine/UI/Screen/UIScreenSwitches.h"
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
@@ -383,7 +382,7 @@ namespace sw
             SW_PROFILE_COUNT( "UI.LayoutWidgets", measuredCount );
         }
         // 그리기: 더티한 위젯만 다시 칠하고 화면마다 캐시를 이어 붙인다.
-        paintScreens();
+        _paintState.paintScreens( _screens->getScreens(), *_input, makePaintContext(), _viewport._physicalSize, _bOnScreenSuppressed == SW_TRUE );
         _onUpdateAfterPaint.broadcast( unscaledDeltaTime ); // 화면 마커 앵커 · World 위젯 렌더 텍스처 · 스택 밖 화면(오프스크린 — 에디터 미리보기)
     }
 
@@ -858,12 +857,6 @@ namespace sw
             count += screen->isDevOverlay() == false && screen->isClosing() == false && screen->canTakeFocus() ? 1u : 0u;
         }
         return count;
-    }
-
-    void UISubsystem::paintScreens()
-    {
-        const UIScreenStackPainter painter{ _screens->getScreens(), *_input, _viewport._physicalSize, _bOnScreenSuppressed == SW_TRUE };
-        painter.paint( _paintState, makePaintContext() );
     }
 
     void UISubsystem::syncScreenTags( const UIViewport& viewport )
