@@ -31,6 +31,117 @@
 		<entry key="EdPlugin.BodyTab" text="몸" sourceHash="f7dbe8a7c839a675" />
 		<entry key="EdPlugin.ChannelMap" text="축 더하기" sourceHash="1e187919b52639f1" />
 		<entry key="EdPlugin.ChannelUnsupported" text="받지 않음" sourceHash="0e7c76ab41da08b0" />
+		<entry key="EdPlugin.CharEdAppearanceDataErrors"
+		       text="외형 데이터에 오류가 있습니다 — {issues}"
+		       sourceHash="a36b3b1348d24a25" />
+		<entry key="EdPlugin.CharEdBodyDataNoDiskPath"
+		       text="몸 데이터 파일 ''{path}'' 의 디스크 경로가 없습니다"
+		       sourceHash="c3e792db92a321bb" />
+		<entry key="EdPlugin.CharEdClipPlayFailed"
+		       text="클립을 재생하지 못했습니다(로그를 보세요)"
+		       sourceHash="ae30864d573ef4ae" />
+		<entry key="EdPlugin.CharEdDataPresetMakeFailed"
+		       text="데이터 프리셋을 만들지 못했습니다 — {reason}"
+		       sourceHash="baf8c835c76ce59f" />
+		<entry key="EdPlugin.CharEdDataPresetWriteFailed"
+		       text="데이터 프리셋을 {path} 에 쓰지 못했습니다"
+		       sourceHash="e05607578f4b50cc" />
+		<entry key="EdPlugin.CharEdExportedPresetErrors"
+		       text="내보낸 프리셋에 오류가 있습니다 — {issues}"
+		       sourceHash="8ee9c351d0767f9d" />
+		<entry key="EdPlugin.CharEdGamePresetRejected"
+		       text="게임의 외형 데이터가 프리셋을 거절했습니다 — {issues}"
+		       sourceHash="258e121c4604d05f" />
+		<entry key="EdPlugin.CharEdGizmoTargetFailed"
+		       text="기즈모 대상을 만들지 못했습니다"
+		       sourceHash="436ec61a84c29570" />
+		<entry key="EdPlugin.CharEdItemsUnreadable"
+		       text="아이템 파일을 읽지 못했습니다(로그를 보세요)"
+		       sourceHash="545010b8c0baeaed" />
+		<entry key="EdPlugin.CharEdLocalStoreClosed"
+		       text="캐릭터 편집 로컬 저장소가 열리지 않았습니다(로그를 보세요) — 프리셋을 쓸 수 없습니다"
+		       sourceHash="424fc255c2d001f6" />
+		<entry key="EdPlugin.CharEdNoPresetsYet"
+		       text="아직 저장한 프리셋이 없습니다"
+		       sourceHash="ee333d8c0acaec6b" />
+		<entry key="EdPlugin.CharEdNotASocketFile"
+		       text="소켓 파일(*.sockets.xml)이 아닙니다"
+		       sourceHash="4033291abcee61bc" />
+		<entry key="EdPlugin.CharEdPackDataNoPath"
+		       text="캐릭터 편집 데이터의 경로가 없습니다: {reason}"
+		       sourceHash="86a637abf6863b77" />
+		<entry key="EdPlugin.CharEdPackDataUnreadable"
+		       text="{path} 를 읽지 못했습니다(로그를 보세요)"
+		       sourceHash="c10099c5446a1c0b" />
+		<entry key="EdPlugin.CharEdPresetNeedsName"
+		       text="프리셋 이름이 필요합니다"
+		       sourceHash="b855a467621fdb08" />
+		<entry key="EdPlugin.CharEdPresetOpenFailed"
+		       text="프리셋 ''{name}'' 을 열지 못했습니다 — {reason}"
+		       sourceHash="a8525c8fd9fd134e" />
+		<entry key="EdPlugin.CharEdPresetRequestRunning"
+		       text="프리셋 요청이 아직 진행 중입니다"
+		       sourceHash="1443daaf1d545483" />
+		<entry key="EdPlugin.CharEdPresetSlotUnreadable"
+		       text="프리셋 슬롯을 읽지 못했습니다(로그를 보세요)"
+		       sourceHash="b14f202bea3fce31" />
+		<entry key="EdPlugin.CharEdPresetSlotWriteFailed"
+		       text="프리셋 슬롯을 쓰지 못했습니다(로그를 보세요)"
+		       sourceHash="d298340dafa422ac" />
+		<entry key="EdPlugin.CharEdPresetsLoading" text="프리셋을 읽는 중..." sourceHash="0227828cf7d34a03" />
+		<entry key="EdPlugin.CharEdPresetsNotRead"
+		       text="저장된 프리셋을 읽지 못했습니다 — 먼저 읽으세요"
+		       sourceHash="57bf5bcdf89d9733" />
+		<entry key="EdPlugin.CharEdPresetsNotWritable"
+		       text="프리셋을 글로 쓰지 못했습니다(로그를 보세요) — 저장된 슬롯은 그대로입니다"
+		       sourceHash="96128a1a31fd38d5" />
+		<entry key="EdPlugin.CharEdPresetsSaving" text="프리셋을 저장하는 중..." sourceHash="5a47d1d6a4017317" />
+		<entry key="EdPlugin.CharEdPreviewBodyComponentsFailed"
+		       text="미리보기 몸에 컴포넌트를 붙이지 못했습니다"
+		       sourceHash="f6668902e177561f" />
+		<entry key="EdPlugin.CharEdPreviewBodyCreateFailed"
+		       text="미리보기 몸을 만들지 못했습니다"
+		       sourceHash="78defee6b0413249" />
+		<entry key="EdPlugin.CharEdPreviewBodyRigFailed"
+		       text="미리보기 몸에 제약 리그를 붙이지 못했습니다"
+		       sourceHash="c82583465a8f872d" />
+		<entry key="EdPlugin.CharEdRefPoseMissing"
+		       text="기준 포즈 파일이 없습니다 — 본을 고치고 저장하면 만듭니다"
+		       sourceHash="81d3f200508d9d25" />
+		<entry key="EdPlugin.CharEdRefPoseSaveFailed"
+		       text="기준 포즈 파일을 저장하지 못했습니다"
+		       sourceHash="fabf053f4f755403" />
+		<entry key="EdPlugin.CharEdRefPoseUnreadable"
+		       text="기준 포즈 파일을 읽지 못했습니다(로그를 보세요)"
+		       sourceHash="bc8c6f68b6bda1a1" />
+		<entry key="EdPlugin.CharEdSavePresetBeforeThumbnail"
+		       text="먼저 프리셋을 저장하세요 — 썸네일은 저장된 프리셋에 붙습니다"
+		       sourceHash="301dae2d3362f29c" />
+		<entry key="EdPlugin.CharEdSkeletonUnreadable"
+		       text="스켈레톤을 읽지 못했습니다(로그를 보세요)"
+		       sourceHash="76df17dc74b6939c" />
+		<entry key="EdPlugin.CharEdSocketFileMissing"
+		       text="소켓 파일 ''{path}'' 이 디스크에 없어 읽을 수 없습니다"
+		       sourceHash="8ed9b89be5f6f271" />
+		<entry key="EdPlugin.CharEdSocketFileUnreadable"
+		       text="소켓 파일 ''{path}'' 을 읽지 못했습니다(로그를 보세요)"
+		       sourceHash="8ec5871f26840cd1" />
+		<entry key="EdPlugin.CharEdSocketSaveFailed"
+		       text="소켓 파일을 저장하지 못했습니다"
+		       sourceHash="0f1ede7c26b02fd8" />
+		<entry key="EdPlugin.CharEdThumbnailCaptureFailed"
+		       text="썸네일 캡처가 실패했습니다 — 다시 해 보세요"
+		       sourceHash="71ca61cb6f8cabb9" />
+		<entry key="EdPlugin.CharEdThumbnailCaptureRunning"
+		       text="썸네일 캡처가 아직 진행 중입니다"
+		       sourceHash="278ba5acebeb42b7" />
+		<entry key="EdPlugin.CharEdThumbnailNeedsPreview"
+		       text="썸네일은 미리보기 탭을 한 번 이상 그린 뒤에 뜹니다"
+		       sourceHash="ec7eb19cc7b1cba8" />
+		<entry key="EdPlugin.CharEdThumbnailSaving" text="썸네일을 저장하는 중..." sourceHash="0ff791170ec85cfa" />
+		<entry key="EdPlugin.CharEdThumbnailStoreFailed"
+		       text="썸네일을 저장하지 못했습니다(슬롯 쓰기가 실패했거나 프리셋이 지워졌습니다)"
+		       sourceHash="115e146f0d2c9ba2" />
 		<entry key="EdPlugin.Check" text="검사" sourceHash="42cbd8dca939a9c7" />
 		<entry key="EdPlugin.ClearSmears" text="번짐 지우기" sourceHash="ffe87947b7ce6927" />
 		<entry key="EdPlugin.ColumnAlias" text="별칭" sourceHash="123effcb9f1a2c17" />
@@ -106,6 +217,29 @@
 		<entry key="EdPlugin.OpenARetargetXmlOrTypeANew"
 		       text=".retarget.xml 을 열거나 새 경로를 적고 새로를 눌러 두 스켈레톤의 사슬을 짝짓고 묶임을 확인합니다."
 		       sourceHash="e35d453f7963c6c1" />
+		<entry key="EdPlugin.PairedAnimLoaded" text="읽음" sourceHash="9388a164976d0160" />
+		<entry key="EdPlugin.PairedAnimNoDiskFile"
+		       text="페어드 애니메이션 ''{path}'' 이 디스크에 없어 읽을 수 없습니다"
+		       sourceHash="2ae6c9555b357e22" />
+		<entry key="EdPlugin.PairedAnimPrefabHasNoAnimator"
+		       text="프리팹 ''{path}'' 의 루트에 스켈레탈 애니메이터가 없어 역할을 재생할 수 없습니다"
+		       sourceHash="dfd8372640d15b21" />
+		<entry key="EdPlugin.PairedAnimPrefabSpawnFailed"
+		       text="프리팹 ''{path}'' 을 스폰하지 못했습니다 — 로그를 보세요"
+		       sourceHash="02a5b596c18b5462" />
+		<entry key="EdPlugin.PairedAnimRoleClipMissing"
+		       text="역할 클립 ''{clip}'' 이 프리팹의 클립 폴더에 없습니다"
+		       sourceHash="fdc245854eb874c4" />
+		<entry key="EdPlugin.PairedAnimRulesBroken"
+		       text="페어드 애니메이션이 규칙을 어깁니다 — 로그를 보세요"
+		       sourceHash="d555cc32e393e01d" />
+		<entry key="EdPlugin.PairedAnimRulesPassed"
+		       text="페어드 애니메이션이 모든 규칙을 지킵니다"
+		       sourceHash="8b019e51441cb580" />
+		<entry key="EdPlugin.PairedAnimSaved" text="저장했습니다" sourceHash="44fa1773e1e78784" />
+		<entry key="EdPlugin.PairedAnimUnreadable"
+		       text="페어드 애니메이션 ''{path}'' 을 읽지 못했습니다 — 로그를 보세요"
+		       sourceHash="376ac937fc84d132" />
 		<entry key="EdPlugin.PickABasePresetToSeeWhichRules"
 		       text="기준 프리셋을 고르면 어떤 규칙이 무엇을 감추거나 바꿨는지 보입니다."
 		       sourceHash="b8d45b1a743fb251" />
@@ -126,6 +260,27 @@
 		<entry key="EdPlugin.RemoveSkinLayer" text="지우기" sourceHash="ea4f08110bb8f15d" />
 		<entry key="EdPlugin.Rename" text="이름 바꾸기" sourceHash="60320a18282b2b33" />
 		<entry key="EdPlugin.ResetBone" text="뼈 초기화" sourceHash="559f9c3dcb23c44e" />
+		<entry key="EdPlugin.RetargetChainNameInvalid"
+		       text="체인 이름은 비어 있지 않고 새 이름이어야 합니다"
+		       sourceHash="0f42f9e2e3812c21" />
+		<entry key="EdPlugin.RetargetChainNeedsBones"
+		       text="체인은 양쪽에 본이 하나 이상 있어야 합니다 — 지우려면 Remove 를 누르세요"
+		       sourceHash="77b9e058dad6b456" />
+		<entry key="EdPlugin.RetargetLoaded" text="읽음" sourceHash="9388a164976d0160" />
+		<entry key="EdPlugin.RetargetNewProfile"
+		       text="새 프로필 — 두 스켈레톤과 루트 · 골반 짝을 정한 뒤 저장하세요"
+		       sourceHash="d0122fb84df0fa1d" />
+		<entry key="EdPlugin.RetargetNotSaved" text="저장하지 않았습니다: {reason}" sourceHash="dbd16f7db93cba97" />
+		<entry key="EdPlugin.RetargetSaved" text="저장했습니다" sourceHash="44fa1773e1e78784" />
+		<entry key="EdPlugin.RetargetUndoStepUnreadable"
+		       text="이 되돌리기 단계를 읽지 못했습니다 — 로그를 보세요"
+		       sourceHash="e7ce82f05209ed43" />
+		<entry key="EdPlugin.RetargetUnreadable"
+		       text="리타깃 프로필을 읽지 못했습니다 — 로그를 보세요"
+		       sourceHash="5196b7aa76e3a3cb" />
+		<entry key="EdPlugin.RetargetWriteFailed"
+		       text="프로필을 쓰지 못했습니다(로그를 보세요)"
+		       sourceHash="5f7a86a6618cd70c" />
 		<entry key="EdPlugin.Roles" text="역할" sourceHash="6b2beba7ab637e9e" />
 		<entry key="EdPlugin.SaveAsPreset" text="프리셋으로 저장" sourceHash="c62bf7298fcf87d7" />
 		<entry key="EdPlugin.SavePose" text="포즈 저장" sourceHash="4ff1503133a9ec95" />
@@ -151,6 +306,9 @@
 		<entry key="EdPlugin.Slots" text="칸" sourceHash="f96b15cd3921d4a6" />
 		<entry key="EdPlugin.SmearDilution" text="화장 번짐" sourceHash="10eccc5d89713996" />
 		<entry key="EdPlugin.Sockets" text="소켓" sourceHash="295e56d2a3af242d" />
+		<entry key="EdPlugin.StatusNoWritePath"
+		       text="이 에셋을 쓸 경로가 없습니다"
+		       sourceHash="67f15314aeffba59" />
 		<entry key="EdPlugin.ViewportGizmoEditingNeedsThePreviewSceneEditorMultiWorld"
 		       text="뷰포트 기즈모 편집은 미리보기 씬(EditorMultiWorld)이 필요합니다."
 		       sourceHash="4da4e8c3ea94daf6" />

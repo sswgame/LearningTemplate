@@ -12,6 +12,8 @@
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
@@ -100,9 +102,7 @@ namespace sw::editor
         const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( path );
         if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, outStaged ).has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax256> status;
-            status.appendFormat( "Could not read '%#'", path );
-            outStatus = string( status.view() );
+            outStatus = SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogReadFailed", TextArgumentList().addText( "path", path ) );
             return ToolAssetLoadResult::Malformed;
         }
         return ToolAssetLoadResult::Loaded;
@@ -111,13 +111,9 @@ namespace sw::editor
     void AbilityCatalogEditModel::applyDocument( string_view path, string&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
         // 잘 짜이지 않은 글도 열린 문서다 — 원문 오류를 보이고 저장은 패널이 막는다. 상속 해석은 앞서 건 곳 그대로다.
-        const bool                               bParsed = _document.load( staged );
-        StringBuilder<constant::buffer::kMax256> status;
-        if ( bParsed )
-            status.appendFormat( "Opened %#", path );
-        else
-            status.appendFormat( "'%#' is not well-formed XML: %#", path, _document.getError() );
-        _status = string( status.view() );
+        const bool bParsed = _document.load( staged );
+        _status            = bParsed ? SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogOpened", TextArgumentList().addText( "path", path ) )
+                                     : SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogNotWellFormed", TextArgumentList().addText( "path", path ).addText( "reason", _document.getError() ) );
         rebuild();
     }
 

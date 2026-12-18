@@ -3,8 +3,6 @@
 #include "Editor/Panels/TileSet/Model/TileSetEditModel.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
-#include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
@@ -13,6 +11,8 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -67,21 +67,15 @@ namespace sw::editor
         validate( issues );
         if ( issues.getIssues().empty() == false )
         {
-            StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "Not saved: %#", issues.getIssues().front()._message );
-            _status = string( statusBuilder.view() );
+            _status = SW_LOCKEYFORMAT( "EdStatus", "NotSavedIssue", TextArgumentList().addText( "reason", issues.getIssues().front()._message ) );
             return false;
         }
         if ( EditorToolAssetCommands::saveToolDocument( writer, _content, path ) == false )
         {
-            StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "Failed to save %# (see the log)", path );
-            _status = string( statusBuilder.view() );
+            _status = SW_LOCKEYFORMAT( "EdStatus", "SaveFailedPath", TextArgumentList().addText( "path", path ) );
             return false;
         }
-        StringBuilder<constant::buffer::kMax256> statusBuilder;
-        statusBuilder.appendFormat( "Saved %#", path );
-        _status = string( statusBuilder.view() );
+        _status = SW_LOCKEYFORMAT( "EdStatus", "SavedPath", TextArgumentList().addText( "path", path ) );
         return true;
     }
 
@@ -232,9 +226,7 @@ namespace sw::editor
             const bool          bNameTaken = newName != pBrush->_name && _content.findBrush( newName ).has_value();
             if ( name.empty() || bNameTaken )
             {
-                StringBuilder<constant::buffer::kMax256> statusBuilder;
-                statusBuilder.appendFormat( "Brush name '%#' is empty or already used - the name stays '%#'", name, pBrush->_name.view() );
-                _status = string( statusBuilder.view() );
+                _status = SW_LOCKEYFORMAT( "EdStatus", "BrushNameRejected", TextArgumentList().addText( "name", name ).addText( "current", pBrush->_name.view() ) );
                 return false;
             }
             if ( newName == pBrush->_name )
@@ -314,7 +306,7 @@ namespace sw::editor
                 return false;
             if ( pBrush->_listRule.size() <= 1 )
             {
-                _status = "A rule tile keeps at least one rule";
+                _status = SW_LOCKEY( "EdStatus", "RuleTileKeepsOneRule" );
                 return false;
             }
             return _ruleSelection.eraseFrom( pBrush->_listRule );

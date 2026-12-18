@@ -15,6 +15,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/BehaviorTreeSchema.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
@@ -444,7 +445,7 @@ namespace sw::editor
         string                   text;
         if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, text ).has_value() == false )
         {
-            outStatus = "The file could not be read";
+            outStatus = SW_LOCKEY( "EdPlugin", "BTreeReadFailed" );
             SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould", "Behavior tree file '%#' could not be read", path );
             return ToolAssetLoadResult::Malformed;
         }
@@ -456,7 +457,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould2", "Behavior tree file '%#' could not be opened: %#", path, parsed.error() );
             return ToolAssetLoadResult::Malformed;
         }
-        outStatus = "Loaded";
+        outStatus = SW_LOCKEY( "EdPlugin", "BTreeLoaded" );
         return ToolAssetLoadResult::Loaded;
     }
 

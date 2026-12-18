@@ -13,6 +13,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
@@ -174,7 +175,7 @@ namespace sw::editor
 
         // 캐릭터 타깃(애니메이션이 도는 몸에 효과를 붙여 트레일 · 잔상 · 손 효과를 본다 — 언리얼 Niagara 미리보기의 Preview Mesh)
         /** @brief 입력란이 직접 고치는 타깃 프리팹 경로입니다(Spawn 을 눌러야 적용한다). */
-        string& editTargetPrefabPath() { return _targetPrefabPath; }
+        string& editTargetPrefabPath() { return _target.editInputPath(); }
         /** @brief 입력란의 타깃 경로를 확정하고 다음 `syncPlayback` 이 몸을 놓게 합니다. 빈 경로면 타깃을 치웁니다(효과는 원점에 선다). */
         void commitTargetPrefabPath();
         /** @brief 놓은 타깃 몸이 있으면 true 입니다(감시 값 `Editor.VFXPreviewHasTarget`). */
@@ -199,17 +200,14 @@ namespace sw::editor
         vector<VFXPreviewEmitterRow>     _listEmitterRow;
         string                           _previewEffectPath;   ///< 미리보기 효과에 건 효과 경로(비면 다음 `syncEffect` 가 다시 건다)
         DiskPath                         _loadedDiskPath;      ///< 읽은 효과의 디스크 경로(자동 갱신이 내용 해시를 본다). 풀지 못했으면 비어 있다
-        string                           _targetPrefabPath;    ///< 입력란의 타깃 프리팹 경로(Spawn 을 눌러야 적용한다)
-        string                           _activeTargetPath;    ///< Spawn 으로 확정한 타깃 경로(비면 타깃 없음)
+        EditorPreviewPrefabSlot          _target;              ///< 타깃 몸 프리팹(입력란 · 확정 경로 · 놓은 몸, 확정 경로가 비면 타깃 없음)
         uint64                           _loadedContentHash;   ///< 읽을 때의 내용 해시(0 = 아직 없음)
         uint64                           _seenContentSerial;   ///< 마지막으로 해시를 비교한 때의 감시 변경 번호(`AssetHotReloadSubsystem::getContentChangeSerial`)
         GameObjectHandle                 _subject;             ///< `populateScene` 이 놓은 효과 오브젝트(이름으로 다시 찾지 않는다)
-        GameObjectHandle                 _target;              ///< 놓은 타깃 몸
         float32                          _orbitAngle;          ///< 타깃이 원을 도는 각(라디안)
         int32                            _soloEmitter;         ///< 격리한 방출기(`kNoSolo` 면 없음)
         uint8                            _bTargetAttached : 1; ///< 효과 오브젝트가 지금 타깃에 붙어 있다
-        uint8                            _bTargetPending  : 1; ///< 다음 `syncPlayback` 이 확정 경로로 타깃을 다시 놓는다(Spawn · 새 씬). 실패해도 내린다 — 매 프레임 다시 놓지 않는다
         uint8                            _bPreviewStale   : 1; ///< 원문이 바뀌어 다음 `syncEffect` 가 효과를 다시 건다(놓은 뒤 — 끄는 동안은 미룬다)
-        [[maybe_unused]] uint8           _reserved        : 5;
+        [[maybe_unused]] uint8           _reserved        : 6;
     };
 } // namespace sw::editor

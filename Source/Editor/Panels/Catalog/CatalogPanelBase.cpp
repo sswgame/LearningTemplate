@@ -70,7 +70,7 @@ namespace sw::editor
         const CatalogValidationState state = getValidationState();
         if ( state == CatalogValidationState::Passed )
         {
-            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "Validation passed" );
+            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "%s", SW_LOCKEY( "EdStatus", "CatalogValidationPassed" ) );
         }
         else if ( state == CatalogValidationState::Failed )
         {
@@ -92,7 +92,7 @@ namespace sw::editor
         const CatalogDocument& document = getCatalogDocument();
         if ( document.isParsed() == false )
         {
-            setCatalogStatus( "Fix the XML before saving" );
+            setCatalogStatus( SW_LOCKEY( "EdStatus", "CatalogFixXMLBeforeSave" ) );
             return false;
         }
         const string&            assetID      = getLoadedAssetPath();
@@ -100,7 +100,7 @@ namespace sw::editor
         if ( absolutePath.has_value() == false )
         {
             SW_LOG_ERROR_ID( "CatalogPanel.CouldNotWriteCatalog", "Could not write catalog file '%#'", assetID.c_str() );
-            setCatalogStatus( "Could not write the file" );
+            setCatalogStatus( SW_LOCKEY( "EdStatus", "CatalogWriteFailed" ) );
             return false;
         }
         // 덮기 전 디스크의 글을 "이전 파일" 로 남긴다. 밖에서 바뀐 글을 모르고 덮어도 되쓸 수 있다. 작은 XML 한 번 읽기라 되쓰기를 안 하는 파생도 같은 차례를 탄다.
@@ -109,7 +109,7 @@ namespace sw::editor
         if ( replacedRead == ReadResult::Invalid )
         {
             // 못 읽은 글은 "이전 파일" 로 남길 수 없어 덮으면 되쓸 길이 없다. 이유는 읽기가 남겼다
-            setCatalogStatus( "Could not read the file on disk - not overwritten" );
+            setCatalogStatus( SW_LOCKEY( "EdStatus", "CatalogDiskReadFailed" ) );
             return false;
         }
         if ( replacedRead == ReadResult::Missing )
@@ -120,7 +120,7 @@ namespace sw::editor
         if ( written == AssetWriteResult::Failed )
         {
             SW_LOG_ERROR_ID( "CatalogPanel.CouldNotWriteCatalog", "Could not write catalog file '%#'", assetID.c_str() );
-            setCatalogStatus( "Could not write the file" );
+            setCatalogStatus( SW_LOCKEY( "EdStatus", "CatalogWriteFailed" ) );
             return false;
         }
         onCatalogSaved( std::move( replacedText ) );
@@ -133,7 +133,7 @@ namespace sw::editor
     {
         editCatalogDocument().revert();
         onCatalogTextReplaced();
-        setCatalogStatus( "Reverted to the saved text - Undo brings the edits back" );
+        setCatalogStatus( SW_LOCKEY( "EdStatus", "CatalogReverted" ) );
         SW_LOG_INFO_ID( "Catalog.Reverted", "Catalog reverted %#", getLoadedAssetPath().c_str() );
     }
 

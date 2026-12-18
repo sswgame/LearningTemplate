@@ -2,6 +2,9 @@
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.h"
 
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 #include <limits>
@@ -226,7 +229,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, FailedConnectionCanBeRetried )
     SW_EXPECT_TRUE( session.getConnection().getState() == AdminToolConnectionState::Failed );
     SW_EXPECT_TRUE( session.getConnection().canOpen() );
     SW_EXPECT_FALSE( session.getProvider().isLive() );
-    SW_EXPECT_TRUE( session.getStatusLine().find( "GM connection failed" ) != string::npos );
+    SW_EXPECT_EQUAL( SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", error1 ) ), session.getStatusLine() );
     SW_EXPECT_NULL( session.getConnection().getAdminClient() );
 
     session.disconnectLive();

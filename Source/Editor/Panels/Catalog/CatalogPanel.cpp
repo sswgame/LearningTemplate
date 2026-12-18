@@ -241,7 +241,7 @@ namespace sw::editor
         const AssetTypeDef* pKind     = kindLabel.empty() ? nullptr : AssetTypeRegistry::findType( kindLabel );
         if ( pKind == nullptr )
         {
-            _session.setStatus( "No registered kind - nothing to validate with" );
+            _session.setStatus( SW_LOCKEY( "EdStatus", "CatalogKindNotRegistered" ) );
             return;
         }
         vector<string> listWarning;
@@ -264,13 +264,13 @@ namespace sw::editor
         if ( written == AssetWriteResult::Failed )
         {
             SW_LOG_ERROR_ID( "CatalogPanel.CouldNotRestoreCatalog", "Could not restore catalog file '%#'", getLoadedAssetPath().c_str() );
-            _session.setStatus( "Could not restore the file" );
+            _session.setStatus( SW_LOCKEY( "EdStatus", "CatalogRestoreFailed" ) );
             return;
         }
         _session.onRestored();
         _tableEditor.reset();
         validateSavedFile();
-        _session.setStatus( "Restored the file as it was before saving" ); // 검증이 상태 줄을 비우므로 그 뒤에 적는다
+        _session.setStatus( SW_LOCKEY( "EdStatus", "CatalogRestored" ) ); // 검증이 상태 줄을 비우므로 그 뒤에 적는다
         SW_LOG_INFO_ID( "CatalogPanel.CatalogRestored", "Catalog restored %#", getLoadedAssetPath().c_str() );
     }
 

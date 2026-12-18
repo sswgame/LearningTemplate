@@ -21,6 +21,7 @@
 #include "Engine/Character/Socket/ResolvedSocketTable.h"
 #include "Engine/Character/Socket/SocketSet.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -212,7 +213,7 @@ namespace sw::editor
             pProxy = pManager->createGameObject( hashed_string( "GizmoProxy" ) );
             if ( pProxy == nullptr || pProxy->addComponent<SceneComponent>() == nullptr )
             {
-                _document.setStatus( "The gizmo target could not be created" );
+                _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdGizmoTargetFailed" ) );
                 return;
             }
             pProxy->setTransient( true ); // 대리의 변환은 되돌리기 단계가 아니다 — 끌기는 모델 편집 한 단계로만 남는다(`EditorTransaction::recordModify`)
@@ -345,7 +346,7 @@ namespace sw::editor
             pRig = body.addComponent<PoseModifierComponent>();
             if ( pRig == nullptr )
             {
-                _document.setStatus( "The preview body could not take the constraint rig" );
+                _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdPreviewBodyRigFailed" ) );
                 _bRigPreview = false;
                 return;
             }
@@ -368,7 +369,7 @@ namespace sw::editor
             pBody = pManager->createGameObject( hashed_string( "PreviewCharacter" ) );
             if ( pBody == nullptr )
             {
-                _document.setStatus( "The preview body could not be created" );
+                _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdPreviewBodyCreateFailed" ) );
                 return;
             }
             // 애니메이터는 클립 폴더만 가진다(그래프 없이 클립 하나를 재생). 포즈는 같은 오브젝트의 유닛이 외형 조립으로 받은 스켈레톤으로 낸다.
@@ -379,7 +380,7 @@ namespace sw::editor
             if ( bComponents == false )
             {
                 pManager->destroyGameObject( pBody );
-                _document.setStatus( "The preview body could not take its components" );
+                _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdPreviewBodyComponentsFailed" ) );
                 return;
             }
             pAnimator->setAnimationSetPath( string_view( _document.getPaths()._animationSet.c_str() ) );
@@ -441,7 +442,7 @@ namespace sw::editor
     {
         if ( _thumbnailCaptureTicket != 0 )
         {
-            _document.setStatus( "A thumbnail capture is still running" );
+            _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdThumbnailCaptureRunning" ) );
             return;
         }
         if ( _document.validateThumbnailTarget() == false )
@@ -452,7 +453,7 @@ namespace sw::editor
         const uint32 ticket = getPreviewViewport().requestImagePNGBytes( requestName.view() );
         if ( ticket == 0 )
         {
-            _document.setStatus( "The thumbnail needs the Preview tab drawn at least once" );
+            _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdThumbnailNeedsPreview" ) );
             return;
         }
         _thumbnailCaptureTicket = ticket;
@@ -473,7 +474,7 @@ namespace sw::editor
         // 인코딩에 실패했거나 결과 기록 창을 벗어났으면(`Unknown`) 받지 못한다.
         if ( EditorPreviewViewport::takeImagePNGBytes( ticket, pngBytes ) == false )
         {
-            _document.setStatus( "The thumbnail capture failed - try again" );
+            _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdThumbnailCaptureFailed" ) );
             return;
         }
         _document.attachThumbnail( _thumbnailCapturePreset, std::move( pngBytes ) );

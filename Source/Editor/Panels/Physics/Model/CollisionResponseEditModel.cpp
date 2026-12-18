@@ -11,6 +11,8 @@
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -53,19 +55,19 @@ namespace sw::editor
         const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( path );
         if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
         {
-            outStatus = "No physics settings file yet";
+            outStatus = SW_LOCKEY( "EdStatus", "PhysicsSettingsMissing" );
             return ToolAssetLoadResult::Missing;
         }
         string text;
         if ( FileUtil::readTextFile( *diskPath, text ).has_value() == false )
         {
-            outStatus = "The physics settings file could not be read";
+            outStatus = SW_LOCKEY( "EdStatus", "PhysicsSettingsReadFailed" );
             return ToolAssetLoadResult::Malformed;
         }
         expected<CollisionResponseDocument> parsed = parseText( std::move( text ) );
         if ( parsed.has_value() == false )
         {
-            outStatus = toString( parsed.error() );
+            outStatus = SW_LOCKEYFORMAT( "EdStatus", "PhysicsSettingsUnreadable", TextArgumentList().addText( "reason", toString( parsed.error() ) ) );
             return ToolAssetLoadResult::Malformed;
         }
         outStaged = std::move( *parsed );
@@ -97,15 +99,15 @@ namespace sw::editor
         const AssetWriteResult written = writer.writeText( diskPath, _text );
         if ( written == AssetWriteResult::Refused )
         {
-            _status = "Not saved: the file is read-only or changed on disk";
+            _status = SW_LOCKEY( "EdStatus", "NotSavedReadOnly" );
             return false;
         }
         if ( written == AssetWriteResult::Failed )
         {
-            _status = "Not saved: the file could not be written (see the log)";
+            _status = SW_LOCKEY( "EdStatus", "NotSavedWriteFailed" );
             return false;
         }
-        _status = "Saved";
+        _status = SW_LOCKEY( "EdStatus", "Saved" );
         return true;
     }
 
@@ -151,13 +153,13 @@ namespace sw::editor
         CatalogXMLText xml;
         if ( xml.parse( _text ).has_value() == false )
         {
-            _status = "The file is not well-formed XML";
+            _status = SW_LOCKEY( "EdStatus", "FileNotWellFormedXML" );
             return false;
         }
         const optional<int32> profileElement = Internal::findElement( xml, nullopt, "CollisionProfileDef", "_name", profile._name.view() );
         if ( profileElement.has_value() == false )
         {
-            _status = "The profile is not written in the file";
+            _status = SW_LOCKEY( "EdStatus", "CollisionProfileNotInFile" );
             return false;
         }
         optional<int32>  listElement = Internal::findElement( xml, profileElement, "_listResponse", {}, {} );
@@ -176,7 +178,7 @@ namespace sw::editor
                 const expected<string> withList = CatalogXMLText::appendChildElement( text, xml.getElement( *profileElement ), xml.getElements(), "_listResponse", {} );
                 if ( withList.has_value() == false || xml.parse( *withList ).has_value() == false )
                 {
-                    _status = "The response list could not be added to the profile";
+                    _status = SW_LOCKEY( "EdStatus", "CollisionResponseListNotAdded" );
                     return false;
                 }
                 text        = *withList;
@@ -192,7 +194,7 @@ namespace sw::editor
         }
         if ( edited.has_value() == false || acceptText( std::move( *edited ) ) == false )
         {
-            _status = "The response could not be written";
+            _status = SW_LOCKEY( "EdStatus", "CollisionResponseNotWritten" );
             return false;
         }
         if ( _pEditRecorder != nullptr ) // 테스트는 창구 없이 부른다
@@ -235,7 +237,7 @@ namespace sw::editor
         expected<CollisionResponseDocument> parsed = parseText( std::move( text ) );
         if ( parsed.has_value() == false )
         {
-            _status = toString( parsed.error() );
+            _status = SW_LOCKEYFORMAT( "EdStatus", "PhysicsSettingsUnreadable", TextArgumentList().addText( "reason", toString( parsed.error() ) ) );
             return false;
         }
         applyDocument( {}, std::move( *parsed ), ToolAssetLoadResult::Loaded );

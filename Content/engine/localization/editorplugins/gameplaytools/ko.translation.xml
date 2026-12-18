@@ -71,8 +71,37 @@
 		<entry key="EdAbilityDebug.SectionTags" text="소유 태그" sourceHash="35d4aac5d07d7ce3" />
 		<entry key="EdButton.ZoneRevert" text="되돌리기" sourceHash="d89a2e529b31ef43" />
 		<entry key="EdLabel.ZoneCondition" text="조건" sourceHash="c683c10250a1b719" />
+		<entry key="EdPlugin.AbilityCatalogNotWellFormed"
+		       text="''{path}'' 는 올바른 XML 이 아닙니다: {reason}"
+		       sourceHash="d0bf2a4e1d6bb21e" />
+		<entry key="EdPlugin.AbilityCatalogOpened" text="{path} 를 열었습니다" sourceHash="474090269e5791e5" />
+		<entry key="EdPlugin.AbilityCatalogReadFailed"
+		       text="''{path}'' 를 읽지 못했습니다"
+		       sourceHash="aa4ea8fc931d217a" />
 		<entry key="EdPlugin.AddNode" text="노드 추가" sourceHash="e63c78875f5b2178" />
 		<entry key="EdPlugin.AutoLayout" text="자동 배치" sourceHash="4f4251e697a0d1dc" />
+		<entry key="EdPlugin.BTreeLinkNotAllowed"
+		       text="이 링크는 허용되지 않습니다(루트는 옮길 수 없고, 리프나 자식이 찬 데코레이터는 자식을 받지 못하며, 고리는 안 됩니다)"
+		       sourceHash="1f22c10efa377d1b" />
+		<entry key="EdPlugin.BTreeLinkNotDeletable"
+		       text="링크는 지울 수 없습니다 — 노드를 지우거나 다른 부모에 이으세요"
+		       sourceHash="c7a82deffd755e8e" />
+		<entry key="EdPlugin.BTreeLoaded" text="읽음" sourceHash="9388a164976d0160" />
+		<entry key="EdPlugin.BTreeNodeCannotTakeChild"
+		       text="이 노드는 여기서 자식을 받을 수 없습니다(리프, 이미 자식이 있는 데코레이터, 또는 깊이 한도)"
+		       sourceHash="28cb36effeeb2508" />
+		<entry key="EdPlugin.BTreeNotSavedRefused"
+		       text="저장하지 않았습니다 — 파일이 읽기 전용이거나 디스크에서 바뀌었습니다"
+		       sourceHash="424f7f6893373691" />
+		<entry key="EdPlugin.BTreeReadFailed" text="파일을 읽지 못했습니다" sourceHash="ab2a3738dd213049" />
+		<entry key="EdPlugin.BTreeSaved" text="저장했습니다" sourceHash="44fa1773e1e78784" />
+		<entry key="EdPlugin.BTreeSavedWithProblems"
+		       text="문제가 있는 채 저장했습니다 — 게임이 이 트리를 읽지 않습니다"
+		       sourceHash="81a3bef3ccbd527d" />
+		<entry key="EdPlugin.BTreeSelectParentFirst"
+		       text="먼저 부모 노드를 고르세요"
+		       sourceHash="d231f0e49360f720" />
+		<entry key="EdPlugin.BTreeWriteFailed" text="파일을 쓰지 못했습니다" sourceHash="95f7ac7b7dfcb564" />
 		<entry key="EdPlugin.ClearTarget" text="대상 지우기" sourceHash="d18a85c948654d57" />
 		<entry key="EdPlugin.ClickANodeToEditIt" text="노드를 누르면 편집합니다" sourceHash="3300dd9449098b38" />
 		<entry key="EdPlugin.CouldNotReadTheCircuitProperties"

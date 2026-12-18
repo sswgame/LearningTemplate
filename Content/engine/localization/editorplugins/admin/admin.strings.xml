@@ -1,6 +1,48 @@
 <?asset guid="79c50b69982346079ee15bada22f3aa1"?>
 <SourceStringTable culture="en">
 	<entries>
+		<entry key="EdPlugin.AdminBackToMemoryProvider" source="Back to the in-memory provider">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AdminConnectFailed" source="GM connection failed: {reason}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AdminConnecting" source="Connecting to the GM port...">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AdminDurationRejected"
+		       source="{method}: InvalidRequest (the duration must be zero or a positive number that fits)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AdminLoginNeedsCredentials" source="the account name and the password are required">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AdminLoginNoHandler"
+		       source="no login handler is registered - the tool assembly must register one (registerCredentialsHandler)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AdminLoginRefused" source="the login handler refused the account name or the password">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.AdminRefreshFailed" source="{status} - refresh failed: {reply}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPlugin.ApplySanction" source="Apply sanction">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>

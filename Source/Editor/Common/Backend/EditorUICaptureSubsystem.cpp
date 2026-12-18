@@ -204,6 +204,14 @@ namespace sw::editor
             listWrite.swap( _listWriteReady );
             (void)_pWritesInFlight->fetch_add( static_cast<uint32>( listWrite.size() ) ); // 목록에서 빼는 것과 같은 잠금 안에서 세어 `isWritingFiles` 가 사이를 놓치지 않는다
         }
+        // 끝난 쓰기는 기다릴 것이 없다 — 표가 찍은 파일 수만큼 자라지 않게 뺀다.
+        for ( auto lastWriteIt = _mapLastWriteByPath.begin(); lastWriteIt != _mapLastWriteByPath.end(); )
+        {
+            if ( lastWriteIt->second.isCompleted() )
+                lastWriteIt = _mapLastWriteByPath.erase( lastWriteIt );
+            else
+                ++lastWriteIt;
+        }
         for ( EditorUICaptureWrite& write : listWrite )
         {
             // 시작 인자 건의 끝 알림은 워커가 다 쓴 뒤 한다 - 장부는 서브시스템이라 여기(UI 스레드)서 찾아 넘긴다. 에디터 범위 종료가 에디터 잡 단계를 기다리므로 장부(엔진 기동 범위)보다 먼저 끝난다.
@@ -213,8 +221,10 @@ namespace sw::editor
                 if ( write._pStartupCapture == nullptr )
                     SW_LOG_ERROR_ID( "EditorUICaptureSubsystem.EditorUICaptureCannot", "Editor UI capture '%#' cannot report its end - this host has no startup capture ledger (no renderer)", write._job._path.c_str() );
             }
-            submitEditorBackgroundJob( "EditorUICaptureWrite", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorUICaptureSubsystemInternal::runWriteJob ),
-                                       MakeTaskArgs( make_shared<EditorUICaptureWrite>( std::move( write ) ), _pWritesInFlight ) );
+            // 같은 파일의 쓰기는 낸 차례대로 잇는다. 워커가 여럿이라 나란히 돌면 먼저 찍은 장이 나중에 끝나 새 장을 덮거나, 두 쓰기가 한 파일에 섞인다.
+            TaskHandle& lastWrite = _mapLastWriteByPath[string( write._job._path.c_str() )];
+            lastWrite             = submitEditorBackgroundJobAfter( "EditorUICaptureWrite", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorUICaptureSubsystemInternal::runWriteJob ),
+                                                                    MakeTaskArgs( make_shared<EditorUICaptureWrite>( std::move( write ) ), _pWritesInFlight ), lastWrite );
         }
     }
 

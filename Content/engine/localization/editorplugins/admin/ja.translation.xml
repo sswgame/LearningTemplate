@@ -1,6 +1,28 @@
 <?asset guid="a2f9392f271140f992a703ef6b8c3a75"?>
 <TranslationTable culture="ja">
 	<entries>
+		<entry key="EdPlugin.AdminBackToMemoryProvider"
+		       text="メモリ内プロバイダーに戻りました"
+		       sourceHash="14d9e79cd716a052" />
+		<entry key="EdPlugin.AdminConnectFailed"
+		       text="GM 接続に失敗しました: {reason}"
+		       sourceHash="3b9457821dcce8c6" />
+		<entry key="EdPlugin.AdminConnecting" text="GM ポートに接続しています..." sourceHash="7a734986f88019ea" />
+		<entry key="EdPlugin.AdminDurationRejected"
+		       text="{method}: InvalidRequest (期間は 0 か範囲内の正の数である必要があります)"
+		       sourceHash="e48692d2c17bb8af" />
+		<entry key="EdPlugin.AdminLoginNeedsCredentials"
+		       text="アカウント名とパスワードが必要です"
+		       sourceHash="5b12ba664f442860" />
+		<entry key="EdPlugin.AdminLoginNoHandler"
+		       text="ログインハンドラーが登録されていません — ツールの組み立てコードが registerCredentialsHandler で登録する必要があります"
+		       sourceHash="37385da1a8d9aedf" />
+		<entry key="EdPlugin.AdminLoginRefused"
+		       text="ログインハンドラーがアカウント名またはパスワードを拒否しました"
+		       sourceHash="bb66c712e049b8cb" />
+		<entry key="EdPlugin.AdminRefreshFailed"
+		       text="{status} — 更新に失敗しました: {reply}"
+		       sourceHash="64e42ef6827e997c" />
 		<entry key="EdPlugin.ApplySanction" text="制裁を適用" sourceHash="9f0c979ae0d9d618" />
 		<entry key="EdPlugin.ClosedReports" text="閉じた通報" sourceHash="3c5905586fa5e736" />
 		<entry key="EdPlugin.Disconnect" text="切断" sourceHash="d2208cd1a767644b" />

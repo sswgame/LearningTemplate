@@ -36,11 +36,12 @@ namespace sw::editor
     };
 
     /**
-     * @brief 잡 본문을 TaskSubsystem 워커에 제출합니다. TaskSubsystem 가 없으면(테스트 · 초기화 전) 같은 스레드에서 바로 돌립니다.
+     * @brief 잡 본문을 @p after 가 끝난 뒤에 TaskSubsystem 워커에서 돌리고 낸 잡의 핸들을 돌려줍니다. @p after 가 빈 핸들이면 바로 돈다.
+     *        같은 파일에 쓰는 잡처럼 낸 차례대로 끝나야 하는 잡을 잇는다. TaskSubsystem 가 없으면(테스트 · 초기화 전) 같은 스레드에서 바로 돌리고 빈 핸들을 돌려준다.
      * @details 작업 시스템은 부르는 스레드(에디터 서비스 범위를 등록한 스레드)에서 찾는다 — 워커 본문은 범위를 찾지 않는다(`findEditorScope`).
      */
-    void submitEditorBackgroundJob( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args );
-    /** @brief 위와 같되 잡을 @p inoutJobStage 에도 넣습니다(잡 객체 하나의 스테이지 — `waitEditorBackgroundJob` 이 그 잡만 기다린다). 게임 스레드에서 부른다. */
+    [[nodiscard]] TaskHandle submitEditorBackgroundJobAfter( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, const TaskHandle& after );
+    /** @brief 잡을 바로 내되 @p inoutJobStage 에도 넣습니다(잡 객체 하나의 스테이지 — `waitEditorBackgroundJob` 이 그 잡만 기다린다). 게임 스레드에서 부른다. */
     void submitEditorBackgroundJob( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskStageHandle& inoutJobStage );
     /**
      * @brief 잡 객체 하나가 낸 잡이 모두 끝날 때까지 기다립니다(기다리는 동안 다른 태스크를 돕는다). 작업 시스템이 없으면(테스트 — 제출 자리에서 이미 돌았다) 바로 돌아갑니다.

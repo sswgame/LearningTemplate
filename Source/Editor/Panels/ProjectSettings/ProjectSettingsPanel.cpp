@@ -379,12 +379,13 @@ namespace sw::editor
                 bool bApplied = false;
                 if ( page.saveDocument( getAssetWriter(), bApplied ) )
                 {
-                    _statusText = bApplied ? "Saved - the running host reloaded the file" : ( bTable ? "Saved - read again by its tool or on the next start" : "Saved - applies on the next start" );
+                    _statusText = bApplied ? SW_LOCKEY( "EdStatus", "SettingsSavedReloaded" )
+                                           : ( bTable ? SW_LOCKEY( "EdStatus", "SettingsSavedReadByTool" ) : SW_LOCKEY( "EdStatus", "SettingsSavedNextStart" ) );
                     refreshDirtyState();
                 }
                 else
                 {
-                    _statusText = "Save failed - see the log";
+                    _statusText = SW_LOCKEY( "EdStatus", "SaveFailedSeeLog" );
                 }
             }
             EditorAutomationMarks::record( "projectsettings.save" );
@@ -397,7 +398,7 @@ namespace sw::editor
                 _tableView.resetDraft();
                 page.revert( getAssetWriter() ); // 이 페이지 문서의 단계만 스택에서 빠진다
                 refreshDirtyState();
-                _statusText = "Reverted to the file";
+                _statusText = SW_LOCKEY( "EdStatus", "SettingsReverted" );
             }
             EditorAutomationMarks::record( "projectsettings.revert" );
         }
@@ -409,7 +410,7 @@ namespace sw::editor
             {
                 page.resetToDefault(); // 문서가 되돌리기 한 단계로 올린다
                 refreshDirtyState();
-                _statusText = "Reset to the default values - Save writes the file";
+                _statusText = SW_LOCKEY( "EdStatus", "SettingsResetToDefaults" );
             }
             EditorAutomationMarks::record( "projectsettings.reset" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "SetsEveryValueToItsDefaultThe" ) );

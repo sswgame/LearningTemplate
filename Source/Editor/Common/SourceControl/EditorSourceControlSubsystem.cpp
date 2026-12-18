@@ -12,6 +12,9 @@
 #include "Editor/Common/Job/EditorExternalToolJob.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
+
 namespace sw::editor
 {
     EditorSourceControlSubsystem* EditorSourceControlSubsystem::findInEditorScope()
@@ -388,13 +391,9 @@ namespace sw::editor
     {
         const SourceControlLock* pLock = findLock( absolutePath );
         if ( pLock != nullptr )
-        {
-            StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "Locked by %# (%#)", pLock->_owner, _pProvider->getName() );
-            return string( statusBuilder.view() );
-        }
+            return SW_LOCKEYFORMAT( "EdStatus", "SourceControlLockedBy", TextArgumentList().addText( "owner", pLock->_owner ).addText( "provider", _pProvider->getName() ) );
         if ( bReadOnly )
-            return _pProvider->canLock() ? string{ "Read-only - Check Out (lock) before editing" } : string{ "Read-only file" };
+            return string{ _pProvider->canLock() ? SW_LOCKEY( "EdStatus", "SourceControlReadOnlyCheckOut" ) : SW_LOCKEY( "EdStatus", "SourceControlReadOnly" ) };
         return {};
     }
 

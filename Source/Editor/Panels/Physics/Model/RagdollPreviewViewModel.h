@@ -14,12 +14,11 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Physics/PhysicsBodyType.h"
-
-#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {
@@ -110,7 +109,7 @@ namespace sw::editor
         /** @brief 입력란의 몸 경로를 확정하고 다음 `syncBody` 가 몸을 다시 놓게 합니다(Spawn 단추). */
         void commitBodyPrefabPath();
         /** @brief 다음 `syncBody` 가 몸을 처음 자세로 다시 놓게 합니다(Reset · Reload). */
-        void requestRespawn() { _spawnedPrefabPath.clear(); }
+        void requestRespawn() { _body.requestRespawn(); }
         /**
          * @brief 확정한 몸을 @p pScene 에 놓고(경로나 에셋이 바뀌었을 때만) 래그돌에 물리 에셋 @p assetPath 를 겁니다.
          * @details 에셋을 읽지 못했으면 부르는 쪽이 부르지 않는다. 실패해도 같은 경로로 매 프레임 다시 놓지 않는다(경로를 고치고 Spawn 을 다시 누른다).
@@ -173,7 +172,7 @@ namespace sw::editor
 
         const vector<RagdollPreviewBodyRow>& getBodyRows() const { return _listBodyRow; }
         /** @brief 입력란이 직접 고치는 몸 프리팹 경로입니다(Spawn 을 눌러야 적용한다). */
-        string& editBodyPrefabPath() { return _bodyPrefabPath; }
+        string& editBodyPrefabPath() { return _body.editInputPath(); }
         /** @brief 슬라이더가 직접 고치는 충격 값(N*s)입니다. */
         float32& editImpulse() { return _impulse; }
         /** @brief 표에서 고른 바디 번호(-1 이면 없음)입니다. 충격을 주는 바디다. */
@@ -204,11 +203,8 @@ namespace sw::editor
         unique_ptr<ReflectedXMLDocument> _pDocument;      ///< 편집 사본(원문이 정본)
         DiskPath                         _loadedDiskPath; ///< 읽은 에셋의 디스크 경로. 풀지 못했으면 비어 있다
         vector<RagdollPreviewBodyRow>    _listBodyRow;
-        string                           _bodyPrefabPath;    ///< 입력란의 몸 프리팹 경로(Spawn 을 눌러야 적용한다)
-        string                           _activePrefabPath;  ///< Spawn 으로 확정한 몸 프리팹 경로
-        string                           _spawnedPrefabPath; ///< 미리보기 씬에 놓은 몸의 프리팹 경로(비면 아직 놓지 않았다 — Reset 도 이것을 비운다)
-        string                           _spawnedAssetPath;  ///< 몸의 래그돌에 건 물리 에셋 경로
-        GameObjectHandle                 _body;
+        EditorPreviewPrefabSlot          _body;             ///< 입힐 몸 프리팹(입력란 · 확정 경로 · 놓은 몸, Reset 도 다시 놓을 차례를 켠다)
+        string                           _spawnedAssetPath; ///< 몸의 래그돌에 건 물리 에셋 경로
         float32                          _impulse;
         ListSelection                    _selectedBody;  ///< 표에서 고른 바디 번호(-1 이면 없음)
         bool                             _bDrawSkeleton; ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다

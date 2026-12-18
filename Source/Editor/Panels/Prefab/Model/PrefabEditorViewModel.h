@@ -82,7 +82,7 @@ namespace sw::editor
         static void notifyExited();
 
         /** @brief @p pScene(미리보기 씬)과 창 선택 @p selection 에서 창이 그릴 값을 모읍니다(@p outState 를 비우고 채운다). */
-        void gather( Scene* pScene, const EditorSelectionSubsystem& selection, PrefabEditorViewState& outState ) const;
+        void gather( Scene* pScene, const EditorSelectionSubsystem& selection, PrefabEditorViewState& outState );
 
         /** @brief 문서가 열려 루트가 격리 스택에 있으면 true 입니다. */
         bool isIsolating() const;
@@ -132,6 +132,9 @@ namespace sw::editor
     private:
         unique_ptr<EditorPrefabIsolation> _pIsolation; ///< 격리 스택 — 명령 헤더라 앞 선언만 보고 .cpp 가 만든다
         string                            _pendingNestedPath;
-        uint8                             _bRootSpawned : 1; ///< 읽은 문서의 루트를 스폰했다(실패해도 켠다. 프레임마다 다시 하지 않는다)
+        uint64                            _gatheredRootID;            ///< 지난 `gather` 가 줄을 편 단계 루트(0 이면 편 줄이 없다)
+        uint64                            _gatheredGeneration;        ///< 그때 매니저의 구조 세대
+        uint64                            _gatheredSelectionRevision; ///< 그때 창 선택의 차례(줄의 고름 표시)
+        uint8                             _bRootSpawned : 1;          ///< 읽은 문서의 루트를 스폰했다(실패해도 켠다. 프레임마다 다시 하지 않는다)
     };
 } // namespace sw::editor

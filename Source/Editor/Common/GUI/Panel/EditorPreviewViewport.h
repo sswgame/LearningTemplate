@@ -8,7 +8,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Color.h"
@@ -22,8 +21,6 @@
 
 namespace sw
 {
-    class GameObject;
-    class GameObjectManager;
     class Scene;
     struct ScenePreviewPolicy;
 } // namespace sw
@@ -153,13 +150,6 @@ namespace sw::editor
          * @details 바닥은 핸들로 쥔다(`hasFloor` · `setFloorVisible`) — 이름으로 다시 찾으면 씬의 같은 이름 오브젝트를 집는다. 붙인 씬(`attachScene`)도 이것으로 환경을 더한다.
          */
         uint32 spawnEnvironment( const EditorPreviewEnvironment& environment );
-
-        /**
-         * @brief 미리보기 씬 @p manager 에서 @p ioObject 가 가리키던 오브젝트를 지우고 프리팹 @p prefabPath 를 새로 스폰해 @p ioObject 에 쥡니다. 스폰한 오브젝트입니다.
-         * @details 몸 · 타깃을 다시 놓는 미리보기 ViewModel(클립 · 래그돌 · VFX)이 함께 쓴다(언리얼 `FPreviewScene` 의 미리보기 액터 교체).
-         *          빈 경로면 지우기만 하고 nullptr 값입니다. 스폰하지 못하면 `NotFound` 오류이고 까닭은 프리팹 캐시가 로그에 남겼다(부르는 쪽이 상태 줄에 쓴다).
-         */
-        [[nodiscard]] static expected<GameObject*> respawnPrefab( GameObjectManager& manager, GameObjectHandle& ioObject, string_view prefabPath );
 
     private:
         /** @brief `-gv_editorPreviewScreenshot` 이 있으면 충분히 그린 뒤 이 타깃을 한 번 찍습니다(시나리오 눈 확인). */

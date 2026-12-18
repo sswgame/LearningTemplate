@@ -10,6 +10,9 @@
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
+
 #include "Foundation/Reflection/EnumNameCache.h"
 
 #include <limits>
@@ -61,30 +64,39 @@ namespace sw::editor
         if ( opened.has_value() == false )
         {
             useFake();
-            StringBuilder<constant::buffer::kMax256> statusLine;
-            statusLine.appendFormat( "GM connection failed: %#", opened.error() );
-            _statusLine = string( statusLine.view() );
+            StringBuilder<constant::buffer::kMax256> reason;
+            reason.appendFormat( "%#", opened.error() );
+            _statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", reason.view() ) );
             return opened;
         }
         useLiveClient( _connection.getAdminClient() );
-        _statusLine = "Connecting to the GM port...";
+        _statusLine = SW_LOCKEY( "EdPlugin", "AdminConnecting" );
         return {};
     }
 
     expected<void> AdminToolSubsystem::connectWithLogin( string_view address, string_view gameBuild, string_view loginName, string_view password )
     {
+        // 오류 글은 호출자 · 로그가 읽는 영어로 두고, 상태 줄만 GM 이 읽는 번역 글로 쓴다
         const utf8* pRefusal = nullptr;
+        const utf8* pShown   = nullptr;
         if ( _onCredentials.isBound() == false )
+        {
             pRefusal = "no login handler is registered - the tool assembly must register one (registerCredentialsHandler)";
+            pShown   = SW_LOCKEY( "EdPlugin", "AdminLoginNoHandler" );
+        }
         else if ( loginName.empty() || password.empty() )
+        {
             pRefusal = "the account name and the password are required";
+            pShown   = SW_LOCKEY( "EdPlugin", "AdminLoginNeedsCredentials" );
+        }
         else if ( _onCredentials.get()( loginName, password ) == false )
+        {
             pRefusal = "the login handler refused the account name or the password";
+            pShown   = SW_LOCKEY( "EdPlugin", "AdminLoginRefused" );
+        }
         if ( pRefusal != nullptr )
         {
-            StringBuilder<constant::buffer::kMax256> statusLine;
-            statusLine.appendFormat( "GM connection failed: %#", pRefusal );
-            _statusLine = string( statusLine.view() );
+            _statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", pShown ) );
             return unexpected( Error{ ErrorKind::InvalidArgument, pRefusal } );
         }
         return connectLive( address, gameBuild );
@@ -95,7 +107,7 @@ namespace sw::editor
         useFake(); // 클라이언트를 가리키는 제공자를 먼저 떼고 닫는다
         _live.link( nullptr );
         _connection.close();
-        _statusLine = "Back to the in-memory provider";
+        _statusLine = SW_LOCKEY( "EdPlugin", "AdminBackToMemoryProvider" );
     }
 
     void AdminToolSubsystem::resetToFreshEditor()
@@ -287,10 +299,9 @@ namespace sw::editor
         _lastResult    = AdminServiceResult::fail( OnlineError::kInvalidRequest );
         _lastMethod    = method;
         _bLastReplayed = SW_FALSE;
-        StringBuilder<constant::buffer::kMax256> statusLine;
-        statusLine.appendFormat( "%#: InvalidRequest (the duration must be zero or a positive number that fits)", AdminToolSubsystem::getMethodName( method ) );
-        _statusLine = string( statusLine.view() );
-        SW_LOG_INFO_ID( "Admin.CommandResult", "Admin command %#", _statusLine.c_str() );
+        _statusLine    = SW_LOCKEYFORMAT( "EdPlugin", "AdminDurationRejected", TextArgumentList().addText( "method", AdminToolSubsystem::getMethodName( method ) ) );
+        // 시나리오가 로그에서 세는 "메서드: 결과" 꼴은 번역하지 않는다
+        SW_LOG_INFO_ID( "Admin.CommandResult", "Admin command %#: InvalidRequest (duration out of range)", AdminToolSubsystem::getMethodName( method ) );
     }
 
     void AdminToolSubsystem::onReply( const AdminClient::Reply& reply )
@@ -338,9 +349,7 @@ namespace sw::editor
         else
         {
             // 명령은 끝났고 화면이 낡았다는 뜻이다
-            StringBuilder<constant::buffer::kMax512> statusLine;
-            statusLine.appendFormat( "%# - refresh failed: %#", _statusLine, line );
-            _statusLine = string( statusLine.view() );
+            _statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminRefreshFailed", TextArgumentList().addText( "status", _statusLine ).addText( "reply", line ) );
         }
     }
 

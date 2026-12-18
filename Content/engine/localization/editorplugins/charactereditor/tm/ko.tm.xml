@@ -2,8 +2,14 @@
 <TranslationMemory culture="ko">
 	<entries>
 		<entry source="(none)" text="(없음)" />
+		<entry source="A chain name must be new and not empty"
+		       text="체인 이름은 비어 있지 않고 새 이름이어야 합니다" />
+		<entry source="A chain needs at least one bone on each side - use Remove to delete it"
+		       text="체인은 양쪽에 본이 하나 이상 있어야 합니다 — 지우려면 Remove 를 누르세요" />
+		<entry source="A preset request is still running" text="프리셋 요청이 아직 진행 중입니다" />
 		<entry source="A scene's Character Appearance component names this id."
 		       text="씬의 캐릭터 외형 컴포넌트가 이 id 를 가리킵니다." />
+		<entry source="A thumbnail capture is still running" text="썸네일 캡처가 아직 진행 중입니다" />
 		<entry source="Add" text="추가" />
 		<entry source="Add bone turn" text="뼈 회전 추가" />
 		<entry source="Add chain" text="사슬 추가" />
@@ -17,11 +23,15 @@
 		<entry source="Anchor-relative root position and yaw at alignment time; select the role object in the viewport to move it with the gizmo"
 		       text="맞춤 시각의 기준 상대 뿌리 위치 · 방향 — 뷰포트에서 역할 오브젝트를 골라 기즈모로 옮깁니다" />
 		<entry source="Appearance" text="외형" />
+		<entry source="Appearance data has errors - {issues}"
+		       text="외형 데이터에 오류가 있습니다 — {issues}" />
 		<entry source="Base preset" text="기준 프리셋" />
 		<entry source="Binds: {mappedTargetBoneCount} of {targetBoneCount} target bones follow the source, height ratio {heightRatio}"
 		       text="묶음: 대상 본 {targetBoneCount}개 중 {mappedTargetBoneCount}개가 원본을 따름, 키 비율 {heightRatio}" />
 		<entry source="Body" text="몸" />
 		<entry source="Body channels" text="몸 채널" />
+		<entry source="Body data file ''{path}'' has no disk path"
+		       text="몸 데이터 파일 ''{path}'' 의 디스크 경로가 없습니다" />
 		<entry source="Body data has unsaved edits" text="몸 데이터에 저장하지 않은 편집이 있습니다" />
 		<entry source="Body dynamics preview" text="몸 동작 미리보기" />
 		<entry source="Body shape" text="체형" />
@@ -31,6 +41,8 @@
 		<entry source="Bone scale" text="뼈 크기" />
 		<entry source="Bone translation" text="뼈 이동" />
 		<entry source="Chains" text="체인" />
+		<entry source="Character editor data has no path: {reason}"
+		       text="캐릭터 편집 데이터의 경로가 없습니다: {reason}" />
 		<entry source="Check" text="검사" />
 		<entry source="Clamped to range: {clamped}" text="범위로 자름: {clamped}" />
 		<entry source="Clear smears" text="번짐 지우기" />
@@ -39,6 +51,10 @@
 		<entry source="Customization values" text="꾸미기 값" />
 		<entry source="Customize (release a slider to refit)" text="꾸미기(슬라이더를 놓으면 다시 맞춘다)" />
 		<entry source="Data preset (scene use)" text="데이터 프리셋(씬에서 씀)" />
+		<entry source="Data preset could not be made - {reason}"
+		       text="데이터 프리셋을 만들지 못했습니다 — {reason}" />
+		<entry source="Data preset could not be written to {path}"
+		       text="데이터 프리셋을 {path} 에 쓰지 못했습니다" />
 		<entry source="Down" text="아래로" />
 		<entry source="Dropped: {dropped}" text="빠짐: {dropped}" />
 		<entry source="Duration (s)" text="길이(초)" />
@@ -48,6 +64,8 @@
 		<entry source="Enter / exit blend (s)" text="들어감 · 나감 섞기(초)" />
 		<entry source="Equip set" text="장비 세트" />
 		<entry source="Export data preset" text="데이터 프리셋 내보내기" />
+		<entry source="Exported preset has errors - {issues}"
+		       text="내보낸 프리셋에 오류가 있습니다 — {issues}" />
 		<entry source="Face" text="얼굴" />
 		<entry source="Fit check (view only)" text="맞춤 검사(보기만)" />
 		<entry source="Fluid paths" text="체액 경로" />
@@ -60,6 +78,8 @@
 		       text="뿌리 · 골반 움직임을 옮기는 방법(골반 높이 비로 늘림 · 그대로 · 제자리)" />
 		<entry source="How strongly the layer covers the skin" text="층이 피부를 덮는 정도" />
 		<entry source="IK goal" text="IK 목표" />
+		<entry source="Items file could not be loaded (see log)"
+		       text="아이템 파일을 읽지 못했습니다(로그를 보세요)" />
 		<entry source="Jiggle" text="지글" />
 		<entry source="Jiggle (m)" text="흔들림(m)" />
 		<entry source="Kind" text="종류" />
@@ -77,6 +97,8 @@
 		       text="외형 데이터(외형 탭)를 불러오면 미리보기 몸에 입힙니다." />
 		<entry source="Load the items file and the appearance folder to pick items and see rule explanations."
 		       text="항목 파일과 외형 폴더를 불러오면 항목을 고르고 규칙 설명을 봅니다." />
+		<entry source="Loaded" text="읽음" />
+		<entry source="Loading presets..." text="프리셋을 읽는 중..." />
 		<entry source="Loop" text="반복" />
 		<entry source="Makeup smear" text="화장 번짐" />
 		<entry source="Map" text="축 더하기" />
@@ -84,6 +106,8 @@
 		<entry source="Mirror" text="대칭" />
 		<entry source="Mirror bone" text="뼈 대칭" />
 		<entry source="New" text="새로" />
+		<entry source="New profile - set both skeletons and the root and pelvis pairs, then save"
+		       text="새 프로필 — 두 스켈레톤과 루트 · 골반 짝을 정한 뒤 저장하세요" />
 		<entry source="New socket name" text="새 소켓 이름" />
 		<entry source="No animation clips in ''{clipFolder}''"
 		       text="''{clipFolder}'' 에 애니메이션 클립이 없습니다" />
@@ -96,9 +120,13 @@
 		<entry source="No mesh sections. List sections with aliases in the item visual."
 		       text="메시 구간이 없습니다. 아이템 외형에 별칭과 함께 구간을 적으세요." />
 		<entry source="No penetration." text="뚫림 없음." />
+		<entry source="No presets saved yet" text="아직 저장한 프리셋이 없습니다" />
 		<entry source="No rule fired." text="발동한 규칙이 없습니다." />
 		<entry source="No skin layers. Add makeup or a tattoo from the list above."
 		       text="피부 층이 없습니다. 위 목록에서 화장이나 문신을 더하세요." />
+		<entry source="No write path for this asset" text="이 에셋을 쓸 경로가 없습니다" />
+		<entry source="Not a socket file (*.sockets.xml)" text="소켓 파일(*.sockets.xml)이 아닙니다" />
+		<entry source="Not saved: {reason}" text="저장하지 않았습니다: {reason}" />
 		<entry source="Offset" text="위치" />
 		<entry source="Offset (m)" text="오프셋(m)" />
 		<entry source="Opacity" text="불투명도" />
@@ -115,7 +143,19 @@
 		<entry source="Pick section in Preview" text="미리보기에서 구간 집기" />
 		<entry source="Place in Preview" text="미리보기에서 배치" />
 		<entry source="Play" text="재생" />
+		<entry source="Prefab ''{path}'' could not be spawned - see the log"
+		       text="프리팹 ''{path}'' 을 스폰하지 못했습니다 — 로그를 보세요" />
+		<entry source="Prefab ''{path}'' has no skeletal animator on its root - the role cannot play"
+		       text="프리팹 ''{path}'' 의 루트에 스켈레탈 애니메이터가 없어 역할을 재생할 수 없습니다" />
+		<entry source="Preset ''{name}'' could not be opened - {reason}"
+		       text="프리셋 ''{name}'' 을 열지 못했습니다 — {reason}" />
+		<entry source="Preset slot could not be read (see log)"
+		       text="프리셋 슬롯을 읽지 못했습니다(로그를 보세요)" />
+		<entry source="Preset slot could not be written (see log)"
+		       text="프리셋 슬롯을 쓰지 못했습니다(로그를 보세요)" />
 		<entry source="Presets (user data)" text="프리셋(사용자 데이터)" />
+		<entry source="Presets could not be written as text (see log) - the saved slot is kept"
+		       text="프리셋을 글로 쓰지 못했습니다(로그를 보세요) — 저장된 슬롯은 그대로입니다" />
 		<entry source="Preview" text="미리보기" />
 		<entry source="Preview constraint rig" text="제약 리그 미리보기" />
 		<entry source="Preview mesh" text="미리보기 메시" />
@@ -126,12 +166,19 @@
 		<entry source="Redo appearance" text="외형 다시 실행" />
 		<entry source="Redo body edit" text="몸 편집 다시 하기" />
 		<entry source="Redo pose" text="포즈 다시 실행" />
+		<entry source="Reference pose file could not be loaded (see log)"
+		       text="기준 포즈 파일을 읽지 못했습니다(로그를 보세요)" />
+		<entry source="Reference pose file could not be saved" text="기준 포즈 파일을 저장하지 못했습니다" />
+		<entry source="Reference pose file was not found - edit bones and Save to create it"
+		       text="기준 포즈 파일이 없습니다 — 본을 고치고 저장하면 만듭니다" />
 		<entry source="Reload from disk (discard edits)" text="디스크에서 다시 읽기(편집 버림)" />
 		<entry source="Remove" text="지우기" />
 		<entry source="Remove point" text="점 빼기" />
 		<entry source="Rename" text="이름 바꾸기" />
 		<entry source="Reset bone" text="뼈 초기화" />
 		<entry source="Retarget pose" text="리타깃 포즈" />
+		<entry source="Role clip ''{clip}'' is not in the prefab's clip folder"
+		       text="역할 클립 ''{clip}'' 이 프리팹의 클립 폴더에 없습니다" />
 		<entry source="Roles" text="역할" />
 		<entry source="Root and pelvis" text="루트와 골반" />
 		<entry source="Rotation" text="회전" />
@@ -139,7 +186,12 @@
 		<entry source="Save as preset" text="프리셋으로 저장" />
 		<entry source="Save body data" text="몸 데이터 저장" />
 		<entry source="Save pose" text="포즈 저장" />
+		<entry source="Save the preset first - a thumbnail belongs to a saved preset"
+		       text="먼저 프리셋을 저장하세요 — 썸네일은 저장된 프리셋에 붙습니다" />
 		<entry source="Save thumbnail" text="썸네일 저장" />
+		<entry source="Saved" text="저장했습니다" />
+		<entry source="Saving presets..." text="프리셋을 저장하는 중..." />
+		<entry source="Saving the thumbnail..." text="썸네일을 저장하는 중..." />
 		<entry source="Scale" text="크기" />
 		<entry source="Section" text="구간" />
 		<entry source="Select a bone to edit its reference pose." text="뼈를 고르면 기준 포즈를 편집합니다." />
@@ -150,6 +202,8 @@
 		       text="원본 · 대상 스켈레톤을 정하면 여기서 겹쳐 보입니다." />
 		<entry source="Shared notifies" text="공유 알림" />
 		<entry source="Skeleton" text="스켈레톤" />
+		<entry source="Skeleton could not be loaded (see log)"
+		       text="스켈레톤을 읽지 못했습니다(로그를 보세요)" />
 		<entry source="Skeletons" text="스켈레톤" />
 		<entry source="Skin UV of the layer centre" text="층 가운데의 피부 UV" />
 		<entry source="Skin UV size one layer covers" text="층 하나가 덮는 피부 UV 크기" />
@@ -160,6 +214,11 @@
 		<entry source="Slot {slot}: {requestedItem} -> {fallbackItem} ({reason})"
 		       text="칸 {slot}: {requestedItem} -> {fallbackItem}({reason})" />
 		<entry source="Slots" text="칸" />
+		<entry source="Socket file ''{path}'' could not be loaded (see log)"
+		       text="소켓 파일 ''{path}'' 을 읽지 못했습니다(로그를 보세요)" />
+		<entry source="Socket file ''{path}'' has no file on disk to load"
+		       text="소켓 파일 ''{path}'' 이 디스크에 없어 읽을 수 없습니다" />
+		<entry source="Socket file could not be saved" text="소켓 파일을 저장하지 못했습니다" />
 		<entry source="Sockets" text="소켓" />
 		<entry source="Solve the end onto the source end position (feet that plant without sliding)"
 		       text="끝을 원본 끝 위치로 풉니다(미끄러지지 않고 딛는 발)" />
@@ -176,8 +235,43 @@
 		<entry source="Target bones" text="대상 뼈" />
 		<entry source="Tears and saliva" text="눈물 · 침" />
 		<entry source="Test tags:" text="태그 시험:" />
+		<entry source="The character editor local store is not open (see log) - presets are unavailable"
+		       text="캐릭터 편집 로컬 저장소가 열리지 않았습니다(로그를 보세요) — 프리셋을 쓸 수 없습니다" />
+		<entry source="The clip could not be played (see log)"
+		       text="클립을 재생하지 못했습니다(로그를 보세요)" />
+		<entry source="The game's appearance data rejected the preset - {issues}"
+		       text="게임의 외형 데이터가 프리셋을 거절했습니다 — {issues}" />
+		<entry source="The gizmo target could not be created" text="기즈모 대상을 만들지 못했습니다" />
+		<entry source="The paired animation ''{path}'' could not be read - see the log"
+		       text="페어드 애니메이션 ''{path}'' 을 읽지 못했습니다 — 로그를 보세요" />
+		<entry source="The paired animation ''{path}'' has no file on disk to read"
+		       text="페어드 애니메이션 ''{path}'' 이 디스크에 없어 읽을 수 없습니다" />
+		<entry source="The paired animation breaks a rule - see the log"
+		       text="페어드 애니메이션이 규칙을 어깁니다 — 로그를 보세요" />
+		<entry source="The paired animation follows every rule"
+		       text="페어드 애니메이션이 모든 규칙을 지킵니다" />
+		<entry source="The preset needs a name" text="프리셋 이름이 필요합니다" />
+		<entry source="The preview body could not be created" text="미리보기 몸을 만들지 못했습니다" />
+		<entry source="The preview body could not take its components"
+		       text="미리보기 몸에 컴포넌트를 붙이지 못했습니다" />
+		<entry source="The preview body could not take the constraint rig"
+		       text="미리보기 몸에 제약 리그를 붙이지 못했습니다" />
 		<entry source="The preview body has no body profile. Pick a preset with bodyProfile."
 		       text="미리보기 몸에 몸 프로필이 없습니다. bodyProfile 이 있는 프리셋을 고르세요." />
+		<entry source="The profile could not be written (see the log)"
+		       text="프로필을 쓰지 못했습니다(로그를 보세요)" />
+		<entry source="The retarget profile could not be read - see the log"
+		       text="리타깃 프로필을 읽지 못했습니다 — 로그를 보세요" />
+		<entry source="The saved presets could not be read - load them first"
+		       text="저장된 프리셋을 읽지 못했습니다 — 먼저 읽으세요" />
+		<entry source="The thumbnail capture failed - try again"
+		       text="썸네일 캡처가 실패했습니다 — 다시 해 보세요" />
+		<entry source="The thumbnail could not be stored (the slot write failed or the preset was removed)"
+		       text="썸네일을 저장하지 못했습니다(슬롯 쓰기가 실패했거나 프리셋이 지워졌습니다)" />
+		<entry source="The thumbnail needs the Preview tab drawn at least once"
+		       text="썸네일은 미리보기 탭을 한 번 이상 그린 뒤에 뜹니다" />
+		<entry source="This undo step could not be read - see the log"
+		       text="이 되돌리기 단계를 읽지 못했습니다 — 로그를 보세요" />
 		<entry source="Translation" text="이동" />
 		<entry source="Turn a target bone in its parent space (degrees) so the target reference matches the source reference, e.g. lower the arms of a T-pose source onto an A-pose target"
 		       text="대상 기준 자세가 원본 기준 자세와 맞게 대상 뼈를 부모 공간에서 돌립니다(도) — 예: T 자세 원본을 A 자세 대상에 맞게 팔을 내린다" />
@@ -205,6 +299,7 @@
 		       text="{name}: 자름 {cutTriangleCount}/{triangleCount}({cutRatio}%), 정점 {movedVertexCount}개 옮김, 최대 밀기 {maxDelta}" />
 		<entry source="{name}: source {sourceLength} m, target {targetLength} m (x{ratio})"
 		       text="{name}: 원본 {sourceLength} m, 대상 {targetLength} m(x{ratio})" />
+		<entry source="{path} could not be read (see log)" text="{path} 를 읽지 못했습니다(로그를 보세요)" />
 		<entry source="{role, select, anchor {anchor} required {required} other {optional}}  clip {clip}  {stage} {clipSeconds} s{clipLength, select, unknown {  (clip length unknown - pick a prefab)} other {}}"
 		       text="{role, select, anchor {기준} required {필수} other {선택}}  클립 {clip}  {stage} {clipSeconds}초{clipLength, select, unknown {  (클립 길이 모름 - 프리팹을 고르세요)} other {}}" />
 		<entry source="{slotsCount, plural, one {# slot} other {# slots}}, {setsCount, plural, one {# set} other {# sets}}, {presetsCount, plural, one {# preset} other {# presets}}"

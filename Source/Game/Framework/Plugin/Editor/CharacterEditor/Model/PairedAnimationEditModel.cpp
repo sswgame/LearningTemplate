@@ -5,13 +5,14 @@
 #include "Core/Base/Duration.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 
 namespace sw::editor
@@ -63,12 +64,10 @@ namespace sw::editor
 
     ToolAssetLoadResult PairedAnimationEditModel::readDocument( string_view path, PairedAnimationContentDef& outStaged, string& outStatus ) const
     {
-        StringBuilder<constant::buffer::kMax512> status;
-        const optional<DiskPath>                 diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( path );
         if ( diskPath.has_value() == false )
         {
-            status.appendFormat( "The paired animation '%#' has no file on disk to read", path );
-            outStatus = string( status.view() );
+            outStatus = SW_LOCKEYFORMAT( "EdPlugin", "PairedAnimNoDiskFile", TextArgumentList().addText( "path", path ) );
             return ToolAssetLoadResult::Malformed;
         }
         string             text;
@@ -76,12 +75,11 @@ namespace sw::editor
         if ( FileUtil::readTextFile( *diskPath, text ).has_value() == false || loaded.loadFromDetachedText( text, diskPath->str() ) == false )
         {
             SW_LOG_WARNING_ID( "PairedAnimationEditModel.PairedAnimationFileCould", "Paired animation file could not be read: %#", string( diskPath->str() ).c_str() );
-            status.appendFormat( "The paired animation '%#' could not be read - see the log", diskPath->str() );
-            outStatus = string( status.view() );
+            outStatus = SW_LOCKEYFORMAT( "EdPlugin", "PairedAnimUnreadable", TextArgumentList().addText( "path", diskPath->str() ) );
             return ToolAssetLoadResult::Malformed;
         }
         outStaged = loaded.getContent();
-        outStatus = "Loaded";
+        outStatus = SW_LOCKEY( "EdPlugin", "PairedAnimLoaded" );
         return ToolAssetLoadResult::Loaded;
     }
 

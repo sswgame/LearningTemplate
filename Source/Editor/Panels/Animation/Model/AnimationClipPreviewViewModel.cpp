@@ -8,12 +8,13 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Content/AssetID.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
@@ -21,11 +22,8 @@
 namespace sw::editor
 {
     AnimationClipPreviewViewModel::AnimationClipPreviewViewModel()
-        : _bodyPrefabPath{}
-        , _activePrefabPath{}
-        , _spawnedPrefabPath{}
+        : _body{}
         , _playedClipPath{}
-        , _body{}
         , _clipLength{}
         , _loopMode{ LoopMode::Loop }
     {
@@ -34,7 +32,7 @@ namespace sw::editor
     ToolAssetLoadResult AnimationClipPreviewViewModel::readDocument( string_view /*path*/, string& /*outStaged*/, string& outStatus ) const
     {
         // 클립은 몸의 애니메이터가 읽는다 — 읽기 실패는 playClip 이 상태 줄로 알린다.
-        outStatus = "Loaded";
+        outStatus = SW_LOCKEY( "EdStatus", "Loaded" );
         return ToolAssetLoadResult::Loaded;
     }
 
@@ -54,20 +52,18 @@ namespace sw::editor
 
     void AnimationClipPreviewViewModel::resetForNewScene()
     {
-        _spawnedPrefabPath.clear(); // 새 씬에는 몸이 없다
+        _body.resetForNewScene(); // 새 씬에는 몸이 없다
         _playedClipPath.clear();
-        _body = GameObjectHandle{};
     }
 
     void AnimationClipPreviewViewModel::commitBodyPrefabPath()
     {
-        _activePrefabPath = _bodyPrefabPath;
-        _spawnedPrefabPath.clear(); // 다음 그리기가 몸을 다시 놓는다
+        _body.commitInputPath(); // 다음 그리기가 몸을 다시 놓는다
     }
 
     SkeletalAnimatorComponent* AnimationClipPreviewViewModel::findAnimator( Scene* pScene ) const
     {
-        GameObject* pBody = findObjectInScene( pScene, _body );
+        GameObject* pBody = findObjectInScene( pScene, _body.getObject() );
         return pBody != nullptr ? pBody->getComponent<SkeletalAnimatorComponent>() : nullptr;
     }
 
@@ -78,20 +74,19 @@ namespace sw::editor
 
     void AnimationClipPreviewViewModel::syncBody( Scene* pScene, string_view clipPath )
     {
-        if ( pScene == nullptr || _activePrefabPath.empty() )
+        if ( pScene == nullptr || _body.getActivePath().empty() )
             return;
         GameObjectManager* pManager = pScene->getObjectManager();
         if ( pManager == nullptr )
             return;
-        if ( _spawnedPrefabPath != _activePrefabPath )
+        if ( _body.isRespawnPending() )
         {
             _clipLength = Duration::zero();
             _playedClipPath.clear();
-            _spawnedPrefabPath                  = _activePrefabPath; // 실패해도 같은 경로로 매 프레임 다시 놓지 않는다(경로를 고치고 Spawn 을 다시 누른다)
-            const expected<GameObject*> spawned = EditorPreviewViewport::respawnPrefab( *pManager, _body, _activePrefabPath );
+            const expected<GameObject*> spawned = _body.respawn( *pManager );
             if ( spawned.has_value() == false )
             {
-                _status = toString( spawned.error() );
+                _status = SW_LOCKEYFORMAT( "EdStatus", "PreviewPrefabSpawnFailed", TextArgumentList().addText( "path", _body.getActivePath() ) );
                 return;
             }
         }
@@ -99,12 +94,8 @@ namespace sw::editor
         SkeletalAnimatorComponent* pAnimator = findAnimator( pScene );
         if ( pAnimator == nullptr )
         {
-            if ( pManager->resolveGameObject( _body ) != nullptr )
-            {
-                StringBuilder<constant::buffer::kMax256> statusBuilder;
-                statusBuilder.appendFormat( "Prefab '%#' has no skeletal animator on its root - the clip cannot play", _activePrefabPath );
-                _status = string( statusBuilder.view() );
-            }
+            if ( pManager->resolveGameObject( _body.getObject() ) != nullptr )
+                _status = SW_LOCKEYFORMAT( "EdStatus", "ClipBodyHasNoAnimator", TextArgumentList().addText( "path", _body.getActivePath() ) );
             return;
         }
         if ( string_view{ _playedClipPath } != clipPath )
@@ -121,21 +112,17 @@ namespace sw::editor
         const AnimationClip* pClip = animator.preloadClipFile( clipName, AssetID{ clipPath } ) ? animator.findClip( clipName ) : nullptr;
         if ( pClip == nullptr )
         {
-            StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "The clip '%#' could not be read - see the log", stem );
-            _status = string( statusBuilder.view() );
+            _status = SW_LOCKEYFORMAT( "EdStatus", "ClipReadFailed", TextArgumentList().addText( "clip", stem ) );
             return;
         }
         if ( animator.crossfade( clipName, _loopMode, Duration::zero() ) == false )
         {
-            StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "The body could not play the clip '%#' - see the log", stem );
-            _status = string( statusBuilder.view() );
+            _status = SW_LOCKEYFORMAT( "EdStatus", "ClipPlayFailed", TextArgumentList().addText( "clip", stem ) );
             return;
         }
         _clipLength = pClip->getDuration();
-        _status     = "Playing";
-        SW_LOG_INFO_ID( "AnimationClipPreviewPanel.ClipPreviewPlaying", "Clip Preview playing '%#' on '%#'", _playedClipPath, _activePrefabPath );
+        _status     = SW_LOCKEY( "EdStatus", "Playing" );
+        SW_LOG_INFO_ID( "AnimationClipPreviewPanel.ClipPreviewPlaying", "Clip Preview playing '%#' on '%#'", _playedClipPath, _body.getActivePath() );
     }
 
     bool AnimationClipPreviewViewModel::gatherClipInfo( Scene* pScene, string_view clipPath, AnimationClipPreviewInfo& outInfo ) const

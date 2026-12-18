@@ -14,6 +14,8 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Profiler/Model/ProfilerCaptureViewModel.h"
 
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw::editor
@@ -211,9 +213,7 @@ namespace sw::editor
         expected<ProfilerLoadedTrace> loaded = ProfilerTraceExport::loadTraceFile( path );
         if ( loaded.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax512> statusBuilder;
-            statusBuilder.appendFormat( "Load failed: %#", loaded.error() );
-            _traceStatus = string( statusBuilder.view() );
+            _traceStatus = SW_LOCKEYFORMAT( "EdStatus", "TraceLoadFailed", TextArgumentList().addText( "reason", toString( loaded.error() ) ) );
             SW_LOG_WARNING_ID( "ProfilerTimelineViewModel.TraceNotLoaded", "Trace not loaded: %#", _traceStatus );
             return false;
         }
@@ -221,9 +221,7 @@ namespace sw::editor
         _bLoadedTrace    = SW_TRUE;
         _bTimelineZoomed = SW_FALSE;
         _bDrawStale      = SW_TRUE;
-        StringBuilder<constant::buffer::kMax256> traceStatusBuilder;
-        traceStatusBuilder.appendFormat( "Loaded %# (%# threads, %# scopes)", PathText::getFileNamePart( path.str() ), _loadedTrace._listThread.size(), _loadedTrace._listSlotName.size() );
-        _traceStatus = string( traceStatusBuilder.view() );
+        _traceStatus     = SW_LOCKEYFORMAT( "EdStatus", "TraceLoaded", TextArgumentList().addText( "file", PathText::getFileNamePart( path.str() ) ).addInteger( "threadCount", static_cast<int64>( _loadedTrace._listThread.size() ) ).addInteger( "scopeCount", static_cast<int64>( _loadedTrace._listSlotName.size() ) ) );
         SW_LOG_INFO_ID( "ProfilerTimelineViewModel.TraceLoaded", "Trace loaded: %#", _traceStatus );
         return true;
     }
@@ -233,7 +231,7 @@ namespace sw::editor
         const AbsolutePath path = ProfilerTraceExport::findLatestTraceFile();
         if ( path.empty() )
         {
-            _traceStatus = "No trace in Saved/Traces - press Save Trace first";
+            _traceStatus = SW_LOCKEY( "EdStatus", "TraceNotFound" );
             return false;
         }
         return loadTraceFile( path );

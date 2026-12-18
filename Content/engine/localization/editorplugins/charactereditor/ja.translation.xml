@@ -33,6 +33,119 @@
 		<entry key="EdPlugin.BodyTab" text="ボディ" sourceHash="f7dbe8a7c839a675" />
 		<entry key="EdPlugin.ChannelMap" text="軸を追加" sourceHash="1e187919b52639f1" />
 		<entry key="EdPlugin.ChannelUnsupported" text="非対応" sourceHash="0e7c76ab41da08b0" />
+		<entry key="EdPlugin.CharEdAppearanceDataErrors"
+		       text="外見データにエラーがあります — {issues}"
+		       sourceHash="a36b3b1348d24a25" />
+		<entry key="EdPlugin.CharEdBodyDataNoDiskPath"
+		       text="ボディデータファイル ''{path}'' にディスクパスがありません"
+		       sourceHash="c3e792db92a321bb" />
+		<entry key="EdPlugin.CharEdClipPlayFailed"
+		       text="クリップを再生できませんでした(ログを参照)"
+		       sourceHash="ae30864d573ef4ae" />
+		<entry key="EdPlugin.CharEdDataPresetMakeFailed"
+		       text="データプリセットを作成できませんでした — {reason}"
+		       sourceHash="baf8c835c76ce59f" />
+		<entry key="EdPlugin.CharEdDataPresetWriteFailed"
+		       text="データプリセットを {path} に書き込めませんでした"
+		       sourceHash="e05607578f4b50cc" />
+		<entry key="EdPlugin.CharEdExportedPresetErrors"
+		       text="書き出したプリセットにエラーがあります — {issues}"
+		       sourceHash="8ee9c351d0767f9d" />
+		<entry key="EdPlugin.CharEdGamePresetRejected"
+		       text="ゲームの外見データがプリセットを拒否しました — {issues}"
+		       sourceHash="258e121c4604d05f" />
+		<entry key="EdPlugin.CharEdGizmoTargetFailed"
+		       text="ギズモの対象を作成できませんでした"
+		       sourceHash="436ec61a84c29570" />
+		<entry key="EdPlugin.CharEdItemsUnreadable"
+		       text="アイテムファイルを読み込めませんでした(ログを参照)"
+		       sourceHash="545010b8c0baeaed" />
+		<entry key="EdPlugin.CharEdLocalStoreClosed"
+		       text="キャラクターエディターのローカルストアが開いていません(ログを参照) — プリセットは使えません"
+		       sourceHash="424fc255c2d001f6" />
+		<entry key="EdPlugin.CharEdNoPresetsYet"
+		       text="保存済みのプリセットはまだありません"
+		       sourceHash="ee333d8c0acaec6b" />
+		<entry key="EdPlugin.CharEdNotASocketFile"
+		       text="ソケットファイル(*.sockets.xml)ではありません"
+		       sourceHash="4033291abcee61bc" />
+		<entry key="EdPlugin.CharEdPackDataNoPath"
+		       text="キャラクターエディターのデータにパスがありません: {reason}"
+		       sourceHash="86a637abf6863b77" />
+		<entry key="EdPlugin.CharEdPackDataUnreadable"
+		       text="{path} を読み込めませんでした(ログを参照)"
+		       sourceHash="c10099c5446a1c0b" />
+		<entry key="EdPlugin.CharEdPresetNeedsName"
+		       text="プリセットには名前が必要です"
+		       sourceHash="b855a467621fdb08" />
+		<entry key="EdPlugin.CharEdPresetOpenFailed"
+		       text="プリセット ''{name}'' を開けませんでした — {reason}"
+		       sourceHash="a8525c8fd9fd134e" />
+		<entry key="EdPlugin.CharEdPresetRequestRunning"
+		       text="プリセットの要求がまだ実行中です"
+		       sourceHash="1443daaf1d545483" />
+		<entry key="EdPlugin.CharEdPresetSlotUnreadable"
+		       text="プリセットスロットを読み込めませんでした(ログを参照)"
+		       sourceHash="b14f202bea3fce31" />
+		<entry key="EdPlugin.CharEdPresetSlotWriteFailed"
+		       text="プリセットスロットに書き込めませんでした(ログを参照)"
+		       sourceHash="d298340dafa422ac" />
+		<entry key="EdPlugin.CharEdPresetsLoading"
+		       text="プリセットを読み込み中..."
+		       sourceHash="0227828cf7d34a03" />
+		<entry key="EdPlugin.CharEdPresetsNotRead"
+		       text="保存済みのプリセットを読み込めませんでした — 先に読み込んでください"
+		       sourceHash="57bf5bcdf89d9733" />
+		<entry key="EdPlugin.CharEdPresetsNotWritable"
+		       text="プリセットをテキストとして書き出せませんでした(ログを参照) — 保存済みのスロットはそのままです"
+		       sourceHash="96128a1a31fd38d5" />
+		<entry key="EdPlugin.CharEdPresetsSaving" text="プリセットを保存中..." sourceHash="5a47d1d6a4017317" />
+		<entry key="EdPlugin.CharEdPreviewBodyComponentsFailed"
+		       text="プレビューのボディにコンポーネントを付けられませんでした"
+		       sourceHash="f6668902e177561f" />
+		<entry key="EdPlugin.CharEdPreviewBodyCreateFailed"
+		       text="プレビューのボディを作成できませんでした"
+		       sourceHash="78defee6b0413249" />
+		<entry key="EdPlugin.CharEdPreviewBodyRigFailed"
+		       text="プレビューのボディにコンストレイントリグを付けられませんでした"
+		       sourceHash="c82583465a8f872d" />
+		<entry key="EdPlugin.CharEdRefPoseMissing"
+		       text="リファレンスポーズファイルがありません — ボーンを編集して保存すると作成します"
+		       sourceHash="81d3f200508d9d25" />
+		<entry key="EdPlugin.CharEdRefPoseSaveFailed"
+		       text="リファレンスポーズファイルを保存できませんでした"
+		       sourceHash="fabf053f4f755403" />
+		<entry key="EdPlugin.CharEdRefPoseUnreadable"
+		       text="リファレンスポーズファイルを読み込めませんでした(ログを参照)"
+		       sourceHash="bc8c6f68b6bda1a1" />
+		<entry key="EdPlugin.CharEdSavePresetBeforeThumbnail"
+		       text="先にプリセットを保存してください — サムネイルは保存済みのプリセットに付きます"
+		       sourceHash="301dae2d3362f29c" />
+		<entry key="EdPlugin.CharEdSkeletonUnreadable"
+		       text="スケルトンを読み込めませんでした(ログを参照)"
+		       sourceHash="76df17dc74b6939c" />
+		<entry key="EdPlugin.CharEdSocketFileMissing"
+		       text="ソケットファイル ''{path}'' がディスクにないため読み込めません"
+		       sourceHash="8ed9b89be5f6f271" />
+		<entry key="EdPlugin.CharEdSocketFileUnreadable"
+		       text="ソケットファイル ''{path}'' を読み込めませんでした(ログを参照)"
+		       sourceHash="8ec5871f26840cd1" />
+		<entry key="EdPlugin.CharEdSocketSaveFailed"
+		       text="ソケットファイルを保存できませんでした"
+		       sourceHash="0f1ede7c26b02fd8" />
+		<entry key="EdPlugin.CharEdThumbnailCaptureFailed"
+		       text="サムネイルのキャプチャに失敗しました — もう一度試してください"
+		       sourceHash="71ca61cb6f8cabb9" />
+		<entry key="EdPlugin.CharEdThumbnailCaptureRunning"
+		       text="サムネイルのキャプチャがまだ実行中です"
+		       sourceHash="278ba5acebeb42b7" />
+		<entry key="EdPlugin.CharEdThumbnailNeedsPreview"
+		       text="サムネイルにはプレビュータブを一度以上描画する必要があります"
+		       sourceHash="ec7eb19cc7b1cba8" />
+		<entry key="EdPlugin.CharEdThumbnailSaving" text="サムネイルを保存中..." sourceHash="0ff791170ec85cfa" />
+		<entry key="EdPlugin.CharEdThumbnailStoreFailed"
+		       text="サムネイルを保存できませんでした(スロットへの書き込みが失敗したか、プリセットが削除されました)"
+		       sourceHash="115e146f0d2c9ba2" />
 		<entry key="EdPlugin.Check" text="チェック" sourceHash="42cbd8dca939a9c7" />
 		<entry key="EdPlugin.ClearSmears" text="にじみを消す" sourceHash="ffe87947b7ce6927" />
 		<entry key="EdPlugin.ColumnAlias" text="エイリアス" sourceHash="123effcb9f1a2c17" />
@@ -110,6 +223,29 @@
 		<entry key="EdPlugin.OpenARetargetXmlOrTypeANew"
 		       text=".retarget.xml を開くか、新しいパスを入力して新規を押し、二つのスケルトンのチェーンを対にして結び付きを確認します。"
 		       sourceHash="e35d453f7963c6c1" />
+		<entry key="EdPlugin.PairedAnimLoaded" text="読み込み済み" sourceHash="9388a164976d0160" />
+		<entry key="EdPlugin.PairedAnimNoDiskFile"
+		       text="ペアアニメーション ''{path}'' がディスクにないため読み込めません"
+		       sourceHash="2ae6c9555b357e22" />
+		<entry key="EdPlugin.PairedAnimPrefabHasNoAnimator"
+		       text="プレハブ ''{path}'' のルートにスケルタルアニメーターがないため、役割を再生できません"
+		       sourceHash="dfd8372640d15b21" />
+		<entry key="EdPlugin.PairedAnimPrefabSpawnFailed"
+		       text="プレハブ ''{path}'' をスポーンできませんでした — ログを参照してください"
+		       sourceHash="02a5b596c18b5462" />
+		<entry key="EdPlugin.PairedAnimRoleClipMissing"
+		       text="役割クリップ ''{clip}'' がプレハブのクリップフォルダーにありません"
+		       sourceHash="fdc245854eb874c4" />
+		<entry key="EdPlugin.PairedAnimRulesBroken"
+		       text="ペアアニメーションがルールに違反しています — ログを参照してください"
+		       sourceHash="d555cc32e393e01d" />
+		<entry key="EdPlugin.PairedAnimRulesPassed"
+		       text="ペアアニメーションはすべてのルールを満たしています"
+		       sourceHash="8b019e51441cb580" />
+		<entry key="EdPlugin.PairedAnimSaved" text="保存しました" sourceHash="44fa1773e1e78784" />
+		<entry key="EdPlugin.PairedAnimUnreadable"
+		       text="ペアアニメーション ''{path}'' を読み込めませんでした — ログを参照してください"
+		       sourceHash="376ac937fc84d132" />
 		<entry key="EdPlugin.PickABasePresetToSeeWhichRules"
 		       text="基準プリセットを選ぶと、どのルールが何を隠した・変えたかが見えます。"
 		       sourceHash="b8d45b1a743fb251" />
@@ -130,6 +266,27 @@
 		<entry key="EdPlugin.RemoveSkinLayer" text="削除" sourceHash="ea4f08110bb8f15d" />
 		<entry key="EdPlugin.Rename" text="名前を変更" sourceHash="60320a18282b2b33" />
 		<entry key="EdPlugin.ResetBone" text="ボーンをリセット" sourceHash="559f9c3dcb23c44e" />
+		<entry key="EdPlugin.RetargetChainNameInvalid"
+		       text="チェーン名は空でない新しい名前にしてください"
+		       sourceHash="0f42f9e2e3812c21" />
+		<entry key="EdPlugin.RetargetChainNeedsBones"
+		       text="チェーンには両側に少なくとも 1 つのボーンが必要です — 削除するには Remove を使います"
+		       sourceHash="77b9e058dad6b456" />
+		<entry key="EdPlugin.RetargetLoaded" text="読み込み済み" sourceHash="9388a164976d0160" />
+		<entry key="EdPlugin.RetargetNewProfile"
+		       text="新しいプロファイル — 両方のスケルトンとルート・骨盤のペアを設定してから保存してください"
+		       sourceHash="d0122fb84df0fa1d" />
+		<entry key="EdPlugin.RetargetNotSaved" text="保存していません: {reason}" sourceHash="dbd16f7db93cba97" />
+		<entry key="EdPlugin.RetargetSaved" text="保存しました" sourceHash="44fa1773e1e78784" />
+		<entry key="EdPlugin.RetargetUndoStepUnreadable"
+		       text="この元に戻す手順を読み込めませんでした — ログを参照してください"
+		       sourceHash="e7ce82f05209ed43" />
+		<entry key="EdPlugin.RetargetUnreadable"
+		       text="リターゲットプロファイルを読み込めませんでした — ログを参照してください"
+		       sourceHash="5196b7aa76e3a3cb" />
+		<entry key="EdPlugin.RetargetWriteFailed"
+		       text="プロファイルを書き込めませんでした(ログを参照)"
+		       sourceHash="5f7a86a6618cd70c" />
 		<entry key="EdPlugin.Roles" text="役割" sourceHash="6b2beba7ab637e9e" />
 		<entry key="EdPlugin.SaveAsPreset" text="プリセットとして保存" sourceHash="c62bf7298fcf87d7" />
 		<entry key="EdPlugin.SavePose" text="ポーズを保存" sourceHash="4ff1503133a9ec95" />
@@ -155,6 +312,9 @@
 		<entry key="EdPlugin.Slots" text="スロット" sourceHash="f96b15cd3921d4a6" />
 		<entry key="EdPlugin.SmearDilution" text="メイクのにじみ" sourceHash="10eccc5d89713996" />
 		<entry key="EdPlugin.Sockets" text="ソケット" sourceHash="295e56d2a3af242d" />
+		<entry key="EdPlugin.StatusNoWritePath"
+		       text="このアセットの書き込み先パスがありません"
+		       sourceHash="67f15314aeffba59" />
 		<entry key="EdPlugin.ViewportGizmoEditingNeedsThePreviewSceneEditorMultiWorld"
 		       text="ビューポートギズモ編集にはプレビューシーン(EditorMultiWorld)が必要です。"
 		       sourceHash="4da4e8c3ea94daf6" />

@@ -54,6 +54,9 @@ namespace sw::editor
     PrefabEditorViewModel::PrefabEditorViewModel()
         : _pIsolation{ make_unique<EditorPrefabIsolation>() }
         , _pendingNestedPath{}
+        , _gatheredRootID{ 0 }
+        , _gatheredGeneration{ 0 }
+        , _gatheredSelectionRevision{ 0 }
         , _bRootSpawned{ SW_FALSE }
     {
     }
@@ -65,7 +68,7 @@ namespace sw::editor
         outStaged = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( path );
         if ( outStaged != nullptr )
             return ToolAssetLoadResult::Loaded;
-        outStatus = "The prefab could not be read - see the log"; // 열린 루트 · 고름은 그대로다
+        outStatus = SW_LOCKEY( "EdStatus", "PrefabReadFailed" ); // 열린 루트 · 고름은 그대로다
         return ToolAssetLoadResult::Malformed;
     }
 
@@ -94,17 +97,31 @@ namespace sw::editor
                                                                     NotificationKind::Info } );
     }
 
-    void PrefabEditorViewModel::gather( Scene* pScene, const EditorSelectionSubsystem& selection, PrefabEditorViewState& outState ) const
+    void PrefabEditorViewModel::gather( Scene* pScene, const EditorSelectionSubsystem& selection, PrefabEditorViewState& outState )
     {
-        outState._listChildRow.clear();
         outState._prefabPath        = getPrefabPath();
         outState._status            = _status;
         outState._bIsolating        = _pIsolation->isActive() ? SW_TRUE : SW_FALSE;
         outState._bNested           = _pIsolation->getDepth() > 1 ? SW_TRUE : SW_FALSE;
         GameObjectManager* pManager = PrefabEditorViewModelInternal::findManager( pScene );
-        const GameObject*  pTop     = pManager != nullptr ? pManager->findGameObjectByID( _pIsolation->getRootObjectID() ) : nullptr;
-        if ( pTop != nullptr )
-            PrefabEditorViewModelInternal::collectRows( *pTop, 0, selection, outState._listChildRow );
+        const uint64       rootID   = _pIsolation->getRootObjectID();
+        const GameObject*  pTop     = pManager != nullptr ? pManager->findGameObjectByID( rootID ) : nullptr;
+        // 줄은 단계 루트 · 구조 세대(이름 · 부모 · 생성 · 파괴) · 선택 차례가 같으면 그대로다. 창이 열린 동안 프레임마다 하위 전체를 다시 펴지 않는다(BoneHierarchyViewModel 과 같은 열쇠).
+        const uint64 generation = pManager != nullptr ? pManager->getStructureGeneration() : 0;
+        const bool   bUnchanged = pTop != nullptr && outState._listChildRow.empty() == false && _gatheredRootID == rootID && _gatheredGeneration == generation &&
+                                _gatheredSelectionRevision == selection.getRevision();
+        if ( bUnchanged )
+            return;
+        outState._listChildRow.clear();
+        _gatheredRootID            = 0;
+        _gatheredGeneration        = 0;
+        _gatheredSelectionRevision = 0;
+        if ( pTop == nullptr )
+            return;
+        PrefabEditorViewModelInternal::collectRows( *pTop, 0, selection, outState._listChildRow );
+        _gatheredRootID            = rootID;
+        _gatheredGeneration        = generation;
+        _gatheredSelectionRevision = selection.getRevision();
     }
 
     bool PrefabEditorViewModel::isIsolating() const
@@ -140,7 +157,7 @@ namespace sw::editor
         GameObject*  pRoot = EditorAssetCommands::spawnPrefab( pManager, path.c_str(), { nullptr, nullptr, EditorSpawnUndo::Skip } );
         if ( pRoot == nullptr )
         {
-            _status = "Could not spawn the prefab";
+            _status = SW_LOCKEY( "EdStatus", "PrefabSpawnFailed" );
             return false;
         }
         _status.clear();
@@ -161,7 +178,7 @@ namespace sw::editor
         if ( _pendingNestedPath.empty() )
             return;
         _pendingNestedPath.clear();
-        _status = "Save the prefab before opening a nested prefab";
+        _status = SW_LOCKEY( "EdStatus", "PrefabSaveBeforeNested" );
     }
 
     void PrefabEditorViewModel::enterPendingNested( Scene* pScene, EditorSelectionSubsystem& selection )
@@ -171,7 +188,7 @@ namespace sw::editor
         const string path = std::move( _pendingNestedPath );
         _pendingNestedPath.clear();
         if ( enterNested( pScene, selection, path ) == false )
-            _status = "Could not open the nested prefab";
+            _status = SW_LOCKEY( "EdStatus", "PrefabNestedOpenFailed" );
     }
 
     bool PrefabEditorViewModel::enterNested( Scene* pScene, EditorSelectionSubsystem& selection, string_view prefabPath )
@@ -236,10 +253,10 @@ namespace sw::editor
         GameObject*                 pRoot    = ( pManager != nullptr && pFrame != nullptr ) ? pManager->findGameObjectByID( pFrame->_rootObjectID ) : nullptr;
         if ( pRoot == nullptr || EditorInspectorCommands::applyToPrefab( writer, pRoot, AssetID{ pFrame->_prefabPath } ) == false )
         {
-            _status = "Could not save the prefab";
+            _status = SW_LOCKEY( "EdStatus", "PrefabSaveFailed" );
             return false;
         }
-        _status = "Saved";
+        _status = SW_LOCKEY( "EdStatus", "Saved" );
         return true;
     }
 
