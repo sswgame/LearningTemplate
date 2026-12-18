@@ -359,6 +359,29 @@ SW_TEST_CASE( AutoPlayPossessionTest, OnTakesThePawnAndOffHandsItBack )
     SW_EXPECT_FALSE( autoPlay.isStale( rig._manager, rig._pPawn, false ) );
 }
 
+// 켠 채여도 컷신 트랙이 쥔 폰은 빼앗지 않는다. 트랙이 돌려준 뒤(빈 폰 · 플레이어)에야 AI 가 쥔다.
+SW_TEST_CASE( AutoPlayPossessionTest, OnWaitsWhileACutsceneHoldsThePawn )
+{
+    ControlRig        rig;
+    AutoPlayPossession autoPlay;
+    const auto         spawnAI = [&rig]()
+    {
+        GameObject* const pObject = rig._manager.createGameObject( hashed_string( "AutoPlayAI" ) );
+        (void)pObject->addComponent<AIControllerComponent>();
+        return pObject;
+    };
+    rig._pFirst->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ) }, false );
+    SW_EXPECT_FALSE( autoPlay.isStale( rig._manager, rig._pPawn, true ) );
+    (void)autoPlay.sync( rig._manager, *rig._pPawn, true, spawnAI );
+    SW_EXPECT_TRUE( rig._pPawn->getController() == rig._pFirst->getHandle() );
+
+    rig._pFirst->unpossess();
+    SW_EXPECT_TRUE( autoPlay.isStale( rig._manager, rig._pPawn, true ) );
+    AIControllerComponent* const pAI = autoPlay.sync( rig._manager, *rig._pPawn, true, spawnAI );
+    SW_REQUIRE_NOT_NULL( pAI );
+    SW_EXPECT_TRUE( rig._pPawn->getController() == pAI->getHandle() );
+}
+
 // 프리팹이 AI 조종자를 세우지 못하면 오류 한 번이고, 걷기(`reset`) 전까지 플러시마다 다시 스폰하지 않는다.
 SW_TEST_CASE( AutoPlayPossessionTest, RefusedPrefabSpawnsOnceUntilReset )
 {

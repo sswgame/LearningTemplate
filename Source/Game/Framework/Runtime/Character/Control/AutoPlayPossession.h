@@ -32,7 +32,7 @@ namespace sw
 
         /**
          * @brief @p pPawn 을 쥔 조종자가 스위치 @p bAutoPlay 와 어긋났으면 true 입니다. 폰이 없으면 맞출 것이 없어 false 다.
-         * @details 켜졌는데 이 칸의 AI 가 쥐지 않았거나, 꺼졌는데 AI 가 쥐었거나 아무도 쥐지 않았으면 어긋났다. 프리팹이 AI 조종자를 세우지 못한 뒤에는 켜진 동안 다시 시도하지 않는다.
+         * @details 켜졌는데 비었거나 플레이어가 쥔 폰을 이 칸의 AI 가 쥐지 않았거나(컷신 · 다른 AI 가 쥔 동안은 기다린다), 꺼졌는데 AI 가 쥐었거나 아무도 쥐지 않았으면 어긋났다. 프리팹이 AI 조종자를 세우지 못한 뒤에는 켜진 동안 다시 시도하지 않는다.
          */
         [[nodiscard]] bool isStale( const GameObjectManager& manager, const PawnComponent* pPawn, bool bAutoPlay ) const;
 
@@ -51,7 +51,7 @@ namespace sw
 
         /**
          * @brief 틱 뒤 플러시: 켜졌으면 AI 조종자(없으면 @p spawn 으로 세운다)가 @p pawn 을 쥐고, 꺼졌으면 플레이어 0 의 조종자가 되찾고 AI 를 지웁니다.
-         * @return 폰을 쥔 AI 조종자입니다. 꺼졌거나 세우지 못했으면 nullptr 다.
+         * @return 이 칸의 AI 조종자입니다(컷신 · 다른 AI 가 폰을 쥔 동안은 세우기만 하고 쥐지 않는다). 꺼졌거나 세우지 못했으면 nullptr 다.
          */
         template <typename TSpawn>
         AIControllerComponent* sync( GameObjectManager& manager, PawnComponent& pawn, bool bAutoPlay, TSpawn&& spawn )
@@ -63,7 +63,7 @@ namespace sw
             }
             AIControllerComponent* const pController = ensureController( manager, spawn );
             if ( pController != nullptr )
-                take( pawn, *pController );
+                take( manager, pawn, *pController );
             return pController;
         }
 
@@ -75,8 +75,10 @@ namespace sw
         [[nodiscard]] bool     isDriving( const GameObjectManager& manager, const PawnComponent& pawn ) const;
         AIControllerComponent* findController( GameObjectManager& manager ) const;
         AIControllerComponent* acceptSpawned( GameObjectManager& manager, GameObject* pSpawned );
-        static void            take( PawnComponent& pawn, AIControllerComponent& controller );
-        void                   release( GameObjectManager& manager, PawnComponent& pawn );
+        /** @brief 폰이 비었거나 플레이어 조종자가 쥐었을 때만 자동 플레이가 가져갑니다. 컷신 · 재생 · 다른 AI 가 쥔 폰은 놓을 때까지 기다린다. */
+        [[nodiscard]] static bool canTake( const GameObjectManager& manager, const PawnComponent& pawn );
+        static void               take( const GameObjectManager& manager, PawnComponent& pawn, AIControllerComponent& controller );
+        void                      release( GameObjectManager& manager, PawnComponent& pawn );
 
     private:
         GameObjectHandle       _controller;   ///< AI 조종자 오브젝트(디렉터가 스폰해 정리 목록에 든다)
