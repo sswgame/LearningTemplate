@@ -13,7 +13,7 @@
 #include "Core/Container/vector.h"
 
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
-#include "Game/Framework/Runtime/Online/Mail/ServiceMailAttachment.h"
+#include "Game/Framework/Runtime/Online/Mail/ServiceMailState.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
@@ -78,7 +78,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ServiceMailConstant::kMaxAttachmentCount )
-        vector<ServiceMailAttachment> _listAttachment{}; ///< 상한은 `ServiceMailConstant::kMaxAttachmentCount` 와 같다
+        vector<LedgerAssetAmount> _listAttachment{}; ///< 상한은 `ServiceMailConstant::kMaxAttachmentCount` 와 같다
         PROPERTY( MaxCount = OnlineLimit::kMaxKeySize )
         string _mailKey{}; ///< 상한은 `OnlineLimit::kMaxKeySize` 와 같다
         PROPERTY( MaxCount = ServiceMailConstant::kMaxTitleSize )

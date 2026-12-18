@@ -281,10 +281,9 @@
 	<Field owner="MonsterShotDef" field="projectile" tag="ProjectileDef"/>
 	<Element type="KartItemFragment" catalog="ItemCatalog" path="Item/KartItem"/>
 	<Field owner="KartItemFragment" field="projectile" tag="ProjectileDef"/>
-	<Element type="KartRankEntryDef" catalog="KartItemCatalog" path="RankTable/Entry"/>
-	<Field owner="KartRankEntryDef" field="item" tag="ItemDef"/>
-	<Element type="PartyItemSpawnEntry" catalog="PartyItems" path="Spawn"/>
-	<Field owner="PartyItemSpawnEntry" field="item" tag="ItemDef"/>
+	<Element type="WeightedItemRowDef" catalog="KartItemCatalog" path="RankTable/Entry"/>
+	<Element type="WeightedItemRowDef" catalog="PartyItems" path="Spawn"/>
+	<Field owner="WeightedItemRowDef" field="item" tag="ItemDef"/>
 	<Element type="MetroidvaniaPickupDef" catalog="Metroidvania" path="Pickup"/>
 	<Field owner="MetroidvaniaPickupDef" field="_charm" tag="ItemDef"/>
 	<Element type="BattleRoyaleLootSpotDef" catalog="BattleRoyaleCatalog" path="LootSpot"/>
@@ -306,18 +305,17 @@
 	<Field owner="JRPGClassDef" field="requires" tag="ItemDef"/>
 	<Element type="ShopStockDef" catalog="ShopCatalog" path="Shop/Stock"/>
 	<Field owner="ShopStockDef" field="item" tag="ItemDef"/>
-	<Element type="QuestRewardItemRowDef" catalog="QuestCatalog" path="Quest/Stage/Reward/Item"/>
-	<Field owner="QuestRewardItemRowDef" field="_item" tag="ItemDef"/>
+	<Element type="ItemStackParams" catalog="QuestCatalog" path="Quest/Stage/Reward/Item"/>
 	<Element type="MonsterEvolutionDef" catalog="MonsterCollectorCatalog" path="Species/Evolve"/>
 	<Field owner="MonsterEvolutionDef" field="item" tag="ItemDef"/>
 	<!-- 전리품 줄의 통화(currency)는 아이템이 아니라 지갑 통화 이름이라 줄이 없다. -->
 	<Element type="LootEntryRowDef" catalog="LootCatalog" path="Table/Entry"/>
 	<Element type="LootEntryRowDef" catalog="LootCatalog" path="Table/Always"/>
 	<Field owner="LootEntryRowDef" field="_item" tag="ItemDef"/>
-	<Element type="RecipeItemParams" catalog="RecipeCatalog" path="Recipe/In"/>
-	<Element type="RecipeItemParams" catalog="RecipeCatalog" path="Recipe/Tool"/>
-	<Element type="RecipeItemParams" catalog="RecipeCatalog" path="Recipe/Out"/>
-	<Field owner="RecipeItemParams" field="_item" tag="ItemDef"/>
+	<Element type="ItemStackParams" catalog="RecipeCatalog" path="Recipe/In"/>
+	<Element type="ItemStackParams" catalog="RecipeCatalog" path="Recipe/Tool"/>
+	<Element type="ItemStackParams" catalog="RecipeCatalog" path="Recipe/Out"/>
+	<Field owner="ItemStackParams" field="_item" tag="ItemDef"/>
 	<CatalogKey tag="MonsterSpeciesDef" catalog="MonsterCollectorCatalog" entry="Species"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_listStarter" tag="MonsterSpeciesDef"/>
 	<CatalogKey tag="MonsterHuntContractDef" catalog="MonsterHuntCatalog" entry="Contract"/>

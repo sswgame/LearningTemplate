@@ -51,22 +51,8 @@ namespace sw
 
     private:
         UIScreenHandle _popupScreen; ///< 마지막으로 연 팝업입니다(화면 핸들은 다시 쓰이지 않는다). 열려 있는지는 `getPopupScreen` 이 본다.
-        PROPERTY( DisplayName = "Popup Background" )
-        UIBrush _popupBackground;
-        PROPERTY( DisplayName = "Popup Padding", Tooltip = "Left, top, right, bottom", Meta = "Units=ui" )
-        float4 _popupPadding;
-        PROPERTY( DisplayName = "Popup Shadow Color" )
-        float4 _popupShadowColor;
-        PROPERTY( DisplayName = "Popup Shadow Offset", Meta = "Units=ui" )
-        float2 _popupShadowOffset;
-        PROPERTY( DisplayName = "Popup Shadow Blur", Min = 0.0, Meta = "Units=ui" )
-        float32 _popupShadowBlur;
-        PROPERTY( DisplayName = "Option Height", Min = 1.0, Meta = "Units=ui" )
-        float32 _optionHeight;
-        PROPERTY( DisplayName = "Option Padding", Tooltip = "Left, top, right, bottom", Meta = "Units=ui" )
-        float4 _optionPadding;
-        PROPERTY( DisplayName = "Option Corner Radius", Min = 0.0, Meta = "Units=ui" )
-        float32 _optionCornerRadius;
+        PROPERTY( DisplayName = "Popup" )
+        ComboBoxPopupStyle _popup;
         PROPERTY( DisplayName = "Arrow Color" )
         float4 _arrowColor;
     };

@@ -18,17 +18,6 @@
 
 namespace sw
 {
-    /** @brief 친구 한 줄입니다. */
-    struct FriendEntry
-    {
-        string               _activity{};
-        AccountID            _accountID{ kInvalidAccountID };
-        SocialPresenceStatus _status{ SocialPresenceStatus::Offline };
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class FriendList
      * @brief 친구 목록 한 벌과 그 상태입니다.
@@ -61,16 +50,17 @@ namespace sw
         uint16         getErrorCode() const { return _errorCode; }
         uint64         getRevision() const { return _revision; }
         /** @brief 화면이 이 모델을 약하게 빌리는 출처입니다(`WeakRef`) — 모델이 화면보다 먼저 사라져도 화면이 사라진 모델을 부르지 않는다. */
-        WeakRefSource&             getWeakRefSource() { return _weakRefSource; }
-        uint32                     getPendingRequestCount() const { return _pendingRequestCount; }
-        const vector<FriendEntry>& getEntries() const { return _listEntry; }
+        WeakRefSource& getWeakRefSource() { return _weakRefSource; }
+        uint32         getPendingRequestCount() const { return _pendingRequestCount; }
+        /** @brief 친구 줄입니다(접속 상태 응답 · 알림의 `SocialPresence` 를 그대로 든다). */
+        const vector<SocialPresence>& getEntries() const { return _listEntry; }
 
     private:
         void fail( uint16 errorCode );
         void sortEntries();
 
     private:
-        vector<FriendEntry>        _listEntry;
+        vector<SocialPresence>     _listEntry;
         vector<SocialNotification> _listPolled;
         ConsumerLease              _consumerLease;
         SocialClient*              _pClient;

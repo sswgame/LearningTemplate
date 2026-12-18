@@ -8,6 +8,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Graphics/Mesh/MeshVertex.h"
+
 #include "Game/Framework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"
 
 namespace sw
@@ -15,25 +17,13 @@ namespace sw
     class VoxelWorld;
 
     /**
-     * @brief 메시 정점 하나입니다. 엔진 정점(`MeshVertex`)과 속성 네 개가 같아서 게임이 그대로 옮겨 담을 수 있습니다.
-     * @details `_uv` 는 아틀라스 좌표가 아니라 `타일 칸(열, 행) × VoxelMesher::kTileUVStride + 면 안 블록 좌표` 다. 셰이더(voxel_blocks.hlsl)가 풀어 타일을 블록마다 되풀이한다.
+     * @brief 청크 메시입니다. 반투명 블록(색 알파가 1보다 작은 물과 유리)은 따로 모아 투명 머티리얼로 그립니다.
+     * @details 정점 `_uv` 는 아틀라스 좌표가 아니라 `타일 칸(열, 행) × VoxelMesher::kTileUVStride + 면 안 블록 좌표` 다. 셰이더(voxel_blocks.hlsl)가 풀어 타일을 블록마다 되풀이한다.
      */
-    struct VoxelMeshVertex
-    {
-        float3 _position{};
-        float3 _normal{};
-        float2 _uv{};
-        float4 _color{ 1.0f, 1.0f, 1.0f, 1.0f };
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 청크 메시입니다. 반투명 블록(색 알파가 1보다 작은 물과 유리)은 따로 모아 투명 머티리얼로 그립니다. */
     struct VoxelChunkMesh
     {
-        vector<VoxelMeshVertex> _listOpaqueVertex{};
-        vector<VoxelMeshVertex> _listTranslucentVertex{};
+        vector<MeshBuildVertex> _listOpaqueVertex{};
+        vector<MeshBuildVertex> _listTranslucentVertex{};
 
         void clear()
         {
@@ -55,7 +45,7 @@ namespace sw
      *          꼭짓점 그늘은 면 앞 평면의 이웃 셋(옆 둘과 모서리)으로 0~3단계를 매긴다. 그늘이 한쪽으로 쏠린 사각형은 대각선을 바꿔 줄무늬를 없앤다.
      *
      *          같은 평면의 이웃한 면이 블록이 같고 네 꼭짓점 그늘이 모두 같은 단계이면 사각형 하나로 합친다(0fps "Meshing in a Minecraft Game" 의 그리디 메싱).
-     *          그늘이 고르지 않은 면은 합치면 보간이 블록 하나보다 길게 늘어나 모양이 바뀌므로 홀로 둔다. 합친 면은 타일을 늘이지 않고 블록마다 되풀이한다(UV 는 `VoxelMeshVertex`).
+     *          그늘이 고르지 않은 면은 합치면 보간이 블록 하나보다 길게 늘어나 모양이 바뀌므로 홀로 둔다. 합친 면은 타일을 늘이지 않고 블록마다 되풀이한다(UV 는 `VoxelChunkMesh`).
      *          메싱은 청크와 이웃 한 칸 테두리를 지역 배열에 한 번 옮겨 읽는다 — 블록마다 월드 사전을 찾지 않는다.
      */
     struct SW_KIT_CLIENT_API VoxelMesher

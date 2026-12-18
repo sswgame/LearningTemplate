@@ -82,12 +82,12 @@ namespace sw
                 continue;
             if ( child.isNamed( Internal::kDependsName ) )
             {
-                auto [line, bRead] = XMLFields::readPropertiesAndReport<ContentPackDependsParams>( child, sourceName );
+                auto [line, bRead] = XMLFields::readPropertiesAndReport<ContentPackDependency>( child, sourceName );
                 if ( bRead == false || line._pack.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a <Depends> line of the pack manifest needs pack=\"...\" and nothing else", sourceName } );
                 if ( manifest.hasDependency( line._pack ) )
                     return unexpected( Error{ ErrorKind::AlreadyExists, "the pack manifest lists one dependency twice", line._pack } );
-                manifest._listDependency.push_back( ContentPackDependency{ std::move( line._pack ), line._bAutomationOnly } );
+                manifest._listDependency.push_back( std::move( line ) );
                 continue;
             }
             if ( child.isNamed( Internal::kDataName ) == false )

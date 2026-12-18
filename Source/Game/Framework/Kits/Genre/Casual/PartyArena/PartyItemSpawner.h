@@ -19,7 +19,6 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
@@ -35,7 +34,6 @@ namespace sw
 {
     class Archive;
     class XMLNode;
-    struct ItemDef;
 
     /**
      * @brief 파티 아이템의 아이템 조각입니다(`<Item id="anvil"><Stats duration="8" knockbackTaken="0.5"/><PartyItem effect="Heavy"/></Item>`, 공통 `ItemCatalog`).
@@ -50,18 +48,6 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _effect{}; ///< 미니 게임이 읽는 효과 이름이다
-    };
-
-    /** @brief `<Spawn item="spring" weight="3"/>` 하나입니다. 읽으면 스폰 표 항목이 된다. 아이템은 `PartyItem` 조각이 붙은 공통 아이템이다(다른 파일이라 무대를 열 때 본다). */
-    REFLECT()
-    struct PartyItemSpawnEntry
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "item", Required )
-        CatalogKey<ItemDef> _itemID{};
-        PROPERTY( Min = 0.0 )
-        float32 _weight{ 1.0f };
     };
 } // namespace sw
 

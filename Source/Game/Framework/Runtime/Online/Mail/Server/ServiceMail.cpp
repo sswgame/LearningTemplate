@@ -115,7 +115,7 @@ namespace sw
             return false;
         if ( attachmentCount > ServiceMailConstant::kMaxAttachmentCount || LedgerHolder::isValidEscrowToken( message._idempotencyKey ) == false )
             return false;
-        for ( const ServiceMailAttachment& attachment : message._listAttachment )
+        for ( const LedgerAssetAmount& attachment : message._listAttachment )
         {
             if ( attachment._assetID.isEmpty() || LedgerItemInstance::isValidAmount( attachment._assetID.getText(), attachment._amount ) == false )
                 return false;
@@ -123,11 +123,11 @@ namespace sw
         return true;
     }
 
-    bool ServiceMail::addAttachmentLegs( const vector<ServiceMailAttachment>& listAttachment, const LedgerHolder& from, const LedgerHolder& to, LedgerTransferRequest& inoutRequest )
+    bool ServiceMail::addAttachmentLegs( const vector<LedgerAssetAmount>& listAttachment, const LedgerHolder& from, const LedgerHolder& to, LedgerTransferRequest& inoutRequest )
     {
         vector<LedgerPosting> listPosting;
         listPosting.reserve( listAttachment.size() );
-        for ( const ServiceMailAttachment& attachment : listAttachment )
+        for ( const LedgerAssetAmount& attachment : listAttachment )
         {
             if ( attachment._assetID.isEmpty() )
             {

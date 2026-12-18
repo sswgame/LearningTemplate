@@ -101,12 +101,12 @@ namespace sw
  * @brief `SW_SCENE_SUBSYSTEM` 와 같되 `update` 가 워커에 일을 넘기고 @p completeStep 단계 본문 앞에서 `completeFrameJob` 으로 마칩니다(파일 머리말의 "프레임 일").
  *        @p jobAccess 는 그 일이 사이에 읽고 쓰는 씬 데이터입니다.
  */
-#define SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, completeStep, jobAccess )                                                                                                                 \
-    static_assert( ::sw::kSceneSubsystemSimulationStateMatches<Type>,                                                                                                                                               \
-                   #Type ": declare kSimulationState; carried needs the writeSimulationState/restoreSimulationState overrides, derived and presentation need none" );                                               \
-    static const ::sw::SceneSubsystemRegistration sw_sceneService_##Type{ #Type, &::sw::createSceneSubsystem<Type>, ::sw::SceneFrameStep::frameStep, updateAccess, ::sw::SceneFrameStep::completeStep, jobAccess }; \
-    static const ::sw::SceneSubsystemRegistrar    sw_sceneServiceRegistrar_##Type{ &sw_sceneService_##Type, ::sw::SourceLocation::current() };                                                                      \
-    const ::sw::SceneSubsystemRegistration&       Type::getSceneSubsystemRegistration()                                                                                                                             \
-    {                                                                                                                                                                                                               \
-        return sw_sceneService_##Type;                                                                                                                                                                              \
+#define SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, completeStep, jobAccess )                                                                                                       \
+    static_assert( ::sw::kSceneSubsystemSimulationStateMatches<Type>,                                                                                                                                     \
+                   #Type ": declare kSimulationState; carried needs the writeSimulationState/restoreSimulationState overrides, derived and presentation need none" );                                     \
+    SW_STATIC_REGISTRATION( sceneService, ::sw::SceneSubsystemRegistration, ::sw::SceneSubsystemRegistrar, Type, #Type, &::sw::createSceneSubsystem<Type>, ::sw::SceneFrameStep::frameStep, updateAccess, \
+                            ::sw::SceneFrameStep::completeStep, jobAccess );                                                                                                                              \
+    const ::sw::SceneSubsystemRegistration& Type::getSceneSubsystemRegistration()                                                                                                                         \
+    {                                                                                                                                                                                                     \
+        return sw_sceneService_##Type;                                                                                                                                                                    \
     }

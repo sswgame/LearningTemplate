@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/IndexIterator.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
@@ -170,53 +171,8 @@ namespace sw
         using AllocTraits = std::allocator_traits<Allocator>;
         SW_RACE_CTX_MEMBER
 
-        template <bool kConst>
-        class Iterator
-        {
-            using Owner = std::conditional_t<kConst, const PagedArray, PagedArray>;
-
-        public:
-            using iterator_category = std::forward_iterator_tag;
-            using value_type        = T;
-            using difference_type   = std::ptrdiff_t;
-            using pointer           = std::conditional_t<kConst, const T*, T*>;
-            using reference         = std::conditional_t<kConst, const T&, T&>;
-
-            Iterator() = default;
-            Iterator( Owner* pOwner, size_t index )
-                : _pOwner{ pOwner }
-                , _index{ index }
-            {
-            }
-
-            reference operator*() const
-            {
-                SW_CHECK_INDEX( _index, _pOwner->_size );
-                return *_pOwner->slotAt( _index );
-            }
-            pointer operator->() const
-            {
-                SW_CHECK_INDEX( _index, _pOwner->_size );
-                return _pOwner->slotAt( _index );
-            }
-            Iterator& operator++()
-            {
-                ++_index;
-                return *this;
-            }
-            Iterator operator++( int )
-            {
-                Iterator previous = *this;
-                ++_index;
-                return previous;
-            }
-            bool operator==( const Iterator& other ) const { return _index == other._index; }
-            bool operator!=( const Iterator& other ) const { return _index != other._index; }
-
-        private:
-            Owner* _pOwner = nullptr;
-            size_t _index  = 0;
-        };
+        template <typename, typename>
+        friend class internal::IndexIterator;
 
     public:
         /** @brief 청크 하나의 원소 수입니다. 목표 바이트(`PagedArraySequence::kTargetBytesPerChunk`)를 원소 크기로 나누고, 원소가 더 크면 하나입니다. */
@@ -227,8 +183,8 @@ namespace sw
         using difference_type = std::ptrdiff_t;
         using reference       = T&;
         using const_reference = const T&;
-        using iterator        = Iterator<false>;
-        using const_iterator  = Iterator<true>;
+        using iterator        = internal::IndexIterator<PagedArray, T>;
+        using const_iterator  = internal::IndexIterator<const PagedArray, const T>;
 
         // ------------------------------------------------------------------------------
         // 1) 생성 · 대입
@@ -419,6 +375,18 @@ namespace sw
     private:
         /** @brief @p index 번 원소 칸의 주소입니다(생성 여부는 부르는 쪽이 안다). */
         T* slotAt( size_t index ) const { return _listChunk[index / kElementPerChunk] + index % kElementPerChunk; }
+
+        /** @brief 반복자(`internal::IndexIterator`)가 역참조하는 칸입니다. 끝을 넘은 번호는 개발 구성에서 알린다. */
+        T* getIteratorSlot( size_t index )
+        {
+            SW_CHECK_INDEX( index, _size );
+            return slotAt( index );
+        }
+        const T* getIteratorSlot( size_t index ) const
+        {
+            SW_CHECK_INDEX( index, _size );
+            return slotAt( index );
+        }
 
         /** @brief 비운 줄의 청크를 모두 돌려줍니다. */
         void releaseChunks()

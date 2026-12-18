@@ -13,6 +13,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeDesc.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -117,7 +118,7 @@ namespace sw
 
     bool GimmickDef::loadWire( const XMLNode& element, ValidationContext& context )
     {
-        auto [wire, bWireRead] = XMLFields::readProperties<GimmickWireParams>( element, context );
+        auto [wire, bWireRead] = XMLFields::readProperties<GimmickWireDesc>( element, context ); // 컴포넌트가 저장하는 배선 줄과 같은 칸이다(`<Wire from to invert/>`)
         if ( bWireRead == false )
             return false;
         if ( addWire( wire._from, wire._to, wire._bInvert ) == false )

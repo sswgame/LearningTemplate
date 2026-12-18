@@ -277,7 +277,7 @@ namespace sw
         PROPERTY( RuntimeState )
         hashed_string _boundWeaponID{}; ///< `_def._id` 와 같다(`replaceDefinition` 이 맞춘다)
         PROPERTY( RuntimeState )
-        hashed_string _boundProjectileID{}; ///< `_shot._projectileID` 와 같다(`replaceDefinition` · `loadProjectile` 이 맞춘다)
+        hashed_string _boundProjectileID{}; ///< `_shot._id` 와 같다(`replaceDefinition` · `loadProjectile` 이 맞춘다)
         PROPERTY( RuntimeState )
         GameRandom _random{ 1u };
         PROPERTY( RuntimeState )

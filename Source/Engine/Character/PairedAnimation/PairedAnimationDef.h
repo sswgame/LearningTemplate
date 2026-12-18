@@ -80,12 +80,18 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 공유 타임라인 알림 하나입니다. 그 역할 오브젝트의 알림 표(`AnimationNotifyComponent`)로 순간 알림을 보냅니다. */
-    struct PairedAnimationNotifyDef
+    /** @brief 공유 타임라인 알림 하나입니다(`<Notify>` 의 칸). 그 역할 오브젝트의 알림 표(`AnimationNotifyComponent`)로 순간 알림을 보냅니다. */
+    REFLECT()
+    struct SW_API PairedAnimationNotifyDef
     {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
         hashed_string _name{};
+        PROPERTY( Required )
         hashed_string _role{};
-        float32       _time{ 0.0f };
+        PROPERTY( Required, Units = s )
+        float32 _time{ 0.0f };
     };
 } // namespace sw
 
@@ -155,20 +161,6 @@ namespace sw
         float32 _maxAlignDistance{ 0.0f };
         PROPERTY( Units = s )
         float32 _warpEnd{ 0.0f };
-    };
-
-    /** @brief `<Notify>` 의 칸입니다. */
-    REFLECT()
-    struct SW_API PairedAnimationNotifyParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _name{};
-        PROPERTY( Required )
-        hashed_string _role{};
-        PROPERTY( Required, Units = s )
-        float32 _time{ 0.0f };
     };
 
     /** @brief `<Select>` 의 칸입니다. 파일의 각은 도 단위다(`Radians`). */

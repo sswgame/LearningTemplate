@@ -394,27 +394,10 @@ namespace sw
         static uint32 getNumberedNameCount() noexcept;
 
         /**
-         * @struct ScopedPoolMemoryTag
-         * @brief 스코프 동안 이 스레드의 할당을 이름 풀의 태그(`MemoryTag::EngineMisc`)로 셉니다.
-         * @details 풀의 블록(청크, 문자열 아레나, 샤드 맵)은 이름을 처음 넣은 하위 시스템의 것이 아니다. 둘러싼 스코프의 태그로 세면 같은 메모리가
-         *          "누가 먼저 넣었나"에 따라 태그를 옮겨 다닌다. 새 이름을 넣는 느린 경로와 저장소를 만드는 곳에서만 붙인다.
-         *          배포본(`kMemoryTagScopesEnabled` 가 아닌 구성)에서는 아무것도 하지 않습니다.
+         * @brief 풀의 블록(청크, 문자열 아레나, 샤드 맵)을 세는 할당 태그입니다. 새 이름을 넣는 느린 경로와 저장소를 만드는 곳이 `ScopedMemoryTag{ kPoolMemoryTag }` 로 잡는다.
+         * @details 풀의 블록은 이름을 처음 넣은 하위 시스템의 것이 아니다. 둘러싼 스코프의 태그로 세면 같은 메모리가 "누가 먼저 넣었나"에 따라 태그를 옮겨 다닌다.
          */
-        struct SW_API ScopedPoolMemoryTag
-        {
-            /** @brief 지금 태그를 저장하고 `EngineMisc` 로 바꿉니다. */
-            ScopedPoolMemoryTag() noexcept;
-            /** @brief 들어오기 전의 태그로 되돌립니다. */
-            ~ScopedPoolMemoryTag() noexcept;
-
-            /** @brief 복사를 금지합니다. */
-            ScopedPoolMemoryTag( const ScopedPoolMemoryTag& ) = delete;
-            /** @brief 복사 대입을 금지합니다. */
-            ScopedPoolMemoryTag& operator=( const ScopedPoolMemoryTag& ) = delete;
-
-        private:
-            MemoryTag _previousTag; ///< 들어오기 전의 스레드 태그
-        };
+        static constexpr MemoryTag kPoolMemoryTag = MemoryTag::EngineMisc;
     };
 
     template <>
@@ -539,7 +522,7 @@ namespace sw
          */
         void initializeStorage()
         {
-            const HashedStringPool::ScopedPoolMemoryTag poolMemoryTag;
+            const ScopedMemoryTag poolMemoryTag{ HashedStringPool::kPoolMemoryTag };
 
             // 0번 청크를 미리 할당해 미리 정의된 이름을 적재한다.
             constexpr size_t chunkSize   = sizeof( Entry ) * kChunkSize;
@@ -774,8 +757,8 @@ namespace sw
         }
 
         // 2단계: 새 철자를 등록한다. 샤드 배타 락과 전역 할당 락을 잡는다.
-        UniqueLock<shared_mutex>                    writeLock{ shard._mutex };
-        const HashedStringPool::ScopedPoolMemoryTag poolMemoryTag;
+        UniqueLock<shared_mutex> writeLock{ shard._mutex };
+        const ScopedMemoryTag    poolMemoryTag{ HashedStringPool::kPoolMemoryTag };
 
         // 다시 확인한다(double-check).
         const auto exactIter = shard._mapExactKeyToIndex.find( lookupKey );

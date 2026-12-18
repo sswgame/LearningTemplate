@@ -44,13 +44,13 @@ namespace sw::editor
             /** @brief 프로그램을 쓰는 동안의 상태입니다. 입력 상자는 CPU 적용이 깊이 우선으로 모은 순서(묶음 자신 → 하위)로 하나씩 소비한다. */
             struct Emitter
             {
-                const vector<MeshModifierBounds>* _pBounds{ nullptr };
-                const vector<vector<float32>>*    _pWeight{ nullptr };
-                vector<float4>*                   _pProgram{ nullptr };
-                size_t                            _cursor{ 0 };
-                uint32                            _vertexCount{ 0 };
-                uint32                            _recordCount{ 0 };
-                bool                              _bNeedsUV{ false };
+                const vector<AABB>*            _pBounds{ nullptr };
+                const vector<vector<float32>>* _pWeight{ nullptr };
+                vector<float4>*                _pProgram{ nullptr };
+                size_t                         _cursor{ 0 };
+                uint32                         _vertexCount{ 0 };
+                uint32                         _recordCount{ 0 };
+                bool                           _bNeedsUV{ false };
             };
 
             /** @brief 스택(과 그 안의 묶음)이 GPU 로 옮겨지는지 봅니다. 막는 첫 최상위 번호를 받습니다(하위가 막으면 그 묶음 번호). */
@@ -96,11 +96,11 @@ namespace sw::editor
                     if ( emitter._cursor >= emitter._pBounds->size() )
                         return false;
                     // MeshModifier::apply 와 같은 행렬 - 공간은 거기 한 곳의 규칙을 그대로 옮긴다
-                    const size_t              entry           = emitter._cursor++;
-                    const MeshModifierBounds& bounds          = ( *emitter._pBounds )[entry];
-                    const float4x4            levelToModifier = pModifier->computeLocalToModifier( evaluation );
-                    const float4x4            modifierToLevel = levelToModifier.inverse();
-                    const MeshModifierStack*  pChild          = pModifier->getGPUChildStack();
+                    const size_t             entry           = emitter._cursor++;
+                    const AABB&              bounds          = ( *emitter._pBounds )[entry];
+                    const float4x4           levelToModifier = pModifier->computeLocalToModifier( evaluation );
+                    const float4x4           modifierToLevel = levelToModifier.inverse();
+                    const MeshModifierStack* pChild          = pModifier->getGPUChildStack();
                     if ( pChild != nullptr )
                     {
                         MeshModifierEvaluation childEvaluation = evaluation;
@@ -194,7 +194,7 @@ namespace sw::editor
         return MeshModifierGPUProgramInternal::canMakeStack( stack, pOutBlockingIndex );
     }
 
-    bool MeshModifierGPUProgram::make( const MeshModifierStack& stack, const MeshModifierEvaluation& evaluation, const vector<MeshModifierBounds>& listInputBounds,
+    bool MeshModifierGPUProgram::make( const MeshModifierStack& stack, const MeshModifierEvaluation& evaluation, const vector<AABB>& listInputBounds,
                                        const vector<vector<float32>>* pListInputWeight, uint32 vertexCount, const vector<float2>* pListUV, vector<float4>& outProgram )
     {
         outProgram.clear();

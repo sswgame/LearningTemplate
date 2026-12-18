@@ -1,8 +1,10 @@
 /**
  * @file RHIBufferSlice.h
- * @brief 상수 버퍼 페이지 안의 한 구간(버퍼 핸들 · 오프셋 · 크기)입니다.
+ * @brief 상수 버퍼 페이지 안의 한 구간(버퍼 핸들 · 오프셋 · 크기)과 그 자리의 열쇠입니다.
  */
 #pragma once
+#include "Core/Hash/Hash.h"
+
 #include "Engine/Graphics/RHI/RHIHandle.h"
 
 namespace sw
@@ -17,5 +19,15 @@ namespace sw
         RHIBufferHandle _buffer{ 0 };
         uint32          _offset{ 0 };
         uint32          _size{ 0 };
+    };
+
+    /** @brief 버퍼 안에서 쓰는 자리(버퍼, 오프셋)입니다. 버퍼를 통째로 쓰면 오프셋 0 이다. 상수 버퍼 미러와 쓰기 기록이 맵 열쇠로 쓴다. */
+    struct RHIBufferOffsetKey
+    {
+        RHIBufferHandle _buffer{ 0 };
+        uint32          _offset{ 0 };
+
+        bool   operator==( const RHIBufferOffsetKey& other ) const { return _buffer == other._buffer && _offset == other._offset; }
+        uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _buffer.getPacked(), _offset ); }
     };
 } // namespace sw

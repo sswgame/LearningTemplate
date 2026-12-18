@@ -70,7 +70,7 @@ namespace sw
             }
             for ( size_t sectionIndex = 0; sectionIndex < model._listSection.size(); ++sectionIndex )
             {
-                const PropScatterSection& section = model._listSection[sectionIndex];
+                const MeshSectionMaterial& section = model._listSection[sectionIndex];
                 if ( section._sectionName.empty() || section._materialPath.empty() )
                 {
                     StringBuilder<constant::buffer::kMax128> errorBuilder;
@@ -163,7 +163,7 @@ namespace sw
         {
             listWeight.push_back( model._weight );
         }
-        PlacementRegion region;
+        AABB2D region;
         region._min = float2{ params._regionMin._x, params._regionMin._z };
         region._max = float2{ params._regionMax._x, params._regionMax._z };
         // 표면이 없으면 영역 y 의 평면이다 — 마스크 모양 · 높이 필터가 놓을 높이를 그대로 본다.
@@ -315,7 +315,7 @@ namespace sw
                 pMesh->setMaterialPath( model._listSection[0]._materialPath );
                 for ( size_t sectionIndex = 1; sectionIndex < model._listSection.size(); ++sectionIndex )
                 {
-                    const PropScatterSection&   section  = model._listSection[sectionIndex];
+                    const MeshSectionMaterial&  section  = model._listSection[sectionIndex];
                     MeshSectionComponent* const pSection = pProp->addComponent<MeshSectionComponent>();
                     if ( pSection == nullptr )
                         continue;

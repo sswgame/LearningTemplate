@@ -34,20 +34,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 거래 항목 하나입니다. 자산 id(원장 규칙에 따라 `item.*` 이나 `cur.*`)와 수량(1 이상)을 가집니다. */
-    REFLECT()
-    struct TradeLeg
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        LedgerAssetID _assetID{}; ///< 규칙 밖 글은 와이어 · 레코드 읽기가 거절한다(`LedgerAssetID::validateRead`)
-        PROPERTY()
-        int64 _amount{ 0 };
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 거래 상태입니다. 와이어와 저장에 쓰는 값입니다. */
     ENUM()
     enum class TradeState : uint8
@@ -107,7 +93,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = TradeConstant::kMaxLegsPerSide )
-        vector<TradeLeg> _listLeg{}; ///< 상한은 `TradeConstant::kMaxLegsPerSide` 와 같다
+        vector<LedgerAssetAmount> _listLeg{}; ///< 상한은 `TradeConstant::kMaxLegsPerSide` 와 같다
         PROPERTY()
         AccountID _accountID{ kInvalidAccountID };
         PROPERTY()

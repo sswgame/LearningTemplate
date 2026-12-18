@@ -685,9 +685,9 @@ namespace sw
         _listTradeLeg.clear();
         if ( ( _botIndex & 1 ) == 0 )
         {
-            TradeLeg& leg = _listTradeLeg.emplace_back();              // 신청하는 쪽만 내놓는다 — 받는 쪽은 빈 제시로 잠근다
-            leg._assetID  = LedgerAssetID::parseOrEmpty( step._text ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
-            leg._amount   = step._amount;
+            LedgerAssetAmount& leg = _listTradeLeg.emplace_back();              // 신청하는 쪽만 내놓는다 — 받는 쪽은 빈 제시로 잠근다
+            leg._assetID           = LedgerAssetID::parseOrEmpty( step._text ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
+            leg._amount            = step._amount;
         }
         _tradeID           = 0;
         _bTradeCallPending = SW_FALSE;

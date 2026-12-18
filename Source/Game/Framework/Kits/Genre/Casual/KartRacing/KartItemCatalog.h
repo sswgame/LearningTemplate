@@ -106,21 +106,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief `<Entry item="green" weight="40"/>` 하나입니다. */
-    REFLECT()
-    struct KartRankEntryDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "item", Required )
-        CatalogKey<ItemDef> _itemID{}; ///< `KartItem` 조각이 붙은 아이템 id(공통 `ItemCatalog`, 다른 파일이라 경기를 열 때 `KartRace::initialize` 가 본다)
-        PROPERTY( Min = 0.0 )
-        float32 _weight{ 1.0f };
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 순위 구간과 뽑기 테이블의 대응입니다. */
     struct KartRankTable
     {

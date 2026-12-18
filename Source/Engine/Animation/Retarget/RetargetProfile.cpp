@@ -218,7 +218,7 @@ namespace sw
             const XMLNode targetPose = root.appendChild( "target_pose" );
             for ( const RetargetPoseBone& poseBone : _listTargetPose )
             {
-                XMLFields::writeProperties( targetPose.appendChild( "item" ), RetargetPoseBoneParams{ poseBone._bone, poseBone._rotation } );
+                XMLFields::writeProperties( targetPose.appendChild( "item" ), poseBone );
             }
         }
         return document.saveToString();
@@ -260,8 +260,7 @@ namespace sw
         for ( size_t index = 0; targetPose.isValid() && index < targetPose.size(); ++index )
         {
             RigXMLReader entryReader( targetPose.at( index ), issues );
-            const auto [poseParams, bPoseRead] = entryReader.readProperties<RetargetPoseBoneParams>();
-            const RetargetPoseBone poseBone{ poseParams._bone, poseParams._rotation };
+            const auto [poseBone, bPoseRead] = entryReader.readProperties<RetargetPoseBone>();
             if ( ( entryReader.finish() && bPoseRead ) == false )
                 return false;
             for ( const RetargetPoseBone& existing : _listTargetPose )

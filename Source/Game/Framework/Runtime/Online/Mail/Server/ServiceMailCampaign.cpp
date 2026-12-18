@@ -114,7 +114,7 @@ namespace sw
         const bool bShapeOk = campaign._campaignID != 0 && campaign._start < campaign._end && bAttachmentCountOk && bTextOk;
         if ( bShapeOk == false )
             return false;
-        for ( const ServiceMailAttachment& attachment : campaign._listAttachment )
+        for ( const LedgerAssetAmount& attachment : campaign._listAttachment )
         {
             if ( attachment._assetID.isEmpty() || LedgerItemInstance::isValidAmount( attachment._assetID.getText(), attachment._amount ) == false )
                 return false;

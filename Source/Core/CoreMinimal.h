@@ -14,6 +14,7 @@
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IndexIterator.h" // 번호 반복자 — 줄 · 링 컨테이너(deque · PagedArray · RingBuffer)가 함께 쓰고 std 헤더만 끈다. 다이어트한 헤더(SlotHandleTable 사슬)의 셈을 늘리지 않게 pch 에 둔다
 #include "Core/Container/array.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/string.h"

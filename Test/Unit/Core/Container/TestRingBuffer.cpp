@@ -90,6 +90,28 @@ SW_TEST_CASE( RingBufferTest, OverwritesOldestWhenFull )
     SW_EXPECT_EQUAL( 7, expected );
 }
 
+/** @brief [RingBufferTest] 감긴 링의 반복자는 번호로 임의 접근하고(`internal::IndexIterator`), 가변 반복자는 const 반복자로 바뀐다. */
+SW_TEST_CASE( RingBufferTest, IteratorRandomAccessAfterWrap )
+{
+    RingBuffer<int32, 4> ring;
+    for ( int32 value = 1; value <= 6; ++value )
+    {
+        ring.push( value ); // 3, 4, 5, 6 이 남고 시작 칸은 2 번이다
+    }
+    RingBuffer<int32, 4>::iterator first = ring.begin();
+    SW_EXPECT_EQUAL( 4, static_cast<int32>( ring.end() - first ) );
+    SW_EXPECT_EQUAL( 5, first[2] );
+    SW_EXPECT_EQUAL( 6, *( first + 3 ) );
+    first += 3;
+    *first = 60;
+    SW_EXPECT_EQUAL( 60, ring.back() );
+
+    const RingBuffer<int32, 4>&                ringView = ring;
+    const RingBuffer<int32, 4>::const_iterator last     = ring.end();
+    SW_EXPECT_TRUE( last == ringView.end() );
+    SW_EXPECT_EQUAL( 60, *( last - 1 ) );
+}
+
 SW_TEST_CASE( RingBufferTest, PopFrontAndClear )
 {
     RingBuffer<int32, 2> ring;

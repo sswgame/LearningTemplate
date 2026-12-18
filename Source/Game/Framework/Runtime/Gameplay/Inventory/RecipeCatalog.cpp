@@ -32,7 +32,7 @@ namespace sw
                 bool bValid = true;
                 for ( XMLNode child = node.findChild( pChildName ); child; child = child.findNextSibling( pChildName ) )
                 {
-                    auto [line, bLineRead] = XMLFields::readProperties<RecipeItemParams>( child, context ); // item 필수 · count >= 1(적지 않으면 한 개)은 PROPERTY 가 본다
+                    auto [line, bLineRead] = XMLFields::readProperties<ItemStackParams>( child, context ); // item 필수 · count >= 1(적지 않으면 한 개)은 PROPERTY 가 본다
                     if ( bLineRead )
                         outItems.addItem( line._item.key(), line._count );
                     else

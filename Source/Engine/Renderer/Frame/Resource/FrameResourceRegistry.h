@@ -13,16 +13,6 @@
 
 namespace sw
 {
-    /// @brief 등록된 텍스처입니다(핸들 + SRV bindless 인덱스).
-    struct RegisteredTexture
-    {
-        RHITextureHandle   _handle{ 0 };
-        RHITextureSRVIndex _srv{ kInvalidDescriptorIndex };
-    };
-} // namespace sw
-
-namespace sw
-{
     struct RHIStructuredBuffer;
 
     /// @brief 등록된 버퍼입니다(핸들 + bindless 인덱스).
@@ -73,12 +63,12 @@ namespace sw
         uint32 getVersion() const { return _version; }
 
         /** @brief 이름으로 텍스처를 찾습니다(없으면 nullptr). */
-        const RegisteredTexture* findTexture( hashed_string name ) const;
+        const RHIBindlessTexture* findTexture( hashed_string name ) const;
         /** @brief 엔진 구조 버퍼 @p buffer 의 등록입니다. 이번 패스에 등록하지 않았으면 빈 값(번호 `kInvalidDescriptorIndex`)입니다. */
         const RegisteredBuffer& getBuffer( EngineStructuredBuffer buffer ) const { return _arrBuffer[buffer]; }
 
     private:
-        unordered_map<hashed_string, RegisteredTexture>     _mapTexture;
+        unordered_map<hashed_string, RHIBindlessTexture>    _mapTexture;
         EnumArray<EngineStructuredBuffer, RegisteredBuffer> _arrBuffer;
         uint32                                              _version{ 0 };
     };

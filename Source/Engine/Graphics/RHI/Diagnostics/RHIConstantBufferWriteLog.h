@@ -8,6 +8,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
 
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 
 namespace sw
@@ -30,18 +31,7 @@ namespace sw
         [[nodiscard]] bool recordWrite( RHIBufferHandle buffer, uint32 offset );
 
     private:
-        /** @brief 쓴 자리입니다 — 버퍼와 그 안의 오프셋. */
-        struct Key
-        {
-            RHIBufferHandle _buffer{ 0 };
-            uint32          _offset{ 0 };
-
-            bool   operator==( const Key& other ) const { return _buffer == other._buffer && _offset == other._offset; }
-            uint64 computeHash() const;
-        };
-
-    private:
-        unordered_set<Key> _setWrittenThisFrame SW_GUARDED_BY( _mutex );
-        mutex                                   _mutex;
+        unordered_set<RHIBufferOffsetKey> _setWrittenThisFrame SW_GUARDED_BY( _mutex );
+        mutex                                                  _mutex;
     };
 } // namespace sw

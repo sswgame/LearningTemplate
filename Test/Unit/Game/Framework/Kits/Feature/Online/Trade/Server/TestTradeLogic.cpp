@@ -122,11 +122,11 @@ namespace
 
         TradeCompletion offer( AccountID accountID, uint64 tradeID, string_view assetID, int64 amount )
         {
-            TradeLeg leg;
+            LedgerAssetAmount leg;
             leg._assetID     = sw::LedgerAssetID::parseOrEmpty( string( assetID ) );
             leg._amount      = amount;
             const uint64 tag = _nextTag++;
-            _service.setOffer( accountID, tradeID, vector<TradeLeg>{ leg }, _now, tag );
+            _service.setOffer( accountID, tradeID, vector<LedgerAssetAmount>{ leg }, _now, tag );
             return take( tag );
         }
 

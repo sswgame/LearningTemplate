@@ -18,6 +18,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/StaticRegistrar.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Tools/Feature/DevFeatureLease.h"
@@ -106,9 +107,4 @@ namespace sw
  * @param name    기능 이름(식별자). 글로 바꿔 등록 이름으로 쓰고 변수 이름에도 붙인다
  * @param pAttach `bool( DevFeatureLease& )` 붙이기 함수
  */
-#define SW_DEV_FEATURE( name, pAttach )                                                           \
-    static const ::sw::DevFeatureRegistration sw_devFeatureRegistration_##name{ #name, pAttach }; \
-    static ::sw::DevFeatureRegistrar          sw_devFeatureRegistrar_##name                       \
-    {                                                                                             \
-        &sw_devFeatureRegistration_##name                                                         \
-    }
+#define SW_DEV_FEATURE( name, pAttach ) SW_STATIC_REGISTRATION( devFeature, ::sw::DevFeatureRegistration, ::sw::DevFeatureRegistrar, name, #name, pAttach )

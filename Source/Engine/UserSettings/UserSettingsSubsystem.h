@@ -339,13 +339,6 @@ namespace sw
         /** @brief 키 바인딩 대상 맵의 구독이 풀렸습니다. 맵을 뗍니다(주소로만 찾는다 — 역참조하지 않는다). */
         void releaseKeyBindingInputMap( const InputMap* pInputMap );
 
-        /** @brief 단계 기준의 한 줄입니다. 설정 id 로 찾는다 — 기준 뒤에 스키마가 바뀌어도(게임 모듈이 더 읽었다) 순번이 어긋나지 않는다. */
-        struct StageBaselineValue
-        {
-            hashed_string _settingID{};
-            string        _value{};
-        };
-
         /** @brief 설정 하나의 값 상태입니다. `UserSettingsSchema::getSettings` 와 같은 순번입니다. */
         struct SettingState
         {
@@ -405,7 +398,7 @@ namespace sw
         uint8                                   _bUserFileLoaded : 1;
         uint8                                   _bStartupApplied : 1;    ///< 첫 `reapplyAll`(기동 적용)이 지났는지 나타냅니다. 그 뒤로 `NeedsRestart` 값은 바뀌지 않습니다.
         vector<DataPath EngineDefaultAssets::*> _listStartupSchemaField; ///< `addStartupSchema` 가 더한 스키마 칸(기동이 사용자 파일보다 먼저 읽는다)
-        vector<StageBaselineValue>              _listStageBaseline;      ///< 자동화 단계 경계의 기준 확정 값(`captureStageBaseline`). 비면 기준이 없다
+        vector<ScalabilityPresetValue>          _listStageBaseline;      ///< 자동화 단계 경계의 기준 확정 값(`captureStageBaseline`). 설정 id 로 찾아 기준 뒤에 스키마가 늘어도 어긋나지 않는다. 비면 기준이 없다
 
     private:
         /** @brief 키 바인딩 대상 맵 등록의 구독입니다. 풀리면 `releaseKeyBindingInputMap` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

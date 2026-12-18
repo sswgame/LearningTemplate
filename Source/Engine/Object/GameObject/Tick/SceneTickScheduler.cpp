@@ -111,32 +111,6 @@ namespace sw
             };
 
             /**
-             * @brief 오브젝트 칸 목록 [start, end) 를 도는 잡 본문입니다(일괄 경로를 끈 기준 길 · Main 모드). 한 칸 = 한 오브젝트라 나눠지지 않는다.
-             */
-            struct EntryTick
-            {
-                const TickObjectEntry*   _pEntry{ nullptr };
-                SceneTransformHierarchy* _pHierarchy{ nullptr };
-                uint32                   _dispatchOrdinal{ 0 };
-                TickFrameTime            _time{};
-                uint8                    _parallelTickGroup{ TickThreadState::kNoParallelTick }; ///< 병렬이면 그 그룹, Main 모드는 없음 값(`TickThreadState::_parallelTickGroup`)
-
-                void tickRange( uint32 start, uint32 end ) const
-                {
-                    // 청크 하나의 CPU 시간이다. 모든 스레드의 합이라 `GT.Scene.tick.components`(벽시계)와 비교하면 병렬 효율이 보인다.
-                    SW_PROFILE_SCOPE( "GT.Scene.tick.objectRange" );
-                    const TickThreadScope scope{ *_pHierarchy, _dispatchOrdinal, _parallelTickGroup };
-                    uint32                itemCount = 0;
-                    for ( uint32 index = start; index < end; ++index )
-                    {
-                        tickEntry( scope._threadState, _time, _pEntry[index] );
-                        itemCount += _pEntry[index]._itemCount;
-                    }
-                    SW_PROFILE_COUNT_VERBOSE( "GT.Scene.tick.virtualTicks", itemCount ); // 칸 길은 항목마다 가상 호출이다
-                }
-            };
-
-            /**
              * @brief 파도 · 선행 조건 스테이지 하나의 일괄 목록을 이은 번호 [start, end) 를 도는 잡 본문입니다. 워커는 포인터만 받습니다.
              * @details 번호 공간은 파도의 일괄 목록을 차례로 이어 붙인 것이다(`_pBatchStart`). 한 원소는 한 오브젝트의 항목 하나라 나눠지지 않는다.
              *          겹치는 목록마다 그 (타입 함수, 서브틱 id) 를 한 번 부른다.
@@ -181,6 +155,20 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Scene.tick.taskEntry" );
         const SceneTickSchedulerInternal::TickThreadScope scope{ *_pHierarchy, _dispatchOrdinal, _group };
         SceneTickSchedulerInternal::tickEntry( scope._threadState, _time, *_pEntry );
+    }
+
+    void SceneTickScheduler::EntryTask::tickRange( uint32 start, uint32 end ) const
+    {
+        // 청크 하나의 CPU 시간이다. 모든 스레드의 합이라 `GT.Scene.tick.components`(벽시계)와 비교하면 병렬 효율이 보인다.
+        SW_PROFILE_SCOPE( "GT.Scene.tick.objectRange" );
+        const SceneTickSchedulerInternal::TickThreadScope scope{ *_pHierarchy, _dispatchOrdinal, _group };
+        uint32                                            itemCount = 0;
+        for ( uint32 index = start; index < end; ++index )
+        {
+            SceneTickSchedulerInternal::tickEntry( scope._threadState, _time, _pEntry[index] );
+            itemCount += _pEntry[index]._itemCount;
+        }
+        SW_PROFILE_COUNT_VERBOSE( "GT.Scene.tick.virtualTicks", itemCount ); // 칸 길은 항목마다 가상 호출이다
     }
 
     void SceneTickScheduler::StageItemTask::run()
@@ -315,13 +303,13 @@ namespace sw
             if ( taskCount == 0 )
                 return;
             SW_PROFILE_COUNT( "GT.Scene.tick.objectEntries", taskCount );
-            SceneTickSchedulerInternal::EntryTick job{};
-            job._pEntry            = listTask.data();
-            job._pHierarchy        = _pHierarchy;
-            job._dispatchOrdinal   = ++_dispatchOrdinal;
-            job._time              = _frameTime;
-            job._parallelTickGroup = static_cast<uint8>( group );
-            SceneTickSchedulerInternal::dispatch( taskCount, SW_DELEGATE_METHOD( ParallelBlockDelegate, &SceneTickSchedulerInternal::EntryTick::tickRange, &job ) );
+            EntryTask job{};
+            job._pEntry          = listTask.data();
+            job._pHierarchy      = _pHierarchy;
+            job._dispatchOrdinal = ++_dispatchOrdinal;
+            job._time            = _frameTime;
+            job._group           = static_cast<uint8>( group );
+            SceneTickSchedulerInternal::dispatch( taskCount, SW_DELEGATE_METHOD( ParallelBlockDelegate, &EntryTask::tickRange, &job ) );
             return;
         }
 
@@ -367,12 +355,12 @@ namespace sw
         }
         else if ( taskCount > 0 )
         {
-            SceneTickSchedulerInternal::EntryTick job{};
-            job._pEntry            = listTask.data();
-            job._pHierarchy        = _pHierarchy;
-            job._dispatchOrdinal   = taskOrdinal;
-            job._time              = _frameTime;
-            job._parallelTickGroup = static_cast<uint8>( group ); // 작업 풀이 없어 차례로 돌 뿐 Task 모드의 약속(병렬)은 같다
+            EntryTask job{};
+            job._pEntry          = listTask.data();
+            job._pHierarchy      = _pHierarchy;
+            job._dispatchOrdinal = taskOrdinal;
+            job._time            = _frameTime;
+            job._group           = static_cast<uint8>( group ); // 작업 풀이 없어 차례로 돌 뿐 Task 모드의 약속(병렬)은 같다
             job.tickRange( 0, taskCount );
         }
         SW_PROFILE_COUNT( "GT.Scene.tick.taskEntries", taskCount );
@@ -382,11 +370,12 @@ namespace sw
         if ( mainCount > 0 )
         {
             SW_PROFILE_COUNT( "GT.Scene.tick.mainEntries", mainCount );
-            SceneTickSchedulerInternal::EntryTick job{};
+            EntryTask job{};
             job._pEntry          = listMain.data();
             job._pHierarchy      = _pHierarchy;
-            job._dispatchOrdinal = ++_dispatchOrdinal; // 병렬 그룹을 걸지 않는다 — Main 모드는 게임 스레드에서 차례로 돌아 남 읽기를 허용한다
+            job._dispatchOrdinal = ++_dispatchOrdinal;
             job._time            = _frameTime;
+            job._group           = TickThreadState::kNoParallelTick; // 병렬 그룹을 걸지 않는다 — Main 모드는 게임 스레드에서 차례로 돌아 남 읽기를 허용한다
             job.tickRange( 0, mainCount );
         }
     }

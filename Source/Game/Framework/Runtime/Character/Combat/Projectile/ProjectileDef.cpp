@@ -132,27 +132,7 @@ namespace sw
     ResolvedShot ResolvedShot::resolve( const ProjectileDef& projectile, const vector<ShotModifierDef>& listWeaponModifier, const vector<ShotModifierDef>& listAttachment )
     {
         ResolvedShot shot;
-        shot._projectileID       = projectile._id;
-        shot._tags               = projectile._tags;
-        shot._listHitAction      = projectile._listHitAction;
-        shot._tracerColor        = projectile._tracerColor;
-        shot._tracerWidth        = projectile._tracerWidth;
-        shot._damage             = projectile._damage;
-        shot._speed              = projectile._speed;
-        shot._gravityScale       = projectile._gravityScale;
-        shot._drag               = projectile._drag;
-        shot._range              = projectile._range;
-        shot._lifetime           = projectile._lifetime;
-        shot._radius             = projectile._radius;
-        shot._homingRate         = projectile._homingRate;
-        shot._restitution        = projectile._restitution;
-        shot._blastRadius        = projectile._blastRadius;
-        shot._falloffStart       = projectile._falloffStart;
-        shot._falloffEnd         = projectile._falloffEnd;
-        shot._falloffMinScale    = projectile._falloffMinScale;
-        shot._headshotMultiplier = projectile._headshotMultiplier;
-        shot._pierceCount        = projectile._pierceCount;
-        shot._bounceCount        = projectile._bounceCount;
+        static_cast<ProjectileDef&>( shot ) = projectile;
         // 순서는 한 벌이다: 탄 → 무기 → 부착물. 같은 칸에 곱과 합이 섞이면 적힌 순서가 곧 식이다.
         for ( const ShotModifierDef& modifier : listWeaponModifier )
         {

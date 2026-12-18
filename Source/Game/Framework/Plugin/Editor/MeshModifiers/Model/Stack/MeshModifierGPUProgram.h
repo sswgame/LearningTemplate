@@ -55,7 +55,7 @@ namespace sw::editor
          * @param vertexCount     메시 정점 수입니다(정점 단위 입력 - 포인트 캐시 - 가 길이를 맞춘다).
          * @param pListUV         메시 정점의 UV(정점 순서)입니다. 텍스처를 읽는 모디파이어(`needsGPUVertexUV`)가 있을 때만 쓰고, 그때 없거나 비면 false 입니다.
          */
-        [[nodiscard]] static bool make( const MeshModifierStack& stack, const MeshModifierEvaluation& evaluation, const vector<MeshModifierBounds>& listInputBounds,
+        [[nodiscard]] static bool make( const MeshModifierStack& stack, const MeshModifierEvaluation& evaluation, const vector<AABB>& listInputBounds,
                                         const vector<vector<float32>>* pListInputWeight, uint32 vertexCount, const vector<float2>* pListUV, vector<float4>& outProgram );
     };
 } // namespace sw::editor

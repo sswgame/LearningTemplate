@@ -52,6 +52,15 @@ namespace sw
         {
             return _min._x <= pointX && pointX <= _max._x && _min._y <= pointY && pointY <= _max._y;
         }
+        /** @brief 점 @p point 가 상자 안(경계 포함)이면 true 입니다. */
+        bool contains( const float2& point ) const noexcept { return contains( point._x, point._y ); }
+
+        /** @brief 비트까지 같은 상자면 true 입니다(배치 후보처럼 이 값으로 결과가 정해지는 캐시 판정에 쓴다, 근사 비교 아님). */
+        bool operator==( const AABB2D& other ) const noexcept
+        {
+            return _min._x == other._min._x && _min._y == other._min._y && _max._x == other._max._x && _max._y == other._max._y;
+        }
+        bool operator!=( const AABB2D& other ) const noexcept { return ( *this == other ) == false; }
 
         bool intersects( const AABB2D& other ) const noexcept
         {

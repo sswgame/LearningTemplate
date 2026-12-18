@@ -48,7 +48,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ServiceMailConstant::kMaxAttachmentCount )
-        vector<ServiceMailAttachment> _listAttachment{};
+        vector<LedgerAssetAmount> _listAttachment{};
         PROPERTY( MaxCount = ServiceMailConstant::kMaxTitleSize )
         string _titleKey{};
         PROPERTY( MaxCount = ServiceMailConstant::kMaxBodySize )

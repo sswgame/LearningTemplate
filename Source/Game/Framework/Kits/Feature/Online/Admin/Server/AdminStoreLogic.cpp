@@ -316,10 +316,10 @@ namespace sw
                     default:
                         return true;
                 }
-                for ( const ServiceMailAttachment& attachment : request._listAttachment )
+                for ( const LedgerAssetAmount& attachment : request._listAttachment )
                 {
                     int64 total = 0;
-                    for ( const ServiceMailAttachment& sameAsset : request._listAttachment )
+                    for ( const LedgerAssetAmount& sameAsset : request._listAttachment )
                     {
                         if ( sameAsset._assetID != attachment._assetID || sameAsset._amount <= 0 )
                             continue;

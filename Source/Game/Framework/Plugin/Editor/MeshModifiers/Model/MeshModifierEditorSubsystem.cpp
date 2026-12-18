@@ -335,13 +335,13 @@ namespace sw::editor
         , _readWidgetInteraction{}
         , _savedStackText{ string{} }
         , _meshPath{}
-        , _sourceBounds{}
+        , _sourceBounds{ AABB::empty() }
         , _target{}
         , _textureSampler{ editor::getSubsystem<AssetPaths>() } // 표본은 작업 스레드에서 돈다 — 경로 상태는 만드는 여기(에디터 스레드)서 찾아 넘긴다
         , _modifierInputs{ *this }
         , _previewTime{ 0.0f }
         , _selectedIndex{}
-        , _inputBounds{}
+        , _inputBounds{ AABB::empty() }
         , _stagePreviewIndex{ constant::invalid_index::kInt32 }
         , _selectedControlPoint{}
         , _pPointOwner{ nullptr }
@@ -405,7 +405,7 @@ namespace sw::editor
         {
             _listSourcePosition.push_back( vertex.getPosition() );
         }
-        _sourceBounds                = MeshModifierBounds::makeFromPoints( _listSourcePosition );
+        _sourceBounds                = AABB::fromPoints( _listSourcePosition );
         const expected<bool> sidecar = loadSidecar(); // 사이드카가 없으면 빈 스택으로 시작한다
         if ( sidecar.has_value() == false )
         {
@@ -493,11 +493,11 @@ namespace sw::editor
         _sourceData = MeshAssetData{};
         _listSourcePosition.clear();
         _meshPath.clear();
-        _sourceBounds = MeshModifierBounds{};
+        _sourceBounds = AABB::empty();
         _target       = GameObjectHandle{};
         _selectedIndex.clear();
         _stagePreviewIndex = constant::invalid_index::kInt32;
-        _inputBounds       = MeshModifierBounds{};
+        _inputBounds       = AABB::empty();
         _selectedControlPoint.clear();
         _pPointOwner = nullptr;
         _history.clear();
@@ -551,11 +551,11 @@ namespace sw::editor
         MeshModifierEvaluation evaluation = makeEvaluation();
         updatePrefixCache( evaluation, true );
         // 고른 모디파이어 앞까지는 캐시를 이어 쓰고 그 뒤만 다시 건다 - 끌기 · 입력 중에는 보통 고른 것만 바뀐다
-        _previewMesh                               = _prefixMesh;
-        vector<MeshModifierBounds> listInputBounds = _listPrefixInputBounds;
-        evaluation._pListInputBounds               = &listInputBounds; // GPU 프로그램이 싣는 입력 상자 - 이 적용에서 공짜로 모은다
-        vector<vector<float32>> listInputWeight    = _listPrefixInputWeight;
-        evaluation._pListInputWeight               = &listInputWeight; // 모디파이어별 입력 가중치(정점별 세기 표) - 같은 적용에서 모은다
+        _previewMesh                            = _prefixMesh;
+        vector<AABB> listInputBounds            = _listPrefixInputBounds;
+        evaluation._pListInputBounds            = &listInputBounds; // GPU 프로그램이 싣는 입력 상자 - 이 적용에서 공짜로 모은다
+        vector<vector<float32>> listInputWeight = _listPrefixInputWeight;
+        evaluation._pListInputWeight            = &listInputWeight; // 모디파이어별 입력 가중치(정점별 세기 표) - 같은 적용에서 모은다
         {
             SW_PROFILE_SCOPE( "Editor.MeshModifiers.Apply" );
             _stack.applyRange( _previewMesh, evaluation, _prefixEnd, _stack.getModifierCount() );
@@ -613,7 +613,7 @@ namespace sw::editor
             restoreOriginalMesh();
     }
 
-    void MeshModifierEditorSubsystem::updateShadedPreview( const MeshModifierEvaluation& evaluation, const vector<MeshModifierBounds>& listInputBounds,
+    void MeshModifierEditorSubsystem::updateShadedPreview( const MeshModifierEvaluation& evaluation, const vector<AABB>& listInputBounds,
                                                            const vector<vector<float32>>& listInputWeight )
     {
         (void)MeshModifierGPUProgram::canMake( _stack, &_gpuBlockingIndex );
@@ -709,7 +709,7 @@ namespace sw::editor
         makeSegments( _stagePreviewMesh, outListSegmentPoint );
     }
 
-    const MeshModifierBounds& MeshModifierEditorSubsystem::getSelectedModifierInputBounds()
+    const AABB& MeshModifierEditorSubsystem::getSelectedModifierInputBounds()
     {
         refreshPreview();
         const int32 selectedIndex       = _selectedIndex.get();
@@ -721,7 +721,7 @@ namespace sw::editor
         if ( _bInputBoundsDirty )
         {
             _bInputBoundsDirty = SW_FALSE;
-            _inputBounds       = MeshModifierBounds::makeFromPoints( _prefixMesh._listPosition );
+            _inputBounds       = AABB::fromPoints( _prefixMesh._listPosition );
         }
         return _inputBounds.isValid() ? _inputBounds : _sourceBounds;
     }

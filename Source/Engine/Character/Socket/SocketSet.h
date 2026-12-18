@@ -110,22 +110,6 @@ namespace sw
         SocketAnchor _anchor{ SocketAnchor::Bone };
     };
 
-    /** @brief `<VirtualBone>` 의 칸입니다. */
-    REFLECT()
-    struct SW_API VirtualBoneParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _name{};
-        PROPERTY( Required )
-        hashed_string _from{};
-        PROPERTY( Required )
-        hashed_string _to{};
-        PROPERTY()
-        float32 _weight{ 0.5f };
-    };
-
     /** @brief `<SocketKinds><Kind>` 의 칸입니다. */
     REFLECT()
     struct SW_API SocketKindParams
@@ -177,13 +161,20 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 두 본 사이를 따라가는 가상 본입니다(IK와 조준 기준이며 언리얼의 Virtual Bone 에 해당합니다). 0 이면 `_from`, 1 이면 `_to` 입니다. */
+    /** @brief 두 본 사이를 따라가는 가상 본입니다(IK와 조준 기준이며 언리얼의 Virtual Bone 에 해당합니다). 0 이면 `_from`, 1 이면 `_to` 입니다. `<VirtualBone>` 의 칸이기도 하다. */
+    REFLECT()
     struct SW_API VirtualBoneDef
     {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
         hashed_string _name{};
+        PROPERTY( Required )
         hashed_string _from{};
+        PROPERTY( Required )
         hashed_string _to{};
-        float32       _weight{ 0.5f };
+        PROPERTY()
+        float32 _weight{ 0.5f };
     };
 } // namespace sw
 

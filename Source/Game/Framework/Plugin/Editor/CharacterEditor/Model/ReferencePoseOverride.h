@@ -8,7 +8,7 @@
  *          @code
  *          <ReferencePose mirrorAxis="X">
  *            <Bone name="upperarm_l" rotation="0 0 -40"/>
- *            <Mirror left="upperarm_l" right="upperarm_r"/>
+ *            <Mirror bone="upperarm_l" mirroredBone="upperarm_r"/>
  *          </ReferencePose>
  *          @endcode
  *          덮어쓴 포즈는 새 레퍼런스 포즈이므로, 스키닝 쪽은 덮어쓴 모델 변환으로 레퍼런스 역행렬을 다시 만듭니다(통합 쪽 일).
@@ -23,6 +23,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
 #include "Engine/Base/EngineFwd.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/MirrorNameRules.h"
@@ -63,18 +64,6 @@ namespace sw
         float3 _scale{ 1.0f, 1.0f, 1.0f };
     };
 
-    /** @brief `<Mirror left right>` 의 칸입니다. */
-    REFLECT()
-    struct BoneMirrorParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _left{};
-        PROPERTY( Required )
-        hashed_string _right{};
-    };
-
     /** @brief 본 하나의 덮어쓰기입니다. `_fieldMask` 는 적은 필드를 나타냅니다(1 위치, 2 회전, 4 스케일). */
     struct BoneOverride
     {
@@ -87,16 +76,6 @@ namespace sw
         float3        _translation{};
         float3        _scale{ 1.0f };
         uint8         _fieldMask{ 0 };
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 좌우 대칭 짝입니다. */
-    struct BoneMirrorPair
-    {
-        hashed_string _left{};
-        hashed_string _right{};
     };
 } // namespace sw
 
@@ -144,8 +123,8 @@ namespace sw
         void readRoot( const XMLNode& root, CharacterDataReader& reader );
 
     private:
-        vector<BoneOverride>   _listOverride;
-        vector<BoneMirrorPair> _listMirrorPair;
-        CoordinateAxis         _mirrorAxis{ CoordinateAxis::X };
+        vector<BoneOverride>       _listOverride;
+        vector<SkeletonMirrorPair> _listMirrorPair; ///< 미러 표(`SkeletonMirrorTable`)와 같은 줄 형식이다
+        CoordinateAxis             _mirrorAxis{ CoordinateAxis::X };
     };
 } // namespace sw

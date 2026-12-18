@@ -326,13 +326,10 @@ namespace sw
  *          @p pKind 는 글자 리터럴만 받는다(`"" pKind` — 상수 변수면 컴파일 오류). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
  *          @p source 는 `Simulation` 이나 `Render` 낱말이다(`AutomationStepRegistration::_source`). 단계 구현이 렌더 결과를 읽으면 `Render`, 애매해도 `Render` 다.
  */
-#define SW_AUTOMATION_STEP( id, pKind, pRun, pValidate, desc, source )                                                                                                                    \
-    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );                                                                                                                               \
-    static const ::sw::AutomationStepRegistration sw_automationStep_##id = ::sw::AutomationStepRegistration::make( "" pKind, pRun, pValidate, desc, ::sw::AutomationReadSource::source ); \
-    static const ::sw::AutomationStepRegistrar    sw_automationStepRegistrar_##id                                                                                                         \
-    {                                                                                                                                                                                     \
-        &sw_automationStep_##id                                                                                                                                                           \
-    }
+#define SW_AUTOMATION_STEP( id, pKind, pRun, pValidate, desc, source )                                           \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );                                                      \
+    SW_STATIC_REGISTRATION( automationStep, ::sw::AutomationStepRegistration, ::sw::AutomationStepRegistrar, id, \
+                            ::sw::AutomationStepRegistration::make( "" pKind, pRun, pValidate, desc, ::sw::AutomationReadSource::source ) )
 
 /**
  * @brief 차단 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 진행 중(`AutomationReadiness::waiting`)인 동안 @p scope 가 정한 것을 미룬다.

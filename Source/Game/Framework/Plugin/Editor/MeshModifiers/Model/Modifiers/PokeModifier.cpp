@@ -48,7 +48,7 @@ namespace sw::editor
         }
 
     protected:
-        void onFitToBounds( const MeshModifierBounds& modifierBounds ) override
+        void onFitToBounds( const AABB& modifierBounds ) override
         {
             const float3 size = modifierBounds.getSize();
             setScalar( _radiusParam, 0.5f * MathUtil::max( size._x, MathUtil::max( size._y, size._z ) ) );

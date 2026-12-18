@@ -63,15 +63,15 @@ namespace sw
             [[nodiscard]] static expected<void> seedCampaign( ServiceStore& store, UnixMilliseconds startMs )
             {
                 ServiceMailCampaign campaign;
-                campaign._campaignID              = static_cast<uint64>( startMs.count() );
-                campaign._titleKey                = "loadbot.campaign";
-                campaign._senderName              = "loadbot";
-                campaign._start                   = startMs - kCampaignLead;
-                campaign._end                     = startMs + kCampaignLifetime;
-                ServiceMailAttachment& attachment = campaign._listAttachment.emplace_back();
-                attachment._assetID               = LedgerAssetID::parseOrEmpty( kCampaignAsset );
-                attachment._amount                = kCampaignAmount;
-                ServiceStoreResult result         = ServiceStoreResult::Unavailable;
+                campaign._campaignID          = static_cast<uint64>( startMs.count() );
+                campaign._titleKey            = "loadbot.campaign";
+                campaign._senderName          = "loadbot";
+                campaign._start               = startMs - kCampaignLead;
+                campaign._end                 = startMs + kCampaignLifetime;
+                LedgerAssetAmount& attachment = campaign._listAttachment.emplace_back();
+                attachment._assetID           = LedgerAssetID::parseOrEmpty( kCampaignAsset );
+                attachment._amount            = kCampaignAmount;
+                ServiceStoreResult result     = ServiceStoreResult::Unavailable;
                 runStoreJob(
                     store, ServiceStoreJobKind::ReadWrite, [campaign]( IServiceStoreConnection& connection )
                 {

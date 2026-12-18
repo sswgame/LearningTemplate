@@ -42,6 +42,17 @@ namespace sw
 
         /** @brief 중심 @p center 에서 축마다 @p halfSize 만큼 뻗은 상자입니다(언리얼 `FBox::BuildAABB`). 볼륨 · 프로브처럼 전체 길이를 든 쪽은 반을 넘긴다. */
         static AABB fromCenterHalfSize( const float3& center, const float3& halfSize ) noexcept { return AABB{ center - halfSize, center + halfSize }; }
+        /** @brief 점 목록(float3 범위)을 덮는 상자입니다. 목록이 비면 `empty()`(무효)다(언리얼 `FBox( const TArray<FVector>& )`). */
+        template <typename TPointRange>
+        static AABB fromPoints( const TPointRange& listPoint ) noexcept
+        {
+            AABB bounds = empty();
+            for ( const float3& point : listPoint )
+            {
+                bounds = bounds.unionWith( point );
+            }
+            return bounds;
+        }
 
         /** @brief min≤max 이면 유효합니다. */
         bool isValid() const noexcept { return _min._x <= _max._x && _min._y <= _max._y && _min._z <= _max._z; }

@@ -42,17 +42,17 @@ namespace
 
     struct TestMethod : OnlineMethodTable<TestMethodName, OnlineMethodRange::kGame, TestPushName>
     {
-        using ReadCall  = Method<MethodName::Read, ServiceMailAttachment, LedgerBalance, OnlineMethodFlag::ReadOnly>;
-        using WriteCall = Method<MethodName::Write, LedgerBalance, ServiceMailAttachment, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using ReadCall  = Method<MethodName::Read, LedgerAssetAmount, LedgerBalance, OnlineMethodFlag::ReadOnly>;
+        using WriteCall = Method<MethodName::Write, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::RequiresIdempotencyKey>;
         using LoginCall = Method<MethodName::Login, OnlineNoBody, OnlineNoBody, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;
         using Changed   = Push<PushName::Changed, LedgerBalance>;
 
         // 두 메서드의 타입만 맞바꾼 표 — 메시지 집합과 이름 순서가 같아도 짝이 다르다
-        using SwappedRead  = Method<MethodName::Read, LedgerBalance, ServiceMailAttachment, OnlineMethodFlag::ReadOnly>;
-        using SwappedWrite = Method<MethodName::Write, ServiceMailAttachment, LedgerBalance, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using SwappedRead  = Method<MethodName::Read, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::ReadOnly>;
+        using SwappedWrite = Method<MethodName::Write, LedgerAssetAmount, LedgerBalance, OnlineMethodFlag::RequiresIdempotencyKey>;
         // 호출 규칙만 다른 메서드 — 본래 멱등으로 적었고, 까닭만 다른 것도 따로 둔다
-        using UnkeyedWrite = Method<MethodName::Write, LedgerBalance, ServiceMailAttachment, OnlineMethodFlag::IdempotentSet>;
-        using RemoveWrite  = Method<MethodName::Write, LedgerBalance, ServiceMailAttachment, OnlineMethodFlag::IdempotentRemove>;
+        using UnkeyedWrite = Method<MethodName::Write, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::IdempotentSet>;
+        using RemoveWrite  = Method<MethodName::Write, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::IdempotentRemove>;
     };
 
     using TestTable    = OnlineProtocolTable<TestMethod, OnlineMethodList<TestMethod::ReadCall, TestMethod::WriteCall, TestMethod::LoginCall>, OnlinePushList<TestMethod::Changed>>;

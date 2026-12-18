@@ -74,7 +74,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, PromotionKeepsSRV )
     mipBytes.assign( image._bytes.begin() + static_cast<ptrdiff_t>( offset ), image._bytes.begin() + static_cast<ptrdiff_t>( offset + size ) );
     SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, firstMip, mipBytes, 0, AsyncWait::Block ) == Texture2DUploadStep::Submitted );
     SW_EXPECT_EQUAL( static_cast<size_t>( size ), mipBytes.size() ); // 바이트는 부른 쪽에 돌아온다
-    Texture2DRetiredResource retired{};
+    RHIBindlessTexture retired{};
     SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, AsyncWait::Block, retired ) == AsyncLoadState::Ready );
 
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
@@ -120,7 +120,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, ResizeKeepsSRV )
     Texture2D           texture;
     SW_REQUIRE_TRUE( texture.createRenderTarget( &device, "rendertarget/resized", kRenderTargetExtent, kRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM, RenderTargetColorSpace::Linear ) );
     const RHITextureSRVIndex srv = texture.getSRV();
-    Texture2DRetiredResource retired{};
+    RHIBindlessTexture       retired{};
     texture.detachRHIKeepingSRV( &device, retired );
     SW_EXPECT_EQUAL( srv, texture.getStableSRV() ); // 다시 만드는 동안에도 같은 번호다
     SW_REQUIRE_TRUE( texture.createRenderTarget( &device, "rendertarget/resized", kResizedRenderTargetExtent, kResizedRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM, RenderTargetColorSpace::Linear ) );
@@ -346,7 +346,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DemotionKeepsSRV )
     vector<uint8> mipBytes;
     mipBytes.assign( image._bytes.begin() + static_cast<ptrdiff_t>( offset ), image._bytes.begin() + static_cast<ptrdiff_t>( offset + size ) );
     SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, target, mipBytes, 0, AsyncWait::Block ) == Texture2DUploadStep::Submitted );
-    Texture2DRetiredResource retired{};
+    RHIBindlessTexture retired{};
     SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, AsyncWait::Block, retired ) == AsyncLoadState::Ready );
 
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
@@ -390,7 +390,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, FirstLoadReadsTailOnly )
 
     vector<uint8> topBytes = copyMipRange( 0, mipCount );
     SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, 0, topBytes, 0, AsyncWait::Block ) == Texture2DUploadStep::Submitted );
-    Texture2DRetiredResource retired{};
+    RHIBindlessTexture retired{};
     SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, AsyncWait::Block, retired ) == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
     SW_EXPECT_TRUE( texture.isFullyResident() );

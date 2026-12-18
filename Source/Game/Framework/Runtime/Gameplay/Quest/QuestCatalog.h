@@ -31,21 +31,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 보상의 `<Item>` 속성 스키마입니다. */
-    REFLECT()
-    struct QuestRewardItemRowDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        CatalogKey<ItemDef> _item{};
-        PROPERTY( Min = 1 )
-        int32 _count{ 1 };
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 보상의 `<Action>` 속성 스키마입니다. */
     REFLECT()
     struct QuestRewardActionRowDef

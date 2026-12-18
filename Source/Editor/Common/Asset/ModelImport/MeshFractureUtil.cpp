@@ -1045,14 +1045,6 @@ namespace sw::editor
 
             /** @brief `MeshFractureUtil::fracture` 의 단계 함수들입니다. 단계마다 앞 단계의 결과를 값으로 받습니다. */
 
-            /** @brief 부피가 있는 조각의 번호표와 그래프입니다. */
-            struct PieceSet
-            {
-                vector<uint32> _listPieceOfSite;
-                vector<uint32> _listSiteOfPiece;
-                FractureGraph  _graph;
-            };
-
             /** @brief 시드마다 자른 조각과, 대리 부피일 때 원래 겉면의 조각입니다. */
             struct SiteCut
             {
@@ -1061,7 +1053,7 @@ namespace sw::editor
                 uint32                   _openLoopCount{ 0 };
 
                 /** @brief 부피가 있는 조각만 번호를 매기고 그래프 노드(무게중심 · 부피)를 만듭니다. 빈 셀과 부피 0 은 뺍니다. */
-                void numberPieces( PieceSet& outPieces ) const
+                void numberPieces( FracturePieceSet& outPieces ) const
                 {
                     const uint32       siteCount = static_cast<uint32>( _listSitePiece.size() );
                     vector<MeshVertex> listScratchVertex;
@@ -1085,7 +1077,7 @@ namespace sw::editor
                 }
 
                 /** @brief 연결: 조각 i 에 j 쪽 평면이 만든 안쪽 면 넓이다. 두 쪽 중 작은 값을 쓴다(둘 다 닿아야 연결이다). */
-                void linkPieces( PieceSet& inoutPieces ) const
+                void linkPieces( FracturePieceSet& inoutPieces ) const
                 {
                     const uint32                   pieceCount = static_cast<uint32>( inoutPieces._listSiteOfPiece.size() );
                     unordered_map<uint64, float32> mapArea;
@@ -1117,7 +1109,7 @@ namespace sw::editor
                 }
 
                 /** @brief 잎 조각마다 정점 · 경계 · 껍질 점을 에셋에 채웁니다. 잎 순서는 계층 구성(`populateHierarchy`)이 정합니다. */
-                void fillPieces( const PieceSet& pieces, const vector<uint32>& listLeafOrder, const FractureSettings& fractureSettings, bool bProxy, FractureAsset& inoutAsset ) const
+                void fillPieces( const FracturePieceSet& pieces, const vector<uint32>& listLeafOrder, const FractureSettings& fractureSettings, bool bProxy, FractureAsset& inoutAsset ) const
                 {
                     const uint32 pieceCount = static_cast<uint32>( pieces._listSiteOfPiece.size() );
                     for ( uint32 leaf = 0; leaf < pieceCount; ++leaf )
@@ -1469,7 +1461,7 @@ namespace sw::editor
         if ( cut._openLoopCount > 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "fracture left cut loops open (non-manifold input) - those pieces would have holes", to_string( cut._openLoopCount ) } );
 
-        Build::PieceSet pieces;
+        FracturePieceSet pieces;
         cut.numberPieces( pieces );
         if ( pieces._listSiteOfPiece.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "no piece has volume" } );

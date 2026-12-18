@@ -55,9 +55,9 @@ namespace sw
             // 이름 풀은 빈 글 · "None"(대소문자 무시)을 빈 이름으로 돌려준다. 그대로 담으면 철자 "" 로 저장되어 다음 같은 선언이 AlreadyExists 로 깨진다.
             if ( internedName.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the name is empty or the reserved empty name 'None'", fullName } );
-            const uint64                                id = hashName( fullName );
-            const HashedStringPool::ScopedPoolMemoryTag poolMemoryTag;
-            UniqueLock<shared_mutex>                    lock{ pTable->_mutex };
+            const uint64             id = hashName( fullName );
+            const ScopedMemoryTag    poolMemoryTag{ HashedStringPool::kPoolMemoryTag };
+            UniqueLock<shared_mutex> lock{ pTable->_mutex };
             const auto [it, bInserted] = pTable->_mapEntry.try_emplace( id, Entry{ internedName.c_str(), parentID } );
             // 철자가 다르면 어느 쪽이 맞는지 모르므로 오류이고, 이름이 다르면 해시가 부딪힌 것이다.
             if ( bInserted == false && string_view( it->second._pName ) != fullName )

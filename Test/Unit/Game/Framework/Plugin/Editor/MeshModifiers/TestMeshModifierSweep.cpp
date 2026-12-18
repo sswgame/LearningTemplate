@@ -5,9 +5,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Content/AssetPaths.h"
-
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
+
+#include "Engine/Content/AssetPaths.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
@@ -48,9 +48,9 @@ namespace
             return mesh;
         }
 
-        static MeshModifierBounds makeGridBounds()
+        static AABB makeGridBounds()
         {
-            MeshModifierBounds bounds;
+            AABB bounds;
             bounds._min = float3{ -1.0f, -1.0f, -1.0f };
             bounds._max = float3{ 1.0f, 1.0f, 1.0f };
             return bounds;
@@ -72,7 +72,7 @@ namespace
                 return false;
             for ( size_t index = 0; index < lhs._listPosition.size(); ++index )
             {
-                const float3 delta = lhs._listPosition[index] - rhs._listPosition[index];
+                const float3 delta  = lhs._listPosition[index] - rhs._listPosition[index];
                 const bool   bMoved = MathUtil::abs( delta._x ) > 1e-4f || MathUtil::abs( delta._y ) > 1e-4f || MathUtil::abs( delta._z ) > 1e-4f;
                 if ( bMoved )
                     return false;
@@ -189,8 +189,13 @@ SW_TEST_CASE( MeshModifierSweepTest, RangeKindIsDeclaredNotGuessed )
     SW_EXPECT_TRUE( VectorUtil::contains( listKind, ModifierRangeKind::LowerLimit ) );
     SW_EXPECT_TRUE( VectorUtil::contains( listKind, ModifierRangeKind::UpperLimit ) );
 
-    const MeshModifierParamDef named{ "Radius", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } };
-    SW_EXPECT_TRUE( named._rangeKind == ModifierRangeKind::None ); // 이름이 `Radius` 여도 선언하지 않으면 그리지 않는다
+    const MeshModifierParamDef named{
+        "Radius",
+        MeshModifierParamKind::Float,
+        { 0.0f, 1.0f },
+        float3{ 0.0f, 0.0f, 0.0f }
+    };
+    SW_EXPECT_TRUE( named._rangeKind == ModifierRangeKind::None );                          // 이름이 `Radius` 여도 선언하지 않으면 그리지 않는다
     SW_EXPECT_FALSE( named.withRange( ModifierRangeKind::Center ).hasAcceptedRangeKind() ); // 중심은 Vector3 다
     SW_EXPECT_TRUE( named.withRange( ModifierRangeKind::Radius ).hasAcceptedRangeKind() );
 }
@@ -259,7 +264,7 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, SetTargetRefusesWhenUnsaved )
 SW_TEST_CASE( MeshModifierEditorSubsystemTest, UnreadableSidecarRefusesTheTarget )
 {
     SW_EXPECT_LOG( "JSON.ParseError" ); // 고치다 만 사이드카를 읽는다
-    const AbsolutePath folder     = AssetPaths::getScratchFolderPath().join( "meshmod_broken_sidecar" );
+    const AbsolutePath folder      = AssetPaths::getScratchFolderPath().join( "meshmod_broken_sidecar" );
     const AbsolutePath sidecarPath = folder.join( "cube.modifiers.json" );
     const string       brokenText  = "{ \"version\": 0, \"modifiers\": [ "; // 사람이 고치다 만 문서
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );

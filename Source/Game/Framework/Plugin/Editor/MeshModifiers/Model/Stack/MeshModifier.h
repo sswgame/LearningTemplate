@@ -20,6 +20,7 @@
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/AABB.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
@@ -62,22 +63,6 @@ namespace sw::editor
         bool   hasWeight() const { return _listWeight.size() == _listPosition.size(); }
         /** @brief 정점의 선택 가중치입니다. 가중치 채널이 없으면 1 입니다. */
         float32 getWeight( size_t vertexIndex ) const { return hasWeight() ? _listWeight[vertexIndex] : 1.0f; }
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    /** @brief 축 정렬 경계 상자입니다. `_min` 이 `_max` 보다 크면 무효입니다. */
-    struct MeshModifierBounds
-    {
-        float3 _min{ 0.0f, 0.0f, 0.0f };
-        float3 _max{ -1.0f, -1.0f, -1.0f };
-
-        bool   isValid() const { return _min._x <= _max._x && _min._y <= _max._y && _min._z <= _max._z; }
-        float3 getCenter() const { return ( _min + _max ) * 0.5f; }
-        float3 getSize() const { return _max - _min; }
-        /** @brief 점 목록을 감싸는 상자를 만듭니다. 목록이 비면 무효 상자입니다. */
-        static MeshModifierBounds makeFromPoints( const vector<float3>& listPoint );
     };
 } // namespace sw::editor
 
@@ -332,7 +317,7 @@ namespace sw::editor
          * @brief 넣으면 `MeshModifier::apply` 가 켜진 모디파이어마다 입력 상자(모디파이어 공간, 앞 모디파이어까지 건 결과)를 차례로 붙입니다.
          * @details GPU 프로그램(`MeshModifierGPUProgram`)이 CPU 기준과 같은 상자를 싣는 데 쓴다 — 미리보기가 이미 도는 CPU 적용에서 공짜로 얻는다. 게임 스레드에서만 채운다.
          */
-        vector<MeshModifierBounds>* _pListInputBounds{ nullptr };
+        vector<AABB>* _pListInputBounds{ nullptr };
         /**
          * @brief 넣으면 `MeshModifier::apply` 가 켜진 모디파이어마다 그 모디파이어에 들어오는 선택 가중치를 입력 상자와 같은 순서로 붙입니다(가중치 채널이 없으면 빈 목록).
          * @details 가중치는 Paint(가중치 대상) 같은 모디파이어만 바꾸고 뒤따르는 모디파이어의 정점별 세기가 된다 - GPU 프로그램이 기록마다 그 시점의 가중치 표를 싣는 데 쓴다.
@@ -362,7 +347,7 @@ namespace sw::editor
     /** @brief 모디파이어 하나를 거는 동안의 문맥입니다. 경계 상자는 모디파이어 공간에서 측정한 입력 정점의 상자입니다. */
     struct MeshModifierContext
     {
-        MeshModifierBounds            _bounds;
+        AABB                          _bounds{ AABB::empty() };
         float4x4                      _modifierToWorld{}; ///< 모디파이어 공간 → 월드
         float4x4                      _worldToModifier{}; ///< 월드 → 모디파이어 공간
         const MeshModifierEvaluation* _pEvaluation{ nullptr };
@@ -394,7 +379,7 @@ namespace sw::editor
         /** @brief 메시를 제자리에서 변형합니다. 꺼져 있으면 아무것도 하지 않습니다. */
         void apply( MeshModifierMesh& inoutMesh, const MeshModifierEvaluation& evaluation ) const;
         /** @brief 기즈모 중심을 메시 로컬 상자 가운데로 옮기고, 파생이 자기 크기 매개변수를 맞추게 합니다. */
-        void fitToBounds( const MeshModifierBounds& localBounds );
+        void fitToBounds( const AABB& localBounds );
         /** @brief 모든 매개변수를 선언의 기본값(항등)으로 되돌립니다. 기즈모는 그대로 둡니다. */
         void resetParams();
         /** @brief 메시 로컬 → 모디파이어 공간 행렬을 구합니다(월드 공간 · 기준 오브젝트 반영). */
@@ -539,7 +524,7 @@ namespace sw::editor
         static constexpr float32 kMinJacobianStep   = 1e-5f;
 
         /** @brief 입력 상자(모디파이어 공간)의 야코비안 차분 걸음입니다. */
-        static float32 computeJacobianStep( const MeshModifierBounds& bounds );
+        static float32 computeJacobianStep( const AABB& bounds );
         /** @brief 정점 수를 `kChunkVertexCount` 로 나눈 덩어리 수입니다. */
         static uint32 computeChunkCount( size_t vertexCount );
         /**
@@ -572,7 +557,7 @@ namespace sw::editor
         /** @brief 매개변수 하나를 선언하고 기본값을 넣은 뒤 그 번호를 반환합니다. 생성자에서만 부릅니다. */
         uint32 addParam( const MeshModifierParamDef& def );
         /** @brief `fitToBounds` 가 기즈모를 맞춘 뒤 부릅니다. @p modifierBounds 는 모디파이어 공간 상자입니다. */
-        virtual void onFitToBounds( const MeshModifierBounds& modifierBounds );
+        virtual void onFitToBounds( const AABB& modifierBounds );
 
     private:
         vector<MeshModifierParamDef>   _listParamDef;

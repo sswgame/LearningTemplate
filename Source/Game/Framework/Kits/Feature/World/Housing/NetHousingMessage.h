@@ -433,14 +433,6 @@ namespace sw
             int32         _totalSize{ 0 };
         };
 
-        struct ReceivedReply
-        {
-            uint64             _plotHash{ 0 };
-            uint32             _requestID{ 0 };
-            uint32             _placementID{ 0 };
-            HousingPlaceResult _result{ HousingPlaceResult::Ok };
-        };
-
         struct OwnerEntry
         {
             uint64           _plotHash{ 0 };
@@ -453,15 +445,15 @@ namespace sw
         void                      setOwner( uint64 plotHash, HousingPlotOwner owner );
 
     private:
-        vector<PendingOp>       _listOp;
-        vector<Assembly>        _listAssembly;
-        vector<uint64>          _listAwaitingSnapshot; ///< 다시 맞추기를 요청한 부지 — 상태가 올 때까지 그 부지의 델타는 버린다
-        vector<ReceivedReply>   _listReply;
-        vector<OwnerEntry>      _listOwner;
-        HousingReplicationStats _stats;
-        NetMessageWriter        _writer;
-        INetPeers*              _pHost;
-        IDAllocator<uint32>     _requestIDAllocator;
-        uint8                   _bServerReached : 1; ///< 서버와 한 번이라도 붙었다(`pollAwaitingServer`)
+        vector<PendingOp>        _listOp;
+        vector<Assembly>         _listAssembly;
+        vector<uint64>           _listAwaitingSnapshot; ///< 다시 맞추기를 요청한 부지 — 상태가 올 때까지 그 부지의 델타는 버린다
+        vector<HousingReplyBody> _listReply;            ///< 받은 판정 — `update` 가 부지 번호를 찾아 넘긴다
+        vector<OwnerEntry>       _listOwner;
+        HousingReplicationStats  _stats;
+        NetMessageWriter         _writer;
+        INetPeers*               _pHost;
+        IDAllocator<uint32>      _requestIDAllocator;
+        uint8                    _bServerReached : 1; ///< 서버와 한 번이라도 붙었다(`pollAwaitingServer`)
     };
 } // namespace sw

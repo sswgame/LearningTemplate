@@ -723,6 +723,50 @@ namespace sw
     }
 
     /**
+     * @struct RenderPassExecutorTable
+     * @brief 종류 → 실행 함수 표입니다. 실행기(뷰 패스 `FrameRecorder` · 프레임 패스 `FramePassRecorder`)가 컴파일 때 짓고 static_assert 로 `_bValid` 를 본다.
+     * @details 이 표는 실행기 멤버를 모른다. 칸 형식은 실행기가 정하고, 어느 종류가 칸을 가져야 하는지는 종류 표의 범위(`isViewPass` · `isFramePass`)가 정한다.
+     */
+    template <typename TExecutor>
+    struct RenderPassExecutorTable
+    {
+        struct Row
+        {
+            RenderPassKind _type;
+            TExecutor      _executor;
+        };
+
+        TExecutor _arrExecutor[kRenderPassKindCount]{};
+        bool      _bValid{ true }; ///< 줄마다 빈 칸에 실행 함수 하나를 넣었고, 칸이 있는 종류가 `requireExactly` 의 종류와 같다
+
+        /** @brief 줄마다 칸 하나를 채웁니다. 이미 찬 칸 · 빈 실행 함수는 `_bValid` 를 끈다. */
+        template <size_t TRowCount>
+        constexpr void addRows( const Row ( &arrRow )[TRowCount] )
+        {
+            for ( const Row& row : arrRow )
+            {
+                TExecutor& cell = _arrExecutor[static_cast<uint32>( row._type )];
+                _bValid         = _bValid && cell == nullptr && row._executor != nullptr;
+                cell            = row._executor;
+            }
+        }
+
+        /** @brief @p isOwned 가 참인 종류만 칸이 있어야 합니다. 어긋나면 `_bValid` 를 끈다. */
+        template <typename TIsOwned>
+        constexpr void requireExactly( TIsOwned isOwned )
+        {
+            for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
+            {
+                const bool bOwned = isOwned( RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) ) );
+                _bValid           = _bValid && ( _arrExecutor[index] != nullptr ) == bOwned;
+            }
+        }
+
+        /** @brief @p type 의 실행 함수입니다. 칸이 없으면 nullptr 입니다. */
+        constexpr TExecutor find( RenderPassKind type ) const { return _arrExecutor[static_cast<uint32>( RenderPassKindInfo::find( type ).getType() )]; }
+    };
+
+    /**
      * @struct RenderPassShaderSelection
      * @brief 패스 PSO 가 컴파일할 셰이더 경로와 define 목록입니다.
      */

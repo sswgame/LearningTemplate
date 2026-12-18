@@ -11,10 +11,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-namespace sw::editor
+namespace sw
 {
-    struct MeshModifierBounds;
-} // namespace sw::editor
+    struct AABB;
+} // namespace sw
 
 namespace sw::editor
 {
@@ -49,7 +49,7 @@ namespace sw::editor
          * @brief 주축 위 비율 @p fraction(상자 아래 0 · 위 1)에 놓인, 주축에 수직인 상자 단면 사각형의 네 모서리를 채웁니다(둘레 순서).
          * @details 상자가 무효면 아무것도 채우지 않고 false 입니다. 비율은 자르지 않는다(모디파이어의 `getAxisFraction` 과 같은 뜻).
          */
-        [[nodiscard]] static bool tryMakeLimitQuad( const MeshModifierBounds& bounds, uint32 axisIndex, float32 fraction, vector<float3>& outListCorner );
+        [[nodiscard]] static bool tryMakeLimitQuad( const AABB& bounds, uint32 axisIndex, float32 fraction, vector<float3>& outListCorner );
         /** @brief 주축 @p axisIndex 에 수직인 평면에서 각도 @p angleDegree 의 단위 방향입니다. 0 도는 다음 축(X → Y → Z → X) 방향입니다. */
         static float3 computeDirectionVector( uint32 axisIndex, float32 angleDegree );
         /** @brief 2 차원 격자(점 번호 = x + countX · y)에서 @p axisIndex 축으로 마주 보는 점 번호입니다. Z 축이나 범위 밖이면 비어 있습니다. */

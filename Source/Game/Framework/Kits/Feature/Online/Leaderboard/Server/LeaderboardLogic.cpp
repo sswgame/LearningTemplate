@@ -10,6 +10,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
@@ -260,7 +261,7 @@ namespace sw
                                                  int64 amount, string_view titleKey, string_view senderName, string idempotencyKey, UnixMilliseconds now )
             {
                 ServiceMailMessage mail;
-                mail._listAttachment.push_back( ServiceMailAttachment{ assetID, amount } );
+                mail._listAttachment.push_back( LedgerAssetAmount{ assetID, amount } );
                 mail._titleKey           = string( titleKey );
                 mail._senderName         = string( senderName );
                 mail._idempotencyKey     = std::move( idempotencyKey );
@@ -479,20 +480,6 @@ namespace sw
             LeaderboardServiceResult _result{ LeaderboardServiceResult::fail( OnlineError::kUnavailable ) };
         };
 
-        /** @brief 통계 한 쪽과 다음 쪽 커서입니다(비면 끝). */
-        struct LeaderboardStatPage
-        {
-            vector<LeaderboardStat> _listStat{};
-            string                  _nextCursor{};
-        };
-
-        /** @brief 업적 한 쪽과 다음 쪽 커서입니다(비면 끝). */
-        struct LeaderboardAchievementPage
-        {
-            vector<AchievementState> _listAchievement{};
-            string                   _nextCursor{};
-        };
-
         /** @brief 저장소 스레드에서 도는 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
         struct LeaderboardStoreRun
         {
@@ -602,12 +589,12 @@ namespace sw
             }
 
             /** @brief 계정의 통계 한 쪽입니다. 손상된 통계는 건너뛰지 않고 이 읽기를 실패로 돌려준다. */
-            static LeaderboardRead<LeaderboardStatPage> readStats( IServiceStoreConnection& connection, AccountID accountID, const string& cursor, int32 maxCount )
+            static LeaderboardRead<LeaderboardStatsReply> readStats( IServiceStoreConnection& connection, AccountID accountID, const string& cursor, int32 maxCount )
             {
-                LeaderboardRead<LeaderboardStatPage> read;
-                const bool                           bRead = readAccountPage<LeaderboardStatKey>( connection, LeaderboardLogic::getStatTable(), accountID, cursor, maxCount, read._value._nextCursor,
-                                                                                                  [&]( string_view name, const ServiceRecord& record )
-                                          {
+                LeaderboardRead<LeaderboardStatsReply> read;
+                const bool                             bRead = readAccountPage<LeaderboardStatKey>( connection, LeaderboardLogic::getStatTable(), accountID, cursor, maxCount, read._value._nextCursor,
+                                                                                                    [&]( string_view name, const ServiceRecord& record )
+                                            {
                     LeaderboardStat stat;
                     stat._name = string( name );
                     if ( LeaderboardLogicInternal::decodeScore( record, stat._value ) == false )
@@ -617,7 +604,7 @@ namespace sw
                 } );
                 if ( bRead == false )
                 {
-                    read._value = LeaderboardStatPage{};
+                    read._value = LeaderboardStatsReply{};
                     return read;
                 }
                 read._result = LeaderboardResult::Ok;
@@ -669,12 +656,12 @@ namespace sw
             }
 
             /** @brief 계정이 달성한 업적 한 쪽입니다. 읽을 수 없는 기록은 건너뛴다. */
-            static LeaderboardRead<LeaderboardAchievementPage> readAchievements( IServiceStoreConnection& connection, AccountID accountID, const string& cursor, int32 maxCount )
+            static LeaderboardRead<LeaderboardAchievementsReply> readAchievements( IServiceStoreConnection& connection, AccountID accountID, const string& cursor, int32 maxCount )
             {
-                LeaderboardRead<LeaderboardAchievementPage> read;
-                const bool                                  bRead = readAccountPage<LeaderboardAchievementKey>( connection, LeaderboardLogic::getAchievementTable(), accountID, cursor, maxCount, read._value._nextCursor,
-                                                                                                                [&]( string_view achievementID, const ServiceRecord& record )
-                                                 {
+                LeaderboardRead<LeaderboardAchievementsReply> read;
+                const bool                                    bRead = readAccountPage<LeaderboardAchievementKey>( connection, LeaderboardLogic::getAchievementTable(), accountID, cursor, maxCount, read._value._nextCursor,
+                                                                                                                  [&]( string_view achievementID, const ServiceRecord& record )
+                                                   {
                     AchievementState achievement;
                     achievement._achievementID = string( achievementID );
                     int64 unlockedCount        = 0; // 업적 표는 점수 표와 같은 정수 값 레코드다
@@ -687,7 +674,7 @@ namespace sw
                 } );
                 if ( bRead == false )
                 {
-                    read._value = LeaderboardAchievementPage{};
+                    read._value = LeaderboardAchievementsReply{};
                     return read;
                 }
                 read._result = LeaderboardResult::Ok;
@@ -1627,7 +1614,7 @@ namespace sw
         const int32 pageSize = std::min( maxCount, LeaderboardLimit::kMaxStatCount ); // 클라이언트가 정한 크기를 서버 상한으로 자른다
         _store.submit( [accountID, cursorText = string( cursor ), pageSize]( IServiceStoreConnection& connection )
         { return LeaderboardStoreRun::readStats( connection, accountID, cursorText, pageSize ); },
-                       [this, requestTag]( LeaderboardRead<LeaderboardStatPage>& read )
+                       [this, requestTag]( LeaderboardRead<LeaderboardStatsReply>& read )
         { applyStats( requestTag, read._result, std::move( read._value._listStat ), std::move( read._value._nextCursor ) ); } );
     }
 
@@ -1704,7 +1691,7 @@ namespace sw
         const int32 pageSize = std::min( maxCount, LeaderboardLimit::kMaxAchievementCount ); // 클라이언트가 정한 크기를 서버 상한으로 자른다
         _store.submit( [accountID, cursorText = string( cursor ), pageSize]( IServiceStoreConnection& connection )
         { return LeaderboardStoreRun::readAchievements( connection, accountID, cursorText, pageSize ); },
-                       [this, requestTag]( LeaderboardRead<LeaderboardAchievementPage>& read )
+                       [this, requestTag]( LeaderboardRead<LeaderboardAchievementsReply>& read )
         { applyAchievements( requestTag, read._result, std::move( read._value._listAchievement ), std::move( read._value._nextCursor ) ); } );
     }
 

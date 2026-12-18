@@ -55,7 +55,7 @@ namespace sw::editor
 
     LatticeModifier::LatticeModifier( int32 resolution )
         : MeshModifier()
-        , _box{}
+        , _box{ AABB::empty() }
         , _listControlPoint{}
         , _resolutionXParam{ 0 }
         , _resolutionYParam{ 0 }
@@ -99,9 +99,9 @@ namespace sw::editor
 
     float3 LatticeModifier::deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const
     {
-        const MeshModifierBounds box  = getEffectiveBox( context._bounds );
-        const float3             size = box.getSize();
-        const float3             normalized{ size._x > MathUtil::kEpsilon ? ( point._position._x - box._min._x ) / size._x : 0.0f,
+        const AABB   box  = getEffectiveBox( context._bounds );
+        const float3 size = box.getSize();
+        const float3 normalized{ size._x > MathUtil::kEpsilon ? ( point._position._x - box._min._x ) / size._x : 0.0f,
                                  size._y > MathUtil::kEpsilon ? ( point._position._y - box._min._y ) / size._y : 0.0f,
                                  size._z > MathUtil::kEpsilon ? ( point._position._z - box._min._z ) / size._z : 0.0f };
         const float3 moved = deformNormalized( normalized );
@@ -113,7 +113,7 @@ namespace sw::editor
     bool LatticeModifier::packGPUInputs( const MeshModifierContext& context, vector<float4>& outListValue ) const
     {
         // CPU 와 같은 쓰는 상자(저장된 상자, 무효면 입력 정점 상자)를 싣는다 - 셰이더는 고르지 않는다
-        const MeshModifierBounds box = getEffectiveBox( context._bounds );
+        const AABB box = getEffectiveBox( context._bounds );
         outListValue.push_back( float4{ static_cast<float32>( _countX ), static_cast<float32>( _countY ), static_cast<float32>( _countZ ), 1.0f } );
         outListValue.push_back( float4{ box._min._x, box._min._y, box._min._z, 0.0f } );
         outListValue.push_back( float4{ box._max._x, box._max._y, box._max._z, 0.0f } );
@@ -183,7 +183,7 @@ namespace sw::editor
     bool LatticeModifier::readExtraJSON( const JSONValue& object )
     {
         const JSONValue box = object.get( "box" );
-        _box                = MeshModifierBounds{};
+        _box                = AABB::empty();
         bool bBoxValid      = false;
         if ( box.isObject() && box.readMember( "valid", Requirement::Optional, bBoxValid ) == false )
             return false;
@@ -195,7 +195,7 @@ namespace sw::editor
                                    boxMax.readFloat3( 0, _box._max );
             if ( bValidBox == false )
             {
-                _box = MeshModifierBounds{};
+                _box = AABB::empty();
                 return false;
             }
         }
@@ -363,12 +363,12 @@ namespace sw::editor
                        static_cast<float32>( indexZ ) / static_cast<float32>( _countZ - 1 ) };
     }
 
-    MeshModifierBounds LatticeModifier::getEffectiveBox( const MeshModifierBounds& fallback ) const
+    AABB LatticeModifier::getEffectiveBox( const AABB& fallback ) const
     {
         return _box.isValid() ? _box : fallback;
     }
 
-    void LatticeModifier::onFitToBounds( const MeshModifierBounds& modifierBounds )
+    void LatticeModifier::onFitToBounds( const AABB& modifierBounds )
     {
         _box = modifierBounds;
     }

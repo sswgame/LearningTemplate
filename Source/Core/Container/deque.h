@@ -9,6 +9,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/BitwiseRelocatable.h"
+#include "Core/Container/IndexIterator.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -351,105 +352,8 @@ namespace sw
         using Storage = internal::DequeStorage<T, Allocator>;
         SW_RACE_CTX_MEMBER
 
-        template <bool kConst>
-        class Iterator
-        {
-            using Owner = std::conditional_t<kConst, const deque, deque>;
-
-        public:
-            using iterator_category = std::random_access_iterator_tag;
-            using value_type        = T;
-            using difference_type   = std::ptrdiff_t;
-            using pointer           = std::conditional_t<kConst, const T*, T*>;
-            using reference         = std::conditional_t<kConst, const T&, T&>;
-
-            Iterator() = default;
-            Iterator( Owner* pOwner, size_t index )
-                : _pOwner{ pOwner }
-                , _index{ index }
-            {
-            }
-            /** @brief iterator → const_iterator 변환입니다. */
-            template <bool kOtherConst, typename = std::enable_if_t<kConst && kOtherConst == false>>
-            Iterator( const Iterator<kOtherConst>& other )
-                : _pOwner{ other._pOwner }
-                , _index{ other._index }
-            {
-            }
-
-            // 끝 · 앞을 넘은 반복자를 역참조하면 링이 마스크로 감겨 남의 원소를 조용히 읽는다 — 개발 구성에서 알린다
-            reference operator*() const
-            {
-                SW_CHECK_INDEX( _index, _pOwner->_storage.size() );
-                return *_pOwner->_storage.slotAt( _index );
-            }
-            pointer operator->() const
-            {
-                SW_CHECK_INDEX( _index, _pOwner->_storage.size() );
-                return _pOwner->_storage.slotAt( _index );
-            }
-            reference operator[]( difference_type offset ) const
-            {
-                SW_CHECK_INDEX( static_cast<difference_type>( _index ) + offset, _pOwner->_storage.size() );
-                return *_pOwner->_storage.slotAt( _index + offset );
-            }
-
-            Iterator& operator++()
-            {
-                ++_index;
-                return *this;
-            }
-            Iterator operator++( int )
-            {
-                Iterator previous = *this;
-                ++_index;
-                return previous;
-            }
-            Iterator& operator--()
-            {
-                --_index;
-                return *this;
-            }
-            Iterator operator--( int )
-            {
-                Iterator previous = *this;
-                --_index;
-                return previous;
-            }
-            Iterator& operator+=( difference_type offset )
-            {
-                _index = static_cast<size_t>( static_cast<difference_type>( _index ) + offset );
-                return *this;
-            }
-            Iterator& operator-=( difference_type offset ) { return *this += -offset; }
-            Iterator  operator+( difference_type offset ) const
-            {
-                Iterator result = *this;
-                return result += offset;
-            }
-            friend Iterator operator+( difference_type offset, const Iterator& iter ) { return iter + offset; }
-            Iterator        operator-( difference_type offset ) const
-            {
-                Iterator result = *this;
-                return result -= offset;
-            }
-            difference_type operator-( const Iterator& other ) const { return static_cast<difference_type>( _index ) - static_cast<difference_type>( other._index ); }
-
-            bool operator==( const Iterator& other ) const { return _index == other._index; }
-            bool operator!=( const Iterator& other ) const { return _index != other._index; }
-            bool operator<( const Iterator& other ) const { return _index < other._index; }
-            bool operator>( const Iterator& other ) const { return _index > other._index; }
-            bool operator<=( const Iterator& other ) const { return _index <= other._index; }
-            bool operator>=( const Iterator& other ) const { return _index >= other._index; }
-
-        private:
-            template <bool>
-            friend class Iterator;
-            friend class deque;
-
-            Owner* _pOwner = nullptr;
-            size_t _index  = 0; ///< 앞(`front`)에서 센 논리 번호
-        };
+        template <typename, typename>
+        friend class internal::IndexIterator;
 
     public:
         using value_type             = T;
@@ -460,8 +364,8 @@ namespace sw
         using const_reference        = const T&;
         using pointer                = T*;
         using const_pointer          = const T*;
-        using iterator               = Iterator<false>;
-        using const_iterator         = Iterator<true>;
+        using iterator               = internal::IndexIterator<deque, T>;
+        using const_iterator         = internal::IndexIterator<const deque, const T>;
         using reverse_iterator       = std::reverse_iterator<iterator>;
         using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 
@@ -727,7 +631,7 @@ namespace sw
         iterator insert( const_iterator position, size_type count, const T& value )
         {
             const T valueCopy = value;
-            return insertGap( position._index, count, [&valueCopy]( size_t ) -> const T&
+            return insertGap( position.getIndex(), count, [&valueCopy]( size_t ) -> const T&
             { return valueCopy; } );
         }
 
@@ -740,7 +644,7 @@ namespace sw
             {
                 listGathered.emplace_back( *first );
             }
-            return insertGap( position._index, listGathered.size(), [&listGathered]( size_t index ) -> T&&
+            return insertGap( position.getIndex(), listGathered.size(), [&listGathered]( size_t index ) -> T&&
             { return std::move( listGathered[index] ); } );
         }
 
@@ -749,7 +653,7 @@ namespace sw
         template <class... Args>
         iterator emplace( const_iterator position, Args&&... args )
         {
-            const size_t index = position._index;
+            const size_t index = position.getIndex();
             SW_CHECK_INDEX_OR_END( index, _storage.size() );
             if ( index == 0 )
             {
@@ -771,12 +675,12 @@ namespace sw
         iterator erase( const_iterator first, const_iterator last )
         {
             SW_SCOPED_RACE_WRITE();
-            const size_t index = first._index;
-            const size_t count = last._index - first._index;
-            SW_CHECK_INDEX_OR_END( last._index, _storage.size() ); // erase( end() ) 는 last 가 끝 + 1 이 되어 여기서 걸린다
-            SW_CHECK_INDEX_OR_END( first._index, last._index );    // 뒤집힌 쌍
-            const bool bOutOfRange = index > _storage.size() || last._index > _storage.size();
-            const bool bNoElement  = last._index < first._index || count == 0;
+            const size_t index = first.getIndex();
+            const size_t count = last.getIndex() - first.getIndex();
+            SW_CHECK_INDEX_OR_END( last.getIndex(), _storage.size() );  // erase( end() ) 는 last 가 끝 + 1 이 되어 여기서 걸린다
+            SW_CHECK_INDEX_OR_END( first.getIndex(), last.getIndex() ); // 뒤집힌 쌍
+            const bool bOutOfRange = index > _storage.size() || last.getIndex() > _storage.size();
+            const bool bNoElement  = last.getIndex() < first.getIndex() || count == 0;
             if ( bOutOfRange || bNoElement )
                 return iterator( this, index );
             _storage.erase( index, count );
@@ -815,6 +719,18 @@ namespace sw
             if ( count > 0 )
                 _storage.insertGap( index, count, std::forward<TSource>( source ) );
             return iterator( this, index );
+        }
+
+        /** @brief 반복자(`internal::IndexIterator`)가 역참조하는 칸입니다. 끝 · 앞을 넘은 번호는 링이 마스크로 감겨 남의 원소를 조용히 읽으니 개발 구성에서 알린다. */
+        T* getIteratorSlot( size_t index )
+        {
+            SW_CHECK_INDEX( index, _storage.size() );
+            return _storage.slotAt( index );
+        }
+        const T* getIteratorSlot( size_t index ) const
+        {
+            SW_CHECK_INDEX( index, _storage.size() );
+            return _storage.slotAt( index );
         }
 
     private:

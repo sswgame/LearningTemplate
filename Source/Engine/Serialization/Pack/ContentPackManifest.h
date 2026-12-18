@@ -55,9 +55,9 @@ namespace sw
         string _folder{};
     };
 
-    /** @brief 매니페스트의 의존 한 줄(`<Depends pack automationOnly/>`)입니다. */
+    /** @brief 매니페스트의 의존 한 줄(`<Depends pack automationOnly/>`)입니다. 읽은 그대로 매니페스트가 든다. */
     REFLECT()
-    struct SW_API ContentPackDependsParams
+    struct SW_API ContentPackDependency
     {
         REFLECT_BODY();
 
@@ -65,13 +65,6 @@ namespace sw
         string _pack{};
         PROPERTY()
         bool _bAutomationOnly{ SW_FALSE }; ///< 자동화 전용 팩(머리 `automationOnly`)에 기대는 줄이다 — 그 팩을 싣지 않은 구성(배포)에는 없어도 된다
-    };
-
-    /** @brief 읽은 의존 한 줄입니다. */
-    struct ContentPackDependency
-    {
-        string _pack;
-        bool   _bAutomationOnly{ false }; ///< 자동화 전용 팩에 기대는 줄(`ContentPackDependsParams::_bAutomationOnly`)
     };
 
     /** @brief 읽은 데이터 한 줄입니다. GUID 와 폴더 가운데 하나만 있다. */

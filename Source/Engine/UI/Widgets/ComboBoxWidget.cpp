@@ -98,14 +98,7 @@ namespace sw
     ComboBoxWidget::ComboBoxWidget()
         : ChoiceButtonWidget{ TextAlignment::Start, AccessibleRole::ComboBox }
         , _popupScreen{ kInvalidUIScreenHandle }
-        , _popupBackground{ UIWidgetSkin::get()._comboBox._popup }
-        , _popupPadding{ UIWidgetSkin::get()._comboBox._popupPadding }
-        , _popupShadowColor{ UIWidgetSkin::get()._comboBox._popupShadowColor }
-        , _popupShadowOffset{ UIWidgetSkin::get()._comboBox._popupShadowOffset }
-        , _popupShadowBlur{ UIWidgetSkin::get()._comboBox._popupShadowBlur }
-        , _optionHeight{ UIWidgetSkin::get()._comboBox._optionHeight }
-        , _optionPadding{ UIWidgetSkin::get()._comboBox._optionPadding }
-        , _optionCornerRadius{ UIWidgetSkin::get()._comboBox._optionCornerRadius }
+        , _popup{ UIWidgetSkin::get()._comboBox._popup }
         , _arrowColor{ UIWidgetSkin::get()._comboBox._arrow._color }
     {
         setContentPadding( UIWidgetSkin::get()._comboBox._padding );
@@ -156,18 +149,18 @@ namespace sw
         // 목록이 아래 공간을 넘으면 넓은 쪽(위 · 아래)에 놓고 그 높이로 잘라 스크롤한다(UMG ComboBox 의 MaxListHeight, Godot OptionButton 팝업과 같다).
         // 뷰포트 높이가 0 이면(아직 크기를 모름) 자르지 않는다.
         const float32 viewportHeight = pUI->getViewport()._size._y;
-        const float32 paddingHeight  = _popupPadding._y + _popupPadding._w;
-        const float32 contentHeight  = _optionHeight * static_cast<float32>( listOption.size() );
+        const float32 paddingHeight  = _popup._padding._y + _popup._padding._w;
+        const float32 contentHeight  = _popup._optionHeight * static_cast<float32>( listOption.size() );
         const float32 spaceBelow     = viewportHeight - rect.getBottom() - Internal::kPopupGap - paddingHeight;
         const float32 spaceAbove     = rect.getTop() - Internal::kPopupGap - paddingHeight;
         const bool    bOverflow      = viewportHeight > 0.0f && contentHeight > spaceBelow;
         const bool    bOpenAbove     = bOverflow && spaceAbove > spaceBelow;
-        const float32 listHeight     = bOverflow ? MathUtil::max( _optionHeight, MathUtil::min( contentHeight, bOpenAbove ? spaceAbove : spaceBelow ) ) : contentHeight;
+        const float32 listHeight     = bOverflow ? MathUtil::max( _popup._optionHeight, MathUtil::min( contentHeight, bOpenAbove ? spaceAbove : spaceBelow ) ) : contentHeight;
 
         unique_ptr<BorderPanel> list = make_unique<BorderPanel>();
-        list->setBackground( _popupBackground );
-        list->setContentPadding( _popupPadding );
-        list->setShadow( _popupShadowColor, _popupShadowBlur, _popupShadowOffset );
+        list->setBackground( _popup._background );
+        list->setContentPadding( _popup._padding );
+        list->setShadow( _popup._shadowColor, _popup._shadowBlur, _popup._shadowOffset );
         WidgetLayoutSlot listSlot = list->getLayoutSlot();
         listSlot._offsetMin       = float2{ rect.getLeft(), bOpenAbove ? rect.getTop() - Internal::kPopupGap - paddingHeight - listHeight : rect.getBottom() + Internal::kPopupGap };
         listSlot._bAutoSize       = true;
@@ -181,10 +174,10 @@ namespace sw
         {
             unique_ptr<ButtonWidget> option = make_unique<ButtonWidget>();
             option->setName( Internal::makeOptionName( index ) );
-            option->setBackground( UIBrush::makeSolid( float4{}, _optionCornerRadius ) );
-            option->setContentPadding( _optionPadding );
+            option->setBackground( UIBrush::makeSolid( float4{}, _popup._optionCornerRadius ) );
+            option->setContentPadding( _popup._optionPadding );
             WidgetLayoutSlot optionSlot = option->getLayoutSlot();
-            optionSlot._heightOverride  = _optionHeight;
+            optionSlot._heightOverride  = _popup._optionHeight;
             option->setLayoutSlot( optionSlot );
             unique_ptr<TextWidget> text = make_unique<TextWidget>();
             text->setText( listOption[index] );

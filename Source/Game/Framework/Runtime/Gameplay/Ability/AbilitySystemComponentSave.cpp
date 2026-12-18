@@ -33,16 +33,11 @@ namespace sw
 
         struct AbilityComponentSaveInternal
         {
-            /** @brief 태그 하나와 그 개수입니다(이펙트 밖 몫을 셀 때). */
-            struct TagCount
+            /** @brief 태그 개수 목록(쓰는 쪽은 고치고, 읽는 쪽은 세이브의 목록을 그대로 본다)에서 @p tag 의 줄을 찾습니다. */
+            template <typename TTagCountList>
+            static auto findTagCount( TTagCountList& listCount, TagID tag ) -> decltype( listCount.data() )
             {
-                TagID _tag{};
-                int32 _count{ 0 };
-            };
-
-            static TagCount* findTagCount( vector<TagCount>& listCount, TagID tag )
-            {
-                for ( TagCount& entry : listCount )
+                for ( auto& entry : listCount )
                 {
                     if ( entry._tag == tag )
                         return &entry;
@@ -50,11 +45,11 @@ namespace sw
                 return nullptr;
             }
 
-            static void subtractTags( vector<TagCount>& listCount, const TagContainer& tags )
+            static void subtractTags( vector<SavedAbilityTag>& listCount, const TagContainer& tags )
             {
                 for ( const TagID& tag : tags.getTags() )
                 {
-                    if ( TagCount* pEntry = findTagCount( listCount, tag ) )
+                    if ( SavedAbilityTag* pEntry = findTagCount( listCount, tag ) )
                         --pEntry->_count;
                 }
             }
@@ -109,10 +104,10 @@ namespace sw
             }
         }
 
-        vector<AbilityComponentSaveInternal::TagCount> listTagCount;
+        vector<SavedAbilityTag> listTagCount;
         for ( const TagID& tag : _ownedTagCounts.getTags().getTags() )
         {
-            listTagCount.push_back( AbilityComponentSaveInternal::TagCount{ tag, _ownedTagCounts.getCount( tag ) } );
+            listTagCount.push_back( SavedAbilityTag{ tag, _ownedTagCounts.getCount( tag ) } );
         }
 
         for ( const unique_ptr<ActiveGameplayEffect>& pActiveEffect : _activeEffects )
@@ -166,10 +161,10 @@ namespace sw
             ability.captureActivation( saved._activationBytes );
             outState._listActiveAbility.push_back( std::move( saved ) );
         }
-        for ( const AbilityComponentSaveInternal::TagCount& entry : listTagCount )
+        for ( const SavedAbilityTag& entry : listTagCount )
         {
             if ( entry._count > 0 )
-                outState._listLooseTag.push_back( SavedAbilityTag{ entry._tag, entry._count } );
+                outState._listLooseTag.push_back( entry );
         }
     }
 
@@ -233,11 +228,7 @@ namespace sw
             }
         }
         // 태그는 상태 읽기가 이미 표와 대조했다(`StateIO::declaredName` — 표에 없는 이름은 상태째 거절).
-        vector<AbilityComponentSaveInternal::TagCount> listTarget;
-        for ( const SavedAbilityTag& saved : state._listLooseTag )
-        {
-            listTarget.push_back( AbilityComponentSaveInternal::TagCount{ saved._tag, saved._count } );
-        }
+        const vector<SavedAbilityTag>& listTarget = state._listLooseTag;
 
         // 2) 쓰기 — 실행 중 어빌리티를 끝내고(그 태그가 빠진다), 지금 이펙트를 뗀 뒤 태그 · base · 이펙트를 훅 없이 쓴다.
         cancelAllAbilities();
@@ -269,7 +260,7 @@ namespace sw
                 if ( AbilityComponentSaveInternal::findTagCount( listTarget, tag ) == nullptr )
                     _ownedTagCounts.updateCount( tag, -_ownedTagCounts.getCount( tag ) );
             }
-            for ( const AbilityComponentSaveInternal::TagCount& target : listTarget )
+            for ( const SavedAbilityTag& target : listTarget )
             {
                 const int32 delta = target._count - _ownedTagCounts.getCount( target._tag );
                 if ( delta != 0 )

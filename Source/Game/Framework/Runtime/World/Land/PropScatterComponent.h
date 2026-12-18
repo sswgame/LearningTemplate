@@ -36,18 +36,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 모델 메시의 구간 하나와 그 머티리얼입니다(임포터가 glTF 머티리얼마다 구간을 만든다 — 구간 이름이 머티리얼 이름이다). */
-    REFLECT()
-    struct SW_GAME_API PropScatterSection
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Tooltip = "Mesh section name (the imported material name, e.g. bark_normaltree)" )
-        string _sectionName{};
-        PROPERTY()
-        AssetRef<Material> _materialPath;
-    };
-
     /**
      * @brief 고를 수 있는 모델 하나입니다. 메시 경로와 뽑힐 비중, 구간마다의 머티리얼을 담습니다.
      * @details 구간이 없으면 메시 전체를 컴포넌트의 머티리얼(`_materialPath`) 하나로 그린다. 구간이 있으면 첫 구간은 주 메시 컴포넌트가, 나머지는
@@ -64,7 +52,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
         PROPERTY( Tooltip = "Section materials; empty draws the whole mesh with the component material" )
-        vector<PropScatterSection> _listSection{};
+        vector<MeshSectionMaterial> _listSection{};
     };
 } // namespace sw
 

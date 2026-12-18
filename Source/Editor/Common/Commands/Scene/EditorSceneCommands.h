@@ -122,28 +122,5 @@ namespace sw::editor
         static void snapTranslationToSurface( GameObject* pObject, float3& translation );
         /** @brief @p before 와 현재 상태로 Undo 를 기록합니다. 어느 쪽이든 찍지 못했으면 기록 없이 미저장으로 표시한다(`EditorTransaction::recordModify`). */
         static void commitModify( EditorTransaction& transaction, GameObject* pObject, const expected<ObjectSnapshot>& before, string_view undoLabel );
-
-        /** @brief 씬 통계의 한 행입니다. 컴포넌트 타입 이름과 그 인스턴스 수를 담습니다. */
-        struct ComponentDistributionRow
-        {
-            string _typeName;
-            uint32 _instanceCount{ 0 };
-        };
-
-        /** @brief 씬 전체 집계입니다. 행은 인스턴스 수의 내림차순이고, 수가 같으면 이름의 오름차순입니다. */
-        struct SceneStatistics
-        {
-            uint32                           _objectCount{ 0 };
-            uint32                           _rootCount{ 0 };
-            uint32                           _componentCount{ 0 };
-            vector<ComponentDistributionRow> _listDistribution;
-        };
-
-        /**
-         * @brief 씬의 오브젝트와 컴포넌트를 세고 타입별 분포를 만듭니다.
-         * @details 리플렉션 TypeInfo 로 묶으므로 게임이 만든 컴포넌트도 테이블에 나오고, 한 오브젝트에 같은 타입이 여럿이면 그 수대로 센다
-         *          ("Active Instances"). 엔진에 컴포넌트가 늘어나도 패널을 고칠 필요가 없다.
-         */
-        static SceneStatistics collectSceneStatistics( GameObjectManager* pManager );
     };
 } // namespace sw::editor

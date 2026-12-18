@@ -758,7 +758,7 @@ namespace sw
         _listStageBaseline.reserve( _listState.size() );
         for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )
         {
-            _listStageBaseline.push_back( StageBaselineValue{ listSetting[settingIndex]._id, _listState[settingIndex]._committedValue } );
+            _listStageBaseline.push_back( ScalabilityPresetValue{ listSetting[settingIndex]._id, _listState[settingIndex]._committedValue } );
         }
     }
 
@@ -768,7 +768,7 @@ namespace sw
         _confirm.clear();
         uint32 restoredCount = 0;
         // 기준은 설정 id 로 찾는다. 기준 뒤에 더해진 설정(게임 모듈이 더 읽었다)은 기준이 없어 그대로 둔다.
-        for ( const StageBaselineValue& baseline : _listStageBaseline )
+        for ( const ScalabilityPresetValue& baseline : _listStageBaseline )
         {
             const optional<uint32> settingFound = findIndex( baseline._settingID );
             if ( settingFound.has_value() == false )

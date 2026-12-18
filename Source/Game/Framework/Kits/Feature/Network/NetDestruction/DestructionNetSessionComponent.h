@@ -50,17 +50,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 해시 로그 한 줄의 값입니다. */
-    struct DestructionHashRecord
-    {
-        uint64      _hash{ 0 };
-        NetObjectID _netID{ 0 };
-        uint32      _eventCount{ 0 };
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class DestructionNetSession
      * @brief 한 씬의 파괴 복제(서버 또는 클라이언트 한쪽)와 해시 기록입니다. 자세한 계약은 파일 머리말을 보세요.
@@ -101,9 +90,10 @@ namespace sw
         NetPeerRole getSide() const { return _side; }
         uint32      getObjectCount() const { return static_cast<uint32>( _listEntry.size() ); }
         /** @brief 등록한 오브젝트의 번호입니다(등록 순서). */
-        void                                 collectObjectIDs( vector<NetObjectID>& outListNetID ) const;
-        const vector<DestructionHashRecord>& getHashRecords() const { return _listRecord; }
-        const DestructionReplicationStats&   getStats() const;
+        void collectObjectIDs( vector<NetObjectID>& outListNetID ) const;
+        /** @brief 해시 로그 줄들입니다. 줄 하나는 서버가 보내는 해시 본문과 같은 (번호, 사건 수, 해시)다. */
+        const vector<DestructionHashBody>& getHashRecords() const { return _listRecord; }
+        const DestructionReplicationStats& getStats() const;
         /** @brief 등록한 모든 오브젝트의 구조 해시(`DestructionState::computeStateHash`)를 번호 순으로 접은 값입니다. 해시 이력의 `destruction` 줄이 틱마다 남긴다. */
         uint64 computeStateHash() const;
         /** @brief 해시 이력의 `destruction` 줄 제공자입니다 — 세션이 멈춰 있으면 남기지 않고, 아니면 호스트 틱에 `computeStateHash` 를 남깁니다. */
@@ -114,7 +104,7 @@ namespace sw
         DestructionReplicationClient& getClientReplication() { return _client; }
 
         /** @brief 해시 로그 한 줄의 JSON 본문을 만듭니다(`{"side":…,"id":…,"events":…,"hash":…,"name":…}`). 비교 스크립트가 읽습니다. */
-        static string formatHashLine( NetPeerRole side, const DestructionHashRecord& record, string_view objectName );
+        static string formatHashLine( NetPeerRole side, const DestructionHashBody& record, string_view objectName );
 
     private:
         /** @brief 사건 수가 바뀐 오브젝트를 기록하고 로그에 남깁니다. */
@@ -136,7 +126,7 @@ namespace sw
         DestructionReplicationClient       _client;
         vector<Entry>                      _listEntry;
         unordered_map<NetObjectID, uint32> _mapEntryIndex; ///< 번호 → `_listEntry` 위치. 항목은 더하기만 하므로 위치가 바뀌지 않는다(`_listEntry` 와 함께 고친다)
-        vector<DestructionHashRecord>      _listRecord;
+        vector<DestructionHashBody>        _listRecord;
         GameObjectManager*                 _pManager;           ///< 번호표가 있는 씬(빌린 것)
         Subscription                       _routerSubscription; ///< 라우터에 단 처리기(`_server` 또는 `_client`)의 등록. 처리기보다 뒤에 선언한다 — 먼저 풀린다
         const NetClock*                    _pWorldClock;        ///< 월드의 서버 시계(라우터가 든다)

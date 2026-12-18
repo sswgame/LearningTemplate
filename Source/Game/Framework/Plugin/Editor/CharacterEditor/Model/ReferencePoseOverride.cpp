@@ -79,10 +79,10 @@ namespace sw
             }
             else if ( child.isNamed( "Mirror" ) )
             {
-                auto [params, bParamsRead] = reader.readProperties<BoneMirrorParams>( child );
-                const bool bBothNamed      = params._left.empty() == false && params._right.empty() == false;
-                if ( bParamsRead && bBothNamed )
-                    addMirrorPair( params._left, params._right );
+                auto [pair, bPairRead] = reader.readProperties<SkeletonMirrorPair>( child );
+                const bool bBothNamed  = pair._bone.empty() == false && pair._mirroredBone.empty() == false;
+                if ( bPairRead && bBothNamed )
+                    addMirrorPair( pair._bone, pair._mirroredBone );
             }
             else
             {
@@ -107,11 +107,11 @@ namespace sw
             if ( ( boneOverride._fieldMask & BoneOverride::kScaleBit ) != 0 )
                 node.appendAttribute( "scale", CharacterDataReader::formatFloat3( boneOverride._scale ).c_str() );
         }
-        for ( const BoneMirrorPair& pair : _listMirrorPair )
+        for ( const SkeletonMirrorPair& pair : _listMirrorPair )
         {
             XMLNode node = root.appendChild( "Mirror" );
-            node.appendAttribute( "left", pair._left.view() );
-            node.appendAttribute( "right", pair._right.view() );
+            node.appendAttribute( "bone", pair._bone.view() );
+            node.appendAttribute( "mirroredBone", pair._mirroredBone.view() );
         }
         return document.saveToString();
     }
@@ -156,17 +156,17 @@ namespace sw
     {
         if ( findMirrorBone( left ).empty() == false )
             return;
-        _listMirrorPair.push_back( BoneMirrorPair{ left, right } );
+        _listMirrorPair.push_back( SkeletonMirrorPair{ left, right } );
     }
 
     hashed_string ReferencePoseOverride::findMirrorBone( const hashed_string& bone ) const
     {
-        for ( const BoneMirrorPair& pair : _listMirrorPair )
+        for ( const SkeletonMirrorPair& pair : _listMirrorPair )
         {
-            if ( pair._left == bone )
-                return pair._right;
-            if ( pair._right == bone )
-                return pair._left;
+            if ( pair._bone == bone )
+                return pair._mirroredBone;
+            if ( pair._mirroredBone == bone )
+                return pair._bone;
         }
         return hashed_string{};
     }
@@ -209,17 +209,17 @@ namespace sw
                 pOutIssues->addError( "Character.OverrideBoneUnknown", "%#", message.view() );
             }
         }
-        for ( const BoneMirrorPair& pair : _listMirrorPair )
+        for ( const SkeletonMirrorPair& pair : _listMirrorPair )
         {
-            const bool bLeftKnown  = bones.findBone( pair._left ).has_value();
-            const bool bRightKnown = bones.findBone( pair._right ).has_value();
+            const bool bLeftKnown  = bones.findBone( pair._bone ).has_value();
+            const bool bRightKnown = bones.findBone( pair._mirroredBone ).has_value();
             if ( bLeftKnown && bRightKnown )
                 continue;
             bValid = false;
             if ( pOutIssues != nullptr )
             {
                 StringBuilder<constant::buffer::kMax128> message;
-                message.appendFormat( "mirror pair names unknown bone '%#'", bLeftKnown ? pair._right.c_str() : pair._left.c_str() );
+                message.appendFormat( "mirror pair names unknown bone '%#'", bLeftKnown ? pair._mirroredBone.c_str() : pair._bone.c_str() );
                 pOutIssues->addError( "Character.MirrorPairBoneUnknown", "%#", message.view() );
             }
         }

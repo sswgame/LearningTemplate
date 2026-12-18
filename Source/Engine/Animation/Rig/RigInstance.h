@@ -51,8 +51,8 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 포즈 구동이 낸 모프 가중치 하나입니다. */
-    struct RigMorphWeight
+    /** @brief 이름 붙은 가중치 하나입니다(포즈 구동이 낸 모프 가중치 · 시퀀서 슬롯 가중치). */
+    struct RigNamedWeight
     {
         hashed_string _name{};
         float32       _weight{ 0.0f };
@@ -134,7 +134,7 @@ namespace sw
 
         // --- 출력 ---
         /** @brief 포즈 구동이 낸 모프 가중치입니다(평가마다 다시 씁니다). */
-        const vector<RigMorphWeight>& getMorphWeights() const { return _listMorphWeight; }
+        const vector<RigNamedWeight>& getMorphWeights() const { return _listMorphWeight; }
         /** @brief 모프 가중치를 더합니다(노드가 평가 중에 부릅니다). */
         void addMorphWeight( const hashed_string& name, float32 weight );
         /** @brief 공유 스프링 충돌체입니다(물리 에셋이나 호스트 데이터). `use_shared_colliders` 인 스프링 노드가 씁니다. */
@@ -185,12 +185,6 @@ namespace sw
             uint32           _bone{ 0 }; ///< `_kind` 가 `Bone` 일 때만 쓴다
         };
 
-        struct SlotWeight
-        {
-            hashed_string _name{};
-            float32       _weight{ 1.0f };
-        };
-
         /** @brief 접촉 대상 하나의 상태입니다. 원점은 워커(평가)가, 닿은 점 · 가중치는 게임 스레드(준비)가 쓴다 — 프레임 순서로 갈린다. */
         struct ContactState
         {
@@ -216,8 +210,8 @@ namespace sw
         vector<unique_ptr<RigNode>> _listNode;
         vector<vector<uint32>>      _listNodeWrittenBone;
         vector<AnimationLODFade>    _listNodeLODFade; ///< 노드마다 LOD 가중치다(`_listNode` 와 인덱스가 같다).
-        vector<SlotWeight>          _listSlotWeight;
-        vector<RigMorphWeight>      _listMorphWeight;
+        vector<RigNamedWeight>      _listSlotWeight;  ///< 시퀀서가 정한 슬롯 가중치(없는 슬롯은 1 — `getSlotWeight`)
+        vector<RigNamedWeight>      _listMorphWeight;
         vector<RigSpringCollider>   _listSharedCollider;
         vector<BoneTransform>       _listBlendScratch;
         RigPoseBuffer               _pose;

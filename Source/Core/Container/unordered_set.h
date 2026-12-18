@@ -48,61 +48,9 @@ namespace sw
         using const_pointer   = const value_type*;
 
     public:
-        /** @brief 밀집 배열을 순회하는 이터레이터입니다. */
-        class iterator
-        {
-        public:
-            using iterator_category = std::forward_iterator_tag;
-            using value_type        = value_type;
-            using difference_type   = ptrdiff_t;
-            using pointer           = const value_type*;
-            using reference         = const value_type&;
-
-            const unordered_set* _pSet;
-            size_t               _index;
-    #if defined( SW_DO_CHECKS )
-            uint32 _generation; ///< 만들 때의 표 세대(`DenseHashTable::assertIteratorGeneration`)
-    #endif
-
-            iterator( const unordered_set* pSet, size_t index )
-                : _pSet{ pSet }
-                , _index{ index }
-    #if defined( SW_DO_CHECKS )
-                , _generation{ pSet != nullptr ? pSet->getIteratorGeneration() : 0u }
-    #endif
-            {
-            }
-
-            iterator& operator++()
-            {
-                assertGeneration();
-                ++_index;
-                return *this;
-            }
-
-            bool      operator==( const iterator& other ) const { return _index == other._index; }
-            bool      operator!=( const iterator& other ) const { return _index != other._index; }
-            reference operator*() const
-            {
-                assertGeneration();
-                return std::as_const( _pSet->_listDenseData )[_index]._key;
-            }
-            pointer operator->() const
-            {
-                assertGeneration();
-                return &std::as_const( _pSet->_listDenseData )[_index]._key;
-            }
-
-        private:
-            void assertGeneration() const noexcept
-            {
-    #if defined( SW_DO_CHECKS )
-                _pSet->assertIteratorGeneration( _generation );
-    #endif
-            }
-        };
-
-        using const_iterator = iterator; // 집합의 이터레이터는 언제나 const 다
+        /** @brief 밀집 배열을 넣은 순서로 도는 이터레이터입니다(`DenseHashTable::Iterator`). 집합의 이터레이터는 언제나 const 다. */
+        using iterator       = typename Base::template Iterator<true>;
+        using const_iterator = iterator;
 
         // ------------------------------------------------------------------------------
         // 1) 생성 — 복사 · 이동 · 대입은 몸통의 것을 암시적으로 부른다
@@ -214,8 +162,8 @@ namespace sw
                 return end();
             (void)*position; // 낡은 이터레이터면 여기서 단언한다(세대 검사)
             SW_SCOPED_RACE_WRITE();
-            this->eraseAt( position._index );
-            return iterator( this, position._index );
+            this->eraseAt( position.getIndex() );
+            return iterator( this, position.getIndex() );
         }
     };
 

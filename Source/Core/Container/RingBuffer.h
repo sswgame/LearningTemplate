@@ -17,6 +17,7 @@
 #include "Core/Concurrency/SeqlockCell.h"
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/IndexIterator.h"
 #include "Core/Container/array.h"
 #include "Core/Container/span.h"
 #include "Core/Math/MathUtil.h"
@@ -149,32 +150,13 @@ namespace sw
         static_assert( TOverflow == RingOverflow::OverwriteOldest, "a single-thread RingBuffer keeps the newest values (a bounded hand-off is the SingleProducerSingleConsumer ring)" );
         static constexpr uint32 kMask = TCapacity - 1;
 
+        template <typename, typename>
+        friend class internal::IndexIterator;
+
     public:
         /** @brief 오래된 것부터 새것 순서로 도는 반복자입니다. */
-        template <typename TBuffer, typename TValue>
-        class Iterator
-        {
-        public:
-            Iterator( TBuffer* pBuffer, uint32 index )
-                : _pBuffer{ pBuffer }
-                , _index{ index }
-            {
-            }
-
-            TValue&   operator*() const { return ( *_pBuffer )[_index]; }
-            TValue*   operator->() const { return &( *_pBuffer )[_index]; }
-            Iterator& operator++()
-            {
-                ++_index;
-                return *this;
-            }
-            bool operator==( const Iterator& other ) const { return _index == other._index; }
-            bool operator!=( const Iterator& other ) const { return _index != other._index; }
-
-        private:
-            TBuffer* _pBuffer;
-            uint32   _index;
-        };
+        using iterator       = internal::IndexIterator<RingBuffer, T>;
+        using const_iterator = internal::IndexIterator<const RingBuffer, const T>;
 
         RingBuffer()
             : _arrItem{}
@@ -226,12 +208,24 @@ namespace sw
         bool                    full() const { return _count == TCapacity; }
         static constexpr uint32 capacity() { return TCapacity; }
 
-        Iterator<RingBuffer, T>             begin() { return { this, 0 }; }
-        Iterator<RingBuffer, T>             end() { return { this, _count }; }
-        Iterator<const RingBuffer, const T> begin() const { return { this, 0 }; }
-        Iterator<const RingBuffer, const T> end() const { return { this, _count }; }
+        iterator       begin() { return { this, 0 }; }
+        iterator       end() { return { this, _count }; }
+        const_iterator begin() const { return { this, 0 }; }
+        const_iterator end() const { return { this, _count }; }
 
     private:
+        /** @brief 반복자(`internal::IndexIterator`)가 역참조하는 칸입니다. 0 이 가장 오래된 값입니다. */
+        T* getIteratorSlot( size_t index )
+        {
+            SW_CHECK_INDEX( index, _count );
+            return &_arrItem[( _head + index ) & kMask];
+        }
+        const T* getIteratorSlot( size_t index ) const
+        {
+            SW_CHECK_INDEX( index, _count );
+            return &_arrItem[( _head + index ) & kMask];
+        }
+
         /** @brief 새 값이 들어갈 슬롯을 돌려줍니다. 가득 차 있으면 가장 오래된 슬롯이며 시작을 한 칸 민다. */
         uint32 acquireSlot()
         {

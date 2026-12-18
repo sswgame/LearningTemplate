@@ -199,10 +199,10 @@ namespace
             return listReply.empty() ? AccountClientReply{} : listReply.front();
         }
 
-        vector<AccountClientEvent> takeEvents( int32 index )
+        vector<AccountRevokedPush> takeEvents( int32 index )
         {
             poll();
-            vector<AccountClientEvent> listEvent;
+            vector<AccountRevokedPush> listEvent;
             (void)getAccount( index ).pollEvents( listEvent );
             return listEvent;
         }
@@ -458,7 +458,7 @@ SW_TEST_CASE( AccountServiceTest, DuplicateLoginKicksTheOldConnection )
     SW_EXPECT_EQUAL( reply._grant._token._sessionID, rig._accountService.findSessionID( accountID ) );
     SW_EXPECT_NOT_EQUAL( oldSession, reply._grant._token._sessionID );
 
-    const vector<AccountClientEvent> listEvent = rig.takeEvents( first );
+    const vector<AccountRevokedPush> listEvent = rig.takeEvents( first );
     SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._reason == LoginRevokeReason::DuplicateLogin );
     SW_EXPECT_TRUE( rig.getAccount( first ).getToken().isEmpty() );
@@ -559,7 +559,7 @@ SW_TEST_CASE( AccountServiceTest, AdministrativeRevokeCarriesTheReasonCode )
     const LoginSessionToken token     = rig.getAccount( client ).getToken();
 
     rig._accountService.getSessionControl().revokeAccountSessions( accountID, "gm.kick", kNow );
-    const vector<AccountClientEvent> listEvent = rig.takeEvents( client );
+    const vector<AccountRevokedPush> listEvent = rig.takeEvents( client );
     SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
     SW_EXPECT_EQUAL( string( "gm.kick" ), listEvent[0]._reasonCode );
     SW_EXPECT_TRUE( listEvent[0]._reason == LoginRevokeReason::Administrative );
@@ -603,7 +603,7 @@ SW_TEST_CASE( AccountServiceTest, RevokeNotificationFromAnotherServer )
     SW_REQUIRE_TRUE( AccountBus::kRevokeTopic.publish( *other._host.getServerBus(), notification ) );
     pollBoth();
     SW_EXPECT_EQUAL( uint64( 0 ), rig._accountService.findSessionID( accountID ) );
-    vector<AccountClientEvent> listEvent;
+    vector<AccountRevokedPush> listEvent;
     SW_REQUIRE_EQUAL( 1, rig.getAccount( client ).pollEvents( listEvent ) );
     SW_EXPECT_EQUAL( string( "gm.kick" ), listEvent[0]._reasonCode );
     SW_EXPECT_TRUE( listEvent[0]._reason == LoginRevokeReason::Administrative );

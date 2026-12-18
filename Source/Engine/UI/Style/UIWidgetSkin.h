@@ -64,16 +64,9 @@ namespace sw
 
         struct ComboBox
         {
-            float4  _padding{};
-            UIBrush _popup{};
-            float4  _popupPadding{};
-            float4  _popupShadowColor{};
-            float2  _popupShadowOffset{};
-            float32 _popupShadowBlur{ 0.0f };
-            float32 _optionHeight{ 0.0f };
-            float4  _optionPadding{};
-            float32 _optionCornerRadius{ 0.0f };
-            Arrow   _arrow{};
+            float4             _padding{};
+            ComboBoxPopupStyle _popup{};
+            Arrow              _arrow{};
         };
 
         struct Rotator

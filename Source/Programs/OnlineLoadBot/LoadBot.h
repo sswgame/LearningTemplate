@@ -221,7 +221,7 @@ namespace sw
         vector<MailboxNewMail>     _listNewMail;
         vector<TradeClientReply>   _listTradeReply;
         vector<TradeClientUpdate>  _listTradeUpdate;
-        vector<TradeLeg>           _listTradeLeg; ///< 이 거래에서 내놓을 것(신청하는 짝수 봇만)
+        vector<LedgerAssetAmount>  _listTradeLeg; ///< 이 거래에서 내놓을 것(신청하는 짝수 봇만)
         string                     _displayName;  ///< 로그인 응답의 표시 이름 — 짝이 거래 신청에 쓴다
         LoadBotRunner*             _pRunner;
         StreamConnectionHandle     _connection;

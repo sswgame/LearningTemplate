@@ -45,7 +45,7 @@ namespace sw
                 vector<int32>  _listNext; ///< 점마다 같은 셀의 앞 점
                 vector<float2> _listPoint;
 
-                void init( const PlacementRegion& region, float32 minDistance )
+                void init( const AABB2D& region, float32 minDistance )
                 {
                     const float32 width  = MathUtil::max( region._max._x - region._min._x, 0.0f );
                     const float32 height = MathUtil::max( region._max._y - region._min._y, 0.0f );
@@ -100,7 +100,7 @@ namespace sw
             };
 
             /** @brief 밀도 × 면적의 후보 수입니다. 영역이 비었거나 밀도가 0 이면 0 이고, 상한을 넘으면 잘라 @p outClamped 를 켭니다. */
-            static uint32 computeCandidateCount( const PlacementRule& rule, const PlacementRegion& region, bool& outClamped )
+            static uint32 computeCandidateCount( const PlacementRule& rule, const AABB2D& region, bool& outClamped )
             {
                 outClamped         = false;
                 const float32 area = ( region._max._x - region._min._x ) * ( region._max._y - region._min._y );
@@ -114,7 +114,7 @@ namespace sw
             }
 
             /** @brief 후보 @p candidateIndex 의 평면 위치입니다. 판정과 최소 거리가 같은 식으로 다시 구한다. */
-            static float2 computeCandidatePosition( const PlacementRule& rule, const PlacementRegion& region, uint32 candidateIndex )
+            static float2 computeCandidatePosition( const PlacementRule& rule, const AABB2D& region, uint32 candidateIndex )
             {
                 const float2 size{ region._max._x - region._min._x, region._max._y - region._min._y };
                 return float2{ region._min._x + PlacementScatter::toUnit( PlacementScatter::hashCandidate( rule._seed, candidateIndex, kStreamU ) ) * size._x,
@@ -160,10 +160,10 @@ namespace sw
             struct SampleJob
             {
                 const PlacementRule*             _pRule{ nullptr };
-                const PlacementRegion*           _pRegion{ nullptr };
+                const AABB2D*                    _pRegion{ nullptr };
                 const IPlacementSurface*         _pSurface{ nullptr };
                 const vector<PlacedVolumeShape>* _pExclusion{ nullptr };
-                const PlacementRegion*           _pDirtyArea{ nullptr };
+                const AABB2D*                    _pDirtyArea{ nullptr };
 
                 /** @brief 후보 @p candidateIndex 를 판정해 제 칸 @p outCandidate 에 씁니다(`parallelFor` 본문). 더티 영역 밖이면 칸을 그대로 둔다. */
                 void operator()( uint32 candidateIndex, PlacementCandidate& outCandidate ) const
@@ -225,7 +225,7 @@ namespace sw
         { return unit * total; } );
     }
 
-    void PlacementScatter::scatter( const PlacementRule& rule, const PlacementRegion& region, const IPlacementSurface* pSurface,
+    void PlacementScatter::scatter( const PlacementRule& rule, const AABB2D& region, const IPlacementSurface* pSurface,
                                     const vector<PlacedVolumeShape>& listExclusion, const vector<float32>& listEntryWeight,
                                     vector<PlacementInstance>& outListInstance )
     {
@@ -234,7 +234,7 @@ namespace sw
         resolveCandidates( rule, region, listCandidate, listEntryWeight, outListInstance );
     }
 
-    void PlacementScatter::sampleCandidates( const PlacementRule& rule, const PlacementRegion& region, const IPlacementSurface* pSurface,
+    void PlacementScatter::sampleCandidates( const PlacementRule& rule, const AABB2D& region, const IPlacementSurface* pSurface,
                                              const vector<PlacedVolumeShape>& listExclusion, vector<PlacementCandidate>& outListCandidate )
     {
         using Internal = PlacementRuleInternal;
@@ -249,8 +249,8 @@ namespace sw
         engine::parallelFor( span<PlacementCandidate>( outListCandidate ), ParallelSchedule::byCost(), job );
     }
 
-    bool PlacementScatter::resampleCandidates( const PlacementRule& rule, const PlacementRegion& region, const IPlacementSurface* pSurface,
-                                               const vector<PlacedVolumeShape>& listExclusion, const PlacementRegion& dirtyArea,
+    bool PlacementScatter::resampleCandidates( const PlacementRule& rule, const AABB2D& region, const IPlacementSurface* pSurface,
+                                               const vector<PlacedVolumeShape>& listExclusion, const AABB2D& dirtyArea,
                                                vector<PlacementCandidate>& inoutListCandidate )
     {
         using Internal = PlacementRuleInternal;
@@ -263,7 +263,7 @@ namespace sw
         return true;
     }
 
-    void PlacementScatter::resolveCandidates( const PlacementRule& rule, const PlacementRegion& region, const vector<PlacementCandidate>& listCandidate,
+    void PlacementScatter::resolveCandidates( const PlacementRule& rule, const AABB2D& region, const vector<PlacementCandidate>& listCandidate,
                                               const vector<float32>& listEntryWeight, vector<PlacementInstance>& outListInstance )
     {
         using Internal = PlacementRuleInternal;

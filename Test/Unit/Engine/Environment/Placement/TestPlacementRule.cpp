@@ -46,9 +46,9 @@ namespace
             return rule;
         }
 
-        static PlacementRegion makeRegion( float32 size )
+        static AABB2D makeRegion( float32 size )
         {
-            PlacementRegion region;
+            AABB2D region;
             region._min = float2{ 0.0f, 0.0f };
             region._max = float2{ size, size };
             return region;
@@ -68,7 +68,7 @@ namespace
 SW_TEST_CASE( PlacementRuleTest, SameSeedGivesTheSameInstances )
 {
     const PlacementRule       rule   = PlacementRuleTestUtil::makeRule();
-    const PlacementRegion     region = PlacementRuleTestUtil::makeRegion( 40.0f );
+    const AABB2D              region = PlacementRuleTestUtil::makeRegion( 40.0f );
     const vector<float32>     listWeight{ 1.0f, 2.0f };
     vector<PlacementInstance> listFirst;
     vector<PlacementInstance> listSecond;
@@ -238,7 +238,7 @@ SW_TEST_CASE( PlacementRuleTest, LayerFilterAndDensityMap )
 SW_TEST_CASE( PlacementRuleTest, ExclusionAreasStayEmptyAndKeepTheRest )
 {
     const PlacementRule       rule   = PlacementRuleTestUtil::makeRule();
-    const PlacementRegion     region = PlacementRuleTestUtil::makeRegion( 40.0f );
+    const AABB2D              region = PlacementRuleTestUtil::makeRegion( 40.0f );
     vector<PlacementInstance> listOpen;
     PlacementScatter::scatter( rule, region, nullptr, {}, {}, listOpen );
 
@@ -307,7 +307,7 @@ SW_TEST_CASE( PlacementRuleTest, ScatterOnTwoDimensionalTiles )
     rule._minDistance    = 0.4f;
     rule._layerIndex     = 0;
     rule._layerMinWeight = 0.5f;
-    PlacementRegion region;
+    AABB2D region;
     region._min = float2{ -4.0f, -4.0f }; // 맵 밖까지 덮는다 — 밖은 표면이 아니다
     region._max = float2{ 20.0f, 12.0f };
     vector<PlacementInstance> listInstance;

@@ -260,21 +260,15 @@ namespace sw
         _pCmd = nullptr;
     }
 
-    /** @brief 종류 → 실행 함수 표입니다. 프레임 패스 종류(`RenderPassKindInfo::isFramePass`)만 칸이 있다. */
+    /** @brief 종류 → 실행 함수 표를 짓습니다. 프레임 패스 종류(`RenderPassKindInfo::isFramePass`)만 칸이 있다. 실행 함수가 private 이라 멤버 형식에서 짓는다. */
     struct FramePassRecorder::PassExecutorTable
     {
-        PassExecutor _arrExecutor[kRenderPassKindCount]{};
-        bool         _bValid{ true }; ///< 프레임 패스 종류마다 실행 함수가 하나이고 다른 종류는 칸이 비었다
+        using Table = RenderPassExecutorTable<PassExecutor>;
 
-        static constexpr PassExecutorTable make()
+        static constexpr Table make()
         {
-            struct Row
-            {
-                RenderPassKind _type;
-                PassExecutor   _executor;
-            };
             // clang-format off
-            const Row arrRow[] = {
+            const Table::Row arrRow[] = {
                 { RenderPassKind::DepthHistory,      &FramePassRecorder::recordDepthHistories },
                 { RenderPassKind::HZBBuild,          &FramePassRecorder::recordFrameHZBs },
                 { RenderPassKind::VFXSimulation,     &FramePassRecorder::recordVFXSimulation },
@@ -290,27 +284,19 @@ namespace sw
                 { RenderPassKind::CanvasMarker,      &FramePassRecorder::dispatchCanvasMarkers },
             };
             // clang-format on
-            PassExecutorTable table{};
-            for ( const Row& row : arrRow )
-            {
-                PassExecutor& cell = table._arrExecutor[static_cast<uint32>( row._type )];
-                table._bValid      = table._bValid && cell == nullptr && row._executor != nullptr;
-                cell               = row._executor;
-            }
-            for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
-            {
-                const bool bFramePass = RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) ).isFramePass();
-                table._bValid         = table._bValid && ( table._arrExecutor[index] != nullptr ) == bFramePass;
-            }
+            Table table{};
+            table.addRows( arrRow );
+            table.requireExactly( []( const RenderPassKindInfo& info )
+            { return info.isFramePass(); } );
             return table;
         }
     };
 
     FramePassRecorder::PassExecutor FramePassRecorder::findPassExecutor( RenderPassKind type )
     {
-        static constexpr PassExecutorTable kTable = PassExecutorTable::make();
+        static constexpr PassExecutorTable::Table kTable = PassExecutorTable::make();
         static_assert( kTable._bValid, "프레임 패스 종류마다 실행 함수가 하나 있어야 하고 다른 종류는 칸이 없어야 한다(FramePassRecorder::PassExecutorTable::make)" );
-        return kTable._arrExecutor[static_cast<uint32>( RenderPassKindInfo::find( type ).getType() )];
+        return kTable.find( type );
     }
 
     bool FramePassRecorder::hasPassExecutor( RenderPassKind type )

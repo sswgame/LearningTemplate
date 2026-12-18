@@ -321,9 +321,9 @@ namespace
         return balance._amount;
     }
 
-    ServiceMailAttachment makeAttachment( const utf8* pAssetID, int64 amount )
+    LedgerAssetAmount makeAttachment( const utf8* pAssetID, int64 amount )
     {
-        ServiceMailAttachment attachment;
+        LedgerAssetAmount attachment;
         attachment._assetID = LedgerAssetID::parseOrEmpty( pAssetID );
         attachment._amount  = amount;
         return attachment;

@@ -56,7 +56,7 @@ namespace
             return mesh;
         }
 
-        static FoliageMesh makeFoliageMesh( const vector<FoliageSection>& listSection )
+        static FoliageMesh makeFoliageMesh( const vector<MeshSectionMaterial>& listSection )
         {
             FoliageMesh foliageMesh;
             foliageMesh._meshID      = "test/tree.mesh";
@@ -64,9 +64,9 @@ namespace
             return foliageMesh;
         }
 
-        static FoliageSection makeSection( string_view name, string_view materialPath )
+        static MeshSectionMaterial makeSection( string_view name, string_view materialPath )
         {
-            FoliageSection section;
+            MeshSectionMaterial section;
             section._sectionName  = string( name );
             section._materialPath = string( materialPath );
             return section;

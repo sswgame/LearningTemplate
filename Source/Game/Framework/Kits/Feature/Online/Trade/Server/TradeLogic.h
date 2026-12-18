@@ -76,7 +76,7 @@ namespace sw
 
         void invite( AccountID fromID, AccountID toID, UnixMilliseconds now, uint64 requestTag );
         void respondInvite( AccountID responderID, uint64 tradeID, bool bAccept, UnixMilliseconds now, uint64 requestTag );
-        void setOffer( AccountID instigatorID, uint64 tradeID, const vector<TradeLeg>& listLeg, UnixMilliseconds now, uint64 requestTag );
+        void setOffer( AccountID instigatorID, uint64 tradeID, const vector<LedgerAssetAmount>& listLeg, UnixMilliseconds now, uint64 requestTag );
         void lock( AccountID instigatorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag );
         void confirm( AccountID instigatorID, uint64 tradeID, uint32 seenOwnRevision, uint32 seenPeerRevision, UnixMilliseconds now, uint64 requestTag );
         void cancel( AccountID instigatorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag );

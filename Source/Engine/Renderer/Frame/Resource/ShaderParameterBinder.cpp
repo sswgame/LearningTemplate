@@ -196,7 +196,7 @@ namespace sw
                         if ( pSkipAutoIndexKey != nullptr && member._autoIndexKey == *pSkipAutoIndexKey )
                             continue; // 셰이더가 이 칸을 읽지 않는다(부르는 쪽이 루트 상수로 싣는다) — 비교용 바이트에서 뺀다
 
-                        const RegisteredTexture* pTexture = member._autoIndexBuffer.has_value() ? nullptr : registry.findTexture( member._autoIndexKey );
+                        const RHIBindlessTexture* pTexture = member._autoIndexBuffer.has_value() ? nullptr : registry.findTexture( member._autoIndexKey );
                         if ( pTexture != nullptr )
                         {
                             validateIndex( pIndexCheck, bCheckIndex, pTexture->_srv, member._valueKey );

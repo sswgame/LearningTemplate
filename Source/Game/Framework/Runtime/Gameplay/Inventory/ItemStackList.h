@@ -9,11 +9,15 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class Archive;
+    struct ItemDef;
 
     /**
      * @struct ItemStack
@@ -23,6 +27,18 @@ namespace sw
     {
         hashed_string _itemID{};
         int32         _count{ 0 };
+    };
+
+    /** @brief 데이터 파일의 아이템 줄(`<… item count/>`)입니다. 레시피의 `<In|Tool|Out>` 과 퀘스트 보상의 `<Item>` 이 함께 읽는다. 읽은 줄은 `ItemStackList` 에 더한다. */
+    REFLECT()
+    struct SW_GAME_API ItemStackParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        CatalogKey<ItemDef> _item{}; ///< 재료 · 도구 · 결과 · 보상은 모두 아이템이다(요리 · 연금술 물건도 아이템 카탈로그 항목)
+        PROPERTY( Min = 1 )
+        int32 _count{ 1 };
     };
 } // namespace sw
 
