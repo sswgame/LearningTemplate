@@ -30,6 +30,7 @@
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Graphics/RHI/RHISurfaceTransform.h"
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHIThreadGroupSize.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
@@ -42,10 +43,6 @@ namespace sw
     struct RHIDeviceDesc;
     struct RHIDisplayMetadata;
     struct RHISwapChainDesc;
-    struct RHITextureDesc;
-    struct RHITextureMipSpan;
-    struct RHITextureRegionUploadDesc;
-    struct RHITextureUploadDesc;
     struct RHITransferSubmit;
     struct RHITransferTicket;
 
@@ -116,36 +113,6 @@ namespace sw
         friend struct RHIPipelineState;
         friend struct RHIStructuredBuffer;
         friend struct RHITextureSlot;
-    };
-
-    /**
-     * @brief 산 텍스처의 모양과 용도입니다(`IRHIDevice::describeTexture`). 공용 입구(bindless 등록 · 블릿 · 업로드 검사)는 백엔드를 묻지 않고 이 값으로 판정한다.
-     * @details 값은 만들 때의 서술(`RHITextureDesc`)과 같다. 깊이 형식은 백엔드가 고른 네이티브 형식과 상관없이 `constant::render::kDepthStencilFormat` 이다.
-     */
-    struct RHITextureInfo
-    {
-        RHIFormat              _format{ RHIFormat::Unknown };
-        uint32                 _width{ 0 };
-        uint32                 _height{ 0 };
-        uint32                 _mipLevels{ 0 };
-        uint32                 _arraySize{ 0 }; ///< 면 수(배열 원소 · 큐브 면)
-        RHITextureDimension    _dimension{ RHITextureDimension::Texture2D };
-        uint8                  _bRenderTarget        : 1; ///< 컬러 렌더 타깃으로 만들었다(`RHITextureDesc::_bIsRenderTarget`, 깊이는 넣지 않는다)
-        uint8                  _bDepthStencil        : 1; ///< 깊이 · 스텐실로 만들었다(`RHITextureDesc::_bIsDepthStencil`)
-        uint8                  _bShaderResource      : 1; ///< SRV 로 만들었다(`RHITextureDesc::_bIsShaderResource`)
-        uint8                  _bUnorderedAccess     : 1; ///< UAV 로 만들었다(`RHITextureDesc::_bIsUnorderedAccess`)
-        uint8                  _bFirstUploadComplete : 1; ///< 첫 쓰기 전송이 끝났거나 전송한 적이 없다(`RHITransferSerials::isFirstUploadComplete`)
-        [[maybe_unused]] uint8 _reserved             : 3;
-
-        RHITextureInfo()
-            : _bRenderTarget{ SW_FALSE }
-            , _bDepthStencil{ SW_FALSE }
-            , _bShaderResource{ SW_FALSE }
-            , _bUnorderedAccess{ SW_FALSE }
-            , _bFirstUploadComplete{ SW_FALSE }
-            , _reserved{ 0 }
-        {
-        }
     };
 
     /**

@@ -1034,17 +1034,7 @@ namespace sw
         const WebGPUTextureRecord* const pRecord = findTexture( texture );
         if ( pRecord == nullptr )
             return false;
-        const RHITextureDesc& desc    = pRecord->_desc;
-        outInfo._format               = desc._bIsDepthStencil != SW_FALSE ? constant::render::kDepthStencilFormat : desc._format;
-        outInfo._width                = desc._width;
-        outInfo._height               = desc._height;
-        outInfo._mipLevels            = desc._mipLevels;
-        outInfo._arraySize            = desc._arraySize;
-        outInfo._bRenderTarget        = desc._bIsRenderTarget != SW_FALSE && desc._bIsDepthStencil == SW_FALSE ? SW_TRUE : SW_FALSE;
-        outInfo._bDepthStencil        = desc._bIsDepthStencil;
-        outInfo._dimension            = pRecord->_desc._dimension;
-        outInfo._bShaderResource      = pRecord->_desc._bIsShaderResource;
-        outInfo._bUnorderedAccess     = pRecord->_desc._bIsUnorderedAccess;
+        outInfo                       = RHITextureInfo::fromDesc( pRecord->_desc );
         outInfo._bFirstUploadComplete = _transferSerials.isFirstUploadComplete( *pRecord->_pUploadSerials ) ? SW_TRUE : SW_FALSE;
         return true;
     }

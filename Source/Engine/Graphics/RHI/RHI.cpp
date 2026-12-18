@@ -12,6 +12,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIBackendRegistrySubsystem.h"
+#include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
@@ -117,6 +118,23 @@ namespace sw
         , _arrReserved{ 0 }
         , _placement{}
     {
+    }
+
+    RHITextureInfo RHITextureInfo::fromDesc( const RHITextureDesc& desc )
+    {
+        const bool     bDepth = desc._bIsDepthStencil != SW_FALSE;
+        RHITextureInfo info{};
+        info._format           = bDepth ? constant::render::kDepthStencilFormat : desc._format;
+        info._width            = desc._width;
+        info._height           = desc._height;
+        info._mipLevels        = desc._mipLevels;
+        info._arraySize        = desc._arraySize;
+        info._dimension        = desc._dimension;
+        info._bRenderTarget    = desc._bIsRenderTarget != SW_FALSE && bDepth == false ? SW_TRUE : SW_FALSE;
+        info._bDepthStencil    = desc._bIsDepthStencil;
+        info._bShaderResource  = desc._bIsShaderResource;
+        info._bUnorderedAccess = desc._bIsUnorderedAccess;
+        return info;
     }
 
     static_assert( sizeof( RHITextureDesc ) == RHIInternal::kComparedTextureDescBytes, "a field was added to RHITextureDesc; compare it in RHITextureDesc::operator==" );
