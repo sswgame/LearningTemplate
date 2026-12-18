@@ -136,9 +136,4 @@ namespace sw
     {
         return flags.hasFlag( region._visitedFlag );
     }
-
-    void AdventureCampaign::serializeState( StateIO& io )
-    {
-        io.reflected( *this ); // 판 상태 안에 실리는 본문이다 — 끝 검사(`end`)는 바깥 디렉터가 한다
-    }
 } // namespace sw

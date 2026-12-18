@@ -94,6 +94,8 @@ namespace sw
         // ---- 다른 컴포넌트가 읽는 것(PrePhysics 뒤의 그룹) ----
         /** @brief 이번 프레임의 유닛 스냅샷입니다. 워커에서는 인덱스 대신 `data()` 로 읽습니다. */
         const vector<ArenaUnitView>& getUnitViews() const { return _listUnitView; }
+        /** @brief 유닛 몸 반지름입니다. 탄 맞음과 적끼리 밀기(`ArenaUnitComponent`)가 함께 쓴다. */
+        float32 getUnitRadius() const { return _unitRadius; }
         /** @brief @p object 의 유닛 스냅샷을 반환합니다. 없으면 nullptr 입니다. */
         const ArenaUnitView* findUnitView( GameObjectHandle object ) const;
         /** @brief @p from 과 적대 관계이고 살아 있는 가장 가까운 유닛의 스냅샷을 반환합니다. @p maxRange 밖이면 nullptr 입니다. */
@@ -147,12 +149,10 @@ namespace sw
         optional<float32> findPlayerZ() const;
 
         /**
-         * @brief 유닛(어빌리티 시스템)이 따르는 디렉터를 반환합니다. 같은 오브젝트의 `ArenaUnitComponent` 가 가진 핸들로 씬에서 찾으며, 없으면 nullptr 입니다.
-         * @details 어빌리티가 디렉터를 찾는 경로다. 게임 모듈의 정적 서비스 포인터에 기대지 않으므로 핫 리로드가 디렉터를 다시 만들어도 이어진다.
+         * @brief 유닛 오브젝트의 컴포넌트 @p unitPart(어빌리티 시스템 · 폰)가 따르는 디렉터를 반환합니다. 같은 오브젝트의 `ArenaUnitComponent` 가 가진 핸들로 씬에서 찾으며, 없으면 nullptr 입니다.
+         * @details 어빌리티와 조종자가 디렉터를 찾는 경로다. 게임 모듈의 정적 서비스 포인터에 기대지 않으므로 핫 리로드가 디렉터를 다시 만들어도 이어진다.
          */
-        static const ArenaGameModeComponent* findForUnit( const AbilitySystemComponent& unit );
-        /** @brief 폰(유닛)이 따르는 디렉터를 반환합니다. 조종자가 판단할 때 찾는 경로이며, 없으면 nullptr 입니다. */
-        static const ArenaGameModeComponent* findForPawn( const PawnComponent& pawn );
+        static const ArenaGameModeComponent* findForUnit( const Component& unitPart );
 
     protected:
         /** @brief 어빌리티 카탈로그가 로드돼 있으면 판을 엽니다(웨이브 0이며, 첫 틱이 플레이어와 웨이브 1 을 스폰합니다). */

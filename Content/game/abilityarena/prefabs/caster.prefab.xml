@@ -82,8 +82,7 @@
 			                    _bActive="true"
 			                    _gameMode="0"
 			                    _kind="Caster"
-			                    _facingMode="ControlYaw"
-			                    _unitRadius="0.5">
+			                    _facingMode="ControlYaw">
 				<_listAbilityButton>
 					<ArenaAbilityButton _button="Arena.Melee" _inputID="1" />
 					<ArenaAbilityButton _button="Arena.Fireball" _inputID="2" />

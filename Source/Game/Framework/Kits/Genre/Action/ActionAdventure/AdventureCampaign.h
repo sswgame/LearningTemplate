@@ -83,7 +83,7 @@ namespace sw
         void setRespawnRegion( const hashed_string& region ) { _respawnRegion = region; }
 
         /** @brief 몸과 일어설 지역을 씁니다. 몸의 설정은 `initialize` 에서 받은 것이라 싣지 않는다. */
-        SW_DECLARE_STATE_IO();
+        SW_DECLARE_REFLECTED_STATE_IO()
 
     private:
         PROPERTY( RuntimeState )

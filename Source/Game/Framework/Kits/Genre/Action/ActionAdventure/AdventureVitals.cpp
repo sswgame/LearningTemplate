@@ -178,11 +178,6 @@ namespace sw
         return MathUtil::roundToInt<int32>( _health.getHealth() );
     }
 
-    void AdventureVitals::serializeState( StateIO& io )
-    {
-        io.reflected( *this ); // 칸마다의 바닥은 `PROPERTY( Min · Max )`, 설정이 정하는 상한은 `validateRead`, 체력 최대값은 `finishStateRead` 가 맡는다
-    }
-
     void AdventureVitals::validateRead( ValidationContext& context ) const
     {
         // 값은 하트 수와 그릇이 정한 최대를 넘지 못하고, 두 배 마법을 받지 않았으면 마법 보너스가 없다(게이지는 보너스 상한을 보지 않는다).

@@ -176,11 +176,6 @@ namespace sw
         return true;
     }
 
-    void BattleRoyaleZone::serializeState( StateIO& io )
-    {
-        io.reflected( *this ); // 단계 검사는 `validateRead`, 알림 비우기는 `discardEventsAfterRead` 가 한다
-    }
-
     bool BattleRoyaleZone::isCenterAllowed( const float2& center, float32 radius ) const
     {
         // 원이 맵 밖으로 나가지 않게 한다. 원이 맵보다 크면 중심이 맵 안에 있기만 하면 된다.

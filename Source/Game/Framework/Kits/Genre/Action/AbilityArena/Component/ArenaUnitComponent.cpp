@@ -177,7 +177,7 @@ namespace sw
                 continue;
             const float3  apart    = inoutPosition - other._position._value;
             const float32 distance = apart.getLength();
-            const float32 overlap  = _unitRadius * 2.0f - distance;
+            const float32 overlap  = gameMode.getUnitRadius() * 2.0f - distance;
             if ( overlap <= 0.0f || distance < MathUtil::kLooseEpsilon )
                 continue;
             inoutPosition = inoutPosition + apart * ( 0.5f * overlap / distance );

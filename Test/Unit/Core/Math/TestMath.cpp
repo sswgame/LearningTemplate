@@ -855,6 +855,16 @@ SW_TEST_CASE( MathTest, HorizontalDistanceIgnoresHeight )
     SW_EXPECT_NEAR( 5.0f, sw::float3::getHorizontalDistance( to, from ), 1e-5f );
 }
 
+SW_TEST_CASE( MathTest, ClosestSegmentRatioClampsToEnds )
+{
+    const sw::float3 from{ 0.0f, 0.0f, 0.0f };
+    const sw::float3 to{ 4.0f, 0.0f, 0.0f };
+    SW_EXPECT_NEAR( 0.25f, sw::float3::computeClosestSegmentRatio( from, to, sw::float3{ 1.0f, 3.0f, 0.0f } ), 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, sw::float3::computeClosestSegmentRatio( from, to, sw::float3{ -2.0f, 0.0f, 0.0f } ), 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, sw::float3::computeClosestSegmentRatio( from, to, sw::float3{ 9.0f, 1.0f, 0.0f } ), 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, sw::float3::computeClosestSegmentRatio( from, from, sw::float3{ 1.0f, 0.0f, 0.0f } ), 1e-6f ); // 점 선분
+}
+
 namespace
 {
     /** @brief 같은 길이의 두 바이트 배열에 다른 바이트가 하나라도 있는지입니다. */

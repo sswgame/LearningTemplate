@@ -46,9 +46,8 @@ namespace sw
             {
                 damageEffect.setSetByCallerMagnitude( "Damage", *damage );
                 // 맞힌 자리 — 휘두른 쪽에서 대상 쪽으로. 이 일격으로 쓰러지면 치명 신호가 그 방향을 쓴다.
-                const GameObject*     pSelfObject   = pOwner;
                 const GameObject*     pTargetObject = pManager->resolveGameObject( target );
-                const SceneComponent* pFrom         = pSelfObject != nullptr ? pSelfObject->getPrimarySceneComponent() : nullptr;
+                const SceneComponent* pFrom         = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
                 const SceneComponent* pTo           = pTargetObject != nullptr ? pTargetObject->getPrimarySceneComponent() : nullptr;
                 if ( pFrom != nullptr && pTo != nullptr )
                 {

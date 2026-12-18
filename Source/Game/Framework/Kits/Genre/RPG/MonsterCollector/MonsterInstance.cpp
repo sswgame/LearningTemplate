@@ -63,11 +63,6 @@ namespace sw
         return nullopt;
     }
 
-    void MonsterInstance::serializeState( StateIO& io )
-    {
-        io.reflected( *this ); // 칸 사이 검사는 읽기 검사(`validateRead`)가 한다
-    }
-
     void MonsterInstance::validateRead( ValidationContext& context ) const
     {
         if ( isStateConsistent() == false )

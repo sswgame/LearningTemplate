@@ -575,6 +575,12 @@ namespace sw
         /** @brief 높이(y)를 뺀 수평(XZ 평면) 거리의 제곱을 구합니다. */
         static float32 getHorizontalDistanceSquared( const float3& from, const float3& to ) noexcept;
 
+        /**
+         * @brief 선분 @p from → @p to 위에서 @p point 에 가장 가까운 점의 비율(0 = from, 1 = to)입니다. 선분이 점이면 0 입니다.
+         * @details 가장 가까운 점은 `from + ( to - from ) * ratio` 다. 탄 · 칼날 휩쓸기 · 스프링 충돌이 같은 식을 손으로 적던 자리가 쓴다.
+         */
+        static float32 computeClosestSegmentRatio( const float3& from, const float3& to, const float3& point ) noexcept;
+
         /** @brief 성분별 곱(스케일 적용 · 색 곱)입니다. `operator*` 는 스칼라 곱만이라 손으로 세 성분을 적던 자리가 쓴다. */
         static float3 multiply( const float3& lhs, const float3& rhs ) noexcept;
 
@@ -753,6 +759,15 @@ namespace sw
         const float32 deltaX = to._x - from._x;
         const float32 deltaZ = to._z - from._z;
         return deltaX * deltaX + deltaZ * deltaZ;
+    }
+
+    inline float32 float3::computeClosestSegmentRatio( const float3& from, const float3& to, const float3& point ) noexcept
+    {
+        const float3  segment       = to - from;
+        const float32 lengthSquared = segment.getLengthSquared();
+        if ( lengthSquared <= MathUtil::kEpsilon * MathUtil::kEpsilon )
+            return 0.0f;
+        return MathUtil::clamp( ( point - from ).dot( segment ) / lengthSquared, 0.0f, 1.0f );
     }
 
     inline float3 float3::multiply( const float3& lhs, const float3& rhs ) noexcept

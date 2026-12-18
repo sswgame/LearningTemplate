@@ -209,10 +209,4 @@ namespace sw
         if ( bMarksFit == false )
             context.addError( "dead eye marks exceed the level's mark count or remain while it is off" );
     }
-
-    void WesternSurvival::serializeState( StateIO& io )
-    {
-        io.reflected( *this ); // 코어 게이지도 반사 칸이다. 표시 상한은 `validateRead` 가 본다
-    }
-
 } // namespace sw

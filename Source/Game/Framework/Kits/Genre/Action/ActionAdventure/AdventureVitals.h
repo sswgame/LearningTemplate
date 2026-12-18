@@ -150,7 +150,7 @@ namespace sw
          * @brief 하트 수, 조각 수, 두 배 마법, 체력(`HealthStateMachine`), 마력과 지구력(`RegenGauge`)을 씁니다. 설정은 `initialize` 에서 받은 것이라 싣지 않습니다. 체력 최대값은 하트 수로 다시 계산합니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 하트 수가 설정 범위 밖이거나, 체력 · 마력 · 지구력이 그 최대를 넘거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
-        SW_DECLARE_STATE_IO();
+        SW_DECLARE_REFLECTED_STATE_IO()
         /** @brief 읽기 검사입니다(하트 수 · 조각은 설정 안, 체력 · 마력 · 지구력은 최대 이하, 보너스는 받은 만큼). 몸을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
         void validateRead( ValidationContext& context ) const;
         /**

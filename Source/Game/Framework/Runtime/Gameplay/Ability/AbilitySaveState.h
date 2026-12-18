@@ -44,21 +44,47 @@ namespace sw
     };
 
     /**
-     * @brief 걸린 지속 · 무한 이펙트 하나입니다. 정의는 카탈로그 id 로만 가리킵니다.
+     * @brief 이펙트 스펙(`AbilityEffectSpec`)의 저장 칸입니다. 정의는 카탈로그 id 로만 가리킵니다. 걸린 이펙트(`SavedAbilityEffect`)와 날아가는 탄의 짐(아레나 키트)이 함께 싣는다.
      * @details 건 쪽 핸들(`AbilityEffectContext::_instigator`)은 싣지 않는다 — 오브젝트 핸들은 실행마다 새로 나가 다른 실행에서는 엉뚱한 오브젝트를 가리킨다.
      *          그래서 불러온 주기 피해로 쓰러지면 처치자가 없다. 맞힌 자리(`_hit`)도 즉시 이펙트만 쓰므로 싣지 않는다.
+     *          스펙에 저장할 칸이 늘면 이 형식과 `capture` · `makeSpec` 만 고친다.
      */
+    REFLECT()
+    struct SW_GAME_API SavedAbilityEffectSpec
+    {
+        REFLECT_BODY();
+
+        PROPERTY( RuntimeState )
+        hashed_string _effectID{}; ///< 비었으면 빈 스펙이다(정의가 없거나 카탈로그 밖에서 만든 정의)
+        PROPERTY( RuntimeState )
+        hashed_string _sourceName{}; ///< 건 길(`removeActiveEffectsFromSource` 가 이것으로 지운다)
+        PROPERTY( RuntimeState )
+        int32 _level{ 1 };
+        PROPERTY( RuntimeState )
+        vector<SavedAttributeValue> _listSetByCaller{};
+        PROPERTY( RuntimeState )
+        vector<SavedAttributeValue> _listSourceAttribute{};
+        PROPERTY( RuntimeState )
+        vector<TagID> _listDynamicGrantedTag{};
+
+        /** @brief 스펙 @p spec 의 저장 칸을 모읍니다. 맵은 이름 차례로 놓는다(`SavedAttributeValue::collectSorted`). */
+        static SavedAbilityEffectSpec capture( const AbilityEffectSpec& spec );
+        /** @brief 정의 @p pDef(이 칸의 `_effectID` 로 찾은 것)와 이 칸으로 스펙을 세웁니다. 건 쪽 핸들 · 맞힌 자리는 비어 있습니다. */
+        AbilityEffectSpec makeSpec( shared_ptr<const AbilityEffectDef> pDef ) const;
+        /** @brief 빈 이름(SetByCaller · 쏜 쪽 값)이 없으면 true 입니다. 빈 정의 id 는 부르는 쪽이 본다(탄의 짐은 빈 스펙을 싣는다). */
+        bool hasNamedValues() const;
+
+        SW_DECLARE_REFLECTED_STATE_IO()
+    };
+
+    /** @brief 걸린 지속 · 무한 이펙트 하나입니다. 스펙 칸(`_spec`)에 걸린 동안의 값(스택 · 남은 시간 · 주기 · 모디파이어)을 더한다. */
     REFLECT()
     struct SW_GAME_API SavedAbilityEffect
     {
         REFLECT_BODY();
 
         PROPERTY()
-        hashed_string _effectID{};
-        PROPERTY()
-        hashed_string _sourceName{}; ///< 건 길(`removeActiveEffectsFromSource` 가 이것으로 지운다)
-        PROPERTY()
-        int32 _level{ 1 };
+        SavedAbilityEffectSpec _spec{};
         PROPERTY( Min = 1 )
         int32 _stackCount{ 1 };
         PROPERTY( Units = s )
@@ -69,12 +95,6 @@ namespace sw
         float32 _periodTimer{ 0.0f }; ///< 위 한도(정의의 주기)는 `applySaveState` 가 본다
         PROPERTY( Min = 0 )
         float32 _startTime{ 0.0f };
-        PROPERTY()
-        vector<SavedAttributeValue> _listSetByCaller{};
-        PROPERTY()
-        vector<SavedAttributeValue> _listSourceAttribute{};
-        PROPERTY()
-        vector<TagID> _listDynamicGrantedTag{};
         PROPERTY()
         vector<EvaluatedModifier> _listModifier{}; ///< 적용 순간 계산해 둔 모디파이어(활성 이펙트가 든 값 그대로)
     };

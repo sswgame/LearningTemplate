@@ -132,18 +132,13 @@ namespace sw
                 continue;
             }
             SavedAbilityEffect saved;
-            saved._effectID      = spec._pDef->_id;
-            saved._sourceName    = spec._context._sourceName;
-            saved._level         = spec._level;
+            saved._spec          = SavedAbilityEffectSpec::capture( spec );
             saved._stackCount    = activeEffect._stackCount;
             saved._duration      = activeEffect._duration;
             saved._remainingTime = activeEffect._remaining._remaining;
             saved._periodTimer   = activeEffect._periodTimer;
             saved._startTime     = activeEffect._startTime;
-            SavedAttributeValue::collectSorted( spec._mapSetByCaller, saved._listSetByCaller );
-            SavedAttributeValue::collectSorted( spec._mapSourceAttribute, saved._listSourceAttribute );
-            saved._listDynamicGrantedTag = spec._dynamicGrantedTags.getTags();
-            saved._listModifier          = activeEffect._listEvaluatedModifier;
+            saved._listModifier  = activeEffect._listEvaluatedModifier;
             outState._listEffect.push_back( std::move( saved ) );
         }
 
@@ -196,10 +191,10 @@ namespace sw
         listDef.reserve( state._listEffect.size() );
         for ( const SavedAbilityEffect& saved : state._listEffect )
         {
-            shared_ptr<const AbilityEffectDef> pDef = pCatalog->findEffect( saved._effectID );
+            shared_ptr<const AbilityEffectDef> pDef = pCatalog->findEffect( saved._spec._effectID );
             if ( pDef == nullptr || pDef->_durationPolicy == EffectDurationPolicy::Instant )
             {
-                SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedEffectUnknown", "Ability state of '%#': saved effect '%#' is not a duration or infinite effect in the catalog - refused", ownerName.c_str(), saved._effectID.c_str() );
+                SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedEffectUnknown", "Ability state of '%#': saved effect '%#' is not a duration or infinite effect in the catalog - refused", ownerName.c_str(), saved._spec._effectID.c_str() );
                 return false;
             }
             // 주기 타이머는 갱신 루프가 다음 실행까지 자르는 값이다. 주기보다 크면 실행이 늦어지고, 음수면(칸 하한이 막는다) 한 틱에 주기를 끝없이 돈다.
@@ -208,7 +203,7 @@ namespace sw
             if ( bPeriodBroken || saved._remainingTime > saved._duration.toSecondsFloat32() + MathUtil::kLooseEpsilon )
             {
                 SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedEffectTimerOutOfRange", "Ability state of '%#': saved effect '%#' has period timer %# (period %#) or remaining %# (duration %#) out of range - refused",
-                                 ownerName.c_str(), saved._effectID.c_str(), saved._periodTimer, period, saved._remainingTime, saved._duration.toSecondsFloat32() );
+                                 ownerName.c_str(), saved._spec._effectID.c_str(), saved._periodTimer, period, saved._remainingTime, saved._duration.toSecondsFloat32() );
                 return false;
             }
             // 스택 수는 모디파이어 · 주기 실행에 곱해진다. 쌓지 않는 이펙트는 1, 쌓는 이펙트는 상한까지이고 대상에 하나뿐이다(다시 걸 때 앞의 것만 찾는다).
@@ -218,7 +213,7 @@ namespace sw
              { return pSeen == pDef; } );
             if ( saved._stackCount > maxStack || bSecondStack )
             {
-                SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedEffectStackOutOfRange", "'%#' 의 어빌리티 상태: 이펙트 '%#' 의 스택 %# 가 상한 %# 를 넘거나 쌓는 이펙트가 둘 실렸다 - 거절한다", ownerName.c_str(), saved._effectID.c_str(),
+                SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedEffectStackOutOfRange", "'%#' 의 어빌리티 상태: 이펙트 '%#' 의 스택 %# 가 상한 %# 를 넘거나 쌓는 이펙트가 둘 실렸다 - 거절한다", ownerName.c_str(), saved._spec._effectID.c_str(),
                                  saved._stackCount, maxStack );
                 return false;
             }
@@ -288,21 +283,10 @@ namespace sw
                 const AbilityEffectDef&          def        = *listDef[savedIndex];
                 unique_ptr<ActiveGameplayEffect> pNewEffect = make_unique<ActiveGameplayEffect>();
                 pNewEffect->_handle                         = ActiveEffectHandle{ _handleIDAllocator.allocate() };
-                pNewEffect->_spec._pDef                     = listDef[savedIndex];
-                pNewEffect->_spec._level                    = saved._level;
-                pNewEffect->_spec._context._sourceName      = saved._sourceName;
-                for ( const SavedAttributeValue& value : saved._listSetByCaller )
+                pNewEffect->_spec                           = saved._spec.makeSpec( listDef[savedIndex] );
+                pNewEffect->_grantedTags                    = def._grantedTags;
+                for ( const TagID& tag : saved._spec._listDynamicGrantedTag )
                 {
-                    pNewEffect->_spec._mapSetByCaller.insert_or_assign( value._attribute, value._value );
-                }
-                for ( const SavedAttributeValue& value : saved._listSourceAttribute )
-                {
-                    pNewEffect->_spec._mapSourceAttribute.insert_or_assign( value._attribute, value._value );
-                }
-                pNewEffect->_grantedTags = def._grantedTags;
-                for ( const TagID& tag : saved._listDynamicGrantedTag )
-                {
-                    pNewEffect->_spec._dynamicGrantedTags.addTag( tag );
                     pNewEffect->_grantedTags.addTag( tag );
                 }
                 pNewEffect->_listEvaluatedModifier.insert( pNewEffect->_listEvaluatedModifier.end(), saved._listModifier.begin(), saved._listModifier.end() );
