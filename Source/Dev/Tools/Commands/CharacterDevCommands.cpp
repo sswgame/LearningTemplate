@@ -1,8 +1,8 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
@@ -86,7 +86,7 @@ namespace sw
             static DevCommandResult runHit( const vector<string>& listArgument )
             {
                 float32 damage = 0.0f;
-                if ( StringUtil::parseFloat( listArgument[2], damage ) == false )
+                if ( DevCommandRegistrySubsystem::readFloatArgument( listArgument[2], 0.0f, MathUtil::kMaxFloat, damage ) == false )
                     return DevCommandFailure::invalidArguments();
                 return deliverBoneHit( listArgument[0], listArgument[1], damage, false );
             }
@@ -101,14 +101,8 @@ namespace sw
                 float3                       destination{};
                 if ( listArgument.size() == 4 )
                 {
-                    const bool bParsed = StringUtil::parseFloat( listArgument[1], destination._x ) && StringUtil::parseFloat( listArgument[2], destination._y ) &&
-                                         StringUtil::parseFloat( listArgument[3], destination._z );
-                    if ( bParsed == false )
+                    if ( DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 1, destination ) == false )
                         return DevCommandFailure::invalidArguments();
-                }
-                else if ( listArgument.size() != 2 )
-                {
-                    return DevCommandFailure::invalidArguments(); // 좌표 둘은 오브젝트 이름이 아니다 — 이름 찾기로 넘기지 않는다
                 }
                 else
                 {

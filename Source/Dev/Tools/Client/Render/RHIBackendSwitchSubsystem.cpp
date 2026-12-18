@@ -6,7 +6,6 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -143,11 +142,9 @@ namespace sw
                 RHIBackendSwitchSubsystem* pSwitcher = engine::findSubsystem<RHIBackendSwitchSubsystem>();
                 if ( listArgument.size() == 1 )
                 {
-                    int32 waitMilliseconds = 0;
-                    if ( StringUtil::parseInt( listArgument[0], waitMilliseconds ) == false )
-                        return DevCommandFailure::invalidArguments();
-                    const bool bInRange = 1 <= waitMilliseconds && Duration::fromMilliseconds( waitMilliseconds ) <= kMaxDeviceLossDriverWait;
-                    if ( bInRange == false )
+                    int32       waitMilliseconds = 0;
+                    const int32 maxMilliseconds  = static_cast<int32>( kMaxDeviceLossDriverWait.toMilliseconds() );
+                    if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, maxMilliseconds, waitMilliseconds ) == false )
                     {
                         StringBuilder<constant::buffer::kMax256> replyBuilder;
                         replyBuilder.appendFormat( "driver wait must be 1..%# ms", kMaxDeviceLossDriverWait.toMilliseconds() );

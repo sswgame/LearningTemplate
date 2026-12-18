@@ -56,7 +56,7 @@ namespace sw
         DevConsoleController& operator=( const DevConsoleController& ) = delete;
 
         /**
-         * @brief @p pInput 에 콘솔용 글자 콜백을 등록하고, @p pUI 가 있으면 그 위에 그릴 오버레이를 둡니다.
+         * @brief @p pInput 에 콘솔용 글자 콜백을 등록하고, @p view 가 있으면 그것을 그리는 쪽으로 둡니다.
          * @return 그릴 오버레이를 두었으면 true 입니다. 없어도 입력은 받습니다.
          */
         [[nodiscard]] bool initialize( InputSubsystem* pInput, unique_ptr<IDevConsoleView> view );

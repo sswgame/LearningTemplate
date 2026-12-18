@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -263,6 +264,14 @@ SW_TEST_CASE( DevConsoleRegistryTest, RangeArguments )
     SW_EXPECT_EQUAL( int64( 5 ), amount );
     SW_REQUIRE_TRUE( DevCommandRegistrySubsystem::readInt64Argument( "5000000000", 1, MathUtil::kMaxInt64, amount ) );
     SW_EXPECT_EQUAL( int64( 5000000000 ), amount );
+
+    // 실수 셋(`object.move` 의 x y z): 첫 자리부터 셋을 읽고, 모자라거나 하나라도 틀리면 앞 성분도 쓰지 않는다.
+    float3 position{ 7.0f, 7.0f, 7.0f };
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readFloat3Argument( { "Player", "1", "2" }, 1, position ) );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readFloat3Argument( { "Player", "1", "2", "nan" }, 1, position ) );
+    SW_EXPECT_TRUE( position == float3( 7.0f, 7.0f, 7.0f ) );
+    SW_REQUIRE_TRUE( DevCommandRegistrySubsystem::readFloat3Argument( { "Player", "1", "-2", "3.5" }, 1, position ) );
+    SW_EXPECT_TRUE( position == float3( 1.0f, -2.0f, 3.5f ) );
 }
 
 /** @brief [DevConsoleRegistryTest] 경로 인자는 절대 경로만 받고 거절하면 이유를 답한다. 불리언 인자는 없으면 기본값을 둔다 */

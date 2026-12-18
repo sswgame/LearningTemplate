@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
@@ -92,6 +93,17 @@ namespace sw
         float32 value{ 0.0f };
         // 비교를 뒤집어 NaN 도 범위 밖으로 친다
         if ( StringUtil::parseFloat( argument, value ) == false || ( 0.0f < value ) == false )
+            return false;
+        outValue = value;
+        return true;
+    }
+
+    bool DevCommandRegistrySubsystem::readFloat3Argument( const vector<string>& listArgument, size_t first, float3& outValue )
+    {
+        float3     value;
+        const bool bRead = first + 3 <= listArgument.size() && StringUtil::parseFloat( listArgument[first], value._x ) &&
+                           StringUtil::parseFloat( listArgument[first + 1], value._y ) && StringUtil::parseFloat( listArgument[first + 2], value._z );
+        if ( bRead == false )
             return false;
         outValue = value;
         return true;

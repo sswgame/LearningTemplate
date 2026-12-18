@@ -138,26 +138,6 @@ namespace sw
                 return FileUtil::reserveUniquePath( makeAutomationOutputFolderPath().join( scenarioName ).join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryKind::Folder );
             }
 
-            /**
-             * @brief 이 구성에 없는 단계가 들어 있는 시나리오면 그 첫 단계를 반환합니다. 개발 명령을 부르는 단계(`AutomationStepReference::DevCommandLine`)는 Shipping 에서 빠집니다.
-             * @details 그런 시나리오는 이 구성에서 돌 수 없을 뿐 틀린 것이 아니다. 읽기 오류(11)가 아니라 건너뜀(13)으로 처리한다
-             *          (언리얼 자동화 테스트가 구성에 없는 문맥의 테스트를 목록에서 빼는 것과 같다).
-             */
-            static const AutomationStep* findStepMissingFromThisBuild( [[maybe_unused]] const AutomationScenario& scenario )
-            {
-#if !defined( SW_SHIPPING )
-                return nullptr;
-#else
-                for ( const AutomationStep& step : scenario.getSteps() )
-                {
-                    const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
-                    if ( pRegistration != nullptr && pRegistration->_reference == AutomationStepReference::DevCommandLine )
-                        return &step;
-                }
-                return nullptr;
-#endif
-            }
-
             /** @brief @p step 의 `watch` 가 렌더 결과를 따르는 감시 값(`AutomationReadSource::Render`)이면 true 입니다. 감시 값이 없거나 등록이 없는 이름(그 단계가 따로 진다)은 false 입니다. */
             static bool usesRenderWatch( const AutomationStep& step )
             {
@@ -382,13 +362,7 @@ namespace sw
             finish( AutomationRunResult::skipped( reason.view(), true ) );
             return true;
         }
-        const AutomationStep* pMissingStep = AutomationRunnerInternal::findStepMissingFromThisBuild( _scenario );
-        if ( pMissingStep == nullptr )
-            return false;
-        StringBuilder<constant::buffer::kMax256> reason;
-        reason.appendFormat( "%#: dev commands are compiled out of this build", pMissingStep->describe() );
-        finish( AutomationRunResult::skipped( reason.view(), true ) );
-        return true;
+        return false;
     }
 
     void AutomationRunner::restoreFileAtEnd( const AbsolutePath& absolutePath, string originalText )

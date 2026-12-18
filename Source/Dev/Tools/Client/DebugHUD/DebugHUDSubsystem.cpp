@@ -234,8 +234,10 @@ namespace sw
                 }
                 if ( StringUtil::equals( word, "opacity", TextCase::IgnoreCase ) )
                 {
-                    float32 opacity = 0.0f;
-                    if ( listArgument.size() < 2 || StringUtil::parseFloat( listArgument[1], opacity ) == false )
+                    float32    opacity = 0.0f;
+                    const bool bRead   = listArgument.size() >= 2 &&
+                                       DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], DebugHUDSubsystem::kMinOpacity, DebugHUDSubsystem::kMaxOpacity, opacity );
+                    if ( bRead == false )
                         return DevCommandFailure::invalidArguments();
                     pHUD->setOpacity( opacity );
                     fixed_string<constant::buffer::kMax64> reply;

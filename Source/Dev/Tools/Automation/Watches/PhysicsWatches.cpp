@@ -11,7 +11,6 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
@@ -238,9 +237,8 @@ namespace sw
              */
             static DevCommandResult runPush( const vector<string>& listArgument )
             {
-                float3     velocity{};
-                const bool bParsed = StringUtil::parseFloat( listArgument[1], velocity._x ) && StringUtil::parseFloat( listArgument[2], velocity._y ) && StringUtil::parseFloat( listArgument[3], velocity._z );
-                if ( bParsed == false )
+                float3 velocity{};
+                if ( DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 1, velocity ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<RigidBodyComponent*> body = AutomationTarget::findComponentInActiveScene<RigidBodyComponent>( listArgument[0] );
                 if ( body.has_value() == false )

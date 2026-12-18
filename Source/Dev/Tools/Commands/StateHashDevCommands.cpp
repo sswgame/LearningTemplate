@@ -38,7 +38,6 @@ namespace sw
                     return DevCommandFailure::make( "no active scene" );
                 vector<StateHashSample> listSample;
                 listSample.push_back( StateHashSample{ 0, SceneObjectHash::compute( key, *pManager ) } );
-                reply.clear();
                 StateHashHistorySubsystem::writeReport( listSample, reply );
                 return DevCommandReply::ok( reply );
             }
@@ -123,7 +122,6 @@ namespace sw
                     return DevCommandFailure::make( makeNoChannelReply( channelName ) );
                 vector<StateHashSample> listSample;
                 pHistory->collectChannel( channelName, fromTick, count, listSample );
-                reply.clear();
                 StateHashHistorySubsystem::writeReport( listSample, reply );
                 return DevCommandReply::ok( reply );
             }

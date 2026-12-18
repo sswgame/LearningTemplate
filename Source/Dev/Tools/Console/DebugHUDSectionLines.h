@@ -1,7 +1,7 @@
 /**
  * @file DebugHUDSectionLines.h
  * @brief 디버그 HUD 섹션 하나의 줄을 모두 적는 곳입니다 — 줄 본문과 그 섹션의 감시 값 묶음. 게임 HUD · 에디터 씬 뷰 HUD · `hud.print` 가 함께 씁니다.
- * @details 감시 값 층(`Engine/Automation/Watch`)이 HUD 레지스트리(`Engine/Console`)보다 위라 둘을 잇는 곳이 여기다.
+ * @details 감시 값 층(`Dev/Engine/Automation`)이 HUD 레지스트리(`Dev/Engine/Console`)보다 위라 둘을 잇는 곳이 여기다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

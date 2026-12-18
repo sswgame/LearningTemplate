@@ -21,11 +21,9 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 
-#include <charconv>
-
 /**
  * @file SceneInspectDevCommands.cpp
- * @brief 활성 씬을 들여다보고 고치는 개발 명령입니다(`scene.tree` · `object.dump` · `object.place` · `object.active` · `object.destroy`). 상태 해시 명령(`state.*`)은 `SceneObjectHash.cpp` 에 있다.
+ * @brief 활성 씬을 들여다보고 고치는 개발 명령입니다(`scene.tree` · `object.dump` · `object.place` · `object.active` · `object.destroy`). 상태 해시 명령(`state.*`)은 `StateHashDevCommands.cpp` 에 있다.
  */
 namespace sw
 {
@@ -131,9 +129,8 @@ namespace sw
             /** @brief 이름 붙은 오브젝트의 주 씬 컴포넌트를 로컬 위치 (x, y, z) 에 둡니다(시나리오가 카메라를 멀리 두어 LOD 를 바꾸는 단계). */
             static DevCommandResult setObjectPosition( const vector<string>& listArgument, bool bTeleport )
             {
-                float3     position{};
-                const bool bParsed = StringUtil::parseFloat( listArgument[1], position._x ) && StringUtil::parseFloat( listArgument[2], position._y ) && StringUtil::parseFloat( listArgument[3], position._z );
-                if ( bParsed == false )
+                float3 position{};
+                if ( DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 1, position ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<SceneComponent*, DevCommandFailure> scene = findSceneComponent( listArgument[0] );
                 if ( scene.has_value() == false )
@@ -183,15 +180,15 @@ namespace sw
             /** @brief 이름 붙은 오브젝트를 켜고 끕니다(`GameObject::setActive` — 시나리오가 트리거 · 지역 안에서 끈 대상의 이탈, 다시 켠 대상의 진입을 본다). */
             static DevCommandResult runObjectActive( const vector<string>& listArgument )
             {
-                const bool bParsed = listArgument[1] == "0" || listArgument[1] == "1";
-                if ( bParsed == false )
+                bool bActive = false;
+                if ( StringUtil::tryParseBool( listArgument[1], bActive ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::make( found.error() );
                 StringBuilder<constant::buffer::kMax256> reply;
-                ( *found )->setActive( listArgument[1] == "1" );
-                reply.appendFormat( "%#%#", listArgument[1] == "1" ? "activated " : "deactivated ", listArgument[0] );
+                ( *found )->setActive( bActive );
+                reply.appendFormat( "%#%#", bActive ? "activated " : "deactivated ", listArgument[0] );
                 return DevCommandReply::ok( string( reply.view() ) );
             }
 

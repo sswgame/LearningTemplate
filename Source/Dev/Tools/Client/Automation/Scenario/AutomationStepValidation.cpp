@@ -74,7 +74,6 @@ namespace sw
                 const string* pLine = pRegistration->_reference == AutomationStepReference::DevCommandLine ? step.findAttribute( "line" ) : nullptr;
                 if ( pLine == nullptr )
                     return StableStep::None;
-#if !defined( SW_SHIPPING )
                 const vector<string>                     listToken = StringUtil::splitQuotedTokens( *pLine );
                 const DevCommandRegistrySubsystem* const pCommands = engine::findSubsystem<DevCommandRegistrySubsystem>();
                 const DevCommandRegistration*            pCommand  = listToken.size() == 1 && pCommands != nullptr ? pCommands->findCommand( listToken[0] ) : nullptr;
@@ -82,9 +81,6 @@ namespace sw
                     return StableStep::None;
                 outName = listToken[0];
                 return StableStep::Between;
-#else
-                return StableStep::None;
-#endif
             }
 
             /**
@@ -168,8 +164,7 @@ namespace sw
 
         if ( pRegistration->_reference == AutomationStepReference::DevCommandLine )
         {
-            const string* pLine = step.findAttribute( "line" );
-#if !defined( SW_SHIPPING )
+            const string*  pLine = step.findAttribute( "line" );
             vector<string> listToken;
             if ( pLine != nullptr )
                 listToken = StringUtil::splitQuotedTokens( *pLine );
@@ -179,11 +174,6 @@ namespace sw
                 outName = listToken[0];
                 return AutomationStepDependency::DevCommand;
             }
-#else
-            (void)pLine;
-            outName = "DevCommand";
-            return AutomationStepDependency::DevCommand;
-#endif
         }
         outName = step._kind;
         return AutomationStepDependency::Resolved;

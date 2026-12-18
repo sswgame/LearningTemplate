@@ -12,7 +12,6 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
-#if !defined( SW_SHIPPING )
 namespace sw
 {
     namespace
@@ -29,4 +28,3 @@ namespace sw
     // 긴 캡처는 벽시계로 끝난다. 시나리오는 고정 프레임이 아니라 이 감시 값을 `WaitUntil` 로 기다린다(빠른 백엔드는 몇 백 프레임이 0.3 초 안에 돈다).
     SW_AUTOMATION_WATCH( profilerTraceRecording, "Profiler.TraceRecording", "1 while a profile.trace record capture is still collecting", &tryGetTraceRecording, Simulation );
 } // namespace sw
-#endif

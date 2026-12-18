@@ -58,7 +58,7 @@ namespace sw
         static constexpr uint32 kMaxHistoryCount = 64;
         static constexpr uint32 kMaxOutputCount  = 256;
 
-        /** @param pVariables 전역 변수 표. nullptr 이면 엔진 서비스(`engine::getGlobalVariableManager`)를 씁니다. */
+        /** @param pVariables 전역 변수 표. nullptr 이면 엔진 서비스(`engine::findSubsystem<GlobalVariableManager>`)를 씁니다. */
         explicit DevConsole( GlobalVariableManager* pVariables = nullptr );
 
         /** @brief 한 줄을 실행하고, 기록에 넣고, 입력 · 답을 출력 줄과 로그에 남깁니다. */

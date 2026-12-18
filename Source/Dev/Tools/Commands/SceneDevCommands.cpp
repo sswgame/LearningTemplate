@@ -39,9 +39,7 @@ namespace sw
             /** @brief `<object> <x> <y> <z>` 인자를 활성 씬 오브젝트의 루트 트랜스폼과 위치로 풉니다. 못 풀면 까닭을 담은 실패입니다. */
             static expected<SceneComponent*, DevCommandFailure> resolveMoveTarget( const vector<string>& listArgument, float3& outPosition )
             {
-                const bool bInvalidMoveArguments = StringUtil::parseFloat( listArgument[1], outPosition._x ) == false || StringUtil::parseFloat( listArgument[2], outPosition._y ) == false ||
-                                                   StringUtil::parseFloat( listArgument[3], outPosition._z ) == false;
-                if ( bInvalidMoveArguments )
+                if ( DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 1, outPosition ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<SceneComponent*> rootNode = AutomationTarget::findComponentInActiveScene<SceneComponent>( listArgument[0] );
                 if ( rootNode.has_value() == false )
@@ -74,7 +72,6 @@ namespace sw
                 return DevCommandReply::ok( string( reply.view() ) );
             }
 
-            /** @brief `scene.layer <name> <on|off>` — 활성 씬의 데이터 레이어를 켜고 끕니다. 인자가 없으면 켜진 레이어를 알립니다. */
             /**
              * @brief `camera.cut` — 활성 게임 카메라에 컷을 표시해 다음 프레임이 시간 누적 기록(TAA · 모션 블러 · 노출)을 버리게 합니다(언리얼 `bCameraCut`).
              *        시나리오가 제자리 변화(레이어 · 변수) 뒤 사진을 같은 누적 출발점에서 찍게 한다 — 그리지 않는 프레임에 기대지 않는다(`<AdvanceSimulation>` 은 마지막 프레임을 그린다).
@@ -90,6 +87,7 @@ namespace sw
                 return DevCommandReply::ok( "camera.cut: the next frame discards temporal history" );
             }
 
+            /** @brief `scene.layer <name> <on|off>` — 활성 씬의 데이터 레이어를 켜고 끕니다. 인자가 없으면 켜진 레이어를 알립니다. */
             static DevCommandResult runDataLayer( const vector<string>& listArgument )
             {
                 SceneSubsystem* pManager = engine::findSubsystem<SceneSubsystem>();
@@ -159,8 +157,8 @@ namespace sw
                 }
                 SceneSubLevelSubsystem::Placement placement{};
                 float32                           yawDegrees{ 0.0f };
-                const bool                        bParsed = listArgument[0] == "add" && ( listArgument.size() == 6 || listArgument.size() == 7 ) && StringUtil::parseFloat( listArgument[3], placement._position._x ) &&
-                                     StringUtil::parseFloat( listArgument[4], placement._position._y ) && StringUtil::parseFloat( listArgument[5], placement._position._z ) &&
+                const bool                        bParsed = listArgument[0] == "add" && ( listArgument.size() == 6 || listArgument.size() == 7 ) &&
+                                     DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 3, placement._position ) &&
                                      ( listArgument.size() == 6 || StringUtil::parseFloat( listArgument[6], yawDegrees ) );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
@@ -271,7 +269,8 @@ namespace sw
                 if ( listArgument.size() == 1 )
                 {
                     float32 scale = 1.0f;
-                    if ( StringUtil::parseFloat( listArgument[0], scale ) == false )
+                    // 범위 밖 배율은 `set` 이 말없이 자르므로 여기서 사용법으로 거절한다
+                    if ( DevCommandRegistrySubsystem::readFloatArgument( listArgument[0], GameTimeScaleSubsystem::kMinScale, GameTimeScaleSubsystem::kMaxScale, scale ) == false )
                         return DevCommandFailure::invalidArguments();
                     engine::getSubsystem<GameTimeScaleSubsystem>().set( scale );
                 }

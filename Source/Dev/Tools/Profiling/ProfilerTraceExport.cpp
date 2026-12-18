@@ -4,32 +4,28 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Encoding/HexUtil.h"
+#include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
+#include "Core/Process/Process.h"
+#include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
+#include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/WallClock.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-
-#if !defined( SW_SHIPPING )
-
-    #include "Core/Container/unordered_map.h"
-    #include "Core/Encoding/HexUtil.h"
-    #include "Core/File/FileUtil.h"
-    #include "Core/File/ProcessRoots.h"
-    #include "Core/Memory/Memory.h"
-    #include "Core/Process/Process.h"
-    #include "Core/Serialization/JSONWriter.h"
-    #include "Core/Time/IClock.h"
-    #include "Core/Time/MonotonicClock.h"
-    #include "Core/Time/WallClock.h"
-
-    #include "Engine/Content/AssetPaths.h"
-    #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
 
 namespace sw
 {
@@ -1159,5 +1155,3 @@ namespace sw
                     "Save the profiler timeline as a Chrome trace (.trace.json), or merge traces of several processes into one",
                     &runTrace );
 } // namespace sw
-
-#endif // !SW_SHIPPING

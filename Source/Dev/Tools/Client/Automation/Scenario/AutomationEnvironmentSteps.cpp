@@ -36,7 +36,6 @@ namespace sw
                 expected<AutomationDevCommandParams> read = step.readProperties<AutomationDevCommandParams>();
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
-#if !defined( SW_SHIPPING )
                 // 인자에는 비밀이 들 수 있다 — 명령 이름(0 번)만 남기고 줄 사본과 낱말을 지운다.
                 vector<string> listToken   = StringUtil::splitQuotedTokens( read->_line );
                 const bool     bEmpty      = listToken.empty();
@@ -49,14 +48,10 @@ namespace sw
                 if ( engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( commandName ) == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "unknown dev command", commandName } );
                 return {};
-#else
-                return unexpected( Error{ ErrorKind::Unsupported, "dev commands are compiled out of Shipping" } );
-#endif
             }
 
             static bool runDevCommand( IAutomationStepContext& runner, const AutomationStep& step )
             {
-#if !defined( SW_SHIPPING )
                 const AutomationDevCommandParams& params = step.readValidatedProperties<AutomationDevCommandParams>();
                 expected<string>                  line   = AutomationEnvironmentSteps::expandVariables( params._line );
                 if ( line.has_value() == false )
@@ -85,11 +80,6 @@ namespace sw
                 else
                     SW_LOG_INFO_ID( "DevCommand.Refused", "%# -> %#", step.describe(), describeFailure( result.error(), pCommand->_pUsage ) );
                 return true;
-#else
-                (void)runner;
-                (void)step;
-                return false;
-#endif
             }
 
             /** @brief 창을 최소화하거나(@p bMinimized) 되돌립니다. 최소화 중에도 시나리오 프레임은 돈다(자동화 실행의 페이싱이 최소화보다 앞선다 — `FramePacer`). */
