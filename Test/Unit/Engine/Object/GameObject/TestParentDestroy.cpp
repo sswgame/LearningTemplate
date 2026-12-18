@@ -75,4 +75,42 @@ SW_TEST_CASE( ParentDestroyTest, DestroyingAChildLeavesTheParent )
     SW_EXPECT_TRUE( rig._pParent->getPrimarySceneComponent()->getChildren().empty() );
 }
 
+// 가운데 자식을 떼면 마지막 자식이 그 자리로 온다. 옮겨 온 자식의 자리도 함께 바뀌어야 그다음 떼기가 맞는 칸을 지운다.
+SW_TEST_CASE( ParentDestroyTest, DetachingSiblingsInAnyOrderKeepsTheChildList )
+{
+    GameObjectManager manager;
+    GameObject*       pParent     = manager.createGameObject( hashed_string( "Parent" ) );
+    SceneComponent*   pParentRoot = pParent->addComponent<SceneComponent>();
+    SceneComponent*   arrChild[3] = {};
+    for ( uint32 i = 0; i < 3; ++i )
+    {
+        GameObject* pChild = manager.createGameObject( hashed_string( "Child" ) );
+        arrChild[i]        = pChild->addComponent<SceneComponent>();
+        SW_REQUIRE_TRUE( pChild->attachToParent( pParent ) );
+    }
+    const auto hasChild = [pParentRoot]( const SceneComponent* pChild )
+    {
+        for ( const SceneComponent* pListed : pParentRoot->getChildren() )
+        {
+            if ( pListed == pChild )
+                return true;
+        }
+        return false;
+    };
+
+    arrChild[1]->detachFromComponent();
+    SW_EXPECT_EQUAL(2u, static_cast<uint32>( pParentRoot->getChildren().size() ) );
+    SW_EXPECT_TRUE( hasChild( arrChild[0] ) && hasChild( arrChild[2] ) && hasChild( arrChild[1] ) == false );
+
+    arrChild[2]->detachFromComponent(); // 앞 떼기로 1 번 칸에 옮겨 온 자식
+    SW_EXPECT_EQUAL(1u, static_cast<uint32>( pParentRoot->getChildren().size() ) );
+    SW_EXPECT_TRUE( hasChild( arrChild[0] ) && hasChild( arrChild[2] ) == false );
+
+    SW_REQUIRE_TRUE( arrChild[1]->attachToComponent( pParentRoot ) );
+    arrChild[0]->detachFromComponent();
+    SW_EXPECT_EQUAL(1u, static_cast<uint32>( pParentRoot->getChildren().size() ) );
+    SW_EXPECT_TRUE( hasChild( arrChild[1] ) );
+    SW_EXPECT_TRUE( arrChild[0]->getParent() == nullptr && arrChild[1]->getParent() == pParentRoot );
+}
+
 SW_TEST_FILE_END()

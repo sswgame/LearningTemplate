@@ -445,5 +445,12 @@ namespace sw
         atomic<uint16> _motionResetSerial;
         PROPERTY( Transient )
         atomic<uint16> _originShiftSerial;
+        /**
+         * @brief 부모의 `_listChild` 에서 자기 자리입니다. 부모가 없으면 `kNotInList` 입니다.
+         * @details 떼기가 이 자리로 swap-pop 한다(한 부모 아래 자식 N 개를 한 번에 떼도 N² 비교가 없다).
+         *          자식 목록 차례에는 뜻이 없다. 형제 차례는 `GameObject::setSiblingOrder` 키가 정한다.
+         */
+        PROPERTY( Transient )
+        uint32 _childIndex;
     };
 } // namespace sw

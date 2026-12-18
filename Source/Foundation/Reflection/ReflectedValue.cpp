@@ -393,20 +393,18 @@ namespace sw
 
             /**
              * @brief 실수 하나를 숫자로 읽어 둡니다. 무한대 · NaN 은 숫자로 읽지 않고(정수 변환이 정의되지 않는다), int64 범위 밖의 유한값은 정수가 아닌 숫자로만 둡니다.
-             * @details `static_cast<int64>` 는 범위 밖 · NaN 에서 정의되지 않으므로 변환은 항상 범위 검사 뒤에만 한다. 2^63 은 float64 로 정확히 나타내는 int64 범위의 열린 상한이다.
+             * @details `static_cast<int64>` 는 범위 밖 · NaN 에서 정의되지 않으므로 변환은 항상 범위 검사(`isInIntegerRange`) 뒤에만 한다.
              */
             void setFloatNumber( const float64 value )
             {
-                constexpr float64 kInt64Bound = 9223372036854775808.0;
                 if ( std::isfinite( value ) == false )
                     return;
-                constexpr float64 kUint64Bound = 18446744073709551616.0;
-                if ( -kInt64Bound <= value && value < kInt64Bound )
+                if ( isInIntegerRange<int64>( value ) )
                 {
                     const int64 intValue = static_cast<int64>( value );
                     setNumber( value, value == static_cast<float64>( intValue ), intValue );
                 }
-                else if ( kInt64Bound <= value && value < kUint64Bound )
+                else if ( isInIntegerRange<uint64>( value ) )
                 {
                     setUnsignedNumber( static_cast<uint64>( value ) ); // 2^63 위의 float64 는 모두 정수다
                 }

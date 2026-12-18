@@ -4,6 +4,8 @@
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
 
 #include "Host/Server/ServerEntry.h"
@@ -32,12 +34,14 @@ namespace sw
             };
 
             static inline SERVICE_STATUS_HANDLE s_hStatus{ nullptr };
-            static inline ServiceState          s_status{};
+            /** @brief 상태를 쓰는 스레드는 둘이다: 서비스 스레드(기동 · 끝)와 SCM 처리기 스레드(정지 요청). 체크포인트 증가와 보고 차례가 섞이지 않게 묶는다. */
+            static inline mutex                 s_statusMutex;
+            static inline ServiceState s_status SW_GUARDED_BY( s_statusMutex ){};
+            static inline int32 s_exitCode      SW_GUARDED_BY( s_statusMutex ){ 0 };
             static inline int32                 s_argc{ 0 };
             static inline utf8**                s_ppArgv{ nullptr };
-            static inline int32                 s_exitCode{ 0 };
 
-            static void reportStatus( DWORD state, DWORD waitHint )
+            static void reportStatus( DWORD state, DWORD waitHint ) SW_REQUIRES_LOCK( s_statusMutex )
             {
                 SERVICE_STATUS& status           = s_status._status;
                 status.dwServiceType             = SERVICE_WIN32_OWN_PROCESS;
@@ -55,7 +59,10 @@ namespace sw
                 const bool bStopRequest = control == SERVICE_CONTROL_STOP || control == SERVICE_CONTROL_PRESHUTDOWN || control == SERVICE_CONTROL_SHUTDOWN;
                 if ( bStopRequest )
                 {
-                    reportStatus( SERVICE_STOP_PENDING, s_status._stopWaitHintMilliseconds );
+                    {
+                        const ScopedLock lock{ s_statusMutex };
+                        reportStatus( SERVICE_STOP_PENDING, s_status._stopWaitHintMilliseconds );
+                    }
                     ShutdownSignal::request( ShutdownCause::ServiceStop );
                     return NO_ERROR;
                 }
@@ -68,15 +75,27 @@ namespace sw
                 if ( s_hStatus == nullptr )
                     return;
                 ShutdownSignal::setServiceMode( true );
-                reportStatus( SERVICE_START_PENDING, kStartWaitHintMilliseconds );
+                {
+                    const ScopedLock lock{ s_statusMutex };
+                    reportStatus( SERVICE_START_PENDING, kStartWaitHintMilliseconds );
+                }
                 // 기동을 마친 뒤 RUNNING 을 알려 오케스트레이터가 기동 실패와 성공을 구분하게 한다.
                 // 기동 실패는 START_PENDING 에서 곧장 STOPPED + 종료 코드다.
-                s_exitCode = ServerEntry::run( s_argc, s_ppArgv, []( uint32 stopTimeoutMilliseconds )
-                {
+                const int32      exitCode = ServerEntry::run( s_argc, s_ppArgv, []( uint32 stopTimeoutMilliseconds )
+                     {
+                    const ScopedLock lock{ s_statusMutex };
                     s_status._stopWaitHintMilliseconds = stopTimeoutMilliseconds; // RUNNING 을 알리기 전에 정한다. 정지는 그 뒤에야 온다
                     reportStatus( SERVICE_RUNNING, 0 );
                 } );
+                const ScopedLock lock{ s_statusMutex };
+                s_exitCode = exitCode;
                 reportStatus( SERVICE_STOPPED, 0 );
+            }
+
+            static int32 getExitCode()
+            {
+                const ScopedLock lock{ s_statusMutex };
+                return s_exitCode;
             }
 
             /** @brief 작업 폴더를 실행 파일 폴더로 옮깁니다. */
@@ -103,6 +122,6 @@ namespace sw
         };
         if ( StartServiceCtrlDispatcherW( arrEntry ) == FALSE )
             return 2; // SCM 이 띄운 것이 아니다(콘솔에서 --service) — ERROR_FAILED_SERVICE_CONTROLLER_CONNECT
-        return WindowsServiceHostInternal::s_exitCode;
+        return WindowsServiceHostInternal::getExitCode();
     }
 } // namespace sw

@@ -2,7 +2,6 @@
 
 #include "Engine/Object/Component/SceneComponent.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Diagnostics/NanDiagnostic.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
@@ -70,6 +69,7 @@ namespace sw
         , _teleportSerial{ 0 }
         , _motionResetSerial{ 0 }
         , _originShiftSerial{ 0 }
+        , _childIndex{ kNotInList }
     {
         // 값(로컬 TRS · 월드 행렬 · LWC)은 저장소의 칸에 있다. 칸은 항등 로컬 · 항등 월드로 채워져 나온다.
         _transformSlot     = engine::getSubsystem<SceneTransformStorageSubsystem>().allocateSlot( this, _pTransformPage );
@@ -541,7 +541,8 @@ namespace sw
         detachFromComponent();
 
         _unresolvedAttach.reset(); // 부모가 정해졌다 — 남겨 둔 참조는 이제 뜻이 없다
-        _pParent = pParent;
+        _pParent    = pParent;
+        _childIndex = static_cast<uint32>( pParent->_listChild.size() );
         pParent->_listChild.push_back( this );
         // 칸의 계층 비트는 틱 뒤 적용이 컴포넌트를 거치지 않고 "잎 루트인가" 를 묻는 데 쓴다.
         setTransformFlag( SceneTransformPage::kHasParent, true );
@@ -587,7 +588,12 @@ namespace sw
             return;
 
         vector<SceneComponent*>& listSibling = _pParent->_listChild;
-        (void)VectorUtil::removeSingleSwap( listSibling, this ); // 붙인 쪽이 넣어 두었다 — 없으면 뺄 것이 없다
+        SW_ASSERT( _childIndex < listSibling.size() && listSibling[_childIndex] == this && "자식 자리가 부모 목록과 어긋났다" );
+        SceneComponent* const pMoved = listSibling.back();
+        listSibling[_childIndex]     = pMoved;
+        pMoved->_childIndex          = _childIndex;
+        listSibling.pop_back();
+        _childIndex = kNotInList;
         if ( listSibling.empty() )
             _pParent->setTransformFlag( SceneTransformPage::kHasChildren, false );
         setTransformFlag( SceneTransformPage::kHasParent, false );
