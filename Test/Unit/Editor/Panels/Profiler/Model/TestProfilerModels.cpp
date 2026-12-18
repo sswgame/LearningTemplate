@@ -41,6 +41,15 @@ namespace
             return thread;
         }
 
+        /** @brief 한 프레임(@p listThread)만 든 창의 노드입니다. */
+        static vector<ProfilerCallNode> foldOneFrame( const vector<ProfilerTimelineThread>& listThread )
+        {
+            ProfilerCallTreeWindow window;
+            window.reset( 1 );
+            window.addFrame( listThread );
+            return window.getNodes();
+        }
+
         /** @brief 켜진 프로파일러입니다. 칸이 많아 힙에 둡니다. */
         static unique_ptr<FrameProfilerSubsystem> makeProfiler()
         {
@@ -67,15 +76,13 @@ namespace
 // 같은 부모 아래 같은 구간은 접고, 자기 시간은 자식을 뺀 값이다.
 SW_TEST_CASE( ProfilerCallTreeTest, FoldsCallsAndComputesSelfTime )
 {
-    vector<ProfilerCallNode> listNode;
-    ProfilerCallNode::compute( { Util::makeThread( "Main", {
-                                                               Util::makeEvent( 0, 100, 1, 0 ),
-                                                               Util::makeEvent( 10, 30, 2, 1 ),
-                                                               Util::makeEvent( 40, 60, 2, 1 ),
-                                                               Util::makeEvent( 60, 80, 3, 1 ),
-                                                               Util::makeEvent( 100, 150, 1, 0 ),
-                                                           } ) },
-                               listNode );
+    const vector<ProfilerCallNode> listNode = Util::foldOneFrame( { Util::makeThread( "Main", {
+                                                                                            Util::makeEvent( 0, 100, 1, 0 ),
+                                                                                            Util::makeEvent( 10, 30, 2, 1 ),
+                                                                                            Util::makeEvent( 40, 60, 2, 1 ),
+                                                                                            Util::makeEvent( 60, 80, 3, 1 ),
+                                                                                            Util::makeEvent( 100, 150, 1, 0 ),
+                                                                                        } ) } );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listNode.size() );
     SW_EXPECT_EQUAL( uint64{ 150 }, listNode[0]._totalNanos );
     SW_EXPECT_EQUAL( uint64{ 90 }, listNode[0]._selfNanos );
@@ -92,10 +99,9 @@ SW_TEST_CASE( ProfilerCallTreeTest, FoldsCallsAndComputesSelfTime )
 // 스레드가 다르거나 부모가 다르면 같은 슬롯도 다른 노드다.
 SW_TEST_CASE( ProfilerCallTreeTest, ThreadsAndParentsKeepNodesApart )
 {
-    vector<ProfilerCallNode> listNode;
-    ProfilerCallNode::compute( { Util::makeThread( "A", { Util::makeEvent( 0, 10, 1, 0 ), Util::makeEvent( 1, 2, 5, 1 ), Util::makeEvent( 10, 20, 2, 0 ), Util::makeEvent( 11, 12, 5, 1 ) } ),
-                                 Util::makeThread( "B", { Util::makeEvent( 0, 10, 1, 0 ) } ) },
-                               listNode );
+    const vector<ProfilerCallNode> listNode =
+        Util::foldOneFrame( { Util::makeThread( "A", { Util::makeEvent( 0, 10, 1, 0 ), Util::makeEvent( 1, 2, 5, 1 ), Util::makeEvent( 10, 20, 2, 0 ), Util::makeEvent( 11, 12, 5, 1 ) } ),
+                        Util::makeThread( "B", { Util::makeEvent( 0, 10, 1, 0 ) } ) } );
     SW_REQUIRE_EQUAL( size_t{ 5 }, listNode.size() );
     SW_EXPECT_EQUAL( 0u, listNode[1]._parent );
     SW_EXPECT_EQUAL( 2u, listNode[3]._parent );
@@ -105,8 +111,7 @@ SW_TEST_CASE( ProfilerCallTreeTest, ThreadsAndParentsKeepNodesApart )
 // 녹화 링이 바깥 구간을 잃어도 있는 데까지만 붙이고, 틀린 시각에 감기지 않는다.
 SW_TEST_CASE( ProfilerCallTreeTest, ToleratesLostParentsAndBadTimes )
 {
-    vector<ProfilerCallNode> listNode;
-    ProfilerCallNode::compute( { Util::makeThread( "A", { Util::makeEvent( 0, 10, 1, 2 ), Util::makeEvent( 2, 500, 2, 3 ), Util::makeEvent( 30, 20, 3, 4 ) } ) }, listNode );
+    const vector<ProfilerCallNode> listNode = Util::foldOneFrame( { Util::makeThread( "A", { Util::makeEvent( 0, 10, 1, 2 ), Util::makeEvent( 2, 500, 2, 3 ), Util::makeEvent( 30, 20, 3, 4 ) } ) } );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listNode.size() );
     SW_EXPECT_EQUAL( ProfilerCallNode::kNoParent, listNode[0]._parent ); // 앞이 덮였다 — 루트로 붙인다
     SW_EXPECT_EQUAL( 0, static_cast<int32>( listNode[0]._depth ) );
@@ -117,10 +122,9 @@ SW_TEST_CASE( ProfilerCallTreeTest, ToleratesLostParentsAndBadTimes )
 
 SW_TEST_CASE( ProfilerCallTreeTest, SortingPutsTheBiggestFirst )
 {
-    vector<ProfilerCallNode> listNode;
-    ProfilerCallNode::compute( { Util::makeThread( "A", { Util::makeEvent( 0, 100, 1, 0 ), Util::makeEvent( 0, 10, 2, 1 ), Util::makeEvent( 10, 50, 3, 1 ), Util::makeEvent( 200, 500, 4, 0 ) } ),
-                                 Util::makeThread( "B", { Util::makeEvent( 0, 900, 5, 0 ) } ) },
-                               listNode );
+    vector<ProfilerCallNode> listNode =
+        Util::foldOneFrame( { Util::makeThread( "A", { Util::makeEvent( 0, 100, 1, 0 ), Util::makeEvent( 0, 10, 2, 1 ), Util::makeEvent( 10, 50, 3, 1 ), Util::makeEvent( 200, 500, 4, 0 ) } ),
+                        Util::makeThread( "B", { Util::makeEvent( 0, 900, 5, 0 ) } ) } );
     ProfilerCallNode::sortChildrenByTotal( listNode );
     SW_EXPECT_EQUAL( 3u, listNode[listNode[0]._firstChild]._slot );
     SW_EXPECT_EQUAL( 2u, listNode[listNode[listNode[0]._firstChild]._nextSibling]._slot );
