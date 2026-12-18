@@ -611,7 +611,7 @@
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/SqueezeModifier.cpp": {"float": 1},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/StretchModifier.cpp": {"float": 2},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/VertNoiseModifier.cpp": {"float": 1},
-    "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/VertexAnimModifier.cpp": {"float": 2, "integer": 1},
+    "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/VertexAnimModifier.cpp": {"float": 1, "integer": 1},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/ZStretchNoiseModifier.cpp": {"float": 2},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.cpp": {"float": 1},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.cpp": {"minus-one": 1},

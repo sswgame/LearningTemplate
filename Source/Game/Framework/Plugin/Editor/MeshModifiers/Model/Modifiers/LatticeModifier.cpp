@@ -14,6 +14,8 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
+#include "mesh_modifier_math.hlsli" // 격자 상자 좌표 식(GPU mesh_modifier.hlsli 와 한 벌)
+
 namespace sw::editor
 {
     namespace
@@ -24,11 +26,6 @@ namespace sw::editor
 
             /** @brief 격자 @p countX × @p countY × … 에서 (x, y, z) 제어점의 번호입니다(X 가 가장 빨리 돈다). 축마다 `kMaxResolution` 아래라 int32 에서 넘치지 않는다. */
             static int32 makeIndex( int32 indexX, int32 indexY, int32 indexZ, int32 countX, int32 countY ) { return indexX + countX * ( indexY + countY * indexZ ); }
-
-            static float32 multiplyOrKeep( float32 normalized, float32 lower, float32 size, float32 original )
-            {
-                return size > MathUtil::kEpsilon ? lower + normalized * size : original;
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -101,13 +98,14 @@ namespace sw::editor
     {
         const MeshModifierBounds box  = getEffectiveBox( context._bounds );
         const float3             size = box.getSize();
-        const float3             normalized{ size._x > MathUtil::kEpsilon ? ( point._position._x - box._min._x ) / size._x : 0.0f,
-                                 size._y > MathUtil::kEpsilon ? ( point._position._y - box._min._y ) / size._y : 0.0f,
-                                 size._z > MathUtil::kEpsilon ? ( point._position._z - box._min._z ) / size._z : 0.0f };
+        using shadermath::MeshModifierMath;
+        const float3 normalized{ MeshModifierMath::computeLatticeFraction( point._position._x, box._min._x, size._x, size._x > MathUtil::kEpsilon ),
+                                 MeshModifierMath::computeLatticeFraction( point._position._y, box._min._y, size._y, size._y > MathUtil::kEpsilon ),
+                                 MeshModifierMath::computeLatticeFraction( point._position._z, box._min._z, size._z, size._z > MathUtil::kEpsilon ) };
         const float3 moved = deformNormalized( normalized );
-        return float3{ LatticeModifierInternal::multiplyOrKeep( moved._x, box._min._x, size._x, point._position._x ),
-                       LatticeModifierInternal::multiplyOrKeep( moved._y, box._min._y, size._y, point._position._y ),
-                       LatticeModifierInternal::multiplyOrKeep( moved._z, box._min._z, size._z, point._position._z ) };
+        return float3{ MeshModifierMath::computeLatticeCoordinate( moved._x, box._min._x, size._x, point._position._x ),
+                       MeshModifierMath::computeLatticeCoordinate( moved._y, box._min._y, size._y, point._position._y ),
+                       MeshModifierMath::computeLatticeCoordinate( moved._z, box._min._z, size._z, point._position._z ) };
     }
 
     bool LatticeModifier::packGPUInputs( const MeshModifierContext& context, vector<float4>& outListValue ) const

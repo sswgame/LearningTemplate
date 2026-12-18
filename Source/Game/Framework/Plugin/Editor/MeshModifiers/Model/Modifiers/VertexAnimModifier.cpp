@@ -8,11 +8,12 @@
 #include "pch.h"
 
 #include "Core/Hash/RandomMix.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/ValueNoise.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -39,22 +40,22 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float3& amplitude = getVector3( _amplitudeParam );
-            if ( amplitude.getLengthSquared() < MathUtil::kEpsilon * MathUtil::kEpsilon )
-                return point._position;
-            const uint32  seed     = static_cast<uint32>( getInt( _seedParam ) ) * 7919u + point._vertexIndex;
-            const float32 phase    = RandomMix::toUnitFloatExclusive( RandomMix::mix32( seed ) ) * getFloat( _phaseVariationParam );
-            const float32 cycle    = context.getTime() * getFloat( _speedParam ) + phase;
-            const float32 noiseMix = getFloat( _noiseParam );
-            float3        offset{ 0.0f, 0.0f, 0.0f };
+            using shadermath::MeshModifierMath;
+            const uint32                  seed  = static_cast<uint32>( getInt( _seedParam ) ) * 7919u + point._vertexIndex;
+            const float32                 phase = RandomMix::toUnitFloatExclusive( RandomMix::mix32( seed ) ) * getFloat( _phaseVariationParam );
+            const float32                 speed = getFloat( _speedParam );
+            shadermath::ModifierAxisPoint cycle = MeshModifierMath::makeAxisPoint( 0.0f, 0.0f, 0.0f );
+            shadermath::ModifierAxisPoint noise = MeshModifierMath::makeAxisPoint( 0.0f, 0.0f, 0.0f );
             for ( uint32 axis = 0; axis < 3; ++axis )
             {
-                const float32 axisCycle = cycle + static_cast<float32>( axis ) * 0.25f;
-                const float32 sine      = MathUtil::sin( MathUtil::kTwoPi * axisCycle );
-                const float32 noise     = ValueNoise::sampleValue1D( axisCycle, seed * 3u + axis );
-                MeshModifier::setComponent( offset, axis, MeshModifier::getComponent( amplitude, axis ) * ( sine + ( noise - sine ) * noiseMix ) );
+                // 값 노이즈 커널은 Core(ValueNoise)와 HLSL 에 층이 달라 따로 있고, 주기 · 섞기 식만 공유한다
+                const float32 axisCycle = MeshModifierMath::computeVertexAnimCycle( context.getTime(), speed, phase, axis );
+                cycle                   = MeshModifierMath::setComponent( cycle, axis, axisCycle );
+                noise                   = MeshModifierMath::setComponent( noise, axis, ValueNoise::sampleValue1D( axisCycle, seed * 3u + axis ) );
             }
-            return point._position + offset;
+            return MeshModifier::fromAxisPoint( MeshModifierMath::applyVertexAnim( MeshModifier::toAxisPoint( point._position, 0 ), MeshModifier::toAxisPoint( getVector3( _amplitudeParam ), 0 ), cycle,
+                                                                                   noise, getFloat( _noiseParam ) ),
+                                                0 );
         }
 
     private:

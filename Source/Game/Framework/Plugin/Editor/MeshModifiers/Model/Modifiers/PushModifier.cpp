@@ -7,6 +7,8 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+
 namespace sw::editor
 {
     /** @brief 법선 밀기입니다. */
@@ -29,7 +31,8 @@ namespace sw::editor
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             (void)context;
-            return point._position + point._normal * getFloat( _amountParam );
+            return MeshModifier::fromAxisPoint(
+                shadermath::MeshModifierMath::addScaled( MeshModifier::toAxisPoint( point._position, 0 ), MeshModifier::toAxisPoint( point._normal, 0 ), getFloat( _amountParam ) ), 0 );
         }
 
     private:

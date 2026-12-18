@@ -16,6 +16,8 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
+#include "mesh_modifier_math.hlsli" // 격자 상자 좌표 식(GPU mesh_modifier.hlsli 와 한 벌)
+
 namespace sw::editor
 {
     /** @brief XY 평면 2D 격자 FFD 입니다. */
@@ -55,8 +57,8 @@ namespace sw::editor
                 return point._position;
             const int32   countX = MathUtil::clamp( getInt( _resolutionXParam ), LatticeModifier::kMinResolution, LatticeModifier::kMaxResolution );
             const int32   countY = MathUtil::clamp( getInt( _resolutionYParam ), LatticeModifier::kMinResolution, LatticeModifier::kMaxResolution );
-            const float32 coordS = bUseX ? ( point._position._x - context._bounds._min._x ) / size._x : 0.0f;
-            const float32 coordT = bUseY ? ( point._position._y - context._bounds._min._y ) / size._y : 0.0f;
+            const float32 coordS = shadermath::MeshModifierMath::computeLatticeFraction( point._position._x, context._bounds._min._x, size._x, bUseX );
+            const float32 coordT = shadermath::MeshModifierMath::computeLatticeFraction( point._position._y, context._bounds._min._y, size._y, bUseY );
 
             float32 arrWeightX[LatticeModifier::kMaxResolution];
             float32 arrWeightY[LatticeModifier::kMaxResolution];
@@ -78,8 +80,8 @@ namespace sw::editor
                     deltaT += listOffset[controlIndex * 2 + 1] * weight;
                 }
             }
-            return float3{ bUseX ? point._position._x + deltaS * size._x : point._position._x, bUseY ? point._position._y + deltaT * size._y : point._position._y,
-                           point._position._z };
+            return float3{ shadermath::MeshModifierMath::computeFFDCoordinate( point._position._x, deltaS, size._x, bUseX ),
+                           shadermath::MeshModifierMath::computeFFDCoordinate( point._position._y, deltaT, size._y, bUseY ), point._position._z };
         }
 
     private:

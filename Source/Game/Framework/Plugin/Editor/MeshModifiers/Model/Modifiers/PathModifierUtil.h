@@ -13,6 +13,8 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/ConformSurface.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 
+#include "mesh_modifier_math.hlsli" // 호 길이 감기(GPU placeOnPath 와 한 벌)
+
 namespace sw::editor
 {
     /** @brief 경로 · 표면 투영 도우미입니다. */
@@ -184,9 +186,7 @@ namespace sw::editor
         [[nodiscard]] static bool tryPlaceOnPath( const MeshModifierContext& context, const string& reference, PathSpace space, float32 length, float32 distance,
                                                   bool bLoop, float32 coordU, float32 coordV, float3& outPosition, const PathFrameCache* pFrameCache = nullptr )
         {
-            float32 along = distance;
-            if ( bLoop )
-                along = along - MathUtil::floor( along / length ) * length;
+            const float32 along   = shadermath::MeshModifierMath::computePathAlong( distance, length, bLoop );
             const float32 clamped = MathUtil::clamp( along, 0.0f, length );
             float3        position{ 0.0f, 0.0f, 0.0f };
             float3        tangent{ 0.0f, 1.0f, 0.0f };
@@ -229,17 +229,6 @@ namespace sw::editor
                 outListValue.push_back( float4{ cache._listAxisV[index]._x, cache._listAxisV[index]._y, cache._listAxisV[index]._z, 0.0f } );
             }
             return true;
-        }
-
-        /** @brief (u, v) 를 각 @p radian 만큼 돌립니다. */
-        static void rotate2D( float32 radian, float32& inoutU, float32& inoutV )
-        {
-            const float32 cosine = MathUtil::cos( radian );
-            const float32 sine   = MathUtil::sin( radian );
-            const float32 u      = inoutU * cosine - inoutV * sine;
-            const float32 v      = inoutU * sine + inoutV * cosine;
-            inoutU               = u;
-            inoutV               = v;
         }
 
         /** @brief 참조 메시의 삼각형을 모디파이어 공간으로 모아 @p inoutList 뒤에 붙입니다. 못 찾으면 false 입니다. */

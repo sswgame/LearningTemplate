@@ -11,6 +11,8 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+
 namespace sw::editor
 {
     /** @brief 곡선 변형입니다. */
@@ -35,18 +37,12 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const uint32  axis      = context._axisIndex;
-            const uint32  axisU     = ( axis + 1 ) % 3;
-            const uint32  axisV     = ( axis + 2 ) % 3;
-            const float32 fraction  = MathUtil::saturate( MeshModifier::getAxisFraction( point._position, context ) );
-            const float32 scale     = evaluateCurve( _scaleCurveParam, fraction );
-            const float32 offset    = getFloat( _amountParam ) * evaluateCurve( _displaceCurveParam, fraction );
-            const float32 direction = MathUtil::toRadian( getFloat( _directionParam ) );
-
-            float3 result = point._position;
-            MeshModifier::setComponent( result, axisU, MeshModifier::getComponent( point._position, axisU ) * scale + offset * MathUtil::cos( direction ) );
-            MeshModifier::setComponent( result, axisV, MeshModifier::getComponent( point._position, axisV ) * scale + offset * MathUtil::sin( direction ) );
-            return result;
+            const uint32  axis     = context._axisIndex;
+            const float32 fraction = MathUtil::saturate( MeshModifier::getAxisFraction( point._position, context ) );
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyCurveDeform( MeshModifier::toAxisPoint( point._position, axis ), evaluateCurve( _scaleCurveParam, fraction ),
+                                                                                                getFloat( _amountParam ) * evaluateCurve( _displaceCurveParam, fraction ),
+                                                                                                getFloat( _directionParam ) ),
+                                                axis );
         }
 
     private:
