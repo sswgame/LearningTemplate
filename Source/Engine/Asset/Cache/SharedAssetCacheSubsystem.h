@@ -136,7 +136,7 @@ namespace sw
     template <typename AssetType>
     bool SharedAssetCache<AssetType>::reloadComposed( string_view relativePath )
     {
-        return isCached( relativePath ) && reloadIn( *_pTable, relativePath );
+        return reload( AssetID{ relativePath } ) == ReloadResult::Reloaded; // 핫 리로드와 본문이 같다
     }
 
     template <typename AssetType>
