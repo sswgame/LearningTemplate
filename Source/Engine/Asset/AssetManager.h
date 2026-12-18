@@ -159,6 +159,15 @@ namespace sw
             return static_cast<const TCache&>( getBuiltInAssetCache( TCache::kAssetKindName ) );
         }
         /**
+         * @brief 없을 수 있는 매니저의 내장 캐시입니다. @p pManager 가 nullptr 이면(바인딩 전 · 종료 뒤) nullptr 입니다.
+         * @details 매니저는 부르는 층의 찾기(`engine::` · `game::` · `editor::findSubsystem`)로 받는다. 층마다 범위가 달라(테스트 범위 · 게임 범위) 찾기를 여기 두지 않는다.
+         */
+        template <typename TCache>
+        static TCache* findAssetCache( AssetManager* pManager )
+        {
+            return pManager != nullptr ? &pManager->getAssetCache<TCache>() : nullptr;
+        }
+        /**
          * @brief 경로의 종류를 다루는 캐시에 로드를 걸고 그 에셋을 붙드는 토큰 · 로드를 받습니다(`AssetCacheBase::pinAsset`). 고정하는 캐시가 없는 종류면 빈 토큰입니다.
          * @details 프리로드 세트의 고정(`AssetPinSet`)이 쓴다. 토큰은 이 매니저보다 먼저 놓는다.
          */

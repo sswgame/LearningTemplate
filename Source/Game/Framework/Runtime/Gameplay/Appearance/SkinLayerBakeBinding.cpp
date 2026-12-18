@@ -26,13 +26,6 @@ namespace sw
         {
             static constexpr uint64 kOwnerPathSalt = 0x534B4E4C4F574E52ull; ///< 번짐 굽기의 결과 경로를 주인마다 가르는 섞음 값("SKNLOWNR")
 
-            /** @brief 텍스처 캐시입니다. 에셋 서비스가 내려갔으면(종료) nullptr 입니다. */
-            static TextureCache* findTextureCache()
-            {
-                AssetManager* pAssetManager = game::findSubsystem<AssetManager>();
-                return pAssetManager != nullptr ? &pAssetManager->getAssetCache<TextureCache>() : nullptr;
-            }
-
             static uint64 combineFloat( uint64 seed, float32 value ) { return Hash::compute<HashAlgorithm::Local>( seed, static_cast<uint64>( BitUtil::floatToBits( value ) ) ); }
 
             static uint64 combineFloat4( uint64 seed, const float4& value )
@@ -163,7 +156,7 @@ namespace sw
     void SkinLayerBakeBinding::apply( uint64 ownerKey, vector_reference<const ResolvedSkinLayer> listLayer, vector_reference<const SkinLayerSmearState> listSmear, uint32 resolution, MaterialInstance& instance )
     {
         using Internal       = SkinLayerBakeInternal;
-        TextureCache* pCache = Internal::findTextureCache();
+        TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() );
         if ( pCache == nullptr )
             return;
         if ( listLayer.empty() )
@@ -264,7 +257,7 @@ namespace sw
         }
         _applied             = BakeSet{};
         _pending             = BakeSet{};
-        TextureCache* pCache = SkinLayerBakeInternal::findTextureCache();
+        TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() ); // 에셋 서비스가 먼저 내려갔으면(종료) 놓을 것이 없다
         for ( SmearTexture& texture : _listSmearTexture )
         {
             texture._load = TextureHandle{};

@@ -24,13 +24,6 @@ namespace sw::editor
             /** @brief 읽기 · 올리기 경로의 텍스처 캐시입니다. 에디터가 프레임을 도는 동안은 늘 있다. */
             static TextureCache& requireTextureCache() { return editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>(); }
 
-            /** @brief 해제 경로(소멸자 · 종료)의 텍스처 캐시입니다. 애셋 매니저가 먼저 내려갔으면 텍스처도 함께 사라졌으니 놓을 것이 없다. */
-            static TextureCache* findTextureCache()
-            {
-                AssetManager* pAssets = editor::findSubsystem<AssetManager>(); // 종료 순서에 따라 이미 없을 수 있다
-                return pAssets != nullptr ? &pAssets->getAssetCache<TextureCache>() : nullptr;
-            }
-
             static ImGuiRenderer* findRenderer()
             {
                 const bool bEditorActive = editor::isEditorShellActive();
