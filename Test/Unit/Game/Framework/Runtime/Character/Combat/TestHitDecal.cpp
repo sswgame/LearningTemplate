@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Character/Combat/HitDecalComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestHitDecal )
 
@@ -26,17 +27,8 @@ namespace
 
         static GameObject* addBox( GameObjectManager& manager, const utf8* pName, const float3& position, const float3& halfExtents, PhysicsBodyType type )
         {
-            GameObject*         pObject = manager.createGameObject( hashed_string( pName ) );
-            RigidBodyComponent* pBody   = pObject != nullptr ? pObject->addComponent<RigidBodyComponent>() : nullptr;
-            if ( pBody == nullptr )
-                return nullptr;
-            PhysicsShapeDesc3D box;
-            box._type        = PhysicsShapeType3D::Box;
-            box._halfExtents = halfExtents;
-            pBody->setShape( box );
-            pBody->setBodyType( type );
-            pBody->setLocalPosition( position );
-            return pObject;
+            const RigidBodyComponent* pBody = test::PhysicsTestBodies::addBox( manager, pName, position, halfExtents, type );
+            return pBody != nullptr ? pBody->getOwner() : nullptr;
         }
 
         static HitInfo makeHit( const float3& direction )

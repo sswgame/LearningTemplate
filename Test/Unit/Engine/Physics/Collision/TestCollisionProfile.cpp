@@ -18,6 +18,7 @@
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestCollisionProfile )
 
@@ -94,13 +95,7 @@ namespace
         template <typename TEvent>
         static uint32 countBegin( const vector<TEvent>& listEvent, PhysicsBodyHandle body, bool bOverlap )
         {
-            uint32 count = 0;
-            for ( const TEvent& event : listEvent )
-            {
-                const bool bInvolved = event._bodyA == body || event._bodyB == body;
-                count += ( bInvolved && event._phase == PhysicsContactPhase::Begin && event.isOverlap() == bOverlap ) ? 1u : 0u;
-            }
-            return count;
+            return test::PhysicsTestBodies::countContacts( listEvent, body, [bOverlap]( const TEvent& event ) { return event._phase == PhysicsContactPhase::Begin && event.isOverlap() == bOverlap; } );
         }
     };
 } // namespace

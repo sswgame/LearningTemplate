@@ -18,6 +18,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Environment/Terrain/TerrainTestServices.h"
+#include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestTerrainCollider )
 
@@ -34,13 +35,7 @@ namespace
         /** @brief 이번 프레임 3D 이벤트 가운데 바디 @p body 가 낀 시작 · 끝 수입니다. */
         static uint32 countEdges( const ScenePhysicsSubsystem& physics, PhysicsBodyHandle body )
         {
-            uint32 count = 0;
-            for ( const PhysicsContactEvent3D& event : physics.getFrameEvents3D() )
-            {
-                const bool bInvolved = event._bodyA == body || event._bodyB == body;
-                count += ( bInvolved && event._phase != PhysicsContactPhase::Stay ) ? 1u : 0u;
-            }
-            return count;
+            return test::PhysicsTestBodies::countContacts( physics.getFrameEvents3D(), body, []( const PhysicsContactEvent3D& event ) { return event._phase != PhysicsContactPhase::Stay; } );
         }
     };
 } // namespace
@@ -70,16 +65,9 @@ SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
     const float3 origin = pTerrain->getHeightfield().getOrigin();
     float32      groundHeight{ 0.0f };
     SW_REQUIRE_TRUE( pTerrain->findHeightAt( origin._x + 8.0f, origin._z + 8.0f, groundHeight ) );
-    GameObject* pCrateObject = manager.createGameObject( hashed_string( "Crate" ) );
-    SW_REQUIRE_NOT_NULL( pCrateObject );
-    RigidBodyComponent* pCrate = pCrateObject->addComponent<RigidBodyComponent>();
+    RigidBodyComponent* pCrate =
+        test::PhysicsTestBodies::addBox( manager, "Crate", float3{ origin._x + 8.0f, groundHeight + 0.45f, origin._z + 8.0f }, float3{ 0.4f, 0.4f, 0.4f }, PhysicsBodyType::Dynamic );
     SW_REQUIRE_NOT_NULL( pCrate );
-    PhysicsShapeDesc3D box;
-    box._type        = PhysicsShapeType3D::Box;
-    box._halfExtents = float3{ 0.4f, 0.4f, 0.4f };
-    pCrate->setShape( box );
-    pCrate->setBodyType( PhysicsBodyType::Dynamic );
-    pCrate->setLocalPosition( float3{ origin._x + 8.0f, groundHeight + 0.45f, origin._z + 8.0f } );
 
     const ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     manager.beginPlay();

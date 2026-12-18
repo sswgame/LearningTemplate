@@ -18,6 +18,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
 
 namespace sw
 {
@@ -116,14 +117,8 @@ namespace
         /** @brief 떠 있는(중력 0) 동적 상자 몸 하나를 @p pObject 에 답니다. */
         static RigidBodyComponent* addBody3D( GameObject& object, const float3& position )
         {
-            RigidBodyComponent* pBody = object.addComponent<RigidBodyComponent>();
-            PhysicsShapeDesc3D  box;
-            box._type        = PhysicsShapeType3D::Box;
-            box._halfExtents = float3{ 0.25f, 0.25f, 0.25f };
-            pBody->setShape( box );
-            pBody->setBodyType( PhysicsBodyType::Dynamic );
+            RigidBodyComponent* pBody = test::PhysicsTestBodies::addBox( object, position, float3{ 0.25f, 0.25f, 0.25f }, PhysicsBodyType::Dynamic );
             pBody->setGravityFactor( 0.0f );
-            pBody->setLocalPosition( position );
             return pBody;
         }
 
@@ -151,15 +146,7 @@ namespace
 
         static RigidBody2DComponent* addBody2D( GameObject& object, const float3& position )
         {
-            RigidBody2DComponent* pBody = object.addComponent<RigidBody2DComponent>();
-            PhysicsShapeDesc2D    box;
-            box._type        = PhysicsShapeType2D::Box;
-            box._halfExtents = float2{ 0.25f, 0.25f };
-            pBody->setShape( box );
-            pBody->setBodyType( PhysicsBodyType::Dynamic );
-            pBody->setGravityFactor( 0.0f );
-            pBody->setLocalPosition( position );
-            return pBody;
+            return test::PhysicsTestBodies::addBox2D( object, position, 0.25f, PhysicsBodyType::Dynamic, false );
         }
 
         static void run( GameObjectManager& manager, uint32 frameCount )

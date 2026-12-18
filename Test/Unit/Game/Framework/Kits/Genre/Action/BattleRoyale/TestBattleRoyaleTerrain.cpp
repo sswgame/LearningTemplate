@@ -1,14 +1,12 @@
 // BattleRoyaleTerrainTest — 판이 씬의 정적 바디에 묻는 것: 걷기는 벽에서 멈추고 따라 미끄러지며, 시야는 벽 뒤를 보지 못하고 낮은 엄폐 너머는 보고, 건물 안은 설 자리 · 원 중심이 아니다(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
-#include "Engine/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleSceneTerrain.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestBattleRoyaleTerrain )
 
@@ -27,25 +25,14 @@ namespace
 
         explicit BattleRoyaleTerrainTest( float32 buildingHeight )
         {
-            addBox( "Ground", float3{ 50.0f, -0.5f, 50.0f }, float3{ 70.0f, 0.5f, 70.0f } );
-            addBox( "Building", float3{ 22.0f, buildingHeight * 0.5f, 30.0f }, float3{ 2.0f, buildingHeight * 0.5f, 10.0f } );
+            (void)test::PhysicsTestBodies::addBox( _manager, "Ground", float3{ 50.0f, -0.5f, 50.0f }, float3{ 70.0f, 0.5f, 70.0f }, PhysicsBodyType::Static );
+            (void)test::PhysicsTestBodies::addBox( _manager, "Building", float3{ 22.0f, buildingHeight * 0.5f, 30.0f }, float3{ 2.0f, buildingHeight * 0.5f, 10.0f }, PhysicsBodyType::Static );
             _terrain.initialize( _manager, BattleRoyaleBodyDesc{} );
             _manager.beginPlay();
             _manager.update( GameSeconds{ kBattleRoyaleTerrainFrame } ); // 첫 물리 프레임이 바디를 짓는다
         }
 
         ~BattleRoyaleTerrainTest() { _manager.endPlay(); }
-
-        void addBox( const utf8* pName, const float3& center, const float3& halfExtents )
-        {
-            RigidBodyComponent* pBody = _manager.createGameObject( hashed_string( pName ) )->addComponent<RigidBodyComponent>();
-            PhysicsShapeDesc3D  box;
-            box._type        = PhysicsShapeType3D::Box;
-            box._halfExtents = halfExtents;
-            pBody->setShape( box );
-            pBody->setBodyType( PhysicsBodyType::Static );
-            pBody->setLocalPosition( center );
-        }
     };
 } // namespace
 
