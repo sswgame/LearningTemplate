@@ -19,12 +19,6 @@ namespace sw
     {
         struct ReflectionEditorMetadataInternal
         {
-            static const string* findInMap( const unordered_map<hashed_string, string>& mapCustomMeta, const hashed_string& key ) noexcept
-            {
-                const auto iter = mapCustomMeta.find( key );
-                return iter != mapCustomMeta.end() ? &iter->second : nullptr;
-            }
-
             /** @brief 커스텀 메타 줄을 넣습니다. 같은 키가 이미 있으면 먼저 적은 값이 남습니다. */
             static void addCustomMeta( unordered_map<hashed_string, string>& outMap, const EditorMetadataRow& row )
             {
@@ -38,6 +32,34 @@ namespace sw
                                   row._pName != nullptr ? row._pName : "(type)", static_cast<uint32>( row._field ), static_cast<uint32>( row._target ) );
             }
 
+            /** @brief 타입 · 프로퍼티 · 함수 · 열거자가 함께 든 표시 이름 · 툴팁 · 커스텀 메타 칸을 넣습니다. 그 칸이 아니면 false 입니다. */
+            template <typename TMetadata>
+            static bool applyDisplayRow( TMetadata& outMetadata, const EditorMetadataRow& row )
+            {
+                switch ( row._field )
+                {
+                    case EditorMetadataField::DisplayName:
+                    {
+                        outMetadata._displayName = row._pText;
+                        return true;
+                    }
+                    case EditorMetadataField::Tooltip:
+                    {
+                        outMetadata._tooltip = row._pText;
+                        return true;
+                    }
+                    case EditorMetadataField::CustomMeta:
+                    {
+                        addCustomMeta( outMetadata._mapCustomMeta, row );
+                        return true;
+                    }
+                    default:
+                    {
+                        return false;
+                    }
+                }
+            }
+
             static void applyRow( TypeEditorMetadata& outMetadata, const EditorMetadataRow& row )
             {
                 switch ( row._field )
@@ -45,20 +67,12 @@ namespace sw
                     case EditorMetadataField::Category:
                         outMetadata._category = row._pText;
                         break;
-                    case EditorMetadataField::DisplayName:
-                        outMetadata._displayName = row._pText;
-                        break;
-                    case EditorMetadataField::Tooltip:
-                        outMetadata._tooltip = row._pText;
-                        break;
-                    case EditorMetadataField::CustomMeta:
-                        addCustomMeta( outMetadata._mapCustomMeta, row );
-                        break;
                     case EditorMetadataField::HideInMenu:
                         outMetadata._bHideInMenu = SW_TRUE;
                         break;
                     default:
-                        failUnknownField( row );
+                        if ( applyDisplayRow( outMetadata, row ) == false )
+                            failUnknownField( row );
                 }
             }
 
@@ -69,21 +83,6 @@ namespace sw
                     case EditorMetadataField::Category:
                     {
                         outMetadata._category = row._pText;
-                        break;
-                    }
-                    case EditorMetadataField::DisplayName:
-                    {
-                        outMetadata._displayName = row._pText;
-                        break;
-                    }
-                    case EditorMetadataField::Tooltip:
-                    {
-                        outMetadata._tooltip = row._pText;
-                        break;
-                    }
-                    case EditorMetadataField::CustomMeta:
-                    {
-                        addCustomMeta( outMetadata._mapCustomMeta, row );
                         break;
                     }
                     case EditorMetadataField::EditCondition:
@@ -135,7 +134,8 @@ namespace sw
                     }
                     default:
                     {
-                        failUnknownField( row );
+                        if ( applyDisplayRow( outMetadata, row ) == false )
+                            failUnknownField( row );
                     }
                 }
             }
@@ -146,15 +146,6 @@ namespace sw
                 {
                     case EditorMetadataField::Category:
                         outMetadata._category = row._pText;
-                        break;
-                    case EditorMetadataField::DisplayName:
-                        outMetadata._displayName = row._pText;
-                        break;
-                    case EditorMetadataField::Tooltip:
-                        outMetadata._tooltip = row._pText;
-                        break;
-                    case EditorMetadataField::CustomMeta:
-                        addCustomMeta( outMetadata._mapCustomMeta, row );
                         break;
                     case EditorMetadataField::EditorPreview:
                         outMetadata._editorPreview = row._pText;
@@ -175,7 +166,8 @@ namespace sw
                         outMetadata._bWallClock = SW_TRUE;
                         break;
                     default:
-                        failUnknownField( row );
+                        if ( applyDisplayRow( outMetadata, row ) == false )
+                            failUnknownField( row );
                 }
             }
 
@@ -183,15 +175,6 @@ namespace sw
             {
                 switch ( row._field )
                 {
-                    case EditorMetadataField::DisplayName:
-                        outMetadata._displayName = row._pText;
-                        break;
-                    case EditorMetadataField::Tooltip:
-                        outMetadata._tooltip = row._pText;
-                        break;
-                    case EditorMetadataField::CustomMeta:
-                        addCustomMeta( outMetadata._mapCustomMeta, row );
-                        break;
                     case EditorMetadataField::Hidden:
                         outMetadata._bHidden = SW_TRUE;
                         break;
@@ -201,27 +184,27 @@ namespace sw
                     case EditorMetadataField::Unit:
                         outMetadata._unit = row._pText;
                         break;
-
                     default:
-                        failUnknownField( row );
+                        if ( applyDisplayRow( outMetadata, row ) == false )
+                            failUnknownField( row );
                 }
             }
         };
     } // namespace
 
+    const string* EditorMetadata::findCustomMeta( const hashed_string& key ) const noexcept
+    {
+        const auto iter = _mapCustomMeta.find( key );
+        return iter != _mapCustomMeta.end() ? &iter->second : nullptr;
+    }
+
     TypeEditorMetadata::TypeEditorMetadata() noexcept
         : _category{ constant::reflection::kDefaultCategory }
         , _displayName{}
         , _tooltip{}
-        , _mapCustomMeta{}
         , _bHideInMenu{ SW_FALSE }
         , _reservedFlags{ 0 }
     {
-    }
-
-    const string* TypeEditorMetadata::findCustomMeta( const hashed_string& key ) const noexcept
-    {
-        return ReflectionEditorMetadataInternal::findInMap( _mapCustomMeta, key );
     }
 
     const TypeEditorMetadata& TypeEditorMetadata::getDefault() noexcept
@@ -234,7 +217,6 @@ namespace sw
         : _category{ constant::reflection::kDefaultCategory }
         , _displayName{}
         , _tooltip{}
-        , _mapCustomMeta{}
         , _editCondition{}
         , _fileFilter{}
         , _watch{}
@@ -250,11 +232,6 @@ namespace sw
     {
     }
 
-    const string* PropertyEditorMetadata::findCustomMeta( const hashed_string& key ) const noexcept
-    {
-        return ReflectionEditorMetadataInternal::findInMap( _mapCustomMeta, key );
-    }
-
     const PropertyEditorMetadata& PropertyEditorMetadata::getDefault() noexcept
     {
         static const PropertyEditorMetadata s_default{};
@@ -268,17 +245,11 @@ namespace sw
         , _editorPreview{}
         , _devCommand{}
         , _watch{}
-        , _mapCustomMeta{}
         , _bCallInEditor{ SW_FALSE }
         , _bExec{ SW_FALSE }
         , _bWallClock{ SW_FALSE }
         , _reserved{ 0 }
     {
-    }
-
-    const string* FunctionEditorMetadata::findCustomMeta( const hashed_string& key ) const noexcept
-    {
-        return ReflectionEditorMetadataInternal::findInMap( _mapCustomMeta, key );
     }
 
     const FunctionEditorMetadata& FunctionEditorMetadata::getDefault() noexcept
@@ -292,26 +263,15 @@ namespace sw
         , _tooltip{}
         , _color{}
         , _unit{}
-        , _mapCustomMeta{}
         , _bHidden{ SW_FALSE }
         , _reservedFlags{ 0 }
     {
-    }
-
-    const string* EnumeratorEditorMetadata::findCustomMeta( const hashed_string& key ) const noexcept
-    {
-        return ReflectionEditorMetadataInternal::findInMap( _mapCustomMeta, key );
     }
 
     const EnumeratorEditorMetadata& EnumeratorEditorMetadata::getDefault() noexcept
     {
         static const EnumeratorEditorMetadata s_default{};
         return s_default;
-    }
-
-    const string* EnumEditorMetadata::findCustomMeta( const hashed_string& key ) const noexcept
-    {
-        return ReflectionEditorMetadataInternal::findInMap( _mapCustomMeta, key );
     }
 
     const EnumeratorEditorMetadata& EnumEditorMetadata::findEnumerator( const hashed_string& name ) const noexcept

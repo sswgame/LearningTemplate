@@ -16,31 +16,39 @@
 
 namespace sw
 {
-    /** @brief `REFLECT()` 에 적은 에디터 메타데이터입니다. 멤버 이름은 생성기 DTO(`ParsedTypeInfo`)와 같다 — 생성 코드가 이름으로 넣는다. */
-    struct SW_API TypeEditorMetadata
+    /**
+     * @brief 다섯 에디터 메타데이터(타입 · 프로퍼티 · 함수 · 열거형 · 열거자)가 함께 드는 커스텀 메타 표입니다(언리얼 `UMetaData` 의 키 → 값 맵).
+     * @details 어느 대상이든 `Key = "값"` 으로 적은 커스텀 메타를 같은 맵 · 같은 조회로 읽는다. 대상마다 다른 칸은 파생 형식이 든다.
+     */
+    struct SW_API EditorMetadata
     {
-        string                               _category;
-        string                               _displayName;
-        string                               _tooltip;
         unordered_map<hashed_string, string> _mapCustomMeta;
-        uint8                                _bHideInMenu   : 1; ///< "Add Component" 메뉴에서 숨긴다
-        [[maybe_unused]] uint8               _reservedFlags : 7;
-
-        TypeEditorMetadata() noexcept;
 
         /** @brief 커스텀 메타데이터를 조회합니다. 없으면 nullptr 입니다. */
         const string* findCustomMeta( const hashed_string& key ) const noexcept;
+    };
+
+    /** @brief `REFLECT()` 에 적은 에디터 메타데이터입니다. 멤버 이름은 생성기 DTO(`ParsedTypeInfo`)와 같다 — 생성 코드가 이름으로 넣는다. */
+    struct SW_API TypeEditorMetadata : EditorMetadata
+    {
+        string                 _category;
+        string                 _displayName;
+        string                 _tooltip;
+        uint8                  _bHideInMenu   : 1; ///< "Add Component" 메뉴에서 숨긴다
+        [[maybe_unused]] uint8 _reservedFlags : 7;
+
+        TypeEditorMetadata() noexcept;
+
         /** @brief 아무것도 적지 않은 기본값입니다(배포 구성 · 메타데이터 없는 타입처럼 포인터가 빈 타입이 읽는다). */
         static const TypeEditorMetadata& getDefault() noexcept;
     };
 
     /** @brief `PROPERTY()` 에 적은 에디터 메타데이터입니다. 이벤트(멀티캐스트 델리게이트 PROPERTY)도 같은 형식의 표시 칸을 쓴다. */
-    struct SW_API PropertyEditorMetadata
+    struct SW_API PropertyEditorMetadata : EditorMetadata
     {
-        string                               _category;
-        string                               _displayName;
-        string                               _tooltip;
-        unordered_map<hashed_string, string> _mapCustomMeta;
+        string _category;
+        string _displayName;
+        string _tooltip;
         /** @brief `EditCondition = "…"` 에 적은 글입니다(문서 · 덤프). 판정은 생성된 `PropertyMetadata::_pEditCondition` 이 합니다. */
         string _editCondition;
         /** @brief `FileFilter = "*.png;*.dds"` 로 적은, 경로 필드가 받는 파일 형식입니다. */
@@ -61,62 +69,51 @@ namespace sw
 
         /** @brief 슬라이더 범위(`UIMin`, `UIMax`)가 모두 있으면 true 입니다. */
         bool hasFullUIRange() const noexcept { return _bHasUIMinRange != SW_FALSE && _bHasUIMaxRange != SW_FALSE; }
-        /** @brief 커스텀 메타데이터를 조회합니다. 없으면 nullptr 입니다. */
-        const string* findCustomMeta( const hashed_string& key ) const noexcept;
         /** @brief 아무것도 적지 않은 기본값입니다. */
         static const PropertyEditorMetadata& getDefault() noexcept;
     };
 
     /** @brief `FUNCTION()` 에 적은 에디터 메타데이터입니다. */
-    struct SW_API FunctionEditorMetadata
+    struct SW_API FunctionEditorMetadata : EditorMetadata
     {
-        string                               _category;
-        string                               _displayName;
-        string                               _tooltip;
-        string                               _editorPreview; ///< `FUNCTION( EditorPreview = "..." )` 의 값이다. 에디터 뷰포트 미리보기가 이 값으로 메서드를 찾는다
-        string                               _devCommand;    ///< `FUNCTION( DevCommand = "..." )` — 이 이름의 개발 명령(`ReflectedDevEntrySubsystem`)
-        string                               _watch;         ///< `FUNCTION( Watch = "..." )` — 이 이름의 자동화 감시 값(`ReflectedDevEntrySubsystem`)
-        unordered_map<hashed_string, string> _mapCustomMeta;
-        uint8                                _bCallInEditor : 1; ///< 에디터 인스펙터에 실행 버튼을 보여 준다
-        uint8                                _bExec         : 1; ///< 콘솔 명령 `exec` 로 부를 수 있다(`ExecFunctionCommand`)
-        uint8                                _bWallClock    : 1; ///< `FUNCTION( Watch, Clock = Wall )` — 감시 값이 바깥 일을 따라 바뀐다(벽시계 감시 값)
-        [[maybe_unused]] uint8               _reserved      : 5;
+        string                 _category;
+        string                 _displayName;
+        string                 _tooltip;
+        string                 _editorPreview;     ///< `FUNCTION( EditorPreview = "..." )` 의 값이다. 에디터 뷰포트 미리보기가 이 값으로 메서드를 찾는다
+        string                 _devCommand;        ///< `FUNCTION( DevCommand = "..." )` — 이 이름의 개발 명령(`ReflectedDevEntrySubsystem`)
+        string                 _watch;             ///< `FUNCTION( Watch = "..." )` — 이 이름의 자동화 감시 값(`ReflectedDevEntrySubsystem`)
+        uint8                  _bCallInEditor : 1; ///< 에디터 인스펙터에 실행 버튼을 보여 준다
+        uint8                  _bExec         : 1; ///< 콘솔 명령 `exec` 로 부를 수 있다(`ExecFunctionCommand`)
+        uint8                  _bWallClock    : 1; ///< `FUNCTION( Watch, Clock = Wall )` — 감시 값이 바깥 일을 따라 바뀐다(벽시계 감시 값)
+        [[maybe_unused]] uint8 _reserved      : 5;
 
         FunctionEditorMetadata() noexcept;
 
-        /** @brief 커스텀 메타데이터를 조회합니다. 없으면 nullptr 입니다. */
-        const string* findCustomMeta( const hashed_string& key ) const noexcept;
         /** @brief 아무것도 적지 않은 기본값입니다. */
         static const FunctionEditorMetadata& getDefault() noexcept;
     };
 
     /** @brief 열거자 하나 뒤에 적은 `ENUMERATOR( … )` 의 에디터 메타데이터입니다(언리얼 `UMETA` — DisplayName · ToolTip · Hidden). 멤버 이름은 생성기 DTO(`ParsedEnumeratorInfo`)와 같다. */
-    struct SW_API EnumeratorEditorMetadata
+    struct SW_API EnumeratorEditorMetadata : EditorMetadata
     {
-        string                               _displayName; ///< 현지화 원문이다. 그릴 글은 `LocalizedText::findEnum` 이 표에서 찾는다
-        string                               _tooltip;
-        hashed_string                        _color; ///< 테마 색 토큰 이름(`Signal.Error`). 그릴 때 해시로 찾으므로 해시 이름으로 든다
-        string                               _unit;  ///< 값 옆에 붙는 단위 글(`B/s`)
-        unordered_map<hashed_string, string> _mapCustomMeta;
-        uint8                                _bHidden       : 1; ///< 에디터 선택지에서 숨긴다. 값은 그대로 읽고 쓴다
-        [[maybe_unused]] uint8               _reservedFlags : 7;
+        string                 _displayName; ///< 현지화 원문이다. 그릴 글은 `LocalizedText::findEnum` 이 표에서 찾는다
+        string                 _tooltip;
+        hashed_string          _color;             ///< 테마 색 토큰 이름(`Signal.Error`). 그릴 때 해시로 찾으므로 해시 이름으로 든다
+        string                 _unit;              ///< 값 옆에 붙는 단위 글(`B/s`)
+        uint8                  _bHidden       : 1; ///< 에디터 선택지에서 숨긴다. 값은 그대로 읽고 쓴다
+        [[maybe_unused]] uint8 _reservedFlags : 7;
 
         EnumeratorEditorMetadata() noexcept;
 
-        /** @brief 커스텀 메타데이터를 조회합니다. 없으면 nullptr 입니다. */
-        const string* findCustomMeta( const hashed_string& key ) const noexcept;
         /** @brief 아무것도 적지 않은 기본값입니다(메타데이터 없는 열거자 · 배포 구성). */
         static const EnumeratorEditorMetadata& getDefault() noexcept;
     };
 
     /** @brief `ENUM()` 에 적은 에디터 메타데이터(커스텀 메타)와 열거자마다의 표시 메타입니다. */
-    struct SW_API EnumEditorMetadata
+    struct SW_API EnumEditorMetadata : EditorMetadata
     {
-        unordered_map<hashed_string, string>                   _mapCustomMeta;
         unordered_map<hashed_string, EnumeratorEditorMetadata> _mapEnumerator; ///< 열거자 이름 → `ENUMERATOR( … )`. 적은 열거자만 있다
 
-        /** @brief 커스텀 메타데이터를 조회합니다. 없으면 nullptr 입니다. */
-        const string* findCustomMeta( const hashed_string& key ) const noexcept;
         /** @brief 생성 코드가 열거자 줄을 채울 칸입니다. */
         EnumeratorEditorMetadata& addEnumerator( const hashed_string& name ) { return _mapEnumerator[name]; }
         /** @brief 열거자의 표시 메타입니다. 적지 않았으면 기본값입니다. */
