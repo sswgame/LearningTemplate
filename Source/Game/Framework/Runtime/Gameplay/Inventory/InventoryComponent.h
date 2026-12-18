@@ -86,8 +86,7 @@ namespace sw
         void relinkCatalog();
 
     private:
-        SharedAssetRef<ItemCatalog>   _catalog;       ///< 연 카탈로그(다시 읽히면 새 판을 가리킨다)
-        shared_ptr<const ItemCatalog> _pBoundCatalog; ///< 가방이 가리키는 판
+        SharedAssetBinding<ItemCatalog> _catalog; ///< 연 카탈로그와 가방이 가리키는 판
         PROPERTY( RuntimeState )
         Inventory _inventory{};
         PROPERTY( CustomState )

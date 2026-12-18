@@ -34,9 +34,8 @@ namespace sw
 namespace sw
 {
     GameStateComponent::GameStateComponent()
-        : _weatherCatalog{}
-        , _weatherSeed{ DeterministicRandom32::kDefaultSeed }
-        , _pWeatherCatalog{}
+        : _weatherSeed{ DeterministicRandom32::kDefaultSeed }
+        , _weatherCatalog{}
         , _weather{}
         , _weatherMaterial{}
         , _weatherScene{}
@@ -64,13 +63,12 @@ namespace sw
         if ( _clock.initialize( settings._clock ) == false )
             return GameStateInitResult::Refused;
         _flags.clear();
-        _weatherCatalog  = SharedAssetRef<WeatherCatalog>( settings._pWeatherCatalog );
-        _weatherSeed     = settings._weatherSeed;
-        _pWeatherCatalog = settings._pWeatherCatalog;
-        _weather.initialize( _pWeatherCatalog.get(), settings._weatherSeed, _clock.getSeasonName() );
+        _weatherCatalog.bind( SharedAssetRef<WeatherCatalog>( settings._pWeatherCatalog ) );
+        _weatherSeed = settings._weatherSeed;
+        _weather.initialize( _weatherCatalog.findBound(), settings._weatherSeed, _clock.getSeasonName() );
         _bWeather = settings._pWeatherCatalog != nullptr ? SW_TRUE : SW_FALSE;
-        _weatherMaterial.open( _pWeatherCatalog.get() ); // 강수를 칸으로 적은 카탈로그면 지면 머티리얼이 날씨를 따른다(없으면 열지 않는다)
-        _weatherScene.open( _pWeatherCatalog.get() );
+        _weatherMaterial.open( _weatherCatalog.findBound() ); // 강수를 칸으로 적은 카탈로그면 지면 머티리얼이 날씨를 따른다(없으면 열지 않는다)
+        _weatherScene.open( _weatherCatalog.findBound() );
         _land.initialize( settings._landWidth, settings._landHeight, settings._landCellSize, AbsolutePosition{ settings._landOrigin } );
         _listClockEvent.clear();
         return _restore.open( *this );
@@ -119,7 +117,7 @@ namespace sw
         _clock.pollEvents( _listClockEvent ); // 날이 넘어가면 평판 컴포넌트가 이 알림을 읽고 평판을 식힌다(`ReputationComponent::onTick`)
         if ( _bWeather == SW_TRUE && _clock.isPaused() == false )
             (void)_weather.update( context.getDeltaTime().count() * _clock.getTimeScale() * static_cast<float32>( constant::time::kSecondsPerDay ) / _clock.getSettings()._dayLength.toSecondsFloat32(), _clock.getSeasonName() );
-        if ( _weatherCatalog.get() != _pWeatherCatalog.get() )
+        if ( _weatherCatalog.isStale() )
         {
             context.deferPostTickOnComponent( *this, []( GameStateComponent& state )
             { state.relinkWeatherCatalog(); } );
@@ -137,17 +135,15 @@ namespace sw
 
     void GameStateComponent::relinkWeatherCatalog()
     {
-        shared_ptr<const WeatherCatalog> pLatest = _weatherCatalog.snapshot();
-        if ( pLatest == nullptr || pLatest == _pWeatherCatalog )
-            return;
-        const shared_ptr<const WeatherCatalog> pPrevious = std::move( _pWeatherCatalog ); // 다시 묶을 때까지 앞 판을 쥔다 — 날씨가 그 정의를 가리킨다
-        _pWeatherCatalog                                 = std::move( pLatest );
-        _weatherMaterial.close();
-        _weatherScene.close( getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr );
-        _restore.rebind( *this, [this]()
-        { _weather.initialize( _pWeatherCatalog.get(), _weatherSeed, _clock.getSeasonName() ); } );
-        _weatherMaterial.open( _pWeatherCatalog.get() );
-        _weatherScene.open( _pWeatherCatalog.get() );
+        _weatherCatalog.relink( [this]( const WeatherCatalog& catalog )
+        {
+            _weatherMaterial.close();
+            _weatherScene.close( getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr );
+            _restore.rebind( *this, [this, &catalog]()
+            { _weather.initialize( &catalog, _weatherSeed, _clock.getSeasonName() ); } );
+            _weatherMaterial.open( &catalog );
+            _weatherScene.open( &catalog );
+        } );
     }
 
     void GameStateComponent::onEndPlay()

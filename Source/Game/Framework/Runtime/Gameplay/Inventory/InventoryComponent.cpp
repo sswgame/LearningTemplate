@@ -26,7 +26,6 @@ namespace sw
 
     InventoryComponent::InventoryComponent()
         : _catalog{}
-        , _pBoundCatalog{}
         , _restore{}
         , _itemReceiverPort{}
         , _slotCount{ 0 }
@@ -44,16 +43,15 @@ namespace sw
             return GameStateInitResult::Refused;
         if ( _inventory.initialize( itemCatalog, settings._slotCount ) == false )
             return GameStateInitResult::Refused;
-        _catalog       = SharedAssetRef<ItemCatalog>::shareLive( &itemCatalog );
-        _pBoundCatalog = _catalog.snapshot();
-        _slotCount     = settings._slotCount;
+        _catalog.bind( SharedAssetRef<ItemCatalog>::shareLive( &itemCatalog ) );
+        _slotCount = settings._slotCount;
         return _restore.open( *this );
     }
 
     void InventoryComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _catalog.get() != _pBoundCatalog.get() )
+        if ( _catalog.isStale() )
         {
             context.deferPostTickOnComponent( *this, []( InventoryComponent& bag )
             { bag.relinkCatalog(); } );
@@ -62,15 +60,13 @@ namespace sw
 
     void InventoryComponent::relinkCatalog()
     {
-        shared_ptr<const ItemCatalog> pLatest = _catalog.snapshot();
-        if ( pLatest == nullptr || pLatest == _pBoundCatalog )
-            return;
-        const shared_ptr<const ItemCatalog> pPrevious = std::move( _pBoundCatalog ); // 다시 묶을 때까지 앞 판을 쥔다 — 가방이 그 정의를 가리킨다
-        _pBoundCatalog                                = std::move( pLatest );
-        _restore.rebind( *this, [this]()
+        _catalog.relink( [this]( const ItemCatalog& catalog )
         {
-            const bool bOpened = _inventory.initialize( *_pBoundCatalog, _slotCount );
-            SW_ASSERT( bOpened ); // 처음 열 때 받아들인 슬롯 수다
+            _restore.rebind( *this, [this, &catalog]()
+            {
+                const bool bOpened = _inventory.initialize( catalog, _slotCount );
+                SW_ASSERT( bOpened ); // 처음 열 때 받아들인 슬롯 수다
+            } );
         } );
     }
 

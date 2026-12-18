@@ -32,7 +32,6 @@ namespace sw
 
     QuestLogComponent::QuestLogComponent()
         : _catalog{}
-        , _pBoundCatalog{}
         , _restore{}
         , _ownerDiedSubscription{}
         , _interactionCompletedSubscription{}
@@ -49,8 +48,7 @@ namespace sw
     {
         if ( _restore.isOpen() )
             return GameStateInitResult::AlreadyInitialized; // 앞 디렉터가 연 일지를 다시 비우지 않는다
-        _catalog       = SharedAssetRef<QuestCatalog>::shareLive( &catalog );
-        _pBoundCatalog = _catalog.snapshot();
+        _catalog.bind( SharedAssetRef<QuestCatalog>::shareLive( &catalog ) );
         _questLog.initialize( catalog );
         return _restore.open( *this );
     }
@@ -58,7 +56,7 @@ namespace sw
     void QuestLogComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _catalog.get() != _pBoundCatalog.get() )
+        if ( _catalog.isStale() )
         {
             context.deferPostTickOnComponent( *this, []( QuestLogComponent& log )
             { log.relinkCatalog(); } );
@@ -67,13 +65,11 @@ namespace sw
 
     void QuestLogComponent::relinkCatalog()
     {
-        shared_ptr<const QuestCatalog> pLatest = _catalog.snapshot();
-        if ( pLatest == nullptr || pLatest == _pBoundCatalog )
-            return;
-        const shared_ptr<const QuestCatalog> pPrevious = std::move( _pBoundCatalog ); // 다시 묶을 때까지 앞 판을 쥔다 — 일지가 그 정의를 가리킨다
-        _pBoundCatalog                                 = std::move( pLatest );
-        _restore.rebind( *this, [this]()
-        { _questLog.initialize( *_pBoundCatalog ); } );
+        _catalog.relink( [this]( const QuestCatalog& catalog )
+        {
+            _restore.rebind( *this, [this, &catalog]()
+            { _questLog.initialize( catalog ); } );
+        } );
     }
 
     void QuestLogComponent::onRegister( GameObjectManager& manager )

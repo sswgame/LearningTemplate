@@ -25,7 +25,6 @@ namespace sw
 
     ReputationComponent::ReputationComponent()
         : _catalog{}
-        , _pBoundCatalog{}
         , _restore{}
         , _bOpenAtBeginPlay{ SW_FALSE }
         , _reserved{ 0 }
@@ -38,21 +37,18 @@ namespace sw
     {
         if ( _restore.isOpen() )
             return GameStateInitResult::AlreadyInitialized; // 앞 디렉터가 연 평판을 다시 비우지 않는다
-        _catalog       = SharedAssetRef<ReputationCatalog>::shareLive( &catalog );
-        _pBoundCatalog = _catalog.snapshot();
+        _catalog.bind( SharedAssetRef<ReputationCatalog>::shareLive( &catalog ) );
         _reputation.initialize( catalog );
         return _restore.open( *this );
     }
 
     void ReputationComponent::relinkCatalog()
     {
-        shared_ptr<const ReputationCatalog> pLatest = _catalog.snapshot();
-        if ( pLatest == nullptr || pLatest == _pBoundCatalog )
-            return;
-        const shared_ptr<const ReputationCatalog> pPrevious = std::move( _pBoundCatalog ); // 다시 묶을 때까지 앞 판을 쥔다 — 평판이 그 정의를 가리킨다
-        _pBoundCatalog                                      = std::move( pLatest );
-        _restore.rebind( *this, [this]()
-        { _reputation.initialize( *_pBoundCatalog ); } );
+        _catalog.relink( [this]( const ReputationCatalog& catalog )
+        {
+            _restore.rebind( *this, [this, &catalog]()
+            { _reputation.initialize( catalog ); } );
+        } );
     }
 
     void ReputationComponent::onBeginPlay()
@@ -67,7 +63,7 @@ namespace sw
         Component::onTick( context );
         if ( _restore.isOpen() == false )
             return;
-        if ( _catalog.get() != _pBoundCatalog.get() )
+        if ( _catalog.isStale() )
         {
             context.deferPostTickOnComponent( *this, []( ReputationComponent& reputation )
             { reputation.relinkCatalog(); } );

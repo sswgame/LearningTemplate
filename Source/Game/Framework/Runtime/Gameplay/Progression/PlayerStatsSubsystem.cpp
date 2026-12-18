@@ -53,8 +53,7 @@ namespace sw
 {
     PlayerStatsSubsystem::PlayerStatsSubsystem( const GameSettings& settings )
         : _settings{ settings }
-        , _pCatalog{}
-        , _pBoundCatalog{}
+        , _catalog{}
         , _pPlatform{}
         , _stats{}
         , _achievements{}
@@ -80,8 +79,9 @@ namespace sw
             SW_LOG_INFO_ID( "PlayerStatsSubsystem.NoPlayerHost", "Player stats: this host has no user settings file (dedicated server) - '%#' is not used", _settings._statCatalog.c_str() );
             return SubsystemInitResult::Succeeded;
         }
-        _pCatalog = SharedAssetCache<StatCatalog>::acquire( _settings._statCatalog.get() );
-        if ( _pCatalog == nullptr )
+        _catalog.bind( SharedAssetCache<StatCatalog>::acquire( _settings._statCatalog.get() ) );
+        const StatCatalog* const pCatalog = _catalog.findBound();
+        if ( pCatalog == nullptr )
         {
             SW_LOG_ERROR_ID( "PlayerStatsSubsystem.CatalogNotRead", "Player stats: the stat catalog '%#' could not be read", _settings._statCatalog.c_str() );
             return SubsystemInitResult::Failed;
@@ -99,7 +99,7 @@ namespace sw
         unique_ptr<LocalPlatformServices> pLocal = make_unique<LocalPlatformServices>( std::move( *store ) );
         _pLocalPlatform                          = pLocal.get();
         _pPlatform                               = std::move( pLocal );
-        if ( openCatalog() == false )
+        if ( openCatalog( *pCatalog ) == false )
         {
             _pLocalPlatform = nullptr;
             _pPlatform.reset();
@@ -107,8 +107,8 @@ namespace sw
         }
         _unlockSubscription = _achievements.registerUnlockListener( SW_DELEGATE_METHOD( AchievementTracker::UnlockDelegate, &PlayerStatsSubsystem::onAchievementUnlocked, this ) );
         loadFromPlatform();
-        SW_LOG_INFO_ID( "PlayerStatsSubsystem.Ready", "Player stats: %# stats, %# achievements (%# unlocked) on platform '%#'", static_cast<uint32>( _pCatalog->getStats().size() ),
-                        static_cast<uint32>( _pCatalog->getAchievements().size() ), _achievements.getUnlockedCount(), _pPlatform->getStoreName() );
+        SW_LOG_INFO_ID( "PlayerStatsSubsystem.Ready", "Player stats: %# stats, %# achievements (%# unlocked) on platform '%#'", static_cast<uint32>( pCatalog->getStats().size() ),
+                        static_cast<uint32>( pCatalog->getAchievements().size() ), _achievements.getUnlockedCount(), _pPlatform->getStoreName() );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -123,32 +123,29 @@ namespace sw
         _stats.shutdown();
         _pLocalPlatform = nullptr;
         _pPlatform.reset();
-        _pBoundCatalog.reset();
-        _pCatalog.reset();
+        _catalog.reset();
     }
 
     void PlayerStatsSubsystem::update()
     {
         if ( _pPlatform == nullptr )
             return;
-        if ( _pCatalog.get() != _pBoundCatalog.get() )
+        // 정의가 다시 읽혔으면 지금 진행을 쓰고 새 판에 열어 다시 읽는다(항목은 id 로 다시 찾는다). 다시 열 때까지 앞 판을 쥔다.
+        _catalog.relink( [this]( const StatCatalog& catalog )
         {
-            // 정의가 다시 읽혔다 — 지금 진행을 쓰고 새 판에 열어 다시 읽는다(항목은 id 로 다시 찾는다). 앞 판은 다시 열 때까지 쥔다.
-            const shared_ptr<const StatCatalog> pPrevious = _pBoundCatalog;
             (void)save();
-            if ( openCatalog() )
+            if ( openCatalog( catalog ) )
                 loadFromPlatform();
             else
                 SW_LOG_ERROR_ID( "PlayerStatsSubsystem.ReloadedCatalogRefused", "Player stats: the reloaded stat catalog '%#' is not used (see the messages above) - no achievement is tracked", _settings._statCatalog.c_str() );
-        }
+        } );
         _pPlatform->update();
     }
 
-    bool PlayerStatsSubsystem::openCatalog()
+    bool PlayerStatsSubsystem::openCatalog( const StatCatalog& catalog )
     {
-        _pBoundCatalog = _pCatalog.snapshot();
-        _stats.initialize( *_pBoundCatalog );
-        return _achievements.initialize( *_pBoundCatalog, _stats, *_pPlatform );
+        _stats.initialize( catalog );
+        return _achievements.initialize( catalog, _stats, *_pPlatform );
     }
 
     bool PlayerStatsSubsystem::save()

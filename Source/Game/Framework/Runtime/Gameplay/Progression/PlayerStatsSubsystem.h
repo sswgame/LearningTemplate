@@ -67,22 +67,21 @@ namespace sw
         /** @brief 플랫폼이 로컬 구현이면 그것입니다(감시 값 · 개발 명령이 플랫폼 쪽 상태를 본다). 아니면 nullptr 입니다. */
         const LocalPlatformServices* findLocalPlatform() const { return _pLocalPlatform; }
         /** @brief 통계 · 업적 정의입니다. 서지 않았으면 nullptr 입니다. */
-        const StatCatalog* findCatalog() const { return _pCatalog.get(); }
+        const StatCatalog* findCatalog() const { return _catalog.findBound(); }
 
     private:
-        /** @brief 통계 · 업적을 지금 판의 카탈로그에 엽니다. 업적 정의가 틀리면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool openCatalog();
+        /** @brief 통계 · 업적을 @p catalog(묶인 판)에 엽니다. 업적 정의가 틀리면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool openCatalog( const StatCatalog& catalog );
         void               loadFromPlatform();
         void               onAchievementUnlocked( const AchievementDef& achievement );
 
     private:
-        const GameSettings&           _settings;
-        SharedAssetRef<StatCatalog>   _pCatalog;
-        shared_ptr<const StatCatalog> _pBoundCatalog; ///< 통계 · 업적이 가리키는 판 — 다시 읽히면 `update` 가 새 판에 다시 묶는다
-        unique_ptr<IPlatformServices> _pPlatform;
-        PlayerStats                   _stats;
-        AchievementTracker            _achievements; ///< `_stats` 를 듣는다 - 뒤에 선언해 먼저 사라진다
-        Subscription                  _unlockSubscription;
-        LocalPlatformServices*        _pLocalPlatform; ///< `_pPlatform` 이 로컬 구현일 때 그 객체(빌림)
+        const GameSettings&             _settings;
+        SharedAssetBinding<StatCatalog> _catalog; ///< 연 카탈로그와 통계 · 업적이 가리키는 판 — 다시 읽히면 `update` 가 새 판에 다시 묶는다
+        unique_ptr<IPlatformServices>   _pPlatform;
+        PlayerStats                     _stats;
+        AchievementTracker              _achievements; ///< `_stats` 를 듣는다 - 뒤에 선언해 먼저 사라진다
+        Subscription                    _unlockSubscription;
+        LocalPlatformServices*          _pLocalPlatform; ///< `_pPlatform` 이 로컬 구현일 때 그 객체(빌림)
     };
 } // namespace sw
