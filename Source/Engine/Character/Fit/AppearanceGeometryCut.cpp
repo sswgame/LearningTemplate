@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Math/MathUtil.h"
@@ -216,13 +217,7 @@ namespace sw
         }
         for ( const GeometryMorphTarget& sourceMorph : source._listMorph )
         {
-            bool bExists = false;
-            for ( const GeometryMorphTarget& targetMorph : inoutTarget._listMorph )
-            {
-                if ( targetMorph._name == sourceMorph._name )
-                    bExists = true;
-            }
-            if ( bExists )
+            if ( inoutTarget.findMorph( sourceMorph._name ) != nullptr )
                 continue;
             GeometryMorphTarget added;
             added._name = sourceMorph._name;
@@ -302,17 +297,10 @@ namespace sw
         uint32     cappedCount = 0;
         for ( const vector<uint32>& loop : listLoop )
         {
-            if ( pVertexOnSeam != nullptr )
-            {
-                bool bOnSeam = false;
-                for ( const uint32 vertex : loop )
-                {
-                    if ( vertex < pVertexOnSeam->size() && ( *pVertexOnSeam )[vertex] != 0 )
-                        bOnSeam = true;
-                }
-                if ( bOnSeam == false )
-                    continue;
-            }
+            const bool bOffSeam = pVertexOnSeam != nullptr && VectorUtil::containsIf( loop, [pVertexOnSeam]( uint32 vertex )
+            { return vertex < pVertexOnSeam->size() && ( *pVertexOnSeam )[vertex] != 0; } ) == false;
+            if ( bOffSeam )
+                continue;
             ++cappedCount;
             float3 center = float3::Zero;
             for ( const uint32 vertex : loop )

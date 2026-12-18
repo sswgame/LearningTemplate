@@ -320,17 +320,12 @@ namespace sw
 
     void PoseModifierComponent::linkObject( const hashed_string& objectName, GameObject* pObject )
     {
-        const GameObjectHandle handle = ( pObject != nullptr ) ? pObject->getHandle() : GameObjectHandle{};
-        for ( ObjectBinding& existing : _listObjectBinding )
-        {
-            if ( existing._name == objectName )
-            {
-                existing._object = handle;
-                resolveExternalTargets();
-                return;
-            }
-        }
-        _listObjectBinding.push_back( ObjectBinding{ objectName, handle } );
+        const GameObjectHandle handle    = ( pObject != nullptr ) ? pObject->getHandle() : GameObjectHandle{};
+        ObjectBinding*         pExisting = VectorUtil::findBy<&ObjectBinding::_name>( _listObjectBinding, objectName );
+        if ( pExisting != nullptr )
+            pExisting->_object = handle;
+        else
+            _listObjectBinding.push_back( ObjectBinding{ objectName, handle } );
         resolveExternalTargets();
     }
 
@@ -449,22 +444,13 @@ namespace sw
     {
         if ( _asset == nullptr )
             return false;
-        for ( const RigTargetDef& target : _asset->getTargets() )
-        {
-            if ( target._kind == RigTargetKind::Socket && target.isExternal() == false )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _asset->getTargets(), []( const RigTargetDef& target )
+        { return target._kind == RigTargetKind::Socket && target.isExternal() == false; } );
     }
 
     const PoseModifierComponent::SkeletalMeshBinding* PoseModifierComponent::findUnitBinding( const hashed_string& skeletalMeshName ) const
     {
-        for ( const SkeletalMeshBinding& binding : _listUnitBinding )
-        {
-            if ( binding._name == skeletalMeshName )
-                return &binding;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&SkeletalMeshBinding::_name>( _listUnitBinding, skeletalMeshName );
     }
 
     SkeletalMeshComponent* PoseModifierComponent::findUnitByName( const hashed_string& skeletalMeshName, shared_ptr<const SocketSet>* pOutSockets ) const
@@ -483,12 +469,9 @@ namespace sw
         // 이름으로 찾는다. 자식(장비 부품)부터 찾고, 없으면 매니저 전체에서 찾는다.
         vector<GameObject*> listChild;
         pOwner->getChildren( listChild );
-        for ( GameObject* pChild : listChild )
-        {
-            if ( pChild->getName() == skeletalMeshName )
-                return pChild->getComponent<SkeletalMeshComponent>();
-        }
-        GameObject* pFound = pManager->findGameObjectByName( skeletalMeshName );
+        GameObject* pFound = VectorUtil::findBy<&GameObject::getName>( listChild, skeletalMeshName );
+        if ( pFound == nullptr )
+            pFound = pManager->findGameObjectByName( skeletalMeshName );
         return ( pFound != nullptr ) ? pFound->getComponent<SkeletalMeshComponent>() : nullptr;
     }
 
@@ -498,11 +481,9 @@ namespace sw
         GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getMutableManager() : nullptr;
         if ( pManager == nullptr )
             return nullptr;
-        for ( const ObjectBinding& binding : _listObjectBinding )
-        {
-            if ( binding._name == objectName )
-                return pManager->resolveGameObject( binding._object );
-        }
+        const ObjectBinding* pBinding = VectorUtil::findBy<&ObjectBinding::_name>( _listObjectBinding, objectName );
+        if ( pBinding != nullptr )
+            return pManager->resolveGameObject( pBinding->_object );
         return pManager->findGameObjectByName( objectName );
     }
 

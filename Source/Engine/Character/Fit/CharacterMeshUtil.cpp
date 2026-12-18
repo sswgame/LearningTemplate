@@ -55,12 +55,8 @@ namespace sw
             /** @brief 베이크하는 가중치(0 이 아닌 것)를 받은 타깃이면 true 입니다. */
             static bool isBaked( const hashed_string& name, vector_reference<const BodyMorphWeight> listMorphWeight )
             {
-                for ( const BodyMorphWeight& weight : listMorphWeight )
-                {
-                    if ( weight._morph == name && weight._weight != 0.0f )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( listMorphWeight, [&name]( const BodyMorphWeight& weight )
+                { return weight._morph == name && weight._weight != 0.0f; } );
             }
 
             /** @brief 부품 하나가 병합에 들어갈 수 있는지 봅니다. 못 들어가면 그 까닭(대상은 부품 이름)입니다. */
@@ -307,11 +303,7 @@ namespace sw
                     piece._group = pHooks != nullptr ? pHooks->getMaterialGroup( piece._source ) : piece._source._name;
                     if ( piece._group.empty() )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "a merge piece got an empty material group", piece._source._name.c_str() } );
-                    const MergePiece* pKnown = nullptr;
-                    for ( const MergePiece& known : outListGroup )
-                    {
-                        pKnown = known._group == piece._group ? &known : pKnown;
-                    }
+                    const MergePiece* pKnown = VectorUtil::findBy<&MergePiece::_group>( outListGroup, piece._group );
                     if ( pKnown == nullptr )
                     {
                         outListGroup.push_back( piece );
@@ -367,12 +359,7 @@ namespace sw
             {
                 for ( const MeshMorphTarget& target : mesh.getMorphTargets() )
                 {
-                    MeshMorphTarget* pMerged = nullptr;
-                    for ( MeshMorphTarget& existing : inoutListTarget )
-                    {
-                        if ( existing._name == target._name )
-                            pMerged = &existing;
-                    }
+                    MeshMorphTarget* pMerged = VectorUtil::findBy<&MeshMorphTarget::_name>( inoutListTarget, target._name );
                     if ( pMerged == nullptr )
                     {
                         MeshMorphTarget created;

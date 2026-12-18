@@ -2,6 +2,8 @@
 
 #include "Engine/Character/Fit/SurfaceBinding.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Fit/SurfaceBVH.h"
 
@@ -91,17 +93,10 @@ namespace sw
                         sourceMorph._listNormalDelta[indexA], sourceMorph._listNormalDelta[indexB], sourceMorph._listNormalDelta[indexC], binding._baryU, binding._baryV );
                 }
             }
-            bool bReplaced = false;
-            for ( GeometryMorphTarget& existing : inoutTarget._listMorph )
-            {
-                if ( existing._name == transferred._name )
-                {
-                    existing  = std::move( transferred );
-                    bReplaced = true;
-                    break;
-                }
-            }
-            if ( bReplaced == false )
+            GeometryMorphTarget* pExisting = VectorUtil::findBy<&GeometryMorphTarget::_name>( inoutTarget._listMorph, transferred._name );
+            if ( pExisting != nullptr )
+                *pExisting = std::move( transferred );
+            else
                 inoutTarget._listMorph.push_back( std::move( transferred ) );
         }
     }

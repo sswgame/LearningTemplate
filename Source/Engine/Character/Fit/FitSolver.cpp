@@ -310,15 +310,11 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            part._layerOrder = pLayer->_order;
-            size_t layerSlot = 0;
-            while ( layerSlot < listLayerName.size() && listLayerName[layerSlot] != pLayer->_name )
-            {
-                ++layerSlot;
-            }
-            if ( layerSlot == listLayerName.size() )
+            part._layerOrder                 = pLayer->_order;
+            const optional<uint32> layerSlot = VectorUtil::findIndex<uint32>( listLayerName, pLayer->_name );
+            part._layerIndex                 = layerSlot.value_or( static_cast<uint32>( listLayerName.size() ) );
+            if ( layerSlot.has_value() == false )
                 listLayerName.push_back( pLayer->_name );
-            part._layerIndex = static_cast<uint32>( layerSlot );
 
             const AppearanceGeometry& geometry = *partInput._pGeometry;
             part._listBindPosition             = geometry._listPosition;

@@ -86,11 +86,9 @@ namespace sw
 {
     BoneProportionEntry& BoneProportion::getOrCreateEntry( const hashed_string& bone )
     {
-        for ( BoneProportionEntry& entry : _listEntry )
-        {
-            if ( entry._bone == bone )
-                return entry;
-        }
+        BoneProportionEntry* pEntry = VectorUtil::findBy<&BoneProportionEntry::_bone>( _listEntry, bone );
+        if ( pEntry != nullptr )
+            return *pEntry;
         _listEntry.push_back( BoneProportionEntry{ bone, float3( 1.0f ), float3::Zero, EulerAngles{} } );
         return _listEntry.back();
     }

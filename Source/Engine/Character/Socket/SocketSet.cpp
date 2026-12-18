@@ -304,28 +304,20 @@ namespace sw
 
     void SocketSet::addSocket( const SocketDef& socket )
     {
-        for ( SocketDef& existing : _listSocket )
-        {
-            if ( existing._name == socket._name )
-            {
-                existing = socket;
-                return;
-            }
-        }
-        _listSocket.push_back( socket );
+        SocketDef* pExisting = VectorUtil::findBy<&SocketDef::_name>( _listSocket, socket._name );
+        if ( pExisting != nullptr )
+            *pExisting = socket;
+        else
+            _listSocket.push_back( socket );
     }
 
     void SocketSet::addVirtualBone( const VirtualBoneDef& virtualBone )
     {
-        for ( VirtualBoneDef& existing : _listVirtualBone )
-        {
-            if ( existing._name == virtualBone._name )
-            {
-                existing = virtualBone;
-                return;
-            }
-        }
-        _listVirtualBone.push_back( virtualBone );
+        VirtualBoneDef* pExisting = VectorUtil::findBy<&VirtualBoneDef::_name>( _listVirtualBone, virtualBone._name );
+        if ( pExisting != nullptr )
+            *pExisting = virtualBone;
+        else
+            _listVirtualBone.push_back( virtualBone );
     }
 
     const SocketDef* SocketSet::findSocket( const hashed_string& name ) const
@@ -353,17 +345,10 @@ namespace sw
         }
         for ( const SocketDef& upperSocket : upper._listSocket )
         {
-            bool bMerged = false;
-            for ( SocketDef& lowerSocket : _listSocket )
-            {
-                if ( lowerSocket._name == upperSocket._name )
-                {
-                    SocketSetInternal::mergeSocket( lowerSocket, upperSocket );
-                    bMerged = true;
-                    break;
-                }
-            }
-            if ( bMerged == false )
+            SocketDef* pLowerSocket = VectorUtil::findBy<&SocketDef::_name>( _listSocket, upperSocket._name );
+            if ( pLowerSocket != nullptr )
+                SocketSetInternal::mergeSocket( *pLowerSocket, upperSocket );
+            else
                 _listSocket.push_back( upperSocket );
         }
     }

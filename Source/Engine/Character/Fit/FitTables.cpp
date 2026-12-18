@@ -44,12 +44,10 @@ namespace sw
 {
     optional<float32> FitInteractionDef::findArgument( const hashed_string& name ) const
     {
-        for ( const FitArgument& argument : _listArgument )
-        {
-            if ( argument._name == name )
-                return argument._value;
-        }
-        return nullopt;
+        const FitArgument* pArgument = VectorUtil::findBy<&FitArgument::_name>( _listArgument, name );
+        if ( pArgument == nullptr )
+            return nullopt;
+        return pArgument->_value;
     }
 } // namespace sw
 

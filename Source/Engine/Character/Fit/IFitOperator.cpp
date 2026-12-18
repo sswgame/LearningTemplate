@@ -2,6 +2,7 @@
 
 #include "Engine/Character/Fit/IFitOperator.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -23,12 +24,8 @@ namespace sw
             template <size_t Count>
             static bool containsName( const hashed_string& name, const utf8* const ( &arrName )[Count] )
             {
-                for ( const utf8* pName : arrName )
-                {
-                    if ( name == hashed_string( pName ) )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( arrName, [&name]( const utf8* pName )
+                { return name == hashed_string( pName ); } );
             }
 
             static constexpr float32 kDefaultPushStrength = 1.0f; ///< 상호작용이 `strength` 를 적지 않은 밀어내기의 세기
