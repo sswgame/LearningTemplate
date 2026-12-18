@@ -16,7 +16,7 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Asset/Cache/AssetLoadTable.h"
-#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Asset/Cache/SharedAssetLoadOperation.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"

@@ -16,7 +16,7 @@
 #include "Engine/Asset/AssetPackIndex.h"
 #include "Engine/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineConstants.h"
@@ -150,7 +150,7 @@ namespace sw
     {
         // 내장 캐시는 기능 폴더가 등록표에 올린 것이다 — Resource 는 그 타입을 모른다. 모두 여기서 만들어 소유한다(정적 창구는 `getAssetCache<T>()` 로 찾는다).
         // 등록 순서는 링크 순서라 종류 이름 순으로 늘어놓아 비우기 순서를 고정한다. 등록 · "내장인가" 판정이 모두 이 목록을 본다.
-        for ( const BuiltInAssetCacheRegistration* pRegistration : BuiltInAssetCacheRegistry::getAll() )
+        for ( const BuiltInAssetCacheRegistration* pRegistration : BuiltInAssetCacheRegistration::getEntries().getItems() )
         {
             _listOwnedAssetCache.push_back( pRegistration->_pCreate() );
             _listBuiltInAssetCache.push_back( _listOwnedAssetCache.back().get() );

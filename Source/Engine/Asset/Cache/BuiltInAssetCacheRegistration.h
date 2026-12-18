@@ -1,5 +1,5 @@
 /**
- * @file BuiltInAssetCacheRegistry.h
+ * @file BuiltInAssetCacheRegistration.h
  * @brief 엔진 기능 폴더가 자기 에셋 캐시를 `AssetManager` 에 등록하는 창구입니다. 캐시 클래스의 .cpp 에 `SW_BUILT_IN_ASSET_CACHE` 한 줄을 둡니다.
  * @details `Resource` 는 레지스트리만 갖고 기능 캐시(Material · Mesh · Skeleton · Fracture …)의 타입을 모릅니다. 기능 폴더가 정적 초기화에서 이 표에
  *          만드는 함수를 올리고, `AssetManager` 는 생성자에서 표를 훑어 캐시를 만들고 소유합니다 — 의존은 기능 → Resource 한 방향입니다.
@@ -63,21 +63,6 @@ namespace sw
         bool        isEntryValid() const { return _pCreate != nullptr; }
         /** @brief 등록 목록입니다(올린 순서). Engine 이미지의 함수 정적입니다. */
         SW_API static RegistrationList<const BuiltInAssetCacheRegistration>& getEntries();
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
-     * @class BuiltInAssetCacheRegistry
-     * @brief 엔진 내장 캐시의 등록표입니다. 정적 초기화에서 채우고 `AssetManager` 생성자가 읽습니다.
-     * @details 등록 순서는 링크 순서라 정해져 있지 않습니다. 매니저는 만든 뒤 종류 이름 순으로 늘어놓아 비우기 순서를 고정합니다.
-     */
-    class BuiltInAssetCacheRegistry : public NamedEntryRegistry<BuiltInAssetCacheRegistration>
-    {
-    public:
-        /** @brief 지금까지 올라온 등록 줄입니다(올린 순서). */
-        static const vector<const BuiltInAssetCacheRegistration*>& getAll() { return BuiltInAssetCacheRegistration::getEntries().getItems(); }
     };
 } // namespace sw
 

@@ -345,3 +345,8 @@ namespace sw
             ? (kGameInstanceStateOverrideCount<T> == 2u && kSubsystemSimulationStateDeclared<T>)
             : ( kGameInstanceStateOverrideCount<T> == 0u && kSubsystemSimulationStateDeclared<T> == false && SubsystemSimulationState::isDeclaredBy<T>() == false );
 } // namespace sw
+
+/** @brief 등록 줄 매크로(`SW_ENGINE_SUBSYSTEM` · `SW_MODULE_SUBSYSTEM`)가 형식 @p Type 과 수명 @p lifetime(`SubsystemLifetime` 열거자 이름)을 맞추는 단언입니다. */
+#define SW_ASSERT_SUBSYSTEM_LIFETIME( Type, lifetime )                                       \
+    static_assert( ::sw::kSubsystemLifetimeMatches<Type, ::sw::SubsystemLifetime::lifetime>, \
+                   #Type ": a GameInstance subsystem overrides resetGameInstanceState and findGameInstanceState and declares kSimulationState, a Process subsystem none of them" )

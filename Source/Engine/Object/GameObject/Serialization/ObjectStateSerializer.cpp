@@ -32,6 +32,7 @@
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
+#include <type_traits>
 #include <utility>
 
 namespace sw
@@ -251,9 +252,8 @@ namespace sw
             /** @brief 저장할 컴포넌트의 타입입니다. 곧 사라질 것과 파생 컴포넌트(`Component::isTransient`)는 없음이다 — 세 형식의 쓰기가 모두 이것으로 건너뛴다. */
             static const TypeInfo* getComponentRuntimeTypeInfo( const void* pInstance )
             {
-                const Component* pComp     = static_cast<const Component*>( pInstance );
-                const bool       bNotSaved = pComp == nullptr || pComp->isPendingDestroy() || pComp->isTransient();
-                if ( bNotSaved )
+                const Component* pComp = static_cast<const Component*>( pInstance );
+                if ( pComp == nullptr || pComp->isPartOfSavedState() == false )
                     return nullptr;
                 return pComp->getTypeInfo();
             }
@@ -590,6 +590,22 @@ namespace sw
                 const ReferenceWriter _writer;
                 SerializeContext      _context;
             };
+
+            /** @brief 글 형식(XML · JSON)의 직렬화기로 @p func( TSerializer* ) 를 부릅니다. 바이너리는 글이 아니라 @p onBinary() 입니다. 읽기 · 쓰기가 형식 갈래를 한 곳에서 고른다. */
+            template <typename Func, typename BinaryFunc>
+            static auto visitTextSerializer( SerializeFormat format, Func&& func, BinaryFunc&& onBinary )
+            {
+                switch ( format )
+                {
+                    case SerializeFormat::XML:
+                        return func( static_cast<XMLSerializer*>( nullptr ) );
+                    case SerializeFormat::JSON:
+                        return func( static_cast<JSONSerializer*>( nullptr ) );
+                    case SerializeFormat::Binary:
+                        break;
+                }
+                return onBinary();
+            }
         };
     } // namespace
 } // namespace sw
@@ -722,31 +738,27 @@ namespace sw
     template <bool bRequireComplete>
     bool ObjectStateSerializer::loadFromText( GameObject* pGameObject, string_view text, SerializeFormat format, const ObjectLoadContext& context )
     {
-        switch ( format )
+        return ObjectStateSerializerInternal::visitTextSerializer( format, [&]( auto* pSerializerTag )
         {
-            case SerializeFormat::XML:
-                return loadFromDetachedText<XMLSerializer, bRequireComplete>( pGameObject, text, context );
-            case SerializeFormat::JSON:
-                return loadFromDetachedText<JSONSerializer, bRequireComplete>( pGameObject, text, context );
-            case SerializeFormat::Binary:
-                break;
-        }
-        SW_LOG_ERROR_ID( "ObjectStateSerializer.BinaryStateAsText", "Binary state is not text - read it with the byte buffer load" );
-        return false;
+            using TSerializer = std::remove_pointer_t<decltype( pSerializerTag )>;
+            return loadFromDetachedText<TSerializer, bRequireComplete>( pGameObject, text, context );
+        }, []
+        {
+            SW_LOG_ERROR_ID( "ObjectStateSerializer.BinaryStateAsText", "Binary state is not text - read it with the byte buffer load" );
+            return false;
+        } );
     }
 
     expected<string> ObjectStateSerializer::save( const GameObject* pGameObject, SerializeFormat format, const ObjectSaveParams& params )
     {
-        switch ( format )
+        return ObjectStateSerializerInternal::visitTextSerializer( format, [&]( auto* pSerializerTag )
         {
-            case SerializeFormat::XML:
-                return saveToText<XMLSerializer>( pGameObject, params );
-            case SerializeFormat::JSON:
-                return saveToText<JSONSerializer>( pGameObject, params );
-            case SerializeFormat::Binary:
-                break;
-        }
-        return unexpected( Error{ ErrorKind::InvalidArgument, "binary state is not text - write it with the byte buffer save" } );
+            using TSerializer = std::remove_pointer_t<decltype( pSerializerTag )>;
+            return saveToText<TSerializer>( pGameObject, params );
+        }, []() -> expected<string>
+        {
+            return unexpected( Error{ ErrorKind::InvalidArgument, "binary state is not text - write it with the byte buffer save" } );
+        } );
     }
 
     bool ObjectStateSerializer::save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveParams& params )
@@ -819,8 +831,7 @@ namespace sw
         identity._listComponent.reserve( pGameObject->getComponents().size() );
         for ( const Component* pComp : pGameObject->getComponents() )
         {
-            const bool bNotSaved = pComp == nullptr || pComp->isPendingDestroy() || pComp->isTransient();
-            if ( bNotSaved )
+            if ( pComp == nullptr || pComp->isPartOfSavedState() == false )
                 continue;
             // 타입 FQN 으로 적는다. 복원할 때(`takeRestoredComponentID`) 새 컴포넌트의 타입 FQN 과 비교한다. 컴포넌트 이름을 적으면 이름을 붙인
             // 컴포넌트는 id 를 되찾지 못해 되돌리기 뒤 핸들이 끊기고, 짧은 타입 이름을 적으면 이름이 같은 다른 타입이 id 를 가져간다.

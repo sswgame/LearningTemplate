@@ -23,7 +23,7 @@
 #include "Engine/Asset/AssetLoadScope.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetRefCountTable.h"
-#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Asset/Image/TextureMipLayout.h"
 #include "Engine/Base/DeterministicRunSubsystem.h"

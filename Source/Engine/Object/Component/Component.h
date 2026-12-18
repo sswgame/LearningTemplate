@@ -375,6 +375,8 @@ namespace sw
         void setTransient( bool bTransient ) { _bTransient = bTransient ? SW_TRUE : SW_FALSE; }
         /** @brief 실행 중에 붙은 파생 컴포넌트면 true 입니다(`setTransient`). */
         bool isTransient() const { return _bTransient == SW_TRUE; }
+        /** @brief 오브젝트 상태 저장(`ObjectStateSerializer`)에 드는 컴포넌트면 true 입니다. 곧 사라질 것과 파생 컴포넌트는 빠진다. */
+        bool isPartOfSavedState() const { return isPendingDestroy() == false && isTransient() == false; }
         /**
          * @brief 상태 코덱(`ComponentStateCodec`)이 준 바이트를 읽은 뒤 불립니다. 늦게 적용하는 컴포넌트(`DeferredStateRestore`)는 적용한 때입니다. @p bRestored 가 false 면 읽기를 거절해 지금 상태 그대로입니다.
          * @details 실린 값은 이미 읽혔다. 여기서는 상태에서 따라 나오는 것(핸들 · 모습 · 캐시)만 다시 세운다. 언리얼 `PostLoad`, 유니티 `OnAfterDeserialize` 자리다.

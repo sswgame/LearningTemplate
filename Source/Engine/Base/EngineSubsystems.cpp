@@ -14,8 +14,6 @@ namespace sw
 {
     namespace
     {
-        /** @brief 바인딩한 범위입니다(칸이 없는 타입의 조회 창구). */
-        const ISubsystemLocator* s_pSubsystems{ nullptr };
         /**
          * @brief `isEveryEngineSubsystemBound()` 의 답입니다. bind/unbind 때만 바뀝니다.
          * @details `Component::getTypeInfo()` 가 캐스트마다 이것을 부르므로 부를 때마다 필수 칸을 훑으면 캐스트 비용의 절반이 됩니다.
@@ -30,23 +28,22 @@ namespace sw
             const EngineSubsystemLinkResult result = EngineRegistrationList::getGlobal().linkSubsystemSlots( subsystems );
             if ( result._kind == EngineSubsystemLinkKind::AlreadyLinked )
                 return result; // 앞 엔진의 범위 · 플래그를 그대로 둔다
-            s_pSubsystems = &subsystems;
             s_bServicesBound.store( result.isLinked(), std::memory_order_release );
             return result;
         }
 
         void unlinkEngineSubsystems( const ISubsystemLocator& subsystems )
         {
-            if ( s_pSubsystems != &subsystems )
+            EngineRegistrationList& list = EngineRegistrationList::getGlobal();
+            if ( list.findLinkedScope() != &subsystems )
                 return; // 묶지 못한 엔진의 종료가 앞 엔진의 칸을 비우지 않는다
-            EngineRegistrationList::getGlobal().unlinkSubsystemSlots( subsystems );
-            s_pSubsystems = nullptr;
+            list.unlinkSubsystemSlots( subsystems );
             s_bServicesBound.store( false, std::memory_order_release );
         }
 
         const ISubsystemLocator* getEngineSubsystems()
         {
-            return s_pSubsystems;
+            return EngineRegistrationList::getGlobal().findLinkedScope(); // 칸을 묶은 범위가 곧 조회 창구다
         }
 
         bool isEveryEngineSubsystemBound()
@@ -63,7 +60,7 @@ namespace sw
         {
             outListSubsystem.clear();
             vector<const ISubsystemLocator*> listScope;
-            for ( const ISubsystemLocator* pScope = s_pSubsystems; pScope != nullptr; pScope = pScope->getParentScope() )
+            for ( const ISubsystemLocator* pScope = getEngineSubsystems(); pScope != nullptr; pScope = pScope->getParentScope() )
             {
                 listScope.push_back( pScope );
             }

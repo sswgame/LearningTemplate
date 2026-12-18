@@ -10,7 +10,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
+#include "Engine/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Localization/LocalizationSubsystem.h"

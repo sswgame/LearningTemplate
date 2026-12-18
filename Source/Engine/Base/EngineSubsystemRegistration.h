@@ -345,14 +345,13 @@ namespace sw::engine
  *     SW_ENGINE_SUBSYSTEM( SceneRHISubsystem, Process, Startup, ( RHISubsystem ), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build ) { ... } );
  * @endcode
  */
-#define SW_ENGINE_SUBSYSTEM( Type, lifetime, stage, after, Function )                                                                                                               \
-    static_assert( ::sw::kSubsystemLifetimeMatches<Type, ::sw::SubsystemLifetime::lifetime>,                                                                                        \
-                   #Type ": a GameInstance subsystem overrides resetGameInstanceState and findGameInstanceState and declares kSimulationState, a Process subsystem none of them" ); \
-    static const ::sw::engine::EngineSubsystemRegistration s_engineSubsystemRegistration_##Type                                                                                     \
-    {                                                                                                                                                                               \
-        ::sw::engine::EngineRegistrationList::getGlobal(), #Type, ::sw::Hash::computeTypeKey<Type>(), ::sw::engine::EngineSubsystemStage::stage,                                    \
-            ::sw::engine::EngineSubsystemAfter<SW_ENGINE_REGISTRATION_UNPAREN after>::getHashes(), #after, Function,                                                                \
-            ::sw::engine::EngineSubsystemMemoryTag<Type>::kValue                                                                                                                    \
+#define SW_ENGINE_SUBSYSTEM( Type, lifetime, stage, after, Function )                                                                            \
+    SW_ASSERT_SUBSYSTEM_LIFETIME( Type, lifetime );                                                                                              \
+    static const ::sw::engine::EngineSubsystemRegistration s_engineSubsystemRegistration_##Type                                                  \
+    {                                                                                                                                            \
+        ::sw::engine::EngineRegistrationList::getGlobal(), #Type, ::sw::Hash::computeTypeKey<Type>(), ::sw::engine::EngineSubsystemStage::stage, \
+            ::sw::engine::EngineSubsystemAfter<SW_ENGINE_REGISTRATION_UNPAREN after>::getHashes(), #after, Function,                             \
+            ::sw::engine::EngineSubsystemMemoryTag<Type>::kValue                                                                                 \
     }
 
 /** @brief 서브시스템을 만들고 그 타입의 서브시스템 칸에 묶습니다(위 둘을 한 줄로). @p Function 이 넣은 것(또는 건 객체)이 @p Type 으로 찾혀야 한다. */

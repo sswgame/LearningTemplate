@@ -250,8 +250,7 @@ namespace sw
     {
         // float32 월드 위치는 LWC 를 내린 값이다. 따로 들지 않는다.
         ensureWorldCache();
-        const double3& worldLwc = _pTransformPage->_arrWorldPositionLwc[getPageIndex()];
-        return float3( static_cast<float32>( worldLwc._x ), static_cast<float32>( worldLwc._y ), static_cast<float32>( worldLwc._z ) );
+        return _pTransformPage->_arrWorldPositionLwc[getPageIndex()].toFloat3();
     }
 
     void SceneComponent::setWorldPosition( const float3& worldPosition )
@@ -400,11 +399,8 @@ namespace sw
         ensureWorldCache();
         const uint32  pageIndex          = getPageIndex();
         const double3 relativePosition64 = _pTransformPage->_arrWorldPositionLwc[pageIndex] - cameraWorldPosition;
-        const float3  relativePosition32( static_cast<float32>( relativePosition64._x ),
-                                          static_cast<float32>( relativePosition64._y ),
-                                          static_cast<float32>( relativePosition64._z ) );
-        float4x4      cameraRel = _pTransformPage->_arrWorldMatrix[pageIndex];
-        cameraRel.setTranslation( relativePosition32 );
+        float4x4      cameraRel          = _pTransformPage->_arrWorldMatrix[pageIndex];
+        cameraRel.setTranslation( relativePosition64.toFloat3() );
         return cameraRel;
     }
 

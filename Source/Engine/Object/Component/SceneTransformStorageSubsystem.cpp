@@ -101,12 +101,12 @@ namespace sw
         {
             world               = localTrs * ( *pParentWorld );
             const float3 offset = float3::transformVector( position, *pParentWorld );
-            lwc                 = *pParentLwc + double3( static_cast<float64>( offset._x ), static_cast<float64>( offset._y ), static_cast<float64>( offset._z ) );
+            lwc                 = *pParentLwc + double3( offset );
         }
         else
         {
             world = localTrs;
-            lwc   = double3( static_cast<float64>( position._x ), static_cast<float64>( position._y ), static_cast<float64>( position._z ) );
+            lwc   = double3( position );
         }
         // 월드를 쓰는 곳이 여기 하나라(세터 · 틱 대기 적용 · 쓰기 큐 배치 · 플러시 모두 이리 온다) 병렬 틱 경로도 번호를 빠뜨리지 않는다.
         ++page._arrWorldVersion[pageIndex];

@@ -119,12 +119,11 @@ namespace sw
  * @details 예: `SW_MODULE_SUBSYSTEM( Process, Process, OpenSSLNetSecuritySubsystem, INetSecurityProvider );` — 프로세스 범위에 서고 `INetSecurityProvider` 로 찾힌다.
  *          .cpp 의 `namespace sw` 안(함수 밖)에 둔다 — 타입 이름을 그 이름공간에서 찾는다. 유니티 빌드가 여러 .cpp 를 합쳐도 겹치지 않게 변수 이름에 타입 이름을 붙인다.
  */
-#define SW_MODULE_SUBSYSTEM( targetScope, lifetime, TSubsystem, ... )                                                                                                                     \
-    static_assert( ::sw::kSubsystemLifetimeMatches<TSubsystem, ::sw::SubsystemLifetime::lifetime>,                                                                                        \
-                   #TSubsystem ": a GameInstance subsystem overrides resetGameInstanceState and findGameInstanceState and declares kSimulationState, a Process subsystem none of them" ); \
-    static const ::sw::ModuleSubsystemRegistration<TSubsystem, __VA_ARGS__> sw_moduleSubsystem_##TSubsystem                                                                               \
-    {                                                                                                                                                                                     \
-        ::sw::ModuleSubsystemScope::targetScope                                                                                                                                           \
+#define SW_MODULE_SUBSYSTEM( targetScope, lifetime, TSubsystem, ... )                                       \
+    SW_ASSERT_SUBSYSTEM_LIFETIME( TSubsystem, lifetime );                                                   \
+    static const ::sw::ModuleSubsystemRegistration<TSubsystem, __VA_ARGS__> sw_moduleSubsystem_##TSubsystem \
+    {                                                                                                       \
+        ::sw::ModuleSubsystemScope::targetScope                                                             \
     }
 
 /**

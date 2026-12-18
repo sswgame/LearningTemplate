@@ -231,6 +231,8 @@ namespace sw
         const Layer* findLayer( const SpatialGridLayerDesc& layer ) const;
         Entry*       resolve( SlotHandle entry );
         Change       makeInsertChange( uint32 entryIndex, uint32& outVersion ) const;
+        /** @brief 항목 @p entryIndex 를 층 @p layer 의 앞 버퍼에 지금 자리로 넣거나 옮기고 본 번호를 적습니다. 게임 스레드에서만 부른다. */
+        void writeFrontEntry( Layer& layer, uint32 entryIndex );
         /** @brief 층의 셀 · 사용자가 바뀐 뒤 앞 버퍼를 맞춥니다 — 맞출 때면 지금 셀로 다시 짓고, 아니면 두 버퍼를 놓습니다. */
         void refreshLayer( uint32 layerIndex );
         /** @brief 넘긴 일입니다(워커). 뒤 버퍼에만 쓴다. */

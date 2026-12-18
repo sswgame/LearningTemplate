@@ -126,6 +126,14 @@ namespace sw
         return change;
     }
 
+    void SceneSpatialGridSubsystem::writeFrontEntry( Layer& layer, uint32 entryIndex )
+    {
+        uint32       version{ 0 };
+        const Change change = makeInsertChange( entryIndex, version );
+        layer._arrGrid[_frontIndex].update( change._handle, change._minX, change._minY, change._maxX, change._maxY ); // 없던 핸들이면 넣는다
+        _listEntry[entryIndex]._arrSeenVersion[_frontIndex] = version;
+    }
+
     SlotHandle SceneSpatialGridSubsystem::add( const SpatialGridLayerDesc& layer, Component& key, const SceneComponent& source, float32 extent )
     {
         waitBackBufferRebuild();
@@ -166,10 +174,7 @@ namespace sw
         }
         else if ( addedLayer._arrBuiltCell[_frontIndex] > 0.0f )
         {
-            uint32       version{ 0 };
-            const Change change = makeInsertChange( entryIndex, version );
-            addedLayer._arrGrid[_frontIndex].update( change._handle, change._minX, change._minY, change._maxX, change._maxY );
-            entry._arrSeenVersion[_frontIndex] = version;
+            writeFrontEntry( addedLayer, entryIndex );
         }
         return SlotHandle::make( entryIndex, entry._generation );
     }
@@ -219,12 +224,7 @@ namespace sw
             return;
         }
         if ( layer._arrBuiltCell[_frontIndex] > 0.0f && isSourceAlive( *pEntry ) )
-        {
-            uint32       version{ 0 };
-            const Change change = makeInsertChange( entry.index(), version );
-            layer._arrGrid[_frontIndex].update( change._handle, change._minX, change._minY, change._maxX, change._maxY );
-            pEntry->_arrSeenVersion[_frontIndex] = version;
-        }
+            writeFrontEntry( layer, entry.index() );
     }
 
     void SceneSpatialGridSubsystem::addLayerReader( const SpatialGridLayerDesc& layer )
@@ -281,10 +281,7 @@ namespace sw
         {
             if ( isSourceAlive( _listEntry[entryIndex] ) == false )
                 continue;
-            uint32       version{ 0 };
-            const Change change = makeInsertChange( entryIndex, version );
-            layer._arrGrid[front].insert( change._handle, change._minX, change._minY, change._maxX, change._maxY );
-            _listEntry[entryIndex]._arrSeenVersion[front] = version;
+            writeFrontEntry( layer, entryIndex );
         }
     }
 
@@ -502,10 +499,7 @@ namespace sw
             {
                 if ( isSourceAlive( _listEntry[entryIndex] ) == false )
                     continue;
-                uint32       version{ 0 };
-                const Change change = makeInsertChange( entryIndex, version );
-                layer._arrGrid[_frontIndex].update( change._handle, change._minX, change._minY, change._maxX, change._maxY );
-                _listEntry[entryIndex]._arrSeenVersion[_frontIndex] = version;
+                writeFrontEntry( layer, entryIndex );
             }
         }
     }

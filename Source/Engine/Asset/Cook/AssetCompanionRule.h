@@ -37,8 +37,6 @@ namespace sw
 
         /** @brief @p assetID 의 곁 파일 후보(규칙마다 하나, 빈 글은 뺀다)를 @p outListPath 끝에 더합니다. 있는지는 부르는 쪽이 본다. */
         static void appendCompanionPaths( string_view assetID, vector<string>& outListPath );
-        /** @brief 이름이 @p name 인 규칙이 있으면 true 입니다(테스트). */
-        static bool hasRule( string_view name ) { return NamedEntryRegistry<AssetCompanionRule>::find( name ) != nullptr; }
     };
 
     /** @brief `SW_ASSET_COMPANION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
