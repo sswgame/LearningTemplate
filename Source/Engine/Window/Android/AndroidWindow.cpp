@@ -2,6 +2,7 @@
 
 #include "Engine/Window/Android/AndroidWindow.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -253,7 +254,7 @@ namespace sw
     optional<uint32> AndroidWindow::findOrAssignGamepadSlot( int32 deviceId )
     {
         optional<uint32> emptySlot;
-        for ( uint32 slot = 0; slot < kPlatformGamepadSlotCount; ++slot )
+        for ( uint32 slot = 0; slot < kMaxGamepadSlot; ++slot )
         {
             if ( _arrGamepadDeviceID[slot] == deviceId )
                 return slot;
@@ -262,7 +263,7 @@ namespace sw
         }
         if ( emptySlot.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "AndroidWindow.GamepadSlotsFull", "Android: gamepad device %# has no free slot (%# slots) - its input is ignored", deviceId, kPlatformGamepadSlotCount );
+            SW_LOG_WARNING_ID( "AndroidWindow.GamepadSlotsFull", "Android: gamepad device %# has no free slot (%# slots) - its input is ignored", deviceId, kMaxGamepadSlot );
             return nullopt;
         }
         _arrGamepadDeviceID[*emptySlot] = deviceId;
@@ -278,10 +279,10 @@ namespace sw
         vector<int32> listPresentID;
         if ( AndroidWindowInternal::readGamepadDeviceIds( listPresentID ) == false )
             return; // 못 읽은 차례는 칸을 건드리지 않는다 — 없다고 보고 끊으면 붙은 패드가 끊긴다
-        for ( uint32 slot = 0; slot < kPlatformGamepadSlotCount; ++slot )
+        for ( uint32 slot = 0; slot < kMaxGamepadSlot; ++slot )
         {
             const int32 deviceId = _arrGamepadDeviceID[slot];
-            if ( deviceId == AndroidWindowInternal::kEmptyGamepadSlot || std::find( listPresentID.begin(), listPresentID.end(), deviceId ) != listPresentID.end() )
+            if ( deviceId == AndroidWindowInternal::kEmptyGamepadSlot || VectorUtil::contains( listPresentID, deviceId ) )
                 continue;
             _arrGamepadDeviceID[slot] = AndroidWindowInternal::kEmptyGamepadSlot;
             PlatformInputEvent disconnected{};
@@ -368,10 +369,8 @@ namespace sw
     {
         if ( isTextInputWanted() == false || AKeyEvent_getAction( pEvent ) != AKEY_EVENT_ACTION_DOWN )
             return; // 글을 받는 쪽이 없으면 키마다 JNI 를 돌지 않는다
-        const uint32     codepoint        = AndroidWindowInternal::readKeyUnicode( pEvent );
-        constexpr uint32 kFirstPrintable  = 0x20; // 제어 글자(엔터 · 탭 · 백스페이스)는 키로 간다
-        constexpr uint32 kDeleteCharacter = 0x7F;
-        if ( codepoint < kFirstPrintable || codepoint == kDeleteCharacter )
+        const uint32 codepoint = AndroidWindowInternal::readKeyUnicode( pEvent );
+        if ( WindowTextInputEvent::isControlCodepoint( codepoint ) )
             return;
         string text;
         StringUtil::appendUTF8( text, codepoint );
@@ -479,7 +478,7 @@ namespace sw
             input._kind    = action == AKEY_EVENT_ACTION_UP ? PlatformInputKind::KeyUp : PlatformInputKind::KeyDown;
             input._keyCode = AKeyEvent_getKeyCode( pEvent );
             // 엔진 키로 옮겨지는 키만 소비한다(뒤로 가기는 Escape — 시스템이 액티비티를 닫지 않게). 볼륨 · 음소거 · 카메라처럼 엔진 키가 없는 키는 0 을 돌려
-            // 시스템이 처리한다 — 예전에는 모든 키를 소비해 볼륨 버튼이 먹통이었다(감사 P0-10). 답은 입력의 키 표 하나다.
+            // 시스템이 처리한다(모든 키를 소비하면 볼륨 버튼이 먹통이 된다). 답은 입력의 키 표 하나다.
             const bool bEngineKey = InputKeyTable::mapAndroidKeyCode( input._keyCode ) != Key::Unknown;
             if ( bEngineKey )
                 pWindow->queueInput( input );

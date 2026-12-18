@@ -322,9 +322,8 @@ namespace sw
         FillRect( hDC, &rcProgBg, hProgBgBrush );
         DeleteObject( hProgBgBrush );
 
-        // 5) 실제 진행률만큼 채우는 진행 선
-        const float32 clampedProgress = ( progress < 0.0f ) ? 0.0f : ( ( progress > 1.0f ) ? 1.0f : progress );
-        const int32   fillWidth       = static_cast<int32>( static_cast<float32>( rc.right ) * clampedProgress );
+        // 5) 실제 진행률만큼 채우는 진행 선(진행률은 `SplashWindow::updateStatus` 가 0..1 로 둔다)
+        const int32 fillWidth = static_cast<int32>( static_cast<float32>( rc.right ) * progress );
         if ( fillWidth > 0 )
         {
             RECT   rcProgFill     = { 0, rc.bottom - 4, fillWidth, rc.bottom };

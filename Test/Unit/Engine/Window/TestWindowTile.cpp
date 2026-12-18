@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/CommandLine/CommandLine.h"
+
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/WindowMonitor.h"
 
@@ -86,16 +88,18 @@ SW_TEST_CASE( WindowTileTest, SmallMonitorKeepsEveryTileInsideTheWorkArea )
  */
 SW_TEST_CASE( WindowTileTest, LargeColumnCountIsBoundedAndDoesNotOverflow )
 {
-    SW_EXPECT_TRUE( ( WindowTileSlot{ WindowTileSlot::kMaxIndex, WindowTileSlot::kMaxColumnCount }.isValid() ) );
-    SW_EXPECT_FALSE( ( WindowTileSlot{ 0, WindowTileSlot::kMaxColumnCount + 1 }.isValid() ) );
-    SW_EXPECT_FALSE( ( WindowTileSlot{ WindowTileSlot::kMaxIndex + 1, 1 }.isValid() ) );
+    const int32 maxIndex       = CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE )._maxValue;
+    const int32 maxColumnCount = CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE_COLUMNS )._maxValue;
+    SW_EXPECT_TRUE( ( WindowTileSlot{ maxIndex, maxColumnCount }.isValid() ) );
+    SW_EXPECT_FALSE( ( WindowTileSlot{ 0, maxColumnCount + 1 }.isValid() ) );
+    SW_EXPECT_FALSE( ( WindowTileSlot{ maxIndex + 1, 1 }.isValid() ) );
     SW_EXPECT_FALSE( ( WindowTileSlot{ 0, 0 }.isValid() ) );
     SW_EXPECT_FALSE( ( WindowTileSlot{ -1, 2 }.isValid() ) );
 
     // 64 열 × 4 천만 픽셀 틀은 int32 곱이면 넘친다. 간격이 0 으로 줄어 모든 열이 작업 영역 왼쪽에 놓인다.
     int32 x = -1;
     int32 y = -1;
-    GenericWindow::computeTilePosition( WindowTileSlot{ 63, WindowTileSlot::kMaxColumnCount }, 40000000, 600, WindowFrameExtents{}, kWideWorkArea, x, y );
+    GenericWindow::computeTilePosition( WindowTileSlot{ 63, maxColumnCount }, 40000000, 600, WindowFrameExtents{}, kWideWorkArea, x, y );
     SW_EXPECT_EQUAL( 0, x );
     SW_EXPECT_EQUAL( 0, y );
 }

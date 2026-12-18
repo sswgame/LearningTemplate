@@ -162,10 +162,13 @@ namespace sw
             if ( bDown == false )
                 return;
             utf8        arrText[constant::buffer::kMax32]{};
-            const int32 byteCount  = xkb_state_key_get_utf8( _pXkbState, keyCode, arrText, constant::buffer::kMax32 );
-            const bool  bPrintable = byteCount > 0 && static_cast<uint8>( arrText[0] ) >= 0x20 && arrText[0] != 0x7F;
-            if ( bPrintable )
-                pushText( WindowTextInputKind::Commit, string_view( arrText, static_cast<size_t>( byteCount ) ) );
+            const int32 byteCount = xkb_state_key_get_utf8( _pXkbState, keyCode, arrText, constant::buffer::kMax32 );
+            if ( byteCount <= 0 )
+                return;
+            const string_view text( arrText, static_cast<size_t>( byteCount ) );
+            size_t            offset = 0;
+            if ( WindowTextInputEvent::isControlCodepoint( StringUtil::decodeUTF8( text, offset ) ) == false )
+                pushText( WindowTextInputKind::Commit, text );
         }
 
         /** @brief 반복할 때가 된 키의 누름을 다시 줄 세웁니다. 반복인지는 입력 관리자가 키 상태로 가른다(`InputSubsystem::beginFrame`). */
@@ -386,8 +389,8 @@ namespace sw
             static constexpr const utf8* kMimePlain = "text/plain";
             /** @brief 파일 끌어 놓기의 형식입니다(RFC 2483 — `WindowFileDropEvent::parseURIList`). */
             static constexpr const utf8* kMimeURIList = "text/uri-list";
-            /** @brief 클립보드 읽기 · 쓰기가 상대를 기다리는 한 번의 한도(ms)입니다(X11 의 200 ms 와 같다). */
-            static constexpr int32 kClipboardWaitMs = 200;
+            /** @brief 클립보드 읽기 · 쓰기가 상대를 기다리는 한 번의 한도(ms, `poll` 인자)입니다. */
+            static constexpr int32 kClipboardWaitMs = static_cast<int32>( GenericWindow::kClipboardReplyTimeout.toMilliseconds() );
             /** @brief 휠 한 칸에 해당하는 축 값입니다(컴포지터 관례 — 마우스 휠 한 칸이 10). */
             static constexpr float32 kAxisUnitsPerNotch = 10.0f;
             /** @brief 기본 커서 테마 크기(픽셀)입니다. */
@@ -1370,17 +1373,14 @@ namespace sw
         {
             wl_output_destroy( output._pOutput );
         }
-        state.releasePointerConstraint();
+        state.releasePointer(); // 잠금 · 커서 모양 장치 · 상대 이동까지 놓는다. 쌓인 사건은 끝의 `state = State{}` 가 버린다
+        state.releaseKeyboard();
         if ( state._pTextInput != nullptr )
             zwp_text_input_v3_destroy( state._pTextInput );
         if ( state._pTextInputManager != nullptr )
             zwp_text_input_manager_v3_destroy( state._pTextInputManager );
-        if ( state._pCursorShapeDevice != nullptr )
-            wp_cursor_shape_device_v1_destroy( state._pCursorShapeDevice );
         if ( state._pCursorShapeManager != nullptr )
             wp_cursor_shape_manager_v1_destroy( state._pCursorShapeManager );
-        if ( state._pRelativePointer != nullptr )
-            zwp_relative_pointer_v1_destroy( state._pRelativePointer );
         if ( state._pRelativePointerManager != nullptr )
             zwp_relative_pointer_manager_v1_destroy( state._pRelativePointerManager );
         if ( state._pPointerConstraints != nullptr )
@@ -1393,10 +1393,6 @@ namespace sw
             wl_surface_destroy( state._pCursorSurface );
         if ( state._pCursorTheme != nullptr )
             wl_cursor_theme_destroy( state._pCursorTheme );
-        if ( state._pPointer != nullptr )
-            wl_pointer_destroy( state._pPointer );
-        if ( state._pKeyboard != nullptr )
-            wl_keyboard_destroy( state._pKeyboard );
         if ( state._pSeat != nullptr )
             wl_seat_destroy( state._pSeat );
         if ( state._pSubcompositor != nullptr )

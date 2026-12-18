@@ -11,6 +11,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
+#include "Engine/InputCore/GamepadButton.h"
 #include "Engine/Window/CallbackInputWindow.h"
 #include "Engine/Window/PlatformInputEvent.h"
 
@@ -54,7 +55,7 @@ namespace sw
         bool               processMessages() override;
         /**
          * @brief 앱 명령 · 입력이 오거나 @p timeoutMilliseconds 가 지날 때까지 ALooper 에서 기다립니다(`ALooper_pollOnce`). 받은 입력은 모아 두고 다음 `processMessages` 가 넘긴다.
-         * @details 콜백 창의 기본(바로 돌아옴)이면 멈춘 앱(표면 없음 · onPause)이 잠과 깨기를 되풀이하며 명령을 늦게 받았다(감사 P-5) — 이제 명령이 오면 곧 깬다.
+         * @details 콜백 창의 기본(바로 돌아옴)을 쓰면 멈춘 앱(표면 없음 · onPause)이 잠과 깨기를 되풀이하며 명령을 늦게 받는다. 여기서는 명령이 오면 곧 깬다.
          */
         void              waitForMessages( uint32 timeoutMilliseconds ) override;
         NativeSurfaceKind getSurfaceKind() const override { return NativeSurfaceKind::AndroidWindow; }
@@ -110,9 +111,9 @@ namespace sw
         static int32 onInputEvent( android_app* pApp, AInputEvent* pEvent );
 
     private:
-        int32                        _arrGamepadDeviceID[kPlatformGamepadSlotCount]; ///< 칸마다 붙은 입력 장치 번호(-1 이면 빈 칸)
-        uint32                       _gamepadScanCountdown;                          ///< 다음 장치 대조까지 남은 메시지 처리 수
-        unique_ptr<AndroidInputView> _pInputView;                                    ///< 입력기 조합을 받는 Java 뷰의 짝(창이 선 동안)
+        int32                        _arrGamepadDeviceID[kMaxGamepadSlot]; ///< 칸마다 붙은 입력 장치 번호(-1 이면 빈 칸)
+        uint32                       _gamepadScanCountdown;                ///< 다음 장치 대조까지 남은 메시지 처리 수
+        unique_ptr<AndroidInputView> _pInputView;                          ///< 입력기 조합을 받는 Java 뷰의 짝(창이 선 동안)
     };
 } // namespace sw
 

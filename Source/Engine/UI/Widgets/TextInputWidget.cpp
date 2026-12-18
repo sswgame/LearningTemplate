@@ -20,6 +20,7 @@
 #include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/TextWidget.h"
+#include "Engine/Window/WindowTextInputEvent.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -84,12 +85,6 @@ namespace sw
                 return offset;
             }
 
-            /** @brief 제어 문자(줄 바꿈, 탭 포함)이면 true 입니다. 한 줄 필드는 이런 글자를 넣지 않습니다. */
-            static bool isControlCodepoint( uint32 codepoint )
-            {
-                return codepoint < 0x20u || ( 0x7Fu <= codepoint && codepoint <= 0x9Fu );
-            }
-
             /** @brief 붙여넣을 글에서 제어 문자를 뺍니다(HTML 입력 칸처럼 줄 바꿈은 없애 한 줄로 이어 붙입니다). */
             static string makeSingleLine( string_view text )
             {
@@ -99,7 +94,7 @@ namespace sw
                 {
                     const size_t start     = offset;
                     const uint32 codepoint = StringUtil::decodeUTF8( text, offset );
-                    if ( isControlCodepoint( codepoint ) )
+                    if ( WindowTextInputEvent::isControlCodepoint( codepoint ) ) // 한 줄 필드는 줄 바꿈 · 탭도 넣지 않는다
                         continue;
                     result.append( text.data() + start, offset - start );
                 }
@@ -469,7 +464,7 @@ namespace sw
                 _onCommitted.broadcast( _text );
                 continue;
             }
-            if ( Internal::isControlCodepoint( codepoint ) )
+            if ( WindowTextInputEvent::isControlCodepoint( codepoint ) )
                 continue; // 탭은 포커스 이동(UI.FocusNext)이고, Ctrl 조합 글자(Ctrl+A 의 0x01)는 편집 액션이 처리한다
             pending.append( event._text.data() + start, offset - start );
         }

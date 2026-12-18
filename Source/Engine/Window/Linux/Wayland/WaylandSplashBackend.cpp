@@ -187,10 +187,9 @@ namespace sw
         if ( state._bPainterReady )
             (void)state._painter.drawText( pPixels, width, frame._height, Internal::kMargin, height - Internal::kTextBaselineUp, paintState._status, kTextColor );
 
-        const int32   totalBarWidth   = static_cast<int32>( width ) - Internal::kMargin * 2;
-        const float32 clampedProgress = ( paintState._progress < 0.0f ) ? 0.0f : ( ( paintState._progress > 1.0f ) ? 1.0f : paintState._progress );
-        const int32   fillWidth       = static_cast<int32>( static_cast<float32>( totalBarWidth ) * clampedProgress );
-        const int32   barTop          = height - Internal::kBarBottomUp;
+        const int32 totalBarWidth = static_cast<int32>( width ) - Internal::kMargin * 2;
+        const int32 fillWidth     = static_cast<int32>( static_cast<float32>( totalBarWidth ) * paintState._progress ); // 0..1 은 `SplashWindow::updateStatus` 가 지킨다
+        const int32 barTop        = height - Internal::kBarBottomUp;
         for ( int32 row = 0; row < Internal::kBarHeight; ++row )
         {
             const int32 targetY = barTop + row;

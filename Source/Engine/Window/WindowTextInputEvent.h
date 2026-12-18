@@ -23,8 +23,16 @@ namespace sw
     /** @brief `NativeWindowEvent::kMessageTextInput` 의 `_lParam` 이 가리키는 값입니다. 글은 처리기가 도는 동안만 산다. */
     struct WindowTextInputEvent
     {
+        /** @brief 제어 코드 구간의 경계입니다(C0 은 `kFirstPrintable` 아래, DEL · C1 은 `kDeleteCode` ~ `kLastC1Control`). */
+        static constexpr uint32 kFirstPrintable = 0x20u;
+        static constexpr uint32 kDeleteCode     = 0x7Fu;
+        static constexpr uint32 kLastC1Control  = 0x9Fu;
+
         WindowTextInputKind _kind{ WindowTextInputKind::Commit };
         string_view         _text{};
+
+        /** @brief 글자가 아닌 제어 코드(C0 · DEL · C1)이면 true 입니다. 엔터 · 탭 · 백스페이스는 글이 아니라 키로 간다. */
+        static constexpr bool isControlCodepoint( uint32 codepoint ) { return codepoint < kFirstPrintable || ( kDeleteCode <= codepoint && codepoint <= kLastC1Control ); }
     };
 
     /** @brief 입력기를 원하는 쪽입니다(`GenericWindow::requestTextInput`). 둘이 따로 켜고 끄므로 한쪽이 끄는 일이 다른 쪽을 끄지 않는다. */

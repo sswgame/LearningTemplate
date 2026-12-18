@@ -2,6 +2,7 @@
 
 #include "Engine/Window/GenericWindow.h"
 
+#include "Core/Base/EnumUtil.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -141,7 +142,7 @@ namespace sw
     void GenericWindow::requestTextInput( WindowTextInputClient client, bool bWanted )
     {
         const bool  bWasWanted = isTextInputWanted();
-        const uint8 clientBit  = static_cast<uint8>( 1u << static_cast<uint32>( client ) );
+        const uint8 clientBit  = EnumUtil::bit<uint8>( client );
         _textInputClientMask   = bWanted ? static_cast<uint8>( _textInputClientMask | clientBit ) : static_cast<uint8>( _textInputClientMask & ~clientBit );
         if ( isTextInputWanted() != bWasWanted )
             applyTextInputWanted( isTextInputWanted() );
@@ -215,12 +216,13 @@ namespace sw
         return true;
     }
 
-    // 바둑판 인자의 범위는 명령줄 범위 표가 parse 에서 거절한다. 표가 칸 상한과 어긋나지 않게 여기서 맞춘다.
-    static_assert( CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE )._minValue == 0 &&
-                       CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE )._maxValue == WindowTileSlot::kMaxIndex &&
-                       CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE_COLUMNS )._minValue == 1 &&
-                       CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE_COLUMNS )._maxValue == WindowTileSlot::kMaxColumnCount,
-                   "ArgumentList.xxx WINDOW_TILE / WINDOW_TILE_COLUMNS ranges must match WindowTileSlot" );
+    bool WindowTileSlot::isValid() const
+    {
+        constexpr CommandLineArgumentRange kIndexRange  = CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE );
+        constexpr CommandLineArgumentRange kColumnRange = CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE_COLUMNS );
+        const bool                         bIndexValid  = kIndexRange._minValue <= _index && _index <= kIndexRange._maxValue;
+        return bIndexValid && kColumnRange._minValue <= _columnCount && _columnCount <= kColumnRange._maxValue;
+    }
 
     unique_ptr<GenericWindow> GenericWindow::createMainWindow( const utf8* pTitle, uint32 width, uint32 height, const CommandLine& commandLine )
     {
@@ -244,8 +246,8 @@ namespace sw
                                commandLine.getArgument( CommandLineArgument::WINDOW_TILE_COLUMNS, slot._columnCount ) && slot.isValid();
         if ( bTile && bTileRead == false )
         {
-            SW_LOG_ERROR_ID( "Window.WindowTileNeedsBoth", "Window tile needs both -WinTile=<index 0..%#> and -WinTileColumns=<count 1..%#> - the window is not created", WindowTileSlot::kMaxIndex,
-                             WindowTileSlot::kMaxColumnCount );
+            SW_LOG_ERROR_ID( "Window.WindowTileNeedsBoth", "Window tile needs both -WinTile=<index 0..%#> and -WinTileColumns=<count 1..%#> - the window is not created",
+                             CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE )._maxValue, CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE_COLUMNS )._maxValue );
             return nullptr;
         }
         if ( bPosition && bTile )
@@ -274,12 +276,12 @@ namespace sw
             return nullptr; // 오류는 플랫폼이 남겼다
         // 원점은 주 모니터의 작업 영역이다 — 화면 (0, 0) 에서 쌓으면 작은 모니터에서 작업 표시줄 아래 · 화면 밖으로 나갔다.
         vector<WindowMonitor> listMonitor;
-        if ( pWindow->tryGetMonitors( listMonitor ) == false || listMonitor.empty() )
+        const WindowMonitor*  pPrimary = pWindow->tryGetMonitors( listMonitor ) ? WindowMonitor::findPrimary( listMonitor ) : nullptr;
+        if ( pPrimary == nullptr )
         {
             SW_LOG_ERROR_ID( "Window.WindowTileNoMonitor", "Window tile %# needs the primary monitor's work area but the window system reported no monitor - the window is not created", slot._index );
             return nullptr;
         }
-        const WindowMonitor* pPrimary = &listMonitor[0]; // 주 모니터가 0 번(`tryGetMonitors` 약속)
         computeTilePosition( slot, pWindow->getWidth(), pWindow->getHeight(), extents, pPrimary->_workArea, x, y );
         if ( pWindow->setFramePosition( x, y ) == false )
         {

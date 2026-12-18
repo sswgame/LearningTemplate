@@ -36,10 +36,6 @@ namespace sw
     class SW_API AndroidInputConnectionState
     {
     public:
-        /** @brief Android `AKEYCODE_DEL`(커서 앞 지우기)입니다. */
-        static constexpr int32 kBackspaceKeyCode = 67;
-        /** @brief Android `AKEYCODE_FORWARD_DEL`(커서 뒤 지우기)입니다. */
-        static constexpr int32 kForwardDeleteKeyCode = 112;
         /** @brief 지우기 하나가 낼 수 있는 키 수의 상한입니다 — 입력기 값을 믿지 않는다(커서 앞 글 전체를 지우라는 큰 수가 온다). */
         static constexpr uint32 kMaxDeleteKeys = 64;
 

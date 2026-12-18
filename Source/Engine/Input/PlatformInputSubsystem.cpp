@@ -35,9 +35,6 @@
 
 namespace sw
 {
-    static_assert( kPlatformGamepadSlotCount == kMaxGamepadSlot, "the platform window's gamepad slots must match the input manager's gamepad slots" );
-    static_assert( kPlatformTouchSlotCount == TouchDevice::kMaxPointerCount, "창의 손가락 칸 수가 터치 장치의 손가락 수와 같아야 한다" );
-
     namespace
     {
     #if defined( SW_PLATFORM_WEB )

@@ -214,8 +214,7 @@ namespace sw
     class SW_API TouchDevice : public IInputDevice
     {
     public:
-        /** @brief 따로 추적하는 손가락 수입니다. 넘는 번호는 무시합니다. */
-        static constexpr uint16 kMaxPointerCount = 10;
+        static constexpr uint16 kMaxPointerCount = kMaxTouchPointerCount;
 
         TouchDevice();
         ~TouchDevice() override = default;

@@ -2,6 +2,7 @@
 
 #include "Engine/Window/CallbackInputWindow.h"
 
+#include "Engine/InputCore/AndroidKeyCode.h"
 #include "Engine/Window/NativeWindowEvent.h"
 
 namespace sw
@@ -23,7 +24,7 @@ namespace sw
     optional<uint16> CallbackInputWindow::mapTouchSlot( const int64 platformID, const PlatformInputKind kind )
     {
         optional<uint16> freeSlot;
-        for ( uint16 slot = 0; slot < kPlatformTouchSlotCount; ++slot )
+        for ( uint16 slot = 0; slot < kMaxTouchPointerCount; ++slot )
         {
             if ( _arrTouchID[slot] == platformID )
             {
@@ -106,7 +107,7 @@ namespace sw
                 {
                     // 입력기의 지우기는 키 누름 · 뗌 한 쌍이다 — 하드웨어 키(AKEYCODE_DEL · FORWARD_DEL)와 같은 길로 간다.
                     PlatformInputEvent input{};
-                    input._keyCode = action._kind == AndroidTextActionKind::BackspaceKey ? AndroidInputConnectionState::kBackspaceKeyCode : AndroidInputConnectionState::kForwardDeleteKeyCode;
+                    input._keyCode = action._kind == AndroidTextActionKind::BackspaceKey ? AndroidKeyCode::kDel : AndroidKeyCode::kForwardDel;
                     input._kind    = PlatformInputKind::KeyDown;
                     queueInput( input );
                     input._kind = PlatformInputKind::KeyUp;

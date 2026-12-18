@@ -9,6 +9,9 @@
 
 namespace sw
 {
+    /** @brief 따로 추적하는 손가락 수입니다(`Touch.0` ~ `Touch.9`). 터치 장치와 콜백 창(웹 · Android)의 손가락 칸이 같이 쓴다. 넘는 번호는 무시한다. */
+    inline constexpr uint16 kMaxTouchPointerCount = 10;
+
     /// @brief Key 종류를 정의하는 열거형입니다.
     ENUM( Invalid = Unknown )
     enum class Key : uint8

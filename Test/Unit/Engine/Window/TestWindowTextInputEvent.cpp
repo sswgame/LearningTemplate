@@ -383,7 +383,7 @@ SW_TEST_CASE( WindowTouchSlotTest, PlatformTouchIdsGetDistinctSlots )
     SW_EXPECT_FALSE( window.mapTouchSlot( 99, PlatformInputKind::TouchUp ).has_value() );  // 누름을 놓친 손가락
 
     // 칸이 다 차면 다음 손가락은 버린다(17 이 한 칸을 쥐고 있다)
-    for ( int64 touchID = 100; touchID < 100 + static_cast<int64>( kPlatformTouchSlotCount ) - 1; ++touchID )
+    for ( int64 touchID = 100; touchID < 100 + static_cast<int64>( kMaxTouchPointerCount ) - 1; ++touchID )
     {
         SW_EXPECT_TRUE( window.mapTouchSlot( touchID, PlatformInputKind::TouchDown ).has_value() );
     }

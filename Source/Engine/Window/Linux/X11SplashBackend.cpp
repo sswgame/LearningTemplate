@@ -194,9 +194,8 @@ namespace sw
         XSetForeground( pDisplay, gc, kTextColor );
         XDrawString( pDisplay, pixmap, gc, 32, static_cast<int32>( height ) - 50, state._status.c_str(), static_cast<int32>( state._status.length() ) );
 
-        const int32   totalBarWidth   = static_cast<int32>( width ) - 64;
-        const float32 clampedProgress = ( state._progress < 0.0f ) ? 0.0f : ( ( state._progress > 1.0f ) ? 1.0f : state._progress );
-        const int32   fillWidth       = static_cast<int32>( static_cast<float32>( totalBarWidth ) * clampedProgress );
+        const int32 totalBarWidth = static_cast<int32>( width ) - 64;
+        const int32 fillWidth     = static_cast<int32>( static_cast<float32>( totalBarWidth ) * state._progress ); // 0..1 은 `SplashWindow::updateStatus` 가 지킨다
 
         XSetForeground( pDisplay, gc, kBarTrackColor );
         XFillRectangle( pDisplay, pixmap, gc, 32, static_cast<int32>( height ) - 30, static_cast<uint32>( totalBarWidth ), 4 );
