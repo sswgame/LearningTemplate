@@ -161,6 +161,13 @@ namespace sw
 
         /** @brief 늘 켜는 define 에 @p define 이 있으면 true 입니다. */
         [[nodiscard]] SW_API bool hasAlwaysDefine( string_view define ) const;
+        /** @brief 정적 스위치를 이름으로 찾습니다. @p bMatchKeyword 면 켬 키워드도 이름으로 받습니다(`Material::setStaticSwitch` · 인스턴스 `enableKeyword`). 없으면 nullptr 입니다. */
+        [[nodiscard]] SW_API const MaterialStaticSwitch* findSwitch( hashed_string name, bool bMatchKeyword ) const;
+        /** @brief `findSwitch` 의 고칠 수 있는 판입니다. */
+        [[nodiscard]] MaterialStaticSwitch* findSwitch( hashed_string name, bool bMatchKeyword )
+        {
+            return const_cast<MaterialStaticSwitch*>( static_cast<const MaterialPermutationDef*>( this )->findSwitch( name, bMatchKeyword ) );
+        }
     };
 
     /// @brief 머티리얼 에셋의 디스크립터입니다(셰이더 경로, 프로퍼티, 퍼뮤테이션).

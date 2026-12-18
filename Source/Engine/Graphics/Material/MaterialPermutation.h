@@ -197,4 +197,35 @@ namespace sw
         /** @brief G버퍼에 칸이 없어 포워드로만 그리는 표면 모델이면 true 입니다(`Toon` · `Hair` · `CustomLit`). */
         [[nodiscard]] static bool isForwardOnlySurfaceModel( MaterialSurfaceModel model );
     };
+
+    /**
+     * @struct MaterialDefineCache
+     * @brief 머티리얼 · 인스턴스가 드는 define 목록 캐시와 그 퍼뮤테이션 해시입니다. 다시 만들 때 직전 해시를 남긴다(`getPreviousPermutationHash`).
+     * @details define 을 바꾸는 설정은 `markChanged` 하나로 더럽히고 변경을 적는다. 둘을 따로 적던 자리마다 한쪽을 빠뜨릴 수 있었다.
+     */
+    struct MaterialDefineCache
+    {
+        vector<string> _listDefine;
+        uint64         _hash{ 0 };
+        uint64         _previousHash{ 0 }; ///< 다시 만들기 직전의 `_hash`. 처음 만들 때는 0 이다(직전 변형이 없다)
+        bool           _bDirty{ true };
+
+        /** @brief define 이 바뀌었다. 다음 물음에서 다시 만들고, @p pOwner 를 퍼뮤테이션 변경으로 적는다(`MaterialPermutation::recordPermutationChange`). */
+        void markChanged( const void* pOwner )
+        {
+            _bDirty = true;
+            MaterialPermutation::recordPermutationChange( pOwner );
+        }
+
+        /** @brief 더러우면 @p build 로 목록을 다시 채우고 그 해시를 받습니다(`uint64 build( vector<string>& outListDefine )`). */
+        template <typename TBuild>
+        void refresh( TBuild&& build )
+        {
+            if ( _bDirty == false )
+                return;
+            _previousHash = _hash;
+            _hash         = build( _listDefine );
+            _bDirty       = false;
+        }
+    };
 } // namespace sw

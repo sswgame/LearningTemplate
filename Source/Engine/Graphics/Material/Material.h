@@ -160,11 +160,11 @@ namespace sw
          *          리플렉션을 얻지 못한 시도도 "맞춰 봤다" 로 기록한다. 매 프레임 같은 오류를 내지 않기 위해서다.
          */
         bool isShaderLayoutSynced( RHIBackend backend, const MaterialRenderInputs& inputs ) const;
-        /** @brief 프로퍼티를 패킹 CB 에 다시 씁니다. */
-        bool rebuildPackedBuffer();
+        /** @brief 리플렉션 전의 오프셋(없으면 HLSL 규칙으로 차례대로 쌓은 값)으로 프로퍼티를 패킹 CB 에 다시 씁니다. 못 쓴 값은 그 칸만 0 으로 남는다. */
+        void rebuildPackedBuffer();
         /**
-         * @brief 프로퍼티의 오프셋과 크기대로 바이트 버퍼를 다시 채웁니다. 리플렉션 동기화의 두 분기가 같은 경로를 씁니다.
-         * @param minimumByteSize 셰이더가 선언한 크기입니다. 프로퍼티가 그 밖으로 나가면 그만큼 늘리고, 끝은 256 으로 정렬합니다.
+         * @brief 프로퍼티의 오프셋과 크기대로 바이트 버퍼를 다시 채웁니다. 리플렉션 동기화와 `rebuildPackedBuffer` 가 같은 경로를 씁니다.
+         * @param minimumByteSize 셰이더가 선언한 크기입니다. 프로퍼티가 그 밖으로 나가면 그만큼 늘리고, 끝은 상수 버퍼 정렬(`kConstantBufferAlignment`)로 맞춥니다.
          */
         void packPropertiesIntoBytes( uint32 minimumByteSize );
         /** @brief 한 프로퍼티를 `_defaultValue` 로 되돌립니다. */
@@ -173,11 +173,6 @@ namespace sw
          * @brief 셰이더가 읽는 텍스처 값(네이티브 bindless 는 SRV 번호, 에뮬은 칸 서수)을 대상 버퍼에 바로 패킹합니다(문자열 변환 없음).
          */
         bool packTextureIntoBuffer( const MaterialParameterHandle& handle, uint32 shaderTextureIndex, vector<uint8>& inoutBuffer ) const;
-
-        /**
-         * @brief POD 바이너리 데이터를 대상 버퍼의 프로퍼티 오프셋에 바로 씁니다.
-         */
-        bool packRawDataIntoBuffer( hashed_string name, const void* pData, uint32 byteSize, vector<uint8>& inoutBuffer ) const;
 
         /** @brief 이름으로 찾은 프로퍼티 값을 텍스트로 설정합니다. 렌더 스레드는 다음 스냅샷의 사본으로 받는다. */
         bool setParameter( hashed_string name, string_view value );
@@ -241,8 +236,6 @@ namespace sw
         MaterialQualityLevel getQualityLevel() const { return _qualityLevel; }
         /** @brief 셰이더 LOD 상한입니다(`setQualityCap`). */
         uint32 getMaxShaderLOD() const { return _maxShaderLOD; }
-        /** @brief float32 파라미터를 설정합니다. */
-        bool setScalarParameter( hashed_string name, float32 value );
 
         /** @brief 디스크립터를 반환합니다. */
         const MaterialDef& getDesc() const { return _desc; }
@@ -440,17 +433,14 @@ namespace sw
         vector<CollectionBinding>                _listCollectionBinding;   ///< 묶음을 가리키는 프로퍼티(`MaterialParameterCollection`)
         vector<hashed_string>                    _listPropertyName;        ///< `_data._listProperty` 와 같은 순서의 이름. `findProperty` 가 프로퍼티마다 intern 하지 않고 정수로 비교한다
 
-        mutable vector<string> _listCachedDefine;
-        mutable uint64         _cachedPermutationHash;
-        mutable uint64         _previousPermutationHash; ///< define 을 다시 만들기 직전의 `_cachedPermutationHash`(`getPreviousPermutationHash`)
-        mutable uint64         _cachedShaderPathHash;
-        MaterialQualityLevel   _qualityLevel; ///< `setQualityCap`
-        uint32                 _maxShaderLOD; ///< `setQualityCap`
-        mutable uint8          _bDefinesDirty        : 1;
-        mutable uint8          _bShaderPathHashDirty : 1;
-        uint8                  _bShaderLayoutSynced  : 1; /**< ensureShaderLayout 이 맞췄다(백엔드와 캐시 세대와 함께 본다). 다시 로드하면 풀린다. */
-        uint8                  _bAwaitingColorSpace  : 1; /**< 색 공간 알림을 기다리는 렌더 타깃을 담았다. `syncTextureDisplaySignals` 가 표지를 다시 정할 때까지 켜져 있다. */
-        [[maybe_unused]] uint8 _reservedMaterial     : 4;
+        mutable MaterialDefineCache _defineCache;
+        mutable uint64              _cachedShaderPathHash;
+        MaterialQualityLevel        _qualityLevel; ///< `setQualityCap`
+        uint32                      _maxShaderLOD; ///< `setQualityCap`
+        mutable uint8               _bShaderPathHashDirty : 1;
+        uint8                       _bShaderLayoutSynced  : 1; /**< ensureShaderLayout 이 맞췄다(백엔드와 캐시 세대와 함께 본다). 다시 로드하면 풀린다. */
+        uint8                       _bAwaitingColorSpace  : 1; /**< 색 공간 알림을 기다리는 렌더 타깃을 담았다. `syncTextureDisplaySignals` 가 표지를 다시 정할 때까지 켜져 있다. */
+        [[maybe_unused]] uint8      _reservedMaterial     : 5;
 
         /** @brief 디바이스 수명 통보를 받아 위 `releaseRHI` · `clearRHI` · `initRHI` 로 넘긴다(상속 대신 멤버 — 이 헤더가 RHI 를 include 하지 않는다). 마지막 멤버라 먼저 사라진다. */
         unique_ptr<RHIRenderResourceHook<Material>> _renderResourceHook;
