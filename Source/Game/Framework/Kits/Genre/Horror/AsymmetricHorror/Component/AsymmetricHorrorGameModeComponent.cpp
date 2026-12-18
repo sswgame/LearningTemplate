@@ -4,7 +4,6 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
@@ -211,12 +210,8 @@ namespace sw
 
     bool AsymmetricHorrorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        outFocusObject                          = GameObjectHandle{};
         const AsymmetricHorrorSurvivor* pPlayer = _match.findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer );
-        outFocusPosition                        = pPlayer != nullptr ? pPlayer->_position : float3{};
-        if ( const GameObjectManager* const pManager = getObjectManager() )
-            outFocusPosition = pManager->getWorldOrigin().toLocal( toAbsolute( outFocusPosition ) );
-        return isStarted();
+        return answerCameraFocus( toAbsolute( pPlayer != nullptr ? pPlayer->_position : float3{} )._value, outFocusObject, outFocusPosition );
     }
 
     int32 AsymmetricHorrorGameModeComponent::countRemainingGenerators() const
