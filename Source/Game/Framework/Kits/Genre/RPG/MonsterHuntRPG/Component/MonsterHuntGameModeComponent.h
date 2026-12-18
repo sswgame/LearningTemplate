@@ -338,8 +338,8 @@ namespace sw
         float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( RuntimeState )
         vector<hashed_string> _listLearnedSkill{}; ///< 랭크를 올린 스킬(차례대로)
-        PROPERTY( RuntimeState, Min = 0 )
-        float32 _healProgress{ 0.0f }; ///< 물약이 채운 1 HP 에 못 미친 몫
+        PROPERTY( RuntimeState )
+        RateAccumulator _healProgress{}; ///< 물약이 채운 1 HP 에 못 미친 몫(0 이상 1 미만 밖은 상태 코덱이 거절한다)
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterHunt.FoundClues", Tooltip = "Clues investigated" )
         int32 _foundClueCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterHunt.PlayerHP", Tooltip = "HP of the hunter" )

@@ -21,8 +21,6 @@ namespace sw
     {
         struct MonsterBattleInternal
         {
-            static constexpr const utf8* kArrStatName[kMonsterStatCount] = { "HP", "Attack", "Defense", "SpecialAttack", "SpecialDefense", "Speed" };
-
             static bool isSpeciesStab( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, const hashed_string& moveType )
             {
                 const MonsterSpeciesDef* pSpecies = catalog.findSpecies( monster._speciesID );
@@ -39,22 +37,6 @@ namespace sw
             static constexpr uint32 kTurnOrderStream = 0x5bd1e995u; ///< 턴 순서 난수를 전투 난수와 가른다
             static constexpr int32  kPercent         = 100;
             static constexpr int32  kHalf            = 2;
-
-            static const hashed_string& getPoisonName()
-            {
-                static const hashed_string name( "Poison" );
-                return name;
-            }
-            static const hashed_string& getBurnName()
-            {
-                static const hashed_string name( "Burn" );
-                return name;
-            }
-            static const hashed_string& getToxicName()
-            {
-                static const hashed_string name( "Toxic" );
-                return name;
-            }
         };
     } // namespace
 } // namespace sw
@@ -98,7 +80,7 @@ namespace sw
             const optional<int32> first = findFirstUsable( team );
             if ( first.has_value() == false )
             {
-                setResult( team == kPlayerTeam ? MatchResult::Lose : MatchResult::Win );
+                _result = team == kPlayerTeam ? MatchResult::Lose : MatchResult::Win;
                 return;
             }
             _arrTeam[team]._activeIndex = *first;
@@ -174,10 +156,7 @@ namespace sw
             }
             case MonsterActionKind::Switch:
             {
-                const bool bInvalidSwitchTarget = action._index < 0 || action._index >= static_cast<int32>( entry._listMonster.size() ) || action._index == entry._activeIndex;
-                if ( bInvalidSwitchTarget )
-                    return false;
-                if ( entry._listMonster[static_cast<size_t>( action._index )].isFainted() )
+                if ( action._index == entry._activeIndex || isSwitchTarget( team, action._index ) == false )
                     return false;
                 break;
             }
@@ -416,7 +395,7 @@ namespace sw
         }
         _captured = target;
         pushEvent( MonsterBattleEvent::Kind::Captured, kFoeTeam, 0, target._speciesID );
-        setResult( MatchResult::Win );
+        _result = MatchResult::Win;
     }
 
     void MonsterBattle::executeRun()
@@ -438,16 +417,14 @@ namespace sw
             return;
         }
         pushEvent( MonsterBattleEvent::Kind::Escaped, kPlayerTeam, _escapeAttempts );
-        setResult( MatchResult::Fled );
+        _result = MatchResult::Fled;
     }
 
     void MonsterBattle::switchTo( int32 team, int32 partyIndex )
     {
+        if ( isSwitchTarget( team, partyIndex ) == false )
+            return;
         TeamState& entry = _arrTeam[team];
-        if ( partyIndex < 0 || partyIndex >= static_cast<int32>( entry._listMonster.size() ) )
-            return;
-        if ( entry._listMonster[static_cast<size_t>( partyIndex )].isFainted() )
-            return;
         // 능력 변화는 나간 개체와 함께 사라지고, 맹독의 n 은 1로 돌아간다.
         MonsterInstance& leaving = getActiveMutable( team );
         if ( leaving._status == MonsterStatus::Toxic )
@@ -466,9 +443,7 @@ namespace sw
         const bool bInvalidSwitchRequest = team < 0 || team >= kTeamCount || _arrTeam[team]._bNeedsSwitch == false;
         if ( bInvalidSwitchRequest )
             return false;
-        const TeamState& entry              = _arrTeam[team];
-        const bool       bInvalidPartyIndex = partyIndex < 0 || partyIndex >= static_cast<int32>( entry._listMonster.size() ) || entry._listMonster[static_cast<size_t>( partyIndex )].isFainted();
-        if ( bInvalidPartyIndex )
+        if ( isSwitchTarget( team, partyIndex ) == false )
             return false;
         switchTo( team, partyIndex );
         return true;
@@ -498,7 +473,7 @@ namespace sw
         const int32 before = stage;
         stage              = MathUtil::clamp( stage + stages, kMinStage, kMaxStage );
         pushEvent( MonsterBattleEvent::Kind::StatChanged, targetTeam, stage - before,
-                   hashed_string( MonsterBattleInternal::kArrStatName[static_cast<size_t>( stat )] ) );
+                   hashed_string( getEnumName( stat ) ) );
     }
 
     void MonsterBattle::applyDamage( int32 team, int32 amount, MonsterBattleEvent::Kind kind, const hashed_string& id )
@@ -515,14 +490,9 @@ namespace sw
         if ( team == kFoeTeam && getActive( kPlayerTeam ).isFainted() == false )
             awardExp( fainted );
 
-        bool bHasOther = false;
-        for ( const MonsterInstance& monster : _arrTeam[team]._listMonster )
+        if ( findFirstUsable( team ).has_value() == false )
         {
-            bHasOther = bHasOther || monster.isFainted() == false;
-        }
-        if ( bHasOther == false )
-        {
-            setResult( team == kPlayerTeam ? MatchResult::Lose : MatchResult::Win );
+            _result = team == kPlayerTeam ? MatchResult::Lose : MatchResult::Win;
             return;
         }
         _arrTeam[team]._bNeedsSwitch = true;
@@ -564,15 +534,7 @@ namespace sw
                 continue;
             if ( pWeather != nullptr && pWeather->_chipDivisor > 0 )
             {
-                bool bImmune = false;
-                for ( const hashed_string& type : MonsterBattleInternal::findTypes( *_pCatalog, getActive( team ) ) )
-                {
-                    for ( const hashed_string& immuneType : pWeather->_listChipImmuneType )
-                    {
-                        bImmune = bImmune || type == immuneType;
-                    }
-                }
-                if ( bImmune == false )
+                if ( MonsterCollectorCatalog::hasSharedType( MonsterBattleInternal::findTypes( *_pCatalog, getActive( team ) ), pWeather->_listChipImmuneType ) == false )
                 {
                     applyDamage( team, MathUtil::max( 1, getActive( team ).getMaxHP() / pWeather->_chipDivisor ), MonsterBattleEvent::Kind::WeatherDamage,
                                  _weatherID );
@@ -583,20 +545,23 @@ namespace sw
             const int32      maxHP   = monster.getMaxHP();
             if ( monster.isFainted() == false )
             {
+                optional<int32> statusDamage;
                 if ( monster._status == MonsterStatus::Poison )
                 {
-                    applyDamage( team, MathUtil::max( 1, maxHP / rules._poisonDivisor ), MonsterBattleEvent::Kind::StatusDamage, MonsterBattleInternal::getPoisonName() );
+                    statusDamage = maxHP / rules._poisonDivisor;
                 }
                 else if ( monster._status == MonsterStatus::Burn )
                 {
-                    applyDamage( team, MathUtil::max( 1, maxHP / rules._burnDivisor ), MonsterBattleEvent::Kind::StatusDamage, MonsterBattleInternal::getBurnName() );
+                    statusDamage = maxHP / rules._burnDivisor;
                 }
                 else if ( monster._status == MonsterStatus::Toxic )
                 {
                     const int32 counter  = MathUtil::clamp( monster._statusTurns, 1, rules._toxicMaxTurns );
                     monster._statusTurns = counter + 1;
-                    applyDamage( team, MathUtil::max( 1, maxHP * counter / rules._toxicDivisor ), MonsterBattleEvent::Kind::StatusDamage, MonsterBattleInternal::getToxicName() );
+                    statusDamage         = maxHP * counter / rules._toxicDivisor;
                 }
+                if ( statusDamage.has_value() )
+                    applyDamage( team, MathUtil::max( 1, *statusDamage ), MonsterBattleEvent::Kind::StatusDamage, hashed_string( getEnumName( monster._status ) ) );
             }
             if ( getActive( team ).isFainted() )
                 handleFaint( team );
@@ -759,9 +724,10 @@ namespace sw
         return nullopt;
     }
 
-    void MonsterBattle::setResult( MatchResult serviceResult )
+    bool MonsterBattle::isSwitchTarget( int32 team, int32 partyIndex ) const
     {
-        _result = serviceResult;
+        const vector<MonsterInstance>& listMonster = _arrTeam[team]._listMonster;
+        return 0 <= partyIndex && partyIndex < static_cast<int32>( listMonster.size() ) && listMonster[static_cast<size_t>( partyIndex )].isFainted() == false;
     }
 
     void MonsterBattle::pushEvent( MonsterBattleEvent::Kind kind, int32 team, int32 value, const hashed_string& id, float32 multiplier )

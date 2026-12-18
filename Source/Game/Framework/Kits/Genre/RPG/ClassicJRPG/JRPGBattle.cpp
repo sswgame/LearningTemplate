@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGBattle.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
@@ -115,17 +116,11 @@ namespace sw
         else if ( command._kind == JRPGCommandKind::Combo )
         {
             const JRPGComboDef* pCombo = _pCatalog->findCombo( command._id );
-            if ( pCombo == nullptr || _comboPoints < pCombo->_points )
+            vector<int32>       listParticipant;
+            const bool          bAffordable = pCombo != nullptr && _comboPoints >= pCombo->_points;
+            if ( bAffordable == false || collectLivingParticipants( *pCombo, listParticipant ) == false )
                 return false;
-            bool bParticipant = false;
-            for ( const hashed_string& participantID : pCombo->_listMemberID )
-            {
-                const optional<int32> participant = _pParty->findMemberIndex( participantID );
-                if ( participant.has_value() == false || _pParty->getMember( *participant ).isAlive() == false )
-                    return false;
-                bParticipant = bParticipant || *participant == memberIndex;
-            }
-            if ( bParticipant == false )
+            if ( VectorUtil::contains( listParticipant, memberIndex ) == false )
                 return false;
         }
         _listCommand[static_cast<size_t>( memberIndex )] = command;
@@ -376,20 +371,7 @@ namespace sw
             vector<hashed_string> listType;
             if ( pSpell->_damageType.empty() == false )
                 listType.push_back( pSpell->_damageType );
-            if ( pSpell->_target == JRPGTargetKind::All )
-            {
-                for ( int32 enemyIndex = 0; enemyIndex < static_cast<int32>( _listEnemy.size() ); ++enemyIndex )
-                {
-                    if ( _listEnemy[static_cast<size_t>( enemyIndex )].isAlive() )
-                        hitEnemy( memberIndex, enemyIndex, JRPGBattleInternal::applyVariance( base, _settings._skillVarianceMin, _settings._skillVarianceMax, _random ), listType );
-                }
-            }
-            else
-            {
-                const optional<int32> target = findLivingEnemy( command._target );
-                if ( target.has_value() )
-                    hitEnemy( memberIndex, *target, JRPGBattleInternal::applyVariance( base, _settings._skillVarianceMin, _settings._skillVarianceMax, _random ), listType );
-            }
+            hitTargets( memberIndex, pSpell->_target, command._target, base, listType );
         }
         else
         {
@@ -425,38 +407,50 @@ namespace sw
     void JRPGBattle::executeCombo( int32 memberIndex, const JRPGCommand& command )
     {
         const JRPGComboDef* pCombo = _pCatalog->findCombo( command._id );
-        if ( pCombo == nullptr || _comboPoints < pCombo->_points )
+        vector<int32>       listParticipant;
+        const bool          bAffordable = pCombo != nullptr && _comboPoints >= pCombo->_points;
+        if ( bAffordable == false || collectLivingParticipants( *pCombo, listParticipant ) == false )
         {
             pushEvent( JRPGBattleEvent::Kind::CannotUse, kJRPGPartyTeam, memberIndex, command._target, 0, command._id );
             return;
         }
         int32 attackSum = 0;
-        for ( const hashed_string& participantID : pCombo->_listMemberID )
+        for ( const int32 participant : listParticipant )
         {
-            const optional<int32> foundParticipant = _pParty->findMemberIndex( participantID );
-            if ( foundParticipant.has_value() == false || _pParty->getMember( *foundParticipant ).isAlive() == false )
-            {
-                pushEvent( JRPGBattleEvent::Kind::CannotUse, kJRPGPartyTeam, memberIndex, command._target, 0, command._id );
-                return;
-            }
-            const int32 participant = *foundParticipant;
             attackSum += _pParty->computeAttack( participant );
         }
         _comboPoints -= pCombo->_points;
         pushEvent( JRPGBattleEvent::Kind::ComboUsed, kJRPGPartyTeam, memberIndex, command._target, _comboPoints, command._id );
-        const int32 base = pCombo->_power + attackSum / 2;
-        if ( pCombo->_target == JRPGTargetKind::All )
+        hitTargets( memberIndex, pCombo->_target, command._target, pCombo->_power + attackSum / 2, pCombo->_listDamageType );
+    }
+
+    bool JRPGBattle::collectLivingParticipants( const JRPGComboDef& combo, vector<int32>& outListParticipant ) const
+    {
+        for ( const hashed_string& participantID : combo._listMemberID )
+        {
+            const optional<int32> participant = _pParty->findMemberIndex( participantID );
+            if ( participant.has_value() == false || _pParty->getMember( *participant ).isAlive() == false )
+                return false;
+            outListParticipant.push_back( *participant );
+        }
+        return true;
+    }
+
+    void JRPGBattle::hitTargets( int32 memberIndex, JRPGTargetKind targetKind, int32 preferred, int32 base, const vector<hashed_string>& listDamageType )
+    {
+        // 맞는 적마다 편차를 따로 굴린다(난수 차례가 맞는 적 순서다).
+        if ( targetKind == JRPGTargetKind::All )
         {
             for ( int32 enemyIndex = 0; enemyIndex < static_cast<int32>( _listEnemy.size() ); ++enemyIndex )
             {
                 if ( _listEnemy[static_cast<size_t>( enemyIndex )].isAlive() )
-                    hitEnemy( memberIndex, enemyIndex, JRPGBattleInternal::applyVariance( base, _settings._skillVarianceMin, _settings._skillVarianceMax, _random ), pCombo->_listDamageType );
+                    hitEnemy( memberIndex, enemyIndex, JRPGBattleInternal::applyVariance( base, _settings._skillVarianceMin, _settings._skillVarianceMax, _random ), listDamageType );
             }
             return;
         }
-        const optional<int32> target = findLivingEnemy( command._target );
+        const optional<int32> target = findLivingEnemy( preferred );
         if ( target.has_value() )
-            hitEnemy( memberIndex, *target, JRPGBattleInternal::applyVariance( base, _settings._skillVarianceMin, _settings._skillVarianceMax, _random ), pCombo->_listDamageType );
+            hitEnemy( memberIndex, *target, JRPGBattleInternal::applyVariance( base, _settings._skillVarianceMin, _settings._skillVarianceMax, _random ), listDamageType );
     }
 
     void JRPGBattle::executeEnemy( int32 enemyIndex )

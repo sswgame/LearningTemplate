@@ -45,7 +45,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 파티 멤버 하나입니다. */
     /** @brief 파티 멤버 하나입니다. 장비만 리플렉션 밖이다 — 파티 본문이 슬롯 순서대로 아이템 id 를 손으로 싣는다. */
     REFLECT()
     struct SW_KIT_API JRPGMember

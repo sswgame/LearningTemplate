@@ -99,9 +99,7 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::isNearRest() const
     {
-        const float32 deltaX = _restPosition._x - _playerPosition._x;
-        const float32 deltaY = _restPosition._y - _playerPosition._y;
-        return deltaX * deltaX + deltaY * deltaY <= _useRadius * _useRadius;
+        return float2::getDistanceSquared( _playerPosition, _restPosition ) <= _useRadius * _useRadius;
     }
 
     bool MonsterCollectorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
@@ -162,9 +160,7 @@ namespace sw
         _playerPosition._x  = MathUtil::clamp( before._x + step._x, _fieldMin._x, _fieldMax._x );
         _playerPosition._y  = MathUtil::clamp( before._y + step._y, _fieldMin._y, _fieldMax._y );
 
-        const float32 walkedX = _playerPosition._x - before._x;
-        const float32 walkedY = _playerPosition._y - before._y;
-        _stride.add( MathUtil::sqrt( walkedX * walkedX + walkedY * walkedY ) / _stepLength );
+        _stride.add( float2::getDistance( before, _playerPosition ) / _stepLength );
         const StepEncounterRule rule{ StepEncounterMode::Chance, _encounterRate, _graceSteps };
         const int32             stepCount = _stride.takeWhole();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )

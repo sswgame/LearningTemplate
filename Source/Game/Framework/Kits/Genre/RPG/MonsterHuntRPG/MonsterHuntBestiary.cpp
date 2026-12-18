@@ -41,15 +41,9 @@ namespace sw
         const MonsterHuntMonsterDef* pMonster = _pCatalog != nullptr ? _pCatalog->findMonster( monsterID ) : nullptr;
         if ( pMonster == nullptr )
             return false;
-        if ( findEntry( monsterID ) == nullptr )
-        {
-            Entry entry;
-            entry._monsterID = monsterID;
-            _listEntry.push_back( entry );
-        }
-        Entry* pEntry = findEntryMutable( monsterID );
-        ++pEntry->_killCount;
-        const int32 level = MathUtil::min( pMonster->_killCap, pEntry->_killCount / pMonster->_killsPerLevel );
+        Entry& entry = getOrCreateEntry( monsterID );
+        ++entry._killCount;
+        const int32 level = MathUtil::min( pMonster->_killCap, entry._killCount / pMonster->_killsPerLevel );
         return raiseKnowledge( monsterID, level );
     }
 
@@ -99,9 +93,14 @@ namespace sw
         _eventBuffer.moveAllTo( outListEvent );
     }
 
-    MonsterHuntBestiary::Entry* MonsterHuntBestiary::findEntryMutable( const hashed_string& monsterID )
+    MonsterHuntBestiary::Entry& MonsterHuntBestiary::getOrCreateEntry( const hashed_string& monsterID )
     {
-        return VectorUtil::findBy<&Entry::_monsterID>( _listEntry, monsterID );
+        Entry* pEntry = VectorUtil::findBy<&Entry::_monsterID>( _listEntry, monsterID );
+        if ( pEntry != nullptr )
+            return *pEntry;
+        Entry& entry     = _listEntry.emplace_back();
+        entry._monsterID = monsterID;
+        return entry;
     }
 
     const MonsterHuntBestiary::Entry* MonsterHuntBestiary::findEntry( const hashed_string& monsterID ) const
@@ -112,14 +111,8 @@ namespace sw
     bool MonsterHuntBestiary::raiseKnowledge( const hashed_string& monsterID, int32 level )
     {
         const MonsterHuntMonsterDef* pMonster = _pCatalog->findMonster( monsterID );
-        if ( findEntry( monsterID ) == nullptr )
-        {
-            Entry entry;
-            entry._monsterID = monsterID;
-            _listEntry.push_back( entry );
-        }
-        Entry*      pEntry   = findEntryMutable( monsterID );
-        const int32 newLevel = MathUtil::min( level, pMonster->_maxKnowledge );
+        Entry*                       pEntry   = &getOrCreateEntry( monsterID );
+        const int32                  newLevel = MathUtil::min( level, pMonster->_maxKnowledge );
         if ( newLevel <= pEntry->_knowledge )
             return false;
         const int32 oldLevel = pEntry->_knowledge;

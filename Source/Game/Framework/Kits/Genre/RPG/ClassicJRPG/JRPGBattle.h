@@ -319,10 +319,14 @@ namespace sw
         void               executeEnemy( int32 enemyIndex );
         /** @brief 적에게 피해를 주고 잠금을 깹니다. 유형이 약점이면 배율을 곱합니다. */
         void hitEnemy( int32 memberIndex, int32 enemyIndex, int32 damage, const vector<hashed_string>& listDamageType );
-        void hitMember( int32 enemyIndex, int32 memberIndex, int32 damage );
-        void addComboPoints( int32 amount );
-        void addInner( int32 memberIndex, int32 amount );
-        bool isTimed( JRPGTimingKind kind, int32 memberIndex ) const;
+        /** @brief 전체면 산 적 모두, 아니면 @p preferred(쓰러졌으면 산 첫 적)에게 편차를 굴린 피해를 줍니다. */
+        void hitTargets( int32 memberIndex, JRPGTargetKind targetKind, int32 preferred, int32 base, const vector<hashed_string>& listDamageType );
+        /** @brief 합동기 참여자의 멤버 번호를 모읍니다. 없거나 쓰러진 참여자가 있으면 false 입니다. */
+        [[nodiscard]] bool collectLivingParticipants( const JRPGComboDef& combo, vector<int32>& outListParticipant ) const;
+        void               hitMember( int32 enemyIndex, int32 memberIndex, int32 damage );
+        void               addComboPoints( int32 amount );
+        void               addInner( int32 memberIndex, int32 amount );
+        bool               isTimed( JRPGTimingKind kind, int32 memberIndex ) const;
         /** @brief @p preferred 가 살아 있으면 그것, 아니면 살아 있는 첫 적입니다. 모두 쓰러졌으면 비어 있습니다. */
         optional<int32> findLivingEnemy( int32 preferred ) const;
         void            finishIfDecided();

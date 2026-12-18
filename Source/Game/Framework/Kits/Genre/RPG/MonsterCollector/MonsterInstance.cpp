@@ -76,12 +76,17 @@ namespace sw
             if ( slot._pp > slot._ppMax )
                 return false;
         }
-        int32 evTotal = 0;
+        return getEvTotal() <= kMaxEvTotal && _hp <= getMaxHP();
+    }
+
+    int32 MonsterInstance::getEvTotal() const
+    {
+        int32 total = 0;
         for ( const int32 ev : _arrEv )
         {
-            evTotal += ev;
+            total += ev;
         }
-        return evTotal <= kMaxEvTotal && _hp <= getMaxHP();
+        return total;
     }
 
     bool MonsterInstance::isKnownTo( const MonsterCollectorCatalog& catalog ) const
@@ -180,11 +185,7 @@ namespace sw
 
     void MonsterInstance::addEffortValues( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const MonsterSpeciesDef& defeated )
     {
-        int32 total = 0;
-        for ( const int32 ev : inoutMonster._arrEv )
-        {
-            total += ev;
-        }
+        int32 total = inoutMonster.getEvTotal();
         for ( int32 index = 0; index < kMonsterStatCount; ++index )
         {
             const int32 room = MathUtil::min( kMaxEvPerStat - inoutMonster._arrEv[index], kMaxEvTotal - total );

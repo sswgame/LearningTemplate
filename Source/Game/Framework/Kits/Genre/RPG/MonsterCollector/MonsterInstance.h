@@ -86,6 +86,8 @@ namespace sw
         int32 getStat( MonsterStat stat ) const { return _arrStat[static_cast<size_t>( stat )]; }
         bool  isFainted() const { return _hp <= 0; }
         int32 countMoves() const;
+        /** @brief 노력치 여섯 칸의 합입니다(`kMaxEvTotal` 이하가 규칙이다). */
+        int32 getEvTotal() const;
         /** @brief 이 기술을 가진 슬롯을 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findMoveSlot( const hashed_string& moveID ) const;
         /**
