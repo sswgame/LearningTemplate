@@ -909,19 +909,23 @@ namespace sw
         const auto channelIt = _mapChannelToMember.find( message._channelID );
         if ( channelIt == _mapChannelToMember.end() )
             return;
+        ChatDelivery delivery{ message, {} };
+        delivery._listRecipientID.reserve( channelIt->second.size() );
         for ( const AccountID recipientID : channelIt->second )
         {
             if ( recipientID != message._senderID && isLiveDeliveryAllowed( recipientID, message._senderID ) == false )
                 continue; // 막은 사람의 채널 말은 받는 쪽에게 보이지 않는다
-            _deliveryBuffer.push( ChatDelivery{ message, recipientID } );
+            delivery._listRecipientID.push_back( recipientID );
         }
+        if ( delivery._listRecipientID.empty() == false )
+            _deliveryBuffer.push( std::move( delivery ) );
     }
 
     void ChatLogic::deliverWhisperLocally( const ChatMessage& message )
     {
         if ( isLiveDeliveryAllowed( message._recipientID, message._senderID ) == false )
             return;
-        _deliveryBuffer.push( ChatDelivery{ message, message._recipientID } );
+        _deliveryBuffer.push( ChatDelivery{ message, { message._recipientID } } );
     }
 
     bool ChatLogic::isLiveDeliveryAllowed( AccountID recipientID, AccountID senderID ) const
