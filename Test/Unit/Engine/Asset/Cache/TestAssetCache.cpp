@@ -50,7 +50,6 @@ namespace
     {
         using KeyType                                    = int32;
         using ValueType                                  = FakeValue;
-        using KeyHash                                    = std::hash<int32>;
         static constexpr const utf8*      kAssetKindName = "TestAssetCacheBuilt";
         static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
     };
@@ -60,7 +59,6 @@ namespace
     {
         using KeyType                                    = string;
         using ValueType                                  = FakeValue;
-        using KeyHash                                    = std::hash<string>;
         static constexpr const utf8*      kAssetKindName = "TestAssetCacheFile";
         static constexpr AssetCacheSource kSource        = AssetCacheSource::File;
     };

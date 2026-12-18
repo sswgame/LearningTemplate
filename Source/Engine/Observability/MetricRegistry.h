@@ -161,8 +161,6 @@ namespace sw
             Kind                       _kind{ Kind::Counter };
         };
 
-        static bool isFamilyNameLess( const Family* pLeft, const Family* pRight ) { return pLeft->_name < pRight->_name; }
-
         Series* getOrCreateSeries( Kind kind, string_view name, string_view help, const vector<MetricLabel>& listLabel, const vector<float64>* pUpperBound );
 
     private:

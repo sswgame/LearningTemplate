@@ -170,24 +170,24 @@ namespace sw
         void releaseSubscription( uint64 id );
 
     private:
-        WidgetTree                                                          _tree;
-        UIScreenDef                                                         _desc;
-        string                                                              _documentPath;     ///< 생성한 문서입니다(코드로 만들었으면 빈 문자열).
-        AssetTagSet                                                         _assetTagOverride; ///< 문서 변형의 태그(`getAssetTagOverride`). 비면 엔진 판
-        vector<UIBindingDef>                                                _listBinding;      ///< 문서에서 분리한 바인딩 식입니다.
-        vector<string>                                                      _listStyleSheet;   ///< 문서와 조각이 지정한 스타일 시트입니다.
-        unique_ptr<UIStyleResolver>                                         _styleResolver;    ///< 테마, 문서 시트 순서의 스타일 세트입니다(UISubsystem 이 설정합니다).
-        unique_ptr<UIBindingManager>                                        _bindingManager;   ///< 바인딩 식을 해석한 것입니다(뷰모델, 설정과 위젯 필드를 연결합니다).
-        UIAnimationPlayer                                                   _animationPlayer;  ///< 문서 애니메이션과 코드 트윈 재생기입니다(트리를 가리키므로 `_tree` 뒤에 생성합니다).
-        unordered_map<hashed_string, CommandEntry, hashed_string::HashFunc> _mapCommandToHandler;
-        IDAllocator<uint64>                                                 _commandIDAllocator; ///< 명령 등록 구독 번호
-        UISubsystem*                                                        _pUISystem;          ///< 이 화면을 올린 시스템입니다(올리기 전에는 nullptr).
-        UIScreenHandle                                                      _handle;
-        WidgetID                                                            _lastFocused; ///< 다른 화면에 덮일 때의 포커스 위젯입니다. 다시 활성이 되면 돌려줍니다.
-        uint32                                                              _pushOrder;   ///< 같은 레이어 안의 쌓인 순서입니다(클수록 위).
-        uint8                                                               _bClosing;
-        uint8                                                               _bHiddenByLayer;            ///< 레이어 가시성 요청이 숨기는 중이다(`UISubsystem` 이 적는다)
-        uint8                                                               _bReportsUnhandledCommands; ///< 처리하지 않은 명령을 경고로 남긴다(`setReportsUnhandledCommands`)
+        WidgetTree                                 _tree;
+        UIScreenDef                                _desc;
+        string                                     _documentPath;     ///< 생성한 문서입니다(코드로 만들었으면 빈 문자열).
+        AssetTagSet                                _assetTagOverride; ///< 문서 변형의 태그(`getAssetTagOverride`). 비면 엔진 판
+        vector<UIBindingDef>                       _listBinding;      ///< 문서에서 분리한 바인딩 식입니다.
+        vector<string>                             _listStyleSheet;   ///< 문서와 조각이 지정한 스타일 시트입니다.
+        unique_ptr<UIStyleResolver>                _styleResolver;    ///< 테마, 문서 시트 순서의 스타일 세트입니다(UISubsystem 이 설정합니다).
+        unique_ptr<UIBindingManager>               _bindingManager;   ///< 바인딩 식을 해석한 것입니다(뷰모델, 설정과 위젯 필드를 연결합니다).
+        UIAnimationPlayer                          _animationPlayer;  ///< 문서 애니메이션과 코드 트윈 재생기입니다(트리를 가리키므로 `_tree` 뒤에 생성합니다).
+        unordered_map<hashed_string, CommandEntry> _mapCommandToHandler;
+        IDAllocator<uint64>                        _commandIDAllocator; ///< 명령 등록 구독 번호
+        UISubsystem*                               _pUISystem;          ///< 이 화면을 올린 시스템입니다(올리기 전에는 nullptr).
+        UIScreenHandle                             _handle;
+        WidgetID                                   _lastFocused; ///< 다른 화면에 덮일 때의 포커스 위젯입니다. 다시 활성이 되면 돌려줍니다.
+        uint32                                     _pushOrder;   ///< 같은 레이어 안의 쌓인 순서입니다(클수록 위).
+        uint8                                      _bClosing;
+        uint8                                      _bHiddenByLayer;            ///< 레이어 가시성 요청이 숨기는 중이다(`UISubsystem` 이 적는다)
+        uint8                                      _bReportsUnhandledCommands; ///< 처리하지 않은 명령을 경고로 남긴다(`setReportsUnhandledCommands`)
 
     private:
         /** @brief 이 객체가 내준 구독입니다(믹스인 상속 대신 합성). 풀리면 `releaseSubscription` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

@@ -86,7 +86,7 @@ namespace sw
     unique_ptr<Widget> UIWidgetComponentSubsystem::instantiateDocument( string_view documentPath )
     {
         UIDocumentCacheSubsystem&                         documents = engine::getSubsystem<UIDocumentCacheSubsystem>();
-        const expected<shared_ptr<const UIDocumentAsset>> document  = documents.acquire( documentPath );
+        const expected<shared_ptr<const UIDocumentAsset>> document  = documents.acquireDocument( documentPath );
         vector<UIBindingDef>                              listBinding;
         // 화면 공간 내용은 마커 화면의 루트 캔버스(깊이 1) 아래에 붙는다(`addScreenMarker`). 월드 공간은 자기 트리의 루트라 더 얕다.
         constexpr uint32             kMarkerParentDepth = 1;

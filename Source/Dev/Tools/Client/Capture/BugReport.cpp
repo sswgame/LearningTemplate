@@ -316,7 +316,7 @@ namespace sw
         return true;
     }
 
-    AbsolutePath BugReport::makeUniqueFolder( const AbsolutePath& root, const ScreenshotLocalTime& localTime )
+    AbsolutePath BugReport::makeUniqueFolder( const AbsolutePath& root, const LocalCalendarTime& localTime )
     {
         StringBuilder<constant::buffer::kMax32> baseName;
         baseName.appendFormat( "%04d%02d%02d-%02d%02d%02d", localTime._year, localTime._month, localTime._day, localTime._hour, localTime._minute,
@@ -401,7 +401,7 @@ namespace sw
         inputs._report._configHash         = BugReportInternal::computeConfigHash();
         inputs._executableName             = string( PathText::getFileNamePart( FileUtil::getExecutablePath().str() ) );
         inputs._root                       = BugReport::getRoot();
-        inputs._localTime                  = ScreenshotLocalTime::getLocalTimeNow();
+        inputs._localTime                  = WallClock::getLocalCalendarNow();
         inputs._bRequestScreenshot         = true;
 
         // 로거는 비동기다 — 비우지 않으면 bugreport 직전 줄이 사본에 없다.

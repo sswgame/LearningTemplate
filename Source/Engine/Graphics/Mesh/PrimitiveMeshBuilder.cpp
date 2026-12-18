@@ -254,7 +254,6 @@ namespace sw
         {
             using KeyType                                    = hashed_string;
             using ValueType                                  = Mesh;
-            using KeyHash                                    = std::hash<hashed_string>;
             static constexpr const utf8*      kAssetKindName = "PrimitiveMesh";
             static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
         };

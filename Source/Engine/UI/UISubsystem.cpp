@@ -52,7 +52,6 @@
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
-#include "Engine/UI/Style/UIStyleSheetCacheSubsystem.h"
 #include "Engine/UI/Style/UIThemeSubsystem.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
@@ -256,8 +255,7 @@ namespace sw
         _pFontSubsystem            = pFontSubsystem;
         _actionGlyphs._pInput      = &inputManager;
         _actionGlyphs._pUIInputMap = nullptr;
-        _documents->bind( engine::getSubsystem<UIDocumentCacheSubsystem>(), engine::getSubsystem<UIStyleSheetCacheSubsystem>(), engine::getSubsystem<UIWidgetSkinSubsystem>(),
-                          engine::getSubsystem<UIThemeSubsystem>() );
+        _documents->bind( engine::getSubsystem<UIDocumentCacheSubsystem>(), engine::getSubsystem<UIWidgetSkinSubsystem>(), engine::getSubsystem<UIThemeSubsystem>() );
         _textLayout = pFontSubsystem != nullptr ? make_unique<TextLayoutEngine>( *pFontSubsystem ) : nullptr;
         if ( _input->initialize( inputManager, assetID ) == false )
             return false; // 오류는 UIInputRouter::initialize 가 남겼다
@@ -288,7 +286,7 @@ namespace sw
     {
         static constexpr const utf8* kArrDependency[] = { FontSubsystem::kSubsystemName, InputSubsystem::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName,
                                                           UserSettingsSubsystem::kSubsystemName, UIBindingConverterRegistrySubsystem::kSubsystemName,
-                                                          UIDocumentCacheSubsystem::kSubsystemName, UIStyleSheetCacheSubsystem::kSubsystemName, UIThemeSubsystem::kSubsystemName, UIWidgetSkinSubsystem::kSubsystemName };
+                                                          UIDocumentCacheSubsystem::kSubsystemName, UIThemeSubsystem::kSubsystemName, UIWidgetSkinSubsystem::kSubsystemName };
         return kArrDependency;
     }
 

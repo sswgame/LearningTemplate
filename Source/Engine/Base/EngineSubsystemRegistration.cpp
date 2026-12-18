@@ -2,6 +2,7 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -267,6 +268,16 @@ namespace sw::engine
                 }
             }
         }
+        // 타입 칸의 주인. 뒤 공장이 `get<T>` 로 쥘 수 있는 서브시스템은 이것뿐이다.
+        vector<uint64> listTypeHash;
+        collection.collectBoundTypes( listTypeHash );
+        vector<const Subsystem*> listOwner;
+        for ( const uint64 typeHash : listTypeHash )
+        {
+            const Subsystem* const pOwner = collection.findOwnerInScope( typeHash );
+            if ( pOwner != nullptr )
+                listOwner.push_back( pOwner );
+        }
         for ( size_t recordIndex = 0; recordIndex < listOrder.size(); ++recordIndex )
         {
             const EngineSubsystemRegistration& record = *listOrder[recordIndex];
@@ -284,7 +295,9 @@ namespace sw::engine
                 {
                     for ( const uint32 requiredIndex : listBuilt[afterIndex] )
                     {
-                        if ( EngineRegistrationListInternal::isReachable( listEdge, builtIndex, requiredIndex ) )
+                        // 목록에만 더한 짝(`add`, 예: `DelegateSubsystem`)은 타입으로 찾을 수 없어 뒤 공장이 참조를 쥐지 못한다. 대조하지 않는다.
+                        const bool bTypeOwner = VectorUtil::contains( listOwner, &collection.getSubsystem( requiredIndex ) );
+                        if ( bTypeOwner == false || EngineRegistrationListInternal::isReachable( listEdge, builtIndex, requiredIndex ) )
                             continue;
                         return unexpected( Error{ ErrorKind::InvalidArgument,
                                                   "an engine subsystem is built from another but does not depend on it - list it in getSubsystemDependencies so it starts first and shuts down last",

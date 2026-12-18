@@ -225,6 +225,13 @@ namespace sw
         {
             return _pMaterial == other._pMaterial && _pInstance == other._pInstance;
         }
+        /** @brief 포인터 둘을 섞은 해시입니다(`DefaultHash` 가 부른다). */
+        size_t computeHash() const
+        {
+            size_t hash = reinterpret_cast<size_t>( _pMaterial ) * 1315423911u;
+            hash ^= reinterpret_cast<size_t>( _pInstance ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            return hash;
+        }
     };
 } // namespace sw
 
@@ -241,21 +248,6 @@ namespace sw
     {
         GPUMaterialElementKey _key;
         MaterialRenderBinding _binding;
-    };
-} // namespace sw
-
-namespace sw
-{
-    /// @brief GPUMaterialElementKey 의 해시입니다. 포인터 둘을 섞어 만듭니다.
-    struct GPUMaterialElementKeyHash
-    {
-        /** @brief 키의 해시를 반환합니다. */
-        size_t operator()( const GPUMaterialElementKey& key ) const
-        {
-            size_t hash = reinterpret_cast<size_t>( key._pMaterial ) * 1315423911u;
-            hash ^= reinterpret_cast<size_t>( key._pInstance ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
-            return hash;
-        }
     };
 } // namespace sw
 

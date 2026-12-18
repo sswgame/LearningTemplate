@@ -102,12 +102,6 @@ namespace sw
         static constexpr uint32 kNumShards      = 32;                  /**< 해시로 나눈 락 샤드 수 */
         static constexpr size_t kArenaBlockSize = size_t{ 64 } * 1024; /**< 문자열 아레나 블록 크기(64KB) */
 
-        /** @brief intern 해시를 unordered_map 키로 쓰기 위한 해시 함수 객체입니다. */
-        struct HashFunc
-        {
-            /** @brief intern 해시 값을 size_t 로 반환합니다. */
-            size_t operator()( const basic_hashed_string& key ) const noexcept { return key.getHash(); }
-        };
         /** @brief intern 맵, 청크 테이블, 아레나 저장소입니다. */
         struct AllocationInfo;
 
@@ -443,14 +437,8 @@ namespace sw
         const value_type* _pStr{ nullptr };
         size_type         _stringLength{ 0 };
 
-        /** @brief FNV 해시를 size_t 로 반환하는 해시 함수 객체입니다. */
-        struct HashFunc
-        {
-            size_t operator()( const StringKey& key ) const noexcept
-            {
-                return static_cast<size_t>( key._hash );
-            }
-        };
+        /** @brief FNV 해시를 그대로 맵 해시로 씁니다(`DefaultHash` 가 부른다). */
+        size_t computeHash() const noexcept { return static_cast<size_t>( _hash ); }
 
         /** @brief 대소문자를 무시하고 같은지 비교합니다(해시, 길이, 문자열 순서로 빠르게 검사합니다). 비교 엔트리 테이블의 같음입니다. */
         struct EqualIgnoreCase
@@ -514,8 +502,8 @@ namespace sw
         /** @brief 32개로 나눈 맵 샤드입니다(각자 shared_mutex 로 보호합니다). */
         struct Shard
         {
-            using NameIndexMap     = unordered_map<StringKey, uint32, typename StringKey::HashFunc, typename StringKey::EqualIgnoreCase>;
-            using SpellingIndexMap = unordered_map<StringKey, uint32, typename StringKey::HashFunc, typename StringKey::EqualExact>;
+            using NameIndexMap     = unordered_map<StringKey, uint32, DefaultHash<StringKey>, typename StringKey::EqualIgnoreCase>;
+            using SpellingIndexMap = unordered_map<StringKey, uint32, DefaultHash<StringKey>, typename StringKey::EqualExact>;
 
             mutable shared_mutex _mutex;              ///< 이 샤드 전용 읽기/쓰기 락
             NameIndexMap         _mapKeyToIndex;      ///< 이름(대소문자 무시)에서 비교 엔트리 인덱스로 가는 맵

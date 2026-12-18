@@ -17,6 +17,7 @@ namespace sw
     /**
      * @struct LocalCalendarTime
      * @brief 이 기계의 시간대로 본 달력 시각입니다(월 · 일은 1 부터).
+     * @details 파일 이름 서식(`yyyyMMdd-HHmmss`)은 쓰는 곳(스크린샷 · BugReport · MemorySnapshot)이 짓는다. Core/Time 층은 글 빌더(Core/String)를 볼 수 없다.
      */
     struct LocalCalendarTime
     {
@@ -45,5 +46,7 @@ namespace sw
          * @return 바꿨으면 true. 플랫폼이 그 시각을 달력으로 나타내지 못하면 false 이고 @p outCalendar 는 건드리지 않습니다.
          */
         [[nodiscard]] static bool toLocalCalendar( int64 unixSeconds, LocalCalendarTime& outCalendar ) noexcept;
+        /** @brief 지금의 지역 시각 달력입니다(스크린샷 · 버그 보고 · 메모리 스냅숏 이름). 바꾸지 못하면 0 날짜라 이름에서 눈에 띕니다. */
+        static LocalCalendarTime getLocalCalendarNow() noexcept;
     };
 } // namespace sw

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardLogic.h"
 
+#include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -291,8 +292,6 @@ namespace sw
                 record._displayName = string( displayName );
                 return record;
             }
-
-            static bool isAchievementIDLess( const OnlineAchievementDef& left, const OnlineAchievementDef& right ) { return left._achievementID < right._achievementID; }
 
             /** @brief 점수와 표시 이름을 읽습니다. 계정 목록 조회가 씁니다. */
             [[nodiscard]] static bool decodeScoreWithName( const ServiceRecord& raw, int64& outScore, string& outDisplayName )
@@ -1717,7 +1716,7 @@ namespace sw
     void LeaderboardLogic::readAchievementProgress( AccountID accountID, uint64 requestTag )
     {
         vector<OnlineAchievementDef> listDefinition = _achievementCatalog.getAll();
-        VectorUtil::sort( listDefinition, LeaderboardLogicInternal::isAchievementIDLess );
+        VectorUtil::sort( listDefinition, Ascending<&OnlineAchievementDef::_achievementID>{} );
         _store.submit( [listDefinition = std::move( listDefinition ), accountID]( IServiceStoreConnection& connection )
         { return LeaderboardStoreRun::readAchievementProgress( connection, listDefinition, accountID ); },
                        [this, requestTag]( LeaderboardRead<vector<AchievementProgress>>& read )

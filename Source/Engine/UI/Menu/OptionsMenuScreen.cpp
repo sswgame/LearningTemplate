@@ -341,7 +341,7 @@ namespace sw
             return false;
         const string&                                     documentPath = findRowDocument( pUI->getEngineDocuments(), setting, pUI->getInputRouter().getInputMode() );
         UIDocumentCacheSubsystem&                         documents    = engine::getSubsystem<UIDocumentCacheSubsystem>();
-        const expected<shared_ptr<const UIDocumentAsset>> document     = documents.acquire( documentPath );
+        const expected<shared_ptr<const UIDocumentAsset>> document     = documents.acquireDocument( documentPath );
         vector<UIBindingDef>                              listBinding;
         expected<unique_ptr<Widget>>                      built = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding, rows.computeTreeDepth() ) : unexpected( document.error() );
         if ( built.has_value() == false )

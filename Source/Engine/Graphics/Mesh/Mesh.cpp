@@ -28,7 +28,6 @@ namespace sw
         {
             using KeyType                                    = IdentityToken;
             using ValueType                                  = Mesh;
-            using KeyHash                                    = DefaultHash<IdentityToken>;
             static constexpr const utf8*      kAssetKindName = "RigidSkinMesh";
             static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
         };

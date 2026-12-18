@@ -227,20 +227,20 @@ namespace sw
 
         // 지표 · 상태 레지스트리 · 운영 HTTP · 프로세스 지표.
         _launch.addDelegateHostSubsystem(
-            Name::kObservability, {}, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
+            Name::kObservability, {}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, [this]()
         { return _observability.initialize( *_pServerConfig, _startTime ); } ),
             // 운영 엔드포인트는 게임을 내리는 동안에도 비우는 중(/readyz 503)을 알리다가 마지막에 닫는다. 로그를 남기므로 엔진(로거)보다 먼저 닫는다.
-            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, [this]()
+            SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [this]()
         { _observability.shutdown(); } ) );
         // 지난 실행의 크래시를 묶어 지표로 낸다(남은 묶음 수를 지표로 내므로 관측 뒤).
         _launch.addDelegateHostSubsystem(
-            Name::kCrashReports, kArrAfterObservability, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
+            Name::kCrashReports, kArrAfterObservability, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, [this]()
         { return collectPreviousCrashes(); } ),
-            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, []()
+            SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, []()
         { engine::getSubsystem<CrashReportSubsystem>().shutdown(); } ) ); // 묶을 폴더가 없어 초기화하지 않았어도 된다
         // 서버 문맥을 호스트 범위에 빌려 건다. 문맥이 지표 · 상태 레지스트리를 빌려주므로 관측 뒤, 게임 · 키트가 기동하며 찾으므로 게임 앞.
         _launch.addDelegateHostSubsystem(
-            Name::kServiceContext, kArrAfterObservability, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
+            Name::kServiceContext, kArrAfterObservability, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, [this]()
         {
             MetricRegistry&       metricRegistry = *_observability.getMetricRegistry(); // 관측 뒤에 선다(의존 선언)
             ServerServiceContext& context        = _serverServiceContext.emplace( metricRegistry );
@@ -254,7 +254,7 @@ namespace sw
             // 설정은 `engine::findSubsystem<const ServerConfig>()` 로 찾는다.
             return _launch.getHostScope().registerBorrowed( _pServerConfig ) && _launch.getHostScope().registerBorrowed<IServerKitLocator>( &_kitFolder );
         } ),
-            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, [this]()
+            SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [this]()
         {
             _launch.getHostScope().unregisterBorrowed<const ServerConfig>(); // 게임과 모듈이 내려간 뒤, 레지스트리를 지우기 전
             _launch.getHostScope().unregisterBorrowed<IServerKitLocator>();
@@ -264,30 +264,30 @@ namespace sw
         _launch.addGameHostSubsystem( nullptr, kArrAfterServiceContext );
         // 표준 입력 명령 채널.
         _launch.addDelegateHostSubsystem(
-            Name::kStandardInput, {}, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
+            Name::kStandardInput, {}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, [this]()
         {
             if ( _pServerConfig->_bConsoleInput )
                 _console.start();
             return true;
         } ),
-            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, [this]()
+            SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [this]()
         { _console.stop(); } ) ); // 읽기 스레드를 멈추고, 줄 버퍼도 엔진 종료의 누수 보고 전에 해제한다
         // 개발 콘솔(명령 처리기). 명령이 게임이 올린 개발 명령 · 변수를 부르므로 게임 뒤에 서고 게임보다 먼저 내려간다.
         _launch.addDelegateHostSubsystem(
-            Name::kDevConsole, kArrAfterGame, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
+            Name::kDevConsole, kArrAfterGame, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, [this]()
         {
             if ( _pDebugControl != nullptr )
                 _pDebugControl->startConsole();
             return true;
         } ),
-            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, [this]()
+            SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [this]()
         {
             if ( _pDebugControl != nullptr )
                 _pDebugControl->stopConsole();
         } ) );
         // 원격 개발 명령 채널(개발 구성)과 관리 채널. 원격 줄을 개발 콘솔로 돌리므로 콘솔 뒤.
         _launch.addDelegateHostSubsystem(
-            Name::kDebugChannel, kArrAfterDevConsole, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
+            Name::kDebugChannel, kArrAfterDevConsole, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, [this]()
         {
             if ( _pDebugControl != nullptr && _pDebugControl->startChannel() == false )
                 return false;
@@ -295,7 +295,7 @@ namespace sw
             return _adminChannel.start( *_pServerConfig, *_observability.getHealthRegistry(), SW_DELEGATE_LAMBDA( ServerAdminStatusDelegate, [this]()
             { return ServerAdminStatus{ _tickCount, getServiceConnectionCount(), _bDraining == SW_TRUE }; } ) );
         } ),
-            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, [this]()
+            SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [this]()
         {
             if ( _pDebugControl != nullptr )
                 _pDebugControl->stopChannel();
@@ -357,15 +357,15 @@ namespace sw
         // 종료 신호 처리기도 이 범위에 둔다 — 엔진 종료가 끝날 때까지 걸려 있어야 하고, 기동 중에 온 신호는 깃발로 남아 루프 첫 바퀴가 정상 종료한다.
         // 걸지 못해도 서버는 선다(표준 입력 `quit` 로 끝낸다). 로거가 서기 전이라 낮은 층 보고로 알린다. 형식 하나에 인스턴스가 여럿인 서비스라 형식으로 찾게 하지 않는다(`add`).
         {
-            const ScopedMemoryTag memoryScope{ DelegateHostSubsystem::kSubsystemMemoryTag };
-            (void)_launch.getHostScope().add( make_unique<DelegateHostSubsystem>(
-                ServerAppInternal::kShutdownSignal, span<const utf8* const>{}, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, []()
+            const ScopedMemoryTag memoryScope{ DelegateSubsystem::kSubsystemMemoryTag };
+            (void)_launch.getHostScope().add( make_unique<DelegateSubsystem>(
+                ServerAppInternal::kShutdownSignal, span<const utf8* const>{}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, []()
             {
                 if ( ShutdownSignal::install() == false )
                     SW_LOW_LEVEL_WARNING( "Shutdown signal handlers are not installed - stop the server with the 'quit' console command" );
                 return true;
             } ),
-                SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, []()
+                SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, []()
             { ShutdownSignal::uninstall(); } ) ) );
         }
         // 개발 계층(핫 리로드 · 개발 도구 · 개발 조종)은 DevTools.dll 이 구현한다 — ModuleManager 는 DevTools 를 보지 않아 호스트가 만들어 넘긴다. 배포는 짓지 않는다.

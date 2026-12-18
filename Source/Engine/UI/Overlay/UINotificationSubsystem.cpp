@@ -245,7 +245,7 @@ namespace sw
             return;
         }
         UIDocumentCacheSubsystem&                         documents = engine::getSubsystem<UIDocumentCacheSubsystem>();
-        const expected<shared_ptr<const UIDocumentAsset>> document  = documents.acquire( _pUI->getEngineDocuments()._notificationEntry );
+        const expected<shared_ptr<const UIDocumentAsset>> document  = documents.acquireDocument( _pUI->getEngineDocuments()._notificationEntry );
         vector<UIBindingDef>                              listBinding;
         expected<unique_ptr<Widget>>                      built = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding, pStack->computeTreeDepth() ) : unexpected( document.error() );
         if ( built.has_value() == false )

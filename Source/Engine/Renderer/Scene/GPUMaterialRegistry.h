@@ -110,7 +110,7 @@ namespace sw
          */
         struct MaterialGroupState
         {
-            unordered_map<GPUMaterialElementKey, uint32, GPUMaterialElementKeyHash> _mapEntryToIndex;
+            unordered_map<GPUMaterialElementKey, uint32> _mapEntryToIndex;
             /// @brief 원소별로 마지막으로 쓰인 빌드 번호입니다. 오래 쓰이지 않은 원소를 회수하는 기준입니다.
             vector<uint64> _listEntryLastUsedBuild;
             /// @brief 원소별 게임 쪽 소유입니다(`_listEntry` 와 같은 인덱스). 회수하면 비운다.

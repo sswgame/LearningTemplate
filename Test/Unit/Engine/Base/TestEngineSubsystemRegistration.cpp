@@ -470,6 +470,26 @@ SW_TEST_CASE( EngineRegistrationTest, LifetimeDependencyMustFollowTheAfterList )
 }
 
 /**
+ * @brief [EngineRegistrationTest] 먼저 만들 공장이 목록에만 더한 짝(`add`)은 뒤 공장이 쥘 수 없어 대조하지 않는다
+ * @details 주인 공장이 `DelegateSubsystem` 짝을 함께 더하는 꼴(`AssetManager` · `EngineRendererSubsystem`)이다. 주인을 적은 뒤 공장이 그 짝에 기대지 않아도 기동이 멈추면 안 된다.
+ */
+SW_TEST_CASE( EngineRegistrationTest, LifetimeCheckSkipsListOnlyHelperOfTheAfterList )
+{
+    engine::EngineRegistrationList                list;
+    const TestSubsystemRegistration<Alpha>        alphaRecord{ list, Util::kStartup };
+    const TestSubsystemRegistration<Delta, Alpha> deltaRecord{ list, Util::kStartup }; // Delta 는 Alpha 에만 기댄다
+    SubsystemCollection                           scope;
+    (void)scope.emplaceSubsystem<Alpha>();
+    (void)scope.add( make_unique<Bravo>() ); // Alpha 공장이 목록에만 더한 짝
+    (void)scope.emplaceSubsystem<Delta>();
+
+    const vector<const engine::EngineSubsystemRegistration*> listOrder{ &alphaRecord, &deltaRecord };
+    const vector<vector<uint32>>                             listBuilt{ { 0, 1 }, { 2 } };
+    const expected<void>                                     result = engine::EngineRegistrationList::findLifetimeMismatch( listOrder, listBuilt, scope );
+    SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? string{} : Util::describe( result.error() ) );
+}
+
+/**
  * @brief [EngineRegistrationTest] 서브시스템이 든 명령줄 · 전역 변수 표의 칸은 주인(명령줄 서브시스템)을 안다 — 빌린 칸이면 초기화 중 조회가 의존 검사를 빠져나간다
  * @details 코어 범위가 `exposeMember` 로 건다(`Engine::initialize`). 예전 `bind` 는 주인이 비어 선언을 빠뜨린 조회가 검사를 지났고, 범위를 허문 뒤에도 칸이 매달렸다.
  */

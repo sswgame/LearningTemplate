@@ -172,12 +172,12 @@ namespace sw
         (void)manager;
     }
 
-    size_t FractureLeafShapeTableSubsystem::KeyHash::operator()( const Key& key ) const
+    size_t FractureLeafShapeTableSubsystem::Key::computeHash() const
     {
-        uint64 hash = Hash::compute<HashAlgorithm::Local>( reinterpret_cast<uintptr_t>( key._pScene ), reinterpret_cast<uintptr_t>( key._pAsset ) );
-        hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( key._material.getHash() ) );
-        hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( BitUtil::floatToBits( key._scale ) ) );
-        hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( BitUtil::floatToBits( key._shrink ) ) );
+        uint64 hash = Hash::compute<HashAlgorithm::Local>( reinterpret_cast<uintptr_t>( _pScene ), reinterpret_cast<uintptr_t>( _pAsset ) );
+        hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( _material.getHash() ) );
+        hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( BitUtil::floatToBits( _scale ) ) );
+        hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( BitUtil::floatToBits( _shrink ) ) );
         return static_cast<size_t>( hash );
     }
 

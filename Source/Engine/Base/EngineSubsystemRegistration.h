@@ -273,6 +273,7 @@ namespace sw::engine
          * @brief 만드는 순서와 수명 의존이 어긋난 곳을 찾습니다. @p listBuilt 는 공장마다 그 공장이 @p collection 에 더한 서브시스템 번호입니다(`orderSubsystems` 의 순서).
          * @details 공장 A 가 먼저 만들 타입 B 를 받았으면, A 가 만든 서브시스템은 B 가 만든 서브시스템에 선언한 의존(`getSubsystemDependencies` · 상대의 `getSubsystemDependents`)으로
          *          닿아야 한다 — 받은 것이 먼저 서고 늦게 내려야 들고 있는 참조가 산다. 서브시스템이 아닌 것을 건 공장(인터페이스만 거는 줄)은 볼 것이 없다.
+         *          B 의 공장이 목록에만 더한 짝(`SubsystemCollection::add`)은 타입으로 찾을 수 없어 A 가 쥘 수 없으므로 대조하지 않는다.
          * @return 어긋난 곳이 있으면 그 두 이름(대상)입니다.
          */
         [[nodiscard]] static expected<void> findLifetimeMismatch( const vector<const EngineSubsystemRegistration*>& listOrder, const vector<vector<uint32>>& listBuilt, const SubsystemCollection& collection );

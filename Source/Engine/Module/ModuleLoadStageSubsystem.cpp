@@ -2,14 +2,23 @@
 
 #include "Engine/Module/ModuleLoadStageSubsystem.h"
 
+#include "Core/Subsystem/DelegateSubsystem.h"
+#include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Task/TaskSubsystem.h"
+
+#include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
 #include "Engine/Module/ReflectionSubsystem.h"
+#include "Engine/Presentation/IEngineAudio.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
@@ -38,17 +47,43 @@ namespace sw
     {
         // 현지화 관리자는 Shared 단계라 늘 먼저 서고 여기 적지 않는다(의존 목록은 같은 단계만 받는다).
         // 씬 관리자: 모듈 타입 등록이 진행 중인 씬 로드를 기다리고 로드된 씬의 틱 표를 다시 짓게 한다(`registerModuleTypes`) — 선 뒤에 올린다(초기화 의존 검사가 잡은 자리).
-        static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName, ModuleUnloadStageSubsystem::kSubsystemName,
-                                                          ReflectionSubsystem::kSubsystemName, SceneSubsystem::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName, kUnloadStageName, ReflectionSubsystem::kSubsystemName, SceneSubsystem::kSubsystemName };
         return kArrDependency;
     }
 } // namespace sw
 
 namespace sw
 {
+    namespace
+    {
+        struct ModuleLoadStageSubsystemInternal
+        {
+            /** @brief 내리는 짝(`ModuleLoadStageSubsystem::kUnloadStageName`)을 @p scope 에 더합니다. 정지 한 줄이라 `DelegateSubsystem` 이다. 등록 매크로 인자 안에서는 중괄호 목록의 쉼표가 인자를 가르므로 배열을 여기 둔다. */
+            static void addUnloadStage( SubsystemCollection& scope )
+            {
+                static constexpr const utf8* kArrDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName, ReflectionSubsystem::kSubsystemName, AssetManager::kSubsystemName,
+                                                                  TaskSubsystem::kSubsystemName };
+                // 오디오는 헤더 없이 이름으로 적는다(`IEngineAudio::kOwnerSubsystemName`). 서버는 오디오를 짓지 않고, 없는 이름은 건너뛴다.
+                static constexpr const utf8*   kArrDependent[] = { AsyncFileIOSubsystem::kSubsystemName, IEngineAudio::kOwnerSubsystemName, InputSubsystem::kSubsystemName,
+                                                                   SceneSubsystem::kSubsystemName };
+                const ISubsystemLocator* const pScope          = &scope;
+                (void)scope.add( make_unique<DelegateSubsystem>( ModuleLoadStageSubsystem::kUnloadStageName, kArrDependency, nullptr,
+                                                                 SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [pScope]()
+                {
+                    ModuleLoaderSubsystem* pHost = findSubsystemFrom<ModuleLoaderSubsystem>( pScope );
+                    if ( pHost != nullptr )
+                        pHost->onScenesReleased();
+                } ),
+                                                                 kArrDependent ) );
+            }
+        };
+    } // namespace
+
+    // 모듈 라이브러리 창구는 호스트 범위에 있다 — 두 단계가 자기 범위에서 부모로 올라가며 찾는다(호스트 범위가 없으면 올리고 내릴 모듈이 없다).
     SW_ENGINE_SUBSYSTEM( ModuleLoadStageSubsystem, Process, Startup, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
         (void)scope.emplaceSubsystem<ModuleLoadStageSubsystem>( &scope.getScope() );
+        ModuleLoadStageSubsystemInternal::addUnloadStage( scope.getScope() );
     } );
 } // namespace sw

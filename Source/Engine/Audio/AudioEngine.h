@@ -486,9 +486,9 @@ namespace sw
         static bool isMusicVoice( const AudioVoiceSlot& slot, AudioPlayingID playingID, int32 segment );
 
     private:
-        using LibraryMap   = unordered_map<hashed_string, shared_ptr<const AudioEventLibrary>, hashed_string::HashFunc>;
-        using EventMap     = unordered_map<hashed_string, EventState, hashed_string::HashFunc>;
-        using ParameterMap = unordered_map<hashed_string, ParameterState, hashed_string::HashFunc>;
+        using LibraryMap   = unordered_map<hashed_string, shared_ptr<const AudioEventLibrary>>;
+        using EventMap     = unordered_map<hashed_string, EventState>;
+        using ParameterMap = unordered_map<hashed_string, ParameterState>;
 
         AudioClipCache _clipStore; /**< 경로에서 클립으로 가는 캐시입니다. */
         // 게임 스레드

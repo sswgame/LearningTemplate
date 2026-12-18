@@ -29,8 +29,8 @@ namespace sw::editor
      */
     struct EditorThemeConfig
     {
-        using ColorMap  = unordered_map<hashed_string, Color, hashed_string::HashFunc>;
-        using MetricMap = unordered_map<hashed_string, float32, hashed_string::HashFunc>;
+        using ColorMap  = unordered_map<hashed_string, Color>;
+        using MetricMap = unordered_map<hashed_string, float32>;
 
         string _name{};        ///< 토큰 벌 이름(`dark`)
         string _displayName{}; ///< 대화상자에 보이는 이름

@@ -8,6 +8,7 @@
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
+#include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
@@ -18,36 +19,18 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 엔진 코덱(LZ4 · Zstd · Zlib)의 등록 구독을 듭니다. 레지스트리 바로 뒤에 서서 먼저 내려간다. */
-        class EngineCompressionCodecsSubsystem final : public Subsystem
-        {
-        public:
-            static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::EngineMisc; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-            static constexpr const utf8* kSubsystemName      = "EngineCompressionCodecsSubsystem";
-
-            explicit EngineCompressionCodecsSubsystem( CompressionCodecRegistrySubsystem& registry )
-                : _listSubscription{ CompressionCodecInfo::registerAll( registry ) }
-            {
-            }
-
-            const utf8* getSubsystemName() const override { return kSubsystemName; }
-
-        private:
-            vector<Subscription> _listSubscription;
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_WITH_SLOT( EventDispatcherSubsystem, GameVisible, GameInstance, Shared, (), SW_ENGINE_DEFAULT_FACTORY( EventDispatcherSubsystem ) );
 
+    // 엔진 코덱(LZ4 · Zstd · Zlib)은 레지스트리를 만들 때 등록하고, 레지스트리보다 먼저 내려가는 짝이 등록 구독을 놓는다. 구독은 이동 전용이고 델리게이트는
+    // 람다를 복사하므로 공유 포인터로 든다 — 짝이 사라질 때(정지를 부르지 못한 기동 실패 포함) 함께 풀린다.
     SW_ENGINE_SUBSYSTEM_WITH_SLOT( CompressionCodecRegistrySubsystem, GameVisible, Process, Startup, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
-        (void)scope.emplaceSubsystem<EngineCompressionCodecsSubsystem>( scope.emplaceSubsystem<CompressionCodecRegistrySubsystem>() );
+        CompressionCodecRegistrySubsystem&     registry         = scope.emplaceSubsystem<CompressionCodecRegistrySubsystem>();
+        const shared_ptr<vector<Subscription>> pSubscription    = make_shared<vector<Subscription>>( CompressionCodecInfo::registerAll( registry ) );
+        static constexpr const utf8*           kArrDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName };
+        (void)scope.getScope().add( make_unique<DelegateSubsystem>( "EngineCompressionCodecsSubsystem", kArrDependency, nullptr, SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [pSubscription]()
+        { pSubscription->clear(); } ) ) );
     } );
 
     // 워커 수는 명령줄 `-workers=N` 이 정한다(없으면 코어 수). 명령줄은 코어 범위에 있어 상위 범위로 올라가며 찾는다 — 공장 범위의 먼저 만들 타입이 아니다.

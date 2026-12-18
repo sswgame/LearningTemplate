@@ -6,7 +6,7 @@
  *          캐시가 레지스트리에 올린 이름이 어긋날 수 없습니다. 에셋 매니저가 내장 캐시로 만들어 소유합니다(`SW_BUILT_IN_ASSET_CACHE( id, AssetCache<정책> )`).
  *
  *          정책 계약입니다(`static_assert` 와 템플릿 인스턴스화가 빠진 칸을 컴파일 오류로 멈춘다).
- *          - `using KeyType` · `using ValueType` · `using KeyHash`, `static constexpr const utf8* kAssetKindName`, `static constexpr AssetCacheSource kSource`
+ *          - `using KeyType` · `using ValueType`, `static constexpr const utf8* kAssetKindName`, `static constexpr AssetCacheSource kSource`. 키 해시는 `DefaultHash<KeyType>` 이다(여러 칸 키는 `computeHash` 를 둔다)
  *          - `kSource == AssetCacheSource::File` 이면 키는 에셋 경로(`string`)이고, 읽기 · 다시 읽기는 값 형식이 가진다(주인 우선):
  *            `static shared_ptr<ValueType> ValueType::loadFromAsset( const AssetID& )`(읽지 못하면 오류를 남기고 nullptr),
  *            `bool ValueType::reloadFromAsset( const AssetID& )`(쥔 값을 파일 값으로 바꾼다. 읽지 못하면 오류를 남기고 false, 값은 그대로),
@@ -50,7 +50,6 @@ namespace sw
     public:
         using KeyType   = typename TPolicy::KeyType;
         using ValueType = typename TPolicy::ValueType;
-        using KeyHash   = typename TPolicy::KeyHash;
 
         /** @brief 레지스트리의 종류 이름이자 계측 칸 이름입니다(`AssetManager::getAssetCache<T>()` 가 찾는다). */
         static constexpr const utf8*      kAssetKindName = TPolicy::kAssetKindName;
@@ -188,6 +187,6 @@ namespace sw
         }
 
     private:
-        WeakInternTable<KeyType, ValueType, KeyHash> _table;
+        WeakInternTable<KeyType, ValueType> _table;
     };
 } // namespace sw

@@ -118,25 +118,11 @@ namespace sw
                 outListVertex.push_back( makeVertex( right, row._end, normalZ, column._uvEnd, row._uvEnd ) );
             }
 
-            /** @brief 메시 캐시의 키 해시입니다(값의 비트를 섞습니다). */
-            struct DescHash
-            {
-                size_t operator()( const SlicedSpriteDef& desc ) const noexcept
-                {
-                    uint32 arrWord[7]{};
-                    Memory::copy( &arrWord[0], &desc._size, sizeof( float32 ) * 2 );
-                    Memory::copy( &arrWord[2], &desc._border, sizeof( float32 ) * 4 );
-                    arrWord[6] = desc._bTiled;
-                    return static_cast<size_t>( Hash::compute( arrWord, sizeof( arrWord ) ) ); // 프로세스 안 캐시 키라 값이 달라도 된다
-                }
-            };
-
             /** @brief 9-슬라이스와 타일 메시 표의 정책입니다. 표는 에셋 매니저가 내장 캐시로 만들어 소유한다. 놓인 항목은 마지막 사용자가 놓을 때 칸을 지운다. */
             struct SlicedMeshCachePolicy
             {
                 using KeyType                                    = SlicedSpriteDef;
                 using ValueType                                  = Mesh;
-                using KeyHash                                    = DescHash;
                 static constexpr const utf8*      kAssetKindName = "SlicedSpriteMesh";
                 static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
             };
@@ -165,6 +151,15 @@ namespace sw
     {
         return Memory::compare( &_size, &other._size, sizeof( _size ) ) == 0 && Memory::compare( &_border, &other._border, sizeof( _border ) ) == 0 &&
                _bTiled == other._bTiled;
+    }
+
+    size_t SlicedSpriteDef::computeHash() const
+    {
+        uint32 arrWord[7]{};
+        Memory::copy( &arrWord[0], &_size, sizeof( float32 ) * 2 );
+        Memory::copy( &arrWord[2], &_border, sizeof( float32 ) * 4 );
+        arrWord[6] = _bTiled;
+        return static_cast<size_t>( Hash::compute( arrWord, sizeof( arrWord ) ) ); // 프로세스 안 캐시 키라 값이 달라도 된다
     }
 
     void SlicedSpriteDef::makeSlicedVertices( const SlicedSpriteDef& desc, vector<MeshVertex>& outListVertex )

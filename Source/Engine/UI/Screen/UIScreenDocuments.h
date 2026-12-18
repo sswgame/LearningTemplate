@@ -20,7 +20,6 @@ namespace sw
     class UIDocumentCacheSubsystem;
     class UIScreen;
     class UIScreenStack;
-    class UIStyleSheetCacheSubsystem;
     class UISubsystem;
     class UIThemeSubsystem;
     class UIWidgetSkinSubsystem;
@@ -41,7 +40,7 @@ namespace sw
         UIScreenDocuments& operator=( const UIScreenDocuments& ) = delete;
 
         /** @brief 캐시 · 테마 서브시스템을 찾아 들고 바뀜 알림 넷을 겁니다(기동). */
-        void bind( UIDocumentCacheSubsystem& documents, UIStyleSheetCacheSubsystem& styleSheets, UIWidgetSkinSubsystem& widgetSkin, UIThemeSubsystem& themes );
+        void bind( UIDocumentCacheSubsystem& documents, UIWidgetSkinSubsystem& widgetSkin, UIThemeSubsystem& themes );
         /** @brief 알림을 놓고 서브시스템을 잊습니다(종료). */
         void unbind();
 
@@ -89,14 +88,13 @@ namespace sw
         void onThemeChanged();
 
     private:
-        UISubsystem&                _ui;                             ///< 소유자(입력 라우터 · 레이아웃 컨텍스트를 빌린다)
-        UIScreenStack&              _screens;                        ///< 다시 읽기 알림이 도는 화면 스택(소유자의 것)
-        UIDocumentCacheSubsystem*   _pDocumentCache;                 ///< 문서 캐시(`bind` 가 받는다)
-        UIStyleSheetCacheSubsystem* _pStyleSheetCache;               ///< 스타일 시트 캐시
-        UIThemeSubsystem*           _pThemes;                        ///< 테마
-        Subscription                _documentReloadedSubscription;   ///< 문서 캐시의 다시 읽기 알림 구독
-        Subscription                _styleSheetReloadedSubscription; ///< 스타일 시트 캐시의 다시 읽기 알림 구독
-        Subscription                _widgetSkinChangedSubscription;  ///< 위젯 기본 겉모습이 바뀐 알림 구독
-        Subscription                _themeChangedSubscription;       ///< 테마가 바뀐 알림 구독
+        UISubsystem&              _ui;                             ///< 소유자(입력 라우터 · 레이아웃 컨텍스트를 빌린다)
+        UIScreenStack&            _screens;                        ///< 다시 읽기 알림이 도는 화면 스택(소유자의 것)
+        UIDocumentCacheSubsystem* _pDocumentCache;                 ///< 문서 · 스타일 시트 캐시(`bind` 가 받는다)
+        UIThemeSubsystem*         _pThemes;                        ///< 테마
+        Subscription              _documentReloadedSubscription;   ///< 문서의 다시 읽기 알림 구독
+        Subscription              _styleSheetReloadedSubscription; ///< 스타일 시트의 다시 읽기 알림 구독
+        Subscription              _widgetSkinChangedSubscription;  ///< 위젯 기본 겉모습이 바뀐 알림 구독
+        Subscription              _themeChangedSubscription;       ///< 테마가 바뀐 알림 구독
     };
 } // namespace sw

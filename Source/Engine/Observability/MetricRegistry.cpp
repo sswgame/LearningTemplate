@@ -2,6 +2,7 @@
 
 #include "Engine/Observability/MetricRegistry.h"
 
+#include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Log/Logger.h"
@@ -321,7 +322,7 @@ namespace sw
         {
             listFamily.push_back( family.get() );
         }
-        VectorUtil::sort( listFamily, &MetricRegistry::isFamilyNameLess );
+        VectorUtil::sort( listFamily, Ascending<&Family::_name>{} );
         for ( const Family* pFamily : listFamily )
         {
             outText += "# HELP ";

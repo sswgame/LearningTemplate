@@ -22,8 +22,7 @@ SW_TEST_CASE( AnimationCrowdBucketKeyTest, SkinningMethodSplitsBuckets )
     SW_EXPECT_TRUE( linear.isSameState( linear ) );
     SW_EXPECT_FALSE( linear.isSameState( dq ) );
     SW_EXPECT_FALSE( linear == dq );
-    const AnimationCrowdBucketKeyHash hash;
-    SW_EXPECT_TRUE( hash( linear ) != hash( dq ) );
+    SW_EXPECT_TRUE( linear.computeHash() != dq.computeHash() );
 
     AnimationCrowdBucketKey otherVariation = dq;
     otherVariation._variation              = 3;
