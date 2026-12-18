@@ -40,11 +40,6 @@ namespace sw::editor
         EditorReflectionProbeBakeSubsystem();
         ~EditorReflectionProbeBakeSubsystem() override;
 
-        /** @brief 이번 베이크의 프로브 수입니다. */
-        uint32 getProbeCount() const { return getTargetCount(); }
-        /** @brief 지금까지 처리한(구웠거나 실패한) 프로브 수입니다. */
-        uint32 getDoneProbeCount() const { return getStartedTargetCount(); }
-
     private:
         void        collectTargets( GameObjectManager& manager, vector<uint64>& outListObjectID ) const override;
         const utf8* findStartBlocker() const override;

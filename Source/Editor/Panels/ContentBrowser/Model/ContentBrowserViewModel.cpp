@@ -581,7 +581,7 @@ namespace sw::editor
     bool ContentBrowserViewModel::createNewFolder()
     {
         AbsolutePath folderAbs;
-        if ( ContentBrowserFileActions::createFolder( _selectedFolderAbs, folderAbs ) == false )
+        if ( EditorAssetFileCommands::createFolder( _selectedFolderAbs, folderAbs ) == false )
             return false;
         selectAfterFileChange( folderAbs );
         return true;
@@ -590,7 +590,7 @@ namespace sw::editor
     bool ContentBrowserViewModel::createNewAsset( const EditorNewAssetTemplate& assetTemplate )
     {
         AbsolutePath assetAbs;
-        if ( ContentBrowserFileActions::createAsset( _selectedFolderAbs, assetTemplate, assetAbs ) == false )
+        if ( EditorAssetFileCommands::createAsset( _selectedFolderAbs, assetTemplate, assetAbs ) == false )
             return false;
         selectAfterFileChange( assetAbs );
         return true;
@@ -599,7 +599,7 @@ namespace sw::editor
     bool ContentBrowserViewModel::duplicateAsset( const AbsolutePath& absolutePath )
     {
         AbsolutePath assetAbs;
-        if ( ContentBrowserFileActions::duplicateAsset( absolutePath, assetAbs ) == false )
+        if ( EditorAssetFileCommands::duplicateAsset( absolutePath, assetAbs ) == false )
             return false;
         selectAfterFileChange( assetAbs );
         return true;

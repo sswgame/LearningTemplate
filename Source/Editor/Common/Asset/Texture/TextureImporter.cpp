@@ -557,9 +557,7 @@ namespace sw::editor
 
         const SwizzleLayout& swizzleLayoutInternal( TextureSwizzle swizzle )
         {
-            // BGRA 와 ARGB 는 같은 것이다. D3D9 의 `D3DFMT_A8R8G8B8` 은 메모리에서 B, G, R, A 순서이고 DXGI 는 그것을 `B8G8R8A8`
-            // 이라 부른다. 열거형 주석의 "레거시 ARGB" 가 그 뜻이다. RGBA 를 왼쪽으로 한 채널 돌린 GBAR 은 어떻게 읽어도
-            // ARGB 가 아니므로 주의한다.
+            // D3D9 의 `D3DFMT_A8R8G8B8` 은 메모리에서 B, G, R, A 순서이고 DXGI 는 그것을 `B8G8R8A8` 이라 부른다(BGRA 하나로 쓴다).
             static constexpr SwizzleLayout kRGBA{
                 { 0, 1, 2, 3 },
                 SW_FALSE,
@@ -579,7 +577,6 @@ namespace sw::editor
             switch ( swizzle )
             {
                 case TextureSwizzle::BGRA:
-                case TextureSwizzle::ARGB:
                     return kBgra;
                 case TextureSwizzle::RGB1:
                     return kRGB1;
@@ -631,11 +628,6 @@ namespace sw::editor
                 if ( findRule( sourcePath, assetPath, rule ) == false )
                     return 0; // 쓰임을 선언하지 않은 원본은 해시를 만들지 않는다(0 = 읽지 못함). 일괄 임포트가 그 원본을 문제로 알린다
                 return TextureImporter::computeSourceHash( sourcePath, rule, outInput._listFile );
-            }
-            const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
-            {
-                (void)sourcePath;
-                return nullptr;
             }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
@@ -708,7 +700,6 @@ namespace sw::editor
                 const uint64 sourceHash = _source.computeSourceHash( sourcePath, assetPath, outInput );
                 return sourceHash == 0 ? 0 : TextureImporter::mixVariantHash( sourceHash, _family );
             }
-            const utf8*        findUnsupportedReason( const AbsolutePath& sourcePath ) const override { return _source.findUnsupportedReason( sourcePath ); }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
                 TextureImportRule rule;
@@ -800,7 +791,7 @@ namespace sw::editor
         }
         // 인코더는 RGBA 순서를 읽는다 — 규칙의 BGRA 는 BC 파일의 바이트 배치라 여기서는 뜻이 없다.
         TextureImportRule variantRule = rule;
-        if ( variantRule._swizzle == TextureSwizzle::BGRA || variantRule._swizzle == TextureSwizzle::ARGB )
+        if ( variantRule._swizzle == TextureSwizzle::BGRA )
             variantRule._swizzle = TextureSwizzle::RGBA;
         applyChannelManipulations( rawImage, variantRule, static_cast<size_t>( rawImage._width ) * static_cast<size_t>( rawImage._height ) );
 
@@ -1083,7 +1074,7 @@ namespace sw::editor
 
     string TextureImporter::makeRuleText( const TextureImportRule& rule )
     {
-        // 규칙은 해석한 결과로 섞는다. "bc7" 과 "BC7_UNORM", BGRA 와 ARGB 처럼 같은 결과를 내는 표기는 같은 해시가 된다.
+        // 규칙은 해석한 결과로 섞는다. "bc7" 과 "BC7_UNORM" 처럼 같은 결과를 내는 표기는 같은 해시가 된다.
         const DXGI_FORMAT                         resolvedFormat = resolveFormatInternal( rule._format, rule._bSRGB == SW_TRUE );
         const SwizzleLayout&                      layout         = swizzleLayoutInternal( rule._swizzle );
         StringBuilder<constant::buffer::kMax1024> ruleText;

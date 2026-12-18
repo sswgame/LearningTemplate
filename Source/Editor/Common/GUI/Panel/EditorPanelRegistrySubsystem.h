@@ -42,7 +42,7 @@ namespace sw::editor
         string                         _title;
         EditorPanelCategory            _category{ EditorPanelCategory::Core };
         unique_ptr<EditorPanel>        _pInstance;
-        const EditorPanelRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 항목. 직접 registerPanel 한 것은 nullptr 이다
+        const EditorPanelRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 항목(패널은 등록 줄로만 만든다)
         bool                           _bOpenByDefault{ false };  ///< 만든 직후의 가시성(`windows.json` 복원 전) — 기본 배치로 되돌릴 때 핵심 패널을 이 값으로 둔다
         uint64                         _drawNanosSum{ 0 };        ///< `-gv_editorPanelTimes` 가 모으는 그리기 시간의 합(ns)
         uint64                         _drawNanosMax{ 0 };        ///< 그중 가장 긴 한 프레임의 시간(ns)
@@ -95,7 +95,6 @@ namespace sw::editor
         EditorPanelRegistrySubsystem( const EditorPanelRegistrySubsystem& )            = delete;
         EditorPanelRegistrySubsystem& operator=( const EditorPanelRegistrySubsystem& ) = delete;
 
-        /** @brief 패널을 등록합니다. 메뉴에 보이는 이름은 패널의 `getPanelTitle()` 입니다. */
         /**
          * @brief 지금 에디터 범위의 패널 관리자입니다. 컨텍스트가 없으면(에디터 밖 테스트 · 종료 뒤) nullptr 입니다.
          * @details 패널 View 가 자기 패널을 찾는 길(감시 값 · 개발 명령)이다 — View 는 작업 공간 헤더(`EditorSubsystems.h`)를 보지 않는다(`docs/agents/EditorUI.md` MVVM 계약).
@@ -103,10 +102,6 @@ namespace sw::editor
         [[nodiscard]] static EditorPanelRegistrySubsystem* findInEditorScope();
         /** @brief 지금 에디터 범위의 패널 관리자입니다. 에디터가 서 있을 때만 부른다(명령 표의 실행 함수) — 없으면 멈춘다. */
         [[nodiscard]] static EditorPanelRegistrySubsystem& getInEditorScope();
-
-        void registerPanel( unique_ptr<EditorPanel> pPanel,
-                            string_view             panelID,
-                            EditorPanelCategory     category = EditorPanelCategory::Core );
 
         const vector<EditorPanelEntry>& getPanels() const { return _listPanel; }
         /**
@@ -161,7 +156,7 @@ namespace sw::editor
         /**
          * @brief 핵심(Core)이 아닌 패널(도구 · 커스텀 · 확장)을 닫고 등록 줄로 새 인스턴스를 만듭니다 — 새 에디터 세션과 같은 상태입니다. 바꾼 수를 반환합니다.
          * @details 연 문서 · 그래프 · 맵 · 최근 목록 같은 패널 상태는 인스턴스가 소유하므로, 다시 만드는 것이 초기화다(패널마다 초기화 함수를 두지 않는다).
-         *          저장하지 않은 편집은 버린다. 등록 줄 없이 직접 넣은 패널(`registerPanel`)은 만들 함수가 없어 닫기만 한다.
+         *          저장하지 않은 편집은 버린다.
          */
         uint32 resetOptionalPanels();
         /**

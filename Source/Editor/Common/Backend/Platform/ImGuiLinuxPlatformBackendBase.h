@@ -42,6 +42,8 @@ namespace sw::editor
 
         /** @brief 지금 ImGui 컨텍스트에 걸린 백엔드입니다(`bindWindow` 가 건다). 걸려 있지 않으면 nullptr 입니다. */
         static ImGuiLinuxPlatformBackendBase* getActive();
+        /** @brief X11 백엔드를 만듭니다. 정의는 X11 백엔드 파일이고, Wayland 가 아닌 창의 `createPlatformBackendFor` 가 부른다. */
+        static unique_ptr<IImGuiPlatformBackend> createX11();
 
         GenericWindow* getWindow() const { return _pWindow; }
         /** @brief 마지막으로 건 ImGui 커서(`ImGuiMouseCursor`)입니다. 아직 걸지 않았으면 `ImGuiMouseCursor_COUNT` 입니다. */

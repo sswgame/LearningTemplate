@@ -33,12 +33,6 @@ namespace sw::editor
     {
         struct AnimationGraphLayerEditorInternal
         {
-
-            static void drawRowLabel( const utf8* pLabel )
-            {
-                EditorWidgets::drawPropertyRowLabel( pLabel );
-            }
-
             /** @brief 계층 보기가 보이는 본 줄 수입니다(그 아래는 스크롤). */
             static constexpr float32 kBoneTreeLines = 12.0f;
             /** @brief 가중치 막대의 폭(글자 칸)입니다. */
@@ -182,7 +176,7 @@ namespace sw::editor
     void AnimationGraphLayerEditor::drawLayerIdentityRows( AnimationGraphAsset& inoutGraph, AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit )
     {
         string committed;
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
         if ( drawCommittedText( "##layerName", inoutLayer._name.c_str(), committed ) )
         {
             const hashed_string name( committed.c_str() );
@@ -197,7 +191,7 @@ namespace sw::editor
                 pInoutEdit       = "Rename Animation Layer";
             }
         }
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Clip" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Clip" ) );
         if ( drawCommittedText( "##layerClip", inoutLayer._clipName.c_str(), committed ) )
         {
             if ( committed.empty() )
@@ -212,7 +206,7 @@ namespace sw::editor
             }
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerClipTip" ) );
-        AnimationGraphLayerEditorInternal::drawRowLabel( "Slot" );
+        EditorWidgets::drawPropertyRowLabel( "Slot" );
         if ( drawCommittedText( "##layerSlot", inoutLayer._slotName.c_str(), committed ) && committed.empty() == false )
         {
             inoutLayer._slotName = hashed_string( committed.c_str() );
@@ -220,7 +214,7 @@ namespace sw::editor
             pInoutEdit           = "Edit Animation Layer";
         }
 
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Mask" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Mask" ) );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##layerMask", inoutLayer._maskName.empty() ? "(all bones)" : inoutLayer._maskName.c_str() ) )
         {
             if ( EditorWidgets::drawSelectable( { "(all bones)", inoutLayer._maskName.empty() } ) )
@@ -242,18 +236,18 @@ namespace sw::editor
 
     void AnimationGraphLayerEditor::drawLayerBlendRows( const AnimationGraphAsset& graph, AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit )
     {
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
         EditorWidgets::sliderFloat( SW_WIDGET_ID( "##layerWeight" ), &inoutLayer._weight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             pInoutEdit = "Edit Animation Layer";
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerWeightTip" ) );
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "WeightParam" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "WeightParam" ) );
         if ( AnimationGraphParameterEditor::drawPicker( "##layerWeightParam", "animationGraph.layer.weightParam", graph, inoutLayer._weightParameter, AnimationParameterKind::Float,
                                                         AnimationParameterKind::Float, true ) )
             pInoutEdit = "Edit Animation Layer";
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerWeightParamTip" ) );
 
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Blend" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Blend" ) );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##layerBlend", getEnumName( inoutLayer._blend ) ) )
         {
             for ( const AnimationLayerBlend blend : { AnimationLayerBlend::Override, AnimationLayerBlend::Additive, AnimationLayerBlend::OverrideMeshSpace } )
@@ -266,14 +260,14 @@ namespace sw::editor
             }
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerBlendTip" ) );
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Loop" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Loop" ) );
         bool bLoop = inoutLayer._loopMode == LoopMode::Loop; // 체크 상자는 Once · Loop 둘만 고른다(레이어는 왕복을 못 한다)
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##layerLoop", &bLoop } ) )
         {
             inoutLayer._loopMode = bLoop ? LoopMode::Loop : LoopMode::Once;
             pInoutEdit           = "Edit Animation Layer";
         }
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "HalfLife" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "HalfLife" ) );
         (void)EditorWidgets::dragDuration( SW_WIDGET_ID( "##layerHalfLife" ), inoutLayer._halfLife, Duration::zero(), Duration::fromSeconds( 2 ), inoutLayer._halfLife > Duration::zero() ? "%.2f s" : "(immediate)" );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             pInoutEdit = "Edit Animation Layer";
@@ -344,7 +338,7 @@ namespace sw::editor
     void AnimationGraphLayerEditor::drawMaskSourceRows( AnimationGraphAsset& inoutGraph, AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit )
     {
         string committed;
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
         if ( drawCommittedText( "##maskName", inoutMask._name.c_str(), committed ) && AnimationGraphLayerEditModel::renameMask( inoutGraph, inoutMask, hashed_string( committed.c_str() ) ) )
             pInoutEdit = "Rename Bone Mask";
 
@@ -543,7 +537,7 @@ namespace sw::editor
         // 프리셋의 항목은 그 파일이 원본이다 — 칠하면 저장할 때 버려지므로 보이기만 한다.
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( inoutMask._filePath.empty() == false );
-            Internal::drawRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
+            EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
             EditorWidgets::sliderFloat( SW_WIDGET_ID( "##paintWeight" ), &_paintWeight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
             EditorAutomationMarks::record( "animationGraph.mask.paintWeight" );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAnimationGraph", "PaintSubtree" ) } ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Subtree ) )

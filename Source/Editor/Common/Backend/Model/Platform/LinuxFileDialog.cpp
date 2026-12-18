@@ -254,20 +254,6 @@ namespace sw
                 return params._bEnableMultiselect && params._type == FileDialogParams::Kind::Open;
             }
 
-            /** @brief zenity(또는 호환 도구)로 다이얼로그를 엽니다. */
-            [[nodiscard]] static bool openWithZenity( string_view toolPath, const FileDialogParams& params, vector<string>& outListPath )
-            {
-                const bool bMulti = isMultiselectEnabled( params );
-                return runDialogCommand( buildGtkStyleCommand( toolPath, "--file-selection", params, bMulti ), bMulti, outListPath );
-            }
-
-            /** @brief yad 로 다이얼로그를 엽니다. */
-            [[nodiscard]] static bool openWithYad( string_view toolPath, const FileDialogParams& params, vector<string>& outListPath )
-            {
-                const bool bMulti = isMultiselectEnabled( params );
-                return runDialogCommand( buildGtkStyleCommand( toolPath, "--file", params, bMulti ), bMulti, outListPath );
-            }
-
             /** @brief kdialog 로 다이얼로그를 엽니다. */
             [[nodiscard]] static bool openWithKDialog( string_view toolPath, const FileDialogParams& params, vector<string>& outListPath )
             {
@@ -331,18 +317,17 @@ namespace sw
             switch ( backend )
             {
                 case LinuxFileDialogInternal::DialogBackend::Zenity:
+                case LinuxFileDialogInternal::DialogBackend::Yad:
                 {
-                    ok = LinuxFileDialogInternal::openWithZenity( toolPath, params, outListPath );
+                    // zenity · yad 는 같은 GTK 꼴 명령이고 파일 선택 깃발만 다르다.
+                    const bool  bMulti = LinuxFileDialogInternal::isMultiselectEnabled( params );
+                    const utf8* pFlag  = backend == LinuxFileDialogInternal::DialogBackend::Zenity ? "--file-selection" : "--file";
+                    ok                 = LinuxFileDialogInternal::runDialogCommand( LinuxFileDialogInternal::buildGtkStyleCommand( toolPath, pFlag, params, bMulti ), bMulti, outListPath );
                     break;
                 }
                 case LinuxFileDialogInternal::DialogBackend::KDialog:
                 {
                     ok = LinuxFileDialogInternal::openWithKDialog( toolPath, params, outListPath );
-                    break;
-                }
-                case LinuxFileDialogInternal::DialogBackend::Yad:
-                {
-                    ok = LinuxFileDialogInternal::openWithYad( toolPath, params, outListPath );
                     break;
                 }
                 default:

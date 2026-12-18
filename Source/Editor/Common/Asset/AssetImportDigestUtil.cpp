@@ -531,15 +531,6 @@ namespace sw::editor
                 /** @brief 원본 하나를 대조하고, 어긋났고 Apply 이면 임포트합니다. 결과는 @p outResult 에만 씁니다. */
                 void importFile( const SourceFile& file, FileResult& outResult ) const
                 {
-                    const utf8* const pUnsupportedReason = _pImporter->findUnsupportedReason( file._sourcePath );
-                    if ( pUnsupportedReason != nullptr )
-                    {
-                        StringBuilder<constant::buffer::kMax512> problemBuilder;
-                        problemBuilder.appendFormat( "%#: %#", file._assetPath, pUnsupportedReason );
-                        outResult._problem = string( problemBuilder.view() );
-                        return;
-                    }
-
                     DigestEntry          current;
                     AssetImportInputList input;
                     current._sourceHash = _pImporter->computeSourceHash( file._sourcePath, file._assetPath, input );

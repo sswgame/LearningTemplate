@@ -60,9 +60,12 @@ namespace sw::editor
          */
         static uint32 replaceReference( string& inoutText, string_view oldID, string_view newID );
 
-        /** @brief @p parentAbs 안에 `new_folder` 폴더를 만듭니다. */
+        /** @brief @p parentAbs 안에 `new_folder` 폴더를 만듭니다. @p parentAbs 가 비었으면(고른 폴더 없음) 알리지 않고 false 입니다. */
         [[nodiscard]] static bool createFolder( const AbsolutePath& parentAbs, AbsolutePath& outFolderAbs );
-        /** @brief @p folderAbs 안에 @p assetTemplate(종류 등록의 틀, `EditorAssetTypeRegistry::collectNewAssetTemplates`)의 새 에셋(`<줄기><확장자>`, 겹치면 `_2` 부터)을 씁니다. */
+        /**
+         * @brief @p folderAbs 안에 @p assetTemplate(종류 등록의 틀, `EditorAssetTypeRegistry::collectNewAssetTemplates`)의 새 에셋(`<줄기><확장자>`, 겹치면 `_2` 부터)을 씁니다.
+         *        @p folderAbs 가 비었으면(고른 폴더 없음) 알리지 않고 false 입니다.
+         */
         [[nodiscard]] static bool createAsset( const AbsolutePath& folderAbs, const EditorNewAssetTemplate& assetTemplate, AbsolutePath& outAssetAbs );
         /** @brief 에셋을 같은 폴더에 `<stem>_2` 처럼 복제합니다. 복제본은 새 GUID 를 받는다(원본의 `.meta` 는 베끼지 않는다). */
         [[nodiscard]] static bool duplicateAsset( const AbsolutePath& sourceAbs, AbsolutePath& outAssetAbs );

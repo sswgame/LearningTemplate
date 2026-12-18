@@ -84,7 +84,7 @@ namespace sw::editor
 
     void UserSettingsPanel::drawToolbar()
     {
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##UserSettingsToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             {
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bPending == false );

@@ -94,16 +94,11 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "TextureImportConfig.FailedReadTextureImportConfigFile", "Failed to read TextureImportConfig file: %#", configPath.str() );
             return false;
         }
-        return load( text, SerializeFormat::JSON );
+        return load( text );
     }
 
-    bool TextureImportConfig::load( string_view text, SerializeFormat format )
+    bool TextureImportConfig::load( string_view text )
     {
-        if ( format != SerializeFormat::JSON )
-        {
-            SW_LOG_ERROR_ID( "TextureImportConfig.UnsupportedFormat", "TextureImportConfig reads JSON only." );
-            return false;
-        }
         return StagedRead::into( *this, [text]( TextureImportConfig& staged )
         { return staged.readJSONString( text ); } );
     }

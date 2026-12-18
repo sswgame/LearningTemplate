@@ -872,7 +872,7 @@ namespace sw::editor
 
     void ContentBrowserPanel::drawToolbar()
     {
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##cb_toolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             drawNavigationControls();
             drawViewControls();

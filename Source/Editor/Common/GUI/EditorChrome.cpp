@@ -356,9 +356,8 @@ namespace sw::editor
         return EditorWidgets::beginChild( desc._pID, childSize, childFlags, windowFlags );
     }
 
-    EditorChromeScope EditorChrome::beginToolbar( const utf8* pID )
+    EditorChromeScope EditorChrome::beginToolbar()
     {
-        SW_ASSERT( pID != nullptr );
         const EditorStyleScope::Pushed pushed = EditorStyleScope::pushDetached( {
         },
                                                                                 { { ImGuiStyleVar_FrameRounding, EditorPx{ 3.0f } }, { ImGuiStyleVar_ItemSpacing, EditorPx{ 4.0f }, EditorPx{ 2.0f } } } );

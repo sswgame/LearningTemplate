@@ -201,7 +201,7 @@ namespace sw::editor
     {
         if ( window.getSurfaceKind() == NativeSurfaceKind::Wayland )
             return make_unique<ImGuiWaylandPlatformBackend>();
-        return createPlatformBackend();
+        return ImGuiLinuxPlatformBackendBase::createX11();
     }
 } // namespace sw::editor
 #endif

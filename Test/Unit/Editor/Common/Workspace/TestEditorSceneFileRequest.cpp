@@ -107,7 +107,7 @@ SW_TEST_CASE( EditorWorkspaceResetTest, ForgetsViewStateAndRequests )
     SW_EXPECT_EQUAL( freshGizmoOperation, workspace.getGizmoOperation() );
     SW_EXPECT_TRUE( workspace.isGizmoLocalSpace() == bFreshLocalSpace );
     SW_EXPECT_FALSE( workspace.isObjectLocked( 7 ) );
-    SW_EXPECT_FALSE( workspace.hasCameraBookmark( 0 ) );
+    SW_EXPECT_TRUE( workspace.getCameraBookmark( 0 ) == nullptr );
     SW_EXPECT_TRUE( workspace.getFocusedAssetPath().empty() );
     SW_EXPECT_TRUE( workspace.getPendingSceneAction() == sw::editor::EditorPendingSceneAction::None );
     SW_EXPECT_EQUAL( editSerial, workspace.getSceneEditSerial() );

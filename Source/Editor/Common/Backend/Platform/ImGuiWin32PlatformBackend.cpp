@@ -81,15 +81,10 @@ namespace sw::editor
         HWND _hWnd{ nullptr }; ///< 메인 창(DPI 를 물을 때 쓴다)
     };
 
-    unique_ptr<IImGuiPlatformBackend> IImGuiPlatformBackend::createPlatformBackend()
+    unique_ptr<IImGuiPlatformBackend> IImGuiPlatformBackend::createPlatformBackendFor( const GenericWindow& /*window*/ )
     {
+        // Windows 는 창 시스템이 Win32 하나다 — 창이 Win32 가 아니면 `initialize` 가 오류로 멈춘다
         return make_unique<ImGuiWin32PlatformBackend>();
-    }
-
-    unique_ptr<IImGuiPlatformBackend> IImGuiPlatformBackend::createPlatformBackendFor( const GenericWindow& window )
-    {
-        (void)window; // Windows 는 창 시스템이 Win32 하나다 — 창이 Win32 가 아니면 `initialize` 가 오류로 멈춘다
-        return createPlatformBackend();
     }
 
     void* IImGuiPlatformBackend::tryGetViewportWin32Handle( const ImGuiViewport* pViewport )

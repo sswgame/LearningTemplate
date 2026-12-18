@@ -716,7 +716,7 @@ namespace sw::editor
         uint8    _bPointerRead : 1;                  ///< 포인터를 한 번이라도 읽었는지
     };
 
-    unique_ptr<IImGuiPlatformBackend> IImGuiPlatformBackend::createPlatformBackend()
+    unique_ptr<IImGuiPlatformBackend> ImGuiLinuxPlatformBackendBase::createX11()
     {
         return make_unique<ImGuiX11PlatformBackend>();
     }

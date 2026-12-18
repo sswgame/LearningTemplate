@@ -93,24 +93,6 @@ namespace sw::editor
         return editor::getSubsystem<EditorPanelRegistrySubsystem>();
     }
 
-    void EditorPanelRegistrySubsystem::registerPanel( unique_ptr<EditorPanel> pPanel,
-                                                      string_view             panelID,
-                                                      EditorPanelCategory     category )
-    {
-        if ( pPanel == nullptr )
-            return;
-
-        const utf8*      pTitle = pPanel->getPanelTitle();
-        EditorPanelEntry entry{};
-        entry._id             = panelID.empty() == false ? string{ panelID } : ( pTitle != nullptr ? pTitle : "" );
-        entry._title          = pTitle != nullptr ? pTitle : "";
-        entry._category       = category;
-        entry._bOpenByDefault = pPanel->isOpen();
-        entry._pInstance      = std::move( pPanel );
-
-        _listPanel.push_back( std::move( entry ) );
-    }
-
     EditorPanel* EditorPanelRegistrySubsystem::findPanelByID( string_view panelID ) const
     {
         for ( const EditorPanelEntry& entry : _listPanel )
@@ -168,7 +150,7 @@ namespace sw::editor
         for ( size_t index = _listPanel.size(); index-- > 0; )
         {
             EditorPanelEntry& entry = _listPanel[index];
-            if ( entry._pRegistration == nullptr || PanelRegistry::find( entry._id ) == entry._pRegistration )
+            if ( PanelRegistry::find( entry._id ) == entry._pRegistration )
                 continue;
             if ( entry._pInstance != nullptr )
             {
@@ -192,7 +174,6 @@ namespace sw::editor
             if ( pExisting != nullptr )
             {
                 listSorted.push_back( std::move( *pExisting ) );
-                pExisting->_pRegistration = nullptr; // 옮긴 항목 — 3) 에서 다시 옮기지 않게
                 continue;
             }
             const Stopwatch         createStopwatch; // 패널 지연 생성의 판정 근거 — 닫힌 패널까지 모두 만드는 비용(감시 값 `Editor.PanelCreateMs`)
@@ -212,12 +193,6 @@ namespace sw::editor
             if ( VectorUtil::removeSingle( _listRememberedOpenID, entry._id ) != 0 )
                 entry._pInstance->setOpen( true );
             listSorted.push_back( std::move( entry ) );
-        }
-        // 3) 등록 줄 없이 직접 넣은 패널(registerPanel)은 뒤에 그대로 둔다
-        for ( EditorPanelEntry& entry : _listPanel )
-        {
-            if ( entry._pRegistration == nullptr && entry._pInstance != nullptr )
-                listSorted.push_back( std::move( entry ) );
         }
         _listPanel = std::move( listSorted );
         if ( createdCount > 0 )
@@ -247,11 +222,6 @@ namespace sw::editor
             if ( entry._pInstance == nullptr || bSkippedCore )
                 continue;
             const bool bOpenAfterReset = entry._category == EditorPanelCategory::Core && entry._bOpenByDefault;
-            if ( entry._pRegistration == nullptr )
-            {
-                entry._pInstance->setOpen( bOpenAfterReset );
-                continue;
-            }
             entry._pInstance->shutdown();
             entry._pInstance = entry._pRegistration->_pCreate();
             if ( entry._pInstance != nullptr )

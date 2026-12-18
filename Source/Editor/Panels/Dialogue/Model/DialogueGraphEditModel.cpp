@@ -99,45 +99,6 @@ namespace sw::editor
         inoutGraph._listNode.push_back( std::move( node ) );
     }
 
-    uint32 DialogueGraphEditModel::addSpeaker( DialogueGraphAsset& inoutGraph, string_view name )
-    {
-        const uint32 speakerID = inoutGraph.makeNextSpeakerID();
-        inoutGraph._listSpeaker.push_back( DialogueSpeaker{ speakerID, string{ name } } );
-        return speakerID;
-    }
-
-    void DialogueGraphEditModel::removeSpeaker( DialogueGraphAsset& inoutGraph, uint32 speakerID )
-    {
-        VectorUtil::removeIf( inoutGraph._listSpeaker, [speakerID]( const DialogueSpeaker& speaker )
-        { return speaker._id == speakerID; } );
-        for ( DialogueAssetNode& node : inoutGraph._listNode )
-        {
-            if ( node._speaker == speakerID )
-                node._speaker = kDialogueNoSpeaker;
-        }
-    }
-
-    void DialogueGraphEditModel::removeChoice( DialogueGraphAsset& inoutGraph, DialogueAssetNode& inoutNode, size_t choiceIndex )
-    {
-        if ( choiceIndex >= inoutNode._listChoice.size() )
-            return;
-        const uint32 removedPin = DialogueGraphAsset::encodeChoicePin( inoutNode._id, static_cast<int32>( choiceIndex ) );
-        VectorUtil::removeIf( inoutGraph._listLink, [removedPin]( const DialogueAssetLink& link )
-        { return link._fromPin == removedPin; } );
-        // 뒤 선택지의 링크는 번호가 하나 당겨진다 — 그대로 두면 다른 선택지를 가리키거나 없는 핀이 된다.
-        for ( size_t index = choiceIndex + 1; index < inoutNode._listChoice.size(); ++index )
-        {
-            const uint32 oldPin = DialogueGraphAsset::encodeChoicePin( inoutNode._id, static_cast<int32>( index ) );
-            const uint32 newPin = DialogueGraphAsset::encodeChoicePin( inoutNode._id, static_cast<int32>( index ) - 1 );
-            for ( DialogueAssetLink& link : inoutGraph._listLink )
-            {
-                if ( link._fromPin == oldPin )
-                    link._fromPin = newPin;
-            }
-        }
-        VectorUtil::removeAt( inoutNode._listChoice, choiceIndex );
-    }
-
     void DialogueGraphEditModel::commitNodeAdded( const DocumentEditRecorder& recorder )
     {
         recorder.notifyEdited( "Add Dialogue Node" );
@@ -186,14 +147,21 @@ namespace sw::editor
 
     uint32 DialogueGraphEditModel::addSpeaker( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, string_view name )
     {
-        const uint32 speakerID = addSpeaker( inoutGraph, name );
+        const uint32 speakerID = inoutGraph.makeNextSpeakerID();
+        inoutGraph._listSpeaker.push_back( DialogueSpeaker{ speakerID, string{ name } } );
         recorder.notifyEdited( "Add Dialogue Speaker" );
         return speakerID;
     }
 
     void DialogueGraphEditModel::removeSpeaker( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, uint32 speakerID )
     {
-        removeSpeaker( inoutGraph, speakerID );
+        VectorUtil::removeIf( inoutGraph._listSpeaker, [speakerID]( const DialogueSpeaker& speaker )
+        { return speaker._id == speakerID; } );
+        for ( DialogueAssetNode& node : inoutGraph._listNode )
+        {
+            if ( node._speaker == speakerID )
+                node._speaker = kDialogueNoSpeaker;
+        }
         recorder.notifyEdited( "Remove Dialogue Speaker" );
     }
 
@@ -234,7 +202,23 @@ namespace sw::editor
 
     void DialogueGraphEditModel::removeChoice( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, DialogueAssetNode& inoutNode, size_t choiceIndex )
     {
-        removeChoice( inoutGraph, inoutNode, choiceIndex );
+        if ( choiceIndex >= inoutNode._listChoice.size() )
+            return;
+        const uint32 removedPin = DialogueGraphAsset::encodeChoicePin( inoutNode._id, static_cast<int32>( choiceIndex ) );
+        VectorUtil::removeIf( inoutGraph._listLink, [removedPin]( const DialogueAssetLink& link )
+        { return link._fromPin == removedPin; } );
+        // 뒤 선택지의 링크는 번호가 하나 당겨진다 — 그대로 두면 다른 선택지를 가리키거나 없는 핀이 된다.
+        for ( size_t index = choiceIndex + 1; index < inoutNode._listChoice.size(); ++index )
+        {
+            const uint32 oldPin = DialogueGraphAsset::encodeChoicePin( inoutNode._id, static_cast<int32>( index ) );
+            const uint32 newPin = DialogueGraphAsset::encodeChoicePin( inoutNode._id, static_cast<int32>( index ) - 1 );
+            for ( DialogueAssetLink& link : inoutGraph._listLink )
+            {
+                if ( link._fromPin == oldPin )
+                    link._fromPin = newPin;
+            }
+        }
+        VectorUtil::removeAt( inoutNode._listChoice, choiceIndex );
         recorder.notifyEdited( "Edit Dialogue Node" );
     }
 

@@ -347,11 +347,6 @@ namespace sw::editor
         return nullptr;
     }
 
-    bool EditorWorkspaceSubsystem::hasCameraBookmark( uint32 slot ) const
-    {
-        return slot < _arrCameraBookmark.size() && _arrCameraBookmark[slot]._bValid == true;
-    }
-
     void EditorWorkspaceSubsystem::copyComponent( const Component* pComp )
     {
         if ( pComp == nullptr || pComp->getTypeInfo() == nullptr )

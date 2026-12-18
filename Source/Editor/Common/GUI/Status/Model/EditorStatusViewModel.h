@@ -24,10 +24,17 @@ namespace sw::editor
         string _targetPath; ///< 덮게 될 손 에셋의 디스크 경로
     };
 
+    /** @brief 상태줄이 진행을 보이는 프로브 베이크 종류입니다(`EditorBakeSubsystem` 파생 하나씩). */
+    enum class EditorProbeBakeKind : uint8
+    {
+        Light,
+        Reflection,
+    };
+
     /** @brief 프로브 베이크의 진행입니다. */
     struct EditorProbeBakeStatus
     {
-        uint32  _done{ 0 };            ///< 지금 하는(라이트 프로브 볼륨, 1 부터) 또는 끝난(반사 프로브) 수
+        uint32  _done{ 0 };            ///< 굽기 시작한 대상 수(라이트 프로브는 지금 굽는 볼륨의 1 부터 번호와 같다)
         uint32  _total{ 0 };           ///< 모두 몇 개인지
         float32 _itemProgress{ 0.0f }; ///< 지금 항목의 진행(0..1, 라이트 프로브만)
     };
@@ -47,14 +54,10 @@ namespace sw::editor
         [[nodiscard]] static bool gatherAssetOverwrite( vector<EditorAssetOverwriteRow>& outListRow );
         /** @brief 덮어쓰기 질문에 답합니다. @p bOverwrite 면 그 파일을 지우고 원본을 다시 임포트하고, 아니면 그대로 둔다(`AssetHotReloadSubsystem::answerOverwrite`). */
         static void answerAssetOverwrite( bool bOverwrite );
-        /** @brief 라이트 프로브를 베이크하고 있으면 진행을 @p outStatus 에 담고 true 입니다. */
-        [[nodiscard]] static bool gatherLightProbeBake( EditorProbeBakeStatus& outStatus );
-        /** @brief 반사 프로브를 베이크하고 있으면 진행을 @p outStatus 에 담고 true 입니다. */
-        [[nodiscard]] static bool gatherReflectionProbeBake( EditorProbeBakeStatus& outStatus );
-        /** @brief 라이트 프로브 베이크를 취소합니다. 돌고 있지 않으면 아무것도 하지 않습니다. */
-        static void cancelLightProbeBake();
-        /** @brief 반사 프로브 베이크를 취소합니다. 돌고 있지 않으면 아무것도 하지 않습니다. */
-        static void cancelReflectionProbeBake();
+        /** @brief @p kind 베이크가 돌고 있으면 진행을 @p outStatus 에 담고 true 입니다. */
+        [[nodiscard]] static bool gatherProbeBake( EditorProbeBakeKind kind, EditorProbeBakeStatus& outStatus );
+        /** @brief @p kind 베이크를 취소합니다. 돌고 있지 않으면 아무것도 하지 않습니다. */
+        static void cancelProbeBake( EditorProbeBakeKind kind );
         /** @brief 절대 경로 @p absolutePath 를 파일 탐색기에서 고릅니다(토스트의 Show in Explorer). 실패는 명령이 알린다. */
         static void showInFileExplorer( string_view absolutePath );
         /** @brief 셰이더 재컴파일 묶음을 다시 돌립니다(토스트의 Compile — Ctrl+F8 과 같은 길). 재컴파일기가 없으면 아무것도 하지 않습니다. */

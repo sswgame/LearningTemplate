@@ -207,7 +207,7 @@ namespace sw::editor
 
     void BehaviorTreePanel::drawToolbar()
     {
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##BehaviorTreeToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             drawDocumentOpenBar( "behaviorTree" );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "behaviorTree", nullptr );

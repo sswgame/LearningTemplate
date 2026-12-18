@@ -72,7 +72,7 @@ namespace sw::editor
         if ( bFocused )
             EditorViewSurface::recordFocusedView( EditorViewKind::Scene );
 
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##SceneViewToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##SceneViewScreenshot" ) } ) )
                 EditorViewSurface::captureScreenshot( EditorViewKind::Scene );

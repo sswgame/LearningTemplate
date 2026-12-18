@@ -431,7 +431,7 @@ namespace sw::editor
         [[nodiscard]] static EditorChildScope beginSection( const EditorSectionDesc& desc );
 
         /** @brief 가로 툴바 묶음을 엽니다. 늘 보입니다. */
-        [[nodiscard]] static EditorChromeScope beginToolbar( const utf8* pID );
+        [[nodiscard]] static EditorChromeScope beginToolbar();
 
         /**
          * @brief 항목 묶음(`BeginGroup`)을 엽니다. 범위가 끝나면 묶음 전체가 "마지막 항목" 이 되어, 뒤의 `SameLine` · 호버 검사 · 툴팁이 묶음에 걸린다.

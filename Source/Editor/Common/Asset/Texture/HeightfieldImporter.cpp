@@ -174,11 +174,6 @@ namespace sw::editor
                 (void)assetPath;
                 return HeightfieldImporter::computeSourceHash( sourcePath, outInput._listFile );
             }
-            const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
-            {
-                (void)sourcePath;
-                return nullptr;
-            }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
                 (void)assetPath;

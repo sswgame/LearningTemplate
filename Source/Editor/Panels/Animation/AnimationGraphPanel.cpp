@@ -185,7 +185,7 @@ namespace sw::editor
 
     void AnimationGraphPanel::drawAnimationToolbar()
     {
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##AnimationGraphToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             // 상태 종류마다 단추 하나씩이던 줄을 메뉴 하나로(언리얼 AnimBP 상태 기계 · 유니티 Animator 의 "상태 만들기" 메뉴).
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAddNode" ), "AddNode" ) } ) )

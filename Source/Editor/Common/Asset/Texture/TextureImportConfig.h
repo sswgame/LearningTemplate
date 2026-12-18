@@ -23,14 +23,13 @@ namespace sw::editor
 {
     /**
      * @enum TextureSwizzle
-     * @brief 채널 순서입니다. 기본은 RGBA 이고, UI 용 BGRA, 레거시 ARGB, 불투명 RGB1 등이 있습니다.
+     * @brief 채널 순서입니다. 기본은 RGBA 이고, UI 용 BGRA(D3D9 의 `A8R8G8B8` 과 같은 메모리 순서), 불투명 RGB1 이 있습니다.
      */
     ENUM()
     enum class TextureSwizzle : uint8
     {
         RGBA = 0,
         BGRA,
-        ARGB,
         RGB1,
     };
 
@@ -194,8 +193,8 @@ namespace sw::editor
         /** @brief 파일에서 설정을 로드합니다. 규칙 파일은 필수다 — 없거나 읽지 못하면 오류를 남기고 false 입니다(기본 규칙으로 임포트하면 결과가 말없이 바뀐다). */
         [[nodiscard]] bool loadFromFile( const AbsolutePath& configPath );
 
-        /** @brief 글에서 설정을 파싱합니다. 지금 읽는 형식은 JSON 뿐이라 다른 @p format 은 오류입니다. 틀리면 false 이고 설정은 부르기 전 그대로입니다(핫 리로드가 틀린 규칙 파일 때문에 쓰던 규칙을 잃지 않는다). */
-        [[nodiscard]] bool load( string_view text, SerializeFormat format );
+        /** @brief 글에서 설정을 파싱합니다. 글은 JSON 입니다. 틀리면 false 이고 설정은 부르기 전 그대로입니다(핫 리로드가 틀린 규칙 파일 때문에 쓰던 규칙을 잃지 않는다). */
+        [[nodiscard]] bool load( string_view text );
 
         /**
          * @brief 원본 @p relativePath 서술의 임포트 예외 @p listOverride 가 선언한 쓰임(`kind`)의 설정 위에 나머지 예외를 마지막 층으로 읽습니다. 우선순위는 쓰임 < 서술이다.

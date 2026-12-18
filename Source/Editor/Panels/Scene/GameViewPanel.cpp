@@ -163,7 +163,7 @@ namespace sw::editor
 
     void GameViewPanel::drawToolbar()
     {
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##GameViewToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             const utf8* pCurrentLabel = LocalizedText::findEnum( _model.getAspect() );
             EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldComboEm" ) ).applyToNextItem();

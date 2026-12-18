@@ -323,7 +323,7 @@ namespace sw::editor
         SW_ASSERT( _visibleGeneration == _snapshotGeneration ); // 옵션 메뉴의 보이는 줄 복사가 `_listVisible` 을 읽는다
         const LevelCounts counts = OutputLogPanelInternal::countLevels( _listDrawSnapshot );
 
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##ConsoleToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             drawToolbarToggles( bNewLogs );
             drawLevelChips( counts );

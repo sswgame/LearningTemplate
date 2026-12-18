@@ -243,7 +243,7 @@ namespace sw::editor
 
     void DataTablePanel::drawLocalizationToolbar()
     {
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##locToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             const vector<string>& listProject          = _model.getLocalizationProjects();
             const int32           selectedProjectIndex = _model.getSelectedProjectIndex();

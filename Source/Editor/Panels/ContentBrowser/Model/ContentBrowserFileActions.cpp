@@ -56,7 +56,7 @@ namespace sw::editor
         if ( _listMove.empty() )
             return false;
         outMove = std::move( _listMove.front() );
-        _listMove.erase( _listMove.begin() );
+        VectorUtil::removeAt( _listMove, 0 );
         return true;
     }
 
@@ -64,27 +64,6 @@ namespace sw::editor
         : _renamingAbs{}
         , _pendingDeleteAbs{}
     {
-    }
-
-    bool ContentBrowserFileActions::createFolder( const AbsolutePath& parentAbs, AbsolutePath& outFolderAbs )
-    {
-        if ( parentAbs.empty() )
-            return false;
-        return EditorAssetFileCommands::createFolder( parentAbs, outFolderAbs );
-    }
-
-    bool ContentBrowserFileActions::createAsset( const AbsolutePath& folderAbs, const EditorNewAssetTemplate& assetTemplate, AbsolutePath& outAssetAbs )
-    {
-        if ( folderAbs.empty() )
-            return false;
-        return EditorAssetFileCommands::createAsset( folderAbs, assetTemplate, outAssetAbs );
-    }
-
-    bool ContentBrowserFileActions::duplicateAsset( const AbsolutePath& sourceAbs, AbsolutePath& outAssetAbs )
-    {
-        if ( sourceAbs.empty() )
-            return false;
-        return EditorAssetFileCommands::duplicateAsset( sourceAbs, outAssetAbs );
     }
 
     expected<vector<EditorAssetMove>> ContentBrowserFileActions::collectMovesToFolder( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs )

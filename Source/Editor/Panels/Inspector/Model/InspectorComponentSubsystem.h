@@ -52,7 +52,7 @@ namespace sw::editor
     {
         hashed_string                      _typeName;
         unique_ptr<IComponentInspector>    _pInstance;
-        const EditorInspectorRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 항목이다. 직접 registerType 한 것은 nullptr 이다
+        const EditorInspectorRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 항목이다(확장은 등록 줄로만 만든다)
     };
 } // namespace sw::editor
 
@@ -78,8 +78,6 @@ namespace sw::editor
         InspectorComponentSubsystem( const InspectorComponentSubsystem& )            = delete;
         InspectorComponentSubsystem& operator=( const InspectorComponentSubsystem& ) = delete;
 
-        /** @brief 타입 이름에 확장을 등록합니다. 같은 이름이 이미 있으면 오류를 남기고 false 입니다(먼저 것을 둔다). */
-        [[nodiscard]] bool   registerType( string_view typeName, unique_ptr<IComponentInspector> pInspector );
         IComponentInspector* find( string_view typeName ) const;
         /**
          * @brief 이 타입과 그 기반 타입들에 등록된 확장을 기반에서 파생 순서로 모읍니다.

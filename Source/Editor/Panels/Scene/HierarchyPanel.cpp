@@ -236,7 +236,7 @@ namespace sw::editor
     {
         HierarchyViewModel& viewModel = HierarchyViewModel::get();
         // 상단 툴바에는 생성 버튼과 검색창이 있다
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##HierarchyToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             const bool bEditsAllowed = allowsSceneEdits();
             if ( bEditsAllowed == false )

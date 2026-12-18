@@ -19,13 +19,12 @@
 
 namespace sw::editor
 {
-    /** @brief 글 칸 · 목록의 편집 키입니다(`EditorInputGUI::wasEditKeyPressed`). */
+    /** @brief 글 칸 · 목록의 편집 키입니다(`EditorInputGUI::wasEditKeyPressed`). 취소(Escape)는 `wasCancelPressed` 하나가 본다. */
     enum class EditorEditKey : uint8
     {
         Up,
         Down,
         Enter, ///< Enter 와 키패드 Enter
-        Escape,
     };
 } // namespace sw::editor
 
@@ -201,10 +200,9 @@ namespace sw::editor
          *          모델 판정(에셋 종류 · 대상 컴포넌트)으로 거르는 쪽은 `peekPayload` 로 먼저 보고 부른다.
          */
         [[nodiscard]] static bool acceptDrop( const EditorDropTargetDesc& desc, EditorDropResult& outResult );
-        /** @brief @p acceptedKinds 안의 끌기가 어디선가 진행 중이면 true 입니다(놓을 자리 위가 아니어도). 끌기 동안만 사는 상태를 놓는 쪽이 풀 때 씁니다. */
-        [[nodiscard]] static bool isPayloadInFlight( EditorPayloadKindSet acceptedKinds );
         /**
-         * @brief @p acceptedKinds 안의 끌기가 진행 중이면 그 페이로드를 @p outPayload 에 담고 true 입니다(놓을 자리를 열지 않는다).
+         * @brief @p acceptedKinds 안의 끌기가 어디선가 진행 중이면 그 페이로드를 @p outPayload 에 담고 true 입니다(놓을 자리 위가 아니어도, 놓을 자리를 열지 않는다).
+         *        끌기 동안만 사는 상태를 놓는 쪽이 풀 때도 쓴다.
          * @details 받는 쪽이 종류 다음으로 내용(확장자 · 에셋 종류 · 대상 타입)을 보고 놓을 자리를 열기 전에 거르는 입구다(R11) — 받지 않을 것은 강조하지 않고,
          *          받는 자리가 없으면 끄는 쪽이 금지 표시를 한다(`beginDragSource`).
          */

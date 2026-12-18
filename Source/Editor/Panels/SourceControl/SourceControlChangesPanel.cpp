@@ -138,7 +138,7 @@ namespace sw::editor
             _bRequested = SW_TRUE;
         }
 
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##scc_toolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
                 (void)sourceControl.requestStatus();

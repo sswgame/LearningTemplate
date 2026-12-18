@@ -23,23 +23,6 @@ namespace sw::editor
 
     InspectorComponentSubsystem::~InspectorComponentSubsystem() = default;
 
-    bool InspectorComponentSubsystem::registerType( string_view typeName, unique_ptr<IComponentInspector> pInspector )
-    {
-        const hashed_string name( typeName );
-        if ( find( typeName ) != nullptr )
-        {
-            // Reject: Godot `EditorInspectorPlugin` 처럼 먼저 것을 둔다. 둘째 인스펙터가 빠져도 그 타입은 기본 속성 표로 보인다.
-            reportRegistrationRejected( RegistrationResult::DuplicateName, "Component inspector", typeName, nullptr, DuplicateNamePolicy::Reject );
-            return false;
-        }
-        resetTypeCache( _cacheTypeGeneration ); // 확장 목록이 바뀐다 — 타입별 목록이 옛 목록에 머물지 않게 버린다
-        InspectorComponentEntry entry{};
-        entry._typeName  = name;
-        entry._pInstance = std::move( pInspector );
-        _listEntry.push_back( std::move( entry ) );
-        return true;
-    }
-
     IComponentInspector* InspectorComponentSubsystem::find( string_view typeName ) const
     {
         const hashed_string name( typeName );
@@ -95,26 +78,26 @@ namespace sw::editor
         resetTypeCache( _cacheTypeGeneration ); // 아래에서 확장을 지우고 만든다
 
         // 1) 등록 목록에서 사라진 줄의 확장을 지운다
-        for ( size_t index = _listEntry.size(); index-- > 0; )
-        {
-            const InspectorComponentEntry& entry = _listEntry[index];
-            if ( entry._pRegistration == nullptr || InspectorRegistry::find( entry._pRegistration->_pID ) == entry._pRegistration )
-                continue;
-            VectorUtil::removeAt( _listEntry, index );
-        }
+        VectorUtil::removeIf( _listEntry, []( const InspectorComponentEntry& entry )
+        { return InspectorRegistry::find( entry._pRegistration->_pID ) != entry._pRegistration; } );
         // 2) 새 줄은 만든다 — 같은 타입의 확장이 이미 있으면 거절하고 알린다
         for ( uint32 index = 0; index < InspectorRegistry::getCount(); ++index )
         {
             const EditorInspectorRegistration& registration = InspectorRegistry::getAt( index );
-            bool                               bExisting    = false;
-            for ( const InspectorComponentEntry& entry : _listEntry )
-            {
-                bExisting = bExisting || entry._pRegistration == &registration;
-            }
-            if ( bExisting )
+            if ( VectorUtil::findBy<&InspectorComponentEntry::_pRegistration>( _listEntry, &registration ) != nullptr )
                 continue;
-            if ( registerType( registration._pGetComponentType()->_name.c_str(), registration._pCreate() ) )
-                _listEntry.back()._pRegistration = &registration; // 방금 올린 줄이다
+            const utf8* pTypeName = registration._pGetComponentType()->_name.c_str();
+            if ( find( pTypeName ) != nullptr )
+            {
+                // Reject: Godot `EditorInspectorPlugin` 처럼 먼저 것을 둔다. 둘째 인스펙터가 빠져도 그 타입은 기본 속성 표로 보인다.
+                reportRegistrationRejected( RegistrationResult::DuplicateName, "Component inspector", pTypeName, nullptr, DuplicateNamePolicy::Reject );
+                continue;
+            }
+            InspectorComponentEntry entry{};
+            entry._typeName      = hashed_string( pTypeName );
+            entry._pInstance     = registration._pCreate();
+            entry._pRegistration = &registration;
+            _listEntry.push_back( std::move( entry ) );
         }
     }
 

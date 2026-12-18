@@ -1088,12 +1088,7 @@ namespace sw::editor
                     return 0; // 규칙이 겹치는 원본은 해시를 만들지 않는다(0 = 읽지 못함). 일괄 임포트가 그 원본을 문제로 알린다
                 return ModelImporter::computeSourceHash( sourcePath, rule, _hashInput, outInput );
             }
-            bool        hasAllOutputs( const AbsolutePath& importedPath ) const override { return ModelImporter::hasAllOutputs( importedPath ); }
-            const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
-            {
-                (void)sourcePath;
-                return nullptr;
-            }
+            bool hasAllOutputs( const AbsolutePath& importedPath ) const override { return ModelImporter::hasAllOutputs( importedPath ); }
             /** @brief 규칙에 몸 메시(`body_surface`)가 있으면 그 메시의 임포트 결과(`transferBodySurface`)를 읽으므로 몸 메시를 임포트한 뒤에 직렬로 임포트합니다. */
             bool hasOrderDependency( const AbsolutePath& sourcePath, string_view assetPath ) const override
             {

@@ -544,6 +544,8 @@ namespace sw::editor
 
     bool EditorAssetFileCommands::createFolder( const AbsolutePath& parentAbs, AbsolutePath& outFolderAbs )
     {
+        if ( parentAbs.empty() )
+            return false;
         outFolderAbs = makeUniquePath( parentAbs, "new_folder", "" );
         if ( FileUtil::ensureFolderExists( outFolderAbs ).has_value() )
             return true;
@@ -553,6 +555,8 @@ namespace sw::editor
 
     bool EditorAssetFileCommands::createAsset( const AbsolutePath& folderAbs, const EditorNewAssetTemplate& assetTemplate, AbsolutePath& outAssetAbs )
     {
+        if ( folderAbs.empty() )
+            return false;
         string text;
         if ( assetTemplate._pfnSourcePath == nullptr )
         {

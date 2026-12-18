@@ -352,10 +352,9 @@ namespace sw
         bool pointAtMissingChecker( IRHIDevice& device, RHITextureSRVIndex index, const string& key ) const
         {
             device.activateReservedBindlessTextures(); // 예약만 하고 아직 살리지 않은 번호일 수 있다
-            const Texture2D* const pMissing  = _pMissingStandIn.load( std::memory_order_acquire );
-            IRHIDevice* const      pResource = &device;
-            const bool             bChecker  = pMissing != nullptr && pMissing->isRHIValid() && pResource != nullptr;
-            if ( bChecker && pResource->rebindBindlessTexture( index, pMissing->getHandle() ) )
+            const Texture2D* const pMissing = _pMissingStandIn.load( std::memory_order_acquire );
+            const bool             bChecker = pMissing != nullptr && pMissing->isRHIValid();
+            if ( bChecker && device.rebindBindlessTexture( index, pMissing->getHandle() ) )
                 return true;
             SW_LOG_ERROR_ID( "TextureCache.MissingCheckerRebindFailed", "TextureCache: the bindless index %# of '%#' could not point at the missing-texture checker - releasing it", index.getValue(), key.c_str() );
             device.releaseBindlessIndex( index );

@@ -18,7 +18,7 @@ namespace sw::editor
         for ( uint32 slot = 0; slot < kBookmarkSlotCount; ++slot )
         {
             BookmarkRow&          row       = outState._arrBookmark[slot];
-            const CameraBookmark* pBookmark = workspace.hasCameraBookmark( slot ) ? workspace.getCameraBookmark( slot ) : nullptr;
+            const CameraBookmark* pBookmark = workspace.getCameraBookmark( slot );
             row._bValid                     = pBookmark != nullptr;
             row._name                       = pBookmark != nullptr ? pBookmark->_name : string{};
             row._position                   = pBookmark != nullptr ? pBookmark->_position : float3{};

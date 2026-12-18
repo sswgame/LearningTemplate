@@ -694,9 +694,6 @@ namespace sw::editor
 
     bool ImGuiRenderer::Impl::applyTextureOp( IRHIDevice& device, TextureOp& op )
     {
-        IRHIDevice* const pFactory = &device;
-        if ( pFactory == nullptr )
-            return true;
         if ( op._kind == TextureOp::Kind::Destroy )
         {
             releaseSlot( device, op._slot ); // 렌더 스레드 · 패스 기록 밖 — 백엔드가 GPU 사용 뒤로 미룬다
@@ -717,7 +714,7 @@ namespace sw::editor
             upload._mipLevels  = 1;
             upload._arraySlice = 0;
             // 첫 그리기 전에 다 올린다 — 반쯤 올라간 아틀라스로 그린 프레임이 UI 캡처 골든을 흔들지 않게(에디터 전용 · 기동과 아틀라스 확장 때뿐이다).
-            if ( created.ensure( device, desc, "ImGuiTexture" ) == RHITextureEnsureResult::Failed || RHITransferUtil::uploadTexture2DAndWait( *pFactory, created._texture, upload ) == false )
+            if ( created.ensure( device, desc, "ImGuiTexture" ) == RHITextureEnsureResult::Failed || RHITransferUtil::uploadTexture2DAndWait( device, created._texture, upload ) == false )
             {
                 SW_LOG_ERROR_ID( "ImGuiRenderer.TextureCreateFailed", "Failed to create an editor UI texture (%#x%#) - its glyphs are not drawn", op._width, op._height );
                 created.release( &device );
@@ -743,7 +740,7 @@ namespace sw::editor
         region._width     = op._width;
         region._height    = op._height;
         // 등록된 텍스처의 구간 갱신이라 끝남을 기다리지 않는다 — 같은 텍스처의 전송은 낸 순서대로, 뒤에 낼 프레임 커맨드보다 먼저 실행된다(전송 계약 3, `Texture2D` 의 구간 갱신과 같다).
-        const RHITransferSubmit submit = handle != nullptr ? pFactory->submitTextureRegionUpload( handle, region ) : RHITransferSubmit{};
+        const RHITransferSubmit submit = handle != nullptr ? device.submitTextureRegionUpload( handle, region ) : RHITransferSubmit{};
         if ( submit._result == RHISubmitResult::Busy )
             return false;
         if ( handle == nullptr || submit.isAccepted() == false )

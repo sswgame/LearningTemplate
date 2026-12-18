@@ -251,8 +251,7 @@ namespace sw::editor
         // 8) 뷰포트 카메라 북마크. 인덱스는 0~8이고 슬롯은 1~9다
         // ------------------------------------------------------------------------------
         void                  setCameraBookmark( uint32 slot, const CameraBookmark& bookmark );
-        const CameraBookmark* getCameraBookmark( uint32 slot ) const;
-        bool                  hasCameraBookmark( uint32 slot ) const;
+        const CameraBookmark* getCameraBookmark( uint32 slot ) const; ///< 빈 슬롯이면 nullptr
 
         // ------------------------------------------------------------------------------
         // 9) 컴포넌트 복사, 붙여 넣기, 프리셋(에디터 클립보드)

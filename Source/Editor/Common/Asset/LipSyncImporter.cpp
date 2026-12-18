@@ -110,11 +110,6 @@ namespace sw::editor
                 outInput.addAsset( _tablePath ); // 표를 고치면 모든 트랙을 다시 굽는다
                 return Hasher{}.add( sourceHash ).add( _tableHash ).add( static_cast<uint64>( LipSyncImporterInternal::kAnalyzerVersion ) ).finish();
             }
-            const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
-            {
-                (void)sourcePath;
-                return nullptr;
-            }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
                 vector<float32> listSample;

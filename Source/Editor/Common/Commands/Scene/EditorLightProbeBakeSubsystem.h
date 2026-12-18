@@ -34,10 +34,6 @@ namespace sw::editor
 
         EditorLightProbeBakeSubsystem();
 
-        /** @brief 이번 베이크의 볼륨 수입니다. */
-        uint32 getVolumeCount() const { return getTargetCount(); }
-        /** @brief 지금 베이크하는 볼륨의 번호(0 부터)입니다. */
-        uint32 getVolumeIndex() const { return getStartedTargetCount() > 0 ? getStartedTargetCount() - 1 : 0; }
         /** @brief 지금 베이크하는 볼륨의 진행(0 ~ 1)입니다. */
         float32 getVolumeProgress() const;
 

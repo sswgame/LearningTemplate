@@ -232,7 +232,7 @@ namespace sw::editor
     void GlobalVariablesPanel::drawVariableToolbar()
     {
         // 1) 상단 툴바. 검색, 모듈 그룹화, 기본값 리셋, 프리셋 메뉴가 있다
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##GvToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             constexpr float32 kSearchColumns = 28.0f; ///< 검색 칸의 글자 칸 수
             EditorWidgets::drawSearchField( "##GvSearch", _searchFilter, SW_LOCKEY( "EditorSettings", "FilterVariablesHint" ), EditorWidth::columns( kSearchColumns ), true, "globalVariables.search" );

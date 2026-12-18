@@ -280,7 +280,7 @@ namespace sw::editor
         ensureDocumentLoaded();
         drawDocumentOpenBar( "sequencer" );
 
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##SequencerToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ) } ) )
                 reloadDocument();
