@@ -84,6 +84,16 @@ namespace sw::editor
     {
     }
 
+    void MultiplayerChannelInput::draw()
+    {
+        const float32 fieldWidth = EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) );
+        EditorWidth::measured( fieldWidth ).applyToNextItem();
+        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##ChannelAddress" ), "127.0.0.1:<port>", _address.data(), _address.capacity() );
+        ImGui::SameLine();
+        EditorWidth::measured( fieldWidth ).applyToNextItem();
+        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##ChannelToken" ), "token", _token.data(), _token.capacity(), ImGuiInputTextFlags_Password );
+    }
+
     void MultiplayerPanel::syncTabs()
     {
         using Registry                              = NamedEntryRegistry<EditorMultiplayerTabRegistration>;
@@ -111,7 +121,7 @@ namespace sw::editor
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Target" ) );
         ImGui::SameLine();
-        EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
+        EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
         const MultiplayerProcessRow& target = _viewState._listProcess[static_cast<size_t>( _targetProcessIndex )];
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##MultiplayerTarget", target._label.c_str() ) )
         {

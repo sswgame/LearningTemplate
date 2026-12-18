@@ -146,7 +146,7 @@ namespace sw::editor
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "Reconnect" ), SW_LOCKEY( "EditorMultiplayer", "ConditionsReconnect" ) ) ) )
             _viewModel.reconnect( targetIndex, _bApplyToAll );
         ImGui::SameLine();
-        EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) ).applyToNextItem();
+        EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldNumberEm" ) ).applyToNextItem();
         EditorWidgets::dragDuration( SW_WIDGET_ID( "##SpikeSeconds" ), _spike, Duration::zero(), Duration::zero(), "%.1f s" );
         if ( _spike < Duration::zero() )
             _spike = Duration::zero();

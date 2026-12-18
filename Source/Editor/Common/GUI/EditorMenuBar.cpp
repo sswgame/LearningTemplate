@@ -99,7 +99,7 @@ namespace sw::editor
 
         EditorMenuBarUIState& uiState    = EditorMenuBarViewModel::editUIState();
         string&               layoutName = uiState._layoutName;
-        ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldWideEm" ) );
+        ImGui::SetNextItemWidth( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldWideEm" ) ) );
         const bool bEnter = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##LayoutName" ), SW_LOCKEY( "EdCommon", "LayoutNameHint" ), layoutName, ImGuiInputTextFlags_EnterReturnsTrue );
         ImGui::SameLine();
         const bool bSaveRequested = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) || bEnter;
@@ -123,7 +123,7 @@ namespace sw::editor
             const EditorIDScope idScope( name.c_str() );
             if ( EditorWidgets::drawMenuItem( { name.c_str() } ) )
                 (void)dockLayout.requestLoadNamedLayout( name ); // 파일이 사라졌으면 경고만 남긴다
-            ImGui::SameLine( ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "MenuTrailingIconEm" ) );
+            ImGui::SameLine( ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "MenuTrailingIconEm" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Close" ) } ) )
             {
                 if ( EditorMenuBarViewModel::removeLayout( name ) == false )

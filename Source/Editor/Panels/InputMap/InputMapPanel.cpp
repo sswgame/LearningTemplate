@@ -302,12 +302,12 @@ namespace sw::editor
         const InputMap& inputMap    = _document.getInputMap();
         const bool      bRebindable = inputMap.findRebindSlot( action, bindIndex, slot );
         ImGui::Text( "%u  %s", bindIndex, _document.describeBinding( action, bindIndex ).c_str() );
-        ImGui::SameLine( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) );
+        ImGui::SameLine( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) ) );
         drawBindingLayerCombo( action, bindIndex );
         const bool bTriggerProperties = InputMapViewModel::canSaveTriggerProperties( binding._kind ); // 파일에 남지 않는 칸은 보이지 않는다
         if ( bTriggerProperties )
         {
-            ImGui::SameLine( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) );
+            ImGui::SameLine( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) ) );
             drawTriggerCombo( action, bindIndex );
         }
         {
@@ -376,7 +376,7 @@ namespace sw::editor
         const bool    bWrapToSecondLine = bUsesTime || bUsesTaps || bNegateFits == false;
         if ( bWrapToSecondLine )
         {
-            ImGui::SetCursorPosX( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) );
+            ImGui::SetCursorPosX( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) ) );
             bLineStart = true;
         }
         if ( bUsesTime )
@@ -385,7 +385,7 @@ namespace sw::editor
             if ( bLineStart == false )
                 ImGui::SameLine();
             bLineStart = false;
-            EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) ).applyToNextItem();
+            EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldNumberEm" ) ).applyToNextItem();
             if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##time" ), &editTime, 0.01f, 0.01f, 10.0f, "%.2f s" ) )
                 (void)_document.setBindingTriggerTime( action, bindIndex, Duration::fromSeconds( editTime ) );
         }
@@ -396,7 +396,7 @@ namespace sw::editor
             if ( bLineStart == false )
                 ImGui::SameLine();
             bLineStart = false;
-            EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldTinyEm" ) ).applyToNextItem();
+            EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldTinyEm" ) ).applyToNextItem();
             if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##taps" ), &editTaps, 0.1f, 2, 9, "%d taps" ) )
                 (void)_document.setBindingTapCount( action, bindIndex, static_cast<uint8>( MathUtil::clamp( editTaps, 2, 9 ) ) );
         }

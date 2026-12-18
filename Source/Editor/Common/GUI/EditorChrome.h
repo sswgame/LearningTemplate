@@ -68,6 +68,8 @@ namespace sw::editor
         static EditorWidth fillLeaving( float32 trailingScreenPx ) { return EditorWidth{ Kind::FillLeaving, trailingScreenPx }; }
         /** @brief 숫자 "0" 의 폭으로 @p count 칸입니다(`EditorChrome::measureColumns`). 글꼴 크기 · DPI 를 따릅니다. */
         static EditorWidth columns( float32 count ) { return EditorWidth{ Kind::Columns, count }; }
+        /** @brief 글꼴 크기의 @p em 배입니다(`EditorChrome::measureEm`, 테마 `Layout.Field*Em` 토큰을 받는다). */
+        static EditorWidth em( float32 em );
         /** @brief 96 DPI 기준 논리 px 입니다. */
         static EditorWidth px( const EditorPx& width );
         /** @brief 이번 프레임에 ImGui 로 잰 화면 px(글 폭 · 남은 폭으로 셈한 값)입니다. 리터럴은 `columns` · `px` 로 넘긴다. */
@@ -403,6 +405,8 @@ namespace sw::editor
         static void setNextItemWidthColumns( float32 columns );
         /** @brief 숫자 "0" 폭의 @p columns 배인 폭입니다(`setNextItemWidthColumns` 와 같은 값 — 줄바꿈 판단에 쓴다). */
         [[nodiscard]] static float32 measureColumns( float32 columns );
+        /** @brief 글꼴 크기의 @p em 배인 화면 폭입니다. 테마 `Layout.Field*Em` 토큰을 화면 px 로 푸는 한 곳이다. */
+        [[nodiscard]] static float32 measureEm( float32 em );
         /**
          * @brief -/+ 단추가 붙은 숫자 칸(`ImGui::InputInt( …, step )`)이 숫자 @p digitColumns 자리를 보이는 폭입니다(숫자 칸 + 단추 둘).
          * @details `SetNextItemWidth` 는 단추까지 포함한 폭이라 숫자 칸 폭만 주면 숫자가 몇 픽셀로 눌렸다(uiaudit 20 · 31).

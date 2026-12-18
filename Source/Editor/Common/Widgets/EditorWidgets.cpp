@@ -305,7 +305,7 @@ namespace sw::editor
             /** @brief 툴팁 글이 줄을 바꾸는 폭입니다(테마 `Layout.TooltipWrapEm`). 모든 에디터 툴팁이 같은 폭이다. */
             static EditorStyleTextWrap tooltipWrap()
             {
-                return EditorStyleTextWrap{ ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) };
+                return EditorStyleTextWrap{ EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) ) };
             }
         };
     } // namespace

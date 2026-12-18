@@ -166,7 +166,7 @@ namespace sw::editor
         if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             const utf8* pCurrentLabel = LocalizedText::findEnum( _model.getAspect() );
-            EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldComboEm" ) ).applyToNextItem();
+            EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldComboEm" ) ).applyToNextItem();
             if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##GameViewAspect", pCurrentLabel ) )
             {
                 for ( const EditorGameViewAspect aspect : EnumRange<EditorGameViewAspect>{} )

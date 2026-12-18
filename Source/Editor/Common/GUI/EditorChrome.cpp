@@ -156,6 +156,11 @@ namespace sw::editor
         return EditorWidth{ Kind::Screen, width.toScreen() };
     }
 
+    EditorWidth EditorWidth::em( float32 em )
+    {
+        return EditorWidth{ Kind::Screen, EditorChrome::measureEm( em ) };
+    }
+
     float32 EditorWidth::toImGui() const
     {
         switch ( _kind )
@@ -236,6 +241,11 @@ namespace sw::editor
     float32 EditorChrome::measureColumns( float32 columns )
     {
         return columns * ImGui::CalcTextSize( "0" ).x;
+    }
+
+    float32 EditorChrome::measureEm( float32 em )
+    {
+        return em * ImGui::GetFontSize();
     }
 
     float32 EditorChrome::measureStepperInput( float32 digitColumns )

@@ -370,7 +370,7 @@ namespace sw::editor
             tagLabel.appendFormat( "%####Tags", SW_LOCKEY( "EdWidget", "TagFilter" ) );
         const ImGuiStyle& style         = ImGui::GetStyle();
         const float32     trailing      = EditorChrome::measureSmallButton( tagLabel.c_str() ) + ImGui::GetFrameHeight() + style.ItemSpacing.x * 2.0f;
-        const float32     minSearch     = ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" );
+        const float32     minSearch     = EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) );
         const float32     sameLineWidth = EditorChrome::getRemainingLineWidth() - trailing;
         const bool        bSameLine     = sameLineWidth >= minSearch;
         if ( bSameLine )

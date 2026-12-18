@@ -24,7 +24,7 @@ namespace sw::editor
         bool                 bChanged   = false;
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bLocked );
-            ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldModeEm" ) );
+            ImGui::SetNextItemWidth( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldModeEm" ) ) );
             if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##NetMode", LocalizedText::findEnum( playParams._mode ) ) )
             {
                 constexpr EditorNetMode kArrMode[] = { EditorNetMode::Standalone, EditorNetMode::DedicatedServer, EditorNetMode::ListenHost };
