@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
@@ -368,6 +369,8 @@ namespace sw
         , _serverID{ 0 }
         , _lobbyListIDAllocator{}
         , _inviteWindow{}
+        , _store{}
+        , _pBlockList{ nullptr }
         , _maxPartySize{ 4 }
         , _sequence{ 0 }
     {
@@ -404,6 +407,9 @@ namespace sw
 
     void PartyLobbyLogic::shutdown()
     {
+        _store.flushUntilIdle(); // 맡긴 차단 읽기의 완료가 잡은 `this` 를 부르기 전에 거둔다
+        _store.linkStore( nullptr );
+        _pBlockList = nullptr;
         _updater.shutdown();
         _replyOwner.reset(); // 기다리던 캐시 답이 이 객체를 부르지 않게 지운다
         _inviteWindow.shutdown();
@@ -411,9 +417,15 @@ namespace sw
         _pRouter = nullptr;
     }
 
+    void PartyLobbyLogic::linkBlockList( ServiceStore* pStore, const IAccountBlockList* pBlockList )
+    {
+        _store.linkStore( pStore );
+        _pBlockList = pBlockList;
+    }
+
     int32 PartyLobbyLogic::getPendingCount() const
     {
-        return _updater.getPendingCount() + _inviteWindow.getPendingCount() + ( _pRouter != nullptr ? _pRouter->getPendingCount( _replyOwner ) : 0 );
+        return _updater.getPendingCount() + _inviteWindow.getPendingCount() + _store.getOpenCount() + ( _pRouter != nullptr ? _pRouter->getPendingCount( _replyOwner ) : 0 );
     }
 
     void PartyLobbyLogic::submitStep( const CacheRequest& cacheRequest, StepKind kind, const Request& request, uint64 listID, int32 slot )
@@ -465,12 +477,49 @@ namespace sw
         {
             if ( finishInviteIfRejected( request, sent ) )
                 return;
-            _inviteWindow.record( PartyInviteReceivedWindowKey{ request._targetID }.view(), kInviteReceivedLimit, [this, request]( const SharedWindowReply& received )
+            readInviteBlock( request );
+        } );
+    }
+
+    void PartyLobbyLogic::readInviteBlock( const Request& request )
+    {
+        if ( _pBlockList == nullptr || _store.hasStore() == false )
+        {
+            recordReceivedInvite( request );
+            return;
+        }
+        // 메모리 `queryBlock` 은 이 서버에 접속한 계정만 알아 다른 서버의 받는 계정이면 Unknown 이다. 저장소의 관계 줄을 읽는다.
+        _store.submit( [pBlockList = _pBlockList, ownerID = request._targetID, otherID = request._instigatorID]( IServiceStoreConnection& connection )
+        {
+            ServiceStoreRead<AccountBlockState> read;
+            read._result = pBlockList->readBlockState( connection, ownerID, otherID, read._value );
+            return read;
+        }, [this, request]( const ServiceStoreRead<AccountBlockState>& read )
+        {
+            if ( read.isOk() == false || read._value == AccountBlockState::Unknown )
             {
-                if ( finishInviteIfRejected( request, received ) )
-                    return;
-                submitStep( CacheRequest::makeGet( PartyAccountKey{ request._instigatorID }.view() ), StepKind::IndexRead, request );
-            } );
+                completeParty( request, MatchmakingServiceResult::fail( OnlineError::kUnavailable ), PartySnapshot{} ); // 막음을 없는 것으로 읽지 않는다
+                return;
+            }
+            if ( read._value == AccountBlockState::NotBlocked )
+            {
+                recordReceivedInvite( request );
+                return;
+            }
+            // 막힌 초대도 파티장 확인까지는 같은 길로 가서 같은 답을 받는다. 다른 답이면 보낸 사람이 막힌 것을 안다.
+            Request blocked           = request;
+            blocked._bBlockedByTarget = SW_TRUE;
+            submitStep( CacheRequest::makeGet( PartyAccountKey{ blocked._instigatorID }.view() ), StepKind::IndexRead, blocked );
+        } );
+    }
+
+    void PartyLobbyLogic::recordReceivedInvite( const Request& request )
+    {
+        _inviteWindow.record( PartyInviteReceivedWindowKey{ request._targetID }.view(), kInviteReceivedLimit, [this, request]( const SharedWindowReply& received )
+        {
+            if ( finishInviteIfRejected( request, received ) )
+                return;
+            submitStep( CacheRequest::makeGet( PartyAccountKey{ request._instigatorID }.view() ), StepKind::IndexRead, request );
         } );
     }
 
@@ -838,8 +887,8 @@ namespace sw
             }
             case PartyLobbyOperation::PartyInvite:
             {
-                if ( result != MatchmakingResult::Ok )
-                    break;
+                if ( result != MatchmakingResult::Ok || request._bBlockedByTarget != SW_FALSE )
+                    break; // 막힌 초대는 Ok 로 답하되 초대 기록과 알림을 만들지 않는다(길드 · 거래 초대와 같다)
                 submitFireAndForget( CacheRequest::makeSet( PartyInviteKey{ request._targetID, request._partyID }.view(), CacheValue::makeID( request._instigatorID ),
                                                             _policy._inviteTTL ) );
                 PartyLobbyNotification notification;

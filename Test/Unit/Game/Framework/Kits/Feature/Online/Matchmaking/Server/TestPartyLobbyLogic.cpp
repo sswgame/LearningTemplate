@@ -1,12 +1,15 @@
-// PartyLobbyLogicTest — 파티 · 로비(메모리 캐시): 파티 만들기 · 초대 · 초대 한도(서버 전체 창, 캐시가 세지 못하면 거절) · 수락 · 정원 · 떠나기 · 파티장 넘어감 · 내보내기 · 깨진 티켓, 로비 만들기 · 목록 · 참가 · 팀 나눔 · 준비 · 시작 · 다시 열기,
+// PartyLobbyLogicTest — 파티 · 로비(메모리 캐시): 파티 만들기 · 초대 · 초대 한도(서버 전체 창, 캐시가 세지 못하면 거절) · 막힌 보낸 사람의 초대 · 수락 · 정원 · 떠나기 · 파티장 넘어감 · 내보내기 · 깨진 티켓, 로비 만들기 · 목록 · 참가 · 팀 나눔 · 준비 · 시작 · 다시 열기,
 // 다른 로비로 옮기면 앞 로비에서 빠지는 것, 계정이 떠날 때. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Time/IClock.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
+#include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingTestPolicy.h"
@@ -39,19 +42,42 @@ namespace
         }
     };
 
+    /** @brief (막은 사람, 막힌 사람) 쌍의 차단 목록입니다. 방향이 있다. `_bReadFails` 이면 저장소 읽기가 실패한다. */
+    class FakeBlockList final : public IAccountBlockList
+    {
+    public:
+        vector<pair<AccountID, AccountID>> _listBlocked{};
+        bool                               _bReadFails{ false };
+
+        AccountBlockState queryBlock( AccountID ownerID, AccountID otherID ) const override
+        {
+            return VectorUtil::contains( _listBlocked, pair<AccountID, AccountID>{ ownerID, otherID } ) ? AccountBlockState::Blocked : AccountBlockState::NotBlocked;
+        }
+
+        ServiceStoreResult readBlockState( IServiceStoreConnection& /*connection*/, AccountID ownerID, AccountID otherID, AccountBlockState& outState ) const override
+        {
+            outState = _bReadFails ? AccountBlockState::Unknown : queryBlock( ownerID, otherID );
+            return _bReadFails ? ServiceStoreResult::Unavailable : ServiceStoreResult::Ok;
+        }
+    };
+
     struct PartyFixture
     {
-        ManualClock         _clock;
-        MemoryCacheDatabase _cacheData;
-        MemoryCacheStore    _cache;
-        CacheStoreRouter    _router;
-        PartyLobbyLogic     _service;
+        ManualClock           _clock;
+        MemoryCacheDatabase   _cacheData;
+        MemoryCacheStore      _cache;
+        CacheStoreRouter      _router;
+        MemoryServiceDatabase _storeData;
+        MemoryServiceStore    _store; ///< 차단 읽기(`linkBlockList`)를 거는 테스트만 쓴다
+        PartyLobbyLogic       _service;
 
         explicit PartyFixture( int32 maxPartySize = 3 )
             : _clock{ MonotonicMilliseconds{ 1000 } }
             , _cacheData{ _clock }
             , _cache{ &_cacheData }
             , _router{}
+            , _storeData{}
+            , _store{ &_storeData }
             , _service{}
         {
             _router.initialize( _cache );
@@ -66,7 +92,7 @@ namespace
 
         void poll()
         {
-            while ( _router.poll() > 0 )
+            while ( _router.poll() + _store.pollCompletions() > 0 )
             {
             }
         }
@@ -280,6 +306,58 @@ SW_TEST_CASE( PartyLobbyLogicTest, InvitesAreRefusedWhileCacheIsDown )
     {
         SW_EXPECT_TRUE( rig.invite( kAlice, 100 + static_cast<AccountID>( index ) ).hasError( OnlineError::kUnavailable ) );
     }
+}
+
+/**
+ * @brief [PartyLobbyLogicTest] 받는 사람이 막은 보낸 사람의 초대는 Ok 로 답하되 초대 기록 · 알림을 만들지 않고 받는 창을 채우지 않는다 — 막힌 사람이 막은 사람의 초대를 막지 못한다.
+ * @details 음성 대조: 막지 않은 보낸 사람(캐럴)은 같은 수로 받는 창을 채워 다음 초대가 kRateLimited 다. 변이: 차단 확인을 빼면 앨리스의 셋째 초대와 밥의 초대가 kRateLimited 로 진다.
+ */
+SW_TEST_CASE( PartyLobbyLogicTest, BlockedSenderDoesNotFillTheRecipientWindow )
+{
+    PartyFixture  rig;
+    FakeBlockList blockList;
+    blockList._listBlocked.push_back( { kDave, kAlice } ); // 데이브가 앨리스를 막았다. 방향이 있다
+    rig._service.linkBlockList( &rig._store, &blockList );
+    const uint64 alicePartyID = rig.makeParty( kAlice );
+    const uint64 bobPartyID   = rig.makeParty( kBob );
+    (void)rig.takeNotifications();
+
+    for ( int32 index = 0; index <= PartyLobbyLogic::kInviteReceivedLimit._limit; ++index )
+    {
+        SW_EXPECT_TRUE( rig.invite( kAlice, kDave ) == MatchmakingResult::Ok ); // 막히지 않은 초대와 같은 답이다
+    }
+    SW_EXPECT_TRUE( rig.takeNotifications().empty() );
+    SW_EXPECT_TRUE( rig.accept( kDave, alicePartyID ) == MatchmakingResult::InviteMissing ); // 초대 기록도 없다
+
+    SW_EXPECT_TRUE( rig.invite( kBob, kDave ) == MatchmakingResult::Ok );
+    const vector<PartyLobbyNotification> listInvite = rig.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listInvite.size() );
+    SW_EXPECT_TRUE( listInvite[0]._listRecipientID == vector<AccountID>{ kDave } );
+    SW_EXPECT_EQUAL( bobPartyID, listInvite[0]._invite._partyID );
+
+    for ( int32 index = 0; index < PartyLobbyLogic::kInviteReceivedLimit._limit; ++index )
+    {
+        SW_EXPECT_FALSE( rig.invite( kCarol, kStranger ).hasError( OnlineError::kRateLimited ) ); // 파티가 없어 NotInParty 지만 받는 창은 쓴다
+    }
+    SW_EXPECT_TRUE( rig.invite( kBob, kStranger ).hasError( OnlineError::kRateLimited ) );
+}
+
+/** @brief [PartyLobbyLogicTest] 차단을 읽지 못하면 초대를 kUnavailable 로 거절한다 — 막음을 없는 것으로 읽지 않는다. 다시 읽히면 같은 초대가 Ok 다 */
+SW_TEST_CASE( PartyLobbyLogicTest, InviteIsRefusedWhenTheBlockListCannotBeRead )
+{
+    PartyFixture  rig;
+    FakeBlockList blockList;
+    rig._service.linkBlockList( &rig._store, &blockList );
+    (void)rig.makeParty( kAlice );
+    (void)rig.takeNotifications();
+
+    blockList._bReadFails = true;
+    SW_EXPECT_TRUE( rig.invite( kAlice, kBob ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( rig.takeNotifications().empty() );
+
+    blockList._bReadFails = false;
+    SW_EXPECT_TRUE( rig.invite( kAlice, kBob ) == MatchmakingResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.takeNotifications().size() );
 }
 
 /** @brief [PartyLobbyLogicTest] 파티: 만들면 파티장이고 찾을 수 있다. 이미 파티가 있으면 AlreadyInParty, 파티가 없으면 NotInParty 다 */
