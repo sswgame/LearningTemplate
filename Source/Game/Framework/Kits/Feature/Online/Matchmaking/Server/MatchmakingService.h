@@ -98,7 +98,7 @@ namespace sw
     private:
         vector<PartyLobbyCompletion>               _listPartyCompletionScratch;
         vector<PartyLobbyNotification>             _listPartyNotificationScratch;
-        vector<LobbyStartRequest>                  _listLobbyStartScratch;
+        vector<LobbySnapshot>                      _listLobbyStartScratch; ///< 시작한 로비(`PartyLobbyLogic::pollLobbyStarts`)
         vector<uint64>                             _listBrokenTicketScratch;
         vector<MatchQueueCompletion>               _listQueueCompletionScratch;
         vector<MatchQueueNotification>             _listQueueNotificationScratch;
