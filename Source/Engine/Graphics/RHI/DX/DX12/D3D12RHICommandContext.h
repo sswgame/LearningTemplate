@@ -80,7 +80,6 @@ namespace sw
         void beginTextureAliasNative( RHITextureHandle texture ) override;
         /** @brief 텍스처 전이를 `ResourceBarrier` 한 번으로 냅니다(배열 크기만큼씩). */
         void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override;
-        void drawNative( uint32 vertexCount, uint32 startVertex ) override;
         void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) override;
         /** @brief 버퍼의 이번 프레임 슬롯에 씁니다. 이 백엔드의 커맨드 스트림은 버퍼 버전을 갖지 않습니다. */
         void                     updateConstantBufferNative( const RHICheckedBufferWrite& write ) override;

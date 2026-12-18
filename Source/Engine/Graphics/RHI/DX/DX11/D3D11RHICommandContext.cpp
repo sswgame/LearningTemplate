@@ -187,11 +187,9 @@ namespace sw
 
     void D3D11RHICommandContext::bindComputePipelineForDispatch()
     {
-        // 백엔드 계약(네 백엔드 같음): 등록된 컴퓨트 PSO 없이 디스패치하면 오류로 멈춘다. 앞 디스패치의 셰이더로 대신 돌지 않고 조용히 건너뛰지도 않는다 — PSO 가 0 이면
-        // 부르는 쪽이 디스패치를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · 컴퓨트 PSO 를 걸지 않은 디스패치).
-        const D3D11RHIDevice::D3D11PipelineStateRecord* pRecord = _pDevice->_pipelineStates.get( _bindings._computePSO );
-        if ( pRecord == nullptr || pRecord->_cs == nullptr )
-            reportFatalError( "D3D11 dispatch without a registered compute PSO (handle %#)", _bindings._computePSO.getPacked() );
+        const D3D11RHIDevice::D3D11PipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.get( _bindings._computePSO ), RHIBindPoint::Compute,
+                                                                                   []( const D3D11RHIDevice::D3D11PipelineStateRecord& record )
+        { return record._cs != nullptr; } );
         syncNativeState();
         if ( _pState->_boundNativeComputePSO != _bindings._computePSO )
         {
@@ -211,8 +209,7 @@ namespace sw
         outTargetExtent                     = swapChain.getImageExtent();
         if ( beginInfo._bBindColor != SW_FALSE )
         {
-            const uint32 colorBindCount = beginInfo._colorTargetCount > 0 ? beginInfo._colorTargetCount : 1u;
-            for ( uint32 attachmentIndex = 0; attachmentIndex < colorBindCount && attachmentIndex < kMaxColorAttachments; ++attachmentIndex )
+            for ( uint32 attachmentIndex = 0; attachmentIndex < beginInfo.getBoundColorCount(); ++attachmentIndex )
             {
                 const RHITextureHandle  colorHandle = beginInfo._arrColorTarget[attachmentIndex];
                 ID3D11RenderTargetView* pRTV{ nullptr };
@@ -540,11 +537,9 @@ namespace sw
 
     bool D3D11RHICommandContext::bindGraphicsPipelineForDraw()
     {
-        const D3D11RHIDevice::D3D11PipelineStateRecord* pPSO = _pDevice->_pipelineStates.get( _bindings._graphicsPSO );
-        // 백엔드 계약(네 백엔드 같음): 등록된 그래픽스 PSO 없이 그리면 오류로 멈춘다. 기본 상태로 대신 그리지 않는다 — PSO 가 0 이면 부르는 쪽이
-        // 드로우를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · 컴퓨트 PSO 를 그래픽스로 건 것).
-        if ( pPSO == nullptr || pPSO->_vs == nullptr )
-            reportFatalError( "D3D11 draw without a registered graphics PSO (handle %#)", _bindings._graphicsPSO.getPacked() );
+        const D3D11RHIDevice::D3D11PipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.get( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
+                                                                                []( const D3D11RHIDevice::D3D11PipelineStateRecord& record )
+        { return record._vs != nullptr; } );
 
         // PSO 가 읽는 슬롯에만 버퍼를 건다(정점 입력이 없는 셰이더는 레이아웃이 비어 아무 슬롯도 읽지 않는다). 건 버퍼가 부서졌으면(세대가 달라 풀리지 않는다)
         // 드로우를 버린다 — IASetVertexBuffers 를 건너뛰면 직전 드로우의 버퍼로 그린다.
@@ -601,20 +596,8 @@ namespace sw
         issue( *_pContext );
     }
 
-    void D3D11RHICommandContext::drawNative( uint32 vertexCount, uint32 startVertex )
-    {
-        if ( vertexCount == 0 )
-            return;
-        drawWith<false>( [&]( ID3D11DeviceContext& context )
-        { context.Draw( vertexCount, startVertex ); } );
-    }
-
     void D3D11RHICommandContext::drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = vertexCount == 0 || instanceCount == 0;
-        if ( bNothingToDraw )
-            return;
-
         drawWith<false>( [&]( ID3D11DeviceContext& context )
         { context.DrawInstanced( vertexCount, instanceCount, startVertex, startInstance ); } );
     }
@@ -830,9 +813,6 @@ namespace sw
 
     void D3D11RHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = indexCount == 0 || instanceCount == 0;
-        if ( bNothingToDraw )
-            return;
         drawWith<true>( [&]( ID3D11DeviceContext& context )
         { context.DrawIndexedInstanced( indexCount, instanceCount, startIndex, baseVertex, startInstance ); } );
     }
@@ -951,7 +931,7 @@ namespace sw
 
     void D3D11RHICommandContext::beginEventMarker( const utf8* pName )
     {
-        if ( pName == nullptr )
+        if ( pName == nullptr || isRecordable( "beginEventMarker" ) == false )
             return;
         ID3DUserDefinedAnnotation* pAnnotation = getAnnotation();
         if ( pAnnotation != nullptr )
@@ -968,6 +948,8 @@ namespace sw
 
     void D3D11RHICommandContext::endEventMarker()
     {
+        if ( isRecordable( "endEventMarker" ) == false )
+            return;
         ID3DUserDefinedAnnotation* pAnnotation = getAnnotation();
         if ( pAnnotation != nullptr )
             pAnnotation->EndEvent();

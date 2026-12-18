@@ -124,10 +124,7 @@ namespace sw
             return;
         // Close 실패는 기록 중 잘못된 명령이 있었다는 뜻이다. 그 리스트를 제출하면 장치가 제거되므로 이유와 함께 멈춘다.
         if ( _entry._list != nullptr )
-        {
-            endRenderPass(); // 네이티브 패스는 리스트를 넘지 못한다
             requireHr( _entry._list->Close(), "ID3D12GraphicsCommandList::Close (command list)" );
-        }
         // 이 리스트가 확정한 슬롯 테이블(온라인 블록)은 제출 뒤 GPU 가 읽는다. 얼로케이터처럼 펜스 뒤에 돌려준다.
         if ( _pDevice != nullptr )
             _pDevice->releaseOnlineBlocksDeferred( _ownState );
@@ -383,11 +380,9 @@ namespace sw
 
     bool D3D12RHICommandContext::prepareDraw( bool bIndexed )
     {
-        // 백엔드 계약(네 백엔드 같음): 등록된 그래픽스 PSO 없이 그리면 오류로 멈춘다. 조용히 건너뛰거나 앞 PSO 로 그리지 않는다 — PSO 가 0 이면
-        // 부르는 쪽이 드로우를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · PSO 를 걸지 않은 드로우).
-        const D3D12RHIDevice::D3D12PipelineStateRecord* pRecord = _pDevice->_pipelineStates.get( _bindings._graphicsPSO );
-        if ( pRecord == nullptr || pRecord->_pso == nullptr )
-            reportFatalError( "D3D12 draw without a registered graphics PSO (handle %#)", _bindings._graphicsPSO.getPacked() );
+        const D3D12RHIDevice::D3D12PipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.get( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
+                                                                                   []( const D3D12RHIDevice::D3D12PipelineStateRecord& record )
+        { return record._pso != nullptr; } );
         // 루트 시그니처는 리스트가 열릴 때 이미 걸렸다(bindBindlessRootState). 루트 인자는 PSO 를 바꿔도 남는다.
         if ( _pState->_boundNativePSO != _bindings._graphicsPSO )
         {
@@ -405,11 +400,9 @@ namespace sw
 
     bool D3D12RHICommandContext::prepareDispatch()
     {
-        // 백엔드 계약(네 백엔드 같음): 등록된 컴퓨트 PSO 없이 디스패치하면 오류로 멈춘다. 앞 디스패치의 PSO 로 대신 돌지 않고 조용히 건너뛰지도 않는다 — PSO 가 0 이면
-        // 부르는 쪽이 디스패치를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · 컴퓨트 PSO 를 걸지 않은 디스패치).
-        const D3D12RHIDevice::D3D12PipelineStateRecord* pRecord = _pDevice->_pipelineStates.get( _bindings._computePSO );
-        if ( pRecord == nullptr || pRecord->_pso == nullptr )
-            reportFatalError( "D3D12 dispatch without a registered compute PSO (handle %#)", _bindings._computePSO.getPacked() );
+        const D3D12RHIDevice::D3D12PipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.get( _bindings._computePSO ), RHIBindPoint::Compute,
+                                                                                   []( const D3D12RHIDevice::D3D12PipelineStateRecord& record )
+        { return record._pso != nullptr; } );
         // 리스트의 PSO 는 하나다 — 컴퓨트를 걸면 다음 드로우가 그래픽스 PSO 를 다시 건다.
         if ( _pState->_boundNativePSO != _bindings._computePSO )
         {
@@ -607,15 +600,9 @@ namespace sw
             transitionTexture( destination, D3D12_RESOURCE_STATE_RENDER_TARGET );
     }
 
-    void D3D12RHICommandContext::drawNative( uint32 vertexCount, uint32 startVertex )
-    {
-        drawInstancedNative( vertexCount, 1, startVertex, 0 );
-    }
-
     void D3D12RHICommandContext::drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = vertexCount == 0 || instanceCount == 0;
-        if ( bNothingToDraw || prepareDraw( false ) == false )
+        if ( prepareDraw( false ) == false )
             return;
         commandListForRecord()->DrawInstanced( vertexCount, instanceCount, startVertex, startInstance );
     }
@@ -672,8 +659,7 @@ namespace sw
 
     void D3D12RHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = indexCount == 0 || instanceCount == 0;
-        if ( bNothingToDraw || prepareDraw( true ) == false )
+        if ( prepareDraw( true ) == false )
             return;
         commandListForRecord()->DrawIndexedInstanced( indexCount, instanceCount, startIndex, baseVertex, startInstance );
     }
@@ -766,8 +752,7 @@ namespace sw
         const bool         bBackBuffer = bBindColor && beginInfo._arrColorTarget[0] == kRHIBackBufferTexture;
         D3D12RHISwapChain& swapChain   = bBackBuffer ? _pDevice->useSwapChain( beginInfo._pSwapChain ) : _pDevice->_swapChain;
         outTargetExtent                = swapChain.getImageExtent();
-        const uint32 colorBindCount    = ( beginInfo._colorTargetCount > 0 ) ? beginInfo._colorTargetCount : ( bBindColor ? 1u : 0u );
-        for ( uint32 attachmentIndex = 0; attachmentIndex < colorBindCount && attachmentIndex < kMaxColorAttachments; ++attachmentIndex )
+        for ( uint32 attachmentIndex = 0; attachmentIndex < beginInfo.getBoundColorCount(); ++attachmentIndex )
         {
             const RHITextureHandle      colorHandle = beginInfo._arrColorTarget[attachmentIndex];
             D3D12_CPU_DESCRIPTOR_HANDLE rtv{};

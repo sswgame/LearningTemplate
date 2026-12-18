@@ -33,7 +33,6 @@ namespace sw
         void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         /** @brief OpenGL 은 리소스 상태를 추적하지 않아 원소마다 읽기 · UAV 앞의 `glMemoryBarrier` 만 칩니다. 렌더 타깃은 할 일이 없습니다. */
         void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override;
-        void drawNative( uint32 vertexCount, uint32 startVertex ) override;
         void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) override;
         /** @brief 버퍼의 이번 프레임 슬롯에 씁니다. 이 백엔드의 커맨드 스트림은 버퍼 버전을 갖지 않습니다. */
         void                     updateConstantBufferNative( const RHICheckedBufferWrite& write ) override;
@@ -87,12 +86,6 @@ namespace sw
          * @brief 디스패치가 쓸 프로그램을 `setComputePipelineState` 로 건 컴퓨트 PSO 에서 고릅니다. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약 — 네 백엔드가 같습니다).
          */
         [[nodiscard]] uint32 resolveComputeProgram() const;
-        /**
-         * @brief 인덱스 없는 드로우의 몸통입니다. `draw` 와 `drawInstanced` 가 함께 씁니다.
-         * @details 메시 정점 버퍼가 설정되어 있으면 그 VAO 로, 아니면 디바이스 기본 VAO 로 그립니다. 인스턴스가 하나면 `glDrawArrays`,
-         *          둘 이상이면 `glDrawArraysInstanced` 를 부릅니다(언리얼 OpenGL RHI 의 `RHIDrawPrimitive` 와 같은 분기입니다).
-         */
-        void drawArrays( uint32 vertexCount, uint32 instanceCount, uint32 startVertex );
         /**
          * @brief 인덱스 드로우(`drawIndexedInstanced` · `drawIndexedIndirect`)가 함께 쓰는 준비 — 프로그램 · 메시 VAO · 인덱스 버퍼를 건다.
          * @return 메시 정점이나 인덱스 버퍼가 없으면(부서졌으면 진단을 남기고) false 이고 그리지 않는다.

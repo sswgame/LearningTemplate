@@ -47,8 +47,17 @@ namespace sw
 
     void IRHICommandContext::endCommandList()
     {
-        closeSuspendedRenderPass();
+        // 패스는 리스트를 넘지 못한다. 열린 패스 · 이어 그리려고 열어 둔 패스를 여기서 닫아 `_bRenderPassOpen` 이 다음 기록으로 새지 않게 한다.
+        endRenderPass();
         endCommandListNative();
+    }
+
+    void IRHICommandContext::reportMissingPipeline( RHIBindPoint point ) const
+    {
+        const bool                   bCompute = point == RHIBindPoint::Compute;
+        const RHIPipelineStateHandle handle   = bCompute ? _bindings._computePSO : _bindings._graphicsPSO;
+        reportFatalError( "%# %# without a registered %# PSO (handle %#)", getContextDevice().getBackendName(), bCompute ? "dispatch" : "draw", bCompute ? "compute" : "graphics",
+                          handle.getPacked() );
     }
 
     void IRHICommandContext::resetBindings()
@@ -274,8 +283,7 @@ namespace sw
         {
             if ( beginInfo._bBindColor == SW_FALSE )
                 return beginInfo._depthTarget == nullptr;
-            const uint32 colorCount = beginInfo._colorTargetCount > 0 ? MathUtil::min( beginInfo._colorTargetCount, kMaxColorAttachments ) : 1u;
-            for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
+            for ( uint32 colorIndex = 0; colorIndex < beginInfo.getBoundColorCount(); ++colorIndex )
             {
                 if ( beginInfo._arrColorTarget[colorIndex] == nullptr )
                     return true;
@@ -307,17 +315,13 @@ namespace sw
          */
         const utf8* findUnusableTarget( const IRHIDevice& device, const RHIRenderPassInfo& beginInfo, RHITextureHandle& outTexture )
         {
-            if ( beginInfo._bBindColor != SW_FALSE )
+            for ( uint32 colorIndex = 0; colorIndex < beginInfo.getBoundColorCount(); ++colorIndex )
             {
-                const uint32 colorCount = beginInfo._colorTargetCount > 0 ? MathUtil::min( beginInfo._colorTargetCount, kMaxColorAttachments ) : 1u;
-                for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
-                {
-                    outTexture                = beginInfo._arrColorTarget[colorIndex];
-                    const utf8* const pReason = ( outTexture == kRHIBackBufferTexture && colorIndex > 0 ) ? "is the back buffer, which binds only as color target 0"
-                                                                                                          : findTargetProblem( device, outTexture, false );
-                    if ( pReason != nullptr )
-                        return pReason;
-                }
+                outTexture                = beginInfo._arrColorTarget[colorIndex];
+                const utf8* const pReason = ( outTexture == kRHIBackBufferTexture && colorIndex > 0 ) ? "is the back buffer, which binds only as color target 0"
+                                                                                                      : findTargetProblem( device, outTexture, false );
+                if ( pReason != nullptr )
+                    return pReason;
             }
             if ( beginInfo._depthTarget == nullptr )
                 return nullptr;
@@ -340,8 +344,7 @@ namespace sw
                                 isStoreCompatible( open._depthStoreOp, next._depthStoreOp ) && ( next._depthTarget == nullptr || keepsContent( next._depthLoadOp ) );
         if ( bSameFrame == false || bSameDepth == false )
             return false;
-        const uint32 colorCount = next._bBindColor != SW_FALSE ? ( next._colorTargetCount > 0 ? MathUtil::min( next._colorTargetCount, kMaxColorAttachments ) : 1u ) : 0u;
-        for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
+        for ( uint32 colorIndex = 0; colorIndex < next.getBoundColorCount(); ++colorIndex )
         {
             const bool bSameColor = open._arrColorTarget[colorIndex] == next._arrColorTarget[colorIndex] && open._arrColorTargetSlice[colorIndex] == next._arrColorTargetSlice[colorIndex] &&
                                     open._arrColorTargetMip[colorIndex] == next._arrColorTargetMip[colorIndex] && isStoreCompatible( open._arrStoreOp[colorIndex], next._arrStoreOp[colorIndex] );
@@ -353,13 +356,9 @@ namespace sw
 
     void IRHICommandContext::recordPassTargetUse( const RHIRenderPassInfo& beginInfo )
     {
-        if ( beginInfo._bBindColor != SW_FALSE )
+        for ( uint32 colorIndex = 0; colorIndex < beginInfo.getBoundColorCount(); ++colorIndex )
         {
-            const uint32 colorCount = beginInfo._colorTargetCount > 0 ? MathUtil::min( beginInfo._colorTargetCount, kMaxColorAttachments ) : 1u;
-            for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
-            {
-                recordTextureUse( beginInfo._arrColorTarget[colorIndex] );
-            }
+            recordTextureUse( beginInfo._arrColorTarget[colorIndex] );
         }
         recordTextureUse( beginInfo._depthTarget );
     }
@@ -575,7 +574,8 @@ namespace sw
         if ( isDrawAllowed( "draw" ) == false || isGeometryRangeInside( vertexCount, startVertex, false, "draw" ) == false )
             return;
         validateRootConstants( RHIBindPoint::Graphics, "draw" );
-        drawNative( vertexCount, startVertex );
+        if ( vertexCount != 0 )
+            drawInstancedNative( vertexCount, 1, startVertex, 0 );
     }
 
     void IRHICommandContext::drawInstanced( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
@@ -583,7 +583,9 @@ namespace sw
         if ( isDrawAllowed( "drawInstanced" ) == false || isGeometryRangeInside( vertexCount, startVertex, false, "drawInstanced" ) == false )
             return;
         validateRootConstants( RHIBindPoint::Graphics, "drawInstanced" );
-        drawInstancedNative( vertexCount, instanceCount, startVertex, startInstance );
+        const bool bNothingToDraw = vertexCount == 0 || instanceCount == 0;
+        if ( bNothingToDraw == false )
+            drawInstancedNative( vertexCount, instanceCount, startVertex, startInstance );
     }
 
     void IRHICommandContext::drawIndexedInstanced( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
@@ -591,7 +593,9 @@ namespace sw
         if ( isDrawAllowed( "drawIndexedInstanced" ) == false || isGeometryRangeInside( indexCount, startIndex, true, "drawIndexedInstanced" ) == false )
             return;
         validateRootConstants( RHIBindPoint::Graphics, "drawIndexedInstanced" );
-        drawIndexedInstancedNative( indexCount, instanceCount, startIndex, baseVertex, startInstance );
+        const bool bNothingToDraw = indexCount == 0 || instanceCount == 0;
+        if ( bNothingToDraw == false )
+            drawIndexedInstancedNative( indexCount, instanceCount, startIndex, baseVertex, startInstance );
     }
 
     void IRHICommandContext::drawIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )

@@ -298,9 +298,9 @@ namespace sw
 
         const bool       bBindColor = beginInfo._bBindColor != SW_FALSE;
         const bool       bHasDepth  = beginInfo._depthTarget != nullptr;
-        const uint32     colorCount = bBindColor ? ( beginInfo._colorTargetCount > 0 ? beginInfo._colorTargetCount : 1u ) : 0u;
+        const uint32     colorCount = beginInfo.getBoundColorCount();
         RHITextureHandle colorHandles[kMaxColorAttachments]{};
-        for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount && attachmentIndex < kMaxColorAttachments; ++attachmentIndex )
+        for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount; ++attachmentIndex )
         {
             colorHandles[attachmentIndex] = beginInfo._arrColorTarget[attachmentIndex];
         }
@@ -714,12 +714,10 @@ namespace sw
 
     void OpenGLRHICommandContext::bindDrawPipeline( uint32& outMode )
     {
-        // 백엔드 계약(네 백엔드 같음): 등록된 그래픽스 PSO 없이 그리면 오류로 멈춘다. 기본 프로그램으로 대신 그리지 않는다 — PSO 가 0 이면
-        // 부르는 쪽이 드로우를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · PSO 를 걸지 않은 드로우).
-        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = _pDevice->_pipelineStates.get( _bindings._graphicsPSO );
-        if ( pPSO == nullptr || pPSO->_program == 0 )
-            reportFatalError( "GL draw without a registered graphics PSO (handle %#)", _bindings._graphicsPSO.getPacked() );
-        outMode = kArrGlPrimitive[pPSO->_topology];
+        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.get( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
+                                                                                  []( const OpenGLRHIDevice::OpenGLPipelineStateRecord& record )
+        { return record._program != 0; } );
+        outMode                                                = kArrGlPrimitive[pPSO->_topology];
         if ( outMode == GL_PATCHES )
             glPatchParameteri( GL_PATCH_VERTICES, 3 );
         glUseProgram( pPSO->_program ); // 디스패치가 프로그램을 바꾼다 — 드로우마다 건다
@@ -733,37 +731,10 @@ namespace sw
 
     uint32 OpenGLRHICommandContext::resolveComputeProgram() const
     {
-        // 백엔드 계약(네 백엔드 같음): 등록된 컴퓨트 PSO 없이 디스패치하면 오류로 멈춘다. 조용히 건너뛰지 않고 그래픽스 프로그램으로도 돌지 않는다 — PSO 가 0 이면
-        // 부르는 쪽이 디스패치를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · 컴퓨트 PSO 를 걸지 않은 디스패치).
-        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = _pDevice->_pipelineStates.get( _bindings._computePSO );
-        if ( pPSO == nullptr || pPSO->_program == 0 )
-            reportFatalError( "GL dispatch without a registered compute PSO (handle %#)", _bindings._computePSO.getPacked() );
+        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.get( _bindings._computePSO ), RHIBindPoint::Compute,
+                                                                                  []( const OpenGLRHIDevice::OpenGLPipelineStateRecord& record )
+        { return record._program != 0; } );
         return pPSO->_program;
-    }
-
-    void OpenGLRHICommandContext::drawArrays( uint32 vertexCount, uint32 instanceCount, uint32 startVertex )
-    {
-        const bool bNothingToDraw = vertexCount == 0 || instanceCount == 0;
-        if ( bNothingToDraw )
-            return;
-
-        GLenum mode{ GL_TRIANGLES };
-        bindDrawPipeline( mode );
-        if ( bindVertexInputsForDraw() == false )
-            return;
-
-        if ( instanceCount == 1 )
-            glDrawArrays( mode, static_cast<GLint>( startVertex ), static_cast<GLsizei>( vertexCount ) );
-        else
-            glDrawArraysInstanced( mode, static_cast<GLint>( startVertex ), static_cast<GLsizei>( vertexCount ), static_cast<GLsizei>( instanceCount ) );
-
-        glBindVertexArray( 0 );
-        glBindBuffer( GL_ARRAY_BUFFER, 0 );
-    }
-
-    void OpenGLRHICommandContext::drawNative( uint32 vertexCount, uint32 startVertex )
-    {
-        drawArrays( vertexCount, 1, startVertex );
     }
 
     void OpenGLRHICommandContext::drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
@@ -771,7 +742,19 @@ namespace sw
         // startInstance 는 무시한다(GL 3.1 호환 glDrawArraysInstanced 에는 시작 인스턴스 인자가 없다).
         // 인스턴스 자리가 필요한 씬 드로우는 drawIndirect 와 인스턴스 슬롯 스트림을 쓴다.
         (void)startInstance;
-        drawArrays( vertexCount, instanceCount, startVertex );
+        GLenum mode{ GL_TRIANGLES };
+        bindDrawPipeline( mode );
+        if ( bindVertexInputsForDraw() == false )
+            return;
+
+        // 메시 VAO 가 없으면 디바이스 기본 VAO 로 그린다. 인스턴스가 하나면 glDrawArrays(언리얼 OpenGL RHI `RHIDrawPrimitive` 와 같은 분기).
+        if ( instanceCount == 1 )
+            glDrawArrays( mode, static_cast<GLint>( startVertex ), static_cast<GLsizei>( vertexCount ) );
+        else
+            glDrawArraysInstanced( mode, static_cast<GLint>( startVertex ), static_cast<GLsizei>( vertexCount ), static_cast<GLsizei>( instanceCount ) );
+
+        glBindVertexArray( 0 );
+        glBindBuffer( GL_ARRAY_BUFFER, 0 );
     }
 
     void OpenGLRHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
@@ -828,7 +811,7 @@ namespace sw
         GLenum mode{ GL_TRIANGLES };
         bindDrawPipeline( mode );
 
-        // 메시를 걸지 않은 간접 드로우(GPU 입자 — SV_VertexID 로 정점을 만든다)는 정점 입력이 없는 PSO 라 빈 VAO 로 그린다(drawArrays 와 같다).
+        // 메시를 걸지 않은 간접 드로우(GPU 입자 — SV_VertexID 로 정점을 만든다)는 정점 입력이 없는 PSO 라 빈 VAO 로 그린다(drawInstancedNative 와 같다).
         const GLuint argumentBuffer = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
         if ( argumentBuffer == 0 || bindVertexInputsForDraw() == false )
             return;
@@ -899,10 +882,9 @@ namespace sw
     {
         // startInstance 는 drawInstanced 와 같이 무시한다(인스턴스 자리가 필요한 씬 드로우는 인스턴스 슬롯 스트림을 쓴다).
         (void)startInstance;
-        const bool bNothingToDraw = indexCount == 0 || instanceCount == 0;
-        GLenum     mode{ GL_TRIANGLES };
-        GLenum     indexType{ GL_UNSIGNED_INT };
-        if ( bNothingToDraw || bindIndexedMeshForDraw( mode, indexType ) == false )
+        GLenum mode{ GL_TRIANGLES };
+        GLenum indexType{ GL_UNSIGNED_INT };
+        if ( bindIndexedMeshForDraw( mode, indexType ) == false )
             return;
         const uint32 indexBytes = ( indexType == GL_UNSIGNED_SHORT ) ? 2u : 4u;
         const void*  pOffset    = reinterpret_cast<const void*>( static_cast<uintptr_t>( _bindings._geometry._index._offset + startIndex * indexBytes ) );

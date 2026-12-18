@@ -682,7 +682,6 @@ namespace sw::test
         void   setViewportNative( const RHIViewport& viewport ) override { _viewport = viewport; }
         void   setScissorRectNative( const RHIScissorRect& rect ) override { _scissor = rect; }
         void   endRenderPassNative() override { ++_endNativeCount; }
-        void   drawNative( uint32, uint32 ) override { ++_drawNativeCount; }
         void   drawInstancedNative( uint32, uint32, uint32, uint32 ) override { ++_drawNativeCount; }
         void   drawIndexedInstancedNative( uint32, uint32, uint32, int32, uint32 ) override { ++_drawNativeCount; }
         void   drawIndirectNative( const RHICheckedIndirectArgs& ) override { ++_drawNativeCount; }

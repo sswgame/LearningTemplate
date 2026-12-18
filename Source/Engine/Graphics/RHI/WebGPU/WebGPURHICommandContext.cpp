@@ -140,7 +140,6 @@ namespace sw
     {
         if ( _bOwnEncoder == SW_FALSE || _ownEncoder == nullptr )
             return;
-        endRenderPass();
         endComputePass();
         WGPUCommandBufferDescriptor desc{};
         _finishedCommandBuffer = wgpuCommandEncoderFinish( _ownEncoder, &desc );
@@ -189,8 +188,7 @@ namespace sw
         uint32                        colorCount = 0;
         if ( beginInfo._bBindColor != SW_FALSE )
         {
-            const uint32 bindCount = MathUtil::min( beginInfo._colorTargetCount > 0 ? beginInfo._colorTargetCount : 1u, kMaxColorAttachments );
-            for ( uint32 attachment = 0; attachment < bindCount; ++attachment )
+            for ( uint32 attachment = 0; attachment < beginInfo.getBoundColorCount(); ++attachment )
             {
                 WGPUTextureView        view   = nullptr;
                 const RHITextureHandle handle = beginInfo._arrColorTarget[attachment];
@@ -498,10 +496,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool WebGPURHICommandContext::prepareDraw()
     {
-        const WebGPUPipelineRecord* pPipeline = _pDevice->_pipelines.get( _bindings._graphicsPSO );
-        // 백엔드 계약(다섯 백엔드 같음): 등록된 그래픽스 PSO 없이 그리면 오류로 멈춘다(부르는 쪽의 결함).
-        if ( pPipeline == nullptr || pPipeline->_renderPipeline == nullptr )
-            reportFatalError( "WebGPU draw without a registered graphics PSO (handle %#)", _bindings._graphicsPSO.getPacked() );
+        const WebGPUPipelineRecord* pPipeline =
+            requirePipeline( _pDevice->_pipelines.get( _bindings._graphicsPSO ), RHIBindPoint::Graphics, []( const WebGPUPipelineRecord& record )
+        { return record._renderPipeline != nullptr; } );
         if ( _state._boundRenderPSO != _bindings._graphicsPSO )
         {
             wgpuRenderPassEncoderSetPipeline( _state._renderPass, pPipeline->_renderPipeline );
@@ -537,23 +534,16 @@ namespace sw
         } );
     }
 
-    void WebGPURHICommandContext::drawNative( uint32 vertexCount, uint32 startVertex )
-    {
-        drawInstancedNative( vertexCount, 1, startVertex, 0 );
-    }
-
     void WebGPURHICommandContext::drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = _state._renderPass == nullptr || vertexCount == 0 || instanceCount == 0;
-        if ( bNothingToDraw || prepareDraw() == false )
+        if ( _state._renderPass == nullptr || prepareDraw() == false )
             return;
         wgpuRenderPassEncoderDraw( _state._renderPass, vertexCount, instanceCount, startVertex, startInstance );
     }
 
     void WebGPURHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = _state._renderPass == nullptr || indexCount == 0 || instanceCount == 0;
-        if ( bNothingToDraw || prepareDraw() == false )
+        if ( _state._renderPass == nullptr || prepareDraw() == false )
             return;
         if ( prepareIndexBuffer() == false )
             return;
@@ -596,9 +586,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     WGPUComputePassEncoder WebGPURHICommandContext::prepareDispatch()
     {
-        const WebGPUPipelineRecord* pPipeline = _pDevice != nullptr ? _pDevice->_pipelines.get( _bindings._computePSO ) : nullptr;
-        if ( pPipeline == nullptr || pPipeline->_computePipeline == nullptr )
-            reportFatalError( "WebGPU dispatch without a registered compute PSO (handle %#)", _bindings._computePSO.getPacked() );
+        const WebGPUPipelineRecord* pPipeline =
+            requirePipeline( _pDevice->_pipelines.get( _bindings._computePSO ), RHIBindPoint::Compute, []( const WebGPUPipelineRecord& record )
+        { return record._computePipeline != nullptr; } );
         const WGPUComputePassEncoder pass = ensureComputePass();
         if ( pass == nullptr )
             return nullptr;
