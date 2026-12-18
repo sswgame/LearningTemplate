@@ -112,6 +112,12 @@ namespace sw
          *          빌드는 `/DELAYLOAD` 를 쓰지 않고(`ArchitectureTest.NoBuiltLibraryHasDelayLoadedImports` 가 산출물을 본다), 이것은 그 규칙을 어긴 라이브러리를 올리기 전에 거절하는 마지막 그물이다.
          */
         static bool shouldRejectDelayImports( string_view moduleName, string_view modulePath, const vector<uint8>& bytes );
+        /**
+         * @brief 읽은 모듈 이미지 @p bytes 를 올려도 되는지 봅니다: 엔진 ABI 다이제스트가 지금 엔진과 같고, 지연 import 가 없다. 아니면 오류를 남기고 false 입니다.
+         * @details 섀도 복사본(`writeShadowCopy`)과 복사 없이 여는 공용 모듈이 같은 검사를 부른다 — 검사를 하나 더하면 여기만 고친다. 다이제스트가 없는 모듈도
+         *          거절한다(동적 모듈은 모두 `sw_register_dynamic_module` 이 다이제스트를 박는다). @p pMismatchHint 는 다이제스트가 다를 때 로그 끝에 붙는 할 일이다.
+         */
+        [[nodiscard]] static bool validateModuleImage( string_view moduleName, string_view modulePath, const vector<uint8>& bytes, const utf8* pMismatchHint );
 
         /**
          * @brief 원본을 읽어 대조하고, 세대 이름을 붙인 섀도 복사본(과 디버그 심볼)을 씁니다. 아직 로드하지 않습니다.

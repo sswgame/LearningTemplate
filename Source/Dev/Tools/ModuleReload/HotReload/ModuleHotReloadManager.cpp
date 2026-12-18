@@ -148,14 +148,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "ModuleHotReloadManager.FailedReadModuleFile", "Failed to read the module %# (locked)", modulePath.str() );
                     return false;
                 }
-                string moduleDigest;
-                if ( ModuleLibraryPatch::findEngineABIDigest( bytes, moduleDigest ) == false || moduleDigest != engine::getEngineABIDigest() )
-                {
-                    SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleFileBuiltAgainstDifferent", "Module %# was built against different engine headers than the running engine (module '%#', engine %#) — rebuild them together",
-                                     moduleName, moduleDigest, engine::getEngineABIDigest() );
-                    return false;
-                }
-                return ModuleShadowCopy::shouldRejectDelayImports( moduleName, modulePath.str(), bytes ) == false;
+                return ModuleShadowCopy::validateModuleImage( moduleName, modulePath.str(), bytes, "rebuild the engine and its modules together" );
             }
         };
     } // namespace
