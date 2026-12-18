@@ -15,6 +15,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineLoadStatus.h"
 
 namespace sw
 {
@@ -46,9 +47,9 @@ namespace sw
         void onPresenceReply( const OnlineResult<SocialPresenceReply>& reply );
         void applyNotification( const SocialNotification& notification );
 
-        AsyncLoadState getState() const { return _state; }
-        uint16         getErrorCode() const { return _errorCode; }
-        uint64         getRevision() const { return _revision; }
+        AsyncLoadState getState() const { return _status._state; }
+        uint16         getErrorCode() const { return _status._errorCode; }
+        uint64         getRevision() const { return _status._revision; }
         /** @brief 화면이 이 모델을 약하게 빌리는 출처입니다(`WeakRef`) — 모델이 화면보다 먼저 사라져도 화면이 사라진 모델을 부르지 않는다. */
         WeakRefSource& getWeakRefSource() { return _weakRefSource; }
         uint32         getPendingRequestCount() const { return _pendingRequestCount; }
@@ -66,10 +67,8 @@ namespace sw
         vector<SocialNotification> _listPolled;
         ConsumerLease              _consumerLease;
         SocialClient*              _pClient;
-        uint64                     _revision;
+        OnlineLoadStatus           _status;
         uint32                     _pendingRequestCount;
-        uint16                     _errorCode;
-        AsyncLoadState             _state;
         uint8                      _bStale : 1;    ///< 목록을 다시 물어야 한다(친구가 바뀌었다는 알림을 받았다)
         WeakRefSource              _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 모델을 돌려받지 않는다
     };
