@@ -640,8 +640,7 @@ namespace sw
             (void)VectorUtil::removeIf( fileSettings._listDataLayer, []( const SceneDataLayerDef& layer )
             { return layer._bInherited; } );
             XMLDocument sceneSettingsDoc;
-            if ( sceneSettingsDoc.parse( XMLSerializer::serialize( &fileSettings, *SceneSettings::StaticType() ) ) == false ||
-                 sceneSettingsDoc.getRoot().isValid() == false )
+            if ( sceneSettingsDoc.parse( XMLSerializer::serialize( &fileSettings, *SceneSettings::StaticType() ) ) == false )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.SceneWorldSettingsCould", "Scene '%#' world settings could not be written - the scene is not saved", _name );
                 return false;
@@ -669,7 +668,7 @@ namespace sw
             if ( sceneObject._prefabOverrideXML.empty() == false )
             {
                 XMLDocument overrideDoc;
-                if ( overrideDoc.parse( sceneObject._prefabOverrideXML ) && overrideDoc.getRoot().isValid() )
+                if ( overrideDoc.parse( sceneObject._prefabOverrideXML ) )
                     sceneObjectNode.appendClone( overrideDoc.getRoot() );
                 else
                     SW_LOG_ERROR_ID( "SceneDocument.EntityPrefabOverridesNot", "Entity '%#' has prefab overrides that are not XML - they are not written", sceneObject._name );

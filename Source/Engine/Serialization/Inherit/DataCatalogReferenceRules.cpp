@@ -375,7 +375,7 @@ namespace sw
     {
         using Internal = DataCatalogReferencesInternal;
         XMLDocument doc;
-        if ( doc.parse( tableText, sourceName ) == false || doc.getRoot().isValid() == false )
+        if ( doc.parse( tableText, sourceName ) == false )
         {
             SW_LOG_ERROR_ID( "DataCatalogReferences.TableInvalid", "Catalog reference rule table '%#' could not be parsed: %#", sourceName, doc.getLastError() );
             return false;
@@ -537,7 +537,7 @@ namespace sw
                 // 파일 칸은 참조 글이다(GUID · 경로) — 풀리지 않으면 읽지 못한 것과 같은 오류다.
                 const expected<AssetReferenceTarget> target  = AssetIndex::readReferenceText( targetFile );
                 const bool                           bLoaded = target.has_value() && targetDoc.loadAsset( AssetID{ target->_path } );
-                if ( bLoaded == false || targetDoc.getRoot().isValid() == false )
+                if ( bLoaded == false )
                 {
                     issues.addError( "XMLCatalog.ReferenceFileUnreadable", "%#=\"%#\" could not be read - <%#> references cannot be checked and the catalog does not load",
                                      rule._fileAttribute.c_str(), targetFile, rule._target.c_str() );

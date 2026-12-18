@@ -288,7 +288,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
             continue;
         string      text;
         XMLDocument doc;
-        const bool  bDocumentRead = FileUtil::readTextFile( normalized, text ).has_value() && doc.parse( text, normalized.str() ) && doc.getRoot().isValid();
+        const bool  bDocumentRead = FileUtil::readTextFile( normalized, text ).has_value() && doc.parse( text, normalized.str() );
         if ( bDocumentRead == false )
             continue; // 읽지 못하는 글은 런타임 검증의 몫이다
         scan._relativePath = string( relativePath );

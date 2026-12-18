@@ -115,7 +115,7 @@ namespace sw::editor
     bool EditorGlobalVariableCommands::applyPresetText( string_view presetText )
     {
         XMLDocument doc;
-        if ( doc.parse( presetText ) == false || doc.getRoot().isValid() == false )
+        if ( doc.parse( presetText ) == false )
             return false;
         EditorGlobalVariableCommandsInternal::forEachVariable( doc, []( GlobalVariableInfo& info, const utf8* pValue )
         {

@@ -430,7 +430,7 @@ namespace sw
                             continue;
                         }
                         XMLDocument doc;
-                        if ( doc.parse( bComposed ? string_view{ flatText } : string_view{ text }, file._absolutePath.str() ) && doc.getRoot().isValid() )
+                        if ( doc.parse( bComposed ? string_view{ flatText } : string_view{ text }, file._absolutePath.str() ) )
                             check.addDocument( doc.getRoot(), file._assetID );
                     }
                 }
@@ -929,7 +929,7 @@ namespace sw
                 if ( references.isRootMentioned( packedText ) )
                 {
                     XMLDocument doc;
-                    const bool  bBrokenReference = doc.parse( packedText, absPath.str() ) && doc.getRoot().isValid() && references.validateDocumentAndReport( doc.getRoot(), absPath.str() ) == false;
+                    const bool  bBrokenReference = doc.parse( packedText, absPath.str() ) && references.validateDocumentAndReport( doc.getRoot(), absPath.str() ) == false;
                     if ( bBrokenReference )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.PackCookBrokenReference", "Pack cook: '%#' names ids that are not in the file (rules in %#)", absPath.str(), DataCatalogReferenceRules::kTableAssetID );

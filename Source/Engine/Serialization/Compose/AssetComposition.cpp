@@ -87,6 +87,20 @@ namespace sw
                     addPending( state, assetID );
             }
 
+            /** @brief 경로 교체 · 변형이 물은 로드 축 태그를 @p pMapTag 표의 @p assetID 줄에 더합니다(태그가 바뀌면 다시 읽는다). */
+            static void addLoadTags( AssetComposition::State& state, unordered_map<string, vector<string>> AssetComposition::State::* pMapTag, const AssetReadGeneration readGeneration,
+                                     const string_view assetID, const vector<string>& listLoadTag )
+            {
+                const string      key{ assetID };
+                ScopedLock<mutex> lock{ state._mutex };
+                vector<string>&   listTag = ( state.*pMapTag )[key];
+                for ( const string& tag : listLoadTag )
+                {
+                    VectorUtil::addUnique( listTag, tag );
+                }
+                addPendingIfStale( state, readGeneration._generation, key );
+            }
+
             /** @brief 번호 @p inoutRevision 뒤에 바뀐 기록을 모읍니다. @p bVaryingOnly 면 로드 축 · 층에 기댄 것만입니다. */
             static void collectChanges( AssetComposition::State& state, uint64& inoutRevision, bool bVaryingOnly, vector<AssetDigestEntry>& outListEntry )
             {
@@ -208,28 +222,12 @@ namespace sw
 
     void AssetComposition::recordRemap( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag )
     {
-        State&            state = *_pState;
-        const string      key{ assetID };
-        ScopedLock<mutex> lock{ state._mutex };
-        vector<string>&   listTag = state._mapRemapTag[key];
-        for ( const string& tag : listLoadTag )
-        {
-            VectorUtil::addUnique( listTag, tag );
-        }
-        AssetCompositionInternal::addPendingIfStale( state, readGeneration._generation, key );
+        AssetCompositionInternal::addLoadTags( *_pState, &State::_mapRemapTag, readGeneration, assetID, listLoadTag );
     }
 
     void AssetComposition::recordVariant( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag )
     {
-        State&            state = *_pState;
-        const string      key{ assetID };
-        ScopedLock<mutex> lock{ state._mutex };
-        vector<string>&   listTag = state._mapVariantTag[key];
-        for ( const string& tag : listLoadTag )
-        {
-            VectorUtil::addUnique( listTag, tag );
-        }
-        AssetCompositionInternal::addPendingIfStale( state, readGeneration._generation, key );
+        AssetCompositionInternal::addLoadTags( *_pState, &State::_mapVariantTag, readGeneration, assetID, listLoadTag );
     }
 
     void AssetComposition::notifyTagsChanged( const vector<string>& listChangedTag )
@@ -247,15 +245,13 @@ namespace sw
             if ( isAffected( record._listLoadTag ) )
                 AssetCompositionInternal::addPending( state, assetID );
         }
-        for ( const auto& [assetID, listTag] : state._mapRemapTag )
+        for ( const unordered_map<string, vector<string>>* pMapTag : { &state._mapRemapTag, &state._mapVariantTag } )
         {
-            if ( isAffected( listTag ) )
-                AssetCompositionInternal::addPending( state, assetID );
-        }
-        for ( const auto& [assetID, listTag] : state._mapVariantTag )
-        {
-            if ( isAffected( listTag ) )
-                AssetCompositionInternal::addPending( state, assetID );
+            for ( const auto& [assetID, listTag] : *pMapTag )
+            {
+                if ( isAffected( listTag ) )
+                    AssetCompositionInternal::addPending( state, assetID );
+            }
         }
     }
 
@@ -318,22 +314,6 @@ namespace sw
         VectorUtil::sort( outListAssetID );
     }
 
-    void AssetComposition::collectDigest( vector<AssetDigestEntry>& outListEntry ) const
-    {
-        outListEntry.clear();
-        {
-            State&            state = *_pState;
-            ScopedLock<mutex> lock{ state._mutex };
-            for ( const auto& [assetID, record] : state._mapRecord )
-            {
-                if ( record.isComparedBetweenPeers() )
-                    outListEntry.push_back( AssetDigestEntry{ assetID, record._hash } );
-            }
-        }
-        VectorUtil::sort( outListEntry, []( const AssetDigestEntry& lhs, const AssetDigestEntry& rhs )
-        { return lhs._assetID < rhs._assetID; } );
-    }
-
     void AssetComposition::collectTagDependentChanges( uint64& inoutRevision, vector<AssetDigestEntry>& outListEntry ) const
     {
         AssetCompositionInternal::collectChanges( *_pState, inoutRevision, true, outListEntry );
@@ -382,7 +362,7 @@ namespace sw
             }
             return count;
         };
-        State&            state = *_pState; // 잠금은 const 안에서도 잡는다(collectDigest 와 같다)
+        State&            state = *_pState; // 잠금은 const 안에서도 잡는다(collectChanges 와 같다)
         ScopedLock<mutex> lock{ state._mutex };
         return countUnder( state._mapRecord ) + countUnder( state._mapRemapTag ) + countUnder( state._mapVariantTag );
     }

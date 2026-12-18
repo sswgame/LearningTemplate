@@ -364,6 +364,7 @@ namespace sw
          * @brief XML 전체 문서를 파싱합니다(내부 버퍼에 복사합니다).
          * @param sourceName 오류에 적는 이름(대개 경로)입니다. 비우면 `<memory>` 입니다.
          * @return 실패하면 false 이고 문서는 부르기 전 그대로입니다(parse · load 모두). 까닭은 `getLastError` 입니다.
+         *         성공하면 루트 원소가 늘 있다(원소 없는 글 · 빈 쿠킹본은 실패다) — 부르는 쪽은 이름 없는 `getRoot()` 를 다시 검사하지 않는다.
          */
         [[nodiscard]] bool parse( string_view xmlText, string_view sourceName = {} );
         /**

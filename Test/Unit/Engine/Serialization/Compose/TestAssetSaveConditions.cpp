@@ -263,7 +263,8 @@ SW_TEST_CASE( AssetSaveConditionTest, TagOverrideVariantIsReloadedWhenItsTagChan
     composition.takePendingReload( listReload );
     SW_EXPECT_EQUAL( size_t( 1 ), listReload.size() );
     vector<AssetDigestEntry> listDigest;
-    composition.collectDigest( listDigest );
+    uint64 digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
+    composition.collectTagDependentChanges( digestRevision, listDigest );
     SW_EXPECT_TRUE( listDigest.empty() );
 }
 

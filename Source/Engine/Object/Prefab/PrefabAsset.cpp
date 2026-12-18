@@ -226,7 +226,7 @@ namespace sw
                     if ( node._overrideXML.empty() == false )
                     {
                         XMLDocument overrideDoc;
-                        if ( overrideDoc.parse( node._overrideXML ) == false || overrideDoc.getRoot().isValid() == false )
+                        if ( overrideDoc.parse( node._overrideXML ) == false )
                         {
                             SW_LOG_ERROR_ID( "PrefabAsset.NestedPrefabInstanceOverrides", "Nested prefab instance '%#' has overrides that are not XML", node._name );
                             return false;
@@ -953,7 +953,7 @@ namespace sw
             const string fullBody = ( _stateFormat == SerializeFormat::XML ) ? _stateData : convertState( SerializeFormat::XML );
             XMLDocument  fullBodyDoc;
             const bool   bBodyParsed = fullBody.empty() == false && fullBodyDoc.parse( fullBody );
-            if ( bBodyParsed && fullBodyDoc.getRoot().isValid() )
+            if ( bBodyParsed )
                 (void)completeRoot.appendClone( fullBodyDoc.getRoot() );
             const string variantText  = xmlDoc.saveToString();
             const bool   bCompleteDoc = PrefabAssetInternal::writeNodesToXML( completeRoot, _listNestedInstance, PrefabAssetInternal::kRootParent );
@@ -1002,7 +1002,7 @@ namespace sw
             completeRoot.setAttribute( attribute.getName(), attribute.getValue() );
         }
         XMLDocument fullBodyDoc;
-        const bool  bFullBody = xmlBody.empty() == false && fullBodyDoc.parse( fullBody ) && fullBodyDoc.getRoot().isValid();
+        const bool  bFullBody = xmlBody.empty() == false && fullBodyDoc.parse( fullBody );
         bool        bBodyDone = bFullBody == false;
         for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
         {

@@ -629,7 +629,7 @@ namespace sw
     {
         outStateXML.clear();
         XMLDocument stateDoc;
-        if ( stateDoc.parse( stateXML ) == false || stateDoc.getRoot().isValid() == false )
+        if ( stateDoc.parse( stateXML ) == false )
             return false;
         const XMLNode stateRoot = stateDoc.getRoot();
 
@@ -637,7 +637,7 @@ namespace sw
         XMLDocument            defaultDoc;
         const expected<string> defaultState   = PrefabOverridesInternal::saveDefaultText( scratch, hashed_string{}, SerializeFormat::XML );
         const bool             bDefaultParsed = defaultState.has_value() && defaultDoc.parse( *defaultState );
-        if ( bDefaultParsed == false || defaultDoc.getRoot().isValid() == false )
+        if ( bDefaultParsed == false )
             return false;
 
         XMLDocument   outDoc;

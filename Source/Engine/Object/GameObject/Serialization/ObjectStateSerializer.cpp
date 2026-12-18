@@ -76,7 +76,7 @@ namespace sw
                 else
                 {
                     XMLDocument document;
-                    if ( document.parse( stateText ) == false || document.getRoot().isValid() == false )
+                    if ( document.parse( stateText ) == false )
                         return listMissing;
                     const XMLNode root = document.getRoot();
                     XMLSerializer::collectMissingRequired( root, typeInfo, listMissing );
