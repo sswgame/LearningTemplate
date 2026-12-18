@@ -10,6 +10,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/File/PlatformFileUtil.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw
@@ -129,7 +130,7 @@ namespace sw
         string                             _id;
         vector<AbsolutePath> _listOpenTemp SW_GUARDED_BY( _mutex ); ///< 기록에 `+` 로 적고 아직 끝나지 않은 임시
         uint64 _tempSerial                 SW_GUARDED_BY( _mutex ); ///< 같은 대상을 여러 스레드가 함께 써도 임시가 겹치지 않게 하는 번호
-        int64                              _lockHandle;             ///< `PlatformFileUtil::createExclusiveFile` 의 핸들(`NativeFileHandle`)
-        int64 _journalHandle               SW_GUARDED_BY( _mutex ); ///< 기록 파일 핸들(`NativeFileHandle`)
+        NativeFileHandle                   _lockHandle;             ///< `PlatformFileUtil::createExclusiveFile` 의 핸들
+        NativeFileHandle _journalHandle    SW_GUARDED_BY( _mutex ); ///< 기록 파일 핸들
     };
 } // namespace sw

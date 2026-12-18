@@ -41,6 +41,12 @@ namespace sw
 
         [[nodiscard]] static constexpr bool isSeparator( utf8 ch ) noexcept { return CharUtil::isPathSeparator( ch ); }
 
+        /** @brief 폴더 안 이름 하나(구분자 · `.` · `..` 없음)인지입니다. 쥔 폴더 기준으로 여는 연산(`PlatformFileSystem` 의 `*Child`)이 연 폴더 밖을 가리키는 이름을 거른다. */
+        [[nodiscard]] static constexpr bool isChildName( string_view name ) noexcept
+        {
+            return name.empty() == false && name != "." && name != ".." && name.find_first_of( kSeparators ) == string_view::npos;
+        }
+
         /** @brief 디스크 비교 규칙의 글자 하나입니다(`\` → `/`, 대소문자는 Windows 만 접는다). 글자마다 1:1 이라 접은 글은 길이가 같다. 디스크 경로의 같음 판정과 비교용 글이 모두 이것을 쓴다. */
         [[nodiscard]] static utf8 foldDiskPathChar( utf8 ch ) noexcept
         {

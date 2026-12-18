@@ -199,35 +199,21 @@ namespace sw
             return {};
         }
 
-        const string_view r = PathRules::trimTrailingSlashes( root );
-
-        if ( relative.empty() )
-            return normalizeSeparators( r );
-
         string_view rel = relative;
         while ( rel.empty() == false && PathRules::isSeparator( rel.front() ) )
         {
             rel.remove_prefix( 1 );
         }
 
-        StringBuilder<constant::buffer::kMax512> sb;
-        sb.ensureCapacity( r.size() + 1 + rel.size() );
-        for ( const utf8 ch : r )
-        {
-            sb.append( ( ch == '\\' ) ? '/' : ch );
-        }
-
+        string result{ PathRules::trimTrailingSlashes( root ) };
         if ( rel.empty() == false )
         {
-            if ( sb.view().empty() == false && sb.view().back() != '/' )
-                sb.append( '/' );
-            for ( const utf8 ch : rel )
-            {
-                sb.append( ( ch == '\\' ) ? '/' : ch );
-            }
+            if ( result.empty() == false && PathRules::isSeparator( result.back() ) == false )
+                result.push_back( '/' );
+            result.append( rel );
         }
-
-        return string( sb.view() );
+        StringUtil::replaceChar( result, '\\', '/' );
+        return result;
     }
 
     bool PathText::hasParentComponent( string_view path )

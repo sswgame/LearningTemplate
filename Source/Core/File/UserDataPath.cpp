@@ -32,22 +32,32 @@ namespace sw
                 return AbsolutePath::tryMake( outText );
             }
 
-            /**
-             * @brief @p pRootEnvironment 가 있으면 그 아래, 없으면 `$HOME/<homeRelative>` 아래 `<vendor>/<game>` 입니다. 둘 다 없으면 빈 경로.
-             * @details 상대 경로 값은 없는 값으로 본다(XDG Base Directory 규약은 상대 경로를 무효로 보고 무시한다).
-             */
+            /** @brief `UserDataPath::findEnvironmentFolder` 아래 `<vendor>/<game>` 입니다. 모르면 빈 경로. */
             static AbsolutePath makeUnderEnvironment( const utf8* pRootEnvironment, const utf8* pHomeRelative, const utf8* pVendor, string_view gameName )
             {
-                string                       text;
-                const optional<AbsolutePath> root = tryReadAbsoluteEnvironment( pRootEnvironment, text );
-                if ( root.has_value() )
-                    return root->join( pVendor ).join( makeFolderName( gameName ) );
-                if ( pHomeRelative == nullptr )
-                    return {};
-                const optional<AbsolutePath> home = tryReadAbsoluteEnvironment( "HOME", text );
-                if ( home.has_value() == false )
-                    return {};
-                return home->join( pHomeRelative ).join( pVendor ).join( makeFolderName( gameName ) );
+                const AbsolutePath root = UserDataPath::findEnvironmentFolder( pRootEnvironment, pHomeRelative );
+                return root.empty() ? AbsolutePath{} : root.join( pVendor ).join( makeFolderName( gameName ) );
+            }
+
+            /** @brief OS 규칙의 사용자 폴더입니다. 리눅스는 @p pLinuxEnvironment(없으면 `$HOME/<pLinuxHomeRelative>`) 아래, Windows 는 데이터 · 설정 모두 `LOCALAPPDATA` 아래다. */
+            static AbsolutePath findPlatformFolder( const utf8* pLinuxEnvironment, const utf8* pLinuxHomeRelative, string_view gameName )
+            {
+#if defined( SW_PLATFORM_WINDOWS )
+                (void)pLinuxEnvironment;
+                (void)pLinuxHomeRelative;
+                return makeUnderEnvironment( "LOCALAPPDATA", nullptr, "SWEngine", gameName );
+#elif defined( SW_PLATFORM_LINUX )
+                return makeUnderEnvironment( pLinuxEnvironment, pLinuxHomeRelative, "swengine", gameName );
+#elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
+                // 샌드박스 플랫폼은 사용자 폴더 규칙이 없다 — 플랫폼 부팅이 `kUserDataRootVariable` 을 앱 폴더로 정한다(Android `internalDataPath`, 웹 영속 마운트).
+                // 덮어쓰기가 이미 답했어야 한다. 여기 닿았으면 부팅이 정하지 않은 것이다.
+                (void)pLinuxEnvironment;
+                (void)pLinuxHomeRelative;
+                (void)gameName;
+                return {};
+#else
+    #error "Unsupported platform"
+#endif
             }
 
             /** @brief OS 사용자 폴더를 모를 때 멈춥니다 - 작업 폴더의 `Saved` 로 대신하면(옛 폴백) 세이브 · 설정이 띄운 자리마다 갈렸다. */
@@ -94,19 +104,7 @@ namespace sw
 
     AbsolutePath UserDataPath::findPlatformDataFolder( string_view gameName )
     {
-        using Internal = UserDataPathInternal;
-#if defined( SW_PLATFORM_WINDOWS )
-        return Internal::makeUnderEnvironment( "LOCALAPPDATA", nullptr, "SWEngine", gameName );
-#elif defined( SW_PLATFORM_LINUX )
-        return Internal::makeUnderEnvironment( "XDG_DATA_HOME", ".local/share", "swengine", gameName );
-#elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-        // 샌드박스 플랫폼은 사용자 폴더 규칙이 없다 — 플랫폼 부팅이 `kUserDataRootVariable` 을 앱 폴더로 정한다(Android `internalDataPath`, 웹 영속 마운트).
-        // 덮어쓰기가 이미 답했어야 한다. 여기 닿았으면 부팅이 정하지 않은 것이다.
-        (void)gameName;
-        return {};
-#else
-    #error "Unsupported platform"
-#endif
+        return UserDataPathInternal::findPlatformFolder( "XDG_DATA_HOME", ".local/share", gameName );
     }
 
     AbsolutePath UserDataPath::getConfigFolder( string_view gameName )
@@ -123,18 +121,19 @@ namespace sw
 
     AbsolutePath UserDataPath::findPlatformConfigFolder( string_view gameName )
     {
-        using Internal = UserDataPathInternal;
-#if defined( SW_PLATFORM_WINDOWS )
-        return Internal::makeUnderEnvironment( "LOCALAPPDATA", nullptr, "SWEngine", gameName );
-#elif defined( SW_PLATFORM_LINUX )
-        return Internal::makeUnderEnvironment( "XDG_CONFIG_HOME", ".config", "swengine", gameName );
-#elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-        // 샌드박스 플랫폼은 사용자 폴더 규칙이 없다 — 플랫폼 부팅이 `kUserDataRootVariable` 을 앱 폴더로 정한다(Android `internalDataPath`, 웹 영속 마운트).
-        (void)gameName;
-        return {};
-#else
-    #error "Unsupported platform"
-#endif
+        return UserDataPathInternal::findPlatformFolder( "XDG_CONFIG_HOME", ".config", gameName );
+    }
+
+    AbsolutePath UserDataPath::findEnvironmentFolder( const utf8* pEnvironment, const utf8* pHomeRelative )
+    {
+        string                       text;
+        const optional<AbsolutePath> root = UserDataPathInternal::tryReadAbsoluteEnvironment( pEnvironment, text );
+        if ( root.has_value() )
+            return *root;
+        if ( pHomeRelative == nullptr )
+            return {};
+        const optional<AbsolutePath> home = UserDataPathInternal::tryReadAbsoluteEnvironment( "HOME", text );
+        return home.has_value() ? home->join( pHomeRelative ) : AbsolutePath{};
     }
 
 } // namespace sw

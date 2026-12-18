@@ -98,4 +98,20 @@ SW_TEST_CASE( UserDataPathTest, RelativeOSFolderVariableIsTreatedAsUnset )
 #endif
 }
 
+/**
+ * @brief [UserDataPathTest] `findEnvironmentFolder` 는 절대 값만 쓰고 상대 값은 없는 값처럼 본다(XDG 규약). 휴지통 자리(`XDG_DATA_HOME/Trash`)도 이 길을 쓴다
+ * @details 휴지통은 따로 환경 변수를 읽어 상대 `XDG_DATA_HOME` 을 그대로 이었다. 변이: 상대 값을 받아들이면 둘째 단언이 진다.
+ */
+SW_TEST_CASE( UserDataPathTest, EnvironmentFolderTakesOnlyAnAbsoluteValue )
+{
+    const utf8* const  pName        = "SW_TEST_ENVIRONMENT_FOLDER";
+    const AbsolutePath absoluteRoot = test::makeScratchPath( "environment_folder" );
+    SW_REQUIRE_TRUE( Process::trySetEnvironment( pName, absoluteRoot.str() ) );
+    SW_EXPECT_TRUE( UserDataPath::findEnvironmentFolder( pName, nullptr ) == absoluteRoot );
+
+    SW_REQUIRE_TRUE( Process::trySetEnvironment( pName, "relative/folder" ) );
+    SW_EXPECT_TRUE( UserDataPath::findEnvironmentFolder( pName, nullptr ).empty() );
+    SW_EXPECT_TRUE( Process::tryUnsetEnvironment( pName ) );
+}
+
 SW_TEST_FILE_END()

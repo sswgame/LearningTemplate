@@ -41,6 +41,11 @@ namespace sw
         static AbsolutePath findPlatformDataFolder( string_view gameName );
         /** @brief `findPlatformDataFolder` 의 설정 폴더 판입니다(리눅스는 `$XDG_CONFIG_HOME` 쪽). */
         static AbsolutePath findPlatformConfigFolder( string_view gameName );
+        /**
+         * @brief 환경 변수 @p pEnvironment 가 절대 경로면 그 폴더, 없거나 상대면 `$HOME/<pHomeRelative>` 입니다(@p pHomeRelative 가 nullptr 이면 빈 경로). 둘 다 모르면 빈 경로입니다.
+         * @details 상대 값은 없는 값으로 본다(XDG Base Directory 규약). 사용자 폴더와 휴지통(`$XDG_DATA_HOME/Trash`)이 같은 규칙을 쓴다.
+         */
+        static AbsolutePath findEnvironmentFolder( const utf8* pEnvironment, const utf8* pHomeRelative );
     };
 } // namespace sw
 

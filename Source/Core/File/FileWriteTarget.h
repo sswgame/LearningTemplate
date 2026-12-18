@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/PathText.h"
+#include "Core/File/PlatformFileUtil.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw
@@ -20,11 +21,8 @@ namespace sw
      */
     struct HeldFolder
     {
-        /** @brief 열지 않은 핸들입니다(Windows `INVALID_HANDLE_VALUE` · POSIX -1 과 같은 값, `kInvalidNativeFileHandle` 과 같다). */
-        static constexpr int64 kClosedHandle = -1;
-
-        int64  _handle{ kClosedHandle }; ///< Windows `HANDLE` · POSIX 서술자
-        string _realPath{};              ///< 연 핸들에서 읽은 실제 자리(`/` 구분, 링크 없음)
+        NativeFileHandle _handle{ kInvalidNativeFileHandle }; ///< Windows `HANDLE` · POSIX 서술자
+        string           _realPath{};                         ///< 연 핸들에서 읽은 실제 자리(`/` 구분, 링크 없음)
     };
 
     /**

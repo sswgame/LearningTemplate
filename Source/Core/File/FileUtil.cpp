@@ -12,6 +12,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Path/PathRules.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/TimePoint.h"
 
@@ -88,8 +89,7 @@ namespace sw
                 outName.clear();
                 (void)FileUtil::forEachFolderEntry( folder, ScanDepth::TopOnly, [&outName, &lowerComponent]( const FolderEntry& entry )
                 {
-                    const size_t      nameStart = entry._path.rfind( '/' );
-                    const string_view name      = nameStart == string_view::npos ? entry._path : entry._path.substr( nameStart + 1 );
+                    const string_view name      = PathText::getFileNamePart( entry._path );
                     const bool        bSameName = PathText::normalizePath( name ) == lowerComponent;
                     const bool        bEarlier  = outName.empty() || name < string_view( outName );
                     if ( bSameName && bEarlier )
@@ -99,10 +99,59 @@ namespace sw
                 return outName.empty() == false;
             }
 
+            /** @brief 디스크에 없는 성분을 만났을 때 `walkPathIgnoringCase` 가 하는 일입니다. */
+            enum class MissingPartPolicy : uint8
+            {
+                Fail,   ///< 빈 경로를 돌려준다(`findPathIgnoringCase`)
+                Append, ///< 그 성분부터는 받은 철자 그대로 잇는다(`makePathIgnoringCase`)
+            };
+
+            /** @brief @p root 아래 @p relative 의 성분(@p separators 로 나눈다)마다 대소문자만 다른 디스크 항목의 철자를 따라 내려갑니다. */
+            static AbsolutePath walkPathIgnoringCase( const AbsolutePath& root, string_view relative, string_view separators, MissingPartPolicy missing )
+            {
+                AbsolutePath current  = root.join( {} );
+                bool         bPresent = true; // 앞 성분까지 디스크에 있다 — 없는 성분 아래는 있을 수 없어 더 훑지 않는다
+                for ( const string_view component : StringUtil::split( relative, separators, { ._bDropEmpty = true } ) )
+                {
+                    string match;
+                    if ( bPresent && findEntryIgnoringCase( current, component, match ) )
+                    {
+                        current = current.join( match );
+                        continue;
+                    }
+                    if ( missing == MissingPartPolicy::Fail )
+                        return {};
+                    bPresent = false;
+                    current  = current.join( component );
+                }
+                return current;
+            }
+
             /** @brief 파일 · 폴더를 만들었음을 세대에 올립니다. 이 파일의 입구만 부른다(바깥은 `recordExternalChanges`). */
             static void bumpCreationEpoch() { s_writeCounters._creationEpoch.fetch_add( 1, std::memory_order_release ); }
             /** @brief 파일 · 폴더를 지웠음을 세대에 올립니다. 이 파일의 입구만 부른다. */
             static void bumpRemovalEpoch() { s_writeCounters._removalEpoch.fetch_add( 1, std::memory_order_release ); }
+
+            /**
+             * @brief 연 자리 @p target 의 파일을 지웁니다. 지웠거나 이미 없으면 true 입니다. 지우지 못한 까닭은 @p failureLog 가 Log 일 때만 경고로 남긴다.
+             * @details 성공은 OS 답으로 판정한다. 지운 뒤 경로를 다시 보면 그 사이에 같은 이름을 새로 만든 다른 스레드 · 프로세스의 파일(`reserveUniquePath` 가 바로 다시 준 이름)을 내 실패로 읽는다.
+             */
+            [[nodiscard]] static bool removeTargetFile( const FileWriteTarget& target, FileFailureLog failureLog )
+            {
+                if ( target.hasParent() && PlatformFileSystem::removeChild( target.getFolder(), target.getName() ) )
+                {
+                    bumpRemovalEpoch(); // 지웠다(있는 파일을 기억한 캐시가 버린다)
+                    PlatformFileUtil::recordFileWritten( target.getPath() );
+                    return true;
+                }
+                const string                   reason = PlatformFileSystem::describeLastError(); // 있는지 보는 질의가 마지막 오류를 덮기 전에 읽는다
+                PlatformFileSystem::FileStatus status{};
+                if ( target.hasParent() == false || PlatformFileSystem::queryChildStatus( target.getFolder(), target.getName(), status ) == false )
+                    return true; // 이미 없다
+                if ( failureLog == FileFailureLog::Log )
+                    SW_LOG_WARNING_ID( "FileUtil.CouldNotRemove", "Could not remove '%#': %#", target.getPath().str(), reason.c_str() );
+                return false;
+            }
 
             /**
              * @brief `FileUtil::copyFile` 두 판의 몸통입니다. 쥔 폴더 안 임시 이름으로 복사한 뒤 대상과 바꿔 끼운다. 대상 자리의 파일은 @p mode 를 따른다.
@@ -699,33 +748,12 @@ namespace sw
 
     AbsolutePath FileUtil::findPathIgnoringCase( const AbsolutePath& root, string_view lowerRelative )
     {
-        AbsolutePath current = root.join( {} );
-        for ( const string_view component : StringUtil::split( lowerRelative, "/", { ._bDropEmpty = true } ) )
-        {
-            string match;
-            if ( FileUtilInternal::findEntryIgnoringCase( current, component, match ) == false )
-                return {};
-            current = current.join( match );
-        }
-        return current;
+        return FileUtilInternal::walkPathIgnoringCase( root, lowerRelative, "/", FileUtilInternal::MissingPartPolicy::Fail );
     }
 
     AbsolutePath FileUtil::makePathIgnoringCase( const AbsolutePath& root, string_view relative )
     {
-        AbsolutePath current  = root.join( {} );
-        bool         bPresent = true; // 앞 성분까지 디스크에 있다 — 없는 성분 아래는 있을 수 없어 더 훑지 않는다
-        for ( const string_view component : StringUtil::split( relative, "/\\", { ._bDropEmpty = true } ) )
-        {
-            string match;
-            if ( bPresent && FileUtilInternal::findEntryIgnoringCase( current, component, match ) )
-            {
-                current = current.join( match );
-                continue;
-            }
-            bPresent = false;
-            current  = current.join( component );
-        }
-        return current;
+        return FileUtilInternal::walkPathIgnoringCase( root, relative, PathRules::kSeparators, FileUtilInternal::MissingPartPolicy::Append );
     }
 
     template <typename PathType>
@@ -831,7 +859,7 @@ namespace sw
         {
             ++commonCount;
         }
-        if ( PlatformFileSystem::kPathsAreCaseInsensitive && commonCount == 0 )
+        if ( PathRules::kPathsAreCaseInsensitive && commonCount == 0 )
             return false; // 드라이브 · 서버가 다르면 상대 경로가 없다
 
         outResult.clear();
@@ -1142,18 +1170,8 @@ namespace sw
 
     expected<void> FileUtil::removeFile( const FileWriteTarget& target )
     {
-        // 지우기의 성공은 OS 답으로 판정한다. 지운 뒤 경로를 다시 보면 그 사이에 같은 이름을 새로 만든 다른 스레드 · 프로세스의 파일(`reserveUniquePath` 가 바로 다시 준 이름)을 내 실패로 읽는다.
-        if ( target.hasParent() && PlatformFileSystem::removeChild( target.getFolder(), target.getName() ) )
-        {
-            FileUtilInternal::bumpRemovalEpoch(); // 지웠다(있는 파일을 기억한 캐시가 버린다)
-            PlatformFileUtil::recordFileWritten( target.getPath() );
+        if ( FileUtilInternal::removeTargetFile( target, FileFailureLog::Log ) )
             return {};
-        }
-        const string                   reason = PlatformFileSystem::describeLastError(); // 있는지 보는 질의가 마지막 오류를 덮기 전에 읽는다
-        PlatformFileSystem::FileStatus status{};
-        if ( target.hasParent() == false || PlatformFileSystem::queryChildStatus( target.getFolder(), target.getName(), status ) == false )
-            return {}; // 이미 없다
-        SW_LOG_WARNING_ID( "FileUtil.CouldNotRemove", "Could not remove '%#': %#", target.getPath().str(), reason.c_str() );
         return FileUtilInternal::failIO( "removeFile", target.getPath().str() );
     }
 
@@ -1162,16 +1180,7 @@ namespace sw
         if ( path.empty() || FileUtilInternal::hasEntry( path ) == false )
             return true;
         const expected<FileWriteTarget> target = FileWriteTarget::open( path );
-        if ( target.has_value() == false )
-            return false;
-        if ( target->hasParent() && PlatformFileSystem::removeChild( target->getFolder(), target->getName() ) )
-        {
-            FileUtilInternal::bumpRemovalEpoch();
-            PlatformFileUtil::recordFileWritten( path );
-            return true; // 판정은 `removeFile` 과 같다 — 지운 뒤 같은 이름으로 새로 생긴 남의 파일을 실패로 읽지 않는다
-        }
-        PlatformFileSystem::FileStatus status{};
-        return target->hasParent() == false || PlatformFileSystem::queryChildStatus( target->getFolder(), target->getName(), status ) == false;
+        return target.has_value() && FileUtilInternal::removeTargetFile( *target, FileFailureLog::Quiet );
     }
 
     expected<void> FileUtil::renamePath( const AbsolutePath& from, const AbsolutePath& to )
