@@ -303,6 +303,8 @@ namespace sw
 
         /** @brief 배치를 계산할 평면 사각형을 반환합니다. 크기가 0 이면 아래 지형 전체이고, 지형도 없으면 빈 사각형입니다. */
         PlacementRegion computeRegion() const;
+        /** @brief 오너 자리 아래의 지형입니다. 매니저나 지형이 없으면 nullptr 입니다. */
+        const TerrainComponent* findUnderlyingTerrain() const;
         /**
          * @brief 씬의 Placement 채널 마스크 볼륨 모양입니다(`MaskVolumeComponent::collectPlacedShapes`). 게임 스레드에서 짓기 앞에 한 번 모은다.
          * @details shortcut: 짓는 때의 볼륨만 본다. 뒤에 놓거나 옮긴 볼륨은 다음 `rebuildFoliage` 까지 반영되지 않는다(언리얼 Procedural Foliage Blocking Volume 도

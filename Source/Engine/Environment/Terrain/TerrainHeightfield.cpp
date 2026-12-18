@@ -23,6 +23,17 @@ namespace sw
             }
             return result;
         }
+
+        /**
+         * @brief 네 모서리 높이로 셀 안 (@p localX, @p localZ) 의 높이를 냅니다.
+         * @details 메시와 같은 대각선 (0,0)–(1,1). z 쪽 삼각형은 (00, 01, 11), x 쪽은 (00, 11, 10) 이다(TerrainMeshBuilder 와 같은 감김).
+         */
+        float32 interpolateCell( float32 h00, float32 h10, float32 h01, float32 h11, float32 localX, float32 localZ )
+        {
+            if ( localZ >= localX )
+                return h00 + localX * ( h11 - h01 ) + localZ * ( h01 - h00 );
+            return h00 + localX * ( h10 - h00 ) + localZ * ( h11 - h10 );
+        }
     } // namespace
 
     void TerrainSampleRect::include( uint32 sampleX, uint32 sampleZ )
@@ -228,13 +239,9 @@ namespace sw
                 const float32 localZ  = sampleZ - static_cast<float32>( cellZ );
                 const size_t  row0    = static_cast<size_t>( cellZ ) * sourceResolution + cellX;
                 const size_t  row1    = row0 + sourceResolution;
-                const float32 h00     = listSource[row0];
-                const float32 h10     = listSource[row0 + 1];
-                const float32 h01     = listSource[row1];
-                const float32 h11     = listSource[row1 + 1];
-                // `findHeightAt` 과 같은 대각선 삼각형이다 — 다시 표본화한 땅이 그려진 땅 위에 놓인다.
-                const float32 height                                                       = localZ >= localX ? h00 + localX * ( h11 - h01 ) + localZ * ( h01 - h00 ) : h00 + localX * ( h10 - h00 ) + localZ * ( h11 - h10 );
-                outListHeight[static_cast<size_t>( targetZ ) * targetResolution + targetX] = height;
+                // `findHeightAt` 과 같은 삼각형 보간이라 다시 표본화한 땅이 그려진 땅 위에 놓인다.
+                outListHeight[static_cast<size_t>( targetZ ) * targetResolution + targetX] =
+                    interpolateCell( listSource[row0], listSource[row0 + 1], listSource[row1], listSource[row1 + 1], localX, localZ );
             }
         }
         return true;
@@ -360,15 +367,7 @@ namespace sw
         const float32 localZ = sampleZ - static_cast<float32>( cellZ );
         const int32   x      = static_cast<int32>( cellX );
         const int32   z      = static_cast<int32>( cellZ );
-        const float32 h00    = getSampleHeight( x, z );
-        const float32 h10    = getSampleHeight( x + 1, z );
-        const float32 h01    = getSampleHeight( x, z + 1 );
-        const float32 h11    = getSampleHeight( x + 1, z + 1 );
-        // 메시와 같은 대각선 (0,0)–(1,1). z 쪽 삼각형은 (00, 01, 11), x 쪽은 (00, 11, 10) 이다(TerrainMeshBuilder 와 같은 감김).
-        if ( localZ >= localX )
-            outHeight = h00 + localX * ( h11 - h01 ) + localZ * ( h01 - h00 );
-        else
-            outHeight = h00 + localX * ( h10 - h00 ) + localZ * ( h11 - h10 );
+        outHeight            = interpolateCell( getSampleHeight( x, z ), getSampleHeight( x + 1, z ), getSampleHeight( x, z + 1 ), getSampleHeight( x + 1, z + 1 ), localX, localZ );
         return true;
     }
 
