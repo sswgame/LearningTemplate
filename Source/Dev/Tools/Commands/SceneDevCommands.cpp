@@ -326,7 +326,7 @@ namespace sw
                     lineBuilder.appendFormat( "\n  (%#, %#)%# %# %# m %#", entry._cell._x, entry._cell._z, layers, PriorityInfo::getName( entry._priority ), entry._distance, getEnumName( entry._state ) );
                     reply.append( lineBuilder.view() );
                 }
-                AssetManager* pAssets = pScene->getObjectManager()->findAssetManager();
+                AssetManager* pAssets = pScene->getObjectManager()->getSceneEngineSubsystems()._pAssetManager;
                 if ( pAssets == nullptr )
                     return DevCommandReply::ok( reply ); // 에셋 서비스가 없다(도구) — 텍스처 줄이 없다
                 const TextureStreamingQueueSnapshot textures = pAssets->getAssetCache<TextureCache>().captureStreamingQueue();

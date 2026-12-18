@@ -81,7 +81,7 @@ namespace sw
         }
         else
         {
-            if ( manager.findAssetManager() == nullptr || _prefabPath.empty() )
+            if ( manager.getSceneEngineSubsystems()._pAssetManager == nullptr || _prefabPath.empty() )
             {
                 SW_LOG_ERROR_ID( "PrefabPool.PrefabPoolCannotSpawn", "Prefab pool '%#' cannot spawn - %#", _prefabPath, _prefabPath.empty() ? "no prefab path" : "no asset manager" );
                 return nullptr;

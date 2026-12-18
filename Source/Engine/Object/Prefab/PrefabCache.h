@@ -123,7 +123,7 @@ namespace sw
          */
         GameObject* spawn( GameObjectManager* pGameObjectManager, string_view assetRelativePath, SpawnLifetime lifetime, const utf8* pInstanceName = nullptr );
         /**
-         * @brief 씬 @p manager 가 받은 에셋 매니저(`GameObjectManager::findAssetManager`)의 프리팹 캐시로 `spawn` 합니다. 매니저가 없으면(바인딩 전 · 테스트 씬) nullptr 입니다.
+         * @brief 씬 @p manager 가 받은 에셋 매니저(`GameObjectManager::getSceneEngineSubsystems` 의 `_pAssetManager`)의 프리팹 캐시로 `spawn` 합니다. 매니저가 없으면(바인딩 전 · 테스트 씬) nullptr 입니다.
          * @details 언리얼 `UWorld::SpawnActor` 자리다. 씬 안 코드가 스폰마다 에셋 매니저 널 검사 + `getAssetCache<PrefabCache>()` 삼항을 다시 쓰지 않는다.
          */
         static GameObject* spawnInScene( GameObjectManager& manager, string_view assetRelativePath, SpawnLifetime lifetime, const utf8* pInstanceName = nullptr );

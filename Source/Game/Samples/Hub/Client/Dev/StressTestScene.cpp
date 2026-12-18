@@ -818,7 +818,7 @@ namespace sw
         const uint32  columns    = ( gv_stressTestCharacterColumns > 0 ) ? static_cast<uint32>( gv_stressTestCharacterColumns ) : characterCount;
         const float32 origin     = -0.5f * static_cast<float32>( MathUtil::min( columns, characterCount ) - 1 ) * _settings._characterSpacing;
         const string  prefabPath = gv_stressTestCharacterPrefab.get();
-        if ( prefabPath.empty() == false && pObjects->findAssetManager() == nullptr )
+        if ( prefabPath.empty() == false && pObjects->getSceneEngineSubsystems()._pAssetManager == nullptr )
         {
             SW_LOG_ERROR_ID( "StressTestScene.CharacterPrefabNoAssets", "[Bench] Character prefab '%#' cannot be spawned - there is no asset manager", prefabPath );
             return;

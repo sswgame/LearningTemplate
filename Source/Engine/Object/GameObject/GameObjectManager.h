@@ -73,7 +73,8 @@ namespace sw
     };
 
     /// @brief 씬 하나의 얼굴입니다 — 저장소(`GameObjectRegistry`) · 틱 디스패치(`SceneTickScheduler`) · 틱 중 규칙(`StructuralChangeBuffer`) · 레지스트리 · 물리를 소유하고
-    ///        `tick` 의 단계를 정합니다. 게임이 부르는 API 는 같은 이름으로 각 단위에 전달합니다.
+    ///        `tick` 의 단계를 정합니다. 단위를 공개 getter 로 내주면 같은 일을 하는 전달 함수는 두지 않는다(`getTransformHierarchy().registerRoot`).
+    ///        전달 함수는 단위가 공개되지 않았거나, 부르는 쪽이 단위 헤더를 include 하지 않게 하거나(`flushSceneTransforms`), 매니저 인자를 묶을 때(`applyTransformBatch`)만 둔다.
     class SW_API GameObjectManager
     {
         friend class GameObject;
@@ -87,12 +88,14 @@ namespace sw
          * @details 남의 컴포넌트를 주인으로 적는 길을 막으려고 비공개로 둔다. 적는 길은 `Component::recordDerived` · `Component::spawnDerived` 다.
          */
         void recordDerivedSpawn( GameObject& derived, const Component& spawner, DerivedKey key );
+        /** @brief 읽고 아직 입히지 않은 @p spawner 의 열쇠 @p key 상태가 있으면 true 입니다(저장 때 그 몸이 있었다). 묻는 길은 `Component::hasRestoredDerivedState` 하나다. */
+        [[nodiscard]] bool hasRestoredDerivedState( const Component& spawner, DerivedKey key ) const;
 
     public:
         /**
          * @brief 엔진 서비스 묶음 @p services 를 받아 만듭니다(씬이 자기 묶음을 넘깁니다). 오브젝트는 없는 채로 시작합니다.
          * @details 묶음은 이 매니저가 한 번 들고, 씬 서브시스템(`ScenePhysicsSubsystem` · `SceneAudioSubsystem` …)이 만들어질 때 `getSceneEngineSubsystems` 로 자기 칸을 읽습니다.
-         *          에셋 매니저는 씬 안의 코드가 `findAssetManager` 로 씁니다. 빈 칸은 그 서비스가 없다는 뜻입니다.
+         *          씬 안의 코드도 에셋 매니저를 전역 조회 대신 그 묶음의 `_pAssetManager` 로 읽습니다. 빈 칸은 그 서비스가 없다는 뜻입니다.
          */
         explicit GameObjectManager( const SceneEngineSubsystems& services );
         /** @brief 바인딩된 서비스 표에서 묶음을 한 번 읽어 만듭니다(`SceneEngineSubsystems::makeFromBoundEngine`). 테스트 · 손수 만든 매니저용입니다. */
@@ -332,7 +335,7 @@ namespace sw
         SceneTransformHierarchy&       getTransformHierarchy();
         const SceneTransformHierarchy& getTransformHierarchy() const;
 
-        /** @brief 더티 루트의 SceneComponent 월드 캐시를 계층 순으로 갱신합니다. `getTransformHierarchy().flush()` 와 같습니다. */
+        /** @brief 더티 루트의 SceneComponent 월드 캐시를 계층 순으로 갱신합니다. `getTransformHierarchy().flush()` 와 같고, 부르는 쪽(게임 · 에디터 · 씬 서비스 20 여 곳)이 계층 헤더를 include 하지 않게 둔다. */
         void flushSceneTransforms();
 
         /** @brief 플러시를 기다리는 더티 루트가 하나라도 있으면 true 입니다. */
@@ -538,11 +541,6 @@ namespace sw
         /** @brief 오브젝트 · 컴포넌트 id 를 내는 번호 공간입니다(엔진 범위 — 엔진 없는 매니저는 자기 것). 워커에서도 부른다(원자값). */
         ObjectIDAllocatorSubsystem& getObjectIDAllocator() const { return *_pObjectIDAllocator; }
         /**
-         * @brief 생성자로 받은 에셋 매니저입니다(빌림). 없으면 nullptr 입니다.
-         * @details 씬 안의 엔진 코드(스프라이트 배치 · 애니메이션 알림)가 전역 조회 대신 씁니다. 게임 모듈은 `game::findSubsystem<AssetManager>()` 를 씁니다.
-         */
-        AssetManager* findAssetManager() const { return _services._pAssetManager; }
-        /**
          * @brief 이 씬의 범위입니다 — 씬 서브시스템을 소유하고, 부모가 엔진 범위라 엔진 서비스도 타입으로 찾는다(`findSubsystemFrom<T>( &scope )`).
          * @details 언리얼 `UWorld` 의 서브시스템 컬렉션과 같은 자리입니다.
          */
@@ -644,8 +642,6 @@ namespace sw
          *          짝짓지 못한 상태는 주인이 시작한 뒤 처음 오는 시작 단계에서 버린다(주인이 그 열쇠를 다시 세우지 않았다).
          */
         void restoreDerivedStates( const Component& spawner, vector<DerivedBodyState>&& listState );
-        /** @brief 읽고 아직 입히지 않은 @p spawner 의 열쇠 @p key 상태가 있으면 true 입니다(저장 때 그 몸이 있었다). */
-        [[nodiscard]] bool hasRestoredDerivedState( const Component& spawner, DerivedKey key ) const;
         /** @brief 읽고 아직 입히지 않은 @p spawner 의 상태를 @p outListState 뒤에 붙입니다. 상태를 뜨는 쪽이 같은 열쇠의 산 몸 대신 쓴다. */
         void collectRestoredDerivedStates( const Component& spawner, vector<DerivedBodyState>& outListState ) const;
 
@@ -792,7 +788,7 @@ namespace sw
         unique_ptr<State> _pState;
         /** @brief 이번 프레임의 게임 카메라입니다(`setFrameCamera`). 씬이 갱신 전에 채운다. */
         ComponentHandle _frameCamera;
-        /** @brief 생성자로 받은 엔진 서비스 묶음(빌린 포인터들)입니다(`getSceneEngineSubsystems` · `findAssetManager`). */
+        /** @brief 생성자로 받은 엔진 서비스 묶음(빌린 포인터들)입니다(`getSceneEngineSubsystems`). */
         SceneEngineSubsystems _services;
         /** @brief false 면 `Physics` 단계를 건너뜁니다(`setPhysicsStepEnabled`). */
         uint8 _bPhysicsStepEnabled : 1;

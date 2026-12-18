@@ -77,7 +77,7 @@ namespace sw
     void TextureStreamingSubsystem::update( GameSeconds deltaTime )
     {
         (void)deltaTime;
-        AssetManager* pAssets = _manager.findAssetManager();
+        AssetManager* pAssets = _manager.getSceneEngineSubsystems()._pAssetManager;
         if ( pAssets == nullptr )
             return;
         // 기다리는 올리기가 없어도 알린다 — 내리기(R6-6)가 오래 안 보인 텍스처와 화면에서 작은 텍스처를 이 알림으로 가린다.

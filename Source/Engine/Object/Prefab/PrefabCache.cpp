@@ -499,7 +499,7 @@ namespace sw
 
     GameObject* PrefabCache::spawnInScene( GameObjectManager& manager, string_view assetRelativePath, SpawnLifetime lifetime, const utf8* pInstanceName )
     {
-        PrefabCache* const pCache = AssetManager::findAssetCache<PrefabCache>( manager.findAssetManager() );
+        PrefabCache* const pCache = AssetManager::findAssetCache<PrefabCache>( manager.getSceneEngineSubsystems()._pAssetManager );
         return pCache != nullptr ? pCache->spawn( &manager, assetRelativePath, lifetime, pInstanceName ) : nullptr;
     }
 

@@ -82,7 +82,10 @@ namespace sw
         /** @brief 에디터 · 직렬화가 프로퍼티를 바꿀 때 불리는 콜백입니다. */
         void onPropertyChanged( hashed_string propertyName );
 
-        /** @brief 프레임이 끝날 때 안전하게 파괴되도록 미룹니다(`GameObjectManager::destroyGameObject`). */
+        /**
+         * @brief 프레임이 끝날 때 안전하게 파괴되도록 미룹니다(`GameObjectManager::destroyGameObject`).
+         * @details 틱 안에서 제 오브젝트를 지우는 길이다. 틱에서는 쓰기 가능한 매니저를 꺼낼 수 없고(`getMutableManager` 가 Debug 에서 멈춘다) 파괴 표시는 원자적이라 워커에서 불러도 된다.
+         */
         void destroy();
 
         /** @brief 이름을 설정하고 매니저 이름 맵도 갱신합니다. */
