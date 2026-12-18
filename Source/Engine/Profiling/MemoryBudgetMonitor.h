@@ -31,12 +31,6 @@ namespace sw
 
         MemoryBudgetMonitor();
 
-        /**
-         * @brief 예산 JSON(엔진 설정의 `_memoryBudget` 섹션 모양)을 읽어 @p profiler 에 겁니다. 모양: `{ "_mapBudget": { "Texture": { "_megabytes": 512 }, … } }`.
-         * @details 모르는 키 · 모르는 태그 이름 · 같은 태그 두 번 · 0 이하 크기는 오류입니다(조용히 넘기지 않는다). 실패하면 아무 예산도 바꾸지 않습니다.
-         * @param outError 실패 이유(어느 항목이 왜)
-         */
-        [[nodiscard]] static expected<void> applyBudgetJSON( string_view jsonText, MemoryProfiler& profiler );
         /** @brief 엔진 설정의 예산 표(`EngineConfig::_memoryBudget`, 읽을 때 검사했다)를 활성 프로파일러에 겁니다. 프로파일러가 없으면(배포본) 아무것도 하지 않습니다. */
         static void applyEngineBudget();
         /** @brief 검사한 예산 표를 @p profiler 에 겁니다. */
@@ -59,7 +53,7 @@ namespace sw
         void addFrameProfilerCounters( const MemoryProfiler& profiler );
 
     private:
-        /** @brief 태그마다 FrameProfilerSubsystem 슬롯입니다(처음 쓸 때 등록). 예산 없는 태그는 쓰지 않는다 — 슬롯은 64 개뿐이다. */
+        /** @brief 태그마다 FrameProfilerSubsystem 슬롯입니다(처음 쓸 때 등록). 예산 없는 태그는 쓰지 않는다(슬롯 수에 한도가 있다). */
         array<uint32, kMemoryTagCount> _arrTagCounterSlot;
         uint32                         _liveCounterSlot;
     };

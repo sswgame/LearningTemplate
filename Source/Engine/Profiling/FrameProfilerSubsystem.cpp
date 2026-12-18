@@ -63,10 +63,6 @@ namespace sw
         // 이것은 report() 의 표 출력에만 쓰인다. 배포본에서는 SW_LOG_INFO 가 사라져 report()
         // 본문이 통째로 빠지므로 여기도 같은 조건으로 묶는다. 묶지 않으면 쓰이지 않는 함수 경고가 난다.
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
-        /**
-         * @brief 나노초를 마이크로초 정수로 바꿉니다.
-         * @details 실수로 찍으면 값마다 소수 자릿수가 달라져 표가 어긋납니다. 정수 us 로 고정합니다.
-         */
         /** @brief 표가 어긋나지 않게 이름을 고정 폭으로 맞춥니다. */
         void padRight( fixed_string<constant::buffer::kMax64>& out, const utf8* pText, size_t width )
         {

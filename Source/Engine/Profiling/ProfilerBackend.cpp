@@ -96,11 +96,14 @@ namespace sw
                 fixed_string<constant::buffer::kMax64> zoneName;
                 if ( kind != TaskProfileZoneKind::Execute )
                     zoneName.append( "Wait " );
-                zoneName.appendTruncated( pName );                                                                                                 // 지점은 위 키(전체 이름의 해시)로 찾고 이름은 표시에만 쓴다
-                const utf8* const arrFunction[] = { "TaskSubsystem::executeTask", "TaskSubsystem::waitStage", "TaskSubsystem::runParallelRange" }; // 열거자 순서
-                static_assert( sizeof( arrFunction ) / sizeof( arrFunction[0] ) == kEnumCount<TaskProfileZoneKind>, "종류마다 함수 이름 하나" );
-                entry._key   = key;
-                entry._pSite = ProfilerBackend::registerZoneSite( zoneName.c_str(), arrFunction[static_cast<uint32>( kind )], "Source/Core/Task/TaskSubsystem.cpp", static_cast<uint32>( kind ) );
+                zoneName.appendTruncated( pName ); // 지점은 위 키(전체 이름의 해시)로 찾고 이름은 표시에만 쓴다
+                static constexpr EnumArray<TaskProfileZoneKind, const utf8*> kArrFunction = makeKeyedEnumTable<TaskProfileZoneKind, const utf8*>( {
+                    {  TaskProfileZoneKind::Execute,      "TaskSubsystem::executeTask"},
+                    {TaskProfileZoneKind::WaitStage,        "TaskSubsystem::waitStage"},
+                    { TaskProfileZoneKind::WaitJoin, "TaskSubsystem::runParallelRange"},
+                } );
+                entry._key                                                                = key;
+                entry._pSite                                                              = ProfilerBackend::registerZoneSite( zoneName.c_str(), kArrFunction[kind], "Source/Core/Task/TaskSubsystem.cpp", static_cast<uint32>( kind ) );
                 return entry._pSite;
             }
 
@@ -154,7 +157,7 @@ namespace sw
 #if SW_PROFILER_BACKEND_COMPILED
         if ( getActiveBackend() == &backend )
             return true;
-        // 출력은 하나다 — 다른 출력이 걸려 있으면 이중 등록 단언이고 덮지 않는다(예전 setter 는 말없이 바꿔 그 출력으로 열린 구간이 다른 출력으로 닫혔다).
+        // 출력은 하나다 — 다른 출력이 걸려 있으면 이중 등록 단언이고 덮지 않는다(말없이 바꾸면 그 출력으로 열린 구간이 다른 출력으로 닫힌다).
         ProfilerBackendInternal::s_activeBackendRegistration = ProfilerBackendInternal::s_activeSlot.bind( &backend );
         if ( ProfilerBackendInternal::s_activeBackendRegistration.isActive() == false )
             return false;

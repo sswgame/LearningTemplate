@@ -300,7 +300,7 @@ namespace sw
 
     void MetricRegistry::writePrometheusText( string& outText ) const
     {
-        // 종류 이름은 switch 로 — 종류를 더하고 이름을 빠뜨리면 컴파일이 멈춘다(`-Wswitch`). 예전에는 종류 값으로 색인하는 맨 배열이었다.
+        // 종류 이름은 switch 로 — 종류를 더하고 이름을 빠뜨리면 컴파일이 멈춘다(`-Wswitch`).
         const auto getTypeName = []( Kind kind ) -> const utf8*
         {
             switch ( kind )

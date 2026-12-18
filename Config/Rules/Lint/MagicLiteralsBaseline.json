@@ -387,7 +387,7 @@
     "Source/Engine/Physics/Jolt/JoltPhysicsScene.cpp": {"float": 3},
     "Source/Engine/Physics/Jolt/JoltSoftBodyManager.cpp": {"float": 3},
     "Source/Engine/Profiling/FrameProfilerSubsystem.cpp": {"integer": 7},
-    "Source/Engine/Profiling/MemoryBudgetMonitor.cpp": {"integer": 24},
+    "Source/Engine/Profiling/MemoryBudgetMonitor.cpp": {"integer": 21},
     "Source/Engine/Profiling/ProfilerBackend.cpp": {"minus-one": 2},
     "Source/Engine/Renderer/Capture/RenderTargetImageFile.cpp": {"integer": 1},
     "Source/Engine/Renderer/Frame/Execute/FramePassRecorder.cpp": {"float": 2},

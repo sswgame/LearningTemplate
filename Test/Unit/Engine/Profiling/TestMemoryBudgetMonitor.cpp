@@ -4,6 +4,7 @@
 #include "Core/Diagnostics/MemoryProfiler.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/PlatformConfigOverride.h"
 #include "Engine/Profiling/MemoryBudgetMonitor.h"
@@ -16,6 +17,19 @@ using namespace sw;
 
 // 프로파일러는 initialize 하지 않는다 — 엔진의 활성 프로파일러 · 할당 추적기 자리를 건드리지 않고 예산 칸만 쓴다.
 
+namespace
+{
+    /** @brief 예산 JSON(`_memoryBudget` 섹션 모양)을 엔진 설정과 같은 읽기(`ConfigSubsystem::parseConfig`)로 검사해 겁니다. 실패하면 아무 예산도 바꾸지 않는다. */
+    expected<void> applyBudgetJSON( string_view jsonText, MemoryProfiler& profiler )
+    {
+        const expected<MemoryBudgetSettings> budget = ConfigSubsystem::parseConfig<MemoryBudgetSettings>( jsonText, "MemoryBudget" );
+        if ( budget.has_value() == false )
+            return unexpected( budget.error() );
+        MemoryBudgetMonitor::applyBudget( *budget, profiler );
+        return {};
+    }
+} // namespace
+
 /**
  * @brief [MemoryBudgetMonitorTest] 예산 표를 읽어 태그마다 바이트로 걸고, 표에 없는 태그의 예산은 지운다
  */
@@ -24,7 +38,7 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, AppliesBudgetsFromJSON )
     MemoryProfiler profiler;
     profiler.setBudget( MemoryTag::Physics, 123 ); // 표에 없으니 지워진다
 
-    SW_REQUIRE_TRUE( MemoryBudgetMonitor::applyBudgetJSON( R"({ "_mapBudget": { "Texture": { "_megabytes": 2 }, "UI": { "_megabytes": 0.5 } } })", profiler ).has_value() );
+    SW_REQUIRE_TRUE( applyBudgetJSON( R"({ "_mapBudget": { "Texture": { "_megabytes": 2 }, "UI": { "_megabytes": 0.5 } } })", profiler ).has_value() );
     SW_EXPECT_EQUAL( uint64{ 2 } * 1024 * 1024, profiler.getBudget( MemoryTag::Texture ) );
     SW_EXPECT_EQUAL( uint64{ 512 * 1024 }, profiler.getBudget( MemoryTag::UI ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, profiler.getBudget( MemoryTag::Physics ) );
@@ -47,7 +61,7 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, RejectsMalformedBudgetsWithoutApplyingAny
     };
     for ( const utf8* pJSON : arrBadJSON )
     {
-        const expected<void> applied = MemoryBudgetMonitor::applyBudgetJSON( pJSON, profiler );
+        const expected<void> applied = applyBudgetJSON( pJSON, profiler );
         SW_EXPECT_FALSE_MSG( applied.has_value(), pJSON );
         SW_EXPECT_EQUAL( uint64{ 777 }, profiler.getBudget( MemoryTag::Mesh ) );
     }
@@ -61,8 +75,8 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, RejectsUnknownKey )
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     MemoryProfiler profiler;
     profiler.setBudget( MemoryTag::Mesh, 777 );
-    SW_EXPECT_FALSE( MemoryBudgetMonitor::applyBudgetJSON( R"({ "_mapBudget": { "Texture": { "_megabytes": 1, "_limit": 2 } } })", profiler ).has_value() );
-    SW_EXPECT_FALSE( MemoryBudgetMonitor::applyBudgetJSON( R"({ "_listBudget": [ { "_tag": "Texture", "_megabytes": 1 } ] })", profiler ).has_value() );
+    SW_EXPECT_FALSE( applyBudgetJSON( R"({ "_mapBudget": { "Texture": { "_megabytes": 1, "_limit": 2 } } })", profiler ).has_value() );
+    SW_EXPECT_FALSE( applyBudgetJSON( R"({ "_listBudget": [ { "_tag": "Texture", "_megabytes": 1 } ] })", profiler ).has_value() );
     SW_EXPECT_EQUAL( uint64{ 777 }, profiler.getBudget( MemoryTag::Mesh ) );
 }
 
@@ -75,7 +89,7 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, PlatformOverrideChangesOneTagOnly )
     SW_REQUIRE_TRUE( PlatformConfigOverride::apply( R"({ "_mapBudget": { "Texture": { "_megabytes": 2 }, "UI": { "_megabytes": 1 } } })",
                                                     R"({ "_mapBudget": { "Texture": { "_megabytes": 4 } } })", "test override", merged ) );
     MemoryProfiler profiler;
-    SW_REQUIRE_TRUE( MemoryBudgetMonitor::applyBudgetJSON( merged, profiler ).has_value() );
+    SW_REQUIRE_TRUE( applyBudgetJSON( merged, profiler ).has_value() );
     SW_EXPECT_EQUAL( uint64{ 4 * 1024 * 1024 }, profiler.getBudget( MemoryTag::Texture ) );
     SW_EXPECT_EQUAL( uint64{ 1024 * 1024 }, profiler.getBudget( MemoryTag::UI ) );
 }
