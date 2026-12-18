@@ -56,6 +56,7 @@ namespace sw
     };
 
     class XMLCatalogRoot;
+    class XMLDocument;
     class XMLNode;
 
     /** @brief 매개변수 하나입니다. 이름과 적힌 문자열을 그대로 담으며, 숫자, 벡터, 이름으로 해석하는 것은 노드 종류가 정합니다. */
@@ -147,6 +148,8 @@ namespace sw
          * @details 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<GimmickDef>::acquire` 로 한 벌을 쥐고 회로 실행 상태(`Gimmick`)는 자기가 짓는다.
          */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
+        /** @brief 문서 하나의 루트를 읽고 출처 이름을 문맥의 것으로 둡니다(에셋 · 글 입구가 `XMLReadUtil` 의 읽기로 넘긴다). */
+        [[nodiscard]] bool loadDocument( const XMLDocument& document, const XMLNode& root, ValidationContext& context );
         [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:

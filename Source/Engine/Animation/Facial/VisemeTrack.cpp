@@ -12,7 +12,6 @@
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
@@ -320,22 +319,13 @@ namespace sw
 
     bool VisemeTrack::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        XMLDocument       document;
-        XMLNode           root;
-        ValidationContext context( sourceLabel );
-        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseRoot( document, xml, sourceLabel, "VisemeTrack", root ), root, context );
-        (void)context.report();
-        return bLoaded;
+        return XMLReadUtil::readDetachedDocument( xml, sourceLabel, "VisemeTrack", [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return loadFromRoot( root, context ); } );
     }
 
-    bool VisemeTrack::loadFromRoot( XMLRootStatus status, const XMLNode& root, ValidationContext& context )
+    bool VisemeTrack::loadFromRoot( const XMLNode& root, ValidationContext& context )
     {
         // 판정은 문맥에 적고 트랙을 버리는 자리에서 낸다.
-        if ( status != XMLRootStatus::Found )
-        {
-            context.addError( "LipSync.VisemeTrackMalformedXML", "malformed XML (expected a <VisemeTrack> root)" );
-            return false;
-        }
         const bool bShapeRead = XMLFields::readProperties<VisemeTrackFileShape>( root, context )._bValid;
         if ( XMLFields::hasOnlyFieldChildren<VisemeTrackFileShape>( root, context ) == false || bShapeRead == false )
             return false;
@@ -378,19 +368,8 @@ namespace sw
 
     bool VisemeTrack::loadFromAsset( const AssetID& assetID )
     {
-        const string_view path = assetID.view();
-        string            text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "LipSync.VisemeTrackCouldNot", "Viseme track '%#' could not be read", path );
-            return false;
-        }
-        XMLDocument       document;
-        XMLNode           root;
-        ValidationContext context( path );
-        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseAssetRoot( document, text, assetID, "VisemeTrack", root ), root, context );
-        (void)context.report();
-        return bLoaded;
+        return XMLReadUtil::readAssetDocument( assetID, "VisemeTrack", [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return loadFromRoot( root, context ); } );
     }
 
     string VisemeTrack::toXML() const

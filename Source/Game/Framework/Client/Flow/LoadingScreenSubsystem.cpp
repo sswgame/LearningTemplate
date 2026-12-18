@@ -294,23 +294,15 @@ namespace sw
     bool LoadingScreenSubsystem::loadTipsFromAsset( const AssetID& assetID, vector<string>& outListTip )
     {
         outListTip.clear();
-        XMLDocument       doc;
-        XMLNode           root;
-        ValidationContext context;
-        const bool        bLoaded = XMLReadUtil::loadRootOrWarn( doc, assetID, "LoadingTips", root, context ) && readTips( doc, root, context, outListTip );
-        (void)context.report();
-        return bLoaded;
+        return XMLReadUtil::readAssetDocument( assetID, "LoadingTips", [&outListTip]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        { return readTips( document, root, context, outListTip ); } );
     }
 
     bool LoadingScreenSubsystem::loadTipsFromDetachedText( string_view xmlText, string_view sourceName, vector<string>& outListTip )
     {
         outListTip.clear();
-        XMLDocument       doc;
-        XMLNode           root;
-        ValidationContext context( sourceName );
-        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "LoadingTips", root ) && readTips( doc, root, context, outListTip );
-        (void)context.report();
-        return bLoaded;
+        return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "LoadingTips", [&outListTip]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        { return readTips( document, root, context, outListTip ); } );
     }
 
     bool LoadingScreenSubsystem::isShowing() const

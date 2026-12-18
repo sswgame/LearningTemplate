@@ -87,6 +87,23 @@ namespace sw
         [[nodiscard]] static bool loadRootOrWarn( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, ValidationContext& context );
         /** @brief `parseRoot` 를 하고 실패하면 @p context 에 경고를 적습니다. 구문 오류에 적는 이름은 @p context 의 출처 이름입니다. 테스트와 에디터 미리보기가 씁니다. */
         [[nodiscard]] static bool parseRootOrWarn( XMLDocument& outDocument, string_view xmlText, ValidationContext& context, const utf8* pRootName, XMLNode& outRoot );
+        /**
+         * @brief 에셋 @p assetID 를 열어 루트 @p pRootName 을 찾고 @p fnRead 로 읽은 뒤 문맥을 한 번 알립니다. 손으로 읽는 XML 파일의 로드 입구입니다.
+         * @details @p fnRead 는 `bool( const XMLDocument& document, const XMLNode& root, ValidationContext& context )` 이고 루트를 찾았을 때만 부른다.
+         *          루트가 없거나 @p fnRead 가 false 이거나 문맥에 오류가 하나라도 남으면 false 다(카탈로그 판정 `XMLCatalogLoader::readAndValidate` 와 같다).
+         *          실패할 때 쓰던 값을 두려면 바깥을 `StagedRead::into` 로 감싼다(판정이 끝난 뒤에 옮긴다).
+         */
+        template <typename TRead>
+        [[nodiscard]] static bool readAssetDocument( const AssetID& assetID, const utf8* pRootName, const TRead& fnRead )
+        {
+            return readAssetDocument( assetID, pRootName, &fnRead, &XMLReadUtil::invokeDocumentRead<TRead> );
+        }
+        /** @brief `readAssetDocument` 의 떼어 낸 글 판입니다(테스트 · 에디터 미리 보기). @p sourceName 은 문맥의 출처 이름입니다. */
+        template <typename TRead>
+        [[nodiscard]] static bool readDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const TRead& fnRead )
+        {
+            return readDetachedDocument( xmlText, sourceName, pRootName, &fnRead, &XMLReadUtil::invokeDocumentRead<TRead> );
+        }
 
         /** @brief 원소 이름 @p name 이 @p pElement 와 같은 이름인지(`XMLNode::isSameName` 과 같은 규칙) 답합니다. 원소 이름으로 갈라 읽을 때 씁니다. */
         [[nodiscard]] static bool isElement( string_view name, const utf8* pElement ) { return hashed_string::matchesWrittenName( name, pElement ); }
@@ -199,6 +216,15 @@ namespace sw
         }
 
     private:
+        /** @brief 문서 읽기의 몸통을 템플릿 밖에 두려고 읽기 함수를 지운 꼴입니다(`ValidationContext` 는 .cpp 에서만 완전하다). */
+        using DocumentReadFunction = bool ( * )( const void* pRead, const XMLDocument& document, const XMLNode& root, ValidationContext& context );
+        template <typename TRead>
+        static bool invokeDocumentRead( const void* pRead, const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        {
+            return ( *static_cast<const TRead*>( pRead ) )( document, root, context );
+        }
+        [[nodiscard]] static bool readAssetDocument( const AssetID& assetID, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead );
+        [[nodiscard]] static bool readDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead );
         /** @brief 없는 속성의 판정입니다. 선택이면 true, 필수면 `Xml.MissingRequired` 와 false 입니다. */
         [[nodiscard]] static bool acceptMissingAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context );
         /** @brief 속성 글의 모양이 @p pShape 와 다르다고 `Xml.AttributeShapeMismatch` 를 적고 false 를 돌려줍니다. */

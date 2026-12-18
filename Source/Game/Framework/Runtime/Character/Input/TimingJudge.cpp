@@ -42,12 +42,8 @@ namespace sw
 
     bool TimingJudge::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument       doc;
-        XMLNode           root;
-        ValidationContext context( sourceName );
-        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "TimingWindows", root ) && load( root, context ) && _listWindow.empty() == false;
-        (void)context.report();
-        return bLoaded;
+        return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "TimingWindows", [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return load( root, context ) && _listWindow.empty() == false; } );
     }
 
     TimingResult TimingJudge::judge( float32 targetTime, float32 pressTime ) const

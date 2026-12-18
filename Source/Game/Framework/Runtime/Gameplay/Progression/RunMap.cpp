@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -32,26 +33,27 @@ namespace sw
                 const bool bOnFloor = rule._minFloor <= floor && floor <= rule._maxFloor && rule._weight > 0.0f;
                 return bOnFloor && ( rule._bNoRepeat == SW_FALSE || rule._kind != blockedKind );
             }
+
+            /** @brief `<RunMap>` 루트의 설정 · 노드 규칙 · 고정 층을 @p outSettings 에 읽습니다. 틀린 원소가 하나라도 있으면 false 입니다(`RunMap::loadSettings` 의 읽기). */
+            static bool readRules( const XMLDocument& document, const XMLNode& root, ValidationContext& context, RunMapRules& outSettings );
         };
     } // namespace
 
     bool RunMap::loadSettings( string_view xmlText, string_view sourceName, RunMapRules& outSettings )
     {
-        XMLDocument       doc;
-        XMLNode           root;
-        ValidationContext context( sourceName );
-        if ( XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "RunMap", root ) == false )
-        {
-            (void)context.report();
-            return false;
-        }
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 틀린 원소가 하나라도 있으면 설정 전체를 읽지 못한 것으로 본다(반쪽 지도를 만들지 않는다).
+        return StagedRead::into( outSettings, [&]( RunMapRules& staged )
+        {
+            return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "RunMap", [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            { return RunMapInternal::readRules( document, root, context, staged ); } );
+        } );
+    }
+
+    bool RunMapInternal::readRules( const XMLDocument& document, const XMLNode& root, ValidationContext& context, RunMapRules& outSettings )
+    {
         auto [settings, bValid] = XMLFields::readProperties<RunMapRules>( root, context );
         if ( bValid == false )
-        {
-            (void)context.report();
             return false; // 범위 밖 층 수(음수)로 아래 표를 만들면 터무니없는 크기를 할당한다
-        }
         settings._listForcedFloor.assign( static_cast<size_t>( settings._floorCount ), hashed_string{} );
         /** 설정은 끝까지 읽혀야 바깥으로 나가므로 지역 값을 든 읽는 쪽을 둔다. */
         struct RunMapElementReader
@@ -81,15 +83,13 @@ namespace sw
             Element::of<&RunMapElementReader::loadFloor>( "Floor" ).uncounted(),
         };
         RunMapElementReader reader{ settings };
-        bValid = XMLCatalogLoader::readInDocumentOrder( reader, XMLCatalogRoot{ doc, root }, context, kArrElement ).isClean();
+        bValid = XMLCatalogLoader::readInDocumentOrder( reader, XMLCatalogRoot{ document, root }, context, kArrElement ).isClean();
         if ( settings._listRule.empty() )
         {
             context.addError( "RunMap.RunMapNeedsLeastOne", "<RunMap> needs at least one <Node kind=\"...\"/>" );
             bValid = false;
         }
-        (void)context.report();
-        if ( bValid )
-            outSettings = settings;
+        outSettings = std::move( settings );
         return bValid;
     }
 

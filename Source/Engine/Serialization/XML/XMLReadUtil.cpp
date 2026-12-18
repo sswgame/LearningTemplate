@@ -283,6 +283,24 @@ namespace sw
         return false;
     }
 
+    bool XMLReadUtil::readAssetDocument( const AssetID& assetID, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead )
+    {
+        XMLDocument       document;
+        XMLNode           root;
+        ValidationContext context;
+        const bool        bRead = loadRootOrWarn( document, assetID, pRootName, root, context ) && pfnRead( pRead, document, root, context );
+        return context.report() && bRead; // 알림은 늘 한 번 낸다(앞이 false 여도)
+    }
+
+    bool XMLReadUtil::readDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead )
+    {
+        XMLDocument       document;
+        XMLNode           root;
+        ValidationContext context( sourceName );
+        const bool        bRead = parseRootOrWarn( document, xmlText, context, pRootName, root ) && pfnRead( pRead, document, root, context );
+        return context.report() && bRead;
+    }
+
     const utf8* XMLReadUtil::findRequiredID( const XMLNode& node, ValidationContext& context )
     {
         const utf8* pID = node.findAttribute( "id" );

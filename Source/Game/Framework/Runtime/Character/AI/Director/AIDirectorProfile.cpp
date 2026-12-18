@@ -56,25 +56,21 @@ namespace sw
 
     bool AIDirectorProfile::loadFromAsset( const AssetID& assetID )
     {
-        XMLDocument       doc;
-        XMLNode           root;
-        ValidationContext context;
-        // 새 프로필에 읽고 통과해야 옮긴다 — 진 다시 읽기가 돌던 프로필을 지우지 않는다.
-        const bool bLoaded = XMLReadUtil::loadRootOrWarn( doc, assetID, "AIDirector", root, context ) && StagedRead::into( *this, [&]( AIDirectorProfile& staged )
-        { return staged.loadRoot( XMLCatalogRoot{ doc, root }, context ); } );
-        (void)context.report();
-        return bLoaded;
+        // 새 프로필에 읽고 판정을 통과해야 옮긴다. 진 다시 읽기가 돌던 프로필을 지우지 않는다.
+        return StagedRead::into( *this, [&assetID]( AIDirectorProfile& staged )
+        {
+            return XMLReadUtil::readAssetDocument( assetID, "AIDirector", [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            { return staged.loadRoot( XMLCatalogRoot{ document, root }, context ); } );
+        } );
     }
 
     bool AIDirectorProfile::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument       doc;
-        XMLNode           root;
-        ValidationContext context( sourceName );
-        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "AIDirector", root ) && StagedRead::into( *this, [&]( AIDirectorProfile& staged )
-               { return staged.loadRoot( XMLCatalogRoot{ doc, root }, context ); } );
-        (void)context.report();
-        return bLoaded;
+        return StagedRead::into( *this, [&]( AIDirectorProfile& staged )
+        {
+            return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "AIDirector", [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            { return staged.loadRoot( XMLCatalogRoot{ document, root }, context ); } );
+        } );
     }
 
     void AIDirectorProfile::clear()

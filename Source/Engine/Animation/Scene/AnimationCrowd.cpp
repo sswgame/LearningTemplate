@@ -60,40 +60,20 @@ namespace sw
 {
     bool AnimationCrowdSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        XMLDocument       document;
-        XMLNode           root;
-        ValidationContext context( sourceLabel );
-        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseRoot( document, xml, sourceLabel, "AnimationCrowdSettings", root ), root, context );
-        (void)context.report();
-        return bLoaded;
-    }
-
-    bool AnimationCrowdSettings::loadFromRoot( XMLRootStatus status, const XMLNode& root, ValidationContext& context )
-    {
-        if ( status != XMLRootStatus::Found )
-        {
-            context.addError( "AnimationCrowd.AnimationCrowdSettingsMalformed", "malformed XML (expected an <AnimationCrowdSettings> root)" );
-            return false;
-        }
         return StagedRead::into( *this, [&]( AnimationCrowdSettings& staged )
-        { return staged.parseRoot( root, context ); } );
+        {
+            return XMLReadUtil::readDetachedDocument( xml, sourceLabel, "AnimationCrowdSettings", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+            { return staged.parseRoot( root, context ); } );
+        } );
     }
 
     bool AnimationCrowdSettings::loadFromAsset( const AssetID& assetID )
     {
-        const string_view path = assetID.view();
-        string            text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
+        return StagedRead::into( *this, [&assetID]( AnimationCrowdSettings& staged )
         {
-            SW_LOG_ERROR_ID( "AnimationCrowd.AnimationCrowdSettingsCould", "Animation crowd settings '%#' could not be read", path );
-            return false;
-        }
-        XMLDocument       document;
-        XMLNode           root;
-        ValidationContext context( path );
-        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseAssetRoot( document, text, assetID, "AnimationCrowdSettings", root ), root, context );
-        (void)context.report();
-        return bLoaded;
+            return XMLReadUtil::readAssetDocument( assetID, "AnimationCrowdSettings", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+            { return staged.parseRoot( root, context ); } );
+        } );
     }
 
     bool AnimationCrowdSettings::parseRoot( const XMLNode& root, ValidationContext& context )

@@ -51,8 +51,8 @@ namespace sw
         size_t getCount() const { return _listName.size(); }
 
     private:
-        /** @brief 루트를 찾았으면(@p bRootFound) 표를 새로 읽고 @p context 를 알립니다. 오류가 하나라도 있으면 표를 비우고 false 입니다(`TagTable::readRoot` 와 같다). */
-        [[nodiscard]] bool readRoot( bool bRootFound, const XMLNode& root, ValidationContext& context );
+        /** @brief 찾은 루트의 줄을 빈 표에 읽습니다(`XMLReadUtil::readAssetDocument` 의 읽기). 오류가 하나라도 있으면 표를 비우고 false 입니다(`TagTable::readRoot` 와 같다). */
+        [[nodiscard]] bool readRoot( const XMLNode& root, ValidationContext& context );
 
     private:
         vector<hashed_string> _listName;

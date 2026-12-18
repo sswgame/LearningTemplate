@@ -57,33 +57,24 @@ namespace sw
 
     bool GimmickDef::loadFromAsset( const AssetID& assetID )
     {
-        XMLDocument       doc;
-        XMLNode           root;
-        ValidationContext context;
-        const bool        bFound = XMLReadUtil::loadRootOrWarn( doc, assetID, GimmickDefInternal::kRootName, root, context );
-        // 새 회로에 읽고 통과해야 옮긴다 — 진 다시 읽기가 돌던 회로 정의를 지우지 않는다(출처 이름도 함께 옮긴다).
-        const bool bLoaded = bFound && StagedRead::into( *this, [&]( GimmickDef& staged )
-        {
-            staged._sourceName = context.getSourceLabel();
-            return staged.loadRoot( XMLCatalogRoot{ doc, root }, context );
-        } );
-        (void)context.report();
-        return bLoaded;
+        // 새 회로에 읽고 판정을 통과해야 옮긴다. 진 다시 읽기가 돌던 회로 정의를 지우지 않는다(출처 이름도 함께 옮긴다).
+        return StagedRead::into( *this, [&assetID]( GimmickDef& staged )
+        { return XMLReadUtil::readAssetDocument( assetID, GimmickDefInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+          { return staged.loadDocument( document, root, context ); } ); } );
     }
 
     bool GimmickDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument       doc;
-        XMLNode           root;
-        const string      label( sourceName.empty() ? string_view( "<gimmick xml>" ) : sourceName );
-        ValidationContext context( label );
-        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, GimmickDefInternal::kRootName, root ) && StagedRead::into( *this, [&]( GimmickDef& staged )
-               {
-            staged._sourceName = label;
-            return staged.loadRoot( XMLCatalogRoot{ doc, root }, context );
-        } );
-        (void)context.report();
-        return bLoaded;
+        const string_view label = sourceName.empty() ? string_view( "<gimmick xml>" ) : sourceName;
+        return StagedRead::into( *this, [&]( GimmickDef& staged )
+        { return XMLReadUtil::readDetachedDocument( xmlText, label, GimmickDefInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+          { return staged.loadDocument( document, root, context ); } ); } );
+    }
+
+    bool GimmickDef::loadDocument( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+    {
+        _sourceName = context.getSourceLabel();
+        return loadRoot( XMLCatalogRoot{ document, root }, context );
     }
 
     bool GimmickDef::load( const XMLNode& element, ValidationContext& context )
