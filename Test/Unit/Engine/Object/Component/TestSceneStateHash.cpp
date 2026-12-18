@@ -235,6 +235,35 @@ SW_TEST_CASE( SceneStateHashTest, TransientObjectsAreNotState )
     SW_EXPECT_TRUE( listObject[0]._name == "Player" );
 }
 
+/**
+ * @brief [SceneStateHashTest] 틱마다 같은 목록에 다시 모아도(리플레이 기록 · 해시 이력) 새 목록에 모은 것과 같다. 오브젝트가 줄면 남은 칸을 버린다.
+ * @details 음성 대조: 있는 칸에 덮어쓰고 끝을 자르지 않으면 빠진 오브젝트가 목록 끝에 남아 해시가 갈린다.
+ */
+SW_TEST_CASE( SceneStateHashTest, ReusedObjectListMatchesAFreshList )
+{
+    GameObjectManager manager;
+    (void)addStateHashTestObject( manager, "ReplayPlayerPawnWithALongName", float3{ 0.0f, 0.0f, 0.0f } );
+    SceneComponent* pDoor = addStateHashTestObject( manager, "ReplayDoorObjectWithALongName", float3{ 1.0f, 0.0f, 0.0f } );
+    (void)addStateHashTestObject( manager, "ReplayCrateObjectWithALongName", float3{ 2.0f, 0.0f, 0.0f } );
+    SW_REQUIRE_NOT_NULL( pDoor );
+    vector<SceneObjectHash> listReused;
+    SceneObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listReused );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listReused.size() );
+
+    pDoor->getOwner()->setTransient( true ); // 다음 틱에는 오브젝트가 하나 적다
+    SceneObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listReused );
+    vector<SceneObjectHash> listFresh;
+    SceneObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listFresh );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listReused.size() );
+    SW_REQUIRE_EQUAL( listFresh.size(), listReused.size() );
+    for ( size_t index = 0; index < listFresh.size(); ++index )
+    {
+        SW_EXPECT_TRUE( listReused[index]._name == listFresh[index]._name );
+        SW_EXPECT_EQUAL( listFresh[index]._hash, listReused[index]._hash );
+    }
+    SW_EXPECT_EQUAL( SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager ), SceneObjectHash::fold( listReused ) );
+}
+
 namespace
 {
     bool changeLeafValue( const TypeRegistry& registry, const PropertyInfo& prop, const hashed_string& typeName, void* pValue );
