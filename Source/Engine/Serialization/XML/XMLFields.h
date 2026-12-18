@@ -19,6 +19,7 @@ namespace sw
     struct TypeInfo;
     class ValidationContext;
     class XMLNode;
+    struct XMLSourceText;
 
     /**
      * @struct PropertyReadResult
@@ -110,6 +111,14 @@ namespace sw
             result._bValid = readAttributes( node, &result._value, nullptr, *TDef::StaticType(), context, pfnHandRead );
             return result;
         }
+        /** @brief `readProperties<TDef>` 와 같되 칸 오류를 원문 @p source 의 @p node 줄에서 난 오류로 @p context 에 적습니다(표 읽기가 함께 쓴다). */
+        template <typename TDef>
+        [[nodiscard]] static PropertyReadResult<TDef> readProperties( const XMLNode& node, const XMLSourceText& source, ValidationContext& context )
+        {
+            PropertyReadResult<TDef> result{};
+            result._bValid = readSourceProperties( node, &result._value, *TDef::StaticType(), source, context );
+            return result;
+        }
         /**
          * @brief `readProperties` 와 같되 적지 않은 칸은 @p pInstance 의 지금 값을 그대로 둡니다.
          * @details 지금 값이 계약인 곳만 쓴다: 부모 · 기본 항목에서 물려받은 값 위에 읽기(카메라 블렌드 · 상호작용 단계), 부르는 쪽이 데이터로 정한 기본값(구간 · 스폰 자리),
@@ -167,5 +176,7 @@ namespace sw
         /** @brief `readProperties` · `overlayProperties` 의 몸통입니다. @p pDefaults 가 nullptr 이면 덮어쓰기입니다(공개 입구는 기본값을 빠뜨릴 수 없게 따로 이름을 둔다). */
         [[nodiscard]] static bool readAttributes( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
                                                   AcceptAttributeFunction pfnHandRead );
+        /** @brief 원문을 아는 `readProperties<TDef>` 의 몸통입니다(템플릿이 `ValidationContext` 정의를 끌지 않게 cpp 에 둔다). */
+        [[nodiscard]] static bool readSourceProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, const XMLSourceText& source, ValidationContext& context );
     };
 } // namespace sw

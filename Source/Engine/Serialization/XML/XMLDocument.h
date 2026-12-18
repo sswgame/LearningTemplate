@@ -498,6 +498,15 @@ namespace sw
         [[nodiscard]] uint32 findLine( const XMLNode& node ) const { return _text.empty() ? 0 : XMLDocument::computeLineNumber( _text, node.getSourceOffset() ); }
         /** @brief @p node 에서 난 읽기 오류를 id @p pLogID 로 @p context 에 적습니다. */
         void addError( ValidationContext& context, const utf8* pLogID, const XMLNode& node, string_view message ) const;
+        /** @brief `addError` 의 서식 판입니다. 늘 false 를 돌려줘 읽기 함수가 `return source.addErrorFormat( … )` 로 끝낸다. */
+        template <typename... Args>
+        bool addErrorFormat( ValidationContext& context, const utf8* pLogID, const XMLNode& node, string_view format, Args&&... args ) const
+        {
+            StringBuilder<constant::buffer::kMax256> message;
+            message.appendFormat( format, std::forward<Args>( args )... );
+            addError( context, pLogID, node, message.view() );
+            return false;
+        }
         /** @brief 원문을 모르는 읽기(`XMLFields::readProperties`)가 @p issues 에 적은 결과를 id 그대로 @p node 의 줄에서 난 오류로 @p context 에 옮깁니다. */
         void addIssues( ValidationContext& context, const XMLNode& node, const ValidationContext& issues ) const;
     };

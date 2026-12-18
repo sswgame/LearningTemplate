@@ -39,16 +39,6 @@ namespace sw
             static constexpr const utf8* kEntriesTag = "entries";
             static constexpr const utf8* kEntryTag   = "entry";
 
-            /** @brief @p node 에서 난 읽기 오류를 id @p pLogID 와 `경로:줄: 까닭` 으로 @p context 에 적고 false 입니다. */
-            template <typename... Args>
-            static bool fail( ValidationContext& context, const XMLSourceText& source, const XMLNode& node, const utf8* pLogID, string_view format, Args&&... args )
-            {
-                StringBuilder<constant::buffer::kMax256> message;
-                message.appendFormat( format, std::forward<Args>( args )... );
-                source.addError( context, pLogID, node, message.view() );
-                return false;
-            }
-
             /** @brief @p node 의 속성 가운데 @p listKnown 에 없는 것을 모두 `Xml.UnknownAttribute` 로 알립니다. 이름은 XML 이름 규칙(`hashed_string::matchesWrittenName`)으로 비교한다. */
             static bool validateAttributes( ValidationContext& context, const XMLSourceText& source, const XMLNode& node, std::initializer_list<string_view> listKnown )
             {
@@ -58,7 +48,7 @@ namespace sw
                     const utf8* const pName = attribute.getName();
                     if ( VectorUtil::containsIf( listKnown, [pName]( string_view known )
                     { return hashed_string::matchesWrittenName( pName, known ); } ) == false )
-                        bKnown = fail( context, source, node, "Xml.UnknownAttribute", "<%#> has unknown attribute '%#'", node.getName(), pName );
+                        bKnown = source.addErrorFormat( context, "Xml.UnknownAttribute", node, "<%#> has unknown attribute '%#'", node.getName(), pName );
                 }
                 return bKnown;
             }
@@ -101,7 +91,7 @@ namespace sw
                     if ( ValueSerializer::parseTextValue( MutableValueAddress{ &path }, hashed_string( "DataPath" ), text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) )
                         outList.push_back( std::move( path ) );
                     else
-                        bRead = fail( context, source, listNode, kLogID, "<%#> item '%#' is not a data path", listNode.getName(), text );
+                        bRead = source.addErrorFormat( context, kLogID, listNode, "<%#> item '%#' is not a data path", listNode.getName(), text );
                 }
                 return bRead;
             }
@@ -142,7 +132,7 @@ namespace sw
                     (void)validateAttributes( context, reader._source, root, { "culture" } );
                     const string culture = CultureTable::normalizeCode( root.getAttributeText( "culture" ) );
                     if ( culture.empty() )
-                        (void)fail( context, reader._source, root, kLogID, "<%#> needs a \"culture\" attribute", pRootName );
+                        (void)reader._source.addErrorFormat( context, kLogID, root, "<%#> needs a \"culture\" attribute", pRootName );
                     (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, reader._source ); // 오류는 모두 context 에 있다
                     expected<void> read = context.toExpected();
                     if ( read.has_value() )
@@ -167,23 +157,13 @@ namespace sw
                     if ( readEntryBody( entryNode, key, context ) == false )
                         return false;
                     if ( _mapEntry.find( key ) != _mapEntry.end() )
-                        return fail( context, _source, entryNode, kLogID, "entry '%#' is written twice", key );
+                        return _source.addErrorFormat( context, kLogID, entryNode, "entry '%#' is written twice", key );
                     _mapEntry[key] = std::move( _entry );
                     return true;
                 }
 
                 /** @brief 원문 항목의 `<origins>` 입니다. */
                 [[nodiscard]] bool readOrigins( const XMLNode& origins, ValidationContext& context ) { return readStringList( _source, origins, _entry._listOrigin, context ); }
-
-                /** @brief 항목 속성을 리플렉션 스키마 @p TDef 로 읽습니다(필수 칸 · 값 꼴 · 모르는 속성은 `XMLFields` 가 본다). 오류는 항목의 줄로 옮긴다. */
-                template <typename TDef>
-                [[nodiscard]] PropertyReadResult<TDef> readProperties( const XMLNode& entryNode, ValidationContext& context ) const
-                {
-                    ValidationContext        issues;
-                    PropertyReadResult<TDef> result = XMLFields::readProperties<TDef>( entryNode, issues );
-                    _source.addIssues( context, entryNode, issues );
-                    return result;
-                }
 
                 /** @brief 항목 하나의 칸 · 자식을 `_entry` 에 읽고 키를 @p outKey 에 둡니다. 키는 비지 않아야 한다. */
                 [[nodiscard]] bool readEntryBody( const XMLNode& entryNode, string& outKey, ValidationContext& context )
@@ -194,7 +174,7 @@ namespace sw
                         using Element                        = XMLElementRow<TableReader>;
                         static constexpr Element kArrChild[] = { Element::template of<&TableReader::readOrigins>( "origins" ).once() };
                         bRead                                = XMLElementReadResult::readChildren( *this, entryNode, context, kArrChild, _source ).isClean();
-                        auto [def, bProperties]              = readProperties<SourceTextEntryDef>( entryNode, context );
+                        auto [def, bProperties]              = XMLFields::readProperties<SourceTextEntryDef>( entryNode, _source, context );
                         _entry._source                       = std::move( def._source );
                         _entry._context                      = std::move( def._context );
                         _entry._comment                      = std::move( def._comment );
@@ -206,19 +186,19 @@ namespace sw
                     {
                         for ( XMLNode child = entryNode.findChild(); child.isValid(); child = child.findNextSibling() )
                         {
-                            bRead = fail( context, _source, child, "Xml.UnknownElement", "<%#> has unknown element <%#>", entryNode.getName(), child.getName() );
+                            bRead = _source.addErrorFormat( context, "Xml.UnknownElement", child, "<%#> has unknown element <%#>", entryNode.getName(), child.getName() );
                         }
-                        auto [def, bProperties]   = readProperties<TranslationEntryDef>( entryNode, context );
+                        auto [def, bProperties]   = XMLFields::readProperties<TranslationEntryDef>( entryNode, _source, context );
                         _entry._text              = std::move( def._text );
                         _entry._translatorComment = std::move( def._translatorComment );
                         _entry._bReview           = def._bReview;
                         const bool bHashed        = def._sourceHash.empty() || Hash::tryParseText( def._sourceHash, _entry._sourceHash );
                         if ( bHashed == false )
-                            bRead = fail( context, _source, entryNode, kLogID, "sourceHash '%#' must be 16 hex digits", def._sourceHash );
+                            bRead = _source.addErrorFormat( context, kLogID, entryNode, "sourceHash '%#' must be 16 hex digits", def._sourceHash );
                         outKey = std::move( def._key );
                         bRead  = bProperties && bRead;
                     }
-                    return bRead && ( outKey.empty() == false || fail( context, _source, entryNode, kLogID, "<entry> needs a non-empty key" ) );
+                    return bRead && ( outKey.empty() == false || _source.addErrorFormat( context, kLogID, entryNode, "<entry> needs a non-empty key" ) );
                 }
             };
 
@@ -263,7 +243,7 @@ namespace sw
                     _rule._kind                                     = kind.value_or( LocalizationAssetValueKind::Text );
                     const bool bFieldMissing                        = _rule._fileSuffix.empty() || _rule._attribute.empty() || _rule._listElement.empty();
                     if ( kind.has_value() == false || bFieldMissing )
-                        return fail( context, _source, ruleNode, kLogID, "an asset rule needs files, elements, attribute and kind (Text | Key)" );
+                        return _source.addErrorFormat( context, kLogID, ruleNode, "an asset rule needs files, elements, attribute and kind (Text | Key)" );
                     if ( bAttributes == false || bChildren == false )
                         return false;
                     _project._listAssetRule.push_back( std::move( _rule ) );
@@ -348,22 +328,6 @@ namespace sw
         return LocalizationDocumentsInternal::writeWithIdentityHeader( absPath, saveToString() );
     }
 
-    const SourceTextEntry* SourceStringTable::findEntry( string_view key ) const
-    {
-        const auto it = _mapEntry.find( string( key ) );
-        return it != _mapEntry.end() ? &it->second : nullptr;
-    }
-
-    SourceTextEntry& SourceStringTable::getOrCreateEntry( string_view key )
-    {
-        return _mapEntry[string( key )];
-    }
-
-    bool SourceStringTable::removeEntry( string_view key )
-    {
-        return _mapEntry.erase( string( key ) ) > 0;
-    }
-
     void SourceStringTable::setCulture( string_view culture )
     {
         _culture = CultureTable::normalizeCode( culture );
@@ -408,22 +372,6 @@ namespace sw
     bool TranslationTable::saveToFile( const AbsolutePath& absPath ) const
     {
         return LocalizationDocumentsInternal::writeWithIdentityHeader( absPath, saveToString() );
-    }
-
-    const TranslationEntry* TranslationTable::findEntry( string_view key ) const
-    {
-        const auto it = _mapEntry.find( string( key ) );
-        return it != _mapEntry.end() ? &it->second : nullptr;
-    }
-
-    TranslationEntry& TranslationTable::getOrCreateEntry( string_view key )
-    {
-        return _mapEntry[string( key )];
-    }
-
-    bool TranslationTable::removeEntry( string_view key )
-    {
-        return _mapEntry.erase( string( key ) ) > 0;
     }
 
     TranslationState TranslationTable::computeState( string_view key, const SourceTextEntry* pSource ) const
@@ -477,7 +425,7 @@ namespace sw
         loaded._sourceCulture       = CultureTable::normalizeCode( root.getAttributeText( "sourceCulture" ) );
         const bool bFieldMissing    = loaded._name.empty() || loaded._sourceCulture.empty() || loaded._listStringTable.empty();
         if ( bFieldMissing )
-            (void)Internal::fail( context, reader._source, root, Internal::kLogID, "<LocalizationProject> needs \"name\", \"sourceCulture\" and \"stringTables\"" );
+            (void)reader._source.addErrorFormat( context, Internal::kLogID, root, "<LocalizationProject> needs \"name\", \"sourceCulture\" and \"stringTables\"" );
         for ( string& culture : loaded._listCulture )
         {
             culture = CultureTable::normalizeCode( culture );
@@ -487,7 +435,7 @@ namespace sw
         {
             culture = CultureTable::normalizeCode( culture );
             if ( VectorUtil::contains( loaded._listCulture, culture ) == false )
-                (void)Internal::fail( context, reader._source, stagedNode, Internal::kLogID, "staged culture '%#' is not in cultures", culture );
+                (void)reader._source.addErrorFormat( context, Internal::kLogID, stagedNode, "staged culture '%#' is not in cultures", culture );
         }
         expected<void> read = context.toExpected();
         if ( read.has_value() )

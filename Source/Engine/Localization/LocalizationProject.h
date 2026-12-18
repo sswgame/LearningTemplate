@@ -41,11 +41,36 @@ namespace sw
 namespace sw
 {
     /**
+     * @class LocalizationEntryTable
+     * @brief 원문 · 번역 표가 함께 쓰는 몸통(문화권 + 키 → 항목)입니다. 형식마다 다른 것은 루트 이름 · 읽기 · 쓰기뿐이라 그것만 파생 형식이 둔다.
+     */
+    template <typename TEntry>
+    class LocalizationEntryTable
+    {
+    public:
+        const TEntry* findEntry( string_view key ) const
+        {
+            const auto it = _mapEntry.find( string( key ) );
+            return it != _mapEntry.end() ? &it->second : nullptr;
+        }
+        TEntry&            getOrCreateEntry( string_view key ) { return _mapEntry[string( key )]; }
+        [[nodiscard]] bool removeEntry( string_view key ) { return _mapEntry.erase( string( key ) ) > 0; }
+
+        const string&              getCulture() const { return _culture; }
+        const map<string, TEntry>& getEntries() const { return _mapEntry; }
+        map<string, TEntry>&       getMutableEntries() { return _mapEntry; }
+
+    protected:
+        string              _culture;
+        map<string, TEntry> _mapEntry;
+    };
+
+    /**
      * @class SourceStringTable
      * @brief 원문 문자열 테이블 파일 하나(`*.strings.xml`)입니다.
      * @details `<SourceStringTable culture="en"><entries><entry key="Menu.Start" source="Start" context="…" comment="…" maxLength="12"><origins><item>…</item></origins></entry></entries></SourceStringTable>`
      */
-    class SW_API SourceStringTable
+    class SW_API SourceStringTable : public LocalizationEntryTable<SourceTextEntry>
     {
     public:
         static constexpr const utf8* kExtension = ".strings.xml";
@@ -62,19 +87,8 @@ namespace sw
         [[nodiscard]] expected<void> loadFromFile( const DiskPath& absolutePath );
         string                       saveToString() const;
         [[nodiscard]] bool           saveToFile( const AbsolutePath& absPath ) const;
-
-        const SourceTextEntry* findEntry( string_view key ) const;
-        SourceTextEntry&       getOrCreateEntry( string_view key );
-        [[nodiscard]] bool     removeEntry( string_view key );
-
-        const string&                       getCulture() const { return _culture; }
-        void                                setCulture( string_view culture );
-        const map<string, SourceTextEntry>& getEntries() const { return _mapEntry; }
-        map<string, SourceTextEntry>&       getMutableEntries() { return _mapEntry; }
-
-    private:
-        string                       _culture;
-        map<string, SourceTextEntry> _mapEntry;
+        /** @brief 문화권 코드를 정규 표기로 적습니다(`CultureTable::normalizeCode`). */
+        void setCulture( string_view culture );
     };
 } // namespace sw
 
@@ -148,7 +162,7 @@ namespace sw
      * @brief 문화권 하나의 번역 테이블 파일(`<culture>.translation.xml`)입니다.
      * @details `<TranslationTable culture="ko"><entries><entry key="Menu.Start" text="시작" sourceHash="…16 진수…" review="true" translatorComment="…" /></entries></TranslationTable>`
      */
-    class SW_API TranslationTable
+    class SW_API TranslationTable : public LocalizationEntryTable<TranslationEntry>
     {
     public:
         static constexpr const utf8* kExtension = ".translation.xml";
@@ -165,22 +179,11 @@ namespace sw
         [[nodiscard]] expected<void> loadFromFile( const DiskPath& absolutePath );
         string                       saveToString() const;
         [[nodiscard]] bool           saveToFile( const AbsolutePath& absPath ) const;
-
-        const TranslationEntry* findEntry( string_view key ) const;
-        TranslationEntry&       getOrCreateEntry( string_view key );
-        [[nodiscard]] bool      removeEntry( string_view key );
+        /** @brief 문화권 코드를 정규 표기로 적습니다(`CultureTable::normalizeCode`). */
+        void setCulture( string_view culture );
 
         /** @brief @p pSource 원문에 대한 @p key 번역의 상태입니다(@p pSource 가 nullptr 이면 원문 테이블에 없는 키입니다). */
         TranslationState computeState( string_view key, const SourceTextEntry* pSource ) const;
-
-        const string&                        getCulture() const { return _culture; }
-        void                                 setCulture( string_view culture );
-        const map<string, TranslationEntry>& getEntries() const { return _mapEntry; }
-        map<string, TranslationEntry>&       getMutableEntries() { return _mapEntry; }
-
-    private:
-        string                        _culture;
-        map<string, TranslationEntry> _mapEntry;
     };
 } // namespace sw
 

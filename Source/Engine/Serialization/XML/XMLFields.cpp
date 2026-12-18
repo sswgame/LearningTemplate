@@ -249,6 +249,14 @@ namespace sw
         return bRead;
     }
 
+    bool XMLFields::readSourceProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, const XMLSourceText& source, ValidationContext& context )
+    {
+        ValidationContext issues;
+        const bool        bRead = readAttributes( node, pInstance, nullptr, typeInfo, issues, nullptr );
+        source.addIssues( context, node, issues );
+        return bRead;
+    }
+
     void XMLFields::writeProperties( const XMLNode& node, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
