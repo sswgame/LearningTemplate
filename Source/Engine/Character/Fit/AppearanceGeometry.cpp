@@ -105,6 +105,14 @@ namespace sw
         return VectorUtil::findIndex<uint32>( _listName, name );
     }
 
+    optional<float4x4> CharacterBoneArray::findModelTransform( const hashed_string& name ) const
+    {
+        const optional<uint32> boneIndex = findBone( name );
+        if ( boneIndex.has_value() == false || *boneIndex >= _listModel.size() )
+            return nullopt;
+        return _listModel[*boneIndex];
+    }
+
     void CharacterBoneArray::computeModelTransforms()
     {
         _listModel.resize( _listLocal.size() );

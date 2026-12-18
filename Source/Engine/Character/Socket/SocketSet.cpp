@@ -119,6 +119,11 @@ namespace sw
     {
         return float4x4::makeTrs( _translation, _rotation, _scale );
     }
+
+    float4x4 VirtualBoneDef::blend( const float4x4& from, const float4x4& to ) const
+    {
+        return CharacterGeometryUtil::blendTransforms( from, to, _weight );
+    }
 } // namespace sw
 
 namespace sw
@@ -412,28 +417,21 @@ namespace sw
 
     bool SocketSet::computeParentTransform( const SocketDef& socket, const CharacterBoneArray& bones, float4x4& outUnitTransform ) const
     {
-        if ( socket._parent.empty() )
-        {
-            outUnitTransform = float4x4::Identity;
-            return true;
-        }
-        const optional<uint32> boneIndex = bones.findBone( socket._parent );
-        if ( boneIndex.has_value() )
-        {
-            outUnitTransform = bones._listModel[*boneIndex];
-            return true;
-        }
-        const VirtualBoneDef* pVirtualBone = findVirtualBone( socket._parent );
-        return pVirtualBone != nullptr && computeVirtualBoneTransform( *pVirtualBone, bones, outUnitTransform );
+        const optional<float4x4> parent = findParentTransform( socket, [&bones]( const hashed_string& name )
+        { return bones.findModelTransform( name ); } );
+        if ( parent.has_value() == false )
+            return false;
+        outUnitTransform = *parent;
+        return true;
     }
 
     bool SocketSet::computeVirtualBoneTransform( const VirtualBoneDef& virtualBone, const CharacterBoneArray& bones, float4x4& outUnitTransform )
     {
-        const optional<uint32> fromIndex = bones.findBone( virtualBone._from );
-        const optional<uint32> toIndex   = bones.findBone( virtualBone._to );
-        if ( fromIndex.has_value() == false || toIndex.has_value() == false )
+        const optional<float4x4> from = bones.findModelTransform( virtualBone._from );
+        const optional<float4x4> to   = bones.findModelTransform( virtualBone._to );
+        if ( from.has_value() == false || to.has_value() == false )
             return false;
-        outUnitTransform = CharacterGeometryUtil::blendTransforms( bones._listModel[*fromIndex], bones._listModel[*toIndex], virtualBone._weight );
+        outUnitTransform = virtualBone.blend( *from, *to );
         return true;
     }
 

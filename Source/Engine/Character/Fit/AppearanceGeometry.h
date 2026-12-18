@@ -141,6 +141,8 @@ namespace sw
         [[nodiscard]] expected<int32> addBone( const hashed_string& name, int32 parentIndex, const float4x4& localTransform );
         /** @brief 이름의 본 번호입니다. 없으면 비어 있습니다. */
         optional<uint32> findBone( const hashed_string& name ) const;
+        /** @brief 이름의 본 모델 변환입니다. 없으면 비어 있습니다. */
+        optional<float4x4> findModelTransform( const hashed_string& name ) const;
         /** @brief 본 수입니다. */
         uint32 getBoneCount() const { return static_cast<uint32>( _listName.size() ); }
         /** @brief 로컬 변환에서 모델 변환을 다시 계산합니다. */
