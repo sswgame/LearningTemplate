@@ -6,18 +6,13 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Serialization/Format/FormatUpgradeStep.h"
-#include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"

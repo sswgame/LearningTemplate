@@ -5,18 +5,14 @@
 #include "pch.h"
 
 #include "Core/Hash/Hash.h"
-#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Config/IGameAutoplayQuery.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
-#include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
@@ -25,8 +21,6 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
-#include "Foundation/Reflection/ReflectedInstance.h"
-#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

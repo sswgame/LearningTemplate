@@ -4,9 +4,6 @@
  */
 #include "pch.h"
 
-#include "Core/Log/Logger.h"
-#include "Core/Math/Math.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationComponentWatch.h"
@@ -16,7 +13,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Scene/SceneSubsystem.h"
 

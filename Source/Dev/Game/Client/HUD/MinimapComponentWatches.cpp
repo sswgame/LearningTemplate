@@ -4,22 +4,15 @@
  */
 #include "pch.h"
 
-#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
-#include "Engine/UI/Widgets/BorderPanel.h"
 
 #include "Game/Framework/Client/HUD/MinimapComponent.h"
 #include "Game/Framework/Client/HUD/MinimapMarkerComponent.h"

@@ -4,24 +4,11 @@
  */
 #include "pch.h"
 
-#include "Core/Base/BuildConfig.h"
-#include "Core/Log/LogOnce.h"
-#include "Core/Math/MathUtil.h"
-
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Character/Hit/CharacterRayHit.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Physics/Component/CharacterControllerComponent.h"
-#include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Combat/HitDecalComponent.h"
 

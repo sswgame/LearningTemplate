@@ -4,8 +4,6 @@
  */
 #include "pch.h"
 
-#include "Core/String/StringUtil.h"
-
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -14,8 +12,6 @@
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
-
-#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

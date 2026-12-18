@@ -4,26 +4,18 @@
  */
 #include "pch.h"
 
-#include "Core/Base/Constants.h"
-#include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/UI/Widgets/ButtonWidget.h"
-#include "Engine/UI/Widgets/ListViewWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Game/Framework/Client/Shop/ShopScreen.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
-#include "Foundation/Reflection/TypeRegistry.h"
 
 #include <algorithm>
 
