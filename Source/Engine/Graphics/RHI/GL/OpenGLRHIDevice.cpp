@@ -349,24 +349,6 @@ namespace sw
         return _bindless.isLive( space, index );
     }
 
-    RHIBindlessResourceEntry OpenGLRHIDevice::findBindlessBuffer( RHIBufferSRVIndex index ) const
-    {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._buffer.get( index );
-    }
-
-    RHIBindlessResourceEntry OpenGLRHIDevice::findBindlessUAV( RHIUnorderedAccessIndex index ) const
-    {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._uav.get( index );
-    }
-
-    RHITextureHandle OpenGLRHIDevice::findBindlessTexture( RHITextureSRVIndex index ) const
-    {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._texture.get( index )._texture;
-    }
-
     namespace
     {
         /**

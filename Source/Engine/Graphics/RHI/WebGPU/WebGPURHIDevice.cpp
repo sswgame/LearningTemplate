@@ -1132,16 +1132,6 @@ namespace sw
         _liveCommandLists.detachAll();
     }
 
-    void WebGPURHIDevice::registerCommandList( WebGPURHICommandContext* pList )
-    {
-        _liveCommandLists.add( pList );
-    }
-
-    void WebGPURHIDevice::unregisterCommandList( WebGPURHICommandContext* pList )
-    {
-        _liveCommandLists.remove( pList );
-    }
-
     bool WebGPURHIDevice::resizeInternal( RHILogicalExtent extent )
     {
         // 표면 구성은 GPU 를 기다리지 않는다. 앞 프레임이 쓰던 표면 텍스처는 구현이 끝날 때까지 살린다(명세).
@@ -1198,12 +1188,6 @@ namespace sw
     bool WebGPURHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
     {
         return _bindless.isLive( space, index );
-    }
-
-    RHIBindlessResourceEntry WebGPURHIDevice::findBindless( const WebGPUBindlessTable& table, RHIDescriptorIndex index ) const
-    {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return table.get( index );
     }
 
     uint64 WebGPURHIDevice::findBindlessChangeSerial() const

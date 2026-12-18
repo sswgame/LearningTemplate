@@ -42,14 +42,14 @@ namespace sw
         _pCommandList = _entry._list.Get();
         _pState       = &_ownState;
         if ( _pDevice != nullptr )
-            _pDevice->registerCommandList( this );
+            _pDevice->_liveCommandLists.add( this );
     }
 
     D3D12RHICommandContext::~D3D12RHICommandContext()
     {
         if ( _bCommandList == SW_FALSE || _pDevice == nullptr )
             return;
-        _pDevice->unregisterCommandList( this );
+        _pDevice->_liveCommandLists.remove( this );
         _pDevice->releaseOnlineBlocksDeferred( _ownState );
         _pDevice->recycleCommandListEntryDeferred( _entry );
     }

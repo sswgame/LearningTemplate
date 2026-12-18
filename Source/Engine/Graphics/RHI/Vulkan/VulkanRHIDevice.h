@@ -751,10 +751,6 @@ namespace sw
         VulkanCommandListEntry acquireCommandListEntry();
         /** @brief 빌린 쌍을 GPU 펜스를 통과한 뒤 재사용 풀로 돌려보냅니다. */
         void recycleCommandListEntryDeferred( VulkanCommandListEntry&& entry );
-        /** @brief 살아 있는 리스트를 기록해 둡니다. 디바이스가 먼저 종료되면 종료할 때 연결을 끊어 줍니다. */
-        void registerCommandList( VulkanRHICommandContext* pCmdList );
-        /** @brief 리스트가 소멸할 때 목록에서 뺍니다. */
-        void unregisterCommandList( VulkanRHICommandContext* pCmdList );
         /** @brief 프레임 스트림의 다음 세그먼트 버퍼를 얻어 기록을 시작합니다. */
         VkCommandBuffer beginNextFrameSegment();
         /** @brief 프레임 스트림의 새 세그먼트를 열고 기록 상태 · 뷰포트 · 시저를 다시 깝니다(`executeCommandList` · `submitFrameJobNow` 가 함께 쓴다). 못 열면 프레임을 멈춘다. */
@@ -1065,9 +1061,8 @@ namespace sw
             VulkanOwned<VkDescriptorSetLayout> _textureSetLayout;  ///< set 1: 텍스처 배열과 immutable sampler
             VulkanOwned<VkCommandPool>         _uploadCommandPool; ///< 업로드 커맨드버퍼(`recordUploadCopy`)의 풀 — `_uploadMutex` 아래다
             /**
-             * @brief 프레임 밖에서 제출하고 기다리는 일회성 제출(구조 버퍼 갱신, GPU 시계 읽기) 전용 풀입니다. `_oneShotMutex` 가 보호합니다. 텍스처 전송은 `_transferCommandPool` 을 쓴다.
-             * @details 커맨드 풀은 외부 동기화 대상이다. 게임 스레드나 로더 스레드의 업로드가 렌더 스레드가 프레임 버퍼를 기록하는
-             *          `_commandPool` 에서 할당하고 해제하면, 스트리밍 텍스처가 프레임 기록과 겹칠 때 풀이 깨진다.
+             * @brief 프레임 밖에서 제출하고 기다리는 GPU 시계 읽기(`readGPUClockNanos`) 전용 풀입니다. `_oneShotMutex` 가 보호합니다. 텍스처 전송은 `_transferCommandPool` 을 쓴다.
+             * @details 커맨드 풀은 외부 동기화 대상이다. 렌더 스레드 밖에서 부를 수 있어 렌더 스레드만 쓰는 `_commandPool` 과 나눈다.
              */
             VulkanOwned<VkCommandPool> _oneShotCommandPool;
             VulkanOwned<VkCommandPool> _commandPool; ///< 프레임 버퍼와 프레임 세그먼트용 풀이다. 렌더 스레드만 쓴다.

@@ -136,9 +136,6 @@ namespace sw
         uint32        _arrDynamicOffset[WebGPUPipelineRecord::kMaxDynamicUniformBuffers]{};
     };
 
-    /** @brief 번호 공간 하나(텍스처 SRV · 버퍼 · UAV)의 표입니다. 에뮬이라 번호는 슬롯에 걸 자원을 되짚는 칸일 뿐이고, 기록 때 번호를 자원으로 풀므로 비운 번호는 바로 다시 쓴다(`RHIBindlessReuse::Immediately`). */
-    using WebGPUBindlessTable = RHIBindlessRegistry<RHIBindlessResourceEntry>;
-
     /**
      * @class WebGPUBindGroupCache
      * @brief 바인드 그룹 캐시입니다. 키는 (레이아웃, 항목 전부)이고, 같은 키의 그리기는 지은 그룹을 다시 겁니다 — 프레임을 넘겨 든다.
@@ -459,15 +456,10 @@ namespace sw
          * @details 큐 쓰기는 뒤에 내는 제출보다 앞에 실행된다(명세) — 이미 기록한 드로우 · 디스패치가 새 내용을 읽지 않게 먼저 낸다(다른 백엔드의 기록 순서와 같다).
          */
         void submitRecordedBeforeQueueWrite();
-        /** @brief @p table 의 @p index 칸 값을 공유 잠금 아래에서 읽습니다(빈 칸이면 빈 값). 값으로 돌려준다 — 포인터는 다른 스레드의 등록이 표를 늘리면 매달린다. */
-        RHIBindlessResourceEntry findBindless( const WebGPUBindlessTable& table, RHIDescriptorIndex index ) const;
         /** @brief 세 번호 공간(텍스처 · 버퍼 · UAV)의 바뀐 횟수와 자원을 부순 횟수의 합입니다(공유 잠금 아래). 같으면 그 사이 칸도 칸이 가리키는 자원도 그대로다 — 컨텍스트가 그룹 항목을 다시 풀지 않는다. */
         uint64 findBindlessChangeSerial() const;
         /** @brief 이번 프레임(다음 제출)의 시리얼입니다. 상수 링 칸 · 지연 해제가 이 값을 쓴다. 어느 스레드에서나 읽는다. */
         uint64 getFrameSerial() const { return _frameFenceRing.getRecordingSerial(); }
-        /** @brief 살아 있는 리스트를 적습니다(종료 때 분리한다). */
-        void registerCommandList( WebGPURHICommandContext* pList );
-        void unregisterCommandList( WebGPURHICommandContext* pList );
 
     private:
         /** @brief 상수 링 하나입니다. 담을 바이트는 CPU 쪽에 모았다가 제출 전에 한 번 올린다. */

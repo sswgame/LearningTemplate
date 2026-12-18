@@ -262,37 +262,6 @@ namespace sw
         return pRecord != nullptr ? pRecord->_srv.Get() : nullptr;
     }
 
-    RHIBufferHandle D3D11RHIDevice::bindlessBufferAt( RHIBufferSRVIndex index ) const
-    {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._buffer.get( index )._buffer;
-    }
-
-    RHIBufferSlice D3D11RHIDevice::bindlessBufferSliceAt( RHIBufferSRVIndex index ) const
-    {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIBindlessResourceEntry     entry = _bindless._buffer.get( index );
-        return RHIBufferSlice{ entry._buffer, entry._sliceOffset, entry._sliceSize };
-    }
-
-    RHITextureHandle D3D11RHIDevice::bindlessTextureAt( RHITextureSRVIndex index ) const
-    {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._texture.get( index );
-    }
-
-    Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> D3D11RHIDevice::bindlessUAVAt( RHIUnorderedAccessIndex index ) const
-    {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._uav.get( index )._uav;
-    }
-
-    RHIBufferHandle D3D11RHIDevice::uavSourceBufferAt( RHIUnorderedAccessIndex index ) const
-    {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._uav.get( index )._source._buffer;
-    }
-
     RHIBufferHandle D3D11RHIDevice::storeBuffer( Microsoft::WRL::ComPtr<ID3D11Buffer> buffer, Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> srv )
     {
         if ( buffer == nullptr )
@@ -1253,16 +1222,6 @@ namespace sw
     {
         if ( _frameStreamContext != nullptr )
             _frameStreamContext->onNativeStateCleared();
-    }
-
-    void D3D11RHIDevice::registerCommandList( D3D11RHICommandContext* pCmdList )
-    {
-        _liveCommandLists.add( pCmdList );
-    }
-
-    void D3D11RHIDevice::unregisterCommandList( D3D11RHICommandContext* pCmdList )
-    {
-        _liveCommandLists.remove( pCmdList );
     }
 
     void D3D11RHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )

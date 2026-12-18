@@ -62,14 +62,14 @@ namespace sw
         _pState             = &_ownState;
         _pDescriptorPoolSet = _entry._pDescriptorPoolSet;
         if ( _pDevice != nullptr )
-            _pDevice->registerCommandList( this );
+            _pDevice->_liveCommandLists.add( this );
     }
 
     VulkanRHICommandContext::~VulkanRHICommandContext()
     {
         if ( _bCommandList == SW_FALSE || _pDevice == nullptr )
             return;
-        _pDevice->unregisterCommandList( this );
+        _pDevice->_liveCommandLists.remove( this );
         _pDevice->recycleCommandListEntryDeferred( std::move( _entry ) );
     }
 

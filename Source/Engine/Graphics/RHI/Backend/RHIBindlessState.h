@@ -41,6 +41,15 @@ namespace sw
         [[nodiscard]] bool releaseBuffer( RHIDescriptorIndex index ) { return releaseIn( _buffer, index ); }
         /** @brief UAV 번호 @p index 를 비웁니다. 산 칸이 아니면 false 다. */
         [[nodiscard]] bool releaseUAV( RHIDescriptorIndex index ) { return releaseIn( _uav, index ); }
+        /**
+         * @brief 텍스처 번호 @p index 의 칸 사본입니다(공유 잠금). 산 칸이 아니면 빈 값이다. 기록 경로가 번호를 자원으로 풀 때 부른다.
+         * @details 값으로 돌려준다 — 포인터는 다른 스레드의 등록이 표를 늘리면 매달린다.
+         */
+        [[nodiscard]] TTextureEntry findTexture( RHITextureSRVIndex index ) const { return findIn( _texture, index ); }
+        /** @brief 버퍼 번호 @p index 의 칸 사본입니다. 산 칸이 아니면 빈 값이다. */
+        [[nodiscard]] TBufferEntry findBuffer( RHIBufferSRVIndex index ) const { return findIn( _buffer, index ); }
+        /** @brief UAV 번호 @p index 의 칸 사본입니다. 산 칸이 아니면 빈 값이다. */
+        [[nodiscard]] TUAVEntry findUAV( RHIUnorderedAccessIndex index ) const { return findIn( _uav, index ); }
         /** @brief 텍스처 번호 하나만 받습니다(칸 값은 그대로라 기록 경로의 풀이에 닿지 않는다 — 어느 스레드든). 표가 차면 kInvalidDescriptorIndex 다. */
         [[nodiscard]] RHIDescriptorIndex reserveTextureIndex()
         {
@@ -63,6 +72,12 @@ namespace sw
         }
 
     private:
+        template <typename TRegistry>
+        auto findIn( const TRegistry& registry, RHIDescriptorIndex index ) const
+        {
+            ScopedSharedLock<RHIBindlessMutex> lock{ _mutex };
+            return registry.get( index );
+        }
         template <typename TRegistry>
         bool releaseIn( TRegistry& registry, RHIDescriptorIndex index )
         {

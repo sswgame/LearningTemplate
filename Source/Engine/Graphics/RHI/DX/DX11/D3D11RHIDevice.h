@@ -258,11 +258,6 @@ namespace sw
         /** @brief 커맨드 리스트를 즉시 컨텍스트의 현재 위치에서 실행합니다(ExecuteCommandList). */
         void executeCommandListInternal( IRHICommandList* pCmdList ) override;
 
-        /** @brief 살아 있는 커맨드 리스트를 등록합니다(소유하지 않는 참조). */
-        void registerCommandList( D3D11RHICommandContext* pCmdList );
-        /** @brief 등록을 해제합니다. */
-        void unregisterCommandList( D3D11RHICommandContext* pCmdList );
-
     private:
         /**
          * @class UploadStaging
@@ -472,23 +467,6 @@ namespace sw
         uint64 endTransfer( const D3D11ImmediateContext::ScopedLock& context, Microsoft::WRL::ComPtr<ID3D11Query> query, UploadStaging staging = UploadStaging{} );
         /** @brief 앞에서부터 끝난 전송을 풀로 돌려주고 워터마크를 올립니다. `GetData`(플래그 0)가 GPU 에 내보내되 기다리지 않습니다. */
         void retireFinishedTransfers( const D3D11ImmediateContext::ScopedLock& context );
-
-        // ------------------------------------------------------------------------------
-        // bindless 레지스트리 접근자. 락을 여기 한 곳에 모아 둔다.
-        // 커맨드 기록(병렬 가능)이 인덱스로 읽고, register/unregister 가 push_back 으로 재할당하므로
-        // 원시 vector 를 직접 인덱싱하면 기록 스레드가 쓰레기를 읽는다. 읽기는 공유 락이라 병렬
-        // 기록끼리는 서로를 막지 않는다.
-        // ------------------------------------------------------------------------------
-        /** @brief 인덱스의 버퍼 핸들입니다. 범위 밖이면 0 입니다. */
-        RHIBufferHandle bindlessBufferAt( RHIBufferSRVIndex index ) const;
-        /** @brief 인덱스의 버퍼와 구간입니다(구간 등록이 아니면 오프셋 · 크기 0 — 버퍼 전체). 범위 밖이면 빈 구간입니다. */
-        RHIBufferSlice bindlessBufferSliceAt( RHIBufferSRVIndex index ) const;
-        /** @brief 인덱스의 텍스처 핸들입니다. 범위 밖이면 0 입니다. */
-        RHITextureHandle bindlessTextureAt( RHITextureSRVIndex index ) const;
-        /** @brief 인덱스의 UAV 입니다(참조를 하나 올려 반환합니다). 범위 밖이면 nullptr 입니다. */
-        Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> bindlessUAVAt( RHIUnorderedAccessIndex index ) const;
-        /** @brief UAV 인덱스가 가리키는 원본 버퍼 핸들입니다(없으면 0). SRV/UAV 해저드를 해소할 때 씁니다. */
-        RHIBufferHandle uavSourceBufferAt( RHIUnorderedAccessIndex index ) const;
 
         /** @brief 즉시 컨텍스트의 네이티브 상태가 지워졌습니다 — 프레임 스트림이 건 것을 다시 걸게 합니다. */
         void invalidateFrameStreamState();

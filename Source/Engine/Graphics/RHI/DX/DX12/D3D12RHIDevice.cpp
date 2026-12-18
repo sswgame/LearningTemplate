@@ -1555,16 +1555,6 @@ namespace sw
         return list;
     }
 
-    void D3D12RHIDevice::registerCommandList( D3D12RHICommandContext* pCmdList )
-    {
-        _liveCommandLists.add( pCmdList );
-    }
-
-    void D3D12RHIDevice::unregisterCommandList( D3D12RHICommandContext* pCmdList )
-    {
-        _liveCommandLists.remove( pCmdList );
-    }
-
     ID3D12GraphicsCommandList* D3D12RHIDevice::beginNextFrameSegment()
     {
         D3D12CommandListEntry entry = acquireCommandListEntry();
@@ -1764,7 +1754,7 @@ namespace sw
             return;
         // 프레임 제출은 모두 이 함수를 거친다 — 여기서 복사 큐를 기다리면 뒤에 실행할 프레임 리스트가 복사 큐의 첫 업로드를 앞지르지 않는다.
         waitForCopyQueue();
-        SW_PROFILE_SCOPE( "RT.Upload.flush" ); // Vulkan 의 `RT.Upload.waitIdle` 과 견주는 자리(여기는 기다리지 않고 제출만 한다)
+        SW_PROFILE_SCOPE( "RT.Upload.flush" ); // 기다리지 않고 제출만 한다
         if ( _openUploadSlotIndex.has_value() == false )
             return;
         StructuredUploadSlot& slot = _arrStructuredUploadSlot[*_openUploadSlotIndex];

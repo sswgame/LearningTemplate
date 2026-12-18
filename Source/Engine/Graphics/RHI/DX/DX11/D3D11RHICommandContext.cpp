@@ -56,13 +56,13 @@ namespace sw
         _pState   = &_ownState;
         initializeConstantBufferBinding();
         if ( _pDevice != nullptr && _deferredContext != nullptr )
-            _pDevice->registerCommandList( this );
+            _pDevice->_liveCommandLists.add( this );
     }
 
     D3D11RHICommandContext::~D3D11RHICommandContext()
     {
         if ( _pDevice != nullptr && _deferredContext != nullptr )
-            _pDevice->unregisterCommandList( this );
+            _pDevice->_liveCommandLists.remove( this );
     }
 
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> D3D11RHICommandContext::createDeferredContext( D3D11RHIDevice* pDevice )
@@ -433,7 +433,7 @@ namespace sw
             if ( other >= RHIShaderSlots::kUnorderedAccessCount )
                 continue;
             const RHIDescriptorIndex otherIndex  = slots.get( RHIShaderSlotKind::UnorderedAccess, other );
-            const bool               bSameBuffer = otherIndex != kInvalidDescriptorIndex && _pDevice->uavSourceBufferAt( RHIUnorderedAccessIndex{ otherIndex } ) == buffer;
+            const bool               bSameBuffer = otherIndex != kInvalidDescriptorIndex && _pDevice->_bindless.findUAV( RHIUnorderedAccessIndex{ otherIndex } )._source._buffer == buffer;
             if ( bSameBuffer == false )
                 continue; // 이번 디스패치가 그 칸에 다른 것을 건다(아직 내지 않은 칸)
             if ( ( pendingMask & ( uint64{ 1 } << other ) ) != 0 )
@@ -473,20 +473,17 @@ namespace sw
             const uint64 pendingUAVMask = slots._arrDirtyMask[static_cast<uint32>( RHIShaderSlotKind::UnorderedAccess )];
             slots.flush( RHIShaderSlotKind::UnorderedAccess, [&]( uint32 slot, RHIDescriptorIndex index )
             {
-                Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> uav;
-                if ( index != kInvalidDescriptorIndex )
-                {
-                    uav = _pDevice->bindlessUAVAt( RHIUnorderedAccessIndex{ index } );
-                    if ( uav == nullptr )
-                        diagnostics.reportDescriptorNotRegistered( "u", slot, index );
-                }
-                ID3D11UnorderedAccessView* pUAV = uav.Get();
+                // 빈 번호 · 놓인 번호는 빈 칸이 온다. 뷰와 원본 버퍼를 한 번의 잠금으로 함께 읽는다.
+                const D3D11RHIDevice::UAVEntry entry = _pDevice->_bindless.findUAV( RHIUnorderedAccessIndex{ index } );
+                if ( index != kInvalidDescriptorIndex && entry._uav == nullptr )
+                    diagnostics.reportDescriptorNotRegistered( "u", slot, index );
+                ID3D11UnorderedAccessView* pUAV = entry._uav.Get();
                 if ( bCompute == false )
                 {
                     setGraphicsUnorderedAccess( slot, pUAV );
                     return;
                 }
-                setComputeUnorderedAccess( slot, pUAV, pUAV != nullptr ? _pDevice->uavSourceBufferAt( RHIUnorderedAccessIndex{ index } ) : RHIBufferHandle{ 0 }, pendingUAVMask );
+                setComputeUnorderedAccess( slot, pUAV, pUAV != nullptr ? entry._source._buffer : RHIBufferHandle{ 0 }, pendingUAVMask );
             } );
         }
         if ( slots.isDirty( RHIShaderSlotKind::ShaderResource ) == false )
@@ -503,7 +500,7 @@ namespace sw
                 }
                 else
                 {
-                    texture                                            = _pDevice->bindlessTextureAt( RHITextureSRVIndex{ index } );
+                    texture                                            = _pDevice->_bindless.findTexture( RHITextureSRVIndex{ index } );
                     const D3D11RHIDevice::TextureRecord* const pRecord = texture != nullptr ? _pDevice->resolveTexture( texture ) : nullptr;
                     pSRV                                               = pRecord != nullptr ? pRecord->_srv.Get() : nullptr;
                 }
@@ -657,9 +654,10 @@ namespace sw
 
     void D3D11RHICommandContext::bindConstantBufferAt( RHIDescriptorIndex index, uint32 slot, RHIBindPoint point )
     {
-        const bool           bBound = index != kInvalidDescriptorIndex;
-        const RHIBufferSlice source = bBound ? _pDevice->bindlessBufferSliceAt( RHIBufferSRVIndex{ index } ) : RHIBufferSlice{};
-        ID3D11Buffer* const  pCb    = bBound ? _pDevice->resolveBuffer( source._buffer ) : nullptr;
+        const bool                     bBound = index != kInvalidDescriptorIndex;
+        const RHIBindlessResourceEntry entry  = bBound ? _pDevice->_bindless.findBuffer( RHIBufferSRVIndex{ index } ) : RHIBindlessResourceEntry{};
+        const RHIBufferSlice           source{ entry._buffer, entry._sliceOffset, entry._sliceSize };
+        ID3D11Buffer* const            pCb = bBound ? _pDevice->resolveBuffer( source._buffer ) : nullptr;
         if ( bBound && pCb == nullptr )
             _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "b", slot, index );
         // 상수 버퍼 페이지의 구간이면 첫 상수 · 상수 수(16 B 단위, 16 의 배수)로 건다(D3D11.1).
@@ -740,7 +738,7 @@ namespace sw
     ID3D11ShaderResourceView* D3D11RHICommandContext::findBindlessBufferSRV( RHIBufferSRVIndex index ) const
     {
         // 레지스트리는 공유 락으로 읽고(범위 밖이면 핸들 0), SRV 는 버퍼 레코드에서 락 없이 읽는다(핸들 0 은 nullptr).
-        return _pDevice->resolveBufferSRV( _pDevice->bindlessBufferAt( index ) );
+        return _pDevice->resolveBufferSRV( _pDevice->_bindless.findBuffer( index )._buffer );
     }
 
     void D3D11RHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )

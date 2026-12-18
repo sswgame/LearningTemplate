@@ -283,11 +283,6 @@ namespace sw
         /** @brief 독립 커맨드 리스트를 만듭니다. */
         unique_ptr<IRHICommandList> createCommandList() override;
 
-        /** @brief 살아 있는 커맨드 리스트를 등록합니다(소유하지 않는 참조). */
-        void registerCommandList( D3D12RHICommandContext* pCmdList );
-        /** @brief 등록을 해제합니다. */
-        void unregisterCommandList( D3D12RHICommandContext* pCmdList );
-
         /** @brief 프레임을 엽니다. 링 슬롯이 풀릴 때까지 기다리고 프레임 스트림 리스트를 엽니다. 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
         void beginFrameInternal() override;
         void endFrameInternal( bool vsync, bool bPresent ) override;

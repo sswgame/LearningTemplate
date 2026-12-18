@@ -585,7 +585,7 @@ namespace sw
         // u5..u7 은 이미지 유닛(SW_GL_IMAGE_UNIT0 + 서수), 그 앞은 SSBO `kUAVBinding0 + slot`(= `-fvk-u-shift`)이다. GL 의 번호는 단계를 가리지 않아 그래픽스도 같은 자리다.
         const bool                     bImageSlot = slot >= shaderslot::kComputeTextureUAV0;
         const bool                     bBound     = index != kInvalidDescriptorIndex;
-        const RHIBindlessResourceEntry record     = bBound ? _pDevice->findBindlessUAV( RHIUnorderedAccessIndex{ index } ) : RHIBindlessResourceEntry{};
+        const RHIBindlessResourceEntry record     = bBound ? _pDevice->_bindless.findUAV( RHIUnorderedAccessIndex{ index } ) : RHIBindlessResourceEntry{};
         if ( bImageSlot )
         {
             const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = record._texture != nullptr ? _pDevice->resolveTexture( record._texture ) : nullptr;
@@ -611,14 +611,14 @@ namespace sw
         if ( slot < RHIShaderSlots::kBufferResourceCount )
         {
             // HLSL t# 는 시프트 없이 그대로 GL SSBO 바인딩 # 이다(common.hlsli SW_GL_BINDING).
-            const RHIBufferHandle buffer = bBound ? _pDevice->findBindlessBuffer( RHIBufferSRVIndex{ index } )._buffer : RHIBufferHandle{ 0 };
+            const RHIBufferHandle buffer = bBound ? _pDevice->_bindless.findBuffer( RHIBufferSRVIndex{ index } )._buffer : RHIBufferHandle{ 0 };
             const GLuint          ssbo   = buffer != nullptr ? _pDevice->resolveGlBuffer( buffer ) : 0;
             if ( bBound && ssbo == 0 )
                 _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "t", slot, index );
             glBindBufferBase( GL_SHADER_STORAGE_BUFFER, slot, ssbo );
             return;
         }
-        const RHITextureHandle                            texture = bBound ? _pDevice->findBindlessTexture( RHITextureSRVIndex{ index } ) : RHITextureHandle{ 0 };
+        const RHITextureHandle                            texture = bBound ? _pDevice->_bindless.findTexture( RHITextureSRVIndex{ index } ) : RHITextureHandle{ 0 };
         const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = texture != nullptr ? _pDevice->resolveTexture( texture ) : nullptr;
         const GLuint                                      name    = pRecord != nullptr ? pRecord->_texture : 0;
         if ( bBound && name == 0 )
@@ -645,7 +645,7 @@ namespace sw
         // 정상인 채로 메시가 하나도 그려지지 않는다.
         // 확인 방법: 쿠킹된 .spv 의 OpDecorate 를 읽으면 `PassCB DescriptorSet 0 Binding 0` 이 그대로 보인다.
         const bool                     bBound = index != kInvalidDescriptorIndex;
-        const RHIBindlessResourceEntry record = bBound ? _pDevice->findBindlessBuffer( RHIBufferSRVIndex{ index } ) : RHIBindlessResourceEntry{};
+        const RHIBindlessResourceEntry record = bBound ? _pDevice->_bindless.findBuffer( RHIBufferSRVIndex{ index } ) : RHIBindlessResourceEntry{};
         const GLuint                   ubo    = record._buffer != nullptr ? _pDevice->resolveGlBuffer( record._buffer ) : 0;
         if ( bBound && ubo == 0 )
             _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "b", slot, index );

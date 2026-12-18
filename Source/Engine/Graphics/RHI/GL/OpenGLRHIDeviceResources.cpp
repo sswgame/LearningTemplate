@@ -769,7 +769,7 @@ namespace sw
     RHITextureSRVIndex OpenGLRHIDevice::registerBindlessTextureNative( RHITextureHandle texture )
     {
         UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return RHITextureSRVIndex{ _bindless._texture.allocate( OpenGLRHIDevice::BindlessTextureRecord{ texture } ) };
+        return RHITextureSRVIndex{ _bindless._texture.allocate( texture ) };
     }
 
     RHIBufferSRVIndex OpenGLRHIDevice::registerBindlessBufferSRVNative( RHIBufferHandle buffer )
@@ -800,7 +800,7 @@ namespace sw
     {
         // 기록 때 번호를 텍스처 이름으로 풀므로 등록표 값만 바꾼다(다음 바인딩부터 새 텍스처).
         UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._texture.rebind( index, OpenGLRHIDevice::BindlessTextureRecord{ texture } );
+        return _bindless._texture.rebind( index, texture );
     }
 
     RHITextureSRVIndex OpenGLRHIDevice::reserveBindlessTextureIndexNative()
@@ -811,7 +811,7 @@ namespace sw
     bool OpenGLRHIDevice::activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
     {
         UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._texture.assign( index, OpenGLRHIDevice::BindlessTextureRecord{ texture }, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽의 것이다
+        return _bindless._texture.assign( index, texture, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽의 것이다
     }
 
     bool OpenGLRHIDevice::unregisterBindlessTextureNative( RHITextureSRVIndex index )

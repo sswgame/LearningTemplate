@@ -104,129 +104,6 @@ namespace sw
 
 namespace sw
 {
-    namespace
-    {
-        /**
-         * @class VulkanOneShotCommands
-         * @brief 일회용 커맨드 버퍼 하나입니다. 할당과 시작은 생성자가, 해제는 소멸자가 합니다.
-         *
-         * @details 프레임 밖 버퍼 갱신(`updateBufferRegions`)과 디바이스의 GPU 시계 읽기(`readGPUClockNanos`, 타임스탬프 하나를 내고 기다립니다)가 씁니다
-         *          (할당 → begin → … → end → submit → 펜스 대기 → free). 텍스처 전송은 기다리지 않는 전송 작업(`VulkanRHIDevice::VulkanTransferJob`)을 쓴다.
-         *          해제를 손으로 적으면 중간에 검사(`return`)를 하나 더하는 날 커맨드 버퍼가 누수됩니다. 풀에서 조용히
-         *          자라다가 나중에 할당이 실패합니다. 해제를 소멸자에 두면 그 실수가 생길 수 없습니다.
-         *
-         * @note 장치 핸들과 락을 인자로 받습니다. `VulkanRHIDevice` 의 그 멤버들은 private 이고
-         *       `VulkanRHIDevice` 만 friend 라, 이 클래스가 장치를 직접 알 수는 없습니다.
-         *       일회성 풀 락은 이 객체가 사는 동안 잡고 있습니다(풀은 외부 동기화 대상이고 게임 스레드와 로더 스레드가 함께 업로드합니다).
-         *       큐 제출은 장치가 넘긴 함수가 큐 락 안에서 합니다(그래픽스 큐 제출은 모두 `VulkanRHIDevice::submitToGraphicsQueue` 를 거친다).
-         */
-        class VulkanOneShotCommands
-        {
-        public:
-            /** @brief 일회성 풀 락을 잡고 커맨드 버퍼를 하나 할당해 기록을 시작합니다. 실패하면 `isValid()` 가 false 입니다. */
-            // 멤버 가드(`_poolLock`)는 객체 수명 동안 쥔다. 분석이 함수 범위로 따라가지 못해 생성자 · 소멸자 · endSubmitAndWait 는 분석을 끈다.
-            VulkanOneShotCommands( VkDevice device, VkCommandPool commandPool, mutex& poolMutex ) SW_NO_THREAD_SAFETY_ANALYSIS
-                : _deferredLog{},
-                  _poolLock{ poolMutex },
-                  _device{ device },
-                  _commandPool{ commandPool },
-                  _commandBuffer{ VK_NULL_HANDLE }
-            {
-                VkCommandBufferAllocateInfo allocInfo{};
-                allocInfo.sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-                allocInfo.commandPool        = _commandPool;
-                allocInfo.level              = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-                allocInfo.commandBufferCount = 1;
-                if ( vkAllocateCommandBuffers( _device, &allocInfo, &_commandBuffer ) != VK_SUCCESS )
-                {
-                    _commandBuffer = VK_NULL_HANDLE;
-                    return;
-                }
-
-                VkCommandBufferBeginInfo beginInfo{};
-                beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-                beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-                // 시작하지 못한 버퍼에 기록하면 검증 오류 · 드라이버 크래시다 — 풀에 돌려주고 무효로 둔다(부르는 쪽은 isValid 로 거른다).
-                if ( isVkSuccess( vkBeginCommandBuffer( _commandBuffer, &beginInfo ), "vkBeginCommandBuffer (one-shot)" ) == false )
-                {
-                    vkFreeCommandBuffers( _device, _commandPool, 1, &_commandBuffer );
-                    _commandBuffer = VK_NULL_HANDLE;
-                }
-            }
-
-            ~VulkanOneShotCommands() SW_NO_THREAD_SAFETY_ANALYSIS
-            {
-                if ( _commandBuffer != VK_NULL_HANDLE )
-                    vkFreeCommandBuffers( _device, _commandPool, 1, &_commandBuffer );
-            }
-
-            VulkanOneShotCommands( const VulkanOneShotCommands& )            = delete;
-            VulkanOneShotCommands& operator=( const VulkanOneShotCommands& ) = delete;
-
-            /** @brief 커맨드 버퍼를 얻었는지 여부입니다. */
-            bool isValid() const { return _commandBuffer != VK_NULL_HANDLE; }
-            /** @brief 기록 대상 커맨드 버퍼입니다. */
-            VkCommandBuffer get() const { return _commandBuffer; }
-
-            /**
-             * @brief 기록을 끝내고 제출한 뒤 이 제출의 펜스가 신호할 때까지 기다립니다(RHIAsyncUploads U2).
-             * @details 큐 전체를 비우는 `vkQueueWaitIdle` 대신 제출에 단 `VkFence` 를 기다린다. 대기 범위가 큐에 쌓인 이전 프레임 전체에서 내 제출로 줄고, 큐 락은 제출하는
-             *          동안만 쥐며 대기는 락 밖에서 한다(다른 스레드의 프레임 제출을 막지 않는다). 일회성 풀 락은 커맨드 버퍼 기록과 해제에 필요하므로(Vulkan 사양의 외부 동기화 규칙)
-             *          제출이 끝나면 놓고 대기한 뒤 다시 잡는다 — 해제는 소멸자가 한다.
-             *          호출 스레드는 자기 제출이 끝날 때까지 기다린다. 제출은 @p submit ( const VkSubmitInfo&, VkFence ) → VkResult 가 하고(장치의 그래픽스 큐 제출 도우미),
-             *          대기는 @p waitFence ( VkFence ) → bool 이 한다(장치의 공통 GPU 대기 `VulkanRHIDevice::waitForFence` — 실패면 장치 소실을 이미 보고했다).
-             */
-            template <typename FnSubmit, typename FnWaitFence>
-            bool endSubmitAndWait( FnSubmit&& submit, FnWaitFence&& waitFence ) SW_NO_THREAD_SAFETY_ANALYSIS
-            {
-                if ( isValid() == false )
-                    return false;
-
-                // 프레임 밖 버퍼 갱신 · 시계 읽기가 제출을 기다리는 지점이다(대기 계측). 제출 락 대기와 펜스 대기를 함께 잰다.
-                SW_PROFILE_SCOPE( "RT.Upload.waitIdle" );
-                _lastResult = vkEndCommandBuffer( _commandBuffer );
-                if ( isVkSuccess( _lastResult, "vkEndCommandBuffer (one-shot)" ) == false )
-                    return false;
-
-                VkFenceCreateInfo fenceInfo{};
-                fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-                VkFence fence{ VK_NULL_HANDLE };
-                _lastResult = vkCreateFence( _device, &fenceInfo, nullptr, &fence );
-                if ( _lastResult != VK_SUCCESS )
-                    return false;
-                VulkanOwned<VkFence> ownedFence; // 제출 · 대기가 어떻게 끝나든 돌아갈 때 놓는다
-                ownedFence.attach( _device, fence );
-
-                VkSubmitInfo submitInfo{};
-                submitInfo.sType              = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-                submitInfo.commandBufferCount = 1;
-                submitInfo.pCommandBuffers    = &_commandBuffer;
-                _lastResult                   = submit( submitInfo, fence );
-                if ( _lastResult == VK_SUCCESS )
-                {
-                    _poolLock.unlock();
-                    _lastResult = waitFence( fence ) ? VK_SUCCESS : VK_ERROR_DEVICE_LOST; // 시한을 넘긴 대기도 장치 소실로 보고됐다
-                    _poolLock.lock();
-                }
-                return _lastResult == VK_SUCCESS;
-            }
-
-            /** @brief 마지막 `endSubmitAndWait` 가 본 `VkResult` 입니다(제출 실패의 이유이며 `VK_ERROR_DEVICE_LOST` 인지 가립니다). */
-            [[nodiscard]] VkResult getLastResult() const { return _lastResult; }
-
-        private:
-            const ScopedDeferredLog _deferredLog; ///< 풀 잠금보다 먼저 — 잠금을 쥔 동안 남긴 줄은 놓은 뒤에 쓴다
-            UniqueLock<mutex>       _poolLock;
-            VkDevice                _device;
-            VkCommandPool           _commandPool;
-            VkCommandBuffer         _commandBuffer;
-            VkResult                _lastResult{ VK_SUCCESS };
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     VulkanRHIDevice::VulkanRHIDevice( uint32 deviceGeneration )
         : IRHIDevice{ deviceGeneration }
         , _instance{}
@@ -2543,20 +2420,61 @@ namespace sw
         // 보정 확장(VK_EXT_calibrated_timestamps) 없이 "지금 GPU 시계" 를 얻는 길: 타임스탬프 하나를 일회성 버퍼로 내고 큐가 빌 때까지
         // 기다린다. 돌아오는 순간의 값이 곧 지금이다(관찰 지연만큼 이르다). 큐를 비우므로 컨텍스트를 열 때 한 번만 부른다.
         {
-            VulkanOneShotCommands oneShot{ _device.get(), _objects._oneShotCommandPool.get(), _oneShotMutex };
-            if ( oneShot.isValid() == false )
+            const ScopedDeferredLog deferredLog; // 풀 잠금보다 먼저 — 잠금을 쥔 동안 남긴 줄은 놓은 뒤에 쓴다
+            // 커맨드 풀은 외부 동기화 대상이다(https://docs.vulkan.org/spec/latest/chapters/cmdbuffers.html 의 vkAllocateCommandBuffers · vkFreeCommandBuffers Host Synchronization).
+            // 이 풀을 쓰는 곳이 여기 하나라 펜스 대기 동안에도 쥔다.
+            ScopedLock<mutex>           poolLock{ _oneShotMutex };
+            const VkCommandPool         commandPool = _objects._oneShotCommandPool.get();
+            VkCommandBufferAllocateInfo allocInfo{};
+            allocInfo.sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+            allocInfo.commandPool        = commandPool;
+            allocInfo.level              = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+            allocInfo.commandBufferCount = 1;
+            VkCommandBuffer commandBuffer{ VK_NULL_HANDLE };
+            if ( isVkSuccess( vkAllocateCommandBuffers( _device.get(), &allocInfo, &commandBuffer ), "vkAllocateCommandBuffers (clock)" ) == false )
                 return false;
-            vkCmdResetQueryPool( oneShot.get(), _objects._clockQueryPool.get(), 0, 1 );
-            vkCmdWriteTimestamp( oneShot.get(), VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, _objects._clockQueryPool.get(), 0 );
-            const auto submit = [this]( const VkSubmitInfo& submitInfo, VkFence fence )
+
+            // 기록 · 제출 · 대기는 어느 갈래로 끝나든 뒤의 해제를 지나야 해 람다 하나로 묶는다.
+            const VkResult result = [this, commandBuffer]() -> VkResult
             {
-                ScopedLock<mutex> queueLock{ _queueMutex };
-                return static_cast<VkResult>( submitToGraphicsQueue( &submitInfo, fence ) );
-            };
-            if ( oneShot.endSubmitAndWait( submit, [this]( VkFence fence )
-            { return waitForFence( fence, "readGPUClockNanos: one-shot submit" ); } ) == false )
+                VkCommandBufferBeginInfo beginInfo{};
+                beginInfo.sType     = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+                beginInfo.flags     = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+                VkResult stepResult = vkBeginCommandBuffer( commandBuffer, &beginInfo );
+                if ( isVkSuccess( stepResult, "vkBeginCommandBuffer (clock)" ) == false )
+                    return stepResult;
+                vkCmdResetQueryPool( commandBuffer, _objects._clockQueryPool.get(), 0, 1 );
+                vkCmdWriteTimestamp( commandBuffer, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, _objects._clockQueryPool.get(), 0 );
+                stepResult = vkEndCommandBuffer( commandBuffer );
+                if ( isVkSuccess( stepResult, "vkEndCommandBuffer (clock)" ) == false )
+                    return stepResult;
+
+                VkFenceCreateInfo fenceInfo{};
+                fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+                VkFence fence{ VK_NULL_HANDLE };
+                stepResult = vkCreateFence( _device.get(), &fenceInfo, nullptr, &fence );
+                if ( isVkSuccess( stepResult, "vkCreateFence (clock)" ) == false )
+                    return stepResult;
+                VulkanOwned<VkFence> ownedFence; // 제출 · 대기가 어떻게 끝나든 돌아갈 때 놓는다
+                ownedFence.attach( _device.get(), fence );
+
+                VkSubmitInfo submitInfo{};
+                submitInfo.sType              = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+                submitInfo.commandBufferCount = 1;
+                submitInfo.pCommandBuffers    = &commandBuffer;
+                {
+                    ScopedLock<mutex> queueLock{ _queueMutex };
+                    stepResult = static_cast<VkResult>( submitToGraphicsQueue( &submitInfo, fence ) );
+                }
+                if ( stepResult != VK_SUCCESS )
+                    return stepResult;
+                // 큐 전체를 비우는 vkQueueWaitIdle 대신 이 제출의 펜스만 기다린다. 시한을 넘긴 대기도 장치 소실로 이미 보고됐다.
+                return waitForFence( fence, "readGPUClockNanos: one-shot submit" ) ? VK_SUCCESS : VK_ERROR_DEVICE_LOST;
+            }();
+            vkFreeCommandBuffers( _device.get(), commandPool, 1, &commandBuffer );
+            if ( result != VK_SUCCESS )
             {
-                reportQueueResult( static_cast<int32>( oneShot.getLastResult() ), "readGPUClockNanos: one-shot submit" );
+                reportQueueResult( static_cast<int32>( result ), "readGPUClockNanos: one-shot submit" );
                 return false;
             }
         }
@@ -2986,16 +2904,6 @@ namespace sw
             entry._pDescriptorPoolSet = _listCmdListDescriptorPoolSet.back().get();
         }
         return entry;
-    }
-
-    void VulkanRHIDevice::registerCommandList( VulkanRHICommandContext* pCmdList )
-    {
-        _liveCommandLists.add( pCmdList );
-    }
-
-    void VulkanRHIDevice::unregisterCommandList( VulkanRHICommandContext* pCmdList )
-    {
-        _liveCommandLists.remove( pCmdList );
     }
 
     void VulkanRHIDevice::recycleCommandListEntryDeferred( VulkanCommandListEntry&& entry )

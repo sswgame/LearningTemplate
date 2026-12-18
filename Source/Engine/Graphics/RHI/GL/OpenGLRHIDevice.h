@@ -331,23 +331,6 @@ namespace sw
             }
         };
 
-        /// @brief bindless 텍스처 인덱스 하나입니다(인덱스는 목록 위치이고 값은 텍스처 핸들입니다).
-        struct BindlessTextureRecord
-        {
-            RHITextureHandle _texture{ 0 };
-
-            /** @brief `RHIBindlessRegistry` 가 "이 칸이 비었는가" 를 묻는 데 씁니다. */
-            bool operator==( const BindlessTextureRecord& other ) const { return _texture == other._texture; }
-            bool operator!=( const BindlessTextureRecord& other ) const { return ( *this == other ) == false; }
-            /** @brief 텍스처를 부술 때 이 칸을 찾는 주인입니다. */
-            RHIBindlessOwner getBindlessOwner() const { return RHIBindlessOwner{ 0, _texture }; }
-        };
-
-        /** @brief 번호가 가리키는 버퍼 · UAV · 텍스처를 공유 잠금 아래에서 읽습니다(빈 칸이면 빈 값). UAV 칸의 `_texture` 는 RW 텍스처(이미지 유닛)이고, 버퍼 칸의 구간은 `glBindBufferRange` 로 건다(크기 0 이면 `glBindBufferBase`). */
-        RHIBindlessResourceEntry findBindlessBuffer( RHIBufferSRVIndex index ) const;
-        RHIBindlessResourceEntry findBindlessUAV( RHIUnorderedAccessIndex index ) const;
-        RHITextureHandle         findBindlessTexture( RHITextureSRVIndex index ) const;
-
         /// @brief 프로그램과 래스터, 블렌드, 깊이 상태입니다.
         struct OpenGLPipelineStateRecord
         {
@@ -581,7 +564,8 @@ namespace sw
         OpenGLRecordingState _recordingState;
 
         /// @brief 세 번호 공간과 그 잠금입니다. GL 은 번호를 기록 때 이름으로 풀므로 비운 번호는 바로 다시 쓴다(`RHIBindlessReuse::Immediately`).
-        RHIBindlessState<BindlessTextureRecord, RHIBindlessResourceEntry, RHIBindlessResourceEntry> _bindless;
+        ///        UAV 칸의 `_texture` 는 RW 텍스처(이미지 유닛)이고, 버퍼 칸의 구간은 `glBindBufferRange` 로 건다(크기 0 이면 `glBindBufferBase`).
+        RHIBindlessState<RHITextureHandle, RHIBindlessResourceEntry, RHIBindlessResourceEntry, RHIBindlessTextureOwnerOf> _bindless;
 
         SlotHandleTable<OpenGLTextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle> _gpuTextures;
         unordered_map<CompositeFboKey, uint32>                                                             _mapCompositeFbo;
