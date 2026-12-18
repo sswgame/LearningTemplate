@@ -835,7 +835,7 @@ namespace sw
                     const AppearanceSlotRequest& request = *pOrdered;
                     if ( request._itemID.empty() )
                         continue;
-                    out._listSlotItem.push_back( ResolvedSlotItem{ request._slot, request._itemID } );
+                    out._listSlotItem.push_back( AppearanceSlotItem{ request._slot, request._itemID } );
                     const ItemDef*       pItem    = pItemCatalog != nullptr ? pItemCatalog->find( request._itemID ) : nullptr;
                     const hashed_string  visualID = request._visibleVisual.empty() == false ? request._visibleVisual : ( pItem != nullptr ? pItem->_visualID : hashed_string{} );
                     const ItemVisualDef* pVisual  = database.getVisuals().findVisualForBody( visualID, spec._bodyVisual ); // 골격이 다른 몸은 그 몸의 외형(`<ForBody>`)
@@ -1074,7 +1074,7 @@ namespace sw
 
     hashed_string ResolvedAppearance::findSlotItem( const hashed_string& slot ) const
     {
-        const ResolvedSlotItem* pFound = VectorUtil::findIf( _listSlotItem, [&]( const ResolvedSlotItem& item )
+        const AppearanceSlotItem* pFound = VectorUtil::findIf( _listSlotItem, [&]( const AppearanceSlotItem& item )
         { return item._slot == slot; } );
         return pFound != nullptr ? pFound->_itemID : hashed_string{};
     }
@@ -1222,7 +1222,7 @@ namespace sw
             builder.addFloat( layer._value._rotation.radians() );
             builder.addInt( layer._value._bMirror );
         }
-        for ( const ResolvedSlotItem& item : resolved._listSlotItem )
+        for ( const AppearanceSlotItem& item : resolved._listSlotItem )
         {
             builder.addName( item._slot );
             builder.addName( item._itemID );

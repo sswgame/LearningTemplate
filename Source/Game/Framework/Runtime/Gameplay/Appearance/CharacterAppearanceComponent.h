@@ -333,13 +333,6 @@ namespace sw
             float4x4         _world{}; ///< 상태를 쓸 때의 월드 자리(읽을 때 그 자리에 세운다)
         };
 
-        /** @brief 슬롯 덮어쓰기 하나입니다. */
-        struct SlotOverride
-        {
-            hashed_string _slot{};
-            hashed_string _itemID{};
-        };
-
         /** @brief 베이크한 메시를 짓는 스킨드 부품 하나의 로드입니다(원본 메시 · 피팅 데이터). 준비된 핸들이 원본을 쥔다. */
         struct MeshAssemblyLoad
         {
@@ -557,7 +550,7 @@ namespace sw
         PROPERTY( CustomState )
         vector<ReleasedPart> _listReleasedPart; ///< 물리로 떨어져 놓은 부품(놓은 차례). 해석에서 빠져도 바디가 살아 있다
         PROPERTY( CustomState )
-        vector<SlotOverride> _listSlotOverride;
+        vector<AppearanceSlotItem> _listSlotOverride;
         PROPERTY( Transient )
         vector<hashed_string> _listHiddenSlot; ///< 보임과 따로 숨기는 슬롯(`setHiddenSlots`)
         PROPERTY( Transient )
