@@ -162,7 +162,7 @@ namespace sw
         [[nodiscard]] Subscription addKeyBindingInputMap( InputMap& inputMap );
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "UserSettings";
+        SW_SUBSYSTEM_NAME( "UserSettings" );
         /**
          * @brief 기동 순서의 자리 — 대상(전역 변수 · 명령줄 · 입력 맵 · 오디오 · 로컬라이제이션)을 묶고, 엔진 · 게임 스키마와 기동 전에 더한 스키마(`addStartupSchema`)를
          *        읽은 뒤 사용자 파일(없으면 하드웨어로 고른 프리셋)을 적용합니다. 화면 값은 창을 만드는 RHI 가 읽는다.
@@ -171,7 +171,6 @@ namespace sw
          */
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override { shutdown(); }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
         /**

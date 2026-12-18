@@ -55,15 +55,14 @@ namespace sw
     class AssetIndexSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "AssetIndexSubsystem";
+        SW_SUBSYSTEM_NAME( "AssetIndexSubsystem" );
 
         AssetIndexSubsystem()
             : _registry{}
         {
         }
 
-        void        shutdownSubsystem() override { (void)replace( AssetIndex{} ); }
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void shutdownSubsystem() override { (void)replace( AssetIndex{} ); }
 
         AssetIndex replace( AssetIndex registry )
         {

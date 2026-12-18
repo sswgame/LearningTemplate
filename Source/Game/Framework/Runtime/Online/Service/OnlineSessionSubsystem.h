@@ -47,7 +47,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 온라인 연결(플랫폼)
-        static constexpr const utf8*              kSubsystemName   = "OnlineSessionSubsystem";
+        SW_SUBSYSTEM_NAME( "OnlineSessionSubsystem" );
 
         /** @param settings 팩 설정입니다. 게임 인스턴스의 칸이라 세션보다 오래 삽니다. */
         explicit OnlineSessionSubsystem( const GameSettings& settings );
@@ -59,7 +59,6 @@ namespace sw
         // Subsystem - 키트 클라이언트를 만들어 묶는다. 연결은 `connect` 가 연다.
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /**
          * @brief gamesettings 의 서버(개발 구성은 `-gv_onlineServerAddress` 가 덮어쓴 값 — `IGameSettingsOverride`)에 TLS 로 연결을 겁니다. 결과는 `getState` 입니다.

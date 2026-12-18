@@ -27,7 +27,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "ContentRoot";
+        SW_SUBSYSTEM_NAME( "ContentRoot" );
 
         /** @brief 크래시 서브시스템은 같은 범위의 것이다(이것보다 먼저 서고 나중에 사라진다). */
         explicit ContentRootSubsystem( CrashHandlerSubsystem& crashHandler );
@@ -37,7 +37,6 @@ namespace sw
 
         /** @brief 콘텐츠 루트를 못 찾거나 빌드의 게임을 읽지 못하면 `Failed` 입니다(진단은 로거에 남는다). */
         SubsystemInitResult     initializeSubsystem() override;
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
 
         /** @brief 이 서브시스템이 소유한 에셋 경로 상태입니다. 서비스 표가 서기 전의 기동 코드(`Engine::initialize` 의 호스트 타깃)가 이것으로 받는다. */

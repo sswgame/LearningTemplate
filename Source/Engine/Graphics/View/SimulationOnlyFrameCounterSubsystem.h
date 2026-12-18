@@ -26,14 +26,13 @@ namespace sw
     class SW_API SimulationOnlyFrameCounterSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "SimulationOnlyFrameCounterSubsystem";
+        SW_SUBSYSTEM_NAME( "SimulationOnlyFrameCounterSubsystem" );
 
         SimulationOnlyFrameCounterSubsystem()                                                        = default;
         ~SimulationOnlyFrameCounterSubsystem() override                                              = default;
         SimulationOnlyFrameCounterSubsystem( const SimulationOnlyFrameCounterSubsystem& )            = delete;
         SimulationOnlyFrameCounterSubsystem& operator=( const SimulationOnlyFrameCounterSubsystem& ) = delete;
 
-        const utf8*                getSubsystemName() const override { return kSubsystemName; }
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
 
         /**

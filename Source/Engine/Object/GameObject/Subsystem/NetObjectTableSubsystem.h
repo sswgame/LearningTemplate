@@ -46,13 +46,12 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 네트 id 표는 오브젝트에서 다시 짓는다.
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "NetObjectTableSubsystem";
+        SW_SUBSYSTEM_NAME( "NetObjectTableSubsystem" );
 
         /** @brief 생성 번호에 켜는 비트입니다(맨 아래 — 생성 번호가 가변 길이 정수로 짧다). 씬 번호는 이 비트가 꺼져 있습니다. 0 은 번호 없음입니다. */
         static constexpr NetObjectID kSpawnedBit = 1u;
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        const utf8*                              getSubsystemName() const override { return kSubsystemName; }
 
         explicit NetObjectTableSubsystem( GameObjectManager& manager );
         ~NetObjectTableSubsystem() override = default;

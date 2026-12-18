@@ -51,8 +51,7 @@ namespace sw
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "PrefabInstanceRegistrySubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "PrefabInstanceRegistrySubsystem" );
 
         /** @brief @p manager 의 부품 레지스트리를 만듭니다(서비스 레지스트리가 매니저마다 부른다). */
         explicit PrefabInstanceRegistrySubsystem( GameObjectManager& manager );

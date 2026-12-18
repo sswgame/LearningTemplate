@@ -22,7 +22,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "Logger";
+        SW_SUBSYSTEM_NAME( "Logger" );
 
         /** @param commandLine 로거보다 먼저 선다 — 해석된 `-log-file` 로 파일 장치를 연다. */
         explicit LoggerSubsystem( const CommandLineSubsystem& commandLine );
@@ -34,7 +34,6 @@ namespace sw
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 로거 스레드를 세웁니다(객체는 소멸자까지 남는다). */
         void                    shutdownSubsystem() override;
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
 
     private:

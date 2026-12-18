@@ -28,10 +28,9 @@ namespace sw::editor
 
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "EditorNotificationSubsystem";
+        SW_SUBSYSTEM_NAME( "EditorNotificationSubsystem" );
         /** @brief 한 번에 떠 있는 알림 상한입니다. 넘으면 열쇠 없는 가장 오래된 알림부터 버린다(화면 높이를 넘는 토스트는 보이지도 않는다). */
         static constexpr size_t kMaxNotificationCount = 32;
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         void                    resetToFreshEditor() override { clear(); }
 
         /**

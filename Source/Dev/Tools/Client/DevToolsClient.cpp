@@ -295,8 +295,8 @@ namespace sw
         class CrashInjectionSubsystem final : public Subsystem
         {
         public:
-            static constexpr const utf8* kSubsystemName      = "CrashInjection";
-            static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::EngineMisc;
+            SW_SUBSYSTEM_NAME( "CrashInjection" );
+            static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
 
             SubsystemInitResult initializeSubsystem() override
             {
@@ -304,7 +304,6 @@ namespace sw
                     CrashInjector::crash( static_cast<CrashInjectionKind>( static_cast<int32>( gv_crashTest ) ) );
                 return SubsystemInitResult::Succeeded;
             }
-            const utf8*             getSubsystemName() const override { return kSubsystemName; }
             span<const utf8* const> getSubsystemDependencies() const override
             {
                 static constexpr const utf8* kArrDependency[] = { RHISubsystem::kSubsystemName };

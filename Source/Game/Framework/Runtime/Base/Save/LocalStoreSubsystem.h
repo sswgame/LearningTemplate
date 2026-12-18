@@ -28,7 +28,7 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 세이브 저장소(플랫폼)
-        static constexpr const utf8*              kSubsystemName   = "LocalStoreSubsystem";
+        SW_SUBSYSTEM_NAME( "LocalStoreSubsystem" );
         /** @brief 게임 인스턴스가 여는 저장소의 자리입니다 - 그 게임의 사용자 데이터 폴더 아래 `saves`(슬롯 `save/slot0` 은 `saves/save/slot0.swls`). */
         static constexpr const utf8* kSaveFolder = "saves";
         /** @brief 게임 상태 세이브 · 자동 저장 슬롯의 봉인입니다. 쓰기와 읽기가 이 값 하나를 쓴다(사람이 열어 볼 세이브라 CRC 만). */
@@ -49,9 +49,8 @@ namespace sw
         /** @brief 저장소를 엽니다. 암호 제공자(`INetSecurityProvider`)가 게임 범위에 없거나 열지 못하면 오류를 남기고 실패한다(세이브 없이 서지 않는다). */
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 맡긴 일이 바닥날 때까지 완료를 넘기고(콜백이 잇는 쓰기까지) 저장소를 닫습니다(`LocalStoreChannel::drain`). */
-        void        stopSubsystem() override { _channel.flush(); }
-        void        shutdownSubsystem() override { _channel.close(); }
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void stopSubsystem() override { _channel.flush(); }
+        void shutdownSubsystem() override { _channel.close(); }
 
         /** @brief 슬롯 하나를 읽습니다(`LocalStoreChannel::submitRead`). */
         [[nodiscard]] Subscription submitRead( string_view slot, LocalStoreSeal seal, const CompletionFunction& onComplete ) { return _channel.submitRead( slot, seal, onComplete ); }

@@ -128,7 +128,7 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 해시 기록
-        static constexpr const utf8*              kSubsystemName   = "StateHashHistorySubsystem";
+        SW_SUBSYSTEM_NAME( "StateHashHistorySubsystem" );
         /** @brief 이름 붙은 줄의 상한입니다(풀린 줄도 센다). 넘으면 등록을 거절합니다. */
         static constexpr uint32 kMaxChannels = 8;
         /** @brief 씬 줄을 뜻하는 이름입니다(명령 인자에서 이름을 생략한 것과 같다). */
@@ -144,7 +144,6 @@ namespace sw
         /** @brief 이름 붙은 줄의 이름이 맞는지 봅니다(`[a-z0-9_.-]`, 1 ~ 32 자, 씬 줄의 이름 `scene` 은 쓸 수 없다). 명령 인자 · 로그 줄에 그대로 실려 공백이 없어야 한다. */
         [[nodiscard]] static bool isValidChannelName( string_view name );
 
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
         void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8* findGameInstanceState() const override;
 

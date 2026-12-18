@@ -39,7 +39,7 @@ namespace sw
     class SW_API DeclarationTableSubsystem : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "DeclarationTable";
+        SW_SUBSYSTEM_NAME( "DeclarationTable" );
 
         /** @brief 태그 표(`TagTable`)입니다. 종류 이름은 그 에셋 종류 등록(`SW_ASSET_TYPE`)도 이 값을 쓴다. */
         static constexpr DeclarationTableFile kTagTableFile{ "tags", true };
@@ -66,7 +66,6 @@ namespace sw
         static void removeNames( DeclaredNameSet& inoutAdded );
 
         SubsystemInitResult     initializeSubsystem() override;
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
     };
 } // namespace sw

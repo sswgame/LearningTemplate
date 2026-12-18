@@ -56,7 +56,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 리플레이 기록 도구
-        static constexpr const utf8*              kSubsystemName   = "ReplaySubsystem";
+        SW_SUBSYSTEM_NAME( "ReplaySubsystem" );
 
         /**
          * @param instance 키 스냅샷을 찍을 게임 인스턴스(이 서브시스템을 소유한다)
@@ -68,7 +68,6 @@ namespace sw
         ReplaySubsystem( const ReplaySubsystem& )            = delete;
         ReplaySubsystem& operator=( const ReplaySubsystem& ) = delete;
 
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
         /** @brief 명령줄로 건 기록(`-replayRecord`)이면 그 파일에 쓴 뒤 기록과 재생을 멈춥니다. */
         void shutdownSubsystem() override;
 

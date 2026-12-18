@@ -44,9 +44,8 @@ namespace sw
     public:
         // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UIBindingConverterRegistrySubsystem>()`, 게임은 `game::getSubsystem<UIBindingConverterRegistrySubsystem>()`).
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "UIBindingConverters";
+        SW_SUBSYSTEM_NAME( "UIBindingConverters" );
         UIBindingConverterRegistrySubsystem();
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /**
          * @brief 변환기를 등록하고 그 구독을 돌려줍니다. 같은 이름이 있으면 교체합니다(엔진 기본을 같은 이름으로 덮을 수 있다). 구독이 사라지면 거둔다.

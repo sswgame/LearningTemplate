@@ -315,7 +315,7 @@ namespace sw
                 parts._cache->shutdown();
         }
 
-        const utf8* getSubsystemName() const override { return OnlineServerKitName::kBase; }
+        SW_SUBSYSTEM_NAME( OnlineServerKitName::kBase );
 
     private:
         OnlineServerRuntime&     _runtime;

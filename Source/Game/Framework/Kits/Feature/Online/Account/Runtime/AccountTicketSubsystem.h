@@ -55,7 +55,7 @@ namespace sw
     class SW_KIT_API AccountTicketSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "AccountTicketSubsystem";
+        SW_SUBSYSTEM_NAME( "AccountTicketSubsystem" );
 
         AccountTicketSubsystem();
         ~AccountTicketSubsystem() override;
@@ -64,8 +64,7 @@ namespace sw
         AccountTicketSubsystem& operator=( const AccountTicketSubsystem& ) = delete;
 
         // Subsystem — 세울 것이 없다(연결은 `acquire` 가 연다). 종료가 연결을 닫는다.
-        void        shutdownSubsystem() override { shutdown(); }
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void shutdownSubsystem() override { shutdown(); }
 
         /**
          * @brief 로그인해 티켓을 받습니다. 시한 안에 끝나지 않거나 서버가 거절하면 그 이유입니다(자격 없이 붙는 길로 대신하지 않는다).

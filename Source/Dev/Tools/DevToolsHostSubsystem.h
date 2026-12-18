@@ -39,15 +39,13 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "DevTools";
+        SW_SUBSYSTEM_NAME( "DevTools" );
 
         /** @brief @p fileWatch 는 호스트 개발 계층의 파일 감시 창구입니다(이것보다 오래 산다). */
         explicit DevToolsHostSubsystem( FileChangeWatcher& fileWatch );
         ~DevToolsHostSubsystem() override;
         DevToolsHostSubsystem( const DevToolsHostSubsystem& )            = delete;
         DevToolsHostSubsystem& operator=( const DevToolsHostSubsystem& ) = delete;
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /**
          * @brief 게임 창 개발 콘솔과 표준 입력 명령 채널을 세웁니다(App 이 호스트 서브시스템 `DevConsole` 자리에서 부른다). @p hostKind 가 Editor 면 입력은 받지 않고 시작 명령만 돌린다.

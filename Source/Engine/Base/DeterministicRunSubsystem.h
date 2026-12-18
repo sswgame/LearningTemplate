@@ -88,11 +88,9 @@ namespace sw
     class SW_API DeterministicRunSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "DeterministicRunSubsystem";
+        SW_SUBSYSTEM_NAME( "DeterministicRunSubsystem" );
 
         DeterministicRunSubsystem();
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 지금 정책입니다. 아무도 채우지 않았으면(배포본) 기본값입니다. */
         [[nodiscard]] const DeterministicRunPolicy& getPolicy() const { return _policy; }

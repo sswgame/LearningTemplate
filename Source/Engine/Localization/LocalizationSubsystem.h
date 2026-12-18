@@ -86,12 +86,11 @@ namespace sw
 
     public:
         /** @brief 서브시스템 이름입니다. 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)은 컬렉션이 정한다. */
-        static constexpr const utf8*              kSubsystemName   = "Localization";
+        SW_SUBSYSTEM_NAME( "Localization" );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 표시 글
 
         /** @brief 엔진의 언어 관리자로 섭니다 — 이 뒤로 언어를 바꾸면 엔진의 에셋 조건(`locale` 축)이 따라간다. */
         SubsystemInitResult initializeSubsystem() override;
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8*         findGameInstanceState() const override;
 

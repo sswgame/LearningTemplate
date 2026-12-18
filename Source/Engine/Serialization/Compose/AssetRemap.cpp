@@ -53,15 +53,13 @@ namespace sw
     class AssetRemapTableSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "AssetRemapTableSubsystem";
+        SW_SUBSYSTEM_NAME( "AssetRemapTableSubsystem" );
 
         AssetRemapTableSubsystem()
             : _state{}
             , _readRemapHook{ &AssetRemap::resolve }
         {
         }
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 든 표입니다. */
         AssetRemapInternal::State& getState() { return _state; }

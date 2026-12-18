@@ -76,7 +76,7 @@ namespace sw
     public:
         // Subsystem — 기동 단계 `Fonts`. 기본 가족(저장소 글꼴)을 못 열면 글자를 그릴 수 없으므로 기동 오류다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "Fonts";
+        SW_SUBSYSTEM_NAME( "Fonts" );
         FontSubsystem();
         /**
          * @brief 래스터라이저(테스트는 결정적인 가짜)와 문화권 출처를 주입합니다.
@@ -99,7 +99,6 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override { shutdown(); }
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
         /** @brief 문화권 표(EngineDefaultAssets)를 읽은 뒤에 선다. 쿠킹(Headless)이면 열지 않는데, 그 순서는 높은 층인 `HeadlessSubsystem` 이 역방향으로 적는다. */
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }

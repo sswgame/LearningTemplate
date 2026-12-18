@@ -60,7 +60,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "ModuleRegistrationHostSubsystem";
+        SW_SUBSYSTEM_NAME( "ModuleRegistrationHostSubsystem" );
         /** @brief 단계 알림의 모양입니다. 인자는 그 단계를 지나는 모듈 이름(`TypeInfo::_moduleName` 과 같은 값)입니다. */
         using ModulePhaseDelegate = Delegate<void( string_view moduleName )>;
 
@@ -115,7 +115,6 @@ namespace sw
         void publishModulePhase( const ModulePhasePublishKey& key, ModulePhase phase, string_view moduleName );
 
         // Subsystem — 세울 것이 없다(자식 범위는 매단 범위가 소유한다).
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 매단 자식이 공개한 칸만 보는 조회 창구입니다(게임 모듈 범위의 부모 — `GameHostLoop::fillModuleSubsystemScope`). 수명은 이 서브시스템과 같다. */
         const ISubsystemLocator& getMountedLocator() const { return _mountedLocator; }

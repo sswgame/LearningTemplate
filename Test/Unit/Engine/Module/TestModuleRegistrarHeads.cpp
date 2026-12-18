@@ -29,9 +29,8 @@ namespace
         {
         public:
             static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::EngineMisc;
-            static constexpr const utf8* kSubsystemName      = "ModuleRegistrarHeadsTestProbe";
+            SW_SUBSYSTEM_NAME( "ModuleRegistrarHeadsTestProbe" );
 
-            const utf8*         getSubsystemName() const override { return kSubsystemName; }
         };
 
         /** @brief 초기화가 지는 모듈 서브시스템입니다. */
@@ -39,10 +38,9 @@ namespace
         {
         public:
             static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::EngineMisc;
-            static constexpr const utf8* kSubsystemName      = "ModuleRegistrarHeadsTestFailing";
+            SW_SUBSYSTEM_NAME( "ModuleRegistrarHeadsTestFailing" );
 
             SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Failed; }
-            const utf8*         getSubsystemName() const override { return kSubsystemName; }
         };
 
         /** @brief 붙이고 뗀 횟수를 세는 등록 줄입니다. */

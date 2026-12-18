@@ -52,9 +52,8 @@ namespace sw::engine_registration_test
     {
     public:
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::EngineMisc;
-        static constexpr const utf8* kSubsystemName      = findOrderedName( TID );
+        SW_SUBSYSTEM_NAME( findOrderedName( TID ) );
 
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override
         {
             if constexpr ( TDependencyID < 0 )

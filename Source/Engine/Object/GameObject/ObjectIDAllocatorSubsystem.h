@@ -25,12 +25,11 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "ObjectIDAllocatorSubsystem";
+        SW_SUBSYSTEM_NAME( "ObjectIDAllocatorSubsystem" );
 
         ObjectIDAllocatorSubsystem();
 
         // Subsystem — 세울 것이 없다.
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 새 오브젝트 id 입니다(0 은 쓰지 않는다). */
         uint64 allocateObjectID() { return _objectIDs.allocate(); }

@@ -86,7 +86,7 @@ namespace sw
         class StateHashRecorderSubsystem final : public Subsystem
         {
         public:
-            static constexpr const utf8* kSubsystemName = "StateHashRecorderSubsystem";
+            SW_SUBSYSTEM_NAME( "StateHashRecorderSubsystem" );
 
             SubsystemInitResult initializeSubsystem() override
             {
@@ -102,7 +102,6 @@ namespace sw
                 pHistory->setCapacity( static_cast<uint32>( gv_stateHashHistory ) );
                 return SubsystemInitResult::Succeeded;
             }
-            const utf8* getSubsystemName() const override { return kSubsystemName; }
         };
 
         struct DevToolsHostSubsystemInternal

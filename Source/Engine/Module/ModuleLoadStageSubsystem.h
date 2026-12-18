@@ -20,13 +20,12 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "ModuleLoadStage";
+        SW_SUBSYSTEM_NAME( "ModuleLoadStage" );
 
         /** @brief @p pScope 는 이 서브시스템이 속한 범위입니다(찾는 시작점 — 부모로 올라가 호스트 범위의 `ModuleLoaderSubsystem` 를 찾는다). nullptr 이면 올릴 것이 없습니다. */
         explicit ModuleLoadStageSubsystem( const ISubsystemLocator* pScope = nullptr );
 
         SubsystemInitResult        initializeSubsystem() override;
-        const utf8*                getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const>    getSubsystemDependencies() const override;
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Reflection;
 

@@ -42,10 +42,9 @@ namespace sw::editor
         uint8 _bMaximizedForPlay : 1; ///< Maximize On Play 가 게임 뷰를 최대화했다. 멈추거나 Eject 하면 배치를 되돌린다
         uint8 _bSeenEjected      : 1; ///< 지난 UI 프레임에 본 Eject 상태(전이를 찾는다)
 
-        static constexpr const utf8* kSubsystemName  = "EditorPlayLayoutSubsystem";
-        static constexpr int32       kSubsystemOrder = 9610; ///< 창 제목 상태(9600) 다음 — 서로 의존하지 않는다
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
-        void                         resetToFreshEditor() override
+        SW_SUBSYSTEM_NAME( "EditorPlayLayoutSubsystem" );
+        static constexpr int32 kSubsystemOrder = 9610; ///< 창 제목 상태(9600) 다음 — 서로 의존하지 않는다
+        void                   resetToFreshEditor() override
         {
             _bParamsApplied    = SW_FALSE;
             _bMaximizedForPlay = SW_FALSE;

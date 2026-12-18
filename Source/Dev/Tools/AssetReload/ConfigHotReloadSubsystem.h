@@ -30,7 +30,7 @@ namespace sw
     class SW_DEV_TOOLS_API ConfigHotReloadSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8*               kSubsystemName    = "ConfigReload";
+        SW_SUBSYSTEM_NAME( "ConfigReload" );
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터 도구 시드 · 프로젝트 설정 창이 리로드를 건다
 
         /** @param configManager 호스트 설정의 주인 — 이 서브시스템보다 먼저 서고 늦게 사라진다(의존 칸). */
@@ -42,7 +42,6 @@ namespace sw
         /** @brief 프로젝트의 `Config/` 를 감시하기 시작합니다. 폴더가 없으면 꺼진 채로 둔다(기동을 멈추지 않는다). */
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
 
         /** @brief 호스트 설정 밖의 파일을 맡는 처리기를 겁니다. 구독이 사라지면 빠진다. */

@@ -36,10 +36,9 @@ namespace sw
 
         // Subsystem — 기동이 에셋 캐시 레지스트리에 올리고 종료가 내린다.
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "UIDocuments";
-        SubsystemInitResult          initializeSubsystem() override;
-        void                         shutdownSubsystem() override;
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "UIDocuments" );
+        SubsystemInitResult initializeSubsystem() override;
+        void                shutdownSubsystem() override;
         /** @brief 에셋 캐시 레지스트리(`Asset`)에 오른다. */
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }

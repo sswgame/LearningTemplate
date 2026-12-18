@@ -29,8 +29,7 @@ namespace sw
     public:
         atomic<uint64> _prepareCount{ 0 };
 
-        static constexpr const utf8* kSubsystemName = "AutomationScratchSubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "AutomationScratchSubsystem" );
     };
 
     struct AutomationScratchFolder;

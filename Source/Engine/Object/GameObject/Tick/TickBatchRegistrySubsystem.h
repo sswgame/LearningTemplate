@@ -64,7 +64,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "TickBatchRegistrySubsystem";
+        SW_SUBSYSTEM_NAME( "TickBatchRegistrySubsystem" );
 
         /** @brief 타입의 `StaticType` 입니다. 주소가 모듈 재적재로 바뀔 수 있어 조회할 때마다 부릅니다. */
         using StaticTypeFunction = const TypeInfo* (*)();
@@ -84,7 +84,6 @@ namespace sw
         };
 
         // Subsystem — 세울 것이 없다(줄은 모듈을 올리는 길이 붙인다).
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /**
          * @brief 줄 하나를 등록하고 그 등록을 소유하는 구독을 돌려줍니다. 올리면 세대를 올립니다. 구독이 풀리면 그 줄만 지우고 세대를 올립니다(모듈 해제).

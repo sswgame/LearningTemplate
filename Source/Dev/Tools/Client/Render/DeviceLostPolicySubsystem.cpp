@@ -27,7 +27,7 @@ namespace sw
     class DeviceLostPolicySubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "DeviceLostPolicySubsystem";
+        SW_SUBSYSTEM_NAME( "DeviceLostPolicySubsystem" );
 
         explicit DeviceLostPolicySubsystem( IEngineRenderer& engineRenderer )
             : _engineRenderer{ engineRenderer }
@@ -40,7 +40,6 @@ namespace sw
                 _engineRenderer.overrideDeviceLostPolicy( gv_deviceLostPolicy );
             return SubsystemInitResult::Succeeded;
         }
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
         // 엔진 렌더러를 참조로 든다 — 먼저 서고 나중에 진다.
         span<const utf8* const> getSubsystemDependencies() const override
         {

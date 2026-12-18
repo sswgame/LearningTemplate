@@ -561,14 +561,13 @@ namespace sw
     class ContentPackKindSourceSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "ContentPackKindSource";
+        SW_SUBSYSTEM_NAME( "ContentPackKindSource" );
 
         SubsystemInitResult initializeSubsystem() override
         {
             _kindSource.invalidate(); // 감시 창구가 먼저 섰으면 여기서 매니페스트 감시를 건다(색인을 다시 지을 때도 다시 건다)
             return SubsystemInitResult::Succeeded;
         }
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         IAssetKindSource&            getKindSource() { return _kindSource; }
         const ContentPackKindSource& getPackKindSource() const { return _kindSource; }

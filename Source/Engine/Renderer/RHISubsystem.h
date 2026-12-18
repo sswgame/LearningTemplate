@@ -25,7 +25,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = kRHISubsystemName;
+        SW_SUBSYSTEM_NAME( kRHISubsystemName );
 
         /** @brief 디바이스 없는 RHI 객체를 만듭니다(창과 디바이스는 `initializeSubsystem` 이 만듭니다). */
         RHISubsystem();
@@ -37,7 +37,6 @@ namespace sw
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 디바이스를 기다린 뒤 종료합니다. GPU 자원을 보관한 객체는 손으로 훑지 않습니다. 디바이스가 레지스트리 전체에 releaseRHI 를 부릅니다. */
         void                       shutdownSubsystem() override;
-        const utf8*                getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const>    getSubsystemDependencies() const override;
         SubsystemHostMask          getSubsystemHost() const override;
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;

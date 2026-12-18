@@ -142,10 +142,8 @@ namespace sw
     class SW_API GPUBreadcrumbLogSubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::RenderCPU; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        static constexpr const utf8* kSubsystemName      = "GPUBreadcrumbLogSubsystem";
-
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
+        SW_SUBSYSTEM_NAME( "GPUBreadcrumbLogSubsystem" );
 
         /** @brief 이름을 표에 올리고(처음이면) id 를 돌려줍니다. 표가 찼으면 0 입니다(오류를 한 번 남긴다). */
         [[nodiscard]] uint32 registerPass( string_view name );

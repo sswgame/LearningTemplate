@@ -41,11 +41,10 @@ namespace sw
 
         // Subsystem — 기동 단계 `Physics`. 기본 설정 표로 선다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "Physics";
+        SW_SUBSYSTEM_NAME( "Physics" );
 
         SubsystemInitResult initializeSubsystem() override { return initialize() ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed; }
         void                shutdownSubsystem() override { shutdown(); }
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
         /** @brief 병렬 스텝이 태스크를 쓰고, 에셋(메시 셰이프 캐시)을 읽으므로 에셋 매니저 뒤에 선다. */
         span<const utf8* const> getSubsystemDependencies() const override;
         /** @brief 씬 매니저는 물리 뒤에 선다 — 낮은 층인 씬이 기능 이름을 적지 않게 기능 쪽이 적는다. */

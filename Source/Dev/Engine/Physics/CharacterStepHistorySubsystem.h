@@ -36,11 +36,10 @@ namespace sw
 
         static constexpr uint32                   kCapacity        = 8;                                        ///< 캐릭터마다 남기는 스텝 수
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 기록
-        static constexpr const utf8*              kSubsystemName   = "CharacterStepHistorySubsystem";
+        SW_SUBSYSTEM_NAME( "CharacterStepHistorySubsystem" );
 
         CharacterStepHistorySubsystem();
 
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
         void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8* findGameInstanceState() const override;
 

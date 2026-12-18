@@ -41,12 +41,11 @@ namespace sw
 
         // Subsystem — 화면 스택에 의존한다. 종료는 브리지를 놓는다(창이 먼저 사라지는 호스트는 그 전에 `setBridge( nullptr )` 를 부른다).
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "UIAccessibility";
-        SubsystemInitResult          initializeSubsystem() override;
-        void                         shutdownSubsystem() override;
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
-        span<const utf8* const>      getSubsystemDependencies() const override;
-        SubsystemHostMask            getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
+        SW_SUBSYSTEM_NAME( "UIAccessibility" );
+        SubsystemInitResult     initializeSubsystem() override;
+        void                    shutdownSubsystem() override;
+        span<const utf8* const> getSubsystemDependencies() const override;
+        SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
         /**
          * @brief 플랫폼 접근성 브리지를 끼웁니다(호스트가 창을 만든 뒤. nullptr 로 빼며, 빼기 전에 브리지는 창에서 자기 훅을 풀어야 한다). 브리지는 이 서비스가 소유합니다.

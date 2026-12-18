@@ -39,9 +39,8 @@ namespace sw
 
         // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UIClipboardSubsystem>()`, 게임은 `game::getSubsystem<UIClipboardSubsystem>()`).
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "UIClipboard";
-        void                         shutdownSubsystem() override { _text.clear(); }
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "UIClipboard" );
+        void shutdownSubsystem() override { _text.clear(); }
 
         /** @brief 운영체제 클립보드 연결을 정합니다(복사해 두며, 모듈이 내려가기 전에 비웁니다). */
         void setAPI( const UIClipboardAPI& api );

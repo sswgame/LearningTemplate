@@ -32,7 +32,7 @@ namespace sw
     class SW_DEV_TOOLS_API StartupCaptureSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8*               kSubsystemName      = "StartupCapture";
+        SW_SUBSYSTEM_NAME( "StartupCapture" );
         static constexpr MemoryTag                 kSubsystemMemoryTag = MemoryTag::RenderCPU;
         static constexpr SubsystemModuleVisibility kModuleVisibility   = SubsystemModuleVisibility::HostModules; ///< 에디터 UI 사진이 시작 인자 사진 장부에 알린다(`EditorUICaptureSubsystem`)
 
@@ -41,7 +41,6 @@ namespace sw
         StartupCaptureSubsystem( const StartupCaptureSubsystem& )            = delete;
         StartupCaptureSubsystem& operator=( const StartupCaptureSubsystem& ) = delete;
 
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override;
 

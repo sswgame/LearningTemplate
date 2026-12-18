@@ -82,10 +82,9 @@ namespace sw
     class SW_DEV_TOOLS_API AutomationUserDataSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "AutomationUserDataSubsystem";
+        SW_SUBSYSTEM_NAME( "AutomationUserDataSubsystem" );
 
         SubsystemInitResult initializeSubsystem() override;
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 정한 뿌리입니다(시나리오 실행이 아니거나 OS 폴더를 그대로 쓰면 빈 글). */
         const string& getRoot() const { return _root; }

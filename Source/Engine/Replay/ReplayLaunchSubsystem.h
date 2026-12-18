@@ -21,7 +21,7 @@ namespace sw
     class SW_API ReplayLaunchSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "ReplayLaunchSubsystem";
+        SW_SUBSYSTEM_NAME( "ReplayLaunchSubsystem" );
 
         ReplayLaunchSubsystem();
 
@@ -31,7 +31,6 @@ namespace sw
          *          (언리얼도 `-demorec` 을 게임 인스턴스가 시작할 때 읽는다).
          */
         [[nodiscard]] bool readCommandLine();
-        const utf8*        getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 틀 리플레이 파일입니다. 요청이 없으면 빈 경로입니다. */
         const AbsolutePath& getPlayPath() const { return _playPath; }

@@ -22,14 +22,13 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "SceneRHI";
+        SW_SUBSYSTEM_NAME( "SceneRHI" );
 
         /** @brief @p rhiSubsystem 은 이것보다 오래 삽니다(이것이 그것에 의존합니다). */
         explicit SceneRHISubsystem( const RHISubsystem& rhiSubsystem );
 
         SubsystemInitResult        initializeSubsystem() override;
         void                       shutdownSubsystem() override;
-        const utf8*                getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const>    getSubsystemDependencies() const override;
         SubsystemHostMask          getSubsystemHost() const override;
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;

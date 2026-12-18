@@ -63,7 +63,7 @@ namespace sw::editor
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "InspectorComponentSubsystem";
+        SW_SUBSYSTEM_NAME( "InspectorComponentSubsystem" );
         InspectorComponentSubsystem();
         ~InspectorComponentSubsystem() override;
 
@@ -73,8 +73,7 @@ namespace sw::editor
             registerDefaults();
             return SubsystemInitResult::Succeeded;
         }
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
-        void        resetToFreshEditor() override {} // 등록 줄에서 만든 확장 표다
+        void resetToFreshEditor() override {} // 등록 줄에서 만든 확장 표다
         InspectorComponentSubsystem( const InspectorComponentSubsystem& )            = delete;
         InspectorComponentSubsystem& operator=( const InspectorComponentSubsystem& ) = delete;
 

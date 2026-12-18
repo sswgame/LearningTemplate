@@ -25,14 +25,13 @@ namespace sw
     class SW_DEV_TOOLS_API NetListenLaunchSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "NetListenLaunch";
+        SW_SUBSYSTEM_NAME( "NetListenLaunch" );
 
         explicit NetListenLaunchSubsystem( NetSessionSubsystem& session );
         ~NetListenLaunchSubsystem() override;
 
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
 
     private:

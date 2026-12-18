@@ -26,7 +26,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "Render2DSettings";
+        SW_SUBSYSTEM_NAME( "Render2DSettings" );
 
         /** @brief 레이어가 없는 빈 표를 만들어 소유합니다. 값은 `initializeSubsystem` 이 엔진 파일에서 읽는다(호스트는 그 전에 표를 범위에 `exposeMember` 로 건다). */
         Render2DSettingsSubsystem();
@@ -36,7 +36,6 @@ namespace sw
         Render2DSettingsSubsystem& operator=( const Render2DSettingsSubsystem& ) = delete;
 
         SubsystemInitResult     initializeSubsystem() override;
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
 
         /** @brief 소유한 2D 렌더 설정입니다(호스트가 범위에 `exposeMember` 로 건다). */

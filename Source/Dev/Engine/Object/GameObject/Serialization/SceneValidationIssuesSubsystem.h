@@ -30,8 +30,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 검사 결과는 에디터 · 진단만 읽는다.
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        static constexpr const utf8*             kSubsystemName = "SceneValidationIssuesSubsystem";
-        const utf8*                              getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "SceneValidationIssuesSubsystem" );
 
         explicit SceneValidationIssuesSubsystem( GameObjectManager& manager );
 

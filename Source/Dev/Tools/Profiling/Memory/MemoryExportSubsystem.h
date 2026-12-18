@@ -24,13 +24,12 @@ namespace sw
     class SW_DEV_TOOLS_API MemoryExportSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "MemoryExportSubsystem";
+        SW_SUBSYSTEM_NAME( "MemoryExportSubsystem" );
 
         MemoryExportSubsystem();
 
         /** @brief 남은 쓰기를 기다립니다 — 파일이 반쯤 쓰인 채 프로세스가 끝나지 않게. */
-        void        shutdownSubsystem() override;
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void shutdownSubsystem() override;
 
         /**
          * @brief 스냅숏을 워커에서 @p folder(이미 있다)에 씁니다(`MemorySnapshotExport::writeSnapshot`). 결과는 로그(`MemoryExport.Written` · `MemoryExport.Failed`)로 남는다.

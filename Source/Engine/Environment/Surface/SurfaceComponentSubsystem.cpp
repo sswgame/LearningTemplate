@@ -33,8 +33,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 컴포넌트가 자기 상태를 들고, 이것은 등록 목록뿐이다.
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        static constexpr const utf8*             kSubsystemName = "SurfaceComponentSubsystem";
-        const utf8*                              getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "SurfaceComponentSubsystem" );
 
         explicit SurfaceComponentSubsystem( GameObjectManager& manager );
 

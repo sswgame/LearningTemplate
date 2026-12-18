@@ -43,8 +43,8 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName      = "Asset";
-        static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Asset;
+        SW_SUBSYSTEM_NAME( "Asset" );
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Asset;
         /** @brief 빈 매니저로 만듭니다. initialize() 전에 바인딩해도 됩니다. */
         AssetManager();
         /** @brief 캐시를 해제합니다. */
@@ -85,7 +85,6 @@ namespace sw
          */
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override { shutdown(); }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
         /**
          * @brief 캐시마다 런타임에 바꾼 값을 파일 값으로 되돌리고 되돌린 수를 돌려줍니다(`AssetCacheBase::resetGameInstanceValues`).

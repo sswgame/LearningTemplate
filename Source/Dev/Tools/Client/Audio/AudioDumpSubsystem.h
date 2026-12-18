@@ -19,7 +19,6 @@ namespace sw
     public:
         vector<float32> _listSample;
 
-        static constexpr const utf8* kSubsystemName = "AudioDumpSubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
+        SW_SUBSYSTEM_NAME( "AudioDumpSubsystem" );
     };
 } // namespace sw

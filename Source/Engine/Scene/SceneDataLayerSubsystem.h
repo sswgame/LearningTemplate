@@ -53,10 +53,9 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 레이어 상태는 씬 스냅숏이 싣는다.
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "SceneDataLayers";
+        SW_SUBSYSTEM_NAME( "SceneDataLayers" );
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        const utf8*                              getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 레이어 집합이 같은 씬 오브젝트 묶음입니다(값 형식은 `SceneDataLayerTypes.h` — 씬이 값으로 든다). */
         using Group = SceneDataLayerGroup;

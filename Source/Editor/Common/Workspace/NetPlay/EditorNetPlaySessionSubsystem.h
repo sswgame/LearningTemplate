@@ -140,7 +140,7 @@ namespace sw::editor
 
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "EditorNetPlaySessionSubsystem";
+        SW_SUBSYSTEM_NAME( "EditorNetPlaySessionSubsystem" );
         /** @brief 오브젝트별 해시를 묻는 개발 명령입니다(`SceneObjectHash` 의 `state.objectline`). */
         static constexpr const utf8* kObjectHashCommand = "state.objectline";
         /** @brief 이른 답 뒤 다시 묻는 상한입니다 — 멈춘 서버를 따라오는 데 드는 답 수보다 넉넉하고, 끊긴 클라이언트에 끝없이 묻지 않게 한다. */
@@ -148,7 +148,6 @@ namespace sw::editor
 
         EditorNetPlaySessionSubsystem();
         ~EditorNetPlaySessionSubsystem() override;
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
         /** @brief 사용자 프리셋 파일을 읽고, 마지막으로 고른 프리셋이 있으면 다음 세션의 구성(`getPlayParams`)으로 둡니다. 깨진 파일은 치우고 기동은 잇습니다. */
         SubsystemInitResult initializeSubsystem() override;
 

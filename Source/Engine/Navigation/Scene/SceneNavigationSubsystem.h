@@ -165,13 +165,12 @@ namespace sw
         /** @brief 레지스트리에 없는 자리입니다. */
         static constexpr uint32 kNotRegistered = constant::invalid_index::kUint32;
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "SceneNavigationSubsystem";
+        SW_SUBSYSTEM_NAME( "SceneNavigationSubsystem" );
         /** @brief 할당 용도입니다 — 만들 때 · 틱 · 프레임 일 동안 매니저가 건다(`Subsystem::getSubsystemMemoryTag`). 워커 일(베이크 · 군중)은 태스크가 이 태그를 잇는다. */
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Navigation;
 
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        const utf8*                              getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief @p manager 의 기하를 모으는 내비게이션을 만듭니다(레지스트리가 매니저마다 부른다). */
         explicit SceneNavigationSubsystem( GameObjectManager& manager );

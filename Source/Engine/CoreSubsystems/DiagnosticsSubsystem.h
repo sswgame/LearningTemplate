@@ -25,7 +25,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "Diagnostics";
+        SW_SUBSYSTEM_NAME( "Diagnostics" );
 
         /** @brief @p bDiagnostics 면 교착 감지기 · 플랫폼 누수 검사 · 할당 추적을 켭니다. @p bDeadlockDetection(`-deadlock-detection`)이면 교착 감지기를 세우고 `mutex` 잠금 추적을 켭니다. */
         DiagnosticsSubsystem( bool bDiagnostics, bool bDeadlockDetection );
@@ -37,8 +37,7 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 교착 감지기를 뗀다. 메모리 프로파일러는 소멸자까지 남는다(뒤의 해제가 그것을 부른다). */
-        void        shutdownSubsystem() override;
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void shutdownSubsystem() override;
 
         /** @brief 메모리 프로파일러입니다. 배포본(진단 구성이 아니면)에는 없어 nullptr 입니다. */
         MemoryProfiler* findMemoryProfiler() const { return _memoryProfiler.get(); }

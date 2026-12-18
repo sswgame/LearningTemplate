@@ -19,10 +19,6 @@
     class SharedAssetCacheSubsystem_##id final : public ::sw::SharedAssetCacheSubsystem<AssetType> \
     {                                                                                              \
     public:                                                                                        \
-        static constexpr const utf8* kSubsystemName = "SharedAssetCache." #id;                     \
-        const utf8*                  getSubsystemName() const override                             \
-        {                                                                                          \
-            return kSubsystemName;                                                                 \
-        }                                                                                          \
+        SW_SUBSYSTEM_NAME( "SharedAssetCache." #id );                                              \
     };                                                                                             \
     SW_MODULE_SUBSYSTEM( Engine, Process, SharedAssetCacheSubsystem_##id, SharedAssetCacheSubsystem_##id )

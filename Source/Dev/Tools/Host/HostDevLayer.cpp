@@ -40,7 +40,7 @@ namespace sw
         class DevConsoleHostSubsystem final : public Subsystem
         {
         public:
-            static constexpr const utf8* kSubsystemName = "DevConsole";
+            SW_SUBSYSTEM_NAME( "DevConsole" );
 
             DevConsoleHostSubsystem( DevToolsHostBinding& devTools, const utf8* pGameServiceName, HostKind hostKind )
                 : _devTools{ devTools }
@@ -55,7 +55,6 @@ namespace sw
                 return SubsystemInitResult::Succeeded;
             }
             void                    shutdownSubsystem() override { _devTools.stopConsole(); }
-            const utf8*             getSubsystemName() const override { return kSubsystemName; }
             span<const utf8* const> getSubsystemDependencies() const override { return _arrDependency; }
 
         private:

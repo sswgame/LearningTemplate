@@ -44,7 +44,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 세이브 슬롯(플랫폼)
-        static constexpr const utf8*              kSubsystemName   = "SaveGameSubsystem";
+        SW_SUBSYSTEM_NAME( "SaveGameSubsystem" );
 
         /** @brief 세이브 적용의 끝을 받습니다(성공이면 true) — 자동 저장 되돌리기의 완료(`AutosaveController::RestoreCompletedFunction`)가 여기 온다. */
         using AppliedFunction = Delegate<void( bool bRestored )>;
@@ -57,8 +57,7 @@ namespace sw
         SaveGameSubsystem& operator=( const SaveGameSubsystem& ) = delete;
 
         /** @brief 씬을 기다리던 세이브를 잊습니다(맡긴 쓰기는 `LocalStoreSubsystem::stopSubsystem` 이 끝낸다). */
-        void        shutdownSubsystem() override;
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void shutdownSubsystem() override;
         /** @brief 씬 흐름 · 로컬 저장소 위에 선다. */
         span<const utf8* const> getSubsystemDependencies() const override;
 

@@ -22,13 +22,12 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "Headless";
+        SW_SUBSYSTEM_NAME( "Headless" );
 
         /** @brief @p outState 에 결과를 적습니다(호스트 소유 — 이것보다 오래 산다). @p bDedicatedServer 면 클라이언트 작업을 거절합니다. */
         HeadlessSubsystem( bool bDedicatedServer, CommandletState& outState );
 
         SubsystemInitResult     initializeSubsystem() override;
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
         span<const utf8* const> getSubsystemDependents() const override;
 

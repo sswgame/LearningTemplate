@@ -40,7 +40,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "SceneTransformStorageSubsystem";
+        SW_SUBSYSTEM_NAME( "SceneTransformStorageSubsystem" );
 
         /**
          * @brief 페이지 표의 칸 수입니다. 페이지 16384 × 슬롯 256 = 씬 컴포넌트 약 400만 개까지입니다.
@@ -58,7 +58,6 @@ namespace sw
         SceneTransformStorageSubsystem();
 
         // Subsystem — 세울 것이 없다(처음 받는 칸부터 페이지를 만든다).
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 빈 슬롯 하나를 받아 기본값으로 채웁니다(`SceneTransformPage::initializeSlot`). 어느 스레드에서 불러도 됩니다. @p pOutPage 는 컴포넌트가 들고 있다가 표 없이 찾는다. */
         uint32 allocateSlot( SceneComponent* pOwner, SceneTransformPage*& pOutPage );

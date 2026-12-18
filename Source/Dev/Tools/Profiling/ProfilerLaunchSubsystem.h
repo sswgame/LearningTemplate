@@ -21,13 +21,12 @@ namespace sw
     class ProfilerLaunchSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "ProfilerLaunchSubsystem";
+        SW_SUBSYSTEM_NAME( "ProfilerLaunchSubsystem" );
 
         ProfilerLaunchSubsystem();
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 프레임 앞 — 느린 프레임 판정의 시작 시각을 적습니다(개발 도구의 프레임 앞 훅). */
         void onFrameBegin();

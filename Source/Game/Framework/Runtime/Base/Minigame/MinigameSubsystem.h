@@ -66,7 +66,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 미니게임 스택은 키를 찍은 판 안에서 바뀌지 않는다
-        static constexpr const utf8*              kSubsystemName   = "MinigameSubsystem";
+        SW_SUBSYSTEM_NAME( "MinigameSubsystem" );
         /** @brief 팩 매니페스트에서 미니게임 정의를 적는 종류 이름입니다(`<Data kind="minigame" owner="<이름>" asset="<guid>"/>`). */
         static constexpr const utf8* kManifestKind = "minigame";
 
@@ -86,7 +86,6 @@ namespace sw
         MinigameSubsystem( const MinigameSubsystem& )            = delete;
         MinigameSubsystem& operator=( const MinigameSubsystem& ) = delete;
 
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
         /** @brief 씬 로드 받아들임 알림을 겁니다 — 장치 밖 씬 이동을 듣는다. 씬 매니저가 없는 범위(테스트)에서는 걸지 않는다. */
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 미니게임을 끄고 기다리던 진입 · 칸 스택을 잊습니다 — 게임 인스턴스 종료(`onShutdown` 뒤)가 부른다. */

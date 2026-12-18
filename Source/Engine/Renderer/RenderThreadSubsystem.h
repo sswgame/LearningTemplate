@@ -23,7 +23,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = "RenderThread";
+        SW_SUBSYSTEM_NAME( "RenderThread" );
 
         /** @brief @p rhiSubsystem 과 @p frameRendererSubsystem 은 이것보다 오래 삽니다(같은 목록에 있고, 이것이 그들에 의존합니다). */
         RenderThreadSubsystem( const RHISubsystem& rhiSubsystem, const FrameRendererSubsystem& frameRendererSubsystem );
@@ -35,7 +35,6 @@ namespace sw
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 남은 패킷을 기다린 뒤 스레드를 멈춥니다(객체는 다시 시작할 때 같은 것을 씁니다). */
         void                       shutdownSubsystem() override;
-        const utf8*                getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const>    getSubsystemDependencies() const override;
         SubsystemHostMask          getSubsystemHost() const override;
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;

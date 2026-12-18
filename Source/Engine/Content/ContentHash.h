@@ -87,14 +87,13 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        static constexpr const utf8* kSubsystemName = "ContentHashCacheSubsystem";
+        SW_SUBSYSTEM_NAME( "ContentHashCacheSubsystem" );
 
         ContentHashCacheSubsystem();
 
         // Subsystem — 파일 계층에 쓰기 관찰자로 붙는다(항목은 처음 묻는 파일부터 채운다).
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief `ContentHash::computeFile` 의 본문입니다. */
         [[nodiscard]] expected<uint64> computeFile( const DiskPath& absPath ) SW_EXCLUDES_LOCK( _mutex );

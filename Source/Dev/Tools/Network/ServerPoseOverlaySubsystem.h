@@ -84,10 +84,9 @@ namespace sw
     class SW_DEV_TOOLS_API ServerPoseOverlaySubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "ServerPoseOverlaySubsystem";
+        SW_SUBSYSTEM_NAME( "ServerPoseOverlaySubsystem" );
 
-        void        shutdownSubsystem() override { shutdown(); } // 도는 읽기 태스크를 기다린다
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void shutdownSubsystem() override { shutdown(); } // 도는 읽기 태스크를 기다린다
 
         ServerPoseOverlaySubsystem();
         ~ServerPoseOverlaySubsystem() override;

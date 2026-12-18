@@ -66,9 +66,9 @@ namespace sw::editor
     class NetSimEditorSubsystem final : public EditorSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName    = "NetSimEditorSubsystem";
-        static constexpr int32       kMaxClients       = 4;
-        static constexpr uint32      kMaxStepsPerFrame = 4;
+        SW_SUBSYSTEM_NAME( "NetSimEditorSubsystem" );
+        static constexpr int32  kMaxClients       = 4;
+        static constexpr uint32 kMaxStepsPerFrame = 4;
 
         NetSimEditorSubsystem();
         ~NetSimEditorSubsystem() override;
@@ -76,8 +76,7 @@ namespace sw::editor
         NetSimEditorSubsystem( const NetSimEditorSubsystem& )            = delete;
         NetSimEditorSubsystem& operator=( const NetSimEditorSubsystem& ) = delete;
 
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
-        void        resetToFreshEditor() override { stop(); }
+        void resetToFreshEditor() override { stop(); }
         /** @brief 확장이 내려가거나 에디터가 닫힐 때 하니스를 내립니다. */
         void shutdownSubsystem() override { stop(); }
 
