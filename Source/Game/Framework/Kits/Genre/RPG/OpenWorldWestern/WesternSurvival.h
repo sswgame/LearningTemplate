@@ -45,7 +45,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr float32 kCoreMax = 100.0f;
+        static constexpr float32 kCoreMax = 100.0f; ///< 코어 상한(말도 같은 값을 쓴다)
 
         WesternSurvival();
 
@@ -89,7 +89,6 @@ namespace sw
 
         float32               getCore( WesternCore core ) const { return _arrCore[static_cast<size_t>( core )]; }
         void                  setCore( WesternCore core, float32 value );
-        float32               computeRegenScale( WesternCore core ) const;
         RegenGauge&           getGauge( WesternCore core ) { return _arrGauge[static_cast<size_t>( core )]; }
         const RegenGauge&     getGauge( WesternCore core ) const { return _arrGauge[static_cast<size_t>( core )]; }
         const vector<uint64>& getMarks() const { return _listMark; }

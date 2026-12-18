@@ -160,12 +160,7 @@ namespace sw
 
     bool CreatureTown::isBlockingObject( const hashed_string& object ) const
     {
-        for ( const hashed_string& blockingObject : _settings._listBlockingObject )
-        {
-            if ( blockingObject == object )
-                return true;
-        }
-        return false;
+        return VectorUtil::contains( _settings._listBlockingObject, object );
     }
 
     int32 CreatureTown::attractVisitors( const WorldClock& clock, const WeatherState& weather )
@@ -219,8 +214,7 @@ namespace sw
         const optional<int32> foundCreature = findCreatureIndex( speciesID );
         if ( foundCreature.has_value() == false )
             return CreatureInteractResult::UnknownCreature;
-        const int32   creatureIndex = *foundCreature;
-        TownCreature& creature      = _listCreature[static_cast<size_t>( creatureIndex )];
+        TownCreature& creature = _listCreature[static_cast<size_t>( *foundCreature )];
         if ( creature._lastTalkDay == getDay() )
             return CreatureInteractResult::AlreadyToday;
         creature._lastTalkDay = getDay();
@@ -233,8 +227,7 @@ namespace sw
         const optional<int32> foundCreature = findCreatureIndex( speciesID );
         if ( foundCreature.has_value() == false )
             return CreatureInteractResult::UnknownCreature;
-        const int32   creatureIndex = *foundCreature;
-        TownCreature& creature      = _listCreature[static_cast<size_t>( creatureIndex )];
+        TownCreature& creature = _listCreature[static_cast<size_t>( *foundCreature )];
         if ( creature._lastGiftDay == getDay() )
             return CreatureInteractResult::AlreadyToday;
         if ( inventory.consumeItem( itemID, 1 ) == false )
@@ -297,15 +290,14 @@ namespace sw
         const optional<int32> foundCreature = findCreatureIndex( speciesID );
         if ( foundCreature.has_value() == false )
             return CreatureAbilityResult::UnknownCreature;
-        const int32               creatureIndex = *foundCreature;
-        const CreatureSpeciesDef* pSpecies      = _pCatalog->findSpecies( speciesID );
-        const CreatureAbilityDef* pAbility      = _pCatalog->findAbility( abilityID );
+        const CreatureSpeciesDef* pSpecies = _pCatalog->findSpecies( speciesID );
+        const CreatureAbilityDef* pAbility = _pCatalog->findAbility( abilityID );
         if ( pSpecies == nullptr || pAbility == nullptr )
             return CreatureAbilityResult::NotKnown;
         const optional<size_t> abilitySlot = VectorUtil::findIndex( pSpecies->_listAbility, abilityID );
         if ( abilitySlot.has_value() == false )
             return CreatureAbilityResult::NotKnown;
-        TownCreature& creature = _listCreature[static_cast<size_t>( creatureIndex )];
+        TownCreature& creature = _listCreature[static_cast<size_t>( *foundCreature )];
         if ( creature._listAbilityUse.size() < pSpecies->_listAbility.size() )
             creature._listAbilityUse.resize( pSpecies->_listAbility.size(), 0 );
         int32& usedCount = creature._listAbilityUse[*abilitySlot];
@@ -350,10 +342,9 @@ namespace sw
         const optional<int32> foundCreature = findCreatureIndex( speciesID );
         if ( foundCreature.has_value() == false )
             return CreatureHouseResult::UnknownCreature;
-        const int32 creatureIndex = *foundCreature;
         if ( houseIndex < 0 || houseIndex >= static_cast<int32>( _listHouse.size() ) )
             return CreatureHouseResult::UnknownHouse;
-        TownCreature&  creature = _listCreature[static_cast<size_t>( creatureIndex )];
+        TownCreature&  creature = _listCreature[static_cast<size_t>( *foundCreature )];
         CreatureHouse& house    = _listHouse[static_cast<size_t>( houseIndex )];
         if ( creature._house == houseIndex )
             return CreatureHouseResult::Ok;
@@ -430,24 +421,12 @@ namespace sw
 
     int32 CreatureTown::countHabitats( const hashed_string& habitatID ) const
     {
-        int32 count = 0;
-        for ( const HabitatInstance& instance : _listHabitat )
-        {
-            if ( instance._habitatID == habitatID )
-                ++count;
-        }
-        return count;
+        return VectorUtil::countBy<&HabitatInstance::_habitatID>( _listHabitat, habitatID );
     }
 
     int32 CreatureTown::countResidents( uint32 habitatInstanceID ) const
     {
-        int32 count = 0;
-        for ( const TownCreature& creature : _listCreature )
-        {
-            if ( creature._habitat == habitatInstanceID )
-                ++count;
-        }
-        return count;
+        return VectorUtil::countBy<&TownCreature::_habitat>( _listCreature, habitatInstanceID );
     }
 
     int32 CreatureTown::countAbilityUsesLeft( const hashed_string& speciesID, const hashed_string& abilityID ) const
@@ -458,15 +437,11 @@ namespace sw
         const bool                bAbilityDataMissing = pCreature == nullptr || pSpecies == nullptr || pAbility == nullptr;
         if ( bAbilityDataMissing )
             return 0;
-        for ( size_t slot = 0; slot < pSpecies->_listAbility.size(); ++slot )
-        {
-            if ( pSpecies->_listAbility[slot] == abilityID )
-            {
-                const int32 usedCount = slot < pCreature->_listAbilityUse.size() ? pCreature->_listAbilityUse[slot] : 0;
-                return MathUtil::max( 0, pAbility->_usesPerDay - usedCount );
-            }
-        }
-        return 0;
+        const optional<size_t> slot = VectorUtil::findIndex( pSpecies->_listAbility, abilityID );
+        if ( slot.has_value() == false )
+            return 0;
+        const int32 usedCount = *slot < pCreature->_listAbilityUse.size() ? pCreature->_listAbilityUse[*slot] : 0;
+        return MathUtil::max( 0, pAbility->_usesPerDay - usedCount );
     }
 
     float32 CreatureTown::computeAverageFriendship() const
@@ -623,12 +598,7 @@ namespace sw
 
     optional<int32> CreatureTown::findCreatureIndex( const hashed_string& speciesID ) const
     {
-        for ( int32 creatureIndex = 0; creatureIndex < static_cast<int32>( _listCreature.size() ); ++creatureIndex )
-        {
-            if ( _listCreature[static_cast<size_t>( creatureIndex )]._speciesID == speciesID )
-                return creatureIndex;
-        }
-        return nullopt;
+        return VectorUtil::findIndexBy<&TownCreature::_speciesID, int32>( _listCreature, speciesID );
     }
 
     bool CreatureTown::hasRoom( const HabitatInstance& instance ) const
@@ -839,12 +809,9 @@ namespace sw
             }
         }
 
-        for ( const hashed_string& questID : _listOpenRequest )
-        {
-            if ( questID.empty() )
-                return false;
-        }
-        return VectorUtil::findDuplicate( _listOpenRequest ) == nullptr;
+        const bool bEmptyRequest = VectorUtil::containsIf( _listOpenRequest, []( const hashed_string& questID )
+        { return questID.empty(); } );
+        return bEmptyRequest == false && VectorUtil::findDuplicate( _listOpenRequest ) == nullptr;
     }
 
     int32 CreatureTown::getDay() const

@@ -107,8 +107,7 @@ namespace sw
 
     void CreatureTownGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        (void)deltaTime;
+        (void)frameTime;
         GameStateComponent* pState            = GameStateComponent::findOnOwner( *this );
         QuestLogComponent*  pQuestLog         = findOnPlayerState<QuestLogComponent>();
         WalletComponent*    pWallet           = findOnPlayerState<WalletComponent>();

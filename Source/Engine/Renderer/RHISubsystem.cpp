@@ -108,13 +108,6 @@ namespace sw
     {
         return EngineSubsystemHost::kClient;
     }
-
-    namespace
-    {
-        struct RHISubsystemInternal
-        {
-        };
-    } // namespace
 } // namespace sw
 
 namespace sw

@@ -103,8 +103,7 @@ namespace sw
 
     void FarmPlotGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        (void)deltaTime;
+        (void)frameTime;
         GameStateComponent* pState  = GameStateComponent::findOnOwner( *this );
         WalletComponent*    pWallet = findOnPlayerState<WalletComponent>();
         if ( pState == nullptr || pWallet == nullptr )

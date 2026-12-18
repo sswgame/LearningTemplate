@@ -9,6 +9,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
@@ -16,16 +17,9 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct WesternHorseInternal
-        {
-        };
-    } // namespace
-} // namespace sw
+    // 코어 자르기 · 회복 배율(`WesternSurvivalDef`)을 플레이어와 함께 쓰므로 상한이 같아야 한다.
+    static_assert( WesternHorse::kCoreMax == WesternSurvival::kCoreMax, "말과 플레이어의 코어 상한이 다르다" );
 
-namespace sw
-{
     WesternHorse::WesternHorse()
         : _eventBuffer{}
         , _pCatalog{ nullptr }
@@ -79,8 +73,9 @@ namespace sw
             return;
         if ( deltaTime > 0.0f )
         {
-            _health.setRegenScale( computeRegenScale( _healthCore ) );
-            _stamina.setRegenScale( computeRegenScale( _staminaCore ) );
+            // 말 정의(`_pDef`)가 있을 때만 여기 온다 — 정의는 카탈로그에서 나오므로 카탈로그도 있다.
+            _health.setRegenScale( _pCatalog->getSurvival().computeRegenScale( _healthCore ) );
+            _stamina.setRegenScale( _pCatalog->getSurvival().computeRegenScale( _staminaCore ) );
             _health.update( frameTime );
             _stamina.update( frameTime );
             _fear = MathUtil::max( 0.0f, _fear - _pDef->_fearDecayPerSecond * deltaTime );
@@ -130,8 +125,8 @@ namespace sw
         const WesternFoodFragment* pFood = _pItemCatalog != nullptr ? _pItemCatalog->findFragment<WesternFoodFragment>( foodID ) : nullptr;
         if ( pFood == nullptr || _pDef == nullptr )
             return false;
-        _healthCore  = MathUtil::clamp( _healthCore + pFood->_healthCore, 0.0f, kCoreMax );
-        _staminaCore = MathUtil::clamp( _staminaCore + pFood->_staminaCore, 0.0f, kCoreMax );
+        _healthCore  = WesternSurvivalDef::clampCore( _healthCore + pFood->_healthCore );
+        _staminaCore = WesternSurvivalDef::clampCore( _staminaCore + pFood->_staminaCore );
         _health.restore( pFood->_health );
         _stamina.restore( pFood->_stamina );
         addBondExperience( pFood->_bond > 0.0f ? pFood->_bond : _pCatalog->getBondExperience()._feed );
@@ -181,12 +176,6 @@ namespace sw
         return VectorUtil::contains( _listAbility, abilityID );
     }
 
-    float32 WesternHorse::computeRegenScale( float32 core ) const
-    {
-        // `update` 가 말 정의(`_pDef`)가 있을 때만 부른다 — 정의는 카탈로그에서 나오므로 카탈로그도 있다.
-        return MathUtil::lerp( _pCatalog->getSurvival()._minRegenScale, 1.0f, MathUtil::saturate( core / kCoreMax ) );
-    }
-
     void WesternHorse::pollEvents( vector<WesternHorseEvent>& outListEvent )
     {
         _eventBuffer.moveAllTo( outListEvent );
@@ -220,11 +209,8 @@ namespace sw
         const int32 bondLevel = getBondLevel();
         for ( const hashed_string& ability : _listAbility )
         {
-            bool bUnlocked = false;
-            for ( const WesternBondLevelDef& bond : _pCatalog->getBondLevels() )
-            {
-                bUnlocked = bUnlocked || ( bond._level <= bondLevel && VectorUtil::contains( bond._listUnlock, ability ) );
-            }
+            const bool bUnlocked = VectorUtil::containsIf( _pCatalog->getBondLevels(), [bondLevel, &ability]( const WesternBondLevelDef& bond )
+            { return bond._level <= bondLevel && VectorUtil::contains( bond._listUnlock, ability ); } );
             if ( bUnlocked == false )
                 return false;
         }
@@ -273,15 +259,8 @@ namespace sw
 
     float32 WesternHorse::computeFearResist() const
     {
-        float32 resist = _pDef != nullptr ? _pDef->_courage : 0.0f;
-        if ( _pCatalog == nullptr )
-            return resist;
-        const int32 bondLevel = getBondLevel();
-        for ( const WesternBondLevelDef& bond : _pCatalog->getBondLevels() )
-        {
-            if ( bond._level <= bondLevel )
-                resist = ( _pDef != nullptr ? _pDef->_courage : 0.0f ) + bond._fearResist;
-        }
-        return resist;
+        const float32              courage = _pDef != nullptr ? _pDef->_courage : 0.0f;
+        const WesternBondLevelDef* pBond   = _pCatalog != nullptr ? _pCatalog->findBondLevel( getBondLevel() ) : nullptr;
+        return pBond != nullptr ? courage + pBond->_fearResist : courage;
     }
 } // namespace sw

@@ -48,13 +48,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct EngineRendererInternal
-        {
-        };
-    } // namespace
-
     EngineRenderer::EngineRenderer( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
         : _startupScope{ startupScope }
         , _rhiSubsystem{ rhiSubsystem }

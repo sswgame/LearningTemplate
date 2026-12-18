@@ -81,8 +81,7 @@ namespace sw
 
     void InventoryShopDemoComponent::updateGame( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        (void)deltaTime;
+        (void)frameTime;
         _listShopEvent.clear();
         _shop.pollEvents( _listShopEvent );
         for ( const ShopEvent& event : _listShopEvent )

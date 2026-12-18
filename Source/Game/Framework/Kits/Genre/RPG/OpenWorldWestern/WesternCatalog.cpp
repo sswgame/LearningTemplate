@@ -11,6 +11,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -28,6 +29,19 @@ namespace sw
             [[nodiscard]] static bool isLowerLevel( const TDef& lhs, const TDef& rhs )
             {
                 return lhs._level < rhs._level;
+            }
+
+            /** @brief `_level` 순으로 정렬된 표에서 @p level 이하인 가장 높은 단계입니다. 없으면 nullptr 입니다. */
+            template <typename TDef>
+            [[nodiscard]] static const TDef* findHighestAtOrBelow( const vector<TDef>& listDef, int32 level )
+            {
+                const TDef* pFound = nullptr;
+                for ( const TDef& def : listDef )
+                {
+                    if ( def._level <= level )
+                        pFound = &def;
+                }
+                return pFound;
             }
 
             /** @brief `<PeltGrade scales="0,0.3,0.6,1">` — 0..3 성 네 값이 모두 있고 음수가 아니어야 합니다(음수면 가죽 값이 음수다). 아니면 오류이고 표를 바꾸지 않습니다. */
@@ -80,24 +94,27 @@ namespace sw
 
     const WesternPursuitDef* WesternCatalog::findPursuit( int32 wantedLevel ) const
     {
-        const WesternPursuitDef* pFound = nullptr;
-        for ( const WesternPursuitDef& pursuit : _listPursuit )
-        {
-            if ( pursuit._level <= wantedLevel )
-                pFound = &pursuit;
-        }
-        return wantedLevel > 0 ? pFound : nullptr;
+        return wantedLevel > 0 ? WesternCatalogInternal::findHighestAtOrBelow( _listPursuit, wantedLevel ) : nullptr;
     }
 
     const WesternDeadEyeLevelDef* WesternCatalog::findDeadEyeLevel( int32 level ) const
     {
-        const WesternDeadEyeLevelDef* pFound = nullptr;
-        for ( const WesternDeadEyeLevelDef& deadEye : _listDeadEyeLevel )
-        {
-            if ( deadEye._level <= level )
-                pFound = &deadEye;
-        }
-        return pFound;
+        return WesternCatalogInternal::findHighestAtOrBelow( _listDeadEyeLevel, level );
+    }
+
+    const WesternBondLevelDef* WesternCatalog::findBondLevel( int32 level ) const
+    {
+        return WesternCatalogInternal::findHighestAtOrBelow( _listBondLevel, level );
+    }
+
+    float32 WesternSurvivalDef::clampCore( float32 value )
+    {
+        return MathUtil::clamp( value, 0.0f, WesternSurvival::kCoreMax );
+    }
+
+    float32 WesternSurvivalDef::computeRegenScale( float32 core ) const
+    {
+        return MathUtil::lerp( _minRegenScale, 1.0f, MathUtil::saturate( core / WesternSurvival::kCoreMax ) );
     }
 
     float32 WesternCatalog::getGradeScale( int32 stars ) const

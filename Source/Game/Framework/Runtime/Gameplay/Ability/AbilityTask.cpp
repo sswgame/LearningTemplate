@@ -22,8 +22,7 @@ namespace sw
 
     void AbilityTask::onTick( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        (void)deltaTime;
+        (void)frameTime;
     }
 
     void AbilityTask::onDestroy( bool bAbilityEnded )

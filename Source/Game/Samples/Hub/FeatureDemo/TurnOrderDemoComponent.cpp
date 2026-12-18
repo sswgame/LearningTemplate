@@ -79,8 +79,7 @@ namespace sw
 
     void TurnOrderDemoComponent::updateGame( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        (void)deltaTime;
+        (void)frameTime;
     }
 
     void TurnOrderDemoComponent::serializeGameState( StateIO& io )

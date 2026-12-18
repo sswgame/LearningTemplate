@@ -292,6 +292,11 @@ namespace sw
         Duration _deadEyeRegenDelay{}; ///< 끈 뒤 데드아이 회복이 다시 시작하기까지
         PROPERTY( Name = "exhaustRatio", Required, Min = 0.0, Max = 1.0 )
         float32 _exhaustRatio{ 0.0f }; ///< 바닥난 스태미나가 이 비율까지 차야 다시 달린다
+
+        /** @brief @p value 를 코어 범위 0..`WesternSurvival::kCoreMax` 로 자릅니다. 플레이어와 말이 함께 쓴다. */
+        static float32 clampCore( float32 value );
+        /** @brief 코어 @p core 일 때의 게이지 회복 배율입니다(0 이면 `_minRegenScale`, 가득이면 1). 플레이어와 말이 함께 쓴다. */
+        float32 computeRegenScale( float32 core ) const;
     };
 } // namespace sw
 
@@ -483,6 +488,8 @@ namespace sw
         const WesternPursuitDef* findPursuit( int32 wantedLevel ) const;
         /** @brief 데드아이 단계 @p level 이하에서 가장 높은 것을 반환합니다. 없으면 nullptr 을 반환합니다. */
         const WesternDeadEyeLevelDef* findDeadEyeLevel( int32 level ) const;
+        /** @brief 유대 단계 @p level 이하에서 가장 높은 것을 반환합니다. 없으면 nullptr 을 반환합니다. */
+        const WesternBondLevelDef* findBondLevel( int32 level ) const;
 
         const vector<WesternBondLevelDef>& getBondLevels() const { return _listBondLevel; }
         /** @brief 유대 단계 사이의 경험치 테이블(기반 `ExperienceCurve`)입니다. 레벨 L 은 `getBondLevels()[L − 1]` 단계입니다. */
