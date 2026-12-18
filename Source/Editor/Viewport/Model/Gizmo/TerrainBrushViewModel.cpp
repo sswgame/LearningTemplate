@@ -852,7 +852,7 @@ namespace sw::editor
                          &TerrainBrushToolState::readFoliageInstances, Simulation );
     SW_AUTOMATION_WATCH( editorTerrainResolution, "Editor.TerrainResolution", "Height samples per side of the terrain the resize control targets (0 when there is none)",
                          &TerrainBrushToolState::readResolution, Simulation );
-    SW_DEV_COMMAND( TerrainBrush, "terrain.brush", "terrain.brush <raise|lower|flatten|paint|smooth|hole|fill|erase> [radius] [strength] [layer]",
+    SW_DEV_COMMAND( TerrainBrush, "terrain.brush", "terrain.brush <TerrainBrushMode> [radius] [strength] [layer]",
                     "Set the terrain brush of the scene view terrain tool", &TerrainBrushToolState::runBrush );
     SW_DEV_COMMAND( TerrainResize, "terrain.resize", "terrain.resize <resolution>", "Resample the last edited (or hovered) terrain to a new resolution, undoable",
                     &TerrainBrushToolState::runResize );

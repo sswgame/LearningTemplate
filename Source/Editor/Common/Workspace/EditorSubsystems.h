@@ -72,7 +72,7 @@ namespace sw::editor
     SW_EDITOR_API void setEditorScope( SubsystemCollection* pScope );
     /**
      * @brief 에디터 셸이 세운 범위(와 그 아래 테스트 범위)에서 도는 중이면 true 입니다. 셸이 범위를 세우기 전 · 내린 뒤와, 셸 없이 범위만 건 테스트(`ScopedEditorScope`)는 false 다.
-     * @details 셸이 자기 범위에 자신(`IEditor`)을 건다. 언리얼의 `GEditor != nullptr` 검사 자리다. 셸이 서 있어야 도는 곳(그리기 · 패널 · 명령)은 확인 없이
+     * @details 셸이 자기 범위에 자신(`ImGuiEditor`)을 건다. 언리얼의 `GEditor != nullptr` 검사 자리다. 셸이 서 있어야 도는 곳(그리기 · 패널 · 명령)은 확인 없이
      *          서비스를 `getSubsystem<T>()` 로 받고, 셸 없이도 부르는 정상 경로(종료 정리 · 셸 없는 테스트 · 감시 값)가 이것으로 먼저 가른다.
      */
     [[nodiscard]] SW_EDITOR_API bool isEditorShellActive();

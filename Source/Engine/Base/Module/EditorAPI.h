@@ -1,6 +1,6 @@
 /**
  * @file EditorAPI.h
- * @brief App ↔ EditorModule 통신용 함수 테이블입니다(IEditor 구현 세부 사항을 숨깁니다).
+ * @brief App ↔ EditorModule 통신용 함수 테이블입니다(에디터 셸 `ImGuiEditor` 의 세부 사항을 숨깁니다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -39,7 +39,7 @@ namespace sw
 
     // ------------------------------------------------------------------------------
     // 1) EditorAPI — C ABI 함수 테이블
-    //    IEditor 구현은 EditorModule 안에 두고, App 은 이 포인터만 부른다
+    //    에디터 셸은 EditorModule 안에 두고, App 은 이 포인터만 부른다
     // ------------------------------------------------------------------------------
     /**
      * @brief `EditorAPI` 표의 항목 목록입니다 — `X( 반환형, 이름, ( 매개변수 ) )`. 구조체 멤버가 둘 다 여기서 나옵니다.

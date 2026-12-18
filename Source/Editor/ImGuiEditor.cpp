@@ -169,10 +169,66 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    // 이 파일만 읽으므로 여기서 정의하고 헤더에는 선언하지 않는다.
+    /**
+     * @brief `-gv_editorStartupScene=<에셋 경로>`: 에디터가 시작할 때 이 씬을 엽니다.
+     * @details 빈 씬으로 기동 검증을 하면 오브젝트를 순회하는 코드가 실행되지 않습니다. 뷰포트 피킹, 컴포넌트 시각화, Hierarchy 트리,
+     *          Profiler 분포 테이블, 씬 세대 변경 훅이 그 예입니다. 이 스위치로 테스트 씬을 열면 이 경로가 모두 실행됩니다.
+     *          예: `-gv_editorStartupScene=game/testbed/maps/editortest.scene.xml`
+     */
+    SW_GLOBAL_VARIABLE( sw::GlobalString, gv_editorStartupScene, "", "에디터 시작 시 열 씬의 에셋 경로 (비우면 열지 않는다)" );
+
+    /**
+     * @brief `-gv_editorUiScale=<배율>`: 에디터 UI 배율입니다. 0 이면 창이 놓인 모니터의 DPI 를 따릅니다.
+     * @details 언리얼의 Editor Preferences UI 배율, 유니티의 UI Scaling 설정에 해당합니다. 모니터 DPI 와 상관없이 UI 를 크게 또는 작게 보고
+     *          싶을 때, 그리고 고해상도 모니터가 없는 기계에서 배율 경로를 확인할 때 씁니다.
+     */
+    SW_GLOBAL_VARIABLE( float32, gv_editorUiScale, 0.0f, "에디터 UI 배율 (0 = 모니터 DPI 를 따름)" );
+} // namespace sw::editor
+
+namespace sw::editor
+{
     namespace
     {
         struct ImGuiEditorInternal
         {
+            // 기동 단계 이름과 단계마다 먼저 서야 하는 단계(`ImGuiEditor::startStages`)
+            static constexpr const utf8* kEditorDataStage                 = "EditorData";
+            static constexpr const utf8* kImGuiContextStage               = "ImGuiContext";
+            static constexpr const utf8* kPlatformBackendStage            = "PlatformBackend";
+            static constexpr const utf8* kRendererBackendStage            = "RendererBackend";
+            static constexpr const utf8* kEditorScopeStage                = "EditorScope";
+            static constexpr const utf8* kWindowCloseQueryStage           = "WindowCloseQuery";
+            static constexpr const utf8* kArrImGuiContextDependency[]     = { kEditorDataStage };
+            static constexpr const utf8* kArrPlatformBackendDependency[]  = { kImGuiContextStage };
+            static constexpr const utf8* kArrRendererBackendDependency[]  = { kImGuiContextStage, kPlatformBackendStage };
+            static constexpr const utf8* kArrEditorScopeDependency[]      = { kEditorDataStage, kImGuiContextStage, kPlatformBackendStage, kRendererBackendStage };
+            static constexpr const utf8* kArrWindowCloseQueryDependency[] = { kEditorScopeStage };
+
+            /**
+             * @brief 에디터 UI 배율을 정해 스타일 · 글자에 겁니다. 차례는 스위치(`gv_editorUiScale`, 자동화), 환경설정(General 의 UI 배율), 모니터 DPI 이고 0 이면 다음 차례로 넘어간다.
+             * @details 기동(@p bForce)과 프레임마다 이 함수 하나를 부른다. 프레임 쪽이 스위치만 보던 때는 환경설정 배율이 첫 프레임에 모니터 DPI 로 덮였다.
+             *          배율을 정했으면 모니터를 옮겨도 ImGui 가 글자 배율을 덮어쓰지 않게 `ConfigDpiScaleFonts` 를 끈다. 스위치 · 환경설정을 실행 중에 바꾸면 다음 프레임에 걸린다.
+             */
+            static void applyUIScale( const IImGuiPlatformBackend* pPlatformBackend, bool bForce )
+            {
+                const float32 fixedScale   = gv_editorUiScale > 0.0f ? static_cast<float32>( gv_editorUiScale ) : getPreferences<EditorGeneralPreferences>()._uiScale;
+                const bool    bFixed       = fixedScale > 0.0f;
+                const float32 monitorScale = pPlatformBackend != nullptr ? pPlatformBackend->getDPIScale() : 1.0f; // 헤드리스는 모니터가 없다
+                const float32 scale        = bFixed ? fixedScale : monitorScale;
+                ImGuiIO&      io           = ImGui::GetIO();
+                const bool    bModeChanged = io.ConfigDpiScaleFonts == bFixed;
+                const bool    bFixedMoved  = bFixed && MathUtil::abs( scale - EditorThemeUtil::getDPIScale() ) > MathUtil::kCoarseEpsilon;
+                const bool    bChanged     = bModeChanged || bFixedMoved;
+                if ( bForce == false && bChanged == false )
+                    return;
+                io.ConfigDpiScaleFonts     = bFixed == false;
+                io.ConfigDpiScaleViewports = bFixed == false;
+                EditorThemeUtil::setDPIScale( scale );
+                SW_LOG_INFO_ID( "ImGuiEditor.EditorUIScale", "Editor UI scale %# (%#, frame padding %#x%#)", EditorThemeUtil::getDPIScale(), bFixed ? "fixed" : "monitor DPI",
+                                ImGui::GetStyle().FramePadding.x, ImGui::GetStyle().FramePadding.y );
+            }
+
             /** @brief ImGui 백엔드의 보조 창 띄우기(`Platform_ShowWindow`)와 메인 창입니다 — `showPlatformWindow` 가 감싼다. */
             static inline void ( *s_pfnShowPlatformWindow )( ImGuiViewport* ) = nullptr;
             static inline const GenericWindow* s_pMainWindow                  = nullptr;
@@ -326,191 +382,44 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    /** @brief 에디터 기동 단계 `EditorData` 입니다(`ImGuiEditor::initializeEditorData`). */
-    class ImGuiEditor::EditorDataSubsystem final : public Subsystem
+    /**
+     * @brief 에디터 기동 단계 하나입니다. 단계마다 이름 · 먼저 설 단계 · 셸의 시작 · 정지 함수만 다르다(`ImGuiEditor::startStages`).
+     * @details `DelegateSubsystem` 을 쓰지 않는 까닭: 단계가 만드는 것(ImGui 컨텍스트 · 에디터 데이터)을 `MemoryTag::Editor` 로 세고 클라이언트 호스트에서만 세운다.
+     */
+    class ImGuiEditor::StartupStage final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "EditorData";
+        using InitializeFunc = SubsystemInitResult ( ImGuiEditor::* )();
+        using ShutdownFunc   = void ( ImGuiEditor::* )();
 
-        explicit EditorDataSubsystem( ImGuiEditor& editor )
-            : _editor{ editor }
-        {
-        }
-
-        SubsystemInitResult        initializeSubsystem() override { return _editor.initializeEditorData(); }
-        void                       shutdownSubsystem() override { _editor.shutdownEditorData(); }
-        const utf8*                getSubsystemName() const override { return kSubsystemName; }
-        SubsystemHostMask          getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Editor;
 
-    private:
-        ImGuiEditor& _editor;
-    };
-
-    /** @brief 에디터 기동 단계 `ImGuiContext` 입니다(`ImGuiEditor::initializeImGuiContext`). */
-    class ImGuiEditor::ImGuiContextSubsystem final : public Subsystem
-    {
-    public:
-        static constexpr const utf8* kSubsystemName = "ImGuiContext";
-
-        explicit ImGuiContextSubsystem( ImGuiEditor& editor )
+        StartupStage( ImGuiEditor& editor, const utf8* pName, span<const utf8* const> listDependency, InitializeFunc pInitialize, ShutdownFunc pShutdown )
             : _editor{ editor }
+            , _pName{ pName }
+            , _listDependency{ listDependency }
+            , _pInitialize{ pInitialize }
+            , _pShutdown{ pShutdown }
         {
         }
 
-        SubsystemInitResult     initializeSubsystem() override { return _editor.initializeImGuiContext(); }
-        void                    shutdownSubsystem() override { _editor.shutdownImGuiContext(); }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
-        span<const utf8* const> getSubsystemDependencies() const override
-        {
-            static constexpr const utf8* kArrDependency[] = { EditorDataSubsystem::kSubsystemName };
-            return kArrDependency;
-        }
-        SubsystemHostMask          getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Editor;
+        SubsystemInitResult     initializeSubsystem() override { return ( _editor.*_pInitialize )(); }
+        void                    shutdownSubsystem() override { ( _editor.*_pShutdown )(); }
+        const utf8*             getSubsystemName() const override { return _pName; }
+        span<const utf8* const> getSubsystemDependencies() const override { return _listDependency; }
+        SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
     private:
-        ImGuiEditor& _editor;
-    };
-
-    /** @brief 에디터 기동 단계 `PlatformBackend` 입니다(`ImGuiEditor::initializePlatformBackend`). */
-    class ImGuiEditor::PlatformBackendSubsystem final : public Subsystem
-    {
-    public:
-        static constexpr const utf8* kSubsystemName = "PlatformBackend";
-
-        explicit PlatformBackendSubsystem( ImGuiEditor& editor )
-            : _editor{ editor }
-        {
-        }
-
-        SubsystemInitResult     initializeSubsystem() override { return _editor.initializePlatformBackend(); }
-        void                    shutdownSubsystem() override { _editor.shutdownPlatformBackend(); }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
-        span<const utf8* const> getSubsystemDependencies() const override
-        {
-            static constexpr const utf8* kArrDependency[] = { ImGuiContextSubsystem::kSubsystemName };
-            return kArrDependency;
-        }
-        SubsystemHostMask          getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Editor;
-
-    private:
-        ImGuiEditor& _editor;
-    };
-
-    /** @brief 에디터 기동 단계 `RendererBackend` 입니다(`ImGuiEditor::initializeRendererBackend`). */
-    class ImGuiEditor::RendererBackendSubsystem final : public Subsystem
-    {
-    public:
-        static constexpr const utf8* kSubsystemName = "RendererBackend";
-
-        explicit RendererBackendSubsystem( ImGuiEditor& editor )
-            : _editor{ editor }
-        {
-        }
-
-        SubsystemInitResult     initializeSubsystem() override { return _editor.initializeRendererBackend(); }
-        void                    shutdownSubsystem() override { _editor.shutdownRendererBackend(); }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
-        span<const utf8* const> getSubsystemDependencies() const override
-        {
-            static constexpr const utf8* kArrDependency[] = { ImGuiContextSubsystem::kSubsystemName, PlatformBackendSubsystem::kSubsystemName };
-            return kArrDependency;
-        }
-        SubsystemHostMask          getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Editor;
-
-    private:
-        ImGuiEditor& _editor;
-    };
-
-    /** @brief 에디터 기동 단계 `EditorScope` 입니다(`ImGuiEditor::initializeEditorScope`). */
-    class ImGuiEditor::EditorScopeSubsystem final : public Subsystem
-    {
-    public:
-        static constexpr const utf8* kSubsystemName = "EditorScope";
-
-        explicit EditorScopeSubsystem( ImGuiEditor& editor )
-            : _editor{ editor }
-        {
-        }
-
-        SubsystemInitResult     initializeSubsystem() override { return _editor.initializeEditorScope(); }
-        void                    shutdownSubsystem() override { _editor.shutdownEditorScope(); }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
-        span<const utf8* const> getSubsystemDependencies() const override
-        {
-            static constexpr const utf8* kArrDependency[] = { EditorDataSubsystem::kSubsystemName, ImGuiContextSubsystem::kSubsystemName, PlatformBackendSubsystem::kSubsystemName, RendererBackendSubsystem::kSubsystemName };
-            return kArrDependency;
-        }
-        SubsystemHostMask          getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Editor;
-
-    private:
-        ImGuiEditor& _editor;
-    };
-
-    /** @brief 에디터 기동 단계 `WindowCloseQuery` 입니다(`ImGuiEditor::initializeWindowCloseQuery`). */
-    class ImGuiEditor::WindowCloseQuerySubsystem final : public Subsystem
-    {
-    public:
-        static constexpr const utf8* kSubsystemName = "WindowCloseQuery";
-
-        explicit WindowCloseQuerySubsystem( ImGuiEditor& editor )
-            : _editor{ editor }
-        {
-        }
-
-        SubsystemInitResult initializeSubsystem() override
-        {
-            // 창의 닫기 확인 칸은 주인이 하나다 — 이 단계가 구독을 쥐고, 내려갈 때 이 에디터가 건 것만 놓는다(창이 먼저 사라졌으면 구독은 이미 무효다).
-            _closeQuery = _editor._pWindow->registerCloseQueryHandler( SW_DELEGATE_METHOD( WindowCloseQueryDelegate, &ImGuiEditor::onWindowCloseQuery, &_editor ) );
-            // OS 파일 끌어 놓기도 창의 칸 하나다 — 같은 수명(에디터 범위 뒤 · 앞)으로 쥔다. 받는 창(콘텐츠 브라우저)은 `EditorFileDrop` 에서 꺼낸다.
-            _fileDrop = _editor._pWindow->registerFileDropHandler( SW_DELEGATE_LAMBDA( WindowFileDropDelegate, []( const WindowFileDropEvent& event )
-            { EditorFileDrop::post( event ); } ) );
-            return _editor.initializeWindowCloseQuery();
-        }
-        void shutdownSubsystem() override
-        {
-            _fileDrop.reset();
-            _closeQuery.reset();
-            _editor.shutdownWindowCloseQuery();
-        }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
-        span<const utf8* const> getSubsystemDependencies() const override
-        {
-            static constexpr const utf8* kArrDependency[] = { EditorScopeSubsystem::kSubsystemName };
-            return kArrDependency;
-        }
-        SubsystemHostMask          getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Editor;
-
-    private:
-        ImGuiEditor& _editor;
-        Subscription _closeQuery; ///< 창의 닫기 확인 칸 구독
-        Subscription _fileDrop;   ///< 창의 OS 파일 끌어 놓기 칸 구독
+        ImGuiEditor&            _editor;
+        const utf8*             _pName;
+        span<const utf8* const> _listDependency;
+        InitializeFunc          _pInitialize;
+        ShutdownFunc            _pShutdown;
     };
 } // namespace sw::editor
 
 namespace sw::editor
 {
-    // 이 파일만 읽으므로 여기서 정의하고 헤더에는 선언하지 않는다.
-    /**
-     * @brief `-gv_editorStartupScene=<에셋 경로>`: 에디터가 시작할 때 이 씬을 엽니다.
-     * @details 빈 씬으로 기동 검증을 하면 오브젝트를 순회하는 코드가 실행되지 않습니다. 뷰포트 피킹, 컴포넌트 시각화, Hierarchy 트리,
-     *          Profiler 분포 테이블, 씬 세대 변경 훅이 그 예입니다. 이 스위치로 테스트 씬을 열면 이 경로가 모두 실행됩니다.
-     *          예: `-gv_editorStartupScene=game/testbed/maps/editortest.scene.xml`
-     */
-    SW_GLOBAL_VARIABLE( sw::GlobalString, gv_editorStartupScene, "", "에디터 시작 시 열 씬의 에셋 경로 (비우면 열지 않는다)" );
-
-    /**
-     * @brief `-gv_editorUiScale=<배율>`: 에디터 UI 배율입니다. 0 이면 창이 놓인 모니터의 DPI 를 따릅니다.
-     * @details 언리얼의 Editor Preferences UI 배율, 유니티의 UI Scaling 설정에 해당합니다. 모니터 DPI 와 상관없이 UI 를 크게 또는 작게 보고
-     *          싶을 때, 그리고 고해상도 모니터가 없는 기계에서 배율 경로를 확인할 때 씁니다.
-     */
-    SW_GLOBAL_VARIABLE( float32, gv_editorUiScale, 0.0f, "에디터 UI 배율 (0 = 모니터 DPI 를 따름)" );
-
     ImGuiEditor::ImGuiEditor()
         : _startup{}
         , _pWindow{ nullptr }
@@ -530,6 +439,8 @@ namespace sw::editor
         , _pUICapture{ nullptr }
         , _listFrameDrawData{}
         , _renderSlot{ DrawSnapshotHandoff::kInvalidSlot }
+        , _closeQuery{}
+        , _fileDrop{}
         , _bInitialized{ SW_FALSE }
         , _bAppExiting{ SW_FALSE }
         , _bHeadless{ SW_FALSE }
@@ -573,13 +484,14 @@ namespace sw::editor
     bool ImGuiEditor::startStages()
     {
         // 단계마다 먼저 서야 하는 단계를 적는다. 목록이 그 순서로 초기화하고, 실패하면 초기화한 단계만 역순으로 종료한다.
-        _startup.add( make_unique<EditorDataSubsystem>( *this ) );
-        _startup.add( make_unique<ImGuiContextSubsystem>( *this ) );
-        _startup.add( make_unique<PlatformBackendSubsystem>( *this ) );
-        _startup.add( make_unique<RendererBackendSubsystem>( *this ) );
-        _startup.add( make_unique<EditorScopeSubsystem>( *this ) );
+        using Internal = ImGuiEditorInternal;
+        _startup.add( make_unique<StartupStage>( *this, Internal::kEditorDataStage, span<const utf8* const>{}, &ImGuiEditor::initializeEditorData, &ImGuiEditor::shutdownEditorData ) );
+        _startup.add( make_unique<StartupStage>( *this, Internal::kImGuiContextStage, Internal::kArrImGuiContextDependency, &ImGuiEditor::initializeImGuiContext, &ImGuiEditor::shutdownImGuiContext ) );
+        _startup.add( make_unique<StartupStage>( *this, Internal::kPlatformBackendStage, Internal::kArrPlatformBackendDependency, &ImGuiEditor::initializePlatformBackend, &ImGuiEditor::shutdownPlatformBackend ) );
+        _startup.add( make_unique<StartupStage>( *this, Internal::kRendererBackendStage, Internal::kArrRendererBackendDependency, &ImGuiEditor::initializeRendererBackend, &ImGuiEditor::shutdownRendererBackend ) );
+        _startup.add( make_unique<StartupStage>( *this, Internal::kEditorScopeStage, Internal::kArrEditorScopeDependency, &ImGuiEditor::initializeEditorScope, &ImGuiEditor::shutdownEditorScope ) );
         if ( _bHeadless == SW_FALSE )
-            _startup.add( make_unique<WindowCloseQuerySubsystem>( *this ) );
+            _startup.add( make_unique<StartupStage>( *this, Internal::kWindowCloseQueryStage, Internal::kArrWindowCloseQueryDependency, &ImGuiEditor::initializeWindowCloseQuery, &ImGuiEditor::shutdownWindowCloseQuery ) );
         SubsystemTimingReport::enableTiming( _startup ); // 종료 요약 줄(`ImGuiEditor.ShutdownMs`) — 백엔드 교체 · 리로드의 에디터 몫
         if ( _startup.initializeAll( EngineSubsystemHost::kClient ) == false )
         {
@@ -741,7 +653,7 @@ namespace sw::editor
         _editorScope = make_unique<SubsystemCollection>();
         // 셸 자신(`isEditorShellActive`)과 셸이 소유한 데이터를 서브시스템보다 먼저 빌려 건다. 서브시스템이 서며 읽는다(입력 맵 경로 · 핫 리로드 확장자 · 아이콘 이름).
         // 내리는 것은 `shutdownEditorScope` 다.
-        const bool bShellBound = _editorScope->registerBorrowed( static_cast<IEditor*>( this ) ) && _editorScope->registerBorrowed( _editorToolDefaults.get() ) && _editorScope->registerBorrowed( _pIconGlyphTable.get() ) &&
+        const bool bShellBound = _editorScope->registerBorrowed( this ) && _editorScope->registerBorrowed( _editorToolDefaults.get() ) && _editorScope->registerBorrowed( _pIconGlyphTable.get() ) &&
                                  _editorScope->registerBorrowed( static_cast<const EditorComponentIconTable*>( _pComponentIconTable.get() ) ) &&
                                  _editorScope->registerBorrowed( static_cast<const EditorDefaultAssets*>( _defaultAssets.get() ) );
         SW_ASSERT( bShellBound ); // 새 범위라 겹치지 않는다
@@ -809,16 +721,7 @@ namespace sw::editor
 
         // 모니터 DPI 에 맞춰 스타일과 글자를 키운다. 테마를 읽은 뒤에 해야 한다. 테마가 96 DPI 기준 크기를 기록하기 때문이다.
         // 모니터를 옮기면 글자와 플랫폼 창이 따라간다(ImGui 1.92 동적 폰트).
-        // 배율을 직접 정했으면(`gv_editorUiScale`) 모니터를 옮겨도 글자 배율을 덮어쓰지 않는다.
-        // 우선순위는 스위치(자동화), 환경설정(General 의 UI 배율), 모니터 DPI 순이다. 배율이 0 이면 다음 순위로 넘어간다.
-        const float32 fixedUIScale  = gv_editorUiScale > 0.0f ? static_cast<float32>( gv_editorUiScale ) : getPreferences<EditorGeneralPreferences>()._uiScale;
-        const bool    bFixedUIScale = fixedUIScale > 0.0f;
-        const float32 monitorScale  = _platformBackend != nullptr ? _platformBackend->getDPIScale() : 1.0f; // 헤드리스는 모니터가 없다
-        EditorThemeUtil::setDPIScale( bFixedUIScale ? fixedUIScale : monitorScale );
-        ImGui::GetIO().ConfigDpiScaleFonts     = bFixedUIScale == false;
-        ImGui::GetIO().ConfigDpiScaleViewports = bFixedUIScale == false;
-        SW_LOG_INFO_ID( "ImGuiEditor.EditorUIScaleFrame", "Editor UI scale %# (%#, frame padding %#x%#)", EditorThemeUtil::getDPIScale(), bFixedUIScale ? "fixed" : "monitor DPI",
-                        ImGui::GetStyle().FramePadding.x, ImGui::GetStyle().FramePadding.y );
+        ImGuiEditorInternal::applyUIScale( _platformBackend.get(), true );
 
         // `-gv_editorStartupScene=<경로>` 는 검증용이다. 기동 검증이 오브젝트를 순회하는 코드까지 실행하게 한다. 정의는 이 파일 위쪽에 있다.
         // 스위치가 있으면 그 값을 쓰고, 없으면 환경설정(General 의 시작 씬)을 쓴다.
@@ -875,12 +778,18 @@ namespace sw::editor
 
     SubsystemInitResult ImGuiEditor::initializeWindowCloseQuery()
     {
-        // 닫기 확인 칸의 구독은 기동 단계 객체(`WindowCloseQuerySubsystem`)가 쥔다 — 이 셸에 더 할 일이 없다.
+        // 창의 닫기 확인 칸은 주인이 하나다 — 이 단계가 구독을 쥐고, 내려갈 때 이 에디터가 건 것만 놓는다(창이 먼저 사라졌으면 구독은 이미 무효다).
+        _closeQuery = _pWindow->registerCloseQueryHandler( SW_DELEGATE_METHOD( WindowCloseQueryDelegate, &ImGuiEditor::onWindowCloseQuery, this ) );
+        // OS 파일 끌어 놓기도 창의 칸 하나다 — 같은 수명(에디터 범위 뒤 · 앞)으로 쥔다. 받는 창(콘텐츠 브라우저)은 `EditorFileDrop` 에서 꺼낸다.
+        _fileDrop = _pWindow->registerFileDropHandler( SW_DELEGATE_LAMBDA( WindowFileDropDelegate, []( const WindowFileDropEvent& event )
+        { EditorFileDrop::post( event ); } ) );
         return SubsystemInitResult::Succeeded;
     }
 
     void ImGuiEditor::shutdownWindowCloseQuery()
     {
+        _fileDrop.reset();
+        _closeQuery.reset();
         // 선택 조회(②): 종료 경로 - 창이 이미 닫혔으면 되돌릴 제목도 없다.
         MainWindowSubsystem* pWindowHost   = editor::findSubsystem<MainWindowSubsystem>();
         GenericWindow*       pActiveWindow = pWindowHost != nullptr ? pWindowHost->getWindow() : nullptr;
@@ -1247,21 +1156,8 @@ namespace sw::editor
             if ( bDPIMoved )
                 EditorThemeUtil::setDPIScale( fontScaleDPI );
         }
-        // 실행 중에 `gv_editorUiScale` 을 바꾸면(콘솔, 시나리오 `<Variable>`, gv 패널) 바로 반영한다. 0 으로 되돌리면 다시 모니터 DPI 를 따른다.
-        {
-            const bool    bFixedUIScale = gv_editorUiScale > 0.0f;
-            const float32 wantedScale   = bFixedUIScale ? static_cast<float32>( gv_editorUiScale ) : _platformBackend != nullptr ? _platformBackend->getDPIScale()
-                                                                                                                                 : 1.0f;
-            const bool    bModeChanged  = ImGui::GetIO().ConfigDpiScaleFonts == bFixedUIScale;
-            const bool    bFixedMoved   = bFixedUIScale && MathUtil::abs( wantedScale - EditorThemeUtil::getDPIScale() ) > MathUtil::kCoarseEpsilon;
-            if ( bModeChanged || bFixedMoved )
-            {
-                ImGui::GetIO().ConfigDpiScaleFonts     = bFixedUIScale == false;
-                ImGui::GetIO().ConfigDpiScaleViewports = bFixedUIScale == false;
-                EditorThemeUtil::setDPIScale( wantedScale );
-                SW_LOG_INFO_ID( "ImGuiEditor.EditorUIScale", "Editor UI scale %# (%#)", EditorThemeUtil::getDPIScale(), bFixedUIScale ? "fixed" : "monitor DPI" );
-            }
-        }
+        // 실행 중에 배율을 바꾸면(콘솔, 시나리오 `<Variable>`, gv 패널, 환경설정) 바로 반영한다. 0 으로 되돌리면 다음 차례로 넘어간다.
+        ImGuiEditorInternal::applyUIScale( _platformBackend.get(), false );
         ImGuizmo::BeginFrame();
         // 기즈모를 띄우는 패널이, 캔버스가 입력을 받을 수 있을 때 다시 켠다. 끌고 있는 동안은 끄지 않는다. Enable( false ) 는 끌기 상태(mbUsing)까지
         // 지우므로, 프레임마다 끄면 누른 다음 프레임에 끌기가 끊겨 기즈모가 움직이지 못한다.

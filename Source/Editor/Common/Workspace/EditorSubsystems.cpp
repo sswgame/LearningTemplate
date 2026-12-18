@@ -22,13 +22,10 @@
 
 #include <atomic>
 
-namespace sw
-{
-    class IEditor;
-} // namespace sw
-
 namespace sw::editor
 {
+    class ImGuiEditor;
+
     /**
      * @class EditorFocusSubsystem
      * @brief 에디터가 지금 겨누는 대상(초점 Undo 스택 · 초점 선택)과 미리보기 씬의 선택 목록입니다 — `getFocusedCommandStack` · `getFocusedSelection` · `registerPreviewSelection` 의 상태.
@@ -133,8 +130,8 @@ namespace sw::editor
 
     bool isEditorShellActive()
     {
-        // 셸이 범위에 건 자기 인터페이스로 가른다. 있는지만 보므로 셸 헤더를 include 하지 않는다.
-        return findSubsystemFrom<IEditor>( findEditorScope() ) != nullptr;
+        // 셸이 범위에 건 자신으로 가른다. 있는지만 보므로 셸 헤더를 include 하지 않는다.
+        return findSubsystemFrom<ImGuiEditor>( findEditorScope() ) != nullptr;
     }
 
     namespace internal

@@ -29,7 +29,7 @@ namespace sw
 
 /**
  * @brief 에디터 모듈의 C-ABI 함수 테이블을 한 줄로 구현하고 export 하는 매크로입니다.
- * @param EditorClass sw::IEditor 를 구현하는 에디터 클래스 (보통 sw::editor::ImGuiEditor)
+ * @param EditorClass 표 항목이 부르는 함수를 가진 에디터 셸 클래스(`sw::editor::ImGuiEditor`)
  * @details 핸들 캐스팅과 널 검사는 `ModuleForwardUtil` 이 합니다. 테이블에 항목을 하나 더
  *          붙일 때 건드릴 곳은 `EditorAPI` 구조체 한 줄과 여기 한 줄이어야 합니다.
  */
