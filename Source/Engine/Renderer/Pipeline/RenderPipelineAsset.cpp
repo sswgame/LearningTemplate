@@ -324,6 +324,33 @@ namespace sw
          */
         struct RenderPipelineValidationInternal
         {
+            /** @brief @p isListed 가 받는 이름을 ", " 로 잇습니다. 오류 글의 "받는 값" 목록을 손으로 적지 않고 표에서 지어 표와 어긋나지 않게 한다. */
+            template <typename TEnum, typename TPredicate, typename TName>
+            static string joinNames( uint32 count, TPredicate isListed, TName getName )
+            {
+                string text;
+                for ( uint32 index = 0; index < count; ++index )
+                {
+                    const TEnum value = static_cast<TEnum>( index );
+                    if ( isListed( value ) == false )
+                        continue;
+                    if ( text.empty() == false )
+                        text += ", ";
+                    text += getName( value );
+                }
+                return text;
+            }
+
+            /** @brief @p isListed 가 받는 패스 종류의 이름 목록입니다. */
+            template <typename TPredicate>
+            static string joinPassKindNames( TPredicate isListed )
+            {
+                return joinNames<RenderPassKind>( kRenderPassKindCount, [&isListed]( RenderPassKind kind )
+                { return isListed( RenderPassKindInfo::find( kind ) ); },
+                                                  []( RenderPassKind kind )
+                { return getEnumName( kind ); } );
+            }
+
             static const RenderPassAttachment* findAttachment( const RenderPipelineDesc& desc, const hashed_string& name )
             {
                 for ( const RenderPassAttachment& attachment : desc._listAttachment )
@@ -371,10 +398,10 @@ namespace sw
                     // 역할은 선언한 글만 받는다. 이름 · 포맷으로 짐작하면 첨부 이름을 바꿀 때 입력 계약이 말없이 깨진다.
                     if ( tryParseAttachmentRole( attachment._role, attachment._resolvedRole ) == false )
                     {
-                        attachment._resolvedRole = EngineTextureRole::Invalid;
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentUnknownRoleMust", "[%#] attachment '%#': unknown role '%#' - must be one of SourceColor, SceneDepth, GBufferAlbedo, GBufferNormal, GBufferMaterial, "
-                                                                                          "GBufferCustomData, ShadowMap, AmbientOcclusion, BloomBright, SceneColorCopy, SceneDepthCopy, Velocity, Distortion, ContactShadow, SkyClouds, FogVolume",
-                                         sourcePath, attachment._name, attachment._role );
+                        attachment._resolvedRole  = EngineTextureRole::Invalid;
+                        const string listRoleName = joinNames<EngineTextureRole>( static_cast<uint32>( EngineTextureRole::Count ), &isAttachmentRole, &getEngineTextureRoleName );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentUnknownRoleMust", "[%#] attachment '%#': unknown role '%#' - must be one of %#", sourcePath, attachment._name, attachment._role,
+                                         listRoleName );
                         ++issueCount;
                     }
                     issueCount += validateEngineNamedAttachment( attachment, sourcePath );
@@ -1379,7 +1406,10 @@ namespace sw
                     {
                         if ( RenderPassKindInfo::find( pass._type ).isOutputPass() == false )
                         {
-                            SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOnlyOutputPasses", "[%#] pass '%#': only output passes (Present, Canvas) can write the Swapchain (type '%#')", sourcePath, pass._name, getEnumName( pass._type ) );
+                            const string listOutputKind = joinPassKindNames( []( const RenderPassKindInfo& info )
+                            { return info.isOutputPass(); } );
+                            SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOnlyOutputPasses", "[%#] pass '%#': only output passes (%#) can write the Swapchain (type '%#')", sourcePath, pass._name, listOutputKind,
+                                             getEnumName( pass._type ) );
                             ++issueCount;
                         }
                         continue;
@@ -1830,7 +1860,10 @@ namespace sw
                     }
                     else if ( pass._minPostQuality > 0 && bSkippable == false )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassMinPostQualityAcceptedOnly", "[%#] pass '%#' (%#): _minPostQuality is accepted only for types whose post-processing can be skipped (SSAO, Bloom, Outline, MotionBlur)", sourcePath, pass._name, getEnumName( pass._type ) );
+                        const string listSkippableKind = joinPassKindNames( []( const RenderPassKindInfo& info )
+                        { return info.shouldSkipWithoutPostProcess(); } );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassMinPostQualityAcceptedOnly", "[%#] pass '%#' (%#): _minPostQuality is accepted only for types whose post-processing can be skipped (%#)", sourcePath,
+                                         pass._name, getEnumName( pass._type ), listSkippableKind );
                         ++issueCount;
                     }
                 }

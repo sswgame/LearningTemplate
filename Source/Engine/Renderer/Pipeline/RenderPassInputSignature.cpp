@@ -67,6 +67,11 @@ namespace sw
         return false;
     }
 
+    bool isAttachmentRole( EngineTextureRole role )
+    {
+        return role < EngineTextureRole::Count && s_arrAttachmentRole[role];
+    }
+
     bool tryParseRoleIndexVariable( string_view variableName, EngineTextureRole& outRole )
     {
         // 그래픽스 셰이더는 원본 번호를 루트 상수 g_SwDrawSource 로 읽는다(binding.hlsli 2 절). 계약 검사가 그 읽기도 SourceColor 로 세게 한다.
