@@ -38,6 +38,28 @@ namespace sw
                 return restVertex;
             }
 
+            /** @brief 모프 메시 @p mesh 의 레스트 정점(LOD 0)을 @p pOut 부터 정점 수만큼 씁니다. 레스트 노멀의 w 는 칸 번호 + 1 이다 — 컴퓨트가 프로그램 버퍼의 칸 표에서 그 메시의 변형 프로그램을 찾는다(updateDeformPrograms). */
+            static void writeRestVertices( const Mesh& mesh, uint32 slot, GPUMorphVertex* pOut )
+            {
+                const float32 slotTag = static_cast<float32>( slot + 1u ); // float 로 정확한 정수(2^24 미만) - 비트 재해석은 비정규 수로 지워질 수 있다
+                for ( const MeshVertex& vertex : mesh.getCPUView().getVertices() )
+                {
+                    GPUMorphVertex restVertex = makeRestVertex( vertex );
+                    restVertex._normal._w     = slotTag;
+                    *pOut                     = restVertex;
+                    ++pOut;
+                }
+            }
+
+            /** @brief 스킨 정점 하나의 가중치 원소 셋(가중치 · 본 번호 · 모프 차이 구간 시작과 수)을 @p outList 끝에 붙입니다(mesh_skin.hlsl 와 같은 차례). */
+            static void appendSkinWeight( const MeshSkinVertex& skin, uint32 deltaStart, uint32 deltaCount, vector<float4>& outList )
+            {
+                outList.push_back( float4{ skin._arrWeight[0], skin._arrWeight[1], skin._arrWeight[2], skin._arrWeight[3] } );
+                outList.push_back( float4{ static_cast<float32>( skin._arrJoint[0] ), static_cast<float32>( skin._arrJoint[1] ), static_cast<float32>( skin._arrJoint[2] ),
+                                           static_cast<float32>( skin._arrJoint[3] ) } );
+                outList.push_back( float4{ static_cast<float32>( deltaStart ), static_cast<float32>( deltaCount ), 0.0f, 0.0f } );
+            }
+
             /** @brief 내용을 담아 용량을 맞추고 올립니다. 결과는 마지막 갱신의 것이다(놓았거나 만들지 못했으면 `Accepted` · `Rejected`). */
             [[nodiscard]] static RHISubmitResult uploadAll( const RHIUploadPhase& phase, RHIStructuredBuffer& slot, const void* pData, uint32 elementCount )
             {
@@ -234,19 +256,12 @@ namespace sw
         const vector<MeshSkinVertex>& listSkin = mesh.getSkinVertices();
         for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
         {
-            const MeshSkinVertex& skin = listSkin[vertexIndex];
-            _listScratchSkinWeight.push_back( float4{ skin._arrWeight[0], skin._arrWeight[1], skin._arrWeight[2], skin._arrWeight[3] } );
-            _listScratchSkinWeight.push_back( float4{ static_cast<float32>( skin._arrJoint[0] ), static_cast<float32>( skin._arrJoint[1] ), static_cast<float32>( skin._arrJoint[2] ),
-                                                      static_cast<float32>( skin._arrJoint[3] ) } );
-            _listScratchSkinWeight.push_back( float4{ static_cast<float32>( listVertexDeltaStart[vertexIndex] ), static_cast<float32>( listVertexDeltaCount[vertexIndex] ), 0.0f, 0.0f } );
+            GPUMeshMorphPoolInternal::appendSkinWeight( listSkin[vertexIndex], listVertexDeltaStart[vertexIndex], listVertexDeltaCount[vertexIndex], _listScratchSkinWeight );
         }
         // 낮은 단계의 스킨 — 모프와 LOD 는 같이 둘 수 없어(`Mesh::setLODs`) 차이 구간이 없다(시작 0 · 수 0).
         for ( const MeshSkinVertex& skin : mesh.getLODSkinVertices() )
         {
-            _listScratchSkinWeight.push_back( float4{ skin._arrWeight[0], skin._arrWeight[1], skin._arrWeight[2], skin._arrWeight[3] } );
-            _listScratchSkinWeight.push_back( float4{ static_cast<float32>( skin._arrJoint[0] ), static_cast<float32>( skin._arrJoint[1] ), static_cast<float32>( skin._arrJoint[2] ),
-                                                      static_cast<float32>( skin._arrJoint[3] ) } );
-            _listScratchSkinWeight.push_back( float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+            GPUMeshMorphPoolInternal::appendSkinWeight( skin, 0u, 0u, _listScratchSkinWeight );
         }
     }
 
@@ -571,14 +586,7 @@ namespace sw
             const Mesh* const pMesh = entry._payload._pMesh;
             if ( entry._payload._slot == kInvalidPoolBase )
                 entry._payload._slot = _freeMorphSlot.allocate( _listPoolMorph, pMesh );
-            const vector<MeshVertex>& listVertex = pMesh->getCPUView().getVertices();
-            const float32             slotTag    = static_cast<float32>( entry._payload._slot + 1u ); // float 로 정확한 정수(2^24 미만) - 비트 재해석은 비정규 수로 지워질 수 있다
-            for ( uint32 vertexIndex = 0; vertexIndex < entry._arrCount[0]; ++vertexIndex )
-            {
-                GPUMorphVertex restVertex                                                = GPUMeshMorphPoolInternal::makeRestVertex( listVertex[vertexIndex] );
-                restVertex._normal._w                                                    = slotTag;
-                _listScratchRest[static_cast<size_t>( entry._arrBase[0] ) + vertexIndex] = restVertex;
-            }
+            GPUMeshMorphPoolInternal::writeRestVertices( *pMesh, entry._payload._slot, _listScratchRest.data() + entry._arrBase[0] );
         } );
         if ( unplacedCount > 0 )
             SW_LOG_ERROR_ID( "GPUMeshMorphPool.MeshDeformPoolLimit2", "Mesh deform pool limit exceeded (%# vertices) - the remaining morph meshes are not drawn", _maxVertexCount );
@@ -591,14 +599,9 @@ namespace sw
 
     void GPUMeshMorphPool::appendRestVertices( const Mesh& mesh, uint32 slot )
     {
-        // 레스트 노멀의 w 는 칸 번호 + 1 이다 - 컴퓨트가 프로그램 버퍼의 칸 표에서 그 메시의 변형 프로그램을 찾는다(updateDeformPrograms).
-        const float32 slotTag = static_cast<float32>( slot + 1u ); // float 로 정확한 정수(2^24 미만) - 비트 재해석은 비정규 수로 지워질 수 있다
-        for ( const MeshVertex& vertex : mesh.getCPUView().getVertices() )
-        {
-            GPUMorphVertex restVertex = GPUMeshMorphPoolInternal::makeRestVertex( vertex );
-            restVertex._normal._w     = slotTag;
-            _listScratchRest.push_back( restVertex );
-        }
+        const size_t first = _listScratchRest.size();
+        _listScratchRest.resize( first + mesh.getVertexCount() );
+        GPUMeshMorphPoolInternal::writeRestVertices( mesh, slot, _listScratchRest.data() + first );
     }
 
     void GPUMeshMorphPool::updateDeformPrograms( const RHIUploadPhase& phase )
