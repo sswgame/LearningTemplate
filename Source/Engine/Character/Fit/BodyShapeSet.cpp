@@ -6,7 +6,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -216,9 +215,7 @@ namespace sw
                 continue;
             if ( findAxis( axis._name ) != nullptr )
             {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "repeats axis '%#'", axis._name.c_str() );
-                reader.addError( "Character.BodyAxisRepeated", axisNode, message );
+                reader.addError( "Character.BodyAxisRepeated", axisNode, "repeats axis '%#'", axis._name.c_str() );
                 continue;
             }
             _listAxis.push_back( std::move( axis ) );
@@ -226,18 +223,10 @@ namespace sw
         for ( const hashed_string& unsupported : _listUnsupported )
         {
             if ( findAxis( unsupported ) != nullptr )
-            {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "declares mapped axis '%#' as unsupported", unsupported.c_str() );
-                reader.addError( "Character.BodyUnsupportedInvalid", root, message );
-            }
+                reader.addError( "Character.BodyUnsupportedInvalid", root, "declares mapped axis '%#' as unsupported", unsupported.c_str() );
         }
         if ( _params._footLiftAxis.empty() == false && findAxis( _params._footLiftAxis ) == nullptr )
-        {
-            fixed_string<constant::buffer::kMax256> message;
-            message.assignFormatTruncated( "footLiftAxis names unknown axis '%#'", _params._footLiftAxis.c_str() );
-            reader.addError( "Character.BodyFootLiftAxisUnknown", root, message );
-        }
+            reader.addError( "Character.BodyFootLiftAxisUnknown", root, "footLiftAxis names unknown axis '%#'", _params._footLiftAxis.c_str() );
     }
 
     BodyShapeAxisSide BodyShapeSet::readSide( const XMLNode& node, CharacterDataReader& reader )

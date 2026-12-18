@@ -85,11 +85,24 @@ namespace sw
                 return false;
             }
 
-            /** @brief 인자 오류입니다. 구문은 맞으므로 계속 훑습니다. */
-            void recordArgumentError( string_view reason )
+            /** @brief `fail` 의 서식 판입니다(`%#` 자리, 256 바이트에서 자른다). */
+            template <typename... Args>
+            bool failFormat( string_view format, Args&&... args )
             {
-                if ( _error.empty() )
-                    _error = string( reason );
+                fixed_string<constant::buffer::kMax256> reason;
+                reason.assignFormatTruncated( format, std::forward<Args>( args )... );
+                return fail( reason );
+            }
+
+            /** @brief 인자 오류입니다(`%#` 서식, 256 바이트에서 자른다). 구문은 맞으므로 계속 훑습니다. 첫 오류만 남긴다. */
+            template <typename... Args>
+            void recordArgumentError( string_view format, Args&&... args )
+            {
+                if ( _error.empty() == false )
+                    return;
+                fixed_string<constant::buffer::kMax256> reason;
+                reason.assignFormatTruncated( format, std::forward<Args>( args )... );
+                _error = string( reason.c_str() );
             }
 
             static bool isNameCharacter( utf8 character )
@@ -244,11 +257,7 @@ namespace sw
                     return fail( "'}' expected after argument style" );
                 const bool bKnownType = type == "number" || type == "date" || type == "time";
                 if ( bKnownType == false )
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "unknown argument type '%#'", type );
-                    return fail( message );
-                }
+                    return failFormat( "unknown argument type '%#'", type );
                 if ( bEmit && _mode == TextParseMode::Rebuild )
                     outText.append( _cursor.sliceFrom( openPosition ) );
                 else if ( bEmit && _mode == TextParseMode::Format )
@@ -265,11 +274,7 @@ namespace sw
                 const bool          bRebuild  = _mode == TextParseMode::Rebuild && bEmit;
                 const TextArgument* pArgument = ( bFormat && _pArguments != nullptr ) ? _pArguments->findArgument( name ) : nullptr;
                 if ( bFormat && pArgument == nullptr )
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "missing argument '%#'", name );
-                    recordArgumentError( message );
-                }
+                    recordArgumentError( "missing argument '%#'", name );
 
                 _cursor.skipSpace();
                 if ( bRebuild )
@@ -308,18 +313,10 @@ namespace sw
                     PluralCategory category{ PluralCategory::Other };
                     const bool     bUnknownPluralKeyword = bPlural && bExact == false && CultureInfo::tryParsePluralKeyword( selector, category ) == false;
                     if ( bUnknownPluralKeyword )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "unknown plural keyword '%#'", selector );
-                        return fail( message );
-                    }
+                        return failFormat( "unknown plural keyword '%#'", selector );
                     _cursor.skipSpace();
                     if ( _cursor.consume( '{' ) == false )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "'{' expected after keyword '%#'", selector );
-                        return fail( message );
-                    }
+                        return failFormat( "'{' expected after keyword '%#'", selector );
                     listSelector.push_back( string( selector ) );
                     listBodyStart.push_back( _cursor.getPosition() );
                     if ( bRebuild )
@@ -371,19 +368,11 @@ namespace sw
                 if ( kind != TextChoiceKind::Select )
                 {
                     if ( argument._kind == TextArgumentKind::Integer )
-                    {
                         outValue = static_cast<float64>( argument._integer );
-                    }
                     else if ( argument._kind == TextArgumentKind::Decimal )
-                    {
                         outValue = argument._decimal;
-                    }
                     else
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "plural argument '%#' must be a number", argument._name );
-                        recordArgumentError( message );
-                    }
+                        recordArgumentError( "plural argument '%#' must be a number", argument._name );
                     for ( size_t index = 0; index < listSelector.size(); ++index )
                     {
                         if ( listSelector[index][0] != '=' )
@@ -409,9 +398,7 @@ namespace sw
                 }
                 else
                 {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "select argument '%#' must be text", argument._name );
-                    recordArgumentError( message );
+                    recordArgumentError( "select argument '%#' must be text", argument._name );
                 }
 
                 size_t otherIndex = listSelector.size();
@@ -472,9 +459,7 @@ namespace sw
                 const TextArgument* pArgument = _pArguments != nullptr ? _pArguments->findArgument( name ) : nullptr;
                 if ( pArgument == nullptr )
                 {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "missing argument '%#'", name );
-                    recordArgumentError( message );
+                    recordArgumentError( "missing argument '%#'", name );
                     outText.append( "{" ).append( name ).append( "}" );
                     return;
                 }
@@ -508,9 +493,7 @@ namespace sw
                 const TextArgument* pArgument = _pArguments != nullptr ? _pArguments->findArgument( name ) : nullptr;
                 if ( pArgument == nullptr )
                 {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "missing argument '%#'", name );
-                    recordArgumentError( message );
+                    recordArgumentError( "missing argument '%#'", name );
                     outText.append( "{" ).append( name ).append( "}" );
                     return;
                 }
@@ -519,54 +502,34 @@ namespace sw
                     const bool bNumber = pArgument->_kind == TextArgumentKind::Integer || pArgument->_kind == TextArgumentKind::Decimal;
                     if ( bNumber == false )
                     {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "number argument '%#' is not a number", name );
-                        recordArgumentError( message );
+                        recordArgumentError( "number argument '%#' is not a number", name );
                         outText.append( pArgument->_text );
                         return;
                     }
                     const float64 value = pArgument->_kind == TextArgumentKind::Integer ? static_cast<float64>( pArgument->_integer ) : pArgument->_decimal;
                     if ( style == "percent" )
-                    {
                         outText.append( _pCulture->formatPercent( value ) );
-                    }
                     else if ( style == "integer" )
-                    {
                         outText.append( _pCulture->formatDecimal( value, 0, 0 ) );
-                    }
                     else if ( style == "currency" )
-                    {
                         outText.append( _pCulture->formatCurrency( value, {} ) );
-                    }
                     else if ( StringUtil::startsWith( style, kCurrencySkeleton ) )
-                    {
                         outText.append( _pCulture->formatCurrency( value, style.substr( kCurrencySkeleton.size() ) ) );
-                    }
                     else if ( style.empty() )
-                    {
                         outText.append( pArgument->_kind == TextArgumentKind::Integer ? _pCulture->formatInteger( pArgument->_integer ) : _pCulture->formatDecimal( value, pArgument->_minFraction, pArgument->_maxFraction ) );
-                    }
                     else
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "unknown number style '%#'", style );
-                        recordArgumentError( message );
-                    }
+                        recordArgumentError( "unknown number style '%#'", style );
                     return;
                 }
                 if ( pArgument->_kind != TextArgumentKind::DateTime )
                 {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "date/time argument '%#' is not a date", name );
-                    recordArgumentError( message );
+                    recordArgumentError( "date/time argument '%#' is not a date", name );
                     return;
                 }
                 const string_view pattern = type == "date" ? _pCulture->findDatePattern( style ) : _pCulture->findTimePattern( style );
                 if ( pattern.empty() )
                 {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "unknown date/time style '%#'", style );
-                    recordArgumentError( message );
+                    recordArgumentError( "unknown date/time style '%#'", style );
                     return;
                 }
                 outText.append( _pCulture->formatDateTime( pArgument->_dateTime, pattern ) );

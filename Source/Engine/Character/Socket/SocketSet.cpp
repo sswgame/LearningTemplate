@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Character/CharacterDataReader.h"
@@ -94,9 +93,7 @@ namespace sw
                 continue;
             if ( hasKind( name ) )
             {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "repeats kind '%#'", name.c_str() );
-                reader.addError( "Character.SocketKindRepeated", child, message );
+                reader.addError( "Character.SocketKindRepeated", child, "repeats kind '%#'", name.c_str() );
                 continue;
             }
             _listKind.push_back( name );
@@ -220,9 +217,7 @@ namespace sw
             return;
         if ( findSocket( socket._name ) != nullptr )
         {
-            fixed_string<constant::buffer::kMax256> message;
-            message.assignFormatTruncated( "repeats socket '%#'", socket._name.c_str() );
-            reader.addError( "Character.SocketRepeated", node, message );
+            reader.addError( "Character.SocketRepeated", node, "repeats socket '%#'", socket._name.c_str() );
             return;
         }
         const auto markWritten = [&node, &socket]( const utf8* pName, uint16 bit )
@@ -238,11 +233,7 @@ namespace sw
         {
             socket._kind = params._kind;
             if ( socket._kind.empty() == false && kinds.hasKind( socket._kind ) == false )
-            {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "has unknown kind '%#'", socket._kind.c_str() );
-                reader.addError( "Character.SocketKindUnknown", node, message );
-            }
+                reader.addError( "Character.SocketKindUnknown", node, "has unknown kind '%#'", socket._kind.c_str() );
         }
         if ( markWritten( "translation", SocketFieldBit::kTranslation ) )
             socket._translation = params._translation;
@@ -272,9 +263,7 @@ namespace sw
             return;
         if ( findVirtualBone( virtualBone._name ) != nullptr )
         {
-            fixed_string<constant::buffer::kMax256> message;
-            message.assignFormatTruncated( "repeats virtual bone '%#'", virtualBone._name.c_str() );
-            reader.addError( "Character.VirtualBoneRepeated", node, message );
+            reader.addError( "Character.VirtualBoneRepeated", node, "repeats virtual bone '%#'", virtualBone._name.c_str() );
             return;
         }
         _listVirtualBone.push_back( virtualBone );

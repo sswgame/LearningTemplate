@@ -245,6 +245,14 @@ namespace sw
 
         /** @brief 오류를 남기고 실패로 둡니다. */
         void fail( string_view message );
+        /** @brief `fail` 의 서식 판입니다(`%#` 자리, 256 바이트에서 자른다). */
+        template <typename... Args>
+        void failFormat( string_view format, Args&&... args )
+        {
+            StringBuilder<constant::buffer::kMax256> message;
+            message.appendFormat( format, std::forward<Args>( args )... );
+            fail( message.view() );
+        }
         /** @brief 모르는 속성 · 자식을 오류로 내고 지금까지 성공했는지 반환합니다. */
         [[nodiscard]] bool finish();
         bool               isOk() const { return _bOk == SW_TRUE; }

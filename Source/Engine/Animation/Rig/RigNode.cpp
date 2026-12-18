@@ -7,7 +7,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Animation/Rig/RigIKSolver.h"
 #include "Engine/Animation/Rig/RigInstance.h"
@@ -102,11 +101,7 @@ namespace sw
         const string  keyText{ key };
         const XMLNode child = _element.findChild( keyText.c_str() );
         if ( child.isValid() == false && requirement == Requirement::Required )
-        {
-            fixed_string<constant::buffer::kMax256> message;
-            message.assignFormatTruncated( "missing required key '%#'", key );
-            fail( message );
-        }
+            failFormat( "missing required key '%#'", key );
         return child;
     }
 
@@ -180,20 +175,12 @@ namespace sw
             for ( XMLAttribute attribute = _element.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
             {
                 if ( isUsedKey( attribute.getName() ) == false )
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "unknown key '%#'", attribute.getName() );
-                    fail( message );
-                }
+                    failFormat( "unknown key '%#'", attribute.getName() );
             }
             for ( XMLNode child = _element.findChild(); child.isValid(); child = child.findNextSibling() )
             {
                 if ( isUsedKey( child.getName() ) == false )
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "unknown key '%#'", child.getName() );
-                    fail( message );
-                }
+                    failFormat( "unknown key '%#'", child.getName() );
             }
         }
         return isOk();

@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Character/CharacterDataReader.h"
 #include "Engine/Character/Fit/AppearanceGeometry.h"
@@ -30,9 +29,7 @@ namespace sw
                     FitArgument argument;
                     if ( StringUtil::trySplitKeyValue( token, name, valueText ) == false || StringUtil::parseFloat( valueText, argument._value ) == false )
                     {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "has malformed argument '%#' (name=number)", token );
-                        reader.addError( "Character.FitArgumentMalformed", node, message );
+                        reader.addError( "Character.FitArgumentMalformed", node, "has malformed argument '%#' (name=number)", token );
                         continue;
                     }
                     argument._name = hashed_string( name );
@@ -85,15 +82,9 @@ namespace sw
                 if ( layer._name.empty() )
                     continue;
                 if ( findLayer( layer._name ) != nullptr )
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "repeats layer '%#'", layer._name.c_str() );
-                    reader.addError( "Character.FitLayerRepeated", child, message );
-                }
+                    reader.addError( "Character.FitLayerRepeated", child, "repeats layer '%#'", layer._name.c_str() );
                 else
-                {
                     _listLayer.push_back( layer );
-                }
             }
             else if ( XMLNode::isSameName( pName, "Region" ) )
             {
@@ -105,15 +96,9 @@ namespace sw
                 if ( region._name.empty() )
                     continue;
                 if ( findRegionIndex( region._name ).has_value() )
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "repeats region '%#'", region._name.c_str() );
-                    reader.addError( "Character.FitRegionRepeated", child, message );
-                }
+                    reader.addError( "Character.FitRegionRepeated", child, "repeats region '%#'", region._name.c_str() );
                 else
-                {
                     _listRegion.push_back( std::move( region ) );
-                }
             }
             else if ( XMLNode::isSameName( pName, "Profile" ) )
             {
@@ -121,15 +106,9 @@ namespace sw
                 if ( profile._name.empty() )
                     continue;
                 if ( findProfile( profile._name ) != nullptr )
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "repeats profile '%#'", profile._name.c_str() );
-                    reader.addError( "Character.FitProfileRepeated", child, message );
-                }
+                    reader.addError( "Character.FitProfileRepeated", child, "repeats profile '%#'", profile._name.c_str() );
                 else
-                {
                     _listProfile.push_back( profile );
-                }
             }
             else if ( XMLNode::isSameName( pName, "Interaction" ) )
             {
@@ -146,34 +125,18 @@ namespace sw
             FitInteractionDef interaction = reader.readProperties<FitInteractionDef>( node )._value; // 인자(`args`)는 HandRead 칸이라 아래에서 푼다
             FitTablesInternal::readArguments( node, reader, interaction._listArgument );
             if ( interaction._inner.empty() == false && findProfile( interaction._inner ) == nullptr )
-            {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "names unknown inner profile '%#'", interaction._inner.c_str() );
-                reader.addError( "Character.FitProfileUnknown", node, message );
-            }
+                reader.addError( "Character.FitProfileUnknown", node, "names unknown inner profile '%#'", interaction._inner.c_str() );
             if ( interaction._outer.empty() == false && findProfile( interaction._outer ) == nullptr )
-            {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "names unknown outer profile '%#'", interaction._outer.c_str() );
-                reader.addError( "Character.FitProfileUnknown", node, message );
-            }
+                reader.addError( "Character.FitProfileUnknown", node, "names unknown outer profile '%#'", interaction._outer.c_str() );
             const IFitOperator* pOperator = interaction._operator.empty() ? nullptr : operators.findOperator( interaction._operator );
             if ( interaction._operator.empty() == false && pOperator == nullptr )
-            {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "names unknown operator '%#'", interaction._operator.c_str() );
-                reader.addError( "Character.FitOperatorUnknown", node, message );
-            }
+                reader.addError( "Character.FitOperatorUnknown", node, "names unknown operator '%#'", interaction._operator.c_str() );
             if ( pOperator != nullptr )
             {
                 for ( const FitArgument& argument : interaction._listArgument )
                 {
                     if ( pOperator->canAcceptArgument( argument._name ) == false )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "operator '%#' has no argument '%#'", interaction._operator.c_str(), argument._name.c_str() );
-                        reader.addError( "Character.FitArgumentUnknown", node, message );
-                    }
+                        reader.addError( "Character.FitArgumentUnknown", node, "operator '%#' has no argument '%#'", interaction._operator.c_str(), argument._name.c_str() );
                 }
             }
             _listInteraction.push_back( std::move( interaction ) );

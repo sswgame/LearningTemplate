@@ -6,7 +6,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Character/CharacterDataReader.h"
@@ -47,15 +46,9 @@ namespace sw
             if ( channel._name.empty() )
                 continue;
             if ( findChannelIndex( channel._name ).has_value() )
-            {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "repeats channel '%#'", channel._name.c_str() );
-                reader.addError( "Character.SurfaceChannelRepeated", child, message );
-            }
+                reader.addError( "Character.SurfaceChannelRepeated", child, "repeats channel '%#'", channel._name.c_str() );
             else
-            {
                 _listChannel.push_back( channel );
-            }
         }
     }
 

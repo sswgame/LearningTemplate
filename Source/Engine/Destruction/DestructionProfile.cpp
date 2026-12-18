@@ -4,7 +4,6 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Character/CharacterDataReader.h"
@@ -106,15 +105,9 @@ namespace sw
                 {
                     float32 value = 0.0f;
                     if ( StringUtil::parseFloat( token, value ) == false || value <= 0.0f )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "threshold '%#' is not a positive number", token );
-                        reader.addError( "Destruction.ThresholdInvalid", child, message );
-                    }
+                        reader.addError( "Destruction.ThresholdInvalid", child, "threshold '%#' is not a positive number", token );
                     else
-                    {
                         _listStrainThreshold.push_back( value );
-                    }
                 }
                 if ( _listStrainThreshold.empty() )
                     reader.addError( "Destruction.ThresholdsMissing", child, "needs at least one threshold" );
