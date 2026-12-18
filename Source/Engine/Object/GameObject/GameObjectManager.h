@@ -224,7 +224,7 @@ namespace sw
          * @brief 오브젝트 구조 세대입니다. 오브젝트 생성 · 파괴 표시 · 이름 · 부모 · 형제 순서 · 컴포넌트 붙이기와 떼기가 바뀔 때마다 오릅니다.
          * @details 계층 창의 행 모델 · HUD 의 오브젝트 수처럼 구조를 매 프레임 다시 모으던 쪽이 마지막 값과 비교해 바뀔 때만 다시 짓습니다.
          *          값은 같은 엔진(번호 공간 `ObjectIDAllocatorSubsystem`)의 매니저끼리 겹치지 않는다(`GameObjectRegistry::getStructureGeneration`). 그래서 지운 매니저와 같은 주소에 새 매니저가 생겨도 캐시가 틀리지 않는다.
-         *          읽기는 잠금이 없고 어느 스레드에서나 됩니다. 트랜스폼 · 활성 · 태그는 넣지 않습니다(트랜스폼은 `getTransformGeneration`, 태그는 `TagIndex::getGeneration`).
+         *          읽기는 잠금이 없고 어느 스레드에서나 됩니다. 트랜스폼 · 활성 · 태그는 넣지 않습니다(트랜스폼은 `getTransformHierarchy().getGeneration`, 태그는 `TagIndex::getGeneration`).
          */
         uint64 getStructureGeneration() const;
         /**
@@ -448,12 +448,6 @@ namespace sw
         PostTickDelegate makeComponentPostTickTask( const TComponent& self, TFunc func ) const;
 
     public:
-        /** @brief SceneComponent 가 루트가 됐음을 트랜스폼 계층에 알립니다(더티면 플러시 목록에 오릅니다). */
-        void registerRootSceneComponent( SceneComponent* pComp );
-
-        /** @brief 부모가 생기거나 파괴된 SceneComponent 를 트랜스폼 계층의 플러시 목록에서 뺍니다. */
-        void unregisterRootSceneComponent( SceneComponent* pComp );
-
         /**
          * @brief 그릴 수 있는 컴포넌트의 레지스트리입니다.
          * @details `PrimitiveRegistry` 와 같은 자리입니다. 능력은 별도 타입으로 두고 매니저는 그것을 소유만
@@ -698,11 +692,6 @@ namespace sw
 
         /** @brief 이름으로 만들 수 있는 컴포넌트 타입(리플렉션 표에서 `_addComponent` 가 있는 타입)의 짧은 이름 목록입니다. 에디터의 "Add Component" 가 씁니다. */
         static vector<hashed_string> getRegisteredComponentTypeNames();
-
-        /** @brief 트랜스폼이 바뀌었음을 알려 세대를 올립니다(`getTransformHierarchy().notifyDirtied()`). */
-        void notifyTransformDirty();
-        /** @brief 현재 트랜스폼 더티 세대 번호를 반환합니다. */
-        uint64 getTransformGeneration() const;
 
     private:
         /** @brief @p component 의 타입이 @p pToType 이거나 그 파생이면 true 입니다. 타입 정보가 없으면(모듈이 내려감) false 입니다. */

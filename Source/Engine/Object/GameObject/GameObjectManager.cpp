@@ -764,16 +764,6 @@ namespace sw
         _pState->_tickScheduler.getTickRegistry().markAllDirty();
     }
 
-    void GameObjectManager::notifyTransformDirty()
-    {
-        _pState->_transformHierarchy.notifyDirty();
-    }
-
-    uint64 GameObjectManager::getTransformGeneration() const
-    {
-        return _pState->_transformHierarchy.getGeneration();
-    }
-
     void GameObjectManager::clear()
     {
         // 프레임 시스템이 먼저다 — 지울 컴포넌트를 가리킬 수 있다. 컴포넌트의 해제는 시스템이 없으면 할 일이 없다.
@@ -1180,16 +1170,6 @@ namespace sw
         {
             _pState->_transformHierarchy.applyBatch( *this, &write, 1 );
         } );
-    }
-
-    void GameObjectManager::registerRootSceneComponent( SceneComponent* pComp )
-    {
-        _pState->_transformHierarchy.registerRoot( pComp );
-    }
-
-    void GameObjectManager::unregisterRootSceneComponent( SceneComponent* pComp )
-    {
-        _pState->_transformHierarchy.unregisterRoot( pComp );
     }
 
     void GameObjectManager::registerComponent( Component& comp )

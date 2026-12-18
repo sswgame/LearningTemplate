@@ -52,34 +52,8 @@ namespace sw
 
     void PrimitiveRegistry::recordMeshSetChange( uint32 slot )
     {
-        const uint64 generation = _setGeneration.fetch_add( 1, std::memory_order_relaxed ) + 1u;
-        const size_t ringIndex  = static_cast<size_t>( _meshSetChangeTotal % kMeshSetChangeLogCapacity );
-        if ( _listMeshSetChange.size() < kMeshSetChangeLogCapacity )
-        {
-            _listMeshSetChange.push_back( MeshSetChange{ generation, slot } );
-        }
-        else
-        {
-            // 가장 오랜 기록을 덮는다 — 그 세대까지는 더 이상 거슬러 갈 수 없다.
-            _meshSetChangeLogStart        = _listMeshSetChange[ringIndex]._generation;
-            _listMeshSetChange[ringIndex] = MeshSetChange{ generation, slot };
-        }
-        ++_meshSetChangeTotal;
-    }
-
-    bool PrimitiveRegistry::collectMeshSetChanges( uint64 sinceGeneration, vector<uint32>& outListSlot ) const
-    {
-        outListSlot.clear();
-        ScopedLock<mutex> lock{ _mutex };
-        // 다른 레지스트리의 세대(앞 구간이든 뒤 구간이든)는 이 기록으로 거슬러 갈 수 없다 — 다시 만든다.
-        if ( sinceGeneration < _meshSetChangeLogStart || sinceGeneration > _setGeneration.load( std::memory_order_relaxed ) )
-            return false;
-        for ( const MeshSetChange& change : _listMeshSetChange )
-        {
-            if ( change._generation > sinceGeneration )
-                outListSlot.push_back( change._slot );
-        }
-        return true;
+        markSetDirty();
+        _listMeshChangeGeneration[slot] = ++_meshChangeGeneration;
     }
 
     void PrimitiveRegistry::growMeshRegion()
@@ -528,15 +502,21 @@ namespace sw
         }
     }
 
-    void PrimitiveRegistry::appendMeshChanges( uint64 sinceGeneration, vector<uint32>& inoutListSlot ) const
+    bool PrimitiveRegistry::collectMeshChanges( uint64 sinceGeneration, vector<uint32>& outListSlot ) const
     {
+        outListSlot.clear();
+        // 다른 레지스트리의 세대(앞 구간이든 뒤 구간이든)는 이 칸 세대로 거슬러 갈 수 없다 — 다시 만든다.
+        const bool bOtherRegistry = sinceGeneration < _meshChangeGenerationStart || sinceGeneration > _meshChangeGeneration;
+        if ( bOtherRegistry )
+            return false;
         if ( sinceGeneration == _meshChangeGeneration )
-            return;
+            return true;
         for ( uint32 slot = 0; slot < static_cast<uint32>( _listMeshChangeGeneration.size() ); ++slot )
         {
             if ( _listMeshChangeGeneration[slot] > sinceGeneration )
-                inoutListSlot.push_back( slot );
+                outListSlot.push_back( slot );
         }
+        return true;
     }
 
     void PrimitiveRegistry::clearDirtyLocked()

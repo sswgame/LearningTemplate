@@ -398,10 +398,12 @@ SW_TEST_CASE( PrimitiveRegistryTest, NewRegistryNeverRepeatsAnOldGeneration )
 {
     uint64 oldSet    = 0;
     uint64 oldLayout = 0;
+    uint64 oldChange = 0;
     {
         PrimitiveRegistry oldRegistry;
         oldSet    = oldRegistry.getSetGeneration();
         oldLayout = oldRegistry.getLayoutGeneration();
+        oldChange = oldRegistry.getMeshChangeGeneration();
     }
     PrimitiveRegistry newRegistry;
     SW_EXPECT_TRUE( newRegistry.getLayoutGeneration() != oldLayout );
@@ -409,11 +411,11 @@ SW_TEST_CASE( PrimitiveRegistryTest, NewRegistryNeverRepeatsAnOldGeneration )
     SW_EXPECT_TRUE( newRegistry.getSetGeneration() != oldSet );
     SW_EXPECT_TRUE( newRegistry.getSetGeneration() != oldLayout );
     vector<uint32> listSlot;
-    SW_EXPECT_FALSE( newRegistry.collectMeshSetChanges( oldSet, listSlot ) ); // 지난 레지스트리의 세대에서는 다시 만든다
+    SW_EXPECT_FALSE( newRegistry.collectMeshChanges( oldChange, listSlot ) ); // 지난 레지스트리의 세대에서는 다시 만든다
     // 두 레지스트리를 번갈아 쓸 때(에디터 월드 ↔ PIE) 뒤 레지스트리의 세대를 기억한 채 앞 레지스트리로 돌아와도 다시 만든다.
     PrimitiveRegistry laterRegistry;
-    SW_EXPECT_FALSE( newRegistry.collectMeshSetChanges( laterRegistry.getSetGeneration(), listSlot ) );
-    SW_EXPECT_TRUE( newRegistry.collectMeshSetChanges( newRegistry.getSetGeneration(), listSlot ) );
+    SW_EXPECT_FALSE( newRegistry.collectMeshChanges( laterRegistry.getMeshChangeGeneration(), listSlot ) );
+    SW_EXPECT_TRUE( newRegistry.collectMeshChanges( newRegistry.getMeshChangeGeneration(), listSlot ) );
     SW_EXPECT_TRUE( listSlot.empty() );
 }
 

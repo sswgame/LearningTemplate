@@ -263,7 +263,7 @@ SW_TEST_CASE( SceneVoxelizerTest, VoxelizesOpaqueVisibleMeshesOnly )
 
 /**
  * @brief [SceneVoxelizerTest] 메시가 드나든 구간만 다시 칠한 격자가 처음부터 칠한 격자와 같고, 격자와 상관없는 칸(반투명 · 격자 밖)의 변화로는 장면이 바뀌지 않는다
- * @details 실시간 프로브 복셀 격자는 예전에 프리미티브 집합 세대가 오를 때마다(투사체 하나가 생기고 사라져도) 씬 전체를 다시 칠했다. 이제 집합 기록(`collectMeshSetChanges`)의
+ * @details 실시간 프로브 복셀 격자는 예전에 프리미티브 집합 세대가 오를 때마다(투사체 하나가 생기고 사라져도) 씬 전체를 다시 칠했다. 이제 칸별 변경 세대(`collectMeshChanges`)의
  *          칸만 다시 모으고(`SceneVoxelizer::updateScene`), 칠하기는 바뀐 원천이 덮던 · 덮는 구간만 지우고 다시 칠한다(`SceneVoxelizer::planPaint`).
  */
 SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
@@ -284,20 +284,20 @@ SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
     sw::SceneVoxelizeInput painted    = sw::SceneVoxelizer::makeScene( registry, sceneOpaque.get(), bounds, 0.25f );
     sw::SceneVoxelizeInput current    = painted;
     sw::vector<uint32>     words      = paintWhole( painted )._listWord;
-    uint64                 generation = registry.getSetGeneration();
+    uint64                 generation = registry.getMeshChangeGeneration();
     sw::vector<uint32>     listChanged;
 
     // 반투명 큐브와 격자 밖 큐브 — 가리개가 아니거나 닿지 않으니 칠할 것이 없다.
     SW_REQUIRE_NOT_NULL( addCube( pObjects, "Glass", sw::float3{ 0.0f, 0.0f, 0.0f }, glass.get(), true ) );
     SW_REQUIRE_NOT_NULL( addCube( pObjects, "Far", sw::float3{ 50.0f, 0.0f, 0.0f }, nullptr, true ) );
-    SW_REQUIRE_TRUE( registry.collectMeshSetChanges( generation, listChanged ) );
+    SW_REQUIRE_TRUE( registry.collectMeshChanges( generation, listChanged ) );
     SW_EXPECT_EQUAL( size_t( 2 ), listChanged.size() );
     SW_EXPECT_FALSE( sw::SceneVoxelizer::updateScene( current, registry, sceneOpaque.get(), listChanged ) );
-    generation = registry.getSetGeneration();
+    generation = registry.getMeshChangeGeneration();
 
     // 격자 안 불투명 큐브 — 그 구간만 칠해도 처음부터 칠한 것과 단어마다 같다.
     SW_REQUIRE_NOT_NULL( addCube( pObjects, "Inside", sw::float3{ 1.0f, 0.5f, 0.0f }, nullptr, true ) );
-    SW_REQUIRE_TRUE( registry.collectMeshSetChanges( generation, listChanged ) );
+    SW_REQUIRE_TRUE( registry.collectMeshChanges( generation, listChanged ) );
     SW_EXPECT_TRUE( sw::SceneVoxelizer::updateScene( current, registry, sceneOpaque.get(), listChanged ) );
     const sw::SceneVoxelPaintPlan addPlan = sw::SceneVoxelizer::planPaint( {
         sw::SceneVoxelPaintTarget{ &current, &painted, 0u, sw::SceneVoxelizer::kNoEmission }
@@ -308,13 +308,13 @@ SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
     SW_EXPECT_TRUE( words == afterAdd._listWord );
     SW_EXPECT_TRUE( afterAdd.countOccupied() > 0u );
     painted    = current;
-    generation = registry.getSetGeneration();
+    generation = registry.getMeshChangeGeneration();
 
     // 벽을 지운다 — 벽이 덮던 칸이 꺼지고 남은 큐브는 그대로다.
     SW_REQUIRE_NOT_NULL( pWall->getOwner() );
     pObjects->destroyGameObject( pWall->getOwner() );
     pObjects->processDeferredDestruction();
-    SW_REQUIRE_TRUE( registry.collectMeshSetChanges( generation, listChanged ) );
+    SW_REQUIRE_TRUE( registry.collectMeshChanges( generation, listChanged ) );
     SW_EXPECT_TRUE( sw::SceneVoxelizer::updateScene( current, registry, sceneOpaque.get(), listChanged ) );
     SceneVoxelReference::executePlan( sw::SceneVoxelizer::planPaint( {
                                           sw::SceneVoxelPaintTarget{ &current, &painted, 0u, sw::SceneVoxelizer::kNoEmission }
@@ -368,7 +368,7 @@ SW_TEST_CASE( SceneVoxelizerTest, MovedOccluderRepaintsOnlyItsLayer )
         pObjects->flushSceneTransforms();
         registry.consumeDirty( listState, listTransform );
         sw::vector<uint32> listChanged;
-        registry.appendMeshChanges( generation, listChanged );
+        SW_REQUIRE_TRUE( registry.collectMeshChanges( generation, listChanged ) );
         generation = registry.getMeshChangeGeneration();
         SW_REQUIRE_EQUAL( size_t( 1 ), listChanged.size() );
         painted = current;
@@ -385,7 +385,7 @@ SW_TEST_CASE( SceneVoxelizerTest, MovedOccluderRepaintsOnlyItsLayer )
         painted  = current;
     }
     sw::vector<uint32> listChanged;
-    registry.appendMeshChanges( generation, listChanged );
+    SW_REQUIRE_TRUE( registry.collectMeshChanges( generation, listChanged ) );
     SW_EXPECT_TRUE( listChanged.empty() );
 }
 
@@ -422,7 +422,7 @@ SW_TEST_CASE( SceneVoxelizerTest, LateMaterialIsReadAgain )
     SW_EXPECT_EQUAL( generation, registry.getMeshChangeGeneration() );
     registry.markMeshChanged( sw::vector<uint32>{ 0u } );
     sw::vector<uint32> listChanged;
-    registry.appendMeshChanges( generation, listChanged );
+    SW_REQUIRE_TRUE( registry.collectMeshChanges( generation, listChanged ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), listChanged.size() );
     SW_EXPECT_TRUE( sw::SceneVoxelizer::updateScene( voxelScene, registry, sceneOpaque.get(), listChanged ) );
     SW_EXPECT_FALSE( voxelScene.getStaticSources()[0].isPainted() );
