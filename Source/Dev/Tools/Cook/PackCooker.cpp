@@ -1355,14 +1355,11 @@ namespace sw
                 constexpr CookStreamedStep kFailed{ CookOutputResult::Failed, 0 };
 
                 PackWriterDesc writerDesc;
-                writerDesc._compression      = config._compression._codec;
-                writerDesc._compressionLevel = config._compression._level;
+                config._compression.applyTo( writerDesc );
                 writerDesc._layoutMode       = config._layout._mode;
                 writerDesc._maxHolePercent   = static_cast<uint32>( config._layout._maxHolePercent );
                 writerDesc._previousPackPath = outputPath; // 덮어쓸 팩이 앞 빌드다(`Slot` 이 안 바뀐 항목의 자리를 지킨다). 없으면 첫 배치다
                 writerDesc._mountDomain      = domain;     // 형제 팩도 같은 도메인을 적는다 — 리더는 그대로 붙이고 마운트가 겹침을 거절한다
-                writerDesc._blockSize        = config._compression._blockSize;
-                writerDesc._writeWindowBytes = config._compression._writeWindowBytes;
                 writerDesc._pDigestProvider  = pBlockDigestProvider;
                 writerDesc._mountPriority    = readMountPriority( params, domain );
                 if ( writerDesc._mountPriority <= 0 )

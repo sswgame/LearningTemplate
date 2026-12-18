@@ -214,6 +214,19 @@ namespace sw
                 return PackPatchBuilder::writeBuildRecord( params._packOutputDir, build, params._packOutputDir.join( PackBuildRecord::kFileName ) );
             }
 
+            /** @brief 팩 쿠킹 설정을 읽습니다. 없거나 틀리면 오류를 남기고 false 입니다(팩 쿠킹 · 패치 만들기가 함께 쓴다). */
+            [[nodiscard]] static bool readPackConfig( PackConfig& outConfig )
+            {
+                expected<PackConfig> config = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
+                if ( config.has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "Headless.PackConfigMissingInvalid", "Pack config: %#", config.error() );
+                    return false;
+                }
+                outConfig = std::move( *config );
+                return true;
+            }
+
             /**
              * @brief 팩 목록 서명자를 `-patch-sign-key` 에서 만듭니다. 키를 주지 않으면 @p outSigner 를 비운 채(서명하지 않는다) true 입니다.
              * @details 개인 키는 저장소 밖 파일에서만 읽는다. 키를 줬는데 읽지 못하거나 제공자가 없으면 서명 없는 산출물로 대신 만들지 않고 false 로 멈춘다.
@@ -258,16 +271,10 @@ namespace sw
                 (void)commandLine.getArgument( CommandLineArgument::PATCH_DIR, params._outputFolder );
                 if ( tryReadSigner( commandLine, params._signer ) == false )
                     return false;
-                const expected<PackConfig> packConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
-                if ( packConfig.has_value() == false )
-                {
-                    SW_LOG_ERROR_ID( "Headless.PackConfigMissingInvalid", "Pack config: %#", packConfig.error() );
+                PackConfig packConfig;
+                if ( readPackConfig( packConfig ) == false )
                     return false;
-                }
-                params._writerDesc._compression      = packConfig->_compression._codec;
-                params._writerDesc._compressionLevel = packConfig->_compression._level;
-                params._writerDesc._blockSize        = packConfig->_compression._blockSize;
-                params._writerDesc._writeWindowBytes = packConfig->_compression._writeWindowBytes;
+                packConfig._compression.applyTo( params._writerDesc );
                 return PackPatchBuilder::makePatch( params );
             }
 
@@ -386,13 +393,8 @@ namespace sw
                 {
                     if ( tryReadSigner( commandLine, chunkSigner ) == false )
                         return false;
-                    expected<PackConfig> readConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
-                    if ( readConfig.has_value() == false )
-                    {
-                        SW_LOG_ERROR_ID( "Headless.PackConfigMissingInvalid", "Pack config: %#", readConfig.error() );
+                    if ( readPackConfig( packConfig ) == false )
                         return false;
-                    }
-                    packConfig          = std::move( *readConfig );
                     packParams          = makePackCookParams( commandLine, context._bDedicatedServer, cookedDir );
                     packParams._pSigner = chunkSigner.has_value() ? &*chunkSigner : nullptr;
                 }

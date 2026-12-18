@@ -45,6 +45,8 @@ namespace sw
 
 namespace sw
 {
+    struct PackWriterDesc;
+
     /**
      * @struct PackCompressionSettings
      * @brief 팩 압축 코덱 · 레벨 · 블록 크기 · 쓰기 창입니다. 코덱은 팩 단위입니다(리더가 헤더의 코덱 하나로 모든 블록을 푼다).
@@ -68,6 +70,8 @@ namespace sw
 
         /** @brief 블록 크기가 2 의 거듭제곱인지, 레벨이 코덱이 받는 범위인지(`CompressionCodecKindInfo::isLevelSupported`) 봅니다(`PackConfig::validate` 가 부른다). 쓰기(`PackStreamWriter::open`)도 거절하지만 그때는 쿠킹이 한참 진행된 뒤다. */
         void validate( ValidationContext& context ) const;
+        /** @brief 코덱 · 레벨 · 블록 크기 · 쓰기 창을 쓰기 설정 @p inoutDesc 에 옮깁니다. 도메인 팩과 패치 팩이 같은 압축을 쓴다. */
+        void applyTo( PackWriterDesc& inoutDesc ) const;
     };
 } // namespace sw
 

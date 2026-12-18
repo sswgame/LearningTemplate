@@ -7,6 +7,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
+#include "Engine/Content/Pack/PackStreamWriter.h"
+
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -107,6 +109,14 @@ namespace sw
             bValid = bValid && ( CharUtil::isAlphaNumeric( letter ) || CharUtil::isAnyOf( letter, "_-" ) );
         }
         return bValid;
+    }
+
+    void PackCompressionSettings::applyTo( PackWriterDesc& inoutDesc ) const
+    {
+        inoutDesc._compression      = _codec;
+        inoutDesc._compressionLevel = _level;
+        inoutDesc._blockSize        = _blockSize;
+        inoutDesc._writeWindowBytes = _writeWindowBytes;
     }
 
     void PackSplitSettings::validate( ValidationContext& context ) const
