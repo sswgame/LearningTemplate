@@ -388,13 +388,12 @@ namespace sw
         /// @brief 텍스처 · 버퍼 레코드의 추적 상태입니다(`RHITrackedState` — Vulkan 이미지 레이아웃과 같은 형식).
         using TrackedState = RHITrackedState<D3D12_RESOURCE_STATES>;
 
-        /// @brief 텍스처 핸들 테이블의 칸입니다. 오프스크린(RTV · DSV 를 가진) 텍스처만 상태를 추적한다 — 나머지는 COMMON 에서 암묵 승격된다.
+        /// @brief 텍스처 핸들 테이블의 칸입니다. 표에 오르는 길은 `createTextureResource` 하나이고, 핸들을 돌려주기 전에 뷰 · 상태를 붙인다.
         struct TextureRecord
         {
             Microsoft::WRL::ComPtr<ID3D12Resource>            _resource;
-            OffscreenTextureRecord                            _offscreen{}; ///< `_bOffscreen` 일 때만 뜻이 있다
-            RHITrackedSubresourceState<D3D12_RESOURCE_STATES> _state;       ///< 서브리소스(밉 × 면) 단위 상태(R-10) — 오프스크린만 추적한다
-            uint8                                             _bOffscreen{ SW_FALSE };
+            OffscreenTextureRecord                            _offscreen{}; ///< 뷰 · 서술(만든 뒤에는 바뀌지 않는다)
+            RHITrackedSubresourceState<D3D12_RESOURCE_STATES> _state;       ///< 서브리소스(밉 × 면) 단위 상태(R-10)
         };
 
         /// @brief 버퍼 핸들 테이블의 칸입니다. 구조 버퍼(`createBuffer(Structured)`)만 상태를 추적한다.

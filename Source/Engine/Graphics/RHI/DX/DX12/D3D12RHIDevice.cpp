@@ -181,7 +181,7 @@ namespace sw
             pList->ResourceBarrier( 1, &barrier );
         };
         const TextureRecord* const pRecord = _gpuTextures.get( texture );
-        if ( pRecord == nullptr || pRecord->_bOffscreen == SW_FALSE )
+        if ( pRecord == nullptr )
         {
             emit( D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES, D3D12_RESOURCE_STATE_COMMON );
             return;
@@ -192,7 +192,7 @@ namespace sw
     bool D3D12RHIDevice::findOffscreenTargetView( RHITextureHandle texture, uint32 slice, uint32 mip, OffscreenTargetView& outView )
     {
         const TextureRecord* const pTextureRecord = _gpuTextures.get( texture );
-        if ( pTextureRecord == nullptr || pTextureRecord->_bOffscreen == SW_FALSE )
+        if ( pTextureRecord == nullptr )
             return false;
 
         const OffscreenTextureRecord& record = pTextureRecord->_offscreen;
@@ -2795,12 +2795,11 @@ namespace sw
         if ( _copyQueue == nullptr )
             return false;
         // 복사 큐는 COMMON 상태의 리소스만 받는다(배리어 없이 암시적 승격 · 감쇠). 만든 텍스처는 모두 추적 상태가 있고 전체 COMMON 에서 출발한다(createTextureResource).
-        // 추적 상태가 없는 텍스처는 COMMON 에서 출발한다고 본다(recordTextureStateDetour).
         const TextureRecord* const pRecord = _gpuTextures.get( texture );
         if ( pRecord == nullptr || findTextureTransferSerial( texture ) != 0 )
             return false;
         D3D12_RESOURCE_STATES state{ D3D12_RESOURCE_STATE_COMMON };
-        return pRecord->_bOffscreen == SW_FALSE || ( pRecord->_state.tryLoadWhole( state ) && state == D3D12_RESOURCE_STATE_COMMON );
+        return pRecord->_state.tryLoadWhole( state ) && state == D3D12_RESOURCE_STATE_COMMON;
     }
 
     void D3D12RHIDevice::waitForCopyQueue()

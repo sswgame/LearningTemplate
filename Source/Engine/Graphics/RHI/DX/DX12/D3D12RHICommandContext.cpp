@@ -461,7 +461,7 @@ namespace sw
         const D3D12_RESOURCE_STATES          newState    = toQueueState( requestedState );
         D3D12RHIDevice::TextureRecord* const pRecord     = _pDevice->findTextureRecord( texture );
         const bool                           bNoResource = pRecord == nullptr || pRecord->_resource == nullptr;
-        if ( bNoResource || pRecord->_bOffscreen == SW_FALSE )
+        if ( bNoResource )
             return 0;
         // 상태 확인과 상태 바꾸기가 한 덩어리여야 한다. RenderGraph::executeParallel 이 같은 레벨의 패스 콜백을 여러 스레드에서 돌리는데,
         // 둘이 같은 텍스처를 전이하면 둘 다 같은 "이전 상태" 를 보고 각자 배리어를 쏴서 두 번째가 before==after 가 된다(검증 오류 → 디바이스 제거).
@@ -496,7 +496,7 @@ namespace sw
     bool D3D12RHICommandContext::findTextureTransitionState( const RHITextureTransition& transition, D3D12_RESOURCE_STATES& outState ) const
     {
         const D3D12RHIDevice::TextureRecord* const pRecord = _pDevice->findTextureRecord( transition._texture );
-        if ( pRecord == nullptr || pRecord->_bOffscreen == SW_FALSE )
+        if ( pRecord == nullptr )
             return false;
         const bool bDepth = pRecord->_offscreen._bHasDSV != SW_FALSE;
         switch ( transition._state )

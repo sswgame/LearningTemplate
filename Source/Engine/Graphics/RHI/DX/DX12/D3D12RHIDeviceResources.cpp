@@ -1009,8 +1009,7 @@ namespace sw
         D3D12RHIDevice::TextureRecord* const pTextureRecord = findTextureRecord( handle );
         if ( pTextureRecord == nullptr )
             reportFatalError( "D3D12: texture handle %# vanished while it was being created", handle.getPacked() );
-        pTextureRecord->_offscreen  = std::move( record );
-        pTextureRecord->_bOffscreen = SW_TRUE;
+        pTextureRecord->_offscreen = std::move( record );
         pTextureRecord->_state.initialize( static_cast<uint16>( mipLevels ), static_cast<uint16>( desc._arraySize ), D3D12_RESOURCE_STATE_COMMON );
         return handle;
     }
@@ -1022,8 +1021,8 @@ namespace sw
         D3D12RHIDevice::TextureRecord taken{};
         if ( _gpuTextures.take( texture, taken ) == false )
             return false;
-        if ( taken._bOffscreen != SW_FALSE )
         {
+            // 뷰를 붙이기 전의 레코드(뷰 생성 실패)는 칸이 비어 돌려줄 것이 없다(`releaseOffscreenViews` 는 `_bHasRTV` · `_bHasDSV` · 추가 목록만 본다).
             ScopedLock<mutex> offscreenLock{ _offscreenViewMutex };
             releaseOffscreenViews( taken._offscreen );
         }
@@ -1090,7 +1089,7 @@ namespace sw
     bool D3D12RHIDevice::describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const
     {
         const D3D12RHIDevice::TextureRecord* const pRecord = findTextureRecord( texture );
-        if ( pRecord == nullptr || pRecord->_bOffscreen == SW_FALSE )
+        if ( pRecord == nullptr )
             return false;
         // 레코드는 요청 형식을 든다. 깊이는 리소스가 typeless 라 DXGI 로 되돌리지 못한다.
         const D3D12RHIDevice::OffscreenTextureRecord& record = pRecord->_offscreen;
