@@ -392,11 +392,6 @@ namespace sw
         return ReflectionValidationInternal::computeHasValidator( type, resolver, false, uniqueVisited );
     }
 
-    bool ReflectionValidation::hasReadValidator( const TypeInfo& type )
-    {
-        return type.hasReadValidator();
-    }
-
     bool ReflectionValidation::computeHasReadValidator( const TypeInfo& type, const TypeResolver& resolver )
     {
         unordered_set<const TypeInfo*> uniqueVisited;

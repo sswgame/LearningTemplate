@@ -39,7 +39,7 @@ namespace sw
                 const utf8 character = pSignature[begin - 1];
                 // 이름 없는 이름공간 마디만 띄어쓰기를 품는다
                 const bool bAnonymousSpace =
-                    character == ' ' && begin >= kAnonymousScopeSize && startsWith( pSignature + begin - kAnonymousScopeSize, kAnonymousScope );
+                    character == ' ' && begin >= kAnonymousScopeSize && string_view( pSignature + begin - kAnonymousScopeSize, kAnonymousScopeSize ) == kAnonymousScope;
                 const bool bPlainSpace         = character == ' ' && bAnonymousSpace == false;
                 const bool bPointerOrReference = character == '*' || character == '&';
                 if ( bPlainSpace || bPointerOrReference )
@@ -96,7 +96,7 @@ namespace sw
             constexpr size_t kAnonymousScopeSize = sizeof( kAnonymousScope ) - 1;
             for ( size_t index = begin; index < end; )
             {
-                if ( index + kAnonymousScopeSize <= end && startsWith( pSignature + index, kAnonymousScope ) )
+                if ( index + kAnonymousScopeSize <= end && string_view( pSignature + index, kAnonymousScopeSize ) == kAnonymousScope )
                 {
                     index += kAnonymousScopeSize;
                     continue;
@@ -111,25 +111,12 @@ namespace sw
                 failMalformedSignature();
         }
 
-        static constexpr bool startsWith( const utf8* pText, const utf8* pPrefix ) noexcept
-        {
-            for ( ; *pPrefix != '\0'; ++pText, ++pPrefix )
-            {
-                if ( *pText != *pPrefix )
-                    return false;
-            }
-            return true;
-        }
-
         static constexpr size_t find( const utf8* pText, const utf8* pNeedle )
         {
-            for ( size_t index = 0; pText[index] != '\0'; ++index )
-            {
-                if ( startsWith( pText + index, pNeedle ) )
-                    return index;
-            }
-            failMalformedSignature();
-            return 0;
+            const size_t index = string_view( pText ).find( pNeedle );
+            if ( index == string_view::npos )
+                failMalformedSignature();
+            return index;
         }
     };
 

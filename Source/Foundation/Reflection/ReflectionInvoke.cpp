@@ -15,27 +15,11 @@ namespace sw
     {
         struct ReflectionInvokeInternal
         {
-            /** @brief 숫자 · bool 로 서로 바꿀 수 있는 내장 타입인지 봅니다. */
+            /** @brief 숫자 · bool 로 서로 바꿀 수 있는 내장 타입인지 봅니다. 갈래는 내장 표(`ReflectBuiltinClass`)가 정하고, atomic 은 표에서 Other 라 따로 받는다. */
             static bool isNumericBuiltin( const ReflectBuiltinIndex builtinIndex ) noexcept
             {
-                switch ( builtinIndex )
-                {
-                    case ReflectBuiltinIndex::kint8:
-                    case ReflectBuiltinIndex::kint16:
-                    case ReflectBuiltinIndex::kint32:
-                    case ReflectBuiltinIndex::kint64:
-                    case ReflectBuiltinIndex::kuint8:
-                    case ReflectBuiltinIndex::kuint16:
-                    case ReflectBuiltinIndex::kuint32:
-                    case ReflectBuiltinIndex::kuint64:
-                    case ReflectBuiltinIndex::kfloat32:
-                    case ReflectBuiltinIndex::kfloat64:
-                    case ReflectBuiltinIndex::kbool:
-                    case ReflectBuiltinIndex::katomic_bool:
-                        return true;
-                    default:
-                        return false;
-                }
+                const ReflectBuiltinClass builtinClass = ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
+                return builtinClass == ReflectBuiltinClass::Number || builtinClass == ReflectBuiltinClass::Bool || builtinIndex == ReflectBuiltinIndex::katomic_bool;
             }
 
             /** @brief 인자 하나를 넘길 수 있는지 — 이름이 같거나, 둘 다 숫자 · bool 이거나, 받는 쪽이 글입니다. */

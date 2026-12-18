@@ -1,7 +1,7 @@
 /**
  * @file AnnotationKey.h
  * @brief 리플렉션 어노테이션 키를 편집기 자동완성에 제공합니다.
- * @details 어노테이션 키는 `PredefinedAnnotationField.xxx`에서, 단위·넷 역할·컨테이너 종류는 각각 `ReflectionUnits.h`,
+ * @details 어노테이션 키는 `PredefinedAnnotationField.xxx`에서, 단위·넷 역할·컨테이너 종류는 각각 `ReflectUnit.h`,
  *          `PredefinedFunctionNetRole.xxx`, `PredefinedContainerKind.xxx`의 정본에서 가져옵니다.
  *          이 파일은 `ReflectionIntellisense.h`에서만 포함하며, 빌드와 ReflectionParser는 읽지 않습니다.
  */
@@ -68,7 +68,7 @@ namespace sw::reflect::attr
 
 #undef SW_ATTR_IN_Property
 #define SW_ATTR_IN_Property SW_ATTR_MEMBER
-    /** @brief `PROPERTY( … )` 의 키입니다. 단위 철자(`Units = mm`)도 멤버로 둔다 — 값 자리에서 이름으로 풀린다(단위 표는 ReflectionUnits.h 의 kArrReflectUnit). */
+    /** @brief `PROPERTY( … )` 의 키입니다. 단위 철자(`Units = mm`)도 멤버로 둔다 — 값 자리에서 이름으로 풀린다(단위 표는 ReflectUnit.h 의 kArrReflectUnit). */
     struct PropertyKeys
     {
 #include "Core/Predefined/PredefinedAnnotationField.xxx"

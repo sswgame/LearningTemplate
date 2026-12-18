@@ -23,7 +23,7 @@ SW_TEST_CASE( SpriteMaterialTest, EmptyMaterialIsAReadError )
     sw::SpriteComponent* pSprite = pObject->addComponent<sw::SpriteComponent>();
     SW_REQUIRE_NOT_NULL( pSprite );
     const sw::TypeInfo& type = *sw::SpriteComponent::StaticType();
-    SW_REQUIRE_TRUE( sw::ReflectionValidation::hasReadValidator( type ) );
+    SW_REQUIRE_TRUE( type.hasReadValidator() );
 
     SW_EXPECT_TRUE( sw::ReflectionValidation::validateRead( type, pSprite ).hasError() );
 

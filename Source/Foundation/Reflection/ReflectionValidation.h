@@ -205,9 +205,7 @@ namespace sw
         static bool hasValidator( const TypeInfo& type );
         /** @brief 위 판정을 지금 구합니다(캐시하지 않는다). 칸 타입을 재귀로 따라가므로 칸 타입의 상속 목록이 지어져 있어야 한다. 칸 타입은 @p resolver 로 찾는다(레지스트리 잠금 안에서도 부른다). */
         static bool computeHasValidator( const TypeInfo& type, const TypeResolver& resolver );
-        /** @brief 읽기 검사(값으로 든 구조체 포함)가 하나라도 있으면 true 입니다(`TypeInfo` 의 판정 비트). */
-        static bool hasReadValidator( const TypeInfo& type );
-        /** @brief 위 판정을 지금 구합니다(캐시하지 않는다, `computeHasValidator` 와 같은 조건). */
+        /** @brief 읽기 검사(값으로 든 구조체 포함)가 하나라도 있는지를 지금 구합니다(캐시하지 않는다, `computeHasValidator` 와 같은 조건). 캐시한 판정은 `TypeInfo::hasReadValidator` 다. */
         static bool computeHasReadValidator( const TypeInfo& type, const TypeResolver& resolver );
     };
 } // namespace sw

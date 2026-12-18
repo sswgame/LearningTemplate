@@ -27,14 +27,8 @@ namespace sw
                 const T& from = *static_cast<const T*>( pFrom );
                 const T& to   = *static_cast<const T*>( pTo );
                 T&       out  = *static_cast<T*>( pOut );
-                if constexpr ( std::is_same_v<T, bool> )
-                {
-                    (void)from;
-                    (void)to;
-                    (void)out;
-                    return false;
-                }
-                else if constexpr ( std::is_floating_point_v<T> )
+                // bool 은 Interp 역할이 없어 `pickBlend` 가 이 함수를 인스턴스화하지 않는다
+                if constexpr ( std::is_floating_point_v<T> )
                 {
                     out = MathUtil::lerpDelta( from, to, static_cast<T>( alpha ) );
                 }
@@ -84,6 +78,18 @@ namespace sw
                 const ReflectBuiltinIndex builtinIndex = prop.resolveValueFacts( TypeRegistry::getBound() )._builtinIndex;
                 return builtinIndex < ReflectBuiltinIndex::kCount ? kArrBlend[static_cast<size_t>( builtinIndex )] : nullptr;
             }
+
+            /** @brief @p type 의 프로퍼티(기반 포함) 가운데 @p isWanted 가 참인 것을 모읍니다. 역할 깃발이 비트필드라 멤버 포인터 대신 술어를 받는다. */
+            template <typename TPredicate>
+            static void collectProperties( const TypeInfo& type, vector<const PropertyInfo*>& outListProperty, TPredicate&& isWanted )
+            {
+                outListProperty.clear();
+                for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+                {
+                    if ( isWanted( *prop._metadata ) )
+                        outListProperty.push_back( &prop );
+                }
+            }
         };
     } // namespace
 } // namespace sw
@@ -92,12 +98,8 @@ namespace sw
 {
     void PropertyRoleUtil::collectReplicatedProperties( const TypeInfo& type, vector<const PropertyInfo*>& outListProperty )
     {
-        outListProperty.clear();
-        for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
-        {
-            if ( prop._metadata->_bReplicated == SW_TRUE )
-                outListProperty.push_back( &prop );
-        }
+        PropertyRoleUtilInternal::collectProperties( type, outListProperty, []( const PropertyMetadata& metadata )
+        { return metadata._bReplicated == SW_TRUE; } );
     }
 
     bool PropertyRoleUtil::callRepNotify( const PropertyInfo& prop, const MutableObjectAddress instance, const ValueAddress oldValue )
@@ -115,12 +117,8 @@ namespace sw
 
     void PropertyRoleUtil::collectInterpProperties( const TypeInfo& type, vector<const PropertyInfo*>& outListProperty )
     {
-        outListProperty.clear();
-        for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
-        {
-            if ( prop._metadata->_bInterp == SW_TRUE )
-                outListProperty.push_back( &prop );
-        }
+        PropertyRoleUtilInternal::collectProperties( type, outListProperty, []( const PropertyMetadata& metadata )
+        { return metadata._bInterp == SW_TRUE; } );
     }
 
     bool PropertyRoleUtil::applyInterpolated( const PropertyInfo& prop, const MutableObjectAddress instance, const ValueAddress from, const ValueAddress to, const float32 alpha )

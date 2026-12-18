@@ -33,7 +33,7 @@ namespace sw
          *          선언이 없는 옛 이름은 여기 없으므로 읽기가 실패합니다(조용히 기본값으로 읽지 않습니다).
          */
         unordered_map<hashed_string, int64> _mapRedirectNameToValue;
-        /** @brief 에디터 메타데이터(`ReflectionEditorMetadata.h` — 커스텀 메타)입니다. 열거형을 등록할 때 `TypeRegistry` 가 붙이고, 없으면(배포 · 적은 것 없음) nullptr 입니다. */
+        /** @brief 에디터 메타데이터(`PropertyEditorMetadata.h` — 커스텀 메타)입니다. 열거형을 등록할 때 `TypeRegistry` 가 붙이고, 없으면(배포 · 적은 것 없음) nullptr 입니다. */
         const EnumEditorMetadata* _pEditor;
         hashed_string             _name;
         hashed_string             _fullyQualifiedName;
@@ -115,16 +115,12 @@ namespace sw
                     *static_cast<uint16*>( pPointer ) = static_cast<uint16>( rawValue );
                     break;
                 }
-                case 4:
-                {
-                    *static_cast<int32*>( pPointer ) = static_cast<int32>( rawValue );
-                    break;
-                }
                 case 8:
                 {
                     *static_cast<int64*>( pPointer ) = rawValue;
                     break;
                 }
+                case 4:
                 default:
                 {
                     *static_cast<int32*>( pPointer ) = static_cast<int32>( rawValue );
@@ -153,12 +149,7 @@ namespace sw
                 return false;
             if ( _bIsBitFlag == SW_FALSE )
                 return _mapValueToName.find( value ) != _mapValueToName.end();
-            int64 declaredBits = 0;
-            for ( const auto& [bitValue, name] : _mapValueToName )
-            {
-                declaredBits |= bitValue;
-            }
-            return ( value & ~declaredBits ) == 0;
+            return ( value & ~collectDeclaredBits() ) == 0;
         }
 
         /** @brief 값의 이름입니다(해시 · 맵 키용, 언리얼 `UEnum::GetNameByValue`). 열거자 `None` 은 빈 이름이다 — 글로 쓸 때는 `toString` 을 쓴다. */
@@ -328,12 +319,7 @@ namespace sw
                 return false;
             if ( _bIsBitFlag != SW_FALSE )
             {
-                int64 knownBits{ 0 };
-                for ( const auto& [bitValue, name] : _mapValueToName )
-                {
-                    knownBits |= bitValue;
-                }
-                if ( ( number & ~knownBits ) != 0 )
+                if ( ( number & ~collectDeclaredBits() ) != 0 )
                     return false;
             }
             else if ( _mapValueToName.find( number ) == _mapValueToName.end() )
@@ -361,6 +347,18 @@ namespace sw
         }
 
     private:
+        /** @brief 선언된 열거자 값을 모두 OR 한 비트입니다(비트플래그의 선언 비트 집합). */
+        int64 collectDeclaredBits() const noexcept
+        {
+            int64 declaredBits = 0;
+            for ( const auto& [bitValue, name] : _mapValueToName )
+            {
+                (void)name;
+                declaredBits |= bitValue;
+            }
+            return declaredBits;
+        }
+
         /** @brief 비트가 정확히 하나 켜진 값인지 봅니다. */
         static constexpr bool isSingleBit( int64 value ) noexcept
         {
@@ -428,7 +426,5 @@ namespace sw
             outValue = result;
             return true;
         }
-
-    public:
     };
 } // namespace sw

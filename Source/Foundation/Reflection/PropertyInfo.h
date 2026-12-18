@@ -11,7 +11,7 @@
 
 namespace sw
 {
-    // 래퍼는 포인터로만 든다 — 연산을 부르는 TU 가 ReflectionContainers.h 를 읽는다
+    // 래퍼는 포인터로만 든다 — 연산을 부르는 TU 가 IContainerWrapper.h 를 읽는다
     struct IContainerWrapper;
     struct ISequenceContainerWrapper;
     // 관찰자는 기반 판정(is_base_of 는 기반이 불완전해도 된다)과 파생 형식을 통한 호출에만 쓴다 — 정의(ReflectionMacros.h)는 그 형식의 헤더가 읽는다.
@@ -87,7 +87,7 @@ namespace sw
          */
         hashed_string                        _handleTargetTypeName;
         vector<hashed_string>                _listAlias; ///< `PROPERTY( Alias = … )` 로 적은 다른 키 목록이다. 이름을 바꾸기 전의 키를 적는다
-        ReflectMetadataBox<PropertyMetadata> _metadata;  ///< `PROPERTY()` 에 적은 메타데이터(`ReflectionMetadata.h`)
+        ReflectMetadataBox<PropertyMetadata> _metadata;  ///< `PROPERTY()` 에 적은 메타데이터(`PropertyMetadata.h`)
         /**
          * @brief 값(`_typeName`) · 원소(`_elementTypeName`) · 키(`_keyTypeName`) 형식에 묶은 레지스트리 사실입니다(세대마다 한 번 찾는다, `ReflectValueBinding`).
          * @details 직렬화기가 값 · 원소마다 이름으로 처리기 · 열거형 · 구조체를 다시 찾지 않게 한다. 묶음은 이름과 함께 쓴다 — 칸 이름을 바꾼 사본은 다시 묶는다.
