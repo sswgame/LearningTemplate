@@ -4,12 +4,13 @@
 
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Serialization/ByteReader.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/AssetScanCache.h"
 
 namespace sw
 {
@@ -26,9 +27,6 @@ namespace sw
             static constexpr int64 kRacyWindowMs = 2000;
             /** @brief `FileStat::_writeTime` 의 100 ns 눈금이 1 ms 에 드는 수입니다. */
             static constexpr uint64 kWriteTicksPerMs = 10000u;
-
-            /** @brief 영속 항목 하나가 파일에서 차지하는 최소 바이트입니다(빈 경로 길이 4 + 크기 · 시각 · 해시 24). */
-            static constexpr size_t kMinCacheEntryBytes = 28;
 
             /** @brief 파일을 조각으로 읽어 해시를 구하고 읽은 바이트를 @p inoutByteCount 에 더합니다(캐시 밖 본체). 못 읽으면 그 오류입니다. */
             static expected<uint64> readFileHash( const DiskPath& absPath, atomic<uint64>& inoutByteCount )
@@ -195,73 +193,56 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             _cachePath = cachePath;
         }
-        vector<uint8> bytes;
-        if ( FileUtil::isRegularFile( cachePath ) == false )
-            return {};
-        if ( FileUtil::readFile( cachePath, bytes ).has_value() == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "content hash cache cannot be read", cachePath.str() } );
-        ByteReader   reader{ bytes.data(), bytes.size() };
-        const uint32 magic   = reader.readUint32();
-        const uint32 version = reader.readUint32();
-        if ( reader.hasFailed() || magic != kCacheFormat._tag )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "content hash cache is not a cache file", cachePath.str() } );
-        if ( version != kCacheFormat._version )
-            return {}; // 다른 판 — 빈 캐시로 시작하고 다음 save 가 이 판으로 덮는다
-        struct LoadedEntry
+        // 파일 틀(머리 · 몸통 해시 · 도장 줄)은 트리 훑기 캐시와 하나다. 줄의 바이트는 해시 8 바이트다.
+        AssetScanCache       file{ kCacheVersion };
+        const expected<void> loaded = file.load( cachePath );
+        if ( loaded.has_value() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "content hash cache cannot be loaded", cachePath.str() } );
+        vector<std::pair<string, Entry>> listLoaded;
+        bool                             bMalformed = false;
+        file.forEachEntry( [&listLoaded, &bMalformed]( const string& key, const FileStat& fileStat, const vector<uint8>& payload )
         {
-            string _key;
-            Entry  _entry;
-        };
-        vector<LoadedEntry> listLoaded;
-        const auto          readEntry = [&reader]( LoadedEntry& outLoaded )
-        {
-            outLoaded._key                        = reader.readString();
-            const bool bKey                       = reader.hasFailed() == false;
-            outLoaded._entry._fileStat._sizeBytes = reader.readUint64();
-            outLoaded._entry._fileStat._writeTime = reader.readUint64();
-            outLoaded._entry._hash                = reader.readUint64();
-            return bKey && outLoaded._entry._hash != 0;
-        };
-        const bool bRead = reader.readCountedList( listLoaded, ContentHashInternal::kMinCacheEntryBytes, readEntry );
-        if ( bRead == false || reader.isFullyRead() == false )
+            uint64 hash = 0;
+            if ( payload.size() == sizeof( hash ) )
+                Memory::copy( &hash, payload.data(), sizeof( hash ) );
+            if ( hash == 0 )
+            {
+                bMalformed = true;
+                return;
+            }
+            listLoaded.emplace_back( key, Entry{ fileStat, hash, 0 } );
+        } );
+        if ( bMalformed )
             return unexpected( Error{ ErrorKind::InvalidArgument, "content hash cache is truncated or malformed", cachePath.str() } );
         ScopedLock<mutex> lock{ _mutex };
-        for ( LoadedEntry& loaded : listLoaded )
+        for ( const auto& [key, entry] : listLoaded )
         {
             // 이 프로세스가 이미 구한 항목이 이긴다. 키는 다시 접는다 — 접는 규칙이 바뀌기 전 파일의 키가 영영 맞지 않는 죽은 항목으로 남지 않게.
-            _mapEntry.emplace( makeKey( loaded._key ), loaded._entry );
+            _mapEntry.emplace( makeKey( key ), entry );
         }
         return {};
     }
 
     expected<void> ContentHashCacheSubsystem::save() const
     {
-        vector<uint8> bytes;
-        AbsolutePath  cachePath;
+        AssetScanCache file{ kCacheVersion };
+        AbsolutePath   cachePath;
         {
             ScopedLock<mutex> lock{ _mutex };
             if ( _cachePath.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "content hash cache has no path - call load first" } );
             cachePath = _cachePath;
-            ByteWriter writer{ bytes };
-            kCacheFormat.write( bytes );
-            const size_t countOffset = writer.getByteCount();
-            writer.writeUint32( 0 );
-            uint32 count = 0;
             for ( const auto& [key, entry] : _mapEntry )
             {
-                // 해시가 아직 없는 자기 쓰기 표와, 저장 시각의 시간 창 안에 고쳐진 도장은 싣지 않는다 — 다음 프로세스는 도장만 믿는다.
-                if ( entry._hash == 0 || ContentHash::isStatStable( entry._fileStat ) == false )
+                // 해시가 아직 없는 자기 쓰기 표는 싣지 않는다. 저장 시각의 시간 창 안에 고쳐진 도장은 `record` 가 거른다 — 다음 프로세스는 도장만 믿는다.
+                if ( entry._hash == 0 )
                     continue;
-                writer.writeString( key );
-                writer.writeUint64( entry._fileStat._sizeBytes );
-                writer.writeUint64( entry._fileStat._writeTime );
-                writer.writeUint64( entry._hash );
-                ++count;
+                vector<uint8> payload( sizeof( entry._hash ) );
+                Memory::copy( payload.data(), &entry._hash, sizeof( entry._hash ) );
+                file.record( key, entry._fileStat, std::move( payload ) );
             }
-            writer.writePodAt( countOffset, count );
         }
-        if ( FileUtil::writeFile( cachePath, bytes.data(), bytes.size() ).has_value() == false )
+        if ( file.save( cachePath ).has_value() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "content hash cache cannot be written", cachePath.str() } );
         return {};
     }

@@ -154,11 +154,11 @@ SW_TEST_CASE( ContentHashCacheTest, CacheFromAnotherVersionIsDropped )
     }
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( cachePath, bytes ).has_value() );
-    SW_REQUIRE_TRUE( bytes.size() >= 8 );
-    const uint32 otherVersion = ContentHashCacheSubsystem::kCacheFormat._version + 1; // 머리: 표지(4 B) 뒤의 판(4 B, 리틀 엔디언)
+    SW_REQUIRE_TRUE( bytes.size() >= 12 );
+    const uint32 otherVersion = ContentHashCacheSubsystem::kCacheVersion + 1; // 머리: 표지(4 B) · 틀의 판(4 B) 뒤의 해시 바이트 판(4 B, 리틀 엔디언)
     for ( uint32 byteIndex = 0; byteIndex < 4; ++byteIndex )
     {
-        bytes[4 + byteIndex] = static_cast<uint8>( otherVersion >> ( 8 * byteIndex ) );
+        bytes[8 + byteIndex] = static_cast<uint8>( otherVersion >> ( 8 * byteIndex ) );
     }
     SW_REQUIRE_TRUE( FileUtil::writeFile( cachePath, bytes.data(), bytes.size() ).has_value() );
     ContentHashCacheSubsystem second;
