@@ -64,9 +64,8 @@ namespace sw
         , _mutex{}
         , _mapValue{}
         , _mapScoreSet{}
-        , _mapInbox{}
-        , _inboxIDAllocator{}
         , _sweepThreshold{ kMinSweepThreshold }
+        , _inboxHub{}
     {
     }
 
@@ -107,59 +106,6 @@ namespace sw
             }
         }
         return reply;
-    }
-
-    Subscription MemoryCacheDatabase::registerInbox( uint64& outInboxID )
-    {
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            outInboxID            = _inboxIDAllocator.allocate();
-            _mapInbox[outInboxID] = Inbox{};
-        }
-        return _subscriptions.issue( outInboxID );
-    }
-
-    void MemoryCacheDatabase::releaseSubscription( uint64 id )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        _mapInbox.erase( id );
-    }
-
-    void MemoryCacheDatabase::subscribe( uint64 inboxID, string_view channel )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        inboxIt = _mapInbox.find( inboxID );
-        if ( inboxIt == _mapInbox.end() )
-            return;
-        vector<string>& listChannel = inboxIt->second._listChannel;
-        VectorUtil::addUnique( listChannel, channel );
-    }
-
-    void MemoryCacheDatabase::unsubscribe( uint64 inboxID, string_view channel )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        inboxIt = _mapInbox.find( inboxID );
-        if ( inboxIt == _mapInbox.end() )
-            return;
-        vector<string>& listChannel = inboxIt->second._listChannel;
-        VectorUtil::removeIf( listChannel, [&channel]( const string& subscribed )
-        { return subscribed == channel; } );
-    }
-
-    int32 MemoryCacheDatabase::takeMessages( uint64 inboxID, vector<CacheMessage>& outListMessage )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        inboxIt = _mapInbox.find( inboxID );
-        if ( inboxIt == _mapInbox.end() )
-            return 0;
-        vector<CacheMessage>& listMessage = inboxIt->second._listMessage;
-        const int32           takenCount  = static_cast<int32>( listMessage.size() );
-        for ( CacheMessage& message : listMessage )
-        {
-            outListMessage.push_back( std::move( message ) );
-        }
-        listMessage.clear();
-        return takenCount;
     }
 
     void MemoryCacheDatabase::clearData()
@@ -436,18 +382,14 @@ namespace sw
 
     void MemoryCacheDatabase::executePublish( const CacheRequest& request, CacheReply& outReply )
     {
-        int64 receiverCount = 0;
-        for ( auto& [inboxID, inbox] : _mapInbox )
+        // 데이터 잠금을 쥔 채 허브 잠금을 잡는다(허브는 데이터를 부르지 않아 거꾸로 잡는 길이 없다). 발행 순서가 실행 순서와 같다.
+        outReply._integer = _inboxHub.deliver( request._key, [&request]()
         {
-            (void)inboxID;
-            if ( VectorUtil::contains( inbox._listChannel, request._key ) == false )
-                continue;
-            CacheMessage& message = inbox._listMessage.emplace_back();
+            CacheMessage message;
             message._bytes.assign( request._value.reveal().data(), request._value.size() );
             message._channel = request._key;
-            ++receiverCount;
-        }
-        outReply._integer = receiverCount;
+            return message;
+        } );
     }
 } // namespace sw
 

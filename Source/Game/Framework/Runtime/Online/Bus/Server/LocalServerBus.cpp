@@ -2,88 +2,6 @@
 
 #include "Game/Framework/Runtime/Online/Bus/Server/LocalServerBus.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-
-#include <algorithm>
-
-namespace sw
-{
-    LocalServerBusHub::LocalServerBusHub()
-        : _mutex{}
-        , _mapInbox{}
-        , _inboxIDAllocator{}
-    {
-    }
-
-    Subscription LocalServerBusHub::registerInbox( uint64& outInboxID )
-    {
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            outInboxID            = _inboxIDAllocator.allocate();
-            _mapInbox[outInboxID] = Inbox{};
-        }
-        return _subscriptions.issue( outInboxID );
-    }
-
-    void LocalServerBusHub::releaseSubscription( uint64 id )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        _mapInbox.erase( id );
-    }
-
-    void LocalServerBusHub::subscribe( uint64 inboxID, string_view topic )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        inboxIt = _mapInbox.find( inboxID );
-        if ( inboxIt == _mapInbox.end() )
-            return;
-        vector<string>& listTopic = inboxIt->second._listTopic;
-        VectorUtil::addUnique( listTopic, topic );
-    }
-
-    void LocalServerBusHub::unsubscribe( uint64 inboxID, string_view topic )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        inboxIt = _mapInbox.find( inboxID );
-        if ( inboxIt == _mapInbox.end() )
-            return;
-        vector<string>& listTopic = inboxIt->second._listTopic;
-        VectorUtil::removeIf( listTopic, [&topic]( const string& subscribed )
-        { return subscribed == topic; } );
-    }
-
-    int32 LocalServerBusHub::deliver( const ServerBusMessage& message )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        int32             receiverCount = 0;
-        for ( auto& [inboxID, inbox] : _mapInbox )
-        {
-            (void)inboxID;
-            if ( VectorUtil::contains( inbox._listTopic, message.getTopic() ) == false )
-                continue;
-            inbox._listMessage.push_back( message );
-            ++receiverCount;
-        }
-        return receiverCount;
-    }
-
-    int32 LocalServerBusHub::takeMessages( uint64 inboxID, vector<ServerBusMessage>& outListMessage )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        inboxIt = _mapInbox.find( inboxID );
-        if ( inboxIt == _mapInbox.end() )
-            return 0;
-        vector<ServerBusMessage>& listMessage = inboxIt->second._listMessage;
-        const int32               takenCount  = static_cast<int32>( listMessage.size() );
-        for ( ServerBusMessage& message : listMessage )
-        {
-            outListMessage.push_back( std::move( message ) );
-        }
-        listMessage.clear();
-        return takenCount;
-    }
-} // namespace sw
-
 namespace sw
 {
     LocalServerBus::LocalServerBus( LocalServerBusHub* pHub, uint64 serverID )
@@ -106,7 +24,8 @@ namespace sw
             return;
         }
         const ServerBusMessage message( vector<uint8>( pData, pData + size ), string{ topic }, _serverID, _sequenceAllocator.allocate() );
-        (void)_pHub->deliver( message );
+        (void)_pHub->deliver( message.getTopic(), [&message]()
+        { return message; } ); // 받는 버스마다 제 사본
     }
 
     void LocalServerBus::subscribe( string_view topic )
