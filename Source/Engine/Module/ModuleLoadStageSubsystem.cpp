@@ -54,26 +54,36 @@ namespace sw
 
 namespace sw
 {
+    namespace
+    {
+        struct ModuleLoadStageSubsystemInternal
+        {
+            /** @brief 내리는 짝(`ModuleLoadStageSubsystem::kUnloadStageName`)을 @p scope 에 더합니다. 정지 한 줄이라 `DelegateSubsystem` 이다. 등록 매크로 인자 안에서는 중괄호 목록의 쉼표가 인자를 가르므로 배열을 여기 둔다. */
+            static void addUnloadStage( SubsystemCollection& scope )
+            {
+                static constexpr const utf8* kArrDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName, ReflectionSubsystem::kSubsystemName, AssetManager::kSubsystemName,
+                                                                  TaskSubsystem::kSubsystemName };
+                // 오디오는 헤더 없이 이름으로 적는다(`IEngineAudio::kOwnerSubsystemName`). 서버는 오디오를 짓지 않고, 없는 이름은 건너뛴다.
+                static constexpr const utf8*   kArrDependent[] = { AsyncFileIOSubsystem::kSubsystemName, IEngineAudio::kOwnerSubsystemName, InputSubsystem::kSubsystemName,
+                                                                   SceneSubsystem::kSubsystemName };
+                const ISubsystemLocator* const pScope          = &scope;
+                (void)scope.add( make_unique<DelegateSubsystem>( ModuleLoadStageSubsystem::kUnloadStageName, kArrDependency, nullptr,
+                                                                 SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [pScope]()
+                {
+                    ModuleLoaderSubsystem* pHost = findSubsystemFrom<ModuleLoaderSubsystem>( pScope );
+                    if ( pHost != nullptr )
+                        pHost->onScenesReleased();
+                } ),
+                                                                 kArrDependent ) );
+            }
+        };
+    } // namespace
+
     // 모듈 라이브러리 창구는 호스트 범위에 있다 — 두 단계가 자기 범위에서 부모로 올라가며 찾는다(호스트 범위가 없으면 올리고 내릴 모듈이 없다).
-    // 내리는 짝(`kUnloadStageName`)은 정지 한 줄이라 `DelegateSubsystem` 으로 함께 더한다.
     SW_ENGINE_SUBSYSTEM( ModuleLoadStageSubsystem, Process, Startup, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
-        const ISubsystemLocator* const pScope = &scope.getScope();
-        (void)scope.emplaceSubsystem<ModuleLoadStageSubsystem>( pScope );
-
-        static constexpr const utf8* kArrUnloadDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName, ReflectionSubsystem::kSubsystemName, AssetManager::kSubsystemName,
-                                                                TaskSubsystem::kSubsystemName };
-        // 오디오는 헤더 없이 이름으로 적는다(`IEngineAudio::kOwnerSubsystemName`) — 서버는 오디오를 짓지 않고, 없는 이름은 건너뛴다.
-        static constexpr const utf8* kArrUnloadDependent[] = { AsyncFileIOSubsystem::kSubsystemName, IEngineAudio::kOwnerSubsystemName, InputSubsystem::kSubsystemName,
-                                                               SceneSubsystem::kSubsystemName };
-        (void)scope.getScope().add( make_unique<DelegateSubsystem>( ModuleLoadStageSubsystem::kUnloadStageName, kArrUnloadDependency, nullptr,
-                                                                    SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [pScope]()
-        {
-            ModuleLoaderSubsystem* pHost = findSubsystemFrom<ModuleLoaderSubsystem>( pScope );
-            if ( pHost != nullptr )
-                pHost->onScenesReleased();
-        } ),
-                                                                    kArrUnloadDependent ) );
+        (void)scope.emplaceSubsystem<ModuleLoadStageSubsystem>( &scope.getScope() );
+        ModuleLoadStageSubsystemInternal::addUnloadStage( scope.getScope() );
     } );
 } // namespace sw
