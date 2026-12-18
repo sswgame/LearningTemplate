@@ -1,9 +1,11 @@
 // MeshImpostorTest — 팔면체 임포스터의 방향 사상 · 세 프레임 고르기 · CPU 굽기 · `.mesh` 의 `IMPO` 덩어리 왕복(nogpu). 셰이더(impostor.hlsl)가 같은 식을 쓴다.
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/BakeStageList.h"
+#include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
@@ -217,6 +219,18 @@ SW_TEST_CASE( MeshImpostorTest, AtlasesBelongToTheirModelSource )
     SW_REQUIRE_EQUAL( listOutputID.size(), listSourceIndex.size() );
     SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[0] );
     SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[1] );
+}
+
+/** @brief [MeshImpostorTest] 팩 쿠킹이 `.mesh` 에서 아틀라스 두 장을 곁 파일로 찾는다 — 식생은 이름 규칙으로 걸어 참조 칸이 없으므로 규칙이 없으면 팩에서 빠진다 */
+SW_TEST_CASE( MeshImpostorTest, AtlasesAreMeshCompanions )
+{
+    vector<string> listCompanion;
+    AssetCompanionRule::appendCompanionPaths( "common/models/tree.mesh", listCompanion );
+    SW_EXPECT_TRUE( VectorUtil::contains( listCompanion, MeshImpostor::makeAlbedoPath( "common/models/tree.mesh" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listCompanion, MeshImpostor::makeNormalDepthPath( "common/models/tree.mesh" ) ) );
+    vector<string> listTextureCompanion;
+    AssetCompanionRule::appendCompanionPaths( "common/textures/tree.png", listTextureCompanion );
+    SW_EXPECT_FALSE( VectorUtil::contains( listTextureCompanion, MeshImpostor::makeAlbedoPath( "common/textures/tree.png" ) ) );
 }
 
 SW_TEST_FILE_END()

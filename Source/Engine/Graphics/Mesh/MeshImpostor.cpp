@@ -6,8 +6,10 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/BakeStageList.h"
+#include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Asset/Image/ImageFileWriter.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
@@ -307,6 +309,15 @@ namespace sw
                 path.appendFormat( "%#/%#%#", folder, stem, suffix );
                 return string( path.view() );
             }
+
+            /** @brief `.mesh` 의 아틀라스 한 장을 내는 곁 파일 규칙입니다. 규칙 하나가 파일 하나라 두 장은 두 규칙이다. 식생이 이 이름으로 텍스처를 걸어 참조 칸이 없다. */
+            template <bool bAlbedo>
+            static string makeAtlasCompanion( string_view assetID )
+            {
+                if ( StringUtil::endsWith( assetID, MeshAssetFormat::kExtension, TextCase::IgnoreCase ) == false )
+                    return {};
+                return bAlbedo ? MeshImpostor::makeAlbedoPath( assetID ) : MeshImpostor::makeNormalDepthPath( assetID );
+            }
         };
     } // namespace
 } // namespace sw
@@ -487,3 +498,6 @@ namespace sw
         return MeshImpostorInternal::makeSidePath( meshPath, ".impostor_normal.dds" );
     }
 } // namespace sw
+
+SW_ASSET_COMPANION( MeshImpostorAlbedo, &::sw::MeshImpostorInternal::makeAtlasCompanion<true> );
+SW_ASSET_COMPANION( MeshImpostorNormalDepth, &::sw::MeshImpostorInternal::makeAtlasCompanion<false> );
