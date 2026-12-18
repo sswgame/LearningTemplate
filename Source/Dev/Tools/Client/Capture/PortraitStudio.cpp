@@ -71,9 +71,7 @@ namespace sw
             {
                 vector<GameObject*> listObject;
                 manager.getAllGameObjects( key, listObject );
-                float3 boundsMin{ MathUtil::kMaxFloat, MathUtil::kMaxFloat, MathUtil::kMaxFloat };
-                float3 boundsMax{ MathUtil::kMinFloat, MathUtil::kMinFloat, MathUtil::kMinFloat };
-                bool   bAny = false;
+                AABB bounds = AABB::empty();
                 for ( GameObject* pObject : listObject )
                 {
                     for ( Component* pComponent : pObject->getComponents() )
@@ -82,17 +80,14 @@ namespace sw
                         if ( pMesh == nullptr || pMesh->getMesh() == nullptr )
                             continue;
                         // 메시의 실제 경계 상자를 월드로 옮긴다. 컴포넌트의 경계 구(단위 상자 반지름일 수 있다)는 사람 모양처럼 좁은 대상을 크게 잡는다.
-                        const Mesh& mesh  = *pMesh->getMesh();
-                        const AABB  world = AABB{ mesh.getLocalBoundsMin(), mesh.getLocalBoundsMax() }.transformedBy( pMesh->getWorldMatrix() );
-                        boundsMin         = float3::min( boundsMin, world._min );
-                        boundsMax         = float3::max( boundsMax, world._max );
-                        bAny              = true;
+                        const Mesh& mesh = *pMesh->getMesh();
+                        bounds           = bounds.unionWith( AABB{ mesh.getLocalBoundsMin(), mesh.getLocalBoundsMax() }.transformedBy( pMesh->getWorldMatrix() ) );
                     }
                 }
-                if ( bAny == false )
+                if ( bounds.isValid() == false )
                     return false;
-                outCenter = ( boundsMin + boundsMax ) * 0.5f;
-                outRadius = MathUtil::max( 0.05f, ( boundsMax - boundsMin ).getLength() * 0.5f );
+                outCenter = bounds.getCenter();
+                outRadius = MathUtil::max( 0.05f, bounds.getSize().getLength() * 0.5f );
                 return true;
             }
 
@@ -180,7 +175,7 @@ namespace sw
         }
         // 스튜디오는 틱하지 않으므로 게임 루프가 프레임마다 하는 일을 여기서 차례로 한다 — 스폰이 건 에셋(메시 · 텍스처) 일을 끝내고(`finishPendingAssetJobs`),
         // 도착한 메시를 컴포넌트에 넣고(씬 프레임의 `AssetArrival` 단계), 경로로 얻은 머티리얼을 초기화한다(게임 스레드 — 상수 버퍼는 렌더 스레드의 프록시가 만든다).
-        // 예전에는 앞의 둘이 빠져 비동기 메시(`.mesh` 경로)를 쓰는 프리팹은 "그릴 메시 없음" 으로 실패했다(그 길을 도는 테스트가 없었다 — `Bake.Portraits`).
+        // 앞의 둘을 빼면 비동기 메시(`.mesh` 경로)를 쓰는 프리팹이 "그릴 메시 없음" 으로 진다(`Bake.Portraits`).
         assetManager.finishPendingAssetJobs();
         pManager->getPrimitiveRegistry().finishTimedAssetWaits(); // 스튜디오는 시간을 흘리지 않는다 - 도착한 메시의 등장 디더를 끝내 다 나타난 모습을 찍는다
         assetManager.getAssetCache<MaterialCache>().initializePending( _capture.getDevice() );
@@ -323,11 +318,8 @@ namespace sw
         // 장은 묶음마다 워커가 제 칸에 쓴다 — 줄기가 같은 두 장은 같은 파일에 함께 쓰거나 뒤 묶음이 앞 장을 덮는다. 목록 전체를 그리기 전에 본다.
         vector<string>        listPath;
         unordered_set<string> uniqueStem;
-        for ( const string_view part : StringUtil::split( prefabList, ",", { ._bDropEmpty = true } ) )
+        for ( const string_view path : StringUtil::split( prefabList, ",", StringUtil::kSplitTrimDropEmpty ) )
         {
-            const string_view path = StringUtil::trim( part );
-            if ( path.empty() )
-                continue;
             if ( uniqueStem.insert( string( makeFileStem( path ) ) ).second == false )
                 return unexpected( Error{ ErrorKind::AlreadyExists, "another prefab in the list has the same portrait file name", path } );
             listPath.emplace_back( path );
