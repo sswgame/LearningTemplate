@@ -2,6 +2,8 @@
 
 #include "Foundation/Network/Transport/StreamPeer.h"
 
+#include "Core/Container/SecretBuffer.h"
+
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 

@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/LoopbackPkceLoginClient.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"

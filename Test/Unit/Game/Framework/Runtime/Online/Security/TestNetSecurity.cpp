@@ -1,6 +1,7 @@
 // NetSecurityTest — TLS 컨텍스트 도우미: 설정 경로 풀기, 짝 없는 인증서 · 키와 없는 파일의 거절, 이름도 지문도 없는 클라이언트를 만들지 않는 것(nogpu).
 #include "pch.h"
 
+#include "Core/Container/SecretBuffer.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Path/AbsolutePath.h"

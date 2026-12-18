@@ -102,14 +102,7 @@ namespace sw
             packet._from = from;
             packet._to   = to;
             _listInFlight.push_back( std::move( packet ) );
-            for ( LoopbackTransport& endpoint : _listEndpoint )
-            {
-                if ( endpoint.getLocalAddress() == to )
-                {
-                    pReceiver = &endpoint;
-                    break;
-                }
-            }
+            pReceiver = findEndpointLocked( to );
         }
         // 받는 엔드포인트가 `waitForReceive` 에서 자고 있으면 깨워 배달하게 한다. 엔드포인트는 망이 사는 동안 자리를 옮기지 않아 잠금 밖에서 불러도 된다.
         if ( pReceiver != nullptr )
@@ -122,21 +115,24 @@ namespace sw
         // 보낸 순서대로 — 한 엔드포인트가 보낸 것은 순서가 지켜진다.
         for ( InFlight& packet : _listInFlight )
         {
-            bool bDelivered = false;
-            for ( LoopbackTransport& endpoint : _listEndpoint )
-            {
-                if ( endpoint.getLocalAddress() == packet._to )
-                {
-                    endpoint.deliver( packet._from, std::move( packet._buffer ) );
-                    bDelivered = true;
-                    break;
-                }
-            }
+            LoopbackTransport* const pReceiver = findEndpointLocked( packet._to );
+            if ( pReceiver != nullptr )
+                pReceiver->deliver( packet._from, std::move( packet._buffer ) );
             // 받을 엔드포인트가 없으면(닫힌 포트) 버린다 — UDP 와 같다.
-            _deliveredCount += bDelivered ? 1u : 0u;
-            _droppedCount += bDelivered ? 0u : 1u;
+            _deliveredCount += pReceiver != nullptr ? 1u : 0u;
+            _droppedCount += pReceiver != nullptr ? 0u : 1u;
         }
         _listInFlight.clear();
+    }
+
+    LoopbackTransport* LoopbackNetwork::findEndpointLocked( const NetAddress& address )
+    {
+        for ( LoopbackTransport& endpoint : _listEndpoint )
+        {
+            if ( endpoint.getLocalAddress() == address )
+                return &endpoint;
+        }
+        return nullptr;
     }
 
     bool LoopbackNetwork::takeDatagram( LoopbackTransport* pEndpoint, NetAddress& outFrom, SecretBuffer& outBuffer )

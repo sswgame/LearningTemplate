@@ -572,7 +572,7 @@ namespace sw
     NetHandleResult NetMessageRouter::deliverOrHold( INetPeers& peers, NetPeerRole role, const NetInboundMessage& message, const uint8* pData, MissingHandlerAction missingHandler )
     {
         const NetMessageContext   context{ pData, message._size, message._connectionID, message._channel, message._size > 0 ? pData[0] : uint8{ 0 } };
-        const bool                bReliable = message._channel == NetChannelKind::ReliableOrdered || message._channel == NetChannelKind::ReliableUnordered;
+        const bool                bReliable = isReliable( message._channel );
         INetMessageHandler* const pHandler  = message._size > 0 ? _arrKindHandler[pData[0]] : nullptr;
         if ( pHandler == nullptr )
         {
@@ -594,7 +594,7 @@ namespace sw
             holdMessage( peers, message, pData, 0, kMissingHandlerHold, HoldReason::MissingHandler ); // 처리기를 기다리던 앞 메시지를 앞지르지 않는다
             return NetHandleResult::NotReady;
         }
-        const int32  headSize         = pHandler->isWorldScoped() ? 2 : 1;
+        const int32  headSize         = pHandler->getHeaderSize();
         const uint32 holdMilliseconds = bReliable ? pHandler->getHoldLimit( pData[0] ) : 0u;
         const uint64 key              = holdMilliseconds != 0u && message._size >= headSize ? pHandler->readMessageHoldKey( pData[0], BitReader( pData + headSize, message._size - headSize ) ) : 0u;
         if ( holdMilliseconds != 0u && isBlockedByHeld( message._connectionID, rangeBase, key ) )
@@ -638,7 +638,7 @@ namespace sw
             if ( pHandler != nullptr )
             {
                 const int32 size     = static_cast<int32>( held._buffer.size() );
-                const int32 headSize = pHandler->isWorldScoped() ? 2 : 1;
+                const int32 headSize = pHandler->getHeaderSize();
                 if ( isFromOtherWorld( *pHandler, held._buffer.data(), size ) )
                 {
                     reportDeliveryFailed( peers, held, NetDeliveryFailure::WorldChanged ); // 기다리는 사이 월드가 바뀌었다
@@ -776,7 +776,7 @@ namespace sw
 
     bool NetMessageRouter::countOverLimit( int32 connectionID, uint8 kind, NetChannelKind channel )
     {
-        const bool bReliable = channel == NetChannelKind::ReliableOrdered || channel == NetChannelKind::ReliableUnordered;
+        const bool bReliable = isReliable( channel );
         // 처리기 없는 종류도 서버는 거절하지 않고 미룬다(유니티 NGO 의 DeferredMessageManager 처럼). 서버도 씬을 다시 여는 동안 처리기가 빈다.
         // 언리얼처럼 모르는 것을 받자마자 끊으면 그 틈에 정상 클라이언트가 끊긴다. 대신 보류 줄로 시킬 수 있는 일에 요청 상한을 건다.
         const bool bMissingHandler = bReliable && _arrKindHandler[kind] == nullptr && kind >= NetMessageRange::kFramework;
@@ -803,7 +803,7 @@ namespace sw
     void NetMessageRouter::refuseOverLimit( INetPeers& peers, int32 connectionID, uint8 kind, NetChannelKind channel )
     {
         _overLimitCount.add();
-        const bool bReliable = channel == NetChannelKind::ReliableOrdered || channel == NetChannelKind::ReliableUnordered;
+        const bool bReliable = isReliable( channel );
         if ( bReliable == false )
             return; // 잃어도 되는 것이다 — 로그도 남기지 않는다(요청으로 로그를 채울 수 있다)
         const uint32 maxPerPoll = _arrKindHandler[kind] == nullptr ? kMissingHandlerMaxPerPoll : static_cast<uint32>( _arrKindMaxPerPoll[kind] );
@@ -825,7 +825,7 @@ namespace sw
             _malformedCount.add();
             return NetHandleResult::Malformed; // 반대 방향 종류다 — 처리기는 자기 역할이 받는 종류만 본다
         }
-        const int32 headSize = pHandler->isWorldScoped() ? 2 : 1; // 종류 · 월드 세대
+        const int32 headSize = pHandler->getHeaderSize();
         if ( size < headSize || context._connectionID < 0 )
         {
             _malformedCount.add();

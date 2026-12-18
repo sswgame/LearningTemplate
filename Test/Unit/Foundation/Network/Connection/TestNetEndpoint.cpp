@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/String/fixed_string.h"

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.h"
 
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Log/Logger.h"

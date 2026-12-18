@@ -2,6 +2,7 @@
 // 키는 케이스마다 새로 만들고 실제 계정은 쓰지 않는다. APNs 는 이 파일의 가짜 서버가 처음으로 전송까지 지난다 - `TestPushProviders.cpp` 는 HTTP/2 서버가 없어 요청 만들기 · 응답 분류만 본다(nogpu).
 #include "pch.h"
 
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"

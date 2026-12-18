@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPCacheStore.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Time/IClock.h"

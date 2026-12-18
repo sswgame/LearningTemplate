@@ -162,6 +162,10 @@ namespace sw
         bool hasDatagram( const LoopbackTransport* pEndpoint ) const;
 
     private:
+        /** @brief 주소가 @p address 인 엔드포인트입니다. 없으면(닫힌 포트) nullptr 입니다. */
+        LoopbackTransport* findEndpointLocked( const NetAddress& address ) SW_REQUIRES_LOCK( _mutex );
+
+    private:
         struct InFlight
         {
             SecretBuffer _buffer{};

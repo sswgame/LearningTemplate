@@ -7,6 +7,7 @@
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
@@ -1724,7 +1725,7 @@ namespace sw
     bool NetEndpoint::sendLocked( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode )
     {
         NetEndpointSlot* pSlot         = _slotTable.findConnected( connectionID );
-        const bool       bReliable     = channel == NetChannelKind::ReliableOrdered || channel == NetChannelKind::ReliableUnordered;
+        const bool       bReliable     = isReliable( channel );
         const bool       bChecksWindow = pSlot != nullptr && bReliable && mode._kind == NetSendMode::Kind::FailOnFull;
         if ( bChecksWindow && pSlot->_connection->isReliableBulkWindowFull( size ) )
             return false;

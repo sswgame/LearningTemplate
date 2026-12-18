@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
@@ -14,7 +15,6 @@
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
-#include <cstring>
 #include <mutex>
 
 namespace sw

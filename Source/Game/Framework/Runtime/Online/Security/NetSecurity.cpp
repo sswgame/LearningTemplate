@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
 
+#include "Core/Container/SecretBuffer.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
