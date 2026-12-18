@@ -34,19 +34,7 @@ namespace sw::editor
             /** @brief @p count 개의 숫자 배열을 읽습니다. 배열이 아니거나 길이나 원소 종류가 다르면 false 를 반환합니다. */
             [[nodiscard]] static bool readFloats( const JSONValue& value, float32* pOutValue, uint32 count )
             {
-                if ( value.isArray() == false || value.size() != count )
-                    return false;
-                for ( uint32 index = 0; index < count; ++index )
-                {
-                    const JSONValue element = value.at( index );
-                    if ( element.isNumber() == false )
-                        return false;
-                    const optional<float32> number = element.read<float32>();
-                    if ( number.has_value() == false )
-                        return false;
-                    pOutValue[index] = *number;
-                }
-                return true;
+                return value.isArray() && value.size() == count && value.readFloats( 0, pOutValue, count );
             }
 
             /** @brief 입력 접근자 @p pInput 을 키 시각으로 읽고 `isValidNextKeyTime` 으로 순서를 봅니다. 관절 채널과 모프 가중치 채널이 함께 쓴다. */

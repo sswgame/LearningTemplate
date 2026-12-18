@@ -30,19 +30,11 @@ namespace sw
             }
         }
 
+        /** @brief 배열 칸 @p key 가 수 @p count 개 그대로이면 읽습니다. 칸 읽기는 `JSONValue::readFloats` 다(길이가 다르면 거절한다 — 손으로 고친 파일). */
         [[nodiscard]] bool readFloats( const JSONValue& parent, string_view key, float32* pOutValue, uint32 count )
         {
             const JSONValue array = parent.get( key );
-            if ( array.isArray() == false || array.size() != count )
-                return false;
-            for ( uint32 index = 0; index < count; ++index )
-            {
-                const auto value = array.at( index ).read<float32>();
-                if ( value.has_value() == false )
-                    return false;
-                pOutValue[index] = *value;
-            }
-            return true;
+            return array.isArray() && array.size() == count && array.readFloats( 0, pOutValue, count );
         }
 
         [[nodiscard]] bool readEntry( const JSONValue& node, VisualLogEntry& outEntry )
