@@ -86,10 +86,10 @@ namespace sw::editor
         /** @brief 새 원문이 훑어지면 원문을 바꾸고 true 입니다. @p bReload 이면 인스턴스도 다시 읽는다 — 읽지 못하는 글은 받지 않는다. */
         [[nodiscard]] bool acceptText( string text, bool bReload );
         /**
-         * @brief 원문을 형식 @p type 의 새 인스턴스로 읽습니다(@p bInherited 이면 펼쳐서). 읽지 못하면 무효 인스턴스입니다. 펼친 글을 @p outFlat 에 둡니다(부모가 없으면 빈 글).
-         * @details 문서 칸을 보지 않는다. `load` 가 칸을 바꾸기 전에 새 값으로 부른다.
+         * @brief 원문을 형식 @p type 의 새 인스턴스로 읽습니다(@p bInherited 이면 펼쳐서). 펼친 글을 @p outFlat 에, 그 훑은 결과를 @p outFlatParsed 에 둡니다(부모가 없으면 빈 글).
+         * @details 인스턴스를 읽지 못하거나 펼친 글을 훑지 못하면 무효 인스턴스다. 문서 칸을 보지 않는다 — `load` · `applyText` · `acceptText` 가 칸을 바꾸기 전에 새 값으로 부른다.
          */
-        [[nodiscard]] static ReflectedInstance readInstance( const TypeInfo& type, bool bInherited, string_view text, string_view sourceID, string& outFlat );
+        [[nodiscard]] static ReflectedInstance readInstance( const TypeInfo& type, bool bInherited, string_view text, string_view sourceID, string& outFlat, CatalogXMLText& outFlatParsed );
         /** @brief 글 @p text 의 부모 사슬을 펼쳐 형식 @p type 의 인스턴스로 읽습니다. 조건(`_when`)은 풀지 않는다 — 원문에 남는 것이 편집 대상이다. */
         [[nodiscard]] static ReflectedInstance readFlattened( const TypeInfo& type, string_view text, string_view sourceID, string& outFlat );
         void                                   notifyEdited( string_view label ) const;

@@ -54,12 +54,20 @@ namespace sw::editor
         void drawRow( const CatalogDocument& document, const CatalogDocument::Group& group, int32 elementIndex, int32 rowPosition, bool bFirstGroup, bool& inoutbFirstCell, bool& inoutbFirstCurveButton, bool& inoutbFirstVariantButton );
         /** @param width 칸 폭입니다. 표 칸은 남은 폭 전부, 곡선 키 줄은 한 줄에 칸 셋이 서도록 글자 칸 수입니다. */
         void drawCell( const CatalogDocument& document, int32 elementIndex, const string& column, bool bFirstCell, EditorWidth width );
+        /** @brief 칸 하나에서 사용자가 고른 편집입니다. */
+        enum class CellEdit : uint8
+        {
+            None,
+            Commit, ///< 입력 칸을 떠날 때 값이 바뀌었다(`outCommitted`)
+            Unset   ///< 휠클릭 되돌리기나 맥락 메뉴의 Unset
+        };
         /**
-         * @brief 고칠 수 있는 칸 하나를 그립니다. 입력 칸을 떠날 때 값이 바뀌었으면 @p outCommitted 에 담아 true 입니다.
+         * @brief 고칠 수 있는 칸 하나와 그 휠클릭 되돌리기(EditorUI R10) · Unset 맥락 메뉴를 그립니다. 행 칸과 자식 칸이 함께 쓴다.
          * @param bAbsent 이 항목이 적지 않은 칸입니다(어둡게 — 비어 있는 값과 다르다).
          * @param bDim 물려받은 값입니다(흐리게 — 이 항목이 적은 값이 아니다).
+         * @param bCanRevert 휠클릭으로 상속값에 되돌릴 수 있는 칸입니다. @param bCanUnset 맥락 메뉴에 Unset 을 보입니다.
          */
-        [[nodiscard]] bool drawValueField( string_view shown, bool bAbsent, bool bDim, EditorWidth width, bool bMarkFirst, string& outCommitted );
+        [[nodiscard]] CellEdit drawValueField( string_view shown, bool bAbsent, bool bDim, EditorWidth width, bool bMarkFirst, bool bCanRevert, bool bCanUnset, string& outCommitted );
         /** @brief "자식 원소" 창입니다 - 행의 자식 원소를 규칙대로 펼쳐 보이고 고칩니다. 적은 칸만 저장합니다(`CatalogDocument::setChildCell`). */
         void drawChildPopup( const CatalogDocument& document );
         void drawChildSection( const CatalogChildSection& section, bool& inoutbFirstCell, bool& inoutbFirstAdd, bool& inoutbFirstRemove );

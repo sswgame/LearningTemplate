@@ -246,38 +246,27 @@ namespace sw::editor
         const string_view   shown      = pValue != nullptr ? string_view( *pValue ) : ( pInherited != nullptr ? string_view( pInherited ) : string_view{} );
         string              committed;
         // 휠클릭 = 상속값으로(EditorUI R10) — `_base` 를 적은 행이 적은 칸만(`CatalogDocument::canRevertToInherited`). 칸을 지우면 `_base` 의 값(없으면 스키마 기본)이 보인다(데이터 상속 규칙). 되돌리기는 행 메뉴의 Unset 과 같은 한 단계다.
-        const bool        bCanRevert = document.canRevertToInherited( elementIndex, column );
-        EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup();
-        const bool        bCommitted = drawValueField( shown, pValue == nullptr, pInherited != nullptr, width, false, committed );
-        bool              bHovered   = false;
-        const bool        bReset     = resetGroup.finishResetToDefaultGroup( bCanRevert, bHovered );
+        const bool     bCanRevert = document.canRevertToInherited( elementIndex, column );
+        const CellEdit cellEdit   = drawValueField( shown, pValue == nullptr, pInherited != nullptr, width, false, bCanRevert, pValue != nullptr, committed );
         // 시나리오가 휠클릭할 칸 — `catalog.revert.<행 id>.<칸>`(되돌릴 수 있는 칸에만).
         const string* pRowID = bCanRevert && EditorAutomationMarks::isEnabled() ? document.findCellValue( elementIndex, "id" ) : nullptr;
         if ( pRowID != nullptr )
             EditorAutomationMarks::recordFormat( "catalog.revert.%#.%#", pRowID->c_str(), column.c_str() );
-        if ( bCommitted )
+        if ( cellEdit == CellEdit::Commit )
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::SetCell, elementIndex, column, committed };
-        if ( bReset )
+        if ( cellEdit == CellEdit::Unset )
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, elementIndex, column, string() };
         if ( bFirstCell )
             EditorAutomationMarks::record( "catalog.cell.first" );
-
-        if ( pValue != nullptr )
-        {
-            if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##cellMenu" ) )
-            {
-                if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "UnsetAttribute" ) } ) )
-                    _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, elementIndex, column, string() };
-            }
-        }
     }
 
-    bool CatalogTableEditor::drawValueField( string_view shown, bool bAbsent, bool bDim, EditorWidth width, bool bMarkFirst, string& outCommitted )
+    CatalogTableEditor::CellEdit CatalogTableEditor::drawValueField( string_view shown, bool bAbsent, bool bDim, EditorWidth width, bool bMarkFirst, bool bCanRevert, bool bCanUnset, string& outCommitted )
     {
-        const ImGuiID cellID   = ImGui::GetID( "##cell" );
-        const bool    bEditing = _editID == cellID;
-        string        display  = bEditing ? _editText : string( shown );
-        bool          bChanged = false;
+        EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup();
+        const ImGuiID     cellID     = ImGui::GetID( "##cell" );
+        const bool        bEditing   = _editID == cellID;
+        string            display    = bEditing ? _editText : string( shown );
+        bool              bChanged   = false;
         {
             EditorStyleScope cellStyle;
             if ( bAbsent && bEditing == false )
@@ -311,7 +300,16 @@ namespace sw::editor
         {
             _editID = 0;
         }
-        return bCommitted;
+        bool bHovered = false;
+        bool bUnset   = resetGroup.finishResetToDefaultGroup( bCanRevert, bHovered );
+        if ( bCanUnset )
+        {
+            if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##cellMenu" ) )
+                bUnset = EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "UnsetAttribute" ) } ) || bUnset;
+        }
+        if ( bUnset )
+            return CellEdit::Unset;
+        return bCommitted ? CellEdit::Commit : CellEdit::None;
     }
 
     void CatalogTableEditor::drawChildPopup( const CatalogDocument& document )
@@ -486,25 +484,15 @@ namespace sw::editor
             }
             else
             {
-                // 휠클릭 = 상속값으로(R10) — 이 원소가 적은 열쇠 아닌 칸만(행 메뉴의 Unset 과 같은 조건 · 같은 편집).
-                string            committed;
-                EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup();
-                const bool        bCommitted = drawValueField( cell._value, cell._bWritten == false, cell._bInherited, EditorWidth::fill(), inoutbFirstCell, committed );
-                bool              bHovered   = false;
-                const bool        bReset     = resetGroup.finishResetToDefaultGroup( cell._bWritten && cell._bKey == false, bHovered );
-                if ( bCommitted )
+                // 휠클릭 = 상속값으로(R10) — 이 원소가 적은 열쇠 아닌 칸만(메뉴의 Unset 과 같은 조건 · 같은 편집).
+                string         committed;
+                const bool     bCanUnset = cell._bWritten && cell._bKey == false;
+                const CellEdit cellEdit  = drawValueField( cell._value, cell._bWritten == false, cell._bInherited, EditorWidth::fill(), inoutbFirstCell, bCanUnset, bCanUnset, committed );
+                if ( cellEdit == CellEdit::Commit )
                     _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::SetChildCell, _childOwner.value(), cell._column, committed, node._path };
-                if ( bReset )
+                if ( cellEdit == CellEdit::Unset )
                     _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetChildCell, _childOwner.value(), cell._column, string(), node._path };
                 inoutbFirstCell = false;
-                if ( cell._bWritten && cell._bKey == false )
-                {
-                    if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##cellMenu" ) )
-                    {
-                        if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "UnsetAttribute" ) } ) )
-                            _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetChildCell, _childOwner.value(), cell._column, string(), node._path };
-                    }
-                }
             }
         }
     }

@@ -215,9 +215,8 @@ namespace sw::editor
         }
         string            flatText;
         CatalogXMLText    flatParsed;
-        ReflectedInstance instance    = readInstance( type, bInherited, newText, sourceID, flatText );
-        const bool        bUnreadable = instance.isValid() == false || ( bInherited && flatParsed.parse( flatText ).has_value() == false );
-        if ( bUnreadable )
+        ReflectedInstance instance = readInstance( type, bInherited, newText, sourceID, flatText, flatParsed );
+        if ( instance.isValid() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the document could not be read as its type - see the log", type._name.view() } );
         _pType        = &type;
         _instance     = std::move( instance );
@@ -256,10 +255,15 @@ namespace sw::editor
         return writer.writeText( path, _text ) == AssetWriteResult::Written;
     }
 
-    ReflectedInstance ReflectedXMLDocument::readInstance( const TypeInfo& type, bool bInherited, string_view text, string_view sourceID, string& outFlat )
+    ReflectedInstance ReflectedXMLDocument::readInstance( const TypeInfo& type, bool bInherited, string_view text, string_view sourceID, string& outFlat, CatalogXMLText& outFlatParsed )
     {
         if ( bInherited )
-            return readFlattened( type, text, sourceID, outFlat );
+        {
+            ReflectedInstance flattened = readFlattened( type, text, sourceID, outFlat );
+            if ( flattened.isValid() && outFlatParsed.parse( outFlat ).has_value() == false )
+                flattened.reset();
+            return flattened;
+        }
         outFlat.clear();
         ReflectedInstance fresh = ReflectedInstance::create( type );
         if ( fresh.isValid() && XMLSerializer::deserialize( fresh.get(), type, text ).isRead() == false )
@@ -292,9 +296,8 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ReflectedXMLDocument.UndoTextUnreadable", "Undo text of '%#' could not be read - the document is left as it was", _sourceID.c_str() );
             return false;
         }
-        ReflectedInstance instance    = readInstance( *_pType, isInherited(), fresh, _sourceID, flatText );
-        const bool        bUnreadable = instance.isValid() == false || ( isInherited() && flatParsed.parse( flatText ).has_value() == false );
-        if ( bUnreadable )
+        ReflectedInstance instance = readInstance( *_pType, isInherited(), fresh, _sourceID, flatText, flatParsed );
+        if ( instance.isValid() == false )
         {
             SW_LOG_ERROR_ID( "ReflectedXMLDocument.UndoTextNotApplied", "Undo text of '%#' could not be applied - the document is left as it was", _sourceID.c_str() );
             return false;
@@ -316,9 +319,8 @@ namespace sw::editor
         {
             string            flatText;
             CatalogXMLText    flatParsed;
-            ReflectedInstance fresh       = readInstance( *_pType, isInherited(), text, _sourceID, flatText );
-            const bool        bUnreadable = fresh.isValid() == false || ( isInherited() && flatParsed.parse( flatText ).has_value() == false );
-            if ( bUnreadable )
+            ReflectedInstance fresh = readInstance( *_pType, isInherited(), text, _sourceID, flatText, flatParsed );
+            if ( fresh.isValid() == false )
                 return false;
             if ( bReload )
                 _instance = std::move( fresh );

@@ -76,10 +76,8 @@ namespace sw::editor
         endNode._position._y = 120.0f;
         outGraph._listNode.push_back( endNode );
 
-        const auto pinIn = []( uint32 nodeID )
-        { return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetIn ); };
-        const auto pinOut = []( uint32 nodeID )
-        { return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetOut ); };
+        const auto pinIn  = &DialogueGraphAsset::encodeInputPin;
+        const auto pinOut = &DialogueGraphAsset::encodeOutputPin;
         outGraph._listLink.push_back( DialogueAssetLink{ 1, pinOut( 1 ), pinIn( 2 ) } );
         outGraph._listLink.push_back( DialogueAssetLink{ 2, pinOut( 2 ), pinIn( 3 ) } );
         outGraph._listLink.push_back( DialogueAssetLink{ 3, DialogueGraphAsset::encodeChoicePin( 3, 0 ), pinIn( 5 ) } );
