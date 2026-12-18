@@ -203,7 +203,7 @@ namespace sw
         }
     }
 
-    int32 AnimationSyncGroup::synchronize( AnimationPlayer* const* ppPlayer, const float32* pWeight, uint32 count )
+    int32 AnimationPlayer::synchronize( AnimationPlayer* const* ppPlayer, const float32* pWeight, uint32 count )
     {
         int32   leaderIndex  = constant::invalid_index::kInt32;
         float32 leaderWeight = -1.0f;

@@ -70,8 +70,8 @@ namespace sw
                     return;
                 }
                 vector<uint8> bytes;
-                AudioWAVEncoder::encodeFloat32( listSample.data(), static_cast<uint32>( listSample.size() / channelCount ), channelCount,
-                                                AudioChannelLayoutInfo::getChannelMask( layout ), AudioBlockView::kSampleRate, bytes );
+                AudioPCM::encodeWAVFloat32( listSample.data(), static_cast<uint32>( listSample.size() / channelCount ), channelCount,
+                                            AudioChannelLayoutInfo::getChannelMask( layout ), AudioBlockView::kSampleRate, bytes );
                 listSample.clear();
                 if ( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
                 {

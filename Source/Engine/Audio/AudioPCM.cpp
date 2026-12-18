@@ -130,7 +130,7 @@ namespace sw
 
 namespace sw
 {
-    void AudioWAVEncoder::encodeFloat32( const float32* pInterleaved, uint32 frameCount, uint32 channelCount, uint32 channelMask, uint32 sampleRate, vector<uint8>& outBytes )
+    void AudioPCM::encodeWAVFloat32( const float32* pInterleaved, uint32 frameCount, uint32 channelCount, uint32 channelMask, uint32 sampleRate, vector<uint8>& outBytes )
     {
         using Internal                  = AudioClipDecoderInternal;
         constexpr uint32 kFormatSize    = 40; // WAVEFORMATEXTENSIBLE

@@ -1,6 +1,8 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "AnimationSyncGroup": "AnimationPlayer::synchronize — AnimationPlayer 만 다루는 정적 함수 하나를 담은 형식이었다. 주인 형식의 정적 멤버로 둔다(2026-12-18)",
+    "AudioWAVEncoder": "AudioPCM::encodeWAVFloat32 — 정적 함수 하나만 든 형식이었다. WAV 읽기(AudioPCM::decodeWAV)와 같은 주인에 둔다(2026-12-18)",
     "NetSessionLimit": "NetSessionMessage::kMaxDigestPerPoll — 상수 하나만 든 형식이었다. 메시지 표가 쓰는 상한은 그 표의 주인에 둔다(2026-12-18)",
     "AnimationGraphNameDraft": "EditorTextFieldDraft(Editor/Common/Widgets/Model) — 한 번에 하나만 치는 칸의 초안은 공용 하나다(2026-12-18)",
     "ProjectSettingsNumberDraft": "EditorTextFieldDraft + ProjectSettingsJSONDocument::commitNumberText — 칸 초안은 공용 하나, 수 검사는 문서가 쥔다(2026-12-18)",
