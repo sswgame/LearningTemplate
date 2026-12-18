@@ -3,6 +3,7 @@
 #include "Game/Samples/Hub/NileCity/NileCityPlanner.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -234,7 +235,7 @@ namespace sw
             if ( step._buildingID.empty() )
             {
                 // 도로 — 다 깔 돈이 될 때까지 기다린다(반쯤 깐 길은 끊긴 길이다).
-                const int32 tileCount = MathUtil::abs( step._to._x - step._from._x ) + MathUtil::abs( step._to._y - step._from._y ) + 1;
+                const int32 tileCount = GridTopology::getManhattanDistance( step._from, step._to ) + 1;
                 if ( wallet.canAfford( city.getCurrency(), static_cast<int64>( tileCount ) * roadCost ) == false )
                     break;
                 (void)city.placeRoadLine( step._from, step._to );

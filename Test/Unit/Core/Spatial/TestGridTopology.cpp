@@ -127,6 +127,7 @@ SW_TEST_CASE( GridTopologyTest, RectVisitsRowMajorAndStopsAtFirstFalse )
         return ( x == 1 && y == 1 ) == false;
     } ) );
     SW_EXPECT_EQUAL( 5, visitCount ); // (0,0) (1,0) (2,0) (0,1) (1,1) 에서 멈춘다
+    SW_EXPECT_EQUAL( 7, GridTopology::getManhattanDistance( int2{ -2, 1 }, int2{ 1, -3 } ) );
 }
 
 SW_TEST_FILE_END()

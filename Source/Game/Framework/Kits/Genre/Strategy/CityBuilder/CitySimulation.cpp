@@ -703,7 +703,7 @@ namespace sw
                 continue;
             if ( computeStorageFree( storage ) < amount )
                 continue;
-            const int32 distance = MathUtil::abs( storage._accessTile._x - from._x ) + MathUtil::abs( storage._accessTile._y - from._y );
+            const int32 distance = GridTopology::getManhattanDistance( storage._accessTile, from );
             if ( distance < bestDistance )
             {
                 bestDistance = distance;

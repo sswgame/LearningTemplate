@@ -418,6 +418,8 @@ namespace sw
 
         /** @brief 각(라디안) @p from 에서 @p to 까지 짧은 쪽으로 잰 부호 있는 차이(−π ~ π)입니다(유니티 `Mathf.DeltaAngle`, 언리얼 `FMath::FindDeltaAngleRadians`). */
         [[nodiscard]] static SW_INLINE float32 deltaAngle( float32 from, float32 to ) noexcept { return wrapAngle( to - from ); }
+        /** @brief 음수에도 안전한 순환 색인(0 ~ @p count - 1)입니다(파이썬 `%`). C++ `%` 는 음수를 음수로 남겨 `( i % n + n ) % n` 을 손으로 적지 않는다. @p count 는 1 이상이다. */
+        [[nodiscard]] static constexpr int32 wrapIndex( int32 index, int32 count ) noexcept { return ( index % count + count ) % count; }
 
         /** @brief @p value 를 [0, @p length) 로 감습니다(유니티 `Mathf.Repeat`). 음수도 양수 쪽으로 감습니다. @p length 는 0 보다 커야 합니다. */
         [[nodiscard]] static SW_INLINE float32 repeat( const float32 value, const float32 length ) noexcept

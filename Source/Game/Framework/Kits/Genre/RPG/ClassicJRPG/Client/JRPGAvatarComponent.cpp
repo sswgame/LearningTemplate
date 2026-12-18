@@ -2,6 +2,7 @@
 
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -228,7 +229,7 @@ namespace sw
         int32                         target    = freshStep != 0 ? _target + freshStep : _target;
         for ( int32 visited = 0; visited < count; ++visited )
         {
-            const int32 candidate = ( ( target + visited * direction ) % count + count ) % count;
+            const int32 candidate = MathUtil::wrapIndex( target + visited * direction, count );
             if ( listEnemy[static_cast<size_t>( candidate )].isAlive() == false )
                 continue;
             _target = candidate;

@@ -314,7 +314,7 @@ namespace sw
         bool             bFound    = false;
         for ( int32 step = -spanCount; step <= spanCount; ++step )
         {
-            const int32 span = isClosed() ? ( ( center + step ) % spanCount + spanCount ) % spanCount : center + step;
+            const int32 span = isClosed() ? MathUtil::wrapIndex( center + step, spanCount ) : center + step;
             if ( span < 0 || span >= spanCount )
                 continue;
             float32 gap = _listTablePoint[static_cast<size_t>( span )]._distance - hint;

@@ -2,6 +2,7 @@
 
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -183,7 +184,7 @@ namespace sw
         const int32 moveCount              = pLead != nullptr ? pLead->countMoves() : 0; // 슬롯은 앞에서부터 찬다
         if ( moveCount <= 0 )
             return;
-        _moveSlot = ( ( _moveSlot + fresh ) % moveCount + moveCount ) % moveCount;
+        _moveSlot = MathUtil::wrapIndex( _moveSlot + fresh, moveCount );
     }
 
     void MonsterCollectorAvatarComponent::submitBattleInput( MonsterCollectorGameModeComponent& director, const GameModeInput& input )

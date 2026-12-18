@@ -219,7 +219,7 @@ namespace sw
         const int32 seatCount = getSeatCount();
         for ( int32 offset = 1; offset <= seatCount; ++offset )
         {
-            const int32      seat      = ( ( fromSeat + offset ) % seatCount + seatCount ) % seatCount;
+            const int32      seat      = MathUtil::wrapIndex( fromSeat + offset, seatCount );
             const PokerSeat& pokerSeat = _listSeat[static_cast<size_t>( seat )];
             if ( pokerSeat._bInHand == SW_FALSE || pokerSeat._bFolded == SW_TRUE )
                 continue;

@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
@@ -68,7 +69,7 @@ namespace sw
                 {
                     const SRPGUnit& ally       = field.getUnits()[static_cast<size_t>( index )];
                     const bool      bCandidate = index != defenderIndex && ally._bAlive == SW_TRUE && ally._team == pDefender->_team &&
-                                            ally._bSupportUsed == SW_FALSE && SRPGBattlefield::computeDistance( ally._cell, pDefender->_cell ) == 1;
+                                            ally._bSupportUsed == SW_FALSE && GridTopology::getManhattanDistance( ally._cell, pDefender->_cell ) == 1;
                     if ( bCandidate == false )
                         continue;
                     const SRPGStrikePreview preview = field.computeStrike( attackerIndex, attackerCell, weaponIndex, index, ally._cell,
@@ -95,7 +96,7 @@ namespace sw
                 {
                     const SRPGUnit& ally       = field.getUnits()[static_cast<size_t>( index )];
                     const bool      bCandidate = index != attackerIndex && ally._bAlive == SW_TRUE && ally._team == pAttacker->_team &&
-                                            ally._bSupportUsed == SW_FALSE && SRPGBattlefield::computeDistance( ally._cell, attackerCell ) == 1;
+                                            ally._bSupportUsed == SW_FALSE && GridTopology::getManhattanDistance( ally._cell, attackerCell ) == 1;
                     if ( bCandidate == false )
                         continue;
                     const SRPGStrikePreview preview = findBestStrike( field, index, defenderIndex, constant::ratio::kPercent<int32> );

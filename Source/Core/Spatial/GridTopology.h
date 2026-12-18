@@ -73,6 +73,11 @@ namespace sw
             // 뺄셈으로 견준다. `origin + size` 는 바깥에서 받은 큰 좌표에서 int32 가 넘친다(원점이 0 이상이라 `_width - origin` 은 넘치지 않는다).
             return 0 <= origin._x && 0 <= origin._y && size._x <= _width - origin._x && size._y <= _height - origin._y;
         }
+        /** @brief 두 셀의 맨해튼 거리(가로 칸 수 + 세로 칸 수)입니다. 직교 이동만 하는 격자의 걸음 수다. */
+        static int32 getManhattanDistance( const int2& from, const int2& to )
+        {
+            return MathUtil::abs( from._x - to._x ) + MathUtil::abs( from._y - to._y );
+        }
         /** @brief @p origin(왼쪽 아래)에서 @p size 셀 사각형(발자국)의 셀마다 행 순서로 @p visit( x, y ) 를 부릅니다. 경계는 보지 않습니다. */
         template <typename TVisit>
         static void forEachCellInRect( const int2& origin, const int2& size, TVisit&& visit )

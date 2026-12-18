@@ -534,7 +534,7 @@ namespace sw
         if ( _listSeed.empty() )
             return;
         const int32 count  = static_cast<int32>( _listSeed.size() );
-        _selectedSeedIndex = ( ( _selectedSeedIndex + offset ) % count + count ) % count;
+        _selectedSeedIndex = MathUtil::wrapIndex( _selectedSeedIndex + offset, count );
         if ( isAutoPlayOn() )
             return; // 자동 농부는 씨앗을 하나씩 넘겨 가며 고른다. 그 줄은 로그에 남기지 않는다.
         [[maybe_unused]] const CropDef*            pCrop  = _pCropCatalog->findCropBySeed( getSelectedSeed() );

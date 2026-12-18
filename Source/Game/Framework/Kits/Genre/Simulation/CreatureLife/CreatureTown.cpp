@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -375,7 +376,7 @@ namespace sw
                 const CreatureHouse& house = _listHouse[static_cast<size_t>( houseIndex )];
                 if ( static_cast<int32>( house._listResident.size() ) >= house._capacity )
                     continue;
-                const int32 distance = MathUtil::abs( house._tile._x - anchor._x ) + MathUtil::abs( house._tile._y - anchor._y );
+                const int32 distance = GridTopology::getManhattanDistance( house._tile, anchor );
                 if ( bestHouse < 0 || distance < bestDistance )
                 {
                     bestHouse    = houseIndex;

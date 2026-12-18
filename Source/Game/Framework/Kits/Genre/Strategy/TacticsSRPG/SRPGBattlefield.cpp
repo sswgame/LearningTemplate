@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -341,7 +342,7 @@ namespace sw
     {
         for ( const SRPGUnit& other : _listUnit )
         {
-            const bool bHostileAdjacent = other._bAlive == SW_TRUE && isHostileTeam( other._team, unit._team ) && computeDistance( other._cell, cell ) == 1;
+            const bool bHostileAdjacent = other._bAlive == SW_TRUE && isHostileTeam( other._team, unit._team ) && GridTopology::getManhattanDistance( other._cell, cell ) == 1;
             if ( bHostileAdjacent )
                 return true;
         }
@@ -465,7 +466,7 @@ namespace sw
 
     bool SRPGBattlefield::isInWeaponRange( const SRPGWeaponDef& weapon, const int2& fromCell, const int2& toCell )
     {
-        const int32 distance = computeDistance( fromCell, toCell );
+        const int32 distance = GridTopology::getManhattanDistance( fromCell, toCell );
         return weapon._minRange <= distance && distance <= weapon._maxRange;
     }
 
@@ -641,11 +642,6 @@ namespace sw
         return true;
     }
 
-    int32 SRPGBattlefield::computeDistance( const int2& lhs, const int2& rhs )
-    {
-        return MathUtil::abs( lhs._x - rhs._x ) + MathUtil::abs( lhs._y - rhs._y );
-    }
-
     const SRPGTerrainDef* SRPGBattlefield::findTerrainAt( const int2& cell ) const
     {
         const optional<size_t> cellIndex = _topology.findOffset( cell );
@@ -701,7 +697,7 @@ namespace sw
         {
             if ( other._bAlive == SW_FALSE || isHostileTeam( unit._team, other._team ) == false )
                 continue;
-            const int32 distance = computeDistance( other._cell, cell );
+            const int32 distance = GridTopology::getManhattanDistance( other._cell, cell );
             if ( nearest < 0 || distance < nearest )
                 nearest = distance;
         }

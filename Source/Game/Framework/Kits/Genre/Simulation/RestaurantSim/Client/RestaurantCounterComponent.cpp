@@ -163,7 +163,7 @@ namespace sw
         const RestaurantCatalog* const pCatalog  = director.findCatalog();
         const size_t                   dishCount = pCatalog != nullptr ? pCatalog->getDishes().size() : 0;
         const int32                    rowCount  = static_cast<int32>( MathUtil::max( director.getIngredients().size(), dishCount ) ); // 열린 판은 재료가 하나 이상이다
-        _row                                     = ( ( _row + fresh ) % rowCount + rowCount ) % rowCount;
+        _row                                     = MathUtil::wrapIndex( _row + fresh, rowCount );
         // 지금 단계에 맞지 않거나 돈이 모자란 명령은 디렉터가 거절하고 판은 그대로다.
         if ( input.wasActionTriggered( _buyAction ) )
             (void)director.submitBuy( _row );
