@@ -11,6 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
+#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestMetroidvaniaLoadout )
 
@@ -74,10 +75,7 @@ namespace
         template <typename TState>
         static void writeHeader( sw::Archive& outArchive )
         {
-            TState      blank;
-            sw::Archive blankBytes;
-            blank.writeState( blankBytes );
-            outArchive.writeBytes( blankBytes.getData(), sw::StateIO::kReflectedHeaderBytes );
+            sw::StateBytesTestUtil::appendHeader<TState>( outArchive );
         }
 
         static void writeAbilityBytes( sw::Archive& outArchive, const sw::vector<sw::hashed_string>& listName )

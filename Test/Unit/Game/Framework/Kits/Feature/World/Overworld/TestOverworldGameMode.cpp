@@ -6,7 +6,6 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/TileMap/TileMapComponent.h"
 #include "Engine/TileMap/TileMapXMLData.h"
 #include "Engine/TileMap/TileSetAsset.h"
@@ -15,9 +14,9 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
-#include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestOverworldGameMode )
 
@@ -54,14 +53,6 @@ namespace
             graph._listLink.push_back( DialogueAssetLink{ 1, DialogueGraphAsset::encodePin( 1, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetIn ) } );
             graph._listLink.push_back( DialogueAssetLink{ 2, DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 3, DialogueGraphAsset::kPinOffsetIn ) } );
             return graph;
-        }
-
-        /** @brief 판 칸 하나의 주소입니다(씬 데이터가 채우는 칸이라 공개 쓰기 함수가 없다). 없으면 nullptr 입니다. */
-        template <typename T>
-        static T* findField( OverworldGameModeComponent& gameMode, const utf8* pName )
-        {
-            const PropertyInfo* pInfo = OverworldGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( pName ) );
-            return pInfo != nullptr ? pInfo->getValuePointer<T>( static_cast<void*>( &gameMode ) ) : nullptr;
         }
 
         /**
@@ -110,10 +101,11 @@ namespace
                 pSpot->teleportTo( float3{ 2.5f, -0.5f, 0.0f } ); // 칸 (2, 0) — 행은 -Y 로 자란다
                 _pRunner->setGraph( makeGreeting() );
 
-                GameObjectHandle*        pGroundField = findField<GameObjectHandle>( *_pGameMode, "_ground" );
-                GameObjectHandle*        pHeroField   = findField<GameObjectHandle>( *_pGameMode, "_hero" );
-                hashed_string*           pButton      = findField<hashed_string>( *_pGameMode, "_interactButton" );
-                OverworldTileMoverRules* pRules       = findField<OverworldTileMoverRules>( *_pGameMode, "_moverSettings" );
+                // 판 칸은 씬 데이터가 채워 공개 쓰기 함수가 없다.
+                GameObjectHandle*        pGroundField = PropertyTestUtil::findValue<GameObjectHandle>( *_pGameMode, "_ground" );
+                GameObjectHandle*        pHeroField   = PropertyTestUtil::findValue<GameObjectHandle>( *_pGameMode, "_hero" );
+                hashed_string*           pButton      = PropertyTestUtil::findValue<hashed_string>( *_pGameMode, "_interactButton" );
+                OverworldTileMoverRules* pRules       = PropertyTestUtil::findValue<OverworldTileMoverRules>( *_pGameMode, "_moverSettings" );
                 const bool               bAllFound = pGroundField != nullptr && pHeroField != nullptr && pButton != nullptr && pRules != nullptr;
                 if ( bAllFound == false )
                     return false;
@@ -139,14 +131,8 @@ SW_TEST_CASE( OverworldGameModeTest, RestoredTownRelinksTheTalkTheRunnerCarried 
     SW_REQUIRE_TRUE( saved._pGameMode->isStarted() );
     SW_REQUIRE_TRUE( saved._pRunner->startDialogue() );
     SW_REQUIRE_TRUE( saved._pRunner->getState() == DialogueRunnerState::ShowingDialogue );
-    Archive gameModeArchive;
-    saved._pGameMode->writeState( gameModeArchive );
-    vector<uint8> gameModeBytes;
-    gameModeArchive.writeData( gameModeBytes );
-    Archive runnerArchive;
-    saved._pRunner->writeState( runnerArchive );
-    vector<uint8> runnerBytes;
-    runnerArchive.writeData( runnerBytes );
+    vector<uint8>       gameModeBytes = StateIOTestUtil::computeStateBytes( *saved._pGameMode );
+    const vector<uint8> runnerBytes   = StateIOTestUtil::computeStateBytes( *saved._pRunner );
 
     // 새 씬에 둘 다 시작 전에 받는다(세이브 불러오기). 디렉터가 러너보다 먼저 시작해 복원 때는 러너가 아직 대화 밖이다.
     Internal::Town restored;
@@ -202,7 +188,7 @@ SW_TEST_CASE( OverworldGameModeTest, EncounterRateWithoutMinigameRefusesToStart 
     SW_EXPECT_LOG( "OverworldGameMode.EncounterNoMinigame" );
     Internal::Town town;
     SW_REQUIRE_TRUE( town.build() );
-    OverworldTileMoverRules* pRules = Internal::findField<OverworldTileMoverRules>( *town._pGameMode, "_moverSettings" );
+    OverworldTileMoverRules* pRules = PropertyTestUtil::findValue<OverworldTileMoverRules>( *town._pGameMode, "_moverSettings" );
     SW_REQUIRE_TRUE( pRules != nullptr );
     pRules->_encounterRate = 0.5f;
     town._manager.beginPlay();
@@ -211,8 +197,8 @@ SW_TEST_CASE( OverworldGameModeTest, EncounterRateWithoutMinigameRefusesToStart 
 
     Internal::Town battleTown;
     SW_REQUIRE_TRUE( battleTown.build() );
-    OverworldTileMoverRules* pBattleRules = Internal::findField<OverworldTileMoverRules>( *battleTown._pGameMode, "_moverSettings" );
-    hashed_string*           pMinigame    = Internal::findField<hashed_string>( *battleTown._pGameMode, "_encounterMinigame" );
+    OverworldTileMoverRules* pBattleRules = PropertyTestUtil::findValue<OverworldTileMoverRules>( *battleTown._pGameMode, "_moverSettings" );
+    hashed_string*           pMinigame    = PropertyTestUtil::findValue<hashed_string>( *battleTown._pGameMode, "_encounterMinigame" );
     SW_REQUIRE_TRUE( pBattleRules != nullptr && pMinigame != nullptr );
     pBattleRules->_encounterRate = 0.5f;
     *pMinigame                   = hashed_string( "classicjrpg" );

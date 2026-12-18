@@ -47,8 +47,7 @@ namespace
             sw::StateIO::writeName( written, _cropID );
             written << _growth;
             written << _flags;
-            sw::Archive reading( written.getData(), written.getSize() );
-            return inoutField.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, inoutField );
         }
     };
 } // namespace

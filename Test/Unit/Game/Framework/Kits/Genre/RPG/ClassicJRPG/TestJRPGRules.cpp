@@ -77,20 +77,6 @@ namespace
         }
     };
 
-    /** @brief 상태 바이트의 비교입니다. */
-    struct JRPGTestUtil
-    {
-        template <typename T>
-        static bool isSameState( const T& lhs, const T& rhs )
-        {
-            sw::Archive left;
-            sw::Archive right;
-            lhs.writeState( left );
-            rhs.writeState( right );
-            return left.getSize() == right.getSize() && std::equal( left.getData(), left.getData() + left.getSize(), right.getData() );
-        }
-    };
-
     /** @brief 전투 상태를 만듭니다. 초기값은 맞는 상태(적 하나, 멤버 하나)이고 케이스가 칸 하나를 망칩니다. */
     struct JRPGFixtureBattle
     {
@@ -229,8 +215,7 @@ namespace
         {
             sw::Archive written;
             fixture.write( written );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return _battle.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, _battle );
         }
     };
 } // namespace
@@ -835,7 +820,7 @@ SW_TEST_CASE_F( JRPGRulesTest, EquipmentStatsAndRoundTrip )
     const sw::InventorySlot* pRestoredBlade = restored.getMember( 0 )._equipment.findEquipped( "Weapon" );
     SW_REQUIRE_NOT_NULL( pRestoredBlade );
     SW_EXPECT_EQUAL( 0.5f, pRestoredBlade->_damage ); // 인스턴스 상태째 — id 만 실으면 새것이 된다
-    SW_EXPECT_TRUE( JRPGTestUtil::isSameState( _party, restored ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _party, restored ) );
 }
 
 /**
@@ -858,7 +843,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRoundTrip )
     sw::JRPGParty restored;
     initializeParty( restored );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( JRPGTestUtil::isSameState( _party, restored ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _party, restored ) );
     SW_EXPECT_TRUE( restored.getMember( 0 ).findProficiency( "pine" ) == 35 );
     SW_EXPECT_EQUAL( 33, restored.getMember( 0 )._hp );
     SW_EXPECT_EQUAL( 50, restored.getMember( 0 )._level.getXP() );
@@ -1025,7 +1010,7 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleStateRoundTrip )
     restored.setTimingInput( &_timing );
     restored.linkParty( restoredParty );
     SW_REQUIRE_TRUE( restored.readState( readingBattle ) );
-    SW_EXPECT_TRUE( JRPGTestUtil::isSameState( _battle, restored ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _battle, restored ) );
 
     for ( int32 round = 0; round < 4; ++round )
     {
@@ -1034,8 +1019,8 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleStateRoundTrip )
         _battle.resolveRound();
         restored.resolveRound();
     }
-    SW_EXPECT_TRUE( JRPGTestUtil::isSameState( _battle, restored ) );
-    SW_EXPECT_TRUE( JRPGTestUtil::isSameState( _party, restoredParty ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _battle, restored ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _party, restoredParty ) );
 
     // 시작 전 전투는 파티 없이 왕복한다.
     sw::JRPGBattle fresh;
@@ -1177,12 +1162,12 @@ SW_TEST_CASE_F( JRPGRulesTest, StepEncounterState )
     sw::JRPGEncounterWalker restored;
     restored.initialize( _catalog, 77 );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( JRPGTestUtil::isSameState( walker, restored ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( walker, restored ) );
     for ( int32 step = 0; step < 8; ++step )
     {
         SW_EXPECT_EQUAL( walker.step( "field" ) == nullptr, restored.step( "field" ) == nullptr );
     }
-    SW_EXPECT_TRUE( JRPGTestUtil::isSameState( walker, restored ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( walker, restored ) );
 
     sw::GameRandom random;
     random.setSeed( 3 );

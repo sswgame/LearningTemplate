@@ -9,8 +9,6 @@
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
@@ -18,10 +16,10 @@
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
@@ -70,27 +68,21 @@ namespace
                    _catalog.loadFromDetachedText( kScavengerGameModeXML, "ScavengerGameModeTest" ) && _scope.registerBorrowed<ScavengerCatalog>( &_catalog );
         }
 
-        static bool setProperty( ScavengerGameModeComponent& director, const utf8* pName, const string& text )
-        {
-            const PropertyInfo* const pProperty = ScavengerGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( pName ) );
-            return pProperty != nullptr && PropertySerializer::applyPropertyText( *pProperty, MutableObjectAddress{ &director }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) );
-        }
-
         static ScavengerGameModeComponent* addDirector( GameObjectManager& manager, const utf8* pCompanyMoon, bool bAutoPlay )
         {
             GameObject* const           pObject   = manager.createGameObject( hashed_string( "Director" ) );
             const bool                  bState    = pObject->addComponent<GameStateComponent>() != nullptr; // 시계 · 날씨는 디렉터 앞에 붙은 월드 상태의 것이다
             ScavengerGameModeComponent* pDirector = pObject->addComponent<ScavengerGameModeComponent>();
-            const bool                  bSet      = bState && pDirector != nullptr && setProperty( *pDirector, "_companyMoon", pCompanyMoon ) &&
-                              setProperty( *pDirector, "_threatTable", test::ScopedScratchDomain::makeID( "scavenger/data/threats.spawns.xml" ).str() ) && setProperty( *pDirector, "_crewCount", "1" ) &&
-                              setProperty( *pDirector, "_weatherCatalog", test::ScopedScratchDomain::makeID( "scavenger/data/moon.weather.xml" ).str() ) &&
-                              setProperty( *pDirector, "_shopCatalog", test::ScopedScratchDomain::makeID( "scavenger/data/terminal.shops.xml" ).str() ) && setProperty( *pDirector, "_unlockItem", "lockpick" ) &&
-                              setProperty( *pDirector, "_speedItem", "boots" ) && setProperty( *pDirector, "_speedItemStepScale", "0.5" ) &&
-                              setProperty( *pDirector, "_step", "0.1" ) && setProperty( *pDirector, "_resultHold", "1000" ) && setProperty( *pDirector, "_bAutoPlay", bAutoPlay ? "true" : "false" ) &&
-                              setProperty( *pDirector, "_pickupSound", "ScavengerPickup" ) && setProperty( *pDirector, "_loadedSound", "ScavengerLoaded" ) &&
-                              setProperty( *pDirector, "_unlockedSound", "ScavengerUnlocked" ) && setProperty( *pDirector, "_boughtSound", "ScavengerBought" ) &&
-                              setProperty( *pDirector, "_refusedSound", "ScavengerRefused" ) && setProperty( *pDirector, "_wonSound", "ScavengerWon" ) &&
-                              setProperty( *pDirector, "_lostSound", "ScavengerLost" );
+            const bool                  bSet      = bState && pDirector != nullptr && PropertyTestUtil::applyText( *pDirector, "_companyMoon", pCompanyMoon ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_threatTable", test::ScopedScratchDomain::makeID( "scavenger/data/threats.spawns.xml" ).str() ) && PropertyTestUtil::applyText( *pDirector, "_crewCount", "1" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_weatherCatalog", test::ScopedScratchDomain::makeID( "scavenger/data/moon.weather.xml" ).str() ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_shopCatalog", test::ScopedScratchDomain::makeID( "scavenger/data/terminal.shops.xml" ).str() ) && PropertyTestUtil::applyText( *pDirector, "_unlockItem", "lockpick" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_speedItem", "boots" ) && PropertyTestUtil::applyText( *pDirector, "_speedItemStepScale", "0.5" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_step", "0.1" ) && PropertyTestUtil::applyText( *pDirector, "_resultHold", "1000" ) && PropertyTestUtil::applyText( *pDirector, "_bAutoPlay", bAutoPlay ? "true" : "false" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_pickupSound", "ScavengerPickup" ) && PropertyTestUtil::applyText( *pDirector, "_loadedSound", "ScavengerLoaded" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_unlockedSound", "ScavengerUnlocked" ) && PropertyTestUtil::applyText( *pDirector, "_boughtSound", "ScavengerBought" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_refusedSound", "ScavengerRefused" ) && PropertyTestUtil::applyText( *pDirector, "_wonSound", "ScavengerWon" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_lostSound", "ScavengerLost" );
             return bSet ? pDirector : nullptr; // 결과 유지 시간이 길어 미니게임 흐름이 없는 테스트가 끝내기를 부르지 않는다
         }
     };

@@ -14,6 +14,7 @@
 #include "Foundation/Reflection/TypeFqn.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 #include <limits>
 
@@ -147,8 +148,7 @@ namespace
             StateIO::writeReflectedHeader<RTSCommanderAI>( written );
             written << thinkTimer;
             written << attackWaveCount;
-            Archive reading( written.getData(), written.getSize() );
-            return inoutAI.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, inoutAI );
         }
     };
 } // namespace

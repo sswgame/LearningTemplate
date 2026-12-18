@@ -9,17 +9,16 @@
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/Component/RhythmGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestRhythmGameMode )
@@ -72,28 +71,12 @@ namespace
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pGameMode, *RhythmGameModeComponent::StaticType(), xml.view() ).isRead() );
         }
 
-        void set( const utf8* pProperty, string_view text ) const
-        {
-            const PropertyInfo* const pInfo = RhythmGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( pProperty ) );
-            SW_REQUIRE_NOT_NULL( pInfo );
-            SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( *pInfo, MutableObjectAddress{ _pGameMode }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
-        }
-
         void advance( int32 frameCount )
         {
             for ( int32 frame = 0; frame < frameCount; ++frame )
             {
                 _manager.update( GameSeconds{ kRhythmFrame } );
             }
-        }
-
-        vector<uint8> saveState() const
-        {
-            Archive saved;
-            _pGameMode->writeState( saved );
-            vector<uint8> bytes;
-            saved.writeData( bytes );
-            return bytes;
         }
     };
 } // namespace
@@ -142,7 +125,7 @@ SW_TEST_CASE_F( RhythmGameModeTest, LaneCommandsAreJudgedAndTheStateRoundTrips )
     SW_EXPECT_EQUAL( 1, _soundPlayer.countPosted( "RhythmJudged" ) );
     SW_EXPECT_TRUE( _pGameMode->getSession().isHolding( 0 ) );
 
-    vector<uint8> bytes = saveState();
+    vector<uint8> bytes = StateIOTestUtil::computeStateBytes( *_pGameMode );
     SW_EXPECT_TRUE( _pGameMode->submitMusicTime( 3.9f ) );
     advance( 1 );
     SW_EXPECT_EQUAL( 2, _pGameMode->getJudged() ); // 레인 1 을 놓쳤다
@@ -157,8 +140,8 @@ SW_TEST_CASE_F( RhythmGameModeTest, LaneCommandsAreJudgedAndTheStateRoundTrips )
 SW_TEST_CASE_F( RhythmGameModeTest, AutoPlayedSongIsClearedWithTheReward )
 {
     SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
-    set( "_clock", "Simulation" );
-    set( "_bAutoPlay", "true" );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_clock", "Simulation" ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_bAutoPlay", "true" ) );
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     SW_EXPECT_FALSE( _pGameMode->submitMusicTime( 3.0f ) ); // 이 판의 시계가 아니다

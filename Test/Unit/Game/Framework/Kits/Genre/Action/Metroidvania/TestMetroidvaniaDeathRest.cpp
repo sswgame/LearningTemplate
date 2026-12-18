@@ -113,18 +113,13 @@ namespace
                 def._bReusable = true;
                 (void)checkpoints.activate( def, sw::float3{}, 0.0f );
             }
-            sw::Archive written;
-            checkpoints.writeState( written );
-            outArchive.writeBytes( written.getData() + sw::StateIO::kReflectedHeaderBytes, written.getSize() - sw::StateIO::kReflectedHeaderBytes );
+            sw::StateBytesTestUtil::appendBody( outArchive, checkpoints );
         }
 
         /** @brief `MetroidvaniaDeathRestState::writeState` 와 같은 모양의 바이트입니다. 리플렉션 머리는 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 다른 이유로 거절되어 거짓 통과한다. */
         static void writeStateBytes( sw::Archive& outArchive, const sw::vector<sw::hashed_string>& listSpawn, float32 corpseX, const sw::hashed_string& respawnSite, int32 flaskCharges, int32 flaskMaxCharges )
         {
-            sw::MetroidvaniaDeathRestState blank;
-            sw::Archive                    blankBytes;
-            blank.writeState( blankBytes );
-            outArchive.writeBytes( blankBytes.getData(), sw::StateIO::kReflectedHeaderBytes );
+            sw::StateBytesTestUtil::appendHeader<sw::MetroidvaniaDeathRestState>( outArchive );
             outArchive << static_cast<uint32>( listSpawn.size() );
             for ( const sw::hashed_string& spawn : listSpawn )
             {

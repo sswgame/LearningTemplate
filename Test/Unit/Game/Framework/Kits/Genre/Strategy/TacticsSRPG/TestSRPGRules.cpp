@@ -123,8 +123,7 @@ namespace
             broken._cell         = cell;
             sw::Archive written;
             source.writeState( written );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return _field.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, _field );
         }
     };
 
@@ -1313,8 +1312,7 @@ SW_TEST_CASE( SRPGRunMapTest, ReadStateChecksCells )
         *pType->findProperty( "_current" )->getValuePointer<int32>( &source )     = current;
         sw::Archive fixture;
         source.writeState( fixture );
-        sw::Archive readingFixture( fixture.getData(), fixture.getSize() );
-        return restored.readState( readingFixture );
+        return sw::StateBytesTestUtil::readFrom( fixture, restored );
     };
     SW_EXPECT_FALSE( readFixture( 0, 0, 5, sw::RunMap::kStart ) );
     SW_EXPECT_FALSE( readFixture( 0, 0, -2, sw::RunMap::kStart ) );
@@ -1468,8 +1466,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignState )
         *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &broken ) = result;
         sw::Archive writtenFixture;
         broken.writeState( writtenFixture );
-        sw::Archive readingFixture( writtenFixture.getData(), writtenFixture.getSize() );
-        return restored.readState( readingFixture );
+        return sw::StateBytesTestUtil::readFrom( writtenFixture, restored );
     };
     SW_EXPECT_FALSE( readFixture( 2, sw::MatchResult::Ongoing ) );
     SW_EXPECT_FALSE( readFixture( 1, sw::MatchResult::Lose ) ); // 끝난 판이 임무 중이다

@@ -13,6 +13,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 #include <cstring>
 #include <limits>
@@ -422,8 +423,7 @@ SW_TEST_CASE( StateIOTest, RejectedReadLeavesStateUntouched )
         crafted << level;
         crafted << bActive;
         crafted << kind;
-        sw::Archive reading( crafted.getData(), crafted.getSize() );
-        return inoutState.readState( reading );
+        return sw::StateBytesTestUtil::readFrom( crafted, inoutState );
     };
     StateIOTestState state;
     state._name  = sw::hashed_string( "kept" );
@@ -574,8 +574,7 @@ SW_TEST_CASE( StateIOTest, HeaderRefusesVersionWithoutChain )
         sw::Archive crafted;
         crafted.writeFormatHead( sw::FormatDesc{ "TUPG", version } );
         crafted << int32{ 3 } << 2.0f;
-        sw::Archive reading( crafted.getData(), crafted.getSize() );
-        return inoutState.readState( reading );
+        return sw::StateBytesTestUtil::readFrom( crafted, inoutState );
     };
     StateUpgradeTestState state;
     state._health = 11;

@@ -11,8 +11,8 @@
 #include "Engine/Visual/2D/SpriteComponent.h"
 #include "Engine/Visual/Component/DecalComponent.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAuthoredColorBoundary )
 
@@ -24,15 +24,6 @@ namespace
     {
         static constexpr float32 kHalfDecoded = 0.21404f; ///< sRGB 0.5 의 선형 값
         static constexpr float32 kTolerance   = 1.0e-4f;
-
-        /** @brief 데이터가 정하는 칸(비공개 PROPERTY)을 씬 파일을 읽은 것처럼 씁니다. */
-        template <typename TComponent, typename T>
-        static void write( TComponent& component, const utf8* pName, const T& value )
-        {
-            const PropertyInfo* pProperty = TComponent::StaticType()->findProperty( hashed_string( pName ) );
-            SW_REQUIRE_NOT_NULL( pProperty );
-            *static_cast<T*>( pProperty->getRawPointer( static_cast<void*>( &component ) ) ) = value;
-        }
     };
 } // namespace
 
@@ -72,7 +63,7 @@ SW_TEST_CASE( AuthoredColorBoundaryTest, DecalAndLocalFogDrawDataAreDecoded )
     SW_REQUIRE_NOT_NULL( pObject );
     DecalComponent* pDecal = pObject->addComponent<DecalComponent>();
     SW_REQUIRE_NOT_NULL( pDecal );
-    AuthoredColorBoundaryTestUtil::write( *pDecal, "_color", SRGBColor{ 0.5f, 0.5f, 0.5f, 0.75f } );
+    SW_REQUIRE_TRUE( PropertyTestUtil::write( *pDecal, "_color", SRGBColor{ 0.5f, 0.5f, 0.5f, 0.75f } ) );
     DecalDrawData decal;
     pDecal->writeDrawData( decal );
     SW_EXPECT_NEAR( AuthoredColorBoundaryTestUtil::kHalfDecoded, decal._color._y, AuthoredColorBoundaryTestUtil::kTolerance );
@@ -82,7 +73,7 @@ SW_TEST_CASE( AuthoredColorBoundaryTest, DecalAndLocalFogDrawDataAreDecoded )
     SW_REQUIRE_NOT_NULL( pFogObject );
     LocalFogVolumeComponent* pFog = pFogObject->addComponent<LocalFogVolumeComponent>();
     SW_REQUIRE_NOT_NULL( pFog );
-    AuthoredColorBoundaryTestUtil::write( *pFog, "_color", SRGBColor{ 0.5f, 0.5f, 0.5f } );
+    SW_REQUIRE_TRUE( PropertyTestUtil::write( *pFog, "_color", SRGBColor{ 0.5f, 0.5f, 0.5f } ) );
     LocalFogVolumeDrawData fog;
     pFog->writeDrawData( fog );
     SW_EXPECT_NEAR( AuthoredColorBoundaryTestUtil::kHalfDecoded, fog._color._x, AuthoredColorBoundaryTestUtil::kTolerance );

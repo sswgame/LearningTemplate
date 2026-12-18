@@ -20,6 +20,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
+#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 #include <limits>
 
@@ -160,8 +161,7 @@ namespace
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return _law.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, _law );
         }
 
         bool readFixturePending( uint32 incidentID, uint32 nextIncidentID )
@@ -180,8 +180,7 @@ namespace
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return _law.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, _law );
         }
     };
 
@@ -222,8 +221,7 @@ namespace
             sw::StateIO::writeName( written, horseID );
             sw::StateIO io( written );
             io.reflected( reflected );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return _horse.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, _horse );
         }
     };
 
@@ -250,8 +248,7 @@ namespace
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return _survival.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, _survival );
         }
     };
 

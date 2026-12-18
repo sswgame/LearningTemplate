@@ -6,15 +6,14 @@
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/Component/ConquestGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestConquestGameMode )
@@ -49,22 +48,15 @@ namespace
             _pScopeBinding = make_unique<game::ScopedGameScope>( _scope );
             _pGameMode     = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<ConquestGameModeComponent>();
             SW_REQUIRE_NOT_NULL( _pGameMode );
-            set( "_startBuilding", "barracks" );
-            set( "_startSite", "home" );
-            set( "_trainUnit", "spear" );
-            set( "_resultHold", "0.5" );
-            set( "_winReward", "60" );
-            set( "_orderSound", "ConquestOrder" );
-            set( "_refusedSound", "ConquestRefused" );
-            set( "_siteTakenSound", "ConquestSiteTaken" );
-            set( "_siteLostSound", "ConquestSiteLost" );
-        }
-
-        void set( const utf8* pProperty, string_view text ) const
-        {
-            const PropertyInfo* const pInfo = ConquestGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( pProperty ) );
-            SW_REQUIRE_NOT_NULL( pInfo );
-            SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( *pInfo, MutableObjectAddress{ _pGameMode }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_startBuilding", "barracks" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_startSite", "home" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_trainUnit", "spear" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_resultHold", "0.5" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_winReward", "60" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_orderSound", "ConquestOrder" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_refusedSound", "ConquestRefused" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_siteTakenSound", "ConquestSiteTaken" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_siteLostSound", "ConquestSiteLost" ) );
         }
 
         void advance( int32 frameCount )
@@ -73,15 +65,6 @@ namespace
             {
                 _manager.update( GameSeconds{ kConquestFrame } );
             }
-        }
-
-        vector<uint8> saveState() const
-        {
-            Archive saved;
-            _pGameMode->writeState( saved );
-            vector<uint8> bytes;
-            saved.writeData( bytes );
-            return bytes;
         }
     };
 } // namespace
@@ -102,7 +85,7 @@ SW_TEST_CASE( ConquestGameModeTest, CommandsBeforeTheMatchOpensAreRefused )
 SW_TEST_CASE_F( ConquestGameModeTest, LayoutThatCannotTrainDoesNotOpen )
 {
     SW_EXPECT_LOG( "Conquest.LayoutUnusable" );
-    set( "_trainUnit", "nobody" );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_trainUnit", "nobody" ) );
     _manager.beginPlay();
     SW_EXPECT_FALSE( _pGameMode->isStarted() );
     _manager.endPlay();
@@ -124,7 +107,7 @@ SW_TEST_CASE_F( ConquestGameModeTest, CommandsTrainAndMoveAndTheStateRoundTrips 
     const float32 x = _pGameMode->getCommanderX();
     SW_EXPECT_TRUE( x > 4.0f );
 
-    vector<uint8> bytes = saveState();
+    vector<uint8> bytes = StateIOTestUtil::computeStateBytes( *_pGameMode );
     advance( 60 );
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
     SW_EXPECT_NEAR( x, _pGameMode->getCommanderX(), 1.0e-4f );
@@ -135,7 +118,7 @@ SW_TEST_CASE_F( ConquestGameModeTest, CommandsTrainAndMoveAndTheStateRoundTrips 
 SW_TEST_CASE_F( ConquestGameModeTest, AutoPlayedMatchIsWonWithTheReward )
 {
     SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
-    set( "_bAutoPlay", "true" );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_bAutoPlay", "true" ) );
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     SW_EXPECT_FALSE( _pGameMode->submitCommanderMove( 1.0f ) ); // 사람이 지휘하지 않는다

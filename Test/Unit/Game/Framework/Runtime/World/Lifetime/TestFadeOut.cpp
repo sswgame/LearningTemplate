@@ -11,8 +11,8 @@
 
 #include "Game/Framework/Runtime/World/Lifetime/FadeOutComponent.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestFadeOut )
 
@@ -34,16 +34,7 @@ namespace
             _pSprite->setMaterialPath( "guid:2d6b17dccbd87a37e0f38e354af67a31" ); // 스프라이트 머티리얼은 필수 칸이다(sprite2d.material)
             _pSprite->setTint( SRGBColor{ 1.0f, 1.0f, 1.0f, 0.5f } );
             _pFade = _pObject->addComponent<FadeOutComponent>();
-            write( "_duration", duration );
-        }
-
-        /** @brief 데이터가 정하는 칸(비공개 PROPERTY)을 씬 파일을 읽은 것처럼 씁니다. */
-        template <typename T>
-        void write( const utf8* pName, const T& value )
-        {
-            const PropertyInfo* pProperty = FadeOutComponent::StaticType()->findProperty( hashed_string( pName ) );
-            SW_REQUIRE_NOT_NULL( pProperty );
-            *static_cast<T*>( pProperty->getRawPointer( static_cast<void*>( _pFade ) ) ) = value;
+            SW_REQUIRE_TRUE( PropertyTestUtil::write( *_pFade, "_duration", duration ) );
         }
 
         void tick( float32 deltaTime ) const
@@ -73,9 +64,9 @@ SW_TEST_CASE( FadeOutTest, ResumedFadeKeepsItsBase )
 {
     FadeOutTestRig rig( Duration::fromSeconds( 1 ) );
     rig._pSprite->setTint( SRGBColor{ 1.0f, 1.0f, 1.0f, 0.25f } ); // 저장할 때 이미 흐려진 알파
-    rig.write( "_currentTimer", 0.5f );
-    rig.write( "_currentAlpha", 0.5f );
-    rig.write( "_listBaseAlpha", vector<float32>{ 0.5f } );
+    SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pFade, "_currentTimer", 0.5f ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pFade, "_currentAlpha", 0.5f ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pFade, "_listBaseAlpha", vector<float32>{ 0.5f } ) );
     rig._pFade->onBeginPlay();
     SW_EXPECT_NEAR( 0.25f, rig._pSprite->getTint()._a, 1.0e-5f );
     rig.tick( 0.25f );

@@ -64,32 +64,9 @@ namespace
 
     constexpr float32 kScavengerTolerance = 1.0e-3f;
 
-    /** @brief 손으로 짠 상태 바이트의 조각입니다. 정상 경로로 만들 수 없는 판을 읽기에 넣을 때 씁니다. */
+    /** @brief 손으로 짠 상태 바이트의 조각입니다. 정상 경로로 만들 수 없는 판을 읽기에 넣을 때 씁니다(머리 · 본문은 `StateBytesTestUtil`). */
     struct ScavengerStateBytes
     {
-        /** @brief @p TState 의 정상 `writeState` 바이트에서 리플렉션 머리를 가져와 씁니다 — 손으로 짜면 머리가 달라 다른 이유로 거절되어 거짓 통과한다. */
-        template <typename TState>
-        static void writeHeader( sw::Archive& outArchive )
-        {
-            writeHeader( outArchive, TState{} );
-        }
-        /** @brief 초기화된 @p state 의 바이트에서 머리를 가져옵니다(빈 객체를 쓸 수 없는 형식). */
-        template <typename TState>
-        static void writeHeader( sw::Archive& outArchive, const TState& state )
-        {
-            sw::Archive stateBytes;
-            state.writeState( stateBytes );
-            outArchive.writeBytes( stateBytes.getData(), sw::StateIO::kReflectedHeaderBytes );
-        }
-        /** @brief @p state 의 `writeState` 바이트에서 리플렉션 머리를 뺀 안쪽 칸입니다. 바깥의 반사 구조체 칸으로 실릴 때의 바이트다. */
-        template <typename TState>
-        static void writeBody( sw::Archive& outArchive, const TState& state )
-        {
-            sw::Archive stateBytes;
-            state.writeState( stateBytes );
-            outArchive.writeBytes( stateBytes.getData() + sw::StateIO::kReflectedHeaderBytes, stateBytes.getSize() - sw::StateIO::kReflectedHeaderBytes );
-        }
-
         /** @brief 고철 목록입니다(리플렉션 칸 `ScavengerScrap` 의 선언 순서: 이름 둘, 무게, 번호, 가치, 시신, 날, 양손). */
         static void writeScraps( sw::Archive& outArchive, const sw::vector<sw::ScavengerScrap>& listScrap )
         {
@@ -120,7 +97,7 @@ namespace
         bool readFixture( sw::ScavengerFacility& facility, uint32 seed, const sw::ScavengerScrap& scrap, uint32 nextUid )
         {
             sw::Archive written;
-            ScavengerStateBytes::writeHeader<sw::ScavengerFacility>( written );
+            sw::StateBytesTestUtil::appendHeader<sw::ScavengerFacility>( written );
             ScavengerStateBytes::writeScraps( written, { scrap } );
             written << static_cast<uint32>( 0 ); // 잠금 해제 목록
             sw::StateIO::writeName( written, "rust" );
@@ -128,8 +105,7 @@ namespace
             written << nextUid;
             written << static_cast<int32>( 3 );
             written << static_cast<int32>( 0 );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return facility.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, facility );
         }
     };
 
@@ -246,14 +222,14 @@ namespace
             shop.initialize( noShop, noItem );
 
             sw::Archive written;
-            ScavengerStateBytes::writeHeader( written, _expedition );
+            sw::StateBytesTestUtil::appendHeader( written, _expedition );
             ScavengerStateBytes::writeScraps( written, {} ); // 우주선 고철
             written << static_cast<uint32>( 11 );            // 시드
             written << hoursOnMoon;
             written << static_cast<int64>( sw::ScavengerPhase::InOrbit ); // 리플렉션 열거는 int64 로 놓인다
             written << static_cast<uint8>( SW_FALSE );                    // 해 질 녘 알림
-            ScavengerStateBytes::writeBody( written, _expedition.getQuota() );    // 할당량 · 시설은 반사 구조체 칸이라 머리 없이 안쪽 칸만 놓인다
-            ScavengerStateBytes::writeBody( written, _expedition.getFacility() );
+            sw::StateBytesTestUtil::appendBody( written, _expedition.getQuota() );    // 할당량 · 시설은 반사 구조체 칸이라 머리 없이 안쪽 칸만 놓인다
+            sw::StateBytesTestUtil::appendBody( written, _expedition.getFacility() );
             sw::StateIO::writeRandom( written, random );
             shop.writeState( written ); // 가게는 반사 칸의 끝이고 값 코덱이라 제 바이트 그대로 놓인다
             written << static_cast<uint32>( 2 );
@@ -267,8 +243,7 @@ namespace
             sw::StateIO::writeName( written, "rust" );
             director.writeState( written );
             director.writeState( written );
-            sw::Archive reading( written.getData(), written.getSize() );
-            return _expedition.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, _expedition );
         }
     };
 
@@ -388,14 +363,13 @@ SW_TEST_CASE( ScavengerQuotaTest, ReadStateChecksRange )
     const auto readFixture = [&restored]( int32 quotaValue, int32 fulfilled, int32 daysLeft, int32 cycle, int64 result )
     {
         sw::Archive fixture;
-        ScavengerStateBytes::writeHeader<sw::ScavengerQuota>( fixture );
+        sw::StateBytesTestUtil::appendHeader<sw::ScavengerQuota>( fixture );
         fixture << quotaValue;
         fixture << fulfilled;
         fixture << daysLeft;
         fixture << cycle;
         fixture << result; // 리플렉션 열거는 int64 로 놓인다
-        sw::Archive readingFixture( fixture.getData(), fixture.getSize() );
-        return restored.readState( readingFixture );
+        return sw::StateBytesTestUtil::readFrom( fixture, restored );
     };
     SW_EXPECT_TRUE( readFixture( 10, 0, 0, 0, 0 ) ); // 대조: 같은 도우미로 짠 맞는 바이트는 읽힌다
     SW_EXPECT_FALSE( readFixture( -1, 0, 0, 0, 0 ) );
@@ -472,10 +446,9 @@ SW_TEST_CASE( ScavengerCarryTest, SpeedAndState )
     const auto readFixture = [&restored]( const sw::vector<sw::ScavengerScrap>& listScrap )
     {
         sw::Archive fixture;
-        ScavengerStateBytes::writeHeader<sw::ScavengerCarry>( fixture );
+        sw::StateBytesTestUtil::appendHeader<sw::ScavengerCarry>( fixture );
         ScavengerStateBytes::writeScraps( fixture, listScrap );
-        sw::Archive readingFixture( fixture.getData(), fixture.getSize() );
-        return restored.readState( readingFixture );
+        return sw::StateBytesTestUtil::readFrom( fixture, restored );
     };
     const sw::ScavengerScrap good = ScavengerTestUtil::makeScrap( 1, 10, 5.0f, false );
     SW_EXPECT_TRUE( readFixture( { good } ) );

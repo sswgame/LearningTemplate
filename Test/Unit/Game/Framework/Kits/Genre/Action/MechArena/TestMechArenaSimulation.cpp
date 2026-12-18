@@ -191,15 +191,6 @@ namespace
             return nullptr;
         }
 
-        vector<uint8> writeBytes( const MechArenaSimulation& world ) const
-        {
-            Archive written;
-            world.writeState( written );
-            vector<uint8> listByte;
-            written.writeData( listByte );
-            return listByte;
-        }
-
         /** @brief 0 번 조종사 머리가 상태 바이트에서 시작하는 자리입니다. 앞의 구간을 같은 함수로 다시 써서 잽니다(리플렉션 본문은 머리 + 칸 길이). */
         size_t computePilotHead() const
         {
@@ -248,7 +239,7 @@ namespace
         template <typename T>
         bool readPatched( size_t offset, T value )
         {
-            vector<uint8> listByte = writeBytes( _world );
+            vector<uint8> listByte = StateIOTestUtil::computeStateBytes( _world );
             std::memcpy( listByte.data() + offset, &value, sizeof( T ) );
             return readInFreshWorld( listByte );
         }
@@ -728,7 +719,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, MechSwapWaitsForTheNextSortie )
     SW_EXPECT_EQUAL( _mechs.findMechIndex( hashed_string( "sniper" ) ).value(), snapshot._listPilot[0]._mechIndex );
     SW_EXPECT_EQUAL( 0, snapshot._listPilot[0]._magazineAmmo );
 
-    const vector<uint8> listSaved = writeBytes( _world );
+    const vector<uint8> listSaved = StateIOTestUtil::computeStateBytes( _world );
     SW_EXPECT_TRUE( readInFreshWorld( listSaved ) ); // 교체를 기다리는 상태도 읽힌다
 
     step( 12 );
@@ -857,19 +848,19 @@ SW_TEST_CASE_F( MechArenaRulesTest, StateRoundTripContinuesIdentically )
     step( 1 );
     SW_REQUIRE_TRUE( pilot( 0 )._comboStage == 0 );
 
-    const vector<uint8> listSaved = writeBytes( _world );
+    const vector<uint8> listSaved = StateIOTestUtil::computeStateBytes( _world );
     MechArenaSimulation restored;
     SW_REQUIRE_TRUE( restored.initialize( _settings, _mechs, _weapons, _projectiles, _moves ) );
     Archive reading( listSaved.data(), listSaved.size() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( writeBytes( restored ) == listSaved );
+    SW_EXPECT_TRUE( StateIOTestUtil::computeStateBytes( restored ) == listSaved );
 
     for ( int32 frame = 0; frame < 30; ++frame )
     {
         restored.update( GameSeconds{ kMechStep } );
     }
     step( 30 );
-    SW_EXPECT_TRUE( writeBytes( restored ) == writeBytes( _world ) );
+    SW_EXPECT_TRUE( StateIOTestUtil::computeStateBytes( restored ) == StateIOTestUtil::computeStateBytes( _world ) );
 
     // 근접 중에 판이 끝난다.
     _world.setInput( 0, MechInput{} );
@@ -880,7 +871,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, StateRoundTripContinuesIdentically )
     kill( 0, 1 );
     step( 1 );
     SW_REQUIRE_TRUE( _world.isEnded() );
-    SW_EXPECT_TRUE( readInFreshWorld( writeBytes( _world ) ) );
+    SW_EXPECT_TRUE( readInFreshWorld( StateIOTestUtil::computeStateBytes( _world ) ) );
 }
 
 /**
@@ -891,14 +882,14 @@ SW_TEST_CASE_F( MechArenaRulesTest, StateCarriesTheSeed )
 {
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner", 3.0f ) );
     step( 1 );
-    const vector<uint8> listSaved = writeBytes( _world );
+    const vector<uint8> listSaved = StateIOTestUtil::computeStateBytes( _world );
     MechArenaRules      other     = _settings;
     other._seed                   = _settings._seed + 1u;
     MechArenaSimulation restored;
     SW_REQUIRE_TRUE( restored.initialize( other, _mechs, _weapons, _projectiles, _moves ) );
     Archive reading( listSaved.data(), listSaved.size() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( writeBytes( restored ) == listSaved );
+    SW_EXPECT_TRUE( StateIOTestUtil::computeStateBytes( restored ) == listSaved );
 }
 
 /**
@@ -908,7 +899,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, CraftedHeadIsRefused )
 {
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
     const size_t        head     = computePilotHead();
-    const vector<uint8> listByte = writeBytes( _world );
+    const vector<uint8> listByte = StateIOTestUtil::computeStateBytes( _world );
     SW_REQUIRE_TRUE( readInFreshWorld( listByte ) );
 
     MechArenaSimulation bare; // initialize 전
@@ -948,7 +939,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, CraftedMeleeStateIsRefused )
     _world.setInput( 0, melee );
     step( 1 );
     SW_REQUIRE_EQUAL( 2, pilot( 0 )._meleeSlot );
-    SW_EXPECT_TRUE( readInFreshWorld( writeBytes( _world ) ) );
+    SW_EXPECT_TRUE( readInFreshWorld( StateIOTestUtil::computeStateBytes( _world ) ) );
     const size_t headMelee = computePilotHead();
     SW_EXPECT_FALSE( readPatched<int32>( headMelee + kMechFieldMeleeSlot, 99 ) ); // 무기 밖
     SW_EXPECT_FALSE( readPatched<int32>( headMelee + kMechFieldMeleeSlot, 0 ) );  // 주무기 슬롯
@@ -987,7 +978,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, CraftedProjectileIsRefused )
     step( 1 );
     SW_REQUIRE_EQUAL( size_t( 1 ), _world.getProjectiles().size() );
     const size_t projectile = StateIOTestUtil::computeReflectedBytes( _world ) - kMechProjectileSize; // 탄은 반사 본문의 끝 칸이다
-    SW_REQUIRE_TRUE( readInFreshWorld( writeBytes( _world ) ) );
+    SW_REQUIRE_TRUE( readInFreshWorld( StateIOTestUtil::computeStateBytes( _world ) ) );
     SW_EXPECT_FALSE( readPatched<float3>( projectile + kMechProjectileVelocity, float3{} ) ); // 날지 않는 탄
     SW_EXPECT_FALSE( readPatched<float32>( projectile + kMechProjectileRange, 0.0f ) );
     SW_EXPECT_FALSE( readPatched<float32>( projectile + kMechProjectileRange, -1.0f ) );

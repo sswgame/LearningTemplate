@@ -74,8 +74,7 @@ namespace
             io.reflected( reflected );
             written << _entryFee;
             written << _arrival;
-            sw::Archive reading( written.getData(), written.getSize() );
-            return inoutPark.readState( reading );
+            return sw::StateBytesTestUtil::readFrom( written, inoutPark );
         }
     };
 

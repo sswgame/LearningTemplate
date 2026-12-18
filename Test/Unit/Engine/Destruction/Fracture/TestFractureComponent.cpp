@@ -9,22 +9,11 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestFractureComponent )
 
 // FractureComponentTest — 파괴 컴포넌트의 질의는 엔진(씬 · 물리) 없이 정해진다.
-
-namespace
-{
-    sw::vector<uint8> captureFractureState( const sw::FractureComponent& component )
-    {
-        sw::Archive written;
-        component.writeState( written );
-        sw::vector<uint8> bytes;
-        written.writeData( bytes );
-        return bytes;
-    }
-} // namespace
 
 /**
  * @brief [FractureComponentTest] 무효 바디 · 모르는 바디의 그룹은 그룹 번호 0 이 아니라 비어 있다
@@ -62,16 +51,13 @@ SW_TEST_CASE( FractureComponentTest, EventGroupPoseIsEmptyWithoutFallenGroup )
  */
 SW_TEST_CASE( FractureComponentTest, RestoredStateWaitsForTheFirstPhysicsFrame )
 {
-    sw::FractureComponent intact;
-    sw::Archive           written;
-    intact.writeState( written );
-    sw::vector<uint8> bytes;
-    written.writeData( bytes );
-    const sw::vector<uint8> intactBytes = bytes;
+    const sw::FractureComponent intact;
+    sw::vector<uint8>           bytes       = sw::StateIOTestUtil::computeStateBytes( intact );
+    const sw::vector<uint8>     intactBytes = bytes;
     sw::FractureComponent   restored;
     sw::ComponentStateCodec::restoreComponent( restored, std::move( bytes ) );
     SW_EXPECT_FALSE( restored.hasPendingDamage() );
-    SW_EXPECT_TRUE( captureFractureState( restored ) == intactBytes );
+    SW_EXPECT_TRUE( sw::StateIOTestUtil::computeStateBytes( restored ) == intactBytes );
 
     sw::Archive broken;
     broken.writeFormatHead( sw::FormatDesc{ "FRST" } );
@@ -81,7 +67,7 @@ SW_TEST_CASE( FractureComponentTest, RestoredStateWaitsForTheFirstPhysicsFrame )
     const sw::vector<uint8> expected = snapshot;
     sw::ComponentStateCodec::restoreComponent( restored, std::move( snapshot ) );
     SW_EXPECT_TRUE( restored.hasPendingDamage() );
-    SW_EXPECT_TRUE( captureFractureState( restored ) == expected );
+    SW_EXPECT_TRUE( sw::StateIOTestUtil::computeStateBytes( restored ) == expected );
 }
 
 SW_TEST_FILE_END()
