@@ -45,7 +45,7 @@ namespace
         static TaskNode* allocateSubmitted( TaskNodePool& pool, string_view name, StageNode* pStage = nullptr )
         {
             TaskNode* pNode = pool.allocate();
-            pNode->setName( name );
+            pNode->_name.assign( name );
             pNode->_parentStage = pStage;
             pNode->_bScheduled.store( true, std::memory_order_release );
             return pNode;
@@ -135,7 +135,7 @@ SW_TEST_CASE( TaskNodePoolTest, DeallocateClearsCallableAndReleasesSuccessors )
     pHidden->retain();
     pNode->_pAnyOfSuccessor = pHidden;
     pNode->_callable.emplace<ParallelGroupLaunch>();
-    pNode->setName( "named" );
+    pNode->_name.assign( "named" );
     pNode->_successors.closeAndForEach( []( TaskNode* ) {} );
     SW_EXPECT_FALSE( pNode->_successors.tryPushBack( pSuccessor ) ); // 닫혔다
 
@@ -146,9 +146,26 @@ SW_TEST_CASE( TaskNodePoolTest, DeallocateClearsCallableAndReleasesSuccessors )
     SW_EXPECT_NULL( pNode->_pAnyOfSuccessor );
     SW_EXPECT_EQUAL( 0u, pNode->_successors._count );
     SW_EXPECT_FALSE( pNode->_successors._bClosed ); // 다시 열렸다
+    SW_EXPECT_EQUAL( sw::string_view(), sw::string_view( pNode->_name.c_str() ) ); // 이름도 비웠다
 
     pSuccessor->release();
     pHidden->release();
+}
+
+/**
+ * @brief [TaskNodePool] 이름 칸은 용량을 넘는 이름을 잘라 담고 늘 널로 끝난다(배포는 칸이 없어 빈 글)
+ */
+SW_TEST_CASE( TaskNodePoolTest, DebugNameTruncatesWithinCapacity )
+{
+    TaskDebugName name;
+    SW_EXPECT_EQUAL( sw::string_view(), sw::string_view( name.c_str() ) );
+    const sw::string_view longName = "0123456789012345678901234567890123456789";
+    name.assign( longName );
+    const sw::string_view text( name.c_str() );
+    SW_EXPECT_TRUE( text.size() < longName.size() );
+    SW_EXPECT_TRUE( TaskProfileHook::kCompiled == false || text.substr( 0, 10 ) == longName.substr( 0, 10 ) );
+    name.assign( "short" );
+    SW_EXPECT_EQUAL( TaskProfileHook::kCompiled ? sw::string_view( "short" ) : sw::string_view(), sw::string_view( name.c_str() ) );
 }
 
 /**
@@ -360,7 +377,7 @@ SW_TEST_CASE( TaskNodePoolTest, DescribeFirstUnfinishedFindsOnlySubmittedNamedNo
     SW_EXPECT_TRUE( pool.describeFirstUnfinished( nullptr ).empty() ); // 노드가 없다
 
     TaskNode* pNotSubmitted = pool.allocate();
-    pNotSubmitted->setName( "notSubmitted" );
+    pNotSubmitted->_name.assign( "notSubmitted" );
     TaskNode* pUnnamed = TaskNodePoolTestUtil::allocateSubmitted( pool, "" );
     TaskNode* pDone    = TaskNodePoolTestUtil::allocateSubmitted( pool, "done" );
     pDone->_pendingChildren.store( 0 );

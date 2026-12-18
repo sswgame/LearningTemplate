@@ -21,7 +21,7 @@
     "Source/Core/Process/Windows/WindowsProcess.cpp": {"if-shipping": 2},
     "Source/Core/Registry/RegistrationSlot.h": {"if-shipping": 1},
     "Source/Core/Task/TaskNode.cpp": {"if-shipping": 1},
-    "Source/Core/Task/TaskNode.h": {"if-shipping": 6},
+    "Source/Core/Task/TaskNode.h": {"if-shipping": 3},
     "Source/Core/Task/TaskProfileHook.h": {"if-shipping": 1},
     "Source/Core/Task/TaskSubsystem.cpp": {"if-shipping": 2},
     "Source/Engine/Asset/Cache/BuiltInAssetCacheRegistry.h": {"k-shipping": 1},

@@ -18,6 +18,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/Memory/MemoryTag.h"
+#include "Core/String/fixed_string.h"
 #include "Core/Task/LockFreeObjectPool.h"
 #include "Core/Task/TaskArgs.h"
 #include "Core/Task/TaskHandle.h"
@@ -188,6 +189,39 @@ namespace sw
 namespace sw
 {
     /**
+     * @class TaskDebugName
+     * @brief 태스크 · 스테이지의 디버그 · 프로파일 이름 칸입니다. 배포는 칸이 없고 빈 글을 돌려준다 — 두 노드가 `#if` 를 따로 두지 않게 한 곳에 모았다.
+     */
+    class TaskDebugName
+    {
+    public:
+        /** @brief 이름을 담습니다(넘치면 글자 경계에서 잘라 표지를 붙인다). 풀에서 다시 쓰는 노드라 빈 이름도 덮어쓴다. */
+        void assign( [[maybe_unused]] string_view name )
+        {
+#if !defined( SW_SHIPPING )
+            _text.assignTruncated( name );
+#endif
+        }
+        /** @brief 이름입니다. 없으면(배포 포함) 빈 글입니다. */
+        const utf8* c_str() const
+        {
+#if !defined( SW_SHIPPING )
+            return _text.c_str();
+#else
+            return "";
+#endif
+        }
+
+    private:
+#if !defined( SW_SHIPPING )
+        fixed_string<TaskProfileHook::kNameCapacity> _text;
+#endif
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
      * @brief 스테이지입니다. 태스크 그룹의 완료를 기다리는 단위로, 매니저의 풀에서 오고 침입형 참조 계수로 수명을 관리합니다.
      * @details 스테이지는 남은 수만 셉니다. 태스크를 붙들지 않습니다. 태스크의 수명은 핸들과 큐가 잡은 참조가 정하고,
      *          스테이지는 완료 통지가 올 곳일 뿐입니다(태스크 목록을 들지 않으므로 `addTask` 마다 잠금 · 참조 계수 왕복이 없습니다).
@@ -202,30 +236,11 @@ namespace sw
         JoinCounter   _join;
         atomic<int32> _refCount{ 0 };
         TaskNodePool* _pPool{ nullptr };
-#if !defined( SW_SHIPPING )
-        utf8 _arrName[TaskProfileHook::kNameCapacity + 1]{}; ///< 디버그 · 프로파일 이름(`createStage( name )`). 비어 있으면 대기 구간을 내지 않는다
-#endif
+        TaskDebugName _name; ///< 디버그 · 프로파일 이름(`createStage( name )`). 비어 있으면 대기 구간을 내지 않는다
 
         void retain() { _refCount.fetch_add( 1, std::memory_order_relaxed ); }
         /** @brief 마지막 참조가 놓이면 풀로 돌아갑니다. */
         void release();
-
-        /** @brief 디버그 · 프로파일 이름을 정합니다(용량을 넘으면 잘라 담습니다). 풀에서 다시 쓰는 노드라 빈 이름도 덮어쓴다. 배포는 이름 칸이 없다. */
-        void setName( [[maybe_unused]] string_view name )
-        {
-#if !defined( SW_SHIPPING )
-            TaskProfileHook::copyName( _arrName, name );
-#endif
-        }
-        /** @brief 디버그 · 프로파일 이름입니다. 없으면(배포 포함) 빈 글입니다. */
-        const utf8* getName() const
-        {
-#if !defined( SW_SHIPPING )
-            return _arrName;
-#else
-            return "";
-#endif
-        }
     };
 } // namespace sw
 
@@ -342,9 +357,7 @@ namespace sw
      */
     struct TaskNode
     {
-#if !defined( SW_SHIPPING )
-        utf8 _arrName[TaskProfileHook::kNameCapacity + 1]{};
-#endif
+        TaskDebugName       _name; ///< 디버깅 · 프로파일링 이름
         InlineSuccessorList _successors;
         /**
          * @brief `whenAny` 트리거만 채우는 숨은 후속입니다(트리거가 후속의 의존 수를 직접 내리는 간선 — 후속 목록에 없다). 참조를 하나 잡는다.
@@ -417,23 +430,6 @@ namespace sw
         void release();
         /** @brief 선행 하나가 채워졌음을 알립니다. 마지막이었으면 소유 매니저가 큐에 넣습니다. */
         void resolveOneDependency();
-
-        /** @brief 디버깅 · 프로파일링용 이름을 정합니다(용량을 넘으면 잘라 담습니다). 배포는 이름 칸이 없다. */
-        void setName( [[maybe_unused]] string_view name )
-        {
-#if !defined( SW_SHIPPING )
-            TaskProfileHook::copyName( _arrName, name );
-#endif
-        }
-        /** @brief 디버깅 · 프로파일링용 이름입니다. 없으면(배포 포함) 빈 글입니다. */
-        const utf8* getName() const
-        {
-#if !defined( SW_SHIPPING )
-            return _arrName;
-#else
-            return "";
-#endif
-        }
     };
 } // namespace sw
 

@@ -60,15 +60,6 @@ namespace sw
         [[nodiscard]] SW_API static TaskProfileZone beginZone( const utf8* pName, TaskProfileZoneKind kind );
         /** @brief `beginZone` 이 연 구간을 연 훅으로 닫습니다. 열지 않은 구간이면 아무것도 하지 않습니다. */
         SW_API static void endZone( const TaskProfileZone& zone );
-
-        /** @brief @p name 을 이름 칸 @p arrName 에 담습니다(용량을 넘으면 잘라 담고, 늘 널로 끝낸다). */
-        static void copyName( utf8 ( &arrName )[kNameCapacity + 1], string_view name )
-        {
-            const uint32 length = static_cast<uint32>( name.size() < kNameCapacity ? name.size() : kNameCapacity );
-            if ( length > 0 )
-                Memory::copy( arrName, name.data(), length );
-            arrName[length] = 0;
-        }
 #else
         static constexpr bool kCompiled = false;
 

@@ -143,7 +143,7 @@ namespace sw
         pMemory->_bParallelGroupParent.store( false, std::memory_order_relaxed );
         pMemory->_refCount.store( 1, std::memory_order_relaxed );
         pMemory->_pParent = nullptr;
-        pMemory->setName( {} );
+        pMemory->_name.assign( {} );
         pMemory->_affinity = TaskThreadAffinity::Any;
         pMemory->_priority = Priority::Normal;
         _liveCount.fetch_add( 1, std::memory_order_relaxed );
@@ -166,7 +166,7 @@ namespace sw
             pParent->release();
         pNode->_callable    = std::monostate{};
         pNode->_parentStage = nullptr;
-        pNode->setName( {} );
+        pNode->_name.assign( {} );
         if ( _freeQueue.enqueue( pNode ) == false )
         {
             ScopedLock<mutex> lock{ _slabMutex };
@@ -200,9 +200,9 @@ namespace sw
                     // 스테이지를 주면 그 스테이지에 든 태스크만 본다(주인의 기한 대기 진단 — `TaskSubsystem::waitStage`).
                     const bool bInStage         = pStage == nullptr || node._parentStage == pStage;
                     const bool bStillUnfinished = bInStage && node._bScheduled.load( std::memory_order_acquire ) && node._pendingChildren.load( std::memory_order_acquire ) > 0;
-                    if ( bStillUnfinished && node._arrName[0] != '\0' )
+                    if ( bStillUnfinished && node._name.c_str()[0] != '\0' )
                     {
-                        name  = string( node._arrName );
+                        name  = string( node._name.c_str() );
                         pHeld = &node;
                     }
                     else

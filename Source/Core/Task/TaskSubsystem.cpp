@@ -523,7 +523,7 @@ namespace sw
 
         TaskNode* pNode    = _nodePool->allocate();
         pNode->_clearEpoch = _clearEpoch.load( std::memory_order_acquire );
-        pNode->setName( name );
+        pNode->_name.assign( name );
         pNode->_affinity = affinity;
         // 실행하는 스레드가 이 태그로 할당하게 만든 쪽의 태그를 담는다(워커에서 하는 로드가 Unknown 으로 새지 않게).
         if constexpr ( kMemoryTagScopesEnabled )
@@ -677,7 +677,7 @@ namespace sw
         // 제출은 노드마다 한 번이다. 두 번 내리면 선행 몫까지 내려 선행보다 먼저 돈다. 스테이지 넣기(`addTask`)도 이 표시로 제출 뒤를 가린다.
         if ( pNode->_bSubmitted.exchange( true, std::memory_order_acq_rel ) )
         {
-            SW_LOG_ERROR_ID( "Task.SubmittedTwice", "Task '%#' was already submitted - a task is submitted once, so the second submit was ignored.", pNode->getName() );
+            SW_LOG_ERROR_ID( "Task.SubmittedTwice", "Task '%#' was already submitted - a task is submitted once, so the second submit was ignored.", pNode->_name.c_str() );
             return false;
         }
         resolveDependency( pNode, bWakeWorker );
@@ -1094,7 +1094,7 @@ namespace sw
     {
         // 풀에서 가져온다. 프레임마다 레벨 수만큼 만드는 곳이라 힙을 쓰면 그 수만큼 할당과 해제가 반복된다(churn).
         StageNode* pStage = _nodePool->allocateStage();
-        pStage->setName( debugName );
+        pStage->_name.assign( debugName );
         return TaskStageHandle{ pStage };
     }
 
@@ -1104,7 +1104,7 @@ namespace sw
             return;
         // 이미 끝난 스테이지는 구간을 열지 않는다. 배포는 남은 수를 읽지도 않는다(`kCompiled`).
         const TaskProfileZone zone = ( TaskProfileHook::kCompiled && stage._pNode->_join.getPending() > 0 )
-                                       ? TaskProfileHook::beginZone( stage._pNode->getName(), TaskProfileZoneKind::WaitStage )
+                                       ? TaskProfileHook::beginZone( stage._pNode->_name.c_str(), TaskProfileZoneKind::WaitStage )
                                        : TaskProfileZone{};
         waitForJoin( stage._pNode->_join, true );
         TaskProfileHook::endZone( zone );
@@ -1402,7 +1402,7 @@ namespace sw
                 t_threadState._runningPriority  = pNode->_priority; // 본문 안의 `parallelFor` 이 물려받는다
                 const ScopedMemoryTag    taskMemoryTag{ pNode->_memoryTag };
                 const DiskIOAllowedScope allowDiskIO; // 기다리다 돕는 스레드(렌더 스레드)의 금지는 그 스레드의 코드에만 걸린다
-                const TaskProfileZone    zone = TaskProfileHook::beginZone( pNode->getName(), TaskProfileZoneKind::Execute );
+                const TaskProfileZone    zone = TaskProfileHook::beginZone( pNode->_name.c_str(), TaskProfileZoneKind::Execute );
 
                 BLOCK( "Execute Task Delegate" )
                 {
