@@ -189,15 +189,8 @@ namespace sw
                                      string( attachmentName ).c_str() );
                     return false;
                 }
-                outFormat = RHIFormat::R8G8B8A8_UNORM;
-                for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
-                {
-                    if ( attachment._name == name )
-                    {
-                        outFormat = attachment._format;
-                        break;
-                    }
-                }
+                const RenderPassAttachment* pAttachment = _pipeline.getDesc().findAttachment( name );
+                outFormat                               = pAttachment != nullptr ? pAttachment->_format : RHIFormat::R8G8B8A8_UNORM;
                 if ( RHITransferUtil::readbackTexture2DAndWait( *_pDevice, texture, 0, 0, outBytes, outLayout ) == false )
                 {
                     SW_LOG_ERROR_ID( "FrameRenderer.ReadbackTransientReadbackTexture2DAndWaitFailed", "readbackTransient: readbackTexture2DAndWait failed ('%#').", string( attachmentName ).c_str() );

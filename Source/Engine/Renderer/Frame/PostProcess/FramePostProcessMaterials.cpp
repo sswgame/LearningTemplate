@@ -146,11 +146,9 @@ namespace sw
             const bool bOtherPass = pass._type != RenderPassKind::PostProcessMaterial || pass._blendableLocation != location;
             if ( bOtherPass || pass._listResolvedColorOutput.empty() )
                 continue;
-            for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
-            {
-                if ( attachment._name == pass._listResolvedColorOutput[0]._attachment )
-                    return &attachment;
-            }
+            const RenderPassAttachment* pAttachment = _pipeline.getDesc().findAttachment( pass._listResolvedColorOutput[0]._attachment );
+            if ( pAttachment != nullptr )
+                return pAttachment;
         }
         return nullptr;
     }

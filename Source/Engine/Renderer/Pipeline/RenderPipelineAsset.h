@@ -113,6 +113,9 @@ namespace sw
          */
         PROPERTY( SkipIfEmpty, InheritKey )
         vector<RenderPipelineFeature> _listUnsupportedFeature;
+
+        /** @brief 이름이 @p name 인 첨부입니다. 없으면 nullptr 입니다. 첨부 번호가 필요하면 `_listAttachment.data()` 와의 포인터 차이를 쓴다. */
+        [[nodiscard]] const RenderPassAttachment* findAttachment( const hashed_string& name ) const;
     };
 } // namespace sw
 

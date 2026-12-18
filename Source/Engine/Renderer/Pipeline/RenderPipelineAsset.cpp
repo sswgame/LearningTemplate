@@ -31,6 +31,16 @@
 
 namespace sw
 {
+    const RenderPassAttachment* RenderPipelineDesc::findAttachment( const hashed_string& name ) const
+    {
+        for ( const RenderPassAttachment& attachment : _listAttachment )
+        {
+            if ( attachment._name == name )
+                return &attachment;
+        }
+        return nullptr;
+    }
+
     bool RenderPipelineAsset::load( const AssetID& assetID, SerializeFormat format )
     {
         if ( format != SerializeFormat::XML )
@@ -349,16 +359,6 @@ namespace sw
                 { return isListed( RenderPassKindInfo::find( kind ) ); },
                                                   []( RenderPassKind kind )
                 { return getEnumName( kind ); } );
-            }
-
-            static const RenderPassAttachment* findAttachment( const RenderPipelineDesc& desc, const hashed_string& name )
-            {
-                for ( const RenderPassAttachment& attachment : desc._listAttachment )
-                {
-                    if ( attachment._name == name )
-                        return &attachment;
-                }
-                return nullptr;
             }
 
             static bool isDepthAttachment( const RenderPassAttachment* pAttachment )
@@ -789,7 +789,7 @@ namespace sw
                         report( "RenderPipelineAsset.FrameResourceNoName", resource._name, "a resource needs a _name" );
                     if ( resource._kind == RenderGraphResourceKind::Transient )
                         report( "RenderPipelineAsset.FrameResourceTransient", resource._name, "_kind must be Persistent or External - transient images are attachments" );
-                    if ( findAttachment( desc, resource._name ) != nullptr )
+                    if ( desc.findAttachment( resource._name ) != nullptr )
                         report( "RenderPipelineAsset.FrameResourceIsAttachment", resource._name, "the name is also an attachment" );
                     for ( size_t otherIndex = 0; otherIndex < resourceIndex; ++otherIndex )
                     {
@@ -948,7 +948,7 @@ namespace sw
                         report( "RenderPipelineAsset.PassComputeTooManyInputs", pass, "a role-bound Compute pass reads at most two attachments - set _inputBinding=\"Name\" for more" );
                     for ( const hashed_string& inputName : pass._listInput )
                     {
-                        if ( bNamed == false && isDepthAttachment( findAttachment( desc, inputName ) ) )
+                        if ( bNamed == false && isDepthAttachment( desc.findAttachment( inputName ) ) )
                             report( "RenderPipelineAsset.PassComputeDepthInput", pass, "a role-bound Compute pass cannot bind a depth format as a RW texture - read a SceneDepthCopy or set _inputBinding=\"Name\"" );
                         if ( VectorUtil::contains( pass._listOutput, inputName ) )
                             report( "RenderPipelineAsset.PassComputeInputIsOutput", pass, "a Compute pass cannot read the attachment it writes" );
@@ -1236,13 +1236,13 @@ namespace sw
                     pass._resolvedMaterialFilter._requiredDefine = pass._requiredMaterialDefine;
                 if ( pass._excludedMaterialDefine.empty() == false )
                     pass._resolvedMaterialFilter._excludedDefine = pass._excludedMaterialDefine;
-                const RenderPassAttachment* pDepth = pass._depthAttachment.empty() ? nullptr : findAttachment( desc, pass._depthAttachment );
+                const RenderPassAttachment* pDepth = pass._depthAttachment.empty() ? nullptr : desc.findAttachment( pass._depthAttachment );
                 pass._resolvedDepthRole            = pDepth != nullptr ? pDepth->_resolvedRole : EngineTextureRole::Invalid;
                 pass._listResolvedInput.clear();
                 pass._listResolvedColorOutput.clear();
                 auto resolveAttachment = [&desc]( const hashed_string& attachmentName, string_view passRole ) -> RenderGraphPassDesc::ResolvedAttachment
                 {
-                    const RenderPassAttachment*             pAttachment = findAttachment( desc, attachmentName );
+                    const RenderPassAttachment*             pAttachment = desc.findAttachment( attachmentName );
                     RenderGraphPassDesc::ResolvedAttachment resolved{};
                     resolved._attachment = attachmentName;
                     // 패스가 적은 역할이 첨부 선언을 덮는다. 모르는 글은 Invalid 로 두고 검증(`validatePassInputRoles`)이 알린다.
@@ -1267,7 +1267,7 @@ namespace sw
                 }
                 for ( const hashed_string& outputName : pass._listOutput )
                 {
-                    const RenderPassAttachment* pOutput = findAttachment( desc, outputName );
+                    const RenderPassAttachment* pOutput = desc.findAttachment( outputName );
                     if ( pOutput != nullptr && isDepthAttachment( pOutput ) == false )
                         pass._listResolvedColorOutput.push_back( resolveAttachment( outputName, string_view{} ) );
                 }
@@ -1391,7 +1391,7 @@ namespace sw
                 }
                 for ( const hashed_string& inputName : pass._listInput )
                 {
-                    if ( findAttachment( desc, inputName ) == nullptr )
+                    if ( desc.findAttachment( inputName ) == nullptr )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputNotAttachments", "[%#] pass '%#': input '%#' is not in _attachments", sourcePath, pass._name, inputName );
                         ++issueCount;
@@ -1414,7 +1414,7 @@ namespace sw
                         }
                         continue;
                     }
-                    if ( findAttachment( desc, outputName ) == nullptr )
+                    if ( desc.findAttachment( outputName ) == nullptr )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOutputNotAttachments", "[%#] pass '%#': output '%#' is not in _attachments", sourcePath, pass._name, outputName );
                         ++issueCount;
@@ -1432,7 +1432,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 if ( pass._depthAttachment.empty() == false )
                 {
-                    const RenderPassAttachment* pDepthAttachment = findAttachment( desc, pass._depthAttachment );
+                    const RenderPassAttachment* pDepthAttachment = desc.findAttachment( pass._depthAttachment );
                     if ( pDepthAttachment == nullptr )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassDepthAttachmentNot", "[%#] pass '%#': depth attachment '%#' is not in _attachments",
@@ -1449,7 +1449,7 @@ namespace sw
                 }
                 for ( const hashed_string& outputName : pass._listOutput )
                 {
-                    if ( isDepthAttachment( findAttachment( desc, outputName ) ) == false )
+                    if ( isDepthAttachment( desc.findAttachment( outputName ) ) == false )
                         continue;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassDepthAttachmentDeclared", "[%#] pass '%#': depth attachment '%#' is declared as an output but _depthAttachment is empty "
                                                                                         "- as is, it draws without depth",
@@ -1506,7 +1506,7 @@ namespace sw
                     uint32 colorCount{ 0 };
                     for ( const hashed_string& outputName : pass._listOutput )
                     {
-                        const RenderPassAttachment* pAttachment = findAttachment( desc, outputName );
+                        const RenderPassAttachment* pAttachment = desc.findAttachment( outputName );
                         if ( pAttachment == nullptr )
                             continue;
                         if ( pAttachment->_format != RHIFormat::D24_UNORM_S8_UINT )
@@ -1534,7 +1534,7 @@ namespace sw
                     const RenderPassAttachment* pFirst              = nullptr;
                     auto                        validateSameDivisor = [&]( const hashed_string& attachmentName )
                     {
-                        const RenderPassAttachment* pAttachment = findAttachment( desc, attachmentName );
+                        const RenderPassAttachment* pAttachment = desc.findAttachment( attachmentName );
                         if ( pAttachment == nullptr )
                             return;
                         if ( pFirst == nullptr )
@@ -1572,7 +1572,7 @@ namespace sw
                     const RenderPassAttachment* pFirst            = nullptr;
                     auto                        validateSameSpace = [&]( const hashed_string& attachmentName )
                     {
-                        const RenderPassAttachment* pAttachment = findAttachment( desc, attachmentName );
+                        const RenderPassAttachment* pAttachment = desc.findAttachment( attachmentName );
                         if ( pAttachment == nullptr )
                             return;
                         if ( pFirst == nullptr )
@@ -1600,7 +1600,7 @@ namespace sw
                     {
                         if ( input._role != EngineTextureRole::SourceColor )
                             continue;
-                        const RenderPassAttachment* pSource = findAttachment( desc, input._attachment );
+                        const RenderPassAttachment* pSource = desc.findAttachment( input._attachment );
                         if ( pSource == nullptr || pSource->_resolutionSpace == pFirst->_resolutionSpace )
                             continue;
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassSourceResolutionSpace", "[%#] pass '%#' (%#): source '%#' is in the %# space but the output '%#' is in the %# space - only the temporal jitter pass (_bTemporalJitter, TAA) moves colour from the render to the output space",
@@ -1660,7 +1660,7 @@ namespace sw
                     {
                         const GBufferAttachmentDesc& attachmentDesc = GBufferLayout::kArrAttachment[slot];
                         const hashed_string&         outputName     = pass._listResolvedColorOutput[slot]._attachment;
-                        const RenderPassAttachment*  pAttachment    = findAttachment( desc, outputName );
+                        const RenderPassAttachment*  pAttachment    = desc.findAttachment( outputName );
                         const bool                   bFormatMatches = pAttachment != nullptr && pAttachment->_format == attachmentDesc._format;
                         const float4                 clear          = pAttachment != nullptr ? pAttachment->_clearColor : float4{};
                         // 장면 색 칸(자체 발광)의 클리어는 파이프라인의 배경색이다 — 표가 정하지 않는다.
@@ -1700,7 +1700,7 @@ namespace sw
                                              sourcePath, pass._name, getEnumName( pass._type ), outputName.c_str() );
                             ++issueCount;
                         }
-                        const RenderPassAttachment* pAttachment  = findAttachment( desc, outputName );
+                        const RenderPassAttachment* pAttachment  = desc.findAttachment( outputName );
                         const float4                clear        = pAttachment != nullptr ? pAttachment->_clearColor : float4{};
                         const bool                  bFormatMatch = pAttachment != nullptr && pAttachment->_format == velocityAttachmentDesc._format && clear._x == 0.0f && clear._y == 0.0f;
                         if ( bFormatMatch == false )
@@ -1815,7 +1815,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 auto   validateExtent = [&]( const RenderGraphPassDesc& pass, const hashed_string& attachmentName )
                 {
-                    const RenderPassAttachment* pAttachment = findAttachment( desc, attachmentName );
+                    const RenderPassAttachment* pAttachment = desc.findAttachment( attachmentName );
                     const bool                  bNothingToReport =
                         pAttachment == nullptr || ( pAttachment->_width == SW_FOG_VOLUME_DIM_X && pAttachment->_height == SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z );
                     if ( bNothingToReport )
@@ -1909,8 +1909,8 @@ namespace sw
                     }
                     const hashed_string&        outputName = pass._listResolvedColorOutput[0]._attachment;
                     const hashed_string&        sourceName = pSource->_attachment;
-                    const RenderPassAttachment* pOutput    = findAttachment( desc, outputName );
-                    const RenderPassAttachment* pSourceAtt = findAttachment( desc, sourceName );
+                    const RenderPassAttachment* pOutput    = desc.findAttachment( outputName );
+                    const RenderPassAttachment* pSourceAtt = desc.findAttachment( sourceName );
                     const bool                  bSameShape = pOutput != nullptr && pSourceAtt != nullptr && pOutput->_format == pSourceAtt->_format && pOutput->_resolutionDivisor == pSourceAtt->_resolutionDivisor &&
                                             pOutput->_width == pSourceAtt->_width && pOutput->_height == pSourceAtt->_height;
                     if ( bSameShape == false )

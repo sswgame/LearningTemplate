@@ -221,13 +221,11 @@ namespace sw
         // 파이프라인 XML 의 첨부를 먼저 보고, 없으면 이번 프레임의 임시 텍스처 요청을 본다.
         if ( name.empty() )
             return false;
-        for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
+        const RenderPassAttachment* pAttachment = _pipeline.getDesc().findAttachment( name );
+        if ( pAttachment != nullptr )
         {
-            if ( attachment._name == name )
-            {
-                outFormat = attachment._format;
-                return true;
-            }
+            outFormat = pAttachment->_format;
+            return true;
         }
         for ( const ExtensionTextureDesc& texture : _listTexture )
         {

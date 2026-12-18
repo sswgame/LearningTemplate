@@ -635,11 +635,9 @@ namespace sw
         {
             if ( pass._type != type || pass._listResolvedColorOutput.empty() )
                 continue;
-            for ( const RenderPassAttachment& attachment : _pipelineResource.getDesc()._listAttachment )
-            {
-                if ( attachment._name == pass._listResolvedColorOutput[0]._attachment )
-                    return attachment._resolutionSpace;
-            }
+            const RenderPassAttachment* pAttachment = _pipelineResource.getDesc().findAttachment( pass._listResolvedColorOutput[0]._attachment );
+            if ( pAttachment != nullptr )
+                return pAttachment->_resolutionSpace;
         }
         return RenderResolutionSpace::Render;
     }
