@@ -145,6 +145,21 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 데이터와 건설
     // ------------------------------------------------------------------------------
+    template <typename TPredicate>
+    optional<int32> ParkGameModeComponent::findCheapestPending( TPredicate predicate ) const
+    {
+        optional<int32> cheapest;
+        for ( int32 placementIndex = 0; placementIndex < static_cast<int32>( _listPlacement.size() ); ++placementIndex )
+        {
+            const RidePlacement& placement = _listPlacement[static_cast<size_t>( placementIndex )];
+            if ( placement._rideIndex >= 0 || predicate( placement ) == false )
+                continue;
+            if ( cheapest.has_value() == false || placement._buildCost < _listPlacement[static_cast<size_t>( *cheapest )]._buildCost )
+                cheapest = placementIndex;
+        }
+        return cheapest;
+    }
+
     bool ParkGameModeComponent::placeLayout( const ParkLayout& layout )
     {
         const GameObject* const     pOwner  = getOwner();
@@ -172,6 +187,8 @@ namespace sw
             static_cast<ParkRidePlacement&>( ride ) = placement;
             ride._position                          = float3::transform( placement._position, world );
             ride._ride._entrance                    = float3::transform( placement._ride._entrance, world );
+            // shortcut: 영역은 축 정렬 사각형이라 공원 요가 90 도 배수가 아니면 크기를 돌리지 않는다, 공원을 돌려 놓는 허브가 땅을 빌려 줄 때 회전 사각형으로 올린다.
+            ride._ride._footprintCenter = float3::transform( placement._ride._footprintCenter, world );
             ride._heading += MathUtil::toDegree( _parkYaw );
             _listPlacement.push_back( ride );
         }
@@ -249,19 +266,14 @@ namespace sw
         _listCoaster.clear();
 
         // 처음 공원에는 가장 싼 평지 놀이기구 하나와 가장 싼 코스터 하나를 둔다.
-        int32 cheapestFlat    = -1;
-        int32 cheapestCoaster = -1;
-        for ( int32 placementIndex = 0; placementIndex < static_cast<int32>( _listPlacement.size() ); ++placementIndex )
-        {
-            const RidePlacement& placement = _listPlacement[static_cast<size_t>( placementIndex )];
-            int32&               cheapest  = placement._layoutID.empty() ? cheapestFlat : cheapestCoaster;
-            if ( cheapest < 0 || placement._buildCost < _listPlacement[static_cast<size_t>( cheapest )]._buildCost )
-                cheapest = placementIndex;
-        }
-        if ( cheapestFlat >= 0 )
-            (void)buildPlacement( cheapestFlat );
-        if ( cheapestCoaster >= 0 )
-            (void)buildPlacement( cheapestCoaster );
+        const optional<int32> cheapestFlat    = findCheapestPending( []( const RidePlacement& placement )
+        { return placement._layoutID.empty(); } );
+        const optional<int32> cheapestCoaster = findCheapestPending( []( const RidePlacement& placement )
+        { return placement._layoutID.empty() == false; } );
+        if ( cheapestFlat.has_value() )
+            (void)buildPlacement( *cheapestFlat );
+        if ( cheapestCoaster.has_value() )
+            (void)buildPlacement( *cheapestCoaster );
         _autoBuildTimer.start( _autoBuildInterval ); // 첫 자동 건설도 한 간격 뒤다
         ++_parkRevision;
         startStatusLog( _statusLogInterval );
@@ -403,19 +415,13 @@ namespace sw
 
     bool ParkGameModeComponent::buildCheapestRemaining()
     {
-        int32 cheapest = -1;
-        for ( int32 placementIndex = 0; placementIndex < static_cast<int32>( _listPlacement.size() ); ++placementIndex )
-        {
-            const RidePlacement& placement  = _listPlacement[static_cast<size_t>( placementIndex )];
-            const bool           bLowerCost = cheapest < 0 || placement._buildCost < _listPlacement[static_cast<size_t>( cheapest )]._buildCost;
-            if ( placement._rideIndex < 0 && bLowerCost )
-                cheapest = placementIndex;
-        }
-        if ( cheapest < 0 )
+        const optional<int32> cheapest = findCheapestPending( []( const RidePlacement& )
+        { return true; } );
+        if ( cheapest.has_value() == false )
             return false;
-        if ( _wallet.canAfford( _settings._currency, _listPlacement[static_cast<size_t>( cheapest )]._buildCost ) == false )
+        if ( _wallet.canAfford( _settings._currency, _listPlacement[static_cast<size_t>( *cheapest )]._buildCost ) == false )
             return false;
-        return buildPlacement( cheapest );
+        return buildPlacement( *cheapest );
     }
 
     void ParkGameModeComponent::logStatus() const

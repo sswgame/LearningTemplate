@@ -124,6 +124,9 @@ namespace sw
         bool buildPlacement( int32 placementIndex );
         /** @brief 아직 건설하지 않은 것 중 가장 싼 것을 건설합니다. */
         bool buildCheapestRemaining();
+        /** @brief 아직 건설하지 않고 @p predicate 가 받는 배치 중 가장 싼 것의 번호입니다. 없으면 비어 있습니다. */
+        template <typename TPredicate>
+        [[nodiscard]] optional<int32> findCheapestPending( TPredicate predicate ) const;
         /** @brief 판이 열렸고 지은 놀이기구 번호면 true 입니다. */
         [[nodiscard]] bool hasRide( int32 rideIndex ) const;
 
