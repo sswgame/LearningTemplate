@@ -5,11 +5,13 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
+#include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
 #include "Foundation/Network/Security/NetSecurity.h"
@@ -47,11 +49,21 @@ namespace sw
             params._parallelism    = _hashParallelism;
             return params;
         }
-        void setHashParams( const NetPasswordHashParams& params )
+        /** @brief 저장된 해시의 입력(매개변수와 솔트)입니다. */
+        PasswordHashParams getHashInput() const
         {
-            _hashMemoryKiB      = params._memoryKiB;
-            _hashIterationCount = params._iterationCount;
-            _hashParallelism    = params._parallelism;
+            PasswordHashParams input;
+            input._params = getHashParams();
+            Memory::copy( input._arrSalt, _arrSalt, LoginConstant::kSaltSize );
+            return input;
+        }
+        /** @brief 새로 계산한 해시의 입력(매개변수와 솔트)을 적습니다. 해시 값(`_passwordHash`)은 부르는 쪽이 함께 바꾼다. */
+        void setHashInput( const PasswordHashParams& input )
+        {
+            _hashMemoryKiB      = input._params._memoryKiB;
+            _hashIterationCount = input._params._iterationCount;
+            _hashParallelism    = input._params._parallelism;
+            Memory::copy( _arrSalt, input._arrSalt, LoginConstant::kSaltSize );
         }
     };
 

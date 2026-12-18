@@ -101,9 +101,10 @@ namespace
         PasswordHashRecord prepare( string_view password )
         {
             PasswordHashRecord prepared;
-            prepared._params = settings._passwordHashParams;
-            SW_EXPECT_TRUE( crypto.fillRandom( prepared._arrSalt, LoginConstant::kSaltSize ) );
-            SW_EXPECT_TRUE( hasher.computePasswordHash( password, prepared._arrSalt, LoginConstant::kSaltSize, prepared._params, prepared._arrHash, LoginConstant::kPasswordHashSize ) );
+            PasswordHashParams& input = prepared._hashParams;
+            input._params             = settings._passwordHashParams;
+            SW_EXPECT_TRUE( crypto.fillRandom( input._arrSalt, LoginConstant::kSaltSize ) );
+            SW_EXPECT_TRUE( hasher.computePasswordHash( password, input._arrSalt, LoginConstant::kSaltSize, input._params, prepared._arrHash, LoginConstant::kPasswordHashSize ) );
             return prepared;
         }
 
@@ -122,7 +123,7 @@ namespace
         PasswordHashResult hashChallenge( const PasswordHashChallenge& challenge, string_view password )
         {
             PasswordHashResult hashResult;
-            SW_EXPECT_TRUE( hasher.computePasswordHash( password, challenge._arrSalt, LoginConstant::kSaltSize, challenge._params, hashResult._arrHash, LoginConstant::kPasswordHashSize ) );
+            SW_EXPECT_TRUE( hasher.computePasswordHash( password, challenge._hashParams._arrSalt, LoginConstant::kSaltSize, challenge._hashParams._params, hashResult._arrHash, LoginConstant::kPasswordHashSize ) );
             if ( challenge._bRehash == SW_TRUE )
             {
                 hashResult._rehash     = prepare( password );

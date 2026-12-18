@@ -472,8 +472,7 @@ namespace sw
 
         Internal::AccountRecord account;
         account._displayName = credential._loginName;
-        account.setHashParams( prepared._params );
-        Memory::copy( account._arrSalt, prepared._arrSalt, LoginConstant::kSaltSize );
+        account.setHashInput( prepared._hashParams );
         Memory::copy( account._passwordHash.reveal(), prepared._arrHash, LoginConstant::kPasswordHashSize );
 
         Internal::ProfileRecord profile;
@@ -506,7 +505,7 @@ namespace sw
         using Internal = LoginStoreLogicInternal;
         outChallenge   = PasswordHashChallenge{};
         // 없는 이름도 설정 매개변수와 빈 솔트로 해시를 한 번 치른다. 있는 이름과 비용 · 걸린 시간이 같아야 계정 열거가 안 된다.
-        outChallenge._params = _settings._passwordHashParams;
+        outChallenge._hashParams._params = _settings._passwordHashParams;
         if ( normalizeLoginName( loginName, outChallenge._nameKey ) == false )
             return LoginResult::Ok;
         ServiceRecord            accountRaw;
@@ -518,8 +517,7 @@ namespace sw
         Internal::AccountRecord account;
         if ( Internal::decodeAccount( accountRaw, account ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        outChallenge._params = account.getHashParams();
-        Memory::copy( outChallenge._arrSalt, account._arrSalt, LoginConstant::kSaltSize );
+        outChallenge._hashParams    = account.getHashInput();
         outChallenge._bKnownAccount = SW_TRUE;
         outChallenge._bRehash       = account.getHashParams() != _settings._passwordHashParams ? SW_TRUE : SW_FALSE;
         return LoginResult::Ok;
@@ -547,7 +545,8 @@ namespace sw
             if ( Internal::decodeAccount( accountRaw, account ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             // 계산한 해시는 솔트 · 매개변수에만 달렸다 — 같으면 그대로 쓰고, 다르면(그사이 비밀번호 · 매개변수가 바뀌었다) 해시 단계부터 다시 한다.
-            const bool bSameInputs = account.getHashParams() == challenge._params && Memory::compare( account._arrSalt, challenge._arrSalt, LoginConstant::kSaltSize ) == 0;
+            const PasswordHashParams& asked       = challenge._hashParams;
+            const bool                bSameInputs = account.getHashParams() == asked._params && Memory::compare( account._arrSalt, asked._arrSalt, LoginConstant::kSaltSize ) == 0;
             if ( bSameInputs == false )
             {
                 outbHashStale = true;
@@ -566,11 +565,10 @@ namespace sw
 
             ServiceTransaction transaction;
             // 매개변수가 바뀐 계정이면 해시 단계가 새 솔트 · 설정 매개변수로 계산해 두었다 — 그 값으로 바꾼다. 그사이 설정이 또 바뀌었으면 다음 로그인이 한다.
-            const bool bRehash = hashResult._bHasRehash == SW_TRUE && hashResult._rehash._params == _settings._passwordHashParams && account.getHashParams() != _settings._passwordHashParams;
+            const bool bRehash = hashResult._bHasRehash == SW_TRUE && hashResult._rehash._hashParams._params == _settings._passwordHashParams && account.getHashParams() != _settings._passwordHashParams;
             if ( bRehash )
             {
-                account.setHashParams( hashResult._rehash._params );
-                Memory::copy( account._arrSalt, hashResult._rehash._arrSalt, LoginConstant::kSaltSize );
+                account.setHashInput( hashResult._rehash._hashParams );
                 Memory::copy( account._passwordHash.reveal(), hashResult._rehash._arrHash, LoginConstant::kPasswordHashSize );
                 transaction.put( Internal::getAccountTable(), nameKey, account, accountRaw._version );
             }
@@ -914,8 +912,7 @@ namespace sw
         Internal::AccountRecord account;
         account._accountID   = identity._accountID;
         account._displayName = credential._loginName;
-        account.setHashParams( prepared._params );
-        Memory::copy( account._arrSalt, prepared._arrSalt, LoginConstant::kSaltSize );
+        account.setHashInput( prepared._hashParams );
         Memory::copy( account._passwordHash.reveal(), prepared._arrHash, LoginConstant::kPasswordHashSize );
 
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.LinkCredential", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
