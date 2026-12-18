@@ -23,7 +23,7 @@ SW_TEST_CASE( ComponentRegistryUniqueTest, SecondCountedComponentIsAnError )
     GameObjectManager        manager;
     const ComponentRegistry& registry  = manager.getComponentRegistry();
     const auto               isEnabled = []( const WindComponent& wind )
-    { return wind.isActive(); };
+    { return wind.isActiveInHierarchy(); };
     SW_EXPECT_NULL( registry.findUnique<WindComponent>( isEnabled ) );
 
     WindComponent* pFirst = manager.createGameObject( hashed_string( "WindA" ) )->addComponent<WindComponent>();

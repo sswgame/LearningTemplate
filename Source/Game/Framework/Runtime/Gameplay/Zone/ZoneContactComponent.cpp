@@ -192,7 +192,7 @@ namespace sw
         // 디딤: 같은 오브젝트의 켜진 발 표면 질의가 있으면 이번 프레임 표본을 먼저 읽게 해 쓰고(한 프레임에 같은 질의를 두 번 하지 않는다 — 표면 서비스는 다시 읽지 않는다), 없으면 직접 묻는다.
         SurfaceSample           ground;
         GroundSurfaceComponent* pGround = pOwner->getComponent<GroundSurfaceComponent>();
-        pGround                         = pGround != nullptr && pGround->isActive() && pGround->isPendingDestroy() == false ? pGround : nullptr;
+        pGround                         = pGround != nullptr && pGround->isActiveInHierarchy() && pGround->isPendingDestroy() == false ? pGround : nullptr;
         if ( pGround != nullptr )
             pGround->sampleGroundOnce( manager );
         const bool bGround = pGround != nullptr ? pGround->getGroundKind().empty() == false

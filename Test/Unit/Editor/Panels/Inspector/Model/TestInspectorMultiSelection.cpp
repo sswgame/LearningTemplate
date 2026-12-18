@@ -128,9 +128,9 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
 
         // 이미 꺼진 Second 는 기록하지 않는다 — 안쪽 명령은 둘, 스택에는 하나
         Multi::applyActive( listObject, false );
-        SW_EXPECT_FALSE( pFirst->isActive() );
-        SW_EXPECT_FALSE( pSecond->isActive() );
-        SW_EXPECT_FALSE( pThird->isActive() );
+        SW_EXPECT_FALSE( pFirst->isActiveSelf() );
+        SW_EXPECT_FALSE( pSecond->isActiveSelf() );
+        SW_EXPECT_FALSE( pThird->isActiveSelf() );
         SW_REQUIRE_EQUAL( stack.getCommandCount(), size_t{ 1 } );
         const sw::CommandStack::Command& group = stack.getCommand( 0 );
         SW_EXPECT_TRUE( group._label == "Set Active (multiple)" );
@@ -144,7 +144,7 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
         // 하나만 바뀌어도 이름은 묶음의 것이다
         pSecond->setActive( true );
         Multi::applyActive( listObject, false );
-        SW_EXPECT_FALSE( pSecond->isActive() );
+        SW_EXPECT_FALSE( pSecond->isActiveSelf() );
         SW_REQUIRE_EQUAL( stack.getCommandCount(), size_t{ 2 } );
         SW_EXPECT_TRUE( stack.getCommand( 1 )._label == "Set Active (multiple)" );
     }

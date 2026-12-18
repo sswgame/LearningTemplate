@@ -153,8 +153,11 @@ namespace sw
          */
         void setActive( bool bActive );
 
-        /** @brief 자기 활성 비트를 반환합니다. */
-        bool isActive() const { return _bActive.load( std::memory_order_relaxed ); }
+        /**
+         * @brief 자기 활성 비트를 반환합니다(유니티 `activeSelf`). 부모가 꺼져 있어도 true 일 수 있습니다.
+         * @details 계층까지 본 값은 `isActiveInHierarchy` 다. 컴포넌트도 같은 두 이름을 쓴다(`Component::isActiveSelf` · `isActiveInHierarchy`).
+         */
+        bool isActiveSelf() const { return _bActive.load( std::memory_order_relaxed ); }
 
         /**
          * @brief 렌더에서만 뺍니다(언리얼 `SetActorHiddenInGame` — 활성 · 틱 · 충돌은 그대로). 저장되지 않는 실행 상태입니다.

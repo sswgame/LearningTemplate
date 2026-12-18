@@ -278,7 +278,7 @@ namespace sw
     {
         const GameObject*     pObject = interactable.getOwner();
         const SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
-        const bool            bUsable = pScene != nullptr && pObject != &owner && interactable.isPendingDestroy() == false && interactable.isActive() &&
+        const bool            bUsable = pScene != nullptr && pObject != &owner && interactable.isPendingDestroy() == false && interactable.isActiveInHierarchy() &&
                              pObject->isActiveInHierarchy() && interactable.getDefinition() != nullptr;
         if ( bUsable == false || interactable.isAvailableFor( owner ) == false )
             return;
@@ -415,7 +415,7 @@ namespace sw
     void InteractorComponent::updateActiveSession( const GameObjectManager& manager, const InteractionView& viewer, GameSeconds frameTime, bool bHeld, bool bPressed )
     {
         const InteractableComponent* pTarget = manager.resolveComponent( _focusComponent );
-        bool                         bKeep   = pTarget != nullptr && pTarget->isActive() && pTarget->getDefinition() != nullptr;
+        bool                         bKeep   = pTarget != nullptr && pTarget->isActiveInHierarchy() && pTarget->getDefinition() != nullptr;
         if ( bKeep )
         {
             InteractionCandidate candidate;

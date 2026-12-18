@@ -102,7 +102,7 @@ namespace sw
         }
         if ( subTickID != kDistanceSubTickID )
             return;
-        if ( isActive() == false )
+        if ( isActiveInHierarchy() == false )
         {
             _bActivatorInside = false; // 꺼진 볼륨(꺼진 컴포넌트가 틱을 받는 구성이어도)은 재지 않고 안의 활성자를 내보낸다
             return;

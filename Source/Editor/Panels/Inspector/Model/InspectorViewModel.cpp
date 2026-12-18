@@ -112,7 +112,7 @@ namespace sw::editor
                 const TypeInfo* pType = component.getTypeInfo();
                 card._typeName        = pType != nullptr ? pType->_name : hashed_string();
                 card._typeDisplayName = pType != nullptr ? pType->getDisplayName() : "";
-                card._bSelfActive     = component.isSelfActive() ? SW_TRUE : SW_FALSE;
+                card._bSelfActive     = component.isActiveSelf() ? SW_TRUE : SW_FALSE;
                 card._bAccent         = isA<SceneComponent>( &component ) ? SW_TRUE : SW_FALSE;
                 card._bScrollTo       = scrollToComponentID != 0 && scrollToComponentID == card._componentID ? SW_TRUE : SW_FALSE;
                 return card;
@@ -328,7 +328,7 @@ namespace sw::editor
             outState._content         = InspectorContent::Single;
             outState._objectID        = shownObjectID;
             outState._objectName      = pObject->getName().c_str();
-            outState._bActive         = pObject->isActive() ? SW_TRUE : SW_FALSE;
+            outState._bActive         = pObject->isActiveSelf() ? SW_TRUE : SW_FALSE;
             outState._bHasObjectType  = pObject->getTypeInfo() != nullptr ? SW_TRUE : SW_FALSE;
             const GameObject* pParent = pObject->getParent();
             outState._bHasParent      = pParent != nullptr ? SW_TRUE : SW_FALSE;

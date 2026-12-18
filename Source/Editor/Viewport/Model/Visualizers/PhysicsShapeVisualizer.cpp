@@ -73,7 +73,7 @@ namespace sw::editor
                 for ( PhysicsComponent* pComponent : physics.getComponents( PhysicsComponentPhase::Body ) )
                 {
                     const GameObject* pObject     = pComponent->getOwner();
-                    const bool        bSkipObject = pComponent->isActive() == false || pComponent->isPendingDestroy() || pObject == nullptr ||
+                    const bool        bSkipObject = pComponent->isActiveInHierarchy() == false || pComponent->isPendingDestroy() || pObject == nullptr ||
                                              pObject->isActiveInHierarchy() == false || pObject->isRenderHidden();
                     if ( bSkipObject )
                         continue;

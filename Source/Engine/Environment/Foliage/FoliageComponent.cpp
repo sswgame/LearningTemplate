@@ -916,7 +916,7 @@ namespace sw
         uint32 cutCount = 0;
         for ( FoliageComponent* pFoliage : manager.getComponentRegistry().getAll<FoliageComponent>() )
         {
-            if ( pFoliage->isActive() )
+            if ( pFoliage->isActiveInHierarchy() )
                 cutCount += pFoliage->cut( center, radius );
         }
         return cutCount;

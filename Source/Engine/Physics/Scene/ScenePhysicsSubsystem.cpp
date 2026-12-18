@@ -571,7 +571,7 @@ namespace sw
         {
             for ( const PhysicsComponent* pComponent : listComponent )
             {
-                if ( pComponent->isActive() && pComponent->isPendingDestroy() == false )
+                if ( pComponent->isActiveInHierarchy() && pComponent->isPendingDestroy() == false )
                     pComponent->appendStaticBodies3D( *this, listDesc );
             }
         }
@@ -1200,7 +1200,7 @@ namespace sw
         collision._bIs2D        = bIs2D;
         for ( const ContactStayListenerEntry& entry : _listStayTarget )
         {
-            const bool bInactive = entry._pComponent->isPendingDestroy() || entry._pComponent->isSelfActive() == false;
+            const bool bInactive = entry._pComponent->isPendingDestroy() || entry._pComponent->isActiveSelf() == false;
             if ( bInactive )
                 continue;
             if ( bOverlap && entry._listener._pOnOverlapStay != nullptr )

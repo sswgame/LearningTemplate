@@ -226,7 +226,7 @@ namespace sw
         static bool isLive( const Component& component )
         {
             const GameObject* pOwner = component.getOwner();
-            return component.hasBegunPlay() && component.isActive() && component.isPendingDestroy() == false && pOwner != nullptr &&
+            return component.hasBegunPlay() && component.isActiveInHierarchy() && component.isPendingDestroy() == false && pOwner != nullptr &&
                    pOwner->isActiveInHierarchy();
         }
     };

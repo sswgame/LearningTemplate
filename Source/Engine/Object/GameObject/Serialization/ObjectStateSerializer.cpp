@@ -185,7 +185,7 @@ namespace sw
                 if ( pGameObject->getName() != oldName && pGameObject->getManager() != nullptr )
                     pGameObject->getMutableManager()->notifyNameChanged( pGameObject, oldName, pGameObject->getName() );
 
-                pGameObject->setActive( pGameObject->isActive() );
+                pGameObject->setActive( pGameObject->isActiveSelf() );
             }
 
             /** @brief 상태가 이 오브젝트를 가리킬 때 쓰는 id 입니다. 컨텍스트가 따로 주지 않았으면 복원하는 원래 id 입니다. */

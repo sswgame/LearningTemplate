@@ -51,7 +51,7 @@ namespace sw
         SceneComponent::onOwnerActiveInHierarchyChanged();
         if ( hasBegunPlay() == false || isPendingDestroy() )
             return;
-        if ( isActive() == false )
+        if ( isActiveInHierarchy() == false )
             stopAll( Duration::zero() );
         else if ( _bPlayOnBeginPlay && _event.empty() == false )
             (void)post( _event );

@@ -439,7 +439,7 @@ namespace sw
                 uint32 count = 0;
                 for ( const FoliageInfluencerComponent* pInfluencer : pManager->getComponentRegistry().getAll<FoliageInfluencerComponent>() )
                 {
-                    if ( pInfluencer->isActive() && pInfluencer->getRadius() > 0.0f )
+                    if ( pInfluencer->isActiveInHierarchy() && pInfluencer->getRadius() > 0.0f )
                         ++count;
                 }
                 outValue = static_cast<float64>( count );
@@ -596,7 +596,7 @@ namespace sw
                 float64 sum = 0.0;
                 for ( const FoliageComponent* pFoliage : pManager->getComponentRegistry().getAll<FoliageComponent>() )
                 {
-                    if ( pFoliage->isActive() )
+                    if ( pFoliage->isActiveInHierarchy() )
                         sum += static_cast<float64>( ( pFoliage->*pGetter )() );
                 }
                 outValue = sum;

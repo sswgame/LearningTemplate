@@ -158,10 +158,10 @@ namespace sw
         activeScene.pickActiveGameCamera();
         // 핫 리로드 · 씬 전환 · 씬 틱이 GameObject 를 파괴했을 수 있으므로 여기서 조회한다. 씬 뷰 카메라는 씬 뷰가 있을 때만 묻는다.
         CameraComponent* pSceneViewCamera = ( views._scene.isValid() && sceneViewCameraProvider.isBound() ) ? sceneViewCameraProvider() : nullptr;
-        if ( pSceneViewCamera != nullptr && pSceneViewCamera->isActive() == false )
+        if ( pSceneViewCamera != nullptr && pSceneViewCamera->isActiveInHierarchy() == false )
             pSceneViewCamera = nullptr;
         CameraComponent* pCam = bSceneMain ? pSceneViewCamera : nullptr;
-        if ( pCam == nullptr || pCam->isActive() == false )
+        if ( pCam == nullptr || pCam->isActiveInHierarchy() == false )
             pCam = activeScene.getActiveGameCamera();
         // 주 출력의 크기 — 게임 뷰 RT 면 그 크기, 백버퍼 경로면 스왑체인 크기다(`RenderPacketBuilder::populateScene` 이 풀어 두었다). 화면 사각형 뷰 · 주 시점 사각형의 비율이 이것을 본다.
         const uint32 outputWidth  = packet._viewportWidth;

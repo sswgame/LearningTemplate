@@ -209,7 +209,7 @@ SW_TEST_CASE( SocketPartPoolTest, StoresDetachedInactivePartsAndRefusesDroppedOn
     SW_REQUIRE_TRUE( pool.storePart( *rig._pUnit, sword ) );
     SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::ReleasedAnimated );
     SW_EXPECT_TRUE( rig._pUnitScene->getParent() == nullptr );
-    SW_EXPECT_FALSE( rig._pUnit->isActive() );
+    SW_EXPECT_FALSE( rig._pUnit->isActiveSelf() );
     SW_EXPECT_EQUAL( 1u, SocketPartPoolTestAccess::getRestingCount( pool, sword ) );
     SW_EXPECT_EQUAL( 0u, SocketPartPoolTestAccess::getRestingCount( pool, hashed_string( "p/axe.prefab.xml" ) ) );
 
@@ -222,7 +222,7 @@ SW_TEST_CASE( SocketPartPoolTest, StoresDetachedInactivePartsAndRefusesDroppedOn
     GameObject* pTaken = pool.takePart( sword );
     SW_REQUIRE_TRUE( pTaken == rig._pUnit );
     SW_EXPECT_TRUE( rig._manager.resolveGameObject( unit ) == nullptr );
-    SW_EXPECT_TRUE( pTaken->isActive() );
+    SW_EXPECT_TRUE( pTaken->isActiveSelf() );
     SW_EXPECT_TRUE( pool.takePart( sword ) == nullptr );
     SW_EXPECT_EQUAL( uint64{ 1 }, pool.getStoredCount().get() );
     SW_EXPECT_EQUAL( uint64{ 1 }, pool.getTakeHitCount().get() );
@@ -236,7 +236,7 @@ SW_TEST_CASE( SocketPartPoolTest, StoresDetachedInactivePartsAndRefusesDroppedOn
     SW_REQUIRE_TRUE( dropRig._pBinding->release( SocketReleaseMode::Physics ) );
     SocketPartPoolSubsystem& dropPool = dropRig._manager.getSubsystem<SocketPartPoolSubsystem>();
     SW_EXPECT_FALSE( dropPool.storePart( *dropRig._pUnit, sword ) );
-    SW_EXPECT_TRUE( dropRig._pUnit->isActive() );
+    SW_EXPECT_TRUE( dropRig._pUnit->isActiveSelf() );
 
     SW_EXPECT_EQUAL( 0u, SocketPartPoolTestAccess::getRestingCount( dropPool, sword ) );
 

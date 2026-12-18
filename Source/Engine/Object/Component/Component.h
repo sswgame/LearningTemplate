@@ -551,10 +551,14 @@ namespace sw
         [[nodiscard]] bool hasRestoredDerivedState( DerivedKey key ) const;
         /** @brief 소유자 GameObject 의 이름입니다. 소유자가 없으면 빈 이름입니다 — 로그 · 진단이 "어느 오브젝트" 를 적을 때 씁니다. */
         hashed_string getOwnerName() const;
-        /** @brief 활성 상태이면 true 입니다(자기 활성 비트와 소유자 활성을 모두 봅니다). */
-        bool isActive() const;
-        /** @brief 자기 활성 비트만 봅니다. 소유자 활성을 이미 확인한 곳(오브젝트 단위 틱 디스패치)에서 씁니다. */
-        bool isSelfActive() const { return _bActive.load( std::memory_order_relaxed ); }
+        /**
+         * @brief 자기 활성 비트와 소유 오브젝트의 계층 활성(`GameObject::isActiveInHierarchy`)이 모두 켜졌으면 true 입니다(유니티 `Behaviour.isActiveAndEnabled`).
+         * @details 오브젝트와 컴포넌트가 같은 두 이름(`isActiveSelf` · `isActiveInHierarchy`)으로 자기 비트와 계층 활성을 가른다.
+         *          파생 컴포넌트가 `isActive` 를 다른 뜻(넷 세션의 연결 여부)으로 두어도 이 함수를 가리지 않는다.
+         */
+        bool isActiveInHierarchy() const;
+        /** @brief 자기 활성 비트만 봅니다(유니티 `Behaviour.enabled`). 소유자 활성을 이미 확인한 곳(오브젝트 단위 틱 디스패치)에서 씁니다. */
+        bool isActiveSelf() const { return _bActive.load( std::memory_order_relaxed ); }
         /** @brief 주 틱의 그룹(`kTickGroup`)입니다. 붙을 때 정해지고 바뀌지 않습니다. */
         TickGroup getTickGroup() const { return static_cast<TickGroup>( _tickGroup ); }
         /** @brief 주 틱의 주기(`kTickInterval`)입니다. 붙을 때 정해지고 바뀌지 않습니다. */

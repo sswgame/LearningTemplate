@@ -56,7 +56,7 @@ namespace sw
         MaskChannel channels = MaskChannel::None;
         for ( const MaskVolumeComponent* pVolume : manager.getComponentRegistry().getAll<MaskVolumeComponent>() )
         {
-            const bool bSkip = pVolume == nullptr || pVolume->isActive() == false || pVolume->isPendingDestroy() || pVolume->_channels == MaskChannel::None;
+            const bool bSkip = pVolume == nullptr || pVolume->isActiveInHierarchy() == false || pVolume->isPendingDestroy() || pVolume->_channels == MaskChannel::None;
             if ( bSkip == false && pVolume->containsPoint( worldPosition ) )
                 channels |= pVolume->_channels;
         }
@@ -68,7 +68,7 @@ namespace sw
         outList.clear();
         for ( const MaskVolumeComponent* pVolume : manager.getComponentRegistry().getAll<MaskVolumeComponent>() )
         {
-            const bool bAlive = pVolume != nullptr && pVolume->isActive() && pVolume->isPendingDestroy() == false;
+            const bool bAlive = pVolume != nullptr && pVolume->isActiveInHierarchy() && pVolume->isPendingDestroy() == false;
             if ( bAlive == false || ( pVolume->_channels & channel ) == MaskChannel::None )
                 continue;
             PlacedVolumeShape shape;
@@ -82,7 +82,7 @@ namespace sw
         outList.clear();
         for ( const MaskVolumeComponent* pVolume : manager.getComponentRegistry().getAll<MaskVolumeComponent>() )
         {
-            const bool bAlive = pVolume != nullptr && pVolume->isActive() && pVolume->isPendingDestroy() == false;
+            const bool bAlive = pVolume != nullptr && pVolume->isActiveInHierarchy() && pVolume->isPendingDestroy() == false;
             if ( bAlive == false || pVolume->_channels == MaskChannel::None )
                 continue;
             if ( outList.size() >= SW_MAX_FRAME_MASK_VOLUME )

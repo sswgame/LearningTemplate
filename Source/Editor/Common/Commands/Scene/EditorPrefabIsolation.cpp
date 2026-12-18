@@ -44,7 +44,7 @@ namespace sw::editor
 
                     PrefabIsolationHiddenObject entry{};
                     entry._objectID   = pObject->getObjectID();
-                    entry._bWasActive = pObject->isActive() ? SW_TRUE : SW_FALSE;
+                    entry._bWasActive = pObject->isActiveSelf() ? SW_TRUE : SW_FALSE;
                     outHidden.push_back( entry );
                     pObject->setActive( false );
                 }

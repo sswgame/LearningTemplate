@@ -34,7 +34,7 @@ namespace sw
                 for ( const ComponentHandle handle : inoutScratch )
                 {
                     Component* pComponent     = manager.resolveComponent( handle );
-                    const bool bAliveInactive = pComponent != nullptr && pComponent->isPendingDestroy() == false && pComponent->isActive() == false;
+                    const bool bAliveInactive = pComponent != nullptr && pComponent->isPendingDestroy() == false && pComponent->isActiveInHierarchy() == false;
                     if ( bAliveInactive == false )
                         continue;
                     static_cast<T*>( pComponent )->releaseOccupants( manager ); // 레지스트리는 정확히 T 로 오른 것만 담는다

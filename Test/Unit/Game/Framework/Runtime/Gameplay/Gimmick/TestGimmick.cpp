@@ -972,7 +972,7 @@ SW_TEST_CASE( GimmickTest, ActuatorOutputPortRelinksAfterRebuild )
     pGimmick->addNode( hashed_string( "enable" ), hashed_string( "Enable" ), "startEnabled=1", pDoor->getHandle() );
     SW_REQUIRE_TRUE( pGimmick->rebuild() );
     manager.beginPlay(); // 시작이 작동기를 한 번 적용한다
-    SW_EXPECT_TRUE( pDoor->isActive() );
+    SW_EXPECT_TRUE( pDoor->isActiveSelf() );
 }
 
 /** @brief [GimmickTest] 롤백 · 넷 묶음(`GimmickStateSnapshot`)도 체크포인트를 실어, 바이트로 옮겨 적용한 회로의 `restoreCheckpoint` 가 기록과 같은 자리로 간다 */

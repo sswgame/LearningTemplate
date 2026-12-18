@@ -40,7 +40,7 @@ namespace sw::editor
                 {
                     const GameObject* pOwner       = pSpline->getOwner();
                     const bool        bOwnerActive = pOwner != nullptr && pOwner->isActiveInHierarchy();
-                    if ( bOwnerActive == false || pSpline->isActive() == false )
+                    if ( bOwnerActive == false || pSpline->isActiveInHierarchy() == false )
                         continue;
                     const float4x4                        world     = pSpline->getWorldMatrix();
                     const SplinePath&                     path      = pSpline->getLocalPath();

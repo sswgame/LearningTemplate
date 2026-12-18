@@ -297,7 +297,7 @@ namespace sw
         for ( size_t controllerIndex = 0; controllerIndex < controllerView.size(); ++controllerIndex )
         {
             ControllerComponent* pController = controllerView[controllerIndex];
-            PawnComponent*       pPawn       = pController != nullptr && pController->isActive() ? pController->findPawn() : nullptr;
+            PawnComponent*       pPawn       = pController != nullptr && pController->isActiveInHierarchy() ? pController->findPawn() : nullptr;
             if ( pPawn == nullptr )
                 continue;
             // 코드가 정한 시선(요청)이 먼저, 그 뒤에 쌓인 반동(오프셋) — 요청은 그 앞의 오프셋을 이미 버렸다.

@@ -57,7 +57,7 @@ namespace sw
                 for ( const GameObject* pCurrent = &object; pCurrent != nullptr; pCurrent = pCurrent->getParent() )
                 {
                     const NavMeshModifierComponent* pModifier = pCurrent->getComponent<NavMeshModifierComponent>();
-                    if ( pModifier != nullptr && pModifier->isActive() )
+                    if ( pModifier != nullptr && pModifier->isActiveInHierarchy() )
                     {
                         if ( pModifier->isIgnoredFromBuild() )
                             return result;
@@ -105,7 +105,7 @@ namespace sw
                 object.forEachComponentOfType<NavMeshLinkComponent>( pLinkType, [&]( NavMeshLinkComponent* pLink )
                 {
                     NavOffMeshLink link;
-                    if ( pLink->isActive() == false || pLink->makeLink( settings, area, link ) == false )
+                    if ( pLink->isActiveInHierarchy() == false || pLink->makeLink( settings, area, link ) == false )
                         return;
                     if ( pSurfaceBox != nullptr && link.computeBounds().intersects( *pSurfaceBox ) == false )
                         return;
@@ -126,7 +126,7 @@ namespace sw
                     object.forEachComponent( [&]( Component* pComponent )
                     {
                         const TypeInfo* pComponentType = pComponent->getTypeInfo();
-                        bFound                         = bFound || ( pComponent->isActive() && pComponentType != nullptr && pComponentType->isDerivedFrom( pKindType ) );
+                        bFound                         = bFound || ( pComponent->isActiveInHierarchy() && pComponentType != nullptr && pComponentType->isDerivedFrom( pKindType ) );
                     } );
                 }
                 return bFound;
@@ -144,7 +144,7 @@ namespace sw
                     object.forEachComponent( [&]( Component* pComponent )
                     {
                         const TypeInfo* pComponentType       = pComponent->getTypeInfo();
-                        const bool      bMatchingContributor = pComponent->isActive() && pComponentType != nullptr && pComponentType->isDerivedFrom( pKindType );
+                        const bool      bMatchingContributor = pComponent->isActiveInHierarchy() && pComponentType != nullptr && pComponentType->isDerivedFrom( pKindType );
                         if ( bMatchingContributor )
                             pContribution->_pContribute( *pComponent, area, outGeometry );
                     } );
@@ -244,7 +244,7 @@ namespace sw
             {
                 pObject->forEachComponentOfType<MeshComponent>( pMeshType, [&]( MeshComponent* pMeshComponent )
                 {
-                    const bool bSkipMeshComponent = pMeshComponent->isActive() == false || pMeshComponent->isVisible() == false ||
+                    const bool bSkipMeshComponent = pMeshComponent->isActiveInHierarchy() == false || pMeshComponent->isVisible() == false ||
                                                     castTo<SkeletalMeshComponent>( pMeshComponent, pSkinnedType ) != nullptr;
                     if ( bSkipMeshComponent )
                         return;
@@ -302,7 +302,7 @@ namespace sw
             {
                 pObject->forEachComponentOfType<RigidBodyComponent>( pBodyType, [&]( RigidBodyComponent* pBody )
                 {
-                    if ( pBody->isActive() == false || pBody->getBodyType() != PhysicsBodyType::Static )
+                    if ( pBody->isActiveInHierarchy() == false || pBody->getBodyType() != PhysicsBodyType::Static )
                         return;
                     float3     position{};
                     quaternion rotation{};

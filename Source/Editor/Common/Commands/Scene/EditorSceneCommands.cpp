@@ -318,7 +318,7 @@ namespace sw::editor
 
     void EditorSceneCommands::setActive( EditorTransaction& transaction, GameObject* pObject, bool bActive )
     {
-        if ( pObject == nullptr || pObject->isActive() == bActive )
+        if ( pObject == nullptr || pObject->isActiveSelf() == bActive )
             return;
         const EditorSceneEditRoute route = EditorPlaySessionSubsystem::routeSceneEdit( "Set active" );
         if ( route == EditorSceneEditRoute::Refused )

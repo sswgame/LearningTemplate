@@ -35,7 +35,7 @@ namespace sw
     {
         for ( const VFXComponent* pVFX : _manager.getComponentRegistry().getAll<VFXComponent>() )
         {
-            const bool bHidden = pVFX->isPendingDestroy() || pVFX->isActive() == false;
+            const bool bHidden = pVFX->isPendingDestroy() || pVFX->isActiveInHierarchy() == false;
             if ( bHidden )
                 continue;
             const float3 position = pVFX->getWorldPosition();

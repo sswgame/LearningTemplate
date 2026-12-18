@@ -377,7 +377,7 @@ namespace sw::editor
                 object.forEachComponent( [&]( Component* pComponent )
                 {
                     const TypeInfo* pType = pComponent->getTypeInfo();
-                    if ( pType == nullptr || pComponent->isActive() == false )
+                    if ( pType == nullptr || pComponent->isActiveInHierarchy() == false )
                         return;
                     const optional<PropertyShapeFrame> frame = findFrame( *pComponent );
                     if ( frame.has_value() == false )

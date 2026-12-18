@@ -101,7 +101,7 @@ namespace sw
         bool isActive( const SpatialGridLayerDesc& layer ) const;
         /**
          * @brief @p layer 의 평면 사각형 [@p minX, @p maxX] × [@p minY, @p maxY] 에 걸린 항목의 열쇠를 올린 순서로 @p outListKey 에 담습니다(먼저 비운다).
-         * @details `isActive( layer )` 일 때만 부릅니다. 질의마다 자기 버퍼를 쓰므로 동시에 불러도 됩니다. 꺼진 열쇠(`Component::isActive` — 주인의 계층 활성 포함)는 담지 않습니다.
+         * @details `isActive( layer )` 일 때만 부릅니다. 질의마다 자기 버퍼를 쓰므로 동시에 불러도 됩니다. 꺼진 열쇠(`Component::isActiveInHierarchy` — 주인의 계층 활성 포함)는 담지 않습니다.
          *          @p outListKey 는 `vector<Component*>` 나 `small_vector<Component*, N>` 이다 — 고정 걸음마다 묻는 점 질의는 인라인 버퍼로 받아 힙을 건드리지 않는다.
          */
         template <typename KeyList>
@@ -130,7 +130,7 @@ namespace sw
             {
                 for ( T* pCandidate : viewAll )
                 {
-                    const bool bLive = pCandidate->isActive() && pCandidate->isPendingDestroy() == false;
+                    const bool bLive = pCandidate->isActiveInHierarchy() && pCandidate->isPendingDestroy() == false;
                     if ( bLive && isMatch( static_cast<const T&>( *pCandidate ) ) )
                         return pCandidate;
                 }

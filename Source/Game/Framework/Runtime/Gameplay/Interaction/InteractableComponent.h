@@ -129,7 +129,7 @@ namespace sw
             TComponent* const pListener = &listener;
             return pInteractable->_completed.add( [pListener]( const GameObject& user )
             {
-                const bool bCannotReceive = pListener->isPendingDestroy() || pListener->isSelfActive() == false;
+                const bool bCannotReceive = pListener->isPendingDestroy() || pListener->isActiveSelf() == false;
                 if ( bCannotReceive )
                     return;
                 std::invoke( Method, pListener, user );

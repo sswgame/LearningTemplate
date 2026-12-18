@@ -163,7 +163,7 @@ namespace sw
         WidgetComponent* pWidget = findWidgetComponent();
         if ( pWidget == nullptr )
             return;
-        pWidget->setHidden( isActive() == false );
+        pWidget->setHidden( isActiveInHierarchy() == false );
         TextWidget* pText = castTo<TextWidget>( pWidget->getContent() );
         if ( pText == nullptr )
             return;

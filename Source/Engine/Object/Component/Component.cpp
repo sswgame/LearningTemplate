@@ -632,7 +632,7 @@ namespace sw
         return _pOwner != nullptr ? _pOwner->getName() : hashed_string{};
     }
 
-    bool Component::isActive() const
+    bool Component::isActiveInHierarchy() const
     {
         if ( _bActive.load( std::memory_order_relaxed ) == false )
             return false;

@@ -67,7 +67,7 @@ SW_TEST_CASE( RiderSuspensionTest, SeatAndRagdollReleaseOnlyTheirOwn )
     SW_EXPECT_TRUE( rig._pController->isSuspended() ); // 쓰러져 내렸다
     (void)rig._pRagdoll->resetToSpawnState();
     SW_EXPECT_FALSE( rig._pController->isSuspended() );
-    SW_EXPECT_TRUE( rig._pController->isActive() ); // 활성은 아무도 건드리지 않았다
+    SW_EXPECT_TRUE( rig._pController->isActiveInHierarchy() ); // 활성은 아무도 건드리지 않았다
     rig._manager.endPlay();
 }
 

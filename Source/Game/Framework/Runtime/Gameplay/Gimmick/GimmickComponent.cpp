@@ -95,7 +95,7 @@ namespace sw
             static void applyEnable( const Gimmick& circuit, int32 node, int32 enabledPort, GameObjectManager& manager, GameObject& target, const GameObject* pOwner )
             {
                 const bool bEnabled = circuit.getOutput( node, enabledPort );
-                if ( target.isActive() == bEnabled || &target == pOwner )
+                if ( target.isActiveSelf() == bEnabled || &target == pOwner )
                     return;
                 const GameObjectHandle object   = target.getHandle();
                 GameObjectManager*     pManager = &manager;

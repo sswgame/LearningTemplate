@@ -29,7 +29,7 @@ namespace sw
         {
             float3  center{};
             float32 radius = 0.0f;
-            if ( pPrimitive->isActive() == false || pPrimitive->getWorldBounds( center, radius ) == false )
+            if ( pPrimitive->isActiveInHierarchy() == false || pPrimitive->getWorldBounds( center, radius ) == false )
                 return;
             if ( bFound == false )
             {

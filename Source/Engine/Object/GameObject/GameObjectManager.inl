@@ -103,7 +103,7 @@ namespace sw
         for ( const ComponentHandle handle : inoutScratch )
         {
             Component* pComponent = resolveComponent( handle );
-            if ( pComponent == nullptr || pComponent->isPendingDestroy() || pComponent->isActive() == false )
+            if ( pComponent == nullptr || pComponent->isPendingDestroy() || pComponent->isActiveInHierarchy() == false )
                 continue;
             func( *static_cast<T*>( pComponent ) ); // 목록에는 T 와 그 파생만 든다(`SW_REGISTERED_COMPONENT`)
         }

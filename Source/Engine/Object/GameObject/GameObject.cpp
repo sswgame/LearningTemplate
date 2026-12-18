@@ -228,7 +228,7 @@ namespace sw
         }
 
         // 컴포넌트의 자기 비트는 건드리지 않는다. 이 비트를 소유 컴포넌트마다 복사하면 꺼 둔 컴포넌트가 오브젝트를 껐다 켤 때
-        // 다시 켜진다(로드, 되돌리기, 시퀀서 트랙, 에디터 계층 토글마다). `Component::isActive` 가 이미 소유 오브젝트의 계층 활성을
+        // 다시 켜진다(로드, 되돌리기, 시퀀서 트랙, 에디터 계층 토글마다). `Component::isActiveInHierarchy` 가 이미 소유 오브젝트의 계층 활성을
         // 함께 본다. 유니티의 SetActive 와 enabled 를 나눈 것과 같다. 같은 값이어도 계층은 다시 맞춘다(로드가 그것에 기댄다).
         static const hashed_string s_activeName( "_bActive" );
         _bActive.store( bActive, std::memory_order_relaxed );
@@ -240,7 +240,7 @@ namespace sw
         bool bAny = false;
         for ( Component* pComp : _listComponent )
         {
-            const bool bSkipInactiveComponent = pComp == nullptr || pComp->isPendingDestroy() || pComp->isSceneComponent() == false || pComp->isSelfActive() == false;
+            const bool bSkipInactiveComponent = pComp == nullptr || pComp->isPendingDestroy() || pComp->isSceneComponent() == false || pComp->isActiveSelf() == false;
             if ( bSkipInactiveComponent )
                 continue;
             AABB componentBox{};
@@ -383,7 +383,7 @@ namespace sw
             if ( pParent != nullptr )
                 bParentActive = pParent->isActiveInHierarchy();
 
-            const bool bActiveInHierarchy = bParentActive && pObject->isActive();
+            const bool bActiveInHierarchy = bParentActive && pObject->isActiveSelf();
             const bool bWasActive         = pObject->_bIsActiveInHierarchy.exchange( bActiveInHierarchy, std::memory_order_relaxed );
 
             // 값이 그대로면 그 아래로 내려가지 않는다. 자식의 값은 부모의 값과 자기 비트로만 정해지므로 자손도 그대로다. 항상 서브트리 전체를 걸으면

@@ -177,7 +177,7 @@ namespace sw
         for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Directional ) ) )
         {
             const DirectionalLightComponent* pSun = static_cast<const DirectionalLightComponent*>( pLight );
-            if ( pSun->isPendingDestroy() || pSun->isActive() == false )
+            if ( pSun->isPendingDestroy() || pSun->isActiveInHierarchy() == false )
                 continue;
             const float3 toward = position - pSun->getLightDirection().normalize() * Internal::kSunDistance;
             if ( bOcclusion == false || Internal::isOccluded( manager, position, toward, ignoreObjectID, pSun->getOwner()->getObjectID() ) == false )
@@ -186,7 +186,7 @@ namespace sw
         for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Point ) ) )
         {
             const PointLightComponent* pPoint            = static_cast<const PointLightComponent*>( pLight );
-            const bool                 bPointLightActive = pPoint->isPendingDestroy() == false && pPoint->isActive() && pPoint->getRadius() > 0.0f;
+            const bool                 bPointLightActive = pPoint->isPendingDestroy() == false && pPoint->isActiveInHierarchy() && pPoint->getRadius() > 0.0f;
             if ( bPointLightActive == false )
                 continue;
             const float32 distance = float3::getDistance( position, pPoint->getLightPosition() );
@@ -198,7 +198,7 @@ namespace sw
         for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Spot ) ) )
         {
             const SpotLightComponent* pSpot            = static_cast<const SpotLightComponent*>( pLight );
-            const bool                bSpotLightActive = pSpot->isPendingDestroy() == false && pSpot->isActive() && pSpot->getRadius() > 0.0f;
+            const bool                bSpotLightActive = pSpot->isPendingDestroy() == false && pSpot->isActiveInHierarchy() && pSpot->getRadius() > 0.0f;
             if ( bSpotLightActive == false )
                 continue;
             const float3  offset   = position - pSpot->getLightPosition();
