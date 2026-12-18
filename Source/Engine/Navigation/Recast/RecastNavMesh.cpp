@@ -441,7 +441,7 @@ namespace sw
 
         // 장애물 캐시는 타일 자리마다 높이 층 여럿을 내비메시 타일로 짓는다 — 자리 수가 층 상한만큼 곱해진다.
         const bool   bTileCache    = agentType._obstacleMode == NavObstacleMode::TileCache;
-        const uint32 slotsPerTile  = bTileCache ? RecastTileCache::kMaxLayerCount : 1u;
+        const uint32 slotsPerTile  = bTileCache ? NavigationConstant::kMaxCacheLayerCount : 1u;
         const uint64 tileSlotCount = static_cast<uint64>( _grid._tileCountX ) * static_cast<uint64>( _grid._tileCountZ ) * slotsPerTile; // int32 곱은 큰 경계에서 넘친다
         if ( tileSlotCount > Internal::kMaxTileSlotCount )
         {
@@ -468,7 +468,7 @@ namespace sw
         if ( bTileCache )
         {
             _pTileCache = make_unique<RecastTileCache>();
-            if ( _pTileCache->initialize( agentType, _grid, _minY, _maxY ) == false )
+            if ( _pTileCache->initialize( agentType, _grid, _minY ) == false )
             {
                 shutdown();
                 return false;
@@ -639,8 +639,8 @@ namespace sw
     {
         // 자리 하나에 층 여럿이 있을 수 있다(장애물 캐시). 다시 베이크는 층 0 하나뿐이다.
         const dtNavMesh* const pConst = _pNavMesh;
-        const dtMeshTile*      arrTile[RecastTileCache::kMaxLayerCount * 2];
-        const int32            tileCount = pConst->getTilesAt( tileX, tileZ, arrTile, static_cast<int32>( RecastTileCache::kMaxLayerCount * 2 ) );
+        const dtMeshTile*      arrTile[RecastTileCache::kTileQueryCapacity];
+        const int32            tileCount = pConst->getTilesAt( tileX, tileZ, arrTile, static_cast<int32>( RecastTileCache::kTileQueryCapacity ) );
         for ( int32 tileIndex = 0; tileIndex < tileCount; ++tileIndex )
         {
             const dtMeshTile* const pTile = arrTile[tileIndex];
@@ -757,7 +757,7 @@ namespace sw
         const dtNavMesh* const pConst    = _pNavMesh;
         const uint32           kNoIndex  = NavClusterGraph::kNoCluster;
         const int32            maxTiles  = pConst->getMaxTiles();
-        const int32            maxLayers = static_cast<int32>( RecastTileCache::kMaxLayerCount * 2 );
+        const int32            maxLayers = static_cast<int32>( RecastTileCache::kTileQueryCapacity );
         // ① 폴리곤마다 전역 자리를 매긴다 — 타일 자리(Z, X) 순, 한 자리의 층들은 함께(장애물 캐시는 자리 하나에 층 여럿).
         vector<uint32>            listTileBase( static_cast<size_t>( maxTiles ), kNoIndex );
         vector<const dtMeshTile*> listOrderedTile;

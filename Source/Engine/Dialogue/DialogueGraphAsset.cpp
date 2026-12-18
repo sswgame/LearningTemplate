@@ -19,19 +19,6 @@ namespace sw
 {
     namespace
     {
-        /** @brief 특성 테이블이 타입 값 순서대로인지 확인합니다. `findNodeInfo` 가 값으로 바로 찾습니다. */
-        constexpr bool isInfoTableOrdered()
-        {
-            for ( const DialogueAssetNodeKind kind : EnumRange<DialogueAssetNodeKind>{} )
-            {
-                if ( kArrDialogueNodeInfo[kind]._type != kind )
-                    return false;
-            }
-            return true;
-        }
-
-        static_assert( isInfoTableOrdered(), "kArrDialogueNodeInfo must be ordered by DialogueAssetNodeKind" );
-
         struct DialogueGraphAssetInternal
         {
             /** @brief 노드 @p node 가 오프셋 @p pinOffset 의 출력 핀을 가지는지입니다(종류 표의 출력 형태와 선택지 수가 정한다). */
@@ -150,12 +137,8 @@ namespace sw
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
             const uint32 nodeID     = _listNode[nodeIndex]._id;
-            bool         bDuplicate = false;
-            for ( size_t previousIndex = 0; previousIndex < nodeIndex; ++previousIndex )
-            {
-                bDuplicate = bDuplicate || _listNode[previousIndex]._id == nodeID;
-            }
-            const bool bIDInRange = nodeID != 0 && nodeID <= kMaxNodeID;
+            const bool   bDuplicate = VectorUtil::findIndexBy<&DialogueAssetNode::_id>( _listNode, nodeID ) != nodeIndex; // 앞에 같은 id 가 있다
+            const bool   bIDInRange = nodeID != 0 && nodeID <= kMaxNodeID;
             if ( bIDInRange && bDuplicate == false )
                 continue;
             context.addError( "Dialogue.NodeIDInvalid", "node %# needs a unique _id from 1 to %# (has %#)", nodeIndex, kMaxNodeID, nodeID );
@@ -169,12 +152,8 @@ namespace sw
         for ( size_t linkIndex = 0; linkIndex < _listLink.size(); ++linkIndex )
         {
             const DialogueAssetLink& link       = _listLink[linkIndex];
-            bool                     bDuplicate = false;
-            for ( size_t previousIndex = 0; previousIndex < linkIndex; ++previousIndex )
-            {
-                bDuplicate = bDuplicate || _listLink[previousIndex]._id == link._id;
-            }
-            const bool bValidLink = link._id != 0 && bDuplicate == false && link._fromPin != 0 && link._toPin != 0;
+            const bool               bDuplicate = VectorUtil::findIndexBy<&DialogueAssetLink::_id>( _listLink, link._id ) != linkIndex;
+            const bool               bValidLink = link._id != 0 && bDuplicate == false && link._fromPin != 0 && link._toPin != 0;
             if ( bValidLink )
                 continue;
             context.addError( "Dialogue.LinkInvalid", "link %# needs a unique _id of 1 or more and two pins (id %#, %# -> %#)", linkIndex, link._id, link._fromPin, link._toPin );
@@ -182,11 +161,7 @@ namespace sw
         for ( size_t speakerIndex = 0; speakerIndex < _listSpeaker.size(); ++speakerIndex )
         {
             const uint32 speakerID  = _listSpeaker[speakerIndex]._id;
-            bool         bDuplicate = false;
-            for ( size_t previousIndex = 0; previousIndex < speakerIndex; ++previousIndex )
-            {
-                bDuplicate = bDuplicate || _listSpeaker[previousIndex]._id == speakerID;
-            }
+            const bool   bDuplicate = VectorUtil::findIndexBy<&DialogueSpeaker::_id>( _listSpeaker, speakerID ) != speakerIndex;
             if ( speakerID != kDialogueNoSpeaker && bDuplicate == false )
                 continue;
             context.addError( "Dialogue.SpeakerIDInvalid", "speaker %# needs a unique _id of 1 or more (has %#)", speakerIndex, speakerID );
@@ -209,12 +184,8 @@ namespace sw
             const DialogueNodeInfo*  pToInfo    = pTo != nullptr ? findNodeInfo( pTo->_type ) : nullptr;
             const bool               bFromPin   = pFrom != nullptr && DialogueGraphAssetInternal::hasOutputPin( *pFrom, decodePinOffset( link._fromPin ) );
             const bool               bToPin     = pToInfo != nullptr && pToInfo->_bHasInputPin && decodePinOffset( link._toPin ) == kPinOffsetIn;
-            bool                     bSharedPin = false;
-            for ( size_t previousIndex = 0; previousIndex < linkIndex; ++previousIndex )
-            {
-                bSharedPin = bSharedPin || _listLink[previousIndex]._fromPin == link._fromPin;
-            }
-            const bool bBothPins = bFromPin && bToPin;
+            const bool               bSharedPin = VectorUtil::findIndexBy<&DialogueAssetLink::_fromPin>( _listLink, link._fromPin ) != linkIndex;
+            const bool               bBothPins  = bFromPin && bToPin;
             if ( bBothPins && bSharedPin == false )
                 continue;
             context.addError( "Dialogue.LinkDangling", "link %# (%# -> %#) needs an existing output pin used once and an existing node's input pin", link._id, link._fromPin, link._toPin );
@@ -261,12 +232,7 @@ namespace sw
 
     const DialogueAssetNode* DialogueGraphAsset::findStartNode() const
     {
-        for ( const DialogueAssetNode& node : _listNode )
-        {
-            if ( node._type == DialogueAssetNodeKind::Start )
-                return &node;
-        }
-        return nullptr; // 읽기 검증이 Start 하나를 보장한다 — 편집 중인 그래프는 없을 수 있다
+        return VectorUtil::findBy<&DialogueAssetNode::_type>( _listNode, DialogueAssetNodeKind::Start ); // 읽기 검증이 Start 하나를 보장하지만 편집 중인 그래프는 없을 수 있다(nullptr)
     }
 
     const DialogueAssetNode* DialogueGraphAsset::findNode( uint32 nodeID ) const

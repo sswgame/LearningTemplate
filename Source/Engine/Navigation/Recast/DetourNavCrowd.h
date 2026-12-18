@@ -65,8 +65,8 @@ namespace sw
             float3     _end{};
             float3     _previousPosition{}; ///< 갱신 직전 위치(속도 계산)
             float3     _velocity{};
-            NavPolyRef _pendingPoly{ NavigationConstant::kInvalidPolyRef }; ///< 갱신 직전 마지막 모퉁이의 링크 폴리곤(없으면 `Invalid`)
-            NavPolyRef _linkPoly{ NavigationConstant::kInvalidPolyRef };    ///< 건너는 링크 폴리곤(아니면 `Invalid`, 링크를 모르면 `kUnknownLinkPoly`)
+            NavPolyRef _pendingPoly{ NavPolyRef::Invalid }; ///< 갱신 직전 마지막 모퉁이의 링크 폴리곤(없으면 `Invalid`)
+            NavPolyRef _linkPoly{ NavPolyRef::Invalid };    ///< 건너는 링크 폴리곤(아니면 `Invalid`, 링크를 모르면 `kUnknownLinkPoly`)
             uint32     _linkID{ 0 };
         };
 

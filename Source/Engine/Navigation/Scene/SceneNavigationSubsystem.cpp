@@ -42,7 +42,6 @@ namespace sw
 {
     namespace
     {
-        constexpr float32 kNavIndexCellPerTile = 0.25f; ///< 기하 색인 셀은 타일보다 잘게 나눈다 — 타일 하나가 몇 셀만 훑게
         /** @brief 리플레이 키의 내비게이션 상태 바이트입니다. 에이전트 칸(`NavAgentSimulationState`)을 바꾸면 판을 올린다 — 옛 키는 읽지 않고 거절한다. */
         constexpr FormatDesc kSimulationStateFormat{ "SWNS" };
 
@@ -122,7 +121,7 @@ namespace sw
         _waitingMeshCount = 0; // 미룬 마련은 씬과 함께 사라진다 — 남기면 자동화 사진이 영영 기다린다
         for ( NavMeshAgentComponent* pAgent : _listAgent )
         {
-            pAgent->_crowdAgentID   = NavigationConstant::kInvalidAgentID;
+            pAgent->_crowdAgentID   = NavCrowdAgentID{};
             pAgent->_crowdIndex     = kNotRegistered;
             pAgent->_bOnNavMesh     = SW_FALSE;
             pAgent->_bOnOffMeshLink = SW_FALSE;
@@ -293,12 +292,12 @@ namespace sw
 
     void SceneNavigationSubsystem::releaseAgent( NavMeshAgentComponent* pAgent )
     {
-        if ( pAgent == nullptr || pAgent->_crowdAgentID == NavigationConstant::kInvalidAgentID )
+        if ( pAgent == nullptr || pAgent->_crowdAgentID == NavCrowdAgentID{} )
             return;
         waitCrowdUpdates(); // 군중 진행(⑤)이 워커에서 도는 중이면 끝난 뒤에 뺀다
         if ( pAgent->_crowdIndex < _listRuntime.size() && _listRuntime[pAgent->_crowdIndex]->_pCrowd != nullptr )
             _listRuntime[pAgent->_crowdIndex]->_pCrowd->removeAgent( pAgent->_crowdAgentID );
-        pAgent->_crowdAgentID   = NavigationConstant::kInvalidAgentID;
+        pAgent->_crowdAgentID   = NavCrowdAgentID{};
         pAgent->_crowdIndex     = kNotRegistered;
         pAgent->_bOnNavMesh     = SW_FALSE;
         pAgent->_bOnOffMeshLink = SW_FALSE;
@@ -439,12 +438,8 @@ namespace sw
             return false;
         }
         const uint8       areaIndex = *foundArea;
-        AreaCostOverride* pExisting = nullptr;
-        for ( AreaCostOverride& entry : _listAreaCostOverride )
-        {
-            if ( entry._agentType == pType->_name && entry._areaIndex == areaIndex )
-                pExisting = &entry;
-        }
+        AreaCostOverride* pExisting = VectorUtil::findIf( _listAreaCostOverride, [pType, areaIndex]( const AreaCostOverride& entry )
+        { return entry._agentType == pType->_name && entry._areaIndex == areaIndex; } );
         if ( pExisting == nullptr )
         {
             _listAreaCostOverride.push_back( AreaCostOverride{ pType->_name, areaIndex, SW_TRUE, 1.0f } );
@@ -608,11 +603,8 @@ namespace sw
         if ( pExisting != nullptr )
             return pExisting;
         // 마련하다 실패한 종류는 다시 해 보지 않는다 — 갱신마다 기하를 모으고 오류를 남기게 된다.
-        for ( const hashed_string& failed : _listFailedAgentType )
-        {
-            if ( failed == pType->_name )
-                return nullptr;
-        }
+        if ( VectorUtil::contains( _listFailedAgentType, pType->_name ) )
+            return nullptr;
 
         // 소스 · 쿠킹 실행 모두 표면이 맡는 종류만 내비메시가 있다(언리얼 NavMeshBoundsVolume) — 쿠커가 표면 종류만 구우므로 두 실행이 같은 내비를 본다.
         const NavMeshSurfaceComponent* pSurface = findSurface( pType->_name );
@@ -656,7 +648,7 @@ namespace sw
         if ( cooked == CookedInstall::Installed )
         {
             // 쿠킹본에는 장애물이 없다 — 장애물 자리의 타일만 다시 베이크한다.
-            pGeometry->rebuildSpatialIndex( MathUtil::max( 1.0f, pRuntime->_pNavMesh->getTileGrid()._tileWorldSize * kNavIndexCellPerTile ) );
+            pGeometry->rebuildSpatialIndex( NavMeshGeometry::computeIndexCellSize( pRuntime->_pNavMesh->getTileGrid()._tileWorldSize ) );
             vector<int2> listTile;
             for ( const NavConvexVolume& volume : *pVolume )
             {
@@ -1056,7 +1048,7 @@ namespace sw
                 }
                 else
                 {
-                    pGeometry->rebuildSpatialIndex( MathUtil::max( 1.0f, grid._tileWorldSize * kNavIndexCellPerTile ) );
+                    pGeometry->rebuildSpatialIndex( NavMeshGeometry::computeIndexCellSize( grid._tileWorldSize ) );
                     runtime._pGeometry = std::move( pGeometry ); // 다시 베이크는 이 지금 기하를 읽는다(옛 일은 옛 사본을 끝까지 읽는다)
                     bGeometryRefreshed = true;
                 }
@@ -1235,7 +1227,7 @@ namespace sw
         bool bRestoredSlot = false;
         for ( const NavMeshAgentComponent* pAgent : _listAgent )
         {
-            bRestoredSlot = bRestoredSlot || pAgent->_pendingCrowdSlot != NavigationConstant::kInvalidAgentID;
+            bRestoredSlot = bRestoredSlot || pAgent->_pendingCrowdSlot != NavCrowdAgentID{};
         }
         vector<NavMeshAgentComponent*> listRestoreOrder;
         if ( bRestoredSlot )
@@ -1316,7 +1308,7 @@ namespace sw
         _listWrittenAgent.clear();
         for ( NavMeshAgentComponent* pAgent : _listAgent )
         {
-            const bool bWritten = pAgent->_crowdAgentID != NavigationConstant::kInvalidAgentID && pAgent->_crowdIndex < _listRuntime.size() &&
+            const bool bWritten = pAgent->_crowdAgentID != NavCrowdAgentID{} && pAgent->_crowdIndex < _listRuntime.size() &&
                                   NavAgentCrowdSync::writeAgentResult( *pAgent, *_listRuntime[pAgent->_crowdIndex], _crowdDeltaTime, _listAgentTransformWrite );
             if ( bWritten )
                 _listWrittenAgent.push_back( pAgent );
@@ -1342,17 +1334,5 @@ namespace sw
         if ( _pManager == nullptr )
             return;
         _debugView.updateSolidView( *_pManager, bShown, _listRuntime, _listAgent );
-    }
-
-    AABB SceneNavigationSubsystem::computeBakeBounds( const NavMeshSurfaceComponent* pSurface, const NavMeshGeometry& geometry )
-    {
-        return NavGeometryCollector::computeBakeBounds( pSurface, geometry );
-    }
-
-    void SceneNavigationSubsystem::collectGeometry( const SceneIterationKey& key, GameObjectManager& manager, const NavMeshSurfaceComponent* pSurface, const NavMeshSettings& settings,
-                                                    const vector<INavGeometrySource*>& listSource, NavMeshGeometry& outGeometry )
-    {
-        // 쿠킹이 쓰는 길이다 — 런타임 베이크와 같은 기하(입력 해시)를 그 자리에서 내야 하므로 메시를 기다린다(`Wait` 는 늘 0 을 돌려준다).
-        (void)NavGeometryCollector::collectGeometry( key, manager, pSurface, settings, listSource, NavMeshArrival::Wait, outGeometry );
     }
 } // namespace sw

@@ -254,11 +254,11 @@ namespace sw
     NavCrowdAgentID DetourNavCrowd::addAgent( const float3& position, const NavCrowdAgentParams& params, NavCrowdAgentID slot )
     {
         if ( _pCrowd == nullptr )
-            return NavigationConstant::kInvalidAgentID;
-        const bool bSlotRequested = slot != NavigationConstant::kInvalidAgentID;
+            return NavCrowdAgentID{};
+        const bool bSlotRequested = slot != NavCrowdAgentID{};
         const bool bSlotOutside   = bSlotRequested && ( slot.getValue() < 0 || static_cast<uint32>( slot.getValue() ) >= _maxAgentCount );
         if ( bSlotOutside || isActiveAgent( slot ) )
-            return NavigationConstant::kInvalidAgentID;
+            return NavCrowdAgentID{};
         // `dtCrowd::addAgent` 는 빈 첫 슬롯을 준다. 요청한 슬롯 앞의 빈 슬롯을 잠시 찬 것으로 막았다가 넣은 뒤 푼다(그 사이 군중을 읽는 일은 없다).
         vector<int32> listBlocked;
         for ( int32 blockIndex = 0; bSlotRequested && blockIndex < slot.getValue(); ++blockIndex )
@@ -277,12 +277,12 @@ namespace sw
             _pCrowd->getEditableAgent( blockIndex )->active = false;
         }
         if ( agentIndex < 0 )
-            return NavigationConstant::kInvalidAgentID;
+            return NavCrowdAgentID{};
         if ( bSlotRequested && agentIndex != slot.getValue() )
         {
             SW_LOG_ERROR_ID( "DetourNavCrowd.SlotNotKept", "Detour 가 요청한 슬롯 %# 대신 슬롯 %# 에 에이전트를 넣었다. 빈 슬롯 고르기가 바뀌어 리플레이 키가 군중 차례를 지키지 못한다", slot.getValue(), agentIndex );
             _pCrowd->removeAgent( agentIndex );
-            return NavigationConstant::kInvalidAgentID;
+            return NavCrowdAgentID{};
         }
         // Detour 는 목표 자리 · 모퉁이 수 · 링크 애니메이션을 채우지 않아 앞 할당의 힙 값(NaN 일 수 있다)이 남는다. 리플레이 키가 그 값을 실으면 읽는 쪽이 거절한다.
         dtCrowdAgent* pAgent = _pCrowd->getEditableAgent( agentIndex );
@@ -403,7 +403,7 @@ namespace sw
             LinkTraversal&      traversal   = _listLink[agentIndex];
             const bool          bLastIsLink = pAgent->ncorners > 0 && ( pAgent->cornerFlags[pAgent->ncorners - 1] & DT_STRAIGHTPATH_OFFMESH_CONNECTION ) != 0;
             traversal._previousPosition     = float3( pAgent->npos );
-            traversal._pendingPoly          = bLastIsLink ? RecastUtil::toNavPolyRef( pAgent->cornerPolys[pAgent->ncorners - 1] ) : NavigationConstant::kInvalidPolyRef;
+            traversal._pendingPoly          = bLastIsLink ? RecastUtil::toNavPolyRef( pAgent->cornerPolys[pAgent->ncorners - 1] ) : NavPolyRef::Invalid;
         }
         _pCrowd->update( deltaTime, nullptr );
         for ( uint32 agentIndex = 0; agentIndex < _maxAgentCount; ++agentIndex )
@@ -414,11 +414,11 @@ namespace sw
             LinkTraversal&      traversal = _listLink[agentIndex];
             if ( pAgent->state != DT_CROWDAGENT_STATE_OFFMESH )
             {
-                traversal._linkPoly = NavigationConstant::kInvalidPolyRef;
+                traversal._linkPoly = NavPolyRef::Invalid;
                 traversal._linkID   = 0;
                 continue;
             }
-            if ( traversal._linkPoly == NavigationConstant::kInvalidPolyRef )
+            if ( traversal._linkPoly == NavPolyRef::Invalid )
                 beginLinkTraversal( traversal );
             traversal._velocity = ( float3( pAgent->npos ) - traversal._previousPosition ) * ( 1.0f / deltaTime );
         }
@@ -497,7 +497,7 @@ namespace sw
 
     void DetourNavCrowd::beginLinkTraversal( LinkTraversal& inoutTraversal ) const
     {
-        const bool                 bPending = inoutTraversal._pendingPoly != NavigationConstant::kInvalidPolyRef;
+        const bool                 bPending = inoutTraversal._pendingPoly != NavPolyRef::Invalid;
         const dtOffMeshConnection* pLink    = bPending ? _pNavMesh->getOffMeshConnectionByRef( RecastUtil::toDetourPolyRef( inoutTraversal._pendingPoly ) ) : nullptr;
         if ( pLink == nullptr )
         {

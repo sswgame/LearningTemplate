@@ -246,7 +246,7 @@ namespace sw
             for ( size_t runtimeIndex = 0; runtimeIndex < listRuntime.size(); ++runtimeIndex )
             {
                 NavMeshState& runtime = *listRuntime[runtimeIndex];
-                listGeometry[runtimeIndex]->rebuildSpatialIndex( MathUtil::max( 1.0f, runtime._pNavMesh->getTileGrid()._tileWorldSize * 0.25f ) );
+                listGeometry[runtimeIndex]->rebuildSpatialIndex( NavMeshGeometry::computeIndexCellSize( runtime._pNavMesh->getTileGrid()._tileWorldSize ) );
                 runtime._pGeometry = std::move( listGeometry[runtimeIndex] );
             }
         }

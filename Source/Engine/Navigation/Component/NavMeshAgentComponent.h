@@ -171,7 +171,7 @@ namespace sw
         /** @brief 키 복원 뒤 군중에 다시 넣는 차례입니다. 기록 쪽 슬롯 번호이고, 슬롯이 없으면(키에 없거나 이미 넣었다) 맨 뒤다. */
         uint32 computeCrowdRestoreOrder() const
         {
-            return _pendingCrowdSlot != NavigationConstant::kInvalidAgentID ? static_cast<uint32>( _pendingCrowdSlot.getValue() ) : constant::invalid_index::kUint32;
+            return _pendingCrowdSlot != NavCrowdAgentID{} ? static_cast<uint32>( _pendingCrowdSlot.getValue() ) : constant::invalid_index::kUint32;
         }
 
     private:

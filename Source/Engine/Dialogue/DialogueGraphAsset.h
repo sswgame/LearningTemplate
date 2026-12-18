@@ -71,17 +71,16 @@ namespace sw
     /** @brief 노드 종류 하나의 특성입니다. 이름, 핀, 진행 방식, 편집 필드, 기본값이 모두 이 항목에 있습니다. */
     struct DialogueNodeInfo
     {
-        const utf8*           _pName;              /**< 화면 이름입니다(파일의 종류 이름은 열거자 이름이다). */
-        const utf8*           _pDefaultBody;       /**< 새 노드의 본문입니다. `_body` 필드에 들어갑니다. */
-        float4                _color;              /**< 그래프 노드 머리 색입니다. */
-        DialogueAssetNodeKind _type;               /**< 노드 타입입니다. 테이블의 순번과 같아야 합니다. */
-        DialogueNodeFlow      _flow;               /**< 다음으로 넘어가는 방식입니다. */
-        DialogueNodeOutput    _output;             /**< 출력 핀 형태입니다. */
-        DialogueNodeBody      _body;               /**< 편집하는 본문 필드입니다. */
-        bool                  _bHasInputPin;       /**< 입력 핀이 있는지입니다. */
-        bool                  _bHasSpeaker;        /**< 화자 필드를 편집하는지입니다. */
-        bool                  _bAddable;           /**< 에디터 추가 메뉴에 보이는지입니다. Start 는 그래프마다 하나뿐이라 보이지 않습니다. */
-        uint8                 _defaultChoiceCount; /**< 새 노드에 넣을 선택지 수입니다. */
+        const utf8*        _pName;              /**< 화면 이름입니다(파일의 종류 이름은 열거자 이름이다). */
+        const utf8*        _pDefaultBody;       /**< 새 노드의 본문입니다. `_body` 필드에 들어갑니다. */
+        float4             _color;              /**< 그래프 노드 머리 색입니다. */
+        DialogueNodeFlow   _flow;               /**< 다음으로 넘어가는 방식입니다. */
+        DialogueNodeOutput _output;             /**< 출력 핀 형태입니다. */
+        DialogueNodeBody   _body;               /**< 편집하는 본문 필드입니다. */
+        bool               _bHasInputPin;       /**< 입력 핀이 있는지입니다. */
+        bool               _bHasSpeaker;        /**< 화자 필드를 편집하는지입니다. */
+        bool               _bAddable;           /**< 에디터 추가 메뉴에 보이는지입니다. Start 는 그래프마다 하나뿐이라 보이지 않습니다. */
+        uint8              _defaultChoiceCount; /**< 새 노드에 넣을 선택지 수입니다. */
     };
 } // namespace sw
 
@@ -92,12 +91,12 @@ namespace sw
      * @details 에셋 이름 해석, 런타임 진행(`DialogueCursor`), 에디터 그리기, 추가 메뉴, 인스펙터가 모두 이 테이블을 읽는다.
      */
     inline constexpr auto kArrDialogueNodeInfo = makeKeyedEnumTable<DialogueAssetNodeKind, DialogueNodeInfo>( {
-        {   DialogueAssetNodeKind::Start,                          { "Start", "", float4( 0.2f, 0.9f, 0.3f, 1.0f ), DialogueAssetNodeKind::Start, DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::None, false, false, false, 0 }},
-        {DialogueAssetNodeKind::Dialogue, { "Dialogue", "Enter dialogue text...", float4( 0.4f, 0.7f, 1.0f, 1.0f ), DialogueAssetNodeKind::Dialogue, DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Next, DialogueNodeBody::Text, true, true, true, 0 }},
-        {  DialogueAssetNodeKind::Choice,           { "Choice", "Player options", float4( 0.8f, 0.5f, 1.0f, 1.0f ), DialogueAssetNodeKind::Choice, DialogueNodeFlow::WaitChoice, DialogueNodeOutput::Choice, DialogueNodeBody::Text, true, false, true, 2 }},
-        {  DialogueAssetNodeKind::Branch,   { "Branch", "flag(visited) == 1", float4( 1.0f, 0.8f, 0.2f, 1.0f ), DialogueAssetNodeKind::Branch, DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::Condition, true, false, true, 0 }},
-        {  DialogueAssetNodeKind::Action,            { "Action", "event(ready)", float4( 0.2f, 0.9f, 0.9f, 1.0f ), DialogueAssetNodeKind::Action, DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::Action, true, false, true, 0 }},
-        {     DialogueAssetNodeKind::End,                                     { "End", "", float4( 0.9f, 0.3f, 0.3f, 1.0f ), DialogueAssetNodeKind::End, DialogueNodeFlow::Finish, DialogueNodeOutput::None, DialogueNodeBody::None, true, false, true, 0 }},
+        {   DialogueAssetNodeKind::Start,                       { "Start", "", float4( 0.2f, 0.9f, 0.3f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::None, false, false, false, 0 }},
+        {DialogueAssetNodeKind::Dialogue, { "Dialogue", "Enter dialogue text...", float4( 0.4f, 0.7f, 1.0f, 1.0f ), DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Next, DialogueNodeBody::Text, true, true, true, 0 }},
+        {  DialogueAssetNodeKind::Choice,         { "Choice", "Player options", float4( 0.8f, 0.5f, 1.0f, 1.0f ), DialogueNodeFlow::WaitChoice, DialogueNodeOutput::Choice, DialogueNodeBody::Text, true, false, true, 2 }},
+        {  DialogueAssetNodeKind::Branch, { "Branch", "flag(visited) == 1", float4( 1.0f, 0.8f, 0.2f, 1.0f ), DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::Condition, true, false, true, 0 }},
+        {  DialogueAssetNodeKind::Action,          { "Action", "event(ready)", float4( 0.2f, 0.9f, 0.9f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::Action, true, false, true, 0 }},
+        {     DialogueAssetNodeKind::End,                                { "End", "", float4( 0.9f, 0.3f, 0.3f, 1.0f ), DialogueNodeFlow::Finish, DialogueNodeOutput::None, DialogueNodeBody::None, true, false, true, 0 }},
     } ); // DialogueAssetNodeKind 을 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
 
     /** @brief 노드의 화자 칸이 이 값이면 화자가 없습니다. */
@@ -171,7 +170,7 @@ namespace sw
      * @class DialogueGraphAsset
      * @brief 대화 그래프 XML 입니다. 노드 text 는 로컬라이즈 키로 해석합니다.
      * @details 파일은 리플렉션 구조체로 읽고 쓴다(`ConfigSubsystem::readConfigXMLDocument` — 모르는 속성 · 자식 · 읽지 못한 값 · 모르는 노드 종류 · 빠진 필수 칸은 오류).
-     *          키는 PROPERTY 이름(`_listNode`, `_listLink`)이 기준이다. 읽은 뒤 id · 링크 끝점과 핀 · 기다림 없는 고리를 따로 본다(`validateFile`).
+     *          키는 PROPERTY 이름(`_listNode`, `_listLink`)이 기준이다. 읽은 뒤 id · 링크 끝점과 핀 · 기다림 없는 고리를 따로 본다(`validate`).
      */
     REFLECT()
     class SW_API DialogueGraphAsset

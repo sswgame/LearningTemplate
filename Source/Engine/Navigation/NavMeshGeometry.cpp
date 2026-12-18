@@ -21,8 +21,9 @@ namespace sw
             static constexpr int64 kMaxIndexCellCount = 1 << 20;
             /** @brief 정점 번호가 담기는 정점 수의 상한입니다(번호가 uint32 다). */
             static constexpr uint64 kMaxVertexCount = 0xFFFFFFFFull;
-
-            static bool isFinitePoint( const float3& point ) { return MathUtil::isFinite( point._x ) && MathUtil::isFinite( point._y ) && MathUtil::isFinite( point._z ); }
+            /** @brief 색인 셀이 타일을 나누는 비율과 가장 작은 셀(m)입니다(`computeIndexCellSize`). */
+            static constexpr float32 kIndexCellPerTile = 0.25f;
+            static constexpr float32 kMinIndexCellSize = 1.0f;
 
             /** @brief @p base 개가 든 정점 목록에 @p addedCount 개를 더해도 uint32 번호로 짚을 수 있으면 true 입니다. 아니면 오류를 남기고 false 입니다. */
             static bool canIndexVertices( const size_t base, const uint64 addedCount )
@@ -56,15 +57,13 @@ namespace sw
             {
                 if ( listPoint.empty() )
                     return false;
-                float3 minPoint = listPoint.front();
-                float3 maxPoint = listPoint.front();
+                AABB box = AABB::empty();
                 for ( const float3& point : listPoint )
                 {
-                    minPoint = float3{ MathUtil::min( minPoint._x, point._x ), MathUtil::min( minPoint._y, point._y ), MathUtil::min( minPoint._z, point._z ) };
-                    maxPoint = float3{ MathUtil::max( maxPoint._x, point._x ), MathUtil::max( maxPoint._y, point._y ), MathUtil::max( maxPoint._z, point._z ) };
+                    box = box.unionWith( point );
                 }
-                outCenter      = ( minPoint + maxPoint ) * 0.5f;
-                outHalfExtents = ( maxPoint - minPoint ) * 0.5f;
+                outCenter      = ( box._min + box._max ) * 0.5f;
+                outHalfExtents = ( box._max - box._min ) * 0.5f;
                 return true;
             }
         };
@@ -89,7 +88,7 @@ namespace sw
         bool bValid = _listPoint.size() >= 3 && MathUtil::isFinite( _minY ) && MathUtil::isFinite( _maxY ) && _minY <= _maxY;
         for ( size_t index = 0; bValid && index < _listPoint.size(); ++index )
         {
-            bValid = NavMeshGeometryInternal::isFinitePoint( _listPoint[index] );
+            bValid = _listPoint[index].isFinite();
         }
         return bValid;
     }
@@ -100,12 +99,7 @@ namespace sw
     AABB NavOffMeshLink::computeBounds() const
     {
         const float3 reach{ _radius, _radius, _radius };
-        return AABB{
-            float3{MathUtil::min( _start._x, _end._x ), MathUtil::min( _start._y, _end._y ), MathUtil::min( _start._z, _end._z )}
-            - reach,
-            float3{MathUtil::max( _start._x, _end._x ), MathUtil::max( _start._y, _end._y ), MathUtil::max( _start._z, _end._z )}
-            + reach
-        };
+        return AABB{ float3::min( _start, _end ) - reach, float3::max( _start, _end ) + reach };
     }
 } // namespace sw
 
@@ -143,8 +137,7 @@ namespace sw
 
     void NavMeshGeometry::expandBounds( const float3& point )
     {
-        _bounds._min = float3{ MathUtil::min( _bounds._min._x, point._x ), MathUtil::min( _bounds._min._y, point._y ), MathUtil::min( _bounds._min._z, point._z ) };
-        _bounds._max = float3{ MathUtil::max( _bounds._max._x, point._x ), MathUtil::max( _bounds._max._y, point._y ), MathUtil::max( _bounds._max._z, point._z ) };
+        _bounds = _bounds.unionWith( point );
     }
 
     bool NavMeshGeometry::commitVerticesFrom( const size_t base, const utf8* pWhat )
@@ -152,7 +145,7 @@ namespace sw
         using Internal = NavMeshGeometryInternal;
         for ( size_t vertexIndex = base; vertexIndex < _listVertex.size(); ++vertexIndex )
         {
-            if ( Internal::isFinitePoint( _listVertex[vertexIndex] ) == false )
+            if ( _listVertex[vertexIndex].isFinite() == false )
             {
                 SW_LOG_ERROR_ID( "NavMeshGeometry.NonFiniteInput", "Navmesh input %# has a non-finite point (vertex %#) - the whole input is left out", pWhat, vertexIndex - base );
                 _listVertex.resize( base );
@@ -353,7 +346,7 @@ namespace sw
         NavOffMeshLink absoluteLink = link;
         absoluteLink._start         = _worldOrigin.toAbsolute( link._start );
         absoluteLink._end           = _worldOrigin.toAbsolute( link._end );
-        const bool bEndsFinite      = Internal::isFinitePoint( absoluteLink._start ) && Internal::isFinitePoint( absoluteLink._end );
+        const bool bEndsFinite      = absoluteLink._start.isFinite() && absoluteLink._end.isFinite();
         if ( bEndsFinite == false || MathUtil::isFinite( link._radius ) == false )
         {
             SW_LOG_ERROR_ID( "NavMeshGeometry.NonFiniteLink", "Navmesh off-mesh link %# has a non-finite end or radius - it is left out", link._userID );
@@ -368,6 +361,12 @@ namespace sw
     void NavMeshGeometry::reportLeftOut( string_view ownerName, const utf8* pWhat )
     {
         SW_LOG_ERROR_ONCE_FOR_ID( "NavMeshGeometry.InputLeftOut", ownerName, "Navmesh bake input from '%#' (%#) was left out", ownerName, pWhat );
+    }
+
+    float32 NavMeshGeometry::computeIndexCellSize( float32 tileWorldSize )
+    {
+        using Internal = NavMeshGeometryInternal;
+        return MathUtil::max( Internal::kMinIndexCellSize, tileWorldSize * Internal::kIndexCellPerTile );
     }
 
     void NavMeshGeometry::rebuildSpatialIndex( float32 cellSize )
@@ -407,14 +406,12 @@ namespace sw
             const float3& a              = _listVertex[_listIndex[triangleIndex * 3 + 0]];
             const float3& b              = _listVertex[_listIndex[triangleIndex * 3 + 1]];
             const float3& c              = _listVertex[_listIndex[triangleIndex * 3 + 2]];
-            const float32 minX           = MathUtil::min( a._x, MathUtil::min( b._x, c._x ) );
-            const float32 maxX           = MathUtil::max( a._x, MathUtil::max( b._x, c._x ) );
-            const float32 minZ           = MathUtil::min( a._z, MathUtil::min( b._z, c._z ) );
-            const float32 maxZ           = MathUtil::max( a._z, MathUtil::max( b._z, c._z ) );
-            const int32   cellX0         = MathUtil::clamp( static_cast<int32>( ( minX - _indexOrigin._x ) / size ), 0, _indexGrid._width - 1 );
-            const int32   cellX1         = MathUtil::clamp( static_cast<int32>( ( maxX - _indexOrigin._x ) / size ), 0, _indexGrid._width - 1 );
-            const int32   cellZ0         = MathUtil::clamp( static_cast<int32>( ( minZ - _indexOrigin._y ) / size ), 0, _indexGrid._height - 1 );
-            const int32   cellZ1         = MathUtil::clamp( static_cast<int32>( ( maxZ - _indexOrigin._y ) / size ), 0, _indexGrid._height - 1 );
+            const float3  boxMin         = float3::min( a, float3::min( b, c ) );
+            const float3  boxMax         = float3::max( a, float3::max( b, c ) );
+            const int32   cellX0         = MathUtil::clamp( static_cast<int32>( ( boxMin._x - _indexOrigin._x ) / size ), 0, _indexGrid._width - 1 );
+            const int32   cellX1         = MathUtil::clamp( static_cast<int32>( ( boxMax._x - _indexOrigin._x ) / size ), 0, _indexGrid._width - 1 );
+            const int32   cellZ0         = MathUtil::clamp( static_cast<int32>( ( boxMin._z - _indexOrigin._y ) / size ), 0, _indexGrid._height - 1 );
+            const int32   cellZ1         = MathUtil::clamp( static_cast<int32>( ( boxMax._z - _indexOrigin._y ) / size ), 0, _indexGrid._height - 1 );
             listCellRange[triangleIndex] = Internal::CellRange{ cellX0, cellZ0, cellX1, cellZ1 };
             for ( int32 cellZ = cellZ0; cellZ <= cellZ1; ++cellZ )
             {
@@ -489,8 +486,8 @@ namespace sw
             const float3& point0 = _listVertex[_listIndex[static_cast<size_t>( triangleIndex ) * 3u]];
             const float3& point1 = _listVertex[_listIndex[static_cast<size_t>( triangleIndex ) * 3u + 1u]];
             const float3& point2 = _listVertex[_listIndex[static_cast<size_t>( triangleIndex ) * 3u + 2u]];
-            const float3  boxMin{ MathUtil::min( point0._x, MathUtil::min( point1._x, point2._x ) ), 0.0f, MathUtil::min( point0._z, MathUtil::min( point1._z, point2._z ) ) };
-            const float3  boxMax{ MathUtil::max( point0._x, MathUtil::max( point1._x, point2._x ) ), 0.0f, MathUtil::max( point0._z, MathUtil::max( point1._z, point2._z ) ) };
+            const float3  boxMin = float3::min( point0, float3::min( point1, point2 ) );
+            const float3  boxMax = float3::max( point0, float3::max( point1, point2 ) );
             if ( overlapsRegionXZ( boxMin, boxMax ) == false )
                 continue;
             Hasher hasher;

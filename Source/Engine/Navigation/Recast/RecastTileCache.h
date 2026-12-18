@@ -32,8 +32,8 @@ namespace sw
     class RecastTileCache
     {
     public:
-        /** @brief 타일 하나가 담는 높이 층의 상한입니다(값은 `NavigationConstant::kMaxCacheLayerCount`). */
-        static constexpr uint32 kMaxLayerCount = NavigationConstant::kMaxCacheLayerCount;
+        /** @brief 타일 자리 하나의 압축 층 · 내비메시 타일을 `getTilesAt` 으로 받는 배열 크기입니다(층 상한의 두 배를 여유로 잡는다). */
+        static constexpr uint32 kTileQueryCapacity = NavigationConstant::kMaxCacheLayerCount * 2;
 
         RecastTileCache();
         ~RecastTileCache();
@@ -41,8 +41,8 @@ namespace sw
         RecastTileCache( const RecastTileCache& )            = delete;
         RecastTileCache& operator=( const RecastTileCache& ) = delete;
 
-        /** @brief 격자와 몸 값으로 캐시를 세웁니다. 실패하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool initialize( const NavAgentTypeDef& agentType, const NavTileGrid& grid, float32 minY, float32 maxY );
+        /** @brief 격자와 몸 값으로 캐시를 세웁니다. 캐시는 원점 높이 @p minY 만 안다(층이 자기 높이 범위를 든다). 실패하면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool initialize( const NavAgentTypeDef& agentType, const NavTileGrid& grid, float32 minY );
         /** @brief 층 · 장애물 · 묶음을 모두 놓습니다. */
         void shutdown();
 

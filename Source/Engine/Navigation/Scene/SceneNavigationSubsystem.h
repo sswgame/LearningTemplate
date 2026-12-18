@@ -333,19 +333,6 @@ namespace sw
          */
         void updateDebugView( bool bShown );
 
-        /**
-         * @brief 씬의 베이크 기하를 모읍니다 — 표면의 규칙(파일 `NavMeshSurfaceComponent.h` 머리말). 표면이 없으면 기본 규칙(메시 + Static 강체)입니다.
-         * @details 쿠킹(`SceneNavigationCooker`)과 런타임 베이크가 같은 함수를 지납니다 — 두 길의 입력 해시가 같다.
-         */
-        static void collectGeometry( const SceneIterationKey& key, GameObjectManager& manager, const NavMeshSurfaceComponent* pSurface, const NavMeshSettings& settings,
-                                     const vector<INavGeometrySource*>& listSource, NavMeshGeometry& outGeometry );
-        /** @brief 매니저에 놓인 표면 중 @p agentType 을 맡는 첫 표면입니다. */
-        const NavMeshSurfaceComponent* findSurface( const hashed_string& agentType );
-        /** @brief 등록된 기하 소스입니다(쿠킹). */
-        const vector<INavGeometrySource*>& getGeometrySources() const { return _listGeometrySource.getItems(); }
-        /** @brief 베이크 경계 — 표면의 상자(있으면)와 기하 경계의 겹침입니다. */
-        static AABB computeBakeBounds( const NavMeshSurfaceComponent* pSurface, const NavMeshGeometry& geometry );
-
     private:
         friend class NavPathSolver; // 넘기기 직전 에이전트 종류를 내비메시로 푼다(`findRuntime`)
 
@@ -360,6 +347,8 @@ namespace sw
 
         /** @brief 덮어쓰기를 거름 @p inoutFilter 에 얹습니다(종류 @p agentType 의 것만). */
         void applyAreaCostOverrides( const hashed_string& agentType, NavQueryFilter& inoutFilter ) const;
+        /** @brief 매니저에 놓인 표면 중 @p agentType 을 맡는 첫 표면입니다. */
+        const NavMeshSurfaceComponent* findSurface( const hashed_string& agentType );
         /** @brief 경로의 점을 절대에서 로컬로 옮깁니다(질의 결과를 돌려주기 직전). */
         void makePathLocal( NavPath& inoutPath ) const;
         /** @brief 모든 군중이 다음 갱신에 경로 탐색을 빈 줄에서 다시 세우게 합니다(`INavCrowd::restartPathSearches`). 리플레이 키를 뜨고 입힐 때 부른다. */

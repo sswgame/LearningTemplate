@@ -226,7 +226,7 @@ namespace sw
         const float4 pathColor{ 1.0f, 0.55f, 0.05f, 1.0f };
         for ( const NavMeshAgentComponent* pAgent : listAgent )
         {
-            const bool bNotFollowingPath = pAgent->_crowdAgentID == NavigationConstant::kInvalidAgentID || pAgent->_bHasDestination == SW_FALSE ||
+            const bool bNotFollowingPath = pAgent->_crowdAgentID == NavCrowdAgentID{} || pAgent->_bHasDestination == SW_FALSE ||
                                            pAgent->_moveStatus != NavMoveStatus::Moving;
             if ( bNotFollowingPath )
                 continue;

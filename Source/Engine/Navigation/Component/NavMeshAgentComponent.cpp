@@ -71,8 +71,8 @@ namespace sw
         , _listRoutePoint{}
         , _routeTarget{}
         , _pendingCrowdState{}
-        , _crowdAgentID{ NavigationConstant::kInvalidAgentID }
-        , _pendingCrowdSlot{ NavigationConstant::kInvalidAgentID }
+        , _crowdAgentID{ NavCrowdAgentID{} }
+        , _pendingCrowdSlot{ NavCrowdAgentID{} }
         , _navIndex{ SceneNavigationSubsystem::kNotRegistered }
         , _crowdIndex{ SceneNavigationSubsystem::kNotRegistered }
         , _teleport{}

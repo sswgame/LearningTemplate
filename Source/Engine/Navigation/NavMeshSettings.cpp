@@ -83,19 +83,16 @@ namespace sw
 
     optional<uint8> NavMeshSettings::findAreaIndex( const hashed_string& name ) const
     {
-        const size_t count = _listArea.size() < NavigationConstant::kMaxAreaCount ? _listArea.size() : NavigationConstant::kMaxAreaCount;
-        for ( size_t areaIndex = 0; areaIndex < count; ++areaIndex )
-        {
-            if ( _listArea[areaIndex]._name == name )
-                return static_cast<uint8>( areaIndex );
-        }
-        return nullopt;
+        const optional<size_t> found = VectorUtil::findIndexBy<&NavAreaDef::_name>( _listArea, name );
+        if ( found.has_value() == false || *found >= NavigationConstant::kMaxAreaCount )
+            return nullopt; // 상한 뒤의 항목은 표시 비트가 없다
+        return static_cast<uint8>( *found );
     }
 
     NavQueryFilter NavMeshSettings::makeDefaultFilter() const
     {
         NavQueryFilter filter;
-        const size_t   count = _listArea.size() < NavigationConstant::kMaxAreaCount ? _listArea.size() : NavigationConstant::kMaxAreaCount;
+        const size_t   count = MathUtil::min<size_t>( _listArea.size(), NavigationConstant::kMaxAreaCount );
         for ( size_t areaIndex = 0; areaIndex < count; ++areaIndex )
         {
             filter._arrAreaCost[areaIndex] = _listArea[areaIndex]._cost;

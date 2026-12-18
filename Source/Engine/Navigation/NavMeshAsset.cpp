@@ -32,7 +32,6 @@ namespace sw
             static constexpr size_t kHeadSizeOffset = sizeof( uint32 ) * 2;
             /** @brief 항목 하나의 최소 바이트입니다(종류 이름 길이 · 두 해시 · 경계 · 타일 수 · 클러스터 수 · 간선 수). */
             static constexpr size_t kMinEntryBytes = sizeof( uint32 ) + sizeof( uint64 ) * 2 + sizeof( AABB ) + sizeof( uint32 ) * 3;
-            /** @brief 타일 베이크 한 덩어리입니다. 워커는 자기 구간의 슬롯만 씁니다. */
             /** @brief 타일 하나의 굽기 결과 칸입니다(`BakeJob` 이 타일마다 하나 쓴다). */
             struct TileBake
             {
@@ -40,6 +39,7 @@ namespace sw
                 uint8       _bSucceeded{ SW_FALSE };
             };
 
+            /** @brief 타일 베이크 한 덩어리입니다. 워커는 자기 구간의 슬롯만 씁니다. */
             struct BakeJob
             {
                 const INavMesh*                _pNavMesh{ nullptr };
@@ -267,15 +267,11 @@ namespace sw
 
     void NavMeshAsset::setEntry( NavMeshAssetEntry entry )
     {
-        for ( NavMeshAssetEntry& existing : _listEntry )
-        {
-            if ( existing._agentType == entry._agentType )
-            {
-                existing = std::move( entry );
-                return;
-            }
-        }
-        _listEntry.push_back( std::move( entry ) );
+        NavMeshAssetEntry* pExisting = VectorUtil::findBy<&NavMeshAssetEntry::_agentType>( _listEntry, entry._agentType );
+        if ( pExisting != nullptr )
+            *pExisting = std::move( entry );
+        else
+            _listEntry.push_back( std::move( entry ) );
     }
 } // namespace sw
 
@@ -287,7 +283,7 @@ namespace sw
         const NavTileGrid& grid      = navMesh.getTileGrid();
         const uint32       tileCount = static_cast<uint32>( grid.getTileCount() );
         // 색인 셀은 타일보다 잘게 나눈다. 타일 하나가 몇 셀만 훑게 된다.
-        geometry.rebuildSpatialIndex( MathUtil::max( 1.0f, grid._tileWorldSize * 0.25f ) );
+        geometry.rebuildSpatialIndex( NavMeshGeometry::computeIndexCellSize( grid._tileWorldSize ) );
 
         vector<NavMeshAssetInternal::TileBake> listBake( tileCount );
         NavMeshAssetInternal::BakeJob          job{};

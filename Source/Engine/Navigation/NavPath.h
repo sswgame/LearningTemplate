@@ -33,10 +33,6 @@ namespace sw
 
     struct NavigationConstant
     {
-        /** @brief 없는 폴리곤입니다. */
-        static constexpr NavPolyRef kInvalidPolyRef = NavPolyRef::Invalid;
-        /** @brief 없는 군중 에이전트입니다. */
-        static constexpr NavCrowdAgentID kInvalidAgentID{};
         /** @brief 영역 테이블의 최대 항목 수입니다(영역 하나가 폴리곤 표시 비트 하나이며 16 비트입니다). */
         static constexpr uint32 kMaxAreaCount = 16;
         /** @brief 걸을 수 없는 영역입니다(장애물, 구멍). 베이크에서 그 위치를 뺍니다. 테이블의 번호가 아닙니다. */
@@ -90,9 +86,9 @@ namespace sw
     struct NavLocation
     {
         float3     _position{};
-        NavPolyRef _poly{ NavigationConstant::kInvalidPolyRef };
+        NavPolyRef _poly{ NavPolyRef::Invalid };
 
-        bool isValid() const { return _poly != NavigationConstant::kInvalidPolyRef; }
+        bool isValid() const { return _poly != NavPolyRef::Invalid; }
     };
 } // namespace sw
 
