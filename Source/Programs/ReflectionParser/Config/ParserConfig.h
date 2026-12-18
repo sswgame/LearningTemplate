@@ -85,15 +85,6 @@ namespace sw
 namespace sw
 {
     // ------------------------------------------------------------------------------
-    // path — config 파일 이름 (ConfigConstants)
-    // ------------------------------------------------------------------------------
-    namespace parserpath
-    {
-        inline constexpr const utf8* kParserConfig         = sw::config::kFileParserConfig;
-        inline constexpr const utf8* kParserConfigDefaults = sw::config::kFileParserDefaults;
-    } // namespace parserpath
-
-    // ------------------------------------------------------------------------------
     // parse — CLI 플래그 (cmake/Modules/Build/ReflectionCodeGen.cmake 계약)
     // ------------------------------------------------------------------------------
     namespace cli
@@ -110,6 +101,8 @@ namespace sw
         inline constexpr const utf8* kModuleLocal     = "--module-local";
         inline constexpr const utf8* kTargetArgument  = "--target-arg";
         inline constexpr const utf8* kTargetOption    = "--target-option";
+        inline constexpr const utf8* kDump            = "--dump";
+        inline constexpr const utf8* kHelp            = "--help";
     } // namespace cli
 
     // emit — *.tpl 골격 이름은 `EmitTemplate`(EmitTemplateLibrary.h) 열거형 하나다.

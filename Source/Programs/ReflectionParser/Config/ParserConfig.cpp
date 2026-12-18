@@ -24,11 +24,7 @@ namespace sw
             static bool hasAnyPathPart( const string_view headerPath, const vector<string>& listPart )
             {
                 string path( headerPath );
-                for ( utf8& character : path )
-                {
-                    if ( character == '\\' )
-                        character = '/';
-                }
+                StringUtil::replaceChar( path, '\\', '/' );
                 for ( const string& part : listPart )
                 {
                     if ( path.find( part ) != string::npos )
@@ -173,39 +169,52 @@ namespace sw
                     outListValue = collectStringArray( *it );
             }
 
+            /** @brief 설정 글 칸 하나(멤버 · 키)입니다. `clang_flags` 칸은 모두 필수다(`hasRequiredValues` 가 같은 표를 본다). */
             struct StringBinding
             {
                 string ParserConfig::* _member;
                 const utf8*            _pKey;
             };
 
-            static void applyBindings( ParserConfig& config, const nlohmann::json& jsonSection, std::initializer_list<StringBinding> listBinding )
+            /** @brief 설정 목록 칸 하나입니다. `_bRequired` 면 빈 목록이 오류다(`hasRequiredValues` 가 같은 표를 본다). */
+            struct ListBinding
             {
-                for ( const auto& [member, key] : listBinding )
-                {
-                    assignIfPresent( config.*member, jsonSection, key );
-                }
-            }
+                vector<string> ParserConfig::* _member;
+                const utf8*                    _pKey;
+                bool                           _bRequired{ false };
+            };
+
+            static constexpr StringBinding kArrClangFlagBinding[] = {
+                {         &ParserConfig::_flagIncludePrefix,      jsonkey::kFlagIncludePrefix},
+                {           &ParserConfig::_flagResourceDir,        jsonkey::kFlagResourceDir},
+                {          &ParserConfig::_flagForceInclude,       jsonkey::kFlagForceInclude},
+                {      &ParserConfig::_flagFmsCompatibility,   jsonkey::kFlagFmsCompatibility},
+                {         &ParserConfig::_flagFmsExtensions,      jsonkey::kFlagFmsExtensions},
+                {&ParserConfig::_flagFmsCompatVersionPrefix, jsonkey::kFlagFmsCompatVerPrefix},
+            };
+
+            static constexpr ListBinding kArrParsingBinding[] = {
+                {&ParserConfig::_listComponentBaseType, jsonkey::kParsingComponentBaseTypes,  true},
+                {&ParserConfig::_listSubsystemBaseType, jsonkey::kParsingSubsystemBaseTypes,  true},
+                {  &ParserConfig::_listTypeStripPrefix,  jsonkey::kParsingTypeStripPrefixes,  true},
+                {&ParserConfig::_listNameFieldSkipPath, jsonkey::kParsingNameFieldSkipPaths, false},
+                {    &ParserConfig::_listStateSkipPath,     jsonkey::kParsingStateSkipPaths, false},
+            };
 
             static void applyClangFlagsSection( ParserConfig& config, const nlohmann::json& jsonSection )
             {
-                applyBindings( config, jsonSection, {
-                                                        {         &ParserConfig::_flagIncludePrefix,      jsonkey::kFlagIncludePrefix},
-                                                        {           &ParserConfig::_flagResourceDir,        jsonkey::kFlagResourceDir},
-                                                        {          &ParserConfig::_flagForceInclude,       jsonkey::kFlagForceInclude},
-                                                        {      &ParserConfig::_flagFmsCompatibility,   jsonkey::kFlagFmsCompatibility},
-                                                        {         &ParserConfig::_flagFmsExtensions,      jsonkey::kFlagFmsExtensions},
-                                                        {&ParserConfig::_flagFmsCompatVersionPrefix, jsonkey::kFlagFmsCompatVerPrefix},
-                } );
+                for ( const StringBinding& binding : kArrClangFlagBinding )
+                {
+                    assignIfPresent( config.*binding._member, jsonSection, binding._pKey );
+                }
             }
 
             static void applyParsingSection( ParserConfig& config, const nlohmann::json& jsonSection )
             {
-                assignArrayIfPresent( config._listComponentBaseType, jsonSection, jsonkey::kParsingComponentBaseTypes );
-                assignArrayIfPresent( config._listSubsystemBaseType, jsonSection, jsonkey::kParsingSubsystemBaseTypes );
-                assignArrayIfPresent( config._listTypeStripPrefix, jsonSection, jsonkey::kParsingTypeStripPrefixes );
-                assignArrayIfPresent( config._listNameFieldSkipPath, jsonSection, jsonkey::kParsingNameFieldSkipPaths );
-                assignArrayIfPresent( config._listStateSkipPath, jsonSection, jsonkey::kParsingStateSkipPaths );
+                for ( const ListBinding& binding : kArrParsingBinding )
+                {
+                    assignArrayIfPresent( config.*binding._member, jsonSection, binding._pKey );
+                }
             }
 
             static void applyTuningSection( ParserConfig& config, const nlohmann::json& jsonSection )
@@ -271,32 +280,19 @@ namespace sw
              */
             [[nodiscard]] static bool hasRequiredValues( const ParserConfig& config, const string& defaultsPath )
             {
-                const pair<const string*, const utf8*> arrRequiredText[] = {
-                    {         &config._flagIncludePrefix,            "clang_flags.include_prefix"},
-                    {           &config._flagResourceDir,              "clang_flags.resource_dir"},
-                    {          &config._flagForceInclude,             "clang_flags.force_include"},
-                    {      &config._flagFmsCompatibility,         "clang_flags.fms_compatibility"},
-                    {         &config._flagFmsExtensions,            "clang_flags.fms_extensions"},
-                    {&config._flagFmsCompatVersionPrefix, "clang_flags.fms_compat_version_prefix"},
-                };
                 bool bComplete = true;
-                for ( const auto& [pValue, pKey] : arrRequiredText )
+                for ( const StringBinding& binding : kArrClangFlagBinding )
                 {
-                    if ( pValue->empty() == false )
+                    if ( ( config.*binding._member ).empty() == false )
                         continue;
-                    SW_LOG_ERROR_ID( "ParserConfig.Required", "%#: '%#' is required", defaultsPath, pKey );
+                    SW_LOG_ERROR_ID( "ParserConfig.Required", "%#: '%#.%#' is required", defaultsPath, jsonkey::kClangFlags, binding._pKey );
                     bComplete = false;
                 }
-                const pair<const vector<string>*, const utf8*> arrRequiredList[] = {
-                    {&config._listComponentBaseType, "parsing.component_base_types"},
-                    {&config._listSubsystemBaseType, "parsing.subsystem_base_types"},
-                    {  &config._listTypeStripPrefix,  "parsing.type_strip_prefixes"},
-                };
-                for ( const auto& [pList, pKey] : arrRequiredList )
+                for ( const ListBinding& binding : kArrParsingBinding )
                 {
-                    if ( pList->empty() == false )
+                    if ( binding._bRequired == false || ( config.*binding._member ).empty() == false )
                         continue;
-                    SW_LOG_ERROR_ID( "ParserConfig.RequiredNonEmptyList", "%#: '%#' is required (a non-empty list)", defaultsPath, pKey );
+                    SW_LOG_ERROR_ID( "ParserConfig.RequiredNonEmptyList", "%#: '%#.%#' is required (a non-empty list)", defaultsPath, jsonkey::kParsing, binding._pKey );
                     bComplete = false;
                 }
                 if ( config._maxParallelParses == 0 )
@@ -337,17 +333,10 @@ namespace sw
                 const nlohmann::json& argsSection = *itArgs;
                 appendUnique( outList, collectStringArray( argsSection.value( jsonkey::kArgsDefault, nlohmann::json{} ) ) );
 
-#if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
-                {
-                    const auto            itPlatform     = argsSection.find( jsonkey::kArgsPlatform );
-                    const nlohmann::json& platformSource = ( itPlatform != argsSection.end() && itPlatform->is_object() )
-                                                             ? *itPlatform
-                                                             : argsSection;
-                    appendUnique( outList, collectStringArray( platformSource.value( pPlatformKey, nlohmann::json{} ) ) );
-                }
-#else
-                (void)pPlatformKey;
-#endif
+                // 열쇠는 대상 플랫폼(타깃 매크로)이 정한다 — 파서를 지은 호스트로 가르지 않는다(교차 빌드).
+                const auto            itPlatform     = argsSection.find( jsonkey::kArgsPlatform );
+                const nlohmann::json& platformSource = ( itPlatform != argsSection.end() && itPlatform->is_object() ) ? *itPlatform : argsSection;
+                appendUnique( outList, collectStringArray( platformSource.value( pPlatformKey, nlohmann::json{} ) ) );
 
                 appendUnique( outList, collectStringArray( argsSection.value( jsonkey::kArgsExtra, nlohmann::json{} ) ) );
                 return outList;
@@ -435,16 +424,8 @@ namespace sw
 
             static void eraseMsvcCompatArgs( vector<string>& inoutListArgument, const ParserConfig& config )
             {
-                size_t writeIndex = 0;
-                for ( size_t readIndex = 0; readIndex < inoutListArgument.size(); ++readIndex )
-                {
-                    if ( isMsvcCompatArgument( inoutListArgument[readIndex], config ) )
-                        continue;
-                    if ( writeIndex != readIndex )
-                        inoutListArgument[writeIndex] = inoutListArgument[readIndex];
-                    ++writeIndex;
-                }
-                inoutListArgument.resize( writeIndex );
+                VectorUtil::removeIf( inoutListArgument, [&config]( const string& argument )
+                { return isMsvcCompatArgument( argument, config ); } );
             }
 #endif
         };
@@ -492,10 +473,10 @@ namespace sw
 
         if ( defaultsPath.empty() )
         {
-            SW_LOG_ERROR_ID( "ParserConfig.MustAbsolutePathGot", "%# must be an absolute path to %# (got '%#')", cli::kConfig, parserpath::kParserConfigDefaults, defaultsPath.str() );
+            SW_LOG_ERROR_ID( "ParserConfig.MustAbsolutePathGot", "%# must be an absolute path to %# (got '%#')", cli::kConfig, sw::config::kFileParserDefaults, defaultsPath.str() );
             return false;
         }
-        const AbsolutePath localPath = ParserConfigInternal::makeSiblingPath( defaultsPath, parserpath::kParserConfig );
+        const AbsolutePath localPath = ParserConfigInternal::makeSiblingPath( defaultsPath, sw::config::kFileParserConfig );
         nlohmann::json     defaultsDoc;
         nlohmann::json     rawLocalDoc;
         if ( ParserConfigInternal::loadDocument( defaultsPath, _listLoadedFile, defaultsDoc, Requirement::Required ) == false ||

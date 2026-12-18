@@ -13,30 +13,74 @@ namespace sw
 {
     namespace
     {
-        /** @brief 플래그 한 줄입니다. 글 하나(`_pValue`) · 글 목록(`_pList`) · 디스크 경로 하나(`_pPath`) · 디스크 경로 목록(`_pPathList`) 중 하나를 가리킵니다. */
+        /** @brief 플래그 값이 들어갈 멤버입니다. 글 하나 · 글 목록 · 디스크 경로 하나 · 디스크 경로 목록 중 정확히 하나다(형식이 막는다). */
+        using OptionTarget = std::variant<string ParserParams::*, vector<string> ParserParams::*, AbsolutePath ParserParams::*, vector<AbsolutePath> ParserParams::*>;
+
+        /** @brief 플래그 한 줄입니다. */
         struct OptionRow
         {
-            const utf8* _pFlag;
-            string ParserParams::* _pValue;
-            vector<string> ParserParams::* _pList;
-            AbsolutePath ParserParams::* _pPath;
-            vector<AbsolutePath> ParserParams::* _pPathList;
-            const utf8*                          _pValueName;
-            const utf8*                          _pHelp;
+            const utf8*  _pFlag;
+            OptionTarget _target;
+            const utf8*  _pValueName;
+            const utf8*  _pHelp;
         };
 
         constexpr OptionRow kArrOptionRow[] = {
-            {          cli::kInput,                    nullptr,                            nullptr,                             nullptr, &ParserParams::_listInputFile,            "<header.h>",                                                                      "header or .cpp to parse (repeatable)"},
-            {         cli::kOutput,                    nullptr,                            nullptr,           &ParserParams::_outputDir,                       nullptr,                 "<dir>",                                                                  "directory for .gen.cpp / .gen.h / stamps"},
-            {        cli::kInclude,                    nullptr,    &ParserParams::_listIncludePath,                             nullptr,                       nullptr,                 "<dir>",                                                                           "clang include path (repeatable)"},
-            {         cli::kConfig,                    nullptr,                            nullptr,          &ParserParams::_configPath,                       nullptr,   "<abs defaults.json>",                       "committed parser_config.defaults.json (local and toolchain settings sit next to it)"},
-            {       cli::kBuiltins,                    nullptr,                            nullptr,        &ParserParams::_builtinsPath,                       nullptr, "<ReflectBuiltins.xxx>",                                                                        "scalar aliases and container rules"},
-            {  cli::kEmitTemplates,                    nullptr,                            nullptr,    &ParserParams::_emitTemplatesDir,                       nullptr,                 "<dir>",                                                                                 "Templates/*.tpl directory"},
-            {         cli::kModule, &ParserParams::_moduleName,                            nullptr,                             nullptr,                       nullptr,                "<name>",                                       "runtime module the types register under (the CMake target's module)"},
-            {cli::kEmitBuiltinsGen,                    nullptr,                            nullptr, &ParserParams::_emitBuiltinsGenPath,                       nullptr,            "<file.cpp>",                                                               "only write ReflectBuiltins.gen.cpp and exit"},
-            { cli::kTargetArgument,                    nullptr, &ParserParams::_listTargetArgument,                             nullptr,                       nullptr,           "<clang arg>", "clang argument describing the build target: -D target macro, --target=, --sysroot=, -isystem (repeatable)"},
-            {   cli::kTargetOption,                    nullptr,   &ParserParams::_listTargetOption,                             nullptr,                       nullptr,      "<compile option>",      "the target's compile option as CMake has it; target_options maps it to a clang argument (repeatable)"},
-            {        cli::kDepfile,                    nullptr,                            nullptr,         &ParserParams::_depfilePath,                       nullptr,              "<file.d>",                                          "write the headers the inputs include as a Makefile-style depfile"},
+            {          cli::kInput,       &ParserParams::_listInputFile,            "<header.h>",                                                                      "header or .cpp to parse (repeatable)"},
+            {         cli::kOutput,           &ParserParams::_outputDir,                 "<dir>",                                                                  "directory for .gen.cpp / .gen.h / stamps"},
+            {        cli::kInclude,     &ParserParams::_listIncludePath,                 "<dir>",                                                                           "clang include path (repeatable)"},
+            {         cli::kConfig,          &ParserParams::_configPath,   "<abs defaults.json>",                       "committed parser_config.defaults.json (local and toolchain settings sit next to it)"},
+            {       cli::kBuiltins,        &ParserParams::_builtinsPath, "<ReflectBuiltins.xxx>",                                                                        "scalar aliases and container rules"},
+            {  cli::kEmitTemplates,    &ParserParams::_emitTemplatesDir,                 "<dir>",                                                                                 "Templates/*.tpl directory"},
+            {         cli::kModule,          &ParserParams::_moduleName,                "<name>",                                       "runtime module the types register under (the CMake target's module)"},
+            {cli::kEmitBuiltinsGen, &ParserParams::_emitBuiltinsGenPath,            "<file.cpp>",                                                               "only write ReflectBuiltins.gen.cpp and exit"},
+            { cli::kTargetArgument,  &ParserParams::_listTargetArgument,           "<clang arg>", "clang argument describing the build target: -D target macro, --target=, --sysroot=, -isystem (repeatable)"},
+            {   cli::kTargetOption,    &ParserParams::_listTargetOption,      "<compile option>",      "the target's compile option as CMake has it; target_options maps it to a clang argument (repeatable)"},
+            {        cli::kDepfile,         &ParserParams::_depfilePath,              "<file.d>",                                          "write the headers the inputs include as a Makefile-style depfile"},
+        };
+
+        /** @brief 멤버 형식을 CommandLine 이 저장하는 견본 형식으로 바꿉니다(디스크 경로는 기동 폴더 기준으로 푸는 `CommandLineDiskPath`). */
+        template <typename TMember>
+        struct OptionSample
+        {
+            using Type = TMember;
+        };
+        template <>
+        struct OptionSample<AbsolutePath>
+        {
+            using Type = CommandLineDiskPath;
+        };
+        template <>
+        struct OptionSample<vector<AbsolutePath>>
+        {
+            using Type = vector<CommandLineDiskPath>;
+        };
+
+        /** @brief 줄 하나의 인자를 멤버 형식의 견본으로 등록합니다(`std::visit`). */
+        struct OptionRegisterVisitor
+        {
+            CommandLine& _commandLine;
+            string_view  _name;
+
+            template <typename TMember>
+            void operator()( TMember ParserParams::* ) const
+            {
+                _commandLine.addArgument( { _name }, typename OptionSample<TMember>::Type{}, CommandLineValueForm::JoinedOrSeparate );
+            }
+        };
+
+        /** @brief 줄 하나의 파싱한 값을 멤버로 옮깁니다(`std::visit`). 적지 않은 인자는 멤버를 건드리지 않는다. */
+        struct OptionReadVisitor
+        {
+            const CommandLine& _commandLine;
+            ParserParams&      _params;
+            string_view        _name;
+
+            template <typename TMember>
+            void operator()( TMember ParserParams::* pMember ) const
+            {
+                (void)_commandLine.getArgument( _name, _params.*pMember );
+            }
         };
 
         /** @brief 값 없이 켜는 플래그 한 줄입니다. */
@@ -48,9 +92,9 @@ namespace sw
         };
 
         constexpr SwitchRow kArrSwitchRow[] = {
-            {         "--dump",        &ParserParams::_bDump,                                            "re-parse even up-to-date inputs and print what was extracted per header"},
+            {       cli::kDump,        &ParserParams::_bDump,                                            "re-parse even up-to-date inputs and print what was extracted per header"},
             {cli::kModuleLocal, &ParserParams::_bModuleLocal, "the target's types never cross a module boundary (executable, game module), so bus body types need no export macro"},
-            {         "--help",        &ParserParams::_bHelp,                                                                                          "print this usage and exit"},
+            {       cli::kHelp,        &ParserParams::_bHelp,                                                                                          "print this usage and exit"},
             {             "-h",        &ParserParams::_bHelp,                                                                                                     "same as --help"},
         };
 
@@ -59,18 +103,9 @@ namespace sw
             /** @brief 표의 줄마다 인자 하나를 등록합니다. 값은 CMake 가 넘기는 꼴(`--input <파일>`)이라 다음 인자로도 받는다. */
             static void registerArguments( CommandLine& commandLine )
             {
-                constexpr CommandLineValueForm kForm = CommandLineValueForm::JoinedOrSeparate;
                 for ( const OptionRow& row : kArrOptionRow )
                 {
-                    const string_view name = CommandLine::getArgumentName( row._pFlag );
-                    if ( row._pValue != nullptr )
-                        commandLine.addArgument( { name }, string{}, kForm );
-                    else if ( row._pList != nullptr )
-                        commandLine.addArgument( { name }, vector<string>{}, kForm );
-                    else if ( row._pPath != nullptr )
-                        commandLine.addArgument( { name }, CommandLineDiskPath{}, kForm );
-                    else
-                        commandLine.addArgument( { name }, vector<CommandLineDiskPath>{}, kForm );
+                    std::visit( OptionRegisterVisitor{ commandLine, CommandLine::getArgumentName( row._pFlag ) }, row._target );
                 }
                 for ( const SwitchRow& row : kArrSwitchRow )
                 {
@@ -83,15 +118,7 @@ namespace sw
             {
                 for ( const OptionRow& row : kArrOptionRow )
                 {
-                    const string_view name = CommandLine::getArgumentName( row._pFlag );
-                    if ( row._pValue != nullptr )
-                        (void)commandLine.getArgument( name, outParams.*row._pValue );
-                    else if ( row._pList != nullptr )
-                        (void)commandLine.getArgument( name, outParams.*row._pList );
-                    else if ( row._pPath != nullptr )
-                        (void)commandLine.getArgument( name, outParams.*row._pPath );
-                    else
-                        (void)commandLine.getArgument( name, outParams.*row._pPathList );
+                    std::visit( OptionReadVisitor{ commandLine, outParams, CommandLine::getArgumentName( row._pFlag ) }, row._target );
                 }
                 for ( const SwitchRow& row : kArrSwitchRow )
                 {
