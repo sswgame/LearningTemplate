@@ -58,8 +58,7 @@ namespace sw
             /** @brief @p pawn 을 쥔 조종자입니다. 쥐지 않았거나 매니저 밖이면 nullptr 입니다. */
             static ControllerComponent* findController( const PawnComponent& pawn )
             {
-                GameObject*        pOwner   = pawn.getOwner();
-                GameObjectManager* pManager = pOwner != nullptr && pawn.isPossessed() ? pOwner->getMutableManager() : nullptr;
+                GameObjectManager* pManager = pawn.isPossessed() ? pawn.findMutableManager() : nullptr;
                 return pManager != nullptr ? pManager->resolveComponent( pawn.getController() ) : nullptr;
             }
         };

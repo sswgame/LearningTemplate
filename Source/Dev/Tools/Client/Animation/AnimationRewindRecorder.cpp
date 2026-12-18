@@ -424,11 +424,11 @@ namespace sw
         AnimationRewindTrack& track = acquireTrack( skeletalMesh, AnimationRewindKind::Skeletal );
         if ( track._listParentIndex.size() != skeletalMesh.getSkeleton().getBoneCount() )
             track._listParentIndex = skeletalMesh.getSkeleton().getParentIndices();
-        AnimationRewindFrame& frame    = appendFrame( track );
-        frame._time                    = _clock;
-        frame._frameIndex              = frameIndex;
-        const GameObject* const pOwner = skeletalMesh.getOwner();
-        frame._absoluteMatrix          = pOwner != nullptr && pOwner->getManager() != nullptr ? pOwner->getManager()->getWorldOrigin().toAbsolute( skeletalMesh.getWorldMatrix() ) : skeletalMesh.getWorldMatrix();
+        AnimationRewindFrame& frame             = appendFrame( track );
+        frame._time                             = _clock;
+        frame._frameIndex                       = frameIndex;
+        const GameObjectManager* const pManager = skeletalMesh.findManager();
+        frame._absoluteMatrix                   = pManager != nullptr ? pManager->getWorldOrigin().toAbsolute( skeletalMesh.getWorldMatrix() ) : skeletalMesh.getWorldMatrix();
         encodePose( skeletalMesh.getLocalPose(), frame );
         frame._state.reset();
         skeletalMesh.collectDebugState( frame._state );

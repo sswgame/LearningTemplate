@@ -76,7 +76,7 @@ namespace sw::editor
         /** @brief 훑은 문서에 원소 번호 @p index 가 있으면 true 입니다. 훑지 못했거나 범위 밖이면 false 다(`getElement` 앞의 검사). */
         bool hasElement( int32 index ) const { return isParsed() && 0 <= index && static_cast<size_t>( index ) < _listElement.size(); }
         /** @brief @p index 가 루트의 자식(표의 행)이면 true 입니다. */
-        bool isRowElement( int32 index ) const { return hasElement( index ) && _listElement[static_cast<size_t>( index )]._parent == _rootIndex; }
+        bool isRowElement( int32 index ) const { return hasElement( index ) && _listElement[static_cast<size_t>( index )]._parent == getRootIndex(); }
         /** @brief 루트의 자식(테이블의 행)을 문서 순서로 반환합니다. */
         const vector<int32>& getRowIndices() const { return _listElement[static_cast<size_t>( getRootIndex() )]._listChild; }
 

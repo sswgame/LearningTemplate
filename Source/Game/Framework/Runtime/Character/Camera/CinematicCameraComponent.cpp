@@ -126,8 +126,7 @@ namespace sw
 
     string CinematicCameraComponent::describeCurrentCutCamera() const
     {
-        const GameObject* const        pOwner   = getOwner();
-        const GameObjectManager* const pManager = pOwner != nullptr && isCinematicActive() ? pOwner->getManager() : nullptr;
+        const GameObjectManager* const pManager = isCinematicActive() ? findManager() : nullptr;
         const GameObject* const        pCut     = pManager != nullptr ? pManager->resolveGameObject( _currentCutCamera ) : nullptr;
         return pCut != nullptr ? string( pCut->getName().c_str() ) : string( "none" );
     }

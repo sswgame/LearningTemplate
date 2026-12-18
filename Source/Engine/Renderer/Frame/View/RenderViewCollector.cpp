@@ -63,8 +63,7 @@ namespace sw
              */
             static PostProcessValues resolvePostProcess( const CameraComponent& camera )
             {
-                const GameObject*        pOwner   = camera.getOwner();
-                const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+                const GameObjectManager* pManager = camera.findManager();
                 if ( pManager == nullptr )
                     return camera.getPostProcess();
                 return PostProcessVolumeComponent::resolveAt( pManager->getComponentRegistry(), camera.getWorldPosition(), camera.getPostProcess() );

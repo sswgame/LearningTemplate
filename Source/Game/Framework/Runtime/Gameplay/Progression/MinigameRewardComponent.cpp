@@ -58,9 +58,9 @@ namespace sw
     template <typename T>
     T* MinigameRewardComponent::findOnPlayerState( const MinigameResult& result, const MinigameResultValue& value ) const
     {
-        const GameObject* const pOwner       = getOwner();
-        const GameObject* const pPlayerState = pOwner != nullptr && pOwner->getManager() != nullptr ? pOwner->getManager()->resolveGameObject( _playerState ) : nullptr;
-        T* const                pFound       = pPlayerState != nullptr ? pPlayerState->getComponent<T>() : nullptr;
+        const GameObjectManager* const pManager     = findManager();
+        const GameObject* const        pPlayerState = pManager != nullptr ? pManager->resolveGameObject( _playerState ) : nullptr;
+        T* const                       pFound       = pPlayerState != nullptr ? pPlayerState->getComponent<T>() : nullptr;
         if ( pFound != nullptr && pFound->isOpen() )
             return pFound;
         SW_LOG_ERROR_ID( "MinigameReward.NoReceiver", "Minigame '%#' result value '%#': the player state object '%#' has no open %# - the reward is dropped", result._minigame.c_str(),

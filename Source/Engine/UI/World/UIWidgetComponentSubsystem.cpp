@@ -206,8 +206,7 @@ namespace sw
             return;
         }
         // 카메라는 입력을 켠 첫 위젯의 씬 것을 쓴다(한 UI 시스템은 한 게임 씬의 UI 다).
-        const GameObject*        pOwner   = pAnchorComponent->getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = pAnchorComponent->findManager();
         const CameraComponent*   pCamera  = pManager != nullptr ? pManager->getCameraRegistry().selectCamera( CameraRole::Game ) : nullptr;
         if ( pCamera == nullptr )
         {

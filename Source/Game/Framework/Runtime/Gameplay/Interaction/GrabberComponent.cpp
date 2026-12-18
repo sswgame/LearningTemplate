@@ -104,7 +104,7 @@ namespace sw
         const GameObject*    pOwner = getOwner();
         const PawnComponent* pPawn  = pOwner != nullptr && _grabButton.empty() == false ? pOwner->getComponent<PawnComponent>() : nullptr;
         _grabIndex                  = pPawn != nullptr ? pPawn->findButton( _grabButton ) : nullopt;
-        GameObjectManager* pManager = pOwner != nullptr ? getOwner()->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( GameObject* const pHeld = pManager != nullptr ? pManager->resolveGameObject( _held ) : nullptr )
             watchHeld( *pHeld ); // 쥔 채 되살아났다
         if ( _grabButton.empty() == false && _grabIndex.has_value() == false )

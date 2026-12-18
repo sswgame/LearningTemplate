@@ -268,10 +268,10 @@ namespace sw
     void ShooterNetPawnComponent::stopRole()
     {
         _routerSubscription.reset();
-        const bool bHasManager = getOwner() != nullptr && getOwner()->getManager() != nullptr;
-        if ( _role == NetSessionRole::Server && bHasManager )
-            MeleeSweepHistory::release( *getOwner()->getMutableManager() );
-        ControlSystem* pControl = getOwner() != nullptr && getOwner()->getManager() != nullptr ? ControlSystem::find( *getOwner()->getManager() ) : nullptr;
+        GameObjectManager* const pManager = findMutableManager(); // 아래에서 원격 폰을 지우므로 어차피 쓰기 매니저가 필요하다
+        if ( _role == NetSessionRole::Server && pManager != nullptr )
+            MeleeSweepHistory::release( *pManager );
+        ControlSystem* pControl = pManager != nullptr ? ControlSystem::find( *pManager ) : nullptr;
         if ( pControl != nullptr && pControl->getServerTickSource() == getTickHandle() )
             pControl->setServerTickSource( SubTickHandle{} );
         ShooterBodyMovementComponent* pMovement = findMovement();
@@ -280,7 +280,6 @@ namespace sw
             pMovement->setNetDriven( false );
             pMovement->setDisplayOffset( float3{ 0.0f, 0.0f, 0.0f } );
         }
-        GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
         {
             clearRemotePawnList( *pManager );

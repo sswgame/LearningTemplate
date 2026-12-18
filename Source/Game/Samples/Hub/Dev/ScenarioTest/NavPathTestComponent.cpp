@@ -211,8 +211,9 @@ namespace sw
             }
         }
         // 대상은 이름으로 찾는다 — 틱 동안 구조가 얼어 있어 읽기만 한다.
-        const GameObject*     pTarget      = getOwner()->getManager() != nullptr ? getOwner()->getManager()->findGameObjectByName( _target ) : nullptr;
-        const SceneComponent* pTargetScene = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
+        const GameObjectManager* pManager     = findManager();
+        const GameObject*        pTarget      = pManager != nullptr ? pManager->findGameObjectByName( _target ) : nullptr;
+        const SceneComponent*    pTargetScene = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         if ( pTargetScene == nullptr )
             return;
         const float3 end = pTargetScene->getWorldPosition();

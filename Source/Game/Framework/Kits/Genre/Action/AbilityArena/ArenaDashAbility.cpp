@@ -38,15 +38,14 @@ namespace sw
         {
             // 대상은 같은 그룹에서 틱하는 남이라 컴포넌트를 찾지 않고 핸들로 받는다 — 자리는 트랜스폼(틱 중 읽어도 되는 값)만 읽는다.
             const GameObjectHandle   target           = pGameMode->findNearestHostile( *pAbilitySystem, *range );
-            const GameObject*        pOwner           = pAbilitySystem->getOwner();
-            const GameObjectManager* pManager         = pOwner != nullptr ? pOwner->getManager() : nullptr;
+            const GameObjectManager* pManager         = pAbilitySystem->findManager();
             AbilityEffectSpec        damageEffect     = makeOutgoingSpec( getNameParameter( "damageEffect" ) );
             const bool               bTargetReachable = target.isValid() && pManager != nullptr;
             if ( bTargetReachable && damageEffect.isValid() )
             {
                 damageEffect.setSetByCallerMagnitude( "Damage", *damage );
                 // 맞힌 자리 — 휘두른 쪽에서 대상 쪽으로. 이 일격으로 쓰러지면 치명 신호가 그 방향을 쓴다.
-                const GameObject*     pSelfObject   = pOwner;
+                const GameObject*     pSelfObject   = pAbilitySystem->getOwner();
                 const GameObject*     pTargetObject = pManager->resolveGameObject( target );
                 const SceneComponent* pFrom         = pSelfObject != nullptr ? pSelfObject->getPrimarySceneComponent() : nullptr;
                 const SceneComponent* pTo           = pTargetObject != nullptr ? pTargetObject->getPrimarySceneComponent() : nullptr;

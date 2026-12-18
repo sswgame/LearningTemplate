@@ -286,8 +286,7 @@ namespace sw
             /** @brief 감시 값 `Shooter.NearestEnemyDistance` 입니다. 첫 슈터 플레이어의 눈에서 가장 가까운 적 가슴까지 거리(m)이고, 적이 없으면 값이 없습니다. */
             [[nodiscard]] static bool readNearestEnemyDistance( const ShooterPlayerComponent& player, float64& outValue )
             {
-                const GameObject*               pOwner    = player.getOwner();
-                const GameObjectManager*        pManager  = pOwner != nullptr ? pOwner->getManager() : nullptr;
+                const GameObjectManager*        pManager  = player.findManager();
                 const ShooterGameModeComponent* pGameMode = pManager != nullptr ? GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, player.getGameMode() ) : nullptr;
                 if ( pGameMode == nullptr || pGameMode->getEnemyViews().empty() )
                     return false;

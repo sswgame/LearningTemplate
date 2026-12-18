@@ -129,8 +129,7 @@ namespace sw
 
     string CameraManagerComponent::describePendingCamera() const
     {
-        const GameObject* const        pOwner   = getOwner();
-        const GameObjectManager* const pManager = pOwner != nullptr && hasPendingView() ? pOwner->getManager() : nullptr;
+        const GameObjectManager* const pManager = hasPendingView() ? findManager() : nullptr;
         const GameObject* const        pPending = pManager != nullptr ? pManager->resolveGameObject( _pendingView._camera ) : nullptr;
         return pPending != nullptr ? string( pPending->getName().c_str() ) : string( "none" );
     }

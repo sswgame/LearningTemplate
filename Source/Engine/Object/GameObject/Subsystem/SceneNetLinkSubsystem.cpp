@@ -101,8 +101,7 @@ namespace sw
 
     const NetLinkValue* SceneNetLinkSubsystem::findBoundFor( const Component& component )
     {
-        const GameObject*            pOwner   = component.getOwner();
-        const GameObjectManager*     pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager*     pManager = component.findManager();
         const SceneNetLinkSubsystem* pLink    = pManager != nullptr ? &pManager->getSubsystem<SceneNetLinkSubsystem>() : nullptr;
         return pLink != nullptr && pLink->isBound() ? &pLink->_value : nullptr;
     }

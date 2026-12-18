@@ -435,7 +435,7 @@ namespace sw
         {
             // 상대는 이벤트의 "다른 쪽" 이다. 받은 이벤트(`_target` 이 주인 자신인 피격)이면 일으킨 쪽이고, 보낸 이벤트이면 받은 쪽이다.
             const GameObject*        pOwner        = pAbilitySystem->getOwner();
-            const GameObjectManager* pManager      = pOwner != nullptr ? pOwner->getManager() : nullptr;
+            const GameObjectManager* pManager      = pAbilitySystem->findManager();
             const bool               bTargetIsSelf = pOwner != nullptr && ( pTriggerEvent->_target.isValid() == false || pTriggerEvent->_target == pOwner->getHandle() );
             const GameObjectHandle   targetHandle  = bTargetIsSelf ? pTriggerEvent->_instigator : pTriggerEvent->_target;
             // 상대는 남의 오브젝트라 틱 안에서 컴포넌트를 찾지 않고 핸들로 넘긴다 — 찾기 · 적용은 틱 밖이면 바로, 틱 중이면 틱 뒤다.
