@@ -248,8 +248,12 @@ namespace sw
         class RigChainIKNode final : public RigNode
         {
         public:
-            /** @brief FABRIK 인지 CCD 인지 정합니다(만들 때 한 번). */
-            void setFABRIK( bool bFABRIK ) { _bFABRIK = bFABRIK ? SW_TRUE : SW_FALSE; }
+            /** @brief FABRIK 인지 CCD 인지는 만들 때 정한다(종류 표 `RigNodeType::create<RigChainIKNode, true>` 가 FABRIK). */
+            explicit RigChainIKNode( bool bFABRIK )
+                : RigNode{}
+                , _bFABRIK{ bFABRIK ? SW_TRUE : SW_FALSE }
+            {
+            }
 
             unique_ptr<RigNode> clone() const override { return make_unique<RigChainIKNode>( *this ); }
 
@@ -1059,23 +1063,6 @@ namespace sw
             RigChainSettings _settings{};
             uint32           _pelvis{ 0 };
         };
-
-        struct RigIKNodesFactory
-        {
-            static unique_ptr<RigNode> createFullBody() { return make_unique<RigFullBodyIKNode>(); }
-            static unique_ptr<RigNode> createTwoBone() { return make_unique<RigTwoBoneIKNode>(); }
-            static unique_ptr<RigNode> createFABRIK() { return createChain( true ); }
-            static unique_ptr<RigNode> createCCD() { return createChain( false ); }
-            static unique_ptr<RigNode> createChain( bool bFABRIK )
-            {
-                unique_ptr<RigChainIKNode> node = make_unique<RigChainIKNode>();
-                node->setFABRIK( bFABRIK );
-                return node;
-            }
-            static unique_ptr<RigNode> createAim() { return make_unique<RigAimNode>(); }
-            static unique_ptr<RigNode> createFootPlacement() { return make_unique<RigFootPlacementNode>(); }
-            static unique_ptr<RigNode> createStrideWarping() { return make_unique<RigStrideWarpingNode>(); }
-        };
     } // namespace
 } // namespace sw
 
@@ -1084,13 +1071,13 @@ namespace sw
     bool RigIKNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         static constexpr RigNodeType kArrType[] = {
-            {    "TwoBoneIK",       &RigIKNodesFactory::createTwoBone},
-            {  "FABRIKChain",        &RigIKNodesFactory::createFABRIK},
-            {     "CCDChain",           &RigIKNodesFactory::createCCD},
-            {          "Aim",           &RigIKNodesFactory::createAim},
-            {"FootPlacement", &RigIKNodesFactory::createFootPlacement},
-            {"StrideWarping", &RigIKNodesFactory::createStrideWarping},
-            {   "FullBodyIK",      &RigIKNodesFactory::createFullBody},
+            { "TwoBoneIK", &RigNodeType::create<RigTwoBoneIKNode> },
+            { "FABRIKChain", &RigNodeType::create<RigChainIKNode, true> },
+            { "CCDChain", &RigNodeType::create<RigChainIKNode, false> },
+            { "Aim", &RigNodeType::create<RigAimNode> },
+            { "FootPlacement", &RigNodeType::create<RigFootPlacementNode> },
+            { "StrideWarping", &RigNodeType::create<RigStrideWarpingNode> },
+            { "FullBodyIK", &RigNodeType::create<RigFullBodyIKNode> },
         };
         return registry.registerNodes( kArrType );
     }
