@@ -7,7 +7,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Config/NetSendThrottleSettings.h"
@@ -35,7 +34,6 @@ namespace sw
             _transport.close();
             return false;
         }
-        _bOpen      = true;
         _failReason = NetDisconnectReason::None;
         _state      = _host.connect( NetConnectDesc{ serverAddress } ) ? State::Connecting : State::Failed;
         if ( _state == State::Failed )
@@ -45,18 +43,17 @@ namespace sw
 
     void LoadBotGameSession::stop()
     {
-        if ( _bOpen == false )
+        if ( _state == State::Idle )
             return;
         _host.disconnectAll();
         _host.update( LoadBotRunner::kRunStart ); // 끊김 패킷이 나가게 한 번 돈다
         _transport.close();
-        _bOpen = false;
         _state = State::Idle;
     }
 
     void LoadBotGameSession::update( MonotonicNanoseconds now )
     {
-        if ( _bOpen == false )
+        if ( _state == State::Idle )
             return;
         _host.update( now );
 
@@ -121,6 +118,14 @@ namespace sw
             }
         };
     } // namespace
+
+    template <typename... TArgs>
+    void LoadBot::finishStepFormat( const utf8* format, const TArgs&... args )
+    {
+        StringBuilder<constant::buffer::kMax64> errorKey; // 글 인자(열거 이름)도 받는다 — 키는 잘리면 안 된다
+        errorKey.appendFormat( format, args... );
+        finishStep( errorKey.view() );
+    }
 
     LoadBot::LoadBot( LoadBotRunner* pRunner, int32 botIndex )
         : _client{}
@@ -641,9 +646,7 @@ namespace sw
             }
             case LoadBotGameSession::State::Failed:
             {
-                StringBuilder<constant::buffer::kMax64> errorKey;
-                errorKey.appendFormat( "game.%#", getEnumName( _gameSession.getFailReason() ) );
-                finishStep( errorKey.view() );
+                finishStepFormat( "game.%#", getEnumName( _gameSession.getFailReason() ) );
                 return;
             }
             case LoadBotGameSession::State::Idle:
@@ -707,12 +710,10 @@ namespace sw
             {
                 if ( _tradeID != 0 )
                     (void)_tradeClient.cancel( _tradeID ); // 짝이 시한까지 기다리지 않게 닫는다
-                fixed_string<constant::buffer::kMax64> errorKey;
                 if ( reply._errorCode != 0 )
-                    errorKey.assignFormat( "code%#", reply._errorCode );
+                    finishStepFormat( "code%#", reply._errorCode );
                 else
-                    errorKey.assignFormat( "trade.result%#", static_cast<int64>( reply._result ) );
-                finishStep( errorKey.view() );
+                    finishStepFormat( "trade.result%#", static_cast<int64>( reply._result ) );
                 return;
             }
             if ( _tradeID == 0 )
@@ -726,10 +727,10 @@ namespace sw
         const bool bThisTrade = _tradeID != 0 && snapshot._tradeID == _tradeID && sideIndex.has_value();
         if ( bThisTrade && snapshot.isClosed() )
         {
-            fixed_string<constant::buffer::kMax64> errorKey;
             if ( snapshot._state != TradeState::Settled )
-                errorKey.assignFormat( "trade.closed%#", static_cast<int64>( snapshot._closeReason ) );
-            finishStep( errorKey.view() );
+                finishStepFormat( "trade.closed%#", static_cast<int64>( snapshot._closeReason ) );
+            else
+                finishStep( string_view{} );
             return;
         }
         if ( now >= _waitUntil )
@@ -821,16 +822,12 @@ namespace sw
             return; // 내리는 중 · 늦게 온 응답
         if ( errorCode != 0 )
         {
-            fixed_string<constant::buffer::kMax64> errorKey;
-            errorKey.assignFormat( "code%#", errorCode );
-            finishStep( errorKey.view() );
+            finishStepFormat( "code%#", errorCode );
             return;
         }
         if ( result != 0 )
         {
-            StringBuilder<constant::buffer::kMax64> errorKey;
-            errorKey.appendFormat( "%#.result%#", toString( _pendingAction ), static_cast<int32>( result ) );
-            finishStep( errorKey.view() );
+            finishStepFormat( "%#.result%#", toString( _pendingAction ), static_cast<int32>( result ) );
             return;
         }
         finishStep( string_view{} );
@@ -915,9 +912,7 @@ namespace sw
                 finishStep( string_view{} );
                 return;
             }
-            fixed_string<constant::buffer::kMax64> errorKey;
-            errorKey.assignFormat( "wait_match.outcome%#", static_cast<int64>( assignment._result ) );
-            finishStep( errorKey.view() );
+            finishStepFormat( "wait_match.outcome%#", static_cast<int64>( assignment._result ) );
             return;
         }
         if ( now >= _waitUntil )

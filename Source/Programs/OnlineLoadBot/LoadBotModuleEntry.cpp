@@ -72,6 +72,19 @@ namespace sw
             static constexpr Duration kIdleSleep    = Duration::fromMicroseconds( 200 ); ///< 틱 사이 — 전송을 I/O 스레드 없이 돌리므로 짧게
             static constexpr int32    kPercentScale = 100;
 
+            // 인자 철자 — 등록(`addArgument`)과 읽기(`getArgument`)가 같은 이름을 쓴다(틀린 철자는 조용히 "안 줌" 이 된다)
+            static constexpr string_view kArgumentScenario        = "scenario";
+            static constexpr string_view kArgumentLoad            = "load";
+            static constexpr string_view kArgumentOnlineConfig    = "online-config";
+            static constexpr string_view kArgumentStoreConfig     = "store-config";
+            static constexpr string_view kArgumentReport          = "report";
+            static constexpr string_view kArgumentTLS             = "tls";
+            static constexpr string_view kArgumentServer          = "server";
+            static constexpr string_view kArgumentGame            = "game";
+            static constexpr string_view kArgumentLocalServer     = "local-server";
+            static constexpr string_view kArgumentMaxErrorPercent = "max-error-percent";
+            static constexpr string_view kArgumentLightHash       = "light-hash";
+
             /**
              * @brief 봇 인자를 `CommandLine` 으로 읽습니다(엔진 표준 인자는 등록하지 않는다 — 봇 인자만 받는다).
              * @details 경로 인자는 `CommandLineDiskPath` 라 받을 때 기동 폴더 기준으로 한 번 절대화되고 비면 거절된다. 값 없는 `--tls` 도 그래서 거절된다
@@ -83,17 +96,17 @@ namespace sw
                 if ( baseFolder.has_value() == false )
                     return unexpected( string( "cannot read the startup directory - path arguments cannot be resolved" ) );
                 CommandLine commandLine;
-                commandLine.addArgument( { "scenario" }, CommandLineDiskPath{} );
-                commandLine.addArgument( { "load" }, CommandLineDiskPath{} );
-                commandLine.addArgument( { "online-config" }, CommandLineDiskPath{} );
-                commandLine.addArgument( { "store-config" }, CommandLineDiskPath{} );
-                commandLine.addArgument( { "report" }, CommandLineDiskPath{} );
-                commandLine.addArgument( { "tls" }, CommandLineDiskPath{} );
-                commandLine.addArgument( { "server" }, string{} );
-                commandLine.addArgument( { "game" }, string{} );
-                commandLine.addArgument( { "local-server" }, int32{ 0 } );
-                commandLine.addArgument( { "max-error-percent" }, int32{ 1 } );
-                commandLine.addArgument( { "light-hash" }, false );
+                commandLine.addArgument( { kArgumentScenario }, CommandLineDiskPath{} );
+                commandLine.addArgument( { kArgumentLoad }, CommandLineDiskPath{} );
+                commandLine.addArgument( { kArgumentOnlineConfig }, CommandLineDiskPath{} );
+                commandLine.addArgument( { kArgumentStoreConfig }, CommandLineDiskPath{} );
+                commandLine.addArgument( { kArgumentReport }, CommandLineDiskPath{} );
+                commandLine.addArgument( { kArgumentTLS }, CommandLineDiskPath{} );
+                commandLine.addArgument( { kArgumentServer }, string{} );
+                commandLine.addArgument( { kArgumentGame }, string{} );
+                commandLine.addArgument( { kArgumentLocalServer }, int32{ 0 } );
+                commandLine.addArgument( { kArgumentMaxErrorPercent }, int32{ 1 } );
+                commandLine.addArgument( { kArgumentLightHash }, false );
                 commandLine.parse( argc, argv, *baseFolder );
                 if ( commandLine.getParseErrors().empty() == false )
                 {
@@ -107,22 +120,20 @@ namespace sw
                 }
 
                 LoadBotParams params;
-                (void)commandLine.getArgument( "scenario", params._scenarioPath );
-                (void)commandLine.getArgument( "load", params._loadPath );
-                (void)commandLine.getArgument( "online-config", params._onlineConfigPath );
-                (void)commandLine.getArgument( "store-config", params._storeConfigPath );
-                (void)commandLine.getArgument( "report", params._reportPath );
-                (void)commandLine.getArgument( "tls", params._tlsTrustFile );
-                (void)commandLine.getArgument( "server", params._serverAddress );
-                (void)commandLine.getArgument( "game", params._gameAddress );
-                (void)commandLine.getArgument( "max-error-percent", params._maxErrorPercent );
-                bool bLightHash = false;
-                (void)commandLine.getArgument( "light-hash", bLightHash );
-                params._bLightHash = bLightHash ? SW_TRUE : SW_FALSE;
+                (void)commandLine.getArgument( kArgumentScenario, params._scenarioPath );
+                (void)commandLine.getArgument( kArgumentLoad, params._loadPath );
+                (void)commandLine.getArgument( kArgumentOnlineConfig, params._onlineConfigPath );
+                (void)commandLine.getArgument( kArgumentStoreConfig, params._storeConfigPath );
+                (void)commandLine.getArgument( kArgumentReport, params._reportPath );
+                (void)commandLine.getArgument( kArgumentTLS, params._tlsTrustFile );
+                (void)commandLine.getArgument( kArgumentServer, params._serverAddress );
+                (void)commandLine.getArgument( kArgumentGame, params._gameAddress );
+                (void)commandLine.getArgument( kArgumentMaxErrorPercent, params._maxErrorPercent );
+                params._bLightHash = commandLine.isFlagGiven( kArgumentLightHash ) ? SW_TRUE : SW_FALSE;
                 // 준 값이 음수여도 로컬 서버를 청한 것이다. "안 줌" 으로 읽으면 `--server` 와 함께 준 틀린 포트가 조용히 버려진다(아래 범위 검사가 거절한다).
-                const bool bLocalServer = commandLine.isArgumentProvided( "local-server" );
+                const bool bLocalServer = commandLine.isArgumentProvided( kArgumentLocalServer );
                 if ( bLocalServer )
-                    (void)commandLine.getArgument( "local-server", params._localServerPort );
+                    (void)commandLine.getArgument( kArgumentLocalServer, params._localServerPort );
 
                 const bool bNoTarget      = params._serverAddress.empty() && bLocalServer == false;
                 const bool bTwoTarget     = params._serverAddress.empty() == false && bLocalServer;
@@ -196,11 +207,11 @@ namespace sw
                 }
                 const LoadBotScenario& scenario = *loadedScenario;
 
-                LoadBotRunnerSettings        runnerSettings;
-                unique_ptr<IStreamTransport> serverTransport;
-                SystemMonotonicClock         serverClock; // 로컬 서버가 빌린다(메모리 캐시 만료). 서버보다 먼저 선언한다
-                ServerConfig                 storeConfig; // 로컬 서버가 빌린다(`--store-config`). 서버보다 먼저 선언한다
-                LoadBotLocalServer           localServer;
+                SystemMonotonicClock  clock; // 로컬 서버(메모리 캐시 만료)와 실행기가 빌린다. 둘보다 먼저 선언한다
+                LoadBotRunnerSettings runnerSettings;
+                runnerSettings._pClock = &clock;
+                ServerConfig       storeConfig; // 로컬 서버가 빌린다(`--store-config`). 서버보다 먼저 선언한다
+                LoadBotLocalServer localServer;
                 if ( bLocalServer )
                 {
                     LoadBotLocalServerSettings serverSettings;
@@ -222,14 +233,12 @@ namespace sw
                         }
                         serverSettings._pStoreConfig = &storeConfig;
                     }
-                    serverTransport                    = StreamTransportFactory::createPlatformTransport();
                     serverSettings._port               = static_cast<uint16>( params._localServerPort );
                     serverSettings._region             = scenario._region;
                     serverSettings._maxConnections     = scenario._botCount + LoadBotRunner::kSpareConnectionCount;
                     serverSettings._bLightPasswordHash = params._bLightHash;
-                    serverSettings._pClock             = &serverClock;
-                    const expected<void> started       = serverTransport != nullptr ? localServer.initialize( serverTransport.get(), serverSettings )
-                                                                                    : expected<void>( unexpected( Error{ ErrorKind::ExternalFailure, "no platform stream transport" } ) );
+                    serverSettings._pClock             = &clock;
+                    const expected<void> started       = localServer.initialize( serverSettings );
                     if ( started.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotLocalServerDid", "OnlineLoadBot: local server did not start: %#", started.error() );
@@ -265,8 +274,7 @@ namespace sw
 
                 unique_ptr<IStreamTransport> botTransport = StreamTransportFactory::createPlatformTransport();
                 LoadBotRunner                runner;
-                const expected<void>         runnerStarted = botTransport != nullptr ? runner.initialize( botTransport.get(), scenario, runnerSettings )
-                                                                                     : expected<void>( unexpected( Error{ ErrorKind::ExternalFailure, "no platform stream transport" } ) );
+                const expected<void>         runnerStarted = runner.initialize( botTransport.get(), scenario, runnerSettings ); // 전송이 없으면 실행기가 오류로 돌려준다
                 if ( runnerStarted.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBot", "OnlineLoadBot: %#", runnerStarted.error() );

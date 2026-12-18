@@ -82,8 +82,7 @@ namespace sw
         NetEndpoint              _host{};
         vector<NetEndpointEvent> _listEvent{};
         NetDisconnectReason      _failReason{ NetDisconnectReason::None };
-        State                    _state{ State::Idle };
-        bool                     _bOpen{ false }; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        State                    _state{ State::Idle }; ///< `Idle` 이 아니면 소켓 · 호스트가 열려 있다(`start` 가 연 뒤에는 `Failed` 여도 `stop` 이 닫는다)
     };
 } // namespace sw
 
@@ -153,15 +152,18 @@ namespace sw
         void               startLogin( const LoadBotStep& step );
         bool               startRemoteStep( const LoadBotStep& step );
         void               finishStep( string_view errorKey );
-        void               finishWithResult( uint16 errorCode, uint8 result );
-        string             expandText( const string& text );
-        void               pollNotifications();
-        void               pollAccountReplies();
-        void               pollMatchResult( MonotonicNanoseconds now );
-        void               pollGameSession();
-        void               startPick( const LoadBotStep& step );
-        void               startTrade( const LoadBotStep& step, MonotonicNanoseconds now );
-        void               pollTrade( MonotonicNanoseconds now );
+        /** @brief 오류 키를 @p format 으로 짜서 `finishStep` 합니다. 정의는 LoadBot.cpp 에 있다 — 그 TU 만 부른다. */
+        template <typename... TArgs>
+        void   finishStepFormat( const utf8* format, const TArgs&... args );
+        void   finishWithResult( uint16 errorCode, uint8 result );
+        string expandText( const string& text );
+        void   pollNotifications();
+        void   pollAccountReplies();
+        void   pollMatchResult( MonotonicNanoseconds now );
+        void   pollGameSession();
+        void   startPick( const LoadBotStep& step );
+        void   startTrade( const LoadBotStep& step, MonotonicNanoseconds now );
+        void   pollTrade( MonotonicNanoseconds now );
         /** @brief 비밀번호 로그인의 계정 이름입니다 — 가입과 로그인이 같은 이름을 써야 한다(씨앗 · 봇 번호). */
         string makeLoginName() const;
         string makeGuildName() const;

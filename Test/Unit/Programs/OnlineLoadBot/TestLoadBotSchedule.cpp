@@ -7,6 +7,7 @@
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 #include "Programs/OnlineLoadBot/LoadBotSchedule.h"
 
+#include "Core/Time/IClock.h"
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Framework/TestCaseRegistration.h"
@@ -139,26 +140,27 @@ SW_TEST_CASE( LoadBotScheduleTest, ArrivalRunnerLaunchesAtTheRate )
 {
     const expected<LoadBotScenario> scenario = makeArrivalScenario( Duration::zero() );
     SW_REQUIRE_TRUE( scenario.has_value() );
+    ManualClock           clock{ MonotonicMilliseconds{ 0 } };
     LoadBotRunnerSettings settings;
     settings._serverAddress = NetAddress::makeLoopback( 1 );
+    settings._pClock        = &clock;
     LoopbackStreamNetwork        network;
     unique_ptr<IStreamTransport> transport = network.createTransport();
     LoadBotRunner                runner;
     SW_REQUIRE_TRUE( runner.initialize( transport.get(), *scenario, settings ).has_value() );
 
-    runner.setManualClock( MonotonicMilliseconds{ 0 } );
     SW_EXPECT_EQUAL( 0, runner.getRunningBotCount() ); // 아직 아무도 띄우지 않았다
     (void)runner.update();
     SW_EXPECT_EQUAL( 1, runner.getLaunchedCount() ); // 0 에 첫 도착
     SW_EXPECT_TRUE( runner.getRunningBotCount() <= runner.getLaunchedCount() );
-    runner.setManualClock( MonotonicMilliseconds{ 250 } );
+    clock.setMilliseconds( MonotonicMilliseconds{ 250 } );
     (void)runner.update();
     SW_EXPECT_EQUAL( 3, runner.getLaunchedCount() ); // 0 · 100 · 200
-    runner.setManualClock( MonotonicMilliseconds{ 999 } );
+    clock.setMilliseconds( MonotonicMilliseconds{ 999 } );
     (void)runner.update();
     SW_EXPECT_EQUAL( 4, runner.getLaunchedCount() );                             // 풀이 넷이다
     SW_EXPECT_EQUAL( int64( 6 ), runner.getMetrics().getDroppedArrivalCount() ); // 도착 열 가운데 여섯은 버렸다
-    runner.setManualClock( MonotonicMilliseconds{ 5000 } );
+    clock.setMilliseconds( MonotonicMilliseconds{ 5000 } );
     (void)runner.update();
     SW_EXPECT_EQUAL( int64( 6 ), runner.getMetrics().getDroppedArrivalCount() ); // 길이가 지나면 더 오지 않는다
     runner.shutdown();
@@ -169,8 +171,10 @@ SW_TEST_CASE( LoadBotScheduleTest, ArrivalRunnerRefusesRampUp )
 {
     const expected<LoadBotScenario> scenario = makeArrivalScenario( Duration::fromSeconds( 1 ) );
     SW_REQUIRE_TRUE( scenario.has_value() );
+    ManualClock           clock{ MonotonicMilliseconds{ 0 } };
     LoadBotRunnerSettings settings;
     settings._serverAddress = NetAddress::makeLoopback( 1 );
+    settings._pClock        = &clock;
     LoopbackStreamNetwork        network;
     unique_ptr<IStreamTransport> transport = network.createTransport();
     LoadBotRunner                runner;
