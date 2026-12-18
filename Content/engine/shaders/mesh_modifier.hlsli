@@ -4,8 +4,8 @@
  *
  * CPU 정본은 확장 모듈 `Game_EditorPlugin_MeshModifiers`(Source/Game/Framework/Plugin/Editor/MeshModifiers)다. 점을 옮기는 스칼라 식은 두 언어가 함께
  * 컴파일하는 mesh_modifier_math.hlsli 한 벌이다. 여기 남은 것은 입력 읽기(GPU 는 프로그램 버퍼의 표본을, CPU 는 원 자료를 읽어 모양이 다르다)와
- * 벡터 기하(최근접점 · 광선-삼각형 · Bernstein 기저 · 경로 프레임 보간 · 값 노이즈 커널)뿐이다. 결과가 CPU 와 같은지는
- * MeshModifierGPUTest.ProgramMatchesCPU 가 네 백엔드에서 그림으로 본다.
+ * 벡터 기하(최근접점 · 광선-삼각형 · Bernstein 기저 · 경로 프레임 보간 · 값 노이즈 커널)뿐이다. 두 실행 결과를 견주는 GPU 테스트는 지금 없다
+ * (테스트 틀을 새로 지으며 지웠다). 공유 식의 값은 CPU 단위 테스트 MeshModifierSweepTest 가 본다.
  * 모디파이어마다 셰이더를 만들지 않고 종류 번호 + 매개변수 목록을 차례로 건다(uber 셰이더 하나).
  *
  * [프로그램 모양] float4 목록(`Mesh::setGPUDeformProgram`). 정수도 float 값으로 담는다(2^24 미만 정확, 비트 재해석은 비정규 수로 지워질 수 있다).
@@ -38,62 +38,7 @@
 #include "hash.hlsli"
 #include "mesh_modifier_math.hlsli"
 
-// 종류 번호 — C++ 표 `MeshModifierGPUProgram.cpp` 의 순서와 같다(테스트가 supportsGPU 집합과 맞는지 본다)
-#define SW_MODIFIER_BEND                 0
-#define SW_MODIFIER_TWIST                1
-#define SW_MODIFIER_TAPER                2
-#define SW_MODIFIER_STRETCH              3
-#define SW_MODIFIER_WAVE                 4
-#define SW_MODIFIER_RIPPLE               5
-#define SW_MODIFIER_NOISE                6
-#define SW_MODIFIER_MELT                 7
-#define SW_MODIFIER_PUSH                 8
-#define SW_MODIFIER_POKE                 9
-#define SW_MODIFIER_DISPLACE             10
-#define SW_MODIFIER_BUBBLE               11
-#define SW_MODIFIER_BULGE                12
-#define SW_MODIFIER_CYLINDRIFY           13
-#define SW_MODIFIER_GLOBE                14
-#define SW_MODIFIER_HUMP                 15
-#define SW_MODIFIER_RADIALSKEW           16
-#define SW_MODIFIER_SKEW                 17
-#define SW_MODIFIER_SPHERIFY             18
-#define SW_MODIFIER_SQUEEZE              19
-#define SW_MODIFIER_SCALE                20
-#define SW_MODIFIER_SINUSCURVE           21
-#define SW_MODIFIER_ROLLED               22
-#define SW_MODIFIER_SIMPLEMOD            23
-#define SW_MODIFIER_CRUMPLE              24
-#define SW_MODIFIER_DYNAMICRIPPLE        25
-#define SW_MODIFIER_PAGEFLIP             26
-#define SW_MODIFIER_TREEBEND             27
-#define SW_MODIFIER_VERTNOISE            28
-#define SW_MODIFIER_ZSTRETCHNOISE        29
-#define SW_MODIFIER_WAVING               30
-#define SW_MODIFIER_PIVOTADJUST          31
-#define SW_MODIFIER_DISPLACELIMITS       32
-#define SW_MODIFIER_BEZIERATTRACTOR      33
-#define SW_MODIFIER_RUBBER               34
-#define SW_MODIFIER_CURVEDEFORM          35
-#define SW_MODIFIER_CURVESCULPT          36
-#define SW_MODIFIER_CURVESCULPTLAYERED   37
-#define SW_MODIFIER_ROPEDEFORM           38
-#define SW_MODIFIER_PATHDEFORM           39
-#define SW_MODIFIER_WORLDPATHDEFORM      40
-#define SW_MODIFIER_DISPLACERENDERTARGET 41
-#define SW_MODIFIER_DISPLACEWEBCAM       42
-#define SW_MODIFIER_LATTICE              43
-#define SW_MODIFIER_FFD2                 44
-#define SW_MODIFIER_FFD3                 45
-#define SW_MODIFIER_FFD4                 46
-#define SW_MODIFIER_FFD2D                47
-#define SW_MODIFIER_COLLISIONDEFORM      48
-#define SW_MODIFIER_HITDEFORM            49
-#define SW_MODIFIER_CONFORM              50
-#define SW_MODIFIER_CONFORMMULTI         51
-#define SW_MODIFIER_POINTCACHE           52
-#define SW_MODIFIER_VERTEXANIM           53
-#define SW_MODIFIER_PAINT                54
+// 종류 번호(SW_MODIFIER_BEND …)는 C++ 표가 static_assert 로 견주도록 mesh_modifier_math.hlsli 에 있다.
 
 // kModifierEpsilon · kModifierDegreeToRadian 은 CPU 와 함께 mesh_modifier_math.hlsli 에 있다. 원주율은 common.hlsli 의 kPi · kTwoPi 를 쓴다.
 

@@ -20,6 +20,63 @@
     #include "shading_math.hlsli"
 #endif
 
+// 종류 번호 — GPU 실행기의 switch 와 C++ 표 `MeshModifierGPUProgram.cpp`(번호 = 배열 위치, static_assert 가 견준다)가 함께 읽는다
+#define SW_MODIFIER_BEND                 0
+#define SW_MODIFIER_TWIST                1
+#define SW_MODIFIER_TAPER                2
+#define SW_MODIFIER_STRETCH              3
+#define SW_MODIFIER_WAVE                 4
+#define SW_MODIFIER_RIPPLE               5
+#define SW_MODIFIER_NOISE                6
+#define SW_MODIFIER_MELT                 7
+#define SW_MODIFIER_PUSH                 8
+#define SW_MODIFIER_POKE                 9
+#define SW_MODIFIER_DISPLACE             10
+#define SW_MODIFIER_BUBBLE               11
+#define SW_MODIFIER_BULGE                12
+#define SW_MODIFIER_CYLINDRIFY           13
+#define SW_MODIFIER_GLOBE                14
+#define SW_MODIFIER_HUMP                 15
+#define SW_MODIFIER_RADIALSKEW           16
+#define SW_MODIFIER_SKEW                 17
+#define SW_MODIFIER_SPHERIFY             18
+#define SW_MODIFIER_SQUEEZE              19
+#define SW_MODIFIER_SCALE                20
+#define SW_MODIFIER_SINUSCURVE           21
+#define SW_MODIFIER_ROLLED               22
+#define SW_MODIFIER_SIMPLEMOD            23
+#define SW_MODIFIER_CRUMPLE              24
+#define SW_MODIFIER_DYNAMICRIPPLE        25
+#define SW_MODIFIER_PAGEFLIP             26
+#define SW_MODIFIER_TREEBEND             27
+#define SW_MODIFIER_VERTNOISE            28
+#define SW_MODIFIER_ZSTRETCHNOISE        29
+#define SW_MODIFIER_WAVING               30
+#define SW_MODIFIER_PIVOTADJUST          31
+#define SW_MODIFIER_DISPLACELIMITS       32
+#define SW_MODIFIER_BEZIERATTRACTOR      33
+#define SW_MODIFIER_RUBBER               34
+#define SW_MODIFIER_CURVEDEFORM          35
+#define SW_MODIFIER_CURVESCULPT          36
+#define SW_MODIFIER_CURVESCULPTLAYERED   37
+#define SW_MODIFIER_ROPEDEFORM           38
+#define SW_MODIFIER_PATHDEFORM           39
+#define SW_MODIFIER_WORLDPATHDEFORM      40
+#define SW_MODIFIER_DISPLACERENDERTARGET 41
+#define SW_MODIFIER_DISPLACEWEBCAM       42
+#define SW_MODIFIER_LATTICE              43
+#define SW_MODIFIER_FFD2                 44
+#define SW_MODIFIER_FFD3                 45
+#define SW_MODIFIER_FFD4                 46
+#define SW_MODIFIER_FFD2D                47
+#define SW_MODIFIER_COLLISIONDEFORM      48
+#define SW_MODIFIER_HITDEFORM            49
+#define SW_MODIFIER_CONFORM              50
+#define SW_MODIFIER_CONFORMMULTI         51
+#define SW_MODIFIER_POINTCACHE           52
+#define SW_MODIFIER_VERTEXANIM           53
+#define SW_MODIFIER_PAINT                54
+
 SW_SHADER_SHARED_BEGIN
 
 SW_SHADER_SHARED_CONSTANT float kModifierEpsilon            = 1e-6f; // MathUtil::kEpsilon 과 같다(MeshModifier.cpp 가 견준다)

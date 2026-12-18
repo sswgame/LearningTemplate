@@ -12,7 +12,7 @@
  *          입력 상자는 CPU 적용이 묶음 자신 다음 하위 순서로 모은 것을 그대로 소비한다.
  *          외부 입력(스플라인 표본 · 텍스처 격자 · 격자 제어점 · 단순 도형 표)은 새 GPU 버퍼가 아니라 기록의 매개변수 뒤에 인라인으로 싣는다(`MeshModifier::packGPUInputs`,
  *          수 목록은 기본 배치가 고정 매개변수 뒤에 싣는다). 정점 UV 는 프로그램 끝의 표다(텍스처 모디파이어가 있을 때만).
- *          새 점 단위 모디파이어를 GPU 로 옮기려면 셰이더의 `SW_MODIFIER_*` 번호와 함수, 이 파일의 표 한 줄을 함께 더한다(`MeshModifierGPUProgramTest` 가 둘이 맞는지 본다).
+ *          새 점 단위 모디파이어를 GPU 로 옮기려면 셰이더의 `SW_MODIFIER_*` 번호와 함수, 이 파일의 표 한 줄을 함께 더한다(번호는 mesh_modifier_math.hlsli 한 곳이고 표 순서는 static_assert 가 본다).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
