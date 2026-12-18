@@ -78,10 +78,19 @@ namespace sw
             vector<GPUInstanceDirtyRange> _listRun;
         };
 
-        /// @brief 슬롯들입니다. 각 슬롯의 `use_count()` 가 곧 "누가 읽고 있나" 입니다.
-        vector<shared_ptr<vector<GPUInstance>>> _listSlot;
-        /// @brief 슬롯의 내용이 몇 번째 발행인지입니다(0 = 한 번도 발행 안 됨). `_listSlot` 과 나란히 갑니다.
-        vector<uint64> _listSlotBuild;
+        /** @brief 링 슬롯 하나입니다. `_pList` 의 `use_count()` 가 곧 "누가 읽고 있나" 입니다. */
+        struct Slot
+        {
+            shared_ptr<vector<GPUInstance>> _pList;
+            uint64                          _build{ 0 }; ///< 내용이 몇 번째 발행인지(0 = 한 번도 발행 안 됨)
+        };
+
+        /** @brief 아무도 안 읽는 슬롯(링만 듦)의 번호입니다. 없으면 슬롯 수를 반환합니다. */
+        uint32 findFreeSlot() const;
+
+    private:
+        /// @brief 슬롯들입니다. 늘기만 하고 `clear` 에서만 빕니다.
+        vector<Slot> _listSlot;
         /// @brief 이번 프레임에 짓는 슬롯입니다. 발행하면 비웁니다.
         shared_ptr<vector<GPUInstance>> _pWrite;
         /// @brief `_pWrite` 가 링의 몇 번째인지입니다.

@@ -6,40 +6,36 @@
 
 namespace sw
 {
+    uint32 GPUInstanceRing::findFreeSlot() const
+    {
+        // 발행본과 패킷이 가진 슬롯은 use_count 가 2 이상이라 걸러진다.
+        for ( uint32 slotIndex = 0; slotIndex < _listSlot.size(); ++slotIndex )
+        {
+            if ( _listSlot[slotIndex]._pList.use_count() == 1 )
+                return slotIndex;
+        }
+        return static_cast<uint32>( _listSlot.size() );
+    }
+
     vector<GPUInstance>& GPUInstanceRing::acquireWrite()
     {
         if ( _pWrite != nullptr )
             return *_pWrite;
 
-        // 아무도 안 읽는 슬롯, 곧 링만 보관하고 있는 것을 고른다. 발행본과 패킷이 가진 슬롯은 use_count 가 2 이상이라 걸러진다.
-        for ( uint32 slotIndex = 0; slotIndex < _listSlot.size(); ++slotIndex )
+        _writeSlotIndex = findFreeSlot();
+        if ( _writeSlotIndex == _listSlot.size() )
         {
-            if ( _listSlot[slotIndex] != nullptr && _listSlot[slotIndex].use_count() == 1 )
-            {
-                _pWrite         = _listSlot[slotIndex];
-                _writeSlotIndex = slotIndex;
-                return *_pWrite;
-            }
+            // 모자라면 하나 더 만든다(패킷이 슬롯을 놓으면 그 슬롯이 다시 골라진다). 상한은 부르는 쪽이 `canAcquireWrite` 로 먼저 본다.
+            SW_ASSERT( _listSlot.size() < kMaxSlotCount );
+            _listSlot.push_back( Slot{ make_shared<vector<GPUInstance>>(), 0 } );
         }
-        // 모자라면 하나 더 만든다(패킷이 슬롯을 놓으면 그 슬롯이 다시 골라진다). 상한은 부르는 쪽이 `canAcquireWrite` 로 먼저 본다.
-        SW_ASSERT( _listSlot.size() < kMaxSlotCount );
-        _listSlot.push_back( make_shared<vector<GPUInstance>>() );
-        _listSlotBuild.push_back( 0 );
-        _writeSlotIndex = static_cast<uint32>( _listSlot.size() - 1 );
-        _pWrite         = _listSlot.back();
+        _pWrite = _listSlot[_writeSlotIndex]._pList;
         return *_pWrite;
     }
 
     bool GPUInstanceRing::canAcquireWrite() const
     {
-        if ( _pWrite != nullptr || _listSlot.size() < kMaxSlotCount )
-            return true;
-        for ( const shared_ptr<vector<GPUInstance>>& slot : _listSlot )
-        {
-            if ( slot != nullptr && slot.use_count() == 1 )
-                return true;
-        }
-        return false;
+        return _pWrite != nullptr || _listSlot.size() < kMaxSlotCount || findFreeSlot() < _listSlot.size();
     }
 
     shared_ptr<const vector<GPUInstance>> GPUInstanceRing::publish( bool bAllDirty, const vector<GPUInstanceDirtyRange>& listDirtyRun )
@@ -47,8 +43,7 @@ namespace sw
         if ( _pWrite == nullptr )
             return _pPublished;
         ++_publishCounter;
-        if ( _writeSlotIndex < _listSlotBuild.size() )
-            _listSlotBuild[_writeSlotIndex] = _publishCounter;
+        _listSlot[_writeSlotIndex]._build = _publishCounter;
 
         PublishRecord record{};
         record._build = _publishCounter;
@@ -74,7 +69,7 @@ namespace sw
 
         // 슬롯이 발행된 뒤 무엇이 바뀌었나. 이력에서 (슬롯의 발행 번호, 마지막 발행 번호] 를 모은다.
         // 길이가 바뀌었어도 이력은 쓸 수 있다 — 사이 발행 내내 있던 앞부분(가장 짧은 길이까지)은 구간만, 그 뒤는 통째로 맞춘다.
-        const uint64 slotBuild = ( _writeSlotIndex < _listSlotBuild.size() ) ? _listSlotBuild[_writeSlotIndex] : 0;
+        const uint64 slotBuild = _listSlot[_writeSlotIndex]._build;
         bool         bWhole    = slotBuild == 0;
         uint64       expected  = slotBuild + 1;
         size_t       keptSize  = MathUtil::min( job.size(), previous.size() );
@@ -123,7 +118,6 @@ namespace sw
     void GPUInstanceRing::clear()
     {
         _listSlot.clear();
-        _listSlotBuild.clear();
         _pWrite.reset();
         _writeSlotIndex = 0;
         _pPublished.reset();
