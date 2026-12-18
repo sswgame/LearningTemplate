@@ -23,13 +23,6 @@ namespace sw
         /** @brief 쿠킹 밖의 개발 헤드리스 작업(단위 테스트 · 백엔드마다 시나리오 · 리플렉션 문서 · 리타깃 베이크)입니다. */
         struct DevCommandletsInternal
         {
-            /** @brief 글 인자 @p argument 가 비지 않게 주어졌으면 true 입니다. */
-            static bool isTextGiven( const CommandLine& commandLine, CommandLineArgument argument )
-            {
-                string value;
-                return commandLine.getArgument( argument, value ) && value.empty() == false;
-            }
-
             static bool isUnitTestRequested( const CommandLine& commandLine ) { return commandLine.isFlagGiven( CommandLineArgument::TEST ); }
 
             /**
@@ -45,7 +38,7 @@ namespace sw
                 return bPassed;
             }
 
-            static bool isScenarioPerBackendRequested( const CommandLine& commandLine ) { return isTextGiven( commandLine, CommandLineArgument::SCENARIO_BACKENDS ); }
+            static bool isScenarioPerBackendRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( CommandLineArgument::SCENARIO_BACKENDS ); }
 
             /**
              * @brief `-scenario=<경로> -scenario-backends=all|dx11,vk` — 시나리오를 백엔드마다 자식 App 으로 동시에 돌리고 모은다(`AutomationPerBackend`).
@@ -66,7 +59,7 @@ namespace sw
                 return context._state._bFailed == SW_FALSE;
             }
 
-            static bool isReflectionDocsRequested( const CommandLine& commandLine ) { return isTextGiven( commandLine, CommandLineArgument::WRITE_REFLECTION_DOCS ); }
+            static bool isReflectionDocsRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( CommandLineArgument::WRITE_REFLECTION_DOCS ); }
 
             /** @brief 리플렉션 문서도 같은 자리다 — 모든 타입 공급자가 등록을 끝낸 뒤(ModuleLoadStage)라 게임 · 킷의 타입까지 든다. */
             static bool runReflectionDocsTask( CommandletContext& context )
@@ -76,7 +69,7 @@ namespace sw
                 return ReflectionDocWriter::writeMarkdown( engine::getSubsystem<TypeRegistry>(), reflectionDocsDir ) != 0;
             }
 
-            static bool isBakeRetargetRequested( const CommandLine& commandLine ) { return isTextGiven( commandLine, CommandLineArgument::BAKE_RETARGET ); }
+            static bool isBakeRetargetRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( CommandLineArgument::BAKE_RETARGET ); }
 
             /** @brief 리타깃 베이크(`--bake-retarget=<프로필>,<원본 클립>,<출력 클립>`) — 클립 · 스켈레톤 · 코덱이 모두 엔진 것이라 여기서 한다. */
             static bool runBakeRetargetTask( CommandletContext& context )

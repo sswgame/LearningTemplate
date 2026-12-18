@@ -174,7 +174,7 @@ namespace sw
         const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
         // 테스트 자식(자식 역할 · 격리 케이스)은 그 케이스가 등록된 모듈과 그 의존만 연다 — 엔진 · 개발 도구의 케이스면 하나도 열지 않는다.
         string childModule;
-        if ( commandLine.getArgument( CommandLineArgument::TEST_CHILD_MODULE, childModule ) && childModule.empty() == false )
+        if ( commandLine.readText( CommandLineArgument::TEST_CHILD_MODULE, childModule ) )
             outResolution.keepOnly( outCatalog, childModule );
         moduleLibraryHost.setResolution( outResolution );
 

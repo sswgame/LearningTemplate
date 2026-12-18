@@ -439,7 +439,7 @@ namespace sw
         if ( pCommandLine != nullptr )
         {
             string overridePath;
-            if ( pCommandLine->getArgument( CommandLineArgument::SERVER_CONFIG, overridePath ) && overridePath.empty() == false )
+            if ( pCommandLine->readText( CommandLineArgument::SERVER_CONFIG, overridePath ) )
                 path = overridePath;
             bool bCheckOnly = false;
             (void)pCommandLine->getArgument( CommandLineArgument::CHECK_CONFIG, bCheckOnly ); // 없으면 기본값(false) 그대로다

@@ -48,11 +48,7 @@ namespace sw
                 }
             }
 
-            static bool isRequested( const CommandLine& commandLine )
-            {
-                string path;
-                return commandLine.getArgument( CommandLineArgument::WRITE_STATE_LAYOUTS, path ) && path.empty() == false;
-            }
+            static bool isRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( CommandLineArgument::WRITE_STATE_LAYOUTS ); }
 
             static bool run( CommandletContext& context )
             {

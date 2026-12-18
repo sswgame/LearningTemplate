@@ -668,7 +668,7 @@ namespace sw
     {
         string recordPath;
         string recordProbes;
-        if ( commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD, recordPath ) && recordPath.empty() == false )
+        if ( commandLine.readText( CommandLineArgument::SCENARIO_RECORD, recordPath ) )
         {
             (void)commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD_PROBES, recordProbes ); // 없으면 검사점 없이 입력만 녹화한다
             (void)_owner.beginRecording( recordPath, recordProbes );                                    // 거절하면 이유를 로그로 남기고 녹화 없이 돈다
@@ -681,7 +681,7 @@ namespace sw
         const ScenarioFailurePolicy failurePolicy   = commandLine.isArgumentProvided( CommandLineArgument::SCENARIO_KEEP_GOING ) ? ScenarioFailurePolicy::KeepGoing
                                                                                                                                  : ScenarioFailurePolicy::StopAtFailure;
         _owner._bUnattended                         = MainWindowSubsystem::shouldRenderOffScreen( commandLine ); // 지켜보는 무인 실행은 보이고 내보낸다
-        const bool bScenario                        = commandLine.getArgument( CommandLineArgument::SCENARIO, scenarioPath ) && scenarioPath.empty() == false;
+        const bool bScenario                        = commandLine.readText( CommandLineArgument::SCENARIO, scenarioPath );
         const bool bStarted                         = bScenario && _owner.begin( scenarioPath, reportPath, failurePolicy );
         _owner._pEngineRenderer                     = pEngineRenderer;
         if ( bStarted )

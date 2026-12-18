@@ -168,6 +168,27 @@ SW_TEST_CASE( CommandLineTest, EnumeratorNameIsNotACommandLineKey )
     SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::COOK_SHADERS ) );
 }
 
+/** @brief `readText` · `isTextGiven` 은 빈 글(`-key=`)을 적지 않은 것과 같게 본다. `getArgument` 는 빈 글도 읽는다. */
+SW_TEST_CASE( CommandLineTest, EmptyTextCountsAsNotGiven )
+{
+    sw::CommandLine commandManager;
+    commandManager.initialize();
+    utf8* argv[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-lang=" ) };
+    commandManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
+    SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
+
+    sw::string language;
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::LANGUAGE, language ) );
+    SW_EXPECT_FALSE( commandManager.readText( sw::CommandLineArgument::LANGUAGE, language ) );
+    SW_EXPECT_FALSE( commandManager.isTextGiven( sw::CommandLineArgument::LANGUAGE ) );
+
+    utf8* givenArgv[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-lang=ko_kr" ) };
+    commandManager.parse( 2, givenArgv, makeCommandLineTestBaseFolder() );
+    SW_EXPECT_TRUE( commandManager.readText( sw::CommandLineArgument::LANGUAGE, language ) );
+    SW_EXPECT_EQUAL( sw::string( "ko_kr" ), language );
+    SW_EXPECT_TRUE( commandManager.isTextGiven( sw::CommandLineArgument::LANGUAGE ) );
+}
+
 /**
  * @brief 없는 인자는 false
  */
