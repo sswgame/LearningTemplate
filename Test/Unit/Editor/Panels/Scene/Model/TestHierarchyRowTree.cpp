@@ -9,31 +9,18 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Object/GameObject/SceneTestObject.h"
 
 SW_TEST_FILE_BEGIN( TestHierarchyRowTree )
 
 // HierarchyRowTreeTest — 계층 창의 행 트리. 펼침을 ImGui 저장소가 아니라 모델이 들고, 접힌 행의 자식은 행 목록에 없으며, 행 높이 위치와 행 번호가 서로 맞는지 씬 밖의 지역 매니저로 본다.
-
-namespace
-{
-    struct HierarchyRowTreeTestInternal
-    {
-        static sw::GameObject* spawn( sw::GameObjectManager& manager, const utf8* pName )
-        {
-            sw::GameObject* pObject = manager.createGameObject( sw::hashed_string( pName ) );
-            if ( pObject != nullptr )
-                (void)pObject->addComponent<sw::SceneComponent>(); // 부모 붙이기는 장면 컴포넌트끼리의 일이다
-            return pObject;
-        }
-    };
-} // namespace
 
 /**
  * @brief [HierarchyRowTreeTest] 접힌 루트의 자식은 행에 없고, 펼치면 부모 바로 뒤에 들어온다 — 펼침은 루트 · 필터를 다시 짓지 않고 행만 다시 편다
  */
 SW_TEST_CASE( HierarchyRowTreeTest, ExpansionAddsChildRowsWithoutRebuildingRoots )
 {
-    using Internal = HierarchyRowTreeTestInternal;
+    using Internal = sw::test::SceneTestObject;
     using Kind     = sw::editor::HierarchyRowKind;
 
     sw::GameObjectManager manager;
@@ -72,7 +59,7 @@ SW_TEST_CASE( HierarchyRowTreeTest, ExpansionAddsChildRowsWithoutRebuildingRoots
  */
 SW_TEST_CASE( HierarchyRowTreeTest, RowOffsetAndRowAtOffsetAgree )
 {
-    using Internal = HierarchyRowTreeTestInternal;
+    using Internal = sw::test::SceneTestObject;
     using Kind     = sw::editor::HierarchyRowKind;
 
     sw::GameObjectManager manager;
@@ -105,7 +92,7 @@ SW_TEST_CASE( HierarchyRowTreeTest, RowOffsetAndRowAtOffsetAgree )
  */
 SW_TEST_CASE( HierarchyRowTreeTest, FilterKeepsAncestorsAndHiddenRootIsLeftOut )
 {
-    using Internal = HierarchyRowTreeTestInternal;
+    using Internal = sw::test::SceneTestObject;
 
     sw::GameObjectManager manager;
     sw::GameObject*       pParent = Internal::spawn( manager, "FilterParent" );
@@ -135,7 +122,7 @@ SW_TEST_CASE( HierarchyRowTreeTest, FilterKeepsAncestorsAndHiddenRootIsLeftOut )
 SW_TEST_CASE( HierarchyRowTreeTest, OnlyABareActiveGameCameraIsAnEmptyScene )
 {
     using sw::editor::HierarchyViewModel;
-    using Internal = HierarchyRowTreeTestInternal;
+    using Internal = sw::test::SceneTestObject;
 
     sw::GameObjectManager manager;
     sw::GameObject*       pCameraObject = manager.createGameObject( sw::hashed_string( "GameCamera" ) );

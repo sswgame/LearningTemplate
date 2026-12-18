@@ -2,8 +2,6 @@
 
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/FileWritePolicy.h"
-#include "Core/File/PathText.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -16,6 +14,7 @@
 #include "Editor/Panels/DataTable/Model/DataTableViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/ScopedRefusedWrite.h"
 
 SW_TEST_FILE_BEGIN( TestDataTableViewModel )
 
@@ -448,23 +447,6 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
     (void)FileUtil::removeFolder( folder );
 }
 
-namespace
-{
-    /** @brief 한 경로만 쓰기를 거절하는 쓰기 게이트입니다(`FileWritePolicy::registerWriteFilter` 는 함수 포인터만 받아 경로를 정적 칸에 둔다). */
-    struct DataTableRefusedWrite
-    {
-        static inline string s_refusedPath{};
-
-        static expected<void> refuse( const FileWriteTarget& target )
-        {
-            const string_view path = target.getPath().str();
-            if ( PathText::isSameDiskPath( path, s_refusedPath ) )
-                return sw::unexpected( Error{ ErrorKind::AccessDenied, "refused by the test", path } );
-            return {};
-        }
-    };
-} // namespace
-
 // 결함: 원문 표를 쓴 뒤 번역 표 쓰기가 지면 원문만 바뀐 프로젝트가 남았다. 지금은 저널이 원문 표도 되돌린다.
 SW_TEST_CASE( DataTableViewModelTest, FailedTranslationWriteRollsBackTheSourceTable )
 {
@@ -484,8 +466,7 @@ SW_TEST_CASE( DataTableViewModelTest, FailedTranslationWriteRollsBackTheSourceTa
     sheet._listRecord[0]._listTranslation[0] = "글"; // 없던 번역 표를 새로 쓰게 한다
     sheet._listRecord[0]._bModified          = true;
 
-    DataTableRefusedWrite::s_refusedPath           = folder.join( "ko.translation.xml" ).str();
-    const FileWritePolicy::WriteFilterSubscription filter = FileWritePolicy::registerWriteFilter( &DataTableRefusedWrite::refuse );
+    const test::ScopedRefusedWrite refused{ folder.join( "ko.translation.xml" ).str() };
     SW_EXPECT_LOG( "File.WriteRefused" );
     SW_EXPECT_LOG( "AssetIdentity.WriteFailed" );
     SW_EXPECT_LOG( "EditorFileTransaction.WriteFailed" );

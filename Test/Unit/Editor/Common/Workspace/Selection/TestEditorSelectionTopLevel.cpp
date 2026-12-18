@@ -11,29 +11,16 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Object/GameObject/SceneTestObject.h"
 
 SW_TEST_FILE_BEGIN( TestEditorSelectionTopLevel )
-
-namespace
-{
-    struct EditorSelectionTopLevelTestInternal
-    {
-        static sw::GameObject* spawn( sw::GameObjectManager& manager, const utf8* pName )
-        {
-            sw::GameObject* pObject = manager.createGameObject( sw::hashed_string( pName ) );
-            if ( pObject != nullptr )
-                (void)pObject->addComponent<sw::SceneComponent>(); // 부모 붙이기는 장면 컴포넌트끼리의 일이다
-            return pObject;
-        }
-    };
-} // namespace
 
 /**
  * @brief [EditorSelectionTopLevelTest] 자식 · 손자를 부모보다 먼저 골라도 최상위 집합은 부모와 무관한 오브젝트뿐이고, 남은 것은 선택 순서를 지킨다(감사 E-4 — 그룹 기즈모 이중 변환)
  */
 SW_TEST_CASE( EditorSelectionTopLevelTest, ChildPickedBeforeParentIsDropped )
 {
-    using Internal = EditorSelectionTopLevelTestInternal;
+    using Internal = sw::test::SceneTestObject;
 
     sw::GameObjectManager manager;
     sw::GameObject*       pParent     = Internal::spawn( manager, "TopParent" );
@@ -59,7 +46,7 @@ SW_TEST_CASE( EditorSelectionTopLevelTest, ChildPickedBeforeParentIsDropped )
  */
 SW_TEST_CASE( EditorSelectionTopLevelTest, ChildWithoutPickedAncestorStays )
 {
-    using Internal = EditorSelectionTopLevelTestInternal;
+    using Internal = sw::test::SceneTestObject;
 
     sw::GameObjectManager manager;
     sw::GameObject*       pParent     = Internal::spawn( manager, "KeepParent" );
