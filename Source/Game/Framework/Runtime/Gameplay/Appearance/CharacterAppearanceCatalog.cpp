@@ -252,12 +252,8 @@ namespace sw
             static string joinNames( const vector<hashed_string>& listName )
             {
                 string text;
-                for ( const hashed_string& name : listName )
-                {
-                    if ( text.empty() == false )
-                        text += ',';
-                    text += name.c_str();
-                }
+                StringUtil::appendJoined( text, listName, ",", []( const hashed_string& name )
+                { return name.c_str(); } );
                 return text;
             }
 
@@ -298,12 +294,7 @@ namespace sw
                 else
                 {
                     string colors;
-                    for ( const float4& color : value._listColor )
-                    {
-                        if ( colors.empty() == false )
-                            colors += "; ";
-                        colors += formatColor( color );
-                    }
+                    StringUtil::appendJoined( colors, value._listColor, "; ", &formatColor );
                     node.appendAttribute( value._listColor.size() == 1 ? "color" : "colors", string_view( colors ) );
                 }
             }

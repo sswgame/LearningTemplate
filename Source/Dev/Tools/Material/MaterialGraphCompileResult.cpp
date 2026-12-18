@@ -1389,10 +1389,8 @@ namespace sw
                     if ( order.isSorted() == false )
                     {
                         string message{ "cycle: " };
-                        for ( size_t step = 0; step < order._listCycle.size(); ++step )
-                        {
-                            message.append( step == 0 ? "" : " -> " ).append( graph._listNode[order._listCycle[step]]._name );
-                        }
+                        StringUtil::appendJoined( message, order._listCycle, " -> ", [&graph]( const uint32 nodeIndex ) -> const auto&
+                        { return graph._listNode[nodeIndex]._name; } );
                         report( scope, graph._listNode[order._listCycle.front()]._name, "Cycle", std::move( message ) );
                         return false;
                     }

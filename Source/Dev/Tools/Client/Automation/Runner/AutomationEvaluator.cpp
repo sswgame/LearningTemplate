@@ -430,10 +430,7 @@ namespace sw
         if ( target.empty() == false || key.empty() == false )
             text.appendFormat( "(%#%#%#)", target, target.empty() || key.empty() ? "" : ", ", key );
         text.append( " never went through '" );
-        for ( size_t index = 0; index < listWant.size(); ++index )
-        {
-            text.appendFormat( "%#%#", index == 0 ? "" : " > ", listWant[index] );
-        }
+        StringUtil::appendJoined( text, listWant, " > " );
         text.appendFormat( "' since frame %# (missing '%#'), saw: %#", since, listWant[wantIndex], seen.size() == 0 ? string_view{ "no value" } : seen.view() );
         context.recordFailure( step, text.view() );
     }

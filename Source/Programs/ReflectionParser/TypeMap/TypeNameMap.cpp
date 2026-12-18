@@ -145,12 +145,8 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> rebuilt;
             rebuilt.append( normStem );
             rebuilt.append( '<' );
-            for ( size_t index = 0; index < listArgument.size(); ++index )
-            {
-                if ( index > 0 )
-                    rebuilt.append( ", " );
-                rebuilt.append( normalize( listArgument[index] ) );
-            }
+            StringUtil::appendJoined( rebuilt, listArgument, ", ", [this]( const auto& argument )
+            { return normalize( argument ); } );
             rebuilt.append( '>' );
             return string( rebuilt.view() );
         }

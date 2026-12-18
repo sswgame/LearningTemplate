@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Replay/ReplayFile.h"
 #include "Engine/Scene/SceneObjectHash.h"
@@ -422,25 +423,12 @@ namespace sw
                          { return chunk._track == ReplayTrack::ObjectHashes && chunk._tick == tick; } );
         vector<string>             listName;
         if ( pListReplayed == nullptr || recorded == listChunk.end() )
-        {
             _divergedObjects = "unknown (the record has no object hashes - a shipping record - or the world has no objects)";
-        }
         else if ( SceneObjectHash::findDifferingFromDigest( recorded->_bytes, *pListReplayed, listName ) == false )
-        {
             _divergedObjects = "unknown (the object hash chunk is malformed)";
-        }
         else if ( listName.empty() )
-        {
             _divergedObjects = "none (the objects match in their low 32 hash bits)";
-        }
         else
-        {
-            for ( const string& name : listName )
-            {
-                if ( _divergedObjects.empty() == false )
-                    _divergedObjects += ", ";
-                _divergedObjects += name;
-            }
-        }
+            _divergedObjects = StringUtil::join( listName, ", " );
     }
 } // namespace sw

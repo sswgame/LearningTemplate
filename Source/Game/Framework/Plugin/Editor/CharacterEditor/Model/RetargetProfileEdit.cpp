@@ -19,12 +19,10 @@ namespace sw::editor
 
     string RetargetProfileEdit::joinNames( const vector<hashed_string>& listName )
     {
-        StringBuilder<constant::buffer::kMax512> text;
-        for ( const hashed_string& name : listName )
-        {
-            text.appendFormat( "%#%#", text.size() == 0 ? "" : ", ", name.c_str() );
-        }
-        return string( text.view() );
+        string text;
+        StringUtil::appendJoined( text, listName, ", ", []( const hashed_string& name )
+        { return name.c_str(); } );
+        return text;
     }
 
     bool RetargetProfileEdit::canAddChain( const vector<RetargetChain>& listChain, const hashed_string& name )

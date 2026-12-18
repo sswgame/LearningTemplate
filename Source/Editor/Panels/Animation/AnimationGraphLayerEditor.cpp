@@ -6,6 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -505,12 +506,8 @@ namespace sw::editor
         if ( _listMissingBone.empty() == false )
         {
             string names;
-            for ( const hashed_string& bone : _listMissingBone )
-            {
-                if ( names.empty() == false )
-                    names += ", ";
-                names += bone.c_str();
-            }
+            StringUtil::appendJoined( names, _listMissingBone, ", ", []( const hashed_string& bone )
+            { return bone.c_str(); } );
             const EditorStyleScope textColor{
                 { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) }
             };

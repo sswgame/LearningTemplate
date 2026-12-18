@@ -97,12 +97,8 @@ namespace sw
                     case AppearanceRuleConditionKind::BodyType:
                     {
                         text.append( outCondition._kind == AppearanceRuleConditionKind::BodyShape ? "bodyShape(" : "bodyType(" );
-                        for ( size_t nameIndex = 0; nameIndex < outCondition._listName.size(); ++nameIndex )
-                        {
-                            if ( nameIndex > 0 )
-                                text.append( ", " );
-                            text.append( outCondition._listName[nameIndex].c_str() );
-                        }
+                        StringUtil::appendJoined( text, outCondition._listName, ", ", []( const hashed_string& name )
+                        { return name.c_str(); } );
                         text.append( ')' );
                         break;
                     }

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -69,12 +70,10 @@ namespace sw
             template <typename TObject>
             static string describeSiblings( const vector<TObject*>& listObject )
             {
-                string text;
-                for ( size_t index = 0; index < listObject.size() && index < kSiblingNameLimit; ++index )
-                {
-                    text += ( index == 0 ? "" : ", " );
-                    text += listObject[index]->getName().c_str();
-                }
+                string                     text;
+                const span<TObject* const> listShown( listObject.data(), MathUtil::min( listObject.size(), kSiblingNameLimit ) );
+                StringUtil::appendJoined( text, listShown, ", ", []( const TObject* pObject )
+                { return string( pObject->getName().c_str() ); } ); // getName 은 값으로 돌려준다 — c_str 만 넘기면 임시가 사라진다
                 if ( listObject.size() > kSiblingNameLimit )
                     text += ", ...";
                 return text;

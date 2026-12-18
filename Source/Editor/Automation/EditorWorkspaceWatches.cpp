@@ -12,6 +12,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
@@ -197,13 +198,7 @@ namespace sw::editor
                     listName.emplace_back( pObject->getName().c_str() );
             }
             VectorUtil::sort( listName );
-            outText.clear();
-            for ( const string& name : listName )
-            {
-                if ( outText.empty() == false )
-                    outText += ",";
-                outText += name;
-            }
+            outText = StringUtil::join( listName, "," );
             if ( outText.empty() )
                 outText = "(none)";
             return true;

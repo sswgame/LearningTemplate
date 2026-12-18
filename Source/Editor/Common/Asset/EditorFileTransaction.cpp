@@ -575,13 +575,8 @@ namespace sw::editor
         }
         // 되돌리지 못한 것이 있으면 저널을 남긴다 — 다음 기동이 다시 되돌린다.
         _bOpen = SW_FALSE;
-        StringBuilder<constant::buffer::kMax1024> stuckText;
-        for ( const string& stuck : listStuck )
-        {
-            stuckText.appendFormat( "%#%#", stuckText.size() == 0 ? "" : ", ", stuck );
-        }
         SW_LOG_ERROR_ID( "EditorFileTransaction.RollbackIncomplete", "Rolling back '%#' left %# file(s) - fix by hand or let the next start retry its journal '%#': %#", _label,
-                         listStuck.size(), _journalPath.str(), stuckText.view() );
+                         listStuck.size(), _journalPath.str(), StringUtil::join( listStuck, ", " ) );
         return listStuck;
     }
 } // namespace sw::editor

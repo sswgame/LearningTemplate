@@ -3,6 +3,7 @@
 #include "Editor/Common/GUI/EditorUIContextBinder.h"
 
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -52,12 +53,7 @@ namespace sw::editor
                     EditorThemeUtil::listThemes( listName );
                     StringBuilder<constant::buffer::kMax512> replyBuilder;
                     replyBuilder.appendFormat( "unknown theme '%#' (", listArgument[0] );
-                    for ( size_t nameIndex = 0; nameIndex < listName.size(); ++nameIndex )
-                    {
-                        if ( nameIndex > 0 )
-                            replyBuilder.append( ", " );
-                        replyBuilder.append( listName[nameIndex] );
-                    }
+                    StringUtil::appendJoined( replyBuilder, listName, ", " );
                     replyBuilder.append( ')' );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }

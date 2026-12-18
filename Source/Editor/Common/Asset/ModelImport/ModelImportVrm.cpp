@@ -58,16 +58,6 @@ namespace sw::editor
                 component.appendAttribute( "_bActive", "true" );
                 return component;
             }
-
-            static string joinNames( const vector<string>& listName )
-            {
-                StringBuilder<constant::buffer::kMax1024> joined;
-                for ( const string& name : listName )
-                {
-                    joined.appendFormat( "%#%#", joined.size() == 0 ? "" : ", ", name );
-                }
-                return string( joined.view() );
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -159,7 +149,7 @@ namespace sw::editor
         }
         Internal::collectMissingBone( skeleton, result._avatar._firstPersonBone, listMissing );
         if ( listMissing.empty() == false )
-            SW_LOG_WARNING_ID( "ModelImporter.VRMAvatarNamesNodes", "VRM '%#': avatar names nodes that are not skin joints (%# bones): %#", sourcePath, listMissing.size(), Internal::joinNames( listMissing ).c_str() );
+            SW_LOG_WARNING_ID( "ModelImporter.VRMAvatarNamesNodes", "VRM '%#': avatar names nodes that are not skin joints (%# bones): %#", sourcePath, listMissing.size(), StringUtil::join( listMissing, ", " ) );
     }
 
     bool ModelImportVrm::writesFacialRig( const ModelImportResult& result )
@@ -178,7 +168,7 @@ namespace sw::editor
         if ( result._avatar.isEmpty() )
             return true;
         if ( result._listIgnoredAvatarKey.empty() == false )
-            SW_LOG_WARNING_ID( "ModelImporter.VRMAvatarValuesNot", "VRM '%#': avatar values that are not imported (ignored): %#", sourcePath, Internal::joinNames( result._listIgnoredAvatarKey ).c_str() );
+            SW_LOG_WARNING_ID( "ModelImporter.VRMAvatarValuesNot", "VRM '%#': avatar values that are not imported (ignored): %#", sourcePath, StringUtil::join( result._listIgnoredAvatarKey, ", " ) );
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
         fileNameBuilder.appendFormat( "%#%#", stem, VrmAvatarDef::kExtension );
         const AbsolutePath avatarPath = sideFolder.join( fileNameBuilder.view() );
@@ -217,7 +207,7 @@ namespace sw::editor
             SW_LOG_INFO_ID( "ModelImporter.VRMSprings", "VRM '%#': springs -> %#", sourcePath, rigPath.c_str() );
         }
         if ( listNotConverted.empty() == false )
-            SW_LOG_WARNING_ID( "ModelImporter.VRMAvatarValuesRuntime", "VRM '%#': avatar values the runtime formats cannot hold (not converted): %#", sourcePath, Internal::joinNames( listNotConverted ).c_str() );
+            SW_LOG_WARNING_ID( "ModelImporter.VRMAvatarValuesRuntime", "VRM '%#': avatar values the runtime formats cannot hold (not converted): %#", sourcePath, StringUtil::join( listNotConverted, ", " ) );
         return true;
     }
 

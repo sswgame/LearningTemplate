@@ -7,6 +7,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/pair.h"
+#include "Core/Container/span.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
@@ -17,6 +18,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -729,10 +731,9 @@ namespace sw
         if ( listChain.size() > 1 )
         {
             out.append( "  parents: " );
-            for ( size_t chainIndex = 1; chainIndex < listChain.size(); ++chainIndex )
-            {
-                out.appendFormat( "%#%#", chainIndex == 1 ? "" : " -> ", listChain[chainIndex]->_fullyQualifiedName.c_str() );
-            }
+            const span<const TypeInfo* const> listParent( listChain.data() + 1, listChain.size() - 1 ); // 첫 칸은 자기 자신이다
+            StringUtil::appendJoined( out, listParent, " -> ", []( const TypeInfo* pParent )
+            { return pParent->_fullyQualifiedName.c_str(); } );
             out.append( "\n" );
         }
         if ( unresolvedParent.empty() == false )

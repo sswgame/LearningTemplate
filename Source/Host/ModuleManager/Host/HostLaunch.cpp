@@ -6,6 +6,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Module/IGameRestarter.h"
@@ -189,12 +190,8 @@ namespace sw
     string HostLaunch::describeHostSubsystemOrder() const
     {
         string text;
-        for ( const uint32 index : _hostSubsystems.getInitializedIndices() )
-        {
-            if ( text.empty() == false )
-                text += " > ";
-            text += _hostSubsystems.getSubsystem( index ).getSubsystemName();
-        }
+        StringUtil::appendJoined( text, _hostSubsystems.getInitializedIndices(), " > ", [this]( const uint32 index )
+        { return _hostSubsystems.getSubsystem( index ).getSubsystemName(); } );
         return text;
     }
 

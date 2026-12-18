@@ -71,13 +71,13 @@ namespace sw::editor
         /** @brief 고를 수 있는 쓰임 이름을 쉼표로 이은 글입니다(오류 글에 싣는다). */
         [[nodiscard]] string makeKindListInternal()
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            const EnumInfo* const                    pKindInfo = findEnumInfo<TextureKind>();
-            for ( size_t index = 0; pKindInfo != nullptr && index < pKindInfo->_listEnumerator.size(); ++index )
-            {
-                text.appendFormat( "%#%#", index == 0 ? "" : ", ", pKindInfo->_listEnumerator[index]._name );
-            }
-            return string( text.view() );
+            string                text;
+            const EnumInfo* const pKindInfo = findEnumInfo<TextureKind>();
+            if ( pKindInfo == nullptr )
+                return text;
+            StringUtil::appendJoined( text, pKindInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
+            { return enumerator._name.c_str(); } );
+            return text;
         }
     } // namespace
 

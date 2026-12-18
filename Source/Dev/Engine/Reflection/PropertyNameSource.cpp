@@ -7,6 +7,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/IPropertyNameCheck.h"
@@ -47,12 +48,8 @@ namespace sw
             static string joinSourceNames()
             {
                 string joined;
-                for ( const PropertyNameSource* pSource : PropertyNameSource::getEntries().getItems() )
-                {
-                    if ( joined.empty() == false )
-                        joined.append( ", " );
-                    joined.append( pSource->_pName );
-                }
+                StringUtil::appendJoined( joined, PropertyNameSource::getEntries().getItems(), ", ", []( const PropertyNameSource* pSource )
+                { return pSource->_pName; } );
                 return joined;
             }
         };

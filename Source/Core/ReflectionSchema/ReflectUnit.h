@@ -213,12 +213,8 @@ namespace sw
     inline string ReflectUnit::makeUnitList()
     {
         string text;
-        for ( const ReflectUnit& unit : kArrReflectUnit )
-        {
-            if ( text.empty() == false )
-                text += ", ";
-            text += unit._pName;
-        }
+        StringUtil::appendJoined( text, kArrReflectUnit, ", ", []( const ReflectUnit& unit )
+        { return unit._pName; } );
         return text;
     }
 

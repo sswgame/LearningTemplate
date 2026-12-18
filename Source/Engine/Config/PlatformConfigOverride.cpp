@@ -8,6 +8,7 @@
 #include "Core/File/PathText.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -167,14 +168,7 @@ namespace sw
         const JSONValue tier = document.getRoot().get( tierName );
         if ( tier.isValid() == false )
         {
-            string listName;
-            for ( const string& name : document.getRoot().getMemberNames() )
-            {
-                if ( listName.empty() == false )
-                    listName += ", ";
-                listName += name;
-            }
-            SW_LOG_ERROR_ID( "Config.RenderQualityUnknownTier", "Render quality %#: no tier '%#' (tiers: %#)", pLabel, tierName, listName );
+            SW_LOG_ERROR_ID( "Config.RenderQualityUnknownTier", "Render quality %#: no tier '%#' (tiers: %#)", pLabel, tierName, StringUtil::join( document.getRoot().getMemberNames(), ", " ) );
             return false;
         }
         if ( tier.isObject() == false )
