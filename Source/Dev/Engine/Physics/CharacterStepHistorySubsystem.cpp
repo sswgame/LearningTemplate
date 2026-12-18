@@ -56,9 +56,7 @@ namespace sw
     {
         const CharacterKey key = makeKey( character );
         ScopedLock<mutex>  lock{ _mutex };
-        StepRing&          ring                  = _mapKeyToRing[key];
-        ring._arrRecord[ring._count % kCapacity] = StepRecord{ stepVelocity, result };
-        ++ring._count;
+        _mapKeyToRing[key].push( StepRecord{ stepVelocity, result } );
     }
 
     void CharacterStepHistorySubsystem::collect( const CharacterControllerComponent& character, vector<StepRecord>& outListRecord ) const
@@ -69,11 +67,9 @@ namespace sw
         const auto         found = _mapKeyToRing.find( key );
         if ( found == _mapKeyToRing.end() )
             return;
-        const StepRing& ring  = found->second;
-        const uint32    count = ring._count < kCapacity ? ring._count : kCapacity;
-        for ( uint32 index = ring._count - count; index < ring._count; ++index )
+        for ( const StepRecord& record : found->second )
         {
-            outListRecord.push_back( ring._arrRecord[index % kCapacity] );
+            outListRecord.push_back( record );
         }
     }
 } // namespace sw

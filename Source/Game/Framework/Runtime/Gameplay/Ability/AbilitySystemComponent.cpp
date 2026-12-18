@@ -69,8 +69,7 @@ namespace sw
         , _pClassRegistry{ nullptr }
         , _time{ 0.0f }
         , _handleIDAllocator{}
-        , _arrEffectLog{}
-        , _effectLogCount{ 0 }
+        , _listEffectLog{}
         , _listLockDepth{ 0 }
         , _blockedHealthDecreaseCount{ 0 }
         , _pExecutingContext{ nullptr }
@@ -151,8 +150,8 @@ namespace sw
         }
         _listAttributeSet.clear();
         _restore.reset();
-        _time                       = 0.0f;
-        _effectLogCount             = 0;
+        _time = 0.0f;
+        _listEffectLog.clear();
         _blockedHealthDecreaseCount = 0;
         if ( hasBegunPlay() && _abilitySetID.empty() == false )
             (void)grantAbilitySet( _abilitySetID.key() ); // 실패는 안에서 알린다 — `onBeginPlay` 와 같다

@@ -399,6 +399,8 @@ namespace sw
         void trackFloorMoves( bool bTrack );
         /** @brief 스트리밍 바닥 묻기의 상태입니다 — 움직임 구독 · 바닥 없는 자리의 것 · 마지막으로 본 번호(정의는 .cpp). */
         struct FloorTracking;
+        /** @brief 시작 · 끝 접촉 고리입니다(정의는 .cpp — 링 헤더를 다이어트한 이 헤더에 끌어오지 않는다). */
+        struct ContactLog;
 
         /** @brief 유지 듣는 쪽 하나입니다(`registerContactStayListener`) — 켜짐 · 파괴 대기는 컴포넌트로 본다. */
         struct ContactStayListenerEntry
@@ -435,25 +437,24 @@ namespace sw
         vector<uint32>                                                 _listBodyPoseSlot2D;  ///< 2D 바디 핸들의 칸 번호 → 강체 칸 번호
         vector<PhysicsContactEvent3D>                                  _listFrameEvent3D;
         vector<PhysicsContactEvent2D>                                  _listFrameEvent2D;
-        vector<size_t>                                                 _listStepEventEnd3D;                 ///< 이번 프레임의 스텝마다 그 스텝까지 `_listFrameEvent3D` 에 쌓인 수 — 알림이 온 스텝을 가른다
-        vector<size_t>                                                 _listStepEventEnd2D;                 ///< 위와 같다(2D)
-        PoseReadBuffer<PhysicsDimension3D>                             _poseRead3D;                         ///< 스텝마다 움직인 3D 바디의 자세 읽기
-        PoseReadBuffer<PhysicsDimension2D>                             _poseRead2D;                         ///< 위와 같다(2D)
-        vector<PoseWrite>                                              _listPoseWrite;                      ///< 이번 프레임 끝 자세 쓰기(`queuePoseWrite`)
-        vector<PhysicsCharacterMove3D>                                 _listCharacterMove3D;                ///< 이번 스텝의 캐릭터 이동(`queueCharacterMove`, 재사용)
-        vector<SceneTransformWrite>                                    _listTransformWrite;                 ///< 그 가운데 부모 없는 것의 일괄 쓰기(`applyPoseWrites` 가 채운다, 재사용)
-        vector<PhysicsContactEvent3D>                                  _listDispatchEvent3D;                ///< `dispatchEvents` 가 처리하는 동안의 사본(재사용)
-        vector<PhysicsContactEvent2D>                                  _listDispatchEvent2D;                ///< 위와 같다
-        vector<SweptOverlap2D>                                         _listDispatchSwept;                  ///< 위와 같다
-        PhysicsOverlapTracker                                          _overlapTracker;                     ///< 바디 쌍 겹침 → 오브젝트 쌍 진입 · 이탈 · 유지(겹침을 나누는 유일한 길)
-        vector<SpawnedObject>                                          _listSpawnedObject;                  ///< 첫 바디가 생겨 아직 첫 스텝의 나눠 주기를 지나지 않은 오브젝트(`markObjectSpawned`)
-        vector<PhysicsOverlapEvent>                                    _listOverlapTransition;              ///< 이번 프레임 진입 · 이탈(`dispatchEvents` 재사용)
-        vector<PhysicsOverlapEvent>                                    _listOverlapStay;                    ///< 이번 프레임 겹침 유지(올린 듣는 쪽이 있을 때만, 재사용)
-        unordered_map<uint64, vector<ContactStayListenerEntry>>        _mapStayListener;                    ///< 오브젝트 id → 유지 듣는 쪽(`registerContactStayListener`)
-        unordered_map<uint64, uint64>                                  _mapStayListenerObject;              ///< 듣는 쪽 번호 → 오브젝트 id(`releaseContactStayListener`)
-        vector<ContactStayListenerEntry>                               _listStayTarget;                     ///< 유지를 나눠 주는 동안의 듣는 쪽 사본(재사용)
-        PhysicsContactLogEntry                                         _arrContactLog[kContactLogCapacity]; ///< 시작 · 끝 접촉 고리(진단 — `collectContactLog`)
-        uint64                                                         _contactLogCount;                    ///< 기록한 누계(다음 칸은 `% kContactLogCapacity`)
+        vector<size_t>                                                 _listStepEventEnd3D;    ///< 이번 프레임의 스텝마다 그 스텝까지 `_listFrameEvent3D` 에 쌓인 수 — 알림이 온 스텝을 가른다
+        vector<size_t>                                                 _listStepEventEnd2D;    ///< 위와 같다(2D)
+        PoseReadBuffer<PhysicsDimension3D>                             _poseRead3D;            ///< 스텝마다 움직인 3D 바디의 자세 읽기
+        PoseReadBuffer<PhysicsDimension2D>                             _poseRead2D;            ///< 위와 같다(2D)
+        vector<PoseWrite>                                              _listPoseWrite;         ///< 이번 프레임 끝 자세 쓰기(`queuePoseWrite`)
+        vector<PhysicsCharacterMove3D>                                 _listCharacterMove3D;   ///< 이번 스텝의 캐릭터 이동(`queueCharacterMove`, 재사용)
+        vector<SceneTransformWrite>                                    _listTransformWrite;    ///< 그 가운데 부모 없는 것의 일괄 쓰기(`applyPoseWrites` 가 채운다, 재사용)
+        vector<PhysicsContactEvent3D>                                  _listDispatchEvent3D;   ///< `dispatchEvents` 가 처리하는 동안의 사본(재사용)
+        vector<PhysicsContactEvent2D>                                  _listDispatchEvent2D;   ///< 위와 같다
+        vector<SweptOverlap2D>                                         _listDispatchSwept;     ///< 위와 같다
+        PhysicsOverlapTracker                                          _overlapTracker;        ///< 바디 쌍 겹침 → 오브젝트 쌍 진입 · 이탈 · 유지(겹침을 나누는 유일한 길)
+        vector<SpawnedObject>                                          _listSpawnedObject;     ///< 첫 바디가 생겨 아직 첫 스텝의 나눠 주기를 지나지 않은 오브젝트(`markObjectSpawned`)
+        vector<PhysicsOverlapEvent>                                    _listOverlapTransition; ///< 이번 프레임 진입 · 이탈(`dispatchEvents` 재사용)
+        vector<PhysicsOverlapEvent>                                    _listOverlapStay;       ///< 이번 프레임 겹침 유지(올린 듣는 쪽이 있을 때만, 재사용)
+        unordered_map<uint64, vector<ContactStayListenerEntry>>        _mapStayListener;       ///< 오브젝트 id → 유지 듣는 쪽(`registerContactStayListener`)
+        unordered_map<uint64, uint64>                                  _mapStayListenerObject; ///< 듣는 쪽 번호 → 오브젝트 id(`releaseContactStayListener`)
+        vector<ContactStayListenerEntry>                               _listStayTarget;        ///< 유지를 나눠 주는 동안의 듣는 쪽 사본(재사용)
+        unique_ptr<ContactLog>                                         _pContactLog;           ///< 시작 · 끝 접촉 고리(진단 — `collectContactLog`)
         uint64                                                         _stepCount;
         vector<uint8>                                                  _pendingSimulationState3D; ///< 바디가 다시 선 뒤 되돌릴 3D 상태(`restoreSimulationState`)
         unordered_map<uint64, uint64>                                  _mapPendingObjectID;       ///< 그 상태의 찍을 때 오브젝트 id → 지금 id

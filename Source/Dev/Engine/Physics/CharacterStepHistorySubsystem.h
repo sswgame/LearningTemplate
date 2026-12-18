@@ -8,6 +8,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
@@ -65,13 +66,6 @@ namespace sw
             [[nodiscard]] bool   operator==( const CharacterKey& other ) const { return _objectID == other._objectID && _componentID == other._componentID; }
         };
 
-        /** @brief 캐릭터 하나의 고리입니다. */
-        struct StepRing
-        {
-            StepRecord _arrRecord[kCapacity]{};
-            uint32     _count{ 0 }; ///< 적은 스텝의 누계(다음 칸은 `% kCapacity`)
-        };
-
         /** @brief 엔진 창구 구현입니다. 다중 상속 대신 멤버로 건다(`VisualLoggerSubsystem` 과 같은 꼴). */
         class EngineView final : public ICharacterStepObserver
         {
@@ -94,9 +88,9 @@ namespace sw
         static CharacterKey makeKey( const CharacterControllerComponent& character );
 
     private:
-        mutable mutex                                       _mutex;
-        unordered_map<CharacterKey, StepRing> _mapKeyToRing SW_GUARDED_BY( _mutex );
-        EngineView                                          _engineView;
+        mutable mutex                                                                _mutex;
+        unordered_map<CharacterKey, RingBuffer<StepRecord, kCapacity>> _mapKeyToRing SW_GUARDED_BY( _mutex ); ///< 캐릭터마다 최근 스텝 고리
+        EngineView                                                                   _engineView;
 
         SW_SUBSYSTEM_SLOT( CharacterStepHistorySubsystem, Required );
     };

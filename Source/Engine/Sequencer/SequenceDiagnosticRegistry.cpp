@@ -11,10 +11,8 @@ namespace sw
     SW_DEFINE_REGISTRATION_LIST( SequenceDiagnosticRegistration::getEntries, const SequenceDiagnosticRegistration, "SequenceDiagnosticRegistry", RegistrationOrder::Insertion, true )
 
     SequencePlaybackHistory::SequencePlaybackHistory()
-        : _arrEntry{}
+        : _listEntry{}
         , _recordedCount{ 0 }
-        , _head{ 0 }
-        , _count{ 0 }
     {
     }
 
@@ -22,14 +20,13 @@ namespace sw
     {
         if constexpr ( build::kShipping == false )
         {
-            SequenceHistoryEntry& entry = _arrEntry[_head];
+            SequenceHistoryEntry entry;
             entry._name.assignTruncated( name ); // 진단 표시 글이라 글자 경계에서 자르고 표지를 붙인다
             entry._binding = bindingID;
             entry._frame   = frame;
             entry._kind    = kind;
             entry._detail  = detail;
-            _head          = ( _head + 1 ) % kCapacity;
-            _count         = _count < kCapacity ? _count + 1 : kCapacity;
+            _listEntry.push( entry );
             ++_recordedCount;
         }
         else
@@ -44,29 +41,28 @@ namespace sw
 
     void SequencePlaybackHistory::clear()
     {
-        _head  = 0;
-        _count = 0;
+        _listEntry.clear();
     }
 
     const SequenceHistoryEntry& SequencePlaybackHistory::getEntry( uint32 index ) const
     {
-        if ( index >= _count )
-            reportFatalError( "Sequence history entry %# is outside %# entries", index, _count );
-        const uint32 oldest = ( _head + kCapacity - _count ) % kCapacity;
-        return _arrEntry[( oldest + index ) % kCapacity];
+        // 링의 첨자 검사는 배포에서 빠진다. 감시 값 · 디버거가 범위 밖을 물으면 모든 빌드에서 멈춘다.
+        if ( index >= _listEntry.size() )
+            reportFatalError( "Sequence history entry %# is outside %# entries", index, _listEntry.size() );
+        return _listEntry[index];
     }
 
     const SequenceHistoryEntry* SequencePlaybackHistory::findLatest() const
     {
-        return _count > 0 ? &getEntry( _count - 1 ) : nullptr;
+        return _listEntry.empty() ? nullptr : &_listEntry.back();
     }
 
     uint32 SequencePlaybackHistory::countKind( SequenceHistoryKind kind ) const
     {
         uint32 kindCount = 0;
-        for ( uint32 index = 0; index < _count; ++index )
+        for ( const SequenceHistoryEntry& entry : _listEntry )
         {
-            kindCount += getEntry( index )._kind == kind ? 1u : 0u;
+            kindCount += entry._kind == kind ? 1u : 0u;
         }
         return kindCount;
     }

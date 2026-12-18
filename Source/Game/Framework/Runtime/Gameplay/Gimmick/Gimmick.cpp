@@ -96,8 +96,7 @@ namespace sw
         , _timer{}
         , _stepIndex{ 0 }
         , _stepTime{ constant::time::kDefaultFixedStepSeconds }
-        , _arrTransition{}
-        , _transitionCount{ 0 }
+        , _listTransition{}
     {
     }
 
@@ -111,8 +110,8 @@ namespace sw
         _listOrder.clear();
         _initialState = GimmickState{};
         _timer.reset();
-        _stepIndex       = 0;
-        _transitionCount = 0;
+        _stepIndex = 0;
+        _listTransition.clear();
     }
 
     bool Gimmick::validate( const GimmickDef& def, const GimmickNodeRegistry& registry, ValidationContext& context )
@@ -403,8 +402,7 @@ namespace sw
             if ( context._outputBits != node._outputBits )
             {
                 // 진단 기록 — 고정 용량 고리(상태 · 해시에 들지 않는다).
-                _arrTransition[_transitionCount % kTransitionCapacity] = GimmickOutputTransition{ _stepIndex, static_cast<int32>( nodeIndex ), node._outputBits, context._outputBits };
-                ++_transitionCount;
+                _listTransition.push( GimmickOutputTransition{ _stepIndex, static_cast<int32>( nodeIndex ), node._outputBits, context._outputBits } );
             }
             node._outputBits = context._outputBits;
             if ( bBreaker == false )
@@ -431,10 +429,9 @@ namespace sw
     void Gimmick::collectRecentTransitions( vector<GimmickOutputTransition>& outListTransition ) const
     {
         outListTransition.clear();
-        const uint32 count = _transitionCount < kTransitionCapacity ? _transitionCount : kTransitionCapacity;
-        for ( uint32 index = _transitionCount - count; index < _transitionCount; ++index )
+        for ( const GimmickOutputTransition& transition : _listTransition )
         {
-            outListTransition.push_back( _arrTransition[index % kTransitionCapacity] );
+            outListTransition.push_back( transition );
         }
     }
 

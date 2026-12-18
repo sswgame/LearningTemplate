@@ -68,8 +68,7 @@ namespace sw
         , _listTargetScratch{}
         , _listKeyScratch{}
         , _listCandidateScratch{}
-        , _arrLog{}
-        , _logCount{ 0 }
+        , _listLog{}
         , _generation{ 0 }
         , _bIgnoreSpawnInside{ SW_FALSE }
     {
@@ -180,21 +179,20 @@ namespace sw
 
     void ZoneTracker::collectEventLog( vector<ZoneLogEntry>& outListEntry ) const
     {
-        const uint32 count = _logCount < kLogCapacity ? _logCount : kLogCapacity;
-        for ( uint32 index = _logCount - count; index < _logCount; ++index )
+        for ( const ZoneLogEntry& entry : _listLog )
         {
-            outListEntry.push_back( _arrLog[index % kLogCapacity] );
+            outListEntry.push_back( entry );
         }
     }
 
     void ZoneTracker::appendLog( const ActionSource& source, const OccupantRecord& occupancy, ZoneLogEvent event )
     {
-        ZoneLogEntry& entry = _arrLog[_logCount % kLogCapacity];
-        entry._source       = source._name;
-        entry._target       = occupancy._target;
-        entry._timeInside   = occupancy._sample._timeInside;
-        entry._event        = event;
-        ++_logCount;
+        ZoneLogEntry entry;
+        entry._source     = source._name;
+        entry._target     = occupancy._target;
+        entry._timeInside = occupancy._sample._timeInside;
+        entry._event      = event;
+        _listLog.push( entry );
     }
 
     void ZoneTracker::updateModuleTargets( GameObjectManager& manager, const ZoneCompiledProfile& profile, const ActionSource& source, OccupantRecord& occupancy, bool bInside, float32 deltaTime )

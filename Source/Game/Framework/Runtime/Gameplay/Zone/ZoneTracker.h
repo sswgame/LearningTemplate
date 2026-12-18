@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -129,12 +130,11 @@ namespace sw
         vector<GameObjectHandle> _listSpawnHeldNext; ///< 이번 프레임에 다시 빠진 오브젝트 — 알리지 않은(밖에 나간) 것은 빠짐이 풀린다
         TriggerSpawnWindow       _spawnWindow;       ///< 나타남 판정(활성자 볼륨과 같은 판정)
         // 대상 풀기의 작업 목록 — 대상마다 매 프레임 부르므로 용량을 남겨 두고 다시 쓴다. 처리기는 추적기를 모르므로 사건 안에서 다시 들어오지 않는다.
-        vector<GameObject*>           _listTargetScratch;
-        vector<Component*>            _listKeyScratch;
-        vector<ZoneOccupantCandidate> _listCandidateScratch;
-        ZoneLogEntry                  _arrLog[kLogCapacity];
-        uint32                        _logCount;
-        uint32                        _generation;
-        uint8                         _bIgnoreSpawnInside : 1;
+        vector<GameObject*>                    _listTargetScratch;
+        vector<Component*>                     _listKeyScratch;
+        vector<ZoneOccupantCandidate>          _listCandidateScratch;
+        RingBuffer<ZoneLogEntry, kLogCapacity> _listLog;
+        uint32                                 _generation;
+        uint8                                  _bIgnoreSpawnInside : 1;
     };
 } // namespace sw
