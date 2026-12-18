@@ -14,9 +14,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/HTTPMessageParser.h"
@@ -84,15 +82,13 @@ namespace sw
         /** @brief 토큰을 기다리던 배달을 새 토큰으로 보내거나(Granted) 결과로 끝냅니다. */
         void flushWaiting( ServiceAccountTokenSource::ResponseResult result, UnixMilliseconds now );
         void finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds now );
-        void complete( uint64 deliveryID, PushDeliveryStatus status, Duration retryAfter = Duration::zero() );
 
     private:
-        ServiceAccountTokenSource       _tokenSource;
-        SecureURL                       _sendURL; ///< `makeSendURL` 의 값이다. 그 오류면 비고, 배달은 보내지 않고 Rejected 로 끝난다
-        vector<Waiting>                 _listWaiting;
-        EventBuffer<PushDeliveryResult> _resultBuffer;
-        unordered_map<uint64, uint64>   _mapRequestToDelivery;
-        HTTPClient*                     _pHTTPClient;
-        Duration                        _requestTimeout;
+        ServiceAccountTokenSource _tokenSource;
+        SecureURL                 _sendURL; ///< `makeSendURL` 의 값이다. 그 오류면 비고, 배달은 보내지 않고 Rejected 로 끝난다
+        vector<Waiting>           _listWaiting;
+        PushDeliveryQueue         _deliveryQueue;
+        HTTPClient*               _pHTTPClient;
+        Duration                  _requestTimeout;
     };
 } // namespace sw

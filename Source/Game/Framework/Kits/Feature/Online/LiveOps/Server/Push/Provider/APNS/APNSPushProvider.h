@@ -17,9 +17,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/HTTPMessageParser.h"
@@ -83,16 +81,14 @@ namespace sw
          */
         [[nodiscard]] Duration ensureProviderToken( UnixMilliseconds now );
         void                   finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds now );
-        void                   complete( uint64 deliveryID, PushDeliveryStatus status, Duration retryAfter = Duration::zero() );
 
     private:
-        APNSPushSettings                _settings;
-        string                          _providerToken;
-        string                          _deviceURLPrefix; ///< `<기준 주소>/3/device/`
-        EventBuffer<PushDeliveryResult> _resultBuffer;
-        unordered_map<uint64, uint64>   _mapRequestToDelivery;
-        INetSecurityProvider*           _pSecurity;
-        HTTPClient*                     _pHTTPClient;
-        UnixMilliseconds                _tokenIssued;
+        APNSPushSettings      _settings;
+        string                _providerToken;
+        string                _deviceURLPrefix; ///< `<기준 주소>/3/device/`
+        PushDeliveryQueue     _deliveryQueue;
+        INetSecurityProvider* _pSecurity;
+        HTTPClient*           _pHTTPClient;
+        UnixMilliseconds      _tokenIssued;
     };
 } // namespace sw

@@ -5,7 +5,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/IPushNotificationProvider.h"
@@ -51,8 +50,8 @@ namespace sw
         void queueResult( uint64 deliveryID, const string& scriptKey );
 
     private:
-        vector<SentRecord>              _listSent;
-        EventBuffer<PushDeliveryResult> _resultBuffer;
-        unordered_map<string, Script>   _mapTokenToScript;
+        vector<SentRecord>            _listSent;
+        PushDeliveryQueue             _deliveryQueue;
+        unordered_map<string, Script> _mapTokenToScript;
     };
 } // namespace sw

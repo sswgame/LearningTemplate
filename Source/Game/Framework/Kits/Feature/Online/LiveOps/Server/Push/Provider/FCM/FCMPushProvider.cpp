@@ -49,8 +49,7 @@ namespace sw
         : _tokenSource{ std::move( settings._credentials ), FCMPushSettings::kScope, pSecurity, pHTTPClient, settings._requestTimeout }
         , _sendURL{}
         , _listWaiting{}
-        , _resultBuffer{}
-        , _mapRequestToDelivery{}
+        , _deliveryQueue{}
         , _pHTTPClient{ pHTTPClient }
         , _requestTimeout{ settings._requestTimeout }
     {
@@ -154,7 +153,7 @@ namespace sw
         if ( isValidTopic( topic ) == false )
         {
             SW_LOG_WARNING_ID( "FcmPushProvider.FCMTopicNotValid", "FCM topic '%#' is not a valid topic name", string( topic ).c_str() );
-            complete( deliveryID, PushDeliveryStatus::Rejected );
+            _deliveryQueue.complete( deliveryID, PushDeliveryStatus::Rejected );
             return;
         }
         queueSend( deliveryID, makeMessageJSON( {}, topic, message ), now );
@@ -181,7 +180,7 @@ namespace sw
     {
         if ( _sendURL.empty() )
         {
-            complete( deliveryID, PushDeliveryStatus::Rejected ); // 보낼 주소가 기반 주소를 벗어났다(생성 때 오류 로그). 다른 출처로 토큰을 보내지 않는다
+            _deliveryQueue.complete( deliveryID, PushDeliveryStatus::Rejected ); // 보낼 주소가 기반 주소를 벗어났다(생성 때 오류 로그). 다른 출처로 토큰을 보내지 않는다
             return;
         }
         HTTPClientRequest request;
@@ -191,7 +190,7 @@ namespace sw
         request._bodyBytes.assign( bodyBytes.data(), bodyBytes.size() );
         request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( _tokenSource.getToken() ) );
         request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/json" } );
-        _mapRequestToDelivery[_pHTTPClient->submitRequest( request )] = deliveryID;
+        _deliveryQueue.trackRequest( _pHTTPClient->submitRequest( request ), deliveryID );
     }
 
     void FCMPushProvider::flushWaiting( ServiceAccountTokenSource::ResponseResult serviceResult, UnixMilliseconds now )
@@ -203,7 +202,7 @@ namespace sw
             if ( serviceResult == ServiceAccountTokenSource::ResponseResult::Granted )
                 submitSend( waiting._deliveryID, waiting._bodyBytes, now );
             else
-                complete( waiting._deliveryID, serviceResult == ServiceAccountTokenSource::ResponseResult::Retryable ? PushDeliveryStatus::Transient : PushDeliveryStatus::Rejected );
+                _deliveryQueue.complete( waiting._deliveryID, serviceResult == ServiceAccountTokenSource::ResponseResult::Retryable ? PushDeliveryStatus::Transient : PushDeliveryStatus::Rejected );
         }
     }
 
@@ -215,12 +214,7 @@ namespace sw
             _tokenSource.invalidate();
             SW_LOG_WARNING_ID( "FcmPushProvider.FCMRejectedAccessToken", "FCM rejected the access token (status %#) - it will be requested again", response.getStatusCode() );
         }
-        complete( deliveryID, mapStatus( response ), computeRetryAfter( response, now ) );
-    }
-
-    void FCMPushProvider::complete( uint64 deliveryID, PushDeliveryStatus status, Duration retryAfter )
-    {
-        _resultBuffer.push( PushDeliveryResult{ deliveryID, retryAfter, status } );
+        _deliveryQueue.complete( deliveryID, mapStatus( response ), computeRetryAfter( response, now ) );
     }
 
     void FCMPushProvider::update( UnixMilliseconds now )
@@ -236,17 +230,14 @@ namespace sw
                 flushWaiting( serviceResult, now );
                 continue;
             }
-            const auto requestIt = _mapRequestToDelivery.find( response._requestID );
-            if ( requestIt == _mapRequestToDelivery.end() )
-                continue;
-            const uint64 deliveryID = requestIt->second;
-            _mapRequestToDelivery.erase( requestIt );
-            finishSend( deliveryID, response, now );
+            const optional<uint64> deliveryID = _deliveryQueue.takeDelivery( response._requestID );
+            if ( deliveryID.has_value() )
+                finishSend( *deliveryID, response, now );
         }
     }
 
     int32 FCMPushProvider::pollResults( vector<PushDeliveryResult>& outListResult )
     {
-        return static_cast<int32>( _resultBuffer.moveAllTo( outListResult ) );
+        return _deliveryQueue.pollResults( outListResult );
     }
 } // namespace sw
