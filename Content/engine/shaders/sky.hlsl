@@ -15,8 +15,8 @@
 //     (레일리 · 미 위상 × 해 전달률 + 산란 × Ψ)를 적분하고 땅에 닿으면 땅 반사를 더한다.
 //   공중 원근 32x32 칸 × 32 조각 — 3D 텍스처가 RHI 에 없어 조각을 가로로 이은 2D(1024x32)다. 칸은 화면 UV, 조각 s 는 눈에서 (s + 1) km(kSkyAerialSliceKm)까지의 (산란 rgb, 평균 전달률)이다.
 //     안개 패스(fog.hlsl)가 장면 위에 덮는다.
-//   C++ SkyAtmosphere(SkyGradient.cpp)가 같은 식 · 같은 구간 수 · 같은 상수 · 같은 LUT 크기다(식을 고치면 두 곳을 함께). 반직선은 늘 반지름 r · 천정 코사인 μ 로 받는다 —
-//   행성 반지름이 6360 km 라 좌표 제곱끼리 빼면 float 자리 수를 잃는다. LUT 패스는 텍셀마다 따로 적분하므로 픽셀 패스다(그룹 공유로 얻을 것이 없고, 에뮬 백엔드의 컴퓨트는 앞 LUT 를 읽지 못한다).
+//   기하 · LUT 좌표 · 위상 식은 C++ SkyAtmosphere(SkyGradient.cpp)와 같은 파일(sky_atmosphere_math.hlsli)을 컴파일하고, 구간 수 · 상수 · LUT 크기는 sky_atmosphere.hlsli 가 정본이다.
+//   LUT 패스는 텍셀마다 따로 적분하므로 픽셀 패스다(그룹 공유로 얻을 것이 없고, 에뮬 백엔드의 컴퓨트는 앞 LUT 를 읽지 못한다).
 //
 // 볼륨 구름(g_SkyCloudColor.w = 2): 저해상도 패스(volumetric_clouds.hlsl)가 먼저 걸어 둔 결과(역할 SkyClouds)를 하늘 위에 얹는다. 패스가 돌지 않은 뷰는 구름이 없다.
 // 평면 구름(g_SkyCloudColor.w = 1): 눈 위 고정 고도의 평면(g_SkyCloudShape.y km)에 값 노이즈 fbm 을 놓고 바람으로 흘린다(시간 = g_SwMaterialTime). 레이마치 없음. 평면 위 점 = 눈 xz 를 원점으로 한 시선의 평면 교점이라
@@ -24,6 +24,7 @@
 #include "binding.hlsli"
 #include "hash.hlsli"
 #include "sky_atmosphere.hlsli"
+#include "sky_atmosphere_math.hlsli"
 
 struct PSInput
 {
@@ -36,7 +37,6 @@ static const uint   kTransmittanceSteps         = SW_SKY_TRANSMITTANCE_STEP_COUN
 static const uint   kMultiScatteringSteps       = SW_SKY_MULTI_SCATTERING_STEP_COUNT;
 static const uint   kMultiScatteringSqrtSamples = SW_SKY_MULTI_SCATTERING_SQRT_SAMPLE_COUNT;
 static const uint   kSkyViewSteps               = SW_SKY_VIEW_STEP_COUNT;
-static const float2 kTransmittanceLUTSize       = float2( (float)SW_SKY_TRANSMITTANCE_LUT_WIDTH, (float)SW_SKY_TRANSMITTANCE_LUT_HEIGHT );
 static const float  kMultiScatteringLUTSize     = (float)SW_SKY_MULTI_SCATTERING_LUT_SIZE;
 static const uint   kSkyAerialCellCount         = 32u; // 공중 원근 칸 한 변 = 첨부 SkyAerialPerspectiveLUT 의 세로(조각 수는 가로 / 세로 — 읽는 쪽은 크기에서 센다)
 static const float  kRayleighScaleHeightKm      = SW_SKY_RAYLEIGH_SCALE_HEIGHT_KM;
@@ -44,7 +44,6 @@ static const float  kMieExtinctionRatio         = SW_SKY_MIE_EXTINCTION_RATIO;
 static const float3 kOzoneAbsorptionPerKm       = float3( SW_SKY_OZONE_ABSORPTION_R_PER_KM, SW_SKY_OZONE_ABSORPTION_G_PER_KM, SW_SKY_OZONE_ABSORPTION_B_PER_KM );
 static const float  kOzoneCenterKm              = SW_SKY_OZONE_CENTER_KM;
 static const float  kOzoneHalfWidthKm           = SW_SKY_OZONE_HALF_WIDTH_KM;
-static const float  kMinExtinctionPerKm         = SW_SKY_MIN_EXTINCTION_PER_KM;
 static const float  kSunDiscRadianceScale       = 50.0f;                       // 원반이 번지도록 해 복사휘도에 곱하는 배율(셰이더만)
 static const float  kCloudHorizonFadeStart      = SW_CLOUD_HORIZON_FADE_START; // 이 y 아래는 구름이 없다(volumetric_clouds.hlsl 과 같은 값)
 static const float  kCloudHorizonFadeRange      = SW_CLOUD_HORIZON_FADE_RANGE; // 이 폭으로 서서히 나타난다
@@ -62,7 +61,7 @@ PSInput VSMain( uint vertexID : SV_VertexID )
 }
 
 // ------------------------------------------------------------------------------
-// 대기 식 — C++ SkyGradientInternal 과 한 줄씩 같다(거리 단위 km).
+// 대기 식(거리 단위 km) — 기하 · 좌표 · 위상은 SkyAtmosphereMath, 여기는 상수 버퍼 · LUT 를 읽는 감싸개와 rgb 매질이다.
 // ------------------------------------------------------------------------------
 float getPlanetRadius()
 {
@@ -93,64 +92,35 @@ AtmosphereMedium sampleMedium( float heightKm )
     return medium;
 }
 
-/** @brief 구간 하나를 지나며 쌓이는 빛 — 구간 안의 감쇠까지 적분한 꼴((S − S·T) / σt)이다. 소멸이 아주 작은 성분은 S · 길이다. */
+/** @brief 구간 하나를 지나며 쌓이는 빛(성분마다 `SkyAtmosphereMath::integrateStep`)입니다. */
 float3 integrateStep( float3 source, float3 extinction, float3 stepTransmit, float stepLength )
 {
-    const float3 integrated = ( source - source * stepTransmit ) / max( extinction, kMinExtinctionPerKm );
-    return lerp( source * stepLength, integrated, step( kMinExtinctionPerKm, extinction ) );
-}
-
-/** @brief 반지름 r · 천정 코사인 μ 의 반직선과 반지름 radius 의 구의 판별식 r²(μ² − 1) + radius² 입니다. */
-float computeDiscriminant( float r, float mu, float radius )
-{
-    return ( radius - r ) * ( radius + r ) + r * r * mu * mu;
+    return float3( SkyAtmosphereMath::integrateStep( source.x, extinction.x, stepTransmit.x, stepLength ), SkyAtmosphereMath::integrateStep( source.y, extinction.y, stepTransmit.y, stepLength ),
+                   SkyAtmosphereMath::integrateStep( source.z, extinction.z, stepTransmit.z, stepLength ) );
 }
 
 float computeDistanceToTop( float r, float mu )
 {
-    return max( 0.0f, -r * mu + sqrt( max( computeDiscriminant( r, mu, getTopRadius() ), 0.0f ) ) );
+    return SkyAtmosphereMath::computeDistanceToTop( r, mu, getTopRadius() );
 }
 
 /** @brief 반직선이 행성에 닿으면 true 이고 @p outDistance 가 그 거리입니다. */
 bool tryComputeDistanceToGround( float r, float mu, out float outDistance )
 {
-    const float discriminant = computeDiscriminant( r, mu, getPlanetRadius() );
-    outDistance              = max( 0.0f, -r * mu - sqrt( max( discriminant, 0.0f ) ) );
-    return mu < 0.0f && discriminant >= 0.0f;
+    outDistance = SkyAtmosphereMath::computeDistanceToGround( r, mu, getPlanetRadius() );
+    return SkyAtmosphereMath::hitsGround( r, mu, getPlanetRadius() );
 }
 
-/** @brief 반지름 r · 천정 코사인 μ 의 반직선 위 거리 t 인 점의 높이(km)입니다. r_t² − R² 를 바로 세어 뺄셈의 자리 수를 지킨다. */
 float computeHeightAt( float r, float mu, float t )
 {
-    const float planetRadius      = getPlanetRadius();
-    const float squaredOverPlanet = t * t + 2.0f * r * mu * t + ( r - planetRadius ) * ( r + planetRadius );
-    const float radius            = sqrt( max( planetRadius * planetRadius + squaredOverPlanet, 0.0f ) );
-    return squaredOverPlanet / ( radius + planetRadius );
-}
-
-/** @brief 0..1 값을 텍셀 가운데 사이로 옮긴다(첫 · 끝 텍셀 가운데가 0 · 1). */
-float toSubUV( float value, float size )
-{
-    return 0.5f / size + value * ( 1.0f - 1.0f / size );
-}
-
-float fromSubUV( float uv, float size )
-{
-    return ( uv - 0.5f / size ) / ( 1.0f - 1.0f / size );
+    return SkyAtmosphereMath::computeHeightAt( r, mu, t, getPlanetRadius() );
 }
 
 /** @brief 전달률 LUT 의 UV 입니다(Bruneton 매개화 — 가로 μ, 세로 r). */
 float2 computeTransmittanceUV( float r, float mu )
 {
-    const float planetRadius       = getPlanetRadius();
-    const float topRadius          = getTopRadius();
-    const float topHorizonDistance = sqrt( ( topRadius - planetRadius ) * ( topRadius + planetRadius ) );
-    const float horizonDistance    = sqrt( max( ( r - planetRadius ) * ( r + planetRadius ), 0.0f ) );
-    const float distance           = computeDistanceToTop( r, mu );
-    const float minimum            = topRadius - r;
-    const float maximum            = horizonDistance + topHorizonDistance;
-    const float distanceRatio      = maximum > minimum ? ( distance - minimum ) / ( maximum - minimum ) : 0.0f;
-    return float2( toSubUV( saturate( distanceRatio ), kTransmittanceLUTSize.x ), toSubUV( saturate( horizonDistance / topHorizonDistance ), kTransmittanceLUTSize.y ) );
+    const SkyTransmittanceCoord coord = SkyAtmosphereMath::computeTransmittanceCoord( getPlanetRadius(), getTopRadius(), r, mu );
+    return float2( coord._u, coord._v );
 }
 
 /** @brief 반지름 r 의 점에서 천정과 cosZenith 의 각을 이룬 방향으로 대기 끝까지의 전달률(LUT)입니다. 그 방향이 행성에 닿으면 0 입니다. */
@@ -165,7 +135,8 @@ float3 sampleTransmittance( float r, float cosZenith )
 /** @brief 높이 · 해 천정 코사인의 다중 산란 Ψ(LUT)입니다. LUT 패스끼리는 원본(SourceColor) 역할로 건다. */
 float3 sampleMultiScattering( float heightKm, float cosSunZenith )
 {
-    const float2 uv = float2( toSubUV( saturate( cosSunZenith * 0.5f + 0.5f ), kMultiScatteringLUTSize ), toSubUV( saturate( heightKm / g_SkyAtmosphereGeometry.y ), kMultiScatteringLUTSize ) );
+    const float2 uv = float2( SkyAtmosphereMath::toSubUV( saturate( cosSunZenith * 0.5f + 0.5f ), kMultiScatteringLUTSize ),
+                              SkyAtmosphereMath::toSubUV( saturate( heightKm / g_SkyAtmosphereGeometry.y ), kMultiScatteringLUTSize ) );
     return Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SourceColor ), uv ).rgb;
 }
 
@@ -198,10 +169,8 @@ float3 integrateView( float3 direction, float3 toSun, float maxDistanceKm, uint 
     const float stepLength  = length / (float)stepCount;
 
     const float cosine        = dot( direction, toSun );
-    const float phaseRayleigh = 3.0f / ( 16.0f * kPi ) * ( 1.0f + cosine * cosine );
-    const float squaredG      = g_SkyAtmosphereMie.z * g_SkyAtmosphereMie.z;
-    const float phaseMie      = 3.0f / ( 8.0f * kPi ) * ( ( 1.0f - squaredG ) * ( 1.0f + cosine * cosine ) ) /
-                           ( ( 2.0f + squaredG ) * pow( max( 1.0f + squaredG - 2.0f * g_SkyAtmosphereMie.z * cosine, 1.0e-4f ), 1.5f ) );
+    const float phaseRayleigh = SkyAtmosphereMath::computeRayleighPhase( cosine );
+    const float phaseMie      = SkyAtmosphereMath::computeMiePhase( cosine, g_SkyAtmosphereMie.z );
 
     const float3 origin     = float3( 0.0f, r, 0.0f );
     float3       throughput = float3( 1.0f, 1.0f, 1.0f );
@@ -267,19 +236,11 @@ float2 computeTargetUV( PSInput input )
 #if defined( SW_PASS_SKY_TRANSMITTANCE_LUT )
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
-    // 텍셀 UV → (r, μ): computeTransmittanceUV 의 역. C++ SkyGradientInternal::computeTransmittanceParams 와 같다.
-    const float2 uv                 = computeTargetUV( input );
-    const float  planetRadius       = getPlanetRadius();
-    const float  topRadius          = getTopRadius();
-    const float  distanceRatio      = saturate( fromSubUV( uv.x, kTransmittanceLUTSize.x ) );
-    const float  radiusRatio        = saturate( fromSubUV( uv.y, kTransmittanceLUTSize.y ) );
-    const float  topHorizonDistance = sqrt( ( topRadius - planetRadius ) * ( topRadius + planetRadius ) );
-    const float  horizonDistance    = topHorizonDistance * radiusRatio;
-    const float  r                  = sqrt( horizonDistance * horizonDistance + planetRadius * planetRadius );
-    const float  minimum            = topRadius - r;
-    const float  maximum            = horizonDistance + topHorizonDistance;
-    const float  distance           = minimum + distanceRatio * ( maximum - minimum );
-    const float  mu                 = distance <= 0.0f ? 1.0f : clamp( ( ( topRadius - r ) * ( topRadius + r ) - distance * distance ) / ( 2.0f * r * distance ), -1.0f, 1.0f );
+    // 텍셀 UV → (r, μ): computeTransmittanceUV 의 역.
+    const float2 uv  = computeTargetUV( input );
+    const SkyRay ray = SkyAtmosphereMath::computeTransmittanceRay( getPlanetRadius(), getTopRadius(), uv.x, uv.y );
+    const float  r   = ray._radius;
+    const float  mu  = ray._cosZenith;
 
     const float stepLength = computeDistanceToTop( r, mu ) / (float)kTransmittanceSteps;
     float3      depth      = float3( 0.0f, 0.0f, 0.0f );
@@ -294,8 +255,8 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 텍셀 → (해 천정 코사인, 높이). C++ SkyGradientInternal::integrateMultiScattering 과 같다 — 해 전달률은 전달률 LUT(역할 SkyTransmittance)를 읽는다.
     const float2 uv           = computeTargetUV( input );
-    const float  cosSunZenith = saturate( fromSubUV( uv.x, kMultiScatteringLUTSize ) ) * 2.0f - 1.0f;
-    const float  height       = saturate( fromSubUV( uv.y, kMultiScatteringLUTSize ) ) * g_SkyAtmosphereGeometry.y;
+    const float  cosSunZenith = saturate( SkyAtmosphereMath::fromSubUV( uv.x, kMultiScatteringLUTSize ) ) * 2.0f - 1.0f;
+    const float  height       = saturate( SkyAtmosphereMath::fromSubUV( uv.y, kMultiScatteringLUTSize ) ) * g_SkyAtmosphereGeometry.y;
     const float  planetRadius = getPlanetRadius();
     const float  r            = planetRadius + height;
     const float3 toSun        = float3( sqrt( max( 1.0f - cosSunZenith * cosSunZenith, 0.0f ) ), cosSunZenith, 0.0f );

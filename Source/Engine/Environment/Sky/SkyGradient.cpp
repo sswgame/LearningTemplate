@@ -8,17 +8,19 @@
 
 #include "Engine/Config/EngineConfig.h"
 
+#include "sky_atmosphere_math.hlsli"
+
 namespace sw
 {
     namespace
     {
         /**
-         * @brief 대기 식의 조각입니다 — sky.hlsl 의 같은 이름 함수와 한 줄씩 같다. 반직선은 늘 반지름 r · 천정 코사인 μ 로 받는다(행성 반지름이 6360 km 라 좌표 제곱끼리 빼면 자리 수를 잃는다).
+         * @brief 대기 LUT 를 CPU 로 굽는 조각입니다. 기하 · LUT 좌표 · 위상은 sky.hlsl 과 같은 파일(sky_atmosphere_math.hlsli)을 부르고, rgb 매질 · 적분 · 표 읽기만 여기 있다.
          */
         struct SkyGradientInternal
         {
-            static constexpr float32 kMinExtinctionPerKm = SW_SKY_MIN_EXTINCTION_PER_KM;
-            static constexpr float32 kInvFourPi          = 1.0f / ( 4.0f * MathUtil::kPi );
+            using AtmosphereMath                = shadermath::SkyAtmosphereMath;
+            static constexpr float32 kInvFourPi = 1.0f / ( 4.0f * MathUtil::kPi );
 
             /** @brief 높이 하나의 매질 — 레일리 산란(rgb) · 미 산란 · 소멸(레일리 + 미 소멸 + 오존 흡수)입니다. */
             struct Medium
@@ -42,81 +44,25 @@ namespace sw
 
             static float3 expNegative( const float3& depth ) { return float3{ MathUtil::exp( -depth._x ), MathUtil::exp( -depth._y ), MathUtil::exp( -depth._z ) }; }
 
-            /** @brief 구간 하나를 지나며 쌓이는 빛 — 구간 안의 감쇠까지 적분한 꼴(Hillaire 2015, (S − S·T) / σt)이다. 소멸이 아주 작은 성분은 S · 길이다. */
+            /** @brief `AtmosphereMath::integrateStep` 의 rgb 판입니다. */
             static float3 integrateStep( const float3& source, const float3& extinction, const float3& stepTransmittance, float32 stepLength )
             {
-                const auto integrate = []( float32 value, float32 extinctionValue, float32 transmit, float32 length )
-                { return extinctionValue >= kMinExtinctionPerKm ? ( value - value * transmit ) / extinctionValue : value * length; };
-                return float3{ integrate( source._x, extinction._x, stepTransmittance._x, stepLength ), integrate( source._y, extinction._y, stepTransmittance._y, stepLength ),
-                               integrate( source._z, extinction._z, stepTransmittance._z, stepLength ) };
-            }
-
-            /** @brief 반지름 r · 천정 코사인 μ 의 반직선과 반지름 @p radius 의 구의 판별식 r²(μ² − 1) + radius² 입니다. */
-            static float32 computeDiscriminant( float32 r, float32 cosZenith, float32 radius ) { return ( radius - r ) * ( radius + r ) + r * r * cosZenith * cosZenith; }
-
-            static float32 computeDistanceToTop( float32 r, float32 cosZenith, float32 topRadius )
-            {
-                return MathUtil::max( 0.0f, -r * cosZenith + MathUtil::sqrt( MathUtil::max( computeDiscriminant( r, cosZenith, topRadius ), 0.0f ) ) );
-            }
-
-            static bool tryComputeDistanceToGround( float32 r, float32 cosZenith, float32 planetRadius, float32& outDistance )
-            {
-                const float32 discriminant = computeDiscriminant( r, cosZenith, planetRadius );
-                if ( cosZenith >= 0.0f || discriminant < 0.0f )
-                    return false;
-                outDistance = MathUtil::max( 0.0f, -r * cosZenith - MathUtil::sqrt( discriminant ) );
-                return true;
-            }
-
-            /** @brief 반지름 r · 천정 코사인 μ 의 반직선 위 거리 @p t 인 점의 높이(km)입니다. r_t² − R² 를 바로 세어 뺄셈의 자리 수를 지킨다. */
-            static float32 computeHeightAt( float32 r, float32 cosZenith, float32 t, float32 planetRadius )
-            {
-                const float32 squaredOverPlanet = t * t + 2.0f * r * cosZenith * t + ( r - planetRadius ) * ( r + planetRadius );
-                const float32 radius            = MathUtil::sqrt( MathUtil::max( planetRadius * planetRadius + squaredOverPlanet, 0.0f ) );
-                return squaredOverPlanet / ( radius + planetRadius );
-            }
-
-            /** @brief 0..1 값을 텍셀 가운데 사이로 옮긴다(첫 · 끝 텍셀 가운데가 0 · 1 — Bruneton 2017). */
-            static float32 toSubUV( float32 value, uint32 size ) { return 0.5f / static_cast<float32>( size ) + value * ( 1.0f - 1.0f / static_cast<float32>( size ) ); }
-            static float32 fromSubUV( float32 uv, uint32 size ) { return ( uv - 0.5f / static_cast<float32>( size ) ) / ( 1.0f - 1.0f / static_cast<float32>( size ) ); }
-
-            /** @brief 전달률 LUT 의 UV 입니다(Bruneton 매개화 — 가로 μ, 세로 r). 행성에 닿는 방향은 받지 않는다(부르는 쪽이 가린다). */
-            static float2 computeTransmittanceUV( float32 planetRadius, float32 topRadius, float32 r, float32 cosZenith )
-            {
-                const float32 topHorizonDistance = MathUtil::sqrt( ( topRadius - planetRadius ) * ( topRadius + planetRadius ) );
-                const float32 horizonDistance    = MathUtil::sqrt( MathUtil::max( ( r - planetRadius ) * ( r + planetRadius ), 0.0f ) );
-                const float32 distance           = computeDistanceToTop( r, cosZenith, topRadius );
-                const float32 minimum            = topRadius - r;
-                const float32 maximum            = horizonDistance + topHorizonDistance;
-                const float32 distanceRatio      = maximum > minimum ? ( distance - minimum ) / ( maximum - minimum ) : 0.0f;
-                return float2{ toSubUV( MathUtil::saturate( distanceRatio ), SkyAtmosphereTables::kTransmittanceWidth ), toSubUV( MathUtil::saturate( horizonDistance / topHorizonDistance ), SkyAtmosphereTables::kTransmittanceHeight ) };
-            }
-
-            /** @brief `computeTransmittanceUV` 의 역입니다 — 텍셀 UV 에서 반지름 · 천정 코사인을 낸다. */
-            static void computeTransmittanceParams( float32 planetRadius, float32 topRadius, float32 u, float32 v, float32& outRadius, float32& outCosZenith )
-            {
-                const float32 distanceRatio      = MathUtil::saturate( fromSubUV( u, SkyAtmosphereTables::kTransmittanceWidth ) );
-                const float32 radiusRatio        = MathUtil::saturate( fromSubUV( v, SkyAtmosphereTables::kTransmittanceHeight ) );
-                const float32 topHorizonDistance = MathUtil::sqrt( ( topRadius - planetRadius ) * ( topRadius + planetRadius ) );
-                const float32 horizonDistance    = topHorizonDistance * radiusRatio;
-                const float32 r                  = MathUtil::sqrt( horizonDistance * horizonDistance + planetRadius * planetRadius );
-                const float32 minimum            = topRadius - r;
-                const float32 maximum            = horizonDistance + topHorizonDistance;
-                const float32 distance           = minimum + distanceRatio * ( maximum - minimum );
-                outRadius                        = r;
-                outCosZenith                     = distance <= 0.0f ? 1.0f : MathUtil::clamp( ( ( topRadius - r ) * ( topRadius + r ) - distance * distance ) / ( 2.0f * r * distance ), -1.0f, 1.0f );
+                return float3{ AtmosphereMath::integrateStep( source._x, extinction._x, stepTransmittance._x, stepLength ),
+                               AtmosphereMath::integrateStep( source._y, extinction._y, stepTransmittance._y, stepLength ),
+                               AtmosphereMath::integrateStep( source._z, extinction._z, stepTransmittance._z, stepLength ) };
             }
 
             /** @brief 반지름 r · 천정 코사인 μ 에서 대기 끝까지의 전달률 — 전달률 LUT 텍셀 하나의 적분이다. */
             static float3 integrateTransmittance( const SkyAtmosphere& atmosphere, float32 r, float32 cosZenith )
             {
                 const float32 planetRadius = atmosphere._planetRadiusKm;
-                const float32 stepLength   = computeDistanceToTop( r, cosZenith, planetRadius + atmosphere._atmosphereHeightKm ) / static_cast<float32>( SkyAtmosphere::kTransmittanceStepCount );
-                float3        depth{};
+                const float32 stepLength =
+                    AtmosphereMath::computeDistanceToTop( r, cosZenith, planetRadius + atmosphere._atmosphereHeightKm ) / static_cast<float32>( SkyAtmosphere::kTransmittanceStepCount );
+                float3 depth{};
                 for ( uint32 step = 0; step < SkyAtmosphere::kTransmittanceStepCount; ++step )
                 {
                     const float32 t = ( static_cast<float32>( step ) + 0.5f ) * stepLength;
-                    depth += sampleMedium( atmosphere, computeHeightAt( r, cosZenith, t, planetRadius ) )._extinction * stepLength;
+                    depth += sampleMedium( atmosphere, AtmosphereMath::computeHeightAt( r, cosZenith, t, planetRadius ) )._extinction * stepLength;
                 }
                 return expNegative( depth );
             }
@@ -150,15 +96,15 @@ namespace sw
                         const float32 sinTheta = MathUtil::sqrt( MathUtil::max( 1.0f - cosTheta * cosTheta, 0.0f ) );
                         const float32 phi      = MathUtil::kTwoPi * ( static_cast<float32>( column ) + 0.5f ) / static_cast<float32>( sqrtCount );
                         const float3  direction{ sinTheta * MathUtil::cos( phi ), cosTheta, sinTheta * MathUtil::sin( phi ) };
-                        float32       groundDistance{ 0.0f };
-                        const bool    bHitsGround = tryComputeDistanceToGround( r, cosTheta, planetRadius, groundDistance );
-                        const float32 length      = bHitsGround ? groundDistance : computeDistanceToTop( r, cosTheta, topRadius );
-                        const float32 stepLength  = length / static_cast<float32>( SkyAtmosphere::kMultiScatteringStepCount );
+                        const bool    bHitsGround    = AtmosphereMath::hitsGround( r, cosTheta, planetRadius );
+                        const float32 groundDistance = bHitsGround ? AtmosphereMath::computeDistanceToGround( r, cosTheta, planetRadius ) : 0.0f;
+                        const float32 length         = bHitsGround ? groundDistance : AtmosphereMath::computeDistanceToTop( r, cosTheta, topRadius );
+                        const float32 stepLength     = length / static_cast<float32>( SkyAtmosphere::kMultiScatteringStepCount );
                         float3        viewTransmittance{ 1.0f, 1.0f, 1.0f };
                         for ( uint32 step = 0; step < SkyAtmosphere::kMultiScatteringStepCount; ++step )
                         {
                             const float32 t            = ( static_cast<float32>( step ) + 0.5f ) * stepLength;
-                            const float32 height       = computeHeightAt( r, cosTheta, t, planetRadius );
+                            const float32 height       = AtmosphereMath::computeHeightAt( r, cosTheta, t, planetRadius );
                             const float3  position     = float3{ 0.0f, r, 0.0f } + direction * t;
                             const Medium  medium       = sampleMedium( atmosphere, height );
                             const float3  scattering   = medium._rayleigh + float3{ medium._mie, medium._mie, medium._mie };
@@ -206,8 +152,7 @@ namespace sw
     {
         using Internal  = SkyGradientInternal;
         const float32 r = _planetRadiusKm + _observerAltitudeKm + MathUtil::max( heightAboveObserverKm, 0.0f );
-        float32       groundDistance{ 0.0f };
-        if ( Internal::tryComputeDistanceToGround( r, toSun._y, _planetRadiusKm, groundDistance ) )
+        if ( Internal::AtmosphereMath::hitsGround( r, toSun._y, _planetRadiusKm ) )
             return float3{};
         return Internal::integrateTransmittance( *this, r, toSun._y );
     }
@@ -228,22 +173,22 @@ namespace sw
         {
             for ( uint32 column = 0; column < SkyAtmosphereTables::kTransmittanceWidth; ++column )
             {
-                float32 r{ 0.0f };
-                float32 cosZenith{ 0.0f };
-                Internal::computeTransmittanceParams( _planetRadiusKm, topRadius, ( static_cast<float32>( column ) + 0.5f ) / static_cast<float32>( SkyAtmosphereTables::kTransmittanceWidth ),
-                                                      ( static_cast<float32>( row ) + 0.5f ) / static_cast<float32>( SkyAtmosphereTables::kTransmittanceHeight ), r, cosZenith );
-                tables._listTransmittance[static_cast<size_t>( row ) * SkyAtmosphereTables::kTransmittanceWidth + column] = Internal::integrateTransmittance( *this, r, cosZenith );
+                const shadermath::SkyRay ray =
+                    Internal::AtmosphereMath::computeTransmittanceRay( _planetRadiusKm, topRadius, ( static_cast<float32>( column ) + 0.5f ) / static_cast<float32>( SkyAtmosphereTables::kTransmittanceWidth ),
+                                                                       ( static_cast<float32>( row ) + 0.5f ) / static_cast<float32>( SkyAtmosphereTables::kTransmittanceHeight ) );
+                tables._listTransmittance[static_cast<size_t>( row ) * SkyAtmosphereTables::kTransmittanceWidth + column] = Internal::integrateTransmittance( *this, ray._radius, ray._cosZenith );
             }
         }
         // 다중 산란은 위에서 구운 전달률을 읽는다(GPU 패스 차례와 같다).
-        const uint32 size = SkyAtmosphereTables::kMultiScatteringSize;
+        const uint32  size      = SkyAtmosphereTables::kMultiScatteringSize;
+        const float32 sizeFloat = static_cast<float32>( size );
         tables._listMultiScattering.resize( static_cast<size_t>( size ) * size );
         for ( uint32 row = 0; row < size; ++row )
         {
             for ( uint32 column = 0; column < size; ++column )
             {
-                const float32 cosSunZenith                                              = MathUtil::saturate( Internal::fromSubUV( ( static_cast<float32>( column ) + 0.5f ) / static_cast<float32>( size ), size ) ) * 2.0f - 1.0f;
-                const float32 height                                                    = MathUtil::saturate( Internal::fromSubUV( ( static_cast<float32>( row ) + 0.5f ) / static_cast<float32>( size ), size ) ) * _atmosphereHeightKm;
+                const float32 cosSunZenith                                              = MathUtil::saturate( Internal::AtmosphereMath::fromSubUV( ( static_cast<float32>( column ) + 0.5f ) / sizeFloat, sizeFloat ) ) * 2.0f - 1.0f;
+                const float32 height                                                    = MathUtil::saturate( Internal::AtmosphereMath::fromSubUV( ( static_cast<float32>( row ) + 0.5f ) / sizeFloat, sizeFloat ) ) * _atmosphereHeightKm;
                 tables._listMultiScattering[static_cast<size_t>( row ) * size + column] = Internal::integrateMultiScattering( *this, tables, groundAlbedo, height, cosSunZenith );
             }
         }
@@ -261,17 +206,14 @@ namespace sw
         const float32 cosZenith = direction._y;
 
         // 시선은 대기 끝까지, 행성 표면을 먼저 만나면 거기까지다(고도 0 의 아래 시선은 거리 0 에서 땅이다).
-        float32       groundDistance{ 0.0f };
-        const bool    bHitsGround = Internal::tryComputeDistanceToGround( r, cosZenith, planetRadius, groundDistance );
-        const float32 topDistance = Internal::computeDistanceToTop( r, cosZenith, topRadius );
-        const float32 length      = bHitsGround ? MathUtil::min( groundDistance, topDistance ) : topDistance;
+        const bool    bHitsGround = Internal::AtmosphereMath::hitsGround( r, cosZenith, planetRadius );
+        const float32 topDistance = Internal::AtmosphereMath::computeDistanceToTop( r, cosZenith, topRadius );
+        const float32 length      = bHitsGround ? MathUtil::min( Internal::AtmosphereMath::computeDistanceToGround( r, cosZenith, planetRadius ), topDistance ) : topDistance;
         const float32 stepLength  = length / static_cast<float32>( kSkyViewStepCount );
 
         const float32 cosine        = direction.dot( toSun );
-        const float32 phaseRayleigh = 3.0f / ( 16.0f * MathUtil::kPi ) * ( 1.0f + cosine * cosine );
-        const float32 squaredG      = _mieAnisotropy * _mieAnisotropy;
-        const float32 phaseMie      = 3.0f / ( 8.0f * MathUtil::kPi ) * ( ( 1.0f - squaredG ) * ( 1.0f + cosine * cosine ) ) /
-                                 ( ( 2.0f + squaredG ) * MathUtil::pow( MathUtil::max( 1.0f + squaredG - 2.0f * _mieAnisotropy * cosine, MathUtil::kLooseEpsilon ), 1.5f ) );
+        const float32 phaseRayleigh = Internal::AtmosphereMath::computeRayleighPhase( cosine );
+        const float32 phaseMie      = Internal::AtmosphereMath::computeMiePhase( cosine, _mieAnisotropy );
 
         const float3 origin{ 0.0f, r, 0.0f };
         float3       viewTransmittance{ 1.0f, 1.0f, 1.0f };
@@ -279,7 +221,7 @@ namespace sw
         for ( uint32 step = 0; step < kSkyViewStepCount; ++step )
         {
             const float32          t            = ( static_cast<float32>( step ) + 0.5f ) * stepLength;
-            const float32          height       = Internal::computeHeightAt( r, cosZenith, t, planetRadius );
+            const float32          height       = Internal::AtmosphereMath::computeHeightAt( r, cosZenith, t, planetRadius );
             const float32          sampleRadius = planetRadius + height;
             const float32          cosSun       = ( origin + direction * t ).dot( toSun ) / sampleRadius;
             const Internal::Medium medium       = Internal::sampleMedium( *this, height );
@@ -313,18 +255,18 @@ namespace sw
     float3 SkyAtmosphereTables::sampleTransmittance( float32 radiusKm, float32 cosZenith ) const
     {
         using Internal = SkyGradientInternal;
-        float32 groundDistance{ 0.0f };
-        if ( Internal::tryComputeDistanceToGround( radiusKm, cosZenith, _planetRadiusKm, groundDistance ) )
+        if ( Internal::AtmosphereMath::hitsGround( radiusKm, cosZenith, _planetRadiusKm ) )
             return float3{};
-        const float2 uv = Internal::computeTransmittanceUV( _planetRadiusKm, _planetRadiusKm + _atmosphereHeightKm, radiusKm, cosZenith );
-        return Internal::sampleBilinear( _listTransmittance, kTransmittanceWidth, kTransmittanceHeight, uv._x, uv._y );
+        const shadermath::SkyTransmittanceCoord coord = Internal::AtmosphereMath::computeTransmittanceCoord( _planetRadiusKm, _planetRadiusKm + _atmosphereHeightKm, radiusKm, cosZenith );
+        return Internal::sampleBilinear( _listTransmittance, kTransmittanceWidth, kTransmittanceHeight, coord._u, coord._v );
     }
 
     float3 SkyAtmosphereTables::sampleMultiScattering( float32 heightKm, float32 cosSunZenith ) const
     {
-        using Internal  = SkyGradientInternal;
-        const float32 u = Internal::toSubUV( MathUtil::saturate( cosSunZenith * 0.5f + 0.5f ), kMultiScatteringSize );
-        const float32 v = Internal::toSubUV( MathUtil::saturate( heightKm / _atmosphereHeightKm ), kMultiScatteringSize );
+        using Internal          = SkyGradientInternal;
+        const float32 sizeFloat = static_cast<float32>( kMultiScatteringSize );
+        const float32 u         = Internal::AtmosphereMath::toSubUV( MathUtil::saturate( cosSunZenith * 0.5f + 0.5f ), sizeFloat );
+        const float32 v         = Internal::AtmosphereMath::toSubUV( MathUtil::saturate( heightKm / _atmosphereHeightKm ), sizeFloat );
         return Internal::sampleBilinear( _listMultiScattering, kMultiScatteringSize, kMultiScatteringSize, u, v );
     }
 
