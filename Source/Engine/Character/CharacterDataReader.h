@@ -65,19 +65,20 @@ namespace sw
          * @brief 데이터 파일 하나를 새 값에 읽고, 오류가 없을 때만 @p outTarget 으로 옮깁니다(`StagedRead`). 손으로 읽는 종류의 로드 입구는 모두 이 한 길을 지난다.
          * @details 문서를 열고 루트 @p pRootName 을 찾아 @p fnRead 를 부른 뒤 모인 오류를 한 번에 로그로 낸다. 실패하면 @p outTarget 은 부르기 전 값 그대로다.
          *          `ReflectedXMLFile::loadAsset`(언리얼 `UDataAsset` 로더)과 같은 자리이고, 종류는 원소를 읽는 몸통만 적는다.
-         * @param fnRead `void( T& staged, const XMLNode& root, CharacterDataReader& reader )` 이거나 `void ( T::* )( const XMLNode&, CharacterDataReader& )` 입니다. 루트를 찾았을 때만 부른다.
+         * @param fnRead `void( T& staged, const XMLNode& root, Extra..., CharacterDataReader& reader )` 이거나 `void ( T::* )( const XMLNode&, Extra..., CharacterDataReader& )` 입니다. 루트를 찾았을 때만 부른다.
+         * @param extra 루트와 읽개 사이에 넘길 인자(처리기 등록부 · 본 배열 같은 읽기 문맥)입니다. 입구마다 같은 람다를 다시 적지 않게 한다.
          */
-        template <typename T, typename TRead>
-        [[nodiscard]] static bool loadStaged( const CharacterDataSource& source, const utf8* pRootName, T& outTarget, const TRead& fnRead )
+        template <typename T, typename TRead, typename... Extra>
+        [[nodiscard]] static bool loadStaged( const CharacterDataSource& source, const utf8* pRootName, T& outTarget, const TRead& fnRead, const Extra&... extra )
         {
             return StagedRead::into( outTarget, [&]( T& staged )
             {
                 const auto fnReadRoot = [&]( const XMLNode& root, CharacterDataReader& reader )
                 {
                     if constexpr ( std::is_member_function_pointer_v<TRead> )
-                        ( staged.*fnRead )( root, reader );
+                        ( staged.*fnRead )( root, extra..., reader );
                     else
-                        fnRead( staged, root, reader );
+                        fnRead( staged, root, extra..., reader );
                 };
                 return readDocument( source, pRootName, &fnReadRoot, &CharacterDataReader::invokeRootRead<decltype( fnReadRoot )> );
             } );

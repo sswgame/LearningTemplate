@@ -125,9 +125,7 @@ namespace sw
 {
     bool SocketSet::loadFromDetachedText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "SocketSet", *this,
-                                                [&]( SocketSet& staged, const XMLNode& root, CharacterDataReader& reader )
-        { staged.readLoaded( root, xmlText, kinds, pBones, reader ); } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "SocketSet", *this, &SocketSet::readLoaded, xmlText, kinds, pBones );
     }
 
     void SocketSet::readLoaded( const XMLNode& root, string_view text, const SocketKindTable& kinds, const CharacterBoneArray* pBones, CharacterDataReader& reader )
@@ -148,9 +146,7 @@ namespace sw
             reader.addError( "Character.FileUnreadable", "cannot read" );
             return reader.finish();
         }
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAssetText( text, assetID ), "SocketSet", *this,
-                                                [&]( SocketSet& staged, const XMLNode& root, CharacterDataReader& reader )
-        { staged.readLoaded( root, text, kinds, pBones, reader ); } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAssetText( text, assetID ), "SocketSet", *this, &SocketSet::readLoaded, string_view{ text }, kinds, pBones );
     }
 
     bool SocketSet::saveToFile( const AbsolutePath& absPath, const SocketKindTable& kinds ) const

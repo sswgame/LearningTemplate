@@ -98,7 +98,6 @@ namespace sw
     class AnimationNotifyComponent;
     class AnimationNotifyHandlerRegistrySubsystem;
     class CharacterDataReader;
-    struct CharacterDataSource;
     class GameObject;
     class IAnimationNotifyHandler;
     class XMLNode;
@@ -201,11 +200,9 @@ namespace sw
         bool isFootContactNotify( const hashed_string& notify ) const;
 
     private:
-        /** @brief 두 읽기 입구의 몸통입니다(`CharacterDataReader::loadStaged`). */
-        [[nodiscard]] bool load( const CharacterDataSource& source, const AnimationNotifyHandlerRegistrySubsystem& registry );
-        void               readRoot( const XMLNode& root, const AnimationNotifyHandlerRegistrySubsystem& registry, CharacterDataReader& reader );
-        void               readEntry( const XMLNode& node, const AnimationNotifyHandlerRegistrySubsystem& registry, CharacterDataReader& reader );
-        void               readFootContact( const XMLNode& node, CharacterDataReader& reader );
+        void readRoot( const XMLNode& root, const AnimationNotifyHandlerRegistrySubsystem& registry, CharacterDataReader& reader );
+        void readEntry( const XMLNode& node, const AnimationNotifyHandlerRegistrySubsystem& registry, CharacterDataReader& reader );
+        void readFootContact( const XMLNode& node, CharacterDataReader& reader );
 
     private:
         vector<AnimationNotifyEntry>    _listEntry;

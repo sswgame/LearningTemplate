@@ -57,16 +57,12 @@ namespace sw
 {
     bool FitTables::loadFromDetachedText( string_view xmlText, string_view sourceName, const FitOperatorRegistry& operators )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "FitTables", *this,
-                                                [&operators]( FitTables& staged, const XMLNode& root, CharacterDataReader& reader )
-        { staged.readRoot( root, operators, reader ); } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "FitTables", *this, &FitTables::readRoot, operators );
     }
 
     bool FitTables::loadFromAsset( const AssetID& assetID, const FitOperatorRegistry& operators )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "FitTables", *this,
-                                                [&operators]( FitTables& staged, const XMLNode& root, CharacterDataReader& reader )
-        { staged.readRoot( root, operators, reader ); } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "FitTables", *this, &FitTables::readRoot, operators );
     }
 
     void FitTables::readRoot( const XMLNode& root, const FitOperatorRegistry& operators, CharacterDataReader& reader )
