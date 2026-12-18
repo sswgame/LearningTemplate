@@ -482,10 +482,7 @@ namespace sw
             transaction.erase( ServiceMail::getMailTable(), mail._mailKey, mail._version );
             if ( mail._message._expires.count() > 0 ) // 받은 우편도 보관 기간 만료 인덱스가 있다
                 transaction.erase( ServiceMail::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( mail._message._expires, mailKey ) );
-            const ServiceStoreResult committed = attempt.commit( transaction );
-            if ( committed == ServiceStoreResult::Conflict )
-                return nullopt;
-            return committed == ServiceStoreResult::Ok ? MailboxServiceResult{ MailboxResult::Ok } : MailboxServiceResult::fail( OnlineError::kUnavailable );
+            return attempt.commitAnswer( transaction, MailboxServiceResult{ MailboxResult::Ok } );
         } );
     }
 

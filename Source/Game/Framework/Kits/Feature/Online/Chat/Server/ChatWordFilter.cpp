@@ -47,8 +47,7 @@ namespace sw
 
     void ChatTextNormalizer::setIgnored( vector<uint32> listCodepoint )
     {
-        VectorUtil::sort( listCodepoint );
-        listCodepoint.erase( std::unique( listCodepoint.begin(), listCodepoint.end() ), listCodepoint.end() );
+        VectorUtil::sortUnique( listCodepoint );
         _listIgnored = std::move( listCodepoint );
     }
 

@@ -38,6 +38,20 @@ namespace sw
         [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override;
         /** @brief 결과 정보를 받지 않는 커밋입니다. 가상 함수에 기본 인자를 두면 부르는 형식의 값이 쓰여 오버로드로 둔다. */
         [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction ) { return commit( transaction, nullptr ); }
+        /**
+         * @brief 커밋해 시도 함수의 답으로 바꿉니다. 충돌이면 빈 값(다시), Ok 면 @p okAnswer, 그 밖은 적용됐는지 모르므로 `kUnavailable` 입니다.
+         * @details 커밋이 된 뒤에만 할 일(결과 모으기)이 있으면 답이 @p okAnswer 와 같은지 보고 한다.
+         */
+        template <typename T>
+        [[nodiscard]] optional<T> commitAnswer( const ServiceTransaction& transaction, T okAnswer )
+        {
+            const ServiceStoreResult committed = commit( transaction );
+            if ( committed == ServiceStoreResult::Conflict )
+                return nullopt;
+            if ( committed != ServiceStoreResult::Ok )
+                return T::fail( OnlineError::kUnavailable );
+            return okAnswer;
+        }
 
     private:
         friend struct ServiceCommitRunner;

@@ -436,10 +436,7 @@ namespace sw
             {
                 ServiceTransaction transaction;
                 transaction.erase( getOwnerTable(), owned._key );
-                const ServiceStoreResult committed = attempt.commit( transaction );
-                if ( committed == ServiceStoreResult::Conflict )
-                    return nullopt;
-                return committed == ServiceStoreResult::Ok ? TradeServiceResult{ TradeResult::Ok } : TradeServiceResult::fail( OnlineError::kUnavailable );
+                return attempt.commitAnswer( transaction, TradeServiceResult{ TradeResult::Ok } );
             }
             if ( read != TradeResult::Ok )
                 return read;
@@ -473,10 +470,7 @@ namespace sw
         ServiceTransaction transaction;
         if ( stageClose( session, outClosed, transaction ) == false )
             return TradeServiceResult::fail( OnlineError::kInvalidRequest );
-        const ServiceStoreResult committed = attempt.commit( transaction );
-        if ( committed == ServiceStoreResult::Conflict )
-            return nullopt;
-        return committed == ServiceStoreResult::Ok ? TradeServiceResult{ TradeResult::Ok } : TradeServiceResult::fail( OnlineError::kUnavailable );
+        return attempt.commitAnswer( transaction, TradeServiceResult{ TradeResult::Ok } );
     }
 
     TradeServiceResult TradeStoreLogic::stageSettlement( uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& inoutNext, ServiceTransaction& inoutTransaction,

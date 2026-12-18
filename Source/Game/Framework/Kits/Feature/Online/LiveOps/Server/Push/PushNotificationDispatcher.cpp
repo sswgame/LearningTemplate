@@ -209,10 +209,7 @@ namespace sw
                     const LiveOpsServiceResult staged = stageDevice( attempt, accountID, key, ownerKey, pRegistration, maxDevicePerAccount, transaction );
                     if ( staged != LiveOpsResult::Ok )
                         return staged;
-                    const ServiceStoreResult committed = attempt.commit( transaction );
-                    if ( committed == ServiceStoreResult::Conflict )
-                        return nullopt; // 그사이 다른 기기가 등록됐거나 토큰이 옮겨 갔다
-                    return committed == ServiceStoreResult::Ok ? LiveOpsServiceResult{ LiveOpsResult::Ok } : LiveOpsServiceResult::fail( OnlineError::kUnavailable );
+                    return attempt.commitAnswer( transaction, LiveOpsServiceResult{ LiveOpsResult::Ok } ); // 그사이 다른 기기가 등록됐거나 토큰이 옮겨 갔다
                 } );
             }
         };

@@ -1019,10 +1019,7 @@ namespace sw
             ServiceAuditEntry audit = Internal::makeAuditEntry( identity._accountID, "account.unlink.platform", now );
             audit._before           = string( provider );
             ServiceAuditLog::stageEntry( transaction, audit, identity._accountID, pLink->_version );
-            const ServiceStoreResult commitResult = attempt.commit( transaction );
-            if ( commitResult == ServiceStoreResult::Conflict )
-                return nullopt;
-            return commitResult == ServiceStoreResult::Ok ? LoginResult::Ok : LoginServiceResult::fail( OnlineError::kUnavailable );
+            return attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
         } );
     }
 
@@ -1111,10 +1108,7 @@ namespace sw
             transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ identity._accountID }.view(), profile, profileVersion );
             transaction.erase( Internal::getDeletionTable(), LoginDeletionKey{ due, identity._accountID }.view() );
             ServiceAuditLog::stageEntry( transaction, Internal::makeAuditEntry( identity._accountID, "account.delete.cancel", now ), identity._accountID, profileVersion );
-            const ServiceStoreResult commitResult = attempt.commit( transaction );
-            if ( commitResult == ServiceStoreResult::Conflict )
-                return nullopt;
-            return commitResult == ServiceStoreResult::Ok ? LoginResult::Ok : LoginServiceResult::fail( OnlineError::kUnavailable );
+            return attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
         } );
     }
 
