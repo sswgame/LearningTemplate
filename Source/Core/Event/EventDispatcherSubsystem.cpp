@@ -69,10 +69,11 @@ namespace sw
         // `processEvents` 는 브로드캐스트 뒤에, `clear()` 와 소멸자도 이 일을 한다.
         for ( auto& [channel, list] : _mapChannelQueue )
         {
-            EventBase* pCurrent = list->_pHead.exchange( nullptr, std::memory_order_relaxed );
+            EventBase* pCurrent = list._pHead;
+            list                = ChannelEventList{};
             while ( pCurrent != nullptr )
             {
-                EventBase* pNext = pCurrent->_next.load( std::memory_order_relaxed );
+                EventBase* pNext = pCurrent->_next;
                 pCurrent->~EventBase();
                 pCurrent = pNext;
             }
@@ -104,9 +105,9 @@ namespace sw
 
             for ( auto& [channel, list] : _mapChannelQueue )
             {
-                EventBase* pHead = list->_pHead.exchange( nullptr, std::memory_order_relaxed );
-                if ( pHead != nullptr )
-                    activeChannels.emplace_back( channel, pHead );
+                if ( list._pHead != nullptr )
+                    activeChannels.emplace_back( channel, list._pHead );
+                list = ChannelEventList{};
             }
         }
 
@@ -118,17 +119,6 @@ namespace sw
             _bDispatching = SW_TRUE;
             for ( auto& [channel, pHead] : activeChannels )
             {
-                EventBase* pLinkedEvent = pHead;
-                EventBase* pPrevious{ nullptr };
-                while ( pLinkedEvent != nullptr )
-                {
-                    EventBase* pNext = pLinkedEvent->_next.load( std::memory_order_relaxed );
-                    pLinkedEvent->_next.store( pPrevious, std::memory_order_relaxed );
-                    pPrevious    = pLinkedEvent;
-                    pLinkedEvent = pNext;
-                }
-                pHead = pPrevious;
-
                 // 같은 타입이 이어지면 앞 이벤트가 찾은 멀티캐스트를 다시 쓴다(잠금 · 조회 · 참조 수 증감을 이벤트마다 하지 않는다).
                 // 찾은 칸은 나눠 주는 동안 사라지지 않는다 — 표를 지우는 `clear` 는 이 안에서 막혀 있고 구독 해제는 칸을 남긴다.
                 // 못 찾은 타입은 다시 찾는다 — 콜백이 그 타입을 새로 구독했을 수 있다.
@@ -148,7 +138,7 @@ namespace sw
                     if ( pMulticast != nullptr )
                         pMulticast->broadcast( *pEvent );
 
-                    EventBase* pNextEvent = pEvent->_next.load( std::memory_order_relaxed );
+                    EventBase* pNextEvent = pEvent->_next;
                     pEvent->~EventBase();
                     pEvent = pNextEvent;
                 }
@@ -214,7 +204,7 @@ namespace sw
         ScopedLock<SpinLock> lock{ _queueSpinLock };
         for ( const auto& [channel, list] : _mapChannelQueue )
         {
-            if ( list->_pHead.load( std::memory_order_relaxed ) != nullptr )
+            if ( list._pHead != nullptr )
                 return "queued events";
         }
         return nullptr;

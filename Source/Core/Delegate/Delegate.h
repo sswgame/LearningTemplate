@@ -198,8 +198,7 @@ namespace sw
                 return ( const_cast<Lambda*>( pInstance )->operator() )( std::forward<Args>( args )... );
             } );
 
-            constexpr bool bIsSBO = sizeof( Lambda ) <= kInlineBufferSize && alignof( Lambda ) <= alignof( std::max_align_t ) && std::is_nothrow_move_constructible_v<Lambda>;
-            if constexpr ( bIsSBO )
+            if constexpr ( kIsInline<Lambda> )
             {
                 sw_placement_new( &newDelegate._inlineBuffer ) Lambda( lambdaFunc );
                 newDelegate._pInstance = &newDelegate._inlineBuffer;
@@ -217,6 +216,10 @@ namespace sw
     private:
         using stub_function = R ( * )( const void*, Args... );
 
+        /** @brief 람다를 인라인 버퍼에 두는지입니다(아니면 힙). 이동이 예외를 던지면 버퍼 안에 둘 수 없다(`moveFrom` 이 noexcept). */
+        template <typename Lambda>
+        static constexpr bool kIsInline = sizeof( Lambda ) <= kInlineBufferSize && alignof( Lambda ) <= alignof( std::max_align_t ) && std::is_nothrow_move_constructible_v<Lambda>;
+
         /** @brief 바인딩을 해제합니다. */
         void release()
         {
@@ -227,26 +230,24 @@ namespace sw
             _managerFunc = nullptr;
         }
 
-        /** @brief 다른 델리게이트를 복사해 옵니다. */
-        void copyFrom( const Delegate& other )
+        /** @brief 다른 델리게이트의 바인딩을 가져옵니다. 람다 저장소는 관리 함수가 @p managerOp(Copy · Move)로 다룹니다. */
+        void bindFrom( const Delegate& other, const DelegateManagerOp managerOp )
         {
             _stubFunc    = other._stubFunc;
             _managerFunc = other._managerFunc;
             if ( _managerFunc )
-                _pInstance = _managerFunc( DelegateManagerOp::Copy, &_inlineBuffer, &other._inlineBuffer );
+                _pInstance = _managerFunc( managerOp, &_inlineBuffer, &other._inlineBuffer );
             else
                 _pInstance = other._pInstance;
         }
 
+        /** @brief 다른 델리게이트를 복사해 옵니다. */
+        void copyFrom( const Delegate& other ) { bindFrom( other, DelegateManagerOp::Copy ); }
+
         /** @brief 다른 델리게이트를 옮겨 옵니다. */
         void moveFrom( Delegate&& other )
         {
-            _stubFunc    = other._stubFunc;
-            _managerFunc = other._managerFunc;
-            if ( _managerFunc )
-                _pInstance = _managerFunc( DelegateManagerOp::Move, &_inlineBuffer, &other._inlineBuffer );
-            else
-                _pInstance = other._pInstance;
+            bindFrom( other, DelegateManagerOp::Move );
             other._pInstance   = nullptr;
             other._stubFunc    = nullptr;
             other._managerFunc = nullptr;
@@ -256,7 +257,7 @@ namespace sw
         template <typename Lambda>
         static void* lambdaManager( DelegateManagerOp managerOp, void* pDestination, const void* pSrc )
         {
-            constexpr bool bIsSBO = sizeof( Lambda ) <= kInlineBufferSize && alignof( Lambda ) <= alignof( std::max_align_t ) && std::is_nothrow_move_constructible_v<Lambda>;
+            constexpr bool bIsSBO = kIsInline<Lambda>;
 
             switch ( managerOp )
             {
@@ -314,33 +315,9 @@ namespace sw
 
 namespace sw
 {
-
     // ------------------------------------------------------------------------------
-    // 3) DelegateHandle — 멀티캐스트 항목의 발급 ID. 호출부는 핸들 대신 `add` 가 돌려주는 `Subscription` 을 든다.
-    //    발급기(`allocate`)의 실체는 Engine.dll(Core OBJECT)에 하나뿐이다. 로드되는 모듈들도 같은 카운터를 보므로,
-    //    모듈이 건 구독의 핸들이 엔진 쪽 핸들과 겹치지 않는다.
-    // ------------------------------------------------------------------------------
-    /** @brief 멀티캐스트 항목을 가리키는 발급 ID 입니다. 0 은 무효입니다. */
-    struct DelegateHandle
-    {
-        uint64 _id{ 0 };
-
-        /** @brief 다음 멀티캐스트 델리게이트 핸들을 발급합니다. */
-        SW_API static DelegateHandle allocate();
-
-        /** @brief 발급된 ID 가 있으면 true 입니다. */
-        bool isValid() const { return _id != 0; }
-        /** @brief 같은지 비교합니다. */
-        bool operator==( const DelegateHandle& rhs ) const { return _id == rhs._id; }
-        /** @brief 다른지 비교합니다. */
-        bool operator!=( const DelegateHandle& rhs ) const { return _id != rhs._id; }
-    };
-} // namespace sw
-
-namespace sw
-{
-    // ------------------------------------------------------------------------------
-    // 4) MulticastDelegate — add(구독) / broadcast. 구독이 풀리는 것은 broadcast 가 끝난 뒤로 미룬다
+    // 3) MulticastDelegate — add(구독) / broadcast. 구독이 풀리는 것은 broadcast 가 끝난 뒤로 미룬다.
+    //    구독 번호는 인스턴스 안에서만 겹치지 않으면 된다. 구독은 자기를 낸 출처에만 풀리므로(`Subscription`) 다른 델리게이트의 번호와 섞일 길이 없다.
     // ------------------------------------------------------------------------------
     /**
      * @class MulticastDelegateImpl
@@ -353,11 +330,11 @@ namespace sw
     {
         using delegate_type = Delegate<R( Args... )>;
 
-        /** @brief 핸들과 델리게이트 한 쌍입니다. */
+        /** @brief 구독 번호와 델리게이트 한 쌍입니다. 번호 0 은 푼 항목입니다. */
         struct DelegateEntry
         {
-            DelegateHandle _handle;
-            delegate_type  _delegate;
+            uint64        _id;
+            delegate_type _delegate;
         };
 
     public:
@@ -365,6 +342,7 @@ namespace sw
         MulticastDelegateImpl() noexcept
             : _listDelegate{}
             , _listPendingAdd{}
+            , _lastID{ 0 }
             , _removedCount{ 0 }
             , _broadcastDepth{ 0 }
         {
@@ -389,12 +367,14 @@ namespace sw
         // 대입은 받는 쪽의 깊이를 건드리지 않는다(그 깊이는 지금 이 객체를 broadcast 중인 호출 스택의 것이다). broadcast 중의 대입은
         // 지금 항목을 모두 푼 것으로 표시하고 새 항목을 더할 목록에 둔다. 순회가 부르고 있는 델리게이트를 그 자리에서 파괴하지 않기 위해서다.
         // 구독(`Subscription`)은 복사가 데려가지 않고 이동이 데려간다(`SubscriptionSource`). 대입은 교체되는 항목의 구독을 무효화한다.
+        // 구독 번호(`_lastID`)는 항목과 함께 따라간다. 받은 항목의 번호와 이 객체가 다음에 낼 번호가 겹치면 구독 하나를 풀 때 다른 항목이 빠진다.
         // ------------------------------------------------------------------------------
         /** @brief 구독 리스트만 복제합니다. broadcast 상태와 구독은 가져오지 않습니다. */
         MulticastDelegateImpl( const MulticastDelegateImpl& other )
             : SubscriptionSource( other )
             , _listDelegate{ other.copyLiveEntries() }
             , _listPendingAdd{}
+            , _lastID{ other._lastID }
             , _removedCount{ 0 }
             , _broadcastDepth{ 0 }
         {
@@ -405,6 +385,7 @@ namespace sw
             : SubscriptionSource( static_cast<SubscriptionSource&&>( other ) ) // 기반 몫만 옮긴다. 아래 칸은 아직 그대로다
             , _listDelegate{ other.takeLiveEntries() }
             , _listPendingAdd{}
+            , _lastID{ other._lastID }
             , _removedCount{ 0 }
             , _broadcastDepth{ 0 }
         {
@@ -417,6 +398,7 @@ namespace sw
             {
                 detachAllSubscriptions();
                 replaceEntries( other.copyLiveEntries() );
+                _lastID = other._lastID; // 옛 구독은 위에서 풀었고 옛 항목은 지웠거나 푼 표시(0)다
             }
             return *this;
         }
@@ -428,6 +410,7 @@ namespace sw
             {
                 SubscriptionSource::operator=( std::move( other ) );
                 replaceEntries( other.takeLiveEntries() );
+                _lastID = other._lastID;
             }
             return *this;
         }
@@ -469,7 +452,7 @@ namespace sw
             for ( size_t entryIndex = 0; entryIndex < numDelegates; ++entryIndex )
             {
                 const DelegateEntry& entry = _listDelegate[entryIndex];
-                if ( entry._handle.isValid() && entry._delegate.isBound() )
+                if ( entry._id != 0 && entry._delegate.isBound() )
                     entry._delegate( args... );
             }
             endBroadcast();
@@ -515,9 +498,9 @@ namespace sw
          */
         [[nodiscard]] Subscription add( const delegate_type& newDelegate )
         {
-            const DelegateHandle handle = DelegateHandle::allocate();
-            ( _broadcastDepth > 0 ? _listPendingAdd : _listDelegate ).push_back( DelegateEntry{ handle, newDelegate } );
-            return issueSubscription( handle._id );
+            const uint64 id = ++_lastID;
+            ( _broadcastDepth > 0 ? _listPendingAdd : _listDelegate ).push_back( DelegateEntry{ id, newDelegate } );
+            return issueSubscription( id );
         }
 
         /** @brief 등록된 델리게이트를 모두 해제합니다. 그 구독들은 무효가 됩니다. */
@@ -540,7 +523,7 @@ namespace sw
             {
                 const size_t         entryIndex = bReverse ? numDelegates - 1 - step : step;
                 const DelegateEntry& entry      = _listDelegate[entryIndex]; // `broadcast` 와 같은 까닭으로 그 자리에서 부른다
-                if ( entry._handle.isValid() && entry._delegate.isBound() )
+                if ( entry._id != 0 && entry._delegate.isBound() )
                     bStopped = onResult( entry._delegate( args... ) );
             }
             endBroadcast();
@@ -557,7 +540,7 @@ namespace sw
             _listDelegate = takeLiveEntries();
         }
 
-        /** @brief 푼 표시(무효 핸들)가 없는 항목과 더할 항목을 이어 붙여 넘기고 이 객체의 목록을 비웁니다. */
+        /** @brief 푼 표시(번호 0)가 없는 항목과 더할 항목을 이어 붙여 넘기고 이 객체의 목록을 비웁니다. */
         vector<DelegateEntry> takeLiveEntries()
         {
             vector<DelegateEntry> listLive = std::move( _listDelegate );
@@ -565,7 +548,7 @@ namespace sw
             if ( _removedCount > 0 )
             {
                 VectorUtil::removeIf( listLive, []( const DelegateEntry& entry )
-                { return entry._handle.isValid() == false; } );
+                { return entry._id == 0; } );
             }
             for ( DelegateEntry& entry : _listPendingAdd )
             {
@@ -583,7 +566,7 @@ namespace sw
             listLive.reserve( _listDelegate.size() + _listPendingAdd.size() );
             for ( const DelegateEntry& entry : _listDelegate )
             {
-                if ( entry._handle.isValid() )
+                if ( entry._id != 0 )
                     listLive.push_back( entry );
             }
             for ( const DelegateEntry& entry : _listPendingAdd )
@@ -613,44 +596,38 @@ namespace sw
         /** @brief broadcast 중에 푼 항목을 표시합니다. 델리게이트는 끝날 때까지 살려 둔다(순회가 지금 부르고 있을 수 있다). */
         void markRemoved( DelegateEntry& entry )
         {
-            if ( entry._handle.isValid() == false )
+            if ( entry._id == 0 )
                 return;
-            entry._handle = DelegateHandle{};
+            entry._id = 0;
             ++_removedCount;
         }
 
         /** @brief 구독 @p id 가 풀렸습니다. broadcast 중이면 푼 표시만 하고 삭제는 끝난 뒤로 미룹니다. */
         void releaseSubscription( uint64 id ) override
         {
-            const DelegateHandle handle{ id };
-            if ( handle.isValid() == false )
+            if ( id == 0 )
                 return;
 
             if ( _broadcastDepth > 0 )
             {
                 // 아직 붙지 않은 항목은 순회가 부르지 않으므로 바로 지운다
-                if ( const optional<size_t> pendingIndex = VectorUtil::findIndexBy<&DelegateEntry::_handle>( _listPendingAdd, handle ) )
+                if ( const optional<size_t> pendingIndex = VectorUtil::findIndexBy<&DelegateEntry::_id>( _listPendingAdd, id ) )
                 {
                     VectorUtil::removeAt( _listPendingAdd, *pendingIndex );
                     return;
                 }
-                if ( DelegateEntry* pEntry = VectorUtil::findBy<&DelegateEntry::_handle>( _listDelegate, handle ) )
+                if ( DelegateEntry* pEntry = VectorUtil::findBy<&DelegateEntry::_id>( _listDelegate, id ) )
                     markRemoved( *pEntry );
                 return;
             }
-            removeNow( handle );
-        }
-
-        /** @brief 핸들에 해당하는 항목을 즉시 제거합니다. broadcast 밖에서만 부르십시오. */
-        void removeNow( const DelegateHandle& handle )
-        {
-            if ( const optional<size_t> index = VectorUtil::findIndexBy<&DelegateEntry::_handle>( _listDelegate, handle ) )
+            if ( const optional<size_t> index = VectorUtil::findIndexBy<&DelegateEntry::_id>( _listDelegate, id ) )
                 VectorUtil::removeAt( _listDelegate, *index );
         }
 
     private:
-        vector<DelegateEntry> _listDelegate;   ///< broadcast 중에 푼 항목은 핸들이 무효인 채 끝날 때까지 남는다
+        vector<DelegateEntry> _listDelegate;   ///< broadcast 중에 푼 항목은 번호 0 인 채 끝날 때까지 남는다
         vector<DelegateEntry> _listPendingAdd; ///< broadcast 중에 더한 항목. 끝날 때 `_listDelegate` 뒤에 붙는다
+        uint64                _lastID;         ///< 마지막에 낸 구독 번호. 항목과 함께 복사 · 이동된다(받은 항목의 번호와 겹치지 않게)
         uint32                _removedCount;   ///< `_listDelegate` 에서 푼 표시를 한 항목 수. 0 이면 끝날 때 목록을 훑지 않는다
         uint32                _broadcastDepth; ///< 중첩된 broadcast 깊이. 0 이 될 때만 미룬 일을 반영한다
     };

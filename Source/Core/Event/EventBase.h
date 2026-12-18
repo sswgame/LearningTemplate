@@ -71,7 +71,7 @@ private:                                                                        
         /** @brief 게임플레이 이벤트 ID 의 첫 값입니다. 그 아래는 엔진 예약 구간이다. */
         static constexpr EventTypeID kFirstGameplayTypeID = 256;
 
-        mutable atomic<EventBase*> _next;
+        EventBase* _next; ///< 디스패처 큐에서 다음 이벤트(넣은 차례). 큐 잠금 안이나 꺼낸 뒤 버스 스레드만 만지므로 원자값이 아니다
 
         /**
          * @brief 게임플레이 이벤트 형식 @p TEvent 의 ID 입니다(`SW_DECLARE_GAMEPLAY_EVENT`). 형식 키라 형식마다 다르고, 엔진 예약 구간과 겹치지 않게 민다.

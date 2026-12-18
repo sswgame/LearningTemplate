@@ -231,6 +231,34 @@ SW_TEST_CASE( EventTest, DeferredEventQueueTest )
 }
 
 /**
+ * @brief 큐에 넣은 이벤트는 넣은 차례로 나뉘고, 나눈 뒤 큐는 빈다
+ */
+SW_TEST_CASE( EventTest, QueuedEventsDispatchInPushOrder )
+{
+    sw::EventDispatcherSubsystem dispatcher;
+    sw::vector<int32>            listWidth;
+    sw::Subscription             subscription = dispatcher.subscribe<ResizeProbeEvent>( SW_DELEGATE_LAMBDA( sw::Delegate<void( const ResizeProbeEvent& )>, [&listWidth]( const ResizeProbeEvent& event )
+    { listWidth.push_back( event._width ); } ) );
+
+    for ( int32 width = 1; width <= 4; ++width )
+    {
+        ResizeProbeEvent event;
+        event._width = width;
+        dispatcher.push( event );
+    }
+    SW_EXPECT_EQUAL( size_t{ 4 }, dispatcher.getPendingEventCount() );
+
+    dispatcher.processEvents();
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listWidth.size() );
+    for ( int32 index = 0; index < 4; ++index )
+    {
+        SW_EXPECT_EQUAL( index + 1, listWidth[static_cast<size_t>( index )] );
+    }
+    SW_EXPECT_EQUAL( size_t{ 0 }, dispatcher.getPendingEventCount() );
+    subscription.reset();
+}
+
+/**
  * @brief 채널 필터링
  */
 SW_TEST_CASE( EventTest, EventDispatcherChannelFiltering )
@@ -539,13 +567,13 @@ SW_TEST_CASE( EventTest, CopiedEventStartsUnlinked )
     alignas( CloseProbeEvent ) uint8 arrStorage[sizeof( CloseProbeEvent )];
     sw::Memory::set( arrStorage, 0xFF, sizeof( arrStorage ) );
     CloseProbeEvent* pCopy = sw_placement_new( arrStorage ) CloseProbeEvent( source );
-    SW_EXPECT_TRUE( pCopy->_next.load() == nullptr );
+    SW_EXPECT_TRUE( pCopy->_next == nullptr );
     pCopy->~CloseProbeEvent();
 
     sw::Memory::set( arrStorage, 0xFF, sizeof( arrStorage ) );
     CloseProbeEvent  moveSource{};
     CloseProbeEvent* pMoved = sw_placement_new( arrStorage ) CloseProbeEvent( std::move( moveSource ) );
-    SW_EXPECT_TRUE( pMoved->_next.load() == nullptr );
+    SW_EXPECT_TRUE( pMoved->_next == nullptr );
     pMoved->~CloseProbeEvent();
 }
 

@@ -33,7 +33,7 @@ namespace sw
      *
      *          | 쪽 | 함수 | 부를 수 있는 스레드 |
      *          | --- | --- | --- |
-     *          | 큐 | `push` · `enqueueEvent` · `getPendingEventCount` | 아무 스레드 |
+     *          | 큐 | `push` · `getPendingEventCount` | 아무 스레드 |
      *          | 버스 | `subscribe` · 구독(`Subscription`)의 해제 · `publish` · `processEvents` · `clear` | 소유 스레드만 |
      *
      *          큐 쪽은 `_queueSpinLock` 과 프레임 아레나가 온전히 지킵니다. 워커 스레드가 이벤트를 넣으면, 소유 스레드가
@@ -103,19 +103,11 @@ namespace sw
 
         /** @brief 기본 채널 큐에 넣고, processEvents 때 브로드캐스트합니다. */
         template <typename T>
-        void push( const T& event ) { enqueueEvent<T>( getDefaultChannel(), event ); }
+        void push( const T& event ) { push<T>( getDefaultChannel(), event ); }
 
-        /** @brief 지정한 채널 큐에 넣고, processEvents 때 브로드캐스트합니다. */
+        /** @brief 지정한 채널 큐에 넣고, processEvents 때 넣은 차례로 브로드캐스트합니다. */
         template <typename T>
-        void push( hashed_string channel, const T& event ) { enqueueEvent<T>( channel, event ); }
-
-        /** @brief 기본 채널 큐에 이벤트를 넣습니다. */
-        template <typename T>
-        void enqueueEvent( const T& event ) { enqueueEvent<T>( getDefaultChannel(), event ); }
-
-        /** @brief 지정한 채널 큐에 이벤트를 넣습니다. */
-        template <typename T>
-        void enqueueEvent( hashed_string channel, const T& event )
+        void push( hashed_string channel, const T& event )
         {
             // 이벤트의 복사(문자열 · 배열 칸의 힙 할당)는 잠금 밖에서 하고, 잠금 안에서는 아레나 자리로 옮기기만 한다(C-5).
             // 자리를 잠금 밖에서 만들면 그 사이 `processEvents` 가 아레나를 되감을 수 있어 복사본을 먼저 만든다.
@@ -134,17 +126,12 @@ namespace sw
 
             T* pQueuedEvent = sw_placement_new( pMemory ) T( std::move( eventCopy ) );
 
-            auto iter = _mapChannelQueue.find( channel );
-            if ( iter == _mapChannelQueue.end() )
-            {
-                auto [newIter, bInserted] = _mapChannelQueue.emplace( channel, make_unique<ChannelEventList>() );
-                iter                      = newIter;
-            }
-
-            ChannelEventList* pList    = iter->second.get();
-            EventBase*        pOldHead = pList->_pHead.load( std::memory_order_relaxed );
-            pQueuedEvent->_next.store( pOldHead, std::memory_order_relaxed );
-            pList->_pHead.store( pQueuedEvent, std::memory_order_release );
+            ChannelEventList& list = _mapChannelQueue[channel];
+            if ( list._pTail != nullptr )
+                list._pTail->_next = pQueuedEvent;
+            else
+                list._pHead = pQueuedEvent;
+            list._pTail = pQueuedEvent;
         }
 
         /** @brief 큐에 쌓인 이벤트를 모두 브로드캐스트하고 프레임 아레나를 되감습니다. */
@@ -177,11 +164,9 @@ namespace sw
             size_t               count = 0;
             for ( const auto& [channel, list] : _mapChannelQueue )
             {
-                EventBase* pCurrent = list->_pHead.load( std::memory_order_relaxed );
-                while ( pCurrent != nullptr )
+                for ( const EventBase* pCurrent = list._pHead; pCurrent != nullptr; pCurrent = pCurrent->_next )
                 {
-                    count++;
-                    pCurrent = pCurrent->_next.load( std::memory_order_relaxed );
+                    ++count;
                 }
             }
             return count;
@@ -223,10 +208,14 @@ namespace sw
             friend bool          operator==( const ChannelTypeKey& lhs, const ChannelTypeKey& rhs ) noexcept { return lhs._channel == rhs._channel && lhs._type == rhs._type; }
         };
 
-        /** @brief 채널 하나의 lock-free 이벤트 연결 리스트 헤드입니다. */
+        /**
+         * @brief 채널 하나의 대기 이벤트 사슬입니다(넣은 차례, `EventBase::_next` 로 잇는다).
+         * @details 넣기 · 꺼내기 · 세기가 모두 `_queueSpinLock` 안이라 원자값이 아니다. 꼬리를 들어 꺼낸 뒤 뒤집지 않는다.
+         */
         struct ChannelEventList
         {
-            atomic<EventBase*> _pHead{ nullptr };
+            EventBase* _pHead{ nullptr };
+            EventBase* _pTail{ nullptr };
         };
 
         /** @brief 채널 하나 — 타입을 지운 멀티캐스트입니다. 이 형의 코드는 `EventDispatcherSubsystem.cpp`(Core)에서만 인스턴스화된다. */
@@ -248,7 +237,7 @@ namespace sw
          *          한쪽만 고친 날 디스패치가 이미 사라진 멀티캐스트를 부르게 됩니다.
          */
         unordered_map<ChannelTypeKey, shared_ptr<ChannelMulticast>> _mapChannelDispatchTable SW_GUARDED_BY( _busSpinLock );
-        unordered_map<hashed_string, unique_ptr<ChannelEventList>> _mapChannelQueue          SW_GUARDED_BY( _queueSpinLock );
+        unordered_map<hashed_string, ChannelEventList> _mapChannelQueue                      SW_GUARDED_BY( _queueSpinLock );
 
         /**
          * @brief 큐를 비우는 스레드입니다. 첫 `processEvents` 가 정합니다. 기본값이면 아직 주인이 없습니다.
