@@ -18,7 +18,6 @@
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
@@ -32,6 +31,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
+#include "Unit/Game/Framework/Runtime/Online/Identity/Server/AccountBlockTestList.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestChatLogic )
@@ -68,27 +68,6 @@ namespace
         }
         bool findIdentityByDisplayName( string_view /*displayName*/, AccountIdentity& /*outIdentity*/ ) const override { return false; }
         bool isAccountOnline( AccountID accountID ) const override { return VectorUtil::contains( _listOnline, accountID ); }
-    };
-
-    /** @brief (받는 사람, 보낸 사람) 차단 쌍과, 관계를 아직 읽지 않은 계정입니다. */
-    class FakePolicy final : public IAccountBlockList
-    {
-    public:
-        vector<pair<AccountID, AccountID>> _listBlocked{};
-        vector<AccountID>                  _listUnknownOwner{};
-
-        AccountBlockState queryBlock( AccountID ownerID, AccountID otherID ) const override
-        {
-            if ( VectorUtil::contains( _listUnknownOwner, ownerID ) )
-                return AccountBlockState::Unknown;
-            return VectorUtil::contains( _listBlocked, make_pair( ownerID, otherID ) ) ? AccountBlockState::Blocked : AccountBlockState::NotBlocked;
-        }
-
-        ServiceStoreResult readBlockState( IServiceStoreConnection& /*connection*/, AccountID ownerID, AccountID otherID, AccountBlockState& outState ) const override
-        {
-            outState = queryBlock( ownerID, otherID ); // 채팅은 저장소 읽기를 쓰지 않는다 — 인터페이스를 채운다
-            return ServiceStoreResult::Ok;
-        }
     };
 
     /** @brief 찾기를 쌓아 두고 손으로 답하는 접속 상태입니다. */
@@ -163,9 +142,9 @@ namespace
         MemoryServiceStore         _store;
         ServiceScheduler           _scheduler;
         FakeDirectory              _directory;
-        FakePolicy                 _policy;
+        test::AccountBlockTestList _policy; // (받는 사람, 보낸 사람) 쌍. 채팅은 저장소 읽기를 쓰지 않는다
         FakePresence               _presence;
-        test::MemoryCacheRig                 _cache;
+        test::MemoryCacheRig       _cache;
         unique_ptr<LocalServerBus> _transport;
         unique_ptr<ServerBus>      _bus;
         ChatLogic                  _service;
