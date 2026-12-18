@@ -20,8 +20,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&MatchModeCatalog::loadMode>( "Mode" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
-        return result;
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool MatchModeCatalog::loadMode( const XMLNode& node, ValidationContext& context )

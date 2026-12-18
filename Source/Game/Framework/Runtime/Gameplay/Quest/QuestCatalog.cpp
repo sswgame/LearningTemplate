@@ -86,8 +86,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&QuestCatalog::loadQuest>( "Quest" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
-        return result;
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool QuestCatalog::loadQuest( const XMLNode& questNode, ValidationContext& context )

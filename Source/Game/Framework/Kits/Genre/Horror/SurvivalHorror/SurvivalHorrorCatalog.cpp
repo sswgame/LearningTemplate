@@ -92,8 +92,7 @@ namespace sw
             Element::of<&SurvivalHorrorCatalog::loadDocument>( "Document" ),
             Element::of<&SurvivalHorrorCatalog::loadDeduction>( "Deduction" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
-        return result;
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool SurvivalHorrorCatalog::loadCombine( const XMLNode& node, ValidationContext& context )
