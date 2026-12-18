@@ -15,6 +15,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Trade/Server/TradeTestPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
@@ -38,30 +39,6 @@ namespace
     public:
         int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
         bool  isTransferable( string_view assetID ) const override { return assetID != "cur.gem"; }
-    };
-
-    /** @brief (막은 사람, 막힌 사람) 쌍의 차단 목록입니다. `_bReadFails` 이면 저장소 읽기가 실패한다. */
-    class FakeBlockList final : public IAccountBlockList
-    {
-    public:
-        vector<pair<AccountID, AccountID>> _listBlocked{};
-        bool                               _bReadFails{ false };
-
-        AccountBlockState queryBlock( AccountID ownerID, AccountID otherID ) const override
-        {
-            for ( const pair<AccountID, AccountID>& blocked : _listBlocked )
-            {
-                if ( blocked.first == ownerID && blocked.second == otherID )
-                    return AccountBlockState::Blocked;
-            }
-            return AccountBlockState::NotBlocked;
-        }
-
-        ServiceStoreResult readBlockState( IServiceStoreConnection& /*connection*/, AccountID ownerID, AccountID otherID, AccountBlockState& outState ) const override
-        {
-            outState = _bReadFails ? AccountBlockState::Unknown : queryBlock( ownerID, otherID );
-            return _bReadFails ? ServiceStoreResult::Unavailable : ServiceStoreResult::Ok;
-        }
     };
 
     /** @brief 서버 하나입니다. 영속 데이터는 빌립니다 — 같은 데이터로 둘째를 만들면 "다시 뜬 서버" 입니다. */
@@ -565,7 +542,7 @@ SW_TEST_CASE( TradeLogicTest, InviteHonorsTheBlockList )
 {
     TradeWorld    world;
     TradeFixture& rig = world._rig;
-    FakeBlockList blockList;
+    test::FakeAccountBlockList blockList;
     blockList._listBlocked.push_back( pair<AccountID, AccountID>{ kBob, kAlice } ); // 밥이 앨리스를 막았다
     rig._service.setBlockList( &blockList );
 

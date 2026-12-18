@@ -19,6 +19,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestOnlineServiceHost )
@@ -921,21 +922,10 @@ SW_TEST_CASE( OnlineServiceHostTest, PushReachesOnlyTheBoundAccountAndPushToAllE
 SW_TEST_CASE( OnlineServiceHostTest, PushFromAnAccountHonorsTheRecipientsBlockList )
 {
     // 받는 계정 1 은 2 를 막았고, 계정 3 의 관계는 아직 읽지 않았다(Unknown). 막은 사람의 초대 알림(파티 초대)이 가지 않아야 한다.
-    class FakeBlockList final : public IAccountBlockList
-    {
-    public:
-        AccountBlockState queryBlock( AccountID ownerID, AccountID otherID ) const override
-        {
-            if ( ownerID == 3 )
-                return AccountBlockState::Unknown;
-            return ownerID == 1 && otherID == 2 ? AccountBlockState::Blocked : AccountBlockState::NotBlocked;
-        }
-        ServiceStoreResult readBlockState( IServiceStoreConnection& /*connection*/, AccountID /*ownerID*/, AccountID /*otherID*/, AccountBlockState& outState ) const override
-        {
-            outState = AccountBlockState::Unknown;
-            return ServiceStoreResult::Unavailable;
-        }
-    };
+    test::FakeAccountBlockList blockList;
+    blockList._listBlocked.push_back( make_pair( AccountID( 1 ), AccountID( 2 ) ) );
+    blockList._listUnknownOwner.push_back( 3 );
+    blockList._bReadFails = true; // 알림은 저장소 읽기를 쓰지 않는다 — 부르면 실패로 드러난다
 
     HostFixture rig;
     ClientSide  first( rig._network, rig.getPort() );
@@ -944,7 +934,6 @@ SW_TEST_CASE( OnlineServiceHostTest, PushFromAnAccountHonorsTheRecipientsBlockLi
     rig.step( 10 );
     (void)rig.call( first, Internal::kRangeA + Internal::kLogin, 1 );
     (void)rig.call( third, Internal::kRangeA + Internal::kLogin, 3 );
-    FakeBlockList blockList;
     rig._host.setPushBlockList( &blockList );
 
     BitWriter body;
