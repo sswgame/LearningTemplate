@@ -192,8 +192,7 @@ namespace sw::editor
 
     MeshComponent* MaterialViewModel::findPreviewSubject( Scene* pScene ) const
     {
-        GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
-        GameObject*        pSubject = pManager != nullptr ? pManager->resolveGameObject( _previewSubject ) : nullptr;
+        GameObject* pSubject = findObjectInScene( pScene, _previewSubject );
         return pSubject != nullptr ? pSubject->getComponent<MeshComponent>() : nullptr;
     }
 

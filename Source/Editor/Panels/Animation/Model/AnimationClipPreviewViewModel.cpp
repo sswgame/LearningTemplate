@@ -8,6 +8,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Asset/AssetManager.h"
@@ -66,8 +68,7 @@ namespace sw::editor
 
     SkeletalAnimatorComponent* AnimationClipPreviewViewModel::findAnimator( Scene* pScene ) const
     {
-        GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
-        GameObject*        pBody    = pManager != nullptr ? pManager->resolveGameObject( _body ) : nullptr;
+        GameObject* pBody = findObjectInScene( pScene, _body );
         return pBody != nullptr ? pBody->getComponent<SkeletalAnimatorComponent>() : nullptr;
     }
 

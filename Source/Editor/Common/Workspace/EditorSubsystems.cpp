@@ -278,6 +278,12 @@ namespace sw::editor
         return ( pManager != nullptr && objectID != 0 ) ? pManager->findGameObjectByID( objectID ) : nullptr;
     }
 
+    GameObject* findObjectInScene( const Scene* pScene, GameObjectHandle handle )
+    {
+        GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        return ( pManager != nullptr && handle.isValid() ) ? pManager->resolveGameObject( handle ) : nullptr;
+    }
+
     GameObject* findActiveObject( uint64 objectID )
     {
         return findObjectInScene( getActiveScene(), objectID );
