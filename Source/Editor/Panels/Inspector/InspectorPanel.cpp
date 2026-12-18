@@ -558,8 +558,8 @@ namespace sw::editor
 
     void InspectorPanel::drawComponentPresetItems( const EditorCommandTarget& target )
     {
-        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##presetName" ), SW_LOCKEY( "EditorInspector", "PresetNameHint" ), _presetNameBuffer );
-        const bool bPresetSaved = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && _presetNameBuffer.empty() == false && _viewModel.saveComponentPreset( target, _presetNameBuffer.c_str() );
+        const bool bPresetSaved = EditorWidgets::drawNameSaveRow( SW_WIDGET_ID( "##presetName" ), SW_LOCKEY( "EditorInspector", "PresetNameHint" ), _presetNameBuffer ) &&
+                                  _viewModel.saveComponentPreset( target, _presetNameBuffer.c_str() );
         if ( bPresetSaved )
             _presetNameBuffer.clear();
         ImGui::Separator();

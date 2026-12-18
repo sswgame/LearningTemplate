@@ -664,6 +664,8 @@ namespace sw::editor
                                        void* pUserData = nullptr );
         /** @brief @p text 자체를 버퍼로 쓰는 `inputTextWithHint` 입니다(`inputText( id, string& )` 와 같은 크기 변경 콜백이라 길이 상한이 없다). */
         static bool inputTextWithHint( EditorWidgetID id, const utf8* pHint, string& text, int32 flags = 0 );
+        /** @brief 이름 칸과 Save 단추 한 줄입니다(프리셋 저장). 이름이 빈 채 누르면 false 다. 저장에 성공하면 부르는 쪽이 @p inoutName 을 비운다. */
+        static bool drawNameSaveRow( EditorWidgetID id, const utf8* pHint, string& inoutName );
         static bool dragFloat( EditorWidgetID id, float32* pValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                int32 flags = 0 );
         /**

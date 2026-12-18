@@ -268,8 +268,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "GlobalVariablePresets" ) );
         ImGui::Separator();
 
-        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##PresetNameInput" ), SW_LOCKEY( "EditorSettings", "PresetNameHint" ), _presetNameBuffer );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && _model.savePreset( _presetNameBuffer.c_str() ) )
+        if ( EditorWidgets::drawNameSaveRow( SW_WIDGET_ID( "##PresetNameInput" ), SW_LOCKEY( "EditorSettings", "PresetNameHint" ), _presetNameBuffer ) && _model.savePreset( _presetNameBuffer.c_str() ) )
             _presetNameBuffer.clear();
 
         ImGui::Separator();

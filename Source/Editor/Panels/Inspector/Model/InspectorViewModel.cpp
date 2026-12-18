@@ -220,13 +220,11 @@ namespace sw::editor
         , _actionFavorites{ PropertyGridFavorites::kActionFileName }
         , _importParams{}
         , _pMultiEdit{ make_unique<MultiEdit>() }
-        , _presetJob{}
-        , _listPresetFile{}
+        , _presetFiles{}
         , _lockedObjectID{ 0 }
         , _shownObjectID{ 0 }
         , _currentMultiComponent{ kNoMultiComponent }
         , _shownScope{ EditorPropertyGridScope::None }
-        , _bPresetDirty{ SW_TRUE }
         , _bFavoritesLoaded{ SW_FALSE }
     {
     }
@@ -558,21 +556,12 @@ namespace sw::editor
     void InspectorViewModel::gatherPresets( const EditorCommandTarget& target, vector<InspectorPresetRow>& outListPreset )
     {
         outListPreset.clear();
-        vector<DiskPath>    listNewPresetFile;
-        const EditorJobPoll presetPoll = _presetJob.take( listNewPresetFile );
-        if ( presetPoll == EditorJobPoll::Ready )
-        {
-            _listPresetFile = std::move( listNewPresetFile );
-            _bPresetDirty   = SW_FALSE;
-        }
-        else if ( _bPresetDirty == SW_TRUE && presetPoll == EditorJobPoll::Idle )
-        {
-            _presetJob.start<&EditorFileCollectInput::collect>( "EditorFileCollect", EditorFileCollectInput{ EditorGlobalVariableCommands::collectComponentPresetFolderPaths(), string{ EditorTransformCommands::kComponentPresetSuffix }, ScanDepth::TopOnly } ); // 게임이 싣는 팩마다의 프리셋
-        }
+        (void)_presetFiles.poll( []()                                                                                                                                                             // 훑는 동안은 지난 목록을 보인다
+        { return EditorFileCollectInput{ EditorGlobalVariableCommands::collectComponentPresetFolderPaths(), string{ EditorTransformCommands::kComponentPresetSuffix }, ScanDepth::TopOnly }; } ); // 게임이 싣는 팩마다의 프리셋
         Component* pComp = InspectorViewModelInternal::findTargetComponent( target );
         if ( pComp == nullptr )
             return;
-        for ( const DiskPath& presetFile : _listPresetFile )
+        for ( const DiskPath& presetFile : _presetFiles.getFiles() )
         {
             string displayName = EditorTransformCommands::getComponentPresetName( pComp, presetFile.str() );
             if ( displayName.empty() == false )
@@ -591,7 +580,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "InspectorPanel.CouldNotSaveComponent", "Could not save component preset '%#'", presetName );
             return false;
         }
-        _bPresetDirty = SW_TRUE;
+        _presetFiles.markStale();
         return true;
     }
 

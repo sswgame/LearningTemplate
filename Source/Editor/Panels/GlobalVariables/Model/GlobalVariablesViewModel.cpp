@@ -47,14 +47,12 @@ namespace sw::editor
         , _editName{}
         , _uniquePinnedVar{}
         , _pendingPinToggle{}
-        , _presetJob{}
-        , _listPresetFile{}
+        , _presetFiles{}
         , _listFilteredVariable{}
         , _listFilterText{}
         , _listGeneration{ 0 }
         , _totalVariableCount{ 0 }
         , _listRebuildCount{ 0 }
-        , _bPresetListDirty{ SW_TRUE }
         , _bUndoMoved{ SW_FALSE }
     {
     }
@@ -149,20 +147,8 @@ namespace sw::editor
 
     bool GlobalVariablesViewModel::pollPresetFilesIn( const DiskPath& presetFolder )
     {
-        vector<DiskPath>    listNewPresetFile;
-        const EditorJobPoll presetPoll = _presetJob.take( listNewPresetFile );
-        if ( presetPoll == EditorJobPoll::Ready )
-            _listPresetFile = std::move( listNewPresetFile );
-
-        bool bPresetScanning = presetPoll == EditorJobPoll::Running;
-        if ( _bPresetListDirty && presetPoll != EditorJobPoll::Running )
-        {
-            // 깃발은 훑기를 거는 때 내린다 — 결과를 받을 때 내리면 훑는 사이에 저장한 프리셋이 목록에서 빠진 채 남는다.
-            _bPresetListDirty = SW_FALSE;
-            _presetJob.start<&EditorFileCollectInput::collect>( "EditorFileCollect", EditorFileCollectInput{ vector<DiskPath>{ presetFolder }, string{ GlobalVariablesViewModelInternal::kPresetSuffix }, ScanDepth::TopOnly } );
-            bPresetScanning = true;
-        }
-        return bPresetScanning;
+        return _presetFiles.poll( [&presetFolder]()
+        { return EditorFileCollectInput{ vector<DiskPath>{ presetFolder }, string{ GlobalVariablesViewModelInternal::kPresetSuffix }, ScanDepth::TopOnly }; } );
     }
 
     string GlobalVariablesViewModel::makePresetDisplayName( string_view presetFile )

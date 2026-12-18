@@ -75,8 +75,8 @@ namespace sw::editor
         /** @brief `pollPresetFiles` 와 같되 훑을 폴더 @p presetFolder 를 받습니다(프리셋 폴더는 에디터 상태 폴더 아래라 테스트는 빈 폴더를 넘긴다). */
         bool pollPresetFilesIn( const DiskPath& presetFolder );
         /** @brief 다음 `pollPresetFiles` 가 목록을 다시 훑게 합니다. 지금 훑는 중이면 그 결과를 받은 뒤 한 번 더 훑는다. */
-        void                    markPresetListStale() { _bPresetListDirty = SW_TRUE; }
-        const vector<DiskPath>& getPresetFiles() const { return _listPresetFile; }
+        void                    markPresetListStale() { _presetFiles.markStale(); }
+        const vector<DiskPath>& getPresetFiles() const { return _presetFiles.getFiles(); }
         /** @brief 등록된 전역 변수를 모두 기본값으로 되돌리고 되돌리기 한 단계로 기록합니다(Reset All). */
         void resetAllToDefault();
         /** @brief 문서 되돌리기 — 모두 기본값으로 두고 되돌리기 기록을 비웁니다. */
@@ -124,15 +124,13 @@ namespace sw::editor
 
         unordered_set<string> _uniquePinnedVar;
         string                _pendingPinToggle; ///< 다음 목록 갱신에서 꽂거나 뽑을 변수 이름(비면 없음)
-        EditorFileCollectJob  _presetJob;
-        vector<DiskPath>      _listPresetFile;
+        EditorFileCollectList _presetFiles;
         /** @brief 보일 변수입니다. 등록 세대(`GlobalVariableManager::getRegistrationGeneration`)나 검색 글이 바뀐 프레임에만 다시 채운다. */
         vector<GlobalVariableInfo*> _listFilteredVariable;
         string                      _listFilterText;     ///< 목록을 지은 때의 검색 글
         uint64                      _listGeneration;     ///< 목록을 지은 때의 등록 세대(0 이면 아직 짓지 않았다 — 세대는 1 부터)
         uint32                      _totalVariableCount; ///< 테스트용을 뺀 변수 수(필터 전)
         uint32                      _listRebuildCount;
-        uint8                       _bPresetListDirty : 1;
-        uint8                       _bUndoMoved       : 1; ///< 되돌리기가 값을 움직였고 패널이 아직 받지 않았다
+        uint8                       _bUndoMoved : 1; ///< 되돌리기가 값을 움직였고 패널이 아직 받지 않았다
     };
 } // namespace sw::editor

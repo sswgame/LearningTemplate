@@ -1234,6 +1234,11 @@ namespace sw::editor
         return ImGui::InputTextWithHint( id.c_str(), pHint, text.data(), text.capacity() + 1, flags | ImGuiInputTextFlags_CallbackResize, &EditorWidgetsInternal::resizeStringCallback,
                                          &text );
     }
+    bool EditorWidgets::drawNameSaveRow( EditorWidgetID id, const utf8* pHint, string& inoutName )
+    {
+        inputTextWithHint( id, pHint, inoutName );
+        return drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && inoutName.empty() == false;
+    }
     bool EditorWidgets::dragFloat( EditorWidgetID id, float32* pValue, float32 speed, float32 minValue, float32 maxValue, const utf8* pFormat, int32 flags )
     {
         return ImGui::DragFloat( id.c_str(), pValue, speed, minValue, maxValue, pFormat, flags );
