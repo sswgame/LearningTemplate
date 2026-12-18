@@ -60,6 +60,18 @@ namespace sw
                     Memory::free( pPointer );
             }
 
+            /** @brief @p pNavMesh 를 보는 질의 객체를 만듭니다. 할당 · 초기화가 지면 nullptr 입니다(다음 질의가 다시 만든다). */
+            static dtNavMeshQuery* createQuery( const dtNavMesh* pNavMesh )
+            {
+                dtNavMeshQuery* pQuery = dtAllocNavMeshQuery();
+                if ( pQuery != nullptr && dtStatusFailed( pQuery->init( pNavMesh, kMaxQueryNodeCount ) ) )
+                {
+                    dtFreeNavMeshQuery( pQuery );
+                    return nullptr;
+                }
+                return pQuery;
+            }
+
             /** @brief Recast 와 Detour 의 할당을 엔진 할당기(태그 Navigation)로 돌립니다. 처음 만들 때 한 번 호출합니다. */
             static void routeAllocatorsOnce()
             {
@@ -944,27 +956,13 @@ namespace sw
         {
             dtNavMeshQuery*& pQuery = _arrQuery[slot];
             if ( pQuery == nullptr )
-            {
-                pQuery = dtAllocNavMeshQuery();
-                if ( pQuery != nullptr && dtStatusFailed( pQuery->init( _pNavMesh, Internal::kMaxQueryNodeCount ) ) )
-                {
-                    dtFreeNavMeshQuery( pQuery );
-                    pQuery = nullptr;
-                }
-            }
+                pQuery = Internal::createQuery( _pNavMesh );
             return pQuery;
         }
         _sharedQueryMutex.lock();
         outLocked = true;
         if ( _pSharedQuery == nullptr )
-        {
-            _pSharedQuery = dtAllocNavMeshQuery();
-            if ( _pSharedQuery != nullptr && dtStatusFailed( _pSharedQuery->init( _pNavMesh, Internal::kMaxQueryNodeCount ) ) )
-            {
-                dtFreeNavMeshQuery( _pSharedQuery );
-                _pSharedQuery = nullptr;
-            }
-        }
+            _pSharedQuery = Internal::createQuery( _pNavMesh );
         return _pSharedQuery;
     }
 
@@ -986,19 +984,14 @@ namespace sw
 
     bool RecastNavMesh::findNearestPoint( const float3& position, const float3& searchExtent, const NavQueryFilter& filter, NavLocation& outLocation ) const
     {
-        outLocation             = NavLocation{};
-        bool            bLocked = false;
-        dtNavMeshQuery* pQuery  = acquireQuery( bLocked );
-        if ( pQuery == nullptr )
-        {
-            releaseQuery( bLocked );
+        outLocation = NavLocation{};
+        const ScopedQuery query{ *this };
+        if ( query.get() == nullptr )
             return false;
-        }
         dtQueryFilter detourFilter;
         applyQueryFilter( filter, detourFilter );
         float32         arrNearest[3]{};
-        const dtPolyRef polyRef = RecastNavMeshInternal::findPolyInBox( pQuery, position, searchExtent, detourFilter, arrNearest );
-        releaseQuery( bLocked );
+        const dtPolyRef polyRef = RecastNavMeshInternal::findPolyInBox( query.get(), position, searchExtent, detourFilter, arrNearest );
         if ( polyRef == 0 )
             return false;
         outLocation._position = float3( arrNearest );
@@ -1011,15 +1004,12 @@ namespace sw
         using Internal = RecastNavMeshInternal;
         outPath._listPoint.clear();
         outPath._listLinkCrossing.clear();
-        outPath._status         = NavPathStatus::Failed;
-        outPath._polyCount      = 0;
-        bool            bLocked = false;
-        dtNavMeshQuery* pQuery  = acquireQuery( bLocked );
+        outPath._status    = NavPathStatus::Failed;
+        outPath._polyCount = 0;
+        const ScopedQuery     query{ *this };
+        dtNavMeshQuery* const pQuery = query.get();
         if ( pQuery == nullptr )
-        {
-            releaseQuery( bLocked );
             return NavPathStatus::Failed;
-        }
         dtQueryFilter detourFilter;
         applyQueryFilter( filter, detourFilter );
         float32   arrStart[3]{};
@@ -1027,18 +1017,12 @@ namespace sw
         dtPolyRef startRef = Internal::findPolyInBox( pQuery, start, searchExtent, detourFilter, arrStart );
         dtPolyRef endRef   = Internal::findPolyInBox( pQuery, end, searchExtent, detourFilter, arrEnd );
         if ( startRef == 0 || endRef == 0 )
-        {
-            releaseQuery( bLocked );
             return NavPathStatus::Failed;
-        }
         dtPolyRef      arrPoly[Internal::kMaxPathPolyCount]{};
         int32          polyCount = 0;
         const dtStatus status    = pQuery->findPath( startRef, endRef, arrStart, arrEnd, &detourFilter, arrPoly, &polyCount, Internal::kMaxPathPolyCount );
         if ( dtStatusFailed( status ) || polyCount == 0 )
-        {
-            releaseQuery( bLocked );
             return NavPathStatus::Failed;
-        }
         // 끝 폴리곤에 닿지 못했으면(막혔거나 노드 상한에 걸렸으면) 닿은 마지막 폴리곤에서 끝에 가장 가까운 점까지만 간다.
         const bool bPartial = dtStatusDetail( status, DT_PARTIAL_RESULT ) || arrPoly[polyCount - 1] != endRef;
         float32    arrGoal[3]{ arrEnd[0], arrEnd[1], arrEnd[2] };
@@ -1052,7 +1036,6 @@ namespace sw
         int32           straightCount  = 0;
         const dtStatus  straightStatus = pQuery->findStraightPath( arrStart, arrGoal, arrPoly, polyCount, arrStraight, arrStraightFlag, arrStraightPoly,
                                                                    &straightCount, kMaxStraight, 0 );
-        releaseQuery( bLocked );
         if ( dtStatusFailed( straightStatus ) || straightCount == 0 )
             return NavPathStatus::Failed;
         outPath._listPoint.reserve( static_cast<size_t>( straightCount ) );
@@ -1073,30 +1056,23 @@ namespace sw
 
     bool RecastNavMesh::raycast( const float3& start, const float3& end, const float3& searchExtent, const NavQueryFilter& filter, NavRaycastHit& outHit ) const
     {
-        outHit                  = NavRaycastHit{};
-        bool            bLocked = false;
-        dtNavMeshQuery* pQuery  = acquireQuery( bLocked );
+        outHit = NavRaycastHit{};
+        const ScopedQuery     query{ *this };
+        dtNavMeshQuery* const pQuery = query.get();
         if ( pQuery == nullptr )
-        {
-            releaseQuery( bLocked );
             return false;
-        }
         dtQueryFilter detourFilter;
         applyQueryFilter( filter, detourFilter );
         float32         arrStart[3]{};
         const dtPolyRef startRef = RecastNavMeshInternal::findPolyInBox( pQuery, start, searchExtent, detourFilter, arrStart );
         if ( startRef == 0 )
-        {
-            releaseQuery( bLocked );
             return false;
-        }
         float32        hitFraction = 0.0f;
         float32        arrNormal[3]{};
         dtPolyRef      arrVisited[RecastNavMeshInternal::kMaxPathPolyCount]{};
         int32          visitedCount = 0;
         const dtStatus status       = pQuery->raycast( startRef, arrStart, &end._x, &detourFilter, &hitFraction, arrNormal, arrVisited, &visitedCount,
                                                        RecastNavMeshInternal::kMaxPathPolyCount );
-        releaseQuery( bLocked );
         if ( dtStatusFailed( status ) )
             return false;
         const float3 from = float3( arrStart );

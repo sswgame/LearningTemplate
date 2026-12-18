@@ -72,6 +72,29 @@ namespace sw
         static void applyQueryFilter( const NavQueryFilter& filter, dtQueryFilter& outFilter );
 
     private:
+        /** @brief 질의 객체를 빌리고 범위 끝에서 돌려줍니다(`acquireQuery` · `releaseQuery` 짝 — 조기 반환마다 손으로 풀지 않는다). 객체가 없으면 `get` 이 nullptr 입니다. */
+        class ScopedQuery
+        {
+        public:
+            explicit ScopedQuery( const RecastNavMesh& navMesh )
+                : _navMesh{ navMesh }
+                , _bLocked{ false }
+                , _pQuery{ navMesh.acquireQuery( _bLocked ) }
+            {
+            }
+            ~ScopedQuery() { _navMesh.releaseQuery( _bLocked ); }
+
+            ScopedQuery( const ScopedQuery& )            = delete;
+            ScopedQuery& operator=( const ScopedQuery& ) = delete;
+
+            dtNavMeshQuery* get() const { return _pQuery; }
+
+        private:
+            const RecastNavMesh& _navMesh;
+            bool                 _bLocked; ///< NOLINT(sw-bool-flag): 주소를 `acquireQuery` 의 출력 인자로 넘긴다
+            dtNavMeshQuery*      _pQuery;
+        };
+
         /** @brief 이 스레드의 질의 객체입니다(스크래치 슬롯마다 하나이며 처음 쓸 때 만듭니다). 슬롯 밖의 스레드는 잠금 아래 하나를 나눠 씁니다. */
         dtNavMeshQuery* acquireQuery( bool& outLocked ) const;
         void            releaseQuery( bool bLocked ) const;
