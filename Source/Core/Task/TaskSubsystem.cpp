@@ -257,7 +257,6 @@ namespace sw
         , _subsystemWorkerCount{ 0 }
         , _mainThreadID{}
         , _bStop{ false }
-        , _runningWorkerCount{ 0 }
         , _listWorkerSlot{}
         , _pHelperSlotPool{ make_shared<HelperSlotPool>() }
         , _instanceID{ s_instanceIDs.allocate() }
@@ -314,7 +313,6 @@ namespace sw
         _bStop = false;
         _idleWorkerMask.store( 0, std::memory_order_relaxed );
         _mainThreadParkedSlot.store( constant::invalid_index::kInt32, std::memory_order_relaxed );
-        _runningWorkerCount.store( threadCount, std::memory_order_relaxed ); // 스레드를 시작하기 전에 정한다. 워커는 나갈 때 하나씩 내린다
         // 슬롯을 모두 만든 뒤에 스레드를 시작한다. 워커는 서로의 데크를 훔치므로, 도는 동안 목록의 크기가 바뀌면 안 된다.
         _listWorkerSlot.reserve( threadCount );
         for ( uint32 workerIndex = 0; workerIndex < threadCount; ++workerIndex )
@@ -1735,8 +1733,6 @@ namespace sw
         }
 
         t_currentWorkerIndex = -1;
-        // 맨 마지막이다. 이 뒤로 이 스레드는 매니저 멤버를 건드리지 않는다(`shutdown` 이 0 을 보고 매니저를 치워도 된다).
-        _runningWorkerCount.fetch_sub( 1, std::memory_order_acq_rel );
     }
 
 } // namespace sw

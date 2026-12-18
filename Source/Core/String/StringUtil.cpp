@@ -43,16 +43,6 @@ namespace sw
             static constexpr uint32 kSurrogatePayloadMask = 0x3FF;
             static constexpr int32  kDecimalBase          = 10;
 
-            static SW_INLINE constexpr bool isWhitespace( utf8 c ) noexcept
-            {
-                return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
-            }
-
-            static SW_INLINE constexpr bool isWhitespace( utf16 c ) noexcept
-            {
-                return c == L' ' || c == L'\t' || c == L'\n' || c == L'\r' || c == L'\f' || c == L'\v';
-            }
-
             struct UTF8LeadInfo
             {
                 size_t _sequenceLength;
@@ -938,7 +928,7 @@ namespace sw
     string_view StringUtil::trimStart( string_view input )
     {
         size_t start{ 0 };
-        while ( start < input.size() && StringUtilInternal::isWhitespace( input[start] ) )
+        while ( start < input.size() && CharUtil::isWhiteSpace( input[start] ) )
         {
             ++start;
         }
@@ -948,7 +938,7 @@ namespace sw
     wstring_view StringUtil::trimStart( wstring_view input )
     {
         size_t start{ 0 };
-        while ( start < input.size() && StringUtilInternal::isWhitespace( input[start] ) )
+        while ( start < input.size() && CharUtil::isWhiteSpace( input[start] ) )
         {
             ++start;
         }
@@ -958,7 +948,7 @@ namespace sw
     string_view StringUtil::trimEnd( string_view input )
     {
         size_t end = input.size();
-        while ( end > 0 && StringUtilInternal::isWhitespace( input[end - 1] ) )
+        while ( end > 0 && CharUtil::isWhiteSpace( input[end - 1] ) )
         {
             --end;
         }
@@ -968,7 +958,7 @@ namespace sw
     wstring_view StringUtil::trimEnd( wstring_view input )
     {
         size_t end = input.size();
-        while ( end > 0 && StringUtilInternal::isWhitespace( input[end - 1] ) )
+        while ( end > 0 && CharUtil::isWhiteSpace( input[end - 1] ) )
         {
             --end;
         }

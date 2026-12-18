@@ -84,14 +84,9 @@ namespace sw
 
     void BVHTree3D::freeNode( int32 nodeIndex )
     {
+        // 칸은 비우지 않는다 — `allocateNode` 가 다시 줄 때 기본 노드로 덮는다.
         if ( 0 <= nodeIndex && static_cast<size_t>( nodeIndex ) < _listNode.size() )
-        {
-            _listNode[static_cast<size_t>( nodeIndex )]._parent     = constant::invalid_index::kInt32;
-            _listNode[static_cast<size_t>( nodeIndex )]._leftChild  = constant::invalid_index::kInt32;
-            _listNode[static_cast<size_t>( nodeIndex )]._rightChild = constant::invalid_index::kInt32;
-            _listNode[static_cast<size_t>( nodeIndex )]._handle     = SlotHandle{};
             _freeNode.push( static_cast<uint32>( nodeIndex ) );
-        }
     }
 
     void BVHTree3D::insert( SlotHandle handle, const AABB& bounds )
@@ -111,11 +106,6 @@ namespace sw
 
         insertLeaf( leafIndex );
         _mapHandleToNode[handle] = leafIndex;
-    }
-
-    void BVHTree3D::update( SlotHandle handle, const AABB& bounds )
-    {
-        insert( handle, bounds );
     }
 
     void BVHTree3D::remove( SlotHandle handle )

@@ -35,15 +35,9 @@ namespace sw
     {
     public:
         BVHTree3D();
-        ~BVHTree3D()                                 = default;
-        BVHTree3D( const BVHTree3D& )                = default;
-        BVHTree3D& operator=( const BVHTree3D& )     = default;
-        BVHTree3D( BVHTree3D&& ) noexcept            = default;
-        BVHTree3D& operator=( BVHTree3D&& ) noexcept = default;
 
         /** @brief @p handle 의 잎을 넣습니다(있으면 옮깁니다). 무효 핸들은 부르는 쪽의 잘못이다. */
         void insert( SlotHandle handle, const AABB& bounds );
-        void update( SlotHandle handle, const AABB& bounds );
         void remove( SlotHandle handle );
         void clear();
 

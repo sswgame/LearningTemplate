@@ -182,7 +182,7 @@ SW_TEST_CASE( SpatialTest, BVHTree3DInsertUpdateRemoveAndCount )
         { 5.0f,  5.0f,  5.0f},
         {15.0f, 15.0f, 15.0f}
     };
-    bvh.update( e2, b2Moved );
+    bvh.insert( e2, b2Moved ); // 있는 핸들의 insert 는 옮기기다
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( bvh.getHandleCount() ) );
 
     bvh.remove( e3 );

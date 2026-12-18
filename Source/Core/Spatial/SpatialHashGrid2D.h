@@ -40,11 +40,6 @@ namespace sw
         static constexpr float32 kDefaultCellSize = 64.0f;
 
         explicit SpatialHashGrid2D( float32 cellSize = kDefaultCellSize );
-        ~SpatialHashGrid2D()                                         = default;
-        SpatialHashGrid2D( const SpatialHashGrid2D& )                = default;
-        SpatialHashGrid2D& operator=( const SpatialHashGrid2D& )     = default;
-        SpatialHashGrid2D( SpatialHashGrid2D&& ) noexcept            = default;
-        SpatialHashGrid2D& operator=( SpatialHashGrid2D&& ) noexcept = default;
 
         void insert( SlotHandle handle, float32 minX, float32 minY, float32 maxX, float32 maxY );
         /**

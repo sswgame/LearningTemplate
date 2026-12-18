@@ -23,12 +23,7 @@ namespace sw
              */
             static int32 toCellCoord( float32 value, float32 cellSize )
             {
-                const float64 scaled = MathUtil::floor( static_cast<float64>( value ) / static_cast<float64>( cellSize ) );
-                if ( ( scaled >= static_cast<float64>( MathUtil::kMinInt32 ) ) == false ) // NaN 도 이쪽으로 온다
-                    return MathUtil::kMinInt32;
-                if ( scaled > static_cast<float64>( MathUtil::kMaxInt32 ) )
-                    return MathUtil::kMaxInt32;
-                return static_cast<int32>( scaled );
+                return MathUtil::floorToIntClamped( static_cast<float64>( value ) / static_cast<float64>( cellSize ), MathUtil::kMinInt32, MathUtil::kMaxInt32 ); // NaN 은 아래 끝이다
             }
 
             /** @brief 뒤집힌 상자도 받아 min ≤ max 로 맞춘 경계입니다. 넣기 · 옮기기 · 상자 질의가 같은 정규화를 쓴다. */

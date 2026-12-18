@@ -3,6 +3,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Core/Base/SourceLocation.h"
+#include "Core/Concurrency/SpinLock.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -19,11 +20,11 @@ namespace sw
         /**
          * @struct RegistrationListChain
          * @brief 살아 있는 목록의 연결 목록 머리와 그 잠금입니다. 둘 다 상수 초기화라 다른 번역 단위의 정적 초기화가 먼저 와도 안전합니다.
-         * @details 잠금은 연결과 끊기, 열거 동안만 잡는 스핀입니다(임계 구역은 포인터 몇 개). 로그를 남기지 않습니다 — 로거의 정적 리스너 목록도 이 길을 지납니다.
+         * @details 잠금은 연결과 끊기, 열거 동안만 잡는 `SpinLock` 입니다(임계 구역은 포인터 몇 개, 상수 초기화 · 교착 검출기를 거치지 않는다). 로그를 남기지 않습니다 — 로거의 정적 리스너 목록도 이 길을 지납니다.
          */
         struct RegistrationListChain
         {
-            std::atomic_flag      _lock = ATOMIC_FLAG_INIT;
+            SpinLock              _lock;
             RegistrationListBase* _pHead{ nullptr };
             uint32                _count{ 0 };
             /// @brief 목록이 저장소를 키울 때 기준선 때 저장소를 보관하는지입니다(`RegistrationListBase::setStorageKeptOnGrowth`). 각 목록이 자기 소유자 잠금 안에서 읽는다.
@@ -31,19 +32,6 @@ namespace sw
         };
 
         RegistrationListChain s_chain; // 모든 멤버가 상수 초기화다(정적 초기화 순서와 무관)
-
-        struct RegistrationListChainLock
-        {
-            RegistrationListChainLock()
-            {
-                while ( s_chain._lock.test_and_set( std::memory_order_acquire ) )
-                {
-                }
-            }
-            ~RegistrationListChainLock() { s_chain._lock.clear( std::memory_order_release ); }
-            RegistrationListChainLock( const RegistrationListChainLock& )            = delete;
-            RegistrationListChainLock& operator=( const RegistrationListChainLock& ) = delete;
-        };
 
         /**
          * @struct StaticRegistrationState
@@ -55,9 +43,9 @@ namespace sw
         {
             static constexpr uint32 kKeptLineCount = 16;
             static constexpr uint32 kLineBytes     = 512;
-            std::atomic_flag        _chainLock     = ATOMIC_FLAG_INIT;
+            SpinLock                _chainLock;
             StaticRegistrarSite*    _pHead{ nullptr };
-            std::atomic_flag        _rejectedLock = ATOMIC_FLAG_INIT;
+            SpinLock                _rejectedLock;
             uint32                  _rejectedCount{ 0 };
             utf8                    _arrRejectedLine[kKeptLineCount][kLineBytes]{};
         };
@@ -66,24 +54,6 @@ namespace sw
 
         /// @brief 이 스레드가 지금 올리는 중인 정적 등록자(등록 함수를 부르는 동안만). 정적 초기화와 모듈 등록은 이미지를 올리는 스레드에서 돈다.
         thread_local const StaticRegistrarSite* t_pActiveRegistrar{ nullptr };
-
-        /** @brief 스핀 잠금 하나를 잡습니다(임계 구역은 포인터 몇 개 · 줄 하나 복사). 로그를 남기지 않는다. */
-        struct SpinLockScope
-        {
-            explicit SpinLockScope( std::atomic_flag& flag )
-                : _flag{ flag }
-            {
-                while ( _flag.test_and_set( std::memory_order_acquire ) )
-                {
-                }
-            }
-            ~SpinLockScope() { _flag.clear( std::memory_order_release ); }
-            SpinLockScope( const SpinLockScope& )            = delete;
-            SpinLockScope& operator=( const SpinLockScope& ) = delete;
-
-        private:
-            std::atomic_flag& _flag;
-        };
 
         /** @brief `파일(줄)` 글입니다. 모르는 자리는 `(unknown site)` 입니다. */
         string describeRegistrationSite( const optional<SourceLocation>& site )
@@ -98,8 +68,8 @@ namespace sw
         /** @brief 겹친 정적 등록 한 줄을 세고, 칸이 남았으면 적습니다. */
         void recordRejectedStaticRegistration( string_view line )
         {
-            SpinLockScope lock{ s_staticRegistration._rejectedLock };
-            const uint32  slot = s_staticRegistration._rejectedCount++;
+            ScopedLock<SpinLock> lock{ s_staticRegistration._rejectedLock };
+            const uint32         slot = s_staticRegistration._rejectedCount++;
             if ( slot >= StaticRegistrationState::kKeptLineCount )
                 return;
             const size_t length = MathUtil::min<size_t>( line.size(), StaticRegistrationState::kLineBytes - 1 );
@@ -132,7 +102,7 @@ namespace sw
         , _pNext{ nullptr }
         , _attachTiming{ attachTiming }
     {
-        SpinLockScope lock{ s_staticRegistration._chainLock };
+        ScopedLock<SpinLock> lock{ s_staticRegistration._chainLock };
         _pNext = s_staticRegistration._pHead;
         if ( s_staticRegistration._pHead != nullptr )
             s_staticRegistration._pHead->_pPrevious = this;
@@ -141,7 +111,7 @@ namespace sw
 
     StaticRegistrarSite::~StaticRegistrarSite()
     {
-        SpinLockScope lock{ s_staticRegistration._chainLock };
+        ScopedLock<SpinLock> lock{ s_staticRegistration._chainLock };
         if ( _pPrevious != nullptr )
             _pPrevious->_pNext = _pNext;
         else
@@ -175,7 +145,7 @@ namespace sw
     {
         if ( pItem == nullptr )
             return nullopt;
-        SpinLockScope lock{ s_staticRegistration._chainLock };
+        ScopedLock<SpinLock> lock{ s_staticRegistration._chainLock };
         for ( const StaticRegistrarSite* pSite = s_staticRegistration._pHead; pSite != nullptr; pSite = pSite->_pNext )
         {
             if ( pSite->_pItem == pItem )
@@ -188,7 +158,7 @@ namespace sw
     {
         uint32 count = 0;
         {
-            SpinLockScope lock{ s_staticRegistration._rejectedLock };
+            ScopedLock<SpinLock> lock{ s_staticRegistration._rejectedLock };
             count = s_staticRegistration._rejectedCount;
         }
         // 수보다 앞의 칸은 다시 쓰지 않는다 — 잠금 밖에서 읽어도 된다(잠금 안에서 할당하지 않는다).
@@ -209,16 +179,6 @@ namespace sw
     void reportDevRegistrationMissing( const utf8* pSlotName )
     {
         reportFatalError( "The registration slot '%#' is empty in a development build - the host does not link the development module that registers it (EngineDev, DevTools)", pSlotName );
-    }
-
-    void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name )
-    {
-        reportRegistrationRejected( result, pWhat, name, nullptr );
-    }
-
-    void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem )
-    {
-        reportRegistrationRejected( result, pWhat, name, pExistingItem, DuplicateNamePolicy::Reject );
     }
 
     void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem, DuplicateNamePolicy policy )
@@ -259,7 +219,7 @@ namespace sw
         , _pNext{ nullptr }
         , _bLinked{ SW_TRUE }
     {
-        RegistrationListChainLock lock;
+        ScopedLock<SpinLock> lock{ s_chain._lock };
         _pNext = s_chain._pHead;
         if ( s_chain._pHead != nullptr )
             s_chain._pHead->_pPrevious = this;
@@ -274,7 +234,7 @@ namespace sw
 
     void RegistrationListBase::unlink()
     {
-        RegistrationListChainLock lock;
+        ScopedLock<SpinLock> lock{ s_chain._lock };
         if ( _bLinked == false )
             return;
         if ( _pPrevious != nullptr )
@@ -294,7 +254,7 @@ namespace sw
         outListRegistration.clear();
         // 잠금 안에서 할당하지 않는다 — 할당 경로가 목록을 만들면 교착한다. 용량을 잠금 밖에서 잡고, 그 사이 늘어난 목록은 이번 열거에서 뺀다.
         outListRegistration.reserve( getListCount() );
-        RegistrationListChainLock lock;
+        ScopedLock<SpinLock> lock{ s_chain._lock };
         for ( const RegistrationListBase* pList = s_chain._pHead; pList != nullptr && outListRegistration.size() < outListRegistration.capacity(); pList = pList->_pNext )
         {
             outListRegistration.push_back( pList );
@@ -303,7 +263,7 @@ namespace sw
 
     uint32 RegistrationListBase::getListCount()
     {
-        RegistrationListChainLock lock;
+        ScopedLock<SpinLock> lock{ s_chain._lock };
         return s_chain._count;
     }
 

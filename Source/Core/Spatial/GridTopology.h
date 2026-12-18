@@ -90,7 +90,7 @@ namespace sw
         {
             if ( isInside( x, y ) == false )
                 return nullopt;
-            return y * _width + x;
+            return toIndex( x, y );
         }
         optional<int32> findIndex( const int2& cell ) const { return findIndex( cell._x, cell._y ); }
         /** @brief `findIndex` 를 배열 첨자로 반환합니다. */
@@ -98,7 +98,7 @@ namespace sw
         {
             if ( isInside( x, y ) == false )
                 return nullopt;
-            return static_cast<size_t>( y * _width + x );
+            return toOffset( x, y );
         }
         optional<size_t> findOffset( const int2& cell ) const { return findOffset( cell._x, cell._y ); }
         /** @brief 셀 번호 @p index 의 좌표입니다. 격자 안 번호여야 한다(셀 배열을 도는 반복, 탐색이 꺼낸 번호). 밖이면 단언한다. */
@@ -112,7 +112,7 @@ namespace sw
         {
             if ( index < 0 || index >= getCellCount() )
                 return nullopt;
-            return int2{ index % _width, index / _width };
+            return toCell( index );
         }
         constexpr int32 getCellCount() const { return _width * _height; }
 

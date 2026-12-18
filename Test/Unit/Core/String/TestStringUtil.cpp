@@ -57,6 +57,8 @@ SW_TEST_CASE( StringUtilTest, TrimRemovesSurroundingWhitespaceOnly )
 {
     SW_EXPECT_EQUAL( string_view( "a b" ), StringUtil::trim( "  a b \t\n" ) );
     SW_EXPECT_EQUAL( string_view( "" ), StringUtil::trim( "   " ) );
+    SW_EXPECT_EQUAL( string_view( "a" ), StringUtil::trim( "\f\va\v\f" ) ); // 다듬기는 `CharUtil::isWhiteSpace`(여섯 글자)다
+    static_assert( CharUtil::isWhiteSpace( '\f' ) && CharUtil::isSpace( '\f' ) == false, "isSpace 는 JSON · XML 의 네 글자, isWhiteSpace 는 \\f · \\v 를 더한다" );
 }
 
 SW_TEST_CASE( StringUtilTest, WipeSecretOverwritesTheBytes )

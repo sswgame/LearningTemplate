@@ -16,7 +16,7 @@ namespace sw
             static constexpr float32 kCellSizeInTolerance = 2.0f;
 
             /** @brief 셀 좌표 상한입니다. 이웃 셀(±1)을 더해도 넘치지 않게 int64 끝에서 떨어뜨린다. */
-            static constexpr float64 kMaxCellCoord = 4.0e18;
+            static constexpr int64 kMaxCellCoord = 4'000'000'000'000'000'000LL;
 
             /**
              * @brief @p value 가 든 셀 좌표입니다. 범위를 넘는 값 · 무한대는 끝 셀로, NaN 은 아래 끝 셀로 묶는다.
@@ -25,12 +25,8 @@ namespace sw
              */
             static int64 toCell( float32 value, float32 cellSize )
             {
-                const float64 scaled = static_cast<float64>( MathUtil::floor( value / cellSize ) ); // 나누기는 float32 그대로 — 셀 안 위치(`findLowerProbeCell`)와 같은 계산
-                if ( ( scaled > -kMaxCellCoord ) == false )                                         // NaN 도 여기로 온다
-                    return static_cast<int64>( -kMaxCellCoord );
-                if ( scaled > kMaxCellCoord )
-                    return static_cast<int64>( kMaxCellCoord );
-                return static_cast<int64>( scaled );
+                // 나누기는 float32 그대로 — 셀 안 위치(`findLowerProbeCell`)와 같은 계산. NaN 은 아래 끝 셀이다.
+                return MathUtil::floorToIntClamped( value / cellSize, -kMaxCellCoord, kMaxCellCoord );
             }
 
             /** @brief 축 하나에서 볼 두 셀 중 작은 쪽입니다. 셀 안 위치가 앞쪽 절반이면 앞 셀과 자기 셀, 아니면 자기 셀과 다음 셀입니다. */
