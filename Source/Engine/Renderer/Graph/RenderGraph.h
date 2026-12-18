@@ -42,17 +42,6 @@ namespace sw
     };
 
     /**
-     * @enum RenderGraphResourceState
-     * @brief 논리 리소스의 접근 상태입니다. 그래프가 상태 전이(배리어)를 추론할 때 씁니다.
-     */
-    enum class RenderGraphResourceState : uint8
-    {
-        Undefined, ///< 쓰이지 않거나 정의되지 않았다.
-        Read,      ///< 패스 입력(읽기)이다.
-        Write,     ///< 패스 출력(쓰기)이다.
-    };
-
-    /**
      * @enum RenderGraphAccess
      * @brief 패스가 자원을 쓰는 방식입니다 — 그래프가 이것에서 RHI 상태를 정한다(SRV → 셰이더 읽기, UAV → UAV, 간접 인자 → IndirectArgument …).
      * @details 언리얼 RDG 의 `ERHIAccess`(SRVCompute · UAVCompute · RTV · DSVRead · DSVWrite · IndirectArgs · CopySrc · CopyDestination), Adria `RGResourceAccess` 자리다.
@@ -155,17 +144,16 @@ namespace sw
      * @details 그래프는 자기가 가진 상태와 비교해서 실제로 바뀌는 것만 낸다. 같은 자원을 여러 패스가 읽어도,
      *          이미 그 상태여도 다시 내지 않는다.
      *
-     *          `_before` 는 진단용이다. 어디서 무엇이 어떻게 바뀌었는지 로그나 테스트에서 확인하려면 필요하다.
+     *          읽기 · 쓰기 구분은 접근에서 나온다(`isRenderGraphWriteAccess`).
      */
     struct RenderGraphBarrier
     {
-        hashed_string            _resource;
-        RenderGraphResourceState _before{ RenderGraphResourceState::Undefined };
-        RenderGraphResourceState _after{ RenderGraphResourceState::Undefined };
-        RenderGraphAccess        _access{ RenderGraphAccess::ShaderRead }; ///< 바뀐 뒤의 접근 — 받는 쪽이 RHI 상태로 옮긴다
-        RenderGraphViewableKind  _viewable{ RenderGraphViewableKind::Texture };
-        RHIQueueKind             _queue{ RHIQueueKind::Graphics }; ///< 이 전이를 요구한 패스의 큐(비동기 컴퓨트를 지원하지 않으면 그래픽스)
-        uint8                    _bUAVBarrier{ 0 };                ///< 상태는 그대로 UAV 이고 앞 레벨의 UAV 쓰기를 기다린다(UAV → UAV)
+        hashed_string               _resource;
+        optional<RenderGraphAccess> _before;                                  ///< 바뀌기 전 접근 — 없으면 이번 프레임에 처음 보는 자원이다(첫 UAV 쓰기 판정이 읽는다)
+        RenderGraphAccess           _access{ RenderGraphAccess::ShaderRead }; ///< 바뀐 뒤의 접근 — 받는 쪽이 RHI 상태로 옮긴다
+        RenderGraphViewableKind     _viewable{ RenderGraphViewableKind::Texture };
+        RHIQueueKind                _queue{ RHIQueueKind::Graphics }; ///< 이 전이를 요구한 패스의 큐(비동기 컴퓨트를 지원하지 않으면 그래픽스)
+        uint8                       _bUAVBarrier{ 0 };                ///< 상태는 그대로 UAV 이고 앞 레벨의 UAV 쓰기를 기다린다(UAV → UAV)
     };
 } // namespace sw
 
@@ -262,6 +250,7 @@ namespace sw
     private:
         /// @brief 실행기의 개발 보기(`FrameRecorder::prepareVisualizedAttachment` — `gpu.show` 가 선언 밖 첨부를 읽는 유일한 길)만 전체 리스트에 닿는다. 패스 몸통은 닿지 않는다.
         friend class FrameRecorder;
+        friend struct RenderGraphPassContextInternal;           ///< 선언 검사를 거친 표 항목 찾기(SRV · UAV 번호가 함께 쓴다, RenderGraph.cpp)
         IRHICommandList*           _pCommandList{ nullptr };    ///< 이 패스의 리스트(전체) — 전이 · UAV 배리어가 쓴다. 밖에는 패스 기록 면으로만 내준다
         vector<RenderGraphAccess>* _pListExitAccess{ nullptr }; ///< 선언(`_pListAccess`)마다 이 패스가 남긴 끝 접근. 이 패스를 기록하는 스레드만 쓴다
     };
@@ -297,16 +286,9 @@ namespace sw
      */
     struct RenderGraphExecutionContext
     {
-        /** @brief 자원 하나의 추적 상태입니다. `_state` 가 Undefined 면 이번 프레임에 아직 보지 않았다. */
-        struct TrackedAccess
-        {
-            RenderGraphResourceState _state{ RenderGraphResourceState::Undefined };
-            RenderGraphAccess        _access{ RenderGraphAccess::ShaderRead };
-        };
-
-        vector<pair<hashed_string, TrackedAccess>> _listResourceState;
-        unordered_map<hashed_string, size_t>       _mapResourceToIndex;
-        uint32                                     _lastTransitionCount{ 0 };
+        vector<pair<hashed_string, RenderGraphAccess>> _listResourceState; ///< 이번 프레임에 본 자원과 그 마지막 접근(보지 않은 자원은 없다)
+        unordered_map<hashed_string, size_t>           _mapResourceToIndex;
+        uint32                                         _lastTransitionCount{ 0 };
 
         /**
          * @brief 다음 execute() 호출 전에 상태를 초기화합니다(capacity 를 다시 써서 할당을 만들지 않습니다).
@@ -325,55 +307,49 @@ namespace sw
         }
 
         /**
-         * @brief 자원을 접근 @p desired 로 옮기고 이전 추적 상태를 반환합니다(O(1) 해시 맵).
-         * @details 반환값의 접근이 desired 와 같으면 이미 그 상태라 전이가 필요 없다(UAV → UAV 는 부르는 쪽이 UAV 배리어로 본다). 처음 보는 자원은
-         *          `_state` Undefined 로 돌려준다 — 그 첫 전이는 실제로 필요하다.
+         * @brief 자원을 접근 @p desired 로 옮기고 이전 접근을 반환합니다(O(1) 해시 맵).
+         * @details 반환값이 desired 와 같으면 이미 그 상태라 전이가 필요 없다(UAV → UAV 는 부르는 쪽이 UAV 배리어로 본다). 처음 보는 자원은
+         *          없음을 돌려준다 — 그 첫 전이는 실제로 필요하다.
          */
-        TrackedAccess transitionTo( hashed_string resource, RenderGraphAccess desired )
+        optional<RenderGraphAccess> transitionTo( hashed_string resource, RenderGraphAccess desired )
         {
-            const RenderGraphResourceState desiredState = isRenderGraphWriteAccess( desired ) ? RenderGraphResourceState::Write : RenderGraphResourceState::Read;
-            auto                           it           = _mapResourceToIndex.find( resource );
+            const auto it = _mapResourceToIndex.find( resource );
             if ( it != _mapResourceToIndex.end() )
             {
-                TrackedAccess&      entry  = _listResourceState[it->second].second;
-                const TrackedAccess before = entry;
-                if ( before._state == RenderGraphResourceState::Undefined || before._access != desired )
+                RenderGraphAccess&      entry  = _listResourceState[it->second].second;
+                const RenderGraphAccess before = entry;
+                if ( before != desired )
                 {
-                    entry = TrackedAccess{ desiredState, desired };
+                    entry = desired;
                     ++_lastTransitionCount;
                 }
                 return before;
             }
-
-            _mapResourceToIndex[resource] = _listResourceState.size();
-            _listResourceState.push_back( {
-                resource, TrackedAccess{ desiredState, desired }
-            } );
+            seedAccess( resource, desired );
             ++_lastTransitionCount;
-            return TrackedAccess{};
+            return nullopt;
         }
 
         /** @brief 그래프가 내지 않은 접근을 적습니다 — 들인 버퍼의 처음 접근(`RenderGraph::importResource`)과 패스 안 전이의 끝 접근. 전이로 세지 않습니다. */
         void seedAccess( hashed_string resource, RenderGraphAccess access )
         {
-            const TrackedAccess tracked{ isRenderGraphWriteAccess( access ) ? RenderGraphResourceState::Write : RenderGraphResourceState::Read, access };
-            auto                it = _mapResourceToIndex.find( resource );
+            const auto it = _mapResourceToIndex.find( resource );
             if ( it != _mapResourceToIndex.end() )
             {
-                _listResourceState[it->second].second = tracked;
+                _listResourceState[it->second].second = access;
                 return;
             }
             _mapResourceToIndex[resource] = _listResourceState.size();
-            _listResourceState.push_back( { resource, tracked } );
+            _listResourceState.push_back( { resource, access } );
         }
 
         /** @brief 실행이 끝난 뒤 자원의 마지막 접근입니다(들인 자원의 끝 상태를 내보낼 때 — 언리얼 `QueueBufferExtraction` 의 끝 접근). 이번 프레임에 보지 않았으면 없음입니다. */
         optional<RenderGraphAccess> findAccess( hashed_string resource ) const
         {
             const auto it = _mapResourceToIndex.find( resource );
-            if ( it == _mapResourceToIndex.end() || _listResourceState[it->second].second._state == RenderGraphResourceState::Undefined )
+            if ( it == _mapResourceToIndex.end() )
                 return nullopt;
-            return _listResourceState[it->second].second._access;
+            return _listResourceState[it->second].second;
         }
     };
 } // namespace sw
@@ -451,10 +427,10 @@ namespace sw
         RenderGraph( const RenderGraph& ) = delete;
         /** @brief 대입을 금지합니다. */
         RenderGraph& operator=( const RenderGraph& ) = delete;
-        /** @brief 이동 생성자입니다. */
-        RenderGraph( RenderGraph&& ) noexcept;
-        /** @brief 이동 대입입니다. */
-        RenderGraph& operator=( RenderGraph&& ) noexcept;
+        /** @brief 옮기지 않습니다 — 그래프는 렌더러 상태에 붙박이고, 병렬 스크래치 · 버퍼 풀은 생성자가 만든 뒤 늘 있다. */
+        RenderGraph( RenderGraph&& ) = delete;
+        /** @brief 옮겨 대입하지 않습니다. */
+        RenderGraph& operator=( RenderGraph&& ) = delete;
 
         /**
          * @brief 병렬 기록이 노드마다 가지고 있는 커맨드 리스트와 그래프가 만든 버퍼(`createBuffer`)를 해제합니다. 디바이스를 바꾸거나 해제하기 전에 부릅니다.
@@ -637,18 +613,12 @@ namespace sw
         /** @brief 리소스 하나의 수명입니다. 그래프가 모르는 이름이면 nullptr 입니다. */
         const RenderGraphResourceLifetime* findResourceLifetime( hashed_string name ) const;
 
-        /** @brief 디버깅과 시각화를 위해 지금 그래프 구성을 Mermaid 다이어그램 텍스트로 내보냅니다. */
-        string exportToMermaid() const;
-
         /**
          * @brief 컴파일된 순서를 레벨마다 사람이 읽을 수 있는 글로 돌려줍니다. 레벨, 패스, 읽는 자원, 쓰는 자원이 들어 있습니다.
-         * @details `exportToMermaid` 는 그래프의 구성을 내보내고, 이 함수는 그 결과를 보여 준다.
-         *          무엇이 어떤 순서로, 무엇과 같은 레벨에서 나란히 기록되는지 알 수 있다. "왜 이 패스가 저 패스보다 먼저 도나" 에 답하는 함수다. 개발 명령 `render.graph`(DevTools)가 이것을 답한다.
+         * @details 무엇이 어떤 순서로, 무엇과 같은 레벨에서 나란히 기록되는지 알 수 있다. "왜 이 패스가 저 패스보다 먼저 도나" 에 답하는 함수다. 개발 명령 `render.graph`(DevTools)가 이것을 답한다.
+         *          그래프 그림은 에디터가 `RenderGraphSnapshot` 으로 그린다.
          */
         string describeCompiledOrder() const;
-
-        /** @brief 디버깅을 위해 지금 그래프 구성을 Graphviz DOT 다이어그램 텍스트로 내보냅니다. */
-        string exportToDot() const;
 
         /** @brief 모든 패스와 컴파일 상태를 초기화합니다. */
         void clear();
@@ -688,6 +658,15 @@ namespace sw
         void touchResourceLifetime( hashed_string resource, size_t passIndex, uint32 level, bool bWritten );
         /** @brief 추려 낸 배리어를 레벨 콜백에 넘깁니다. 콜백이 없거나 낼 것이 없으면 아무 일도 하지 않습니다. */
         void issueBarriers( IRHICommandList* pCmdList );
+        /** @brief 다음 레벨(또는 패스 하나)의 배리어를 모으기 전에 `_listLevelBarrier` 와 그 색인을 비웁니다. */
+        void clearLevelBarriers();
+        /** @brief 컴파일 산출물(순서 · 레벨 · 큐 계획 · 실행 계획)을 비웁니다. `compile` 의 시작과 `clear` 가 함께 쓴다. */
+        void resetCompiledState();
+        /**
+         * @brief 패스 하나를 @p pList 에 이어 기록합니다 — 배리어 비우기, 모으기, 내기, 몸통 기록, 끝 접근 잇기.
+         * @details 배리어는 패스가 기록하는 것과 같은 리스트에 들어가야 해 레벨처럼 앞으로 몰지 않는다(`execute` · `executeOnQueues`).
+         */
+        void recordPassSerial( RenderGraphExecutionContext& context, RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pList );
         /** @brief compile() 끝에서 리소스 수명을 채우고, 쓰이지 않는 자원과 쓰인 적 없는 자원을 로그로 알립니다. */
         void computeResourceLifetimes();
         /** @brief 같은 레벨에서 한 자원을 다른 읽기 접근으로 읽는 패스가 있으면 오류를 남기고 false 입니다(레벨 배리어는 자원마다 하나다). */
