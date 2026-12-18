@@ -165,12 +165,12 @@ namespace sw
         /** @brief 주인 @p owner 의 목록에 한 번 겁니다. 주인보다 먼저 만들어지는 칸(호스트가 만들어 넘기는 렌더러)이 주인을 받을 때 부른다. */
         void registerOwner( Subsystem& owner );
         /** @brief 주인 목록에 걸렸으면 true 입니다. 걸리지 않은 칸에 도구가 쓰면 단언이다(되돌릴 길이 없다). */
-        bool isRegistered() const { return _bRegistered != 0; }
+        bool isRegistered() const { return _pOwner != nullptr; }
 
     protected:
         ToolStateSlot()
             : _pNextToolState{ nullptr }
-            , _bRegistered{ 0 }
+            , _pOwner{ nullptr }
         {
         }
         virtual ~ToolStateSlot() = default;
@@ -182,7 +182,7 @@ namespace sw
 
     private:
         ToolStateSlot* _pNextToolState;
-        uint8          _bRegistered : 1;
+        Subsystem*     _pOwner; ///< 이 칸을 목록에 든 주인(`registerOwner`). 칸은 주인보다 먼저 사라져 떼지 않는다
     };
 
     /**
@@ -290,11 +290,11 @@ namespace sw
 
     inline void ToolStateSlot::registerOwner( Subsystem& owner )
     {
-        if ( _bRegistered != 0 )
+        if ( _pOwner != nullptr )
             return; // 두 번 걸면 목록이 고리가 된다
         _pNextToolState        = owner._pFirstToolState;
         owner._pFirstToolState = this;
-        _bRegistered           = 1;
+        _pOwner                = &owner;
     }
 
     template <typename TService>
