@@ -30,12 +30,13 @@ namespace
 
         ScopedComponentStateCodecRegistration()
             : _codec{ "SceneComponent", &SceneComponent::StaticType, &ScopedComponentStateCodecRegistration::write, &ScopedComponentStateCodecRegistration::restore }
+            , _registration{}
         {
             s_restoredCount = 0;
             s_restoredByte  = 0;
-            SW_EXPECT_TRUE( ComponentStateCodec::add( &_codec ) );
+            _registration   = ComponentStateCodec::subscribe( &_codec );
+            SW_EXPECT_TRUE( _registration.isActive() );
         }
-        ~ScopedComponentStateCodecRegistration() { ComponentStateCodec::remove( &_codec ); }
         ScopedComponentStateCodecRegistration( const ScopedComponentStateCodecRegistration& )            = delete;
         ScopedComponentStateCodecRegistration& operator=( const ScopedComponentStateCodecRegistration& ) = delete;
 
@@ -49,6 +50,7 @@ namespace
 
     private:
         ComponentStateCodec _codec;
+        Subscription        _registration; ///< 코덱 뒤에 선언해 코덱보다 먼저 풀린다
     };
 
     struct ScenePersistentObjectsTestUtil

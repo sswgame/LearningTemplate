@@ -51,12 +51,14 @@ namespace
 
         ScopedSceneStateRegistration()
             : _codec{ "SceneComponent", &sw::SceneComponent::StaticType, &ScopedSceneStateRegistration::write, &ScopedSceneStateRegistration::restore }
+            , _registration{}
         {
-            SW_EXPECT_TRUE( sw::ComponentStateCodec::add( &_codec ) );
+            _registration = sw::ComponentStateCodec::subscribe( &_codec );
+            SW_EXPECT_TRUE( _registration.isActive() );
         }
         ~ScopedSceneStateRegistration()
         {
-            sw::ComponentStateCodec::remove( &_codec );
+            _registration.reset();
             s_listRestored = sw::vector<uint8>{};
         }
         ScopedSceneStateRegistration( const ScopedSceneStateRegistration& )            = delete;
@@ -68,6 +70,7 @@ namespace
 
     private:
         sw::ComponentStateCodec _codec;
+        sw::Subscription        _registration;
     };
 
     /** @brief 글 하나로 구성을 흉내 냅니다 — 같은 글의 세이브만 받는다(모드 키트의 판정은 TestModManifest 가 본다). */

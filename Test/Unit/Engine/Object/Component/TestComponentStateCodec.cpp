@@ -99,11 +99,13 @@ SW_TEST_CASE( ComponentStateCodecTest, RuntimeAddedComponentStateRestoresIntoReb
     listSaved[1]->_value = 22;
 
     const ComponentStateCodec codec{ "HandleTargetTestComponent", &HandleTargetTestComponent::StaticType, &Util::writeValue, &Util::restoreValue };
-    SW_EXPECT_TRUE( ComponentStateCodec::add( &codec ) );
     vector<uint8> bytes;
-    ComponentStateCodec::captureObject( *pSaved, bytes );
-    ComponentStateCodec::restoreObject( *pRebuilt, bytes );
-    ComponentStateCodec::remove( &codec );
+    {
+        const Subscription registration = ComponentStateCodec::subscribe( &codec );
+        SW_EXPECT_TRUE( registration.isActive() );
+        ComponentStateCodec::captureObject( *pSaved, bytes );
+        ComponentStateCodec::restoreObject( *pRebuilt, bytes );
+    }
 
     SW_EXPECT_FALSE( bytes.empty() );
     SW_EXPECT_EQUAL( int32{ 11 }, listRebuilt[0]->_value );
@@ -118,7 +120,8 @@ SW_TEST_CASE( ComponentStateCodecTest, RuntimeAddedComponentStateRestoresIntoReb
 SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughItsStart )
 {
     const ComponentStateCodec codec{ "SpawnInitTestComponent", &SpawnInitTestComponent::StaticType, &Util::writeSpawnValue, &Util::restoreSpawnValue };
-    SW_REQUIRE_TRUE( ComponentStateCodec::add( &codec ) );
+    Subscription registration = ComponentStateCodec::subscribe( &codec );
+    SW_REQUIRE_TRUE( registration.isActive() );
     const DerivedKey orderKey = DerivedKey::make( 1, 0 );
 
     GameObjectManager saved;
@@ -151,7 +154,7 @@ SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughIt
     {
         ++passCount;
     }
-    ComponentStateCodec::remove( &codec );
+    registration.reset();
 
     SW_EXPECT_TRUE( pValue->hasBegunPlay() );
     SW_EXPECT_EQUAL( int32{ 11 }, pValue->_value ); // 시작이 kSpawnValue 로 덮은 뒤 읽은 값으로 돌아왔다
@@ -199,8 +202,23 @@ SW_TEST_CASE( ComponentStateCodecTest, DuplicateTypeNameIsRejectedWithLog )
     SW_EXPECT_TRUE( firstBinding.isActive() );
     SW_EXPECT_FALSE( NamedEntryRegistry<ComponentStateCodec>::subscribeEntry( &second ).isActive() );
     SW_EXPECT_TRUE( ComponentStateCodec::getEntries().findByName( ComponentStateCodecTestUtil::kProbeName ) == &first );
-    SW_EXPECT_TRUE( ComponentStateCodec::add( &second ) ); // 게임 인스턴스 길은 이름 없이 올라 겹침을 보지 않는다
-    ComponentStateCodec::remove( &second );
+    const Subscription instanceBinding = ComponentStateCodec::subscribe( &second ); // 게임 인스턴스 길은 이름 없이 올라 겹침을 보지 않는다
+    SW_EXPECT_TRUE( instanceBinding.isActive() );
+}
+
+/** @brief [ComponentStateCodecTest] 게임 인스턴스 길에서 이미 오른 코덱을 다시 올리면 빈 구독이고, 그 구독을 놓아도 먼저 받은 구독의 등록이 남는다. 먼저 것을 놓으면 빠진다 */
+SW_TEST_CASE( ComponentStateCodecTest, InstanceSubscriptionOwnsTheEntry )
+{
+    const ComponentStateCodec codec = ComponentStateCodecTestUtil::makeCodec();
+    Subscription              first = ComponentStateCodec::subscribe( &codec );
+    SW_REQUIRE_TRUE( first.isActive() );
+    {
+        const Subscription second = ComponentStateCodec::subscribe( &codec );
+        SW_EXPECT_FALSE( second.isActive() );
+    }
+    SW_EXPECT_TRUE( ComponentStateCodec::getEntries().contains( &codec ) );
+    first.reset();
+    SW_EXPECT_FALSE( ComponentStateCodec::getEntries().contains( &codec ) );
 }
 
 SW_TEST_FILE_END()

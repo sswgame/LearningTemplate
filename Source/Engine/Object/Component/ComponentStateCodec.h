@@ -86,7 +86,7 @@ namespace sw
         void ( *_pRestore )( Component& component, vector<uint8>&& bytes );
 
         // ---- 정적 등록(`ComponentStateCodecRegistrar`)이 쓰는 이름 → 항목 표 면(`NamedEntryRegistry`) ----
-        // 정적 등록은 형식 이름으로 올라 같은 이름이 두 번 오면 거절 로그를 남긴다. 게임 인스턴스의 등록(`add`)은 이름 없이 올라 인스턴스가 둘인 테스트도 겹치지 않는다.
+        // 정적 등록은 형식 이름으로 올라 같은 이름이 두 번 오면 거절 로그를 남긴다. 게임 인스턴스의 등록(`subscribe`)은 이름 없이 올라 인스턴스가 둘인 테스트도 겹치지 않는다.
 
         static constexpr const utf8* kEntryKind = "Component state codec";
         const utf8*                  getEntryName() const { return _pTypeName; }
@@ -125,10 +125,11 @@ namespace sw
             }
         }
 
-        /** @brief 게임 인스턴스의 코덱을 이름 없이 더합니다. 같은 코덱을 두 번 등록하면 무시합니다(true). 같은 형식의 다른 코덱(인스턴스가 둘인 테스트)은 먼저 것을 쓴다. */
-        [[nodiscard]] static bool add( const ComponentStateCodec* pCodec );
-        /** @brief 코덱을 뺍니다. 올라 있지 않으면 할 일이 없다. */
-        static void remove( const ComponentStateCodec* pCodec );
+        /**
+         * @brief 게임 인스턴스의 코덱을 이름 없이 올리고 그 등록을 소유하는 구독을 돌려줍니다. 구독을 놓으면 빠진다. 코덱은 구독보다 오래 살아야 한다.
+         * @details 같은 형식의 다른 코덱(인스턴스가 둘인 테스트)은 먼저 것을 쓴다. null 이거나 이미 오른 코덱이면 빈 구독이다(먼저 받은 구독이 그 등록을 쥔다).
+         */
+        [[nodiscard]] static Subscription subscribe( const ComponentStateCodec* pCodec );
         /**
          * @brief @p object 의 컴포넌트 가운데 코덱이 있는 것마다 지금 상태를 @p outBytes 에 뜹니다(비우고 채운다). 파생 형식은 올린 기반 코덱으로도 뜬다. 뜰 것이 없으면 빈 바이트입니다.
          * @details 짝짓기는 (코덱 형식 이름, 지역 id 키 — `ComponentStableKey`)다.
