@@ -97,7 +97,7 @@ namespace sw
         PROPERTY( Transient )
         int32 _moveSlot; ///< 고른 기술 슬롯
         PROPERTY( Transient )
-        int32 _lastStep; ///< 지난 프레임의 축 방향(-1 · 0 · 1) — 놓아야 다음 기술을 고른다
+        AxisStepEdge _moveSlotEdge; ///< 놓아야 다음 기술을 고른다
     };
 
     namespace
@@ -127,7 +127,7 @@ namespace sw
         , _markers{}
         , _hudViewModel{}
         , _moveSlot{ 0 }
-        , _lastStep{ 0 }
+        , _moveSlotEdge{}
     {
     }
 
@@ -137,7 +137,7 @@ namespace sw
     {
         GameModeViewComponent::onBeginPlay();
         _moveSlot = 0;
-        _lastStep = 0;
+        _moveSlotEdge.reset();
     }
 
     void MonsterCollectorAvatarComponent::destroyViews( GameObjectManager& manager )
@@ -169,7 +169,7 @@ namespace sw
     {
         // 쉼터 밖은 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const float2 move = input.getVector2D( _moveAction );
-        _lastStep         = ControlIntent::toStep( move._x, MonsterCollectorAvatarComponentInternal::kMoveThreshold ); // 걷던 축을 누른 채 전투가 열려도 기술을 고른 것으로 읽지 않는다
+        _moveSlotEdge.hold( move._x, MonsterCollectorAvatarComponentInternal::kMoveThreshold );
         (void)director.submitMove( move );
         if ( input.wasActionTriggered( _restAction ) )
             (void)director.submitRest();
@@ -177,11 +177,9 @@ namespace sw
 
     void MonsterCollectorAvatarComponent::updateMoveSlot( const MonsterCollectorGameModeComponent& director, float32 axis )
     {
-        const MonsterInstance* const pLead = director.findLead();
-        const int32                  step  = ControlIntent::toStep( axis, MonsterCollectorAvatarComponentInternal::kMoveThreshold );
-        const int32                  fresh = step != _lastStep ? step : 0;
-        _lastStep                          = step;
-        const int32 moveCount              = pLead != nullptr ? pLead->countMoves() : 0; // 슬롯은 앞에서부터 찬다
+        const MonsterInstance* const pLead     = director.findLead();
+        const int32                  fresh     = _moveSlotEdge.consume( axis, MonsterCollectorAvatarComponentInternal::kMoveThreshold );
+        const int32                  moveCount = pLead != nullptr ? pLead->countMoves() : 0; // 슬롯은 앞에서부터 찬다
         if ( moveCount <= 0 )
             return;
         _moveSlot = MathUtil::wrapIndex( _moveSlot + fresh, moveCount );

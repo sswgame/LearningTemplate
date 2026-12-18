@@ -109,7 +109,7 @@ namespace sw
         PROPERTY( Transient )
         int32 _target; ///< 고른 적
         PROPERTY( Transient )
-        int32 _lastStep; ///< 지난 프레임의 축 방향(-1 · 0 · 1) — 놓아야 다음 적을 고른다
+        AxisStepEdge _targetEdge; ///< 놓아야 다음 적을 고른다
     };
 
     namespace
@@ -164,7 +164,7 @@ namespace sw
         , _markers{}
         , _hudViewModel{}
         , _target{ 0 }
-        , _lastStep{ 0 }
+        , _targetEdge{}
     {
     }
 
@@ -173,8 +173,8 @@ namespace sw
     void JRPGAvatarComponent::onBeginPlay()
     {
         GameModeViewComponent::onBeginPlay();
-        _target   = 0;
-        _lastStep = 0;
+        _target = 0;
+        _targetEdge.reset();
     }
 
     void JRPGAvatarComponent::destroyViews( GameObjectManager& manager )
@@ -208,7 +208,7 @@ namespace sw
     {
         // 쉼터 밖 · 모자란 돈 · 낄 것 없음 · 전직 조건은 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const float2 move = input.getVector2D( _moveAction );
-        _lastStep         = ControlIntent::toStep( move._x, JRPGAvatarComponentInternal::kTargetThreshold ); // 걷던 축을 누른 채 전투가 열려도 적을 고른 것으로 읽지 않는다
+        _targetEdge.hold( move._x, JRPGAvatarComponentInternal::kTargetThreshold );
         (void)director.submitMove( move );
         if ( input.wasActionTriggered( _restAction ) )
             (void)director.submitRest();
@@ -220,9 +220,7 @@ namespace sw
 
     void JRPGAvatarComponent::updateTarget( const JRPGGameModeComponent& director, float32 axis )
     {
-        const int32 step                        = ControlIntent::toStep( axis, JRPGAvatarComponentInternal::kTargetThreshold );
-        const int32 freshStep                   = step != _lastStep ? step : 0;
-        _lastStep                               = step;
+        const int32                   freshStep = _targetEdge.consume( axis, JRPGAvatarComponentInternal::kTargetThreshold );
         const vector<JRPGEnemyState>& listEnemy = director.getBattle().getEnemies();
         const int32                   count     = static_cast<int32>( listEnemy.size() );
         const int32                   direction = freshStep != 0 ? freshStep : 1;

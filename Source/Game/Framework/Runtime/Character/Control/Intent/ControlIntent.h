@@ -180,4 +180,28 @@ namespace sw
         bool operator==( const ControlIntent& other ) const;
         bool operator!=( const ControlIntent& other ) const { return ( *this == other ) == false; }
     };
+
+    /**
+     * @class AxisStepEdge
+     * @brief 축을 놓았다가 다시 기울일 때만 한 칸을 내는 칸 이동 입력입니다. 누른 채 두면 한 칸만 옮긴다(메뉴 커서 · 카드 고르기 · 칸 커서).
+     * @details 화면 상태라 저장하지 않는다. 언리얼 Enhanced Input 의 Pressed 트리거를 축 방향마다 건 것과 같은 자리다.
+     */
+    class AxisStepEdge
+    {
+    public:
+        /** @brief @p axis 의 칸 방향(`ControlIntent::toStep`)이 지난번과 다르면 그 방향을, 같으면(누른 채) 0 을 돌려줍니다. */
+        int32 consume( float32 axis, float32 threshold )
+        {
+            const int32 step  = ControlIntent::toStep( axis, threshold );
+            const int32 fresh = step != _lastStep ? step : 0;
+            _lastStep         = step;
+            return fresh;
+        }
+        /** @brief 지금 축을 이미 읽은 것으로 둡니다. 걷던 축을 누른 채 고르는 화면이 열려도 한 칸으로 읽지 않게 한다. */
+        void hold( float32 axis, float32 threshold ) { _lastStep = ControlIntent::toStep( axis, threshold ); }
+        void reset() { _lastStep = 0; }
+
+    private:
+        int32 _lastStep{ 0 }; ///< 지난번 축 방향(-1 · 0 · 1)
+    };
 } // namespace sw

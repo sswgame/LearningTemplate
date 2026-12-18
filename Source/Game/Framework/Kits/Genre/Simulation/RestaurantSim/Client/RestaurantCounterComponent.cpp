@@ -100,7 +100,7 @@ namespace sw
         PROPERTY( Transient )
         int32 _row; ///< 고른 줄(재료 · 요리)
         PROPERTY( Transient )
-        int32 _lastStep; ///< 지난 프레임의 축 방향(-1 · 0 · 1) — 놓아야 다음 줄을 고른다
+        AxisStepEdge _rowEdge; ///< 놓아야 다음 줄을 고른다
     };
 
     namespace
@@ -124,7 +124,7 @@ namespace sw
         , _markers{}
         , _hudViewModel{}
         , _row{ 0 }
-        , _lastStep{ 0 }
+        , _rowEdge{}
     {
     }
 
@@ -133,8 +133,8 @@ namespace sw
     void RestaurantCounterComponent::onBeginPlay()
     {
         GameModeViewComponent::onBeginPlay();
-        _row      = 0;
-        _lastStep = 0;
+        _row = 0;
+        _rowEdge.reset();
     }
 
     void RestaurantCounterComponent::destroyViews( GameObjectManager& manager )
@@ -156,9 +156,7 @@ namespace sw
 
     void RestaurantCounterComponent::submitInput( const GameModeInput& input, RestaurantGameModeComponent& director )
     {
-        const int32 step  = ControlIntent::toStep( input.getVector2D( _moveAction )._x, RestaurantCounterComponentInternal::kRowThreshold );
-        const int32 fresh = step != _lastStep ? step : 0;
-        _lastStep         = step;
+        const int32 fresh = _rowEdge.consume( input.getVector2D( _moveAction )._x, RestaurantCounterComponentInternal::kRowThreshold );
         // 한 줄이 재료 번호이자 요리 번호다. 줄 수를 둘 중 긴 쪽으로 해야 요리가 재료보다 많은 식당도 뒤 요리를 고른다(짧은 쪽 번호 밖은 디렉터가 거절한다).
         const RestaurantCatalog* const pCatalog  = director.findCatalog();
         const size_t                   dishCount = pCatalog != nullptr ? pCatalog->getDishes().size() : 0;

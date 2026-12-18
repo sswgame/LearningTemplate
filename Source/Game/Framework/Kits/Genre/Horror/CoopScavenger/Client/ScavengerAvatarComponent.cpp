@@ -97,8 +97,7 @@ namespace sw
         PROPERTY( Transient )
         uint32 _terminalIndex; ///< 터미널에서 고른 진열 칸(화면의 상태라 싣지 않는다)
         PROPERTY( Transient )
-        uint8                  _bTerminalAxis : 1; ///< 고르는 축이 눌려 있다(눌린 동안 한 칸만 옮긴다)
-        [[maybe_unused]] uint8 _reserved      : 7;
+        AxisStepEdge _terminalEdge; ///< 눌린 동안 한 칸만 옮긴다
     };
 
     namespace
@@ -125,8 +124,7 @@ namespace sw
         , _markers{}
         , _hudViewModel{}
         , _terminalIndex{ 0 }
-        , _bTerminalAxis{ SW_FALSE }
-        , _reserved{ 0 }
+        , _terminalEdge{}
     {
         setCanEverTick( true );
     }
@@ -161,10 +159,9 @@ namespace sw
         if ( pTerminal == nullptr || pTerminal->_listStock.empty() )
             return;
         const uint32 stockCount = static_cast<uint32>( pTerminal->_listStock.size() );
-        const bool   bAxis      = MathUtil::abs( axis ) >= ScavengerAvatarComponentInternal::kTerminalAxis;
-        if ( bAxis && _bTerminalAxis == SW_FALSE )
-            _terminalIndex = ( _terminalIndex + ( axis > 0.0f ? 1u : stockCount - 1u ) ) % stockCount;
-        _bTerminalAxis = bAxis ? SW_TRUE : SW_FALSE;
+        const int32  step       = _terminalEdge.consume( axis, ScavengerAvatarComponentInternal::kTerminalAxis );
+        if ( step != 0 )
+            _terminalIndex = ( _terminalIndex + ( step > 0 ? 1u : stockCount - 1u ) ) % stockCount;
         if ( bBuy )
             outCommand._buyItemID = pTerminal->_listStock[_terminalIndex % stockCount]._itemID.key();
     }
