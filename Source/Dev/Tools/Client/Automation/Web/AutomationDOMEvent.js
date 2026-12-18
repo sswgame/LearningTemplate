@@ -6,35 +6,37 @@
  */
 addToLibrary({
     swAutomationDispatchDOMEvent__deps: ['$UTF8ToString'],
-    // kind 은 AutomationDOMEventKind 순서, x · y 는 캔버스 안의 비율(0 ~ 1)이다.
-    swAutomationDispatchDOMEvent: (kind, pValue, x, y) => {
+    // kind 은 AutomationDOMEventKind 열거자 이름 글, x · y 는 캔버스 안의 비율(0 ~ 1)이다.
+    swAutomationDispatchDOMEvent: (pKind, pValue, x, y) => {
+        const kind = UTF8ToString(pKind);
         const value = UTF8ToString(pValue);
         const field = document.activeElement instanceof HTMLTextAreaElement ? document.activeElement : null;
+        const pointerEvents = { PointerMove: 'mousemove', PointerDown: 'mousedown', PointerUp: 'mouseup' };
         switch (kind) {
-        case 0: // KeyDown
-        case 1: // KeyUp
-            (document.activeElement || document.body).dispatchEvent(new KeyboardEvent(kind === 0 ? 'keydown' : 'keyup', { code: value, key: value, bubbles: true, cancelable: true }));
+        case 'KeyDown':
+        case 'KeyUp':
+            (document.activeElement || document.body).dispatchEvent(new KeyboardEvent(kind === 'KeyDown' ? 'keydown' : 'keyup', { code: value, key: value, bubbles: true, cancelable: true }));
             return 1;
-        case 2: // Text - 조합 없는 확정
+        case 'Text': // 조합 없는 확정
             if (field === null) return 0;
             field.value = value;
             field.dispatchEvent(new InputEvent('input', { data: value, inputType: 'insertText', bubbles: true }));
             return 1;
-        case 3: // Composition - 조합 중 글 전체
+        case 'Composition': // 조합 중 글 전체
             if (field === null) return 0;
             field.value = value;
             field.dispatchEvent(new CompositionEvent('compositionupdate', { data: value, bubbles: true }));
             field.dispatchEvent(new InputEvent('input', { data: value, inputType: 'insertCompositionText', isComposing: true, bubbles: true }));
             return 1;
-        case 4: // CompositionEnd - 확정
+        case 'CompositionEnd': // 확정
             if (field === null) return 0;
             field.dispatchEvent(new CompositionEvent('compositionend', { data: value, bubbles: true }));
             return 1;
-        default: { // PointerMove · PointerDown · PointerUp
+        default: {
+            const name = pointerEvents[kind];
             const canvas = document.querySelector('#canvas');
-            if (canvas === null) return 0;
+            if (name === undefined || canvas === null) return 0; // 모르는 종류는 실패로 알린다
             const rect = canvas.getBoundingClientRect();
-            const name = kind === 5 ? 'mousemove' : (kind === 6 ? 'mousedown' : 'mouseup');
             canvas.dispatchEvent(new MouseEvent(name, { clientX: rect.left + rect.width * x, clientY: rect.top + rect.height * y, button: 0, bubbles: true, cancelable: true }));
             return 1;
         }

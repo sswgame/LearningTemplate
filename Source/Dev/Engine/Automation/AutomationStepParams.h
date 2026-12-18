@@ -69,7 +69,7 @@ namespace sw
         uint32 _count{ 1 };
     };
 
-    /** @brief `DispatchDOMEvent` 가 내는 DOM 이벤트입니다. 값의 차례는 `AutomationDOMEvent.js` 와 같다. */
+    /** @brief `DispatchDOMEvent` 가 내는 DOM 이벤트입니다. `AutomationDOMEvent.js` 는 열거자 이름 글로 받는다. */
     ENUM()
     enum class AutomationDOMEventKind : uint8
     {

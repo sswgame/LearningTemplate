@@ -31,8 +31,9 @@
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Engine/Base/EnginePlatformHeaders.h"
 #elif defined( SW_PLATFORM_WEB )
-// 본문은 Dev/Tools/Client/Automation/Web/AutomationDOMEvent.js(Emscripten JS 라이브러리)다.
-extern "C" int swAutomationDispatchDOMEvent( int kind, const char* pValue, double x, double y );
+    #include "Foundation/Reflection/EnumNameCache.h"
+// 본문은 Dev/Tools/Client/Automation/Web/AutomationDOMEvent.js(Emscripten JS 라이브러리)다. 종류는 열거자 이름 글로 넘긴다(숫자면 열거 순서를 바꿀 때 조용히 다른 이벤트가 난다).
+extern "C" int swAutomationDispatchDOMEvent( const char* pKind, const char* pValue, double x, double y );
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
 // 창 시스템 헤더를 읽지 않는다 — 구현이 없는 단계는 건너뜀이다.
 #else
@@ -94,7 +95,7 @@ namespace sw
             {
 #if defined( SW_PLATFORM_WEB )
                 const AutomationDOMEventParams params = step.readValidatedProperties<AutomationDOMEventParams>();
-                if ( swAutomationDispatchDOMEvent( static_cast<int>( params._kind ), params._value.c_str(), static_cast<double>( params._x ), static_cast<double>( params._y ) ) == 0 )
+                if ( swAutomationDispatchDOMEvent( getEnumName( params._kind ), params._value.c_str(), static_cast<double>( params._x ), static_cast<double>( params._y ) ) == 0 )
                     runner.recordFailure( step, "the page has no focused text field (or canvas) to receive the event" );
 #elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
                 StringBuilder<constant::buffer::kMax256> reason;
