@@ -355,12 +355,12 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitParamsSelectTheProviders )
     constexpr const utf8* kServerJSON    = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
     const auto            makeOnlineJSON = [&providersFile]( string_view trustOption )
     {
-        StringBuilder<constant::buffer::kMax1024> resultBuilder;
+        StringBuilder<constant::buffer::kMax2048> resultBuilder; // 경로 두 개가 붙어 1 KB 에 가깝다. 잘리면 JSON 이 깨진다
         resultBuilder.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "economy": {
             "_currencyCatalog": "%#/e2e.currencies.xml",
             "_offerCatalog": "%#/e2e.offers.xml",
             "_refundRecovery": "Debt",
-            "_policy": { "_withdrawalWindow": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270 },
+            "_policy": { "_withdrawalWindow": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270, "_receiptRedeemLimit": 10, "_receiptRedeemWindow": 60000 },
             "_receiptProvidersFile": "%#"%# } } })",
                                     test::ScopedScratchDomain::kDomain, test::ScopedScratchDomain::kDomain, providersFile, trustOption );
         return test::OnlineRuntimeFixture::withBaseSettings( resultBuilder.view() );

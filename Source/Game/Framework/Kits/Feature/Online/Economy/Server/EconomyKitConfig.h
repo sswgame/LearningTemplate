@@ -33,7 +33,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 환불 · 지급 알림 · 보존 검사의 운영 값입니다. 코드 기본값이 없다. */
+    /** @brief 환불 · 지급 알림 · 보존 검사 · 영수증 요청 창의 운영 값입니다. 코드 기본값이 없다. */
     REFLECT()
     struct SW_KIT_SERVER_API EconomyPolicy
     {
@@ -46,10 +46,15 @@ namespace sw
         Duration _deliveryScanInterval{}; ///< 남은 지급 알림을 읽어 다시 보내는 간격이다(재시도 · 재시작 복구)
         PROPERTY( Required, Min = 0, Units = ms )
         Duration _deliveryAlarmMargin{}; ///< 지급 알림의 기한이 이만큼 안으로 오면 오류 로그를 남긴다(사람이 볼 시간)
+        PROPERTY( Required, Min = 1, Units = ms )
+        Duration _receiptRedeemWindow{}; ///< 계정 하나의 영수증 지급 요청을 세는 서버 전체 창의 길이이다(`_receiptRedeemLimit`)
         PROPERTY( Required, Min = 1 )
         int32 _deliveryScanMaxCount{ 0 }; ///< 한 번에 읽는 지급 알림 수이다. 다음 훑기는 앞 쪽의 마지막 키 뒤에서 이어 읽는다
         PROPERTY( Required, Min = 0, Max = 1439 )
         int32 _auditMinuteOfDay{ 0 }; ///< 보존 검사 시각(UTC 분)이다. 테이블 전체를 읽으므로 한가한 시간에 둔다
+        /// 계정 하나가 `_receiptRedeemWindow` 안에 낼 수 있는 영수증 지급 요청 수이다. 요청마다 스토어 검증 HTTP 를 부르므로 한 계정의 연타가 스토어 쿼터를 비우지 못하게 한다
+        PROPERTY( Required, Min = 1 )
+        int32 _receiptRedeemLimit{ 0 };
     };
 } // namespace sw
 

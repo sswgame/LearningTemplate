@@ -773,4 +773,32 @@ SW_TEST_CASE( AdminServiceTest, SanctionLengthRefusalIsAudited )
     SW_EXPECT_EQUAL( 1, countDeniedOf( rig._database, kOperator ) );
 }
 
+/**
+ * @brief [AdminServiceTest] 첨부 있는 우편 · 일괄 우편은 보내는 운영자 자기 계정에 가지 못한다(Forbidden, 거절 감사 줄). 첨부 없는 자기 우편과 자기를 뺀 일괄 우편은 된다
+ * @details 변이: 자기 지급을 보지 않던 때는 Super 가 자기에게 상한까지의 재화를 우편으로 보냈다.
+ */
+SW_TEST_CASE( AdminServiceTest, MailWithAttachmentsCannotTargetTheSender )
+{
+    AdminFixture rig;
+    AdminRequest mail = makeRequest();
+    mail._accountID   = kSuper;
+    mail._listAttachment.push_back( makeAttachment( "cur.gold", 10 ) );
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( 1, countDeniedOf( rig._database, kSuper ) );
+
+    AdminRequest bulk = makeRequest();
+    bulk._batchID     = 8;
+    bulk._listAccountID.push_back( kPlayer );
+    bulk._listAccountID.push_back( kSuper );
+    bulk._listAttachment.push_back( makeAttachment( "cur.gold", 10 ) );
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( 2, countDeniedOf( rig._database, kSuper ) );
+
+    mail._listAttachment.clear();
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult == AdminResult::Ok ); // 재화를 만들지 않는 알림은 된다
+    bulk._listAccountID.pop_back();
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_EQUAL( 2, countDeniedOf( rig._database, kSuper ) );
+}
+
 SW_TEST_FILE_END()

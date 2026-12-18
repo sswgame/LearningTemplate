@@ -73,7 +73,7 @@
             "_endedAnnouncementTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 }
         },
         "economy": {
-            "_policy": { "_withdrawalWindow": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270 },
+            "_policy": { "_withdrawalWindow": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270, "_receiptRedeemLimit": 10, "_receiptRedeemWindow": 60000 },
             "_currencyCatalog": "guid:1b7458f641a694023d9c6418cd8e1977",
             "_offerCatalog": "guid:759168d3d4fb5cdd2b8b822bf095eaf9",
             "_refundRecovery": "Debt"
