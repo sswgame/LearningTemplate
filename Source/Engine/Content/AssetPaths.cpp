@@ -1327,4 +1327,24 @@ namespace sw
         outListFile.erase( std::remove_if( outListFile.begin(), outListFile.end(), isScratch ), outListFile.end() );
         return true;
     }
+
+    bool AssetPaths::collectContentAssetIDs( const AbsolutePath& contentRoot, string_view extension, vector<string>& outListAssetID )
+    {
+        vector<AbsolutePath> listFile;
+        if ( FileUtil::isFolder( contentRoot ) && collectContentFiles( contentRoot, extension, listFile ) == false )
+            return false;
+        bool bAllUnderRoot = true;
+        for ( const AbsolutePath& filePath : listFile )
+        {
+            string relativePath;
+            if ( FileUtil::makeRelativePath( contentRoot, filePath, relativePath ) == false )
+            {
+                SW_LOG_ERROR_ID( "AssetPaths.FileOutsideContentRoot", "'%#' 이(가) 콘텐츠 루트 '%#' 아래가 아니다", filePath.str(), contentRoot.str() );
+                bAllUnderRoot = false;
+                continue;
+            }
+            outListAssetID.push_back( PathText::normalizeSeparators( relativePath ) );
+        }
+        return bAllUnderRoot;
+    }
 } // namespace sw

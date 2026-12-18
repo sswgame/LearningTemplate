@@ -2,7 +2,6 @@
 
 #include "Dev/Tools/Material/MaterialGraphNodeLibrary.h"
 
-#include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
@@ -86,20 +85,11 @@ namespace sw
     bool MaterialGraphNodeLibrary::loadAll( const AbsolutePath& contentRoot )
     {
         _listEntry.clear(); // 다시 읽기 — 고친 선언 파일을 본다
-        vector<AbsolutePath> listFile;
-        if ( FileUtil::isFolder( contentRoot ) && AssetPaths::collectContentFiles( contentRoot, MaterialGraphNodeLibraryDef::kExtension, listFile ) == false )
-            return false;
-        bool bAllLoaded = true;
-        for ( const AbsolutePath& filePath : listFile )
+        vector<string> listLibraryID;
+        bool           bAllLoaded = AssetPaths::collectContentAssetIDs( contentRoot, MaterialGraphNodeLibraryDef::kExtension, listLibraryID );
+        for ( const string& libraryID : listLibraryID )
         {
-            string relativePath;
-            if ( FileUtil::makeRelativePath( contentRoot, filePath, relativePath ) == false )
-            {
-                SW_LOG_ERROR_ID( "MaterialGraph.NodeLibraryOutsideContent", "Material graph node library '%#' is not under the content root '%#'", filePath.str(), contentRoot.str() );
-                bAllLoaded = false;
-                continue;
-            }
-            bAllLoaded = loadFile( PathText::normalizeSeparators( relativePath ) ) && bAllLoaded;
+            bAllLoaded = loadFile( libraryID ) && bAllLoaded;
         }
         return bAllLoaded;
     }

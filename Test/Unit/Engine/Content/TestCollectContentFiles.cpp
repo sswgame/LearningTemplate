@@ -60,4 +60,20 @@ SW_TEST_CASE( CollectContentFilesTest, GamePackDomainsAreListedByName )
     SW_EXPECT_TRUE( listNone.empty() );
 }
 
+SW_TEST_CASE( CollectContentFilesTest, AssetIDsAreRootRelativeWithSlashes )
+{
+    // 에셋 id 목록은 루트 상대 · `/` 구분이고, 루트가 없으면 빈 목록이다(실패가 아니다).
+    const AbsolutePath root = test::makeScratchPath( "Content" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "game/hub/materials" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "game/hub/materials/a.matgraph" ), "{}" ).has_value() );
+    vector<string> listID;
+    SW_REQUIRE_TRUE( AssetPaths::collectContentAssetIDs( root, ".matgraph", listID ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listID.size() );
+    SW_EXPECT_EQUAL( string( "game/hub/materials/a.matgraph" ), listID[0] );
+
+    vector<string> listNone;
+    SW_EXPECT_TRUE( AssetPaths::collectContentAssetIDs( root.join( "missing" ), ".matgraph", listNone ) );
+    SW_EXPECT_TRUE( listNone.empty() );
+}
+
 SW_TEST_FILE_END()

@@ -334,20 +334,12 @@ namespace sw
         // 팩의 노드 종류는 그래프보다 먼저 읽어 이 갱신 동안 올려 둔다. 틀린 선언은 오류로 남고, 그 종류를 쓰는 그래프는 모르는 종류로 진다.
         MaterialGraphNodeLibrary      packKinds;
         bool                          bAllRefreshed = packKinds.loadAll( contentRoot );
-        vector<AbsolutePath>          listFile;
+        vector<string>                listGraphID;
         unordered_map<string, string> mapStemOwner;
-        if ( FileUtil::isFolder( contentRoot ) && AssetPaths::collectContentFiles( contentRoot, MaterialGraphDef::kExtension, listFile ) == false )
-            return false;
-        for ( const AbsolutePath& filePath : listFile )
+        bAllRefreshed = AssetPaths::collectContentAssetIDs( contentRoot, MaterialGraphDef::kExtension, listGraphID ) && bAllRefreshed;
+        for ( const string& graphID : listGraphID )
         {
-            string relativePath;
-            if ( FileUtil::makeRelativePath( contentRoot, filePath, relativePath ) == false )
-            {
-                SW_LOG_ERROR_ID( "MaterialGraph.PathOutsideContent", "Material graph '%#' is not under the content root '%#'", filePath.str(), contentRoot.str() );
-                bAllRefreshed = false;
-                continue;
-            }
-            bAllRefreshed = refreshGraph( assetPaths, PathText::normalizeSeparators( relativePath ), mode, mapStemOwner, pOutChangedCount ) && bAllRefreshed;
+            bAllRefreshed = refreshGraph( assetPaths, graphID, mode, mapStemOwner, pOutChangedCount ) && bAllRefreshed;
         }
         return bAllRefreshed;
     }
