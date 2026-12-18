@@ -77,6 +77,15 @@ class CpuSlots:
                 unlock_file(self._map_file[taken[0]])
                 self._set_held.discard(taken[0])
 
+    @contextlib.contextmanager
+    def hold_all(self) -> Iterator[None]:
+        """토큰을 모두 쥔다. 도는 컴파일러가 끝나기를 기다렸다가, 쥐는 동안에는 토큰을 쓰는 도구(syntax · tidy · 셰이더 검사)가 새로 띄우지 못한다.
+        부하 측정처럼 기계가 조용해야 하는 일이 쓴다(언리얼 Gauntlet 성능 실행이 전용 기계에서 도는 자리)."""
+        with contextlib.ExitStack() as stack:
+            for _ in range(self.count):
+                stack.enter_context(self.hold())
+            yield
+
     def close(self) -> None:
         with self._lock:
             for file in self._map_file.values():

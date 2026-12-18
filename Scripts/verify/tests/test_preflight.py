@@ -131,6 +131,11 @@ class PreflightTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+        self.slots = verify_config.CpuSlots(2, self.root / "slots")   # load 단계가 쥐는 토큰 — 이 기계에서 도는 작업자의 토큰과 섞지 않는다
+        self.addCleanup(self.slots.close)   # 임시 폴더 정리보다 먼저 돈다(열린 잠금 파일은 Windows 에서 지워지지 않는다)
+        patcher = mock.patch.object(preflight_stages, "get_machine_slots", return_value=self.slots)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def shell(self, fails: Fails | str = lambda line: False, skipped: Sequence[str] = (), **options: object) -> FakeShell:
         return FakeShell(self.root, (lambda line: fails in line) if isinstance(fails, str) else fails, skipped, **options)
@@ -543,6 +548,21 @@ class StageTest(PreflightTest):
         self.assertEqual(self.commands(shell), [self.LOAD, self.BUDGET], "예산 안이면 다시 돌지 않는다")
         with self.assertRaisesRegex(StageFailedError, "^Ninja-Release ctest load$"):
             LoadStage().run(self.shell("-L ^load$"))
+
+    def test_load_holds_every_machine_slot(self) -> None:
+        """측정 동안 같은 폴더의 토큰을 다른 도구(= 다른 프로세스의 syntax · tidy)가 하나도 쥐지 못하고, 끝나면 놓는다."""
+        other = verify_config.CpuSlots(2, self.root / "slots")
+        self.addCleanup(other.close)
+        list_taken: list[bool] = []
+
+        def probe(line: str) -> bool:
+            if "-L ^load$" in line:
+                list_taken.append(other._try_take() is not None)
+            return False
+
+        LoadStage().run(self.shell(probe))
+        self.assertEqual(list_taken, [False])
+        self.assertIsNotNone(other._try_take(), "끝나면 토큰을 놓는다")
 
     def test_load_table_error_fails_without_rerun(self) -> None:
         """빈 예산 · 표에 없는 시나리오 같은 결함은 끝 줄 LOAD_OVER_BUDGET= 가 없다 — 다시 돌려도 같아 곧바로 진다."""

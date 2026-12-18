@@ -28,6 +28,7 @@ from common.app_arguments import flag, option
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
 from common.git import read_head_commit
 from common.run_process import ProcessResult
+from common.verify_config import get_machine_slots
 from common.project_constants import RELEASE_PRESET, RELEASE_SERVER_PRESET, SANITIZER_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET, STD_CONTAINER_PRESET
 
 MAX_TREE_LINES = 20
@@ -463,6 +464,17 @@ class LoadStage(Stage):
     marker = f"build/{RELEASE.preset}/Testing/Logs/verify.ctest.load.log.start"   # run_tests(…, "load") 의 시작 표지. 다시 돈 보고도 이 뒤라 중앙값에 함께 든다
 
     def run(self, shell: StageContext) -> None:
+        if shell.options.dry_run:
+            self._measure(shell)
+            return
+        # 다른 작업자의 cpp-syntax-check 가 코어 16 개를 다 쓰는 동안 잰 시나리오 15 개가 예산의 2~6 배로 졌다(2026-12-18). 측정 동안 기계 토큰을 모두 쥔다.
+        slots = get_machine_slots()
+        started = time.monotonic()
+        with slots.hold_all():
+            shell.write_line(f"[load] 기계 CPU 토큰 {slots.count} 개를 모두 쥐었다({time.monotonic() - started:.0f} 초 기다림) - 측정이 끝날 때까지 토큰을 쓰는 도구가 기다린다")
+            self._measure(shell)
+
+    def _measure(self, shell: StageContext) -> None:
         if not shell.run_tests(RELEASE.preset, "load", "-L", "^load$"):
             raise StageFailedError(f"{RELEASE.preset} ctest load")
         list_regressed = self._validate_budget(shell)
