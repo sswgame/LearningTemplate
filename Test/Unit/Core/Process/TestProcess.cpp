@@ -784,4 +784,29 @@ SW_TEST_CASE( ProcessTest, DetachedExitCanBeAwaited )
     SW_EXPECT_TRUE( sw::Process::waitForDetachedExit( *detached, 20000 ) );
 }
 
+/** @brief [ProcessTest] 이동 생성 · 이동 대입은 자식을 새 핸들로 넘기고 옛 핸들을 비운다(`swapWith`). 변이: 맞바꾸지 않으면 옛 핸들의 pid 가 남아 진다 */
+SW_TEST_CASE( ProcessTest, MoveHandsTheChildOver )
+{
+#if defined( SW_PLATFORM_WINDOWS )
+    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "exit", "7" } );
+#elif defined( SW_PLATFORM_POSIX )
+    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "sh", { "-c", "exit 7" } );
+#else
+    #error "Unsupported platform"
+#endif
+    sw::Process first;
+    SW_REQUIRE_TRUE( first.launch( command ) );
+    const int32 childID = first.getProcessID();
+    sw::Process moved( std::move( first ) );
+    SW_EXPECT_EQUAL( 0, first.getProcessID() );
+    SW_EXPECT_EQUAL( childID, moved.getProcessID() );
+    sw::Process assigned;
+    assigned = std::move( moved );
+    SW_EXPECT_EQUAL( 0, moved.getProcessID() );
+    SW_EXPECT_EQUAL( childID, assigned.getProcessID() );
+    const sw::expected<int32> exitCode = assigned.waitForExit();
+    SW_REQUIRE_TRUE( exitCode.has_value() );
+    SW_EXPECT_EQUAL( 7, *exitCode );
+}
+
 SW_TEST_FILE_END()

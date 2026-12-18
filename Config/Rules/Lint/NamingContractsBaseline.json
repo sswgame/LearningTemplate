@@ -11,7 +11,6 @@
     "Source/Core/File/PlatformFileSystem.h": {"try-out": 5},
     "Source/Core/Log/Logger.h": {"mutable-query": 2, "try-out": 1},
     "Source/Core/Log/Output/FileLogOutput.h": {"mutable-query": 1},
-    "Source/Core/Process/Windows/WindowsProcess.cpp": {"try-out": 1},
     "Source/Core/Serialization/ByteReader.h": {"mutable-query": 1},
     "Source/Core/String/Name/hashed_string.h": {"try-out": 1},
     "Source/Core/String/NamedValue.h": {"try-out": 1},

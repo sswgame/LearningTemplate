@@ -83,9 +83,9 @@ namespace sw
             /**
              * @brief 이 프로세스의 환경에 @p listEntry 를 덮어쓴 UTF-16 환경 블록(`이름=값\0` 들 뒤에 `\0` 하나 더)을 만듭니다.
              * @details 이름은 대소문자를 가리지 않고 같게 본다(Windows 규칙). 블록은 이름 순(대소문자 무시)으로 정렬한다(`CreateProcessW` 문서가 권하는 모양).
-             * @return 이름이 비었거나 `=` 를 품은 항목이 있으면 false 입니다(블록은 건드리지 않는다).
+             *          이름은 `Process::validateLaunchRequest` 가 먼저 검사했다.
              */
-            static bool makeEnvironmentBlock( const vector<ProcessEnvironmentEntry>& listEntry, vector<utf16>& outListBlock )
+            static void makeEnvironmentBlock( const vector<ProcessEnvironmentEntry>& listEntry, vector<utf16>& outListBlock )
             {
                 vector<wstring> listLine;
                 LPWCH           pBase = GetEnvironmentStringsW();
@@ -99,8 +99,6 @@ namespace sw
                 }
                 for ( const ProcessEnvironmentEntry& entry : listEntry )
                 {
-                    if ( entry._name.empty() || entry._name.find( '=' ) != string::npos )
-                        return false;
                     const wstring   name = StringUtil::utf8ToUTF16( entry._name.c_str() );
                     vector<wstring> listKept;
                     for ( const wstring& line : listLine )
@@ -129,7 +127,6 @@ namespace sw
                 if ( outListBlock.empty() )
                     outListBlock.push_back( L'\0' ); // 항목이 하나도 없는 블록도 널 두 개로 끝난다
                 outListBlock.push_back( L'\0' );
-                return true;
             }
 
             /**
@@ -280,20 +277,12 @@ namespace sw
     {
         using Internal = WindowsProcessInternal;
         shutdown();
-
-        if ( command._executable.empty() )
-        {
-            SW_LOG_ERROR_ID( "Process.NoExecutable", "Process launch needs an executable" );
+        if ( validateLaunchRequest( command, params ) == false )
             return false;
-        }
 
-        // 환경 덮어쓰기는 파이프를 열기 전에 만든다 — 이름이 잘못되면 닫을 것이 없는 채로 실패한다.
         vector<utf16> listEnvironmentBlock;
-        if ( params._listEnvironment.empty() == false && Internal::makeEnvironmentBlock( params._listEnvironment, listEnvironmentBlock ) == false )
-        {
-            SW_LOG_ERROR_ID( "Process.InvalidEnvironmentName", "Process launch got an environment entry with an empty name or '=' in the name" );
-            return false;
-        }
+        if ( params._listEnvironment.empty() == false )
+            Internal::makeEnvironmentBlock( params._listEnvironment, listEnvironmentBlock );
 
         Internal::StdPipes pipes;
         if ( Internal::createStdPipes( params._bPipeStandardInput, pipes ) == false )
@@ -376,21 +365,8 @@ namespace sw
 
     optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& params )
     {
-        if ( params._bEndWithParent )
-        {
-            SW_LOG_ERROR_ID( "Process.DetachedEndWithParent", "A detached process cannot end with its parent - launch it attached" );
+        if ( validateDetachedLaunchRequest( command, params ) == false )
             return nullopt;
-        }
-        if ( command._executable.empty() )
-        {
-            SW_LOG_ERROR_ID( "Process.NoExecutable", "Detached process launch needs an executable" );
-            return nullopt;
-        }
-        if ( params._listEnvironment.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "Process.DetachedEnvironment", "Detached process launch does not take environment overrides - use Process::launch" );
-            return nullopt;
-        }
         const string  commandString = command.toCommandLine();
         wstring       wsCommandLine = StringUtil::utf8ToUTF16( commandString.c_str() );
         const wstring wsFolder      = StringUtil::utf8ToUTF16( params._workingFolder.c_str() );
@@ -440,11 +416,7 @@ namespace sw
     {
         // 탐색기는 백슬래시 경로만 고른다(슬래시면 ILCreateFromPathW 가 못 찾는다).
         string windowsPath( filePath );
-        for ( utf8& character : windowsPath )
-        {
-            if ( character == '/' )
-                character = '\\';
-        }
+        StringUtil::replaceChar( windowsPath, '/', '\\' );
         const WindowsProcessInternal::ScopedShellCom com;
         const wstring                                widePath = StringUtil::utf8ToUTF16( windowsPath.c_str() );
         PIDLIST_ABSOLUTE                             pItem    = ILCreateFromPathW( widePath.c_str() );
@@ -641,23 +613,17 @@ namespace sw
 {
     namespace
     {
-        struct WindowsProcessEnvironmentInternal
-        {
-            /** @brief 읽는 동안 다른 스레드가 값을 바꿔 길이가 달라지면 다시 읽는 횟수의 상한입니다. */
-            static constexpr uint32 kMaxReadAttempts = 4;
-
-            static bool isValidName( string_view name ) { return name.empty() == false && name.find( '=' ) == string_view::npos; }
-        };
+        /** @brief 읽는 동안 다른 스레드가 값을 바꿔 길이가 달라지면 다시 읽는 횟수의 상한입니다. */
+        constexpr uint32 kMaxEnvironmentReadAttempts = 4;
     } // namespace
 
     bool Process::tryReadEnvironment( string_view name, string& outValue )
     {
-        using Internal = WindowsProcessEnvironmentInternal;
         outValue.clear();
-        if ( Internal::isValidName( name ) == false )
+        if ( isValidEnvironmentName( name ) == false )
             return false;
         const wstring wideName = StringUtil::utf8ToUTF16( string{ name }.c_str() );
-        for ( uint32 attempt = 0; attempt < Internal::kMaxReadAttempts; ++attempt )
+        for ( uint32 attempt = 0; attempt < kMaxEnvironmentReadAttempts; ++attempt )
         {
             // 값이 빈 변수도 0 을 돌려준다 — 오류 코드를 먼저 지워 "없음"(ERROR_ENVVAR_NOT_FOUND)과 가른다.
             SetLastError( ERROR_SUCCESS );
@@ -680,7 +646,7 @@ namespace sw
 
     bool Process::trySetEnvironment( string_view name, string_view value )
     {
-        if ( WindowsProcessEnvironmentInternal::isValidName( name ) == false )
+        if ( isValidEnvironmentName( name ) == false )
             return false;
         const wstring wideName  = StringUtil::utf8ToUTF16( string{ name }.c_str() );
         const wstring wideValue = StringUtil::utf8ToUTF16( string{ value }.c_str() );
@@ -693,7 +659,7 @@ namespace sw
 
     bool Process::tryUnsetEnvironment( string_view name )
     {
-        if ( WindowsProcessEnvironmentInternal::isValidName( name ) == false )
+        if ( isValidEnvironmentName( name ) == false )
             return false;
         const wstring wideName = StringUtil::utf8ToUTF16( string{ name }.c_str() );
         // 없던 변수를 지울 때 `SetEnvironmentVariableW` 는 ERROR_ENVVAR_NOT_FOUND 로 실패한다 — 지워진 상태가 목적이므로 성공으로 본다.

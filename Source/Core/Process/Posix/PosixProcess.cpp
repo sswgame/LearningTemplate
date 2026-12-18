@@ -47,6 +47,21 @@ namespace sw
             return static_cast<FILE*>( pHandle );
         }
 
+        /**
+         * @brief 음수와 EINTR 을 돌려주는 시스템 호출 @p call 을 시그널에 끊기지 않을 때까지 다시 부릅니다. 마지막 결과를 돌려줍니다.
+         * @details 할당 · 잠금이 없어 fork 뒤 자식 블록에서도 부른다(async-signal-safe 한 호출만 넘긴다).
+         */
+        template <typename Call>
+        auto retryOnInterrupt( Call call ) -> decltype( call() )
+        {
+            decltype( call() ) result = call();
+            while ( result < 0 && errno == EINTR )
+            {
+                result = call();
+            }
+            return result;
+        }
+
         /** @brief 자식에서 닫을 서술자의 상한 — fork 전에 구한다(자식에서는 async-signal-safe 함수만 부른다). */
         int32 getDescriptorLimit()
         {
@@ -97,11 +112,8 @@ namespace sw
             const int32 errorCode = errno;
             if ( errorFd >= 0 )
             {
-                ssize_t written = 0;
-                do
-                {
-                    written = write( errorFd, &errorCode, sizeof( errorCode ) );
-                } while ( written < 0 && errno == EINTR );
+                (void)retryOnInterrupt( [&]()
+                { return write( errorFd, &errorCode, sizeof( errorCode ) ); } );
             }
             _exit( 127 );
         }
@@ -111,12 +123,9 @@ namespace sw
          */
         [[nodiscard]] int32 readExecError( int32 readFd )
         {
-            int32   errorCode = 0;
-            ssize_t bytesRead = 0;
-            do
-            {
-                bytesRead = read( readFd, &errorCode, sizeof( errorCode ) );
-            } while ( bytesRead < 0 && errno == EINTR );
+            int32         errorCode = 0;
+            const ssize_t bytesRead = retryOnInterrupt( [&]()
+            { return read( readFd, &errorCode, sizeof( errorCode ) ); } );
             close( readFd );
             return bytesRead == static_cast<ssize_t>( sizeof( errorCode ) ) ? errorCode : 0;
         }
@@ -178,22 +187,14 @@ namespace sw
         };
 
         /**
-         * @brief 이 프로세스의 환경에 @p listEntry 를 덮어쓴 envp 를 fork 전에 @p inoutImage 에 만듭니다. 이름이 비었거나 `=` 를 품으면 false 입니다.
+         * @brief 이 프로세스의 환경에 @p listEntry 를 덮어쓴 envp 를 fork 전에 @p inoutImage 에 만듭니다. 이름은 `Process::validateLaunchRequest` 가 먼저 검사했다.
          * @details `environ` 을 읽는 곳은 여기뿐이다(`getenv` 계열은 `Process::tryReadEnvironment` 가 맡는다) — 환경 전체를 복사해야 하는 일이라 이름 하나를 묻는 그쪽 API 로는 못 한다.
          */
-        [[nodiscard]] bool prepareEnvironmentOverride( const vector<ProcessEnvironmentEntry>& listEntry, PosixExecImage& inoutImage )
+        void prepareEnvironmentOverride( const vector<ProcessEnvironmentEntry>& listEntry, PosixExecImage& inoutImage )
         {
             inoutImage._bOverridesEnvironment = false;
             if ( listEntry.empty() )
-                return true;
-            for ( const ProcessEnvironmentEntry& entry : listEntry )
-            {
-                if ( entry._name.empty() || entry._name.find( '=' ) != string::npos )
-                {
-                    SW_LOG_ERROR_ID( "Process.InvalidEnvironmentName", "Process launch got an environment entry with an empty name or '=' in the name" );
-                    return false;
-                }
-            }
+                return;
             inoutImage._listEnvironmentText.clear();
             for ( const utf8* const* ppLine = environ; ppLine != nullptr && *ppLine != nullptr; ++ppLine )
             {
@@ -224,7 +225,6 @@ namespace sw
             }
             inoutImage._listEnvironmentPointer.push_back( nullptr );
             inoutImage._bOverridesEnvironment = true;
-            return true;
         }
 
         /**
@@ -249,18 +249,13 @@ namespace sw
         }
 
         /**
-         * @brief @p command 를 exec 재료로 바꿉니다. 실행 파일이 비었거나 PATH 에서 찾지 못하면 오류를 남기고 false 입니다.
+         * @brief @p command 를 exec 재료로 바꿉니다. PATH 에서 찾지 못하면 오류를 남기고 false 입니다(빈 실행 파일은 `Process::validateLaunchRequest` 가 먼저 거절했다).
          * @details 셸을 거치지 않으므로 PATH 검색도 여기서 한다(`execvp` 는 async-signal-safe 목록에 없어 fork 뒤에 부르지 않는다).
          *          경로 명령(`ProcessCommand::at`)은 그대로 쓰고, 이름 명령(`fromSearchPath`)만 PATH 에서 찾는다. PATH 가 없으면 찾지 않고 진다(기본 PATH 로 대신하지 않는다).
          */
         [[nodiscard]] bool preparePosixExec( const ProcessCommand& command, PosixExecImage& outImage )
         {
             outImage._listArgumentPointer.clear();
-            if ( command._executable.empty() )
-            {
-                SW_LOG_ERROR_ID( "Process.NoExecutable", "Process launch needs an executable" );
-                return false;
-            }
             outImage._path.clear();
             if ( command._bSearchPath == false )
             {
@@ -402,7 +397,8 @@ namespace sw
             // 부모와 함께 끝낼 자식은 놓을 때 그룹째 끝낸다 — Windows 의 KILL_ON_JOB_CLOSE 와 같은 뜻(감사 E-15)
             kill( -childPid, SIGKILL );
             int32 status = 0;
-            waitpid( childPid, &status, 0 );
+            (void)retryOnInterrupt( [&]()
+            { return waitpid( childPid, &status, 0 ); } );
         }
         else if ( childPid > 0 )
         {
@@ -418,11 +414,8 @@ namespace sw
                     SW_LOG_WARNING_ID( "Process.WaitingOnRelease", "Releasing a running child (pid %#) - waiting for it to exit; call terminate() first or launch with ProcessReleaseMode::Terminate",
                                        static_cast<int32>( childPid ) );
                 }
-                pid_t reaped = 0;
-                do
-                {
-                    reaped = waitpid( childPid, &status, 0 );
-                } while ( reaped < 0 && errno == EINTR );
+                (void)retryOnInterrupt( [&]()
+                { return waitpid( childPid, &status, 0 ); } );
             }
         }
         _bEndWithParent = false;
@@ -436,6 +429,8 @@ namespace sw
     {
         shutdown();
         _releaseMode = params._releaseMode;
+        if ( validateLaunchRequest( command, params ) == false )
+            return false;
         // PR_SET_PDEATHSIG 는 부모 프로세스가 아니라 fork 를 부른 스레드가 끝날 때 신호를 보낸다. 프로세스 내내 사는 주 스레드(tid == pid)에서만 띄운다 —
         // 짧게 사는 스레드에서 띄우면 그 스레드가 끝날 때 살아 있는 프로세스의 자식이 SIGKILL 을 받는다.
         if ( params._bEndWithParent && static_cast<pid_t>( syscall( SYS_gettid ) ) != getpid() )
@@ -447,8 +442,9 @@ namespace sw
 
         // 자식에게 넘길 문자열은 fork 전에 만들어 둔다. 자식 블록(`runLaunchedChild`)에서는 할당을 하지 않는다.
         PosixExecImage image;
-        if ( preparePosixExec( command, image ) == false || prepareEnvironmentOverride( params._listEnvironment, image ) == false )
+        if ( preparePosixExec( command, image ) == false )
             return false;
+        prepareEnvironmentOverride( params._listEnvironment, image );
         const string commandLine    = command.toCommandLine(); // 로그용
         const utf8*  pCommand       = commandLine.c_str();
         const utf8*  pWorkingFolder = params._workingFolder.empty() ? nullptr : params._workingFolder.c_str();
@@ -494,7 +490,8 @@ namespace sw
             closeLaunchPipePair( arrPipeFd );
             closeLaunchPipePair( arrInputFd );
             int32 status = 0;
-            waitpid( childPid, &status, 0 );
+            (void)retryOnInterrupt( [&]()
+            { return waitpid( childPid, &status, 0 ); } );
             SW_LOG_ERROR_ID( "Process.LaunchFailed", "Could not start '%#' (%#): %#", image._path, strerror( execError ), pCommand );
             return false;
         }
@@ -516,7 +513,8 @@ namespace sw
             closeInput();
             kill( -childPid, SIGKILL );
             int32 status = 0;
-            waitpid( childPid, &status, 0 );
+            (void)retryOnInterrupt( [&]()
+            { return waitpid( childPid, &status, 0 ); } );
             SW_LOG_ERROR_ID( "PosixProcess.FdopenFailedCommand", "fdopen() failed for command: %#", pCommand );
             return false;
         }
@@ -530,18 +528,8 @@ namespace sw
 
     optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& params )
     {
-        if ( params._bEndWithParent )
-        {
-            SW_LOG_ERROR_ID( "Process.DetachedEndWithParent", "A detached process cannot end with its parent - launch it attached" );
-            return nullopt;
-        }
-        if ( params._listEnvironment.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "Process.DetachedEnvironment", "Detached process launch does not take environment overrides - use Process::launch" );
-            return nullopt;
-        }
         PosixExecImage image;
-        if ( preparePosixExec( command, image ) == false )
+        if ( validateDetachedLaunchRequest( command, params ) == false || preparePosixExec( command, image ) == false )
             return nullopt;
         const string commandLine    = command.toCommandLine(); // 로그용
         const utf8*  pCommand       = commandLine.c_str();
@@ -583,11 +571,8 @@ namespace sw
             const pid_t grandchildPid = fork();
             if ( grandchildPid != 0 )
             {
-                ssize_t written = 0;
-                do
-                {
-                    written = write( arrPidFd[1], &grandchildPid, sizeof( grandchildPid ) );
-                } while ( written < 0 && errno == EINTR );
+                (void)retryOnInterrupt( [&]()
+                { return write( arrPidFd[1], &grandchildPid, sizeof( grandchildPid ) ); } );
                 _exit( grandchildPid < 0 ? 127 : 0 );
             }
 
@@ -602,27 +587,19 @@ namespace sw
 
             if ( pWorkingFolder != nullptr && chdir( pWorkingFolder ) != 0 )
                 exitWithExecError( arrErrorFd[1] );
-            restoreDefaultPipeSignalInChild();
-            execv( image._path.c_str(), const_cast<utf8* const*>( image._listArgumentPointer.data() ) );
+            execImage( image );
             exitWithExecError( arrErrorFd[1] );
         }
         close( arrErrorFd[1] );
         close( arrPidFd[1] );
 
-        int32 status = 0;
-        pid_t reaped = 0;
-        do
-        {
-            reaped = waitpid( middlePid, &status, 0 );
-        } while ( reaped < 0 && errno == EINTR );
-
-        const bool bForked       = reaped == middlePid && WIFEXITED( status ) && WEXITSTATUS( status ) == 0;
-        pid_t      grandchildPid = 0;
-        ssize_t    pidBytes      = 0;
-        do
-        {
-            pidBytes = read( arrPidFd[0], &grandchildPid, sizeof( grandchildPid ) );
-        } while ( pidBytes < 0 && errno == EINTR );
+        int32         status        = 0;
+        const pid_t   reaped        = retryOnInterrupt( [&]()
+        { return waitpid( middlePid, &status, 0 ); } );
+        const bool    bForked       = reaped == middlePid && WIFEXITED( status ) && WEXITSTATUS( status ) == 0;
+        pid_t         grandchildPid = 0;
+        const ssize_t pidBytes      = retryOnInterrupt( [&]()
+        { return read( arrPidFd[0], &grandchildPid, sizeof( grandchildPid ) ); } );
         close( arrPidFd[0] );
         const int32 execError = readExecError( arrErrorFd[0] ); // 손자가 exec 하거나 질 때까지 — 가운데는 이미 끝나 쓰는 끝을 놓았다
         const bool  bLaunched = bForked && execError == 0;
@@ -682,12 +659,9 @@ namespace sw
         if ( childPid <= 0 )
             return unexpected( Error{ ErrorKind::NotFound, "there is no child process to wait for (never launched or already reaped)" } );
 
-        int32 status = 0;
-        pid_t reaped = 0;
-        do
-        {
-            reaped = waitpid( childPid, &status, 0 );
-        } while ( reaped < 0 && errno == EINTR );
+        int32       status = 0;
+        const pid_t reaped = retryOnInterrupt( [&]()
+        { return waitpid( childPid, &status, 0 ); } );
 
         // 거둔 뒤에는 pid 를 놓는다. 그 번호는 OS 가 곧 다른 프로세스에 준다. 계속 들고 있으면 언젠가 소멸자의
         // `waitpid` 가 다른(정확히는 이 프로세스가 나중에 띄운 다른) 자식을 거둬, 그쪽의 `waitForExit` 에서 종료 코드를
@@ -861,11 +835,8 @@ namespace sw
         constexpr size_t kMaxKernelFileBytes = constant::memory::kBytesPerMegabyte; // 값 파일은 수십 바이트, /proc/self/status 도 몇 KB 다
         outText.clear();
         const string pathText( path );
-        int32        descriptor = constant::invalid_index::kInt32;
-        do
-        {
-            descriptor = ::open( pathText.c_str(), O_RDONLY | O_CLOEXEC );
-        } while ( descriptor < 0 && errno == EINTR );
+        const int32  descriptor = retryOnInterrupt( [&]()
+        { return ::open( pathText.c_str(), O_RDONLY | O_CLOEXEC ); } );
         if ( descriptor < 0 )
             return ReadResult::Missing;
         utf8 arrChunk[constant::buffer::kMax4096];
@@ -912,19 +883,10 @@ namespace sw
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief `setenv` · `unsetenv` 가 거절하는 이름(빈 이름 · `=` 포함)이 아니면 true 입니다. */
-        bool isValidName( string_view name )
-        {
-            return name.empty() == false && name.find( '=' ) == string_view::npos;
-        }
-    } // namespace
-
     bool Process::tryReadEnvironment( string_view name, string& outValue )
     {
         outValue.clear();
-        if ( isValidName( name ) == false )
+        if ( isValidEnvironmentName( name ) == false )
             return false;
         const utf8* const pValue = std::getenv( string{ name }.c_str() );
         if ( pValue == nullptr )
@@ -935,12 +897,12 @@ namespace sw
 
     bool Process::trySetEnvironment( string_view name, string_view value )
     {
-        return isValidName( name ) && ::setenv( string{ name }.c_str(), string{ value }.c_str(), 1 ) == 0;
+        return isValidEnvironmentName( name ) && ::setenv( string{ name }.c_str(), string{ value }.c_str(), 1 ) == 0;
     }
 
     bool Process::tryUnsetEnvironment( string_view name )
     {
-        return isValidName( name ) && ::unsetenv( string{ name }.c_str() ) == 0;
+        return isValidEnvironmentName( name ) && ::unsetenv( string{ name }.c_str() ) == 0;
     }
 } // namespace sw
 

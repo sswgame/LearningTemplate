@@ -384,6 +384,8 @@ namespace sw
         [[nodiscard]] static bool hasEnvironment( string_view name );
         /** @brief 변수 @p name 을 지웁니다(없던 변수도 true). 이름이 비었거나 `=` 를 품었거나 OS 가 거절하면 false 입니다. */
         [[nodiscard]] static bool tryUnsetEnvironment( string_view name );
+        /** @brief 두 OS 가 모두 받는 환경 변수 이름(비지 않고 `=` 가 없다)이면 true 입니다. 읽기 · 정하기 · 지우기와 자식 환경 덮어쓰기(`ProcessParams::_listEnvironment`)가 이것 하나로 본다. */
+        [[nodiscard]] static bool isValidEnvironmentName( string_view name );
 
         /**
          * @brief 이 실행을 다른 실행과 가르는 16 자리 16진수 세션 ID 입니다(언리얼 `FApp::GetSessionId`). 로그 파일 이름 · 크래시 파일 이름 · 텔레메트리가 같은 값을 써서 짝지어집니다.
@@ -402,6 +404,12 @@ namespace sw
 
     private:
         void shutdown();
+        /** @brief 이동 생성 · 이동 대입이 칸을 맞바꾸는 한 곳입니다. 칸을 더하면 여기만 고친다. */
+        void swapWith( Process& other ) noexcept;
+        /** @brief 두 플랫폼의 `launch` 가 띄우기 전에 함께 보는 조건(빈 실행 파일 · 잘못된 환경 이름)입니다. 어긋나면 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool validateLaunchRequest( const ProcessCommand& command, const ProcessParams& params );
+        /** @brief `launchDetached` 의 조건입니다. 분리 실행이 받지 않는 옵션(부모와 함께 끝내기 · 환경 덮어쓰기)을 거절한 뒤 `validateLaunchRequest` 를 본다. */
+        [[nodiscard]] static bool validateDetachedLaunchRequest( const ProcessCommand& command, const ProcessParams& params );
         /** @brief (플랫폼) 출력 파이프에서 바이트를 @p capacity 까지 읽습니다. 끝(EOF · 닫힘)이면 0 입니다. 읽을 것이 올 때까지 막힌다. */
         [[nodiscard]] size_t readOutputBytes( utf8* pBuffer, size_t capacity );
         /** @brief (플랫폼) `isOpenableURL` 을 통과한 @p url 을 기본 브라우저로 엽니다. */
@@ -422,6 +430,6 @@ namespace sw
         atomic<int32>      _processID;
         ProcessReleaseMode _releaseMode;      ///< 아직 도는 자식을 놓을 때 할 일(`launch` 의 옵션)
         bool               _bNewProcessGroup; ///< `requestStop` 이 보낼 수 있는 자식인가(Windows) NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
-        bool               _bEndWithParent;   ///< 놓을 때 자식 트리를 끝낸다(`ProcessParams::_bEndWithParent` — POSIX 의 shutdown 이 본다) NOLINT(sw-bool-flag): 위 칸과 같은 형식으로 둔다(이동 생성이 칸마다 옮긴다)
+        bool               _bEndWithParent;   ///< 놓을 때 자식 트리를 끝낸다(`ProcessParams::_bEndWithParent` — POSIX 의 shutdown 이 본다) NOLINT(sw-bool-flag): 위 칸과 같은 형식으로 둔다(`swapWith` 가 칸마다 맞바꾼다 — 비트 필드는 참조로 맞바꿀 수 없다)
     };
 } // namespace sw
