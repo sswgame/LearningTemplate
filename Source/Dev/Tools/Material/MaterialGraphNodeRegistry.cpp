@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
@@ -124,22 +125,13 @@ namespace sw
 
     optional<uint32> MaterialGraphNodeKind::findInputIndex( string_view name ) const
     {
-        for ( uint32 index = 0; index < _inputCount; ++index )
-        {
-            if ( _arrInput[index]._name == name )
-                return index;
-        }
-        return nullopt;
+        return VectorUtil::findIndexBy<&MaterialGraphPinDecl::_name, uint32>( span<const MaterialGraphPinDecl>{ _arrInput, _inputCount }, name );
     }
 
     const MaterialGraphSettingDecl* MaterialGraphNodeKind::findSetting( string_view name ) const
     {
-        for ( uint32 index = 0; index < _settingCount; ++index )
-        {
-            if ( _arrSetting[index]._name == name )
-                return &_arrSetting[index];
-        }
-        return nullptr;
+        const span<const MaterialGraphSettingDecl> listSetting{ _arrSetting, _settingCount };
+        return VectorUtil::findBy<&MaterialGraphSettingDecl::_name>( listSetting, name );
     }
 
     void MaterialGraphNodeRegistry::collectKinds( vector<const MaterialGraphNodeKind*>& outListKind )

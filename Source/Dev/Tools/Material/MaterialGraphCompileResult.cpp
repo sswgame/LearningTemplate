@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Material/MaterialGraphCompileResult.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/expected.h"
@@ -196,12 +197,7 @@ namespace sw
                                                                 "float2", "float3", "float4", "evaluateMaterialGraph" };
                 if ( StringUtil::isIdentifier( name ) == false || StringUtil::startsWith( name, kCustomFunctionPrefix ) )
                     return false;
-                for ( const string_view reserved : kArrReserved )
-                {
-                    if ( name == reserved )
-                        return false;
-                }
-                return true;
+                return VectorUtil::contains( kArrReserved, name ) == false;
             }
 
             /**
@@ -287,11 +283,9 @@ namespace sw
                         return "Inputs must be 'Name:type' entries split by '|' with type float, float2, float3 or float4";
                     if ( isFreeName( pin._name ) == false )
                         return "an input name is not an identifier, is an HLSL word or 'context', or starts with sw_custom_";
-                    for ( const MaterialGraphPinDecl& existing : outListPin )
-                    {
-                        if ( existing._name == pin._name )
-                            return "two inputs have the same name";
-                    }
+                    if ( VectorUtil::containsIf( outListPin, [&pin]( const MaterialGraphPinDecl& existing )
+                    { return existing._name == pin._name; } ) )
+                        return "two inputs have the same name";
                     outListPin.push_back( pin );
                 }
                 return outListPin.size() <= MaterialGraphNodeKind::kMaxInput ? nullptr : "too many inputs";
@@ -505,12 +499,8 @@ namespace sw
                         {
                             if ( pKind->getRole() != MaterialGraphNodeRole::Custom )
                                 return pKind->findInputIndex( pin ).has_value();
-                            bool bFound = bCustomPins == false;
-                            for ( const MaterialGraphPinDecl& customPin : listCustomPin )
-                            {
-                                bFound = bFound || customPin._name == pin;
-                            }
-                            return bFound;
+                            return bCustomPins == false || VectorUtil::containsIf( listCustomPin, [pin]( const MaterialGraphPinDecl& customPin )
+                            { return customPin._name == pin; } );
                         };
                         for ( const MaterialGraphLink& link : node._listLink )
                         {
@@ -806,13 +796,10 @@ namespace sw
                  */
                 [[nodiscard]] bool pasteFile( string_view path, const MaterialGraphNodeDef& node, string_view scope, string& outText )
                 {
-                    for ( const NamedValue& pasted : _listPastedFile )
+                    if ( const NamedValue* const pPasted = VectorUtil::findBy<&NamedValue::_name>( _listPastedFile, path ) )
                     {
-                        if ( pasted._name == path )
-                        {
-                            outText = pasted._value._expression;
-                            return true;
-                        }
+                        outText = pPasted->_value._expression;
+                        return true;
                     }
                     const bool bShaderHeader = StringUtil::endsWith( path, ".hlsli", TextCase::IgnoreCase ) && ShaderSourceID{ path }.getShadersFolder().has_value() && isAttributeSafe( path );
                     if ( bShaderHeader == false )
@@ -939,15 +926,14 @@ namespace sw
                             report( scope, node._name, "BadCustom", std::move( message ) );
                             return;
                         }
-                        for ( const NamedValue& called : _listFunction )
+                        const NamedValue* const pConflict = VectorUtil::findIf( _listFunction, [&]( const NamedValue& called )
+                        { return called._name == function && called._value._expression != file; } );
+                        if ( pConflict != nullptr )
                         {
-                            if ( called._name == function && called._value._expression != file )
-                            {
-                                string message{ "function '" };
-                                message.append( function ).append( "' is called from " ).append( called._value._expression ).append( " and " ).append( file );
-                                report( scope, node._name, "FunctionConflict", std::move( message ) );
-                                return;
-                            }
+                            string message{ "function '" };
+                            message.append( function ).append( "' is called from " ).append( pConflict->_value._expression ).append( " and " ).append( file );
+                            report( scope, node._name, "FunctionConflict", std::move( message ) );
+                            return;
                         }
                         _listFunction.push_back( NamedValue{
                             function, Value{ file, MaterialGraphValueKind::String }
@@ -1110,14 +1096,7 @@ namespace sw
                     }
                     // 하위 그래프에 없는 핀에 건 링크 · 값은 펼치면 아무도 읽지 않는다 — 이름을 틀리면 말없이 빠졌다.
                     const auto hasPin = [&listPinName]( string_view pin )
-                    {
-                        for ( const string& pinName : listPinName )
-                        {
-                            if ( pinName == pin )
-                                return true;
-                        }
-                        return false;
-                    };
+                    { return VectorUtil::contains( listPinName, pin ); };
                     for ( const MaterialGraphLink& link : node._listLink )
                     {
                         if ( hasPin( link._pin ) )
@@ -1145,23 +1124,13 @@ namespace sw
                     _listGraphStack.pop_back();
                 }
 
-                [[nodiscard]] static const LayerAttribute* findLayerAttribute( string_view pin )
-                {
-                    for ( const LayerAttribute& attribute : kArrLayerAttribute )
-                    {
-                        if ( attribute._pin == pin )
-                            return &attribute;
-                    }
-                    return nullptr;
-                }
+                [[nodiscard]] static const LayerAttribute* findLayerAttribute( string_view pin ) { return VectorUtil::findBy<&LayerAttribute::_pin>( kArrLayerAttribute, pin ); }
 
                 /** @brief 머티리얼 칸 하나를 더합니다. 같은 이름의 칸이 이미 있으면 문제를 남기고 false 입니다(층 칸은 노드 이름으로 정해져 겹치면 데이터의 잘못이다). */
                 [[nodiscard]] bool addLayerField( MaterialGraphField field, const MaterialGraphNodeDef& node, string_view scope )
                 {
-                    for ( const MaterialGraphField& existing : _listField )
+                    if ( VectorUtil::findBy<&MaterialGraphField::_name>( _listField, field._name ) != nullptr )
                     {
-                        if ( existing._name != field._name )
-                            continue;
                         string message{ "layer field '" };
                         message.append( field._name ).append( "' is already a field of the material" );
                         report( scope, node._name, "ParameterConflict", std::move( message ) );
