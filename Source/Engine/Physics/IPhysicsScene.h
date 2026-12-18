@@ -391,8 +391,8 @@ namespace sw
 
         /**
          * @brief 바디 하나에 고정 스텝 @p deltaSeconds 의 부력과 끌림을 겁니다. 움직이는(Dynamic) 바디만 받습니다.
-         * @details 수면은 평면 하나(점 + 법선)이고, 잠긴 부피만큼 위로 밀고 잠긴 몫에 끌림을 건다(Jolt `Body::ApplyBuoyancyImpulse`). 고정 스텝마다 부른다
-         *          (`BuoyancyVolumeComponent::onPrePhysicsStep`).
+         * @details 수면은 평면 하나(점 + 법선)이고, 잠긴 부피만큼 위로 밀고 잠긴 몫에 끌림을 건다(Jolt `Body::ApplyBuoyancyImpulse`). 고정 스텝마다 부른다.
+         *          물 위에 띄우는 컴포넌트는 `BuoyancyComponent`(폰툰) 하나다. 셰이프 그대로의 잠긴 부피가 필요해지면 그 컴포넌트가 이 함수를 고른다.
          * @return 바디가 수면 아래에 조금이라도 잠겼으면 true 입니다. 무효 핸들 · 움직이지 않는 바디 · 잠기지 않은 바디 · 부력이 없는 차원은 false 입니다.
          */
         [[nodiscard]] virtual bool applyBuoyancy( PhysicsBodyHandle body, const PhysicsBuoyancyDesc& desc, float32 deltaSeconds ) = 0;

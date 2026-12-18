@@ -180,7 +180,6 @@
     "Source/Engine/Environment/Terrain/TerrainHeightfield.h": {"try-out": 4},
     "Source/Engine/Environment/Terrain/TerrainMeshBuilder.h": {"try-out": 1},
     "Source/Engine/Environment/Water/BoatComponent.h": {"try-out": 1},
-    "Source/Engine/Environment/Water/BuoyancyVolumeComponent.h": {"try-out": 1},
     "Source/Engine/Environment/Water/WaterBodyComponent.h": {"try-out": 8},
     "Source/Engine/Environment/Water/WaterWaveMath.cpp": {"try-out": 1},
     "Source/Engine/Graphics/2D/Render2DSettings.h": {"try-out": 1},
