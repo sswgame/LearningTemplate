@@ -673,11 +673,31 @@ namespace sw
             }
         };
 
+        /** @brief @p first 부터의 인자를 읽습니다. 숫자만으로 된 낱말은 @p inoutNumber, 나머지는 절대 경로 @p outPath 입니다(`record` · `save` 가 같은 규칙). */
+        [[nodiscard]] expected<void, DevCommandFailure> readNumberOrPathArguments( const vector<string>& listArgument, size_t first, uint32& inoutNumber, AbsolutePath& outPath )
+        {
+            for ( size_t index = first; index < listArgument.size(); ++index )
+            {
+                const string& argument = listArgument[index];
+                int32         number{ 0 };
+                if ( argument.find_first_not_of( "0123456789" ) == string::npos && StringUtil::parseInt( argument, number ) )
+                {
+                    inoutNumber = static_cast<uint32>( number );
+                    continue;
+                }
+                expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( argument );
+                if ( read.has_value() == false )
+                    return unexpected<DevCommandFailure>( read.error() );
+                outPath = std::move( *read );
+            }
+            return {};
+        }
+
         /** @brief `profile.trace save [<경로>] [<프레임 수>]` — 최근 프레임의 타임라인을 트레이스 파일로 저장합니다. */
         DevCommandResult runTrace( const vector<string>& listArgument )
         {
             if ( engine::isEveryEngineSubsystemBound() == false )
-                return DevCommandFailure::invalidArguments();
+                return DevCommandFailure::make( "profile.trace: engine services are not bound" );
             bool       bOn{ false };
             const auto word = ProfilerTraceExport::parseCommandWord( listArgument[0], bOn );
             if ( word == ProfilerTraceExport::CommandWord::Unknown )
@@ -715,25 +735,11 @@ namespace sw
             {
                 if ( listArgument.size() < 2 )
                     return DevCommandFailure::make( "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]" );
-                AbsolutePath recordPath;
-                uint32       budget = 0;
-                for ( size_t index = 2; index < listArgument.size(); ++index )
-                {
-                    const string& argument = listArgument[index];
-                    int32         number{ 0 };
-                    if ( argument.find_first_not_of( "0123456789" ) == string::npos && StringUtil::parseInt( argument, number ) )
-                    {
-                        budget = static_cast<uint32>( number );
-                    }
-                    else
-                    {
-                        expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( argument );
-                        if ( read.has_value() )
-                            recordPath = std::move( *read );
-                        else
-                            return DevCommandFailure::make( read.error()._reason );
-                    }
-                }
+                AbsolutePath                            recordPath;
+                uint32                                  budget       = 0;
+                const expected<void, DevCommandFailure> recordedRead = readNumberOrPathArguments( listArgument, 2, budget, recordPath );
+                if ( recordedRead.has_value() == false )
+                    return unexpected<DevCommandFailure>( recordedRead.error() );
                 float64    seconds{ 0.0 };
                 Duration   length; // 큰 초는 나노초로 바꾸면 int64 를 넘으므로 범위를 보는 길로 바꾼다
                 const bool bNoPositiveSeconds = StringUtil::parseDouble( listArgument[1], seconds ) == false || seconds <= 0.0;
@@ -741,25 +747,11 @@ namespace sw
                     return DevCommandFailure::make( "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]" );
                 return ProfilerTraceExport::startRecording( engine::getSubsystem<FrameProfilerSubsystem>(), length, recordPath, "Game", budget );
             }
-            AbsolutePath path;
-            uint32       frameCount = ProfilerTimeline::kFrameCapacity - 1;
-            for ( size_t index = 1; index < listArgument.size(); ++index )
-            {
-                const string& argument = listArgument[index];
-                int32         number{ 0 };
-                if ( argument.find_first_not_of( "0123456789" ) == string::npos && StringUtil::parseInt( argument, number ) )
-                {
-                    frameCount = static_cast<uint32>( number );
-                }
-                else
-                {
-                    expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( argument );
-                    if ( read.has_value() )
-                        path = std::move( *read );
-                    else
-                        return DevCommandFailure::make( read.error()._reason );
-                }
-            }
+            AbsolutePath                            path;
+            uint32                                  frameCount = ProfilerTimeline::kFrameCapacity - 1;
+            const expected<void, DevCommandFailure> savedRead  = readNumberOrPathArguments( listArgument, 1, frameCount, path );
+            if ( savedRead.has_value() == false )
+                return unexpected<DevCommandFailure>( savedRead.error() );
             return ProfilerTraceExport::saveRecentFrames( engine::getSubsystem<FrameProfilerSubsystem>(), frameCount, path, "Game" );
         }
     } // namespace

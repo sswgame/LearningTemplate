@@ -24,9 +24,10 @@ namespace sw
         {
             static DevCommandResult runDebugDrawCategory( const vector<string>& listArgument )
             {
-                if ( engine::isEveryEngineSubsystemBound() == false )
-                    return DevCommandFailure::invalidArguments();
-                DebugDrawQueueSubsystem& queue = engine::getSubsystem<DebugDrawQueueSubsystem>();
+                DebugDrawQueueSubsystem* const pQueue = engine::findSubsystem<DebugDrawQueueSubsystem>();
+                if ( pQueue == nullptr )
+                    return DevCommandFailure::make( "debugdraw.category: no debug draw queue" );
+                DebugDrawQueueSubsystem& queue = *pQueue;
                 if ( listArgument.empty() )
                 {
                     vector<hashed_string> listCategory;
@@ -53,7 +54,7 @@ namespace sw
             static constexpr const utf8* kNoLoggerReason = "vlog: the visual logger is not available";
 
             /** @brief 개발 명령 `visuallog.*` 가 쓰는 로거입니다. 엔진 서비스가 묶이지 않았으면 nullptr 이고 부르는 쪽이 `kNoLoggerReason` 으로 실패한다. */
-            static VisualLoggerSubsystem* findLogger() { return engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<VisualLoggerSubsystem>() : nullptr; }
+            static VisualLoggerSubsystem* findLogger() { return engine::findSubsystem<VisualLoggerSubsystem>(); }
 
             static DevCommandResult runOn( const vector<string>& /*listArgument*/ )
             {
@@ -115,7 +116,7 @@ namespace sw
                 if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, frame ) == false )
                     return DevCommandFailure::invalidArguments();
                 VisualLoggerSubsystem*   pLogger = findLogger();
-                DebugDrawQueueSubsystem* pQueue  = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<DebugDrawQueueSubsystem>() : nullptr;
+                DebugDrawQueueSubsystem* pQueue  = engine::findSubsystem<DebugDrawQueueSubsystem>();
                 if ( pLogger == nullptr )
                     return DevCommandFailure::make( kNoLoggerReason );
                 if ( pQueue == nullptr )

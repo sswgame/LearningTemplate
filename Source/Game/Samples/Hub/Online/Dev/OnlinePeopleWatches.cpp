@@ -85,7 +85,7 @@ namespace sw
                     const string&    currency = pSession->getGameSettings()._onlineSoftCurrency;
                     vector<TradeLeg> listLeg;
                     if ( amount > 0 && HubOnlineFlow::requireSetting( currency, "onlineSoftCurrency" ) == false )
-                        return DevCommandFailure::invalidArguments();
+                        return DevCommandFailure::make( "hub.online.trade: the game setting onlineSoftCurrency is empty" );
                     if ( amount > 0 )
                         listLeg.push_back( TradeLeg{ LedgerAssetID::parseOrEmpty( currency ), amount } ); // 규칙 밖 설정은 서버가 거절한다
                     (void)trade.setOffer( tradeID, listLeg );

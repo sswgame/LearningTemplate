@@ -906,7 +906,7 @@ namespace sw
         for ( uint32 index = 0; index < kEnumCount<UICorner>; ++index )
         {
             const bool bDigit = text.size() == 1 && text[0] == static_cast<utf8>( '0' + index );
-            if ( bDigit || StringUtil::equals( text, DebugHUDInternal::kArrCornerName[static_cast<UICorner>( index )] ) )
+            if ( bDigit || StringUtil::equals( text, DebugHUDInternal::kArrCornerName[static_cast<UICorner>( index )], TextCase::IgnoreCase ) )
             {
                 outCorner = static_cast<UICorner>( index );
                 return true;

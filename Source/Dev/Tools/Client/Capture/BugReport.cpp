@@ -67,6 +67,25 @@ namespace sw
             static constexpr const utf8* kKeyInputFrames  = "input_frames";
             static constexpr const utf8* kKeyInputSeconds = "input_seconds";
 
+            /** @brief info.txt 의 글 칸 하나입니다. 쓰기 · 읽기 · 환경 대조가 이 표 하나를 돌아 칸을 더할 때 한 줄만 고친다. */
+            struct TextField
+            {
+                const utf8* _pKey;
+                string BugReport::* _pMember;
+                bool                _bEnvironment{ false }; ///< 재생 전에 기록과 지금을 견주는 칸
+            };
+            static constexpr TextField kArrTextField[] = {
+                {      kKeyNote,               &BugReport::_note, false},
+                {     kKeyScene,          &BugReport::_scenePath, false},
+                {       kKeyRHI,         &BugReport::_rhiBackend,  true},
+                {     kKeyBuild, &BugReport::_buildConfiguration,  true},
+                {      kKeyGame,               &BugReport::_game, false},
+                {  kKeyPlatform,           &BugReport::_platform,  true},
+                {    kKeyTarget,             &BugReport::_target,  true},
+                { kKeySceneHash,          &BugReport::_sceneHash,  true},
+                {kKeyConfigHash,         &BugReport::_configHash,  true},
+            };
+
             /** @brief 초 값의 서식입니다(소수 세 자리, C 로캘). */
             static constexpr Format kSecondsFormat{ 3 };
 
@@ -131,13 +150,9 @@ namespace sw
             /** @brief `bugreport [메모…]` — 낱말을 공백으로 다시 이은 것이 메모다. */
             static DevCommandResult runBugReport( const vector<string>& listArgument )
             {
-                StringBuilder<constant::buffer::kMax256> note;
-                for ( const string& word : listArgument )
-                {
-                    note.appendFormat( "%#%#", note.size() == 0 ? "" : " ", word );
-                }
+                const string note = StringUtil::join( listArgument, " " );
                 AbsolutePath directory;
-                if ( BugReport::capture( BugReport::makeInputs( note.view() ), directory ) == false )
+                if ( BugReport::capture( BugReport::makeInputs( note ), directory ) == false )
                     return DevCommandFailure::make( "bugreport failed (see the log)" );
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "bugreport -> %# (screenshot next frame)", directory.str() );
@@ -155,9 +170,9 @@ namespace sw
                     reply.appendFormat( "bugreport.input.start <frames 1..%#>", BugReport::kMaxInputFrameCount );
                     return DevCommandFailure::make( reply.view() );
                 }
-                DevToolsHostSubsystem* const pHost = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
+                DevToolsHostSubsystem* const pHost = engine::findSubsystem<DevToolsHostSubsystem>();
                 if ( pHost == nullptr )
-                    return DevCommandFailure::make( "bugreport.input.start: engine services are not bound" );
+                    return DevCommandFailure::make( "bugreport.input.start: no dev tools host service" );
                 pHost->startSessionInput( static_cast<uint32>( frameCount ) );
                 StringBuilder<constant::buffer::kMax64> reply;
                 reply.appendFormat( "bugreport.input.start -> recording up to %# frames", frameCount );
@@ -167,9 +182,9 @@ namespace sw
             /** @brief `bugreport.input.stop` — 세션 입력 기록을 멈춘다. 담은 프레임은 다음 bugreport 가 담는다. */
             static DevCommandResult runInputStop( const vector<string>& /*listArgument*/ )
             {
-                DevToolsHostSubsystem* const pHost = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
+                DevToolsHostSubsystem* const pHost = engine::findSubsystem<DevToolsHostSubsystem>();
                 if ( pHost == nullptr )
-                    return DevCommandFailure::invalidArguments();
+                    return DevCommandFailure::make( "bugreport.input.stop: no dev tools host service" );
                 pHost->stopSessionInput();
                 StringBuilder<constant::buffer::kMax64> reply;
                 reply.appendFormat( "bugreport.input.stop -> %# frames", pHost->getSessionInput().getFrameCount() );
@@ -182,9 +197,9 @@ namespace sw
              */
             static DevCommandResult runReplay( const vector<string>& listArgument )
             {
-                DevToolsHostSubsystem* const pHost = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
+                DevToolsHostSubsystem* const pHost = engine::findSubsystem<DevToolsHostSubsystem>();
                 if ( pHost == nullptr )
-                    return DevCommandFailure::invalidArguments();
+                    return DevCommandFailure::make( "bugreport.replay: no dev tools host service" );
                 const AbsolutePath folder = listArgument.empty() ? BugReport::findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
                 DevCommandResult   moved  = BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), folder.str() );
                 if ( moved.has_value() == false )
@@ -212,9 +227,10 @@ namespace sw
             /** @brief `bugreport.goto [폴더]` — 폴더를 주지 않으면 가장 최근 BugReport 폴더다. */
             static DevCommandResult runBugReportGoto( const vector<string>& listArgument )
             {
-                if ( engine::isEveryEngineSubsystemBound() == false )
-                    return DevCommandFailure::make( "bugreport.goto: engine services are not bound" );
-                return BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), listArgument.empty() ? string_view{} : string_view( listArgument[0] ) );
+                SceneSubsystem* const pSceneManager = engine::findSubsystem<SceneSubsystem>();
+                if ( pSceneManager == nullptr )
+                    return DevCommandFailure::make( "bugreport.goto: no scene service" );
+                return BugReport::goTo( *pSceneManager, listArgument.empty() ? string_view{} : string_view( listArgument[0] ) );
             }
         };
     } // namespace
@@ -225,22 +241,17 @@ namespace sw
     bool BugReport::writeInfo( const AbsolutePath& directory ) const
     {
         using Internal = BugReportInternal;
-        // info.txt 는 한 줄에 칸 하나다. 메모 칸(여러 줄 입력)의 줄 바꿈을 그대로 쓰면 둘째 줄부터 잃고, `scene = …` 같은 줄은 다른 칸을 덮는다.
-        string note = _note;
-        StringUtil::replaceChar( note, '\n', ' ' );
-        StringUtil::replaceChar( note, '\r', ' ' );
         StringBuilder<constant::buffer::kMax1024> text;
-        text.appendFormat( "%# = %#\n", Internal::kKeyNote, note );
-        text.appendFormat( "%# = %#\n", Internal::kKeyScene, _scenePath );
-        text.appendFormat( "%# = %#\n", Internal::kKeyRHI, _rhiBackend );
-        text.appendFormat( "%# = %#\n", Internal::kKeyBuild, _buildConfiguration );
-        text.appendFormat( "%# = %#\n", Internal::kKeyGame, _game );
+        for ( const Internal::TextField& field : Internal::kArrTextField )
+        {
+            // info.txt 는 한 줄에 칸 하나다. 메모 칸(여러 줄 입력)의 줄 바꿈을 그대로 쓰면 둘째 줄부터 잃고, `scene = …` 같은 줄은 다른 칸을 덮는다.
+            string value = this->*field._pMember;
+            StringUtil::replaceChar( value, '\n', ' ' );
+            StringUtil::replaceChar( value, '\r', ' ' );
+            text.appendFormat( "%# = %#\n", field._pKey, value );
+        }
         text.appendFormat( "%# = %#\n", Internal::kKeyPosition, Internal::formatFloat3( _cameraPosition ) );
         text.appendFormat( "%# = %#\n", Internal::kKeyRotation, Internal::formatFloat3( _cameraRotationDegrees ) );
-        text.appendFormat( "%# = %#\n", Internal::kKeyPlatform, _platform );
-        text.appendFormat( "%# = %#\n", Internal::kKeyTarget, _target );
-        text.appendFormat( "%# = %#\n", Internal::kKeySceneHash, _sceneHash );
-        text.appendFormat( "%# = %#\n", Internal::kKeyConfigHash, _configHash );
         text.appendFormat( "%# = %#\n", Internal::kKeyInputFrames, _inputFrameCount );
         text.appendFormat( "%# = %#\n", Internal::kKeyInputSeconds, Fmt( _inputSeconds, Internal::kSecondsFormat ) );
         return FileUtil::writeFile( directory.join( kInfoFileName ), text.view() ).has_value();
@@ -259,43 +270,15 @@ namespace sw
             string_view value;
             if ( StringUtil::trySplitKeyValue( line, key, value ) == false )
                 return;
-            if ( key == BugReportInternal::kKeyNote )
+            for ( const BugReportInternal::TextField& field : BugReportInternal::kArrTextField )
             {
-                outReport._note = string( value );
+                if ( key == field._pKey )
+                {
+                    outReport.*field._pMember = string( value );
+                    return;
+                }
             }
-            else if ( key == BugReportInternal::kKeyScene )
-            {
-                outReport._scenePath = string( value );
-            }
-            else if ( key == BugReportInternal::kKeyRHI )
-            {
-                outReport._rhiBackend = string( value );
-            }
-            else if ( key == BugReportInternal::kKeyBuild )
-            {
-                outReport._buildConfiguration = string( value );
-            }
-            else if ( key == BugReportInternal::kKeyGame )
-            {
-                outReport._game = string( value );
-            }
-            else if ( key == BugReportInternal::kKeyPlatform )
-            {
-                outReport._platform = string( value );
-            }
-            else if ( key == BugReportInternal::kKeyTarget )
-            {
-                outReport._target = string( value );
-            }
-            else if ( key == BugReportInternal::kKeySceneHash )
-            {
-                outReport._sceneHash = string( value );
-            }
-            else if ( key == BugReportInternal::kKeyConfigHash )
-            {
-                outReport._configHash = string( value );
-            }
-            else if ( key == BugReportInternal::kKeyInputFrames )
+            if ( key == BugReportInternal::kKeyInputFrames )
             {
                 int32 frameCount = 0;
                 if ( StringUtil::parseInt( value, frameCount ) && frameCount >= 0 )
@@ -372,21 +355,17 @@ namespace sw
     vector<string> BugReport::findEnvironmentMismatches( const BugReport& recorded, const BugReport& current )
     {
         vector<string> listLine;
-        const auto     compare = [&]( const utf8* pKey, const string& recordedValue, const string& currentValue )
+        for ( const BugReportInternal::TextField& field : BugReportInternal::kArrTextField )
         {
-            const bool bBothKnown = recordedValue.empty() == false && currentValue.empty() == false;
-            if ( bBothKnown == false || recordedValue == currentValue )
-                return;
+            const string& recordedValue = recorded.*field._pMember;
+            const string& currentValue  = current.*field._pMember;
+            const bool    bCompared     = field._bEnvironment && recordedValue.empty() == false && currentValue.empty() == false;
+            if ( bCompared == false || recordedValue == currentValue )
+                continue;
             StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "%#: %# -> %#", pKey, recordedValue, currentValue );
+            line.appendFormat( "%#: %# -> %#", field._pKey, recordedValue, currentValue );
             listLine.emplace_back( line.view() );
-        };
-        compare( BugReportInternal::kKeyBuild, recorded._buildConfiguration, current._buildConfiguration );
-        compare( BugReportInternal::kKeyPlatform, recorded._platform, current._platform );
-        compare( BugReportInternal::kKeyTarget, recorded._target, current._target );
-        compare( BugReportInternal::kKeyRHI, recorded._rhiBackend, current._rhiBackend );
-        compare( BugReportInternal::kKeySceneHash, recorded._sceneHash, current._sceneHash );
-        compare( BugReportInternal::kKeyConfigHash, recorded._configHash, current._configHash );
+        }
         return listLine;
     }
 
@@ -468,7 +447,6 @@ namespace sw
             RenderThread::requestScreenshot( directory.join( kScreenshotFileName ) );
         if ( inputs._logFilePath.empty() == false && FileUtil::copyFile( inputs._logFilePath, directory.join( kLogFileName ) ).has_value() == false )
             SW_LOG_WARNING_ID( "BugReport.BugreportLogFileCould", "bugreport: the log file could not be copied" );
-#if !defined( SW_SHIPPING )
         if ( inputs._pFrameProfiler != nullptr )
         {
             // 타임라인 기록이 켜져 있었으면 최근 프레임의 시간축을 같이 담는다(꺼져 있으면 조용히 건너뛴다).
@@ -476,7 +454,6 @@ namespace sw
             if ( saved.has_value() )
                 SW_LOG_INFO_ID( "BugReport.BugreportTimelineTraceSaved", "bugreport: timeline trace saved (%#)", *saved );
         }
-#endif
         if ( inputs._pInputRecording != nullptr && inputs._pInputRecording->getFrameCount() > 0 )
         {
             if ( inputs._pInputRecording->saveToFile( directory.join( kInputFileName ) ) == false )

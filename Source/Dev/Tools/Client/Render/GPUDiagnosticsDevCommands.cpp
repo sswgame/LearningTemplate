@@ -78,10 +78,11 @@ namespace sw
 
             static DevCommandResult runThread( const vector<string>& listArgument )
             {
-                GPUPixelInspectorSubsystem* const pInspector  = engine::findSubsystem<GPUPixelInspectorSubsystem>();
-                uint32                            thread      = 0;
-                const bool                        bThreadRead = pInspector != nullptr && parseCoordinate( listArgument[0], thread );
-                if ( bThreadRead == false )
+                GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
+                if ( pInspector == nullptr )
+                    return DevCommandFailure::make( "no GPU pixel inspector in this process" );
+                uint32 thread = 0;
+                if ( parseCoordinate( listArgument[0], thread ) == false )
                     return DevCommandFailure::invalidArguments();
                 pInspector->selectThread( thread );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -93,7 +94,7 @@ namespace sw
             {
                 GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
                 if ( pInspector == nullptr )
-                    return DevCommandFailure::invalidArguments();
+                    return DevCommandFailure::make( "no GPU pixel inspector in this process" );
                 const bool bOff = listArgument[0] == "off";
                 pInspector->setVisualizedAttachment( bOff ? string_view{} : string_view( listArgument[0] ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -108,7 +109,7 @@ namespace sw
             {
                 RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pRegistry == nullptr )
-                    return DevCommandFailure::invalidArguments();
+                    return DevCommandFailure::make( "no render debug registry in this process" );
                 pRegistry->requestRHIContractCheck();
                 return DevCommandReply::ok( "checking the RHI contract on this device - RHIContractCheck.Done follows in a few frames" );
             }
@@ -117,11 +118,11 @@ namespace sw
             {
                 FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
                 if ( pProfiler == nullptr )
-                    return DevCommandFailure::invalidArguments();
+                    return DevCommandFailure::make( "no frame profiler in this process" );
                 if ( listArgument.size() == 1 )
                 {
-                    const bool bOn = listArgument[0] == "on";
-                    if ( bOn == false && listArgument[0] != "off" )
+                    bool bOn = false;
+                    if ( readOptionalBoolArgument( listArgument, 0, bOn ) == false )
                         return DevCommandFailure::invalidArguments();
                     pProfiler->getCommandRequests()._gpuTimings.set( bOn ); // GPU 타임스탬프는 계측이 켜졌을 때만 쓴다(GPUPassTimeline::isRecording)
                     return DevCommandReply::ok( bOn ? "GPU timings on - run gpu.timings again after a few frames" : "GPU timings off" );

@@ -46,16 +46,15 @@ namespace sw
              */
             static DevCommandResult runPrint( const SceneIterationKey& key, const vector<string>& listArgument )
             {
-                string replyText;
-                if ( engine::isEveryEngineSubsystemBound() == false )
-                    return DevCommandFailure::invalidArguments();
-                const DebugHUDSectionRegistration* const pSection = engine::getSubsystem<DebugHUDRegistrySubsystem>().findSection( listArgument[0] );
+                const DebugHUDRegistrySubsystem* const pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
+                if ( pRegistry == nullptr )
+                    return DevCommandFailure::make( "hud.print: no debug HUD registry" );
+                const DebugHUDSectionRegistration* const pSection = pRegistry->findSection( listArgument[0] );
                 if ( pSection == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> reply;
                     reply.appendFormat( "hud.print: no section '%#' (hud list)", listArgument[0] );
-                    replyText.assign( reply.view() );
-                    return DevCommandFailure::make( replyText );
+                    return DevCommandFailure::make( reply.view() );
                 }
                 DebugHUDSectionWriter writer{ key };
                 DebugHUDSectionLines::write( *pSection, writer );
@@ -67,8 +66,7 @@ namespace sw
                     SW_LOG_INFO_ID( "DebugHUDSubsystem.PrintLine", "[%#] %#: %#", pSection->_pName, line._label, line._value );
                     reply.appendFormat( "\n  %#: %#", line._label, line._value );
                 }
-                replyText.assign( reply.view() );
-                return DevCommandReply::ok( replyText );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
         };
     } // namespace
