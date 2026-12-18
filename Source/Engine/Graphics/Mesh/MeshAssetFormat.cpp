@@ -454,6 +454,16 @@ namespace sw
                 finishChunk( outBytes, lengthOffset );
             }
 
+            /** @brief `writeString` 이 쓴 이름 하나를 @p outName 에 읽습니다. 바이트가 모자라면 false 입니다. */
+            [[nodiscard]] static bool readName( ByteReader& chunk, hashed_string& outName )
+            {
+                const string_view name = chunk.readStringView();
+                if ( chunk.hasFailed() )
+                    return false;
+                outName = hashed_string( string( name ) );
+                return true;
+            }
+
             /** @brief 구간 날 이름 덩어리를 읽습니다. 구간 덩어리 뒤에 와야 하고 구간 수가 같아야 합니다. */
             [[nodiscard]] static bool readSectionSourceChunk( ByteReader& chunk, vector<MeshSection>& inoutListSection )
             {
@@ -461,14 +471,8 @@ namespace sw
                     return false;
                 for ( MeshSection& section : inoutListSection )
                 {
-                    string_view material;
-                    string_view node;
-                    material = chunk.readStringView();
-                    node     = chunk.readStringView();
-                    if ( chunk.hasFailed() )
+                    if ( readName( chunk, section._sourceMaterial ) == false || readName( chunk, section._sourceNode ) == false )
                         return false;
-                    section._sourceMaterial = hashed_string( string( material ) );
-                    section._sourceNode     = hashed_string( string( node ) );
                 }
                 return chunk.isFullyRead();
             }
@@ -478,11 +482,8 @@ namespace sw
             {
                 const bool bRead = chunk.readCountedList( outListSection, sizeof( uint32 ) * 4, [&]( MeshSection& section ) -> bool
                 {
-                    string_view name;
-                    name = chunk.readStringView();
-                    if ( chunk.hasFailed() )
+                    if ( readName( chunk, section._name ) == false )
                         return false;
-                    section._name              = hashed_string( string( name ) );
                     section._firstIndex        = chunk.readUint32();
                     section._indexCount        = chunk.readUint32();
                     const uint32 visibility    = chunk.readUint32();
@@ -637,11 +638,8 @@ namespace sw
             {
                 const bool bRead = chunk.readCountedList( outListTarget, sizeof( uint32 ) * 2, [&]( MeshMorphTarget& target ) -> bool
                 {
-                    string_view name;
-                    name = chunk.readStringView();
-                    if ( chunk.hasFailed() )
+                    if ( readName( chunk, target._name ) == false )
                         return false;
-                    target._name = hashed_string( string( name ) );
                     return chunk.readCountedList( target._listDelta, kMorphDeltaSize, [&]( MeshMorphDelta& delta ) -> bool
                     {
                         delta._vertexIndex = chunk.readUint32();

@@ -72,6 +72,8 @@ namespace sw
 
         /** @brief 본 수입니다. 0 이면 스킨이 없습니다. */
         uint32 getBoneCount() const { return static_cast<uint32>( _listInverseBind.size() ); }
+        /** @brief 정점 @p vertexCount 개에 본 영향 @p skinVertexCount 개가 붙은 스킨이면 true 입니다(본이 있고 길이가 같다). `Mesh` · `MeshAssetData` 의 `hasSkin` 규칙 한 곳입니다. */
+        bool hasSkinFor( size_t skinVertexCount, size_t vertexCount ) const { return getBoneCount() > 0 && skinVertexCount == vertexCount; }
         /** @brief 단위 역 바인드 @p boneCount 개짜리 묶음입니다(정점이 이미 각 본의 공간에 있는 메시). */
         static MeshSkinBinding makeIdentity( uint32 boneCount ) { return MeshSkinBinding{ vector<float4x4>( boneCount, float4x4::Identity ), kAnyLayout }; }
         /** @brief 한 팔레트로 함께 그릴 수 있으면 true 입니다 — 본 수와 역 바인드가 허용 오차 안이고 본 배치가 같습니다(`kAnyLayout` 은 어느 배치와도 맞습니다). */
@@ -560,7 +562,7 @@ namespace sw
         /** @brief 정점마다의 본 영향입니다. 스킨이 없으면 비어 있습니다. */
         const vector<MeshSkinVertex>& getSkinVertices() const { return _listSkinVertex; }
         /** @brief 스킨이 있으면 true 입니다. */
-        bool hasSkin() const { return getSkinBoneCount() > 0 && _listSkinVertex.size() == _vertexCount; }
+        bool hasSkin() const { return _skinBinding.hasSkinFor( _listSkinVertex.size(), _vertexCount ); }
         /** @brief 메시가 쓰는 본 수(팔레트 길이)입니다. 스킨이 없으면 0 입니다. */
         uint32 getSkinBoneCount() const { return _skinBinding.getBoneCount(); }
         /** @brief 역 바인드와 본 배치 지문입니다. 스킨이 없으면 비어 있습니다. */

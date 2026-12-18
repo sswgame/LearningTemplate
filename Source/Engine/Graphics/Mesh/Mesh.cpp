@@ -99,6 +99,19 @@ namespace sw
                 }
             };
 
+            /** @brief 키의 0 부호를 맞춘 뒤(`normalizeSignedZeros`) 정점 번호를 묶는 키 순서로 세운 목록입니다. 탄젠트 · 이음매 계산이 같이 쓴다. */
+            static vector<uint32> makeWeldOrder( vector<MeshVertex>& inoutListVertex )
+            {
+                normalizeSignedZeros( inoutListVertex );
+                vector<uint32> listOrder( inoutListVertex.size() );
+                for ( uint32 vertexIndex = 0; vertexIndex < static_cast<uint32>( listOrder.size() ); ++vertexIndex )
+                {
+                    listOrder[vertexIndex] = vertexIndex;
+                }
+                VectorUtil::sort( listOrder, WeldLess{ &inoutListVertex } );
+                return listOrder;
+            }
+
             /** @brief 삼각형의 변 하나입니다 — 위치 번호 쌍(작은 쪽이 앞)과 그 끝의 묶음 번호입니다. */
             struct WeldEdge
             {
@@ -644,11 +657,12 @@ namespace sw
 
     void Mesh::computeTangents( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex )
     {
-        MeshInternal::normalizeSignedZeros( inoutListVertex );
-        const uint32   vertexCount = static_cast<uint32>( inoutListVertex.size() );
-        const uint32   indexCount  = static_cast<uint32>( listIndex.size() );
-        vector<float3> listTangent( vertexCount, float3{} );
-        vector<float3> listBitangent( vertexCount, float3{} );
+        // 1) 의 면 계산은 키를 바꾸지 않으므로 정렬 순서를 먼저 세워 2) · 3) 이 쓴다.
+        const vector<uint32> listOrder   = MeshInternal::makeWeldOrder( inoutListVertex );
+        const uint32         vertexCount = static_cast<uint32>( inoutListVertex.size() );
+        const uint32         indexCount  = static_cast<uint32>( listIndex.size() );
+        vector<float3>       listTangent( vertexCount, float3{} );
+        vector<float3>       listBitangent( vertexCount, float3{} );
 
         // 1) 면마다 UV 기울기 → 탄젠트 · 바이탄젠트(정규화)를 모서리 각도로 가중해 그 정점에 더한다.
         for ( uint32 triangleStart = 0; triangleStart + 2 < indexCount; triangleStart += 3 )
@@ -694,12 +708,6 @@ namespace sw
         }
 
         // 2) 위치 · 노멀 · UV 가 비트까지 같은 정점끼리 묶어 합친다(삼각형 목록 정점이나 색 · 스킨만 다른 정점은 이웃 면의 같은 정점이 따로 있다).
-        vector<uint32> listOrder( vertexCount );
-        for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
-        {
-            listOrder[vertexIndex] = vertexIndex;
-        }
-        VectorUtil::sort( listOrder, MeshInternal::WeldLess{ &inoutListVertex } );
         uint32 groupStart = 0;
         while ( groupStart < vertexCount )
         {
@@ -748,18 +756,12 @@ namespace sw
 
     void Mesh::refineSeamEdges( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex )
     {
-        MeshInternal::normalizeSignedZeros( inoutListVertex );
-        const uint32 vertexCount = static_cast<uint32>( inoutListVertex.size() );
         // 1) 묶음(위치 · 노멀 · UV 가 같은 정점들)과 위치에 정렬 순서로 번호를 매긴다.
-        vector<uint32> listOrder( vertexCount );
-        for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
-        {
-            listOrder[vertexIndex] = vertexIndex;
-        }
-        VectorUtil::sort( listOrder, MeshInternal::WeldLess{ &inoutListVertex } );
-        vector<uint32> listWeld( vertexCount );
-        vector<uint32> listWeldPosition;
-        vector<uint8>  listSeamPosition;
+        const vector<uint32> listOrder   = MeshInternal::makeWeldOrder( inoutListVertex );
+        const uint32         vertexCount = static_cast<uint32>( inoutListVertex.size() );
+        vector<uint32>       listWeld( vertexCount );
+        vector<uint32>       listWeldPosition;
+        vector<uint8>        listSeamPosition;
         for ( uint32 orderIndex = 0; orderIndex < vertexCount; ++orderIndex )
         {
             const uint32 vertexIndex  = listOrder[orderIndex];

@@ -43,7 +43,7 @@ namespace sw
         MeshVertexColorEncoding _colorEncoding{ MeshVertexColorEncoding::Unorm8 }; ///< 정점 색을 담는 꼴(`DCOL` 덩어리가 있으면 `Float32`)
 
         /** @brief 스킨이 있으면 true 입니다. */
-        bool hasSkin() const { return _skinBinding.getBoneCount() > 0 && _listSkinVertex.size() == _listVertex.size(); }
+        bool hasSkin() const { return _skinBinding.hasSkinFor( _listSkinVertex.size(), _listVertex.size() ); }
     };
 } // namespace sw
 
