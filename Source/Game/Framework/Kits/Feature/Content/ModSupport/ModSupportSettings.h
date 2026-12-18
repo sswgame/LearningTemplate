@@ -58,8 +58,6 @@ namespace sw
 
         /** @brief 설정 글을 읽습니다. 모르는 원소 · 빠진 칸 · 0 인 한계 · 끝이 `/` 가 아니거나 정규형이 아닌 접두 · 정규형 파일이 아닌 경로면 이유를 오류로 남기고 false 입니다. */
         [[nodiscard]] static bool parseXMLText( string_view text, string_view sourceName, ModSupportSettings& outSettings );
-        /** @brief 읽은 문서(조건을 푼 글)를 설정으로 옮깁니다. 글 입구와 에셋 입구가 함께 쓴다. */
-        [[nodiscard]] static bool parseDocument( const XMLDocument& doc, string_view sourceName, ModSupportSettings& outSettings );
         /** @brief 에셋 @p assetID 의 설정을 읽습니다(데이터 종류의 로더). */
         [[nodiscard]] static bool loadFromAsset( const AssetID& assetID, ModSupportSettings& outSettings );
 
@@ -67,6 +65,8 @@ namespace sw
         bool isOverridable( string_view assetID ) const;
 
     private:
+        /** @brief 찾은 루트(조건을 푼 글)를 설정으로 옮깁니다. 글 입구와 에셋 입구가 `XMLReadUtil` 의 문서 읽기로 함께 쓴다. 다 읽었을 때만 @p outSettings 를 바꾼다. */
+        [[nodiscard]] static bool readRoot( const XMLDocument& document, const XMLNode& root, ValidationContext& context, ModSupportSettings& outSettings );
         /** @brief `<Overridable prefix>` 또는 `<Overridable path>` 한 줄을 읽습니다(카탈로그 표의 손 읽기, `parseXMLText`). */
         [[nodiscard]] bool readOverridable( const XMLNode& node, ValidationContext& context );
     };
