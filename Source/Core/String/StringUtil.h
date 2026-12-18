@@ -659,6 +659,24 @@ namespace sw
             inoutText.append( arrBuffer, length );
         }
 
+        /** @brief 바이트 수를 사람이 읽는 글로 씁니다: 1 KiB 아래는 `512 B`, 그 위는 소수 둘째 자리의 `KB` · `MB` · `GB`(1024 배). 에디터 메모리 · 프로파일러 창이 함께 쓴다. */
+        [[nodiscard]] static string formatByteSize( uint64 bytes )
+        {
+            string text;
+            if ( bytes < constant::memory::kBytesPerKilobyte )
+            {
+                appendNumber( text, bytes );
+                text += " B";
+                return text;
+            }
+            const bool   bUnderMegabyte = bytes < constant::memory::kBytesPerMegabyte;
+            const bool   bUnderGigabyte = bytes < constant::memory::kBytesPerGigabyte;
+            const size_t unit           = bUnderMegabyte ? constant::memory::kBytesPerKilobyte : ( bUnderGigabyte ? constant::memory::kBytesPerMegabyte : constant::memory::kBytesPerGigabyte );
+            appendNumber( text, static_cast<float64>( bytes ) / static_cast<float64>( unit ), 2 );
+            text += bUnderMegabyte ? " KB" : ( bUnderGigabyte ? " MB" : " GB" );
+            return text;
+        }
+
         /**
          * @brief 글 조각 하나를 받는 순회 콜백을 부르고 계속할지 돌려줍니다. 콜백이 `bool` 을 돌려주면 그 값, 아니면 늘 true 입니다.
          * @details `forEachToken` · `forEachLine` · `PathRules::forEachComponent` · `forEachAncestorFolder` 가 함께 쓴다(멈출 수 있는 콜백 규칙이 한 곳이다).

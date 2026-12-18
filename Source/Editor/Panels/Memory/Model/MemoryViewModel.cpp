@@ -101,7 +101,7 @@ namespace sw::editor
             /** @brief 크기 칸 종류에 맞춘 글입니다(바이트는 사람용 단위, 수는 그대로). */
             static string formatValue( MemoryColumnKind kind, uint64 value )
             {
-                return kind == MemoryColumnKind::Bytes ? MemoryViewModel::formatBytes( value ) : toCountText( value );
+                return kind == MemoryColumnKind::Bytes ? StringUtil::formatByteSize( value ) : toCountText( value );
             }
 
             /** @brief 내보내기 잡의 워커 본문입니다(`EditorBackgroundJob::start`). 종료 신호를 보지 않고 늘 싣는다 — 시나리오의 정지 대기가 끝난 수를 센다. */
@@ -161,36 +161,13 @@ namespace sw::editor
     {
     }
 
-    string MemoryViewModel::formatBytes( uint64 bytes )
-    {
-        constexpr uint64 kKilobyte = 1024;
-        string           text;
-        if ( bytes < kKilobyte )
-        {
-            StringUtil::appendNumber( text, bytes );
-            text += " B";
-            return text;
-        }
-        static constexpr const utf8* kArrUnit[] = { " KB", " MB", " GB" };
-        float64                      value      = static_cast<float64>( bytes ) / static_cast<float64>( kKilobyte );
-        uint32                       unit       = 0;
-        while ( value >= static_cast<float64>( kKilobyte ) && unit + 1 < 3 )
-        {
-            value /= static_cast<float64>( kKilobyte );
-            ++unit;
-        }
-        StringUtil::appendNumber( text, value, 2 );
-        text += kArrUnit[unit];
-        return text;
-    }
-
     string MemoryViewModel::formatSignedBytes( int64 bytes )
     {
         if ( bytes == 0 )
             return string{ "0 B" };
         const uint64                            magnitude = bytes < 0 ? static_cast<uint64>( -bytes ) : static_cast<uint64>( bytes );
         StringBuilder<constant::buffer::kMax32> deltaBuilder;
-        deltaBuilder.appendFormat( "%#%#", bytes < 0 ? '-' : '+', formatBytes( magnitude ) );
+        deltaBuilder.appendFormat( "%#%#", bytes < 0 ? '-' : '+', StringUtil::formatByteSize( magnitude ) );
         return string( deltaBuilder.view() );
     }
 
@@ -362,8 +339,8 @@ namespace sw::editor
             return;
 
         const MemorySnapshot& snapshot                    = *_listSnapshot[static_cast<size_t>( _currentIndex.get() )];
-        outState._cpuText                                 = formatBytes( snapshot._cpuLiveBytes );
-        outState._gpuText                                 = formatBytes( snapshot._gpuLiveBytes );
+        outState._cpuText                                 = StringUtil::formatByteSize( snapshot._cpuLiveBytes );
+        outState._gpuText                                 = StringUtil::formatByteSize( snapshot._gpuLiveBytes );
         outState._gpuDescription                          = snapshot._gpuDescription;
         outState._source                                  = snapshot._source;
         const optional<vector<RHIMemoryHeapStats>>& heaps = _listSnapshotHeap[static_cast<size_t>( _currentIndex.get() )];
@@ -385,7 +362,7 @@ namespace sw::editor
             if ( bytes == 0 )
                 break;
             const float32 fraction = snapshot._cpuLiveBytes == 0 ? 0.0f : static_cast<float32>( static_cast<float64>( bytes ) / static_cast<float64>( snapshot._cpuLiveBytes ) );
-            outState._listTagBar.push_back( MemoryTagBar{ listTag[index]->_listCell[0]._text, formatBytes( bytes ), fraction } );
+            outState._listTagBar.push_back( MemoryTagBar{ listTag[index]->_listCell[0]._text, StringUtil::formatByteSize( bytes ), fraction } );
         }
 
         collectFilterChoices( outState._listFilterOption );
@@ -444,10 +421,10 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax64> nameBuilder;
             nameBuilder.appendFormat( "Heap %# (%#)", heap._heapIndex, heap._bDeviceLocal != SW_FALSE ? "device local" : "system" );
             row._name            = string( nameBuilder.view() );
-            row._allocatedText   = formatBytes( heap._allocationBytes );
-            row._reservedText    = formatBytes( heap._blockBytes );
-            row._budgetText      = heap._bBudgetKnown != SW_FALSE ? formatBytes( heap._budgetBytes ) : string{ "-" };
-            row._largestFreeText = formatBytes( heap._largestFreeRangeBytes );
+            row._allocatedText   = StringUtil::formatByteSize( heap._allocationBytes );
+            row._reservedText    = StringUtil::formatByteSize( heap._blockBytes );
+            row._budgetText      = heap._bBudgetKnown != SW_FALSE ? StringUtil::formatByteSize( heap._budgetBytes ) : string{ "-" };
+            row._largestFreeText = StringUtil::formatByteSize( heap._largestFreeRangeBytes );
             row._fragmentation   = heap.computeFragmentation();
             StringUtil::appendNumber( row._fragmentationText, static_cast<float64>( row._fragmentation ) * MemoryViewModelInternal::kPercentScale, 1 );
             row._fragmentationText += " %";
