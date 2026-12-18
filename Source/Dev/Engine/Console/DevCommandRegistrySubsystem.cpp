@@ -91,7 +91,7 @@ namespace sw
     }
 
     DevCommandRegistrySubsystem::DevCommandRegistrySubsystem()
-        : _registration{ "DevCommandRegistrySubsystem", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
+        : _registration{ "DevCommandRegistrySubsystem", RegistrationOrder::Insertion, TextCase::IgnoreCase }
     {
     }
 

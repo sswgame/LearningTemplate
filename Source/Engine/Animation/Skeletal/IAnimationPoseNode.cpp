@@ -429,7 +429,7 @@ namespace sw
     } // namespace
 
     AnimationPoseNodeRegistrySubsystem::AnimationPoseNodeRegistrySubsystem()
-        : _registry{ kSubsystemName, RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
+        : _registry{ kSubsystemName, RegistrationOrder::Insertion, TextCase::IgnoreCase }
         , _bEngineTypesRegistered{ SW_FALSE }
     {
         using Internal = AnimationPoseNodeInternal;

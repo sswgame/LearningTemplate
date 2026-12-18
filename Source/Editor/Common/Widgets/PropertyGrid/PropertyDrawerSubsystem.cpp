@@ -1118,7 +1118,7 @@ namespace sw::editor
     } // namespace
 
     PropertyDrawerSubsystem::PropertyDrawerSubsystem()
-        : _registry{ kSubsystemName, RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
+        : _registry{ kSubsystemName, RegistrationOrder::Insertion, TextCase::IgnoreCase }
         , _listDrawerSubscription{}
         , _syncedGeneration{ constant::invalid_index::kUint32 }
     {

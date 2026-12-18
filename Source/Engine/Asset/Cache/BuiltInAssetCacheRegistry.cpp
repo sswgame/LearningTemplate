@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( BuiltInAssetCacheRegistration::getEntries, const BuiltInAssetCacheRegistration, "BuiltInAssetCacheRegistry", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( BuiltInAssetCacheRegistration::getEntries, const BuiltInAssetCacheRegistration, "BuiltInAssetCacheRegistry", RegistrationOrder::Insertion )
 } // namespace sw

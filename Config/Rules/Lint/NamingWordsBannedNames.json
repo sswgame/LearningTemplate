@@ -4951,7 +4951,7 @@
     "registerFormat": "NamedEntryRegistry<GPUMessageFormat>::subscribeEntry — GPU 메시지 서식 표를 공용 이름 → 항목 표로 옮겼다",
     "unregisterFormat": "NamedEntryRegistry<GPUMessageFormat>::subscribeEntry — GPU 메시지 서식 표를 공용 이름 → 항목 표로 옮겼다",
     "FactoryRegistration": "NamedEntryRegistry<항목> — 이름 · 순서가 있는 정적 등록 표의 둘째 모델이었다. 항목 형식이 kEntryKind · getEntryName · getEntries 를 들고 올리기 · 내리기 · 찾기는 NamedEntryRegistry 한 벌이다",
-    "SW_DEFINE_FACTORY_REGISTRATION_LIST": "SW_DEFINE_REGISTRATION_LIST( X::getEntries, const X, …, RegistrationOrder::ByOrderThenName, true ) — FactoryRegistration 을 NamedEntryRegistry 로 합쳤다",
+    "SW_DEFINE_FACTORY_REGISTRATION_LIST": "SW_DEFINE_REGISTRATION_LIST( X::getEntries, const X, …, RegistrationOrder::ByOrderThenName ) — FactoryRegistration 을 NamedEntryRegistry 로 합쳤다",
     "collectAs": "X::getEntries().getItems() — 항목 형식이 const 항목 목록을 바로 들어 정적 변환이 없다",
     "OnlineClientRegistry": "NamedEntryRegistry<OnlineClientFactory> · OnlineClientFactory::getEntries — 손 레지스트리를 공용 이름 표로 합쳤다",
     "OnlineServerKitRegistry": "NamedEntryRegistry<OnlineServerKitFactory> · OnlineServerKitFactory::getEntries — 손 레지스트리를 공용 이름 표로 합쳤다",

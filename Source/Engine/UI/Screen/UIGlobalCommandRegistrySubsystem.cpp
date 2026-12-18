@@ -9,7 +9,7 @@
 namespace sw
 {
     UIGlobalCommandRegistrySubsystem::UIGlobalCommandRegistrySubsystem()
-        : _registry{ kSubsystemName, RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
+        : _registry{ kSubsystemName, RegistrationOrder::Insertion, TextCase::IgnoreCase }
     {
     }
 

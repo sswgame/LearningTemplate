@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( OnlineClientFactory::getEntries, const OnlineClientFactory, "Online client", RegistrationOrder::ByOrderThenName, true )
+    SW_DEFINE_REGISTRATION_LIST( OnlineClientFactory::getEntries, const OnlineClientFactory, "Online client", RegistrationOrder::ByOrderThenName )
 } // namespace sw

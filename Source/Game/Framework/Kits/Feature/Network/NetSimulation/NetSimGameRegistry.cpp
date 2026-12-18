@@ -8,5 +8,5 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( NetSimGameEntry::getEntries, const NetSimGameEntry, "NetSimGameRegistry", RegistrationOrder::ByOrderThenName, true )
+    SW_DEFINE_REGISTRATION_LIST( NetSimGameEntry::getEntries, const NetSimGameEntry, "NetSimGameRegistry", RegistrationOrder::ByOrderThenName )
 } // namespace sw

@@ -386,7 +386,7 @@ namespace sw
 
 namespace sw
 {
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( ConditionEntry::getEntries, const ConditionEntry, "ConditionRegistry", RegistrationOrder::Insertion, true )
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( ConditionEntry::getEntries, const ConditionEntry, "ConditionRegistry", RegistrationOrder::Insertion )
 } // namespace sw
 
 namespace sw

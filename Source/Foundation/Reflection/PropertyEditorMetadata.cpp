@@ -12,8 +12,8 @@
  */
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( TypeEditorMetadataSource::getEntries, const TypeEditorMetadataSource, "TypeEditorMetadataRegistry", RegistrationOrder::Insertion, true )
-    SW_DEFINE_REGISTRATION_LIST( EnumEditorMetadataSource::getEntries, const EnumEditorMetadataSource, "EnumEditorMetadataRegistry", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( TypeEditorMetadataSource::getEntries, const TypeEditorMetadataSource, "TypeEditorMetadataRegistry", RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRATION_LIST( EnumEditorMetadataSource::getEntries, const EnumEditorMetadataSource, "EnumEditorMetadataRegistry", RegistrationOrder::Insertion )
 
     namespace
     {

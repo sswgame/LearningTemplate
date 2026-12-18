@@ -677,7 +677,7 @@ namespace sw
     }
 
     GimmickNodeRegistry::GimmickNodeRegistry()
-        : _registry{ "GimmickNodeRegistry", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
+        : _registry{ "GimmickNodeRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase }
         , _kindHashIndex{}
     {
     }

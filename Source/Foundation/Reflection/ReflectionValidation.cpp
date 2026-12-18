@@ -384,7 +384,7 @@ namespace sw
         return ReflectionValidationInternal::hasAnyValidator( type, TypeRegistry::getBound() );
     }
 
-    SW_DEFINE_REGISTRATION_LIST( DataValidator::getEntries, const DataValidator, "DataValidator", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( DataValidator::getEntries, const DataValidator, "DataValidator", RegistrationOrder::Insertion )
 
     bool ReflectionValidation::computeHasValidator( const TypeInfo& type, const TypeResolver& resolver )
     {

@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( IShaderSourceGenerator::getEntries, const IShaderSourceGenerator, "ShaderSourceGenerator", RegistrationOrder::ByOrderThenName, true )
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( IShaderSourceGenerator::getEntries, const IShaderSourceGenerator, "ShaderSourceGenerator", RegistrationOrder::ByOrderThenName )
 
     bool IShaderSourceGenerator::refreshAllRegistered( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, uint32& outWrittenCount )
     {

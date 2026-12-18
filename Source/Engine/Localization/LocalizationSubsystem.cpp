@@ -24,7 +24,7 @@
 
 namespace sw
 {
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( LocalizationModuleProject::getEntries, const LocalizationModuleProject, "LocalizationModuleProjects", RegistrationOrder::Insertion, true )
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( LocalizationModuleProject::getEntries, const LocalizationModuleProject, "LocalizationModuleProjects", RegistrationOrder::Insertion )
 
     namespace
     {

@@ -11,7 +11,7 @@ namespace sw::test
         struct TestStateSamplesInternal
         {
             /** @brief 올린 견본입니다(형식 이름이 곧 id). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
-            static SW_DEFINE_LOCKED_REGISTRATION_LIST( getList, const StateSample, "TestStateSample", RegistrationOrder::Insertion, true )
+            static SW_DEFINE_LOCKED_REGISTRATION_LIST( getList, const StateSample, "TestStateSample", RegistrationOrder::Insertion )
         };
     } // namespace
 

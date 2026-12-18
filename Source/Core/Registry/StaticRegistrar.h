@@ -24,7 +24,7 @@ namespace sw
         Added,          ///< 새로 올렸습니다
         AlreadyPresent, ///< 같은 객체가 이미 올라 있습니다(멱등 — 할 일이 없습니다)
         NullItem,       ///< nullptr 은 올리지 않습니다
-        EmptyName,      ///< 이름을 요구하는 목록(`bRequireName`)에 이름이 비었습니다
+        EmptyName,      ///< 이름을 요구하는 목록(순서를 고른 `RegistrationList`)에 이름이 비었습니다
         DuplicateName,  ///< 같은 이름의 다른 객체가 이미 올라 있습니다 — 먼저 것을 둡니다
     };
 

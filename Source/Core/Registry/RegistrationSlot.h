@@ -27,7 +27,7 @@ namespace sw
     public:
         /** @param pSlotName 전역 열거 · 거절 로그에 나오는 칸 이름이고, 항목도 이 이름으로 목록에 오른다. 문자열 리터럴이어야 합니다. */
         explicit RegistrationSlot( const utf8* pSlotName )
-            : _list{ pSlotName, RegistrationOrder::Insertion, true, TextCase::Exact, SW_DELEGATE_METHOD( RegistrationList<T>::ReleaseFunction, &RegistrationSlot::releaseBound, this ) }
+            : _list{ pSlotName, RegistrationOrder::Insertion, TextCase::Exact, SW_DELEGATE_METHOD( RegistrationList<T>::ReleaseFunction, &RegistrationSlot::releaseBound, this ) }
             , _pItem{ nullptr }
             , _generation{ 0 }
         {

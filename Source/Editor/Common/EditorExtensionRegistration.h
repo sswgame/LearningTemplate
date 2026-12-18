@@ -65,7 +65,7 @@ namespace sw::editor
     SW_EDITOR_API static ::sw::editor::EditorExtensionRegistrationList& getEntries()
 
 /** @brief 종류 @p TRegistration 의 등록 목록을 정의합니다(그 종류의 .cpp, `namespace sw::editor` 안 — 정적 등록 목록 공통 틀 `SW_DEFINE_REGISTRATION_LIST`). */
-#define SW_DEFINE_EDITOR_EXTENSION_KIND( TRegistration ) SW_DEFINE_REGISTRATION_LIST( TRegistration::getEntries, const ::sw::editor::EditorExtensionRegistration, TRegistration::kKindName, ::sw::RegistrationOrder::ByOrderThenName, true )
+#define SW_DEFINE_EDITOR_EXTENSION_KIND( TRegistration ) SW_DEFINE_REGISTRATION_LIST( TRegistration::getEntries, const ::sw::editor::EditorExtensionRegistration, TRegistration::kKindName, ::sw::RegistrationOrder::ByOrderThenName )
 
 namespace sw::editor
 {

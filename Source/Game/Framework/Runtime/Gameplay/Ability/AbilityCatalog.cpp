@@ -141,8 +141,8 @@ namespace sw
 namespace sw
 {
     AbilityClassRegistry::AbilityClassRegistry()
-        : _abilityFactories{ "AbilityClassRegistry.Ability", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
-        , _attributeSetFactories{ "AbilityClassRegistry.AttributeSet", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
+        : _abilityFactories{ "AbilityClassRegistry.Ability", RegistrationOrder::Insertion, TextCase::IgnoreCase }
+        , _attributeSetFactories{ "AbilityClassRegistry.AttributeSet", RegistrationOrder::Insertion, TextCase::IgnoreCase }
     {
         // 빈 표의 첫 이름들이라 겹치지 않는다 — 겹치면 레지스트리가 오류로 알린다.
         (void)_attributeSetFactories.addOwnedLogged( make_unique<AttributeSetFactoryFunc>( &AbilityClassRegistry::createDefault<AttributeSet, AttributeSet> ), "Attribute set class", "Generic" );

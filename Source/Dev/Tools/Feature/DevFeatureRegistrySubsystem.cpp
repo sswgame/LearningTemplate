@@ -36,7 +36,7 @@ namespace sw
         , _listAttached{}
         , _attachTotal{ 0 }
         , _bEngineRunning{ SW_FALSE }
-        , _registration{ "DevFeatureRegistrySubsystem", RegistrationOrder::Insertion, true, TextCase::IgnoreCase,
+        , _registration{ "DevFeatureRegistrySubsystem", RegistrationOrder::Insertion, TextCase::IgnoreCase,
                          SW_DELEGATE_METHOD( RegistrationList<const DevFeatureRegistration>::ReleaseFunction, &DevFeatureRegistrySubsystem::releaseEntry, this ) }
     {
     }

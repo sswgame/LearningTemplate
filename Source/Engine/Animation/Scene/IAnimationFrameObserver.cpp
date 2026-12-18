@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( AnimationFrameObserverRegistration::getEntries, const AnimationFrameObserverRegistration, "AnimationFrameObserverRegistry", RegistrationOrder::ByOrderThenName, true )
+    SW_DEFINE_REGISTRATION_LIST( AnimationFrameObserverRegistration::getEntries, const AnimationFrameObserverRegistration, "AnimationFrameObserverRegistry", RegistrationOrder::ByOrderThenName )
 
     void AnimationFrameObserverRegistry::createAll( vector<unique_ptr<IAnimationFrameObserver>>& outListObserver )
     {

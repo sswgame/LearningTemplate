@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( AssetCompanionRule::getEntries, const AssetCompanionRule, "AssetCompanionRule", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( AssetCompanionRule::getEntries, const AssetCompanionRule, "AssetCompanionRule", RegistrationOrder::Insertion )
 
     void AssetCompanionRule::appendCompanionPaths( string_view assetID, vector<string>& outListPath )
     {

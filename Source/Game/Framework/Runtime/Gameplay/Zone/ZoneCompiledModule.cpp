@@ -324,7 +324,7 @@ namespace sw
 
 namespace sw
 {
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( IZoneModuleProcessor::getEntries, const IZoneModuleProcessor, "ZoneModuleRegistry", RegistrationOrder::Insertion, true )
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( IZoneModuleProcessor::getEntries, const IZoneModuleProcessor, "ZoneModuleRegistry", RegistrationOrder::Insertion )
 } // namespace sw
 
 namespace sw

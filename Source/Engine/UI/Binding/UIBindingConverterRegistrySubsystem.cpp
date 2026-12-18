@@ -70,7 +70,7 @@ namespace sw
 namespace sw
 {
     UIBindingConverterRegistrySubsystem::UIBindingConverterRegistrySubsystem()
-        : _registry{ kSubsystemName, RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
+        : _registry{ kSubsystemName, RegistrationOrder::Insertion, TextCase::IgnoreCase }
     {
         registerEngineConverters();
     }

@@ -7,7 +7,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( AutomationStageResetRegistration::getEntries, const AutomationStageResetRegistration, "AutomationStageResetRegistry", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( AutomationStageResetRegistration::getEntries, const AutomationStageResetRegistration, "AutomationStageResetRegistry", RegistrationOrder::Insertion )
 
     uint32 AutomationStageResetRegistry::resetAll()
     {
