@@ -70,13 +70,8 @@ namespace sw
         _listTargetAnchor.assign( _listTargetDef.size(), TargetAnchor{} );
         _listTargetOffset.assign( _listTargetDef.size(), BoneTransform{} );
         _listContact.assign( _listTargetDef.size(), ContactState{} );
-        vector<float4x4> listReferenceModel;
-        {
-            Pose reference;
-            reference.setToReference( skeleton );
-            reference.computeModelSpace( skeleton.getParentIndices(), listReferenceModel );
-        }
-        bool bOk = true;
+        const vector<float4x4>& listReferenceModel = skeleton.getReferenceModel();
+        bool                    bOk                = true;
         for ( size_t targetIndex = 0; targetIndex < _listTargetDef.size(); ++targetIndex )
         {
             const RigTargetDef& target = _listTargetDef[targetIndex];

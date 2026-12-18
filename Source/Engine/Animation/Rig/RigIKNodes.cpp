@@ -24,14 +24,6 @@ namespace sw
             /** @brief 보폭 워핑이 다리를 펴는 최대 비율(다리 길이 대비)입니다. 다 펴면 2 본 IK 의 무릎 방향이 정해지지 않는다. */
             static constexpr float32 kMaxLegExtension = 0.995f;
 
-            /** @brief 스켈레톤 레퍼런스 포즈의 모델 공간 변환입니다(묶을 때 한 번). */
-            static void computeReferenceModel( const Skeleton& skeleton, vector<float4x4>& outListModel )
-            {
-                Pose reference;
-                reference.setToReference( skeleton );
-                reference.computeModelSpace( skeleton.getParentIndices(), outListModel );
-            }
-
             /**
              * @brief 사슬의 관절 제한을 읽습니다. 형식은 `[{ "bone", "type": "Cone"|"Hinge", "swing_degrees", "twist_degrees", "axis", "min_degrees", "max_degrees" }]` 입니다.
              * @details 본 이름은 바인딩할 때 사슬 인덱스로 바꾼다(여기서는 이름과 값만 읽는다).
@@ -112,8 +104,7 @@ namespace sw
                     outListLimit.clear();
                     return true;
                 }
-                vector<float4x4> listReference;
-                computeReferenceModel( *context._pSkeleton, listReference );
+                const vector<float4x4>& listReference = context._pSkeleton->getReferenceModel();
                 for ( const NamedJointLimit& namedLimit : listNamedLimit )
                 {
                     uint32 bone = 0;
@@ -369,9 +360,8 @@ namespace sw
                 if ( _params._bAimAxisInModel )
                 {
                     // 모델 공간 축을 레퍼런스 포즈의 본 로컬 축으로 바꾼다. 원형(`_params`)의 축은 그대로 두어 다시 묶어도 같은 값이다.
-                    vector<float4x4> listReference;
-                    RigIKNodesInternal::computeReferenceModel( *context._pSkeleton, listReference );
-                    _aimAxis = float3::transform( _params._aimAxis.normalize(), listReference[_bone].getRotationLossy().inverse() ).normalize();
+                    const vector<float4x4>& listReference = context._pSkeleton->getReferenceModel();
+                    _aimAxis                              = float3::transform( _params._aimAxis.normalize(), listReference[_bone].getRotationLossy().inverse() ).normalize();
                 }
                 for ( ChainEntry& entry : _listChain )
                 {
@@ -473,8 +463,7 @@ namespace sw
             {
                 if ( context.findBone( _params._pelvis, _pelvis ) == false )
                     return false;
-                vector<float4x4> listReference;
-                RigIKNodesInternal::computeReferenceModel( *context._pSkeleton, listReference );
+                const vector<float4x4>& listReference = context._pSkeleton->getReferenceModel();
                 for ( Foot& foot : _listFoot )
                 {
                     vector<uint32> listBone;

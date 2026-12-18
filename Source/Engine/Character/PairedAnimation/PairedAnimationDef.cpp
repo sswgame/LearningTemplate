@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
@@ -165,8 +166,7 @@ namespace sw
     {
         if ( _content._bHasSelect == false )
             return true;
-        const float3  forward   = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, anchorWorld );
-        const float32 anchorYaw = MathUtil::atan2( forward._x, forward._z );
+        const float32 anchorYaw = OrientationUtil::computeYawFromWorld( anchorWorld );
         float3        offset    = rolePosition - anchorWorld.getTranslation();
         offset._y               = 0.0f;
         if ( offset.getLength() > _content._select._maxDistance )

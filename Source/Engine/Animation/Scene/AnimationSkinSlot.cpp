@@ -4,6 +4,7 @@
 
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/SpinLock.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -21,10 +22,9 @@ namespace sw
     class AnimationSkinSlotRegistrySubsystem final : public Subsystem
     {
     public:
-        SpinLock                       _spinLock;
-        vector<uint32> _listFree       SW_GUARDED_BY( _spinLock ){};
-        vector<uint32> _listGeneration SW_GUARDED_BY( _spinLock ){}; ///< 칸 번호 → 세대(놓을 때 올린다)
-        uint32 _nextSlot               SW_GUARDED_BY( _spinLock ){ 0 };
+        SpinLock                                            _spinLock;
+        IDAllocator<uint32, IDPolicy::Reuse> _slotAllocator SW_GUARDED_BY( _spinLock ){};
+        vector<uint32> _listGeneration                      SW_GUARDED_BY( _spinLock ){}; ///< 칸 번호 → 세대(놓을 때 올린다). 크기가 다음 새 번호다
 
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
         static constexpr const utf8* kSubsystemName      = "AnimationSkinSlotRegistrySubsystem";
@@ -38,16 +38,9 @@ namespace sw
     {
         AnimationSkinSlotRegistrySubsystem& registry = engine::getSubsystem<AnimationSkinSlotRegistrySubsystem>();
         ScopedLock<SpinLock>                lock{ registry._spinLock };
-        if ( registry._listFree.empty() )
-        {
-            _slot = registry._nextSlot++;
+        _slot = registry._slotAllocator.reserve( registry._listGeneration );
+        if ( _slot == registry._listGeneration.size() )
             registry._listGeneration.push_back( 0 );
-        }
-        else
-        {
-            _slot = registry._listFree.back();
-            registry._listFree.pop_back();
-        }
         _generation = registry._listGeneration[_slot];
     }
 
@@ -55,8 +48,8 @@ namespace sw
     {
         AnimationSkinSlotRegistrySubsystem& registry = engine::getSubsystem<AnimationSkinSlotRegistrySubsystem>();
         ScopedLock<SpinLock>                lock{ registry._spinLock };
-        ++registry._listGeneration[_slot]; // 다음 주인은 새 세대다
-        registry._listFree.push_back( _slot );
+        ++registry._listGeneration[_slot];     // 다음 주인은 새 세대다
+        registry._slotAllocator.push( _slot ); // 이중 반납은 소멸자가 한 번뿐이라 없다
     }
 
     SW_ENGINE_SUBSYSTEM_WITH_SLOT( AnimationSkinSlotRegistrySubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AnimationSkinSlotRegistrySubsystem ) );

@@ -216,7 +216,7 @@ namespace sw
         [[nodiscard]] bool readNameList( string_view key, Requirement requirement, vector<hashed_string>& outListValue );
         /** @brief 객체 목록을 꺼냅니다. 없으면 무효 목록입니다. 원소가 `<item>` 이 아니면 실패입니다. */
         RigXMLList readArray( string_view key, Requirement requirement );
-        /** @brief 객체 하나(칸 이름의 자식 요소)를 꺼냅니다. 없으면 무효 노드입니다. */
+        /** @brief 객체 하나(칸 이름의 자식 요소)를 꺼내고 칸 이름을 읽은 것으로 기록합니다. 없으면 무효 노드이고 필수면 실패로 둡니다. */
         XMLNode readObject( string_view key, Requirement requirement );
         /**
          * @brief 이 요소의 속성을 리플렉션 칸 구조체(@p pInstance, @p typeInfo) 하나로 읽습니다(`XMLFields::readProperties` — RigNodeParams.h). 칸의 키는 읽은 것으로 기록합니다.
@@ -249,10 +249,6 @@ namespace sw
         [[nodiscard]] bool finish();
         bool               isOk() const { return _bOk == SW_TRUE; }
         ValidationContext& getIssues() const { return _issues; }
-
-    private:
-        /** @brief 칸 이름을 읽은 것으로 기록하고 자식 요소를 돌려줍니다. 없으면 무효 노드이고 필수면 실패로 둡니다. */
-        XMLNode readChild( string_view key, Requirement requirement );
 
     private:
         XMLNode            _element; ///< 값으로 보관한다. 핸들이라 복사가 싸다.

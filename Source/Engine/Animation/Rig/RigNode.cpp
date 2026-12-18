@@ -94,7 +94,7 @@ namespace sw
     template SW_API bool RigXMLReader::readAttribute<quaternion>( string_view, Requirement, quaternion& );
     template SW_API bool RigXMLReader::readAttribute<hashed_string>( string_view, Requirement, hashed_string& );
 
-    XMLNode RigXMLReader::readChild( string_view key, Requirement requirement )
+    XMLNode RigXMLReader::readObject( string_view key, Requirement requirement )
     {
         _listUsedKey.push_back( string{ key } );
         if ( _element.isValid() == false )
@@ -112,7 +112,7 @@ namespace sw
 
     bool RigXMLReader::readNameList( string_view key, Requirement requirement, vector<hashed_string>& outListValue )
     {
-        const XMLNode listNode = readChild( key, requirement );
+        const XMLNode listNode = readObject( key, requirement );
         if ( listNode.isValid() == false )
             return requirement == Requirement::Optional;
         if ( listNode.findChild().isValid() == false )
@@ -138,7 +138,7 @@ namespace sw
 
     RigXMLList RigXMLReader::readArray( string_view key, Requirement requirement )
     {
-        const XMLNode listNode = readChild( key, requirement );
+        const XMLNode listNode = readObject( key, requirement );
         for ( XMLNode element = listNode.findChild(); element.isValid(); element = element.findNextSibling() )
         {
             if ( hashed_string::matchesWrittenName( element.getName(), kItemTag ) == false )
@@ -148,11 +148,6 @@ namespace sw
             }
         }
         return RigXMLList{ listNode };
-    }
-
-    XMLNode RigXMLReader::readObject( string_view key, Requirement requirement )
-    {
-        return readChild( key, requirement );
     }
 
     bool RigXMLReader::readProperties( void* pInstance, const void* pDefaults, const TypeInfo& typeInfo )

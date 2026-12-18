@@ -21,12 +21,9 @@ namespace sw::editor
             /** @brief 레퍼런스 포즈에서 이름 사슬의 마디 길이 합(m)입니다. 모르는 본은 건너뜁니다(묶기가 이미 오류로 거른다). */
             static float32 computeChainLength( const Skeleton& skeleton, const vector<hashed_string>& listBone )
             {
-                Pose             reference;
-                vector<float4x4> listModel;
-                reference.setToReference( skeleton );
-                reference.computeModelSpace( skeleton.getParentIndices(), listModel );
-                float32          length = 0.0f;
-                optional<uint32> previous{};
+                const vector<float4x4>& listModel = skeleton.getReferenceModel();
+                float32                 length    = 0.0f;
+                optional<uint32>        previous{};
                 for ( const hashed_string& name : listBone )
                 {
                     // 없는 본은 `validateBone` 이 문제 줄로 알린다 — 길이는 있는 본만 잇는다.
