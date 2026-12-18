@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -12,6 +11,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 
 #include <utility>
 
@@ -21,31 +21,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 부모를 글 표에서 읽습니다. */
-    class DataInheritanceTestSource final : public DataInheritanceSource
-    {
-    public:
-        /** @brief 깊이 상한 @p maxDepth 를 싣습니다. 기본은 설정(`EngineConfig.json`)과 같은 값입니다. */
-        explicit DataInheritanceTestSource( optional<uint32> maxDepth = 8u )
-            : DataInheritanceSource{ std::move( maxDepth ) }
-        {
-        }
-
-        void add( const utf8* pID, const utf8* pText ) { _mapText[pID] = pText; }
-
-        [[nodiscard]] bool readText( string_view assetID, string& outText ) override
-        {
-            const auto it = _mapText.find( string{ assetID } );
-            if ( it == _mapText.end() )
-                return false;
-            outText = it->second;
-            return true;
-        }
-
-    private:
-        unordered_map<string, string> _mapText;
-    };
-
     struct DataInheritanceTestUtil
     {
         static constexpr const utf8* kBase = R"(<Doc _name="Base" _speed="1" _color="red">
@@ -69,7 +44,7 @@ namespace
             return schema;
         }
 
-        [[nodiscard]] static bool flatten( DataInheritanceTestSource& source, const utf8* pText, string& outText, DataInheritanceProvenance* pProvenance = nullptr )
+        [[nodiscard]] static bool flatten( test::MapDataInheritanceSource& source, const utf8* pText, string& outText, DataInheritanceProvenance* pProvenance = nullptr )
         {
             return DataInheritance::flatten( pText, "child", makeSchema(), source, outText, pProvenance );
         }
@@ -102,7 +77,7 @@ namespace
 /** @brief [DataInheritanceTest] 자식이 적은 칸만 덮고 나머지는 부모 값이며, `_base` 는 결과에 남지 않는다 */
 SW_TEST_CASE( DataInheritanceTest, PropertiesMergeOnlyWhatChildWrites )
 {
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "base.xml", Util::kBase );
     string flat;
     SW_REQUIRE_TRUE( Util::flatten( source, R"(<Doc _base="base.xml" _name="Child" _speed="2"><_inner _b="9" /></Doc>)", flat ) );
@@ -121,7 +96,7 @@ SW_TEST_CASE( DataInheritanceTest, PropertiesMergeOnlyWhatChildWrites )
 /** @brief [DataInheritanceTest] 열쇠 없는 칸 원소는 자식이 적으면 통째로 바뀌고, 빈 원소는 비운다 */
 SW_TEST_CASE( DataInheritanceTest, ElementWithoutSchemaIsReplacedWhole )
 {
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "base.xml", Util::kBase );
     string flat;
     SW_REQUIRE_TRUE( Util::flatten( source, R"(<Doc _base="base.xml"><_tags><item>t9</item></_tags></Doc>)", flat ) );
@@ -135,7 +110,7 @@ SW_TEST_CASE( DataInheritanceTest, ElementWithoutSchemaIsReplacedWhole )
 /** @brief [DataInheritanceTest] 목록은 열쇠로 합친다 — 합치기 · 더하기 · 교체 · 삭제 · 자리 옮김 */
 SW_TEST_CASE( DataInheritanceTest, KeyedListMergesByName )
 {
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "base.xml", Util::kBase );
     string flat;
     SW_REQUIRE_TRUE( Util::flatten( source, R"(<Doc _base="base.xml"><_listPass>
@@ -159,7 +134,7 @@ SW_TEST_CASE( DataInheritanceTest, KeyedListMergesByName )
 /** @brief [DataInheritanceTest] 교체는 부모 칸을 물려받지 않고, 옮기기만 하는 줄은 값을 바꾸지 않는다 */
 SW_TEST_CASE( DataInheritanceTest, ReplaceDropsParentPropertiesAndMoveKeepsThem )
 {
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "base.xml", Util::kBase );
     string flat;
     SW_REQUIRE_TRUE( Util::flatten( source, R"(<Doc _base="base.xml"><_listPass>
@@ -177,7 +152,7 @@ SW_TEST_CASE( DataInheritanceTest, ReplaceDropsParentPropertiesAndMoveKeepsThem 
 /** @brief [DataInheritanceTest] 여러 단의 사슬은 위부터 차례로 합친다 */
 SW_TEST_CASE( DataInheritanceTest, MultiLevelChain )
 {
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "base.xml", Util::kBase );
     source.add( "mid.xml", R"(<Doc _base="base.xml" _speed="2" _color="blue"><_listPass><Pass _name="B" _op="Remove" /></_listPass></Doc>)" );
     string flat;
@@ -200,7 +175,7 @@ SW_TEST_CASE( DataInheritanceTest, TextWithoutBaseIsUntouched )
 /** @brief [DataInheritanceTest] 순환은 오류다 */
 SW_TEST_CASE( DataInheritanceTest, CycleIsAnError )
 {
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "a.xml", R"(<Doc _base="b.xml" />)" );
     source.add( "b.xml", R"(<Doc _base="a.xml" />)" );
     string flat;
@@ -211,7 +186,7 @@ SW_TEST_CASE( DataInheritanceTest, CycleIsAnError )
 /** @brief [DataInheritanceTest] 없는 부모는 오류다 — 자식 칸만으로 읽지 않는다 */
 SW_TEST_CASE( DataInheritanceTest, MissingBaseIsAnError )
 {
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     string                    flat;
     SW_EXPECT_LOG( "DataInheritance.BaseNotFound" );
     SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="missing.xml" />)", flat ) );
@@ -220,7 +195,7 @@ SW_TEST_CASE( DataInheritanceTest, MissingBaseIsAnError )
 /** @brief [DataInheritanceTest] 형식이 다른 부모는 오류다 */
 SW_TEST_CASE( DataInheritanceTest, BaseOfOtherFormatIsAnError )
 {
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "other.xml", "<Other />" );
     string flat;
     SW_EXPECT_LOG( "DataInheritance.BaseFormatDiffers" );
@@ -230,7 +205,7 @@ SW_TEST_CASE( DataInheritanceTest, BaseOfOtherFormatIsAnError )
 /** @brief [DataInheritanceTest] 없는 열쇠의 삭제 · 교체, 없는 자리, 같은 열쇠 두 번, 모르는 작업은 오류다 */
 SW_TEST_CASE( DataInheritanceTest, BadListEntriesAreErrors )
 {
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "base.xml", Util::kBase );
     string flat;
     {
@@ -276,7 +251,7 @@ SW_TEST_CASE( DataInheritanceTest, IdentityChangeUnderSameKeyIsACollision )
     pass._keyAttribute          = "_name";
     pass._listIdentityAttribute = { "_cull" };
     schema._listField.push_back( std::move( pass ) );
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "base.xml", Util::kBase );
     string flat;
     {
@@ -310,7 +285,7 @@ SW_TEST_CASE( DataInheritanceTest, IdentityChangeUnderSameKeyIsACollision )
 /** @brief [DataInheritanceTest] 사슬이 읽기가 실어 온 상한을 넘으면 오류다 */
 SW_TEST_CASE( DataInheritanceTest, ChainDeeperThanCarriedLimitIsAnError )
 {
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     const uint32              maxDepth = *source.findMaxDepth();
     for ( uint32 index = 0; index <= maxDepth; ++index )
     {
@@ -333,7 +308,7 @@ SW_TEST_CASE( DataInheritanceTest, ChainDeeperThanCarriedLimitIsAnError )
 /** @brief [DataInheritanceTest] 깊이 상한은 읽기가 실어 온 사본을 쓴다 — 설정(8)보다 작은 2 를 실으면 부모 셋은 지고 둘은 된다 */
 SW_TEST_CASE( DataInheritanceTest, CarriedDepthLimitIsUsed )
 {
-    DataInheritanceTestSource source{ 2u };
+    test::MapDataInheritanceSource source{ 2u };
     source.add( "d0.xml", R"(<Doc _base="d1.xml" />)" );
     source.add( "d1.xml", R"(<Doc _base="d2.xml" />)" );
     source.add( "d2.xml", "<Doc />" );
@@ -349,7 +324,7 @@ SW_TEST_CASE( DataInheritanceTest, CarriedDepthLimitIsUsed )
 /** @brief [DataInheritanceTest] 깊이 상한을 싣지 않은 읽기는 오류다 — 펼치기가 설정을 대신 읽지 않는다 */
 SW_TEST_CASE( DataInheritanceTest, ReadWithoutDepthLimitIsAnError )
 {
-    DataInheritanceTestSource source{ nullopt };
+    test::MapDataInheritanceSource source{ nullopt };
     source.add( "base.xml", "<Doc />" );
     SW_EXPECT_LOG( "DataInheritance.NoDepthLimit" );
     string flat;
@@ -393,7 +368,7 @@ SW_TEST_CASE( DataInheritanceTest, DeltaRoundTrip )
     SW_EXPECT_TRUE( deltaRoot.hasAttribute( "_color" ) );
     SW_EXPECT_FALSE( deltaRoot.findChild( "_inner" ).hasAttribute( "_a" ) );
 
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "base.xml", Util::kBase );
     string flat;
     SW_REQUIRE_TRUE( Util::flatten( source, delta.c_str(), flat ) );
@@ -437,7 +412,7 @@ SW_TEST_CASE( DataInheritanceTest, TextKeyedListMergesByText )
         return tags;
     };
 
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "base.xml", kTextBase );
     string flat;
     SW_REQUIRE_TRUE( DataInheritance::flatten( R"(<Doc _base="base.xml"><_tags><item>t3</item><item _op="Remove">t1</item><item>t2</item></_tags></Doc>)", "child.xml", schema, source, flat ) );
@@ -471,7 +446,7 @@ SW_TEST_CASE( DataInheritanceTest, DeltaKeepsKeptAttributes )
 /** @brief [DataInheritanceTest] 칸마다 그 값을 마지막으로 적은 파일을 물을 수 있다. 지운 원소의 칸은 답이 없다 */
 SW_TEST_CASE( DataInheritanceTest, ProvenanceAnswersWhereFieldCameFrom )
 {
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "base.xml", Util::kBase );
     source.add( "mid.xml", R"(<Doc _base="base.xml" _color="blue"><_listPass><Pass _name="B" _op="Remove" /></_listPass></Doc>)" );
     string                    flat;
@@ -515,7 +490,7 @@ SW_TEST_CASE( DataInheritanceTest, CollectChildrenFindsDirectChildren )
 /** @brief [DataInheritanceTest] 규칙에 없는 이름은 같은 이름의 형제까지 묶음이다 — 자식이 적으면 부모의 묶음을 통째로 바꾸고, 안 적으면 부모 자리 그대로다 */
 SW_TEST_CASE( DataInheritanceTest, RepeatedSiblingsAreReplacedAsAGroup )
 {
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "base.xml", R"(<Doc><Tag v="a" /><Other /><Tag v="b" /></Doc>)" );
 
     const auto collectTags = []( const string& text )
@@ -566,7 +541,7 @@ SW_TEST_CASE( DataInheritanceTest, DeltaComparesRepeatedSiblingsAsAGroup )
 /** @brief [DataInheritanceTest] 규칙이 구조체 칸이라고 한 이름을 두 번 적으면 오류다 — 첫 원소만 합치면 뒤 원소가 말없이 사라진다 */
 SW_TEST_CASE( DataInheritanceTest, RepeatedStructFieldIsAnError )
 {
-    DataInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "base.xml", R"(<Doc><_inner _a="1" /></Doc>)" );
     string flat;
     SW_EXPECT_LOG( "DataInheritance.FieldRepeated" );

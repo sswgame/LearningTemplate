@@ -14,6 +14,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( TestVFXEffectDef )
 
@@ -113,25 +114,6 @@ namespace
         [[nodiscard]] static bool writeScratchFile( const AbsolutePath& path, string_view text ) { return FileUtil::writeFile( path, reinterpret_cast<const uint8*>( text.data() ), text.size() ).has_value(); }
     };
     using Util = VFXEffectDefTestUtil;
-
-    /** @brief 부모 효과 글을 한 벌 돌려주는 곳입니다(`DataInheritance::flatten` 의 입력). */
-    class VFXParentSource final : public DataInheritanceSource
-    {
-    public:
-        explicit VFXParentSource( string_view text )
-            : DataInheritanceSource{ 8u } // 설정(`EngineConfig.json`)과 같은 깊이 상한
-            , _text{ text }
-        {
-        }
-        [[nodiscard]] bool readText( string_view /*assetID*/, string& outText ) override
-        {
-            outText = _text;
-            return true;
-        }
-
-    private:
-        string _text;
-    };
 } // namespace
 
 /** @brief [VFXEffectDefTest] 변형은 방출기를 이름으로 합친다 — 적은 칸만 바뀌고 물려받은 칸(커브)은 그대로이며, 새 이름은 끝에 더해지고 _op="Remove" 는 지운다 */
@@ -149,7 +131,8 @@ SW_TEST_CASE( VFXEffectDefTest, VariantMergesEmittersByName )
     }
     parent += "</_listEmitter></VFXEffectDef>";
 
-    VFXParentSource source{ parent };
+    test::MapDataInheritanceSource source;
+    source.add( "parent.vfx.xml", parent );
     const string    child = "<VFXEffectDef _base=\"parent.vfx.xml\"><_listEmitter><VFXEmitterDef _name=\"Sparks\" _maxParticles=\"8\" _spawnRate=\"4\" /><VFXEmitterDef _name=\"Smoke\" _op=\"Remove\" /></_listEmitter></VFXEffectDef>";
     string          flat;
     SW_REQUIRE_TRUE( DataInheritance::flatten( child, "child.vfx.xml", DataInheritanceSchema::makeFromType( *VFXEffectDef::StaticType() ), source, flat ) );

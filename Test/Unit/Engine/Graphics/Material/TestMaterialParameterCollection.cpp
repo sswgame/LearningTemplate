@@ -11,6 +11,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialParameterCollection )
 
@@ -18,25 +19,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 부모 묶음 글을 한 벌 돌려주는 곳입니다. */
-    class CollectionParentSource final : public DataInheritanceSource
-    {
-    public:
-        explicit CollectionParentSource( string_view text )
-            : DataInheritanceSource{ 8u } // 설정(`EngineConfig.json`)과 같은 깊이 상한
-            , _text{ text }
-        {
-        }
-        [[nodiscard]] bool readText( string_view /*assetID*/, string& outText ) override
-        {
-            outText = _text;
-            return true;
-        }
-
-    private:
-        string _text;
-    };
-
     struct MaterialParameterCollectionTestUtil
     {
         static MaterialParameterCollectionDef makeDesc()
@@ -196,10 +178,11 @@ SW_TEST_CASE( MaterialParameterCollectionTest, PreviousEnvironmentTimeIsLastDraw
 /** @brief [MaterialParameterCollectionTest] 묶음 변형은 값을 이름으로 합친다 */
 SW_TEST_CASE( MaterialParameterCollectionTest, VariantMergesByName )
 {
-    CollectionParentSource source{ R"(<MaterialParameterCollectionDef><_listParameter>
+    test::MapDataInheritanceSource source;
+    source.add( "parent.matparams.xml", R"(<MaterialParameterCollectionDef><_listParameter>
         <MaterialParameterCollectionEntryDef _name="Tint" _value="1, 1, 1, 1" />
         <MaterialParameterCollectionEntryDef _name="Wind" _value="2, 0, 0, 0" />
-    </_listParameter></MaterialParameterCollectionDef>)" };
+    </_listParameter></MaterialParameterCollectionDef>)" );
     string                 flat;
     SW_REQUIRE_TRUE( DataInheritance::flatten( R"(<MaterialParameterCollectionDef _base="parent.matparams.xml"><_listParameter>
         <MaterialParameterCollectionEntryDef _name="Tint" _value="1, 0, 0, 1" />

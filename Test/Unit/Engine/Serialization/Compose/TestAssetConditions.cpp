@@ -3,7 +3,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Registry/RegistrationList.h"
@@ -22,6 +21,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 
 #include <initializer_list>
 
@@ -32,31 +32,6 @@ using sw::test::ScopedScratchDomain;
 
 namespace
 {
-    /** @brief 부모를 글 표에서 읽습니다. */
-    class XTestSource final : public DataInheritanceSource
-    {
-    public:
-        /** @brief 설정(`EngineConfig.json`)과 같은 깊이 상한을 싣습니다. */
-        XTestSource()
-            : DataInheritanceSource{ 8u }
-        {
-        }
-
-        void add( const utf8* pID, const utf8* pText ) { _mapText[pID] = pText; }
-
-        [[nodiscard]] bool readText( string_view assetID, string& outText ) override
-        {
-            const auto it = _mapText.find( string{ assetID } );
-            if ( it == _mapText.end() )
-                return false;
-            outText = it->second;
-            return true;
-        }
-
-    private:
-        unordered_map<string, string> _mapText;
-    };
-
     /** @brief 케이스 동안 프로세스 태그 · 층을 바꾸고 소멸자에서 되돌립니다. */
     class XTestTagScope
     {
@@ -291,7 +266,7 @@ SW_TEST_CASE( AssetConditionTest, MalformedConditionsAreLoadErrors )
  */
 SW_TEST_CASE( AssetConditionTest, ConditionsStackAcrossTheBaseChain )
 {
-    XTestSource source;
+    test::MapDataInheritanceSource source;
     source.add( "base.xml", R"(<Doc a="1"><_when _if="quality.low" a="2" /><Items><_when _if="quality.low" n="1" /><Item name="x" v="1" /></Items></Doc>)" );
     string flatText;
     SW_REQUIRE_TRUE( DataInheritance::flatten( R"(<Doc _base="base.xml"><_when _if="layer.Night" a="3" /><Items><Item name="y" v="2" /></Items></Doc>)", "child", XTestUtil::makeListSchema(),

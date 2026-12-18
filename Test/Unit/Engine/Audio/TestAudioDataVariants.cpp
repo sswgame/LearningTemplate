@@ -15,6 +15,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( TestAudioDataVariants )
 
@@ -22,25 +23,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 부모 글을 한 벌 돌려주는 곳입니다(`DataInheritance::flatten` 의 입력). */
-    class AudioParentSource final : public DataInheritanceSource
-    {
-    public:
-        explicit AudioParentSource( string_view text )
-            : DataInheritanceSource{ 8u } // 설정(`EngineConfig.json`)과 같은 깊이 상한
-            , _text{ text }
-        {
-        }
-        [[nodiscard]] bool readText( string_view /*assetID*/, string& outText ) override
-        {
-            outText = _text;
-            return true;
-        }
-
-    private:
-        string _text;
-    };
-
     struct AudioDataVariantTestUtil
     {
         static constexpr string_view kLibrary = R"(<AudioEventLibrary>
@@ -59,7 +41,8 @@ namespace
 /** @brief [AudioDataVariantTest] 라이브러리 변형은 이벤트를 이름으로 합친다 — 적은 칸만 바뀌고, 클립은 물려받으며, _op="Remove" 는 지우고 새 이름은 더한다 */
 SW_TEST_CASE( AudioDataVariantTest, LibraryVariantMergesEventsByName )
 {
-    AudioParentSource source{ Util::kLibrary };
+    test::MapDataInheritanceSource source;
+    source.add( "parent.audioevents.xml", Util::kLibrary );
     const string_view child = R"(<AudioEventLibrary _base="parent.audioevents.xml"><_listEvent>
         <AudioEventDef _name="Step" _pitchMax="5" />
         <AudioEventDef _name="Fire" _op="Remove" />
@@ -111,11 +94,12 @@ SW_TEST_CASE( AudioDataVariantTest, PresetErrors )
 /** @brief [AudioDataVariantTest] 믹서 변형은 버스 · 센드를 이름으로 합치고 검사는 합친 결과에 걸린다 */
 SW_TEST_CASE( AudioDataVariantTest, MixerVariantMergesBusesByName )
 {
-    AudioParentSource source{ R"(<AudioMixerDef _maxVoiceCount="32" _voiceStealFade="0.01" _maxStealFadeVoiceCount="4"><_listBus>
+    test::MapDataInheritanceSource source;
+    source.add( "parent.audiomixer.xml", R"(<AudioMixerDef _maxVoiceCount="32" _voiceStealFade="0.01" _maxStealFadeVoiceCount="4"><_listBus>
         <AudioBusDef _name="master" />
         <AudioBusDef _name="reverb" _parent="master" />
         <AudioBusDef _name="sfx" _parent="master" _volumeDb="-3"><_listSend><AudioSendDef _bus="reverb" _levelDb="-14" /></_listSend></AudioBusDef>
-    </_listBus></AudioMixerDef>)" };
+    </_listBus></AudioMixerDef>)" );
     const string_view child = R"(<AudioMixerDef _base="parent.audiomixer.xml" _maxVoiceCount="16"><_listBus>
         <AudioBusDef _name="sfx" _volumeDb="-6"><_listSend><AudioSendDef _bus="reverb" _levelDb="-6" /></_listSend></AudioBusDef>
         <AudioBusDef _name="ui" _parent="master" />
@@ -147,7 +131,8 @@ SW_TEST_CASE( AudioDataVariantTest, DeltaRoundTrips )
     SW_EXPECT_TRUE( delta.find( "_base=\"parent.audioevents.xml\"" ) != string::npos );
     SW_EXPECT_TRUE( delta.find( "Fire" ) == string::npos );
 
-    AudioParentSource source{ parent.saveToString() };
+    test::MapDataInheritanceSource source;
+    source.add( "parent.audioevents.xml", parent.saveToString() );
     string            flat;
     SW_REQUIRE_TRUE( DataInheritance::flatten( delta, "child", schema, source, flat ) );
     AudioEventLibrary reloaded;

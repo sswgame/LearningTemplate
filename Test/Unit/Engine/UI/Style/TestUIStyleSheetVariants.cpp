@@ -8,6 +8,7 @@
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( TestUIStyleSheetVariants )
 
@@ -15,25 +16,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 부모 시트 글을 한 벌 돌려주는 곳입니다. */
-    class SheetParentSource final : public DataInheritanceSource
-    {
-    public:
-        explicit SheetParentSource( string_view text )
-            : DataInheritanceSource{ 8u } // 설정(`EngineConfig.json`)과 같은 깊이 상한
-            , _text{ text }
-        {
-        }
-        [[nodiscard]] bool readText( string_view /*assetID*/, string& outText ) override
-        {
-            outText = _text;
-            return true;
-        }
-
-    private:
-        string _text;
-    };
-
     struct UIStyleSheetVariantTestUtil
     {
         /** @brief 규칙에서 필드 하나의 글입니다. 없으면 빈 글입니다. */
@@ -74,12 +56,13 @@ SW_TEST_CASE( UIStyleSheetVariantTest, ChildSheetMergesByKey )
     SW_REQUIRE_TRUE( DataCatalogInheritance::loadSchema( "UIStyleSheet", schema, bListed ) );
     SW_REQUIRE_TRUE( bListed );
 
-    SheetParentSource source{ R"(<UIStyleSheet _schemaVersion="0">
+    test::MapDataInheritanceSource source;
+    source.add( "parent.uistyle.xml", R"(<UIStyleSheet _schemaVersion="0">
         <Variable _name="accent" _value="0,0,1,1" />
         <Variable _name="text" _value="1,1,1,1" />
         <Rule _selector="ButtonWidget.primary" _backgroundColor="$accent" _borderWidth="1"><_font _weight="Bold" /></Rule>
         <Rule _selector="TextWidget.title" _textColor="$text" />
-    </UIStyleSheet>)" };
+    </UIStyleSheet>)" );
     string            flat;
     SW_REQUIRE_TRUE( DataCatalogInheritance::flatten( R"(<UIStyleSheet _base="parent.uistyle.xml">
         <Variable _name="accent" _value="1,0,0,1" />

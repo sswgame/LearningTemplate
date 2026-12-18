@@ -16,6 +16,7 @@
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( TestCatalogDocument )
 
@@ -891,25 +892,6 @@ SW_TEST_CASE( CatalogFileSessionTest, ValidationNeedsALoadWithoutWarningsAndSays
 
 namespace
 {
-    /** @brief 항목 상속의 다른 파일 부모를 글 표에서 읽습니다. */
-    class CatalogInheritanceTestSource final : public DataInheritanceSource
-    {
-    public:
-        /** @brief 설정(`EngineConfig.json`)과 같은 깊이 상한을 싣습니다. */
-        CatalogInheritanceTestSource()
-            : DataInheritanceSource{ 8u }
-        {
-        }
-
-        [[nodiscard]] bool readText( string_view assetID, string& outText ) override
-        {
-            if ( assetID != "common/data/items.xml" )
-                return false;
-            outText = R"(<ItemCatalog><Item id="far" category="Armor" slot="Head" /></ItemCatalog>)";
-            return true;
-        }
-    };
-
     struct CatalogInheritanceTestUtil
     {
         static constexpr const utf8* kItems = "<ItemCatalog>\n"
@@ -917,6 +899,12 @@ namespace
                                               "\t<Item id=\"b\" _base=\"a\" name=\"B\"/>\n"
                                               "\t<Item id=\"c\" _base=\"common/data/items.xml#far\"/>\n"
                                               "</ItemCatalog>\n";
+
+        /** @brief 항목 상속의 다른 파일 부모(`common/data/items.xml` 의 `far`)를 @p source 에 올립니다. */
+        static void addFarCatalog( test::MapDataInheritanceSource& source )
+        {
+            source.add( "common/data/items.xml", R"(<ItemCatalog><Item id="far" category="Armor" slot="Head" /></ItemCatalog>)" );
+        }
 
         /** @brief 표에서 id 가 @p id 인 행의 번호입니다. 없으면 비어 있습니다. */
         static optional<int32> findRow( const CatalogDocument& document, string_view id )
@@ -936,7 +924,8 @@ namespace
 SW_TEST_CASE( CatalogDocumentTest, ShowsInheritedValues )
 {
     using Util = CatalogInheritanceTestUtil;
-    CatalogInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
+    CatalogInheritanceTestUtil::addFarCatalog( source );
     CommandStack                 documentStack{ kTestLimit };
     CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
@@ -961,7 +950,8 @@ SW_TEST_CASE( CatalogDocumentTest, ShowsInheritedValues )
 SW_TEST_CASE( CatalogDocumentTest, SavesOnlyDifferences )
 {
     using Util = CatalogInheritanceTestUtil;
-    CatalogInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
+    CatalogInheritanceTestUtil::addFarCatalog( source );
     CommandStack                 documentStack{ kTestLimit };
     CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
@@ -994,7 +984,8 @@ SW_TEST_CASE( CatalogDocumentTest, SavesOnlyDifferences )
 SW_TEST_CASE( CatalogDocumentTest, CreatesVariantRows )
 {
     using Util = CatalogInheritanceTestUtil;
-    CatalogInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
+    CatalogInheritanceTestUtil::addFarCatalog( source );
     CommandStack                 documentStack{ kTestLimit };
     CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
@@ -1090,7 +1081,8 @@ namespace
 SW_TEST_CASE( CatalogDocumentTest, ChildSectionsShowInheritedElements )
 {
     using Util = CatalogChildTestUtil;
-    CatalogInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
+    CatalogInheritanceTestUtil::addFarCatalog( source );
     CommandStack                 documentStack{ kTestLimit };
     CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
@@ -1129,7 +1121,8 @@ SW_TEST_CASE( CatalogDocumentTest, ChildSectionsShowInheritedElements )
 SW_TEST_CASE( CatalogDocumentTest, ChildCellSavesOnlyDifferences )
 {
     using Util = CatalogChildTestUtil;
-    CatalogInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
+    CatalogInheritanceTestUtil::addFarCatalog( source );
     CommandStack                 documentStack{ kTestLimit };
     CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
@@ -1171,7 +1164,8 @@ SW_TEST_CASE( CatalogDocumentTest, ChildCellSavesOnlyDifferences )
 SW_TEST_CASE( CatalogDocumentTest, ChildNodesAddAndRemove )
 {
     using Util = CatalogChildTestUtil;
-    CatalogInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
+    CatalogInheritanceTestUtil::addFarCatalog( source );
     CommandStack                 documentStack{ kTestLimit };
     CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
@@ -1205,7 +1199,8 @@ SW_TEST_CASE( CatalogDocumentTest, ChildNodesAddAndRemove )
 SW_TEST_CASE( CatalogDocumentTest, ChildNodesMoveWithBeforeAfter )
 {
     using Util = CatalogChildTestUtil;
-    CatalogInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
+    CatalogInheritanceTestUtil::addFarCatalog( source );
     CommandStack                 documentStack{ kTestLimit };
     CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
@@ -1232,7 +1227,8 @@ SW_TEST_CASE( CatalogDocumentTest, ChildNodesMoveWithBeforeAfter )
 SW_TEST_CASE( CatalogDocumentTest, ChildGroupWithoutRuleReplacesWhole )
 {
     using Util = CatalogChildTestUtil;
-    CatalogInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
+    CatalogInheritanceTestUtil::addFarCatalog( source );
     CommandStack                 documentStack{ kTestLimit };
     CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
@@ -1284,7 +1280,8 @@ SW_TEST_CASE( CatalogDocumentTest, ChildGroupWithoutRuleReplacesWhole )
 SW_TEST_CASE( CatalogDocumentTest, RevertsWrittenCellToInheritedValue )
 {
     using Util = CatalogInheritanceTestUtil;
-    CatalogInheritanceTestSource source;
+    test::MapDataInheritanceSource source;
+    CatalogInheritanceTestUtil::addFarCatalog( source );
     CommandStack                 documentStack{ kTestLimit };
     CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );

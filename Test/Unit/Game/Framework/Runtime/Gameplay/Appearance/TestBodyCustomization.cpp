@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( TestBodyCustomization )
 
@@ -62,24 +63,6 @@ namespace
         </BodyProfile>
         <BodyProfile id="Heroine" _base="Base"><Jiggle group="Bust" stiffness="0.4"/></BodyProfile>
     </BodyProfileCatalog>)";
-
-    /** @brief 부모 파일이 없는 원천(같은 파일 안 상속만 쓴다)입니다. */
-    class NoParentSource final : public DataInheritanceSource
-    {
-    public:
-        /** @brief 설정(`EngineConfig.json`)과 같은 깊이 상한을 싣습니다. */
-        NoParentSource()
-            : DataInheritanceSource{ 8u }
-        {
-        }
-
-        [[nodiscard]] bool readText( string_view assetID, string& outText ) override
-        {
-            (void)assetID;
-            (void)outText;
-            return false;
-        }
-    };
 
     struct BodyCustomizationTest
     {
@@ -240,7 +223,7 @@ SW_TEST_CASE( BodyProfileTest, InheritsAndOverridesByKey )
     bool                  bListed = false;
     SW_REQUIRE_TRUE( DataCatalogInheritance::loadSchema( "BodyProfileCatalog", schema, bListed ) );
     SW_REQUIRE_TRUE( bListed );
-    NoParentSource source;
+    test::MapDataInheritanceSource source;
     string         flatText;
     SW_REQUIRE_TRUE( DataCatalogInheritance::flatten( kProfilesXML, "bodyprofiles.xml", schema, source, flatText ) );
     XMLDocument document;

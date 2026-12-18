@@ -9,6 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
+#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( TestBehaviorTreeVariant )
 
@@ -18,33 +19,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 에셋 id → 글 표입니다. 부모 · 하위 트리 파일을 디스크 없이 준다. */
-    class XTestSource final : public DataInheritanceSource
-    {
-    public:
-        vector<std::pair<string, string>> _listFile;
-
-        /** @brief 설정(`EngineConfig.json`)과 같은 깊이 상한을 싣습니다. */
-        XTestSource()
-            : DataInheritanceSource{ 8u }
-            , _listFile{}
-        {
-        }
-
-        [[nodiscard]] bool readText( string_view assetID, string& outText ) override
-        {
-            for ( const auto& [id, text] : _listFile )
-            {
-                if ( id == assetID )
-                {
-                    outText = text;
-                    return true;
-                }
-            }
-            return false;
-        }
-    };
-
     struct XTestUtil
     {
         /** @brief 트리의 `flag.set` 잎이 쓰는 플래그를 선언합니다(선언되지 않은 이름은 읽기 오류다). */
@@ -78,7 +52,7 @@ namespace
 SW_TEST_CASE( BehaviorTreeVariantTest, LeavesUseSharedConditions )
 {
     XTestUtil::declareFlags();
-    XTestSource       source;
+    test::MapDataInheritanceSource       source;
     BehaviorTreeAsset asset;
     SW_REQUIRE_TRUE( asset.loadFromDetachedText( XTestUtil::kBaseTree, "base.bt.xml", source ) );
     GameFlags flags;
@@ -95,8 +69,8 @@ SW_TEST_CASE( BehaviorTreeVariantTest, LeavesUseSharedConditions )
 SW_TEST_CASE( BehaviorTreeVariantTest, BaseTreeReplacesBranchByID )
 {
     XTestUtil::declareFlags();
-    XTestSource source;
-    source._listFile.push_back( { "base.bt.xml", XTestUtil::kBaseTree } );
+    test::MapDataInheritanceSource source;
+    source.add( "base.bt.xml", XTestUtil::kBaseTree );
     constexpr const utf8* kChild = R"XML(<BehaviorTree _base="base.bt.xml">
   <Selector id="root">
     <Action id="shout" task="flag.set" flag="shouted" _before="idle"/>
@@ -121,9 +95,9 @@ SW_TEST_CASE( BehaviorTreeVariantTest, BaseTreeReplacesBranchByID )
 SW_TEST_CASE( BehaviorTreeVariantTest, SubTreeExpandsAndSlotsFill )
 {
     XTestUtil::declareFlags();
-    XTestSource source;
-    source._listFile.push_back( { "rest.bt.xml", R"(<BehaviorTree><Action task="flag.set" flag="rested"/></BehaviorTree>)" } );
-    source._listFile.push_back( { "loop.bt.xml", R"(<BehaviorTree><Sequence><SubTree tree="loop.bt.xml"/></Sequence></BehaviorTree>)" } );
+    test::MapDataInheritanceSource source;
+    source.add( "rest.bt.xml", R"(<BehaviorTree><Action task="flag.set" flag="rested"/></BehaviorTree>)" );
+    source.add( "loop.bt.xml", R"(<BehaviorTree><Sequence><SubTree tree="loop.bt.xml"/></Sequence></BehaviorTree>)" );
 
     BehaviorTreeAsset expanded;
     SW_REQUIRE_TRUE( expanded.loadFromDetachedText( R"(<BehaviorTree><Sequence><SubTree tree="rest.bt.xml"/></Sequence></BehaviorTree>)", "host.bt.xml", source ) );
