@@ -27,6 +27,7 @@ namespace sw
                 continue;
             const uint32 offset = page._listFreeOffset.back();
             page._listFreeOffset.pop_back();
+            page.markUsed( offset / slotBytes, true );
             ++page._usedCount;
             return ConstantBufferSlot{ pageIndex, offset, slotBytes };
         }
@@ -47,6 +48,7 @@ namespace sw
         page._usedCount = 1;
         page._listFreeOffset.clear();
         const uint32 slotCount = kPageBytes / slotBytes;
+        page.markUsed( 0, true ); // 닫힌 페이지는 모든 칸이 돌아온 뒤라 나머지 비트는 이미 꺼져 있다
         // 0 번 칸을 지금 주고, 나머지는 높은 오프셋부터 쌓아 낮은 오프셋이 먼저 나가게 한다.
         for ( uint32 slot = slotCount; slot > 1; --slot )
         {
@@ -64,6 +66,12 @@ namespace sw
         SW_ASSERT( page._slotBytes == slot._sizeBytes && page._usedCount > 0 && "ConstantBufferSlotAllocator::release: the slot does not belong to this page" );
         if ( page._slotBytes != slot._sizeBytes || page._usedCount == 0 )
             return false;
+        const uint32 slotIndex = slot._offset / slot._sizeBytes;
+        const bool   bInUse    = slot._offset % slot._sizeBytes == 0 && slotIndex < kPageBytes / slot._sizeBytes && page.isUsed( slotIndex );
+        SW_ASSERT( bInUse && "ConstantBufferSlotAllocator::release: 나가 있지 않은 칸을 돌려준다(두 번 돌려주기)" );
+        if ( bInUse == false )
+            return false;
+        page.markUsed( slotIndex, false );
         page._listFreeOffset.push_back( slot._offset );
         if ( --page._usedCount > 0 )
             return false;

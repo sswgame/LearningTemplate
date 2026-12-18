@@ -626,7 +626,7 @@ namespace sw
             return false;
         }
         SW_LOG_INFO_ID( "AssetManager.AssetIndexInstalled", "Asset index: %# assets from %# layers", registry->getCount(), listLayer.size() );
-        (void)AssetIndex::install( std::move( *registry ) );
+        (void)AssetIndex::installRebuilt( std::move( *registry ) ); // 기동 뒤 에디터가 적은 줄(만들기 · 옮기기)은 어느 층에도 없다 — 새 표에 다시 적는다
         // 붙인 팩이 바뀌었다 — 팩 매니페스트 종류 표를 다음 판정에 다시 짓게 한다(기동 첫 색인은 칸이 아직 서지 않았을 수 있다).
         if ( IAssetKindSource* const pKinds = engine::findSubsystem<IAssetKindSource>() )
             pKinds->invalidate();

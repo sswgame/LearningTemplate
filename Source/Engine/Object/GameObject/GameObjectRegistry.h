@@ -401,6 +401,8 @@ namespace sw
         void addBaseNameLocked( hashed_string name, GameObject* pTarget ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 안에서 @p pTarget 를 이름 @p name 의 밑 이름 색인에서 뺍니다. 없으면 할 일이 없습니다. */
         void removeBaseNameLocked( hashed_string name, GameObject* pTarget ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 잠금 안에서 @p listObjectID 의 오브젝트 중 @p inoutFrom 에 있는 것을 @p inoutTo 끝으로 옮기고 옮긴 것을 id 차례로 @p outListMoved 에 담습니다(비우고 채운다). */
+        void moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutFrom, vector<GameObject*>& inoutTo, vector<GameObject*>& outListMoved ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         GameObjectManager*                             _pManager;                ///< 만든 오브젝트의 소유 매니저(`GameObject::_pOwnerManager`)
@@ -411,17 +413,19 @@ namespace sw
         TypedPoolAllocator<GameObject>         _poolGameObject;
         ComponentPoolTable _componentPoolTable SW_GUARDED_BY( _mutex );
 
-        vector<GameObject*>                                  _listGameObject;
-        unordered_map<hashed_string, NameEntry>              _mapNameToObject;
-        unordered_map<hashed_string, NameSuffixState>        _mapNameSuffix;       ///< 밑 이름마다 번호 상태다. 중복 이름을 만드는 비용이 O(1) 이다(언리얼의 MakeUniqueObjectName 에 해당)
-        unordered_map<hashed_string, vector<GameObject*>>    _mapBaseNameToObject; ///< 밑 이름(`computeBaseName`)마다 그 이름을 가진 오브젝트(삭제 대기 포함 — 찾기가 거른다). 이름으로 고르는 질의가 씬을 돌지 않게 한다
-        ObjectIDTable                                        _objectIDTable;       ///< id → 오브젝트(삭제 대기 포함). 고치기는 `_mutex` 배타 잠금 아래, 칸 찾기는 잠금 없이
-        vector<GameObject*>                                  _listPendingAdd;
-        vector<GameObject*>                                  _listStagedObject; ///< 나눠 짓는 셀의 아직 드러나지 않은 오브젝트(`stageGameObjects`). 병합하지 않는다
-        vector<GameObject*> _listPendingDestroyObject        SW_GUARDED_BY( _mutex );
-        vector<ComponentHandle> _listPendingDestroyComponent SW_GUARDED_BY( _mutex ); ///< 핸들로 보관한다(`destroyComponent` 설명 참고)
-        vector<GameObject*>                                  _listProcessingDestroyObject;
-        vector<ComponentHandle>                              _listProcessingDestroyComponent;
+        vector<GameObject*>                           _listGameObject;
+        unordered_map<hashed_string, NameEntry>       _mapNameToObject;
+        unordered_map<hashed_string, NameSuffixState> _mapNameSuffix; ///< 밑 이름마다 번호 상태다. 중복 이름을 만드는 비용이 O(1) 이다(언리얼의 MakeUniqueObjectName 에 해당)
+        /// 밑 이름(`computeBaseName`)마다 그 이름을 가진 오브젝트 → 그 오브젝트의 온 이름(삭제 대기 포함 — 찾기가 거른다). 이름으로 고르는 질의가 씬을 돌지 않게 한다.
+        /// 목록이 아니라 표인 까닭: 같은 밑 이름(총알 N 개)을 한 프레임에 지우면 목록 빼기가 N² 였다. 집합이 아닌 까닭은 이 다이어트 헤더의 include 상한이다
+        unordered_map<hashed_string, unordered_map<GameObject*, hashed_string>> _mapBaseNameToObject;
+        ObjectIDTable                                                           _objectIDTable; ///< id → 오브젝트(삭제 대기 포함). 고치기는 `_mutex` 배타 잠금 아래, 칸 찾기는 잠금 없이
+        vector<GameObject*>                                                     _listPendingAdd;
+        vector<GameObject*>                                                     _listStagedObject; ///< 나눠 짓는 셀의 아직 드러나지 않은 오브젝트(`stageGameObjects`). 병합하지 않는다
+        vector<GameObject*> _listPendingDestroyObject                           SW_GUARDED_BY( _mutex );
+        vector<ComponentHandle> _listPendingDestroyComponent                    SW_GUARDED_BY( _mutex ); ///< 핸들로 보관한다(`destroyComponent` 설명 참고)
+        vector<GameObject*>                                                     _listProcessingDestroyObject;
+        vector<ComponentHandle>                                                 _listProcessingDestroyComponent;
 
         mutable shared_mutex _mutex;
 

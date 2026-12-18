@@ -81,10 +81,18 @@ namespace sw
             ScopedSharedLock<shared_mutex> lock{ _mutex };
             return _registry.findGUID( assetID );
         }
+        /** @brief 다시 지은 @p registry 에 지금 표의 편집 줄을 다시 적어 걸고 있던 표를 돌려줍니다(`AssetIndex::installRebuilt`). */
+        AssetIndex replaceRebuilt( AssetIndex registry )
+        {
+            ScopedLock<shared_mutex> lock{ _mutex };
+            registry.applyRecorded( _registry );
+            std::swap( _registry, registry );
+            return registry;
+        }
         void assign( const AssetGUID& guid, string_view assetID )
         {
             ScopedLock<shared_mutex> lock{ _mutex };
-            _registry.assign( guid, assetID );
+            _registry.assignRecorded( guid, assetID );
         }
         /** @brief 옮겼으면 빈 결과, 옛 경로가 색인에 없으면 `NotFound`, 새 경로를 다른 GUID 가 쓰면 `AlreadyExists` 입니다. 로그는 잠금 밖에서 부르는 쪽이 남긴다. */
         expected<void> move( string_view oldAssetID, string_view newAssetID )
@@ -97,7 +105,7 @@ namespace sw
             const optional<AssetGUID> occupant = _registry.findGUID( newAssetID );
             if ( occupant.has_value() && *occupant != *guid )
                 return unexpected( Error{ ErrorKind::AlreadyExists, "another asset already has the new asset id", newAssetID } );
-            _registry.assign( *guid, newAssetID );
+            _registry.assignRecorded( *guid, newAssetID );
             return {};
         }
 
@@ -163,6 +171,25 @@ namespace sw
         _mapPathToGUID.emplace( key, guid );
     }
 
+    void AssetIndex::assignRecorded( const AssetGUID& guid, string_view assetID )
+    {
+        const auto current = _mapGUIDToPath.find( guid );
+        if ( current != _mapGUIDToPath.end() && string_view{ current->second } == assetID )
+            return;
+        assign( guid, assetID );
+        _listRecorded.push_back( AssetIndexEntry{ guid, string( assetID ) } );
+    }
+
+    void AssetIndex::applyRecorded( AssetIndex& previous )
+    {
+        for ( const AssetIndexEntry& entry : previous._listRecorded )
+        {
+            assign( entry._guid, entry._assetID );
+        }
+        _listRecorded = std::move( previous._listRecorded );
+        previous._listRecorded.clear();
+    }
+
     optional<string> AssetIndex::findPath( const AssetGUID& guid ) const
     {
         auto found = _mapGUIDToPath.find( guid );
@@ -188,6 +215,11 @@ namespace sw
     AssetIndex AssetIndex::install( AssetIndex registry )
     {
         return engine::getSubsystem<AssetIndexSubsystem>().replace( std::move( registry ) );
+    }
+
+    AssetIndex AssetIndex::installRebuilt( AssetIndex registry )
+    {
+        return engine::getSubsystem<AssetIndexSubsystem>().replaceRebuilt( std::move( registry ) );
     }
 
     void AssetIndex::record( const AssetGUID& guid, string_view assetID )

@@ -6,6 +6,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/String/Name/NameHashIndex.h"
@@ -35,11 +36,12 @@ namespace sw
     private:
         static constexpr size_t kBlockBytes = size_t{ 64 } * 1024;
 
-        mutex                                            _mutex;
-        vector<MemoryBlock> _listBlock                   SW_GUARDED_BY( _mutex );
-        unordered_map<uint64, const utf8*> _mapByContent SW_GUARDED_BY( _mutex );
-        utf8* _pCursor                                   SW_GUARDED_BY( _mutex ){ nullptr };
-        size_t _remainingBytes                           SW_GUARDED_BY( _mutex ){ 0 };
+        mutex                          _mutex;
+        vector<MemoryBlock> _listBlock SW_GUARDED_BY( _mutex );
+        /// 둔 글 자체가 열쇠다(블록 안을 가리키고 블록은 옮겨지지 않는다). 글 해시를 열쇠로 두면 해시가 같고 글이 다른 둘째 글이 표에 오르지 못해 올 때마다 다시 복사된다
+        unordered_set<string_view> _setContent SW_GUARDED_BY( _mutex );
+        utf8* _pCursor                         SW_GUARDED_BY( _mutex ){ nullptr };
+        size_t _remainingBytes                 SW_GUARDED_BY( _mutex ){ 0 };
     };
 
     /**
