@@ -13,6 +13,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/StaticRegistrar.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/Module/ModuleEntryRegistrar.h"
@@ -67,9 +68,4 @@ namespace sw
  * @param name      `features` · `gameFeatures` 에 적는 이름(식별자). 글로 바꿔 등록 이름으로 쓰고 변수 이름에도 붙인다 — 철자가 한 곳에만 있다
  * @param pActivate `bool( GameFeatureScope& )` 켜기 함수
  */
-#define SW_GAME_FEATURE( name, pActivate )                                                            \
-    static const ::sw::GameFeatureRegistration sw_gameFeatureRegistration_##name{ #name, pActivate }; \
-    static ::sw::GameFeatureRegistrar          sw_gameFeatureRegistrar_##name                         \
-    {                                                                                                 \
-        &sw_gameFeatureRegistration_##name                                                            \
-    }
+#define SW_GAME_FEATURE( name, pActivate ) SW_STATIC_REGISTRATION( gameFeature, ::sw::GameFeatureRegistration, ::sw::GameFeatureRegistrar, name, #name, pActivate )

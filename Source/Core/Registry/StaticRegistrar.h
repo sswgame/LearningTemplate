@@ -279,10 +279,12 @@ namespace sw
  * @brief 등록 항목 하나와 그 정적 등록자(`StaticRegistrar`)를 .cpp 의 파일 범위에 둡니다. 기능의 등록 매크로가 이것 한 줄로 끝난다.
  * @param tag 정적 이름의 앞머리입니다(기능마다 달라 한 TU 에 여러 기능을 등록해도 이름이 부딪히지 않는다). @param id 등록마다 다른 식별자입니다.
  * @param RegistrationType 항목 형식, @param RegistrarType 그 등록자 형식이고, 나머지 인자는 항목의 중괄호 초기화 값입니다.
+ * @details 등록자는 항목 주소 하나로 만든다. 정적 등록자(`SW_DEFINE_STATIC_REGISTRAR` · `SW_DEFINE_NAMED_ENTRY_REGISTRAR`)는 기본 인자로 이 줄의 자리를 받고,
+ *          모듈 범위 등록자(`ModuleEntryRegistrar` — 개발 명령 · HUD 섹션 · 기능)는 자리를 받지 않는다. 등록자는 `const` 라 붙이고 뗄 때 고치는 칸은 `mutable` 이다.
  */
 #define SW_STATIC_REGISTRATION( tag, RegistrationType, RegistrarType, id, ... ) \
     static const RegistrationType sw_##tag##_##id{ __VA_ARGS__ };               \
     static const RegistrarType    sw_##tag##Registrar_##id                      \
     {                                                                           \
-        &sw_##tag##_##id, ::sw::SourceLocation::current()                       \
+        &sw_##tag##_##id                                                        \
     }

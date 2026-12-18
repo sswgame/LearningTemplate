@@ -13,6 +13,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/StaticRegistrar.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -246,13 +247,9 @@ namespace sw
  * @param pDrawFunc   `void( const DebugHUDSectionDraw& )` 그리기 본문(없으면 nullptr)
  * @param pWatchGroup 함께 보일 감시 값 묶음 이름(없으면 nullptr)
  */
-#define SW_DEBUG_HUD_CATEGORY( varName, pName, pTitle, order, flags, pFunc, pDrawFunc, pWatchGroup )                                                                 \
-    SW_DEV_REGISTRATION_PATH_CHECK( "SW_DEBUG_HUD_CATEGORY" );                                                                                                       \
-    static const ::sw::DebugHUDSectionRegistration sw_debugHUDSection_##varName{ pName, pTitle, pFunc, order, static_cast<uint8>( flags ), pDrawFunc, pWatchGroup }; \
-    static ::sw::DebugHUDSectionRegistrar          sw_debugHUDSectionRegistrar_##varName                                                                             \
-    {                                                                                                                                                                \
-        &sw_debugHUDSection_##varName                                                                                                                                \
-    }
+#define SW_DEBUG_HUD_CATEGORY( varName, pName, pTitle, order, flags, pFunc, pDrawFunc, pWatchGroup ) \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_DEBUG_HUD_CATEGORY" );                                       \
+    SW_STATIC_REGISTRATION( debugHUDSection, ::sw::DebugHUDSectionRegistration, ::sw::DebugHUDSectionRegistrar, varName, pName, pTitle, pFunc, order, static_cast<uint8>( flags ), pDrawFunc, pWatchGroup )
 
 /** @brief HUD 줄만 있는 섹션입니다(`SW_DEBUG_HUD_CATEGORY`). */
 #define SW_DEBUG_HUD_SECTION( varName, pName, pTitle, order, flags, pFunc ) SW_DEBUG_HUD_CATEGORY( varName, pName, pTitle, order, flags, pFunc, nullptr, nullptr )

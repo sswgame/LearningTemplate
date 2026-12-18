@@ -39,7 +39,7 @@ namespace sw
         void detach( const ISubsystemLocator& /*scope*/ ) override { _subscription.reset(); }
 
     private:
-        TEntry       _entry;
-        Subscription _subscription; ///< `subscribeEntry` 의 등록
+        TEntry               _entry;
+        mutable Subscription _subscription; ///< `subscribeEntry` 의 등록. 정적 `const` 등록자(`SW_STATIC_REGISTRATION`)도 모듈 등록이 붙이고 뗄 때 고친다
     };
 } // namespace sw

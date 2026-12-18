@@ -212,7 +212,11 @@ namespace sw::internal
         uint32       _next;
         uint32       _tag;
 
-        SW_INLINE const Key& getKey() const noexcept { return _keyValuePair.first; }
+        /** @brief 이터레이터가 내주는 값(std::unordered_map 의 value_type)입니다. 노드는 옮겨 담으려고 키를 const 없이 든다. */
+        using value_type = pair<const Key, T>;
+
+        SW_INLINE const Key&        getKey() const noexcept { return _keyValuePair.first; }
+        SW_INLINE const value_type& getValue() const noexcept { return *reinterpret_cast<const value_type*>( &_keyValuePair ); }
     };
 } // namespace sw::internal
 
@@ -226,7 +230,10 @@ namespace sw::internal
         uint32 _next;
         uint32 _tag;
 
+        using value_type = Key;
+
         SW_INLINE const Key& getKey() const noexcept { return _key; }
+        SW_INLINE const Key& getValue() const noexcept { return _key; }
     };
 } // namespace sw::internal
 
@@ -246,8 +253,8 @@ namespace sw
 namespace sw::internal
 {
     /**
-     * @brief 색인과 밀집 노드 배열로 된 해시 표입니다. 이터레이터와 값을 만드는 삽입 함수는 파생 컨테이너가 둡니다.
-     * @tparam Node `_next` · `_tag` 칸과 `getKey()` 를 가진 노드(`DenseHashMapNode` · `DenseHashSetNode`).
+     * @brief 색인과 밀집 노드 배열로 된 해시 표입니다. 값을 만드는 삽입 함수는 파생 컨테이너가 둡니다.
+     * @tparam Node `_next` · `_tag` 칸과 `getKey()` 를 가진 노드(`DenseHashMapNode` · `DenseHashSetNode`). 밀집 순서 이터레이터(`Iterator`)를 쓰면 `value_type` · `getValue()` 도 둔다.
      */
     template <typename Key, typename Node, typename Hash, typename KeyEqual>
     class DenseHashTable
@@ -257,6 +264,82 @@ namespace sw::internal
         using difference_type = ptrdiff_t;
         using hasher          = Hash;
         using key_equal       = KeyEqual;
+
+        /**
+         * @brief 밀집 배열을 넣은 순서로 도는 이터레이터입니다. 값은 노드의 `getValue()` 이고, 집합은 언제나 const 판(@p kConst)을 쓴다.
+         * @details 번호와 만들 때의 세대를 든다. 세대가 지금과 다르면 역참조 · 전진에서 단언한다(파일 머리말 4).
+         */
+        template <bool kConst>
+        class Iterator
+        {
+            using Owner     = std::conditional_t<kConst, const DenseHashTable, DenseHashTable>;
+            using NodeValue = typename Node::value_type;
+
+        public:
+            using iterator_category = std::forward_iterator_tag;
+            using value_type        = NodeValue;
+            using difference_type   = ptrdiff_t;
+            using pointer           = std::conditional_t<kConst, const NodeValue*, NodeValue*>;
+            using reference         = std::conditional_t<kConst, const NodeValue&, NodeValue&>;
+
+            Iterator( Owner* pOwner, size_t index )
+                : _pOwner{ pOwner }
+                , _index{ index }
+#if defined( SW_DO_CHECKS )
+                , _generation{ pOwner != nullptr ? pOwner->getIteratorGeneration() : 0u }
+#endif
+            {
+            }
+
+            /** @brief iterator → const_iterator 변환입니다. */
+            template <bool kOtherConst, typename = std::enable_if_t<kConst && kOtherConst == false>>
+            Iterator( const Iterator<kOtherConst>& other )
+                : _pOwner{ other._pOwner }
+                , _index{ other._index }
+#if defined( SW_DO_CHECKS )
+                , _generation{ other._generation }
+#endif
+            {
+            }
+
+            Iterator& operator++()
+            {
+                assertGeneration();
+                ++_index;
+                return *this;
+            }
+
+            bool      operator==( const Iterator& other ) const { return _index == other._index; }
+            bool      operator!=( const Iterator& other ) const { return _index != other._index; }
+            reference operator*() const
+            {
+                assertGeneration();
+                // 노드는 const 판으로 읽는다. 비 const 판은 원소가 const 가 아니라 const 를 떼어도 된다
+                return const_cast<reference>( std::as_const( _pOwner->_listDenseData )[_index].getValue() );
+            }
+            pointer operator->() const { return std::addressof( **this ); }
+
+            /** @brief 밀집 배열 번호입니다. 컨테이너의 `erase( position )` 이 자리로 쓴다. */
+            size_t getIndex() const { return _index; }
+
+        private:
+            template <bool>
+            friend class Iterator;
+
+            void assertGeneration() const noexcept
+            {
+#if defined( SW_DO_CHECKS )
+                _pOwner->assertIteratorGeneration( _generation );
+#endif
+            }
+
+        private:
+            Owner* _pOwner;
+            size_t _index;
+#if defined( SW_DO_CHECKS )
+            uint32 _generation; ///< 만들 때의 표 세대(`assertIteratorGeneration`)
+#endif
+        };
 
     public:
         // ------------------------------------------------------------------------------

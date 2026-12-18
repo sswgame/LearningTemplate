@@ -15,6 +15,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/StaticRegistrar.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -428,11 +429,7 @@ namespace sw
     static_assert( SW_DEV_COMMAND_REGISTRATION, "dev command " pName ": an MVVM View may not register dev commands - put it in the panel's Model/" ); \
     static_assert( ::sw::DevCommandArgumentCounts::parse( pName, pUsage ).isValid(),                                                                  \
                    "개발 명령 " pName ": 사용법 글이 문법에 맞지 않는다(DevCommandArgumentCounts) - " pUsage );                                       \
-    static const ::sw::DevCommandRegistration sw_devCommandRegistration_##varName{ pName, pUsage, __VA_ARGS__ };                                      \
-    static ::sw::DevCommandRegistrar          sw_devCommandRegistrar_##varName                                                                        \
-    {                                                                                                                                                 \
-        &sw_devCommandRegistration_##varName                                                                                                          \
-    }
+    SW_STATIC_REGISTRATION( devCommand, ::sw::DevCommandRegistration, ::sw::DevCommandRegistrar, varName, pName, pUsage, __VA_ARGS__ )
 
 /**
  * @brief 개발 명령을 개발 전용 소스(DevFolders.json 의 `Dev/` · DevTools · GameFrameworkDev)에서 등록합니다(언리얼 `FAutoConsoleCommand` 처럼 기능 곁의 개발 폴더에 둔다).
