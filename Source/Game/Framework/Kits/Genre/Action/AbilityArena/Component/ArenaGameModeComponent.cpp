@@ -383,11 +383,7 @@ namespace sw
 
     optional<PawnControllerKind> ArenaGameModeComponent::findPlayerControllerKind() const
     {
-        const GameObjectManager* const pManager    = getObjectManager();
-        const PawnComponent* const     pPlayerPawn = findPlayerPawn();
-        if ( pManager == nullptr || pPlayerPawn == nullptr )
-            return nullopt;
-        return ControlSystem::findControllerKind( *pManager, *pPlayerPawn );
+        return ControlSystem::findControllerKind( findPlayerPawn() );
     }
 
     const PawnComponent* ArenaGameModeComponent::findPlayerPawn() const
