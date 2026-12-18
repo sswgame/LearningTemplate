@@ -177,6 +177,17 @@ namespace sw
         return AssetPaths::normalizeAssetID( stemOutput );
     }
 
+    const string* AssetImportedFolder::findSourceExtension( ContentRootKind sourceRoot, string_view body ) const
+    {
+        const bool bRootMatches = _bPackedSource ? sourceRoot == ContentRootKind::Authored : sourceRoot == ContentRootKind::Source;
+        if ( bRootMatches == false || body.empty() )
+            return nullptr;
+        const auto itExtension = std::find_if( _listSourceExtension.begin(), _listSourceExtension.end(), [body]( const string& extension )
+        { return StringUtil::endsWith( body, extension ); } );
+        const bool bHasStem    = itExtension != _listSourceExtension.end() && body.size() > itExtension->size();
+        return bHasStem ? &*itExtension : nullptr;
+    }
+
     void AssetIdentityRules::assertSourceFolder( [[maybe_unused]] bool bFound, [[maybe_unused]] string_view sourceFolder )
     {
         SW_LOG_ASSERT( bFound, "%# names no source folder '%#' - the importer and the rules disagree", kConfigFile, sourceFolder );
@@ -326,23 +337,19 @@ namespace sw
         for ( const AssetImportedFolder& imported : _listImportedFolder )
         {
             // 원본 도메인 줄은 `raw/` 를 뗀 자리가, 팩 포함 줄은 사람이 적는 뿌리의 원본 id 그대로가 산출물의 콘텐츠 경로를 준다.
-            const bool        bRootMatches = imported._bPackedSource ? sourceRoot == ContentRootKind::Authored : sourceRoot == ContentRootKind::Source;
-            const string_view body         = imported._bPackedSource ? string_view{ lowered } : string_view{ contentID };
-            if ( bRootMatches == false || body.empty() )
-                continue;
-            const auto itExtension = std::find_if( imported._listSourceExtension.begin(), imported._listSourceExtension.end(), [body]( const string& extension )
-            { return StringUtil::endsWith( body, extension ); } );
-            if ( itExtension == imported._listSourceExtension.end() || body.size() <= itExtension->size() )
+            const string_view   body       = imported._bPackedSource ? string_view{ lowered } : string_view{ contentID };
+            const string* const pExtension = imported.findSourceExtension( sourceRoot, body );
+            if ( pExtension == nullptr )
                 continue;
             string outputID;
             if ( imported._bPackedSource )
             {
                 // 팩 포함 원본은 콘텐츠 트리의 `_folder` 안에만 있다. 런타임 곁 파일 규칙과 같은 함수로 짓는다.
-                outputID = AssetImportedFolder::makePackedOutputID( lowered, imported._folder, *itExtension, loweredName );
+                outputID = AssetImportedFolder::makePackedOutputID( lowered, imported._folder, *pExtension, loweredName );
             }
             else
             {
-                string stemOutput{ body.substr( 0, body.size() - itExtension->size() ) };
+                string stemOutput{ body.substr( 0, body.size() - pExtension->size() ) };
                 stemOutput.append( loweredName );
                 outputID = AssetPaths::normalizeAssetID( stemOutput );
             }
@@ -394,13 +401,10 @@ namespace sw
         string                stemID;
         for ( const AssetImportedFolder& imported : _listImportedFolder )
         {
-            const bool bRootMatches = imported._bPackedSource ? sourceRoot == ContentRootKind::Authored : sourceRoot == ContentRootKind::Source;
-            const auto itExtension  = std::find_if( imported._listSourceExtension.begin(), imported._listSourceExtension.end(), [&body]( const string& extension )
-             { return StringUtil::endsWith( body, extension ); } );
-            const bool bHasStem     = itExtension != imported._listSourceExtension.end() && body.size() > itExtension->size();
-            if ( bRootMatches && bHasStem )
+            const string* const pExtension = imported.findSourceExtension( sourceRoot, body );
+            if ( pExtension != nullptr )
             {
-                stemID = AssetPaths::normalizeAssetID( string_view( body ).substr( 0, body.size() - itExtension->size() ) );
+                stemID = AssetPaths::normalizeAssetID( string_view( body ).substr( 0, body.size() - pExtension->size() ) );
                 break;
             }
         }
@@ -770,51 +774,59 @@ namespace sw
 
     string AssetIdentityIssue::toString() const
     {
-        StringBuilder<constant::buffer::kMax512> builder;
+        // 형식 글만 종류마다 다르다. 둘째 자리(`_otherAssetID`)는 겹친 GUID 만 쓴다.
+        const utf8* pFormat = nullptr;
         switch ( _kind )
         {
             case AssetIdentityIssueKind::DuplicateGUID:
             {
-                builder.appendFormat( "%#: has the same GUID as %# - a copy needs a new GUID (py -3 -m Scripts asset-ids --fix)", _assetID, _otherAssetID );
-                return string( builder.view() );
+                pFormat = "%#: has the same GUID as %# - a copy needs a new GUID (py -3 -m Scripts asset-ids --fix)";
+                break;
             }
             case AssetIdentityIssueKind::MissingHeader:
             {
-                builder.appendFormat( "%#: has no <?asset guid?> header (py -3 -m Scripts asset-ids --fix)", _assetID );
-                return string( builder.view() );
+                pFormat = "%#: has no <?asset guid?> header (py -3 -m Scripts asset-ids --fix)";
+                break;
             }
             case AssetIdentityIssueKind::InvalidHeader:
             {
-                builder.appendFormat( "%#: the <?asset guid?> header is unreadable, misplaced or repeated", _assetID );
-                return string( builder.view() );
+                pFormat = "%#: the <?asset guid?> header is unreadable, misplaced or repeated";
+                break;
             }
             case AssetIdentityIssueKind::MissingMeta:
             {
-                builder.appendFormat( "%#: has no .meta beside it (py -3 -m Scripts asset-ids --fix)", _assetID );
-                return string( builder.view() );
+                pFormat = "%#: has no .meta beside it (py -3 -m Scripts asset-ids --fix)";
+                break;
             }
             case AssetIdentityIssueKind::OrphanMeta:
             {
-                builder.appendFormat( "%#: its source file is missing - move the .meta with the file or let asset-ids --fix reattach it", _assetID );
-                return string( builder.view() );
+                pFormat = "%#: its source file is missing - move the .meta with the file or let asset-ids --fix reattach it";
+                break;
             }
             case AssetIdentityIssueKind::InvalidMeta:
             {
-                builder.appendFormat( "%#: the .meta is unreadable or names another source file", _assetID );
-                return string( builder.view() );
+                pFormat = "%#: the .meta is unreadable or names another source file";
+                break;
             }
             case AssetIdentityIssueKind::InvalidRedirect:
             {
-                builder.appendFormat( "%#: an <IdentityRedirect> row of the redirect table is malformed (see the log)", _assetID );
-                return string( builder.view() );
+                pFormat = "%#: an <IdentityRedirect> row of the redirect table is malformed (see the log)";
+                break;
             }
             case AssetIdentityIssueKind::Unreadable:
             {
-                builder.appendFormat( "%#: could not be read", _assetID );
-                return string( builder.view() );
+                pFormat = "%#: could not be read";
+                break;
             }
         }
-        return _assetID;
+        if ( pFormat == nullptr )
+            return _assetID;
+        StringBuilder<constant::buffer::kMax512> builder;
+        if ( _kind == AssetIdentityIssueKind::DuplicateGUID )
+            builder.appendFormat( pFormat, _assetID, _otherAssetID );
+        else
+            builder.appendFormat( pFormat, _assetID );
+        return string( builder.view() );
     }
 
     AssetDatabase AssetDatabase::build( const vector<AssetIdentityFile>& listFile, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue )

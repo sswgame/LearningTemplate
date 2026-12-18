@@ -30,6 +30,7 @@ namespace sw
 {
     class AssetScanCache;
     class ValidationContext;
+    enum class ContentRootKind : uint8;
 
     /** @brief 콘텐츠 파일 하나가 정체성을 어디에 드는가입니다(`AssetIdentityRules::classify`). */
     enum class AssetIdentityKind : uint8
@@ -74,6 +75,11 @@ namespace sw
          *          런타임은 개발 정책 파일을 읽지 않으므로 줄 대신 폴더와 확장자를 넘긴다.
          */
         [[nodiscard]] static string makePackedOutputID( string_view sourceID, string_view folder, string_view sourceExtension, string_view outputName );
+        /**
+         * @brief 뿌리가 @p sourceRoot 인 원본의 몸 @p body(원본 도메인 줄은 `raw/` 를 뗀 자리, 팩 포함 줄은 원본 id)가 이 줄의 원본이면 그 확장자, 아니면 nullptr 입니다.
+         * @details 줄기가 남아야 한다(확장자만인 이름은 아니다). 산출물 자리 짓기(`makeOutputID`)와 거꾸로 찾기(`collectImportedOutputs`)가 같은 판정을 쓴다.
+         */
+        [[nodiscard]] const string* findSourceExtension( ContentRootKind sourceRoot, string_view body ) const;
 
     private:
         /** @brief @p path 의 폴더 구간에 @p folder 가 있으면 true 입니다(대소문자 무시, 구간 경계에서만 맞춰 `voices/` · `xvoice/` 는 아니다). 도메인 바로 아래 폴더도 된다. */

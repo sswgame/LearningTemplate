@@ -8,6 +8,7 @@
 
 #include "Engine/Serialization/Layout/LayoutSchemaMigration.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Serialization/Layout/LayoutFieldCodec.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"

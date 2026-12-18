@@ -167,29 +167,35 @@ namespace sw
             _pArchive->writeFormatHead( format );
             return;
         }
-        uint32 readTag     = 0;
-        uint32 readVersion = 0;
-        *_pArchive >> readTag;
-        *_pArchive >> readVersion;
-        if ( check( _pArchive->isOk() ) == false )
-            return;
-        if ( readTag != format._tag )
+        const expected<uint32> readVersion = _pArchive->readFormatVersion( format );
+        if ( readVersion.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "StateIO.HeaderTagMismatch", "State header tag %# is not the expected %# - the bytes are another format, so its version cannot be known and it is refused (no upgrade)", readTag, format._tag );
+            if ( _pArchive->isOk() ) // 잘린 바이트는 다른 읽기처럼 말없이 거절한다
+                SW_LOG_WARNING_ID( "StateIO.HeaderTagMismatch", "상태 머리의 표가 다른 형식이라 판을 알 수 없어 거절한다(올리지 않는다): %#", readVersion.error() );
             fail();
             return;
         }
-        if ( readVersion == format._version )
+        if ( *readVersion == format._version )
             return;
         // 옛 판 — 머리 뒤 바이트를 사슬로 올리고 그 바이트에서 이어 읽는다. 한 입구에서 두 번 올리는 일은 없다(안쪽 형식의 머리는 올린 바이트 안에서 다시 올린다).
         vector<uint8> bytes;
         readRemainingBytes( *_pArchive, bytes );
-        if ( check( FormatUpgradeStep::raise( format, readVersion, bytes ) ) == false )
+        if ( check( FormatUpgradeStep::raise( format, *readVersion, bytes ) ) == false )
             return;
-        unique_ptr<Archive> pUpgraded = make_unique<Archive>();
-        pUpgraded->writeBytes( bytes.data(), bytes.size() );
-        pUpgraded->setReadModeAndResetPosition( true );
-        _pUpgradedArchive = std::move( pUpgraded ); // 안쪽 형식이 올린 바이트 안에서 또 올렸으면 앞 버퍼는 이미 다 옮겼다
+        continueFromBytes( bytes ); // 안쪽 형식이 올린 바이트 안에서 또 올렸으면 앞 버퍼는 이미 다 옮겼다
+    }
+
+    Archive StateIO::makeOwnedReadArchive( const vector<uint8>& bytes )
+    {
+        Archive archive;
+        archive.writeBytes( bytes.data(), bytes.size() );
+        archive.setReadModeAndResetPosition( true );
+        return archive;
+    }
+
+    void StateIO::continueFromBytes( const vector<uint8>& bytes )
+    {
+        _pUpgradedArchive = make_unique<Archive>( makeOwnedReadArchive( bytes ) );
         _pArchive         = _pUpgradedArchive.get();
     }
 
@@ -223,10 +229,7 @@ namespace sw
         readRemainingBytes( body, bytes );
         if ( FormatUpgradeStep::raise( format, fromVersion, bytes ) == false )
             return false;
-        Archive upgraded;
-        upgraded.writeBytes( bytes.data(), bytes.size() );
-        upgraded.setReadModeAndResetPosition( true );
-        inoutBody = std::move( upgraded );
+        inoutBody = makeOwnedReadArchive( bytes );
         return true;
     }
 

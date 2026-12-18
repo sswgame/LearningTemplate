@@ -346,11 +346,7 @@ namespace sw
             FormatUpgradePayload payload = FormatUpgradePayload::forReflectedType( bytes );
             if ( check( FormatUpgradeStep::upgrade( type._fullyQualifiedName.c_str(), readVersion, version, payload ) ) == false )
                 return;
-            unique_ptr<Archive> pUpgraded = make_unique<Archive>();
-            pUpgraded->writeBytes( bytes.data(), bytes.size() );
-            pUpgraded->setReadModeAndResetPosition( true );
-            _pUpgradedArchive = std::move( pUpgraded );
-            _pArchive         = _pUpgradedArchive.get();
+            continueFromBytes( bytes );
         }
         reflectedProperties( type, pObject, true, 0 );
         if ( isOk() )

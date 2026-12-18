@@ -120,6 +120,8 @@ namespace sw
          * @details 형식은 엔진 바닥(층 0)에 있어 이 층의 `Archive` 를 모른다. 그래서 아카이브를 받는 머리 함수는 형식이 아니라 아카이브에 둔다(`FormatDesc.h`).
          */
         void writeFormatHead( const FormatDesc& format );
+        /** @brief 머리를 읽어 표가 @p format 의 것이면 적힌 판을 돌려줍니다(옛 판도 그대로 — 올려 읽는 쪽이 판을 본다). 잘렸거나 표가 다르면 까닭입니다. 로그는 남기지 않는다. */
+        [[nodiscard]] expected<uint32> readFormatVersion( const FormatDesc& format );
         /** @brief 머리를 읽어 @p format 의 지금 판인지 봅니다(`FormatDesc::check` 와 같다). 로그는 남기지 않는다. */
         [[nodiscard]] expected<void> validateFormatHead( const FormatDesc& format );
         /** @brief `validateFormatHead` 하고, 아니면 @p sourceName 과 까닭을 적은 오류(`Format.HeadRefused`)를 남기고 false 입니다(`FormatDesc::read` 와 같다). */

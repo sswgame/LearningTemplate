@@ -420,7 +420,6 @@
     "Source/Engine/Serialization/Serializer/BinarySerializer.cpp": {"integer": 1},
     "Source/Engine/Serialization/Serializer/SerializeContext.cpp": {"integer": 8},
     "Source/Engine/Serialization/Serializer/XMLSerializer.cpp": {"integer": 1},
-    "Source/Engine/Serialization/XML/XMLDocument.cpp": {"integer": 2, "hex": 1},
     "Source/Engine/Serialization/XML/XMLWriter.cpp": {"hex": 1},
     "Source/Engine/Server/ServerObservability.cpp": {"float": 1},
     "Source/Engine/Telemetry/CrashReportSubsystem.cpp": {"minus-one": 1},

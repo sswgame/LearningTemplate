@@ -82,7 +82,7 @@ namespace sw
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /**
          * @brief `.swreplay` 의 원시 입력 트랙을 읽습니다. 형식이 다르거나 잘렸으면 false 를 반환하고 기존 상태는 그대로 둡니다.
-         * @details 다른 빌드가 기록한 파일도 읽고 `Replay.RawInputOtherBuild` 경고만 남긴다(`ReplayFile::readFromAnyBuild` — 고친 빌드에서 버그 리포트 입력을 다시 튼다).
+         * @details 다른 빌드가 기록한 파일도 읽고 `Replay.RawInputOtherBuild` 경고만 남긴다(`ReplayFile::readFile` 에 빌드 id 없이 — 고친 빌드에서 버그 리포트 입력을 다시 튼다).
          */
         [[nodiscard]] bool loadFromFile( const DiskPath& filePath );
 

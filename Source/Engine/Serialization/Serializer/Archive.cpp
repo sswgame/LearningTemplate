@@ -29,14 +29,24 @@ namespace sw
         *this << format._tag << format._version;
     }
 
-    expected<void> Archive::validateFormatHead( const FormatDesc& format )
+    expected<uint32> Archive::readFormatVersion( const FormatDesc& format )
     {
         uint32 tag     = 0;
         uint32 version = 0;
         *this >> tag >> version;
         if ( isError() )
             return unexpected( Error{ ErrorKind::InvalidArgument, FormatDesc::kHeadCutReason } );
-        return format.check( tag, version );
+        if ( tag != format._tag )
+            return unexpected( format.check( tag, version ).error() );
+        return version;
+    }
+
+    expected<void> Archive::validateFormatHead( const FormatDesc& format )
+    {
+        const expected<uint32> version = readFormatVersion( format );
+        if ( version.has_value() == false )
+            return unexpected( version.error() );
+        return format.check( format._tag, *version );
     }
 
     bool Archive::readFormatHead( const FormatDesc& format, string_view sourceName )

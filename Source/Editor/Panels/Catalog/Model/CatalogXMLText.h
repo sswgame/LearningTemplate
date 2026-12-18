@@ -94,6 +94,11 @@ namespace sw::editor
         [[nodiscard]] static expected<string> removeElement( string_view text, const CatalogXMLElement& element );
         /** @brief 원소의 원문(자식 · 주석 포함)을 그대로 복사해 바로 뒤 새 줄에 놓습니다. 루트는 오류입니다. 복사본은 다시 훑은 문서에서 다음 형제입니다. */
         [[nodiscard]] static expected<string> duplicateElement( string_view text, const CatalogXMLElement& element );
+        /**
+         * @brief 원문 속성 값의 씬 오브젝트(&amp;, &lt;, &gt;, &quot;, &apos;, 문자 참조)를 원래 문자로 풉니다. 쓰는 쪽(이스케이프)은 `XMLWriter::appendEscaped` 하나다.
+         * @details 원문을 직접 훑는 이 편집기만 푼다 — 엔진의 XML 읽기는 파서가 푼 값을 준다.
+         */
+        [[nodiscard]] static string unescapeAttributeValue( string_view text );
 
     private:
         /** @brief `parse` 의 본문입니다. 실패해도 일부 요소를 남기므로 `parse` 가 실패 때 비웁니다. */

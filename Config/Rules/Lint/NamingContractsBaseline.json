@@ -279,7 +279,6 @@
     "Source/Engine/Serialization/Inherit/DataCatalogInheritance.h": {"try-out": 1},
     "Source/Engine/Serialization/Inherit/DataInheritance.h": {"try-out": 1},
     "Source/Engine/Serialization/JSON/JSONDocument.h": {"try-out": 1},
-    "Source/Engine/Serialization/Layout/LayoutSerializer.h": {"try-out": 1},
     "Source/Engine/Serialization/Serializer/StateIO.h": {"mutable-query": 1},
     "Source/Engine/Telemetry/CrashReportSubsystem.cpp": {"try-out": 1},
     "Source/Engine/Text/FontSubsystem.h": {"mutable-query": 3},

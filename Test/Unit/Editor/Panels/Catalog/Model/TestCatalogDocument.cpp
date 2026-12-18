@@ -14,6 +14,7 @@
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
 #include "Engine/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Serialization/XML/XMLWriter.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -1310,6 +1311,18 @@ SW_TEST_CASE( CatalogDocumentTest, RevertsWrittenCellToInheritedValue )
     documentStack.undo();
     SW_REQUIRE_TRUE( document.findCellValue( b, "name" ) != nullptr );
     SW_EXPECT_EQUAL( string( "B" ), *document.findCellValue( b, "name" ) );
+}
+
+/**
+ * @brief [CatalogXMLTextTest] 속성 값 이스케이프(`XMLWriter::appendEscaped`)를 `CatalogXMLText::unescapeAttributeValue` 가 원래 값으로 되돌린다 — 쓰기 규칙은 하나, 원문 읽기는 그 짝이다
+ */
+SW_TEST_CASE( CatalogXMLTextTest, AttributeEscapeRoundTripsThroughUnescape )
+{
+    const string value = "a&b<c>d\"e'f\tg\nh\ri \xEA\xB0\x80";
+    string       escaped;
+    XMLWriter::appendEscaped( escaped, value, true );
+    SW_EXPECT_EQUAL( string( "a&amp;b&lt;c&gt;d&quot;e'f&#9;g&#10;h&#13;i \xEA\xB0\x80" ), escaped );
+    SW_EXPECT_EQUAL( value, CatalogXMLText::unescapeAttributeValue( escaped ) );
 }
 
 SW_TEST_FILE_END()

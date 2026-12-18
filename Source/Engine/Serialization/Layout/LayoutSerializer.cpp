@@ -12,6 +12,7 @@
 #include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Serialization/Layout/LayoutFieldCodec.h"
 #include "Engine/Serialization/Layout/LayoutFieldDesc.h"
 #include "Engine/Serialization/Layout/LayoutSchemaMigration.h"
 #include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
@@ -165,7 +166,7 @@ namespace sw
         return LayoutReadResult::Ok;
     }
 
-    bool LayoutFieldCodec::computeQuantizedIndexCount( const float32 minValue, const float32 maxValue, const float32 step, uint32& outIndexCount )
+    bool LayoutFieldCodec::tryComputeQuantizedIndexCount( const float32 minValue, const float32 maxValue, const float32 step, uint32& outIndexCount )
     {
         if ( LayoutSerializerInternal::isQuantizedRangeValid( minValue, maxValue, step ) == false )
             return false;
@@ -182,7 +183,7 @@ namespace sw
     bool LayoutFieldCodec::writeQuantizedFloat32( BitWriter& writer, const float32 value, const float32 minValue, const float32 maxValue, const float32 step )
     {
         uint32 indexCount = 0;
-        if ( MathUtil::isFinite( value ) == false || computeQuantizedIndexCount( minValue, maxValue, step, indexCount ) == false )
+        if ( MathUtil::isFinite( value ) == false || tryComputeQuantizedIndexCount( minValue, maxValue, step, indexCount ) == false )
             return false;
         const float32 clamped = MathUtil::clamp( value, minValue, maxValue );
         const uint32  index   = MathUtil::min( indexCount, MathUtil::roundToInt<uint32>( ( clamped - minValue ) / step ) );
@@ -193,7 +194,7 @@ namespace sw
     LayoutReadResult LayoutFieldCodec::readQuantizedFloat32( BitReader& reader, const float32 minValue, const float32 maxValue, const float32 step, float32& outValue )
     {
         uint32 indexCount = 0;
-        if ( computeQuantizedIndexCount( minValue, maxValue, step, indexCount ) == false )
+        if ( tryComputeQuantizedIndexCount( minValue, maxValue, step, indexCount ) == false )
             return LayoutReadResult::OutOfRange;
         const uint32 index = reader.readBits( BitMath::computeBitsRequired( 0, static_cast<int64>( indexCount ) ) );
         if ( index > indexCount )

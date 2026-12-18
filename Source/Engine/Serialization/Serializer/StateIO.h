@@ -680,6 +680,10 @@ namespace sw
 
         /** @brief 아카이브에서 나머지 바이트를 모두 읽어 @p outBytes 에 담습니다(남은 것이 없으면 빈다). */
         static void readRemainingBytes( Archive& archive, vector<uint8>& outBytes );
+        /** @brief @p bytes 를 제 버퍼로 옮겨 처음부터 읽는 아카이브입니다(판을 올린 본문). */
+        [[nodiscard]] static Archive makeOwnedReadArchive( const vector<uint8>& bytes );
+        /** @brief 판을 올린 @p bytes 를 이 입구가 소유하고 거기서 이어 읽습니다(`header` · `reflectedObject`). */
+        void continueFromBytes( const vector<uint8>& bytes );
 
     private:
         Archive*            _pArchive;         ///< 지금 읽고 쓰는 아카이브 — 처음엔 받은 것, 판을 올리면 `_pUpgradedArchive`
