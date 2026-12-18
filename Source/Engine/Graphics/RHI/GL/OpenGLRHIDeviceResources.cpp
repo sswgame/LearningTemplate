@@ -164,6 +164,26 @@ namespace sw
             static void* toPixelOffset( uint64 offsetBytes ) { return reinterpret_cast<void*>( static_cast<uintptr_t>( offsetBytes ) ); }
         };
 
+        /**
+         * @brief @p stageDesc 의 SPIR-V 를 @p stage 셰이더로 올리고 진입점으로 특수화합니다(GL_ARB_gl_spirv). 부르는 쪽이 glShaderBinary 가 있는지 먼저 본다.
+         * @return 특수화한 셰이더 이름입니다. 실패하면 @p pStageName · @p label 과 정보 로그를 `OpenGLRHIDevice.ShaderSpecializeFailed` 로 남기고 셰이더를 지운 뒤 0 입니다.
+         */
+        GLuint compileSpirvShader( GLenum stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, string_view label )
+        {
+            const GLuint shader = glCreateShader( stage );
+            glShaderBinary( 1, &shader, GL_SHADER_BINARY_FORMAT_SPIR_V, stageDesc._bytecode.data(), static_cast<GLsizei>( stageDesc._bytecode.size() ) );
+            glSpecializeShader( shader, stageDesc._entryPoint.c_str(), 0, nullptr, nullptr );
+            GLint compiled = GL_FALSE;
+            glGetShaderiv( shader, GL_COMPILE_STATUS, &compiled );
+            if ( compiled == GL_TRUE )
+                return shader;
+            GLchar infoLog[constant::buffer::kMax1024];
+            glGetShaderInfoLog( shader, sizeof( infoLog ), nullptr, infoLog );
+            SW_LOG_ERROR_ID( "OpenGLRHIDevice.ShaderSpecializeFailed", "%# 셰이더 특수화 실패(%#): %#", pStageName, label, infoLog );
+            glDeleteShader( shader );
+            return 0;
+        }
+
         /** @brief 텍스처 GL 이름과 복사용 FBO 이름을 지웁니다. 0 인 이름은 건너뜁니다. 해제 큐에서 GL 컨텍스트가 있는 쪽에서 부릅니다. */
         void deleteTextureNames( GLuint fboName, GLuint textureName )
         {
@@ -830,64 +850,34 @@ namespace sw
                 return nullptr;
             }
 
-            GLuint vertexShader = glCreateShader( GL_VERTEX_SHADER );
-            GLuint pixelShader  = bHasPixelShader ? glCreateShader( GL_FRAGMENT_SHADER ) : 0;
-
-            glShaderBinary( 1, &vertexShader, GL_SHADER_BINARY_FORMAT_SPIR_V, vsStage._bytecode.data(), static_cast<GLsizei>( vsStage._bytecode.size() ) );
-            glSpecializeShader( vertexShader, vsStage._entryPoint.c_str(), 0, nullptr, nullptr );
-
-            if ( bHasPixelShader )
+            // 스테이지(정점 · 픽셀 · 지오메트리 · 헐 · 도메인)는 같은 SPIR-V 경로로 특수화해 프로그램에 붙인다. 하나라도 실패하면 프로그램을 만들지 않는다.
+            GLuint     arrShader[5]{};
+            uint32     shaderCount{ 0 };
+            const auto addStage = [&]( GLenum stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, string_view path )
             {
-                glShaderBinary( 1, &pixelShader, GL_SHADER_BINARY_FORMAT_SPIR_V, psStage._bytecode.data(), static_cast<GLsizei>( psStage._bytecode.size() ) );
-                glSpecializeShader( pixelShader, psStage._entryPoint.c_str(), 0, nullptr, nullptr );
-            }
-
-            // 선택 스테이지(지오메트리 · 헐 · 도메인)는 같은 SPIR-V 경로로 프로그램에 붙인다.
-            GLuint     arrOptionalShader[3]{ 0, 0, 0 };
-            uint32     optionalCount{ 0 };
-            bool       bOptionalReady   = true;
-            const auto addOptionalStage = [&]( GLenum stage, const RHICompiledShaderStage& stageDesc )
-            {
-                const GLuint shader = glCreateShader( stage );
-                glShaderBinary( 1, &shader, GL_SHADER_BINARY_FORMAT_SPIR_V, stageDesc._bytecode.data(), static_cast<GLsizei>( stageDesc._bytecode.size() ) );
-                glSpecializeShader( shader, stageDesc._entryPoint.c_str(), 0, nullptr, nullptr );
-                GLint compiled = GL_FALSE;
-                glGetShaderiv( shader, GL_COMPILE_STATUS, &compiled );
-                if ( compiled != GL_TRUE )
-                {
-                    GLchar infoLog[constant::buffer::kMax1024];
-                    glGetShaderInfoLog( shader, sizeof( infoLog ), nullptr, infoLog );
-                    SW_LOG_ERROR_ID( "OpenGLRHIDevice.OptionalStageSpecializeFailed", "Optional stage specialize failed (%#): %#", stageDesc._entryPoint, infoLog );
-                    bOptionalReady = false;
-                }
-                arrOptionalShader[optionalCount++] = shader;
+                const GLuint shader = compileSpirvShader( stage, stageDesc, pStageName, path );
+                if ( shader == 0 )
+                    return false;
+                arrShader[shaderCount++] = shader;
+                return true;
             };
-            if ( stages._bHasGeometryShader != SW_FALSE )
-                addOptionalStage( GL_GEOMETRY_SHADER, stages._geometry );
-            if ( stages._bHasTessellation != SW_FALSE )
+            bool bStagesReady = addStage( GL_VERTEX_SHADER, vsStage, "vertex", desc._vertexShaderPath );
+            if ( bStagesReady && bHasPixelShader )
+                bStagesReady = addStage( GL_FRAGMENT_SHADER, psStage, "pixel", desc._pixelShaderPath );
+            if ( bStagesReady && stages._bHasGeometryShader != SW_FALSE )
+                bStagesReady = addStage( GL_GEOMETRY_SHADER, stages._geometry, "geometry", desc._vertexShaderPath );
+            if ( bStagesReady && stages._bHasTessellation != SW_FALSE )
             {
-                addOptionalStage( GL_TESS_CONTROL_SHADER, stages._hull );
-                addOptionalStage( GL_TESS_EVALUATION_SHADER, stages._domain );
+                bStagesReady = addStage( GL_TESS_CONTROL_SHADER, stages._hull, "hull", desc._vertexShaderPath ) &&
+                               addStage( GL_TESS_EVALUATION_SHADER, stages._domain, "domain", desc._vertexShaderPath );
             }
-
-            GLint vsCompiled = GL_FALSE;
-            GLint psCompiled = GL_FALSE;
-            glGetShaderiv( vertexShader, GL_COMPILE_STATUS, &vsCompiled );
-            if ( bHasPixelShader )
-                glGetShaderiv( pixelShader, GL_COMPILE_STATUS, &psCompiled );
-
-            const bool bPixelCompiled   = bHasPixelShader == false || psCompiled == GL_TRUE;
-            const bool bShadersCompiled = vsCompiled == GL_TRUE && bPixelCompiled;
-            if ( bOptionalReady && bShadersCompiled )
+            if ( bStagesReady )
             {
                 GLuint program = glCreateProgram();
-                glAttachShader( program, vertexShader );
-                for ( uint32 optionalIndex = 0; optionalIndex < optionalCount; ++optionalIndex )
+                for ( uint32 shaderIndex = 0; shaderIndex < shaderCount; ++shaderIndex )
                 {
-                    glAttachShader( program, arrOptionalShader[optionalIndex] );
+                    glAttachShader( program, arrShader[shaderIndex] );
                 }
-                if ( bHasPixelShader )
-                    glAttachShader( program, pixelShader );
                 StringBuilder<constant::buffer::kMax512> linkLabel;
                 linkLabel.appendFormat( "Graphics (%# / %#)", desc._vertexShaderPath, desc._pixelShaderPath );
                 if ( linkProgram( program, linkLabel.c_str() ) )
@@ -896,26 +886,9 @@ namespace sw
                     record._vertexLayout = RHIVertexLayout{ stages._vertexSlotMask, desc._meshVertexFormat };
                 }
             }
-            else
+            for ( uint32 shaderIndex = 0; shaderIndex < shaderCount; ++shaderIndex )
             {
-                GLchar infoLog[constant::buffer::kMax1024];
-                if ( vsCompiled != GL_TRUE )
-                {
-                    glGetShaderInfoLog( vertexShader, sizeof( infoLog ), nullptr, infoLog );
-                    SW_LOG_ERROR_ID( "OpenGLRHIDevice.VSSpecializeFailed", "VS specialize failed (%#): %#", desc._vertexShaderPath, infoLog );
-                }
-                if ( bHasPixelShader && psCompiled != GL_TRUE )
-                {
-                    glGetShaderInfoLog( pixelShader, sizeof( infoLog ), nullptr, infoLog );
-                    SW_LOG_ERROR_ID( "OpenGLRHIDevice.PSSpecializeFailed", "PS specialize failed (%#): %#", desc._pixelShaderPath, infoLog );
-                }
-            }
-            glDeleteShader( vertexShader );
-            if ( pixelShader != 0 )
-                glDeleteShader( pixelShader );
-            for ( uint32 optionalIndex = 0; optionalIndex < optionalCount; ++optionalIndex )
-            {
-                glDeleteShader( arrOptionalShader[optionalIndex] );
+                glDeleteShader( arrShader[shaderIndex] );
             }
         }
 
@@ -944,27 +917,13 @@ namespace sw
                 return nullptr;
             }
 
-            GLuint computeShader = glCreateShader( GL_COMPUTE_SHADER );
-
-            glShaderBinary( 1, &computeShader, GL_SHADER_BINARY_FORMAT_SPIR_V, computeStage._bytecode.data(), static_cast<GLsizei>( computeStage._bytecode.size() ) );
-            glSpecializeShader( computeShader, computeStage._entryPoint.c_str(), 0, nullptr, nullptr );
-
-            GLint csCompiled = GL_FALSE;
-            glGetShaderiv( computeShader, GL_COMPILE_STATUS, &csCompiled );
-
-            if ( csCompiled == GL_TRUE )
-            {
-                GLuint program = glCreateProgram();
-                glAttachShader( program, computeShader );
-                if ( linkProgram( program, "Compute shader" ) )
-                    record._program = program;
-            }
-            else
-            {
-                GLchar infoLog[constant::buffer::kMax1024];
-                glGetShaderInfoLog( computeShader, sizeof( infoLog ), nullptr, infoLog );
-                SW_LOG_ERROR_ID( "OpenGLRHIDevice.ComputeShaderSpecializeCompile", "Compute shader specialize/compile failed (%#): %#", label, infoLog );
-            }
+            const GLuint computeShader = compileSpirvShader( GL_COMPUTE_SHADER, computeStage, "compute", label );
+            if ( computeShader == 0 )
+                return nullptr;
+            GLuint program = glCreateProgram();
+            glAttachShader( program, computeShader );
+            if ( linkProgram( program, "Compute shader" ) )
+                record._program = program;
             glDeleteShader( computeShader );
         }
         if ( record._program == 0 )

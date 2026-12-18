@@ -40,6 +40,32 @@ namespace sw
             vkCmdPipelineBarrier( cmd, transition._sourceStages, transition._destinationStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
         }
 
+        /**
+         * @brief @p stageDesc 의 SPIR-V 로 셰이더 모듈을 만들어 @p outModule 에 들리고 파이프라인 스테이지 서술을 채웁니다. 진입점 글은 @p stageDesc 가 들고 있어야 한다.
+         * @return 못 만들면 @p pStageName · @p pLabel 로 `VulkanRHIDevice.CreateShaderModuleFailed` 를 남기고 false 입니다(빈 모듈로 파이프라인을 만들면 검증 오류 · 드라이버 크래시가 된다).
+         */
+        bool createShaderStage( VkDevice device, VkShaderStageFlagBits stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, const utf8* pLabel,
+                                VulkanOwned<VkShaderModule>& outModule, VkPipelineShaderStageCreateInfo& outStage )
+        {
+            VkShaderModuleCreateInfo moduleInfo{};
+            moduleInfo.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+            moduleInfo.codeSize = stageDesc._bytecode.size();
+            moduleInfo.pCode    = reinterpret_cast<const uint32*>( stageDesc._bytecode.data() );
+            VkShaderModule shaderModule{ VK_NULL_HANDLE };
+            if ( isVkSuccess( vkCreateShaderModule( device, &moduleInfo, nullptr, &shaderModule ), "vkCreateShaderModule" ) == false || shaderModule == VK_NULL_HANDLE )
+            {
+                SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateShaderModuleFailed", "vkCreateShaderModule 이 %# 셰이더 '%#' 에서 실패했다", pStageName, pLabel );
+                return false;
+            }
+            outModule.attach( device, shaderModule );
+            outStage        = VkPipelineShaderStageCreateInfo{};
+            outStage.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+            outStage.stage  = stage;
+            outStage.module = shaderModule;
+            outStage.pName  = stageDesc._entryPoint.c_str();
+            return true;
+        }
+
         /** @brief 큐 패밀리 소유권 이전 한쪽(`VulkanRHIBarrier::makeImageRelease` · `makeImageAcquire`)을 @p cmd 에 기록합니다. 1.2 의 레거시 배리어다. */
         void recordQueueTransferBarrier( VkCommandBuffer cmd, const VulkanRHIBarrier::QueueTransferBarrier& queueTransfer )
         {
@@ -1157,87 +1183,30 @@ namespace sw
             return nullptr;
         }
 
-        VkShaderModuleCreateInfo vsInfo{};
-        vsInfo.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-        vsInfo.codeSize = vsStage._bytecode.size();
-        vsInfo.pCode    = reinterpret_cast<const uint32*>( vsStage._bytecode.data() );
-        // 모듈을 못 만들면 PSO 도 만들지 않는다(핸들 0). 결과를 보지 않으면 빈 모듈로 파이프라인을 만들려다 검증 오류 · 드라이버 크래시가 된다.
-        VkShaderModule vertShaderModule{ VK_NULL_HANDLE };
-        if ( isVkSuccess( vkCreateShaderModule( _device.get(), &vsInfo, nullptr, &vertShaderModule ), "vkCreateShaderModule" ) == false || vertShaderModule == VK_NULL_HANDLE )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateVkCreateShaderModuleFailedVertex", "createPipelineState: vkCreateShaderModule failed for the vertex shader '%#'", desc._vertexShaderPath );
-            return nullptr;
-        }
         // 스테이지 모듈(정점 · 픽셀 · 지오메트리 · 헐 · 도메인)은 여기 담는다. 파이프라인을 만든 뒤든 중간에 돌아가든 이 함수가 끝날 때 놓인다.
-        VulkanOwned<VkShaderModule> arrOwnedModule[5];
-        uint32                      ownedModuleCount{ 0 };
-        arrOwnedModule[ownedModuleCount++].attach( _device.get(), vertShaderModule );
-
-        VkShaderModule fragShaderModule{ VK_NULL_HANDLE };
-        if ( bHasPixelShader )
-        {
-            VkShaderModuleCreateInfo psInfo{};
-            psInfo.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-            psInfo.codeSize = psStage._bytecode.size();
-            psInfo.pCode    = reinterpret_cast<const uint32*>( psStage._bytecode.data() );
-            if ( isVkSuccess( vkCreateShaderModule( _device.get(), &psInfo, nullptr, &fragShaderModule ), "vkCreateShaderModule" ) == false || fragShaderModule == VK_NULL_HANDLE )
-            {
-                SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateVkCreateShaderModuleFailedPixel", "createPipelineState: vkCreateShaderModule failed for the pixel shader '%#'", desc._pixelShaderPath );
-                return nullptr;
-            }
-            arrOwnedModule[ownedModuleCount++].attach( _device.get(), fragShaderModule );
-        }
-
-        VkPipelineShaderStageCreateInfo vertShaderStageInfo{};
-        vertShaderStageInfo.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-        vertShaderStageInfo.stage  = VK_SHADER_STAGE_VERTEX_BIT;
-        vertShaderStageInfo.module = vertShaderModule;
-        // 컴파일에 쓴 진입점과 같은 이름이어야 한다. "VSMain" 으로 박으면 파이프라인 XML 이 다른 진입점을 쓰는 순간
-        // Vulkan 만 파이프라인 생성에 실패한다(desc 는 이 함수가 끝날 때까지 살아 있다).
-        vertShaderStageInfo.pName = vsStage._entryPoint.c_str();
-
-        VkPipelineShaderStageCreateInfo fragShaderStageInfo{};
-        if ( bHasPixelShader )
-        {
-            fragShaderStageInfo.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-            fragShaderStageInfo.stage  = VK_SHADER_STAGE_FRAGMENT_BIT;
-            fragShaderStageInfo.module = fragShaderModule;
-            fragShaderStageInfo.pName  = psStage._entryPoint.c_str();
-        }
-
-        // 선택 스테이지(지오메트리 · 헐 · 도메인). 진입점 글은 `stages` 가 이 함수 끝까지 들고 있다. 장치 기능이 없는 스테이지는 앞단이 기동 능력으로 이미 거절했다.
+        // 모듈을 하나라도 못 만들면 PSO 도 만들지 않는다(핸들 0). 진입점은 컴파일에 쓴 이름이다("VSMain" 으로 박으면 다른 진입점을 쓰는 XML 에서 Vulkan 만 실패한다).
+        // 선택 스테이지는 장치 기능이 없으면 앞단이 기동 능력으로 이미 거절했다.
+        VulkanOwned<VkShaderModule>     arrOwnedModule[5];
         VkPipelineShaderStageCreateInfo arrShaderStage[5]{};
         uint32                          shaderStageCount{ 0 };
-        arrShaderStage[shaderStageCount++] = vertShaderStageInfo;
-        if ( bHasPixelShader )
-            arrShaderStage[shaderStageCount++] = fragShaderStageInfo;
-        const auto addOptionalStage = [&]( VkShaderStageFlagBits stage, const RHICompiledShaderStage& stageDesc )
+        const auto                      addStage = [&]( VkShaderStageFlagBits stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, const string& path )
         {
-            VkShaderModuleCreateInfo moduleInfo{};
-            moduleInfo.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-            moduleInfo.codeSize = stageDesc._bytecode.size();
-            moduleInfo.pCode    = reinterpret_cast<const uint32*>( stageDesc._bytecode.data() );
-            VkShaderModule shaderModule{ VK_NULL_HANDLE };
-            if ( isVkSuccess( vkCreateShaderModule( _device.get(), &moduleInfo, nullptr, &shaderModule ), "vkCreateShaderModule" ) == false )
-                return false;
-            arrOwnedModule[ownedModuleCount++].attach( _device.get(), shaderModule );
-            VkPipelineShaderStageCreateInfo& stageInfo = arrShaderStage[shaderStageCount++];
-            stageInfo.sType                            = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-            stageInfo.stage                            = stage;
-            stageInfo.module                           = shaderModule;
-            stageInfo.pName                            = stageDesc._entryPoint.c_str();
-            return true;
+            const bool bCreated = createShaderStage( _device.get(), stage, stageDesc, pStageName, path.c_str(), arrOwnedModule[shaderStageCount], arrShaderStage[shaderStageCount] );
+            shaderStageCount += bCreated ? 1u : 0u;
+            return bCreated;
         };
-        bool bOptionalReady = true;
-        if ( stages._bHasGeometryShader != SW_FALSE )
-            bOptionalReady = addOptionalStage( VK_SHADER_STAGE_GEOMETRY_BIT, stages._geometry );
-        if ( bOptionalReady && stages._bHasTessellation != SW_FALSE )
-            bOptionalReady = addOptionalStage( VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT, stages._hull ) && addOptionalStage( VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT, stages._domain );
-        if ( bOptionalReady == false )
+        bool bStagesReady = addStage( VK_SHADER_STAGE_VERTEX_BIT, vsStage, "vertex", desc._vertexShaderPath );
+        if ( bStagesReady && bHasPixelShader )
+            bStagesReady = addStage( VK_SHADER_STAGE_FRAGMENT_BIT, psStage, "pixel", desc._pixelShaderPath );
+        if ( bStagesReady && stages._bHasGeometryShader != SW_FALSE )
+            bStagesReady = addStage( VK_SHADER_STAGE_GEOMETRY_BIT, stages._geometry, "geometry", desc._vertexShaderPath );
+        if ( bStagesReady && stages._bHasTessellation != SW_FALSE )
         {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateOptionalStageFailed", "createPipelineState: vkCreateShaderModule failed for an optional stage (%#)", desc._vertexShaderPath.c_str() );
-            return nullptr;
+            bStagesReady = addStage( VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT, stages._hull, "hull", desc._vertexShaderPath ) &&
+                           addStage( VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT, stages._domain, "domain", desc._vertexShaderPath );
         }
+        if ( bStagesReady == false )
+            return nullptr;
 
         VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
         vertexInputInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
@@ -1423,28 +1392,12 @@ namespace sw
 
     RHIPipelineStateHandle VulkanRHIDevice::createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label )
     {
-        const string_view        shaderPath = label;
-        VkShaderModuleCreateInfo csInfo{};
-        csInfo.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-        csInfo.codeSize = computeStage._bytecode.size();
-        csInfo.pCode    = reinterpret_cast<const uint32*>( computeStage._bytecode.data() );
-        // 핸들을 초기화하고 결과를 검사한다. 실패를 그냥 쓰면 쓰레기 값을 파이프라인 생성에 넘긴다.
-        VkShaderModule compShaderModule{ VK_NULL_HANDLE };
-        if ( isVkSuccess( vkCreateShaderModule( _device.get(), &csInfo, nullptr, &compShaderModule ), "vkCreateShaderModule" ) == false ||
-             compShaderModule == VK_NULL_HANDLE )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateComputePipelineStateVkCreateShaderModuleFailed", "createComputePipelineState: vkCreateShaderModule failed" );
-            return nullptr;
-        }
+        const string_view shaderPath = label;
         // 모듈은 파이프라인을 만든 뒤 이 함수가 끝날 때 놓인다.
-        VulkanOwned<VkShaderModule> ownedShaderModule;
-        ownedShaderModule.attach( _device.get(), compShaderModule );
-
+        VulkanOwned<VkShaderModule>     ownedShaderModule;
         VkPipelineShaderStageCreateInfo compShaderStageInfo{};
-        compShaderStageInfo.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-        compShaderStageInfo.stage  = VK_SHADER_STAGE_COMPUTE_BIT;
-        compShaderStageInfo.module = compShaderModule;
-        compShaderStageInfo.pName  = computeStage._entryPoint.c_str();
+        if ( createShaderStage( _device.get(), VK_SHADER_STAGE_COMPUTE_BIT, computeStage, "compute", string{ shaderPath }.c_str(), ownedShaderModule, compShaderStageInfo ) == false )
+            return nullptr;
 
         VkComputePipelineCreateInfo pipelineInfo{};
         pipelineInfo.sType  = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
