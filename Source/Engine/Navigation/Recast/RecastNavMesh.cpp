@@ -330,33 +330,10 @@ namespace sw
                     return false;
                 }
                 // 영역 → 표시 비트(거름의 영역 비트와 같다).
-                for ( int32 polyIndex = 0; polyIndex < polyMesh.npolys; ++polyIndex )
-                {
-                    polyMesh.flags[polyIndex] = RecastUtil::toPolyFlags( polyMesh.areas[polyIndex] );
-                }
-
+                RecastUtil::applyPolyFlags( polyMesh.areas, polyMesh.flags, polyMesh.npolys );
                 // 오프 메시 링크 — 시작점이 이 타일에 포함된 것만 싣는다.
-                vector<float32> listLinkVertex;
-                vector<float32> listLinkRadius;
-                vector<uint16>  listLinkFlag;
-                vector<uint8>   listLinkArea;
-                vector<uint8>   listLinkDirection;
-                vector<uint32>  listLinkUserID;
-                for ( const NavOffMeshLink& link : collectLinksInTile( geometry, tileBounds ) )
-                {
-                    const uint8 recastArea = RecastUtil::toRecastArea( link._area );
-                    for ( const float3* pPoint : { &link._start, &link._end } )
-                    {
-                        listLinkVertex.push_back( pPoint->_x );
-                        listLinkVertex.push_back( pPoint->_y );
-                        listLinkVertex.push_back( pPoint->_z );
-                    }
-                    listLinkRadius.push_back( link._radius );
-                    listLinkArea.push_back( recastArea );
-                    listLinkFlag.push_back( RecastUtil::toPolyFlags( recastArea ) );
-                    listLinkDirection.push_back( link._bBidirectional == SW_TRUE ? static_cast<uint8>( DT_OFFMESH_CON_BIDIR ) : static_cast<uint8>( 0 ) );
-                    listLinkUserID.push_back( link._userID );
-                }
+                RecastLinkArrays links;
+                links.assign( collectLinksInTile( geometry, tileBounds ) );
 
                 dtNavMeshCreateParams params{};
                 params.verts            = polyMesh.verts;
@@ -371,19 +348,13 @@ namespace sw
                 params.detailVertsCount = scratch._pDetail->nverts;
                 params.detailTris       = scratch._pDetail->tris;
                 params.detailTriCount   = scratch._pDetail->ntris;
-                params.offMeshConVerts  = listLinkVertex.data();
-                params.offMeshConRad    = listLinkRadius.data();
-                params.offMeshConFlags  = listLinkFlag.data();
-                params.offMeshConAreas  = listLinkArea.data();
-                params.offMeshConDir    = listLinkDirection.data();
-                params.offMeshConUserID = listLinkUserID.data();
-                params.offMeshConCount  = static_cast<int32>( listLinkRadius.size() );
-                params.walkableHeight   = agent._height;
-                params.walkableRadius   = agent._radius;
-                params.walkableClimb    = agent._maxClimb;
-                params.tileX            = tileX;
-                params.tileY            = tileZ;
-                params.tileLayer        = 0;
+                links.applyTo( params );
+                params.walkableHeight = agent._height;
+                params.walkableRadius = agent._radius;
+                params.walkableClimb  = agent._maxClimb;
+                params.tileX          = tileX;
+                params.tileY          = tileZ;
+                params.tileLayer      = 0;
                 rcVcopy( params.bmin, polyMesh.bmin );
                 rcVcopy( params.bmax, polyMesh.bmax );
                 params.cs          = config.cs;

@@ -152,52 +152,19 @@ namespace sw
         struct RecastTileCacheMeshProcess final : public dtTileCacheMeshProcess
         {
             const vector<NavTileData>* _pListPack{ nullptr };
-            vector<float32>            _listLinkVertex;
-            vector<float32>            _listLinkRadius;
-            vector<uint16>             _listLinkFlag;
-            vector<uint8>              _listLinkArea;
-            vector<uint8>              _listLinkDirection;
-            vector<uint32>             _listLinkUserID;
+            RecastLinkArrays           _links; ///< 짓기 인자가 가리키는 배열이라 `process` 뒤에도 살아 있어야 한다
 
             void process( dtNavMeshCreateParams* pParams, uint8* pPolyAreas, uint16* pPolyFlags ) override
             {
-                for ( int32 polyIndex = 0; polyIndex < pParams->polyCount; ++polyIndex )
-                {
-                    pPolyFlags[polyIndex] = RecastUtil::toPolyFlags( pPolyAreas[polyIndex] );
-                }
-                _listLinkVertex.clear();
-                _listLinkRadius.clear();
-                _listLinkFlag.clear();
-                _listLinkArea.clear();
-                _listLinkDirection.clear();
-                _listLinkUserID.clear();
+                RecastUtil::applyPolyFlags( pPolyAreas, pPolyFlags, pParams->polyCount );
                 // 링크는 그 타일의 첫 층에만 싣는다 — 층마다 실으면 같은 링크가 겹친다. 끝은 이웃 타일이 끼워질 때 연결된다.
                 const NavTileData*                  pPack = RecastTileCacheInternal::findPack( *_pListPack, pParams->tileX, pParams->tileY );
                 RecastTileCacheInternal::ParsedPack parsed;
                 const bool                          bLinksHere = pParams->tileLayer == 0 && pPack != nullptr && RecastTileCacheInternal::parsePack( pPack->_bytes, parsed );
-                if ( bLinksHere )
-                {
-                    for ( const NavOffMeshLink& link : parsed._listLink )
-                    {
-                        const uint8 recastArea = RecastUtil::toRecastArea( link._area );
-                        for ( const float3* pPoint : { &link._start, &link._end } )
-                        {
-                            _listLinkVertex.insert( _listLinkVertex.end(), { pPoint->_x, pPoint->_y, pPoint->_z } );
-                        }
-                        _listLinkRadius.push_back( link._radius );
-                        _listLinkArea.push_back( recastArea );
-                        _listLinkFlag.push_back( RecastUtil::toPolyFlags( recastArea ) );
-                        _listLinkDirection.push_back( link._bBidirectional == SW_TRUE ? static_cast<uint8>( DT_OFFMESH_CON_BIDIR ) : static_cast<uint8>( 0 ) );
-                        _listLinkUserID.push_back( link._userID );
-                    }
-                }
-                pParams->offMeshConVerts  = _listLinkVertex.data();
-                pParams->offMeshConRad    = _listLinkRadius.data();
-                pParams->offMeshConFlags  = _listLinkFlag.data();
-                pParams->offMeshConAreas  = _listLinkArea.data();
-                pParams->offMeshConDir    = _listLinkDirection.data();
-                pParams->offMeshConUserID = _listLinkUserID.data();
-                pParams->offMeshConCount  = static_cast<int32>( _listLinkRadius.size() );
+                if ( bLinksHere == false )
+                    parsed._listLink.clear(); // 읽다 만 팩이 반쯤 채웠을 수 있다
+                _links.assign( parsed._listLink );
+                _links.applyTo( *pParams );
             }
         };
     } // namespace
