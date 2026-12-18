@@ -10,6 +10,7 @@
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Renderer/Scene/GPUTestBatch.h"
 
 SW_TEST_FILE_BEGIN( TestGPUBatchHighlightMask )
 
@@ -19,17 +20,6 @@ namespace
 {
     struct BatchHighlightTestUtil
     {
-        /** @brief 차례 구간 [@p base, @p base + @p count) 의 배치입니다. */
-        static GPUMeshBatch makeBatch( uint32 base, uint32 count, uint32 lodLevelCount = 0u )
-        {
-            GPUMeshBatch batch{};
-            batch._instanceBase    = base;
-            batch._instanceCount   = count;
-            batch._visibleBase     = base;
-            batch._visibleCapacity = count != 0u ? count : 1u;
-            batch._lodLevelCount   = lodLevelCount;
-            return batch;
-        }
         /** @brief 방식 @p style 로 강조한 인스턴스입니다. */
         static GPUInstance makeInstance( InstanceHighlightStyle style )
         {
@@ -49,10 +39,12 @@ SW_TEST_CASE( GPUBatchHighlightMaskTest, MaskIsTheOrOfInstanceStylesAndLODLevels
 {
     using Util = BatchHighlightTestUtil;
     // 배치 0 = 칸 {3, 1}(칸 1 이 외곽선), 배치 1 = LOD 머리(칸 {2} 실루엣) + 배치 2 = 그 단계, 배치 3 = 칸 {0}(강조 없음).
-    const vector<GPUMeshBatch> listBatch{ Util::makeBatch( 0u, 2u ), Util::makeBatch( 2u, 1u, 2u ), Util::makeBatch( 3u, 0u ), Util::makeBatch( 3u, 1u ) };
+    GPUMeshBatch lodLevel     = test::GPUTestBatch::make( 3u, 0u );
+    lodLevel._visibleCapacity = 1u; // 인스턴스 없는 LOD 단계 배치도 가시 칸을 하나 둔다
+    const vector<GPUMeshBatch> listBatch{ test::GPUTestBatch::make( 0u, 2u ), test::GPUTestBatch::make( 2u, 1u, 2u ), lodLevel, test::GPUTestBatch::make( 3u, 1u ) };
     const vector<uint32>       listOrderSlot{ 3u, 1u, 2u, 0u };
     const vector<GPUInstance>  listInstance{ Util::makeInstance( InstanceHighlightStyle::None ), Util::makeInstance( InstanceHighlightStyle::Outline ),
-                                            Util::makeInstance( InstanceHighlightStyle::OccludedFill ), Util::makeInstance( InstanceHighlightStyle::None ) };
+                                             Util::makeInstance( InstanceHighlightStyle::OccludedFill ), Util::makeInstance( InstanceHighlightStyle::None ) };
     vector<uint8>              listMask;
     const uint8                sceneMask = GPUSceneBuilder::computeBatchHighlightMasks( vector_reference<const GPUMeshBatch>( listBatch ), listOrderSlot, listInstance, listMask );
 
@@ -71,10 +63,10 @@ SW_TEST_CASE( GPUBatchHighlightMaskTest, MaskIsTheOrOfInstanceStylesAndLODLevels
 SW_TEST_CASE( GPUBatchHighlightMaskTest, HighlightPassesSkipBatchesWithoutTheirStyle )
 {
     using Util                     = BatchHighlightTestUtil;
-    GPUMeshBatch plain             = Util::makeBatch( 0u, 4u );
-    GPUMeshBatch outlined          = Util::makeBatch( 4u, 1u );
+    GPUMeshBatch plain             = test::GPUTestBatch::make( 0u, 4u );
+    GPUMeshBatch outlined          = test::GPUTestBatch::make( 4u, 1u );
     outlined._highlightStyleMask   = Util::bit( InstanceHighlightStyle::Outline );
-    GPUMeshBatch silhouette        = Util::makeBatch( 5u, 1u );
+    GPUMeshBatch silhouette        = test::GPUTestBatch::make( 5u, 1u );
     silhouette._highlightStyleMask = Util::bit( InstanceHighlightStyle::OccludedOutline );
 
     const uint8 outlinePass  = RenderPassKindInfo::find( RenderPassKind::HighlightOutline ).getHighlightStyleMask();
