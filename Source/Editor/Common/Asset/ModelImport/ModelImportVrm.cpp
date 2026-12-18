@@ -24,8 +24,13 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
+#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Serialization/Format/AssetXMLFormat.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 
 namespace sw::editor
 {
@@ -250,12 +255,15 @@ namespace sw::editor
         const string skeletonPath = getAssetPathOf( Skeleton::kExtension );
 
         // 문서 트리로 만들어 엔진 XML 서식으로 저장한다(이스케이프는 문서가 한다) — 저장소의 엔진 형식 파일은 바이트 그대로 왕복해야 한다(XMLAssetMerge).
-        XMLDocument   prefabDocument;
-        const XMLNode prefab = prefabDocument.appendRoot( "Prefab" );
-        prefab.appendAttribute( "formatVersion", "0" ); // `PrefabAsset::kAssetType._formatVersion`
-        prefab.appendAttribute( "name", stem );
+        // 컴포넌트는 살아 있는 객체로 짓지 않는다: 세터(`setMeshID` · `setRigPath` · `setFacialRigPath`)가 방금 쓴 곁 에셋을 바로 읽어, 임포트가 끝나기 전에 읽기 오류를 남긴다.
+        // 판 · 루트 칸은 엔진 상수와 루트 칸 형식으로 쓴다(`PrefabAsset::writeXMLSource` 와 같은 값).
+        XMLDocument                  prefabDocument;
+        const XMLNode                prefab         = prefabDocument.appendRoot( "Prefab" );
+        constexpr AssetFormatVersion kFormatVersion = PrefabAsset::kAssetType._formatVersion; // 상수로 읽는다 - 칸을 직접 쓰면 Engine 이 내보내지 않는 접미사 표까지 링크한다
+        AssetXMLFormat::writeXMLVersion( prefab, kFormatVersion );
+        XMLFields::writeProperties( prefab, PrefabRootParams{ string( stem ) } );
         const XMLNode gameObject = prefab.appendChild( "GameObject" );
-        gameObject.appendAttribute( "_schemaVersion", "0" );
+        gameObject.appendAttribute( kSchemaVersionKey, kObjectReflectedSchemaVersion );
         gameObject.appendAttribute( "_name", stem );
         gameObject.appendAttribute( "_bActive", "true" );
         const XMLNode listComponent = gameObject.appendChild( "_listComponent" );
