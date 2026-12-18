@@ -637,10 +637,7 @@ namespace sw
 
     void EconomyService::completeRefund( const ReceiptRefundNotification& notification, EconomyServiceResult result, const vector<LedgerBalanceChange>& listChange, ServiceStoreCompletion completion )
     {
-        for ( const LedgerBalanceChange& change : listChange )
-        {
-            notifyBalancesChanged( change._accountID, vector<LedgerBalance>{ change._balance } );
-        }
+        _balanceNotification.notifyChanges( listChange );
         const bool bFailed = result != EconomyResult::Ok && result != EconomyResult::AlreadyRefunded;
         if ( bFailed && completion.isCancelled() == false ) // 종료 때문에 취소된 회수는 오류가 아니다(다음 기동의 겹친 조회가 다시 읽는다)
         {

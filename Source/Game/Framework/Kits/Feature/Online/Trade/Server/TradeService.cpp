@@ -204,16 +204,9 @@ namespace sw
     {
         if ( _pBalanceNotification == nullptr )
             return;
-        unordered_map<AccountID, vector<LedgerBalance>> mapAccountToBalance;
-        for ( const LedgerTransferResult::HolderBalance& holderBalance : ledger._listHolderBalance )
-        {
-            if ( holderBalance._holder._kind == LedgerHolderKind::Account )
-                mapAccountToBalance[holderBalance._holder._accountID].push_back( holderBalance._balance );
-        }
-        for ( const auto& [accountID, listBalance] : mapAccountToBalance )
-        {
-            _pBalanceNotification->notifyBalancesChanged( accountID, listBalance ); // 지갑은 서버의 잔액 변경 알림으로 맞는다 — 게임이 정산 잔액을 옮기지 않는다
-        }
+        vector<LedgerBalanceChange> listChange;
+        ledger.appendAccountChanges( listChange );
+        _pBalanceNotification->notifyChanges( listChange ); // 지갑은 서버의 잔액 변경 알림으로 맞는다 — 게임이 정산 잔액을 옮기지 않는다
     }
 
     void TradeService::collectBalances( const LedgerTransferResult& ledger, AccountID accountID, vector<TradeBalance>& outListBalance )

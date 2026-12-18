@@ -8,6 +8,7 @@
  *          - 서비스 스레드 하나에서만 씁니다. 경제 키트가 시작하기 전이나 종료한 뒤의 호출은 무시됩니다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
@@ -34,5 +35,24 @@ namespace sw
 
         /** @brief @p accountID 의 바뀐 잔액 @p listBalance 를 알립니다. 목록이 비었거나 계정이 올바르지 않으면 보내지 않습니다. */
         virtual void notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& listBalance ) = 0;
+
+        /** @brief 원장 이동이 바꾼 잔액 @p listChange(`LedgerTransferResult::appendAccountChanges`)를 계정마다 한 번으로 묶어 알립니다. 자산을 여럿 옮긴 계정에 알림 하나가 간다. */
+        void notifyChanges( const vector<LedgerBalanceChange>& listChange )
+        {
+            vector<uint64>        listNotified;
+            vector<LedgerBalance> listBalance;
+            for ( const LedgerBalanceChange& first : listChange )
+            {
+                if ( VectorUtil::addUnique( listNotified, first._accountID ) == false )
+                    continue;
+                listBalance.clear();
+                for ( const LedgerBalanceChange& change : listChange )
+                {
+                    if ( change._accountID == first._accountID )
+                        listBalance.push_back( change._balance );
+                }
+                notifyBalancesChanged( first._accountID, listBalance );
+            }
+        }
     };
 } // namespace sw

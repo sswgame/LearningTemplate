@@ -91,68 +91,42 @@ namespace sw
         _pService->readAchievementProgress( context._accountID, call._callID );
     }
 
-    void LeaderboardService::respondCompletion( LeaderboardCompletion& completion )
+    void LeaderboardService::fillReply( LeaderboardSubmitReply& reply, LeaderboardCompletion& completion )
     {
-        const uint64                    callID = completion._requestTag;
-        const LeaderboardServiceResult& result = completion._result;
-        switch ( completion._operation )
-        {
-            case LeaderboardOperation::Submit:
-            case LeaderboardOperation::StatChange:
-            {
-                LeaderboardSubmitReply reply;
-                reply._score  = completion._score;
-                reply._result = result._result;
-                (void)finishCall( callID, result, reply );
-                return;
-            }
-            case LeaderboardOperation::Top:
-            case LeaderboardOperation::Around:
-            case LeaderboardOperation::ScoresOf:
-            {
-                LeaderboardEntriesReply reply;
-                reply._listEntry = std::move( completion._listEntry );
-                reply._periodID  = completion._periodID;
-                reply._result    = result._result;
-                (void)finishCall( callID, result, reply );
-                return;
-            }
-            case LeaderboardOperation::Stats:
-            {
-                LeaderboardStatsReply reply;
-                reply._listStat   = std::move( completion._listStat );
-                reply._nextCursor = std::move( completion._nextCursor );
-                (void)finishCall( callID, result, reply );
-                return;
-            }
-            case LeaderboardOperation::Achievements:
-            {
-                LeaderboardAchievementsReply reply;
-                reply._listAchievement = std::move( completion._listAchievement );
-                reply._nextCursor      = std::move( completion._nextCursor );
-                (void)finishCall( callID, result, reply );
-                return;
-            }
-            case LeaderboardOperation::AchievementProgress:
-            {
-                LeaderboardProgressReply reply;
-                reply._listProgress = std::move( completion._listProgress );
-                (void)finishCall( callID, result, reply );
-                return;
-            }
-            case LeaderboardOperation::SeasonResult:
-            {
-                LeaderboardSeasonReply reply;
-                if ( completion._listEntry.empty() == false )
-                    reply._entry = completion._listEntry.front();
-                reply._periodID = completion._periodID;
-                reply._result   = result._result;
-                (void)finishCall( callID, result, reply );
-                return;
-            }
-        }
-        SW_ASSERT( false ); // switch 가 모든 작업을 덮는다(-Wswitch)
-        (void)failCall( callID, OnlineError::kInternal );
+        reply._score  = completion._score;
+        reply._result = completion._result._result;
+    }
+
+    void LeaderboardService::fillReply( LeaderboardEntriesReply& reply, LeaderboardCompletion& completion )
+    {
+        reply._listEntry = std::move( completion._listEntry );
+        reply._periodID  = completion._periodID;
+        reply._result    = completion._result._result;
+    }
+
+    void LeaderboardService::fillReply( LeaderboardStatsReply& reply, LeaderboardCompletion& completion )
+    {
+        reply._listStat   = std::move( completion._listStat );
+        reply._nextCursor = std::move( completion._nextCursor );
+    }
+
+    void LeaderboardService::fillReply( LeaderboardAchievementsReply& reply, LeaderboardCompletion& completion )
+    {
+        reply._listAchievement = std::move( completion._listAchievement );
+        reply._nextCursor      = std::move( completion._nextCursor );
+    }
+
+    void LeaderboardService::fillReply( LeaderboardProgressReply& reply, LeaderboardCompletion& completion )
+    {
+        reply._listProgress = std::move( completion._listProgress );
+    }
+
+    void LeaderboardService::fillReply( LeaderboardSeasonReply& reply, LeaderboardCompletion& completion )
+    {
+        if ( completion._listEntry.empty() == false )
+            reply._entry = completion._listEntry.front();
+        reply._periodID = completion._periodID;
+        reply._result   = completion._result._result;
     }
 
     void LeaderboardService::onAccountJoined( OnlineServiceHost& host, AccountID accountID )
@@ -193,7 +167,7 @@ namespace sw
                 }
                 continue;
             }
-            respondCompletion( completion ); // 요청 태그가 0이면(내부에서 건 작업) 버린다. 연결이 닫혔으면 호스트가 버린다
+            (void)completeByMethod( completion._requestTag, completion ); // 요청 태그가 0이면(내부에서 건 작업) 버린다. 연결이 닫혔으면 호스트가 버린다
         }
 
         _listUnlockScratch.clear();

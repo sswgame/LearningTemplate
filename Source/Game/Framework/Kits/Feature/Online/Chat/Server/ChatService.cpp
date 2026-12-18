@@ -89,7 +89,7 @@ namespace sw
         _pService->takeCompletions( _listCompletionScratch );
         for ( ChatCompletion& completion : _listCompletionScratch )
         {
-            respondCompletion( completion ); // 연결이 그사이 닫혔으면 호스트가 버린다
+            (void)completeByMethod( completion._requestTag, completion ); // 연결이 그사이 닫혔으면 호스트가 버린다
         }
 
         _listDeliveryScratch.clear();
@@ -106,32 +106,24 @@ namespace sw
         }
     }
 
-    void ChatService::respondCompletion( ChatCompletion& completion )
+    void ChatService::fillReply( ChatSendReply& reply, ChatCompletion& completion )
     {
-        const uint64             callID = completion._requestTag;
-        const ChatServiceResult& result = completion._result;
-        if ( completion._method == ChatMethod::Send::kID || completion._method == ChatMethod::Whisper::kID )
-        {
-            ChatSendReply reply;
-            reply._message    = std::move( completion._message );
-            reply._retryAfter = completion._retryAfter;
-            reply._result     = result._result;
-            (void)finishCall( callID, result, reply );
-            return;
-        }
-        if ( completion._method == ChatMethod::History::kID )
-        {
-            ChatHistoryReply reply;
-            reply._listHistory = std::move( completion._listHistory );
-            reply._nextCursor  = std::move( completion._nextCursor );
-            reply._result      = result._result;
-            (void)finishCall( callID, result, reply );
-            return;
-        }
-        ChatResultReply reply; // Join · Leave · Report
+        reply._message    = std::move( completion._message );
         reply._retryAfter = completion._retryAfter;
-        reply._result     = result._result;
-        (void)finishCall( callID, result, reply );
+        reply._result     = completion._result._result;
+    }
+
+    void ChatService::fillReply( ChatHistoryReply& reply, ChatCompletion& completion )
+    {
+        reply._listHistory = std::move( completion._listHistory );
+        reply._nextCursor  = std::move( completion._nextCursor );
+        reply._result      = completion._result._result;
+    }
+
+    void ChatService::fillReply( ChatResultReply& reply, ChatCompletion& completion )
+    {
+        reply._retryAfter = completion._retryAfter;
+        reply._result     = completion._result._result;
     }
 
     void ChatService::onAccountLeft( OnlineServiceHost& host, AccountID accountID )
