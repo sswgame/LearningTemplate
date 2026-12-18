@@ -408,7 +408,14 @@ namespace sw
         {
             const RegistrationResult result = add( pItem, name, order );
             // 겹친 이름이면 먼저 오른 항목을 넘긴다 — 두 정적 등록의 자리를 함께 찍는다.
-            reportRegistrationRejected( result, pWhat, name, result == RegistrationResult::DuplicateName ? static_cast<const void*>( findByName( name ) ) : nullptr, kDuplicatePolicy );
+            // 함수 항목은 정적 등록자도 주소를 적지 않으니(`StaticRegistrar::toAddress`) 넘기지 않는다. 함수 포인터를 void* 로 바꾸는 것은 표준 C++ 가 아니다.
+            const void* pExistingItem = nullptr;
+            if constexpr ( std::is_object_v<T> )
+            {
+                if ( result == RegistrationResult::DuplicateName )
+                    pExistingItem = findByName( name );
+            }
+            reportRegistrationRejected( result, pWhat, name, pExistingItem, kDuplicatePolicy );
             return result;
         }
 
