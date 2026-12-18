@@ -161,17 +161,12 @@ namespace
         }
     };
 
-    /** @brief @p collection 의 초기화된 서브시스템을 컬렉션이 붙인 선언과 함께 늘어놓습니다(`ControlSceneRewindWorld` 가 엔진 · 게임 범위를 걷는 길). */
-    vector<SubsystemSimulationEntry> collectScopeEntries( const SubsystemCollection& collection )
+    /** @brief @p collection 의 초기화된 서브시스템을 늘어놓습니다(`ControlSceneRewindWorld` 가 엔진 · 게임 범위를 걷는 길). 선언은 컬렉션이 넣을 때 붙였다. */
+    vector<Subsystem*> collectScopeEntries( const SubsystemCollection& collection )
     {
         vector<Subsystem*> listSubsystem;
         collection.collectInitializedSubsystems( listSubsystem );
-        vector<SubsystemSimulationEntry> listEntry;
-        for ( Subsystem* const pSubsystem : listSubsystem )
-        {
-            listEntry.push_back( SubsystemSimulationEntry{ pSubsystem, pSubsystem->getSimulationState() } );
-        }
-        return listEntry;
+        return listSubsystem;
     }
 
     /** @brief 테스트 동안만 등록 줄을 올립니다. */
@@ -268,18 +263,18 @@ SW_TEST_CASE( SceneSimulationStateTest, ScopeCarriedChunkRoundTrips )
 /** @brief [SceneSimulationStateTest] 결함: 뒤 서브시스템이 복원을 거절해도 앞 서브시스템은 키의 상태로 바뀐 채 남았다(부분 복원). 거절하면 앞 것도 복원 전 상태다 */
 SW_TEST_CASE( SceneSimulationStateTest, RefusedRestoreLeavesNoPartialState )
 {
-    InstanceStateProbeSubsystem      applied;
-    RejectingStateProbeSubsystem     rejecting;
-    vector<SubsystemSimulationEntry> listEntry;
-    listEntry.push_back( SubsystemSimulationEntry{ &applied, InstanceStateProbeSubsystem::kSimulationState } );
-    listEntry.push_back( SubsystemSimulationEntry{ &rejecting,RejectingStateProbeSubsystem::kSimulationState } );
+    // 선언은 컬렉션이 넣을 때 형식의 `kSimulationState` 로 붙인다 — 순서를 정하려고 목록은 손으로 만든다.
+    SubsystemCollection                 scope;
+    InstanceStateProbeSubsystem&        applied   = scope.emplaceSubsystem<InstanceStateProbeSubsystem>();
+    RejectingStateProbeSubsystem&       rejecting = scope.emplaceSubsystem<RejectingStateProbeSubsystem>();
+    const vector<Subsystem*>            listSubsystem{ &applied, &rejecting };
     applied._value = 0xbeefu;
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( SubsystemSimulationChunks::write( listEntry, bytes ) );
+    SW_REQUIRE_TRUE( SubsystemSimulationChunks::write( listSubsystem, bytes ) );
 
     applied._value = 5u;
     const unordered_map<uint64, uint64> mapObjectID;
-    SW_EXPECT_FALSE( SubsystemSimulationChunks::restore( span<const uint8>{ bytes.data(), bytes.size() }, listEntry, SubsystemSimulationRestoreContext{ mapObjectID } ) );
+    SW_EXPECT_FALSE( SubsystemSimulationChunks::restore( span<const uint8>{ bytes.data(), bytes.size() }, listSubsystem, SubsystemSimulationRestoreContext{ mapObjectID } ) );
     SW_EXPECT_EQUAL( 5u, applied._value );
 }
 

@@ -459,8 +459,8 @@ namespace sw
         void addInternal( const OwnedSubsystem& owned );
         /** @brief @p index 의 서브시스템을 그 메모리 태그 아래에서 초기화합니다. */
         SubsystemInitResult initializeAt( uint32 index );
-        /** @brief @p dependencyIndex 가 @p index 의 의존(간접 포함)이면 true 입니다. */
-        bool isDependencyOf( uint32 index, uint32 dependencyIndex ) const;
+        /** @brief 자리마다 @p dependencyIndex 에 기대면(간접 포함) `SW_TRUE` 인 표입니다. 초기화 중 의존 검사와 `shutdownDependents` 가 함께 쓴다. */
+        vector<uint8> computeDependentFlags( uint32 dependencyIndex ) const;
         /** @brief 소유한 서브시스템을 초기화한 역순으로 멈추고 종료합니다(매단 자식은 보지 않는다). */
         void shutdownOwned();
 

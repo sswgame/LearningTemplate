@@ -57,7 +57,6 @@ namespace sw
     struct DerivedSpawnRecord;
     struct GPULight;
     struct ScenePreviewPolicy;
-    struct SubsystemSimulationEntry;
     struct SubsystemSimulationRestoreContext;
     struct SceneTransformWrite;
     struct TypeInfo;
@@ -595,8 +594,8 @@ namespace sw
         void collectSubsystemLights( SceneLightPhase phase, vector<GPULight>& inoutList ) const;
         /** @brief 모든 씬 서브시스템이 입자 그리기를 냅니다(`ISceneSubsystem::contributeParticles`). */
         void collectServiceParticles( ISceneParticleSink& sink ) const;
-        /** @brief 씬 서브시스템과 등록 줄의 시뮬레이션 상태 선언을 씬 서브시스템 차례로 @p outListEntry 에 채웁니다(`SubsystemSimulationChunks::write` 가 걷는다). */
-        void collectSimulationStateEntries( vector<SubsystemSimulationEntry>& outListEntry ) const;
+        /** @brief 씬 서브시스템을 씬 서브시스템 차례로 @p outListSubsystem 에 채웁니다(`SubsystemSimulationChunks::write` 가 걷고, 선언은 각자의 `getSimulationState` 다). */
+        void collectSimulationStateEntries( vector<Subsystem*>& outListSubsystem ) const;
         /** @brief 씬 서브시스템만의 키 덩이를 @p outBytes 에 씁니다(`SubsystemSimulationChunks::write`). 게임 스레드, 틱 밖. */
         [[nodiscard]] bool writeSimulationState( vector<uint8>& outBytes ) const;
         /** @brief `writeSimulationState` 의 바이트로 씬 서브시스템을 되돌립니다(`SubsystemSimulationChunks::restore`). 씬 스냅숏 복원 뒤에 부릅니다. */
