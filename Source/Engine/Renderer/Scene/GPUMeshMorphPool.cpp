@@ -100,11 +100,6 @@ namespace sw
                _skinWeight._srv != kInvalidDescriptorIndex && _skinInstance._srv != kInvalidDescriptorIndex && _skinPalette._srv != kInvalidDescriptorIndex;
     }
 
-    void GPUMeshMorphPool::update( const RHIUploadPhase& phase, const vector<Mesh*>& listMesh, uint32 maxVertexCount )
-    {
-        update( phase, listMesh, vector<Mesh*>{}, vector<AnimationSkinSlotKey>{}, vector<uint32>{}, maxVertexCount );
-    }
-
     bool GPUMeshMorphPool::isSameList( const vector<Mesh*>& listMesh, const vector<IdentityToken>& listBuiltContentID )
     {
         // 주소가 아니라 내용 토큰을 본다 — 지워진 자리의 새 메시 · 정점을 바꾼 메시는 토큰이 다르다(토큰은 살아 있는 메시 하나의 것이다).

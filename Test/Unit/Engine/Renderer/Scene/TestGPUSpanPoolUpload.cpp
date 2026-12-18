@@ -58,6 +58,12 @@ namespace
             return listPointer;
         }
 
+        /** @brief 스킨드 메시 없이 모프 메시 @p listMesh 만으로 모프 풀을 맞춥니다. */
+        static void updateMorphOnly( GPUMeshMorphPool& pool, const RHIUploadPhase& phase, const vector<Mesh*>& listMesh )
+        {
+            pool.update( phase, listMesh, vector<Mesh*>{}, vector<AnimationSkinSlotKey>{}, vector<uint32>{}, kMaxPoolVertices );
+        }
+
         /** @brief 프레임 @p frameCount 개짜리 정점 애니메이션을 단 큐브입니다. */
         static shared_ptr<Mesh> makeAnimatedCube( uint32 frameCount )
         {
@@ -191,7 +197,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolUploadBytesAndRepacks )
     for ( const shared_ptr<Mesh>& mesh : listOwned )
     {
         listMesh.push_back( mesh.get() );
-        pool.update( phase, listMesh, Util::kMaxPoolVertices );
+        Util::updateMorphOnly( pool, phase, listMesh );
         countRepack();
     }
     SW_EXPECT_EQUAL( 10u, repackCount );
@@ -204,7 +210,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolUploadBytesAndRepacks )
     {
         listMesh[index] = listNew[index].get();
     }
-    pool.update( phase, listMesh, Util::kMaxPoolVertices );
+    Util::updateMorphOnly( pool, phase, listMesh );
     countRepack();
     SW_EXPECT_EQUAL( 10u, repackCount );
     SW_EXPECT_EQUAL( 200u * Util::kVertexCount * restBytes, device._bufferUpdateBytes - bytesBefore );
@@ -227,13 +233,13 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolRepackAllocatesANewRestBuffer )
     for ( const shared_ptr<Mesh>& mesh : listOld )
     {
         listMesh.push_back( mesh.get() );
-        pool.update( phase, listMesh, Util::kMaxPoolVertices );
+        Util::updateMorphOnly( pool, phase, listMesh );
     }
     SW_REQUIRE_EQUAL( 4096u, pool.getMorphVertexCount() );
     const RHIBufferHandle oldRest = pool.getRestBuffer()._buffer;
 
     const vector<shared_ptr<Mesh>> listNew = Util::makeMeshes( 40 );
-    pool.update( phase, Util::toPointers( listNew ), Util::kMaxPoolVertices );
+    Util::updateMorphOnly( pool, phase, Util::toPointers( listNew ) );
     SW_EXPECT_EQUAL( 4096u, pool.getMorphVertexCount() ); // 새 용량이 옛 버퍼에 들어가는 경우다
     SW_EXPECT_TRUE( pool.getRestBuffer()._buffer != oldRest );
     pool.release( &device );
@@ -253,15 +259,15 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolDoesNotRetryRejectedUpload )
     GPUMeshMorphPool               pool;
     SW_EXPECT_LOG( "GPUMeshMorphPool.UploadRejected" );
     device._bufferUpdateResult = RHISubmitResult::Rejected;
-    pool.update( phase, listMesh, Util::kMaxPoolVertices );
+    Util::updateMorphOnly( pool, phase, listMesh );
     SW_EXPECT_EQUAL( uint64{ 0 }, device._bufferUpdateBytes );
 
     device._bufferUpdateResult = RHISubmitResult::Accepted;
-    pool.update( phase, listMesh, Util::kMaxPoolVertices );
+    Util::updateMorphOnly( pool, phase, listMesh );
     SW_EXPECT_EQUAL( uint64{ 0 }, device._bufferUpdateBytes );
 
     pool.release( &device );
-    pool.update( phase, listMesh, Util::kMaxPoolVertices );
+    Util::updateMorphOnly( pool, phase, listMesh );
     SW_EXPECT_TRUE( device._bufferUpdateBytes > 0u );
     pool.release( &device );
 }

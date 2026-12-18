@@ -160,22 +160,17 @@ namespace sw
         GPUMeshMorphPool& operator=( const GPUMeshMorphPool& ) = delete;
 
         /**
-         * @brief 이번 프레임에 모프할 메시 목록을 받아 풀을 맞춥니다(스킨드 메시 없음). 프레임마다 한 번 부릅니다.
-         * @details 목록이 지난 프레임과 같으면 아무것도 하지 않는다. 바뀌면 들어온 메시의 레스트만 올린다.
-         *          예산(@p maxVertexCount, `RenderSettings::_meshDeformPoolMaxVertices`)을 넘는 메시는 들어가지 못하고 오류를 남기며 그리지 않는다(레스트 포즈로 대신 그리지 않는다, GPUMeshBatchBinding::_bDeformRefused).
-         *          언리얼 스킨 캐시가 가득 차면 일반 경로로 되돌리는 것과 같다.
-         * @param listMesh 소유하지 않는 포인터들입니다. 스냅샷 배치가 소유권을 가지고 있는 동안에만 유효합니다.
-         */
-        void update( const RHIUploadPhase& phase, const vector<Mesh*>& listMesh, uint32 maxVertexCount );
-        /**
          * @brief 모프 메시와 스킨드 메시를 함께 받아 풀을 맞춥니다. 모프가 앞 구간, 스킨 인스턴스가 뒤 구간입니다. 프레임마다 한 번 부릅니다
          *        (돌려받은 모프 구간의 대기 번호가 이 호출 수입니다).
          * @details 세 가지를 따로 본다. 모프 집합이 바뀌면 들어온 모프 메시의 레스트만, 스킨 원본(스킨 데이터 번호) 집합이 바뀌면 원본 레스트와 가중치를,
-         *          스킨 인스턴스 목록이 바뀌면 인스턴스 테이블만 다시 올린다. 결과 버퍼는 컴퓨트가 프레임마다 채우므로 배치가 바뀌어도 올릴 것이 없다.
+         *          스킨 인스턴스 목록이 바뀌면 인스턴스 테이블만 다시 올린다. 셋 다 지난 프레임과 같으면 아무것도 하지 않는다. 결과 버퍼는 컴퓨트가 프레임마다 채우므로 배치가 바뀌어도 올릴 것이 없다.
+         *          예산(@p maxVertexCount, `RenderSettings::_meshDeformPoolMaxVertices`)을 넘는 메시는 들어가지 못하고 오류를 남기며 그리지 않는다(레스트 포즈로 대신 그리지 않는다,
+         *          GPUMeshBatchBinding::_bDeformRefused). 언리얼 스킨 캐시가 가득 차면 일반 경로로 되돌리는 것과 같다.
          *          스킨 인스턴스는 칸(@p listSkinSlot: `AnimationSkinSlotKey`, @p listSkinMesh 와 같은 순서)마다 하나다. 지난 벌은 번호와 세대가 모두 같을 때만 믿는다 —
          *          같은 프레임에 놓고 다시 받은 번호(같은 메시 · 같은 단계)는 세대가 달라 새 주인이 옛 주인의 지난 결과를 모션 벡터로 읽지 않는다. 결과 시작은 칸 → 시작 표(`getSkinResultOffsetBuffer`)로 정점 셰이더에 간다 —
          *          같은 메시를 그리는 캐릭터들이 메시 사본 없이 저마다의 결과를 읽는다. 칸마다 그리는 LOD 단계 하나만 변형한다(@p listSkinLOD, 무효면 모든 단계) —
          *          표의 시작은 그 단계 첫 정점만큼 앞당긴 값이라(부호 없는 덧셈으로 감긴다) 정점 셰이더의 정점 흐름 번호를 그대로 더한다. 낮은 단계는 모프를 걸지 않는다.
+         * @param listMorphMesh · listSkinMesh 소유하지 않는 포인터들입니다. 스냅샷 배치가 소유권을 가지고 있는 동안에만 유효합니다.
          */
         void update( const RHIUploadPhase& phase, const vector<Mesh*>& listMorphMesh, const vector<Mesh*>& listSkinMesh, const vector<AnimationSkinSlotKey>& listSkinSlot,
                      const vector<uint32>& listSkinLOD, uint32 maxVertexCount );
