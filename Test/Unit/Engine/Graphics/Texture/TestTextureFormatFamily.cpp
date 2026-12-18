@@ -1,6 +1,6 @@
 /**
  * @file TestTextureFormatFamily.cpp
- * @brief 대상별 텍스처 형식 표를 풀고 장치가 지원하는 첫 묶음을 고르는 규칙과, 표의 접미사가 곁 파일 규칙에 있는지 봅니다(`TextureFormatFamily`).
+ * @brief 대상별 텍스처 형식 표를 풀고 장치가 지원하는 첫 묶음을 고르는 규칙과, 묶음의 접미사가 곁 파일 규칙에 있는지 봅니다(`TextureFormatFamily`).
  */
 #include "pch.h"
 
@@ -20,7 +20,6 @@
 #include "Engine/Config/PlatformConfigOverride.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
@@ -43,8 +42,7 @@ namespace
             bc._mask                            = "BC4_UNORM";
             bc._hdr                             = "BC6H_UF16";
             TextureFormatFamilySettings& astc   = settings._mapFamily["ASTC"];
-            astc._suffix                        = ".astc";
-            astc._color                         = "ASTC_4x4_UNORM";
+            astc._color                      = "ASTC_4x4_UNORM";
             astc._normal                        = "ASTC_4x4_UNORM";
             astc._mask                          = "ASTC_4x4_UNORM";
             astc._hdr                           = "R16G16B16A16_FLOAT";
@@ -161,25 +159,25 @@ SW_TEST_CASE( TextureFormatSelectionTest, UnknownNamesAreErrors )
 }
 
 /**
- * @brief [TextureFormatSelectionTest] 엔진 설정 파일의 표를 푼다 — 데스크톱 대상은 BC 하나이고, 접미사가 있는 묶음은 모두 곁 파일 규칙이 있다(없으면 쿠킹한 변형이 팩에 담기지 않는다)
+ * @brief [TextureFormatSelectionTest] 엔진 설정 파일의 묶음은 모두 코드의 접미사 표로 풀리고, 접미사가 있는 묶음은 곁 파일 규칙이 있다(없으면 쿠킹한 변형이 팩에 담기지 않는다).
+ *        표에 없는 묶음 이름은 접미사를 짐작하지 않고 오류다
  */
 SW_TEST_CASE( TextureFormatSelectionTest, CompanionsCoverEveryFamilySuffix )
 {
+    SW_EXPECT_LOG( "TextureFormats.NoVariantSuffix" );
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Config/Engine/EngineConfig.json" ), text ).has_value() );
-    JSONDocument document;
-    SW_REQUIRE_TRUE( document.parse( text, "EngineConfig.json" ) );
-    const JSONValue table = document.getRoot().get( "_textureFormats" );
+    EngineConfig config;
+    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigJSON( config, text, "EngineConfig.json" ) );
+    vector<TextureFormatFamily> listFamily;
+    SW_REQUIRE_TRUE( TextureFormatFamily::resolveCookFamilies( config._textureFormats, listFamily ) );
+    SW_REQUIRE_TRUE( listFamily.empty() == false );
 
-    const JSONValue families = table.get( "_mapFamily" );
-    SW_REQUIRE_TRUE( families.isObject() );
     vector<string> listCompanion;
     AssetCompanionRule::appendCompanionPaths( "engine/textures/a.dds", listCompanion );
-    for ( const string& familyName : families.getMemberNames() )
+    for ( const TextureFormatFamily& family : listFamily )
     {
-        const string suffix = families.get( familyName ).get( "_suffix" ).asString();
-        if ( suffix.empty() )
-            continue;
+        const string&                           suffix  = family._suffix;
         const string                            variant = TextureFormatFamily::makeVariantPath( "engine/textures/a.dds", suffix );
         fixed_string<constant::buffer::kMax256> message;
         message.assignFormatTruncated( "no SW_ASSET_COMPANION for the format suffix %#", suffix );
@@ -190,6 +188,11 @@ SW_TEST_CASE( TextureFormatSelectionTest, CompanionsCoverEveryFamilySuffix )
         SW_EXPECT_FALSE( VectorUtil::contains( listNested, TextureFormatFamily::makeVariantPath( variant, suffix ) ) );
     }
     SW_EXPECT_TRUE( TextureFormatFamily::makeVariantPath( "engine/textures/a.png", ".astc" ).empty() );
+
+    TextureFormatSettings settings         = TextureFormatSelectionTestUtil::makeSettings();
+    settings._mapFamily["PVRTC"]           = settings._mapFamily["ASTC"];
+    settings._mapTarget["Web"]._listFamily = { "BC", "PVRTC" };
+    SW_EXPECT_FALSE( TextureFormatFamily::resolveTarget( settings, "Web", listFamily ) );
 }
 
 /**

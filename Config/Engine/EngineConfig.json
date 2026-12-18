@@ -21,9 +21,9 @@
             "Web": { "_listPlatform": [ "Web" ], "_listFamily": [ "BC", "ASTC", "ETC2" ] }
         },
         "_mapFamily": {
-            "BC": { "_suffix": "", "_color": "BC7_UNORM", "_normal": "BC5_UNORM", "_mask": "BC4_UNORM", "_hdr": "BC6H_UF16" },
-            "ASTC": { "_suffix": ".astc", "_color": "ASTC_4x4_UNORM", "_normal": "ASTC_4x4_UNORM", "_mask": "ASTC_4x4_UNORM", "_hdr": "R16G16B16A16_FLOAT" },
-            "ETC2": { "_suffix": ".etc2", "_color": "ETC2_RGBA8_UNORM", "_normal": "EAC_RG11_UNORM", "_mask": "EAC_R11_UNORM", "_hdr": "R16G16B16A16_FLOAT" }
+            "BC": { "_color": "BC7_UNORM", "_normal": "BC5_UNORM", "_mask": "BC4_UNORM", "_hdr": "BC6H_UF16" },
+            "ASTC": { "_color": "ASTC_4x4_UNORM", "_normal": "ASTC_4x4_UNORM", "_mask": "ASTC_4x4_UNORM", "_hdr": "R16G16B16A16_FLOAT" },
+            "ETC2": { "_color": "ETC2_RGBA8_UNORM", "_normal": "EAC_RG11_UNORM", "_mask": "EAC_R11_UNORM", "_hdr": "R16G16B16A16_FLOAT" }
         }
     },
     "_audio": {
