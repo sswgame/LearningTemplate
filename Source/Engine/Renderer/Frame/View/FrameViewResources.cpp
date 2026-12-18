@@ -435,7 +435,7 @@ namespace sw
         const bool bNoPlacedTextures = _pDevice == nullptr || _pDevice->getCapabilities()._bPlacedTextures == SW_FALSE;
         if ( bNoPlacedTextures || aliasPlan._listPlaceable.size() < 2 )
             return;
-        IRHIDevice&                         factory = *_pDevice;
+        IRHIDevice&                         device = *_pDevice;
         vector<RenderGraphMemoryItem>       listItem;
         vector<const RenderPassAttachment*> listAttachment;
         for ( const RenderGraphAliasCandidate& candidate : aliasPlan._listPlaceable )
@@ -454,7 +454,7 @@ namespace sw
             const RHITextureDesc desc = TransientAttachmentPool::makeTextureDesc(
                 pAttachment->_format, false, pAttachment->getOps(), TransientAttachmentPool::computeScaledExtent( pool.getExtent( pAttachment->_resolutionSpace, true ), pAttachment->_resolutionDivisor ),
                 TransientAttachmentPool::computeScaledExtent( pool.getExtent( pAttachment->_resolutionSpace, false ), pAttachment->_resolutionDivisor ), false );
-            const RHITextureAllocationInfo info = factory.getTextureAllocationInfo( desc );
+            const RHITextureAllocationInfo info = device.getTextureAllocationInfo( desc );
             if ( info._sizeBytes == 0 )
                 continue;
             listItem.push_back( RenderGraphMemoryItem{ candidate._name, info._sizeBytes, info._alignment, candidate._firstLevel, candidate._lastLevel } );

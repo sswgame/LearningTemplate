@@ -195,11 +195,10 @@ namespace sw
     {
         if ( pDevice != nullptr )
         {
-            IRHIDevice& factory = *pDevice;
             for ( const RetiredTexture& retired : _listRetired )
             {
                 if ( retired._srv != kInvalidDescriptorIndex )
-                    factory.unregisterBindlessTexture( retired._srv );
+                    pDevice->unregisterBindlessTexture( retired._srv );
                 pDevice->releaseHandle( retired._texture );
             }
         }
@@ -218,21 +217,20 @@ namespace sw
     {
         if ( page._bytes.empty() || page._bFailed == SW_TRUE )
             return;
-        IRHIDevice& factory = device;
-        if ( ensurePageTexture( factory, page ) == false )
+        if ( ensurePageTexture( device, page ) == false )
             return;
-        if ( registerPage( factory, page ) == false )
+        if ( registerPage( device, page ) == false )
             return;
 
         // 실패 규칙: `Busy` 는 더티 상태를 그대로 두고 다음 프레임에 다시 낸다(미러가 최신 내용을 들고 있다). `Rejected` 는 다시 내도 안 되는 요청이라
         // 오류를 남기고 이 페이지를 멈춘다(`failPage`). 어느 쪽도 더티 상태를 버리고 지나가지 않는다.
         if ( page._bWholePageDirty == SW_TRUE )
-            uploadWholePage( factory, page );
+            uploadWholePage( device, page );
         else
-            uploadRegions( factory, page );
+            uploadRegions( device, page );
     }
 
-    bool CanvasGlyphAtlasTexture::ensurePageTexture( IRHIDevice& factory, AtlasPage& page )
+    bool CanvasGlyphAtlasTexture::ensurePageTexture( IRHIDevice& device, AtlasPage& page )
     {
         if ( page._texture != nullptr )
             return true;
@@ -245,7 +243,7 @@ namespace sw
         desc._bIsRenderTarget    = SW_FALSE;
         desc._bIsDepthStencil    = SW_FALSE;
         desc._bIsUnorderedAccess = SW_FALSE;
-        page._texture            = factory.createTexture( RHIResourceCreateKey{}, desc );
+        page._texture            = device.createTexture( RHIResourceCreateKey{}, desc );
         if ( page._texture == nullptr )
         {
             failPage( page, "could not be created" );
@@ -256,13 +254,13 @@ namespace sw
         return true;
     }
 
-    bool CanvasGlyphAtlasTexture::registerPage( IRHIDevice& factory, AtlasPage& page )
+    bool CanvasGlyphAtlasTexture::registerPage( IRHIDevice& device, AtlasPage& page )
     {
         // 새 페이지는 첫 전체 업로드의 티켓이 `Complete` 가 된 프레임에 등록한다. 그 전에는 이 페이지의 글리프를 그리지 않고(SRV 가 없다), 그동안 쌓인 구간은
         // 등록한 프레임에 이어서 올린다(등록 전에 구간을 내면 마지막 전송이 늘 새것이라 등록이 계속 밀린다).
         if ( page._srv != kInvalidDescriptorIndex || page._registerTicket.isValid() == false )
             return true;
-        const AsyncLoadState status = factory.pollTransfer( page._registerTicket );
+        const AsyncLoadState status = device.pollTransfer( page._registerTicket );
         if ( status == AsyncLoadState::Pending )
             return false;
         if ( status == AsyncLoadState::Failed )
@@ -271,7 +269,7 @@ namespace sw
             return false;
         }
         page._registerTicket = RHITransferTicket{};
-        page._srv            = factory.registerBindlessTexture( page._texture );
+        page._srv            = device.registerBindlessTexture( page._texture );
         if ( page._srv == kInvalidDescriptorIndex )
         {
             failPage( page, "could not be registered for bindless sampling" );
@@ -280,13 +278,13 @@ namespace sw
         return true;
     }
 
-    void CanvasGlyphAtlasTexture::uploadWholePage( IRHIDevice& factory, AtlasPage& page )
+    void CanvasGlyphAtlasTexture::uploadWholePage( IRHIDevice& device, AtlasPage& page )
     {
         RHITextureUploadDesc upload{};
         upload._pData                  = page._bytes.data();
         upload._sizeBytes              = static_cast<uint32>( page._bytes.size() );
         upload._mipLevels              = 1;
-        const RHITransferSubmit submit = factory.submitTextureUpload( page._texture, upload );
+        const RHITransferSubmit submit = device.submitTextureUpload( page._texture, upload );
         if ( submit._result == RHISubmitResult::Busy )
             return;
         if ( submit.isAccepted() == false )
@@ -301,7 +299,7 @@ namespace sw
             page._registerTicket = submit._ticket;
     }
 
-    void CanvasGlyphAtlasTexture::uploadRegions( IRHIDevice& factory, AtlasPage& page )
+    void CanvasGlyphAtlasTexture::uploadRegions( IRHIDevice& device, AtlasPage& page )
     {
         const uint32 pageSize = page._pageSize;
         // 구간은 기다리지 않고 잇달아 낸다. 같은 텍스처에 낸 전송은 낸 순서대로, 뒤에 낼 프레임 커맨드보다 먼저 실행된다(전송 계약 3).
@@ -323,7 +321,7 @@ namespace sw
             upload._y                      = region._y;
             upload._width                  = region._width;
             upload._height                 = region._height;
-            const RHITransferSubmit submit = factory.submitTextureRegionUpload( page._texture, upload );
+            const RHITransferSubmit submit = device.submitTextureRegionUpload( page._texture, upload );
             if ( submit._result == RHISubmitResult::Busy )
                 break;
             if ( submit.isAccepted() == false )

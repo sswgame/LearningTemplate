@@ -273,12 +273,11 @@ namespace sw
     {
         if ( _listScratchSkinRestRegion.empty() )
             return;
-        IRHIDevice* pFactory = pDevice;
-        recordUploadResult( pFactory->updateBufferRegions( _skinRest._buffer, _listScratchSkinRest.data(), _listScratchSkinRest.size() * sizeof( _listScratchSkinRest[0] ), _listScratchSkinRestRegion.data(),
-                                                           static_cast<uint32>( _listScratchSkinRestRegion.size() ) ) );
-        recordUploadResult( pFactory->updateBufferRegions( _skinWeight._buffer, _listScratchSkinWeight.data(), _listScratchSkinWeight.size() * sizeof( _listScratchSkinWeight[0] ),
-                                                           _listScratchSkinWeightRegion.data(),
-                                                           static_cast<uint32>( _listScratchSkinWeightRegion.size() ) ) );
+        recordUploadResult( pDevice->updateBufferRegions( _skinRest._buffer, _listScratchSkinRest.data(), _listScratchSkinRest.size() * sizeof( _listScratchSkinRest[0] ), _listScratchSkinRestRegion.data(),
+                                                          static_cast<uint32>( _listScratchSkinRestRegion.size() ) ) );
+        recordUploadResult( pDevice->updateBufferRegions( _skinWeight._buffer, _listScratchSkinWeight.data(), _listScratchSkinWeight.size() * sizeof( _listScratchSkinWeight[0] ),
+                                                          _listScratchSkinWeightRegion.data(),
+                                                          static_cast<uint32>( _listScratchSkinWeightRegion.size() ) ) );
     }
 
     void GPUMeshMorphPool::recordUploadResult( RHISubmitResult result )

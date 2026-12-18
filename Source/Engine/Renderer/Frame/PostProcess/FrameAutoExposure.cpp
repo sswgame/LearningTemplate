@@ -137,18 +137,17 @@ namespace sw
 
     void FrameAutoExposure::readBackAdaptation( FrameViewTarget& view ) const
     {
-        IRHIDevice* const pFactory = _pDevice;
-        if ( pFactory == nullptr )
+        if ( _pDevice == nullptr )
             return;
         if ( view._exposureReadbackTicket.isValid() )
         {
-            const AsyncLoadState status = pFactory->pollTransfer( view._exposureReadbackTicket );
+            const AsyncLoadState status = _pDevice->pollTransfer( view._exposureReadbackTicket );
             if ( status == AsyncLoadState::Pending )
                 return;
             vector<uint8> listByte;
-            const bool    bTaken = status == AsyncLoadState::Ready && pFactory->takeTextureReadback( view._exposureReadbackTicket, listByte );
+            const bool    bTaken = status == AsyncLoadState::Ready && _pDevice->takeTextureReadback( view._exposureReadbackTicket, listByte );
             if ( bTaken == false )
-                pFactory->discardTextureReadback( view._exposureReadbackTicket );
+                _pDevice->discardTextureReadback( view._exposureReadbackTicket );
             float32 arrEv[2]{};
             if ( bTaken && listByte.size() >= sizeof( arrEv ) )
             {
@@ -162,7 +161,7 @@ namespace sw
         if ( view._autoExposureHistory.hasContent() == false )
             return;
         RHITextureMipSpan       layout{};
-        const RHITransferSubmit submit = pFactory->submitTextureReadback( view._autoExposureHistory.getCurrent()._texture, 0, 0, layout );
+        const RHITransferSubmit submit = _pDevice->submitTextureReadback( view._autoExposureHistory.getCurrent()._texture, 0, 0, layout );
         if ( submit.isAccepted() )
             view._exposureReadbackTicket = submit._ticket; // `Busy`(스테이징이 찼다)면 다음 프레임에 다시 낸다
     }

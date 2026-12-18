@@ -323,9 +323,8 @@ namespace sw::editor
         result._height = _texture._desc._height;
 
         // GPU 읽기만 이 스레드(디바이스 스레드)에서 한다. 풀기 · 뒤집기 · 마젠타 비율 · 쓰기는 워커의 일이다(`runWriteJob`).
-        IRHIDevice* const    pFactory = &device;
         EditorUICaptureWrite write{};
-        const bool           bRead = pFactory != nullptr && RHITransferUtil::readbackTexture2DAndWait( *pFactory, _texture._texture, 0, 0, write._bytes, write._layout );
+        const bool           bRead = RHITransferUtil::readbackTexture2DAndWait( device, _texture._texture, 0, 0, write._bytes, write._layout );
         if ( bRead )
         {
             write._layout._pData     = nullptr; // `_bytes` 를 옮기면 가리킬 곳이 바뀔 수 있다 - 워커는 `_bytes` 로 읽는다
