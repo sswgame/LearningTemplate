@@ -14,13 +14,15 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 
+#include "Game/Samples/Hub/Dev/ScenarioTest/CrowdGridLayout.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     /**
      * @class CharacterCrowdSpawnerComponent
-     * @brief 캐릭터 N 개를 이 오브젝트 둘레의 상자에 세워 가운데로 걷게 합니다. 파일 머리말 참고.
+     * @brief 캐릭터 N 개를 이 오브젝트 둘레의 상자에 세워 가운데로 걷게 합니다(캐릭터 컨트롤러 부하 시나리오).
      */
     REFLECT()
     class CharacterCrowdSpawnerComponent : public Component
@@ -93,10 +95,9 @@ namespace sw
 
     void CharacterCrowdSpawnerComponent::spawnCharacters( GameObjectManager& manager )
     {
-        const SceneComponent* pScene  = getOwner()->getPrimarySceneComponent();
-        const float3          center  = pScene != nullptr ? pScene->getWorldPosition() : float3{};
-        const uint32          columns = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( MathUtil::sqrt( static_cast<float32>( _characterCount ) ) ) );
-        const float32         spacing = columns > 0 ? ( 2.0f * _halfExtent ) / static_cast<float32>( columns ) : 0.0f;
+        const SceneComponent* pScene = getOwner()->getPrimarySceneComponent();
+        const float3          center = pScene != nullptr ? pScene->getWorldPosition() : float3{};
+        const CrowdGridLayout grid( _characterCount, _halfExtent );
         for ( uint32 index = 0; index < _characterCount; ++index )
         {
             GameObject* pObject = manager.createGameObject( hashed_string( "CrowdCharacter" ) );
@@ -105,10 +106,9 @@ namespace sw
             CharacterControllerComponent* pCharacter = pObject->addComponent<CharacterControllerComponent>();
             if ( pCharacter == nullptr )
                 continue;
-            // 칸 가운데에 발을 바닥 조금 위로 세운다 — 처음부터 겹치지 않게.
-            const float32 offsetX = -_halfExtent + spacing * ( static_cast<float32>( index % columns ) + 0.5f );
-            const uint32  gridRow = index / columns;
-            const float32 offsetZ = -_halfExtent + spacing * ( static_cast<float32>( gridRow ) + 0.5f );
+            const float3  offset  = grid.computeCellOffset( index );
+            const float32 offsetX = offset._x;
+            const float32 offsetZ = offset._z;
             pCharacter->setLocalPosition( float3{ center._x + offsetX, center._y + CharacterCrowdSpawnerInternal::kFootClearance, center._z + offsetZ } );
             const float32 distance = MathUtil::sqrt( offsetX * offsetX + offsetZ * offsetZ );
             const float32 scale    = distance > 0.0f ? _walkSpeed / distance : 0.0f;

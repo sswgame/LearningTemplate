@@ -318,10 +318,7 @@ namespace sw
                                &ShooterEffectWatchInternal::readEffectsShowing, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( shooterNearestEnemyDistance, "Shooter.NearestEnemyDistance", "Distance (m) from the first shooter player's eye to the nearest enemy chest; no value without enemies",
                                    ShooterPlayerComponent, &ShooterEffectWatchInternal::readNearestEnemyDistance, Simulation );
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct ShooterAvatarWatchInternal

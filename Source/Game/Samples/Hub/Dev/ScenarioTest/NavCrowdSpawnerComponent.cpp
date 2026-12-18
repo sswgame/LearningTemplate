@@ -2,7 +2,6 @@
 
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/DeterministicRandom32.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
@@ -11,6 +10,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 
+#include "Game/Samples/Hub/Dev/ScenarioTest/CrowdGridLayout.h"
 #include "Game/Samples/Hub/Dev/ScenarioTest/NavWanderComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -19,7 +19,7 @@ namespace sw
 {
     /**
      * @class NavCrowdSpawnerComponent
-     * @brief 떠돌이 에이전트 N 개를 이 오브젝트 둘레의 집 상자에 세웁니다. 파일 머리말 참고.
+     * @brief 떠돌이 에이전트 N 개를 이 오브젝트 둘레의 집 상자에 세웁니다(내비 부하 시나리오 `load/navcrowd`).
      */
     REFLECT()
     class NavCrowdSpawnerComponent : public Component
@@ -69,10 +69,9 @@ namespace sw
 
     void NavCrowdSpawnerComponent::spawnAgents( GameObjectManager& manager )
     {
-        const SceneComponent* pScene  = getOwner()->getPrimarySceneComponent();
-        const float3          center  = pScene != nullptr ? pScene->getWorldPosition() : float3{};
-        const uint32          columns = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( MathUtil::sqrt( static_cast<float32>( _agentCount ) ) ) );
-        const float32         spacing = columns > 0 ? ( 2.0f * _halfExtent ) / static_cast<float32>( columns ) : 0.0f;
+        const SceneComponent* pScene = getOwner()->getPrimarySceneComponent();
+        const float3          center = pScene != nullptr ? pScene->getWorldPosition() : float3{};
+        const CrowdGridLayout grid( _agentCount, _halfExtent );
         for ( uint32 index = 0; index < _agentCount; ++index )
         {
             GameObject* pObject = manager.createGameObject( hashed_string( "NavWanderer" ) );
@@ -84,11 +83,7 @@ namespace sw
             const bool             bAllAdded = pBody != nullptr && pAgent != nullptr && pWander != nullptr;
             if ( bAllAdded == false )
                 continue;
-            // 칸 가운데에 세운다 — 처음부터 겹치지 않게(군중이 밀어내는 데 프레임을 쓰지 않는다).
-            const float32 offsetX = -_halfExtent + spacing * ( static_cast<float32>( index % columns ) + 0.5f );
-            const uint32  gridRow = index / columns;
-            const float32 offsetZ = -_halfExtent + spacing * ( static_cast<float32>( gridRow ) + 0.5f );
-            pBody->setLocalPosition( float3{ center._x + offsetX, center._y, center._z + offsetZ } );
+            pBody->setLocalPosition( center + grid.computeCellOffset( index ) );
             pAgent->setAgentType( _agentType );
             pAgent->setMaxSpeed( _maxSpeed );
             pAgent->setDriveMode( NavAgentDriveMode::Transform );

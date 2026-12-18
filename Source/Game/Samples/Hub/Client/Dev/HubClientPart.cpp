@@ -32,7 +32,6 @@ namespace sw
             if ( pPassRegistry != nullptr && StressTestSceneSettings::loadForGame( settings ) )
                 _renderDemo = make_unique<TestbedRenderDemo>( *pPassRegistry, settings );
 
-            // 이 템플릿이 하는 일은 벤치 하네스를 시작하는 것뿐입니다. 새 게임을 시작할 때는 `Client/` 를 지우고 자기 씬을 만듭니다.
             _benchScene = make_unique<StressTestScene>();
             if ( _benchScene->spawnFromGlobals() == false )
                 _benchScene.reset();

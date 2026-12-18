@@ -101,11 +101,11 @@ namespace sw
         outListObject.push_back( pEnemy->getHandle() );
 
         // 칼은 강체(손을 따라갈 때는 키네마틱, 손에서 떨어지면 동적)와 메시, 소켓 부착으로 구성합니다.
-        GameObject*             pSword     = pObjects->createGameObject( hashed_string( "CombatSword" ) );
-        RigidBodyComponent*     pSwordBody = pSword->addComponent<RigidBodyComponent>();
-        MeshComponent*          pSwordMesh = pSword->addComponent<MeshComponent>();
-        SocketBindingComponent* pBinding   = pSword->addComponent<SocketBindingComponent>();
-        PhysicsShapeDesc3D      blade;
+        GameObject*         pSword     = pObjects->createGameObject( hashed_string( "CombatSword" ) );
+        RigidBodyComponent* pSwordBody = pSword->addComponent<RigidBodyComponent>();
+        MeshComponent*      pSwordMesh = pSword->addComponent<MeshComponent>();
+        pSword->addComponent<SocketBindingComponent>();
+        PhysicsShapeDesc3D blade;
         blade._halfExtents   = float3{ 0.08f, 0.62f, 0.04f };
         blade._localPosition = float3{ 0.0f, 0.42f, 0.0f };
         pSwordBody->setShape( blade );
@@ -114,7 +114,6 @@ namespace sw
         pSwordBody->setMaterial( hashed_string( "Metal" ) );
         pSwordMesh->setMeshID( settings._combatSwordMesh );
         pSwordMesh->setMaterialPath( settings._combatSwordMaterial );
-        (void)pBinding;
         outListObject.push_back( pSword->getHandle() );
 
         // 연출 오브젝트가 프레임 순서대로 전투 연출을 진행합니다.
@@ -126,9 +125,8 @@ namespace sw
         outListObject.push_back( pGameMode->getHandle() );
     }
 
-    void StressTestCombatComponent::followHandSocket( GameObjectManager& manager, GameObject& enemy, GameObject& sword ) const
+    void StressTestCombatComponent::followHandSocket( GameObject& enemy, GameObject& sword ) const
     {
-        (void)manager;
         SocketBindingComponent* pBinding = sword.getComponent<SocketBindingComponent>();
         SkeletalMeshComponent*  pUnit    = enemy.getComponent<SkeletalMeshComponent>();
         float4x4                hand;
@@ -191,40 +189,38 @@ namespace sw
         // 틱이 끝난 뒤(게임 스레드)로 미룹니다. 이 틱은 워커 스레드에서 실행될 수 있습니다.
         context.deferPostTickOnComponent( *this, []( StressTestCombatComponent& combat, GameObjectManager& manager )
         {
-            StressTestCombatComponent* pCombat      = &combat;
-            GameObjectManager*         pManager     = &manager;
-            GameObject*                pEnemyObject = pManager->resolveGameObject( pCombat->_enemy );
-            GameObject*                pSwordObject = pManager->resolveGameObject( pCombat->_sword );
+            GameObject* pEnemyObject = manager.resolveGameObject( combat._enemy );
+            GameObject* pSwordObject = manager.resolveGameObject( combat._sword );
             if ( pEnemyObject == nullptr || pSwordObject == nullptr )
                 return;
-            pCombat->logFootstep( *pEnemyObject );
-            pCombat->logEverySecond( *pEnemyObject, *pSwordObject );
-            pCombat->followHandSocket( *pManager, *pEnemyObject, *pSwordObject );
-            if ( pCombat->_stage == 0 && pCombat->_frame >= 60 )
+            combat.logFootstep( *pEnemyObject );
+            combat.logEverySecond( *pEnemyObject, *pSwordObject );
+            combat.followHandSocket( *pEnemyObject, *pSwordObject );
+            if ( combat._stage == 0 && combat._frame >= 60 )
             {
-                pCombat->shootAt( *pManager, *pEnemyObject, "head", false );
-                pCombat->_stage = 1;
+                combat.shootAt( manager, *pEnemyObject, "head", false );
+                combat._stage = 1;
             }
-            else if ( pCombat->_stage == 1 && pCombat->_frame >= 120 )
+            else if ( combat._stage == 1 && combat._frame >= 120 )
             {
-                pCombat->shootAt( *pManager, *pEnemyObject, "chest", false );
-                pCombat->_stage = 2;
+                combat.shootAt( manager, *pEnemyObject, "chest", false );
+                combat._stage = 2;
             }
-            else if ( pCombat->_stage == 2 && pCombat->_frame >= 180 )
+            else if ( combat._stage == 2 && combat._frame >= 180 )
             {
-                pCombat->shootAt( *pManager, *pEnemyObject, "chest", true );
+                combat.shootAt( manager, *pEnemyObject, "chest", true );
                 SocketBindingComponent* pBinding = pSwordObject->getComponent<SocketBindingComponent>();
                 if ( pBinding != nullptr && pBinding->release( SocketReleaseMode::Physics, float3{ 1.2f, 2.0f, -1.0f } ) )
-                    SW_LOG_INFO_ID( "StressTestCombat.TSwordReleasedPhysics", "[StressTestCombat] t=%# sword released from '%#' to physics", pCombat->_elapsed, StressTestCombatComponentInternal::kHandSocket );
-                pCombat->_stage = 3;
+                    SW_LOG_INFO_ID( "StressTestCombat.TSwordReleasedPhysics", "[StressTestCombat] t=%# sword released from '%#' to physics", combat._elapsed, StressTestCombatComponentInternal::kHandSocket );
+                combat._stage = 3;
             }
-            else if ( pCombat->_stage == 3 && pCombat->_frame >= 900 )
+            else if ( combat._stage == 3 && combat._frame >= 900 )
             {
                 RagdollComponent* pRagdoll        = pEnemyObject->getComponent<RagdollComponent>();
                 const bool        bRagdollSettled = pRagdoll != nullptr && pRagdoll->isAsleep() && pRagdoll->startGetUp();
                 if ( bRagdollSettled )
-                    SW_LOG_INFO_ID( "StressTestCombat.TRagdollSettledGet", "[StressTestCombat] t=%# ragdoll settled -> get up", pCombat->_elapsed );
-                pCombat->_stage = 4;
+                    SW_LOG_INFO_ID( "StressTestCombat.TRagdollSettledGet", "[StressTestCombat] t=%# ragdoll settled -> get up", combat._elapsed );
+                combat._stage = 4;
             }
         } );
     }
