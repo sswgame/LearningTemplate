@@ -7,7 +7,6 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/TimePoint.h"
-#include "Core/Time/TimeRolloverUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -27,16 +26,15 @@ SW_TEST_CASE( TimeTest, ShaderTimeFoldKeepsMillisecondsAfterTenHours )
 {
     constexpr sw::Duration kRollover = sw::Duration::fromSeconds( 3600 );
     constexpr float64      kTenHours = 10.0 * 3600.0 + 12.25;
-    const float32          before    = sw::TimeRolloverUtil::fold( kTenHours, kRollover );
-    const float32          after     = sw::TimeRolloverUtil::fold( kTenHours + 0.001, kRollover );
+    const float32          before    = sw::Duration::fromSeconds( kTenHours ).foldInto( kRollover ).toSecondsFloat32();
+    const float32          after     = sw::Duration::fromSeconds( kTenHours + 0.001 ).foldInto( kRollover ).toSecondsFloat32();
     const float32          unfoldedA = static_cast<float32>( kTenHours );
     const float32          unfoldedB = static_cast<float32>( kTenHours + 0.001 );
     SW_EXPECT_NEAR( 12.25f, before, 1e-3f );
     SW_EXPECT_NEAR( 0.001f, after - before, 3e-4f );
     SW_EXPECT_TRUE_MSG( unfoldedB - unfoldedA == 0.0f || unfoldedB - unfoldedA > 0.002f, "the unfolded float32 must lose the millisecond (the defect this fold removes)" );
-    SW_EXPECT_NEAR( 0.5f, sw::TimeRolloverUtil::fold( kRollover.toSeconds() + 0.5, kRollover ), 1e-4f );
-    SW_EXPECT_NEAR( 3599.0f, sw::TimeRolloverUtil::fold( -1.0, kRollover ), 1e-3f );
-}
+    SW_EXPECT_TRUE( ( kRollover + sw::Duration::fromMilliseconds( 500 ) ).foldInto( kRollover ) == sw::Duration::fromMilliseconds( 500 ) );
+    SW_EXPECT_TRUE( sw::Duration::fromSeconds( -1 ).foldInto( kRollover ) == sw::Duration::fromSeconds( 3599 ) );}
 
 // 결함(ScopedTimer): 경과를 읽을 때마다 프레임 타이머의 기준을 옮겨 두 번째 읽기가 0 이었다. 읽기는 const 라 기준을 옮기는 꼴이 컴파일되지 않는다.
 static_assert( std::is_invocable_v<decltype( &sw::ScopedTimer::getElapsed ), const sw::ScopedTimer&>, "reading a scoped timer must not move its start" );

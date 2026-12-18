@@ -1130,7 +1130,7 @@ namespace sw
         MemoryBudgetSettings _memoryBudget{}; ///< 메모리 태그 예산 표(배포본은 프로파일러가 없어 듣지 않는다)
 
         /**
-         * @brief 셰이더로 보내는 시간(머티리얼 시간 · VAT 시계 · 시간 구동 컴퓨트)을 접는 주기(초)입니다(`TimeRolloverUtil::fold`).
+         * @brief 셰이더로 보내는 시간(머티리얼 시간 · VAT 시계 · 시간 구동 컴퓨트)을 접는 주기(초)입니다(`Duration::foldInto`).
          * @details 셰이더 칸이 float32 라 접지 않으면 긴 실행에서 시간이 끊긴다(감사 C-12). 주기마다 한 번 시간이 0 으로 돌아간다 — Godot `time_rollover_secs` 와 같은 값이다.
          */
         PROPERTY( Min = 1, Units = s )
