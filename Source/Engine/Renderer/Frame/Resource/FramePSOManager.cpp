@@ -454,7 +454,7 @@ namespace sw
             computeJob._entryPoint          = std::move( stages._listStage.front()._entryPoint );
             computeJob._listDefine          = std::move( stages._listStage.front()._listDefine );
             computeJob._passType            = passType;
-            computeJob._parameters          = ComputeShaderParameterTable{ info.getComputeParameters(), info.getComputeParameterCount() };
+            computeJob._parameters          = info.getComputeParameterTable();
             // 웨이브 없는 장치는 같은 커널의 원자 연산 변형을 쓴다(쿠커가 두 변형을 모두 굽는다).
             RenderPassKindInfo::appendWaveOperationDefine( passType, caps._bWaveOperations != SW_FALSE, computeJob._listDefine );
         }

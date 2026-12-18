@@ -283,16 +283,15 @@ namespace sw
         vector<RenderGraphPassDesc>     listFramePass;
         for ( const DataPath& passRef : _desc._listRenderFeatureRef )
         {
-            RenderFeatureAsset renderPass;
-            if ( renderPass.load( AssetID{ passRef.get() }, SerializeFormat::XML ) == false )
+            RenderFeatureDesc refDesc;
+            if ( ReflectedXMLFile::loadDesc( AssetID{ passRef.get() }, refDesc ) == false )
             {
                 SW_LOG_ERROR_ID( "RenderPipelineAsset.RenderPassRefNotLoaded", "[%#] render pass '%#' could not be loaded", sourcePath, passRef.get() );
                 return false;
             }
-            const RenderFeatureDesc& refDesc = renderPass.getDesc();
-            listAttachment.insert( listAttachment.end(), refDesc._listAttachment.begin(), refDesc._listAttachment.end() );
-            listResource.insert( listResource.end(), refDesc._listResource.begin(), refDesc._listResource.end() );
-            listFramePass.insert( listFramePass.end(), refDesc._listFramePass.begin(), refDesc._listFramePass.end() );
+            listAttachment.insert( listAttachment.end(), std::make_move_iterator( refDesc._listAttachment.begin() ), std::make_move_iterator( refDesc._listAttachment.end() ) );
+            listResource.insert( listResource.end(), std::make_move_iterator( refDesc._listResource.begin() ), std::make_move_iterator( refDesc._listResource.end() ) );
+            listFramePass.insert( listFramePass.end(), std::make_move_iterator( refDesc._listFramePass.begin() ), std::make_move_iterator( refDesc._listFramePass.end() ) );
         }
         listAttachment.insert( listAttachment.end(), std::make_move_iterator( _desc._listAttachment.begin() ), std::make_move_iterator( _desc._listAttachment.end() ) );
         listResource.insert( listResource.end(), std::make_move_iterator( _desc._listResource.begin() ), std::make_move_iterator( _desc._listResource.end() ) );
@@ -1857,7 +1856,7 @@ namespace sw
             }
 
             /**
-             * @brief 3-5) 후처리 품질로 건너뛰는 패스(`_minPostQuality`)는 후처리를 끈 뷰처럼 건너뛸 수 있는 타입(kSkipsWithoutPostProcess — 원본을 넘기거나 기본 클리어)만이다.
+             * @brief 3-5) 후처리 품질로 건너뛰는 패스(`_minPostQuality`)는 후처리를 끈 뷰처럼 건너뛸 수 있는 타입(`shouldSkipWithoutPostProcess` — 출력이 원본을 가리키거나 없다)만이다.
              * @details 다른 타입을 건너뛰면 출력 첨부에 지난 프레임 값이 남는다.
              */
             static uint32 validateMinPostQuality( const RenderPipelineDesc& desc, string_view sourcePath )
@@ -2252,20 +2251,4 @@ namespace sw
     } // namespace
 
     SW_SHARED_ASSET_CACHE( RenderPipeline, RenderPipelineAsset, RenderPipelineAsset::kAssetType.withLoader( AssetTypeLoader::with<RenderPipelineAsset, &loadPipelineAsset>( MemoryTag::RenderCPU ) ) );
-} // namespace sw
-
-// ------------------------------------------------------------------------------
-// RenderFeatureAsset
-// ------------------------------------------------------------------------------
-namespace sw
-{
-    bool RenderFeatureAsset::load( const AssetID& assetID, SerializeFormat format )
-    {
-        if ( format != SerializeFormat::XML )
-        {
-            SW_LOG_ERROR_ID( "RenderFeatureAsset.UnsupportedFormat", "RenderFeatureAsset '%#' reads XML only.", assetID.view() );
-            return false;
-        }
-        return ReflectedXMLFile::loadDesc( assetID, _desc );
-    }
 } // namespace sw

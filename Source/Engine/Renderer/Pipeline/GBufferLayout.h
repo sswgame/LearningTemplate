@@ -4,9 +4,8 @@
  * @details 셰이더 쪽 쓰기(`SurfaceOutput::pack`, binding_output.hlsli)와 읽기(`PassTexture::loadGbuffer*`, binding_texture.hlsli)는 HLSL 이라 이 표를 include 하지 못한다.
  *          그래서 셰이더는 같은 판 번호(`SW_GBUFFER_LAYOUT_VERSION`, binding_output.hlsli)를 적고 단위 테스트(`GBufferLayoutTest`)가 두 번호를 맞춘다 — 한쪽만 바꾸면 테스트가 진다.
  *          언리얼의 GBuffer 정의(`FGBufferInfo` · ShadingModelID · CustomData)와 같은 자리다. 바꾸려면 이 표의 판을 올리고 셰이더 · 검증 · 표시를 함께 바꾼다.
- *          판 3(이 표): 알베도 알파 = 셰이딩 모델 번호(0 = 그리지 않음 — 옛 그려짐 표시를 대신한다), 머티리얼 = 금속도 · 거칠기 · 반사율 · 가림, 사용자 칸 RGBA8 한 장
- *          (번호마다의 뜻 — shading_model_ids.hlsli), 장면 색(LitColor)에 자체 발광. 대역폭: 1080p 에서 RGBA8 한 장 = 프레임당 쓰기 · 읽기 약 16 MB 더.
- *          병합 지점: W10 이 판 2 로 화면 속도(SceneVelocity, R16G16_FLOAT)를 넷째 MRT 로 더했다 — 합치면 속도 SV_TARGET3, 사용자 칸 4, 장면 색 5 이고 판은 3 그대로다.
+ *          지금 판(`kVersion`): 알베도 알파 = 셰이딩 모델 번호(0 = 그리지 않음), 머티리얼 = 금속도 · 거칠기 · 반사율 · 가림, 화면 속도(SceneVelocity, R16G16_FLOAT) SV_TARGET3,
+ *          사용자 칸 RGBA8 한 장 SV_TARGET4(번호마다의 뜻 — shading_model_ids.hlsli), 장면 색(LitColor, 자체 발광) SV_TARGET5. 대역폭: 1080p 에서 RGBA8 한 장 = 프레임당 쓰기 · 읽기 약 16 MB 더.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -97,10 +96,6 @@ namespace sw
               { { "Scene R (emissive + lit)", GBufferChannelKind::Float }, { "Scene G", GBufferChannelKind::Float }, { "Scene B", GBufferChannelKind::Float }, { "", GBufferChannelKind::Unused } }, 3, SW_TRUE },
         };
         // clang-format on
-
-        /** @brief MRT 포맷 표입니다(`RenderPassKindInfo` 의 G버퍼 패스 행이 PSO 포맷으로 쓴다). */
-        static constexpr RHIFormat kArrColorFormat[kAttachmentCount] = { kArrAttachment[0]._format, kArrAttachment[1]._format, kArrAttachment[2]._format, kArrAttachment[3]._format,
-                                                                         kArrAttachment[4]._format, kArrAttachment[5]._format };
 
         /**
          * @brief 셰이딩 모델 번호(아래 `SW_SHADING_MODEL_ID_BITS` 비트)와 받는 쪽 조명 채널(위 비트)을 8 비트 칸 값으로(셰이더 `SurfaceOutput::encodeShadingModel` 과 같은 식).

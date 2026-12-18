@@ -3,7 +3,7 @@
  * @brief 리플렉션 desc 하나를 XML 파일로 읽고(에셋 id) 씁니다(디스크 경로 - `AssetPaths::toDiskPath` 로 푼 것). 데이터 에셋 로더(`loadAsset` — 읽고 `validate` 로 검사)도 여기 있습니다.
  *
  * [왜 있는가]
- * 에셋들(`RenderFeatureAsset` · `RenderPipelineAsset` · `NetEmulationPresetTable`)이 "리플렉션 desc 하나를 에셋 상대 경로의 XML 로 오간다" 는
+ * 에셋들(`RenderPipelineAsset`(묶음 `RenderFeatureDesc` 포함) · `NetEmulationPresetTable`)이 "리플렉션 desc 하나를 에셋 상대 경로의 XML 로 오간다" 는
  * 같은 일을 합니다: `findType<Desc>()` · 널 검사 · 경로 해석 · `XMLSerializer` 호출 · 실패 로그. 둘이 따로 들면 한쪽만 고쳐
  * 다른 쪽이 조용히 다르게 동작합니다.
  *

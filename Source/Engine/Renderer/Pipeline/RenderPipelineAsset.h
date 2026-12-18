@@ -2,8 +2,8 @@
  * @file RenderPipelineAsset.h
  * @brief 프레임 렌더 파이프라인 디스크립터(패스 그래프 + 임시 어태치먼트)입니다.
  *
- * RenderFeatureAsset 와의 차이:
- * - RenderPass = 여러 파이프라인이 함께 쓰는 첨부 묶음(이름, 포맷, 클리어)
+ * RenderFeatureDesc 와의 차이:
+ * - RenderFeature = 여러 파이프라인이 함께 쓰는 묶음(첨부 · 프레임 자원 · 프레임 패스)
  * - Pipeline   = 프레임 그래프 + 패스별 PSO(셰이더, 진입점, 블렌드 · 깊이 · 컬, 퍼뮤테이션)
  */
 #pragma once
@@ -137,8 +137,6 @@ namespace sw
 
         /** @brief 빈 파이프라인 서술로 만듭니다. */
         RenderPipelineAsset() = default;
-        /** @brief 가상 소멸자입니다. */
-        virtual ~RenderPipelineAsset() = default;
 
         /** @brief 복사를 금지합니다. */
         RenderPipelineAsset( const RenderPipelineAsset& ) = delete;
@@ -264,7 +262,7 @@ namespace sw
 } // namespace sw
 
 // ------------------------------------------------------------------------------
-// RenderFeatureAsset — 렌더 패스 XML(여러 파이프라인이 함께 쓰는 첨부 묶음) 에셋을 정의합니다.
+// RenderFeatureDesc — 렌더 기능 XML(여러 파이프라인이 함께 쓰는 묶음)의 서술입니다. 읽기는 `RenderPipelineAsset::mergeRenderPassRefs` 한 곳이다.
 // ------------------------------------------------------------------------------
 namespace sw
 {
@@ -287,21 +285,5 @@ namespace sw
 
         PROPERTY( SkipIfEmpty )
         vector<RenderGraphPassDesc> _listFramePass;
-    };
-} // namespace sw
-
-namespace sw
-{
-    /// @brief RenderPass XML 에셋입니다.
-    class SW_API RenderFeatureAsset
-    {
-    public:
-        /** @brief 에셋 id 에서 렌더 패스 디스크립터를 로드합니다. 지금 읽는 형식은 XML 뿐이라 다른 @p format 은 오류입니다. */
-        [[nodiscard]] bool load( const AssetID& assetID, SerializeFormat format );
-
-        const RenderFeatureDesc& getDesc() const { return _desc; }
-
-    private:
-        RenderFeatureDesc _desc;
     };
 } // namespace sw
