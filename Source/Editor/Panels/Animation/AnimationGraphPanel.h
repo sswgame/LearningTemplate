@@ -102,7 +102,7 @@ namespace sw::editor
          *          끌기가 쌓이지 않고, 한 칸씩 적는 분기는 늘 계약에 걸려 적을 수 없었다.
          */
         void drawPoseNodeInspector( GraphNode& node );
-        /** @brief 이름 칸 하나입니다. 치는 동안은 패널 버퍼에 두고 칸을 떠날 때 @p inoutName 에 씁니다. 바뀌었으면 true 입니다. */
+        /** @brief 이름 칸 하나입니다(`EditorWidgets::drawCommittedText`). 칸을 떠날 때 @p inoutName 에 씁니다. 바뀌었으면 true 입니다. */
         [[nodiscard]] bool drawNameField( const utf8* pID, hashed_string& inoutName );
         /** @brief 전이 목록입니다. 누르면 그 전이를 고릅니다. */
         void drawTransitionList();
@@ -127,8 +127,7 @@ namespace sw::editor
         AnimationGraphPreviewViewModel _preview;             ///< 미리보기 그래프 사본 · 플레이어 · 재생 상태
         AnimationGraphLayerEditor      _layerEditor;         ///< 레이어 탭의 레이어 · 본 마스크 편집
         AnimationGraphParameterEditor  _parameterEditor;     ///< 파라미터 탭의 선언 목록 편집
-        string                         _nameEditBuffer;      ///< 상태 이름 입력란의 텍스트
-        EditorTextFieldDraft           _nameDraft;           ///< 포즈 노드 이름 칸의 초안(`drawNameField`)
+        EditorTextFieldDraft           _nameDraft;           ///< 상태 이름 · 포즈 노드 이름 칸의 초안(`EditorWidgets::drawCommittedText`)
         vector<hashed_string>          _listPoseTypeName;    ///< 노드 더하기 메뉴의 포즈 노드 종류(`collectAddKinds` 가 채운다)
         AnimationGraphPoseNodeDef      _poseDraft;           ///< 아직 들이지 않은 포즈 노드 정의(`_poseDraftNodeID` 가 0 이면 없다)
         uint32                         _poseDraftNodeID;     ///< 초안의 노드 id(0 = 초안 없음)

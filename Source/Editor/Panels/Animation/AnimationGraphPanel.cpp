@@ -110,7 +110,6 @@ namespace sw::editor
         , _preview{}
         , _layerEditor{}
         , _parameterEditor{}
-        , _nameEditBuffer{}
         , _nameDraft{}
         , _listPoseTypeName{}
         , _poseDraft{}
@@ -666,17 +665,15 @@ namespace sw::editor
             return;
 
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "State" ) );
-        if ( ImGui::IsAnyItemActive() == false )
-            _nameEditBuffer = pNode->_name;
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Clip" ) );
         ImGui::SameLine();
-        EditorWidth::fill().applyToNextItem();
-        EditorWidgets::drawTextField( "##stateName", _nameEditBuffer );
+        string     stateName;
+        const bool bStateNameCommitted = EditorWidgets::drawCommittedText( "##stateName", _nameDraft, string_view( pNode->_name ), stateName );
         EditorAutomationMarks::record( "animationGraph.state.name" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StateClipTip" ) );
-        const bool bStateNameCommitted = ImGui::IsItemDeactivatedAfterEdit() && _nameEditBuffer.empty() == false && _nameEditBuffer != pNode->_name;
-        if ( bStateNameCommitted && AnimationGraphEditModel::renameState( _graph, pNode->_name, getDocumentEditRecorder(), _nameEditBuffer ) == false )
-            _nameEditBuffer = pNode->_name; // 다른 상태가 쓰는 이름이다 — 칸을 지금 이름으로 되돌린다
+        // 빈 이름 · 다른 상태가 쓰는 이름은 넣지 않는다 — 칸은 다음 그리기에 지금 이름을 보인다.
+        if ( bStateNameCommitted && stateName.empty() == false )
+            (void)AnimationGraphEditModel::renameState( _graph, pNode->_name, getDocumentEditRecorder(), stateName );
         ImGui::TextUnformatted( "Loop" );
         ImGui::SameLine();
         EditorWidth::fill().applyToNextItem();
@@ -712,19 +709,11 @@ namespace sw::editor
 
     bool AnimationGraphPanel::drawNameField( const utf8* pID, hashed_string& inoutName )
     {
-        // 칸마다 버퍼를 두지 않는다 — 한 번에 하나만 친다. 치는 칸 · 떠나는 칸은 초안, 나머지는 값을 그대로 보인다.
-        const uint32 fieldID = ImGui::GetID( pID );
-        string&      text    = _nameDraft.prepare( fieldID, inoutName.view() );
-        (void)EditorWidgets::drawTextField( pID, text, EditorWidth::fill() );
-        if ( ImGui::IsItemActivated() )
-            _nameDraft.onActivated( fieldID, text );
-        if ( ImGui::IsItemDeactivated() == false )
+        string committed;
+        if ( EditorWidgets::drawCommittedText( pID, _nameDraft, inoutName.view(), committed ) == false )
             return false;
-        const bool bCommitted = ImGui::IsItemDeactivatedAfterEdit() && text != inoutName.view();
-        if ( bCommitted )
-            inoutName = hashed_string( text.c_str() );
-        _nameDraft.onDeactivated( fieldID );
-        return bCommitted;
+        inoutName = hashed_string( committed.c_str() );
+        return true;
     }
 
     void AnimationGraphPanel::drawPoseNodeInspector( GraphNode& node )

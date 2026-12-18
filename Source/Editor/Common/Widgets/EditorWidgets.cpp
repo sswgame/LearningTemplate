@@ -22,6 +22,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/Model/EditableAssetPath.h"
+#include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
@@ -781,6 +782,22 @@ namespace sw::editor
         EditorWidgetsInternal::drawLeadingLabel( pID );
         const EditorIDScope fieldID( pID );
         return ImGui::InputText( "##value", text.data(), text.capacity() + 1, ImGuiInputTextFlags_CallbackResize, &EditorWidgetsInternal::resizeStringCallback, &text );
+    }
+
+    bool EditorWidgets::drawCommittedText( const utf8* pID, EditorTextFieldDraft& draft, string_view current, string& outCommitted, EditorWidth width )
+    {
+        const uint32 fieldID = ImGui::GetID( pID );
+        string&      text    = draft.prepare( fieldID, current );
+        (void)drawTextField( pID, text, width );
+        if ( ImGui::IsItemActivated() )
+            draft.onActivated( fieldID, text );
+        if ( ImGui::IsItemDeactivated() == false )
+            return false;
+        const bool bCommitted = ImGui::IsItemDeactivatedAfterEdit() && string_view( text ) != current;
+        if ( bCommitted )
+            outCommitted = text;
+        draft.onDeactivated( fieldID );
+        return bCommitted;
     }
 
     bool EditorWidgets::drawEditableAssetPath( const utf8* pID, EditableAssetPath& path, EditorWidth width )

@@ -85,19 +85,11 @@ namespace sw::editor
 
                 // 이름: 치는 동안은 버퍼에 두고 칸을 떠날 때 한 번 바꾼다(쓰는 칸도 함께 따라간다).
                 ImGui::TableNextColumn();
-                const uint32 fieldID = ImGui::GetID( "##name" );
-                string&      text    = _nameDraft.prepare( fieldID, entry._name.view() );
-                (void)EditorWidgets::drawTextField( "##name", text, EditorWidth::fill() );
-                if ( ImGui::IsItemActivated() )
-                    _nameDraft.onActivated( fieldID, text );
-                if ( ImGui::IsItemDeactivated() )
+                string newName;
+                if ( EditorWidgets::drawCommittedText( "##name", _nameDraft, entry._name.view(), newName ) )
                 {
-                    if ( ImGui::IsItemDeactivatedAfterEdit() && text != entry._name.view() )
-                    {
-                        AnimationGraphEditModel::renameParameter( inoutGraph, recorder, entry._name, hashed_string( text.c_str() ) );
-                        bEdited = true;
-                    }
-                    _nameDraft.onDeactivated( fieldID );
+                    AnimationGraphEditModel::renameParameter( inoutGraph, recorder, entry._name, hashed_string( newName.c_str() ) );
+                    bEdited = true;
                 }
                 EditorAutomationMarks::recordFormat( "animationGraph.parameter.%#.name", static_cast<uint64>( index ) );
 

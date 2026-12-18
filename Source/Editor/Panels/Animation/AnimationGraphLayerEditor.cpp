@@ -44,7 +44,7 @@ namespace sw::editor
 namespace sw::editor
 {
     AnimationGraphLayerEditor::AnimationGraphLayerEditor()
-        : _mapEditBuffer{}
+        : _textDraft{}
         , _selectedLayer{}
         , _selectedMask{}
         , _skeletonPath{}
@@ -62,7 +62,7 @@ namespace sw::editor
         _selectedLayer.clear();
         _selectedMask.clear();
         _selectedBone = hashed_string{};
-        _mapEditBuffer.clear();
+        _textDraft.reset();
     }
 
     const utf8* AnimationGraphLayerEditor::draw( AnimationGraphAsset& inoutGraph )
@@ -75,27 +75,6 @@ namespace sw::editor
         const utf8* pLayerEdit = drawLayers( inoutGraph );
         const utf8* pMaskEdit  = drawBoneMasks( inoutGraph );
         return pLayerEdit != nullptr ? pLayerEdit : pMaskEdit;
-    }
-
-    bool AnimationGraphLayerEditor::drawCommittedText( const utf8* pID, const utf8* pCurrent, string& outCommitted )
-    {
-        const uint32 itemID = ImGui::GetID( pID );
-        const auto   it     = _mapEditBuffer.find( itemID );
-        string       shown{ pCurrent };
-        string&      text = it != _mapEditBuffer.end() ? it->second : shown;
-        EditorWidgets::drawTextField( pID, text, EditorWidth::fill() );
-        if ( ImGui::IsItemActivated() )
-            _mapEditBuffer[itemID] = text;
-        if ( ImGui::IsItemDeactivated() == false )
-            return false;
-        const auto itDone = _mapEditBuffer.find( itemID );
-        if ( itDone == _mapEditBuffer.end() )
-            return false;
-        const bool bCommitted = ImGui::IsItemDeactivatedAfterEdit();
-        if ( bCommitted )
-            outCommitted = itDone->second;
-        _mapEditBuffer.erase( itDone );
-        return bCommitted;
     }
 
     const utf8* AnimationGraphLayerEditor::drawLayers( AnimationGraphAsset& inoutGraph )
@@ -177,7 +156,7 @@ namespace sw::editor
     {
         string committed;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
-        if ( drawCommittedText( "##layerName", inoutLayer._name.c_str(), committed ) )
+        if ( EditorWidgets::drawCommittedText( "##layerName", _textDraft, inoutLayer._name.view(), committed ) )
         {
             const hashed_string name( committed.c_str() );
             const bool          bTaken = name != inoutLayer._name && inoutGraph.findLayer( name ) != nullptr;
@@ -192,7 +171,7 @@ namespace sw::editor
             }
         }
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Clip" ) );
-        if ( drawCommittedText( "##layerClip", inoutLayer._clipName.c_str(), committed ) )
+        if ( EditorWidgets::drawCommittedText( "##layerClip", _textDraft, inoutLayer._clipName.view(), committed ) )
         {
             if ( committed.empty() )
             {
@@ -207,7 +186,7 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerClipTip" ) );
         EditorWidgets::drawPropertyRowLabel( "Slot" );
-        if ( drawCommittedText( "##layerSlot", inoutLayer._slotName.c_str(), committed ) && committed.empty() == false )
+        if ( EditorWidgets::drawCommittedText( "##layerSlot", _textDraft, inoutLayer._slotName.view(), committed ) && committed.empty() == false )
         {
             inoutLayer._slotName = hashed_string( committed.c_str() );
             inoutLayer._clipName = hashed_string{};
@@ -330,7 +309,7 @@ namespace sw::editor
     {
         string committed;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
-        if ( drawCommittedText( "##maskName", inoutMask._name.c_str(), committed ) && AnimationGraphLayerEditModel::renameMask( inoutGraph, inoutMask, hashed_string( committed.c_str() ) ) )
+        if ( EditorWidgets::drawCommittedText( "##maskName", _textDraft, inoutMask._name.view(), committed ) && AnimationGraphLayerEditModel::renameMask( inoutGraph, inoutMask, hashed_string( committed.c_str() ) ) )
             pInoutEdit = "Rename Bone Mask";
 
         // 프리셋 파일을 고르면 그 파일을 읽어 항목을 채우고, 비우면 지금 항목을 그래프에 바로 적는다.
@@ -369,7 +348,7 @@ namespace sw::editor
                     const EditorIDScope     idScope( static_cast<int32>( entryIndex ) );
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
-                    if ( drawCommittedText( "##bone", entry._bone.c_str(), committed ) )
+                    if ( EditorWidgets::drawCommittedText( "##bone", _textDraft, entry._bone.view(), committed ) )
                     {
                         if ( committed.empty() )
                         {

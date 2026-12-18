@@ -9,11 +9,11 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Animation/Model/BoneMaskHierarchy.h"
 
@@ -71,23 +71,17 @@ namespace sw::editor
         void applySkeletonPath();
         /** @brief 본 줄 하나(들여쓰기 · 가중치 막대 · 이름)를 그립니다. 누르면 그 본을 고릅니다. */
         void drawBoneRow( const BoneMaskBoneRow& row, uint32 rowIndex );
-        /**
-         * @brief 글 입력란입니다. 편집을 마친 프레임에만 @p outCommitted 에 새 글을 넣고 true 를 돌려줍니다.
-         * @details 편집하는 동안의 글은 입력란 id 별 버퍼에 둔다(편집을 시작할 때 만들고 마칠 때 지운다). 매 프레임 값에서 만든 임시 글을 넘기면
-         *          편집을 마치는 프레임에 고친 글이 사라지고, 버퍼를 하나만 두면 다른 칸을 눌러 넘어가는 프레임에 앞 칸의 글을 덮는다.
-         */
-        bool drawCommittedText( const utf8* pID, const utf8* pCurrent, string& outCommitted );
 
     private:
-        unordered_map<uint32, string> _mapEditBuffer;   ///< 편집 중인 입력란(ImGui id)의 글
-        ListSelection                 _selectedLayer;   ///< 고른 레이어 순번이다
-        ListSelection                 _selectedMask;    ///< 고른 본 마스크 순번이다
-        string                        _skeletonPath;    ///< 마스크를 맞춰 볼 검증 스켈레톤(`*.skeleton.xml`)이다. 그래프에 저장하지 않는다
-        SharedAssetRef<Skeleton>      _pSkeleton;       ///< 검증 스켈레톤(공유 캐시의 한 벌)이다. 읽지 못했으면 nullptr 이다
-        vector<BoneMaskBoneRow>       _listBoneRow;     ///< 고른 마스크를 스켈레톤에 펼친 줄(스켈레톤 · 마스크 항목이 바뀔 때만 다시 만든다)
-        uint64                        _builtMaskKey;    ///< `_listBoneRow` 를 만든 스켈레톤 · 마스크 항목의 해시
-        vector<hashed_string>         _listMissingBone; ///< 마스크가 가리키지만 스켈레톤에 없는 본
-        hashed_string                 _selectedBone;    ///< 계층 보기에서 고른 본이다. 비면 없다
-        float32                       _paintWeight;     ///< 칠할 가중치(0 ~ 1)
+        EditorTextFieldDraft     _textDraft;       ///< 이름 · 클립 · 슬롯 · 본 칸의 초안(`EditorWidgets::drawCommittedText`)
+        ListSelection            _selectedLayer;   ///< 고른 레이어 순번이다
+        ListSelection            _selectedMask;    ///< 고른 본 마스크 순번이다
+        string                   _skeletonPath;    ///< 마스크를 맞춰 볼 검증 스켈레톤(`*.skeleton.xml`)이다. 그래프에 저장하지 않는다
+        SharedAssetRef<Skeleton> _pSkeleton;       ///< 검증 스켈레톤(공유 캐시의 한 벌)이다. 읽지 못했으면 nullptr 이다
+        vector<BoneMaskBoneRow>  _listBoneRow;     ///< 고른 마스크를 스켈레톤에 펼친 줄(스켈레톤 · 마스크 항목이 바뀔 때만 다시 만든다)
+        uint64                   _builtMaskKey;    ///< `_listBoneRow` 를 만든 스켈레톤 · 마스크 항목의 해시
+        vector<hashed_string>    _listMissingBone; ///< 마스크가 가리키지만 스켈레톤에 없는 본
+        hashed_string            _selectedBone;    ///< 계층 보기에서 고른 본이다. 비면 없다
+        float32                  _paintWeight;     ///< 칠할 가중치(0 ~ 1)
     };
 } // namespace sw::editor

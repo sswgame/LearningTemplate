@@ -68,10 +68,9 @@ namespace sw::editor
         , _session{}
         , _formFrom{}
         , _formTo{}
-        , _editText{}
+        , _textDraft{}
         , _statusText{}
         , _signature{ 0 }
-        , _editID{ 0 }
         , _selectedNode{ 0 }
         , _bSeedComments{ SW_FALSE }
     {
@@ -386,35 +385,6 @@ namespace sw::editor
             editRemove( removal );
     }
 
-    bool GimmickGraphPanel::drawCommittedText( const utf8* pID, const string& current, string& outText, const utf8* /*pHint*/ )
-    {
-        bool bCommitted{};
-        {
-            const EditorIDScope idScope( pID );
-            const ImGuiID       fieldID  = ImGui::GetID( "##field" );
-            const bool          bEditing = _editID == fieldID;
-            string              display  = bEditing ? _editText : current;
-            const bool          bChanged = EditorWidgets::drawTextField( "##field", display, EditorWidth::fill() );
-            if ( bChanged )
-            {
-                _editID   = fieldID;
-                _editText = display;
-            }
-            bCommitted = false;
-            if ( ImGui::IsItemDeactivatedAfterEdit() )
-            {
-                outText    = _editText;
-                bCommitted = _editText != current;
-                _editID    = 0;
-            }
-            else if ( ImGui::IsItemDeactivated() && bEditing )
-            {
-                _editID = 0;
-            }
-        }
-        return bCommitted;
-    }
-
     void GimmickGraphPanel::drawSidePanel()
     {
         EditorSectionDesc sideDesc{};
@@ -442,7 +412,7 @@ namespace sw::editor
 
         ImGui::TextUnformatted( "Id" );
         string newID;
-        if ( drawCommittedText( "gimmick.node.id", string( node._id.c_str() ), newID ) )
+        if ( EditorWidgets::drawCommittedText( "##gimmick.node.id", _textDraft, node._id.c_str(), newID ) )
         {
             editRename( node._graphID, newID );
             return;
@@ -459,8 +429,8 @@ namespace sw::editor
                 string                                   newValue;
                 const string                             current = GimmickGraphEditModel::readParam( node._params, paramInfo._name.c_str() );
                 StringBuilder<constant::buffer::kMax128> paramID;
-                paramID.appendFormat( "gimmick.param.%#", paramInfo._name.c_str() );
-                if ( drawCommittedText( paramID.c_str(), current, newValue ) )
+                paramID.appendFormat( "##gimmick.param.%#", paramInfo._name.c_str() );
+                if ( EditorWidgets::drawCommittedText( paramID.c_str(), _textDraft, current, newValue ) )
                 {
                     editSetParam( node._graphID, paramInfo._name.c_str(), newValue );
                     return;

@@ -28,6 +28,7 @@ struct ImFont;
 
 namespace sw::editor
 {
+    class EditorTextFieldDraft;
     class ListSelection;
 
     /** @brief 리터럴 id 검사입니다. `SW_WIDGET_ID` 가 리터럴의 첫 두 글자를 템플릿 인자로 넘겨 컴파일 때 멈춘다(실행 비용 없음). */
@@ -602,6 +603,12 @@ namespace sw::editor
          * @param width  칸 폭입니다. 기본은 부르는 쪽이 정한 폭을 그대로 쓴다(`EditorWidth::inherit`).
          */
         static bool drawTextField( const utf8* pLabel, string& text, EditorWidth width = EditorWidth::inherit() );
+        /**
+         * @brief 칸을 떠날 때 확정하는 글 칸입니다. 고친 뒤 떠난 프레임에, 글이 @p current 와 다를 때만 @p outCommitted 에 넣고 true 를 돌려준다.
+         * @details 치는 동안의 글은 @p draft 가 든다(한 번에 하나만 치는 칸들이 초안 하나를 나눈다 — `EditorTextFieldDraft`). 치지 않는 칸은 늘 값을 보여
+         *          Undo · 다른 편집이 바로 보이고, 넣기를 거절하면 칸이 값으로 돌아간다. 칸 id 는 @p pID 다(`drawTextField` 의 이름표).
+         */
+        static bool drawCommittedText( const utf8* pID, EditorTextFieldDraft& draft, string_view current, string& outCommitted, EditorWidth width = EditorWidth::fill() );
         /**
          * @brief `drawTextField` 의 여러 줄 버전입니다(`PROPERTY( Multiline )`). 높이는 @p lineCount 줄만큼이고 폭은 남은 폭 전부입니다.
          * @param pHint 비어 있고 치는 중이 아닐 때 칸 안에 흐리게 보일 안내입니다(ImGui 여러 줄 칸에는 힌트가 없어 빈 상자만 남았다). nullptr 이면 없다.
