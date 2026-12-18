@@ -16,6 +16,7 @@
 
 #if !defined( SW_SHIPPING )
 
+    #include "Core/Container/unordered_map.h"
     #include "Core/Encoding/HexUtil.h"
     #include "Core/File/FileUtil.h"
     #include "Core/File/ProcessRoots.h"
@@ -156,6 +157,21 @@ namespace sw
                 return _listKey.size() - 1;
             }
 
+            /**
+             * @brief 구간 이름의 슬롯 번호를 찾고, 없으면 이름 표(`ProfilerLoadedTrace::_listSlotName`)에 더합니다.
+             * @details 구간마다 부른다. 이름 표를 차례로 훑으면 구간 수 × 이름 수라 큰 트레이스(구간 수백만)를 여는 데 초 단위가 걸린다 — 이름 → 번호 표로 찾는다.
+             */
+            uint32 getOrCreateSlot( ProfilerLoadedTrace& inoutTrace, string name )
+            {
+                const auto it = _mapSlotIndex.find( name );
+                if ( it != _mapSlotIndex.end() )
+                    return it->second;
+                const uint32 slot = static_cast<uint32>( inoutTrace._listSlotName.size() );
+                inoutTrace._listSlotName.push_back( name );
+                _mapSlotIndex.emplace( std::move( name ), slot );
+                return slot;
+            }
+
             /** @brief 프로세스 이름 사건(`process_name`) 하나를 적어 둡니다. 합친 파일이면 스레드 줄 앞에 붙인다(`prefixProcessNames`). */
             void addProcessName( int64 pid, string name ) { _listProcessName.push_back( { pid, std::move( name ) } ); }
 
@@ -196,8 +212,9 @@ namespace sw
                 int64  _pid;
                 string _name;
             };
-            vector<ThreadKey>   _listKey;
-            vector<ProcessName> _listProcessName; ///< 합친 파일이면 스레드 줄 앞에 프로세스 이름을 붙인다
+            vector<ThreadKey>             _listKey;
+            vector<ProcessName>           _listProcessName; ///< 합친 파일이면 스레드 줄 앞에 프로세스 이름을 붙인다
+            unordered_map<string, uint32> _mapSlotIndex;    ///< 구간 이름 → `_listSlotName` 번호
         };
 
         struct ProfilerTraceExportInternal
@@ -234,18 +251,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 구간 이름의 슬롯 번호를 찾고, 없으면 이름 표에 더합니다. */
-            static uint32 findSlot( ProfilerLoadedTrace& inoutTrace, const string& name )
-            {
-                for ( size_t index = 0; index < inoutTrace._listSlotName.size(); ++index )
-                {
-                    if ( inoutTrace._listSlotName[index] == name )
-                        return static_cast<uint32>( index );
-                }
-                inoutTrace._listSlotName.push_back( name );
-                return static_cast<uint32>( inoutTrace._listSlotName.size() - 1 );
-            }
-
             /**
              * @brief `traceEvents` 를 읽어 구간(ph=X) · 스레드 이름 · 프로세스 이름 · 프레임 표시(ph=i)를 @p inoutTrace 에 담습니다.
              * @return 구간이 하나도 없거나 칸이 틀리면 그 이유입니다(대상은 사건 번호).
@@ -273,7 +278,7 @@ namespace sw
                         if ( tryReadMicroseconds( begin, loaded._beginNanos ) == false || tryReadMicroseconds( duration, durationNanos ) == false )
                             return unexpected( Error{ ErrorKind::InvalidArgument, "a complete event has a negative or too large ts or dur", to_string( index ) } );
                         loaded._endNanos = loaded._beginNanos + durationNanos; // 둘 다 int64 안이라 합이 uint64 를 넘지 않는다
-                        loaded._slot     = findSlot( inoutTrace, event.get( "name" ).asString() );
+                        loaded._slot     = inoutState.getOrCreateSlot( inoutTrace, event.get( "name" ).asString() );
                         inoutTrace._listThread[inoutState.findThread( inoutTrace, pid, tid )]._listEvent.push_back( loaded );
                         ++eventCount;
                     }
