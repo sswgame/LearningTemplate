@@ -49,6 +49,28 @@ namespace sw
             }
 
             /**
+             * @brief 입력마다 스탬프의 @p pMember 줄을 @p outListLine 뒤에 모읍니다(입력 차례). 스탬프가 없는 입력이 있으면 @p pListName 을 쓰지 않는다고 알리고 false 입니다.
+             * @details 입력마다 스탬프가 있다(애노테이션이 없는 헤더도 빈 산출물과 스탬프를 쓴다). 없는 입력은 이번 실행에 실패한 것이고, 그 줄이 목록에서 조용히 빠지면
+             *          목록을 읽는 검사가 빠진 타입 · 칸을 "없다" 로 본다(콘텐츠 모듈 검사 · 끊어진 경로 검사).
+             */
+            template <typename TRecord>
+            [[nodiscard]] static bool collectManifestLines( const vector<TRecord>& listInput, vector<string> GeneratedManifest::* pMember, const utf8* pListName,
+                                                            vector<string>& outListLine )
+            {
+                for ( const TRecord& record : listInput )
+                {
+                    if ( record._manifest.has_value() == false )
+                    {
+                        SW_LOG_ERROR_ID( "ReflectionPipeline.ListMissingStamp", "%# is not written - '%#' has no stamp (it failed above)", pListName, record._paths._manifestPath.str() );
+                        return false;
+                    }
+                    const vector<string>& listLine = ( *record._manifest ).*pMember;
+                    outListLine.insert( outListLine.end(), listLine.begin(), listLine.end() );
+                }
+                return true;
+            }
+
+            /**
              * @brief 한 모듈의 타입 · 열거형(`FQN\t모듈` 줄)에서 짧은 이름(리프)이 겹치면 둘을 적고 false 입니다.
              * @details 레지스트리는 짧은 이름으로도 찾는다(씬 · 프리팹 · `addComponentByName`). 같은 모듈에서 짧은 이름이 겹치면 등록 순서에 따라 다른 타입이 선택될 수 있어 생성 단계에서 막는다.
              *          이름 비교는 `hashed_string` 처럼 대소문자를 무시한다.
@@ -705,42 +727,21 @@ namespace sw
     bool ReflectionPipeline::writeLayoutSchemaList( const vector<InputRecord>& listInput ) const
     {
         vector<string> listLine;
-        for ( const InputRecord& record : listInput )
-        {
-            // 입력마다 스탬프가 있다(애노테이션이 없는 헤더도 빈 산출물과 스탬프를 쓴다). 없으면 목록이 조용히 빠지므로 실패로 알린다.
-            if ( record._manifest.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "ReflectionPipeline.LayoutSchemaListNot", "Layout schema list is not written - '%#' has no stamp (it failed above)", record._paths._manifestPath.str() );
-                return false;
-            }
-            listLine.insert( listLine.end(), record._manifest->_listLayoutSchema.begin(), record._manifest->_listLayoutSchema.end() );
-        }
+        if ( ReflectionPipelineInternal::collectManifestLines( listInput, &GeneratedManifest::_listLayoutSchema, layoutschema::kSchemaListFile, listLine ) == false )
+            return false;
         return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( layoutschema::kSchemaListFile ), listLine );
     }
 
     bool ReflectionPipeline::writeReflectedTypesList( const vector<InputRecord>& listInput ) const
     {
         vector<string> listLine;
-        bool           bComplete = true;
-        for ( const InputRecord& record : listInput )
-        {
-            if ( record._manifest.has_value() == false )
-            {
-                // 목록에서 조용히 빠지면 콘텐츠 검사가 그 타입을 "엔진 것" 으로 본다 - 쓰지 않는다.
-                bComplete = false;
-                continue;
-            }
-            for ( const string& typeFqn : record._manifest->_listTypeFqn )
-            {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#\t%#", typeFqn, _pParams->_moduleName );
-                listLine.push_back( textBuilder.toString() );
-            }
-        }
-        if ( bComplete == false )
-        {
-            SW_LOG_ERROR_ID( "ReflectionPipeline.NotWrittenSomeInputs", "%# is not written - some inputs have no stamp (they failed above)", sw::config::kFileReflectedTypesList );
+        if ( ReflectionPipelineInternal::collectManifestLines( listInput, &GeneratedManifest::_listTypeFqn, sw::config::kFileReflectedTypesList, listLine ) == false )
             return false;
+        for ( string& line : listLine )
+        {
+            StringBuilder<constant::buffer::kMax256> textBuilder;
+            textBuilder.appendFormat( "%#\t%#", line, _pParams->_moduleName );
+            line = textBuilder.toString();
         }
         VectorUtil::sortUnique( listLine );
         if ( ReflectionPipelineInternal::validateLeafNameCollision( listLine, _pParams->_moduleName ) == false )
@@ -751,16 +752,8 @@ namespace sw
     bool ReflectionPipeline::writeAssetFieldList( const vector<InputRecord>& listInput ) const
     {
         vector<string> listLine;
-        for ( const InputRecord& record : listInput )
-        {
-            // 빠진 입력의 칸을 "경로가 아니다" 로 보면 끊어진 경로를 못 잡는다 - 쓰지 않는다.
-            if ( record._manifest.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "ReflectionPipeline.AssetFieldListNot", "%# is not written - some inputs have no stamp (they failed above)", sw::config::kFileAssetReferenceFieldList );
-                return false;
-            }
-            listLine.insert( listLine.end(), record._manifest->_listAssetField.begin(), record._manifest->_listAssetField.end() );
-        }
+        if ( ReflectionPipelineInternal::collectManifestLines( listInput, &GeneratedManifest::_listAssetField, sw::config::kFileAssetReferenceFieldList, listLine ) == false )
+            return false;
         VectorUtil::sortUnique( listLine );
         return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( sw::config::kFileAssetReferenceFieldList ), listLine );
     }
