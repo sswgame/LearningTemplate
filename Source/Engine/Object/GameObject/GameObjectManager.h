@@ -738,25 +738,8 @@ namespace sw
             return kKey;
         }
 
-        // 프레임 단계 본문. `SceneFrameStep` 의 열거자마다 하나이고, `update` 의 단계 표가 열거자 순서대로 부른다.
-        void runFrameStepMainThreadTasks( GameSeconds deltaTime );
-        void runFrameStepDestroy( GameSeconds deltaTime );
-        void runFrameStepMerge( GameSeconds deltaTime );
-        void runFrameStepBeginPlay( GameSeconds deltaTime );
-        void runFrameStepAssetArrival( GameSeconds deltaTime );
-        void runFrameStepFrameSystems( GameSeconds deltaTime );
-        void runFrameStepTickPrePhysics( GameSeconds deltaTime );
-        void runFrameStepApplyPrePhysics( GameSeconds deltaTime );
-        void runFrameStepNavigation( GameSeconds deltaTime );
-        void runFrameStepAnimation( GameSeconds deltaTime );
-        void runFrameStepFlushPostAnimation( GameSeconds deltaTime );
-        void runFrameStepPhysics( GameSeconds deltaTime );
-        void runFrameStepFlushPostPhysics( GameSeconds deltaTime );
-        void runFrameStepSpatialIndex( GameSeconds deltaTime );
-        void runFrameStepTickPostPhysics( GameSeconds deltaTime );
-        void runFrameStepApplyPostPhysics( GameSeconds deltaTime );
-        void runFrameStepFlushEnd( GameSeconds deltaTime );
-        void runFrameStepDestroyPost( GameSeconds deltaTime );
+        /** @brief 프레임 단계 @p step 의 본문입니다. `update` 가 열거자 순서대로 부른다. 열거자를 더하면 switch 가 그 칸을 요구한다(-Wswitch). */
+        void runFrameStep( SceneFrameStep step, GameSeconds deltaTime );
 
     private:
         /** @brief 미룬 등록 · 로드 뒤 처리의 한 묶음과, 나눠 부를 때 어디까지 불렀는지입니다. */
