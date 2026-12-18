@@ -5,6 +5,7 @@
  *          빠뜨림과 칸 밀림이 컴파일 오류다. 언리얼 `GPixelFormats`(형식마다 블록 · 바이트 · 플랫폼 형식 한 줄)와 같은 모양이다(기억).
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -255,17 +256,11 @@ namespace sw
         const RHIFormat arrPreferred[] = { requested, RHIFormat::B8G8R8A8_UNORM, RHIFormat::R8G8B8A8_UNORM };
         for ( const RHIFormat preferred : arrPreferred )
         {
-            for ( const RHIFormat available : listAvailable )
-            {
-                if ( available == preferred )
-                    return available;
-            }
+            if ( VectorUtil::contains( listAvailable, preferred ) )
+                return preferred;
         }
-        for ( const RHIFormat available : listAvailable )
-        {
-            if ( isRenderable( available ) && isDepth( available ) == false )
-                return available;
-        }
-        return nullopt;
+        const RHIFormat* pColor = VectorUtil::findIf( listAvailable, []( const RHIFormat available )
+        { return isRenderable( available ) && isDepth( available ) == false; } );
+        return pColor != nullptr ? optional<RHIFormat>{ *pColor } : nullopt;
     }
 } // namespace sw

@@ -142,12 +142,8 @@ namespace sw
     string CharacterDataReader::formatNameList( const vector<hashed_string>& listName )
     {
         string text;
-        for ( const hashed_string& name : listName )
-        {
-            if ( text.empty() == false )
-                text += " ";
-            text += name.c_str();
-        }
+        StringUtil::appendJoined( text, listName, " ", []( const hashed_string& name )
+        { return name.c_str(); } );
         return text;
     }
 } // namespace sw

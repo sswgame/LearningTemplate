@@ -279,8 +279,7 @@ namespace sw
 
     bool TileMapComponent::rebuildChunks()
     {
-        GameObject*              pOwner   = getOwner();
-        const GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || _bLoaded == SW_FALSE )
             return false;
         releaseChunks();
@@ -312,8 +311,7 @@ namespace sw
         unique_ptr<SpriteInstanceBatch>& pBatch = _listChunkBatch[static_cast<size_t>( chunkIndex )];
         if ( pBatch != nullptr )
             return true;
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return false;
         const TileRect                  rect  = _chunkGrid.computeChunkRect( chunkIndex );
@@ -330,8 +328,7 @@ namespace sw
     void TileMapComponent::releaseChunks()
     {
         // 레지스트리에서 한 번에 뺀다(청크마다 빼면 항목 목록을 청크 수만큼 접는다). 오너가 매니저에서 빠졌으면 배치마다 소멸자 경로가 뺀다.
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
         {
             SpriteInstanceBatch::shutdownAll( *pManager, _listChunkBatch );
@@ -504,8 +501,7 @@ namespace sw
             // 빈 청크에 칠했다. 배치를 만드는 것은 구조 변경이라 틱 중에는 틱 뒤로 미룬다(그 청크를 통째로 다시 놓는다).
             if ( _bChunkBuildQueued == SW_TRUE )
                 return;
-            const GameObject*        pOwner   = getOwner();
-            const GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getManager() : nullptr;
+            const GameObjectManager* pManager = findManager();
             if ( pManager == nullptr )
                 return;
             _bChunkBuildQueued = SW_TRUE;
@@ -576,8 +572,7 @@ namespace sw
         TileGridUtil::mergeSolidRectangles( listSolid, _map._width, _map._height, _listSolidRect );
         TileGridUtil::traceSolidOutline( listSolid, _map._width, _map._height, _listOutlineEdge );
 
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( _bGenerateColliders == false || pManager == nullptr )
         {
             removePhysicsBodies();
@@ -660,8 +655,7 @@ namespace sw
 
     void TileMapComponent::followOwnerTransform()
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         IPhysicsScene2D*   pScene   = pManager != nullptr ? pManager->getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D() : nullptr;
         if ( pScene == nullptr )
             return;
@@ -713,8 +707,7 @@ namespace sw
 
     void TileMapComponent::removePhysicsBodies()
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         IPhysicsScene2D*   pScene   = pManager != nullptr ? pManager->getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D() : nullptr;
         if ( pScene != nullptr )
         {

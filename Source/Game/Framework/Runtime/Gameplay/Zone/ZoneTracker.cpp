@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneTracker.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -170,12 +172,7 @@ namespace sw
 
     const ZoneTracker::OccupantRecord* ZoneTracker::findOccupancy( GameObjectHandle target ) const
     {
-        for ( const OccupantRecord& occupancy : _listOccupancy )
-        {
-            if ( occupancy._target == target )
-                return &occupancy;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&OccupantRecord::_target>( _listOccupancy, target );
     }
 
     void ZoneTracker::collectEventLog( vector<ZoneLogEntry>& outListEntry ) const

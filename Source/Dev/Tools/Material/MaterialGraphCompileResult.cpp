@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Material/MaterialGraphCompileResult.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/expected.h"
@@ -190,12 +191,7 @@ namespace sw
                                                                 "float2", "float3", "float4", "evaluateMaterialGraph" };
                 if ( StringUtil::isIdentifier( name ) == false || StringUtil::startsWith( name, kCustomFunctionPrefix ) )
                     return false;
-                for ( const string_view reserved : kArrReserved )
-                {
-                    if ( name == reserved )
-                        return false;
-                }
-                return true;
+                return VectorUtil::contains( kArrReserved, name ) == false;
             }
 
             /**
@@ -340,12 +336,7 @@ namespace sw
 
             [[nodiscard]] static const ShadingModelEntry* findShadingModel( string_view name )
             {
-                for ( const ShadingModelEntry& entry : kArrShadingModel )
-                {
-                    if ( entry._name == name )
-                        return &entry;
-                }
-                return nullptr;
+                return VectorUtil::findBy<&ShadingModelEntry::_name>( kArrShadingModel, name );
             }
 
             static constexpr size_t kDefaultLitIndex = 1;
@@ -391,12 +382,7 @@ namespace sw
 
             [[nodiscard]] static const OutputPinUse* findOutputPinUse( string_view pin )
             {
-                for ( const OutputPinUse& use : kArrOutputPinUse )
-                {
-                    if ( use._pin == pin )
-                        return &use;
-                }
-                return nullptr;
+                return VectorUtil::findBy<&OutputPinUse::_pin>( kArrOutputPinUse, pin );
             }
 
             static constexpr string_view kLayerMaskField = "_layerMask";
@@ -1104,14 +1090,7 @@ namespace sw
                     }
                     // 하위 그래프에 없는 핀에 건 링크 · 값은 펼치면 아무도 읽지 않는다 — 이름을 틀리면 말없이 빠졌다.
                     const auto hasPin = [&listPinName]( string_view pin )
-                    {
-                        for ( const string& pinName : listPinName )
-                        {
-                            if ( pinName == pin )
-                                return true;
-                        }
-                        return false;
-                    };
+                    { return VectorUtil::contains( listPinName, pin ); };
                     for ( const MaterialGraphLink& link : node._listLink )
                     {
                         if ( hasPin( link._pin ) )
@@ -1141,12 +1120,7 @@ namespace sw
 
                 [[nodiscard]] static const LayerAttribute* findLayerAttribute( string_view pin )
                 {
-                    for ( const LayerAttribute& attribute : kArrLayerAttribute )
-                    {
-                        if ( attribute._pin == pin )
-                            return &attribute;
-                    }
-                    return nullptr;
+                    return VectorUtil::findBy<&LayerAttribute::_pin>( kArrLayerAttribute, pin );
                 }
 
                 /** @brief 머티리얼 칸 하나를 더합니다. 같은 이름의 칸이 이미 있으면 문제를 남기고 false 입니다(층 칸은 노드 이름으로 정해져 겹치면 데이터의 잘못이다). */
@@ -1389,10 +1363,8 @@ namespace sw
                     if ( order.isSorted() == false )
                     {
                         string message{ "cycle: " };
-                        for ( size_t step = 0; step < order._listCycle.size(); ++step )
-                        {
-                            message.append( step == 0 ? "" : " -> " ).append( graph._listNode[order._listCycle[step]]._name );
-                        }
+                        StringUtil::appendJoined( message, order._listCycle, " -> ", [&graph]( const uint32 nodeIndex ) -> const auto&
+                        { return graph._listNode[nodeIndex]._name; } );
                         report( scope, graph._listNode[order._listCycle.front()]._name, "Cycle", std::move( message ) );
                         return false;
                     }

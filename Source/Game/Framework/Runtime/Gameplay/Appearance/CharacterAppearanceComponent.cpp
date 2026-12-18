@@ -415,8 +415,7 @@ namespace sw
         unregisterSocketTask();
         _surfaceBinding.releaseTextures(); // 마스크 텍스처를 놓는다(상태 값은 다음 시작에 다시 만든다)
         {
-            GameObject*            pOwner = getOwner();
-            SkeletalMeshComponent* pBody  = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+            SkeletalMeshComponent* pBody = findSiblingComponent<SkeletalMeshComponent>();
             _skinBake.release( pBody != nullptr ? pBody->getMaterialInstance().get() : nullptr ); // 구운 결과 · 번짐 텍스처를 놓는다(다음 시작에 다시 굽는다)
         }
         _surface = CharacterSurfaceState{};
@@ -827,12 +826,8 @@ namespace sw
 
     bool CharacterAppearanceComponent::hasMergedParts() const
     {
-        for ( const SpawnedPart& spawned : _listSpawnedPart )
-        {
-            if ( spawned._bMerged == SW_TRUE )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _listSpawnedPart, []( const SpawnedPart& spawned )
+        { return spawned._bMerged == SW_TRUE; } );
     }
 
     bool CharacterAppearanceComponent::isAwaitingMergedMesh() const
@@ -1013,7 +1008,7 @@ namespace sw
         _bPartsStripped                 = SW_FALSE;
         GameObject*            pOwner   = getOwner();
         GameObjectManager*     pManager = findMutableManager();
-        SkeletalMeshComponent* pBody    = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent* pBody    = findSiblingComponent<SkeletalMeshComponent>();
         // 미리보기 입히기는 창이 준 데이터만, 아니면 게임 서비스만 본다(`previewSelection`) — 한쪽이 없다고 다른 쪽으로 물러서지 않는다.
         const AppearanceDatabase* pDatabase = _pPreviewDatabase != nullptr ? _pPreviewDatabase : game::findSubsystem<AppearanceDatabase>();
         if ( pManager == nullptr || pBody == nullptr )
@@ -1474,7 +1469,7 @@ namespace sw
 
     void CharacterAppearanceComponent::linkRigUnits( GameObjectManager& manager )
     {
-        PoseModifierComponent* pModifier = getOwner() != nullptr ? getOwner()->getComponent<PoseModifierComponent>() : nullptr;
+        PoseModifierComponent* pModifier = findSiblingComponent<PoseModifierComponent>();
         if ( pModifier == nullptr )
             return;
         vector<hashed_string>        listBound;
@@ -1503,7 +1498,7 @@ namespace sw
 
     void CharacterAppearanceComponent::unlinkRigUnits()
     {
-        PoseModifierComponent* pModifier = getOwner() != nullptr ? getOwner()->getComponent<PoseModifierComponent>() : nullptr;
+        PoseModifierComponent* pModifier = findSiblingComponent<PoseModifierComponent>();
         if ( pModifier != nullptr )
         {
             for ( const hashed_string& slot : _listRigUnit )
@@ -1634,7 +1629,7 @@ namespace sw
             };
             if ( static_cast<int32>( partIndex ) == _bodyPart )
             {
-                SkeletalMeshComponent* pBody = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+                SkeletalMeshComponent* pBody = findSiblingComponent<SkeletalMeshComponent>();
                 if ( pBody != nullptr )
                     applyToMesh( *pBody, hashed_string{} );
                 continue;
@@ -1652,7 +1647,7 @@ namespace sw
     void CharacterAppearanceComponent::applySkinLayers()
     {
         GameObject*            pOwner = getOwner();
-        SkeletalMeshComponent* pBody  = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent* pBody  = findSiblingComponent<SkeletalMeshComponent>();
         if ( pBody == nullptr )
             return;
         const vector<ResolvedSkinLayer>& listLayer = _state.getResolved()._listSkinLayer;
@@ -1819,12 +1814,8 @@ namespace sw
     {
         if ( _fitTablesLoad.isLoading() )
             return true;
-        for ( const MeshAssemblyLoad& load : _listMeshAssemblyLoad )
-        {
-            if ( load._mesh.isLoading() || load._fit.isLoading() )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _listMeshAssemblyLoad, []( const MeshAssemblyLoad& load )
+        { return load._mesh.isLoading() || load._fit.isLoading(); } );
     }
 
     bool CharacterAppearanceComponent::applyUnitMeshes( GameObjectManager& manager, SkeletalMeshComponent* pBodyUnit, bool bMerged, const vector<shared_ptr<Mesh>>& listSource,
@@ -2095,7 +2086,7 @@ namespace sw
     SkeletalMeshComponent* CharacterAppearanceComponent::findSkinnedUnit( GameObjectManager& manager, uint32 partIndex ) const
     {
         if ( static_cast<int32>( partIndex ) == _bodyPart )
-            return getOwner() != nullptr ? getOwner()->getComponent<SkeletalMeshComponent>() : nullptr;
+            return findSiblingComponent<SkeletalMeshComponent>();
         for ( const SpawnedPart& spawned : _listSpawnedPart )
         {
             if ( spawned._partIndex != partIndex || spawned._bSocketPart == SW_TRUE )

@@ -62,13 +62,6 @@ namespace sw
                 return Hasher{}.add( command._method ).add( bWritten ).add( body.getBytes().data(), body.getBytes().size() ).finish();
             }
 
-            static string makeSubject( AccountID accountID )
-            {
-                StringBuilder<constant::buffer::kMax32> subject;
-                subject.appendFormat( "acct.%#", ServiceKeyUtil::makeHex64( accountID ) );
-                return string( subject.view() );
-            }
-
             /**
              * @brief 등급이 허락하지 않는 명령을 거절합니다. 거절 감사 줄(`admin.command.denied`, 대상은 운영자 `gm.<16 진>`)을 남기고 kForbidden 으로 끝낸다.
              * @details 등급 거절(모자란 등급 · 등급의 상한 · 같거나 높은 등급의 대상)은 모두 이 함수로만 나가 감사를 빠뜨릴 수 없다. 감사 줄은 읽기 집합 조건 없이 바깥 연결로 커밋한다(효과가 없어 조건이 필요 없다).
@@ -81,7 +74,7 @@ namespace sw
                 audit._action     = "admin.command";
                 audit._subject    = audit._instigator;
                 StringBuilder<constant::buffer::kMax64> after;
-                after.appendFormat( "method %# %# %#", static_cast<uint32>( command._method ), pReason, makeSubject( command._request._accountID ) );
+                after.appendFormat( "method %# %# %#", static_cast<uint32>( command._method ), pReason, ServiceAuditLog::makeAccountInstigator( command._request._accountID ) );
                 audit._after = string( after.view() );
                 audit._memo  = command._request._memo;
                 audit._time  = command._now;
@@ -280,7 +273,7 @@ namespace sw
                 if ( staged != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 inoutAudit._action  = "admin.report";
-                inoutAudit._subject = makeSubject( report._targetID );
+                inoutAudit._subject = ServiceAuditLog::makeAccountInstigator( report._targetID );
                 inoutAudit._before  = request._reportKey;
                 inoutAudit._after   = report._reportKey;
                 outReply._listReport.push_back( std::move( report ) );
@@ -388,7 +381,7 @@ namespace sw
                     return checked;
                 ServiceAuditEntry audit;
                 audit._instigator         = ServiceAuditLog::makeOperatorInstigator( command._adminID );
-                audit._subject            = makeSubject( request._accountID );
+                audit._subject            = ServiceAuditLog::makeAccountInstigator( request._accountID );
                 audit._memo               = request._memo;
                 audit._time               = command._now;
                 AdminServiceResult staged = AdminServiceResult::fail( OnlineError::kInvalidRequest );
@@ -557,7 +550,7 @@ namespace sw
                     }
                 }
                 StringBuilder<constant::buffer::kMax32> subject;
-                subject.appendFormat( "%#/", makeSubject( request._accountID ) );
+                subject.appendFormat( "%#/", ServiceAuditLog::makeAccountInstigator( request._accountID ) );
                 const ServiceStoreResult listed = ServiceAuditLog::listEntries( connection, subject.view(), "", AdminProtocol::kMaxLookupCount, outReply._listAudit, ignoredCursor );
                 return listed == ServiceStoreResult::Ok ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable );
             }
@@ -724,7 +717,7 @@ namespace sw
         ServiceAuditEntry audit;
         audit._instigator = "system.bootstrap";
         audit._action     = "admin.role";
-        audit._subject    = AdminStoreLogicInternal::makeSubject( accountID );
+        audit._subject    = ServiceAuditLog::makeAccountInstigator( accountID );
         audit._after      = toString( role );
         audit._time       = now;
         ServiceAuditLog::stageEntry( transaction, audit, accountID, static_cast<uint64>( now.count() ) );

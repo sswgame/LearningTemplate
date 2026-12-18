@@ -73,13 +73,12 @@ namespace sw
         _speed    = speed;
         _attackCooldown.start( _attackInterval / 2 );
         enterPhase( ShooterEnemyPhase::Rising );
-        GameObject*                   pOwner    = getOwner();
-        ShooterBodyMovementComponent* pMovement = pOwner != nullptr ? pOwner->getComponent<ShooterBodyMovementComponent>() : nullptr;
+        ShooterBodyMovementComponent* pMovement = findSiblingComponent<ShooterBodyMovementComponent>();
         if ( pMovement != nullptr )
             pMovement->teleport( position );
         finishLaunch( gameMode );
         // 조종 회전도 지금 바라보는 쪽에서 시작한다(AI 조종자가 이어 받는다). 되살린 적은 상태 바이트의 조종 회전을 쓴다.
-        PawnComponent* pPawn = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        PawnComponent* pPawn = findSiblingComponent<PawnComponent>();
         if ( pPawn != nullptr )
             pPawn->requestControlRotation( _yaw, 0.0f );
         return true;
@@ -112,8 +111,7 @@ namespace sw
         if ( io.isReading() && io.check( _healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( maxHealth ) ) ) == false )
             return;
         io.reflected( *this );
-        GameObject*                   pOwner    = getOwner();
-        ShooterBodyMovementComponent* pMovement = pOwner != nullptr ? pOwner->getComponent<ShooterBodyMovementComponent>() : nullptr;
+        ShooterBodyMovementComponent* pMovement = findSiblingComponent<ShooterBodyMovementComponent>();
         if ( pMovement != nullptr )
             io.reflected( *pMovement );
         io.end(); // 판을 올려 읽었으면 올린 바이트의 남은 몫을 본다
@@ -135,14 +133,14 @@ namespace sw
         IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), true );
         // 걷기는 몸 이동(플레이어와 같은 코드)이 의도로 한다 — 빠르기는 웨이브마다 달라 걷기 빠르기로 넣는다. 내비메시 에이전트(SteerOnly)는 속도만 낸다:
         // 최고 속도가 걷기 빠르기와 같아야 AI 조종자가 낸 이동 축(속도 / 최고 속도)이 그 빠르기로 걷는다.
-        ShooterBodyMovementComponent* pMovement = pOwner != nullptr ? pOwner->getComponent<ShooterBodyMovementComponent>() : nullptr;
+        ShooterBodyMovementComponent* pMovement = findSiblingComponent<ShooterBodyMovementComponent>();
         if ( pMovement != nullptr )
         {
             pMovement->setWalkSpeed( _speed );
             if ( _phase != ShooterEnemyPhase::Chasing )
                 _bodySuspension = pMovement->suspend();
         }
-        NavMeshAgentComponent* pAgent = pOwner != nullptr ? pOwner->getComponent<NavMeshAgentComponent>() : nullptr;
+        NavMeshAgentComponent* pAgent = findSiblingComponent<NavMeshAgentComponent>();
         if ( pAgent != nullptr )
         {
             pAgent->setMaxSpeed( _speed );
@@ -171,7 +169,7 @@ namespace sw
             pScene->setZeroOriginPosition( _position );
             pScene->setLocalRotation( float3{ 0.0f, _yaw, 0.0f } );
         }
-        PawnComponent* pPawn = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        PawnComponent* pPawn = findSiblingComponent<PawnComponent>();
         if ( pPawn != nullptr )
         {
             _autoPossessBeforeReplica = pPawn->getAutoPossess();
@@ -184,7 +182,7 @@ namespace sw
         if ( _bReplica == SW_TRUE )
         {
             GameObject*    pOwner = getOwner();
-            PawnComponent* pPawn  = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+            PawnComponent* pPawn  = findSiblingComponent<PawnComponent>();
             if ( pPawn != nullptr )
                 pPawn->setAutoPossess( _autoPossessBeforeReplica );
             if ( pOwner != nullptr )
@@ -423,8 +421,7 @@ namespace sw
 
     void ShooterEnemyComponent::updateAnimator( float32 moveCode )
     {
-        GameObject*                pOwner    = getOwner();
-        SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        SkeletalAnimatorComponent* pAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
         if ( pAnimator == nullptr )
             return;
         AnimationParameterSet& parameters = pAnimator->getParameters();
@@ -456,9 +453,8 @@ namespace sw
 
     void ShooterEnemyComponent::requestDropSocketParts() const
     {
-        const GameObject*                   pOwner      = getOwner();
         const GameObjectManager*            pManager    = findManager(); // 틱(피해)에서 불린다 — 쓰기는 틱 뒤 작업이 받은 매니저로
-        const CharacterAppearanceComponent* pAppearance = pOwner != nullptr ? pOwner->getComponent<CharacterAppearanceComponent>() : nullptr;
+        const CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
         if ( pManager == nullptr || pAppearance == nullptr )
             return;
         vector<GameObjectHandle> listPart;

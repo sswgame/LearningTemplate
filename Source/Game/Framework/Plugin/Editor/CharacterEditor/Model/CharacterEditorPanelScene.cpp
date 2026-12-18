@@ -412,7 +412,7 @@ namespace sw::editor
     GameObjectManager* CharacterEditorPanel::findPreviewManager() const
     {
         Scene* pScene = getPreviewScene();
-        return pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        return Scene::findObjectManager( pScene );
     }
 
     void CharacterEditorPanel::revertDocument()

@@ -37,9 +37,8 @@ namespace sw::editor
         /** @brief 끝 시각이 없는 값입니다(제재 없음 · 끝 없는 기간). */
         static constexpr UnixMilliseconds kNoEnd{};
 
-        /** @brief 계정 id 칸의 진법과 자릿수입니다(64 비트 id 의 16 진 글). */
-        static constexpr int32 kHexBase            = 16;
-        static constexpr int32 kAccountIDHexDigits = 16;
+        /** @brief 계정 id 칸의 진법입니다(64 비트 id 의 16 진 글, 자릿수는 `ServiceKeyUtil::kHexWidth`). */
+        static constexpr int32 kHexBase = 16;
 
         /** @brief 프레임마다 `updateConnection` 끝에서 부르는 처리기입니다(로그인을 맡은 쪽이 응답을 꺼내는 자리). */
         using FrameHook = Delegate<void()>;

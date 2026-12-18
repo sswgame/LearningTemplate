@@ -166,14 +166,7 @@ namespace sw::editor
 {
     uint32 LocalizationRecord::measureTranslation( size_t cultureIndex ) const
     {
-        const string& text   = _listTranslation[cultureIndex];
-        uint32        length = 0;
-        for ( size_t offset = 0; offset < text.size(); )
-        {
-            (void)StringUtil::decodeUTF8( text, offset );
-            ++length;
-        }
-        return length;
+        return StringUtil::countCodepoints( _listTranslation[cultureIndex] );
     }
 
     bool LocalizationRecord::isTranslationTooLong( size_t cultureIndex ) const

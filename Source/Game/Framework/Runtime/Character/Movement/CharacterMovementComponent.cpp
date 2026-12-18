@@ -66,10 +66,8 @@ namespace sw
 
     void CharacterMovementComponent::resolveButtons()
     {
-        const GameObject*    pOwner = getOwner();
-        const PawnComponent* pPawn  = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        _sprintIndex                = pPawn != nullptr && _sprintButton.empty() == false ? pPawn->findButton( _sprintButton ) : nullopt;
-        _jumpIndex                  = pPawn != nullptr && _jumpButton.empty() == false ? pPawn->findButton( _jumpButton ) : nullopt;
+        _sprintIndex = PawnComponent::findOwnerButton( *this, _sprintButton );
+        _jumpIndex   = PawnComponent::findOwnerButton( *this, _jumpButton );
     }
 
     void CharacterMovementComponent::onTick( TickContext& context )
@@ -78,8 +76,8 @@ namespace sw
         if ( _bNetDriven == SW_TRUE )
             return;
         GameObject*                   pOwner      = getOwner();
-        const PawnComponent*          pPawn       = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        CharacterControllerComponent* pController = pOwner != nullptr ? pOwner->getComponent<CharacterControllerComponent>() : nullptr;
+        const PawnComponent*          pPawn       = findSiblingComponent<PawnComponent>();
+        CharacterControllerComponent* pController = findSiblingComponent<CharacterControllerComponent>();
         if ( pPawn == nullptr || pController == nullptr )
             return;
         // 멈춰 둔 몸(탑승 · 래그돌)은 걷지 않는다 — 다시 걸을 때 옛 속도로 나가지 않게 이어 오던 것을 지운다.
@@ -222,16 +220,14 @@ namespace sw
     void CharacterMovementComponent::setNetDriven( bool bNetDriven )
     {
         _bNetDriven                               = bNetDriven ? SW_TRUE : SW_FALSE;
-        GameObject*                   pOwner      = getOwner();
-        CharacterControllerComponent* pController = pOwner != nullptr ? pOwner->getComponent<CharacterControllerComponent>() : nullptr;
+        CharacterControllerComponent* pController = findSiblingComponent<CharacterControllerComponent>();
         if ( pController != nullptr )
             pController->setManualSimulation( bNetDriven );
     }
 
     CharacterMoveState CharacterMovementComponent::getState() const
     {
-        const GameObject*                   pOwner      = getOwner();
-        const CharacterControllerComponent* pController = pOwner != nullptr ? pOwner->getComponent<CharacterControllerComponent>() : nullptr;
+        const CharacterControllerComponent* pController = findSiblingComponent<CharacterControllerComponent>();
         CharacterMoveState                  state;
         if ( pController != nullptr )
             state._motion = pController->getMotionState();
@@ -247,8 +243,7 @@ namespace sw
         _velocity                                 = state._velocity;
         _climbReleaseLeft                         = state._climbReleaseLeft;
         _bClimbing                                = state._bClimbing == SW_TRUE;
-        GameObject*                   pOwner      = getOwner();
-        CharacterControllerComponent* pController = pOwner != nullptr ? pOwner->getComponent<CharacterControllerComponent>() : nullptr;
+        CharacterControllerComponent* pController = findSiblingComponent<CharacterControllerComponent>();
         if ( pController != nullptr )
             pController->setMotionState( state._motion );
         applyFacingYaw( state._facingYaw );
@@ -257,7 +252,7 @@ namespace sw
     CharacterMoveState CharacterMovementComponent::simulate( const CharacterMoveState& state, const ControlIntent& intent, float32 deltaTime, CharacterMotionPass pass )
     {
         GameObject*                   pOwner      = getOwner();
-        CharacterControllerComponent* pController = pOwner != nullptr ? pOwner->getComponent<CharacterControllerComponent>() : nullptr;
+        CharacterControllerComponent* pController = findSiblingComponent<CharacterControllerComponent>();
         if ( pController == nullptr || pController->getCharacterHandle().isValid() == false )
             return state; // 몸이 아직 서지 않았다(첫 물리 프레임 전 · 탑승 중) — 입력은 썼고 자리는 그대로다
         CharacterMoveState         next  = state;

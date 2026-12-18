@@ -14,6 +14,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Presentation/UIStatusViewModel.h"
+#include "Engine/UI/Screen/UIModelWatch.h"
 #include "Engine/UI/Screen/UIScreen.h"
 
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerList.h"
@@ -57,11 +58,9 @@ namespace sw
         void rebuild();
 
     private:
-        ServerPickedDelegate _onPicked;
-        string               _kind;
-        WeakRef<ServerList>  _model; ///< 모델은 게임 쪽이 소유한다 — 먼저 사라지면 화면이 닫힌다
-        uint64               _shownRevision;
-        uint8                _bBuilt : 1;
-        UIStatusViewModel    _viewModel; ///< 문서가 바인딩으로 읽는 글(`{bind:…}`) — 화면이 위젯 이름으로 찾아 쓰지 않는다
+        ServerPickedDelegate     _onPicked;
+        string                   _kind;
+        UIModelWatch<ServerList> _model;     ///< 모델은 게임 쪽이 소유한다 — 먼저 사라지면 화면이 닫힌다
+        UIStatusViewModel        _viewModel; ///< 문서가 바인딩으로 읽는 글(`{bind:…}`) — 화면이 위젯 이름으로 찾아 쓰지 않는다
     };
 } // namespace sw

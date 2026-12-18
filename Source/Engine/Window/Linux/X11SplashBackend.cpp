@@ -2,8 +2,6 @@
 
 #include "Engine/Window/Linux/X11SplashBackend.h"
 
-#include "Core/String/StringUtil.h"
-
 #include "Engine/Window/Linux/X11Monitors.h"
 #include "Engine/Window/Linux/X11Window.h"
 #include "Engine/Window/WindowMonitor.h"
@@ -30,16 +28,7 @@ namespace sw
         // 스플래시 스레드와 주 창이 각자의 연결을 동시에 쓴다. 스플래시가 기동에서 가장 먼저 X 를 열므로 여기서 먼저 부른다(주 창도 같은 함수를 부른다).
         if ( X11Window::initializeXlibThreads() == false )
             return false;
-        LinuxSplashFrame frame;
-        frame._title           = StringUtil::isNullOrEmpty( pTitle ) ? string( "SW Engine" ) : string( pTitle );
-        frame._listScaledPixel = splash.createScaledImage(); // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open`) — 없으면 빈 스플래시다
-        frame._width           = splash.getWidth();
-        frame._height          = splash.getHeight();
-        LinuxSplashThread::PaintState initialState;
-        initialState._status   = splash.getStatus();
-        initialState._progress = splash.getProgress();
-        return _splashThread.start( [frame]( LinuxSplashChannel& channel )
-        { runEventLoop( channel, frame ); }, initialState, kStartupTimeout );
+        return _splashThread.startSplash( splash, pTitle, &X11SplashBackend::runEventLoop, kStartupTimeout );
     }
 
     void X11SplashBackend::runEventLoop( LinuxSplashChannel& channel, const LinuxSplashFrame& frame )
@@ -214,10 +203,7 @@ namespace sw
 
     void X11SplashBackend::redraw( const SplashWindow& splash )
     {
-        LinuxSplashThread::PaintState state;
-        state._status   = splash.getStatus();
-        state._progress = splash.getProgress();
-        _splashThread.requestRedraw( state ); // 그리기는 스플래시 스레드가 한다
+        _splashThread.requestRedraw( splash );
     }
 
     void X11SplashBackend::close()

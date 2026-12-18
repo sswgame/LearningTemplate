@@ -55,15 +55,7 @@ namespace sw
 
     bool CustomizationValueSet::removeValue( const hashed_string& parameter )
     {
-        for ( size_t index = 0; index < _listValue.size(); ++index )
-        {
-            if ( _listValue[index]._parameter == parameter )
-            {
-                _listValue.erase( _listValue.begin() + static_cast<ptrdiff_t>( index ) );
-                return true;
-            }
-        }
-        return false;
+        return VectorUtil::removeSingleBy<&CustomizationValue::_parameter>( _listValue, parameter ) != 0;
     }
 
     void CustomizationValueSet::overlay( const CustomizationValueSet& other )

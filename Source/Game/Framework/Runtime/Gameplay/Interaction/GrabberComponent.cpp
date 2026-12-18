@@ -101,16 +101,14 @@ namespace sw
     void GrabberComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const GameObject*    pOwner = getOwner();
-        const PawnComponent* pPawn  = pOwner != nullptr && _grabButton.empty() == false ? pOwner->getComponent<PawnComponent>() : nullptr;
-        _grabIndex                  = pPawn != nullptr ? pPawn->findButton( _grabButton ) : nullopt;
-        GameObjectManager* pManager = pOwner != nullptr ? getOwner()->getMutableManager() : nullptr;
+        _grabIndex                  = PawnComponent::findOwnerButton( *this, _grabButton );
+        GameObjectManager* pManager = findMutableManager();
         if ( GameObject* const pHeld = pManager != nullptr ? pManager->resolveGameObject( _held ) : nullptr )
             watchHeld( *pHeld ); // 쥔 채 되살아났다
         if ( _grabButton.empty() == false && _grabIndex.has_value() == false )
         {
             SW_LOG_ERROR_ID( "GrabberComponent.GrabButtonNotOnPawn", "Grabber on '%#' listens to button '%#' but its object has no pawn with that button - the button does nothing",
-                             pOwner != nullptr ? pOwner->getName().c_str() : "?", _grabButton.c_str() );
+                             getOwnerName().c_str(), _grabButton.c_str() );
         }
     }
 
@@ -125,8 +123,7 @@ namespace sw
         Component::onTick( context );
         if ( _grabIndex.has_value() == false )
             return;
-        GameObject*          pOwner   = getOwner();
-        const PawnComponent* pPawn    = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        const PawnComponent* pPawn    = findSiblingComponent<PawnComponent>();
         const bool           bNoPress = pPawn == nullptr || pPawn->wasButtonTriggered( _grabIndex ) == false;
         if ( bNoPress )
             return;

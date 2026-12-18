@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -210,13 +211,8 @@ namespace sw
 
     uint32 AbilitySystemComponent::getAbilityCount() const
     {
-        uint32 abilityCount = 0;
-        for ( const unique_ptr<AbilitySpec>& pSpec : _abilitySpecs )
-        {
-            if ( pSpec->_bPendingRemove == SW_FALSE )
-                ++abilityCount;
-        }
-        return abilityCount;
+        return static_cast<uint32>( VectorUtil::countIf( _abilitySpecs, []( const unique_ptr<AbilitySpec>& pSpec )
+        { return pSpec->_bPendingRemove == SW_FALSE; } ) );
     }
 
     void AbilitySystemComponent::getAbilitySpecHandles( vector<AbilitySpecHandle>& outListHandle ) const

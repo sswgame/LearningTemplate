@@ -27,8 +27,7 @@ namespace sw
     void FarmSoilComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*    pOwner = getOwner();
-        MeshComponent* pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const FarmGameModeComponent* pGameMode = findGameMode<FarmGameModeComponent>();

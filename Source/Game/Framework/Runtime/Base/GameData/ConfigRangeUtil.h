@@ -11,12 +11,11 @@
  * @endcode
  */
 #pragma once
-#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 
@@ -38,12 +37,7 @@ namespace sw
                 return string( "the reflection type is not registered in this process (no engine type registry), so the ranges cannot be checked" );
             vector<string> listError;
             PropertyConstraints::collectRangeErrors( *pType, ObjectAddress{ &config }, string(), listError );
-            StringBuilder<constant::buffer::kMax1024> joined;
-            for ( const string& rangeError : listError )
-            {
-                joined.appendFormat( "%#%#", joined.size() == 0 ? "" : "; ", rangeError );
-            }
-            return string( joined.view() );
+            return StringUtil::join( listError, "; " );
         }
 
         /**

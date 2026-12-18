@@ -80,7 +80,6 @@ namespace sw
         , _uniqueSetDeliveryAlarmed{}
         , _deliveryScanCursor{}
         , _balanceNotification{ *this }
-        , _pHost{ nullptr }
         , _metricRegistry{ metricRegistry }
         , _auditJob{}
         , _refundCursorJob{}
@@ -221,8 +220,7 @@ namespace sw
 
     void EconomyService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        _pHost = &host;
-        (void)host;
+        attachToHost( host );
         update( now );
     }
 
@@ -586,13 +584,14 @@ namespace sw
     void EconomyService::onHostShutdown( OnlineServiceHost& host )
     {
         (void)host;
-        _pHost = nullptr;
+        detachFromHost();
         _presenceFinds.unlink(); // 접속 상태 답은 호스트가 이미 회수했다 — 기다리던 알림은 버린다
     }
 
     void EconomyService::notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& listBalance )
     {
-        const bool bNothingToSend = _pHost == nullptr || accountID == kInvalidAccountID || listBalance.empty();
+        OnlineServiceHost* const pHost          = getAttachedHost();
+        const bool               bNothingToSend = pHost == nullptr || accountID == kInvalidAccountID || listBalance.empty();
         if ( bNothingToSend )
             return;
         EconomyBalanceChanged changed;
@@ -603,7 +602,7 @@ namespace sw
             SW_LOG_WARNING_ID( "EconomyService.EconomyServiceBalanceNotificationAccount", "EconomyService: a balance notice for account %# is too large to send", accountID );
             return;
         }
-        if ( _pHost->sendPush( accountID, EconomyMethod::BalanceChanged::kKind, body ) )
+        if ( pHost->sendPush( accountID, EconomyMethod::BalanceChanged::kKind, body ) )
             return; // 이 서버에 붙어 있다
         // 서버가 하나면 찾지 않는다 — 붙어 있지 않으니 다음 로그인이 지갑을 읽는다.
         // 찾기 실패(접속 여부를 모름)도 보내지 않는다. 잔액 알림은 최대 한 번이고 지갑은 다음 읽기가 맞춘다

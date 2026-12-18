@@ -28,8 +28,7 @@ namespace sw
     void ParkGuestComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*    pOwner = getOwner();
-        MeshComponent* pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         const ParkGameModeComponent* pGameMode = findGameMode<ParkGameModeComponent>();
@@ -47,7 +46,7 @@ namespace sw
             pMesh->setVisible( bShown );
         if ( bShown == false )
             return;
-        pMesh->setLocalPosition( pOwner->getManager()->getWorldOrigin().toLocal( pGuest->_position + float3{ 0.0f, _heightOffset, 0.0f } ) );
+        pMesh->setLocalPosition( findManager()->getWorldOrigin().toLocal( pGuest->_position + float3{ 0.0f, _heightOffset, 0.0f } ) );
         const shared_ptr<MaterialInstance>& look = pParkView->getGuestLook( ParkViewComponent::computeHappinessBucket( pGuest->_happiness ) );
         if ( look != nullptr )
             pMesh->setMaterialInstance( look ); // 같은 모습이면 메시가 거른다

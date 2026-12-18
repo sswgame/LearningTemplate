@@ -350,7 +350,7 @@ namespace sw
         GameObject*                pOwner          = getOwner();
         InteractableComponent*     pTarget         = manager.resolveComponent( target );
         GameObject*                pTargetObject   = pTarget != nullptr ? pTarget->getOwner() : nullptr;
-        SkeletalAnimatorComponent* pAnimator       = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        SkeletalAnimatorComponent* pAnimator       = findSiblingComponent<SkeletalAnimatorComponent>();
         SkeletalAnimatorComponent* pTargetAnimator = pTargetObject != nullptr ? pTargetObject->getComponent<SkeletalAnimatorComponent>() : nullptr;
         if ( pAnimator == nullptr || pTargetAnimator == nullptr )
         {

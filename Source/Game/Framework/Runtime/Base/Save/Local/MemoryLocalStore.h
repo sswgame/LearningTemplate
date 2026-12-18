@@ -28,17 +28,14 @@ namespace sw
         /** @brief @p pDatabase 는 빌려 쓰므로 프런트보다 오래 살아야 합니다. 봉인 인터페이스도 빌려 씁니다. */
         MemoryLocalStore( MemoryLocalStoreBackend* pDatabase, const LocalSealContext& sealContext );
 
-        uint64 submitRead( string_view slot, LocalStoreSeal seal ) override;
-        uint64 submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& params ) override;
-        uint64 submitErase( string_view slot ) override;
-        uint64 submitList( string_view groupPrefix ) override;
-        int32  pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) override;
-        int32  getPendingCount() const override { return static_cast<int32>( _completionBuffer.getCount() ); }
-        void   waitForCompletion( Duration timeout ) override;
-        void   shutdown() override;
+        int32 pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) override;
+        int32 getPendingCount() const override { return static_cast<int32>( _completionBuffer.getCount() ); }
+        void  waitForCompletion( Duration timeout ) override;
+        void  shutdown() override;
 
     private:
-        uint64 executeRequest( LocalStoreRequest& request );
+        /** @brief 요청을 그 자리에서 실행해 완료를 쌓습니다. */
+        uint64 submit( LocalStoreRequest&& request ) override;
 
     private:
         EventBuffer<LocalStoreCompletion> _completionBuffer; ///< 끝난 요청 — `pollCompletions` 가 가져간다

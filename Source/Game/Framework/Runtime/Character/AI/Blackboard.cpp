@@ -101,12 +101,7 @@ namespace sw
 
     optional<uint32> Blackboard::findIndex( BlackboardKeyHash hash ) const
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( _listEntry.size() ); ++index )
-        {
-            if ( _listEntry[index]._hash == hash )
-                return index;
-        }
-        return nullopt;
+        return VectorUtil::findIndexBy<&Entry::_hash, uint32>( _listEntry, hash );
     }
 
     optional<uint32> Blackboard::requireIndex( BlackboardKeyHash hash, const utf8* pName ) const
@@ -146,15 +141,13 @@ namespace sw
         ++_revision;
     }
 
-    bool Blackboard::isValueSet( const BlackboardValue* pValue )
+    bool BlackboardValue::isSet() const
     {
-        if ( pValue == nullptr )
-            return false;
-        if ( pValue->_type == BlackboardValueKind::Object )
-            return pValue->_object != 0;
-        if ( pValue->_type == BlackboardValueKind::Bool )
-            return pValue->_int != 0;
-        return pValue->_type != BlackboardValueKind::None;
+        if ( _type == BlackboardValueKind::Object )
+            return _object != 0;
+        if ( _type == BlackboardValueKind::Bool )
+            return _int != 0;
+        return _type != BlackboardValueKind::None;
     }
 
     void Blackboard::clear()
@@ -231,12 +224,11 @@ namespace sw
         } );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        bool bDeclared = true;
-        for ( const SavedValue& saved : listSaved )
+        const bool bDeclared = VectorUtil::allOf( listSaved, [this]( const SavedValue& saved )
         {
             const optional<uint32> index = findIndexByName( saved._key );
-            bDeclared                    = bDeclared && index.has_value() && _listEntry[*index]._kind == saved._value._type;
-        }
+            return index.has_value() && _listEntry[*index]._kind == saved._value._type;
+        } );
         if ( io.check( bDeclared ) == false )
             return;
         for ( Entry& entry : _listEntry )
@@ -252,12 +244,7 @@ namespace sw
 
     optional<uint32> Blackboard::findIndexByName( const hashed_string& name ) const
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( _listEntry.size() ); ++index )
-        {
-            if ( _listEntry[index]._name == name )
-                return index;
-        }
-        return nullopt;
+        return VectorUtil::findIndexBy<&Entry::_name, uint32>( _listEntry, name );
     }
 
     const BlackboardValue* Blackboard::findValue( const hashed_string& name ) const

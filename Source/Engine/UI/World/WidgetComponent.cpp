@@ -67,12 +67,12 @@ namespace sw
             }
 
             /**
-             * @brief @p pOwner 의 씬이 받은 엔진 범위(`SceneEngineSubsystems::_pEngineSubsystems`)에서 찾은 위젯 컴포넌트 서비스입니다. 서버처럼 없거나 시작 전이면 nullptr 입니다.
+             * @brief @p widget 의 씬이 받은 엔진 범위(`SceneEngineSubsystems::_pEngineSubsystems`)에서 찾은 위젯 컴포넌트 서비스입니다. 서버처럼 없거나 시작 전이면 nullptr 입니다.
              * @details 전역 표(`engine::findSubsystem`)를 다시 찾지 않는다 — 씬 쪽은 만들 때 받은 묶음만 본다(`SceneEngineSubsystems.h` 머리말).
              */
-            static UIWidgetComponentSubsystem* findUIService( const GameObject* pOwner )
+            static UIWidgetComponentSubsystem* findUIService( const WidgetComponent& widget )
             {
-                const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+                const GameObjectManager* pManager = widget.findManager();
                 if ( pManager == nullptr )
                     return nullptr;
                 UIWidgetComponentSubsystem* pService = findSubsystemFrom<UIWidgetComponentSubsystem>( pManager->getSceneEngineSubsystems()._pEngineSubsystems );
@@ -115,8 +115,7 @@ namespace sw
     {
         SceneComponent::onBeginPlay();
         // 마커와 월드 사각형은 주 씬 컴포넌트의 월드 점을 따른다 — 위젯 자신이 씬 컴포넌트라(언리얼 `UWidgetComponent`) 오브젝트에 늘 주 씬 컴포넌트가 있다.
-        const GameObject*           pOwner   = getOwner();
-        UIWidgetComponentSubsystem* pService = WidgetComponentInternal::findUIService( pOwner );
+        UIWidgetComponentSubsystem* pService = WidgetComponentInternal::findUIService( *this );
         if ( pService != nullptr && getContent() == nullptr )
             createDocumentContent( *pService );
         linkUIService( pService );
@@ -298,8 +297,7 @@ namespace sw
         record._worldOffset       = _worldOffset;
         // GPU 가 변환을 가진 메시(주 씬 컴포넌트가 곧 메시)면 프리미티브 번호를 실어 렌더러가 GPUScene 인스턴스 변환을 읽게 한다 — GPU 가 옮기는 인스턴스(회전 시드 · 입자)의 위치는 게임 스레드가 모른다.
         // 월드 점은 그대로 싣는다: 인스턴스 칸이 아직 없는 프레임(로드 중 · 걸러짐 · 반투명)은 이 점을 쓴다.
-        const GameObject*    pOwnerObject = getOwner();
-        const MeshComponent* pMesh        = pOwnerObject != nullptr ? pOwnerObject->getComponent<MeshComponent>() : nullptr;
+        const MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
         if ( pMesh != nullptr && static_cast<const SceneComponent*>( pMesh ) == pScene )
             record._primitiveIndex = pMesh->getPrimitiveIndex();
         pService->getMarkers().setGPUMarker( _gpuAnchor, record );

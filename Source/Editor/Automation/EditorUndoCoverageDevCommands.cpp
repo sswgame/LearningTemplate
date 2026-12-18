@@ -8,6 +8,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskArgs.h"
 
@@ -121,12 +122,7 @@ namespace sw::editor
 
             static bool isSkipped( const vector<string>& listSkip, const string& commandID )
             {
-                for ( const string& skip : listSkip )
-                {
-                    if ( skip == commandID )
-                        return true;
-                }
-                return false;
+                return VectorUtil::contains( listSkip, commandID );
             }
 
             /**
@@ -179,14 +175,8 @@ namespace sw::editor
                 CommandStack&           stack    = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
                 EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorScope();
 
-                vector<GameObject*> listSelected;
-                editor::getMainSceneSelection().getSelectedObjects( listSelected );
                 vector<uint64> listSelectedID;
-                for ( const GameObject* pObject : listSelected )
-                {
-                    if ( pObject != nullptr )
-                        listSelectedID.push_back( pObject->getObjectID() );
-                }
+                editor::getMainSceneSelection().getSelectedObjectIDs( listSelectedID );
 
                 // 실행이 레지스트리를 다시 지을 수 있으므로(모듈 적재) id 로 돌고 명령마다 다시 찾는다.
                 vector<string> listCommandID;

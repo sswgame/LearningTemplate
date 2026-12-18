@@ -170,7 +170,7 @@ namespace sw
         if ( _recordPath.empty() || _recorder.isRecording() )
             return;
         Scene*                   pScene   = engine::getSubsystem<SceneSubsystem>().getActiveScene();
-        const GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        const GameObjectManager* pManager = Scene::findObjectManager( pScene );
         const bool               bReady   = pManager != nullptr && pManager->hasBegunPlay() && AutomationBlocker::isStartBlocked() == false;
         if ( bReady )
             _recorder.start();
@@ -190,7 +190,7 @@ namespace sw
         settings._clientWidth             = pWindow != nullptr ? pWindow->getWidth() : 0;
         settings._clientHeight            = pWindow != nullptr ? pWindow->getHeight() : 0;
         Scene*                   pScene   = engine::getSubsystem<SceneSubsystem>().getActiveScene();
-        const GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        const GameObjectManager* pManager = Scene::findObjectManager( pScene );
         for ( const string& checkpointText : _listRecordWatch )
         {
             expected<ScenarioRecordCheckpoint> checkpoint = ScenarioRecorder::readCheckpoint( checkpointText, pManager );

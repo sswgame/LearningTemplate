@@ -170,8 +170,7 @@ namespace sw
     void PixelPerfectCameraComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
         {
             _barBatch.setSorting( _barSortingLayer, Render2DSettings::kMaxOrderInLayer );
@@ -189,8 +188,7 @@ namespace sw
     void PixelPerfectCameraComponent::onEndPlay()
     {
         publishSnapUnit( 0.0f );
-        GameObject*      pOwner  = getOwner();
-        CameraComponent* pCamera = ( pOwner != nullptr ) ? pOwner->getComponent<CameraComponent>() : nullptr;
+        CameraComponent* pCamera = findSiblingComponent<CameraComponent>();
         if ( pCamera != nullptr )
         {
             pCamera->setViewOffset( float3{ 0.0f, 0.0f, 0.0f } );
@@ -267,8 +265,7 @@ namespace sw
     PixelPerfectLayout PixelPerfectCameraComponent::applyToCamera( uint32 viewportWidth, uint32 viewportHeight )
     {
         _layout                  = computeLayout( _referenceResolution, _pixelsPerUnit, viewportWidth, viewportHeight, _bCropX, _bCropY );
-        GameObject*      pOwner  = getOwner();
-        CameraComponent* pCamera = ( pOwner != nullptr ) ? pOwner->getComponent<CameraComponent>() : nullptr;
+        CameraComponent* pCamera = findSiblingComponent<CameraComponent>();
         if ( pCamera == nullptr )
             return _layout;
 
@@ -296,8 +293,7 @@ namespace sw
         if ( unit == _publishedSnapUnit )
             return;
         _publishedSnapUnit                = unit;
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
         // 다른 오브젝트의 메시를 고치므로 틱 뒤로 미룬다(그 오브젝트의 틱인 애니메이터의 프레임 넘기기와 겹치지 않게).

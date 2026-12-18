@@ -49,10 +49,9 @@ namespace sw
     void MountMovementComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const GameObject*    pOwner = getOwner();
-        const PawnComponent* pPawn  = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        _sprintIndex                = pPawn != nullptr && _sprintButton.empty() == false ? pPawn->findButton( _sprintButton ) : nullopt;
-        const SceneComponent* pRoot = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        _sprintIndex                 = PawnComponent::findOwnerButton( *this, _sprintButton );
+        const GameObject*     pOwner = getOwner();
+        const SceneComponent* pRoot  = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         if ( pRoot != nullptr )
             _facingYaw = pRoot->getLocalRotation()._y;
     }
@@ -113,7 +112,7 @@ namespace sw
         if ( _bNetDriven == SW_TRUE )
             return;
         GameObject*          pOwner = getOwner();
-        const PawnComponent* pPawn  = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        const PawnComponent* pPawn  = findSiblingComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return;
         MountMoveState state;
@@ -186,8 +185,7 @@ namespace sw
 
     void MountMovementComponent::applyAnimatorParameters( float32 turn ) const
     {
-        const GameObject*          pOwner    = getOwner();
-        SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        SkeletalAnimatorComponent* pAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
         if ( pAnimator == nullptr )
             return;
         if ( _gaitParameter.empty() == false )

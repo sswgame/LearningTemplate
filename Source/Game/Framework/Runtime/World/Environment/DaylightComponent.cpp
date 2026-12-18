@@ -74,8 +74,7 @@ namespace sw
     void DaylightComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*                pOwner = getOwner();
-        DirectionalLightComponent* pSun   = pOwner != nullptr ? pOwner->getComponent<DirectionalLightComponent>() : nullptr;
+        DirectionalLightComponent* pSun = findSiblingComponent<DirectionalLightComponent>();
         if ( pSun == nullptr )
             return;
         const GameModeComponent* pGameMode = GameModeComponent::resolve<GameModeComponent>( context.getManager(), _gameMode );

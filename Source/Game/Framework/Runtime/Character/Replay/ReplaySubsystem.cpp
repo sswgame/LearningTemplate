@@ -7,6 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
@@ -48,9 +49,7 @@ namespace sw
 
             static GameObjectManager* findActiveManager()
             {
-                SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
-                Scene* const          pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
-                return pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                return game::findActiveObjectManager();
             }
 
             static void requestQuit( ProcessExitCode exitCode )
@@ -351,13 +350,7 @@ namespace sw
         vector<string> listDiffering;
         if ( SceneObjectHash::findDifferingObjects( recording._listKillcamObject, listRestored, listDiffering ) )
         {
-            string differing;
-            for ( const string& name : listDiffering )
-            {
-                if ( differing.empty() == false )
-                    differing += ", ";
-                differing += name;
-            }
+            const string differing = StringUtil::join( listDiffering, ", " );
             SW_LOG_ERROR_ID( "ReplaySubsystem.KillcamStateDiffers", "Replay killcam: the state restored at death tick %# hashes %# but was %# before the killcam, differing objects: %# - the key snapshot loses state",
                              deathTick, restoredHash, deathHash, differing.c_str() );
         }

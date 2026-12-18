@@ -29,13 +29,6 @@ namespace sw::editor
         {
             static EditorWorkspaceSubsystem& getWorkspace() { return editor::getSubsystem<EditorWorkspaceSubsystem>(); }
 
-            /** @brief 활성 씬의 오브젝트 매니저입니다. 씬이 없으면 nullptr 입니다. */
-            static GameObjectManager* findManager()
-            {
-                Scene* pScene = editor::getActiveScene();
-                return pScene != nullptr ? pScene->getObjectManager() : nullptr;
-            }
-
             /** @brief 상자 선택 사각형이 오브젝트에 걸치는지 봅니다(`EditorViewportPickViewModel::selectInRect`). 피벗 한 점만 보면 큰 물체를 반쯤 덮어도 고르지 못한다(감사 E-10). */
             static bool isTouchedByRect( const GameObject& object, const SceneComponent& root, const EditorViewportPickInput& input, const float2& minPosition, const float2& maxPosition )
             {
@@ -77,7 +70,7 @@ namespace sw::editor
     {
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.viewportPick" );
         outHit                      = EditorViewportPickHit{};
-        GameObjectManager* pManager = EditorViewportPickViewModelInternal::findManager();
+        GameObjectManager* pManager = editor::getActiveObjectManager();
         if ( pManager == nullptr || pRay == nullptr )
             return false;
         pManager->flushSceneTransforms();
@@ -126,7 +119,7 @@ namespace sw::editor
 
     void EditorViewportPickViewModel::selectInRect( const EditorViewportPickInput& input, const float2& minPosition, const float2& maxPosition, SelectionMode mode )
     {
-        GameObjectManager* pManager = EditorViewportPickViewModelInternal::findManager();
+        GameObjectManager* pManager = editor::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
         pManager->flushSceneTransforms();
@@ -154,13 +147,7 @@ namespace sw::editor
 
     void EditorViewportPickViewModel::getSelectedIDs( vector<uint64>& outListID )
     {
-        outListID.clear();
-        vector<GameObject*> listSelected;
-        editor::getMainSceneSelection().getSelectedObjects( listSelected );
-        for ( const GameObject* pSelected : listSelected )
-        {
-            outListID.push_back( pSelected->getObjectID() );
-        }
+        editor::getMainSceneSelection().getSelectedObjectIDs( outListID );
     }
 
     void EditorViewportPickViewModel::selectOnly( uint64 objectID )

@@ -262,8 +262,7 @@ namespace sw
 
     InteractableComponent* InteractableComponent::findOnOwner( const Component& component )
     {
-        const GameObject* pOwner = component.getOwner();
-        return pOwner != nullptr ? pOwner->getComponent<InteractableComponent>() : nullptr;
+        return component.findSiblingComponent<InteractableComponent>();
     }
 
     void InteractableComponent::completeInteraction( const GameObject& interactor )

@@ -157,12 +157,7 @@ namespace sw
                                                       hashed_string( "AssetID" ),
                                                       hashed_string( "CatalogKey" ),
                                                       hashed_string( "AssetRef" ) };
-        for ( const hashed_string& nameType : kArrNameType )
-        {
-            if ( typeName == nameType )
-                return true;
-        }
-        return false;
+        return VectorUtil::contains( kArrNameType, typeName );
     }
 
     bool PropertyConstraints::isRequiredValueMissing( const PropertyInfo& prop, const bool bWritten, const string_view* pWrittenText, const RequiredScope scope )

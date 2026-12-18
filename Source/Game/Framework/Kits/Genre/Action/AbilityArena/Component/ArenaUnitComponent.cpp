@@ -57,8 +57,7 @@ namespace sw
         if ( io.isReading() == false || io.isOk() == false )
             return;
         // 쓰러진 몸은 틱이 회전을 다시 적지 않고, 몸의 트랜스폼은 상태 코덱에 없다. 읽은 쪽으로 모델을 여기서 돌린다
-        GameObject* const    pOwner = getOwner();
-        MeshComponent* const pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent* const pMesh = findSiblingComponent<MeshComponent>();
         if ( pMesh != nullptr )
             pMesh->setLocalRotation( ArenaUnitComponentInternal::makeFacingRotation( _facing ) );
     }
@@ -89,9 +88,9 @@ namespace sw
     {
         Component::onTick( context );
         GameObject*             pOwner             = getOwner();
-        MeshComponent*          pMesh              = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
-        AbilitySystemComponent* pAbilitySystem     = pOwner != nullptr ? pOwner->getComponent<AbilitySystemComponent>() : nullptr;
-        const PawnComponent*    pPawn              = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        MeshComponent*          pMesh              = findSiblingComponent<MeshComponent>();
+        AbilitySystemComponent* pAbilitySystem     = findSiblingComponent<AbilitySystemComponent>();
+        const PawnComponent*    pPawn              = findSiblingComponent<PawnComponent>();
         const bool              bMissingComponents = pMesh == nullptr || pAbilitySystem == nullptr || pPawn == nullptr || context.getDeltaTime().count() <= 0.0f;
         if ( bMissingComponents )
             return;

@@ -394,6 +394,21 @@ namespace sw
          * @details GameObject 생성 · addComponent · 데미지 · 태그 변경 같은 구조 · 공유 상태 변경에 씁니다.
          */
         void deferPostTick( PostTickDelegate func ) { _structuralChangeBuffer.deferPostTick( std::move( func ) ); }
+        /**
+         * @brief 틱 뒤 큐에 @p TSystem 의 일 @p pass( 시스템, 매니저 ) 를 넣습니다. 큐가 돌 때 시스템을 다시 찾고, 떨어졌으면 부르지 않습니다.
+         * @details 시스템을 붙잡지 않는 까닭: 큐가 돌기 전에 마지막 컴포넌트가 떠나 시스템이 떨어졌을 수 있다(`releaseIfUnused`).
+         */
+        template <typename TSystem, typename TPass>
+        void deferFrameSystemPass( TPass pass )
+        {
+            GameObjectManager* pManager = this;
+            deferPostTick( [pManager, pass]()
+            {
+                TSystem* pSystem = pManager->findFrameSystem<TSystem>();
+                if ( pSystem != nullptr )
+                    pass( *pSystem, *pManager );
+            } );
+        }
 
         /**
          * @brief 구조 변경이 얼어 있으면 deferPostTick 으로 미루고, 아니면 바로 실행합니다.

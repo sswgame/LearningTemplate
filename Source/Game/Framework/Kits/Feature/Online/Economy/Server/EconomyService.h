@@ -303,7 +303,6 @@ namespace sw
         unordered_set<string>                     _uniqueSetDeliveryAlarmed;  ///< 기한 오류 로그를 이미 남긴 레코드 키
         string                                    _deliveryScanCursor;        ///< 다음 지급 알림 훑기가 이 키 뒤에서 잇는다. 비면 처음부터 읽는다
         BalanceChangedListener                    _balanceNotification;       ///< 잔액 변경 알림 창구(`getBalanceNotification`)
-        OnlineServiceHost*                        _pHost;                     ///< `onServiceTick` 이 붙잡는다. 알림을 이 서버에 붙은 계정에 바로 보낸다
         MetricRegistry&                           _metricRegistry;            ///< 호출 표 · 원장 검사 · 환불 결과 지표를 센다(만들 때 받는다)
         ServicePeriodicJob                        _auditJob;                  ///< 원장 보존 검사이다. 주기 없이 예약 회차와 `requestLedgerAudit` 로 돈다
         ServicePeriodicJob                        _refundCursorJob;           ///< 환불 조회 기준 시각 읽기이다. 못 읽으면 `_refundCursorRetry` 뒤에 다시 읽는다

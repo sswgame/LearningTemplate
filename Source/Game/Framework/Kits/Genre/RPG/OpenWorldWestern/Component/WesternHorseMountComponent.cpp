@@ -21,8 +21,7 @@ namespace sw
     void WesternHorseMountComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*             pOwner    = getOwner();
-        MountMovementComponent* pMovement = pOwner != nullptr ? pOwner->getComponent<MountMovementComponent>() : nullptr;
+        MountMovementComponent* pMovement = findSiblingComponent<MountMovementComponent>();
         if ( _pHorse == nullptr || pMovement == nullptr )
             return;
         _pHorse->setRidden( isRidden() );

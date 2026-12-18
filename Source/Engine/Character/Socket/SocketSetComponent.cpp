@@ -63,7 +63,7 @@ namespace sw
         validateAgainstUnit();
         // 소켓이 따르는 본은 본 LOD 가 빼지 않는다 — 빠지면 총구 · 칼 끝 · 상호작용 마커가 레퍼런스 포즈로 굳는다.
         _boneRequirement.reset();
-        SkeletalMeshComponent* pUnit = getOwner() != nullptr ? getOwner()->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
         if ( pUnit == nullptr || _socketSet == nullptr )
             return;
         vector<hashed_string> listBone;
@@ -82,8 +82,7 @@ namespace sw
 
     void SocketSetComponent::validateAgainstUnit() const
     {
-        const GameObject*            pOwner = getOwner();
-        const SkeletalMeshComponent* pUnit  = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        const SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
         if ( _socketSet == nullptr || pUnit == nullptr )
             return;
         CharacterBoneArray bones;
@@ -93,7 +92,7 @@ namespace sw
         {
             for ( const ValidationIssue& issue : issues.getIssues() )
             {
-                SW_LOG_WRITE( sw::LogLevel::Error, issue._pLogID, "'%#': socket set '%#' names bones the skeleton does not have: %#", pOwner->getName().c_str(), _socketSetPath.c_str(),
+                SW_LOG_WRITE( sw::LogLevel::Error, issue._pLogID, "'%#': socket set '%#' names bones the skeleton does not have: %#", getOwnerName().c_str(), _socketSetPath.c_str(),
                               issue._message.c_str() );
             }
         }

@@ -145,8 +145,7 @@ namespace sw
             if ( manual._trigger == trigger && manual._remaining.isActive() )
                 strength = MathUtil::max( strength, manual._strength );
         }
-        const GameObject*                pOwner    = getOwner();
-        const SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        const SkeletalAnimatorComponent* pAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
         if ( pAnimator != nullptr )
             strength = MathUtil::max( strength, pAnimator->getCurveValue( trigger ) );
         // 세기는 0..1 이다(데이터의 비율은 "방아쇠 1 에서 초당 줄기 수"). 자르지 않으면 개발 명령 `triggerFluid` 의 큰 값 · 무한이 줄기 쌓기를
@@ -221,7 +220,7 @@ namespace sw
         const float32 seconds                     = _pendingSeconds;
         _pendingSeconds                           = 0.0f;
         GameObject*                   pOwner      = getOwner();
-        CharacterAppearanceComponent* pAppearance = pOwner != nullptr ? pOwner->getComponent<CharacterAppearanceComponent>() : nullptr;
+        CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
         if ( pAppearance == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "BodyDynamics.NoAppearance", "'%#' has a CharacterBodyDynamicsComponent without a CharacterAppearanceComponent - the body profile does nothing",
@@ -459,8 +458,7 @@ namespace sw
 
     float32 CharacterBodyDynamicsComponent::computeJiggleDisplacement() const
     {
-        const GameObject*            pOwner    = getOwner();
-        const PoseModifierComponent* pModifier = pOwner != nullptr ? pOwner->getComponent<PoseModifierComponent>() : nullptr;
+        const PoseModifierComponent* pModifier = findSiblingComponent<PoseModifierComponent>();
         if ( pModifier == nullptr || pModifier->isRigReady() == false )
             return 0.0f;
         float32            largest  = 0.0f;
@@ -482,8 +480,7 @@ namespace sw
 
     float32 CharacterBodyDynamicsComponent::computeFluidWetness() const
     {
-        const GameObject*                   pOwner      = getOwner();
-        const CharacterAppearanceComponent* pAppearance = pOwner != nullptr ? pOwner->getComponent<CharacterAppearanceComponent>() : nullptr;
+        const CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
         const AppearanceDatabase*           pDatabase   = pAppearance != nullptr ? pAppearance->findDatabase() : nullptr;
         if ( pDatabase == nullptr || pAppearance->hasSurfaceState() == false )
             return 0.0f;

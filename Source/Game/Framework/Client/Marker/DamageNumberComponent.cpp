@@ -133,8 +133,7 @@ namespace sw
 
     WidgetComponent* DamageNumberComponent::findWidgetComponent() const
     {
-        const GameObject* pOwner = getOwner();
-        return pOwner != nullptr ? pOwner->getComponent<WidgetComponent>() : nullptr;
+        return findSiblingComponent<WidgetComponent>();
     }
 
     const TextWidget* DamageNumberComponent::findTextWidget() const
@@ -150,8 +149,7 @@ namespace sw
 
     void DamageNumberComponent::scheduleRefresh()
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
         pManager->executeOrDeferPostTickOnComponent( *this, []( DamageNumberComponent& number )

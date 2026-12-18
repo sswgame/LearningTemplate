@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/Canvas/CanvasOverlays.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
@@ -55,12 +56,10 @@ namespace sw
     CanvasTargetDrawList& CanvasOverlayTarget::acquireDevOverlayTarget()
     {
         // 디버그 HUD 가 이미 실었으면 그 사본에 이어 칠한다(패킷이 든 값이라 제자리에 써도 된다). 대상은 몇 개뿐이라 찾을 때마다 훑는다.
-        const hashed_string targetPath( CanvasFrameData::kDevOverlayTargetPath );
-        for ( CanvasTargetDrawList& target : _frame._listTarget )
-        {
-            if ( target._targetPath == targetPath )
-                return target;
-        }
+        const hashed_string   targetPath( CanvasFrameData::kDevOverlayTargetPath );
+        CanvasTargetDrawList* pFound = VectorUtil::findBy<&CanvasTargetDrawList::_targetPath>( _frame._listTarget, targetPath );
+        if ( pFound != nullptr )
+            return *pFound;
         CanvasTargetDrawList& target = _frame._listTarget.emplace_back();
         target._targetPath           = targetPath;
         target._list._targetSize     = _targetSize;

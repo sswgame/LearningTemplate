@@ -200,8 +200,7 @@ namespace sw
 
     Scene* MinigameSubsystem::findActivePlayScene()
     {
-        const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
-        Scene* const                pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+        Scene* const pScene = game::findActiveScene();
         return ( pScene != nullptr && pScene->getObjectManager() != nullptr ) ? pScene : nullptr;
     }
 

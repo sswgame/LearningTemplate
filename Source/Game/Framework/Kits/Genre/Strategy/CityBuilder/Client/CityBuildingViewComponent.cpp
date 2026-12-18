@@ -50,8 +50,7 @@ namespace sw
     void CityBuildingViewComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*    pOwner = getOwner();
-        MeshComponent* pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         // 모델 표를 나눠 주는 도시 뷰는 디렉터와 같은 오브젝트다(도시 뷰가 건물을 세우며 그 오브젝트를 적는다).
@@ -77,7 +76,7 @@ namespace sw
         const float32          size   = static_cast<float32>( def._size );
         const float3           center = float3{ static_cast<float32>( pBuilding->_origin._x ) + size * 0.5f, 0.0f, static_cast<float32>( pBuilding->_origin._y ) + size * 0.5f };
         const RuleViewDef*     pView  = pViews != nullptr ? findView( *pViews, def, pBuilding->_level, bInhabited ) : nullptr;
-        const WorldOrigin&     origin = pOwner->getManager()->getWorldOrigin(); // 도시는 절대 자리다
+        const WorldOrigin&     origin = findManager()->getWorldOrigin(); // 도시는 절대 자리다
         if ( pView != nullptr )
         {
             const float32 scale = size / pView->_width; // n 칸 건물은 한 칸 배율의 n 배

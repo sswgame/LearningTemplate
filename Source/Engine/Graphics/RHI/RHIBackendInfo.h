@@ -301,17 +301,7 @@ namespace sw
         }
 
         /** @brief 항목이 열거자마다 하나씩 열거값 순서로 있는지 확인합니다(`find` 가 열거값을 인덱스로 쓴다). */
-        static constexpr bool isOrderedByBackend()
-        {
-            if ( SW_COUNT_OF( kArrInfo ) != kEnumCount<RHIBackend> )
-                return false;
-            for ( size_t index = 0; index < SW_COUNT_OF( kArrInfo ); ++index )
-            {
-                if ( static_cast<size_t>( kArrInfo[index]._backend ) != index )
-                    return false;
-            }
-            return true;
-        }
+        static constexpr bool isOrderedByBackend() { return SW_COUNT_OF( kArrInfo ) == kEnumCount<RHIBackend> && isEnumKeyedTableOrdered( kArrInfo, &RHIBackendInfo::_backend ); }
     };
     static_assert( RHIBackendInfoTable::isOrderedByBackend(), "Config/Engine/CookContract.json rhi_backends needs one row per RHIBackend, in enumerator order" );
 } // namespace sw

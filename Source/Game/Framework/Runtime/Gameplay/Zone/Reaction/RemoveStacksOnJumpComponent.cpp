@@ -32,9 +32,8 @@ namespace sw
 
     void RemoveStacksOnJumpComponent::updateRemoveStacksOnJump()
     {
-        GameObject* const                         pOwner      = getOwner();
-        const CharacterControllerComponent* const pController = pOwner != nullptr ? pOwner->getComponent<CharacterControllerComponent>() : nullptr;
-        AbilitySystemComponent* const             pAbility    = pOwner != nullptr ? pOwner->getComponent<AbilitySystemComponent>() : nullptr;
+        const CharacterControllerComponent* const pController = findSiblingComponent<CharacterControllerComponent>();
+        AbilitySystemComponent* const             pAbility    = findSiblingComponent<AbilitySystemComponent>();
         if ( pController == nullptr || pAbility == nullptr )
             return;
         const bool bGrounded = pController->isGrounded();

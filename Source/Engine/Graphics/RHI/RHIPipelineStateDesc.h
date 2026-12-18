@@ -50,6 +50,14 @@ namespace sw
         RHIPipelineStateDesc() noexcept;
 
         /**
+         * @brief 깊이 없는 풀스크린 패스 서술입니다. 버텍스 · 픽셀 셰이더는 @p shaderPath 한 파일의 기본 진입점이고, 색 타깃 @p targetCount 장이 모두 @p targetFormat 입니다.
+         * @details 풀스크린 패스마다 칸을 손으로 채우면 진입점 · 깊이 끄기를 한 곳에서 빠뜨린다(언리얼은 풀스크린 패스 PSO 초기화를 `FPixelShaderUtils` 한 곳에 둔다).
+         */
+        [[nodiscard]] static RHIPipelineStateDesc makeFullScreen( const string& shaderPath, RHIFormat targetFormat, uint32 targetCount );
+        /** @brief 버텍스 · 픽셀 셰이더를 @p shaderPath 한 파일의 기본 진입점(`ShaderStageInfo::resolveEntryPoint`)으로 정합니다. 코드가 짓는 PSO(풀스크린 · 확장 · 입자)가 쓴다. */
+        void setVertexPixelShader( const string& shaderPath );
+
+        /**
          * @brief 서술체 전체(셰이더 · 진입점 · define · 위상 · 타깃 포맷 · 렌더 상태 · 정점 형식)의 지문입니다. 코드가 짓는 PSO 저장소의 키입니다(`FramePSOManager::getOrCreateGlobalPSO`).
          * @details 칸을 골라 키를 따로 만들지 않는다 — 포맷 하나를 키에서 빠뜨려 다른 포맷의 PSO 를 돌려주던 일(쿠키 아틀라스)이 형식으로 막힌다(언리얼 global shader PSO 캐시가 서술 전체로 찾는 자리).
          *          칸을 더하면 이 함수(RHI.cpp)에도 더한다. 쓰는 타깃 수(`_numRenderTargets`)를 넘는 포맷 칸은 섞지 않는다.

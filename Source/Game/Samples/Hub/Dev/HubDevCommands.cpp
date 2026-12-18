@@ -36,9 +36,7 @@ namespace sw
             /** @brief 활성 씬의 연결된 허브 컴포넌트입니다. 없으면 nullptr 이고 부르는 쪽이 `kNoHubReply` 로 답한다. */
             [[nodiscard]] static HubSimulationComponent* findHub()
             {
-                const SceneSubsystem* const pScenes  = game::findSubsystem<SceneSubsystem>();
-                const Scene* const          pScene   = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
-                GameObjectManager* const    pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                GameObjectManager* const pManager = game::findActiveObjectManager();
                 // 연결된 허브 클라이언트는 씬에 하나다 — 둘이면 오류로 명령을 보내지 않는다(등록 순서로 고르지 않는다).
                 return pManager != nullptr ? pManager->getComponentRegistry().findUnique<HubSimulationComponent>( []( const HubSimulationComponent& hub )
                 { return hub.getClient().isActive(); } )
@@ -135,9 +133,7 @@ namespace sw
         {
             [[nodiscard]] static HubCardTableComponent* findTable()
             {
-                const SceneSubsystem* const pScenes  = game::findSubsystem<SceneSubsystem>();
-                const Scene* const          pScene   = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
-                GameObjectManager* const    pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                GameObjectManager* const pManager = game::findActiveObjectManager();
                 return pManager != nullptr ? HubCardTableComponent::findClientTable( *pManager ) : nullptr;
             }
 

@@ -21,16 +21,14 @@ namespace sw
     void ArenaDeathSquashComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const GameObject* const         pOwner = getOwner();
-        const ArenaUnitComponent* const pUnit  = pOwner != nullptr ? pOwner->getComponent<ArenaUnitComponent>() : nullptr;
+        const ArenaUnitComponent* const pUnit = findSiblingComponent<ArenaUnitComponent>();
         if ( pUnit != nullptr && pUnit->getDeathRemainRatio() < 1.0f )
             squash( pUnit->getDeathRemainRatio() );
     }
 
     SpawnStateReset ArenaDeathSquashComponent::resetToSpawnState()
     {
-        GameObject* const    pOwner = getOwner();
-        MeshComponent* const pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent* const pMesh = findSiblingComponent<MeshComponent>();
         if ( _spawnScale.has_value() && pMesh != nullptr )
             pMesh->setLocalScale( *_spawnScale );
         _spawnScale.reset();
@@ -39,8 +37,7 @@ namespace sw
 
     void ArenaDeathSquashComponent::squash( float32 remainRatio )
     {
-        GameObject* const    pOwner = getOwner();
-        MeshComponent* const pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent* const pMesh = findSiblingComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
         if ( _spawnScale.has_value() == false )

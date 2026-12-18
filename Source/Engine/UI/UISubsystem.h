@@ -204,6 +204,7 @@ namespace sw
         /**
          * @brief @p ScreenType 화면을 만들고, 올리기 전에 @p prepare( 화면 ) 을 부릅니다 — 코드가 위젯을 짓는 화면(가방 칸 · 상품 줄)은 여기서 짓는다(언리얼 CommonUI `PushWidget` 의 올리기 전 람다 자리).
          * @details 올리는 순간 탐색 방식이면 기본 포커스가 선다 — 그때 기본 포커스 위젯이 아직 없으면 첫 위젯으로 튄다(가방이 `Slot0` 대신 `Sort`). @p prepare 가 false 면 올리지 않고 무효 핸들이다.
+         *          문서 경로 · 바인딩은 @p prepare 앞에 기록한다(짓기 오류 글이 `getDocumentPath` 를 싣는다). 올리기 전이라 @p prepare 안에서 `getUISystem` 은 nullptr 이다.
          */
         template <typename ScreenType, typename PrepareFunc>
         [[nodiscard]] UIScreenHandle openScreen( string_view documentPath, PrepareFunc&& prepare )
@@ -215,9 +216,10 @@ namespace sw
             if ( root == nullptr )
                 return kInvalidUIScreenHandle;
             unique_ptr<ScreenType> screen = sw::make_unique<ScreenType>( desc, std::move( root ) );
+            assignDocument( *screen, documentPath, std::move( listBinding ), std::move( listStyleSheet ) );
             if ( prepare( *screen ) == false )
                 return kInvalidUIScreenHandle;
-            return pushDocumentScreen( std::move( screen ), documentPath, std::move( listBinding ), std::move( listStyleSheet ) );
+            return pushScreen( std::move( screen ) );
         }
 
         // --- 엔진 기본 메뉴(옵션, 일시정지) ---------------------------------------------------
@@ -374,8 +376,8 @@ namespace sw
         void onModuleUnloadingNotification( string_view moduleName ) { (void)closeScreensOfModule( moduleName ); }
         /** @brief `UIScreenDocuments::instantiate` 로 넘깁니다(템플릿 `openScreen` 이 이 헤더에서 문서 묶음의 정의를 보지 않게). */
         unique_ptr<Widget> instantiateDocument( string_view documentPath, UIScreenDef& outDesc, vector<UIBindingDef>& outListBinding, vector<string>& outListStyleSheet );
-        /** @brief 문서로 생성한 화면에 문서 경로, 바인딩, 스타일 시트를 기록하고 올립니다. */
-        UIScreenHandle pushDocumentScreen( unique_ptr<UIScreen> screen, string_view documentPath, vector<UIBindingDef> listBinding, vector<string> listStyleSheet );
+        /** @brief 문서로 생성한 화면에 문서 경로, 바인딩, 스타일 시트를 기록합니다(`UIScreenDocuments::assignDocument`). */
+        void assignDocument( UIScreen& screen, string_view documentPath, vector<UIBindingDef> listBinding, vector<string> listStyleSheet );
         /** @brief 모듈 다시 로드로 닫은 문서 화면을 다시 엽니다(다음 `update` 앞). */
         void reopenClosedScreens();
         /**

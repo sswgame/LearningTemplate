@@ -101,9 +101,7 @@ namespace sw
                 {
                     replay.update( GameSeconds{} );
                 }
-                SceneSubsystem* const          pSceneManager = game::findSubsystem<SceneSubsystem>();
-                Scene* const                   pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
-                const GameObjectManager* const pManager      = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                const GameObjectManager* const pManager = game::findActiveObjectManager();
                 if ( replay.isPlaying() == false || pManager == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;

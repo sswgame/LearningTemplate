@@ -66,16 +66,7 @@ namespace sw
             {
                 if ( outPipeline.isValid() )
                     return true;
-                RHIPipelineStateDesc desc{};
-                desc._vertexShaderPath               = kShaderPath;
-                desc._pixelShaderPath                = kShaderPath;
-                desc._vertexEntryPoint               = "VSMain";
-                desc._pixelEntryPoint                = "PSMain";
-                desc._numRenderTargets               = 1;
-                desc._arrRTVFormat[0]                = RHIFormat::R8G8B8A8_UNORM;
-                desc._depthStencilFormat             = RHIFormat::Unknown;
-                desc._renderState._bEnableDepthWrite = SW_FALSE;
-                return outPipeline.createGraphics( device, desc );
+                return outPipeline.createGraphics( device, RHIPipelineStateDesc::makeFullScreen( kShaderPath, RHIFormat::R8G8B8A8_UNORM, 1 ) );
             }
 
             static bool createValues( IRHIDevice& device, const float4& value, RHIStructuredBuffer& outBuffer )

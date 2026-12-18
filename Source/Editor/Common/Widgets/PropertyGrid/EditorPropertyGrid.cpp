@@ -8,6 +8,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Commands/EditorCommandSubsystem.h"
+#include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -20,9 +22,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
 #include "Editor/Common/Widgets/PropertyGrid/PropertyGridUndo.h"
-#include "Editor/Common/Workspace/EditorDragPayload.h"
 
-#include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Serialization/Reference/AssetRefBase.h"
@@ -537,15 +537,8 @@ namespace sw::editor
         // 에셋 칸은 콘텐츠 브라우저의 에셋 명령을 빌린다(R13 — 언리얼 Details 의 Browse to Asset · 참조 찾기). 대상 id 는 끌기 · 콘텐츠 브라우저와 같은 에셋 id 의 에셋 페이로드 id 다.
         if ( row._bAssetPath == SW_FALSE )
             return;
-        const string        assetPath = row._kind == PropertyRowKind::Text ? row._valueText : _model.formatPropertyText( row._rowID );
-        EditorCommandTarget target{};
-        target._kind = EditorCommandTargetKind::Asset;
-        if ( assetPath.empty() == false && PathText::isAbsolutePath( assetPath ) == false )
-        {
-            // 디스크에 없는 에셋이면 명령의 켜짐 판정(`hasFileTarget`)이 끈다.
-            target._hoveredID = EditorDragPayload::registerAssetID( AssetPaths::normalizeAssetID( assetPath ) );
-            target._listSelectedID.push_back( target._hoveredID );
-        }
+        const string              assetPath = row._kind == PropertyRowKind::Text ? row._valueText : _model.formatPropertyText( row._rowID );
+        const EditorCommandTarget target    = EditorCommandSubsystem::makeAssetTarget( assetPath ); // 디스크에 없는 에셋이면 명령의 켜짐 판정(`hasFileTarget`)이 끈다
         ImGui::Separator();
         (void)EditorCommandGUI::drawCommandMenuItem( "asset.browseTo", target );       // 눌렀는지는 쓰지 않는다 — 다음 프레임에 돈다
         (void)EditorCommandGUI::drawCommandMenuItem( "asset.findReferences", target ); // 위와 같다

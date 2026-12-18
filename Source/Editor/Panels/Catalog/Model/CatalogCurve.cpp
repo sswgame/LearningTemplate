@@ -209,8 +209,7 @@ namespace sw::editor
     void CatalogCurve::collectCurves( const CatalogXMLText& parsed, int32 ownerElement, vector<CatalogCurve>& outListCurve )
     {
         outListCurve.clear();
-        const bool bInvalid = parsed.isParsed() == false || ownerElement < 0 || static_cast<size_t>( ownerElement ) >= parsed.getElements().size();
-        if ( bInvalid )
+        if ( parsed.hasElement( ownerElement ) == false )
             return;
         CatalogCurveModelInternal::visit( parsed, ownerElement, CatalogCurveModelInternal::findElementType( parsed, ownerElement ), string{}, outListCurve );
     }
@@ -326,10 +325,8 @@ namespace sw::editor
 
     bool CatalogCurve::addKey( CatalogDocument& inoutDocument, int32 curveElementIndex )
     {
-        using Internal                             = CatalogCurveModelInternal;
-        const CatalogXMLText& parsed               = inoutDocument.getParsed();
-        const bool            bInvalidElementIndex = parsed.isParsed() == false || curveElementIndex < 0 || static_cast<size_t>( curveElementIndex ) >= parsed.getElements().size();
-        if ( bInvalidElementIndex )
+        using Internal = CatalogCurveModelInternal;
+        if ( inoutDocument.getParsed().hasElement( curveElementIndex ) == false )
         {
             inoutDocument.setError( "the curve element does not exist" );
             return false;
@@ -383,10 +380,9 @@ namespace sw::editor
 
     bool CatalogCurve::applyEditedCurve( CatalogDocument& inoutDocument, int32 curveElementIndex, const FloatCurve& edited )
     {
-        using Internal                      = CatalogCurveModelInternal;
-        const CatalogXMLText& parsed        = inoutDocument.getParsed();
-        const bool            bInvalidCurve = parsed.isParsed() == false || curveElementIndex < 0 || static_cast<size_t>( curveElementIndex ) >= parsed.getElements().size();
-        if ( bInvalidCurve )
+        using Internal               = CatalogCurveModelInternal;
+        const CatalogXMLText& parsed = inoutDocument.getParsed();
+        if ( parsed.hasElement( curveElementIndex ) == false )
         {
             inoutDocument.setError( "the curve element does not exist" );
             return false;

@@ -116,6 +116,8 @@ namespace sw
 
 namespace sw
 {
+    struct LocalStoreRequest;
+
     /**
      * @class ILocalStore
      * @brief 로컬 저장의 프런트입니다. 게임 스레드 하나가 작업을 요청하고 회수하며, 완료는 요청한 순서대로 옵니다.
@@ -136,12 +138,12 @@ namespace sw
         ILocalStore& operator=( const ILocalStore& ) = delete;
 
         /** @brief 슬롯 하나를 읽습니다. @p seal 은 그 슬롯을 쓰는 쪽이 정한 봉인이며, 봉투 머리의 봉인이 다르면 Tampered 다(머리는 열쇠 없이 고칠 수 있다). */
-        virtual uint64 submitRead( string_view slot, LocalStoreSeal seal )                                       = 0;
-        virtual uint64 submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& params ) = 0;
-        virtual uint64 submitErase( string_view slot )                                                           = 0;
+        uint64 submitRead( string_view slot, LocalStoreSeal seal );
+        uint64 submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& params );
+        uint64 submitErase( string_view slot );
         /** @brief 그룹 접두(`save/`)로 나열합니다. 빈 문자열이면 모두 나열합니다. */
-        virtual uint64 submitList( string_view groupPrefix )                              = 0;
-        virtual int32  pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) = 0;
+        uint64        submitList( string_view groupPrefix );
+        virtual int32 pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) = 0;
         /** @brief 맡겼지만 `pollCompletions` 로 아직 거두지 않은 요청 수입니다(끝났어도 거두기 전에는 센다). 0 인데 답을 못 받은 요청은 잃은 것이다(`LocalPlatformServices::readSlot`). */
         virtual int32 getPendingCount() const = 0;
         /**
@@ -156,5 +158,9 @@ namespace sw
         static bool isValidSlotName( string_view slot );
         /** @brief 나열 접두가 규칙을 지키면 true 입니다. 규칙은 빈 문자열이거나 `<그룹>/` 입니다. */
         static bool isValidGroupPrefix( string_view groupPrefix );
+
+    protected:
+        /** @brief `submit*` 이 지은 요청 하나를 맡기고 번호를 매겨 돌려줍니다. 구현은 언제 · 어느 스레드에서 실행할지만 정한다(즉시 · 전용 스레드). */
+        virtual uint64 submit( LocalStoreRequest&& request ) = 0;
     };
 } // namespace sw

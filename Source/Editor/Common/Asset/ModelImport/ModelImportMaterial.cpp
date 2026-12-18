@@ -387,12 +387,8 @@ namespace sw::editor
         }
         if ( result._listIgnoredMaterialKey.empty() == false )
         {
-            StringBuilder<constant::buffer::kMax1024> joined;
-            for ( const string& key : result._listIgnoredMaterialKey )
-            {
-                joined.appendFormat( "%#%#", joined.size() == 0 ? "" : ", ", key );
-            }
-            SW_LOG_WARNING_ID( "ModelImporter.VRMMaterialKeysToon", "VRM '%#': material keys the toon material does not support (ignored): %#", sourcePath.str(), joined.c_str() );
+            SW_LOG_WARNING_ID( "ModelImporter.VRMMaterialKeysToon", "VRM '%#': material keys the toon material does not support (ignored): %#", sourcePath.str(),
+                               StringUtil::join( result._listIgnoredMaterialKey, ", " ) );
         }
         SW_LOG_INFO_ID( "ModelImporter.VRMMaterialSectionsTexture", "VRM '%#': %# material sections, %# texture sources", sourcePath.str(), result._listSection.size(), result._listTexture.size() );
         return true;

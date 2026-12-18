@@ -47,8 +47,7 @@ namespace sw
         if ( _noiseRadius > 0.0f )
         {
             _noiseRadius                         = 0.0f;
-            GameObject*                pOwner    = getOwner();
-            AIStimulusSourceComponent* pStimulus = pOwner != nullptr ? pOwner->getComponent<AIStimulusSourceComponent>() : nullptr;
+            AIStimulusSourceComponent* pStimulus = findSiblingComponent<AIStimulusSourceComponent>();
             if ( pStimulus != nullptr )
                 pStimulus->clearNoise();
         }
@@ -64,8 +63,7 @@ namespace sw
         ++_steps;
         if ( _interval > Duration::zero() && _steps % TickTurn::countIntervals( kTickInterval, _interval, 1 ) == 0 )
             emit( _radius );
-        const GameObject*              pOwner   = getOwner();
-        const GimmickTriggerComponent* pTrigger = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
+        const GimmickTriggerComponent* pTrigger = findSiblingComponent<GimmickTriggerComponent>();
         const int32                    count    = pTrigger != nullptr ? pTrigger->getOccupantCount() : 0;
         if ( _bOnStep && count > _lastOccupantCount )
             emit( _radius );

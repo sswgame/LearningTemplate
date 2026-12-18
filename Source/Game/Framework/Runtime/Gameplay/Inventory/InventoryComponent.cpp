@@ -43,7 +43,7 @@ namespace sw
             return GameStateInitResult::Refused;
         if ( _inventory.initialize( itemCatalog, settings._slotCount ) == false )
             return GameStateInitResult::Refused;
-        _catalog.bind( SharedAssetRef<ItemCatalog>::shareLive( &itemCatalog ) );
+        _catalog.bindLive( itemCatalog );
         _slotCount = settings._slotCount;
         return _restore.open( *this );
     }
@@ -60,13 +60,10 @@ namespace sw
 
     void InventoryComponent::relinkCatalog()
     {
-        _catalog.relink( [this]( const ItemCatalog& catalog )
+        _restore.relinkCatalog( *this, _catalog, [this]( const ItemCatalog& catalog )
         {
-            _restore.rebind( *this, [this, &catalog]()
-            {
-                const bool bOpened = _inventory.initialize( catalog, _slotCount );
-                SW_ASSERT( bOpened ); // 처음 열 때 받아들인 슬롯 수다
-            } );
+            const bool bOpened = _inventory.initialize( catalog, _slotCount );
+            SW_ASSERT( bOpened ); // 처음 열 때 받아들인 슬롯 수다
         } );
     }
 

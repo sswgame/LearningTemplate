@@ -143,12 +143,11 @@ namespace sw
             /** @brief (pid, tid) 의 스레드 번호를 찾고, 없으면 `tid N` 이름으로 새로 더합니다. */
             size_t findThread( ProfilerLoadedTrace& inoutTrace, int64 pid, int64 tid )
             {
-                for ( size_t index = 0; index < _listKey.size(); ++index )
-                {
-                    if ( _listKey[index]._pid == pid && _listKey[index]._tid == tid )
-                        return index;
-                }
-                _listKey.push_back( { pid, tid } );
+                const ThreadKey        key{ pid, tid };
+                const optional<size_t> found = VectorUtil::findIndex( _listKey, key );
+                if ( found.has_value() )
+                    return *found;
+                _listKey.push_back( key );
                 ProfilerTimelineThread                   thread;
                 StringBuilder<constant::buffer::kMax256> nameBuilder;
                 nameBuilder.appendFormat( "tid %#", tid );
@@ -178,11 +177,8 @@ namespace sw
             /** @brief 여러 프로세스를 합친 파일이면 같은 스레드 이름("Game Thread")이 프로세스마다 있으니 줄 이름 앞에 프로세스를 붙입니다. */
             void prefixProcessNames( ProfilerLoadedTrace& inoutTrace ) const
             {
-                bool bMultiProcess = false;
-                for ( const ThreadKey& key : _listKey )
-                {
-                    bMultiProcess = bMultiProcess || key._pid != _listKey[0]._pid;
-                }
+                const bool bMultiProcess = VectorUtil::containsIf( _listKey, [this]( const ThreadKey& key )
+                { return key._pid != _listKey[0]._pid; } );
                 if ( bMultiProcess == false )
                     return;
                 for ( size_t index = 0; index < _listKey.size(); ++index )
@@ -206,6 +202,8 @@ namespace sw
             {
                 int64 _pid;
                 int64 _tid;
+
+                bool operator==( const ThreadKey& other ) const { return _pid == other._pid && _tid == other._tid; }
             };
             struct ProcessName
             {

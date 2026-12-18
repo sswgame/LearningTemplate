@@ -7,54 +7,30 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/PathFollowModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/PathModifierUtil.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
 namespace sw::editor
 {
-    /** @brief 경로 따라 휘기(경로 자기 공간)입니다. */
-    class PathDeformModifier final : public PathFollowModifier
+    /** @brief 경로 따라 휘기(경로 자기 공간)입니다. 시작 자리는 경로 길이에 대한 비율이다. */
+    class PathDeformModifier final : public PathBendModifier
     {
     public:
         PathDeformModifier()
-            : PathFollowModifier( PathModifierUtil::PathSpace::PathLocal, "Spline object the mesh follows, read in its own local space" )
-            , _stretchParam{
-                  addParam( MeshModifierParamDef{ "Stretch", MeshModifierParamKind::Float, kStretchRange, float3{ 1.0f, 0.0f, 0.0f } }
-                                .withLayout( "Path", "Scale of the mesh length along the path" ) )
-        },
-            _offsetParam{ addParam( MeshModifierParamDef{ "Offset", MeshModifierParamKind::Float, { -1.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Path", "Slide the mesh along the path (fraction of path length)" ) ) },
-            _rotateParam{ addParam( MeshModifierParamDef{ "Rotate", MeshModifierParamKind::Float, kAngleRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Orientation", "Roll of the mesh around the path", "deg" ) ) },
-            _twistParam{ addParam( MeshModifierParamDef{ "Twist", MeshModifierParamKind::Float, kMultiTurnRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Orientation", "Extra roll added along the path", "deg" ) ) },
-            _loopParam{ addParam( MeshModifierParamDef{ "Loop", MeshModifierParamKind::Bool, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Path", "Wrap around when the mesh runs past the path ends" ) ) }
+            : PathBendModifier( PathModifierUtil::PathSpace::PathLocal, "Spline object the mesh follows, read in its own local space",
+                                MeshModifierParamDef{
+                                    "Offset",
+                                    MeshModifierParamKind::Float,
+                                    { -1.0f, 1.0f },
+                                    float3{ 0.0f, 0.0f, 0.0f }
+        }
+                                    .withLayout( "Path", "Slide the mesh along the path (fraction of path length)" ),
+                                true )
         {
         }
 
         const utf8* getDescription() const override { return "Bends the mesh in place along the shape of a spline."; }
-
-        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
-        {
-            float32 length = 0.0f;
-            if ( tryGetPathLength( context, length ) == false )
-                return point._position;
-            const uint32  axis     = context._axisIndex;
-            const float32 height   = MeshModifier::getComponent( point._position, axis ) - MeshModifier::getComponent( context._bounds._min, axis );
-            const float32 distance = getFloat( _offsetParam ) * length + height * getFloat( _stretchParam );
-            float32       coordU   = MeshModifier::getComponent( point._position, ( axis + 1 ) % 3 );
-            float32       coordV   = MeshModifier::getComponent( point._position, ( axis + 2 ) % 3 );
-            const float32 fraction = MeshModifier::getAxisFraction( point._position, context );
-            PathModifierUtil::rotate2D( MathUtil::toRadian( getFloat( _rotateParam ) + getFloat( _twistParam ) * fraction ), coordU, coordV );
-            return placeOnPath( point, context, length, distance, getBool( _loopParam ), coordU, coordV );
-        }
-
-    private:
-        uint32 _stretchParam;
-        uint32 _offsetParam;
-        uint32 _rotateParam;
-        uint32 _twistParam;
-        uint32 _loopParam;
     };
 
     SW_MESH_MODIFIER( PathDeformModifier, "pathdeform", "Path Deform", "Path" );

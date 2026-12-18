@@ -22,8 +22,7 @@ namespace sw
                 return CameraTarget::kDefaultAspectRatio;
             return static_cast<float32>( output._renderTextureWidth ) / static_cast<float32>( output._renderTextureHeight );
         }
-        const GameObject*        pOwner   = camera.getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = camera.findManager();
         const CameraRegistry*    pCameras = pManager != nullptr ? &pManager->getCameraRegistry() : nullptr;
         if ( pCameras == nullptr || pCameras->getViewportHeight() == 0 )
             return CameraTarget::kDefaultAspectRatio;

@@ -95,14 +95,11 @@ namespace sw
         mapSeen.reserve( listCell.size() );
         for ( uint32 cellIndex = 0; cellIndex < static_cast<uint32>( listCell.size() ); ++cellIndex )
         {
-            const SceneDocument::StreamingCell& cell          = listCell[cellIndex];
-            vector<uint32>&                     listSeenIndex = mapSeen[makeCellKey( cell._cell )];
-            bool                                bRepeated     = false;
-            for ( const uint32 seenIndex : listSeenIndex )
-            {
-                bRepeated = bRepeated || listCell[seenIndex]._listDataLayer == cell._listDataLayer;
-            }
-            const bool bNoContentFile = cell.hasFileContent() && contentPath.empty();
+            const SceneDocument::StreamingCell& cell           = listCell[cellIndex];
+            vector<uint32>&                     listSeenIndex  = mapSeen[makeCellKey( cell._cell )];
+            const bool                          bRepeated      = VectorUtil::containsIf( listSeenIndex, [&listCell, &cell]( const uint32 seenIndex )
+                                          { return listCell[seenIndex]._listDataLayer == cell._listDataLayer; } );
+            const bool                          bNoContentFile = cell.hasFileContent() && contentPath.empty();
             if ( bRepeated || bNoContentFile )
             {
                 SW_LOG_ERROR_ID( "SceneStreaming.SceneListsCellTwice", "Scene '%#' lists cell (%#, %#) twice or without a cooked file for its content - its cells are not loaded", scene.getName(),
@@ -284,15 +281,12 @@ namespace sw
 
     uint32 SceneStreamingSubsystem::getOrCreateSlot( const StreamingCellCoord& cell, const vector<string>& listDataLayer )
     {
-        const auto indexIt = _mapCellIndex.find( makeCellKey( cell ) );
-        if ( indexIt != _mapCellIndex.end() )
-        {
-            for ( const uint32 slotIndex : indexIt->second )
-            {
-                if ( getSlot( slotIndex )._listDataLayer == listDataLayer )
-                    return slotIndex;
-            }
-        }
+        const auto    indexIt = _mapCellIndex.find( makeCellKey( cell ) );
+        const uint32* pFound  = indexIt != _mapCellIndex.end() ? VectorUtil::findIf( indexIt->second, [this, &listDataLayer]( const uint32 slotIndex )
+         { return getSlot( slotIndex )._listDataLayer == listDataLayer; } )
+                                                               : nullptr;
+        if ( pFound != nullptr )
+            return *pFound;
         // 좌표의 끝 조각이다 — 같은 좌표의 문서 조각이 먼저 지어진다(`isEveryEarlierSlotBuilt`). 떠 둔 상태가 빈 목록이라 오를 때 읽지 않는다.
         CellSlot& slot     = addSlot( cell, listDataLayer );
         slot._bContentHeld = SW_TRUE;
@@ -313,11 +307,10 @@ namespace sw
 
     bool SceneStreamingSubsystem::setExternalSources( span<const StreamingSource> listSource )
     {
-        for ( const StreamingSource& source : listSource )
-        {
-            if ( source.validate() == false )
-                return false;
-        }
+        const bool bAllValid = VectorUtil::allOf( listSource, []( const StreamingSource& source )
+        { return source.validate(); } );
+        if ( bAllValid == false )
+            return false;
         _listExternalSource.assign( listSource.begin(), listSource.end() );
         _bExternalSources = SW_TRUE;
         return true;
@@ -331,22 +324,14 @@ namespace sw
 
     uint32 SceneStreamingSubsystem::getLoadedCellCount() const
     {
-        uint32 count = 0;
-        for ( const uint32 slotIndex : _listActive )
-        {
-            count += getSlot( slotIndex )._state == CellState::Loaded ? 1u : 0u;
-        }
-        return count;
+        return static_cast<uint32>( VectorUtil::countIf( _listActive, [this]( const uint32 slotIndex )
+        { return getSlot( slotIndex )._state == CellState::Loaded; } ) );
     }
 
     uint32 SceneStreamingSubsystem::getLoadingCellCount() const
     {
-        uint32 count = 0;
-        for ( const uint32 slotIndex : _listActive )
-        {
-            count += getSlot( slotIndex )._state == CellState::Loading ? 1u : 0u;
-        }
-        return count;
+        return static_cast<uint32>( VectorUtil::countIf( _listActive, [this]( const uint32 slotIndex )
+        { return getSlot( slotIndex )._state == CellState::Loading; } ) );
     }
 
     bool SceneStreamingSubsystem::isCellLoaded( const StreamingCellCoord& cell ) const
@@ -355,12 +340,8 @@ namespace sw
         const auto indexIt = _mapCellIndex.find( makeCellKey( cell ) );
         if ( indexIt == _mapCellIndex.end() )
             return false;
-        for ( const uint32 slotIndex : indexIt->second )
-        {
-            if ( getSlot( slotIndex )._state == CellState::Loaded )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( indexIt->second, [this]( const uint32 slotIndex )
+        { return getSlot( slotIndex )._state == CellState::Loaded; } );
     }
 
     bool SceneStreamingSubsystem::isListedObject( const uint64 objectID ) const
@@ -395,12 +376,8 @@ namespace sw
         const auto indexIt = _pScene != nullptr ? _mapCellIndex.find( makeCellKey( cell ) ) : _mapCellIndex.end();
         if ( indexIt == _mapCellIndex.end() )
             return true; // 스트리밍하지 않거나 씬 오브젝트가 없는 셀이다 — 기다릴 것이 없다
-        for ( const uint32 slotIndex : indexIt->second )
-        {
-            if ( isSlotUnfinished( getSlot( slotIndex ) ) )
-                return false;
-        }
-        return true;
+        return VectorUtil::containsIf( indexIt->second, [this]( const uint32 slotIndex )
+        { return isSlotUnfinished( getSlot( slotIndex ) ); } ) == false;
     }
 
     bool SceneStreamingSubsystem::isSlotUnfinished( const CellSlot& slot ) const
@@ -628,23 +605,17 @@ namespace sw
 
     uint32 SceneStreamingSubsystem::getHLODCount() const
     {
-        uint32 count = 0;
-        for ( const unique_ptr<CellSlot>& pSlot : _listCell )
-        {
-            count += pSlot->_hlodFileID != 0 ? 1u : 0u;
-        }
-        return count;
+        return static_cast<uint32>( VectorUtil::countIf( _listCell, []( const unique_ptr<CellSlot>& pSlot )
+        { return pSlot->_hlodFileID != 0; } ) );
     }
 
     uint32 SceneStreamingSubsystem::getShownHLODCount() const
     {
-        uint32 count = 0;
-        for ( const unique_ptr<CellSlot>& pSlot : _listCell )
+        return static_cast<uint32>( VectorUtil::countIf( _listCell, [this]( const unique_ptr<CellSlot>& pSlot )
         {
             const GameObject* pProxy = pSlot->_hlodObjectID != 0 && _pScene != nullptr ? _pScene->getObjectManager()->findGameObjectByID( pSlot->_hlodObjectID ) : nullptr;
-            count += pProxy != nullptr && pProxy->isActiveSelf() ? 1u : 0u;
-        }
-        return count;
+            return pProxy != nullptr && pProxy->isActiveSelf();
+        } ) );
     }
 
     void SceneStreamingSubsystem::collectBoundsChangedSince( const uint64 serial, vector<StreamingCellBounds>& outListBounds ) const
@@ -709,13 +680,11 @@ namespace sw
 
     bool SceneStreamingSubsystem::isWithinSources( const StreamingCellBounds& bounds, const float32 margin ) const
     {
-        for ( const StreamingSource& source : getActiveSources() )
+        return VectorUtil::containsIf( getActiveSources(), [&bounds, margin]( const StreamingSource& source )
         {
             const float32 radius = source._loadingRadius + margin;
-            if ( bounds.computeDistanceSquared( source._position ) <= radius * radius )
-                return true;
-        }
-        return false;
+            return bounds.computeDistanceSquared( source._position ) <= radius * radius;
+        } );
     }
 
     bool SceneStreamingSubsystem::isEverySlotLayerActive( const CellSlot& slot ) const
@@ -914,13 +883,11 @@ namespace sw
         const auto coverIt = _mapCoverIndex.find( makeCellKey( cell ) );
         if ( coverIt == _mapCoverIndex.end() )
             return false;
-        for ( const uint32 slotIndex : coverIt->second )
+        return VectorUtil::containsIf( coverIt->second, [this, &absolute]( const uint32 slotIndex )
         {
             const CellSlot& slot = getSlot( slotIndex );
-            if ( slot._bounds.contains( absolute ) && isSlotUnfinished( slot ) )
-                return true;
-        }
-        return false;
+            return slot._bounds.contains( absolute ) && isSlotUnfinished( slot );
+        } );
     }
 
     void SceneStreamingSubsystem::requestCellContent( CellSlot& slot )

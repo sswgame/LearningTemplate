@@ -31,8 +31,8 @@ namespace sw
     {
         Component::onTick( context );
         GameObject*           pOwner     = getOwner();
-        const PawnComponent*  pPawn      = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        BoatComponent*        pBoat      = pOwner != nullptr ? pOwner->getComponent<BoatComponent>() : nullptr;
+        const PawnComponent*  pPawn      = findSiblingComponent<PawnComponent>();
+        BoatComponent*        pBoat      = findSiblingComponent<BoatComponent>();
         const SceneComponent* pRoot      = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         const bool            bBoatReady = pPawn != nullptr && pBoat != nullptr && pRoot != nullptr;
         if ( bBoatReady == false )

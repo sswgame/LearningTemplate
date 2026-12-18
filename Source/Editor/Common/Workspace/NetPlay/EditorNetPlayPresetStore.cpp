@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlayPresetStore.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -106,20 +107,13 @@ namespace sw::editor
     {
         for ( size_t presetIndex = 0; presetIndex < file._listPreset.size(); ++presetIndex )
         {
-            const string& name = file._listPreset[presetIndex]._name;
-            if ( name.empty() )
+            if ( file._listPreset[presetIndex]._name.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a preset has no name", to_string( presetIndex ) } );
-            for ( size_t laterIndex = presetIndex + 1; laterIndex < file._listPreset.size(); ++laterIndex )
-            {
-                if ( file._listPreset[laterIndex]._name == name )
-                    return unexpected( Error{ ErrorKind::AlreadyExists, "a preset name appears twice", name } );
-            }
         }
-        bool bSelectedFound = file._selectedPresetName.empty();
-        for ( const EditorNetPlayPreset& preset : file._listPreset )
-        {
-            bSelectedFound = bSelectedFound || preset._name == file._selectedPresetName;
-        }
+        const EditorNetPlayPreset* pDuplicate = VectorUtil::findDuplicateBy<&EditorNetPlayPreset::_name>( file._listPreset );
+        if ( pDuplicate != nullptr )
+            return unexpected( Error{ ErrorKind::AlreadyExists, "a preset name appears twice", pDuplicate->_name } );
+        const bool bSelectedFound = file._selectedPresetName.empty() || VectorUtil::containsBy<&EditorNetPlayPreset::_name>( file._listPreset, file._selectedPresetName );
         if ( bSelectedFound == false )
             return unexpected( Error{ ErrorKind::NotFound, "the selected preset is not in the list", file._selectedPresetName } );
         return {};
@@ -127,12 +121,7 @@ namespace sw::editor
 
     optional<uint32> EditorNetPlayPresetStore::findPresetIndex( string_view name ) const
     {
-        for ( uint32 presetIndex = 0; presetIndex < static_cast<uint32>( _file._listPreset.size() ); ++presetIndex )
-        {
-            if ( _file._listPreset[presetIndex]._name == name )
-                return presetIndex;
-        }
-        return nullopt;
+        return VectorUtil::findIndexBy<&EditorNetPlayPreset::_name, uint32>( _file._listPreset, name );
     }
 
     bool EditorNetPlayPresetStore::commitFile( EditorNetPlayPresetFile&& file )

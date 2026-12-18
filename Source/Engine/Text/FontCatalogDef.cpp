@@ -68,12 +68,7 @@ namespace sw
 
     const SystemFontFaceDef* SystemFontFamilyDef::findPlatformFace( string_view platformName ) const
     {
-        for ( const SystemFontFaceDef& face : _listPlatformFace )
-        {
-            if ( face._platform == platformName )
-                return &face;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&SystemFontFaceDef::_platform>( _listPlatformFace, platformName );
     }
 
     const SystemFontFamilyDef* FontCatalogDef::findSystemFamily( string_view name ) const

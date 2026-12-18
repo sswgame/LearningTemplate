@@ -2,6 +2,8 @@
 
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Editor/Common/Config/EditorPaths.h"
 
 namespace sw::editor
@@ -27,12 +29,7 @@ namespace sw::editor
 
     const SceneViewOverlayBarDesc* SceneViewOverlayLayoutSubsystem::findBarDesc( string_view barID )
     {
-        for ( const SceneViewOverlayBarDesc& desc : kArrBar )
-        {
-            if ( barID == desc._pID )
-                return &desc;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&SceneViewOverlayBarDesc::_pID>( kArrBar, barID );
     }
 
     void SceneViewOverlayLayoutSubsystem::save() const

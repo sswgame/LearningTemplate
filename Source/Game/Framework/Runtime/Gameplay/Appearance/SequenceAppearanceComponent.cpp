@@ -62,11 +62,10 @@ namespace sw
     void SequenceAppearanceComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        GameObject*              pOwner  = getOwner();
-        SequencePlayerComponent* pPlayer = pOwner != nullptr ? pOwner->getComponent<SequencePlayerComponent>() : nullptr;
+        SequencePlayerComponent* pPlayer = findSiblingComponent<SequencePlayerComponent>();
         if ( pPlayer == nullptr )
         {
-            SW_LOG_WARNING_ID( "SequenceAppearance.SequenceAppearanceNoSequencePlayerComponent", "Sequence appearance on '%#' has no SequencePlayerComponent next to it - it hears nothing", pOwner != nullptr ? pOwner->getName().c_str() : "?" );
+            SW_LOG_WARNING_ID( "SequenceAppearance.SequenceAppearanceNoSequencePlayerComponent", "Sequence appearance on '%#' has no SequencePlayerComponent next to it - it hears nothing", getOwnerName().c_str() );
             return;
         }
         _eventSubscription = pPlayer->registerSequenceEvent(

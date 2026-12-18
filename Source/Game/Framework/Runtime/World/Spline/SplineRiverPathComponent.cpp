@@ -110,8 +110,7 @@ namespace sw
 
     void SplineRiverPathComponent::onUnregister( GameObjectManager& manager )
     {
-        const GameObject*   pOwner = getOwner();
-        WaterBodyComponent* pWater = pOwner != nullptr ? pOwner->getComponent<WaterBodyComponent>() : nullptr;
+        WaterBodyComponent* pWater = findSiblingComponent<WaterBodyComponent>();
         if ( pWater != nullptr )
             pWater->clearRiverPathSource();
         Component::onUnregister( manager );
@@ -125,14 +124,12 @@ namespace sw
 
     WaterBodyComponent* SplineRiverPathComponent::findWater() const
     {
-        const GameObject* pOwner = getOwner();
-        return pOwner != nullptr ? pOwner->getComponent<WaterBodyComponent>() : nullptr;
+        return findSiblingComponent<WaterBodyComponent>();
     }
 
     SplineComponent* SplineRiverPathComponent::findSpline() const
     {
-        const GameObject* pOwner = getOwner();
-        return pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : nullptr;
+        return findSiblingComponent<SplineComponent>();
     }
 
     bool SplineRiverPathComponent::refreshRiverPath( bool bForce )

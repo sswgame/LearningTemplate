@@ -21,8 +21,6 @@ namespace sw
         , _pSocialLogic{ nullptr }
         , _pGuildLogic{ nullptr }
         , _pPresence{ nullptr }
-        , _pHost{ nullptr }
-        , _listBusSubscription{}
     {
         setReady( false );
     }
@@ -38,9 +36,8 @@ namespace sw
 
     void SocialService::shutdown()
     {
-        _listBusSubscription.clear();
+        detachFromHost();
         _calls.clear();
-        _pHost        = nullptr;
         _pSocialLogic = nullptr;
         _pGuildLogic  = nullptr;
         _pPresence    = nullptr;
@@ -50,8 +47,7 @@ namespace sw
     void SocialService::onHostShutdown( OnlineServiceHost& host )
     {
         (void)host;
-        _listBusSubscription.clear();
-        _pHost = nullptr;
+        detachFromHost();
     }
 
     void SocialService::handleCall( OnlineServerCall<SocialMethod::RequestFriend> call, const OnlineCallContext& context, const SocialAccountRequest& request )
@@ -253,8 +249,8 @@ namespace sw
 
     void SocialService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        if ( _pHost == nullptr )
-            attachHost( host );
+        if ( getAttachedHost() == nullptr )
+            attachToHost( host, { SocialBus::kLinksTopic.getName(), SocialBus::kPresenceTopic.getName() } );
         if ( _pSocialLogic == nullptr || _pGuildLogic == nullptr )
             return;
         _pSocialLogic->update( now );
@@ -347,15 +343,6 @@ namespace sw
         if ( _pSocialLogic == nullptr || message.getOriginServerID() == bus.getServerID() )
             return; // 이 서버가 낸 메시지이다. 바꾼 시점에 이미 처리했다
         _pSocialLogic->handleBusMessage( bus, message );
-    }
-
-    void SocialService::attachHost( OnlineServiceHost& host )
-    {
-        _pHost = &host;
-        if ( host.getServerBus() == nullptr )
-            return; // 서버가 한 대이다
-        _listBusSubscription.push_back( host.subscribeServerBus( SocialBus::kLinksTopic.getName(), this ) );
-        _listBusSubscription.push_back( host.subscribeServerBus( SocialBus::kPresenceTopic.getName(), this ) );
     }
 
     void SocialService::sendNotifications( OnlineServiceHost& host )

@@ -102,9 +102,9 @@ namespace sw
 
     const GameObject* MinimapComponent::findFollowTarget() const
     {
-        const GameObject* const pOwner    = getOwner();
-        const GameObject* const pFollowed = pOwner != nullptr && pOwner->getManager() != nullptr ? pOwner->getManager()->resolveGameObject( _followTarget ) : nullptr;
-        return pFollowed != nullptr ? pFollowed : pOwner;
+        const GameObjectManager* const pManager  = findManager();
+        const GameObject* const        pFollowed = pManager != nullptr ? pManager->resolveGameObject( _followTarget ) : nullptr;
+        return pFollowed != nullptr ? pFollowed : getOwner();
     }
 
     MinimapPlacement MinimapComponent::computePlacement( const float3& center, float32 yaw, float32 range, const float2& halfSize, const float3& target )
@@ -162,8 +162,7 @@ namespace sw
 
     CanvasPanel* MinimapComponent::findPanel() const
     {
-        const GameObject*             pOwner = getOwner();
-        const HUDControllerComponent* pHUD   = pOwner != nullptr ? pOwner->getComponent<HUDControllerComponent>() : nullptr;
+        const HUDControllerComponent* pHUD = findSiblingComponent<HUDControllerComponent>();
         return pHUD != nullptr ? pHUD->findWidget<CanvasPanel>( _panelName ) : nullptr;
     }
 

@@ -266,15 +266,7 @@ namespace sw
 
     bool MatchMaker::removeTicket( uint64 ticketID )
     {
-        for ( size_t index = 0; index < _listTicket.size(); ++index )
-        {
-            if ( _listTicket[index]._ticketID == ticketID )
-            {
-                _listTicket.erase( _listTicket.begin() + static_cast<ptrdiff_t>( index ) );
-                return true;
-            }
-        }
-        return false;
+        return VectorUtil::removeSingleBy<&MatchTicket::_ticketID>( _listTicket, ticketID ) != 0;
     }
 
     bool MatchMaker::hasTicket( uint64 ticketID ) const

@@ -697,4 +697,10 @@ namespace sw
         /** @brief 오브젝트의 틱 항목 목록입니다(`GameObject::getTickItems`). */
         static const TickItemList& getTickItems( const GameObject& object ) { return object.getTickItems(); }
     };
+
+    template <typename T>
+    T* Component::findSiblingComponent() const
+    {
+        return _pOwner != nullptr ? _pOwner->getComponent<T>() : nullptr;
+    }
 } // namespace sw

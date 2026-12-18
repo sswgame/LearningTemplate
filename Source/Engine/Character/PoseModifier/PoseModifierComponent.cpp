@@ -353,8 +353,7 @@ namespace sw
 
     void PoseModifierComponent::releaseDependencies()
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( _pSkeletalMesh != nullptr && pManager != nullptr )
         {
             for ( const TComponentHandle<SkeletalMeshComponent> handle : _listDependency )
@@ -376,7 +375,7 @@ namespace sw
         _boneRequirement.reset();
         _boundContentID.reset();
         GameObject*            pOwner        = getOwner();
-        SkeletalMeshComponent* pSkeletalMesh = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent* pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
         if ( pSkeletalMesh != _pSkeletalMesh )
         {
             if ( _pSkeletalMesh != nullptr )
@@ -445,18 +444,13 @@ namespace sw
 
     const PoseModifierComponent::SkeletalMeshBinding* PoseModifierComponent::findUnitBinding( const hashed_string& skeletalMeshName ) const
     {
-        for ( const SkeletalMeshBinding& binding : _listUnitBinding )
-        {
-            if ( binding._name == skeletalMeshName )
-                return &binding;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&SkeletalMeshBinding::_name>( _listUnitBinding, skeletalMeshName );
     }
 
     SkeletalMeshComponent* PoseModifierComponent::findUnitByName( const hashed_string& skeletalMeshName, shared_ptr<const SocketSet>* pOutSockets ) const
     {
         GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return nullptr;
         const SkeletalMeshBinding* pBinding = findUnitBinding( skeletalMeshName );
@@ -480,8 +474,7 @@ namespace sw
 
     GameObject* PoseModifierComponent::findObjectByName( const hashed_string& objectName ) const
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return nullptr;
         for ( const ObjectBinding& binding : _listObjectBinding )
@@ -527,7 +520,7 @@ namespace sw
         BoneTransform               socketLocal{};
         bool                        bSocketRoot  = false;
         const SkeletalMeshBinding*  pBinding     = ( def._skeletalMesh.empty() == false ) ? findUnitBinding( def._skeletalMesh ) : nullptr;
-        GameObjectManager*          pManager     = getOwner()->getMutableManager();
+        GameObjectManager*          pManager     = findMutableManager();
         GameObject*                 pRigidObject = ( pBinding != nullptr && pManager != nullptr ) ? pManager->resolveGameObject( pBinding->_rigidObject ) : nullptr;
         SceneComponent*             pRigidFrame  = ( pBinding != nullptr && pManager != nullptr ) ? pManager->resolveComponent( pBinding->_rigidFrame ) : nullptr;
         if ( pRigidObject != nullptr || pRigidFrame != nullptr )
@@ -567,8 +560,8 @@ namespace sw
             const SocketID   socketID          = _pSocketTable->resolveTarget( _pSocketTable->findSocket( def._socket ) );
             const SocketDef* pDef              = ( socketID != kInvalidSocketID ) ? _pSocketTable->findSocketDef( socketID ) : nullptr;
             const uint32     skeletalMeshIndex = ( pDef != nullptr ) ? _pSocketTable->getSocketUnit( socketID ) : MathUtil::kMaxUInt32;
-            if ( skeletalMeshIndex < _listTableUnit.size() && getOwner()->getManager() != nullptr )
-                pTargetUnit = getOwner()->getMutableManager()->resolveComponent( _listTableUnit[skeletalMeshIndex] );
+            if ( skeletalMeshIndex < _listTableUnit.size() && pManager != nullptr )
+                pTargetUnit = pManager->resolveComponent( _listTableUnit[skeletalMeshIndex] );
             if ( pDef != nullptr )
             {
                 float4x4 local = pDef->makeLocalTransform();
@@ -732,7 +725,7 @@ namespace sw
         if ( _instance.isInitialized() == false )
             return;
 
-        _pFrameAnimator                         = ( getOwner() != nullptr ) ? getOwner()->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        _pFrameAnimator                         = findSiblingComponent<SkeletalAnimatorComponent>();
         _worldFromModel                         = skeletalMesh.getWorldMatrix();
         const float4x4           modelFromWorld = _worldFromModel.inverse();
         const GameObjectManager* pManager       = findManager();

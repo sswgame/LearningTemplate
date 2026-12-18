@@ -29,8 +29,7 @@ namespace sw
     {
         return StagedRead::into( *this, [&]( CharacterLODSettings& staged )
         {
-            return XMLReadUtil::readDetachedDocument( xml, sourceLabel, "CharacterLODSettings", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-            { return staged.parseRoot( root, context ); } );
+            return XMLReadUtil::readDetachedDocument( xml, sourceLabel, "CharacterLODSettings", staged, &CharacterLODSettings::parseRoot );
         } );
     }
 
@@ -38,8 +37,7 @@ namespace sw
     {
         return StagedRead::into( *this, [&assetID]( CharacterLODSettings& staged )
         {
-            return XMLReadUtil::readAssetDocument( assetID, "CharacterLODSettings", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-            { return staged.parseRoot( root, context ); } );
+            return XMLReadUtil::readAssetDocument( assetID, "CharacterLODSettings", staged, &CharacterLODSettings::parseRoot );
         } );
     }
 

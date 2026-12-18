@@ -181,4 +181,20 @@ namespace sw
         }
         return EnumArray<E, T>( typename EnumArray<E, T>::CopyTag{}, arrRow, std::make_index_sequence<N>{} );
     }
+
+    /**
+     * @brief 행마다 열거자 칸 @p pKey 를 든 표 @p arrRow 가 열거자 순서인지 봅니다. 첫 행은 @p firstIndex 번째 열거자다(앞 열거자 `None` 을 빼고 시작하는 표).
+     * @details 행 형식이 밖에 드러난 구조(칸으로 열거자를 다시 읽는다)라 `makeKeyedEnumTable` 로 바꿀 수 없는 표가 `static_assert` 로 쓴다. 줄 수는 부르는 쪽이 따로 본다.
+     */
+    template <typename TRow, typename E, size_t N>
+    constexpr bool isEnumKeyedTableOrdered( const TRow ( &arrRow )[N], E TRow::* pKey, size_t firstIndex = 0 ) noexcept
+    {
+        static_assert( std::is_enum_v<E>, "isEnumKeyedTableOrdered needs an enum key field" );
+        for ( size_t index = 0; index < N; ++index )
+        {
+            if ( static_cast<size_t>( arrRow[index].*pKey ) != firstIndex + index )
+                return false;
+        }
+        return true;
+    }
 } // namespace sw

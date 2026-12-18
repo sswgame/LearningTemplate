@@ -81,12 +81,11 @@ namespace sw
 
     bool KillcamComponent::play( const KillcamShot& shot )
     {
-        GameObject*        pOwner   = getOwner();
-        CameraComponent*   pCamera  = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
+        CameraComponent*   pCamera  = findSiblingComponent<CameraComponent>();
         GameObjectManager* pManager = findMutableManager();
         if ( pCamera == nullptr || pManager == nullptr )
         {
-            SW_LOG_ERROR_ID( "Killcam.NoCamera", "Killcam on '%#' has no CameraComponent next to it - it cannot replay", pOwner != nullptr ? pOwner->getName().c_str() : "?" );
+            SW_LOG_ERROR_ID( "Killcam.NoCamera", "Killcam on '%#' has no CameraComponent next to it - it cannot replay", getOwnerName().c_str() );
             return false;
         }
         _playing  = shot;
@@ -126,8 +125,7 @@ namespace sw
 
     void KillcamComponent::applyPose()
     {
-        GameObject*      pOwner  = getOwner();
-        CameraComponent* pCamera = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
+        CameraComponent* pCamera = findSiblingComponent<CameraComponent>();
         if ( pCamera == nullptr )
             return;
         const float3 forward = ( _pose._lookAt - _pose._position ).normalizeOr( _playing.getDirection(), MathUtil::kEpsilon );

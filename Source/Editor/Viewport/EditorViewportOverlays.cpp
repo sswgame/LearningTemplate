@@ -281,11 +281,9 @@ namespace sw::editor
 
     EditorOverlayBarInstance& EditorViewportOverlays::getBarInstance( string_view barID )
     {
-        for ( EditorOverlayBarInstance& instance : _listBarInstance )
-        {
-            if ( instance._id == barID )
-                return instance;
-        }
+        EditorOverlayBarInstance* pFound = VectorUtil::findBy<&EditorOverlayBarInstance::_id>( _listBarInstance, barID );
+        if ( pFound != nullptr )
+            return *pFound;
         EditorOverlayBarInstance instance{};
         instance._id = string{ barID };
         _listBarInstance.push_back( instance );

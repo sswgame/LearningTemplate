@@ -53,16 +53,14 @@ namespace sw
 
     UIScreenHandle ShopScreen::open( UISubsystem& ui, string_view documentPath, IShopPurchaseProvider& provider )
     {
-        const UIScreenHandle handle  = ui.openScreen<ShopScreen>( documentPath );
-        UIScreen*            pScreen = ui.findScreen( handle );
-        if ( pScreen == nullptr )
-            return kInvalidUIScreenHandle;
-        ShopScreen& screen = static_cast<ShopScreen&>( *pScreen );
-        screen._pProvider  = &provider;
-        provider.registerScreen( SW_DELEGATE_LAMBDA( Delegate<void()>, [pScreen = &screen]()
-        { pScreen->onProviderReleased(); } ) );
-        screen.rebuild();
-        return handle;
+        return ui.openScreen<ShopScreen>( documentPath, [&provider]( ShopScreen& screen )
+        {
+            screen._pProvider = &provider;
+            provider.registerScreen( SW_DELEGATE_LAMBDA( Delegate<void()>, [pScreen = &screen]()
+            { pScreen->onProviderReleased(); } ) );
+            screen.rebuild();
+            return true;
+        } );
     }
 
     string ShopScreen::makeRowText( const ShopOffer& offer )

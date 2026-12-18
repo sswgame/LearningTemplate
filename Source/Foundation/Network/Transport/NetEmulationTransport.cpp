@@ -156,22 +156,12 @@ namespace sw
 
         const NetEmulationInternal::ConditionField* NetEmulationInternal::findConditionField( string_view key )
         {
-            for ( const ConditionField& field : kArrConditionField )
-            {
-                if ( field._key == key )
-                    return &field;
-            }
-            return nullptr;
+            return VectorUtil::findBy<&ConditionField::_key>( kArrConditionField, key );
         }
 
         const NetEmulationInternal::ReportField* NetEmulationInternal::findReportField( string_view key )
         {
-            for ( const ReportField& field : kArrReportField )
-            {
-                if ( field._key == key )
-                    return &field;
-            }
-            return nullptr;
+            return VectorUtil::findBy<&ReportField::_key>( kArrReportField, key );
         }
     } // namespace
 } // namespace sw

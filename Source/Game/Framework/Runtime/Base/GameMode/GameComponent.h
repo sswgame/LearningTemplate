@@ -38,13 +38,12 @@ namespace sw
     protected:
         /**
          * @brief 칸의 오브젝트에 붙은 @p TGameMode 입니다. 오브젝트 · 매니저 · 게임 모드가 없으면 nullptr 입니다.
-         * @details 오브젝트 형식을 의존 이름으로 받아 이 헤더가 오브젝트 매니저를 include 하지 않는다. 부르는 쪽은 이미 include 했다(`GameModeComponent::resolve` 와 같다).
+         * @details 읽기 매니저만 쓴다. 틱에서 부르고, 쓰기 매니저는 틱 단언에 걸린다.
          */
-        template <typename TGameMode, typename TObject = GameObject>
+        template <typename TGameMode>
         const TGameMode* findGameMode() const
         {
-            const TObject* pOwner   = getOwner();
-            const auto*    pManager = pOwner != nullptr ? pOwner->getManager() : nullptr; // 읽기다 — 틱에서 부른다(쓰기 매니저는 틱 단언에 걸린다)
+            const GameObjectManager* pManager = findManager();
             return pManager != nullptr ? GameModeComponent::resolve<TGameMode>( *pManager, _gameMode ) : nullptr;
         }
 

@@ -284,15 +284,14 @@ namespace sw
     void SkeletalDismembermentComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject* const            pOwner = getOwner();
-        const SkeletalMeshComponent* pUnit  = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        const SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
         if ( _bRestorePending == false )
         {
             setCanEverTick( false );
             return;
         }
         // 몸 메시와 래그돌 바디가 모두 선 뒤에 자른다 — 바디가 서기 전에 떼면 뒤에 선 바디가 다시 켜진 채로 남는다.
-        const RagdollComponent* pRagdoll   = pOwner != nullptr ? pOwner->getComponent<RagdollComponent>() : nullptr;
+        const RagdollComponent* pRagdoll   = findSiblingComponent<RagdollComponent>();
         const bool              bMeshReady = _bTableLoaded && pUnit != nullptr && pUnit->getMesh() != nullptr && pUnit->getMesh()->hasSkin();
         const bool              bBodyReady = pRagdoll == nullptr || pRagdoll->getPhysicsAsset() == nullptr || pRagdoll->getRagdoll()._listBody.empty() == false;
         if ( bMeshReady && bBodyReady )
@@ -305,7 +304,7 @@ namespace sw
     void SkeletalDismembermentComponent::restoreSeveredRegions()
     {
         GameObject* const      pOwner = getOwner();
-        SkeletalMeshComponent* pUnit  = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent* pUnit  = findSiblingComponent<SkeletalMeshComponent>();
         if ( pUnit == nullptr || pUnit->getMesh() == nullptr )
             return;
         _bRestorePending = false;
@@ -374,7 +373,7 @@ namespace sw
     {
         GameObject* const                  pOwner   = getOwner();
         GameObjectManager* const           pManager = findMutableManager();
-        const SkeletalMeshComponent* const pUnit    = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        const SkeletalMeshComponent* const pUnit    = findSiblingComponent<SkeletalMeshComponent>();
         if ( pManager == nullptr )
             return;
         StringBuilder<constant::buffer::kMax256> pieceName;
@@ -410,8 +409,7 @@ namespace sw
     SpawnStateReset SkeletalDismembermentComponent::resetToSpawnState()
     {
         destroyPieces();
-        GameObject*            pOwner = getOwner();
-        SkeletalMeshComponent* pUnit  = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent* pUnit  = findSiblingComponent<SkeletalMeshComponent>();
         shared_ptr<Mesh>       intact = std::move( _pIntactMesh );
         // 목록을 먼저 비운다. 온전한 메시를 걸면 메시 사건(`handleSkinnedMeshResolved`)이 남은 영역으로 그 자리에서 다시 자른다.
         _pIntactMesh.reset();
@@ -463,15 +461,13 @@ namespace sw
 
     const CharacterSurfaceState* SkeletalDismembermentComponent::findSurfaceState() const
     {
-        const GameObject*                   pOwner      = getOwner();
-        const CharacterAppearanceComponent* pAppearance = pOwner != nullptr ? pOwner->getComponent<CharacterAppearanceComponent>() : nullptr;
+        const CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
         return pAppearance != nullptr && pAppearance->hasSurfaceState() ? &pAppearance->getSurfaceState() : nullptr;
     }
 
     uint32 SkeletalDismembermentComponent::getBodyMeshLODCount() const
     {
-        const GameObject*            pOwner = getOwner();
-        const SkeletalMeshComponent* pUnit  = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        const SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
         return pUnit != nullptr && pUnit->getMesh() != nullptr ? pUnit->getMesh()->getLODCount() : 0u;
     }
 
@@ -519,7 +515,7 @@ namespace sw
 
     void SkeletalDismembermentComponent::handleSkinnedMeshResolved( const SkeletalMeshComponent& unit )
     {
-        SkeletalMeshComponent* pUnit = getOwner() != nullptr ? getOwner()->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
         if ( pUnit == &unit )
             severCurrentMesh( *pUnit );
     }
@@ -550,8 +546,7 @@ namespace sw
         if ( _bTableLoaded == false )
             return;
         // 맞은 래그돌 바디 → 그 뼈 → 영역.
-        const GameObject*       pOwner    = getOwner();
-        const RagdollComponent* pRagdoll  = pOwner != nullptr ? pOwner->getComponent<RagdollComponent>() : nullptr;
+        const RagdollComponent* pRagdoll  = findSiblingComponent<RagdollComponent>();
         const PhysicsAsset*     pAsset    = pRagdoll != nullptr ? pRagdoll->getPhysicsAsset() : nullptr;
         const optional<uint32>  bodyIndex = pRagdoll != nullptr ? pRagdoll->findHitBodyIndex( hit ) : optional<uint32>{};
         // 래그돌 바디가 아닌 곳(다른 충돌체)에 맞은 치명타는 자를 영역이 없다 — 묻는 자리라 없음이 답이다.
@@ -569,7 +564,7 @@ namespace sw
         using Internal                     = SkeletalDismembermentComponentInternal;
         GameObject*            pOwner      = getOwner();
         GameObjectManager*     pManager    = findMutableManager();
-        SkeletalMeshComponent* pUnit       = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent* pUnit       = findSiblingComponent<SkeletalMeshComponent>();
         const optional<uint32> foundRegion = findRegionIndex( region );
         if ( foundRegion.has_value() == false )
         {

@@ -29,8 +29,7 @@ namespace sw
     void CoasterCarComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*    pOwner             = getOwner();
-        MeshComponent* pMesh              = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent* pMesh              = findSiblingComponent<MeshComponent>();
         const bool     bMissingCarContext = pMesh == nullptr || _carIndex < 0;
         if ( bMissingCarContext )
             return;
@@ -39,7 +38,7 @@ namespace sw
         if ( pTrain == nullptr )
             return;
         const CoasterTrackFrame frame = pTrain->getCarFrame( static_cast<uint32>( _carIndex ), _carSpacing );
-        pMesh->setLocalPosition( pOwner->getManager()->getWorldOrigin().toLocal( frame._position ) );
+        pMesh->setLocalPosition( findManager()->getWorldOrigin().toLocal( frame._position ) );
         pMesh->setLocalRotation( OrientationUtil::computeEulerFromForwardUp( frame._forward, frame._up ) );
     }
 } // namespace sw

@@ -108,8 +108,7 @@ namespace sw
     void SocketBindingComponent::linkOwnerRigidBody()
     {
         // 같은 오브젝트의 강체가 물리 바디다. 코드가 따로 정했으면 그것을 둔다.
-        GameObject*         pOwner = getOwner();
-        RigidBodyComponent* pBody  = pOwner != nullptr ? pOwner->getComponent<RigidBodyComponent>() : nullptr;
+        RigidBodyComponent* pBody = findSiblingComponent<RigidBodyComponent>();
         if ( pBody != nullptr && resolvePhysicsBody() == nullptr )
             setPhysicsBody( pBody, &pBody->getSocketPhysicsBody() );
     }
@@ -143,21 +142,15 @@ namespace sw
 
     const GameObject* SocketBindingComponent::resolveHolder() const
     {
-        const GameObject* pOwner          = getOwner();
-        const bool        bNoHolderObject = pOwner == nullptr || pOwner->getManager() == nullptr || _holder.isValid() == false;
-        if ( bNoHolderObject )
-            return nullptr;
-        return pOwner->getManager()->resolveGameObject( _holder );
+        const GameObjectManager* pManager = _holder.isValid() ? findManager() : nullptr;
+        return pManager != nullptr ? pManager->resolveGameObject( _holder ) : nullptr;
     }
 
     ISocketPhysicsBody* SocketBindingComponent::resolvePhysicsBody() const
     {
         // 인터페이스 포인터는 핸들이 살아 있다고 확인될 때만 쓴다. 바디 컴포넌트가 먼저 사라질 수 있다.
-        const GameObject* pOwner               = getOwner();
-        const bool        bNoPhysicsBodyObject = _pPhysicsBody == nullptr || pOwner == nullptr || pOwner->getManager() == nullptr;
-        if ( bNoPhysicsBodyObject )
-            return nullptr;
-        return pOwner->getManager()->resolveComponent( _physicsBodyComponent ) != nullptr ? _pPhysicsBody : nullptr;
+        const GameObjectManager* pManager = _pPhysicsBody != nullptr ? findManager() : nullptr;
+        return pManager != nullptr && pManager->resolveComponent( _physicsBodyComponent ) != nullptr ? _pPhysicsBody : nullptr;
     }
 
     bool SocketBindingComponent::computeSocketWorld( float4x4& outWorldTransform ) const

@@ -71,14 +71,7 @@ namespace sw
         template <size_t N>
         constexpr bool isFrameStepTableInOrder( const SceneFrameStepBody ( &arrBody )[N] )
         {
-            if ( N != kEnumCount<SceneFrameStep> )
-                return false;
-            for ( size_t index = 0; index < N; ++index )
-            {
-                if ( arrBody[index]._step != static_cast<SceneFrameStep>( index ) )
-                    return false;
-            }
-            return true;
+            return N == kEnumCount<SceneFrameStep> && isEnumKeyedTableOrdered( arrBody, &SceneFrameStepBody::_step );
         }
     } // namespace
 

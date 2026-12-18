@@ -59,8 +59,7 @@ namespace sw
     void FlickerLightComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const GameObject*     pOwner = getOwner();
-        const LightComponent* pLight = pOwner != nullptr ? pOwner->getComponent<LightComponent>() : nullptr;
+        const LightComponent* pLight = findSiblingComponent<LightComponent>();
         if ( pLight != nullptr )
             _baseIntensity = pLight->getIntensity();
     }
@@ -80,8 +79,7 @@ namespace sw
     {
         Component::onTick( context );
         _step += context.getIntervalCount( *this );
-        const GameObject*     pOwner               = getOwner();
-        const LightComponent* pLight               = pOwner != nullptr ? pOwner->getComponent<LightComponent>() : nullptr;
+        const LightComponent* pLight               = findSiblingComponent<LightComponent>();
         const float32         scale                = computeScaleAtStep( _step );
         const bool            bNoLightUpdateNeeded = pLight == nullptr || scale == _appliedScale;
         if ( bNoLightUpdateNeeded )

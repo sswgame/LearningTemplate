@@ -150,8 +150,7 @@ namespace sw
 
     optional<PawnControllerKind> ControlSystem::findControllerKind( const PawnComponent* pPawn )
     {
-        const GameObject* const        pOwner   = pPawn != nullptr ? pPawn->getOwner() : nullptr;
-        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* const pManager = pPawn != nullptr ? pPawn->findManager() : nullptr;
         if ( pManager == nullptr )
             return nullopt;
         return findControllerKind( *pManager, *pPawn );

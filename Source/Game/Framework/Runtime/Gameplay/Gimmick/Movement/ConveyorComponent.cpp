@@ -54,8 +54,7 @@ namespace sw
     void ConveyorComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const GameObject*              pOwner             = getOwner();
-        const GimmickTriggerComponent* pTrigger           = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
+        const GimmickTriggerComponent* pTrigger           = findSiblingComponent<GimmickTriggerComponent>();
         const bool                     bNoOccupantsToMove = _bMoveOccupants == false || pTrigger == nullptr;
         if ( bNoOccupantsToMove )
             return;

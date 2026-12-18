@@ -5,7 +5,13 @@
  */
 #include "pch.h"
 
+#include "Core/Subsystem/SubsystemCollection.h"
+
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
+#include "Editor/Common/Commands/EditorCommandTarget.h"
+#include "Editor/Common/Workspace/EditorDragPayload.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -135,6 +141,30 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
     target._listSelectedID = { 7 };
     registry.gatherContextMenu( target, state );
     SW_EXPECT_EQUAL( uint8{ 1 }, state._listEnabled[1] );
+}
+
+/**
+ * @brief [EditorCommandRequestTest] 에셋 칸의 대상은 정규화한 에셋 id 의 페이로드 id 이고, 디스크 경로 · 빈 글이면 id 를 비운다(페이로드 표에 디스크 경로를 올리면 멈춘다)
+ */
+SW_TEST_CASE( EditorCommandRequestTest, AssetTargetHoldsOnlyAssetIDs )
+{
+    SubsystemCollection     scope;
+    EditorStateSubsystem    state;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &state ) );
+    const ScopedEditorScope scopedEditor( scope );
+
+    const EditorCommandTarget asset = EditorCommandSubsystem::makeAssetTarget( "Game/Test/Crate.png" );
+    SW_EXPECT_TRUE( asset._kind == EditorCommandTargetKind::Asset );
+    SW_EXPECT_EQUAL( EditorDragPayload::registerAssetID( "game/test/crate.png" ), asset._hoveredID );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, asset._listSelectedID.size() );
+    SW_EXPECT_EQUAL( asset._hoveredID, asset._listSelectedID[0] );
+
+    const EditorCommandTarget disk = EditorCommandSubsystem::makeAssetTarget( test::makeScratchPath( "crate.png" ).str() );
+    SW_EXPECT_TRUE( disk._kind == EditorCommandTargetKind::Asset );
+    SW_EXPECT_EQUAL( uint64{ 0 }, disk._hoveredID );
+    SW_EXPECT_TRUE( disk._listSelectedID.empty() );
+
+    SW_EXPECT_EQUAL( uint64{ 0 }, EditorCommandSubsystem::makeAssetTarget( "" )._hoveredID );
 }
 
 SW_TEST_FILE_END()

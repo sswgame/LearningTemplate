@@ -280,10 +280,7 @@ namespace sw
         if ( _gpuBuffers.take( buffer, owned ) == false )
             return false;
 
-        UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
-        const auto                   ignore = []( RHIDescriptorIndex ) {};
-        _bindless._buffer.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
-        _bindless._uav.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
+        _bindless.releaseBufferIndices( buffer );
 
         outReleased._release = RHIReleaseQueue::makeKeepAlive( std::move( owned ) );
         return true;
@@ -698,13 +695,7 @@ namespace sw
         if ( _gpuTextures.take( texture, owned ) == false )
             return false;
 
-        {
-            UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
-            // 텍스처 UAV 번호도 함께 놓는다. SRV 표만 놓으면 UAV 번호가 부순 텍스처의 뷰를 쥔 채 남는다.
-            const auto ignore = []( RHIDescriptorIndex ) {};
-            _bindless._texture.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
-            _bindless._uav.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
-        }
+        _bindless.releaseTextureIndices( texture ); // 텍스처 UAV 번호도 함께 놓는다
 
         outReleased._release = RHIReleaseQueue::makeKeepAlive( std::move( owned ) );
         return true;
@@ -749,22 +740,19 @@ namespace sw
 
     RHITextureSRVIndex D3D11RHIDevice::registerBindlessTextureNative( RHITextureHandle texture )
     {
-        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return RHITextureSRVIndex{ _bindless._texture.allocate( texture ) };
+        return RHITextureSRVIndex{ _bindless.registerTexture( texture ) };
     }
 
     RHIBufferSRVIndex D3D11RHIDevice::registerBindlessBufferSRVNative( RHIBufferHandle buffer )
     {
         if ( resolveBuffer( buffer ) == nullptr )
             return kInvalidDescriptorIndex;
-        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return RHIBufferSRVIndex{ _bindless._buffer.allocate( RHIBindlessResourceEntry{ buffer } ) };
+        return RHIBufferSRVIndex{ _bindless.registerBuffer( RHIBindlessResourceEntry{ buffer } ) };
     }
 
     RHIBufferSRVIndex D3D11RHIDevice::registerBindlessBufferSRVNative( const RHIBufferSlice& slice )
     {
-        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return RHIBufferSRVIndex{ _bindless._buffer.allocate( RHIBindlessResourceEntry{ slice._buffer, 0, slice._offset, slice._size } ) };
+        return RHIBufferSRVIndex{ _bindless.registerBuffer( RHIBindlessResourceEntry{ slice._buffer, 0, slice._offset, slice._size } ) };
     }
 
     bool D3D11RHIDevice::unregisterBindlessResourceNative( RHIBufferSRVIndex index )
@@ -775,8 +763,7 @@ namespace sw
     bool D3D11RHIDevice::rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
     {
         // 기록 때 번호를 자원으로 풀므로 등록표 값만 바꾼다(다음 바인딩부터 새 텍스처).
-        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._texture.rebind( index, texture );
+        return _bindless.rebindTexture( index, texture );
     }
 
     RHITextureSRVIndex D3D11RHIDevice::reserveBindlessTextureIndexNative()
@@ -786,8 +773,7 @@ namespace sw
 
     bool D3D11RHIDevice::activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
     {
-        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._texture.assign( index, texture, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽(텍스처 캐시)의 것이다
+        return _bindless.activateReservedTexture( index, texture );
     }
 
     bool D3D11RHIDevice::unregisterBindlessTextureNative( RHITextureSRVIndex index )
@@ -844,12 +830,11 @@ namespace sw
 
     RHIUnorderedAccessIndex D3D11RHIDevice::registerUAVView( ID3D11UnorderedAccessView* pUAV, const RHIBindlessOwner& owner )
     {
-        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        D3D11RHIDevice::UAVEntry     entry{};
+        D3D11RHIDevice::UAVEntry entry{};
         entry._source._buffer  = owner._buffer;
         entry._source._texture = owner._texture;
         entry._uav             = pUAV;
-        return RHIUnorderedAccessIndex{ _bindless._uav.allocate( entry ) };
+        return RHIUnorderedAccessIndex{ _bindless.registerUAV( entry ) };
     }
 
     bool D3D11RHIDevice::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )

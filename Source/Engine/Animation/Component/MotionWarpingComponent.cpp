@@ -54,8 +54,7 @@ namespace sw
 
     void MotionWarpingComponent::linkToAnimator()
     {
-        GameObject*                pOwner    = getOwner();
-        SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        SkeletalAnimatorComponent* pAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
         if ( pAnimator == nullptr )
             return;
         _animatorRegistration = pAnimator->registerRootMotionModifier( &_binding );
@@ -106,7 +105,7 @@ namespace sw
         // 창은 루트 모션 프레임의 클립(현재 슬롯이 바로 재생하는 클립)과 맞을 때만 휜다. 블렌드 스페이스 표본 · 포즈 노드 입력 · 레이어의 알림이 연 창은
         // 영영 맞지 않아 조용히 아무것도 안 하므로 여기서 오류로 막는다. 페이드로 들어오는 클립은 곧 현재 슬롯이 되므로 받는다.
         const GameObject*                pOwner      = getOwner();
-        const SkeletalAnimatorComponent* pAnimator   = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        const SkeletalAnimatorComponent* pAnimator   = findSiblingComponent<SkeletalAnimatorComponent>();
         const AnimationPlayer*           pPlayer     = pAnimator != nullptr ? &pAnimator->getGraphPlayer().getPlayer() : nullptr;
         const bool                       bDirectClip = pPlayer != nullptr && window._pClip != nullptr && ( window._pClip == pPlayer->getCurrentPlayable() || window._pClip == pPlayer->getNextPlayable() );
         if ( bDirectClip == false )

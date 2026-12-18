@@ -2,6 +2,7 @@
 
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaEmitState.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
@@ -97,22 +98,19 @@ namespace sw
 
     uint32 LayoutSchemaEmitState::addDependency( const string& fieldName, const string& fqn )
     {
-        for ( size_t index = 0; index < _listDependency.size(); ++index )
-        {
-            if ( _listDependency[index].second == fqn )
-                return static_cast<uint32>( index );
-        }
+        const optional<uint32> found = VectorUtil::findIndexIf<uint32>( _listDependency, [&fqn]( const pair<string, string>& dependency )
+        { return dependency.second == fqn; } );
+        if ( found.has_value() )
+            return *found;
         _listDependency.emplace_back( fieldName, fqn );
         return static_cast<uint32>( _listDependency.size() - 1 );
     }
 
     void LayoutSchemaEmitState::addEnum( const ParsedLayoutEnum& enumInfo )
     {
-        for ( const ParsedLayoutEnum* pEnum : _listEnum )
-        {
-            if ( pEnum->_fullyQualifiedName == enumInfo._fullyQualifiedName )
-                return;
-        }
-        _listEnum.push_back( &enumInfo );
+        const bool bListed = VectorUtil::containsIf( _listEnum, [&enumInfo]( const ParsedLayoutEnum* pEnum )
+        { return pEnum->_fullyQualifiedName == enumInfo._fullyQualifiedName; } );
+        if ( bListed == false )
+            _listEnum.push_back( &enumInfo );
     }
 } // namespace sw

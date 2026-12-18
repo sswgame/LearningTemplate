@@ -46,12 +46,7 @@ namespace sw
 
             static bool hasEntry( const vector<Entry>& listEntry, string_view assetID )
             {
-                for ( const Entry& entry : listEntry )
-                {
-                    if ( entry._assetID == assetID )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsBy<&Entry::_assetID>( listEntry, assetID );
             }
         };
     } // namespace

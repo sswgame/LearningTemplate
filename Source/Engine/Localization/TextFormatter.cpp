@@ -593,11 +593,9 @@ namespace sw
 {
     TextArgument& TextArgumentList::getOrCreateArgument( string_view name )
     {
-        for ( TextArgument& argument : _listArgument )
-        {
-            if ( argument._name == name )
-                return argument;
-        }
+        TextArgument* pFound = VectorUtil::findBy<&TextArgument::_name>( _listArgument, name );
+        if ( pFound != nullptr )
+            return *pFound;
         TextArgument& added = _listArgument.emplace_back();
         added._name         = string( name );
         return added;

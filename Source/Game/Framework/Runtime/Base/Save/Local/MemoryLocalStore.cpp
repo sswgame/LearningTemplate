@@ -18,41 +18,6 @@ namespace sw
     {
     }
 
-    uint64 MemoryLocalStore::submitRead( string_view slot, LocalStoreSeal seal )
-    {
-        LocalStoreRequest request;
-        request._slot         = string( slot );
-        request._params._seal = seal;
-        request._operation    = LocalStoreOperation::Read;
-        return executeRequest( request );
-    }
-
-    uint64 MemoryLocalStore::submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& params )
-    {
-        LocalStoreRequest request;
-        request._bytes     = std::move( bytes );
-        request._slot      = string( slot );
-        request._params    = params;
-        request._operation = LocalStoreOperation::Write;
-        return executeRequest( request );
-    }
-
-    uint64 MemoryLocalStore::submitErase( string_view slot )
-    {
-        LocalStoreRequest request;
-        request._slot      = string( slot );
-        request._operation = LocalStoreOperation::Erase;
-        return executeRequest( request );
-    }
-
-    uint64 MemoryLocalStore::submitList( string_view groupPrefix )
-    {
-        LocalStoreRequest request;
-        request._slot      = string( groupPrefix );
-        request._operation = LocalStoreOperation::List;
-        return executeRequest( request );
-    }
-
     int32 MemoryLocalStore::pollCompletions( vector<LocalStoreCompletion>& outListCompletion )
     {
         return static_cast<int32>( _completionBuffer.moveAllTo( outListCompletion ) );
@@ -68,7 +33,7 @@ namespace sw
         _bShutdown = SW_TRUE;
     }
 
-    uint64 MemoryLocalStore::executeRequest( LocalStoreRequest& request )
+    uint64 MemoryLocalStore::submit( LocalStoreRequest&& request )
     {
         request._requestID = _requestIDAllocator.allocate();
         if ( _bShutdown == SW_TRUE )

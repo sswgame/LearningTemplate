@@ -111,11 +111,8 @@ namespace sw
 
     SkeletalMeshComponent* PoseRetargetComponent::findSource() const
     {
-        const GameObject* pOwner              = getOwner();
-        const bool        bSourceUnresolvable = _source.isValid() == false || pOwner == nullptr || pOwner->getManager() == nullptr;
-        if ( bSourceUnresolvable )
-            return nullptr;
-        return pOwner->getMutableManager()->resolveComponent( _source );
+        GameObjectManager* pManager = _source.isValid() ? findMutableManager() : nullptr;
+        return pManager != nullptr ? pManager->resolveComponent( _source ) : nullptr;
     }
 
     void PoseRetargetComponent::setSource( SkeletalMeshComponent* pSource )
@@ -133,8 +130,7 @@ namespace sw
 
     void PoseRetargetComponent::linkToUnit()
     {
-        GameObject*            pOwner        = getOwner();
-        SkeletalMeshComponent* pSkeletalMesh = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent* pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
         if ( pSkeletalMesh == _pSkeletalMesh )
             return;
         if ( _pSkeletalMesh != nullptr )

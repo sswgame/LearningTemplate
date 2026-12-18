@@ -558,9 +558,8 @@ namespace sw
 
     bool GameInstance::isInServerWorld() const
     {
-        const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
-        const Scene* const          pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
-        return pScene != nullptr && pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>().isServerWorld();
+        GameObjectManager* const pManager = game::findActiveObjectManager();
+        return pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().isServerWorld();
     }
 
     void GameInstance::onClientSessionOpening()

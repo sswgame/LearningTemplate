@@ -151,13 +151,7 @@ namespace sw
         const ConquestSite& site = _listSite[static_cast<size_t>( siteIndex )];
         if ( site._owner != kConquestPlayerTeam )
             return ConquestResult::SiteNotOwned;
-        int32 usedSlots = 0;
-        for ( const ConquestBuilding& building : _listBuilding )
-        {
-            if ( building._siteIndex == siteIndex )
-                ++usedSlots;
-        }
-        if ( usedSlots >= site._pDef->_buildSlots )
+        if ( VectorUtil::countBy<&ConquestBuilding::_siteIndex>( _listBuilding, siteIndex ) >= site._pDef->_buildSlots )
             return ConquestResult::NoBuildSlot;
         if ( _resource.canAfford( pDef->_cost ) == false )
             return ConquestResult::NotEnoughResources;
@@ -459,13 +453,7 @@ namespace sw
 
     int32 ConquestSimulation::computeTerritory() const
     {
-        int32 territory = 0;
-        for ( const ConquestSite& site : _listSite )
-        {
-            if ( site._owner == kConquestPlayerTeam )
-                ++territory;
-        }
-        return territory;
+        return VectorUtil::countBy<&ConquestSite::_owner>( _listSite, kConquestPlayerTeam );
     }
 
     int32 ConquestSimulation::computeWaveSize() const

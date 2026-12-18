@@ -76,9 +76,8 @@ namespace sw
 
     void VoxelChunkComponent::findMeshes( MeshComponent*& outOpaque, MeshComponent*& outWater ) const
     {
-        GameObject* pOwner = getOwner();
-        outOpaque          = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
-        outWater           = findWaterMesh();
+        outOpaque = findSiblingComponent<MeshComponent>();
+        outWater  = findWaterMesh();
         if ( outOpaque == outWater )
             outOpaque = nullptr; // 물 메시만 있으면 불투명은 없다
     }

@@ -9,6 +9,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -1299,10 +1300,8 @@ namespace sw
                           static_cast<uint32>( _listCompiledExecutionOrder.size() ), static_cast<uint32>( _listCompiledLevel.size() ) );
         const auto appendNames = [&out]( const vector<hashed_string>& listName )
         {
-            for ( size_t nameIndex = 0; nameIndex < listName.size(); ++nameIndex )
-            {
-                out.appendFormat( "%#%#", nameIndex == 0 ? "" : ", ", listName[nameIndex].c_str() );
-            }
+            StringUtil::appendJoined( out, listName, ", ", []( const hashed_string& name )
+            { return name.c_str(); } );
         };
         for ( size_t levelIndex = 0; levelIndex < _listCompiledLevel.size(); ++levelIndex )
         {

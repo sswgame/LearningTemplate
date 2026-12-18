@@ -63,14 +63,12 @@ namespace sw
 
     bool TelemetrySchema::loadFromAsset( const AssetID& assetID )
     {
-        return XMLReadUtil::readAssetDocument( assetID, TelemetrySchemaInternal::kRootName, [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-        { return loadRoot( root, context ); } );
+        return XMLReadUtil::readAssetDocument( assetID, TelemetrySchemaInternal::kRootName, *this, &TelemetrySchema::loadRoot );
     }
 
     bool TelemetrySchema::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return XMLReadUtil::readDetachedDocument( xmlText, sourceName, TelemetrySchemaInternal::kRootName, [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-        { return loadRoot( root, context ); } );
+        return XMLReadUtil::readDetachedDocument( xmlText, sourceName, TelemetrySchemaInternal::kRootName, *this, &TelemetrySchema::loadRoot );
     }
 
     void TelemetrySchema::clear()

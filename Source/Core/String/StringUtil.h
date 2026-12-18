@@ -115,6 +115,8 @@ namespace sw
          * @details 잘못된 바이트는 U+FFFD 로 읽고 한 바이트 이상 넘깁니다(무한 반복이 없습니다). 오프셋이 끝이면 0 을 돌려주고 옮기지 않습니다.
          */
         static uint32 decodeUTF8( string_view text, size_t& inoutOffset );
+        /** @brief UTF-8 글 @p text 의 코드 포인트 수입니다. 잘못된 바이트는 `decodeUTF8` 처럼 U+FFFD 한 글자로 센다(글자 수 제한 · 읽는 시간의 기준). */
+        [[nodiscard]] static uint32 countCodepoints( string_view text );
         /** @brief UTF-8 글자 하나의 최대 바이트 수입니다. */
         static constexpr uint32 kMaxUTF8CharacterBytes = 4;
 
@@ -512,27 +514,34 @@ namespace sw
 
         /**
          * @brief @p listItem 의 원소를 @p projection 으로 글로 바꿔 @p separator 로 이어 @p inoutText 뒤에 붙입니다(언리얼 `FString::JoinBy`).
-         * @details 투영은 `string` 에 더할 수 있는 글(`string_view` · `string` · `const utf8*`)을 돌려준다. 이음마다 `if ( index > 0 )` 구분자 손 처리를 두지 않는다.
+         * @details @p inoutText 는 `string` 이나 `StringBuilder` 다(둘 다 `append( string_view )` 를 가진다). 투영은 거기에 붙일 수 있는 글(`string_view` · `string` · `const utf8*`)을 돌려준다.
+         *          이음마다 `if ( index > 0 )` 구분자 손 처리를 두지 않는다.
          */
-        template <typename TRange, typename TProjection>
-        static void appendJoined( string& inoutText, const TRange& listItem, string_view separator, TProjection&& projection )
+        template <typename TText, typename TRange, typename TProjection>
+        static void appendJoined( TText& inoutText, const TRange& listItem, string_view separator, TProjection&& projection )
         {
             bool bFirst = true;
             for ( const auto& item : listItem )
             {
                 if ( bFirst == false )
-                    inoutText += separator;
+                    inoutText.append( separator );
                 bFirst = false;
-                inoutText += projection( item );
+                inoutText.append( projection( item ) );
             }
+        }
+        /** @brief 글 원소 목록 @p listItem 을 @p separator 로 이어 @p inoutText 뒤에 붙입니다. */
+        template <typename TText, typename TRange>
+        static void appendJoined( TText& inoutText, const TRange& listItem, string_view separator )
+        {
+            appendJoined( inoutText, listItem, separator, []( const auto& item ) -> const auto&
+            { return item; } );
         }
         /** @brief 글 원소 목록 @p listItem 을 @p separator 로 이은 글입니다(언리얼 `FString::Join`). */
         template <typename TRange>
         [[nodiscard]] static string join( const TRange& listItem, string_view separator )
         {
             string joined;
-            appendJoined( joined, listItem, separator, []( const auto& item ) -> const auto&
-            { return item; } );
+            appendJoined( joined, listItem, separator );
             return joined;
         }
 

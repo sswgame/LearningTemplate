@@ -32,8 +32,6 @@ namespace sw
         : UIScreen{ desc, std::move( root ) }
         , _channelID{}
         , _model{}
-        , _shownRevision{ 0 }
-        , _bBuilt{ SW_FALSE }
         , _viewModel{}
     {
         setViewModel( &_viewModel );
@@ -46,15 +44,13 @@ namespace sw
 
     UIScreenHandle ChatScreen::open( UISubsystem& ui, string_view documentPath, ChatLog& model, string_view channelID )
     {
-        const UIScreenHandle handle  = ui.openScreen<ChatScreen>( documentPath );
-        UIScreen*            pScreen = ui.findScreen( handle );
-        if ( pScreen == nullptr )
-            return kInvalidUIScreenHandle;
-        ChatScreen& screen = static_cast<ChatScreen&>( *pScreen );
-        screen._model      = WeakRef<ChatLog>{ model };
-        screen._channelID  = string( channelID );
-        screen.rebuild();
-        return handle;
+        return ui.openScreen<ChatScreen>( documentPath, [&model, channelID]( ChatScreen& screen )
+        {
+            screen._model.bind( model );
+            screen._channelID = string( channelID );
+            screen.rebuild();
+            return true;
+        } );
     }
 
     string ChatScreen::makeStatusText( const ChatServiceResult& result, Duration retryAfter )
@@ -125,14 +121,11 @@ namespace sw
     void ChatScreen::onTick( float32 deltaSeconds )
     {
         UIScreen::onTick( deltaSeconds );
-        ChatLog* const pModel = _model.get();
+        ChatLog* const pModel = _model.findOrClose( *this );
         if ( pModel == nullptr )
-        {
-            close(); // 모델을 소유한 쪽(게임 인스턴스)이 먼저 내려갔다 — 화면도 함께 닫는다
             return;
-        }
         pModel->update();
-        if ( _bBuilt == false || pModel->getRevision() != _shownRevision )
+        if ( _model.isStale() )
             rebuild();
     }
 
@@ -147,7 +140,7 @@ namespace sw
         if ( pLines == nullptr )
         {
             SW_LOG_ERROR_ID( "ChatScreen.ChatDocumentNeedsPanel", "Chat document %# needs a '%#' panel", getDocumentPath().c_str(), Internal::kLinesName );
-            _bBuilt = SW_TRUE; // 문서가 틀렸다 — 프레임마다 같은 오류를 되풀이하지 않는다
+            _model.markShown(); // 문서가 틀렸다 — 프레임마다 같은 오류를 되풀이하지 않는다
             return;
         }
         pLines->clearChildren();
@@ -180,7 +173,6 @@ namespace sw
             ++rowIndex;
         }
         _viewModel.setStatus( makeStatusText( pModel->getLastResult(), pModel->getRetryAfter() ) );
-        _shownRevision = pModel->getRevision();
-        _bBuilt        = SW_TRUE;
+        _model.markShown();
     }
 } // namespace sw

@@ -2,6 +2,7 @@
 
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaValueEmitter.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -452,12 +453,7 @@ namespace sw
 
             static const ParsedTypeInfo* findHeaderType( const LayoutSchemaEmitState& state, const string& fqn )
             {
-                for ( const ParsedTypeInfo& candidate : state._pHeader->_listType )
-                {
-                    if ( candidate._fullyQualifiedName == fqn )
-                        return &candidate;
-                }
-                return nullptr;
+                return VectorUtil::findBy<&ParsedTypeInfo::_fullyQualifiedName>( state._pHeader->_listType, fqn );
             }
 
             /** @brief 같은 헤더의 중첩 타입을 부모 스키마 안에 펼칠 수 있는지 봅니다. 기반과 읽기 검사가 없고 스키마 필드가 모두 공개여야 합니다. */
@@ -468,14 +464,11 @@ namespace sw
                 const bool bHasExtraLogic = pNested->_baseCount != 0 || pNested->_readValidate.empty() == false;
                 if ( bHasExtraLogic )
                     return false;
-                if ( std::find( state._listInlineFqn.begin(), state._listInlineFqn.end(), pNested->_fullyQualifiedName ) != state._listInlineFqn.end() )
+                if ( VectorUtil::contains( state._listInlineFqn, pNested->_fullyQualifiedName ) )
                     return false;
-                for ( const ParsedPropertyInfo& prop : pNested->_listProperty )
-                {
-                    if ( prop._bTransient == SW_FALSE && prop._bPublic == SW_FALSE )
-                        return false;
-                }
-                return true;
+                const bool bHasPrivateField = VectorUtil::containsIf( pNested->_listProperty, []( const ParsedPropertyInfo& prop )
+                { return prop._bTransient == SW_FALSE && prop._bPublic == SW_FALSE; } );
+                return bHasPrivateField == false;
             }
 
             static void emitReflect( LayoutSchemaEmitState& state, const LayoutSchemaSite& site, const ParsedLayoutType& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaNode>& outListNode )
@@ -595,12 +588,8 @@ namespace sw
             /** @brief 열거형 값이 있는지 봅니다. `Count` 열거자는 값이 아닙니다. */
             static bool hasEnumValues( const ParsedLayoutEnum& enumInfo )
             {
-                for ( const ParsedEnumeratorInfo& enumerator : enumInfo._listEnumerator )
-                {
-                    if ( enumerator._name != enumInfo._countEnumerator )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( enumInfo._listEnumerator, [&enumInfo]( const ParsedEnumeratorInfo& enumerator )
+                { return enumerator._name != enumInfo._countEnumerator; } );
             }
 
             /**

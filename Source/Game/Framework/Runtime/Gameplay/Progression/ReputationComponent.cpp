@@ -37,25 +37,22 @@ namespace sw
     {
         if ( _restore.isOpen() )
             return GameStateInitResult::AlreadyInitialized; // 앞 디렉터가 연 평판을 다시 비우지 않는다
-        _catalog.bind( SharedAssetRef<ReputationCatalog>::shareLive( &catalog ) );
+        _catalog.bindLive( catalog );
         _reputation.initialize( catalog );
         return _restore.open( *this );
     }
 
     void ReputationComponent::relinkCatalog()
     {
-        _catalog.relink( [this]( const ReputationCatalog& catalog )
-        {
-            _restore.rebind( *this, [this, &catalog]()
-            { _reputation.initialize( catalog ); } );
-        } );
+        _restore.relinkCatalog( *this, _catalog, [this]( const ReputationCatalog& catalog )
+        { _reputation.initialize( catalog ); } );
     }
 
     void ReputationComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        if ( _bOpenAtBeginPlay == SW_TRUE && _restore.isOpen() == false )
-            (void)_restore.open( *this ); // 카탈로그를 빌리지 않은 평판이다 — 결과는 새 판 · 복원뿐이다
+        if ( _bOpenAtBeginPlay == SW_TRUE )
+            (void)_restore.open( *this ); // 카탈로그를 빌리지 않은 평판이다. 이미 열렸으면 open 이 그대로 둔다
     }
 
     void ReputationComponent::onTick( TickContext& context )

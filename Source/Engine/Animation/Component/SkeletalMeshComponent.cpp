@@ -638,10 +638,8 @@ namespace sw
 
     SkeletalMeshComponent* SkeletalMeshComponent::findLeaderPose() const
     {
-        const bool bNoLeader = _leader.isValid() == false || getOwner() == nullptr || getOwner()->getManager() == nullptr;
-        if ( bNoLeader )
-            return nullptr;
-        return getOwner()->getMutableManager()->resolveComponent( _leader );
+        GameObjectManager* pManager = _leader.isValid() ? findMutableManager() : nullptr;
+        return pManager != nullptr ? pManager->resolveComponent( _leader ) : nullptr;
     }
 
     void SkeletalMeshComponent::addAnimationDependency( SkeletalMeshComponent* pUpstream )

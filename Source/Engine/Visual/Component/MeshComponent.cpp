@@ -58,8 +58,7 @@ namespace sw
         PrimitiveComponent::onBeginPlay();
         resolveRenderAssets();
         // 플레이 뒤에 붙은 메시(외형 조립 · 장비)도 실루엣을 받는다. 실루엣이 아직 시작 전이면 그쪽 시작이 모든 메시에 건다.
-        const GameObject* const                   pOwner      = getOwner();
-        const OcclusionSilhouetteComponent* const pSilhouette = pOwner != nullptr ? pOwner->getComponent<OcclusionSilhouetteComponent>() : nullptr;
+        const OcclusionSilhouetteComponent* const pSilhouette = findSiblingComponent<OcclusionSilhouetteComponent>();
         if ( pSilhouette != nullptr && pSilhouette->hasBegunPlay() )
             setSilhouette( pSilhouette->makeHighlight() );
     }
@@ -224,8 +223,8 @@ namespace sw
     {
         // 시간이 0 이면 바로 끝 값이다(등장을 끈 물체, 데이터 `_appear`). 플레이 전 씬(에디터 편집 · 로드 중)도 그렇다. 씬 시간이 흐르지 않아(편집 모드는
         // 경과 0) 램프가 끝나지 않고 메시가 0 에 머문다(유니티 편집 모드 · 언리얼 에디터 월드도 등장 페이드를 하지 않는다).
-        const GameObject* const pOwner   = getOwner();
-        const bool              bPlaying = pOwner != nullptr && pOwner->getManager() != nullptr && pOwner->getManager()->hasBegunPlay(); // 읽기다 — 틱(보이기 바꾸기)에서 불린다
+        const GameObjectManager* const pManager = findManager(); // 읽기다 — 틱(보이기 바꾸기)에서 불린다
+        const bool                     bPlaying = pManager != nullptr && pManager->hasBegunPlay();
         if ( _appear <= Duration::zero() || bPlaying == false )
         {
             _appearance     = direction > 0.0f ? 1.0f : 0.0f;

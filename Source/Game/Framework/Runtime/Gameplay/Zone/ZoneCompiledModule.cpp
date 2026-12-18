@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
@@ -331,12 +332,7 @@ namespace sw
 {
     const ZoneCompiledParam* ZoneCompiledModule::findParam( const hashed_string& name ) const
     {
-        for ( const ZoneCompiledParam& param : _listParam )
-        {
-            if ( param._name == name )
-                return &param;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&ZoneCompiledParam::_name>( _listParam, name );
     }
 
     bool ZoneCompiledParam::usesContext() const

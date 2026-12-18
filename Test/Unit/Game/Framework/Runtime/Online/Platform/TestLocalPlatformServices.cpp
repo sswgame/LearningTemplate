@@ -5,6 +5,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackend.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
 #include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 
@@ -40,23 +41,7 @@ namespace
         {
         }
 
-        uint64 submitRead( string_view slot, LocalStoreSeal /*seal*/ ) override
-        {
-            const uint64 requestID = ++_lastRequestID;
-            if ( _bDropReads == SW_FALSE )
-                push( slot, requestID, LocalStoreOperation::Read, LocalStoreResult::NotFound );
-            return requestID;
-        }
-        uint64 submitWrite( string_view slot, vector<uint8> /*bytes*/, const LocalStoreWriteParams& /*params*/ ) override
-        {
-            ++_rWriteCount;
-            const uint64 requestID = ++_lastRequestID;
-            push( slot, requestID, LocalStoreOperation::Write, LocalStoreResult::IOError );
-            return requestID;
-        }
-        uint64 submitErase( string_view /*slot*/ ) override { return ++_lastRequestID; }
-        uint64 submitList( string_view /*groupPrefix*/ ) override { return ++_lastRequestID; }
-        int32  pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) override
+        int32 pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) override
         {
             const int32 count = static_cast<int32>( _listCompletion.size() );
             for ( LocalStoreCompletion& completion : _listCompletion )
@@ -71,6 +56,22 @@ namespace
         void  shutdown() override {}
 
     private:
+        /** @brief 읽기는 없음(또는 답 없음), 쓰기는 IOError 로 답하고, 지우기 · 나열은 답하지 않는다. */
+        uint64 submit( LocalStoreRequest&& request ) override
+        {
+            const uint64 requestID = ++_lastRequestID;
+            if ( request._operation == LocalStoreOperation::Write )
+            {
+                ++_rWriteCount;
+                push( request._slot, requestID, LocalStoreOperation::Write, LocalStoreResult::IOError );
+            }
+            else if ( request._operation == LocalStoreOperation::Read && _bDropReads == SW_FALSE )
+            {
+                push( request._slot, requestID, LocalStoreOperation::Read, LocalStoreResult::NotFound );
+            }
+            return requestID;
+        }
+
         void push( string_view slot, uint64 requestID, LocalStoreOperation operation, LocalStoreResult result )
         {
             LocalStoreCompletion& completion = _listCompletion.emplace_back();

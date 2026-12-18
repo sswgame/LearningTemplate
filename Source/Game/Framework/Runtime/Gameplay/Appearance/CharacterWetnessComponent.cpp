@@ -57,7 +57,7 @@ namespace sw
         if ( seconds <= 0.0f )
             return;
         GameObject*                   pOwner      = getOwner();
-        CharacterAppearanceComponent* pAppearance = pOwner != nullptr ? pOwner->getComponent<CharacterAppearanceComponent>() : nullptr;
+        CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
         const SceneComponent*         pScene      = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         if ( pAppearance == nullptr || pScene == nullptr )
         {

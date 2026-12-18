@@ -107,7 +107,7 @@ namespace sw
     void CharacterEquipmentComponent::onEndPlay()
     {
         // 외형이 빌린 장비를 놓게 한다 — 이 컴포넌트가 먼저 사라지면 외형이 해제된 장비를 본다.
-        CharacterAppearanceComponent* pAppearance = getOwner() != nullptr ? getOwner()->getComponent<CharacterAppearanceComponent>() : nullptr;
+        CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
         if ( pAppearance != nullptr )
             pAppearance->setEquipment( nullptr );
         _bStarted = SW_FALSE;
@@ -294,7 +294,7 @@ namespace sw
 
     void CharacterEquipmentComponent::updateAppearance()
     {
-        CharacterAppearanceComponent* pAppearance = getOwner() != nullptr ? getOwner()->getComponent<CharacterAppearanceComponent>() : nullptr;
+        CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
         if ( pAppearance != nullptr )
             pAppearance->setEquipment( _bStarted == SW_TRUE ? &_equipment : nullptr );
     }

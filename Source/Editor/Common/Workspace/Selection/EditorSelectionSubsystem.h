@@ -75,7 +75,9 @@ namespace sw::editor
         /** @brief 선택한 순서의 핸들입니다. 사라진 대상이 섞여 있을 수 있으므로, 대상 포인터가 필요하면 `getSelectedObjects` 를 쓰십시오. */
         const vector<GameObjectHandle>& getSelectedHandles() const { return _listSelectedObject; }
         /** @brief 아직 살아 있는 선택 오브젝트를 선택한 순서로 @p outListObject 에 채웁니다(먼저 비웁니다). */
-        void   getSelectedObjects( vector<GameObject*>& outListObject ) const;
+        void getSelectedObjects( vector<GameObject*>& outListObject ) const;
+        /** @brief 아직 살아 있는 선택 오브젝트의 id 를 선택한 순서로 @p outListID 에 채웁니다(먼저 비웁니다). 프레임을 넘어 드는 쪽(창 상태 · 메뉴)은 포인터 대신 이것을 듭니다. */
+        void   getSelectedObjectIDs( vector<uint64>& outListID ) const;
         size_t getSelectedObjectCount() const { return _listSelectedObject.size(); }
         /**
          * @brief 살아 있는 선택에서 조상이 함께 선택된 오브젝트를 뺀 "최상위 집합" 을 선택한 순서로 @p outListObject 에 채웁니다(먼저 비웁니다).

@@ -312,9 +312,8 @@ namespace sw::editor
                     if ( FileUtil::isFolder( state._pendingSlotFolder ) )
                         (void)FileUtil::removeFolder( state._pendingSlotFolder ); // 씬이 메모리에 dirty 로 있다 — 남기면 리로드 · 다음 기동이 같은 사본을 또 묻는다
                     vector<EditorAutosaveEntry>& listEntry = state._listRecoverable;
-                    listEntry.erase( std::remove_if( listEntry.begin(), listEntry.end(), [&state]( const EditorAutosaveEntry& entry )
-                    { return AssetPaths::normalizeAssetID( entry._snapshotID ) == state._pendingSnapshotID; } ),
-                                     listEntry.end() );
+                    VectorUtil::removeIf( listEntry, [&state]( const EditorAutosaveEntry& entry )
+                    { return AssetPaths::normalizeAssetID( entry._snapshotID ) == state._pendingSnapshotID; } );
                     SW_LOG_INFO_ID( "EditorAutosaveCommands.Restored", "Autosave: restored '%#' from its copy - save to keep it",
                                     state._pendingSourceID.empty() ? string( "Untitled" ) : state._pendingSourceID );
                 }
@@ -521,9 +520,8 @@ namespace sw::editor
             if ( bSavedCopy && FileUtil::isFolder( entrySlotFolder ) )
                 (void)FileUtil::removeFolder( entrySlotFolder );
         }
-        listEntry.erase( std::remove_if( listEntry.begin(), listEntry.end(), [&isCopyOfSaved, &isPendingCopy]( const EditorAutosaveEntry& entry )
-        { return isCopyOfSaved( entry ) && isPendingCopy( entry ) == false; } ),
-                         listEntry.end() );
+        VectorUtil::removeIf( listEntry, [&isCopyOfSaved, &isPendingCopy]( const EditorAutosaveEntry& entry )
+        { return isCopyOfSaved( entry ) && isPendingCopy( entry ) == false; } );
     }
 
     const vector<EditorAutosaveEntry>& EditorAutosaveCommands::getRecoverable()
@@ -648,9 +646,8 @@ namespace sw::editor
             if ( entry.isCopyOf( documentPath ) )
                 (void)FileUtil::tryRemoveFile( entry._textAbs ); // 문서가 dirty 로 메모리에 있다 — 남기면 다음 기동이 같은 사본을 또 묻는다
         }
-        listEntry.erase( std::remove_if( listEntry.begin(), listEntry.end(), [documentPath]( const EditorDocumentAutosaveEntry& entry )
-        { return entry.isCopyOf( documentPath ); } ),
-                         listEntry.end() );
+        VectorUtil::removeIf( listEntry, [documentPath]( const EditorDocumentAutosaveEntry& entry )
+        { return entry.isCopyOf( documentPath ); } );
         state._pendingDocumentPath.clear();
         state._pendingDocumentText.clear();
         ++state._restoredDocumentCount;

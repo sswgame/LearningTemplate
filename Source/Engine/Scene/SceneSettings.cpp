@@ -2,6 +2,7 @@
 
 #include "Engine/Scene/SceneSettings.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -21,22 +22,13 @@ namespace sw
 
     const SceneDataLayerDef* SceneSettings::findDataLayer( string_view name ) const
     {
-        for ( const SceneDataLayerDef& layer : _listDataLayer )
-        {
-            if ( layer._name == name )
-                return &layer;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&SceneDataLayerDef::_name>( _listDataLayer, name );
     }
 
     const string* SceneSettings::findUndeclaredDataLayer( const vector<string>& listLayer ) const
     {
-        for ( const string& layer : listLayer )
-        {
-            if ( findDataLayer( layer ) == nullptr )
-                return &layer;
-        }
-        return nullptr;
+        return VectorUtil::findIf( listLayer, [this]( const string& layer )
+        { return findDataLayer( layer ) == nullptr; } );
     }
 
     void SceneSettings::validate( ValidationContext& context ) const

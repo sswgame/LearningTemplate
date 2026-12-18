@@ -92,12 +92,7 @@ namespace sw
 
     const SceneSpatialGridSubsystem::Layer* SceneSpatialGridSubsystem::findLayer( const SpatialGridLayerDesc& layer ) const
     {
-        for ( const Layer& candidate : _listLayer )
-        {
-            if ( candidate._key == layer._key )
-                return &candidate;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&Layer::_key>( _listLayer, layer._key );
     }
 
     SceneSpatialGridSubsystem::Entry* SceneSpatialGridSubsystem::resolve( SlotHandle entry )

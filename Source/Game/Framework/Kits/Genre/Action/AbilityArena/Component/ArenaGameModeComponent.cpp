@@ -427,9 +427,8 @@ namespace sw
 
     const ArenaGameModeComponent* ArenaGameModeComponent::findForUnit( const AbilitySystemComponent& unit )
     {
-        const GameObject*         pOwner   = unit.getOwner();
         const GameObjectManager*  pManager = unit.findManager();
-        const ArenaUnitComponent* pUnit    = pOwner != nullptr ? pOwner->getComponent<ArenaUnitComponent>() : nullptr;
+        const ArenaUnitComponent* pUnit    = unit.findSiblingComponent<ArenaUnitComponent>();
         if ( pManager == nullptr || pUnit == nullptr )
             return nullptr;
         return resolve<ArenaGameModeComponent>( *pManager, pUnit->getGameMode() );
@@ -437,9 +436,8 @@ namespace sw
 
     const ArenaGameModeComponent* ArenaGameModeComponent::findForPawn( const PawnComponent& pawn )
     {
-        const GameObject*         pOwner   = pawn.getOwner();
         const GameObjectManager*  pManager = pawn.findManager();
-        const ArenaUnitComponent* pUnit    = pOwner != nullptr ? pOwner->getComponent<ArenaUnitComponent>() : nullptr;
+        const ArenaUnitComponent* pUnit    = pawn.findSiblingComponent<ArenaUnitComponent>();
         if ( pManager == nullptr || pUnit == nullptr )
             return nullptr;
         return resolve<ArenaGameModeComponent>( *pManager, pUnit->getGameMode() );

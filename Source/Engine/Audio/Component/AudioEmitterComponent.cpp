@@ -59,10 +59,8 @@ namespace sw
 
     AudioEngine* AudioEmitterComponent::findAudioEngine() const
     {
-        const GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr || pOwner->getManager() == nullptr )
-            return nullptr;
-        return pOwner->getManager()->getSubsystem<sw::SceneAudioSubsystem>().findAudioEngine();
+        const GameObjectManager* pManager = findManager();
+        return pManager != nullptr ? pManager->getSubsystem<sw::SceneAudioSubsystem>().findAudioEngine() : nullptr;
     }
 
     void AudioEmitterComponent::onWorldOriginShifted( const float3& delta )

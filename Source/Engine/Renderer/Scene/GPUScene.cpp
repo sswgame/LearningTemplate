@@ -974,12 +974,7 @@ namespace sw
 
     const GPUViewTransparentOrder* GPUScene::findViewTransparentOrder( uint64 viewID ) const
     {
-        for ( const GPUViewTransparentOrder& order : _snapshot._listViewTransparentOrder )
-        {
-            if ( order._viewID == viewID )
-                return &order;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&GPUViewTransparentOrder::_viewID>( _snapshot._listViewTransparentOrder, viewID );
     }
 
     void GPUScene::applyCPUSnapshot( GPUSceneSnapshot& snapshot )

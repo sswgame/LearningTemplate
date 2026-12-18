@@ -113,4 +113,31 @@ SW_TEST_CASE( ParallaxLayerTest, LayerFollowsTheGameCameraAndRestoresOnEndPlay )
     SW_EXPECT_NEAR( 1.0f, pRoot->getLocalPosition()._x, 1e-4f );
 }
 
+/**
+ * @brief [ParallaxLayerTest] 원점을 잡은 뒤 장면 컴포넌트가 지워져도 틱은 아무것도 옮기지 않고 넘어간다
+ * @details 원점을 잡았다는 깃발이 장면 컴포넌트 널 검사를 대신하던 때는 이 틱이 지워진 루트를 역참조했다.
+ */
+SW_TEST_CASE( ParallaxLayerTest, TickSkipsAfterTheSceneComponentIsRemoved )
+{
+    sw::Scene scene( "ParallaxRemovedRootScene" );
+    SW_REQUIRE_TRUE( scene.pickActiveGameCamera() );
+
+    sw::GameObject* pLayerObject = scene.getObjectManager()->createGameObject( sw::hashed_string( "Clouds" ) );
+    SW_REQUIRE_NOT_NULL( pLayerObject );
+    sw::SceneComponent* pRoot = pLayerObject->addComponent<sw::SceneComponent>();
+    SW_REQUIRE_NOT_NULL( pRoot );
+    sw::ParallaxLayerComponent* pLayer = pLayerObject->addComponent<sw::ParallaxLayerComponent>();
+    SW_REQUIRE_NOT_NULL( pLayer );
+
+    pLayer->onBeginPlay();
+    SW_REQUIRE_TRUE( pLayerObject->removeComponent( pRoot ) );
+    SW_REQUIRE_TRUE( pLayerObject->getPrimarySceneComponent() == nullptr );
+    {
+        sw::TickContext context{ *pLayer->getOwner(), sw::GameSeconds{ 0.016f } };
+        pLayer->onTick( context );
+    }
+    pLayer->applyCamera( sw::float2{ 3.0f, 4.0f } );
+    pLayer->onEndPlay();
+}
+
 SW_TEST_FILE_END()

@@ -38,7 +38,7 @@ namespace sw
             /** @brief 워프로 연 씬 @p pScene 의 오버월드에 주인공을 세웁니다. 씬을 열지 못했거나 오버월드가 없으면 알립니다. */
             static void arriveInScene( Scene* pScene, const string& mapPath, const int2& tile )
             {
-                GameObjectManager* const          pManager   = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                GameObjectManager* const          pManager   = Scene::findObjectManager( pScene );
                 OverworldGameModeComponent* const pOverworld = pManager != nullptr ? pManager->getComponentRegistry().findUnique<OverworldGameModeComponent>() : nullptr;
                 if ( pOverworld == nullptr )
                 {

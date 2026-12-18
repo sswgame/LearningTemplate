@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -59,25 +60,21 @@ namespace sw::editor
         /** @brief @p format 의 표 줄입니다. 표는 열거자를 모두 담는다. */
         [[nodiscard]] const TextureImportFormatEntry& findFormatEntryInternal( TextureImportFormat format )
         {
-            for ( const TextureImportFormatEntry& entry : kArrTextureImportFormatEntry )
-            {
-                if ( entry._format == format )
-                    return entry;
-            }
-            SW_ASSERT( false ); // 표는 열거자를 모두 담는다
-            return kArrTextureImportFormatEntry[0];
+            const TextureImportFormatEntry* pEntry = VectorUtil::findBy<&TextureImportFormatEntry::_format>( kArrTextureImportFormatEntry, format );
+            SW_ASSERT( pEntry != nullptr ); // 표는 열거자를 모두 담는다
+            return pEntry != nullptr ? *pEntry : kArrTextureImportFormatEntry[0];
         }
 
         /** @brief 고를 수 있는 쓰임 이름을 쉼표로 이은 글입니다(오류 글에 싣는다). */
         [[nodiscard]] string makeKindListInternal()
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            const EnumInfo* const                    pKindInfo = findEnumInfo<TextureKind>();
-            for ( size_t index = 0; pKindInfo != nullptr && index < pKindInfo->_listEnumerator.size(); ++index )
-            {
-                text.appendFormat( "%#%#", index == 0 ? "" : ", ", pKindInfo->_listEnumerator[index]._name );
-            }
-            return string( text.view() );
+            string                text;
+            const EnumInfo* const pKindInfo = findEnumInfo<TextureKind>();
+            if ( pKindInfo == nullptr )
+                return text;
+            StringUtil::appendJoined( text, pKindInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
+            { return enumerator._name.c_str(); } );
+            return text;
         }
     } // namespace
 

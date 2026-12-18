@@ -33,23 +33,11 @@ namespace sw
 
         struct AbilityComponentSaveInternal
         {
-            /** @brief 태그 개수 목록(쓰는 쪽은 고치고, 읽는 쪽은 세이브의 목록을 그대로 본다)에서 @p tag 의 줄을 찾습니다. */
-            template <typename TTagCountList>
-            static auto findTagCount( TTagCountList& listCount, TagID tag ) -> decltype( listCount.data() )
-            {
-                for ( auto& entry : listCount )
-                {
-                    if ( entry._tag == tag )
-                        return &entry;
-                }
-                return nullptr;
-            }
-
             static void subtractTags( vector<SavedAbilityTag>& listCount, const TagContainer& tags )
             {
                 for ( const TagID& tag : tags.getTags() )
                 {
-                    if ( SavedAbilityTag* pEntry = findTagCount( listCount, tag ) )
+                    if ( SavedAbilityTag* pEntry = VectorUtil::findBy<&SavedAbilityTag::_tag>( listCount, tag ) )
                         --pEntry->_count;
                 }
             }
@@ -257,7 +245,7 @@ namespace sw
             vector<TagID> listOwned = _ownedTagCounts.getTags().getTags(); // 고치는 동안 목록이 바뀌므로 사본으로 돈다
             for ( const TagID& tag : listOwned )
             {
-                if ( AbilityComponentSaveInternal::findTagCount( listTarget, tag ) == nullptr )
+                if ( VectorUtil::containsBy<&SavedAbilityTag::_tag>( listTarget, tag ) == false )
                     _ownedTagCounts.updateCount( tag, -_ownedTagCounts.getCount( tag ) );
             }
             for ( const SavedAbilityTag& target : listTarget )

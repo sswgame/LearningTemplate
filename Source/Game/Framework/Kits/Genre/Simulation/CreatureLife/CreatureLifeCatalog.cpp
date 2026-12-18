@@ -95,13 +95,8 @@ namespace sw
 {
     int32 HabitatDef::countClaimedCells() const
     {
-        int32 count = 0;
-        for ( const HabitatCell& cell : _listCell )
-        {
-            if ( cell._bAny == SW_FALSE )
-                ++count;
-        }
-        return count;
+        return VectorUtil::countIf( _listCell, []( const HabitatCell& cell )
+        { return cell._bAny == SW_FALSE; } );
     }
 
     const CreatureTileRule* CreatureAbilityDef::findRule( const hashed_string& object ) const

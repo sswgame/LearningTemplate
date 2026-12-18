@@ -75,12 +75,8 @@ namespace sw::editor
                         row._section  = section._name;
                         row._alias    = section._alias;
                         row._bDyeable = section._bDyeable ? SW_TRUE : SW_FALSE;
-                        StringBuilder<constant::buffer::kMax256> groups;
-                        for ( const hashed_string& group : section._listGroup )
-                        {
-                            groups.appendFormat( "%#%#", groups.size() == 0 ? "" : ", ", group.c_str() );
-                        }
-                        row._groups = string( groups.view() );
+                        StringUtil::appendJoined( row._groups, section._listGroup, ", ", []( const hashed_string& group )
+                        { return group.c_str(); } );
                         for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
                         {
                             const bool bThisSection = value._owner == part._owner && value._section == section._name && value._target == ResolvedMaterialTarget::DyeChannel;
@@ -378,12 +374,7 @@ namespace sw::editor
 
     optional<uint32> BodyCustomizationViewModel::findSectionRow( const BodyCustomizationViewState& state, const hashed_string& section )
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( state._listSection.size() ); ++index )
-        {
-            if ( state._listSection[index]._section == section )
-                return index;
-        }
-        return nullopt;
+        return VectorUtil::findIndexBy<&BodyCustomizationViewState::SectionRow::_section, uint32>( state._listSection, section );
     }
 
     bool BodyCustomizationViewModel::placeSkinLayer( AppearanceEditModel& model, uint32 index, const float2& uv )

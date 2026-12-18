@@ -188,21 +188,15 @@ namespace sw
 
     int64 Wallet::getBalance( const hashed_string& currency ) const
     {
-        for ( const WalletBalance& balance : _listBalance )
-        {
-            if ( balance._currency == currency )
-                return balance._amount;
-        }
-        return 0;
+        const WalletBalance* pBalance = VectorUtil::findBy<&WalletBalance::_currency>( _listBalance, currency );
+        return pBalance != nullptr ? pBalance->_amount : 0;
     }
 
     WalletBalance& Wallet::getOrCreateBalance( const hashed_string& currency )
     {
-        for ( WalletBalance& balance : _listBalance )
-        {
-            if ( balance._currency == currency )
-                return balance;
-        }
+        WalletBalance* pBalance = VectorUtil::findBy<&WalletBalance::_currency>( _listBalance, currency );
+        if ( pBalance != nullptr )
+            return *pBalance;
         _listBalance.push_back( WalletBalance{ currency, 0 } );
         return _listBalance.back();
     }

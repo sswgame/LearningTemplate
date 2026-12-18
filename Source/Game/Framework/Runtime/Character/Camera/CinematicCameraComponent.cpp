@@ -34,8 +34,7 @@ namespace sw
              */
             [[nodiscard]] static bool describeForSequenceDebugger( const SequencePlayerComponent& player, string& outText )
             {
-                const GameObject*               pOwner     = player.getOwner();
-                const CinematicCameraComponent* pCinematic = pOwner != nullptr ? pOwner->getComponent<CinematicCameraComponent>() : nullptr;
+                const CinematicCameraComponent* pCinematic = player.findSiblingComponent<CinematicCameraComponent>();
                 const GameObjectManager*        pManager   = player.findManager();
                 if ( pCinematic == nullptr || pManager == nullptr )
                     return false;
@@ -66,12 +65,11 @@ namespace sw
     void CinematicCameraComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        GameObject*              pOwner  = getOwner();
-        SequencePlayerComponent* pPlayer = pOwner != nullptr ? pOwner->getComponent<SequencePlayerComponent>() : nullptr;
+        SequencePlayerComponent* pPlayer = findSiblingComponent<SequencePlayerComponent>();
         if ( pPlayer == nullptr )
         {
             SW_LOG_WARNING_ID( "CinematicCamera.CinematicCameraNoSequencePlayerComponent", "Cinematic camera on '%#' has no SequencePlayerComponent next to it - it hears nothing",
-                               pOwner != nullptr ? pOwner->getName().c_str() : "?" );
+                               getOwnerName().c_str() );
             return;
         }
         _signalSubscription = pPlayer->registerCameraSignal(
@@ -126,8 +124,7 @@ namespace sw
 
     string CinematicCameraComponent::describeCurrentCutCamera() const
     {
-        const GameObject* const        pOwner   = getOwner();
-        const GameObjectManager* const pManager = pOwner != nullptr && isCinematicActive() ? pOwner->getManager() : nullptr;
+        const GameObjectManager* const pManager = isCinematicActive() ? findManager() : nullptr;
         const GameObject* const        pCut     = pManager != nullptr ? pManager->resolveGameObject( _currentCutCamera ) : nullptr;
         return pCut != nullptr ? string( pCut->getName().c_str() ) : string( "none" );
     }

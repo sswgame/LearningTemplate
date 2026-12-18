@@ -148,6 +148,18 @@ namespace sw
             return nullopt;
         }
 
+        /** @brief `predicate` 가 true 인 첫 원소의 인덱스입니다. 없으면 빈 값입니다(언리얼 `TArray::IndexOfByPredicate`). 조건이 둘 이상이거나 키가 비트 필드라 `findIndexBy` 로 못 쓸 때 씁니다. */
+        template <typename TIndex = size_t, typename TVector, typename TPredicate>
+        [[nodiscard]] static optional<TIndex> findIndexIf( const TVector& list, TPredicate predicate )
+        {
+            for ( size_t index = 0; index < std::size( list ); ++index )
+            {
+                if ( predicate( list[index] ) )
+                    return static_cast<TIndex>( index );
+            }
+            return nullopt;
+        }
+
         /**
          * @brief `value` 와 같은 첫 원소를 지우고 지운 개수(0 또는 1)를 돌려줍니다. 남은 원소의 순서는 지킵니다(언리얼 `TArray::RemoveSingle`).
          * @details 찾아서 지우는 `find` + `erase( it )` 손 코드를 대신합니다. 지운 개수는 알림이라 버려도 됩니다(`[[nodiscard]]` 가 아닙니다). 순서가 상관없으면 `removeSingleSwap` 이 원소를 덜 옮깁니다.
@@ -256,6 +268,17 @@ namespace sw
             return extracted;
         }
 
+        /** @brief 키 `Member` 가 `value` 와 같은 첫 원소를 지우고 지운 개수(0 또는 1)를 돌려줍니다. 남은 순서는 지킵니다(`removeSingle` 의 멤버 키 판). 꺼낸 원소가 필요하면 `extractBy` 입니다. */
+        template <auto Member, typename TVector, typename TValue>
+        static size_t removeSingleBy( TVector& list, const TValue& value )
+        {
+            const optional<size_t> index = findIndexBy<Member>( list, value );
+            if ( index.has_value() == false )
+                return 0;
+            removeAt( list, *index );
+            return 1;
+        }
+
         /** @brief 키 `Member` 가 `value` 와 같은 원소가 있으면 true 입니다. */
         template <auto Member, typename TVector, typename TValue>
         [[nodiscard]] static bool containsBy( const TVector& list, const TValue& value )
@@ -271,6 +294,18 @@ namespace sw
             for ( const auto& element : list )
             {
                 count += std::invoke( Member, element ) == value ? 1 : 0; // 다른 `…By` 와 같이 멤버 함수 키도 받는다
+            }
+            return count;
+        }
+
+        /** @brief `predicate` 가 true 인 원소 수입니다(언리얼 `Algo::CountIf`). 키가 비트 필드라 멤버 포인터로 못 넘기거나 조건이 둘 이상이면 `countBy` 대신 씁니다. */
+        template <typename TVector, typename TPredicate>
+        [[nodiscard]] static int32 countIf( const TVector& list, TPredicate predicate )
+        {
+            int32 count = 0;
+            for ( const auto& element : list )
+            {
+                count += predicate( element ) ? 1 : 0;
             }
             return count;
         }

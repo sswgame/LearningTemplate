@@ -24,15 +24,13 @@ namespace sw
     bool FlagTable::loadFromAsset( const AssetID& assetID )
     {
         _listName.clear();
-        return XMLReadUtil::readAssetDocument( assetID, "Flags", [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-        { return readRoot( root, context ); } );
+        return XMLReadUtil::readAssetDocument( assetID, "Flags", *this, &FlagTable::readRoot );
     }
 
     bool FlagTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         _listName.clear();
-        return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "Flags", [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-        { return readRoot( root, context ); } );
+        return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "Flags", *this, &FlagTable::readRoot );
     }
 
     bool FlagTable::readRoot( const XMLNode& root, ValidationContext& context )

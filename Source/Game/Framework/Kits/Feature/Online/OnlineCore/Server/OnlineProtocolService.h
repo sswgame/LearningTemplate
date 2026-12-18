@@ -36,6 +36,8 @@
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 
+#include <initializer_list>
+
 namespace sw
 {
     class MetricRegistry;
@@ -386,6 +388,29 @@ namespace sw
             _calls.template initializeWithErrors<typename TProtocol::Table::MethodTable::MethodName, typename TProtocol::ResultName>( registry, pServiceName );
         }
 
+        /**
+         * @brief 호스트를 붙잡고 고정 버스 주제를 구독합니다. 파생이 첫 서비스 틱에 부르고, `detachFromHost` 가 같은 짝으로 놓습니다.
+         * @details 서버가 한 대면 들을 버스가 없어 호스트만 붙잡는다(`subscribeServerBus` 는 버스 없이 부르면 오류다).
+         */
+        void attachToHost( OnlineServiceHost& host, std::initializer_list<string_view> listTopic = {} )
+        {
+            _pAttachedHost = &host;
+            if ( host.getServerBus() == nullptr )
+                return;
+            for ( const string_view topic : listTopic )
+            {
+                _listBusSubscription.push_back( host.subscribeServerBus( topic, this ) );
+            }
+        }
+        /** @brief 버스 구독을 풀고 호스트를 놓습니다. 호스트가 내려가거나(`onHostShutdown`) 서비스가 종료할 때 부릅니다. */
+        void detachFromHost()
+        {
+            _listBusSubscription.clear();
+            _pAttachedHost = nullptr;
+        }
+        /** @brief `attachToHost` 로 붙잡은 호스트입니다. 붙기 전과 놓은 뒤에는 null 입니다. */
+        OnlineServiceHost* getAttachedHost() const { return _pAttachedHost; }
+
     private:
         struct RequestVisitor
         {
@@ -479,7 +504,9 @@ namespace sw
         ServiceStoreTracker   _store{}; ///< 저장소에 맡긴 일의 앞이다. 파생의 `initialize` 가 `linkStore` 로 잇고, 종료가 `flushUntilIdle` 로 기다린다
 
     private:
-        OnlineServiceHost* _pRequestHost{ nullptr };
-        uint8              _bReady{ SW_TRUE };
+        vector<Subscription> _listBusSubscription{}; ///< `attachToHost` 가 건 버스 구독이다. 서버가 한 대면 비어 있다
+        OnlineServiceHost*   _pRequestHost{ nullptr };
+        OnlineServiceHost*   _pAttachedHost{ nullptr }; ///< 첫 서비스 틱에 붙은 호스트(`attachToHost`)
+        uint8                _bReady{ SW_TRUE };
     };
 } // namespace sw

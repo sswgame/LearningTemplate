@@ -94,7 +94,7 @@ namespace sw
     {
         Component::onBeginPlay();
         GameObject*               pOwner = getOwner();
-        FacialAnimationComponent* pFace  = pOwner != nullptr ? pOwner->getComponent<FacialAnimationComponent>() : nullptr;
+        FacialAnimationComponent* pFace  = findSiblingComponent<FacialAnimationComponent>();
         if ( pFace == nullptr )
         {
             SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFaceNeeds", "Live Link Face on '%#' needs a FacialAnimationComponent on the same object", pOwner != nullptr ? pOwner->getName().c_str() : "?" );

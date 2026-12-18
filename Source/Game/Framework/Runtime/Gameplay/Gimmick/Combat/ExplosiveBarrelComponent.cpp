@@ -51,7 +51,7 @@ namespace sw
     void ExplosiveBarrelComponent::stepOnce()
     {
         GameObject*              pOwner   = getOwner();
-        GimmickTriggerComponent* pTrigger = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;
+        GimmickTriggerComponent* pTrigger = findSiblingComponent<GimmickTriggerComponent>();
         if ( pOwner == nullptr || _bExploded )
             return;
         if ( _fuseTime > Duration::zero() )

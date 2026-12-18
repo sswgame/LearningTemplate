@@ -190,7 +190,7 @@ namespace sw::editor
         if ( _renamingObjectID != 0 && _rowModel.findRowOfObject( _renamingObjectID ).has_value() == false )
             endRename();
 
-        HierarchyCommands::collectSelectedObjectIDs( outState._listSelectedObjectID );
+        editor::getMainSceneSelection().getSelectedObjectIDs( outState._listSelectedObjectID );
         outState._selectedComponentID = HierarchyViewModelInternal::getWorkspace().getSelectedComponentID();
         outState._visibleRootCount    = _rowModel.getVisibleRootCount();
         outState._bFilterActive       = _rowModel.isFilterActive();
@@ -597,18 +597,6 @@ namespace sw::editor
         GameObject* pFound = editor::findActiveObject( objectID );
         if ( pFound != nullptr )
             HierarchyViewModelInternal::getWorkspace().selectGameObject( pFound, SelectionMode::Replace );
-    }
-
-    void HierarchyCommands::collectSelectedObjectIDs( vector<uint64>& outListID )
-    {
-        outListID.clear();
-        vector<GameObject*> listSelected;
-        editor::getMainSceneSelection().getSelectedObjects( listSelected );
-        outListID.reserve( listSelected.size() );
-        for ( const GameObject* pSelected : listSelected )
-        {
-            outListID.push_back( pSelected->getObjectID() );
-        }
     }
 
     uint64 HierarchyCommands::findTargetObjectID( const EditorCommandTarget& target )

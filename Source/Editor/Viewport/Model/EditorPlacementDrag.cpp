@@ -56,7 +56,7 @@ namespace sw::editor
     {
         outGhost                    = EditorPlacementGhost{};
         Scene*             pScene   = editor::getActiveScene();
-        GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        GameObjectManager* pManager = Scene::findObjectManager( pScene );
         if ( pManager == nullptr )
             return false;
         outGhost._bPlaceable = EditorAssetCommands::canPlaceInViewport( assetPath );
@@ -91,7 +91,7 @@ namespace sw::editor
             return EditorPlacementDropResult::Refused;
         }
         Scene*             pScene   = editor::getActiveScene();
-        GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        GameObjectManager* pManager = Scene::findObjectManager( pScene );
         if ( pManager == nullptr )
             return EditorPlacementDropResult::Blocked;
         const EditorPlacementHit& hit = ghost._hit;

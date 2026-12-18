@@ -97,8 +97,7 @@ namespace sw
             /** @brief @p pComponent 의 주인이 플레이어 조종자(`PlayerControllerComponent`)가 쥔 폰이면 true 입니다. */
             static bool isPlayerControlled( const GameObjectManager& manager, const AbilitySystemComponent& component )
             {
-                const GameObject*    pOwner = component.getOwner();
-                const PawnComponent* pPawn  = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+                const PawnComponent* pPawn = component.findSiblingComponent<PawnComponent>();
                 if ( pPawn == nullptr || pPawn->isPossessed() == false )
                     return false;
                 const ControllerComponent* pController = manager.resolveComponent( pPawn->getController() );

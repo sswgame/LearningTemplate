@@ -3,6 +3,7 @@
 #include "Programs/ReflectionParser/Parse/ContainerTreeBuilder.h"
 
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
@@ -206,12 +207,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> rebuilt;
         rebuilt.append( string_view( outSpelling ).substr( 0, outSpelling.find( '<' ) ) );
         rebuilt.append( '<' );
-        for ( size_t argumentIndex = 0; argumentIndex < listArgumentSpelling.size(); ++argumentIndex )
-        {
-            if ( argumentIndex > 0 )
-                rebuilt.append( ", " );
-            rebuilt.append( listArgumentSpelling[argumentIndex] );
-        }
+        StringUtil::appendJoined( rebuilt, listArgumentSpelling, ", " );
         rebuilt.append( '>' );
         outSpelling = string( rebuilt.view() );
         return true;

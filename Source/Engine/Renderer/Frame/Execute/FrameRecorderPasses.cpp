@@ -87,11 +87,9 @@ namespace sw
             static const hashed_string* pickColorOutput( const vector<RenderGraphPassDesc::ResolvedAttachment>& declaredColor, EngineTextureRole role,
                                                          size_t orderIndex, const hashed_string* pTaken )
             {
-                for ( const RenderGraphPassDesc::ResolvedAttachment& output : declaredColor )
-                {
-                    if ( output._role == role )
-                        return &output._attachment;
-                }
+                const RenderGraphPassDesc::ResolvedAttachment* pByRole = VectorUtil::findBy<&RenderGraphPassDesc::ResolvedAttachment::_role>( declaredColor, role );
+                if ( pByRole != nullptr )
+                    return &pByRole->_attachment;
                 if ( orderIndex >= declaredColor.size() || &declaredColor[orderIndex]._attachment == pTaken )
                     return nullptr;
                 return &declaredColor[orderIndex]._attachment;
@@ -100,12 +98,7 @@ namespace sw
             /** @brief 선언한 입력 중 @p role 인 첫 첨부입니다. 그 역할이 없으면 nullptr 입니다. */
             static const RenderGraphPassDesc::ResolvedAttachment* findInputByRole( const RenderGraphPassDesc& passDesc, EngineTextureRole role )
             {
-                for ( const RenderGraphPassDesc::ResolvedAttachment& input : passDesc._listResolvedInput )
-                {
-                    if ( input._role == role )
-                        return &input;
-                }
-                return nullptr;
+                return VectorUtil::findBy<&RenderGraphPassDesc::ResolvedAttachment::_role>( passDesc._listResolvedInput, role );
             }
         };
 

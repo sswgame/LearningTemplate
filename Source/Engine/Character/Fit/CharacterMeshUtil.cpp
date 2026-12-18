@@ -522,12 +522,9 @@ namespace sw
         SurfaceBinding::transferMorphs( bodyGeometry, listBinding, garment );
         SurfaceBinding::transferSkinWeights( bodyGeometry, listBinding, garment );
 
-        uint32 unboundCount = 0;
-        for ( const SurfaceBinding& binding : listBinding )
-        {
-            if ( binding._bBound == SW_FALSE )
-                ++unboundCount;
-        }
+        const uint32 unboundCount = static_cast<uint32>(
+            VectorUtil::countIf( listBinding, []( const SurfaceBinding& binding )
+        { return binding._bBound == SW_FALSE; } ) );
         // 묶이지 않은 정점은 장비의 원래 스킨(없으면 첫 본)을 지킨다 — 가중치 0 으로 두면 스키닝이 원점으로 접는다. 그 수는 부르는 쪽이 오류로 알린다.
         vector<MeshSkinVertex> listSkin = inoutGarment.hasSkin() ? inoutGarment.getSkinVertices() : vector<MeshSkinVertex>( garmentVertexCount );
         for ( uint32 vertex = 0; vertex < garmentVertexCount && vertex < garment._listSkin.size(); ++vertex )

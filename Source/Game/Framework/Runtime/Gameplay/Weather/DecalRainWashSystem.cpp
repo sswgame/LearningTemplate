@@ -54,14 +54,8 @@ namespace sw
             return;
         const float32 seconds = _pendingSeconds;
         _pendingSeconds       = 0.0f;
-        // 일은 시스템을 붙잡지 않고 매니저에서 다시 찾는다 — 큐가 돌기 전에 날씨가 닫혀 시스템이 떨어졌을 수 있다.
-        GameObjectManager* pManager = &manager;
-        manager.deferPostTick( [pManager, seconds]()
-        {
-            DecalRainWashSystem* pSystem = find( *pManager );
-            if ( pSystem != nullptr )
-                pSystem->runWashPass( *pManager, seconds );
-        } );
+        manager.deferFrameSystemPass<DecalRainWashSystem>( [seconds]( DecalRainWashSystem& system, GameObjectManager& owner )
+        { system.runWashPass( owner, seconds ); } );
     }
 
     SceneFrameAccess DecalRainWashSystem::getFrameAccess() const

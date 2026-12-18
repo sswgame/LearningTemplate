@@ -40,12 +40,8 @@ namespace sw
                     outText.append( "none" );
                     return;
                 }
-                for ( size_t nameIndex = 0; nameIndex < listName.size(); ++nameIndex )
-                {
-                    if ( nameIndex > 0 )
-                        outText.append( ", " );
-                    outText.append( listName[nameIndex].c_str() );
-                }
+                StringUtil::appendJoined( outText, listName, ", ", []( const auto& name )
+                { return name.c_str(); } );
             }
 
             /** @brief 매개변수 문자열을 종류의 형식대로 해석합니다. 읽지 못하면 까닭(오류 글에 넣는다)이고, 읽었으면 nullptr 입니다. */

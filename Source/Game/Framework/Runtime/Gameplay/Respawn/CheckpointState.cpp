@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Respawn/CheckpointState.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -59,12 +60,7 @@ namespace sw
 
     const CheckpointRecord* CheckpointState::find( const hashed_string& id ) const
     {
-        for ( const CheckpointRecord& record : _listActivated )
-        {
-            if ( record._id == id )
-                return &record;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&CheckpointRecord::_id>( _listActivated, id );
     }
 
     bool CheckpointState::isConsistent() const

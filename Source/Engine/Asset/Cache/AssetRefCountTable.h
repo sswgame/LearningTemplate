@@ -18,8 +18,11 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
+
+#include "Engine/Content/AssetIndex.h"
 
 namespace sw
 {
@@ -114,4 +117,23 @@ namespace sw
     private:
         Map _map;
     };
+
+    /** @brief 경로 @p relativePath 의 칸이 @p table 에 있으면 true 입니다(`AssetCacheBase::isCached`). 표를 지키는 @p mutex 를 공유로 잠그고 본다. */
+    template <typename TPolicy, typename TMutex>
+    bool isCachedIn( const AssetRefCountTable<TPolicy>& table, TMutex& mutex, string_view relativePath )
+    {
+        if ( relativePath.empty() )
+            return false;
+        const string             key = AssetIndex::toCacheKey( relativePath );
+        ScopedSharedLock<TMutex> lock{ mutex };
+        return table.find( key ) != table.end();
+    }
+
+    /** @brief @p table 의 칸 수입니다(`AssetCacheBase::getCachedCount`). 표를 지키는 @p mutex 를 공유로 잠그고 센다. */
+    template <typename TPolicy, typename TMutex>
+    size_t countCachedIn( const AssetRefCountTable<TPolicy>& table, TMutex& mutex )
+    {
+        ScopedSharedLock<TMutex> lock{ mutex };
+        return table.size();
+    }
 } // namespace sw

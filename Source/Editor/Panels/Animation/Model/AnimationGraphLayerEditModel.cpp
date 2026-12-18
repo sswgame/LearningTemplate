@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Animation/Model/AnimationGraphLayerEditModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 
 #include "Editor/Common/Workspace/EditorNaming.h"
@@ -110,12 +111,7 @@ namespace sw::editor
 
     const AnimationGraphLayerDef* AnimationGraphLayerEditModel::findLayerUsingMask( const AnimationGraphAsset& graph, const hashed_string& maskName )
     {
-        for ( const AnimationGraphLayerDef& layer : graph._listLayer )
-        {
-            if ( layer._maskName == maskName )
-                return &layer;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&AnimationGraphLayerDef::_maskName>( graph._listLayer, maskName );
     }
 
     bool AnimationGraphLayerEditModel::removeMask( AnimationGraphAsset& inoutGraph, int32 index )

@@ -2068,6 +2068,11 @@ SW_TEST_CASE( StringTest, UTF8DecodeAndAppendRoundTrip )
     SW_EXPECT_EQUAL( uint32( 0xFFFD ), sw::StringUtil::decodeUTF8( kBroken, brokenOffset ) );
     SW_EXPECT_TRUE( brokenOffset >= 1u );
     SW_EXPECT_EQUAL( uint32( 'x' ), sw::StringUtil::decodeUTF8( kBroken, brokenOffset ) );
+
+    // 글자 수는 디코더와 같은 규칙으로 센다 — 바이트 수가 아니고, 잘린 시퀀스는 한 글자다
+    SW_EXPECT_EQUAL( uint32( 4 ), sw::StringUtil::countCodepoints( kText ) );
+    SW_EXPECT_EQUAL( uint32( 2 ), sw::StringUtil::countCodepoints( kBroken ) );
+    SW_EXPECT_EQUAL( uint32( 0 ), sw::StringUtil::countCodepoints( "" ) );
 }
 
 /**

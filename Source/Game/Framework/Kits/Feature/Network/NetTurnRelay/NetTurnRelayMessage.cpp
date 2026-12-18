@@ -52,12 +52,8 @@ namespace sw
                                          room._listSeat[static_cast<size_t>( wantedSeat )]._bTaken == SW_FALSE;
                 if ( bWantedFree )
                     return static_cast<int32>( wantedSeat );
-                for ( size_t index = 0; index < room._listSeat.size(); ++index )
-                {
-                    if ( room._listSeat[index]._bTaken == SW_FALSE )
-                        return static_cast<int32>( index );
-                }
-                return nullopt;
+                return VectorUtil::findIndexIf<int32>( room._listSeat, []( const TurnSeat& seat )
+                { return seat._bTaken == SW_FALSE; } );
             }
         };
     } // namespace

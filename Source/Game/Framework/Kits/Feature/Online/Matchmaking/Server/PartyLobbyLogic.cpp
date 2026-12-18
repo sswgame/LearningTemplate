@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/String/StringUtil.h"
 
@@ -172,15 +173,8 @@ namespace sw
                         return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest ); // 파티장은 자신을 내보낼 수 없다. 떠나기를 써야 한다
                     if ( party.hasMember( leaving ) == false )
                         return MatchmakingResult::NotInParty;
-                    for ( size_t index = 0; index < party._listMemberID.size(); ++index )
-                    {
-                        if ( party._listMemberID[index] == leaving )
-                        {
-                            party._listMemberID.erase( party._listMemberID.begin() + static_cast<ptrdiff_t>( index ) ); // 파티장이 나가면 다음 사람이 첫 항목이 되어 파티장이 된다
-                            break;
-                        }
-                    }
-                    _brokenTicketID       = party._queuedTicketID; // 멤버가 바뀌면 대기열에서 빠진다
+                    VectorUtil::removeSingle( party._listMemberID, leaving ); // 순서를 지킨다: 파티장이 나가면 다음 사람이 첫 항목이 되어 파티장이 된다
+                    _brokenTicketID       = party._queuedTicketID;            // 멤버가 바뀌면 대기열에서 빠진다
                     party._queuedTicketID = 0;
                     _removedID            = leaving;
                     outbRemove            = party._listMemberID.empty();
@@ -279,17 +273,8 @@ namespace sw
                 }
                 case PartyLobbyOperation::LobbyLeave:
                 {
-                    bool bRemoved = false;
-                    for ( size_t index = 0; index < lobby._listMember.size(); ++index )
-                    {
-                        if ( lobby._listMember[index]._accountID == _request._instigatorID )
-                        {
-                            lobby._listMember.erase( lobby._listMember.begin() + static_cast<ptrdiff_t>( index ) ); // 방장이 나가면 다음 사람이 방장이 된다
-                            bRemoved = true;
-                            break;
-                        }
-                    }
-                    if ( bRemoved == false )
+                    // 순서를 지킨다: 방장이 나가면 다음 사람이 방장이 된다
+                    if ( VectorUtil::removeSingleBy<&LobbyMember::_accountID>( lobby._listMember, _request._instigatorID ) == 0 )
                         return MatchmakingResult::NotInLobby;
                     _removedID = _request._instigatorID;
                     outbRemove = lobby._listMember.empty();

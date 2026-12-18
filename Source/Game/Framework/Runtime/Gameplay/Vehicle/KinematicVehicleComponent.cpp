@@ -105,11 +105,10 @@ namespace sw
     {
         Component::onBeginPlay();
         _bReady                     = false;
-        GameObject*          pOwner = getOwner();
-        const PawnComponent* pPawn  = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        _driftIndex                 = pPawn != nullptr ? pPawn->findButton( _driftButton ) : nullopt;
-        _boostIndex                 = pPawn != nullptr ? pPawn->findButton( _boostButton ) : nullopt;
-        _jumpIndex                  = pPawn != nullptr ? pPawn->findButton( _jumpButton ) : nullopt;
+        GameObject* pOwner          = getOwner();
+        _driftIndex                 = PawnComponent::findOwnerButton( *this, _driftButton );
+        _boostIndex                 = PawnComponent::findOwnerButton( *this, _boostButton );
+        _jumpIndex                  = PawnComponent::findOwnerButton( *this, _jumpButton );
         const SceneComponent* pRoot = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         if ( pOwner == nullptr || pRoot == nullptr )
             return;
@@ -143,13 +142,13 @@ namespace sw
 
     void KinematicVehicleComponent::serializeState( StateIO& io )
     {
-        const GameObject* pOwner          = getOwner();
-        const bool        bNothingToWrite = io.isWriting() && ( _restore.writeHeldBytes( io ) || _restore.isOpen() == false );
-        const bool        bNoWorld        = pOwner == nullptr || pOwner->getManager() == nullptr;
-        if ( bNothingToWrite || bNoWorld )
+        const GameObject*        pOwner          = getOwner();
+        const bool               bNothingToWrite = io.isWriting() && ( _restore.writeHeldBytes( io ) || _restore.isOpen() == false );
+        const GameObjectManager* pManager        = findManager();
+        if ( bNothingToWrite || pManager == nullptr )
             return; // 들고 있던 바이트를 썼거나, 아직 시작하지 않은 모터는 실을 것이 없다
         // 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다 — 자리는 절대로 싣는다. 사본에 받아 끝까지 맞을 때만 옮긴다.
-        const WorldOrigin&    origin = pOwner->getManager()->getWorldOrigin();
+        const WorldOrigin&    origin = pManager->getWorldOrigin();
         KinematicVehicleMotor motor  = _motor;
         motor.setPosition( origin.toAbsolute( motor.getPosition() ) );
         io.header( KinematicVehicleComponentInternal::kStateFormat );
@@ -179,9 +178,8 @@ namespace sw
         const SplinePath* const pPath = findRailPath();
         if ( pPath == nullptr )
         {
-            const GameObject* pOwner = getOwner();
             SW_LOG_ERROR_ID( "KinematicVehicle.RailMissing", "'%#': the rail module needs a Rail object with a spline of two or more points; the vehicle does not move",
-                             pOwner != nullptr ? pOwner->getName().c_str() : "" );
+                             getOwnerName().c_str() );
             return false;
         }
         _motor.setRail( pPath );
@@ -197,8 +195,7 @@ namespace sw
         _motor.rebindRail( pPath );
         if ( pPath != nullptr )
             return true;
-        const GameObject* pOwner = getOwner();
-        SW_LOG_ERROR_ID( "KinematicVehicle.RailLost", "'%#': 레일 오브젝트가 사라졌거나 쓸 수 있는 스플라인이 없다 - 탈것이 멈춘다", pOwner != nullptr ? pOwner->getName().c_str() : "" );
+        SW_LOG_ERROR_ID( "KinematicVehicle.RailLost", "'%#': 레일 오브젝트가 사라졌거나 쓸 수 있는 스플라인이 없다 - 탈것이 멈춘다", getOwnerName().c_str() );
         _bReady = false;
         return false;
     }
@@ -229,7 +226,7 @@ namespace sw
         Component::onTick( context );
         _listFrameEvent.clear();
         GameObject*          pOwner   = getOwner();
-        const PawnComponent* pPawn    = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        const PawnComponent* pPawn    = findSiblingComponent<PawnComponent>();
         SceneComponent*      pRoot    = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         const bool           bStopped = pRoot == nullptr || _bReady == false;
         if ( bStopped || rebindRail() == false )

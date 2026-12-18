@@ -66,22 +66,12 @@ namespace sw::editor
 
     const BehaviorTreeEditNode* BehaviorTreeEditModel::find( uint32 id ) const
     {
-        for ( const BehaviorTreeEditNode& node : _listNode )
-        {
-            if ( node._id == id )
-                return &node;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&BehaviorTreeEditNode::_id>( _listNode, id );
     }
 
     BehaviorTreeEditNode* BehaviorTreeEditModel::find( uint32 id )
     {
-        for ( BehaviorTreeEditNode& node : _listNode )
-        {
-            if ( node._id == id )
-                return &node;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&BehaviorTreeEditNode::_id>( _listNode, id );
     }
 
     bool BehaviorTreeEditModel::canHoldChild( const BehaviorTreeEditNode& parent ) const
@@ -184,14 +174,7 @@ namespace sw::editor
         if ( id == _rootID )
             _rootID = kNoNode;
         VectorUtil::removeIf( _listNode, [&listRemoved]( const BehaviorTreeEditNode& node )
-        {
-            for ( const uint32 removedID : listRemoved )
-            {
-                if ( removedID == node._id )
-                    return true;
-            }
-            return false;
-        } );
+        { return VectorUtil::contains( listRemoved, node._id ); } );
         return true;
     }
 
@@ -201,13 +184,12 @@ namespace sw::editor
         BehaviorTreeEditNode*       pParent = pNode != nullptr ? find( pNode->_parent ) : nullptr;
         if ( pParent == nullptr )
             return false;
-        vector<uint32>& listChild = pParent->_listChild;
-        int32           index     = 0;
-        while ( index < static_cast<int32>( listChild.size() ) && listChild[static_cast<size_t>( index )] != id )
-        {
-            ++index;
-        }
-        int32 target = index + delta;
+        vector<uint32>&       listChild = pParent->_listChild;
+        const optional<int32> found     = VectorUtil::findIndex<int32>( listChild, id );
+        if ( found.has_value() == false )
+            return false; // 부모의 자식 목록에 없다 — 지울 자리가 없다(end() 를 지우지 않는다)
+        const int32 index  = *found;
+        int32       target = index + delta;
         if ( target < 0 )
             target = 0;
         const int32 lastIndex = static_cast<int32>( listChild.size() ) - 1;
@@ -232,11 +214,8 @@ namespace sw::editor
             return false;
         vector<uint32> listSubtree;
         collectSubtree( id, listSubtree );
-        for ( const uint32 subtreeID : listSubtree )
-        {
-            if ( subtreeID == newParentID )
-                return false; // 제 자손 아래로는 못 간다
-        }
+        if ( VectorUtil::contains( listSubtree, newParentID ) )
+            return false; // 제 자손 아래로는 못 간다
         if ( canHoldChild( *pNewParent ) == false )
             return false;
         if ( BehaviorTreeNames::kDepthLimits.allowsDepth( getDepth( newParentID ) + 1 + getSubtreeHeight( id ) ) == false )

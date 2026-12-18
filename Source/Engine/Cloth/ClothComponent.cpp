@@ -469,7 +469,7 @@ namespace sw
     void ClothComponent::updateRenderMesh()
     {
         GameObject*    pOwner = getOwner();
-        MeshComponent* pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        MeshComponent* pMesh  = findSiblingComponent<MeshComponent>();
         if ( pMesh == nullptr || _listVertex.empty() )
             return;
         // 스켈레탈 메시는 캐릭터 몸이다 — 천 메시로 덮어쓰지 않는다(천 오브젝트를 캐릭터의 자식으로 두고 거기에 메시 컴포넌트를 둔다).

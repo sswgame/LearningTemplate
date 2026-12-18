@@ -195,6 +195,8 @@ namespace sw
             _ref    = std::move( ref );
             _pBound = _ref.snapshot();
         }
+        /** @brief 남이 쥔 산 에셋 @p live 를 같이 쥐고 묶습니다(`SharedAssetRef::shareLive`). */
+        void bindLive( const T& live ) { bind( SharedAssetRef<T>::shareLive( &live ) ); }
         /** @brief 묶인 판입니다. 묶지 않았으면 nullptr 입니다. */
         [[nodiscard]] const T* findBound() const { return _pBound.get(); }
         /** @brief 다시 읽혀 묶인 판이 최신 판이 아니면 true 입니다. */

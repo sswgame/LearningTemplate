@@ -721,8 +721,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::linkToUnit()
     {
-        GameObject*            pOwner        = getOwner();
-        SkeletalMeshComponent* pSkeletalMesh = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalMeshComponent* pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
         if ( pSkeletalMesh == _pSkeletalMesh )
             return;
         if ( _pSkeletalMesh != nullptr )
@@ -740,7 +739,7 @@ namespace sw
         if ( _pSkeletalMesh != nullptr )
             _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
         else
-            SW_LOG_WARNING_ID( "SkeletalAnimator.SkeletalAnimatorNoSkeletalMeshComponent", "'%#': skeletal animator has no SkeletalMeshComponent on its object", pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)" );
+            SW_LOG_WARNING_ID( "SkeletalAnimator.SkeletalAnimatorNoSkeletalMeshComponent", "'%#': skeletal animator has no SkeletalMeshComponent on its object", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)" );
     }
 
     void SkeletalAnimatorComponent::loadGraph()

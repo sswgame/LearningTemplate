@@ -131,13 +131,9 @@ namespace sw
             /** @brief `bugreport [메모…]` — 낱말을 공백으로 다시 이은 것이 메모다. */
             static DevCommandResult runBugReport( const vector<string>& listArgument )
             {
-                StringBuilder<constant::buffer::kMax256> note;
-                for ( const string& word : listArgument )
-                {
-                    note.appendFormat( "%#%#", note.size() == 0 ? "" : " ", word );
-                }
+                const string note = StringUtil::join( listArgument, " " );
                 AbsolutePath directory;
-                if ( BugReport::capture( BugReport::makeInputs( note.view() ), directory ) == false )
+                if ( BugReport::capture( BugReport::makeInputs( note ), directory ) == false )
                     return DevCommandFailure::make( "bugreport failed (see the log)" );
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "bugreport -> %# (screenshot next frame)", directory.str() );

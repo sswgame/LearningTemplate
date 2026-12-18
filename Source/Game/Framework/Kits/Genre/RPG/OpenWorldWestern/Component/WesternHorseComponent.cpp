@@ -70,8 +70,7 @@ namespace sw
 
     void WesternHorseComponent::onEndPlay()
     {
-        GameObject*                 pOwner = getOwner();
-        WesternHorseMountComponent* pMount = pOwner != nullptr ? pOwner->getComponent<WesternHorseMountComponent>() : nullptr;
+        WesternHorseMountComponent* pMount = findSiblingComponent<WesternHorseMountComponent>();
         if ( pMount != nullptr && pMount->findHorse() == &_horse )
             pMount->linkHorse( nullptr );
         _bOpened = SW_FALSE;
@@ -110,7 +109,7 @@ namespace sw
         const WesternGameModeComponent* pGameMode = pManager != nullptr ? GameModeComponent::resolve<WesternGameModeComponent>( *pManager, _gameMode ) : nullptr;
         const WesternCatalog*           pCatalog  = pGameMode != nullptr ? pGameMode->findWesternCatalog() : nullptr;
         const ItemCatalog*              pItems    = pGameMode != nullptr ? pGameMode->findItemCatalog() : nullptr;
-        WesternHorseMountComponent*     pMount    = pOwner != nullptr ? pOwner->getComponent<WesternHorseMountComponent>() : nullptr;
+        WesternHorseMountComponent*     pMount    = findSiblingComponent<WesternHorseMountComponent>();
         const utf8*                     pName     = pOwner != nullptr ? pOwner->getName().c_str() : "?";
         if ( pCatalog == nullptr || pItems == nullptr ) // 둘은 디렉터가 함께 연다
         {

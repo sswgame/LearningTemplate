@@ -627,31 +627,17 @@ namespace sw
     void ThemeParkSimulation::leaveQueue( ParkGuest& guest )
     {
         if ( 0 <= guest._targetRideIndex && guest._targetRideIndex < static_cast<int32>( _listRide.size() ) )
-        {
-            vector<uint32>& listQueue = _listRide[static_cast<size_t>( guest._targetRideIndex )]._listQueue;
-            for ( size_t queueIndex = 0; queueIndex < listQueue.size(); ++queueIndex )
-            {
-                if ( listQueue[queueIndex] == guest._id )
-                {
-                    listQueue.erase( listQueue.begin() + static_cast<ptrdiff_t>( queueIndex ) );
-                    break;
-                }
-            }
-        }
+            VectorUtil::removeSingle( _listRide[static_cast<size_t>( guest._targetRideIndex )]._listQueue, guest._id );
         guest._state = ParkGuestState::Walking;
     }
 
     void ThemeParkSimulation::updateParkRating()
     {
-        uint32 openRideCount = 0;
-        for ( const ParkRide& ride : _listRide )
-        {
-            if ( ride._bOpen == SW_TRUE )
-                ++openRideCount;
-        }
-        const float32 rideBonus  = static_cast<float32>( MathUtil::min( openRideCount, _settings._ratedOpenRideCount ) ) * _settings._ratingPerOpenRide;
-        const uint32  guestCount = getGuestCount();
-        float32       rating     = 0.0f;
+        const uint32  openRideCount = static_cast<uint32>( VectorUtil::countIf( _listRide, []( const ParkRide& ride )
+         { return ride._bOpen == SW_TRUE; } ) );
+        const float32 rideBonus     = static_cast<float32>( MathUtil::min( openRideCount, _settings._ratedOpenRideCount ) ) * _settings._ratingPerOpenRide;
+        const uint32  guestCount    = getGuestCount();
+        float32       rating        = 0.0f;
         if ( guestCount == 0 )
         {
             rating = _settings._emptyParkRating + rideBonus;

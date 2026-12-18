@@ -3,6 +3,7 @@
  * @brief 지역 볼륨의 모듈 한 줄이 어디서 왔는지(물려받음 · 바꿈 · 통째로 바꿈 · 더함 · 뺌)입니다 — 인스펙터 구역(`ZoneVolumeInspector`)이 글로 붙인다. ImGui 를 모릅니다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -30,12 +31,7 @@ namespace sw::editor
         /** @brief 이 자리의 덮어쓰기 가운데 이름이 @p name 인 항목입니다. 없으면 nullptr 입니다. */
         static const ZoneModuleDef* findOverride( const vector<ZoneModuleDef>& listOverride, const hashed_string& name )
         {
-            for ( const ZoneModuleDef& over : listOverride )
-            {
-                if ( over._name == name )
-                    return &over;
-            }
-            return nullptr;
+            return VectorUtil::findBy<&ZoneModuleDef::_name>( listOverride, name );
         }
 
         /** @brief 덮어쓰기 @p pOverride(없으면 nullptr)와 프리셋에 그 모듈이 있는지로 출처를 정합니다. */

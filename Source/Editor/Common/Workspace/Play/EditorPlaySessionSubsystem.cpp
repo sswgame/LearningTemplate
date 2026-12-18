@@ -287,7 +287,7 @@ namespace sw::editor
             [[nodiscard]] static bool moveToStartPosition( const PlaySessionData& data )
             {
                 Scene*             pScene   = editor::getActiveScene();
-                GameObjectManager* pObjects = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                GameObjectManager* pObjects = Scene::findObjectManager( pScene );
                 if ( pObjects == nullptr )
                     return false;
                 GameObject*     pTarget = EditorPlaySessionSubsystem::findStartObject( *pObjects, pScene->getActiveGameCamera() );

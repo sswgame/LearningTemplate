@@ -136,15 +136,7 @@ namespace sw
 
     bool ReferencePoseOverride::removeOverride( const hashed_string& bone )
     {
-        for ( size_t index = 0; index < _listOverride.size(); ++index )
-        {
-            if ( _listOverride[index]._bone == bone )
-            {
-                _listOverride.erase( _listOverride.begin() + static_cast<ptrdiff_t>( index ) );
-                return true;
-            }
-        }
-        return false;
+        return VectorUtil::removeSingleBy<&BoneOverride::_bone>( _listOverride, bone ) != 0;
     }
 
     const BoneOverride* ReferencePoseOverride::findOverride( const hashed_string& bone ) const

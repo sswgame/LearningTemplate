@@ -2,6 +2,7 @@
 
 #include "Programs/ReflectionParser/Parse/MemberCollector.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
@@ -936,11 +937,8 @@ namespace sw
         thread_local unordered_map<string, bool> s_mapFqnToDerives;
 
         const string fqn = CursorReader::makeFullyQualifiedName( cursor );
-        for ( const string& baseType : listBaseType )
-        {
-            if ( fqn == baseType )
-                return true;
-        }
+        if ( VectorUtil::contains( listBaseType, fqn ) )
+            return true;
 
         StringBuilder<constant::buffer::kMax512> cacheKeyText;
         cacheKeyText.appendFormat( "%#|%#", listBaseType.empty() ? string_view() : string_view( listBaseType.front() ), fqn );

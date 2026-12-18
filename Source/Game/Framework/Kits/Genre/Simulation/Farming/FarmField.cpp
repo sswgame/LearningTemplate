@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmField.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -212,35 +213,20 @@ namespace sw
 
     uint32 FarmField::getTilledCount() const
     {
-        uint32 tilledCount = 0;
-        for ( const FarmTile& tile : _listTile )
-        {
-            if ( tile._bTilled == SW_TRUE )
-                ++tilledCount;
-        }
-        return tilledCount;
+        return static_cast<uint32>( VectorUtil::countIf( _listTile, []( const FarmTile& tile )
+        { return tile._bTilled == SW_TRUE; } ) );
     }
 
     uint32 FarmField::getCropCount() const
     {
-        uint32 cropCount = 0;
-        for ( const FarmTile& tile : _listTile )
-        {
-            if ( tile.hasCrop() )
-                ++cropCount;
-        }
-        return cropCount;
+        return static_cast<uint32>( VectorUtil::countIf( _listTile, []( const FarmTile& tile )
+        { return tile.hasCrop(); } ) );
     }
 
     uint32 FarmField::getReadyCount() const
     {
-        uint32 readyCount = 0;
-        for ( const FarmTile& tile : _listTile )
-        {
-            if ( tile._bReady == SW_TRUE )
-                ++readyCount;
-        }
-        return readyCount;
+        return static_cast<uint32>( VectorUtil::countIf( _listTile, []( const FarmTile& tile )
+        { return tile._bReady == SW_TRUE; } ) );
     }
 
     float32 FarmField::computeGrowthRatio( int32 x, int32 y ) const

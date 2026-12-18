@@ -6,6 +6,7 @@
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -74,6 +75,18 @@ namespace sw
         SW_GAME_API void setGameScope( SubsystemCollection* pScope )
         {
             s_gameSubsystemState._pGameScope = pScope;
+        }
+
+        SW_GAME_API Scene* findActiveScene()
+        {
+            const SceneSubsystem* const pSceneManager = findSubsystem<SceneSubsystem>();
+            return pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+        }
+
+        SW_GAME_API GameObjectManager* findActiveObjectManager()
+        {
+            const SceneSubsystem* const pSceneManager = findSubsystem<SceneSubsystem>();
+            return pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
         }
 
         namespace internal

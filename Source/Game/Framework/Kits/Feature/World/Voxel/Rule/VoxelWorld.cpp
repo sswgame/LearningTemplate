@@ -411,11 +411,8 @@ namespace sw
         uint32 count = 0;
         for ( const auto& entry : _mapChunk )
         {
-            for ( const VoxelBlockIndex value : entry.second._listBlock )
-            {
-                if ( value == block )
-                    ++count;
-            }
+            count += static_cast<uint32>( VectorUtil::countIf( entry.second._listBlock, [block]( const VoxelBlockIndex value )
+            { return value == block; } ) );
         }
         return count;
     }

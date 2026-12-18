@@ -48,7 +48,7 @@ namespace sw
     {
         if ( _restore.isOpen() )
             return GameStateInitResult::AlreadyInitialized; // 앞 디렉터가 연 일지를 다시 비우지 않는다
-        _catalog.bind( SharedAssetRef<QuestCatalog>::shareLive( &catalog ) );
+        _catalog.bindLive( catalog );
         _questLog.initialize( catalog );
         return _restore.open( *this );
     }
@@ -65,11 +65,8 @@ namespace sw
 
     void QuestLogComponent::relinkCatalog()
     {
-        _catalog.relink( [this]( const QuestCatalog& catalog )
-        {
-            _restore.rebind( *this, [this, &catalog]()
-            { _questLog.initialize( catalog ); } );
-        } );
+        _restore.relinkCatalog( *this, _catalog, [this]( const QuestCatalog& catalog )
+        { _questLog.initialize( catalog ); } );
     }
 
     void QuestLogComponent::onRegister( GameObjectManager& manager )
@@ -97,8 +94,8 @@ namespace sw
     void QuestLogComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        if ( _bOpenAtBeginPlay == SW_TRUE && _restore.isOpen() == false )
-            (void)_restore.open( *this ); // 카탈로그를 빌리지 않은 일지다 — 결과는 새 판 · 복원뿐이다
+        if ( _bOpenAtBeginPlay == SW_TRUE )
+            (void)_restore.open( *this ); // 카탈로그를 빌리지 않은 일지다. 이미 열렸으면 open 이 그대로 둔다
     }
 
     bool QuestLogComponent::isOwnedPawn( const GameObjectHandle pawn ) const

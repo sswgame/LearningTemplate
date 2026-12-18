@@ -58,8 +58,7 @@ namespace sw
             /** @brief @p pawn 을 쥔 조종자입니다. 쥐지 않았거나 매니저 밖이면 nullptr 입니다. */
             static ControllerComponent* findController( const PawnComponent& pawn )
             {
-                GameObject*        pOwner   = pawn.getOwner();
-                GameObjectManager* pManager = pOwner != nullptr && pawn.isPossessed() ? pOwner->getMutableManager() : nullptr;
+                GameObjectManager* pManager = pawn.isPossessed() ? pawn.findMutableManager() : nullptr;
                 return pManager != nullptr ? pManager->resolveComponent( pawn.getController() ) : nullptr;
             }
         };
@@ -153,6 +152,12 @@ namespace sw
     optional<int32> PawnComponent::findButton( const hashed_string& name ) const
     {
         return PawnComponentInternal::findName( _listButton, name, ControlIntent::kButtonCount );
+    }
+
+    optional<int32> PawnComponent::findOwnerButton( const Component& component, const hashed_string& name )
+    {
+        const PawnComponent* const pPawn = name.empty() == false ? component.findSiblingComponent<PawnComponent>() : nullptr;
+        return pPawn != nullptr ? pPawn->findButton( name ) : nullopt;
     }
 
     optional<int32> PawnComponent::findAnalog( const hashed_string& name ) const

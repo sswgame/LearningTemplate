@@ -34,7 +34,7 @@ namespace sw
     void SmartObjectScheduleLocator::initialize( Scene* pScene )
     {
         _pScene   = pScene;
-        _pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        _pManager = Scene::findObjectManager( pScene );
         clear();
     }
 
@@ -90,14 +90,11 @@ namespace sw
 
     bool SmartObjectScheduleLocator::isTakenByOther( const hashed_string& npc, uint64 objectID, int32 slot, int32 day, int32 startMinute, int32 endMinute ) const
     {
-        for ( const Reservation& reservation : _listReservation )
+        return VectorUtil::containsIf( _listReservation, [&]( const Reservation& reservation )
         {
-            const bool bOverlaps        = reservation._startMinute < endMinute && startMinute < reservation._endMinute;
-            const bool bSameSlotOverlap = reservation._npc != npc && reservation._objectID == objectID && reservation._slot == slot && reservation._day == day && bOverlaps;
-            if ( bSameSlotOverlap )
-                return true;
-        }
-        return false;
+            const bool bOverlaps = reservation._startMinute < endMinute && startMinute < reservation._endMinute;
+            return reservation._npc != npc && reservation._objectID == objectID && reservation._slot == slot && reservation._day == day && bOverlaps;
+        } );
     }
 
     bool SmartObjectScheduleLocator::reserve( const ScheduleReserveRequest& request, ScheduleLocation& outLocation, uint32& outReservationID )
@@ -169,44 +166,27 @@ namespace sw
 
     void SmartObjectScheduleLocator::release( uint32 reservationID )
     {
-        for ( size_t reservationIndex = 0; reservationIndex < _listReservation.size(); ++reservationIndex )
-        {
-            if ( _listReservation[reservationIndex]._id == reservationID )
-            {
-                _listReservation.erase( _listReservation.begin() + static_cast<ptrdiff_t>( reservationIndex ) );
-                return;
-            }
-        }
+        VectorUtil::removeSingleBy<&Reservation::_id>( _listReservation, reservationID );
     }
 
     bool SmartObjectScheduleLocator::claimReserved( uint32 reservationID, const GameObject& npc )
     {
-        if ( _pManager == nullptr )
+        const Reservation* pReservation = VectorUtil::findBy<&Reservation::_id>( _listReservation, reservationID );
+        if ( _pManager == nullptr || pReservation == nullptr )
             return false;
-        for ( const Reservation& reservation : _listReservation )
-        {
-            if ( reservation._id != reservationID )
-                continue;
-            GameObject*           pObject = _pManager->findGameObjectByID( reservation._objectID );
-            SmartObjectComponent* pSmart  = pObject != nullptr ? pObject->getComponent<SmartObjectComponent>() : nullptr;
-            return pSmart != nullptr && pSmart->claimSlot( npc, reservation._slot );
-        }
-        return false;
+        GameObject*           pObject = _pManager->findGameObjectByID( pReservation->_objectID );
+        SmartObjectComponent* pSmart  = pObject != nullptr ? pObject->getComponent<SmartObjectComponent>() : nullptr;
+        return pSmart != nullptr && pSmart->claimSlot( npc, pReservation->_slot );
     }
 
     bool SmartObjectScheduleLocator::releaseClaim( uint32 reservationID, const GameObject& npc )
     {
-        if ( _pManager == nullptr )
+        const Reservation* pReservation = VectorUtil::findBy<&Reservation::_id>( _listReservation, reservationID );
+        if ( _pManager == nullptr || pReservation == nullptr )
             return false;
-        for ( const Reservation& reservation : _listReservation )
-        {
-            if ( reservation._id != reservationID )
-                continue;
-            GameObject*           pObject = _pManager->findGameObjectByID( reservation._objectID );
-            SmartObjectComponent* pSmart  = pObject != nullptr ? pObject->getComponent<SmartObjectComponent>() : nullptr;
-            return pSmart != nullptr && pSmart->releaseSlot( npc );
-        }
-        return false;
+        GameObject*           pObject = _pManager->findGameObjectByID( pReservation->_objectID );
+        SmartObjectComponent* pSmart  = pObject != nullptr ? pObject->getComponent<SmartObjectComponent>() : nullptr;
+        return pSmart != nullptr && pSmart->releaseSlot( npc );
     }
 
     void SmartObjectScheduleLocator::fillState( vector<ScheduleReservationSaveState>& outListReservation ) const

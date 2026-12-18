@@ -222,7 +222,7 @@ namespace sw
             static void write( SceneIterationKey key, const Scene* pScene, vector<uint8>& outBytes )
             {
                 outBytes.clear();
-                GameObjectManager* const pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                GameObjectManager* const pManager = Scene::findObjectManager( pScene );
                 if ( pManager == nullptr )
                     return;
                 ScenePart part;
@@ -390,12 +390,6 @@ namespace sw
 
         struct GameStateSnapshotInternal
         {
-            /** @brief 게임 창구로 찾은 씬 매니저의 활성 씬 오브젝트 매니저입니다. 씬 매니저가 없거나 활성 씬이 없으면 nullptr 입니다. */
-            static GameObjectManager* findActiveObjectManager()
-            {
-                SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
-                return pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
-            }
             /**
              * @brief 개발 구성의 결함 주입이 교체 단계를 지게 하라는지 봅니다(`ISnapshotFaultHook` — 배포는 창구가 없어 늘 false).
              * @details 깨진 복원 뒤 세이브 막기 · 씬 다시 열기를 시나리오가 밟는 길이다. 런타임은 창구만 묻고 테스트 변수는 개발 전용 모듈(`Dev/Game` — GameFrameworkDev)이 든다.
@@ -405,17 +399,10 @@ namespace sw
                 const ISnapshotFaultHook* const pFaultHook = ISnapshotFaultHook::find();
                 return pFaultHook != nullptr && pFaultHook->shouldBreakReplace();
             }
-            /** @brief 게임 창구로 찾은 씬 매니저의 활성 씬입니다. 없으면 nullptr 입니다. */
-            static Scene* findActiveScene()
-            {
-                SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
-                return pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
-            }
             /** @brief 활성 씬의 에셋 id(`Scene::getSourcePath`)입니다. 씬 매니저나 활성 씬이 없으면(씬 없는 스냅샷) 빈 글입니다. */
             static string findActiveSceneID()
             {
-                SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
-                const Scene* const    pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
+                const Scene* const pScene = game::findActiveScene();
                 return pScene != nullptr ? pScene->getSourcePath() : string{};
             }
         };
@@ -443,7 +430,7 @@ namespace sw
     void GameStateSnapshot::beginCapture()
     {
         _mapCapturedState.clear();
-        GameObjectManager* pManager = GameStateSnapshotInternal::findActiveObjectManager();
+        GameObjectManager* pManager = game::findActiveObjectManager();
         if ( pManager == nullptr )
             return;
         // 코덱이 있는 형식인지는 형식마다 한 번만 묻는다.
@@ -528,7 +515,7 @@ namespace sw
         // 3) 씬 몫 — 살아 있는 오브젝트의 파일 id(다른 실행에서 새 id 를 받아도 셀 · 물리 상태가 파일 id 로 찾는다)와 스트리밍 셀 상태(셀에 든 오브젝트는 씬 섹션 대신 여기).
         vector<uint8> bytesScenePart;
         if ( bytesScene.empty() == false )
-            ScenePartInternal::write( GameFrameworkSceneIterationAccess::getKey(), GameStateSnapshotInternal::findActiveScene(), bytesScenePart );
+            ScenePartInternal::write( GameFrameworkSceneIterationAccess::getKey(), game::findActiveScene(), bytesScenePart );
         arch.writeSection( bytesScenePart.data(), bytesScenePart.size() );
 
         // 봉투는 한 번 써서 그대로 넘긴다.
@@ -566,7 +553,7 @@ namespace sw
             return rejected;
         }
 
-        GameObjectManager* const pLiveManager = GameStateSnapshotInternal::findActiveObjectManager();
+        GameObjectManager* const pLiveManager = game::findActiveObjectManager();
         if ( bytesScene.empty() == false )
         {
             if ( pLiveManager == nullptr )
@@ -607,7 +594,7 @@ namespace sw
             // 비우면 스트리밍 셀이 문서 내용으로 돌아간다(월드는 남는다). 오브젝트를 다시 만든 뒤 씬 몫을 얹고, 찍을 때 올라 있던 셀은 아래 `buildHeld` 가 세이브의 상태로 짓는다.
             pLiveManager->clear();
             // 씬 섹션의 오브젝트는 저장 때의 원점 기준 자리다 — 만들기 전에 그 원점으로 돌린다. 뒤에 돌리면 등록하며 절대 자리를 재는 컴포넌트(내비 장애물 · 링크)가 지금 원점으로 잰다.
-            Scene* const pActiveScene = GameStateSnapshotInternal::findActiveScene();
+            Scene* const pActiveScene = game::findActiveScene();
             const bool   bActiveScene = pActiveScene != nullptr && pActiveScene->getObjectManager() == pLiveManager;
             if ( bActiveScene )
                 pActiveScene->restoreWorldOrigin( scenePart._worldOrigin );
@@ -696,7 +683,7 @@ namespace sw
 
     GameStateSnapshot::SceneObjectWrite GameStateSnapshot::serializeSceneObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const
     {
-        GameObjectManager* pObjectManager = GameStateSnapshotInternal::findActiveObjectManager();
+        GameObjectManager* pObjectManager = game::findActiveObjectManager();
         if ( pObjectManager == nullptr )
             return SceneObjectWrite::NoScene;
 

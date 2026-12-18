@@ -26,15 +26,12 @@ namespace sw
 
     PairedAnimationSystem* PairedAnimationSystem::find( const GameObjectManager& manager )
     {
-        // 이 키로는 이 타입만 붙인다(`getOrCreate`).
-        return static_cast<PairedAnimationSystem*>( manager.findFrameSystem( hashed_string( kFrameSystemKey ) ) );
+        return manager.findFrameSystem<PairedAnimationSystem>();
     }
 
     PairedAnimationSystem& PairedAnimationSystem::getOrCreate( GameObjectManager& manager )
     {
-        if ( PairedAnimationSystem* pSystem = find( manager ) )
-            return *pSystem;
-        return static_cast<PairedAnimationSystem&>( manager.attachFrameSystem( hashed_string( kFrameSystemKey ), make_unique<PairedAnimationSystem>() ) );
+        return manager.getOrCreateFrameSystem<PairedAnimationSystem>();
     }
 
     bool PairedAnimationSystem::unregisterUser()

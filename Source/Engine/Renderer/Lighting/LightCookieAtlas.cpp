@@ -6,7 +6,6 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Renderer/Lighting/GPULightBuffer.h"
@@ -15,16 +14,7 @@ namespace sw
 {
     RHIPipelineStateDesc LightCookieAtlas::makeCellPSODesc( const string& shaderPath, RHIFormat atlasFormat )
     {
-        RHIPipelineStateDesc desc{};
-        desc._vertexShaderPath               = shaderPath;
-        desc._pixelShaderPath                = shaderPath;
-        desc._vertexEntryPoint               = string( ShaderStageInfo::resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
-        desc._pixelEntryPoint                = string( ShaderStageInfo::resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
-        desc._numRenderTargets               = 1;
-        desc._arrRTVFormat[0]                = atlasFormat;
-        desc._depthStencilFormat             = RHIFormat::Unknown;
-        desc._renderState._bEnableDepthWrite = SW_FALSE;
-        return desc;
+        return RHIPipelineStateDesc::makeFullScreen( shaderPath, atlasFormat, 1 );
     }
 
     namespace

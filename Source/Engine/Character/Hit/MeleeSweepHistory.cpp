@@ -38,22 +38,17 @@ namespace sw
 
     MeleeSweepHistory* MeleeSweepHistory::find( const GameObjectManager& manager )
     {
-        // 이 키로는 이 타입만 붙인다(`getOrCreate`).
-        return static_cast<MeleeSweepHistory*>( manager.findFrameSystem( hashed_string( kFrameSystemKey ) ) );
+        return manager.findFrameSystem<MeleeSweepHistory>();
     }
 
     MeleeSweepHistory& MeleeSweepHistory::getOrCreate( GameObjectManager& manager )
     {
-        MeleeSweepHistory* pLedger = find( manager );
-        if ( pLedger != nullptr )
-            return *pLedger;
-        return static_cast<MeleeSweepHistory&>( manager.attachFrameSystem( hashed_string( kFrameSystemKey ), make_unique<MeleeSweepHistory>() ) );
+        return manager.getOrCreateFrameSystem<MeleeSweepHistory>();
     }
 
     void MeleeSweepHistory::release( GameObjectManager& manager )
     {
-        if ( find( manager ) != nullptr )
-            manager.removeFrameSystem( hashed_string( kFrameSystemKey ) );
+        manager.removeFrameSystem<MeleeSweepHistory>();
     }
 
     void MeleeSweepHistory::runOnAnyThread( SceneJobContext& context )

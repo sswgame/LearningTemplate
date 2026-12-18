@@ -17,8 +17,6 @@ namespace sw
         , _listStartScratch{}
         , _pService{ nullptr }
         , _pDispatcher{ nullptr }
-        , _pHost{ nullptr }
-        , _busSubscription{}
     {
         setReady( false );
     }
@@ -33,9 +31,8 @@ namespace sw
 
     void LiveOpsService::shutdown()
     {
-        _busSubscription.reset();
+        detachFromHost();
         _calls.clear();
-        _pHost       = nullptr;
         _pService    = nullptr;
         _pDispatcher = nullptr;
         setReady( false );
@@ -44,8 +41,7 @@ namespace sw
     void LiveOpsService::onHostShutdown( OnlineServiceHost& host )
     {
         (void)host;
-        _busSubscription.reset();
-        _pHost = nullptr;
+        detachFromHost();
     }
 
     void LiveOpsService::handleCall( OnlineServerCall<LiveOpsMethod::GetLiveState> call, const OnlineCallContext& context, const LiveOpsStateRequest& request )
@@ -79,8 +75,8 @@ namespace sw
 
     void LiveOpsService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        if ( _pHost == nullptr )
-            attachHost( host );
+        if ( getAttachedHost() == nullptr )
+            attachToHost( host, { LiveOpsBus::kChangedTopic.getName() } );
         _calls.publishPendingCount();
         if ( _pDispatcher != nullptr )
         {
@@ -133,12 +129,5 @@ namespace sw
                 _pDispatcher->notifyTopicOnce( claimKey, topic, start._message, now );
             }
         }
-    }
-
-    void LiveOpsService::attachHost( OnlineServiceHost& host )
-    {
-        _pHost = &host;
-        if ( host.getServerBus() != nullptr ) // 서버가 한 대면 들을 버스가 없다
-            _busSubscription = host.subscribeServerBus( LiveOpsBus::kChangedTopic.getName(), this );
     }
 } // namespace sw

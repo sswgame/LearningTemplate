@@ -278,6 +278,8 @@ namespace sw
         const string& getSourcePath() const { return _sourcePath; }
         /** @brief 씬이 소유한 GameObjectManager 를 반환합니다. */
         GameObjectManager* getObjectManager() const { return _objectManager.get(); }
+        /** @brief @p pScene 의 오브젝트 매니저입니다. 씬이 없으면(활성 씬 없음 · 미리보기 씬을 아직 짓지 않음) nullptr 입니다. */
+        static GameObjectManager* findObjectManager( const Scene* pScene ) { return pScene != nullptr ? pScene->getObjectManager() : nullptr; }
         /** @brief 만들 때 받은 엔진 서비스 묶음입니다. */
         const SceneEngineSubsystems& getSceneEngineSubsystems() const { return _services; }
         /** @brief 씬 기본 머티리얼입니다(MaterialCache 에서 빌린 포인터, 소유하지 않음). */

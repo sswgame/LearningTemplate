@@ -82,9 +82,7 @@ namespace sw
 
             void update( GameSeconds deltaTime ) override
             {
-                SceneSubsystem* const    pSceneManager = game::findSubsystem<SceneSubsystem>();
-                Scene* const             pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
-                GameObjectManager* const pManager      = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                GameObjectManager* const pManager = game::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
                 if ( gv_shooterMotionTrace.get().empty() )
@@ -93,7 +91,7 @@ namespace sw
                 for ( const PawnComponent* pPawn : pManager->getComponentRegistry().getAll<PawnComponent>() )
                 {
                     const GameObject* const               pOwner    = pPawn->getOwner();
-                    const ShooterPlayerComponent* const   pPlayer   = pOwner != nullptr ? pOwner->getComponent<ShooterPlayerComponent>() : nullptr;
+                    const ShooterPlayerComponent* const   pPlayer   = pPawn->findSiblingComponent<ShooterPlayerComponent>();
                     const ShooterGameModeComponent* const pGameMode = pPlayer != nullptr ? GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, pPlayer->getGameMode() ) : nullptr;
                     if ( pGameMode == nullptr || pGameMode->getPlayer() != pOwner->getHandle() )
                         continue;

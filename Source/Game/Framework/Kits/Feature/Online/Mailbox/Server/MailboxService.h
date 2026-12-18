@@ -118,7 +118,6 @@ namespace sw
         MailboxServiceDesc          _settings;
         const ILedgerPolicy*        _pLedgerPolicy;        ///< `initialize` 의 원장 정책이다. 그 전에만 null 이다
         AccountPresenceTracker      _presenceFinds;        ///< 다른 서버에 붙은 계정을 찾는 새 우편 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
-        OnlineServiceHost*          _pHost;                ///< 알림을 보낼 호스트이다. 첫 틱에 받는다
         MetricCounter*              _arrExpiredCounter[3]; ///< discarded · returned · removed
         UnixMilliseconds            _now;
         ServicePeriodicJob          _sweepJob;        ///< 만료 정리이다. 예약 테이블이 있으면 주기 없이 회차로만 돈다

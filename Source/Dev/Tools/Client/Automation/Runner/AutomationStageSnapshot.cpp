@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationStageSnapshot.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -71,12 +72,7 @@ namespace sw
 
     const AutomationStageSnapshotEntry* AutomationStageSnapshot::findEntry( string_view name ) const
     {
-        for ( const AutomationStageSnapshotEntry& entry : _listEntry )
-        {
-            if ( entry._name == name )
-                return &entry;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&AutomationStageSnapshotEntry::_name>( _listEntry, name );
     }
 
     vector<string> AutomationStageSnapshot::describeLeaks( const AutomationStageSnapshot& baseline, const AutomationStageSnapshot& current )

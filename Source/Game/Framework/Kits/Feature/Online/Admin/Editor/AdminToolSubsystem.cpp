@@ -13,6 +13,8 @@
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
+#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
+
 #include "Foundation/Reflection/EnumNameCache.h"
 
 #include <limits>
@@ -391,9 +393,7 @@ namespace sw::editor
 
     string AdminToolSubsystem::formatAccountID( AccountID accountID )
     {
-        StringBuilder<constant::buffer::kMax32> text;
-        text.appendFormat( "%#", Fmt( accountID, Format( kAccountIDHexDigits, Format::Padding::Zero ).hex() ) );
-        return string( text.view() );
+        return ServiceKeyUtil::makeHex64( accountID ); // 감사 주체(`acct.<16진>/`)와 같은 모양
     }
 
     string AdminToolSubsystem::formatBalance( const LedgerBalance& balance )

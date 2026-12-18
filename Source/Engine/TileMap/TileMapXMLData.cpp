@@ -47,12 +47,12 @@ namespace sw
             /** @brief 테이블이 레이어 값 순서인지, 본문으로 저장하는 레이어가 하나뿐인지 확인합니다. */
             static constexpr bool isFlagLayerTableValid()
             {
+                if ( isEnumKeyedTableOrdered( kArrTileFlagLayerInfo, &TileFlagLayerInfo::_layer ) == false )
+                    return false;
                 size_t textLayerCount{ 0 };
-                for ( size_t layerIndex = 0; layerIndex < kTileFlagLayerCount; ++layerIndex )
+                for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
                 {
-                    if ( kArrTileFlagLayerInfo[layerIndex]._layer != static_cast<TileFlagLayer>( layerIndex ) )
-                        return false;
-                    if ( kArrTileFlagLayerInfo[layerIndex]._pXMLAttribute == nullptr )
+                    if ( info._pXMLAttribute == nullptr )
                         ++textLayerCount;
                 }
                 return textLayerCount <= 1;

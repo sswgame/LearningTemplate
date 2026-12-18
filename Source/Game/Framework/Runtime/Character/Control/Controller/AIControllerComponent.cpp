@@ -289,11 +289,11 @@ namespace sw
 
     void AIControllerComponent::serializeState( StateIO& io )
     {
-        const GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr || pOwner->getManager() == nullptr )
+        const GameObjectManager* pManager = findManager();
+        if ( pManager == nullptr )
             return;
         // 쓸 값으로 채운 사본을 놓고, 읽을 때는 끝까지 맞으면 옮긴다.
-        const WorldOrigin&      origin     = pOwner->getManager()->getWorldOrigin();
+        const WorldOrigin&      origin     = pManager->getWorldOrigin();
         Blackboard              blackboard = _blackboard;
         BehaviorTreeRunnerState runnerState;
         if ( io.isWriting() )

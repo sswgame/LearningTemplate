@@ -70,23 +70,21 @@ namespace sw
 
     void ParallaxLayerComponent::applyCamera( const float2& camera )
     {
-        if ( captureOrigin() == false )
+        SceneComponent* pRoot = captureOrigin();
+        if ( pRoot == nullptr )
             return;
-        SceneComponent* pRoot    = getOwner()->getPrimarySceneComponent();
-        const float2    position = computeLayerPosition( float2{ _origin._x, _origin._y }, camera, _referencePoint, _scrollFactor, _repeatSize );
+        const float2 position = computeLayerPosition( float2{ _origin._x, _origin._y }, camera, _referencePoint, _scrollFactor, _repeatSize );
         pRoot->setZeroOriginPosition( float3{ position._x, position._y, _origin._z } );
     }
 
-    bool ParallaxLayerComponent::captureOrigin()
+    SceneComponent* ParallaxLayerComponent::captureOrigin()
     {
-        if ( _bHasOrigin == SW_TRUE )
-            return true;
-        GameObject*           pOwner = getOwner();
-        const SceneComponent* pRoot  = ( pOwner != nullptr ) ? pOwner->getPrimarySceneComponent() : nullptr;
-        if ( pRoot == nullptr )
-            return false;
+        GameObject*     pOwner = getOwner();
+        SceneComponent* pRoot  = ( pOwner != nullptr ) ? pOwner->getPrimarySceneComponent() : nullptr;
+        if ( pRoot == nullptr || _bHasOrigin == SW_TRUE )
+            return pRoot;
         _origin     = pRoot->getZeroOriginPosition();
         _bHasOrigin = SW_TRUE;
-        return true;
+        return pRoot;
     }
 } // namespace sw

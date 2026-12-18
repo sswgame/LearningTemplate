@@ -87,17 +87,11 @@ namespace sw
         unique_ptr<IExtensionSceneProxy> pRemoved;
         vector<PendingUpdate>            listDroppedUpdate;
         {
-            ScopedLock<mutex> runLock{ _runMutex }; // flush
-            ScopedLock<mutex> lock{ _mutex };
-            for ( size_t index = 0; index < _listProxy.size(); ++index )
-            {
-                if ( _listProxy[index]._id == id )
-                {
-                    pRemoved = std::move( _listProxy[index]._pProxy );
-                    _listProxy.erase( _listProxy.begin() + static_cast<ptrdiff_t>( index ) );
-                    break;
-                }
-            }
+            ScopedLock<mutex>    runLock{ _runMutex }; // flush
+            ScopedLock<mutex>    lock{ _mutex };
+            optional<ProxyEntry> removedEntry = VectorUtil::extractBy<&ProxyEntry::_id>( _listProxy, id );
+            if ( removedEntry.has_value() )
+                pRemoved = std::move( removedEntry->_pProxy );
             for ( size_t index = 0; index < _listPendingUpdate.size(); )
             {
                 if ( _listPendingUpdate[index]._id == id )

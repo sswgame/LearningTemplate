@@ -38,15 +38,14 @@ namespace sw
         {
             // 대상은 같은 그룹에서 틱하는 남이라 컴포넌트를 찾지 않고 핸들로 받는다 — 자리는 트랜스폼(틱 중 읽어도 되는 값)만 읽는다.
             const GameObjectHandle   target           = pGameMode->findNearestHostile( *pAbilitySystem, *range );
-            const GameObject*        pOwner           = pAbilitySystem->getOwner();
-            const GameObjectManager* pManager         = pOwner != nullptr ? pOwner->getManager() : nullptr;
+            const GameObjectManager* pManager         = pAbilitySystem->findManager();
             AbilityEffectSpec        damageEffect     = makeOutgoingSpec( getNameParameter( "damageEffect" ) );
             const bool               bTargetReachable = target.isValid() && pManager != nullptr;
             if ( bTargetReachable && damageEffect.isValid() )
             {
                 damageEffect.setSetByCallerMagnitude( "Damage", *damage );
                 // 맞힌 자리 — 휘두른 쪽에서 대상 쪽으로. 이 일격으로 쓰러지면 치명 신호가 그 방향을 쓴다.
-                const GameObject*     pSelfObject   = pOwner;
+                const GameObject*     pSelfObject   = pAbilitySystem->getOwner();
                 const GameObject*     pTargetObject = pManager->resolveGameObject( target );
                 const SceneComponent* pFrom         = pSelfObject != nullptr ? pSelfObject->getPrimarySceneComponent() : nullptr;
                 const SceneComponent* pTo           = pTargetObject != nullptr ? pTargetObject->getPrimarySceneComponent() : nullptr;
@@ -76,8 +75,7 @@ namespace sw
 
         AbilitySystemComponent*       pAbilitySystem = getAbilitySystem();
         const ArenaGameModeComponent* pGameMode      = pAbilitySystem != nullptr ? ArenaGameModeComponent::findForUnit( *pAbilitySystem ) : nullptr;
-        const GameObject*             pOwner         = pAbilitySystem != nullptr ? pAbilitySystem->getOwner() : nullptr;
-        const ArenaUnitComponent*     pUnit          = pOwner != nullptr ? pOwner->getComponent<ArenaUnitComponent>() : nullptr;
+        const ArenaUnitComponent*     pUnit          = pAbilitySystem != nullptr ? pAbilitySystem->findSiblingComponent<ArenaUnitComponent>() : nullptr;
         // 어느 탄인지는 어빌리티 데이터(`<Param name="projectile">`)가 반드시 적고, 피해 · 속도 · 사거리 · 반지름은 그 탄 정의(게임 서비스 `ProjectileCatalog`)다.
         // 탄의 피해는 숫자라 피해 이펙트의 SetByCaller 로 넘긴다 — 방어 · 저항은 이펙트 계산이 한다.
         const hashed_string      projectileID = getNameParameter( "projectile" );

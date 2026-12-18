@@ -75,8 +75,7 @@ namespace sw
     {
         return StagedRead::into( *this, [&]( SkeletonBoneLOD& staged )
         {
-            const bool bRead = XMLReadUtil::readDetachedDocument( xml, sourceLabel, "SkeletonBoneLOD", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-            { return staged.parseRoot( root, context ); } );
+            const bool bRead = XMLReadUtil::readDetachedDocument( xml, sourceLabel, "SkeletonBoneLOD", staged, &SkeletonBoneLOD::parseRoot );
             if ( bRead )
                 staged._revision = IdentityToken::make(); // 번호 발급기 대신 정체성 토큰 — 마스크를 만든 쪽이 들고 비교한다
             return bRead;

@@ -228,8 +228,6 @@ namespace sw::editor
         static void createFolder();
         /** @brief 맥락 메뉴의 대상과 같은 선택을 만듭니다(R2 — 선택 밖 행에서 열면 그 행만 고른다). */
         static void selectOnlyObject( uint64 objectID );
-        /** @brief 메인 선택의 오브젝트 id 들을 @p outListID 에 모읍니다(먼저 비운다 — 맥락 메뉴의 대상 스냅숏). */
-        static void collectSelectedObjectIDs( vector<uint64>& outListID );
         /** @brief 메뉴 대상 오브젝트(누른 행, 빈 곳이면 주 선택)의 id 입니다. 없으면 0 입니다(`EditorSceneObjectCommands::findTargetObject`). */
         static uint64 findTargetObjectID( const EditorCommandTarget& target );
         /** @brief 메뉴 대상이 오브젝트 하나면 true 입니다(이름 바꾸기 · 하위 메뉴의 켜짐). */

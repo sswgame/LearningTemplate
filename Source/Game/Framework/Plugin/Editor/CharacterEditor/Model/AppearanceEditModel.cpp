@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
@@ -57,12 +59,7 @@ namespace sw::editor
 
             static AppearanceSlotRequest* findSlot( AppearanceSelection& selection, const hashed_string& slot )
             {
-                for ( AppearanceSlotRequest& request : selection._listSlot )
-                {
-                    if ( request._slot == slot )
-                        return &request;
-                }
-                return nullptr;
+                return VectorUtil::findBy<&AppearanceSlotRequest::_slot>( selection._listSlot, slot );
             }
         };
     } // namespace
@@ -127,18 +124,14 @@ namespace sw::editor
 
     bool AppearanceEditModel::removeSlot( const hashed_string& slot )
     {
-        for ( size_t index = 0; index < _selection._listSlot.size(); ++index )
+        const optional<size_t> slotIndex = VectorUtil::findIndexBy<&AppearanceSlotRequest::_slot>( _selection._listSlot, slot );
+        if ( slotIndex.has_value() == false )
+            return false;
+        return commitEdit( "Remove Slot", [this, index = *slotIndex]()
         {
-            if ( _selection._listSlot[index]._slot == slot )
-            {
-                return commitEdit( "Remove Slot", [this, index]()
-                {
-                    _selection._listSlot.erase( _selection._listSlot.begin() + static_cast<ptrdiff_t>( index ) );
-                    return true;
-                } );
-            }
-        }
-        return false;
+            VectorUtil::removeAt( _selection._listSlot, index );
+            return true;
+        } );
     }
 
     bool AppearanceEditModel::setSlotHidden( const hashed_string& slot, bool bHidden )
@@ -332,12 +325,8 @@ namespace sw::editor
 
     hashed_string AppearanceEditModel::findSlotItem( const hashed_string& slot ) const
     {
-        for ( const AppearanceSlotRequest& request : _selection._listSlot )
-        {
-            if ( request._slot == slot )
-                return request._itemID;
-        }
-        return hashed_string{};
+        const AppearanceSlotRequest* pRequest = VectorUtil::findBy<&AppearanceSlotRequest::_slot>( _selection._listSlot, slot );
+        return pRequest != nullptr ? pRequest->_itemID : hashed_string{};
     }
 
     expected<void> AppearanceEditModel::loadFromPreset( const UserAppearancePresetStore& store, string_view name, const AppearanceDatabase& database )
