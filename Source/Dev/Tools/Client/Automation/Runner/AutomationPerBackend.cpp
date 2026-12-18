@@ -685,16 +685,16 @@ namespace sw
 
             vector<string>                            listArgument;
             StringBuilder<constant::buffer::kMax1024> argument;
-            argument.appendFormat( "-scenario=%#", scenarioList );
+            argument.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::SCENARIO ), scenarioList );
             listArgument.emplace_back( argument.view() );
             argument.clear();
             argument.appendFormat( "-%#", backend );
             listArgument.emplace_back( argument.view() );
             argument.clear();
-            argument.appendFormat( "-log-file=%#", pChild->_logPath.str() );
+            argument.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::LOG_FILE ), pChild->_logPath.str() );
             listArgument.emplace_back( argument.view() );
             argument.clear();
-            argument.appendFormat( "-scenario-report=%#", pChild->_reportPath.str() );
+            argument.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::SCENARIO_REPORT ), pChild->_reportPath.str() );
             listArgument.emplace_back( argument.view() );
             if ( bTileWindows )
             {

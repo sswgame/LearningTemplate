@@ -163,7 +163,7 @@ namespace sw
         if ( bScenarioInArgs == false )
         {
             namedArgument.clear();
-            namedArgument.appendFormat( "-scenario=%#", input._scenarioArgument );
+            namedArgument.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::SCENARIO ), input._scenarioArgument );
             appendArgument( command, namedArgument.view() );
         }
         if ( input._failurePolicy == ScenarioFailurePolicy::KeepGoing && hasInOriginal( "scenario-keep-going" ) == false )
