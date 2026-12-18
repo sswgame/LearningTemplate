@@ -35,13 +35,12 @@ namespace
         class StripedPolicy final : public IReplicationPolicy
         {
         public:
-            bool isRelevant( int32 connectionID, const NetObjectState& netObject ) const override
+            bool evaluateNetObject( int32 connectionID, const NetObjectState& netObject, float32& outPriority ) const override
             {
-                return ( netObject._netObjectID + static_cast<uint32>( connectionID ) ) % 3 != 0;
-            }
-            float32 computePriority( int32 connectionID, const NetObjectState& netObject ) const override
-            {
-                return static_cast<float32>( ( netObject._netObjectID * 7u + static_cast<uint32>( connectionID ) * 13u ) % 31u );
+                if ( ( netObject._netObjectID + static_cast<uint32>( connectionID ) ) % 3 == 0 )
+                    return false;
+                outPriority = static_cast<float32>( ( netObject._netObjectID * 7u + static_cast<uint32>( connectionID ) * 13u ) % 31u );
+                return true;
             }
         };
 

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
 
+#include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
@@ -118,48 +119,25 @@ namespace sw
         compactRelevancyChanged();
     }
 
-    const InterestReplicationPolicy::Observer* InterestReplicationPolicy::findObserver( int32 connectionID ) const
-    {
-        return _observerTable.find( connectionID );
-    }
-
-    bool InterestReplicationPolicy::isRelevant( int32 connectionID, const NetObjectState& netObject ) const
-    {
-        // 자리를 알리지 않은 복제 객체는 공간 정책이 판단할 대상이 아니다 — 모두에게 보낸다(머리말).
-        if ( _mapPosition.find( netObject._netObjectID ) == _mapPosition.end() )
-            return true;
-        const Observer* pObserver = findObserver( connectionID );
-        return pObserver != nullptr && std::binary_search( pObserver->_listVisible.begin(), pObserver->_listVisible.end(), netObject._netObjectID );
-    }
-
-    float32 InterestReplicationPolicy::computePriority( int32 connectionID, const NetObjectState& netObject ) const
-    {
-        const Observer* pObserver  = findObserver( connectionID );
-        const auto      positionIt = _mapPosition.find( netObject._netObjectID );
-        if ( pObserver == nullptr || positionIt == _mapPosition.end() )
-            return 1.0f;
-        return 1.0f / ( 1.0f + float3::getHorizontalDistance( pObserver->_center, positionIt->second ) * 0.1f );
-    }
-
     bool InterestReplicationPolicy::evaluateNetObject( int32 connectionID, const NetObjectState& netObject, float32& outPriority ) const
     {
-        // 자리 표를 한 번만 찾는다(두 질문을 따로 물으면 복제 객체 × 연결마다 셋이다). 답은 `isRelevant` · `computePriority` 와 같다.
+        // 자리를 알리지 않은 복제 객체는 공간 정책이 판단할 대상이 아니다 — 모두에게 보낸다(머리말).
         const auto positionIt = _mapPosition.find( netObject._netObjectID );
         if ( positionIt == _mapPosition.end() )
         {
             outPriority = 1.0f;
             return true;
         }
-        const Observer* pObserver = findObserver( connectionID );
+        const Observer* pObserver = _observerTable.find( connectionID );
         if ( pObserver == nullptr || std::binary_search( pObserver->_listVisible.begin(), pObserver->_listVisible.end(), netObject._netObjectID ) == false )
             return false;
-        outPriority = 1.0f / ( 1.0f + float3::getHorizontalDistance( pObserver->_center, positionIt->second ) * 0.1f );
+        outPriority = NetInterestGrid::computeDistancePriority( 1.0f, float3::getHorizontalDistance( pObserver->_center, positionIt->second ) );
         return true;
     }
 
     int32 InterestReplicationPolicy::getVisibleCount( int32 connectionID ) const
     {
-        const Observer* pObserver = findObserver( connectionID );
+        const Observer* pObserver = _observerTable.find( connectionID );
         return pObserver != nullptr ? static_cast<int32>( pObserver->_listVisible.size() ) : 0;
     }
 
@@ -185,7 +163,7 @@ namespace sw
                                                                vector<NetRelevantObject>& outList ) const
     {
         outList.clear();
-        const Observer* pObserver          = findObserver( connectionID );
+        const Observer* pObserver          = _observerTable.find( connectionID );
         size_t          unpositionedCursor = 0;
         size_t          candidateCursor    = 0;
         // 넣는 번호는 오름차순이므로 후보 목록 쪽 자리도 앞으로만 간다.
@@ -213,8 +191,7 @@ namespace sw
             auto worldIt = listWorldNetObject.begin();
             for ( const uint32 netObjectID : pObserver->_listVisible )
             {
-                worldIt = std::lower_bound( worldIt, listWorldNetObject.end(), netObjectID, []( const NetObjectState& netObject, uint32 id )
-                { return netObject._netObjectID < id; } );
+                worldIt = std::lower_bound( worldIt, listWorldNetObject.end(), netObjectID, Ascending<&NetObjectState::_netObjectID>{} );
                 if ( worldIt == listWorldNetObject.end() )
                     break;
                 if ( worldIt->_netObjectID != netObjectID )
@@ -225,7 +202,7 @@ namespace sw
                 const uint32 worldIndex = static_cast<uint32>( worldIt - listWorldNetObject.begin() );
                 flushUnpositionedBefore( worldIndex );
                 if ( isCandidate( worldIndex ) )
-                    outList.push_back( NetRelevantObject{ worldIndex, 1.0f / ( 1.0f + float3::getHorizontalDistance( pObserver->_center, positionIt->second ) * 0.1f ) } );
+                    outList.push_back( NetRelevantObject{ worldIndex, NetInterestGrid::computeDistancePriority( 1.0f, float3::getHorizontalDistance( pObserver->_center, positionIt->second ) ) } );
             }
         }
         flushUnpositionedBefore( static_cast<uint32>( listWorldNetObject.size() ) );

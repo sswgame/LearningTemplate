@@ -43,6 +43,11 @@ namespace sw
         /** @brief @p position 이 @p center 의 나가는 반경 밖이면 true 입니다(수평 거리). 이미 보이는 복제 객체를 뺄지 정합니다. */
         bool isOutsideLeaveRadius( const float3& center, const float3& position ) const;
 
+        /** @brief 중요도 @p importance 인 복제 객체가 관찰자와 수평 거리 @p distance 일 때 쌓을 우선도 `중요도 / (1 + 거리 / 10)` 입니다. 두 복제 키트가 같은 곡선을 쓴다. */
+        static float32 computeDistancePriority( float32 importance, float32 distance ) { return importance / ( 1.0f + distance * kPriorityFalloffPerDistance ); }
+
+        static constexpr float32 kPriorityFalloffPerDistance = 0.1f; ///< 거리 10 에서 우선도가 반이 된다
+
         float32 getEnterRadius() const { return _enterRadius; }
         float32 getLeaveRadius() const { return _leaveRadius; }
 

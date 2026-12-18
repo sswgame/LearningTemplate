@@ -61,35 +61,17 @@ namespace sw
         IReplicationPolicy( const IReplicationPolicy& )            = default;
         IReplicationPolicy& operator=( const IReplicationPolicy& ) = default;
 
-        /** @brief 이 클라이언트에게 이 복제 객체를 보내야 하면 true 를 반환합니다. 보내지 않으면 클라이언트에서 그 복제 객체가 사라집니다. */
-        virtual bool isRelevant( int32 connectionID, const NetObjectState& netObject ) const
-        {
-            (void)connectionID;
-            (void)netObject;
-            return true;
-        }
         /**
-         * @brief 스냅샷마다 쌓는 우선도를 반환합니다. 클수록 자주 보냅니다.
-         * @details 쌓인 우선도가 큰 복제 객체부터 예산에 싣고, 실으면 0으로 되돌린다.
-         *          예산이 항상 차 있어도 낮은 우선도가 계속 쌓이므로 언젠가는 전송된다(`NetPrioritizer`).
-         *          우선도 1인 복제 객체는 우선도 10인 복제 객체가 예산을 채우는 틱 열 번에 한 번쯤 전송된다.
-         */
-        virtual float32 computePriority( int32 connectionID, const NetObjectState& netObject ) const
-        {
-            (void)connectionID;
-            (void)netObject;
-            return 1.0f;
-        }
-        /**
-         * @brief 관련 여부와 우선도를 함께 구합니다. 답은 `isRelevant` · `computePriority` 와 같아야 합니다.
-         * @details 복제 객체 × 연결마다 불리므로 두 질문이 같은 표를 찾는 정책은 한 번에 답하게 재정의한다(`InterestReplicationPolicy`).
+         * @brief 이 클라이언트에게 이 복제 객체를 보낼지와 스냅샷마다 쌓을 우선도를 구합니다. 기본은 모두 보내고 우선도는 1 이다.
+         * @details 보내지 않으면 클라이언트에서 그 복제 객체가 사라진다. 우선도가 클수록 자주 보낸다: 쌓인 우선도가 큰 복제 객체부터 예산에 싣고 실으면 0 으로 되돌리므로,
+         *          예산이 늘 차 있어도 낮은 우선도가 쌓여 언젠가는 전송된다(`NetPrioritizer`). 복제 객체 × 연결마다 불리므로 두 답을 한 번에 낸다.
          * @return 관련 있으면 true 이고 @p outPriority 를 채웁니다.
          */
         virtual bool evaluateNetObject( int32 connectionID, const NetObjectState& netObject, float32& outPriority ) const
         {
-            if ( isRelevant( connectionID, netObject ) == false )
-                return false;
-            outPriority = computePriority( connectionID, netObject );
+            (void)connectionID;
+            (void)netObject;
+            outPriority = 1.0f;
             return true;
         }
         /**

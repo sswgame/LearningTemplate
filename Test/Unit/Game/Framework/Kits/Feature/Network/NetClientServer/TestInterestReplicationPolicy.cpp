@@ -42,9 +42,7 @@ namespace
             {
             }
             void    collectWokenNetObjects( vector<uint32>& outListNetObjectID ) override { _policy.collectWokenNetObjects( outListNetObjectID ); } // 휴면 깨움은 같은 판단을 따른다
-            bool    isRelevant( int32 connectionID, const NetObjectState& netObject ) const override { return _policy.isRelevant( connectionID, netObject ); }
-            float32 computePriority( int32 connectionID, const NetObjectState& netObject ) const override { return _policy.computePriority( connectionID, netObject ); }
-            bool    evaluateNetObject( int32 connectionID, const NetObjectState& netObject, float32& outPriority ) const override
+            bool evaluateNetObject( int32 connectionID, const NetObjectState& netObject, float32& outPriority ) const override
             {
                 return _policy.evaluateNetObject( connectionID, netObject, outPriority );
             }

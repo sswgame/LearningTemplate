@@ -4,10 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Character/Hit/MeleeSweepHistory.h"
-
+#include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationIntentWire.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetSendBudget.h"
@@ -238,17 +236,11 @@ namespace sw
             return false;
         }
         BitWriter intentWriter;
-        if ( intent.write( intentWriter ) == false )
+        if ( ReplicationIntentWire::write( intentWriter, intent, listClaim, pawnNetObjectID ) == false )
         {
             SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientControlIntentTick", "ReplicationClient: control intent for tick %# could not be written - not sent", tick );
             return false;
         }
-        intentWriter.writeVarUint( listClaim.size() );
-        for ( const MeleeHitClaim& claim : listClaim )
-        {
-            claim.write( intentWriter );
-        }
-        intentWriter.writeVarUint( pawnNetObjectID );
         // 쓴 바이트를 그대로 넘긴다 — 틱마다 사본 벡터를 만들지 않는다(입력 창이 제 저장소로 베낀다).
         return sendInput( tick, span<const uint8>{ intentWriter.getBytes().data(), static_cast<size_t>( intentWriter.getByteCount() ) } );
     }

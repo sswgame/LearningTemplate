@@ -166,7 +166,7 @@ namespace sw
         virtual float32 computePriority( int32 connectionID, const MMONetObject& netObject, float32 distance ) const
         {
             (void)connectionID;
-            return netObject._importance / ( 1.0f + distance * 0.1f );
+            return NetInterestGrid::computeDistancePriority( netObject._importance, distance );
         }
     };
 } // namespace sw
