@@ -3,7 +3,6 @@
 #include "Engine/Renderer/VFX/VFXParticleRenderer.h"
 
 #include "Core/Log/LogOnce.h"
-#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -32,9 +31,7 @@ namespace sw
             static constexpr uint32 kRootFlags         = 2;
             static constexpr uint32 kRootDrawCount     = 3;
             static constexpr uint32 kRootColumn0       = 4;
-            static constexpr uint32 kColumnCount       = 3;
-            static constexpr uint32 kFloatsPerColumn   = 4;
-            static constexpr uint32 kRootConstantCount = kRootColumn0 + kColumnCount * kFloatsPerColumn;
+            static constexpr uint32 kRootConstantCount = kRootColumn0 + VFXGPUSimulation::kWorldColumnWordCount;
             static_assert( kRootConstantCount * sizeof( uint32 ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/particle.hlsl", shaderslot::cbname::kRootConstants ),
                            "particle.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
             /** @brief 플래그 칸의 비트입니다(particle.hlsl 의 kParticleFlag* 와 같다). 비트 2 · 3 은 정렬, 위 비트는 순서 구간이다. */
@@ -248,20 +245,7 @@ namespace sw
                 SW_LOG_ERROR_ONCE_ID( "VFXParticleRenderer.OrderRangeTooFar", "Particle order list is too long for the root flags (%# entries) - an emitter draws unsorted", slot._order._first );
             // 입자 구간(시작 · 수)은 그리기 기록에 있다(prepareFrame). 셰이더가 그 밖의 입자를 읽지 않는다(particle.hlsl loadParticle).
             arrRoot[Root::kRootTexture] = Texture2D::bindMaterialTexture( cmd, srv, 0, _textures.findReady( batch._texturePath ) ); // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수
-            // 행벡터 규약의 열 c = (_1c, _2c, _3c, _4c) — 셰이더가 dot( float4( 로컬, 1 ), 열 ) 로 월드 좌표 c 를 얻는다.
-            const float4x4& world                                                 = batch._world;
-            const float32   arrColumn[Root::kColumnCount][Root::kFloatsPerColumn] = {
-                {world._11, world._21, world._31, world._41},
-                {world._12, world._22, world._32, world._42},
-                {world._13, world._23, world._33, world._43}
-            };
-            for ( uint32 column = 0; column < Root::kColumnCount; ++column )
-            {
-                for ( uint32 row = 0; row < Root::kFloatsPerColumn; ++row )
-                {
-                    arrRoot[Root::kRootColumn0 + column * Root::kFloatsPerColumn + row] = BitUtil::floatToBits( arrColumn[column][row] );
-                }
-            }
+            VFXGPUSimulation::writeWorldColumns( batch._world, arrRoot + Root::kRootColumn0 );
             cmd.setGraphicsRootConstants( Root::kRootConstantCount, arrRoot, 0 );
             ++drawnBatchCount;
             if ( bGPUBatch )

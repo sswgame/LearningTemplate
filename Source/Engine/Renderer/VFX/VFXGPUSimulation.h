@@ -125,6 +125,14 @@ namespace sw
         VFXGPUSimulation( const VFXGPUSimulation& )            = delete;
         VFXGPUSimulation& operator=( const VFXGPUSimulation& ) = delete;
 
+        /// @brief `writeWorldColumns` 가 쓰는 단어 수입니다(열 셋 × 실수 넷).
+        static constexpr uint32 kWorldColumnWordCount = 12;
+        /**
+         * @brief 방출기 행렬의 열 0..2 를 실수 비트로 @p pOutWord 에 씁니다(`kWorldColumnWordCount` 단어). 입자 그리기 루트 상수와 정렬 매개변수가 같은 꼴을 쓴다.
+         * @details 행벡터 규약의 열 c = (_1c, _2c, _3c, _4c) 다. 셰이더가 dot( float4( 로컬, 1 ), 열 ) 로 월드 좌표 c 를 얻는다(particle.hlsl · vfx_particle_sort.hlsl).
+         */
+        static void writeWorldColumns( const float4x4& world, uint32* pOutWord );
+
         /**
          * @brief GPU 방출기마다 파티클 라이트 슬롯(`VFXLightDef::_maxLights`)을 라이트 버퍼의 GPU 구간에 차례로 나눕니다. 렌더러가 라이트 버퍼를 올리기 전에 슬롯 합을 알고(`FrameRenderer::updateLightBuffer`),
          *        시뮬레이션이 같은 목록으로 자기 범위를 얻습니다(`prepareFrame`) — 두 곳이 같은 입력에 이 함수 하나를 부르므로 범위가 어긋나지 않습니다.
