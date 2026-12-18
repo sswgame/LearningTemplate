@@ -215,9 +215,10 @@ namespace sw
         /**
          * @brief 밑 이름이 @p baseName 인 살아 있는 오브젝트(`Tree` · `Tree_2` · `Tree_7` …)를 @p outListGameObject 에 채웁니다(먼저 비운다, 순서는 약속하지 않는다).
          * @details 밑 이름 색인(`_mapBaseNameToObject`)을 찾으므로 비용은 그 밑의 오브젝트 수다 — 씬을 돌지 않는다(틱에서도 부를 수 있는 좁은 질의).
+         *          @p TObject 는 `GameObject` 와 `const GameObject` 둘이다(GameObjectRegistry.cpp 에서 명시 인스턴스화).
          */
-        void findGameObjectsByBaseName( hashed_string baseName, vector<GameObject*>& outListGameObject ) const;
-        void findGameObjectsByBaseName( hashed_string baseName, vector<const GameObject*>& outListGameObject ) const;
+        template <typename TObject>
+        void findGameObjectsByBaseName( hashed_string baseName, vector<TObject*>& outListGameObject ) const;
         /** @brief @p name 의 밑 이름입니다. 끝이 `_` + 0 으로 시작하지 않는 숫자면 그것을 뗀다(`Tree_3` → `Tree`, `Tree_03` · `Tree_` 는 그대로). */
         static string_view computeBaseName( string_view name );
         /** @brief 병합된 오브젝트가 하나라도 있으면 true 입니다. 틱이 컴포넌트 단계를 건너뛸지 판단할 때 씁니다(게임 스레드). */
@@ -397,12 +398,18 @@ namespace sw
          *          때문이다. 대신 파괴 쪽은 맵 항목이 자기 것일 때만 지운다.
          */
         bool isNameTakenLocked( hashed_string name ) const SW_REQUIRES_LOCK( _mutex );
+        /** @brief 이름 @p name 의 밑 이름 색인 키입니다(`computeBaseName` 이 그대로면 이름 자신 — 해시를 다시 만들지 않는다). */
+        static hashed_string makeBaseNameKey( hashed_string name );
         /** @brief 잠금 안에서 @p pTarget 를 이름 @p name 의 밑 이름 색인에 올립니다. */
         void addBaseNameLocked( hashed_string name, GameObject* pTarget ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 안에서 @p pTarget 를 이름 @p name 의 밑 이름 색인에서 뺍니다. 없으면 할 일이 없습니다. */
         void removeBaseNameLocked( hashed_string name, GameObject* pTarget ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 잠금 안에서 @p listObjectID 의 오브젝트 중 @p inoutFrom 에 있는 것을 @p inoutTo 끝으로 옮기고 옮긴 것을 id 차례로 @p outListMoved 에 담습니다(비우고 채운다). */
-        void moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutFrom, vector<GameObject*>& inoutTo, vector<GameObject*>& outListMoved ) SW_REQUIRES_LOCK( _mutex );
+        /**
+         * @brief 잠금 안에서 @p listObjectID 의 오브젝트 중 @p inoutFrom 에 있는 것을 @p inoutTo 끝으로 옮기고 옮긴 것을 id 차례로 @p outListMoved 에 담습니다(비우고 채운다).
+         *        옮긴 오브젝트의 컴포넌트는 대기 표시(`Component::_bStaged`)를 @p bStaged 로 둡니다.
+         */
+        void moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutFrom, vector<GameObject*>& inoutTo, bool bStaged, vector<GameObject*>& outListMoved )
+            SW_REQUIRES_LOCK( _mutex );
 
     private:
         GameObjectManager*                             _pManager;                ///< 만든 오브젝트의 소유 매니저(`GameObject::_pOwnerManager`)

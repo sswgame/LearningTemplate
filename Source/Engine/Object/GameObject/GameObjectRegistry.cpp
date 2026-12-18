@@ -214,7 +214,8 @@ namespace sw
         addBaseNameLocked( uniqueName, pTarget );
     }
 
-    void GameObjectRegistry::findGameObjectsByBaseName( hashed_string baseName, vector<GameObject*>& outListGameObject ) const
+    template <typename TObject>
+    void GameObjectRegistry::findGameObjectsByBaseName( hashed_string baseName, vector<TObject*>& outListGameObject ) const
     {
         outListGameObject.clear();
         const RegistryReadLock lock{ _mutex, IterationScope::isIterating( *this ) };
@@ -227,20 +228,8 @@ namespace sw
                 outListGameObject.push_back( entry.first );
         }
     }
-
-    void GameObjectRegistry::findGameObjectsByBaseName( hashed_string baseName, vector<const GameObject*>& outListGameObject ) const
-    {
-        outListGameObject.clear();
-        const RegistryReadLock lock{ _mutex, IterationScope::isIterating( *this ) };
-        const auto             it = _mapBaseNameToObject.find( baseName );
-        if ( it == _mapBaseNameToObject.end() )
-            return;
-        for ( const auto& entry : it->second )
-        {
-            if ( entry.first->isPendingDestroy() == false )
-                outListGameObject.push_back( entry.first );
-        }
-    }
+    template void GameObjectRegistry::findGameObjectsByBaseName<GameObject>( hashed_string, vector<GameObject*>& ) const;
+    template void GameObjectRegistry::findGameObjectsByBaseName<const GameObject>( hashed_string, vector<const GameObject*>& ) const;
 
     string_view GameObjectRegistry::computeBaseName( string_view name )
     {
@@ -256,20 +245,21 @@ namespace sw
         return name.substr( 0, underscore );
     }
 
+    hashed_string GameObjectRegistry::makeBaseNameKey( hashed_string name )
+    {
+        const string_view text{ name.c_str() };
+        const string_view base = computeBaseName( text );
+        return base.size() == text.size() ? name : hashed_string( base.data(), static_cast<uint32>( base.size() ) );
+    }
+
     void GameObjectRegistry::addBaseNameLocked( hashed_string name, GameObject* pTarget )
     {
-        const string_view   text{ name.c_str() };
-        const string_view   base = computeBaseName( text );
-        const hashed_string key  = base.size() == text.size() ? name : hashed_string( base.data(), static_cast<uint32>( base.size() ) );
-        _mapBaseNameToObject[key].insert_or_assign( pTarget, name );
+        _mapBaseNameToObject[makeBaseNameKey( name )].insert_or_assign( pTarget, name );
     }
 
     void GameObjectRegistry::removeBaseNameLocked( hashed_string name, GameObject* pTarget )
     {
-        const string_view   text{ name.c_str() };
-        const string_view   base = computeBaseName( text );
-        const hashed_string key  = base.size() == text.size() ? name : hashed_string( base.data(), static_cast<uint32>( base.size() ) );
-        const auto          it   = _mapBaseNameToObject.find( key );
+        const auto it = _mapBaseNameToObject.find( makeBaseNameKey( name ) );
         if ( it == _mapBaseNameToObject.end() )
             return;
         (void)it->second.erase( pTarget ); // 없으면 이미 빠진 것이다
@@ -333,15 +323,13 @@ namespace sw
         const ScopedDeferredLog deferredLog; // 콜백은 부르는 쪽 코드라 로그를 남길 수 있다 — 잠금을 놓은 뒤에 쓴다
         const RegistryReadLock  lock{ _mutex, IterationScope::isIterating( *this ) };
         const IterationScope    iterationScope{ *this };
-        for ( GameObject* pTarget : _listGameObject )
+        for ( const vector<GameObject*>* pList : { &_listGameObject, &_listPendingAdd } )
         {
-            if ( pTarget != nullptr && pTarget->isPendingDestroy() == false )
-                pVisit( pContext, pTarget );
-        }
-        for ( GameObject* pTarget : _listPendingAdd )
-        {
-            if ( pTarget != nullptr && pTarget->isPendingDestroy() == false )
-                pVisit( pContext, pTarget );
+            for ( GameObject* pTarget : *pList )
+            {
+                if ( pTarget != nullptr && pTarget->isPendingDestroy() == false )
+                    pVisit( pContext, pTarget );
+            }
         }
     }
 
@@ -721,32 +709,17 @@ namespace sw
     {
         UniqueLock<shared_mutex> lock{ _mutex };
         vector<GameObject*>      listMoved;
-        moveListedLocked( listObjectID, _listPendingAdd, _listStagedObject, listMoved );
-        for ( GameObject* pTarget : listMoved )
-        {
-            for ( Component* pComp : pTarget->_listComponent )
-            {
-                if ( pComp != nullptr )
-                    pComp->_bStaged = SW_TRUE;
-            }
-        }
+        moveListedLocked( listObjectID, _listPendingAdd, _listStagedObject, true, listMoved );
     }
 
     void GameObjectRegistry::releaseStagedGameObjects( span<const uint64> listObjectID, vector<GameObject*>& outListObject )
     {
         UniqueLock<shared_mutex> lock{ _mutex };
-        moveListedLocked( listObjectID, _listStagedObject, _listPendingAdd, outListObject );
-        for ( GameObject* pTarget : outListObject )
-        {
-            for ( Component* pComp : pTarget->_listComponent )
-            {
-                if ( pComp != nullptr )
-                    pComp->_bStaged = SW_FALSE;
-            }
-        }
+        moveListedLocked( listObjectID, _listStagedObject, _listPendingAdd, false, outListObject );
     }
 
-    void GameObjectRegistry::moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutFrom, vector<GameObject*>& inoutTo, vector<GameObject*>& outListMoved )
+    void GameObjectRegistry::moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutFrom, vector<GameObject*>& inoutTo, const bool bStaged,
+                                               vector<GameObject*>& outListMoved )
     {
         outListMoved.clear();
         // 셀 하나가 오브젝트 수천 개를 한 번에 숨기고 드러낸다 — id 마다 목록을 훑으면 (id 수 × 목록 길이)라 한 번 훑어 집합으로 거른다.
@@ -773,6 +746,11 @@ namespace sw
                 continue;
             inoutTo.push_back( pTarget );
             outListMoved.push_back( pTarget );
+            for ( Component* pComp : pTarget->_listComponent )
+            {
+                if ( pComp != nullptr )
+                    pComp->_bStaged = bStaged ? SW_TRUE : SW_FALSE;
+            }
         }
     }
 

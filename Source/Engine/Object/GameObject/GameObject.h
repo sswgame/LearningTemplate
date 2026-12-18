@@ -565,8 +565,20 @@ namespace sw
          * @details 구조 변경 큐(`GameObjectManager::deferStructuralChange`)에 들어간다. 붙이기와 떼기와 같은 큐라 부른 순서대로 적용된다.
          */
         void deferOnSelfStructural( Delegate<void( GameObject& )> func );
+        /** @brief 틱 중(`isComponentMutationFrozen`)이면 @p func 를 틱 뒤로 미루고 true 입니다. 아니면 아무것도 하지 않고 false 라 부른 쪽이 바로 한다. */
+        template <typename TFunc>
+        [[nodiscard]] bool deferIfMutationFrozen( TFunc&& func )
+        {
+            if ( isComponentMutationFrozen() == false )
+                return false;
+            deferOnSelfStructural( Delegate<void( GameObject& )>( std::forward<TFunc>( func ) ) );
+            return true;
+        }
         /** @brief 이 오브젝트의 씬 컴포넌트에 붙은 @p pChildComp 가 자식 오브젝트의 primary 이면 그 오브젝트를, 아니면(같은 오브젝트 안의 부착이거나 다른 컴포넌트) nullptr 를 반환합니다. */
         GameObject* findChildObjectAttachedTo( const SceneComponent* pChildComp ) const;
+        /** @brief 자식 오브젝트(`findChildObjectAttachedTo`)마다 @p visitor 를 부릅니다. @p visitor 가 true 를 돌려주면 멈추고 true 입니다. 정의는 GameObject.cpp 에만 있다. */
+        template <typename TVisitor>
+        bool visitChildObjects( TVisitor&& visitor ) const;
         /**
          * @brief 부모 활성 상태를 반영해 `_bIsActiveInHierarchy` 를 다시 계산하고, 바뀌었을 때만 자기 컴포넌트에 알리고 자식에 전파합니다.
          * @details 자식의 값은 부모의 값과 자기 비트로만 정해지므로, 값이 그대로면 자손도 그대로다. 부모가 바뀌는 모든 곳
@@ -665,6 +677,7 @@ namespace sw
         if ( isComponentMutationFrozen() )
         {
             // 틱 중이다. 인자를 값으로 복사해 두었다가 틱 뒤에 자기 자신에게 다시 호출한다. 그 사이에 파괴되었으면 아무 일도 하지 않는다.
+            // 인자를 람다로 옮기는 일은 틱 중일 때만 해야 해서 `deferIfMutationFrozen` 을 쓰지 않는다(람다를 먼저 만들면 바로 붙일 때 인자를 잃는다).
             deferOnSelfStructural( Delegate<void( GameObject& )>( [bFreezeLocalID, packedArgs = std::make_tuple( std::decay_t<Args>( std::forward<Args>( args ) )... )]( GameObject& self ) mutable
             {
                 std::apply( [&self, bFreezeLocalID]( auto&&... forwarded )
