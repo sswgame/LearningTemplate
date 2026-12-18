@@ -123,13 +123,6 @@ namespace sw
     {
     }
 
-    MaterialStaticSwitch::MaterialStaticSwitch() noexcept
-        : _bEnabled{ SW_FALSE }
-        , _bShaderFeature{ SW_TRUE }
-        , _reserved{ 0 }
-    {
-    }
-
     bool MaterialPermutationDef::hasAlwaysDefine( string_view define ) const
     {
         return VectorUtil::containsIf( _listAlwaysDefine, [define]( const string& item )

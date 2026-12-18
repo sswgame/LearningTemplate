@@ -123,36 +123,6 @@ namespace sw
         MaterialUsageFlags _usage{ MaterialPermutationDef{}._usage };
     };
 
-    /** @brief 정적 스위치(`<_staticSwitches><item …/>`) 하나의 칸입니다. 이름은 필수다 — 자식 머티리얼이 이름으로 합친다(`makeInheritanceSchema`). */
-    REFLECT()
-    struct SW_API MaterialStaticSwitchParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _name{};
-        PROPERTY()
-        string _keyword{};
-        PROPERTY()
-        string _keywordOff{};
-        PROPERTY( Name = "bEnabled" )
-        bool _bEnabled{ SW_FALSE };
-        PROPERTY( Name = "bShaderFeature" )
-        bool _bShaderFeature{ true };
-    };
-
-    /** @brief 멀티 컴파일(`<_multiCompiles><item name selected>`) 하나의 칸입니다. 선택지(`_options`)는 자식 목록이다. */
-    REFLECT()
-    struct SW_API MaterialMultiCompileParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _name{};
-        PROPERTY()
-        string _selected{};
-    };
-
 } // namespace sw
 
 namespace sw
@@ -182,7 +152,7 @@ namespace sw
         /** @brief 렌더 상태 칸 중 적은 것과 `_listBlendTarget` 을 씁니다(`parseRenderProperties` 의 짝). */
         static void appendRenderProperties( XMLNode root, const MaterialDef& desc );
 
-        /** @brief 순열 설정을 읽습니다(칸은 `MaterialPermutationParams` · `MaterialStaticSwitchParams` · `MaterialMultiCompileParams`). 읽지 못한 칸이 있으면 오류를 남기고 false 입니다. */
+        /** @brief 순열 설정을 읽습니다(칸은 `MaterialPermutationParams` · `MaterialStaticSwitch` · `MaterialMultiCompile` 의 PROPERTY). 읽지 못한 칸이 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool parsePermutationNode( XMLNode root, MaterialPermutationDef& outDesc );
 
         static void appendPermutationNode( XMLNode root, const MaterialPermutationDef& permutationDesc );

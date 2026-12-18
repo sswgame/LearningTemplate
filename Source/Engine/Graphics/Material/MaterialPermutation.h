@@ -105,31 +105,42 @@ namespace sw
         [[nodiscard]] bool        operator!=( const MaterialPassFilter& other ) const { return ( *this == other ) == false; }
     };
 
-    /// @brief 정적 스위치입니다(켜면 셰이더 define 이 추가됩니다).
+    /**
+     * @brief 정적 스위치입니다(켜면 셰이더 define 이 추가됩니다). 기본은 꺼진 스위치다.
+     * @details PROPERTY 가 `.material` 의 `<_staticSwitches><item …/>` 칸이다(`MaterialXML::parsePermutationNode`). 이름은 필수다 — 자식 머티리얼이 이름으로 합친다(`makeInheritanceSchema`).
+     */
+    REFLECT()
     struct SW_API MaterialStaticSwitch
     {
-        string _name;
-        string _keyword;
-        string _keywordOff;
+        REFLECT_BODY();
 
-        uint8 _bEnabled : 1;
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY()
+        string _keyword{};
+        PROPERTY()
+        string _keywordOff{};
+        PROPERTY( Name = "bEnabled" )
+        bool _bEnabled{ false };
         /**
-         * @brief 1 이면 에셋이 정한 상태만 쿠킹합니다(유니티 shader_feature). 0 이면 런타임에 바꿀 수 있는 스위치이므로 켠 상태와 끈 상태를 모두 쿠킹합니다(multi_compile).
-         * @details Shipping 에는 실시간 컴파일이 없다. 1 인 스위치를 코드가 `setStaticSwitch` 로 바꾸면 그 변형은 Dev 에서만 그려진다.
+         * @brief 참이면 에셋이 정한 상태만 쿠킹합니다(유니티 shader_feature). 거짓이면 런타임에 바꿀 수 있는 스위치이므로 켠 상태와 끈 상태를 모두 쿠킹합니다(multi_compile).
+         * @details Shipping 에는 실시간 컴파일이 없다. 참인 스위치를 코드가 `setStaticSwitch` 로 바꾸면 그 변형은 Dev 에서만 그려진다.
          */
-        uint8                  _bShaderFeature : 1;
-        [[maybe_unused]] uint8 _reserved       : 6;
-
-        /** @brief 꺼진 스위치로 만듭니다. */
-        MaterialStaticSwitch() noexcept;
+        PROPERTY( Name = "bShaderFeature" )
+        bool _bShaderFeature{ true };
     };
 
-    /// @brief 멀티 컴파일 키워드 목록입니다.
-    struct MaterialMultiCompile
+    /// @brief 멀티 컴파일 키워드 목록입니다. PROPERTY 가 `<_multiCompiles><item name selected>` 칸이고, 선택지는 자식 목록 `_options` 로 따로 읽고 쓴다.
+    REFLECT()
+    struct SW_API MaterialMultiCompile
     {
-        string         _name;
-        string         _selected;
-        vector<string> _listOption;
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY()
+        string         _selected{};
+        vector<string> _listOption{};
     };
 
     /** @brief 머티리얼 퍼뮤테이션 define 목록(용도 · 품질 · 키워드)과 그 해시, 퍼뮤테이션이 바뀐 세대를 담당합니다. */

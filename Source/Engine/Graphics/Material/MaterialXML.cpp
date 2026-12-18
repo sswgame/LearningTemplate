@@ -179,15 +179,9 @@ namespace sw
         {
             for ( XMLNode item = switches.findChild( "item" ); item; item = item.findNextSibling( "item" ) )
             {
-                auto [switchProperties, bSwitchPropertiesRead] = XMLFields::readPropertiesAndReport<MaterialStaticSwitchParams>( item, sourceName );
-                if ( bSwitchPropertiesRead == false )
+                auto [entry, bEntryRead] = XMLFields::readPropertiesAndReport<MaterialStaticSwitch>( item, sourceName );
+                if ( bEntryRead == false )
                     return false;
-                MaterialStaticSwitch entry{};
-                entry._name           = switchProperties._name;
-                entry._keyword        = switchProperties._keyword;
-                entry._keywordOff     = switchProperties._keywordOff;
-                entry._bEnabled       = switchProperties._bEnabled;
-                entry._bShaderFeature = switchProperties._bShaderFeature;
                 outDesc._listStaticSwitch.push_back( std::move( entry ) );
             }
         }
@@ -197,14 +191,10 @@ namespace sw
         {
             for ( XMLNode item = multiCompileNode.findChild( "item" ); item; item = item.findNextSibling( "item" ) )
             {
-                auto [multiCompileProperties, bMultiCompilePropertiesRead] = XMLFields::readPropertiesAndReport<MaterialMultiCompileParams>( item, sourceName );
-                if ( bMultiCompilePropertiesRead == false )
+                auto [multiCompile, bMultiCompileRead] = XMLFields::readPropertiesAndReport<MaterialMultiCompile>( item, sourceName );
+                if ( bMultiCompileRead == false )
                     return false;
-                MaterialMultiCompile multiCompile{};
-                multiCompile._name     = multiCompileProperties._name;
-                multiCompile._selected = multiCompileProperties._selected;
-                XMLNode optionListNode = item.findChild( "_options" );
-                MaterialXMLInternal::parseStringListItems( optionListNode, multiCompile._listOption );
+                MaterialXMLInternal::parseStringListItems( item.findChild( "_options" ), multiCompile._listOption );
                 if ( multiCompile._selected.empty() == false || multiCompile._listOption.empty() == false )
                     outDesc._listMultiCompile.push_back( std::move( multiCompile ) );
             }
@@ -224,13 +214,7 @@ namespace sw
             XMLNode list = node.appendChild( "_staticSwitches" );
             for ( const MaterialStaticSwitch& entry : permutationsNode._listStaticSwitch )
             {
-                MaterialStaticSwitchParams switchProperties;
-                switchProperties._name           = entry._name;
-                switchProperties._keyword        = entry._keyword;
-                switchProperties._keywordOff     = entry._keywordOff;
-                switchProperties._bEnabled       = entry._bEnabled;
-                switchProperties._bShaderFeature = entry._bShaderFeature;
-                XMLFields::writeEveryField( list.appendChild( "item" ), switchProperties );
+                XMLFields::writeEveryField( list.appendChild( "item" ), entry );
             }
         }
 
@@ -240,7 +224,7 @@ namespace sw
             for ( const MaterialMultiCompile& mc : permutationsNode._listMultiCompile )
             {
                 XMLNode item = list.appendChild( "item" );
-                XMLFields::writeEveryField( item, MaterialMultiCompileParams{ mc._name, mc._selected } );
+                XMLFields::writeEveryField( item, mc );
                 MaterialXMLInternal::appendMaterialStringList( item, "_options", mc._listOption );
             }
         }
