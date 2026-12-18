@@ -34,18 +34,42 @@ namespace sw
         /** @brief 시각은 나노초를 마이크로초(소수 셋째 자리까지)로 쓴다 — `valueFixedPoint( nanos, 이것 )`, 실수를 거치지 않는다. */
         constexpr uint32 kTraceMicrosecondDigits = 3;
 
-        /** @brief 이름 메타 이벤트 `{"name":…,"ph":"M","pid":…,"tid":…,"args":{"name":…}}` 하나를 씁니다(프로세스 · 스레드 줄 이름). */
-        void writeTraceNameEvent( JSONWriter& writer, string_view eventName, int64 pid, uint64 tid, string_view displayName )
+        /** @brief 이벤트 객체를 열고 `name · cat · ph` 를 씁니다. 빈 @p category 는 칸을 쓰지 않는다(메타 이벤트). 닫는 것은 부르는 쪽이다. */
+        void beginTraceEvent( JSONWriter& writer, string_view eventName, string_view category, string_view phase )
         {
             writer.beginObject();
             writer.key( "name" );
             writer.valueString( eventName );
+            if ( category.empty() == false )
+            {
+                writer.key( "cat" );
+                writer.valueString( category );
+            }
             writer.key( "ph" );
-            writer.valueString( "M" );
+            writer.valueString( phase );
+        }
+
+        /** @brief 이벤트가 놓인 줄 `pid · tid` 를 씁니다. */
+        void writeTraceEventThread( JSONWriter& writer, int64 pid, uint64 tid )
+        {
             writer.key( "pid" );
             writer.valueInt( pid );
             writer.key( "tid" );
             writer.valueUint( tid );
+        }
+
+        /** @brief 사건 시각 `ts`(마이크로초)를 씁니다. */
+        void writeTraceTimestamp( JSONWriter& writer, uint64 nanos )
+        {
+            writer.key( "ts" );
+            writer.valueFixedPoint( nanos, kTraceMicrosecondDigits );
+        }
+
+        /** @brief 이름 메타 이벤트 `{"name":…,"ph":"M","pid":…,"tid":…,"args":{"name":…}}` 하나를 씁니다(프로세스 · 스레드 줄 이름). */
+        void writeTraceNameEvent( JSONWriter& writer, string_view eventName, int64 pid, uint64 tid, string_view displayName )
+        {
+            beginTraceEvent( writer, eventName, "", "M" );
+            writeTraceEventThread( writer, pid, tid );
             writer.key( "args" );
             writer.beginObject();
             writer.key( "name" );
@@ -57,22 +81,55 @@ namespace sw
         /** @brief 전역 인스턴트 이벤트 `{"name":…,"cat":…,"ph":"i","s":"g","pid":…,"tid":0,"ts":…}` 하나를 씁니다(프레임 · 표식 · 잘림). */
         void writeTraceInstantEvent( JSONWriter& writer, string_view eventName, string_view category, int64 pid, uint64 nanos )
         {
-            writer.beginObject();
-            writer.key( "name" );
-            writer.valueString( eventName );
-            writer.key( "cat" );
-            writer.valueString( category );
-            writer.key( "ph" );
-            writer.valueString( "i" );
+            beginTraceEvent( writer, eventName, category, "i" );
             writer.key( "s" );
             writer.valueString( "g" );
-            writer.key( "pid" );
-            writer.valueInt( pid );
-            writer.key( "tid" );
-            writer.valueUint( 0 );
-            writer.key( "ts" );
-            writer.valueFixedPoint( nanos, kTraceMicrosecondDigits );
+            writeTraceEventThread( writer, pid, 0 );
+            writeTraceTimestamp( writer, nanos );
             writer.endObject();
+        }
+
+        /** @brief 파일 머리를 열고 `otherData` 의 첫 칸(`processName`)까지 씁니다. 나머지 칸을 쓴 뒤 `endTraceHeader` 로 닫는다. */
+        void beginTraceHeader( JSONWriter& writer, string_view processName )
+        {
+            writer.beginObject();
+            writer.key( "displayTimeUnit" );
+            writer.valueString( "ms" );
+            writer.key( "otherData" );
+            writer.beginObject();
+            writer.key( "processName" );
+            writer.valueString( processName );
+        }
+
+        /** @brief `otherData` 를 닫고 `traceEvents` 배열을 엽니다. */
+        void endTraceHeader( JSONWriter& writer )
+        {
+            writer.endObject();
+            writer.key( "traceEvents" );
+            writer.beginArray();
+        }
+
+        /** @brief 스레드 목록의 사건 수와 시간 구간입니다. 사건이 없으면 `_beginNanos > _endNanos` 다. */
+        struct TraceEventRange
+        {
+            size_t _eventCount;
+            uint64 _beginNanos;
+            uint64 _endNanos;
+        };
+
+        TraceEventRange computeEventRange( const vector<ProfilerTimelineThread>& listThread )
+        {
+            TraceEventRange range{ 0, ~0ull, 0 };
+            for ( const ProfilerTimelineThread& thread : listThread )
+            {
+                range._eventCount += thread._listEvent.size();
+                for ( const ProfilerTimelineEvent& event : thread._listEvent )
+                {
+                    range._beginNanos = event._beginNanos < range._beginNanos ? event._beginNanos : range._beginNanos;
+                    range._endNanos   = event._endNanos > range._endNanos ? event._endNanos : range._endNanos;
+                }
+            }
+            return range;
         }
 
         /** @brief `0x` 와 대문자 16 진 숫자(적어도 @p minDigits 자리)입니다. */
@@ -446,13 +503,7 @@ namespace sw
             /** @brief 합친 파일의 머리(`otherData`)를 쓰고 `traceEvents` 배열을 엽니다. */
             static void writeMergedHeader( JSONWriter& writer, const vector<unique_ptr<MergeSource>>& listSource )
             {
-                writer.beginObject();
-                writer.key( "displayTimeUnit" );
-                writer.valueString( "ms" );
-                writer.key( "otherData" );
-                writer.beginObject();
-                writer.key( "processName" );
-                writer.valueString( "merged" );
+                beginTraceHeader( writer, "merged" );
                 writer.key( "merged" );
                 writer.valueBool( true );
                 writer.key( "sources" );
@@ -473,9 +524,7 @@ namespace sw
                     writer.endObject();
                 }
                 writer.endArray();
-                writer.endObject();
-                writer.key( "traceEvents" );
-                writer.beginArray();
+                endTraceHeader( writer );
             }
 
             /** @brief 파일마다 프로세스 이름 줄을 쓰고 이벤트를 pid · 시각을 옮겨 씁니다. 쓴 이벤트 수를 반환합니다. */
@@ -491,15 +540,8 @@ namespace sw
                         label.appendFormat( " @ %#", source._hostName );
                     label.appendFormat( " [%#]", source._alignment );
                     writeTraceNameEvent( writer, "process_name", source._outputPID, 0, label.view() );
-                    writer.beginObject();
-                    writer.key( "name" );
-                    writer.valueString( "process_sort_index" );
-                    writer.key( "ph" );
-                    writer.valueString( "M" );
-                    writer.key( "pid" );
-                    writer.valueInt( source._outputPID );
-                    writer.key( "tid" );
-                    writer.valueUint( 0 );
+                    beginTraceEvent( writer, "process_sort_index", "", "M" );
+                    writeTraceEventThread( writer, source._outputPID, 0 );
                     writer.key( "args" );
                     writer.beginObject();
                     writer.key( "sort_index" );
@@ -538,13 +580,7 @@ namespace sw
             /** @brief 파일 머리(표시 단위 · 출처 정보)를 쓰고 `traceEvents` 배열을 연 뒤 프로세스 이름 이벤트를 둡니다. */
             static void writeHeader( JSONWriter& writer, const ProfilerTraceMeta& meta, int64 pid )
             {
-                writer.beginObject();
-                writer.key( "displayTimeUnit" );
-                writer.valueString( "ms" );
-                writer.key( "otherData" );
-                writer.beginObject();
-                writer.key( "processName" );
-                writer.valueString( meta._processName );
+                beginTraceHeader( writer, meta._processName );
                 writer.key( "hostName" );
                 writer.valueString( meta._hostName );
                 writer.key( "processID" );
@@ -555,9 +591,7 @@ namespace sw
                 writer.valueUint( meta._monotonicNanoseconds );
                 writer.key( "truncated" );
                 writer.valueBool( meta._bTruncated );
-                writer.endObject();
-                writer.key( "traceEvents" );
-                writer.beginArray();
+                endTraceHeader( writer );
 
                 writeTraceNameEvent( writer, "process_name", pid, 0, meta._processName );
             }
@@ -572,32 +606,15 @@ namespace sw
                     writeTraceNameEvent( writer, "thread_name", pid, tid, thread._name );
                     for ( const ProfilerTimelineEvent& event : thread._listEvent )
                     {
-                        const uint64 duration   = event.getDurationNanos();
-                        const bool   bSlotNamed = event._slot < listSlotName.size() && listSlotName[event._slot].empty() == false;
-                        writer.beginObject();
-                        writer.key( "name" );
-                        if ( bSlotNamed )
-                        {
-                            writer.valueString( listSlotName[event._slot] );
-                        }
-                        else
-                        {
-                            StringBuilder<constant::buffer::kMax256> textBuilder;
-                            textBuilder.appendFormat( "slot %#", event._slot );
-                            writer.valueString( textBuilder.view() );
-                        }
-                        writer.key( "cat" );
-                        writer.valueString( "cpu" );
-                        writer.key( "ph" );
-                        writer.valueString( "X" );
-                        writer.key( "pid" );
-                        writer.valueInt( pid );
-                        writer.key( "tid" );
-                        writer.valueUint( tid );
-                        writer.key( "ts" );
-                        writer.valueFixedPoint( event._beginNanos, kTraceMicrosecondDigits );
+                        const bool                               bSlotNamed = event._slot < listSlotName.size() && listSlotName[event._slot].empty() == false;
+                        StringBuilder<constant::buffer::kMax256> unnamedSlot;
+                        if ( bSlotNamed == false )
+                            unnamedSlot.appendFormat( "slot %#", event._slot );
+                        beginTraceEvent( writer, bSlotNamed ? string_view{ listSlotName[event._slot] } : unnamedSlot.view(), "cpu", "X" );
+                        writeTraceEventThread( writer, pid, tid );
+                        writeTraceTimestamp( writer, event._beginNanos );
                         writer.key( "dur" );
-                        writer.valueFixedPoint( duration, kTraceMicrosecondDigits );
+                        writer.valueFixedPoint( event.getDurationNanos(), kTraceMicrosecondDigits );
                         writer.endObject();
                     }
                 }
@@ -606,15 +623,7 @@ namespace sw
             /** @brief 예산을 넘어 뒤가 잘렸다 — 뷰어에서도 보이게 전역 표식을 마지막 시각에 둡니다. */
             static void writeTruncatedMarker( JSONWriter& writer, const vector<ProfilerTimelineThread>& listThread, int64 pid )
             {
-                uint64 lastNanos = 0;
-                for ( const ProfilerTimelineThread& thread : listThread )
-                {
-                    for ( const ProfilerTimelineEvent& event : thread._listEvent )
-                    {
-                        lastNanos = event._endNanos > lastNanos ? event._endNanos : lastNanos;
-                    }
-                }
-                writeTraceInstantEvent( writer, "TRUNCATED (event budget reached)", "trace", pid, lastNanos );
+                writeTraceInstantEvent( writer, "TRUNCATED (event budget reached)", "trace", pid, computeEventRange( listThread )._endNanos );
             }
 
             /**
@@ -626,45 +635,26 @@ namespace sw
                 writeTraceNameEvent( writer, "thread_name", pid, tid, "Net messages" );
                 for ( const NetFlowEvent& flow : listFlow )
                 {
-                    writer.beginObject();
-                    writer.key( "name" );
+                    const bool                             bReceived = flow._direction == NetFlowDirection::Receive;
                     fixed_string<constant::buffer::kMax64> flowName;
-                    flowName.assignFormatTruncated( "%#%#", flow._direction == NetFlowDirection::Receive ? "recv " : "send ", makeHexText( flow._kind, 2 ) );
-                    writer.valueString( flowName.view() );
-                    writer.key( "cat" );
-                    writer.valueString( "net" );
-                    writer.key( "ph" );
-                    writer.valueString( "X" );
-                    writer.key( "pid" );
-                    writer.valueInt( pid );
-                    writer.key( "tid" );
-                    writer.valueUint( tid );
-                    writer.key( "ts" );
-                    writer.valueFixedPoint( flow._nanos, kTraceMicrosecondDigits );
+                    flowName.assignFormatTruncated( "%#%#", bReceived ? "recv " : "send ", makeHexText( flow._kind, 2 ) );
+                    beginTraceEvent( writer, flowName.view(), "net", "X" );
+                    writeTraceEventThread( writer, pid, tid );
+                    writeTraceTimestamp( writer, flow._nanos );
                     writer.key( "dur" );
                     writer.valueUint( 1 );
                     writer.endObject();
 
-                    writer.beginObject();
-                    writer.key( "name" );
-                    writer.valueString( "net" );
-                    writer.key( "cat" );
-                    writer.valueString( "net" );
-                    writer.key( "ph" );
-                    writer.valueString( flow._direction == NetFlowDirection::Receive ? "f" : "s" );
-                    if ( flow._direction == NetFlowDirection::Receive )
+                    beginTraceEvent( writer, "net", "net", bReceived ? "f" : "s" );
+                    if ( bReceived )
                     {
                         writer.key( "bp" );
                         writer.valueString( "e" );
                     }
                     writer.key( "id" );
                     writer.valueString( makeHexText( flow._id, 1 ) );
-                    writer.key( "pid" );
-                    writer.valueInt( pid );
-                    writer.key( "tid" );
-                    writer.valueUint( tid );
-                    writer.key( "ts" );
-                    writer.valueFixedPoint( flow._nanos, kTraceMicrosecondDigits );
+                    writeTraceEventThread( writer, pid, tid );
+                    writeTraceTimestamp( writer, flow._nanos );
                     writer.endObject();
                 }
             }
@@ -763,12 +753,8 @@ namespace sw
     {
         // 이벤트 하나가 한 줄 100 바이트 안팎이다 — 한 번에 잡아 큰 캡처에서 버퍼를 몇 번씩 옮기지 않는다.
         constexpr size_t kBytesPerEvent = 128;
-        size_t           eventCount     = listThread.size() + listFrameBegin.size() + meta._listMarker.size() + meta._listFlow.size() * 2 + 2;
-        for ( const ProfilerTimelineThread& thread : listThread )
-        {
-            eventCount += thread._listEvent.size();
-        }
-        string json;
+        const size_t     eventCount     = computeEventRange( listThread )._eventCount + listThread.size() + listFrameBegin.size() + meta._listMarker.size() + meta._listFlow.size() * 2 + 2;
+        string           json;
         json.reserve( eventCount * kBytesPerEvent );
         JSONWriter  writer{ json };
         const int64 pid = meta._processID;
@@ -868,32 +854,18 @@ namespace sw
                                                        const vector<string>& listSlotName, const ProfilerTraceMeta& meta )
         {
             // 네트워크 흐름은 저장하는 사건의 시간 구간만 담는다(흐름 링은 프로세스 하나 — `NetFlowLog::collect`).
-            ProfilerTraceMeta metaWithFlow = meta;
-            uint64            beginNanos   = ~0ull;
-            uint64            endNanos     = 0;
-            for ( const ProfilerTimelineThread& thread : listThread )
-            {
-                for ( const ProfilerTimelineEvent& event : thread._listEvent )
-                {
-                    beginNanos = event._beginNanos < beginNanos ? event._beginNanos : beginNanos;
-                    endNanos   = event._endNanos > endNanos ? event._endNanos : endNanos;
-                }
-            }
-            if ( beginNanos <= endNanos )
-                NetFlowLog::collect( beginNanos, endNanos, metaWithFlow._listFlow );
+            ProfilerTraceMeta     metaWithFlow = meta;
+            const TraceEventRange range        = computeEventRange( listThread );
+            if ( range._beginNanos <= range._endNanos )
+                NetFlowLog::collect( range._beginNanos, range._endNanos, metaWithFlow._listFlow );
             if ( FileUtil::writeFile( path, ProfilerTraceExport::makeTraceJSON( listThread, listFrameBegin, listSlotName, metaWithFlow ) ).has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "cannot write %#", path.str() );
                 return DevCommandFailure::make( reply.view() );
             }
-            size_t eventCount = 0;
-            for ( const ProfilerTimelineThread& thread : listThread )
-            {
-                eventCount += thread._listEvent.size();
-            }
             StringBuilder<constant::buffer::kMax1024> reply;
-            reply.appendFormat( "saved %# (%# threads, %# events, %# frame marks, %# net flows)", path.str(), listThread.size(), eventCount, listFrameBegin.size(), metaWithFlow._listFlow.size() );
+            reply.appendFormat( "saved %# (%# threads, %# events, %# frame marks, %# net flows)", path.str(), listThread.size(), range._eventCount, listFrameBegin.size(), metaWithFlow._listFlow.size() );
             return DevCommandReply::ok( string( reply.view() ) );
         }
 
