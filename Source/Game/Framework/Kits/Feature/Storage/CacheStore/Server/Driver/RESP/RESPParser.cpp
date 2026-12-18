@@ -19,11 +19,18 @@ namespace sw
             static constexpr float64 kMaxExactScoreFloat = 9007199254740992.0;
             static constexpr size_t  kMinValueBytes      = 3; ///< 가장 짧은 값(`+\r\n`) — 표시 한 바이트 + CRLF
 
+            /** @brief @p value 를 10 진 글로 @p arrBuffer 에 쓰고 그 뷰를 돌려줍니다(길이 줄 · 정수 인자가 함께 쓴다). */
+            static string_view formatDecimal( int64 value, utf8 ( &arrBuffer )[constant::buffer::kMax32] )
+            {
+                const std::to_chars_result result = std::to_chars( arrBuffer, arrBuffer + constant::buffer::kMax32, value );
+                return string_view{ arrBuffer, static_cast<size_t>( result.ptr - arrBuffer ) };
+            }
+
             static void appendDecimal( SecretBuffer& outBytes, int64 value )
             {
-                utf8                       arrBuffer[constant::buffer::kMax32];
-                const std::to_chars_result result = std::to_chars( arrBuffer, arrBuffer + constant::buffer::kMax32, value );
-                outBytes.append( arrBuffer, static_cast<size_t>( result.ptr - arrBuffer ) );
+                utf8              arrBuffer[constant::buffer::kMax32];
+                const string_view text = formatDecimal( value, arrBuffer );
+                outBytes.append( text.data(), text.size() );
             }
 
             static void appendCrlf( SecretBuffer& outBytes ) { outBytes.append( "\r\n" ); }
@@ -112,9 +119,8 @@ namespace sw
 
     RESPCommand& RESPCommand::addInteger( int64 value )
     {
-        utf8                       arrBuffer[constant::buffer::kMax32];
-        const std::to_chars_result result = std::to_chars( arrBuffer, arrBuffer + constant::buffer::kMax32, value );
-        return addText( string_view{ arrBuffer, static_cast<size_t>( result.ptr - arrBuffer ) } );
+        utf8 arrBuffer[constant::buffer::kMax32];
+        return addText( RESPCodecInternal::formatDecimal( value, arrBuffer ) );
     }
 
     void RESPCommand::appendTo( SecretBuffer& outBytes ) const

@@ -35,18 +35,6 @@ namespace sw
                 return s_clock;
             }
 
-            /** @brief `host[:port]` 의 호스트입니다(`NetAddress::parse` 와 같은 꼴). `[IPv6]` 는 대괄호를 벗기고, 쌍점이 둘 이상인 글은 포트 없는 IPv6 다 — TLS 서버 이름으로 쓰인다. */
-            static string_view extractHost( string_view address )
-            {
-                if ( address.empty() == false && address.front() == '[' )
-                {
-                    const size_t close = address.find( ']' );
-                    return close == string_view::npos ? string_view{} : address.substr( 1, close - 1 );
-                }
-                const size_t colon = address.find( ':' );
-                return colon != address.rfind( ':' ) ? address : address.substr( 0, colon );
-            }
-
             [[nodiscard]] static expected<void> applyQueryArgument( string_view name, string_view value, CacheEndpoint& outEndpoint )
             {
                 if ( name == "prefix" )
@@ -166,16 +154,13 @@ namespace sw
                 return unexpected( created.error() );
             tlsContext = std::move( *created );
         }
-        RESPStoreDesc settings;
-        settings._address                      = parsed._address;
-        settings._keyPrefix                    = parsed._keyPrefix;
-        settings._timeout                      = parsed._timeout;
         unique_ptr<IStreamTransport> transport = StreamTransportFactory::createPlatformTransport();
         if ( transport == nullptr )
             return unexpected( Error{ ErrorKind::Unsupported, "cache driver resp: this platform has no stream transport" } );
         if ( bDelayLink )
             transport = make_unique<DelayedStreamTransport>( std::move( transport ), linkDelay, CacheStoreFactoryInternal::getRESPClock() ); // 서버 버스(`CacheServerBus`)도 이 링크를 지난다
-        settings._userName = parsed._userName;
+        RESPStoreDesc settings;
+        settings._endpoint = std::move( parsed );
         settings._password = SecretText( secret ); // 비밀은 통째로 비밀번호다. 쪼개면 `:` 가 든 비밀번호가 사용자 이름으로 갈린다
         StreamTransportDesc transportSettings;
         transportSettings._ioThreadCount       = 1;
@@ -194,25 +179,29 @@ namespace sw
         outEndpoint               = CacheEndpoint{};
         const size_t      query   = endpoint.find( '?' );
         const string_view address = endpoint.substr( 0, query );
-        outEndpoint._host         = string( CacheStoreFactoryInternal::extractHost( address ) );
-        if ( outEndpoint._host.empty() )
+        NetHostPortText   parts;
+        if ( NetAddress::splitHostPort( address, parts ) == false || parts._host.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint needs host:port" } );
+        outEndpoint._host = string( parts._host ); // TLS 서버 이름으로 쓰인다
         if ( PlatformSocketUtil::resolveAddress( address, kDefaultRESPPort, outEndpoint._address ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the cache endpoint is not a host:port that resolves to an IP address", address } );
-        string_view rest = query == string_view::npos ? string_view{} : endpoint.substr( query + 1 );
-        while ( rest.empty() == false )
+        const string_view arguments = query == string_view::npos ? string_view{} : endpoint.substr( query + 1 );
+        expected<void>    result;
+        if ( arguments.empty() == false )
         {
-            const size_t      ampersand = rest.find( '&' );
-            const string_view argument  = rest.substr( 0, ampersand );
-            rest                        = ampersand == string_view::npos ? string_view{} : rest.substr( ampersand + 1 );
-            string_view key;
-            string_view value;
-            if ( StringUtil::trySplitKeyValue( argument, key, value ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: an argument is not key=value", argument } );
-            expected<void> result = CacheStoreFactoryInternal::applyQueryArgument( key, value, outEndpoint );
-            if ( result.has_value() == false )
-                return result;
+            StringUtil::forEachToken( arguments, "&", {}, [&]( string_view argument )
+            {
+                string_view key;
+                string_view value;
+                if ( StringUtil::trySplitKeyValue( argument, key, value ) )
+                    result = CacheStoreFactoryInternal::applyQueryArgument( key, value, outEndpoint );
+                else
+                    result = unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: an argument is not key=value", argument } );
+                return result.has_value();
+            } );
         }
+        if ( result.has_value() == false )
+            return result;
         const TransportProtection protection = outEndpoint._bTLS == SW_TRUE ? TransportProtection::VerifiedTLS : TransportProtection::Plaintext;
         return TransportSecurity::validate( outEndpoint._host, protection, "a cache host off this machine needs tls=1 in the cache endpoint" );
     }

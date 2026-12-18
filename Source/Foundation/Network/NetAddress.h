@@ -17,6 +17,15 @@ namespace sw
         Ipv6
     };
 
+    /** @brief `host[:port]` 글을 가른 결과입니다(`NetAddress::splitHostPort`). 보기는 원래 글을 가리킵니다. */
+    struct NetHostPortText
+    {
+        string_view _host{};                ///< 대괄호를 벗긴 호스트
+        string_view _port{};                ///< 쌍점 뒤 글(검사 전 — 비어 있을 수 있다)
+        bool        _bHasPort{ false };     ///< 쌍점으로 포트를 적었다
+        bool        _bIpv6Literal{ false }; ///< `[IPv6]` 꼴이었다
+    };
+
     /**
      * @struct NetAddress
      * @brief IPv4 · IPv6 주소와 포트입니다(감사 N-14 — 주소군 + 16 바이트, 언리얼 `FInternetAddr` · 유니티 `NetworkEndpoint` 의 자리). 루프백 네트워크(테스트나 한 프로세스 안의 서버)의
@@ -90,6 +99,12 @@ namespace sw
          * @details IPv6 는 RFC 4291 의 16 진 묶음과 `::` 하나만 읽는다 — 끝에 점 넷 IPv4 를 붙인 꼴과 영역 번호(`%eth0`)는 false 다.
          */
         [[nodiscard]] static bool parse( string_view text, uint16 defaultPort, NetAddress& outAddress );
+        /**
+         * @brief `host[:port]` 글을 호스트와 포트 글로 가릅니다. `[IPv6]` · `[IPv6]:포트` 는 대괄호를 벗기고, 대괄호 없이 쌍점이 둘 이상이면 포트 없는 IPv6 로 봅니다(`parse` 와 같은 꼴).
+         * @details 값은 검사하지 않는다 — 주소 읽기(`parse`) · URL 권한부(`HTTPAddress::parseAuthority`) · 캐시 엔드포인트가 같은 가르기를 쓰고 각자 규칙으로 본다.
+         * @return 닫는 대괄호가 없거나 대괄호 뒤가 `:포트` 가 아니면 false 입니다.
+         */
+        [[nodiscard]] static bool splitHostPort( string_view text, NetHostPortText& outParts );
 
         /** @brief "1.2.3.4:5678" · "[2001:db8::1]:5678"(RFC 5952 — 소문자, 가장 긴 0 묶음을 `::` 로)입니다. */
         string toString() const;
