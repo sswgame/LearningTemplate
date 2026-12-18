@@ -58,18 +58,16 @@ namespace sw
 
     UIScreenHandle ServerPickerScreen::open( UISubsystem& ui, string_view documentPath, ServerList& model, string_view kind, const ServerPickedDelegate& onPicked )
     {
-        const UIScreenHandle handle  = ui.openScreen<ServerPickerScreen>( documentPath );
-        UIScreen*            pScreen = ui.findScreen( handle );
-        if ( pScreen == nullptr )
-            return kInvalidUIScreenHandle;
-        ServerPickerScreen& screen = static_cast<ServerPickerScreen&>( *pScreen );
-        screen._model              = WeakRef<ServerList>{ model };
-        screen._kind               = string( kind );
-        screen._onPicked           = onPicked;
-        if ( model.getState() == AsyncLoadState::Idle )
-            (void)model.refresh( kind ); // 실패는 모델이 Failed 로 보이고 rebuild 가 상태 글로 적는다
-        screen.rebuild();
-        return handle;
+        return ui.openScreen<ServerPickerScreen>( documentPath, [&model, kind, &onPicked]( ServerPickerScreen& screen )
+        {
+            screen._model    = WeakRef<ServerList>{ model };
+            screen._kind     = string( kind );
+            screen._onPicked = onPicked;
+            if ( model.getState() == AsyncLoadState::Idle )
+                (void)model.refresh( kind ); // 실패는 모델이 Failed 로 보이고 rebuild 가 상태 글로 적는다
+            screen.rebuild();
+            return true;
+        } );
     }
 
     unique_ptr<Widget> ServerPickerScreen::makeRow()

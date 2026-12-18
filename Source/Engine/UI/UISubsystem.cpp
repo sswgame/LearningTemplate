@@ -465,10 +465,9 @@ namespace sw
         return _documents->instantiate( documentPath, AssetTagSet{}, outDesc, outListBinding, outListStyleSheet );
     }
 
-    UIScreenHandle UISubsystem::pushDocumentScreen( unique_ptr<UIScreen> screen, string_view documentPath, vector<UIBindingDef> listBinding, vector<string> listStyleSheet )
+    void UISubsystem::assignDocument( UIScreen& screen, string_view documentPath, vector<UIBindingDef> listBinding, vector<string> listStyleSheet )
     {
-        _documents->assignDocument( *screen, documentPath, std::move( listBinding ), std::move( listStyleSheet ) );
-        return pushScreen( std::move( screen ) );
+        _documents->assignDocument( screen, documentPath, std::move( listBinding ), std::move( listStyleSheet ) );
     }
 
     void UISubsystem::reopenClosedScreens()

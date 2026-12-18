@@ -31,15 +31,13 @@ namespace sw
 
     UIScreenHandle KeyRebindScreen::open( UISubsystem& ui, UserSettingsSubsystem& settings, const hashed_string& settingID, string_view documentPath )
     {
-        const UIScreenHandle handle  = ui.openScreen<KeyRebindScreen>( documentPath );
-        UIScreen*            pScreen = ui.findScreen( handle );
-        if ( pScreen == nullptr )
-            return kInvalidUIScreenHandle;
-        KeyRebindScreen& screen = static_cast<KeyRebindScreen&>( *pScreen );
-        screen._pSettings       = &settings;
-        screen._settingID       = settingID;
-        screen._openFrame       = ui.getInputManager() != nullptr ? ui.getInputManager()->getBeginFrameCount() : 0;
-        return handle;
+        return ui.openScreen<KeyRebindScreen>( documentPath, [&ui, &settings, &settingID]( KeyRebindScreen& screen )
+        {
+            screen._pSettings = &settings;
+            screen._settingID = settingID;
+            screen._openFrame = ui.getInputManager() != nullptr ? ui.getInputManager()->getBeginFrameCount() : 0;
+            return true;
+        } );
     }
 
     bool KeyRebindScreen::onCommand( const hashed_string& command, Widget& source )

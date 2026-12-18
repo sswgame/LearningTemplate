@@ -58,12 +58,12 @@ namespace sw
                              title.c_str(), maxCount );
             return kInvalidUIScreenHandle;
         }
-        const UIScreenHandle handle  = ui.openScreen<QuantityDialogScreen>( ui.getEngineDocuments()._quantityDialog );
-        UIScreen*            pScreen = ui.findScreen( handle );
-        if ( pScreen == nullptr )
-            return kInvalidUIScreenHandle; // 문서를 열지 못했다 — openScreen 이 까닭을 남겼다
-        static_cast<QuantityDialogScreen&>( *pScreen ).present( title, maxCount, initialCount, onResult );
-        return handle;
+        // 문서를 열지 못하면 무효 핸들이다 — openScreen 이 까닭을 남겼다
+        return ui.openScreen<QuantityDialogScreen>( ui.getEngineDocuments()._quantityDialog, [&]( QuantityDialogScreen& screen )
+        {
+            screen.present( title, maxCount, initialCount, onResult );
+            return true;
+        } );
     }
 
     void QuantityDialogScreen::present( const string& title, int32 maxCount, int32 initialCount, const ResultDelegate& onResult )

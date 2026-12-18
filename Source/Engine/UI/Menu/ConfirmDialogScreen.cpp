@@ -51,13 +51,12 @@ namespace sw
                              desc._message.c_str() );
             return kInvalidUIScreenHandle;
         }
-        const string&        documentPath = ui.getEngineDocuments()._confirmDialog;
-        const UIScreenHandle handle       = ui.openScreen<ConfirmDialogScreen>( documentPath );
-        UIScreen*            pScreen      = ui.findScreen( handle );
-        if ( pScreen == nullptr )
-            return kInvalidUIScreenHandle; // 문서를 열지 못했다 — openScreen 이 까닭을 남겼다
-        static_cast<ConfirmDialogScreen&>( *pScreen ).present( desc, onResult );
-        return handle;
+        // 문서를 열지 못하면 무효 핸들이다 — openScreen 이 까닭을 남겼다
+        return ui.openScreen<ConfirmDialogScreen>( ui.getEngineDocuments()._confirmDialog, [&desc, &onResult]( ConfirmDialogScreen& screen )
+        {
+            screen.present( desc, onResult );
+            return true;
+        } );
     }
 
     void ConfirmDialogScreen::present( const ConfirmDialogDesc& desc, const ResultDelegate& onResult )
