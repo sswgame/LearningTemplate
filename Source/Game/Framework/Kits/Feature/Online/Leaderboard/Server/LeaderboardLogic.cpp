@@ -495,15 +495,17 @@ namespace sw
         /** @brief 저장소 스레드에서 도는 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
         struct LeaderboardStoreRun
         {
-            /** @brief 쓰기 요청의 지문입니다(키는 멱등 범위라 넣지 않는다). 같은 멱등 키로 다른 값을 보내면 멱등 기록이 가린다. */
-            static uint64 computeRequestHash( const LeaderboardWriteInput& input ) { return Hasher{}.add( input._update ).add( input._value ).finish(); }
+            /** @brief 쓰기 요청의 멱등 기록 칸입니다. 범위는 점수 줄 키이고, 지문은 갱신 방식과 값이라 같은 멱등 키로 다른 값을 보내면 멱등 기록이 가린다. */
+            static ServiceIdempotentRequest makeIdempotentRequest( const LeaderboardWriteInput& input )
+            {
+                return ServiceIdempotentRequest{ input._accountID, input._key, input._idempotencyKey, Hasher{}.add( input._update ).add( input._value ).finish() };
+            }
 
             /** @brief 멱등 기록의 응답(적용한 뒤의 값)을 읽습니다. 처음 요청이면 NotFound, 같은 키로 다른 값을 보냈으면 Invalid 입니다. */
             static ServiceStoreResult findReplayedValue( IServiceStoreConnection& connection, const LeaderboardWriteInput& input, int64& outValue )
             {
                 vector<uint8>            listReply;
-                const ServiceStoreResult found =
-                    ServiceIdempotency::findReply( connection, input._accountID, input._key, input._idempotencyKey.getHigh(), input._idempotencyKey.getLow(), computeRequestHash( input ), listReply );
+                const ServiceStoreResult found = ServiceIdempotency::findReply( connection, makeIdempotentRequest( input ), listReply );
                 if ( found != ServiceStoreResult::Ok )
                     return found;
                 if ( listReply.size() != sizeof( int64 ) )
@@ -560,8 +562,7 @@ namespace sw
                     {
                         vector<uint8> listReply( sizeof( int64 ) );
                         std::memcpy( listReply.data(), &write._finalValue, sizeof( int64 ) );
-                        committed = ServiceIdempotency::commit( attempt, transaction, input._accountID, input._key, input._idempotencyKey.getHigh(), input._idempotencyKey.getLow(),
-                                                                       computeRequestHash( input ), input._now, std::move( listReply ) );
+                        committed = ServiceIdempotency::commit( attempt, transaction, makeIdempotentRequest( input ), input._now, std::move( listReply ) );
                     }
                     else
                     {

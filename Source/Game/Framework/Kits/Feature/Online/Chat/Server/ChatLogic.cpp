@@ -399,14 +399,12 @@ namespace sw
                 report._created    = now;
                 // 같은 신고자가 같은 메시지를 다시 내면(응답을 잃은 재시도 포함) 열린 신고를 하나 더 쌓지 않고 Ok 로 답한다. 메시지 id 를 멱등 키로 신고와 같은 트랜잭션에 넣는다.
                 // 키 아래 64 비트는 서버 id 를 32 비트로 보고(서버가 낸 id 와 같은 약속) 순번과 합친다. 겹쳐도 그 신고자 자기 신고만 하나로 접힌다. 속도 창은 이미 셌다.
-                const utf8*  scope       = ChatLogicInternal::kReportScope;
-                const uint64 keyHigh     = static_cast<uint64>( request._sent.count() );
-                const uint64 keyLow      = ( request._serverID << 32 ) | request._sequence;
-                const uint64 requestHash = Hasher{}.add( request._channelID, TextCase::Exact ).finish();
+                const NetIdempotencyKey        messageID{ static_cast<uint64>( request._sent.count() ), ( request._serverID << 32 ) | request._sequence };
+                const ServiceIdempotentRequest idempotent{ reporterID, ChatLogicInternal::kReportScope, messageID, Hasher{}.add( request._channelID, TextCase::Exact ).finish() };
                 return ServiceCommitRunner::run<ChatServiceResult>( connection, "Chat.Report", [&]( ServiceCommitAttempt& attempt ) -> optional<ChatServiceResult>
                 {
                     vector<uint8>            listReply;
-                    const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, reporterID, scope, keyHigh, keyLow, requestHash, listReply );
+                    const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, idempotent, listReply );
                     if ( found == ServiceStoreResult::Ok )
                         return ChatServiceResult( ChatResult::Ok ); // 이미 낸 신고다
                     if ( found == ServiceStoreResult::Invalid )
@@ -416,8 +414,7 @@ namespace sw
                     ServiceTransaction transaction;
                     if ( ServiceReportStore::stageOpen( transaction, report, uniqueID ) == false )
                         return ChatServiceResult::fail( OnlineError::kInvalidRequest );
-                    const ServiceStoreResult committed =
-                        ServiceIdempotency::commit( attempt, transaction, reporterID, scope, keyHigh, keyLow, requestHash, now, vector<uint8>{ static_cast<uint8>( ChatResult::Ok ) } );
+                    const ServiceStoreResult committed = ServiceIdempotency::commit( attempt, transaction, idempotent, now, vector<uint8>{ static_cast<uint8>( ChatResult::Ok ) } );
                     if ( committed == ServiceStoreResult::Conflict )
                         return nullopt; // 같은 신고가 그사이 커밋됐으면 다음 시도의 findReply 가 찾는다
                     if ( committed == ServiceStoreResult::Ok )

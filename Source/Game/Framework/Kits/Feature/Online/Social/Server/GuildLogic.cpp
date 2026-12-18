@@ -1156,10 +1156,8 @@ namespace sw
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
                 if ( _ledgerPolicy.isTransferable( _request._assetID.getText() ) )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) ); // 공용 창고 자산에는 맡긴 사람별 허용이 없다
-                const NetIdempotencyKey& key = _request._idempotencyKey;
                 vector<uint8>            listReply;
-                const ServiceStoreResult found =
-                    ServiceIdempotency::findReply( connection, _request._accountID, Internal::kGrantScope, key.getHigh(), key.getLow(), computeGrantRequestHash( guildID ), listReply );
+                const ServiceStoreResult found = ServiceIdempotency::findReply( connection, makeGrantRequest( guildID ), listReply );
                 if ( found == ServiceStoreResult::Ok )
                     return ServiceStoreResult::Ok; // 이미 적용한 요청이다(기록은 성공만 남는다)
                 if ( found == ServiceStoreResult::Invalid )
@@ -1196,18 +1194,18 @@ namespace sw
                 return changeGrant( connection, transaction, guildID );
             }
 
-            /** @brief 허용 부여 · 회수 요청의 지문입니다. 멱등 기록이 같은 키의 다른 요청을 가린다. */
-            uint64 computeGrantRequestHash( uint64 guildID ) const
+            /** @brief 허용 부여 · 회수 요청의 멱등 기록 칸입니다. 지문이 상대 · 자산 · 한도를 담아 같은 키의 다른 요청을 가린다. */
+            ServiceIdempotentRequest makeGrantRequest( uint64 guildID ) const
             {
-                return Hasher{}.add( _request._operation ).add( guildID ).add( _request._targetID ).add( _request._assetID.getText(), TextCase::Exact ).add( _request._amount ).finish();
+                const uint64 requestHash =
+                    Hasher{}.add( _request._operation ).add( guildID ).add( _request._targetID ).add( _request._assetID.getText(), TextCase::Exact ).add( _request._amount ).finish();
+                return ServiceIdempotentRequest{ _request._accountID, GuildLogicInternal::kGrantScope, _request._idempotencyKey, requestHash };
             }
 
             /** @brief 허용 부여 · 회수를 커밋합니다. 적용됐는지 모르는 실패(Unavailable)는 멱등 기록이 있으면 적용된 것으로 봅니다. */
             ServiceStoreResult changeGrant( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, uint64 guildID ) const
             {
-                return ServiceIdempotency::commit( attempt, inoutTransaction, _request._accountID, GuildLogicInternal::kGrantScope, _request._idempotencyKey.getHigh(),
-                                                   _request._idempotencyKey.getLow(), computeGrantRequestHash( guildID ), _request._now,
-                                                   vector<uint8>{ static_cast<uint8>( SocialResult::Ok ) } );
+                return ServiceIdempotency::commit( attempt, inoutTransaction, makeGrantRequest( guildID ), _request._now, vector<uint8>{ static_cast<uint8>( SocialResult::Ok ) } );
             }
 
             /** @brief 성공한 뒤 멤버 목록을 읽습니다. 조회이면 정보로, 변경이면 알림 대상으로 씁니다. 창고 요청(이동 · 목록 · 허용)은 멤버 정보가 바뀌지 않으므로 읽지 않습니다. */

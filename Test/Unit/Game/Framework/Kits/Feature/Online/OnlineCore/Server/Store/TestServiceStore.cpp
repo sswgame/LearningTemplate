@@ -27,13 +27,19 @@ namespace
         return sw::vector<uint8>( text.begin(), text.end() );
     }
 
+    /** @brief 멱등 요청(키 위 64 비트는 7)입니다. */
+    sw::ServiceIdempotentRequest makeRequest( sw::AccountID ownerID, sw::string_view scope, uint64 keyLow, uint64 requestHash )
+    {
+        return sw::ServiceIdempotentRequest{ ownerID, scope, sw::NetIdempotencyKey{ 7, keyLow }, requestHash };
+    }
+
     /** @brief 효과 없이 멱등 기록 하나(범위 `scope`, 키 7 / @p keyLow)를 `kWritten` 시각으로 넣습니다. */
     sw::ServiceStoreResult commitIdempotency( sw::IServiceStoreConnection& connection, sw::AccountID ownerID, uint64 keyLow )
     {
         return sw::ServiceCommitRunner::run<sw::ServiceStoreResult>( connection, "Test.Idempotency", [&]( sw::ServiceCommitAttempt& attempt ) -> sw::optional<sw::ServiceStoreResult>
         {
             sw::ServiceTransaction transaction;
-            return sw::ServiceIdempotency::commit( attempt, transaction, ownerID, "scope", 7, keyLow, kHash, kWritten, makeBytesOf( "ok" ) );
+            return sw::ServiceIdempotency::commit( attempt, transaction, makeRequest( ownerID, "scope", keyLow, kHash ), kWritten, makeBytesOf( "ok" ) );
         } );
     }
 } // namespace
@@ -105,7 +111,7 @@ SW_TEST_CASE( ServiceStoreTest, IdempotencyRecordsTheFirstReply )
     sw::MemoryServiceDatabase database;
     sw::vector<uint8>         reply;
     static constexpr uint64   kRequestHash = 0x1234; // static — 캡처 없는 `write` 안의 람다가 쓴다(지역 constexpr 는 컴파일러마다 캡처 판정이 갈린다)
-    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, kOwner, "a1", 7, 9, kRequestHash, reply ) == sw::ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner, "a1", 9, kRequestHash ), reply ) == sw::ServiceStoreResult::NotFound );
 
     const auto write = []( sw::IServiceStoreConnection& connection, const utf8* pEffect, const utf8* pReply ) -> sw::ServiceStoreResult
     {
@@ -113,24 +119,24 @@ SW_TEST_CASE( ServiceStoreTest, IdempotencyRecordsTheFirstReply )
         {
             sw::ServiceTransaction transaction;
             sw::ServiceStoreTestAccess::putBytes( transaction, kTable, "effect", makeBytesOf( pEffect ) );
-            return sw::ServiceIdempotency::commit( attempt, transaction, kOwner, "a1", 7, 9, kRequestHash, kWritten, makeBytesOf( pReply ) ); // 충돌도 답으로 받는다
+            return sw::ServiceIdempotency::commit( attempt, transaction, makeRequest( kOwner, "a1", 9, kRequestHash ), kWritten, makeBytesOf( pReply ) ); // 충돌도 답으로 받는다
         } );
     };
     sw::UnreliableStoreConnection lostReply( database );
     lostReply._lostReplyCount = 1;
     SW_REQUIRE_TRUE( write( lostReply, "done", "reply-1" ) == sw::ServiceStoreResult::Ok ); // 쓰고 응답을 잃었다 — 기록이 있으면 적용된 것이다
-    SW_REQUIRE_TRUE( sw::ServiceIdempotency::findReply( database, kOwner, "a1", 7, 9, kRequestHash, reply ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner, "a1", 9, kRequestHash ), reply ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( reply == makeBytesOf( "reply-1" ) );
     // 같은 키를 다른 내용으로 다시 쓰면 처음 요청의 응답을 받지 못한다(Stripe 는 매개변수가 다르면 거절한다)
-    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, kOwner, "a1", 7, 9, kRequestHash + 1, reply ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner, "a1", 9, kRequestHash + 1 ), reply ) == sw::ServiceStoreResult::Invalid );
 
     SW_EXPECT_TRUE( write( database, "done-again", "reply-2" ) == sw::ServiceStoreResult::Conflict ); // 다른 서버가 같은 요청을 동시에 처리했다
     sw::ServiceRecord effect;
     SW_REQUIRE_TRUE( database.readRecord( kTable, "effect", effect ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( sw::ServiceStoreTestAccess::getBytes( effect ) == makeBytesOf( "done" ) );
 
-    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, kOwner, "a2", 7, 9, kRequestHash, reply ) == sw::ServiceStoreResult::NotFound ); // 범위가 다르면 다른 요청
-    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, kOwner + 1, "a1", 7, 9, kRequestHash, reply ) == sw::ServiceStoreResult::NotFound ); // 주인이 다르면 다른 요청
+    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner, "a2", 9, kRequestHash ), reply ) == sw::ServiceStoreResult::NotFound ); // 범위가 다르면 다른 요청
+    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner + 1, "a1", 9, kRequestHash ), reply ) == sw::ServiceStoreResult::NotFound ); // 주인이 다르면 다른 요청
 }
 
 /**
@@ -147,11 +153,11 @@ SW_TEST_CASE( ServiceStoreTest, IdempotencyRecordsExpireAfterTheRetention )
     sw::ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, kWritten + retention - sw::Duration::fromSeconds( 1 ), 100, 100, report ) == sw::ServiceStoreResult::Ok );
     sw::vector<uint8> reply;
-    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, kOwner, "scope", 7, 1, kHash, reply ) == sw::ServiceStoreResult::Ok ); // 기간 안 — 재시도를 가린다
+    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner, "scope", 1, kHash ), reply ) == sw::ServiceStoreResult::Ok ); // 기간 안 — 재시도를 가린다
 
     SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, kWritten + retention + sw::Duration::fromSeconds( 1 ), 100, 100, report ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
-    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, kOwner, "scope", 7, 1, kHash, reply ) == sw::ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner, "scope", 1, kHash ), reply ) == sw::ServiceStoreResult::NotFound );
     SW_EXPECT_EQUAL( 0, database.countRecords( sw::ServiceIdempotency::getTable().getName() ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( sw::ServiceIdempotency::getExpiryTable().getName() ) );
 }
@@ -168,8 +174,8 @@ SW_TEST_CASE( ServiceStoreTest, IdempotencyDeleteAccountRemovesOnlyThatOwner )
 
     SW_REQUIRE_TRUE( sw::ServiceIdempotency::deleteAccount( database, kOwner ) == sw::ServiceStoreResult::Ok );
     sw::vector<uint8> reply;
-    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, kOwner, "scope", 7, 1, kHash, reply ) == sw::ServiceStoreResult::NotFound );
-    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, kOwner + 1, "scope", 7, 1, kHash, reply ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner, "scope", 1, kHash ), reply ) == sw::ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner + 1, "scope", 1, kHash ), reply ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, database.countRecords( sw::ServiceIdempotency::getTable().getName() ) );
     SW_EXPECT_EQUAL( 1, database.countRecords( sw::ServiceIdempotency::getExpiryTable().getName() ) ); // 지운 기록의 색인 줄도 함께 갔다
     SW_EXPECT_TRUE( sw::ServiceIdempotency::deleteAccount( database, kOwner ) == sw::ServiceStoreResult::Ok ); // 멱등

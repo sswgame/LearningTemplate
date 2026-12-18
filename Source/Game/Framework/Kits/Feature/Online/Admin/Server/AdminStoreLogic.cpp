@@ -647,8 +647,10 @@ namespace sw
             return AdminStoreLogicInternal::finish( outReply, listed == ServiceStoreResult::Ok ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable ) );
         }
 
-        const utf8*  scope       = AdminStoreLogicInternal::kIdempotencyScope;
-        const uint64 requestHash = AdminStoreLogicInternal::computeRequestHash( command );
+        const ServiceIdempotentRequest idempotent{
+            command._adminID, AdminStoreLogicInternal::kIdempotencyScope, NetIdempotencyKey{ command._keyHigh, command._keyLow },
+            AdminStoreLogicInternal::computeRequestHash( command )
+        };
         return AdminStoreLogicInternal::finish( outReply, ServiceCommitRunner::run<AdminServiceResult>( connection, "Admin.Command", [&]( ServiceCommitAttempt& attempt ) -> optional<AdminServiceResult>
         {
             // 시도마다 운영자 등급부터 다시 읽어 커밋 조건으로 건다 — 읽기와 커밋 사이에 강등된 운영자의 명령이 들어가지 않는다(읽은 대상 상태 · 등급도 같이 조건이 된다).
@@ -662,7 +664,7 @@ namespace sw
             if ( AdminStoreLogicInternal::isWithinRoleLimit( command, attemptRole ) == false )
                 return AdminStoreLogicInternal::refuseForRole( attempt, command, "role-limit", outReply );
             vector<uint8>            listStoredReply;
-            const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, command._adminID, scope, command._keyHigh, command._keyLow, requestHash, listStoredReply );
+            const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, idempotent, listStoredReply );
             if ( found == ServiceStoreResult::Invalid )
                 return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kInvalidRequest ) ); // 같은 키로 다른 명령을 보냈다
             if ( found == ServiceStoreResult::Ok )
@@ -683,8 +685,8 @@ namespace sw
                 outReply = attemptReply;
                 return AdminStoreLogicInternal::finish( outReply, staged );
             }
-            const ServiceStoreResult committed = ServiceIdempotency::commit( attempt, transaction, command._adminID, scope, command._keyHigh, command._keyLow, requestHash,
-                                                                             command._now, vector<uint8>{ static_cast<uint8>( AdminResult::Ok ) } );
+            const ServiceStoreResult committed =
+                ServiceIdempotency::commit( attempt, transaction, idempotent, command._now, vector<uint8>{ static_cast<uint8>( AdminResult::Ok ) } );
             if ( committed == ServiceStoreResult::Conflict )
                 return nullopt; // 다음 시도의 멱등 기록 확인이 "이미 됐다" 를 가려 준다
             if ( committed != ServiceStoreResult::Ok )
