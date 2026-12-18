@@ -9,11 +9,9 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
-#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 #include "Dev/Tools/DevToolsAssetWriteAccess.h"
 #include "Dev/Tools/Material/MaterialGraphCompileResult.h"
 #include "Dev/Tools/Material/MaterialGraphDef.h"
@@ -169,20 +167,6 @@ namespace sw
                 }
             }
         };
-
-        /** @brief 머티리얼 그래프 컴파일러를 쿠킹 전 셰이더 소스 생성기로 겁니다 — 셰이더 쿠커(`ShaderBatchCooker`)는 이 창구만 부르고 컴파일러를 모른다. */
-        class MaterialGraphSourceGenerator final : public IShaderSourceGenerator
-        {
-        public:
-            const utf8* getName() const override { return "MaterialGraph"; }
-            bool        refreshAll( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, uint32& outWrittenCount ) const override
-            {
-                return MaterialGraphGeneratedPaths::refreshAll( assetPaths, contentRoot, WriteMode::Apply, &outWrittenCount );
-            }
-        };
-
-        const MaterialGraphSourceGenerator   s_materialGraphSourceGenerator;
-        const ShaderSourceGeneratorRegistrar s_materialGraphSourceGeneratorRegistrar{ &s_materialGraphSourceGenerator };
 
         /**
          * @brief 생성물을 셰이더 쿠킹 없이 다시 쓰거나(`--refresh-material-graphs`) 낡았는지만 보는(`--check-material-graphs`) 헤드리스 작업입니다.

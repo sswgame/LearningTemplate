@@ -19,7 +19,6 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
@@ -36,8 +35,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 #include "Dev/Tools/Client/Cook/ShaderCookRequestCollector.h"
+#include "Dev/Tools/Material/MaterialGraphGeneratedPaths.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
@@ -606,13 +605,10 @@ namespace sw
                 SW_LOG_INFO_ID( "ShaderCooker.StartingBatchShaderCook", "Starting batch shader cook across all domains in '%#'...", rootDir.c_str() );
 
                 // 생성된 셰이더 소스(머티리얼 그래프)를 먼저 맞춘다 — 그 뒤로는 손으로 쓴 셰이더 · 머티리얼과 같은 입력이다(컴파일 기록이 내용 해시로 추적한다).
-                // 쿠커는 생성기를 모른다 — 개발 코드가 창구(`IShaderSourceGenerator`)에 정적 등록한다. 배포 구성에는 생성기가 없다.
-                if constexpr ( build::kShipping == false )
-                {
-                    uint32 generatedCount = 0;
-                    if ( IShaderSourceGenerator::refreshAllRegistered( engine::getSubsystem<AssetPaths>(), rootDir, generatedCount ) == false )
-                        return false; // 낡은 생성물을 쿠킹하지 않는다
-                }
+                // 쿠커와 컴파일러가 모두 DevTools 라 직접 부른다(생성기가 하나뿐이다 — 언리얼 쿠커도 머티리얼 번역기를 직접 부른다).
+                uint32 generatedCount = 0;
+                if ( MaterialGraphGeneratedPaths::refreshAll( engine::getSubsystem<AssetPaths>(), rootDir, WriteMode::Apply, &generatedCount ) == false )
+                    return false; // 낡은 생성물을 쿠킹하지 않는다
 
                 // 렌더 파이프라인 에셋과 엔진 데이터로 요청을 한꺼번에 모은다
                 if ( ShaderCookRequestCollector::collectAllRequests( rootDir, outListRequest ) == false )
