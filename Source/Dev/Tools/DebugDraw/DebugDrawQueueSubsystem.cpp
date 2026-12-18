@@ -92,28 +92,45 @@ namespace sw
                 inoutList.resize( keepCount );
             }
 
-            static void shiftLines( vector<DebugLine>& inoutList, const float3& delta )
+            /**
+             * @brief 도형 한 종류의 프레임을 맺습니다. 멈춘 프레임이면 다시 넣은 한 프레임짜리를 바꿔 끼고, 켜진 카테고리만 보이는 목록에 담고, 시간을 흘린 뒤 남은 수를 적습니다.
+             * @details 선 · 구 · 글자가 같은 차례를 따른다. 보이는 목록은 남은 시간을 흘리기 전에 담아야 지속 시간 0 인 것이 한 번 보인다.
+             *          @p setDisabled 는 잠금 안에서 읽은 꺼진 카테고리다(`isCategoryEnabledLocked` 와 같은 판정).
+             */
+            template <typename T>
+            static void endKindFrame( vector<T>& inoutList, vector<T>& outListVisible, size_t& inoutCarriedCount, GameSeconds deltaTime, const unordered_set<hashed_string>& setDisabled )
             {
-                for ( DebugLine& line : inoutList )
+                if ( deltaTime <= GameSeconds{} )
+                    dropRefreshedOneFrameItems( inoutList, inoutCarriedCount );
+                outListVisible.clear();
+                for ( const T& item : inoutList )
                 {
-                    line._from = line._from + delta;
-                    line._to   = line._to + delta;
+                    if ( setDisabled.find( item._category ) == setDisabled.end() )
+                        outListVisible.push_back( item );
                 }
+                age( inoutList, deltaTime );
+                inoutCarriedCount = inoutList.size();
             }
 
-            static void shiftSpheres( vector<DebugSphere>& inoutList, const float3& delta )
+            static void shiftItem( DebugLine& line, const float3& delta )
             {
-                for ( DebugSphere& sphere : inoutList )
-                {
-                    sphere._center = sphere._center + delta;
-                }
+                line._from = line._from + delta;
+                line._to   = line._to + delta;
             }
+            static void shiftItem( DebugSphere& sphere, const float3& delta ) { sphere._center = sphere._center + delta; }
+            static void shiftItem( DebugText& text, const float3& delta ) { text._position = text._position + delta; }
 
-            static void shiftTexts( vector<DebugText>& inoutList, const float3& delta )
+            /** @brief 남은 목록과 보이는 목록의 자리를 함께 옮깁니다(월드 원점 이동). */
+            template <typename T>
+            static void shiftKind( vector<T>& inoutList, vector<T>& inoutListVisible, const float3& delta )
             {
-                for ( DebugText& text : inoutList )
+                for ( T& item : inoutList )
                 {
-                    text._position = text._position + delta;
+                    shiftItem( item, delta );
+                }
+                for ( T& item : inoutListVisible )
+                {
+                    shiftItem( item, delta );
                 }
             }
         };
@@ -166,39 +183,11 @@ namespace sw
     void DebugDrawQueueSubsystem::endFrame( GameSeconds deltaTime )
     {
         using Internal = DebugDrawQueueSubsystemInternal;
-        ScopedLock<mutex> lock{ _mutex };
-        if ( deltaTime <= GameSeconds{} )
-        {
-            Internal::dropRefreshedOneFrameItems( _listLine, _carriedLineCount );
-            Internal::dropRefreshedOneFrameItems( _listSphere, _carriedSphereCount );
-            Internal::dropRefreshedOneFrameItems( _listText, _carriedTextCount );
-        }
-
-        _listVisibleLine.clear();
-        for ( const DebugLine& line : _listLine )
-        {
-            if ( isCategoryEnabledLocked( line._category ) )
-                _listVisibleLine.push_back( line );
-        }
-        _listVisibleSphere.clear();
-        for ( const DebugSphere& sphere : _listSphere )
-        {
-            if ( isCategoryEnabledLocked( sphere._category ) )
-                _listVisibleSphere.push_back( sphere );
-        }
-        _listVisibleText.clear();
-        for ( const DebugText& text : _listText )
-        {
-            if ( isCategoryEnabledLocked( text._category ) )
-                _listVisibleText.push_back( text );
-        }
-
-        Internal::age( _listLine, deltaTime );
-        Internal::age( _listSphere, deltaTime );
-        Internal::age( _listText, deltaTime );
-        _carriedLineCount   = _listLine.size();
-        _carriedSphereCount = _listSphere.size();
-        _carriedTextCount   = _listText.size();
+        ScopedLock<mutex>                   lock{ _mutex };
+        const unordered_set<hashed_string>& setDisabled = _setDisabledCategory.get();
+        Internal::endKindFrame( _listLine, _listVisibleLine, _carriedLineCount, deltaTime, setDisabled );
+        Internal::endKindFrame( _listSphere, _listVisibleSphere, _carriedSphereCount, deltaTime, setDisabled );
+        Internal::endKindFrame( _listText, _listVisibleText, _carriedTextCount, deltaTime, setDisabled );
     }
 
     void DebugDrawQueueSubsystem::drawLine( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, Duration durationSeconds, const hashed_string& category )
@@ -236,12 +225,9 @@ namespace sw
     {
         using Internal = DebugDrawQueueSubsystemInternal;
         ScopedLock<mutex> lock{ _mutex };
-        Internal::shiftLines( _listLine, delta );
-        Internal::shiftLines( _listVisibleLine, delta );
-        Internal::shiftSpheres( _listSphere, delta );
-        Internal::shiftSpheres( _listVisibleSphere, delta );
-        Internal::shiftTexts( _listText, delta );
-        Internal::shiftTexts( _listVisibleText, delta );
+        Internal::shiftKind( _listLine, _listVisibleLine, delta );
+        Internal::shiftKind( _listSphere, _listVisibleSphere, delta );
+        Internal::shiftKind( _listText, _listVisibleText, delta );
     }
 
     void DebugDrawQueueSubsystem::drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )
