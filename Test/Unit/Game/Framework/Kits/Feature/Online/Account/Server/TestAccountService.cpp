@@ -117,6 +117,7 @@ namespace
         settings._maxFailedCount              = 5;
         settings._accountLockout              = Duration::fromMilliseconds( 900000 );
         settings._maxAccountFailedCount       = 20;
+        settings._familiarLocationLifetime    = Duration::fromMilliseconds( 2592000000ll );
         settings._addressLockout              = Duration::fromMilliseconds( 3600000 );
         settings._maxAddressAttemptCount      = 300;
         settings._maxConcurrentPasswordHashes = 2;

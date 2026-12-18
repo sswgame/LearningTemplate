@@ -44,7 +44,9 @@ namespace sw
         PROPERTY( Required, Min = 1, Units = ms )
         Duration _accountLockout{}; ///< 계정(이름) 시도 창의 길이다. 주소와 무관하게 이름 하나로 센다(여러 주소로 나눈 추측, OWASP 인증 치트시트의 계정 단위 제한)
         PROPERTY( Required, Min = 1 )
-        int32 _maxAccountFailedCount{ 0 }; ///< 계정 창 하나에 받는 비밀번호 로그인 수다. 로그인이 되면 셈을 지운다. 이름만 아는 남이 본인을 창 끝까지 막을 수 있어 쌍 상한보다 크게 둔다
+        int32 _maxAccountFailedCount{ 0 }; ///< 계정 창 하나에 받는 비밀번호 로그인 수다. 로그인이 되면 셈을 지운다. 낯선 곳 · 낯익은 곳 창이 따로 이 상한을 쓴다
+        PROPERTY( Required, Min = 1, Units = ms )
+        Duration _familiarLocationLifetime{}; ///< 로그인에 성공한 (이름, 주소) 를 낯익은 곳으로 기억하는 시간이다. 낯익은 곳의 시도는 계정 창을 따로 세어 낯선 곳에서 남이 틀린 비밀번호로 본인을 잠그지 못한다(Microsoft Entra 스마트 잠금)
         PROPERTY( Required, Min = 1, Units = ms )
         Duration _addressLockout{}; ///< 주소의 비밀번호 로그인 창 길이다. 이름을 바꿔 가며 훑는 크리덴셜 스터핑을 긴 창으로 묶는다
         PROPERTY( Required, Min = 1 )

@@ -83,6 +83,7 @@ namespace
         settings._maxFailedCount              = 5;
         settings._accountLockout              = Duration::fromMilliseconds( 900000 );
         settings._maxAccountFailedCount       = 8; // 쌍 상한(5)보다 크다 — 한 주소의 공격은 쌍 창이 먼저 막는다
+        settings._familiarLocationLifetime    = Duration::fromMilliseconds( 2592000000ll );
         settings._addressLockout              = Duration::fromMilliseconds( 3600000 );
         settings._maxAddressAttemptCount      = 300;
         settings._maxConcurrentPasswordHashes = 2;
@@ -139,7 +140,7 @@ namespace
 
         void poll()
         {
-            for ( int32 round = 0; round < 10; ++round ) // 시도 창 다섯(주소 짧은 창 → 긴 창 → (이름, 주소) 쌍 → 주소 비밀번호 창 → 계정 창)이 한 번씩 돈다
+            for ( int32 round = 0; round < 10; ++round ) // 시도 창 다섯과 표지 읽기 하나(주소 짧은 창 → 긴 창 → (이름, 주소) 쌍 → 주소 비밀번호 창 → 낯익은 곳 표지 → 계정 창)가 한 번씩 돈다
             {
                 (void)_router.poll();                              // 시도 창 답이 해시 줄에 맡긴다
                 (void)_service.waitForPasswordHashes( kHashWait ); // 해시는 작업 풀에서 돈다 — 끝난 것을 다음 update 가 잇는다
@@ -320,6 +321,35 @@ SW_TEST_CASE( LoginLogicTest, SuccessfulLoginClearsTheAccountCount )
     {
         SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, 9501 + static_cast<uint64>( attempt ), "wrong pass!" )._result == LoginResult::WrongCredentials ); // 지우지 않았으면 상한을 넘었다
     }
+}
+
+/**
+ * @brief [LoginLogicTest] 스마트 잠금: 낯선 주소들의 틀린 비밀번호가 계정 창을 채워도 그 이름으로 들어온 적 있는 주소의 본인은 들어온다.
+ *        처음 보는 주소는 맞는 비밀번호도 kRateLimited(기다릴 시간 `_accountLockout`)이고, 없는 이름의 답과 같다
+ * @details 변이: 계정 창을 이름 하나로만 세던 때는 이름만 아는 남이 본인을 창 끝까지 잠갔다(`_accountLockout`).
+ */
+SW_TEST_CASE( LoginLogicTest, SmartLockoutKeepsTheOwnerAtAFamiliarAddress )
+{
+    MemoryServiceDatabase database;
+    LoginFixture          rig( database );
+    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( rig.login( "alice" )._result == LoginResult::Ok ); // kClientKey 가 alice 의 낯익은 곳이 된다
+    const LoginLogicDesc& settings          = rig._service.getSettings();
+    constexpr uint64      kFirstAttackerKey = 9701;
+    for ( int32 attempt = 0; attempt < settings._maxAccountFailedCount; ++attempt )
+    {
+        const uint64 attackerKey = kFirstAttackerKey + static_cast<uint64>( attempt ); // 주소마다 한 번 — 쌍 창 · 주소 창은 걸리지 않는다
+        SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, attackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+        SW_EXPECT_TRUE( rig.login( "nobody", AccountClientInfo{}, attackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+    }
+    constexpr uint64      kNewAddressKey = 9801;
+    const LoginCompletion stranger       = rig.login( "alice", AccountClientInfo{}, kNewAddressKey );
+    const LoginCompletion unknown        = rig.login( "nobody", AccountClientInfo{}, kNewAddressKey );
+    SW_EXPECT_TRUE( stranger._result.hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( stranger._grant._retryAfter == settings._accountLockout );
+    SW_EXPECT_TRUE( stranger._result._result == unknown._result._result && stranger._result._errorCode == unknown._result._errorCode );
+    SW_EXPECT_TRUE( stranger._grant._retryAfter == unknown._grant._retryAfter );
+    SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok ); // 낯익은 곳의 창은 따로 센다
 }
 
 /**
