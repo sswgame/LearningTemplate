@@ -254,6 +254,15 @@ namespace sw
         {
         }
 
+        /** @brief 남은 연산은 OS 가 아직 쥐고 있을 수 있어 지우지 않고 새게 둔다(`abandonAll` 과 같은 규칙, 해제된 메모리에 OS 가 쓰는 것보다 낫다). */
+        ~AsyncReadOperationList()
+        {
+            for ( unique_ptr<TOperation>& pOperation : _listOperation )
+            {
+                (void)pOperation.release();
+            }
+        }
+
         AsyncReadOperationList( const AsyncReadOperationList& )            = delete;
         AsyncReadOperationList& operator=( const AsyncReadOperationList& ) = delete;
 

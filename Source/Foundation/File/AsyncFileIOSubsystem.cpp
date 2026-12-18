@@ -863,16 +863,3 @@ namespace sw
         return kArrDependency;
     }
 } // namespace sw
-
-#if defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-namespace sw
-{
-    // Android · Web 에는 커널 비동기 읽기 백엔드가 없어 Auto 는 스레드 풀 백엔드로 간다(initialize).
-    // Android 는 seccomp · SELinux 가 io_uring 을 막고(언리얼 Android 도 스레드 풀 읽기), 브라우저 파일 시스템은 동기 MEMFS · IDBFS 라 워커 스레드의 pread 가 답이다.
-    unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( [[maybe_unused]] AsyncFileIOQueue& queue, [[maybe_unused]] AsyncIOBackendKind kind,
-                                                                         [[maybe_unused]] uint32 maxInFlightCount )
-    {
-        return nullptr;
-    }
-} // namespace sw
-#endif
