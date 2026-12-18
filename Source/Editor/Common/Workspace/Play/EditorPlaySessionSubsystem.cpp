@@ -322,15 +322,8 @@ namespace sw::editor
         EditorPlaySessionSubsystem* const pSession = findSubsystem<EditorPlaySessionSubsystem>();
         if ( pSession == nullptr )
             return;
-        const PlaySessionData&  data = pSession->_data;
-        EditorPlayStateSnapshot state;
-        state._state           = data._state;
-        state._bSimulate       = data._bSimulate == SW_TRUE ? SW_TRUE : SW_FALSE;
-        state._bPendingStep    = data._pendingStepCount > 0 ? SW_TRUE : SW_FALSE;
-        state._bEjected        = data._bEjected == SW_TRUE ? SW_TRUE : SW_FALSE;
-        state._bPlayQueued     = data._bStartQueued != SW_FALSE ? SW_TRUE : SW_FALSE;
-        state._bSceneEditsHeld = data._sceneEditHoldCount > 0 ? SW_TRUE : SW_FALSE;
-        ScopedLock<mutex> lock{ pSession->_stateMutex };
+        const EditorPlayStateSnapshot state = makeStateSnapshot( pSession->_data );
+        ScopedLock<mutex>             lock{ pSession->_stateMutex };
         pSession->_publishedState = state;
     }
 
@@ -343,35 +336,47 @@ namespace sw::editor
         pSession->_uiState = pSession->_publishedState;
     }
 
-    PlaySessionState EditorPlaySessionSubsystem::getState()
+    EditorPlayStateSnapshot EditorPlaySessionSubsystem::makeStateSnapshot( const PlaySessionData& data )
+    {
+        EditorPlayStateSnapshot state;
+        state._state           = data._state;
+        state._bSimulate       = data._bSimulate == SW_TRUE ? SW_TRUE : SW_FALSE;
+        state._bPendingStep    = data._pendingStepCount > 0 ? SW_TRUE : SW_FALSE;
+        state._bEjected        = data._bEjected == SW_TRUE ? SW_TRUE : SW_FALSE;
+        state._bPlayQueued     = data._bStartQueued != SW_FALSE ? SW_TRUE : SW_FALSE;
+        state._bSceneEditsHeld = data._sceneEditHoldCount > 0 ? SW_TRUE : SW_FALSE;
+        return state;
+    }
+
+    EditorPlayStateSnapshot EditorPlaySessionSubsystem::getLiveState()
     {
         const PlaySessionData* pData = findDataInternal();
-        return pData != nullptr ? pData->_state : PlaySessionState::Stopped;
+        return pData != nullptr ? makeStateSnapshot( *pData ) : EditorPlayStateSnapshot{};
+    }
+
+    PlaySessionState EditorPlaySessionSubsystem::getState()
+    {
+        return getLiveState()._state;
     }
 
     bool EditorPlaySessionSubsystem::isPlaying()
     {
-        const PlaySessionData* pData = findDataInternal();
-        if ( pData == nullptr )
-            return false;
-        if ( pData->_pendingStepCount > 0 )
-            return true;
-        return pData->_state == PlaySessionState::Playing;
+        return getLiveState().isPlaying();
     }
 
     bool EditorPlaySessionSubsystem::isPaused()
     {
-        return getState() == PlaySessionState::Paused;
+        return getLiveState().isPaused();
     }
 
     bool EditorPlaySessionSubsystem::isStopped()
     {
-        return getState() == PlaySessionState::Stopped;
+        return getLiveState().isStopped();
     }
 
     bool EditorPlaySessionSubsystem::allowsSceneEdits()
     {
-        return EditorSessionPolicy::allowsSceneEdits( isStopped(), isSceneEditHeld() );
+        return getLiveState().allowsSceneEdits();
     }
 
     bool EditorPlaySessionSubsystem::validateSceneEdit( const utf8* pAction )
@@ -434,8 +439,7 @@ namespace sw::editor
 
     bool EditorPlaySessionSubsystem::isSceneEditHeld()
     {
-        const PlaySessionData* pData = findDataInternal();
-        return pData != nullptr && pData->_sceneEditHoldCount > 0;
+        return getLiveState()._bSceneEditsHeld == SW_TRUE;
     }
 
     void EditorPlaySessionSubsystem::recordSceneEditWhileHeld()
@@ -453,33 +457,22 @@ namespace sw::editor
 
     bool EditorPlaySessionSubsystem::hasPendingStep()
     {
-        const PlaySessionData* pData = findDataInternal();
-        return pData != nullptr && pData->_pendingStepCount > 0;
+        return getLiveState()._bPendingStep == SW_TRUE;
     }
 
     bool EditorPlaySessionSubsystem::isSimulating()
     {
-        const PlaySessionData* pData = findDataInternal();
-        return pData != nullptr && pData->_state != PlaySessionState::Stopped && pData->_bSimulate == SW_TRUE;
+        return getLiveState().isSimulating();
     }
 
     bool EditorPlaySessionSubsystem::isEjected()
     {
-        const PlaySessionData* pData = findDataInternal();
-        return pData != nullptr && pData->_state != PlaySessionState::Stopped && pData->_bEjected == SW_TRUE;
+        return getLiveState().isEjected();
     }
 
     bool EditorPlaySessionSubsystem::isPlayerActive()
     {
-        const PlaySessionData* pData = findDataInternal();
-        return pData != nullptr && isPlayerActive( *pData );
-    }
-
-    bool EditorPlaySessionSubsystem::isPlayerActive( const PlaySessionData& data )
-    {
-        if ( data._bSimulate == SW_TRUE )
-            return false;
-        return data._pendingStepCount > 0 || data._state == PlaySessionState::Playing;
+        return getLiveState().isPlayerActive();
     }
 
     void EditorPlaySessionSubsystem::play( const EditorPlaySessionWriteKey& /*key*/ )
@@ -551,8 +544,7 @@ namespace sw::editor
 
     bool EditorPlaySessionSubsystem::isPlayQueued()
     {
-        const PlaySessionData* pData = findDataInternal();
-        return pData != nullptr && pData->_bStartQueued != SW_FALSE;
+        return getLiveState().isPlayQueued();
     }
 
     void EditorPlaySessionSubsystem::stepFrames( const EditorPlaySessionWriteKey& /*key*/, uint32 frameCount )
