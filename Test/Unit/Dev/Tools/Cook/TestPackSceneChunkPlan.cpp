@@ -11,6 +11,7 @@
 
 #include "Engine/Config/PackConfig.h"
 #include "Engine/Content/Pack/PackChunkManifest.h"
+#include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Content/Pack/PackReader.h"
 #include "Engine/Content/Pack/PackStreamWriter.h"
 #include "Engine/Serialization/Pack/PackManifestXML.h"
@@ -252,7 +253,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ChunkPackBytesMustMatchTheManifest )
 {
     SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
     SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
-    SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
+    SW_EXPECT_LOG( "XMLFields.UnknownField" ); // 옛 FNV `hash` 는 이제 모르는 칸이다
     SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
     PackChunkManifest read;
     SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack>a.pack</Pack></Chunk></PackChunks>", "test", read ) );
@@ -296,6 +297,49 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRefusesDuplicatesInOneFile )
     SW_REQUIRE_TRUE( manifest.addChunk( PackChunkFiles{ "a", { { "a.pack" } } }, "test" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, manifest.getChunks().size() );
     SW_EXPECT_EQUAL( string( "a" ), manifest.getChunks().begin()->_name );
+}
+
+/**
+ * @brief [PackSceneChunkPlanTest] 청크 목록의 모르는 속성 · 원소는 읽기 오류다
+ * @details 쿠커가 칸을 더했는데 리더가 모르면 그 칸이 말없이 빠진다. 어느 층(루트 · 청크 · 팩 · 씬)에서든 이름과 함께 거절해야 한다.
+ */
+SW_TEST_CASE( PackSceneChunkPlanTest, ChunkManifestRefusesUnknownNames )
+{
+    const string_view kPackAttributes = " size=\"1\" sha256=\"0000000000000000000000000000000000000000000000000000000000000001\""
+                                        " index=\"0000000000000000000000000000000000000000000000000000000000000002\"";
+    PackChunkManifest read;
+    string            text = "<PackChunks><Chunk name=\"x\"><Pack";
+    text.append( kPackAttributes );
+    text.append( ">a.pack</Pack></Chunk></PackChunks>" );
+    SW_REQUIRE_TRUE( PackManifestXML::parse( text, "test", read ) );
+
+    SW_EXPECT_LOG( "XMLFields.UnknownField" );
+    text = "<PackChunks><Chunk name=\"x\"><Pack priority=\"3\"";
+    text.append( kPackAttributes );
+    text.append( ">a.pack</Pack></Chunk></PackChunks>" );
+    SW_EXPECT_FALSE( PackManifestXML::parse( text, "test", read ) );
+
+    SW_EXPECT_LOG( "XMLFields.UnknownField" );
+    text = "<PackChunks><Chunk name=\"x\" optional=\"true\"><Pack";
+    text.append( kPackAttributes );
+    text.append( ">a.pack</Pack></Chunk></PackChunks>" );
+    SW_EXPECT_FALSE( PackManifestXML::parse( text, "test", read ) );
+
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    text = "<PackChunks><Chunk name=\"x\"><Pack";
+    text.append( kPackAttributes );
+    text.append( ">a.pack</Pack><Packs/></Chunk></PackChunks>" );
+    SW_EXPECT_FALSE( PackManifestXML::parse( text, "test", read ) );
+
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Scenes/></PackChunks>", "test", read ) );
+
+    SW_EXPECT_LOG( "PackChunkManifest.SceneChunkShape" );
+    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Scene id=\"game/a.scene.xml\"><Chunk required=\"true\">x</Chunk></Scene></PackChunks>", "test", read ) );
+
+    PackPatchManifest patch;
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackPatch from=\"1\" to=\"2\" pack=\"p.pack\"><Added path=\"a\"/></PackPatch>", "test", patch ) );
 }
 
 /**

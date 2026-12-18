@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
 #include "Engine/Content/Pack/PackManager.h"
@@ -16,6 +17,71 @@
 
 namespace sw
 {
+    /**
+     * @brief 청크 목록의 `<Pack size sha256 index>팩 파일 이름</Pack>` 칸입니다.
+     * @details 크기는 XML 숫자 속성이 32 비트까지라 글로 받는다. 세 값의 형식 · 빠짐은 `PackManifestXML::parse` 가 한 오류(`PackChunkManifest.PackSizeHash`)로 본다.
+     */
+    REFLECT()
+    struct SW_API PackChunkPackParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _size{};
+        PROPERTY()
+        string _sha256{};
+        PROPERTY()
+        string _index{};
+    };
+
+    /** @brief 청크 목록의 `<Chunk name>` 입니다. 자식은 `<Pack>` 뿐이고 줄마다 `PackManifestXML::parse` 가 읽는다. */
+    REFLECT()
+    struct SW_API PackChunkParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _name{};
+        PROPERTY( HandRead, Name = "Pack" )
+        vector<PackChunkPackParams> _listPack{};
+    };
+
+    /** @brief 청크 목록의 `<Scene id>` 입니다. 자식 `<Chunk>` 는 청크 이름 글이다. */
+    REFLECT()
+    struct SW_API PackSceneParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _id{};
+        PROPERTY( HandRead, Name = "Chunk" )
+        vector<string> _listChunk{};
+    };
+
+    /** @brief 청크 목록 루트 `<PackChunks>` 의 모양입니다. 받는 자식(`Chunk` · `Scene`)을 칸으로 선언해 모르는 원소를 오류로 만든다. */
+    REFLECT()
+    struct SW_API PackChunkListShape
+    {
+        REFLECT_BODY();
+
+        PROPERTY( HandRead, Name = "Chunk" )
+        vector<PackChunkParams> _listChunk{};
+        PROPERTY( HandRead, Name = "Scene" )
+        vector<PackSceneParams> _listScene{};
+    };
+
+    /** @brief 패치 목록의 `<Removed path>` · 빌드 기록의 `<Entry path hash>` 입니다(`hash` 는 기록에만 — 16 진 16 자). */
+    REFLECT()
+    struct SW_API PackPathFields
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _path{};
+        PROPERTY()
+        string _hash{};
+    };
+
     /** @brief 패치 목록 루트(`<PackPatch from to pack [indexSHA256 signature]>`)의 칸입니다. 해시와 서명은 함께 있거나 함께 없다(`PackManifestXML::parse` 가 본다). */
     REFLECT()
     struct SW_API PackPatchManifestParams
@@ -32,6 +98,8 @@ namespace sw
         string _indexSHA256{};
         PROPERTY()
         string _signature{};
+        PROPERTY( HandRead, Name = "Removed" )
+        vector<PackPathFields> _listRemoved{};
     };
 
     /**
@@ -47,18 +115,8 @@ namespace sw
         string _patching{};
         PROPERTY()
         string _build{};
-    };
-
-    /** @brief 패치 목록의 `<Removed path>` · 빌드 기록의 `<Entry path hash>` 입니다(`hash` 는 기록에만 — 16 진 16 자). */
-    REFLECT()
-    struct SW_API PackPathFields
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _path{};
-        PROPERTY()
-        string _hash{};
+        PROPERTY( HandRead, Name = "Entry" )
+        vector<PackPathFields> _listEntry{};
     };
 } // namespace sw
 

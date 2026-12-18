@@ -17,6 +17,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 
 #include "Foundation/File/IContentFileSource.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -24,21 +25,30 @@ namespace sw
     {
         struct PackManifestXMLInternal
         {
-            static constexpr const utf8* kChunkRoot       = "PackChunks";
-            static constexpr const utf8* kChunkName       = "Chunk";
-            static constexpr const utf8* kPackName        = "Pack";
-            static constexpr const utf8* kSceneName       = "Scene";
-            static constexpr const utf8* kNameAttribute   = "name";
-            static constexpr const utf8* kIDAttribute     = "id";
-            static constexpr const utf8* kSizeAttribute   = "size";
-            static constexpr const utf8* kSHA256Attribute = "sha256";
-            static constexpr const utf8* kIndexAttribute  = "index";
-            static constexpr const utf8* kPatchRoot       = "PackPatch";
-            static constexpr const utf8* kRemovedName     = "Removed";
-            static constexpr const utf8* kRecordRoot      = "PackBuild";
-            static constexpr const utf8* kEntryName       = "Entry";
-            static constexpr const utf8* kPatchingChain   = "chain";
-            static constexpr const utf8* kPatchingNone    = "none";
+            static constexpr const utf8* kChunkRoot     = "PackChunks";
+            static constexpr const utf8* kChunkName     = "Chunk";
+            static constexpr const utf8* kPackName      = "Pack";
+            static constexpr const utf8* kSceneName     = "Scene";
+            static constexpr const utf8* kPatchRoot     = "PackPatch";
+            static constexpr const utf8* kRemovedName   = "Removed";
+            static constexpr const utf8* kRecordRoot    = "PackBuild";
+            static constexpr const utf8* kEntryName     = "Entry";
+            static constexpr const utf8* kPatchingChain = "chain";
+            static constexpr const utf8* kPatchingNone  = "none";
+
+            /**
+             * @brief 원소 @p node 의 속성을 `TParams` 로 읽고 자식 원소도 그 형식의 칸인지 봅니다. 모르는 속성 · 자식은 이름과 함께 오류를 남기고 `_bValid` 가 false 입니다.
+             * @details 목록 파일은 쿠커 산출물이다. 쿠커가 칸을 더했는데 리더가 모르면 그 칸이 말없이 빠지므로, 다시 구우라는 오류로 멈춘다.
+             */
+            template <typename TParams>
+            [[nodiscard]] static PropertyReadResult<TParams> readElement( const XMLNode& node, string_view sourceName )
+            {
+                ValidationContext           context( sourceName );
+                PropertyReadResult<TParams> result = XMLFields::readProperties<TParams>( node, context );
+                result._bValid                     = XMLFields::hasOnlyFieldChildren<TParams>( node, context ) && result._bValid;
+                (void)context.report();
+                return result;
+            }
 
             /**
              * @brief 서명 채널의 청크 목록을 읽습니다. 파일 바이트 그대로를 옆의 분리 서명(`<목록>.sig`)과 신뢰 키로 확인한 뒤에야 글로 돌려줍니다.
@@ -100,10 +110,15 @@ namespace sw
             SW_LOG_ERROR_ID( "PackChunkManifest.NoRoot", "Pack chunk manifest %# has no <%#> root", sourceName, Internal::kChunkRoot );
             return false;
         }
+        if ( Internal::readElement<PackChunkListShape>( root, sourceName )._bValid == false )
+            return false;
         for ( XMLNode chunk = root.findChild( Internal::kChunkName ); chunk.isValid(); chunk = chunk.findNextSibling( Internal::kChunkName ) )
         {
+            const PropertyReadResult<PackChunkParams> chunkRead = Internal::readElement<PackChunkParams>( chunk, sourceName );
+            if ( chunkRead._bValid == false )
+                return false;
             PackChunkFiles files;
-            files._name = string( chunk.getAttributeText( Internal::kNameAttribute ) );
+            files._name = chunkRead._value._name;
             for ( XMLNode pack = chunk.findChild( Internal::kPackName ); pack.isValid(); pack = pack.findNextSibling( Internal::kPackName ) )
             {
                 const string_view packName = pack.getText();
@@ -112,12 +127,14 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackChunkManifest.PackName", "Pack chunk manifest %#: chunk '%#' names pack '%#' - it must be a plain file name in the pack folder", sourceName, files._name, packName );
                     return false;
                 }
-                // 크기 · SHA-256 은 받은 청크를 견줄 값이고 색인 요약은 서명 채널이 청크를 열 값이라 모두 필수다. 없는 목록(옛 FNV `hash` 목록 포함)을 "견주지 않음" 으로 받지 않는다.
+                const PropertyReadResult<PackChunkPackParams> packRead = Internal::readElement<PackChunkPackParams>( pack, sourceName );
+                if ( packRead._bValid == false )
+                    return false;
+                // 크기 · SHA-256 은 받은 청크를 견줄 값이고 색인 요약은 서명 채널이 청크를 열 값이라 모두 필수다. 없는 목록을 "견주지 않음" 으로 받지 않는다.
                 PackChunkPackFile packFile;
                 packFile._fileName          = string( packName );
-                const bool bSizeAndHashRead = StringUtil::parseDecimalDigits( pack.getAttributeText( Internal::kSizeAttribute ), packFile._sizeBytes ) &&
-                                              Internal::tryParseDigest( pack.getAttributeText( Internal::kSHA256Attribute ), packFile._sha256 );
-                if ( bSizeAndHashRead == false || Internal::tryParseDigest( pack.getAttributeText( Internal::kIndexAttribute ), packFile._indexSHA256 ) == false )
+                const bool bSizeAndHashRead = StringUtil::parseDecimalDigits( packRead._value._size, packFile._sizeBytes ) && Internal::tryParseDigest( packRead._value._sha256, packFile._sha256 );
+                if ( bSizeAndHashRead == false || Internal::tryParseDigest( packRead._value._index, packFile._indexSHA256 ) == false )
                 {
                     SW_LOG_ERROR_ID( "PackChunkManifest.PackSizeHash", "Pack chunk manifest %#: pack '%#' needs a decimal size and %#-digit hex sha256 and index digests - cook it again", sourceName,
                                      packName, kPackDigestSize * 2 );
@@ -135,10 +152,20 @@ namespace sw
         }
         for ( XMLNode scene = root.findChild( Internal::kSceneName ); scene.isValid(); scene = scene.findNextSibling( Internal::kSceneName ) )
         {
+            const PropertyReadResult<PackSceneParams> sceneRead = Internal::readElement<PackSceneParams>( scene, sourceName );
+            if ( sceneRead._bValid == false )
+                return false;
             PackSceneEntry entry;
-            entry._sceneID = string( scene.getAttributeText( Internal::kIDAttribute ) );
+            entry._sceneID = sceneRead._value._id;
             for ( XMLNode chunk = scene.findChild( Internal::kChunkName ); chunk.isValid(); chunk = chunk.findNextSibling( Internal::kChunkName ) )
             {
+                // 씬의 `<Chunk>` 는 이름 글 하나다. 속성 · 자식이 붙으면 쿠커가 더한 칸을 이 리더가 모르는 것이다.
+                if ( chunk.getFirstAttribute().isValid() || chunk.findChild().isValid() )
+                {
+                    SW_LOG_ERROR_ID( "PackChunkManifest.SceneChunkShape", "Pack chunk manifest %#: scene '%#' has a <%#> with attributes or child elements - it holds only a chunk name", sourceName,
+                                     entry._sceneID, Internal::kChunkName );
+                    return false;
+                }
                 entry._listChunk.emplace_back( chunk.getText() ); // 다른 도메인의 청크일 수 있다. 합친 뒤 씬을 열 때 본다(`appendScenePackFiles`)
             }
             if ( outManifest.addScene( std::move( entry ), sourceName ) == false )
@@ -154,22 +181,26 @@ namespace sw
         const XMLNode root = document.appendRoot( Internal::kChunkRoot );
         for ( const PackChunkFiles& files : manifest.getChunks() )
         {
+            // 속성 이름은 읽기와 같은 반사 칸이 정한다. 쿠커와 리더가 칸 이름을 따로 적지 않는다.
+            PackChunkParams chunkParams;
+            chunkParams._name   = files._name;
             const XMLNode chunk = root.appendChild( Internal::kChunkName );
-            chunk.appendAttribute( Internal::kNameAttribute, string_view( files._name ) );
+            XMLFields::writeProperties( chunk, chunkParams );
             for ( const PackChunkPackFile& pack : files._listPack )
             {
-                const XMLNode packNode = chunk.appendChild( Internal::kPackName, pack._fileName );
-                string        sizeText; // XML 숫자 속성은 32 비트까지라 글로 쓴다
-                StringUtil::appendNumber( sizeText, pack._sizeBytes );
-                packNode.appendAttribute( Internal::kSizeAttribute, string_view( sizeText ) );
-                packNode.appendAttribute( Internal::kSHA256Attribute, string_view( HexUtil::encodeBytes( pack._sha256._arrByte, kPackDigestSize ) ) );
-                packNode.appendAttribute( Internal::kIndexAttribute, string_view( HexUtil::encodeBytes( pack._indexSHA256._arrByte, kPackDigestSize ) ) );
+                PackChunkPackParams packParams;
+                StringUtil::appendNumber( packParams._size, pack._sizeBytes );
+                packParams._sha256 = HexUtil::encodeBytes( pack._sha256._arrByte, kPackDigestSize );
+                packParams._index  = HexUtil::encodeBytes( pack._indexSHA256._arrByte, kPackDigestSize );
+                XMLFields::writeProperties( chunk.appendChild( Internal::kPackName, pack._fileName ), packParams );
             }
         }
         for ( const PackSceneEntry& entry : manifest.getScenes() )
         {
+            PackSceneParams sceneParams;
+            sceneParams._id     = entry._sceneID;
             const XMLNode scene = root.appendChild( Internal::kSceneName );
-            scene.appendAttribute( Internal::kIDAttribute, string_view( entry._sceneID ) );
+            XMLFields::writeProperties( scene, sceneParams );
             for ( const string& chunkName : entry._listChunk )
             {
                 scene.appendChild( Internal::kChunkName, chunkName );
@@ -194,7 +225,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestNo", "Pack patch manifest %# has no <%#> root", sourceName, Internal::kPatchRoot );
             return false;
         }
-        auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<PackPatchManifestParams>( root, sourceName );
+        auto [params, bParamsRead] = Internal::readElement<PackPatchManifestParams>( root, sourceName );
         if ( bParamsRead == false )
             return false; // 읽기가 원소 · 속성 이름으로 오류를 남겼다
         if ( params._from == params._to )
@@ -217,7 +248,7 @@ namespace sw
             return false;
         for ( XMLNode removed = root.findChild( Internal::kRemovedName ); removed.isValid(); removed = removed.findNextSibling( Internal::kRemovedName ) )
         {
-            auto [removedProperties, bRemovedPropertiesRead] = XMLFields::readPropertiesAndReport<PackPathFields>( removed, sourceName );
+            auto [removedProperties, bRemovedPropertiesRead] = Internal::readElement<PackPathFields>( removed, sourceName );
             if ( bRemovedPropertiesRead == false )
                 return false; // 읽기가 원소 · 속성 이름으로 오류를 남겼다
             if ( removedProperties._hash.empty() == false )
@@ -271,7 +302,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordNo", "Pack build record %# has no <%#> root", sourceName, Internal::kRecordRoot );
             return false;
         }
-        auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<PackBuildRecordParams>( root, sourceName );
+        auto [params, bParamsRead] = Internal::readElement<PackBuildRecordParams>( root, sourceName );
         if ( bParamsRead == false )
             return false; // 옛 기록(patching 이 없는 것)은 다시 굽는다. 없는 값을 Chain 으로 보지 않는다
         if ( params._patching == Internal::kPatchingChain )
@@ -305,7 +336,7 @@ namespace sw
         unordered_map<string, uint64> mapPathToHash;
         for ( XMLNode entry = root.findChild( Internal::kEntryName ); entry.isValid(); entry = entry.findNextSibling( Internal::kEntryName ) )
         {
-            auto [entryParams, bEntryParamsRead] = XMLFields::readPropertiesAndReport<PackPathFields>( entry, sourceName );
+            auto [entryParams, bEntryParamsRead] = Internal::readElement<PackPathFields>( entry, sourceName );
             if ( bEntryParamsRead == false )
                 return false;
             PackContentEntry content;
