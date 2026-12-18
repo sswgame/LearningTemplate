@@ -41,7 +41,6 @@ namespace sw
         , _bag{}
         , _wallet{}
         , _mansion{}
-        , _command{}
         , _listGhostEvent{}
         , _listMansionEvent{}
     {

@@ -309,7 +309,7 @@ namespace sw
         PROPERTY( Transient )
         vector<MetroidvaniaDeathRestEvent> _listEvent;
         PROPERTY( RuntimeState )
-        MetroidvaniaPlayerCommand _command; ///< 마지막 입력 명령. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
+        MetroidvaniaPlayerCommand _command{}; ///< 마지막 입력 명령. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
         PROPERTY( RuntimeState )
         hashed_string _area{}; ///< 지금 방(어느 방도 아니면 마지막 방)
         PROPERTY( RuntimeState )

@@ -33,7 +33,6 @@ namespace sw
         , _itemBox{}
         , _session{}
         , _encounter{}
-        , _command{}
         , _listEvent{}
     {
     }

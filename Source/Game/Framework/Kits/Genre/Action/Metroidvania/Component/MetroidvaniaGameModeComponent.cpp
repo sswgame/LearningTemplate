@@ -47,7 +47,6 @@ namespace sw
         , _flags{}
         , _listEnemy{}
         , _listEvent{}
-        , _command{}
     {
     }
 

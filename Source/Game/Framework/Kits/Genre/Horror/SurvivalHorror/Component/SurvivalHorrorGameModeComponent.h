@@ -222,7 +222,7 @@ namespace sw
         PROPERTY( CustomState )
         SurvivalHorrorEncounter _encounter; ///< `_encounterSpot` 이 있을 때만 뜻이 있다
         PROPERTY( RuntimeState )
-        SurvivalHorrorCommand _command; ///< 마지막 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
+        SurvivalHorrorCommand _command{}; ///< 마지막 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
         PROPERTY( Transient )
         vector<SurvivalHorrorEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( RuntimeState )
