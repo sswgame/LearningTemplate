@@ -4,7 +4,7 @@
  * @details 피라미드는 뷰마다 구조 버퍼 하나(float2 — x 최소 깊이 · y 최대 깊이)에 밉 0 부터 차례로 붙는다. 밉 0 은 깊이 사각형 2 x 2 텍셀마다 하나이고, 밉 m 의 크기는
  *          ceil( 깊이 / 2^(m+1) ) 이라 위 밉의 텍셀 하나가 아래 밉의 2 x 2 를 덮는다(가장자리의 홀수 줄은 넘친 쪽을 접어 넣는다 — 보수적).
  *          GPU 컬링(gpu_cull.hlsl)은 최대 깊이로 가림을, 화면 공간 반사(screen_space_reflection.hlsl)는 최소 깊이로 빈 칸 건너뛰기(hi-z trace)를 한다 — 같은 피라미드다
- *          (언리얼 FurthestHZB · ClosestHZB 를 한 버퍼에 둔 모양). 셰이더 쪽 같은 식은 hzb.hlsli 다(바꾸면 두 곳을 함께 고친다).
+ *          (언리얼 FurthestHZB · ClosestHZB 를 한 버퍼에 둔 모양). 밉 크기 · 픽셀 · 밉 고르기 식은 셰이더와 C++ 가 같은 글(hzb.hlsli `HZBMath`)을 컴파일한다.
  *          텍스처 밉 사슬이 아니라 구조 버퍼인 까닭: 에뮬 백엔드(DX11 · GL · WebGPU)의 컴퓨트가 밉마다 UAV 를 걸거나 샘플 텍스처를 읽지 못한다 — 버퍼는 다섯 백엔드가 같은 길이다.
  */
 #pragma once
@@ -69,16 +69,9 @@ namespace sw
          * @brief 깊이 사각형 @p depthWidth x @p depthHeight 의 피라미드 배치를 만듭니다. 1 x 1 에 닿거나(그리고 `kTileMip` 까지 있거나) 상한에 닿으면 멈춘다.
          */
         static HZBLayout make( uint32 depthWidth, uint32 depthHeight );
-        /** @brief 깊이 한 축 @p depthExtent 의 밉 @p mip 크기입니다 — ceil( 깊이 / 2^(mip+1) ), 최소 1(hzb.hlsli `HZB::computeMipSize` 와 같다). */
-        static constexpr uint32 computeMipExtent( uint32 depthExtent, uint32 mip )
-        {
-            const uint32 shift  = mip + 1u;
-            const uint32 extent = ( depthExtent + ( 1u << shift ) - 1u ) >> shift;
-            return extent < 1u ? 1u : extent;
-        }
 
         /**
-         * @brief 화면 사각형 @p rect 를 한 축 @p footprintTexels 텍셀 안에 덮는 가장 고운 밉을 고릅니다(hzb.hlsli `HZB::selectMip` 와 같다).
+         * @brief 화면 사각형 @p rect 를 한 축 @p footprintTexels 텍셀 안에 덮는 가장 고운 밉을 고릅니다(셰이더와 같은 글 hzb.hlsli `HZBMath::selectMip`).
          * @details 사각형을 깊이 픽셀로 옮겨 밉마다 (끝 텍셀 - 첫 텍셀 + 1)을 센다 — 2^n 경계를 걸친 작은 사각형도 넘치지 않는다.
          * @return 맞는 밉이 없으면(피라미드가 없거나 상한 밉에서도 넘친다) nullopt — 부르는 쪽은 "보인다" 로 본다.
          */

@@ -7,22 +7,16 @@
 
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
 
+#include "light_grid_common.hlsli" // 칸 · 조각 식은 셰이더와 같은 글 한 벌(sw::shadermath::LightGrid)
+
 namespace sw
 {
     namespace
     {
         struct LightGridInternal
         {
-
             /** @brief 행벡터 규약으로 점을 클립 공간으로 옮깁니다(셰이더 `mul( float4( p, 1 ), m )`). */
             static float4 computeClip( const float3& position, const float4x4& matrix ) { return float4::transform( float4{ position._x, position._y, position._z, 1.0f }, matrix ); }
-
-            /** @brief NDC 한 축의 값을 칸 번호로 바꿉니다(셰이더 `LightGrid::computeTile` 과 같은 식, 양 끝은 자른다). */
-            static uint32 computeTile( float32 ndc, uint32 dimension )
-            {
-                const float32 position = MathUtil::saturate( ndc * 0.5f + 0.5f ) * static_cast<float32>( dimension );
-                return MathUtil::min( static_cast<uint32>( position ), dimension - 1u );
-            }
 
             /** @brief 실수 비트를 단어로 담습니다. */
             static uint32 makeFloatWord( float32 value )
@@ -62,9 +56,7 @@ namespace sw
 
     float32 LightGrid::computeSlicePosition( float32 depth ) const
     {
-        if ( _slicing._bPerspective == SW_TRUE )
-            return MathUtil::log2( MathUtil::max( depth, _slicing._nearDepth ) / _slicing._nearDepth ) * _slicing._sliceScale;
-        return MathUtil::saturate( depth ) * _slicing._sliceScale;
+        return shadermath::LightGrid::computeSlicePosition( depth, _slicing._bPerspective == SW_TRUE, _slicing._nearDepth, _slicing._sliceScale );
     }
 
     bool LightGrid::computeLightRange( const float4x4& viewProj, const GPULight& light, ClusterRange& outRange ) const
@@ -121,10 +113,10 @@ namespace sw
         if ( bOffScreen )
             return false;
 
-        outRange._minX         = Internal::computeTile( minX - shaderslot::lightgrid::kNdcPad, shaderslot::lightgrid::kDimX );
-        outRange._maxX         = Internal::computeTile( maxX + shaderslot::lightgrid::kNdcPad, shaderslot::lightgrid::kDimX );
-        outRange._minY         = Internal::computeTile( minY - shaderslot::lightgrid::kNdcPad, shaderslot::lightgrid::kDimY );
-        outRange._maxY         = Internal::computeTile( maxY + shaderslot::lightgrid::kNdcPad, shaderslot::lightgrid::kDimY );
+        outRange._minX         = shadermath::LightGrid::computeTile( minX - shaderslot::lightgrid::kNdcPad, shaderslot::lightgrid::kDimX );
+        outRange._maxX         = shadermath::LightGrid::computeTile( maxX + shaderslot::lightgrid::kNdcPad, shaderslot::lightgrid::kDimX );
+        outRange._minY         = shadermath::LightGrid::computeTile( minY - shaderslot::lightgrid::kNdcPad, shaderslot::lightgrid::kDimY );
+        outRange._maxY         = shadermath::LightGrid::computeTile( maxY + shaderslot::lightgrid::kNdcPad, shaderslot::lightgrid::kDimY );
         const float32 minSlice = MathUtil::max( computeSlicePosition( minDepth ) - shaderslot::lightgrid::kSlicePad, 0.0f );
         const float32 maxSlice = MathUtil::max( computeSlicePosition( maxDepth ) + shaderslot::lightgrid::kSlicePad, 0.0f );
         outRange._minZ         = MathUtil::min( static_cast<uint32>( minSlice ), shaderslot::lightgrid::kDimZ - 1u );
@@ -233,8 +225,8 @@ namespace sw
         const float32 ndcX          = clip._x / clip._w;
         const float32 ndcY          = clip._y / clip._w;
         const float32 ndcZ          = clip._z / clip._w;
-        const uint32  tileX         = Internal::computeTile( ndcX, shaderslot::lightgrid::kDimX );
-        const uint32  tileY         = Internal::computeTile( ndcY, shaderslot::lightgrid::kDimY );
+        const uint32  tileX         = shadermath::LightGrid::computeTile( ndcX, shaderslot::lightgrid::kDimX );
+        const uint32  tileY         = shadermath::LightGrid::computeTile( ndcY, shaderslot::lightgrid::kDimY );
         const float32 slicePosition = computeSlicePosition( _slicing._bPerspective == SW_TRUE ? clip._w : ndcZ );
         const uint32  slice         = MathUtil::min( static_cast<uint32>( MathUtil::max( slicePosition, 0.0f ) ), shaderslot::lightgrid::kDimZ - 1u );
         return ( slice * shaderslot::lightgrid::kDimY + tileY ) * shaderslot::lightgrid::kDimX + tileX;
