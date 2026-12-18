@@ -37,6 +37,8 @@ namespace sw
 
     /** @brief 서버 로직의 결과입니다. 업무 결과(`ServerDirectoryResult`) 또는 공통 범주 · 키트 오류(`OnlineError` · `ServerDirectoryError`)입니다. 변경할 때 없는 공지나 점검은 `kNotFound` 이다. */
     using ServerDirectoryServiceResult = OnlineServiceResult<ServerDirectoryResult>;
+    /** @brief 변경 요청의 완료입니다. */
+    using ServerDirectoryCompletion = OnlineServiceCompletion<ServerDirectoryResult>;
 
     /** @brief 상한 값들입니다. */
     struct ServerDirectoryLimit

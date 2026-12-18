@@ -108,7 +108,7 @@ namespace
 
         LiveOpsServiceResult takeCompletion()
         {
-            vector<PushDeviceCompletion> listCompletion;
+            vector<LiveOpsCompletion> listCompletion;
             _dispatcher.takeCompletions( listCompletion );
             SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
             return listCompletion.empty() ? LiveOpsServiceResult::fail( OnlineError::kUnavailable ) : listCompletion[0]._result;

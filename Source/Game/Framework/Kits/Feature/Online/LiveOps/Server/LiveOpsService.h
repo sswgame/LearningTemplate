@@ -14,7 +14,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsLogic.h"
-#include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
 
 namespace sw
@@ -22,6 +21,7 @@ namespace sw
     class MetricRegistry;
     struct OnlineCallContext;
     class OnlineServiceHost;
+    class PushNotificationDispatcher;
 
     /**
      * @class LiveOpsService
@@ -53,11 +53,11 @@ namespace sw
         void announceStarts( UnixMilliseconds now );
 
     private:
-        vector<PushDeviceCompletion> _listDeviceCompletionScratch;
-        vector<LiveEventStart>       _listStartScratch;
-        LiveOpsLogic*                _pService;
-        PushNotificationDispatcher*  _pDispatcher;
-        OnlineServiceHost*           _pHost;           ///< 붙은 호스트이다(첫 서비스 틱에 붙는다). 붙었는지만 본다
-        Subscription                 _busSubscription; ///< 버스 주제의 구독. 서버가 한 대면 비어 있다
+        vector<LiveOpsCompletion>   _listDeviceCompletionScratch;
+        vector<LiveEventStart>      _listStartScratch;
+        LiveOpsLogic*               _pService;
+        PushNotificationDispatcher* _pDispatcher;
+        OnlineServiceHost*          _pHost;           ///< 붙은 호스트이다(첫 서비스 틱에 붙는다). 붙었는지만 본다
+        Subscription                _busSubscription; ///< 버스 주제의 구독. 서버가 한 대면 비어 있다
     };
 } // namespace sw

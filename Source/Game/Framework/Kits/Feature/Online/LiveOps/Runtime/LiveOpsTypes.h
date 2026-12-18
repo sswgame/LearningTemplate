@@ -32,6 +32,8 @@ namespace sw
 
     /** @brief 서버 로직의 결과입니다. 업무 결과(`LiveOpsResult`) 또는 공통 범주(`OnlineError` — 없는 이벤트 · 기기는 `kNotFound`, 범위 밖 요청 · 일시 장애)입니다. */
     using LiveOpsServiceResult = OnlineServiceResult<LiveOpsResult>;
+    /** @brief 변경 요청 · 기기 등록과 해지 요청의 완료입니다(라이브 운영 로직과 푸시 발송기가 함께 낸다). */
+    using LiveOpsCompletion = OnlineServiceCompletion<LiveOpsResult>;
 } // namespace sw
 
 namespace sw

@@ -322,6 +322,14 @@ namespace sw
         [[nodiscard]] bool operator==( TResult result ) const { return isFailed() == false && _result == result; }
         [[nodiscard]] bool operator!=( TResult result ) const { return ( *this == result ) == false; }
     };
+
+    /** @brief 요청 번호 하나와 그 결과만 내는 서비스 로직의 완료입니다. 결과 말고 실을 값이 있는 완료(`MatchQueueCompletion` 등)는 키트 형식을 둔다. */
+    template <typename TResult>
+    struct OnlineServiceCompletion
+    {
+        uint64                       _requestTag{ 0 };
+        OnlineServiceResult<TResult> _result{};
+    };
 } // namespace sw
 
 namespace sw

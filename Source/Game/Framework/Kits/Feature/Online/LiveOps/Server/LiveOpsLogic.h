@@ -44,16 +44,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 변경 요청의 완료입니다. */
-    struct LiveOpsCompletion
-    {
-        uint64               _requestTag{ 0 };
-        LiveOpsServiceResult _result{ LiveOpsResult::Ok };
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 방금 열린 이벤트 창 하나의 시작 푸시입니다(`LiveOpsLogic::takeStartedEvents`). 문구는 이벤트 매개변수 `push.*` 를 풀어 채웁니다. */
     struct LiveEventStart
     {

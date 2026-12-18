@@ -7,6 +7,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsLogic.h"
+#include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 
 namespace sw
@@ -86,7 +87,7 @@ namespace sw
             _pDispatcher->update( now );
             _listDeviceCompletionScratch.clear();
             _pDispatcher->takeCompletions( _listDeviceCompletionScratch );
-            for ( const PushDeviceCompletion& completion : _listDeviceCompletionScratch )
+            for ( const LiveOpsCompletion& completion : _listDeviceCompletionScratch )
             {
                 LiveOpsDeviceReply reply;
                 reply._result = completion._result._result;

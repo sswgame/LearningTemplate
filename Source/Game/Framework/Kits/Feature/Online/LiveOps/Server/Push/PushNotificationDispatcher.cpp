@@ -505,14 +505,14 @@ namespace sw
         if ( bValid == false || _store.hasStore() == false )
         {
             if ( requestTag != 0 )
-                _completionBuffer.push( PushDeviceCompletion{ requestTag, bValid ? LiveOpsServiceResult::fail( OnlineError::kUnavailable ) : LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
+                _completionBuffer.push( LiveOpsCompletion{ requestTag, bValid ? LiveOpsServiceResult::fail( OnlineError::kUnavailable ) : LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
             return;
         }
         SecretBytes probe; // 쓰기 전에 표 형식(선언 범위)으로 쓸 수 있는지 본다 — 못 쓰는 등록을 저장 일까지 보내지 않는다
         if ( PushNotificationDispatcher::getDeviceTable().encode( registration, probe ) == false )
         {
             if ( requestTag != 0 )
-                _completionBuffer.push( PushDeviceCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } ); // 쓰기가 오류 로그를 남겼다
+                _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } ); // 쓰기가 오류 로그를 남겼다
             return;
         }
         submitDeviceWrite( accountID, registration._providerID, registration._token, optional<PushDeviceRegistration>{ registration }, requestTag );
@@ -524,7 +524,7 @@ namespace sw
         if ( bInvalidUnregister )
         {
             if ( requestTag != 0 )
-                _completionBuffer.push( PushDeviceCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
+                _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
             return;
         }
         submitDeviceWrite( accountID, providerID, token, nullopt, requestTag );
@@ -539,7 +539,7 @@ namespace sw
         {
             // 제공자 id 에 '.' 이 들면 다른 제공자의 키와 겹칠 수 있다(`PushLimit::isValidProviderID` 가 먼저 막는다)
             if ( requestTag != 0 )
-                _completionBuffer.push( PushDeviceCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
+                _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
             return;
         }
         submitWrite( accountID, string( key->view() ), string( ownerKey->view() ), std::move( registration ), requestTag );
@@ -556,7 +556,7 @@ namespace sw
     void PushNotificationDispatcher::applyWrite( uint64 requestTag, LiveOpsServiceResult result )
     {
         if ( requestTag != 0 )
-            _completionBuffer.push( PushDeviceCompletion{ requestTag, result } );
+            _completionBuffer.push( LiveOpsCompletion{ requestTag, result } );
     }
 } // namespace sw
 
