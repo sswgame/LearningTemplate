@@ -50,47 +50,22 @@ namespace sw
         {
             /**
              * @brief 샤드 배치가 열 수 있는 모양인가입니다. 틀리면 오류 로그와 false 입니다(다른 배치로 대신 열지 않는다).
-             * @details 서버는 샤드 1 개 이상, 클라이언트는 정확히 1 개다. 샤드 여럿은 고정된 첫 포트가 있어야 한다 — 배정이 "첫 포트 + 샤드" 를 알려 주므로
-             *          운영체제가 고른 포트(0)로는 계약을 지킬 수 없다. 연이은 포트의 마지막이 UDP 포트 범위를 넘어도 안 된다.
+             * @details 클라이언트는 샤드 하나에 포트 나누기 · 스트림 포트가 없다. 서버 배치 규칙은 서버 설정 읽기와 같은 `ServerConfig::findShardLayoutError` 하나가 본다.
              */
             static bool isValidShardLayout( const NetSessionParams& params )
             {
-                const bool bServer        = params._role == NetSessionRole::Server;
-                const bool bBadShardCount = params._shardCount < 1 || ( bServer == false && params._shardCount != 1 );
-                if ( bBadShardCount )
+                const bool bClientLayout = params._shardCount == 1 && params._bShardsSharePort == false && params._streamListenPort == 0;
+                if ( params._role != NetSessionRole::Server && bClientLayout == false )
                 {
-                    SW_LOG_ERROR_ID( "NetSessionSubsystem.NetSessionShardCount", "Net session shard count %# - a server opens 1 or more shards and a client exactly 1", params._shardCount );
+                    SW_LOG_ERROR_ID( "NetSessionSubsystem.NetSessionClientShards", "클라이언트 세션은 샤드 하나만 열고 포트 나누기 · 스트림 포트가 없다(샤드 %# 개, 스트림 포트 %#)", params._shardCount, params._streamListenPort );
                     return false;
                 }
-                const bool bBadPortSharing = params._bShardsSharePort && ( bServer == false || PlatformSocketUtil::kbCanShareUDPPort == false || params._shardCount < 2 );
-                if ( bBadPortSharing )
+                const utf8* pError = ServerConfig::findShardLayoutError( params._listenPort, params._shardCount, params._bShardsSharePort, params._streamListenPort, params._maxStreamConnectionsPerRemote,
+                                                                         params._streamHandshakeTimeout );
+                if ( pError != nullptr )
                 {
-                    SW_LOG_ERROR_ID( "NetSessionSubsystem.NetSessionPortSharing", "Net session port sharing is for a Linux server with 2 or more shards (%# shard(s))", params._shardCount );
+                    SW_LOG_ERROR_ID( "NetSessionSubsystem.NetSessionShardLayout", "넷 세션 포트 %# 샤드 %# 개(스트림 포트 %#): %#", params._listenPort, params._shardCount, params._streamListenPort, pError );
                     return false;
-                }
-                if ( params._shardCount > 1 && params._listenPort == 0 )
-                {
-                    SW_LOG_ERROR_ID( "NetSessionSubsystem.NetSessionShardsPort", "Net session %# shards on port 0 - shards need a fixed first port (the server assignment hands out first port + shard)", params._shardCount );
-                    return false;
-                }
-                const int32 lastPort = params._bShardsSharePort ? static_cast<int32>( params._listenPort ) : static_cast<int32>( params._listenPort ) + params._shardCount - 1;
-                if ( constant::network::kMaxPort < lastPort )
-                {
-                    SW_LOG_ERROR_ID( "NetSessionSubsystem.NetSessionShardsRun", "Net session shards %#-%# run past the UDP port range", params._listenPort, lastPort );
-                    return false;
-                }
-                if ( params._streamListenPort != 0 )
-                {
-                    const int32 lastStreamPort    = static_cast<int32>( params._streamListenPort ) + getStreamShardCount( params ) - 1;
-                    const bool  bBadStreamLimit   = params._maxStreamConnectionsPerRemote < 1 || params._streamHandshakeTimeout <= Duration::zero();
-                    const bool  bServerLimitValid = bServer && bBadStreamLimit == false;
-                    if ( bServerLimitValid == false || constant::network::kMaxPort < lastStreamPort )
-                    {
-                        SW_LOG_ERROR_ID( "NetSessionSubsystem.NetSessionStreamPort",
-                                         "Net session stream ports %#-%# (%# connection(s) per remote, handshake timeout %# ms) - only a server opens them, inside the TCP port range, with 1 or more per remote and a positive handshake timeout",
-                                         params._streamListenPort, lastStreamPort, params._maxStreamConnectionsPerRemote, params._streamHandshakeTimeout.toMilliseconds() );
-                        return false;
-                    }
                 }
                 return true;
             }
@@ -150,6 +125,29 @@ namespace sw
             static constexpr float32 kPercent = 100.0f;
             /** @brief 초당 킬로비트(`NetConnectionStats::_sentBandwidth`)를 초당 바이트로 바꾸는 배수입니다(1000 / 8). */
             static constexpr float32 kBytesPerKilobit = 125.0f;
+
+            /** @brief 붙은 연결들의 수치를 합칩니다(수 · 바이트는 합, 손실 · RTT 는 가장 큰 값). `net.stats` 와 `net.emulation stats` 가 같은 합을 쓴다. */
+            static NetStatsReport sumConnectionStats( const ShardedNetPeers& peers )
+            {
+                NetStatsReport report;
+                vector<int32>  listConnection;
+                peers.collectConnected( listConnection );
+                report._connectionCount = static_cast<int32>( listConnection.size() );
+                for ( const int32 connectionID : listConnection )
+                {
+                    NetConnectionStats stats;
+                    if ( peers.getConnectionStats( connectionID, stats ) == false )
+                        continue;
+                    report._sentPacketCount += stats._sentPacketCount;
+                    report._receivedPacketCount += stats._receivedPacketCount;
+                    report._resentMessageCount += stats._resentMessageCount;
+                    report._sentBytesPerSecond += stats._sentBandwidth * kBytesPerKilobit;
+                    report._receivedBytesPerSecond += stats._receivedBandwidth * kBytesPerKilobit;
+                    report._lossPercent     = MathUtil::max( report._lossPercent, stats._packetLoss * kPercent );
+                    report._rttMilliseconds = MathUtil::max( report._rttMilliseconds, stats._rtt * constant::time::kMillisecondsPerSecond );
+                }
+                return report;
+            }
         };
 
         /**
@@ -1090,42 +1088,19 @@ namespace sw
         NetEmulationReport report;
         if ( _state._role == NetSessionRole::None )
             return report;
-        vector<int32> listConnection;
-        _peers.collectConnected( listConnection );
-        report._connectionCount = static_cast<int32>( listConnection.size() );
-        for ( const int32 connectionID : listConnection )
-        {
-            NetConnectionStats stats;
-            if ( _peers.getConnectionStats( connectionID, stats ) == false )
-                continue;
-            report._resentMessageCount += stats._resentMessageCount;
-            report._measuredLossPercent = MathUtil::max( report._measuredLossPercent, stats._packetLoss * NetSessionInternal::kPercent );
-            report._rttMilliseconds     = MathUtil::max( report._rttMilliseconds, stats._rtt * constant::time::kMillisecondsPerSecond );
-        }
+        const NetStatsReport totals = NetSessionInternal::sumConnectionStats( _peers );
+        report._connectionCount     = totals._connectionCount;
+        report._resentMessageCount  = totals._resentMessageCount;
+        report._measuredLossPercent = totals._lossPercent;
+        report._rttMilliseconds     = totals._rttMilliseconds;
         return report;
     }
 
     NetStatsReport NetSessionSubsystem::makeStatsReport()
     {
-        NetStatsReport report;
         if ( _state._role == NetSessionRole::None )
-            return report;
-        vector<int32> listConnection;
-        _peers.collectConnected( listConnection );
-        report._connectionCount = static_cast<int32>( listConnection.size() );
-        for ( const int32 connectionID : listConnection )
-        {
-            NetConnectionStats stats;
-            if ( _peers.getConnectionStats( connectionID, stats ) == false )
-                continue;
-            report._sentPacketCount += stats._sentPacketCount;
-            report._receivedPacketCount += stats._receivedPacketCount;
-            report._resentMessageCount += stats._resentMessageCount;
-            report._sentBytesPerSecond += stats._sentBandwidth * NetSessionInternal::kBytesPerKilobit;
-            report._receivedBytesPerSecond += stats._receivedBandwidth * NetSessionInternal::kBytesPerKilobit;
-            report._lossPercent     = MathUtil::max( report._lossPercent, stats._packetLoss * NetSessionInternal::kPercent );
-            report._rttMilliseconds = MathUtil::max( report._rttMilliseconds, stats._rtt * constant::time::kMillisecondsPerSecond );
-        }
+            return NetStatsReport{};
+        NetStatsReport           report = NetSessionInternal::sumConnectionStats( _peers );
         NetMessageKindStatsTable sentStats;
         _peers.addSentKindStats( sentStats );
         report.populateKinds( _router.getKindStats(), sentStats );

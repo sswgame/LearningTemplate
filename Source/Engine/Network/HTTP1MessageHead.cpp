@@ -32,20 +32,6 @@ namespace sw
                 return false;
             }
 
-            static bool hasLineBreakOrNul( string_view text ) { return text.find_first_of( string_view{ "\r\n\0", 3 } ) != string_view::npos; }
-
-            static bool isToken( string_view text )
-            {
-                if ( text.empty() )
-                    return false;
-                for ( const utf8 ch : text )
-                {
-                    if ( CharUtil::isHTTPTokenChar( ch ) == false )
-                        return false;
-                }
-                return true;
-            }
-
             /** @brief 값 앞뒤에서 떼는 OWS 글자(공백 · 탭, RFC 9110 5.6.3)입니다. `StringUtil::trim` 의 공백은 `\f` · `\v` 까지라 쓰지 않는다. */
             static constexpr string_view kOptionalWhitespace = " \t";
 
@@ -60,7 +46,7 @@ namespace sw
                     return reject( out, "malformed request line" );
                 const string_view method          = line.substr( 0, firstSpace );
                 const string_view target          = line.substr( firstSpace + 1, secondSpace - firstSpace - 1 );
-                const bool        bLineShapeValid = isToken( method ) && isVersion( line.substr( secondSpace + 1 ) );
+                const bool        bLineShapeValid = HTTP1MessageHead::isToken( method ) && isVersion( line.substr( secondSpace + 1 ) );
                 const bool        bOriginTarget   = target.empty() == false && target.front() == '/';
                 if ( bLineShapeValid == false || bOriginTarget == false )
                     return reject( out, "malformed request line" );
@@ -136,7 +122,7 @@ namespace sw
 
         const size_t      startEnd  = head.find( kLineEnd );
         const string_view startLine = head.substr( 0, startEnd );
-        if ( Internal::hasLineBreakOrNul( startLine ) )
+        if ( hasLineBreakOrNul( startLine ) )
             return Internal::reject( out, "malformed start line" );
         const bool bStartLine = kind == HTTPMessageKind::Request ? Internal::parseRequestLine( startLine, out ) : Internal::parseStatusLine( startLine, out );
         if ( bStartLine == false )
@@ -152,10 +138,10 @@ namespace sw
             const string_view line    = lines.substr( 0, lineEnd );
             lines                     = lineEnd == string_view::npos ? string_view{} : lines.substr( lineEnd + kLineEnd.size() );
             const size_t colon        = line.find( ':' );
-            if ( colon == string_view::npos || Internal::hasLineBreakOrNul( line ) )
+            if ( colon == string_view::npos || hasLineBreakOrNul( line ) )
                 return Internal::reject( out, "malformed header line" );
             const string_view name = line.substr( 0, colon );
-            if ( Internal::isToken( name ) == false ) // 앞 공백(obs-fold) · 이름 뒤 공백 · 빈 이름이 여기서 걸린다
+            if ( isToken( name ) == false ) // 앞 공백(obs-fold) · 이름 뒤 공백 · 빈 이름이 여기서 걸린다
                 return Internal::reject( out, "malformed header name" );
             const string_view value = StringUtil::trim( line.substr( colon + 1 ), Internal::kOptionalWhitespace );
             if ( StringUtil::equals( name, "Content-Length", TextCase::IgnoreCase ) )
@@ -236,9 +222,26 @@ namespace sw
         const bool bDigitCountValid = 0 < digits && digits <= Internal::kMaxChunkDigits;
         const bool bExtensionValid  = digits >= line.size() || line[digits] == ';';
         const bool bShapeValid      = bDigitCountValid && bExtensionValid;
-        if ( bShapeValid == false || Internal::hasLineBreakOrNul( line ) )
+        if ( bShapeValid == false || hasLineBreakOrNul( line ) )
             return false;
         return StringUtil::parseUint64( line.substr( 0, digits ), outSize, Internal::kHexBase );
+    }
+
+    bool HTTP1MessageHead::isToken( string_view text )
+    {
+        if ( text.empty() )
+            return false;
+        for ( const utf8 ch : text )
+        {
+            if ( CharUtil::isHTTPTokenChar( ch ) == false )
+                return false;
+        }
+        return true;
+    }
+
+    bool HTTP1MessageHead::hasLineBreakOrNul( string_view text )
+    {
+        return text.find_first_of( string_view{ "\r\n\0", 3 } ) != string_view::npos;
     }
 
     const HTTP1Field* HTTP1MessageHead::findField( string_view name ) const

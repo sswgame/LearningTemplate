@@ -78,6 +78,10 @@ namespace sw
          * @details HTTP/2 `:status`(RFC 9113 8.3.2)도 이 함수로 읽는다. 0 은 `HTTPClientResponse` 에서 "응답 없음" 이라 받은 값이 그 자리에 들면 안 된다.
          */
         [[nodiscard]] static bool parseStatusCode( string_view text, int32& outStatus );
+        /** @brief RFC 9110 token(tchar 한 자 이상)이면 true 입니다. 받는 머리 이름 · 방법과 쓰는 머리 이름(`HTTPHeader::isWritable`)이 같은 규칙을 쓴다. */
+        [[nodiscard]] static bool isToken( string_view text );
+        /** @brief CR · LF · NUL 이 있으면 true 입니다. 받는 머리 줄과 쓰는 머리 값이 같은 규칙으로 줄 주입을 막는다. */
+        [[nodiscard]] static bool hasLineBreakOrNul( string_view text );
 
         /** @brief 이름이 같은(대소문자 무시) 첫 머리 줄입니다. 없으면 null 이다. */
         const HTTP1Field* findField( string_view name ) const;

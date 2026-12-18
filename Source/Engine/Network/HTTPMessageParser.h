@@ -189,10 +189,9 @@ namespace sw
     /** @brief 서버가 돌려줄 응답입니다. */
     struct SW_API HTTPServerResponse
     {
-        vector<HTTPHeader> _listHeader{}; ///< `Content-Length` · `Connection` · `Transfer-Encoding` 은 서버가 붙인다(목록의 같은 이름은 쓰지 않는다)
+        vector<HTTPHeader> _listHeader{}; ///< `Content-Length` · `Connection` 은 서버가 붙인다(목록의 같은 이름과 `Host` · `Transfer-Encoding` 은 쓰지 않는다)
         vector<uint8>      _bodyBytes{};
         int32              _statusCode{ HTTPConstant::kStatusOk };
-        uint8              _bChunked{ SW_FALSE }; ///< 본문을 chunked 로 보낸다(받는 쪽 chunked 해석을 테스트할 때 쓴다)
 
         /** @brief 상태 줄 · 머리 · 본문을 씁니다. 쓸 수 없는 머리(`HTTPHeader::isWritable`)가 있으면 아무것도 쓰지 않고 false 입니다. */
         [[nodiscard]] static bool write( const HTTPServerResponse& response, vector<uint8>& outBytes );

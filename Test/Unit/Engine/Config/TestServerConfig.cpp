@@ -121,9 +121,10 @@ namespace
         {                           R"("_listenAddress": "game.example")",     "ServerConfig.ListenAddressInvalid"},
         {                               R"("_listenAddress": "10.0.0.5")", "ServerConfig.ListenAddressNotBindable"},
         {R"("_adminServicePort": 7781, "_adminListenAddress": "0.0.0.0")", "ServerConfig.AdminListenAddressPublic"},
-        {                   R"("_gamePort": 0, "_gamePortShardCount": 4)",      "ServerConfig.ShardsNeedFixedPort"},
-        {               R"("_gamePort": 65534, "_gamePortShardCount": 4)",      "ServerConfig.ShardsPastPortRange"},
-        {                                    R"("_gameStreamPort": 7778)",      "ServerConfig.StreamLimitsMissing"},
+        {                   R"("_gamePort": 0, "_gamePortShardCount": 4)",      "ServerConfig.ShardLayoutInvalid"},
+        {               R"("_gamePort": 65534, "_gamePortShardCount": 4)",      "ServerConfig.ShardLayoutInvalid"},
+        {                                    R"("_gameStreamPort": 7778)",      "ServerConfig.ShardLayoutInvalid"},
+        {                                   R"("_bGamePortReuse": true)",      "ServerConfig.ShardLayoutInvalid"},
         {         R"("_listGameStreamTrustedProxy": [ "proxy.example" ])",      "ServerConfig.TrustedProxyInvalid"},
     };
 } // namespace
