@@ -1414,77 +1414,39 @@ namespace sw
             if ( bHasPixelShader )
                 psoDesc.PS = { stages._pixel._bytecode.data(), stages._pixel._bytecode.size() };
             const RenderState& renderState = desc._renderState;
-            // 다른 백엔드와 같이 채우기 모드를 읽는다. SOLID 로 고정하면 Wireframe 요청이 DX12 에서만 조용히 솔리드가 된다.
-            psoDesc.RasterizerState.FillMode              = ( renderState._fillMode == FillMode::Wireframe )
-                                                              ? D3D12_FILL_MODE_WIREFRAME
-                                                              : D3D12_FILL_MODE_SOLID;
-            psoDesc.RasterizerState.CullMode              = ( renderState._cullMode == CullMode::Front )
-                                                              ? D3D12_CULL_MODE_FRONT
-                                                              : ( ( renderState._cullMode == CullMode::Back ) ? D3D12_CULL_MODE_BACK : D3D12_CULL_MODE_NONE );
-            psoDesc.RasterizerState.FrontCounterClockwise = renderState._frontFace == FrontFace::CounterClockwise ? TRUE : FALSE;
-            // 기본은 가까운 · 먼 평면에서 자른다 — DX11(DepthClipEnable) · Vulkan(depthClampEnable 끔) · GL(GL_DEPTH_CLAMP 끔)과 같다. 0 으로 두면 DX12 만 평면 밖 기하를 깊이 1 로 눌러 그린다
-            // (psoDesc{} 의 기본값이 FALSE 다). 시야 거리 설정(gv_viewDistanceScale)이 먼 평면을 당겨도 DX12 에서만 먼 기하가 남았다(useroptions distance 0.307, 나머지 0.665).
-            psoDesc.RasterizerState.DepthClipEnable = renderState._bEnableDepthClip != SW_FALSE ? TRUE : FALSE;
-            // 깊이 바이어스 — 다른 백엔드와 같은 상수 · 기울기 두 칸이다(FixedRenderState::_depthBias).
-            psoDesc.RasterizerState.DepthBias            = renderState._depthBias;
-            psoDesc.RasterizerState.SlopeScaledDepthBias = renderState._slopeScaledDepthBias;
-            psoDesc.SampleMask                           = MathUtil::kMaxUInt32;
-            psoDesc.PrimitiveTopologyType                = stages._bHasTessellation != SW_FALSE ? D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH : D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+            // 채우기 · 컬 · 깊이 자르기는 DX11 과 같은 함수로 옮긴다. psoDesc{} 의 0 기본값(깊이 자르기 끔)이 남으면 DX12 만 먼 평면 밖 기하를 깊이 1 로 눌러 그렸다.
+            RHIDxRenderState::fillRasterizer( renderState, psoDesc.RasterizerState );
+            psoDesc.SampleMask            = MathUtil::kMaxUInt32;
+            psoDesc.PrimitiveTopologyType = stages._bHasTessellation != SW_FALSE ? D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH : D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
             // 뎁스 전용은 RT 가 0 개다. 1 로 두고 R8G8B8A8 을 선언하면 실제로는 DSV 만 바인딩되는 것과 어긋난다.
             psoDesc.NumRenderTargets = stages._numRenderTargets;
             if ( psoDesc.NumRenderTargets > 8 )
                 psoDesc.NumRenderTargets = 8;
             psoDesc.BlendState.IndependentBlendEnable = TRUE; // 꺼 두면 0 번 값이 모든 타깃에 간다
-            // 쓰지 않는 칸도 유효한 계수여야 한다(0 은 D3D12_BLEND 값이 아니다). 쓰기 마스크는 0 이다 — 타깃이 없다.
-            for ( D3D12_RENDER_TARGET_BLEND_DESC& unusedTarget : psoDesc.BlendState.RenderTarget )
+            // 쓰지 않는 칸도 기본 상태로 채운다(0 은 D3D12_BLEND 값이 아니다). 쓰기 마스크는 0 이다 — 타깃이 없다.
+            const BlendTargetState unusedTarget{};
+            for ( UINT targetIndex = 0; targetIndex < D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT; ++targetIndex )
             {
-                unusedTarget.SrcBlend       = D3D12_BLEND_ONE;
-                unusedTarget.DestBlend      = D3D12_BLEND_ZERO;
-                unusedTarget.BlendOp        = D3D12_BLEND_OP_ADD;
-                unusedTarget.SrcBlendAlpha  = D3D12_BLEND_ONE;
-                unusedTarget.DestBlendAlpha = D3D12_BLEND_ZERO;
-                unusedTarget.BlendOpAlpha   = D3D12_BLEND_OP_ADD;
-                unusedTarget.LogicOp        = D3D12_LOGIC_OP_NOOP;
+                D3D12_RENDER_TARGET_BLEND_DESC& target = psoDesc.BlendState.RenderTarget[targetIndex];
+                const bool                      bUsed  = targetIndex < psoDesc.NumRenderTargets;
+                RHIDxRenderState::fillBlendTarget( bUsed ? renderState._arrBlendTarget[targetIndex < kMaxColorAttachments ? targetIndex : 0u] : unusedTarget, target );
+                target.LogicOp = D3D12_LOGIC_OP_NOOP;
+                if ( bUsed )
+                    psoDesc.RTVFormats[targetIndex] = DXGIFormatRow::toNative( desc._arrRTVFormat[targetIndex] );
+                else
+                    target.RenderTargetWriteMask = 0;
             }
-            for ( UINT rtvIndex = 0; rtvIndex < psoDesc.NumRenderTargets; ++rtvIndex )
-            {
-                auto&                   rtBlend = psoDesc.BlendState.RenderTarget[rtvIndex];
-                const BlendTargetState& source  = renderState._arrBlendTarget[rtvIndex < kMaxColorAttachments ? rtvIndex : 0u];
-                rtBlend.RenderTargetWriteMask   = static_cast<UINT8>( source._colorWriteMask ); // 비트가 같다(ColorWriteMask)
-                psoDesc.RTVFormats[rtvIndex]    = DXGIFormatRow::toNative( desc._arrRTVFormat[rtvIndex] );
-                rtBlend.BlendEnable             = source._bEnableBlend != SW_FALSE ? TRUE : FALSE;
-                rtBlend.SrcBlend                = RHIDxRenderState::toBlend<D3D12_BLEND>( source._sourceColor );
-                rtBlend.DestBlend               = RHIDxRenderState::toBlend<D3D12_BLEND>( source._destinationColor );
-                rtBlend.BlendOp                 = RHIDxRenderState::toBlendOp<D3D12_BLEND_OP>( source._colorOp );
-                rtBlend.SrcBlendAlpha           = RHIDxRenderState::toBlend<D3D12_BLEND>( source._sourceAlpha );
-                rtBlend.DestBlendAlpha          = RHIDxRenderState::toBlend<D3D12_BLEND>( source._destinationAlpha );
-                rtBlend.BlendOpAlpha            = RHIDxRenderState::toBlendOp<D3D12_BLEND_OP>( source._alphaOp );
-            }
+            // 스텐실 참조 값은 PSO 밖의 상태다 — 레코드에 두고 PSO 를 걸 때 함께 건다.
+            RHIDxRenderState::fillDepthStencil( renderState, psoDesc.DepthStencilState );
             if ( renderState._bEnableDepthTest != SW_FALSE )
             {
-                psoDesc.DepthStencilState.DepthEnable    = TRUE;
-                psoDesc.DepthStencilState.DepthWriteMask = ( renderState._bEnableDepthWrite != SW_FALSE )
-                                                             ? D3D12_DEPTH_WRITE_MASK_ALL
-                                                             : D3D12_DEPTH_WRITE_MASK_ZERO;
-                psoDesc.DepthStencilState.DepthFunc      = RHIDxRenderState::toCompare<D3D12_COMPARISON_FUNC>( renderState._depthCompare );
-                psoDesc.DSVFormat                        = DXGIFormatRow::toNative( desc._depthStencilFormat );
-                // 스텐실 참조 값은 PSO 밖의 상태다 — 레코드에 두고 PSO 를 걸 때 함께 건다.
-                psoDesc.DepthStencilState.StencilEnable                = renderState._bEnableStencil != SW_FALSE ? TRUE : FALSE;
-                psoDesc.DepthStencilState.StencilReadMask              = renderState._stencilReadMask;
-                psoDesc.DepthStencilState.StencilWriteMask             = renderState._stencilWriteMask;
-                psoDesc.DepthStencilState.FrontFace.StencilFailOp      = RHIDxRenderState::toStencilOp<D3D12_STENCIL_OP>( renderState._stencilFrontFail );
-                psoDesc.DepthStencilState.FrontFace.StencilDepthFailOp = RHIDxRenderState::toStencilOp<D3D12_STENCIL_OP>( renderState._stencilFrontDepthFail );
-                psoDesc.DepthStencilState.FrontFace.StencilPassOp      = RHIDxRenderState::toStencilOp<D3D12_STENCIL_OP>( renderState._stencilFrontPass );
-                psoDesc.DepthStencilState.FrontFace.StencilFunc        = RHIDxRenderState::toCompare<D3D12_COMPARISON_FUNC>( renderState._stencilFrontCompare );
-                psoDesc.DepthStencilState.BackFace.StencilFailOp       = RHIDxRenderState::toStencilOp<D3D12_STENCIL_OP>( renderState._stencilBackFail );
-                psoDesc.DepthStencilState.BackFace.StencilDepthFailOp  = RHIDxRenderState::toStencilOp<D3D12_STENCIL_OP>( renderState._stencilBackDepthFail );
-                psoDesc.DepthStencilState.BackFace.StencilPassOp       = RHIDxRenderState::toStencilOp<D3D12_STENCIL_OP>( renderState._stencilBackPass );
-                psoDesc.DepthStencilState.BackFace.StencilFunc         = RHIDxRenderState::toCompare<D3D12_COMPARISON_FUNC>( renderState._stencilBackCompare );
+                psoDesc.DSVFormat = DXGIFormatRow::toNative( desc._depthStencilFormat );
             }
             else
             {
-                psoDesc.DepthStencilState.DepthEnable    = FALSE;
+                // 깊이 타깃이 없는 패스다. DSV 형식이 없으니 깊이 쓰기 · 스텐실도 끈다.
                 psoDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+                psoDesc.DepthStencilState.StencilEnable  = FALSE;
                 psoDesc.DSVFormat                        = DXGI_FORMAT_UNKNOWN;
             }
             psoDesc.SampleDesc.Count = 1;

@@ -34,6 +34,10 @@ namespace sw
                        static_cast<int32>( D3D11_STENCIL_OP_INCR_SAT ) == D3D12_STENCIL_OP_INCR_SAT && static_cast<int32>( D3D11_STENCIL_OP_DECR_SAT ) == D3D12_STENCIL_OP_DECR_SAT && static_cast<int32>( D3D11_STENCIL_OP_INVERT ) == D3D12_STENCIL_OP_INVERT &&
                        static_cast<int32>( D3D11_STENCIL_OP_INCR ) == D3D12_STENCIL_OP_INCR && static_cast<int32>( D3D11_STENCIL_OP_DECR ) == D3D12_STENCIL_OP_DECR,
                    "D3D11_STENCIL_OP and D3D12_STENCIL_OP must share values" );
+    static_assert( static_cast<int32>( D3D11_FILL_WIREFRAME ) == D3D12_FILL_MODE_WIREFRAME && static_cast<int32>( D3D11_FILL_SOLID ) == D3D12_FILL_MODE_SOLID &&
+                       static_cast<int32>( D3D11_CULL_NONE ) == D3D12_CULL_MODE_NONE && static_cast<int32>( D3D11_CULL_FRONT ) == D3D12_CULL_MODE_FRONT &&
+                       static_cast<int32>( D3D11_CULL_BACK ) == D3D12_CULL_MODE_BACK,
+                   "D3D11 and D3D12 fill and cull modes must share values" );
 
     /** @brief 렌더 상태 값을 D3D 값으로 옮깁니다. 표는 D3D12 값이고(위 static_assert 로 D3D11 과 같다) 상태를 더하고 줄을 잊으면 `makeKeyedEnumTable` 이 컴파일을 멈춘다. */
     struct RHIDxRenderState
@@ -101,6 +105,59 @@ namespace sw
         static TDxEnum toStencilOp( StencilOp op )
         {
             return static_cast<TDxEnum>( kArrStencilOp[op] );
+        }
+
+        /** @brief 래스터 칸(채우기 · 컬 · 앞면 · 깊이 자르기 · 바이어스)을 `D3D11_RASTERIZER_DESC` · `D3D12_RASTERIZER_DESC` 에 옮깁니다(필드 이름 · 값이 같다). 가위 · 다중 표본 칸은 부르는 쪽 몫이다. */
+        template <typename TDxRasterizer>
+        static void fillRasterizer( const RenderState& state, TDxRasterizer& out )
+        {
+            const D3D12_FILL_MODE fillMode = state._fillMode == FillMode::Wireframe ? D3D12_FILL_MODE_WIREFRAME : D3D12_FILL_MODE_SOLID;
+            const D3D12_CULL_MODE cullMode = state._cullMode == CullMode::Front ? D3D12_CULL_MODE_FRONT : ( state._cullMode == CullMode::Back ? D3D12_CULL_MODE_BACK : D3D12_CULL_MODE_NONE );
+            out.FillMode                   = static_cast<decltype( out.FillMode )>( fillMode );
+            out.CullMode                   = static_cast<decltype( out.CullMode )>( cullMode );
+            out.FrontCounterClockwise      = state._frontFace == FrontFace::CounterClockwise ? TRUE : FALSE;
+            // 기본은 가까운 · 먼 평면에서 자른다(Vulkan depthClampEnable 끔 · GL GL_DEPTH_CLAMP 끔과 같다). D3D12 서술의 0 기본값은 자르지 않는다.
+            out.DepthClipEnable      = state._bEnableDepthClip != SW_FALSE ? TRUE : FALSE;
+            out.DepthBias            = state._depthBias; // 다른 백엔드와 같은 상수 · 기울기 두 칸(FixedRenderState::_depthBias)
+            out.SlopeScaledDepthBias = state._slopeScaledDepthBias;
+        }
+
+        /** @brief 깊이 · 스텐실 칸을 `D3D11_DEPTH_STENCIL_DESC` · `D3D12_DEPTH_STENCIL_DESC` 에 옮깁니다. 스텐실 참조 값은 PSO 밖의 상태라 부르는 쪽이 레코드에 둔다. */
+        template <typename TDxDepthStencil>
+        static void fillDepthStencil( const RenderState& state, TDxDepthStencil& out )
+        {
+            using TCompare       = decltype( out.DepthFunc );
+            using TStencilOp     = decltype( out.FrontFace.StencilFailOp );
+            using TWriteMask     = decltype( out.DepthWriteMask );
+            out.DepthEnable      = state._bEnableDepthTest != SW_FALSE ? TRUE : FALSE;
+            out.DepthWriteMask   = static_cast<TWriteMask>( state._bEnableDepthWrite != SW_FALSE ? D3D12_DEPTH_WRITE_MASK_ALL : D3D12_DEPTH_WRITE_MASK_ZERO );
+            out.DepthFunc        = toCompare<TCompare>( state._depthCompare );
+            out.StencilEnable    = state._bEnableStencil != SW_FALSE ? TRUE : FALSE;
+            out.StencilReadMask  = state._stencilReadMask;
+            out.StencilWriteMask = state._stencilWriteMask;
+            out.FrontFace        = { toStencilOp<TStencilOp>( state._stencilFrontFail ), toStencilOp<TStencilOp>( state._stencilFrontDepthFail ),
+                                     toStencilOp<TStencilOp>( state._stencilFrontPass ), toCompare<TCompare>( state._stencilFrontCompare ) };
+            out.BackFace         = { toStencilOp<TStencilOp>( state._stencilBackFail ), toStencilOp<TStencilOp>( state._stencilBackDepthFail ),
+                                     toStencilOp<TStencilOp>( state._stencilBackPass ), toCompare<TCompare>( state._stencilBackCompare ) };
+        }
+
+        /**
+         * @brief 렌더 타깃 하나의 블렌드 칸을 `D3D11_RENDER_TARGET_BLEND_DESC` · `D3D12_RENDER_TARGET_BLEND_DESC` 에 옮깁니다(쓰기 마스크 비트도 같다, ColorWriteMask).
+         * @details 쓰지 않는 칸도 기본 상태(`BlendTargetState{}`)로 채운다. 0 은 D3D 블렌드 계수 값이 아니다.
+         */
+        template <typename TDxBlendTarget>
+        static void fillBlendTarget( const BlendTargetState& source, TDxBlendTarget& out )
+        {
+            using TBlend              = decltype( out.SrcBlend );
+            using TBlendOp            = decltype( out.BlendOp );
+            out.RenderTargetWriteMask = static_cast<UINT8>( source._colorWriteMask );
+            out.BlendEnable           = source._bEnableBlend != SW_FALSE ? TRUE : FALSE;
+            out.SrcBlend              = toBlend<TBlend>( source._sourceColor );
+            out.DestBlend             = toBlend<TBlend>( source._destinationColor );
+            out.BlendOp               = toBlendOp<TBlendOp>( source._colorOp );
+            out.SrcBlendAlpha         = toBlend<TBlend>( source._sourceAlpha );
+            out.DestBlendAlpha        = toBlend<TBlend>( source._destinationAlpha );
+            out.BlendOpAlpha          = toBlendOp<TBlendOp>( source._alphaOp );
         }
 
         /** @brief 뷰포트를 `D3D11_VIEWPORT` · `D3D12_VIEWPORT` 로 옮깁니다(필드 이름이 같다). */

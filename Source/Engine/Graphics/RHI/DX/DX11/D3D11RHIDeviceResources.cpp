@@ -883,13 +883,7 @@ namespace sw
 
         const RenderState&    renderState = desc._renderState;
         D3D11_RASTERIZER_DESC rasterizerDesc{};
-        rasterizerDesc.FillMode              = ( renderState._fillMode == FillMode::Wireframe ) ? D3D11_FILL_WIREFRAME : D3D11_FILL_SOLID;
-        rasterizerDesc.CullMode              = ( renderState._cullMode == CullMode::Front ) ? D3D11_CULL_FRONT : ( ( renderState._cullMode == CullMode::Back ) ? D3D11_CULL_BACK : D3D11_CULL_NONE );
-        rasterizerDesc.FrontCounterClockwise = renderState._frontFace == FrontFace::CounterClockwise ? TRUE : FALSE;
-        rasterizerDesc.DepthClipEnable       = renderState._bEnableDepthClip != SW_FALSE ? TRUE : FALSE;
-        // 깊이 바이어스 — 다른 백엔드와 같은 상수 · 기울기 두 칸이다(FixedRenderState::_depthBias).
-        rasterizerDesc.DepthBias            = renderState._depthBias;
-        rasterizerDesc.SlopeScaledDepthBias = renderState._slopeScaledDepthBias;
+        RHIDxRenderState::fillRasterizer( renderState, rasterizerDesc );
         // 가위는 항상 켠다. 뷰포트를 바인딩하는 곳(setViewport, beginRenderPass, beginFrame)이 가위도 뷰포트 전체로 함께 바인딩하므로
         // setScissorRect 를 부르지 않은 드로우는 지금과 같다(언리얼 D3D11 래스터라이저 상태와 같은 방식).
         rasterizerDesc.ScissorEnable = TRUE;
@@ -907,35 +901,12 @@ namespace sw
             const BlendTargetState unusedTarget{};
             for ( uint32 targetIndex = 0; targetIndex < D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT; ++targetIndex )
             {
-                // 쓰지 않는 칸도 유효한 계수여야 한다(0 은 D3D11_BLEND 값이 아니다).
-                const BlendTargetState&         source = targetIndex < kMaxColorAttachments ? renderState._arrBlendTarget[targetIndex] : unusedTarget;
-                D3D11_RENDER_TARGET_BLEND_DESC& target = blendDesc.RenderTarget[targetIndex];
-                target.RenderTargetWriteMask           = static_cast<UINT8>( source._colorWriteMask ); // 비트가 같다(ColorWriteMask)
-                target.BlendEnable                     = source._bEnableBlend != SW_FALSE ? TRUE : FALSE;
-                target.SrcBlend                        = RHIDxRenderState::toBlend<D3D11_BLEND>( source._sourceColor );
-                target.DestBlend                       = RHIDxRenderState::toBlend<D3D11_BLEND>( source._destinationColor );
-                target.BlendOp                         = RHIDxRenderState::toBlendOp<D3D11_BLEND_OP>( source._colorOp );
-                target.SrcBlendAlpha                   = RHIDxRenderState::toBlend<D3D11_BLEND>( source._sourceAlpha );
-                target.DestBlendAlpha                  = RHIDxRenderState::toBlend<D3D11_BLEND>( source._destinationAlpha );
-                target.BlendOpAlpha                    = RHIDxRenderState::toBlendOp<D3D11_BLEND_OP>( source._alphaOp );
+                RHIDxRenderState::fillBlendTarget( targetIndex < kMaxColorAttachments ? renderState._arrBlendTarget[targetIndex] : unusedTarget, blendDesc.RenderTarget[targetIndex] );
             }
             D3D11_DEPTH_STENCIL_DESC dsDesc{};
-            dsDesc.DepthEnable                  = ( renderState._bEnableDepthTest != SW_FALSE ) ? TRUE : FALSE;
-            dsDesc.DepthWriteMask               = ( renderState._bEnableDepthWrite != SW_FALSE ) ? D3D11_DEPTH_WRITE_MASK_ALL : D3D11_DEPTH_WRITE_MASK_ZERO;
-            dsDesc.DepthFunc                    = RHIDxRenderState::toCompare<D3D11_COMPARISON_FUNC>( renderState._depthCompare );
-            dsDesc.StencilEnable                = renderState._bEnableStencil != SW_FALSE ? TRUE : FALSE;
-            dsDesc.StencilReadMask              = renderState._stencilReadMask;
-            dsDesc.StencilWriteMask             = renderState._stencilWriteMask;
-            dsDesc.FrontFace.StencilFailOp      = RHIDxRenderState::toStencilOp<D3D11_STENCIL_OP>( renderState._stencilFrontFail );
-            dsDesc.FrontFace.StencilDepthFailOp = RHIDxRenderState::toStencilOp<D3D11_STENCIL_OP>( renderState._stencilFrontDepthFail );
-            dsDesc.FrontFace.StencilPassOp      = RHIDxRenderState::toStencilOp<D3D11_STENCIL_OP>( renderState._stencilFrontPass );
-            dsDesc.FrontFace.StencilFunc        = RHIDxRenderState::toCompare<D3D11_COMPARISON_FUNC>( renderState._stencilFrontCompare );
-            dsDesc.BackFace.StencilFailOp       = RHIDxRenderState::toStencilOp<D3D11_STENCIL_OP>( renderState._stencilBackFail );
-            dsDesc.BackFace.StencilDepthFailOp  = RHIDxRenderState::toStencilOp<D3D11_STENCIL_OP>( renderState._stencilBackDepthFail );
-            dsDesc.BackFace.StencilPassOp       = RHIDxRenderState::toStencilOp<D3D11_STENCIL_OP>( renderState._stencilBackPass );
-            dsDesc.BackFace.StencilFunc         = RHIDxRenderState::toCompare<D3D11_COMPARISON_FUNC>( renderState._stencilBackCompare );
-            pso._stencilRef                     = renderState._stencilRef;
-            const bool bStateFailed             = isHrSuccess( _device->CreateBlendState( &blendDesc, pso._blendState.GetAddressOf() ), "CreateBlendState" ) == false ||
+            RHIDxRenderState::fillDepthStencil( renderState, dsDesc );
+            pso._stencilRef         = renderState._stencilRef;
+            const bool bStateFailed = isHrSuccess( _device->CreateBlendState( &blendDesc, pso._blendState.GetAddressOf() ), "CreateBlendState" ) == false ||
                                       isHrSuccess( _device->CreateDepthStencilState( &dsDesc, pso._depthStencilState.GetAddressOf() ), "CreateDepthStencilState" ) == false;
             if ( bStateFailed )
             {
