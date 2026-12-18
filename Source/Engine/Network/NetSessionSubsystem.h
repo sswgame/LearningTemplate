@@ -609,6 +609,6 @@ namespace sw
         uint64                               _clientHostFrameNumber;   ///< 클라이언트 호스트 — 프레임 앞 훅이 센 프레임 수(리슨 호스트의 `[frame=N]`)
         uint8                                _bFrameClockShown;        ///< 클라이언트 호스트 — 로그 꼬리표를 붙여 두었다(서버가 아니게 되면 뗀다)
 
-        SW_SUBSYSTEM_SLOT( NetSessionSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( NetSessionSubsystem, Required, GameVisible );
     };
 } // namespace sw

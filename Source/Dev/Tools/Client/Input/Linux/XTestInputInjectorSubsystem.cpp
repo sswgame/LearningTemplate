@@ -55,7 +55,7 @@ namespace sw
     private:
         [[maybe_unused]] void* _pDisplay; ///< `Display*` — X11 헤더는 XTest 구성에서만 들어와 불투명하게 둔다. XTest 없는 구성(빈 구현)은 읽지 않는다.
 
-        SW_SUBSYSTEM_SLOT( XTestInputInjectorSubsystem, Optional );
+        SW_SUBSYSTEM_SLOT( XTestInputInjectorSubsystem, Optional, HostOnly );
     };
 } // namespace sw
 
@@ -280,7 +280,8 @@ namespace sw
         }
     } // namespace
 
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( XTestInputInjectorSubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( XTestInputInjectorSubsystem ) ); // 엔진 범위 서비스(아래 층이라 모듈 부분 `SW_MODULE_PART` 를 쓸 수 없다)
+    SW_ENGINE_SUBSYSTEM_SLOT( XTestInputInjectorSubsystem );
+    SW_ENGINE_SUBSYSTEM( XTestInputInjectorSubsystem, Shared, engine::kDefaultSubsystemFactory ); // 엔진 범위 서비스(아래 층이라 모듈 부분 `SW_MODULE_PART` 를 쓸 수 없다)
 
     SW_DEV_COMMAND( XTestInput, "input.xtest", "input.xtest move <x> <y> | button <1-9> <down|up|click> | key <keysym> <down|up|tap>",
                     "Inject mouse / key input into the X server through XTest (screen coordinates; X11 window input checks)", &runXTest );

@@ -265,6 +265,6 @@ namespace sw
         atomic<uint8>  _bBufferListRequested{ SW_FALSE };
         atomic<uint8>  _bRecording{ SW_FALSE };
 
-        SW_SUBSYSTEM_SLOT( RenderDebugRegistrySubsystem, Optional );
+        SW_SUBSYSTEM_SLOT( RenderDebugRegistrySubsystem, Optional, HostOnly );
     };
 } // namespace sw

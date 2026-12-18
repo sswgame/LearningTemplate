@@ -170,6 +170,6 @@ namespace sw
         uint64              _nextOrder;
         UIOwnedScreen       _screen;
 
-        SW_SUBSYSTEM_SLOT( UINotificationSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( UINotificationSubsystem, Required, GameVisible );
     };
 } // namespace sw

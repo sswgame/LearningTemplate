@@ -202,6 +202,6 @@ namespace sw
         deque<CompletedItem> _listCompleted;
         bool _bInitialized   SW_GUARDED_BY( _mutex );
 
-        SW_SUBSYSTEM_SLOT( AssetStreamingQueueSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( AssetStreamingQueueSubsystem, Required, HostOnly );
     };
 } // namespace sw

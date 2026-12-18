@@ -55,6 +55,6 @@ namespace sw
     private:
         RegistrationList<UICommandDelegate> _registry; ///< 등록은 구독 있는 값(`addOverride`) — 구독이 풀리면 거두거나 덮었던 값으로 돌아간다
 
-        SW_SUBSYSTEM_SLOT( UIGlobalCommandRegistrySubsystem, Required );
+        SW_SUBSYSTEM_SLOT( UIGlobalCommandRegistrySubsystem, Required, GameVisible );
     };
 } // namespace sw

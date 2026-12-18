@@ -130,6 +130,6 @@ namespace sw
         Subscription              _widgetSkinChangedSubscription;  ///< 위젯 기본 겉모습이 바뀐 알림 구독
         Subscription              _themeChangedSubscription;       ///< 테마가 바뀐 알림 구독
 
-        SW_SUBSYSTEM_SLOT( UIOffscreenScreensSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( UIOffscreenScreensSubsystem, Required, HostOnly );
     };
 } // namespace sw

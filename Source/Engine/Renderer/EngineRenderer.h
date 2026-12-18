@@ -154,10 +154,9 @@ namespace sw
         /** @brief 인자는 `EngineRenderer` 의 것입니다. */
         EngineRendererSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
 
-        const utf8*       getSubsystemName() const override { return kSubsystemName; }
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        // 받은 렌더 스레드 · 렌더러 · RHI 단계보다 늦게 서고 먼저 내린다. 공장이 세 단계를 받아 들고 그 받기가 수명 의존을 적으므로(`EngineSubsystemFactoryScope::get`) 의존을 따로 선언하지 않는다.
         SubsystemHostMask getSubsystemHost() const override;
-        /** @brief 받은 렌더 스레드 단계(그 아래 렌더러 · RHI)보다 늦게 서고 먼저 내린다 — 공장이 세 단계를 받아 든다(`EngineRegistrationList::findLifetimeMismatch`). */
-        span<const utf8* const> getSubsystemDependencies() const override;
 
         /** @brief 공개할 엔진 렌더러입니다. */
         EngineRenderer& getEngineRenderer() { return _renderer; }

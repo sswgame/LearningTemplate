@@ -231,5 +231,6 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( RHIBackendRegistrySubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( RHIBackendRegistrySubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( RHIBackendRegistrySubsystem );
+    SW_ENGINE_SUBSYSTEM( RHIBackendRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

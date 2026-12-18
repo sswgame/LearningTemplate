@@ -161,6 +161,6 @@ namespace sw
         DeterministicRunPolicy _policy;
         ManualClock            _fixedStepClock; ///< 고정 프레임 시간으로 도는 동안의 엔진 시계
 
-        SW_SUBSYSTEM_SLOT( DeterministicRunSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( DeterministicRunSubsystem, Required, GameVisible );
     };
 } // namespace sw

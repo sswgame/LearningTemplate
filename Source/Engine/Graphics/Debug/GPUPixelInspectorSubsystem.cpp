@@ -70,5 +70,6 @@ namespace sw
 namespace sw
 {
     // 픽셀 검사기의 선택 — 백엔드를 바꿔도 같은 실행의 것이다(개발 명령이 쓰고 렌더러가 읽는다).
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( GPUPixelInspectorSubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( GPUPixelInspectorSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( GPUPixelInspectorSubsystem );
+    SW_ENGINE_SUBSYSTEM( GPUPixelInspectorSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

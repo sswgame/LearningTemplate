@@ -665,6 +665,6 @@ namespace sw
         atomic<uint8>  _publishedOcclusionTwoPhase;
         atomic<uint8>  _publishedOcclusionLatePhase;
 
-        SW_SUBSYSTEM_SLOT( FrameRenderer, Optional );
+        SW_SUBSYSTEM_SLOT( FrameRenderer, Optional, HostOnly );
     };
 } // namespace sw

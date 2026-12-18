@@ -85,6 +85,6 @@ namespace sw
         PhysicsSettings _settings;
         uint8           _bInitialized : 1;
 
-        SW_SUBSYSTEM_SLOT( PhysicsSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( PhysicsSubsystem, Required, GameVisible );
     };
 } // namespace sw

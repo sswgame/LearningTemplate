@@ -1249,5 +1249,6 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( UserSettingsSubsystem, GameVisible, Process, Startup, (), SW_ENGINE_DEFAULT_FACTORY( UserSettingsSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( UserSettingsSubsystem );
+    SW_ENGINE_SUBSYSTEM( UserSettingsSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

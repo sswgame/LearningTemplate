@@ -585,7 +585,7 @@ namespace sw
     private:
         ContentPackKindSource _kindSource;
 
-        SW_SUBSYSTEM_SLOT( ContentPackKindSourceSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( ContentPackKindSourceSubsystem, Required, HostOnly );
     };
 
     expected<shared_ptr<const ContentPackList>> ContentPackList::loadCached( string_view gamePackRoot )
@@ -601,7 +601,8 @@ namespace sw
     }
 
     // 팩 매니페스트 종류 칸 — 종류 판정(`AssetTypeRegistry::collectPathMatches` · `AssetRefBase`)이 묻는다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( ContentPackKindSourceSubsystem, HostOnly, Process, Shared, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM_SLOT( ContentPackKindSourceSubsystem );
+    SW_ENGINE_SUBSYSTEM( ContentPackKindSourceSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
         ContentPackKindSourceSubsystem& owner = scope.emplaceSubsystem<ContentPackKindSourceSubsystem>();
@@ -609,5 +610,5 @@ namespace sw
     } );
 
     // 위 공장이 건 종류 칸이다(`IAssetKindSource.h`).
-    SW_ENGINE_SUBSYSTEM_SLOT( IAssetKindSource, GameVisible ); // 게임 쪽 같은 팩 종류 찾기(`GamePackDataUtil::tryMakeSiblingKindPath`)도 묻는다
+    SW_ENGINE_SUBSYSTEM_SLOT( IAssetKindSource ); // 게임 쪽 같은 팩 종류 찾기(`GamePackDataUtil::tryMakeSiblingKindPath`)도 묻는다
 } // namespace sw

@@ -257,5 +257,6 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( DebugHUDRegistrySubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( DebugHUDRegistrySubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( DebugHUDRegistrySubsystem );
+    SW_ENGINE_SUBSYSTEM( DebugHUDRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

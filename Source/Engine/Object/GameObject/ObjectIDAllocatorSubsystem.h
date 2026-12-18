@@ -47,6 +47,6 @@ namespace sw
         IDAllocator<uint64, IDPolicy::AtomicMonotonic> _objectIDs;    ///< 오브젝트 id 공간
         IDAllocator<uint64, IDPolicy::AtomicMonotonic> _componentIDs; ///< 컴포넌트 id 공간
 
-        SW_SUBSYSTEM_SLOT( ObjectIDAllocatorSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( ObjectIDAllocatorSubsystem, Required, HostOnly );
     };
 } // namespace sw

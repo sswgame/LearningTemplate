@@ -279,5 +279,6 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( RenderTargetRegistrySubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( RenderTargetRegistrySubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( RenderTargetRegistrySubsystem );
+    SW_ENGINE_SUBSYSTEM( RenderTargetRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

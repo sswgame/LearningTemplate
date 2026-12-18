@@ -84,6 +84,6 @@ namespace sw
         SubscriptionList<> _pauseSubscriptions;
         SubscriptionList<> _worldTimeShareSubscriptions;
 
-        SW_SUBSYSTEM_SLOT( GameTimeScaleSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( GameTimeScaleSubsystem, Required, GameVisible );
     };
 } // namespace sw

@@ -55,7 +55,7 @@ namespace sw
 namespace sw
 {
     // 활성 팩의 `<Engine>` 요소(창 제목 · 스키마 · UI 규칙) — 팩을 마운트한 뒤에 읽는다. 창 · 사용자 설정 · UI 가 이 뒤에 선다.
-    SW_ENGINE_SUBSYSTEM( PackEngineSettingsSubsystem, Process, Startup, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( PackEngineSettingsSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         (void)build;
         const PackEngineSettingsSubsystem& packSettings = scope.emplaceSubsystem<PackEngineSettingsSubsystem>();
@@ -63,5 +63,5 @@ namespace sw
     } );
 
     // 위 공장이 건 팩 설정의 서브시스템 칸(읽기 전용). 엔진과 에디터가 읽는다 — 게임은 자기 `GameSettings` 를 읽는다.
-    SW_ENGINE_SUBSYSTEM_SLOT( PackEngineSettings, HostOnly );
+    SW_ENGINE_SUBSYSTEM_SLOT( PackEngineSettings );
 } // namespace sw

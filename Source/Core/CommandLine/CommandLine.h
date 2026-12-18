@@ -448,7 +448,7 @@ namespace sw
         /** @brief `@파일` 을 읽는 함수입니다(`setResponseFileReader`). 없으면 `@` 인자를 거절한다. */
         ResponseFileReader _pResponseFileReader{ nullptr };
 
-        SW_SUBSYSTEM_SLOT( CommandLine, Required );
+        SW_SUBSYSTEM_SLOT( CommandLine, Required, HostOnly );
     };
 
     template <typename T>

@@ -64,7 +64,7 @@ namespace sw
         /** @brief 커서를 바라면(메뉴가 열렸다) true 입니다 — 마우스 잠금 · 시선을 쉽니다. */
         [[nodiscard]] virtual bool shouldShowCursor() const = 0;
 
-        SW_SUBSYSTEM_SLOT( IInputCaptureQuery, Optional );
+        SW_SUBSYSTEM_SLOT( IInputCaptureQuery, Optional, GameVisible );
     };
 } // namespace sw
 

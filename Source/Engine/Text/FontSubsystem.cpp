@@ -407,5 +407,6 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( FontSubsystem, GameVisible, Process, Startup, (), SW_ENGINE_DEFAULT_FACTORY( FontSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( FontSubsystem );
+    SW_ENGINE_SUBSYSTEM( FontSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

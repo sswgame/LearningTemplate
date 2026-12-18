@@ -79,6 +79,6 @@ namespace sw
         virtual void shiftOriginInternal( const float3& delta )                                                                                                      = 0;
 
     private:
-        SW_SUBSYSTEM_SLOT( IDebugDrawQueue, Optional );
+        SW_SUBSYSTEM_SLOT( IDebugDrawQueue, Optional, GameVisible );
     };
 } // namespace sw

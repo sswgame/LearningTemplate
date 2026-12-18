@@ -269,6 +269,6 @@ namespace sw
         vector<AssetIndexLayer>          _listBaseIndexLayer;              ///< 마지막으로 지은 바닥 층(`buildBaseIndexLayers`) — 다시 짓기가 패치 층을 뒤에 쌓는다
         uint8                            _bSourceIndexBaseReady : 1;       ///< 소스 바닥 층(콘텐츠 스캔)을 지었으면 1 — 다시 짓기가 스캔을 건너뛴다
 
-        SW_SUBSYSTEM_SLOT( AssetManager, Required );
+        SW_SUBSYSTEM_SLOT( AssetManager, Required, GameVisible );
     };
 } // namespace sw

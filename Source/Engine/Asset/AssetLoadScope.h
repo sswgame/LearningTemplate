@@ -61,7 +61,7 @@ namespace sw
         /** @brief 씬 갱신(컴포넌트 틱 · 프레임 시스템)이 도는 동안인지를 받습니다(게임 스레드 — `Engine::updateScenes`). */
         virtual void setSceneUpdateActive( bool bActive ) = 0;
 
-        SW_SUBSYSTEM_SLOT( IAssetLoadObserver, Optional );
+        SW_SUBSYSTEM_SLOT( IAssetLoadObserver, Optional, HostOnly );
     };
 } // namespace sw
 

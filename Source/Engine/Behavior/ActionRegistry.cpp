@@ -149,5 +149,5 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_SLOT( IActionCallObserver, HostOnly );
+    SW_ENGINE_SUBSYSTEM_SLOT( IActionCallObserver );
 } // namespace sw

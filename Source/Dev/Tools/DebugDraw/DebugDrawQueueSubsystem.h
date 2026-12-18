@@ -223,6 +223,6 @@ namespace sw
         ToolState<unordered_set<hashed_string>> _setDisabledCategory SW_GUARDED_BY( _mutex ){ *this, unordered_set<hashed_string>{}, &_mutex };
         EngineView                                                   _engineView{ *this };
 
-        SW_SUBSYSTEM_SLOT( DebugDrawQueueSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( DebugDrawQueueSubsystem, Required, GameVisible );
     };
 } // namespace sw

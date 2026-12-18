@@ -394,6 +394,6 @@ namespace sw
         /** @brief @p character 의 스텝이 끝났습니다. @p stepVelocity 는 백엔드에 넘긴 속도(요청 + 루트 모션 + 면 + 공중 관성, 수직 포함), @p result 는 그 결과입니다. */
         virtual void onCharacterStep( const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result ) = 0;
 
-        SW_SUBSYSTEM_SLOT( ICharacterStepObserver, Optional );
+        SW_SUBSYSTEM_SLOT( ICharacterStepObserver, Optional, HostOnly );
     };
 } // namespace sw

@@ -182,5 +182,6 @@ namespace sw
 namespace sw
 {
     // 테마 — 화면 스택과 오프스크린 화면이 같이 본다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( UIThemeSubsystem, GameVisible, Process, Startup, (), SW_ENGINE_DEFAULT_FACTORY( UIThemeSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( UIThemeSubsystem );
+    SW_ENGINE_SUBSYSTEM( UIThemeSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

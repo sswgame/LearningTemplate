@@ -218,7 +218,7 @@ namespace sw
         {
             // 초기화 · 종료할 것이 없고 수명만 있는 공용 서브시스템다 — 엔진 범위의 어느 것보다 먼저 서고 나중에 사라진다(누가 소멸자에서 부르든 살아 있다).
             _sharedScope.setParentScope( &_coreScope );
-            // 무엇을 만드는지와 만드는 법 · 먼저 만들 것은 서브시스템마다 제 .cpp 의 등록 줄이다(중앙 목록이 없다). 호스트가 직접 쓰는 것은 범위에서 타입으로 찾는다.
+            // 무엇을 만드는지와 만드는 법은 서브시스템마다 제 .cpp 의 등록 줄이다(중앙 목록이 없다). 만드는 순서는 공장이 받는 타입(`get<T>`)이 정한다. 호스트가 직접 쓰는 것은 범위에서 타입으로 찾는다.
             engine::EngineSubsystemBuild serviceBuild;
             engine::EngineRegistrationList::getGlobal().buildSubsystems( engine::EngineSubsystemStage::Shared, _sharedScope, serviceBuild );
             _pEventDispatcher = _sharedScope.find<EventDispatcherSubsystem>();
@@ -676,6 +676,6 @@ namespace sw
 namespace sw
 {
     // 개발 도구가 구현을 거는 엔진 창구 칸 — 정의는 엔진에 있어 개발 도구를 짓지 않는 구성(배포)에서도 읽는 쪽이 링크되고 칸은 빈다.
-    SW_ENGINE_SUBSYSTEM_SLOT( IDebugDrawQueue, GameVisible );
-    SW_ENGINE_SUBSYSTEM_SLOT( IVisualLogger, GameVisible );
+    SW_ENGINE_SUBSYSTEM_SLOT( IDebugDrawQueue );
+    SW_ENGINE_SUBSYSTEM_SLOT( IVisualLogger );
 } // namespace sw

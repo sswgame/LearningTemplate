@@ -37,6 +37,6 @@ namespace sw
         /** @brief 게임 update 가 돌지 않는 동안(에디터 멈춤 · Simulate) 화면 그리기와 포인터 입력을 막습니다. */
         virtual void setOnScreenSuppressed( bool bSuppressed ) = 0;
 
-        SW_SUBSYSTEM_SLOT( IEngineUI, Optional );
+        SW_SUBSYSTEM_SLOT( IEngineUI, Optional, GameVisible );
     };
 } // namespace sw

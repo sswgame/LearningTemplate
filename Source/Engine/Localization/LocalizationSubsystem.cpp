@@ -1379,5 +1379,6 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( LocalizationSubsystem, GameVisible, GameInstance, Shared, (), SW_ENGINE_DEFAULT_FACTORY( LocalizationSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( LocalizationSubsystem );
+    SW_ENGINE_SUBSYSTEM( LocalizationSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

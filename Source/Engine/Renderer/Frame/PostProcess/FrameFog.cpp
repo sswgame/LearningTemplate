@@ -57,7 +57,7 @@ namespace sw
     private:
         std::atomic<uint8> _state;
 
-        SW_SUBSYSTEM_SLOT( FrameFogVolumeSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( FrameFogVolumeSubsystem, Required, HostOnly );
     };
 
     std::atomic<uint8>& FrameFogInternal::lastMainVolumeState()
@@ -144,5 +144,6 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( FrameFogVolumeSubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( FrameFogVolumeSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( FrameFogVolumeSubsystem );
+    SW_ENGINE_SUBSYSTEM( FrameFogVolumeSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

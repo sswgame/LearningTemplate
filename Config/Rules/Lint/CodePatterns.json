@@ -372,7 +372,6 @@
         "Source/Engine/Window/Linux/Wayland/WaylandWindow.cpp|s_relativePointerListener": "Wayland 콜백 표 — C 구조체에 이 파일의 함수 포인터만 채우는 상수다. libwayland 가 표 주소를 쥐므로 이미지 수명 저장소여야 한다.",
         "Source/Engine/Window/Linux/Wayland/WaylandWindow.cpp|s_textInputListener": "Wayland 콜백 표 — C 구조체에 이 파일의 함수 포인터만 채우는 상수다. libwayland 가 표 주소를 쥐므로 이미지 수명 저장소여야 한다.",
         "Source/Engine/Audio/DSP/AudioEffect.cpp|kArrEffectType": "효과 종류 표 — 입력이 코드 상수(이름 · 매개변수 배열 · 개수 · 생성 함수 포인터)뿐이라 정적 초기화 차례와 무관하게 같은 값이다.",
-        "Source/Engine/Base/EngineSubsystemRegistration.h|kArrHash": "선행 서브시스템 형식 해시 표 — 형식 이름의 해시만 담는 상수다(설정 · 다른 TU 의 값을 읽지 않는다).",
         "Source/Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h|s_recordType": "정적 등록자 — 코덱을 쓰는 레코드 형식을 배치 대조 목록(DurableRecordTypeList.h)에 올린다. 담는 것은 함수 서명 이름 상수와 TypeInfo 를 돌려주는 람다뿐이고, 람다는 대조할 때 부르므로 정적 초기화 차례에 다른 TU 를 읽지 않는다."
     },
     "_owners": {

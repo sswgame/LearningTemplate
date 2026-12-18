@@ -26,6 +26,6 @@ namespace sw
         /** @brief 레이어 집합 @p layers 를 숨기는 요청을 하나 겁니다. 요청은 레이어마다 세어 쌓이고, 돌려준 구독이 풀리면 요청도 풀립니다. 빈 집합이면 빈 구독입니다. */
         [[nodiscard]] virtual Subscription addLayerHideRequest( UILayerMask layers ) = 0;
 
-        SW_SUBSYSTEM_SLOT( IUILayerVisibility, Optional );
+        SW_SUBSYSTEM_SLOT( IUILayerVisibility, Optional, GameVisible );
     };
 } // namespace sw

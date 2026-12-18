@@ -45,7 +45,7 @@ namespace sw
         const utf8* getSubsystemName() const override { return kSubsystemName; }
     };
 
-    SW_MODULE_SUBSYSTEM( Engine, Process, ScheduleSubsystem, ScheduleSubsystem );
+    SW_MODULE_SUBSYSTEM( Engine, ScheduleSubsystem, ScheduleSubsystem );
 } // namespace sw
 
 namespace sw

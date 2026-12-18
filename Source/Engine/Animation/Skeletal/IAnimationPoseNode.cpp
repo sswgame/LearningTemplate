@@ -453,7 +453,8 @@ namespace sw
         _bEngineTypesRegistered = bAllRegistered ? SW_TRUE : SW_FALSE;
     }
 
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AnimationPoseNodeRegistrySubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AnimationPoseNodeRegistrySubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( AnimationPoseNodeRegistrySubsystem );
+    SW_ENGINE_SUBSYSTEM( AnimationPoseNodeRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 
     bool AnimationPoseNodeRegistrySubsystem::registerType( const hashed_string& typeName, const AnimationPoseNodeType& type )
     {

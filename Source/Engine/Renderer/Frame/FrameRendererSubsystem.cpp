@@ -237,8 +237,8 @@ namespace sw
     span<const utf8* const> FrameRendererSubsystem::getSubsystemDependencies() const
     {
         // 렌더 파이프라인은 팩 설정이 요구한 기능(`<Engine><_listRequiredRenderFeature>`)을 받는 계열 파일이다. 2D 정렬 레이어 표는 엔진 파일이고 기동에서 Render2DSettings 가 읽는다.
-        static constexpr const utf8* kArrDependency[] = { PackEngineSettingsSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName, RHISubsystem::kSubsystemName,
-                                                          TaskSubsystem::kSubsystemName };
+        // RHI 는 공장이 받아 의존이 적힌다(`EngineSubsystemFactoryScope::get`).
+        static constexpr const utf8* kArrDependency[] = { PackEngineSettingsSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName, TaskSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
@@ -250,7 +250,7 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM( FrameRendererSubsystem, Process, Startup, ( RHISubsystem ), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( FrameRendererSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         if ( build._pStartupSetup->_bDedicatedServer )
             return;
@@ -261,6 +261,6 @@ namespace sw
     } );
 
     // 위 공장이 건 렌더러 둘의 서브시스템 칸. 비어 있을 수 있다 — 렌더러를 두지 않는 호스트(헤드리스 · 테스트 하네스)는 만들지 않는다.
-    SW_ENGINE_SUBSYSTEM_SLOT( FrameRenderer, HostOnly );
-    SW_ENGINE_SUBSYSTEM_SLOT( OffscreenSceneRenderers, HostOnly );
+    SW_ENGINE_SUBSYSTEM_SLOT( FrameRenderer );
+    SW_ENGINE_SUBSYSTEM_SLOT( OffscreenSceneRenderers );
 } // namespace sw

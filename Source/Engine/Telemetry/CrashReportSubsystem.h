@@ -152,7 +152,7 @@ namespace sw
         CrashReportConsent              _consent;
         uint8                           _bInitialized;
 
-        SW_SUBSYSTEM_SLOT( CrashReportSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( CrashReportSubsystem, Required, GameVisible );
     };
 
     /**

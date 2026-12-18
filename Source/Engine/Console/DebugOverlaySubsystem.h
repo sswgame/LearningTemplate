@@ -67,6 +67,6 @@ namespace sw
          */
         void collectRows( vector<DebugOverlayRow>& outListRow ) const;
 
-        SW_SUBSYSTEM_SLOT( DebugOverlaySubsystem, Required );
+        SW_SUBSYSTEM_SLOT( DebugOverlaySubsystem, Required, GameVisible );
     };
 } // namespace sw

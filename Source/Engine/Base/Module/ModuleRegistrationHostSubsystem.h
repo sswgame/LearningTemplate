@@ -169,6 +169,6 @@ namespace sw
         MountedLocator                                        _hostModuleLocator;                                             ///< 에디터 모듈 범위의 부모(공개한 칸 + 호스트 모듈에 보이는 서브시스템)
 
         // GameFramework(어빌리티 · 온라인 서버)도 단계 알림을 구독해 칸을 `GameVisible` 로 건다(등록 줄은 .cpp).
-        SW_SUBSYSTEM_SLOT( ModuleRegistrationHostSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( ModuleRegistrationHostSubsystem, Required, GameVisible );
     };
 } // namespace sw

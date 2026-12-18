@@ -602,5 +602,6 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( TelemetrySubsystem, GameVisible, Process, Startup, (), SW_ENGINE_DEFAULT_FACTORY( TelemetrySubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( TelemetrySubsystem );
+    SW_ENGINE_SUBSYSTEM( TelemetrySubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

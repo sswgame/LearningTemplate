@@ -247,6 +247,6 @@ namespace sw
         IDAllocator<uint64> _contributionIDAllocator                   SW_GUARDED_BY( _mutex );
         unique_ptr<SubscriptionSourceOf<SubscriptionListImpl<uint64>>> _pSubscriptions; ///< 더한 몫의 구독 목록(`SubscriptionList<>`). 맨 끝 — 먼저 닫혀 진행 중인 해제를 기다린 뒤 위 멤버가 사라진다
 
-        SW_SUBSYSTEM_SLOT( AssetTags, Required );
+        SW_SUBSYSTEM_SLOT( AssetTags, Required, GameVisible );
     };
 } // namespace sw

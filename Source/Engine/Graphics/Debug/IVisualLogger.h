@@ -80,6 +80,6 @@ namespace sw
         virtual void               endFrameInternal()                                                                                                                                                  = 0;
 
     private:
-        SW_SUBSYSTEM_SLOT( IVisualLogger, Optional );
+        SW_SUBSYSTEM_SLOT( IVisualLogger, Optional, GameVisible );
     };
 } // namespace sw

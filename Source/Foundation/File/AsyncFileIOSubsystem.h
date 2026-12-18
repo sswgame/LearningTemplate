@@ -227,7 +227,7 @@ namespace sw
         /**
          * @brief 큐에 남은 요청을 `Canceled` 로 끝내고, OS 에 걸린 요청과 완료 콜백이 모두 끝나기를 기다린 뒤 IO 스레드를 내립니다.
          * @details 큐는 소멸자까지 남아 그 뒤 요청을 `ShutDown` 으로 끝낸다. 다른 스레드가 내리는 동안 요청해도 된다.
-         * @note 완료 콜백을 태스크로 싣는 설정이면 그 `TaskSubsystem` 가 아직 돌고 있어야 합니다(엔진은 Task 단계가 FileIO 보다 늦게 내려간다).
+         * @note 완료 콜백을 태스크로 싣는 설정이면 그 `TaskSubsystem` 가 아직 돌고 있어야 합니다(엔진 공장이 태스크 매니저를 받아 의존이 적히므로 Task 가 FileIO 보다 늦게 내려간다).
          */
         void shutdown();
         /** @brief 기동 순서가 `initialize` 에 넘길 설정입니다(완료 콜백을 싣는 태스크 매니저). 기동 전에 호스트가 정한다. */
@@ -235,8 +235,6 @@ namespace sw
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
-        /** @brief 완료 콜백을 태스크로 싣는다 — 태스크 매니저가 이것보다 늦게 내려간다. */
-        span<const utf8* const> getSubsystemDependencies() const override;
 
         /** @brief 시작했고 요청을 받으면 true 입니다(내렸거나 백엔드가 죽었으면 false). */
         bool isInitialized() const;
@@ -275,6 +273,6 @@ namespace sw
         AsyncFileIODesc                 _startedSettings;   ///< 시작한 설정. 두 번째 `initialize` 가 다른 설정이면 거절한다
         uint8                           _bShutDown : 1;     ///< `shutdown` 을 마쳤다(소유 스레드만 읽고 쓴다)
 
-        SW_SUBSYSTEM_SLOT( AsyncFileIOSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( AsyncFileIOSubsystem, Required, HostOnly );
     };
 } // namespace sw

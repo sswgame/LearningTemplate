@@ -322,6 +322,13 @@ namespace sw
         /** @brief 이 컬렉션 자신의 칸(소유 · 빌림)에 걸린 타입 해시를 건 순서로 @p outListTypeHash 에 씁니다(자식 · 상위는 보지 않는다). 게임 기능 범위(`GameFeatureScope`)의 해제 검사가 켜기 전후를 견준다. */
         void collectBoundTypes( vector<uint64>& outListTypeHash ) const;
 
+        /**
+         * @brief @p dependent 가 @p dependency 에 기댄다고 적습니다. 다음 정렬이 서브시스템이 선언한 의존(`getSubsystemDependencies`)에 이 간선을 더한다.
+         * @details 엔진 서브시스템 공장이 다른 서브시스템을 받아 만들면(`engine::EngineSubsystemFactoryScope::get`) 그 사실을 여기 적는다. 받은 것이 먼저 서고 늦게 내리며,
+         *          교체(`shutdownDependents`)도 따라 내린다(언리얼 `InitializeDependency`). 둘 중 하나라도 이 컬렉션이 소유한 서브시스템이 아니거나 둘이 같으면 멈춘다.
+         */
+        void addDependency( const Subsystem& dependent, const Subsystem& dependency );
+
         /** @brief 의존으로 정렬합니다. 오류(같은 이름 · 모르는 의존 · 순환 · 호스트 어긋남)면 false 이고 `getError` 에 적습니다. */
         [[nodiscard]] bool sort();
 
@@ -443,6 +450,13 @@ namespace sw
             SubsystemModuleVisibility _moduleVisibility{ SubsystemModuleVisibility::ScopeOnly }; ///< 모듈 서브시스템 범위에도 보이는지(소유한 서브시스템의 `kModuleVisibility`)
         };
 
+        /** @brief `addDependency` 가 적은 간선 하나입니다. */
+        struct AddedDependency
+        {
+            const Subsystem* _pDependent;
+            const Subsystem* _pDependency;
+        };
+
         /** @brief 매단 자식 컬렉션 하나입니다(이 컬렉션이 소유한다). */
         struct MountedScope
         {
@@ -482,14 +496,15 @@ namespace sw
         static void* resolveEntry( const Entry& entry );
 
     private:
-        vector<OwnedSubsystem>  _listOwned;          ///< 추가한 순서(자리). 소유한다(`destroyAll` 이 `_pDestroy` 로 지운다)
-        vector<uint32>          _listOrder;          ///< 초기화 순서(자리)
-        vector<vector<uint32>>  _listDependency;     ///< 자리마다 먼저 서야 하는 자리
-        vector<uint32>          _listInitialized;    ///< 초기화한 자리(종료가 역순으로 돈다)
-        vector<uint32>          _listStopped;        ///< `shutdownDependents` 가 내린 자리(초기화 순서)
-        vector<SubsystemTiming> _listInitTiming;     ///< `initializeAll` 이 잰 초기화 시간(`getInitTimings`)
-        vector<SubsystemTiming> _listShutdownTiming; ///< `shutdownAll` 이 잰 종료 시간(`getShutdownTimings`)
-        string                  _error;              ///< 정렬 오류 · 초기화 실패
+        vector<OwnedSubsystem>  _listOwned;           ///< 추가한 순서(자리). 소유한다(`destroyAll` 이 `_pDestroy` 로 지운다)
+        vector<uint32>          _listOrder;           ///< 초기화 순서(자리)
+        vector<vector<uint32>>  _listDependency;      ///< 자리마다 먼저 서야 하는 자리
+        vector<AddedDependency> _listAddedDependency; ///< `addDependency` 가 적은 간선(`destroyAll` 이 비운다)
+        vector<uint32>          _listInitialized;     ///< 초기화한 자리(종료가 역순으로 돈다)
+        vector<uint32>          _listStopped;         ///< `shutdownDependents` 가 내린 자리(초기화 순서)
+        vector<SubsystemTiming> _listInitTiming;      ///< `initializeAll` 이 잰 초기화 시간(`getInitTimings`)
+        vector<SubsystemTiming> _listShutdownTiming;  ///< `shutdownAll` 이 잰 종료 시간(`getShutdownTimings`)
+        string                  _error;               ///< 정렬 오류 · 초기화 실패
         /// @brief 조회 칸(소유 · 빌림)입니다. 범위 대부분(호스트 · 모듈 · 키트)은 칸이 열 몇 개라 인라인에 든다(언리얼 `TInlineAllocator` 자리). 기동 뒤에 칸을 빌려 걸고
         ///        풀어도(시나리오 재생기) 힙 저장소가 새로 자라지 않는다. 힙이면 그 저장소가 허물어도 남는 빌린 칸과 함께 종료 누수 보고에 찍혔다.
         small_vector<Entry, 16>  _listEntry;

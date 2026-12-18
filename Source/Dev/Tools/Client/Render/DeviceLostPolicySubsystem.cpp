@@ -40,21 +40,15 @@ namespace sw
                 _engineRenderer.overrideDeviceLostPolicy( gv_deviceLostPolicy );
             return SubsystemInitResult::Succeeded;
         }
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
-        // 엔진 렌더러를 참조로 든다 — 먼저 서고 나중에 진다.
-        span<const utf8* const> getSubsystemDependencies() const override
-        {
-            static constexpr const utf8* kArrDependency[] = { EngineRendererSubsystem::kSubsystemName };
-            return kArrDependency;
-        }
+        const utf8*       getSubsystemName() const override { return kSubsystemName; }
         SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
     private:
-        IEngineRenderer& _engineRenderer; // 소유하지 않는다 — 같은 기동 범위의 엔진 렌더러 단계가 든다
+        IEngineRenderer& _engineRenderer; // 소유하지 않는다 — 같은 기동 범위의 엔진 렌더러 단계가 든다(공장의 받기가 그것에 기대게 적는다)
     };
 
     // 엔진 렌더러가 선 기동만(렌더러를 끈 기동은 엔진 렌더러가 없다).
-    SW_ENGINE_SUBSYSTEM( DeviceLostPolicySubsystem, Process, Startup, ( EngineRendererSubsystem ), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( DeviceLostPolicySubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         if ( build._pStartupSetup->_bDedicatedServer )
             return;

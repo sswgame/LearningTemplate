@@ -143,7 +143,7 @@ namespace sw
         Driver               _driver;         ///< `ICacheStoreDriver` 로 공개되는 부분
     };
 
-    SW_MODULE_SUBSYSTEM( Engine, Process, CacheStoreSubsystem, ICacheStoreDriver );
+    SW_MODULE_SUBSYSTEM( Engine, CacheStoreSubsystem, ICacheStoreDriver );
 
     expected<unique_ptr<ICacheStore>> CacheStoreSubsystem::createCacheStore( string_view driverName, string_view endpoint, string_view secret, Duration linkDelay )
     {

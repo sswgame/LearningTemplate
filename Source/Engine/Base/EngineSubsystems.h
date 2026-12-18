@@ -49,7 +49,7 @@ namespace sw
         /** @brief @p subsystems 로 묶은 바인딩을 끊습니다. 찾아 둔 서브시스템이 소멸하기 전에 부릅니다. 다른 범위(묶지 못한 엔진)면 아무것도 하지 않는다. */
         SW_API void unlinkEngineSubsystems( const ISubsystemLocator& subsystems );
         /**
-         * @brief 필수 칸(`SW_SUBSYSTEM_SLOT( T, Required )`)을 모두 찾았는지 반환합니다. bind/unbind 때 한 번 센 플래그입니다.
+         * @brief 필수 칸(`SW_SUBSYSTEM_SLOT( T, Required, … )`)을 모두 찾았는지 반환합니다. bind/unbind 때 한 번 센 플래그입니다.
          * @details `Component::getTypeInfo()` 가 캐스트마다 이것을 부르므로 부를 때마다 칸을 훑지 않는다.
          */
         SW_API bool isEveryEngineSubsystemBound();
@@ -91,14 +91,14 @@ namespace sw
 
         /**
          * @brief 엔진 서브시스템 @p T 입니다. 바인딩 뒤에는 늘 있다 — 비었으면 부른 쪽의 잘못이라 멈춥니다.
-         * @details 필수 칸(`SW_SUBSYSTEM_SLOT( T, Required )`)만 됩니다. 비어 있을 수 있는 칸(`Optional`)과 칸이 없는 타입은 컴파일 오류이고 `findSubsystem<T>()` 를 씁니다.
+         * @details 필수 칸(`SW_SUBSYSTEM_SLOT( T, Required, … )`)만 됩니다. 비어 있을 수 있는 칸(`Optional`)과 칸이 없는 타입은 컴파일 오류이고 `findSubsystem<T>()` 를 씁니다.
          *          칸 선언은 타입 헤더에 있으므로 그 헤더를 include 해야 한다(앞으로 선언만으로는 칸이 보이지 않는다).
          */
         template <class T>
         typename SubsystemSlotOf<std::remove_const_t<T>>::Access& getSubsystem()
         {
             using Slot = SubsystemSlotOf<std::remove_const_t<T>>;
-            static_assert( Slot::kRegistered, "engine::getSubsystem<T>: T has no subsystem slot - declare SW_SUBSYSTEM_SLOT in its class (and include its header), register it with SW_ENGINE_SUBSYSTEM_SLOT or SW_ENGINE_SUBSYSTEM_WITH_SLOT, or use engine::findSubsystem<T>()" );
+            static_assert( Slot::kRegistered, "engine::getSubsystem<T>: T has no subsystem slot - declare SW_SUBSYSTEM_SLOT in its class (and include its header), register it with SW_ENGINE_SUBSYSTEM_SLOT, or use engine::findSubsystem<T>()" );
             if constexpr ( Slot::kRegistered )
             {
                 static_assert( Slot::kRequirement == Requirement::Required, "engine::getSubsystem<T>: this slot may be empty (Optional) - use engine::findSubsystem<T>()" );

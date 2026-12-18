@@ -34,7 +34,7 @@ namespace sw
         /** @brief @p assetID 의 교체 id 를 묻습니다(`ResolveFunction` 과 같은 뜻). */
         [[nodiscard]] bool tryResolve( string_view assetID, string& outAssetID ) const { return _pResolve( assetID, outAssetID ); }
 
-        SW_SUBSYSTEM_SLOT( AssetReadRemapHook, Optional );
+        SW_SUBSYSTEM_SLOT( AssetReadRemapHook, Optional, HostOnly );
 
     private:
         const ResolveFunction _pResolve;

@@ -54,5 +54,6 @@ namespace sw
 namespace sw
 {
     // 명령줄의 리플레이 요청 — 게임의 리플레이 세션이 읽는다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( ReplayLaunchSubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( ReplayLaunchSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( ReplayLaunchSubsystem );
+    SW_ENGINE_SUBSYSTEM( ReplayLaunchSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

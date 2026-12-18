@@ -66,6 +66,6 @@ namespace sw
         atomic<uint64> _skippedSerial{ 0 };   ///< 그리지 않은 프레임 수(누적 — 번호로 쓴다)
         atomic<uint64> _completedSerial{ 0 }; ///< 다 따라잡은 마지막 건너뛴 번호
 
-        SW_SUBSYSTEM_SLOT( SimulationOnlyFrameCounterSubsystem, Optional );
+        SW_SUBSYSTEM_SLOT( SimulationOnlyFrameCounterSubsystem, Optional, HostOnly );
     };
 } // namespace sw

@@ -104,6 +104,6 @@ namespace sw
         /** @brief 이 객체가 내준 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CompressionCodecRegistrySubsystem::releaseSubscription, this ) };
 
-        SW_SUBSYSTEM_SLOT( CompressionCodecRegistrySubsystem, Required );
+        SW_SUBSYSTEM_SLOT( CompressionCodecRegistrySubsystem, Required, GameVisible );
     };
 } // namespace sw

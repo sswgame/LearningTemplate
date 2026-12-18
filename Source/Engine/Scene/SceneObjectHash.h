@@ -230,6 +230,6 @@ namespace sw
         /** @brief 제공자 등록의 구독입니다. 풀리면 `releaseProvider` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<const IStateHashProvider*> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<const IStateHashProvider*>::ReleaseFunction, &StateHashHistorySubsystem::releaseProvider, this ) };
 
-        SW_SUBSYSTEM_SLOT( StateHashHistorySubsystem, Optional );
+        SW_SUBSYSTEM_SLOT( StateHashHistorySubsystem, Optional, GameVisible );
     };
 } // namespace sw

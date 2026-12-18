@@ -129,7 +129,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 - 잠금은 `sw::mutex` · `sw::shared_mutex` · `SpinLock` 과 `ScopedLock.h` 가드, `std::` 잠금 금지. 계약은 `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` · `SW_EXCLUDES_LOCK`, "이 스레드 전용" 은 `ThreadRole`. 잎 잠금을 쥔 채 로그를 남기거나 바깥을 부르지 않는다. `SpinLock` 은 다른 잠금을 잡지 않는 잎 잠금에만. 새 락프리 구조를 만들지 않고, 고정 용량 큐를 무한 목록 대신 쓰지 않는다.
 - 서비스는 `engine::` · `game::` · `editor::` 의 `getSubsystem<T>()` / `findSubsystem<T>()`. 이름 붙은 접근자 · `getInstance()` 금지. 프로세스마다 Engine 하나 · GameInstance 하나.
-- 새 엔진 서비스는 `SW_SUBSYSTEM_SLOT` 을 선언하고 `SW_ENGINE_SUBSYSTEM_WITH_SLOT` · `SW_ENGINE_SUBSYSTEM` · `SW_ENGINE_SUBSYSTEM_SLOT` 한 줄로 등록한다. 동적 모듈은 `SW_MODULE_SUBSYSTEM`. 테스트는 스코프(`game::ScopedGameScope`)로 주입.
+- 새 엔진 서비스는 형식에 `SW_SUBSYSTEM_SLOT( T, 필수, 노출 )` 을 선언하고 .cpp 에 `SW_ENGINE_SUBSYSTEM( T, 단계, 공장 )` · `SW_ENGINE_SUBSYSTEM_SLOT( T )` 을 둔다. 수명 · 노출은 형식이 말하고, 공장이 받은 서브시스템(`scope.get<T>()`)이 만드는 순서와 수명 의존이다 — 같은 의존을 `getSubsystemDependencies` 에 또 적지 않는다. 동적 모듈은 `SW_MODULE_SUBSYSTEM`. 테스트는 스코프(`game::ScopedGameScope`)로 주입.
 - 온라인 프로토콜은 `OnlineProtocolService` 위에. 배치 생성은 `sw_placement_new`, 힙 할당은 주인 형식을 거친다.
 - **빌리면 포인터, 들면 핸들**: 소유하지 않은 `GameObject*` / `Component*` 는 현재 호출 안에서만 유효하다. 오래 들려면 `GameObjectHandle` / `ComponentHandle`. 저장 상태는 다른 객체를 이름이 아니라 id 로 가리킨다.
 

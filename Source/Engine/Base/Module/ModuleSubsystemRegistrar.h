@@ -115,16 +115,16 @@ namespace sw
 
 /**
  * @brief 서브시스템 @p TSubsystem 을 이 이미지의 모듈 서브시스템으로 등록합니다. @p targetScope 는 `ModuleSubsystemScope` 의 열거자 이름, 나머지는 공개할 타입입니다.
- *          @p lifetime 은 `SubsystemLifetime` 의 열거자 이름이고 엔진 서비스와 같은 계약이다(`GameInstance` 는 두 함수를 재정의하고 형식에 키 선언 `kSimulationState` 를 둔다. 아니면 컴파일 오류).
- * @details 예: `SW_MODULE_SUBSYSTEM( Process, Process, OpenSSLNetSecuritySubsystem, INetSecurityProvider );` — 프로세스 범위에 서고 `INetSecurityProvider` 로 찾힌다.
+ *          수명은 엔진 등록과 같이 형식에서 읽는다(`kSubsystemLifetimeConsistent` — 키 선언 `kSimulationState` 가 있으면 두 함수를 재정의해야 하고, 없으면 재정의하지 않는다).
+ * @details 예: `SW_MODULE_SUBSYSTEM( Process, OpenSSLNetSecuritySubsystem, INetSecurityProvider );` — 프로세스 범위에 서고 `INetSecurityProvider` 로 찾힌다.
  *          .cpp 의 `namespace sw` 안(함수 밖)에 둔다 — 타입 이름을 그 이름공간에서 찾는다. 유니티 빌드가 여러 .cpp 를 합쳐도 겹치지 않게 변수 이름에 타입 이름을 붙인다.
  */
-#define SW_MODULE_SUBSYSTEM( targetScope, lifetime, TSubsystem, ... )                                                                                                                     \
-    static_assert( ::sw::kSubsystemLifetimeMatches<TSubsystem, ::sw::SubsystemLifetime::lifetime>,                                                                                        \
-                   #TSubsystem ": a GameInstance subsystem overrides resetGameInstanceState and findGameInstanceState and declares kSimulationState, a Process subsystem none of them" ); \
-    static const ::sw::ModuleSubsystemRegistration<TSubsystem, __VA_ARGS__> sw_moduleSubsystem_##TSubsystem                                                                               \
-    {                                                                                                                                                                                     \
-        ::sw::ModuleSubsystemScope::targetScope                                                                                                                                           \
+#define SW_MODULE_SUBSYSTEM( targetScope, TSubsystem, ... )                                                                                                                       \
+    static_assert( ::sw::kSubsystemLifetimeConsistent<TSubsystem>,                                                                                                                \
+                   #TSubsystem ": a subsystem with kSimulationState overrides resetGameInstanceState and findGameInstanceState, a subsystem without it overrides none of them" ); \
+    static const ::sw::ModuleSubsystemRegistration<TSubsystem, __VA_ARGS__> sw_moduleSubsystem_##TSubsystem                                                                       \
+    {                                                                                                                                                                             \
+        ::sw::ModuleSubsystemScope::targetScope                                                                                                                                   \
     }
 
 /**

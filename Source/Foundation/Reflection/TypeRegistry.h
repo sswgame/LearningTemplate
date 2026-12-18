@@ -345,6 +345,6 @@ namespace sw
         /** @brief 이 배치에서 다시 등록됐거나 별칭이 붙은 타입입니다. 생성자가 만들고 비지 않는다. */
         unique_ptr<TypeRootSet> _pBatchRoot SW_GUARDED_BY( _mutex );
 
-        SW_SUBSYSTEM_SLOT( TypeRegistry, Required );
+        SW_SUBSYSTEM_SLOT( TypeRegistry, Required, GameVisible );
     };
 } // namespace sw

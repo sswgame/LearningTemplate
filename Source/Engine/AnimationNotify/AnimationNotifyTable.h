@@ -309,7 +309,7 @@ namespace sw
     private:
         RegistrationList<IAnimationNotifyHandler> _registry; ///< 이름 → 처리기(등록 순서, 목록이 소유)
 
-        SW_SUBSYSTEM_SLOT( AnimationNotifyHandlerRegistrySubsystem, Required );
+        SW_SUBSYSTEM_SLOT( AnimationNotifyHandlerRegistrySubsystem, Required, GameVisible );
     };
 
     /**

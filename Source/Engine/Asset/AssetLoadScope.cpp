@@ -60,5 +60,5 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_SLOT( IAssetLoadObserver, HostOnly );
+    SW_ENGINE_SUBSYSTEM_SLOT( IAssetLoadObserver );
 } // namespace sw

@@ -33,7 +33,7 @@ namespace sw
          */
         [[nodiscard]] virtual Subscription watchAssetFolder( string_view folderID, const vector<string>& listExtension, const ChangedDelegate& onChanged ) = 0;
 
-        SW_SUBSYSTEM_SLOT( IContentFolderWatch, Optional );
+        SW_SUBSYSTEM_SLOT( IContentFolderWatch, Optional, GameVisible );
 
     protected:
         ~IContentFolderWatch() = default;

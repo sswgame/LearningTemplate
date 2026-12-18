@@ -83,7 +83,8 @@ namespace sw
         _bEngineNodesRegistered = RigNodeLibrary::registerEngineNodes( *this ) ? SW_TRUE : SW_FALSE;
     }
 
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( RigNodeRegistrySubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( RigNodeRegistrySubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( RigNodeRegistrySubsystem );
+    SW_ENGINE_SUBSYSTEM( RigNodeRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 
     bool RigNodeRegistrySubsystem::registerNodes( span<const RigNodeType> listType )
     {

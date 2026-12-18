@@ -44,6 +44,6 @@ namespace sw
         /** @brief `addPackRoot` 로 더한 팩을 뺍니다. 없는 팩이면 아무 일도 하지 않는다. */
         virtual void removePackRoot( string_view packRoot ) = 0;
 
-        SW_SUBSYSTEM_SLOT( IAssetKindSource, Required ); // 판정은 이 칸 없이 경로로 대신 가르지 않는다
+        SW_SUBSYSTEM_SLOT( IAssetKindSource, Required, GameVisible ); // 판정은 이 칸 없이 경로로 대신 가르지 않는다
     };
 } // namespace sw

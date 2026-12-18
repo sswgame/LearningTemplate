@@ -174,6 +174,6 @@ namespace sw
         atomic<uint32>                            _bLostReported{ 0 };
         atomic<uint32>                            _bEnabled{ 0 };
 
-        SW_SUBSYSTEM_SLOT( GPUBreadcrumbLogSubsystem, Optional );
+        SW_SUBSYSTEM_SLOT( GPUBreadcrumbLogSubsystem, Optional, HostOnly );
     };
 } // namespace sw

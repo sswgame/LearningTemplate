@@ -32,6 +32,6 @@ namespace sw
         /** @brief 모든 줄을 내립니다(장면 전환 · 컷씬 건너뛰기). */
         virtual void clearSubtitles() = 0;
 
-        SW_SUBSYSTEM_SLOT( ISubtitleSink, Optional );
+        SW_SUBSYSTEM_SLOT( ISubtitleSink, Optional, GameVisible );
     };
 } // namespace sw

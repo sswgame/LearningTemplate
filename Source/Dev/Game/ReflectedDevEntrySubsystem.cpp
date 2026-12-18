@@ -444,5 +444,5 @@ namespace sw
         _mapModuleEntry.erase( it );
     }
 
-    SW_MODULE_SUBSYSTEM( Process, Process, ReflectedDevEntrySubsystem, ReflectedDevEntrySubsystem );
+    SW_MODULE_SUBSYSTEM( Process, ReflectedDevEntrySubsystem, ReflectedDevEntrySubsystem );
 } // namespace sw

@@ -180,6 +180,6 @@ namespace sw
         uint32 _capacity                 SW_GUARDED_BY( _mutex );
         EngineView                       _engineView{ *this };
 
-        SW_SUBSYSTEM_SLOT( VisualLoggerSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( VisualLoggerSubsystem, Required, GameVisible );
     };
 } // namespace sw

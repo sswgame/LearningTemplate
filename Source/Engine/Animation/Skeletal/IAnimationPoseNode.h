@@ -316,7 +316,7 @@ namespace sw
         RegistrationList<AnimationPoseNodeType> _registry;               ///< 종류 이름 → 계약(등록 순서, 목록이 소유)
         uint8                                   _bEngineTypesRegistered; ///< 엔진 종류가 모두 등록됐는가(생성자가 정하고 `initializeSubsystem` 이 본다)
 
-        SW_SUBSYSTEM_SLOT( AnimationPoseNodeRegistrySubsystem, Required );
+        SW_SUBSYSTEM_SLOT( AnimationPoseNodeRegistrySubsystem, Required, GameVisible );
     };
 } // namespace sw
 

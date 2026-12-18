@@ -159,6 +159,6 @@ namespace sw
         const LocalizationSubsystem*            _pLocalization;       ///< 문화권 출처(생성자 주입, 엔진 서브시스템은 `initializeSubsystem` 이 한 번 받음. nullptr = 대체 없음)
         uint8                                   _bInitialized : 1;    ///< 기본 패밀리를 열었는지 나타냅니다.
 
-        SW_SUBSYSTEM_SLOT( FontSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( FontSubsystem, Required, GameVisible );
     };
 } // namespace sw

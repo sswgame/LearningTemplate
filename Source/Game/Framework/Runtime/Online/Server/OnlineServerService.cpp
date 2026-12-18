@@ -251,5 +251,5 @@ namespace sw
     }
 
     /** @brief 전용 서버만 초기화하는 GameFramework 의 모듈 서브시스템입니다. 서버가 `IServerService` 로 찾아 시작 · 갱신 · 드레인 · 멈춤을 부른다. */
-    SW_MODULE_SUBSYSTEM( Engine, Process, OnlineServerSubsystem, IServerService );
+    SW_MODULE_SUBSYSTEM( Engine, OnlineServerSubsystem, IServerService );
 } // namespace sw

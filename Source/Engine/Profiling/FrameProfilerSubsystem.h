@@ -271,7 +271,7 @@ namespace sw
         ToolState<bool>         _bEnabled{ *this, false }; ///< 프로세스 내내 켜 둠(`enableForProcess` 의 시작 값만 쓴다)
         atomic<uint32>          _enableRequestCount{ 0 };  ///< 켜 둘 요청 수(`FrameProfilerEnableRequest`). 자동화 단계 되돌리기가 지우지 않는다(쥔 쪽이 놓는다)
 
-        SW_SUBSYSTEM_SLOT( FrameProfilerSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( FrameProfilerSubsystem, Required, GameVisible );
     };
 } // namespace sw
 

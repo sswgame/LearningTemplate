@@ -37,6 +37,6 @@ namespace sw
         ProcessExitCode _exitCode;
         uint8           _bRequested : 1;
 
-        SW_SUBSYSTEM_SLOT( QuitRequestSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( QuitRequestSubsystem, Required, GameVisible );
     };
 } // namespace sw

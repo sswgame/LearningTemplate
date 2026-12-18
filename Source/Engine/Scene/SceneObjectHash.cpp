@@ -662,5 +662,6 @@ namespace sw
 namespace sw
 {
     // 게임 모듈에도 보인다 — 키트가 이름 붙은 해시 줄을 단다(`DestructionNetSessionComponent` 의 `destruction` 줄, 언리얼 게임 코드도 네트워크 예측 · 리플레이 디버그 해시를 직접 남긴다).
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( StateHashHistorySubsystem, GameVisible, GameInstance, Shared, (), SW_ENGINE_DEFAULT_FACTORY( StateHashHistorySubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( StateHashHistorySubsystem );
+    SW_ENGINE_SUBSYSTEM( StateHashHistorySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

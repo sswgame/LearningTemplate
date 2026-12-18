@@ -81,5 +81,6 @@ namespace sw
 namespace sw
 {
     // 결정적 실행 정책 — 자동화 · 개발 스위치가 채우고 런타임(렌더 · 에셋 · 애니메이션 · App 프레임 시간)이 읽는다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( DeterministicRunSubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( DeterministicRunSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_SLOT( DeterministicRunSubsystem );
+    SW_ENGINE_SUBSYSTEM( DeterministicRunSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

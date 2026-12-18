@@ -640,6 +640,6 @@ namespace sw
         SubscriptionList<>                        _virtualInputSubscriptions;           /**< 가상 입력 붙임의 구독입니다. 다른 멤버보다 먼저 닫히게 맨 끝에 둔다. */
 
     private:
-        SW_SUBSYSTEM_SLOT( InputSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( InputSubsystem, Required, GameVisible );
     };
 } // namespace sw
