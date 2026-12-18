@@ -154,12 +154,14 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 새로 짜기 전에 이 장치를 쓰고, 없는 기능은 Core · Engine 에 하나 더한다. 목록 밖은 CodeGraph 로 찾는다.
 
+장치가 감싼 원시 함수를 직접 부르면 구조적 결함이다(사용자 결정 2026-12-19). 장치를 만들거나 함수를 더할 때는 감싼 원시 함수를 모두(읽기 · 쓰기 · 지우기 짝, 플랫폼마다) 오른쪽 칸과 `cpp-style` 규칙 23 ~ 26 에 함께 올린다.
+
 | 용도 | 쓸 것 | 쓰지 않는 것 |
 | --- | --- | --- |
 | 로그 · 출력 · 단언 | `SW_LOG_*_ID`(`"Area.Event"`, 한 번만 `*_ONCE_ID`) · `Process::writeStandardOutput` · `SW_ASSERT` | `printf` · `assert` |
 | 시간 · 난수 | `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`. 시뮬레이션은 `DeterministicRandom32` · `GameRandom`(씨앗 `WorldSeed`) · `MathUtil` 삼각함수(float32 판이 결정적 구현), 고유 id 는 `SecureRandom` | `std::chrono` 시계 · `rand` · 전역 난수 · `::sinf` · `std::sin` 같은 libm 삼각함수 |
 | 파일 | `FileUtil`(`[[nodiscard]]`, 쓰기 허가는 `FileWritePolicy::validateWriteAllowed`) · `AsyncFileIOSubsystem`. 디스크 I/O 는 `const AbsolutePath&`([AssetLoading](AssetLoading.md) "경로 · 에셋 신원") | 문자열 경로 오버로드(private) |
-| 환경 · 프로세스 · 라이브러리 | `Process::tryReadEnvironment` · `Process::execute` · `DynamicLibrary::loadAt`(Scripts 는 `common/run_process.py`) | `getenv` · `system` · `dlopen` · Python `subprocess`(`code-patterns`) |
+| 환경 · 프로세스 · 라이브러리 | `Process::tryReadEnvironment` · `Process::trySetEnvironment` · `Process::tryUnsetEnvironment` · `Process::execute` · `DynamicLibrary::loadAt`(Scripts 는 `common/run_process.py`) | `getenv` · `setenv` · `unsetenv` · `putenv` · `SetEnvironmentVariableW` · `system` · `dlopen` · Python `subprocess`(`code-patterns`) |
 | 글 | `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`(`split` · `forEachToken` · `forEachLine`) | `atoi` · `sscanf` · 손으로 쪼개는 루프 |
 | 바이너리 | `ByteReader` · `Archive` · `BitReader`(값을 돌려주고, 함수 밖 대상은 실패 검사 뒤에만 옮긴다) | 출력 인자 · 손 커서 · `.resize( countFromFile )` |
 | 콜백 · 이벤트 · 일 · 스레드 | `Delegate` · `MulticastDelegate` · `EventDispatcherSubsystem` · `TaskSubsystem` · `sw::thread` | `std::function` · `std::async` |
