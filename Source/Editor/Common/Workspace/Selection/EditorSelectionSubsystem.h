@@ -5,9 +5,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/UniqueList.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
@@ -73,10 +73,10 @@ namespace sw::editor
         GameObject* getPrimaryObject() const;
         uint64      getPrimaryObjectID() const;
         /** @brief 선택한 순서의 핸들입니다. 사라진 대상이 섞여 있을 수 있으므로, 대상 포인터가 필요하면 `getSelectedObjects` 를 쓰십시오. */
-        const vector<GameObjectHandle>& getSelectedHandles() const { return _listSelectedObject; }
+        const vector<GameObjectHandle>& getSelectedHandles() const { return _selectedObject.getList(); }
         /** @brief 아직 살아 있는 선택 오브젝트를 선택한 순서로 @p outListObject 에 채웁니다(먼저 비웁니다). */
         void   getSelectedObjects( vector<GameObject*>& outListObject ) const;
-        size_t getSelectedObjectCount() const { return _listSelectedObject.size(); }
+        size_t getSelectedObjectCount() const { return _selectedObject.size(); }
         /**
          * @brief 살아 있는 선택에서 조상이 함께 선택된 오브젝트를 뺀 "최상위 집합" 을 선택한 순서로 @p outListObject 에 채웁니다(먼저 비웁니다).
          * @details 옮기기 · 회전 · 정렬 · 스냅 · 복제 · 삭제처럼 오브젝트 묶음을 바꾸는 조작은 이것을 쓴다. 자식은 부모를 따라 바뀌므로 자기 차례에 또 바꾸면
@@ -98,7 +98,7 @@ namespace sw::editor
         /** @brief 선택 여부입니다. 해시 집합 조회라 행마다 불러도 된다(콘텐츠 브라우저 칸 그리기). */
         bool                  hasAsset( string_view assetPath ) const;
         string_view           getPrimaryAsset() const;
-        const vector<string>& getSelectedAssets() const { return _listSelectedAsset; }
+        const vector<string>& getSelectedAssets() const { return _selectedAsset.getList(); }
         /**
          * @brief 고른 에셋 id 를 @p mapOldToNew(옛 id → 새 id)로 한 번에 바꿉니다(에셋 옮김 — `EditorWorkspaceSubsystem::notifyAssetsMoved`). 바뀐 것이 있을 때만 알린다.
          * @details 선택 수에 비례한다(옮긴 수 × 선택 수로 훑지 않는다). 두 id 가 한 새 id 로 모이면 앞 칸 하나만 남긴다.
@@ -136,14 +136,12 @@ namespace sw::editor
         void notifyChanged();
 
     private:
-        vector<GameObjectHandle>        _listSelectedObject;   ///< 선택한 순서(주 선택은 맨 앞)
-        unordered_set<GameObjectHandle> _uniqueSelectedObject; ///< `_listSelectedObject` 와 같은 원소의 색인. 포함 확인을 상수 시간에 한다(언리얼은 오브젝트 선택 플래그)
-        vector<string>                  _listSelectedAsset;    ///< 고른 순서(주 선택은 맨 앞)
-        unordered_set<string>           _uniqueSelectedAsset;  ///< `_listSelectedAsset` 와 같은 원소의 색인(오브젝트 선택과 같은 모양)
-        Delegate<void()>                _onSelectionChanged;
-        uint64                          _revision{ 0 };            ///< `notifyChanged` 마다 오른다(`getRevision`)
-        Scene*                          _pPreviewScene{ nullptr }; ///< 묶인 미리보기 씬(빌림). nullptr 이면 메인 선택이다
-        CommandStack*                   _pPreviewStack{ nullptr }; ///< 묶인 창의 Undo 스택(빌림)
-        Subscription                    _previewRegistration;      ///< 미리보기 목록 등록(`editor::registerPreviewSelection`) — 풀리면 목록 · 대상 선택에서 빠진다
+        UniqueList<GameObjectHandle> _selectedObject; ///< 선택한 순서(주 선택은 맨 앞). 포함 확인은 상수 시간이다(언리얼은 오브젝트 선택 플래그)
+        UniqueList<string>           _selectedAsset;  ///< 고른 순서(주 선택은 맨 앞). 오브젝트 선택과 같은 모양
+        Delegate<void()>             _onSelectionChanged;
+        uint64                       _revision{ 0 };            ///< `notifyChanged` 마다 오른다(`getRevision`)
+        Scene*                       _pPreviewScene{ nullptr }; ///< 묶인 미리보기 씬(빌림). nullptr 이면 메인 선택이다
+        CommandStack*                _pPreviewStack{ nullptr }; ///< 묶인 창의 Undo 스택(빌림)
+        Subscription                 _previewRegistration;      ///< 미리보기 목록 등록(`editor::registerPreviewSelection`) — 풀리면 목록 · 대상 선택에서 빠진다
     };
 } // namespace sw::editor
