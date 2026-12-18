@@ -48,20 +48,13 @@ namespace sw
                 return id.empty() ? AbsolutePath{} : AssetPaths::getScratchFolderPath().getParent().join( id );
             }
 
-            /** @brief 사본 파일 하나의 정체성입니다. */
-            struct CopiedIdentity
-            {
-                AssetGUID _guid;
-                string    _assetID;
-            };
-
             /**
              * @brief 원본 파일들의 GUID 마다 사본의 GUID 를 정해 @p outMapGUID(원본 → 사본) · @p outListIdentity(사본 → 사본 id)에 담습니다.
              * @details 사본 GUID 는 원본 GUID 와 사본 폴더 id 에서 난다(`AssetGUID::fromName`). 원본 `.meta` 의 산출물 표 줄도 같은 규칙으로 바꾼다 — 사본 `.meta` 의 글을 이 표로
              *          다시 쓰므로(`rebaseIdentities`) 사본 산출물을 디스크에서 읽을 때(`readIdentity`)와 같은 GUID 이고, 산출물이 사본 폴더에 없어도 원본 산출물과 GUID 가 겹치지 않는다.
              */
             static void collectIdentities( const AssetIdentityRules& rules, const AbsolutePath& sourceDir, const vector<AbsolutePath>& listSourceFile, const AutomationScratchFolder& folder,
-                                           unordered_map<AssetGUID, AssetGUID>& outMapGUID, vector<CopiedIdentity>& outListIdentity )
+                                           unordered_map<AssetGUID, AssetGUID>& outMapGUID, vector<AssetIndexEntry>& outListIdentity )
             {
                 for ( const AbsolutePath& sourceFile : listSourceFile )
                 {
@@ -88,7 +81,7 @@ namespace sw
                                 outMapGUID.insert_or_assign( *outputGUID, AssetGUID::fromName( *outputGUID, folder._scratchID ) );
                         }
                     }
-                    outListIdentity.push_back( CopiedIdentity{ copy, PathText::joinPath( folder._scratchID, PathText::normalizeSeparators( relative ) ) } );
+                    outListIdentity.push_back( AssetIndexEntry{ copy, PathText::joinPath( folder._scratchID, PathText::normalizeSeparators( relative ) ) } );
                 }
             }
 
@@ -184,8 +177,8 @@ namespace sw
         AssetIdentityRules identityRules;
         if ( identityRules.load( ProcessRoots::get()._project ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the asset identity rules could not be read", AssetIdentityRules::kConfigFile } );
-        unordered_map<AssetGUID, AssetGUID>                        mapGUID;
-        vector<AutomationScratchWorkspaceInternal::CopiedIdentity> listIdentity;
+        unordered_map<AssetGUID, AssetGUID> mapGUID;
+        vector<AssetIndexEntry>             listIdentity;
         AutomationScratchWorkspaceInternal::collectIdentities( identityRules, sourceDir, listSourceFile, folder, mapGUID, listIdentity );
         for ( const AbsolutePath& sourceFile : listSourceFile )
         {
@@ -210,7 +203,7 @@ namespace sw
             if ( FileUtil::writeFile( targetFile, text ).has_value() == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not write a scratch file", targetFile.str() } );
         }
-        for ( const AutomationScratchWorkspaceInternal::CopiedIdentity& identity : listIdentity )
+        for ( const AssetIndexEntry& identity : listIdentity )
         {
             AssetIndex::record( identity._guid, identity._assetID ); // 사본끼리의 GUID 참조가 파일 감시를 기다리지 않고 풀린다
         }
