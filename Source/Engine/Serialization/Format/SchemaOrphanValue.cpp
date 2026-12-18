@@ -24,8 +24,79 @@ namespace sw
 {
     namespace
     {
-        struct SchemaMigrateInternal
+        struct SchemaOrphanValueInternal
         {
+            /** @brief 멤버별 스크래치에서 기본값으로 세우고 부술 내장 값 하나입니다. 세우기와 부수기가 이 표 하나를 본다(두 목록이 어긋나면 세운 것을 안 부순다). */
+            struct ScratchValueOps
+            {
+                PredefinedNameType _typeName;
+                void ( *_pConstruct )( void* );
+                void ( *_pDestroy )( void* );
+            };
+
+            template <typename T>
+            static constexpr ScratchValueOps makeScratchOps( const PredefinedNameType typeName )
+            {
+                return ScratchValueOps{ typeName, []( void* pValue )
+                { sw_placement_new( pValue ) T(); }, []( void* pValue )
+                { std::destroy_at( static_cast<T*>( pValue ) ); } };
+            }
+
+            static const ScratchValueOps* findScratchOps( const hashed_string typeName )
+            {
+                static constexpr ScratchValueOps kArrOps[] = {
+                    makeScratchOps<string>( PredefinedNameType::NameType_string ), makeScratchOps<hashed_string>( PredefinedNameType::NameType_hashed_string ),
+                    makeScratchOps<reflected_atomic<bool>>( PredefinedNameType::NameType_atomic_bool ), makeScratchOps<TagID>( PredefinedNameType::NameType_TagID ) };
+                for ( const ScratchValueOps& ops : kArrOps )
+                {
+                    if ( typeName.isPredefinedType( ops._typeName ) )
+                        return &ops;
+                }
+                return nullptr;
+            }
+
+            enum class ScratchStep : uint8
+            {
+                Construct,
+                Destroy,
+            };
+
+            /** @brief `$ctor` 짝이 없는 형식을 칸마다 세우거나 부숩니다. 칸 차례(기반부터)와 값 주소는 걷기가 정한다(비트필드는 nullptr — 할 것이 없다). */
+            static void applyToProperties( void* pBase, const TypeInfo& typeInfo, const ScratchStep step )
+            {
+                const bool                   bConstruct = step == ScratchStep::Construct;
+                const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
+                (void)propertyVisitor.visitProperties( typeInfo, pBase, [bConstruct]( const ReflectVisitField& field )
+                {
+                    const PropertyInfo& prop         = field._property;
+                    void* const         pPropPointer = field._pValue;
+                    if ( pPropPointer == nullptr )
+                        return ReflectVisitFlow::Continue;
+                    const NestedContainerInfo shape = prop.getContainerShape();
+                    if ( shape._wrapper != nullptr )
+                    {
+                        if ( bConstruct )
+                            shape._wrapper->constructEmpty( pPropPointer );
+                        else
+                            shape._wrapper->destroyContainer( pPropPointer );
+                        return ReflectVisitFlow::Continue;
+                    }
+                    if ( const ScratchValueOps* pOps = findScratchOps( prop._typeName ) )
+                    {
+                        ( bConstruct ? pOps->_pConstruct : pOps->_pDestroy )( pPropPointer );
+                        return ReflectVisitFlow::Continue;
+                    }
+                    const TypeInfo* pNested = prop.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._pType;
+                    if ( pNested == nullptr )
+                        return ReflectVisitFlow::Continue;
+                    if ( bConstruct )
+                        (void)constructWithDefaultCtor( pPropPointer, *pNested );
+                    else
+                        (void)destroyIfDefaultConstructed( pPropPointer, *pNested );
+                    return ReflectVisitFlow::Continue;
+                } );
+            }
+
             /**
              * @brief 형식의 생성자(`$ctor`)와 파괴(`_destroyInstance`)가 짝으로 있으면 생성자입니다. 하나라도 없으면 nullptr 입니다.
              * @details 생성과 파괴가 같은 판정을 쓴다. 생성자로 세우고 칸 단위로 부수면 반사 밖 멤버가 파괴되지 않고, 반대면 세우지 않은 것을 부순다.
@@ -60,25 +131,6 @@ namespace sw
             {
                 return typeName.isPredefinedType( PredefinedNameType::NameType_string ) ||
                        typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
-            }
-
-            /**
-             * @brief 스칼라(정수, 실수, bool) 타입 이름인지 확인합니다. `formatWirePODToString` 이 텍스트로 만들 수 있는 타입과 같습니다.
-             * @details 미리 정의된 이름만 본다. 타입 레지스트리에 기대지 않으므로 원시 타입을 등록하기 전에도 같은 결과를 낸다.
-             */
-            static bool isScalarTypeName( hashed_string typeName )
-            {
-                static constexpr PredefinedNameType kArrScalarType[] = {
-                    PredefinedNameType::NameType_float32, PredefinedNameType::NameType_float64, PredefinedNameType::NameType_bool,
-                    PredefinedNameType::NameType_int8, PredefinedNameType::NameType_int16, PredefinedNameType::NameType_int32,
-                    PredefinedNameType::NameType_int64, PredefinedNameType::NameType_uint8, PredefinedNameType::NameType_uint16,
-                    PredefinedNameType::NameType_uint32, PredefinedNameType::NameType_uint64 };
-                for ( const PredefinedNameType scalarType : kArrScalarType )
-                {
-                    if ( typeName.isPredefinedType( scalarType ) )
-                        return true;
-                }
-                return false;
             }
 
             /** @brief 기록 타입이 대상과 다른 enum 이면 그 EnumInfo 를 반환합니다. 같은 enum 을 다른 이름(FQN, 짧은 이름, 별칭)으로 부른 것이면 nullptr 입니다. */
@@ -141,70 +193,64 @@ namespace sw
                 return true;
             }
 
-            /**
-             * @brief 기록 타입(wire type)을 아는 POD payload 를 그 타입의 텍스트로 만듭니다.
-             * @details 크기만으로는 타입을 가를 수 없다. `sizeof(float32) == sizeof(int32)` 이고
-             *          `sizeof(float64) == sizeof(int64)` 이다. 크기로만 고르면 `float32` 분기가 돌지 않아(앞의 int32 분기가
-             *          먼저 걸린다) `float32` 프로퍼티를 문자열로 바꾸는 강제 변환이 `1.5f` 를 비트값 `"1069547520"` 으로 적는다.
-             *          기록 타입은 바이너리 태그(`wireTypeHash`)와 `SchemaOrphanValue._wireTypeHash` 가 가지고 있다.
-             * @return 기록 타입을 모르거나, 스칼라가 아니거나, payload 크기가 그 타입과 다르면 false 입니다.
-             */
-            static bool formatWirePODToString( const uint8* pPayload, size_t payloadSize, hashed_string wireTypeName, string& out )
+            /** @brief 바이트로 읽어 0 과 1 로 접는다. bool 로 memcpy 하면 0 과 1 이 아닌 바이트가 정의되지 않은 값이 된다. */
+            static bool formatBoolPOD( const uint8* pPayload, size_t payloadSize, string& out )
             {
-                if ( wireTypeName.empty() )
+                uint8 byteValue{ 0 };
+                if ( readPOD( pPayload, payloadSize, byteValue ) == false )
                     return false;
-
-                if ( wireTypeName.isPredefinedType( PredefinedNameType::NameType_float32 ) )
-                    return formatPODAs<float32, float32>( pPayload, payloadSize, out );
-                if ( wireTypeName.isPredefinedType( PredefinedNameType::NameType_float64 ) )
-                    return formatPODAs<float64, float64>( pPayload, payloadSize, out );
-                if ( wireTypeName.isPredefinedType( PredefinedNameType::NameType_bool ) )
-                {
-                    // 바이트로 읽어 0 과 1 로 접는다. bool 로 memcpy 하면 0 과 1 이 아닌 바이트가 정의되지 않은 값이 된다.
-                    uint8 byteValue{ 0 };
-                    if ( readPOD( pPayload, payloadSize, byteValue ) == false )
-                        return false;
-                    out = sw::to_string( static_cast<int32>( byteValue != 0 ? 1 : 0 ) );
-                    return true;
-                }
-                if ( wireTypeName.isPredefinedType( PredefinedNameType::NameType_int8 ) )
-                    return formatPODAs<int8, int32>( pPayload, payloadSize, out );
-                if ( wireTypeName.isPredefinedType( PredefinedNameType::NameType_int16 ) )
-                    return formatPODAs<int16, int32>( pPayload, payloadSize, out );
-                if ( wireTypeName.isPredefinedType( PredefinedNameType::NameType_int32 ) )
-                    return formatPODAs<int32, int32>( pPayload, payloadSize, out );
-                if ( wireTypeName.isPredefinedType( PredefinedNameType::NameType_int64 ) )
-                    return formatPODAs<int64, int64>( pPayload, payloadSize, out );
-                if ( wireTypeName.isPredefinedType( PredefinedNameType::NameType_uint8 ) )
-                    return formatPODAs<uint8, uint32>( pPayload, payloadSize, out );
-                if ( wireTypeName.isPredefinedType( PredefinedNameType::NameType_uint16 ) )
-                    return formatPODAs<uint16, uint32>( pPayload, payloadSize, out );
-                if ( wireTypeName.isPredefinedType( PredefinedNameType::NameType_uint32 ) )
-                    return formatPODAs<uint32, uint32>( pPayload, payloadSize, out );
-                if ( wireTypeName.isPredefinedType( PredefinedNameType::NameType_uint64 ) )
-                    return formatPODAs<uint64, uint64>( pPayload, payloadSize, out );
-                return false;
+                out = sw::to_string( static_cast<int32>( byteValue != 0 ? 1 : 0 ) );
+                return true;
             }
 
-            /** @brief orphan 의 이름 해시입니다. 이름을 intern 하지 않은 orphan 은 해시만 가집니다. */
-            static uint32 getOrphanNameHash( const SchemaOrphanValue& orphan )
+            /** @brief 기록 스칼라(정수, 실수, bool) 하나와 그 payload 를 글로 만드는 함수입니다. */
+            struct WireScalar
             {
-                return orphan._nameHash != 0 ? orphan._nameHash : orphan._name.getHash();
-            }
+                PredefinedNameType _typeName;
+                bool ( *_pFormat )( const uint8*, size_t, string& );
+            };
 
             /**
-             * @brief 로그에 적을 orphan 이름입니다. 적힌 텍스트가 먼저다 — 파일의 모르는 이름은 intern 하지 않아 `_name` 이 비고, 안쪽 원소의 이름은 타입 이름이 붙어 있다(`SpriteComponent._x`).
-             * @details 경고와 거절 오류가 함께 쓴다(거절 오류가 `_name` 만 적어 텍스트 orphan 의 이름이 빈 글로 나왔다). 바이너리는 이름 없이 해시만 싣는다.
+             * @brief 스칼라 타입 이름이면 그 줄입니다. 강제 변환 판정(`isValueOnlyCoercion`)과 글 만들기가 이 표 하나를 본다.
+             * @details 미리 정의된 이름만 본다. 타입 레지스트리에 기대지 않으므로 원시 타입을 등록하기 전에도 같은 결과를 낸다.
+             *          크기만으로는 타입을 가를 수 없다(`sizeof(float32) == sizeof(int32)`) — 크기로 고르면 `1.5f` 가 비트값 `"1069547520"` 으로 적힌다.
              */
-            static string getShownName( const SchemaOrphanValue& orphan )
+            static const WireScalar* findWireScalar( const hashed_string typeName )
             {
-                if ( orphan._writtenName.empty() == false )
-                    return orphan._writtenName;
-                if ( orphan._name.empty() == false )
-                    return string( orphan._name.c_str() );
-                StringBuilder<constant::buffer::kMax256> resultBuilder;
-                resultBuilder.appendFormat( "#%#", getOrphanNameHash( orphan ) );
-                return string( resultBuilder.view() );
+                static constexpr WireScalar kArrScalar[] = {
+                    { PredefinedNameType::NameType_float32, &formatPODAs<float32, float32> },
+                    { PredefinedNameType::NameType_float64, &formatPODAs<float64, float64> },
+                    { PredefinedNameType::NameType_bool, &formatBoolPOD },
+                    { PredefinedNameType::NameType_int8, &formatPODAs<int8, int32> },
+                    { PredefinedNameType::NameType_int16, &formatPODAs<int16, int32> },
+                    { PredefinedNameType::NameType_int32, &formatPODAs<int32, int32> },
+                    { PredefinedNameType::NameType_int64, &formatPODAs<int64, int64> },
+                    { PredefinedNameType::NameType_uint8, &formatPODAs<uint8, uint32> },
+                    { PredefinedNameType::NameType_uint16, &formatPODAs<uint16, uint32> },
+                    { PredefinedNameType::NameType_uint32, &formatPODAs<uint32, uint32> },
+                    { PredefinedNameType::NameType_uint64, &formatPODAs<uint64, uint64> }
+                };
+                if ( typeName.empty() )
+                    return nullptr;
+                for ( const WireScalar& scalar : kArrScalar )
+                {
+                    if ( typeName.isPredefinedType( scalar._typeName ) )
+                        return &scalar;
+                }
+                return nullptr;
+            }
+
+            /** @brief 길이 접두(uint32)가 payload 크기와 맞는 글 blob 이면 그 글입니다. 크기가 같은 POD 를 글로 재해석하지 않는다. */
+            [[nodiscard]] static bool readTextBlob( const uint8* pPayload, size_t payloadSize, string_view& outText )
+            {
+                if ( payloadSize < sizeof( uint32 ) )
+                    return false;
+                uint32 length{ 0 };
+                Memory::copy( &length, pPayload, sizeof( uint32 ) );
+                if ( sizeof( uint32 ) + length != payloadSize )
+                    return false;
+                outText = string_view{ reinterpret_cast<const utf8*>( pPayload + sizeof( uint32 ) ), length };
+                return true;
             }
 
             /**
@@ -220,7 +266,7 @@ namespace sw
                 string                names;
                 for ( const SchemaOrphanValue& orphan : listOrphan )
                 {
-                    string     shownName = getShownName( orphan );
+                    string     shownName = orphan.getDisplayName();
                     const bool bListed   = setShownName.size() < kMaxListedNames;
                     if ( setShownName.insert( shownName ).second == false || bListed == false )
                         continue;
@@ -251,47 +297,8 @@ namespace sw
             return nullptr;
         listStorage.assign( typeInfo._size, 0 );
         void* pBase = listStorage.data();
-
-        if ( SchemaMigrateInternal::constructWithDefaultCtor( pBase, typeInfo ) )
-            return pBase;
-
-        // 칸 차례(기반부터)는 걷기 한 곳이 정한다(`ReflectPropertyVisitor`). 값 주소는 걷기가 준다(비트필드는 nullptr — 만들 것이 없다).
-        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
-        (void)propertyVisitor.visitProperties( typeInfo, pBase, [&]( const ReflectVisitField& field )
-        {
-            const PropertyInfo& prop         = field._property;
-            void* const         pPropPointer = field._pValue;
-            if ( pPropPointer == nullptr )
-                return ReflectVisitFlow::Continue;
-            NestedContainerInfo shape = prop.getContainerShape();
-            if ( shape._wrapper != nullptr )
-            {
-                shape._wrapper->constructEmpty( pPropPointer );
-            }
-            else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_string ) )
-            {
-                sw_placement_new( pPropPointer ) string();
-            }
-            else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string ) )
-            {
-                sw_placement_new( pPropPointer ) hashed_string();
-            }
-            else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_atomic_bool ) )
-            {
-                sw_placement_new( pPropPointer ) reflected_atomic<bool>();
-            }
-            else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_TagID ) )
-            {
-                sw_placement_new( pPropPointer ) TagID();
-            }
-            else
-            {
-                const TypeInfo* pNested = prop.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._pType;
-                if ( pNested != nullptr )
-                    SchemaMigrateInternal::constructWithDefaultCtor( pPropPointer, *pNested );
-            }
-            return ReflectVisitFlow::Continue;
-        } );
+        if ( SchemaOrphanValueInternal::constructWithDefaultCtor( pBase, typeInfo ) == false )
+            SchemaOrphanValueInternal::applyToProperties( pBase, typeInfo, SchemaOrphanValueInternal::ScratchStep::Construct );
         return pBase;
     }
 
@@ -299,44 +306,8 @@ namespace sw
     {
         if ( pInstance == nullptr )
             return;
-        if ( SchemaMigrateInternal::destroyIfDefaultConstructed( pInstance, typeInfo ) )
-            return;
-        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
-        (void)propertyVisitor.visitProperties( typeInfo, pInstance, [&]( const ReflectVisitField& field )
-        {
-            const PropertyInfo& prop         = field._property;
-            void* const         pPropPointer = field._pValue;
-            if ( pPropPointer == nullptr )
-                return ReflectVisitFlow::Continue;
-            NestedContainerInfo shape = prop.getContainerShape();
-            if ( shape._wrapper != nullptr )
-            {
-                shape._wrapper->destroyContainer( pPropPointer );
-            }
-            else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_string ) )
-            {
-                std::destroy_at( static_cast<string*>( pPropPointer ) );
-            }
-            else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string ) )
-            {
-                std::destroy_at( static_cast<hashed_string*>( pPropPointer ) );
-            }
-            else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_atomic_bool ) )
-            {
-                std::destroy_at( static_cast<reflected_atomic<bool>*>( pPropPointer ) );
-            }
-            else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_TagID ) )
-            {
-                std::destroy_at( static_cast<TagID*>( pPropPointer ) );
-            }
-            else
-            {
-                const TypeInfo* pNested = prop.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._pType;
-                if ( pNested != nullptr )
-                    SchemaMigrateInternal::destroyIfDefaultConstructed( pPropPointer, *pNested );
-            }
-            return ReflectVisitFlow::Continue;
-        } );
+        if ( SchemaOrphanValueInternal::destroyIfDefaultConstructed( pInstance, typeInfo ) == false )
+            SchemaOrphanValueInternal::applyToProperties( pInstance, typeInfo, SchemaOrphanValueInternal::ScratchStep::Destroy );
     }
 
     bool isValueOnlyCoercion( hashed_string targetTypeName, hashed_string wireTypeName )
@@ -344,11 +315,11 @@ namespace sw
         if ( wireTypeName.empty() || wireTypeName == targetTypeName )
             return false;
         // 기록 타입이 다른 enum 이면 열거자 이름으로만 옮긴다. 제 타입으로 다시 읽으면 이름 해시가 수로 읽힌다.
-        if ( SchemaMigrateInternal::findOtherWireEnum( targetTypeName, wireTypeName ) != nullptr )
+        if ( SchemaOrphanValueInternal::findOtherWireEnum( targetTypeName, wireTypeName ) != nullptr )
             return true;
-        if ( SchemaMigrateInternal::isScalarTypeName( wireTypeName ) == false )
+        if ( SchemaOrphanValueInternal::findWireScalar( wireTypeName ) == nullptr )
             return false;
-        return SchemaMigrateInternal::isScalarTypeName( targetTypeName ) || SchemaMigrateInternal::isStringType( targetTypeName );
+        return SchemaOrphanValueInternal::findWireScalar( targetTypeName ) != nullptr || SchemaOrphanValueInternal::isStringType( targetTypeName );
     }
 
     hashed_string findWireTypeName( uint32 wireTypeHash )
@@ -374,10 +345,11 @@ namespace sw
         // payload 크기가 기록 타입과 안 맞아도(손상) 재해석하지 않고 실패로 끝낸다.
         if ( isValueOnlyCoercion( targetTypeName, wireTypeName ) )
         {
-            string     wireText;
-            const bool bWireEnum  = SchemaMigrateInternal::findOtherWireEnum( targetTypeName, wireTypeName ) != nullptr;
-            const bool bFormatted = bWireEnum ? SchemaMigrateInternal::formatWireEnumToString( pPayload, payloadSize, wireTypeName, context, wireVersion, wireText )
-                                              : SchemaMigrateInternal::formatWirePODToString( pPayload, payloadSize, wireTypeName, wireText );
+            string                                       wireText;
+            const bool                                   bWireEnum   = SchemaOrphanValueInternal::findOtherWireEnum( targetTypeName, wireTypeName ) != nullptr;
+            const SchemaOrphanValueInternal::WireScalar* pWireScalar = SchemaOrphanValueInternal::findWireScalar( wireTypeName );
+            const bool                                   bFormatted  = bWireEnum ? SchemaOrphanValueInternal::formatWireEnumToString( pPayload, payloadSize, wireTypeName, context, wireVersion, wireText )
+                                                                                 : pWireScalar != nullptr && pWireScalar->_pFormat( pPayload, payloadSize, wireText );
             if ( bFormatted == false )
                 return FieldReadResult::FieldFailed;
             return ContainerVisitor::makeFieldResult( parseTextValueCoerced( value, targetTypeName, wireText, context ) );
@@ -407,33 +379,11 @@ namespace sw
             }
         }
 
-        // 아래 둘은 길이 접두가 payload 크기와 맞는 글 blob 만 받는다. 크기가 같은 POD 의 재해석은 하지 않는다(int32 100 이 float32 1.4e-43 이 된다).
-        if ( SchemaMigrateInternal::isStringType( targetTypeName ) )
-        {
-            if ( payloadSize >= sizeof( uint32 ) )
-            {
-                uint32 length{ 0 };
-                Memory::copy( &length, pPayload, sizeof( uint32 ) );
-                if ( sizeof( uint32 ) + length == payloadSize )
-                {
-                    const string_view textValue{ reinterpret_cast<const utf8*>( pPayload + sizeof( uint32 ) ), length };
-                    return ContainerVisitor::makeFieldResult( parseTextValueCoerced( value, targetTypeName, textValue, context ) );
-                }
-            }
-        }
-
-        // 문자열 blob → 숫자
-        if ( SchemaMigrateInternal::isNumericTypeName( targetTypeName ) && payloadSize >= sizeof( uint32 ) )
-        {
-            uint32 length{ 0 };
-            Memory::copy( &length, pPayload, sizeof( uint32 ) );
-            if ( sizeof( uint32 ) + length == payloadSize )
-            {
-                const string_view textValue{ reinterpret_cast<const utf8*>( pPayload + sizeof( uint32 ) ), length };
-                return ContainerVisitor::makeFieldResult( parseTextValueCoerced( value, targetTypeName, textValue, context ) );
-            }
-        }
-
+        // 글 blob → 문자열 · 숫자. 크기가 같은 POD 의 재해석은 하지 않는다(int32 100 이 float32 1.4e-43 이 된다).
+        const bool  bTextTarget = SchemaOrphanValueInternal::isStringType( targetTypeName ) || SchemaOrphanValueInternal::isNumericTypeName( targetTypeName );
+        string_view blobText;
+        if ( bTextTarget && SchemaOrphanValueInternal::readTextBlob( pPayload, payloadSize, blobText ) )
+            return ContainerVisitor::makeFieldResult( parseTextValueCoerced( value, targetTypeName, blobText, context ) );
         return FieldReadResult::FieldFailed;
     }
 
@@ -501,7 +451,7 @@ namespace sw
 
         const string_view stripped = StringUtil::trimQuotes( valueString );
         // 글 처리기가 거절한 긴 글을 아래 "그대로 담기" 가 받지 않게 먼저 거른다(오류는 여기서 한 번만 남는다).
-        if ( SchemaMigrateInternal::isStringType( typeName ) && ValueSerializer::allowsTextField( stripped ) == false )
+        if ( SchemaOrphanValueInternal::isStringType( typeName ) && ValueSerializer::allowsTextField( stripped ) == false )
             return false;
         if ( ValueSerializer::parseTextValue( value, typeName, pBinding, valueString, context ) )
             return true;
@@ -512,7 +462,7 @@ namespace sw
         }
 
         // 숫자로 기록된 값 → 문자열. 대상이 문자열 타입이면 텍스트를 그대로 담는다.
-        if ( SchemaMigrateInternal::isStringType( typeName ) )
+        if ( SchemaOrphanValueInternal::isStringType( typeName ) )
         {
             // `isStringType` 이 미리 정의된 두 이름만 받으므로 같은 이름으로 가른다.
             if ( typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string ) )
@@ -537,17 +487,17 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "Schema.VersionMismatch", "(%#) schema version %# does not match the supported %# - rewrite the data (no migration before the first release) (%# orphans: %#)",
                              typeInfo._name.c_str(), fromVersion, currentVersion, static_cast<uint32>( listOrphan.size() ),
-                             listOrphan.empty() ? string{} : SchemaMigrateInternal::getShownName( listOrphan[0] ) );
+                             listOrphan.empty() ? string{} : listOrphan[0].getDisplayName() );
             return false;
         }
         if ( orphanPolicy == SchemaOrphanPolicy::Reject && listOrphan.empty() == false )
         {
             SW_LOG_ERROR_ID( "Schema.OrphansRejected", "(%#) schema version %# has %# unknown or unreadable field(s) and the format rejects them (first: %#) - rewrite the data (no migration before the first release)",
-                             typeInfo._name.c_str(), fromVersion, static_cast<uint32>( listOrphan.size() ), SchemaMigrateInternal::getShownName( listOrphan[0] ) );
+                             typeInfo._name.c_str(), fromVersion, static_cast<uint32>( listOrphan.size() ), listOrphan[0].getDisplayName() );
             return false;
         }
         // 받아 주는 로드다(JSON, XML 의 Ignore 정책, 또는 orphan 이 없다). orphan 은 모두 버려진다.
-        SchemaMigrateInternal::warnDroppedOrphans( typeInfo, listOrphan );
+        SchemaOrphanValueInternal::warnDroppedOrphans( typeInfo, listOrphan );
         return true;
     }
 
@@ -601,6 +551,17 @@ namespace sw
 
 namespace sw
 {
+    string SchemaOrphanValue::getDisplayName() const
+    {
+        if ( _writtenName.empty() == false )
+            return _writtenName;
+        if ( _name.empty() == false )
+            return string( _name.c_str() );
+        StringBuilder<constant::buffer::kMax64> shownText;
+        shownText.appendFormat( "#%#", _nameHash );
+        return string( shownText.view() );
+    }
+
     SchemaOrphanValue SchemaOrphanValue::makeUnknownName( const string_view writtenName, const utf8* pOwnerTypeName, string text )
     {
         SchemaOrphanValue orphan;
