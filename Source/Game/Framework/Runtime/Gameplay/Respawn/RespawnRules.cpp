@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnRules.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -31,12 +32,7 @@ namespace sw
 
     optional<int32> RespawnRules::findPolicyIndex( RespawnPolicyKind kind ) const
     {
-        for ( size_t index = 0; index < _listPolicy.size(); ++index )
-        {
-            if ( _listPolicy[index]._kind == kind )
-                return static_cast<int32>( index );
-        }
-        return nullopt;
+        return VectorUtil::findIndexBy<&RespawnPolicyEntry::_kind, int32>( _listPolicy, kind );
     }
 
     string RespawnRules::describeErrors() const

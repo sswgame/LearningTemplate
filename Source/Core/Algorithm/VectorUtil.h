@@ -148,6 +148,18 @@ namespace sw
             return nullopt;
         }
 
+        /** @brief `predicate` 가 true 인 첫 원소의 인덱스입니다. 없으면 빈 값입니다(언리얼 `TArray::IndexOfByPredicate`). 조건이 둘 이상이거나 키가 비트 필드라 `findIndexBy` 로 못 쓸 때 씁니다. */
+        template <typename TIndex = size_t, typename TVector, typename TPredicate>
+        [[nodiscard]] static optional<TIndex> findIndexIf( const TVector& list, TPredicate predicate )
+        {
+            for ( size_t index = 0; index < std::size( list ); ++index )
+            {
+                if ( predicate( list[index] ) )
+                    return static_cast<TIndex>( index );
+            }
+            return nullopt;
+        }
+
         /**
          * @brief `value` 와 같은 첫 원소를 지우고 지운 개수(0 또는 1)를 돌려줍니다. 남은 원소의 순서는 지킵니다(언리얼 `TArray::RemoveSingle`).
          * @details 찾아서 지우는 `find` + `erase( it )` 손 코드를 대신합니다. 지운 개수는 알림이라 버려도 됩니다(`[[nodiscard]]` 가 아닙니다). 순서가 상관없으면 `removeSingleSwap` 이 원소를 덜 옮깁니다.

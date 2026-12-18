@@ -373,12 +373,7 @@ namespace sw::editor
 
     optional<uint32> BodyCustomizationViewModel::findSectionRow( const BodyCustomizationViewState& state, const hashed_string& section )
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( state._listSection.size() ); ++index )
-        {
-            if ( state._listSection[index]._section == section )
-                return index;
-        }
-        return nullopt;
+        return VectorUtil::findIndexBy<&BodyCustomizationViewState::SectionRow::_section, uint32>( state._listSection, section );
     }
 
     bool BodyCustomizationViewModel::placeSkinLayer( AppearanceEditModel& model, uint32 index, const float2& uv )

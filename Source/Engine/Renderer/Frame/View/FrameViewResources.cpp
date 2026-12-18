@@ -100,12 +100,7 @@ namespace sw
             /** @brief 파이프라인이 선언한 첨부 가운데 @p name 의 자리입니다. 선언되지 않은 이름(Swapchain)이면 비어 있습니다. */
             static optional<size_t> findAttachmentIndex( const vector<RenderPassAttachment>& listAttachment, const hashed_string& name )
             {
-                for ( size_t index = 0; index < listAttachment.size(); ++index )
-                {
-                    if ( listAttachment[index]._name == name )
-                        return index;
-                }
-                return nullopt;
+                return VectorUtil::findIndexBy<&RenderPassAttachment::_name>( listAttachment, name );
             }
 
             /** @brief @p name 을 이번 프레임에 "읽힌다" 로 적습니다. 플래그는 선언한 첨부 자리마다 하나다(선언 밖 이름은 적지 않는다). */

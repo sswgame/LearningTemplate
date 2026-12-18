@@ -236,11 +236,9 @@ namespace sw
 
     int32 ActionCombatRoom::getOrCreateMonsterDef( const hashed_string& monsterID )
     {
-        for ( size_t defIndex = 0; defIndex < _listMonsterDef.size(); ++defIndex )
-        {
-            if ( _listMonsterDef[defIndex]._id == monsterID )
-                return static_cast<int32>( defIndex );
-        }
+        const optional<int32> found = VectorUtil::findIndexBy<&MonsterDef::_id, int32>( _listMonsterDef, monsterID );
+        if ( found.has_value() )
+            return *found;
 
         // 정의의 출처는 게임이 등록한 카탈로그 하나다. 코드 폴백이 없어 데이터 오타가 내장 수치로 조용히 바뀌지 않는다.
         const MonsterCatalog* pCatalog = game::findSubsystem<const MonsterCatalog>();

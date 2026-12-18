@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Component/ParkGameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
@@ -87,12 +88,8 @@ namespace sw
 
     optional<int32> ParkGameModeComponent::findCoasterIndex( int32 placementIndex ) const
     {
-        for ( size_t coasterIndex = 0; coasterIndex < _listCoaster.size(); ++coasterIndex )
-        {
-            if ( _listCoaster[coasterIndex]->_placementIndex == placementIndex )
-                return static_cast<int32>( coasterIndex );
-        }
-        return nullopt;
+        return VectorUtil::findIndexIf<int32>( _listCoaster, [placementIndex]( const unique_ptr<CoasterState>& pCoaster )
+        { return pCoaster->_placementIndex == placementIndex; } );
     }
 
     // ------------------------------------------------------------------------------

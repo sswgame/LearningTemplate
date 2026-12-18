@@ -329,6 +329,11 @@ SW_TEST_CASE( VectorUtilTest, MemberSearchesLookAtTheMember )
     SW_EXPECT_EQUAL( sw::VectorUtil::countIf( listItem, []( const VectorUtilMemberTestItem& item ) { return item._id == 1 && item._kind == 7; } ), 1 );
     SW_EXPECT_EQUAL( sw::VectorUtil::countIf( listItem, []( const VectorUtilMemberTestItem& item ) { return item._kind > 9; } ), 0 );
 
+    const sw::optional<uint32> kindIndex = sw::VectorUtil::findIndexIf<uint32>( listItem, []( const VectorUtilMemberTestItem& item ) { return item._kind == 8; } );
+    SW_REQUIRE_TRUE( kindIndex.has_value() );
+    SW_EXPECT_EQUAL( uint32{ 2 }, *kindIndex );
+    SW_EXPECT_FALSE( sw::VectorUtil::findIndexIf( listItem, []( const VectorUtilMemberTestItem& item ) { return item._kind == 9; } ).has_value() );
+
     sw::vector<VectorUtilMemberTestItem> listRemove = listItem;
     SW_EXPECT_EQUAL( size_t{ 1 }, sw::VectorUtil::removeSingleBy<&VectorUtilMemberTestItem::_id>( listRemove, 1 ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listRemove.size() );

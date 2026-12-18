@@ -183,11 +183,10 @@ namespace sw::editor
         uint32 lastChild = ProfilerCallNode::kNoParent;
         if ( parent == ProfilerCallNode::kNoParent )
         {
-            for ( const uint32 root : _listRootNode )
-            {
-                if ( _listNode[root]._threadIndex == threadIndex && _listNode[root]._slot == slot )
-                    return root;
-            }
+            const uint32* pRoot = VectorUtil::findIf( _listRootNode, [&]( const uint32 root )
+            { return _listNode[root]._threadIndex == threadIndex && _listNode[root]._slot == slot; } );
+            if ( pRoot != nullptr )
+                return *pRoot;
         }
         else
         {
@@ -219,11 +218,9 @@ namespace sw::editor
 
     uint32 ProfilerCallTreeWindow::getOrCreateThread( const string& name )
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( _listThreadName.size() ); ++index )
-        {
-            if ( _listThreadName[index] == name )
-                return index;
-        }
+        const optional<uint32> found = VectorUtil::findIndex<uint32>( _listThreadName, name );
+        if ( found.has_value() )
+            return *found;
         _listThreadName.push_back( name );
         return static_cast<uint32>( _listThreadName.size() - 1 );
     }
