@@ -5,6 +5,7 @@
  *          서버 전용 타입(설정, 저장, 암호)은 `Game_Server_Account` 의 `LoginLogicDesc.h` 에 있다.
  */
 #pragma once
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -64,7 +65,7 @@ namespace sw
                 return false;
             for ( const utf8 character : text )
             {
-                const bool bHex = ( '0' <= character && character <= '9' ) || ( 'a' <= character && character <= 'f' );
+                const bool bHex = CharUtil::isHexDigit( character ) && CharUtil::isUpper( character ) == false; // 소문자 16진만
                 if ( bHex == false )
                     return false;
             }

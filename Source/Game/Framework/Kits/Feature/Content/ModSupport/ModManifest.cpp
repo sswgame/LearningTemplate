@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
@@ -74,7 +75,7 @@ namespace sw
             return false;
         for ( const utf8 ch : id )
         {
-            const bool bAllowed = ( 'a' <= ch && ch <= 'z' ) || ( '0' <= ch && ch <= '9' ) || ch == '_';
+            const bool bAllowed = CharUtil::isLower( ch ) || CharUtil::isDigit( ch ) || ch == '_';
             if ( bAllowed == false )
                 return false;
         }

@@ -91,7 +91,6 @@ namespace sw
         , _pCheckedOffers{}
         , _pRefusedOffers{}
     {
-        setReady( false );
     }
 
     EconomyService::~EconomyService()

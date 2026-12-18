@@ -20,7 +20,6 @@ namespace sw
         , _pHost{ nullptr }
         , _busSubscription{}
     {
-        setReady( false );
     }
 
     void LiveOpsService::initialize( LiveOpsLogic* pService, PushNotificationDispatcher* pDispatcher, MetricRegistry& metricRegistry )

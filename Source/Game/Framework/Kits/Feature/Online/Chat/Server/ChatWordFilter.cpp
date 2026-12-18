@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatWordFilter.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
@@ -65,8 +66,7 @@ namespace sw
     {
         if ( ChatTextNormalizerInternal::kFullwidthASCIIFirst <= codepoint && codepoint <= ChatTextNormalizerInternal::kFullwidthASCIILast )
             codepoint -= ChatTextNormalizerInternal::kFullwidthToASCIIDiff; // 전각 ASCII 를 반각으로 바꾼다
-        if ( 'A' <= codepoint && codepoint <= 'Z' )
-            codepoint = codepoint - 'A' + 'a';
+        codepoint = CharUtil::toLower( codepoint );
         return std::binary_search( _listIgnored.begin(), _listIgnored.end(), codepoint ) ? 0u : codepoint;
     }
 

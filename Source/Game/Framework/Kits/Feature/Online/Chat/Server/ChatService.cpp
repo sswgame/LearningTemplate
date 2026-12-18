@@ -17,7 +17,6 @@ namespace sw
         , _mapTopicSubscription{}
         , _pService{ nullptr }
     {
-        setReady( false );
     }
 
     void ChatService::initialize( ChatLogic* pService, MetricRegistry& metricRegistry )

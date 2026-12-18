@@ -45,7 +45,6 @@ namespace sw
         , _nextRefresh{ 0 }
         , _bHostAttached{ SW_FALSE }
     {
-        setReady( false );
     }
 
     void AccountService::initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings )

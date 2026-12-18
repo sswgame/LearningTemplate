@@ -22,7 +22,6 @@ namespace sw
         , _presenceFinds{}
         , _now{ 0 }
     {
-        setReady( false );
     }
 
     void TradeService::initialize( TradeLogic* pTradeLogic, const IAccountDirectory* pDirectory, AccountPresence* pPresence, MetricRegistry& metricRegistry )

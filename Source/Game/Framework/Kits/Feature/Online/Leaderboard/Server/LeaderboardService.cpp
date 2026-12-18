@@ -19,7 +19,6 @@ namespace sw
         , _pDirectory{ nullptr }
         , _pPresence{ nullptr }
     {
-        setReady( false );
     }
 
     void LeaderboardService::initialize( LeaderboardLogic* pService, const IAccountDirectory* pDirectory, AccountPresence* pPresence, MetricRegistry& metricRegistry )

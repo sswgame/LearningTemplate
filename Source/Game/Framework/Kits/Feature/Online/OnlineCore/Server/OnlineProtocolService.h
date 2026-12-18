@@ -375,7 +375,7 @@ namespace sw
             return OnlineError::kOk;
         }
 
-        /** @brief 요청을 받을지 정합니다. 받지 않는 동안(로직을 잇기 전 · 내린 뒤) 모든 요청이 `kUnavailable` 로 끝납니다. 처음에는 받습니다. */
+        /** @brief 요청을 받을지 정합니다. 받지 않는 동안(로직을 잇기 전 · 내린 뒤) 모든 요청이 `kUnavailable` 로 끝납니다. 처음에는 받지 않고 파생의 `initialize` 가 켭니다. */
         void setReady( bool bReady ) { _bReady = bReady ? SW_TRUE : SW_FALSE; }
         /** @brief 지금 처리하는 요청의 호스트입니다. `handleCall` 안에서만 있습니다. */
         OnlineServiceHost* getRequestHost() const { return _pRequestHost; }
@@ -480,6 +480,6 @@ namespace sw
 
     private:
         OnlineServiceHost* _pRequestHost{ nullptr };
-        uint8              _bReady{ SW_TRUE };
+        uint8              _bReady{ SW_FALSE };
     };
 } // namespace sw

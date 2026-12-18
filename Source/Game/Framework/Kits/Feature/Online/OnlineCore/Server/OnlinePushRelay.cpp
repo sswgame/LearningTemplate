@@ -5,7 +5,6 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Observability/MetricRegistry.h"
 
@@ -24,8 +23,11 @@ namespace sw
     void OnlinePushRelayLog::recordRejected( const OnlinePushRelay& relay, const utf8* pReason ) const
     {
         _pRejected->add(); // 지표는 매번 센다. 로그는 (열거형, 열거자, 이유)마다 한 번이다
-        const uint64 key = ( Hash::compute( relay._pushEnum.data(), relay._pushEnum.size(), TextCase::IgnoreCase ) * 31u ) ^
-                           Hash::compute( relay._pushName.data(), relay._pushName.size(), TextCase::IgnoreCase ) ^ Hash::compute( pReason, StringUtil::strlen( pReason ), TextCase::IgnoreCase );
+        const uint64 key = Hasher{}
+                               .add( string_view( relay._pushEnum ), TextCase::IgnoreCase )
+                               .add( string_view( relay._pushName ), TextCase::IgnoreCase )
+                               .add( string_view( pReason ), TextCase::IgnoreCase )
+                               .finish();
         if ( LogOnce::tryClaim( LogOnceKind::PushRelayRejected, key ) == false )
             return;
         SW_LOG_ERROR_ID( "OnlinePushRelay.DroppedRelayedPushBody", "Dropped a relayed push %#::%# (body %#): %# - logged once per push and reason", relay._pushEnum.c_str(), relay._pushName.c_str(), relay._bodyType.c_str(), pReason );

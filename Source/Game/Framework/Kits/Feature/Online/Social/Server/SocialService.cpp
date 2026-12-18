@@ -24,7 +24,6 @@ namespace sw
         , _pHost{ nullptr }
         , _listBusSubscription{}
     {
-        setReady( false );
     }
 
     void SocialService::initialize( SocialLogic* pSocialLogic, GuildLogic* pGuildLogic, AccountPresence* pPresence, MetricRegistry& metricRegistry )

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/Provider/APNS/APNSPushProvider.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringUtil.h"
@@ -53,8 +54,7 @@ namespace sw
             return false;
         for ( const utf8 character : token )
         {
-            const bool bHex = ( '0' <= character && character <= '9' ) || ( 'a' <= character && character <= 'f' ) || ( 'A' <= character && character <= 'F' );
-            if ( bHex == false )
+            if ( CharUtil::isHexDigit( character ) == false )
                 return false;
         }
         return true;

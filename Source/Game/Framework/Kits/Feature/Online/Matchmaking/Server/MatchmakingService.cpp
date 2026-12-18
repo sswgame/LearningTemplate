@@ -45,7 +45,6 @@ namespace sw
         , _now{ 0 }
         , _reconnectGrace{ MatchmakingServiceInternal::kDefaultReconnectGrace }
     {
-        setReady( false );
     }
 
     void MatchmakingService::initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerAgent* pAgent, AccountPresence* pPresence, MetricRegistry& metricRegistry )

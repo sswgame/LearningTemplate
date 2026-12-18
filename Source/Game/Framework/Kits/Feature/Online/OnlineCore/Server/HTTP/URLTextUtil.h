@@ -5,6 +5,7 @@
  *          제공자마다 같은 순회를 따로 적으면 한쪽만 느슨해지므로 판정은 여기 하나다(허용 기호는 제공자의 규칙이라 호출부가 적는다). 헤더만 있어 내보내는 기호가 없다.
  */
 #pragma once
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
@@ -20,8 +21,7 @@ namespace sw
                 return false;
             for ( const utf8 character : text )
             {
-                const bool bAlphaNumeric = ( '0' <= character && character <= '9' ) || ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' );
-                if ( bAlphaNumeric == false && marks.find( character ) == string_view::npos )
+                if ( CharUtil::isAlphaNumeric( character ) == false && CharUtil::isAnyOf( character, marks ) == false )
                     return false;
             }
             return true;

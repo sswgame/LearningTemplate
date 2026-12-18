@@ -23,7 +23,6 @@ namespace sw
         , _settings{}
         , _pLedgerPolicy{ nullptr }
     {
-        setReady( false );
     }
 
     AdminService::~AdminService()

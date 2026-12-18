@@ -15,7 +15,6 @@ namespace sw
         , _pHost{ nullptr }
         , _busSubscription{}
     {
-        setReady( false );
     }
 
     void ServerDirectoryService::initialize( ServerDirectoryLogic* pService, MetricRegistry& metricRegistry )
