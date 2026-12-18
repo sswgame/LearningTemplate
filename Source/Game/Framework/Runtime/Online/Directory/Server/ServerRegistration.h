@@ -47,6 +47,8 @@ namespace sw
         void confirmSeats( int32 seatCount, Duration reservationTTL );
 
         const ServerStatus& getStatus() const { return _status; }
+        /** @brief `initialize` 가 받아들였고 `shutdown` 이 아직 지우지 않았으면 true 입니다. 하트비트 · 부하 알림은 이때만 뜻이 있다. */
+        bool isActive() const { return _pRouter != nullptr; }
 
     private:
         void writeRecord( UnixMilliseconds now );

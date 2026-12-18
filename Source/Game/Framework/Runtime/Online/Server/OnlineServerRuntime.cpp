@@ -253,7 +253,6 @@ namespace sw
         optional<int32>                   _gameConnectionCount{}; ///< 게임 포트에 붙은 접속 수(`setGameConnectionCount`). 없으면 게임 포트를 열지 않는 서버다
         optional<int32>                   _healthCheckIndex;      ///< 헬스 표에 올린 검사(표가 없으면 비어 있다)
         int32                             _reportedLoad{ 0 };     ///< 마지막으로 등록에 알린 부하 — 늘어난 만큼 서버 사이의 좌석 예약을 확정한다
-        uint8                             _bRegistered{ SW_FALSE };
         Parts( const IClock& clock, MetricRegistry& metricRegistry )
             : _clock{ clock }
             , _metricRegistry{ metricRegistry }
@@ -712,7 +711,6 @@ namespace sw
         }
         parts._registration.setState( ServerState::Open );
         parts._registration.update( now ); // 기동 안에서 바로 쓴다 — 첫 틱에 서버 목록을 읽는 키트(매칭 · 디렉터리)가 이 서버를 본다. 첫 틱의 키트 뒤로 미루면 첫 읽기가 빈 목록을 받고 읽기 주기(벽시계)만큼 배정이 늦다
-        parts._bRegistered = SW_TRUE;
         return {};
     }
 
@@ -722,8 +720,7 @@ namespace sw
             return;
         _bInitialized = SW_FALSE;
         Parts& parts  = *_parts;
-        if ( parts._bRegistered == SW_TRUE )
-            parts._registration.shutdown();
+        parts._registration.shutdown(); // 등록하지 않은 서버(서비스 전용 · 기동 실패)면 할 일이 없다
         // 키트 stop(역순) → 기반 stop(호스트 → 예약 작업 → 저장소와 남은 완료) → 키트 shutdown(역순) → 기반 shutdown(캐시) → 역순 소멸.
         // 순서는 모든 키트가 기반 노드에 의존하는 것 하나에서 나온다. 초기화에 성공한 노드만 종료를 받는다.
         parts._listKit.clear();
@@ -750,7 +747,7 @@ namespace sw
         {
             pKit->update( now );
         }
-        if ( parts._bRegistered == SW_TRUE )
+        if ( parts._registration.isActive() )
         {
             const int32 load = parts._gameConnectionCount.has_value() ? *parts._gameConnectionCount : parts._host.getConnectionCount();
             parts._registration.setCapacity( parts._context._serverDescriptor._capacity );
