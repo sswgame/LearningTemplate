@@ -22,6 +22,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Object/Component/DeclarationTableSubsystem.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Pack/ContentPackManifest.h"
@@ -42,8 +43,6 @@ namespace sw
 
             /** @brief 항목 부모 칸입니다(`_base` — 같은 카탈로그의 id, 다른 파일이면 `파일#id` 로 참조 칸이 푼다). */
             static constexpr const utf8* kEntryBaseAttribute = "_base";
-            /** @brief 목록 원소 요소의 이름입니다(`<_listX><item>id</item></_listX>`). */
-            static constexpr const utf8* kItemElement = "item";
             /** @brief 파일 이름의 줄기(첫 `.` 앞)입니다. */
             static string_view getFirstStem( string_view fileName )
             {
@@ -734,7 +733,7 @@ namespace sw
             if ( pKind != nullptr )
             {
                 Internal::appendNamedTokens( *pKind, child.getText(), inoutText );
-                for ( XMLNode item = child.findChild( Internal::kItemElement ); item.isValid(); item = item.findNextSibling( Internal::kItemElement ) )
+                for ( XMLNode item = child.findChild( kXMLItemTag ); item.isValid(); item = item.findNextSibling( kXMLItemTag ) )
                 {
                     Internal::appendNamedTokens( *pKind, item.getText(), inoutText );
                 }

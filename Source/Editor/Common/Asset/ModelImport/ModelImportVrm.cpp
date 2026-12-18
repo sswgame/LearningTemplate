@@ -195,7 +195,12 @@ namespace sw::editor
             fileNameBuilder.clear();
             fileNameBuilder.appendFormat( "%#%#", stem, FacialRig::kExtension );
             const AbsolutePath facialPath = sideFolder.join( fileNameBuilder.view() );
-            if ( ImportedAssetStore::writeResultText( facialPath, result._avatar.makeFacialRigXML( &listNotConverted ) ) == false )
+            // 얼굴 리그는 칸 이름을 손으로 적어 쓴다(FacialRig 칸은 private 이라 리플렉션 쓰기에 넘길 객체가 없다) — 쓰기 전에 런타임 읽기로 다시 읽어 이름이 어긋나면 임포트를 멈춘다.
+            const string facialText = result._avatar.makeFacialRigXML( &listNotConverted );
+            FacialRig    facialCheck;
+            if ( facialCheck.loadFromDetachedText( facialText, facialPath.str() ) == false )
+                return false; // 읽기가 까닭을 남겼다
+            if ( ImportedAssetStore::writeResultText( facialPath, facialText ) == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.FailedWriteFacialRig", "Failed to write facial rig %#", facialPath.c_str() );
                 return false;
@@ -206,8 +211,12 @@ namespace sw::editor
         {
             fileNameBuilder.clear();
             fileNameBuilder.appendFormat( "%#%#", stem, RigAsset::kExtension );
-            const AbsolutePath rigPath = sideFolder.join( fileNameBuilder.view() );
-            if ( ImportedAssetStore::writeResultText( rigPath, result._avatar.makeSpringRigXML( result._skeleton, &listNotConverted ) ) == false )
+            const AbsolutePath rigPath    = sideFolder.join( fileNameBuilder.view() );
+            const string       springText = result._avatar.makeSpringRigXML( result._skeleton, &listNotConverted );
+            RigAsset           springCheck;
+            if ( springCheck.loadFromDetachedText( springText, rigPath.str() ) == false )
+                return false; // 읽기가 까닭을 남겼다
+            if ( ImportedAssetStore::writeResultText( rigPath, springText ) == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.FailedWriteSpringRig", "Failed to write spring rig %#", rigPath.c_str() );
                 return false;
