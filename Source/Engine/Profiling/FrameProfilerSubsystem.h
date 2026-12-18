@@ -144,7 +144,7 @@ namespace sw
 
         /**
          * @brief 매크로(`SW_PROFILE_SCOPE` · `SW_PROFILE_COUNT`)가 부르는 엔진 범위 창구입니다 — 엔진의 FrameProfilerSubsystem 를 찾는 일을 .cpp 에 둡니다.
-         * @details 매크로가 `engine::getSubsystem` 을 직접 펼치면 그 선언(엔진 · 앱 · 테스트 전용 `EngineServices.h`)을 포함하지 않은 파일과
+         * @details 매크로가 `engine::getSubsystem` 을 직접 펼치면 그 선언(엔진 · 앱 · 테스트 전용 `EngineSubsystems.h`)을 포함하지 않은 파일과
          *          모듈(GameFramework · 플러그인)에서 컴파일되지 않았다. 창구를 내보낸 함수로 두어 이 헤더 하나로 어디서나 쓴다.
          */
         static ProfileScopeID registerEngineScopeSite( const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line );

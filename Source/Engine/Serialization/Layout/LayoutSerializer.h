@@ -432,7 +432,7 @@ namespace sw
         [[nodiscard]] static bool             equalsWithSchema( const LayoutSchema& schema, const void* pA, const void* pB );
 
         // 스키마 해시 머리 없이 필드만 쓰고 읽는다. 같은 스키마임을 핸드셰이크가 확인한 채널(`NetMessageChannel`) 안에서만 뜻이 있으므로 그 클래스만 부른다 —
-        // 다른 길로 머리 없는 바이트를 만들면 다른 빌드의 바이트를 거절할 자리가 사라진다(Source/Engine/Serialization/Layout/README.md 3.10).
+        // 다른 길로 머리 없는 바이트를 만들면 다른 빌드의 바이트를 거절할 자리가 사라진다.
         friend class NetMessageChannel;
         friend struct ReplicatedLayout;
         friend struct NetMessageBodyCodec; // 게임 넷 메시지 본문 — 라우터가 표 판(스키마 해시 포함)을 상대와 맞춘 뒤에만 처리기에 넘긴다(`NetMessageBodyDesc`)

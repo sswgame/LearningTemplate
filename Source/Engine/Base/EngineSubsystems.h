@@ -26,7 +26,7 @@
 #include <type_traits>
 
 #if !defined( SW_ENGINE_INTERNAL ) && !defined( SW_APP_INTERNAL ) && !defined( SW_TEST_INTERNAL ) && !defined( SW_TOOL_INTERNAL )
-    #error "EngineServices.h can only be included internally by the Engine, App, or Tests."
+    #error "EngineSubsystems.h can only be included internally by the Engine, App, Tests, or tools."
 #endif
 
 namespace sw

@@ -51,7 +51,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief DDC 항목 머리 크기입니다: "SWDDC 1 <서술 길이 hex16> <본문 해시 hex16>\n" — 고정 폭이라 서술 앞까지 글자 수가 정해져 있다. */
+            /** @brief DDC 항목 머리 크기입니다: "<`DerivedDataCache::kEntryHeader`> <서술 길이 hex16> <본문 해시 hex16>\n" — 고정 폭이라 서술 앞까지 글자 수가 정해져 있다. */
             static constexpr size_t kEntryHeaderSize = DerivedDataCache::kEntryHeader.size() + 1 + CharUtil::kMaxHexDigitCount + 1 + CharUtil::kMaxHexDigitCount + 1;
 
             /** @brief 항목의 본문 앞부분(머리 + 키 서술)입니다. */
