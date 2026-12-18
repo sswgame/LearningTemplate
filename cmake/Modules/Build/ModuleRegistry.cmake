@@ -97,8 +97,9 @@ endfunction()
 # 리로드 쪽은 스탬프가 바뀌면 모듈마다 mtime 을 견줘 바뀐 것만 올린다.
 # 배포 빌드는 모듈을 정적으로 링크해 동적 모듈 타깃이 없으므로 만들지 않는다.
 function(sw_add_module_build_stamp)
+	# 정적 구성도 레지스트리의 타깃(.lib)은 있어 목록이 비지 않는다 — 옵션으로 가른다.
 	sw_get_dynamic_modules(list_module)
-	if(NOT list_module)
+	if(SW_STATIC_MODULES OR NOT list_module)
 		return()
 	endif()
 	set(stamp_path "${CMAKE_BINARY_DIR}/Bin/Modules/${SW_FILE_MODULE_BUILD_MARKER}")
