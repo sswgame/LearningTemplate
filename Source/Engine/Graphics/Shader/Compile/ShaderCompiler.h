@@ -121,7 +121,7 @@ namespace sw
     };
 
     /**
-     * @brief 백엔드 하나가 읽는 셰이더 바이트코드의 공통 사실입니다. DXC 인자 · 후처리는 컴파일러 안의 표(`ShaderCompilerInternal::kArrDxcTargetRow`)가 같은 순서로 든다.
+     * @brief 백엔드 하나가 읽는 셰이더 바이트코드의 공통 사실입니다. DXC 인자 · 후처리는 컴파일러 백엔드의 표(`ShaderCompilerBackendInternal::getDxcTargetRow`, ShaderBackendRunResult.cpp)가 같은 순서로 든다.
      * @details 컴파일 대상은 백엔드 그대로다(`RHIBackend`) — 백엔드마다 바이트코드가 하나라 대상 형식 열거를 따로 두지 않는다. 한 백엔드가 여러 형식을 읽게 되면(언리얼 `EShaderPlatform`) 그때 나눈다.
      */
     struct ShaderTargetFormatInfo

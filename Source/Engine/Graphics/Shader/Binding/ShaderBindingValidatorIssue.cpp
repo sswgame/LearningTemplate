@@ -726,11 +726,6 @@ namespace sw
             }
 
             /**
-             * @brief 5) 정점 입력: 시맨틱이 정점 레이아웃 표(constant::render::getMeshVertexAttributes)에 있고, Vulkan · GL 은 location 까지 같은가.
-             * @details DX 는 시맨틱 이름으로 묶어 순서가 달라도 맞지만, 두 백엔드는 선언 순서가 location 이라 중간 속성을
-             *          빼먹으면 그 뒤가 한 칸씩 당겨진다(색을 읽으려다 노멀을 읽는다). 픽셀로는 늦게 드러난다.
-             */
-            /**
              * @brief 4) 구조체 버퍼 원소: 엔진이 모든 백엔드에 같은 바이트(DX 의 촘촘한 배치, `-fvk-use-dx-layout`)를 올리므로 그 배치가 GL 의 std430 과도 같아야 한다.
              * @details GL 은 SPIR-V 를 그대로 받는데(ARB_gl_spirv) 규격이 Offset · ArrayStride 가 std430 을 지키라고 한다 — 어긋나면 드라이버마다 다르게 읽는다(NVIDIA 는
              *          std430 으로 읽어 52 바이트 머티리얼 원소를 64 간격으로 읽었다, AMD 는 SPIR-V 값을 따라 숨어 있었다). 그래서 백엔드와 상관없이 같은 규칙으로 막는다:
@@ -898,6 +893,11 @@ namespace sw
                 report( "", string( textBuilder.view() ) );
             }
 
+            /**
+             * @brief 5) 정점 입력: 시맨틱이 정점 레이아웃 표(constant::render::getMeshVertexAttributes)에 있고, Vulkan · GL 은 location 까지 같은가.
+             * @details DX 는 시맨틱 이름으로 묶어 순서가 달라도 맞지만, 두 백엔드는 선언 순서가 location 이라 중간 속성을
+             *          빼먹으면 그 뒤가 한 칸씩 당겨진다(색을 읽으려다 노멀을 읽는다). 픽셀로는 늦게 드러난다.
+             */
             void validateVertexInputs( const ShaderReflectionData& reflection )
             {
                 for ( const ShaderVertexInputInfo& input : reflection._listVertexInput )

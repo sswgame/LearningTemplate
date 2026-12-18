@@ -20,13 +20,9 @@
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/GraphicsCore/RHIFormat.h"
 
-// ------------------------------------------------------------------------------
-// ScreenshotTicketState — 스크린샷 요청 표 하나의 상태입니다(`ScreenshotRequestQueueSubsystem::findResult` · `RenderThread::findScreenshotResult`).
-//   우편함 헤더(RHI 형식을 든다)와 떼어 둔다 — 결과만 읽는 쪽(에디터 플러그인의 썸네일 캡처)이 RHI 헤더를 전이로 보지 않게.
-// ------------------------------------------------------------------------------
 namespace sw
 {
-    /** @brief 요청 표 하나의 상태입니다. */
+    /** @brief 요청 표 하나의 상태입니다(`ScreenshotRequestQueueSubsystem::findResult` · `RenderThread::findScreenshotResult`). */
     enum class ScreenshotTicketState : uint8
     {
         Pending, ///< 아직 처리하지 않았다
