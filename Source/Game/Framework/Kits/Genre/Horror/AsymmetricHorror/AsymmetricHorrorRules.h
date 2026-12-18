@@ -258,14 +258,33 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 행동 하나가 주는 블러드포인트입니다. 받는 점수는 `_points` x 양(수리 진행량, 스킬 체크 창 점수, 또는 1)입니다. */
+    /** @brief 블러드포인트를 주는 행동입니다(`<Score action="...">`). 데이터의 철자가 틀리면 읽기가 오류로 멈춘다. */
+    ENUM()
+    enum class AsymmetricHorrorScoreAction : uint8
+    {
+        Repair = 0, ///< 양은 수리 진행량(고친 사람 수로 나눈다)
+        SkillCheck,
+        Heal,
+        Rescue, ///< 갈고리에서 구했다(`rescue`)
+        Escape,
+        PalletStun,
+        Vault,
+        Hit,
+        Hook,
+        Sacrifice,
+        Kick,
+        BreakPallet,
+        LockerGrab,
+    };
+
+    /** @brief 행동 하나가 주는 블러드포인트입니다. 받는 점수는 `_points` x 양(수리 진행량, 또는 1)입니다. 표에 없는 행동은 점수가 없다. */
     REFLECT()
     struct AsymmetricHorrorScoreRule
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _action{};
+        AsymmetricHorrorScoreAction _action{ AsymmetricHorrorScoreAction::Repair };
         PROPERTY( Required )
         hashed_string _category{};
         PROPERTY( Required )
@@ -296,9 +315,7 @@ namespace sw
      *        <SkillCheck leadTime="1"><Window grade="Great" early="0.04" late="0.04" score="300" bonus="0.01"/></SkillCheck><Hook .../><Pallet .../>
      *        <Window .../><Endgame .../><Killer id="trapper" speedRatio="1.15" .../><Category id="Objectives" cap="8000"/>
      *        <Score action="Repair" category="Objectives" points="1250"/></AsymmetricHorrorRules>` 를 읽습니다.
-     * @details 스킬 체크 창은 기반 `TimingJudge` 가 판정한다(이 카탈로그가 가지고 있고, 판은 빌려 쓴다).
-     *          행동 이름은 "Repair", "SkillCheck", "Heal", "Unhook", "Escape", "PalletStun", "Vault", "Hit", "Hook", "Sacrifice", "Kick",
-     *          "BreakPallet", "LockerGrab" 이며, 목록에 없는 행동은 점수가 없다.
+     * @details 스킬 체크 창은 기반 `TimingJudge` 가 판정한다(이 카탈로그가 가지고 있고, 판은 빌려 쓴다). 행동은 `AsymmetricHorrorScoreAction` 이다.
      */
     class SW_KIT_API AsymmetricHorrorRulesCatalog : public XMLCatalog<AsymmetricHorrorRulesCatalog>
     {
@@ -321,7 +338,7 @@ namespace sw
         const TimingJudge&                       getJudge() const { return _judge; }
         const AsymmetricHorrorKillerDef*         findKiller( const hashed_string& id ) const { return _catalogKiller.find( id ); }
         const vector<AsymmetricHorrorKillerDef>& getKillers() const { return _catalogKiller.getAll(); }
-        const AsymmetricHorrorScoreRule*         findScoreRule( const hashed_string& action ) const;
+        const AsymmetricHorrorScoreRule*         findScoreRule( AsymmetricHorrorScoreAction action ) const;
         /** @brief 범주의 상한을 반환합니다(없으면 0 이며 상한이 없다는 뜻입니다). */
         float32 getCategoryCap( const hashed_string& category ) const { return _categoryCap.getValue( category ); }
 

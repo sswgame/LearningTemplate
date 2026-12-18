@@ -430,7 +430,7 @@ namespace sw
         void startCollapse();
         void resolveEnd();
         void syncHealthState( AsymmetricHorrorSurvivor& survivor );
-        void awardScore( StatBlock& outScore, const utf8* pAction, float32 amount );
+        void awardScore( StatBlock& outScore, AsymmetricHorrorScoreAction action, float32 amount );
         /** @brief 발전기의 수리 규칙을 카탈로그에서 다시 잡습니다(진행량은 남긴다). 규칙이 범위 밖이라 거절되면 false 이고 발전기는 그대로입니다. */
         [[nodiscard]] bool configureGenerator( int32 generator, bool bRegressing );
         /** @brief `start` 가 판에 주는 설정입니다. 복원할 때 같은 설정으로 판을 다시 엽니다. */

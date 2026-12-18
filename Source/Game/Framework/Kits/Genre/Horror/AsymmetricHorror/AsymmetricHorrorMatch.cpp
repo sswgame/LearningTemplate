@@ -495,7 +495,7 @@ namespace sw
         target._struggleIdle = 0.0f;
         target._bStruggling  = SW_FALSE;
         pushEvent( AsymmetricHorrorEvent::Kind::Rescued, rescuer, hooked, 0.0f, target._position );
-        awardScore( helper._score, "Unhook", 1.0f );
+        awardScore( helper._score, AsymmetricHorrorScoreAction::Rescue, 1.0f );
         return true;
     }
 
@@ -520,7 +520,7 @@ namespace sw
             if ( _killer._carrying >= 0 )
                 dropCarried( false, Duration::zero() );
             stunKiller( rules._pallet._stunTime );
-            awardScore( target._score, "PalletStun", 1.0f );
+            awardScore( target._score, AsymmetricHorrorScoreAction::PalletStun, 1.0f );
         }
         return true;
     }
@@ -544,7 +544,7 @@ namespace sw
         target._vaultRemaining.start( bFast ? rules._window._fastTime : rules._window._mediumTime );
         target._vaultExit = AsymmetricHorrorMatchInternal::computeVaultExit( target._position, frame._position );
         pushEvent( AsymmetricHorrorEvent::Kind::Vaulted, survivor, window, bFast ? 1.0f : 0.0f, frame._position );
-        awardScore( target._score, "Vault", 1.0f );
+        awardScore( target._score, AsymmetricHorrorScoreAction::Vault, 1.0f );
         if ( bFast )
             makeNoise( survivor, rules._window._noiseRadius, frame._position );
 
@@ -615,7 +615,7 @@ namespace sw
         _match.eliminate( target._participant );
         _match.addScore( _survivorTeam, 1 );
         pushEvent( AsymmetricHorrorEvent::Kind::Escaped, survivor, nullopt, bThroughHatch ? 1.0f : 0.0f, target._position );
-        awardScore( target._score, "Escape", 1.0f );
+        awardScore( target._score, AsymmetricHorrorScoreAction::Escape, 1.0f );
         resolveEnd();
         return true;
     }
@@ -689,7 +689,7 @@ namespace sw
         _match.reportDamage( _killer._participant, target._participant, 1.0f );
         (void)target._healthMachine.applyDamage( 1.0f, 0.0f, nullopt ); // 결과는 아래 pollEvents 가 이벤트로 읽는다
         target._healthMachine.discardEvents();
-        awardScore( _killer._score, "Hit", 1.0f );
+        awardScore( _killer._score, AsymmetricHorrorScoreAction::Hit, 1.0f );
         if ( target._healthMachine.isDowned() )
         {
             target._state = SurvivorState::Dying;
@@ -735,7 +735,7 @@ namespace sw
         target._hookStage += 1;
         target._hookStageRemaining.start( rules._hook._stageTime );
         target._struggleIdle = 0.0f;
-        awardScore( _killer._score, "Hook", 1.0f );
+        awardScore( _killer._score, AsymmetricHorrorScoreAction::Hook, 1.0f );
         pushEvent( AsymmetricHorrorEvent::Kind::Hooked, survivor, hook, static_cast<float32>( target._hookStage ), position );
         if ( target._hookStage >= rules._hook._stages )
         {
@@ -763,7 +763,7 @@ namespace sw
             return false;
         gen._progress.setProgress( progress );
         gen._bKicked = SW_TRUE;
-        awardScore( _killer._score, "Kick", 1.0f );
+        awardScore( _killer._score, AsymmetricHorrorScoreAction::Kick, 1.0f );
         pushEvent( AsymmetricHorrorEvent::Kind::GeneratorKicked, nullopt, generator, progress, gen._position );
         return true;
     }
@@ -821,7 +821,7 @@ namespace sw
         }
         target._healthMachine.discardEvents();
         carrySurvivor( occupant );
-        awardScore( _killer._score, "LockerGrab", 1.0f );
+        awardScore( _killer._score, AsymmetricHorrorScoreAction::LockerGrab, 1.0f );
         pushEvent( AsymmetricHorrorEvent::Kind::LockerGrab, occupant, locker, 0.0f, position );
         pushEvent( AsymmetricHorrorEvent::Kind::PickedUp, occupant, nullopt, 0.0f, position );
         return true;
@@ -928,7 +928,7 @@ namespace sw
         {
             const AsymmetricHorrorSurvivor& doctor = _listSurvivor[static_cast<size_t>( healer )];
             if ( doctor._activity == SurvivorActivity::Healing && doctor._activityTarget == patient )
-                awardScore( _listSurvivor[static_cast<size_t>( healer )]._score, "Heal", 1.0f );
+                awardScore( _listSurvivor[static_cast<size_t>( healer )]._score, AsymmetricHorrorScoreAction::Heal, 1.0f );
         }
         releaseHealers( patient, true );
         if ( target._state == SurvivorState::Dying )
@@ -968,7 +968,7 @@ namespace sw
         survivor._state    = SurvivorState::Sacrificed;
         survivor._bBledOut = bBledOut ? SW_TRUE : SW_FALSE;
         _match.reportKill( survivor._participant, _killer._participant );
-        awardScore( _killer._score, "Sacrifice", 1.0f );
+        awardScore( _killer._score, AsymmetricHorrorScoreAction::Sacrifice, 1.0f );
         pushEvent( AsymmetricHorrorEvent::Kind::Sacrificed, survivorIndex, nullopt, bBledOut ? 1.0f : 0.0f, survivor._position );
         resolveEnd();
     }
@@ -1104,11 +1104,11 @@ namespace sw
             survivor._state = SurvivorState::Injured;
     }
 
-    void AsymmetricHorrorMatch::awardScore( StatBlock& outScore, const utf8* pAction, float32 amount )
+    void AsymmetricHorrorMatch::awardScore( StatBlock& outScore, AsymmetricHorrorScoreAction action, float32 amount )
     {
         if ( _pCatalog == nullptr )
             return;
-        const AsymmetricHorrorScoreRule* pRule = _pCatalog->findScoreRule( hashed_string( pAction ) );
+        const AsymmetricHorrorScoreRule* pRule = _pCatalog->findScoreRule( action );
         if ( pRule == nullptr )
             return;
         const float32 cap   = _pCatalog->getCategoryCap( pRule->_category );
@@ -1602,7 +1602,7 @@ namespace sw
             AsymmetricHorrorPallet& broken = _listPallet[static_cast<size_t>( pallet )]; // 부수기 시작에서 번호를 보았고, 복원은 isStateConsistent 가 본다
             broken._state                  = PalletState::Broken;
             _killer._breakingPallet        = constant::invalid_index::kInt32;
-            awardScore( _killer._score, "BreakPallet", 1.0f );
+            awardScore( _killer._score, AsymmetricHorrorScoreAction::BreakPallet, 1.0f );
             pushEvent( AsymmetricHorrorEvent::Kind::PalletBroken, nullopt, pallet, 0.0f, broken._position );
         }
         if ( _killer._bVaulting == SW_TRUE )
@@ -1727,7 +1727,7 @@ namespace sw
                 {
                     AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivor )];
                     if ( target._activity == SurvivorActivity::Repairing && target._activityTarget == index )
-                        awardScore( target._score, "Repair", gained / static_cast<float32>( MathUtil::max( 1, participantCount ) ) );
+                        awardScore( target._score, AsymmetricHorrorScoreAction::Repair, gained / static_cast<float32>( MathUtil::max( 1, participantCount ) ) );
                 }
             }
             // 다 줄면 퇴행 규칙도 내린다. 표시만 내리면 다음에 고치다 손을 뗄 때 걷어차지 않아도 줄었다.
@@ -1847,7 +1847,7 @@ namespace sw
                 {
                     pushEvent( AsymmetricHorrorEvent::Kind::SkillCheckResult, subject, nullopt, 1.0f, position );
                     if ( isValidSurvivor( subject ) )
-                        awardScore( _listSurvivor[static_cast<size_t>( subject )]._score, "SkillCheck", 1.0f );
+                        awardScore( _listSurvivor[static_cast<size_t>( subject )]._score, AsymmetricHorrorScoreAction::SkillCheck, 1.0f );
                     break;
                 }
                 case InteractionEvent::Kind::SkillCheckFailed:
