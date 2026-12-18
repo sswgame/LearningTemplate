@@ -89,6 +89,19 @@ namespace sw
                 return false;
             return relayRemotePush( relay );
         }
+        /**
+         * @brief 계정 @p senderID 가 한 일(초대 같은)의 알림을 다른 서버의 계정에게 보냅니다. 받는 서버가 그 계정의 차단으로 거른다(`OnlineServiceHost::sendPushFrom`).
+         * @details 보내는 서버는 받는 계정의 관계를 메모리에 들고 있지 않아 판단하지 못한다. 그 밖은 `sendRemotePush` 와 같습니다.
+         */
+        template <typename TPushName, typename TBody>
+        bool sendRemotePushFrom( const AccountID senderID, const AccountID accountID, const TPushName pushName, const TBody& body )
+        {
+            OnlinePushRelay relay;
+            if ( OnlinePushRelay::make( accountID, pushName, body, relay ) == false )
+                return false;
+            relay._senderID = senderID;
+            return relayRemotePush( relay );
+        }
         /** @brief 만든 중계 봉투(`OnlinePushRelay::make`)를 그 계정의 서버로 넘깁니다. 서버 여럿이 아니면 false. */
         virtual bool relayRemotePush( const OnlinePushRelay& relay ) = 0;
 

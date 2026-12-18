@@ -88,6 +88,7 @@ namespace sw
                 , _linkPolicy{}
                 , _guildPolicy{}
                 , _pGroupChannels{ nullptr }
+                , _pHost{ nullptr }
             {
             }
 
@@ -134,6 +135,10 @@ namespace sw
                 if ( _pGroupChannels != nullptr )
                     _guildEventSubscription = _guildLogic.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &SocialOnlineServerKit::onGuildEvent, this ) );
                 _socialService.initialize( &_socialLogic, &_guildLogic, interfaces.find<AccountPresence>(), context._metricRegistry );
+                // 다른 키트의 초대 알림(파티 초대)도 받는 계정의 차단을 지키게 호스트에 건다. 알림을 낸 키트는 받는 계정의 관계를 모르므로 받는 계정이 붙은 서버가 거른다.
+                _pHost = context._pHost;
+                if ( _pHost != nullptr )
+                    _pHost->setPushBlockList( &_blockList );
                 return {};
             }
 
@@ -145,6 +150,9 @@ namespace sw
 
             void stop() override
             {
+                if ( _pHost != nullptr )
+                    _pHost->setPushBlockList( nullptr ); // 호스트를 내리기 전이다. 그 뒤로 이 키트의 목록을 보지 않는다
+                _pHost = nullptr;
                 if ( isStarted() )
                     _socialService.shutdown();
             }
@@ -180,6 +188,7 @@ namespace sw
             SocialLinkPolicy         _linkPolicy;             ///< 관계 수 상한(`initialize` 가 설정에서 읽어 `start` 가 서비스에 넘긴다)
             GuildPolicy              _guildPolicy;            ///< 길드 운영 값(같다)
             IGroupChannelMembership* _pGroupChannels;         ///< 채팅 키트가 없으면 null 이고 길드 이벤트를 받지 않는다
+            OnlineServiceHost*       _pHost;                  ///< 차단 목록을 건 호스트(`start` 가 걸고 `stop` 이 뗀다)
             Subscription             _guildEventSubscription; ///< 길드 이벤트 칸 구독(`start` 가 걸고 `shutdown` 이 놓는다)
         };
     } // namespace

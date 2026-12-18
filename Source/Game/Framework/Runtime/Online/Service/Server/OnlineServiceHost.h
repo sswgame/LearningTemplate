@@ -47,6 +47,7 @@
 
 namespace sw
 {
+    class IAccountBlockList;
     class ICacheStore;
     class IStreamTransport;
     class OnlineServiceHost;
@@ -267,6 +268,14 @@ namespace sw
         [[nodiscard]] bool findConnection( AccountID accountID, StreamConnectionHandle& outConnection ) const;
         /** @brief 알림을 보냅니다. Message 프레임은 `[종류 u16][몸]` 이며, 종류는 영역에 0x80..0xFF 를 더한 값입니다. 그 계정이 이 프로세스에 없으면 false 입니다. */
         bool sendPush( AccountID accountID, uint16 kind, const BitWriter& body );
+        /**
+         * @brief 계정 @p senderID 가 한 일(초대 같은)의 알림을 보냅니다. 받는 계정이 @p senderID 를 막았거나 그 관계를 아직 읽지 않았으면 보내지 않고 true 입니다(보낸 쪽에 막음을 드러내지 않는다).
+         * @details 차단은 받는 계정이 붙은 이 서버가 메모리에서 판단한다(`setPushBlockList`). 그 계정이 이 프로세스에 없으면 `sendPush` 처럼 false 이고, 부르는 쪽은 보낸 계정을 실은 중계로 넘긴다.
+         *          @p senderID 가 `kInvalidAccountID` 이거나 차단 목록이 없으면 `sendPush` 와 같다.
+         */
+        bool sendPushFrom( AccountID senderID, AccountID accountID, uint16 kind, const BitWriter& body );
+        /** @brief `sendPushFrom` 이 지키는 차단 목록입니다. 친구 키트가 `start` 에서 걸고 `stop` 에서 떼며, 호스트는 빌려 씁니다. nullptr 이면 차단을 보지 않습니다. */
+        void setPushBlockList( const IAccountBlockList* pBlockList ) { _pPushBlockList = pBlockList; }
         /** @brief 이 프로세스에 붙은(로그인한) 모든 계정에 알림을 보내고 보낸 수를 반환합니다. 다른 서버는 각자 보내며, 서비스가 버스로 알립니다. */
         int32 sendPushToAll( uint16 kind, const BitWriter& body );
 
@@ -375,6 +384,7 @@ namespace sw
         unordered_map<AccountID, StreamConnectionHandle> _mapAccountToConnection;
         unique_ptr<ServerBus>                            _pServerBus;        ///< `_settings._pServerBusTransport` 의 앞이다
         unique_ptr<ListenerTransport>                    _listenerTransport; ///< 빌린 전송(플레이어 · GM)을 묶은 것. 엔드포인트는 이것 하나를 본다
+        const IAccountBlockList*                         _pPushBlockList;    ///< `sendPushFrom` 의 차단 목록(친구 키트, 빌려 쓴다). 없으면 nullptr
         UnixMilliseconds                                 _now;
         IDAllocator<uint64>                              _busSubscriptionIDAllocator; ///< 버스 구독 번호
         uint64                                           _schemaHash;                 ///< `initialize` 때 `OnlineProtocolRegistry::computeSchemaHash` 로 정한다

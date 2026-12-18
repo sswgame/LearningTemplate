@@ -73,6 +73,8 @@ namespace sw
         vector<uint8> _bodyBytes{}; ///< 본문의 A(`MixedBuildCodec::encode`, 본문 타입의 `kBusVersion` 머리)
         PROPERTY()
         AccountID _accountID{ kInvalidAccountID };
+        PROPERTY()
+        AccountID _senderID{ kInvalidAccountID }; ///< 이 알림을 낳은 계정(초대한 사람)이다. 받는 서버가 받는 계정의 차단으로 거른다. 시스템 알림은 `kInvalidAccountID` 이다
 
         /** @brief 알림 @p pushName 과 본문 @p body 로 봉투를 만듭니다. 열거자에 리플렉션 이름이 없거나 본문을 쓰지 못하면 오류 로그를 남기고 false 입니다. */
         template <typename TPushName, typename TBody>
