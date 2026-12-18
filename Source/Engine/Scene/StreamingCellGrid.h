@@ -195,6 +195,16 @@ namespace sw
         static void findCrossCellReferences( const vector<StreamingCellObjectRecord>& listObject, const vector<StreamingCellReference>& listReference,
                                              vector<StreamingCellReference>& outListViolation );
 
+        /**
+         * @brief 거리 제곱 @p distanceSquared 가 (반경 @p radius + 여유 @p margin) 안이면 true 입니다(경계 포함).
+         * @details 올리기는 여유 0, 올라 있는 셀 두기는 내리기 여유(`SceneSettings::_unloadMargin`)로 부른다. 스트리밍과 에디터 월드 셀 창이 같은 판정을 쓴다.
+         */
+        static bool isWithinRadius( float32 distanceSquared, float32 radius, float32 margin = 0.0f )
+        {
+            const float32 reach = radius + margin;
+            return distanceSquared <= reach * reach;
+        }
+
         /** @brief 셀 한 변의 길이를 반환합니다. */
         float32 getCellSize() const { return _def._cellSize; }
         /** @brief 로딩 반경을 반환합니다. */

@@ -26,7 +26,6 @@ namespace sw::editor
         ProjectSettingsEntry        _entry;
         ProjectSettingsDocument     _document;      ///< 반사 형식 페이지의 문서
         ProjectSettingsJSONDocument _tableDocument; ///< 표 페이지(`ProjectSettingsEntry::isTable`)의 문서
-        DiskPath                    _absolutePath;
         uint8                       _bOpened    : 1;
         uint8                       _bTypeFound : 1;
 
@@ -38,7 +37,6 @@ namespace sw::editor
             : _entry{}
             , _document{ stack, readInteraction }
             , _tableDocument{ stack, readInteraction }
-            , _absolutePath{}
             , _bOpened{ SW_FALSE }
             , _bTypeFound{ SW_FALSE }
         {

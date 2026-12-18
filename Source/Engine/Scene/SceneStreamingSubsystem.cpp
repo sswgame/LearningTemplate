@@ -693,7 +693,7 @@ namespace sw
 
     bool SceneStreamingSubsystem::isInSource( const StreamingCellBounds& bounds, const StreamingSource& source )
     {
-        return bounds.computeDistanceSquared( source._position ) <= source._loadingRadius * source._loadingRadius;
+        return StreamingCellGrid::isWithinRadius( bounds.computeDistanceSquared( source._position ), source._loadingRadius );
     }
 
     Priority SceneStreamingSubsystem::computeBoundsPriority( const StreamingCellBounds& bounds ) const
@@ -711,8 +711,7 @@ namespace sw
     {
         for ( const StreamingSource& source : getActiveSources() )
         {
-            const float32 radius = source._loadingRadius + margin;
-            if ( bounds.computeDistanceSquared( source._position ) <= radius * radius )
+            if ( StreamingCellGrid::isWithinRadius( bounds.computeDistanceSquared( source._position ), source._loadingRadius, margin ) )
                 return true;
         }
         return false;

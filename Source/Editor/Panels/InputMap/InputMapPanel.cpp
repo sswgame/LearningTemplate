@@ -433,13 +433,18 @@ namespace sw::editor
     {
         // 플랫폼 글리프는 화면에 표시할 버튼 아이콘이다. 언리얼 CommonUI 의 입력 표시에 해당한다.
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "PromptGlyphs" ) );
-        static constexpr InputGlyphStyle kArrStyle[]     = { InputGlyphStyle::KeyboardMouse, InputGlyphStyle::GamepadXbox, InputGlyphStyle::GamepadPlayStation, InputGlyphStyle::GamepadSwitch };
-        static constexpr const utf8*     kArrStyleName[] = { "Keyboard / Mouse", "Xbox", "PlayStation", "Switch" };
-        for ( size_t index = 0; index < 4; ++index )
+        // 이름은 열거 표시 이름이다(`InputMapViewModel` 의 글리프 고르기와 같은 글).
+        static constexpr InputGlyphStyle kArrStyle[] = { InputGlyphStyle::KeyboardMouse, InputGlyphStyle::GamepadXbox, InputGlyphStyle::GamepadPlayStation, InputGlyphStyle::GamepadSwitch };
+        float32                          nameWidth   = 0.0f;
+        for ( const InputGlyphStyle style : kArrStyle )
         {
-            ImGui::TextDisabled( "%s", kArrStyleName[index] );
-            ImGui::SameLine( ImGui::CalcTextSize( kArrStyleName[0] ).x + ImGui::GetStyle().ItemSpacing.x * 2.0f ); // 가장 긴 이름 뒤에 맞춘다(고정 폭이면 글꼴에 따라 겹친다)
-            ImGui::TextUnformatted( InputGlyphResolver::findActionGlyph( _document.getInputMap(), action, kArrStyle[index] ).c_str() );
+            nameWidth = MathUtil::max( nameWidth, ImGui::CalcTextSize( LocalizedText::findEnum( style ) ).x );
+        }
+        for ( const InputGlyphStyle style : kArrStyle )
+        {
+            ImGui::TextDisabled( "%s", LocalizedText::findEnum( style ) );
+            ImGui::SameLine( nameWidth + ImGui::GetStyle().ItemSpacing.x * 2.0f ); // 가장 긴 이름 뒤에 맞춘다(고정 폭이면 글꼴에 따라 겹친다)
+            ImGui::TextUnformatted( InputGlyphResolver::findActionGlyph( _document.getInputMap(), action, style ).c_str() );
         }
     }
 
@@ -782,20 +787,25 @@ namespace sw::editor
         ImGui::Separator();
 
         ImGui::Text( "1) Key Event Injector:" );
-        const utf8* arrCommonKeys[] = { "Space", "Enter", "Escape", "W", "A", "S", "D", "E", "F", "Shift", "Control" };
-        const Key   arrKeyValues[]  = { Key::Space, Key::Enter, Key::Escape, Key::W, Key::A, Key::S, Key::D, Key::E, Key::F, Key::LeftShift, Key::LeftControl };
+        // 고를 키는 열거자 목록 하나이고 이름은 `getEnumName` 이 준다.
+        static constexpr Key kArrKey[] = { Key::Space, Key::Enter, Key::Escape, Key::W, Key::A, Key::S, Key::D, Key::E, Key::F, Key::LeftShift, Key::LeftControl };
+        const utf8*          arrKeyName[SW_COUNT_OF( kArrKey )]{};
+        for ( size_t index = 0; index < SW_COUNT_OF( kArrKey ); ++index )
+        {
+            arrKeyName[index] = getEnumName( kArrKey[index] );
+        }
 
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Key" ) );
         EditorChrome::setNextItemWidthColumns( 20.0f );
-        EditorWidgets::combo( SW_WIDGET_ID( "##Key" ), &_simKeyToInject, arrCommonKeys, 11 );
+        EditorWidgets::combo( SW_WIDGET_ID( "##Key" ), &_simKeyToInject, arrKeyName, static_cast<int32>( SW_COUNT_OF( kArrKey ) ) );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "InjectKeyDown" ), SW_LOCKEY( "EditorInputMap", "InjectKeyDownTip" ) ) ) )
-            InputMapViewModel::postKey( arrKeyValues[_simKeyToInject], true );
+            InputMapViewModel::postKey( kArrKey[_simKeyToInject], true );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "InjectKeyUp" ), SW_LOCKEY( "EditorInputMap", "InjectKeyUpTip" ) ) ) )
-            InputMapViewModel::postKey( arrKeyValues[_simKeyToInject], false );
+            InputMapViewModel::postKey( kArrKey[_simKeyToInject], false );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "TapKeyDownUp" ), SW_LOCKEY( "EditorInputMap", "TapKeyTip" ) ) ) )
         {
-            InputMapViewModel::postKey( arrKeyValues[_simKeyToInject], true );
-            InputMapViewModel::postKey( arrKeyValues[_simKeyToInject], false );
+            InputMapViewModel::postKey( kArrKey[_simKeyToInject], true );
+            InputMapViewModel::postKey( kArrKey[_simKeyToInject], false );
         }
 
         ImGui::Separator();

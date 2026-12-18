@@ -146,11 +146,9 @@ namespace sw::editor
         if ( pCamera == nullptr )
             return StreamingCellPreviewState::NoCamera;
         const float32 distanceSquared = grid.computeCellDistanceSquared( cell, pCamera->getWorldPosition() );
-        const float32 loadRadius      = grid.getLoadingRadius();
-        const float32 keepRadius      = loadRadius + sceneSettings._unloadMargin;
-        if ( distanceSquared <= loadRadius * loadRadius )
+        if ( StreamingCellGrid::isWithinRadius( distanceSquared, grid.getLoadingRadius() ) )
             return StreamingCellPreviewState::Load;
-        return distanceSquared <= keepRadius * keepRadius ? StreamingCellPreviewState::Keep : StreamingCellPreviewState::Unload;
+        return StreamingCellGrid::isWithinRadius( distanceSquared, grid.getLoadingRadius(), sceneSettings._unloadMargin ) ? StreamingCellPreviewState::Keep : StreamingCellPreviewState::Unload;
     }
 
     void StreamingCellsViewModel::selectObjects( const vector<uint64>& listObjectID )

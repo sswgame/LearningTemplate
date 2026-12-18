@@ -90,24 +90,32 @@ namespace sw::editor
 
     void VolumetricFogPanel::drawDebugViewRow( bool bVolumeActive )
     {
-        const string&      current     = _viewState._debugView;
-        const FogDebugView arrView[4]  = { FogDebugView::None, FogDebugView::Compare, FogDebugView::Scattering, FogDebugView::Transmittance };
-        const utf8* const  arrLabel[4] = { SW_LOCKEY( "EditorVolumetricFog", "ViewNormal" ), SW_LOCKEY( "EditorVolumetricFog", "ViewCompare" ),
-                                           SW_LOCKEY( "EditorVolumetricFog", "ViewScattering" ), SW_LOCKEY( "EditorVolumetricFog", "ViewTransmittance" ) };
-        const utf8* const  arrMark[4]  = { "volumetricFog.view.None", "volumetricFog.view.Compare", "volumetricFog.view.Scattering", "volumetricFog.view.Transmittance" };
-        ImGui::SeparatorText( SW_LOCKEY( "EditorVolumetricFog", "DebugView" ) );
-        for ( uint32 index = 0; index < 4; ++index )
+        // 보기마다 열거자와 이름표 한 줄이다. 자동화 표지는 열거자 이름에서 만든다(`volumetricFog.view.<이름>`).
+        struct ViewChip
         {
-            const utf8* pName   = getEnumName( arrView[index] );
+            FogDebugView _view;
+            const utf8*  _pLabel;
+        };
+        const ViewChip arrChip[] = {
+            {         FogDebugView::None, SW_LOCKEY( "EditorVolumetricFog",        "ViewNormal" )},
+            {      FogDebugView::Compare, SW_LOCKEY( "EditorVolumetricFog",       "ViewCompare" )},
+            {   FogDebugView::Scattering, SW_LOCKEY( "EditorVolumetricFog",    "ViewScattering" )},
+            {FogDebugView::Transmittance, SW_LOCKEY( "EditorVolumetricFog", "ViewTransmittance" )},
+        };
+        const string& current = _viewState._debugView;
+        ImGui::SeparatorText( SW_LOCKEY( "EditorVolumetricFog", "DebugView" ) );
+        for ( const ViewChip& chip : arrChip )
+        {
+            const utf8* pName   = getEnumName( chip._view );
             const bool  bActive = current == pName;
             // 볼륨이 없으면 비교 · 단면은 그릴 것이 없다 — 단추를 끄고 까닭은 위 문장이 말한다.
             // 첫 칩은 앞 항목(구분 제목)이 줄을 다 써 늘 새 줄에서 시작한다.
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( index > 0 && bVolumeActive == false );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Chip, arrLabel[index], bActive } ) && bActive == false )
-                    _viewModel.setDebugView( arrView[index] );
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( chip._view != FogDebugView::None && bVolumeActive == false );
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Chip, chip._pLabel, bActive } ) && bActive == false )
+                    _viewModel.setDebugView( chip._view );
             }
-            EditorAutomationMarks::record( arrMark[index] );
+            EditorAutomationMarks::recordFormat( "volumetricFog.view.%#", pName );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorVolumetricFog", "DebugViewTip" ) );
         int32 slice = _viewState._slice;

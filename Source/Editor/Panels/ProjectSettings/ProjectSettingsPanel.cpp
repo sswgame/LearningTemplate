@@ -72,7 +72,7 @@ namespace sw::editor
 
     protected:
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        /** @brief 고친 설정 파일들(`ProjectSettingsPage::_absolutePath`)입니다 — `saveDocument` 가 고친 페이지만 쓴다. */
+        /** @brief 고친 설정 파일들(`ProjectSettingsEntry::_absolutePath`)입니다 — `saveDocument` 가 고친 페이지만 쓴다. */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
         void revertDocument() override;
         /** @brief 고친 설정 파일 하나의 저장 글입니다(`ProjectSettingsPage::tryMakeText`). */
@@ -198,7 +198,7 @@ namespace sw::editor
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
             if ( pPage->isUnsaved() )
-                outListPath.push_back( pPage->_absolutePath );
+                outListPath.push_back( pPage->_entry._absolutePath );
         }
     }
 
@@ -206,7 +206,7 @@ namespace sw::editor
     {
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
-            if ( pPage->_absolutePath.isSamePath( absolutePath ) )
+            if ( pPage->_entry._absolutePath.isSamePath( absolutePath ) )
                 return pPage.get();
         }
         return nullptr;
