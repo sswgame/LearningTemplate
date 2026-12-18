@@ -58,7 +58,7 @@ namespace sw
          */
         static RHIGraphicsShaderRequest resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat );
 
-        /** @brief 매크로 목록("NAME" 또는 "NAME=VALUE")을 컴파일 요청의 define 에 붙입니다. 컴퓨트 요청(`resolveCompute`)과 그래픽스의 각 스테이지(`resolveGraphics`)가 씁니다. */
+        /** @brief 매크로 목록("NAME" 또는 "NAME=VALUE")을 컴파일 요청의 define 에 붙입니다(빈 글은 건너뛴다). 컴퓨트 요청(`resolveCompute`)과 그래픽스의 각 스테이지(`resolveGraphics`)가 씁니다. */
         static void appendDefines( ShaderCompileDesc& inoutDesc, const vector<string>& listDefine );
 
         /**
@@ -75,12 +75,12 @@ namespace sw
         /** @brief 셰이더 캐시에서 바이트코드를 얻습니다(출처는 캐시가 기동 때 고른 공급자 — 쿠킹본 또는 실행 중 컴파일). 컴파일러를 직접 부르지 않는다. */
         static ShaderCompileResult compile( const ShaderCompileDesc& desc );
 
-        /**
-         * @brief 그래픽스 요청의 정점 스테이지와 (있으면) 픽셀 스테이지를 컴파일합니다. DX12, GL, Vulkan 이 같이 씁니다.
-         * @return 정점 스테이지가 성공했고 픽셀 스테이지는 없거나 성공했으면 true 입니다. 실패한 쪽의 메시지는 그 결과에 남습니다.
-         */
         /** @brief 선택 스테이지(지오메트리 · 헐 · 도메인) 중 요청에 있는 것을 컴파일합니다. 없는 스테이지는 건드리지 않습니다. 하나라도 실패하면 false 입니다. */
         [[nodiscard]] static bool compileOptionalStages( const RHIGraphicsShaderRequest& request, ShaderCompileResult& outGeometry, ShaderCompileResult& outHull, ShaderCompileResult& outDomain );
+        /**
+         * @brief 그래픽스 요청의 정점 스테이지와 (있으면) 픽셀 스테이지를 컴파일합니다. `buildGraphicsStages` 가 부른다.
+         * @return 정점 스테이지가 성공했고 픽셀 스테이지는 없거나 성공했으면 true 입니다. 실패한 쪽의 메시지는 그 결과에 남습니다.
+         */
         [[nodiscard]] static bool compileGraphics( const RHIGraphicsShaderRequest& request, ShaderCompileResult& outVertex, ShaderCompileResult& outPixel );
 
         /**

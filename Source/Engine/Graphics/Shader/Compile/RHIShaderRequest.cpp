@@ -130,7 +130,8 @@ namespace sw
     {
         for ( const string& define : listDefine )
         {
-            inoutDesc._listDefine.push_back( ShaderMacroDefine::parse( define ) );
+            if ( define.empty() == false )
+                inoutDesc._listDefine.push_back( ShaderMacroDefine::parse( define ) );
         }
     }
 
