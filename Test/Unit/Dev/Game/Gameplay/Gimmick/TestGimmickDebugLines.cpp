@@ -57,7 +57,9 @@ SW_TEST_CASE( GimmickDebugLinesTest, LinesNamePortsAndTransitions )
 
     DebugHUDSectionWriter capped{ SceneIterationTestAccess::getKey() };
     GimmickDebugLines::write( capped, circuit, 1 );
-    SW_EXPECT_EQUAL( uint32( 2 ), capped.getLineCount() ); // 머리 줄은 상한에 들지 않는다
+    SW_REQUIRE_EQUAL( uint32( 3 ), capped.getLineCount() ); // 머리 줄은 상한에 들지 않고, 넘친 바뀜 한 줄은 남은 수로 적는다
+    SW_EXPECT_EQUAL( string( "..." ), string( capped.getLineAt( 2 )._label ) );
+    SW_EXPECT_EQUAL( string( "1 more" ), string( capped.getLineAt( 2 )._value ) );
 }
 
 SW_TEST_FILE_END()

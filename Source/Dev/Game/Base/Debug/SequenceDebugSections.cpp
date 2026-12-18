@@ -43,13 +43,11 @@ namespace sw
                 frameText.assignFormat( "%# (%#..%#)", pPlayer->getCurrentFrame(), asset._frameMin, asset._frameMax );
                 writer.addLine( "frame", frameText.c_str() );
 
-                uint32                           lineCount = 3;
+                writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines - writer.getLineCount() );
                 vector<const SequenceTrackItem*> listActive;
                 asset.collectActiveItems( pPlayer->getCurrentFrame(), listActive );
                 for ( const SequenceTrackItem* pItem : listActive )
                 {
-                    if ( ++lineCount > GameplayDebugTarget::kMaxLines )
-                        break;
                     writer.addLine( "item", string( pItem->_name.c_str() ) );
                 }
                 uint32 unboundCount = 0;

@@ -17,9 +17,9 @@ namespace sw
         /**
          * @brief @p log 의 줄을 @p writer 에 씁니다.
          * @details 받은 퀘스트: 상태 · 단계 · 단계 시간/제한 · 선택 대기, 목표마다 개수/필요(선택 · 끝남). 끝난 · 실패한 퀘스트는 한 줄.
-         *          받지 않은 퀘스트: 왜 못 받는지(빠진 선행 퀘스트 · 필요 레벨) 또는 받을 수 있음. 차례는 카탈로그 차례다.
-         *          @p playerLevel 은 레벨 조건을 판정할 값이다. 줄은 @p maxLines 에서 끊고 남은 수를 적는다. 카탈로그가 없으면 쓸 것이 없다.
+         *          받지 않은 퀘스트: 왜 못 받는지(빠진 선행 퀘스트) 또는 받을 수 있음(필요 레벨은 표시만). 차례는 카탈로그 차례다.
+         *          줄은 @p maxLines 에서 끊고 남은 수를 적는다. 카탈로그가 없으면 쓸 것이 없다.
          */
-        static void write( DebugHUDSectionWriter& writer, const QuestLog& log, int32 playerLevel, uint32 maxLines );
+        static void write( DebugHUDSectionWriter& writer, const QuestLog& log, uint32 maxLines );
     };
 } // namespace sw

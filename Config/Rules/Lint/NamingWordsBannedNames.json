@@ -3830,7 +3830,7 @@
     "ReloadTrackerEntry": "HotReloadTrackerEntry — ReloadTracker → HotReloadTrackerSubsystem 를 따른다",
     "ReloadTrackerTest": "HotReloadTrackerSubsystemTest — ReloadTracker → HotReloadTrackerSubsystem 를 따른다",
     "ReloadSource": "HotReloadKind — 값의 갈래는 …Kind. Source 는 원본으로 읽힌다(설정 · 에셋 · 셰이더 · 모듈 리로드 길)",
-    "kReloadSourceCount": "kHotReloadKindCount — ReloadSource → HotReloadKind 를 따른다",
+    "kReloadSourceCount": "HotReloadKind::Count — 길 수는 열거자 끝 표식에서 얻는다",
     "AutomationReloadSteps": "AutomationHotReloadSteps — 실행 중 다시 읽기는 HotReload 하나로 부른다(단계 이름은 그대로)",
     "AutomationReloadStepsTest": "AutomationHotReloadStepsTest — AutomationReloadSteps → AutomationHotReloadSteps 를 따른다",
     "AutomationReloadStepsInternal": "AutomationHotReloadStepsInternal — AutomationReloadSteps → AutomationHotReloadSteps 를 따른다",

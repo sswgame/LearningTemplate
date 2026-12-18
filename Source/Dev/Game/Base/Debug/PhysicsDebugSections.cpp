@@ -65,14 +65,14 @@ namespace sw
                 writer.addLine( "target", pTarget != nullptr ? string( pTarget->getName().c_str() ) : string( "all objects" ) );
                 vector<PhysicsContactLogEntry> listEntry;
                 pManager->getSubsystem<ScenePhysicsSubsystem>().collectContactLog( listEntry );
-                uint32 lineCount = 0;
+                writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines );
+                bool bAnyContact = false;
                 for ( auto it = listEntry.rbegin(); it != listEntry.rend(); ++it )
                 {
                     const bool bInvolvesTarget = pTarget == nullptr || it->_objectA == pTarget->getObjectID() || it->_objectB == pTarget->getObjectID();
                     if ( bInvolvesTarget == false )
                         continue;
-                    if ( ++lineCount > GameplayDebugTarget::kMaxLines )
-                        break;
+                    bAnyContact = true;
                     LineText value;
                     value.appendFormat( "%# ", getEnumName( it->_phase ) );
                     appendObject( value, *pManager, it->_objectA );
@@ -91,7 +91,7 @@ namespace sw
                     label.assignFormatTruncated( "step %#%#", it->_stepIndex, it->_bIs2D == SW_TRUE ? " 2D" : "" );
                     writer.addLine( label.view(), value.view() );
                 }
-                if ( lineCount == 0 )
+                if ( bAnyContact == false )
                     writer.addLine( "contacts", "no begin/end in the recent log" );
             }
 

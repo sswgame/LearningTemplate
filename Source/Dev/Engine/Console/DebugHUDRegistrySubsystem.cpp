@@ -6,6 +6,7 @@
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
@@ -48,6 +49,8 @@ namespace sw
         , _arrFrameSecond{}
         , _graphMax{ 0.0f }
         , _lineCount{ 0 }
+        , _lineLimit{ kNoLineLimit }
+        , _skippedLineCount{ 0 }
         , _frameHistoryCount{ 0 }
     {
     }
@@ -59,12 +62,35 @@ namespace sw
 
     void DebugHUDSectionWriter::reset()
     {
-        _lineCount = 0;
+        _lineCount        = 0;
+        _lineLimit        = kNoLineLimit;
+        _skippedLineCount = 0;
         _listGraph.clear();
         _graphMax = 0.0f;
     }
 
+    void DebugHUDSectionWriter::setRemainingLineLimit( uint32 maxLines )
+    {
+        _lineLimit        = _lineCount + maxLines;
+        _skippedLineCount = 0;
+    }
+
     void DebugHUDSectionWriter::addLine( string_view label, string_view value, DebugHUDLineStyle style )
+    {
+        if ( _lineCount < _lineLimit )
+        {
+            storeLine( label, value, style );
+            return;
+        }
+        // 넘친 줄은 상한 바로 뒤 한 칸에 남은 수로 다시 적는다
+        ++_skippedLineCount;
+        fixed_string<constant::buffer::kMax32> more;
+        more.assignFormat( "%# more", _skippedLineCount );
+        _lineCount = _lineLimit;
+        storeLine( "...", more.view(), DebugHUDLineStyle::Neutral );
+    }
+
+    void DebugHUDSectionWriter::storeLine( string_view label, string_view value, DebugHUDLineStyle style )
     {
         if ( _lineCount == _listLine.size() )
             _listLine.emplace_back();

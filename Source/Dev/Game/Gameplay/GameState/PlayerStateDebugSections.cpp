@@ -5,9 +5,7 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/Console/DebugHUDSectionFormat.h"
@@ -54,7 +52,7 @@ namespace sw
             static void writeQuest( DebugHUDSectionWriter& writer )
             {
                 if ( const QuestLogComponent* pQuestLog = findDebugTarget<QuestLogComponent>( writer ) )
-                    QuestLogDebugLines::write( writer, pQuestLog->getQuestLog(), MathUtil::kMaxInt32, GameplayDebugTarget::kMaxLines );
+                    QuestLogDebugLines::write( writer, pQuestLog->getQuestLog(), GameplayDebugTarget::kMaxLines );
             }
 
             /**
@@ -66,21 +64,9 @@ namespace sw
                 const WalletComponent* const pWallet = findDebugTarget<WalletComponent>( writer );
                 if ( pWallet == nullptr )
                     return;
-                const GameStateComponent* const pWorld    = GameStateComponent::findOpen( engine::findActiveObjectManager() );
-                const InventoryComponent* const pBag      = PlayerComponentUtil::findOnOwner<InventoryComponent>( *pWallet );
-                const uint32                    maxLines  = GameplayDebugTarget::kMaxLines;
-                uint32                          lineCount = 0;
-                uint32                          skipped   = 0;
-                const auto                      add       = [&]( string_view label, string_view value )
-                {
-                    if ( lineCount >= maxLines )
-                    {
-                        ++skipped;
-                        return;
-                    }
-                    writer.addLine( label, value );
-                    ++lineCount;
-                };
+                const GameStateComponent* const pWorld = GameStateComponent::findOpen( engine::findActiveObjectManager() );
+                const InventoryComponent* const pBag   = PlayerComponentUtil::findOnOwner<InventoryComponent>( *pWallet );
+                writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines );
                 if ( pWorld != nullptr )
                 {
                     vector<GameFlagEntry> listFlag;
@@ -91,7 +77,7 @@ namespace sw
                         label.assignFormatTruncated( "flag %#", flag._name.c_str() );
                         fixed_string<constant::buffer::kMax32> value;
                         value.assignFormat( "%#", flag._value );
-                        add( label.view(), value.view() );
+                        writer.addLine( label.view(), value.view() );
                     }
                 }
                 for ( const WalletBalance& balance : pWallet->getWallet().getBalances() )
@@ -100,7 +86,7 @@ namespace sw
                     label.assignFormatTruncated( "wallet %#", balance._currency.c_str() );
                     fixed_string<constant::buffer::kMax32> value;
                     value.assignFormat( "%#", balance._amount );
-                    add( label.view(), value.view() );
+                    writer.addLine( label.view(), value.view() );
                 }
                 if ( pBag != nullptr )
                 {
@@ -114,11 +100,9 @@ namespace sw
                         label.assignFormat( "slot %#", slot );
                         fixed_string<constant::buffer::kMax256> value;
                         value.assignFormatTruncated( "%# x%#", content._itemID.c_str(), content._count );
-                        add( label.view(), value.view() );
+                        writer.addLine( label.view(), value.view() );
                     }
                 }
-                if ( skipped > 0 )
-                    writer.addLineFormat( "...", "%# more", skipped );
             }
         };
     } // namespace

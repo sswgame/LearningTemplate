@@ -58,10 +58,17 @@ namespace sw
         /** @brief HUD 틀(레지스트리 · HUD · 에디터 HUD 뷰 · 테스트)만 만든다 — 열쇠를 받아 섹션 본문에 넘긴다(`getSceneIterationKey`). */
         explicit DebugHUDSectionWriter( const SceneIterationKey& key );
 
-        /** @brief 줄 · 그래프를 비웁니다(칸은 남긴다). */
+        /** @brief 줄 · 그래프 · 줄 상한을 비웁니다(칸은 남긴다). */
         void reset();
-        /** @brief 줄 하나를 더합니다. @p style 이 `Warning` 이면 HUD 가 값을 경고색으로 그린다(실패 · 경고 상태에만). */
+        /**
+         * @brief 지금부터 줄을 @p maxLines 개까지만 받습니다. 넘친 줄은 세어 마지막 한 줄(`... N more`)로 적는다. `reset` 이 푼다.
+         * @details 섹션마다 줄 수와 남은 수를 손으로 세면 상한 · 표시가 자리마다 갈려 글쓴이가 맡는다(고정 용량 HUD).
+         */
+        void setRemainingLineLimit( uint32 maxLines );
+        /** @brief 줄 하나를 더합니다. @p style 이 `Warning` 이면 HUD 가 값을 경고색으로 그린다(실패 · 경고 상태에만). 상한을 넘으면 남은 수만 센다. */
         void addLine( string_view label, string_view value, DebugHUDLineStyle style = DebugHUDLineStyle::Neutral );
+        /** @brief 상한(`setRemainingLineLimit`)에 닿아 더는 줄을 받지 않으면 true 입니다. 줄을 만드는 비용이 큰 섹션이 일찍 멈출 때 본다. */
+        bool isLineLimitReached() const { return _lineCount >= _lineLimit; }
         /**
          * @brief 값을 printf 형식(`formatInto` — `%.1f` · `%#`)으로 적은 줄 하나를 더합니다. 128 바이트에서 자릅니다.
          * @details 정의는 `Dev/Engine/Console/DebugHUDSectionFormat.h` 에 있다(이 헤더가 서식 헤더를 끌어오지 않게) — 부르는 .cpp 가 그것을 include 한다.
@@ -91,11 +98,19 @@ namespace sw
         [[nodiscard]] SceneIterationKey getSceneIterationKey() const;
 
     private:
+        static constexpr uint32 kNoLineLimit = 0xFFFFFFFFu;
+
+        /** @brief 상한을 보지 않고 줄 칸 하나를 씁니다. */
+        void storeLine( string_view label, string_view value, DebugHUDLineStyle style );
+
+    private:
         vector<DebugHUDLine> _listLine;
         vector<float32>      _listGraph;
         float32              _arrFrameSecond[kFrameHistoryCount];
         float32              _graphMax;
         uint32               _lineCount;
+        uint32               _lineLimit;        ///< 이 수 이상의 줄은 남은 수로만 센다(`setRemainingLineLimit`)
+        uint32               _skippedLineCount; ///< 상한을 넘어 적지 않은 줄 수
         uint32               _frameHistoryCount;
     };
 } // namespace sw

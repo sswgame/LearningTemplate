@@ -63,11 +63,9 @@ namespace sw
         shutdown();
     }
 
-    bool ShaderRecompiler::initialize( string_view label )
+    void ShaderRecompiler::initialize()
     {
-        _label = label;
         _bInitialized.store( true, std::memory_order_release );
-        return true;
     }
 
     void ShaderRecompiler::triggerReloadAll()

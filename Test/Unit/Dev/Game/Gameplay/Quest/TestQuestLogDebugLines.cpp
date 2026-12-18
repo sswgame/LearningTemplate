@@ -56,7 +56,7 @@ namespace
 SW_TEST_CASE_F( QuestLogDebugLinesTest, ExplainProgressAndLocks )
 {
     DebugHUDSectionWriter before{ SceneIterationTestAccess::getKey() };
-    QuestLogDebugLines::write( before, _log, 99, 64 );
+    QuestLogDebugLines::write( before, _log, 64 );
     SW_EXPECT_EQUAL( string( "locked: RequirementMissing (intro)" ), findLine( before, "wolves" ) );
     SW_EXPECT_EQUAL( string( "available" ), findLine( before, "intro" ) );
 
@@ -65,14 +65,14 @@ SW_TEST_CASE_F( QuestLogDebugLinesTest, ExplainProgressAndLocks )
     SW_REQUIRE_TRUE( _log.start( "wolves", 2 ) == QuestStartResult::Ok );
     (void)_log.notify( "Kill", "wolf" );
     DebugHUDSectionWriter during{ SceneIterationTestAccess::getKey() };
-    QuestLogDebugLines::write( during, _log, 99, 64 );
+    QuestLogDebugLines::write( during, _log, 64 );
     SW_EXPECT_EQUAL( string( "Completed x1" ), findLine( during, "intro" ) );
     SW_EXPECT_EQUAL( string( "Active stage hunt t=0s" ), findLine( during, "wolves" ) );
     SW_EXPECT_EQUAL( string( "1/2" ), findLine( during, "  Kill wolf" ) );
     SW_EXPECT_EQUAL( string( "0/3 optional" ), findLine( during, "  Collect pelt" ) );
 
     DebugHUDSectionWriter capped{ SceneIterationTestAccess::getKey() };
-    QuestLogDebugLines::write( capped, _log, 99, 2 );
+    QuestLogDebugLines::write( capped, _log, 2 );
     SW_EXPECT_EQUAL( uint32( 3 ), capped.getLineCount() ); // 두 줄 + "… N more"
     SW_EXPECT_EQUAL( string( "..." ), capped.getLineAt( 2 )._label );
 }

@@ -38,13 +38,14 @@ namespace sw
                     return;
                 }
                 writer.addLine( "target", pAbility->getOwner() != nullptr ? string( pAbility->getOwner()->getName().c_str() ) : string( "?" ) );
-                uint32 lineCount = 1;
+                writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines - 1 ); // 첫 줄(target)을 뺀 몫
+                uint32 effectLineCount = 0;
                 for ( const unique_ptr<ActiveGameplayEffect>& pEffect : pAbility->getActiveEffects() )
                 {
                     const bool bLiveEffect = pEffect != nullptr && pEffect->_bPendingRemove != SW_TRUE && pEffect->_spec._pDef != nullptr;
                     if ( bLiveEffect == false )
                         continue;
-                    if ( ++lineCount > GameplayDebugTarget::kMaxLines / 2 )
+                    if ( ++effectLineCount >= GameplayDebugTarget::kMaxLines / 2 ) // 이펙트는 반까지 — 아래 기록 줄이 남게
                         break;
                     StringBuilder<constant::buffer::kMax256> value;
                     if ( pEffect->_duration > Duration::zero() )
@@ -64,7 +65,7 @@ namespace sw
                 writer.addLine( "tags", tags.empty() ? string_view( "-" ) : string_view( tags ) );
                 vector<AbilityEffectLogEntry> listLog;
                 pAbility->collectEffectLog( listLog );
-                for ( auto it = listLog.rbegin(); it != listLog.rend() && ++lineCount <= GameplayDebugTarget::kMaxLines; ++it )
+                for ( auto it = listLog.rbegin(); it != listLog.rend(); ++it )
                 {
                     fixed_string<constant::buffer::kMax32> label;
                     label.assignFormat( "t %#", it->_time );
