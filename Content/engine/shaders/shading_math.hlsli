@@ -22,6 +22,8 @@ SW_SHADER_SHARED_BEGIN
 static const float kShadingMathPi = 3.14159265358979323846f;
 // 분모의 하한 — 0 으로 나누지 않는다.
 static const float kShadingMathEpsilon = 1e-5f;
+// 점 근사 빛의 거리 · 반경 · 원뿔 폭 하한 — 0 으로 나누지 않는다(아래 점 근사 빛 식과 그 식을 부르는 쪽의 방향 나눗셈이 함께 쓴다).
+static const float kPunctualLightMinDistance = 1e-4f;
 
 // 눈동자 모양(머티리얼 칸 `_pupilShape` 의 값). 값을 바꾸면 라이브러리 프리셋이 다른 모양이 된다.
 static const float kPupilShapeRound           = 0.0f; ///< 둥근 눈동자(사람 · 개 · 새 · 물고기)
@@ -76,6 +78,9 @@ struct ShadingMath
     static float computeLTCEdgeWeight( float cosine );                       ///< 단위 구 위 변 하나의 벡터 폼 팩터 무게 θ / sin θ / 2π(cos θ = 두 끝점의 내적)
     static float computeLTCClippedSphereFormFactor( float length, float z ); ///< 벡터 폼 팩터(길이 · 노멀 성분)를 지평선에서 자른 폼 팩터의 근사
     static float computeAreaLightWindow( float distance, float radius );     ///< 감쇠 반경의 창 함수(1 - (d / r)⁴)². 반경 안은 거의 1 이라 역제곱 모양을 지킨다
+    // --- 점 근사 빛(lighting.hlsli LightData::computeIncidence · probe_update.hlsl · volumetric_fog.hlsl · C++ 빛 프로브 베이크가 같은 식을 부른다) ---
+    static float computePunctualDistanceFalloff( float distance, float radius );           ///< 반경에서 자른 역제곱 모양 (1 - d / r)²(언리얼 InverseSquaredFalloff). 반경 밖은 0
+    static float computeSpotConeFalloff( float cosAngle, float cosOuter, float cosInner ); ///< 스폿 원뿔 감쇠 — 안쪽 각 안은 1, 바깥 각 밖은 0, 사이는 제곱으로 떨어진다
 };
 
 // 프로브 가중의 하한 — 여덟 모두가 가려져도 합이 0 이 되지 않게 한다(DDGI 와 같다. 그때는 가려진 프로브끼리의 평균이다).
@@ -407,6 +412,20 @@ SW_SHADER_SHARED_DEFINITION float ShadingMath::computeAreaLightWindow( float dis
     const float squared = ratio * ratio;
     const float window  = saturate( 1.0f - squared * squared );
     return window * window;
+}
+
+SW_SHADER_SHARED_DEFINITION float ShadingMath::computePunctualDistanceFalloff( float distance, float radius )
+{
+    // 물리적인 역제곱만 쓰면 빛이 끝없이 닿아 타일 컬링이 뜻을 잃는다 — 반경에서 자른다. 반경 0 은 하한으로 막는다.
+    const float normalized = saturate( 1.0f - distance / max( radius, kPunctualLightMinDistance ) );
+    return normalized * normalized;
+}
+
+SW_SHADER_SHARED_DEFINITION float ShadingMath::computeSpotConeFalloff( float cosAngle, float cosOuter, float cosInner )
+{
+    // 안쪽과 바깥쪽 각이 같으면 0 으로 나눈다 — 하한으로 막아 경계가 칼같이 끊긴다.
+    const float cone = saturate( ( cosAngle - cosOuter ) / max( cosInner - cosOuter, kPunctualLightMinDistance ) );
+    return cone * cone;
 }
 
 SW_SHADER_SHARED_END

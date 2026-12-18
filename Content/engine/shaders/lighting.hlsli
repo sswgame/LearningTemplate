@@ -533,28 +533,15 @@ bool LightData::computeIncidence( float3 worldPosition, out float3 outToLight, o
     float      attenuation = 1.0f;
     if ( bLight3d && lightType != SW_LIGHT_TYPE_DIRECTIONAL )
     {
-        // 점광과 스폿은 거리 감쇠가 같다 — 스폿은 거기에 원뿔을 곱할 뿐이다.
+        // 점광과 스폿은 거리 감쇠가 같다 — 스폿은 거기에 원뿔을 곱할 뿐이다. 식은 ShadingMath 한 벌이다(C++ 빛 프로브 베이크도 부른다).
+        // 반경 밖은 0 이 되어 그 빛이 계산에서 빠진다.
         const float3 delta    = _positionRadius.xyz - worldPosition;
         const float  distance = length( delta );
-        // 반경이 0 이면 나눗셈이 터진다. 반경 밖은 0 이 되어 그 빛이 계산에서 빠진다.
-        const float radius = max( _positionRadius.w, 1e-4f );
-        toLight            = delta / max( distance, 1e-4f );
-        // 역제곱을 반경에서 자른 형태 — 언리얼의 `InverseSquaredFalloff` 와 같은 모양이다.
-        // 물리적으로 정확한 역제곱만 쓰면 빛이 영원히 닿아 타일 컬링이 의미를 잃는다.
-        const float normalized = saturate( 1.0f - ( distance / radius ) );
-        attenuation            = normalized * normalized;
-
+        toLight               = delta / max( distance, kPunctualLightMinDistance );
+        attenuation           = ShadingMath::computePunctualDistanceFalloff( distance, _positionRadius.w );
+        // 원뿔 cos 은 `dot(빛이 나아가는 방향, 빛에서 표면으로 가는 방향)` 이다 — 1 에 가까울수록 원뿔 중심이다.
         if ( lightType == SW_LIGHT_TYPE_SPOT )
-        {
-            // 원뿔 감쇠. `dot(빛이 나아가는 방향, 빛에서 표면으로 가는 방향)` 이 1 에 가까울수록
-            // 원뿔 중심이다. 안쪽 각 안은 1, 바깥 각 밖은 0, 사이는 부드럽게 떨어진다.
-            const float cosAngle = dot( _directionType.xyz, -toLight );
-            const float cosOuter = _params.y;
-            const float cosInner = _params.z;
-            // 안쪽과 바깥쪽이 같으면 0 으로 나눈다 — 그 경우 경계가 칼같이 끊긴다.
-            const float cone = saturate( ( cosAngle - cosOuter ) / max( cosInner - cosOuter, 1e-4f ) );
-            attenuation *= cone * cone;
-        }
+            attenuation *= ShadingMath::computeSpotConeFalloff( dot( _directionType.xyz, -toLight ), _params.y, _params.z );
     }
     outToLight     = toLight;
     outAttenuation = attenuation;

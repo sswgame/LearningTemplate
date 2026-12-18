@@ -75,21 +75,19 @@ static void VolumetricFog::computeRay( float2 screenUv, out float3 outOrigin, ou
     outDirection                 = normalize( farPoint - outOrigin );
 }
 
-/** @brief 점광 · 스폿 하나가 이 자리에 비추는 산란 기여(rgb)입니다. 다른 종류(방향광 · 2D 빛 · 프로브)는 0 이다. 감쇠는 lighting.hlsli LightData::computeIncidence 와 같다. */
+/** @brief 점광 · 스폿 하나가 이 자리에 비추는 산란 기여(rgb)입니다. 다른 종류(방향광 · 2D 빛 · 프로브)는 0 이다. 감쇠는 ShadingMath 의 점 근사 빛 식이다(lighting.hlsli LightData::computeIncidence 와 한 벌). */
 static float3 VolumetricFog::computeLocalLight( LightData light, float3 worldPosition, float3 viewDirection, float anisotropy )
 {
-    const uint   lightType  = (uint)( light._directionType.w + 0.5f );
-    const bool   bLocal     = LightKindMask::has( SW_LIGHT_KIND_VOLUMETRIC_FOG_MASK, lightType ); // 받는 종류는 C++ LightKindTable 이 정한다
-    const float3 delta      = light._positionRadius.xyz - worldPosition;
-    const float  distance   = length( delta );
-    const float  radius     = max( light._positionRadius.w, 1.0e-4f );
-    const float3 toLight    = delta / max( distance, 1.0e-4f );
-    const float  normalized = saturate( 1.0f - distance / radius );
-    const float  cosAngle   = dot( light._directionType.xyz, -toLight );
-    const float  cone       = saturate( ( cosAngle - light._params.y ) / max( light._params.z - light._params.y, 1.0e-4f ) );
-    const float  spot       = lightType == SW_LIGHT_TYPE_SPOT ? cone * cone : 1.0f;
-    const float  phase      = FogMath::computePhase( dot( viewDirection, toLight ), anisotropy );
-    const float  weight     = bLocal ? normalized * normalized * spot * phase * light._colorIntensity.a : 0.0f;
+    const uint   lightType = (uint)( light._directionType.w + 0.5f );
+    const bool   bLocal    = LightKindMask::has( SW_LIGHT_KIND_VOLUMETRIC_FOG_MASK, lightType ); // 받는 종류는 C++ LightKindTable 이 정한다
+    const float3 delta     = light._positionRadius.xyz - worldPosition;
+    const float  distance  = length( delta );
+    const float3 toLight   = delta / max( distance, kPunctualLightMinDistance );
+    const float  falloff   = ShadingMath::computePunctualDistanceFalloff( distance, light._positionRadius.w );
+    const float  cone      = ShadingMath::computeSpotConeFalloff( dot( light._directionType.xyz, -toLight ), light._params.y, light._params.z );
+    const float  spot      = lightType == SW_LIGHT_TYPE_SPOT ? cone : 1.0f;
+    const float  phase     = FogMath::computePhase( dot( viewDirection, toLight ), anisotropy );
+    const float  weight    = bLocal ? falloff * spot * phase * light._colorIntensity.a : 0.0f;
     return light._colorIntensity.rgb * weight;
 }
 

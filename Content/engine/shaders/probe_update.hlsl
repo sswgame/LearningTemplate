@@ -251,18 +251,12 @@ bool computeIncidence( LightData light, float3 position, out float3 outToLight, 
         return false;
     if ( lightType == SW_LIGHT_TYPE_DIRECTIONAL )
         return true;
-    const float3 delta     = light._positionRadius.xyz - position;
-    outDistance            = length( delta );
-    const float radius     = max( light._positionRadius.w, 1.0e-4f );
-    outToLight             = delta / max( outDistance, 1.0e-4f );
-    const float normalized = saturate( 1.0f - outDistance / radius );
-    outAttenuation         = normalized * normalized;
+    const float3 delta = light._positionRadius.xyz - position;
+    outDistance        = length( delta );
+    outToLight         = delta / max( outDistance, kPunctualLightMinDistance );
+    outAttenuation     = ShadingMath::computePunctualDistanceFalloff( outDistance, light._positionRadius.w );
     if ( lightType == SW_LIGHT_TYPE_SPOT )
-    {
-        const float cosAngle = dot( light._directionType.xyz, -outToLight );
-        const float cone     = saturate( ( cosAngle - light._params.y ) / max( light._params.z - light._params.y, 1.0e-4f ) );
-        outAttenuation *= cone * cone;
-    }
+        outAttenuation *= ShadingMath::computeSpotConeFalloff( dot( light._directionType.xyz, -outToLight ), light._params.y, light._params.z );
     return true;
 }
 

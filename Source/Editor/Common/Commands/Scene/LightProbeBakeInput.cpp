@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Environment/Sky/SkyComponent.h"
+#include "Engine/Graphics/Lighting/ShadingMath.h"
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -32,8 +33,6 @@ namespace sw
             static constexpr float32 kMaxRayDistance = 1000.0f;
             /// @brief 닿은 면에서 그림자 레이를 띄우는 거리(m) — 그 면 자신에 닿지 않게 한다.
             static constexpr float32 kSurfaceOffset = 0.01f;
-            /// @brief 반경 · 거리의 하한 — 셰이더 `LightData::computeIncidence` 의 1e-4 와 같은 자리다.
-            static constexpr float32 kMinDistance = 1e-4f;
 
             /** @brief 라이트 원소의 종류입니다. */
             static uint32 loadLightType( const GPULight& light ) { return MathUtil::roundToInt<uint32>( light._directionType._w ); }
@@ -181,22 +180,17 @@ namespace sw
         if ( lightType == shaderslot::kLightTypeDirectional )
             return true;
 
-        // 점광과 스폿 — 반경에서 자른 역제곱(언리얼 InverseSquaredFalloff 와 같은 모양), 스폿은 원뿔을 곱한다.
-        const float3  delta      = float3{ light._positionRadius._x, light._positionRadius._y, light._positionRadius._z } - position;
-        const float32 distance   = delta.getLength();
-        const float32 radius     = MathUtil::max( light._positionRadius._w, Internal::kMinDistance );
-        outToLight               = delta * ( 1.0f / MathUtil::max( distance, Internal::kMinDistance ) );
-        outDistance              = distance;
-        const float32 normalized = MathUtil::saturate( 1.0f - distance / radius );
-        outAttenuation           = normalized * normalized;
+        // 점광과 스폿 — 감쇠 식은 셰이더와 같은 파일(shading_math.hlsli)을 부른다. 스폿은 원뿔을 곱한다.
+        using shadermath::ShadingMath;
+        const float3  delta    = float3{ light._positionRadius._x, light._positionRadius._y, light._positionRadius._z } - position;
+        const float32 distance = delta.getLength();
+        outToLight             = delta * ( 1.0f / MathUtil::max( distance, shadermath::kPunctualLightMinDistance ) );
+        outDistance            = distance;
+        outAttenuation         = ShadingMath::computePunctualDistanceFalloff( distance, light._positionRadius._w );
         if ( lightType == shaderslot::kLightTypeSpot )
         {
-            const float3  lightForward{ light._directionType._x, light._directionType._y, light._directionType._z };
-            const float32 cosAngle = lightForward.dot( outToLight * -1.0f );
-            const float32 cosOuter = light._params._y;
-            const float32 cosInner = light._params._z;
-            const float32 cone     = MathUtil::saturate( ( cosAngle - cosOuter ) / MathUtil::max( cosInner - cosOuter, Internal::kMinDistance ) );
-            outAttenuation *= cone * cone;
+            const float3 lightForward{ light._directionType._x, light._directionType._y, light._directionType._z };
+            outAttenuation *= ShadingMath::computeSpotConeFalloff( lightForward.dot( outToLight * -1.0f ), light._params._y, light._params._z );
         }
         return true;
     }
