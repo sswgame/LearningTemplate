@@ -309,7 +309,7 @@ namespace sw
 
     bool ShooterGameModeComponent::hasPendingSpawn() const
     {
-        const GameObjectManager* const pManager       = getObjectManager();
+        const GameObjectManager* const pManager       = findManager();
         const bool                     bAutoPlayStale = pManager != nullptr && _autoPlay.isStale( *pManager, findAutoPlayPawn(), isAutoPlayOn() );
         return _listPendingEnemy.empty() == false || _listPendingReplica.empty() == false || _bAmmoPending == SW_TRUE || _pendingHeal > 0.0f || bAutoPlayStale;
     }
@@ -319,7 +319,7 @@ namespace sw
         _autoPlay.reset(); // 자동 플레이 AI 오브젝트도 걷혔다 — 다음 플러시가 다시 세운다
         _listEnemy.clear();
         // 풀의 인스턴스는 풀이 쥔다(스폰 목록에 없다) — 씬 오브젝트로 스냅샷에 실리지 않게 함께 걷는다.
-        if ( GameObjectManager* pManager = getObjectManager() )
+        if ( GameObjectManager* pManager = findMutableManager() )
         {
             _effectPool.destroyAll( *pManager );
             _tracerPool.destroyAll( *pManager );
@@ -362,7 +362,7 @@ namespace sw
 
     void ShooterGameModeComponent::clearEnemies()
     {
-        GameObjectManager* pManager = getObjectManager();
+        GameObjectManager* pManager = findMutableManager();
         for ( EnemyRecord& enemy : _listEnemy )
         {
             if ( pManager != nullptr )
@@ -381,7 +381,7 @@ namespace sw
 
     void ShooterGameModeComponent::spawnEffect( const float3& position, float32 size, const float4& linearColor, Duration lifetimeSeconds )
     {
-        GameObjectManager* pManager = getObjectManager();
+        GameObjectManager* pManager = findMutableManager();
         MeshComponent*     pMesh    = pManager != nullptr ? acquirePooledMesh( *pManager, _effectPool, _effectPoolSize, "ShotEffect", lifetimeSeconds ) : nullptr;
         if ( pMesh == nullptr )
             return;
@@ -398,7 +398,7 @@ namespace sw
         const float32 length = span.getLength();
         if ( length < 1.0e-3f )
             return;
-        GameObjectManager* pManager = getObjectManager();
+        GameObjectManager* pManager = findMutableManager();
         MeshComponent*     pMesh    = pManager != nullptr ? acquirePooledMesh( *pManager, _tracerPool, _tracerPoolSize, "Tracer", lifetimeSeconds ) : nullptr;
         if ( pMesh == nullptr )
             return;
@@ -419,7 +419,7 @@ namespace sw
     void ShooterGameModeComponent::collectBoxes()
     {
         _listBox.clear();
-        GameObjectManager* pManager = getObjectManager();
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         // 씬에 놓인 벽과 엄폐물이다. 에디터에서 옮기면 충돌도 따라온다.
@@ -434,7 +434,7 @@ namespace sw
     {
         _listFloor.clear();
         _listFloorStep.clear();
-        GameObjectManager* pManager = getObjectManager();
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         vector<InterpToMovementComponent*> listMover;
@@ -461,7 +461,7 @@ namespace sw
 
     bool ShooterGameModeComponent::computeFloorPose( uint8 floorNumber, float64 seconds, float3& outPosition, float32& outYaw ) const
     {
-        const GameObjectManager* pManager    = getObjectManager();
+        const GameObjectManager* pManager    = findManager();
         const bool               bFloorKnown = floorNumber != 0 && floorNumber <= _listFloor.size();
         if ( pManager == nullptr || bFloorKnown == false )
             return false;
@@ -490,7 +490,7 @@ namespace sw
 
     void ShooterGameModeComponent::updateFloorSteps()
     {
-        const GameObjectManager* pManager = getObjectManager();
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || _listFloor.empty() )
             return;
         for ( const ArenaFloor& floor : _listFloor )
@@ -903,7 +903,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void ShooterGameModeComponent::updateReplicaEnemies()
     {
-        GameObjectManager*             pManager = getObjectManager();
+        GameObjectManager*             pManager = findMutableManager();
         const ShooterNetPawnComponent* pNetPawn = findOn<ShooterNetPawnComponent>( _player );
         _listEnemyView.clear();
         _listReplicaSample.clear();
@@ -956,7 +956,7 @@ namespace sw
 
     void ShooterGameModeComponent::updateEnemies()
     {
-        GameObjectManager* pManager = getObjectManager();
+        GameObjectManager* pManager = findMutableManager();
         _listEnemyView.clear();
         if ( pManager == nullptr )
             return;

@@ -22,8 +22,7 @@ namespace sw
 
     void DismountOnDeathComponent::onHealthChanged( const HealthChangedEvent& event )
     {
-        const GameObject*        pOwner          = getOwner();
-        const GameObjectManager* pManager        = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager        = findManager();
         const bool               bResetAfterFall = event._kind == HealthChangeKind::Reset && _bFallen == SW_TRUE;
         if ( pManager != nullptr && bResetAfterFall )
         {

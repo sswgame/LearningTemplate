@@ -101,7 +101,7 @@ namespace sw
         // 되살린 폰에 세운 조종자의 상태가 실려 왔으면 조종자를 지금 세운다(언리얼 `APawn::PostInitializeComponents` 의 `SpawnDefaultController` 자리).
         // 다음 조종 프레임까지 미루면 그 앞의 시작 단계가 짝 없는 상태를 버리고, 조종자의 첫 판단이 입히기보다 먼저 돈다.
         GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         const bool               bWants   = pManager != nullptr && _autoPossess == PawnAutoPossess::AI && _bAutoPossessDone == SW_FALSE && pOwner->isActiveInHierarchy();
         if ( bWants && pManager->hasRestoredDerivedState( *this, kSpawnedControllerKey ) )
             ControlSystem::autoPossessPawn( *pManager, *this );
@@ -129,8 +129,7 @@ namespace sw
 
     SpawnStateReset PawnComponent::resetToSpawnState()
     {
-        GameObject*          pOwner      = getOwner();
-        GameObjectManager*   pManager    = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager*   pManager    = findMutableManager();
         ControllerComponent* pController = pManager != nullptr ? pManager->resolveComponent( _controller ) : nullptr;
         if ( pController != nullptr )
         {

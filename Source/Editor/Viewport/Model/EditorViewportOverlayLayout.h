@@ -5,13 +5,12 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Math/VectorMath.h"
-
-#include "Engine/Config/ConfigSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

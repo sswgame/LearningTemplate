@@ -76,7 +76,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool OverworldGameModeComponent::startGame()
     {
-        GameObjectManager* pManager = getObjectManager();
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return false;
         const TileMapComponent* pGround = findLayer( _ground, "ground" );
@@ -140,7 +140,7 @@ namespace sw
 
     const TileMapComponent* OverworldGameModeComponent::findLayer( GameObjectHandle layer, const utf8* pRole ) const
     {
-        const GameObjectManager* pManager  = getObjectManager();
+        const GameObjectManager* pManager  = findManager();
         const GameObject*        pObject   = pManager != nullptr ? pManager->resolveGameObject( layer ) : nullptr;
         const TileMapComponent*  pRenderer = pObject != nullptr ? pObject->getComponent<TileMapComponent>() : nullptr;
         if ( pRenderer == nullptr || pRenderer->getTileMap()._width <= 0 )

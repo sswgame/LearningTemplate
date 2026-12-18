@@ -364,8 +364,7 @@ namespace sw
         // 받은 기믹(스냅숏 · 리플레이 키)은 작동기가 옮긴 대상의 자리도 함께 되살렸다. 여기서 다시 적용하면 대상이 회로의 다음 자리로 한 걸음 앞서 간다.
         if ( bFresh == false )
             return;
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr && _circuit.isBuilt() )
             applyActuators( *pManager );
     }
@@ -407,7 +406,7 @@ namespace sw
     void GimmickComponent::resolveNodeBindings()
     {
         const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         _listBinding.assign( static_cast<size_t>( _circuit.getNodeCount() ), Binding::None );
         _listNodeTag.assign( static_cast<size_t>( _circuit.getNodeCount() ), TagContainer{} );
         _listPulsePort.assign( static_cast<size_t>( _circuit.getNodeCount() ), constant::invalid_index::kInt32 );
@@ -771,8 +770,7 @@ namespace sw
 
     void GimmickComponent::commitRestoredState()
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
             applyActuators( *pManager );
         storeState();
@@ -780,8 +778,7 @@ namespace sw
 
     void GimmickComponent::stepOnce()
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || _circuit.isBuilt() == false )
             return;
         if ( _listBinding.size() != static_cast<size_t>( _circuit.getNodeCount() ) )

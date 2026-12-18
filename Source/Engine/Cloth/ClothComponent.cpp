@@ -361,8 +361,7 @@ namespace sw
 
     void ClothComponent::onPrePhysicsStep( const FixedStepContext& context )
     {
-        const GameObject* const        pOwner   = getOwner();
-        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* const pManager = findManager();
         IPhysicsScene3D* const         pScene   = context.getPhysics().getScene3D();
         const bool                     bNoAir   = _windDrag <= 0.0f || _softBody.isValid() == false || pScene == nullptr || pManager == nullptr;
         if ( bNoAir )

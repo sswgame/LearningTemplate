@@ -124,8 +124,7 @@ namespace sw
 
     void ConquestViewComponent::onEndPlay()
     {
-        GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
         {
             _siteViews.destroyAll( *pManager );

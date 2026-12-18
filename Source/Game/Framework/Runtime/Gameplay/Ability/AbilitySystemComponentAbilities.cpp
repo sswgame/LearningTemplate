@@ -328,8 +328,7 @@ namespace sw
         }
 
         // 틱 중이라 쓰기 가능한 매니저를 꺼내지 않는다. const 매니저의 명령 버퍼로 걸면 얼어 있는 동안이라 틱 뒤에 돈다.
-        const GameObject*                              pTargetOwner = pTarget->getOwner();
-        const GameObjectManager*                       pManager     = pTargetOwner != nullptr ? pTargetOwner->getManager() : nullptr;
+        const GameObjectManager*                       pManager = pTarget->findManager();
         const TComponentHandle<AbilitySystemComponent> targetHandle{ pTarget };
         if ( pManager == nullptr )
             return;

@@ -9,6 +9,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
@@ -98,8 +99,24 @@ namespace sw::editor
 
         ProfilerTimelineViewModel();
 
-        /** @brief 슬롯에서 구간 이름을 찾습니다. 불러온 트레이스의 슬롯은 `kLoadedSlotBase` 이상이므로 그 표를 봅니다. 없으면 nullptr 입니다. */
-        static const utf8* findSlotName( const FrameProfilerSubsystem* pProfiler, const vector<string>* pLoadedSlotName, uint32 slot );
+        // ------------------------------------------------------------------------------
+        // 0) View 가 부르는 판. 에디터의 엔진 프로파일러는 Model 안에서만 찾는다(MVVM 계약). 테스트는 녹화 · 프로파일러를 받는 판을 쓴다
+        // ------------------------------------------------------------------------------
+        /** @brief 엔진 프로파일러가 녹화 중이면 true 입니다. */
+        [[nodiscard]] static bool isRecording();
+        /** @brief 엔진 프로파일러로 `toggleRecording` 합니다. */
+        void toggleRecording( ProfilerCaptureViewModel& inoutCapture, ProfilerRecordingView view );
+        /** @brief 엔진 프로파일러의 녹화로 `collect` 합니다. 구간 이름(`findSlotName`)도 그 프로파일러에서 찾게 된다. */
+        void collect();
+        /** @brief 엔진 프로파일러의 녹화로 호출 트리를 지금 시각까지 맞춥니다(`updateCallTree`). 구간 이름도 그 프로파일러에서 찾게 된다. */
+        void updateCallTree();
+        /**
+         * @brief 슬롯의 구간 이름입니다. 없으면 nullptr 입니다.
+         * @details 불러온 트레이스의 슬롯(`kLoadedSlotBase` 이상)은 그 표를, 나머지는 마지막 `collect()` · `updateCallTree()` 가 찾은 프로파일러를 본다. 구간마다 불리므로 서비스를 다시 찾지 않는다.
+         */
+        const utf8* findSlotName( uint32 slot ) const;
+        /** @brief 엔진 프로파일러 녹화에서 최근 @p frameCount 프레임에 구간을 남긴 스레드 수입니다(감시 값). 프로파일러가 없으면 비어 있습니다. */
+        [[nodiscard]] static optional<uint32> countRecentThreads( uint32 frameCount );
 
         // ------------------------------------------------------------------------------
         // 1) 최근 프레임 수 · 녹화 · Freeze
@@ -149,8 +166,8 @@ namespace sw::editor
         // 3) 트레이스 저장 · 불러오기 · 검색
         // ------------------------------------------------------------------------------
 #if !defined( SW_SHIPPING )
-        /** @brief 최근 프레임을 `Saved/Traces` 에 씁니다. 결과를 로그에 남깁니다. */
-        void saveTrace( const FrameProfilerSubsystem& profiler ) const;
+        /** @brief 엔진 프로파일러의 최근 프레임을 `Saved/Traces` 에 씁니다. 결과를 로그에 남깁니다. */
+        void saveTrace() const;
         /** @brief 지정한 파일을 불러옵니다. 성공하면 true 이며, 결과 한 줄은 `getTraceStatus` 에 남습니다. */
         [[nodiscard]] bool loadTraceFile( const AbsolutePath& path );
         /** @brief 저장 폴더의 가장 최근 트레이스를 불러옵니다. 성공하면 true 입니다. */
@@ -189,6 +206,8 @@ namespace sw::editor
         const ProfilerCallTreeWindow& getCallTree() const { return _callTree; }
 
     private:
+        /** @brief 에디터의 엔진 프레임 프로파일러입니다(필수 서비스 — 없으면 멈춘다). Model 안에서만 쓴다. */
+        static FrameProfilerSubsystem& getFrameProfiler();
 #if !defined( SW_SHIPPING )
         /** @brief 불러온 트레이스를 살아 있는 기록 아래에 겹쳐 그릴 목록으로 만듭니다. 첫 시각을 맞춰 겹칩니다. @p bLiveChanged 가 거짓이고 맞춘 시각이 같으면 지난 목록을 그대로 둡니다. */
         void composeDraw( bool bLiveChanged );
@@ -199,6 +218,7 @@ namespace sw::editor
         void followWindow();
 
     private:
+        const FrameProfilerSubsystem*  _pNameSource;    ///< 구간 이름을 찾을 프로파일러(`collect()` · `updateCallTree()` 가 프레임마다 건다, 그 전에는 nullptr)
         vector<ProfilerTimelineThread> _listThread;     ///< 최근 프레임 사건(Freeze 면 그대로 둔다)
         vector<ProfilerTimelineRect>   _listRect;       ///< 배치 결과(프레임마다 다시 채운다)
         vector<uint16>                 _listLaneCount;  ///< 스레드마다 겹친 레인 수

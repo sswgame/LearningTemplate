@@ -108,11 +108,11 @@ namespace sw::editor
          * @brief 문서 @p documentPath(문서 패널의 열린 경로) · 뷰포트가 바뀌었으면 오프스크린 화면을 다시 열고(크기가 바뀌면 렌더 텍스처 경로도), 이번 프레임의 보기를 겁니다.
          * @details 렌더 텍스처를 바꾸기 전에 `setTargetReleaseListener` 의 함수를 부릅니다.
          */
-        void syncPreview( UIOffscreenScreensSubsystem& offscreen, string_view documentPath );
+        void syncPreview( string_view documentPath );
         /** @brief 에디터 범위의 UI 시스템이 서 있으면 true 입니다. UI 시스템은 Model 안에서만 찾는다 — View 는 이 값만 본다(MVVM 계약). */
         [[nodiscard]] static bool isUIRunning();
         /** @brief 고른 언어에 맞는 문화권 관리자 사본을 만들고(게임 텍스트가 바뀌면 다시) 화면에 겁니다. */
-        void syncLanguage( UIOffscreenScreensSubsystem& offscreen );
+        void syncLanguage();
         /** @brief 화면 트리가 새로 지어졌으면(핫 리로드) 고른 위젯 · 포인터 · 포커스를 새 트리로 이어 갑니다. 고친 값이 있었으면(@p bDirty) 버렸다고 알립니다. */
         void syncTree( UIScreen& screen, bool bDirty );
         /** @brief 미리보기 화면을 닫습니다(포인터 · 포커스를 놓고 되돌리기 세대를 올린다). */
@@ -125,10 +125,8 @@ namespace sw::editor
         const string& getTargetPath() const { return _targetPath; }
         /** @brief 미리보기 렌더 텍스처(`getTargetPath`)의 RHI 핸들입니다. 아직 없거나 GPU 에 올라가지 않았으면 0 입니다. */
         RHITextureHandle findTargetTexture() const;
-        /** @brief UI 테마 고르기(툴바의 테마 콤보)입니다. 없으면 멈춘다. */
-        static UIThemeSubsystem& getThemeController();
-        /** @brief 화면 밖 UI 화면(미리보기가 그리는 자리)입니다. 없으면 멈춘다. */
-        static UIOffscreenScreensSubsystem& getOffscreenScreens();
+        /** @brief 툴바 테마 콤보에 올릴 테마 이름을 목록 순서로 @p outListName 에 채웁니다(비우고 채운다). 테마 서비스는 Model 안에서만 찾는다. */
+        static void collectThemeNames( vector<hashed_string>& outListName );
         /** @brief 마지막으로 열지 못한 까닭입니다. 비면 오류가 없다. */
         const string& getError() const { return _error; }
 
@@ -251,6 +249,10 @@ namespace sw::editor
     private:
         /** @brief 에디터 범위의 UI 시스템입니다. 없으면 nullptr 입니다. Model 안에서만 쓴다. */
         static UISubsystem* findUISystem();
+        /** @brief UI 테마 서비스입니다. 없으면 멈춘다. */
+        static UIThemeSubsystem& getThemeController();
+        /** @brief 화면 밖 UI 화면(미리보기가 그리는 자리)입니다. 없으면 멈춘다. */
+        static UIOffscreenScreensSubsystem& getOffscreenScreens();
 
     private:
         /** @brief 되돌리기 항목이 모델을 가리키는 길입니다. 모델이 사라지면 끊어, 옛 항목이 사라진 모델에 값을 쓰지 않게 합니다. */

@@ -160,7 +160,7 @@ namespace sw
         if ( inoutState._climbReleaseLeft > 0.0f )
             return false;
         const GameObject*               pOwner   = getOwner();
-        const GameObjectManager* const  pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* const  pManager = findManager();
         const ClimbZoneComponent* const pZone    = pManager != nullptr ? ClimbZoneComponent::findClimbZone( *pManager, pOwner->getHandle() ) : nullptr;
         if ( pZone == nullptr )
             return false;

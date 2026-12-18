@@ -226,15 +226,16 @@ namespace sw::editor
         return pUI != nullptr && pUI->isInitialized();
     }
 
-    void UIPreviewViewModel::syncPreview( UIOffscreenScreensSubsystem& offscreen, string_view documentPath )
+    void UIPreviewViewModel::syncPreview( string_view documentPath )
     {
         if ( documentPath.empty() )
             return; // 문서 패널이 아직 읽지 않았다
         const UISubsystem* const pUI = findUISystem();
         if ( pUI == nullptr )
             return; // 창이 `isUIRunning` 을 먼저 본다
-        const UISubsystem&        ui          = *pUI;
-        const UIResolutionPreset* pResolution = findSelectedResolution();
+        UIOffscreenScreensSubsystem& offscreen   = getOffscreenScreens();
+        const UISubsystem&           ui          = *pUI;
+        const UIResolutionPreset*    pResolution = findSelectedResolution();
         if ( pResolution == nullptr )
         {
             _error = "UI preview resolutions could not be read (EditorDefaultAssets _uiResolutionPresets - see the log)";
@@ -309,9 +310,10 @@ namespace sw::editor
         }
     }
 
-    void UIPreviewViewModel::syncLanguage( UIOffscreenScreensSubsystem& offscreen )
+    void UIPreviewViewModel::syncLanguage()
     {
-        LocalizationSubsystem* pGame = editor::findSubsystem<LocalizationSubsystem>();
+        UIOffscreenScreensSubsystem& offscreen = getOffscreenScreens();
+        LocalizationSubsystem*       pGame     = editor::findSubsystem<LocalizationSubsystem>();
         if ( _listLanguage.empty() )
             UIPreviewLogic::makeLanguageChoices( pGame != nullptr ? pGame->getAvailableLanguages() : vector<string>{}, _listLanguage );
         if ( _language.empty() || pGame == nullptr )
@@ -991,6 +993,15 @@ namespace sw::editor
     UISubsystem* UIPreviewViewModel::findUISystem()
     {
         return editor::findSubsystem<UISubsystem>();
+    }
+
+    void UIPreviewViewModel::collectThemeNames( vector<hashed_string>& outListName )
+    {
+        outListName.clear();
+        for ( const UIThemeDef& theme : getThemeController().getCatalog()._listTheme )
+        {
+            outListName.push_back( theme._name );
+        }
     }
 
     UIThemeSubsystem& UIPreviewViewModel::getThemeController()

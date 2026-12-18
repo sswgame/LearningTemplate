@@ -184,8 +184,7 @@ namespace sw
 
     void AnimationNotifyComponent::unlinkFromAnimator()
     {
-        const GameObject*  pOwner            = getOwner();
-        GameObjectManager* pManager          = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager          = findMutableManager();
         Component*         pTarget           = ( pManager != nullptr && _animator.isValid() ) ? pManager->resolveComponent( _animator ) : nullptr;
         _animator                            = ComponentHandle{};
         SkeletalAnimatorComponent* pSkeletal = castTo<SkeletalAnimatorComponent>( pTarget );
@@ -210,8 +209,7 @@ namespace sw
         _bPendingRestarted                = ( _bPendingRestarted == SW_TRUE || frame._bRestarted == SW_TRUE ) ? SW_TRUE : SW_FALSE;
         const bool bScheduled             = _bPendingFrame == SW_TRUE;
         _bPendingFrame                    = SW_TRUE;
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || bScheduled )
             return;
         pManager->executeOrDeferPostTickOnComponent( *this, []( AnimationNotifyComponent& component )
@@ -462,7 +460,7 @@ namespace sw
     bool AnimationNotifyComponent::castFromTo( const float3& from, const float3& to, float32 radius, uint32 layerMask, CharacterRayHit& outHit ) const
     {
         GameObject*              pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return false;
         const float3  delta    = to - from;

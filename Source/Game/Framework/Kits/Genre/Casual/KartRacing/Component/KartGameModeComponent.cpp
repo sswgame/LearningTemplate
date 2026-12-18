@@ -64,7 +64,7 @@ namespace sw
         }
         // 트랙은 절대 자리다. 월드 곡선을 원점만큼 옮겨 다시 세운다(평행 이동이라 호 길이 표는 그대로다).
         const SplinePath&              worldPath = pSpline->getWorldPath();
-        const GameObjectManager* const pManager  = getObjectManager();
+        const GameObjectManager* const pManager  = findManager();
         vector<float3>                 listPoint;
         listPoint.reserve( worldPath.getControlPoints().size() );
         for ( const float3& point : worldPath.getControlPoints() )

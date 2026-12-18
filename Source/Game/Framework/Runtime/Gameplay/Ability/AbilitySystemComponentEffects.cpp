@@ -137,8 +137,7 @@ namespace sw
 
         // 다른 워커가 대상을 틱하고 있을 수 있으므로 틱 직후 게임 스레드에서 건다. 그 사이 대상이 사라질 수 있어서 핸들로 다시 찾는다.
         // 읽기 매니저의 명령 버퍼로 넘긴다 — 틱 중에 쓰기 매니저를 꺼내지 않는다(`GameObject::getMutableManager` 단언).
-        const GameObject*        pTargetOwner = pTarget->getOwner();
-        const GameObjectManager* pManager     = pTargetOwner != nullptr ? pTargetOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = pTarget->findManager();
         if ( pManager == nullptr )
             return ActiveEffectHandle{};
         const TComponentHandle<AbilitySystemComponent> targetHandle{ pTarget };
@@ -153,8 +152,7 @@ namespace sw
 
     void AbilitySystemComponent::applyGameplayEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target )
     {
-        const GameObject*        pOwner        = getOwner();
-        const GameObjectManager* pManager      = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager      = findManager();
         const bool               bValidRequest = target.isValid() && spec.isValid();
         if ( pManager == nullptr || bValidRequest == false )
             return;
@@ -746,7 +744,7 @@ namespace sw
         if ( bShows == false )
             return;
         const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
         // 자리는 지금 읽는다(자기 오브젝트라 이 워커가 읽어도 된다). 스폰 · 소리는 창구가 게임 스레드의 틱 뒤에 한다.

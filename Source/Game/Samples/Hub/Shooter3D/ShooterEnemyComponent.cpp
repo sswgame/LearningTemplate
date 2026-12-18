@@ -440,8 +440,7 @@ namespace sw
 
     void ShooterEnemyComponent::requestPlayerDamage( GameObjectHandle player ) const
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
         // 플레이어는 다른 워커가 틱하고 있을 수 있다 — 틱 뒤(게임 스레드)에 깎는다.
@@ -458,7 +457,7 @@ namespace sw
     void ShooterEnemyComponent::requestDropSocketParts() const
     {
         const GameObject*                   pOwner      = getOwner();
-        const GameObjectManager*            pManager    = pOwner != nullptr ? pOwner->getManager() : nullptr; // 틱(피해)에서 불린다 — 쓰기는 틱 뒤 작업이 받은 매니저로
+        const GameObjectManager*            pManager    = findManager(); // 틱(피해)에서 불린다 — 쓰기는 틱 뒤 작업이 받은 매니저로
         const CharacterAppearanceComponent* pAppearance = pOwner != nullptr ? pOwner->getComponent<CharacterAppearanceComponent>() : nullptr;
         if ( pManager == nullptr || pAppearance == nullptr )
             return;

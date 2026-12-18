@@ -107,7 +107,7 @@ namespace sw
             { return pending._object == handle; } );
             return false; // 이 볼륨으로 도착해 아직 나가지 않았다 — 되돌려 보내지 않는다
         }
-        GameObjectManager* const    pManager     = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+        GameObjectManager* const    pManager     = findMutableManager();
         GameObject* const           pTarget      = pManager != nullptr ? pManager->resolveGameObject( handle ) : nullptr;
         GameObject* const           pDestination = pManager != nullptr ? pManager->resolveGameObject( _destination ) : nullptr;
         SceneComponent* const       pRoot        = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
@@ -137,7 +137,7 @@ namespace sw
     {
         if ( isActive() == false )
             return; // 꺼진 볼륨은 진입을 내지 않는다 — 다시 켜졌을 때 안에 있으면 들어온 것이다(트리거 계약)
-        const GameObjectManager* const pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        const GameObjectManager* const pManager = findManager();
         // 도착한 채 사라진 것의 표시를 남기지 않는다.
         VectorUtil::removeIf( _listArrival, [pManager]( const GameObjectHandle& handle )
         { return pManager == nullptr || pManager->resolveGameObject( handle ) == nullptr; } );

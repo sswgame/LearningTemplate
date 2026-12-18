@@ -66,9 +66,8 @@ namespace sw
             /** @brief 프리팹 @p path 를 @p position 에 세웁니다. 못 세우면 오류를 남기고 nullptr 입니다. */
             static GameObject* spawnAt( GameObjectManager& manager, const string& path, const float3& position )
             {
-                AssetManager* const pAssets = manager.findAssetManager();
-                GameObject* const   pSpawn  = pAssets != nullptr ? pAssets->getAssetCache<PrefabCache>().spawn( &manager, path, SpawnLifetime::Persistent ) : nullptr;
-                SceneComponent*     pScene  = pSpawn != nullptr ? pSpawn->getPrimarySceneComponent() : nullptr;
+                GameObject* const pSpawn = PrefabCache::spawnInScene( manager, path, SpawnLifetime::Persistent );
+                SceneComponent*   pScene = pSpawn != nullptr ? pSpawn->getPrimarySceneComponent() : nullptr;
                 if ( pScene == nullptr )
                 {
                     SW_LOG_ERROR_ID( "ObjectActions.SpawnFailed", "object.spawn/replace: prefab '%#' could not be spawned or has no scene component", path.c_str() );

@@ -93,7 +93,7 @@ namespace sw
         (void)context;
         Blackboard&                     blackboard = getBlackboard();
         const GameObject*               pPawnOwner = pawn.getOwner();
-        const GameObjectManager*        pManager   = pPawnOwner != nullptr ? pPawnOwner->getManager() : nullptr;
+        const GameObjectManager*        pManager   = pawn.findManager();
         const ShooterPlayerComponent*   pPlayer    = pPawnOwner != nullptr ? pPawnOwner->getComponent<ShooterPlayerComponent>() : nullptr;
         const ShooterGameModeComponent* pGameMode =
             pManager != nullptr && pPlayer != nullptr ? GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, pPlayer->getGameMode() ) : nullptr;

@@ -138,7 +138,7 @@ namespace sw
         }
         _matchSeed                              = WorldSeed::makeForWorld( *this, _seed ).getValue(); // 다음 구역 · 비행 경로 · 전리품은 서버만 안다
         _random                                 = GameRandom( GameRandom::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kPersonSalt ) );
-        const GameObjectManager* const pManager = getObjectManager();
+        const GameObjectManager* const pManager = findManager();
         SW_ASSERT( pManager != nullptr && "a game mode starts inside a scene" );
         _terrain.initialize( *pManager, BattleRoyaleBodyDesc{ _groundHeight, _bodyRadius, _eyeHeight } );
         if ( initializeMatch( _match ) == false || prepareDrop() == false )
@@ -623,13 +623,13 @@ namespace sw
 
     void BattleRoyaleGameModeComponent::queuePersonSound( const hashed_string& eventName, int32 person )
     {
-        if ( const GameObjectManager* const pManager = getObjectManager() )
+        if ( const GameObjectManager* const pManager = findManager() )
             getSoundQueue().queueEvent( eventName, pManager->getWorldOrigin().toLocal( getPersonPosition( person ) ) );
     }
 
     void BattleRoyaleGameModeComponent::queueWeaponSound( int32 person )
     {
-        if ( const GameObjectManager* const pManager = getObjectManager() )
+        if ( const GameObjectManager* const pManager = findManager() )
             _listPerson[static_cast<size_t>( person )]._weapon.queueSound( getSoundQueue(), pManager->getWorldOrigin().toLocal( getPersonPosition( person ) ) );
     }
 
@@ -659,7 +659,7 @@ namespace sw
                 const vector<BattleRoyaleGroundItem>& listDropped = _match.getSupplyDrops()[static_cast<size_t>( event._value )]._listItem;
                 _listGroundItem.insert( _listGroundItem.end(), listDropped.begin(), listDropped.end() );
                 ++_groundItemRevision;
-                if ( const GameObjectManager* const pManager = getObjectManager() )
+                if ( const GameObjectManager* const pManager = findManager() )
                     getSoundQueue().queueEvent( _supplyDropSound, pManager->getWorldOrigin().toLocal( toAbsolute( event._position ) ) );
                 SW_LOG_INFO_ID( "BattleRoyale.SupplyDrop", "[BattleRoyale] a supply drop landed with %# item piles", listDropped.size() );
             }

@@ -20,11 +20,6 @@
 #include "Editor/Panels/Profiler/Model/ProfilerTimelineViewModel.h"
 #include "Editor/Panels/Profiler/Model/ProfilerViewModel.h"
 
-namespace sw
-{
-    class FrameProfilerSubsystem;
-} // namespace sw
-
 namespace sw::editor
 {
     class EditorPanelRegistrySubsystem;
@@ -74,15 +69,14 @@ namespace sw::editor
         /** @brief 스레드 미니 타임라인 탭을 그립니다. 녹화, 최근 프레임 수, Freeze, 휠 확대, 드래그 이동, 툴팁, 프레임 경계선을 지원합니다. */
         void drawTimelineTab();
         /** @brief 타임라인 탭의 위쪽 막대(녹화 · 프레임 수 · Freeze · Fit · 트레이스 저장)입니다. */
-        void drawTimelineToolbar( FrameProfilerSubsystem& profiler, bool bRecording );
+        void drawTimelineToolbar( bool bRecording );
         /**
          * @brief 타임라인을 시간축 위젯(`EditorTimeline`, 끌기 = 이동)으로 그립니다. 스레드마다 한 행이고, 구간 · 프레임 경계선은 행 그래프로, 마우스 아래 구간은 툴팁으로 보인다.
-         * @param listThread 그릴 스레드 목록입니다. 살아 있는 기록에 불러온 트레이스를 겹친 것입니다.
-         * @param pLoadedSlotName 불러온 트레이스의 구간 이름 테이블입니다. 없으면 nullptr 이며, `kLoadedSlotBase` 이상인 슬롯이 이 테이블을 가리킵니다.
+         * @param listThread 그릴 스레드 목록입니다. 살아 있는 기록에 불러온 트레이스를 겹친 것입니다. 구간 이름은 `ProfilerTimelineViewModel::findSlotName` 이 찾는다.
          */
-        void drawTimelineCanvas( const vector<ProfilerTimelineThread>& listThread, const vector<string>* pLoadedSlotName );
+        void drawTimelineCanvas( const vector<ProfilerTimelineThread>& listThread );
         /** @brief 마우스 아래 구간의 이름 · 길이 · 같은 구간의 횟수 · 합계 · 최대를 툴팁으로 보입니다. */
-        void drawTimelineTooltip( const vector<ProfilerTimelineThread>& listThread, const ProfilerTimelineRect& hoveredRect, const vector<string>* pLoadedSlotName );
+        void drawTimelineTooltip( const vector<ProfilerTimelineThread>& listThread, const ProfilerTimelineRect& hoveredRect );
 #if !defined( SW_SHIPPING )
         /** @brief 저장한 트레이스를 불러오고 지우는 행과 구간 이름 검색란을 그립니다. */
         void drawTraceControls();
@@ -127,6 +121,7 @@ namespace sw::editor
         ProfilerSceneViewState       _sceneState;        ///< 활성 씬 분포(섹션을 펼쳤을 때 `gatherScene` 이 채운다)
         vector<float32>              _listScratchSeries; ///< 그래프 값(프레임마다 다시 채운다)
         utf8                         _arrFilter[constant::buffer::kMax128];
+        ProfilerMemoryViewState      _memoryState;    ///< Memory 탭의 값(벡터 재사용 — `ProfilerViewModel::gatherMemory`)
         LeakWindowReport             _leakReport;     ///< Memory 탭이 마지막으로 닫은 누수 창의 보고서(`_bValid` 가 false 이면 아직 없다)
         ProfilerGPUMemoryViewState   _gpuMemoryState; ///< GPU Memory 탭의 값(벡터 재사용 — `ProfilerViewModel::gatherGPUMemory`)
     };

@@ -92,8 +92,7 @@ namespace sw
         /** @brief 메서드 목록을 출력합니다. */
         void emitMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;
         /** @brief 메서드 호출용 invoker 람다를 출력합니다. */
-        void emitMethodInvoker( CodeEmit& emit, const ParsedTypeInfo& typeInfo, const ParsedFunctionInfo& method,
-                                const string& returnType, const string& callArgs ) const;
+        void emitMethodInvoker( CodeEmit& emit, const ParsedTypeInfo& typeInfo, const ParsedFunctionInfo& method, const string& callArgs ) const;
         /** @brief 열거형 서술자(`EnumInfoDesc`)와 등록자를 출력합니다. */
         void emitEnumRegistrar( CodeEmitBuffer& outBuffer, const ParsedEnumInfo& enumInfo ) const;
         /** @brief 틱 모드 등록 줄(`SW_REGISTER_TICK_TYPE( 타입, 모드 )`)을 냅니다. 대상은 `ParsedTypeInfo::needsTickRegistration`. */

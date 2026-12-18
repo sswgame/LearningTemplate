@@ -123,8 +123,7 @@ namespace sw
 
     void PlayerControllerComponent::onPossessed( PawnComponent& pawn )
     {
-        GameObject*              pOwner     = getOwner();
-        const GameObjectManager* pManager   = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager   = findManager();
         GameObject*              pPawnOwner = pawn.getOwner();
         if ( pManager == nullptr || pPawnOwner == nullptr )
             return;

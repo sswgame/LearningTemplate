@@ -296,8 +296,7 @@ namespace sw
         // 예전에는 거기서 지어 공유 머티리얼을 다른 스레드가 쓰는 중에 읽다 경합 감지로 죽었다. 워커면 씬 프레임(틱 뒤)으로 미룬다 - 편집 모드에서도 돈다
         // (`onBeginPlay` 로 넘기면 편집 모드에서는 오지 않아 폴리지가 없었다). 그때는 씬이 다 섰으므로 지형이 뒤에 생기는 로드 순서에서도 한 번에 지형 위다.
         const TaskSubsystem*     pTaskManager   = engine::findSubsystem<TaskSubsystem>(); // 선택: 작업 시스템 없는 호스트(테스트)는 한 스레드다
-        GameObject*              pOwner         = getOwner();
-        const GameObjectManager* pManager       = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager       = findManager();
         const bool               bOffMainThread = pTaskManager != nullptr && pTaskManager->isMainThread() == false;
         if ( bOffMainThread && pManager != nullptr )
         {
@@ -313,8 +312,7 @@ namespace sw
         SceneComponent::onBeginPlay();
         // 로드 순서상 지형이 뒤에 생성되면 처음 계산은 평면 위에서 했다. 모두 생성된 지금 지형을 다시 찾는다. 레지스트리를 바꾸므로 틱 뒤에 한다.
         // 시작 때 한 번이라 틱 뒤 큐에 둔다 — 매 프레임 지형 따라가기는 씬 서브시스템(`FoliageTerrainFollowerSubsystem`)이 한다.
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || _bBuiltOnTerrain == SW_TRUE )
             return;
         pManager->executeOrDeferPostTickOnComponent( *this, []( FoliageComponent& foliage )
@@ -462,8 +460,7 @@ namespace sw
     {
         if ( _bBuiltOnTerrain == SW_FALSE )
             return false;
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         const float3             origin   = getWorldPosition();
         const TerrainComponent*  pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, origin._x, origin._z ) : nullptr;
         return pTerrain != nullptr && ( pTerrain->getHeightfieldGeneration() != _builtTerrainGeneration || pTerrain->getSplatRevision() != _builtSplatRevision );
@@ -473,8 +470,7 @@ namespace sw
     {
         [[maybe_unused]] const Stopwatch stopwatch; // 아래 로그에만 쓴다. Shipping 은 로그가 빠진다.
         const float3                     origin   = getWorldPosition();
-        GameObject*                      pOwner   = getOwner();
-        const GameObjectManager*         pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager*         pManager = findManager();
         const TerrainComponent*          pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, origin._x, origin._z ) : nullptr;
         // 지형을 다시 읽으면 스플랫 세대가 0 으로 돌아간다. 영역이 바뀌면 후보 위치가 모두 바뀐다. 그때는 들고 있는 판정을 쓸 수 없다.
         const bool bCandidatesUsable = pTerrain != nullptr && _pPrimitiveRegistry != nullptr && _listLayerCandidate.size() == _listLayer.size() &&
@@ -527,8 +523,7 @@ namespace sw
             region._max = float2{ origin._x + 0.5f * _regionSize._x, origin._z + 0.5f * _regionSize._y };
             return region;
         }
-        GameObject*              pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         const TerrainComponent*  pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, origin._x, origin._z ) : nullptr;
         if ( pTerrain != nullptr )
         {
@@ -546,8 +541,7 @@ namespace sw
             return false;
         const FoliageLayer&      layer    = _listLayer[layerIndex];
         const float3             origin   = getWorldPosition();
-        GameObject*              pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         const TerrainComponent*  pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, origin._x, origin._z ) : nullptr;
 
         const vector<float32>           listWeight    = FoliageComponentInternal::makeMeshWeights( layer );
@@ -634,8 +628,7 @@ namespace sw
         }
         [[maybe_unused]] const Stopwatch stopwatch; // 아래 로그에만 쓴다. Shipping 은 로그가 빠진다.
         const float3                     origin   = getWorldPosition();
-        GameObject*                      pOwner   = getOwner();
-        const GameObjectManager*         pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager*         pManager = findManager();
         const TerrainComponent*          pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, origin._x, origin._z ) : nullptr;
         _bBuiltOnTerrain                          = pTerrain != nullptr ? SW_TRUE : SW_FALSE;
         _builtTerrainGeneration                   = pTerrain != nullptr ? pTerrain->getHeightfieldGeneration() : 0u;
@@ -704,8 +697,7 @@ namespace sw
     vector<PlacedVolumeShape> FoliageComponent::collectExclusionShapes() const
     {
         vector<PlacedVolumeShape> listExclusion;
-        const GameObject*         pOwner   = getOwner();
-        const GameObjectManager*  pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager*  pManager = findManager();
         if ( pManager != nullptr )
             MaskVolumeComponent::collectPlacedShapes( *pManager, MaskChannel::Placement, listExclusion );
         return listExclusion;
@@ -1073,9 +1065,7 @@ namespace sw
                 cell._listBatch[batchIndex]->setVisible( bInRange && bImpostorBatch == bShowImpostor );
             }
         }
-
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         WindSettings             wind;
         float4                   arrSphere[FoliageInfluencerComponent::kMaxInfluencerCount]{};
         if ( pManager != nullptr )

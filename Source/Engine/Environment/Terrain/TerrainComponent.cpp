@@ -307,8 +307,7 @@ namespace sw
     {
         if ( _listStaleChunk.empty() )
             return;
-        const GameObject* const        pOwner   = getOwner();
-        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* const pManager = findManager();
         const EngineConfig* const      pConfig  = pManager != nullptr ? findSubsystemFrom<EngineConfig>( pManager->getSceneEngineSubsystems()._pEngineSubsystems ) : nullptr;
         if ( pConfig == nullptr )
         {
@@ -377,7 +376,7 @@ namespace sw
         _bHolesWritten       = false;
         _bResolutionReplaced = false;
         releaseCPUSplat(); // 칠한 것은 버리고 디스크 가중치로 다시 만든다
-        GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr && _spatialEntry.isValid() ) // 크기가 바뀌면 프로퍼티 변경이 이 길로 다시 읽는다
             pManager->getSubsystem<SceneSpatialGridSubsystem>().setExtent( _spatialEntry, TerrainComponentInternal::computeSpatialExtent( _size ) );
         if ( _heightfieldPath.empty() )
@@ -527,8 +526,7 @@ namespace sw
     void TerrainComponent::invalidateNavigation( const TerrainSampleRect& sampleRect )
     {
         // 내비메시는 바뀐 자리의 타일만 워커가 다시 베이크한다(타일은 XZ 로 고르므로 높이는 범위 전체로 둔다).
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         const float3 low  = _heightfield.getSamplePosition( sampleRect._minX, sampleRect._minZ );

@@ -15,7 +15,8 @@
 
 #include "Dev/Tools/Client/Render/OcclusionTileStats.h"
 
-#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Renderer/Debug/FrameDebugDrawEvent.h"
+#include "Engine/Renderer/Debug/RenderBufferEntry.h"
 #include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Renderer/Graph/RenderGraphSnapshot.h"
 
@@ -116,6 +117,7 @@ namespace sw::editor
 namespace sw
 {
     class FrameProfilerSubsystem;
+    class RenderDebugRegistrySubsystem;
 } // namespace sw
 
 namespace sw::editor

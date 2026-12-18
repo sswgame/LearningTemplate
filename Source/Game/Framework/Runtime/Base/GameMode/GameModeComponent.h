@@ -242,7 +242,7 @@ namespace sw
         /** @brief 스폰한 오브젝트 하나를 지우고 @p inoutHandle 을 비웁니다. 이미 없으면 핸들만 비웁니다. */
         static void destroySpawned( GameObjectManager& manager, GameObjectHandle& inoutHandle );
         /** @brief 씬 칸이 가리키는 오브젝트입니다. 매니저나 오브젝트가 없으면 nullptr 입니다. */
-        /** @details const 판은 읽기 전용 오브젝트를 돌려준다 — const 함수(틱에서 읽는 자리)가 쓰기 가능한 오브젝트를 꺼내지 못하게(`getObjectManager` 와 같은 쌍). */
+        /** @details const 판은 읽기 전용 오브젝트를 돌려준다 — const 함수(틱에서 읽는 자리)가 쓰기 가능한 오브젝트를 꺼내지 못하게(`findManager` · `findMutableManager` 와 같은 쌍). */
         const GameObject* findGameObject( GameObjectHandle handle ) const;
         GameObject*       findGameObject( GameObjectHandle handle );
         /** @brief 씬 칸이 가리키는 오브젝트의 @p TComponent 입니다. 없으면 nullptr 입니다. 오브젝트 형식을 의존 이름으로 받아 이 헤더가 오브젝트를 include 하지 않는다. */
@@ -313,10 +313,7 @@ namespace sw
         GameSoundQueue& getSoundQueue() { return _soundQueue; }
         /** @brief 지금 상태의 모습이 서 있으면 true 입니다(걷으면 다음 플러시까지 false). */
         bool areViewsSpawned() const { return _bViewsSpawned == SW_TRUE; }
-        /** @brief 이 게임 모드가 사는 씬의 읽기 매니저입니다. const 함수(틱에서 읽는 자리)는 이쪽만 받는다 — 쓰기는 `executeOrDeferPostTickOnScene` 으로 미룬다. */
-        const GameObjectManager* getObjectManager() const;
-        /** @brief 쓰기 가능한 매니저입니다. 틱 밖(플러시 · 틱 뒤 일)에서만 부른다 — 틱 중이면 `GameObject::getMutableManager` 가 단언한다. */
-        GameObjectManager* getObjectManager();
+        // 이 게임 모드가 사는 씬의 매니저는 기반 `Component::findManager`(읽기, 쓰기는 `executeOrDeferPostTickOnScene` 으로 미룬다) · `findMutableManager`(틱 밖 쓰기)다.
         /**
          * @brief `readCameraFocus` 의 공통 답입니다 — 오브젝트 없이 절대 자리 @p absoluteFocus 를 이 씬의 지역 자리로 바꿔 초점으로 둡니다.
          * @return 판이 시작됐고 씬이 있으면 true 입니다. 디렉터마다 원점 바꾸기를 다시 적지 않는다.

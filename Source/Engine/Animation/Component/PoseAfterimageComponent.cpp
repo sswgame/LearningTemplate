@@ -34,7 +34,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PoseAfterimage.NoOpacityCurve", "Pose afterimage on '%#' has no opacity keys - afterimages stay invisible", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
         // 사본 풀은 시작할 때 꺼 둔 채 만든다 — 틱 안에서 오브젝트를 만들지 않는다.
         GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         const uint32       count    = MathUtil::min( MathUtil::max( _maxGhosts, 1u ), kMaxGhostLimit );
         _listGhost.assign( count, Ghost{} );
         for ( uint32 ghostIndex = 0; ghostIndex < count && pManager != nullptr; ++ghostIndex )
@@ -57,8 +57,7 @@ namespace sw
 
     void PoseAfterimageComponent::onEndPlay()
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         for ( const Ghost& ghost : _listGhost )
         {
             if ( pManager != nullptr )
@@ -193,8 +192,7 @@ namespace sw
 
     SkeletalMeshComponent* PoseAfterimageComponent::findGhostMesh( Ghost& ghost )
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr; // 틱 뒤(`advanceGhosts`)에서만 부른다
+        GameObjectManager* pManager = findMutableManager(); // 틱 뒤(`advanceGhosts`)에서만 부른다
         GameObject*        pGhost   = pManager != nullptr ? pManager->resolveGameObject( ghost._object ) : nullptr;
         return pGhost != nullptr ? pGhost->getComponent<SkeletalMeshComponent>() : nullptr;
     }

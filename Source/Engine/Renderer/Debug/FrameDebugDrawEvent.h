@@ -1,0 +1,42 @@
+/**
+ * @file FrameDebugDrawEvent.h
+ * @brief 프레임 디버거(멈춤 지점 · 드로우 기록)와 프레임 통계의 값 형식입니다. 우편함 서비스(`RenderDebugRegistrySubsystem`) 없이 값만 보는 곳(에디터 창의 ViewState)이 이 헤더를 본다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+
+namespace sw
+{
+    /** @brief 프레임 디버거의 멈춤 지점입니다. 주 시점의 씬 드로우에만 듣는다(렌더 타깃 창이 보는 풀과 같다). */
+    struct FrameDebuggerSettings
+    {
+        string _stopPass;             ///< 멈출 패스(주 시점 뷰 그래프의 패스 이름). 그래프에 없으면 아무것도 건너뛰지 않는다
+        uint32 _stopDraw{ 0 };        ///< 그 패스 안에서 이 번호(0 부터)의 드로우까지 그린다
+        uint8  _bEnabled{ SW_FALSE }; ///< 꺼져 있으면 기록도 건너뛰기도 없다
+    };
+
+    /** @brief 드로우 하나의 기록입니다(값만 — 다른 스레드로 복사한다). */
+    struct FrameDebugDrawEvent
+    {
+        string         _passName;
+        vector<string> _listBinding;          ///< PSO 의 바인딩(리플렉션 이름 · 레지스터 · 종류 · 구조 보폭 · CB 멤버) 한 줄씩
+        uint64         _pso{ 0 };             ///< 건 PSO 핸들
+        uint64         _triangleCount{ 0 };   ///< 삼각형 상한(인덱스 / 3 × 가시 칸 — GPU 컬링 전의 값)
+        uint32         _drawIndex{ 0 };       ///< 그 패스 안 번호
+        uint32         _passOrder{ 0 };       ///< 그 패스의 실행 순서(주 시점 뷰 그래프에 없는 패스는 `MathUtil::kMaxUInt32` — 목록 끝)
+        uint32         _indexCount{ 0 };      ///< 묶음 머리 배치의 인덱스 수
+        uint32         _groupCount{ 0 };      ///< 멀티 드로우 한 번에 묶인 배치 수
+        uint8          _bSkipped{ SW_FALSE }; ///< 멈춤 지점 뒤라 그리지 않았다
+    };
+
+    /** @brief 주 시점 씬 드로우의 프레임 통계입니다. */
+    struct RenderFrameStats
+    {
+        uint64 _drawCount{ 0 };     ///< 낸 드로우(멀티 드로우는 한 번)
+        uint64 _triangleCount{ 0 }; ///< 삼각형 상한의 합
+        uint64 _serial{ 0 };        ///< 공개 번호(0 이면 아직 없다)
+    };
+} // namespace sw

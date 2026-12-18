@@ -138,7 +138,7 @@ namespace sw
         _weatherCatalog.relink( [this]( const WeatherCatalog& catalog )
         {
             _weatherMaterial.close();
-            _weatherScene.close( getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr );
+            _weatherScene.close( findMutableManager() );
             _restore.rebind( *this, [this, &catalog]()
             { _weather.initialize( &catalog, _weatherSeed, _clock.getSeasonName() ); } );
             _weatherMaterial.open( &catalog );
@@ -149,7 +149,7 @@ namespace sw
     void GameStateComponent::onEndPlay()
     {
         _weatherMaterial.close();
-        _weatherScene.close( getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr );
+        _weatherScene.close( findMutableManager() );
         Component::onEndPlay();
     }
 

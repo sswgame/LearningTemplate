@@ -129,7 +129,7 @@ namespace sw
 
     CharacterEquipmentComponent* InventoryShopDemoComponent::findCharacter() const
     {
-        GameObjectManager* const     pManager   = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+        GameObjectManager* const     pManager   = findMutableManager();
         GameObject*                  pObject    = pManager != nullptr ? pManager->findGameObjectByName( _characterName ) : nullptr;
         CharacterEquipmentComponent* pCharacter = pObject != nullptr ? pObject->getComponent<CharacterEquipmentComponent>() : nullptr;
         return pCharacter != nullptr && pCharacter->isStarted() ? pCharacter : nullptr;

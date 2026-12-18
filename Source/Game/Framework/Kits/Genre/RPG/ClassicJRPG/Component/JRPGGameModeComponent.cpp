@@ -363,7 +363,7 @@ namespace sw
     void JRPGGameModeComponent::updateExplore( float32 deltaTime )
     {
         const float2 before = _playerPosition;
-        const float2 step   = WalkSweep::walkOnGround( getObjectManager(), getPlayerPosition(), _commandMove * ( _moveSpeed * deltaTime ), _bodyRadius );
+        const float2 step   = WalkSweep::walkOnGround( findManager(), getPlayerPosition(), _commandMove * ( _moveSpeed * deltaTime ), _bodyRadius );
         _playerPosition._x  = MathUtil::clamp( before._x + step._x, _trailMin._x, _trailMax._x );
         _playerPosition._y  = MathUtil::clamp( before._y + step._y, _trailMin._y, _trailMax._y );
 

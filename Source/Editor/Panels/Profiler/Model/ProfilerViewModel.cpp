@@ -13,7 +13,6 @@
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/Scene.h"
 
 namespace sw::editor
@@ -23,14 +22,61 @@ namespace sw::editor
     {
     }
 
-    FrameProfilerSubsystem& ProfilerViewModel::getFrameProfiler()
-    {
-        return editor::getSubsystem<FrameProfilerSubsystem>(); // 필수 서비스: 없으면 버그
-    }
-
     MemoryProfiler* ProfilerViewModel::findMemoryProfiler()
     {
         return editor::findSubsystem<MemoryProfiler>();
+    }
+
+    bool ProfilerViewModel::gatherMemory( ProfilerMemoryViewState& outState )
+    {
+        outState._listTag.clear(); // 행 저장소는 다시 쓴다
+        outState._listTopStack.clear();
+        MemoryProfiler* pProfiler = findMemoryProfiler();
+        if ( pProfiler == nullptr )
+            return false;
+        outState._liveBytes         = pProfiler->getLiveAllocatedBytes();
+        outState._bTracking         = pProfiler->isTrackingEnabled() ? SW_TRUE : SW_FALSE;
+        outState._bDetailedTracking = pProfiler->isDetailedTrackingEnabled() ? SW_TRUE : SW_FALSE;
+        outState._bLeakWindowOpen   = pProfiler->getLeakWindow().isOpen() ? SW_TRUE : SW_FALSE;
+        for ( const MemoryTag tag : pProfiler->makeTagOrderByLiveBytes() )
+        {
+            const MemoryProfileStats stats = pProfiler->getStats( tag );
+            if ( tag != MemoryTag::Unknown && stats._totalAllocatedBytes == 0 )
+                continue;
+            outState._listTag.push_back( ProfilerMemoryTagRow{ tag, stats } );
+        }
+        return true;
+    }
+
+    void ProfilerViewModel::gatherTopCallStacks( ProfilerMemoryViewState& outState )
+    {
+        const MemoryProfiler* pProfiler = findMemoryProfiler();
+        if ( pProfiler == nullptr )
+            return;
+        outState._listTopStack = pProfiler->getTopCallStacks();
+    }
+
+    void ProfilerViewModel::setMemoryTracking( bool bEnabled )
+    {
+        if ( MemoryProfiler* pProfiler = findMemoryProfiler() )
+            pProfiler->setTrackingEnabled( bEnabled );
+    }
+
+    void ProfilerViewModel::setDetailedMemoryTracking( bool bEnabled )
+    {
+        if ( MemoryProfiler* pProfiler = findMemoryProfiler() )
+            pProfiler->setDetailedTrackingEnabled( bEnabled );
+    }
+
+    void ProfilerViewModel::restartLeakWindow( LeakWindowReport& outReport )
+    {
+        MemoryProfiler* pProfiler = findMemoryProfiler();
+        if ( pProfiler == nullptr )
+            return;
+        MemoryLeakWindow& leakWindow = pProfiler->getLeakWindow();
+        if ( leakWindow.isOpen() )
+            outReport = leakWindow.close();
+        leakWindow.open( LeakWindowDetail::FullStacks );
     }
 
     IRHIDevice* ProfilerViewModel::findRHIDevice()

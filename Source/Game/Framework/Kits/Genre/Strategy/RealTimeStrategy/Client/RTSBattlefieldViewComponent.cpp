@@ -88,8 +88,7 @@ namespace sw
 
     void RTSBattlefieldViewComponent::despawnViews()
     {
-        GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
         {
             if ( _unitViewPool.has_value() )

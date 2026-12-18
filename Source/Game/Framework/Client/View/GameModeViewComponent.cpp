@@ -43,8 +43,7 @@ namespace sw
 
     void GameModeViewComponent::onEndPlay()
     {
-        GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
             destroyViews( *pManager );
         Component::onEndPlay();

@@ -288,8 +288,7 @@ namespace sw
     }
 
     void CodeGenerator::emitMethodInvoker( CodeEmit& emit, const ParsedTypeInfo& typeInfo,
-                                           const ParsedFunctionInfo& method, const string& returnType,
-                                           const string& callArgs ) const
+                                           const ParsedFunctionInfo& method, const string& callArgs ) const
     {
         const CodeEmitByteScope byteScope{ _emitBytes, emit.buffer(), CodeEmitSection::MethodInvoker };
         // 표 칸에 들어가는 상태 없는 람다다 — 함수 포인터(`FunctionDesc::InvokeFunction`)로 바뀐다.
@@ -386,7 +385,7 @@ namespace sw
             }
             else
             {
-                emitMethodInvoker( emit, typeInfo, method, returnType, callArgs );
+                emitMethodInvoker( emit, typeInfo, method, callArgs );
                 emit.line( "nullptr," );
             }
 

@@ -92,7 +92,7 @@ namespace sw
     {
         SW_LOG_INFO_ID( "Pickup.PickedUp", "Picked up %# x%#", _item._itemID.c_str(), _item._count );
         _item                       = InventorySlot{};
-        GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
             pManager->destroyGameObject( getOwner() );
     }
@@ -101,10 +101,9 @@ namespace sw
     {
         if ( item.isEmpty() )
             return nullptr;
-        AssetManager* const pAssets = manager.findAssetManager();
-        GameObject* const   pObject = pAssets != nullptr && prefabPath.empty() == false ? pAssets->getAssetCache<PrefabCache>().spawn( &manager, prefabPath, SpawnLifetime::Persistent, kSpawnedName ) : nullptr;
-        PickupComponent*    pPickup = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
-        SceneComponent*     pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+        GameObject* const pObject = prefabPath.empty() == false ? PrefabCache::spawnInScene( manager, prefabPath, SpawnLifetime::Persistent, kSpawnedName ) : nullptr;
+        PickupComponent*  pPickup = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
+        SceneComponent*   pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
         if ( pPickup == nullptr || pRoot == nullptr )
         {
             SW_LOG_ERROR_ID( "Pickup.SpawnFailed", "Could not drop %# x%#: the pickup prefab '%#' did not spawn or has no PickupComponent / transform", item._itemID.c_str(), item._count, prefabPath );

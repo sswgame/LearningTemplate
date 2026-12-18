@@ -238,7 +238,7 @@ namespace sw
         params._roleMask    = PropertyRoleMask::makeRuntimeState();
         params._bIntoValues = SW_TRUE; // 구조체 칸 · 구조체 원소는 안쪽 칸으로 접는다
         const ReflectPropertyVisitor   propertyVisitor{ engine::getSubsystem<TypeRegistry>(), params };
-        const GameObjectManager* const pManager = _pOwner != nullptr ? _pOwner->getManager() : nullptr;
+        const GameObjectManager* const pManager = findManager();
         (void)propertyVisitor.visitProperties( *pType, static_cast<const void*>( this ), [&inoutBuilder, &propertyVisitor, pManager]( const ReflectVisitConstField& field )
         { return ComponentInternal::foldField( inoutBuilder, propertyVisitor, field, pManager ); } );
     }
@@ -604,6 +604,16 @@ namespace sw
         return sw::ComponentHandle::makeOwned( _pOwner->getObjectID(), _componentID );
     }
 
+    const GameObjectManager* Component::findManager() const
+    {
+        return _pOwner != nullptr ? _pOwner->getManager() : nullptr;
+    }
+
+    GameObjectManager* Component::findMutableManager() const
+    {
+        return _pOwner != nullptr ? _pOwner->getMutableManager() : nullptr;
+    }
+
     const TypeInfo* Component::getTypeInfo() const
     {
         // 만들 때 받은 타입이다. 모듈이 내려가 타입이 묘비가 됐으면 없는 것으로 답한다. 기반의 타입을 파생의 답으로 내면 안 되므로
@@ -639,10 +649,9 @@ namespace sw
     GameObject* Component::spawnDerived( string_view prefabPath, DerivedKey key, const utf8* pInstanceName ) const
     {
         GameObjectManager* const pManager = _pOwner != nullptr ? _pOwner->_pOwnerManager : nullptr;
-        AssetManager* const      pAssets  = pManager != nullptr ? pManager->findAssetManager() : nullptr;
-        if ( pAssets == nullptr || prefabPath.empty() )
+        if ( pManager == nullptr || prefabPath.empty() )
             return nullptr;
-        GameObject* const pObject = pAssets->getAssetCache<PrefabCache>().spawn( pManager, prefabPath, SpawnLifetime::Derived, pInstanceName );
+        GameObject* const pObject = PrefabCache::spawnInScene( *pManager, prefabPath, SpawnLifetime::Derived, pInstanceName );
         if ( pObject != nullptr )
             pManager->recordDerivedSpawn( *pObject, *this, key );
         return pObject;

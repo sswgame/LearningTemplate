@@ -206,7 +206,7 @@ namespace sw
             const int2    last  = _walkGrid.computeCell( placement._position + float3{ half, 0.0f, half } );
             _walkGrid.setAreaCost( first._x, first._y, last._x, last._y, kNavBlockedCost );
         }
-        const GameObjectManager* const pManager = getObjectManager();
+        const GameObjectManager* const pManager = findManager();
         for ( const GameObjectHandle blocker : _listWalkBlocker )
         {
             const GameObject* const         pObject     = findGameObject( blocker );

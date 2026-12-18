@@ -544,6 +544,13 @@ namespace sw
         /** @brief 소유자 GameObject 를 반환합니다. */
         GameObject* getOwner() const { return _pOwner; }
         /**
+         * @brief 소유자가 든 매니저(읽기 · 틱 뒤 명령 버퍼)입니다. 소유자가 없거나 씬 밖이면 nullptr 입니다(`GameObject::getManager`).
+         * @details 언리얼 `UActorComponent::GetWorld` 자리다. 컴포넌트마다 소유자 널 검사 + `getManager()` 삼항을 다시 쓰지 않는다.
+         */
+        const GameObjectManager* findManager() const;
+        /** @brief 소유자가 든 매니저(쓰기)입니다. 소유자가 없거나 씬 밖이면 nullptr 입니다. 틱 디스패치 안에서 부르면 Debug 에서 멈춘다(`GameObject::getMutableManager`). */
+        GameObjectManager* findMutableManager() const;
+        /**
          * @brief @p derived 를 이 컴포넌트가 @p key 로 세운 파생으로 적고 파생 표시(`GameObject::setTransient`)를 겁니다. 파생을 적는 길은 이것 하나다(주인은 늘 이 컴포넌트).
          * @details 스냅숏은 파생을 싣지 않고 (주인, 열쇠)를 실행과 무관한 정체로 적어, 복원이 주인이 상태로 다시 세운 몸과 짝짓는다(`DerivedSpawnLedger`).
          *          풀에서 다시 꺼낸 것도 꺼낼 때마다 적는다. 틱 중(구조 변경 큐)에도 부른다. 소유자가 씬 밖이면 아무것도 하지 않는다.

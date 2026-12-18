@@ -123,7 +123,7 @@ namespace sw
     {
         _listArenaEvent.clear();
         _arena.pollEvents( _listArenaEvent );
-        const GameObjectManager* const pManager = getObjectManager();
+        const GameObjectManager* const pManager = findManager();
         for ( const TrampolineEvent& event : _listArenaEvent )
         {
             if ( pManager != nullptr )

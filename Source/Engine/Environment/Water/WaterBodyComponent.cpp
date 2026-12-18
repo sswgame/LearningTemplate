@@ -126,8 +126,7 @@ namespace sw
         SceneComponent::onPostLoad();
         // 늘 틱 뒤에 한 번 짓는다 — 같은 배치에서 지형(높이장)과 강 경로 어댑터(`setRiverPathFromSource`)가 아직이거나 뒤따르면 지금 지은 메시는 버려졌다
         // (waterplay: 지형 없이 한 번 · 강 경로로 또 한 번). 그사이 들어온 다시 만들기 요청은 줄 선 이 한 번에 합쳐진다.
-        GameObject*              pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
         {
             rebuildSurface();
@@ -143,8 +142,7 @@ namespace sw
     void WaterBodyComponent::onBeginPlay()
     {
         SceneComponent::onBeginPlay();
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         // 지형 없이 지었는데 지금은 이 자리에 지형이 있을 때만 다시 짓는다(지형이 뒤에 생긴 로드 순서). 열린 물은 다시 짓지 않는다.
         const bool bNothingToRebuild = pManager == nullptr || _bBuiltOnTerrain;
         if ( bNothingToRebuild || TerrainComponent::findTerrainAt( *pManager, _surfaceOrigin._x, _surfaceOrigin._z ) == nullptr )
@@ -232,8 +230,7 @@ namespace sw
         _listRiverPoint   = listLocalPoint;
         _bRiverPathDriven = true;
         // 수면 다시 만들기는 배치를 레지스트리에서 빼고 넣는 구조 변경이다 — 틱 중이면 틱 뒤로 미룬다(onTick 의 원점 갱신과 같은 길).
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
         {
             rebuildSurface();
@@ -324,7 +321,7 @@ namespace sw
         _batch.reset();
         // 질의도 이 원점을 쓴다. 물은 움직이지 않는 것으로 보고, 옮기면 다시 만든다(트랜스폼 변경은 onPropertyChanged 로 온다).
         _surfaceOrigin              = getWorldPosition();
-        GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr && _spatialEntry.isValid() ) // 모양 · 크기 · 강 경로가 바뀌면 이 길로 다시 짓는다
             pManager->getSubsystem<SceneSpatialGridSubsystem>().setExtent( _spatialEntry, computeSurfaceRadius() );
         if ( _pPrimitiveRegistry == nullptr )
@@ -367,8 +364,7 @@ namespace sw
             }
             return nullptr;
         }
-        GameObject*               pOwner   = getOwner();
-        const GameObjectManager*  pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager*  pManager = findManager();
         const TerrainComponent*   pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, _surfaceOrigin._x, _surfaceOrigin._z ) : nullptr;
         const TerrainHeightfield* pField   = pTerrain != nullptr ? &pTerrain->getHeightfield() : nullptr;
         _bBuiltOnTerrain                   = pField != nullptr;
@@ -511,8 +507,7 @@ namespace sw
         if ( outDepth <= 0.0f )
             return false;
         // 마스크 볼륨(배 선체 안)이 물속을 끈 자리는 물 밖이다 — 물속 안개 · 젖음 · 발밑 표면 · 수영 구역이 모두 이 질의를 지난다.
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         return pManager == nullptr || EnumUtil::hasFlag( MaskVolumeComponent::findChannelsAt( *pManager, worldPosition ), MaskChannel::Underwater ) == false;
     }
 

@@ -11,6 +11,7 @@
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -206,6 +207,11 @@ namespace sw::editor
             return false;
         outResponse = *response;
         return true;
+    }
+
+    const utf8* CollisionResponseEditModel::getProjectDocumentPath()
+    {
+        return PhysicsSubsystem::kSettingsPath;
     }
 
     bool CollisionResponseEditModel::cycleResponse( uint32 profileIndex, uint32 channelIndex )

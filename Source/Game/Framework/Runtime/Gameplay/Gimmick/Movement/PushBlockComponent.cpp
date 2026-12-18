@@ -78,7 +78,7 @@ namespace sw
     bool PushBlockComponent::push( const float3& direction )
     {
         GameObject*              pOwner      = getOwner();
-        const GameObjectManager* pManager    = pOwner != nullptr ? pOwner->getManager() : nullptr; // 광선 읽기만 한다
+        const GameObjectManager* pManager    = findManager(); // 광선 읽기만 한다
         SceneComponent*          pScene      = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         const bool               bCannotMove = pManager == nullptr || pScene == nullptr || isMoving();
         if ( bCannotMove )

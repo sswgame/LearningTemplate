@@ -58,8 +58,7 @@ namespace sw
     {
         Component::onBeginPlay();
         updateCamera( 0.0f );
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
         {
             _shakeSubscription = pManager->getCameraRegistry().getShakeChannel().add(
@@ -88,8 +87,7 @@ namespace sw
     void CameraManagerComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const GameObject* const        pOwner   = getOwner();
-        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* const pManager = findManager();
         // 리플레이를 트는 동안은 실제 키로 시점을 돌리지 않는다(`ControlSystem::findLiveInput`).
         const InputSubsystem* pInput = _cycleAction.empty() == false && pManager != nullptr ? ControlSystem::findLiveInput( *pManager ) : nullptr;
         if ( pInput != nullptr && GameInputView( pInput->getInputMap(), game::findSubsystem<IInputCaptureQuery>() ).wasActionTriggered( _cycleAction ) )
@@ -145,7 +143,7 @@ namespace sw
     GameObjectHandle CameraManagerComponent::cycleViewTarget( CameraRole role )
     {
         const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return _viewTarget;
         vector<CameraComponent*> listCamera;
@@ -206,8 +204,7 @@ namespace sw
     void CameraManagerComponent::updateCamera( float32 deltaTime )
     {
         _pendingDeltaTime += MathUtil::max( 0.0f, deltaTime );
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager != nullptr && pManager->isStructuralMutationFrozen() )
         {
             _bResolvePending = true; // 카메라 시스템이 늦은 틱 뒤에 디렉터 다음으로 푼다
@@ -225,7 +222,7 @@ namespace sw
     CameraComponent* CameraManagerComponent::findTargetCamera( const GameObjectHandle& target ) const
     {
         const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         const GameObject*        pObject  = pManager != nullptr ? pManager->resolveGameObject( target ) : nullptr;
         if ( pObject == nullptr || pObject == pOwner )
             return nullptr;
@@ -270,7 +267,7 @@ namespace sw
     {
         // 대기 뷰(컷 프리롤)의 카메라를 애니메이션 LOD 에 넣는다 — 그 시점에서 보일 캐릭터가 컷 첫 프레임부터 제 LOD · 새 포즈다.
         GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         AnimationSubsystem&    animation      = pManager->getSubsystem<AnimationSubsystem>();
@@ -297,8 +294,7 @@ namespace sw
         if ( _bPendingLODViewSet == SW_FALSE )
             return;
         _bPendingLODViewSet         = SW_FALSE;
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         pManager->getSubsystem<AnimationSubsystem>().clearPendingLODView();

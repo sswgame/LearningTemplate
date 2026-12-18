@@ -200,8 +200,7 @@ namespace sw
     {
         using Internal                          = FarmAutoFarmerAIComponentInternal;
         Blackboard&                  blackboard = getBlackboard();
-        const GameObject*            pPawnOwner = pawn.getOwner();
-        const GameObjectManager*     pManager   = pPawnOwner != nullptr ? pPawnOwner->getManager() : nullptr;
+        const GameObjectManager*     pManager   = pawn.findManager();
         const FarmGameModeComponent* pGameMode  = pManager != nullptr ? GameModeComponent::resolve<FarmGameModeComponent>( *pManager, _gameMode ) : nullptr;
         const GameStateComponent*    pState     = pGameMode != nullptr ? GameStateComponent::findOnOwner( *pGameMode ) : nullptr;
         const GameObject*            pPlayer    = pGameMode != nullptr ? pGameMode->findPlayerState() : nullptr;

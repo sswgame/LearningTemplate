@@ -78,7 +78,7 @@ namespace sw
         GameStateComponent* pState = GameStateComponent::openOnOwner( *this, settings );
         if ( pState != nullptr )
         {
-            GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+            GameObjectManager* const pManager = findMutableManager();
             if ( pManager != nullptr )
                 (void)DecalRainWashSystem::getOrCreate( *pManager ); // 강수를 가진 쪽이 비 씻김도 붙인다 — 데칼(엔진)은 날씨를 모른다
         }

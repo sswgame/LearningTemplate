@@ -108,7 +108,7 @@ namespace sw
     {
         Blackboard&              blackboard  = getBlackboard();
         const GameObject*        pPawnObject = pawn.getOwner();
-        const GameObjectManager* pManager    = pPawnObject != nullptr ? pPawnObject->getManager() : nullptr;
+        const GameObjectManager* pManager    = pawn.findManager();
         const SceneComponent*    pRoot       = pPawnObject != nullptr ? pPawnObject->getPrimarySceneComponent() : nullptr;
         if ( pManager == nullptr || pRoot == nullptr )
             return;

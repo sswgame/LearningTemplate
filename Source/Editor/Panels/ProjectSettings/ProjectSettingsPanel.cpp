@@ -12,7 +12,6 @@
 #include "Core/String/formatString.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-#include "Dev/Tools/AssetReload/ConfigHotReloadSubsystem.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"

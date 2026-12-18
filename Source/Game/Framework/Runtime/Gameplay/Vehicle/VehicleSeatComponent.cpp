@@ -209,7 +209,7 @@ namespace sw
     {
         using Internal                    = VehicleSeatComponentInternal;
         GameObject*              pVehicle = getOwner();
-        const GameObjectManager* pManager = pVehicle != nullptr ? pVehicle->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
         if ( _rideFeel._speedSoundParameter.empty() == false )

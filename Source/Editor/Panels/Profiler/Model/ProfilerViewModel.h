@@ -3,7 +3,7 @@
  * @brief 프로파일러 창의 ViewModel — 창이 닿는 에디터 · 엔진 서비스(프레임 프로파일러 · 메모리 프로파일러 · RHI 장치 · 작업 관리자 · 멀티 프로세스 재생)와
  *        활성 씬의 컴포넌트 분포(`gatherScene`), "Tracy 열기" 명령을 맡습니다. ImGui 를 모릅니다(`docs/agents/EditorUI.md` MVVM 계약).
  * @details 구간 수집 · 타임라인 · 성능 탭의 상태는 원래대로 창 상태 모델(`ProfilerCaptureViewModel` · `ProfilerTimelineViewModel` · `ProfilerPerformanceViewModel`)이 들고,
- *          이 ViewModel 은 View 가 작업 공간 · 씬 · 명령 헤더를 보지 않게 그 밖의 모델 접근을 한 곳에 모은다(엔진 서비스는 Model 의 정적 함수로 찾는다 — `AudioMixerViewModel::getAudioSubsystem` 와 같다).
+ *          이 ViewModel 은 View 가 작업 공간 · 씬 · 명령 헤더를 보지 않게 그 밖의 모델 접근을 한 곳에 모은다(엔진 서비스는 Model 의 비공개 정적 함수로 찾는다. 프레임 프로파일러는 그것을 쓰는 창 상태 모델이 찾는다).
  *          아무것도 문서 데이터를 바꾸지 않으므로 되돌리기를 남기지 않는다.
  */
 #pragma once
@@ -12,14 +12,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
+#include "Core/Diagnostics/MemoryProfiler.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 
 namespace sw
 {
-    class FrameProfilerSubsystem;
     class IRHIDevice;
-    class MemoryProfiler;
 } // namespace sw
 
 namespace sw::editor
@@ -56,6 +55,24 @@ namespace sw::editor
         vector<ProfilerGPUMemoryRow> _listRow;
     };
 
+    /** @brief Memory 탭의 태그 한 줄입니다(값만 — 살아 있는 바이트가 큰 순서). */
+    struct ProfilerMemoryTagRow
+    {
+        MemoryTag          _tag{};
+        MemoryProfileStats _stats{};
+    };
+
+    /** @brief Memory 탭이 한 프레임 그릴 값입니다. 프로파일러에 닿지 않는다(MVVM 계약). */
+    struct ProfilerMemoryViewState
+    {
+        vector<ProfilerMemoryTagRow> _listTag;      ///< 한 번도 할당하지 않은 태그는 빼고, Unknown 은 늘 든다(태그 없는 진입점의 할당량)
+        vector<CallStackAllocInfo>   _listTopStack; ///< `gatherTopCallStacks` 가 채운다(세부 추적 섹션을 펼쳤을 때만)
+        uint64                       _liveBytes{ 0 };
+        uint8                        _bTracking{ SW_FALSE };
+        uint8                        _bDetailedTracking{ SW_FALSE };
+        uint8                        _bLeakWindowOpen{ SW_FALSE };
+    };
+
     /**
      * @class ProfilerViewModel
      * @brief 프로파일러 창의 모델 접근 창구입니다. 파일 머리말 참고.
@@ -65,10 +82,16 @@ namespace sw::editor
     public:
         ProfilerViewModel();
 
-        /** @brief 에디터의 프레임 프로파일러입니다(필수 서비스 — 없으면 멈춘다). */
-        [[nodiscard]] static FrameProfilerSubsystem& getFrameProfiler();
-        /** @brief 메모리 프로파일러입니다. 이 빌드에 없으면 nullptr 입니다. */
-        [[nodiscard]] static MemoryProfiler* findMemoryProfiler();
+        /** @brief 메모리 프로파일러의 태그 통계 · 추적 상태를 @p outState 에 채웁니다(벡터는 재사용하고 `_listTopStack` 은 두지 않는다). 프로파일러가 없으면 false 입니다. */
+        [[nodiscard]] static bool gatherMemory( ProfilerMemoryViewState& outState );
+        /** @brief 살아 있는 할당이 큰 호출 스택을 @p outState `_listTopStack` 에 채웁니다. 표를 잠그고 복사하므로 그 섹션을 펼친 프레임에만 부른다. */
+        static void gatherTopCallStacks( ProfilerMemoryViewState& outState );
+        /** @brief 할당 추적을 켜거나 끕니다. 프로파일러가 없으면 아무것도 하지 않는다. */
+        static void setMemoryTracking( bool bEnabled );
+        /** @brief 호출 스택 세부 추적을 켜거나 끕니다. 프로파일러가 없으면 아무것도 하지 않는다. */
+        static void setDetailedMemoryTracking( bool bEnabled );
+        /** @brief 누수 창이 열려 있으면 닫아 보고서를 @p outReport 에 담고 `FullStacks` 로 다시 엽니다. 프로파일러가 없으면 아무것도 하지 않는다. */
+        static void restartLeakWindow( LeakWindowReport& outReport );
         /** @brief 에디터가 그리는 RHI 장치의 메모리 추적 값을 @p outState 에 채웁니다(벡터는 재사용한다). 장치가 아직 없으면 false 입니다. */
         [[nodiscard]] static bool gatherGPUMemory( ProfilerGPUMemoryViewState& outState );
         /** @brief 작업 관리자의 작업 스레드 수입니다. */
@@ -87,6 +110,8 @@ namespace sw::editor
         const string& getTracyError() const { return _tracyError; }
 
     private:
+        /** @brief 메모리 프로파일러입니다. 배포 구성은 진단을 켠 때만 만들어(DiagnosticsSubsystem) 없을 수 있다. Model 안에서만 쓴다. */
+        [[nodiscard]] static MemoryProfiler* findMemoryProfiler();
         /** @brief 에디터가 그리는 RHI 장치입니다. 아직 없으면 nullptr 입니다. Model 안에서만 쓴다. */
         [[nodiscard]] static IRHIDevice* findRHIDevice();
 

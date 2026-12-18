@@ -106,7 +106,7 @@ namespace sw
     bool WesternHorseComponent::initializeHorse()
     {
         GameObject*                     pOwner    = getOwner();
-        const GameObjectManager*        pManager  = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager*        pManager  = findManager();
         const WesternGameModeComponent* pGameMode = pManager != nullptr ? GameModeComponent::resolve<WesternGameModeComponent>( *pManager, _gameMode ) : nullptr;
         const WesternCatalog*           pCatalog  = pGameMode != nullptr ? pGameMode->findWesternCatalog() : nullptr;
         const ItemCatalog*              pItems    = pGameMode != nullptr ? pGameMode->findItemCatalog() : nullptr;

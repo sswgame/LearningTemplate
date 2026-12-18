@@ -81,8 +81,7 @@ namespace sw
 
     void SequenceAppearanceComponent::handleSequenceEvent( const SequenceFiredEvent& event )
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
             (void)applyAppearanceItem( *pManager, event ); // 실패는 안에서 오류로 남겼다
     }

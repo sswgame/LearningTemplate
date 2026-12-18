@@ -542,7 +542,7 @@ namespace sw
     bool WidgetComponent::isRayBlockedByPhysics( const float3& origin, const float3& direction, float32 distance ) const
     {
         const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return false;
         const IPhysicsScene3D* pPhysics = pManager->getSubsystem<ScenePhysicsSubsystem>().findScene3D();
@@ -581,7 +581,7 @@ namespace sw
     void WidgetComponent::createWorldQuad()
     {
         GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || _worldQuad.isValid() )
             return;
         // 스프라이트 사각형(양면, 단위 크기)에 렌더 텍스처를 읽는 머티리얼 인스턴스를 붙인다. 캔버스는 프리멀티플라이로 그리므로 셰이더가 직선 알파로 되돌린다.
@@ -618,8 +618,7 @@ namespace sw
     {
         if ( _worldQuad.isValid() == false )
             return;
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         GameObject*        pQuad    = pManager != nullptr ? pManager->resolveGameObject( _worldQuad ) : nullptr;
         if ( pQuad != nullptr )
             pQuad->destroy();

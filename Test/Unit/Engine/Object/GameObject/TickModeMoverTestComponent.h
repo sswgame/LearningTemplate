@@ -294,7 +294,7 @@ namespace sw
         void onDestroy() override
         {
             Component::onDestroy();
-            GameObjectManager* const pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+            GameObjectManager* const pManager = findMutableManager();
             if ( pManager == nullptr )
                 return;
             GameObject* const pSpawned = _bReuseOwnerID ? pManager->createGameObjectWithID( hashed_string( kSpawnedName ), getOwner()->getObjectID() )

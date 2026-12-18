@@ -55,7 +55,7 @@ namespace sw
             int32 _month{ 0 };
             int32 _day{ 0 };
             int32 _hour{ 0 };
-            utf8  _arrDate[constant::buffer::kMax32]{};
+            utf8  _arrDate[LocalCalendarTime::kDisplayTextLength + 1]{};
         };
 
         thread_local LogDateCache t_logDateCache{};
@@ -87,7 +87,7 @@ namespace sw
                     // 로그 줄은 날짜를 못 바꿔도 남긴다 — 바꾸지 못한 시각(플랫폼 범위 밖)은 0 날짜로 찍혀 눈에 띈다.
                     LocalCalendarTime localTime{};
                     (void)WallClock::toLocalCalendar( unixSeconds, localTime );
-                    formatTruncated( cache._arrDate, sizeof( cache._arrDate ), "%#-%#-%# %#:%#:%#", localTime._year, localTime._month, localTime._day, localTime._hour, localTime._minute, localTime._second );
+                    localTime.writeDisplayText( cache._arrDate ); // 칸마다 0 을 채운 고정 폭이라 줄을 글자 차례로 정렬해도 시간 차례다
                     cache._unixSeconds = unixSeconds;
                     cache._year        = localTime._year;
                     cache._month       = localTime._month;

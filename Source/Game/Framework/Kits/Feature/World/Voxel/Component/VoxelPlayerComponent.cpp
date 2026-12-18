@@ -397,8 +397,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void VoxelPlayerComponent::scheduleFlush()
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || _bFlushScheduled == SW_TRUE )
             return;
         _bFlushScheduled = SW_TRUE;
@@ -409,8 +408,7 @@ namespace sw
     void VoxelPlayerComponent::flushPending()
     {
         _bFlushScheduled                   = SW_FALSE;
-        GameObject*              pOwner    = getOwner();
-        const GameObjectManager* pManager  = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager  = findManager();
         const GameObject*        pObject   = pManager != nullptr ? pManager->resolveGameObject( getGameMode() ) : nullptr;
         VoxelGameModeComponent*  pGameMode = pObject != nullptr ? pObject->getComponent<VoxelGameModeComponent>() : nullptr;
         for ( const BlockEdit& edit : _listPendingEdit )

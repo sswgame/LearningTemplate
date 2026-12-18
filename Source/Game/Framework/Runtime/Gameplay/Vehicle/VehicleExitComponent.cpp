@@ -79,7 +79,7 @@ namespace sw
     void VehicleExitComponent::exitDriver()
     {
         GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false )
             return; // 접속한 클라이언트에서는 서버의 탈것이 내린다
         // 이 탈것의 운전석을 좌석 레지스트리에서 찾는다. 씬 전체를 순회하지 않는다.

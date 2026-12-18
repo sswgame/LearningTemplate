@@ -13,8 +13,7 @@ namespace sw
     {
         Component::onBeginPlay();
         // 넷 링크는 이 컴포넌트의 월드(오브젝트 매니저)에 올라 있다. 전역 세션을 찾지 않는다(가상 서버 하니스는 한 프로세스에 월드가 여럿이다).
-        GameObject*         pOwner   = getOwner();
-        GameObjectManager*  pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager*  pManager = findMutableManager();
         const NetLinkValue* pLink    = SceneNetLinkSubsystem::findBoundFor( *this );
         if ( pManager == nullptr || pLink == nullptr )
             return; // 혼자 하는 게임 - 복제할 상대가 없다

@@ -67,8 +67,7 @@ namespace sw
             /** @brief 리그가 읽을 실제 입력입니다. 리플레이를 트는 동안 · 매니저 밖이면 nullptr 이라 재생 화면이 기록과 같다(`ControlSystem::findLiveInput`). */
             static const InputSubsystem* findLiveInput( const Component& rig )
             {
-                const GameObject* const        pOwner   = rig.getOwner();
-                const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+                const GameObjectManager* const pManager = rig.findManager();
                 return pManager != nullptr ? ControlSystem::findLiveInput( *pManager ) : nullptr;
             }
 
@@ -212,8 +211,7 @@ namespace sw
 
     optional<float32> CameraDirectorComponent::findTargetDistance() const
     {
-        const GameObject* const        pOwner   = getOwner();
-        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* const pManager = findManager();
         const GameObject* const        pTarget  = pManager != nullptr ? pManager->resolveGameObject( _target ) : nullptr;
         const SceneComponent* const    pScene   = pTarget != nullptr ? pTarget->getComponent<SceneComponent>() : nullptr;
         if ( pScene == nullptr )
@@ -247,8 +245,7 @@ namespace sw
     void CameraDirectorComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
         {
             _shakeSubscription = pManager->getCameraRegistry().getShakeChannel().add(
@@ -333,7 +330,7 @@ namespace sw
             _photoLayerHide = pLayerVisibility->addLayerHideRequest( _photoHiddenUILayers );
         // 시퀀스 컷 · 킬캠이 화면을 쥔 동안 켜면 멈춘 컷 화면만 보인다 — 주 화면의 카메라면 그 위에 컷 자리를 쥔다. 놓으면 아래 컷이 이어진다.
         GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         CameraComponent*   pCamera  = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
         const bool         bCovered = pManager != nullptr && pCamera != nullptr && pManager->getCameraRegistry().getCutCamera() != nullptr;
         if ( bCovered && pCamera->getRenderOutput()._target == CameraOutputTarget::MainView )
@@ -568,8 +565,7 @@ namespace sw
         }
         // 틱 중이면 카메라 시스템이 늦은 틱 뒤에 푼다 — 대상의 이번 프레임 자리는 틱이 끝나야 적용된다. 여러 번 불려도 시간은 모아 한 번 쓴다.
         _pendingDeltaTime += MathUtil::max( 0.0f, deltaTime );
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager != nullptr && pManager->isStructuralMutationFrozen() )
         {
             _bResolvePending = true;
@@ -666,7 +662,7 @@ namespace sw
         _pendingDeltaTime           = 0.0f;
         _bResolvePending            = false;
         GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         CameraComponent*   pCamera  = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
 
         // 암 충돌: 따로 준 질의가 없으면 씬의 물리(3D · 2D, 2D 콜라이더 포함)에 쓸어 본다(대상 자신의 바디는 모두 뺀다 — 피벗이 그 안에 있다).
@@ -759,7 +755,7 @@ namespace sw
 
     void CameraDirectorComponent::releaseOcclusion()
     {
-        const GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         for ( const CameraOccluderObject& entry : _listOccluderObject )
         {
             const GameObject* pObject = pManager != nullptr ? pManager->findGameObjectByID( entry._objectID ) : nullptr;
@@ -781,7 +777,7 @@ namespace sw
 
     void CameraDirectorComponent::consumeTargetTeleport()
     {
-        const GameObjectManager* const pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        const GameObjectManager* const pManager = findManager();
         const GameObject* const        pTarget  = pManager != nullptr ? pManager->resolveGameObject( _target ) : nullptr;
         const SceneComponent* const    pRoot    = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         if ( pRoot == nullptr )
@@ -800,7 +796,7 @@ namespace sw
         CameraTarget target;
         target._focus                     = _focusPoint; // 대상 오브젝트가 없을 때의 초점(직교 시점 게임)
         const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         const CameraComponent*   pCamera  = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
         if ( pCamera != nullptr )
             target._aspectRatio = CameraPose::computeAspectRatio( *pCamera );

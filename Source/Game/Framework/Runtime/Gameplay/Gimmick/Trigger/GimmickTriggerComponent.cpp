@@ -94,8 +94,7 @@ namespace sw
             return;
         }
         // 상대가 사라졌으므로 살아 있지 않은 핸들을 모두 뺀다.
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
         const auto isGone = [pManager]( const GameObjectHandle& handle )
@@ -107,8 +106,7 @@ namespace sw
 
     float32 GimmickTriggerComponent::computeOccupantWeight() const
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return 0.0f;
         float32 total = 0.0f;

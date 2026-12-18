@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 
 #include "Foundation/Reflection/TypeInfo.h"

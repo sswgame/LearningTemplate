@@ -68,7 +68,7 @@ namespace sw
         (void)context;
         Blackboard&                     blackboard = getBlackboard();
         const GameObject*               pPawnOwner = pawn.getOwner();
-        const GameObjectManager*        pManager   = pPawnOwner != nullptr ? pPawnOwner->getManager() : nullptr;
+        const GameObjectManager*        pManager   = pawn.findManager();
         const ShooterEnemyComponent*    pEnemy     = pPawnOwner != nullptr ? pPawnOwner->getComponent<ShooterEnemyComponent>() : nullptr;
         const ShooterGameModeComponent* pGameMode =
             pManager != nullptr && pEnemy != nullptr ? GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, pEnemy->getGameMode() ) : nullptr;

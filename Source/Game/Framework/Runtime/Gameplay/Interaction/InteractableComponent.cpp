@@ -56,14 +56,13 @@ namespace sw
 
     void InteractableComponent::syncSpatialExtent()
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || _arrSpatialEntry[0].isValid() == false )
             return;
         // 테이블을 다시 읽은 틱(워커)에서도 불린다 — 색인은 게임 스레드에서만 고친다.
         pManager->executeOrDeferPostTickOnComponent( *this, []( InteractableComponent& component )
         {
-            GameObjectManager* pTarget = component.getOwner() != nullptr ? component.getOwner()->getMutableManager() : nullptr;
+            GameObjectManager* pTarget = component.findMutableManager();
             if ( pTarget == nullptr )
                 return;
             SceneSpatialGridSubsystem& grid = pTarget->getSubsystem<SceneSpatialGridSubsystem>();

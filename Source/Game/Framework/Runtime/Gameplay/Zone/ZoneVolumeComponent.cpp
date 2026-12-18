@@ -67,7 +67,7 @@ namespace sw
     {
         SceneComponent::onBeginPlay();
         _tracker.setIgnoreSpawnInside( _bIgnoreSpawnInside );
-        if ( const GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr )
+        if ( const GameObjectManager* pManager = findManager() )
             _tracker.markAppeared( *pManager );
         activateZone();
     }
@@ -76,7 +76,7 @@ namespace sw
     {
         // 영역이 사라지면 안의 대상은 나간 것이다 — 이탈 할 일(이펙트 지우기 · 끌려감 해제)이 돈다.
         GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr && _bReady == SW_TRUE )
         {
             const ActionSource source{ getSourceName(), pOwner->getHandle() };

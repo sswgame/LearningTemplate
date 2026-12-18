@@ -302,8 +302,7 @@ namespace sw::editor
         ioObject = GameObjectHandle{};
         if ( prefabPath.empty() )
             return static_cast<GameObject*>( nullptr );
-        AssetManager* pAssets  = manager.findAssetManager();
-        GameObject*   pSpawned = pAssets != nullptr ? pAssets->getAssetCache<PrefabCache>().spawn( &manager, prefabPath, SpawnLifetime::Persistent ) : nullptr;
+        GameObject* pSpawned = PrefabCache::spawnInScene( manager, prefabPath, SpawnLifetime::Persistent );
         if ( pSpawned == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "The prefab could not be spawned - see the log", prefabPath } );
         ioObject = pSpawned->getHandle();

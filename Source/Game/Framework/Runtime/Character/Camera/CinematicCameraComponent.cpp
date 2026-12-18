@@ -36,7 +36,7 @@ namespace sw
             {
                 const GameObject*               pOwner     = player.getOwner();
                 const CinematicCameraComponent* pCinematic = pOwner != nullptr ? pOwner->getComponent<CinematicCameraComponent>() : nullptr;
-                const GameObjectManager*        pManager   = pOwner != nullptr ? pOwner->getManager() : nullptr;
+                const GameObjectManager*        pManager   = player.findManager();
                 if ( pCinematic == nullptr || pManager == nullptr )
                     return false;
                 const CameraManagerComponent*            pCameraManager = CameraManagerComponent::findForPlayer( *pManager, pCinematic->getLocalPlayerIndex() );
@@ -134,8 +134,7 @@ namespace sw
 
     GameObject* CinematicCameraComponent::findSignalTarget( const SequenceCameraSignal& signal ) const
     {
-        const GameObject*  pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         return pManager != nullptr ? pManager->resolveGameObject( signal._target ) : nullptr;
     }
 
@@ -146,8 +145,7 @@ namespace sw
 
     CameraComponent* CinematicCameraComponent::findGameCamera() const
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         // 컷과 상관없이 레지스트리 규칙이 고르는 게임 카메라다(컷 카메라가 덮기 전과 덮은 뒤에 화면에 오는 카메라).
         return pManager != nullptr ? pManager->getCameraRegistry().selectCamera( CameraRole::Game ) : nullptr;
     }
@@ -166,8 +164,7 @@ namespace sw
         GameObject* pTarget = findSignalTarget( signal );
         if ( pTarget == nullptr )
             return;
-        const GameObject*        pOwner           = getOwner();
-        const GameObjectManager* pManager         = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager         = findManager();
         const GameObject*        pPrevious        = pManager != nullptr ? pManager->resolveGameObject( _currentCutCamera ) : nullptr;
         const CameraComponent*   pPreviousCamera  = pPrevious != nullptr ? pPrevious->getComponent<CameraComponent>() : nullptr;
         CameraDirectorComponent* pDirector        = findDirector( pTarget );
@@ -224,8 +221,7 @@ namespace sw
 
     void CinematicCameraComponent::endCinematic( const SequenceCameraSignal& signal )
     {
-        const GameObject*        pOwner     = getOwner();
-        const GameObjectManager* pManager   = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager   = findManager();
         const GameObject*        pLastCut   = pManager != nullptr ? pManager->resolveGameObject( _currentCutCamera ) : nullptr;
         const CameraComponent*   pCutCamera = pLastCut != nullptr ? pLastCut->getComponent<CameraComponent>() : nullptr;
         _currentCutCamera                   = GameObjectHandle{};
@@ -252,8 +248,7 @@ namespace sw
 
     void CinematicCameraComponent::forwardPendingView( const SequenceCameraSignal& signal )
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         const GameObject*        pTarget  = findSignalTarget( signal );
         if ( pManager == nullptr || pTarget == nullptr )
             return;

@@ -83,7 +83,7 @@ namespace sw
     {
         GameObject*        pOwner   = getOwner();
         CameraComponent*   pCamera  = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pCamera == nullptr || pManager == nullptr )
         {
             SW_LOG_ERROR_ID( "Killcam.NoCamera", "Killcam on '%#' has no CameraComponent next to it - it cannot replay", pOwner != nullptr ? pOwner->getName().c_str() : "?" );
@@ -105,8 +105,7 @@ namespace sw
             return;
         _bPlaying                         = SW_FALSE;
         _pose._phase                      = KillcamPhase::Done;
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         // 틱(재생 끝)에서도 부른다 — 씬의 컷 자리는 명령 버퍼로 틱 뒤에 놓는다.
         if ( pManager != nullptr )
         {

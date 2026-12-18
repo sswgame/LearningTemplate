@@ -61,8 +61,7 @@ namespace sw
     {
         Component::onBeginPlay();
         loadDef();
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         PairedAnimationSystem::getOrCreate( *pManager ).registerUser();
@@ -78,8 +77,7 @@ namespace sw
     {
         _restore.close();
         abortSession();
-        GameObject*            pOwner   = getOwner();
-        GameObjectManager*     pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager*     pManager = findMutableManager();
         PairedAnimationSystem* pSystem  = ( pManager != nullptr && _bSystemUser == SW_TRUE ) ? PairedAnimationSystem::find( *pManager ) : nullptr;
         _bSystemUser                    = SW_FALSE;
         // 마지막 사용자가 떠나면 시스템을 뗀다(모듈을 내리면 컴포넌트가 먼저 지워진다 — `ISceneFrameSystem` 의 약속).
@@ -94,7 +92,7 @@ namespace sw
         if ( io.isWriting() )
         {
             // 참가자를 기다리는 동안은 읽은 진행이 곧 상태다.
-            const GameObjectManager*     pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+            const GameObjectManager*     pManager = findManager();
             const PairedAnimationSystem* pSystem  = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
             if ( _resumeSnapshotBytes.empty() == false )
                 snapshotBytes = _resumeSnapshotBytes;
@@ -113,8 +111,7 @@ namespace sw
     {
         if ( bRestored == false )
             return;
-        GameObject*            pOwner   = getOwner();
-        GameObjectManager*     pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager*     pManager = findMutableManager();
         PairedAnimationSystem* pSystem  = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
         if ( pSystem != nullptr && _sessionID != 0 )
             pSystem->dropSession( _sessionID );
@@ -128,7 +125,7 @@ namespace sw
         if ( _resumeSnapshotBytes.empty() )
             return PairedAnimationStartResult::Started; // 이을 세션이 없었다
         GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
         {
             _resumeSnapshotBytes.clear();
@@ -219,7 +216,7 @@ namespace sw
     PairedAnimationStartResult PairedAnimationComponent::startSession( const vector<PairedAnimationBinding>& listOtherBinding )
     {
         GameObject*                pOwner    = getOwner();
-        GameObjectManager*         pManager  = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager*         pManager  = findMutableManager();
         SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
         // 파일을 고쳐 캐시가 다시 읽었으면 새 에셋으로 시작한다(돌고 있는 세션은 옛 에셋을 끝까지 쥔다).
         const bool bAssetReloaded = _pairedAnimationPath.empty() == false && _defReload.isStale();
@@ -285,8 +282,7 @@ namespace sw
 
     void PairedAnimationComponent::abortSession()
     {
-        GameObject*            pOwner   = getOwner();
-        GameObjectManager*     pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager*     pManager = findMutableManager();
         PairedAnimationSystem* pSystem  = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
         if ( pSystem != nullptr && _sessionID != 0 )
             pSystem->abortSession( *pManager, _sessionID );
@@ -300,8 +296,7 @@ namespace sw
 
     const PairedAnimationSession* PairedAnimationComponent::findSession() const
     {
-        const GameObject*            pOwner   = getOwner();
-        const GameObjectManager*     pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager*     pManager = findManager();
         const PairedAnimationSystem* pSystem  = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
         return ( pSystem != nullptr && _sessionID != 0 ) ? pSystem->findSession( _sessionID ) : nullptr;
     }

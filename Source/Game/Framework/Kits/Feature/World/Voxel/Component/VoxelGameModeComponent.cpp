@@ -64,7 +64,7 @@ namespace sw
 
     bool VoxelGameModeComponent::hasPendingSpawn() const
     {
-        const GameObjectManager* const pManager = getObjectManager();
+        const GameObjectManager* const pManager = findManager();
         return pManager != nullptr && _autoPlay.isStale( *pManager, findOn<PawnComponent>( _player ), isAutoPlayOn() );
     }
 

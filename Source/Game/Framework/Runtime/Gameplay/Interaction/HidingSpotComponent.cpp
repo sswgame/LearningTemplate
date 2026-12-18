@@ -86,7 +86,7 @@ namespace sw
 
     void HidingSpotComponent::onEndPlay()
     {
-        GameObjectManager* const       pManager     = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+        GameObjectManager* const       pManager     = findMutableManager();
         const vector<GameObjectHandle> listOccupant = _listOccupant;
         for ( const GameObjectHandle& occupant : listOccupant )
         {
@@ -129,7 +129,7 @@ namespace sw
 
     void HidingSpotComponent::releaseGoneOccupants()
     {
-        GameObjectManager* const       pManager     = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+        GameObjectManager* const       pManager     = findMutableManager();
         const vector<GameObjectHandle> listOccupant = _listOccupant;
         for ( const GameObjectHandle& occupant : listOccupant )
         {
@@ -150,7 +150,7 @@ namespace sw
     void HidingSpotComponent::handleUsed( const GameObject& user )
     {
         // 완료는 틱 뒤 게임 스레드에서 온다 — 사용한 쪽(남의 오브젝트)의 태그 · 자리를 바로 바꾼다.
-        GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         GameObject*        pWho     = pManager != nullptr ? pManager->resolveGameObject( user.getHandle() ) : nullptr;
         if ( pWho != nullptr && exit( *pWho ) == false )
             (void)enter( *pWho ); // 자리가 없으면 들어가지 못할 뿐이다

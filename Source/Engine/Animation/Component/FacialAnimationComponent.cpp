@@ -350,7 +350,7 @@ namespace sw
             return false;
         }
         // 소리는 이 오브젝트가 속한 씬이 받은 엔진 범위의 소리 창구로 낸다(`SceneEngineSubsystems::_pEngineSubsystems` — 전역 표를 다시 찾지 않는다).
-        const GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         ISoundPlayer*            pSound   = pManager != nullptr ? findSubsystemFrom<ISoundPlayer>( pManager->getSceneEngineSubsystems()._pEngineSubsystems ) : nullptr;
         if ( pSound != nullptr )
             (void)pSound->play( assetID, hashed_string{} );

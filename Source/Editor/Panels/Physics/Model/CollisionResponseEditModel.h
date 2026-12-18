@@ -64,6 +64,8 @@ namespace sw::editor
         bool resetResponse( uint32 profileIndex, uint32 channelIndex );
         /** @brief @p text 가 응답의 열거자 이름(물리 설정 파일의 철자, `getEnumName` 이 쓰는 글)이면 @p outResponse 에 담고 true 입니다(앞뒤 공백 무시). */
         [[nodiscard]] static bool parseResponse( string_view text, CollisionResponse& outResponse );
+        /** @brief 연 문서가 없을 때 여는 프로젝트 물리 설정의 에셋 경로입니다(엔진이 기동 때 읽는 표). View 가 물리 서비스 헤더를 보지 않게 Model 이 돌려준다. */
+        [[nodiscard]] static const utf8* getProjectDocumentPath();
 
     private:
         ToolAssetLoadResult readDocument( string_view path, CollisionResponseDocument& outStaged, string& outStatus ) const override;

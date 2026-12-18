@@ -29,8 +29,7 @@ namespace sw
 
     void SequenceTriggerComponent::onEndPlay()
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
             pManager->destroyGameObjects( _listPrivateDirector );
         _listPrivateDirector.clear();
@@ -43,7 +42,7 @@ namespace sw
         TriggerComponent::onBeginPlay();
         // 트리거가 트는 디렉터는 스스로 틀지 않아야 한다(언리얼 Level Sequence 의 bAutoPlay 끔 + Trigger Box 와 같은 짝) — 둘 다 켜면 데이터 모순이다.
         const GameObject*              pOwner    = getOwner();
-        const GameObjectManager*       pManager  = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager*       pManager  = findManager();
         const GameObject*              pSequence = pManager != nullptr ? pManager->resolveGameObject( _sequence ) : nullptr;
         const SequencePlayerComponent* pPlayer   = pSequence != nullptr ? pSequence->getComponent<SequencePlayerComponent>() : nullptr;
         if ( pPlayer != nullptr && pPlayer->isAutoPlay() )
@@ -56,7 +55,7 @@ namespace sw
     bool SequenceTriggerComponent::onVolumeActivated( const GameObject& activator )
     {
         const GameObject*        pOwner    = getOwner();
-        GameObjectManager*       pManager  = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager*       pManager  = findMutableManager();
         GameObject*              pSequence = pManager != nullptr ? pManager->resolveGameObject( _sequence ) : nullptr;
         SequencePlayerComponent* pPlayer   = pSequence != nullptr ? pSequence->getComponent<SequencePlayerComponent>() : nullptr;
         if ( pPlayer == nullptr )
@@ -140,7 +139,7 @@ namespace sw
         if ( pActivator == nullptr )
             return nullptr; // 활성자 없이 묻는 것(`hasFired`) — 플레이어별 기록은 고를 플레이어가 없다
         const GameObject*        pOwner            = getOwner();
-        const GameObjectManager* pManager          = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager          = findManager();
         GameObject*              pControllerObject = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, *pActivator ) : nullptr;
         PlayerStateComponent*    pState            = pControllerObject != nullptr ? pControllerObject->getComponent<PlayerStateComponent>() : nullptr;
         if ( pState == nullptr )

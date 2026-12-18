@@ -497,6 +497,12 @@ namespace sw
         return pGameObject;
     }
 
+    GameObject* PrefabCache::spawnInScene( GameObjectManager& manager, string_view assetRelativePath, SpawnLifetime lifetime, const utf8* pInstanceName )
+    {
+        PrefabCache* const pCache = AssetManager::findAssetCache<PrefabCache>( manager.findAssetManager() );
+        return pCache != nullptr ? pCache->spawn( &manager, assetRelativePath, lifetime, pInstanceName ) : nullptr;
+    }
+
     optional<NestedSpawnResult> PrefabCache::applySpawnState( GameObject& gameObject, const PrefabAsset& asset, string_view instanceName )
     {
         if ( StringUtil::trim( asset.getStateData() ).empty() == false )

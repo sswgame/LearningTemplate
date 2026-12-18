@@ -133,7 +133,7 @@ namespace sw
         /** @brief @p index 칸의 적을 지우고 그 칸을 맨 끝 적으로 메웁니다(swap-and-pop). */
         void removeEnemy( size_t index )
         {
-            GameObjectManager* const pManager = getObjectManager();
+            GameObjectManager* const pManager = findMutableManager();
             if ( pManager != nullptr && index < _listEnemy.size() )
                 destroySpawned( *pManager, _listEnemy[index] );
             _listEnemyNumber[index] = _listEnemyNumber.back();

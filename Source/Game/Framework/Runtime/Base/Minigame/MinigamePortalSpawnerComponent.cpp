@@ -26,8 +26,7 @@ namespace sw
     void MinigamePortalSpawnerComponent::onBeginPlay()
     {
         SceneComponent::onBeginPlay();
-        GameObject* const              pOwner   = getOwner();
-        GameObjectManager* const       pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const       pManager = findMutableManager();
         const MinigameSubsystem* const pFlow    = game::findSubsystem<MinigameSubsystem>();
         if ( pManager != nullptr && pFlow != nullptr )
             spawnPortals( *pManager, *pFlow );
@@ -35,8 +34,7 @@ namespace sw
 
     void MinigamePortalSpawnerComponent::onEndPlay()
     {
-        GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
             pManager->destroyGameObjects( _listPortal );
         _listPortal.clear();

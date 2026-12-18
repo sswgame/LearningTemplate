@@ -45,8 +45,7 @@ namespace sw
         if ( _pHorse == nullptr )
             return WesternHorseReaction::Calm;
         const WesternHorseReaction reaction = _pHorse->frighten( amount );
-        const GameObject*          pOwner   = getOwner();
-        const GameObjectManager*   pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager*   pManager = findManager();
         if ( reaction == WesternHorseReaction::Bucked && pManager != nullptr )
         {
             pManager->executeOrDeferPostTickOnComponent( *this, []( WesternHorseMountComponent& component )
@@ -58,7 +57,7 @@ namespace sw
     void WesternHorseMountComponent::throwRiders()
     {
         GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         // 좌석 레지스트리에서 이 말의 좌석만 고른다. 내리기는 레지스트리를 바꾸지 않지만, 내린 탑승자를 먼저 모은 뒤에 내린다.
@@ -81,7 +80,7 @@ namespace sw
     bool WesternHorseMountComponent::isRidden() const
     {
         const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return false;
         for ( const VehicleSeatComponent* pSeat : pManager->getComponentRegistry().getAll<VehicleSeatComponent>() )

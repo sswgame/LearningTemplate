@@ -283,7 +283,7 @@ namespace sw
 
     bool FarmGameModeComponent::hasPendingSpawn() const
     {
-        const GameObjectManager* const pManager = getObjectManager();
+        const GameObjectManager* const pManager = findManager();
         return pManager != nullptr && _autoPlay.isStale( *pManager, findFarmerPawn(), isAutoPlayOn() );
     }
 
@@ -359,7 +359,7 @@ namespace sw
         if ( length < FarmGameModeComponentInternal::kMinMoveLength )
             return;
         const float3 wanted = direction * ( _walkSpeed * deltaTime * MathUtil::min( length, 1.0f ) / length );
-        const float2 step   = WalkSweep::walkOnGround( getObjectManager(), AbsolutePosition{ _playerPosition }, float2{ wanted._x, wanted._z }, _bodyRadius );
+        const float2 step   = WalkSweep::walkOnGround( findManager(), AbsolutePosition{ _playerPosition }, float2{ wanted._x, wanted._z }, _bodyRadius );
         _playerPosition._x  = MathUtil::clamp( _playerPosition._x + step._x, -_walkMarginMin, static_cast<float32>( _field.getWidth() ) + _walkMarginMax );
         _playerPosition._z  = MathUtil::clamp( _playerPosition._z + step._y, -_walkMarginMin, static_cast<float32>( _field.getHeight() ) + _walkMarginMax );
         // 네 방향으로 맞춘다. 대각선이면 더 큰 축을 쓴다.
@@ -600,7 +600,7 @@ namespace sw
 
     bool FarmGameModeComponent::tryGetObjectPosition( GameObjectHandle handle, AbsolutePosition& outPosition ) const
     {
-        const GameObjectManager* pManager = getObjectManager();
+        const GameObjectManager* pManager = findManager();
         const GameObject*        pObject  = pManager != nullptr ? pManager->resolveGameObject( handle ) : nullptr;
         const SceneComponent*    pScene   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
         if ( pScene == nullptr )

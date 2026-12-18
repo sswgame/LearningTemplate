@@ -486,7 +486,7 @@ namespace sw
         if ( approach > 0.0f )
         {
             const float2 toPlayer = ( _playerPosition - _monsterPosition ) * ( approach / distance );
-            _monsterPosition += WalkSweep::walkOnGround( getObjectManager(), getMonsterPosition(), toPlayer, _bodyRadius ); // 바위에 막히면 따라 미끄러진다
+            _monsterPosition += WalkSweep::walkOnGround( findManager(), getMonsterPosition(), toPlayer, _bodyRadius ); // 바위에 막히면 따라 미끄러진다
         }
         const bool bInReach = computeMonsterDistance() <= _monsterReach + MathUtil::kLooseEpsilon;
         if ( _monsterAttack.updateRepeat( frameTime, _monsterAttackInterval, bInReach ) == false || _dodge.isActive() )
@@ -512,7 +512,7 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         if ( isAlive() == false )
             return; // 흥정은 명령이 진행한다
-        const float2 step  = WalkSweep::walkOnGround( getObjectManager(), getPlayerPosition(), _commandMove * ( _moveSpeed * deltaTime ), _bodyRadius );
+        const float2 step  = WalkSweep::walkOnGround( findManager(), getPlayerPosition(), _commandMove * ( _moveSpeed * deltaTime ), _bodyRadius );
         _playerPosition._x = MathUtil::clamp( _playerPosition._x + step._x, _fieldMin._x, _fieldMax._x );
         _playerPosition._y = MathUtil::clamp( _playerPosition._y + step._y, _fieldMin._y, _fieldMax._y );
         if ( _phase == MonsterHuntPhase::Hunt )

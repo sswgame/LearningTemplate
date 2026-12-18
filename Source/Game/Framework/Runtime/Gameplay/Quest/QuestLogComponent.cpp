@@ -104,7 +104,7 @@ namespace sw
     bool QuestLogComponent::isOwnedPawn( const GameObjectHandle pawn ) const
     {
         const GameObject* const        pOwner   = getOwner();
-        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* const pManager = findManager();
         const GameObject* const        pPawn    = pManager != nullptr ? pManager->resolveGameObject( pawn ) : nullptr;
         return pPawn != nullptr && PawnComponent::findControllerObject( *pManager, *pPawn ) == pOwner;
     }

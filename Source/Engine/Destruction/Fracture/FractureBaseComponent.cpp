@@ -1455,8 +1455,7 @@ namespace sw
 
     MeshComponent* FractureBaseComponent::resolveIntactMesh() const
     {
-        const GameObject*  pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         return ( pManager != nullptr && _intactMesh.isValid() ) ? pManager->resolveComponent( _intactMesh ) : nullptr;
     }
 
@@ -1517,7 +1516,7 @@ namespace sw
 
     WorldOrigin FractureBaseComponent::getManagerWorldOrigin() const
     {
-        const GameObjectManager* const pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        const GameObjectManager* const pManager = findManager();
         return pManager != nullptr ? pManager->getWorldOrigin() : WorldOrigin{};
     }
 

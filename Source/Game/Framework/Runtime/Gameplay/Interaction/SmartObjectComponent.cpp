@@ -171,8 +171,7 @@ namespace sw
 
     void SmartObjectComponent::syncClaimants()
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         for ( int32 slot = 0; slot < _slots.getSlotCount(); ++slot )
         {
             const uint64 claimant             = _slots.getClaimant( slot );

@@ -437,7 +437,7 @@ namespace sw
     void CharacterBodyDynamicsComponent::removeFluidEffects()
     {
         GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         for ( FluidStream& stream : _listFluid )
         {
             VFXComponent* pEffect = pManager != nullptr ? pManager->resolveComponent( stream._effect ) : nullptr;

@@ -79,14 +79,13 @@ namespace sw
     void AIStimulusSourceComponent::reportNoise( float32 radius )
     {
         _noiseRadius                      = MathUtil::max( radius, 0.0f );
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || _arrEntry[static_cast<size_t>( AIStimulusKind::Hearing )].isValid() == false )
             return;
         // 틱(워커)에서도 불린다 — 색인은 게임 스레드에서만 고친다(`InteractableComponent::syncSpatialExtent` 와 같다).
         pManager->executeOrDeferPostTickOnComponent( *this, []( AIStimulusSourceComponent& component )
         {
-            GameObjectManager* pTarget = component.getOwner() != nullptr ? component.getOwner()->getMutableManager() : nullptr;
+            GameObjectManager* pTarget = component.findMutableManager();
             const SlotHandle   entry   = component._arrEntry[static_cast<size_t>( AIStimulusKind::Hearing )];
             if ( pTarget != nullptr && entry.isValid() )
                 pTarget->getSubsystem<SceneSpatialGridSubsystem>().setExtent( entry, component._noiseRadius );

@@ -66,8 +66,7 @@ namespace sw
 
     void ZoneContactComponent::onEndPlay()
     {
-        GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         for ( unique_ptr<SurfaceZone>& pZone : _listSurfaceZone )
         {
             if ( pManager != nullptr && pZone->_bValid == SW_TRUE )
@@ -94,7 +93,7 @@ namespace sw
     void ZoneContactComponent::recordCollision( const CollisionInfo& collision )
     {
         GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         const bool               bNoPair  = pManager == nullptr || collision._pOther == nullptr;
         if ( bNoPair || collision._bIs2D )
             return;

@@ -267,13 +267,13 @@ namespace sw
 
     float3 SceneComponent::getZeroOriginPosition() const
     {
-        const GameObjectManager* const pManager = _pParent == nullptr && getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        const GameObjectManager* const pManager = _pParent == nullptr ? findManager() : nullptr;
         return pManager != nullptr ? pManager->getWorldOrigin().toAbsolute( getLocalPosition() ) : getLocalPosition();
     }
 
     void SceneComponent::setZeroOriginPosition( const float3& position )
     {
-        const GameObjectManager* const pManager = _pParent == nullptr && getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        const GameObjectManager* const pManager = _pParent == nullptr ? findManager() : nullptr;
         setLocalPosition( pManager != nullptr ? pManager->getWorldOrigin().toLocal( position ) : position );
     }
 

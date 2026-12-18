@@ -317,8 +317,7 @@ namespace sw
 
     void ShooterPlayerComponent::despawnViews()
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
             destroyBodyObject( *pManager, _body );
         _body             = GameObjectHandle{};
@@ -456,8 +455,7 @@ namespace sw
         if ( _bRoundJustRestarted == SW_TRUE || _healthMachine.isAlive() == false )
             return;
         const HealthDamageResult  result    = _healthMachine.applyDamage( amount );
-        GameObject*               pOwner    = getOwner();
-        const GameObjectManager*  pManager  = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager*  pManager  = findManager();
         const GameObject*         pObject   = pManager != nullptr ? pManager->resolveGameObject( getGameMode() ) : nullptr;
         ShooterGameModeComponent* pGameMode = pObject != nullptr ? pObject->getComponent<ShooterGameModeComponent>() : nullptr;
         if ( result._bIgnored == SW_TRUE )
@@ -537,14 +535,14 @@ namespace sw
 
     float3 ShooterPlayerComponent::computeAimOrigin() const
     {
-        const GameObjectManager* const pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        const GameObjectManager* const pManager = findManager();
         const AbsolutePosition         eye      = getFeetPosition() + float3{ 0.0f, computeEyeHeight(), 0.0f };
         return pManager != nullptr ? pManager->getWorldOrigin().toLocal( eye ) : eye._value;
     }
 
     float3 ShooterPlayerComponent::getEyePosition() const
     {
-        const GameObjectManager* const pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        const GameObjectManager* const pManager = findManager();
         const AbsolutePosition         eye      = getDisplayFeetPosition() + float3{ 0.0f, computeEyeHeight(), 0.0f };
         return pManager != nullptr ? pManager->getWorldOrigin().toLocal( eye ) : eye._value;
     }
@@ -1050,7 +1048,7 @@ namespace sw
     bool ShooterPlayerComponent::queryFirstPerson() const
     {
         const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return true;
         if ( _bRemoteBody == SW_TRUE )
@@ -1107,8 +1105,7 @@ namespace sw
 
     void ShooterPlayerComponent::restartRound()
     {
-        GameObject*               pOwner    = getOwner();
-        GameObjectManager*        pManager  = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager*        pManager  = findMutableManager();
         GameObject*               pObject   = pManager != nullptr ? pManager->resolveGameObject( getGameMode() ) : nullptr;
         ShooterGameModeComponent* pGameMode = pObject != nullptr ? pObject->getComponent<ShooterGameModeComponent>() : nullptr;
         if ( pGameMode != nullptr )
@@ -1196,8 +1193,7 @@ namespace sw
 
     void ShooterPlayerComponent::scheduleFlush()
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || _bFlushScheduled == SW_TRUE )
             return;
         _bFlushScheduled = SW_TRUE;
@@ -1208,8 +1204,7 @@ namespace sw
     void ShooterPlayerComponent::flushPending()
     {
         _bFlushScheduled            = SW_FALSE;
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         if ( _bBodyRequested == SW_TRUE )
@@ -1260,7 +1255,7 @@ namespace sw
     {
         _bBodyRequested                     = SW_FALSE;
         GameObject*        pOwner           = getOwner();
-        GameObjectManager* pManager         = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager         = findMutableManager();
         const bool         bCannotSpawnBody = pManager == nullptr || pManager->resolveGameObject( _body ) != nullptr;
         if ( bCannotSpawnBody )
             return;
@@ -1313,7 +1308,7 @@ namespace sw
         GameObject* const                   pOwner   = getOwner();
         GameObject* const                   pBody    = findMutableBodyObject();
         const CharacterAppearanceComponent* pLook    = pBody != nullptr ? pBody->getComponent<CharacterAppearanceComponent>() : nullptr;
-        const GameObjectManager* const      pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* const      pManager = findManager();
         const bool                          bHasLook = pOwner != nullptr && pLook != nullptr && pManager != nullptr;
         if ( bHasLook == false )
             return;
@@ -1351,15 +1346,13 @@ namespace sw
 
     const GameObject* ShooterPlayerComponent::findBodyObject() const
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         return pManager != nullptr ? pManager->resolveGameObject( _body ) : nullptr;
     }
 
     GameObject* ShooterPlayerComponent::findMutableBodyObject()
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         return pManager != nullptr ? pManager->resolveGameObject( _body ) : nullptr;
     }
 } // namespace sw

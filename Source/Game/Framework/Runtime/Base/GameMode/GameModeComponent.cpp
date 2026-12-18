@@ -269,7 +269,7 @@ namespace sw
     {
         if ( _tickAfter.isValid() == false )
             return;
-        GameObjectManager*       pManager = getObjectManager();
+        GameObjectManager*       pManager = findMutableManager();
         const GameObject*        pObject  = pManager != nullptr ? pManager->resolveGameObject( _tickAfter ) : nullptr;
         const GameModeComponent* pBefore  = pObject != nullptr ? pObject->getComponent<GameModeComponent>() : nullptr;
         // `_tickAfter` 가 있으면 `getRuleTickHandle` 이 규칙 서브틱을 내준다. 앞을 못 걸어도 서브틱은 세워야 뒤쪽 디렉터가 건 순서가 없는 틱을 가리키지 않는다.
@@ -315,7 +315,7 @@ namespace sw
 
     void GameModeComponent::despawnViews()
     {
-        GameObjectManager* pManager = getObjectManager();
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
         {
             pManager->destroyGameObjects( _listSpawned );
@@ -342,7 +342,7 @@ namespace sw
 
     void GameModeComponent::onStateApplied( bool bRestored )
     {
-        GameObjectManager* const pManager = getObjectManager();
+        GameObjectManager* const pManager = findMutableManager();
         if ( bRestored == false && pManager != nullptr )
             pManager->restoreDerivedStates( *this, {} ); // 거절한 상태와 함께 읽은 몸 상태다 — 앞 판으로 다시 세우는 몸에 입히지 않는다
         // 거절은 읽은 쪽(코덱, `DeferredStateRestore`)이 이미 경고했다. 성공 로그는 디렉터마다 두지 않고 여기 한 곳에 둔다.
@@ -364,7 +364,7 @@ namespace sw
     {
         if ( _bFlushScheduled == SW_TRUE )
             return;
-        const GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr; // 틱(규칙)에서도 부른다 — 명령 버퍼만 쓴다
+        const GameObjectManager* pManager = findManager(); // 틱(규칙)에서도 부른다 — 명령 버퍼만 쓴다
         if ( pManager == nullptr )
             return;
         _bFlushScheduled = SW_TRUE;
@@ -376,7 +376,7 @@ namespace sw
     void GameModeComponent::flushPending()
     {
         _bFlushScheduled            = SW_FALSE;
-        GameObjectManager* pManager = getObjectManager();
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || _bStarted == SW_FALSE )
             return;
         const bool bRespawnViews = _bViewsSpawned == SW_FALSE;
@@ -442,13 +442,13 @@ namespace sw
 
     const GameObject* GameModeComponent::findGameObject( GameObjectHandle handle ) const
     {
-        const GameObjectManager* pManager = getObjectManager();
+        const GameObjectManager* pManager = findManager();
         return pManager != nullptr ? pManager->resolveGameObject( handle ) : nullptr;
     }
 
     GameObject* GameModeComponent::findGameObject( GameObjectHandle handle )
     {
-        GameObjectManager* pManager = getObjectManager();
+        GameObjectManager* pManager = findMutableManager();
         return pManager != nullptr ? pManager->resolveGameObject( handle ) : nullptr;
     }
 
@@ -489,25 +489,13 @@ namespace sw
         _compactThreshold = MathUtil::max( GameModeComponentInternal::kMinCompactThreshold, static_cast<uint32>( keptCount * 2 ) );
     }
 
-    const GameObjectManager* GameModeComponent::getObjectManager() const
-    {
-        const GameObject* pOwner = getOwner();
-        return pOwner != nullptr ? pOwner->getManager() : nullptr;
-    }
-
     bool GameModeComponent::answerCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         outFocusObject                          = GameObjectHandle{};
-        const GameObjectManager* const pManager = getObjectManager();
+        const GameObjectManager* const pManager = findManager();
         if ( isStarted() == false || pManager == nullptr )
             return false;
         outFocusPosition = pManager->getWorldOrigin().toLocal( absoluteFocus );
         return true;
-    }
-
-    GameObjectManager* GameModeComponent::getObjectManager()
-    {
-        GameObject* pOwner = getOwner();
-        return pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
     }
 } // namespace sw

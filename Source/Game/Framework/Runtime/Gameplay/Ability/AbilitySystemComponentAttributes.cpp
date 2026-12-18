@@ -288,7 +288,7 @@ namespace sw
         // 명령 버퍼로 건다(틱 밖이면 바로, 틱 중이면 틱 뒤). 언리얼 Mass 의 `Defer()` 자리다.
         const bool               bDied    = bHealth && oldValue > 0.0f && newValue <= 0.0f;
         const GameObject* const  pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( bDied && pManager != nullptr )
         {
             const bool             bHasHit    = _pExecutingContext != nullptr && _pExecutingContext->_bHasHit == SW_TRUE;

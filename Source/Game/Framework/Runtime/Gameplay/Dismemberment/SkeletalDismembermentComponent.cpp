@@ -333,8 +333,7 @@ namespace sw
 
     void SkeletalDismembermentComponent::destroyPieces()
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         for ( const SeveredPiece& piece : _listPiece )
         {
             if ( pManager != nullptr )
@@ -374,7 +373,7 @@ namespace sw
     void SkeletalDismembermentComponent::spawnPiece( SeveredPiece& inoutPiece, DerivedKey key, shared_ptr<Mesh> mesh, const float3& impulse )
     {
         GameObject* const                  pOwner   = getOwner();
-        GameObjectManager* const           pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const           pManager = findMutableManager();
         const SkeletalMeshComponent* const pUnit    = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
         if ( pManager == nullptr )
             return;
@@ -569,7 +568,7 @@ namespace sw
     {
         using Internal                     = SkeletalDismembermentComponentInternal;
         GameObject*            pOwner      = getOwner();
-        GameObjectManager*     pManager    = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager*     pManager    = findMutableManager();
         SkeletalMeshComponent* pUnit       = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
         const optional<uint32> foundRegion = findRegionIndex( region );
         if ( foundRegion.has_value() == false )

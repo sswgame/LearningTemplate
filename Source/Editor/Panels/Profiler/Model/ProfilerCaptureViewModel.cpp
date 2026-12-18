@@ -132,8 +132,8 @@ namespace sw::editor
                         Fmt( static_cast<float64>( _spikeThresholdMs ), Format().precision( 1 ) ) );
     }
 
-    const FrameProfilerSubsystem* ProfilerCaptureViewModel::findProfiler()
+    FrameProfilerSubsystem& ProfilerCaptureViewModel::getFrameProfiler()
     {
-        return editor::findSubsystem<FrameProfilerSubsystem>();
+        return editor::getSubsystem<FrameProfilerSubsystem>(); // 필수 서비스: 없으면 버그
     }
 } // namespace sw::editor

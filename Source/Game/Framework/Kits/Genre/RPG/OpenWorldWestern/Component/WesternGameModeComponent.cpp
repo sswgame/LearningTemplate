@@ -120,7 +120,7 @@ namespace sw
         _outlaw.update( frameTime );
         reportEvents();
         const PawnComponent* pPlayerPawn = findPlayerPawn();
-        GameObjectManager*   pManager    = getObjectManager();
+        GameObjectManager*   pManager    = findMutableManager();
         if ( pPlayerPawn == nullptr || pManager == nullptr )
             return;
         // 다른 오브젝트(말 AI · 좌석)를 바꾸는 일은 틱 뒤에 한다.
@@ -154,7 +154,7 @@ namespace sw
 
     void WesternGameModeComponent::whistleHorses()
     {
-        GameObjectManager* pManager = getObjectManager();
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         int32 calledCount = 0;
@@ -186,7 +186,7 @@ namespace sw
 
     void WesternGameModeComponent::useDeed()
     {
-        GameObjectManager*    pManager = getObjectManager();
+        GameObjectManager*    pManager = findMutableManager();
         const PawnComponent*  pPawn    = findPlayerPawn();
         const SceneComponent* pRoot    = pPawn != nullptr && pPawn->getOwner() != nullptr ? pPawn->getOwner()->getPrimarySceneComponent() : nullptr;
         if ( pManager == nullptr || pRoot == nullptr )
@@ -218,7 +218,7 @@ namespace sw
 
     void WesternGameModeComponent::updateLawSight()
     {
-        GameObjectManager*    pManager      = getObjectManager();
+        GameObjectManager*    pManager      = findMutableManager();
         const PawnComponent*  pPawn         = findPlayerPawn();
         const SceneComponent* pRoot         = pPawn != nullptr && pPawn->getOwner() != nullptr ? pPawn->getOwner()->getPrimarySceneComponent() : nullptr;
         const bool            bPlayerPlaced = pManager != nullptr && pRoot != nullptr;

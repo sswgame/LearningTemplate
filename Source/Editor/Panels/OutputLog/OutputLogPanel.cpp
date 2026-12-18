@@ -14,7 +14,6 @@
 #include "Core/String/formatString.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"

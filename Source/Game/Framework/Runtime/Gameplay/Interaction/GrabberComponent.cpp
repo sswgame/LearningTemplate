@@ -137,7 +137,7 @@ namespace sw
     GameObject* GrabberComponent::findNearestGrabbable()
     {
         GameObject*              pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         const SceneComponent*    pSelf    = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         if ( pManager == nullptr || pSelf == nullptr )
             return nullptr;
@@ -183,8 +183,7 @@ namespace sw
 
     const GameObject* GrabberComponent::findHeld() const
     {
-        const GameObject*              pOwner   = getOwner();
-        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* const pManager = findManager();
         const GameObject* const        pHeld    = pManager != nullptr && _held.isValid() ? pManager->resolveGameObject( _held ) : nullptr;
         return pHeld != nullptr && pHeld->isPendingDestroy() == false ? pHeld : nullptr;
     }

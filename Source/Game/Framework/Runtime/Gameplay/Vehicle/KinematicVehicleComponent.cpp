@@ -167,8 +167,7 @@ namespace sw
 
     const SplinePath* KinematicVehicleComponent::findRailPath() const
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         const GameObject*        pRail    = pManager != nullptr && _rail.isValid() ? pManager->resolveGameObject( _rail ) : nullptr;
         const SplineComponent*   pSpline  = pRail != nullptr ? pRail->getComponent<SplineComponent>() : nullptr;
         const SplinePath* const  pPath    = pSpline != nullptr ? &pSpline->getWorldPath() : nullptr;

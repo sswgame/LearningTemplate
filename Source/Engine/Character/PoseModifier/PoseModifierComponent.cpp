@@ -494,7 +494,7 @@ namespace sw
 
     bool PoseModifierComponent::hasCycleWith( const SkeletalMeshComponent* pUpstream ) const
     {
-        const GameObjectManager* pManager = ( getOwner() != nullptr ) ? getOwner()->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || pUpstream == nullptr )
             return false;
         // 위 유닛에서 의존을 따라 올라가다 내 유닛을 만나면 고리다.
@@ -735,7 +735,7 @@ namespace sw
         _pFrameAnimator                         = ( getOwner() != nullptr ) ? getOwner()->getComponent<SkeletalAnimatorComponent>() : nullptr;
         _worldFromModel                         = skeletalMesh.getWorldMatrix();
         const float4x4           modelFromWorld = _worldFromModel.inverse();
-        const GameObjectManager* pManager       = ( getOwner() != nullptr ) ? getOwner()->getManager() : nullptr;
+        const GameObjectManager* pManager       = findManager();
         const vector<float4x4>&  listOwnModel   = skeletalMesh.getModelSpaceTransforms(); // 지난 프레임의 최종 포즈
         for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( _listExternal.size() ); ++targetIndex )
         {

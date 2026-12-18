@@ -280,7 +280,7 @@ namespace sw
             pMovement->setNetDriven( false );
             pMovement->setDisplayOffset( float3{ 0.0f, 0.0f, 0.0f } );
         }
-        GameObjectManager* const pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
         {
             clearRemotePawnList( *pManager );
@@ -850,8 +850,7 @@ namespace sw
 
     const ShooterGameModeComponent* ShooterNetPawnComponent::findGameMode() const
     {
-        const GameObject*             pOwner   = getOwner();
-        const GameObjectManager*      pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager*      pManager = findManager();
         const ShooterPlayerComponent* pPlayer  = findPlayer();
         return pManager != nullptr && pPlayer != nullptr ? GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, pPlayer->getGameMode() ) : nullptr;
     }

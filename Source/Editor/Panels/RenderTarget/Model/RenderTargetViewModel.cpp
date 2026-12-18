@@ -10,9 +10,11 @@
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Object/Component/CameraComponent.h"
+#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 
 namespace sw::editor
 {

@@ -41,7 +41,7 @@ namespace sw
     void TagGateComponent::stepOnce()
     {
         GameObject*              pOwner           = getOwner();
-        const GameObjectManager* pManager         = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager         = findManager();
         const SceneComponent*    pScene           = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         const bool               bCannotCheckDoor = pManager == nullptr || pScene == nullptr || ( _bOpen && _bStaysOpen ) || _requiredTags.getTagCount() == 0;
         if ( bCannotCheckDoor )

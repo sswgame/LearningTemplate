@@ -69,8 +69,7 @@ namespace sw
 
     void NavMeshLinkComponent::invalidateLinkArea()
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         SceneNavigationSubsystem& navigation = pManager->getSubsystem<SceneNavigationSubsystem>();
@@ -125,8 +124,7 @@ namespace sw
 
     float3 NavMeshLinkComponent::toAbsolute( const float3& local ) const
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         return pManager != nullptr ? pManager->getWorldOrigin().toAbsolute( local ) : local;
     }
 

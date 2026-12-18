@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Workspace/Layout/EditorPanelVisibility.h"
 
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 
 #include "Foundation/Reflection/TypeInfo.h"

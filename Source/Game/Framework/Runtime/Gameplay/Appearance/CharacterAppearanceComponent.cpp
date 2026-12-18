@@ -427,7 +427,7 @@ namespace sw
         // 끝날 때 붙은 부품은 이미 이 오브젝트의 자식으로 함께 지울 예정이다 — 풀에 넣을 수 없다(넣으려면 부르는 쪽이 지우기 전에 `stowParts`).
         despawnParts();
         destroyReleasedParts();
-        GameObjectManager* pManager = findManager();
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
             pManager->getPrimitiveRegistry().removeAssetWaiter( this );
         _listMeshAssemblyLoad.clear();
@@ -452,7 +452,7 @@ namespace sw
         const bool bAssembleProperty = propertyName == hashed_string( "_presetID" ) || propertyName == hashed_string( "_seed" ) || propertyName == hashed_string( "_bMergeParts" );
         if ( _bStarted == SW_TRUE && bAssembleProperty )
             requestAssemble();
-        GameObjectManager* pManager      = findManager();
+        GameObjectManager* pManager      = findMutableManager();
         const bool         bSurfaceReady = _bStarted == SW_TRUE && pManager != nullptr;
         if ( bSurfaceReady && propertyName == hashed_string( "_surfaceChannelsPath" ) )
         {
@@ -476,7 +476,7 @@ namespace sw
         _selection                        = selection;
         _bSelectionSet                    = SW_TRUE;
         _pPreviewDatabase                 = &database;
-        const GameObjectManager* pManager = findManager();
+        const GameObjectManager* pManager = findMutableManager();
         // 베이크한 메시는 틱이 받아 건다 — 플레이하지 않는 씬에 입히면 영영 걸리지 않으므로 오류로 알린다(그 자리에서 기다리지 않는다).
         if ( pManager == nullptr || pManager->hasBegunPlay() == false )
         {
@@ -597,7 +597,7 @@ namespace sw
         _pPreviewDatabase = nullptr;
         // 놓은 부품은 이 자리에서 같은 차례로 다시 세운다. 다음 프레임에 세우면 리플레이 키의 물리 상태가 그 바디를 짝짓지 못한다.
         destroyReleasedParts();
-        GameObjectManager* pManager = findManager();
+        GameObjectManager* pManager = findMutableManager();
         for ( ReleasedPart& released : listReleased )
         {
             GameObject* pObject = pManager != nullptr ? spawnReleasedPart( *pManager, released ) : nullptr;
@@ -681,7 +681,7 @@ namespace sw
         if ( _bPartsVisible == bVisible )
             return;
         _bPartsVisible              = bVisible;
-        GameObjectManager* pManager = findManager();
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         // 메시 보임은 렌더 상태이므로, 틱 안이면 틱 뒤에 적용한다.
@@ -695,7 +695,7 @@ namespace sw
         if ( _listHiddenSlot == listSlot )
             return;
         _listHiddenSlot             = listSlot;
-        GameObjectManager* pManager = findManager();
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         pManager->executeOrDeferPostTickOnComponent( *this,
@@ -719,7 +719,7 @@ namespace sw
 
     void CharacterAppearanceComponent::destroyOwnerStowingParts()
     {
-        GameObjectManager* pManager = findManager();
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         // 소켓에서 떼기(계층 바꾸기)는 틱 밖의 일이다 — 지우기도 같은 때로 미뤄 순서를 지킨다.
@@ -745,7 +745,7 @@ namespace sw
     void CharacterAppearanceComponent::removeParts( bool bPool )
     {
         unlinkRigUnits();
-        GameObjectManager* pManager = findManager();
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
         {
             for ( const SpawnedPart& part : _listSpawnedPart )
@@ -849,8 +849,7 @@ namespace sw
 
     bool CharacterAppearanceComponent::findSocketWorldTransform( const hashed_string& fullName, float4x4& outWorldTransform ) const
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr; // 읽기다 — 틱(애니메이션 알림)에서 부른다
+        const GameObjectManager* pManager = findManager(); // 읽기다 — 틱(애니메이션 알림)에서 부른다
         if ( pManager == nullptr || _assembleCount == 0 )
             return false;
         float4x4 socketInUnit;
@@ -909,7 +908,7 @@ namespace sw
     void CharacterAppearanceComponent::collectLiveReleasedParts( vector<ReleasedPart>& outListReleased ) const
     {
         outListReleased.clear();
-        const GameObjectManager* pManager = findManager();
+        const GameObjectManager* pManager = findMutableManager();
         for ( const ReleasedPart& released : _listReleasedPart )
         {
             const GameObject*     pObject = pManager != nullptr ? pManager->resolveGameObject( released._object ) : nullptr;
@@ -924,7 +923,7 @@ namespace sw
 
     void CharacterAppearanceComponent::destroyReleasedParts()
     {
-        GameObjectManager* pManager = findManager();
+        GameObjectManager* pManager = findMutableManager();
         for ( const ReleasedPart& released : _listReleasedPart )
         {
             if ( pManager != nullptr )
@@ -986,7 +985,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void CharacterAppearanceComponent::requestAssemble()
     {
-        GameObjectManager* pManager = findManager();
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || _bAssembleScheduled == SW_TRUE )
             return;
         // 조립은 사건(시작 · 선택 · 장비 · 데이터 다시 읽기)마다 한 번이고 깃발로 합친다 — 매 프레임 일(표면 감쇠)은 자기 상태라 틱에 남는다.
@@ -1014,7 +1013,7 @@ namespace sw
     {
         _bPartsStripped                 = SW_FALSE;
         GameObject*            pOwner   = getOwner();
-        GameObjectManager*     pManager = findManager();
+        GameObjectManager*     pManager = findMutableManager();
         SkeletalMeshComponent* pBody    = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
         // 미리보기 입히기는 창이 준 데이터만, 아니면 게임 서비스만 본다(`previewSelection`) — 한쪽이 없다고 다른 쪽으로 물러서지 않는다.
         const AppearanceDatabase* pDatabase = _pPreviewDatabase != nullptr ? _pPreviewDatabase : game::findSubsystem<AppearanceDatabase>();
@@ -1143,7 +1142,7 @@ namespace sw
                 body.setSkeletonPath( skeletonPath );
             if ( part._material.empty() == false && body.getMaterialPath() != part._material )
                 body.setMaterialPath( part._material.view() );
-            GameObjectManager* pManager = findManager();
+            GameObjectManager* pManager = findMutableManager();
             if ( pManager != nullptr && body.getOwner() != nullptr )
                 CharacterAppearanceComponentInternal::applyPartSections( *pManager, *body.getOwner(), body, part, _listBodySection, _presetID ); // 메시 id 도 건다
             else if ( string_view( body.getMeshID() ) != part._asset.view() )
@@ -1672,7 +1671,7 @@ namespace sw
 
     void CharacterAppearanceComponent::refreshSocketTransforms( const SkeletalMeshComponent& body )
     {
-        GameObjectManager* pManager = findManager();
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || CharacterPoseUtil::copyUnitPose( body, _bodyBones ) == false )
             return;
         for ( const SpawnedPart& spawned : _listSpawnedPart )
@@ -1796,7 +1795,7 @@ namespace sw
     {
         // 이 함수를 거는 것은 외형 컴포넌트 자신뿐이다(`requestMeshAssembly`).
         CharacterAppearanceComponent& self     = static_cast<CharacterAppearanceComponent&>( component );
-        GameObjectManager*            pManager = self.findManager();
+        GameObjectManager*            pManager = self.findMutableManager();
         if ( self._bMeshAssemblyPending == SW_FALSE || pManager == nullptr )
             return false;
         if ( self.isMeshAssemblyLoading() )
@@ -2015,7 +2014,7 @@ namespace sw
     {
         // 틱이 이 걸기를 예약한 뒤 같은 틱 뒤에 다시 조립했으면(새 요청) 새 것이 아직 읽거나 짓는 중이다 — 다음 틱이 건다.
         _bMeshApplyQueued              = SW_FALSE;
-        GameObjectManager* pManager    = findManager();
+        GameObjectManager* pManager    = findMutableManager();
         const bool         bSuperseded = _bMeshAssemblyPending == SW_TRUE || _meshBuild == nullptr;
         if ( pManager == nullptr || bSuperseded )
             return;
@@ -2217,11 +2216,5 @@ namespace sw
             bSet = _surface.setRegionValue( region, channel, value ) && bSet;
         }
         return bSet;
-    }
-
-    GameObjectManager* CharacterAppearanceComponent::findManager() const
-    {
-        GameObject* pOwner = getOwner();
-        return pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
     }
 } // namespace sw

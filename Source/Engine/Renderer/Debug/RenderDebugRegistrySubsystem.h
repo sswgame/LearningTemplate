@@ -22,6 +22,8 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Subsystem/ToolState.h"
 
+#include "Engine/Renderer/Debug/FrameDebugDrawEvent.h"
+#include "Engine/Renderer/Debug/RenderBufferEntry.h"
 #include "Engine/Renderer/Graph/RenderGraphSnapshot.h"
 
 namespace sw
@@ -97,63 +99,6 @@ namespace sw
 
         /** @struct Registrar @brief 개발 도구가 정적 객체로 만들기 함수를 겁니다 — 공통 틀 `StaticRegistrar` 라 건 이미지가 내려가면 뗀다. */
         SW_DEFINE_STATIC_REGISTRAR( Registrar, const Factory*, &IRenderDebugChecks::subscribe );
-    };
-
-    /** @brief 프레임 디버거의 멈춤 지점입니다. 주 시점의 씬 드로우에만 듣는다(렌더 타깃 창이 보는 풀과 같다). */
-    struct FrameDebuggerSettings
-    {
-        string _stopPass;             ///< 멈출 패스(주 시점 뷰 그래프의 패스 이름). 그래프에 없으면 아무것도 건너뛰지 않는다
-        uint32 _stopDraw{ 0 };        ///< 그 패스 안에서 이 번호(0 부터)의 드로우까지 그린다
-        uint8  _bEnabled{ SW_FALSE }; ///< 꺼져 있으면 기록도 건너뛰기도 없다
-    };
-
-    /** @brief 드로우 하나의 기록입니다(값만 — 다른 스레드로 복사한다). */
-    struct FrameDebugDrawEvent
-    {
-        string         _passName;
-        vector<string> _listBinding;          ///< PSO 의 바인딩(리플렉션 이름 · 레지스터 · 종류 · 구조 보폭 · CB 멤버) 한 줄씩
-        uint64         _pso{ 0 };             ///< 건 PSO 핸들
-        uint64         _triangleCount{ 0 };   ///< 삼각형 상한(인덱스 / 3 × 가시 칸 — GPU 컬링 전의 값)
-        uint32         _drawIndex{ 0 };       ///< 그 패스 안 번호
-        uint32         _passOrder{ 0 };       ///< 그 패스의 실행 순서(주 시점 뷰 그래프에 없는 패스는 `MathUtil::kMaxUInt32` — 목록 끝)
-        uint32         _indexCount{ 0 };      ///< 묶음 머리 배치의 인덱스 수
-        uint32         _groupCount{ 0 };      ///< 멀티 드로우 한 번에 묶인 배치 수
-        uint8          _bSkipped{ SW_FALSE }; ///< 멈춤 지점 뒤라 그리지 않았다
-    };
-
-    /** @brief 주 시점 씬 드로우의 프레임 통계입니다. */
-    struct RenderFrameStats
-    {
-        uint64 _drawCount{ 0 };     ///< 낸 드로우(멀티 드로우는 한 번)
-        uint64 _triangleCount{ 0 }; ///< 삼각형 상한의 합
-        uint64 _serial{ 0 };        ///< 공개 번호(0 이면 아직 없다)
-    };
-
-    /** @brief 그래프 밖 버퍼 하나입니다(`RenderGraphImportedResourceTable` 등록 — 늘 크기가 있다). */
-    struct RenderBufferEntry
-    {
-        /** @brief 원소 안의 멤버 하나입니다(그 버퍼를 거는 컴퓨트 셰이더의 리플렉션). */
-        struct Member
-        {
-            string           _name;
-            ShaderScalarKind _scalar{}; ///< 성분의 수 종류(`ShaderVariableInfo::_scalar`, 0 이 `Unknown`)
-            uint32           _offset{ 0 };
-            uint32           _sizeBytes{ 0 };
-        };
-
-        string         _name;
-        uint32         _slot{ 0 };         ///< 뷰 칸(주 시점 0)
-        uint32         _elementSize{ 0 };  ///< 원소 바이트(표는 크기 있는 등록만 받는다)
-        uint32         _elementCount{ 0 }; ///< 원소 수
-        vector<Member> _listMember;        ///< 원소 배치 — 컴퓨트가 이 버퍼를 건 것을 본 뒤에 찬다(원소 크기가 셰이더 선언과 다르면 비운다)
-    };
-
-    /** @brief 버퍼 하나를 CPU 로 읽은 결과입니다. */
-    struct RenderBufferContent
-    {
-        RenderBufferEntry _entry{};
-        vector<uint8>     _byte{};
-        uint32            _serial{ 0 }; ///< 요청 번호(`requestBufferRead` 가 돌려준 값)
     };
 
     /**

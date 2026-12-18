@@ -78,7 +78,7 @@ namespace sw
         _netRole                  = HousingNetRole::Standalone;
         if ( pLink != nullptr )
         {
-            const GameObjectManager* pManager = getObjectManager();
+            const GameObjectManager* pManager = findManager();
             if ( pManager == nullptr || pManager->getComponentRegistry().getAll<HousingNetSessionComponent>().empty() )
             {
                 SW_LOG_ERROR_ID( "HousingPlot.NetSessionMissing", "Housing plot '%#': this world is networked but the scene has no HousingNetSessionComponent - the plot cannot open",
@@ -145,7 +145,7 @@ namespace sw
 
     uint32 HousingPlotComponent::getViewCount() const
     {
-        const GameObjectManager* pManager = getObjectManager();
+        const GameObjectManager* pManager = findManager();
         uint32                   count    = 0;
         for ( const SimulationViewSync<PartLook>::Slot& slot : _partViews.getSlots() )
         {

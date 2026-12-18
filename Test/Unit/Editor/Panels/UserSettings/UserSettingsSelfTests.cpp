@@ -3,6 +3,7 @@
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Panels/UserSettings/Model/UserSettingsViewModel.h"
 #include "Editor/Panels/UserSettings/UserSettingsPanel.h"
 
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
@@ -45,7 +46,7 @@ namespace sw::editor
                 }
                 if ( ( stepIndex % 2 ) == 1 )
                 {
-                    (void)context.expect( EditorSelfTestProbe::queueTabFocus( UserSettingsPanel::getCategoryLabel( listCategory[categoryIndex] ) ), "a user settings category tab is missing" );
+                    (void)context.expect( EditorSelfTestProbe::queueTabFocus( UserSettingsViewModel::getCategoryLabel( listCategory[categoryIndex] ) ), "a user settings category tab is missing" );
                     return test::TestStep::Continue;
                 }
                 (void)context.expect( EditorSelfTestProbe::findActiveTable( "Setting", "Value", 2 ) != nullptr, "a user settings tab did not draw its table" );

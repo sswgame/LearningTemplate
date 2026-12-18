@@ -43,7 +43,7 @@ namespace sw
             return false;
         const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
         Scene* const                pScene        = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
-        if ( pScene == nullptr || pScene->getObjectManager() != getObjectManager() )
+        if ( pScene == nullptr || pScene->getObjectManager() != findManager() )
         {
             SW_LOG_ERROR_ID( "FeatureDemo.SmartObjectNotInActiveScene", "Smart object demo: it is not in the active scene - the reservations cannot name its objects" );
             return false;
@@ -78,7 +78,7 @@ namespace sw
 
     GameObject* SmartObjectDemoComponent::findBody( int32 npcIndex )
     {
-        return getObjectManager()->findGameObjectByName( _schedule.getNPCID( npcIndex ) );
+        return findMutableManager()->findGameObjectByName( _schedule.getNPCID( npcIndex ) );
     }
 
     void SmartObjectDemoComponent::advanceToMinute( int32 minute )
@@ -93,7 +93,7 @@ namespace sw
             GameObject*     pBody  = findBody( npcIndex );
             SceneComponent* pScene = pBody != nullptr ? pBody->getPrimarySceneComponent() : nullptr;
             if ( pScene != nullptr )
-                pScene->setWorldPosition( getObjectManager()->getWorldOrigin().toLocal( _schedule.getNPCView( npcIndex )._location._position ) ); // 일정은 절대 자리로 산다
+                pScene->setWorldPosition( findManager()->getWorldOrigin().toLocal( _schedule.getNPCView( npcIndex )._location._position ) ); // 일정은 절대 자리로 산다
         }
     }
 

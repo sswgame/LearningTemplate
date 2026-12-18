@@ -38,8 +38,6 @@
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
-#include "Engine/UI/Screen/UIOffscreenScreensSubsystem.h"
-#include "Engine/UI/Style/UIThemeSubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetNavigation.h"
@@ -56,7 +54,6 @@ namespace sw
     class IRHIDevice;
     class UIScreen;
     class UISubsystem;
-    class UIThemeSubsystem;
     class Widget;
 } // namespace sw
 
@@ -125,7 +122,7 @@ namespace sw::editor
         /** @brief 렌더 텍스처를 ImGui 텍스처로 등록합니다(핸들이 바뀌면 다시). */
         void syncTexture();
         void releaseTexture();
-        void drawToolbar( const UIThemeSubsystem& themes );
+        void drawToolbar();
         void drawLanguageCombo();
         void drawInteractionBar( UIScreen& screen );
         void drawAnimationBar( UIScreen& screen );
@@ -364,7 +361,7 @@ namespace sw::editor
         }
     }
 
-    void UIPreviewPanel::drawToolbar( const UIThemeSubsystem& themes )
+    void UIPreviewPanel::drawToolbar()
     {
         // 문서 고르기는 문서 패널의 열기 줄이다. 고른 문서는 포커스로 넘어가 미저장 확인을 거친 뒤 읽히고, 열린 경로는 기반 하나가 든다.
         drawDocumentOpenBar( "uipreview" );
@@ -401,10 +398,12 @@ namespace sw::editor
             {
                 if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorUIPreview", "GameTheme" ), chosenTheme.empty() } ) )
                     _model.setTheme( hashed_string{} );
-                for ( const UIThemeDef& theme : themes.getCatalog()._listTheme )
+                vector<hashed_string> listThemeName; // 콤보를 연 동안만 모은다
+                UIPreviewViewModel::collectThemeNames( listThemeName );
+                for ( const hashed_string& themeName : listThemeName )
                 {
-                    if ( EditorWidgets::drawSelectable( { theme._name.c_str(), theme._name == chosenTheme } ) )
-                        _model.setTheme( theme._name );
+                    if ( EditorWidgets::drawSelectable( { themeName.c_str(), themeName == chosenTheme } ) )
+                        _model.setTheme( themeName );
                 }
             }
         }
@@ -1077,10 +1076,9 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorUIPreview", "UINotRunning" ) );
             return;
         }
-        drawToolbar( UIPreviewViewModel::getThemeController() );
-        UIOffscreenScreensSubsystem& offscreen = UIPreviewViewModel::getOffscreenScreens();
-        _model.syncPreview( offscreen, getLoadedAssetPath() ); // 렌더 텍스처를 바꾸면 그 전에 releaseTexture 를 부른다
-        _model.syncLanguage( offscreen );
+        drawToolbar();
+        _model.syncPreview( getLoadedAssetPath() ); // 렌더 텍스처를 바꾸면 그 전에 releaseTexture 를 부른다
+        _model.syncLanguage();
         syncTexture();
         UIScreen* pScreen = _model.findPreviewScreen();
         if ( pScreen != nullptr )

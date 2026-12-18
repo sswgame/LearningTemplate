@@ -189,8 +189,7 @@ namespace sw
     void PropScatterComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
         // 시작이 틱 안이어도(플레이 중에 붙었다) 틱 뒤에 세운다. 그 사이에 컴포넌트가 사라질 수 있으니 핸들로 다시 찾는다.
@@ -216,7 +215,7 @@ namespace sw
         params._regionMax = _regionMax;
         // 데이터의 영역은 절대 자리다 — 지금 월드 원점 기준으로 놓는다(놓은 소품은 루트라 원점이 옮겨지면 함께 옮는다).
         GameObject* const        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager != nullptr )
         {
             const WorldOrigin& origin = pManager->getWorldOrigin();
@@ -250,7 +249,7 @@ namespace sw
     {
         despawnProps();
         GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         const expected<void> models = PropScatterPlacement::validateModels( _listModel, _materialPath );
@@ -332,8 +331,7 @@ namespace sw
 
     bool PropScatterComponent::isEverySpawnedPropAlive() const
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || _listSpawned.empty() )
             return false;
         for ( const GameObjectHandle& handle : _listSpawned )
@@ -346,8 +344,7 @@ namespace sw
 
     void PropScatterComponent::despawnProps()
     {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
             pManager->destroyGameObjects( _listSpawned );
         _listSpawned.clear();

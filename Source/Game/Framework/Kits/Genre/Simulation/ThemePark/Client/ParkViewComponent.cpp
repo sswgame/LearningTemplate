@@ -83,8 +83,7 @@ namespace sw
 
     void ParkViewComponent::despawnViews()
     {
-        GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
             pManager->destroyGameObjects( _listViewObject );
         _listViewObject.clear();

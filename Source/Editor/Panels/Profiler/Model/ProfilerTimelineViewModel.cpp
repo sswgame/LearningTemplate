@@ -6,10 +6,12 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Profiler/Model/ProfilerCaptureViewModel.h"
 
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -17,7 +19,8 @@
 namespace sw::editor
 {
     ProfilerTimelineViewModel::ProfilerTimelineViewModel()
-        : _listThread{}
+        : _pNameSource{ nullptr }
+        , _listThread{}
         , _listRect{}
         , _listLaneCount{}
         , _listFrameBegin{}
@@ -49,14 +52,52 @@ namespace sw::editor
     {
     }
 
-    const utf8* ProfilerTimelineViewModel::findSlotName( const FrameProfilerSubsystem* pProfiler, const vector<string>* pLoadedSlotName, uint32 slot )
+    FrameProfilerSubsystem& ProfilerTimelineViewModel::getFrameProfiler()
+    {
+        return editor::getSubsystem<FrameProfilerSubsystem>(); // 필수 서비스: 없으면 버그
+    }
+
+    bool ProfilerTimelineViewModel::isRecording()
+    {
+        return getFrameProfiler().getTimeline().isRecording();
+    }
+
+    void ProfilerTimelineViewModel::toggleRecording( ProfilerCaptureViewModel& inoutCapture, ProfilerRecordingView view )
+    {
+        toggleRecording( getFrameProfiler(), inoutCapture, view );
+    }
+
+    void ProfilerTimelineViewModel::collect()
+    {
+        const FrameProfilerSubsystem& profiler = getFrameProfiler();
+        _pNameSource                           = &profiler;
+        collect( profiler.getTimeline() );
+    }
+
+    void ProfilerTimelineViewModel::updateCallTree()
+    {
+        const FrameProfilerSubsystem& profiler = getFrameProfiler();
+        _pNameSource                           = &profiler;
+        updateCallTree( profiler.getTimeline(), MonotonicClock::now() );
+    }
+
+    const utf8* ProfilerTimelineViewModel::findSlotName( uint32 slot ) const
     {
         if ( slot >= kLoadedSlotBase )
         {
-            const size_t loadedIndex = slot - kLoadedSlotBase;
+            const vector<string>* pLoadedSlotName = getLoadedSlotNames();
+            const size_t          loadedIndex     = slot - kLoadedSlotBase;
             return ( pLoadedSlotName != nullptr && loadedIndex < pLoadedSlotName->size() ) ? ( *pLoadedSlotName )[loadedIndex].c_str() : nullptr;
         }
-        return pProfiler != nullptr ? pProfiler->findScopeName( slot ) : nullptr;
+        return _pNameSource != nullptr ? _pNameSource->findScopeName( slot ) : nullptr;
+    }
+
+    optional<uint32> ProfilerTimelineViewModel::countRecentThreads( uint32 frameCount )
+    {
+        const FrameProfilerSubsystem* pProfiler = editor::findSubsystem<FrameProfilerSubsystem>(); // 감시 값은 셸 없는 실행에서도 읽힌다 — 없음은 부르는 쪽이 알린다
+        if ( pProfiler == nullptr )
+            return nullopt;
+        return pProfiler->getTimeline().countActiveThreads( frameCount );
     }
 
     void ProfilerTimelineViewModel::setFrameCount( uint32 frameCount )
@@ -156,9 +197,9 @@ namespace sw::editor
     }
 
 #if !defined( SW_SHIPPING )
-    void ProfilerTimelineViewModel::saveTrace( const FrameProfilerSubsystem& profiler ) const
+    void ProfilerTimelineViewModel::saveTrace() const
     {
-        const DevCommandResult saved = ProfilerTraceExport::saveRecentFrames( profiler, _frameCount, {}, "Editor" );
+        const DevCommandResult saved = ProfilerTraceExport::saveRecentFrames( getFrameProfiler(), _frameCount, {}, "Editor" );
         if ( saved.has_value() )
             SW_LOG_INFO_ID( "Profiler.TimelineTrace", "Timeline trace: %#", *saved );
         else

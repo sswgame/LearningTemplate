@@ -318,11 +318,10 @@ namespace sw
 
     AbsolutePath BugReport::makeUniqueFolder( const AbsolutePath& root, const LocalCalendarTime& localTime )
     {
-        StringBuilder<constant::buffer::kMax32> baseName;
-        baseName.appendFormat( "%04d%02d%02d-%02d%02d%02d", localTime._year, localTime._month, localTime._day, localTime._hour, localTime._minute,
-                               localTime._second );
+        utf8 arrFileName[LocalCalendarTime::kFileNameTextLength + 1];
+        localTime.writeFileNameText( arrFileName );
         // 같은 초에 다른 프로세스(병렬 실행)가 같은 이름을 고를 수 있다 — 만들기가 곧 자리 잡기다.
-        return FileUtil::reserveUniquePath( root.join( baseName.c_str() ), {}, FileEntryKind::Folder, BugReportInternal::kMaxSameSecondSuffix );
+        return FileUtil::reserveUniquePath( root.join( arrFileName ), {}, FileEntryKind::Folder, BugReportInternal::kMaxSameSecondSuffix );
     }
 
     AbsolutePath BugReport::findLatestFolder( const AbsolutePath& root )

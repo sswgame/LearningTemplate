@@ -96,7 +96,7 @@ namespace sw
 
     void ActionCombatRoomHUDComponent::onDamageApplied( const DamageAppliedEvent& event )
     {
-        GameObjectManager* const    pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+        GameObjectManager* const    pManager = findMutableManager();
         const GameObject* const     pTarget  = pManager != nullptr ? pManager->resolveGameObject( event._target ) : nullptr;
         const SceneComponent* const pRoot    = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         if ( pRoot == nullptr || _damageShake <= 0.0f )
@@ -115,7 +115,7 @@ namespace sw
         _notification = notification;
         _notificationLeft.start( _notificationDuration );
         GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         if ( pManager == nullptr || shakeAmplitude <= 0.0f )
             return;
         const SceneComponent* const pRoot = pOwner->getPrimarySceneComponent();

@@ -45,7 +45,7 @@ namespace sw
 
     float3 ReflectionProbeComponent::computeLocalCapturePosition( const ReflectionProbeAsset& data ) const
     {
-        const GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         return pManager != nullptr ? pManager->getWorldOrigin().toLocal( data._capturePosition ) : data._capturePosition;
     }
 

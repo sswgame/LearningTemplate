@@ -11,9 +11,10 @@ namespace sw
 {
     AbsolutePath ScreenshotLocalTime::makeDefaultPath( const LocalCalendarTime& localTime )
     {
+        utf8 arrFileName[LocalCalendarTime::kFileNameTextLength + 1];
+        localTime.writeFileNameText( arrFileName );
         StringBuilder<constant::buffer::kMax32> fileName;
-        fileName.appendFormat( "%04d%02d%02d-%02d%02d%02d.png", localTime._year, localTime._month, localTime._day, localTime._hour, localTime._minute,
-                               localTime._second );
+        fileName.appendFormat( "%#.png", arrFileName );
         return ProcessRoots::get()._saved.join( kScreenshotFolderName ).join( fileName.view() );
     }
 

@@ -53,8 +53,7 @@ namespace sw
         /** @brief 소유 씬의 프레임 번호입니다. 씬에 붙기 전이면 0 입니다. */
         uint64 getSceneFrame( const CameraComponent& camera )
         {
-            const GameObject*        pOwner   = camera.getOwner();
-            const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+            const GameObjectManager* pManager = camera.findManager();
             return pManager != nullptr ? pManager->getUpdateCount() : 0;
         }
     } // namespace

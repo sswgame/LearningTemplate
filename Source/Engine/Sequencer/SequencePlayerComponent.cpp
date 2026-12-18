@@ -320,7 +320,7 @@ namespace sw
         if ( _playerMovement != SequencePlayerMovement::Confined )
             return true;
         const GameObject*        pOwner     = getOwner();
-        const GameObjectManager* pManager   = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager   = findManager();
         const bool               bTarget    = pManager != nullptr && pManager->resolveGameObject( _confineTarget ) != nullptr;
         const bool               bCenter    = pManager != nullptr && pManager->resolveGameObject( _confineCenter ) != nullptr;
         const bool               bBothFound = bTarget && bCenter;
@@ -428,8 +428,7 @@ namespace sw
     {
         if ( _playerMovement != SequencePlayerMovement::Confined || _player.isPlaying() == false )
             return;
-        GameObject*        pOwner        = getOwner();
-        GameObjectManager* pManager      = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager      = findMutableManager();
         GameObject*        pTarget       = pManager != nullptr ? pManager->resolveGameObject( _confineTarget ) : nullptr;
         const GameObject*  pCenter       = pManager != nullptr ? pManager->resolveGameObject( _confineCenter ) : nullptr;
         SceneComponent*    pScene        = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
@@ -459,7 +458,7 @@ namespace sw
     {
         GameObject*    pOwner = getOwner();
         vector<uint32> listUnbound;
-        SequenceTimelineUtil::collectUnboundBindings( pOwner != nullptr ? pOwner->getMutableManager() : nullptr, _player.getAsset(), makeBindingView(), listUnbound );
+        SequenceTimelineUtil::collectUnboundBindings( findMutableManager(), _player.getAsset(), makeBindingView(), listUnbound );
         for ( const uint32 bindingID : listUnbound )
         {
             const SequenceBinding* pBinding = _player.getAsset().findBinding( bindingID );
@@ -493,8 +492,7 @@ namespace sw
                 _finishedMulticast.broadcast();
             return;
         }
-        GameObject*               pOwner   = getOwner();
-        GameObjectManager*        pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager*        pManager = findMutableManager();
         const SequenceAsset&      asset    = _player.getAsset();
         const SequenceBindingView view     = makeBindingView();
         const int32               frame    = _player.getCurrentFrame();
@@ -601,8 +599,7 @@ namespace sw
 
     GameObject* SequencePlayerComponent::findBoundObject( uint32 bindingID ) const
     {
-        const GameObject* pOwner = getOwner();
-        return SequenceTimelineUtil::findTarget( pOwner != nullptr ? pOwner->getMutableManager() : nullptr, makeBindingView(), bindingID );
+        return SequenceTimelineUtil::findTarget( findMutableManager(), makeBindingView(), bindingID );
     }
 
     Subscription SequencePlayerComponent::registerSequenceEvent( const OnSequenceEventDelegate& delegate )

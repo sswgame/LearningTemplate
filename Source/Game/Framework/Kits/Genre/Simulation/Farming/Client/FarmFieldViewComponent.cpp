@@ -53,8 +53,7 @@ namespace sw
 
     void FarmFieldViewComponent::despawnViews()
     {
-        GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
             pManager->destroyGameObjects( _listTileObject );
         _listTileObject.clear();

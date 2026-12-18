@@ -26,12 +26,6 @@ namespace sw
             /** @brief 하차 위치가 막혔을 때 둘러보는 방향 수입니다. 45° 간격입니다. */
             static constexpr int32 kExitProbeCount = 8;
 
-            static GameObjectManager* findManager( const Component& component )
-            {
-                const GameObject* pOwner = component.getOwner();
-                return pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-            }
-
             /** @brief 탑승 자세 파라미터를 켜거나 끕니다. 애니메이터가 없거나 이름이 비어 있으면 아무것도 하지 않습니다. */
             static void setRiderPose( GameObject& rider, const hashed_string& parameter, bool bSeated )
             {
@@ -91,7 +85,7 @@ namespace sw
         using Internal                   = VehicleSeatMountInternal;
         GameObject*        pRider        = riderPawn.getOwner();
         GameObject*        pVehicle      = seat.getOwner();
-        GameObjectManager* pManager      = Internal::findManager( riderPawn );
+        GameObjectManager* pManager      = riderPawn.findMutableManager();
         SceneComponent*    pRiderRoot    = pRider != nullptr ? pRider->getPrimarySceneComponent() : nullptr;
         SceneComponent*    pVehicleRoot  = pVehicle != nullptr ? pVehicle->getPrimarySceneComponent() : nullptr;
         const bool         bHasAllPieces = pManager != nullptr && pRiderRoot != nullptr && pVehicleRoot != nullptr && pVehicle != pRider;
@@ -161,7 +155,7 @@ namespace sw
     {
         using Internal                        = VehicleSeatMountInternal;
         GameObject*        pRider             = riderPawn.getOwner();
-        GameObjectManager* pManager           = Internal::findManager( riderPawn );
+        GameObjectManager* pManager           = riderPawn.findMutableManager();
         const bool         bMissingMountParts = pRider == nullptr || pManager == nullptr;
         if ( bMissingMountParts )
             return false;
@@ -214,7 +208,7 @@ namespace sw
     {
         using Internal                = VehicleSeatMountInternal;
         _bRestorePending              = SW_FALSE;
-        GameObjectManager* pManager   = Internal::findManager( *this );
+        GameObjectManager* pManager   = findMutableManager();
         GameObject*        pRider     = pManager != nullptr ? pManager->resolveGameObject( _occupant ) : nullptr;
         PawnComponent*     pRiderPawn = pRider != nullptr ? pRider->getComponent<PawnComponent>() : nullptr;
         _occupant                     = GameObjectHandle{};
@@ -238,7 +232,7 @@ namespace sw
 
     void VehicleSeatComponent::handleUnloading( const GameObjectUnloadInfo& info )
     {
-        GameObjectManager* const pManager   = VehicleSeatMountInternal::findManager( *this );
+        GameObjectManager* const pManager   = findMutableManager();
         GameObject* const        pRider     = pManager != nullptr && _occupant.isValid() ? pManager->resolveGameObject( _occupant ) : nullptr;
         PawnComponent* const     pRiderPawn = pRider != nullptr ? pRider->getComponent<PawnComponent>() : nullptr;
         // 한쪽만 내려가면 지금 내린다 — 떠 둔 상태에 내린 것이 실려 다시 오른 좌석이 되잡지 않는다.
@@ -282,7 +276,7 @@ namespace sw
     VehicleSeatComponent* VehicleSeatComponent::findSeatOf( const PawnComponent& riderPawn )
     {
         const GameObject*        pRider   = riderPawn.getOwner();
-        const GameObjectManager* pManager = pRider != nullptr ? pRider->getManager() : nullptr;
+        const GameObjectManager* pManager = riderPawn.findManager();
         if ( pManager == nullptr )
             return nullptr;
         const GameObjectHandle riderHandle = pRider->getHandle();
@@ -297,7 +291,7 @@ namespace sw
     VehicleSeatComponent* VehicleSeatComponent::findNearestFreeSeat( const PawnComponent& riderPawn )
     {
         const GameObject*        pRider     = riderPawn.getOwner();
-        const GameObjectManager* pManager   = pRider != nullptr ? pRider->getManager() : nullptr;
+        const GameObjectManager* pManager   = riderPawn.findManager();
         const SceneComponent*    pRiderRoot = pRider != nullptr ? pRider->getPrimarySceneComponent() : nullptr;
         if ( pManager == nullptr || pRiderRoot == nullptr )
             return nullptr;

@@ -226,7 +226,7 @@ namespace sw
         }
         else if ( io.isWriting() )
         {
-            const GameObjectManager* pManager = getObjectManager();
+            const GameObjectManager* pManager = findManager();
             for ( const ArenaUnit& unit : _listUnit )
             {
                 RestoredUnit& saved        = listUnit.emplace_back();
@@ -289,7 +289,7 @@ namespace sw
     bool ArenaGameModeComponent::hasPendingSpawn() const
     {
         // 빙의는 틱이 끝난 뒤에 한다. 자동 플레이 스위치와 플레이어 폰을 쥔 조종자가 어긋나면 플러시를 잡는다.
-        const GameObjectManager* const pManager = getObjectManager();
+        const GameObjectManager* const pManager = findManager();
         return _listPendingUnit.empty() == false || ( pManager != nullptr && _autoPlay.isStale( *pManager, findPlayerPawn(), isAutoPlayOn() ) );
     }
 
@@ -349,7 +349,7 @@ namespace sw
 
     bool ArenaGameModeComponent::findUnitPosition( GameObjectHandle object, float3& outPosition ) const
     {
-        const GameObjectManager* pManager = getObjectManager();
+        const GameObjectManager* pManager = findManager();
         const GameObject*        pObject  = pManager != nullptr && findUnitView( object ) != nullptr ? pManager->resolveGameObject( object ) : nullptr;
         // 유닛 틱(병렬)에서도 불린다 — 트랜스폼은 남 읽기 길로 찾는다(`kTickReadSafe`).
         const MeshComponent* pMesh = pObject != nullptr ? pObject->getTickSafeComponent<MeshComponent>() : nullptr;
@@ -403,7 +403,7 @@ namespace sw
     {
         const GameObject*        pFrom     = from.getOwner();
         const ArenaUnitView*     pFromView = pFrom != nullptr ? findUnitView( pFrom->getHandle() ) : nullptr;
-        const GameObjectManager* pManager  = getObjectManager();
+        const GameObjectManager* pManager  = findManager();
         if ( pFromView == nullptr || pManager == nullptr )
             return;
 
@@ -428,7 +428,7 @@ namespace sw
     const ArenaGameModeComponent* ArenaGameModeComponent::findForUnit( const AbilitySystemComponent& unit )
     {
         const GameObject*         pOwner   = unit.getOwner();
-        const GameObjectManager*  pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager*  pManager = unit.findManager();
         const ArenaUnitComponent* pUnit    = pOwner != nullptr ? pOwner->getComponent<ArenaUnitComponent>() : nullptr;
         if ( pManager == nullptr || pUnit == nullptr )
             return nullptr;
@@ -438,7 +438,7 @@ namespace sw
     const ArenaGameModeComponent* ArenaGameModeComponent::findForPawn( const PawnComponent& pawn )
     {
         const GameObject*         pOwner   = pawn.getOwner();
-        const GameObjectManager*  pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager*  pManager = pawn.findManager();
         const ArenaUnitComponent* pUnit    = pOwner != nullptr ? pOwner->getComponent<ArenaUnitComponent>() : nullptr;
         if ( pManager == nullptr || pUnit == nullptr )
             return nullptr;
@@ -684,7 +684,7 @@ namespace sw
     void ArenaGameModeComponent::stepProjectiles( float32 deltaTime )
     {
         const ArenaProjectileQuery query( _listUnitView, _unitRadius, _arenaHalfSize + 2.0f );
-        GameObjectManager*         pManager = getObjectManager();
+        GameObjectManager*         pManager = findMutableManager();
         for ( const ProjectileEvent& event : _projectiles.step( deltaTime, query ) )
         {
             const uint32         projectileID = event._projectile._id;
@@ -720,7 +720,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void ArenaGameModeComponent::updateUnits( float32 deltaTime )
     {
-        GameObjectManager* pManager = getObjectManager();
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         uint32 aliveEnemyCount    = 0;
@@ -778,7 +778,7 @@ namespace sw
         // 트랜스폼을 읽는다. 조종자의 판단은 다음 틱 전에(`findUnitPosition`), 카메라는 물리 뒤 단계에서 읽는다.
         _listUnitView.clear();
         _playerObject               = GameObjectHandle{};
-        GameObjectManager* pManager = getObjectManager();
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
         _playerFocus   = pManager->getWorldOrigin().toLocal( float3{ 0.0f, 0.0f, 0.0f } );
@@ -834,7 +834,7 @@ namespace sw
 
     void ArenaGameModeComponent::logStatus() const
     {
-        const GameObjectManager* pManager = getObjectManager();
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
         for ( const ArenaUnit& unit : _listUnit )

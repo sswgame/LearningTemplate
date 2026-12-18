@@ -296,7 +296,7 @@ namespace sw
 
     bool AdventureGameModeComponent::isUniqueInScene() const
     {
-        const GameObjectManager* const pManager = getObjectManager();
+        const GameObjectManager* const pManager = findManager();
         return pManager != nullptr && pManager->getComponentRegistry().findUnique<AdventureGameModeComponent>() == this;
     }
 

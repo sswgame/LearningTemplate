@@ -163,7 +163,7 @@ namespace sw
     {
         Component::onBeginPlay();
         GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
         {
             pManager->getSubsystem<SceneSpatialGridSubsystem>().addLayerReader( InteractableComponent::getSpatialLayer( _space ) );
@@ -182,8 +182,7 @@ namespace sw
     void InteractorComponent::onEndPlay()
     {
         _restore.close();
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         setFocus( GameObjectHandle{}, TComponentHandle<InteractableComponent>{} );
         if ( pManager != nullptr )
             syncHighlight( *pManager );
@@ -197,8 +196,7 @@ namespace sw
     {
         if ( space == _space )
             return;
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         // 세어진 공간과 `_space` 가 어긋나면 뗄 때 다른 공간의 수를 줄인다. 사용자를 함께 옮긴다.
         if ( pManager != nullptr && _bSpatialIndexUser == SW_TRUE )
         {
@@ -224,8 +222,7 @@ namespace sw
 
     string InteractorComponent::describeFocus() const
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         const GameObject*        pFocus   = pManager != nullptr ? pManager->resolveGameObject( _focus ) : nullptr;
         return pFocus != nullptr ? string( pFocus->getName().c_str() ) : string( "none" );
     }
@@ -585,7 +582,7 @@ namespace sw
         if ( io.isWriting() )
         {
             vector<uint8>                pairedBytes    = _pendingPairedBytes; // 참가자를 기다리는 동안은 그 바이트가 곧 진행이다
-            const GameObjectManager*     pManager       = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+            const GameObjectManager*     pManager       = findManager();
             const PairedAnimationSystem* pSystem        = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
             const bool                   bPairedSession = pSystem != nullptr && _pairedSessionID != 0;
             if ( pairedBytes.empty() && bPairedSession )
@@ -593,8 +590,7 @@ namespace sw
             serializeBody( io, _session, pairedBytes );
             return;
         }
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
         if ( io.check( pManager != nullptr ) == false )
             return;
         // 재생 중에 받았으면 지금 쥔 페어드 세션을 뺀다. 참가자 애니메이터는 복원이 되돌렸으니 중단의 종료 크로스페이드로 덮지 않는다.
@@ -634,7 +630,7 @@ namespace sw
             return;
         // 읽기 전에 들어와 아직 쓰지 않은 누름은 읽은 판의 것이 아니라 비운다. 누르고 있는지(`_bHeld`)는 장치의 지금 값이라 둔다(비우면 다음 입력이 새 누름이 된다).
         _bPressed                         = SW_FALSE;
-        GameObjectManager* const pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
             resumePairedAnimation( *pManager );
     }
@@ -650,7 +646,7 @@ namespace sw
         if ( bReadOk && defID.empty() == false )
         {
             // 정의는 싣지 않고 대상(`_focus`, 상태 칸)의 것을 id 로 대조해 쥔다. 표를 다시 읽었어도 같은 id 면 새 판으로 잇는다.
-            GameObjectManager*           pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+            GameObjectManager*           pManager = findMutableManager();
             GameObject*                  pFocus   = pManager != nullptr ? pManager->resolveGameObject( _focus ) : nullptr;
             const InteractableComponent* pTarget  = pFocus != nullptr ? pFocus->getComponent<InteractableComponent>() : nullptr;
             def                                   = pTarget != nullptr ? pTarget->shareDefinition() : nullptr;

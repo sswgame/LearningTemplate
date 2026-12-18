@@ -133,8 +133,7 @@ namespace sw
 
     void MechArenaViewComponent::despawnViews()
     {
-        GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
             _projectilePool.destroyAll( *pManager );
         _listProjectileView.clear();

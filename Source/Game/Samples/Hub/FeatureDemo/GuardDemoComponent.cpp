@@ -40,13 +40,13 @@ namespace sw
         if ( _sightGrid.initialize( _gridSize, _gridSize, _gridCellSize, _gridOrigin ) == false )
             return false; // 격자가 까닭을 남겼다
         vector<const GameObject*> listWall;
-        std::as_const( *getObjectManager() ).findGameObjectsByBaseName( _wallName.view(), listWall );
+        std::as_const( *findManager() ).findGameObjectsByBaseName( _wallName.view(), listWall );
         for ( const GameObject* pWall : listWall )
         {
             const SceneComponent* pScene = pWall->getPrimarySceneComponent();
             if ( pScene == nullptr )
                 continue;
-            const int2 cell = _sightGrid.computeCell( getObjectManager()->getWorldOrigin().toAbsolute( pScene->getWorldPosition() ) ); // 격자는 절대 자리다
+            const int2 cell = _sightGrid.computeCell( findManager()->getWorldOrigin().toAbsolute( pScene->getWorldPosition() ) ); // 격자는 절대 자리다
             if ( _sightGrid.isInside( cell ) )
                 _sightGrid.setBlocked( cell._x, cell._y, true );
         }
@@ -94,7 +94,7 @@ namespace sw
 
     hashed_string GuardDemoComponent::findName( uint64 objectID ) const
     {
-        const GameObjectManager* pManager = getObjectManager();
+        const GameObjectManager* pManager = findManager();
         const GameObject*        pObject  = pManager != nullptr ? pManager->resolveGameObject( GameObjectHandle::fromValue( objectID ) ) : nullptr;
         return pObject != nullptr ? pObject->getName() : hashed_string{};
     }
@@ -102,7 +102,7 @@ namespace sw
     void GuardDemoComponent::updateGame( GameSeconds frameTime )
     {
         const float32            deltaTime = frameTime.count();
-        const GameObjectManager* pManager  = getObjectManager();
+        const GameObjectManager* pManager  = findManager();
         float3                   eye{};
         float3                   forward{};
         if ( pManager == nullptr || readEye( eye, forward ) == false )

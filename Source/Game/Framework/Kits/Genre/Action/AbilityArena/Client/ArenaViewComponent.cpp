@@ -107,8 +107,7 @@ namespace sw
 
     void ArenaViewComponent::despawnViews()
     {
-        GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
             _projectilePool.destroyAll( *pManager );
         _nextProjectileID = 0;

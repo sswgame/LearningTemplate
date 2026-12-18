@@ -59,7 +59,7 @@ namespace sw
     float32 RTSUnitViewComponent::measureViewLag() const
     {
         const GameObject*        pOwner         = getOwner();
-        const GameObjectManager* pManager       = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager       = findManager();
         const MeshComponent*     pMesh          = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
         const bool               bNotMeasurable = pManager == nullptr || pMesh == nullptr || _bPlaced == SW_FALSE;
         if ( bNotMeasurable )

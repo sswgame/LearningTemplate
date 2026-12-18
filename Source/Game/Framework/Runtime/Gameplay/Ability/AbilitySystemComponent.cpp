@@ -427,7 +427,7 @@ namespace sw
     bool AbilitySystemComponent::canMutateNow() const
     {
         const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || pManager->isStructuralMutationFrozen() == false )
             return true;
         return GameObjectManager::getTickingObject() == pOwner;
@@ -436,7 +436,7 @@ namespace sw
     void AbilitySystemComponent::spawnDamageNumber( float32 amount )
     {
         GameObject*              pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
 

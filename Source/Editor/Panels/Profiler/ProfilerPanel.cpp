@@ -9,7 +9,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Profiling/Tracy/TracyProfilerBackend.h"
 #include "Dev/Tools/RenderDoc/RenderDocCapture.h"
@@ -26,7 +25,7 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Profiling/ProfileKey.h"
 #include "Engine/Profiling/ProfilerBackend.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -101,7 +100,7 @@ namespace sw::editor
 #endif
 
             /** @brief 태그별 메모리 통계 표입니다. */
-            static void drawMemoryTagTable( MemoryProfiler& profiler )
+            static void drawMemoryTagTable( const ProfilerMemoryViewState& state )
             {
                 const EditorTableScope table = EditorWidgets::beginHeaderTable( "MemoryStatsTable", { { "Tag" }, { "Current Bytes" }, { "Share" }, { "Current Count" }, { "Total Allocated" } },
                                                                                 ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable );
@@ -111,13 +110,12 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax32> arrBytesBuffer;
                 fixed_string<constant::buffer::kMax32> arrTotalBuffer;
 
-                // 현재 살아 있는 바이트가 큰 태그부터 표시한다. 한 번도 할당하지 않은 태그는 행을 만들지 않는다. Unknown 은 항상 만든다. 태그가 지정되지 않은 진입점의 할당량이기 때문이다.
-                const uint64 liveBytes = profiler.getLiveAllocatedBytes();
-                for ( const MemoryTag tag : profiler.makeTagOrderByLiveBytes() )
+                // 행은 살아 있는 바이트가 큰 태그부터다(`ProfilerViewModel::gatherMemory`).
+                const uint64 liveBytes = state._liveBytes;
+                for ( const ProfilerMemoryTagRow& row : state._listTag )
                 {
-                    const auto& stats = profiler.getStats( tag );
-                    if ( tag != MemoryTag::Unknown && stats._totalAllocatedBytes == 0 )
-                        continue;
+                    const MemoryTag           tag   = row._tag;
+                    const MemoryProfileStats& stats = row._stats;
 
                     const uint64 currentBytes = stats._currentAllocatedBytes;
                     formatBytes( currentBytes, arrBytesBuffer );
@@ -143,17 +141,12 @@ namespace sw::editor
              * @details 기동 뒤 기준선 창은 보통 열려 있어(`TagTotals`) 두 번째 창을 열 수 없다. 그래서 단추 하나가 "열려 있으면 닫아 보고서를 받고, 곧바로 `FullStacks` 로 다시 연다"를
              *          한다 — 종료 보고(`DiagnosticsSubsystem`)가 늘 열린 창을 닫으므로 창이 없는 채로 남지 않는다. `FullStacks` 는 할당마다 스택을 잡아 느려진다(켠 뒤부터 새로 태어난 블록만 잰다).
              */
-            static void drawLeakWindow( MemoryLeakWindow& leakWindow, LeakWindowReport& inoutReport )
+            static void drawLeakWindow( bool bOpen, LeakWindowReport& inoutReport )
             {
-                const bool bOpen = leakWindow.isOpen();
                 ImGui::TextUnformatted( bOpen ? "Leak window: open" : "Leak window: closed" );
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, bOpen ? "Report And Restart As FullStacks" : "Open FullStacks Window" } ) )
-                {
-                    if ( bOpen )
-                        inoutReport = leakWindow.close();
-                    leakWindow.open( LeakWindowDetail::FullStacks );
-                }
+                    ProfilerViewModel::restartLeakWindow( inoutReport );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "FullStacksRecordsTheCallStackOfEvery" ) );
                 if ( inoutReport._bValid == false )
                 {
@@ -189,10 +182,8 @@ namespace sw::editor
             }
 
             /** @brief 살아 있는 할당이 큰 호출 스택 표입니다(최대 100 개). */
-            static void drawTopCallStacks( MemoryProfiler& profiler )
+            static void drawTopCallStacks( const vector<CallStackAllocInfo>& listTopStack )
             {
-                vector<CallStackAllocInfo> listTopStack = profiler.getTopCallStacks();
-
                 if ( listTopStack.empty() )
                 {
                     ImGui::TextUnformatted( SW_LOCKEY( "EdText", "NoDetailedCallStackDataAvailableOrAll" ) );
@@ -250,13 +241,14 @@ namespace sw::editor
         , _sceneState{}
         , _listScratchSeries{}
         , _arrFilter{}
+        , _memoryState{}
         , _leakReport{}
     {
     }
 
     void ProfilerPanel::drawContent()
     {
-        _capture.update( ProfilerViewModel::getFrameProfiler() );
+        _capture.update();
 
         if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "ProfilerTabs" ) )
         {
@@ -294,7 +286,7 @@ namespace sw::editor
 
     void ProfilerPanel::onPanelClosed()
     {
-        _capture.releaseProfiler( ProfilerViewModel::getFrameProfiler() );
+        _capture.releaseProfiler();
     }
 
     void ProfilerPanel::drawScopeTab( ProfilerScopeKind kind )
@@ -315,7 +307,7 @@ namespace sw::editor
     {
         bool bCollect = _capture.isCollecting();
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Collect" ), &bCollect } ) )
-            _capture.setCollect( ProfilerViewModel::getFrameProfiler(), bCollect );
+            _capture.setCollect( bCollect );
         // 창 크기 · 모은 프레임 수는 도구줄에 늘 펼치지 않고 Collect 툴팁에 둔다 — 도구줄이 두 줄로 넘쳤다(유니티 Profiler 도 프레임 수는 호버로 본다).
         const ProfilerScopeHistory& history        = _capture.getHistory();
         const uint64                capturedFrames = MathUtil::min( history.getCapturedFrameCount(), static_cast<uint64>( UINT32_MAX ) );
@@ -398,10 +390,10 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "RenderDocNotAttached" ) );
     }
 
-    void ProfilerPanel::drawTimelineToolbar( FrameProfilerSubsystem& profiler, bool bRecording )
+    void ProfilerPanel::drawTimelineToolbar( bool bRecording )
     {
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, bRecording ? "Stop Recording" : "Record" } ) )
-            _timeline.toggleRecording( profiler, _capture, ProfilerRecordingView::Timeline );
+            _timeline.toggleRecording( _capture, ProfilerRecordingView::Timeline );
         EditorAutomationMarks::record( "profiler.timeline.record" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "TimelineRecord" ) );
 
@@ -427,7 +419,7 @@ namespace sw::editor
 #if !defined( SW_SHIPPING )
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveTrace" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "SaveTrace" ) } ) )
-            _timeline.saveTrace( profiler );
+            _timeline.saveTrace();
         EditorAutomationMarks::record( "profiler.timeline.saveTrace" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "SaveTrace" ) );
         ImGui::NewLine();
@@ -439,19 +431,17 @@ namespace sw::editor
 
     void ProfilerPanel::drawTimelineTab()
     {
-        FrameProfilerSubsystem& profiler   = ProfilerViewModel::getFrameProfiler();
-        ProfilerTimeline&       timeline   = profiler.getTimeline();
-        const bool              bRecording = timeline.isRecording();
-        drawTimelineToolbar( profiler, bRecording );
+        const bool bRecording = ProfilerTimelineViewModel::isRecording();
+        drawTimelineToolbar( bRecording );
 
-        _timeline.collect( timeline );
+        _timeline.collect();
         const vector<ProfilerTimelineThread>& listDraw = _timeline.getDrawThreads();
         if ( listDraw.empty() )
         {
             ImGui::TextDisabled( "%s", bRecording ? "Waiting for frames..." : "Press Record to capture the last frames per thread, or Load Trace." );
             return;
         }
-        drawTimelineCanvas( listDraw, _timeline.getLoadedSlotNames() );
+        drawTimelineCanvas( listDraw );
     }
 
 #if !defined( SW_SHIPPING )
@@ -502,17 +492,13 @@ namespace sw::editor
         {
             const ProfilerTimelineViewModel&      _timeline;
             const vector<ProfilerTimelineThread>& _listThread;
-            const vector<string>*                 _pLoadedSlotName;
-            const FrameProfilerSubsystem*         _pProfiler;
             float32                               _laneLines;    ///< 겹 하나의 높이(글자 줄)
             const ProfilerTimelineRect*           _pHoveredRect; ///< 마우스 아래 구간(없으면 nullptr)
             uint32                                _searchMatched;
 
-            ProfilerThreadTracks( const ProfilerTimelineViewModel& timeline, const vector<ProfilerTimelineThread>& listThread, const vector<string>* pLoadedSlotName, float32 laneLines )
+            ProfilerThreadTracks( const ProfilerTimelineViewModel& timeline, const vector<ProfilerTimelineThread>& listThread, float32 laneLines )
                 : _timeline{ timeline }
                 , _listThread{ listThread }
-                , _pLoadedSlotName{ pLoadedSlotName }
-                , _pProfiler{ &ProfilerViewModel::getFrameProfiler() } // 필수 서비스: 없으면 버그
                 , _laneLines{ laneLines }
                 , _pHoveredRect{ nullptr }
                 , _searchMatched{ 0 }
@@ -543,7 +529,7 @@ namespace sw::editor
                     const ProfilerTimelineEvent& event = _listThread[rect._threadIndex]._listEvent[rect._eventIndex];
                     const ImVec2                 minPoint{ area._left + rect._x0, area._top + static_cast<float32>( rect._depth ) * laneHeight };
                     const ImVec2                 maxPoint{ area._left + rect._x1, minPoint.y + laneHeight - 1.0f };
-                    const utf8*                  pName     = ProfilerTimelineViewModel::findSlotName( _pProfiler, _pLoadedSlotName, event._slot );
+                    const utf8*                  pName     = _timeline.findSlotName( event._slot );
                     ImU32                        slotColor = ProfilerPanelInternal::computeSlotColor( event._slot );
 #if !defined( SW_SHIPPING )
                     // 검색어가 있으면 일치하는 구간만 또렷하게 두고 나머지는 흐리게 한다.
@@ -572,12 +558,11 @@ namespace sw::editor
         };
     } // namespace
 
-    void ProfilerPanel::drawTimelineTooltip( const vector<ProfilerTimelineThread>& listThread, const ProfilerTimelineRect& hoveredRect, const vector<string>* pLoadedSlotName )
+    void ProfilerPanel::drawTimelineTooltip( const vector<ProfilerTimelineThread>& listThread, const ProfilerTimelineRect& hoveredRect )
     {
-        const FrameProfilerSubsystem* pProfiler = &ProfilerViewModel::getFrameProfiler(); // 필수 서비스: 없으면 버그
-        const ProfilerTimelineEvent&  event     = listThread[hoveredRect._threadIndex]._listEvent[hoveredRect._eventIndex];
-        const utf8*                   pName     = ProfilerTimelineViewModel::findSlotName( pProfiler, pLoadedSlotName, event._slot );
-        const EditorPopupScope        tooltip   = EditorInputGUI::beginTooltip();
+        const ProfilerTimelineEvent& event   = listThread[hoveredRect._threadIndex]._listEvent[hoveredRect._eventIndex];
+        const utf8*                  pName   = _timeline.findSlotName( event._slot );
+        const EditorPopupScope       tooltip = EditorInputGUI::beginTooltip();
         if ( tooltip.isOpen() == false )
             return;
         ImGui::TextUnformatted( pName != nullptr ? pName : "?" );
@@ -599,7 +584,7 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "SameScopeHereX", TextArgumentList().addInteger( "sameCount", static_cast<int64>( sameCount ) ).addDecimal( "sameTotalUs", static_cast<float64>( sameTotalUs ), 1 ).addDecimal( "sameMaxUs", static_cast<float64>( sameMaxUs ), 1 ) ).c_str() );
     }
 
-    void ProfilerPanel::drawTimelineCanvas( const vector<ProfilerTimelineThread>& listThread, const vector<string>* pLoadedSlotName )
+    void ProfilerPanel::drawTimelineCanvas( const vector<ProfilerTimelineThread>& listThread )
     {
         EditorTimeline timeline;
         timeline._pID            = "##profilerTimeline";
@@ -615,13 +600,13 @@ namespace sw::editor
         _timeline.layout( trackWidth );
 
         const float32              lineHeight = ImGui::GetTextLineHeight();
-        ProfilerThreadTracks       tracks{ _timeline, listThread, pLoadedSlotName, ( lineHeight + ProfilerPanelInternal::kTimelineLanePadding.toScreen() ) / lineHeight };
+        ProfilerThreadTracks       tracks{ _timeline, listThread, ( lineHeight + ProfilerPanelInternal::kTimelineLanePadding.toScreen() ) / lineHeight };
         const EditorTimelineResult result = timeline.drawTracks( _timelineState, tracks );
 #if !defined( SW_SHIPPING )
         _timeline.setTraceSearchMatchCount( tracks._searchMatched );
 #endif
         if ( tracks._pHoveredRect != nullptr )
-            drawTimelineTooltip( listThread, *tracks._pHoveredRect, pLoadedSlotName );
+            drawTimelineTooltip( listThread, *tracks._pHoveredRect );
         if ( result._zoomFactor != 1.0f )
             _timeline.zoom( result._zoomAnchor * trackWidth, trackWidth, result._zoomFactor );
         if ( result._scrollDelta != 0.0 && span > 0.0 )
@@ -901,46 +886,47 @@ namespace sw::editor
     void ProfilerPanel::drawMemoryTab()
     {
         // 없을 수 있다: Shipping 은 진단을 켠 때만 메모리 프로파일러를 만든다(DiagnosticsSubsystem) — 안내 문구가 맞다.
-        MemoryProfiler* pProfiler = ProfilerViewModel::findMemoryProfiler();
-        if ( pProfiler == nullptr )
+        if ( ProfilerViewModel::gatherMemory( _memoryState ) == false )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorProfiler", "MemoryProfilerInactive" ) );
             return;
         }
-        MemoryProfiler& profiler = *pProfiler;
 
-        bool bTracking = profiler.isTrackingEnabled();
+        bool bTracking = _memoryState._bTracking != SW_FALSE;
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "EnableMemoryTracking" ), &bTracking } ) )
-            profiler.setTrackingEnabled( bTracking );
+            ProfilerViewModel::setMemoryTracking( bTracking );
 
-        bool bDetailed = profiler.isDetailedTrackingEnabled();
+        bool bDetailed = _memoryState._bDetailedTracking != SW_FALSE;
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "EnableDetailedCallStackTrackingHighOverhead" ), &bDetailed } ) )
-            profiler.setDetailedTrackingEnabled( bDetailed );
+            ProfilerViewModel::setDetailedMemoryTracking( bDetailed );
 
         ImGui::Separator();
 
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "GlobalStatisticsByTag" ), EditorTreeNodeFlags::DefaultOpen } ) )
-            ProfilerPanelInternal::drawMemoryTagTable( profiler );
+            ProfilerPanelInternal::drawMemoryTagTable( _memoryState );
 
         ImGui::Separator();
 
         if ( bDetailed == false )
+        {
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "DetailedCallStackTrackingIsDisabled" ) );
+        }
         else if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "TopMemoryAllocationsByCallStack" ), EditorTreeNodeFlags::DefaultOpen } ) )
-            ProfilerPanelInternal::drawTopCallStacks( profiler );
+        {
+            ProfilerViewModel::gatherTopCallStacks( _memoryState );
+            ProfilerPanelInternal::drawTopCallStacks( _memoryState._listTopStack );
+        }
 
         ImGui::Separator();
 
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "LeakWindowBlocksBornInTheWindow" ) } ) )
-            ProfilerPanelInternal::drawLeakWindow( profiler.getLeakWindow(), _leakReport );
+            ProfilerPanelInternal::drawLeakWindow( _memoryState._bLeakWindowOpen != SW_FALSE, _leakReport );
     }
     void ProfilerPanel::drawCallTreeTab()
     {
-        FrameProfilerSubsystem& profiler   = ProfilerViewModel::getFrameProfiler();
-        ProfilerTimeline&       timeline   = profiler.getTimeline();
-        const bool              bRecording = timeline.isRecording();
+        const bool bRecording = ProfilerTimelineViewModel::isRecording();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, bRecording ? "Stop Recording" : "Record" } ) )
-            _timeline.toggleRecording( profiler, _capture, ProfilerRecordingView::CallTree );
+            _timeline.toggleRecording( _capture, ProfilerRecordingView::CallTree );
         EditorAutomationMarks::record( "profiler.callTree.record" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "CallTreeRecord" ) );
         ImGui::SameLine();
@@ -959,7 +945,7 @@ namespace sw::editor
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Freeze" ), "Freeze##callTree" ), &bFrozen } ) )
             _timeline.setCallTreeFrozen( bFrozen );
 
-        _timeline.updateCallTree( timeline, MonotonicClock::now() );
+        _timeline.updateCallTree();
         const ProfilerCallTreeWindow& callTree = _timeline.getCallTree();
         if ( callTree.getRoots().empty() )
         {
@@ -996,13 +982,12 @@ namespace sw::editor
 
     void ProfilerPanel::drawCallTreeNode( uint32 nodeIndex )
     {
-        const FrameProfilerSubsystem*   pProfiler = &ProfilerViewModel::getFrameProfiler(); // 필수 서비스: 없으면 버그
-        const ProfilerCallTreeWindow&   callTree  = _timeline.getCallTree();
-        const vector<ProfilerCallNode>& listNode  = callTree.getNodes();
-        const ProfilerCallNode&         node      = listNode[nodeIndex];
+        const ProfilerCallTreeWindow&   callTree = _timeline.getCallTree();
+        const vector<ProfilerCallNode>& listNode = callTree.getNodes();
+        const ProfilerCallNode&         node     = listNode[nodeIndex];
         if ( node._callCount == 0 ) // 창을 벗어난 프레임에서만 불린 경로 — 노드는 남지만 보이지 않는다
             return;
-        const utf8* pName = pProfiler->findScopeName( node._slot );
+        const utf8* pName = _timeline.findSlotName( node._slot ); // 호출 트리는 살아 있는 녹화의 슬롯만 든다
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
         const EditorIDScope idScope( static_cast<int32>( nodeIndex ) );

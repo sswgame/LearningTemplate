@@ -17,7 +17,7 @@ namespace sw
     /**
      * @struct LocalCalendarTime
      * @brief 이 기계의 시간대로 본 달력 시각입니다(월 · 일은 1 부터).
-     * @details 파일 이름 서식(`yyyyMMdd-HHmmss`)은 쓰는 곳(스크린샷 · BugReport · MemorySnapshot)이 짓는다. Core/Time 층은 글 빌더(Core/String)를 볼 수 없다.
+     * @details 글 두 꼴(파일 이름 `yyyyMMdd-HHmmss`, 로그 · 보고 `yyyy-MM-dd HH:mm:ss`)도 여기서만 짓는다. Core/Time 층은 서식 함수(Core/String)를 볼 수 없어 자릿수를 직접 쓴다.
      */
     struct LocalCalendarTime
     {
@@ -27,6 +27,16 @@ namespace sw
         int32 _hour{ 0 };
         int32 _minute{ 0 };
         int32 _second{ 0 };
+
+        /** @brief `yyyyMMdd-HHmmss` 의 글자 수입니다(널 제외). */
+        static constexpr size_t kFileNameTextLength = 15;
+        /** @brief `yyyy-MM-dd HH:mm:ss` 의 글자 수입니다(널 제외). */
+        static constexpr size_t kDisplayTextLength = 19;
+
+        /** @brief 파일 · 폴더 이름의 시각 `yyyyMMdd-HHmmss` 를 널로 끝나게 씁니다(스크린샷 · BugReport · MemorySnapshot). 칸이 자릿수를 넘으면 낮은 자리만 써 길이는 늘 같다. */
+        void writeFileNameText( utf8 ( &outText )[kFileNameTextLength + 1] ) const noexcept;
+        /** @brief 사람이 읽는 시각 `yyyy-MM-dd HH:mm:ss` 를 널로 끝나게 씁니다(로그 줄 · 자동화 보고). 자릿수 규칙은 `writeFileNameText` 와 같다. */
+        void writeDisplayText( utf8 ( &outText )[kDisplayTextLength + 1] ) const noexcept;
     };
 } // namespace sw
 

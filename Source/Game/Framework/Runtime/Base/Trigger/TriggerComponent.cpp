@@ -217,7 +217,7 @@ namespace sw
         if ( _radius > 0.0f && overlap._pOther->getHandle() == _activator )
             return;
         // 나타남의 진입을 받지 않는 볼륨 — 이 쌍의 다음 진입은 이탈 뒤에만 오므로(트리거 계약) 따로 기억할 것이 없다.
-        const GameObjectManager* pManager     = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        const GameObjectManager* pManager     = findManager();
         const bool               bChecksSpawn = _bIgnoreSpawnInside && pManager != nullptr;
         if ( bChecksSpawn && _spawnWindow.isOverlapSpawnEntry( *pManager, overlap ) )
             return;
@@ -288,8 +288,7 @@ namespace sw
 
     GameObject* TriggerComponent::resolveMutableActivator( const GameObject& activator ) const
     {
-        GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
         return pManager != nullptr ? pManager->resolveGameObject( activator.getHandle() ) : nullptr;
     }
 
@@ -310,8 +309,7 @@ namespace sw
 
     bool TriggerComponent::hasActivationAuthority() const
     {
-        const GameObject*        pOwner   = getOwner();
-        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         return pManager == nullptr || GameplayAuthorityRule::hasAuthority( _authority, *pManager ); // 월드 밖(등록 전)은 넷 링크가 없는 것과 같다
     }
 
@@ -319,7 +317,7 @@ namespace sw
     {
         (void)pActivator; // 바탕은 세션 기록이다 — 플레이어별 기록은 파생이 고른다(`SequenceTriggerComponent::_audience`)
         const GameObject* pOwner = getOwner();
-        GameFlags*        pFlags = IGameFlagsOwner::findOpen( pOwner != nullptr ? pOwner->getManager() : nullptr ); // 감시 값 `Session.Flag` 와 같은 월드 상태(씬에 하나)
+        GameFlags*        pFlags = IGameFlagsOwner::findOpen( findManager() ); // 감시 값 `Session.Flag` 와 같은 월드 상태(씬에 하나)
         if ( pFlags == nullptr )
         {
             SW_LOG_ERROR_ID( "Trigger.ProgressFlagNoSession", "Trigger '%#' records progress flag '%#' but the scene has no open GameStateComponent - it does nothing",
@@ -330,7 +328,7 @@ namespace sw
 
     void TriggerComponent::markAppeared()
     {
-        const GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        const GameObjectManager* pManager = findManager();
         if ( pManager != nullptr )
             _spawnWindow.markAppeared( *pManager );
     }

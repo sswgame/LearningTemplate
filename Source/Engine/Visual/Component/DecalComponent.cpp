@@ -48,9 +48,8 @@ namespace sw
 
     GameObject* DecalComponent::spawnOnSurface( GameObjectManager& manager, const string& prefabPath, const float4x4& world )
     {
-        AssetManager* const   pAssets = manager.findAssetManager();
-        GameObject* const     pDecal  = pAssets != nullptr ? pAssets->getAssetCache<PrefabCache>().spawn( &manager, prefabPath, SpawnLifetime::Persistent ) : nullptr;
-        SceneComponent* const pScene  = pDecal != nullptr ? pDecal->getPrimarySceneComponent() : nullptr;
+        GameObject* const     pDecal = PrefabCache::spawnInScene( manager, prefabPath, SpawnLifetime::Persistent );
+        SceneComponent* const pScene = pDecal != nullptr ? pDecal->getPrimarySceneComponent() : nullptr;
         if ( pScene == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "Decal.SpawnFailed", "Decal prefab '%#' could not be spawned or has no scene component", prefabPath.c_str() );
