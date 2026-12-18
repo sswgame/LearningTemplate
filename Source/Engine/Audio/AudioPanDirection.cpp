@@ -140,8 +140,7 @@ namespace sw
         const float32 uniformPower = ( 1.0f - focusPower ) / static_cast<float32>( AudioChannelLayoutInfo::getFullRangeChannelCount( layout ) );
         for ( uint32 channelIndex = 0; channelIndex < channelCount; ++channelIndex )
         {
-            const bool bLfe = AudioChannelLayoutInfo::hasLfe( layout ) && channelIndex == AudioChannelLayoutInfo::kLfeChannelIndex;
-            if ( bLfe )
+            if ( AudioChannelLayoutInfo::isLfeChannel( layout, channelIndex ) )
                 continue;
             outArrGain[channelIndex] = MathUtil::sqrt( focusPower * arrPoint[channelIndex] * arrPoint[channelIndex] + uniformPower );
         }

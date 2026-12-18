@@ -41,8 +41,7 @@ namespace sw
                     }
                     case 2:
                     {
-                        const int16 decodedSample = static_cast<int16>( static_cast<uint16>( pSample[0] ) | ( static_cast<uint16>( pSample[1] ) << 8 ) );
-                        return static_cast<float32>( decodedSample ) / 32768.0f;
+                        return AudioPCM::readSampleInt16( pSample );
                     }
                     case 3:
                     {

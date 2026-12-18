@@ -87,12 +87,7 @@ namespace sw
                 SW_ASSERT( block._channelCount == _channelCount );
                 for ( uint32 frameIndex = 0; frameIndex < block._frameCount; ++frameIndex )
                 {
-                    float32 peak = 0.0f;
-                    for ( uint32 channel = 0; channel < _channelCount; ++channel )
-                    {
-                        peak = MathUtil::max( peak, MathUtil::abs( block.getChannel( channel )[frameIndex] ) );
-                    }
-                    const float32 levelDb = AudioMath::linearToDb( peak );
+                    const float32 levelDb = AudioMath::linearToDb( block.computeFramePeak( frameIndex ) );
                     const float32 over    = levelDb - threshold;
                     float32       outDb   = levelDb;
                     if ( 2.0f * over >= knee )
@@ -121,18 +116,11 @@ namespace sw
         protected:
             void onParameterChanged() override
             {
-                _attackCoefficient  = computeTimeCoefficient( _listParameter[2] );
-                _releaseCoefficient = computeTimeCoefficient( _listParameter[3] );
+                _attackCoefficient  = AudioBlockView::computeTimeCoefficient( _listParameter[2] );
+                _releaseCoefficient = AudioBlockView::computeTimeCoefficient( _listParameter[3] );
             }
 
         private:
-            /** @brief 시간 상수(ms)에 대한 한 극 계수를 반환합니다. e^(-1 / (τ·fs)) 입니다. */
-            static float32 computeTimeCoefficient( float32 milliseconds )
-            {
-                const float32 samples = MathUtil::max( 1.0f, milliseconds * AudioBlockView::kSamplesPerMillisecond );
-                return MathUtil::pow( MathUtil::kEuler, -1.0f / samples );
-            }
-
             float32 _attackCoefficient;  /**< 어택 계수입니다. */
             float32 _releaseCoefficient; /**< 릴리스 계수입니다. */
             float32 _peakReductionDb;    /**< 붙잡은 감소량(dB)입니다. */
@@ -171,11 +159,7 @@ namespace sw
                 SW_ASSERT( block._channelCount == _channelCount );
                 for ( uint32 frameIndex = 0; frameIndex < block._frameCount; ++frameIndex )
                 {
-                    float32 peak = 0.0f;
-                    for ( uint32 channel = 0; channel < _channelCount; ++channel )
-                    {
-                        peak = MathUtil::max( peak, MathUtil::abs( block.getChannel( channel )[frameIndex] ) );
-                    }
+                    const float32 peak     = block.computeFramePeak( frameIndex );
                     const float32 required = peak > ceiling ? ceiling / peak : 1.0f;
 
                     // 창(최근 window + 1 샘플)의 최솟값을 구한다(단조 덱). 늦춘 샘플(window 전)까지 창에 들어야 평균이 그 샘플의 필요 게인 이하가 된다.
@@ -236,9 +220,8 @@ namespace sw
         protected:
             void onParameterChanged() override
             {
-                const float32 releaseSamples = MathUtil::max( 1.0f, _listParameter[1] * AudioBlockView::kSamplesPerMillisecond );
-                _releaseCoefficient          = MathUtil::pow( MathUtil::kEuler, -1.0f / releaseSamples );
-                const uint32 window          = MathUtil::max( 1u, static_cast<uint32>( _listParameter[2] * AudioBlockView::kSamplesPerMillisecond ) );
+                _releaseCoefficient = AudioBlockView::computeTimeCoefficient( _listParameter[1] );
+                const uint32 window = MathUtil::max( 1u, static_cast<uint32>( _listParameter[2] * AudioBlockView::kSamplesPerMillisecond ) );
                 if ( window != _windowLength || _listDelay.empty() )
                 {
                     _windowLength = window;
@@ -292,8 +275,7 @@ namespace sw
                 static constexpr float32 kFixedGain                       = 0.015f;
                 for ( uint32 channel = 0; channel < _channelCount; ++channel )
                 {
-                    const bool bLfe = AudioChannelLayoutInfo::hasLfe( layout ) && channel == AudioChannelLayoutInfo::kLfeChannelIndex;
-                    if ( bLfe )
+                    if ( AudioChannelLayoutInfo::isLfeChannel( layout, channel ) )
                         continue;
                     _arrWetChannel[_wetChannelCount] = channel;
                     ++_wetChannelCount;
@@ -608,8 +590,7 @@ namespace sw
                 }
                 for ( uint32 channel = 0; channel < _channelCount; ++channel )
                 {
-                    const bool bLfe = AudioChannelLayoutInfo::hasLfe( _layout ) && channel == AudioChannelLayoutInfo::kLfeChannelIndex;
-                    if ( bLfe )
+                    if ( AudioChannelLayoutInfo::isLfeChannel( _layout, channel ) )
                         continue;
                     WetChannel wet;
                     wet._channelIndex   = channel;

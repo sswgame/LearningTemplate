@@ -45,6 +45,16 @@ namespace sw
 
         uint16 getBlockAlign() const { return static_cast<uint16>( _channelCount * ( _bitsPerSample / 8u ) ); }
 
+        /** @brief 16 비트 정수 샘플의 크기(2^15)입니다. 나누면 [-1, 1) 이 된다. */
+        static constexpr float32 kInt16SampleScale = 32768.0f;
+
+        /** @brief 리틀 엔디언 16 비트 정수 샘플 하나를 [-1, 1) float 로 읽습니다. 클립 풀기와 WAV 스트리밍이 같이 쓴다. */
+        static float32 readSampleInt16( const uint8* pSample )
+        {
+            const int16 decodedSample = static_cast<int16>( static_cast<uint16>( pSample[0] ) | ( static_cast<uint16>( pSample[1] ) << 8 ) );
+            return static_cast<float32>( decodedSample ) / kInt16SampleScale;
+        }
+
         // 형식마다 하나씩 두고 확장자로 고르는 디코더입니다. 실패하면 false 를 반환하고 @p outPCM 은 건드리지 않습니다.
         /** @brief RIFF WAV 의 PCM 과 IEEE float(확장형 포함)를 읽습니다. ADPCM 같은 압축 WAV 는 false 를 반환합니다. */
         [[nodiscard]] static bool decodeWAV( const uint8* pBytes, size_t byteCount, AudioPCM& outPCM );

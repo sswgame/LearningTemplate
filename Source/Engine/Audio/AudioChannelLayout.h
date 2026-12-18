@@ -75,6 +75,8 @@ namespace sw
         [[nodiscard]] static constexpr uint32 getChannelMask( AudioChannelLayout layout );
         /** @brief 레이아웃에 LFE 채널이 있는지입니다. 있으면 번호는 `kLfeChannelIndex` 입니다. */
         [[nodiscard]] static constexpr bool hasLfe( AudioChannelLayout layout );
+        /** @brief 채널 @p channelIndex 가 레이아웃의 LFE 채널인지입니다(패너 · 리버브가 그 채널을 건너뛴다). */
+        [[nodiscard]] static constexpr bool isLfeChannel( AudioChannelLayout layout, uint32 channelIndex );
         /** @brief 레이아웃에서 LFE 를 뺀 채널 수입니다(패너의 퍼짐과 리버브 입력 정규화). */
         [[nodiscard]] static constexpr uint32 getFullRangeChannelCount( AudioChannelLayout layout );
 
@@ -104,6 +106,11 @@ namespace sw
     constexpr bool AudioChannelLayoutInfo::hasLfe( AudioChannelLayout layout )
     {
         return layout == AudioChannelLayout::Surround51 || layout == AudioChannelLayout::Surround71;
+    }
+
+    constexpr bool AudioChannelLayoutInfo::isLfeChannel( AudioChannelLayout layout, uint32 channelIndex )
+    {
+        return hasLfe( layout ) && channelIndex == kLfeChannelIndex;
     }
 
     constexpr uint32 AudioChannelLayoutInfo::getFullRangeChannelCount( AudioChannelLayout layout )
