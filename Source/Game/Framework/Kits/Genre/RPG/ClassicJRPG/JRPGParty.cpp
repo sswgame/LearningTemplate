@@ -67,15 +67,11 @@ namespace sw
         }
         for ( const JRPGManualProgress& progress : _listManual )
         {
-            if ( catalog.findManual( progress._manualID ) == nullptr || progress._proficiency < 0 )
+            if ( catalog.findManual( progress._manualID ) == nullptr )
                 return false;
         }
-        for ( const int32 stat : _arrStat )
-        {
-            if ( stat < 0 )
-                return false;
-        }
-        return getStat( JRPGStat::MaxHP ) >= 1 && 0 <= _hp && _hp <= getStat( JRPGStat::MaxHP ) && 0 <= _mp && _mp <= getStat( JRPGStat::MaxMP ) && 0 <= _inner && _inner <= JRPGParty::kInnerMax;
+        // 칸마다의 하한(음수 거절)은 `PROPERTY( Min = 0 )` 이 읽을 때 지킨다(C 배열 `_arrStat` 은 원소마다). 여기는 칸 사이 상한만 본다.
+        return getStat( JRPGStat::MaxHP ) >= 1 && _hp <= getStat( JRPGStat::MaxHP ) && _mp <= getStat( JRPGStat::MaxMP ) && _inner <= JRPGParty::kInnerMax;
     }
 
     JRPGParty::JRPGParty()

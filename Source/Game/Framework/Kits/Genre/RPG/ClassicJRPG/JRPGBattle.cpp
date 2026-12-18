@@ -690,8 +690,8 @@ namespace sw
         // 잠금 전체가 음수이면 시전을 터뜨릴 때 0 으로 나눈다(`_lockTotal + 1`). 시전 중이 아니면 남은 잠금이 없다(터뜨리기 · 취소 · 쓰러짐이 모두 비운다).
         const int32 lockCount = static_cast<int32>( enemy._listLock.size() );
         const int32 lockLimit = static_cast<int32>( pEnemy->_listLock.size() );
-        return 0 <= enemy._hp && enemy._hp <= pEnemy->_stats._maxHP && 0 <= enemy._castTurnsLeft && enemy._castTurnsLeft <= pEnemy->_castTurns &&
-               lockCount <= enemy._lockTotal && enemy._lockTotal <= lockLimit && ( lockCount == 0 || enemy.isCasting() ) && 0 <= enemy._turnsTaken;
+        return enemy._hp <= pEnemy->_stats._maxHP && enemy._castTurnsLeft <= pEnemy->_castTurns && lockCount <= enemy._lockTotal && enemy._lockTotal <= lockLimit &&
+               ( lockCount == 0 || enemy.isCasting() );
     }
 
     bool JRPGBattle::isCommandStateValid( const JRPGCommand& command ) const
