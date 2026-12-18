@@ -36,6 +36,7 @@ namespace sw
     class RHI;
     class SceneSubsystem;
     class IEngineUI;
+    class StaticGameModuleLoader;
 } // namespace sw
 
 namespace sw
@@ -52,13 +53,8 @@ namespace sw
     {
     public:
         // 1) 생성 · 소멸과 initialize/shutdown
-        /** @brief 적재기 @p TLoader 를 `( *this, args… )` 로 만들어 듭니다. 적재기는 루프의 참조를 들고 리로드 콜백에서 루프를 부른다. */
-        template <class TLoader, class... TArgs>
-        explicit GameHostLoop( std::in_place_type_t<TLoader> /*loader*/, TArgs&&... args )
-            : GameHostLoop{}
-        {
-            _moduleLoader = make_unique<TLoader>( *this, std::forward<TArgs>( args )... );
-        }
+        /** @brief 정적 링크 적재기를 든 루프입니다(`makeStatic` 이 `make_unique` 로 부른다 — 적재기 없는 루프는 만들지 않아 기본 생성자는 private 다). */
+        explicit GameHostLoop( std::in_place_type_t<StaticGameModuleLoader> /*loader*/ );
         /** @brief 개발 계층이 만든 동적 적재기(`IHostDevLayer::makeGameModuleLoader`)를 든 루프입니다. 동적 모듈 구성에서 `initializeModuleReload` 뒤에 만든다. */
         explicit GameHostLoop( IHostDevLayer& devLayer );
         ~GameHostLoop() override;
@@ -108,14 +104,10 @@ namespace sw
          */
         void beginFrame();
         /**
-         * @brief 한 프레임의 게임 걸음입니다 — 고정 스텝 @p fixedStepCount 번(`fixedUpdateGame`) 뒤 가변 갱신(`updateGame`). 호스트(App · Server)가 이것 하나로 부른다.
+         * @brief 한 프레임의 게임 걸음입니다 — 고정 스텝 @p fixedStepCount 번(게임 API `fixedUpdate`) 뒤 가변 갱신(`update`). 호스트(App · Server)가 이것 하나로 부른다.
          * @details 두 실행 파일이 같은 순서와 프로파일 구간(`GT.Game.fixedUpdate` · `GT.Game.update`)을 각자 적었다(언리얼 `FEngineLoop::Tick` 의 게임 틱 자리).
          */
         void updateGameFrame( StepSeconds fixedDeltaTime, uint32 fixedStepCount, GameSeconds deltaTime );
-        /** @brief 게임 업데이트를 호출합니다. */
-        void updateGame( GameSeconds deltaTime );
-        /** @brief 물리 같은 고정 주기 게임 업데이트를 호출합니다. */
-        void fixedUpdateGame( StepSeconds fixedDeltaTime );
 
         /** @brief 이번 프레임의 모듈 상태를 반환합니다. beginFrame 뒤에만 유효합니다. */
         const ModuleFrameState& getFrameState() const { return _frameState; }

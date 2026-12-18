@@ -531,15 +531,10 @@ namespace sw
         [[nodiscard]] optional<int32> getClientIndex() const SW_EXCLUDES_LOCK( _mutex ) override;
         void                          collectConnected( vector<int32>& outListConnection ) const SW_EXCLUDES_LOCK( _mutex ) override;
         /** @brief 이 엔드포인트가 지금 디버거 대기를 알리는지 반환합니다. 마지막 `update` 기준이며(`NetEndpointDesc::_debugHold`), Shipping 은 항상 false 입니다. */
-        bool   isDebugHoldAnnounced() const SW_EXCLUDES_LOCK( _mutex );
-        uint64 getRejectedPacketCount() const SW_EXCLUDES_LOCK( _mutex );
+        bool isDebugHoldAnnounced() const SW_EXCLUDES_LOCK( _mutex );
         /** @brief 서버에서 인증기가 이 연결에 지정한 주체(로그인 계정)를 반환합니다. 없으면 0 입니다. */
         uint64 getConnectionPrincipal( int32 connectionID ) const SW_EXCLUDES_LOCK( _mutex ) override;
-        /** @brief 복호, 증명, 키 확인에 실패해 버린 패킷 수입니다(진단과 테스트용). */
-        uint64 getAuthenticationFailureCount() const SW_EXCLUDES_LOCK( _mutex );
-        /** @brief 재전송 방지 윈도우가 버린 패킷 수입니다. */
-        uint64 getReplayRejectedCount() const SW_EXCLUDES_LOCK( _mutex );
-        /** @brief 운영 셈 한 벌을 잠금 한 번에 읽습니다(서버 지표가 틱마다 샤드마다 읽는다 — `NetSessionSubsystem`). */
+        /** @brief 운영 셈 한 벌(버린 패킷 · 인증 실패 · 재전송 거절 · 연결 수)을 잠금 한 번에 읽습니다(서버 지표가 틱마다 샤드마다 읽는다 — `NetSessionSubsystem`). */
         NetEndpointCounters getCounters() const SW_EXCLUDES_LOCK( _mutex );
         /** @brief `update` 가 지금까지 들여다본 슬롯 수의 합입니다(기한이 된 연결만 보는지 확인하는 진단과 테스트용, 감사 N-8). */
         uint64 getSlotVisitCount() const SW_EXCLUDES_LOCK( _mutex );

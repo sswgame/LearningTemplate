@@ -1897,12 +1897,6 @@ namespace sw
         return _clientIndex;
     }
 
-    uint64 NetEndpoint::getRejectedPacketCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _rejectedPacketCount;
-    }
-
     uint64 NetEndpoint::getConnectionPrincipal( int32 connectionID ) const
     {
         ScopedLock<mutex> lock{ _mutex };
@@ -1910,18 +1904,6 @@ namespace sw
             return 0;
         const NetEndpointSlot* pSlot = _slotTable.findConnected( connectionID );
         return pSlot != nullptr && pSlot->_security != nullptr ? pSlot->_security->_principalID : 0;
-    }
-
-    uint64 NetEndpoint::getAuthenticationFailureCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _authenticationFailureCount;
-    }
-
-    uint64 NetEndpoint::getReplayRejectedCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _replayRejectedCount;
     }
 
     NetEndpointCounters NetEndpoint::getCounters() const

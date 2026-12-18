@@ -72,6 +72,12 @@ namespace sw
     {
     }
 
+    GameHostLoop::GameHostLoop( std::in_place_type_t<StaticGameModuleLoader> /*loader*/ )
+        : GameHostLoop{}
+    {
+        _moduleLoader = make_unique<StaticGameModuleLoader>( *this );
+    }
+
     GameHostLoop::GameHostLoop( IHostDevLayer& devLayer )
         : GameHostLoop{}
     {
@@ -151,31 +157,23 @@ namespace sw
     void GameHostLoop::updateGameFrame( StepSeconds fixedDeltaTime, uint32 fixedStepCount, GameSeconds deltaTime )
     {
         // 게임 모듈의 시간도 프로파일 표에 올린다 — 계측 밖이면 "frame breakdown" 에 게임 코드가 쓰는 시간이 한 줄도 없다.
+        // C-ABI 표는 맨 float 를 받는다. 모듈 쪽 표 항목이 다시 형식으로 받는다(`SW_IMPLEMENT_GAME_MODULE`).
+        // 걸음마다 다시 본다 — 게임 걸음 안에서 재시작(`restartGame`)이 인스턴스를 만들지 못하면 `_game` 이 비어 있다.
+        const auto isGameActive = [this]()
+        { return _game != nullptr && _frameState._bGameplayActive == SW_TRUE; };
         {
             SW_PROFILE_SCOPE( "GT.Game.fixedUpdate" );
             for ( uint32 stepIndex = 0; stepIndex < fixedStepCount; ++stepIndex )
             {
-                fixedUpdateGame( fixedDeltaTime );
+                if ( isGameActive() && _gameAPI.fixedUpdate != nullptr )
+                    _gameAPI.fixedUpdate( _game, fixedDeltaTime.count() );
             }
         }
         {
             SW_PROFILE_SCOPE( "GT.Game.update" );
-            updateGame( deltaTime );
+            if ( isGameActive() && _gameAPI.update != nullptr )
+                _gameAPI.update( _game, deltaTime.count() );
         }
-    }
-
-    void GameHostLoop::updateGame( GameSeconds deltaTime )
-    {
-        const bool bCanUpdate = _game != nullptr && _gameAPI.update != nullptr && _frameState._bGameplayActive == SW_TRUE;
-        if ( bCanUpdate )
-            _gameAPI.update( _game, deltaTime.count() ); // C-ABI 표는 맨 float 를 받는다. 모듈 쪽 표 항목이 다시 형식으로 받는다(`SW_IMPLEMENT_GAME_MODULE`)
-    }
-
-    void GameHostLoop::fixedUpdateGame( StepSeconds fixedDeltaTime )
-    {
-        const bool bCanFixedUpdate = _game != nullptr && _gameAPI.fixedUpdate != nullptr && _frameState._bGameplayActive == SW_TRUE;
-        if ( bCanFixedUpdate )
-            _gameAPI.fixedUpdate( _game, fixedDeltaTime.count() );
     }
 
     void GameHostLoop::updateHostModuleUI()

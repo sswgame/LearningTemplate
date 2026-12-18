@@ -142,7 +142,7 @@ namespace sw
          */
         [[nodiscard]] static bool reportOversizeMessage( NetChannelKind channel, int32 size );
         /**
-         * @brief 받은 메시지 하나를 @p outBuffer 의 옛 내용을 지운 뒤 복사해 꺼냅니다. 없으면 false 를 반환합니다.
+         * @brief @p outBuffer 를 비운 뒤 받은 메시지 하나를 꺼내 담습니다(`receiveMessageAppend`). 없으면 false 이고 @p outBuffer 는 비어 있습니다.
          * @details 연결 안의 사본은 지운다. 테스트 · 진단이 쓰고, 키트는 `NetInbound`(`receiveMessageAppend`)로 받는다.
          */
         [[nodiscard]] bool receiveMessage( NetChannelKind channel, SecretBuffer& outBuffer );
