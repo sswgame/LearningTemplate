@@ -8,6 +8,7 @@
 #include "Core/Container/vector.h"
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
+#include "Editor/Common/Job/EditorBackgroundJob.h"
 
 namespace sw::editor
 {
@@ -25,7 +26,7 @@ namespace sw::editor
      *          (보통 몇 ms — 스캔 하나(Release 수 초, Debug 수십 초)보다 짧다). 에디터 자신의 이동은 `EditorAssetFileCommands::moveAsset` 이 색인을 그 자리에서 고친다.
      *          시나리오의 사본 쓰기는 시작 차단 조건(`AssetHotReloadSubsystem::pollContentWatchFence`)이 감시 사건을 기다려 막는다.
      *
-     *          증분 갱신: 색인이 있고 스캔이 돌지 않을 때 변경 번호가 오르면, 바뀐 파일의 목록(`AssetHotReloadSubsystem::takeChangedPaths`)만 워커가 읽고(`EditorAssetIndexChangeJob`)
+     *          증분 갱신: 색인이 있고 스캔이 돌지 않을 때 변경 번호가 오르면, 바뀐 파일의 목록(`AssetHotReloadSubsystem::takeChangedPaths`)만 워커가 읽고(`EditorAssetIndexChangeInput::read`)
      *          UI 스레드는 읽은 줄을 넣는다(`EditorAssetIndex::applyReadChanges` — 생김 · 사라짐 · 내용 변경 모두). 목록을 모를 때(한도 초과)만 전체를 다시 스캔한다.
      */
     class AssetReferenceTracker
@@ -68,15 +69,15 @@ namespace sw::editor
         void requestScan( uint64 contentChangeSerial, AssetHotReloadSubsystem& changeSource );
 
     private:
-        EditorAssetIndex          _index;
-        EditorAssetIndexScanJob   _job;
-        EditorAssetIndexChangeJob _changeJob;           ///< 바뀐 파일의 워커 읽기
-        uint64                    _scanSerial;          ///< 색인이 마지막으로 반영한(스캔은 요청한) `AssetHotReloadSubsystem::getContentChangeSerial` 값
-        uint64                    _changeSerial;        ///< 도는 바뀐 파일 읽기가 담은 변경 번호 — 결과를 넣으면 `_scanSerial` 이 된다
-        uint8                     _bScanRequested  : 1; ///< 스캔을 한 번이라도 요청했다
-        uint8                     _bScanInFlight   : 1; ///< 요청한 스캔의 결과를 아직 색인에 넣지 않았다(도는 중이거나 끝나서 꺼내기를 기다린다)
-        uint8                     _bChangeInFlight : 1; ///< 바뀐 파일 읽기의 결과를 아직 넣지 않았다
-        uint8                     _bDiscardChange  : 1; ///< 그 뒤에 전체 스캔을 요청했다 — 읽기 결과는 버린다
-        [[maybe_unused]] uint8    _reservedFlags   : 4;
+        EditorAssetIndex                                                                 _index;
+        EditorBackgroundJob<EditorAssetIndexScanInput, EditorAssetIndexData>             _job;
+        EditorBackgroundJob<EditorAssetIndexChangeInput, vector<EditorAssetIndexChange>> _changeJob;           ///< 바뀐 파일의 워커 읽기
+        uint64                                                                           _scanSerial;          ///< 색인이 마지막으로 반영한(스캔은 요청한) `AssetHotReloadSubsystem::getContentChangeSerial` 값
+        uint64                                                                           _changeSerial;        ///< 도는 바뀐 파일 읽기가 담은 변경 번호 — 결과를 넣으면 `_scanSerial` 이 된다
+        uint8                                                                            _bScanRequested  : 1; ///< 스캔을 한 번이라도 요청했다
+        uint8                                                                            _bScanInFlight   : 1; ///< 요청한 스캔의 결과를 아직 색인에 넣지 않았다(도는 중이거나 끝나서 꺼내기를 기다린다)
+        uint8                                                                            _bChangeInFlight : 1; ///< 바뀐 파일 읽기의 결과를 아직 넣지 않았다
+        uint8                                                                            _bDiscardChange  : 1; ///< 그 뒤에 전체 스캔을 요청했다 — 읽기 결과는 버린다
+        [[maybe_unused]] uint8                                                           _reservedFlags   : 4;
     };
 } // namespace sw::editor

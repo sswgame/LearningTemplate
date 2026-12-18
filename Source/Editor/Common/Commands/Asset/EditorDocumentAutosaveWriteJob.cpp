@@ -141,30 +141,20 @@ namespace sw::editor
         return FileUtil::readTextFile( _textAbs, outText ).has_value();
     }
 
-    void EditorDocumentAutosaveWriteJob::request( EditorDocumentAutosaveBatch batch )
+    optional<vector<EditorDocumentAutosaveEntry>> EditorDocumentAutosaveBatch::writeAll( const EditorDocumentAutosaveBatch& batch, const StopToken& /*stopToken*/ )
     {
-        const uint32 generation = beginRequest( std::move( batch ) );
-        submitJob( "EditorDocumentAutosaveWrite", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorDocumentAutosaveWriteJob::runJob ), MakeTaskArgs( _pState, generation ) );
-    }
-
-    void EditorDocumentAutosaveWriteJob::runJob( const TaskArgs& args )
-    {
-        const shared_ptr<State>     pState     = args.get<shared_ptr<State>>( 0 );
-        const uint32                generation = args.get<uint32>( 1 );
-        EditorDocumentAutosaveBatch batch;
-        if ( readInput( pState, generation, batch ) == false )
-            return;
         vector<EditorDocumentAutosaveEntry> listWritten;
-        for ( EditorDocumentAutosaveEntry& entry : batch._listEntry )
+        for ( const EditorDocumentAutosaveEntry& entry : batch._listEntry )
         {
             if ( entry.write( batch._sessionFolder ) == false )
             {
                 SW_LOG_WARNING_ID( "EditorDocumentAutosave.CopyFailed", "Autosave: could not write a copy of document '%#'", entry._documentPath );
                 continue;
             }
-            entry._text.clear(); // 게임 스레드는 id · 해시 · 낸 패널만 읽는다
-            listWritten.push_back( std::move( entry ) );
+            EditorDocumentAutosaveEntry written = entry;
+            written._text                       = string{}; // 게임 스레드는 id · 해시 · 낸 패널만 읽는다
+            listWritten.push_back( std::move( written ) );
         }
-        publish( pState, generation, std::move( listWritten ) );
+        return listWritten;
     }
 } // namespace sw::editor

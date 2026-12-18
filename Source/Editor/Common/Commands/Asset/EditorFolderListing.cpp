@@ -124,7 +124,7 @@ namespace sw::editor
         if ( folderAbs.empty() || FileUtil::isFolder( folderAbs ) == false )
             return;
 
-        // 워커(`EditorFolderListingJob`)에서 돈다 — 경로 상태는 부른 쪽이 넘긴 @p assetPaths 다(읽기만 한다).
+        // 워커(`EditorFolderListingInput::collect`)에서 돈다 — 경로 상태는 부른 쪽이 넘긴 @p assetPaths 다(읽기만 한다).
         vector<AbsolutePath>      listFolder;
         vector<EditorContentFile> listFile;
         // 표시용 목록이다(폴더는 위에서 확인했다) — 도중에 멈춘 목록은 collect 가 경로와 함께 알리고, 모은 데까지 보인다.

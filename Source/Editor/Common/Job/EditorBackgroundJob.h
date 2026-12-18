@@ -2,10 +2,11 @@
  * @file EditorBackgroundJob.h
  * @brief 워커가 만들고 게임 스레드가 가져가는 에디터 백그라운드 잡의 공통 뼈대입니다.
  *
- * @details 에디터의 파일 스캔과 로컬라이즈 로드 같은 잡은 모두 같은 규약을 쓴다. 게임 스레드가 `request()` 로 입력을
+ * @details 에디터의 파일 스캔과 로컬라이즈 로드 같은 잡은 모두 같은 규약을 쓴다. 게임 스레드가 `start()` 로 입력을
  *          싣고 세대를 올리면, 워커가 그 세대의 결과를 만들어 싣고, 게임 스레드가 `take()` 로 가져간다. 락, 세대 확인,
  *          플래그 전환을 잡마다 복사하면 한 곳만 틀려도 결과를 잃거나 오래된 세대의 결과가 섞이는 버그가 난다.
- *          그래서 규약은 여기 한 곳에 두고, 각 잡은 입력 타입과 실제 작업 본문만 가진다.
+ *          그래서 규약은 여기 한 곳에 두고, 잡은 입력 형식과 본문 함수 하나만 가진다. 일이 본문 한 번이면 파생 클래스 없이
+ *          `EditorBackgroundJob<입력, 결과>` 를 멤버로 들고 `start<&본문>( 이름, 입력 )` 을 부른다.
  *
  * @note 이 헤더는 구체적인 잡이나 에디터 UI 에 의존하지 않는다. 그래서 단위 테스트가 ImGui 를 끌어오지 않고 규약만
  *       따로 검증할 수 있다.
@@ -13,6 +14,7 @@
 #pragma once
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -58,11 +60,6 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    /** @brief 입력이 없는 잡을 위한 빈 입력입니다. */
-    struct EditorBackgroundNoInput
-    {
-    };
-
     /** @brief `EditorBackgroundJob::take` 가 한 번에 돌려주는 잡 상태입니다. */
     enum class EditorJobPoll : uint8
     {
@@ -79,17 +76,36 @@ namespace sw::editor
      * @brief 워커가 만들고 게임 스레드가 가져가는 잡의 공통 뼈대입니다. 락, 세대, 완료 플래그를 담당합니다.
      * @details 상태를 `shared_ptr` 로 보관해 워커에 넘긴다. 잡 객체(패널 멤버)가 먼저 사라져도 워커는 유효한 메모리에 쓰고
      *          끝난다. 세대 번호는 "요청이 갱신되었으니 오래된 워커의 결과는 버린다" 는 뜻이다.
-     * @tparam TInput  워커에 넘길 입력입니다. 없으면 EditorBackgroundNoInput 입니다.
+     * @tparam TInput  워커에 넘길 입력입니다. 게임 스레드가 찾은 서비스 포인터도 여기 싣는다.
      * @tparam TResult 워커가 만들어 낼 결과입니다.
      */
     template <typename TInput, typename TResult>
     class EditorBackgroundJob
     {
     public:
+        /**
+         * @brief 워커가 도는 본문의 꼴입니다. 입력 사본과 이 요청의 중단 신호를 받아 결과를 돌려준다. 값이 없으면 싣지 않는다(잡은 `Running` 으로 남는다).
+         * @details 중단 신호에 무엇을 할지(결과를 버린다 · 그래도 싣는다 · 일부만 건너뛴다)는 잡마다 달라 본문이 정한다.
+         *          워커는 에디터 범위를 찾지 않으므로 서비스 포인터는 게임 스레드가 입력에 실어 온다.
+         */
+        using JobFunction = optional<TResult> ( * )( const TInput& input, const StopToken& stopToken );
+
         /** @brief 빈 잡을 만듭니다. */
         EditorBackgroundJob()
             : _pState{ sw::make_shared<State>() }
         {
+        }
+
+        /**
+         * @brief 입력을 싣고 세대를 올린 뒤 본문 @p Job 을 워커에 냅니다(게임 스레드). 앞 요청의 결과는 버려진다(`publish` 가 옛 세대를 버린다).
+         * @details 본문은 템플릿 인자로 받는다. 람다 캡처를 델리게이트에 실으면 힙에 올라가고, 위치 인자(`TaskArgs` 번호)를 잡마다 손으로 풀면
+         *          번호가 어긋나도 컴파일되어 런타임에 깨졌다. 인자는 상태 · 세대 둘뿐이고 그 풀기는 `runJob` 한 곳이다.
+         */
+        template <JobFunction Job>
+        void start( string_view name, TInput input )
+        {
+            const uint32 generation = beginRequest( std::move( input ) );
+            submitEditorBackgroundJob( name, SW_DELEGATE_FUNCTION( TaskArgsDelegate, &runJob<Job> ), MakeTaskArgs( _pState, generation ), _jobStage );
         }
 
         /**
@@ -196,9 +212,6 @@ namespace sw::editor
             return _pState->_generation;
         }
 
-        /** @brief 잡을 냅니다(게임 스레드). 이 객체의 스테이지에 넣어 `waitAndTake` 가 이 잡만 기다리게 한다. */
-        void submitJob( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args ) { submitEditorBackgroundJob( name, delegate, args, _jobStage ); }
-
         /** @brief 워커에서 호출합니다. 세대가 아직 유효하면 입력을 복사하고, 오래된 세대면 false 를 반환합니다. */
         [[nodiscard]] static bool readInput( const shared_ptr<State>& pState, uint32 generation, TInput& outInput )
         {
@@ -222,9 +235,6 @@ namespace sw::editor
             return pState->_stopToken;
         }
 
-        /** @brief 워커에서 호출합니다. `readStopSignal` 로 받은 신호가 올라갔으면(nullptr 이면 올라갈 일이 없다) true — 잡은 결과를 싣지 않고 돌아간다. */
-        [[nodiscard]] static bool isStopRaised( const StopToken& stopToken ) { return stopToken.isStopRequested(); }
-
         /** @brief 워커에서 호출합니다. 세대가 아직 유효하면 결과를 싣고 완료로 표시하며, 오래된 세대면 버립니다. */
         static void publish( const shared_ptr<State>& pState, uint32 generation, TResult&& result )
         {
@@ -240,8 +250,23 @@ namespace sw::editor
             pState->_bPending = SW_FALSE;
         }
 
+    private:
+        /** @brief `start` 가 낸 잡의 워커 쪽입니다. 낡은 세대면 본문을 돌리지 않고, 본문이 값을 돌려주면 싣는다. */
+        template <JobFunction Job>
+        static void runJob( const TaskArgs& args )
+        {
+            const shared_ptr<State> pState     = args.get<shared_ptr<State>>( 0 );
+            const uint32            generation = args.get<uint32>( 1 );
+            TInput                  input{};
+            if ( readInput( pState, generation, input ) == false )
+                return;
+            optional<TResult> result = Job( input, readStopSignal( pState ) );
+            if ( result.has_value() )
+                publish( pState, generation, std::move( *result ) );
+        }
+
     protected:
         shared_ptr<State> _pState;
-        TaskStageHandle   _jobStage; ///< 이 객체가 낸 잡(게임 스레드가 `submitJob` 으로 넣는다). 오래 사는 주인이라 한 스테이지를 계속 쓴다
+        TaskStageHandle   _jobStage; ///< 이 객체가 낸 잡(게임 스레드가 `start` 로 넣는다). 오래 사는 주인이라 한 스테이지를 계속 쓴다
     };
 } // namespace sw::editor

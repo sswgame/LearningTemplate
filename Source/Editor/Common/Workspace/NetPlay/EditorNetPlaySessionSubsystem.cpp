@@ -123,14 +123,6 @@ namespace sw::editor
         AbsolutePath _tracePath;
     };
 
-    /** @brief 멈춤 잡의 입력입니다. UI 스레드가 만들어 넘긴다 - 워커는 이 사본만 본다. */
-    struct EditorNetPlayStopInput
-    {
-        vector<sw::thread*>              _listReader;      ///< 합류할 읽기 스레드(주인은 세션의 `_listStoppingProcess` - 잡이 끝날 때까지 산다)
-        vector<EditorNetPlayTraceSource> _listTraceSource; ///< 트레이스를 켠 세션이면 프로세스마다 하나
-        AbsolutePath                     _traceFolder;     ///< 비면 합치지 않는다
-    };
-
     /** @brief 멈춤 잡의 결과입니다. */
     struct EditorNetPlayStopResult
     {
@@ -138,22 +130,18 @@ namespace sw::editor
     };
 
     /**
-     * @class EditorNetPlayStopJob
-     * @brief 끝난 자식의 읽기 스레드를 합류하고 트레이스를 합치는 에디터 백그라운드 잡입니다(`EditorNetPlaySessionSubsystem::advanceStop` 이 낸다).
-     * @details 자식이 모두 끝난 뒤에만 낸다 - 합류는 파이프가 닫힌 읽기 스레드를 기다릴 뿐이라 워커를 오래 잡지 않는다. 합치기는 트레이스 파일 읽기 · JSON 합치기 · 쓰기(IO + CPU)다.
+     * @brief 멈춤 잡의 입력입니다. UI 스레드가 만들어 넘긴다 - 워커는 이 사본만 본다.
+     * @details 잡은 끝난 자식의 읽기 스레드를 합류하고 트레이스를 합친다(`EditorNetPlaySessionSubsystem::advanceStop` 이 낸다).
+     *          자식이 모두 끝난 뒤에만 낸다 - 합류는 파이프가 닫힌 읽기 스레드를 기다릴 뿐이라 워커를 오래 잡지 않는다. 합치기는 트레이스 파일 읽기 · JSON 합치기 · 쓰기(IO + CPU)다.
      */
-    class EditorNetPlayStopJob final : public EditorBackgroundJob<EditorNetPlayStopInput, EditorNetPlayStopResult>
+    struct EditorNetPlayStopInput
     {
-    public:
-        /** @brief 잡을 냅니다(UI 스레드). */
-        void request( EditorNetPlayStopInput input )
-        {
-            const uint32 generation = beginRequest( std::move( input ) );
-            submitJob( "EditorNetPlayStop", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorNetPlayStopJob::runJob ), MakeTaskArgs( _pState, generation ) );
-        }
+        vector<sw::thread*>              _listReader;      ///< 합류할 읽기 스레드(주인은 세션의 `_listStoppingProcess` - 잡이 끝날 때까지 산다)
+        vector<EditorNetPlayTraceSource> _listTraceSource; ///< 트레이스를 켠 세션이면 프로세스마다 하나
+        AbsolutePath                     _traceFolder;     ///< 비면 합치지 않는다
 
         /** @brief 합류와 합치기입니다. 워커 잡과 이 스레드에서 끝까지 기다리는 길(`stopAndWait`)이 같이 쓴다. */
-        static EditorNetPlayStopResult runSessionJob( const EditorNetPlayStopInput& input )
+        static EditorNetPlayStopResult runSession( const EditorNetPlayStopInput& input )
         {
             for ( sw::thread* const pReader : input._listReader )
             {
@@ -165,18 +153,14 @@ namespace sw::editor
             return result;
         }
 
-    private:
-        static void runJob( const TaskArgs& args )
+        /** @brief 워커 본문(`EditorBackgroundJob::start`)입니다. 종료 신호가 올라도 합류는 끝까지 한다 - 세션이 읽기 스레드를 남긴 채 사라지면 안 된다(합치기만 건너뛴다). */
+        static optional<EditorNetPlayStopResult> runJob( const EditorNetPlayStopInput& input, const StopToken& stopToken )
         {
-            const shared_ptr<State> pState     = args.get<shared_ptr<State>>( 0 );
-            const uint32            generation = args.get<uint32>( 1 );
-            EditorNetPlayStopInput  input;
-            if ( readInput( pState, generation, input ) == false )
-                return;
-            // 종료 신호가 올라도 합류는 끝까지 한다 - 세션이 읽기 스레드를 남긴 채 사라지면 안 된다(합치기만 건너뛴다).
-            if ( isStopRaised( readStopSignal( pState ) ) )
-                input._traceFolder = {};
-            publish( pState, generation, runSessionJob( input ) );
+            if ( stopToken.isStopRequested() == false )
+                return runSession( input );
+            EditorNetPlayStopInput joinOnly = input;
+            joinOnly._traceFolder           = {};
+            return runSession( joinOnly );
         }
 
         /** @brief 트레이스를 남긴 프로세스의 파일을 모아 합칩니다. 둘 미만이면 빈 문자열입니다. */
@@ -229,7 +213,7 @@ namespace sw::editor
         , _processes{ *this }
         , _listProcess{}
         , _listStoppingProcess{}
-        , _pStopJob{ make_unique<EditorNetPlayStopJob>() }
+        , _pStopJob{ make_unique<EditorBackgroundJob<EditorNetPlayStopInput, EditorNetPlayStopResult>>() }
         , _listLogLine{}
         , _logSerial{ 0 }
         , _traceFolder{}
@@ -806,10 +790,10 @@ namespace sw::editor
                 input._traceFolder = _traceFolder;
                 if ( placement == ExecutionPlacement::CallingThread )
                 {
-                    finishStop( EditorNetPlayStopJob::runSessionJob( input )._mergedTracePath );
+                    finishStop( EditorNetPlayStopInput::runSession( input )._mergedTracePath );
                     return;
                 }
-                _pStopJob->request( std::move( input ) );
+                _pStopJob->start<&EditorNetPlayStopInput::runJob>( "EditorNetPlayStop", std::move( input ) );
                 _stopPhase = StopPhase::Merging;
                 return;
             }

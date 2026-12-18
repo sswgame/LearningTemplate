@@ -67,7 +67,7 @@ namespace sw::editor
                 _index.makeChangeRequests( listChangedPath, listRequest );
                 _changeSerial    = contentChangeSerial;
                 _bChangeInFlight = SW_TRUE;
-                _changeJob.request( editor::getSubsystem<AssetPaths>().getRootFolderPath(), std::move( listRequest ) );
+                _changeJob.start<&EditorAssetIndexChangeInput::read>( "EditorAssetIndexChange", EditorAssetIndexChangeInput{ editor::getSubsystem<AssetPaths>().getRootFolderPath(), std::move( listRequest ) } );
                 return;
             }
         }
@@ -105,6 +105,6 @@ namespace sw::editor
         // 이 스캔이 지금까지의 변경을 모두 담는다 — 그 뒤에 오는 변경만 기억한다.
         changeSource.discardChangedPaths();
         // 워커는 에디터 범위를 찾지 않는다 — 여기서 찾아 넘긴다. 작업 관리자는 엔진 기동이 늘 올리므로 없으면 버그다.
-        _job.request( editor::getSubsystem<AssetPaths>().getRootFolderPath(), &editor::getSubsystem<TaskSubsystem>() );
+        _job.start<&EditorAssetIndexScanInput::scan>( "EditorAssetIndexScan", EditorAssetIndexScanInput{ editor::getSubsystem<AssetPaths>().getRootFolderPath(), &editor::getSubsystem<TaskSubsystem>() } );
     }
 } // namespace sw::editor

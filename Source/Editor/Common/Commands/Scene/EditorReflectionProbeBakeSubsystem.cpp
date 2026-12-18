@@ -41,17 +41,6 @@ namespace sw::editor
         };
     } // namespace
 
-    /**
-     * @brief 접기 잡의 입력입니다. UI 스레드가 만든다. 워커는 찍은 면(읽기만)과 글 사본만 본다.
-     * @details 쓸 경로를 주지 않는다. 파일 쓰기 문(`AssetWriter`)은 알림 · 에디터 서비스를 찾으므로 UI 스레드에서만 부른다(`editor::findSubsystem` 은 다른 스레드에서 멈춘다).
-     */
-    struct EditorReflectionProbeFilterInput
-    {
-        shared_ptr<const ReflectionProbeCapture> _pCapture{};
-        string                                   _assetPath{};
-        uint64                                   _objectID{ 0 };
-    };
-
     /** @brief 접기 잡의 결과입니다. */
     struct EditorReflectionProbeFilterResult
     {
@@ -63,28 +52,21 @@ namespace sw::editor
     };
 
     /**
-     * @class EditorReflectionProbeFilterJob
-     * @brief 찍은 면을 풀고(half → float) 접고 거르는 에디터 백그라운드 잡입니다. `.reflprobe` 쓰기와 프로브에 넘기기는 결과를 받은 UI 스레드가 한다.
+     * @brief 접기 잡의 입력입니다. UI 스레드가 만든다. 워커는 찍은 면(읽기만)과 글 사본만 본다.
+     * @details 쓸 경로를 주지 않는다. 파일 쓰기 문(`AssetWriter`)은 알림 · 에디터 서비스를 찾으므로 UI 스레드에서만 부른다(`editor::findSubsystem` 은 다른 스레드에서 멈춘다).
      */
-    class EditorReflectionProbeFilterJob final : public EditorBackgroundJob<EditorReflectionProbeFilterInput, EditorReflectionProbeFilterResult>
+    struct EditorReflectionProbeFilterInput
     {
-    public:
-        /** @brief 잡을 냅니다(UI 스레드). */
-        void request( EditorReflectionProbeFilterInput input )
-        {
-            const uint32 generation = beginRequest( std::move( input ) );
-            submitJob( "EditorReflectionProbeFilter", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorReflectionProbeFilterJob::runJob ),
-                       MakeTaskArgs( _pState, generation ) );
-        }
+        shared_ptr<const ReflectionProbeCapture> _pCapture{};
+        string                                   _assetPath{};
+        uint64                                   _objectID{ 0 };
 
-    private:
-        static void runJob( const TaskArgs& args )
+        /**
+         * @brief 워커 본문(`EditorBackgroundJob::start`): 찍은 면을 풀고(half → float) 접고 거릅니다. `.reflprobe` 쓰기와 프로브에 넘기기는 결과를 받은 UI 스레드가 한다.
+         * @details 종료 신호를 보지 않고 늘 싣는다(프로브 하나라 짧다).
+         */
+        static optional<EditorReflectionProbeFilterResult> filter( const EditorReflectionProbeFilterInput& input, const StopToken& /*stopToken*/ )
         {
-            const shared_ptr<State>          pState     = args.get<shared_ptr<State>>( 0 );
-            const uint32                     generation = args.get<uint32>( 1 );
-            EditorReflectionProbeFilterInput input;
-            if ( readInput( pState, generation, input ) == false )
-                return;
             EditorReflectionProbeFilterResult result;
             result._assetPath         = input._assetPath;
             result._objectID          = input._objectID;
@@ -97,7 +79,7 @@ namespace sw::editor
                 result._bSucceeded = false;
                 result._error      = "the baker produced no reflection data";
             }
-            publish( pState, generation, std::move( result ) );
+            return result;
         }
     };
 
@@ -124,7 +106,7 @@ namespace sw::editor
         : EditorBakeSubsystem{
               { "Bake Reflection Probes", "Nothing to bake - add a Reflection Probe", "probe(s)" }
     },
-        _pFilterJob{ make_unique<EditorReflectionProbeFilterJob>() }
+        _pFilterJob{ make_unique<EditorBackgroundJob<EditorReflectionProbeFilterInput, EditorReflectionProbeFilterResult>>() }
     {
     }
 
@@ -248,7 +230,7 @@ namespace sw::editor
         input._pCapture  = make_shared<const ReflectionProbeCapture>( std::move( listCapture[0] ) );
         input._assetPath = assetPath;
         input._objectID  = objectID;
-        _pFilterJob->request( std::move( input ) );
+        _pFilterJob->start<&EditorReflectionProbeFilterInput::filter>( "EditorReflectionProbeFilter", std::move( input ) );
     }
 
     void EditorReflectionProbeBakeSubsystem::onFinish()

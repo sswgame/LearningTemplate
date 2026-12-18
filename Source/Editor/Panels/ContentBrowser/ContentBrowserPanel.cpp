@@ -140,7 +140,7 @@ namespace sw::editor
     // 콘텐츠 브라우저 감시 값은 닫힌 창도 읽는다 — 목록 · 색인 · 컬렉션은 창을 닫아도 남는다.
     SW_AUTOMATION_ANY_PANEL_WATCH( editorContentGameRootCount, "Editor.ContentGameRootCount", "Game pack roots the Content Browser lists (the active game's packs, shared packs not counted)",
                                    ContentBrowserPanel, &ContentBrowserPanel::getGameRootCount, Simulation );
-    // 활동 수 없음: 역색인 스캔은 워커 잡 하나(`EditorAssetIndexScanJob`)가 다 읽은 색인을 끝에 넘긴다 — 읽은 파일 수(`getScannedFileCount`)도 그때에야 보인다.
+    // 활동 수 없음: 역색인 스캔은 워커 잡 하나(`EditorAssetIndexScanInput::scan`)가 다 읽은 색인을 끝에 넘긴다 — 읽은 파일 수(`getScannedFileCount`)도 그때에야 보인다.
     SW_AUTOMATION_WALL_WATCH( editorReferenceIndexReady, "Editor.ReferenceIndexReady",
                               "1 when the editor reference index reflects the last Content/ change the editor saw (built, no scan in flight)",
                               &ContentBrowserPanelInternal::readReferenceIndexReady, nullptr, Simulation );

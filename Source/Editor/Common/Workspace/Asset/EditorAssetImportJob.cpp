@@ -51,11 +51,9 @@ namespace sw::editor
         input._pTaskManager = pTaskManager;
         input._pInputIndex  = _pInputIndex;
         _cancel             = StopSource{};
+        input._cancel       = _cancel.getToken();
 
-        const uint32 generation = beginRequest( std::move( input ) );
-        submitJob( "EditorAssetImport",
-                   SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorAssetImportJob::runJob ),
-                   MakeTaskArgs( _pState, generation, _cancel.getToken() ) );
+        start<&EditorAssetImportJob::run>( "EditorAssetImport", std::move( input ) );
         return true;
     }
 
@@ -64,18 +62,9 @@ namespace sw::editor
         _cancel.requestStop();
     }
 
-    void EditorAssetImportJob::runJob( const TaskArgs& args )
+    optional<EditorAssetImportResult> EditorAssetImportJob::run( const EditorAssetImportInput& input, const StopToken& stopToken )
     {
-        const shared_ptr<State> pState     = args.get<shared_ptr<State>>( 0 );
-        const uint32            generation = args.get<uint32>( 1 );
-        const StopToken         cancel     = args.get<StopToken>( 2 );
-
-        EditorAssetImportInput input;
-        if ( readInput( pState, generation, input ) == false )
-            return;
-
         // 종료 신호는 사용자 취소와 같이 다룬다 — 도는 임포트는 끝내고 남은 원본은 건너뛴다(원본마다 임포트는 중간에 끊을 수 없다).
-        const StopToken         stopToken = readStopSignal( pState );
         EditorAssetImportResult result;
         result._listItem.resize( input._listItem.size() );
         for ( size_t index = 0; index < input._listItem.size(); ++index )
@@ -100,7 +89,7 @@ namespace sw::editor
         for ( const vector<uint32>& listBatchItem : planBatches( input._listItem ) )
         {
             AssetSourceBatch batch{ *input._pAssetPaths, input._pTaskManager };
-            batch._control._cancel   = cancel;
+            batch._control._cancel   = input._cancel;
             batch._control._shutdown = stopToken;
             for ( const uint32 itemIndex : listBatchItem )
             {
@@ -121,7 +110,6 @@ namespace sw::editor
         {
             result._bCanceled = result._bCanceled || itemResult._bRan == false;
         }
-
-        publish( pState, generation, std::move( result ) );
+        return result;
     }
 } // namespace sw::editor

@@ -206,8 +206,6 @@ namespace sw::editor
             /** @brief 에디터가 본 `Content/` 변경 번호입니다. 창은 에디터 범위가 있어야 도므로 컨텍스트와 핫 리로드는 필수입니다. */
             [[nodiscard]] static AssetHotReloadSubsystem& getHotReload() { return editor::getSubsystem<AssetHotReloadSubsystem>(); }
             [[nodiscard]] static uint64                   getContentChangeSerial() { return getHotReload().getContentChangeSerial(); }
-
-            static EditorSourceControlSubsystem& getSourceControl() { return editor::getSubsystem<EditorSourceControlSubsystem>(); }
         };
     } // namespace
 } // namespace sw::editor
@@ -342,7 +340,11 @@ namespace sw::editor
 
     void ContentBrowserViewModel::refreshCurrentFolder()
     {
-        _folderJob.request( _selectedFolderAbs, _bListingRecursive ? ScanDepth::Recursive : ScanDepth::TopOnly );
+        EditorFolderListingInput input;
+        input._folder      = _selectedFolderAbs;
+        input._pAssetPaths = &editor::getSubsystem<AssetPaths>(); // 워커는 서비스를 찾지 않는다 — 여기서 넘긴다
+        input._depth       = _bListingRecursive ? ScanDepth::Recursive : ScanDepth::TopOnly;
+        _folderJob.start<&EditorFolderListingInput::collect>( "EditorFolderListing", std::move( input ) );
         _bFolderDirty = SW_FALSE;
     }
 
@@ -806,12 +808,12 @@ namespace sw::editor
     {
         if ( entry._bIsFolder )
             return {};
-        return ContentBrowserViewModelInternal::getSourceControl().describeStatus( entry._absolutePath, entry._bReadOnly );
+        return EditorSourceControlSubsystem::getInEditorScope().describeStatus( entry._absolutePath, entry._bReadOnly );
     }
 
     bool ContentBrowserViewModel::isLocked( const AssetEntry& entry )
     {
-        return ContentBrowserViewModelInternal::getSourceControl().findLock( entry._absolutePath ) != nullptr;
+        return EditorSourceControlSubsystem::getInEditorScope().findLock( entry._absolutePath ) != nullptr;
     }
 
     bool ContentBrowserViewModel::openAsset( string_view assetPath )
@@ -822,11 +824,6 @@ namespace sw::editor
     void ContentBrowserViewModel::showInFileExplorer( string_view absolutePath )
     {
         (void)EditorAssetFileCommands::showInFileExplorer( absolutePath ); // 실패는 그 함수가 로그에 남긴다
-    }
-
-    EditorSourceControlSubsystem& ContentBrowserViewModel::getSourceControl()
-    {
-        return ContentBrowserViewModelInternal::getSourceControl();
     }
 
     string ContentBrowserViewModel::findMainSelectionAssetID()

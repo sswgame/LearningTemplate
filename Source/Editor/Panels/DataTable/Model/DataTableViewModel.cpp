@@ -307,7 +307,7 @@ namespace sw::editor
             else
             {
                 _requestedProjectIndex = _selectedProjectIndex.get();
-                _localizationJob.request( _listLocalizationProject[static_cast<size_t>( _selectedProjectIndex.get() )] );
+                _localizationJob.start<&EditorDataTableCommands::loadLocalizationJob>( "EditorLocalizationLoad", _listLocalizationProject[static_cast<size_t>( _selectedProjectIndex.get() )] );
             }
         }
 
@@ -316,7 +316,7 @@ namespace sw::editor
         if ( gameDataPoll == EditorJobPoll::Ready )
             setGameDataFiles( std::move( listGameData ) );
         else if ( _bGameDataLoaded == false && gameDataPoll == EditorJobPoll::Idle )
-            _gameDataJob.request();
+            reloadGameDataFiles();
     }
 
     bool DataTableViewModel::saveDocument( AssetWriter& writer )
@@ -558,7 +558,8 @@ namespace sw::editor
     void DataTableViewModel::reloadGameDataFiles()
     {
         _bGameDataLoaded = SW_FALSE;
-        _gameDataJob.request();
+        // data 폴더(활성 게임이 싣는 팩마다)는 여기(에디터 스레드)서 찾아 넘긴다 — 에디터 상태는 워커가 읽지 않는다.
+        _gameDataJob.start<&EditorDataTableCommands::collectGameDataJob>( "EditorGameDataScan", EditorDataTableCommands::collectGameDataFolderPaths() );
     }
 
     void DataTableViewModel::replaceGameDataRawText( string_view text )

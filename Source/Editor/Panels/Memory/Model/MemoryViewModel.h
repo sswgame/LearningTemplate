@@ -104,17 +104,6 @@ namespace sw::editor
         string _error{}; ///< 실패면 이유
     };
 
-    /** @class MemoryExportJob @brief CSV 를 워커에서 씁니다(큰 표의 글 짓기 · 쓰기가 UI 를 막지 않게). 에디터 백그라운드 잡이라 시나리오의 정지 대기가 끝을 기다린다. */
-    class MemoryExportJob final : public EditorBackgroundJob<MemoryExportRequest, MemoryPanelExportResult>
-    {
-    public:
-        /** @brief @p request 를 쓰게 냅니다. */
-        void request( MemoryExportRequest request );
-
-    private:
-        static void runJob( const TaskArgs& args );
-    };
-
     /**
      * @class MemoryViewModel
      * @brief Memory 창의 ViewModel 입니다. 파일 머리말 참고. 게임(UI) 스레드에서만 부릅니다.
@@ -201,7 +190,8 @@ namespace sw::editor
         string                                       _statusLine;
         uint32                                       _visibleRowCount;
         uint32                                       _finishedExportCount;
-        MemoryExportJob                              _exportJob;
-        SortOrder                                    _sortOrder;
+        /// CSV 를 워커에서 쓴다(큰 표의 글 짓기 · 쓰기가 UI 를 막지 않게). 에디터 백그라운드 잡이라 시나리오의 정지 대기가 끝을 기다린다
+        EditorBackgroundJob<MemoryExportRequest, MemoryPanelExportResult> _exportJob;
+        SortOrder                                                         _sortOrder;
     };
 } // namespace sw::editor

@@ -121,8 +121,6 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    class EditorSourceControlSubsystem;
-
     struct EditorNewAssetTemplate;
 
     /** @brief 이름이 있는 콘텐츠 루트입니다. 표시 이름과 절대 경로를 가집니다. */
@@ -175,8 +173,6 @@ namespace sw::editor
         [[nodiscard]] static AbsolutePath findPayloadAssetFile( uint64 payloadID );
         /** @brief OS 파일 탐색기에서 @p absolutePath 를 보입니다. */
         static void showInFileExplorer( string_view absolutePath );
-        /** @brief 버전 관리 창구입니다(잠금 배지 · 체크아웃 메뉴). */
-        [[nodiscard]] static EditorSourceControlSubsystem& getSourceControl();
         /** @brief 메인 씬 선택이 가리키는 에셋의 에셋 id 입니다(선택 동기화 — 미리보기 창의 선택은 따르지 않는다). 없으면 빈 글입니다. */
         [[nodiscard]] static string findMainSelectionAssetID();
         /** @brief 참조 역색인이 마지막 `Content/` 변경을 반영했으면 @p outCurrent 가 true 입니다. 에디터 범위가 없으면 false 를 돌려줍니다(감시 값). */
@@ -363,30 +359,30 @@ namespace sw::editor
         void expandSubAssets( string_view sourceID );
 
     private:
-        vector<ContentBrowserRoot>       _listRoot;
-        vector<AssetEntry>               _listEntry;
-        AbsolutePath                     _selectedFolderAbs;
-        vector<ContentBrowserBreadcrumb> _listBreadcrumb; /**< 지금 폴더의 브레드크럼 경로. 예: "Favorites / Shaders / bin" */
-        AbsolutePath                     _selectedAssetAbs;
-        AbsolutePath                     _importFolderAbs;      /**< 임포트 대화상자를 연 때의 폴더 */
-        ContentBrowserHistory            _history;              /**< 뒤로 가기 · 앞으로 가기 이력 */
-        ContentBrowserFileActions        _fileActions;          /**< 이름 바꾸기와 삭제 확인을 기다리는 상태, 디스크를 바꾸는 작업 */
-        ContentBrowserMoveQueue          _pendingMoves;         /**< 역색인이 따라오기를 기다리는 옮기기(`commitRename` · `moveAssetToFolder`) */
-        AbsolutePath                     _moveRequestSourceAbs; /**< 확인을 기다리는 끌어 놓기의 원본(파일 · 폴더). 비었으면 없다 */
-        AbsolutePath                     _moveRequestFolderAbs; /**< 그 대상 폴더 */
-        EditorAssetMovePlan              _moveRequestPlan;      /**< 그 계획(미리보기) */
-        ContentBrowserReferenceSearch    _referenceSearch;      /**< 마지막 참조 찾기의 결과(색인은 `AssetHotReloadSubsystem` 의 것) */
-        ContentBrowserImportQueue        _importQueue;          /**< 파일 대화상자가 고른 임포트 경로. 메인 스레드가 꺼내 임포트한다 */
-        ContentBrowserTypeFilter         _typeFilter;           /**< 종류 필터 목록과 고른 필터. 종류 등록이 바뀌면 다시 만든다 */
-        EditorFolderListingJob           _folderJob;
-        ContentBrowserFolderCache        _folderCache;             /**< 폴더 트리의 하위 폴더. 그릴 때마다 디스크를 읽지 않도록 캐시한다 */
-        uint64                           _seenContentChangeSerial; /**< 마지막으로 반영한 `AssetHotReloadSubsystem::getContentChangeSerial` */
-        vector<string>                   _listExpandedSourceID;    /**< 하위 에셋을 펼친 원본의 에셋 id(정규화). 폴더를 옮겨도 남는다(유니티 프로젝트 창과 같다) */
-        vector<string>                   _listGamePackRoot;        /**< 활성 게임이 싣는 팩(`EditorPaths::collectGamePackRoots`, `refreshRoots` 가 읽는다 — 그릴 때마다 매니페스트를 읽지 않는다) */
-        uint32                           _gameRootCount;           /**< `_listRoot` 가운데 게임 팩 루트의 수(`refreshRoots` 가 센다) */
-        uint8                            _bRootsDirty         : 1;
-        uint8                            _bFolderDirty        : 1;
-        uint8                            _bListingRecursive   : 1; /**< 지금 목록에 하위 폴더의 파일까지 포함한다(검색 중) */
-        uint8                            _bMoveRequestPlanned : 1; /**< 확인을 기다리는 옮기기의 계획을 세웠다(역색인이 따라온 뒤) */
+        vector<ContentBrowserRoot>                                                      _listRoot;
+        vector<AssetEntry>                                                              _listEntry;
+        AbsolutePath                                                                    _selectedFolderAbs;
+        vector<ContentBrowserBreadcrumb>                                                _listBreadcrumb; /**< 지금 폴더의 브레드크럼 경로. 예: "Favorites / Shaders / bin" */
+        AbsolutePath                                                                    _selectedAssetAbs;
+        AbsolutePath                                                                    _importFolderAbs;         /**< 임포트 대화상자를 연 때의 폴더 */
+        ContentBrowserHistory                                                           _history;                 /**< 뒤로 가기 · 앞으로 가기 이력 */
+        ContentBrowserFileActions                                                       _fileActions;             /**< 이름 바꾸기와 삭제 확인을 기다리는 상태, 디스크를 바꾸는 작업 */
+        ContentBrowserMoveQueue                                                         _pendingMoves;            /**< 역색인이 따라오기를 기다리는 옮기기(`commitRename` · `moveAssetToFolder`) */
+        AbsolutePath                                                                    _moveRequestSourceAbs;    /**< 확인을 기다리는 끌어 놓기의 원본(파일 · 폴더). 비었으면 없다 */
+        AbsolutePath                                                                    _moveRequestFolderAbs;    /**< 그 대상 폴더 */
+        EditorAssetMovePlan                                                             _moveRequestPlan;         /**< 그 계획(미리보기) */
+        ContentBrowserReferenceSearch                                                   _referenceSearch;         /**< 마지막 참조 찾기의 결과(색인은 `AssetHotReloadSubsystem` 의 것) */
+        ContentBrowserImportQueue                                                       _importQueue;             /**< 파일 대화상자가 고른 임포트 경로. 메인 스레드가 꺼내 임포트한다 */
+        ContentBrowserTypeFilter                                                        _typeFilter;              /**< 종류 필터 목록과 고른 필터. 종류 등록이 바뀌면 다시 만든다 */
+        EditorBackgroundJob<EditorFolderListingInput, vector<EditorFolderListingEntry>> _folderJob;               /**< 고른 폴더의 항목 읽기(워커, `EditorFolderListingInput::collect`) */
+        ContentBrowserFolderCache                                                       _folderCache;             /**< 폴더 트리의 하위 폴더. 그릴 때마다 디스크를 읽지 않도록 캐시한다 */
+        uint64                                                                          _seenContentChangeSerial; /**< 마지막으로 반영한 `AssetHotReloadSubsystem::getContentChangeSerial` */
+        vector<string>                                                                  _listExpandedSourceID;    /**< 하위 에셋을 펼친 원본의 에셋 id(정규화). 폴더를 옮겨도 남는다(유니티 프로젝트 창과 같다) */
+        vector<string>                                                                  _listGamePackRoot;        /**< 활성 게임이 싣는 팩(`EditorPaths::collectGamePackRoots`, `refreshRoots` 가 읽는다 — 그릴 때마다 매니페스트를 읽지 않는다) */
+        uint32                                                                          _gameRootCount;           /**< `_listRoot` 가운데 게임 팩 루트의 수(`refreshRoots` 가 센다) */
+        uint8                                                                           _bRootsDirty         : 1;
+        uint8                                                                           _bFolderDirty        : 1;
+        uint8                                                                           _bListingRecursive   : 1; /**< 지금 목록에 하위 폴더의 파일까지 포함한다(검색 중) */
+        uint8                                                                           _bMoveRequestPlanned : 1; /**< 확인을 기다리는 옮기기의 계획을 세웠다(역색인이 따라온 뒤) */
     };
 } // namespace sw::editor

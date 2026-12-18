@@ -37,20 +37,6 @@ namespace sw::editor
     };
 
     /**
-     * @class ModuleCatalogLoadJob
-     * @brief 카탈로그 폴더를 워커에서 읽습니다 — 매니페스트는 모듈마다 파일 하나(100 개 넘음)라 키트가 늘수록 첫 그리기가 느려졌다.
-     */
-    class ModuleCatalogLoadJob final : public EditorBackgroundJob<AbsolutePath, ModuleCatalogSnapshot>
-    {
-    public:
-        /** @brief 워커에 폴더 @p folder 를 읽으라고 요청합니다. */
-        void request( const AbsolutePath& folder );
-
-    private:
-        static void runJob( const TaskArgs& args );
-    };
-
-    /**
      * @class ModulesViewModel
      * @brief 모듈 창의 상태와 명령입니다. 파일 머리말 참고.
      */
@@ -127,18 +113,19 @@ namespace sw::editor
         [[nodiscard]] bool writeProjectOverride( const AbsolutePath& path );
 
     private:
-        ModuleCatalogLoadJob        _loadJob;
-        ModuleCatalog               _catalog;
-        ModuleResolution            _resolution;
-        string                      _loadError;
-        string                      _selectedModule; ///< 상세 영역에 보이는 모듈(비면 상세를 그리지 않는다)
-        string                      _pendingModule;  ///< 미리보기 중인 모듈(비면 묻지 않는다)
-        int32                       _kindFilter;     ///< 보일 종류(`ModuleKind` 값, -1 은 전부)
-        ModuleStateFilter           _stateFilter;
-        vector<ModuleInactiveEntry> _listNewlyInactive;
-        vector<string>              _listNewlyActive;
-        uint8                       _bPendingEnabled    : 1;
-        uint8                       _bChangedSinceStart : 1; ///< 이 실행에서 매니페스트를 고쳤다 — 빌드 · 다시 시작 띠를 보인다
-        uint8                       _bLoaded            : 1; ///< 카탈로그를 한 번 읽었다
+        /// 카탈로그 폴더를 워커에서 읽는다 — 매니페스트는 모듈마다 파일 하나(100 개 넘음)라 키트가 늘수록 첫 그리기가 느려졌다
+        EditorBackgroundJob<AbsolutePath, ModuleCatalogSnapshot> _loadJob;
+        ModuleCatalog                                            _catalog;
+        ModuleResolution                                         _resolution;
+        string                                                   _loadError;
+        string                                                   _selectedModule; ///< 상세 영역에 보이는 모듈(비면 상세를 그리지 않는다)
+        string                                                   _pendingModule;  ///< 미리보기 중인 모듈(비면 묻지 않는다)
+        int32                                                    _kindFilter;     ///< 보일 종류(`ModuleKind` 값, -1 은 전부)
+        ModuleStateFilter                                        _stateFilter;
+        vector<ModuleInactiveEntry>                              _listNewlyInactive;
+        vector<string>                                           _listNewlyActive;
+        uint8                                                    _bPendingEnabled    : 1;
+        uint8                                                    _bChangedSinceStart : 1; ///< 이 실행에서 매니페스트를 고쳤다 — 빌드 · 다시 시작 띠를 보인다
+        uint8                                                    _bLoaded            : 1; ///< 카탈로그를 한 번 읽었다
     };
 } // namespace sw::editor

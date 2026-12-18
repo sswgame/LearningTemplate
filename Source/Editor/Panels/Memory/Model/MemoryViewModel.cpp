@@ -103,22 +103,14 @@ namespace sw::editor
             {
                 return kind == MemoryColumnKind::Bytes ? MemoryViewModel::formatBytes( value ) : toCountText( value );
             }
+
+            /** @brief 내보내기 잡의 워커 본문입니다(`EditorBackgroundJob::start`). 종료 신호를 보지 않고 늘 싣는다 — 시나리오의 정지 대기가 끝난 수를 센다. */
+            static optional<MemoryPanelExportResult> writeExport( const MemoryExportRequest& input, const StopToken& /*stopToken*/ );
         };
     } // namespace
 
-    void MemoryExportJob::request( MemoryExportRequest request )
+    optional<MemoryPanelExportResult> MemoryViewModelInternal::writeExport( const MemoryExportRequest& input, const StopToken& /*stopToken*/ )
     {
-        const uint32 generation = beginRequest( std::move( request ) );
-        submitJob( "MemoryExportWrite", SW_DELEGATE_FUNCTION( TaskArgsDelegate, MemoryExportJob::runJob ), MakeTaskArgs( _pState, generation ) );
-    }
-
-    void MemoryExportJob::runJob( const TaskArgs& args )
-    {
-        const shared_ptr<State> pState     = args.get<shared_ptr<State>>( 0 );
-        const uint32            generation = args.get<uint32>( 1 );
-        MemoryExportRequest     input;
-        if ( readInput( pState, generation, input ) == false )
-            return;
         MemoryPanelExportResult jobResult{};
         jobResult._folder = input._folder.str();
         if ( input._bWholeSnapshot != SW_FALSE && input._pSnapshot != nullptr )
@@ -149,7 +141,7 @@ namespace sw::editor
                 jobResult._error = string( errorBuilder.view() );
             }
         }
-        publish( pState, generation, std::move( jobResult ) );
+        return jobResult;
     }
 
     MemoryViewModel::MemoryViewModel()
@@ -575,7 +567,7 @@ namespace sw::editor
             fileNameBuilder.appendFormat( "%#.csv", name );
             request._fileName = string( fileNameBuilder.view() );
         }
-        _exportJob.request( std::move( request ) );
+        _exportJob.start<&MemoryViewModelInternal::writeExport>( "MemoryExportWrite", std::move( request ) );
     }
 
     void MemoryViewModel::exportSnapshot()
@@ -589,6 +581,6 @@ namespace sw::editor
         request._pSnapshot      = _listSnapshot[static_cast<size_t>( _currentIndex.get() )];
         request._folder         = folder;
         request._bWholeSnapshot = SW_TRUE;
-        _exportJob.request( std::move( request ) );
+        _exportJob.start<&MemoryViewModelInternal::writeExport>( "MemoryExportWrite", std::move( request ) );
     }
 } // namespace sw::editor

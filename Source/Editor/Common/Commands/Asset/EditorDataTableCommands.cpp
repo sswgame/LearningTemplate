@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Commands/Asset/EditorDataTableCommands.h"
 
+#include "Core/Concurrency/StopToken.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
@@ -321,5 +322,33 @@ namespace sw::editor
             outList.push_back( std::move( entry ) );
         }
         return bListed;
+    }
+
+    optional<LocalizationSheet> EditorDataTableCommands::loadLocalizationJob( const string& projectPath, const StopToken& stopToken )
+    {
+        if ( stopToken.isStopRequested() )
+            return nullopt; // 종료가 시작됐다 — 읽기를 시작하지 않는다
+        LocalizationSheet sheet;
+        (void)loadLocalizationProject( projectPath, sheet ); // 읽지 못한 테이블은 경고로 남고 그 칸만 빈다(저장은 그 파일을 덮지 않는다)
+        if ( stopToken.isStopRequested() )
+            return nullopt;
+        return sheet;
+    }
+
+    optional<vector<GameDataFileEntry>> EditorDataTableCommands::collectGameDataJob( const vector<DiskPath>& listDataFolder, const StopToken& stopToken )
+    {
+        if ( stopToken.isStopRequested() )
+            return nullopt;
+        vector<GameDataFileEntry> listEntry;
+        vector<GameDataFileEntry> listFolderEntry;
+        for ( const DiskPath& dataFolder : listDataFolder )
+        {
+            // 표시용 목록이다 — data 폴더가 없으면 빈 목록이 맞고, 도중에 멈춘 목록은 경로와 함께 알린 뒤 모은 데까지 보인다.
+            (void)collectGameDataFiles( dataFolder, listFolderEntry );
+            listEntry.insert( listEntry.end(), listFolderEntry.begin(), listFolderEntry.end() );
+        }
+        if ( stopToken.isStopRequested() )
+            return nullopt;
+        return listEntry;
     }
 } // namespace sw::editor

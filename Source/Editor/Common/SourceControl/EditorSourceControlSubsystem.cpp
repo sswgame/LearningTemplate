@@ -7,10 +7,53 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+
 #include "Editor/Common/Job/EditorExternalToolJob.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 
 namespace sw::editor
 {
+    EditorSourceControlSubsystem* EditorSourceControlSubsystem::findInEditorScope()
+    {
+        const bool bEditorActive = editor::isEditorShellActive();
+        return bEditorActive ? &editor::getSubsystem<EditorSourceControlSubsystem>() : nullptr;
+    }
+
+    EditorSourceControlSubsystem& EditorSourceControlSubsystem::getInEditorScope()
+    {
+        return editor::getSubsystem<EditorSourceControlSubsystem>();
+    }
+
+    namespace
+    {
+        struct SourceControlDevCommandsInternal
+        {
+            /** @brief `sourcecontrol.history <저장소 기준 경로>`: 파일 하나의 최근 커밋을 읽는다(History 단추와 같다. 바뀌지 않은 파일도 된다). */
+            static DevCommandResult runHistory( const vector<string>& listArgument )
+            {
+                string                              reply;
+                EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
+                if ( pSourceControl == nullptr )
+                    return DevCommandFailure::invalidArguments();
+                if ( pSourceControl->requestHistory( listArgument[0] ) )
+                {
+                    StringBuilder<constant::buffer::kMax256> replyBuilder;
+                    replyBuilder.appendFormat( "reading history of %#", listArgument[0] );
+                    reply = string( replyBuilder.view() );
+                }
+                else
+                {
+                    return DevCommandFailure::make( "source control does not track changes (no git)" );
+                }
+                return DevCommandReply::ok( reply );
+            }
+        };
+    } // namespace
+
+    SW_DEV_COMMAND( SourceControlHistory, "sourcecontrol.history", "sourcecontrol.history <repository path>", "Read the last commits of one file into the Changes window",
+                    &SourceControlDevCommandsInternal::runHistory );
+
     EditorSourceControlSubsystem::EditorSourceControlSubsystem( string_view repositoryRoot )
         : _repositoryRoot{ PathText::normalizeSeparators( repositoryRoot ) }
         , _pProvider{ make_unique<NullSourceControlProvider>() }
