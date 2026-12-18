@@ -81,12 +81,7 @@ namespace sw
     {
         for ( const ModDigestEntry& active : digest._listEntry )
         {
-            const ModDigestEntry* pAllowed = nullptr;
-            for ( const ModDigestEntry& entry : _listEntry )
-            {
-                if ( entry._id == active._id )
-                    pAllowed = &entry;
-            }
+            const ModDigestEntry* pAllowed = VectorUtil::findBy<&ModDigestEntry::_id>( _listEntry, active._id ); // 같은 id 는 읽기가 거절했다
             if ( pAllowed == nullptr )
             {
                 SW_LOG_ERROR_ID( "ModAllowList.NotAllowed", "Mod '%#' is not on the server's allow list", active._id );

@@ -15,11 +15,6 @@ namespace sw
     {
         struct ModResolverInternal
         {
-            static optional<size_t> findIndex( const vector<ModManifest>& listManifest, string_view id )
-            {
-                return VectorUtil::findIndexBy<&ModManifest::_id>( listManifest, id );
-            }
-
             /** @brief 한 모드만 보는 검사(판 범위 · 덮어쓰기 허락 · 의존 · 충돌)입니다. */
             [[nodiscard]] static bool validateMod( const vector<ModManifest>& listManifest, size_t modIndex, const ModSupportSettings& settings )
             {
@@ -50,7 +45,7 @@ namespace sw
                 }
                 for ( const ModDependency& dependency : manifest._listDependency )
                 {
-                    const optional<size_t> foundDependency = findIndex( listManifest, dependency._id );
+                    const optional<size_t> foundDependency = VectorUtil::findIndexBy<&ModManifest::_id>( listManifest, dependency._id );
                     if ( foundDependency.has_value() == false )
                     {
                         if ( dependency._bOptional )
@@ -69,7 +64,7 @@ namespace sw
                 }
                 for ( const string& conflictID : manifest._listConflict )
                 {
-                    if ( findIndex( listManifest, conflictID ).has_value() )
+                    if ( VectorUtil::containsBy<&ModManifest::_id>( listManifest, conflictID ) )
                     {
                         SW_LOG_ERROR_ID( "ModResolver.Conflict", "Mod '%#' cannot be enabled together with mod '%#'", manifest._id, conflictID );
                         return false;
@@ -100,7 +95,7 @@ namespace sw
         }
         for ( size_t index = 0; index < listManifest.size(); ++index )
         {
-            if ( Internal::findIndex( listManifest, listManifest[index]._id ).value() != index ) // 자기 자신은 늘 찾는다 — 앞에 같은 id 가 있으면 그 번호다
+            if ( VectorUtil::findIndexBy<&ModManifest::_id>( listManifest, listManifest[index]._id ).value() != index ) // 자기 자신은 늘 찾는다 — 앞에 같은 id 가 있으면 그 번호다
             {
                 SW_LOG_ERROR_ID( "ModResolver.DuplicateID", "Mod '%#' is enabled twice", listManifest[index]._id );
                 return false;
@@ -121,7 +116,7 @@ namespace sw
                 bool bReady = true;
                 for ( const ModDependency& dependency : listManifest[index]._listDependency )
                 {
-                    const optional<size_t> dependencyIndex = Internal::findIndex( listManifest, dependency._id );
+                    const optional<size_t> dependencyIndex = VectorUtil::findIndexBy<&ModManifest::_id>( listManifest, dependency._id );
                     if ( dependencyIndex.has_value() && listPlaced[*dependencyIndex] == 0 )
                         bReady = false;
                 }

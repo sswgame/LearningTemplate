@@ -54,25 +54,35 @@ namespace sw
             static constexpr const utf8* kExportFolderName        = "ModPacks";  ///< Saved 아래 배포용 묶은 모드 폴더(`mod.pack`)
 
             /**
+             * @brief 팩 안 색인 파일 @p fileName 을 읽어 `TIndex::parseText` 로 풉니다. 못 읽거나 깨졌으면 이유를 남기고 빈 값이다.
+             * @details 항목 크기 상한을 `validatePack` 의 항목 훑기가 먼저 본 뒤에만 부른다(상한을 넘는 색인을 통째로 읽지 않는다).
+             */
+            template <typename TIndex>
+            [[nodiscard]] static optional<TIndex> readPackIndex( const PackReader& reader, string_view fileName, string_view packPath )
+            {
+                vector<uint8> bytes;
+                if ( reader.readFile( fileName, ByteRange::whole(), bytes ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ModSession.IndexUnreadable", "Mod pack '%#': '%#' could not be read", packPath, fileName );
+                    return nullopt;
+                }
+                expected<TIndex> index = TIndex::parseText( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ), packPath );
+                if ( index.has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "ModSession.IndexMalformed", "Mod pack '%#': '%#' is malformed - %#", packPath, fileName, index.error() );
+                    return nullopt;
+                }
+                return std::move( *index );
+            }
+
+            /**
              * @brief 모드 팩 색인(`assetindex.xml`)이 모드 자기 에셋만 담는지 봅니다 — 경로는 `mods/<id>/` 아래 팩에 든 파일이고, GUID 는 이미 풀리는 것(기본 · 다른 모드)이 아니어야 한다.
              * @details 색인은 GUID → 경로를 바꾸므로, 검사 없이 받으면 모드가 밝히지 않은 덮어쓰기(`<Override>` 밖)로 기본 에셋을 자기 파일로 돌릴 수 있다.
              */
-            static bool isModIndexOwnContent( const PackReader& reader, string_view packPath, string_view packRoot, const unordered_set<string>& uniqueEntryPath,
+            static bool isModIndexOwnContent( const AssetPackIndex& index, string_view packPath, string_view packRoot, const unordered_set<string>& uniqueEntryPath,
                                               vector<string>& outListClaimedGUID )
             {
-                vector<uint8> bytes;
-                if ( reader.readFile( AssetPackIndex::kFileName, ByteRange::whole(), bytes ) == false )
-                {
-                    SW_LOG_ERROR_ID( "ModSession.IndexUnreadable", "Mod pack '%#': '%#' could not be read", packPath, AssetPackIndex::kFileName );
-                    return false;
-                }
-                const expected<AssetPackIndex> index = AssetPackIndex::parseText( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ), packPath );
-                if ( index.has_value() == false )
-                {
-                    SW_LOG_ERROR_ID( "ModSession.IndexMalformed", "Mod pack '%#': '%#' is malformed - %#", packPath, AssetPackIndex::kFileName, index.error() );
-                    return false;
-                }
-                for ( const AssetPackIndexEntry& entry : index->_listEntry )
+                for ( const AssetPackIndexEntry& entry : index._listEntry )
                 {
                     if ( AssetPaths::isUnderDomain( entry._path, packRoot ) == false || ContainerUtil::contains( uniqueEntryPath, entry._path ) == false )
                     {
@@ -88,7 +98,7 @@ namespace sw
                     outListClaimedGUID.push_back( AssetIndex::makeReferenceText( entry._guid ) );
                 }
                 // 정체성 넘김(`from` → `to`)도 GUID 를 차지한다. 이미 풀리는 GUID 를 넘기면 밝히지 않은 덮어쓰기다.
-                for ( const AssetIdentityRedirect& redirect : index->_listRedirect )
+                for ( const AssetIdentityRedirect& redirect : index._listRedirect )
                 {
                     if ( AssetIndex::resolve( redirect._from ).has_value() )
                     {
@@ -104,36 +114,18 @@ namespace sw
             /**
              * @brief 모드 팩의 머티리얼 태그 색인(`materialindex.xml`)이 이 팩이 담은 머티리얼만 적는지 봅니다 — 줄은 모드 자기 머티리얼이거나 밝힌 덮어쓰기(`<Override>`)여야 한다.
              * @details 색인은 도메인 색인 뒤 층이라 같은 참조의 기본 줄을 이긴다(`MaterialTagIndex::loadMounted`). 검사 없이 받으면 밝히지 않은 기본 머티리얼의 태그를 바꿀 수 있다.
-             *          GUID 참조는 이 팩의 에셋 색인에 든 것(자기 에셋)이나, 이미 풀리는 GUID 가 가리키는 밝힌 덮어쓰기여야 하고, 경로 참조는 팩에 든 자기 파일 · 밝힌 덮어쓰기여야 한다.
+             *          GUID 참조는 이 팩의 에셋 색인 @p identity 에 든 것(자기 에셋)이나, 이미 풀리는 GUID 가 가리키는 밝힌 덮어쓰기여야 하고, 경로 참조는 팩에 든 자기 파일 · 밝힌 덮어쓰기여야 한다.
              */
-            static bool isModMaterialIndexOwnContent( const PackReader& reader, string_view packPath, string_view packRoot, const unordered_set<string>& uniqueEntryPath,
-                                                      const unordered_set<string>& uniqueOverride )
+            static bool isModMaterialIndexOwnContent( const MaterialTagIndex& index, const optional<AssetPackIndex>& identity, string_view packPath, string_view packRoot,
+                                                      const unordered_set<string>& uniqueEntryPath, const unordered_set<string>& uniqueOverride )
             {
-                vector<uint8> bytes;
-                if ( reader.readFile( MaterialTagIndex::kFileName, ByteRange::whole(), bytes ) == false )
-                {
-                    SW_LOG_ERROR_ID( "ModSession.MaterialIndexUnreadable", "Mod pack '%#': '%#' could not be read", packPath, MaterialTagIndex::kFileName );
-                    return false;
-                }
-                const expected<MaterialTagIndex> index = MaterialTagIndex::parseText( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ), packPath );
-                if ( index.has_value() == false )
-                {
-                    SW_LOG_ERROR_ID( "ModSession.MaterialIndexMalformed", "Mod pack '%#': '%#' is malformed - %#", packPath, MaterialTagIndex::kFileName, index.error() );
-                    return false;
-                }
-                // 이 팩의 자기 에셋 GUID(참조 글) — 에셋 색인은 위 `isModIndexOwnContent` 가 따로 본다.
+                // 이 팩의 자기 에셋 GUID(참조 글). 에셋 색인은 `isModIndexOwnContent` 가 이미 검사했다.
                 unordered_set<string> uniqueOwnReference;
-                vector<uint8>         identityBytes;
-                if ( reader.hasFile( AssetPackIndex::kFileName ) && reader.readFile( AssetPackIndex::kFileName, ByteRange::whole(), identityBytes ) )
+                for ( size_t entryIndex = 0; identity.has_value() && entryIndex < identity->_listEntry.size(); ++entryIndex )
                 {
-                    const expected<AssetPackIndex> identity =
-                        AssetPackIndex::parseText( string_view( reinterpret_cast<const utf8*>( identityBytes.data() ), identityBytes.size() ), packPath );
-                    for ( size_t entryIndex = 0; identity.has_value() && entryIndex < identity->_listEntry.size(); ++entryIndex )
-                    {
-                        uniqueOwnReference.insert( AssetIndex::makeReferenceText( identity->_listEntry[entryIndex]._guid ) );
-                    }
+                    uniqueOwnReference.insert( AssetIndex::makeReferenceText( identity->_listEntry[entryIndex]._guid ) );
                 }
-                for ( const MaterialTagEntry& entry : index->_listEntry )
+                for ( const MaterialTagEntry& entry : index._listEntry )
                 {
                     const optional<AssetGUID> guid = AssetIndex::parseReferenceText( entry._reference );
                     bool                      bOwned{ false };
@@ -196,6 +188,36 @@ namespace sw
                 }
                 return listID;
             }
+
+            /** @brief 게임 팩 @p packRoot 의 모드 지원 설정을 읽습니다. 설정 경로가 없거나 읽지 못하면 이유를 남기고 false 다. */
+            [[nodiscard]] static bool loadSettings( string_view packRoot, ModSupportSettings& outSettings )
+            {
+                string               settingsPath;
+                const expected<void> path = GamePackDataUtil::tryMakeKindPath( packRoot, ModSupportSettings::kDataKind, settingsPath );
+                if ( path.has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "ModSession.NoSettingsPath", "The game has no mod support settings path: %#", path.error() );
+                    return false;
+                }
+                return ModSupportSettings::loadFromAsset( AssetID{ settingsPath }, outSettings );
+            }
+
+            /** @brief @p sourceFolder 를 쿠커와 같은 저장 방식(엔진 데이터라 배포본에도 있다)으로 @p packPath 에 묶습니다. */
+            [[nodiscard]] static bool buildPack( const AbsolutePath& sourceFolder, const AbsolutePath& packPath, const ModSupportSettings& settings )
+            {
+                PackStorageSettings storage;
+                return storage.loadFromAsset( AssetID{ game::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) && ModPackBuilder::buildFromFolder( sourceFolder, packPath, settings, storage );
+            }
+
+            /** @brief @p listPath 를 처음 나온 순서로 훑어 @p inoutUniquePath 에 없던 경로만 @p inoutListPath 끝에 더합니다. 집합으로 보므로 목록을 다시 훑지 않는다(경로 수의 제곱을 피한다). */
+            static void appendFirstSeen( const vector<string>& listPath, unordered_set<string>& inoutUniquePath, vector<string>& inoutListPath )
+            {
+                for ( const string& path : listPath )
+                {
+                    if ( inoutUniquePath.insert( path ).second )
+                        inoutListPath.push_back( path );
+                }
+            }
         };
     } // namespace
 } // namespace sw
@@ -248,15 +270,8 @@ namespace sw
             SW_LOG_ERROR_ID( "ModSession.ExportBadID", "mod.pack: '%#' is not a mod id (lowercase letters, digits and _)", string( id ) );
             return false;
         }
-        string               settingsPath;
-        const expected<void> path = GamePackDataUtil::tryMakeKindPath( packRoot, ModSupportSettings::kDataKind, settingsPath );
-        if ( path.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "ModSession.ExportNoSettings", "mod.pack: the game has no mod support settings path: %#", path.error() );
-            return false;
-        }
         ModSupportSettings settings;
-        if ( ModSupportSettings::loadFromAsset( AssetID{ settingsPath }, settings ) == false )
+        if ( ModSessionInternal::loadSettings( packRoot, settings ) == false )
             return false;
         ModSessionRequest request;
         request._installFolder = getInstallFolder();
@@ -271,12 +286,10 @@ namespace sw
             SW_LOG_ERROR_ID( "ModSession.ExportNoSource", "mod.pack: '%#' has no %#/ source folder to pack", string( id ), ModPackBuilder::kSourceFolderName );
             return false;
         }
-        const AbsolutePath  exportFolder = getExportFolder().join( id );
-        const AbsolutePath  packPath     = exportFolder.join( ModPackBuilder::kPackFileName );
-        const AbsolutePath  manifestPath = exportFolder.join( ModManifest::kFileName );
-        PackStorageSettings storage; // 쿠커와 같은 저장 방식(엔진 데이터 — 배포본에도 있다)
-        const bool          bExported = FileUtil::ensureFolderExists( exportFolder ).has_value() && storage.loadFromAsset( AssetID{ game::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) &&
-                               ModPackBuilder::buildFromFolder( sourceFolder, packPath, settings, storage ) &&
+        const AbsolutePath exportFolder = getExportFolder().join( id );
+        const AbsolutePath packPath     = exportFolder.join( ModPackBuilder::kPackFileName );
+        const AbsolutePath manifestPath = exportFolder.join( ModManifest::kFileName );
+        const bool         bExported    = FileUtil::ensureFolderExists( exportFolder ).has_value() && ModSessionInternal::buildPack( sourceFolder, packPath, settings ) &&
                                FileUtil::copyFile( modFolder.join( ModManifest::kFileName ), manifestPath ).has_value();
         if ( bExported == false )
         {
@@ -296,15 +309,8 @@ namespace sw
         request._listEnabledID = ModSessionInternal::splitList( gv_modList.get() );
         if ( request._listEnabledID.empty() )
             return true;
-        string               settingsPath;
-        const expected<void> path = GamePackDataUtil::tryMakeKindPath( packRoot, ModSupportSettings::kDataKind, settingsPath );
-        if ( path.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "ModSession.NoSettingsPath", "Mods were requested (%#) but the game has no mod support settings path: %#", gv_modList.get(), path.error() );
-            return false;
-        }
         ModSupportSettings settings;
-        if ( ModSupportSettings::loadFromAsset( AssetID{ settingsPath }, settings ) == false )
+        if ( ModSessionInternal::loadSettings( packRoot, settings ) == false )
             return false;
         request._installFolder = getInstallFolder();
         request._buildFolder   = ProcessRoots::get()._saved.join( ModSessionInternal::kInstallFolderName );
@@ -422,16 +428,8 @@ namespace sw
         for ( const size_t manifestIndex : listOrder )
         {
             const ModManifest& manifest = listManifest[manifestIndex];
-            for ( const string& path : manifest._listOverride )
-            {
-                if ( uniqueOverridePath.insert( path ).second )
-                    _listOverridePath.push_back( path );
-            }
-            for ( const string& path : manifest._listLayer )
-            {
-                if ( uniqueLayerPath.insert( path ).second )
-                    _listLayerPath.push_back( path );
-            }
+            ModSessionInternal::appendFirstSeen( manifest._listOverride, uniqueOverridePath, _listOverridePath );
+            ModSessionInternal::appendFirstSeen( manifest._listLayer, uniqueLayerPath, _listLayerPath );
             if ( manifest._listLayer.empty() == false )
                 listLayerRoot.push_back( ModManifest::makeLayerRoot( manifest._id ) );
         }
@@ -468,17 +466,10 @@ namespace sw
 
     vector<string> ModSession::makeChangedPaths() const
     {
-        vector<string>        listPath = _listOverridePath;
-        unordered_set<string> uniquePath; // 층마다 덮어쓰기 목록을 훑지 않는다(덮어쓰기 수 × 층 수)
-        for ( const string& path : _listOverridePath )
-        {
-            uniquePath.insert( path );
-        }
-        for ( const string& path : _listLayerPath )
-        {
-            if ( uniquePath.insert( path ).second )
-                listPath.push_back( path );
-        }
+        vector<string>        listPath;
+        unordered_set<string> uniquePath;
+        ModSessionInternal::appendFirstSeen( _listOverridePath, uniquePath, listPath );
+        ModSessionInternal::appendFirstSeen( _listLayerPath, uniquePath, listPath );
         return listPath;
     }
 
@@ -612,10 +603,8 @@ namespace sw
         // 프로세스마다 다른 이름이다 — 시나리오 체인은 백엔드마다 자식 프로세스가 같은 폴더를 동시에 쓰고, 마운트한 팩은 열려 있어 바꿔 쓸 수 없다.
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "%#.%#.pack", manifest._id, Process::getCurrentProcessID() );
-        const AbsolutePath  builtPath = request._buildFolder.join( textBuilder.view() );
-        PackStorageSettings storage;
-        const bool          bBuilt = storage.loadFromAsset( AssetID{ game::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) && ModPackBuilder::buildFromFolder( sourceFolder, builtPath, settings, storage );
-        if ( bBuilt == false )
+        const AbsolutePath builtPath = request._buildFolder.join( textBuilder.view() );
+        if ( ModSessionInternal::buildPack( sourceFolder, builtPath, settings ) == false )
         {
             // 팩 쓰기는 임시에 써서 바꿔 끼우지만, 바꿔 끼운 뒤의 압축 다시 쓰기 · 요약이 지면 다 쓴 팩이 이 세션 목록 밖에 남는다(release 가 지우지 못한다).
             (void)FileUtil::tryRemoveFile( builtPath );
@@ -698,23 +687,28 @@ namespace sw
                 SW_LOG_ERROR_ID( "ModSession.BadEntryPath", "Mod pack '%#': '%#' is not an asset id in normal form (lowercase, '/', no '..')", packPath.str(), entryPath );
                 return false;
             }
-            if ( entryPath == AssetPackIndex::kFileName )
-            {
-                if ( ModSessionInternal::isModIndexOwnContent( reader, packPath.str(), packRoot, uniqueEntryPath, outListClaimedGUID ) == false )
-                    return false;
-                continue;
-            }
-            if ( entryPath == MaterialTagIndex::kFileName )
-            {
-                if ( ModSessionInternal::isModMaterialIndexOwnContent( reader, packPath.str(), packRoot, uniqueEntryPath, uniqueOverride ) == false )
-                    return false;
-                continue;
-            }
-            if ( AssetPaths::isUnderDomain( entryPath, packRoot ) == false && ContainerUtil::contains( uniqueOverride, entryPath ) == false )
+            const bool bIndexFile = entryPath == AssetPackIndex::kFileName || entryPath == MaterialTagIndex::kFileName; // 색인 둘은 훑기 뒤에 따로 본다
+            const bool bDeclared  = AssetPaths::isUnderDomain( entryPath, packRoot ) || ContainerUtil::contains( uniqueOverride, entryPath );
+            if ( bIndexFile == false && bDeclared == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.UndeclaredEntry", "Mod pack '%#': '%#' is neither under '%#/' nor a declared <Override>", packPath.str(), entryPath, packRoot );
                 return false;
             }
+        }
+        // 색인은 모든 항목이 크기 상한을 지난 뒤 한 번씩 읽는다. 머티리얼 색인 검사는 에셋 색인을 다시 읽지 않고 받는다.
+        optional<AssetPackIndex> identity;
+        if ( reader.hasFile( AssetPackIndex::kFileName ) )
+        {
+            identity = ModSessionInternal::readPackIndex<AssetPackIndex>( reader, AssetPackIndex::kFileName, packPath.str() );
+            if ( identity.has_value() == false || ModSessionInternal::isModIndexOwnContent( *identity, packPath.str(), packRoot, uniqueEntryPath, outListClaimedGUID ) == false )
+                return false;
+        }
+        if ( reader.hasFile( MaterialTagIndex::kFileName ) )
+        {
+            const optional<MaterialTagIndex> materialIndex = ModSessionInternal::readPackIndex<MaterialTagIndex>( reader, MaterialTagIndex::kFileName, packPath.str() );
+            if ( materialIndex.has_value() == false ||
+                 ModSessionInternal::isModMaterialIndexOwnContent( *materialIndex, identity, packPath.str(), packRoot, uniqueEntryPath, uniqueOverride ) == false )
+                return false;
         }
         for ( const string& overridePath : manifest._listOverride )
         {

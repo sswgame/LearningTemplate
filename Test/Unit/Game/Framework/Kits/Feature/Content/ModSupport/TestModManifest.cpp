@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Engine/Content/Pack/PackHeader.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModAllowList.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.h"
@@ -270,9 +271,16 @@ SW_TEST_CASE( ModResolverTest, OverrideCollisionNeedsADependency )
 
 SW_TEST_CASE( ModSetDigestTest, SameSetSameHashAndEmptyChangesNothing )
 {
+    // 게임 인스턴스가 세션을 열 때의 길이다: 구성 해시(`ModSession::getContentConfigHash`)를 넷 세션 한 곳의 규칙으로 섞는다.
+    const auto foldWireVersion = []( const ModSetDigest& digest )
+    {
+        NetSessionWireContent wireContent;
+        wireContent._contentConfigHash = digest._configHash;
+        return NetSessionSubsystem::combineWireContent( 0x1234u, wireContent );
+    };
     const ModSetDigest empty = ModSetDigest::make( {} );
     SW_EXPECT_EQUAL( uint64{ 0 }, empty._configHash );
-    SW_EXPECT_EQUAL( 0x1234u, empty.foldWireVersion( 0x1234u ) ); // 모드 없는 실행의 와이어 버전은 그대로다
+    SW_EXPECT_EQUAL( 0x1234u, foldWireVersion( empty ) ); // 모드 없는 실행의 와이어 버전은 그대로다
 
     const ModSetDigest one   = ModSetDigest::make( {
         ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
@@ -285,8 +293,8 @@ SW_TEST_CASE( ModSetDigestTest, SameSetSameHashAndEmptyChangesNothing )
     } );
     SW_EXPECT_EQUAL( one._configHash, again._configHash );
     SW_EXPECT_TRUE( one._configHash != other._configHash ); // 같은 판의 다른 내용
-    SW_EXPECT_TRUE( one.foldWireVersion( 0x1234u ) != 0x1234u );
-    SW_EXPECT_TRUE( one.foldWireVersion( 0x1234u ) != other.foldWireVersion( 0x1234u ) ); // 다른 구성의 클라이언트는 핸드셰이크에서 갈린다
+    SW_EXPECT_TRUE( foldWireVersion( one ) != 0x1234u );
+    SW_EXPECT_TRUE( foldWireVersion( one ) != foldWireVersion( other ) ); // 다른 구성의 클라이언트는 핸드셰이크에서 갈린다
     SW_EXPECT_TRUE( one.describeDifference( again ).empty() );
     SW_EXPECT_EQUAL( string( "mod 'lantern' 1.0.0 has different content here" ), one.describeDifference( other ) );
     SW_EXPECT_EQUAL( string( "mod 'lantern' 1.0.0 is only here" ), one.describeDifference( empty ) );

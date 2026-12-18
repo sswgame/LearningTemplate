@@ -146,8 +146,10 @@ namespace sw
         /** @brief `<Conflict>` 한 줄을 읽습니다. */
         [[nodiscard]] bool readConflict( const XMLNode& node, ValidationContext& context );
         /** @brief `<Override>` 한 줄을 읽습니다(정규형 기본 에셋 id 만). */
-        [[nodiscard]] bool readOverride( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool readOverride( const XMLNode& node, ValidationContext& context ) { return readAssetPath( node, context, _listOverride ); }
         /** @brief `<Layer>` 한 줄을 읽습니다(정규형 기본 에셋 id 만, 덮어쓰기와 겹치지 않는다). */
-        [[nodiscard]] bool readLayer( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool readLayer( const XMLNode& node, ValidationContext& context ) { return readAssetPath( node, context, _listLayer ); }
+        /** @brief `<Override>` · `<Layer>` 의 경로를 확인해 @p outList 에 넣습니다. 두 목록 어디에든 이미 있으면 거절한다. */
+        [[nodiscard]] bool readAssetPath( const XMLNode& node, ValidationContext& context, vector<string>& outList );
     };
 } // namespace sw

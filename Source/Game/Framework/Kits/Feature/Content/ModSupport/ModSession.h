@@ -33,7 +33,7 @@ namespace sw
 
     /**
      * @brief 모드 세션을 여는 프로세스의 자리입니다. 전용 서버는 운영자의 허용 목록 없이 모드를 올리지 않는다.
-     * @details 리슨 서버 · 클라이언트 · 싱글은 같은 구성 해시로 대조한다(`ModSetDigest::foldWireVersion`). 전용 서버만 남의 모드를 받아 주는 자리라 목록이 필수다.
+     * @details 리슨 서버 · 클라이언트 · 싱글은 같은 구성 해시로 대조한다(`getContentConfigHash` 를 넷 세션이 와이어 버전에 섞는다). 전용 서버만 남의 모드를 받아 주는 자리라 목록이 필수다.
      */
     enum class ModSessionRole : uint8
     {

@@ -2,7 +2,7 @@
  * @file ModSetDigest.h
  * @brief 한 세션에 켠 모드 구성(마운트 순서의 id · 판 · 팩 내용 해시)과 그 구성 해시입니다. 서버 · 클라이언트 대조와 세이브 호환 확인이 이 값 하나를 본다.
  * @details 같은 모드 집합이면 요청 순서와 상관없이 같은 마운트 순서 · 같은 해시다(`ModResolver`). 모드가 없으면 빈 구성이고 해시는 0 이다 —
- *          모드 없는 실행의 와이어 버전 · 세이브는 그대로다(`foldWireVersion`).
+ *          모드 없는 실행의 와이어 버전 · 세이브는 그대로다. 와이어 버전에는 `ModSession::getContentConfigHash` → `NetSessionSubsystem::combineWireContent` 길로 섞인다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -41,15 +41,8 @@ namespace sw
         static ModSetDigest make( vector<ModDigestEntry> listEntry );
 
         /**
-         * @brief 넷 와이어 버전에 이 구성을 섞습니다(`NetEndpointDesc::_wireVersion`). 빈 구성이면 @p wireVersion 그대로입니다.
-         * @details 모드 구성이 다른 클라이언트는 핸드셰이크에서 `VersionMismatch` 로 갈린다 — 연결된 뒤에 어긋남을 찾지 않고 형식으로 막는다.
-         *          언리얼이 콘텐츠 해시를 넷 버전에 섞는 자리(`FNetworkVersion::GetLocalNetworkVersionOverride`)와 같다(기억에 의존).
-         */
-        uint32 foldWireVersion( uint32 wireVersion ) const;
-
-        /**
          * @brief @p other(상대 — 서버가 보낸 구성 · 세이브에 적힌 구성)와 다른 첫 곳을 사람이 읽는 글로 돌려줍니다. 같으면 빈 글입니다.
-         * @details 핸드셰이크 거절은 이유를 싣지 않으므로, 서버 목록 · 로비가 받은 구성을 이 글로 보여 준다.
+         * @details 핸드셰이크 거절은 이유를 싣지 않는다. 서버 목록 · 로비가 받은 구성을 보여 줄 때 쓰라고 둔 공개 API 다(아직 부르는 화면은 없다).
          */
         string describeDifference( const ModSetDigest& other ) const;
 

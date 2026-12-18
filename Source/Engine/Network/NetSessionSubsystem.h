@@ -287,8 +287,8 @@ namespace sw
         void setRunWireContent( const NetSessionWireContent& wireContent ) { _runWireContent = wireContent; }
         /**
          * @brief 와이어 버전 @p wireVersion 에 @p wireContent 의 칸을 차례로 섞습니다. 0 인 칸은 섞지 않는다 — 모드 · 복제 타입이 없는 실행의 와이어 버전은 바뀌지 않는다.
-         * @details 언리얼이 콘텐츠 해시를 넷 버전에 섞는 자리(`FNetworkVersion::GetLocalNetworkVersionOverride`)와 같다(기억에 의존). 섞는 규칙은 이 함수 하나다 —
-         *          모드 요약(`ModSetDigest::foldWireVersion`)도 이것을 부른다.
+         * @details 언리얼이 콘텐츠 해시를 넷 버전에 섞는 자리(`FNetworkVersion::GetLocalNetworkVersionOverride`)와 같다(기억에 의존). 섞는 규칙은 이 함수 하나다.
+         *          모드 구성 해시는 게임 인스턴스가 `IContentConfiguration::getContentConfigHash` 로 받아 `_contentConfigHash` 칸에 싣는다.
          */
         static uint32 combineWireContent( uint32 wireVersion, const NetSessionWireContent& wireContent );
         /** @brief 세션을 연 콘텐츠 구성 해시입니다(열지 않았으면 0). */
