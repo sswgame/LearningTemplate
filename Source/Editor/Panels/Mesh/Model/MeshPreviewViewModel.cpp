@@ -4,7 +4,6 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -56,11 +55,9 @@ namespace sw::editor
 
     void MeshPreviewViewModel::populateScene( Scene& scene )
     {
-        GameObjectManager* pManager = scene.getObjectManager();
-        GameObject*        pSubject = pManager != nullptr ? pManager->createGameObject( hashed_string( MeshPreviewViewModelInternal::kPreviewSubjectName ) ) : nullptr;
-        if ( pSubject != nullptr )
-            (void)pSubject->addComponent<MeshComponent>(); // 메시 경로는 문서를 읽은 뒤 건다(syncSubject)
-        _subject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};
+        // 메시 경로는 문서를 읽은 뒤 건다(syncSubject)
+        _subject = spawnPreviewSubject( scene, MeshPreviewViewModelInternal::kPreviewSubjectName, []( GameObject& subject )
+        { (void)subject.addComponent<MeshComponent>(); } );
         _previewMeshPath.clear(); // 새 씬의 메시에는 아직 경로가 없다
         _bFramed = SW_FALSE;
     }
