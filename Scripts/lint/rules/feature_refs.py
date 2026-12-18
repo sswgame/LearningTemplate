@@ -32,6 +32,7 @@ from common import project_constants
 from common.project_paths import CODE_ROOTS, is_test_path
 from common import cpp_text
 from common.cpp_text import CPP_TOKEN, is_reflection_input
+from common.golden_names import SCENARIO_WATCH_USE
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule
 from lint.lint_scope import LintScope, list_repo_files
@@ -51,7 +52,6 @@ COMMAND_PATTERN = re.compile(r'SW_DEV_(?:SECRET_|RENDER_STABLE_)?COMMAND\(\s*\w+
 REFLECTED_ENTRY_PATTERN = re.compile(r'\b(?:PROPERTY|FUNCTION)\((?:[^()"]|"(?:[^"\\\n]|\\.)*")*\)')   # 반사 메타데이터 한 덩이(글 안의 괄호는 건너뛴다)
 REFLECTED_KEY_PATTERN = re.compile(r'\b(Watch|DevCommand)\s*=\s*"([A-Za-z][\w.]*)"')   # 설명의 자리 글(`"..."`)은 이름이 아니다
 COMMAND_RUNNER_PATTERN =re.compile(r'static\s+DevCommandResult\s+(\w+)\(\s*const\s+vector<string>&\s*\w+\s*\)')
-WATCH_USE_PATTERN = re.compile(r'\bwatch="([^"]+)"')
 COMMAND_LINE_PATTERN = re.compile(r'\bline="([^"]+)"')
 WORD_PATTERN = re.compile(r'[A-Za-z_]\w*')
 LITERAL_PATTERN = re.compile(r'"([A-Za-z][\w.]*)(?:[ "])')
@@ -119,7 +119,7 @@ def extract_facts(bucket: str, path: str, text: str) -> dict[str, list[str]]:
     if bucket == "dict_content":
         facts["componentReference"] = sorted({word for word in WORD_PATTERN.findall(text) if word.endswith("Component")})
         if path.endswith(".scenario.xml"):
-            facts["scenarioWatch"] = WATCH_USE_PATTERN.findall(text)
+            facts["scenarioWatch"] = SCENARIO_WATCH_USE.findall(text)
             facts["commandWord"] = [word for line in COMMAND_LINE_PATTERN.findall(text) for word in line.split()]
             facts["logReference"] = SCENARIO_LOG_PATTERN.findall(text)
     return facts

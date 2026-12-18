@@ -12,11 +12,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "Scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.cmake_build import find_cmake  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import run_process  # noqa: E402
+
+ROOT = get_project_root()
 
 MODULE_FILE = ROOT / "cmake/Modules/Build/NinjaBuildLogs.cmake"
 

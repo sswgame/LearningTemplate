@@ -13,13 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.fixture_files import write_fixture_file as write  # noqa: E402
 from common.result_cache import MANIFEST_ENTRY_LIMIT, ResultCache  # noqa: E402
-
-
-def write(path: Path, text: str) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
-    return path
 
 
 class DependencyEntryTest(unittest.TestCase):

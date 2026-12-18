@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.app_arguments import read_dash, read_value, replace_value  # noqa: E402
 from common.app_exit_codes import AppExitCode  # noqa: E402
 from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
+from common.fixture_files import write_fixture_json  # noqa: E402
 from common.golden_names import GoldenMetaError, find_golden_scenario, make_meta_path  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
 from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, CtestItem, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
@@ -285,10 +286,6 @@ class VerifyHistoryTest(unittest.TestCase):
         assert list_pair[0].timeout_seconds == SINGLE_SCENARIO_TIMEOUT_SECONDS + 300 and list_pair[1].timeout_seconds == SINGLE_SCENARIO_TIMEOUT_SECONDS
         assert make_stage_report_path(Path("F/report.vk.json"), 1, 3) == Path("F/report.vk.2.json") and make_stage_report_path(Path("F/report.vk.json"), 0, 1) == Path("F/report.vk.json")
 
-        def write(path: Path, document: dict) -> None:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(document), encoding="utf-8")
-
         def stage(name: str, backend: str, result: str = "Passed") -> dict:
             return make_scenario_report({"name": name, "backend": backend, "result": result, "startedAtUnixMs": 1, "failureKind": "", "step": "", "reason": ""})
 
@@ -300,16 +297,16 @@ class VerifyHistoryTest(unittest.TestCase):
                 return {"name": backend, "result": result, "exitCode": exit_code, "log": "", "report": str(report_folder / f"report.{backend}.json"), "startedAtUnixMs": 1,
                         "stages": [{"path": f"p/{name}.scenario.xml", "name": name} for name in names]}
 
-            write(folder / "report.json", make_parent("p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml", 1, [
+            write_fixture_json(folder / "report.json", make_parent("p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml", 1, [
                 entry("dx12", "crashed", -1073741819, folder, "abc"), entry("vk", "passed", 0, folder, "abc")]))
-            write(folder / "report.dx12.1.json", stage("a", "DirectX12"))
+            write_fixture_json(folder / "report.dx12.1.json", stage("a", "DirectX12"))
             for index, name in enumerate("abc"):
-                write(folder / f"report.vk.{index + 1}.json", stage(name, "Vulkan"))
+                write_fixture_json(folder / f"report.vk.{index + 1}.json", stage(name, "Vulkan"))
             batch.result = ProcessResult(return_code=1)
             [retry] = make_retry_batches(batch)
             assert read_value(retry.command, "scenario") == "p/c.scenario.xml" and read_value(retry.command, "scenario-backends") == "dx12", "죽은 단계 다음부터 그 백엔드만"
-            write(retry.folder / "report.json", make_parent("p/c.scenario.xml", 0, [entry("dx12", "passed", 0, retry.folder, "c")]))
-            write(retry.folder / "report.dx12.json", stage("c", "DirectX12"))
+            write_fixture_json(retry.folder / "report.json", make_parent("p/c.scenario.xml", 0, [entry("dx12", "passed", 0, retry.folder, "c")]))
+            write_fixture_json(retry.folder / "report.dx12.json", stage("c", "DirectX12"))
             retry.result = ProcessResult(return_code=0)
             assert make_retry_batches(retry) == []
             batch.list_retry = [retry]
@@ -319,7 +316,7 @@ class VerifyHistoryTest(unittest.TestCase):
 
             # 부모가 시한에 끊겨 부모 보고가 없다 — 처음 빠진 단계는 Hang, 뒤 단계는 다시 돌기가 맡는다
             _, [cut], _ = make_scenario_runs([item], {"p/a.scenario.xml": changed, "p/b.scenario.xml": changed}, Path("B"), Path(temporary) / "cut", lambda path: "w", batch_size=2)
-            write(cut.folder / "report.vk.1.json", stage("a", "Vulkan"))
+            write_fixture_json(cut.folder / "report.vk.1.json", stage("a", "Vulkan"))
             cut.result = ProcessResult(return_code=-1, timed_out=True)
             assert make_retry_batches(cut) == [], "끊긴 단계가 마지막이면 다시 돌 것이 없다"
             cut_rows = read_batch_rows(cut, lambda path: "w")
@@ -327,7 +324,7 @@ class VerifyHistoryTest(unittest.TestCase):
 
             # 백엔드를 고르지 않은 체인(창 닫기 같은 한 백엔드 시나리오)은 부모 없이 단계 보고 하나를 report.json 에 남긴다 — 다시 돌 것이 없다
             _, [single], _ = make_scenario_runs([item], {"p/a.scenario.xml": changed}, Path("B"), Path(temporary) / "single", lambda path: "w", batch_size=1)
-            write(single.folder / "report.json", stage("a", "DirectX12"))
+            write_fixture_json(single.folder / "report.json", stage("a", "DirectX12"))
             single.result = ProcessResult(return_code=1)
             assert make_retry_batches(single) == [], "단계 보고 하나를 부모 보고로 읽다 멈추지 않는다"
             single_rows = read_batch_rows(single, lambda path: "w")

@@ -20,8 +20,9 @@ from lint import lint_rule  # noqa: E402
 from lint.index_cache import get_dirty_files, get_working_tree_key  # noqa: E402
 from lint.lint_rule import LintRule, SourceFile, find_orphan_tables, find_rules, import_rule_classes, inspect_files  # noqa: E402
 from lint.lint_scope import LintScope, clear_read_cache, read_checkout_changes  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+PROJECT_ROOT = get_project_root()
 
 
 class WordRule(LintRule):

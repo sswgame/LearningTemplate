@@ -25,26 +25,23 @@ import re
 from typing import Any, Callable, Mapping, Sequence
 from common.config_file import require_table
 from common.project_paths import find_module_path, is_test_path
-from common.project_constants import CPP_PAIR_SUFFIXES, ENGINE_CPP_SUFFIXES
+from common.project_constants import CPP_PAIR_SUFFIXES, DEV_FOLDERS_FILE, ENGINE_CPP_SUFFIXES, ONLINE_KIT_ROOT
 
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, list_repo_files, read_staged_renames
 from lint.name_collection import split_words
 from lint.rule_tables import Baseline, ExceptionTable
 
-RATCHET_COMMAND = "py -3 -m Scripts lint folder-layout --ratchet"
 BASELINE_COMMENT = ("folder-layout 의 기준선 — 파일 → 종류(main-type: 파일 이름 = 주 형식, stem:<낱말>: 잡동사니 파일 줄기) → 수. 새 파일만 멈춘다. "
                     "줄면 `py -3 -m Scripts lint folder-layout --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).")
 MAIN_TYPE_SKIP_SUFFIXES = ("Fwd", "Macros", "API", "Exports")   # API · Exports: 모듈 C-ABI 표 · 진입점 매크로 헤더(`GameAPI.h` · `GameModuleExports.h`)
-ONLINE_KIT_ROOT = "Source/Game/Framework/Kits/Feature/Online/"
 KEPT = "kept"   # inspect 줄 종류 — 예외 칸이 판정을 막았다(기준선에 세지 않고 낡은 예외 판정에만 쓴다)
 NO_HEADER = "noHeader:"   # inspect 줄 종류 앞머리 — 짝 헤더가 없을 때만 남는 .cpp 줄(`FolderLayoutRule.resolve_rows`)
 #: 진입점 — 테스트 자식 프로세스 역할(`SW_TEST_CHILD_ROLE`)도 테스트 실행기가 부르는 진입점이다
 ENTRY_POINT = re.compile(r"\b(?:w?main|WinMain|wWinMain|android_main)\s*\(|\bSW_TEST_(?:CASE(?:_\w+)?|CHILD_ROLE)\s*\(")
-DEV_FOLDER_TABLE = "Config/Rules/Build/DevFolders.json"
 TARGET_FOLDER_TABLE = "Config/Rules/Build/TargetFolders.json"
-#: (표, 칸, 그 칸이 여는 폴더 이름) — ExcludedSources.cmake 의 `sw_read_source_folder_table` 호출과 같은 넷
-SOURCE_FOLDER_SECTIONS = ((DEV_FOLDER_TABLE, "_devFolderAllowed", "Dev"), (TARGET_FOLDER_TABLE, "_clientOnlyFolders", "Client"),
+#: (표, 칸, 그 칸이 여는 폴더 이름) — ExcludedSources.cmake 의 `sw_read_source_folder_table`(SourceFolderTable.cmake) 호출과 같은 넷
+SOURCE_FOLDER_SECTIONS = ((DEV_FOLDERS_FILE, "_devFolderAllowed", "Dev"), (TARGET_FOLDER_TABLE, "_clientOnlyFolders", "Client"),
                           (TARGET_FOLDER_TABLE, "_serverOnlyFolders", "Server"), (TARGET_FOLDER_TABLE, "_dedicatedServerOnlyFolders", "Headless"))
 ENGINE_FOLDER_SECTION = "_serverExcludedEngineFolders"   # 전용 서버가 통째로 짓지 않는 엔진 폴더(TargetFolders.json)
 
@@ -180,7 +177,7 @@ def compare_rows(found: Mapping[str, list[tuple[str, str]]], baseline: Baseline,
         if count > limit:
             list_problem += [hint for row_kind, hint in found[path] if row_kind == kind]
         else:
-            list_problem.append(baseline.describe_lowered(path, kind, limit, count, RATCHET_COMMAND))
+            list_problem.append(baseline.describe_lowered(path, kind, limit, count, FolderLayoutRule.id))
     return list_problem
 
 
@@ -251,7 +248,7 @@ class FolderLayoutRule(LintRule):
 
     def find_folder_table_problems(self, scope: LintScope) -> list[str]:
         """자리 표 검사(5). 표 줄은 저장소 전체를 봐야 판정하므로 표를 고쳤거나 `Source/` 파일을 지운 커밋이면 git 이 아는 `Source/` 파일 전체로 본다."""
-        set_table = {DEV_FOLDER_TABLE, TARGET_FOLDER_TABLE}
+        set_table = {DEV_FOLDERS_FILE, TARGET_FOLDER_TABLE}
         check_rows = (scope.whole_repo or any(path in set_table for path in (*scope.list_file, *scope.list_removed))
                       or any(path.startswith("Source/") for path in scope.list_removed))
         if check_rows and not scope.whole_repo:
@@ -307,7 +304,7 @@ class FolderLayoutRule(LintRule):
         assert resolve_header_rows(pending, lambda path: True) == {"Source/A/Loose.cpp": [("stem:Types", "s")], "Source/A/B.h": [("main-type", "b")]}   # 짝 헤더 있음: 뺀다
 
         assert find_named_folder("Source/A/Dev/B/Dev/x.h", "Dev") == "Source/A/Dev/" and find_named_folder("Source/A/Devices/x.h", "Dev") is None
-        tables = {DEV_FOLDER_TABLE: {"_devFolderAllowed": {"Source/Dev/": "", "Source/Game/Samples/": ""}},
+        tables = {DEV_FOLDERS_FILE: {"_devFolderAllowed": {"Source/Dev/": "", "Source/Game/Samples/": ""}},
                   TARGET_FOLDER_TABLE: {"_clientOnlyFolders": {"Source/Game/Kits/": ""}, "_serverOnlyFolders": {"Source/Engine/Server/": ""},
                                         "_dedicatedServerOnlyFolders": {"Source/Engine/Window/Headless/": ""}, ENGINE_FOLDER_SECTION: {"Source/Engine/Audio/": ""}}}
         list_good = ["Source/Dev/Tools/a.cpp", "Source/Game/Samples/Hub/Dev/b.cpp", "Source/Game/Kits/Chat/Client/Sub/Client/c.cpp", "Source/Engine/Server/d.cpp",

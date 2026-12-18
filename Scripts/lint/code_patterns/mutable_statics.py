@@ -26,6 +26,7 @@ from __future__ import annotations
 import re
 from typing import Mapping
 from common.project_constants import ENGINE_CPP_SUFFIXES
+from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT
 
 from common.cpp_text import get_line_of, strip_code
 from lint.lint_rule import RulePart, SourceFile
@@ -229,9 +230,9 @@ def find_macro_statics(text: str) -> list[int]:
 class MutableStaticsPart(RulePart):
     key = "mutableStatics"
 
-    roots = ("Source/",)
+    roots = (SOURCE_ROOT,)
     suffixes = ENGINE_CPP_SUFFIXES
-    skip_parts = frozenset({"ThirdParty"})
+    skip_parts = SKIP_THIRD_PARTY
     skip_tests = True
 
     def inspect(self, file: SourceFile) -> list[tuple[int, str, str, str]]:

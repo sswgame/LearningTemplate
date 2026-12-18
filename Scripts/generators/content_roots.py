@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from common.content_roots import CONFIG_RELATIVE, ContentRoot, load_content_roots, load_domain_roles
+from common.content_roots import ContentRoot, load_content_roots, load_domain_roles
+from common.project_constants import CONTENT_FOLDERS_FILE
 from common.project_paths import get_project_root
 from generators.generator_output import CodeGenerator, make_generated_header, write_generated_file
 
@@ -19,7 +20,7 @@ TAG = "ContentRoots"
 def make_header_text(roots: tuple[ContentRoot, ...], domain_roles: dict[str, str]) -> str:
     rows = " \\\n".join(f'    X( {content_root.kind.capitalize()}, "{content_root.folder}", "{content_root.domain}" )' for content_root in roots)
     role_rows = " \\\n".join(f'    X( {role}, "{name}" )' for role, name in domain_roles.items())
-    return make_generated_header("content_roots", f"{CONFIG_RELATIVE} 의 _roots · _domainRoles", f"""
+    return make_generated_header("content_roots", f"{CONTENT_FOLDERS_FILE} 의 _roots · _domainRoles", f"""
 /**
  * @brief 콘텐츠 뿌리 둘입니다. X( Kind, Folder, Domain ) — Kind = `ContentRootKind` 열거자(줄 순서가 열거 값), Folder = 프로젝트 기준 폴더,
  *        Domain = 그 뿌리의 id 도메인(사람이 적는 뿌리는 빈 글 — 맨 id).

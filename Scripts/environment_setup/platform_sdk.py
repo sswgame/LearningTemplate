@@ -23,9 +23,11 @@ from common.toolchain_config import load_search_paths  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.git import checkout_pin_commit, require_commit_sha, run_git_or_raise  # noqa: E402
 from common.run_process import ProcessResult, run_process  # noqa: E402
+from common.project_constants import CMAKE_PRESETS_FILE  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 
 
-PRESET_FILE = Path(__file__).resolve().parents[2] / "CMakePresets.json"
+PRESET_FILE = get_project_root() / CMAKE_PRESETS_FILE
 
 
 def find_jdk_home(root: Path) -> Path | None:

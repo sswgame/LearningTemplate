@@ -26,16 +26,18 @@ import tempfile
 import unittest
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(PROJECT_ROOT / "Scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import project_constants  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 from common.cmake_build import find_cmake  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 from common.cook_contract_config import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
 from generators.project_constants_cmake import generate_cmake_constants  # noqa: E402
 from generators.cook_contract_header import generate_cook_contract  # noqa: E402
 from generators.generator_output import format_cmake_set  # noqa: E402
+
+PROJECT_ROOT = get_project_root()
 
 
 def run_cmake_script(body: str) -> dict[str, str]:

@@ -3,9 +3,9 @@
 #       · STATE_DIR · STATE_ARG(상태 자리를 가리키는 App 인자 — 편집기 `-gv_editorStateDir=…` · 게임 `-gv_userSettingsFile=…`)
 #       · USER_DATA_DIR(두 단계가 함께 쓰는 사용자 데이터 뿌리 — `<Bin>/Saved/Automation/UserData/` 아래여야 한다, App 이 밖이면 거절한다 `AutomationUserDataRoot`)
 #       · EDITOR(ON 이면 `-EnableEditor`) · LOG_NAME · LOG_DIR · SKIP_CODE. 앞 단계가 지면(건너뜀 포함) 뒤는 돌지 않고 그 코드로 끝낸다.
-if(NOT USER_DATA_DIR)
-	message(FATAL_ERROR "RunStateDirPair: USER_DATA_DIR is required - both stages share one user data root (saves carried from .1 to .2)")
-endif()
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
+# 두 단계가 한 사용자 데이터 뿌리를 함께 써야 .1 의 저장이 .2 로 넘어간다.
+sw_require_script_args(SCRIPT RunStateDirPair NON_EMPTY USER_DATA_DIR)
 string(REPLACE "," ";" list_scenario "${SCENARIOS}")
 list(LENGTH list_scenario scenario_count)
 if(NOT scenario_count EQUAL 2)

@@ -16,13 +16,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.project_constants import CPP_PAIR_SUFFIXES  # noqa: E402
 from common.compile_database import QUOTED_INCLUDE  # noqa: E402
-from common.cpp_text import CPP_COMMENT_PATTERN, CPP_LITERAL_PATTERN  # noqa: E402
+from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 
 PCH = "Engine/pch.h"   # GameFramework 모듈이 쓰는 pch
 NOISE = re.compile(rf'{CPP_COMMENT_PATTERN}|{CPP_LITERAL_PATTERN}|^\s*#\s*include[^\n]*', re.S | re.M)
 USED_NAME = re.compile(r"(?<![\w$])([A-Z]\w+)|(?<![\w$])([a-z]\w*)\s*\(")
-IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
 KEYWORDS = frozenset({"if", "for", "while", "switch", "return", "sizeof", "catch", "static_assert", "decltype", "alignof"})
 DLL_API_RULES = "cmake/Modules/Build/TargetCompileRules.cmake"
 DLL_API_MACRO_LIST = re.compile(r"set\(list_macro ([^)]*)\)")
@@ -31,7 +30,7 @@ DLL_API_MACRO_LIST = re.compile(r"set\(list_macro ([^)]*)\)")
 def read_dll_api_macros() -> frozenset[str]:
     """내보내기 매크로(`SW_KIT_API` · `…_EXTERN_TEMPLATE`) 이름. 값은 CMake 가 컴파일 정의로 주어 어느 헤더에도 정의가 없다(`sw_get_dll_api_macros`)."""
     text = (get_project_root() / DLL_API_RULES).read_text(encoding="utf-8")
-    names = frozenset(name for group in DLL_API_MACRO_LIST.findall(text) for name in IDENTIFIER.findall(group))
+    names = frozenset(name for group in DLL_API_MACRO_LIST.findall(text) for name in CPP_IDENTIFIER.findall(group))
     if not names:
         raise RuntimeError(f"{DLL_API_RULES}: sw_get_dll_api_macros 의 매크로 목록을 읽지 못했다")
     return names
@@ -39,7 +38,7 @@ def read_dll_api_macros() -> frozenset[str]:
 
 def scan_text(text: str) -> tuple[frozenset[str], tuple[str, ...]]:
     """글 하나의 (낱말, 따옴표 include)."""
-    return frozenset(IDENTIFIER.findall(text)), tuple(QUOTED_INCLUDE.findall(text))
+    return frozenset(CPP_IDENTIFIER.findall(text)), tuple(QUOTED_INCLUDE.findall(text))
 
 
 @functools.cache

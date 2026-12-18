@@ -29,21 +29,17 @@ from verify.cpp_syntax_check import (DEFAULT_PRESET, PARSER_SOURCE_FOLDERS, REFL
 from common.result_cache import ResultCache  # noqa: E402
 from common.compile_database import BUILT_CXX_FOLDERS, added_files, changed_files, find_missing_forced_headers, rewrite_command  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
-from common.git import get_main_working_tree, run_git_or_raise  # noqa: E402
+from common.fixture_files import run_fixture_git, write_fixture_file as write  # noqa: E402
+from common.git import get_main_working_tree  # noqa: E402
 from common.layer_table import MODULE_ROOT_FOLDER, read_layer_table  # noqa: E402
 from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
 from generators.target_guards import make_dev_allow_files, write_guard_set  # noqa: E402
 from generators.module_layer_guards import collect_module_layer_guards, get_layer_guard_name  # noqa: E402
 
-SOURCE_ROOT = Path(__file__).resolve().parents[3] / "Source"
-CLANG_CL = get_main_working_tree(Path(__file__).resolve().parents[3]) / "Tools/LLVM/bin/clang-cl.exe"   # 워크트리에는 Tools 가 없다
-
-
-def write(path: Path, text: str = "") -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
-    return path
+SOURCE_ROOT = get_project_root() / "Source"
+CLANG_CL = get_main_working_tree(get_project_root()) / "Tools/LLVM/bin/clang-cl.exe"   # 워크트리에는 Tools 가 없다
 
 
 class MaterialGraphRebakeTest(unittest.TestCase):
@@ -299,11 +295,11 @@ class SelectUnitsTest(unittest.TestCase):
     def test_dropped_include_lines_are_read_from_the_diff(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
-            run_git_or_raise(["init", "-q"], cwd=root)
+            run_fixture_git(root, "init", "-q")
             write(root / "Source/A.h", '#include "Core/X.h"\n#include "Core/Y.h"\n')
             write(root / "Source/B.h", '#include "Core/X.h"\nint b;\n')
-            run_git_or_raise(["add", "."], cwd=root)
-            run_git_or_raise(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "a"], cwd=root)
+            run_fixture_git(root, "add", ".")
+            run_fixture_git(root, "commit", "-q", "-m", "a")
             write(root / "Source/A.h", '#include "Core/Y.h"\n')               # 뺐다
             write(root / "Source/B.h", 'int b;\n#include "Core/X.h"\n')       # 옮겼을 뿐이다
             self.assertEqual(read_include_dropping_headers(root, "HEAD"), {"source/a.h"})
@@ -353,7 +349,7 @@ class HeaderModeTest(unittest.TestCase):
             units = {"source/engine/window/window.cpp": SyntaxUnit(source / "Engine/Window/Window.cpp", temporary, "cl")}
             selected, unbuilt, other = make_header_units(headers, units, tree_root, tree_root, {"Android", "Linux"})
             self.assertEqual((list(selected), unbuilt, other), (["Source/Engine/Window/Windows/Win32Window.h"], [], ["Source/Engine/Window/Android/AndroidJNI.h"]))
-            self.assertNotIn("Windows", read_other_platform_folders(Path(__file__).resolve().parents[3]))
+            self.assertNotIn("Windows", read_other_platform_folders(get_project_root()))
 
 
 class ReflectionTest(unittest.TestCase):
@@ -591,21 +587,20 @@ class ChangedBaseTest(unittest.TestCase):
         """기준(main)이 갈래보다 앞서 가도 기준에만 들어온 파일은 고르지 않는다(남의 오류가 섞여 작업자가 "무관한 오류" 로 넘겼다)."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
-            git = ["-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "core.autocrlf=false"]
-            run_git_or_raise(["init", "-q", "-b", "base"], cwd=root)
+            run_fixture_git(root, "init", "-q", "-b", "base")
             write(root / "Source/Core/Old.h")
-            run_git_or_raise(["add", "-A"], cwd=root)
-            run_git_or_raise([*git, "commit", "-q", "-m", "a"], cwd=root)
-            run_git_or_raise(["checkout", "-q", "-b", "work"], cwd=root)
+            run_fixture_git(root, "add", "-A")
+            run_fixture_git(root, "commit", "-q", "-m", "a")
+            run_fixture_git(root, "checkout", "-q", "-b", "work")
             write(root / "Source/Core/Mine.cpp")
             write(root / "Test/Unit/Core/TestMine.cpp")
-            run_git_or_raise(["add", "-A"], cwd=root)
-            run_git_or_raise([*git, "commit", "-q", "-m", "mine"], cwd=root)
-            run_git_or_raise(["checkout", "-q", "base"], cwd=root)
+            run_fixture_git(root, "add", "-A")
+            run_fixture_git(root, "commit", "-q", "-m", "mine")
+            run_fixture_git(root, "checkout", "-q", "base")
             write(root / "Source/Core/Theirs.cpp")
-            run_git_or_raise(["add", "-A"], cwd=root)
-            run_git_or_raise([*git, "commit", "-q", "-m", "theirs"], cwd=root)
-            run_git_or_raise(["checkout", "-q", "work"], cwd=root)
+            run_fixture_git(root, "add", "-A")
+            run_fixture_git(root, "commit", "-q", "-m", "theirs")
+            run_fixture_git(root, "checkout", "-q", "work")
             write(root / "Source/Core/Old.h", "// 작업 트리\n")
             self.assertEqual(sorted(path.name for path in changed_files(root, "base")), ["Mine.cpp", "Old.h"])
             self.assertEqual(added_files(root, "base"), {"source/core/mine.cpp"})   # tidy 는 Source 만 본다
@@ -667,19 +662,18 @@ class ExportBoundaryTest(unittest.TestCase):
         """헤더 템플릿 몸이 내보내지 않은 정적 함수를 부르면, 헤더를 포함하는 다른 DLL 이 템플릿을 인스턴스화할 때 링크가 진다(RHITextureTransferUtil · 백엔드 DLL 다섯)."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
-            git = ["-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "core.autocrlf=false"]
-            run_git_or_raise(["init", "-q", "-b", "base"], cwd=root)
+            run_fixture_git(root, "init", "-q", "-b", "base")
             header = write(root / "Source/Engine/Driver.h", "namespace sw\n{\n    class SW_API Driver\n    {\n    public:\n"
                                                               "        template <typename T> static bool take( T t ) { report( t ); return true; }\n"
                                                               "    private:\n        static void report( int value );\n    };\n}\n")
             write(root / "Source/Engine/Old.cpp", '#include "Engine/Driver.h"\n')
             write(root / "Source/Backend/Device.cpp", '#include "Engine/Driver.h"\nbool f() { return sw::Driver::take( 1 ); }\n')
-            run_git_or_raise(["add", "-A"], cwd=root)
-            run_git_or_raise([*git, "commit", "-q", "-m", "a"], cwd=root)
+            run_fixture_git(root, "add", "-A")
+            run_fixture_git(root, "commit", "-q", "-m", "a")
             write(root / "Source/Engine/Driver.cpp", '#include "Engine/Driver.h"\nvoid sw::Driver::report( int ) {}\n')   # 본 트리 빌드에 없는 새 .cpp
             map_binary = {"source/engine/old.cpp": {"bin/engine.dll"}, "source/backend/device.cpp": {"bin/backend.dll"}}
             self.assertEqual(find_export_problems([header], "base", map_binary, root), [])
-            header.write_text(header.read_text(encoding="utf-8").replace("class SW_API Driver", "class Driver"), encoding="utf-8")
+            write(header, header.read_text(encoding="utf-8").replace("class SW_API Driver", "class Driver"))
             problems = find_export_problems([header], "base", map_binary, root)
             self.assertEqual(len(problems), 1)
             self.assertTrue(problems[0].startswith("Source/Backend/Device.cpp: Source/Engine/Driver.h 를 포함하고"), problems[0])

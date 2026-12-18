@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from generators.dev_source_folders import CONFIG_RELATIVE  # noqa: E402
+from common.project_constants import DEV_FOLDERS_FILE  # noqa: E402
 from verify.shipping_check import AbsentNames, SmokeResult, collect_absent_names, find_names_left, evaluate_result  # noqa: E402
 
 SOURCE = """
@@ -37,8 +37,8 @@ class CollectAbsentNamesTest(unittest.TestCase):
     def collect(self, files: dict[str, str]) -> AbsentNames:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / CONFIG_RELATIVE).parent.mkdir(parents=True)
-            (root / CONFIG_RELATIVE).write_text(json.dumps(DEV_FOLDERS), encoding="utf-8")
+            (root / DEV_FOLDERS_FILE).parent.mkdir(parents=True)
+            (root / DEV_FOLDERS_FILE).write_text(json.dumps(DEV_FOLDERS), encoding="utf-8")
             for relative, text in {"Source/Dev/Tools/Keep.cpp": "", "Source/Game/Samples/Hub/Editor/Keep.cpp": "", **files}.items():
                 (root / relative).parent.mkdir(parents=True, exist_ok=True)
                 (root / relative).write_text(text, encoding="utf-8")

@@ -36,10 +36,10 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from common.compile_database import QUOTED_INCLUDE
 from common.config_file import require_config, require_value
-from common.layer_table import (DEV_FOLDERS_FILE, EDITOR_ROOT_LAYER, GRID_FILE, GRID_SOURCE, MODULE_ROOT_FOLDER, LayerGrid, find_core_layer, find_layer, find_layer_key,
+from common.layer_table import (EDITOR_ROOT_LAYER, GRID_FILE, MODULE_ROOT_FOLDER, LayerGrid, find_core_layer, find_layer, find_layer_key,
                                 find_runtime_dev_roots, get_editor_layer_name, get_layer_table_path, make_grid, read_core_layer_map, read_layer_table)
-from common.project_paths import is_test_path, to_source_form
-from common.project_constants import CPP_LAYERED_SUFFIXES
+from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT, is_test_path, to_source_form
+from common.project_constants import CPP_LAYERED_SUFFIXES, DEV_FOLDERS_FILE
 from common.cpp_text import strip_code
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule, RulePart, SourceFile
@@ -366,7 +366,6 @@ class UpwardNamePart(RulePart):
         assert find_upward_names({"Source/Core/a.h": ["Up"]}, map_definition, map_guard, {"Core": ["Editor/Up.h"]}) == [], "[allow] 가 연 헤더의 이름은 볼 수 있다"
 
 
-GRID_RATCHET_COMMAND = "py -3 -m Scripts lint layers --ratchet"
 
 
 def find_grid_violations(grid: LayerGrid, found: Mapping[str, Sequence[str]], set_repo: set[str]) -> tuple[dict[str, dict[str, int]], list[str]]:
@@ -374,12 +373,12 @@ def find_grid_violations(grid: LayerGrid, found: Mapping[str, Sequence[str]], se
     actual: dict[str, dict[str, int]] = {}
     list_problem: list[str] = []
     for path, list_include in found.items():
-        cell = grid.find_cell(path[len(GRID_SOURCE):])
+        cell = grid.find_cell(path[len(SOURCE_ROOT):])
         if cell is None:
             list_problem.append(f"{path}: 격자 칸이 없다 — {GRID_FILE} 의 [cell] 에 높이 · 종류를 적는다")
             continue
         for include in list_include:
-            target = grid.find_cell(include) if f"{GRID_SOURCE}{include}" in set_repo else None
+            target = grid.find_cell(include) if f"{SOURCE_ROOT}{include}" in set_repo else None
             if target is not None and (target[0] > cell[0] or target[1] > cell[1]):
                 counts = actual.setdefault(path, {})
                 counts[include] = counts.get(include, 0) + 1
@@ -389,9 +388,9 @@ def find_grid_violations(grid: LayerGrid, found: Mapping[str, Sequence[str]], se
 class LayerGridPart(RulePart):
     """층 격자 — 지금 어긋남은 규칙의 기준선(`LayersBaseline.json`)이 든다."""
     key = "grid"
-    roots = (GRID_SOURCE,)
+    roots = (SOURCE_ROOT,)
     suffixes = CPP_LAYERED_SUFFIXES
-    skip_parts = frozenset({"ThirdParty"})
+    skip_parts = SKIP_THIRD_PARTY
 
     @functools.cached_property
     def dev_folders(self) -> dict:
@@ -418,10 +417,10 @@ class LayerGridPart(RulePart):
         for path, include, limit, count in baseline.find_changes(actual, list_path, read_staged_renames(self.root, scope)):
             if count > limit:
                 target = self.grid.find_cell(include)
-                list_problem.append(f"{path}: {self.grid.describe(self.grid.find_cell(path[len(GRID_SOURCE):]))} 칸이 {self.grid.describe(target)} 칸 헤더 `{include}` 를 include 한다 — "
+                list_problem.append(f"{path}: {self.grid.describe(self.grid.find_cell(path[len(SOURCE_ROOT):]))} 칸이 {self.grid.describe(target)} 칸 헤더 `{include}` 를 include 한다 — "
                                     "격자는 높이 · 종류가 같거나 낮은 칸만 본다. 필요한 것을 아래 칸으로 내리거나 인터페이스로 의존을 뒤집는다")
             else:
-                list_problem.append(baseline.describe_lowered(path, include, limit, count, GRID_RATCHET_COMMAND))
+                list_problem.append(baseline.describe_lowered(path, include, limit, count, self.id))
         return list_problem + list_uncovered + (baseline.list_missing(set(scope.list_file)) if scope.whole_repo else [])
 
     def self_check(self) -> None:
@@ -438,7 +437,7 @@ class LayerGridPart(RulePart):
         assert grid.find_cell("Game/Samples/g.h") is None
         assert find_runtime_dev_roots(grid, dev_folders) == []
         assert len(find_runtime_dev_roots(grid, {"_devModuleRoots": {"Source/Engine/": ""}})) == 1, "개발 전용 모듈이 Runtime 칸이면 진다"
-        set_repo = {f"{GRID_SOURCE}{path}" for path in ("Core/a.h", "Core/Up.h", "Engine/e.h", "Dev/Engine/d.h", "Editor/ed.h", "Kits/A/Dev/k.h")}
+        set_repo = {f"{SOURCE_ROOT}{path}" for path in ("Core/a.h", "Core/Up.h", "Engine/e.h", "Dev/Engine/d.h", "Editor/ed.h", "Kits/A/Dev/k.h")}
         found = {"Source/Core/a.cpp": ["Core/a.h", "Core/Up.h", "Engine/Gen.gen.h", "Engine/e.h"],
                  "Source/Engine/e.cpp": ["Core/a.h", "Dev/Engine/d.h", "Editor/ed.h"],
                  "Source/Dev/Engine/d.cpp": ["Engine/e.h", "Editor/ed.h"],

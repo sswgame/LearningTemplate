@@ -21,10 +21,9 @@ import bisect
 import re
 from typing import Callable, Iterable, Mapping
 
-from common.cpp_text import strip_code, strip_comments_and_strings
+from common.cpp_text import CPP_IDENTIFIER, match_paren, strip_code, strip_comments_and_strings
 from lint.rules.header_include_limits import compute_closure
 
-IDENTIFIER = re.compile(r"\b[A-Za-z_]\w*\b")
 MACRO_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 DEFINE_LINE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+(\w+)((?:[^\n]*\\\n)*[^\n]*)", re.M)
 TYPE_HEAD = re.compile(r"(?<![\w<,(])(class|struct|union|enum)\b([^(){};=]*)$")
@@ -88,7 +87,7 @@ class BraceMap:
         if match is None:
             return "code", "", "", False
         before_base = re.split(r"(?<!:):(?!:)", match.group(2), maxsplit=1)[0]
-        names = [word for word in IDENTIFIER.findall(before_base) if word not in ("final", "class", "struct") and MACRO_NAME.match(word) is None]
+        names = [word for word in CPP_IDENTIFIER.findall(before_base) if word not in ("final", "class", "struct") and MACRO_NAME.match(word) is None]
         return "type", match.group(1), names[-1] if names else "", TEMPLATE_HEAD.search(head[:match.start()]) is not None
 
     def in_code(self, index: int) -> bool:
@@ -142,12 +141,12 @@ def collect_provided_names(text: str) -> dict:
                 if stripped == body:
                     break
                 body = stripped
-            others.update(IDENTIFIER.findall(body))
+            others.update(CPP_IDENTIFIER.findall(body))
         elif depth or is_template:
             others.add(name)
         else:
             classes[name] = [keyword, braces.namespace_of(start)]
-            members[name] = sorted(set(IDENTIFIER.findall(body)) - KEYWORDS)
+            members[name] = sorted(set(CPP_IDENTIFIER.findall(body)) - KEYWORDS)
     flat = blank_spans(code, braces.code_spans + [(start, end) for start, end, *_ in braces.type_spans])
     forward: set[str] = set()
     for statement in re.split(r"[;{}]", flat):
@@ -169,7 +168,7 @@ def collect_provided_names(text: str) -> dict:
             others.add(names[0])
             continue
         head = re.split(r"[=\[{]", statement, maxsplit=1)[0]
-        words = [word for word in IDENTIFIER.findall(head) if word not in KEYWORDS]
+        words = [word for word in CPP_IDENTIFIER.findall(head) if word not in KEYWORDS]
         if words:
             others.add(words[-1])
     others |= forward - classes.keys()
@@ -191,18 +190,6 @@ def find_enclosing_paren(code: str, index: int, limit: int) -> int:
         elif char in ";{}" and depth == 0:
             return -1
     return -1
-
-
-def find_close_paren(code: str, open_index: int) -> int:
-    depth = 0
-    for position in range(open_index, len(code)):
-        if code[position] == "(":
-            depth += 1
-        elif code[position] == ")":
-            depth -= 1
-            if depth == 0:
-                return position
-    return len(code)
 
 
 def statement_start(code: str, index: int) -> int:
@@ -237,14 +224,14 @@ def classify_use(code: str, braces: BraceMap, start: int, end: int) -> tuple[str
         if next_char == "=" and NULL_DEFAULT.match(code, pointer.end() - 1) is None:
             return heavy   # 기본 인자 · 기본값이 값을 만든다(`const X& x = {}` · `= X()`)
         if next_char == "(" and name:
-            close = find_close_paren(code, pointer.end() - 1)
+            close = match_paren(code, pointer.end() - 1)
             semicolon = code.find(";", close)
             tail = code[close + 1:semicolon if semicolon >= 0 else len(code)]
             if re.search(r"\b(?:override|final)\b", tail.split("{", 1)[0]):
                 return heavy   # 공변 반환은 완전한 형식이 필요하다
             return "light", name, position, None
         if paren >= 0 and name:   # 매개변수 — 그 함수 본문(있으면)만 본다
-            close = find_close_paren(code, paren)
+            close = match_paren(code, paren)
             body = braces.code_span_after(close)
             gap = code[close + 1:body[0]] if body else ";"
             if ";" in gap:
@@ -259,9 +246,9 @@ def classify_use(code: str, braces: BraceMap, start: int, end: int) -> tuple[str
     if value.group(2) == "(":
         if value.group(1) is None:
             return heavy   # 생성 · 함수 꼴 캐스트
-        close = find_close_paren(code, value.end() - 1)
+        close = match_paren(code, value.end() - 1)
     elif paren >= 0:
-        close = find_close_paren(code, paren)   # 값 인자
+        close = match_paren(code, paren)   # 값 인자
     else:
         return heavy
     return ("light", "", -1, None) if DECLARATION_TAIL.match(code, close + 1) else heavy
@@ -277,7 +264,7 @@ def collect_header_uses(text: str) -> dict:
     heavy: set[str] = set()
     light: set[str] = set()
     tracked: list[tuple[str, str, int, tuple[int, int] | None]] = []
-    for match in IDENTIFIER.finditer(code):
+    for match in CPP_IDENTIFIER.finditer(code):
         word = match.group()
         if word in heavy or word in KEYWORDS:
             continue
@@ -299,7 +286,7 @@ def collect_header_uses(text: str) -> dict:
         if any(match.start() not in void_starts and start + match.start() != position for match in re.finditer(rf"\b{declared}\b", code[start:end])):
             heavy.add(word)
     for match in DEFINE_LINE.finditer(strip_comments_and_strings(text)):
-        heavy.update(IDENTIFIER.findall(match.group(2)))
+        heavy.update(CPP_IDENTIFIER.findall(match.group(2)))
     own = {span[3] for span in braces.type_spans if span[3]} | set(OWN_FORWARD.findall(code))
     return {"light": sorted(light - heavy), "heavy": sorted(heavy - KEYWORDS), "access": sorted(set(re.findall(r"(?:\.|->)\s*([A-Za-z_]\w*)", code))),
             "own": sorted(own)}

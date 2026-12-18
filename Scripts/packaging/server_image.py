@@ -37,7 +37,7 @@ from common.exit_code import ExitCode
 from common.host_platform import is_windows_host
 from common.wsl_path import to_wsl_path
 from common.project_paths import get_project_root
-from common.project_constants import GAME_NAME
+from common.project_constants import ENV_SW_USER_DATA_ROOT, GAME_NAME
 from common.run_process import run_process
 
 SERVER_EXECUTABLE = "Server"
@@ -47,7 +47,6 @@ UNIT_ROOT = PurePosixPath("/etc/systemd/system")
 USER_FRAGMENT_ROOT = PurePosixPath("/etc/sysusers.d")
 FOLDER_FRAGMENT_ROOT = PurePosixPath("/etc/tmpfiles.d")
 SERVICE_USER = "swserver"
-USER_DATA_ROOT_VARIABLE = "SW_USER_DATA_ROOT"   # Core/File/UserDataPath.h 의 kUserDataRootVariable
 #: 설정의 드레인 · 저장 시간 위에 더하는 여유(초) — systemd 가 SIGKILL 로 드레인을 끊지 않게.
 STOP_MARGIN_SECONDS = 30
 DOCKERFILE = Path("deploy") / "docker" / "Dockerfile"
@@ -98,7 +97,7 @@ ExecStart={install_dir / SERVER_EXECUTABLE} -server-config={CONFIG_ROOT / (game 
 # 비밀(토큰 · 비밀번호)은 운영자가 둔 파일에서만 온다 — 없으면 기동하지 않는다(서버가 빈 토큰으로 뜨지 않는 것과 같은 규칙).
 EnvironmentFile={CONFIG_ROOT / (game + '.env')}
 # 배포본은 사용자 데이터 뿌리 아래 게임 폴더(`<뿌리>/<게임 소문자>`)에 데이터와 `Saved` 를 함께 쓴다(UserDataPath · ProcessRoots::findInstalledSavedFolder). 뿌리를 설치 폴더로 주어 아래 쓰기 폴더가 곧 그 게임 폴더다.
-Environment={USER_DATA_ROOT_VARIABLE}={install_dir}
+Environment={ENV_SW_USER_DATA_ROOT}={install_dir}
 KillSignal=SIGTERM
 TimeoutStopSec={stop_seconds}
 Restart=on-failure

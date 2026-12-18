@@ -582,38 +582,51 @@ endfunction()
 # 모든 리플렉션 단계가 선 뒤(루트 CMakeLists 끝)에 한 번 부른다. 입력 목록은 `<주인>|<타깃>|<목록 경로>` 를 줄마다 적은 파일이다.
 # ------------------------------------------------------------------------------
 function(sw_add_content_module_check)
-	get_property(list_entry GLOBAL PROPERTY SW_REFLECTED_TYPE_LISTS)
+	# 콘텐츠를 고친 뒤에는 목록이 바뀌거나 다시 구성할 때 본다(씬마다 의존을 걸면 저장할 때마다 검사가 돈다 - 예전 configure 검사와 같은 범위).
+	sw_add_reflection_list_step_internal(
+		PROPERTY SW_REFLECTED_TYPE_LISTS
+		TARGET ContentModuleCheck
+		INPUT_LIST "${CMAKE_BINARY_DIR}/generated/ContentModuleInputs.list"
+		STAMP "${CMAKE_BINARY_DIR}/generated/ContentModules.stamp"
+		COMMAND_NAME require-content-modules
+		SCRIPT verify/require_content_modules.py
+		COMMENT "[Reflection] Checking that content uses only modules its domain has"
+	)
+endfunction()
+
+# 3)과 4)의 몸통 — 리플렉션 단계가 전역 속성 PROPERTY 에 `<주인>|<타깃>|<목록 경로>` 로 적은 목록을 입력 파일 INPUT_LIST(`<주인>\t<목록 경로>` 줄)로 쓰고,
+# `py Scripts <COMMAND_NAME> --inputs … [EXTRA_ARG…] --stamp …` 를 도는 ALL 타깃 TARGET 을 세운다. 목록이 비었으면 아무것도 세우지 않는다.
+function(sw_add_reflection_list_step_internal)
+	cmake_parse_arguments(ARG "" "PROPERTY;TARGET;INPUT_LIST;STAMP;COMMAND_NAME;SCRIPT;COMMENT" "EXTRA_ARG" ${ARGN})
+	get_property(list_entry GLOBAL PROPERTY ${ARG_PROPERTY})
 	if(NOT list_entry)
 		return()
 	endif()
 	set(list_input_line "")
-	set(list_type_list "")
+	set(list_input_file "")
 	set(list_gen_target "")
 	foreach(entry IN LISTS list_entry)
 		string(REPLACE "|" ";" entry_parts "${entry}")
 		list(GET entry_parts 0 owner)
 		list(GET entry_parts 1 target)
-		list(GET entry_parts 2 type_list)
-		list(APPEND list_input_line "${owner}\t${type_list}")
-		list(APPEND list_type_list "${type_list}")
+		list(GET entry_parts 2 list_file)
+		list(APPEND list_input_line "${owner}\t${list_file}")
+		list(APPEND list_input_file "${list_file}")
 		list(APPEND list_gen_target "${target}_ReflectionGen")
 	endforeach()
-	set(inputs "${CMAKE_BINARY_DIR}/generated/ContentModuleInputs.list")
 	string(REPLACE ";" "\n" input_text "${list_input_line}")
-	sw_write_file_if_changed("${inputs}" "${input_text}
+	sw_write_file_if_changed("${ARG_INPUT_LIST}" "${input_text}
 ")
-	set(stamp "${CMAKE_BINARY_DIR}/generated/ContentModules.stamp")
 	add_custom_command(
-		OUTPUT "${stamp}"
-		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" require-content-modules --inputs "${inputs}" --stamp "${stamp}"
-		DEPENDS ${list_type_list} "${inputs}" "${CMAKE_SOURCE_DIR}/Scripts/verify/require_content_modules.py"
-		COMMENT "[Reflection] Checking that content uses only modules its domain has"
+		OUTPUT "${ARG_STAMP}"
+		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" ${ARG_COMMAND_NAME} --inputs "${ARG_INPUT_LIST}" ${ARG_EXTRA_ARG} --stamp "${ARG_STAMP}"
+		DEPENDS ${list_input_file} "${ARG_INPUT_LIST}" "${CMAKE_SOURCE_DIR}/Scripts/${ARG_SCRIPT}"
+		COMMENT "${ARG_COMMENT}"
 		VERBATIM
 	)
-	# 콘텐츠를 고친 뒤에는 목록이 바뀌거나 다시 구성할 때 본다(씬마다 의존을 걸면 저장할 때마다 검사가 돈다 - 예전 configure 검사와 같은 범위).
-	add_custom_target(ContentModuleCheck ALL DEPENDS "${stamp}")
-	add_dependencies(ContentModuleCheck ${list_gen_target})
-	set_target_properties(ContentModuleCheck PROPERTIES FOLDER "Reflection")
+	add_custom_target(${ARG_TARGET} ALL DEPENDS "${ARG_STAMP}")
+	add_dependencies(${ARG_TARGET} ${list_gen_target})
+	set_target_properties(${ARG_TARGET} PROPERTIES FOLDER "Reflection")
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -627,35 +640,14 @@ function(sw_add_asset_reference_field_list)
 	if(SW_SHIPPING_BUILD OR SW_TARGET_TYPE STREQUAL "Server")
 		return()
 	endif()
-	get_property(list_entry GLOBAL PROPERTY SW_ASSET_REFERENCE_FIELD_LISTS)
-	if(NOT list_entry)
-		return()
-	endif()
-	set(list_input_line "")
-	set(list_field_list "")
-	set(list_gen_target "")
-	foreach(entry IN LISTS list_entry)
-		string(REPLACE "|" ";" entry_parts "${entry}")
-		list(GET entry_parts 0 owner)
-		list(GET entry_parts 1 target)
-		list(GET entry_parts 2 field_list)
-		list(APPEND list_input_line "${owner}\t${field_list}")
-		list(APPEND list_field_list "${field_list}")
-		list(APPEND list_gen_target "${target}_ReflectionGen")
-	endforeach()
-	set(inputs "${CMAKE_BINARY_DIR}/generated/AssetReferenceFieldInputs.list")
-	string(REPLACE ";" "\n" input_text "${list_input_line}")
-	sw_write_file_if_changed("${inputs}" "${input_text}
-")
-	set(stamp "${CMAKE_BINARY_DIR}/generated/AssetReferenceFieldList.stamp")
-	add_custom_command(
-		OUTPUT "${stamp}"
-		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" asset-reference-field-list --inputs "${inputs}" --output "${CMAKE_SOURCE_DIR}/Config/Dev/AssetReferenceFields.generated.json" --stamp "${stamp}"
-		DEPENDS ${list_field_list} "${inputs}" "${CMAKE_SOURCE_DIR}/Scripts/generators/asset_reference_field_list.py"
+	sw_add_reflection_list_step_internal(
+		PROPERTY SW_ASSET_REFERENCE_FIELD_LISTS
+		TARGET AssetReferenceFieldList
+		INPUT_LIST "${CMAKE_BINARY_DIR}/generated/AssetReferenceFieldInputs.list"
+		STAMP "${CMAKE_BINARY_DIR}/generated/AssetReferenceFieldList.stamp"
+		COMMAND_NAME asset-reference-field-list
+		SCRIPT generators/asset_reference_field_list.py
 		COMMENT "[Reflection] Collecting asset reference fields"
-		VERBATIM
+		EXTRA_ARG --output "${CMAKE_SOURCE_DIR}/Config/Dev/AssetReferenceFields.generated.json"
 	)
-	add_custom_target(AssetReferenceFieldList ALL DEPENDS "${stamp}")
-	add_dependencies(AssetReferenceFieldList ${list_gen_target})
-	set_target_properties(AssetReferenceFieldList PROPERTIES FOLDER "Reflection")
 endfunction()

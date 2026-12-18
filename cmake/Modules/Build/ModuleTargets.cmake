@@ -464,14 +464,7 @@ function(sw_add_dev_feature MODULE_NAME)
 	sw_glob_source_tree(list_dev_feature_source RECURSE "*.cpp" "*.h")
 	sw_get_module_folder_regex(dev_feature_directory_regex "${CMAKE_CURRENT_SOURCE_DIR}") # 짝 `Test/Unit/` 의 하위 모듈 테스트도 함께 뺀다
 	list(FILTER list_dev_feature_source EXCLUDE REGEX "${dev_feature_directory_regex}/(Client|Server)/")
-	set(list_linked_module "")
-	get_property(list_dependency GLOBAL PROPERTY SW_MODULE_${MODULE_NAME}_DEPENDENCIES)
-	foreach(dependency IN LISTS list_dependency)
-		get_property(dependency_kind GLOBAL PROPERTY SW_MODULE_${dependency}_KIND)
-		if(dependency_kind STREQUAL "Kit" OR dependency_kind STREQUAL "GameFramework")
-			list(APPEND list_linked_module ${dependency})
-		endif()
-	endforeach()
+	sw_get_module_dependencies_of_kind(${MODULE_NAME} "Kit;GameFramework" list_linked_module)
 	sw_add_module_library(${MODULE_NAME}
 		DEV_TYPE MODULE
 		EXPORTS MODULE # 내보내는 형식이 없다 — 정적 등록(`SW_DEV_FEATURE` · `SW_DEV_COMMAND` · 감시 값)만 한다
@@ -546,14 +539,7 @@ function(sw_add_editor_extension TARGET_NAME)
 	set(binder_source "${CMAKE_CURRENT_BINARY_DIR}/${TARGET_NAME}UIBinder.cpp")
 	configure_file("${CMAKE_SOURCE_DIR}/cmake/Templates/EditorExtensionUIBinder.cpp.in" "${binder_source}" @ONLY)
 
-	set(list_linked_module "")
-	get_property(list_dependency GLOBAL PROPERTY SW_MODULE_${TARGET_NAME}_DEPENDENCIES)
-	foreach(dependency IN LISTS list_dependency)
-		get_property(dependency_kind GLOBAL PROPERTY SW_MODULE_${dependency}_KIND)
-		if(dependency_kind STREQUAL "Kit" OR dependency_kind STREQUAL "GameFramework")
-			list(APPEND list_linked_module ${dependency})
-		endif()
-	endforeach()
+	sw_get_module_dependencies_of_kind(${TARGET_NAME} "Kit;GameFramework" list_linked_module)
 
 	if(list_panel_view_source)
 		list(REMOVE_ITEM list_extension_source ${list_panel_view_source}) # View 는 가드를 받는 부분이 짓는다(아래)

@@ -60,6 +60,19 @@ FILE_MODULE_BUILD_MARKER = "ModuleBuild.stamp"
 FILE_SOURCE_TREE = "SourceTree.txt"
 # 사람이 쓰는 에디터 도구 값 — 기본값과 다른 값이 있을 때만 만든다(없으면 기본값).
 FILE_RUNTIME_EDITOR_TOOL_DEFAULTS = "Config/Editor/editortooldefaults.json"
+# 개발 전용 소스 자리(Dev · Editor 종류) 표. CMake(SourceFolderTable.cmake) · 생성기 · 린트 · 층 표가 이 한 파일을 읽는다.
+DEV_FOLDERS_FILE = "Config/Rules/Build/DevFolders.json"
+# 콘텐츠 뿌리(`_roots`)와 id 도메인 역할(`_domainRoles`) 표 — `common.content_roots` 가 읽는다.
+CONTENT_FOLDERS_FILE = "Config/Rules/Lint/ContentFolders.json"
+# 개발 도구 설정(캐시 크기 · 셰이더 구문 검사 등).
+DEV_CONFIG_FILE = "Config/Dev/DevConfig.json"
+CMAKE_PRESETS_FILE = "CMakePresets.json"
+# 할 일 문서 하나(CLAUDE.md). `check-next-done` 과 린트 `docs-shape` 가 본다.
+NEXT_DOCUMENT = "docs/NEXT.md"
+# 검증해 push 한 기준. push 는 검증한 커밋만 하므로 "바뀐 것" 은 여기서부터 센다.
+PUSHED_BASE = "origin/main"
+# 온라인 키트 폴더 — cpp-style(서버 키트 규칙)과 folder-layout 이 함께 본다.
+ONLINE_KIT_ROOT = "Source/Game/Framework/Kits/Feature/Online/"
 
 # =============================================================================
 # --- 2. Project Source & Reflection Architecture (소스 레이아웃 & 리플렉션 SSOT) -
@@ -176,6 +189,8 @@ KEY_VCPKG_AUTO_BOOTSTRAP = "vcpkg_auto_bootstrap"
 # Environment Variables
 ENV_SW_LLVM_AUTO_BOOTSTRAP = "SW_LLVM_AUTO_BOOTSTRAP"
 ENV_SW_VCPKG_AUTO_BOOTSTRAP = "SW_VCPKG_AUTO_BOOTSTRAP"
+# Core/File/UserDataPath.h 의 kUserDataRootVariable — 띄운 App · Server 의 사용자 데이터 폴더를 옮긴다(세션 스크립트 · 서버 이미지 유닛).
+ENV_SW_USER_DATA_ROOT = "SW_USER_DATA_ROOT"
 
 # =============================================================================
 # --- 6. Lint & Formatting Targets (린트 및 포맷팅 대상 디렉터리 SSOT) --------

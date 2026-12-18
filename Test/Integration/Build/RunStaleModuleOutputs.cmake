@@ -6,9 +6,8 @@
 #        이미지 접두는 리눅스(`lib`)와 Windows(빈 글) 둘 다 돈다. 빈 접두에서 명단이 비어 모든 모듈 이미지를 모르는 파일로 낸 적이 있다.
 # 인자: -DWORK_DIR=<비워도 되는 폴더>
 # ==============================================================================
-if(NOT WORK_DIR)
-	message(FATAL_ERROR "RunStaleModuleOutputs: pass -DWORK_DIR=<folder>")
-endif()
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
+sw_require_script_args(SCRIPT RunStaleModuleOutputs NON_EMPTY WORK_DIR)
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Build/ModuleOutputs.cmake")
 
 set(CMAKE_BINARY_DIR "${WORK_DIR}")

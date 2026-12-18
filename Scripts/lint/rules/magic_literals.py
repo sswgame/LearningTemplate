@@ -26,7 +26,7 @@ import re
 from dataclasses import dataclass
 from typing import Mapping
 
-from common.project_paths import CODE_ROOTS, is_test_path
+from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, is_test_path
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, read_staged_renames
@@ -34,7 +34,6 @@ from lint.rule_tables import Baseline
 
 
 GROWN_ADVICE = "이름 붙은 상수(XxxInternal · 소유 타입)나 데이터(PROPERTY · 카탈로그)로 옮긴다"
-RATCHET_COMMAND = "py -3 -m Scripts lint magic-literals --ratchet"
 KINDS = ("minus-one", "float", "integer", "hex")
 
 # 단항 `-1`(뺄셈 `x - 1` 은 아니다): 앞이 여는 괄호 · 쉼표 · 대입 · 비교 · return · 삼항 · 중괄호 · 논리 연산(`&& -1 <= x`)이다.
@@ -179,7 +178,7 @@ class MagicLiteralsRule(LintRule):
 
     roots = CODE_ROOTS
     suffixes = ENGINE_CPP_SUFFIXES
-    skip_parts = frozenset({"ThirdParty"})
+    skip_parts = SKIP_THIRD_PARTY
 
     def inspect(self, file: SourceFile) -> dict[str, int]:
         return count_kinds(file)
@@ -188,7 +187,7 @@ class MagicLiteralsRule(LintRule):
         """늘었으면 이름 붙이기를, 줄었으면 기준선 낮추기를 요구한다(옮긴 파일은 옛 경로의 기준선을 잇는다). 없는 파일의 기준선은 저장소 전체일 때만 센다."""
         baseline = Baseline.load(self.root, self.id)
         list_path = [path for path in scope.list_file if self.selects(path)]
-        list_problem = baseline.compare(found, list_path, read_staged_renames(self.root, scope), KINDS, lambda _: GROWN_ADVICE, RATCHET_COMMAND) if list_path else []
+        list_problem = baseline.compare(found, list_path, read_staged_renames(self.root, scope), KINDS, lambda _: GROWN_ADVICE, self.id) if list_path else []
         return list_problem + (baseline.list_missing(set(scope.list_file)) if scope.whole_repo else [])
 
 

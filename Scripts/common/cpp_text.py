@@ -29,6 +29,8 @@ CPP_COMMENT = re.compile(CPP_COMMENT_PATTERN, re.S)
 CPP_TOKEN = re.compile(f"{CPP_COMMENT_PATTERN}|{CPP_LITERAL_PATTERN}", re.S)
 
 
+#: C++ · HLSL 식별자 한 낱말(ASCII). `\b` 로 숫자 상수 꼬리(`0x1F` 의 x1F)를 낱말로 읽지 않는다.
+CPP_IDENTIFIER = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\b")
 PREPROCESSOR_LINE = re.compile(r"^[ \t]*#(?:[^\n]*\\\n)*[^\n]*$", re.M)
 
 
@@ -46,17 +48,26 @@ BRACE = re.compile(r"[{}]")   # 짝 찾기는 괄호 글자만 건너 본다. �
 PAREN = re.compile(r"[()]")
 
 
-def match_brace(text: str, open_index: int) -> int:
-    """@p open_index 의 `{` 를 닫는 `}` 자리. 닫히지 않으면 글 길이다(자르기 `text[open:close]` 가 끝까지 간다)."""
+def _match_pair(text: str, open_index: int, pair: re.Pattern[str], opener: str) -> int:
     depth = 0
-    for match in BRACE.finditer(text, open_index):
-        if match.group() == "{":
+    for match in pair.finditer(text, open_index):
+        if match.group() == opener:
             depth += 1
         else:
             depth -= 1
             if depth == 0:
                 return match.start()
     return len(text)
+
+
+def match_brace(text: str, open_index: int) -> int:
+    """@p open_index 의 `{` 를 닫는 `}` 자리. 닫히지 않으면 글 길이다(자르기 `text[open:close]` 가 끝까지 간다)."""
+    return _match_pair(text, open_index, BRACE, "{")
+
+
+def match_paren(text: str, open_index: int) -> int:
+    """@p open_index 의 `(` 를 닫는 `)` 자리. 약속은 `match_brace` 와 같다. 안쪽에서 시작하는 인자 목록 끝은 `find_param_list_end`."""
+    return _match_pair(text, open_index, PAREN, "(")
 
 
 def get_line_of(text: str, index: int) -> int:

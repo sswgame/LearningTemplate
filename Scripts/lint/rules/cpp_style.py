@@ -95,7 +95,8 @@ from pathlib import Path
 from typing import Iterable, Iterator, Mapping
 
 from common.git import search_tracked_files
-from common.project_paths import is_test_path, to_source_form
+from common.project_constants import ONLINE_KIT_ROOT
+from common.project_paths import SOURCE_ROOT, is_test_path, to_source_form
 from common.cpp_text import BODY_OPEN, STATE_ONLY_PROPERTY, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
 from lint import forward_declarations
 from lint.class_members import ClassInfo, collect_classes, is_constructor_head
@@ -107,11 +108,9 @@ from lint.rules.header_include_limits import read_edges
 
 
 BOOL_FLAG_EXEMPT = "NOLINT(sw-bool-flag)"
-ONLINE_KIT_FOLDER = "Source/Game/Framework/Kits/Feature/Online/"
-ONLINE_CORE_FOLDER = "Source/Game/Framework/Kits/Feature/Online/OnlineCore/"  # 프로토콜 표의 기반(OnlineProtocolService)이 사는 곳 — 기반은 인터페이스를 잇는다
+ONLINE_CORE_FOLDER = ONLINE_KIT_ROOT + "OnlineCore/"  # 프로토콜 표의 기반(OnlineProtocolService)이 사는 곳 — 기반은 인터페이스를 잇는다
 ONLINE_INTERFACE_PATTERN = re.compile(r"public\s+(IOnlineServerService|OnlineClientService)\b")
 RULE_ID = "cpp-style"
-SOURCE_FOLDER = "Source/"
 HINT = get_table_path(RULE_ID) + " 의 {} 에 까닭과 함께"   # 예외를 어디에 적는가
 Finding = tuple[int, str, str, str]   # 줄 · 글 · 예외 칸 · 예외 열쇠(칸이 빈 것은 예외가 없는 판정)
 UNCOUNTED_BASES = ("enable_shared_from_this",)  # 표준 믹스인 — 상속 계층이 아니다
@@ -356,7 +355,7 @@ QUOTED_INCLUDE_LINE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
 
 def find_header_includes(text: str, relative: str) -> list[Finding]:
     """Source 헤더(`.h`)의 따옴표 include 자리와 낱말 쓰임. 규칙 28 은 `evaluate` 가 판정한다(include 한 파일이 주는 이름이 필요하다)."""
-    if not (relative.startswith(SOURCE_FOLDER) and relative.endswith(".h")):
+    if not (relative.startswith(SOURCE_ROOT) and relative.endswith(".h")):
         return []
     list_finding = [(get_line_of(text, match.start()), match.group(1), FORWARD_PENDING, "") for match in QUOTED_INCLUDE_LINE.finditer(text)]
     if list_finding:
@@ -378,7 +377,7 @@ def find_pending_forward_declaration_problems(root: Path, found: Mapping[str, li
     map_uses: dict[str, dict] = {}
     edges: dict[str, list[str]] | None = None
     for path, list_finding in found.items():
-        header = path[len(SOURCE_FOLDER):]
+        header = path[len(SOURCE_ROOT):]
         list_include = [finding for finding in list_finding if finding[2] == FORWARD_PENDING]
         if not list_include:
             continue
@@ -392,9 +391,9 @@ def find_pending_forward_declaration_problems(root: Path, found: Mapping[str, li
     if edges is None or not map_line:
         return []
     facts = open_facts(root, "cpp-style-forward-declarations", [__file__, forward_declarations.__file__],
-                       [SOURCE_FOLDER + path for path in edges if not path.endswith(".cpp")],
+                       [SOURCE_ROOT + path for path in edges if not path.endswith(".cpp")],
                        lambda _, text: forward_declarations.collect_provided_names(text), errors="replace", contribute=contribute_provided_names)
-    map_token = {token.partition("\t")[0][len(SOURCE_FOLDER):]: token.partition("\t")[2] for token in facts.summary}
+    map_token = {token.partition("\t")[0][len(SOURCE_ROOT):]: token.partition("\t")[2] for token in facts.summary}
     map_provided: dict[str, dict | None] = {}
 
     def provided_of(path: str) -> dict | None:
@@ -404,10 +403,10 @@ def find_pending_forward_declaration_problems(root: Path, found: Mapping[str, li
 
     list_problem: list[str] = []
     for (header, include), used in sorted(forward_declarations.find_candidates(edges, map_line, map_uses, provided_of).items()):
-        if table.allows(FORWARD_SECTION, f"{SOURCE_FOLDER}{header}|{include}"):
+        if table.allows(FORWARD_SECTION, f"{SOURCE_ROOT}{header}|{include}"):
             continue
         names = " · ".join(f"`{name}`" for name in used)
-        list_problem.append(f"{SOURCE_FOLDER}{header}:{map_line[(header, include)]}: `{include}` 의 {names} 를 포인터 · 참조 · 선언에만 쓴다. 앞 선언(`class X;`)으로 바꾸고"
+        list_problem.append(f"{SOURCE_ROOT}{header}:{map_line[(header, include)]}: `{include}` 의 {names} 를 포인터 · 참조 · 선언에만 쓴다. 앞 선언(`class X;`)으로 바꾸고"
                             f" include 는 .cpp 로 옮긴다(CppStyle.md Includes and layers). 완전한 형식이 필요하면 {HINT.format(FORWARD_SECTION)} 적는다")
     return list_problem
 
@@ -953,7 +952,7 @@ def find_manual_depletion_problems(code: str, relative: str) -> list[tuple[int, 
 def find_online_protocol_table_problems(code: str, relative: str) -> list[tuple[int, str]]:
     """온라인 키트의 서버 · 클라이언트는 프로토콜 표로 선다 — 손 switch 와 메서드마다 다른 지표 · 보존이 되돌아오지 않게 한다."""
     normalized = relative.replace("\\", "/")
-    if normalized.startswith(ONLINE_KIT_FOLDER) is False or normalized.startswith(ONLINE_CORE_FOLDER) or is_test_path(normalized):
+    if normalized.startswith(ONLINE_KIT_ROOT) is False or normalized.startswith(ONLINE_CORE_FOLDER) or is_test_path(normalized):
         return []
     list_problem: list[tuple[int, str]] = []
     for match in ONLINE_INTERFACE_PATTERN.finditer(code):

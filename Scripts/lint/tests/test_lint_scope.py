@@ -17,7 +17,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import HOOK_GIT_ENVIRONMENT  # noqa: E402
-from common.git import run_git, run_git_or_raise  # noqa: E402
+from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from lint.lint_rule import LintRule  # noqa: E402
 from lint.lint_scope import clear_read_cache, list_repo_files, list_staged_with_unstaged_changes, make_staged_scope, read_checkout_changes  # noqa: E402
 from lint.rules.naming_words import NamingWordsRule  # noqa: E402
@@ -29,7 +29,7 @@ class StagedWithUnstagedChangesTest(unittest.TestCase):
             root = Path(folder)
 
             def git(*list_argument: str) -> None:
-                run_git_or_raise(["-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "core.autocrlf=false", *list_argument], cwd=root)
+                run_fixture_git(root, *list_argument)
 
             git("init", "-q", "-b", "main")
             for name in ("a.txt", "b.txt", "c.txt"):
@@ -52,9 +52,7 @@ class MergeScopeTest(unittest.TestCase):
     def test_only_hand_resolved_files_remain(self) -> None:
         """임시 저장소에서 양쪽이 고친 파일 · 한쪽만 고친 파일 · 한쪽이 지운 파일 · 새 파일을 섞어 병합하고, 손으로 푼 충돌만 남는지 본다."""
         def git(root: Path, *list_argument: str) -> None:
-            result = run_git(["-c", "user.name=lint", "-c", "user.email=lint@localhost", "-c", "core.autocrlf=false", *list_argument], cwd=root)
-            if result.return_code != 0 and list_argument[0] != "merge":   # 충돌 난 병합은 0 이 아니다
-                raise RuntimeError(f"git {' '.join(list_argument)}: {result.stderr.strip()}")
+            run_fixture_git(root, *list_argument, check=list_argument[0] != "merge")   # 충돌 난 병합은 0 이 아니다
 
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -102,11 +100,10 @@ class TableReachTest(unittest.TestCase):
             root = Path(folder)
 
             def git(*list_argument: str) -> None:
-                run_git_or_raise(["-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "core.autocrlf=false", *list_argument], cwd=root)
+                run_fixture_git(root, *list_argument)
 
             def write(relative: str, value: object) -> None:
-                (root / relative).parent.mkdir(parents=True, exist_ok=True)
-                (root / relative).write_text(value if isinstance(value, str) else json.dumps(value), encoding="utf-8")
+                write_fixture_file(root / relative, value if isinstance(value, str) else json.dumps(value))
                 for cached in (list_repo_files, read_checkout_changes):
                     cached.cache_clear()
                 clear_read_cache()

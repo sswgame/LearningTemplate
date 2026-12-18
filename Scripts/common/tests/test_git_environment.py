@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 import common  # noqa: E402
+from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import (list_changed_files, list_tracked_files, make_hook_environment, move_tracked_file, read_head_commit,  # noqa: E402
                         run_git_or_raise, search_tracked_files)
 
@@ -44,16 +45,15 @@ class GitQueryTest(unittest.TestCase):
     def test_queries_on_a_scratch_repository(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            git = ["-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "core.autocrlf=false"]
-            run_git_or_raise(["init", "-q"], cwd=root)
-            (root / "가.txt").write_text("a\n", encoding="utf-8")
-            run_git_or_raise(["add", "-A"], cwd=root)
-            run_git_or_raise([*git, "commit", "-q", "-m", "a"], cwd=root)
+            run_fixture_git(root, "init", "-q")
+            write_fixture_file(root / "가.txt", "a\n")
+            run_fixture_git(root, "add", "-A")
+            run_fixture_git(root, "commit", "-q", "-m", "a")
             first = read_head_commit(root)
             self.assertEqual(list_tracked_files(root), ["가.txt"])
             self.assertEqual(search_tracked_files(root, "-l", "없는글"), "")
             move_tracked_file(root, "가.txt", "새/나.txt")
-            run_git_or_raise([*git, "commit", "-q", "-m", "b"], cwd=root)
+            run_fixture_git(root, "commit", "-q", "-m", "b")
             self.assertEqual(sorted(list_changed_files(root, first, "HEAD")), ["가.txt", "새/나.txt"])
             self.assertEqual(list_changed_files(root, first, "HEAD", diff_filter="A"), ["새/나.txt"])
             with self.assertRaises(RuntimeError):

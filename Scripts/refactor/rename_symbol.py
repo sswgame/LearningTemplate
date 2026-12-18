@@ -50,6 +50,7 @@ from typing import Sequence
 from common.config_file import read_json, require_table
 from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
+from common.project_constants import SHADER_SOURCE_EXTENSIONS
 from common.project_paths import CODE_ROOTS
 from common.git import move_tracked_file
 from common.module_manifest import MANIFEST_SUFFIX
@@ -58,7 +59,7 @@ from refactor.rename_scan import (
     write_naming_table, write_text,
 )
 from refactor.serialized_rename import collect_reflected_properties, plan_serialized_rename, replace_serialized_name
-from common.cpp_text import CPP_COMMENT_PATTERN, CPP_LITERAL_PATTERN, is_reflection_input
+from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, is_reflection_input
 from lint.rules.naming_words import get_banned_new_name
 
 TAG = "[rename-symbol]"
@@ -70,7 +71,6 @@ CMAKE_SCOPE = "cmake"
 MIN_LENGTH = 6
 MIN_MEMBER_LENGTH = 4
 WORD_SPLIT = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
-IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 ANGLE_INCLUDE = re.compile(r"#[ \t]*include[ \t]*<[^>\n]*>")   # <…> include 는 서드파티 · 시스템 헤더다(`<Jolt/Jolt.h>`, 쌍 표 이름이 든 예를 적으면 --reapply 가 이 주석을 바꾼다)
 #: 바깥 라이브러리 이름공간 — 이것으로 한정한 이름(`JPH::PhysicsSystem`)은 우리 이름과 철자가 같아도 바깥 이름이다
 EXTERNAL_NAMESPACES = ("JPH", "std", "ImGui", "Microsoft", "WRL", "nlohmann", "wgpu")
@@ -90,7 +90,6 @@ ATTRIBUTE_CALLS = {"alignas", "__declspec", "__attribute__", "DECLSPEC_ALIGN", "
 MACRO_CASE = re.compile(r"[A-Z][A-Z0-9_]*")   # `f() ABSL_ATTRIBUTE_LIFETIME_BOUND {` 의 한정어 매크로
 TYPE_KEYWORDS = {"struct", "class", "union", "enum", "typename"}
 MEMBER_ACCESS = re.compile(r"(?:\.|->)$")   # 띄어 쓰지 않는다(clang-format) — 띄우면 주석 속 문장 끝 `. ` 까지 멤버 접근으로 읽는다
-SHADER_SUFFIX = {".hlsl", ".hlsli"}
 SHADER_SHARED_HEADER = "shader_shared.hlsli"   # 이것을 include 하는 헤더는 셰이더와 C++ 가 같은 글을 컴파일한다
 SHADER_SHARED_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"(?:[^"\n]*/)?shader_shared\.hlsli"', re.M)
 URL = re.compile(r"https?://[^\s\"'<>()\[\]`]+")   # 주석 · 문서의 주소는 바깥 철자다(`docs.vulkan.org/spec/…` 의 spec 은 지역 변수 spec 이 아니다)
@@ -109,7 +108,7 @@ def count_words(name: str) -> int:
 
 def validate_pair(old: str, new: str, scope: str | None = None, allow_common_name: bool = False) -> str | None:
     """바꿀 수 없는 쌍이면 그 까닭입니다."""
-    if IDENTIFIER.fullmatch(old) is None or IDENTIFIER.fullmatch(new) is None:
+    if CPP_IDENTIFIER.fullmatch(old) is None or CPP_IDENTIFIER.fullmatch(new) is None:
         return "식별자가 아니다"
     if old == new:
         return "같은 이름이다"
@@ -249,7 +248,7 @@ def is_parameter_name(list_token: Sequence[str], index: int) -> bool:
     if after == ")" and index + 2 < len(list_token) and list_token[index + 2] == "(":
         return False
     before = list_token[index - 1] if index else ""
-    return before in ("*", "&", "&&", ">") or (IDENTIFIER.fullmatch(before) is not None and before not in TYPE_KEYWORDS)
+    return before in ("*", "&", "&&", ">") or (CPP_IDENTIFIER.fullmatch(before) is not None and before not in TYPE_KEYWORDS)
 
 
 def collect_external_declaration_names(text: str) -> set[str]:
@@ -269,7 +268,7 @@ def collect_external_declaration_names(text: str) -> set[str]:
         elif in_initializer:
             if token == "{":
                 body_depth = 1
-                in_initializer = IDENTIFIER.fullmatch(list_token[index - 1]) is not None or list_token[index - 1] == ">"   # `name{` 는 멤버 초기화, `}{` · `){` 는 몸통
+                in_initializer = CPP_IDENTIFIER.fullmatch(list_token[index - 1]) is not None or list_token[index - 1] == ">"   # `name{` 는 멤버 초기화, `}{` · `){` 는 몸통
             in_initializer = in_initializer and token != ";"
         elif token == ":" and paren_depth == 0 and is_function_body_start(list_token, index):
             names |= in_parens - parameters
@@ -286,7 +285,7 @@ def collect_external_declaration_names(text: str) -> set[str]:
             paren_depth += 1
         elif token == ")":
             paren_depth = max(0, paren_depth - 1)
-        elif not IDENTIFIER.fullmatch(token):
+        elif not CPP_IDENTIFIER.fullmatch(token):
             continue
         elif paren_depth == 0:
             names.add(token)
@@ -361,7 +360,7 @@ def find_shader_code_lines(path: Path, text: str, old: str) -> list[int]:
     셰이더(.hlsl · .hlsli)의 주석 · 문자열 · 표지 줄 밖에서 @p old 가 나오는 줄 번호입니다. C++ 와 함께 컴파일하는 공유 선언(shader_shared.hlsli 를 include 하는 헤더)은
     C++ 와 같은 이름 공간이라 빈 목록입니다. 1c98cada06 의 일괄 개명이 GPU 버퍼 원소를 읽는 셰이더 함수까지 C++ 의 XML 읽기 이름으로 바꿨다.
     """
-    if path.suffix.lower() not in SHADER_SUFFIX or old not in text or path.name == SHADER_SHARED_HEADER or SHADER_SHARED_INCLUDE.search(text):
+    if path.suffix.lower() not in SHADER_SOURCE_EXTENSIONS or old not in text or path.name == SHADER_SHARED_HEADER or SHADER_SHARED_INCLUDE.search(text):
         return []
     list_skip = sorted([match.span() for match in C_LITERAL_OR_COMMENT.finditer(text)] + find_marked_spans(text))
     return sorted({text.count("\n", 0, match.start()) + 1 for match in re.finditer(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])", text)

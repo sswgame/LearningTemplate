@@ -9,9 +9,8 @@
 # 형식을 모두 한 프로세스에 넘긴다(`-dx12 -vk …`): 요청 열거(7 만 8 천 요청, ASan 51 초)를 굽기 · 판정에 한 번씩만 한다. 형식마다 굽고 판정하면 열 번이었다.
 # 한 번에 구우므로 스테이징도 하나다(표본은 빈 스테이징에만 굽는다 — 형식 폴더 `<도메인>/shaders/bin/<rhi>` 는 형식마다 따로다). 형식 폴더가 비었는지는 판정이 본다(`was never cooked`).
 # 입력: APP · DDC_DIR · COOKED_DIR · LOG_DIR(모두 절대 경로), FORMATS(쉼표로 나눈 명령줄 백엔드 이름 — `dx12,vk,gl,wgpu,dx11`, CookContract.json 의 command_line_name).
-if(NOT FORMATS)
-	message(FATAL_ERROR "FORMATS is empty - pass the command-line backend names to cook (CookContract.json command_line_name)")
-endif()
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
+sw_require_script_args(SCRIPT RunShaderCacheRebuild NON_EMPTY FORMATS)
 string(REPLACE "," ";" FORMATS "${FORMATS}")
 list(TRANSFORM FORMATS PREPEND "-" OUTPUT_VARIABLE list_backend_argument)
 file(REMOVE_RECURSE "${DDC_DIR}" "${COOKED_DIR}")

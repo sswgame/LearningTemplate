@@ -82,7 +82,7 @@ from pathlib import Path
 from common import project_constants
 from common.script_command import Command, ScriptContext
 from common.cpp_text import strip_comments_and_strings
-from common.compile_database import (expand_entry, BUILT_CXX_FOLDERS, DEFAULT_BASE, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INCLUDE_INDEX_FOLDER_NAME, PCH_HEADER_NAME, QUOTED_INCLUDE,
+from common.compile_database import (expand_entry, BUILT_CXX_FOLDERS, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INCLUDE_INDEX_FOLDER_NAME, PCH_HEADER_NAME, QUOTED_INCLUDE,
                                      SOURCE_EXTENSIONS, IncludeIndex,
                                      added_files, changed_files, find_change_base, validate_skipped, lower_priority, read_database, read_other_platform_folders,
                                      require_current_build, rewrite_command, unquote_argument)
@@ -91,7 +91,8 @@ from common.git import list_changed_files, run_git_or_raise
 from common.host_platform import is_windows_host
 from common.layer_table import MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_editor_layer_name, read_core_layer_map, read_layer_table
 from common.project_paths import get_project_root, is_test_path
-from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES, EXT_REFLECTION_GEN_INLINE, EXT_REFLECTION_MANIFEST, EXT_REFLECTION_TEMPLATE, RELEASE_PRESET, RELEASE_SERVER_PRESET
+from common.project_constants import (CMAKE_PRESETS_FILE, DIR_TOOLS_REFLECTION_TEMPLATES, EXT_REFLECTION_GEN_INLINE, EXT_REFLECTION_MANIFEST, EXT_REFLECTION_TEMPLATE, PUSHED_BASE,
+                                      RELEASE_PRESET, RELEASE_SERVER_PRESET)
 from common.run_process import run_process
 from common.parallel import map_in_threads
 from common.result_cache import ResultCache
@@ -126,7 +127,7 @@ DEV_ALLOW_GUARD_PATH_TAIL = r"build[/\\][^/\\\s\"]+[/\\](?=" + GUARD_FOLDER_NAME
 TARGET_RULE_BASE = "main"
 TARGET_RULE_PATHS = ("Config/Rules/Layers/TargetLayers.toml", "Config/Rules/Build/TargetFolders.json", ":(glob)Source/**/*.module.json")
 #: 컴파일 플래그 · 매크로 정의를 정하는 파일. 워크트리가 main 과 다르면 본 트리 컴파일 DB 의 정의가 이 트리와 어긋난다.
-CMAKE_RULE_PATHS = ("cmake", "CMakeLists.txt", ":(glob)**/CMakeLists.txt", "CMakePresets.json")
+CMAKE_RULE_PATHS = ("cmake", "CMakeLists.txt", ":(glob)**/CMakeLists.txt", CMAKE_PRESETS_FILE)
 #: 워크트리 가드 폴더(트리마다 하나, 시스템 임시 폴더). 가드 파일 스탬프가 같으면 다시 쓰지 않아 두 번째 실행부터 바뀐 가드만 쓴다.
 #: 이름이 짧은 것은 가드 경로 260 자 한도(`write_guard_files`) 때문이다 — 본 트리 `build/<프리셋>/guards` 보다 길면 깊은 헤더에서 멈춘다.
 TREE_GUARD_FOLDER_NAME = "sw-guards"
@@ -1115,7 +1116,7 @@ class SyntaxCommand(Command):
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         mode = parser.add_argument_group("고르기(하나 이상)")
-        mode.add_argument("--changed", nargs="?", const=DEFAULT_BASE, metavar="기준", help=f"기준(기본 {DEFAULT_BASE})과 갈라진 커밋 뒤로 바뀐 파일이 닿는 TU")
+        mode.add_argument("--changed", nargs="?", const=PUSHED_BASE, metavar="기준", help=f"기준(기본 {PUSHED_BASE})과 갈라진 커밋 뒤로 바뀐 파일이 닿는 TU")
         mode.add_argument("--all", action="store_true", help="컴파일 DB 의 Source · Test TU 전부")
         mode.add_argument("--files", nargs="+", type=Path, help="지정한 파일(헤더는 포함하는 TU 로)")
         mode.add_argument("--headers", nargs="*", type=Path, metavar="폴더", help="헤더 단독 모드: 폴더 아래 헤더(--changed · --files 면 그 가운데 헤더, --all 이면 Source 전부)마다 한 줄짜리 TU")

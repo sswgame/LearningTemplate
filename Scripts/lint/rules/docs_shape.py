@@ -18,10 +18,11 @@ import posixpath
 import re
 from typing import Callable, Iterable, Mapping, Sequence
 
+from common.project_constants import NEXT_DOCUMENT
+from common.project_paths import SKIP_THIRD_PARTY
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, list_repo_files, read_text
 
-NEXT_DOCUMENT = "docs/NEXT.md"
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$")
 _LINK = re.compile(r"(?<!!)\[[^\]\n]*\]\(([^()\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -152,7 +153,7 @@ class DocsShapeRule(LintRule):
     tables = ("",)
     roots = ("",)
     suffixes = (".md",)
-    skip_parts = frozenset({"ThirdParty"})
+    skip_parts = SKIP_THIRD_PARTY
 
     @functools.cached_property
     def table(self) -> dict:

@@ -22,7 +22,8 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 from common import app_arguments
-from common.project_constants import RELEASE_PRESET
+from common.project_constants import ENV_SW_USER_DATA_ROOT, RELEASE_PRESET
+from common.time_limits import read_script_time_limit
 from common.automation_report_keys import ReportKey
 from common.condition_wait import wait_until
 from common.exit_code import ExitCode
@@ -34,7 +35,10 @@ from common.stage_report import PASSED_RESULTS, read_stage_runs
 
 NET_LISTENING_ID = "NetSessionSubsystem.NetSessionListeningUDP"  # 서버(리슨 호스트)가 게임 UDP 포트를 열었다
 DEFAULT_PRESET = RELEASE_PRESET  # 손으로 부를 때의 build/<프리셋>/Bin (ctest 는 제 빌드 폴더를 준다 — Test/Integration/Net)
-USER_DATA_ROOT_ENVIRONMENT = "SW_USER_DATA_ROOT"  # Core/File/UserDataPath.h 의 kUserDataRootVariable — 띄운 App · Server 의 사용자 데이터 폴더를 옮긴다
+PAIR_SCENARIO_FOLDER ="game/testbed/automation/netpair"  # 서버 · 클라이언트 짝 세션이 함께 쓰는 시나리오 폴더
+MATCH_MINIGAME = "shooter3d_match"  # 매치 서버의 첫 씬이자 클라이언트가 줄을 서는 매치형 미니게임
+SESSION_EVENT_SECONDS = read_script_time_limit("_sessionEventWaitSeconds")  # 서버 기동 · 로그 사건을 기다리는 최대 초
+SESSION_SCENARIO_SECONDS = read_script_time_limit("_sessionScenarioSeconds")  # 시나리오 하나가 끝나기를 기다리는 최대 초
 _POLL_SECONDS = 0.25  # 로그 줄을 다시 읽는 간격
 _UNHANDLED_LOG_SHOWN = 5  # 진 시나리오 보고에서 판정 출력에 옮길 처리 안 된 경고 · 오류 줄 수
 
@@ -231,11 +235,11 @@ class MultiProcessSession:
         남긴 세이브를 읽어 결과가 앞선 실행에 달린다(online-service-session 서버가 옛 자동 저장 칸을 Corrupt 로 읽었다).
         """
         environment = dict(environment or {})
-        if USER_DATA_ROOT_ENVIRONMENT not in environment:
+        if ENV_SW_USER_DATA_ROOT not in environment:
             user_data_root = self.bin_dir / "Saved" / "Automation" / "UserData" / self.out_dir.name / name
             shutil.rmtree(user_data_root, ignore_errors=True)
             user_data_root.mkdir(parents=True)
-            environment[USER_DATA_ROOT_ENVIRONMENT] = str(user_data_root)
+            environment[ENV_SW_USER_DATA_ROOT] = str(user_data_root)
         list_argument = [str(part) for part in command]
         print(f"[{self.tag}] {name}: {' '.join(list_argument)}")
         log = self.out_dir / f"{name}.log"

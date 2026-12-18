@@ -15,6 +15,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
 from verify.merge_branch import evaluate_run, select_suite_list  # noqa: E402
 from verify.cpp_syntax_check import make_include_index  # noqa: E402
@@ -35,21 +36,18 @@ class EvaluateRunTest(unittest.TestCase):
 class ChangedPathsTest(unittest.TestCase):
     def test_paths_with_spaces_and_hangul_reach_the_selection(self) -> None:
         """병합이 바꾼 파일은 -z 로 읽는다 — 빈칸으로 가르면 `Source/A B.h` 가 둘로, core.quotePath 는 한글 경로를 8진 인용으로 깼다."""
-        from common.git import run_git
         from common.script_command import ScriptContext
         from verify import merge_branch
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / "a.txt").write_text("a", encoding="utf-8")
-            commit = ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"]
-            for arguments in (["init", "-q"], ["add", "."], commit):
-                self.assertTrue(run_git(arguments, cwd=root).succeeded, arguments)
-            first = run_git(["rev-parse", "HEAD"], cwd=root).stdout.strip()
+            write_fixture_file(root / "a.txt", "a")
+            for arguments in (["init", "-q"], ["add", "."], ["commit", "-q", "-m", "x"]):
+                run_fixture_git(root, *arguments)
+            first = run_fixture_git(root, "rev-parse", "HEAD").strip()
             for name in ("A B.h", "한글.h"):
-                (root / "Source" / name).parent.mkdir(exist_ok=True)
-                (root / "Source" / name).write_text("", encoding="utf-8")
-            for arguments in (["add", "."], commit):
-                self.assertTrue(run_git(arguments, cwd=root).succeeded, arguments)
+                write_fixture_file(root / "Source" / name)
+            for arguments in (["add", "."], ["commit", "-q", "-m", "x"]):
+                run_fixture_git(root, *arguments)
             seen: list[list[str]] = []
 
             def stop(list_changed: list[str], *_: object) -> None:
@@ -79,9 +77,7 @@ class SelectSuiteListTest(unittest.TestCase):
         self._temp.cleanup()
 
     def write(self, relative: str, text: str = "") -> None:
-        path = self.root / relative
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        write_fixture_file(self.root / relative, text)
 
     def select(self, list_changed: list[str], limit: int = 60):
         return select_suite_list(list_changed, self.root, make_include_index(self.root), limit)

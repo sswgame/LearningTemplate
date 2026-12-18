@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .config_file import ConfigError, require_table
+from .project_constants import CONTENT_FOLDERS_FILE
 
-CONFIG_RELATIVE = "Config/Rules/Lint/ContentFolders.json"
 AUTHORED, SOURCE = "authored", "source"
 KINDS = (AUTHORED, SOURCE)   # 줄 순서 = C++ `ContentRootKind` 열거 값
 # 도메인 역할 = C++ `AssetDomainRole` 열거자 철자, 순서 = 열거 값. ImportSource 는 `_roots` 의 source 줄 도메인이라 `_domainRoles` 에 적지 않는다.
@@ -34,7 +34,7 @@ class ContentRoot:
 
 def load_content_roots(root: Path) -> tuple[ContentRoot, ...]:
     """`_roots` 를 KINDS 순서로 돌려준다. 종류마다 한 줄이고 도메인은 authored 만 비며 나머지는 소문자 한 마디다. 어기면 ConfigError."""
-    path = root / CONFIG_RELATIVE
+    path = root / CONTENT_FOLDERS_FILE
     rows = require_table(path).get("_roots")
     if not isinstance(rows, list):
         raise ConfigError(path, "_roots 는 목록이어야 한다")
@@ -60,7 +60,7 @@ def load_domain_roles(root: Path) -> dict[str, str]:
     역할 → 도메인 이름(`_parent` 줄은 `<부모 이름>/<마디>`)을 ROLES 순서로 돌려준다. 역할마다 한 번이고 빠지면 안 된다(폴백 없음).
     이름은 소문자 한 마디이고 이름끼리 겹치지 않는다. ImportSource 는 `_roots` 의 source 줄 도메인이다. 어기면 ConfigError.
     """
-    path = root / CONFIG_RELATIVE
+    path = root / CONTENT_FOLDERS_FILE
     rows = require_table(path).get("_domainRoles")
     if not isinstance(rows, list):
         raise ConfigError(path, "_domainRoles 는 목록이어야 한다")

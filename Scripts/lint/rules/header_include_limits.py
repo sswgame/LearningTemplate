@@ -19,6 +19,7 @@ from typing import Iterable, Mapping, Sequence
 from common.git import run_git
 from common.project_constants import CPP_HEADER_SUFFIXES, CPP_TEXT_SUFFIXES
 from common.compile_database import QUOTED_INCLUDE
+from common.project_paths import SOURCE_ROOT, THIRD_PARTY_FOLDER
 
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule
@@ -26,9 +27,7 @@ from lint.lint_scope import LintScope, list_repo_files
 from lint.rule_tables import Baseline
 
 _PCH_HEADERS = ("Engine/pch.h", "Core/pch.h")
-_SOURCE = "Source/"
 KIND = "non-pch"
-RATCHET_COMMAND = "py -3 -m Scripts lint header-include-limits --ratchet"
 GROWN_ADVICE = "전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`) · `.inl` · .cpp 로 옮긴다"
 
 
@@ -80,8 +79,8 @@ def measure_non_pch(edges: dict[str, list[str]], list_path: Iterable[str]) -> di
     pch_closure = collect_pch_closure(edges)
     result: dict[str, dict[str, int]] = {}
     for path in list_path:
-        header = path[len(_SOURCE):]
-        if path.startswith(_SOURCE) and header in edges:
+        header = path[len(SOURCE_ROOT):]
+        if path.startswith(SOURCE_ROOT) and header in edges:
             count = len(compute_closure(edges, header) - pch_closure)
             result[path] = {KIND: count} if count else {}
     return result
@@ -110,15 +109,15 @@ def find_problems(actual: Mapping[str, Mapping[str, int]], baseline: Baseline) -
     list_problem = [f"{baseline.path}: `{path}` 의 `_reason` 이 비었다 — 그 헤더를 다이어트한 까닭을 적는다"
                     for path in sorted(baseline.files) if not baseline.reasons.get(path, "").strip()]
     list_problem += baseline.list_missing(set(actual))
-    return list_problem + baseline.compare(actual, [path for path in baseline.files if path in actual], {}, (KIND,), lambda _: GROWN_ADVICE, RATCHET_COMMAND)
+    return list_problem + baseline.compare(actual, [path for path in baseline.files if path in actual], {}, (KIND,), lambda _: GROWN_ADVICE, HeaderIncludeLimitsRule.id)
 
 
 def read_edges(project_root: Path) -> dict[str, list[str]]:
     """Source 의 include 그래프 — 파일마다의 include 글은 색인(`index_cache`)에 두고, 판정은 저장소 전체 (파일, include) 요약으로 푼다."""
-    list_path = [path for path in list_repo_files(project_root) if path.startswith(_SOURCE) and path.endswith(CPP_TEXT_SUFFIXES) and "ThirdParty" not in path.split("/")]
+    list_path = [path for path in list_repo_files(project_root) if path.startswith(SOURCE_ROOT) and path.endswith(CPP_TEXT_SUFFIXES) and THIRD_PARTY_FOLDER not in path.split("/")]
     facts = open_facts(project_root, "header-include-limits", [__file__], list_path,
-                       lambda _, text: find_includes(text), errors="replace", contribute=lambda path, list_include: [f"{path[len(_SOURCE):]}	{include}" for include in list_include])
-    map_include: dict[str, list[str]] = {path[len(_SOURCE):]: [] for path in list_path}
+                       lambda _, text: find_includes(text), errors="replace", contribute=lambda path, list_include: [f"{path[len(SOURCE_ROOT):]}	{include}" for include in list_include])
+    map_include: dict[str, list[str]] = {path[len(SOURCE_ROOT):]: [] for path in list_path}
     for token in facts.summary:
         relative, _, include = token.partition("	")
         if relative in map_include:

@@ -40,9 +40,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.app_arguments import flag, option
-from common.project_constants import RELEASE_PRESET
+from common.project_constants import DEV_CONFIG_FILE, PUSHED_BASE, RELEASE_PRESET, SHADER_SOURCE_EXTENSIONS
 from common.script_command import Command, ScriptContext
-from common.compile_database import DEFAULT_BASE, find_change_base, lower_priority
+from common.compile_database import find_change_base, lower_priority
 from common.config_file import read_json, require_table, require_value
 from common.exit_code import ExitCode
 from common.git import list_changed_files, list_tracked_files
@@ -56,7 +56,6 @@ from common.run_process import run_process
 
 DEFAULT_PRESET = RELEASE_PRESET
 DEFAULT_JOBS = 8
-SHADER_EXTENSIONS = {".hlsl", ".hlsli"}
 ERROR_PATTERN = re.compile(r"error", re.IGNORECASE)
 MAX_ERRORS_PER_VARIANT = 6
 #: vcpkg 가 dxc · tint 를 두는 자리(본 트리 `build/vcpkg_installed/<트리플릿>/tools/…`). 엔진이 싣는 dxcompiler 와 같은 판이다.
@@ -68,7 +67,7 @@ PLAN_TIMEOUT_SECONDS = 600
 CACHE_DIR = Path("Saved") / "ShaderSyntaxCache"
 TEMPORARY_FOLDER_PLACEHOLDER = "<SW_TEMPORARY>"
 #: 엔진이 받아 주는 경고 목록(`ShaderWarningPolicy`). 목록 밖 경고는 엔진에서 컴파일 실패라 여기서도 실패다.
-DEV_CONFIG_PATH = Path("Config") / "Dev" / "DevConfig.json"
+DEV_CONFIG_PATH = Path(DEV_CONFIG_FILE)
 
 
 def find_disallowed_warnings(text: str, list_pattern: list[str]) -> list[str]:
@@ -211,7 +210,7 @@ class ShaderSyntaxCommand(Command):
     help = "바뀐 셰이더를 쿠커와 같은 인자로 dxc · fxc 에 넣어 컴파일만 해 본다(빌드 없이, 본 트리 App 의 컴파일 계획) — --changed [기준] · --files · --formats · --variants cover|all · --plan · --jobs"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--changed", nargs="?", const=DEFAULT_BASE, metavar="기준", help=f"기준(기본 {DEFAULT_BASE})과 다른 Content 의 .hlsl · .hlsli")
+        parser.add_argument("--changed", nargs="?", const=PUSHED_BASE, metavar="기준", help=f"기준(기본 {PUSHED_BASE})과 다른 Content 의 .hlsl · .hlsli")
         parser.add_argument("--files", nargs="+", type=Path, default=[], help="지정한 셰이더 파일(.hlsli 는 include 하는 진입점으로)")
         parser.add_argument("--formats", help="쉼표로 가른 형식 폴더 이름(계획의 formats 열쇠). 기본은 계획의 모든 형식")
         parser.add_argument("--variants", choices=("cover", "all"), default="cover", help="cover: 진입점마다 define 마다 한 번은 드는 변형만(기본), all: 모두")
@@ -229,7 +228,7 @@ class ShaderSyntaxCommand(Command):
             list_changed += [tree_root / path for path in list_changed_files(tree_root, find_change_base(tree_root, args.changed), pathspec=["Content"], diff_filter="ACM")]
         elif args.headers and not args.files:
             list_changed = [tree_root / path for path in list_tracked_files(tree_root, "Content/*.hlsli")]
-        list_changed = [path for path in list_changed if path.suffix.lower() in ({".hlsli"} if args.headers else SHADER_EXTENSIONS)]
+        list_changed = [path for path in list_changed if path.suffix.lower() in ({".hlsli"} if args.headers else SHADER_SOURCE_EXTENSIONS)]
         if args.headers:
             marker = require_value(require_table(tree_root / VERIFY_CONFIG_PATH), "_shaderHeaderStandaloneMarker", str, VERIFY_CONFIG_PATH)
             list_skipped = [path for path in list_changed if not is_standalone_header(path, marker)]

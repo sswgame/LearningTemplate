@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Callable
 
 from common.git import list_tracked_files
-from common.project_constants import CPP_TEXT_SUFFIXES
+from common.project_constants import CMAKE_PRESETS_FILE, CPP_TEXT_SUFFIXES, SHADER_SOURCE_EXTENSIONS
 from lint.rule_tables import get_table_path
 from lint.rules.naming_words import BANNED_NAMES_END_KEY, BANNED_NAMES_END_TEXT
 
@@ -23,10 +23,10 @@ TEXT_SUFFIX = {".h", ".hpp", ".inl", ".cpp", ".c", ".cmake", ".txt", ".md", ".js
                ".manifest", ".sh", ".js"}   # .js — `Tools/` 의 우리 VS Code 확장(launch-args · comment-fold)
 CPP_SUFFIX = frozenset(CPP_TEXT_SUFFIXES)
 SCAN_ROOT = ["Source", "Content", "Source/Programs/ReflectionParser", "Source/Programs/OnlineLoadBot", "cmake", "Scripts", "Tools", "docs", "Config", "Test", "ThirdParty",
-             "CMakeLists.txt", "CMakePresets.json", "AGENTS.md", "CLAUDE.md", ".claude/skills", ".claude/hooks"]
+             "CMakeLists.txt", CMAKE_PRESETS_FILE, "AGENTS.md", "CLAUDE.md", ".claude/skills", ".claude/hooks"]
 SKIP_SCAN_PART = "/vcpkg-port/"   # ThirdParty 는 우리 감싸기 CMake 만 — vcpkg 포트는 남의 코드다
 #: 소스 이름 바꾸기에서 문자열을 건너뛰는 C 계열 형식(`rename_symbol`) — 파일 줄기 바꾸기도 이 형식은 짧은 이름 규칙을 쓰지 않는다.
-C_LIKE_SUFFIX = CPP_SUFFIX | {".c", ".hlsl", ".hlsli", ".xxx"}
+C_LIKE_SUFFIX = CPP_SUFFIX | SHADER_SOURCE_EXTENSIONS | {".c", ".xxx"}
 
 
 def list_tracked_text(root: Path, suffixes: set[str] = TEXT_SUFFIX) -> list[Path]:

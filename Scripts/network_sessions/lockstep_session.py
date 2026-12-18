@@ -16,12 +16,12 @@ from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
 from common.log_lines import problem_lines
-from network_sessions.process_session import DEFAULT_PRESET, MultiProcessSession, report
+from network_sessions.process_session import DEFAULT_PRESET, PAIR_SCENARIO_FOLDER, MultiProcessSession, report
 from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
 
-_HOST_SCENARIO = "game/testbed/automation/netpair/lockstep_host.scenario.xml"
-_CLIENT_SCENARIO = "game/testbed/automation/netpair/lockstep_client.scenario.xml"
+_HOST_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/lockstep_host.scenario.xml"
+_CLIENT_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/lockstep_client.scenario.xml"
 _TIMEOUT_SECONDS = read_script_time_limit("_lockstepSessionSeconds")  # 시나리오 하나가 끝나기를 기다리는 최대 초(병력이 생기기까지 판의 시간이 실제 시간과 같다)
 
 _RUN_ITEM = CtestItem(("lockstep-session", "run"), 1200, (_HOST_SCENARIO, _CLIENT_SCENARIO))

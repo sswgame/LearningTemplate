@@ -15,7 +15,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import HOOK_GIT_ENVIRONMENT  # noqa: E402
-from common.git import run_git_or_raise  # noqa: E402
+from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from environment_setup.git_hooks import install_pre_commit_hook  # noqa: E402
 
 HOOK_NAMES = ("pre-commit", "pre-merge-commit", "commit-msg", "pre-push")
@@ -27,15 +27,12 @@ class GitHooksTest(unittest.TestCase):
             main = Path(name) / "main"
             main.mkdir()
 
-            def git(*list_argument: str) -> None:
-                run_git_or_raise(["-c", "user.name=t", "-c", "user.email=t@localhost", *list_argument], cwd=main)
-
-            git("init", "-q", "-b", "main")
-            (main / "a.txt").write_text("a\n", encoding="utf-8")
-            git("add", ".")
-            git("commit", "-qm", "base")
+            run_fixture_git(main, "init", "-q", "-b", "main")
+            write_fixture_file(main / "a.txt", "a\n")
+            run_fixture_git(main, "add", ".")
+            run_fixture_git(main, "commit", "-qm", "base")
             worktree = Path(name) / "wt"
-            git("worktree", "add", "-q", "-b", "side", str(worktree))
+            run_fixture_git(main, "worktree", "add", "-q", "-b", "side", str(worktree))
             self.assertTrue((worktree / ".git").is_file())
             self.assertTrue(install_pre_commit_hook(worktree))
             for hook in HOOK_NAMES:

@@ -25,8 +25,9 @@ from dataclasses import dataclass
 from typing import Callable, Iterable, Mapping, Sequence
 
 from common.config_file import read_json
-from common.cpp_text import get_line_of, match_brace, strip_code
+from common.cpp_text import get_line_of, match_brace, match_paren, strip_code
 from common.project_constants import SHADER_SOURCE_EXTENSIONS
+from common.project_paths import SKIP_THIRD_PARTY, THIRD_PARTY_FOLDER
 from common.shared_file_update import lock_shared_file
 from lint.index_cache import Facts, compute_version, get_cache_root, open_facts, write_json
 from lint.lint_rule import LintRule, RulePart, SourceFile
@@ -44,27 +45,15 @@ CALL_PATTERN = re.compile(r"\b([A-Za-z_]\w*)\s*\(")
 KEYWORDS = {"if", "for", "while", "switch", "return", "clip", "discard"}
 
 
-def find_closing(code: str, open_index: int, opener: str, closer: str) -> int:
-    depth = 0
-    for index in range(open_index, len(code)):
-        if code[index] == opener:
-            depth += 1
-        elif code[index] == closer:
-            depth -= 1
-            if depth == 0:
-                return index
-    return len(code)
-
-
 def skip_statement(code: str, index: int) -> int:
     """@p index 에서 시작하는 문장(블록 · 한 줄 · 겹친 if 사슬)의 끝 다음 자리를 돌려준다."""
     while index < len(code) and code[index].isspace():
         index += 1
     if index < len(code) and code[index] == "{":
-        return find_closing(code, index, "{", "}") + 1
+        return match_brace(code, index) + 1
     match = re.compile(r"(?:SW_\w+\s+)?if\s*\(").match(code, index)
     if match:
-        index = skip_statement(code, find_closing(code, match.end() - 1, "(", ")") + 1)
+        index = skip_statement(code, match_paren(code, match.end() - 1) + 1)
         if ELSE_PATTERN.match(code, index):
             return skip_statement(code, ELSE_PATTERN.match(code, index).end())
         return index
@@ -82,7 +71,7 @@ def skip_statement(code: str, index: int) -> int:
 
 def strip_outer(term: str) -> str:
     term = re.sub(r"\s+", "", term)
-    while term.startswith("(") and find_closing(term, 0, "(", ")") == len(term) - 1:
+    while term.startswith("(") and match_paren(term, 0) == len(term) - 1:
         term = term[1:-1]
     return term
 
@@ -116,7 +105,7 @@ def find_problems_in_text(path: str, text: str) -> list[str]:
         list_condition: list[list[str]] = []
         open_index = match.end() - 1
         while True:
-            close_index = find_closing(code, open_index, "(", ")")
+            close_index = match_paren(code, open_index)
             list_term = split_conjuncts(code[open_index + 1:close_index])
             shared = next((term for earlier in list_condition if len(earlier) > 1 for term in list_term if term in earlier), None)
             if shared is not None:
@@ -137,7 +126,7 @@ class BranchChainPart(RulePart):
     key = "branchChains"
     roots = ("Content/", "Source/")
     suffixes = EXTENSIONS
-    skip_parts = frozenset({"ThirdParty"})
+    skip_parts = SKIP_THIRD_PARTY
 
     def inspect(self, file: SourceFile) -> list[str]:
         return find_problems_in_text(file.path, file.text)
@@ -305,7 +294,7 @@ class KillOrderPart(RulePart):
         if not scope.whole_repo and not scope.touches(("Content", "Source"), EXTENSIONS):
             return []
         list_path = [path for path in list_repo_files(self.root)
-                    if path.startswith(("Content/", "Source/")) and path.endswith(EXTENSIONS) and "ThirdParty" not in path.split("/")]
+                    if path.startswith(("Content/", "Source/")) and path.endswith(EXTENSIONS) and THIRD_PARTY_FOLDER not in path.split("/")]
 
         def open_functions(want: Iterable[str]) -> Facts:
             return open_facts(self.root, "shaders-kill-order", [__file__], list_path, lambda path, text: [[name, body] for _, name, body in collect_functions(path, text)],

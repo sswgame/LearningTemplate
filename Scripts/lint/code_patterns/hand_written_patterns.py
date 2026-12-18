@@ -76,6 +76,7 @@ from __future__ import annotations
 import re
 from typing import Mapping
 from common.project_constants import ENGINE_CPP_SUFFIXES
+from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT
 
 from common.cpp_text import CPP_COMMENT, get_line_of, is_our_cpp, match_brace, strip_code
 from lint.function_spans import find_function_spans
@@ -85,7 +86,6 @@ from lint.rule_tables import ExceptionTable
 
 SECTIONS = ("_enumNameSwitch", "_firstComponent", "_oneLineValidator", "_savedText", "_makeDelta", "_assetEntrance", "_engineChildCommand", "_nameHashKey",
             "_editorContentScan", "_statePair", "_frameIntern", "_clearBeforeRead", "_dpiScale", "_imguiSize", "_widgetFloatSize", "_errorText")   # 판정(`collect_violations` 의 규칙)마다 예외 칸 하나
-SKIP_PARTS = ("ThirdParty",)
 
 SWITCH_PATTERN = re.compile(r"\bswitch\s*\([^\n]*\)\s*\{")
 CASE_PATTERN = re.compile(r"\bcase\s+([\w:]+)\s*:\s*(?:\{\s*)?return\s+\"([^\"]*)\"")
@@ -273,9 +273,9 @@ def find_problems(found: Mapping[str, list[tuple[str, str, str]]], table: Except
 class HandWrittenPart(RulePart):
     key = "handWritten"
 
-    roots = ("Source/",)
+    roots = (SOURCE_ROOT,)
     suffixes = ENGINE_CPP_SUFFIXES
-    skip_parts = frozenset(SKIP_PARTS)
+    skip_parts = SKIP_THIRD_PARTY
     skip_tests = True
 
     def inspect(self, file: SourceFile) -> list[tuple[str, str, str]]:

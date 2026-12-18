@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.project_paths import get_project_root  # noqa: E402
 from lint.lint import format_rule_times, read_hook_budget_seconds  # noqa: E402
 
 
@@ -27,7 +28,7 @@ class RuleTimesTest(unittest.TestCase):
         self.assertIsNone(format_rule_times([(0.01, "a")], False, 0.05))
 
     def test_budget_is_read_from_config(self) -> None:
-        self.assertGreater(read_hook_budget_seconds(Path(__file__).resolve().parents[3]), 0.0)
+        self.assertGreater(read_hook_budget_seconds(get_project_root()), 0.0)
 
 
 if __name__ == "__main__":
