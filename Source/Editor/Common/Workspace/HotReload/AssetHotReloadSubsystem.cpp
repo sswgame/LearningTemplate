@@ -364,11 +364,11 @@ namespace sw::editor
     {
         // 끝내지 못한 것을 먼저 적는다 — 아래 취소가 도는 원본의 나머지를 건너뛴다(끝난 원본을 다시 올려도 내용 해시가 같아 할 일이 없다).
         vector<string> listPendingPath;
-        for ( const ImportRequest& request : _listRunningImport )
+        for ( const EditorAssetImportItem& request : _listRunningImport )
         {
             VectorUtil::addUnique( listPendingPath, request._relativePath );
         }
-        for ( const ImportRequest& request : _listQueuedImport )
+        for ( const EditorAssetImportItem& request : _listQueuedImport )
         {
             VectorUtil::addUnique( listPendingPath, request._relativePath );
         }
@@ -744,7 +744,7 @@ namespace sw::editor
         if ( _bImportInFlight && ContainerUtil::contains( _uniqueSetRunningImportKey, key ) )
             _pImportJob->cancel();
         if ( _uniqueSetQueuedImportKey.insert( key ).second )
-            _listQueuedImport.push_back( ImportRequest{ path, pfnImport } );
+            _listQueuedImport.push_back( EditorAssetImportItem{ path, pfnImport } );
     }
 
     void AssetHotReloadSubsystem::pollImportJob()
@@ -773,13 +773,8 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::startQueuedImport()
     {
-        vector<EditorAssetImportItem> listItem;
-        listItem.reserve( _listQueuedImport.size() );
-        for ( const ImportRequest& request : _listQueuedImport )
-        {
-            listItem.push_back( EditorAssetImportItem{ request._relativePath, request._pfnImport } );
-        }
-        const size_t sourceCount = listItem.size();
+        vector<EditorAssetImportItem> listItem    = _listQueuedImport;
+        const size_t                  sourceCount = listItem.size();
         // 경로 상태 · 작업 시스템은 여기(에디터 스레드)서 찾아 워커에 넘긴다 — 워커는 에디터 서비스 범위를 읽지 않는다.
         if ( _pImportJob->request( std::move( listItem ), editor::getSubsystem<AssetPaths>(), editor::findSubsystem<TaskSubsystem>() ) == false )
         {
