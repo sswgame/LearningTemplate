@@ -416,7 +416,7 @@ namespace sw
             shared_ptr<VulkanHeapMemory> _heapMemory;
             VkRenderPass                 _renderPass{ nullptr }; ///< 오프스크린 프레임버퍼의 렌더 패스(빌린 값 — 공용 패스이거나 `_views._ownedRenderPass`)
             uint32                       _format{ 0 };           ///< VkFormat
-            uint32                       _rhiFormat{ 0 };        ///< RHIFormat. 업로드 때 픽셀 크기를 계산하는 데 쓴다(VkFormat 은 깊이 선택에 따라 달라질 수 있다).
+            RHITextureInfo               _info{};                ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). `describeTextureNative` 가 그대로 돌려준다
             /// @brief VkImageLayout(UNDEFINED=0)입니다. 서브리소스(밉 × 면) 단위다(R-10 — DX12 `TextureRecord::_state` 와 같은 형식). 병렬 기록 워커가 함께 바꾼다.
             RHITrackedSubresourceState<uint32> _layout;
             uint32                             _width{ 0 };
@@ -427,11 +427,9 @@ namespace sw
             /// 이 텍스처에 마지막으로 제출한 쓰기 전송(업로드)의 시리얼입니다. 0 이면 전송한 적이 없습니다. bindless 등록이 이 전송이 끝났는지 확인합니다(`RHITransferSerials::isFirstUploadComplete`).
             RHITextureTransferSerials _transferSerials;
             uint64                    _allocationBytes{ 0 }; ///< 할당 크기(정렬 포함 — placed 는 힙에서 차지하는 크기). GPU 메모리 추적기가 읽는다
-            uint8                     _bRenderTarget    : 1;
-            uint8                     _bDepthStencil    : 1;
-            uint8                     _bShaderResource  : 1;
-            uint8                     _bUnorderedAccess : 1;
-            [[maybe_unused]] uint8    _reserved         : 4;
+            uint8                     _bRenderTarget : 1;
+            uint8                     _bDepthStencil : 1;
+            [[maybe_unused]] uint8    _reserved      : 6;
 
             /** @brief (밉 `mip`, 면 `slice`) 를 렌더 패스 첨부로 쓸 뷰입니다. 없으면 nullptr 입니다. */
             VkImageView findAttachmentView( uint32 slice, uint32 mip ) const
@@ -976,6 +974,7 @@ namespace sw
         void                     setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;
         [[nodiscard]] bool       destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
         // 전송(RHIAsyncUploads U6): 업로드 · 되읽기 링에 놓고 전송 작업(커맨드 버퍼 + 펜스)으로 내며 기다리지 않는다. 완료는 pollTransfer 가 펜스 줄의 연속 구간 워터마크로 본다.
+        [[nodiscard]] bool              pollTextureTransferReadyNative() override;
         [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;

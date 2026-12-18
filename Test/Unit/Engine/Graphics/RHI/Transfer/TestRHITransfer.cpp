@@ -7,6 +7,7 @@
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
@@ -18,7 +19,6 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
-#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 
 SW_TEST_FILE_BEGIN( TestRHITransfer )
 
@@ -70,6 +70,7 @@ namespace
             return RHITransferSubmit::accepted( _submitCount, kFakeDeviceGeneration );
         }
 
+        bool              pollTextureTransferReadyNative() override { return true; }
         RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return submit(); }
         RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return submit(); }
         RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return submit(); }

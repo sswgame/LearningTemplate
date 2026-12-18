@@ -987,6 +987,11 @@ namespace sw
         // 텍스처 전송 — 백엔드 구현. 부르는 쪽은 공통 입구(`submitTextureUpload` · `submitTextureRegionUpload` · `submitTextureReadback`)이고, 순서 검사는 거기서 했다.
         // 인자는 검사(업로드: 형식 · 면 · 밉 · 행 · 데이터 크기, 되읽기: 밉 · 면 · 형식 · 결과 배치)를 지나야만 생기는 형식이라 백엔드는 그것을 다시 보지 않는다
         // ------------------------------------------------------------------------------
+        /**
+         * @brief 텍스처 전송을 지금 낼 수 있는지입니다. 장치 · 큐가 없거나 잃었으면 false 이고, 공통 입구가 로그를 남기고 거절한다.
+         * @details 잃은 장치에 전송을 받아 주면 끝나지 않아 스테이징 예산이 돌아오지 않고 호출자가 끝없이 기다린다(계약 2). DX 는 여기서 장치 제거를 능동으로 확인한다(`pollDeviceLost`).
+         */
+        [[nodiscard]] virtual bool              pollTextureTransferReadyNative()                                               = 0;
         [[nodiscard]] virtual RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload )             = 0;
         [[nodiscard]] virtual RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) = 0;
         [[nodiscard]] virtual RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback )       = 0;
@@ -1519,6 +1524,8 @@ namespace sw
         void queueBufferRegions( const RHICheckedBufferRegions& regions );
         /** @brief 텍스처 전송을 받을지 장치에 묻습니다(`acceptTextureUpload`). 받아들인 전송이 이미 있으면 다시 쓰기다. 장치를 묶기 전이면 받는다. */
         [[nodiscard]] bool acceptTextureUpload( RHITextureHandle texture, const utf8* pWhat );
+        /** @brief 장치가 텍스처 전송을 받을 수 있는지 봅니다(`pollTextureTransferReadyNative`). 못 받으면 로그를 남기고 false 입니다. 세 전송 입구가 처음에 부른다. */
+        [[nodiscard]] bool acceptTextureTransfer( RHITextureHandle texture, const utf8* pWhat );
         /** @brief 받아들인 텍스처 전송이면 그 텍스처를 내용이 있다고 적고 프레임 예산에 셉니다. 결과는 그대로 돌려준다. */
         [[nodiscard]] RHITransferSubmit recordUploadedTexture( RHITextureHandle texture, uint64 bytes, const RHITransferSubmit& submit );
         /** @brief 만든 자원을 GPU 메모리 추적기에 올리고 그대로 돌려줍니다(핸들 0 은 올리지 않는다). 장치를 묶기 전이면 올리지 않는다(백엔드 기동). 버퍼 종류는 묶기와 상관없이 적는다. */

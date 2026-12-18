@@ -493,6 +493,7 @@ namespace sw
         RHITextureHandle   createTextureNative( const RHITextureDesc& desc ) override;
         [[nodiscard]] bool destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
 
+        [[nodiscard]] bool              pollTextureTransferReadyNative() override { return isDeviceLost() == false; }
         [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;

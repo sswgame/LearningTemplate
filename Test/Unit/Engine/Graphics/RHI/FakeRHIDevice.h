@@ -16,16 +16,16 @@
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
+#include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
+#include "Engine/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
-#include "Engine/Graphics/RHI/RHIBufferSlice.h"
-#include "Engine/Graphics/RHI/RHIBufferTransition.h"
-#include "Engine/Graphics/RHI/RHIDeviceDesc.h"
-#include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 
 #include <algorithm>
 #include <iterator>
@@ -189,8 +189,8 @@ namespace sw::test
         RHIColorSpace               _colorSpace{ RHIColorSpace::SRGBNonLinear };                                /**< 지금 색 공간 — `setBackBufferColorSpaceInternal` 이 바꾼다 */
         uint8                       _displayOutputSupport{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) }; /**< 능력 `_displayOutputSupport` 로 답할 값 */
         IRHICommandContext*         _pFrameStreamContext{ nullptr };                                            /**< `getFrameStreamContext` 가 돌려줄 컨텍스트(없으면 nullptr) */
-        using IRHIDevice::_timestampFrame; // 테스트가 `readTimestamps` 가 돌려줄 프레임을 넣는다(비우면 GPU 가 아직 끝내지 않은 것)
-        uint32                      _timestampSlotCount{ 0 };                                                   /**< 계측을 켰을 때 열리는 슬롯 수(0 이면 계측이 없는 디바이스) */
+        using IRHIDevice::_timestampFrame;                                                                      // 테스트가 `readTimestamps` 가 돌려줄 프레임을 넣는다(비우면 GPU 가 아직 끝내지 않은 것)
+        uint32 _timestampSlotCount{ 0 };                                                                        /**< 계측을 켰을 때 열리는 슬롯 수(0 이면 계측이 없는 디바이스) */
         /** @brief 큐 사건 하나입니다 — 'G'(그래픽스 리스트 제출) · 'F'(값 번째 비동기 제출 = 포크) · 'J'(그 값의 조인). */
         struct QueueEvent
         {
@@ -241,20 +241,20 @@ namespace sw::test
         };
         vector<FakeConstantBuffer> _listLiveConstantBuffer; /**< 만들고 아직 놓지 않은 상수 버퍼(만든 순서) */
 
-        uint64              _nextTexture{ 1 };                                 /**< 다음에 낼 텍스처 핸들의 packed 값(placed 텍스처도 이 번호). 0 이면 텍스처를 만들지 못한다 */
-        uint64              _nextTransientHeap{ 1 };                           /**< 다음에 낼 트랜지언트 힙 핸들의 packed 값 */
-        uint32              _nextTextureView{ 1 };                             /**< 다음에 낼 텍스처 뷰 번호 */
-        uint32              _nextBufferView{ 1 };                              /**< 다음에 낼 버퍼 뷰 번호 */
-        RHIBufferSRVIndex   _releasedIndex{ kInvalidDescriptorIndex };         /**< 해제할 때 산 번호가 아니었다고 답할 버퍼 번호 */
-        RHITextureInfo      _textureInfo{ makeTextureInfo() };                 /**< 산 텍스처가 답할 등록 조건 */
-        vector<RHITextureHandle> _listDepthTexture;                            /**< 깊이 · 스텐실로 답할 텍스처(컬러 렌더 타깃 용도는 끈다) — 깊이 타깃 패스 테스트가 넣는다 */
-        uint64              _allocationBytes{ kRHIMemoryUnknownBytes };        /**< 만든 자원마다 답할 할당 바이트 */
-        uint64              _textureTransferSerial{ 0 };                       /**< 놓은 텍스처를 쓰는 마지막 전송의 시리얼 */
-        uint32*             _pReleasedCount{ nullptr };                        /**< 놓은 텍스처의 네이티브 해제가 불릴 때마다 오르는 수(없으면 세지 않는다) */
-        vector<const utf8*> _listReleaseStep;                                  /**< 텍스처 뷰 해제("srv" · "uav")와 텍스처 파괴("texture")의 차례 */
-        uint32              _textureUploadCount{ 0 };                          /**< 백엔드에 닿은 텍스처 쓰기 전송(전체 · 구간) 수 */
-        uint32              _textureReadbackCount{ 0 };                        /**< 백엔드에 닿은 텍스처 되읽기 수 */
-        RHISubmitResult     _textureUploadResult{ RHISubmitResult::Rejected }; /**< 백엔드 텍스처 전송이 돌려줄 결과(받기 · `Busy` 테스트가 바꾼다) */
+        uint64                   _nextTexture{ 1 };                                 /**< 다음에 낼 텍스처 핸들의 packed 값(placed 텍스처도 이 번호). 0 이면 텍스처를 만들지 못한다 */
+        uint64                   _nextTransientHeap{ 1 };                           /**< 다음에 낼 트랜지언트 힙 핸들의 packed 값 */
+        uint32                   _nextTextureView{ 1 };                             /**< 다음에 낼 텍스처 뷰 번호 */
+        uint32                   _nextBufferView{ 1 };                              /**< 다음에 낼 버퍼 뷰 번호 */
+        RHIBufferSRVIndex        _releasedIndex{ kInvalidDescriptorIndex };         /**< 해제할 때 산 번호가 아니었다고 답할 버퍼 번호 */
+        RHITextureInfo           _textureInfo{ makeTextureInfo() };                 /**< 산 텍스처가 답할 등록 조건 */
+        vector<RHITextureHandle> _listDepthTexture;                                 /**< 깊이 · 스텐실로 답할 텍스처(컬러 렌더 타깃 용도는 끈다) — 깊이 타깃 패스 테스트가 넣는다 */
+        uint64                   _allocationBytes{ kRHIMemoryUnknownBytes };        /**< 만든 자원마다 답할 할당 바이트 */
+        uint64                   _textureTransferSerial{ 0 };                       /**< 놓은 텍스처를 쓰는 마지막 전송의 시리얼 */
+        uint32*                  _pReleasedCount{ nullptr };                        /**< 놓은 텍스처의 네이티브 해제가 불릴 때마다 오르는 수(없으면 세지 않는다) */
+        vector<const utf8*>      _listReleaseStep;                                  /**< 텍스처 뷰 해제("srv" · "uav")와 텍스처 파괴("texture")의 차례 */
+        uint32                   _textureUploadCount{ 0 };                          /**< 백엔드에 닿은 텍스처 쓰기 전송(전체 · 구간) 수 */
+        uint32                   _textureReadbackCount{ 0 };                        /**< 백엔드에 닿은 텍스처 되읽기 수 */
+        RHISubmitResult          _textureUploadResult{ RHISubmitResult::Rejected }; /**< 백엔드 텍스처 전송이 돌려줄 결과(받기 · `Busy` 테스트가 바꾼다) */
 
         FakeRHIDevice()
             : IRHIDevice{ 1 } // 레지스트리를 거치지 않는 가짜의 세대
@@ -284,9 +284,9 @@ namespace sw::test
         RHIBackend          getBackendType() const override { return RHIBackend::DirectX12; }
         const utf8*         getBackendName() const override { return "Fake"; }
         uint32              getTimestampSlotCount() const override { return isTimestampEnabled() ? _timestampSlotCount : 0u; }
-        RHIFormat          getBackBufferFormat() const override { return RHISwapChainDesc::getFormatFor( _colorSpace, _sdrBackBufferFormatForTest ); }
-        RHIColorSpace      getBackBufferColorSpace() const override { return _colorSpace; }
-        [[nodiscard]] bool setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& ) override
+        RHIFormat           getBackBufferFormat() const override { return RHISwapChainDesc::getFormatFor( _colorSpace, _sdrBackBufferFormatForTest ); }
+        RHIColorSpace       getBackBufferColorSpace() const override { return _colorSpace; }
+        [[nodiscard]] bool  setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& ) override
         {
             _colorSpace = colorSpace;
             return true;
@@ -301,7 +301,7 @@ namespace sw::test
             caps._bThreadSafeBufferCreation   = _bThreadSafeBufferCreation;
             caps._bParallelCommandRecording   = _bParallelRecording;
             caps._bDedicatedRenderThread      = _bDedicatedRenderThread;
-            caps._bWireframeFill             = SW_TRUE; // 그리지 않으므로 모든 보기 모드를 받는다
+            caps._bWireframeFill              = SW_TRUE; // 그리지 않으므로 모든 보기 모드를 받는다
             caps._bAsyncCompute               = _bAsyncCompute;
             caps._displayOutputSupport        = _displayOutputSupport;
             return caps;
@@ -485,6 +485,7 @@ namespace sw::test
             return _bufferUpdateResult;
         }
 
+        bool              pollTextureTransferReadyNative() override { return true; }
         RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return submitFakeTextureUpload(); }
         RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return submitFakeTextureUpload(); }
         /** @brief 백엔드에 닿은 텍스처 쓰기 전송을 세고 `_textureUploadResult` 를 돌려줍니다(받으면 센 수가 시리얼이다). */
@@ -624,24 +625,24 @@ namespace sw::test
     class FakeRHICommandContext final : public IRHICommandContext
     {
     public:
-        uint32                   _beginNativeCount{ 0 };        /**< `beginRenderPassNative` 횟수 */
-        uint32                   _endNativeCount{ 0 };          /**< `endRenderPassNative` 횟수 — 기반이 열린 패스가 있을 때만 부른다 */
-        uint32                   _drawNativeCount{ 0 };         /**< 나간 드로우 수(패스가 없어 버린 드로우는 세지 않는다) */
-        uint32                   _blitNativeCount{ 0 };         /**< 백엔드에 닿은 블릿 수 */
-        uint32                   _copyRegionCount{ 0 };         /**< 백엔드에 닿은 버퍼 구간 복사 수 */
-        uint32                   _readbackCopyBytes{ 0 };       /**< 백엔드에 닿은 되읽기 복사 바이트의 합 */
-        uint32                   _constantWriteCount{ 0 };      /**< 백엔드에 닿은 상수 버퍼 쓰기 수 */
-        uint32                   _dispatchNativeCount{ 0 };     /**< 백엔드에 닿은 디스패치 수(간접 포함) */
-        uint32                   _uavBarrierNativeCount{ 0 };   /**< 백엔드에 닿은 버퍼 UAV 배리어 수 */
-        uint64                   _bufferBytes{ 256 };           /**< `findBufferBytes` 가 답할 모든 버퍼의 크기 */
-        RHIPhysicalExtent        _targetExtent{ 64, 32 };       /**< 패스 타깃의 크기 */
+        uint32                   _beginNativeCount{ 0 };                          /**< `beginRenderPassNative` 횟수 */
+        uint32                   _endNativeCount{ 0 };                            /**< `endRenderPassNative` 횟수 — 기반이 열린 패스가 있을 때만 부른다 */
+        uint32                   _drawNativeCount{ 0 };                           /**< 나간 드로우 수(패스가 없어 버린 드로우는 세지 않는다) */
+        uint32                   _blitNativeCount{ 0 };                           /**< 백엔드에 닿은 블릿 수 */
+        uint32                   _copyRegionCount{ 0 };                           /**< 백엔드에 닿은 버퍼 구간 복사 수 */
+        uint32                   _readbackCopyBytes{ 0 };                         /**< 백엔드에 닿은 되읽기 복사 바이트의 합 */
+        uint32                   _constantWriteCount{ 0 };                        /**< 백엔드에 닿은 상수 버퍼 쓰기 수 */
+        uint32                   _dispatchNativeCount{ 0 };                       /**< 백엔드에 닿은 디스패치 수(간접 포함) */
+        uint32                   _uavBarrierNativeCount{ 0 };                     /**< 백엔드에 닿은 버퍼 UAV 배리어 수 */
+        uint64                   _bufferBytes{ 256 };                             /**< `findBufferBytes` 가 답할 모든 버퍼의 크기 */
+        RHIPhysicalExtent        _targetExtent{ 64, 32 };                         /**< 패스 타깃의 크기 */
         RHIRenderPassBeginResult _beginResult{ RHIRenderPassBeginResult::Begun }; /**< `beginRenderPassNative` 가 답할 결과(타깃을 못 건 백엔드 흉내) */
-        RHIViewport              _viewport{ 0.0f, 0.0f };       /**< 백엔드에 닿은 마지막 뷰포트(닿기 전에는 크기 0) */
-        RHIScissorRect           _scissor{};                    /**< 백엔드에 닿은 마지막 가위 */
-        vector<RHITextureHandle> _listTransitionTexture;        /**< 백엔드에 닿은 텍스처 전이의 핸들(차례대로) */
-        uint32                   _insideSuspendedPassMask{ 0 }; /**< 열어 둔 패스 안에 기록할 수 있는 일(`1u << RHIOutOfPassCommand`). 0 이면 DX12 · Vulkan 처럼 모두 끊는다 */
-        uint32                   _markerNativeCount{ 0 };       /**< 공용 입구를 지나 백엔드에 닿은 표지 · 브레드크럼 수 */
-        uint8                    _bNativeStream : 1;            /**< `hasNativeStream` 이 답할 값(SW_FALSE 면 빌리지 못한 리스트 흉내) */
+        RHIViewport              _viewport{ 0.0f, 0.0f };                         /**< 백엔드에 닿은 마지막 뷰포트(닿기 전에는 크기 0) */
+        RHIScissorRect           _scissor{};                                      /**< 백엔드에 닿은 마지막 가위 */
+        vector<RHITextureHandle> _listTransitionTexture;                          /**< 백엔드에 닿은 텍스처 전이의 핸들(차례대로) */
+        uint32                   _insideSuspendedPassMask{ 0 };                   /**< 열어 둔 패스 안에 기록할 수 있는 일(`1u << RHIOutOfPassCommand`). 0 이면 DX12 · Vulkan 처럼 모두 끊는다 */
+        uint32                   _markerNativeCount{ 0 };                         /**< 공용 입구를 지나 백엔드에 닿은 표지 · 브레드크럼 수 */
+        uint8                    _bNativeStream : 1;                              /**< `hasNativeStream` 이 답할 값(SW_FALSE 면 빌리지 못한 리스트 흉내) */
 
         /** @brief 진단을 낼 디바이스와 함께 만듭니다. */
         explicit FakeRHICommandContext( FakeRHIDevice& device )
@@ -679,15 +680,15 @@ namespace sw::test
             outTargetExtent = _targetExtent;
             return _beginResult;
         }
-        void   setViewportNative( const RHIViewport& viewport ) override { _viewport = viewport; }
-        void   setScissorRectNative( const RHIScissorRect& rect ) override { _scissor = rect; }
-        void   endRenderPassNative() override { ++_endNativeCount; }
-        void   drawInstancedNative( uint32, uint32, uint32, uint32 ) override { ++_drawNativeCount; }
-        void   drawIndexedInstancedNative( uint32, uint32, uint32, int32, uint32 ) override { ++_drawNativeCount; }
-        void   drawIndirectNative( const RHICheckedIndirectArgs&, bool ) override { ++_drawNativeCount; }
-        void   dispatchComputeNative( uint32, uint32, uint32 ) override { ++_dispatchNativeCount; }
-        void   dispatchIndirectNative( const RHICheckedIndirectArgs& ) override { ++_dispatchNativeCount; }
-        void   transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override
+        void setViewportNative( const RHIViewport& viewport ) override { _viewport = viewport; }
+        void setScissorRectNative( const RHIScissorRect& rect ) override { _scissor = rect; }
+        void endRenderPassNative() override { ++_endNativeCount; }
+        void drawInstancedNative( uint32, uint32, uint32, uint32 ) override { ++_drawNativeCount; }
+        void drawIndexedInstancedNative( uint32, uint32, uint32, int32, uint32 ) override { ++_drawNativeCount; }
+        void drawIndirectNative( const RHICheckedIndirectArgs&, bool ) override { ++_drawNativeCount; }
+        void dispatchComputeNative( uint32, uint32, uint32 ) override { ++_dispatchNativeCount; }
+        void dispatchIndirectNative( const RHICheckedIndirectArgs& ) override { ++_dispatchNativeCount; }
+        void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override
         {
             for ( uint32 index = 0; index < count; ++index )
             {
@@ -701,9 +702,9 @@ namespace sw::test
         void   copyBufferRegionNative( const RHICheckedBufferCopy& ) override { ++_copyRegionCount; }
         void   uavBarrierNative( const RHICheckedUAVBarrier& ) override { ++_uavBarrierNativeCount; }
         void   uavBarrierTextureNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
-        void fullBarrierNative() override {}
-        void updateConstantBufferNative( const RHICheckedBufferWrite& ) override { ++_constantWriteCount; }
-        bool canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const override { return ( _insideSuspendedPassMask & ( 1u << static_cast<uint32>( command ) ) ) != 0; }
+        void   fullBarrierNative() override {}
+        void   updateConstantBufferNative( const RHICheckedBufferWrite& ) override { ++_constantWriteCount; }
+        bool   canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const override { return ( _insideSuspendedPassMask & ( 1u << static_cast<uint32>( command ) ) ) != 0; }
 
     private:
         FakeRHIDevice* _pDevice; ///< 진단을 든 디바이스

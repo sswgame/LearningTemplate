@@ -358,17 +358,18 @@ namespace sw
     }
 
     // 길이를 나누지 않는다: 검사 · 링 복사 · 컨텍스트 빌려 올리기 · 펜스의 순서가 곧 뜻이다(전송 계약 1 · 2 · 4).
+    bool OpenGLRHIDevice::pollTextureTransferReadyNative()
+    {
+        // 잃은 뒤에는 워터마크가 멈춰 링이 비지 않으므로, 받아 주면 할당이 Busy 로 끝없이 되풀이된다.
+        return _bInitialized != SW_FALSE && _transferSerials.isLost() == false;
+    }
+
     RHITransferSubmit OpenGLRHIDevice::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
         const RHITextureHandle                texture = upload.getTexture();
         OpenGLRHIDevice::OpenGLTextureRecord* pRecord = resolveTexture( texture );
-        // 장치를 잃었으면 진입에서 Rejected 다(계약 2) — 잃은 뒤에는 워터마크가 멈춰 링이 비지 않으므로 아래 할당까지 가면 Busy 로 끝없이 되풀이된다.
-        const bool bTextureNotUploadable = pRecord == nullptr || pRecord->_texture == 0 || _bInitialized == SW_FALSE || _transferSerials.isLost();
-        if ( bTextureNotUploadable )
-        {
-            SW_LOG_ERROR_ID( "OpenGLRHIDevice.SubmitTextureUploadTextureDeviceNot", "submitTextureUpload: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        if ( pRecord == nullptr || pRecord->_texture == 0 ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
         // 형식(깊이 거절) · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
         const uint32 mipCount   = upload.getMipCount();
         const uint32 arraySlice = upload.getArraySlice();
@@ -449,15 +450,11 @@ namespace sw
 
     RHITransferSubmit OpenGLRHIDevice::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
-        const RHITextureHandle                texture                     = upload.getTexture();
-        const RHITextureRegionUploadDesc&     desc                        = upload.getRegion();
-        OpenGLRHIDevice::OpenGLTextureRecord* pRecord                     = resolveTexture( texture );
-        const bool                            bTextureRegionNotUploadable = pRecord == nullptr || pRecord->_texture == 0 || _bInitialized == SW_FALSE || _transferSerials.isLost();
-        if ( bTextureRegionNotUploadable )
-        {
-            SW_LOG_ERROR_ID( "OpenGLRHIDevice.SubmitTextureRegionUploadTextureMissingDepth", "submitTextureRegionUpload: texture %# is missing, or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle                texture = upload.getTexture();
+        const RHITextureRegionUploadDesc&     desc    = upload.getRegion();
+        OpenGLRHIDevice::OpenGLTextureRecord* pRecord = resolveTexture( texture );
+        if ( pRecord == nullptr || pRecord->_texture == 0 ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
         const uint32 rowBytes = upload.getRowBytes(); // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload)
 
         // 전체 업로드와 같은 링 · 같은 가드를 쓴다. `desc._sizeBytes` 가 더 커도 구간의 행만 복사한다(행은 빈틈없이 `rowBytes`).
@@ -529,15 +526,11 @@ namespace sw
 
     RHITransferSubmit OpenGLRHIDevice::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
-        const RHITextureHandle                texture             = checked.getTexture();
-        const RHITextureMipSpan&              outLayout           = checked.getLayout();
-        OpenGLRHIDevice::OpenGLTextureRecord* pRecord             = resolveTexture( texture );
-        const bool                            bTextureNotReadable = pRecord == nullptr || pRecord->_texture == 0 || _bInitialized == SW_FALSE || _transferSerials.isLost();
-        if ( bTextureNotReadable )
-        {
-            SW_LOG_ERROR_ID( "OpenGLRHIDevice.SubmitTextureReadbackTextureDeviceNot", "submitTextureReadback: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle                texture   = checked.getTexture();
+        const RHITextureMipSpan&              outLayout = checked.getLayout();
+        OpenGLRHIDevice::OpenGLTextureRecord* pRecord   = resolveTexture( texture );
+        if ( pRecord == nullptr || pRecord->_texture == 0 ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
         // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback). 깊이는 깊이 성분만 0..1 float32 로 읽는다(kRHIDepthReadbackFormat). 스텐실은 버린다.
         const uint32 mip         = checked.getMip();
         const uint32 arraySlice  = checked.getArraySlice();
@@ -648,19 +641,18 @@ namespace sw
         glBindTexture( target, 0 );
 
         OpenGLRHIDevice::OpenGLTextureRecord record{};
-        record._texture         = glTexture;
-        record._width           = desc._width;
-        record._height          = desc._height;
-        record._mipLevels       = mipLevels;
-        record._format          = desc._format;
-        record._internalFormat  = static_cast<uint32>( glInternalFormat );
-        record._target          = static_cast<uint32>( target );
-        record._arraySize       = desc._arraySize;
-        record._dimension       = desc._dimension;
-        record._bDepthStencil   = bDepth ? 1 : 0;
-        record._bShaderResource = desc._bIsShaderResource;
-        record._bUAV            = desc._bIsUnorderedAccess;
-        record._reserved        = 0;
+        record._texture        = glTexture;
+        record._width          = desc._width;
+        record._height         = desc._height;
+        record._mipLevels      = mipLevels;
+        record._format         = desc._format;
+        record._internalFormat = static_cast<uint32>( glInternalFormat );
+        record._target         = static_cast<uint32>( target );
+        record._arraySize      = desc._arraySize;
+        record._dimension      = desc._dimension;
+        record._info           = RHITextureInfo::fromDesc( desc );
+        record._bDepthStencil  = bDepth ? 1 : 0;
+        record._reserved       = 0;
 
         // 복사 · 블릿 원본/대상용 FBO — 컬러 렌더 타깃의 0 번 면 하나(copyTexture · blitToBackBuffer 가 읽는다). 렌더 패스는
         // 합성 FBO(ensureCompositeFboMrt)만 쓰므로 면마다 · 깊이용 FBO 는 만들지 않는다.
@@ -739,16 +731,7 @@ namespace sw
         const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_texture == 0 )
             return false;
-        outInfo._format               = pRecord->_bDepthStencil != SW_FALSE ? constant::render::kDepthStencilFormat : pRecord->_format;
-        outInfo._width                = pRecord->_width;
-        outInfo._height               = pRecord->_height;
-        outInfo._mipLevels            = pRecord->_mipLevels;
-        outInfo._arraySize            = pRecord->_arraySize;
-        outInfo._bRenderTarget        = pRecord->_fbo != 0 ? SW_TRUE : SW_FALSE; // 복사용 FBO 는 컬러 렌더 타깃에만 만든다(createTextureNative)
-        outInfo._bDepthStencil        = pRecord->_bDepthStencil;
-        outInfo._dimension            = pRecord->_dimension;
-        outInfo._bShaderResource      = pRecord->_bShaderResource;
-        outInfo._bUnorderedAccess     = pRecord->_bUAV;
+        outInfo                       = pRecord->_info;
         outInfo._bFirstUploadComplete = _transferSerials.isFirstUploadComplete( pRecord->_transferSerials ) ? SW_TRUE : SW_FALSE;
         return true;
     }

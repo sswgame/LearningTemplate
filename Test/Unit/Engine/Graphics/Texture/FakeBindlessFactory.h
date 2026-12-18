@@ -11,12 +11,12 @@
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHITransferTicket.h"
 
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
-#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 
 namespace sw
 {
@@ -41,8 +41,8 @@ namespace sw
             AsyncLoadState             _finalStatus{ AsyncLoadState::Ready }; ///< 모든 전송의 결과
             vector<RHITextureDesc>     _listDesc;                             ///< 만든 텍스처의 서술(칸 = packed 핸들 - 1). 업로드 검사가 이 모양을 본다
             uint32                     _unregisterCount{ 0 };
-            uint32                     _reserveCount{ 0 };            ///< 번호 예약 수
-            uint32                     _reserveHeldLockDepth{ 0 };    ///< 예약하는 동안 이 스레드가 쥔 잠금 수의 최대(검사 구성만 센다). 장치 호출은 잠금 밖이라 0 이어야 한다
+            uint32                     _reserveCount{ 0 };         ///< 번호 예약 수
+            uint32                     _reserveHeldLockDepth{ 0 }; ///< 예약하는 동안 이 스레드가 쥔 잠금 수의 최대(검사 구성만 센다). 장치 호출은 잠금 밖이라 0 이어야 한다
 
             /** @brief 번호 @p index 가 가리키는 텍스처입니다(산 칸이 아니면 0). */
             RHITextureHandle findTexture( RHITextureSRVIndex index ) const
@@ -113,6 +113,7 @@ namespace sw
                 return false;
             }
 
+            bool                   pollTextureTransferReadyNative() override { return true; }
             RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }
             RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::rejected(); }
             bool                   takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }

@@ -416,17 +416,18 @@ namespace sw
     }
 
     // 길이를 나누지 않는다: 서브리소스 · 풋프린트 · 스테이징 복사 · 상태 전이의 순서가 곧 뜻이다.
+    bool D3D12RHIDevice::pollTextureTransferReadyNative()
+    {
+        // 잃었으면 Rejected 다. Accepted 를 주고 폴링에서야 Failed 가 되면 호출자가 잃은 장치에 올린 줄 알고 기다린다.
+        return _device != nullptr && _commandQueue != nullptr && pollDeviceLost() == false;
+    }
+
     RHITransferSubmit D3D12RHIDevice::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
-        const RHITextureHandle texture                   = upload.getTexture();
-        ID3D12Resource*        pTexture                  = resolveTexture( texture );
-        const bool             bTextureUploadUnavailable = pTexture == nullptr || _device == nullptr || _commandQueue == nullptr || pollDeviceLost();
-        if ( bTextureUploadUnavailable )
-        {
-            // 장치를 잃었으면 진입에서 Rejected 다(계약 2) — Accepted 를 주고 폴링에서야 Failed 가 되면 호출자가 잃은 장치에 올린 줄 알고 기다린다.
-            SW_LOG_ERROR_ID( "D3D12RHIDevice.SubmitTextureUploadTextureDeviceNot", "submitTextureUpload: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle texture  = upload.getTexture();
+        ID3D12Resource*        pTexture = resolveTexture( texture );
+        if ( pTexture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
 
         // 프레임 제출 락(`_uploadSlotMutex`)은 잡지 않는다 — 풋프린트 계산, 소스 복사, 리스트 기록은 호출 스레드의 일이고 큐에 내는 순간만 전송 제출 락이 직렬화한다.
         // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload). 서브리소스 번호 = 밉 + 면 × 밉 수(D3D12CalcSubresource 와 같은 순서).
@@ -502,15 +503,11 @@ namespace sw
 
     RHITransferSubmit D3D12RHIDevice::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
-        const RHITextureHandle            texture                         = upload.getTexture();
-        const RHITextureRegionUploadDesc& desc                            = upload.getRegion();
-        ID3D12Resource*                   pTexture                        = resolveTexture( texture );
-        const bool                        bTextureRegionUploadUnavailable = pTexture == nullptr || _device == nullptr || _commandQueue == nullptr || pollDeviceLost();
-        if ( bTextureRegionUploadUnavailable )
-        {
-            SW_LOG_ERROR_ID( "D3D12RHIDevice.SubmitTextureRegionUploadTextureDeviceNot", "submitTextureRegionUpload: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle            texture  = upload.getTexture();
+        const RHITextureRegionUploadDesc& desc     = upload.getRegion();
+        ID3D12Resource*                   pTexture = resolveTexture( texture );
+        if ( pTexture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
 
         const D3D12_RESOURCE_DESC resourceDesc = pTexture->GetDesc();
         const uint32              rowBytes     = upload.getRowBytes(); // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload)
@@ -621,15 +618,11 @@ namespace sw
 
     RHITransferSubmit D3D12RHIDevice::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
-        const RHITextureHandle   texture                     = checked.getTexture();
-        const RHITextureMipSpan& outLayout                   = checked.getLayout();
-        ID3D12Resource*          pTexture                    = resolveTexture( texture );
-        const bool               bTextureReadbackUnavailable = pTexture == nullptr || _device == nullptr || _commandQueue == nullptr || pollDeviceLost();
-        if ( bTextureReadbackUnavailable )
-        {
-            SW_LOG_ERROR_ID( "D3D12RHIDevice.SubmitTextureReadbackTextureDeviceNot", "submitTextureReadback: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle   texture   = checked.getTexture();
+        const RHITextureMipSpan& outLayout = checked.getLayout();
+        ID3D12Resource*          pTexture  = resolveTexture( texture );
+        if ( pTexture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
 
         // 읽기 힙 버퍼 생성, 풋프린트 계산, 리스트 기록은 호출 스레드의 일이다 — 프레임 제출 락(`_uploadSlotMutex`)을 잡지 않는다.
         // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback).
@@ -881,17 +874,16 @@ namespace sw
         const RHITextureHandle                 handle  = storeTexture( texture );
         ID3D12Resource*                        pNative = resolveTexture( handle );
         D3D12RHIDevice::OffscreenTextureRecord record{};
-        record._format           = bDepth ? dsvFormat : colorFormat;
-        record._width            = desc._width;
-        record._height           = desc._height;
-        record._arraySize        = desc._arraySize;
-        record._dimension        = desc._dimension;
-        record._bHasRTV          = SW_FALSE;
-        record._bHasDSV          = SW_FALSE;
-        record._bShaderResource  = desc._bIsShaderResource;
-        record._bUnorderedAccess = desc._bIsUnorderedAccess;
-        record._reserved         = 0;
-        const bool bSliced       = desc._dimension != RHITextureDimension::Texture2D;
+        record._format     = bDepth ? dsvFormat : colorFormat;
+        record._width      = desc._width;
+        record._height     = desc._height;
+        record._arraySize  = desc._arraySize;
+        record._dimension  = desc._dimension;
+        record._bHasRTV    = SW_FALSE;
+        record._bHasDSV    = SW_FALSE;
+        record._info       = RHITextureInfo::fromDesc( desc );
+        record._reserved   = 0;
+        const bool bSliced = desc._dimension != RHITextureDimension::Texture2D;
 
         // RTV · DSV 칸 발급기만 잠근다. 오프스크린 레코드는 핸들 테이블 칸에 들어가고, 핸들을 돌려주기 전이라 기록 워커가 그 칸을 아직 모른다.
         // 칸은 쪽 목록이라 상한이 없다. 쪽을 만들지 못하면(힙 메모리 부족) 뷰 없는 텍스처를 유효 핸들로 내보내지 않고 생성 실패다(R-11 — 예전엔 128 · 64 칸을 넘으면 로그 뒤 뷰 없이 나갔다).
@@ -1079,19 +1071,8 @@ namespace sw
         const D3D12RHIDevice::TextureRecord* const pRecord = findTextureRecord( texture );
         if ( pRecord == nullptr )
             return false;
-        // 레코드는 요청 형식을 든다. 깊이는 리소스가 typeless 라 DXGI 로 되돌리지 못한다.
-        const D3D12RHIDevice::OffscreenTextureRecord& record = pRecord->_offscreen;
-        outInfo._format                                      = record._bHasDSV != SW_FALSE ? constant::render::kDepthStencilFormat : DXGIFormatRow::fromNative( record._format );
-        outInfo._width                                       = record._width;
-        outInfo._height                                      = record._height;
-        outInfo._mipLevels                                   = record._mipLevels;
-        outInfo._arraySize                                   = record._arraySize;
-        outInfo._bRenderTarget                               = record._bHasRTV;
-        outInfo._bDepthStencil                               = record._bHasDSV;
-        outInfo._dimension                                   = pRecord->_offscreen._dimension;
-        outInfo._bShaderResource                             = pRecord->_offscreen._bShaderResource;
-        outInfo._bUnorderedAccess                            = pRecord->_offscreen._bUnorderedAccess;
-        outInfo._bFirstUploadComplete                        = isTextureFirstUploadComplete( texture ) ? SW_TRUE : SW_FALSE;
+        outInfo                       = pRecord->_offscreen._info;
+        outInfo._bFirstUploadComplete = isTextureFirstUploadComplete( texture ) ? SW_TRUE : SW_FALSE;
         return true;
     }
 

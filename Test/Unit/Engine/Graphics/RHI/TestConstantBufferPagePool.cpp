@@ -10,14 +10,14 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/RHI/ConstantBufferPagePool.h"
+#include "Engine/Graphics/RHI/ConstantBufferPoolSlice.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
-#include "Engine/Graphics/RHI/ConstantBufferPoolSlice.h"
-#include "Engine/Graphics/RHI/RHITextureDesc.h"
 
 SW_TEST_FILE_BEGIN( TestConstantBufferPagePool )
 
@@ -76,6 +76,7 @@ namespace
         }
 
         RHISubmitResult        updateBufferRegionsNative( const RHICheckedBufferRegions& ) override { return RHISubmitResult::Accepted; }
+        bool                   pollTextureTransferReadyNative() override { return true; }
         RHITransferSubmit      submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::rejected(); }
         RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }
         RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::rejected(); }

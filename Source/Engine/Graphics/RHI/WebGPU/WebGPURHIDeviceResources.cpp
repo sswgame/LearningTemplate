@@ -788,7 +788,7 @@ namespace sw
     RHITransferSubmit WebGPURHIDevice::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
         WebGPUTextureRecord* const pRecord = findTexture( upload.getTexture() );
-        if ( pRecord == nullptr || isDeviceLost() )
+        if ( pRecord == nullptr )
             return RHITransferSubmit::rejected();
         // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
         const RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( upload.getInfo()._format );
@@ -816,7 +816,7 @@ namespace sw
     RHITransferSubmit WebGPURHIDevice::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
         WebGPUTextureRecord* const pRecord = findTexture( upload.getTexture() );
-        if ( pRecord == nullptr || isDeviceLost() )
+        if ( pRecord == nullptr )
             return RHITransferSubmit::rejected();
         // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload).
         const RHITextureRegionUploadDesc& desc = upload.getRegion();
@@ -841,7 +841,7 @@ namespace sw
         using Internal                       = WebGPURHIDeviceResourcesInternal;
         const RHITextureMipSpan&   outLayout = checked.getLayout();
         WebGPUTextureRecord* const pRecord   = findTexture( checked.getTexture() );
-        if ( pRecord == nullptr || isDeviceLost() )
+        if ( pRecord == nullptr )
             return RHITransferSubmit::rejected();
         // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback). 깊이 형식이 복사 원본이 되는지는 이 백엔드의 제약이라 여기서 본다.
         const RHITextureDesc& textureDesc    = pRecord->_desc;

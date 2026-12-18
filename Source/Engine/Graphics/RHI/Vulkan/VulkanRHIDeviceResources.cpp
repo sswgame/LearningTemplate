@@ -477,15 +477,13 @@ namespace sw
         record._width       = desc._width;
         record._height      = desc._height;
         record._format      = static_cast<uint32>( format );
-        record._rhiFormat   = static_cast<uint32>( desc._format );
+        record._info        = RHITextureInfo::fromDesc( desc );
         record._mipLevels   = imageInfo.mipLevels;
         record._arrayLayers = desc._arraySize;
         record._dimension   = desc._dimension;
         record._layout.initialize( static_cast<uint16>( imageInfo.mipLevels ), static_cast<uint16>( desc._arraySize ), static_cast<uint32>( VK_IMAGE_LAYOUT_UNDEFINED ) );
-        record._bRenderTarget    = desc._bIsRenderTarget ? 1 : 0;
-        record._bDepthStencil    = desc._bIsDepthStencil ? 1 : 0;
-        record._bShaderResource  = desc._bIsShaderResource;
-        record._bUnorderedAccess = desc._bIsUnorderedAccess;
+        record._bRenderTarget = desc._bIsRenderTarget ? 1 : 0;
+        record._bDepthStencil = desc._bIsDepthStencil ? 1 : 0;
 
         uint64 allocationBytes{ 0 };
         if ( pHeap != nullptr )
@@ -582,18 +580,19 @@ namespace sw
 
     // 전송(RHIAsyncUploads U6): 소스를 업로드 링에 복사하고, 전송 작업 하나에 기록해 펜스와 함께 낸 뒤 기다리지 않고 티켓을 준다. 완료는 pollTransfer 가 펜스로 본다.
     // 길이 유지(긴 함수 정리 기준): 검사 · 링 복사 · 기록 · 제출 · 레코드 갱신의 순서가 곧 의미라 나누지 않는다.
+    bool VulkanRHIDevice::pollTextureTransferReadyNative()
+    {
+        // 잃은 장치의 큐는 제출을 받지 못하고 펜스는 끝나지 않는다.
+        const bool bDeviceReady = _device.isValid() && _graphicsQueue != VK_NULL_HANDLE;
+        return bDeviceReady && _objects._transferCommandPool.get() != VK_NULL_HANDLE && isDeviceLost() == false;
+    }
+
     RHITransferSubmit VulkanRHIDevice::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
-        const RHITextureHandle                texture                   = upload.getTexture();
-        VulkanRHIDevice::VulkanTextureRecord* pRecord                   = resolveTexture( texture );
-        const bool                            bTextureUploadUnavailable = pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE || _device.isValid() == false ||
-                                               _graphicsQueue == VK_NULL_HANDLE || _objects._transferCommandPool.get() == VK_NULL_HANDLE || isDeviceLost();
-        if ( bTextureUploadUnavailable )
-        {
-            // 장치를 잃었으면 진입에서 Rejected 다(계약 2) — 잃은 장치의 큐는 제출을 받지 못하고 펜스는 끝나지 않는다.
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.SubmitTextureUploadTextureDeviceNot", "submitTextureUpload: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle                texture = upload.getTexture();
+        VulkanRHIDevice::VulkanTextureRecord* pRecord = resolveTexture( texture );
+        if ( pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
         // 형식(깊이 거절) · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
         const RHIFormat format   = upload.getInfo()._format;
         const uint32    mipCount = upload.getMipCount();
@@ -673,16 +672,11 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 전체 업로드와 같은 순서(검사 · 링 복사 · 기록 · 제출 · 레코드 갱신)라 나누지 않는다.
     RHITransferSubmit VulkanRHIDevice::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
-        const RHITextureHandle                texture                         = upload.getTexture();
-        const RHITextureRegionUploadDesc&     desc                            = upload.getRegion();
-        VulkanRHIDevice::VulkanTextureRecord* pRecord                         = resolveTexture( texture );
-        const bool                            bTextureRegionUploadUnavailable = pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE || _device.isValid() == false ||
-                                                     _graphicsQueue == VK_NULL_HANDLE || _objects._transferCommandPool.get() == VK_NULL_HANDLE || isDeviceLost();
-        if ( bTextureRegionUploadUnavailable )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.SubmitTextureRegionUploadTextureMissingDepth", "submitTextureRegionUpload: texture %# is missing, or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle                texture = upload.getTexture();
+        const RHITextureRegionUploadDesc&     desc    = upload.getRegion();
+        VulkanRHIDevice::VulkanTextureRecord* pRecord = resolveTexture( texture );
+        if ( pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
         // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload).
         const RHIFormat format   = upload.getInfo()._format;
         const uint32    rowBytes = upload.getRowBytes();
@@ -788,16 +782,11 @@ namespace sw
     {
         // 여기의 실패는 모두 소리를 낸다(형제인 submitTextureUpload 와 같다). 리드백은 오프스크린 렌더 문제가
         // 드러나는 경로라 "거절인데 이유가 없다" 가 곧 긴 추적이 된다. 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback).
-        const RHITextureHandle                texture                     = checked.getTexture();
-        const RHITextureMipSpan&              outLayout                   = checked.getLayout();
-        VulkanRHIDevice::VulkanTextureRecord* pRecord                     = resolveTexture( texture );
-        const bool                            bTextureReadbackUnavailable = pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE || _device.isValid() == false ||
-                                                 _graphicsQueue == VK_NULL_HANDLE || _objects._transferCommandPool.get() == VK_NULL_HANDLE || isDeviceLost();
-        if ( bTextureReadbackUnavailable )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.SubmitTextureReadbackTextureDeviceNot", "submitTextureReadback: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle                texture   = checked.getTexture();
+        const RHITextureMipSpan&              outLayout = checked.getLayout();
+        VulkanRHIDevice::VulkanTextureRecord* pRecord   = resolveTexture( texture );
+        if ( pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
         // 깊이는 깊이 aspect 만 복사한다(텍셀마다 4 바이트). D24 는 아래 24비트가 깊이라 가져갈 때 0..1 float32 로 바꾸고, D32 계열은 이미 float32 다(kRHIDepthReadbackFormat).
         const uint32    mip          = checked.getMip();
         const uint32    arraySlice   = checked.getArraySlice();
@@ -931,16 +920,7 @@ namespace sw
         const VulkanRHIDevice::VulkanTextureRecord* const pRecord = resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_views._imageView.isValid() == false )
             return false;
-        outInfo._format               = pRecord->_bDepthStencil != SW_FALSE ? constant::render::kDepthStencilFormat : static_cast<RHIFormat>( pRecord->_rhiFormat );
-        outInfo._width                = pRecord->_width;
-        outInfo._height               = pRecord->_height;
-        outInfo._mipLevels            = pRecord->_mipLevels;
-        outInfo._arraySize            = pRecord->_arrayLayers;
-        outInfo._bRenderTarget        = pRecord->_bRenderTarget != SW_FALSE && pRecord->_bDepthStencil == SW_FALSE ? SW_TRUE : SW_FALSE;
-        outInfo._bDepthStencil        = pRecord->_bDepthStencil;
-        outInfo._dimension            = pRecord->_dimension;
-        outInfo._bShaderResource      = pRecord->_bShaderResource;
-        outInfo._bUnorderedAccess     = pRecord->_bUnorderedAccess;
+        outInfo                       = pRecord->_info;
         outInfo._bFirstUploadComplete = _transferSerials.isFirstUploadComplete( pRecord->_transferSerials ) ? SW_TRUE : SW_FALSE;
         return true;
     }

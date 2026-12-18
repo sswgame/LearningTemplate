@@ -721,7 +721,7 @@ namespace sw
 
     RHITransferSubmit IRHIDevice::submitTextureUpload( RHITextureHandle texture, const RHITextureUploadDesc& desc )
     {
-        if ( acceptTextureUpload( texture, "submitTextureUpload" ) == false )
+        if ( acceptTextureTransfer( texture, "submitTextureUpload" ) == false || acceptTextureUpload( texture, "submitTextureUpload" ) == false )
             return RHITransferSubmit::rejected();
         RHITextureInfo                info{};
         const RHICheckedTextureUpload upload = RHICheckedTextureUpload::check( texture, describeTexture( texture, info ) ? &info : nullptr, desc, "submitTextureUpload" );
@@ -730,11 +730,19 @@ namespace sw
 
     RHITransferSubmit IRHIDevice::submitTextureRegionUpload( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
     {
-        if ( acceptTextureUpload( texture, "submitTextureRegionUpload" ) == false )
+        if ( acceptTextureTransfer( texture, "submitTextureRegionUpload" ) == false || acceptTextureUpload( texture, "submitTextureRegionUpload" ) == false )
             return RHITransferSubmit::rejected();
         RHITextureInfo                      info{};
         const RHICheckedTextureRegionUpload upload = RHICheckedTextureRegionUpload::check( texture, describeTexture( texture, info ) ? &info : nullptr, desc, "submitTextureRegionUpload" );
         return upload.isEmpty() ? RHITransferSubmit::rejected() : recordUploadedTexture( texture, upload.getSizeBytes(), submitTextureRegionUploadNative( upload ) );
+    }
+
+    bool IRHIDevice::acceptTextureTransfer( RHITextureHandle texture, const utf8* pWhat )
+    {
+        if ( pollTextureTransferReadyNative() )
+            return true;
+        SW_LOG_ERROR_ID( "RHI.TextureTransferDeviceNotUsable", "%#: 장치나 큐를 쓸 수 없다(초기화 전이거나 잃음). 텍스처 %# 를 전송하지 않는다", pWhat, texture.getPacked() );
+        return false;
     }
 
     bool IRHIDevice::acceptTextureUpload( RHITextureHandle texture, const utf8* pWhat )
@@ -769,6 +777,8 @@ namespace sw
 
     RHITransferSubmit IRHIDevice::submitTextureReadback( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
     {
+        if ( acceptTextureTransfer( texture, "submitTextureReadback" ) == false )
+            return RHITransferSubmit::rejected();
         if ( _bResourceFrontBound != SW_FALSE && acceptTextureReadback( texture, "submitTextureReadback" ) == false )
             return RHITransferSubmit::rejected();
         RHITextureInfo                  info{};

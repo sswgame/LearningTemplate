@@ -332,22 +332,17 @@ namespace sw
         return true;
     }
 
+    bool D3D11RHIDevice::pollTextureTransferReadyNative()
+    {
+        return _device != nullptr && _immediateContext.isValid() && pollDeviceLost() == false;
+    }
+
     RHITransferSubmit D3D11RHIDevice::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
-        const RHITextureHandle         texture               = upload.getTexture();
-        D3D11RHIDevice::TextureRecord* pRecord               = resolveTexture( texture );
-        const bool                     bTextureNotUploadable = pRecord == nullptr || pRecord->_texture == nullptr || _immediateContext.isValid() == false;
-        if ( bTextureNotUploadable )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureUploadTextureDeviceContext", "submitTextureUpload: texture %# or the device context is not usable", texture.getPacked() );
+        const RHITextureHandle         texture = upload.getTexture();
+        D3D11RHIDevice::TextureRecord* pRecord = resolveTexture( texture );
+        if ( pRecord == nullptr || pRecord->_texture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
-        // 장치를 잃은 뒤에는 전송이 끝나지 않아 스테이징 예산도 돌아오지 않는다 — Busy 를 영원히 되풀이하지 않게 진입에서 거절한다(계약 2).
-        if ( pollDeviceLost() )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureUploadDeviceLost", "submitTextureUpload: the device was lost" );
-            return RHITransferSubmit::rejected();
-        }
 
         // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
         const RHITextureInfo& info     = upload.getInfo();
@@ -386,20 +381,10 @@ namespace sw
 
     RHITransferSubmit D3D11RHIDevice::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
-        const RHITextureHandle         texture                     = upload.getTexture();
-        D3D11RHIDevice::TextureRecord* pRecord                     = resolveTexture( texture );
-        const bool                     bTextureRegionNotUploadable = pRecord == nullptr || pRecord->_texture == nullptr || _immediateContext.isValid() == false;
-        if ( bTextureRegionNotUploadable )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureRegionUploadTextureMissingDepth", "submitTextureRegionUpload: texture %# is missing or the device context is not usable", texture.getPacked() );
+        const RHITextureHandle         texture = upload.getTexture();
+        D3D11RHIDevice::TextureRecord* pRecord = resolveTexture( texture );
+        if ( pRecord == nullptr || pRecord->_texture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
-        // 장치를 잃은 뒤에는 전송이 끝나지 않아 스테이징 예산도 돌아오지 않는다 — Busy 를 영원히 되풀이하지 않게 진입에서 거절한다(계약 2).
-        if ( pollDeviceLost() )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureRegionUploadDeviceLost", "submitTextureRegionUpload: the device was lost" );
-            return RHITransferSubmit::rejected();
-        }
 
         const RHITextureRegionUploadDesc& desc        = upload.getRegion();
         const uint32                      rowBytes    = upload.getRowBytes();
@@ -485,15 +470,11 @@ namespace sw
 
     RHITransferSubmit D3D11RHIDevice::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
-        const RHITextureHandle         texture             = checked.getTexture();
-        const RHITextureMipSpan&       outLayout           = checked.getLayout();
-        D3D11RHIDevice::TextureRecord* pRecord             = resolveTexture( texture );
-        const bool                     bTextureNotReadable = pRecord == nullptr || pRecord->_texture == nullptr || _device == nullptr || _immediateContext.isValid() == false;
-        if ( bTextureNotReadable || pollDeviceLost() ) // 장치를 잃었으면 진입에서 Rejected 다(계약 2)
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureReadbackTextureDeviceNot", "submitTextureReadback: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle         texture   = checked.getTexture();
+        const RHITextureMipSpan&       outLayout = checked.getLayout();
+        D3D11RHIDevice::TextureRecord* pRecord   = resolveTexture( texture );
+        if ( pRecord == nullptr || pRecord->_texture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
 
         // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback).
         // 깊이는 typeless(R24G8)로 만들어져 있다. 같은 포맷의 스테이징으로 통째로 복사하고 가져갈 때 0..1 float32 로 바꾼다(kRHIDepthReadbackFormat).
@@ -586,6 +567,7 @@ namespace sw
         record._arraySize = desc._arraySize;
         record._mipLevels = textureDesc.MipLevels;
         record._dimension = desc._dimension;
+        record._info      = RHITextureInfo::fromDesc( desc );
         record._bDepth    = bDepth ? 1 : 0;
         record._reserved  = 0;
 
@@ -706,19 +688,7 @@ namespace sw
         const D3D11RHIDevice::TextureRecord* const pRecord = resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_texture == nullptr )
             return false;
-        D3D11_TEXTURE2D_DESC textureDesc{};
-        pRecord->_texture->GetDesc( &textureDesc );
-        // 깊이는 typeless 로 만들어 DXGI 역변환이 Unknown 을 준다. 레코드 깃발로 되돌린다.
-        outInfo._format               = pRecord->_bDepth != SW_FALSE ? constant::render::kDepthStencilFormat : DXGIFormatRow::fromNative( textureDesc.Format );
-        outInfo._width                = pRecord->_width;
-        outInfo._height               = pRecord->_height;
-        outInfo._mipLevels            = pRecord->_mipLevels;
-        outInfo._arraySize            = pRecord->_arraySize;
-        outInfo._dimension            = pRecord->_dimension;
-        outInfo._bRenderTarget        = ( textureDesc.BindFlags & D3D11_BIND_RENDER_TARGET ) != 0 ? SW_TRUE : SW_FALSE;
-        outInfo._bDepthStencil        = pRecord->_bDepth;
-        outInfo._bShaderResource      = pRecord->_srv != nullptr ? SW_TRUE : SW_FALSE;
-        outInfo._bUnorderedAccess     = ( textureDesc.BindFlags & D3D11_BIND_UNORDERED_ACCESS ) != 0 ? SW_TRUE : SW_FALSE;
+        outInfo                       = pRecord->_info;
         outInfo._bFirstUploadComplete = _transferSerials.isFirstUploadComplete( pRecord->_transferSerials ) ? SW_TRUE : SW_FALSE;
         return true;
     }
