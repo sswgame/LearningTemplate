@@ -40,6 +40,11 @@ namespace sw
     {
         static_cast<FrameViewState&>( *this ) = FrameViewState{};
     }
+
+    TransientAttachmentPool::Attachment FrameViewTarget::findSceneDepth() const
+    {
+        return _transientPool.find( attachmentNames()._sceneDepth );
+    }
 } // namespace sw
 
 namespace sw
@@ -477,7 +482,7 @@ namespace sw
     {
         if ( _pDevice == nullptr || view._depthHistory.isValid() )
             return;
-        const TransientAttachmentPool::Attachment depth = view._transientPool.find( attachmentNames()._sceneDepth );
+        const TransientAttachmentPool::Attachment depth = view.findSceneDepth();
         if ( depth._texture == nullptr )
             return; // 장면 깊이가 없는 파이프라인(2D) — 옮길 깊이가 없다
 
@@ -557,7 +562,7 @@ namespace sw
         const bool bNotNeeded = _pDevice == nullptr || view._depthHistory.isValid() == false || ( view._hzb.isValid() && view._occlusionTiles.isValid() );
         if ( bNotNeeded )
             return;
-        const TransientAttachmentPool::Attachment depth = view._transientPool.find( attachmentNames()._sceneDepth );
+        const TransientAttachmentPool::Attachment depth = view.findSceneDepth();
         // 만들지 못한 크기는 다시 묻지 않는다. 첨부가 새로 생길 때마다 이 함수가 불려 같은 할당 실패와 오류가 되풀이된다.
         const RenderViewRect depthExtent{ depth._width, depth._height };
         if ( depth._texture == nullptr || view._hzbCreate.canAttempt( depthExtent ) == false )

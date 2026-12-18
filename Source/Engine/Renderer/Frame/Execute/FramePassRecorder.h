@@ -27,6 +27,7 @@
 namespace sw
 {
     class RenderGraphImportedResourceTable;
+    struct RenderGraphPassContext;
     class FramePSOManager;
     class IRHICommandList;
     class IRHIPassCommandList;
@@ -63,7 +64,7 @@ namespace sw
         /** @brief 이번 프레임의 셰이더 메시지 선택(`gpu.inspect` · `gpu.thread`)과 로그 예산을 링의 머리 칸에 올립니다. 렌더러의 준비 단계가 `beginFrame` 앞에 부릅니다. */
         void prepareGPUMessageControl( const RHIUploadPhase& phase );
         /**
-         * @brief 프레임 패스 하나를 그래프 문맥 @p graphContext 의 리스트에 기록합니다(리스트는 부르는 쪽이 열고 닫는다). @p type 은 `RenderPassKindInfo::isFramePass` 이어야 합니다(로드 검증이 막는다).
+         * @brief 프레임 패스 하나를 그래프 문맥 @p graphContext 의 리스트에 기록합니다(리스트는 부르는 쪽이 열고 닫는다. 없으면 기록하지 않는다). @p type 은 `RenderPassKindInfo::isFramePass` 이어야 합니다(로드 검증이 막는다).
          * @details 같은 종류를 두 번 선언할 수 없다(검증) — 컬링 · 그리드는 프레임에 한 번 모든 뷰를 돈다. 등록한 자원은 문맥의 접근 핸들로 받는다(`RenderGraphPassContext::getBuffer`).
          */
         void executePass( RenderPassKind type, const RenderGraphPassContext& graphContext );
@@ -91,9 +92,10 @@ namespace sw
          */
         void recordLateOcclusion( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const;
         /**
-         * @brief 뷰 @p view 의 이번 프레임 장면 깊이로 HZB 를 짓습니다(화면 공간 반사의 hi-z trace 앞 — 불투명을 다 그린 깊이). 지었으면 true 입니다.
+         * @brief 뷰 @p view 의 이번 프레임 장면 깊이로 HZB 를 짓습니다(화면 공간 반사의 hi-z trace 앞 · 2 단계 가림의 뒤 단계). 지었으면 true 입니다.
          * @details 깊이 히스토리 텍스처에 장면 깊이를 옮긴 뒤 짓는다 — 그 텍스처는 프레임 처음 프레임 패스(입자 · HZB)가 다 읽었고 다음 프레임 처음에 다시 채운다.
-         *          깊이 사본 · HZB · 가림 타일은 부르는 패스가 선언했다(`ViewGraphResource`) — 등록이 없으면 짓지 않는다.
+         *          깊이 사본 · HZB · 가림 타일은 부르는 패스가 선언했고 장면 깊이는 셰이더 읽기다(`ViewGraphResource`) — 등록이 없으면 짓지 않는다.
+         *          깊이 사본은 패스 안에서 렌더 타깃 → RW 텍스처로, 피라미드는 끝에 셰이더 읽기로 옮긴다(`RenderGraphPassContext::transition`).
          */
         [[nodiscard]] bool recordSceneDepthHZB( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const;
         /** @brief 2 단계 가림을 이번 프레임에 쓸 수 있는지입니다: 가림 판정 켬 · 설정 `_bTwoPhase` · 간접 멀티 드로우 능력(WebGPU 는 없다, 웹 깃발). */
@@ -136,7 +138,6 @@ namespace sw
     private:
         /** @brief 프레임 패스 종류 하나의 실행 함수입니다(종류 → 실행 함수 표의 칸). */
         using PassExecutor = void ( FramePassRecorder::* )( const RenderGraphPassContext& );
-        struct PassExecutorTable; ///< FramePassRecorder.cpp — 프레임 패스 종류마다 칸 하나
         /** @brief 종류 @p type 의 실행 함수입니다(배열 칸 하나). 프레임 패스 종류가 아니면 nullptr 입니다. */
         static PassExecutor findPassExecutor( RenderPassKind type );
         /** @brief GPU 입자 시뮬레이션을 기록합니다(`VFXGPUSimulation::recordSimulation`). */
@@ -162,8 +163,6 @@ namespace sw
         void dispatchMeshMorph( const RenderGraphPassContext& graphContext );
         /** @brief 스킨드 메시들의 정점을 GPU 가 본 팔레트로 블렌딩합니다(바인드 포즈에서 모프 풀의 스킨 구간으로). 디스패치 하나가 모든 스킨드 메시를 처리한다. */
         void dispatchMeshSkin( const RenderGraphPassContext& graphContext );
-        /** @brief 지금 적용되는 모프 진단 모드입니다. 프레임 사본(`RenderFrameSettings::_meshMorphDebugMode`)입니다. */
-        MeshMorphDiagMode getEffectiveMeshMorphDiag() const;
         /** @brief 파이프라인이 메시 변형 패스(MeshMorph · MeshSkin)를 하나라도 선언했는지 — 그 PSO 는 선언했을 때만 있다(`FramePSOManager::createPassPSOs`). */
         bool isDeformPassDeclared() const;
         /** @brief 이번 프레임에 돌릴 컬링 슬롯 하나입니다(`dispatchCullAndSort` 가 모으고 한꺼번에 전이 · 디스패치한다). */
@@ -251,11 +250,8 @@ namespace sw
         void recordFrameHZBs( const RenderGraphPassContext& graphContext );
         /** @brief 프레임 패스 `HZBBuild` 가 이번 프레임에 뷰 @p view 의 피라미드를 짓는지입니다(가림 판정 켬 · 컬링 능력 · 기록을 버리지 않는 프레임 · 깊이 히스토리 복사). 등록과 짓기가 같은 판정을 본다. */
         bool shouldBuildFrameHZB( const FrameViewTarget& view ) const;
-        /**
-         * @brief 이번 프레임 장면 깊이로 뷰 @p view 의 HZB 를 짓습니다(장면 깊이 → 깊이 히스토리 → 피라미드). 부르는 패스가 깊이 사본 · HZB · 가림 타일을 선언했고 장면 깊이는 셰이더 읽기다.
-         * @details 깊이 사본은 패스 안에서 렌더 타깃 → RW 텍스처로, 피라미드는 끝에 셰이더 읽기로 옮긴다(`RenderGraphPassContext::transition`). 등록이 없으면 짓지 않는다.
-         */
-        bool recordCurrentDepthHZB( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const;
+        /** @brief 가림 판정을 켰고(프레임 설정 사본) 백엔드에 GPU 컬링이 있는지입니다. 컬링이 없는 백엔드(DX11)는 피라미드를 읽을 쪽이 없다. */
+        bool isOcclusionCullingEnabled() const;
         /** @brief 이번 프레임 2 단계 가림의 뒤 단계가 돌 수 있는지입니다(앞 단계가 차례를 적었다 · PSO · 슬롯 · 차례 표시 · 상수 버퍼 · 장면 깊이 복사). 등록(`registerViewGraphResources`)이 본다. */
         bool canRunLateOcclusion() const;
         /** @brief 컬링 상수의 앞 칸(장면 크기 · 표의 행 수 @p viewCount)을 채웁니다. 앞 단계(`dispatchCullGroup`)와 뒤 단계(`recordLateOcclusion`)가 같은 식을 쓴다. */
@@ -268,10 +264,9 @@ namespace sw
         void fillCullParams( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView, bool bResetLODState, GPUCullView& outParams ) const;
 
     private:
-        IRHIDevice* const&   _pDevice; ///< 렌더러의 `_pDevice` 변수를 참조합니다
-        FrameRenderState&    _state;
-        FramePSOManager&     _psoManager;
-        IRHIPassCommandList* _pCmd{ nullptr }; ///< 프레임 패스(`executePass`)를 기록하는 동안만 그 패스의 기록 면을 가리킨다(텍스처 전이 없음) — 뷰 그래프 패스는 쓰지 않는다
+        IRHIDevice* const& _pDevice; ///< 렌더러의 `_pDevice` 변수를 참조합니다
+        FrameRenderState&  _state;
+        FramePSOManager&   _psoManager;
         /// @brief 순번 테이블이 없는 뷰(주 시점, 그림자)의 정렬 디스패치가 t2 에 바인딩하는 원소 하나짜리 자리 표시 버퍼입니다. 셰이더는 플래그(`g_UseViewRank`)가 0 이면 읽지 않습니다.
         RHIStructuredBuffer _transparentRankPlaceholder{};
         /// @brief GPU 컬링의 가림 판정(HZB 짓기 · 가림 타일 되읽기 · 자리표)입니다.

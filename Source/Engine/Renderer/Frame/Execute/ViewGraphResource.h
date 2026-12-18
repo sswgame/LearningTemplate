@@ -5,6 +5,7 @@
  *          종류가 선언한다(`FrameRecorder::registerPassCallbacks`) — 언리얼 RDG 패스 파라미터가 패스 형식에 박힌 자원을 적는 자리다. 핸들은 뷰마다 `FrameRecorder::registerViewResources`
  *          가 칸 0 으로 등록한다(이 뷰의 것만 — 등록 조건이 곧 실행 조건이다). 패스 몸통은 이 핸들로만 그 자원을 받고(`RenderGraphPassContext::getTexture` · `getBuffer`) 패스 안 왕복도
  *          이 핸들로 옮긴다(`RenderGraphPassContext::transition`).
+ *          프레임 그래프도 같은 버퍼를 같은 이름으로 쓴다(깊이 사본 · HZB · 가림 타일 · 컬링 버퍼 · 차례 표시 — `FramePassRecorder` · `HZBOcclusion`). 이름은 이 한 곳에만 있다.
  */
 #pragma once
 #include "Core/String/Name/hashed_string.h"

@@ -342,7 +342,6 @@ namespace sw
         void executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc );
         /** @brief 패스 종류 하나의 실행 함수입니다(종류 → 실행 함수 표의 칸). */
         using PassExecutor = void ( FrameRecorder::* )( const PassExecuteInput& );
-        struct PassExecutorTable; ///< FrameRecorderPasses.cpp — 뷰 패스 종류마다 칸 하나
         /** @brief 종류 @p type 의 실행 함수입니다(배열 칸 하나). 뷰 패스 종류가 아니면 nullptr 입니다. */
         static PassExecutor findPassExecutor( RenderPassKind type );
         /** @brief 그림자 패스입니다. 깊이 첨부의 역할이 그릴 타일을 고른다(ShadowMap 이면 방향광 캐스케이드, LocalShadowMap 이면 점광 · 스폿 타일). */

@@ -257,6 +257,8 @@ namespace sw
          * @details GPU 자원은 놓지 않는다. 부르는 쪽이 먼저 놓는다(`FrameRenderer::discardViewTargets`). 풀도 그쪽이 비운다.
          */
         void resetState();
+        /** @brief 이 뷰의 장면 깊이 첨부(`AttachmentNames::_sceneDepth`)입니다. 파이프라인이 두지 않았으면 텍스처가 빈 값입니다. */
+        TransientAttachmentPool::Attachment findSceneDepth() const;
 
         /**
          * @brief 이번 프레임 시간 누적 기록을 시작합니다 — 기록을 버릴지(`_bHistoryReset`)를 정하고 그렸다고 표시합니다.
@@ -384,10 +386,6 @@ namespace sw
             return float2{ static_cast<float32>( _rect._width ) / static_cast<float32>( poolW ), static_cast<float32>( _rect._height ) / static_cast<float32>( poolH ) };
         }
         /**
-         * @brief 첨부 한 축(@p attachmentExtent)에서 사각형이 덮는 픽셀 수입니다. 풀 크기를 따르지 않는 첨부(그림자 맵)나 사각형이 풀 전체면 그대로입니다.
-         * @details 나눗수 첨부(반해상도)는 비율로 올림한다 — 사각형 가장자리 픽셀이 빠지지 않게.
-         */
-        /**
          * @brief 지난 프레임 첨부 한 축(@p attachmentExtent, 깊이 히스토리)에서 지난 프레임이 실제로 그린 사각형 픽셀 수입니다(`_previousRect` 그대로. 배율로 다시 셈하지 않아 1 픽셀도 어긋나지 않는다).
          * @details 깊이 히스토리를 읽는 쪽(가림 타일 · 컬링의 가림 판정 · GPU 입자 깊이 충돌)은 화면 UV 에 이 크기를 곱해 텍셀을 고른다 — 사각형 밖 옛 깊이를 읽지 않는다.
          *          지난 사각형이 없으면(처음 그리는 프레임) 첨부 전체이고, 첨부보다 크지 않다.
@@ -397,6 +395,10 @@ namespace sw
             const uint32 previous = bHorizontal ? _previousRect._width : _previousRect._height;
             return previous == 0 || previous > attachmentExtent ? attachmentExtent : previous;
         }
+        /**
+         * @brief 첨부 한 축(@p attachmentExtent)에서 사각형이 덮는 픽셀 수입니다. 풀 크기를 따르지 않는 첨부(그림자 맵)나 사각형이 풀 전체면 그대로입니다.
+         * @details 나눗수 첨부(반해상도)는 비율로 올림한다 — 사각형 가장자리 픽셀이 빠지지 않게.
+         */
         uint32 scaleToRect( uint32 attachmentExtent, bool bViewSized, RenderResolutionSpace space, bool bHorizontal ) const
         {
             const RenderViewRect& spaceRect  = space == RenderResolutionSpace::Output ? _outputRect : _rect;

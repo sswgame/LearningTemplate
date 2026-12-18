@@ -52,6 +52,7 @@
 #include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Frame/Execute/FrameRecorder.h"
+#include "Engine/Renderer/Frame/Execute/PassExecutorTable.h"
 #include "Engine/Renderer/Frame/Execute/ViewGraphResource.h"
 #include "Engine/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
@@ -227,78 +228,44 @@ namespace sw
         copyOutputHistories( context, passDesc );
     }
 
-    /**
-     * @brief 종류 → 실행 함수 표입니다. 일반 풀스크린 종류는 패스 종류 표의 깃발(`kGenericFullscreen`)이 고르고, 전용 실행이 있는 종류만 `make` 에 줄을 둔다.
-     * @details 패스 종류 표(`RenderPassKindInfo`)는 파이프라인 층이라 실행기 멤버를 모른다. 그래서 칸은 실행기 쪽 표에 두고, 어느 종류가 칸을 가져야 하는지는 그 표의 범위가 정한다.
-     */
-    struct FrameRecorder::PassExecutorTable
-    {
-        PassExecutor _arrExecutor[kRenderPassKindCount]{};
-        bool         _bValid{ true }; ///< 뷰 패스 종류마다 실행 함수가 하나이고 다른 종류는 칸이 비었다
-
-        static constexpr PassExecutorTable make()
-        {
-            struct Row
-            {
-                RenderPassKind _type;
-                PassExecutor   _executor;
-            };
-            // clang-format off
-            const Row arrRow[] = {
-                { RenderPassKind::Shadow,                &FrameRecorder::executeShadowPass },
-                { RenderPassKind::DepthPrepass,          &FrameRecorder::executeDepthPrepass },
-                { RenderPassKind::LateOcclusion,         &FrameRecorder::executeLateOcclusionPass },
-                { RenderPassKind::ForwardOpaque,         &FrameRecorder::executeForwardOpaquePass },
-                { RenderPassKind::ForwardOnlyOpaque,     &FrameRecorder::executeForwardOpaquePass },
-                { RenderPassKind::GBuffer,               &FrameRecorder::executeGBufferPass },
-                { RenderPassKind::Transparent,           &FrameRecorder::executeTransparentPass },
-                { RenderPassKind::Compute,               &FrameRecorder::executeComputePass },
-                { RenderPassKind::Fullscreen,            &FrameRecorder::executeFullscreenPass },
-                { RenderPassKind::SceneColorCopy,        &FrameRecorder::executeSceneColorCopyPass },
-                { RenderPassKind::MeshOutline,           &FrameRecorder::executeMeshOutlinePass },
-                { RenderPassKind::HighlightOutline,      &FrameRecorder::executeHighlightPass },
-                { RenderPassKind::HighlightSense,        &FrameRecorder::executeHighlightPass },
-                { RenderPassKind::HighlightOccludedMask, &FrameRecorder::executeHighlightPass },
-                { RenderPassKind::HighlightOccluded,     &FrameRecorder::executeHighlightPass },
-                { RenderPassKind::Sky,                   &FrameRecorder::executeSkyPass },
-                { RenderPassKind::Fog,                   &FrameRecorder::executeFogPass },
-                { RenderPassKind::ScreenSpaceReflection, &FrameRecorder::executeScreenSpaceReflectionPass },
-                { RenderPassKind::LensFlare,             &FrameRecorder::executeLensFlarePass },
-                { RenderPassKind::PostProcessMaterial,   &FrameRecorder::executePostProcessMaterialPass },
-                { RenderPassKind::Decal,                 &FrameRecorder::executeDecalPass },
-                { RenderPassKind::TAA,                   &FrameRecorder::executeTAAPass },
-                { RenderPassKind::Distortion,            &FrameRecorder::executeDistortionPass },
-                { RenderPassKind::DistortionApply,       &FrameRecorder::executeDistortionApplyPass },
-                { RenderPassKind::Present,               &FrameRecorder::executePresentPass },
-                { RenderPassKind::Canvas,                &FrameRecorder::executeCanvasPass },
-            };
-            // clang-format on
-            PassExecutorTable table{};
-            for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
-            {
-                if ( RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) ).isGenericFullscreen() )
-                    table._arrExecutor[index] = &FrameRecorder::executeGenericFullscreenPass;
-            }
-            for ( const Row& row : arrRow )
-            {
-                PassExecutor& cell = table._arrExecutor[static_cast<uint32>( row._type )];
-                table._bValid      = table._bValid && cell == nullptr && row._executor != nullptr;
-                cell               = row._executor;
-            }
-            for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
-            {
-                const bool bViewPass = RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) ).isViewPass();
-                table._bValid        = table._bValid && ( table._arrExecutor[index] != nullptr ) == bViewPass;
-            }
-            return table;
-        }
-    };
-
     FrameRecorder::PassExecutor FrameRecorder::findPassExecutor( RenderPassKind type )
     {
-        static constexpr PassExecutorTable kTable = PassExecutorTable::make();
-        static_assert( kTable._bValid, "뷰 패스 종류마다 실행 함수가 하나 있어야 하고 다른 종류는 칸이 없어야 한다(FrameRecorder::PassExecutorTable::make)" );
-        return kTable._arrExecutor[static_cast<uint32>( RenderPassKindInfo::find( type ).getType() )];
+        // 일반 풀스크린 종류는 패스 종류 표의 깃발(`kGenericFullscreen`)이 고르고, 전용 실행이 있는 종류만 줄을 둔다.
+        using Table = PassExecutorTable<PassExecutor>;
+        // clang-format off
+        static constexpr Table::Row kArrRow[] = {
+            { RenderPassKind::Shadow,                &FrameRecorder::executeShadowPass },
+            { RenderPassKind::DepthPrepass,          &FrameRecorder::executeDepthPrepass },
+            { RenderPassKind::LateOcclusion,         &FrameRecorder::executeLateOcclusionPass },
+            { RenderPassKind::ForwardOpaque,         &FrameRecorder::executeForwardOpaquePass },
+            { RenderPassKind::ForwardOnlyOpaque,     &FrameRecorder::executeForwardOpaquePass },
+            { RenderPassKind::GBuffer,               &FrameRecorder::executeGBufferPass },
+            { RenderPassKind::Transparent,           &FrameRecorder::executeTransparentPass },
+            { RenderPassKind::Compute,               &FrameRecorder::executeComputePass },
+            { RenderPassKind::Fullscreen,            &FrameRecorder::executeFullscreenPass },
+            { RenderPassKind::SceneColorCopy,        &FrameRecorder::executeSceneColorCopyPass },
+            { RenderPassKind::MeshOutline,           &FrameRecorder::executeMeshOutlinePass },
+            { RenderPassKind::HighlightOutline,      &FrameRecorder::executeHighlightPass },
+            { RenderPassKind::HighlightSense,        &FrameRecorder::executeHighlightPass },
+            { RenderPassKind::HighlightOccludedMask, &FrameRecorder::executeHighlightPass },
+            { RenderPassKind::HighlightOccluded,     &FrameRecorder::executeHighlightPass },
+            { RenderPassKind::Sky,                   &FrameRecorder::executeSkyPass },
+            { RenderPassKind::Fog,                   &FrameRecorder::executeFogPass },
+            { RenderPassKind::ScreenSpaceReflection, &FrameRecorder::executeScreenSpaceReflectionPass },
+            { RenderPassKind::LensFlare,             &FrameRecorder::executeLensFlarePass },
+            { RenderPassKind::PostProcessMaterial,   &FrameRecorder::executePostProcessMaterialPass },
+            { RenderPassKind::Decal,                 &FrameRecorder::executeDecalPass },
+            { RenderPassKind::TAA,                   &FrameRecorder::executeTAAPass },
+            { RenderPassKind::Distortion,            &FrameRecorder::executeDistortionPass },
+            { RenderPassKind::DistortionApply,       &FrameRecorder::executeDistortionApplyPass },
+            { RenderPassKind::Present,               &FrameRecorder::executePresentPass },
+            { RenderPassKind::Canvas,                &FrameRecorder::executeCanvasPass },
+        };
+        // clang-format on
+        static constexpr Table kTable =
+            Table::make( kArrRow, &RenderPassKindInfo::isViewPass, &RenderPassKindInfo::isGenericFullscreen, &FrameRecorder::executeGenericFullscreenPass );
+        static_assert( kTable._bValid, "뷰 패스 종류마다 실행 함수가 하나 있어야 하고 다른 종류는 칸이 없어야 한다(FrameRecorder::findPassExecutor)" );
+        return kTable.find( type );
     }
 
     bool FrameRecorder::hasPassExecutor( RenderPassKind type )

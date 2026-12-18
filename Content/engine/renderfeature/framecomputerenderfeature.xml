@@ -18,7 +18,7 @@
 		<RenderGraphResourceDesc _name="RainOcclusionDepth" _kind="External" _viewable="Texture" />
 		<RenderGraphResourceDesc _name="DepthHistory" _kind="Persistent" _viewable="Texture" />
 		<RenderGraphResourceDesc _name="HZB" _kind="Persistent" />
-		<!-- 주 시점 HZB 의 16 px 밉 최대 깊이(가림 타일) — 게임 스레드가 몇 프레임 늦게 되읽는다. 이름은 코드가 안다(HZBOcclusion::getTilesUAV · getPyramidUAV). -->
+		<!-- 주 시점 HZB 의 16 px 밉 최대 깊이(가림 타일) — 게임 스레드가 몇 프레임 늦게 되읽는다. 이름은 코드가 안다(ViewGraphResource::occlusionTiles · hzb — 뷰 그래프와 같은 이름). -->
 		<RenderGraphResourceDesc _name="OcclusionTiles" _kind="Persistent" />
 		<!-- GPU 방출기 버퍼 — 이름은 코드가 안다(VFXGPUSimulation::registerFrameResources). 이번 프레임 시뮬레이션하는 방출기는 ParticleState · Particles · ParticleArgs,
 		     시뮬레이션하지 않고 정렬 · 메시 쓰기만 읽는 방출기는 IdleParticles · IdleParticleArgs 다(그래프는 이름마다 상태 하나 — 쓰는 패스가 다르면 이름을 나눈다). -->
