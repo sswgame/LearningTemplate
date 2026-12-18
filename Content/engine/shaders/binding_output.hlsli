@@ -28,6 +28,7 @@
 // 양쪽 다 **구조체**다. 포워드 쪽을 `float4` 로 두면 `SurfaceOutput PSMain(...)` 에 반환
 // 시맨틱이 사라져 DXC 가 "Semantic must be defined for all outputs" 로 거절한다 — 그러면 머티리얼
 // 셰이더가 통째로 컴파일되지 않아 화면이 빈다(실제로 한 번 그랬다).
+#include "shading_math.hlsli" // 셰이딩 모델 칸 묶기 · 풀기(ShadingMath::encodeShadingModel — C++ GBufferLayout 과 같은 글)
 #include "shading_model_ids.hlsli"
 
 /**
@@ -592,23 +593,22 @@ static uint SurfaceShading::resolveViewMode( uint shadingModel )
 
 /**
  * @brief 셰이딩 모델 번호(아래 4 비트)와 조명 채널(위 4 비트)을 8 비트 UNORM 칸 값으로. 읽는 쪽은 decodeShadingModel · decodeLightingChannels 다.
- * @details C++ GBufferLayout::encodeShadingModel 과 같은 식이다(shading_model_ids.hlsli SW_SHADING_MODEL_ID_BITS · SW_LIGHTING_CHANNEL_COUNT).
+ * @details 식은 C++ GBufferLayout 과 같은 글 shading_math.hlsli `ShadingMath::encodeShadingModel` 이다(shading_model_ids.hlsli SW_SHADING_MODEL_ID_BITS · SW_LIGHTING_CHANNEL_COUNT).
  */
 static float SurfaceOutput::encodeShadingModel( uint shadingModel, uint lightingChannels )
 {
-    const uint channelBits = lightingChannels & ( ( 1u << SW_LIGHTING_CHANNEL_COUNT ) - 1u );
-    return (float)( shadingModel | ( channelBits << SW_SHADING_MODEL_ID_BITS ) ) / SW_SHADING_MODEL_ID_SCALE;
+    return ShadingMath::encodeShadingModel( shadingModel, lightingChannels );
 }
 
 static uint SurfaceOutput::decodeShadingModel( float encoded )
 {
-    return (uint)( saturate( encoded ) * SW_SHADING_MODEL_ID_SCALE + 0.5f ) & ( ( 1u << SW_SHADING_MODEL_ID_BITS ) - 1u );
+    return ShadingMath::decodeShadingModel( encoded );
 }
 
 /** @brief 칸 값의 받는 쪽 조명 채널 비트입니다. 디퍼드 조명이 이것으로 빛을 거른다. */
 static uint SurfaceOutput::decodeLightingChannels( float encoded )
 {
-    return (uint)( saturate( encoded ) * SW_SHADING_MODEL_ID_SCALE + 0.5f ) >> SW_SHADING_MODEL_ID_BITS;
+    return ShadingMath::decodeLightingChannels( encoded );
 }
 
 /**

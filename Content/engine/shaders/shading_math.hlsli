@@ -3,8 +3,8 @@
  *
  * 셰이더는 lighting.hlsli · shading_model.hlsli · appearance_*.hlsli 가 include 하고, C++ 는 `Engine/Graphics/Lighting/ShadingMath.h` 가 include 해 값을 잰다
  * (두 벌로 두면 테스트가 셰이더가 아닌 사본을 잰다). 그래서 이 파일은 두 언어가 함께 받는 모양만 쓴다:
- *   - 인자와 반환은 스칼라 `float` 뿐(벡터 · `out` 이 없다 — 벡터 식은 부르는 쪽이 채널마다 부른다).
- *   - 내장 함수는 `sqrt` · `pow` · `cos` · `acos` · `exp2` · `log2` · `abs` · `floor` · `frac` · `saturate` · `lerp` · `max` · `min` · `clamp` 만(C++ 쪽은 ShadingMath.h 가 같은 이름을 둔다).
+ *   - 인자와 반환은 스칼라(`float` · `uint`)와 스칼라 칸만 든 구조체뿐(벡터 · `out` 이 없다 — 벡터 식은 부르는 쪽이 채널마다 부른다).
+ *   - 내장 함수는 ShadingMath.h 가 같은 이름으로 둔 것만 쓴다(빠뜨리면 C++ 컴파일이 멈춘다).
  *   - 공유 헤더 함수는 구조체 멤버다(NamingCpp.md HLSL). 두 언어 갈래(`SW_SHADER_SHARED_DEFINITION` · 네임스페이스)는 shader_shared.hlsli 가 고른다.
  * 단위: 엔진의 확산 항은 π 로 나누지 않는다(lighting.hlsli) — 분포 함수는 `…TimesPi`(D·π)로 낸다.
  * 비교(기억에 의존): 언리얼 BRDF.ush 의 D_GGX · Vis_SmithJointApprox · D_Charlie · Vis_Ashikhmin(우리는 Neubelt) · F_Schlick, 박막은 Belcour · Barla 2017 의
@@ -15,6 +15,7 @@
 #define SW_ENGINE_SHADINGMATH_HLSLI
 
 #include "shader_shared.hlsli"
+#include "shading_model_ids.hlsli" // G버퍼 셰이딩 모델 칸의 비트 수 · 배율(숫자 #define 만이라 두 언어가 읽는다)
 
 SW_SHADER_SHARED_BEGIN
 
@@ -31,6 +32,20 @@ static const float kPupilShapeCephalopod      = 3.0f; ///< W · U 자(갑오징�
 static const float kPupilShapeCount           = 4.0f;
 static const float kPupilShapeSlitMinWidth    = 0.08f; ///< 틈 · 막대 · W 자가 가장 좁을 때의 반폭(긴 축 반지름 비)
 static const float kPupilShapeCephalopodCurve = 1.6f;  ///< W 자 곡선의 굽음(x² 계수)
+
+// 머리카락 흡수 색 거듭제곱의 0 바닥 · 가짜 노멀을 세울 평평한 시선 길이의 하한(hair_shading.hlsli 와 C++ HairSurface 가 함께 쓴다).
+static const float kHairAbsorptionFloor = 1e-5f;
+static const float kHairFlatViewEpsilon = 1e-4f;
+
+/** @brief 머리카락 R · TT · TRT 갈래의 스칼라 몫(빛 하나). 색은 부르는 쪽이 흡수 색^거듭제곱 × 배율로 채널마다 만든다. */
+struct HairLobes
+{
+    float _reflection    SW_SHADER_SHARED_VALUE_INIT; ///< R — 겉면 반사(무색)
+    float _transmitScale SW_SHADER_SHARED_VALUE_INIT; ///< TT 배율
+    float _transmitPower SW_SHADER_SHARED_VALUE_INIT; ///< TT 흡수 색의 거듭제곱
+    float _innerScale    SW_SHADER_SHARED_VALUE_INIT; ///< TRT 배율
+    float _innerPower    SW_SHADER_SHARED_VALUE_INIT; ///< TRT 흡수 색의 거듭제곱
+};
 
 struct ShadingMath
 {
@@ -79,6 +94,22 @@ struct ShadingMath
     // --- 점 근사 빛(lighting.hlsli LightData::computeIncidence · probe_update.hlsl · volumetric_fog.hlsl · C++ LightProbeBakeInput 이 부른다) ---
     static float computeRadiusFalloff( float distance, float radius );                     ///< 반경에서 0 이 되는 거리 감쇠 saturate(1 - d / r)²(역제곱이 아니다)
     static float computeSpotConeFalloff( float cosAngle, float cosOuter, float cosInner ); ///< 스폿 원뿔 감쇠 — 안쪽 각 안은 1, 바깥 각 밖은 0, 사이는 제곱으로 떨어진다
+    // --- 그림자 PCSS(lighting.hlsli Shadow::sampleCascade · LightData::sampleLocalShadow · C++ ShadowFilter) ---
+    static float linearizePerspectiveDepth( float ndcDepth, float nearPlane, float farPlane ); ///< 원근 NDC 깊이(D3D 0 ~ 1)를 시선 깊이(m)로
+    static float computeDirectionalShadowKernelRadius( float receiverDepth, float blockerDepth, float penumbraScale, float cascadeScale, float minRadius,
+                                                       float maxRadius ); ///< 방향광 커널 반지름(텍셀) — NDC 깊이 차 × 기준 볼륨 배율 × 캐스케이드 배율 / 2
+    static float computeLocalShadowKernelRadius( float receiverDistance, float blockerDistance, float sourceRadius, float texelAngle, float minRadius,
+                                                 float maxRadius ); ///< 점광 · 스폿 커널 반지름(텍셀) — 닮은 삼각형의 반그림자 ÷ 받는 면 텍셀
+    // --- G버퍼 셰이딩 모델 칸(binding_output.hlsli SurfaceOutput · C++ GBufferLayout) ---
+    static float encodeShadingModel( uint shadingModel, uint lightingChannels ); ///< 번호(아래 비트)와 받는 쪽 조명 채널(위 비트)을 8 비트 UNORM 칸 값으로
+    static uint  decodeShadingModel( float encoded );                            ///< 칸 값의 번호(위 채널 비트는 버린다)
+    static uint  decodeLightingChannels( float encoded );                        ///< 칸 값의 받는 쪽 조명 채널 비트
+    // --- 머리카락(hair_shading.hlsli HairShading · C++ HairSurface — 언리얼 HairBxDF 근사, Karis 2016) ---
+    static float     computeHairLongitudinal( float width, float offset );                                                         ///< 세로 갈래(넓이 1 인 가우스)
+    static float     computeHairCosPhi( float perpendicularDot, float lightPerpendicularSquared, float viewPerpendicularSquared ); ///< 가닥에 수직인 평면에서 빛 · 시선 사이 각의 cos
+    static HairLobes computeHairLobes( float sinThetaL, float sinThetaV, float cosPhi, float lightDotView, float roughness, float shift, float specular, float f0,
+                                       float minRoughness );                                                    ///< R · TT · TRT 의 스칼라 몫
+    static float     computeHairScatterScale( float fakeNormalDotLight, float tangentDotLight, float scatter ); ///< 다중 산란 확산 배율(감싼 확산과 Kajiya 확산을 섞는다)
 };
 
 // 점 근사 빛의 반경 · 원뿔 폭 하한 — 0 으로 나누지 않는다(반경이 0 인 빛은 모든 자리에서 0 이 되어 빠진다).
@@ -427,6 +458,92 @@ SW_SHADER_SHARED_DEFINITION float ShadingMath::computeSpotConeFalloff( float cos
     // 안쪽과 바깥쪽이 같으면 폭 하한으로 나눠 경계가 칼같이 끊긴다.
     const float cone = saturate( ( cosAngle - cosOuter ) / max( cosInner - cosOuter, kLightFalloffEpsilon ) );
     return cone * cone;
+}
+
+SW_SHADER_SHARED_DEFINITION float ShadingMath::linearizePerspectiveDepth( float ndcDepth, float nearPlane, float farPlane )
+{
+    // D3D 원근: ndc = f / (f − n) · (1 − n / z) — 거꾸로 풀면 z = n f / (f − ndc (f − n)).
+    return nearPlane * farPlane / max( farPlane - ndcDepth * ( farPlane - nearPlane ), 1e-6f );
+}
+
+SW_SHADER_SHARED_DEFINITION float ShadingMath::computeDirectionalShadowKernelRadius( float receiverDepth, float blockerDepth, float penumbraScale, float cascadeScale, float minRadius,
+                                                                                     float maxRadius )
+{
+    // 평행광의 반그림자 폭은 가리개와 받는 점의 깊이 차에 비례한다. 캐스케이드는 텍셀이 배율만큼 작아 배율을 곱한다. 반지름은 폭의 절반이다.
+    return clamp( 0.5f * max( receiverDepth - blockerDepth, 0.0f ) * penumbraScale * cascadeScale, minRadius, maxRadius );
+}
+
+SW_SHADER_SHARED_DEFINITION float ShadingMath::computeLocalShadowKernelRadius( float receiverDistance, float blockerDistance, float sourceRadius, float texelAngle, float minRadius,
+                                                                               float maxRadius )
+{
+    // 닮은 삼각형: 반그림자 반폭 = 원천 반지름 · (받는 깊이 − 가리개 깊이) / 가리개 깊이, 받는 면의 텍셀 하나는 texelAngle · 받는 깊이다.
+    const float blocker = max( blockerDistance, 1e-4f );
+    return clamp( sourceRadius * max( receiverDistance - blocker, 0.0f ) / blocker / max( texelAngle * receiverDistance, 1e-6f ), minRadius, maxRadius );
+}
+
+SW_SHADER_SHARED_DEFINITION float ShadingMath::encodeShadingModel( uint shadingModel, uint lightingChannels )
+{
+    // 채널 수 밖의 비트는 버린다 — 인스턴스 · 빛의 채널도 같은 수라 버린 비트가 판정을 바꾸지 않는다.
+    const uint channelBits = lightingChannels & ( ( 1u << SW_LIGHTING_CHANNEL_COUNT ) - 1u );
+    return (float)( shadingModel | ( channelBits << SW_SHADING_MODEL_ID_BITS ) ) / SW_SHADING_MODEL_ID_SCALE;
+}
+
+SW_SHADER_SHARED_DEFINITION uint ShadingMath::decodeShadingModel( float encoded )
+{
+    return (uint)( saturate( encoded ) * SW_SHADING_MODEL_ID_SCALE + 0.5f ) & ( ( 1u << SW_SHADING_MODEL_ID_BITS ) - 1u );
+}
+
+SW_SHADER_SHARED_DEFINITION uint ShadingMath::decodeLightingChannels( float encoded )
+{
+    return (uint)( saturate( encoded ) * SW_SHADING_MODEL_ID_SCALE + 0.5f ) >> SW_SHADING_MODEL_ID_BITS;
+}
+
+SW_SHADER_SHARED_DEFINITION float ShadingMath::computeHairLongitudinal( float width, float offset )
+{
+    // 정규화 1 / sqrt( 2π ) — 넓이가 1 이다.
+    return exp( -0.5f * offset * offset / ( width * width ) ) / ( 2.50662827f * width );
+}
+
+SW_SHADER_SHARED_DEFINITION float ShadingMath::computeHairCosPhi( float perpendicularDot, float lightPerpendicularSquared, float viewPerpendicularSquared )
+{
+    return perpendicularDot / sqrt( lightPerpendicularSquared * viewPerpendicularSquared + 1e-4f );
+}
+
+SW_SHADER_SHARED_DEFINITION HairLobes ShadingMath::computeHairLobes( float sinThetaL, float sinThetaV, float cosPhi, float lightDotView, float roughness, float shift, float specular,
+                                                                     float f0, float minRoughness )
+{
+    const float cosThetaD        = cos( 0.5f * abs( asin( sinThetaL ) - asin( sinThetaV ) ) );
+    const float cosHalfPhi       = sqrt( saturate( 0.5f + 0.5f * cosPhi ) );
+    const float clampedRoughness = max( roughness, minRoughness );
+    const float width            = clampedRoughness * clampedRoughness;
+    const float sumSin           = sinThetaL + sinThetaV;
+    HairLobes   lobes;
+
+    // R — 겉면 반사. 큐티클이 뿌리 쪽으로 −2α 옮긴다.
+    const float reflectFresnel = ShadingMath::computeFresnelSchlick( f0, sqrt( saturate( 0.5f + 0.5f * lightDotView ) ) );
+    lobes._reflection          = ShadingMath::computeHairLongitudinal( width, sumSin + 2.0f * shift ) * 0.25f * cosHalfPhi * reflectFresnel * specular;
+
+    // TT — 두 번 통과(역광). 굴절률은 기울어진 입사의 유효값(Bravais).
+    const float inverseIndex    = 1.0f / ( 1.19f / cosThetaD + 0.36f * cosThetaD );
+    const float height          = cosHalfPhi * ( 1.0f + inverseIndex * ( 0.6f - 0.8f * cosPhi ) );
+    const float transmitFresnel = ShadingMath::computeFresnelSchlick( f0, cosThetaD * sqrt( saturate( 1.0f - height * height ) ) );
+    lobes._transmitPower        = 0.5f * sqrt( saturate( 1.0f - height * height * inverseIndex * inverseIndex ) ) / cosThetaD;
+    lobes._transmitScale        = ShadingMath::computeHairLongitudinal( width * 0.5f, sumSin - shift ) * exp( -3.65f * cosPhi - 3.98f ) * ( 1.0f - transmitFresnel ) * ( 1.0f - transmitFresnel );
+
+    // TRT — 안쪽에서 한 번 반사(색 있는 2 차 하이라이트).
+    const float innerFresnel = ShadingMath::computeFresnelSchlick( f0, cosThetaD * 0.5f );
+    lobes._innerPower        = 0.8f / cosThetaD;
+    lobes._innerScale        = ShadingMath::computeHairLongitudinal( width * 2.0f, sumSin - 4.0f * shift ) * exp( 17.0f * cosPhi - 16.78f ) * ( 1.0f - innerFresnel ) *
+                        ( 1.0f - innerFresnel ) * innerFresnel;
+    return lobes;
+}
+
+SW_SHADER_SHARED_DEFINITION float ShadingMath::computeHairScatterScale( float fakeNormalDotLight, float tangentDotLight, float scatter )
+{
+    // 노멀은 눈 쪽으로 편 가짜 노멀이고(카드 앞뒤가 같은 밝기) 감싸기 1 이라 빛 반대쪽도 조금 밝다. 0.31830989 = 1 / π.
+    const float wrapped = saturate( ( fakeNormalDotLight + 1.0f ) * 0.25f );
+    const float kajiya  = 1.0f - abs( tangentDotLight );
+    return 0.31830989f * lerp( wrapped, kajiya, 0.33f ) * scatter;
 }
 
 SW_SHADER_SHARED_END

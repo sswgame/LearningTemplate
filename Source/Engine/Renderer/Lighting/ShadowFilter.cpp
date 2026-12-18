@@ -5,6 +5,8 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Graphics/Lighting/ShadingMath.h"
+
 namespace sw
 {
     ShadowFilterMode ShadowFilter::getActiveMode( int32 value )
@@ -27,22 +29,17 @@ namespace sw
 
     float32 ShadowFilter::computeDirectionalKernelRadius( float32 receiverDepth, float32 blockerDepth, float32 penumbraScale, float32 cascadeScale )
     {
-        const float32 penumbraWidth = MathUtil::max( receiverDepth - blockerDepth, 0.0f ) * penumbraScale * cascadeScale;
-        return MathUtil::clamp( penumbraWidth * 0.5f, kMinKernelRadiusTexels, kMaxKernelRadiusTexels );
+        return shadermath::ShadingMath::computeDirectionalShadowKernelRadius( receiverDepth, blockerDepth, penumbraScale, cascadeScale, kMinKernelRadiusTexels, kMaxKernelRadiusTexels );
     }
 
     float32 ShadowFilter::computeLocalKernelRadius( float32 receiverDistance, float32 blockerDistance, float32 sourceRadius, float32 texelAngle )
     {
-        const float32 penumbraHalfWidth = sourceRadius * MathUtil::max( receiverDistance - blockerDistance, 0.0f ) / MathUtil::max( blockerDistance, MathUtil::kEpsilon );
-        const float32 receiverTexel     = MathUtil::max( texelAngle * receiverDistance, MathUtil::kEpsilon );
-        return MathUtil::clamp( penumbraHalfWidth / receiverTexel, kMinKernelRadiusTexels, kMaxKernelRadiusTexels );
+        return shadermath::ShadingMath::computeLocalShadowKernelRadius( receiverDistance, blockerDistance, sourceRadius, texelAngle, kMinKernelRadiusTexels, kMaxKernelRadiusTexels );
     }
 
     float32 ShadowFilter::linearizePerspectiveDepth( float32 ndcDepth, float32 nearPlane, float32 farPlane )
     {
-        // D3D 원근: ndc = f / (f − n) · (1 − n / z) — 거꾸로 풀면 z = n f / (f − ndc (f − n)).
-        const float32 denominator = MathUtil::max( farPlane - ndcDepth * ( farPlane - nearPlane ), MathUtil::kEpsilon );
-        return nearPlane * farPlane / denominator;
+        return shadermath::ShadingMath::linearizePerspectiveDepth( ndcDepth, nearPlane, farPlane );
     }
 
     float4 ShadowFilter::makeShaderParams( ShadowFilterMode mode, float32 directionalPenumbraScale )

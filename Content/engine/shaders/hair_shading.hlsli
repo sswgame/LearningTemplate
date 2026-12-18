@@ -10,8 +10,8 @@
  * 탄젠트: 가닥 방향 T(월드, 단위)를 받는다. 카드 메시는 정점 탄젠트(dP/du) 또는 바이탄젠트(dP/dv)가 가닥을 따라가므로 머티리얼이 고른다(hair.hlsl `_strandAxis`).
  * 이동(shift)은 큐티클 기울기라 R 은 뿌리 쪽(−2α), TT 는 끝 쪽(α), TRT 는 더 끝 쪽(4α)으로 하이라이트를 옮긴다(Marschner 2003).
  *
- * C++ 사본: `Source/Engine/Renderer/Lighting/HairSurface.h` 의 `HairSurface` 가 같은 식이다(단위 테스트 TestHairShading 이 갈래 에너지 · 이동을 본다). 식을 바꾸면 둘을 함께 고친다 —
- * HLSL 을 C++ 로 컴파일할 수 없어 둔 사본이다(형식으로 막지 못하는 틈).
+ * 스칼라 식은 shading_math.hlsli 의 `ShadingMath::computeHair*` 한 벌이고 C++ `HairSurface`(Source/Engine/Renderer/Lighting/HairSurface.h)도 같은 글을 부른다
+ * (단위 테스트 TestHairShading 이 갈래 에너지 · 이동을 본다). 이 파일에는 벡터 조립(내적 · 채널별 흡수 색)과 빛 고리만 있다.
  */
 
 #ifndef SW_ENGINE_HAIRSHADING_HLSLI
@@ -48,15 +48,13 @@ struct HairShading
 /** @brief 세로 갈래(가우스)입니다 — 폭 @p width, 중심에서 떨어진 정도 @p offset(sin θi + sin θr − α). 넓이가 1 이다. */
 static float HairShading::computeLongitudinal( float width, float offset )
 {
-    return exp( -0.5f * offset * offset / ( width * width ) ) / ( 2.50662827f * width );
+    return ShadingMath::computeHairLongitudinal( width, offset );
 }
 
 /** @brief 슐릭 프레넬(머리카락 F0)입니다. */
 static float HairShading::computeFresnel( float cosine )
 {
-    const float oneMinus = 1.0f - saturate( cosine );
-    const float square   = oneMinus * oneMinus;
-    return kHairF0 + ( 1.0f - kHairF0 ) * square * square * oneMinus;
+    return ShadingMath::computeFresnelSchlick( kHairF0, cosine );
 }
 
 /** @brief 탄젠트를 노멀 쪽으로 @p shift 만큼 기울입니다(Kajiya-Kay 이동 탄젠트 — 가닥마다 하이라이트를 흩뜨리는 노이즈에 쓴다). 결과는 단위 벡터다. */
@@ -72,35 +70,16 @@ static float3 HairShading::shiftTangent( float3 tangent, float3 normal, float sh
  */
 static float3 HairShading::evaluateLobes( HairSurface surface, float3 toView, float3 toLight )
 {
-    const float  sinThetaL  = clamp( dot( surface._tangent, toLight ), -1.0f, 1.0f );
-    const float  sinThetaV  = clamp( dot( surface._tangent, toView ), -1.0f, 1.0f );
-    const float  cosThetaD  = cos( 0.5f * abs( asin( sinThetaL ) - asin( sinThetaV ) ) );
-    const float3 lightPerp  = toLight - surface._tangent * sinThetaL;
-    const float3 viewPerp   = toView - surface._tangent * sinThetaV;
-    const float  cosPhi     = dot( lightPerp, viewPerp ) * rsqrt( dot( lightPerp, lightPerp ) * dot( viewPerp, viewPerp ) + 1e-4f );
-    const float  cosHalfPhi = sqrt( saturate( 0.5f + 0.5f * cosPhi ) );
-    const float  roughness  = max( surface._roughness, kHairMinRoughness );
-    const float  width      = roughness * roughness;
-    const float  sumSin     = sinThetaL + sinThetaV;
-
-    // R — 겉면 반사. 큐티클이 뿌리 쪽으로 −2α 옮긴다.
-    const float  reflectFresnel = HairShading::computeFresnel( sqrt( saturate( 0.5f + 0.5f * dot( toLight, toView ) ) ) );
-    const float3 lobeR          = HairShading::computeLongitudinal( width, sumSin + 2.0f * surface._shift ) * 0.25f * cosHalfPhi * reflectFresnel * surface._specular;
-
-    // TT — 두 번 통과(역광). 굴절률은 기울어진 입사의 유효값(Bravais).
-    const float  inverseIndex    = 1.0f / ( 1.19f / cosThetaD + 0.36f * cosThetaD );
-    const float  height          = cosHalfPhi * ( 1.0f + inverseIndex * ( 0.6f - 0.8f * cosPhi ) );
-    const float  transmitFresnel = HairShading::computeFresnel( cosThetaD * sqrt( saturate( 1.0f - height * height ) ) );
-    const float3 transmitColor   = pow( max( surface._baseColor, 1e-5f ), 0.5f * sqrt( saturate( 1.0f - height * height * inverseIndex * inverseIndex ) ) / cosThetaD );
-    const float3 lobeTT          = HairShading::computeLongitudinal( width * 0.5f, sumSin - surface._shift ) * exp( -3.65f * cosPhi - 3.98f ) * ( 1.0f - transmitFresnel ) *
-                          ( 1.0f - transmitFresnel ) * transmitColor;
-
-    // TRT — 안쪽에서 한 번 반사(색 있는 2 차 하이라이트).
-    const float  innerFresnel = HairShading::computeFresnel( cosThetaD * 0.5f );
-    const float3 innerColor   = pow( max( surface._baseColor, 1e-5f ), 0.8f / cosThetaD );
-    const float3 lobeTRT      = HairShading::computeLongitudinal( width * 2.0f, sumSin - 4.0f * surface._shift ) * exp( 17.0f * cosPhi - 16.78f ) * ( 1.0f - innerFresnel ) *
-                           ( 1.0f - innerFresnel ) * innerFresnel * innerColor;
-    return lobeR + lobeTT + lobeTRT;
+    const float     sinThetaL = clamp( dot( surface._tangent, toLight ), -1.0f, 1.0f );
+    const float     sinThetaV = clamp( dot( surface._tangent, toView ), -1.0f, 1.0f );
+    const float3    lightPerp = toLight - surface._tangent * sinThetaL;
+    const float3    viewPerp  = toView - surface._tangent * sinThetaV;
+    const float     cosPhi    = ShadingMath::computeHairCosPhi( dot( lightPerp, viewPerp ), dot( lightPerp, lightPerp ), dot( viewPerp, viewPerp ) );
+    const HairLobes lobes     = ShadingMath::computeHairLobes( sinThetaL, sinThetaV, cosPhi, dot( toLight, toView ), surface._roughness, surface._shift, surface._specular, kHairF0,
+                                                               kHairMinRoughness );
+    // TT · TRT 는 흡수 색으로 물든다(R 은 무색).
+    const float3 absorption = max( surface._baseColor, kHairAbsorptionFloor );
+    return lobes._reflection + pow( absorption, lobes._transmitPower ) * lobes._transmitScale + pow( absorption, lobes._innerPower ) * lobes._innerScale;
 }
 
 /**
@@ -111,10 +90,8 @@ static float3 HairShading::evaluateScatter( HairSurface surface, float3 normal, 
 {
     const float3 viewFlat   = toView - normal * dot( toView, normal );
     const float  flatLength = length( viewFlat );
-    const float3 fakeNormal = flatLength > 1e-4f ? viewFlat / flatLength : normal;
-    const float  wrapped    = saturate( ( dot( fakeNormal, toLight ) + 1.0f ) * 0.25f );
-    const float  kajiya     = 1.0f - abs( dot( surface._tangent, toLight ) );
-    return sqrt( max( surface._baseColor, 0.0f ) ) * ( 0.31830989f * lerp( wrapped, kajiya, 0.33f ) * surface._scatter );
+    const float3 fakeNormal = flatLength > kHairFlatViewEpsilon ? viewFlat / flatLength : normal;
+    return sqrt( max( surface._baseColor, 0.0f ) ) * ShadingMath::computeHairScatterScale( dot( fakeNormal, toLight ), dot( surface._tangent, toLight ), surface._scatter );
 }
 
 /**

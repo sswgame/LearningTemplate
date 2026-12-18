@@ -186,7 +186,6 @@ struct Shadow
     static bool  usesSoftFilter();
     static float findBlockerDepth( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float searchTexels, out bool outFound );
     static float filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float radiusTexels );
-    static float linearizePerspectiveDepth( float ndcDepth, float nearPlane, float farPlane );
     static float sampleCascade( uint cascadeIndex, float3 worldPosition, float3 worldNormal, out bool outInside );
     static float sampleAtWorld( float3 worldPosition, float3 worldNormal );
 };
@@ -320,12 +319,6 @@ static float Shadow::filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, flo
     return lit * ( 1.0f / 16.0f );
 }
 
-/** @brief 원근 그림자의 NDC 깊이(D3D 0 ~ 1)를 시선 깊이(m)로 되돌린다 — C++ ShadowFilter::linearizePerspectiveDepth 와 같은 식이다. */
-static float Shadow::linearizePerspectiveDepth( float ndcDepth, float nearPlane, float farPlane )
-{
-    return nearPlane * farPlane / max( farPlane - ndcDepth * ( farPlane - nearPlane ), 1e-6f );
-}
-
 /**
  * @brief 방향광 캐스케이드 하나에서 가림을 잽니다(1 = 빛). 그 캐스케이드 볼륨 밖이면 @p outInside 가 false 이고 값은 1 이다.
  * @details 캐스케이드는 기준 볼륨(g_LightViewProj)과 빛 회전 · 깊이 구간이 같아 xy 만 배율 · 이동으로 옮긴다. 텍셀이 배율만큼 작으므로
@@ -358,12 +351,12 @@ static float Shadow::sampleCascade( uint cascadeIndex, float3 worldPosition, flo
     {
         SW_BRANCH if ( Shadow::usesSoftFilter() )
         {
-            // PCSS — 반그림자 폭은 NDC 깊이 차 × g_ShadowFilter.y(기준 볼륨 텍셀) × 캐스케이드 배율이다(C++ ShadowFilter::computeDirectionalKernelRadius 와 같은 식).
+            // PCSS — 반그림자 폭은 NDC 깊이 차 × g_ShadowFilter.y(기준 볼륨 텍셀) × 캐스케이드 배율이다(C++ ShadowFilter 와 같은 글 ShadingMath).
             // 가리개 찾기 반지름은 이 점이 가질 수 있는 가장 넓은 반그림자(가리개가 깊이 0)다.
-            const float searchTexels = clamp( 0.5f * depth * g_ShadowFilter.y * scale, g_ShadowFilter.w, g_ShadowFilter.z );
+            const float searchTexels = ShadingMath::computeDirectionalShadowKernelRadius( depth, 0.0f, g_ShadowFilter.y, scale, g_ShadowFilter.w, g_ShadowFilter.z );
             bool        bBlocked     = false;
             const float blocker      = Shadow::findBlockerDepth( SW_ENGINE_ROLE( ShadowMap ), uv, depth, texelUv, clampMin, clampMax, searchTexels, bBlocked );
-            const float radius       = clamp( 0.5f * max( depth - blocker, 0.0f ) * g_ShadowFilter.y * scale, g_ShadowFilter.w, g_ShadowFilter.z );
+            const float radius       = ShadingMath::computeDirectionalShadowKernelRadius( depth, blocker, g_ShadowFilter.y, scale, g_ShadowFilter.w, g_ShadowFilter.z );
             lit                      = bBlocked ? Shadow::filterDisk( SW_ENGINE_ROLE( ShadowMap ), uv, depth, texelUv, clampMin, clampMax, radius ) : 1.0f;
         }
         else
@@ -465,14 +458,13 @@ float LightData::sampleLocalShadow( float3 worldPosition, float3 worldNormal )
         SW_BRANCH if ( Shadow::usesSoftFilter() )
         {
             // PCSS — info._directionType 은 (가까운 면, 먼 면, 거리 1 m 의 텍셀 길이, 원천 반지름)이다(C++ FrameShadowData::populateLocalShadows).
-            // 반그림자 반지름(텍셀) = 원천 반지름 × (받는 깊이 − 가리개 깊이) / 가리개 깊이 ÷ (텍셀 길이 × 받는 깊이) — C++ ShadowFilter::computeLocalKernelRadius 와 같은 식.
+            // 반그림자 반지름(텍셀) = 원천 반지름 × (받는 깊이 − 가리개 깊이) / 가리개 깊이 ÷ (텍셀 길이 × 받는 깊이) — C++ ShadowFilter 와 같은 글 ShadingMath.
             const float4 soft          = info._directionType;
-            const float  receiverDepth = Shadow::linearizePerspectiveDepth( ndc.z, soft.x, soft.y );
+            const float  receiverDepth = ShadingMath::linearizePerspectiveDepth( ndc.z, soft.x, soft.y );
             bool         bBlocked      = false;
             const float  blockerNdc    = Shadow::findBlockerDepth( SW_ENGINE_ROLE( LocalShadowMap ), uv, ndc.z, texelUv, info._positionRadius.xy, info._positionRadius.zw, g_ShadowFilter.z, bBlocked );
-            const float  blockerDepth  = max( Shadow::linearizePerspectiveDepth( blockerNdc, soft.x, soft.y ), 1e-4f );
-            const float  penumbra      = soft.w * max( receiverDepth - blockerDepth, 0.0f ) / blockerDepth / max( soft.z * receiverDepth, 1e-6f );
-            const float  radius        = clamp( penumbra, g_ShadowFilter.w, g_ShadowFilter.z );
+            const float  blockerDepth  = ShadingMath::linearizePerspectiveDepth( blockerNdc, soft.x, soft.y );
+            const float  radius        = ShadingMath::computeLocalShadowKernelRadius( receiverDepth, blockerDepth, soft.w, soft.z, g_ShadowFilter.w, g_ShadowFilter.z );
             lit                        = bBlocked ? Shadow::filterDisk( SW_ENGINE_ROLE( LocalShadowMap ), uv, ndc.z, texelUv, info._positionRadius.xy, info._positionRadius.zw, radius ) : 1.0f;
         }
         else
