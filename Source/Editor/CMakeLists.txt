@@ -188,7 +188,7 @@ endforeach()
 
 # 코어 부분 하나가 받는 공통 설정. EditorModule 과 같은 정의 · 로그 태그 · 유니티 묶음을 받아 DLL 에 들어가도 달라지지 않는다.
 function(sw_configure_editor_core_target TARGET_NAME)
-	target_compile_definitions(${TARGET_NAME} PRIVATE "SW_LOG_TAG=\"Editor\"" "SW_REGISTRAR_MODULE=\"${SW_TARGET_EDITOR_MODULE}\"")
+	sw_set_target_identity(${TARGET_NAME} LOG_TAG Editor MODULE ${SW_TARGET_EDITOR_MODULE})
 	sw_configure_dll_exports(${TARGET_NAME} OBJECT EDITOR) # EditorModule 이미지에 드는 오브젝트라 내보내기만 받는다
 	target_include_directories(${TARGET_NAME} PRIVATE "${CMAKE_SOURCE_DIR}/Source")
 	sw_apply_target_layer_guard(${TARGET_NAME} editor)

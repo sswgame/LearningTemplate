@@ -29,6 +29,7 @@ target_link_libraries(ModuleManager
 	PRIVATE
 		sw_global_options
 )
-target_compile_definitions(ModuleManager PRIVATE "SW_LOG_TAG=\"Engine\"" "SW_REGISTRAR_MODULE=\"ModuleManager\"" SW_APP_INTERNAL)
+sw_set_target_identity(ModuleManager LOG_TAG Engine)
+target_compile_definitions(ModuleManager PRIVATE SW_APP_INTERNAL)
 sw_configure_dll_exports(ModuleManager ${module_manager_lib_type} MODULEMANAGER)
 sw_configure_pch(ModuleManager "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")

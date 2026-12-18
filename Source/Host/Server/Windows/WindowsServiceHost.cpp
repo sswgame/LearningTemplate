@@ -7,6 +7,7 @@
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 
 #include "Host/Server/ServerEntry.h"
 
@@ -98,13 +99,10 @@ namespace sw
                 return s_exitCode;
             }
 
-            /** @brief 작업 폴더를 실행 파일 폴더로 옮깁니다. */
+            /** @brief 작업 폴더를 바이너리 폴더(실행 파일의 폴더, `ProcessRoots::_binary`)로 옮깁니다. SCM 은 System32 에서 띄운다. */
             static void enterExecutableFolder()
             {
-                const string executablePath = FileUtil::getExecutablePath().str();
-                if ( executablePath.empty() )
-                    return;
-                (void)FileUtil::setCurrentPath( FileUtil::toDiskPath( PathText::getFolderPart( executablePath ) ) ); // 실패는 setCurrentPath 가 로그로 남긴다
+                (void)FileUtil::setCurrentPath( ProcessRoots::get()._binary ); // 실패는 setCurrentPath 가 로그로 남긴다
             }
         };
     } // namespace

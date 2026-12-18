@@ -77,14 +77,9 @@ extern "C" void swWebFrameWait();
 
 namespace sw
 {
-    struct EngineConfig;
     struct FramePacingInputs;
-    struct NativeWindowEvent;
 
-    class CommandLine;
     class FramePacer;
-    class GameHostLoop;
-    class GenericWindow;
     enum class WindowLifecycleEvent : uint8;
 } // namespace sw
 
@@ -194,6 +189,19 @@ namespace sw
     {
         struct AppInternal
         {
+            /** @brief 기동이 중간에 멈추면 범위를 벗어날 때 스플래시를 닫습니다. 창을 띄울 차례가 된 성공 경로만 `release` 한다(창이 뜰 때 `onStartupFrameEnded` 가 닫는다). */
+            struct SplashDismissScope
+            {
+                SplashWindow* _pSplash;
+
+                ~SplashDismissScope()
+                {
+                    if ( _pSplash != nullptr )
+                        _pSplash->dismiss();
+                }
+                void release() { _pSplash = nullptr; }
+            };
+
             /**
              * @brief 크래시 보고 프로세스(`-crash-reporter=<폴더>`)입니다. 엔진은 명령줄 처리까지만 시작한 상태이며(서비스와 게임 모듈이 없습니다) 번들만 보내고 끝냅니다. 청해지지 않았으면 false 입니다.
              * @note App 은 GameFramework 의 HTTP 클라이언트를 링크하지 않아(층) 이 프로세스의 업로더는 보내지 않는 기본값이고 묶음을 건드리지 않습니다(`Kept`).
@@ -330,30 +338,22 @@ namespace sw
         SplashSubsystem* const pSplashHost = engine::findSubsystem<SplashSubsystem>();
         SplashWindow&          splash      = pSplashHost != nullptr ? pSplashHost->getSplash() : noSplash; // 렌더러 없는 구성은 스플래시 단계가 없다
 
+        AppInternal::SplashDismissScope dismissUnlessShown{ &splash };
         splash.updateStatus( "Loading Configuration & Display...", 0.40f );
 
         ConfigSubsystem*   pConfigManager = _launch.getEngine().getConfigManager();
         const CommandLine* pCommandLine   = _launch.getEngine().getCommandLine();
         if ( pConfigManager == nullptr || pCommandLine == nullptr )
-        {
-            splash.dismiss();
             return false;
-        }
 
         const EngineConfig* pEngineConfig = pConfigManager->getConfig<EngineConfig>();
         if ( pEngineConfig == nullptr )
-        {
-            splash.dismiss();
             return false;
-        }
 
         // 자동화 시나리오는 엔진 기동이 끝난 지금, 모듈을 올리기 전에 시작한다(첫 단계의 시작 조건이 모듈 · 씬이 설 때까지 기다린다). 배포는 실행기가 없다.
         IHostDevLayer* const pRunningDevLayer = _launch.getDevLayer();
         if ( pRunningDevLayer != nullptr && pRunningDevLayer->startAutomation( *pCommandLine ) == false )
-        {
-            splash.dismiss();
             return false;
-        }
 
         _frameClock.configure( AppInternal::makeFrameClockParams( *pEngineConfig ) );
         // 에디터가 Config/ 를 감시해 다시 읽으면(ConfigSubsystem::reloadConfigFile) 프레임 시간 정책도 따라간다.
@@ -362,10 +362,7 @@ namespace sw
         // 2. 창 소유권을 가져온다(초기화 중에는 숨긴 상태로 시작한다).
         splash.updateStatus( "Initializing Platform Window & Graphics...", 0.60f );
         if ( acquireMainWindow( *pEngineConfig, *pCommandLine ) == false )
-        {
-            splash.dismiss();
             return false;
-        }
         markStartupPhase( "window" );
 
         // 3. 호스트 서브시스템(게임 · 에디터 인스턴스, 교체기, 사용자 설정, 런타임 UI 훅, 개발 콘솔)을 의존 순서로 세운다. 내리는 것은 `shutdown` 의 역순 한 줄이다.
@@ -373,35 +370,29 @@ namespace sw
         _launch.addGameHostSubsystem( _pWindow, {} );
         // 사용자 설정의 화면 적용.
         _launch.addDelegateHostSubsystem(
-            "UserSettings", {}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, [this]()
+            "UserSettings", {}, [this]()
         {
             _userSettingsHost.initialize( _launch.getEngine().getEngineRenderer(), _pWindow );
             return true;
-        } ),
-            SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [this]()
-        { _userSettingsHost.shutdown(); } ) );
+        }, [this]()
+        { _userSettingsHost.shutdown(); } );
         // 런타임 UI 의 클립보드 · 접근성 · 끝내기 명령.
         _launch.addDelegateHostSubsystem(
-            "RuntimeUIHooks", {}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, [this]()
+            "RuntimeUIHooks", {}, [this]()
         {
             _uiPlatformBinding.install( _pWindow, _hostKind );
             return true;
-        } ),
-            SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [this]()
-        { _uiPlatformBinding.remove(); } ) );
+        }, [this]()
+        { _uiPlatformBinding.remove(); } );
         _launch.addDevConsoleHostSubsystem( _hostKind );
         if ( _launch.startHostSubsystems() == false )
-        {
-            splash.dismiss();
             return false;
-        }
         markStartupPhase( "modules" );
 
         // 모듈이 선 뒤 한 번 하고 끝나는 작업(초상화 굽기)은 개발 계층이 맡는다. 실행했으면 창을 띄우지 않고 끝낸다.
         const HostTaskResult afterServices = pRunningDevLayer != nullptr ? pRunningDevLayer->runAfterHostSubsystems( *pCommandLine ) : HostTaskResult::NotRequested;
         if ( afterServices != HostTaskResult::NotRequested )
         {
-            splash.dismiss();
             _bQuitAfterInitialize = SW_TRUE;
             return afterServices != HostTaskResult::Failed;
         }
@@ -417,10 +408,7 @@ namespace sw
         {
             splash.updateStatus( "Loading First Scene...", 1.0f );
             _bShowWindowPending = SW_TRUE;
-        }
-        else
-        {
-            splash.dismiss();
+            dismissUnlessShown.release();
         }
 
         if ( pRunningDevLayer != nullptr )
@@ -556,11 +544,10 @@ namespace sw
 
     FramePacingInputs App::makeFramePacingInputs() const
     {
-        const NetSessionSubsystem* pNetSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
         FramePacingInputs          inputs;
         const IHostDevLayer* const pDevLayer = _launch.getDevLayer();
         inputs._bAutomationRun               = pDevLayer != nullptr && pDevLayer->isAutomationBusy();
-        inputs._bListenHost                  = pNetSession != nullptr && pNetSession->getRole() == NetSessionRole::Server;
+        inputs._bListenHost                  = NetSessionSubsystem::findListening() != nullptr;
         inputs._bMinimized                   = _pWindow->isMinimized();
         inputs._bFocused                     = _pWindow->hasFocus();
         inputs._bEditorQuiet                 = getHostLoop()->getFrameState()._bEditorQuiet == SW_TRUE;
@@ -764,44 +751,36 @@ namespace sw
         // 세이브 · 설정 자리 — 브라우저에는 사용자 폴더가 없어 부팅이 영속 마운트를 정한다(UserDataPath).
         swMountWebPersistentRoot( kWebPersistentRoot );
         (void)::setenv( kUserDataRootVariable, kWebPersistentRoot, 1 );
-        unique_ptr<App> app = make_unique<App>(); // 웹의 C 스택은 작다 — 힙에 둔다
+#elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+        // 데스크톱 · Android 는 플랫폼 층이 사용자 폴더를 안다
+#else
+    #error "Unsupported platform"
+#endif
+        unique_ptr<App> app = make_unique<App>(); // 웹의 C 스택은 작다 — 모든 플랫폼이 힙에 둔다(프로세스에 하나라 비용이 없다)
         if ( app->initialize( argc, pArgv ) == false )
         {
+            // 종료 코드는 내리기 전에 고른다. 일부만 초기화된 서브시스템도 정해진 순서로 내려야 렌더 스레드 비우기 · 누수 리포트를 건너뛰지 않는다.
             const int32 exitCode = app->getInitFailureExitCode();
             app->shutdown();
             return exitCode;
         }
-        // 루프는 데스크톱처럼 여기서 돈다 — 프레임 사이를 JSPI 로 멈춰 브라우저가 그린다. `main` 은 promising 호출이라 프레임 안의 GPU 대기(`waitFrameFence`)도 멈출 수 있다.
+        // 루프는 여기서 돈다. Android 는 `android_main`(Host/App/Android)이 이 함수를 부르고, 메시지(ALooper)는 창의 `processMessages` 가 매 틱 비운다.
+        // 웹은 프레임 사이를 JSPI 로 멈춰 브라우저가 그린다. `main` 은 promising 호출이라 프레임 안의 GPU 대기(`waitFrameFence`)도 멈출 수 있다.
         if ( app->beginMainLoop() )
         {
             while ( app->updateMainLoop() )
             {
+#if defined( SW_PLATFORM_WEB )
                 swWebFrameWait();
+#endif
             }
         }
         const int32 exitCode = app->finishMainLoop();
+#if defined( SW_PLATFORM_WEB )
         app.reset();
         swFlushWebPersistentRoot();        // 앱이 다 내린 뒤(세이브 · 설정 쓰기가 끝난 뒤) 한 번
         emscripten_force_exit( exitCode ); // 오디오 · 소켓이 런타임을 붙들고 있어도 끝난다
-#elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
-        App app{};
-        if ( app.initialize( argc, pArgv ) == false )
-        {
-            // 종료 코드는 내리기 전에 고른다. 일부만 초기화된 서브시스템도 정해진 순서로 내려야 렌더 스레드 비우기 · 누수 리포트를 건너뛰지 않는다.
-            const int32 exitCode = app.getInitFailureExitCode();
-            app.shutdown();
-            return exitCode;
-        }
-        // 데스크톱은 프로세스가 루프를 돈다. Android 는 `android_main`(Host/App/Android)이 이 함수를 부르고, 메시지(ALooper)는 창의 `processMessages` 가 매 틱 비운다.
-        if ( app.beginMainLoop() )
-        {
-            while ( app.updateMainLoop() )
-            {
-            }
-        }
-        return app.finishMainLoop();
-#else
-    #error "Unsupported platform"
 #endif
+        return exitCode;
     }
 } // namespace sw

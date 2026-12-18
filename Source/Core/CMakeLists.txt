@@ -158,7 +158,7 @@ foreach(layer IN LISTS list_core_layer)
 	# `SW_LOG_TAG` · 등록자의 모듈 이름(`SW_REGISTRAR_MODULE` — Core 오브젝트가 들어가는 이미지 이름, Engine 과 같다)은 로그가 있는 층만 정의한다.
 	# 부분마다 pch 를 따로 지으므로(clang 은 pch 와 `-D` 가 다르면 거부) 정의가 달라도 된다.
 	if(NOT layer LESS SW_CORE_FOLDER_LAYER_Log)
-		target_compile_definitions(${part_name} PRIVATE "SW_LOG_TAG=\"Engine\"" "SW_REGISTRAR_MODULE=\"Engine\"")
+		sw_set_target_identity(${part_name} MODULE Engine)
 	endif()
 	sw_configure_pch(${part_name} "${pch_entry_dir}/pch.h")
 	sw_set_unity_build(${part_name})

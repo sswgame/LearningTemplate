@@ -152,22 +152,22 @@ namespace sw
         _loadWindowBusyNanoseconds = 0;
     }
 
-    void ServerObservability::recordTick( int64 tickNanoseconds, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now )
+    void ServerObservability::recordTick( Duration tickTime, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now )
     {
-        _pTickHistogram->observe( Duration::fromNanoseconds( tickNanoseconds ).toSeconds() );
+        _pTickHistogram->observe( tickTime.toSeconds() );
         _healthRegistry->markTick( now );
-        _loadWindowBusyNanoseconds += tickNanoseconds;
+        _loadWindowBusyNanoseconds += tickTime.toNanoseconds();
         if ( _frameHistory == nullptr )
             return;
         ServerFrameSample sample;
         sample._tick             = tickCount;
-        sample._bodyMicroseconds = tickNanoseconds / constant::time::kNanosecondsPerMicrosecond;
+        sample._bodyMicroseconds = tickTime.toMicroseconds();
         sample._connectionCount  = static_cast<uint32>( connectionCount );
         sample._droppedTickTotal = droppedTickTotal;
         _frameHistory->record( sample );
-        const int64 slowNanoseconds = _pServerConfig->_slowTickDump.toNanoseconds();
-        const bool  bSlowTick       = slowNanoseconds > 0 && tickNanoseconds >= slowNanoseconds;
-        const bool  bDumpDue        = now - _lastFrameDump >= _pServerConfig->_ops._minFrameDumpInterval;
+        const Duration slowTick  = _pServerConfig->_slowTickDump;
+        const bool     bSlowTick = slowTick > Duration::zero() && tickTime >= slowTick;
+        const bool     bDumpDue  = now - _lastFrameDump >= _pServerConfig->_ops._minFrameDumpInterval;
         if ( bSlowTick && bDumpDue )
         {
             _lastFrameDump = now;

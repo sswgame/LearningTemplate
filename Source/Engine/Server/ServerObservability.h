@@ -59,13 +59,13 @@ namespace sw
         void beginLoadWindow( MonotonicNanoseconds now );
         /**
          * @brief 틱 하나를 끝낸 뒤 부릅니다. 틱 지표 · 상태 박동을 남기고, 프레임 이력(O1)에 더하고, 느린 틱이면 이력을 덤프하고, 틱 사용률 창(O5)에 더합니다.
-         * @param tickNanoseconds 틱 본문 시간
+         * @param tickTime 틱 본문 시간
          * @param tickCount 끝낸 틱 수(덤프 파일 이름 · 이력 표본)
          * @param connectionCount 서버 서비스가 받고 있는 연결 수
          * @param droppedTickTotal 밀려 버린 틱 수(누적)
          * @param now 지금(단조)
          */
-        void recordTick( int64 tickNanoseconds, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now );
+        void recordTick( Duration tickTime, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now );
         /** @brief 밀려 버린 틱 @p dropped 개를 `server_dropped_ticks_total` 에 더합니다. */
         void addDroppedTicks( uint32 dropped );
         /** @brief 틱을 돌지 않아도(일시정지) 서버가 살아 있다고 상태 확인에 박동합니다. */

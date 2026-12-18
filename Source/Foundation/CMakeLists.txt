@@ -28,7 +28,7 @@ if(NOT SW_STATIC_MODULES) # Engine 이 공유 라이브러리일 때만 내보�
 	target_compile_definitions(Foundation_objects PRIVATE SW_EXPORTS)
 endif()
 # 오브젝트가 들어가는 이미지가 Engine 이라 로그 꼬리표 · 등록자 모듈 이름도 Engine 이다(Core 층 부분과 같다).
-target_compile_definitions(Foundation_objects PRIVATE "SW_LOG_TAG=\"Engine\"" "SW_REGISTRAR_MODULE=\"Engine\"")
+sw_set_target_identity(Foundation_objects MODULE Engine)
 sw_configure_pch(Foundation_objects "${CMAKE_CURRENT_SOURCE_DIR}/pch.h")
 sw_set_unity_build(Foundation_objects)
 # 반사 헤더의 생성 코드는 Engine 의 반사 단계가 만들고 Engine 이 컴파일한다(`SCAN_DIRS`, Source/Engine/CMakeLists.txt 8) 의 까닭).

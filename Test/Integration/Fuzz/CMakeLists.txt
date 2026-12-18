@@ -19,7 +19,7 @@ sw_add_fuzz_target(JSONDocument SOURCES FuzzJSONDocument.cpp ${fuzz_engine_scope
 # 세이브 머리의 몸은 GameFramework 를 부르는 모듈이다 — 실행 파일이 GameFramework 를 링크하면 이름 풀이 서기 전에 올라온다(Source/Programs/OnlineLoadBot/CMakeLists.txt 와 같은 까닭).
 add_library(FuzzSaveHeaderCore SHARED FuzzSaveHeaderModule.cpp)
 target_link_libraries(FuzzSaveHeaderCore PRIVATE sw_public_source_includes Engine GameFramework sw_global_options)
-target_compile_definitions(FuzzSaveHeaderCore PRIVATE "SW_LOG_TAG=\"FuzzSaveHeaderCore\"" "SW_REGISTRAR_MODULE=\"FuzzSaveHeaderCore\"")
+sw_set_target_identity(FuzzSaveHeaderCore)
 sw_configure_dll_exports(FuzzSaveHeaderCore SHARED MODULE_SHARED)
 sw_configure_pch(FuzzSaveHeaderCore "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
 set_target_properties(FuzzSaveHeaderCore PROPERTIES

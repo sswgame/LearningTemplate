@@ -355,6 +355,8 @@ namespace sw
 
         bool           isActive() const { return _role != NetSessionRole::None; }
         NetSessionRole getRole() const { return _role; }
+        /** @brief 엔진 서비스가 묶였고 세션이 서버(리슨 · 전용)로 열려 있으면 그 세션, 아니면 nullptr 입니다. 호스트가 접속 수 · 종료 통지 · 페이싱을 볼 때 쓴다. */
+        static NetSessionSubsystem* findListening();
         /** @brief 클라이언트가 붙은(붙는 중인) 서버 주소입니다. 클라이언트가 아니면 빈 주소입니다 — 다른 세션으로 옮겼다 돌아올 자리를 적어 둘 때 읽는다. */
         const NetAddress& getServerAddress() const { return _serverAddress; }
         /** @brief 클라이언트가 접속 티켓으로 붙은 세션이면 true 입니다 — 돌아올 때 새 티켓이 있어야 한다(티켓은 되쓰지 않는다). */

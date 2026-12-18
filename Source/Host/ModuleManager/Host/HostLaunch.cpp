@@ -148,7 +148,7 @@ namespace sw
     {
         // 게임(과 에디터) 인스턴스는 게임 호스트 루프가 만든다(라이브러리는 `loadModuleLibraries` 가 이미 올렸다).
         addDelegateHostSubsystem(
-            kGameHostSubsystemName, listDependency, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, [this, pWindow]()
+            kGameHostSubsystemName, listDependency, [this, pWindow]()
         {
             const Engine& engine = getEngine();
             if ( _hostLoop == nullptr || _hostLoop->initialize( engine.getRHI(), pWindow, engine.getEngineRenderer() ) == false )
@@ -158,8 +158,7 @@ namespace sw
             }
             // 시나리오 체인이 단계마다 게임을 처음부터 다시 세운다(`AutomationSessionSubsystem::startStage` 가 `engine::findSubsystem<IGameRestarter>()` 로 찾는다).
             return getHostScope().registerBorrowed<IGameRestarter>( &_hostLoop->getGameRestarter() );
-        } ),
-            SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [this]()
+        }, [this]()
         {
             getHostScope().unregisterBorrowed<IGameRestarter>();
             // 에디터 shutdown 이 씬 뷰 · 게임 뷰 RT 를 놓을 때 렌더 스레드와 RHI 디바이스를 쓴다. 호스트 서비스는 엔진 종료 앞에서 내려간다.
@@ -167,7 +166,7 @@ namespace sw
             if ( _hostLoop != nullptr )
                 _hostLoop->shutdown();
             _hostLoop.reset();
-        } ) );
+        } );
     }
 
     bool HostLaunch::startHostSubsystems()
