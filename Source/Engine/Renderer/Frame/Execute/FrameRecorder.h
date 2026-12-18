@@ -726,6 +726,11 @@ namespace sw
          * @details 패스 몸통은 텍스처를 옮길 수 없어(`IRHIPassCommandList`) 실행기가 몸통 앞에서 부른다(`onGraphPassExecute`). 개발 전용이다.
          */
         void prepareVisualizedAttachment( IRHICommandList& cmd ) const;
+        /**
+         * @brief 주 시점에서 `gpu.show` 가 고른 첨부를 찾습니다. 보기가 꺼졌거나 추가 뷰면 false 입니다.
+         * @details @p outTarget 은 이 뷰 풀의 첨부이고, 이름이 intern 되지 않았거나 풀에 없으면 텍스처가 빈 값입니다(부르는 쪽이 알린다).
+         */
+        [[nodiscard]] bool tryFindVisualizedTarget( string& outAttachment, hashed_string& outName, TransientAttachmentPool::Attachment& outTarget ) const;
         /** @brief 지금 그리는 뷰의 트랜지언트 풀입니다. */
         TransientAttachmentPool&       activePool() { return _pActiveView->_transientPool; }
         const TransientAttachmentPool& activePool() const { return _pActiveView->_transientPool; }

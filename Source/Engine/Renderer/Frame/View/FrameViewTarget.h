@@ -259,6 +259,8 @@ namespace sw
         void resetState();
         /** @brief 이 뷰의 장면 깊이 첨부(`AttachmentNames::_sceneDepth`)입니다. 파이프라인이 두지 않았으면 텍스처가 빈 값입니다. */
         TransientAttachmentPool::Attachment findSceneDepth() const;
+        /** @brief 이번 프레임의 뷰 투명 순서(배치 순서 · 입자 자리 · 순번 표 · 슬롯 스트림 깃발)를 비웁니다. 버퍼는 놓지 않는다(`FrameRenderer::releaseViewTransparentOrder`). */
+        void clearTransparentOrder();
 
         /**
          * @brief 이번 프레임 시간 누적 기록을 시작합니다 — 기록을 버릴지(`_bHistoryReset`)를 정하고 그렸다고 표시합니다.

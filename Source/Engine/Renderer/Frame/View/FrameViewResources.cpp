@@ -45,6 +45,15 @@ namespace sw
     {
         return _transientPool.find( attachmentNames()._sceneDepth );
     }
+
+    void FrameViewTarget::clearTransparentOrder()
+    {
+        _listTransparentBatchOrder.clear();
+        _listParticleSlot.clear();
+        _bHasParticleOrder   = SW_FALSE;
+        _bHasTransparentRank = SW_FALSE;
+        _bUsesViewSlotStream = SW_FALSE;
+    }
 } // namespace sw
 
 namespace sw

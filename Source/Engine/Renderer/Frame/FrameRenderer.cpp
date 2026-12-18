@@ -259,8 +259,7 @@ namespace sw
         _state._frameGraph.clear();
         // 패스 실행의 그래프 실행 상태(이름별 리소스 상태)와 프레임 리스트도 이 디바이스의 것이다.
         _passExecutor.clearDevice();
-        _state._frameContext._pCmd = nullptr;
-        _pDevice                   = nullptr;
+        _pDevice = nullptr;
         // 다음 디바이스(백엔드 교체)는 새 GPU 컨텍스트를 연다. 같은 주소에 새 디바이스가 생겨도 옛 시계 기준을 쓰지 않도록 버린다.
         _state._gpuPassTimeline.clearDevice();
         _state._gpuFrameClock.clearDevice();
@@ -597,6 +596,7 @@ namespace sw
         }
         if ( _pDevice == nullptr )
             return;
+        _state._listDecalUploadScratch.clear();
         for ( const DecalDrawData& decal : _state._listFrameDecal )
         {
             // 텍스처를 적었는데 아직 읽는 중이면 이 프레임은 그 데칼을 빼고 그린다(흰색 · 평평한 노멀로 대신 그리지 않는다).
@@ -624,21 +624,12 @@ namespace sw
                 draw._element._normalTexture = Texture2D::getMaterialTextureIndex( *_pDevice, pNormal->getSRV(), 1, pNormal );
             }
             _state._listFrameDecalDraw.push_back( draw );
-        }
-        uploadFrameDecals( phase );
-    }
-
-    void FrameRenderer::uploadFrameDecals( const RHIUploadPhase& phase )
-    {
-        // 데칼 원소는 객체 빈도 데이터라 패스 상수(그리기마다 슬롯)가 아니라 구조 버퍼 하나로 프레임에 한 번 올린다 — Decal 패스는 인스턴스 그리기로 읽는다(유니티 URP 데칼 인스턴싱과 같은 꼴).
-        const uint32 decalCount = static_cast<uint32>( _state._listFrameDecalDraw.size() );
-        if ( decalCount == 0 || _pDevice == nullptr )
-            return;
-        _state._listDecalUploadScratch.clear();
-        for ( const FrameRenderState::FrameDecalDraw& draw : _state._listFrameDecalDraw )
-        {
             _state._listDecalUploadScratch.push_back( draw._element );
         }
+        // 데칼 원소는 객체 빈도 데이터라 패스 상수(그리기마다 슬롯)가 아니라 구조 버퍼 하나로 프레임에 한 번 올린다 — Decal 패스는 인스턴스 그리기로 읽는다(유니티 URP 데칼 인스턴싱과 같은 꼴).
+        const uint32 decalCount = static_cast<uint32>( _state._listFrameDecalDraw.size() );
+        if ( decalCount == 0 )
+            return;
         constexpr RHIBufferUsage kDecalUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
         if ( _state._decalBuffer.ensureCapacity( _pDevice, static_cast<uint32>( sizeof( FrameRenderState::GPUDecal ) ), decalCount, kDecalUsage, true, false, nullptr ) == false )
         {
@@ -760,7 +751,7 @@ namespace sw
     void FrameRenderer::prepareFrameUploads( const RHIUploadPhase& phase )
     {
         uploadGPUScene( phase );
-        // 라이트 버퍼 · 실시간 프로브를 뷰가 정해진 뒤, 기록 전에 갖춘다(기능 표의 차례 — FrameFeatureTable.cpp).
+        // 라이트 버퍼 · 실시간 프로브를 뷰가 정해진 뒤, 기록 전에 갖춘다(기능 표의 차례 — FrameRendererFeatureHooks.cpp).
         runFrameFeaturePhase( FrameFeaturePhase::BeginRenderFrame, phase );
         // 추가 뷰의 투명 순서(스냅샷)를 뷰 자원에 옮긴다. 컬링과 정렬 디스패치, 기록보다 먼저 한다.
         for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._listView.size(); ++viewIndex )
@@ -1035,14 +1026,7 @@ namespace sw
         }
         resetEngineCbRing();
 
-        // 만들지 못한 상수버퍼는 `isValid()` 가 걸러 그 디스패치만 꺼진다(그리기는 산다). 꺼진 이유는 여기서 한 번 알린다.
-        ComputeConstantBufferRow arrComputeCb[_s_kComputeConstantBufferCount]{};
-        collectComputeConstantBuffers( arrComputeCb );
-        for ( const ComputeConstantBufferRow& row : arrComputeCb )
-        {
-            if ( row._pSlot->create( _pDevice, row._byteSize ) == false )
-                SW_LOG_ERROR_ID( "FrameRenderer.FailedCreateConstantBuffer", "Failed to create the %# constant buffer - its compute dispatch is skipped", row._pUsage );
-        }
+        _state._deform.createConstantBuffers( _pDevice );
 
         // 패스 실행의 상주 자원(assert 링 · NaN 감시 · 컬링 자리표)을 PSO 보다 먼저 만든다 — assert 변형 PSO 는 assert 링 없이는 돌릴 수 없다.
         _passExecutor.ensureResources();
@@ -1057,16 +1041,6 @@ namespace sw
                         _psoManager.getEnginePSO( RenderPassKind::Shadow ).getPacked(), _psoManager.getEnginePSO( RenderPassKind::ForwardOpaque ).getPacked(),
                         _psoManager.getEnginePSO( RenderPassKind::Transparent ).getPacked(), _psoManager.getEnginePSO( RenderPassKind::Lighting ).getPacked(),
                         _psoManager.getEnginePSO( RenderPassKind::Bloom ).getPacked(), _psoManager.getEnginePSO( RenderPassKind::Outline ).getPacked() );
-    }
-
-    void FrameRenderer::collectComputeConstantBuffers( ComputeConstantBufferRow ( &outArrRow )[_s_kComputeConstantBufferCount] )
-    {
-        uint32 rowIndex{ 0 };
-        outArrRow[rowIndex++] = { &_state._deform._instanceAnimationCb, sizeof( GPUAnimationParams ), "instance animation" };
-        outArrRow[rowIndex++] = { &_state._deform._meshMorphCb, sizeof( GPUMorphParams ), "mesh morph" };
-        outArrRow[rowIndex++] = { &_state._deform._meshSkinCb, sizeof( GPUSkinParams ), "mesh skin" };
-        SW_LOG_ASSERT( rowIndex == _s_kComputeConstantBufferCount, "compute constant buffer table has %# rows, expected %#", rowIndex,
-                       _s_kComputeConstantBufferCount );
     }
 
     void FrameRenderer::createFeaturePSOs()
@@ -1098,12 +1072,7 @@ namespace sw
         _state._engineCbRing.release( _pDevice );
         _state._frameContext._passCb      = RHIBufferSlice{};
         _state._frameContext._passCbIndex = kInvalidDescriptorIndex;
-        ComputeConstantBufferRow arrComputeCb[_s_kComputeConstantBufferCount]{};
-        collectComputeConstantBuffers( arrComputeCb );
-        for ( const ComputeConstantBufferRow& row : arrComputeCb )
-        {
-            row._pSlot->release( _pDevice );
-        }
+        _state._deform.releaseConstantBuffers( _pDevice );
         // 뷰마다의 컬링 · 정렬 상수버퍼도 이 디바이스의 것이다(다음 프레임의 prepareExtraViews 가 다시 만든다).
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
@@ -1708,11 +1677,7 @@ namespace sw
 
     void FrameRenderer::applyViewTransparentOrder( const RHIUploadPhase& phase, FrameViewTarget& view )
     {
-        view._bHasTransparentRank = SW_FALSE;
-        view._bUsesViewSlotStream = SW_FALSE;
-        view._listTransparentBatchOrder.clear();
-        view._listParticleSlot.clear();
-        view._bHasParticleOrder               = SW_FALSE;
+        view.clearTransparentOrder();
         const GPUViewTransparentOrder* pOrder = _state._gpuScene.findViewTransparentOrder( view._viewID );
         // 배치 순서와 입자 자리는 한 쌍이다 — 입자 자리(`_drawPosition`)는 그 순서 안의 번호라, 뷰의 순서에 주 시점의 자리를 섞으면 입자가 엉뚱한 배치 사이에 끼인다.
         // 그래서 둘 다 이 뷰의 것을 쓰거나 둘 다 주 시점의 것을 쓴다. 빌더는 입자마다 자리를 싣는다(`computeViewTransparentOrders`) — 수가 다르면 계약 위반이다.
@@ -1774,11 +1739,7 @@ namespace sw
         view._transparentRank.release( _pDevice );
         view._instanceSlotStream.release( _pDevice );
         view._listInstanceSlot.clear();
-        view._listTransparentBatchOrder.clear();
-        view._listParticleSlot.clear();
-        view._bHasParticleOrder   = SW_FALSE;
-        view._bHasTransparentRank = SW_FALSE;
-        view._bUsesViewSlotStream = SW_FALSE;
+        view.clearTransparentOrder();
     }
 
     uint32 FrameRenderer::collectFrameViewModeMask() const

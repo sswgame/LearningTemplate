@@ -118,14 +118,57 @@ namespace sw
          */
         static RenderGraphResourceAccess getEngineResource( RenderPassEngineResource resource )
         {
-            static const RenderGraphResourceAccess kArrAccess[] = { upscaleIntermediate(), deferredTileArgs(), deferredTileList(), shadowCacheLayer(), postProcessChainBeforeTonemap(),
-                                                                    postProcessChainAfterTonemap(), depthHistory(), hzb(), occlusionTiles(), cullArgs(), cullVisibleInstances(), cullLODState(),
-                                                                    occludedOrders() };
-            static_assert( sizeof( kArrAccess ) / sizeof( kArrAccess[0] ) == static_cast<uint32>( RenderPassEngineResource::SceneDepthAttachment ),
-                           "엔진 자원 열거와 접근 표의 차례 · 수가 같아야 한다(첨부인 SceneDepthAttachment 는 맨 끝)" );
             const uint32 index = static_cast<uint32>( resource );
-            SW_ASSERT( index < sizeof( kArrAccess ) / sizeof( kArrAccess[0] ) );
-            return kArrAccess[index];
+            SW_ASSERT( index < kEngineResourceCount );
+            return getEngineResourceTable()[index]._access;
+        }
+
+        /**
+         * @brief 그래프보다 오래 사는 엔진 자원(뷰가 가진 텍스처 · 프레임 그래프 버퍼의 이 뷰 칸)을 @p graph 에 Persistent 로 선언합니다 — 수명이 그래프 전체이고 "쓰지 않고 읽는다" 경고가 없다.
+         * @details 종류 표 밖의 자동 노출 둘(톤맵하는 패스가 늘 읽고 쓴다)도 함께다. 그래프 임시 버퍼(디퍼드 타일)는 Transient 로 남는다.
+         */
+        static void declarePersistentResources( RenderGraph& graph )
+        {
+            graph.declareResource( autoExposureHistory()._resource, RenderGraphResourceKind::Persistent );
+            graph.declareResource( autoExposureTarget()._resource, RenderGraphResourceKind::Persistent );
+            for ( const EngineResourceRow& row : getEngineResourceTable() )
+            {
+                if ( row._kind == RenderGraphResourceKind::Persistent )
+                    graph.declareResource( row._access._resource, RenderGraphResourceKind::Persistent );
+            }
+        }
+
+    private:
+        /** @brief 종류 표 엔진 자원 하나의 접근과 그래프 수명입니다. */
+        struct EngineResourceRow
+        {
+            RenderGraphResourceAccess _access;
+            RenderGraphResourceKind   _kind;
+        };
+        static constexpr uint32 kEngineResourceCount = static_cast<uint32>( RenderPassEngineResource::SceneDepthAttachment ); ///< 첨부인 SceneDepthAttachment 는 맨 끝이라 표 밖이다
+
+        /** @brief 엔진 자원 열거 차례의 표입니다. 디퍼드 타일 둘은 그래프가 만드는 임시 버퍼(`RenderGraph::createBuffer`)라 Transient 다. */
+        static const EngineResourceRow ( &getEngineResourceTable() )[kEngineResourceCount]
+        {
+            constexpr RenderGraphResourceKind kPersistent = RenderGraphResourceKind::Persistent;
+            constexpr RenderGraphResourceKind kTransient  = RenderGraphResourceKind::Transient;
+            static const EngineResourceRow    kArrRow[]   = {
+                {          upscaleIntermediate(), kPersistent},
+                {             deferredTileArgs(),  kTransient},
+                {             deferredTileList(),  kTransient},
+                {             shadowCacheLayer(), kPersistent},
+                {postProcessChainBeforeTonemap(), kPersistent},
+                { postProcessChainAfterTonemap(), kPersistent},
+                {                 depthHistory(), kPersistent},
+                {                          hzb(), kPersistent},
+                {               occlusionTiles(), kPersistent},
+                {                     cullArgs(), kPersistent},
+                {         cullVisibleInstances(), kPersistent},
+                {                 cullLODState(), kPersistent},
+                {               occludedOrders(), kPersistent}
+            };
+            static_assert( sizeof( kArrRow ) / sizeof( kArrRow[0] ) == kEngineResourceCount, "엔진 자원 열거와 접근 표의 차례 · 수가 같아야 한다(첨부인 SceneDepthAttachment 는 맨 끝)" );
+            return kArrRow;
         }
     };
 } // namespace sw

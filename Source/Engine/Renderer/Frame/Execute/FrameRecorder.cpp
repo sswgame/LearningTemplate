@@ -203,8 +203,6 @@ namespace sw
 
         _pCommandOwnerDevice = pDevice;
         _pCmd                = _frameCommand.get();
-        // 패스 컨텍스트 시드도 같은 리스트를 가리키게 한다(직렬 경로가 이것을 쓴다).
-        _state._frameContext._pCmd = _pCmd;
 
         if ( _pCmd == nullptr )
         {
@@ -770,27 +768,35 @@ namespace sw
     void FrameRecorder::prepareVisualizedAttachment( IRHICommandList& cmd ) const
     {
         // 개발 보기 `gpu.show <첨부>` — Present 가 선언하지 않은 첨부를 읽는다. 앞 레벨이 쓴 첨부라 같은 레벨의 다른 패스가 그것을 쓰지 않는다(쓰기 사슬).
-        const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
-        string                                  attachment;
-        const bool                              bNoInspector = isRenderingExtraView() || pInspector == nullptr;
-        if ( bNoInspector || pInspector->findVisualizedAttachment( attachment ) == false )
+        string                              attachment;
+        hashed_string                       name;
+        TransientAttachmentPool::Attachment target;
+        if ( tryFindVisualizedTarget( attachment, name, target ) == false )
             return;
-        const hashed_string                       name   = hashed_string::findInterned( attachment );
-        const TransientAttachmentPool::Attachment target = name.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( name );
         if ( target._texture != nullptr && target._bMemoryless == 0 ) // 메모리 없는 첨부는 셰이더 읽기 상태가 없다(아래 등록이 알린다)
             cmd.prepareTextureForShaderRead( target._texture );
     }
 
+    bool FrameRecorder::tryFindVisualizedTarget( string& outAttachment, hashed_string& outName, TransientAttachmentPool::Attachment& outTarget ) const
+    {
+        // 주 시점만 바꾼다 — 추가 뷰(CCTV · 렌더 텍스처)는 제 원본을 그대로 낸다.
+        const GPUPixelInspectorSubsystem* const pInspector   = _state._pPixelInspector;
+        const bool                              bNoInspector = isRenderingExtraView() || pInspector == nullptr;
+        if ( bNoInspector || pInspector->findVisualizedAttachment( outAttachment ) == false )
+            return false;
+        outName   = hashed_string::findInterned( outAttachment );
+        outTarget = outName.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( outName );
+        return true;
+    }
+
     void FrameRecorder::registerVisualizedAttachment( FramePassContext& context )
     {
-        // 주 시점만 바꾼다 — 추가 뷰(CCTV · 렌더 텍스처)는 제 원본을 그대로 낸다. 없는 이름이면 원본을 그대로 둔다(개발 명령이 이미 이름을 알렸다).
-        const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
-        string                                  attachment;
-        const bool                              bNoInspector = isRenderingExtraView() || pInspector == nullptr;
-        if ( bNoInspector || pInspector->findVisualizedAttachment( attachment ) == false )
+        // 없는 이름이면 원본을 그대로 둔다(개발 명령이 이미 이름을 알렸다).
+        string                              attachment;
+        hashed_string                       name;
+        TransientAttachmentPool::Attachment target;
+        if ( tryFindVisualizedTarget( attachment, name, target ) == false )
             return;
-        const hashed_string                       name   = hashed_string::findInterned( attachment );
-        const TransientAttachmentPool::Attachment target = name.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( name );
         if ( target._texture == nullptr )
         {
             SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMissing", "gpu.show: attachment '%#' is not allocated in this view - showing the normal output", attachment.c_str() );
@@ -824,26 +830,7 @@ namespace sw
             if ( VectorUtil::contains( pass._listOutput, getSwapchainOutputName() ) )
                 _pLastSwapchainWriter = &pass;
         }
-        // 패스 종류가 쓰는 엔진 자원은 그래프보다 오래 산다(뷰가 가진 텍스처 · 프레임 그래프 버퍼의 이 뷰 칸) — 수명은 그래프 전체이고 "쓰지 않고 읽는다" 경고가 없다.
-        const RenderGraphResourceAccess arrEngineResource[] = {
-            ViewGraphResource::autoExposureHistory(),
-            ViewGraphResource::autoExposureTarget(),
-            ViewGraphResource::upscaleIntermediate(),
-            ViewGraphResource::shadowCacheLayer(),
-            ViewGraphResource::postProcessChainBeforeTonemap(),
-            ViewGraphResource::postProcessChainAfterTonemap(),
-            ViewGraphResource::depthHistory(),
-            ViewGraphResource::hzb(),
-            ViewGraphResource::occlusionTiles(),
-            ViewGraphResource::cullArgs(),
-            ViewGraphResource::cullVisibleInstances(),
-            ViewGraphResource::cullLODState(),
-            ViewGraphResource::occludedOrders(),
-        };
-        for ( const RenderGraphResourceAccess& resource : arrEngineResource )
-        {
-            _state._graph.declareResource( resource._resource, RenderGraphResourceKind::Persistent );
-        }
+        ViewGraphResource::declarePersistentResources( _state._graph );
         // 기록 첨부의 기록(`<첨부>History`)도 그래프보다 오래 산다 — 쓰는 패스가 끝에 복사하고 다음 프레임이 읽는다.
         for ( const RenderGraphPassDesc& pass : listPass )
         {
