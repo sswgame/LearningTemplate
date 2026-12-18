@@ -76,6 +76,13 @@ namespace sw
         }
 
         template <typename T>
+        static SW_INLINE constexpr T cubicBezier( T p0, T p1, T p2, T p3, T t ) noexcept
+        {
+            const T u = T( 1 ) - t;
+            return p0 * ( u * u * u ) + p1 * ( T( 3 ) * u * u * t ) + p2 * ( T( 3 ) * u * t * t ) + p3 * ( t * t * t );
+        }
+
+        template <typename T>
         static SW_INLINE constexpr T hermite( T p1, T s1, T p2, T s2, T t ) noexcept
         {
             const T t2 = t * t;
@@ -152,6 +159,12 @@ namespace sw
         {
             return each( [t]( TScalar a, TScalar b, TScalar c, TScalar d )
             { return VectorMathInternal::catmullRom( a, b, c, d, t ); }, v1, v2, v3, v4 );
+        }
+        /** @brief 제어점 넷의 3차 베지어 곡선 위 t(0 ~ 1) 자리입니다(번스타인 기저). */
+        static TVector cubicBezier( const TVector& p0, const TVector& p1, const TVector& p2, const TVector& p3, TScalar t ) noexcept
+        {
+            return each( [t]( TScalar a, TScalar b, TScalar c, TScalar d )
+            { return VectorMathInternal::cubicBezier( a, b, c, d, t ); }, p0, p1, p2, p3 );
         }
         /** @brief Hermite 스플라인으로 보간합니다. */
         static TVector hermite( const TVector& p1, const TVector& slope1, const TVector& p2, const TVector& slope2, TScalar t ) noexcept

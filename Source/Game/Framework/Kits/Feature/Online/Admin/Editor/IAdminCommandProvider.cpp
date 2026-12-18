@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw::editor
 {
@@ -40,7 +41,7 @@ namespace sw::editor
             static string makeAccountSubject( AccountID accountID )
             {
                 StringBuilder<constant::buffer::kMax64> text;
-                text.appendFormat( "acct.%#/admin", Fmt( accountID, Format( 16, Format::Padding::Zero ).hex() ) );
+                text.appendFormat( "acct.%#/admin", ServiceKeyUtil::makeHex64( accountID ) );
                 return string( text.view() );
             }
 

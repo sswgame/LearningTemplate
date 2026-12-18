@@ -42,7 +42,7 @@ namespace sw
         static const ServiceRecordTable<ServiceAuditEntry>& getTable(); ///< "service_audit"
         /** @brief 행위자가 시스템(예약 작업 · 주기 리로드)일 때의 이름입니다. */
         static constexpr const utf8* kSystemInstigator = "system";
-        /** @brief 계정 행위자 이름 `acct.<16 진>` 입니다. */
+        /** @brief 계정의 감사 이름 `acct.<16 진>` 입니다. 행위자(`_instigator`)와 대상(`_subject`)이 같은 모양을 쓴다. */
         static string makeAccountInstigator( uint64 accountID );
         /** @brief 운영자 행위자 이름 `gm.<16 진>` 입니다. @p operatorID 가 0(없는 계정)이면 시스템이 한 일이라 `kSystemInstigator` 입니다. */
         static string makeOperatorInstigator( uint64 operatorID );

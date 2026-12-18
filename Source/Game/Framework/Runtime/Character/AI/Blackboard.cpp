@@ -146,15 +146,13 @@ namespace sw
         ++_revision;
     }
 
-    bool Blackboard::isValueSet( const BlackboardValue* pValue )
+    bool BlackboardValue::isSet() const
     {
-        if ( pValue == nullptr )
-            return false;
-        if ( pValue->_type == BlackboardValueKind::Object )
-            return pValue->_object != 0;
-        if ( pValue->_type == BlackboardValueKind::Bool )
-            return pValue->_int != 0;
-        return pValue->_type != BlackboardValueKind::None;
+        if ( _type == BlackboardValueKind::Object )
+            return _object != 0;
+        if ( _type == BlackboardValueKind::Bool )
+            return _int != 0;
+        return _type != BlackboardValueKind::None;
     }
 
     void Blackboard::clear()

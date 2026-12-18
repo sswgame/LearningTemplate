@@ -56,8 +56,7 @@ namespace sw::editor
 
         float3 evaluateBezier( float32 t ) const
         {
-            const float32 inverse = 1.0f - t;
-            return getVector3( _point0Param ) * ( inverse * inverse * inverse ) + getVector3( _point1Param ) * ( 3.0f * inverse * inverse * t ) + getVector3( _point2Param ) * ( 3.0f * inverse * t * t ) + getVector3( _point3Param ) * ( t * t * t );
+            return float3::cubicBezier( getVector3( _point0Param ), getVector3( _point1Param ), getVector3( _point2Param ), getVector3( _point3Param ), t );
         }
 
         float3 findClosestOnCurve( const float3& point ) const

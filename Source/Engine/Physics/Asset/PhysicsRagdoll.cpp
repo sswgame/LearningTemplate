@@ -14,18 +14,6 @@ namespace sw
     {
         struct PhysicsRagdollInternal
         {
-            /** @brief 행렬의 위치와 회전을 구합니다(배율은 버립니다). */
-            static void decomposePose( const float4x4& matrix, float3& outPosition, quaternion& outRotation )
-            {
-                float3 scale{};
-                if ( matrix.decomposeLossy( scale, outRotation, outPosition ) == false )
-                {
-                    outPosition = matrix.getTranslation();
-                    outRotation = quaternion{};
-                }
-                outRotation = outRotation.normalize();
-            }
-
             static bool isSkeletonValid( const PhysicsSkeletonView& skeleton )
             {
                 const size_t boneCount = skeleton._listBoneName.size();
@@ -111,16 +99,18 @@ namespace sw
                 outRagdoll = PhysicsRagdoll{}; // 아직 바디를 만들지 않았다 — 뼈 대응만 비운다
                 return false;
             }
-            const int32        boneIndex = outRagdoll._listBoneIndex[bodyIndex];
-            PhysicsBodyDesc3D& desc      = listDesc[bodyIndex];
-            PhysicsRagdollInternal::decomposePose( skeleton._listModelSpaceBone[static_cast<size_t>( boneIndex )] * worldFromModel, desc._position, desc._rotation );
-            desc._listShape        = body._listShape;
-            desc._userData         = params._userData;
-            desc._material         = body._material;
-            desc._mass             = body._mass;
-            desc._type             = params._bodyType;
-            desc._layer            = *layer;
-            desc._bAllowTypeChange = true;
+            const int32          boneIndex = outRagdoll._listBoneIndex[bodyIndex];
+            PhysicsBodyDesc3D&   desc      = listDesc[bodyIndex];
+            const RigidTransform pose      = RigidTransform::fromMatrix( skeleton._listModelSpaceBone[static_cast<size_t>( boneIndex )] * worldFromModel );
+            desc._position                 = pose._position;
+            desc._rotation                 = pose._rotation;
+            desc._listShape                = body._listShape;
+            desc._userData                 = params._userData;
+            desc._material                 = body._material;
+            desc._mass                     = body._mass;
+            desc._type                     = params._bodyType;
+            desc._layer                    = *layer;
+            desc._bAllowTypeChange         = true;
         }
         scene.createBodies( span<const PhysicsBodyDesc3D>{ listDesc.data(), listDesc.size() }, outRagdoll._listBody );
         for ( const PhysicsBodyHandle& body : outRagdoll._listBody )
@@ -148,17 +138,14 @@ namespace sw
             outRagdoll._listParentBody[bodyIndex] = outRagdoll._listBodyOfBone[static_cast<size_t>( parentBone )];
 
             const PhysicsAssetJointDef& joint = asset._listBody[bodyIndex]._joint;
-            float3                      position{};
-            quaternion                  rotation{};
-            PhysicsRagdollInternal::decomposePose( skeleton._listModelSpaceBone[static_cast<size_t>( outRagdoll._listBoneIndex[bodyIndex] )] * worldFromModel, position,
-                                                   rotation );
-            PhysicsJointDesc3D desc;
+            const RigidTransform        pose  = RigidTransform::fromMatrix( skeleton._listModelSpaceBone[static_cast<size_t>( outRagdoll._listBoneIndex[bodyIndex] )] * worldFromModel );
+            PhysicsJointDesc3D          desc;
             desc._bodyA                      = outRagdoll._listBody[*outRagdoll._listParentBody[bodyIndex]];
             desc._bodyB                      = outRagdoll._listBody[bodyIndex];
-            desc._anchor                     = position;
-            desc._anchorB                    = position;
-            desc._axis                       = float3::transform( joint._twistAxis, rotation ).normalize();
-            desc._normalAxis                 = float3::transform( joint._normalAxis, rotation ).normalize();
+            desc._anchor                     = pose._position;
+            desc._anchorB                    = pose._position;
+            desc._axis                       = float3::transform( joint._twistAxis, pose._rotation ).normalize();
+            desc._normalAxis                 = float3::transform( joint._normalAxis, pose._rotation ).normalize();
             desc._minLimit                   = joint._twistMin.radians();
             desc._maxLimit                   = joint._twistMax.radians();
             desc._swingLimitNormal           = joint._swingLimitNormal.radians();
@@ -213,16 +200,14 @@ namespace sw
             const size_t boneIndex = static_cast<size_t>( ragdoll._listBoneIndex[bodyIndex] );
             if ( boneIndex >= skeleton._listModelSpaceBone.size() )
                 continue;
-            float3     position{};
-            quaternion rotation{};
-            PhysicsRagdollInternal::decomposePose( skeleton._listModelSpaceBone[boneIndex] * worldFromModel, position, rotation );
+            const RigidTransform    pose = RigidTransform::fromMatrix( skeleton._listModelSpaceBone[boneIndex] * worldFromModel );
             const PhysicsBodyHandle body = ragdoll._listBody[bodyIndex];
             if ( scene.isBodyEnabled( body ) == false )
                 continue; // 시뮬레이션에서 뺀 바디(잘려 나간 영역)는 움직이지 않는다
             if ( deltaTime > 0.0f && scene.getBodyType( body ) == PhysicsBodyType::Kinematic )
-                scene.moveKinematic( body, position, rotation, deltaTime );
+                scene.moveKinematic( body, pose._position, pose._rotation, deltaTime );
             else
-                scene.setBodyTransform( body, position, rotation );
+                scene.setBodyTransform( body, pose._position, pose._rotation );
         }
     }
 
@@ -246,13 +231,9 @@ namespace sw
             if ( boneIndex >= skeleton._listModelSpaceBone.size() || parentBoneIndex >= skeleton._listModelSpaceBone.size() )
                 continue;
             // 바디의 좌표계가 곧 뼈의 좌표계다(`create`) — 두 뼈의 월드 자세가 두 바디의 목표 자세다.
-            float3     parentPosition{};
-            quaternion parentRotation{};
-            float3     childPosition{};
-            quaternion childRotation{};
-            PhysicsRagdollInternal::decomposePose( skeleton._listModelSpaceBone[parentBoneIndex] * worldFromModel, parentPosition, parentRotation );
-            PhysicsRagdollInternal::decomposePose( skeleton._listModelSpaceBone[boneIndex] * worldFromModel, childPosition, childRotation );
-            scene.driveJointToRotation( ragdoll._listJoint[bodyIndex], parentRotation, childRotation, maxTorque );
+            const RigidTransform parentPose = RigidTransform::fromMatrix( skeleton._listModelSpaceBone[parentBoneIndex] * worldFromModel );
+            const RigidTransform childPose  = RigidTransform::fromMatrix( skeleton._listModelSpaceBone[boneIndex] * worldFromModel );
+            scene.driveJointToRotation( ragdoll._listJoint[bodyIndex], parentPose._rotation, childPose._rotation, maxTorque );
         }
     }
 
@@ -281,10 +262,8 @@ namespace sw
                 float3     inputPosition{};
                 if ( inputModel.decomposeLossy( inputScale, inputRotation, inputPosition ) == false )
                     inputScale = float3{ 1.0f, 1.0f, 1.0f };
-                float3     modelPosition{};
-                quaternion modelRotation{};
-                PhysicsRagdollInternal::decomposePose( float4x4::makeTrs( position, rotation, float3{ 1.0f, 1.0f, 1.0f } ) * modelFromWorld, modelPosition, modelRotation );
-                outListModelSpaceBone[boneIndex] = float4x4::makeTrs( modelPosition, modelRotation, inputScale );
+                const RigidTransform modelPose   = RigidTransform::fromMatrix( float4x4::makeTrs( position, rotation, float3{ 1.0f, 1.0f, 1.0f } ) * modelFromWorld );
+                outListModelSpaceBone[boneIndex] = float4x4::makeTrs( modelPose._position, modelPose._rotation, inputScale );
                 continue;
             }
             if ( parent < 0 )

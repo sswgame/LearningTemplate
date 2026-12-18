@@ -31,17 +31,6 @@ namespace sw
             /** @brief 기상 클립이 끝나 나갈 상태로 넘어가는 섞기 길이입니다. */
             static constexpr Duration kGetUpExitBlendSeconds = Duration::fromMilliseconds( 200 );
 
-            static void decomposeLossy( const float4x4& matrix, float3& outPosition, quaternion& outRotation )
-            {
-                float3 scale{};
-                if ( matrix.decomposeLossy( scale, outRotation, outPosition ) == false )
-                {
-                    outPosition = matrix.getTranslation();
-                    outRotation = quaternion::Identity;
-                }
-                outRotation = outRotation.normalize();
-            }
-
             /** @brief XZ 평면 방향의 요(라디안)입니다. 길이가 거의 0 이면 false 입니다. */
             static bool computePlanarYaw( const float3& direction, float32& outYaw )
             {
@@ -891,7 +880,9 @@ namespace sw
                 const size_t boneIndex = static_cast<size_t>( _ragdoll._listBoneIndex[body] );
                 if ( boneIndex >= listModel.size() )
                     continue;
-                RagdollComponentInternal::decomposeLossy( listModel[boneIndex] * unitWorld, _listKinematicTargetPosition[body], _listKinematicTargetRotation[body] );
+                const RigidTransform target        = RigidTransform::fromMatrix( listModel[boneIndex] * unitWorld );
+                _listKinematicTargetPosition[body] = target._position;
+                _listKinematicTargetRotation[body] = target._rotation;
                 if ( pScene->getBodyTransform( _ragdoll._listBody[body], _listKinematicStartPosition[body], _listKinematicStartRotation[body] ) == false )
                 {
                     _listKinematicStartPosition[body] = _listKinematicTargetPosition[body];

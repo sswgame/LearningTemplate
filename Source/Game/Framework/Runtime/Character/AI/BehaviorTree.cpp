@@ -36,14 +36,7 @@ namespace sw
             {
                 const Blackboard*      pBlackboard = context.find<BlackboardSlot>();
                 const BlackboardValue* pValue      = pBlackboard != nullptr ? pBlackboard->findValue( args._name ) : nullptr;
-                if ( pValue == nullptr )
-                    return false;
-                // 오브젝트는 0(없음)이면, 참거짓은 false 면 없는 것으로 본다(언리얼 Is Set, `Blackboard::isSet` 과 같은 규칙).
-                if ( pValue->_type == BlackboardValueKind::Object )
-                    return pValue->_object != 0;
-                if ( pValue->_type == BlackboardValueKind::Bool )
-                    return pValue->_int != 0;
-                return pValue->_type != BlackboardValueKind::None;
+                return pValue != nullptr && pValue->isSet();
             }
 
             static ActionResult runSetBlackboard( ActionContext& context, const BlackboardSetParams& params )

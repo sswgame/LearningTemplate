@@ -16,6 +16,16 @@ namespace sw
         float3     _position{};
         quaternion _rotation{};
 
+        /** @brief 행렬의 자리와 회전입니다. 배율은 버리고, 축 길이가 0 이라 회전을 풀 수 없으면 회전은 항등입니다(`float4x4::decomposeLossy`). */
+        [[nodiscard]] static RigidTransform fromMatrix( const float4x4& matrix )
+        {
+            float3         scale{};
+            RigidTransform pose{};
+            static_cast<void>( matrix.decomposeLossy( scale, pose._rotation, pose._position ) ); // 실패해도 자리는 채우고 회전은 항등이다
+            pose._rotation = pose._rotation.normalize();
+            return pose;
+        }
+
         /** @brief 이 자세의 로컬 점 @p local 을 바깥(부모 · 월드)으로 옮깁니다. */
         [[nodiscard]] float3 apply( const float3& local ) const { return _position + float3::transform( local, _rotation ); }
 

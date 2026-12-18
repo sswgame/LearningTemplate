@@ -16,22 +16,9 @@ namespace sw
             /** @brief 수평 접선을 낼 수 있는 구간의 수평 길이 하한(m)입니다. 이보다 짧으면(수직 구간) 접선은 +Z 다. */
             static constexpr float32 kMinFlatLength = 1.0e-4f;
 
-            static float3 evaluateCatmullRom( const float3& p0, const float3& p1, const float3& p2, const float3& p3, float32 t )
-            {
-                const float32 t2 = t * t;
-                const float32 t3 = t2 * t;
-                return ( p1 * 2.0f + ( p2 - p0 ) * t + ( p0 * 2.0f - p1 * 5.0f + p2 * 4.0f - p3 ) * t2 + ( p1 * 3.0f - p0 - p2 * 3.0f + p3 ) * t3 ) * 0.5f;
-            }
-
             static float3 evaluateCatmullRomDerivative( const float3& p0, const float3& p1, const float3& p2, const float3& p3, float32 t )
             {
                 return ( ( p2 - p0 ) + ( p0 * 2.0f - p1 * 5.0f + p2 * 4.0f - p3 ) * ( 2.0f * t ) + ( p1 * 3.0f - p0 - p2 * 3.0f + p3 ) * ( 3.0f * t * t ) ) * 0.5f;
-            }
-
-            static float3 evaluateBezier( const float3& p0, const float3& p1, const float3& p2, const float3& p3, float32 t )
-            {
-                const float32 u = 1.0f - t;
-                return p0 * ( u * u * u ) + p1 * ( 3.0f * u * u * t ) + p2 * ( 3.0f * u * t * t ) + p3 * ( t * t * t );
             }
 
             static float3 evaluateBezierDerivative( const float3& p0, const float3& p1, const float3& p2, const float3& p3, float32 t )
@@ -151,14 +138,14 @@ namespace sw
         {
             case SplineKind::CatmullRom:
             {
-                return SplinePathInternal::evaluateCatmullRom( getControlPointWrapped( segment - 1 ), getControlPointWrapped( segment ), getControlPointWrapped( segment + 1 ),
-                                                               getControlPointWrapped( segment + 2 ), t );
+                return float3::catmullRom( getControlPointWrapped( segment - 1 ), getControlPointWrapped( segment ), getControlPointWrapped( segment + 1 ),
+                                           getControlPointWrapped( segment + 2 ), t );
             }
             case SplineKind::Bezier:
             {
                 const int32 base = segment * 3;
-                return SplinePathInternal::evaluateBezier( getControlPointWrapped( base ), getControlPointWrapped( base + 1 ), getControlPointWrapped( base + 2 ),
-                                                           getControlPointWrapped( base + 3 ), t );
+                return float3::cubicBezier( getControlPointWrapped( base ), getControlPointWrapped( base + 1 ), getControlPointWrapped( base + 2 ),
+                                            getControlPointWrapped( base + 3 ), t );
             }
             case SplineKind::Linear:
             {

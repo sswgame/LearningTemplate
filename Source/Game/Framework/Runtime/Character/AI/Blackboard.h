@@ -41,6 +41,8 @@ namespace sw
 
         /** @brief 비교에 쓰는 수치입니다. 참거짓과 오브젝트는 0 이 아니면 1 입니다. */
         float32 computeNumeric() const;
+        /** @brief 값이 있으면 true 입니다. 오브젝트는 0(없음)이면, 참거짓은 false 면 없는 것으로 본다(언리얼 Is Set). */
+        bool isSet() const;
         /** @brief 디버거가 보이는 글입니다(종류에 맞는 값 — `1.5` · `true` · `(1, 2, 3)` · `#id`). */
         string formatText() const;
     };
@@ -177,7 +179,8 @@ namespace sw
         template <typename T>
         bool isSet( const BlackboardKey<T>& key ) const
         {
-            return isValueSet( findDeclared( key._hash, key._pName ) );
+            const BlackboardValue* pValue = findDeclared( key._hash, key._pName );
+            return pValue != nullptr && pValue->isSet();
         }
         /** @brief 값을 지웁니다. 지운 뒤에는 `isSet` 이 false 입니다. */
         template <typename T>
@@ -231,7 +234,6 @@ namespace sw
         const BlackboardValue* findDeclared( BlackboardKeyHash hash, const utf8* pName ) const;
         BlackboardValue*       acquireValue( BlackboardKeyHash hash, const utf8* pName );
         void                   clearAt( const optional<uint32>& index );
-        static bool            isValueSet( const BlackboardValue* pValue );
 
         static void    storeValue( BlackboardValue& value, float32 number ) { value._float = number; }
         static void    storeValue( BlackboardValue& value, int32 number ) { value._int = number; }
