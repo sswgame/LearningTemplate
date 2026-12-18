@@ -145,6 +145,7 @@ namespace sw
                              FILE_NOTIFY_CHANGE_LAST_WRITE |
                              FILE_NOTIFY_CHANGE_CREATION;
 
+        bool bReadPending = false; // 건 읽기의 완료를 아직 꺼내지 않았다(끝에서 그 완료를 기다린다)
         while ( _bIsWatching )
         {
             ZeroMemory( &overlapped, sizeof( OVERLAPPED ) );
@@ -175,8 +176,9 @@ namespace sw
                     reportWatchLost( reason.view() );
                 }
                 _bIsWatching = false;
-                return;
+                break; // 읽기를 걸지 못했다 — 기다릴 완료가 없다
             }
+            bReadPending = true;
 
             DWORD        bytesTransferred{ 0 };
             ULONG_PTR    completionKey{ 0 };
@@ -188,6 +190,8 @@ namespace sw
                 &completionKey,
                 &pOverlapped,
                 INFINITE );
+            if ( pOverlapped == &overlapped )
+                bReadPending = false;
 
             if ( _bIsWatching == false )
                 break;
@@ -204,7 +208,7 @@ namespace sw
                 reason.assignFormat( "directory change completion failed, error %#", static_cast<uint32>( GetLastError() ) );
                 reportWatchLost( reason.view() );
                 _bIsWatching = false;
-                return;
+                break;
             }
 
             if ( pOverlapped == nullptr )
@@ -217,6 +221,15 @@ namespace sw
                 continue;
             }
             pushNotifyEntries( buffer.data() );
+        }
+
+        // `OVERLAPPED` 와 버퍼는 이 함수의 것이다. 읽기가 끝나기 전에 돌아가면 취소 완료가 놓인 메모리에 쓴다(ReadDirectoryChangesW · CancelIoEx 문서).
+        // `stopWatching` 의 깨우기 패킷은 취소 완료보다 먼저 꺼내질 수 있어, 여기서 취소하고 완료를 기다린다.
+        if ( bReadPending )
+        {
+            CancelIoEx( _folder.get(), &overlapped );
+            DWORD ignoredBytes{ 0 };
+            (void)GetOverlappedResult( _folder.get(), &overlapped, &ignoredBytes, TRUE ); // 취소로 끝난 FALSE(ERROR_OPERATION_ABORTED)가 정상이다
         }
     }
 
