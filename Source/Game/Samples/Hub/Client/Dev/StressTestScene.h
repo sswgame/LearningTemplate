@@ -151,8 +151,6 @@ namespace sw
         void applyFraming( Scene* pScene, FramingMode requested );
         /** @brief 지금의 보기 모드, 그 모드의 맞춤이 읽는 입력 값(`-gv_stressTest…`), @p pScene 의 카메라 수를 모읍니다. 카메라 수를 담아 맞춘 뒤에 생긴 카메라를 놓치지 않습니다. */
         FramingInput captureFramingInput( const Scene* pScene ) const;
-        /** @brief 맞춤이 옮기는 카메라인지 반환합니다. 캡처 카메라(`spawnBenchViews`)는 아닙니다. */
-        static bool isFramedCamera( const CameraComponent* pCamera );
         /** @brief @p pScene 의 카메라 레지스트리 변경 일련번호입니다(없으면 0). 수가 아니라 번호라 한 프레임의 교체도 잡습니다. */
         static uint32 getCameraSerial( const Scene* pScene );
         /** @brief 격자 둘레의 광원, 바닥, 카메라, 뷰를 만듭니다. 두 격자 경로가 함께 씁니다. */
@@ -203,7 +201,7 @@ namespace sw
          */
         void spawnRigCharacters( uint32 characterCount );
         /** @brief 리그 데모의 프레임 갱신입니다. 시선 목표를 돌리고, 몸을 좌우로 돌려 망토가 흔들리게 하며, 거리 LOD 기준점(카메라)을 넘깁니다. */
-        void updateRigCharacters( GameSeconds deltaTime );
+        void updateRigCharacters( GameObjectManager* pObjects );
         /** @brief 리그 데모 카메라를 맞춥니다. 기사 한 명이면 상반신 가까이, 여럿이면 줄 전체를 봅니다. */
         void frameRigCameras( Scene* pScene );
         /** @brief `-gv_stressTestRig` 값입니다(스위치는 StressTestScene.cpp 가 선언합니다). */

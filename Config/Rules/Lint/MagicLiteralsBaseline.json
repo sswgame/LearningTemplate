@@ -662,7 +662,7 @@
     "Source/Game/Framework/Runtime/World/Spline/SplinePath.h": {"integer": 1},
     "Source/Game/Samples/Hub/Client/Dev/StressTestCombatComponent.cpp": {"float": 16, "integer": 5},
     "Source/Game/Samples/Hub/Client/Dev/StressTestMoverComponent.cpp": {"float": 3},
-    "Source/Game/Samples/Hub/Client/Dev/StressTestScene.cpp": {"float": 24, "integer": 21, "hex": 3},
+    "Source/Game/Samples/Hub/Client/Dev/StressTestScene.cpp": {"float": 24, "integer": 18, "hex": 3},
     "Source/Game/Samples/Hub/Client/Dev/TestbedRenderDemo.cpp": {"float": 12},
     "Source/Game/Samples/Hub/Client/Dev/UIStressTestScreen.cpp": {"float": 26},
     "Source/Game/Samples/Hub/HubSimulationComponent.cpp": {"float": 2},
