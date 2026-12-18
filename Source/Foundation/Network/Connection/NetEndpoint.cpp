@@ -198,7 +198,6 @@ namespace sw
         , _plainWriter{ BitWriter::makeSecret() }
         , _credentials{}
         , _mapAuthFailureBucket{}
-        , _listDeferredWarning{}
         , _listHandshakeComplete{}
         , _listClosing{}
         , _listConsumedChallenge{}
@@ -946,35 +945,17 @@ namespace sw
                 }
                 _openedBytes.secureZero(); // 연결이 메시지를 제 버퍼로 옮겼다 — 평문을 다음 update 까지 들고 있지 않는다
             }
-            vector<DeferredWarning> listWarning;
-            vector<NetAddress>      listHandshakeComplete;
+            vector<NetAddress> listHandshakeComplete;
             {
                 const ScopedDeferredLog deferredLog;
                 ScopedLock<mutex>       lock{ _mutex };
                 updateSlots( now );
                 takePending( _flushBatch, _listDeliver );
-                listWarning.swap( _listDeferredWarning );
                 listHandshakeComplete.swap( _listHandshakeComplete );
             }
             for ( const NetAddress& remote : listHandshakeComplete ) // 잠금 밖 — 스트림 전송은 자기 잠금을 쥔다
             {
                 pTransport->markHandshakeComplete( remote );
-            }
-            for ( const DeferredWarning& warning : listWarning ) // 잠금을 놓은 뒤에 쓴다 — 잠금은 잎이다
-            {
-                switch ( warning._kind )
-                {
-                    case DeferredWarningKind::ConnectionRefused:
-                    {
-                        SW_LOG_WARNING_ID( "Net.ConnectionRefused", "%#", warning._text.c_str() );
-                        break;
-                    }
-                    case DeferredWarningKind::ServerRefused:
-                    {
-                        SW_LOG_WARNING_ID( "Net.ServerRefused", "%#", warning._text.c_str() );
-                        break;
-                    }
-                }
             }
             // 3) 보내기와 비동기 연결 결과 전달(잠금 밖).
             sendBatch( pTransport, _flushBatch );
@@ -1227,10 +1208,9 @@ namespace sw
                 const NetDisconnectReason reason = NetEndpointInternal::readDeniedReason( packet._valueA );
                 if ( reason != NetDisconnectReason::ServerFull )
                 {
-                    StringBuilder<constant::buffer::kMax512> text;
-                    text.appendFormat( "NetEndpoint: server %# refused the connection (%#) — it speaks protocol 0x%08x, this client 0x%08x (game 0x%08x)",
+                    // 엔드포인트 잠금 안이다 — `update` 의 ScopedDeferredLog 가 잠금을 놓은 뒤에 쓴다
+                    SW_LOG_WARNING_ID( "Net.ServerRefused", "NetEndpoint: server %# refused the connection (%#) — it speaks protocol 0x%08x, this client 0x%08x (game 0x%08x)",
                                        packet._reply.getAddress().toString().c_str(), getEnumName( reason ), static_cast<uint32>( packet._valueA >> 32 ), _protocolID, _settings._gameID );
-                    _listDeferredWarning.push_back( DeferredWarning{ DeferredWarningKind::ServerRefused, string( text.c_str() ) } ); // 엔드포인트 잠금 안이다 — 로그는 `update` 가 잠금을 놓은 뒤에 쓴다
                 }
                 closeSlot( *slotIndex, reason, false );
                 return;
@@ -1268,10 +1248,10 @@ namespace sw
             ++_mismatchLogCount;
             if ( ( _mismatchLogCount & ( _mismatchLogCount - 1 ) ) == 0 )
             {
-                StringBuilder<constant::buffer::kMax512> text;
-                text.appendFormat( "NetEndpoint: refused a connection from %# (%#) — it speaks protocol 0x%08x (game 0x%08x), this server 0x%08x (game 0x%08x); %# such requests so far",
+                // 엔드포인트 잠금 안이다 — `update` 의 ScopedDeferredLog 가 잠금을 놓은 뒤에 쓴다
+                SW_LOG_WARNING_ID( "Net.ConnectionRefused",
+                                   "NetEndpoint: refused a connection from %# (%#) — it speaks protocol 0x%08x (game 0x%08x), this server 0x%08x (game 0x%08x); %# such requests so far",
                                    packet._reply.getAddress().toString().c_str(), getEnumName( reason ), requestProtocolID, requestGameID, _protocolID, _settings._gameID, _mismatchLogCount );
-                _listDeferredWarning.push_back( DeferredWarning{ DeferredWarningKind::ConnectionRefused, string( text.c_str() ) } ); // 엔드포인트 잠금 안이다 — 로그는 `update` 가 잠금을 놓은 뒤에 쓴다
             }
             replyDenied( packet._reply, reason, packet._valueA );
             return;
@@ -1356,9 +1336,9 @@ namespace sw
             // 상대가 솔트를 골라 몇 번이고 일으킬 수 있으므로 한 번만 알린다
             if ( LogOnce::tryClaim( LogOnceKind::CallSite, LogOnce::makeSiteKey( __FILE__, sizeof( __FILE__ ) - 1, __LINE__ ) ) )
             {
-                StringBuilder<constant::buffer::kMax512> text;
-                text.appendFormat( "NetEndpoint: refused a connection from %# — its connection token collides with a live connection (further ones are not logged)", packet._reply.getAddress().toString().c_str() );
-                _listDeferredWarning.push_back( DeferredWarning{ DeferredWarningKind::ConnectionRefused, string( text.c_str() ) } ); // 엔드포인트 잠금 안이다 — 로그는 `update` 가 잠금을 놓은 뒤에 쓴다
+                // 엔드포인트 잠금 안이다 — `update` 의 ScopedDeferredLog 가 잠금을 놓은 뒤에 쓴다
+                SW_LOG_WARNING_ID( "Net.ConnectionRefused", "NetEndpoint: refused a connection from %# — its connection token collides with a live connection (further ones are not logged)",
+                                   packet._reply.getAddress().toString().c_str() );
             }
             denyConsumedResponse( packet, consumed, NetDisconnectReason::Rejected );
             return;

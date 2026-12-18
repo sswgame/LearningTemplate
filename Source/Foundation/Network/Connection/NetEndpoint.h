@@ -664,19 +664,6 @@ namespace sw
             NetConnectResult              _result{};
         };
 
-        /** @brief 잠금 안에서 모은 경고의 종류 — 로그 id 는 소스에 글자로 있어야 하므로(`SW_LOG_WARNING_ID`) 종류마다 `update` 가 id 를 붙여 쓴다. */
-        enum class DeferredWarningKind : uint8
-        {
-            ConnectionRefused, ///< 서버가 맞지 않는 프로토콜의 요청을 거절했다
-            ServerRefused,     ///< 클라이언트가 서버의 거절을 받았다
-        };
-
-        struct DeferredWarning
-        {
-            DeferredWarningKind _kind{ DeferredWarningKind::ConnectionRefused };
-            string              _text{};
-        };
-
         /** @brief 데이터 패킷이 아닌 제어 패킷 하나에서 읽은 값입니다(값 둘의 뜻은 종류마다 다르다). */
         struct ControlPacket
         {
@@ -873,7 +860,6 @@ namespace sw
         BitWriter _plainWriter                                   SW_GUARDED_BY( _mutex );        ///< 암호화에서 NetConnection 이 쓴 평문 패킷. 비밀 쓰개(`BitWriter::makeSecret`)라 패킷마다 지운다.
         NetConnectCredentials _credentials                       SW_GUARDED_BY( _mutex );        ///< 클라이언트 전용. 지금 연결에 제시하는 자격. 키를 유도한 뒤 · 연결을 닫은 뒤 지운다
         unordered_map<uint64, TokenBucket> _mapAuthFailureBucket SW_GUARDED_BY( _mutex );        ///< 서버 전용. 주소(`makeLimitKey`)마다 인증 실패 몫(`recordAuthFailure`)
-        vector<DeferredWarning> _listDeferredWarning             SW_GUARDED_BY( _mutex );        ///< 잠금 안(`handlePacket`)에서 모은 경고. `update` 가 잠금을 놓은 뒤 쓴다.
         vector<NetAddress> _listHandshakeComplete                SW_GUARDED_BY( _mutex );        ///< 잠금 안에서 접속을 받은(수락 · 경로 옮김) 주소. `update` 가 잠금을 놓은 뒤 전송에 알린다(`INetTransport::markHandshakeComplete`).
         vector<ClosingRecord> _listClosing                       SW_GUARDED_BY( _mutex );        ///< 끊김 알림을 보내고 닫은 연결(오래된 것이 앞).
         vector<ConsumedChallenge> _listConsumedChallenge         SW_GUARDED_BY( _mutex );        ///< 서버 전용. 키 교환까지 간 챌린지 값(오래된 것이 앞).

@@ -169,7 +169,7 @@ SW_TEST_CASE( StreamEndpointTest, PingMeasuresRoundTripAndFailedConnectStillClos
 }
 
 /**
- * @brief [StreamEndpointTest] 1 초 창의 핑 상한까지는 답하고 넘으면 ProtocolError 로 끊는다. 시각 8 바이트보다 큰 핑도 끊는다(퐁 반사 증폭)
+ * @brief [StreamEndpointTest] 핑 몫(몰아서 초당 상한만큼)까지는 답하고 넘으면 ProtocolError 로 끊는다. 시각 8 바이트보다 큰 핑도 끊는다(퐁 반사 증폭)
  */
 SW_TEST_CASE( StreamEndpointTest, PingFloodAndOversizedPingClose )
 {

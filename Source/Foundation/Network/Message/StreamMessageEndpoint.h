@@ -183,9 +183,8 @@ namespace sw
         StreamSendResult flushCiphertextLocked( Connection& connection );
         void             announceOpenLocked( Connection& connection );
         void             pushEvent( Event&& event, const uint8* pBody, int32 bodySize );
-        void             closeForError( Connection& connection, StreamCloseReason reason );
-        /** @brief 잠금 안에서 모은 로그를 쓴다 — 연결 잠금을 쥔 채 로그를 쓰지 않으려고, 잠금을 놓은 뒤 부른다. */
-        void flushDeferredLog( Connection& connection );
+        /** @brief 연결을 끊고 까닭을 로그에 남깁니다(연결 잠금 안). 잠금을 잡는 곳은 그 앞에 `ScopedDeferredLog` 를 두어 로그가 잠금을 놓은 뒤에 쓰이게 한다. */
+        void closeForError( Connection& connection, StreamCloseReason reason );
 
     private:
         mutable mutex                                                _tableMutex;
