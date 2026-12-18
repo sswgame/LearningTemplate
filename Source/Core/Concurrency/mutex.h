@@ -147,6 +147,26 @@ namespace sw
         static void notifyAcquired( void* pLock, LockAccess access );
         static void notifyReleased( void* pLock, LockAccess access );
 
+        // 잠금 타입 여섯 입구(mutex · shared_mutex 의 독점 · 공유)가 같은 순서로 부른다: 재잠금 검사 · 알림 → 원시 잠금 → 알림 · 목록 넣기, 풀기는 목록 빼기 · 알림 → 원시 풀기.
+        /** @brief 기다리는 잠그기 앞입니다(재잠금 검사 뒤 시도 알림). */
+        static void trackLockAttempt( void* pLock, LockAccess access )
+        {
+            requireNotHeld( pLock, access );
+            notifyLockAttempt( pLock, access );
+        }
+        /** @brief 얻은 뒤입니다(얻음 알림 뒤 목록 넣기). */
+        static void trackLockAcquired( void* pLock, LockAccess access )
+        {
+            notifyAcquired( pLock, access );
+            recordHeld( pLock, access );
+        }
+        /** @brief 원시 풀기 앞입니다(목록 빼기 뒤 풀림 알림). */
+        static void trackLockReleased( void* pLock, LockAccess access )
+        {
+            recordReleased( pLock, access );
+            notifyReleased( pLock, access );
+        }
+
 #if defined( SW_DO_CHECKS )
         /** @brief 잠금을 관찰자에 알릴지입니다. 정의는 Engine 이미지의 `mutex.cpp` 하나다(모듈이 따로 갖지 않게 내보낸 클래스의 정적 멤버로 둔다). */
         static atomic<bool> _s_bLockTracking;
@@ -282,79 +302,64 @@ namespace sw
     // 재잠금 검사는 기다리는 잠그기 앞, 목록 넣기는 얻은 뒤, 목록 빼기는 풀기 앞이다.
     SW_NO_THREAD_SAFETY_ANALYSIS inline void mutex::lock()
     {
-        mutex::requireNotHeld( this, LockAccess::Exclusive );
-        notifyLockAttempt( this, LockAccess::Exclusive );
+        trackLockAttempt( this, LockAccess::Exclusive );
         _mutex.lock();
-        notifyAcquired( this, LockAccess::Exclusive );
-        mutex::recordHeld( this, LockAccess::Exclusive );
+        trackLockAcquired( this, LockAccess::Exclusive );
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline bool mutex::try_lock()
     {
-        if ( mutex::isHeldByThisThread( this ) || _mutex.try_lock() == false )
+        if ( isHeldByThisThread( this ) || _mutex.try_lock() == false )
             return false;
-
-        notifyAcquired( this, LockAccess::Exclusive );
-        mutex::recordHeld( this, LockAccess::Exclusive );
+        trackLockAcquired( this, LockAccess::Exclusive );
         return true;
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline void mutex::unlock()
     {
-        mutex::recordReleased( this, LockAccess::Exclusive );
-        notifyReleased( this, LockAccess::Exclusive );
+        trackLockReleased( this, LockAccess::Exclusive );
         _mutex.unlock();
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline void shared_mutex::lock()
     {
-        mutex::requireNotHeld( this, LockAccess::Exclusive );
-        mutex::notifyLockAttempt( this, LockAccess::Exclusive );
+        mutex::trackLockAttempt( this, LockAccess::Exclusive );
         _mutex.lock();
-        mutex::notifyAcquired( this, LockAccess::Exclusive );
-        mutex::recordHeld( this, LockAccess::Exclusive );
+        mutex::trackLockAcquired( this, LockAccess::Exclusive );
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline bool shared_mutex::try_lock()
     {
         if ( mutex::isHeldByThisThread( this ) || _mutex.try_lock() == false )
             return false;
-
-        mutex::notifyAcquired( this, LockAccess::Exclusive );
-        mutex::recordHeld( this, LockAccess::Exclusive );
+        mutex::trackLockAcquired( this, LockAccess::Exclusive );
         return true;
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline void shared_mutex::unlock()
     {
-        mutex::recordReleased( this, LockAccess::Exclusive );
-        mutex::notifyReleased( this, LockAccess::Exclusive );
+        mutex::trackLockReleased( this, LockAccess::Exclusive );
         _mutex.unlock();
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline void shared_mutex::lock_shared()
     {
-        mutex::requireNotHeld( this, LockAccess::Shared );
-        mutex::notifyLockAttempt( this, LockAccess::Shared );
+        mutex::trackLockAttempt( this, LockAccess::Shared );
         _mutex.lock_shared();
-        mutex::notifyAcquired( this, LockAccess::Shared );
-        mutex::recordHeld( this, LockAccess::Shared );
+        mutex::trackLockAcquired( this, LockAccess::Shared );
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline bool shared_mutex::try_lock_shared()
     {
         if ( mutex::isHeldByThisThread( this ) || _mutex.try_lock_shared() == false )
             return false;
-
-        mutex::notifyAcquired( this, LockAccess::Shared );
-        mutex::recordHeld( this, LockAccess::Shared );
+        mutex::trackLockAcquired( this, LockAccess::Shared );
         return true;
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline void shared_mutex::unlock_shared()
     {
-        mutex::recordReleased( this, LockAccess::Shared );
-        mutex::notifyReleased( this, LockAccess::Shared );
+        mutex::trackLockReleased( this, LockAccess::Shared );
         _mutex.unlock_shared();
     }
 } // namespace sw

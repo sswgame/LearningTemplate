@@ -7,7 +7,7 @@
 namespace sw
 {
     LinearAllocator::LinearAllocator()
-        : LinearAllocator{ constant::memory::kDefaultLinearCapacity }
+        : LinearAllocator{ kDefaultCapacity }
     {
     }
 

@@ -66,6 +66,9 @@ namespace sw
             static constexpr uint8  kDeleteByte    = 0x7F; ///< ASCII DEL — 제어 문자다
             static constexpr size_t kEscapeReserve = 16;   ///< 바꾼 글자 몇 개 몫
 
+            static constexpr const utf8* kDefaultLogTag  = "Engine";  ///< 태그 없이 남긴 줄의 태그
+            static constexpr const utf8* kDefaultLogFile = "unknown"; ///< 파일 없이 남긴 줄의 파일
+
             /** @brief 로그 줄에 찍는 시각 문자열(밀리초까지)과, 레코드가 나르는 달력 값(로그 파일 이름용)입니다. */
             struct DateText
             {
@@ -560,8 +563,8 @@ namespace sw
         // 1단계: 사건의 시각을 글로 바꾼다(같은 초 안에서는 캐시한 문자열을 재사용한다). 시각 · 시계 · 문맥은 남긴 순간의 것이다 — 여기서 재지 않는다
         const Internal::DateText dateText = Internal::makeDateText( event._metadata._time );
 
-        const utf8* pEffectiveTag     = ( StringUtil::isNullOrEmpty( event._pTag ) ) ? constant::log::kDefaultLogTag : event._pTag;
-        const utf8* pEffectiveFile    = ( StringUtil::isNullOrEmpty( event._pFile ) ) ? constant::log::kDefaultLogFile : event._pFile;
+        const utf8* pEffectiveTag     = ( StringUtil::isNullOrEmpty( event._pTag ) ) ? Internal::kDefaultLogTag : event._pTag;
+        const utf8* pEffectiveFile    = ( StringUtil::isNullOrEmpty( event._pFile ) ) ? Internal::kDefaultLogFile : event._pFile;
         const utf8* pEffectiveMessage = ( event._pMessage != nullptr ) ? event._pMessage : "";
 
         // 문맥이 없으면 꼬리표가 빈 글이다.

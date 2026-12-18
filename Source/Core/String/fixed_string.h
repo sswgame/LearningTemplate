@@ -409,7 +409,7 @@ namespace sw
          */
         static uint32 fitWithin( const T* pSource, size_t length, uint32 room ) noexcept
         {
-            return length <= static_cast<size_t>( room ) ? static_cast<uint32>( length ) : static_cast<uint32>( StringUtil::backOffToUTF8CharacterStart( pSource, room ) );
+            return length <= static_cast<size_t>( room ) ? static_cast<uint32>( length ) : static_cast<uint32>( CharUtil::backOffToUTF8CharacterStart( pSource, room ) );
         }
 
         /**

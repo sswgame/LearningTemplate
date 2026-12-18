@@ -77,9 +77,7 @@ namespace sw
             }
             else
             {
-                const float64     nanoseconds = static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds );
-                constexpr float64 kLimit      = 9.2e18;                                        // int64 최댓값(약 9.22e18) 아래라 바꾸는 순간 넘치지 않는다
-                bInRange                      = -kLimit < nanoseconds && nanoseconds < kLimit; // NaN 은 비교가 모두 거짓이라 여기서 걸러진다
+                bInRange = isFloatNanosecondsInRange( static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds ) );
             }
             if ( bInRange == false )
                 return false;
@@ -183,15 +181,21 @@ namespace sw
             }
             else
             {
-                constexpr float64 kLimit      = 9.2e18; // int64 최댓값(약 9.22e18) 아래라 바꾸는 순간 넘치지 않는다(`fromKeyUnit` 과 같은 끝)
-                const float64     nanoseconds = static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds );
-                if ( ( -kLimit < nanoseconds && nanoseconds < kLimit ) == false ) // NaN 은 비교가 모두 거짓이라 여기로 온다
-                    return Duration{ nanoseconds >= kLimit ? static_cast<int64>( kLimit ) : ( nanoseconds <= -kLimit ? -static_cast<int64>( kLimit ) : 0 ) };
+                constexpr int64 kLimit      = static_cast<int64>( kFloatNanosecondLimit );
+                const float64   nanoseconds = static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds );
+                if ( isFloatNanosecondsInRange( nanoseconds ) == false ) // NaN 은 0 이다
+                    return Duration{ nanoseconds >= kFloatNanosecondLimit ? kLimit : ( nanoseconds <= -kFloatNanosecondLimit ? -kLimit : 0 ) };
                 return Duration{ static_cast<int64>( nanoseconds >= 0.0 ? nanoseconds + 0.5 : nanoseconds - 0.5 ) };
             }
         }
 
     private:
+        /** @brief 실수 나노초의 끝입니다. int64 최댓값(약 9.22e18) 아래라 바꾸는 순간 넘치지 않는다. */
+        static constexpr float64 kFloatNanosecondLimit = 9.2e18;
+
+        /** @brief 실수 나노초가 int64 로 바꿀 수 있는 범위 안인가입니다. NaN 은 비교가 모두 거짓이라 false 다. */
+        [[nodiscard]] static constexpr bool isFloatNanosecondsInRange( const float64 count ) noexcept { return -kFloatNanosecondLimit < count && count < kFloatNanosecondLimit; }
+
         int64 _nanoseconds{ 0 };
     };
 

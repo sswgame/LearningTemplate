@@ -115,8 +115,6 @@ namespace sw
          * @details 잘못된 바이트는 U+FFFD 로 읽고 한 바이트 이상 넘깁니다(무한 반복이 없습니다). 오프셋이 끝이면 0 을 돌려주고 옮기지 않습니다.
          */
         static uint32 decodeUTF8( string_view text, size_t& inoutOffset );
-        /** @brief UTF-8 글자 하나의 최대 바이트 수입니다. */
-        static constexpr uint32 kMaxUTF8CharacterBytes = 4;
 
         /**
          * @brief 선두 바이트가 알리는 UTF-8 시퀀스 길이(1 ~ 4)입니다. 선두가 될 수 없는 바이트(이어지는 바이트 · 0xF8 이상)는 0 입니다.
@@ -132,31 +130,10 @@ namespace sw
             if ( ( leadByte & 0xF0u ) == 0xE0u )
                 return 3;
             if ( ( leadByte & 0xF8u ) == 0xF0u )
-                return kMaxUTF8CharacterBytes;
+                return CharUtil::kMaxUTF8CharacterBytes;
             return 0;
         }
 
-        /** @brief UTF-8 글자의 이어지는 바이트(10xxxxxx)인가입니다. 글자의 선두 바이트(ASCII 포함)와 잘못된 바이트(0xF8 이상)는 false 입니다. */
-        template <typename TChar>
-        [[nodiscard]] static constexpr bool isUTF8Continuation( TChar value )
-        {
-            return ( static_cast<uint8>( value ) & 0xC0u ) == 0x80u;
-        }
-
-        /**
-         * @brief @p cut 위치에서 자를 때 글자 한가운데가 아니도록 가장 가까운 앞 글자 시작으로 물러난 위치를 돌려줍니다(길이를 모르는 버퍼 — 길이를 알면 `floorToUTF8Boundary`).
-         * @details @p pText 는 @p cut 위치를 읽을 수 있어야 한다(`pText[cut]` 이 잘려 나가는 첫 바이트). 잘못된 UTF-8 을 끝없이 거슬러 가지 않도록
-         *          이어지는 바이트를 `kMaxUTF8CharacterBytes - 1` 번까지만 물린다. 0 아래로는 가지 않는다.
-         */
-        template <typename TChar>
-        [[nodiscard]] static constexpr size_t backOffToUTF8CharacterStart( const TChar* pText, size_t cut )
-        {
-            for ( uint32 step = 0; step + 1 < kMaxUTF8CharacterBytes && cut > 0 && isUTF8Continuation( pText[cut] ); ++step )
-            {
-                --cut;
-            }
-            return cut;
-        }
         /**
          * @brief @p text 를 바이트 @p cut 에서 자를 때 글자 한가운데가 아닌 가장 가까운 앞 경계(글자 시작)를 돌려줍니다.
          * @details @p cut 이 @p text 길이 이상이면 길이를 돌려준다. UTF-8 글자는 최대 4 바이트라 이어지는 바이트(10xxxxxx)를 세 번까지만 물린다(잘못된 UTF-8 을 끝없이 거슬러 가지 않는다).
@@ -165,7 +142,7 @@ namespace sw
         {
             if ( cut >= text.size() )
                 return text.size();
-            return backOffToUTF8CharacterStart( text.data(), cut );
+            return CharUtil::backOffToUTF8CharacterStart( text.data(), cut );
         }
         /**
          * @brief `decodeUTF8` 와 같게 글자 하나를 읽되, 올바른 UTF-8 이었는지 돌려줍니다(false 면 @p outCodepoint 는 U+FFFD).

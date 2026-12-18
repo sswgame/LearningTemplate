@@ -12,6 +12,36 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct CommandLineInternal
+        {
+            /** @brief 거절 이유 한 줄을 서식으로 만들어 @p outListError 에 붙입니다. */
+            template <typename... Args>
+            static void appendParseError( vector<string>& outListError, const string_view format, Args&&... args )
+            {
+                StringBuilder<constant::buffer::kMax256> textBuilder;
+                textBuilder.appendFormat( format, std::forward<Args>( args )... );
+                outListError.push_back( string( textBuilder.view() ) );
+            }
+
+            /** @brief argv 의 빈 칸이 아닌 인자를 UTF-8 로 @p outListArgument 에 붙입니다(Windows 의 UTF-16 argv 는 바꿔 담는다). */
+            template <typename TChar>
+            static void appendOriginalArguments( vector<string>& outListArgument, const int32 argc, TChar* pPpArgv[] )
+            {
+                for ( int32 tokenIndex = 1; tokenIndex < argc; ++tokenIndex )
+                {
+                    if ( pPpArgv[tokenIndex] == nullptr || pPpArgv[tokenIndex][0] == TChar( '\0' ) )
+                        continue;
+                    if constexpr ( std::is_same_v<TChar, utf16> )
+                        outListArgument.push_back( StringUtil::utf16ToUTF8( pPpArgv[tokenIndex] ) );
+                    else
+                        outListArgument.push_back( string{ pPpArgv[tokenIndex] } );
+                }
+            }
+        };
+    } // namespace
+
     CommandLineBuildPolicy CommandLineBuildPolicy::current()
     {
         CommandLineBuildPolicy policy{};
@@ -122,11 +152,7 @@ namespace sw
             return;
 
         const size_t firstIndex = _listOriginalArgument.size();
-        for ( int32 tokenIndex = 1; tokenIndex < argc; ++tokenIndex )
-        {
-            if ( pPpArgv[tokenIndex] != nullptr && pPpArgv[tokenIndex][0] != '\0' )
-                _listOriginalArgument.push_back( string{ pPpArgv[tokenIndex] } );
-        }
+        CommandLineInternal::appendOriginalArguments( _listOriginalArgument, argc, pPpArgv );
         parseArguments( firstIndex, baseFolder );
     }
 
@@ -158,9 +184,8 @@ namespace sw
         const bool                   bReadable = _pResponseFileReader != nullptr && resolvedPath.has_value();
         if ( bReadable == false || _pResponseFileReader( *resolvedPath, text ) == false )
         {
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( _pResponseFileReader == nullptr ? "Response files are not accepted here: @%#" : "Could not read the response file @%#", filePath );
-            _listParseError.push_back( string( textBuilder.view() ) );
+            CommandLineInternal::appendParseError( _listParseError,
+                                                   _pResponseFileReader == nullptr ? "Response files are not accepted here: @%#" : "Could not read the response file @%#", filePath );
             return;
         }
 
@@ -252,11 +277,7 @@ namespace sw
             return;
 
         const size_t firstIndex = _listOriginalArgument.size();
-        for ( int32 tokenIndex = 1; tokenIndex < argc; ++tokenIndex )
-        {
-            if ( pPpArgv[tokenIndex] != nullptr && pPpArgv[tokenIndex][0] != L'\0' )
-                _listOriginalArgument.push_back( StringUtil::utf16ToUTF8( pPpArgv[tokenIndex] ) );
-        }
+        CommandLineInternal::appendOriginalArguments( _listOriginalArgument, argc, pPpArgv );
         parseArguments( firstIndex, baseFolder );
     }
 
@@ -306,9 +327,7 @@ namespace sw
                 return false;
             }
 
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "No argument matches %# (see -help)", rawKey );
-            _listParseError.push_back( string( textBuilder.view() ) );
+            CommandLineInternal::appendParseError( _listParseError, "No argument matches %# (see -help)", rawKey );
             return false;
         }
 
@@ -330,9 +349,7 @@ namespace sw
         // int32 항목에 bool 을 밀어 넣고 경고 한 줄 없이 아무 일도 하지 않는다(readValue 의 get_if 가 nullptr).
         if ( bHasValue == false && argument.isFlagArgument() == false )
         {
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "No value was given for %#", rawKey );
-            _listParseError.push_back( string( textBuilder.view() ) );
+            CommandLineInternal::appendParseError( _listParseError, "No value was given for %#", rawKey );
             return false;
         }
 
@@ -342,9 +359,7 @@ namespace sw
             const expected<void> result = trySetValue( argument, valueString, baseFolder );
             if ( result.has_value() == false )
             {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#: %#", cleanKey, result.error() );
-                _listParseError.push_back( string( textBuilder.view() ) );
+                CommandLineInternal::appendParseError( _listParseError, "%#: %#", cleanKey, result.error() );
                 return bConsumedNext;
             }
         }

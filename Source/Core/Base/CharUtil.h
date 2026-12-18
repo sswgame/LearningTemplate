@@ -121,6 +121,34 @@ namespace sw
         /** @brief HTTP 토큰 글자(RFC 9110 `tchar` — 영숫자와 ``!#$%&'*+-.^_`|~``)인지입니다. 헤더 이름 · 메서드가 이 집합이다. */
         [[nodiscard]] static constexpr bool isHTTPTokenChar( const utf8 ch ) noexcept { return isAlphaNumeric( ch ) || isAnyOf( ch, "!#$%&'*+-.^_`|~" ); }
 
+        /** @brief UTF-8 글자 하나의 최대 바이트 수입니다. */
+        static constexpr uint32 kMaxUTF8CharacterBytes = 4;
+        /** @brief 이어지는 바이트(10xxxxxx)를 가리는 위 두 비트와 그 값입니다. */
+        static constexpr uint8 kUTF8ContinuationMask = 0xC0u;
+        static constexpr uint8 kUTF8ContinuationBits = 0x80u;
+
+        /** @brief UTF-8 글자의 이어지는 바이트(10xxxxxx)인가입니다. 글자의 선두 바이트(ASCII 포함)와 잘못된 바이트(0xF8 이상)는 false 입니다. */
+        template <typename TChar>
+        [[nodiscard]] static constexpr bool isUTF8Continuation( TChar value ) noexcept
+        {
+            return ( static_cast<uint8>( value ) & kUTF8ContinuationMask ) == kUTF8ContinuationBits;
+        }
+
+        /**
+         * @brief @p cut 위치에서 자를 때 글자 한가운데가 아니도록 가장 가까운 앞 글자 시작으로 물러난 위치를 돌려줍니다(길이를 모르는 버퍼 — 길이를 알면 `StringUtil::floorToUTF8Boundary`).
+         * @details @p pText 는 @p cut 위치를 읽을 수 있어야 한다(`pText[cut]` 이 잘려 나가는 첫 바이트). 잘못된 UTF-8 을 끝없이 거슬러 가지 않도록
+         *          이어지는 바이트를 `kMaxUTF8CharacterBytes - 1` 번까지만 물린다. 0 아래로는 가지 않는다. 층 0 이라 단언 보고 · 스레드 이름도 이것으로 자른다.
+         */
+        template <typename TChar>
+        [[nodiscard]] static constexpr size_t backOffToUTF8CharacterStart( const TChar* pText, size_t cut ) noexcept
+        {
+            for ( uint32 step = 0; step + 1 < kMaxUTF8CharacterBytes && cut > 0 && isUTF8Continuation( pText[cut] ); ++step )
+            {
+                --cut;
+            }
+            return cut;
+        }
+
         /** @brief ASCII 대문자를 소문자로 바꿉니다. 그 밖의 글자는 그대로입니다. */
         template <typename CharT>
         [[nodiscard]] static constexpr CharT toLower( const CharT ch ) noexcept

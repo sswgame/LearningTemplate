@@ -376,71 +376,64 @@ namespace sw::internal
 } // namespace sw::internal
 
 /**
- * @brief 로그보다 아래 층이 한 줄을 보고합니다(`SW_LOG_ERROR` · `SW_LOG_WARNING` 에 해당). 인자는 `printf` 문법의 서식과 값입니다(512 자까지).
+ * @brief 낮은 층 보고 매크로의 앞부분입니다. 지역 버퍼 `arrLowLevelMessage` 를 만들고 `printf` 문법의 서식과 값으로 채운다(512 자까지).
  * @note 서식은 `snprintf` 문법입니다. 엔진 `formatInto` 의 `%#` 를 쓰면 `-Wformat` 이 막습니다(`SW_PRINTF_FORMAT`).
  */
-#define SW_LOW_LEVEL_INTERNAL( level, ... ) SW_LOW_LEVEL_INTERNAL_ID( level, nullptr, __VA_ARGS__ )
+#define SW_LOW_LEVEL_FORMAT_INTERNAL( ... )                            \
+    utf8 arrLowLevelMessage[::sw::internal::kLowLevelMessageCapacity]; \
+    ::sw::internal::formatLowLevelMessage( arrLowLevelMessage, ::sw::internal::kLowLevelMessageCapacity, __VA_ARGS__ )
 
-/** @brief `SW_LOW_LEVEL_INTERNAL` 에 로그 id(문자열 리터럴 또는 nullptr)를 붙인 판입니다. */
-#define SW_LOW_LEVEL_INTERNAL_ID( level, pID, ... )                                                                         \
-    do                                                                                                                      \
-    {                                                                                                                       \
-        utf8 arrLowLevelMessage[::sw::internal::kLowLevelMessageCapacity];                                                  \
-        ::sw::internal::formatLowLevelMessage( arrLowLevelMessage, ::sw::internal::kLowLevelMessageCapacity, __VA_ARGS__ ); \
-        ::sw::internal::reportLowLevel( level, __FILE__, static_cast<int32>( __LINE__ ), arrLowLevelMessage, pID );         \
+/** @brief 로그보다 아래 층이 한 줄을 보고합니다(`SW_LOG_ERROR` · `SW_LOG_WARNING` 에 해당). 로그 id 는 문자열 리터럴 또는 nullptr 입니다. */
+#define SW_LOW_LEVEL_INTERNAL_ID( level, pID, ... )                                                                 \
+    do                                                                                                              \
+    {                                                                                                               \
+        SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                                                                \
+        ::sw::internal::reportLowLevel( level, __FILE__, static_cast<int32>( __LINE__ ), arrLowLevelMessage, pID ); \
     } while ( false )
 
 /** @brief 로그보다 아래 층의 `SW_LOG_ERROR` 입니다. stderr 에 먼저 동기로 쓰고 로그로도 남깁니다. 서식은 `printf` 문법입니다. */
-#define SW_LOW_LEVEL_ERROR( ... ) SW_LOW_LEVEL_INTERNAL( ::sw::internal::LowLevelReportLevel::Error, __VA_ARGS__ )
+#define SW_LOW_LEVEL_ERROR( ... ) SW_LOW_LEVEL_INTERNAL_ID( ::sw::internal::LowLevelReportLevel::Error, nullptr, __VA_ARGS__ )
 
 /** @brief 로그보다 아래 층의 `SW_LOG_WARNING` 입니다. 서식은 `printf` 문법입니다. */
-#define SW_LOW_LEVEL_WARNING( ... ) SW_LOW_LEVEL_INTERNAL( ::sw::internal::LowLevelReportLevel::Warning, __VA_ARGS__ )
+#define SW_LOW_LEVEL_WARNING( ... ) SW_LOW_LEVEL_INTERNAL_ID( ::sw::internal::LowLevelReportLevel::Warning, nullptr, __VA_ARGS__ )
 
 /** @brief 로그 id 를 붙인 `SW_LOW_LEVEL_WARNING` 입니다(`SW_LOG_WARNING_ID` 에 해당 — 테스트가 `SW_EXPECT_LOG` 로 적는다). id 는 문자열 리터럴입니다. */
 #define SW_LOW_LEVEL_WARNING_ID( id, ... ) SW_LOW_LEVEL_INTERNAL_ID( ::sw::internal::LowLevelReportLevel::Warning, "" id, __VA_ARGS__ )
 
 /** @brief 로그보다 아래 층의 `reportFatalError` 입니다. 한 줄을 남기고(stderr 동기 + 로그 · 백엔드 비우기) 멈춥니다. 서식은 `printf` 문법입니다. */
-#define SW_LOW_LEVEL_FATAL( ... )                                                                                           \
-    do                                                                                                                      \
-    {                                                                                                                       \
-        utf8 arrLowLevelMessage[::sw::internal::kLowLevelMessageCapacity];                                                  \
-        ::sw::internal::formatLowLevelMessage( arrLowLevelMessage, ::sw::internal::kLowLevelMessageCapacity, __VA_ARGS__ ); \
-        ::sw::internal::reportFatal( __FILE__, static_cast<int32>( __LINE__ ), arrLowLevelMessage );                        \
+#define SW_LOW_LEVEL_FATAL( ... )                                                                    \
+    do                                                                                               \
+    {                                                                                                \
+        SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                                                 \
+        ::sw::internal::reportFatal( __FILE__, static_cast<int32>( __LINE__ ), arrLowLevelMessage ); \
     } while ( false )
 
 #if defined( SW_DO_CHECKS )
-    /**
-     * @brief 로그보다 아래 층의 `SW_LOG_ASSERT` 입니다. 거짓이면 stderr 에 먼저 쓰고 로그로도 남긴 뒤 Debug 에서는 멈춥니다(가로채기 · 대화상자는 `SW_ASSERT` 와 같다).
-     *        메시지는 `printf` 문법의 서식입니다(512 자까지).
-     */
-    #define SW_LOW_LEVEL_ASSERT( expr, ... )                                                                                        \
-        do                                                                                                                          \
-        {                                                                                                                           \
-            if ( !( expr ) )                                                                                                        \
-            {                                                                                                                       \
-                utf8 arrLowLevelMessage[::sw::internal::kLowLevelMessageCapacity];                                                  \
-                ::sw::internal::formatLowLevelMessage( arrLowLevelMessage, ::sw::internal::kLowLevelMessageCapacity, __VA_ARGS__ ); \
-                ::sw::internal::reportLowLevelAssert( #expr, arrLowLevelMessage, __FILE__, static_cast<int32>( __LINE__ ) );        \
-                if ( ::sw::internal::tryCaptureAssert() == false &&                                                                 \
-                     ::sw::internal::shouldBreakOnAssert( #expr, arrLowLevelMessage, __FILE__, static_cast<int32>( __LINE__ ) ) )   \
-                    SW_DEBUG_BREAK();                                                                                               \
-                ::sw::internal::markAssertFailed();                                                                                 \
-            }                                                                                                                       \
-        } while ( false )
+    /** @brief 검사 구성의 단언 멈춤입니다(가로채기 · 대화상자는 `SW_ASSERT` 와 같다). */
+    #define SW_LOW_LEVEL_ASSERT_BREAK_INTERNAL( exprText )                                                                   \
+        if ( ::sw::internal::tryCaptureAssert() == false &&                                                                  \
+             ::sw::internal::shouldBreakOnAssert( exprText, arrLowLevelMessage, __FILE__, static_cast<int32>( __LINE__ ) ) ) \
+        SW_DEBUG_BREAK()
 #else
     /** @brief 배포(Shipping)에서는 멈추지 않고 보고만 합니다(`SW_LOG_ASSERT` 와 같다 — 배포본에서도 계약이 깨진 순간을 남긴다). */
-    #define SW_LOW_LEVEL_ASSERT( expr, ... )                                                                                        \
-        do                                                                                                                          \
-        {                                                                                                                           \
-            if ( !( expr ) )                                                                                                        \
-            {                                                                                                                       \
-                utf8 arrLowLevelMessage[::sw::internal::kLowLevelMessageCapacity];                                                  \
-                ::sw::internal::formatLowLevelMessage( arrLowLevelMessage, ::sw::internal::kLowLevelMessageCapacity, __VA_ARGS__ ); \
-                ::sw::internal::reportLowLevelAssert( #expr, arrLowLevelMessage, __FILE__, static_cast<int32>( __LINE__ ) );        \
-                ::sw::internal::markAssertFailed();                                                                                 \
-            }                                                                                                                       \
-        } while ( false )
+    #define SW_LOW_LEVEL_ASSERT_BREAK_INTERNAL( exprText ) (void)0
 #endif
+
+/**
+ * @brief 로그보다 아래 층의 `SW_LOG_ASSERT` 입니다. 거짓이면 stderr 에 먼저 쓰고 로그로도 남긴 뒤 검사 구성에서는 멈춥니다.
+ *        메시지는 `printf` 문법의 서식입니다(512 자까지).
+ */
+#define SW_LOW_LEVEL_ASSERT( expr, ... )                                                                                 \
+    do                                                                                                                   \
+    {                                                                                                                    \
+        if ( !( expr ) )                                                                                                 \
+        {                                                                                                                \
+            SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                                                                 \
+            ::sw::internal::reportLowLevelAssert( #expr, arrLowLevelMessage, __FILE__, static_cast<int32>( __LINE__ ) ); \
+            SW_LOW_LEVEL_ASSERT_BREAK_INTERNAL( #expr );                                                                 \
+            ::sw::internal::markAssertFailed();                                                                          \
+        }                                                                                                                \
+    } while ( false )
 
 // ------------------------------------------------------------------------------
 // 10-1) 컨테이너 범위 검사(SW_CHECK_INDEX · SW_CHECK_INDEX_OR_END). 자체 컨테이너의 원소 접근 입구(`operator[]` · `front` · `back` · `pop_*` ·

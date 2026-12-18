@@ -28,7 +28,10 @@ namespace sw
     class SW_API LinearAllocator
     {
     public:
-        /** @brief 기본 용량(64KB)으로 할당기를 준비합니다. */
+        /** @brief 용량을 주지 않을 때의 첫 블록 크기(64 KiB)입니다. */
+        static constexpr size_t kDefaultCapacity = size_t{ 64 } * 1024;
+
+        /** @brief 기본 용량(`kDefaultCapacity`)으로 할당기를 준비합니다. */
         LinearAllocator();
         /**
          * @brief 지정한 초기 용량으로 할당자를 준비합니다.

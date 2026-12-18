@@ -24,7 +24,7 @@ namespace sw
         , _mapChannelQueue{}
         , _busThreadID{}
         , _listDispatchChannel{}
-        , _arrFrameAllocator{ LinearAllocator{ constant::memory::kDefaultLinearCapacity }, LinearAllocator{ constant::memory::kDefaultLinearCapacity } }
+        , _arrFrameAllocator{ LinearAllocator{ LinearAllocator::kDefaultCapacity }, LinearAllocator{ LinearAllocator::kDefaultCapacity } }
         , _arrListOverflowAllocation{}
         , _activeAllocatorIndex{ 0 }
         , _bDispatching{ SW_FALSE }
