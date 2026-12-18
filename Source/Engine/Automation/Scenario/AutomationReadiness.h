@@ -1,8 +1,8 @@
 /**
  * @file AutomationReadiness.h
  * @brief 시나리오를 붙잡는 조건(시작 · 시계 · 캡처 · 끝 · 렌더 정착)이 내는 세 값(`AutomationReadiness`)과 진척 없음을 세는 시계(`AutomationStallClock` · 벽시계판 `AutomationWallStallClock`)입니다.
- * @details 예전 조건은 `bool()` 이라 "이 구성에는 그 일이 없다"(TAA 패스가 없는 Forward 뷰)와 "아직" 이 같은 값이었고, 대기는 시한까지 기다린 뒤에야 졌다(실패 예 —
- *          Hub 체인 74 분). 세 값이면 해당 없음은 막지 않고, 진행 중은 진척 수를 함께 내 그 수가 정지 시한 동안 그대로면 바로 진다(`WaitStalled`).
+ * @details `bool()` 조건이면 "이 구성에는 그 일이 없다"(TAA 패스가 없는 Forward 뷰)와 "아직" 이 같은 값이라 대기가 시한까지 기다린 뒤에야 진다.
+ *          세 값이면 해당 없음은 막지 않고, 진행 중은 진척 수를 함께 내 그 수가 정지 시한 동안 그대로면 바로 진다(`WaitStalled`).
  *          상용 엔진 비교: 언리얼 Gauntlet 의 하트비트(활동이 없으면 진다), 에디터 `<EditorWaitStable/>` 의 "할 일이 없는데 움직인다" 판정과 같은 자리다.
  */
 #pragma once
@@ -59,10 +59,25 @@ namespace sw
     /** @brief 조건 하나의 지금 상태를 냅니다. 게임 스레드에서 프레임마다 불린다 — 비싼 훑기를 하지 않는다. */
     using AutomationReadinessFunction = AutomationReadiness ( * )();
 
+    /** @brief 정지 시계 둘이 견주는 (조건 이름, 진척 수) 짝입니다. 이름은 등록의 정적 글이라 포인터로 견준다(프레임마다 글을 복사하지 않는다). */
+    struct AutomationStallKey
+    {
+        const utf8* _pName{ nullptr };
+        uint64      _value{ 0 };
+
+        /** @brief 새 짝을 담고, 앞의 짝과 달랐으면 true 입니다. */
+        bool update( const utf8* pName, uint64 value )
+        {
+            const bool bChanged = pName != _pName || value != _value;
+            _pName              = pName;
+            _value              = value;
+            return bChanged;
+        }
+    };
+
     /**
      * @class AutomationStallClock
      * @brief 진행 중인 조건의 진척 수가 그대로인 이어진 횟수를 셉니다(정지 시한 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallFrames` 와 견준다). 기다리는 조건이 바뀌거나 진척이 바뀌면 0 부터다.
-     * @details 조건 이름은 등록의 정적 글이라 포인터로 견준다(프레임마다 글을 복사하지 않는다).
      */
     class AutomationStallClock
     {
@@ -78,26 +93,21 @@ namespace sw
                 reset();
                 return 0;
             }
-            const bool bSame = pName == _pName && progress == _progress;
-            _pName           = pName;
-            _progress        = progress;
-            _unchangedCount  = bSame ? _unchangedCount + 1 : 0;
+            _unchangedCount = _key.update( pName, progress ) ? 0 : _unchangedCount + 1;
             return _unchangedCount;
         }
 
         void reset()
         {
-            _pName          = nullptr;
-            _progress       = 0;
+            _key            = AutomationStallKey{};
             _unchangedCount = 0;
         }
 
         [[nodiscard]] uint32 getUnchangedCount() const { return _unchangedCount; }
 
     private:
-        const utf8* _pName{ nullptr };
-        uint64      _progress{ 0 };
-        uint32      _unchangedCount{ 0 };
+        AutomationStallKey _key{};
+        uint32             _unchangedCount{ 0 };
     };
 
     /**
@@ -119,25 +129,19 @@ namespace sw
                 reset();
                 return Duration::zero();
             }
-            if ( pName != _pName || activity != _activity )
-            {
-                _pName    = pName;
-                _activity = activity;
-                _changed  = now;
-            }
+            if ( _key.update( pName, activity ) )
+                _changed = now;
             return now - _changed;
         }
 
         void reset()
         {
-            _pName    = nullptr;
-            _activity = 0;
-            _changed  = MonotonicNanoseconds{};
+            _key     = AutomationStallKey{};
+            _changed = MonotonicNanoseconds{};
         }
 
     private:
-        const utf8*          _pName{ nullptr };
-        uint64               _activity{ 0 };
+        AutomationStallKey   _key{};
         MonotonicNanoseconds _changed{};
     };
 } // namespace sw
