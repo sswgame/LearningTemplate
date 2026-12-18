@@ -1252,20 +1252,16 @@ namespace sw::editor
     {
         // 바뀐 원본만 임포트한다(루트 전체를 훑지 않는다). 스탬프를 쓰는 길은 `importAllModels` 와 같은 `AssetImportDigestUtil` 한 곳이라
         // 에디터에서 임포트한 것과 `App --import-models` 로 임포트한 것이 같은 판정을 받는다.
-        vector<AssetSourceBatchEntry> listEntry;
-        for ( size_t itemIndex = 0; itemIndex < batch._listItem.size(); ++itemIndex )
+        const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( []( string_view path )
         {
-            AssetSourceBatchItem& item = batch._listItem[itemIndex];
-            item._bRan                 = true;
-            if ( MeshAssetFormat::isMeshAssetPath( item._relativePath ) )
-                continue; // 원본이 아니다 — 캐시가 다시 읽는다
-            item._bHandled = true;
+            if ( MeshAssetFormat::isMeshAssetPath( path ) )
+                return AssetSourcePick::NotSource; // 산출물이다 — 캐시가 다시 읽는다
             // 원본 id(`raw/…` · 작업 도메인 사본 `scratch/raw/…`)만으로 정한다 — 디스크 자리는 일괄 임포트가 `AssetPaths::joinContentPath` 로 푼다.
-            if ( AssetImportDigestUtil::isUnderSourceFolder( item._relativePath, ModelImporter::kImportFolder ) == false )
-                SW_LOG_WARNING_ID( "ModelImporter.ModelSourcesMustUnder", "Model sources must be under `%#` to be imported: %#", ModelImporter::kImportFolder, item._relativePath );
-            else
-                listEntry.push_back( AssetSourceBatchEntry{ itemIndex, vector<string>{ item._relativePath } } );
-        }
+            if ( AssetImportDigestUtil::isUnderSourceFolder( path, ModelImporter::kImportFolder ) )
+                return AssetSourcePick::Source;
+            SW_LOG_WARNING_ID( "ModelImporter.ModelSourcesMustUnder", "Model sources must be under `%#` to be imported: %#", ModelImporter::kImportFolder, path );
+            return AssetSourcePick::Refused;
+        } );
         // 규칙 파일이 없거나 깨졌으면 규칙 없이 임포트하지 않는다(결과가 말없이 바뀐다) — 로드가 오류를 남겼다.
         ModelImportConfig config{};
         if ( listEntry.empty() || config.loadFromFile( ModelImportConfig::makeDefaultConfigPath() ) == false )
@@ -1305,18 +1301,11 @@ namespace sw::editor
             problemBuilder.appendFormat( "ModelImporter: %#", hashInput.error() );
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
-        TaskSubsystem* const             pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
-        const ModelRawImporter           importer{ assetPaths, config, std::move( *hashInput ), pTaskManager };
-        const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
-        if ( derivedDataCache.has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax512> problemBuilder;
-            problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
-            return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
-        }
-        AssetImportSummary    summary = AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager, *derivedDataCache );
-        unordered_set<string> uniqueDomain;
-        vector<AbsolutePath>  listDomain;
+        TaskSubsystem* const   pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        const ModelRawImporter importer{ assetPaths, config, std::move( *hashInput ), pTaskManager };
+        AssetImportSummary     summary = AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager );
+        unordered_set<string>  uniqueDomain;
+        vector<AbsolutePath>   listDomain;
         for ( const string& sourcePath : summary._listSourcePath )
         {
             AbsolutePath domain = ImportedAssetStore::findDomainFolder( contentRoot, AssetPaths::joinContentPath( contentRoot, sourcePath ) );

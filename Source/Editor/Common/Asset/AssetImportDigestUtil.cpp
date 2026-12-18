@@ -1244,6 +1244,18 @@ namespace sw::editor
         return AssetImportDigestInternal::importFolders( contentRoot, importer, mode, nullptr, pTaskManager, &derivedDataCache, nullptr );
     }
 
+    AssetImportSummary AssetImportDigestUtil::importAll( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager )
+    {
+        const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
+        if ( derivedDataCache.has_value() == false )
+        {
+            StringBuilder<constant::buffer::kMax512> problemBuilder;
+            problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
+            return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
+        }
+        return importAll( contentRoot, importer, mode, pTaskManager, *derivedDataCache );
+    }
+
     AssetImportSummary AssetImportDigestUtil::importSources( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, const vector<string>& listAssetPath,
                                                              TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl )
     {

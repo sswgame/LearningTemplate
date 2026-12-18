@@ -89,18 +89,18 @@ namespace sw::editor
             pMainViewport->PlatformUserData = pMainData;
 
             ImGuiPlatformIO& platformIO            = ImGui::GetPlatformIO();
-            platformIO.Platform_CreateWindow       = createWindowThunk;
-            platformIO.Platform_DestroyWindow      = destroyWindowThunk;
-            platformIO.Platform_ShowWindow         = showWindowThunk;
-            platformIO.Platform_UpdateWindow       = updateWindowThunk;
-            platformIO.Platform_SetWindowPos       = setWindowPositionThunk;
-            platformIO.Platform_GetWindowPos       = getWindowPositionThunk;
-            platformIO.Platform_SetWindowSize      = setWindowSizeThunk;
-            platformIO.Platform_GetWindowSize      = getWindowSizeThunk;
-            platformIO.Platform_SetWindowFocus     = setWindowFocusThunk;
-            platformIO.Platform_GetWindowFocus     = getWindowFocusThunk;
+            platformIO.Platform_CreateWindow       = &forwardToActive<&ImGuiX11PlatformBackend::createWindow>;
+            platformIO.Platform_DestroyWindow      = &forwardToActive<&ImGuiX11PlatformBackend::destroyWindow>;
+            platformIO.Platform_ShowWindow         = &forwardToActive<&ImGuiX11PlatformBackend::showWindow>;
+            platformIO.Platform_UpdateWindow       = &forwardToActive<&ImGuiX11PlatformBackend::updateWindow>;
+            platformIO.Platform_SetWindowPos       = &forwardToActive<&ImGuiX11PlatformBackend::setWindowPosition>;
+            platformIO.Platform_GetWindowPos       = &forwardToActive<&ImGuiX11PlatformBackend::getWindowPosition>;
+            platformIO.Platform_SetWindowSize      = &forwardToActive<&ImGuiX11PlatformBackend::setWindowSize>;
+            platformIO.Platform_GetWindowSize      = &forwardToActive<&ImGuiX11PlatformBackend::getWindowSize>;
+            platformIO.Platform_SetWindowFocus     = &forwardToActive<&ImGuiX11PlatformBackend::setWindowFocus>;
+            platformIO.Platform_GetWindowFocus     = &forwardToActive<&ImGuiX11PlatformBackend::getWindowFocus>;
             platformIO.Platform_GetWindowMinimized = getWindowMinimizedThunk;
-            platformIO.Platform_SetWindowTitle     = setWindowTitleThunk;
+            platformIO.Platform_SetWindowTitle     = &forwardToActive<&ImGuiX11PlatformBackend::setWindowTitle>;
 
             // 모니터를 하나도 못 읽으면 가짜 모니터로 계속하지 않고 초기화 실패로 멈춘다(호출 쪽이 실패를 처리한다)
             if ( updateMonitors() == false )
@@ -221,10 +221,6 @@ namespace sw::editor
                     static constexpr uint32 kX11ButtonBack       = 8;
                     static constexpr uint32 kX11ButtonForward    = 9;
 
-                    // ImGui 마우스 버튼 인덱스
-                    static constexpr int32 kImGuiMouseBack    = 3; // XButton1 (ImGuiKey_MouseX1)
-                    static constexpr int32 kImGuiMouseForward = 4; // XButton2 (ImGuiKey_MouseX2)
-
                     const bool bIsDown = ( pEvent->type == ButtonPress );
                     int32      button  = ImGuiMouseButton_Left;
                     if ( pEvent->xbutton.button == Button1 )
@@ -313,63 +309,20 @@ namespace sw::editor
         /** @brief 지금 걸린 X11 백엔드입니다. 뷰포트 콜백은 이 백엔드만 걸어 다른 종류일 수 없다. */
         static ImGuiX11PlatformBackend* getActive() { return static_cast<ImGuiX11PlatformBackend*>( ImGuiLinuxPlatformBackendBase::getActive() ); }
 
-        static void createWindowThunk( ImGuiViewport* pViewport )
+        /** @brief ImGui 뷰포트 콜백입니다. 지금 걸린 백엔드의 @p pfnMethod 를 부르고, 걸린 백엔드가 없으면 기본값(void 는 아무것도)입니다. 콜백 형식에서 반환 · 인자 형식을 추론한다. */
+        template <auto pfnMethod, typename TResult, typename... TArgs>
+        static TResult forwardToActive( TArgs... args )
         {
-            if ( getActive() != nullptr )
-                getActive()->createWindow( pViewport );
-        }
-        static void destroyWindowThunk( ImGuiViewport* pViewport )
-        {
-            if ( getActive() != nullptr )
-                getActive()->destroyWindow( pViewport );
-        }
-        static void showWindowThunk( ImGuiViewport* pViewport )
-        {
-            if ( getActive() != nullptr )
-                getActive()->showWindow( pViewport );
-        }
-        static void updateWindowThunk( ImGuiViewport* pViewport )
-        {
-            if ( getActive() != nullptr )
-                getActive()->updateWindow( pViewport );
-        }
-        static void setWindowPositionThunk( ImGuiViewport* pViewport, ImVec2 position )
-        {
-            if ( getActive() != nullptr )
-                getActive()->setWindowPosition( pViewport, position );
-        }
-        static ImVec2 getWindowPositionThunk( ImGuiViewport* pViewport )
-        {
-            if ( getActive() == nullptr )
-                return ImVec2( 0, 0 );
-            return getActive()->getWindowPosition( pViewport );
-        }
-        static void setWindowSizeThunk( ImGuiViewport* pViewport, ImVec2 size )
-        {
-            if ( getActive() != nullptr )
-                getActive()->setWindowSize( pViewport, size );
-        }
-        static ImVec2 getWindowSizeThunk( ImGuiViewport* pViewport )
-        {
-            if ( getActive() == nullptr )
-                return ImVec2( 0, 0 );
-            return getActive()->getWindowSize( pViewport );
-        }
-        static void setWindowTitleThunk( ImGuiViewport* pViewport, const utf8* pTitle )
-        {
-            if ( getActive() != nullptr )
-                getActive()->setWindowTitle( pViewport, pTitle );
-        }
-        static void setWindowFocusThunk( ImGuiViewport* pViewport )
-        {
-            if ( getActive() != nullptr )
-                getActive()->setWindowFocus( pViewport );
-        }
-        static bool getWindowFocusThunk( ImGuiViewport* pViewport )
-        {
-            if ( getActive() == nullptr )
-                return false;
-            return getActive()->getWindowFocus( pViewport );
+            ImGuiX11PlatformBackend* const pActive = getActive();
+            if constexpr ( std::is_void_v<TResult> )
+            {
+                if ( pActive != nullptr )
+                    ( pActive->*pfnMethod )( args... );
+            }
+            else
+            {
+                return pActive != nullptr ? ( pActive->*pfnMethod )( args... ) : TResult{};
+            }
         }
         static bool getWindowMinimizedThunk( ImGuiViewport* pViewport )
         {
@@ -585,100 +538,94 @@ namespace sw::editor
             }
         }
 
+        /** @brief 뷰포트 @p pViewport 의 X 창입니다. 창 자료 · 디스플레이 · 창 번호 중 하나라도 없으면 0 이다(뷰포트 콜백은 이때 아무것도 하지 않는다). */
+        Window findViewportWindow( const ImGuiViewport* pViewport ) const
+        {
+            const ViewportData* pData = static_cast<const ViewportData*>( pViewport->PlatformUserData );
+            return pData != nullptr && _pDisplay != nullptr ? pData->_windowHandle : 0;
+        }
+
         void showWindow( ImGuiViewport* pViewport )
         {
-            ViewportData* pData            = static_cast<ViewportData*>( pViewport->PlatformUserData );
-            const bool    bWindowAvailable = pData != nullptr && _pDisplay != nullptr && pData->_windowHandle != 0;
-            if ( bWindowAvailable )
+            const Window window = findViewportWindow( pViewport );
+            if ( window == 0 )
+                return;
+            // 첫 프레임들과 툴팁은 초점을 가져가면 안 된다(Win32 SW_SHOWNA 자리) - 사용자 시각 0 은 "띄울 때 초점을 주지 말라" 는 뜻이다(EWMH). 깃발이 show 직전에 켜질 수 있어 여기서 적는다.
+            if ( ( pViewport->Flags & ImGuiViewportFlags_NoFocusOnAppearing ) != 0 )
             {
-                // 첫 프레임들과 툴팁은 초점을 가져가면 안 된다(Win32 SW_SHOWNA 자리) - 사용자 시각 0 은 "띄울 때 초점을 주지 말라" 는 뜻이다(EWMH). 깃발이 show 직전에 켜질 수 있어 여기서 적는다.
-                if ( ( pViewport->Flags & ImGuiViewportFlags_NoFocusOnAppearing ) != 0 )
-                {
-                    const long userTime = 0; // 형식 32 는 C `long` 이다
-                    XChangeProperty( _pDisplay, pData->_windowHandle, XInternAtom( _pDisplay, "_NET_WM_USER_TIME", 0 ), XA_CARDINAL, kPropertyFormat32, PropModeReplace, reinterpret_cast<const uint8*>( &userTime ), 1 );
-                }
-                XMapRaised( _pDisplay, pData->_windowHandle );
-                XFlush( _pDisplay );
+                const long userTime = 0; // 형식 32 는 C `long` 이다
+                XChangeProperty( _pDisplay, window, XInternAtom( _pDisplay, "_NET_WM_USER_TIME", 0 ), XA_CARDINAL, kPropertyFormat32, PropModeReplace, reinterpret_cast<const uint8*>( &userTime ), 1 );
             }
+            XMapRaised( _pDisplay, window );
+            XFlush( _pDisplay );
         }
 
         void setWindowPosition( ImGuiViewport* pViewport, ImVec2 position )
         {
-            ViewportData* pData            = static_cast<ViewportData*>( pViewport->PlatformUserData );
-            const bool    bWindowAvailable = pData != nullptr && _pDisplay != nullptr && pData->_windowHandle != 0;
-            if ( bWindowAvailable )
-                XMoveWindow( _pDisplay, pData->_windowHandle, static_cast<int32>( position.x ), static_cast<int32>( position.y ) );
+            const Window window = findViewportWindow( pViewport );
+            if ( window != 0 )
+                XMoveWindow( _pDisplay, window, static_cast<int32>( position.x ), static_cast<int32>( position.y ) );
         }
 
         ImVec2 getWindowPosition( ImGuiViewport* pViewport )
         {
-            ViewportData* pData              = static_cast<ViewportData*>( pViewport->PlatformUserData );
-            const bool    bWindowUnavailable = pData == nullptr || _pDisplay == nullptr || pData->_windowHandle == 0;
-            if ( bWindowUnavailable )
+            const Window window = findViewportWindow( pViewport );
+            if ( window == 0 )
                 return ImVec2( 0, 0 );
 
             Window child{ 0 };
             int32  x = 0;
             int32  y = 0;
-            XTranslateCoordinates( _pDisplay, pData->_windowHandle, DefaultRootWindow( _pDisplay ), 0, 0, &x, &y, &child );
+            XTranslateCoordinates( _pDisplay, window, DefaultRootWindow( _pDisplay ), 0, 0, &x, &y, &child );
             return ImVec2( static_cast<float32>( x ), static_cast<float32>( y ) );
         }
 
         void setWindowSize( ImGuiViewport* pViewport, ImVec2 size )
         {
-            ViewportData* pData            = static_cast<ViewportData*>( pViewport->PlatformUserData );
-            const bool    bWindowAvailable = pData != nullptr && _pDisplay != nullptr && pData->_windowHandle != 0;
-            if ( bWindowAvailable )
-            {
-                XResizeWindow( _pDisplay, pData->_windowHandle,
-                               static_cast<uint32>( size.x > 1 ? size.x : 1 ),
-                               static_cast<uint32>( size.y > 1 ? size.y : 1 ) );
-            }
+            const Window window = findViewportWindow( pViewport );
+            if ( window != 0 )
+                XResizeWindow( _pDisplay, window, static_cast<uint32>( size.x > 1 ? size.x : 1 ), static_cast<uint32>( size.y > 1 ? size.y : 1 ) );
         }
 
         ImVec2 getWindowSize( ImGuiViewport* pViewport )
         {
-            ViewportData* pData              = static_cast<ViewportData*>( pViewport->PlatformUserData );
-            const bool    bWindowUnavailable = pData == nullptr || _pDisplay == nullptr || pData->_windowHandle == 0;
-            if ( bWindowUnavailable )
+            const Window window = findViewportWindow( pViewport );
+            if ( window == 0 )
                 return ImVec2( 0, 0 );
 
             XWindowAttributes attrs{};
-            XGetWindowAttributes( _pDisplay, pData->_windowHandle, &attrs );
+            XGetWindowAttributes( _pDisplay, window, &attrs );
             return ImVec2( static_cast<float32>( attrs.width ), static_cast<float32>( attrs.height ) );
         }
 
         void setWindowTitle( ImGuiViewport* pViewport, const utf8* pTitle )
         {
-            ViewportData* pData        = static_cast<ViewportData*>( pViewport->PlatformUserData );
-            const bool    bCanSetTitle = pData != nullptr && _pDisplay != nullptr && pData->_windowHandle != 0 && pTitle != nullptr;
-            if ( bCanSetTitle )
-                XStoreName( _pDisplay, pData->_windowHandle, pTitle );
+            const Window window = findViewportWindow( pViewport );
+            if ( window != 0 && pTitle != nullptr )
+                XStoreName( _pDisplay, window, pTitle );
         }
 
         void setWindowFocus( ImGuiViewport* pViewport )
         {
-            ViewportData* pData            = static_cast<ViewportData*>( pViewport->PlatformUserData );
-            const bool    bWindowAvailable = pData != nullptr && _pDisplay != nullptr && pData->_windowHandle != 0;
-            if ( bWindowAvailable == false )
+            const Window window = findViewportWindow( pViewport );
+            if ( window == 0 )
                 return;
             // 보이지 않는 창(아직 창 관리자가 매핑하지 않았거나 띄우지 않은 창)에 걸면 BadMatch 로 프로세스가 끝난다(`X11Window::requestInputFocus` 와 같다).
             XWindowAttributes attributes{};
-            if ( XGetWindowAttributes( _pDisplay, pData->_windowHandle, &attributes ) != 0 && attributes.map_state == IsViewable )
-                XSetInputFocus( _pDisplay, pData->_windowHandle, RevertToParent, CurrentTime );
+            if ( XGetWindowAttributes( _pDisplay, window, &attributes ) != 0 && attributes.map_state == IsViewable )
+                XSetInputFocus( _pDisplay, window, RevertToParent, CurrentTime );
         }
 
         bool getWindowFocus( ImGuiViewport* pViewport )
         {
-            ViewportData* pData              = static_cast<ViewportData*>( pViewport->PlatformUserData );
-            const bool    bWindowUnavailable = pData == nullptr || _pDisplay == nullptr || pData->_windowHandle == 0;
-            if ( bWindowUnavailable )
+            const Window window = findViewportWindow( pViewport );
+            if ( window == 0 )
                 return false;
 
             Window focused{ 0 };
             int32  revert{ 0 };
             XGetInputFocus( _pDisplay, &focused, &revert );
-            return focused == pData->_windowHandle;
+            return focused == window;
         }
 
         /** @brief 모니터 목록을 창에서 다시 읽습니다(주 모니터가 0 번 - ImGui 의 약속이다). 하나도 못 읽으면 false 입니다. */

@@ -99,10 +99,13 @@ SW_TEST_CASE( EditorTexturePipelineTest, BlockCompressedImportAlignsTheTopLevelT
     const AbsolutePath outputPath = root.join( "Content/textures/odd.dds" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, bytes.data(), bytes.size() ).has_value() );
 
-    TextureImportResult result{};
-    SW_REQUIRE_TRUE( TextureImporter::importTexture( sourcePath, outputPath, TextureImportRule{}, &result ) ); // 기본 규칙은 BC7 · 밉
-    SW_EXPECT_EQUAL( 8u, result._width );
-    SW_EXPECT_EQUAL( 8u, result._height );
+    SW_REQUIRE_TRUE( TextureImporter::importTexture( sourcePath, outputPath, TextureImportRule{} ) ); // 기본 규칙은 BC7 · 밉
+    vector<uint8> written;
+    SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, written ).has_value() );
+    const expected<DDSHeaderInfo> header = DDSLoader::parseHeader( written.data(), written.size() );
+    SW_REQUIRE_TRUE( header.has_value() );
+    SW_EXPECT_EQUAL( 8u, header->_width );
+    SW_EXPECT_EQUAL( 8u, header->_height );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }

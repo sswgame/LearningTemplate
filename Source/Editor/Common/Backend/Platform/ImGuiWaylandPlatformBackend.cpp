@@ -26,23 +26,21 @@ namespace sw::editor
         struct ImGuiWaylandInternal
         {
             // 리눅스 입력 이벤트 버튼 번호(`linux/input-event-codes.h` 의 BTN_*, WaylandInputEvent::_button).
-            static constexpr uint32 kButtonLeft        = 0x110;
-            static constexpr uint32 kButtonRight       = 0x111;
-            static constexpr uint32 kButtonMiddle      = 0x112;
-            static constexpr uint32 kButtonSide        = 0x113; ///< 뒤로
-            static constexpr uint32 kButtonExtra       = 0x114; ///< 앞으로
-            static constexpr int32  kImGuiMouseBack    = 3;     // ImGuiKey_MouseX1
-            static constexpr int32  kImGuiMouseForward = 4;     // ImGuiKey_MouseX2
+            static constexpr uint32 kButtonLeft   = 0x110;
+            static constexpr uint32 kButtonRight  = 0x111;
+            static constexpr uint32 kButtonMiddle = 0x112;
+            static constexpr uint32 kButtonSide   = 0x113; ///< 뒤로
+            static constexpr uint32 kButtonExtra  = 0x114; ///< 앞으로
 
             /** @brief 리눅스 버튼 번호를 ImGui 마우스 버튼 번호로 바꿉니다. 모르는 버튼은 -1 입니다. */
             static int32 mapButton( uint32 button )
             {
                 static const map<uint32, int32> s_mapImGuiMouseButton{
-                    {  kButtonLeft,   ImGuiMouseButton_Left},
-                    { kButtonRight,  ImGuiMouseButton_Right},
-                    {kButtonMiddle, ImGuiMouseButton_Middle},
-                    {  kButtonSide,         kImGuiMouseBack},
-                    { kButtonExtra,      kImGuiMouseForward},
+                    {  kButtonLeft,                             ImGuiMouseButton_Left},
+                    { kButtonRight,                            ImGuiMouseButton_Right},
+                    {kButtonMiddle,                           ImGuiMouseButton_Middle},
+                    {  kButtonSide,    ImGuiLinuxPlatformBackendBase::kImGuiMouseBack},
+                    { kButtonExtra, ImGuiLinuxPlatformBackendBase::kImGuiMouseForward},
                 };
                 const auto iter = s_mapImGuiMouseButton.find( button );
                 return iter != s_mapImGuiMouseButton.end() ? iter->second : -1;

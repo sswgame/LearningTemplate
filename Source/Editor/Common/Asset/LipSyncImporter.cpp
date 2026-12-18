@@ -142,15 +142,8 @@ namespace sw::editor
         string              problem = inputs.find();
         if ( problem.empty() == false )
             return AssetImportSummary::makeFailed( std::move( problem ) );
-        const LipSyncRawImporter         importer{ *inputs._pTable, inputs._tablePath, inputs._tableHash, *inputs._pDecoder };
-        const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
-        if ( derivedDataCache.has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax512> problemBuilder;
-            problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
-            return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
-        }
-        return AssetImportDigestUtil::importAll( assetPaths.getRootFolderPath(), importer, mode, editor::findSubsystem<TaskSubsystem>(), *derivedDataCache ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        const LipSyncRawImporter importer{ *inputs._pTable, inputs._tablePath, inputs._tableHash, *inputs._pDecoder };
+        return AssetImportDigestUtil::importAll( assetPaths.getRootFolderPath(), importer, mode, editor::findSubsystem<TaskSubsystem>() ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
     }
 
     bool LipSyncImporter::isRawVoicePath( string_view path )
@@ -180,15 +173,7 @@ namespace sw::editor
     void LipSyncImporter::importChangedSources( AssetSourceBatch& batch )
     {
         // 바뀐 음성의 트랙만 다시 굽는다. 스탬프를 적는 길은 `importAllLipSync` 와 같은 `AssetImportDigestUtil` 한 곳이다.
-        vector<AssetSourceBatchEntry> listEntry;
-        for ( size_t itemIndex = 0; itemIndex < batch._listItem.size(); ++itemIndex )
-        {
-            AssetSourceBatchItem& item = batch._listItem[itemIndex];
-            item._bRan                 = true;
-            item._bHandled             = isRawVoicePath( item._relativePath );
-            if ( item._bHandled )
-                listEntry.push_back( AssetSourceBatchEntry{ itemIndex, vector<string>{ item._relativePath } } );
-        }
+        const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( &isRawVoicePath );
         if ( listEntry.empty() )
             return;
         LipSyncImportInputs inputs;

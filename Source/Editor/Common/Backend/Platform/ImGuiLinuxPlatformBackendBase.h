@@ -25,6 +25,10 @@ namespace sw::editor
     class ImGuiLinuxPlatformBackendBase : public IImGuiPlatformBackend
     {
     public:
+        /** @brief ImGui 마우스 버튼 번호의 뒤로 · 앞으로 버튼입니다(`ImGuiKey_MouseX1` · `MouseX2`). ImGui 가 이름을 주지 않아 두 백엔드가 이 상수를 쓴다. */
+        static constexpr int32 kImGuiMouseBack    = 3;
+        static constexpr int32 kImGuiMouseForward = 4;
+
         /** @brief 화면 크기 · 모니터 · 프레임 시간 · 창 시스템 입력 · 커서를 이 차례로 갱신합니다. 창이 없으면 하지 않는다. */
         void newFrame() final;
         /** @brief 글 이벤트(`kMessageTextInput`)는 여기서 ImGui 에 넣고, 나머지는 `processPlatformEvent` 로 넘깁니다. */
