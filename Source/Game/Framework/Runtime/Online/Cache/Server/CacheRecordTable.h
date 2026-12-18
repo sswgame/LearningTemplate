@@ -36,7 +36,7 @@ namespace sw
         {
             return reply._result == ServiceStoreResult::Ok && ServiceRecordUtil::readCache( reply._value.data(), reply._value.size(), outRecord );
         }
-        /** @brief 앞서 읽은 값(`CacheValue::of`)을 읽습니다 — 읽고 고쳐 쓰는 갱신(`CacheRecordUpdater`)이 쓴다. */
+        /** @brief 앞서 읽은 값(`CacheValue::of`)을 읽습니다 — 읽고 고쳐 쓰는 갱신(`PartyLobbyLogic::updateRecord`)이 쓴다. */
         [[nodiscard]] bool decode( const CacheValue& value, TRecord& outRecord ) const
         {
             return value.empty() == false && ServiceRecordUtil::readCache( value._bytes.reveal().data(), value._bytes.size(), outRecord );

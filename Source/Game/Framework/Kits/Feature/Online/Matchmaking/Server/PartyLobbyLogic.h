@@ -1,6 +1,6 @@
 /**
  * @file PartyLobbyLogic.h
- * @brief 파티와 로비를 관리합니다. 캐시 기록 하나씩을 비교 후 쓰기(`CacheRecordUpdater`)로 바꾸고, 멤버에게 갈 알림과 로비 시작 요청을 만듭니다. 전송은 모르며 서비스 스레드 하나에서 씁니다.
+ * @brief 파티와 로비를 관리합니다. 캐시 기록 하나씩을 비교 후 쓰기(`updateRecord`)로 바꾸고, 멤버에게 갈 알림과 로비 시작 요청을 만듭니다. 전송은 모르며 서비스 스레드 하나에서 씁니다.
  * @details - 파티는 `mm/party/<id>` 에 저장하며 30분 시한이고 바뀔 때마다 연장한다.
  *            계정에서 파티로 가는 인덱스는 `mm/acct/<계정>` 이며 IfAbsent 로 써서 한 계정이 한 파티에만 들어가게 한다. 초대는 `mm/pinv/<계정>/<파티>` 에 저장하며 5분 시한이다.
  *          - 로비는 `mm/lobby/<id>` 에 저장하며 2시간 시한이다. 모드별 목록은 정렬 집합 `mm/lobbies/<모드>` 이고 점수는 만든 시각이라 새 로비부터 나온다.
@@ -18,11 +18,12 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/CacheRecordUpdater.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -48,6 +49,8 @@ namespace sw
 
 namespace sw
 {
+    class CacheStoreRouter;
+    class ICacheRecordMutation;
     struct CacheReply;
     struct CacheRequest;
 
@@ -236,13 +239,25 @@ namespace sw
             int32                 _remainingCount{ 0 };
         };
 
-        void   submitStep( const CacheRequest& cacheRequest, StepKind kind, const Request& request, uint64 listID = 0, int32 slot = 0 );
-        void   submitFireAndForget( const CacheRequest& cacheRequest );
-        void   onStepReply( const PendingStep& step, const CacheReply& reply );
-        void   handleIndexRead( const Request& request, const CacheReply& reply );
-        void   handleListGet( uint64 listID, int32 slot, const CacheReply& reply );
-        void   startPartyMutation( const Request& request );
-        void   startLobbyMutation( const Request& request );
+        struct RecordUpdate; ///< 기록 하나의 비교 후 쓰기 반복 상태(.cpp)
+
+        static constexpr int32 kMaxRecordAttempt = 4;
+
+        void submitStep( const CacheRequest& cacheRequest, StepKind kind, const Request& request, uint64 listID = 0, int32 slot = 0 );
+        void submitFireAndForget( const CacheRequest& cacheRequest );
+        void onStepReply( const PendingStep& step, const CacheReply& reply );
+        void handleIndexRead( const Request& request, const CacheReply& reply );
+        void handleListGet( uint64 listID, int32 slot, const CacheReply& reply );
+        void startPartyMutation( const Request& request );
+        void startLobbyMutation( const Request& request );
+        /**
+         * @brief @p key 의 기록을 @p mutation 으로 바꿉니다. 읽기, 바꾸기, CompareAndSet 순서이고 없던 기록은 IfAbsent Set, 지우기는 CompareAndErase 입니다.
+         *        어긋나면 `kMaxRecordAttempt` 번까지 다시 읽습니다. 새로 쓰는 값의 만료 시간은 @p ttl 입니다(EOS · PlayFab 로비의 etag 조건 쓰기와 같은 구조).
+         */
+        void   updateRecord( string_view key, Duration ttl, unique_ptr<ICacheRecordMutation> mutation );
+        void   readRecord( unique_ptr<RecordUpdate> update );
+        void   onRecordRead( unique_ptr<RecordUpdate> update, const CacheReply& reply );
+        void   onRecordWritten( unique_ptr<RecordUpdate> update, const CacheReply& reply );
         void   refreshIndexTTL( const PartySnapshot& party );
         void   notifyParty( const PartySnapshot& party, AccountID removedID );
         void   notifyLobby( const LobbySnapshot& lobby, AccountID removedID );
@@ -255,7 +270,6 @@ namespace sw
         [[nodiscard]] bool finishInviteIfRejected( const Request& request, const SharedWindowReply& windowReply );
 
     private:
-        CacheRecordUpdater                  _updater;
         unordered_map<uint64, PendingList>  _mapListIDToList;
         unordered_map<AccountID, uint64>    _mapAccountToLobby; ///< 이 서버가 들여보낸 로비이다
         EventBuffer<PartyLobbyCompletion>   _completionBuffer;

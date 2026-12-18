@@ -194,15 +194,11 @@ namespace sw
     {
         if ( isBackfillShapeValid( _definition, request ) == false )
             return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
-        for ( MatchBackfillRequest& existing : _listBackfill )
-        {
-            if ( existing._matchID == request._matchID )
-            {
-                existing = request;
-                return MatchmakingResult::Ok;
-            }
-        }
-        _listBackfill.push_back( request );
+        MatchBackfillRequest* pExisting = VectorUtil::findBy<&MatchBackfillRequest::_matchID>( _listBackfill, request._matchID );
+        if ( pExisting != nullptr )
+            *pExisting = request;
+        else
+            _listBackfill.push_back( request );
         return MatchmakingResult::Ok;
     }
 
@@ -266,15 +262,11 @@ namespace sw
 
     bool MatchMaker::removeTicket( uint64 ticketID )
     {
-        for ( size_t index = 0; index < _listTicket.size(); ++index )
-        {
-            if ( _listTicket[index]._ticketID == ticketID )
-            {
-                _listTicket.erase( _listTicket.begin() + static_cast<ptrdiff_t>( index ) );
-                return true;
-            }
-        }
-        return false;
+        const optional<size_t> index = VectorUtil::findIndexBy<&MatchTicket::_ticketID>( _listTicket, ticketID );
+        if ( index.has_value() == false )
+            return false;
+        VectorUtil::removeAt( _listTicket, *index ); // 오래 기다린 순을 지킨다
+        return true;
     }
 
     bool MatchMaker::hasTicket( uint64 ticketID ) const
