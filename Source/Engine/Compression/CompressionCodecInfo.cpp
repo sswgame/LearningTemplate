@@ -17,10 +17,16 @@
 #include <zlib.h>
 #include <zstd.h>
 
+// 설정 검사(`CompressionCodecKindInfo::isLevelSupported`)는 라이브러리 헤더를 보지 않으므로 상한을 여기서 맞춘다.
+static_assert( sw::CompressionCodecKindInfo::kMaxLZ4Level == LZ4HC_CLEVEL_MAX, "LZ4 HC 레벨 상한이 라이브러리와 같아야 한다" );
+static_assert( sw::CompressionCodecKindInfo::kMaxZlibLevel == Z_BEST_COMPRESSION, "zlib 레벨 상한이 라이브러리와 같아야 한다" );
+
 namespace sw
 {
     vector<Subscription> CompressionCodecInfo::registerAll( CompressionCodecRegistrySubsystem& inoutRegistry )
     {
+        // zstd 는 상한을 함수(`ZSTD_maxCLevel`)로만 공개해 컴파일 때 맞추지 못한다. 어긋나도 zstd 가 넘는 레벨을 상한으로 깎으므로 Debug 단언으로 둔다.
+        SW_ASSERT( ZSTD_maxCLevel() == CompressionCodecKindInfo::kMaxZstdLevel );
         vector<Subscription> listSubscription;
         listSubscription.push_back( inoutRegistry.registerCodec( make_unique<LZ4CompressionCodec>() ) );
         listSubscription.push_back( inoutRegistry.registerCodec( make_unique<ZstdCompressionCodec>() ) );

@@ -138,6 +138,8 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack block size must be a power of two within the format limits (PackConfig _blockSize)", packPath.str() } );
         if ( desc._writeWindowBytes == 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack write window must not be zero (PackConfig _writeWindowBytes)", packPath.str() } );
+        if ( CompressionCodecKindInfo::isLevelSupported( desc._compression, desc._compressionLevel ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "pack compression level is outside what the codec accepts (PackConfig _level)", packPath.str() } );
         // 도메인 팩은 마운트 차례를 팩이 말하고(매니페스트 `mountPriority`), 패치 팩은 붙이는 쪽이 정한다 — 둘이 섞이면 마운트가 차례를 짐작하게 된다.
         const bool bPriorityValid = desc._mountDomain.empty() ? desc._mountPriority == 0 : desc._mountPriority > 0;
         if ( bPriorityValid == false )

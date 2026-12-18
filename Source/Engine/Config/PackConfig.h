@@ -66,7 +66,7 @@ namespace sw
         PROPERTY( Required, Min = 1, Max = 1073741824 )
         uint64 _writeWindowBytes{ 0 }; ///< 쓰기가 이만큼의 원본을 모아 병렬로 압축한다. 쓰기의 최고 메모리가 이 값의 몇 배라 1 GiB 에서 막는다(콘텐츠 크기와 무관)
 
-        /** @brief 블록 크기가 2 의 거듭제곱인지 봅니다(`PackConfig::validate` 가 부른다). 쓰기(`PackStreamWriter::open`)도 거절하지만 그때는 쿠킹이 한참 진행된 뒤다. */
+        /** @brief 블록 크기가 2 의 거듭제곱인지, 레벨이 코덱이 받는 범위인지(`CompressionCodecKindInfo::isLevelSupported`) 봅니다(`PackConfig::validate` 가 부른다). 쓰기(`PackStreamWriter::open`)도 거절하지만 그때는 쿠킹이 한참 진행된 뒤다. */
         void validate( ValidationContext& context ) const;
     };
 } // namespace sw
@@ -108,6 +108,9 @@ namespace sw
 
         PROPERTY( Required )
         vector<string> _listPattern; ///< 도메인 기준 경로 패턴(`audio/music/**`)
+
+        /** @brief 청크 이름으로 쓸 수 있으면(비지 않고 글자 · 숫자 · `_` · `-` 만) true 입니다. 설정 검사(`PackSplitSettings::validate`)가 쓰고, 쿠커의 나누기도 그 검사를 부른다. */
+        [[nodiscard]] static bool isValidName( string_view name );
     };
 
     /**
@@ -140,6 +143,9 @@ namespace sw
          */
         PROPERTY( Required )
         vector<string> _listScenePattern;
+
+        /** @brief 청크 이름이 쓸 수 있는 글자인지와 서로 겹치지 않는지(대소문자 무시) 봅니다(`PackConfig::validate` 와 `PackCooker::splitIntoParts` 가 부른다). 쿠킹이 시작하기 전 설정 읽기에서 진다. */
+        void validate( ValidationContext& context ) const;
     };
 
     /**
