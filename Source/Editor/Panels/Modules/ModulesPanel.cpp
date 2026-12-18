@@ -168,18 +168,11 @@ namespace sw::editor
             }
         }
         ImGui::Spacing();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
-        {
+        const EditorWidgets::ConfirmChoice choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Apply" ), "modules.apply", "modules.cancel" } );
+        if ( choice == EditorWidgets::ConfirmChoice::Confirm )
             _model.applyPending();
-            ImGui::CloseCurrentPopup();
-        }
-        EditorAutomationMarks::record( "modules.apply" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
-        {
+        else if ( choice == EditorWidgets::ConfirmChoice::Cancel )
             _model.cancelPending();
-            ImGui::CloseCurrentPopup();
-        }
-        EditorAutomationMarks::record( "modules.cancel" );
     }
 
     void ModulesPanel::drawFilters()

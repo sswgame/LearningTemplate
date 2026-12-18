@@ -1090,6 +1090,29 @@ namespace sw::editor
         return choice;
     }
 
+    EditorWidgets::ConfirmChoice EditorWidgets::drawConfirmCancel( const ConfirmCancelDesc& desc )
+    {
+        bool bConfirmPressed = false;
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( desc._bConfirmEnabled == false );
+            bConfirmPressed                       = drawButton( { EditorButtonShape::Text, desc._pConfirmLabel } );
+        }
+        if ( desc._pConfirmMark != nullptr )
+            EditorAutomationMarks::record( desc._pConfirmMark );
+        const bool bCancelPressed = drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } );
+        if ( desc._pCancelMark != nullptr )
+            EditorAutomationMarks::record( desc._pCancelMark );
+        const bool    bConfirmInput = bConfirmPressed || desc._bConfirmByKey;
+        ConfirmChoice choice        = ConfirmChoice::None;
+        if ( desc._bConfirmEnabled && bConfirmInput )
+            choice = ConfirmChoice::Confirm;
+        else if ( bCancelPressed || EditorInputGUI::wasCancelPressed() )
+            choice = ConfirmChoice::Cancel;
+        if ( choice != ConfirmChoice::None )
+            ImGui::CloseCurrentPopup();
+        return choice;
+    }
+
     void EditorWidgets::drawTooltip( const utf8* pText )
     {
         if ( StringUtil::isNullOrEmpty( pText ) == false && EditorWidgetsInternal::isTooltipHovered() )

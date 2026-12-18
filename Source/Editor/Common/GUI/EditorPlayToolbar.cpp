@@ -285,15 +285,8 @@ namespace sw::editor
                 if ( popupScope.isOpen() == false )
                     return;
                 ImGui::TextUnformatted( SW_LOCKEY( "EdText", "SceneHasUnsavedChangesPlayAnyway" ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ) } ) )
-                {
+                if ( EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Play" ), "toolbar.playAnyway" } ) == EditorWidgets::ConfirmChoice::Confirm )
                     EditorPlayToolbarViewModel::get().startSession( getState()._pendingSession );
-                    ImGui::CloseCurrentPopup();
-                }
-                EditorAutomationMarks::record( "toolbar.playAnyway" );
-                ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
-                    ImGui::CloseCurrentPopup();
             }
         };
     } // namespace

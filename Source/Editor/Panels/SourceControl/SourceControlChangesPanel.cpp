@@ -285,20 +285,12 @@ namespace sw::editor
             return;
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RevertFileToHead", TextArgumentList().addText( "file", _revertPath.c_str() ) ).c_str() );
         ImGui::Separator();
-        const bool bConfirmed = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdButton", "Revert" ) } );
-        EditorAutomationMarks::record( "sourceControl.revert.confirm" );
-        if ( bConfirmed )
-        {
-            const SourceControlChange* pChange = Internal::findChange( _revertPath );
-            if ( pChange != nullptr )
-                (void)getInEditorScope<EditorSourceControlSubsystem>().requestRevert( *pChange ); // 결과와 실패 이유는 창 머리 · 로그에 남는다
-            _revertPath.clear();
-            ImGui::CloseCurrentPopup();
-        }
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) || EditorInputGUI::wasCancelPressed() )
-        {
-            _revertPath.clear();
-            ImGui::CloseCurrentPopup();
-        }
+        const EditorWidgets::ConfirmChoice choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdButton", "Revert" ), "sourceControl.revert.confirm" } );
+        if ( choice == EditorWidgets::ConfirmChoice::None )
+            return;
+        const SourceControlChange* pChange = choice == EditorWidgets::ConfirmChoice::Confirm ? Internal::findChange( _revertPath ) : nullptr;
+        if ( pChange != nullptr )
+            (void)getInEditorScope<EditorSourceControlSubsystem>().requestRevert( *pChange ); // 결과와 실패 이유는 창 머리 · 로그에 남는다
+        _revertPath.clear();
     }
 } // namespace sw::editor

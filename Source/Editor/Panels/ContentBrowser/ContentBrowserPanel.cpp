@@ -443,14 +443,8 @@ namespace sw::editor
                 _bNewEntryShared = bShared ? SW_TRUE : SW_FALSE;
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "SharedCollectionTooltip" ) );
             ImGui::Separator();
-            const bool bNameValid = _collectionNameBuffer.empty() == false;
-            bool       bConfirmed = false;
-            {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bNameValid == false );
-                bConfirmed                            = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) || ( bEntered && bNameValid );
-            }
-            EditorAutomationMarks::record( "contentBrowser.collectionName.confirm" );
-            if ( bConfirmed )
+            const EditorWidgets::ConfirmChoice choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Save" ), "contentBrowser.collectionName.confirm", nullptr, _collectionNameBuffer.empty() == false, bEntered } );
+            if ( choice == EditorWidgets::ConfirmChoice::Confirm )
             {
                 const bool bSharedScope = _bNewEntryShared == SW_TRUE;
                 bool       bChanged     = false;
@@ -471,10 +465,7 @@ namespace sw::editor
                 }
                 if ( bChanged )
                     saveCollections( bSharedScope );
-                ImGui::CloseCurrentPopup();
             }
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) || EditorInputGUI::wasCancelPressed() )
-                ImGui::CloseCurrentPopup();
         }
     }
 
@@ -567,18 +558,11 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "TheReferenceIndexIsStillBuilding" ) );
         }
         ImGui::Separator();
-        const bool bConfirmed = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Delete" ) } );
-        EditorAutomationMarks::record( "contentBrowser.delete.confirm" );
-        if ( bConfirmed )
-        {
+        const EditorWidgets::ConfirmChoice choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Delete" ), "contentBrowser.delete.confirm" } );
+        if ( choice == EditorWidgets::ConfirmChoice::Confirm )
             (void)confirmDeleteAsset(); // 실패는 deleteAsset 이 알린다(파일을 그대로 둔다)
-            ImGui::CloseCurrentPopup();
-        }
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) || EditorInputGUI::wasCancelPressed() )
-        {
+        else if ( choice == EditorWidgets::ConfirmChoice::Cancel )
             _model.cancelDeleteAsset();
-            ImGui::CloseCurrentPopup();
-        }
     }
 
     void ContentBrowserPanel::shutdown()
@@ -672,24 +656,11 @@ namespace sw::editor
             }
         }
         ImGui::Separator();
-        bool bConfirmed = false;
-        {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanMove == false );
-            bConfirmed                            = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Move" ) } );
-        }
-        EditorAutomationMarks::record( "contentBrowser.move.confirm" );
-        if ( bConfirmed )
-        {
+        const EditorWidgets::ConfirmChoice choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Move" ), "contentBrowser.move.confirm", "contentBrowser.move.cancel", bCanMove } );
+        if ( choice == EditorWidgets::ConfirmChoice::Confirm )
             (void)_model.confirmMoveRequest(); // 실패는 applyAssetMoves 가 알린다(되돌리고 남은 것을 적는다)
-            ImGui::CloseCurrentPopup();
-        }
-        const bool bCanceled = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } );
-        EditorAutomationMarks::record( "contentBrowser.move.cancel" );
-        if ( bCanceled || EditorInputGUI::wasCancelPressed() )
-        {
+        else if ( choice == EditorWidgets::ConfirmChoice::Cancel )
             _model.cancelMoveRequest();
-            ImGui::CloseCurrentPopup();
-        }
     }
 
     void ContentBrowserPanel::drawRenameField( float32 width )
