@@ -7,6 +7,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -643,16 +644,7 @@ namespace sw::editor
                     outListValue.resize( start + 1 ); // 첫 표본 실패 = 에셋을 못 읽었다 - 헤더만 남긴다
                     return false;
                 }
-                float32 value = color._x * 0.2126f + color._y * 0.7152f + color._z * 0.0722f;
-                if ( channel == 0 )
-                    value = color._x;
-                else if ( channel == 1 )
-                    value = color._y;
-                else if ( channel == 2 )
-                    value = color._z;
-                else if ( channel == 3 )
-                    value = color._w;
-                listHeight.push_back( value );
+                listHeight.push_back( pickTextureChannel( color, channel ) );
             }
         }
         outListValue[start]._x = 1.0f;
@@ -661,6 +653,23 @@ namespace sw::editor
             outListValue.push_back( float4{ listHeight[texel], listHeight[texel + 1], listHeight[texel + 2], listHeight[texel + 3] } );
         }
         return true;
+    }
+
+    float32 MeshModifier::pickTextureChannel( const float4& color, int32 channel )
+    {
+        switch ( channel )
+        {
+            case 0:
+                return color._x;
+            case 1:
+                return color._y;
+            case 2:
+                return color._z;
+            case 3:
+                return color._w;
+            default:
+                return Color::computeLuminance( color._x, color._y, color._z );
+        }
     }
 
     float32 MeshModifier::getComponent( const float3& value, uint32 axisIndex )

@@ -473,6 +473,8 @@ namespace sw::editor
         static constexpr MeshModifierParamRange kWorldPositionRange{ -100000.0f, 100000.0f }; ///< 월드 좌표(m)
         static constexpr MeshModifierParamRange kSeedRange{ 0.0f, 65535.0f };                 ///< 난수 씨앗(Int)
         static constexpr MeshModifierParamRange kTextureChannelRange{ 0.0f, 4.0f };           ///< `packGPUTextureGrid` 채널(0 R · 1 G · 2 B · 3 A · 4 밝기)
+        /** @brief 텍스처 표본 @p color 의 채널 @p channel(0 R · 1 G · 2 B · 3 A, 그 밖은 밝기) 값입니다. CPU 변위와 GPU 격자(`packGPUTextureGrid`)가 같은 고르기를 쓴다. */
+        static float32 pickTextureChannel( const float4& color, int32 channel );
 
         /** @brief 패널 추가 메뉴의 툴팁으로 보일 설명 한 줄(영문)입니다. 기본은 빈 글입니다. */
         virtual const utf8* getDescription() const { return ""; }
