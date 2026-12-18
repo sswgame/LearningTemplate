@@ -8,6 +8,7 @@
 #include "Engine/Window/GenericWindow.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Window/FakeWindow.h"
 
 SW_TEST_FILE_BEGIN( TestFramePacer )
@@ -98,9 +99,9 @@ SW_TEST_CASE( FramePacerTest, EditorIdleNeedsStableQuietFrames )
 /** @brief [FramePacerTest] 벽시계로 도는 시나리오는 포커스와 상관없이 그 프레임 상한까지만 돈다 — 고정 시간 시나리오는 전속이다 */
 SW_TEST_CASE( FramePacerTest, RealTimeScenarioKeepsItsFrameRate )
 {
-    DeterministicRunSubsystem&   run      = engine::getSubsystem<DeterministicRunSubsystem>();
-    const DeterministicRunPolicy previous = run.getPolicy();
-    DeterministicRunPolicy       policy   = previous;
+    const test::ScopedDeterministicRunPolicy restore;
+    DeterministicRunSubsystem&               run    = engine::getSubsystem<DeterministicRunSubsystem>();
+    DeterministicRunPolicy                   policy = run.getPolicy();
     policy.setRealTimeFrameRate( 60 );
     run.setPolicy( policy );
 
@@ -118,7 +119,6 @@ SW_TEST_CASE( FramePacerTest, RealTimeScenarioKeepsItsFrameRate )
     pacer.beginFrame( inputs );
     pacer.endFrame( window );
     SW_EXPECT_TRUE( window._frameStart == window._deadline );
-    run.setPolicy( previous );
 }
 
 SW_TEST_CASE( FramePacerTest, BackgroundDeadlineFollowsFrameRateLimit )

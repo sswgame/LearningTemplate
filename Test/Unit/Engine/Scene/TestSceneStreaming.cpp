@@ -7,7 +7,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -26,6 +25,7 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Object/Component/StateHashTestComponent.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestSceneStreaming )
 
@@ -130,25 +130,6 @@ namespace
     };
     using Util = SceneStreamingTestUtil;
 
-    /** @brief 테스트 동안 결정적 실행의 "프레임마다 끝내기" 를 끈다 — 켜져 있으면 예산 없이 짓고 읽기를 기다린다. */
-    class ScopedFreeRunningPolicy
-    {
-    public:
-        ScopedFreeRunningPolicy()
-            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
-        {
-            DeterministicRunPolicy policy = _previous;
-            policy.setFinishAssetJobsEachFrame( false );
-            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
-        }
-        ~ScopedFreeRunningPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
-        ScopedFreeRunningPolicy( const ScopedFreeRunningPolicy& )            = delete;
-        ScopedFreeRunningPolicy& operator=( const ScopedFreeRunningPolicy& ) = delete;
-
-    private:
-        DeterministicRunPolicy _previous;
-    };
-
     /**
      * @brief 지금 콘텐츠 소스에 넘기되 이름이 @p fileName 으로 끝나는 파일의 구간 읽기는 완료를 문(`release`)이 열릴 때까지 붙든다 — 읽기가 "진행 중" 인 동안을 테스트가 정한다.
      * @details 붙든 완료는 IO · 태스크 워커에서 기다린다. 사라질 때 문을 열고 걸린 읽기가 모두 끝나기를 기다린다(완료가 이 객체를 가리킨다).
@@ -229,7 +210,7 @@ namespace
 SW_TEST_CASE( SceneStreamingTest, SmallBudgetSplitsCellAcrossFramesHiddenUntilDone )
 {
     constexpr uint32              kSceneObjectCount = 24;
-    const ScopedFreeRunningPolicy policy;
+    const test::ScopedDeterministicRunPolicy policy{ false };
     const float3                  source{ 5.0f, 0.0f, 5.0f }; // 셀 (0,0) 하나뿐이다
     const StreamingCellCoord      cell{ 0, 0 };
 
@@ -276,7 +257,7 @@ SW_TEST_CASE( SceneStreamingTest, SmallBudgetSplitsCellAcrossFramesHiddenUntilDo
 SW_TEST_CASE( SceneStreamingTest, ModuleUnloadAbandonsCellBuild )
 {
     constexpr uint32              kSceneObjectCount = 6;
-    const ScopedFreeRunningPolicy policy;
+    const test::ScopedDeterministicRunPolicy policy{ false };
     const StreamingCellCoord      cell{ 0, 0 };
     Scene                         scene{ "Sliced" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( 1u, 1, kSceneObjectCount ) ) ); // 프레임마다 씬 오브젝트 하나
@@ -308,7 +289,7 @@ SW_TEST_CASE( SceneStreamingTest, ModuleUnloadAbandonsCellBuild )
 /** @brief [SceneStreamingTest] 내렸다 다시 올린 셀은 플레이 중 바뀐 상태(자리)를 지키고, 플레이 중 지운 오브젝트는 다시 생기지 않는다 */
 SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsChangedState )
 {
-    const ScopedFreeRunningPolicy policy;
+    const test::ScopedDeterministicRunPolicy policy{ false };
     Scene                         scene{ "Kept" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( Util::kWholeBudgetMicroseconds ) ) );
     GameObjectManager&       objects   = *scene.getObjectManager();
@@ -404,7 +385,7 @@ SW_TEST_CASE( SceneStreamingTest, CookedReadRejectsBadBoundsAndFileIDs )
 SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
 {
     constexpr const utf8*           kFileName = "streamcancel.scene.bin";
-    const ScopedFreeRunningPolicy   policy;
+    const test::ScopedDeterministicRunPolicy   policy{ false };
     const test::ScopedScratchDomain domain;
     const optional<AbsolutePath>    binPath = AbsolutePath::tryMake( domain.makeDiskPath( kFileName ).str() );
     SW_REQUIRE_TRUE( binPath.has_value() );
@@ -456,7 +437,7 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
  */
 SW_TEST_CASE( SceneStreamingTest, MovedObjectFollowsTheCellOfItsPosition )
 {
-    const ScopedFreeRunningPolicy policy;
+    const test::ScopedDeterministicRunPolicy policy{ false };
     Scene                         scene{ "Moved" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( Util::kWholeBudgetMicroseconds ) ) );
     GameObjectManager&       objects   = *scene.getObjectManager();
@@ -509,7 +490,7 @@ SW_TEST_CASE( SceneStreamingTest, MovedObjectFollowsTheCellOfItsPosition )
  */
 SW_TEST_CASE( SceneStreamingTest, RuntimeSpawnJoinsTheCellOfItsPosition )
 {
-    const ScopedFreeRunningPolicy policy;
+    const test::ScopedDeterministicRunPolicy policy{ false };
     Scene                         scene{ "Spawned" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( Util::kWholeBudgetMicroseconds ) ) );
     GameObjectManager&       objects   = *scene.getObjectManager();
@@ -560,7 +541,7 @@ SW_TEST_CASE( SceneStreamingTest, RuntimeSpawnJoinsTheCellOfItsPosition )
 SW_TEST_CASE( SceneStreamingTest, NewFileIDSkipsUnreadCellSceneObjects )
 {
     constexpr const utf8*           kFileName = "streammaxid.scene.bin";
-    const ScopedFreeRunningPolicy   policy;
+    const test::ScopedDeterministicRunPolicy   policy{ false };
     const test::ScopedScratchDomain domain;
     const optional<AbsolutePath>    binPath = AbsolutePath::tryMake( domain.makeDiskPath( kFileName ).str() );
     SW_REQUIRE_TRUE( binPath.has_value() );
@@ -589,7 +570,7 @@ SW_TEST_CASE( SceneStreamingTest, NewFileIDSkipsUnreadCellSceneObjects )
 /** @brief [SceneStreamingTest] 내렸다 다시 올린 셀은 런타임 칸(`RuntimeState`)까지 지킨다 — 떠 둔 상태의 목적이 스냅숏이다(저작 목적이면 처음 값으로 돌아온다) */
 SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsRuntimeState )
 {
-    const ScopedFreeRunningPolicy policy;
+    const test::ScopedDeterministicRunPolicy policy{ false };
     Scene                         scene{ "Runtime" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( Util::kWholeBudgetMicroseconds ) ) );
     GameObjectManager&       objects   = *scene.getObjectManager();
@@ -624,7 +605,7 @@ SW_TEST_CASE( SceneStreamingTest, ReloadedCellKeepsRuntimeState )
  */
 SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
 {
-    const ScopedFreeRunningPolicy policy;
+    const test::ScopedDeterministicRunPolicy policy{ false };
     Scene                         scene{ "Saved" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( Util::kWholeBudgetMicroseconds ) ) );
     GameObjectManager&       objects   = *scene.getObjectManager();
@@ -679,7 +660,7 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
  */
 SW_TEST_CASE( SceneStreamingTest, RestoredSaveBuildsLoadedCellsAtOnce )
 {
-    const ScopedFreeRunningPolicy policy;
+    const test::ScopedDeterministicRunPolicy policy{ false };
     Scene                         scene{ "Saved" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( Util::kWholeBudgetMicroseconds ) ) );
     GameObjectManager&       objects   = *scene.getObjectManager();
@@ -714,7 +695,7 @@ SW_TEST_CASE( SceneStreamingTest, RestoredSaveBuildsLoadedCellsAtOnce )
 SW_TEST_CASE( SceneStreamingTest, ObjectArrivingAtABuildingCellIsBuiltWithIt )
 {
     constexpr uint32              kSceneObjectsPerCell = 4;
-    const ScopedFreeRunningPolicy policy;
+    const test::ScopedDeterministicRunPolicy policy{ false };
     Scene                         scene{ "Arriving" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( 1u, Util::kCellCount, kSceneObjectsPerCell ) ) ); // 씬 오브젝트 하나가 1 us 보다 오래 걸린다
     SceneStreamingSubsystem& streaming   = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
@@ -763,7 +744,7 @@ SW_TEST_CASE( SceneStreamingTest, DetachedSubLevelMemberStaysOutOfCells )
     const string shopScene = test::makeMinimalSceneXML(
         "Shop", "<entities><entity id=\"1\" name=\"Box\"><GameObject _schemaVersion=\"0\" _name=\"Box\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" "
                 "_localPosition=\"0,1,0\" /></_listComponent></GameObject></entity></entities>" );
-    const ScopedFreeRunningPolicy   policy;
+    const test::ScopedDeterministicRunPolicy   policy{ false };
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "streamshop.scene.xml" ), shopScene ).has_value() );
     Scene scene{ "Hosted" };

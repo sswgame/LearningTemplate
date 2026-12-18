@@ -4,8 +4,6 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -20,6 +18,7 @@
 #include "Framework/TestWait.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 
 #include <limits>
 
@@ -101,31 +100,13 @@ namespace
     };
     using Util = SceneSubLevelTestUtil;
 
-    /** @brief 테스트 동안 결정적 실행의 "프레임마다 끝내기" 를 정한다 — 켜면 갱신이 걸린 문서 읽기를 기다려 짓는다(잠 없이). */
-    class ScopedFinishJobsPolicy
-    {
-    public:
-        explicit ScopedFinishJobsPolicy( uint8 bFinish )
-            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
-        {
-            DeterministicRunPolicy policy = _previous;
-            policy.setFinishAssetJobsEachFrame( bFinish == SW_TRUE );
-            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
-        }
-        ~ScopedFinishJobsPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
-        ScopedFinishJobsPolicy( const ScopedFinishJobsPolicy& )            = delete;
-        ScopedFinishJobsPolicy& operator=( const ScopedFinishJobsPolicy& ) = delete;
-
-    private:
-        DeterministicRunPolicy _previous;
-    };
 } // namespace
 
 /** @brief [SceneSubLevelTest] 여러 프레임에 나눠 짓는 중에도 앵커는 하위 레벨의 것이다 — 그때 찍은 세이브가 앵커를 씬 섹션에 실으면 복원한 하위 레벨이 앵커를 세우지 못한다 */
 SW_TEST_CASE( SceneSubLevelTest, AnchorBelongsToTheSubLevelWhileBuilding )
 {
     const test::ScopedScratchDomain domain;
-    const ScopedFinishJobsPolicy    finishJobs{ SW_FALSE };
+    const test::ScopedDeterministicRunPolicy    finishJobs{ false };
     const string                    shopPath          = Util::writeShop( domain );
     SceneDocument                   host              = Util::makeHostDocument();
     host._sceneSettings._addToWorldBudgetMicroseconds = 1; // 씬 오브젝트 하나마다 예산을 넘긴다
@@ -152,7 +133,7 @@ SW_TEST_CASE( SceneSubLevelTest, AnchorBelongsToTheSubLevelWhileBuilding )
 SW_TEST_CASE( SceneSubLevelTest, AddBuildsUnderAnchorAndRemoveUnloads )
 {
     const test::ScopedScratchDomain domain;
-    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const test::ScopedDeterministicRunPolicy    finishJobs{ true };
     const string                    shopPath = Util::writeShop( domain );
     Scene                           scene{ "Hub" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
@@ -204,7 +185,7 @@ SW_TEST_CASE( SceneSubLevelTest, AddBuildsUnderAnchorAndRemoveUnloads )
 SW_TEST_CASE( SceneSubLevelTest, SameSceneTwiceDoesNotShareIds )
 {
     const test::ScopedScratchDomain domain;
-    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const test::ScopedDeterministicRunPolicy    finishJobs{ true };
     const string                    shopPath = Util::writeShop( domain );
     Scene                           scene{ "Hub" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
@@ -273,7 +254,7 @@ SW_TEST_CASE( SceneSubLevelTest, MemberNodesUseTheAnchorScope )
 SW_TEST_CASE( SceneSubLevelTest, SaveStateRestoresOverAClearedManager )
 {
     const test::ScopedScratchDomain domain;
-    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const test::ScopedDeterministicRunPolicy    finishJobs{ true };
     const string                    shopPath = Util::writeShop( domain );
     Scene                           scene{ "Hub" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
@@ -323,7 +304,7 @@ SW_TEST_CASE( SceneSubLevelTest, SaveStateRestoresOverAClearedManager )
 SW_TEST_CASE( SceneSubLevelTest, SaveWhileReadingReadsAgainOnRestore )
 {
     const test::ScopedScratchDomain domain;
-    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const test::ScopedDeterministicRunPolicy    finishJobs{ true };
     const string                    shopPath = Util::writeShop( domain );
     Scene                           scene{ "Hub" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
@@ -388,7 +369,7 @@ SW_TEST_CASE( SceneSubLevelTest, RestoredSubLevelBuildsWithoutUpdate )
 SW_TEST_CASE( SceneSubLevelTest, RemoveWhileReadingLeavesNothing )
 {
     const test::ScopedScratchDomain domain;
-    const ScopedFinishJobsPolicy    finishJobs{ SW_FALSE };
+    const test::ScopedDeterministicRunPolicy    finishJobs{ false };
     const string                    shopPath = Util::writeShop( domain );
     Scene                           scene{ "Hub" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
@@ -406,7 +387,7 @@ SW_TEST_CASE( SceneSubLevelTest, RemoveWhileReadingLeavesNothing )
 SW_TEST_CASE( SceneSubLevelTest, HeldSubLevelBuildsOnlyAfterRelease )
 {
     const test::ScopedScratchDomain domain;
-    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const test::ScopedDeterministicRunPolicy    finishJobs{ true };
     const string                    shopPath = Util::writeShop( domain );
     Scene                           scene{ "Hub" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
@@ -439,7 +420,7 @@ SW_TEST_CASE( SceneSubLevelTest, HeldSubLevelBuildsOnlyAfterRelease )
 SW_TEST_CASE( SceneSubLevelTest, RemoveThenAddSameNameRebuilds )
 {
     const test::ScopedScratchDomain domain;
-    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const test::ScopedDeterministicRunPolicy    finishJobs{ true };
     const string                    shopPath = Util::writeShop( domain );
     Scene                           scene{ "Hub" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
@@ -487,7 +468,7 @@ SW_TEST_CASE( SceneSubLevelTest, NonFinitePlacementIsRefused )
     SW_EXPECT_LOG( "SceneSubLevels.PlacementInvalid" );
     SW_EXPECT_LOG( "SceneSubLevels.SaveCorrupted" );
     const test::ScopedScratchDomain domain;
-    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const test::ScopedDeterministicRunPolicy    finishJobs{ true };
     const string                    shopPath = Util::writeShop( domain );
     Scene                           scene{ "Hub" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );

@@ -4,8 +4,6 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
@@ -13,6 +11,7 @@
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 
 #include <limits>
 
@@ -73,24 +72,6 @@ namespace
     };
     using Internal = SceneStreamingSourcesTestInternal;
 
-    /** @brief 테스트 동안 결정적 실행의 "프레임마다 끝내기" 를 끈다 — 켜져 있으면 예산 없이 모두 짓는다. */
-    class ScopedSourcesFreeRunningPolicy
-    {
-    public:
-        ScopedSourcesFreeRunningPolicy()
-            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
-        {
-            DeterministicRunPolicy policy = _previous;
-            policy.setFinishAssetJobsEachFrame( false );
-            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
-        }
-        ~ScopedSourcesFreeRunningPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
-        ScopedSourcesFreeRunningPolicy( const ScopedSourcesFreeRunningPolicy& )            = delete;
-        ScopedSourcesFreeRunningPolicy& operator=( const ScopedSourcesFreeRunningPolicy& ) = delete;
-
-    private:
-        DeterministicRunPolicy _previous;
-    };
 } // namespace
 
 /** @brief [SceneStreamingSourcesTest] 올린 셀은 원점마다 제 반경 안 셀의 합집합이다 — 반경 0 원점은 제 셀만, 반경 12 원점은 이웃 셀까지. 원점이 빠지면 그 셀만 내린다 */
@@ -147,7 +128,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, InvalidSourceRadiusIsRefused )
 /** @brief [SceneStreamingSourcesTest] 시간 예산이 씬 오브젝트 하나뿐이면 급한 우선순위 원점이 덮는 셀을 먼저 짓는다 — 거리가 더 멀어도 */
 SW_TEST_CASE( SceneStreamingSourcesTest, UrgentSourceCellsBuildFirst )
 {
-    const ScopedSourcesFreeRunningPolicy policy;
+    const test::ScopedDeterministicRunPolicy policy{ false };
     Scene                                scene{ "Priority" };
     SW_REQUIRE_TRUE( scene.instantiate( Internal::makeDocument( Internal::kTinyBudgetMicroseconds ) ) );
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();

@@ -3,14 +3,13 @@
 
 #include "Core/Container/span.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestSceneStreamingLoadQueue )
 
@@ -18,25 +17,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 테스트 동안 결정적 실행의 "프레임마다 끝내기" 를 끈다 — 켜져 있으면 예산 없이 모두 짓는다. */
-    class ScopedStreamingFreeRunningPolicy
-    {
-    public:
-        ScopedStreamingFreeRunningPolicy()
-            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
-        {
-            DeterministicRunPolicy policy = _previous;
-            policy.setFinishAssetJobsEachFrame( false );
-            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
-        }
-        ~ScopedStreamingFreeRunningPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
-        ScopedStreamingFreeRunningPolicy( const ScopedStreamingFreeRunningPolicy& )            = delete;
-        ScopedStreamingFreeRunningPolicy& operator=( const ScopedStreamingFreeRunningPolicy& ) = delete;
-
-    private:
-        DeterministicRunPolicy _previous;
-    };
-
     /** @brief 10 m 셀 (0,0) · (5,0) 에 상자 하나씩이고 프레임마다 씬 오브젝트 하나만 짓는 스트리밍 문서입니다(셀 0 에 HLOD 대리 — 파일 id 100). */
     SceneDocument makeDocument()
     {
@@ -81,8 +61,8 @@ namespace
 /** @brief [SceneStreamingLoadQueueTest] 로드 큐는 아직 오르지 않은 조각을 줄 차례로 내고 다 오르면 빈다 — HLOD 대리 수도 조각의 단계를 따른다 */
 SW_TEST_CASE( SceneStreamingLoadQueueTest, LoadQueueListsPendingFragmentsInOrder )
 {
-    const ScopedStreamingFreeRunningPolicy policy;
-    Scene                                  scene{ "Queue" };
+    const test::ScopedDeterministicRunPolicy policy{ false }; // 프레임마다 끝내기가 켜져 있으면 예산 없이 모두 짓는다
+    Scene                                    scene{ "Queue" };
     SW_REQUIRE_TRUE( scene.instantiate( makeDocument() ) );
     SceneStreamingSubsystem& streaming   = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     const StreamingSource    arrSource[] = {

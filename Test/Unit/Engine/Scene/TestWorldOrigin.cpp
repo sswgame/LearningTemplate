@@ -4,8 +4,6 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -16,6 +14,7 @@
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
 
@@ -216,12 +215,10 @@ SW_TEST_CASE( WorldOriginTest, SubLevelPlacementIsAbsolute )
                                                 float3{ 1010.0f, 0.0f, 0.0f },
                                                 float3{}
     } ) );
-    const DeterministicRunPolicy previous = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
-    DeterministicRunPolicy       finish   = previous;
-    finish.setFinishAssetJobsEachFrame( true ); // 갱신이 걸린 문서 읽기를 기다린다
-    engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( finish );
-    subLevels.update( GameSeconds{ 0.0f } );
-    engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( previous );
+    {
+        const test::ScopedDeterministicRunPolicy finish{ true }; // 갱신이 걸린 문서 읽기를 기다린다
+        subLevels.update( GameSeconds{ 0.0f } );
+    }
     objects.mergePendingAdds();
     const SceneComponent* pBox = Util::findScene( objects, "Shop/Box" );
     SW_REQUIRE_NOT_NULL( pBox );
