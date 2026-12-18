@@ -821,16 +821,6 @@ namespace sw
         return _transferSerials.isLost() || pollDeviceRemoved();
     }
 
-    bool D3D11RHIDevice::debugRemoveDevice()
-    {
-        if ( _device == nullptr )
-            return false;
-        SW_LOG_WARNING_ID( "D3D11.MarkingD3D11DeviceLost", "Marking the D3D11 device lost on request (rhi.removeDevice) - D3D11 cannot remove a device, so this is the state after the first "
-                                                           "DXGI_ERROR_DEVICE_REMOVED: later transfer submits are rejected" );
-        reportDeviceLost( "rhi.removeDevice" ); // 이미 잃은 장치여도 같은 상태다
-        return true;
-    }
-
     void D3D11RHIDevice::reportQueryFailure( HRESULT hr, const utf8* pStage )
     {
         if ( pollDeviceRemoved() == false )

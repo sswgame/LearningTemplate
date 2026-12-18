@@ -1063,13 +1063,6 @@ namespace sw
         /** @brief 컴퓨트 디스패치가 건 버퍼의 기록입니다(개발 구성만 채운다 — 버퍼 보기). 병렬 기록 스레드에서 불러도 된다. */
         RHIComputeBindingLog& getComputeBindingLog() const { return *_pComputeBindingLog; }
 
-        /**
-         * @brief 그래픽스 VS 가 GPUScene 인스턴스 구조 버퍼(InstanceData)를 읽을 수 있으면 true 를 반환합니다.
-         * @details true 면 FrameRenderer 가 인스턴스 버퍼를 바인딩하고 배치를 drawIndirect(멀티 드로우)로 그리며, 인스턴스마다의
-         *          월드 행렬과 materialIndex 는 구조 버퍼에서 읽는다. false 면 씬 메시를 그릴 수 없다. 드로우마다 g_World 를 쓰는 폴백 경로는 없다.
-         */
-        virtual bool supportsInstancedSceneDraw() const = 0;
-
         // ------------------------------------------------------------------------------
         // 컨텍스트 스레드 바인딩 — DX11 즉시 컨텍스트와 OpenGL(wgl/egl MakeCurrent)만 덮는다. DX12 · Vulkan · WebGPU 는 컨텍스트가 스레드에 묶이지 않아 기본값이다.
         // 렌더 스레드 진입 · 이탈에서 한 번씩 부르는 일이라 가상 하나로 둔다(언리얼 `FDynamicRHI::RHIAcquireThreadOwnership` 자리).
@@ -1372,6 +1365,11 @@ namespace sw
         [[nodiscard]] virtual optional<vector<RHIMemoryHeapStats>> queryGPUMemoryHeaps() const;
 
     protected:
+        /**
+         * @brief 장치 제거 API 가 없는 백엔드(DX11 · GL · Vulkan)의 `debugRemoveDevice` 몸통입니다. 손실을 처음 본 뒤의 상태로 표시하고 경고를 남긴다.
+         * @param bHasDevice 장치가 있는지입니다. 없으면 아무것도 하지 않고 false 입니다.
+         */
+        [[nodiscard]] bool simulateDeviceLost( bool bHasDevice );
         /**
          * @brief 백엔드의 실제 GPU 대기입니다. 낸 일(프레임 · 전송)이 모두 끝난 것을 확인했으면 true, 모르면(잃은 장치 · 시간 초과) false 입니다.
          * @details `waitForGPUIdle` 만 부른다 — 해제 큐는 그 답으로 장치가 비운다(백엔드가 비우면 확인하지 못한 대기도 `Completed` 로 알리는 곳이 생긴다).

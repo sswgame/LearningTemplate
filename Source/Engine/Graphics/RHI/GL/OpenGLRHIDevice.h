@@ -186,14 +186,11 @@ namespace sw
         [[nodiscard]] bool queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
 
         /** @brief 장치 손실 흉내입니다. GL 은 문맥을 일부러 잃을 API 가 없어 DX11 처럼 첫 손실을 본 뒤의 상태(전송 거절 · 대기 멈춤)만 만든다 — GPU 는 살아 있다. */
-        bool debugRemoveDevice() override;
+        bool debugRemoveDevice() override { return simulateDeviceLost( _bInitialized != SW_FALSE ); }
         /** @brief 장치 손실 표시를 든 전송 시리얼입니다(`IRHIDevice::isDeviceLost` 가 읽는다). */
 
         /** @brief 백엔드 타입(OpenGL)을 반환합니다. */
         RHIBackend getBackendType() const override { return RHIBackend::OpenGL; }
-
-        /** @brief VS 가 GPUScene 인스턴스 버퍼를 SSBO(g_SwInstances, t4)로 읽을 수 있어 true 입니다(glBindBufferBase). */
-        bool supportsInstancedSceneDraw() const override { return true; }
 
         /** @brief 정적 능력 테이블에 블릿의 채널 순서 바꾸기와, 컨텍스트가 준 개수 버퍼 그리기 함수의 유무를 더합니다. */
         RHICapabilities getCapabilities() const override;

@@ -208,7 +208,7 @@ namespace sw
          *        뒤와 같은 상태(`isDeviceLost`)를 만든다. 그 뒤로 제출 · 대기 · 표시를 하지 않고 프레임을 건너뛰며, 종료는 기다리지 않고 끝난다.
          *        손실 뒤에는 펜스 · 큐 · 장치 대기를 부르지 않는다 — 사양은 손실 뒤 대기가 유한 시간에 돌아온다고 하지만 TDR 중의 드라이버 안 대기는 그 보장 밖이다.
          */
-        bool debugRemoveDevice() override;
+        bool debugRemoveDevice() override { return simulateDeviceLost( _device.isValid() ); }
         /** @brief 장치 손실 표시를 든 전송 시리얼입니다(`IRHIDevice::isDeviceLost` 가 읽는다). */
         uint32 readLastBreadcrumbs( uint32* pOutID, uint32 capacity ) override;
 
@@ -302,9 +302,6 @@ namespace sw
 
         /** @brief 텍스처 배열 세트(set 1, g_SwBindlessTex2D[])가 준비됐는지 여부입니다. */
         bool supportsNativeBindlessSampling() const override { return hasTextureSet(); }
-
-        /** @brief VS 가 슬롯 세트의 t4(g_SwInstances)로 GPUScene 인스턴스 버퍼를 읽을 수 있어 true 입니다. */
-        bool supportsInstancedSceneDraw() const override { return true; }
 
         /** @brief 텍스처는 배열 원소가 사용 중(해제 대기 아님)이고 배열 안이면, 버퍼는 인덱스 → 버퍼 표에 버퍼가 있으면 true 입니다. */
         bool isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override;
@@ -700,9 +697,6 @@ namespace sw
         VulkanTextureRecord*       resolveTexture( RHITextureHandle handle );
         const VulkanTextureRecord* resolveTexture( RHITextureHandle handle ) const;
 
-        /** @brief 서술대로 VkRenderPass 를 만듭니다. 실패하면 VK_NULL_HANDLE 을 반환합니다. */
-        VkRenderPass createRenderPassFromKey( const VulkanRHIRenderPassCache::VulkanRenderPassKey& passKey ) const;
-
         /** @brief 텍스처 배열 세트(set 1: 무제한 텍스처 배열과 immutable sampler)를 확보합니다. */
         [[nodiscard]] bool ensureTextureSet();
         /** @brief 정적 샘플러, 세트 레이아웃 2개, 파이프라인 레이아웃, 풀(텍스처용 1개와 프레임별 슬롯용), 더미 UBO 를 만듭니다. */
@@ -766,7 +760,7 @@ namespace sw
         VkSemaphore acquireAsyncSemaphore();
 
         /** @brief 이미지 레이아웃을 배리어로 전환합니다. */
-        bool transitionImageLayout( VkCommandBuffer cmd, VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect );
+        void transitionImageLayout( VkCommandBuffer cmd, VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect );
         /** @brief 레이아웃 전이 하나의 이미지 배리어(모든 밉 · 면)와 그 앞뒤 단계를 쓰임 표(`VulkanRHIBarrier::kArrImageUse`)에서 채웁니다. 표에 없는 레이아웃이면 멈춘다. */
         static void fillImageLayoutBarrier( VkImage image, uint32 oldLayoutU32, uint32 newLayoutU32, uint32 aspectU32, VkImageMemoryBarrier& barrier, VkPipelineStageFlags& sourceStage,
                                             VkPipelineStageFlags& destinationStage );

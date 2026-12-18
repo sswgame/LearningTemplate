@@ -89,17 +89,10 @@ namespace sw
         HGLRC                             hRC{ nullptr };
         if ( wglCreateContextAttribsARB )
         {
-            static const int32 kArrVersions[][2] = {
-                {4, 6},
-                {4, 5},
-                {4, 3},
-                {4, 1},
-                {3, 3}
-            };
-            for ( const int32( &ver )[2] : kArrVersions )
+            for ( const int32( &ver )[2] : kArrContextVersion )
             {
                 // 디버그 컨텍스트는 진단을 켜는 구성에서만 켠다(`kDebugContext`). KHR_debug 메시지는 이 비트가 있어야 드라이버가 만들 의무가 있다
-                // (OpenGLRHIDeviceInit 이 콜백을 등록한다). Shipping 은 검증 비용을 부담하지 않는다.
+                // (`OpenGLRHIDevice::initializeInternal` 이 콜백을 등록한다). Shipping 은 검증 비용을 부담하지 않는다.
                 int32 arrAttrib[] = {
                     WGL_CONTEXT_MAJOR_VERSION_ARB, ver[0],
                     WGL_CONTEXT_MINOR_VERSION_ARB, ver[1],

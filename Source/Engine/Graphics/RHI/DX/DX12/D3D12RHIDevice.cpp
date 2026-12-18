@@ -96,7 +96,6 @@ namespace sw
         , _constantBufferMirror{}
         , _pipelineStates{ _frameFenceRing }
         , _swapChain{}
-        , _bBindlessRootSignature{ SW_FALSE }
         , _bValidationLayer{ SW_FALSE }
         , _bDRED{ SW_FALSE }
         , _bWaveOperations{ SW_FALSE }
@@ -951,8 +950,7 @@ namespace sw
             return false;
         markInitPhase( "swapchain" );
 
-        _bBindlessRootSignature = SW_FALSE;
-        _frameStreamState       = D3D12RecordingState{};
+        _frameStreamState = D3D12RecordingState{};
 
         // 메인 스왑체인 백버퍼의 RTV 힙이다(디바이스가 소유한다 — resize 가 같은 힙에 다시 만든다). 오프스크린 RTV · DSV 는 쪽 목록(`acquireOffscreenView`)이다.
         D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc{};
@@ -1364,7 +1362,6 @@ namespace sw
             _listFreeComputeCmdListEntry.clear();
         }
         _frameStreamState._bRecording = SW_FALSE;
-        _bBindlessRootSignature       = SW_FALSE;
         // 전송 작업 · 스테이징 링 · 전송을 기다리던 해제는 큐와 펜스를 놓기 전에 정리한다(GPU 는 종료 2단계에서 쉬었다).
         shutdownTransfers();
         _fence.Reset();
@@ -2549,7 +2546,6 @@ namespace sw
 
         Microsoft::WRL::ComPtr<ID3DBlob> signatureBlob;
         Microsoft::WRL::ComPtr<ID3DBlob> errorBlob;
-        _bBindlessRootSignature = SW_FALSE;
         if ( FAILED( D3D12SerializeRootSignature( &rootSigDesc, D3D_ROOT_SIGNATURE_VERSION_1_0, &signatureBlob, &errorBlob ) ) )
         {
             if ( errorBlob )
@@ -2561,8 +2557,7 @@ namespace sw
             SW_LOG_ERROR_ID( "D3D12.CreateRootSignatureFailed", "CreateRootSignature failed." );
             return false;
         }
-        _rootSignatureHash      = Hash::compute( static_cast<const uint8*>( signatureBlob->GetBufferPointer() ), signatureBlob->GetBufferSize() );
-        _bBindlessRootSignature = SW_TRUE;
+        _rootSignatureHash = Hash::compute( static_cast<const uint8*>( signatureBlob->GetBufferPointer() ), signatureBlob->GetBufferSize() );
 
         D3D12_INDIRECT_ARGUMENT_DESC drawArgument{};
         drawArgument.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW;

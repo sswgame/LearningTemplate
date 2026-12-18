@@ -326,15 +326,13 @@ namespace sw
         bool               isFrameStarted() const override { return _frameEncoder != nullptr; } // 잃은 장치의 beginFrame 은 인코더를 열지 않는다
         /** @brief 장치 손실 표시를 든 전송 시리얼입니다(`IRHIDevice::isDeviceLost` 가 읽는다 — 손실 콜백이 따로 들던 비트필드는 다른 스레드가 쓰는 경쟁이라 없앴다). */
 
-        RHIFormat           getBackBufferFormat() const override { return _swapChain.getRHIFormat(); }
-        RHIPhysicalExtent   getBackBufferImageExtent() const override { return _swapChain.getImageExtent(); }
-        RHICapabilities     getCapabilities() const override;
-        [[nodiscard]] bool  supportsTextureFormat( RHIFormat format ) const override;
-        IRHICommandContext* getFrameStreamContext() override;
-        RHIBackend          getBackendType() const override { return RHIBackend::WebGPU; }
-        bool                isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override;
-        /** @brief VS 가 인스턴스 구조 버퍼(g_SwInstances, t4)를 읽는다 — WebGPU 의 정점 단계 저장 버퍼는 읽기 전용이면 된다. */
-        bool                        supportsInstancedSceneDraw() const override { return true; }
+        RHIFormat                   getBackBufferFormat() const override { return _swapChain.getRHIFormat(); }
+        RHIPhysicalExtent           getBackBufferImageExtent() const override { return _swapChain.getImageExtent(); }
+        RHICapabilities             getCapabilities() const override;
+        [[nodiscard]] bool          supportsTextureFormat( RHIFormat format ) const override;
+        IRHICommandContext*         getFrameStreamContext() override;
+        RHIBackend                  getBackendType() const override { return RHIBackend::WebGPU; }
+        bool                        isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override;
         const utf8*                 getBackendName() const override { return "WebGPU"; }
         unique_ptr<IRHICommandList> createCommandList() override;
         void                        executeCommandListInternal( IRHICommandList* pCmdList ) override;

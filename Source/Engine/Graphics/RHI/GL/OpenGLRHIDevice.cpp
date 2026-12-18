@@ -1339,15 +1339,6 @@ namespace sw
         } );
     }
 
-    bool OpenGLRHIDevice::debugRemoveDevice()
-    {
-        if ( _bInitialized == SW_FALSE )
-            return false;
-        SW_LOG_WARNING_ID( "OpenGL.MarkingDeviceLost", "Marking the GL device lost on request (rhi.removeDevice) - GL cannot lose its context on demand, so this is the state after the first failed fence: later transfer submits are rejected" );
-        reportDeviceLost( "rhi.removeDevice" ); // 이미 잃은 장치여도 같은 상태다
-        return true;
-    }
-
     uint64 OpenGLRHIDevice::endTransfer()
     {
         // 펜스는 앞선 모든 명령의 끝을 알린다. glFlush 로 명령을 GPU 로 내보내야 프레임을 돌리지 않아도 신호가 선다.

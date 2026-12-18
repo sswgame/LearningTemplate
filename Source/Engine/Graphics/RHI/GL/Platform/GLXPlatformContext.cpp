@@ -155,24 +155,14 @@ namespace sw
             GLXPlatformContextInternal::GLXXErrorScope trap( pDpy );
             if ( glXCreateContextAttribsARB )
             {
-                // 4.6 을 먼저 시도하고, WSLg 와 Mesa 를 위해 낮은 버전으로 물러난다(흔히 4.1 이하나 3.3).
-                static const int32 kArrVersions[][2] = {
-                    {4, 6},
-                    {4, 5},
-                    {4, 3},
-                    {4, 2},
-                    {4, 1},
-                    {4, 0},
-                    {3, 3}
-                };
-                for ( const int32( &ver )[2] : kArrVersions )
+                for ( const int32( &ver )[2] : kArrContextVersion )
                 {
                     int32 arrContextAttrib[] = {
                         GLX_CONTEXT_MAJOR_VERSION_ARB, ver[0],
                         GLX_CONTEXT_MINOR_VERSION_ARB, ver[1],
                         GLX_CONTEXT_PROFILE_MASK_ARB, GLX_CONTEXT_CORE_PROFILE_BIT_ARB,
                         // 디버그 컨텍스트는 진단을 켜는 빌드에서만 켠다(WGL 과 같다). KHR_debug 메시지는 이 비트가 있어야
-                        // 드라이버가 만들 의무가 있다(OpenGLRHIDeviceInit 이 콜백을 건다).
+                        // 드라이버가 만들 의무가 있다(`OpenGLRHIDevice::initializeInternal` 이 콜백을 건다).
                         GLX_CONTEXT_FLAGS_ARB, kDebugContext ? GLX_CONTEXT_DEBUG_BIT_ARB : 0,
                         0 };
                     context = glXCreateContextAttribsARB( pDpy, chosen, nullptr, 1, arrContextAttrib );
@@ -271,12 +261,6 @@ namespace sw
     {
         if ( _pDisplay != nullptr )
             glXMakeCurrent( static_cast<Display*>( _pDisplay ), 0, nullptr );
-    }
-
-    void GLXPlatformContext::reacquireForFrame()
-    {
-        // GLX 는 프레임 시작에 컨텍스트를 다시 바인딩하지 않는다.
-        // WGL 만 ImGui 멀티 뷰포트 때문에 되찾아야 한다.
     }
 
     void* GLXPlatformContext::createWindowSurface( const RHISwapChainDesc& desc )

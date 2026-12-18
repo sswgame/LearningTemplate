@@ -71,35 +71,6 @@ namespace sw
         static constexpr size_t kValue = SW_COUNT_OF( RHIDeviceFeatureTable::kRules );
     };
 
-    namespace
-    {
-        /**
-         * @struct VulkanRHISamplerPreset
-         * @brief 자주 쓰는 샘플러 설정을 이름으로 반환합니다.
-         */
-        struct VulkanRHISamplerPreset
-        {
-            /**
-             * @brief 선형 보간 + 가장자리 고정 샘플러 설정입니다.
-             * @details UI 텍스처와 기본 씬 텍스처처럼 타일링하지 않고 부드럽게 읽고 싶은 것에 씁니다.
-             *          `maxLod` 를 크게 열어 두어 밉이 있는 텍스처도 그대로 쓸 수 있습니다.
-             */
-            static VkSamplerCreateInfo linearClamp()
-            {
-                VkSamplerCreateInfo samplerInfo{};
-                samplerInfo.sType        = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-                samplerInfo.magFilter    = VK_FILTER_LINEAR;
-                samplerInfo.minFilter    = VK_FILTER_LINEAR;
-                samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-                samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-                samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-                // 비등방을 켜지 않았으므로 1.0 이 곧 "쓰지 않는다"는 뜻이다.
-                samplerInfo.maxAnisotropy = 1.0f;
-                samplerInfo.maxLod        = 1000.0f;
-                return samplerInfo;
-            }
-        };
-    } // namespace
 } // namespace sw
 
 namespace sw
@@ -1718,11 +1689,18 @@ namespace sw
         if ( vkAllocateCommandBuffers( _device.get(), &allocInfo, _listCommandBuffer.data() ) != VK_SUCCESS )
             return false;
 
-        // 씬 텍스처의 기본 샘플러다. 지금 원하는 성질은 "선형 + 가장자리 고정" 이므로 그 조리법을
-        // 쓴다. 비등방 같은 다른 성질이 필요해지면 여기서 조리법을 바꾸거나 직접 채우면 된다.
-        VkSamplerCreateInfo samplerInfo = VulkanRHISamplerPreset::linearClamp();
-        VkSampler           sampler{ VK_NULL_HANDLE };
-        if ( vkCreateSampler( _device.get(), &samplerInfo, nullptr, &sampler ) != VK_SUCCESS )
+        // 씬 텍스처의 기본 샘플러다(선형 + 가장자리 고정). 비등방을 켜지 않아 1.0 이 곧 "쓰지 않는다" 이고, maxLod 를 열어 두어 밉이 있는 텍스처도 그대로 읽는다.
+        VkSamplerCreateInfo samplerInfo{};
+        samplerInfo.sType         = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+        samplerInfo.magFilter     = VK_FILTER_LINEAR;
+        samplerInfo.minFilter     = VK_FILTER_LINEAR;
+        samplerInfo.addressModeU  = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        samplerInfo.addressModeV  = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        samplerInfo.addressModeW  = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        samplerInfo.maxAnisotropy = 1.0f;
+        samplerInfo.maxLod        = VK_LOD_CLAMP_NONE;
+        VkSampler sampler{ VK_NULL_HANDLE };
+        if ( isVkSuccess( vkCreateSampler( _device.get(), &samplerInfo, nullptr, &sampler ), "vkCreateSampler (default)" ) == false )
             return false;
         _objects._defaultSampler.attach( _device.get(), sampler );
 
@@ -2228,16 +2206,6 @@ namespace sw
                 bIdle = waitForFence( fence.get(), pWhat ); // 실패면 장치 소실로 보고됐다
         }
         return bIdle;
-    }
-
-    bool VulkanRHIDevice::debugRemoveDevice()
-    {
-        if ( _device.isValid() == false )
-            return false;
-        SW_LOG_WARNING_ID( "Vulkan.MarkingVulkanDeviceLost", "Marking the Vulkan device lost on request (rhi.removeDevice) - Vulkan cannot remove a device, so this is the state after the first "
-                                                             "VK_ERROR_DEVICE_LOST: no more submits, waits or presents" );
-        reportDeviceLost( "rhi.removeDevice" ); // 이미 잃은 장치여도 같은 상태다
-        return true;
     }
 
     uint32 VulkanRHIDevice::readLastBreadcrumbs( uint32* pOutID, uint32 capacity )
@@ -4495,11 +4463,11 @@ namespace sw
         _listDroppedFrameLayout.clear();
     }
 
-    bool VulkanRHIDevice::transitionImageLayout( VkCommandBuffer cmd, VkImage image, uint32 oldLayoutU32, uint32 newLayoutU32, uint32 aspectU32 )
+    void VulkanRHIDevice::transitionImageLayout( VkCommandBuffer cmd, VkImage image, uint32 oldLayoutU32, uint32 newLayoutU32, uint32 aspectU32 )
     {
         const bool bNoLayoutTransition = cmd == VK_NULL_HANDLE || image == VK_NULL_HANDLE || oldLayoutU32 == newLayoutU32;
         if ( bNoLayoutTransition )
-            return true;
+            return;
         VkImageMemoryBarrier barrier{};
         VkPipelineStageFlags sourceStage{ 0 };
         VkPipelineStageFlags destinationStage{ 0 };
@@ -4511,7 +4479,6 @@ namespace sw
         vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, 1, &barrier );
         SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
         SW_PROFILE_COUNT( "RT.Barrier.transitions", 1 );
-        return true;
     }
 
     void VulkanRHIDevice::fillImageLayoutBarrier( VkImage image, uint32 oldLayoutU32, uint32 newLayoutU32, uint32 aspectU32, VkImageMemoryBarrier& barrier, VkPipelineStageFlags& sourceStage,
@@ -4522,11 +4489,6 @@ namespace sw
         barrier                                       = VulkanRHIBarrier::makeImageBarrier( image, oldLayoutU32, newLayoutU32, aspectU32, transition );
         sourceStage                                   = transition._sourceStages;
         destinationStage                              = transition._destinationStages;
-    }
-
-    VkRenderPass VulkanRHIDevice::createRenderPassFromKey( const VulkanRHIRenderPassCache::VulkanRenderPassKey& passKey ) const
-    {
-        return VulkanRHIRenderPassCache::createFromKey( _device.get(), passKey );
     }
 
     bool VulkanRHIDevice::ensureOffscreenRenderPass( uint32 vkFormat )
@@ -4543,7 +4505,7 @@ namespace sw
 
         VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
         passKey.addColor( sharedFormat, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
-        const VkRenderPass renderPass = createRenderPassFromKey( passKey );
+        const VkRenderPass renderPass = VulkanRHIRenderPassCache::createFromKey( _device.get(), passKey );
         if ( renderPass == VK_NULL_HANDLE )
             return false;
         _objects._offscreenRenderPass.attach( _device.get(), renderPass );
@@ -4567,7 +4529,7 @@ namespace sw
             // 포맷별 전용 RP. beginRenderPass 가 전이를 먼저 걸어 두므로 COLOR_ATTACHMENT_OPTIMAL 에서 시작한다.
             VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
             passKey.addColor( record._format, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
-            const VkRenderPass renderPass = createRenderPassFromKey( passKey );
+            const VkRenderPass renderPass = VulkanRHIRenderPassCache::createFromKey( _device.get(), passKey );
             if ( renderPass == VK_NULL_HANDLE )
                 return false;
             record._views._ownedRenderPass.attach( _device.get(), renderPass );

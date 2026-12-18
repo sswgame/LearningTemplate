@@ -29,7 +29,6 @@ namespace sw
 
         [[nodiscard]] OpenGLProc findProc( const char* pName ) const override;
 
-        void reacquireForFrame() override;
         void present() override;
         void setSwapInterval( bool bVSync ) override;
 

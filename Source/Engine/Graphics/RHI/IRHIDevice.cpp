@@ -451,6 +451,16 @@ namespace sw
         reportDeviceFaultInternal();
     }
 
+    bool IRHIDevice::simulateDeviceLost( bool bHasDevice )
+    {
+        if ( bHasDevice == false )
+            return false;
+        SW_LOG_WARNING_ID( "RHI.SimulatedDeviceLost", "%# 장치를 요청대로 잃은 상태로 표시한다(rhi.removeDevice). 이 백엔드는 장치를 지울 수 없어 첫 손실 결과를 본 뒤와 같은 상태이고, 이후 전송 제출은 거절된다",
+                           getBackendName() );
+        reportDeviceLost( "rhi.removeDevice" ); // 이미 잃은 장치여도 같은 상태다
+        return true;
+    }
+
     void IRHIDevice::reportGPUWaitFailure( const utf8* pWhat, RHIFenceWaitResult result )
     {
         const utf8* const pWaitName = pWhat != nullptr ? pWhat : "GPU wait";

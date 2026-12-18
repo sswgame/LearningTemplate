@@ -283,7 +283,6 @@ namespace sw::test
         IRHICommandContext* getFrameStreamContext() override { return _pFrameStreamContext; }
         RHIBackend          getBackendType() const override { return RHIBackend::DirectX12; }
         const utf8*         getBackendName() const override { return "Fake"; }
-        bool                supportsInstancedSceneDraw() const override { return false; }
         uint32              getTimestampSlotCount() const override { return isTimestampEnabled() ? _timestampSlotCount : 0u; }
         RHIFormat          getBackBufferFormat() const override { return RHISwapChainDesc::getFormatFor( _colorSpace, _sdrBackBufferFormatForTest ); }
         RHIColorSpace      getBackBufferColorSpace() const override { return _colorSpace; }

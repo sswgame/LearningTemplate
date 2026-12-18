@@ -247,7 +247,7 @@ namespace sw
     {
         // 정점 셰이더는 인스턴스 슬롯 ÷ 슬롯당 칸 수로 타일을 고른다 — 슬롯마다 가시 구간이 따로인 GPU 개수 길에서만 맞다(`GPUScene::fillSlotArgs`).
         const GPUScene& scene      = _state._gpuScene;
-        const bool      bScenePath = isDrawMergeEnabled() && _framePassRecorder.isGPUCullingActive() && scene.isIndirectCountGPUFilled() && _pDevice->supportsInstancedSceneDraw() &&
+        const bool      bScenePath = isDrawMergeEnabled() && _framePassRecorder.isGPUCullingActive() && scene.isIndirectCountGPUFilled() &&
                                 _state._listShadowTileView.empty() == false && _state._shadowTileViews._srv != kInvalidDescriptorIndex;
         if ( bScenePath == false )
             return false;
@@ -917,9 +917,8 @@ namespace sw
 
         context.setPipeline( pso );
 
-        const bool bInstanced = _pDevice->supportsInstancedSceneDraw() &&
-                                _state._gpuScene.getInstanceSRV() != kInvalidDescriptorIndex;
-        if ( bInstanced )
+        // 모든 백엔드의 VS 가 인스턴스 구조 버퍼(g_SwInstances, t4)를 읽는다. 드로우마다 g_World 를 쓰는 폴백 경로는 없다.
+        if ( _state._gpuScene.getInstanceSRV() != kInvalidDescriptorIndex )
             registerInstanceBuffer( context );
 
         BatchDrawState state{};
