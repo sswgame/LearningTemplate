@@ -14,18 +14,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct CrumpleModifierInternal
-        {
-            static constexpr float32 kAxisOffsetY = 31.416f;
-            static constexpr float32 kAxisOffsetZ = 67.123f;
-        };
-    } // namespace
-} // namespace sw::editor
-
-namespace sw::editor
-{
     /** @brief 노이즈 구김입니다. */
     class CrumpleModifier final : public MeshModifier
     {
@@ -52,14 +40,12 @@ namespace sw::editor
             const float32 amplitude = getFloat( _amplitudeParam );
             if ( amplitude < MathUtil::kEpsilon )
                 return point._position;
-            const uint32  seed   = static_cast<uint32>( getInt( _seedParam ) );
-            const float3  sample = point._position * getFloat( _frequencyParam );
-            const float3  noiseVector{ ValueNoise::sampleValue3D( sample, seed ),
-                                      ValueNoise::sampleValue3D( sample + float3{ CrumpleModifierInternal::kAxisOffsetY, 0.0f, 0.0f }, seed ),
-                                      ValueNoise::sampleValue3D( sample + float3{ 0.0f, 0.0f, CrumpleModifierInternal::kAxisOffsetZ }, seed ) };
-            const float3  along  = point._normal * noiseVector._x;
-            const float32 blend  = MathUtil::saturate( getFloat( _normalBlendParam ) );
-            const float3  offset = noiseVector * ( 1.0f - blend ) + along * blend;
+            const uint32  seed        = static_cast<uint32>( getInt( _seedParam ) );
+            const float3  sample      = point._position * getFloat( _frequencyParam );
+            const float3  noiseVector = ValueNoise::sampleVector3D( sample, seed );
+            const float3  along       = point._normal * noiseVector._x;
+            const float32 blend       = MathUtil::saturate( getFloat( _normalBlendParam ) );
+            const float3  offset      = noiseVector * ( 1.0f - blend ) + along * blend;
             return point._position + offset * amplitude;
         }
 

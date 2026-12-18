@@ -31,6 +31,8 @@ namespace sw
         static float32 sampleValue1D( float32 x, uint32 seed );
         /** @brief 3D 값 노이즈(-1..1)입니다. 격자점 해시(murmur3 마무리 섞기)를 smoothstep 삼선형 보간합니다. */
         static float32 sampleValue3D( const float3& point, uint32 seed );
+        /** @brief 축마다 다른 3D 값 노이즈 셋(각 -1..1)입니다. y · z 성분은 표본 점을 정해진 거리만큼 옮겨 x 성분과 상관이 없게 한다. */
+        static float3 sampleVector3D( const float3& point, uint32 seed );
         /** @brief 1D 펄린(기울기) 노이즈(-1..1)입니다. 정수 격자점에서 0 이고, 페이드는 6t⁵ − 15t⁴ + 10t³ 입니다. */
         static float32 samplePerlin1D( float32 x, uint32 seed );
     };

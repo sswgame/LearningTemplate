@@ -13,19 +13,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct NoiseModifierInternal
-        {
-            /** @brief 축마다 다른 노이즈를 얻으려고 더하는 어긋남입니다. */
-            static constexpr float32 kAxisOffsetY = 31.416f;
-            static constexpr float32 kAxisOffsetZ = 67.123f;
-        };
-    } // namespace
-} // namespace sw::editor
-
-namespace sw::editor
-{
     /** @brief 값 노이즈 흔들기입니다. */
     class NoiseModifier final : public MeshModifier
     {
@@ -54,9 +41,8 @@ namespace sw::editor
             const float32 drift    = getFloat( _speedParam ) * context.getTime();
             const float3  sample   = point._position * getFloat( _frequencyParam ) + float3{ drift, drift, drift };
             const float3& strength = getVector3( _strengthParam );
-            const float3  offset{ ValueNoise::sampleValue3D( sample, seed ) * strength._x,
-                                 ValueNoise::sampleValue3D( sample + float3{ NoiseModifierInternal::kAxisOffsetY, 0.0f, 0.0f }, seed ) * strength._y,
-                                 ValueNoise::sampleValue3D( sample + float3{ 0.0f, 0.0f, NoiseModifierInternal::kAxisOffsetZ }, seed ) * strength._z };
+            const float3  noise    = ValueNoise::sampleVector3D( sample, seed );
+            const float3  offset{ noise._x * strength._x, noise._y * strength._y, noise._z * strength._z };
             return point._position + offset * amplitude;
         }
 

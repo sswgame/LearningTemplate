@@ -22,6 +22,9 @@ namespace sw
             static constexpr float32 kFadeCoefficient5 = 6.0f;
             static constexpr float32 kFadeCoefficient4 = 15.0f;
             static constexpr float32 kFadeCoefficient3 = 10.0f;
+            /** @brief `sampleVector3D` 의 y · z 성분이 표본 점을 옮기는 거리입니다. GPU 판(`mesh_modifier.hlsli` 의 axisOffset)과 같은 값이어야 한다. */
+            static constexpr float32 kVectorOffsetY = 31.416f;
+            static constexpr float32 kVectorOffsetZ = 67.123f;
 
             /** @brief 3D 격자점 (x, y, z) 와 시드를 32 비트로 섞습니다(murmur3 마무리 섞기). */
             static uint32 hashLattice3D( int32 x, int32 y, int32 z, uint32 seed )
@@ -127,6 +130,12 @@ namespace sw
         const float32 value01 = MathUtil::lerpDelta( Internal::getLatticeValue3D( x, y, z + 1, seed ), Internal::getLatticeValue3D( x + 1, y, z + 1, seed ), tx );
         const float32 value11 = MathUtil::lerpDelta( Internal::getLatticeValue3D( x, y + 1, z + 1, seed ), Internal::getLatticeValue3D( x + 1, y + 1, z + 1, seed ), tx );
         return MathUtil::lerpDelta( MathUtil::lerpDelta( value00, value10, ty ), MathUtil::lerpDelta( value01, value11, ty ), tz );
+    }
+
+    float3 ValueNoise::sampleVector3D( const float3& point, uint32 seed )
+    {
+        return float3{ sampleValue3D( point, seed ), sampleValue3D( point + float3{ ValueNoiseInternal::kVectorOffsetY, 0.0f, 0.0f }, seed ),
+                       sampleValue3D( point + float3{ 0.0f, 0.0f, ValueNoiseInternal::kVectorOffsetZ }, seed ) };
     }
 
     float32 ValueNoise::samplePerlin1D( float32 x, uint32 seed )
