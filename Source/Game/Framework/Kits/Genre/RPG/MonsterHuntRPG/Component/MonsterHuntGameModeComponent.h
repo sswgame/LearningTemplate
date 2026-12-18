@@ -142,8 +142,8 @@ namespace sw
         /** @brief 괴물이 칼에 닿는 거리면 1 입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.MonsterInReach", Tooltip = "1 when the monster is within the attack reach" )
         int32            getMonsterInReach() const { return _phase == MonsterHuntPhase::Hunt && computeMonsterDistance() <= _attackReach ? 1 : 0; }
-        AbsolutePosition getPlayerPosition() const { return toAbsolute( _playerPosition ); }
-        AbsolutePosition getMonsterPosition() const { return toAbsolute( _monsterPosition ); }
+        AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
+        AbsolutePosition getMonsterPosition() const { return AbsolutePosition::fromGround( _monsterPosition ); }
         FUNCTION( Watch = "MonsterHunt.PlayerX", Tooltip = "Absolute ground-plane X (m) of the hunter" )
         float32 getPlayerX() const { return _playerPosition._x; }
         /** @brief 감각 반경 안에서 지금 찾을 수 있는 단서입니다. */
@@ -161,10 +161,6 @@ namespace sw
         void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     private:
-        /** @brief 땅 평면 자리를 절대 자리로 바꿉니다(시뮬레이션은 높이를 모른다). */
-        static AbsolutePosition toAbsolute( const float2& position ) { return AbsolutePosition{
-            float3{ position._x, 0.0f, position._y }
- }; }
         /** @brief 씬 데이터의 id 가 모두 카탈로그에 있는지 봅니다. 모르는 id 가 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;
         /** @brief 사냥꾼의 짐(오일 · 물약 · 명상할 술)으로 가방을 엽니다. */

@@ -89,7 +89,7 @@ namespace sw
             Element::of<&SurvivalHorrorCatalog::_monsterCatalog>( "Monster" ),
             Element::of<&SurvivalHorrorCatalog::_lockCatalog>( "Lock" ),
             Element::of<&SurvivalHorrorCatalog::loadSequence>( "Sequence" ),
-            Element::of<&SurvivalHorrorCatalog::loadDocument>( "Document" ),
+            Element::of<&SurvivalHorrorCatalog::_documentCatalog>( "Document" ),
             Element::of<&SurvivalHorrorCatalog::loadDeduction>( "Deduction" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
@@ -141,14 +141,6 @@ namespace sw
             bValid = false;
         }
         return bValid && GameDataXML::addUnique( sequence, context, _sequenceCatalog );
-    }
-
-    bool SurvivalHorrorCatalog::loadDocument( const XMLNode& node, ValidationContext& context )
-    {
-        auto [document, bDocumentRead] = XMLFields::readProperties<SurvivalHorrorDocumentDef>( node, context );
-        if ( bDocumentRead == false )
-            return false;
-        return GameDataXML::addUnique( document, context, _documentCatalog );
     }
 
     bool SurvivalHorrorCatalog::loadDeduction( const XMLNode& node, ValidationContext& context )

@@ -149,11 +149,7 @@ namespace sw
                 _tileViews.show( topology.toOffset( x, y ), pTile != nullptr ? FarmPlotViewComponentInternal::findTileLook( *pTile ) : uint8{ kTileLookNone } );
             }
         }
-        _tileViews.flush( [&manager]( GameObjectHandle& inoutHandle )
-        {
-            manager.destroyGameObject( inoutHandle );
-            inoutHandle = GameObjectHandle{};
-        }, [this, &manager, topology]( size_t tileIndex, uint8 look )
+        _tileViews.flush( manager, [this, &manager, topology]( size_t tileIndex, uint8 look )
         {
             const int2    cell = topology.toCell( static_cast<int32>( tileIndex ) );
             const float32 x    = static_cast<float32>( cell._x ) + FarmPlotViewComponentInternal::kHalfTile;

@@ -126,9 +126,9 @@ namespace sw
         int32 getLeaderHP() const;
         FUNCTION( Watch = "JRPG.LeaderXP", Tooltip = "Experience of the first party member" )
         int32            getLeaderXP() const;
-        AbsolutePosition getPlayerPosition() const { return toAbsolute( _playerPosition ); }
-        AbsolutePosition getGoalPosition() const { return toAbsolute( _goalPosition ); }
-        AbsolutePosition getRestPosition() const { return toAbsolute( _restPosition ); }
+        AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
+        AbsolutePosition getGoalPosition() const { return AbsolutePosition::fromGround( _goalPosition ); }
+        AbsolutePosition getRestPosition() const { return AbsolutePosition::fromGround( _restPosition ); }
         FUNCTION( Watch = "JRPG.PlayerX", Tooltip = "Absolute ground-plane X (m) of the party" )
         float32 getPlayerX() const { return _playerPosition._x; }
         /** @brief 쉼터를 쓸 수 있는 거리 안이면 true 입니다. */
@@ -147,10 +147,6 @@ namespace sw
         /** @brief 타이밍 단계에서 받은 누름을 전투에 답합니다(라운드를 돌리는 동안만 산다). */
         class TimingInput;
 
-        /** @brief 땅 평면 자리를 절대 자리로 바꿉니다(시뮬레이션은 높이를 모른다). */
-        static AbsolutePosition toAbsolute( const float2& position ) { return AbsolutePosition{
-            float3{ position._x, 0.0f, position._y }
- }; }
         /** @brief 씬 데이터(영웅 · 지역 · 보스)를 카탈로그로 봅니다. 모르는 id 가 있거나 비었으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;
         /** @brief 씬 데이터의 영웅으로 파티를 엽니다. */

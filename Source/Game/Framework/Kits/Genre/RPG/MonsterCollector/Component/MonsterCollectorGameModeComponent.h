@@ -100,8 +100,8 @@ namespace sw
         /** @brief 파티 맨 앞 개체의 총 경험치입니다(감시 값). 판이 열리기 전이면 0 입니다. */
         FUNCTION( Watch = "MonsterCollector.LeaderXP", Tooltip = "Total experience of the first party monster" )
         int32            getLeaderXP() const;
-        AbsolutePosition getPlayerPosition() const { return toAbsolute( _playerPosition ); }
-        AbsolutePosition getRestPosition() const { return toAbsolute( _restPosition ); }
+        AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
+        AbsolutePosition getRestPosition() const { return AbsolutePosition::fromGround( _restPosition ); }
         FUNCTION( Watch = "MonsterCollector.PlayerX", Tooltip = "Absolute ground-plane X (m) of the player" )
         float32 getPlayerX() const { return _playerPosition._x; }
         /** @brief 쉼터를 쓸 수 있는 거리 안이면 true 입니다. */
@@ -117,10 +117,6 @@ namespace sw
         void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     private:
-        /** @brief 땅 평면 자리를 절대 자리로 바꿉니다(시뮬레이션은 높이를 모른다). */
-        static AbsolutePosition toAbsolute( const float2& position ) { return AbsolutePosition{
-            float3{ position._x, 0.0f, position._y }
- }; }
         /** @brief 씬 데이터의 시작 개체로 보관함을 엽니다. 모르는 종이거나 하나도 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initializeStorage();
         void               updateExplore( float32 deltaTime );

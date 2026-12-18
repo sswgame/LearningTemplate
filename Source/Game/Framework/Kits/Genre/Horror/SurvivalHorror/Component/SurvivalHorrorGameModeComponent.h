@@ -103,11 +103,7 @@ namespace sw
         /** @brief 이미 줍거나 쓰러뜨린 자리이면 true 입니다. */
         bool isSpotUsed( size_t spot ) const { return spot < _listUsedSpot.size() && _listUsedSpot[spot] == SW_TRUE; }
         /** @brief 플레이어의 절대 자리입니다. */
-        AbsolutePosition getPlayerPosition() const { return toAbsolute( _playerPosition ); }
-        /** @brief 지도 자리(미터)를 절대 자리로 옮깁니다. */
-        static AbsolutePosition toAbsolute( const float2& mapPosition ) { return AbsolutePosition{
-            float3{ mapPosition._x, 0.0f, mapPosition._y }
- }; }
+        AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
         /** @brief 지금 지날 수 있는 연결이면 true 입니다(잠긴 문은 false). */
         bool isLinkOpen( const AreaLink& link ) const { return _graph.canTraverse( link._from, link._to, _flags ); }
         FUNCTION( Watch = "SurvivalHorror.Dark", Tooltip = "1 while the player is in a dark room" )

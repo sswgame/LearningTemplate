@@ -181,7 +181,7 @@ namespace sw
         if ( entry._bJumped == SW_FALSE )
         {
             const float2 plane = _flightPath.computePosition( _flightTime );
-            return AbsolutePosition{ float3( plane._x, _groundHeight + _flightPath._altitude, plane._y ) };
+            return AbsolutePosition::fromGround( plane, _groundHeight + _flightPath._altitude );
         }
         if ( entry._skydiver.isLanded() == false )
             return AbsolutePosition{ entry._skydiver.getPosition() };

@@ -33,9 +33,6 @@ namespace sw
         PROPERTY( DisplayName = "Projectile Height", Tooltip = "Height of a projectile's center above the floor", Units = m )
         float32 _projectileHeight{ 0.4f };
 
-        /** @brief 룸 평면 (x, y) 의 절대 자리를 땅 위 @p height 에 둡니다. */
-        static AbsolutePosition makePosition( const float2& position, float32 height ) { return AbsolutePosition{ float3( position._x, height, position._y ) }; }
-
         /** @brief 보일 공마다 @p show( const AbsolutePosition&, float32 radius, const SRGBColor& color ) 를 부릅니다. 싸움이 없는 룸(`ActionCombatRoom::isActive`)은 부르지 않습니다. */
         template <typename FN>
         void forEachSphere( const ActionCombatRoom& room, const FN& show ) const
@@ -44,10 +41,10 @@ namespace sw
                 return;
             const SRGBColor& combatantColor = room.getKind() == ActionCombatRoomKind::Boss ? _bossCombatantColor : _hallCombatantColor;
             room.forEachLiveCombatant( [this, &show, &combatantColor]( const float2& position, float32 radius )
-            { show( makePosition( position, _combatantHeight ), radius, combatantColor ); } );
+            { show( AbsolutePosition::fromGround( position, _combatantHeight ), radius, combatantColor ); } );
             for ( const ProjectileState& projectile : room.getProjectiles() )
             {
-                show( makePosition( float2{ projectile._position._x, projectile._position._y }, _projectileHeight ), projectile._radius, _projectileColor );
+                show( AbsolutePosition::fromGround( float2{ projectile._position._x, projectile._position._y }, _projectileHeight ), projectile._radius, _projectileColor );
             }
         }
     };

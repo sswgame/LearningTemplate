@@ -243,12 +243,7 @@ namespace sw
             _creatureViews.show( creatureIndex, CreatureView{ listCreature[creatureIndex]._speciesID, listCreature[creatureIndex]._habitat } );
         }
         _creatureViews.endCollect();
-        const auto destroy = [&manager]( GameObjectHandle& inoutHandle )
-        {
-            manager.destroyGameObject( inoutHandle );
-            inoutHandle = GameObjectHandle{};
-        };
-        _objectViews.flush( destroy, [this, &manager, &town]( size_t tileIndex, const hashed_string& object )
+        _objectViews.flush( manager, [this, &manager, &town]( size_t tileIndex, const hashed_string& object )
         {
             const CreatureTownObjectView* const pRow = CreatureTownViewComponentInternal::findView( _listObjectView, object );
             if ( pRow == nullptr )
@@ -263,7 +258,7 @@ namespace sw
                               float2{ static_cast<float32>( tile % town.getWidth() ) + CreatureTownViewComponentInternal::kHalfCell,
                                       static_cast<float32>( tileRow ) + CreatureTownViewComponentInternal::kHalfCell } );
         } );
-        _creatureViews.flush( destroy, [this, &manager, &town]( size_t, const CreatureView& view )
+        _creatureViews.flush( manager, [this, &manager, &town]( size_t, const CreatureView& view )
         {
             const CreatureTownCreatureView* const pRow = CreatureTownViewComponentInternal::findView( _listCreatureView, view._speciesID ); // 검사했다 — 있다
             return pRow != nullptr ? spawnView( manager, pRow->_prefab, computeCreatureCenter( town, town.findHabitat( view._habitat ) ) ) : GameObjectHandle{};

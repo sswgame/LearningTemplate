@@ -100,7 +100,7 @@ namespace sw
         /** @brief 사람의 절대 자리입니다(비행기 · 낙하 높이 포함). 없는 번호면 원점입니다. */
         AbsolutePosition getPersonPosition( int32 person ) const;
         /** @brief 판 좌표(0..맵 크기)의 자리를 땅 위의 절대 자리로 옮깁니다. */
-        AbsolutePosition toAbsolute( const float2& mapPosition ) const { return AbsolutePosition{ float3( mapPosition._x, _groundHeight, mapPosition._y ) }; }
+        AbsolutePosition toAbsolute( const float2& mapPosition ) const { return AbsolutePosition::fromGround( mapPosition, _groundHeight ); }
         /** @brief 플레이어의 체력 비율(0..1, 기절 중이면 0)입니다. */
         float32 computePlayerHealthRatio() const;
         bool    isPlayerDowned() const;

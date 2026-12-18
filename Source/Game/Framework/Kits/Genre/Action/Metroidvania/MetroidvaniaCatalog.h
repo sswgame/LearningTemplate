@@ -251,7 +251,6 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadRules( const XMLNode& root, ValidationContext& context );
         [[nodiscard]] bool           loadAbility( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadPickup( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadEnemy( const XMLNode& node, ValidationContext& context );
 
     private:
