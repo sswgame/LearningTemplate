@@ -373,7 +373,7 @@ namespace sw::editor
         for ( size_t cultureIndex = 0; cultureIndex < cultureCount; ++cultureIndex )
         {
             StringBuilder<constant::buffer::kMax256> cultureHeaderBuilder;
-            cultureHeaderBuilder.appendFormat( "%# (%#/%#)", sheet._listCulture[cultureIndex].c_str(), static_cast<uint64>( _model.countCurrentTranslations( cultureIndex ) ), static_cast<uint64>( sheet._listRecord.size() ) );
+            cultureHeaderBuilder.appendFormat( "%# (%#/%#)", sheet._listCulture[cultureIndex].c_str(), static_cast<uint64>( _model.countCultureProgress( cultureIndex )._currentCount ), static_cast<uint64>( sheet._listRecord.size() ) );
             listCultureHeader.emplace_back( cultureHeaderBuilder.view() );
         }
         vector<EditorTableColumn> listColumn;

@@ -404,17 +404,6 @@ namespace sw::editor
         pushRecordStep( "Confirm Translation", before, record, findRecordIndex( record._key ).value_or( 0 ) );
     }
 
-    uint32 DataTableViewModel::countCurrentTranslations( size_t cultureIndex ) const
-    {
-        uint32 count = 0;
-        for ( const LocalizationRecord& record : _localizationSheet._listRecord )
-        {
-            if ( record._listState[cultureIndex] == TranslationState::Current )
-                ++count;
-        }
-        return count;
-    }
-
     bool DataTableViewModel::addKey( string_view key )
     {
         const bool bCanAdd = key.empty() == false && _localizationSheet._listTablePath.empty() == false && isLocalizationToolRunning() == false;

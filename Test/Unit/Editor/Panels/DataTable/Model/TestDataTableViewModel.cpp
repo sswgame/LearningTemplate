@@ -411,7 +411,7 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmOnlyTouchesStaleAndReview )
 
     model.confirmTranslation( sheet._listRecord[0], 0 );
     SW_EXPECT_TRUE( sheet._listRecord[0]._listState[0] == TranslationState::Current );
-    SW_EXPECT_EQUAL( uint32{ 1 }, model.countCurrentTranslations( 0 ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, model.countCultureProgress( 0 )._currentCount );
 }
 
 // 결함: 원문이 바뀐 뒤 번역이 그대로 맞아도 낡음 표시를 걷을 길이 없었다(글이 같으면 저장이 해시를 건드리지 않았다).
