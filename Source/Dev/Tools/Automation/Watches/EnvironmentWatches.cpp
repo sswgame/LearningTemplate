@@ -1,7 +1,7 @@
 /**
  * @file EnvironmentWatches.cpp
  * @brief 환경 계통(표면 발자국 · 변형 · 물 · 부력 · 배 · 지형 충돌 · 수풀 영향 · 바람)의 자동화 감시 값과 개발 명령입니다.
- * @details 기능 .cpp 끝에 있던 등록 블록을 그대로 옮겼다 — 배포 엔진에 컴파일되지 않게 개발 도구가 짓는다. 본문은 기능 형식의 공개 조회만 읽는다.
+ * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 본문은 기능 형식의 공개 조회만 읽는다.
  */
 #include "pch.h"
 
@@ -84,7 +84,6 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
-// Engine/Environment/Surface/SurfaceFootprintSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace
@@ -238,11 +237,7 @@ namespace sw
                                (&SurfaceFootprintSystemInternal::tryGetLastSound<true, true>), true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepEffectOn, "Surface.ObjectFootstepEffectOn", "Effect of the target object's last footstep on the surface kind named key (none: no effect)",
                                (&SurfaceFootprintSystemInternal::tryGetLastEffect<true, true>), true, true, Simulation );
-} // namespace sw
 
-// Engine/Environment/Surface/SurfaceDeformSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct SurfaceDeformSystemInternal
@@ -323,11 +318,7 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformHeld, "Surface.DeformHeld", "Stamps held on the surface deform layer now", &SurfaceDeformSystemInternal::tryGetHeld, false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformWetTexels, "Surface.DeformWetTexels", "Texels of the surface deform layer still wet from wet footprints", &SurfaceDeformSystemInternal::tryGetWetTexels,
                                false, false, Render );
-} // namespace sw
 
-// Engine/Environment/Water/BoatComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct BoatWatchesInternal
@@ -400,11 +391,7 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( boatRollPeak, "Boat.RollPeak", "Largest roll (rad) of the boat on target over the last 4-8 seconds", &BoatWatchesInternal::tryGetRollPeak, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( boatPitchPeak, "Boat.PitchPeak", "Largest pitch (rad) of the boat on target over the last 4-8 seconds", &BoatWatchesInternal::tryGetPitchPeak, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( boatSailForce, "Boat.SailForce", "Forward force (N) the sail of the boat on target gave in the last physics step", &BoatWatchesInternal::tryGetSailForce, true, false, Simulation );
-} // namespace sw
 
-// Engine/Environment/Water/WaterBodyComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct WaterBodyWatchesInternal
@@ -422,11 +409,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( waterRiverPointCount, "Water.RiverPointCount", "River path points of the target's water body", &WaterBodyWatchesInternal::tryGetRiverPointCount, true, false, Simulation );
-} // namespace sw
 
-// Engine/Environment/Foliage/FoliageInfluencerComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct FoliageInfluencerWatchesInternal
@@ -449,11 +432,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( foliageInfluencerCount, "Foliage.InfluencerCount", "Active foliage influencer spheres in the scene (grass bends around them)", &FoliageInfluencerWatchesInternal::tryGetInfluencerCount, Simulation );
-} // namespace sw
 
-// Engine/Physics/Wind/WindComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct WindWatchesInternal
@@ -474,11 +453,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( windSpeed, "Wind.Speed", "Wind speed of the scene (m/s, authored speed x weather scale, without gusts)", &WindWatchesInternal::tryGetSpeed, false, false, Simulation );
-} // namespace sw
 
-// Engine/Environment/Surface/GroundSurfaceComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct GroundSurfaceComponentWatchesInternal
@@ -546,17 +521,12 @@ namespace sw
     SW_DEV_COMMAND( SurfaceProbe, "surface.probe", "surface.probe <object> [length]",
                     "Print the surface under an object's feet: kind, source (collider, terrain layer, water), material, normal, surface velocity, water depth, wetness, move scale",
                     &GroundSurfaceComponentWatchesInternal::runProbe );
-} // namespace sw
 
-// Engine/Environment/Foliage/FoliageTerrainFollowerSubsystem.cpp 에서 옮긴 감시 읽기(아래 등록이 부른다).
-namespace sw
-{
     namespace
     {
         /**
          * @brief 활성 씬의 폴리지가 지형 편집을 아직 따라가지 못했으면 진행 중(따라가는 폴리지 수)입니다 - 편집 뒤 가라앉는 시간과 다시 계산 사이에 찍힌 사진은 편집 전 배치를 담는다.
          *        시나리오가 고정 대기로 그 시간을 넉넉히 흘려 숨기던 것을 캡처 쪽이 기다린다(flowterrain 의 지형 편집 뒤 나무 한 그루가 남았다).
-         *        주인 곁에서 등록한다 - 예전에는 자동화 층(11)의 공용 파일이 이 층(8) 헤더를 읽었다.
          */
         AutomationReadiness getFoliageFollowingTerrainReadiness()
         {
@@ -572,17 +542,9 @@ namespace sw
             return behind > 0 ? AutomationReadiness::waiting( behind, "foliage still follows a terrain edit" ) : AutomationReadiness::ready();
         }
     } // namespace
-} // namespace sw
 
-// Engine/Environment/Foliage/FoliageTerrainFollowerSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     SW_AUTOMATION_BLOCKER( foliageFollowingTerrain, "FoliageFollowingTerrain", &getFoliageFollowingTerrainReadiness, Capture );
-} // namespace sw
 
-// Engine/Environment/Foliage/FoliageComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct FoliageDrawWatchesInternal

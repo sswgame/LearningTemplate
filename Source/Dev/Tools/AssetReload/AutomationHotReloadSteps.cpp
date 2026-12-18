@@ -1,6 +1,6 @@
 /**
  * @file AutomationHotReloadSteps.cpp
- * @brief 플레이 중 리로드 단계 `OverwriteConfig` · `RestoreOverwrites` 와 판 표 읽기를 구현합니다. `RebuildModule` 은 모듈 리로드가 있는 구성만 짓는 `ModuleReload/ModuleRebuildStep.cpp` 에 있다.
+ * @brief 플레이 중 리로드 단계 `OverwriteConfig` · `RestoreOverwrites` 와 판 표 읽기를 구현합니다. `RebuildModule` 은 모듈 리로드가 있는 구성만 짓는 `ModuleReload/ModuleRebuildAutomationSteps.cpp` 에 있다.
  */
 #include "pch.h"
 

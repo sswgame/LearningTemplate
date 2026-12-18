@@ -1,7 +1,7 @@
 /**
  * @file NavigationWatches.cpp
  * @brief 내비게이션의 자동화 감시 값(경로 · 에이전트 · 스트리밍 타일)입니다.
- * @details 기능 .cpp 끝에 있던 등록 블록을 그대로 옮겼다 — 배포 엔진에 컴파일되지 않게 개발 도구가 짓는다. 본문은 기능 형식의 공개 조회만 읽는다.
+ * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 본문은 기능 형식의 공개 조회만 읽는다.
  */
 #include "pch.h"
 
@@ -41,7 +41,6 @@
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-// Engine/Navigation/Scene/SceneNavigationSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace

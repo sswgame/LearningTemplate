@@ -64,7 +64,7 @@ namespace sw
         void clear();
 
         /** @brief 실행기 줄(`kRunnerPrefix` 로 시작)이면 true 입니다. @p message 는 로그 본문입니다. 게이트 판정은 이것을 보지 않는다. */
-        static bool isExemptMessage( string_view message );
+        static bool isRunnerMessage( string_view message );
 
         /**
          * @brief 줄 하나를 판정합니다(단위 테스트와 같은 `LogCheck::classify`). @p id 가 비었으면 id 없는 줄입니다. 아무 스레드에서나 부를 수 있다(에디터 콘솔은 `Declared` 를 흐리게 그린다).

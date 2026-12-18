@@ -1,7 +1,7 @@
 /**
  * @file CaptureWatches.cpp
  * @brief 캡처 준비 판정(`CaptureReadiness`)의 자동화 감시 값 `Assets.Pending` 과, 받았지만 아직 쓰지 않은 스크린샷의 끝 차단 조건 `ScreenshotRequests` 입니다.
- * @details 둘 다 렌더러가 비우는 일이라 그 곁(`Renderer/`)에서 등록한다 — 전용 서버는 이 폴더를 짓지 않고 찍을 그림도 없다. 렌더 정착 감시 값(`Render.*`)은 `Frame/View/RenderStabilityWatches.cpp` 에 있다.
+ * @details 둘 다 렌더러가 비우는 일이라 클라이언트 개발 도구가 등록한다 — 전용 서버는 이 폴더를 짓지 않고 찍을 그림도 없다. 렌더 정착 감시 값(`Render.*`)은 `RenderStabilityWatches.cpp` 에 있다.
  *          에셋 일은 바깥 일(워커 로드 · GPU)이라 벽시계 감시 값이다.
  */
 #include "pch.h"

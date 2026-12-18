@@ -110,7 +110,7 @@ namespace sw
 
     void AutomationScenarioChain::begin( vector<string> listPath, ScenarioFailurePolicy failurePolicy, uint32 repeatedFailureLimit )
     {
-        SW_ASSERT( repeatedFailureLimit > 0 ); // 정책 읽기(`AutomationRunPolicy::parse`)가 1 이상을 보장한다
+        SW_ASSERT( repeatedFailureLimit > 0 ); // 정책 읽기(`AutomationRunPolicy::load` 의 `Min = 1`)가 1 이상을 보장한다
         *this                 = AutomationScenarioChain{};
         _listPath             = std::move( listPath );
         _repeatedFailureLimit = repeatedFailureLimit;

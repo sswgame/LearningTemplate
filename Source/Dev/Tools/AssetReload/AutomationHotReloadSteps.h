@@ -59,7 +59,7 @@ namespace sw
     /**
      * @struct AutomationHotReloadSteps
      * @brief 리로드 단계의 순수 판정입니다(파일 · 실행 없이 단위 테스트가 부른다). `OverwriteConfig` · `RestoreOverwrites` 는 이 .cpp 가, `RebuildModule` 은
-     *        `ModuleReload/ModuleRebuildStep.cpp` 가 등록한다 — 정적 모듈 구성(`SW_STATIC_MODULES`)은 모듈 리로드 폴더를 짓지 않아 그 단계가 없다.
+     *        `ModuleReload/ModuleRebuildAutomationSteps.cpp` 가 등록한다 — 정적 모듈 구성(`SW_STATIC_MODULES`)은 모듈 리로드 폴더를 짓지 않아 그 단계가 없다.
      */
     struct SW_DEV_TOOLS_API AutomationHotReloadSteps
     {

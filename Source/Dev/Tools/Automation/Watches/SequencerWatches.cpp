@@ -1,7 +1,7 @@
 /**
  * @file SequencerWatches.cpp
  * @brief 시퀀서 재생기의 자동화 감시 값(프레임 · 기록 · 재생 속도 · 입력 막기 · 바인딩)입니다.
- * @details 기능 .cpp 의 등록 블록과 그 블록만 부르던 Internal 함수를 옮겼다 — 배포 엔진에 컴파일되지 않게 개발 도구가 짓는다. 본문은 기능 형식의 공개 조회만 읽는다.
+ * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 본문은 기능 형식의 공개 조회만 읽는다.
  */
 #include "pch.h"
 
@@ -31,7 +31,6 @@
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
-// Engine/Sequencer/SequencePlayerComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace

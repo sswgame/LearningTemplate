@@ -1,7 +1,7 @@
 /**
  * @file ConfigHotReloadSubsystem.h
  * @brief 실행 중 `Config/` 의 설정 JSON 이 바뀌면 다시 읽습니다(개발 빌드만 — 배포 빌드는 이 폴더를 짓지 않는다).
- * @details 예전에는 편집기(`ConfigHotReload`)에만 있어 편집기 없이 띄운 개발 실행은 설정을 다시 읽지 못했다. 엔진 서브시스템이라 App · 전용 서버 · 편집기가 모두 같다.
+ * @details 엔진 서브시스템이라 App · 전용 서버 · 편집기가 모두 같다.
  *          - 호스트 설정(`ConfigSubsystem` 가 파일에서 읽은 것)은 `ConfigSubsystem::reloadConfigFile` 이 제자리에서 다시 읽고 알린다.
  *          - 그 밖의 파일은 등록된 처리기(`registerFileHandler`)가 맡는다 — 편집기는 도구 기본값 파일을 여기에 건다.
  *          - 앱이 다시 쓰는 파일(`EditorPreferences.json` · 레이아웃)은 처리기가 맡지 않으면 지나간다(`NotTracked`).

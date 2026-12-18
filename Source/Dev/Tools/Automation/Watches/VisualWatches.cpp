@@ -1,7 +1,7 @@
 /**
  * @file VisualWatches.cpp
  * @brief 보이는 계통(메시 LOD · 빛 · VFX 풀)의 자동화 감시 값과 개발 명령입니다.
- * @details 기능 .cpp 끝에 있던 등록 블록을 그대로 옮겼다 — 배포 엔진에 컴파일되지 않게 개발 도구가 짓는다. 본문은 기능 형식의 공개 조회만 읽는다.
+ * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 본문은 기능 형식의 공개 조회만 읽는다.
  */
 #include "pch.h"
 
@@ -61,7 +61,6 @@
 #include "Engine/Visual/MeshLODSettings.h"
 #include "Engine/Visual/MeshLODSubsystem.h"
 
-// Engine/Visual/MeshLODSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace
@@ -128,11 +127,7 @@ namespace sw
     SW_DEV_COMMAND( MeshLODExplain, "lod.explain", "lod.explain <object>",
                     "Explain the LOD pick of an object's meshes: current level, screen size, thresholds and who picks (cpu, gpu, forced, section)", &MeshLODDiagnosticsInternal::runExplain );
     SW_AUTOMATION_QUERY_WATCH( meshLODIndex, "Mesh.LODIndex", "Current LOD level of the target's first mesh component", &MeshLODDiagnosticsInternal::tryGetLODIndex, true, false, Simulation );
-} // namespace sw
 
-// Engine/Visual/Component/LightComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct LightWatchesInternal
@@ -150,11 +145,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( lightIntensity, "Light.Intensity", "Current intensity of the target's light (authored intensity x weather scale)", &LightWatchesInternal::tryGetIntensity, true, false, Simulation );
-} // namespace sw
 
-// Engine/VFX/VFXEffectPoolSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct VFXEffectPoolWatchesInternal
@@ -182,11 +173,7 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( vfxPoolPlayed, "VFX.PoolPlayed", "Times the pooled one-shot effect at path key played in this scene (cumulative)", &VFXEffectPoolWatchesInternal::tryGetPlayed, false,
                                true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( vfxPoolSize, "VFX.PoolSize", "Objects the pool of the one-shot effect at path key has made", &VFXEffectPoolWatchesInternal::tryGetPoolSize, false, true, Simulation );
-} // namespace sw
 
-// Engine/VFX/VFXComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     namespace
     {
         struct VFXComponentWatchesInternal
@@ -232,11 +219,7 @@ namespace sw
 
     SW_AUTOMATION_QUERY_WATCH( vfxParticlesInBox, "VFX.ParticlesInBox", "CPU particles of the target's effect inside the world box key 'minX minY minZ maxX maxY maxZ'",
                                &VFXComponentWatchesInternal::tryGetParticlesInBox, true, true, Render );
-} // namespace sw
 
-// Engine/Visual/TextureStreamingSubsystem.cpp 에서 옮긴 감시 읽기(아래 등록이 부른다).
-namespace sw
-{
     namespace
     {
         /** @brief 감시 값 `Texture.StreamingQueueCount` 입니다. 위쪽 밉을 기다리거나 읽는 중이거나 업로드 중인 텍스처 요청 수(텍스처 로드 큐 — `TextureCache::captureStreamingQueue`)입니다. */
@@ -250,11 +233,7 @@ namespace sw
             return true;
         }
     } // namespace
-} // namespace sw
 
-// Engine/Visual/TextureStreamingSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
     SW_AUTOMATION_WATCH( textureStreamingQueueCount, "Texture.StreamingQueueCount",
                          "Texture mip requests waiting, reading or uploading (the texture load queue, ordered by streaming priority then screen size; world.streamqueue lists them)",
                          &tryGetTextureStreamingQueueCount, Render );
