@@ -12,13 +12,8 @@ namespace sw
         _listFlag.resize( slotCount, 0u );
         if ( slotCount >= oldCount )
             return;
-        size_t keptCount = 0;
-        for ( const uint32 slot : _listSlot )
-        {
-            if ( slot < slotCount )
-                _listSlot[keptCount++] = slot;
-        }
-        _listSlot.resize( keptCount );
+        VectorUtil::removeIf( _listSlot, [slotCount]( const uint32 slot )
+        { return slot >= slotCount; } );
     }
 
     void GPUSceneDirtySlots::mark( uint32 slot )

@@ -31,14 +31,7 @@ namespace sw
         {
             _listChangedScratch.push_back( slot );
         }
-        VectorUtil::sort( _listChangedScratch );
-        size_t uniqueCount = 0;
-        for ( const uint32 slot : _listChangedScratch )
-        {
-            if ( uniqueCount == 0 || _listChangedScratch[uniqueCount - 1] != slot )
-                _listChangedScratch[uniqueCount++] = slot;
-        }
-        _listChangedScratch.resize( uniqueCount );
+        VectorUtil::sortUnique( _listChangedScratch );
 
         // 1) 바뀐 칸 · 사라진 꼬리가 들고 있던 열쇠. 같은 프레임에 다른 칸이 받은 열쇠만 이어받고 나머지는 버린다 — 그리지 않은 물체가 오래된 행렬로 긴 속도를 내지 않는다.
         _mapReleasedWorld.clear();

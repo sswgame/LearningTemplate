@@ -624,11 +624,10 @@ namespace sw
                 ++_snapshot._spinInstanceCount;
             pendingJob[enter._slot] = instance;
         }
-        VectorUtil::sort( _listScratchDirtySlot );
-        for ( size_t index = 0; index < _listScratchDirtySlot.size(); ++index )
+        VectorUtil::sortUnique( _listScratchDirtySlot ); // 키가 바뀐 후보는 빠짐 · 들어옴 둘 다다
+        for ( const uint32 slot : _listScratchDirtySlot )
         {
-            if ( index == 0 || _listScratchDirtySlot[index] != _listScratchDirtySlot[index - 1] ) // 키가 바뀐 후보는 빠짐 · 들어옴 둘 다다
-                appendDirtySlot( _listScratchDirtySlot[index], bTooManyRuns );
+            appendDirtySlot( slot, bTooManyRuns );
         }
 
         // 3) 차례 다시 쓰기 — 배치 순서는 그대로 두고 배치마다 남은 구성원 뒤에 들어온 구성원을 붙인다. 배치 표의 차례 · 가시 구간과 원소 표를 함께 다시 쓴다.
@@ -970,16 +969,15 @@ namespace sw
 
     void GPUSceneBuilder::moveTransformSlotsWithoutCandidate( uint32 meshCount )
     {
-        size_t keptCount = 0;
-        for ( const uint32 slot : _listTransformDirtyPrimitive )
+        // 후보가 없는 칸은 트랜스폼 목록에서 빼고 더티 목록으로 옮긴다(remove_if 는 원소마다 서술을 한 번 부른다).
+        VectorUtil::removeIf( _listTransformDirtyPrimitive, [this, meshCount]( const uint32 slot )
         {
             const uint32 candidateIndex = ( slot < meshCount ) ? _listPrimitiveToCandidate[slot] : kInvalidCandidateIndex;
             if ( candidateIndex < _lastCandidateCount )
-                _listTransformDirtyPrimitive[keptCount++] = slot;
-            else
-                _listDirtyPrimitive.push_back( slot );
-        }
-        _listTransformDirtyPrimitive.resize( keptCount );
+                return false;
+            _listDirtyPrimitive.push_back( slot );
+            return true;
+        } );
     }
 
     void GPUSceneBuilder::populateFromScene( Scene* pScene, const float3& cameraPosition )
