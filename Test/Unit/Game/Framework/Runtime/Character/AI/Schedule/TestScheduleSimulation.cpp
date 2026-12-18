@@ -191,6 +191,28 @@ SW_TEST_CASE( ScheduleSimulationTest, SameInputsGiveTheSameState )
 }
 
 /**
+ * @brief [ScheduleSimulationTest] 자리 번호로 읽은 NPC 정의(`getNPCDef`)는 그 자리의 id 로 카탈로그에서 찾은 정의와 같다
+ * @details 농장 마을은 프레임마다 id 로 찾지 않고 자리 번호로 이동 속도를 읽는다. 두 길이 다른 정의를 가리키면 몸이 다른 NPC 의 속도로 따라간다.
+ */
+SW_TEST_CASE( ScheduleSimulationTest, NPCDefByIndexMatchesTheCatalogLookup )
+{
+    sw::ScheduleCatalog catalog;
+    registerCatalog( catalog );
+    const sw::ScheduleSimulationRules settings;
+    sw::ScheduleSimulation            schedule;
+    SW_REQUIRE_TRUE( schedule.initialize( catalog, settings, 6 * kHour ) );
+    SW_REQUIRE_EQUAL( 2, schedule.getNPCCount() );
+    for ( int32 npcIndex = 0; npcIndex < schedule.getNPCCount(); ++npcIndex )
+    {
+        const sw::NPCScheduleDef* pFound = catalog.findNPC( schedule.getNPCID( npcIndex ) );
+        SW_REQUIRE_TRUE( pFound != nullptr );
+        const sw::NPCScheduleDef& byIndex = schedule.getNPCDef( npcIndex );
+        SW_EXPECT_TRUE( byIndex._id == pFound->_id );
+        SW_EXPECT_EQUAL( pFound->_unitsPerMinute, byIndex._unitsPerMinute );
+    }
+}
+
+/**
  * @brief [ScheduleSimulationTest] 엄격도 — 같은 파일의 없는 장소 · 아키타입은 로드 실패다(참조 표), 모르는 활동도 로드 실패다(코드 등록 이름). 예전에는 경고하고 그 칸 · 연결만 뺐다
  */
 SW_TEST_CASE( ScheduleSimulationTest, BrokenLinksFailTheLoad )
