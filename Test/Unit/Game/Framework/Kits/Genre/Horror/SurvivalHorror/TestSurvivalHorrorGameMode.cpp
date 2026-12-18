@@ -4,7 +4,6 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 
 #include "Core/File/FileUtil.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Object/Component/ComponentStateCodec.h"
@@ -17,6 +16,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Time/FixedStepTestRun.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
@@ -104,13 +104,12 @@ namespace
         static void walkEast( GameObjectManager& manager, SurvivalHorrorGameModeComponent& director, float32 seconds )
         {
             SurvivalHorrorCommand command;
-            command._move         = float2{ 1.0f, 0.0f };
-            const int32 stepCount = MathUtil::roundToInt<int32>( seconds / kSurvivalGameModeStep );
-            for ( int32 step = 0; step < stepCount; ++step )
+            command._move = float2{ 1.0f, 0.0f };
+            test::FixedStepTestRun::run( seconds, kSurvivalGameModeStep, [&]()
             {
                 (void)director.submitPlayerInput( command ); // 끝난 판이면 거절한다
                 manager.update( GameSeconds{ kSurvivalGameModeStep } );
-            }
+            } );
         }
 
         static void pressUse( GameObjectManager& manager, SurvivalHorrorGameModeComponent& director )
