@@ -251,6 +251,23 @@ namespace sw
             uint8* _pMapped{ nullptr }; ///< 영속 매핑 주소. 버퍼가 없으면 nullptr
             uint32 _buffer{ 0 };        ///< GL 버퍼 이름. 0 이면 없다
         };
+        /**
+         * @brief 영속 매핑한 전송 링 하나(업로드 또는 되읽기)와 그 단독 버퍼입니다. 두 방향이 같은 몸통을 쓴다(DX12 · Vulkan 의 `createStagingRing` 자리).
+         * @details 업로드 구간은 전송 시리얼이 워터마크를 지나면, 되읽기 구간은 `takeTextureReadback`(`free`) · `discardTextureReadback`(`markSubmitted`)으로 돌아온다.
+         */
+        struct OpenGLTransferRing
+        {
+            RHIStagingAllocator      _allocator;
+            OpenGLSoloTransferBuffer _solo;               ///< 링보다 큰 한 장의 일회성 버퍼. 컨텍스트를 쥔 스레드만 만들고 지운다
+            uint8*                   _pMapped{ nullptr }; ///< 링의 영속 매핑 주소(COHERENT). 링이 없으면 nullptr
+            uint32                   _buffer{ 0 };        ///< 링 PBO 이름. 0 이면 링이 없다(GL 4.4 미만) — 전송은 Rejected 다
+            uint32                   _mapFlags{ 0 };      ///< 링 · 단독 버퍼의 저장소 · 매핑 플래그
+
+            /** @brief 구간 @p span 의 바이트 주소입니다(단독 구간이면 단독 버퍼의 시작). */
+            [[nodiscard]] uint8* getBytes( const RHIStagingSpan& span ) const { return span.isSolo() ? _solo._pMapped : _pMapped + span.getOffsetBytes(); }
+            /** @brief 구간 @p span 을 담은 GL 버퍼 이름입니다(`GL_PIXEL_UNPACK_BUFFER` · `GL_PIXEL_PACK_BUFFER` 로 건다). */
+            [[nodiscard]] uint32 getBuffer( const RHIStagingSpan& span ) const { return span.isSolo() ? _solo._buffer : _buffer; }
+        };
         struct OpenGLTextureRecord;
 
         /// @brief GLuint 텍스처와 타깃, 포맷입니다.
@@ -405,57 +422,39 @@ namespace sw
          */
         void loadCore46Extensions();
 
-        [[nodiscard]] bool initializeStagingRing( uint64 capacityBytes, uint64 soloMaxBytes );
-        /** @brief 링의 매핑을 풀고 버퍼를 지웁니다. 컨텍스트를 쥔 채, 전송이 모두 끝난 뒤(`waitIdle` 다음) 부릅니다. */
-        void shutdownStagingRing();
         /**
-         * @brief 업로드 바이트 @p sizeBytes 를 담을 링 구간을 잡습니다. 컨텍스트가 없어도 부를 수 있습니다(복사는 컨텍스트 밖에서 한다).
+         * @brief 전송 링 @p ring(저장소 · 매핑 플래그 @p mapFlags 의 영속 매핑 PBO)을 만듭니다. 초기화 끝에 컨텍스트를 쥔 채 부릅니다.
+         * @param soloMaxBytes 링보다 큰 한 장을 일회성 버퍼로 받는 상한입니다(`RHIStagingAllocator::initialize`).
+         * @param pSettingName 용량 설정 칸 이름(로그용)
+         * @return `GL_ARB_buffer_storage`(GL 4.4)가 없어 링을 만들지 않았어도 true 입니다(그때 그 방향 전송은 모두 `Rejected`). 용량 설정이 0 이거나 GL 이 버퍼를 만들지 못하면 false 입니다.
+         */
+        [[nodiscard]] bool initializeTransferRing( OpenGLTransferRing& ring, uint64 capacityBytes, uint64 soloMaxBytes, uint32 mapFlags, const utf8* pSettingName );
+        /** @brief 링의 매핑을 풀고 버퍼를 지웁니다. 컨텍스트를 쥔 채, 전송이 모두 끝난 뒤(`waitIdle` 다음) 부릅니다. */
+        void shutdownTransferRing( OpenGLTransferRing& ring );
+        /**
+         * @brief 바이트 @p sizeBytes 를 담을 링 구간을 잡습니다. 컨텍스트가 없어도 부를 수 있습니다(복사는 컨텍스트 밖에서 한다).
          * @details 링이 차 있으면 끝난 펜스를 한 번 모아(컨텍스트를 잠깐 빌린다) 다시 시도한다 — 프레임을 돌리지 않는 동기 대기(`submitWhileBusy`)도 링을 비우게 한다(계약 7).
+         *          되읽기 구간은 GPU 완료가 아니라 CPU 가 다 읽었을 때 돌아오고, 버린 읽기의 구간만 펜스가 지나면 돌아온다.
          *          링보다 큰 한 장은 할당기가 단독 구간을 내주면 그 크기의 일회성 영속 매핑 버퍼를 만든다(`attachSoloBuffer`, 컨텍스트를 잠깐 빌린다).
          * @return 잡았으면 `Accepted`, 지금 차 있으면 `Busy`, 링이 없거나 링과 단독 상한을 모두 넘거나 장치를 잃었으면 이유를 로그로 남기고 `Rejected` 입니다
          *         (옮기고 놓고 남기는 일은 `RHIStagingAllocator::completeAllocation` 한 곳).
          */
-        [[nodiscard]] RHISubmitResult allocateStagingSpan( uint64 sizeBytes, const utf8* pCaller, RHIStagingSpan& outSpan );
-        /**
-         * @brief 텍스처 되읽기 링(`GL_MAP_READ_BIT` 영속 매핑 PBO)을 만듭니다. 초기화 끝에 컨텍스트를 쥔 채 부릅니다.
-         * @param soloMaxBytes 링보다 큰 읽기 한 장을 일회성 버퍼로 받는 상한입니다(`RHIStagingAllocator::initialize`).
-         * @return `GL_ARB_buffer_storage`(GL 4.4)가 없어 링을 만들지 않았어도 true 입니다(그때 되읽기는 모두 `Rejected`). 용량 설정이 0 이거나 GL 이 버퍼를 만들지 못하면 false 입니다.
-         */
-        [[nodiscard]] bool initializeReadbackRing( uint64 capacityBytes, uint64 soloMaxBytes );
-        /** @brief 되읽기 링의 버퍼를 지웁니다. `shutdownStagingRing` 과 같은 때에 부릅니다. 가져가지 않은 되읽기의 구간은 버려진다. */
-        void shutdownReadbackRing();
+        [[nodiscard]] RHISubmitResult allocateStagingSpan( OpenGLTransferRing& ring, uint64 sizeBytes, const utf8* pCaller, RHIStagingSpan& outSpan );
         /**
          * @brief 영속 매핑 링 버퍼 하나를 만들고 매핑합니다(`glBufferStorage` + `glMapBufferRange`, 저장소 플래그 = @p mapFlags).
          * @return 매핑 주소입니다. 만들거나 매핑하지 못하면 버퍼를 지우고 nullptr 이며 @p outBuffer 는 0 입니다.
          */
         [[nodiscard]] uint8* createPersistentRingBuffer( uint64 capacityBytes, uint32 mapFlags, uint32& outBuffer );
         /**
-         * @brief 되읽기 바이트 @p sizeBytes 를 담을 링 구간을 잡습니다. 컨텍스트가 없어도 부를 수 있습니다.
-         * @details 되읽기 구간은 GPU 완료가 아니라 CPU 가 다 읽었을 때(`takeTextureReadback`) 돌아온다. 버린 읽기의 구간만 펜스가 지나면 돌아오므로, 차 있으면 펜스를 한 번 모은 뒤 다시 본다.
-         *          링보다 큰 한 장은 업로드와 같이 단독 구간과 일회성 버퍼로 받는다.
-         * @return 잡았으면 `Accepted`, 앞선 되읽기를 아직 가져가지 않아 차 있으면 `Busy`, 링이 없거나 링과 단독 상한을 모두 넘거나 장치를 잃었으면 이유를 로그로 남기고 `Rejected` 입니다
-         *         (옮기는 곳은 업로드와 같은 `RHIStagingAllocator::completeAllocation`).
-         */
-        [[nodiscard]] RHISubmitResult allocateReadbackSpan( uint64 sizeBytes, RHIStagingSpan& outSpan );
-        /**
          * @brief 할당기가 내준 단독 구간 @p span 에 그 크기의 영속 매핑 버퍼를 만들어 붙입니다. 컨텍스트를 빌린다(이미 쥐었으면 그대로).
          * @details 앞선 단독 구간의 버퍼가 아직 남아 있으면(할당기는 이미 돌려받았다) 먼저 지운다. 만든 버퍼는 메모리 추적기의 Staging 에 올린다.
          * @return 붙였으면 `Accepted`. 컨텍스트를 얻지 못하면 `Busy`, 버퍼를 만들지 못하면 `Rejected` 이고 두 경우 모두 구간을 할당기에 돌려준다.
          */
-        [[nodiscard]] RHISubmitResult attachSoloBuffer( RHIStagingAllocator& ring, OpenGLSoloTransferBuffer& rSolo, RHIStagingSpan& span, uint32 mapFlags,
-                                                        const utf8* pCaller );
+        [[nodiscard]] RHISubmitResult attachSoloBuffer( OpenGLTransferRing& ring, RHIStagingSpan& span, const utf8* pCaller );
         /** @brief 단독 버퍼를 지우고 메모리 추적기에서 내립니다. 컨텍스트를 쥔 채 부릅니다. 버퍼가 없으면 아무것도 하지 않습니다. */
         void deleteSoloBuffer( OpenGLSoloTransferBuffer& rSolo );
         /** @brief 할당기가 단독 구간을 돌려받았으면 그 버퍼를 지웁니다. 컨텍스트를 쥔 채 `retireFinishedTransfers` 가 부릅니다. */
-        void deleteIdleSoloBuffer( RHIStagingAllocator& ring, OpenGLSoloTransferBuffer& rSolo, uint64 completedSerial );
-        /** @brief 업로드 구간 @p span 의 바이트를 쓸 매핑 주소입니다(단독 구간이면 단독 버퍼의 시작). */
-        [[nodiscard]] uint8* getStagingBytes( const RHIStagingSpan& span ) const;
-        /** @brief 업로드 구간 @p span 을 담은 GL 버퍼 이름입니다(`GL_PIXEL_UNPACK_BUFFER` 로 건다). */
-        [[nodiscard]] uint32 getStagingBuffer( const RHIStagingSpan& span ) const;
-        /** @brief 되읽기 구간 @p span 의 바이트를 읽을 매핑 주소입니다(단독 구간이면 단독 버퍼의 시작). */
-        [[nodiscard]] const uint8* getReadbackBytes( const RHIStagingSpan& span ) const;
-        /** @brief 되읽기 구간 @p span 을 담은 GL 버퍼 이름입니다(`GL_PIXEL_PACK_BUFFER` 로 건다). */
-        [[nodiscard]] uint32 getReadbackBuffer( const RHIStagingSpan& span ) const;
+        void deleteIdleSoloBuffer( OpenGLTransferRing& ring, uint64 completedSerial );
 
         /** @brief 컴퓨트 루트 상수 UBO 를 확보합니다. */
         [[nodiscard]] bool ensureRootConstantUbo( RHIBindPoint point );
@@ -603,26 +602,14 @@ namespace sw
         RHITransferFenceQueue<void*> _transferQueue;
         /// @brief 아직 가져가지 않은 텍스처 읽기가 결과를 받는 되읽기 링 구간입니다. 바이트는 펜스가 지난 뒤 `takeTextureReadback` 이 컨텍스트 밖에서 복사한다.
         RHIPendingReadbackTable<RHIStagingSpan> _readbackTable;
-        /// @brief 업로드 스테이징 링의 구간 할당기입니다. 구간은 전송 시리얼이 워터마크를 지나면 돌아옵니다(`_transferSerials`).
-        RHIStagingAllocator _stagingRing;
-        /// @brief 링의 영속 매핑 주소입니다(`GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT`). 어느 스레드에서나 할당기가 내준 구간에만 씁니다. 링이 없으면 nullptr 입니다.
-        uint8* _pStagingRingMapped;
-        /// @brief 텍스처 되읽기 링의 구간 할당기입니다. 구간은 시리얼이 아니라 `takeTextureReadback`(`free`) · `discardTextureReadback`(`markSubmitted`)으로 돌아옵니다.
-        RHIStagingAllocator _readbackRing;
-        /// @brief 되읽기 링의 영속 매핑 주소입니다(`GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT`). 펜스가 지난 구간만 읽습니다. 링이 없으면 nullptr 입니다.
-        const uint8* _pReadbackRingMapped;
-        /// @brief 업로드 링보다 큰 한 장의 일회성 버퍼입니다. 컨텍스트를 쥔 스레드만 만들고 지우며, 할당기가 단독 구간을 내준 동안은 바뀌지 않는다.
-        OpenGLSoloTransferBuffer _stagingSolo;
-        /// @brief 되읽기 링보다 큰 한 장의 일회성 버퍼입니다. 규칙은 `_stagingSolo` 와 같다.
-        OpenGLSoloTransferBuffer _readbackSolo;
+        OpenGLTransferRing                      _stagingRing;  ///< 업로드 링(`GL_MAP_WRITE_BIT`). 어느 스레드에서나 할당기가 내준 구간에만 쓴다
+        OpenGLTransferRing                      _readbackRing; ///< 텍스처 되읽기 링(`GL_MAP_READ_BIT`). 펜스가 지난 구간만 읽는다
 
         sw::unique_ptr<OpenGLRHICommandContext> _frameStreamContext;
 
         // 8바이트보다 작은 필드는 끝에 모은다. 큰 필드 사이에 끼면 필드마다 패딩이 생긴다.
         uint32 _arrRootConstantUbo[RHIRecordingBindings::kBindPointCount];
-        uint32 _stagingRingBuffer;  ///< 스테이징 링 PBO 이름. 0 이면 링이 없다(GL 4.4 미만) — 업로드는 Rejected 다
-        uint32 _readbackRingBuffer; ///< 되읽기 링 PBO 이름. 0 이면 링이 없다(GL 4.4 미만) — 텍스처 되읽기는 Rejected 다
-        int8   _lastVsync;          ///< -1이면 아직 정하지 않았고, 0/1은 마지막으로 적용한 값이다.
+        int8   _lastVsync; ///< -1이면 아직 정하지 않았고, 0/1은 마지막으로 적용한 값이다.
         /// @brief 기동이 glGet 으로 물은 한도(`RHICapabilities::_limits`)입니다. 기동 전에는 하한이다.
         RHIDeviceLimits _deviceLimits{};
         /// @brief 쿼리 묶음을 다 만들었다. 컨텍스트를 쥔 스레드가 만들고(release) 다른 스레드의 `getTimestampSlotCount` 가 읽는다(acquire).

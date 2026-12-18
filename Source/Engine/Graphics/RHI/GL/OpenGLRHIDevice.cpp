@@ -49,15 +49,9 @@ namespace sw
         , _transferQueue{ _transferSerials }
         , _readbackTable{}
         , _stagingRing{}
-        , _pStagingRingMapped{ nullptr }
         , _readbackRing{}
-        , _pReadbackRingMapped{ nullptr }
-        , _stagingSolo{}
-        , _readbackSolo{}
         , _frameStreamContext{ nullptr }
         , _arrRootConstantUbo{}
-        , _stagingRingBuffer{ 0 }
-        , _readbackRingBuffer{ 0 }
         , _lastVsync{ -1 }
         , _bTimestampReady{ SW_FALSE }
         , _bInitialized{ SW_FALSE }
@@ -607,11 +601,14 @@ namespace sw
             return false;
         }
 
-        if ( initializeStagingRing( deviceDesc._stagingRingBytes, deviceDesc._stagingSoloMaxBytes ) == false )
+        // COHERENT 라 업로드에 복사한 바이트는 뒤에 낸 GL 명령에 보이고, 되읽기는 펜스가 신호한 뒤 GPU 가 쓴 바이트가 매핑에 보인다(flush · glMemoryBarrier 가 필요 없다).
+        if ( initializeTransferRing( _stagingRing, deviceDesc._stagingRingBytes, deviceDesc._stagingSoloMaxBytes, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT,
+                                     "_rhi._stagingRingMegabytes" ) == false )
             return false;
-        if ( initializeReadbackRing( deviceDesc._readbackRingBytes, deviceDesc._stagingSoloMaxBytes ) == false )
+        if ( initializeTransferRing( _readbackRing, deviceDesc._readbackRingBytes, deviceDesc._stagingSoloMaxBytes, GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT,
+                                     "_rhi._readbackRingMegabytes" ) == false )
         {
-            shutdownStagingRing(); // _bInitialized 전이라 shutdownInternal 이 링을 지우지 않는다
+            shutdownTransferRing( _stagingRing ); // _bInitialized 전이라 shutdownInternal 이 링을 지우지 않는다
             return false;
         }
 
@@ -746,60 +743,30 @@ namespace sw
         return caps;
     }
 
-    bool OpenGLRHIDevice::initializeStagingRing( uint64 capacityBytes, uint64 soloMaxBytes )
+    bool OpenGLRHIDevice::initializeTransferRing( OpenGLTransferRing& ring, uint64 capacityBytes, uint64 soloMaxBytes, uint32 mapFlags, const utf8* pSettingName )
     {
         if ( capacityBytes == 0 )
         {
-            SW_LOG_ERROR_ID( "OpenGL.OpenGLBackendNeedsStaging", "The OpenGL backend needs a staging ring capacity (_rhi._stagingRingMegabytes must be positive)" );
+            SW_LOG_ERROR_ID( "OpenGL.OpenGLBackendNeedsTransferRing", "The OpenGL backend needs a transfer ring capacity (%# must be positive)", pSettingName );
             return false;
         }
         // 영속 매핑(glBufferStorage + GL_MAP_PERSISTENT_BIT)은 GL 4.4 코어다(glad 는 4.4 미만 컨텍스트에서 이 포인터를 채우지 않는다). 없으면 링을 두지 않고
-        // 텍스처 업로드를 모두 Rejected 로 돌려준다 — 클라이언트 메모리에서 바로 올리는 두 번째 경로를 두지 않는다.
+        // 그 방향 전송을 모두 Rejected 로 돌려준다 — 클라이언트 메모리에서 바로 올리거나 컨텍스트를 쥔 채 동기로 읽는 두 번째 경로를 두지 않는다.
         if ( glad_glBufferStorage == nullptr )
         {
-            SW_LOG_ERROR_ID( "OpenGL.OpenGLARBBufferStorage", "OpenGL 4.4 (ARB_buffer_storage) is unavailable - there is no staging ring and every texture upload is rejected" );
+            SW_LOG_ERROR_ID( "OpenGL.OpenGLARBBufferStorage", "OpenGL 4.4 (ARB_buffer_storage) is unavailable - there is no transfer ring (%#) and every transfer through it is rejected", pSettingName );
             return true;
         }
 
-        // COHERENT 라 복사한 바이트는 뒤에 낸 GL 명령에 보인다(flush 가 필요 없다).
-        uint8* pMapped = createPersistentRingBuffer( capacityBytes, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT, _stagingRingBuffer );
-        if ( pMapped == nullptr )
+        ring._pMapped = createPersistentRingBuffer( capacityBytes, mapFlags, ring._buffer );
+        if ( ring._pMapped == nullptr )
         {
-            SW_LOG_ERROR_ID( "OpenGL.OpenGLStagingRingBytes", "The OpenGL staging ring (%# bytes) could not be created or mapped (_rhi._stagingRingMegabytes)", capacityBytes );
+            SW_LOG_ERROR_ID( "OpenGL.OpenGLTransferRingBytes", "The OpenGL transfer ring (%# bytes) could not be created or mapped (%#)", capacityBytes, pSettingName );
             return false;
         }
-
-        _pStagingRingMapped = pMapped;
-        _stagingRing.initialize( capacityBytes, kTransferRingAlignmentBytes, soloMaxBytes );
-        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( &_stagingRing ), RHIMemoryKind::Staging, capacityBytes );
-        return true;
-    }
-
-    bool OpenGLRHIDevice::initializeReadbackRing( uint64 capacityBytes, uint64 soloMaxBytes )
-    {
-        if ( capacityBytes == 0 )
-        {
-            SW_LOG_ERROR_ID( "OpenGL.OpenGLBackendNeedsReadback", "The OpenGL backend needs a readback ring capacity (_rhi._readbackRingMegabytes must be positive)" );
-            return false;
-        }
-        // 업로드 링과 같은 GL 4.4 조건이다. 없으면 텍스처 되읽기를 모두 Rejected 로 돌려준다 — 컨텍스트를 쥔 채 동기로 읽는 두 번째 경로를 두지 않는다.
-        if ( glad_glBufferStorage == nullptr )
-        {
-            SW_LOG_ERROR_ID( "OpenGL.OpenGLARBBufferStorage2", "OpenGL 4.4 (ARB_buffer_storage) is unavailable - there is no readback ring and every texture readback is rejected" );
-            return true;
-        }
-
-        // GPU 가 쓰고 CPU 가 읽는 버퍼다. COHERENT 라 펜스가 신호한 뒤에는 GPU 가 쓴 바이트가 매핑에 보인다(glMemoryBarrier 가 필요 없다).
-        uint8* pMapped = createPersistentRingBuffer( capacityBytes, GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT, _readbackRingBuffer );
-        if ( pMapped == nullptr )
-        {
-            SW_LOG_ERROR_ID( "OpenGL.OpenGLReadbackRingBytes", "The OpenGL readback ring (%# bytes) could not be created or mapped (_rhi._readbackRingMegabytes)", capacityBytes );
-            return false;
-        }
-
-        _pReadbackRingMapped = pMapped;
-        _readbackRing.initialize( capacityBytes, kTransferRingAlignmentBytes, soloMaxBytes );
-        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( &_readbackRing ), RHIMemoryKind::Staging, capacityBytes );
+        ring._mapFlags = mapFlags;
+        ring._allocator.initialize( capacityBytes, kTransferRingAlignmentBytes, soloMaxBytes );
+        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( &ring ), RHIMemoryKind::Staging, capacityBytes );
         return true;
     }
 
@@ -824,33 +791,18 @@ namespace sw
         return static_cast<uint8*>( pMapped );
     }
 
-    void OpenGLRHIDevice::shutdownStagingRing()
+    void OpenGLRHIDevice::shutdownTransferRing( OpenGLTransferRing& ring )
     {
-        if ( _stagingRingBuffer == 0 )
+        if ( ring._buffer == 0 )
             return;
         // 매핑된 버퍼를 지우면 매핑도 풀린다. 전송은 waitIdle(종료 2단계)이 모두 끝냈다.
-        deleteSoloBuffer( _stagingSolo );
-        GLuint name = _stagingRingBuffer;
+        deleteSoloBuffer( ring._solo );
+        GLuint name = ring._buffer;
         glDeleteBuffers( 1, &name );
-        getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( &_stagingRing ) );
-        _stagingRing.shutdown();
-        _stagingRingBuffer  = 0;
-        _pStagingRingMapped = nullptr;
-    }
-
-    void OpenGLRHIDevice::shutdownReadbackRing()
-    {
-        if ( _readbackRingBuffer == 0 )
-            return;
-        // 가져가지 않은 읽기의 구간을 링보다 먼저 놓는다 — 표가 할당기보다 앞에 선언돼 소멸자 차례로는 할당기가 먼저 사라진다.
-        _readbackTable.clear();
-        deleteSoloBuffer( _readbackSolo );
-        GLuint name = _readbackRingBuffer;
-        glDeleteBuffers( 1, &name );
-        getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( &_readbackRing ) );
-        _readbackRing.shutdown();
-        _readbackRingBuffer  = 0;
-        _pReadbackRingMapped = nullptr;
+        getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( &ring ) );
+        ring._allocator.shutdown();
+        ring._buffer  = 0;
+        ring._pMapped = nullptr;
     }
 
     void OpenGLRHIDevice::detachCommandRecordingInternal()
@@ -946,17 +898,7 @@ namespace sw
             }
         } );
         _pipelineStates.clear();
-
-        _gpuBuffers.forEach( []( OpenGLBufferRecord& record )
-        {
-            if ( record._glName != 0 )
-            {
-                GLuint glName = record._glName;
-                glDeleteBuffers( 1, &glName );
-                record._glName = 0;
-            }
-        } );
-        _gpuBuffers.clear();
+        _gpuBuffers.clear(); // GL 이름은 위에서 지웠다
 
         _gpuTextures.forEach( []( OpenGLTextureRecord& record )
         {
@@ -984,30 +926,16 @@ namespace sw
         _mapCompositeFbo.clear();
         rebuildRotatedBackBuffer( RHISurfaceRotation{} ); // 놓기만 한다
 
-        if ( _vao != 0 )
-        {
-            glDeleteVertexArrays( 1, &_vao );
-            _vao = 0;
-        }
-        if ( _meshVao != 0 )
-        {
-            glDeleteVertexArrays( 1, &_meshVao );
-            _meshVaoAttribShadow.reset();
-            _meshVao = 0;
-        }
-        if ( _defaultSampler != 0 )
-        {
-            glDeleteSamplers( 1, &_defaultSampler );
-            _defaultSampler = 0;
-        }
         for ( uint32& ubo : _arrRootConstantUbo )
         {
             if ( ubo != 0 )
                 glDeleteBuffers( 1, &ubo );
             ubo = 0;
         }
-        shutdownStagingRing();
-        shutdownReadbackRing();
+        shutdownTransferRing( _stagingRing );
+        // 가져가지 않은 읽기의 구간을 링보다 먼저 놓는다 — 표가 할당기보다 앞에 선언돼 소멸자 차례로는 할당기가 먼저 사라진다.
+        _readbackTable.clear();
+        shutdownTransferRing( _readbackRing );
 
         if ( _platformContext != nullptr )
         {
@@ -1473,18 +1401,18 @@ namespace sw
         } );
         // 할당기가 단독 구간을 돌려받았으면 그 일회성 버퍼를 지운다. 버퍼는 컨텍스트가 있어야 지우므로 컨텍스트를 쥔 이곳(프레임 끝 · 제출 · 폴링)에서만 한다.
         const uint64 watermark = _transferSerials.getWatermark();
-        deleteIdleSoloBuffer( _stagingRing, _stagingSolo, watermark );
-        deleteIdleSoloBuffer( _readbackRing, _readbackSolo, watermark );
+        deleteIdleSoloBuffer( _stagingRing, watermark );
+        deleteIdleSoloBuffer( _readbackRing, watermark );
     }
 
-    void OpenGLRHIDevice::deleteIdleSoloBuffer( RHIStagingAllocator& ring, OpenGLSoloTransferBuffer& rSolo, uint64 completedSerial )
+    void OpenGLRHIDevice::deleteIdleSoloBuffer( OpenGLTransferRing& ring, uint64 completedSerial )
     {
-        if ( rSolo._buffer == 0 )
+        if ( ring._solo._buffer == 0 )
             return;
-        ring.freeCompleted( completedSerial );
-        if ( ring.hasLiveSolo() )
+        ring._allocator.freeCompleted( completedSerial );
+        if ( ring._allocator.hasLiveSolo() )
             return;
-        deleteSoloBuffer( rSolo );
+        deleteSoloBuffer( ring._solo );
     }
 
     void OpenGLRHIDevice::deleteSoloBuffer( OpenGLSoloTransferBuffer& rSolo )
@@ -1497,48 +1425,28 @@ namespace sw
         rSolo = OpenGLSoloTransferBuffer{};
     }
 
-    RHISubmitResult OpenGLRHIDevice::attachSoloBuffer( RHIStagingAllocator& ring, OpenGLSoloTransferBuffer& rSolo, RHIStagingSpan& span, uint32 mapFlags,
-                                                       const utf8* pCaller )
+    RHISubmitResult OpenGLRHIDevice::attachSoloBuffer( OpenGLTransferRing& ring, RHIStagingSpan& span, const utf8* pCaller )
     {
         // 버퍼를 만드는 동안만 컨텍스트를 빌린다. 바이트 복사(업로드)는 돌아간 뒤 컨텍스트 밖에서 한다.
         const ScopedOpenGLContext contextScope( this );
         const uint64              sizeBytes = span.getSizeBytes();
         if ( contextScope.isHeld() == false )
         {
-            ring.free( std::move( span ) );
+            ring._allocator.free( std::move( span ) );
             SW_LOG_ERROR_ID( "OpenGL.GLContextCouldNot", "%#: the GL context could not be acquired to create a %#-byte single transfer buffer; submit again later", pCaller, sizeBytes );
             return RHISubmitResult::Busy;
         }
+        OpenGLSoloTransferBuffer& rSolo = ring._solo;
         deleteSoloBuffer( rSolo ); // 할당기가 이미 돌려받았지만 아직 지우지 못한 앞 단독 버퍼
-        rSolo._pMapped = createPersistentRingBuffer( sizeBytes, mapFlags, rSolo._buffer );
+        rSolo._pMapped = createPersistentRingBuffer( sizeBytes, ring._mapFlags, rSolo._buffer );
         if ( rSolo._pMapped == nullptr )
         {
-            ring.free( std::move( span ) );
+            ring._allocator.free( std::move( span ) );
             SW_LOG_ERROR_ID( "OpenGL.ByteSingleTransferBuffer", "%#: a %#-byte single transfer buffer could not be created or mapped; the transfer is rejected", pCaller, sizeBytes );
             return RHISubmitResult::Rejected;
         }
         getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( &rSolo ), RHIMemoryKind::Staging, sizeBytes );
         return RHISubmitResult::Accepted;
-    }
-
-    uint8* OpenGLRHIDevice::getStagingBytes( const RHIStagingSpan& span ) const
-    {
-        return span.isSolo() ? _stagingSolo._pMapped : _pStagingRingMapped + span.getOffsetBytes();
-    }
-
-    uint32 OpenGLRHIDevice::getStagingBuffer( const RHIStagingSpan& span ) const
-    {
-        return span.isSolo() ? _stagingSolo._buffer : _stagingRingBuffer;
-    }
-
-    const uint8* OpenGLRHIDevice::getReadbackBytes( const RHIStagingSpan& span ) const
-    {
-        return span.isSolo() ? _readbackSolo._pMapped : _pReadbackRingMapped + span.getOffsetBytes();
-    }
-
-    uint32 OpenGLRHIDevice::getReadbackBuffer( const RHIStagingSpan& span ) const
-    {
-        return span.isSolo() ? _readbackSolo._buffer : _readbackRingBuffer;
     }
 
     bool OpenGLRHIDevice::tryRetireFinishedTransfers()
@@ -1556,41 +1464,23 @@ namespace sw
         return true;
     }
 
-    RHISubmitResult OpenGLRHIDevice::allocateStagingSpan( uint64 sizeBytes, const utf8* pCaller, RHIStagingSpan& outSpan )
+    RHISubmitResult OpenGLRHIDevice::allocateStagingSpan( OpenGLTransferRing& ring, uint64 sizeBytes, const utf8* pCaller, RHIStagingSpan& outSpan )
     {
-        if ( _stagingRingBuffer == 0 )
+        if ( ring._buffer == 0 )
         {
-            SW_LOG_ERROR_ID( "OpenGL.GLStagingRingUnavailable", "%#: the GL staging ring is unavailable (needs OpenGL 4.4 / ARB_buffer_storage); the upload is rejected", pCaller );
+            SW_LOG_ERROR_ID( "OpenGL.GLTransferRingUnavailable", "%#: the GL transfer ring is unavailable (needs OpenGL 4.4 / ARB_buffer_storage); the transfer is rejected", pCaller );
             return RHISubmitResult::Rejected;
         }
-        RHIStagingAllocateResult result = _stagingRing.allocate( sizeBytes, _transferSerials.getWatermark(), outSpan );
+        // 차 있으면 펜스를 한 번 모아 본다(되읽기는 버린 읽기의 구간만 워터마크로 돌아온다. 가져갈 되읽기의 구간은 take 가 free 로 놓는다).
+        RHIStagingAllocateResult result = ring._allocator.allocate( sizeBytes, _transferSerials.getWatermark(), outSpan );
         if ( result == RHIStagingAllocateResult::Full && tryRetireFinishedTransfers() )
-            result = _stagingRing.allocate( sizeBytes, _transferSerials.getWatermark(), outSpan );
+            result = ring._allocator.allocate( sizeBytes, _transferSerials.getWatermark(), outSpan );
         // 결과 옮기기 · 못 받은 구간 놓기 · 이유 로그는 세 백엔드가 같이 쓰는 한 곳이다 — 장치를 잃었으면(펜스 확인이 GL_WAIT_FAILED) 링이 다시 비지 않으므로 Full 도 Rejected 다(계약 2).
-        // Busy 는 앞선 전송이 끝나면 비므로 호출자가 다시 제출한다.
-        const RHISubmitResult submitResult = RHIStagingAllocator::completeAllocation( _stagingRing, _transferSerials, result, sizeBytes, "GL", pCaller, outSpan );
+        // Busy 는 앞선 전송이 끝나거나 앞선 되읽기를 가져가면 비므로 호출자가 다시 제출한다.
+        const RHISubmitResult submitResult = RHIStagingAllocator::completeAllocation( ring._allocator, _transferSerials, result, sizeBytes, "GL", pCaller, outSpan );
         if ( submitResult != RHISubmitResult::Accepted || outSpan.isSolo() == false )
             return submitResult;
-        return attachSoloBuffer( _stagingRing, _stagingSolo, outSpan, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT, pCaller );
-    }
-
-    RHISubmitResult OpenGLRHIDevice::allocateReadbackSpan( uint64 sizeBytes, RHIStagingSpan& outSpan )
-    {
-        if ( _readbackRingBuffer == 0 )
-        {
-            SW_LOG_ERROR_ID( "OpenGL.SubmitTextureReadbackGLReadbackRing", "submitTextureReadback: the GL readback ring is unavailable (needs OpenGL 4.4 / ARB_buffer_storage); the readback is rejected" );
-            return RHISubmitResult::Rejected;
-        }
-        // 워터마크는 버린 되읽기(markSubmitted)의 구간만 돌려준다 — 그래서 차 있으면 펜스를 한 번 모아 본다. 가져갈 되읽기의 구간은 take 가 free 로 놓는다.
-        RHIStagingAllocateResult result = _readbackRing.allocate( sizeBytes, _transferSerials.getWatermark(), outSpan );
-        if ( result == RHIStagingAllocateResult::Full && tryRetireFinishedTransfers() )
-            result = _readbackRing.allocate( sizeBytes, _transferSerials.getWatermark(), outSpan );
-        // 결과 옮기기 · 못 받은 구간 놓기 · 이유 로그는 업로드 쪽과 같은 한 곳이다 — 잃은 장치의 Full 은 Rejected 다. Busy 는 앞선 되읽기를 가져가거나 버리면 비므로 호출자가 다시 제출한다(계약 2).
-        const utf8* const     pCaller      = "submitTextureReadback";
-        const RHISubmitResult submitResult = RHIStagingAllocator::completeAllocation( _readbackRing, _transferSerials, result, sizeBytes, "GL", pCaller, outSpan );
-        if ( submitResult != RHISubmitResult::Accepted || outSpan.isSolo() == false )
-            return submitResult;
-        return attachSoloBuffer( _readbackRing, _readbackSolo, outSpan, GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT, pCaller );
+        return attachSoloBuffer( ring, outSpan, pCaller );
     }
 
     void OpenGLRHIDevice::retireFrameOnGPU()

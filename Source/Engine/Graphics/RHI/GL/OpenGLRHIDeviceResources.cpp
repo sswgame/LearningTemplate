@@ -376,17 +376,17 @@ namespace sw
         const RHITextureMipSpan& lastMip     = upload.getMip( mipCount - 1 );
         const uint64             stagedBytes = static_cast<uint64>( lastMip._offsetBytes ) + lastMip._sizeBytes;
         RHIStagingSpan           staging{};
-        const RHISubmitResult    allocation = allocateStagingSpan( stagedBytes, "submitTextureUpload", staging );
+        const RHISubmitResult    allocation = allocateStagingSpan( _stagingRing, stagedBytes, "submitTextureUpload", staging );
         if ( allocation != RHISubmitResult::Accepted )
             return RHITransferSubmit::fromUnaccepted( allocation );
         // 복사는 컨텍스트 밖에서 한다(계약 1: 반환 전에 소스를 복사한다). 컨텍스트를 빌리는 시간은 PBO 바인딩, 텍스처 명령, 펜스뿐이다.
-        Memory::copy( getStagingBytes( staging ), upload.getMip( 0 )._pData, static_cast<size_t>( stagedBytes ) );
+        Memory::copy( _stagingRing.getBytes( staging ), upload.getMip( 0 )._pData, static_cast<size_t>( stagedBytes ) );
 
         // 컨텍스트를 빌려 올린다(어느 스레드에서나 제출할 수 있다 — 계약 4). 렌더 스레드가 프레임 끝까지 쥐고 있으면 기다리다 못 얻을 수 있고, 그때는 나중에 다시 시도하면 된다.
         const ScopedOpenGLContext contextScope( this );
         if ( contextScope.isHeld() == false )
         {
-            _stagingRing.free( std::move( staging ) );
+            _stagingRing._allocator.free( std::move( staging ) );
             SW_LOG_ERROR_ID( "OpenGLRHIDevice.SubmitTextureUploadGLContextCould", "submitTextureUpload: the GL context could not be acquired; submit again later" );
             return RHITransferSubmit::busy();
         }
@@ -395,7 +395,7 @@ namespace sw
         const GLenum glFormat    = toGlFormat( pRecord->_format );
         const GLenum glType      = toGlType( pRecord->_format );
         {
-            const ScopedStagingUnpack unpack( getStagingBuffer( staging ) );
+            const ScopedStagingUnpack unpack( _stagingRing.getBuffer( staging ) );
             if ( pRecord->_target == GL_TEXTURE_2D )
             {
                 glBindTexture( GL_TEXTURE_2D, pRecord->_texture );
@@ -439,7 +439,7 @@ namespace sw
         }
         // 펜스가 링 구간의 회수 시점이다 — 워터마크가 이 시리얼을 지나면 구간이 돌아온다.
         const uint64 serial = endTransfer();
-        _stagingRing.markSubmitted( std::move( staging ), serial );
+        _stagingRing._allocator.markSubmitted( std::move( staging ), serial );
         pRecord->_transferSerials.recordWrite( serial );
         return _transferSerials.makeAccepted( serial );
     }
@@ -460,22 +460,22 @@ namespace sw
         // 전체 업로드와 같은 링 · 같은 가드를 쓴다. `desc._sizeBytes` 가 더 커도 구간의 행만 복사한다(행은 빈틈없이 `rowBytes`).
         const uint64          stagedBytes = static_cast<uint64>( rowBytes ) * desc._height;
         RHIStagingSpan        staging{};
-        const RHISubmitResult allocation = allocateStagingSpan( stagedBytes, "submitTextureRegionUpload", staging );
+        const RHISubmitResult allocation = allocateStagingSpan( _stagingRing, stagedBytes, "submitTextureRegionUpload", staging );
         if ( allocation != RHISubmitResult::Accepted )
             return RHITransferSubmit::fromUnaccepted( allocation );
-        Memory::copy( getStagingBytes( staging ), desc._pData, static_cast<size_t>( stagedBytes ) );
+        Memory::copy( _stagingRing.getBytes( staging ), desc._pData, static_cast<size_t>( stagedBytes ) );
 
         const ScopedOpenGLContext contextScope( this );
         if ( contextScope.isHeld() == false )
         {
-            _stagingRing.free( std::move( staging ) );
+            _stagingRing._allocator.free( std::move( staging ) );
             SW_LOG_ERROR_ID( "OpenGLRHIDevice.SubmitTextureRegionUploadGLContextCould", "submitTextureRegionUpload: the GL context could not be acquired; submit again later" );
             return RHITransferSubmit::busy();
         }
         const GLenum glFormat = toGlFormat( pRecord->_format );
         const GLenum glType   = toGlType( pRecord->_format );
         {
-            const ScopedStagingUnpack unpack( getStagingBuffer( staging ) );
+            const ScopedStagingUnpack unpack( _stagingRing.getBuffer( staging ) );
             const void*               pPixels = ScopedStagingUnpack::toPixelOffset( staging.getOffsetBytes() );
             if ( pRecord->_target == GL_TEXTURE_2D )
             {
@@ -493,7 +493,7 @@ namespace sw
             }
         }
         const uint64 serial = endTransfer();
-        _stagingRing.markSubmitted( std::move( staging ), serial );
+        _stagingRing._allocator.markSubmitted( std::move( staging ), serial );
         pRecord->_transferSerials.recordWrite( serial );
         return _transferSerials.makeAccepted( serial );
     }
@@ -511,8 +511,8 @@ namespace sw
         {
             // 펜스가 지났으므로 GPU 가 구간에 쓴 바이트가 COHERENT 매핑에 보인다. 복사는 컨텍스트 밖에서 하고, 다 읽은 구간을 링에 돌려준다.
             outBytes.resize( static_cast<size_t>( span.getSizeBytes() ) );
-            Memory::copy( outBytes.data(), getReadbackBytes( span ), static_cast<size_t>( span.getSizeBytes() ) );
-            RHITextureTransferUtil::releaseTakenReadback( _readbackRing, std::move( span ) );
+            Memory::copy( outBytes.data(), _readbackRing.getBytes( span ), static_cast<size_t>( span.getSizeBytes() ) );
+            RHITextureTransferUtil::releaseTakenReadback( _readbackRing._allocator, std::move( span ) );
             return true;
         } );
     }
@@ -521,7 +521,7 @@ namespace sw
     {
         // Pending 이면 GPU 가 아직 구간에 쓰는 중이다 — 구간은 이 티켓의 펜스가 지난 뒤에 돌아온다(Vulkan · DX12 와 같은 꼬리).
         RHITextureTransferUtil::discardReadback( _transferSerials, _readbackTable, ticket, [this, ticket]( RHIStagingSpan& span )
-        { RHITextureTransferUtil::releaseDiscardedReadback( _readbackRing, std::move( span ), _transferSerials, ticket._serial ); } );
+        { RHITextureTransferUtil::releaseDiscardedReadback( _readbackRing._allocator, std::move( span ), _transferSerials, ticket._serial ); } );
     }
 
     RHITransferSubmit OpenGLRHIDevice::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
@@ -543,23 +543,23 @@ namespace sw
         const GLenum pixelType   = bDepth ? GL_FLOAT : toGlType( pRecord->_format );
 
         // 결과는 되읽기 링 구간으로 받는다. 링보다 큰 읽기 하나는 링이 빌 때 혼자 일회성 버퍼로, 단독 상한까지 넘으면 Rejected, 앞선 되읽기를 아직 가져가지 않아 차 있으면 Busy 다
-        // (allocateReadbackSpan 이 이유를 로그로 남긴다).
+        // (allocateStagingSpan 이 이유를 로그로 남긴다).
         RHIStagingSpan        readback{};
-        const RHISubmitResult allocation = allocateReadbackSpan( outLayout._sizeBytes, readback );
+        const RHISubmitResult allocation = allocateStagingSpan( _readbackRing, outLayout._sizeBytes, "submitTextureReadback", readback );
         if ( allocation != RHISubmitResult::Accepted )
             return RHITransferSubmit::fromUnaccepted( allocation );
 
         const ScopedOpenGLContext contextScope( this );
         if ( contextScope.isHeld() == false )
         {
-            _readbackRing.free( std::move( readback ) );
+            _readbackRing._allocator.free( std::move( readback ) );
             SW_LOG_ERROR_ID( "OpenGLRHIDevice.SubmitTextureReadbackGLContextCould", "submitTextureReadback: the GL context could not be acquired; submit again later" );
             return RHITransferSubmit::busy();
         }
         // 컨텍스트를 빌린 동안에는 읽기 명령(링 PBO 오프셋)과 펜스만 낸다 — GPU 가 끝나기를 기다리지 않는다. 앞서 낸 명령 뒤에 실행되므로 앞서 제출된 쓰기가 보인다(계약 3).
         // 바이트는 펜스가 지난 뒤 takeTextureReadback 이 컨텍스트 밖에서 복사한다. 2D 도 DSA 3D 창(z = 0)으로 읽어 텍스처 바인딩을 건드리지 않는다.
         {
-            const ScopedStagingPack pack( getReadbackBuffer( readback ) );
+            const ScopedStagingPack pack( _readbackRing.getBuffer( readback ) );
             void*                   pPixels     = ScopedStagingPack::toPixelOffset( readback.getOffsetBytes() );
             const GLsizei           bufferBytes = static_cast<GLsizei>( readback.getSizeBytes() );
             if ( RHIFormatInfo::isBlockCompressed( pRecord->_format ) )
