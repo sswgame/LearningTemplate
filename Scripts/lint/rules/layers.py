@@ -183,7 +183,7 @@ class UpwardIncludePart(RulePart):
         # Programs(리플렉션 파서 같은 따로 짓는 도구)는 가드를 받지 않아 뺀다.
         # 단위 테스트 짝(`Test/Unit/<모듈 경로>`)은 그 모듈의 층 부분에서 지어지므로 모듈 폴더 꼴로 읽는다.
         source_form = to_source_form(path)
-        return path.endswith(CPP_LAYERED_SUFFIXES) and source_form.startswith("Source/") and not source_form.startswith("Source/Programs/")
+        return path.endswith(CPP_LAYERED_SUFFIXES) and source_form.startswith(SOURCE_ROOT) and not source_form.startswith(SOURCE_ROOT + "Programs/")
 
     def inspect(self, file: SourceFile) -> list[str]:
         return QUOTED_INCLUDE.findall(file.text)
@@ -337,9 +337,9 @@ class UpwardNamePart(RulePart):
         map_guard = {target: map_rule[guard] for target, guard in NAME_GUARDS.items()}
         map_rule_allow = require_value(table, "allow", dict, table_path)
         map_allow = {target: map_rule_allow.get(guard, []) for target, guard in NAME_GUARDS.items()}
-        list_path = [path for path in list_repo_files(self.root) if path.startswith("Source/") and path.endswith(CPP_LAYERED_SUFFIXES)]
+        list_path = [path for path in list_repo_files(self.root) if path.startswith(SOURCE_ROOT) and path.endswith(CPP_LAYERED_SUFFIXES)]
         facts = open_facts(self.root, "layers-names", [__file__], list_path, lambda _, text: find_type_definitions(text), errors="replace",
-                          contribute=lambda path, list_name: [f"{name}\t{path[len('Source/'):]}" for name in list_name])
+                          contribute=lambda path, list_name: [f"{name}\t{path[len(SOURCE_ROOT):]}" for name in list_name])
         map_definition: dict[str, list[str]] = {}
         for token in sorted(facts.summary):
             name, owner = token.split("\t")

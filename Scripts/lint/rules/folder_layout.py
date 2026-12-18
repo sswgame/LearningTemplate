@@ -24,7 +24,7 @@ import functools
 import re
 from typing import Any, Callable, Mapping, Sequence
 from common.config_file import require_table
-from common.project_paths import find_module_path, is_test_path
+from common.project_paths import SOURCE_ROOT, UNIT_TEST_ROOT, find_module_path, is_test_path
 from common.project_constants import CPP_PAIR_SUFFIXES, DEV_FOLDERS_FILE, ENGINE_CPP_SUFFIXES, ONLINE_KIT_ROOT
 
 from lint.lint_rule import LintRule, SourceFile
@@ -49,9 +49,10 @@ ENGINE_FOLDER_SECTION = "_serverExcludedEngineFolders"   # 전용 서버가 통�
 def is_online_kit_types(path: str) -> bool:
     """온라인 키트 뼈대가 짓는 `<Kit>/…/<Kit>Types.h` 이거나 그 테스트 `Test<Kit>Types.cpp` 인가(테스트 이름은 시험하는 파일 이름을 따른다)."""
     module_path = find_module_path(path)   # `Test/Unit/<경로>` 는 `Source/<경로>` 와 같은 자리로 읽는다
-    if module_path is None or not module_path.startswith(ONLINE_KIT_ROOT[len("Source/"):]):
+    online_kit_module_root = ONLINE_KIT_ROOT[len(SOURCE_ROOT):]
+    if module_path is None or not module_path.startswith(online_kit_module_root):
         return False
-    kit = module_path[len(ONLINE_KIT_ROOT) - len("Source/"):].split("/")[0]
+    kit = module_path[len(online_kit_module_root):].split("/")[0]
     return get_stem(path) in (f"{kit}Types", f"Test{kit}Types")
 
 
@@ -199,7 +200,7 @@ class FolderLayoutRule(LintRule):
     why_not_type = "파일 자리 · 이름은 형식이 아니다"
     tables = ("", "Baseline")
 
-    roots = ("Source/", "Test/Unit/")
+    roots = (SOURCE_ROOT, UNIT_TEST_ROOT)
     suffixes = ENGINE_CPP_SUFFIXES
 
     caches_inspect = True
@@ -250,9 +251,9 @@ class FolderLayoutRule(LintRule):
         """자리 표 검사(5). 표 줄은 저장소 전체를 봐야 판정하므로 표를 고쳤거나 `Source/` 파일을 지운 커밋이면 git 이 아는 `Source/` 파일 전체로 본다."""
         set_table = {DEV_FOLDERS_FILE, TARGET_FOLDER_TABLE}
         check_rows = (scope.whole_repo or any(path in set_table for path in (*scope.list_file, *scope.list_removed))
-                      or any(path.startswith("Source/") for path in scope.list_removed))
+                      or any(path.startswith(SOURCE_ROOT) for path in scope.list_removed))
         if check_rows and not scope.whole_repo:
-            list_source = [path for path in list_repo_files(self.root) if path.startswith("Source/")]
+            list_source = [path for path in list_repo_files(self.root) if path.startswith(SOURCE_ROOT)]
         else:
             list_source = scope.select(("Source",))
         tables = {path: require_table(self.root / path) for path in sorted(set_table)}
