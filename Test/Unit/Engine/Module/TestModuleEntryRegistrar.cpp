@@ -5,6 +5,7 @@
 #include "Engine/Base/Module/ModuleEntryRegistrar.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Registry/ScopedChainHead.h"
 
 SW_TEST_FILE_BEGIN( TestModuleEntryRegistrar )
 
@@ -30,15 +31,6 @@ namespace
             void* findInScope( const uint64 typeHash ) const override { return typeHash == Hash::computeTypeKey<FakeSubscriptionRegistry>() ? _pSubscriptionRegistry : nullptr; }
             const ISubsystemLocator* getParentScope() const override { return nullptr; }
         };
-
-        /** @brief 만들 때 링크 목록에 달린 지역 등록자를 목록에서 다시 빼, 스택 객체가 목록에 남지 않게 합니다. */
-        struct HeadGuard
-        {
-            RegistrationChain<ModuleObjectRegistrar>& _chain{ ModuleObjectRegistrar::getChain() };
-            ModuleObjectRegistrar*                    _pSaved{ _chain.getHead() };
-
-            ~HeadGuard() { _chain.resetHead( _pSaved ); }
-        };
     };
 } // namespace
 
@@ -46,7 +38,7 @@ namespace
 SW_TEST_CASE( ModuleEntryRegistrar, DetachOfRefusedRegistrarKeepsTheFirstEntry )
 {
     using Util = ModuleEntryRegistrarTestUtil;
-    Util::HeadGuard                guard;
+    const test::ScopedChainHead<ModuleObjectRegistrar> guard{ ModuleObjectRegistrar::getChain() }; // 만들 때 사슬에 달린 지역 등록자를 끝에 뺀다
     Util::FakeSubscriptionRegistry registry;
     Util::FakeLocator              locator;
     locator._pSubscriptionRegistry = &registry;
@@ -66,7 +58,7 @@ SW_TEST_CASE( ModuleEntryRegistrar, DetachOfRefusedRegistrarKeepsTheFirstEntry )
 SW_TEST_CASE( ModuleEntryRegistrar, SubscriptionRegistryHoldsTheSubscription )
 {
     using Util = ModuleEntryRegistrarTestUtil;
-    Util::HeadGuard                guard;
+    const test::ScopedChainHead<ModuleObjectRegistrar> guard{ ModuleObjectRegistrar::getChain() }; // 만들 때 사슬에 달린 지역 등록자를 끝에 뺀다
     Util::FakeSubscriptionRegistry registry;
     Util::FakeLocator              locator;
     locator._pSubscriptionRegistry = &registry;

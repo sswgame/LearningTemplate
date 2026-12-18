@@ -10,6 +10,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Registry/ScopedChainHead.h"
 
 SW_TEST_FILE_BEGIN( TestStaticRegistrationSite )
 
@@ -109,10 +110,11 @@ SW_TEST_CASE( StaticRegistrationTest, RegistrarBuiltWhileAModuleImageLoadsWaitsF
     };
     const NoSubsystems scope;
 
-    RegistrationChain<ModuleObjectRegistrar>& chain         = ModuleObjectRegistrar::getChain();
-    ModuleObjectRegistrar* const              pPreviousHead = chain.takeAll(); // 다른 이미지가 단 것은 끝에 되돌린다
-    const DuplicateProbe                      immediate{ "immediate" };
-    const DuplicateProbe                      deferred{ "deferred" };
+    RegistrationChain<ModuleObjectRegistrar>&           chain = ModuleObjectRegistrar::getChain();
+    const test::ScopedChainHead<ModuleObjectRegistrar> previousHead{ chain }; // 다른 이미지가 단 것은 끝에 되돌린다
+    (void)chain.takeAll();
+    const DuplicateProbe immediate{ "immediate" };
+    const DuplicateProbe deferred{ "deferred" };
     {
         const StaticRegistrar<const DuplicateProbe*> immediateRegistrar{ &immediate, &DuplicateProbeRegistry::subscribe, SourceLocation::current() };
         SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "immediate" ) == &immediate );
@@ -139,7 +141,6 @@ SW_TEST_CASE( StaticRegistrationTest, RegistrarBuiltWhileAModuleImageLoadsWaitsF
     // 소멸이 붙어 있던 것을 내린다.
     SW_EXPECT_NULL( DuplicateProbeRegistry::getList().findByName( "deferred" ) );
     SW_EXPECT_NULL( DuplicateProbeRegistry::getList().findByName( "immediate" ) );
-    chain.resetHead( pPreviousHead );
 }
 
 /** @brief [StaticRegistrationTest] `SW_DEFINE_STATIC_REGISTRAR` 형식은 자리를 넘기지 않아도 등록자를 만든 줄을 제 자리로 든다 — 손으로 둔 정적 등록자의 겹침도 두 자리가 찍힌다 */

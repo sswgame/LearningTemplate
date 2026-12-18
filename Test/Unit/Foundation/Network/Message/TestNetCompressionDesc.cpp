@@ -9,6 +9,7 @@
 #include "Foundation/Compression/ICompressionCodec.h"
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Compression/ScopedActiveCodecRegistry.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Message/StreamEndpointPair.h"
 
@@ -72,22 +73,6 @@ namespace
             (void)handle;
             _listClosedReason.push_back( reason );
         }
-    };
-
-    /** @brief 테스트 동안 활성 레지스트리를 바꿔 끼운다(끝에 되돌린다). */
-    struct ScopedActiveRegistry
-    {
-
-        CompressionCodecRegistrySubsystem::ActiveSuspension   _suspension;   ///< 호스트가 건 레지스트리를 떼어 둔다(소멸할 때 되돌린다)
-        CompressionCodecRegistrySubsystem::ActiveSubscription _subscription; ///< 떼어 둔 동안 건 케이스의 레지스트리(먼저 풀린다)
-        explicit ScopedActiveRegistry( CompressionCodecRegistrySubsystem* pRegistry )
-            : _suspension{ CompressionCodecRegistrySubsystem::suspendActive() }
-            , _subscription{ CompressionCodecRegistrySubsystem::bindActive( pRegistry ) }
-        {
-        }
-
-        ScopedActiveRegistry( const ScopedActiveRegistry& )            = delete;
-        ScopedActiveRegistry& operator=( const ScopedActiveRegistry& ) = delete;
     };
 
     NetCompressionDesc makeRLESettings()
@@ -185,7 +170,7 @@ SW_TEST_CASE( NetCompressionTest, EnvelopeOverRatioIsRejectedBeforeInflating )
 SW_TEST_CASE( NetCompressionTest, StreamEndpointInflatesCompressedFrames )
 {
     CompressionCodecRegistrySubsystem registry;
-    ScopedActiveRegistry              scopedRegistry( &registry );
+    const test::ScopedActiveCodecRegistry scopedRegistry( &registry );
     const vector<uint8>               messageBytes( 4000, 0x5A );
 
     StreamEndpointDesc clientSettings;

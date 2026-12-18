@@ -24,6 +24,7 @@
 #include "Engine/Scene/SceneDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedContentSource.h"
 
 SW_TEST_FILE_BEGIN( TestSceneNavigationBake )
 
@@ -116,25 +117,6 @@ SW_TEST_CASE( SceneNavigationBakeTest, RebakeOnFloorSceneBuildsNavMesh )
     SW_EXPECT_TRUE( listAgentType[0] == agentName );
 }
 
-namespace
-{
-    /** @brief 콘텐츠 정책을 바꿨다가 소멸자에서 되돌리는 가드입니다(정책은 프로세스 전역 팩 매니저의 값이다 — `PrefabSpawnTemplateTest` 와 같은 모양). */
-    struct ScopedContentSource
-    {
-        PackManager&  _packs;
-        ContentSource _previous;
-        ScopedContentSource( PackManager& packs, ContentSource source )
-            : _packs{ packs }
-            , _previous{ packs.getContentSource() }
-        {
-            _packs.setContentSource( source );
-        }
-        ~ScopedContentSource() { _packs.setContentSource( _previous ); }
-        ScopedContentSource( const ScopedContentSource& )            = delete;
-        ScopedContentSource& operator=( const ScopedContentSource& ) = delete;
-    };
-} // namespace
-
 /**
  * @brief [SceneNavigationBakeTest] 결함: 설정 해시가 맞지 않는 쿠킹본을 경고만 남기고 런타임에 구웠다(쿠킹본만 읽는 배포가 매 기동 조용히 느려진다)
  *        — 쿠킹본만 읽는 실행은 오류로 멈추고, 소스 실행만 굽는다
@@ -163,7 +145,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, StaleCookedNavMeshIsRefusedInCookedConten
         const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
         navigation.setSettings( settings );
         navigation.setCookedAsset( pStale );
-        const ScopedContentSource contentSource{ *pPacks, source };
+        const test::ScopedContentSource contentSource{ *pPacks, source };
         const INavMesh*           pNavMesh = navigation.ensureNavMesh( agentName );
         if ( source == ContentSource::Cooked )
             SW_EXPECT_NULL( pNavMesh );
@@ -194,7 +176,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SceneWithoutSurfaceHasNoNavMeshInEitherRu
         const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
         navigation.setSettings( settings );
         navigation.setCookedAsset( make_shared<NavMeshAsset>() ); // 쿠커는 표면 없는 씬의 종류를 굽지 않는다
-        const ScopedContentSource contentSource{ *pPacks, source };
+        const test::ScopedContentSource contentSource{ *pPacks, source };
         SW_EXPECT_NULL( navigation.ensureNavMesh( agentName ) );
     }
 }

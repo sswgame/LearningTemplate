@@ -11,6 +11,7 @@
 #include "Engine/Content/Pack/PackManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedContentSource.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestMountedDiskDomain )
@@ -20,22 +21,6 @@ using sw::test::ScopedScratchDomain;
 
 namespace
 {
-    /** @brief 콘텐츠 정책을 바꿨다가 소멸자에서 되돌리는 가드입니다(정책은 프로세스 전역 팩 매니저의 값이다). */
-    struct ScopedContentSource
-    {
-
-        PackManager&  _packs;
-        ContentSource _previous;
-        explicit ScopedContentSource( PackManager& packs )
-            : _packs{ packs }
-            , _previous{ packs.getContentSource() }
-        {
-        }
-        ~ScopedContentSource() { _packs.setContentSource( _previous ); }
-        ScopedContentSource( const ScopedContentSource& )            = delete;
-        ScopedContentSource& operator=( const ScopedContentSource& ) = delete;
-    };
-
     optional<DiskPath> findLoose( string_view id )
     {
         return engine::getSubsystem<AssetPaths>().findLooseFile( id );
@@ -118,7 +103,7 @@ SW_TEST_CASE( MountedDiskDomainTest, AssetEntryRefusesOSPathsInEveryContentSourc
     const ScopedScratchDomain domain;
     PackManager*              pPacks = engine::findSubsystem<PackManager>(); // 테스트 호스트는 에셋 매니저가 팩 매니저를 건다
     SW_REQUIRE_NOT_NULL( pPacks );
-    const ScopedContentSource contentSource{ *pPacks };
+    const test::ScopedContentSource contentSource{ *pPacks, pPacks->getContentSource() }; // 고르는 것은 아래 고리가 한다
     AssetPaths&               paths = engine::getSubsystem<AssetPaths>();
 
     const AbsolutePath insideRoot  = paths.getRootFolderPath().join( "game/testbed/maps/editortest.scene.xml" );
@@ -131,7 +116,7 @@ SW_TEST_CASE( MountedDiskDomainTest, AssetEntryRefusesOSPathsInEveryContentSourc
     string content;
     for ( const ContentSource source : { ContentSource::Cooked, ContentSource::Source } )
     {
-        contentSource._packs.setContentSource( source );
+        contentSource.set( source );
         SW_EXPECT_FALSE( AssetIO::readTextAsset( AssetID{ insideRoot.str() }, content ) );
         SW_EXPECT_FALSE( AssetIO::readTextAsset( AssetID{ outsideRoot.str() }, content ) );
         SW_EXPECT_FALSE( AssetIO::hasAsset( AssetID{ outsideRoot.str() } ) );

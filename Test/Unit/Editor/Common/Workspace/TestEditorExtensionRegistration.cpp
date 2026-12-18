@@ -7,6 +7,7 @@
 #include "Editor/Common/EditorExtensionRegistration.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Registry/ScopedChainHead.h"
 
 SW_TEST_FILE_BEGIN( TestEditorExtensionRegistration )
 
@@ -45,15 +46,6 @@ namespace
             void*                    findInScope( const uint64 /*typeHash*/ ) const override { return nullptr; }
             const ISubsystemLocator* getParentScope() const override { return nullptr; }
         };
-
-        /** @brief 만들 때 링크 목록에 달린 지역 등록자를 목록에서 다시 빼, 스택 객체가 목록에 남지 않게 합니다. */
-        struct HeadGuard
-        {
-            RegistrationChain<ModuleObjectRegistrar>& _chain{ ModuleObjectRegistrar::getChain() };
-            ModuleObjectRegistrar*                    _pSaved{ _chain.getHead() };
-
-            ~HeadGuard() { _chain.resetHead( _pSaved ); }
-        };
     };
 } // namespace
 
@@ -61,7 +53,7 @@ namespace
 SW_TEST_CASE( EditorExtensionRegistrar, AttachHoldsAndDetachReleases )
 {
     using Internal = EditorExtensionRegistrarTestInternal;
-    Internal::HeadGuard          guard;
+    const test::ScopedChainHead<ModuleObjectRegistrar> guard{ ModuleObjectRegistrar::getChain() }; // 만들 때 사슬에 달린 지역 등록자를 끝에 뺀다
     const Internal::EmptyLocator locator;
     Internal::Registrar          registrar{ Internal::makeRegistration() };
     SW_EXPECT_FALSE( registrar.isRegistered() );
@@ -87,7 +79,7 @@ SW_TEST_CASE( EditorExtensionRegistrar, RefusedDuplicateLeavesFirstEntry )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     using Internal = EditorExtensionRegistrarTestInternal;
-    Internal::HeadGuard          guard;
+    const test::ScopedChainHead<ModuleObjectRegistrar> guard{ ModuleObjectRegistrar::getChain() }; // 만들 때 사슬에 달린 지역 등록자를 끝에 뺀다
     const Internal::EmptyLocator locator;
     Internal::Registrar          first{ Internal::makeRegistration() };
     Internal::Registrar          second{ Internal::makeRegistration() };
@@ -107,7 +99,7 @@ SW_TEST_CASE( EditorExtensionRegistrar, RefusedDuplicateLeavesFirstEntry )
 SW_TEST_CASE( EditorExtensionRegistrar, DestroyWhileAttachedRemovesEntry )
 {
     using Internal = EditorExtensionRegistrarTestInternal;
-    Internal::HeadGuard          guard;
+    const test::ScopedChainHead<ModuleObjectRegistrar> guard{ ModuleObjectRegistrar::getChain() }; // 만들 때 사슬에 달린 지역 등록자를 끝에 뺀다
     const Internal::EmptyLocator locator;
     {
         Internal::Registrar registrar{ Internal::makeRegistration() };

@@ -20,6 +20,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedContentSource.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Object/GameObject/Serialization/HandleTargetTestComponent.h"
 
@@ -66,22 +67,6 @@ namespace
         }
     };
     using Util = PrefabSpawnTemplateTestUtil;
-
-    /** @brief 콘텐츠 정책을 바꿨다가 소멸자에서 되돌리는 가드입니다(정책은 프로세스 전역 팩 매니저의 값이다 — `MountedDiskDomainTest` 와 같은 모양). */
-    struct ScopedCookedContent
-    {
-        PackManager&  _packs;
-        ContentSource _previous;
-        explicit ScopedCookedContent( PackManager& packs )
-            : _packs{ packs }
-            , _previous{ packs.getContentSource() }
-        {
-            _packs.setContentSource( ContentSource::Cooked );
-        }
-        ~ScopedCookedContent() { _packs.setContentSource( _previous ); }
-        ScopedCookedContent( const ScopedCookedContent& )            = delete;
-        ScopedCookedContent& operator=( const ScopedCookedContent& ) = delete;
-    };
 } // namespace
 
 /** @brief [PrefabSpawnTemplateTest] 원형으로 스폰한 오브젝트는 같은 상태 글을 읽은 오브젝트와 같은 글로 저장되고, 두 번째 스폰도 같다 */
@@ -264,7 +249,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, CookedFlattenedNodeSpawnsFromTemplate )
 
     PackManager* pPacks = engine::findSubsystem<PackManager>(); // 테스트 호스트는 에셋 매니저가 팩 매니저를 건다
     SW_REQUIRE_NOT_NULL( pPacks );
-    const ScopedCookedContent           cookedContent{ *pPacks };
+    const test::ScopedContentSource     cookedContent{ *pPacks, ContentSource::Cooked };
     PrefabCache                         cookedCache;
     const shared_ptr<const PrefabAsset> pCooked = cookedCache.loadPrefab( cartID );
     SW_REQUIRE_NOT_NULL( pCooked.get() );
