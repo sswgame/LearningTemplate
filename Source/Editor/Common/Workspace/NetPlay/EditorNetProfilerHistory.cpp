@@ -27,55 +27,27 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    EditorNetProfilerSeries::EditorNetProfilerSeries( int32 capacity )
-        : _listSample{ static_cast<size_t>( capacity ) }
-        , _nextIndex{ 0 }
-        , _count{ 0 }
-    {
-        SW_ASSERT( capacity > 0 ); // 용량 0 은 호출 오류다 — 1 로 올려 쓰지 않는다(링 버퍼가 나머지 연산으로 도므로 0 이면 못 돈다)
-    }
-
-    void EditorNetProfilerSeries::push( const EditorNetProfilerSample& sample )
-    {
-        _listSample[static_cast<size_t>( _nextIndex )] = sample;
-        _nextIndex                                     = ( _nextIndex + 1 ) % getCapacity();
-        _count                                         = MathUtil::min( _count + 1, getCapacity() );
-    }
-
-    void EditorNetProfilerSeries::clear()
-    {
-        _nextIndex = 0;
-        _count     = 0;
-    }
-
-    const EditorNetProfilerSample& EditorNetProfilerSeries::getSample( int32 index ) const
-    {
-        SW_ASSERT( 0 <= index && index < _count );
-        const int32 oldestIndex = ( _nextIndex - _count + getCapacity() ) % getCapacity();
-        return _listSample[static_cast<size_t>( ( oldestIndex + index ) % getCapacity() )];
-    }
-
     const EditorNetProfilerSample* EditorNetProfilerSeries::findLatest() const
     {
-        return _count > 0 ? &getSample( _count - 1 ) : nullptr;
+        return _ring.empty() ? nullptr : &_ring.back();
     }
 
     void EditorNetProfilerSeries::copyChannel( EditorNetProfilerChannel channel, vector<float32>& outListValue ) const
     {
         outListValue.clear();
-        outListValue.reserve( static_cast<size_t>( _count ) );
-        for ( int32 index = 0; index < _count; ++index )
+        outListValue.reserve( _ring.size() );
+        for ( const EditorNetProfilerSample& sample : _ring )
         {
-            outListValue.push_back( getSample( index )._arrValue[channel] );
+            outListValue.push_back( sample._arrValue[channel] );
         }
     }
 
     float32 EditorNetProfilerSeries::computePeak( EditorNetProfilerChannel channel ) const
     {
         float32 peak = 0.0f;
-        for ( int32 index = 0; index < _count; ++index )
+        for ( const EditorNetProfilerSample& sample : _ring )
         {
-            peak = MathUtil::max( peak, getSample( index )._arrValue[channel] );
+            peak = MathUtil::max( peak, sample._arrValue[channel] );
         }
         return peak;
     }
