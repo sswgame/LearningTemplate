@@ -599,7 +599,7 @@ namespace sw
         {
             ServiceRecord            guestRaw;
             const ServiceStoreResult guestRead = _connection.readRecord( Internal::getGuestTable(), digestHex, guestRaw );
-            if ( guestRead != ServiceStoreResult::Ok && guestRead != ServiceStoreResult::NotFound )
+            if ( ServiceStoreResultInfo::isReadAnswered( guestRead ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
 
             ServiceTransaction      transaction;
@@ -654,7 +654,7 @@ namespace sw
         {
             ServiceRecord            externalRaw;
             const ServiceStoreResult externalRead = _connection.readRecord( Internal::getExternalTable(), externalKey->view(), externalRaw );
-            if ( externalRead != ServiceStoreResult::Ok && externalRead != ServiceStoreResult::NotFound )
+            if ( ServiceStoreResultInfo::isReadAnswered( externalRead ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
 
             ServiceTransaction      transaction;
@@ -827,7 +827,7 @@ namespace sw
             return commitResult;
         };
         const ServiceStoreResult started = ServiceCommitRunner::run<ServiceStoreResult>( _connection, "Account.MarkDisconnected", start );
-        if ( started != ServiceStoreResult::Ok && started != ServiceStoreResult::NotFound ) // 없는 세션은 이미 로그아웃한 것이다
+        if ( ServiceStoreResultInfo::isReadAnswered( started ) == false ) // 없는 세션은 이미 로그아웃한 것이다
             SW_LOG_WARNING_ID( "LoginStoreLogic.SessionCouldNotStart", "session %# could not start its reconnect grace (store %#)", sessionKey.c_str(), static_cast<int32>( started ) );
     }
 
@@ -1387,7 +1387,7 @@ namespace sw
         const string       accountKey = LoginAccountKey{ accountID }.str();
         ServiceRecord      linkRaw;
         ServiceStoreResult readResult = _connection.readRecord( Internal::getAccountSessionTable(), accountKey, linkRaw );
-        if ( readResult != ServiceStoreResult::Ok && readResult != ServiceStoreResult::NotFound )
+        if ( ServiceStoreResultInfo::isReadAnswered( readResult ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         uint64 oldSessionID = 0;
         if ( readResult == ServiceStoreResult::Ok && Internal::getAccountSessionTable().decode( accountKey, linkRaw, oldSessionID ) == false )
@@ -1397,7 +1397,7 @@ namespace sw
             ServiceRecord oldSessionRaw;
             const string  oldSessionKey = LoginSessionKey{ oldSessionID }.str();
             readResult                  = _connection.readRecord( Internal::getSessionTable(), oldSessionKey, oldSessionRaw );
-            if ( readResult != ServiceStoreResult::Ok && readResult != ServiceStoreResult::NotFound )
+            if ( ServiceStoreResultInfo::isReadAnswered( readResult ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             Internal::SessionRecord oldSession;
             const bool              bOldReadable = readResult == ServiceStoreResult::Ok && Internal::decodeSession( oldSessionRaw, oldSession );

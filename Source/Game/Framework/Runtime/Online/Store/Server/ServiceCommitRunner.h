@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include <utility>
@@ -83,6 +84,8 @@ namespace sw
     /** @brief 커밋 실행기입니다(전부 static, 저장소 스레드에서 부른다). */
     struct SW_GAME_API ServiceCommitRunner
     {
+        static constexpr int32 kRemovalPageSize = 32; ///< `erasePrefix` 가 한 번에 읽어 지우는 줄 수
+
         /**
          * @brief @p attemptFunction( `ServiceCommitAttempt&` ) 을 값을 돌려줄 때까지(상한 `OnlineLimit::kMaxConflictRetry`) 부릅니다.
          * @param pName 로그에 적는 일 이름(`"Trade.Invite"`)
@@ -120,6 +123,32 @@ namespace sw
          * @return 다 지웠으면 Ok, 그사이 바뀐 레코드가 있으면 Conflict, 저장소 문제면 그 결과입니다. 탈퇴 정리 훅(`IAfterDeleteAccount`)이 계정 접두어 표에 씁니다.
          */
         [[nodiscard]] static ServiceStoreResult erasePrefix( IServiceStoreConnection& connection, const hashed_string& table, string_view prefix );
+
+        /**
+         * @brief `erasePrefix` 와 같고, 지우는 줄마다 @p stageRow( `const ServiceRecord&`, `ServiceTransaction&` )가 짝 쓰기(만료 색인 · 역색인)를 같은 쪽 트랜잭션에 붙입니다.
+         * @details 쪽 하나는 `kRemovalPageSize` 줄이다. 줄마다 짝 쓰기는 하나까지라 쪽의 쓰기가 상한(`ServiceTransaction::kMaxWriteCount`) 안이다.
+         */
+        template <typename TStageRow>
+        [[nodiscard]] static ServiceStoreResult erasePrefix( IServiceStoreConnection& connection, const hashed_string& table, string_view prefix, TStageRow&& stageRow )
+        {
+            static_assert( kRemovalPageSize * 2 <= ServiceTransaction::kMaxWriteCount, "줄마다 짝 쓰기 하나를 더한 쪽이 쓰기 상한을 넘는다" );
+            while ( true )
+            {
+                vector<ServiceRecord>    listRecord;
+                const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, table, prefix, "", kRemovalPageSize, SortOrder::Ascending, listRecord )._result;
+                if ( listed != ServiceStoreResult::Ok || listRecord.empty() )
+                    return listed;
+                ServiceTransaction transaction;
+                for ( const ServiceRecord& record : listRecord )
+                {
+                    transaction.erase( table, record._key, record._version );
+                    stageRow( record, transaction );
+                }
+                const ServiceStoreResult committed = commitOnce( connection, transaction );
+                if ( committed != ServiceStoreResult::Ok )
+                    return committed;
+            }
+        }
 
     private:
         static void reportExhausted( const utf8* pName );

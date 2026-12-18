@@ -705,7 +705,7 @@ namespace sw
 
     void PartyLobbyLogic::onRecordRead( unique_ptr<RecordUpdate> update, const CacheReply& reply )
     {
-        if ( reply._result != ServiceStoreResult::Ok && reply._result != ServiceStoreResult::NotFound )
+        if ( ServiceStoreResultInfo::isReadAnswered( reply._result ) == false )
         {
             update->_mutation->onFinished( MatchmakingServiceResult::fail( OnlineError::kUnavailable ), CacheValue{} );
             return;
@@ -756,7 +756,7 @@ namespace sw
 
     void PartyLobbyLogic::onStepReply( const PendingStep& step, const CacheReply& reply )
     {
-        const bool bUnavailable = reply._result != ServiceStoreResult::Ok && reply._result != ServiceStoreResult::NotFound && reply._result != ServiceStoreResult::Conflict;
+        const bool bUnavailable = ServiceStoreResultInfo::isReadAnswered( reply._result ) == false && reply._result != ServiceStoreResult::Conflict;
         switch ( step._kind )
         {
             case StepKind::IndexReserve:
@@ -812,7 +812,7 @@ namespace sw
             }
             case StepKind::ListRange:
             {
-                if ( reply._result != ServiceStoreResult::Ok && reply._result != ServiceStoreResult::NotFound )
+                if ( ServiceStoreResultInfo::isReadAnswered( reply._result ) == false )
                 {
                     completeLobby( step._request, MatchmakingServiceResult::fail( OnlineError::kUnavailable ), LobbySnapshot{} );
                     break;

@@ -76,7 +76,7 @@ namespace sw
         const ServiceScheduleRunKey key{ jobID, occurrence };
         ServiceRecord               record;
         const ServiceStoreResult    readResult = connection.readRecord( getTable(), key.view(), record );
-        if ( readResult != ServiceStoreResult::Ok && readResult != ServiceStoreResult::NotFound )
+        if ( ServiceStoreResultInfo::isReadAnswered( readResult ) == false )
             return attempt;
         uint64 expectedVersion = ServiceRecord::kAbsentVersion;
         if ( readResult == ServiceStoreResult::Ok )

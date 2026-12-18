@@ -469,7 +469,7 @@ namespace sw
                 EconomyPurchaseCountRecord    countRecord;
                 uint64                        countVersion = ServiceRecord::kAbsentVersion;
                 const ServiceStoreResult      read         = EconomyStoreLogic::getPurchaseCountTable().read( connection, countKey.view(), countRecord, &countVersion );
-                if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound )
+                if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
                     return EconomyServiceResult::fail( OnlineError::kUnavailable );
                 const int64 bought = read == ServiceStoreResult::Ok ? countRecord._count : 0; // 깨진 수(Corrupt)는 위에서 거절했다 — 0 으로 읽으면 계정 한도가 다시 열린다
                 if ( bought + count > offer._limitPerAccount )

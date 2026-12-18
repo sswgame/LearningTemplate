@@ -20,7 +20,7 @@ namespace sw
     ServiceStoreResult ServiceReadSetConnection::readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord )
     {
         const ServiceStoreResult read = _inner.readRecord( table, key, outRecord );
-        if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound )
+        if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
             return read; // 읽지 못한 것은 판단에 쓰이지 않는다 — 부르는 쪽이 실패로 끝낸다
         const uint64 version = read == ServiceStoreResult::Ok ? outRecord._version : ServiceRecord::kAbsentVersion;
         for ( ReadEntry& entry : _listRead )

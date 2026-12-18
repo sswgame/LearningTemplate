@@ -536,7 +536,7 @@ namespace sw
                     }
                     ServiceRecord            record;
                     const ServiceStoreResult readResult = attempt.readRecord( *input._pTable, input._key, record );
-                    if ( readResult != ServiceStoreResult::Ok && readResult != ServiceStoreResult::NotFound )
+                    if ( ServiceStoreResultInfo::isReadAnswered( readResult ) == false )
                         return write._result;
                     int64      oldValue = 0;
                     const bool bHasOld  = readResult == ServiceStoreResult::Ok && Internal::decodeScore( record, oldValue );
@@ -1495,7 +1495,7 @@ namespace sw
         if ( queryIt == _mapQuery.end() )
             return;
         RankQuery& query = queryIt->second;
-        if ( reply._result != ServiceStoreResult::Ok && reply._result != ServiceStoreResult::NotFound )
+        if ( ServiceStoreResultInfo::isReadAnswered( reply._result ) == false )
         {
             completeRead( query._read, LeaderboardServiceResult::fail( OnlineError::kUnavailable ) );
             _mapQuery.erase( queryIt );

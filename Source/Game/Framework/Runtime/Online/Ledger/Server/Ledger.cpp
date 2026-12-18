@@ -210,7 +210,7 @@ namespace sw
                 {
                     ServiceRecord            carryRecord;
                     const ServiceStoreResult read = connection.readRecord( Ledger::getCarryTable(), assetID.getText(), carryRecord );
-                    if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound )
+                    if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
                         return read;
                     LedgerSupplyStats total{ assetID };
                     if ( read == ServiceStoreResult::Ok && decodeCarry( carryRecord, total ) == false )
@@ -411,7 +411,7 @@ namespace sw
                         return finish( outResult, LedgerResult::Invalid ); // `validate` 를 지난 보유자 키에는 '/' 가 없다
                     ServiceRecord            balanceRecord;
                     const ServiceStoreResult balanceRead = connection.readRecord( Ledger::getBalanceTable(), balanceKey->view(), balanceRecord );
-                    if ( balanceRead != ServiceStoreResult::Ok && balanceRead != ServiceStoreResult::NotFound )
+                    if ( ServiceStoreResultInfo::isReadAnswered( balanceRead ) == false )
                         return finish( outResult, LedgerResult::Unavailable );
                     int64 currentAmount = 0;
                     if ( balanceRead == ServiceStoreResult::Ok && Ledger::decodeBalanceRecord( balanceRecord, currentAmount ) == false )

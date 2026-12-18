@@ -175,12 +175,8 @@ namespace sw
         ScopedLock<mutex>      lock{ _mutex };
         if ( _bLoaded == SW_FALSE )
             return false;
-        for ( const MaintenanceWindow& window : _listWindow )
-        {
-            if ( window.isActive( now ) && window.allowsAccount( accountID ) == false )
-                return false;
-        }
-        return true;
+        return VectorUtil::containsIf( _listWindow, [this, accountID, now]( const MaintenanceWindow& window )
+        { return window.isBlocking( _kind, accountID, now ); } ) == false;
     }
 
     bool MaintenanceConnectAdmission::isLoaded() const
@@ -353,16 +349,11 @@ namespace sw
 
     bool ServerDirectoryLogic::isBlockedByMaintenance( string_view kind, AccountID accountID, UnixMilliseconds now, MaintenanceWindow* pOutWindow ) const
     {
-        for ( const MaintenanceWindow& window : _listMaintenance )
-        {
-            const bool bBlocks = window.isActive( now ) && window.isApplicableTo( kind ) && window.allowsAccount( accountID ) == false;
-            if ( bBlocks == false )
-                continue;
-            if ( pOutWindow != nullptr )
-                *pOutWindow = window;
-            return true;
-        }
-        return false;
+        const MaintenanceWindow* pWindow = VectorUtil::findIf( _listMaintenance, [kind, accountID, now]( const MaintenanceWindow& window )
+        { return window.isBlocking( kind, accountID, now ); } );
+        if ( pWindow != nullptr && pOutWindow != nullptr )
+            *pOutWindow = *pWindow;
+        return pWindow != nullptr;
     }
 
     ServerDirectoryServiceResult ServerDirectoryLogic::assignServer( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds now, ServerAssignment& outAssignment )
@@ -387,11 +378,8 @@ namespace sw
             return assignment;
         }
         // 막히지 않았는데 이 종류에 점검이 걸려 있다면 허용 계정이다. 이때는 점검 상태의 서버도 후보가 된다.
-        bool bAllowedDuringMaintenance = false;
-        for ( const MaintenanceWindow& active : _listMaintenance )
-        {
-            bAllowedDuringMaintenance = bAllowedDuringMaintenance || ( active.isActive( now ) && active.isApplicableTo( request._kind ) );
-        }
+        const bool bAllowedDuringMaintenance = VectorUtil::containsIf( _listMaintenance, [&request, now]( const MaintenanceWindow& active )
+        { return active.isActive( now ) && active.isApplicableTo( request._kind ); } );
 
         ServerSelectionQuery query;
         query._kind                = request._kind;
@@ -439,12 +427,7 @@ namespace sw
 
     ServerDirectoryReader* ServerDirectoryLogic::findReader( string_view kind ) const
     {
-        for ( const unique_ptr<ServerDirectoryReader>& reader : _listReader )
-        {
-            if ( reader->getKind() == kind )
-                return reader.get();
-        }
-        return nullptr;
+        return VectorUtil::findBy<&ServerDirectoryReader::getKind>( _listReader, kind );
     }
 
     void ServerDirectoryLogic::setMaintenance( const MaintenanceWindow& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )

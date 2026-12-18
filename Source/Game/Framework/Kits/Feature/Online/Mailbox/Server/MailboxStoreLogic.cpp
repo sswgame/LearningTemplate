@@ -194,7 +194,7 @@ namespace sw
                 inoutTransaction.erase( ServiceMail::getExpiryTable(), index._key, index._version );
                 ServiceRecord            record;
                 const ServiceStoreResult read = connection.readRecord( ServiceMail::getMailTable(), mailKey, record );
-                if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound )
+                if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
                     return false;
                 ServiceMailRecord mail;
                 if ( read == ServiceStoreResult::NotFound || ServiceMail::decodeRecord( record, mail ) == false )

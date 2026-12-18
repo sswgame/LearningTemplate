@@ -171,7 +171,7 @@ namespace sw
                     PushDeviceOwnerRecord    owner;
                     uint64                   ownerVersion = ServiceRecord::kAbsentVersion;
                     const ServiceStoreResult ownerRead    = PushNotificationDispatcher::getDeviceOwnerTable().read( connection, ownerKey, owner, &ownerVersion );
-                    if ( ownerRead != ServiceStoreResult::Ok && ownerRead != ServiceStoreResult::NotFound )
+                    if ( ServiceStoreResultInfo::isReadAnswered( ownerRead ) == false )
                         return LiveOpsServiceResult::fail( OnlineError::kUnavailable ); // 깨진 역색인(Corrupt)도 — 토큰이 두 계정에 남지 않게 고칠 때까지 등록하지 않는다
                     const string& previousKey = owner._deviceKey;
                     if ( ownerRead == ServiceStoreResult::Ok && previousKey != key )
