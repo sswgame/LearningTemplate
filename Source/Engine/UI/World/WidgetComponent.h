@@ -113,6 +113,8 @@ namespace sw
         void onBeginPlay() override;
         /** @brief 등록을 해제합니다(화면 마커 위젯을 뗍니다). */
         void onEndPlay() override;
+        /** @brief 플레이 중 인스펙터에서 바꾼 `World Size` 를 사각형 메시에도 건다(광선 판정과 보이는 사각형이 같아야 한다). */
+        void onPropertyChanged( hashed_string propertyName ) override;
 
         /** @brief 띄울 위젯을 넘깁니다. 시작 뒤면 곧바로 마커로 붙고, 시작 전이면 시작할 때 붙습니다(기존 위젯은 지웁니다). */
         void setContent( unique_ptr<Widget> content );
@@ -129,7 +131,7 @@ namespace sw
         }
         const float2& getPivot() const { return _pivot; }
         const float2& getWorldSize() const { return _worldSize; }
-        void          setWorldSize( const float2& worldSize ) { _worldSize = worldSize; }
+        void          setWorldSize( const float2& worldSize );
         void          setPivot( const float2& pivot )
         {
             _pivot         = pivot;
@@ -258,6 +260,10 @@ namespace sw
         void createWorldQuad();
         /** @brief World 사각형 오브젝트를 지웁니다. */
         void destroyWorldQuad();
+        /** @brief 사각형 메시의 로컬 배율입니다. 그리기(`createWorldQuad`) · 광선 판정(`computeWorldQuadMatrix`) · 크기 변경이 모두 이 값을 쓴다. */
+        float3 getWorldQuadScale() const { return float3{ _worldSize._x, _worldSize._y, 1.0f }; }
+        /** @brief 만든 사각형 메시에 지금 `_worldSize` 를 다시 겁니다(없으면 아무것도 하지 않는다). */
+        void applyWorldQuadScale();
         /** @brief 사각형(단위 → 월드) 행렬입니다. 주 씬 컴포넌트가 없으면 false 입니다. */
         bool computeWorldQuadMatrix( float4x4& outMatrix ) const;
         /** @brief @p origin 에서 @p direction(길이 1)으로 @p distance 보다 가까이에서 물리 바디가 광선을 막으면 true 입니다(이 오브젝트 자신은 보지 않는다). 물리 씬이 없으면 false 입니다. */

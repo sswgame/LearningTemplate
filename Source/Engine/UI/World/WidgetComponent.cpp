@@ -535,7 +535,8 @@ namespace sw
         if ( pScene == nullptr )
             return false;
         // 사각형 오브젝트는 오너의 자식이고 로컬 스케일만 `_worldSize` 다(`createWorldQuad`) — 행벡터 규약이라 로컬 × 부모 순서다.
-        outMatrix = float4x4::makeScale( _worldSize._x, _worldSize._y, 1.0f ) * pScene->getWorldMatrix();
+        const float3 scale = getWorldQuadScale();
+        outMatrix          = float4x4::makeScale( scale._x, scale._y, scale._z ) * pScene->getWorldMatrix();
         return true;
     }
 
@@ -603,7 +604,7 @@ namespace sw
         }
         pMesh->setMeshID( "Sprite" );
         pMesh->setMaterialPath( SpriteRenderUtil::getSpriteMaterialPath().c_str() );
-        pMesh->setLocalScale( float3{ _worldSize._x, _worldSize._y, 1.0f } );
+        pMesh->setLocalScale( getWorldQuadScale() );
         if ( pMesh->getMaterial() != nullptr )
         {
             shared_ptr<MaterialInstance> instance = MaterialInstance::create( pMesh->getMaterial() );
@@ -623,5 +624,28 @@ namespace sw
         if ( pQuad != nullptr )
             pQuad->destroy();
         _worldQuad = GameObjectHandle{};
+    }
+
+    void WidgetComponent::applyWorldQuadScale()
+    {
+        GameObjectManager* pManager = _worldQuad.isValid() ? findMutableManager() : nullptr;
+        GameObject*        pQuad    = pManager != nullptr ? pManager->resolveGameObject( _worldQuad ) : nullptr;
+        MeshComponent*     pMesh    = pQuad != nullptr ? pQuad->getComponent<MeshComponent>() : nullptr;
+        if ( pMesh != nullptr )
+            pMesh->setLocalScale( getWorldQuadScale() );
+    }
+
+    void WidgetComponent::setWorldSize( const float2& worldSize )
+    {
+        _worldSize = worldSize;
+        applyWorldQuadScale();
+    }
+
+    void WidgetComponent::onPropertyChanged( hashed_string propertyName )
+    {
+        SceneComponent::onPropertyChanged( propertyName );
+        static const hashed_string s_worldSizeName( "_worldSize" );
+        if ( propertyName == s_worldSizeName )
+            applyWorldQuadScale();
     }
 } // namespace sw
