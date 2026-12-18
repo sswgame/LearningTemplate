@@ -45,21 +45,6 @@ namespace
             }
         };
 
-        /** @brief 서버(포트 4000) + 클라이언트 kClientCount(5000 부터)를 세우고 30 프레임 돌려 연결합니다. 소금을 고정해 핸드셰이크 값까지 같게 한다(한 스레드라 망은 결정적). */
-        static void connectEndpointCluster( test::LoopbackCluster& cluster, const NetEndpointDesc& settings )
-        {
-            NetEndpointDesc fixed = settings;
-            fixed._saltSeed       = 99;
-            fixed._maxConnections = kClientCount + 8;
-            (void)cluster.addEndpoint( 4000, fixed ); // 빈 클러스터라 포트가 겹치지 않는다
-            for ( int32 index = 0; index < kClientCount; ++index )
-            {
-                fixed._saltSeed = 1000u + static_cast<uint64>( index );
-                (void)cluster.addEndpoint( static_cast<uint16>( 5000 + index ), fixed );
-            }
-            (void)cluster.connectClients( 30 ); // 같은 판을 두 번 돌려 바이트를 비교하는 테스트 — 연결 실패는 해시가 달라 드러난다
-            cluster.enterWorld();
-        }
 
         /** @brief 권위 서버 판 — 클라이언트마다 받은 메시지 바이트의 해시입니다. */
         static vector<uint64> runReplication( TaskSubsystem* pTaskManager )
@@ -67,7 +52,7 @@ namespace
             NetEndpointDesc settings;
             settings._sendInterval = Duration::fromSeconds( 1 ) / 60;
             test::LoopbackCluster cluster( 21u );
-            connectEndpointCluster( cluster, settings );
+            cluster.connectFixedSaltClients( settings, kClientCount );
 
             StripedPolicy         policy;
             ReplicationServer     server;

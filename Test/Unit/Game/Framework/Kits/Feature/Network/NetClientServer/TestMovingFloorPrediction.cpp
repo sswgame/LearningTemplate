@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TickedFloorStep.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/PredictionOwnerState.h"
 
 #include <utility>
 
@@ -119,14 +120,6 @@ namespace
         }
     };
 
-    /** @brief 서버가 처리한 입력 틱과 그 끝 상태 하나입니다(망의 줄). */
-    struct FloorOwnerState
-    {
-        CharacterMoveState _state{};
-        uint32             _inputTick{ 0 };
-        uint32             _arrivalTick{ 0 };
-    };
-
     FloorTestInput makeInput( uint32 tick, uint32 walkFromTick )
     {
         FloorTestInput input;
@@ -146,7 +139,7 @@ namespace
         server.build( kind );
         client.build( kind );
         ClientPrediction<CharacterMoveState, FloorTestInput> prediction;
-        vector<FloorOwnerState>                              listInFlight;
+        vector<test::PredictionOwnerState>         listInFlight;
         uint32                                               serverTick = 0;
         float3                                               firstLocal{};
         outSlip = 0.0f;
@@ -165,20 +158,10 @@ namespace
                 ++serverTick;
                 server.step( makeInput( serverTick, walkFromTick ) );
                 if ( serverTick % 4u != 0u )
-                    listInFlight.push_back( FloorOwnerState{ server._state, serverTick, tick + kDelayTicks } );
+                    listInFlight.push_back( test::PredictionOwnerState{ server._state, serverTick, tick + kDelayTicks } );
             }
-            while ( listInFlight.empty() == false && listInFlight.front()._arrivalTick <= tick )
-            {
-                const FloorOwnerState           owner  = listInFlight.front();
-                const PredictionReconcileResult result = prediction.reconcile(
-                    owner._inputTick, owner._state, client._state,
-                    [&client]( const CharacterMoveState& state, const FloorTestInput& input )
-                { return client.simulate( state, input, CharacterMotionPass::Replay ); },
-                    []( const CharacterMoveState& left, const CharacterMoveState& right )
-                { return ( left._motion._position - right._motion._position ).getLength() <= 0.01f; } );
-                SW_EXPECT_TRUE( result == PredictionReconcileResult::Matched || result == PredictionReconcileResult::Corrected );
-                listInFlight.erase( listInFlight.begin() );
-            }
+            test::PredictionOwnerState::reconcileArrived( listInFlight, tick, prediction, client._state, [&client]( const CharacterMoveState& state, const FloorTestInput& input )
+            { return client.simulate( state, input, CharacterMotionPass::Replay ); } );
         }
         while ( serverTick < tickCount )
         {

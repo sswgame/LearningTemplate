@@ -253,19 +253,13 @@ namespace
 
         explicit RemoteCallTestRig( const RemoteCallServerDesc& callLimit = kRoomyCallLimit )
         {
-            const NetEndpointDesc settings;
-            (void)_cluster.addEndpoint( 4300, settings );
-            (void)_cluster.addEndpoint( 4400, settings );
-            SW_EXPECT_TRUE( _cluster.connectClients( 30 ) );
+            SW_EXPECT_TRUE( _cluster.connectSingleClient( 4300, 4400 ) );
             SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), &_serverRouter, callLimit ) );
             _server.setClock( []() -> MonotonicNanoseconds
             { return MonotonicNanoseconds{}; } ); // 버킷이 다시 차지 않는다 — 상한 판정이 실행 속도(ASan)에 달리지 않게
             _client.initialize( &_cluster.getClient( 0 ), &_clientRouter );
-            vector<int32> listConnection;
-            _cluster.getServer().collectConnected( listConnection );
-            SW_EXPECT_EQUAL( size_t{ 1 }, listConnection.size() );
-            if ( listConnection.empty() == false )
-                _connectionID = listConnection.front();
+            _connectionID = _cluster.findSingleServerConnection();
+            SW_EXPECT_TRUE( _connectionID >= 0 );
         }
 
         /** @brief 등록 @p registration 을 rig 가 쥡니다. 등록하지 못했으면 false 입니다. */
@@ -278,21 +272,9 @@ namespace
 
         void pollUntilDelivered()
         {
-            for ( int32 step = 0; step < 8; ++step )
-            {
-                _cluster.step();
-                SecretBuffer   buffer;
-                int32          connectionID = -1;
-                NetChannelKind channel      = NetChannelKind::Unreliable;
-                while ( _cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
-                {
-                    (void)_server.handleMessage( connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel );
-                }
-                while ( _cluster.getClient( 0 ).receiveMessage( connectionID, channel, buffer ) )
-                {
-                    (void)_client.handleMessage( 0, buffer.data(), static_cast<int32>( buffer.size() ), channel );
-                }
-            }
+            _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelKind channel )
+            { (void)_server.handleMessage( connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, [this]( const SecretBuffer& buffer, NetChannelKind channel )
+            { (void)_client.handleMessage( 0, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, 8 );
         }
 
         /** @brief 클라이언트를 거치지 않고 손으로 짠 호출을 서버에 넘깁니다(조작한 클라이언트의 흉내). */

@@ -8,8 +8,7 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Network/LoopbackCluster.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestRig.h"
 
 #include <type_traits>
 
@@ -43,44 +42,25 @@ namespace
     };
 
     /** @brief 서버 하나와 클라이언트 하나를 루프백으로 잇고, 클라이언트가 받은 스냅샷 메시지의 바이트 수를 셉니다. */
-    struct NetSnapshotRevisionTestRig
+    struct NetSnapshotRevisionTestRig : test::ReplicationTestRig
     {
-        test::LoopbackCluster _cluster{ 11u };
-        ReplicationServer     _server;
-        NetClock              _worldClock;
-        ReplicationClient     _client{ test::kReplicationTestTypes };
-        size_t                _receivedBytes{ 0 }; ///< 마지막 `pollUntilDelivered` 동안 클라이언트가 받은 바이트
+        size_t _receivedBytes{ 0 }; ///< 마지막 `pollUntilDelivered` 동안 클라이언트가 받은 바이트
 
         NetSnapshotRevisionTestRig()
+            : ReplicationTestRig{ 11u, 4300, 4400 }
         {
-            const NetEndpointDesc settings;
-            (void)_cluster.addEndpoint( 4300, settings ); // 빈 클러스터라 포트가 겹치지 않는다
-            (void)_cluster.addEndpoint( 4400, settings );
-            SW_EXPECT_TRUE( _cluster.connectClients( 30 ) );
-            _cluster.enterWorld();
-            SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), ReplicationServerDesc{} ) );
-            SW_EXPECT_TRUE( _client.initialize( &_cluster.getClient( 0 ), _worldClock, ReplicationClientDesc{} ) );
         }
 
+        /** @brief 판의 `pollUntilDelivered` 를 가린다 — 같은 8 걸음에 클라이언트가 받은 바이트를 센다. */
         void pollUntilDelivered()
         {
             _receivedBytes = 0;
-            SecretBuffer   buffer;
-            int32          connectionID = -1;
-            NetChannelKind channel      = NetChannelKind::Unreliable;
-            for ( int32 step = 0; step < 8; ++step )
+            _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelKind )
+            { (void)_server.handleMessage( connectionID, buffer ); }, [this]( const SecretBuffer& buffer, NetChannelKind )
             {
-                _cluster.step();
-                while ( _cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
-                {
-                    (void)_server.handleMessage( connectionID, buffer ); // 클라이언트의 확인
-                }
-                while ( _cluster.getClient( 0 ).receiveMessage( connectionID, channel, buffer ) )
-                {
-                    _receivedBytes += buffer.size();
-                    (void)_client.handleMessage( 0, buffer ); // 받은 스냅샷 — 받으면 곧 확인을 보낸다
-                }
-            }
+                _receivedBytes += buffer.size();
+                (void)_client.handleMessage( 0, buffer );
+            }, 8 );
         }
 
         /** @brief 복제 객체 열 개(id 1~10, 32 바이트)를 싣고 보냅니다. @p changedNetObjectID 만 값이 @p changedValue 입니다(0 이면 바뀐 것 없음). */
