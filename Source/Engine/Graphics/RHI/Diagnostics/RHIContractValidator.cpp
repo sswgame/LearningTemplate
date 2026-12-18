@@ -2,16 +2,36 @@
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIContractValidator.h"
 
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 
 namespace sw
 {
-    void RHIContractValidator::recordConstantBufferWriteInternal( RHIBufferHandle buffer, uint32 offset, const RHIDrawDiagnostics& diagnostics )
+    uint64 RHIContractValidator::ConstantBufferRange::computeHash() const
     {
-        if ( buffer != nullptr && _constantBufferWrites.recordWrite( buffer, offset ) == false )
+        return Hash::compute<HashAlgorithm::Local>( _buffer.getPacked(), _offset );
+    }
+
+    void RHIContractValidator::beginConstantBufferFrame()
+    {
+        ScopedLock<mutex> lock{ _constantBufferMutex };
+        _setConstantBufferWrites.clear();
+    }
+
+    bool RHIContractValidator::recordConstantBufferWriteInternal( RHIBufferHandle buffer, uint32 offset, const RHIDrawDiagnostics& diagnostics )
+    {
+        if ( buffer == nullptr )
+            return true;
+        bool bFirstWrite = false;
+        {
+            ScopedLock<mutex> lock{ _constantBufferMutex };
+            bFirstWrite = _setConstantBufferWrites.insert( ConstantBufferRange{ buffer, offset } ).second;
+        }
+        if ( bFirstWrite == false )
             diagnostics.reportConstantBufferRewrite( buffer, offset );
+        return bFirstWrite;
     }
 
     void RHIContractValidator::recordBufferUploadInternal( RHIBufferHandle buffer, const utf8* pWhat )

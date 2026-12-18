@@ -10,8 +10,9 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/unordered_set.h"
 
-#include "Engine/Graphics/RHI/Diagnostics/RHIConstantBufferWriteLog.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIUploadLog.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 
@@ -36,7 +37,7 @@ namespace sw
                 _textureUploads.beginFrame();
             if constexpr ( kEnabled )
             {
-                _constantBufferWrites.beginFrame();
+                beginConstantBufferFrame();
                 if ( bFrameStarted )
                     _bufferUploads.beginFrame();
             }
@@ -79,11 +80,15 @@ namespace sw
         /**
          * @brief 상수 버퍼 구간(@p buffer, @p offset) 쓰기를 적습니다. 이번 프레임에 이미 쓴 구간이면 @p diagnostics 로 알린다(앞 드로우가 이 값을 읽게 된다).
          * @details 쓰기 길은 둘이다 — 기록 경로(`IRHICommandContext::updateConstantBuffer`, 오프셋 0)와 페이지 구간(`ConstantBufferPagePool::write`).
+         *          DX12 · Vulkan · GL 은 쓰기가 버퍼의 이번 프레임 슬롯 하나에 가고 WebGPU 의 구간 쓰기는 큐에 먼저 나가므로, 같은 구간을 두 번 쓰면 앞 드로우도 마지막 값을 읽는다
+         *          (DX11 의 Map 만 판을 나눈다). 구간은 쓸 때마다 새로 받아(언리얼 `RHIUpdateUniformBuffer` 의 새 할당) 두 번째 쓰기가 없어야 하고, 풀이 칸을 너무 일찍 다시 내주면 여기서 드러난다.
+         * @return 이번 프레임에 처음 쓴 구간이면 true(배포 구성은 늘 true). 알림은 여기서 내므로 부르는 쪽은 버려도 된다.
          */
-        void recordConstantBufferWrite( RHIBufferHandle buffer, uint32 offset, const RHIDrawDiagnostics& diagnostics )
+        bool recordConstantBufferWrite( RHIBufferHandle buffer, uint32 offset, const RHIDrawDiagnostics& diagnostics )
         {
             if constexpr ( kEnabled )
-                recordConstantBufferWriteInternal( buffer, offset, diagnostics );
+                return recordConstantBufferWriteInternal( buffer, offset, diagnostics );
+            return true;
         }
         /** @brief 버퍼 갱신이 다른 스레드가 기록하는 프레임이 쓰는 버퍼로 가면 멈추고, 그 버퍼에 내용이 올라갔다고 적습니다(`IRHIDevice::routeBufferUpload` 의 기록 길). */
         void recordBufferUpload( RHIBufferHandle buffer, const utf8* pWhat )
@@ -103,13 +108,25 @@ namespace sw
         RHIUploadLog<RHITextureHandle>& getTextureUploadLog() { return _textureUploads; }
 
     private:
-        void recordConstantBufferWriteInternal( RHIBufferHandle buffer, uint32 offset, const RHIDrawDiagnostics& diagnostics );
+        /** @brief 상수 버퍼에서 쓴 자리입니다 — 버퍼와 그 안의 오프셋. */
+        struct ConstantBufferRange
+        {
+            RHIBufferHandle _buffer{ 0 };
+            uint32          _offset{ 0 };
+
+            bool   operator==( const ConstantBufferRange& other ) const { return _buffer == other._buffer && _offset == other._offset; }
+            uint64 computeHash() const;
+        };
+
+        void beginConstantBufferFrame();
+        bool recordConstantBufferWriteInternal( RHIBufferHandle buffer, uint32 offset, const RHIDrawDiagnostics& diagnostics );
         void recordBufferUploadInternal( RHIBufferHandle buffer, const utf8* pWhat );
         void recordTextureUploadInternal( RHITextureHandle texture, const utf8* pWhat );
 
     private:
-        RHIUploadLog<RHIBufferHandle>  _bufferUploads;        ///< 지금 기록하는 프레임이 쓰는 버퍼
-        RHIUploadLog<RHITextureHandle> _textureUploads;       ///< 지금 기록하는 프레임이 쓰는 텍스처(쓰임은 배포 구성도 적는다)
-        RHIConstantBufferWriteLog      _constantBufferWrites; ///< 이번 프레임에 쓴 상수 버퍼 구간
+        RHIUploadLog<RHIBufferHandle>                               _bufferUploads;                        ///< 지금 기록하는 프레임이 쓰는 버퍼
+        RHIUploadLog<RHITextureHandle>                              _textureUploads;                       ///< 지금 기록하는 프레임이 쓰는 텍스처(쓰임은 배포 구성도 적는다)
+        unordered_set<ConstantBufferRange> _setConstantBufferWrites SW_GUARDED_BY( _constantBufferMutex ); ///< 이번 프레임에 쓴 상수 버퍼 구간(병렬 기록 워커가 함께 적는다)
+        mutex                                                       _constantBufferMutex;
     };
 } // namespace sw
