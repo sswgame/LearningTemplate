@@ -15,6 +15,7 @@
 namespace sw
 {
     class GameObject;
+    class GameObjectManager;
     class Scene;
 } // namespace sw
 
@@ -58,22 +59,26 @@ namespace sw::editor
         void setLayerInitiallyActive( const string& name, bool bInitiallyActive );
 
         /**
-         * @brief 레이어를 감출 때 @p listObject 와 그 자손 가운데 보이던 오브젝트만 에디터에서 숨기고 그 id 를 @p outListHiddenID 에 담습니다(비우고 채운다).
-         * @details 하이어라키 눈 토글과 레이어는 같은 렌더 숨김 비트를 쓴다. 이미 숨긴 오브젝트를 기록하지 않아야 레이어를 켤 때 눈으로 숨긴 오브젝트가 되살아나지 않는다
-         *          (언리얼 액터의 `bHiddenEd` 와 `bHiddenEdLayer` 가 따로인 것과 같은 구분).
+         * @brief 레이어 @p name 을 감춥니다. @p listObject 와 그 자손을 이 레이어가 덮은 것으로 적고, 그 가운데 보이던 오브젝트만 에디터에서 숨깁니다.
+         * @details 하이어라키 눈 토글과 레이어는 같은 렌더 숨김 비트를 쓴다. 레이어가 숨긴 오브젝트를 따로 적어야 레이어를 켤 때 눈으로 숨긴 오브젝트가 되살아나지 않는다
+         *          (언리얼 액터의 `bHiddenEd` 와 `bHiddenEdLayer` 가 따로인 것과 같은 구분). 이미 감춘 레이어면 아무것도 하지 않는다.
          */
-        static void hideForLayer( const vector<GameObject*>& listObject, vector<uint64>& outListHiddenID );
-        /** @brief 레이어가 숨긴 오브젝트 @p listHiddenByLayer 만 다시 보입니다(자손은 각자 기록에 있다). */
-        static void showForLayer( const vector<GameObject*>& listHiddenByLayer );
+        void hideLayerObjects( const string& name, const vector<GameObject*>& listObject );
+        /**
+         * @brief 레이어 @p name 을 켭니다. 레이어가 숨긴 오브젝트 가운데 이 레이어가 덮었고 아직 감춘 다른 레이어는 덮지 않는 것만 다시 보입니다.
+         * @details 두 레이어에 든 오브젝트는 어느 차례로 켜든 마지막 레이어를 켤 때 보인다(언리얼은 `bHiddenEdLayer` 를 모든 레이어에서 다시 계산한다).
+         */
+        void showLayerObjects( const string& name, GameObjectManager& manager );
 
     private:
         /** @brief @p scene 의 줄을 채웁니다(비우고 채운다). */
         void collectRows( const Scene& scene, vector<DataLayerRow>& outListRow ) const;
-        /** @brief 감춘 레이어 가운데 하나라도 @p objectID 를 숨겼으면 true 입니다. */
-        [[nodiscard]] bool isHiddenByAnyLayer( uint64 objectID ) const;
+        /** @brief 감춘 레이어 가운데 하나라도 @p objectID 를 덮으면 true 입니다. */
+        [[nodiscard]] bool isCoveredByHiddenLayer( uint64 objectID ) const;
 
     private:
-        unordered_map<string, vector<uint64>> _mapLayerHidden;  ///< 편집 중에 감춘 레이어와 그 레이어가 숨긴 오브젝트 id
-        uint64                                _sceneGeneration; ///< 숨긴 기록이 속한 씬 세대(`SceneSubsystem::getSceneGeneration`)
+        unordered_map<string, vector<uint64>> _mapLayerCovered;   ///< 편집 중에 감춘 레이어와 그 레이어가 덮는 오브젝트 id(자손 포함)
+        vector<uint64>                        _listLayerHiddenID; ///< 레이어가 숨긴 오브젝트 id. 눈으로 먼저 숨긴 오브젝트는 들지 않는다
+        uint64                                _sceneGeneration;   ///< 숨긴 기록이 속한 씬 세대(`SceneSubsystem::getSceneGeneration`)
     };
 } // namespace sw::editor

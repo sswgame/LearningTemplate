@@ -109,22 +109,39 @@ SW_TEST_CASE( DataLayersViewModelTest, ShowingALayerKeepsEyeHiddenObjects )
     SW_REQUIRE_NOT_NULL( pVisible );
     sw::editor::EditorSceneCommands::setHiddenInEditor( pEyeHidden, true, sw::editor::EditorHiddenScope::WithChildren );
 
-    const sw::vector<sw::GameObject*> listOnLayer{ pEyeHidden, pVisible };
-    sw::vector<uint64>                listHiddenByLayer;
-    sw::editor::DataLayersViewModel::hideForLayer( listOnLayer, listHiddenByLayer );
+    sw::editor::DataLayersViewModel viewModel;
+    viewModel.hideLayerObjects( "Layer", { pEyeHidden, pVisible } );
     SW_EXPECT_TRUE( pEyeHidden->isRenderHidden() );
     SW_EXPECT_TRUE( pVisible->isRenderHidden() );
-    SW_REQUIRE_EQUAL( listHiddenByLayer.size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( listHiddenByLayer[0], pVisible->getObjectID() );
 
-    sw::vector<sw::GameObject*> listToShow;
-    for ( const uint64 objectID : listHiddenByLayer )
-    {
-        listToShow.push_back( manager.findGameObjectByID( objectID ) );
-    }
-    sw::editor::DataLayersViewModel::showForLayer( listToShow );
+    viewModel.showLayerObjects( "Layer", manager );
     SW_EXPECT_TRUE( pEyeHidden->isRenderHidden() );
     SW_EXPECT_FALSE( pVisible->isRenderHidden() );
+}
+
+/**
+ * @brief [DataLayersViewModelTest] 두 레이어에 든 오브젝트는 어느 차례로 켜든 두 레이어를 모두 켜야 보인다
+ * @details 결함: 레이어는 감출 때 보이던 오브젝트만 적어, 다른 레이어가 먼저 숨긴 오브젝트는 기록에 없었다. 먼저 감춘 레이어를 켜면 뒤 레이어가 감춘 채인데도 보였고,
+ *          차례를 바꾸면 두 레이어를 다 켜도 숨은 채로 남았다.
+ */
+SW_TEST_CASE( DataLayersViewModelTest, ObjectOnTwoLayersShowsWhenBothAreOn )
+{
+    for ( const bool bShowFirstLayerFirst : { true, false } )
+    {
+        sw::GameObjectManager manager;
+        sw::GameObject*       pShared = manager.createGameObject( sw::hashed_string( "Shared" ) );
+        SW_REQUIRE_NOT_NULL( pShared );
+
+        sw::editor::DataLayersViewModel viewModel;
+        viewModel.hideLayerObjects( "A", { pShared } );
+        viewModel.hideLayerObjects( "B", { pShared } );
+        SW_EXPECT_TRUE( pShared->isRenderHidden() );
+
+        viewModel.showLayerObjects( bShowFirstLayerFirst ? "A" : "B", manager );
+        SW_EXPECT_TRUE( pShared->isRenderHidden() );
+        viewModel.showLayerObjects( bShowFirstLayerFirst ? "B" : "A", manager );
+        SW_EXPECT_FALSE( pShared->isRenderHidden() );
+    }
 }
 
 SW_TEST_FILE_END()
