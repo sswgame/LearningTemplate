@@ -42,7 +42,7 @@ namespace sw::editor
     {
         struct UIPreviewLogicInternal
         {
-            /// 의사 문화권 코드(정규 표기)입니다. 엔진 문화권 표(`LocalizationSubsystem::normalizeLanguageCode`)가 쓰는 이름과 같다.
+            /// 의사 문화권 코드(정규 표기)입니다. 엔진 문화권 표(`CultureTable::normalizeCode`)가 쓰는 이름과 같다.
             static constexpr string_view kPseudoAccented = "qps_ploc";
             static constexpr string_view kPseudoMirrored = "qps_plocm";
 

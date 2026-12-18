@@ -587,22 +587,18 @@ SW_TEST_CASE( LocalizationBinaryTableTest, ManagerCooksAndLoadsWithoutAuthoringF
     sw::vector<uint8> none;
     SW_EXPECT_FALSE( cooker.cookBinaryTable( "fr", none ) ); // 글이 없는 문화권
 
-    sw::LocalizationSubsystem runtime; // 프로젝트를 올리지 않은 배포본
-    SW_REQUIRE_TRUE( runtime.loadCookedTable( bytes.data(), bytes.size() ) );
-    SW_REQUIRE_TRUE( runtime.setCurrentLanguage( "ko" ) );
-    SW_REQUIRE_NOT_NULL( runtime.findStringByText( "ui.start" ) );
-    SW_EXPECT_EQUAL( sw::string( "시작" ), sw::string( runtime.findStringByText( "ui.start" ) ) );
-    SW_EXPECT_NULL( runtime.findStringByText( "ui.quit" ) ); // 낡은 번역은 베이크하지 않았다
+    // 배포본이 표를 읽는 길은 CookedProjectReadsOnlyTheLookupChain 이 본다. 여기는 구운 바이트의 내용만 본다.
+    sw::LocalizationBinaryTable cooked;
+    SW_REQUIRE_TRUE( cooked.parse( bytes.data(), bytes.size() ).has_value() );
+    const auto startIt = cooked.getTexts().find( sw::LocalizationKeyIndex::computeHash( "ui.start" ) );
+    SW_REQUIRE_TRUE( startIt != cooked.getTexts().end() );
+    SW_EXPECT_EQUAL( sw::string( "시작" ), startIt->second );
+    SW_EXPECT_TRUE( cooked.getTexts().find( sw::LocalizationKeyIndex::computeHash( "ui.quit" ) ) == cooked.getTexts().end() ); // 낡은 번역은 베이크하지 않았다
 
-    // 깨진 표는 거절하고 이미 있는 글을 바꾸지 않는다
     sw::vector<uint8> broken = bytes;
     broken[broken.size() - 1] ^= 0xFFu;
-    SW_EXPECT_LOG( "Localization.BinaryTableRejected" );
-    SW_EXPECT_FALSE( runtime.loadCookedTable( broken.data(), broken.size() ) );
-    SW_EXPECT_EQUAL( sw::string( "시작" ), sw::string( runtime.findStringByText( "ui.start" ) ) );
-
-    runtime.unloadLanguage( "ko" );
-    SW_EXPECT_NULL( runtime.findStringByText( "ui.start" ) );
+    sw::LocalizationBinaryTable rejected;
+    SW_EXPECT_FALSE( rejected.parse( broken.data(), broken.size() ).has_value() );
 }
 
 /**
@@ -624,13 +620,13 @@ SW_TEST_CASE( LocalizationBinaryTableTest, KeysSharingThe32BitHashStayDistinct )
 
     sw::vector<uint8> bytes;
     table.toBytes( bytes );
-    sw::LocalizationSubsystem runtime;
-    SW_REQUIRE_TRUE( runtime.loadCookedTable( bytes.data(), bytes.size() ) );
-    SW_REQUIRE_TRUE( runtime.setCurrentLanguage( "ko" ) );
-    SW_REQUIRE_NOT_NULL( runtime.findStringByText( kKeyA ) );
-    SW_REQUIRE_NOT_NULL( runtime.findStringByText( kKeyB ) );
-    SW_EXPECT_EQUAL( sw::string( "가" ), sw::string( runtime.findStringByText( kKeyA ) ) );
-    SW_EXPECT_EQUAL( sw::string( "나" ), sw::string( runtime.findStringByText( kKeyB ) ) );
+    sw::LocalizationBinaryTable read;
+    SW_REQUIRE_TRUE( read.parse( bytes.data(), bytes.size() ).has_value() );
+    const auto itA = read.getTexts().find( sw::LocalizationKeyIndex::computeHash( kKeyA ) );
+    const auto itB = read.getTexts().find( sw::LocalizationKeyIndex::computeHash( kKeyB ) );
+    SW_REQUIRE_TRUE( itA != read.getTexts().end() && itB != read.getTexts().end() );
+    SW_EXPECT_EQUAL( sw::string( "가" ), itA->second );
+    SW_EXPECT_EQUAL( sw::string( "나" ), itB->second );
 
     // 낱개 표(키 글이 있는 읽기 길)도 둘을 따로 받는다 — 충돌 검사가 32 비트 쌍을 거절하지 않는다.
     sw::LocalizationSubsystem loose;

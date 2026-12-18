@@ -68,15 +68,6 @@ namespace sw
 
     /** @brief 키트 모듈이 두는 현지화 프로젝트 정적 등록자입니다(모듈이 내려가면 뺀다). */
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( LocalizationModuleProjectRegistrar, LocalizationModuleProject );
-
-    /** @brief 문화권 하나의 번역 상태 개수입니다(로드한 프로젝트 전체). */
-    struct LocalizationCultureStatistics
-    {
-        uint32 _currentCount{ 0 }; ///< 화면에 나오는 번역입니다.
-        uint32 _staleCount{ 0 };   ///< 원문이 바뀐 뒤의 번역(나오지 않는다)
-        uint32 _reviewCount{ 0 };  ///< 검토 표시(나오지 않는다)
-        uint32 _orphanCount{ 0 };  ///< 원문 테이블에 없는 키의 번역입니다.
-    };
 } // namespace sw
 
 namespace sw
@@ -111,9 +102,6 @@ namespace sw
 
         LocalizationSubsystem( const LocalizationSubsystem& )            = delete;
         LocalizationSubsystem& operator=( const LocalizationSubsystem& ) = delete;
-
-        /** @brief 언어 코드의 정규 표기입니다. 소문자로 쓰고 `-` 는 `_` 로 바꿉니다(`ko-KR`, `ko_KR` → `ko_kr`). 테이블에 넣고 찾는 모든 경로가 이 함수를 거칩니다. */
-        static string normalizeLanguageCode( string_view languageCode );
 
         // ------------------------------------------------------------------------------
         // 1) 초기화와 해제
@@ -174,16 +162,9 @@ namespace sw
         [[nodiscard]] bool loadLanguageFromDetachedText( string_view languageCode, string_view xmlText );
         /** @brief 낱개 테이블에 문자열 하나를 넣고 텍스트 버전을 올립니다(콜백도 부른다). 키가 다른 키와 64 비트 해시가 같으면 오류를 남기고 넣지 않습니다. */
         void setString( string_view languageCode, const hashed_string& key, string_view value );
-        /** @brief 그 언어의 낱개 테이블과 이진 표를 언로드합니다(프로젝트의 텍스트는 남습니다). */
+        /** @brief 그 언어의 낱개 테이블을 언로드합니다(프로젝트의 텍스트는 남습니다). */
         void unloadLanguage( string_view languageCode );
 
-        /**
-         * @brief 쿠킹된 이진 번역 표(`LocalizationBinaryTable`, `.locres`)를 읽어 그 문화권의 글을 프로젝트 위에 덮습니다. 낱개 테이블(`loadLanguageFromDetachedText`)보다는 아래입니다.
-         * @details 저작 파일을 두지 않는 배포본이 쓴다. 같은 문화권의 표를 다시 로드하면 바꿉니다. 깨진 바이트는 거절하고 아무것도 바꾸지 않습니다.
-         */
-        [[nodiscard]] bool loadCookedTable( const uint8* pData, size_t size );
-        /** @brief 에셋 경로(또는 절대 경로)의 이진 번역 표를 읽습니다. */
-        [[nodiscard]] bool loadCookedTable( const AssetID& assetID );
         /**
          * @brief 로드한 프로젝트에서 그 문화권의 화면에 나오는 글(낡은 번역 · 검토 번역 제외)을 이진 번역 표 바이트로 베이크합니다(쿠킹 단계가 부른다).
          * @return 그 문화권의 글이 하나도 없거나, 두 키의 해시가 같으면(오류 로그) false 입니다.
@@ -220,16 +201,12 @@ namespace sw
         bool hasLanguage( string_view languageCode ) const;
         /** @brief 고를 수 있는 언어 코드입니다(사전 순). 의사 문화권은 Dev 빌드에서만 들어 있습니다. */
         vector<string> getAvailableLanguages() const;
-        /** @brief 고를 수 있는 언어 수입니다. */
-        size_t getLanguageCount() const;
         /** @brief 지금의 조회 사슬입니다(앞이 먼저). */
         vector<string> getLookupChain() const;
         /** @brief 지금 문화권의 쓰기 방향입니다(오른쪽에서 왼쪽이면 UI 배치를 뒤집는다). */
         TextDirection getTextDirection() const;
         /** @brief 그 문화권(빈 값이면 지금 문화권)의 폰트 대체 목록입니다. 적힌 것이 없으면 폴백 문화권의 것입니다. */
         vector<string> getFontFallback( string_view languageCode = {} ) const;
-        /** @brief 문화권 하나의 번역 상태 수입니다. */
-        LocalizationCultureStatistics getStatistics( string_view languageCode ) const;
         /** @brief 텍스트가 바뀔 때마다(언어 변경, 다시 읽기, 로드) 오르는 버전 번호입니다. UI 는 이 번호가 바뀌면 다시 묻습니다(언리얼 TextRevision). */
         uint32 getTextRevision() const;
 
@@ -250,12 +227,8 @@ namespace sw
          *          없을 때 무엇을 보일지(텍스트 그대로 · 원문)는 부르는 쪽이 정한다.
          */
         [[nodiscard]] const utf8* findStringByText( string_view keyText ) const;
-        /** @brief 지정한 언어에서만 찾습니다(사슬 없음). 없으면 nullptr 입니다. */
-        [[nodiscard]] const utf8* findStringFromLanguage( string_view languageCode, const hashed_string& key ) const;
         /** @brief 조회 사슬 어딘가에 그 키가 있는지 확인합니다. */
         bool hasString( const hashed_string& key ) const;
-        /** @brief 지정한 언어의 실행 테이블입니다(없으면 nullptr). 테이블 객체는 언어가 사는 동안 같은 주소입니다. */
-        const StringTable* getLanguageTable( string_view languageCode ) const;
 
         /** @brief 메시지 패턴을 지금 문화권으로 포맷합니다(`TextFormatter`). 오류는 경고로 알리고, 텍스트는 그래도 돌려줍니다. */
         string formatText( string_view pattern, const TextArgumentList& arguments ) const;
@@ -335,14 +308,12 @@ namespace sw
         CultureTable _cultureTable   SW_GUARDED_BY( _mutex );
         TimeZoneTable _timeZoneTable SW_GUARDED_BY( _mutex );
         /// @brief 지금 문화권의 형식 데이터입니다. 사슬을 다시 셀 때만 새 스냅숏으로 바꾸고, 포맷은 포인터만 복사해 잠금 밖에서 읽는다(ICU `Locale` 처럼 불변 공유).
-        shared_ptr<const CultureInfo> _currentCulture                   SW_GUARDED_BY( _mutex );
-        vector<MountedProject> _listProject                             SW_GUARDED_BY( _mutex );
-        map<string, TranslationTable> _mapLooseTable                    SW_GUARDED_BY( _mutex );
-        map<string, LocalizationBinaryTable> _mapBinaryTable            SW_GUARDED_BY( _mutex ); ///< 문화권 코드 → 쿠킹된 이진 표
-        unique_ptr<LocalizedTextArena>                                  _pTextArena;             ///< 테이블이 문자열을 두는 저장소 — 테이블보다 먼저 서고 나중에 사라진다
-        unordered_map<string, unique_ptr<StringTable>>                  _mapLanguageTable;
-        map<string, LocalizationCultureStatistics> _mapCultureStatistic SW_GUARDED_BY( _mutex );
-        vector<string> _listLookupCulture                               SW_GUARDED_BY( _mutex );
+        shared_ptr<const CultureInfo> _currentCulture  SW_GUARDED_BY( _mutex );
+        vector<MountedProject> _listProject            SW_GUARDED_BY( _mutex );
+        map<string, TranslationTable> _mapLooseTable   SW_GUARDED_BY( _mutex );
+        unique_ptr<LocalizedTextArena>                 _pTextArena; ///< 테이블이 문자열을 두는 저장소 — 테이블보다 먼저 서고 나중에 사라진다
+        unordered_map<string, unique_ptr<StringTable>> _mapLanguageTable;
+        vector<string> _listLookupCulture              SW_GUARDED_BY( _mutex );
         /// @brief 충돌 검사(`validateKeyHashesLocked`)의 키 해시입니다. 실행은 늘 `LocalizationKeyIndex::computeHash` 이고, 실제 64 비트 충돌은 만들 수 없어
         ///        테스트(`LocalizationManagerTestAccess`)만 바꿔 검사가 지는 길을 지나간다. 실행 표의 해시는 이것과 상관없다.
         LocalizationKeyIndex::KeyHashFunction _pCheckKeyHash;
