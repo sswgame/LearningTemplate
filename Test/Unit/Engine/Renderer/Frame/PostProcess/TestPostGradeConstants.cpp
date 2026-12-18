@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Graphics/View/PostProcessValues.h"
 #include "Engine/Renderer/Frame/PostProcess/PostGradeConstants.h"
 
@@ -8,6 +10,18 @@
 SW_TEST_FILE_BEGIN( TestPostGradeConstants )
 
 using namespace sw;
+
+namespace
+{
+    /** @brief LUT 띠(가로 N² × 세로 N)에서 색의 파랑 조각 @p slice 안 텍셀 중심 UV 입니다. post_grade.hlsli `CameraGrade::computeLUTUV` 의 CPU 기준 구현이고 셰이더를 고치면 함께 고친다. */
+    float2 computeLUTUV( const float3& color, uint32 lutSize, uint32 slice )
+    {
+        const float32 size  = static_cast<float32>( lutSize );
+        const float32 red   = MathUtil::saturate( color._x ) * ( size - 1.0f );
+        const float32 green = MathUtil::saturate( color._y ) * ( size - 1.0f );
+        return float2{ ( static_cast<float32>( slice ) * size + red + 0.5f ) / ( size * size ), ( green + 0.5f ) / size };
+    }
+} // namespace
 
 /** @brief [FramePostGradeTest] 기본 후처리 값은 그레이딩을 끈다 — 화이트 밸런스 단위 행렬, 범위 값 중립, LUT 없음 */
 SW_TEST_CASE( FramePostGradeTest, NeutralValuesTurnGradingOff )
@@ -79,13 +93,13 @@ SW_TEST_CASE( FramePostGradeTest, GlobalValuesCombineIntoEveryRange )
 SW_TEST_CASE( FramePostGradeTest, LUTAddressesTexelCentresOfTheBlueSlice )
 {
     constexpr uint32 kSize = 16;
-    const float2     black = PostGradeConstants::computeLUTUV( float3{ 0.0f, 0.0f, 0.0f }, kSize, 0 );
+    const float2     black = computeLUTUV( float3{ 0.0f, 0.0f, 0.0f }, kSize, 0 );
     SW_EXPECT_NEAR( 0.5f / 256.0f, black._x, 1.0e-6f );
     SW_EXPECT_NEAR( 0.5f / 16.0f, black._y, 1.0e-6f );
-    const float2 white = PostGradeConstants::computeLUTUV( float3{ 1.0f, 1.0f, 1.0f }, kSize, 15 );
+    const float2 white = computeLUTUV( float3{ 1.0f, 1.0f, 1.0f }, kSize, 15 );
     SW_EXPECT_NEAR( 255.5f / 256.0f, white._x, 1.0e-6f );
     SW_EXPECT_NEAR( 15.5f / 16.0f, white._y, 1.0e-6f );
-    const float2 slice3 = PostGradeConstants::computeLUTUV( float3{ 0.0f, 0.5f, 0.0f }, kSize, 3 );
+    const float2 slice3 = computeLUTUV( float3{ 0.0f, 0.5f, 0.0f }, kSize, 3 );
     SW_EXPECT_NEAR( ( 3.0f * 16.0f + 0.5f ) / 256.0f, slice3._x, 1.0e-6f );
     SW_EXPECT_NEAR( ( 7.5f + 0.5f ) / 16.0f, slice3._y, 1.0e-6f );
 

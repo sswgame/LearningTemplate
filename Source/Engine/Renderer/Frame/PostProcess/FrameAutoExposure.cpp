@@ -71,52 +71,6 @@ namespace sw
     {
     }
 
-    uint32 FrameAutoExposure::computeHistogramBin( float32 luminance, float32 logMin, float32 logMax, uint32 binCount )
-    {
-        if ( binCount == 0 )
-            return 0;
-        return static_cast<uint32>( shadermath::TemporalMath::computeHistogramBin( luminance, logMin, logMax, static_cast<float32>( binCount ) ) );
-    }
-
-    float32 FrameAutoExposure::computeHistogramPercentileMeanLog( vector_reference<const uint32> listBinCount, float32 logMin, float32 logMax, float32 lowPercent, float32 highPercent )
-    {
-        // 칸마다의 식은 셰이더와 같은 파일(temporal_math.hlsli)이고, 고리는 auto_exposure.hlsl 의 `SW_AUTO_EXPOSURE_PERCENTILE_MEAN_LOG` 와 같은 모양이다.
-        using shadermath::TemporalMath;
-        const float32 binCount = static_cast<float32>( listBinCount.size() );
-        float32       total    = 0.0f;
-        for ( const uint32 count : listBinCount )
-        {
-            total += static_cast<float32>( count );
-        }
-        if ( total <= 0.0f )
-            return 0.5f * ( logMin + logMax );
-        const float32 lowCount     = TemporalMath::computeHistogramLowCount( total, lowPercent );
-        const float32 highCount    = TemporalMath::computeHistogramHighCount( total, lowPercent, highPercent );
-        float32       sumLog       = 0.0f;
-        float32       sumWeight    = 0.0f;
-        float32       cumulative   = 0.0f;
-        float32       lowBinCenter = 0.5f * ( logMin + logMax ); // 남는 몫이 없을 때 — 아래 경계가 든 칸의 가운데
-        bool          bLowBinFound = false;
-        for ( size_t bin = 0; bin < listBinCount.size(); ++bin )
-        {
-            const float32 count  = static_cast<float32>( listBinCount[bin] );
-            const float32 start  = cumulative;
-            const float32 end    = cumulative + count;
-            const float32 center = TemporalMath::computeHistogramBinCenterLog( static_cast<float32>( bin ), logMin, logMax, binCount );
-            const float32 kept   = TemporalMath::computeHistogramKeptCount( start, end, lowCount, highCount );
-            sumLog += kept * center;
-            sumWeight += kept;
-            const bool bReachesLow = count > 0.0f && end >= lowCount;
-            if ( bLowBinFound == false && bReachesLow )
-            {
-                lowBinCenter = center;
-                bLowBinFound = true;
-            }
-            cumulative = end;
-        }
-        return sumWeight > 0.0f ? sumLog / sumWeight : lowBinCenter;
-    }
-
     void FrameAutoExposure::ensureAutoExposureHistory( FrameViewTarget& view )
     {
         const bool bNotNeeded = _pDevice == nullptr || _pipeline.findTonemapPass() == nullptr || view._autoExposureHistory.isValid();

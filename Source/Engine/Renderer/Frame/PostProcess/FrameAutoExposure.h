@@ -45,18 +45,6 @@ namespace sw
         FrameAutoExposure( const FrameAutoExposure& )            = delete;
         FrameAutoExposure& operator=( const FrameAutoExposure& ) = delete;
 
-        /**
-         * @brief 휘도 @p luminance 가 드는 히스토그램 칸입니다 — log2 휘도의 [@p logMin, @p logMax] 를 @p binCount 칸으로 고르게 나눈다. 범위 밖은 끝 칸이다(검은 텍셀은 첫 칸).
-         * @details 셰이더(auto_exposure.hlsl `AutoExposure::computeBin`)와 같은 식이다. @p binCount 가 0 이면 0 이다.
-         */
-        [[nodiscard]] static uint32 computeHistogramBin( float32 luminance, float32 logMin, float32 logMax, uint32 binCount );
-        /**
-         * @brief 히스토그램의 백분위 컷 평균 log2 휘도입니다 — 표본을 어두운 순으로 놓고 아래 @p lowPercent % 와 위 (100 − @p highPercent) % 를 버린 나머지의 칸 가운데 값 평균(언리얼 Low · High Percent).
-         * @details 칸이 컷 경계에 걸리면 걸친 몫만큼만 센다. 남는 몫이 없으면(두 백분위가 같다) 아래 경계가 든 칸의 가운데다. 표본이 없으면 범위 가운데다.
-         *          @p highPercent 가 @p lowPercent 보다 작으면 같은 것으로 본다. 셰이더(auto_exposure.hlsl `AutoExposure::computePercentileMeanLog`)와 같은 식이다.
-         */
-        [[nodiscard]] static float32 computeHistogramPercentileMeanLog( vector_reference<const uint32> listBinCount, float32 logMin, float32 logMax, float32 lowPercent, float32 highPercent );
-
         /** @brief 뷰의 자동 노출 기록 둘(1x1 R32 실수 RT + SRV)을 셋업 단계에서 만들어 둡니다. 톤맵하는 패스가 없으면 만들지 않습니다. */
         void ensureAutoExposureHistory( FrameViewTarget& view );
         /** @brief 뷰의 자동 노출 기록을 놓습니다. 디바이스가 없으면 핸들만 잊습니다. */

@@ -655,7 +655,7 @@ namespace sw
         [[nodiscard]] static float32 computeUVDensity( const vector<MeshVertex>& listVertex, const vector<uint32>& listIndex );
         /**
          * @brief 평균 변 길이(메시 공간) — 평균 넓이 정삼각형의 변입니다. `setVertices` 가 UV 밀도와 함께 구합니다. 삼각형이 없으면 0 입니다.
-         * @details 머티리얼 변위가 원래 꼭짓점의 높이 밉을 고를 때 쓴다 — 꼭짓점을 나누는 패치마다 변이 달라, 메시 하나에 같은 값이어야 틈이 없다(`MaterialDisplacement::computeVertexHeightMipLevel`).
+         * @details 머티리얼 변위가 원래 꼭짓점의 높이 밉을 고를 때 쓴다 — 꼭짓점을 나누는 패치마다 변이 달라, 메시 하나에 같은 값이어야 틈이 없다(material_displacement.hlsli `Displacement::computeVertexHeightMipLevel`).
          */
         float32 getMeanEdgeLength() const { return _meanEdgeLength; }
         /** @brief 삼각형 @p listIndex 의 메시 공간 면적 합과 수로 평균 변 길이를 구합니다(`getMeanEdgeLength`). */

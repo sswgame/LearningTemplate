@@ -90,7 +90,7 @@ static float3 CameraGrade::applyColorGrading( float3 hdrColor )
     return graded;
 }
 
-/** @brief LUT 띠(가로 N² × 세로 N)에서 색의 파랑 조각 @p slice 안 텍셀 중심 UV 입니다. C++ `PostGradeConstants::computeLUTUV` 와 같은 식이다(단위 테스트가 그쪽을 본다). */
+/** @brief LUT 띠(가로 N² × 세로 N)에서 색의 파랑 조각 @p slice 안 텍셀 중심 UV 입니다. 조각 하나가 가로 N 칸이고 빨강이 그 안의 가로, 초록이 세로다(끝 텍셀의 반 칸 안쪽을 짚어 이웃 조각과 섞이지 않는다). CPU 기준 구현은 TestPostGradeConstants 에 있다. */
 static float2 CameraGrade::computeLUTUV( float3 color, float size, float slice )
 {
     const float red   = saturate( color.r ) * ( size - 1.0f );

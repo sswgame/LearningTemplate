@@ -203,12 +203,4 @@ namespace sw
                                  bLUT && bBlend ? static_cast<float32>( blendLUTSize ) : 0.0f };
         return constants;
     }
-
-    float2 PostGradeConstants::computeLUTUV( const float3& color, uint32 lutSize, uint32 slice )
-    {
-        const float32 size  = static_cast<float32>( lutSize );
-        const float32 red   = MathUtil::saturate( color._x ) * ( size - 1.0f );
-        const float32 green = MathUtil::saturate( color._y ) * ( size - 1.0f );
-        return float2{ ( static_cast<float32>( slice ) * size + red + 0.5f ) / ( size * size ), ( green + 0.5f ) / size };
-    }
 } // namespace sw

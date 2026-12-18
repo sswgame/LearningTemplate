@@ -1,7 +1,7 @@
 /**
  * @file MaterialDisplacement.h
  * @brief 머티리얼 변위(`MATERIAL_DISPLACEMENT`)의 테셀레이션 계수 · 변위 식입니다. 셰이더 짝은 `material_displacement.hlsli` 의 `Displacement` 이고 식이 같아야 합니다.
- * @details 셰이더는 단위 테스트가 돌릴 수 없어 같은 식을 여기 두고 테스트가 성질(틈 없음 · 상한 · 거리)을 지킨다. 한쪽을 고치면 다른 쪽도 고친다.
+ * @details 셰이더는 단위 테스트가 돌릴 수 없어 같은 식의 CPU 기준 구현을 테스트 쪽에 두고 테스트가 성질(틈 없음 · 상한 · 거리)을 지킨다. 제품 코드는 부르지 않는다. 한쪽을 고치면 다른 쪽도 고친다.
  *          언리얼(Nanite 이전의 테셀레이션 · 지금의 Nanite 변위)도 변 계수를 변의 두 끝점만으로 정해 이웃 패치가 같은 값을 낸다(기억에 의존한 비교).
  */
 #pragma once

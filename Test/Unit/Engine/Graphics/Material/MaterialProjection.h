@@ -2,8 +2,8 @@
  * @file MaterialProjection.h
  * @brief 머티리얼이 텍스처 · 무늬를 표면에 찍는 법의 CPU 식입니다 — 3 축 투영 가중치와 타일 반복 깨기(타일마다 해시로 고른 오프셋 · 회전 · 밝기).
  * @details 셰이더 함수 묶음 `material_functions.hlsli` 의 `SurfaceFunction::computeTriplanarWeights` · `computeTileVariation` 과 같은 식이다. GPU 는 단위 테스트에서 돌지 않으므로
- *          이 식을 CPU 에 두고 값을 테스트로 박는다(`MaterialProjectionTest`) — 셰이더를 바꾸면 이 파일과 테스트를 함께 바꾼다. 배치 · 데칼처럼 CPU 가 같은 타일 변형을
- *          알아야 하는 쪽(같은 타일의 데칼 회전)도 이 식을 읽는다.
+ *          이 식의 CPU 기준 구현을 테스트 쪽에 두고 값을 박는다(`MaterialProjectionTest`) — 셰이더를 바꾸면 이 파일과 테스트를 함께 바꾼다. 제품 코드는 부르지 않는다
+ *          (CPU 가 같은 타일 변형을 알아야 하는 쪽이 생기면 그때 Source 로 올린다).
  *          언리얼 WorldAlignedTexture(3 축) · TextureVariation(타일 해시 오프셋), 유니티 HDRP 의 Triplanar · Stochastic 샘플링 노드와 같은 자리다.
  */
 #pragma once

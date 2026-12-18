@@ -88,7 +88,7 @@ static float2 AutoExposure::computeAdaptedEv( float meanLog )
     return float2( adaptedEv, targetEv );
 }
 
-// 백분위 컷 평균(칸마다의 식은 temporal_math.hlsli, 고리는 C++ FrameAutoExposure::computeHistogramPercentileMeanLog 와 같은 모양) — 표본을 어두운 순으로 놓고 아래 LOW % 와 위 (100 − HIGH) % 를 버린 나머지의 칸 가운데 평균.
+// 백분위 컷 평균(칸마다의 식은 temporal_math.hlsli, 고리는 CPU 기준 구현 TestAutoExposureHistogram 과 같은 모양) — 표본을 어두운 순으로 놓고 아래 LOW % 와 위 (100 − HIGH) % 를 버린 나머지의 칸 가운데 평균.
 // 칸이 컷 경계에 걸리면 걸친 몫만 센다. 남는 몫이 없으면 아래 경계가 든 칸의 가운데다. 히스토그램 그릇(그룹 공유 · 지역 배열)이 달라 매크로로 둔다 — HLSL 은 배열을 참조로 넘기지 못한다.
 #define SW_AUTO_EXPOSURE_PERCENTILE_MEAN_LOG( arrBin, outMeanLog )                                                                                \
     {                                                                                                                                             \
