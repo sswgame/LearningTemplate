@@ -26,7 +26,6 @@
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Panels/SourceControl/Model/SourceControlChangesViewModel.h"
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
@@ -73,7 +72,7 @@ namespace sw::editor
 
             static const SourceControlChange* findChange( string_view path )
             {
-                for ( const SourceControlChange& change : SourceControlChangesViewModel::getSourceControl().getChanges() )
+                for ( const SourceControlChange& change : EditorSourceControlSubsystem::getInEditorScope().getChanges() )
                 {
                     if ( change._path == path )
                         return &change;
@@ -84,28 +83,30 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.SourceControlChangeCount` — 바뀐 파일 수입니다. 아직 목록을 읽지 못했으면 -1 입니다. */
             [[nodiscard]] static bool readChangeCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                if ( SourceControlChangesViewModel::findSourceControl() == nullptr )
+                const EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
+                if ( pSourceControl == nullptr )
                     return false;
-                const EditorSourceControlSubsystem& sourceControl = SourceControlChangesViewModel::getSourceControl();
-                outValue                                          = sourceControl.hasStatus() ? static_cast<float64>( sourceControl.getChanges().size() ) : -1.0;
+                outValue = pSourceControl->hasStatus() ? static_cast<float64>( pSourceControl->getChanges().size() ) : -1.0;
                 return true;
             }
 
             /** @brief 감시 값 `Editor.SourceControlTracksChanges` — 공급자가 변경 목록을 다루면(git) 1 입니다. */
             [[nodiscard]] static bool readTracksChanges( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                if ( SourceControlChangesViewModel::findSourceControl() == nullptr )
+                const EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
+                if ( pSourceControl == nullptr )
                     return false;
-                outValue = SourceControlChangesViewModel::getSourceControl().getProvider().canTrackChanges() ? 1.0 : 0.0;
+                outValue = pSourceControl->getProvider().canTrackChanges() ? 1.0 : 0.0;
                 return true;
             }
 
             /** @brief 감시 값 `Editor.SourceControlDetailLines` — 지난 diff · 이력의 줄 수입니다. */
             [[nodiscard]] static bool readDetailLines( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                if ( SourceControlChangesViewModel::findSourceControl() == nullptr )
+                const EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
+                if ( pSourceControl == nullptr )
                     return false;
-                outValue = static_cast<float64>( SourceControlChangesViewModel::getSourceControl().getDetailLines().size() );
+                outValue = static_cast<float64>( pSourceControl->getDetailLines().size() );
                 return true;
             }
         };
@@ -131,7 +132,7 @@ namespace sw::editor
 
     void SourceControlChangesPanel::drawContent()
     {
-        EditorSourceControlSubsystem& sourceControl = SourceControlChangesViewModel::getSourceControl();
+        EditorSourceControlSubsystem& sourceControl = EditorSourceControlSubsystem::getInEditorScope();
         if ( _bRequested == SW_FALSE )
         {
             (void)sourceControl.requestStatus(); // git 이 없으면 아래 빈 칸 글이 이유를 말한다
@@ -218,7 +219,7 @@ namespace sw::editor
     void SourceControlChangesPanel::drawSelectedDetail()
     {
         using Internal                              = SourceControlChangesPanelInternal;
-        EditorSourceControlSubsystem& sourceControl = SourceControlChangesViewModel::getSourceControl();
+        EditorSourceControlSubsystem& sourceControl = EditorSourceControlSubsystem::getInEditorScope();
         const SourceControlChange*    pSelected     = Internal::findChange( _selectedPath );
         if ( pSelected == nullptr )
         {
@@ -295,7 +296,7 @@ namespace sw::editor
         {
             const SourceControlChange* pChange = Internal::findChange( _revertPath );
             if ( pChange != nullptr )
-                (void)SourceControlChangesViewModel::getSourceControl().requestRevert( *pChange ); // 결과와 실패 이유는 창 머리 · 로그에 남는다
+                (void)EditorSourceControlSubsystem::getInEditorScope().requestRevert( *pChange ); // 결과와 실패 이유는 창 머리 · 로그에 남는다
             _revertPath.clear();
             ImGui::CloseCurrentPopup();
         }
