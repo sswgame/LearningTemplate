@@ -37,9 +37,7 @@ namespace sw
         pExtension->declarePasses( entry._declaration );
         {
             ScopedLock<mutex> lock{ _mutex };
-            const bool        bAlreadyRegistered = VectorUtil::containsIf( _listExtension, [pExtension]( const ExtensionEntry& existing )
-                   { return existing._pExtension == pExtension; } );
-            if ( bAlreadyRegistered == false )
+            if ( VectorUtil::containsBy<&ExtensionEntry::_pExtension>( _listExtension, pExtension ) == false )
             {
                 _listExtension.push_back( std::move( entry ) );
                 return _subscriptions.issue( pExtension );
@@ -53,20 +51,13 @@ namespace sw
     void RenderExtensionRegistrySubsystem::releaseExtension( IRenderExtension* pExtension )
     {
         // flush: 렌더 스레드가 모듈 구간 안이면 그 구간이 끝나기를 기다린다. 이 잠금을 쥔 채 목록에서 빼므로, 뺀 뒤에는 렌더 스레드가 이 확장을 부르지 않는다.
-        vector<ExtensionEntry> listRemoved;
+        optional<ExtensionEntry> removed;
         {
             ScopedLock<mutex> runLock{ _runMutex };
             ScopedLock<mutex> lock{ _mutex };
-            for ( size_t index = 0; index < _listExtension.size(); ++index )
-            {
-                if ( _listExtension[index]._pExtension != pExtension )
-                    continue;
-                listRemoved.push_back( std::move( _listExtension[index] ) );
-                _listExtension.erase( _listExtension.begin() + static_cast<ptrdiff_t>( index ) );
-                break;
-            }
+            removed = VectorUtil::extractBy<&ExtensionEntry::_pExtension>( _listExtension, pExtension );
         }
-        listRemoved.clear(); // 실행 콜백의 소멸 코드는 이 함수를 부른 모듈 안에 있다 — 잠금 밖에서, 모듈이 내려가기 전에 놓는다
+        removed.reset(); // 실행 콜백의 소멸 코드는 이 함수를 부른 모듈 안에 있다 — 잠금 밖에서, 모듈이 내려가기 전에 놓는다
     }
 
     ExtensionSceneProxyID RenderExtensionRegistrySubsystem::addProxy( unique_ptr<IExtensionSceneProxy> pProxy )
@@ -84,20 +75,12 @@ namespace sw
 
     void RenderExtensionRegistrySubsystem::removeProxy( ExtensionSceneProxyID id )
     {
-        unique_ptr<IExtensionSceneProxy> pRemoved;
-        vector<PendingUpdate>            listDroppedUpdate;
+        optional<ProxyEntry>  removed;
+        vector<PendingUpdate> listDroppedUpdate;
         {
             ScopedLock<mutex> runLock{ _runMutex }; // flush
             ScopedLock<mutex> lock{ _mutex };
-            for ( size_t index = 0; index < _listProxy.size(); ++index )
-            {
-                if ( _listProxy[index]._id == id )
-                {
-                    pRemoved = std::move( _listProxy[index]._pProxy );
-                    _listProxy.erase( _listProxy.begin() + static_cast<ptrdiff_t>( index ) );
-                    break;
-                }
-            }
+            removed = VectorUtil::extractBy<&ProxyEntry::_id>( _listProxy, id );
             for ( size_t index = 0; index < _listPendingUpdate.size(); )
             {
                 if ( _listPendingUpdate[index]._id == id )
@@ -112,7 +95,7 @@ namespace sw
             }
         }
         // 소멸은 잠금 밖이다 — 프록시와 갱신 함수의 소멸 코드는 이 함수를 부른 모듈 안에 있다(모듈이 내려가기 전).
-        pRemoved.reset();
+        removed.reset();
         listDroppedUpdate.clear();
     }
 
@@ -121,12 +104,7 @@ namespace sw
         if ( update.isBound() == false )
             return false;
         ScopedLock<mutex> lock{ _mutex };
-        bool              bFound{ false };
-        for ( const ProxyEntry& entry : _listProxy )
-        {
-            bFound = bFound || entry._id == id;
-        }
-        if ( bFound == false )
+        if ( VectorUtil::containsBy<&ProxyEntry::_id>( _listProxy, id ) == false )
             return false;
         PendingUpdate pending;
         pending._id     = id;
@@ -147,26 +125,24 @@ namespace sw
         {
             IExtensionSceneProxy* pProxy{ nullptr };
             {
-                ScopedLock<mutex> lock{ _mutex };
-                for ( ProxyEntry& entry : _listProxy )
-                {
-                    if ( entry._id == pending._id )
-                        pProxy = entry._pProxy.get();
-                }
+                ScopedLock<mutex>       lock{ _mutex };
+                const ProxyEntry* const pEntry = VectorUtil::findBy<&ProxyEntry::_id>( _listProxy, pending._id );
+                pProxy                         = pEntry != nullptr ? pEntry->_pProxy.get() : nullptr;
             }
             if ( pProxy != nullptr )
                 pending._update( *pProxy );
         }
     }
 
-    void RenderExtensionRegistrySubsystem::copyDeclarations( ExtensionPassBuilder& outBuilder ) const
+    ExtensionPassBuilder RenderExtensionRegistrySubsystem::copyDeclarations() const
     {
-        outBuilder.clear();
-        ScopedLock<mutex> lock{ _mutex };
+        ExtensionPassBuilder builder;
+        ScopedLock<mutex>    lock{ _mutex };
         for ( const ExtensionEntry& entry : _listExtension )
         {
-            outBuilder.append( entry._declaration );
+            builder.append( entry._declaration );
         }
+        return builder;
     }
 
     void RenderExtensionRegistrySubsystem::copyProxies( vector<IExtensionSceneProxy*>& outList ) const

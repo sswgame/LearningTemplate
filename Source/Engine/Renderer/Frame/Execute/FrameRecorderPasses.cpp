@@ -1517,22 +1517,25 @@ namespace sw
         pass._execute( moduleContext );
     }
 
-    bool FrameRecorder::drawModuleFullscreen( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
+    bool FrameRecorder::canDrawExtensionPass( const FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
     {
         if ( pass._pso == nullptr || context._pCmd == nullptr )
         {
-            StringBuilder<constant::buffer::kMax256> failureKey;
-            failureKey.appendFormat( "nodraw:%#", pass._graphName.view() );
-            FrameExtensionHost::logFailureOnce( failureKey.view(), "pass has no program - nothing is drawn", pass._graphName.view() );
+            FrameExtensionHost::logFailureOnce( "nodraw", pass._graphName.view(), "pass has no program - nothing is drawn" );
             return false;
         }
         if ( listConstant.size() > kExtensionMaxConstantCount )
         {
-            StringBuilder<constant::buffer::kMax256> failureKey;
-            failureKey.appendFormat( "constants:%#", pass._graphName.view() );
-            FrameExtensionHost::logFailureOnce( failureKey.view(), "pass has too many constants - nothing is drawn", pass._graphName.view() );
+            FrameExtensionHost::logFailureOnce( "constants", pass._graphName.view(), "pass has too many constants - nothing is drawn" );
             return false;
         }
+        return true;
+    }
+
+    bool FrameRecorder::drawModuleFullscreen( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
+    {
+        if ( canDrawExtensionPass( context, pass, listConstant ) == false )
+            return false;
         for ( const ExtensionPassRead& read : pass._params._listRead )
         {
             registerPassTexture( context, inputRoleName( read._role ), read._attachment );
@@ -1550,20 +1553,8 @@ namespace sw
 
     bool FrameRecorder::drawExtensionElements( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
     {
-        if ( pass._pso == nullptr || context._pCmd == nullptr )
-        {
-            StringBuilder<constant::buffer::kMax256> failureKey;
-            failureKey.appendFormat( "nodraw:%#", pass._graphName.view() );
-            FrameExtensionHost::logFailureOnce( failureKey.view(), "pass has no program - nothing is drawn", pass._graphName.view() );
+        if ( canDrawExtensionPass( context, pass, listConstant ) == false )
             return false;
-        }
-        if ( listConstant.size() > kExtensionMaxConstantCount )
-        {
-            StringBuilder<constant::buffer::kMax256> failureKey;
-            failureKey.appendFormat( "constants:%#", pass._graphName.view() );
-            FrameExtensionHost::logFailureOnce( failureKey.view(), "pass has too many constants - nothing is drawn", pass._graphName.view() );
-            return false;
-        }
         if ( _extensionHost.getDrawElements().empty() )
             return true; // 그릴 것이 없으면 렌더 패스를 열지 않는다(열면 타깃의 첫 접근이 클리어로 소비된다)
         for ( const ExtensionPassRead& read : pass._params._listRead )

@@ -659,6 +659,8 @@ namespace sw
         bool drawModuleFullscreen( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant );
         /** @brief `ExtensionPassContext::drawProxyElements` 의 몸체입니다. */
         bool drawExtensionElements( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant );
+        /** @brief 모듈 패스 그리기 둘의 앞머리입니다 — 프로그램 · 커맨드 리스트가 없거나 상수가 상한을 넘으면 키마다 한 번 알리고 false 입니다. */
+        static bool canDrawExtensionPass( const FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant );
 
         /**
          * @brief 그래프가 끝난 뒤 주 시점의 부동소수 컬러 패스 출력을 NaN · Inf 감시 컴퓨트로 훑게 합니다(`IRenderDebugChecks::recordNanCheck`). 꺼져 있으면(`-gv_nanCheck` 없음 · 에뮬 백엔드 · 개발 도구 없음) 아무것도 하지 않는다.

@@ -198,12 +198,6 @@ namespace sw
 
         const vector<Entry>&                getEntries() const { return _listEntry; }
         const vector<ExtensionTextureDesc>& getTextures() const { return _listTexture; }
-        /** @brief 콜백과 선언을 모두 놓습니다. 엔진이 프레임이 끝날 때 부른다(모듈 코드의 소멸 코드가 모듈 구간 안에서 돌게). */
-        void clear()
-        {
-            _listEntry.clear();
-            _listTexture.clear();
-        }
 
     private:
         /** @brief 같은 이름의 앞 요청을 대체하거나 새로 더합니다(@p texture 의 이름은 이미 첨부 이름이다). */

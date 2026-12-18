@@ -79,8 +79,8 @@ namespace sw
         const vector<ExtensionDrawElement>& getDrawElements() const { return _listDrawElement; }
         /** @brief 셋업이 읽고 올린 요소 메시입니다. 없으면(아직 읽는 중이거나, 읽지 못했다 — 셋업이 이유를 남겼다) nullptr 입니다. 기록 중에는 이 표를 읽기만 합니다. */
         const Mesh* findMesh( const hashed_string& meshID ) const;
-        /** @brief 모듈 패스 · 요소의 오류를 키마다 한 번만 남깁니다(그리는 길은 프레임마다 돌아 같은 줄이 쌓이지 않게). */
-        static void logFailureOnce( string_view key, const char* pReason, string_view detail );
+        /** @brief 모듈 패스 · 요소의 오류를 "종류:이름:이유" 마다 한 번만 남깁니다(그리는 길은 프레임마다 돌아 같은 줄이 쌓이지 않게). @p pKind 는 키 앞말(`pass` · `mesh` …)이다. */
+        static void logFailureOnce( const utf8* pKind, string_view name, const char* pReason );
 
     private:
         /**
