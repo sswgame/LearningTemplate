@@ -21,6 +21,10 @@
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
+#elif defined( SW_PLATFORM_POSIX )
+    #include <signal.h>
+#else
+    #error "Unsupported platform"
 #endif
 
 SW_TEST_FILE_BEGIN( TestThread )
@@ -58,8 +62,8 @@ namespace
             utf8            _kind{ 0 }; ///< 'T' 시도 · 'A' 획득 · 'R' 해제
         };
 
-        /** @brief `mutex` 에 거는 함수 표입니다. 합류만 보므로 공유 잠금 칸은 비운다. */
-        const LockObserver _observer{ this, &recordAttempt, &recordAcquired, &recordReleased, nullptr, nullptr, nullptr };
+        /** @brief `mutex` 에 거는 함수 표입니다. 합류만 보므로 공유 잠금 사건은 버린다(`record`). */
+        const LockObserver _observer{ this, &recordAttempt, &recordAcquired, &recordReleased };
 
         vector<Event> takeEvents()
         {
@@ -68,12 +72,14 @@ namespace
         }
 
     private:
-        static void recordAttempt( void* pUser, void* pLock ) { static_cast<RecordingLockObserver*>( pUser )->record( 'T', pLock ); }
-        static void recordAcquired( void* pUser, void* pLock ) { static_cast<RecordingLockObserver*>( pUser )->record( 'A', pLock ); }
-        static void recordReleased( void* pUser, void* pLock ) { static_cast<RecordingLockObserver*>( pUser )->record( 'R', pLock ); }
+        static void recordAttempt( void* pUser, void* pLock, LockAccess access ) { static_cast<RecordingLockObserver*>( pUser )->record( 'T', pLock, access ); }
+        static void recordAcquired( void* pUser, void* pLock, LockAccess access ) { static_cast<RecordingLockObserver*>( pUser )->record( 'A', pLock, access ); }
+        static void recordReleased( void* pUser, void* pLock, LockAccess access ) { static_cast<RecordingLockObserver*>( pUser )->record( 'R', pLock, access ); }
 
-        void record( utf8 kind, void* pKey )
+        void record( utf8 kind, void* pKey, LockAccess access )
         {
+            if ( access == LockAccess::Shared )
+                return;
             ScopedLock<mutex> lock{ _mutex };
             _listEvent.push_back( Event{ std::this_thread::get_id(), pKey, kind } );
         }
@@ -179,10 +185,10 @@ SW_TEST_CASE( ThreadTest, JoinWhileHoldingALockTheThreadWaitsForIsADeadlock )
 
     void* const  pHeldLock = reinterpret_cast<void*>( 0x4000 );
     atomic<bool> bWorkerWaiting{ false };
-    detector.recordLockAcquired( pHeldLock );
+    detector.recordLockAcquired( pHeldLock, LockAccess::Exclusive );
     thread     worker{ ThreadTestAccess::getKey(), [&detector, &bWorkerWaiting, &capture, pHeldLock]()
     {
-        detector.recordLockAttempt( pHeldLock ); // 합류하는 쪽이 쥔 락을 기다린다
+        detector.recordLockAttempt( pHeldLock, LockAccess::Exclusive ); // 합류하는 쪽이 쥔 락을 기다린다
         bWorkerWaiting.store( true );
         (void)test::waitUntil( [&capture]() { return capture.getCount() != 0; }, Duration::fromMilliseconds( 5000 ) ); // 시한이 지나도 합류하는 쪽의 단언 검사가 잡는다
     } };
@@ -303,4 +309,32 @@ SW_TEST_CASE( ThreadTest, JoinUnderTheLoaderLockAssertsAndDetaches )
 }
 
 #endif
+
+/**
+ * @brief 진입점이 크래시 스택을 깐다. 스레드 함수는 `ThreadCrashStack` 을 부르지 않는다.
+ * @details Windows 는 보장 영역(`SetThreadStackGuarantee` 에 0 을 넘기면 지금 값을 읽는다), POSIX 는 대체 시그널 스택이 켜졌는지 본다.
+ *          새 OS 스레드는 둘 다 꺼진 채 시작하므로 진입점이 깔지 않으면 진다.
+ */
+SW_TEST_CASE( ThreadTest, EntryPointPreparesTheCrashStack )
+{
+    atomic<bool> bPrepared{ false };
+    thread       worker{ ThreadTestAccess::getKey(), [&bPrepared]()
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        ULONG      guaranteeBytes = 0;
+        const bool bRead          = SetThreadStackGuarantee( &guaranteeBytes ) != FALSE;
+        bPrepared.store( bRead && guaranteeBytes >= 64 * 1024 );
+#elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+        stack_t    current{};
+        const bool bRead = sigaltstack( nullptr, &current ) == 0;
+        bPrepared.store( bRead && ( current.ss_flags & SS_DISABLE ) == 0 );
+#elif defined( SW_PLATFORM_WEB )
+        bPrepared.store( true ); // 시그널이 없어 깔 것이 없다
+#else
+    #error "Unsupported platform"
+#endif
+    } };
+    worker.join();
+    SW_EXPECT_TRUE( bPrepared.load() );
+}
 SW_TEST_FILE_END()

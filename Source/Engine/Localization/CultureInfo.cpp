@@ -600,7 +600,7 @@ namespace sw
             if ( character == '-' )
                 character = '_';
             else
-                character = StringUtil::toLowerChar( character );
+                character = CharUtil::toLower( character );
         }
         return normalized;
     }

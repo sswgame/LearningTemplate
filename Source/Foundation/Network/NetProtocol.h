@@ -76,6 +76,12 @@ namespace sw
         Count
     };
 
+    /** @brief 반드시 도착하는 채널(순서 · 무순서 신뢰)이면 true 입니다. */
+    constexpr bool isReliable( NetChannelKind channel )
+    {
+        return channel == NetChannelKind::ReliableOrdered || channel == NetChannelKind::ReliableUnordered;
+    }
+
     /** @brief 메시지가 이쪽에서 나갔는지 들어왔는지입니다(`NetFlowLog` 의 흐름 사건). */
     enum class NetFlowDirection : uint8
     {

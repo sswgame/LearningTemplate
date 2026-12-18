@@ -835,7 +835,7 @@ namespace sw::editor
         slot.reserve( identity.size() );
         for ( const utf8 ch : identity )
         {
-            const utf8 lower    = StringUtil::toLowerChar( ch );
+            const utf8 lower    = CharUtil::toLower( ch );
             const bool bAllowed = ( 'a' <= lower && lower <= 'z' ) || ( '0' <= lower && lower <= '9' ) || lower == '_' || lower == '-' || lower == '.';
             slot.push_back( bAllowed ? lower : '_' );
         }

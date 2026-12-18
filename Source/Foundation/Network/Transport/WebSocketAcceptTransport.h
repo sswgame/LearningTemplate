@@ -59,11 +59,11 @@ namespace sw
             mutex                  _sendMutex{};                   ///< 갈래 바꿈 · 보내기 · 쌓인 것 흘리기의 순서를 지킨다(안쪽 `send` 를 쥔 채 부른다 — 안쪽 콜백은 이 잠금을 잡지 않는다)
             atomic<ConnectionMode> _mode{ ConnectionMode::Sniff }; ///< 바꿀 때는 `_sendMutex` 를 쥔다(보내기와 순서를 맞춘다). 받기 길이 잠금 없이 읽어도 레이스가 아니게 원자 값이다
             // 바이트 버퍼는 모두 `SecretBuffer` 다. 위 층의 `StreamFrame`(로그인 비밀번호 · 세션 토큰)이 지나가므로 늘고 덜고 놓을 때 옛 바이트를 지운다.
-            SecretBuffer                      _pendingSend{}; ///< 갈래가 정해지기 전에 위 층이 보낸 바이트
-            SecretBuffer                      _sendFrame{};   ///< 보낼 프레임(머리 + 몸)을 짜는 재사용 버퍼 — `_sendMutex` 를 쥔 채만 쓰고, 보낸 뒤 지운다
-            SecretBuffer                      _handshake{};   ///< 받기 길 전용 — 갈래를 정할 때까지 받은 바이트(원시 스트림이면 첫 프레임이 든다)
-            WebSocketFrameDecoder             _decoder{};     ///< 받기 길 전용(몸 상한 = 받기 적체 기본 상한)
-            TokenBucket<MonotonicNanoseconds> _pingBucket{};  ///< 받기 길 전용 — 받은 Ping 의 몫(`kPingBurst` · `kPingRefillInterval`, 수락할 때 채운다)
+            SecretBuffer          _pendingSend{}; ///< 갈래가 정해지기 전에 위 층이 보낸 바이트
+            SecretBuffer          _sendFrame{};   ///< 보낼 프레임(머리 + 몸)을 짜는 재사용 버퍼 — `_sendMutex` 를 쥔 채만 쓰고, 보낸 뒤 지운다
+            SecretBuffer          _handshake{};   ///< 받기 길 전용 — 갈래를 정할 때까지 받은 바이트(원시 스트림이면 첫 프레임이 든다)
+            WebSocketFrameDecoder _decoder{};     ///< 받기 길 전용(몸 상한 = 받기 적체 기본 상한)
+            TokenBucket           _pingBucket{};  ///< 받기 길 전용 — 받은 Ping 의 몫(`kPingBurst` · `kPingRefillInterval`, 수락할 때 채운다)
         };
 
         void handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin );

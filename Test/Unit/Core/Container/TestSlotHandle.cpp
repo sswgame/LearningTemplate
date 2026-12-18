@@ -9,6 +9,14 @@ SW_TEST_FILE_BEGIN( TestSlotHandle )
 
 using namespace sw;
 
+// 두 잠금 정책이 함께 쓰는 칸 상태 규칙: 새 칸은 비어 있고 세대 1, 비우면 다음 세대의 빈 칸, 세대 끝에서 비우면 은퇴.
+static_assert( internal::SlotState::isOccupied( internal::SlotState::kFirstGeneration ) == false );
+static_assert( internal::SlotState::getGeneration( internal::SlotState::makeOccupied( 5u ) ) == 5u );
+static_assert( internal::SlotState::isOccupied( internal::SlotState::makeOccupied( 5u ) ) );
+static_assert( internal::SlotState::makeReleased( 5u ) == 6u );
+static_assert( internal::SlotState::isRetiredOnRelease( internal::SlotState::kGenerationMask ) );
+static_assert( internal::SlotState::isRetiredOnRelease( 5u ) == false );
+
 SW_TEST_CASE( SlotHandleTest, PackedRoundTripAndInvalid )
 {
     SlotHandle invalid;

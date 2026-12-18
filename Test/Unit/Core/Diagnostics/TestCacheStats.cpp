@@ -1,4 +1,4 @@
-// CacheStats — 캐시 계측 레지스트리: 센 값(적중 · 실패 · 비우기 · 항목 수), 이름 중복 거절, 측정 창 시작 뒤의 값, 여러 스레드의 더하기.
+// CacheStats — 캐시 계측 레지스트리: 센 값(적중 · 실패 · 비우기 · 항목 수), 같은 이름의 같은 칸, 측정 창 시작 뒤의 값, 여러 스레드의 더하기.
 // 칸은 프로세스 끝까지 남으므로 테스트마다 이름이 달라야 하고, 같은 프로세스에서 다시 돌려도(반복 실행) 깨지지 않게 이름 올리기는 `getOrCreate` 로 시작한다.
 #include "pch.h"
 
@@ -59,26 +59,21 @@ SW_TEST_CASE( CacheStatsTest, CountsHitMissClearAndItemsPerName )
 }
 
 /**
- * @brief [CacheStatsTest] 같은 이름을 두 번 올리면 두 번째를 거절하고(첫 칸을 둔다) 빈 핸들의 기록은 아무 일도 하지 않으며, `getOrCreate` 는 같은 칸을 돌려준다
+ * @brief [CacheStatsTest] 같은 이름을 두 번 올리면 같은 칸을 돌려주고 칸 수는 한 번만 늘며, 빈 핸들의 기록은 아무 일도 하지 않는다
  */
-SW_TEST_CASE( CacheStatsTest, DuplicateNameIsRejectedAndGetOrCreateReturnsTheSameCounters )
+SW_TEST_CASE( CacheStatsTest, GetOrCreateReturnsTheSameCountersForTheSameName )
 {
-    // 레지스트리는 프로세스에 하나라 반복 실행마다 새 이름이 필요하다 — 칸 수는 등록마다 늘고 줄지 않아 접미사로 쓴다.
+    // 레지스트리는 프로세스에 하나라 반복 실행마다 새 이름이 필요하다. 칸 수는 등록마다 늘고 줄지 않아 접미사로 쓴다.
     utf8 arrName[sw::CacheStatsCounters::kMaxNameLength + 1]{};
-    SW_REQUIRE_TRUE( sw::formatInto( arrName, static_cast<uint32>( sizeof( arrName ) ), "TestCacheStats.Strict.%#", sw::CacheStats::getCount() ).isTruncated() == false );
+    SW_REQUIRE_TRUE( sw::formatInto( arrName, static_cast<uint32>( sizeof( arrName ) ), "TestCacheStats.Same.%#", sw::CacheStats::getCount() ).isTruncated() == false );
 
     const uint32               beforeCount = sw::CacheStats::getCount();
-    const sw::CacheStatsHandle first       = sw::CacheStats::registerCache( arrName );
+    const sw::CacheStatsHandle first       = sw::CacheStats::getOrCreate( arrName );
     SW_REQUIRE_TRUE( first.isValid() );
     SW_EXPECT_EQUAL( beforeCount + 1, sw::CacheStats::getCount() );
 
-    {
-        SW_EXPECT_LOG( "Registration.DuplicateName" );
-        const sw::CacheStatsHandle second = sw::CacheStats::registerCache( arrName );
-        SW_EXPECT_FALSE( second.isValid() );
-        SW_EXPECT_EQUAL( beforeCount + 1, sw::CacheStats::getCount() ); // 거절은 칸을 늘리지 않는다
-        second.recordHit();                                             // 빈 핸들의 기록은 아무 일도 하지 않는다(첫 칸을 건드리지 않는다)
-    }
+    const sw::CacheStatsHandle empty{};
+    empty.recordHit(); // 빈 핸들의 기록은 아무 일도 하지 않는다
     SW_EXPECT_EQUAL( uint64{ 0 }, first.getCounters()->getHitCount() );
 
     const sw::CacheStatsHandle again = sw::CacheStats::getOrCreate( arrName );
@@ -95,7 +90,7 @@ SW_TEST_CASE( CacheStatsTest, EmptyAndOverlongNamesAreRejected )
 {
     SW_EXPECT_LOG( "CacheStats.BadName" );
     const uint32 beforeCount = sw::CacheStats::getCount();
-    SW_EXPECT_FALSE( sw::CacheStats::registerCache( "" ).isValid() );
+    SW_EXPECT_FALSE( sw::CacheStats::getOrCreate( "" ).isValid() );
     const sw::string overlong( sw::CacheStatsCounters::kMaxNameLength + 1, 'x' );
     SW_EXPECT_FALSE( sw::CacheStats::getOrCreate( overlong ).isValid() );
     SW_EXPECT_EQUAL( beforeCount, sw::CacheStats::getCount() );

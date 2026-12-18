@@ -273,6 +273,22 @@ function(sw_set_target_defs_header TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
+# sw_set_target_identity — PCH 를 혼자 짓는 타깃의 로그 태그(`SW_LOG_TAG`)와 등록자 모듈 이름(`SW_REGISTRAR_MODULE`)을 명령줄 정의로 준다.
+#   MODULE 은 그 오브젝트가 들어가는 런타임 이미지 이름이고 없으면 타깃 이름이다. LOG_TAG 가 없으면 MODULE 과 같다.
+#   PCH 를 나눠 쓰는 타깃(키트 · 게임)은 `sw_set_target_defs_header` 나 공유 PCH 소유자 정의가 같은 두 값을 준다.
+# ------------------------------------------------------------------------------
+function(sw_set_target_identity TARGET_NAME)
+	cmake_parse_arguments(ARG "" "LOG_TAG;MODULE" "" ${ARGN})
+	if(NOT ARG_MODULE)
+		set(ARG_MODULE "${TARGET_NAME}")
+	endif()
+	if(NOT ARG_LOG_TAG)
+		set(ARG_LOG_TAG "${ARG_MODULE}")
+	endif()
+	target_compile_definitions(${TARGET_NAME} PRIVATE "SW_LOG_TAG=\"${ARG_LOG_TAG}\"" "SW_REGISTRAR_MODULE=\"${ARG_MODULE}\"")
+endfunction()
+
+# ------------------------------------------------------------------------------
 # sw_collect_rollback_contract — 롤백 게임 계약(`IRollbackGame::saveState( vector<uint8>& )` 과 같은 서명)을 구현하는 모듈을 적어 둔다.
 #   그 모듈은 결정성 표시가 필수다(표 적용 `sw_apply_deterministic_source_table` 이 끝에 대조한다). `sw_add_module_library` 가 모든 모듈 타깃에 부른다.
 #   게이트인 이유: 부동소수점 축약은 컴파일 옵션이라 C++ 형식이 알 수 없고, 표시를 빠뜨려도 빌드는 서고 Debug ↔ Release 의 롤백 해시만 갈린다.

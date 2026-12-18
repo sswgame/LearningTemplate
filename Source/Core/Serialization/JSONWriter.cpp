@@ -29,6 +29,14 @@ namespace sw
                 }
                 return power;
             }
+
+            /** @brief 수 하나를 @p arrText 에 `to_chars` 로 쓰고 쓴 글을 돌려줍니다(정수는 십진, 실수는 가장 짧은 왕복). */
+            template <typename TNumber>
+            static string_view formatNumber( TNumber value, utf8 ( &arrText )[kNumberBufferSize] )
+            {
+                const std::to_chars_result result = std::to_chars( arrText, arrText + kNumberBufferSize, value );
+                return string_view{ arrText, static_cast<size_t>( result.ptr - arrText ) };
+            }
         };
     } // namespace
 } // namespace sw
@@ -36,38 +44,28 @@ namespace sw
 namespace sw
 {
     JSONWriter::JSONWriter( int32 indent )
-        : _ownedText{}
-        , _pString{ &_ownedText }
-        , _pBuffer{ nullptr }
-        , _capacity{ 0 }
-        , _indent{ indent }
-        , _writtenSize{ 0 }
-        , _arrScope{}
-        , _depth{ 0 }
-        , _bAfterKey{ SW_FALSE }
-        , _bRootWritten{ SW_FALSE }
-        , _bFailed{ SW_FALSE }
+        : JSONWriter( &_ownedText, nullptr, 0, indent )
     {
     }
 
     JSONWriter::JSONWriter( string& outJSON, int32 indent )
-        : _ownedText{}
-        , _pString{ &outJSON }
-        , _pBuffer{ nullptr }
-        , _capacity{ 0 }
-        , _indent{ indent }
-        , _writtenSize{ 0 }
-        , _arrScope{}
-        , _depth{ 0 }
-        , _bAfterKey{ SW_FALSE }
-        , _bRootWritten{ SW_FALSE }
-        , _bFailed{ SW_FALSE }
+        : JSONWriter( &outJSON, nullptr, 0, indent )
     {
     }
 
     JSONWriter::JSONWriter( utf8* pBuffer, uint32 capacity, int32 indent )
+        : JSONWriter( nullptr, pBuffer, capacity, indent )
+    {
+        SW_ASSERT( pBuffer != nullptr && capacity > 0 );
+        if ( _pBuffer != nullptr && _capacity > 0 )
+            _pBuffer[0] = '\0';
+        else
+            _bFailed = SW_TRUE;
+    }
+
+    JSONWriter::JSONWriter( string* pString, utf8* pBuffer, uint32 capacity, int32 indent )
         : _ownedText{}
-        , _pString{ nullptr }
+        , _pString{ pString }
         , _pBuffer{ pBuffer }
         , _capacity{ capacity }
         , _indent{ indent }
@@ -78,24 +76,11 @@ namespace sw
         , _bRootWritten{ SW_FALSE }
         , _bFailed{ SW_FALSE }
     {
-        SW_ASSERT( pBuffer != nullptr && capacity > 0 );
-        if ( _pBuffer != nullptr && _capacity > 0 )
-            _pBuffer[0] = '\0';
-        else
-            _bFailed = SW_TRUE;
     }
 
     void JSONWriter::beginObject()
     {
-        if ( prepareValue() == false )
-            return;
-        if ( _depth >= WriteLimits::kMaxWriterDepth )
-        {
-            fail();
-            return;
-        }
-        appendChar( '{' );
-        _arrScope[_depth++] = Scope{ true, false };
+        openScope( true, '{' );
     }
 
     void JSONWriter::endObject()
@@ -105,15 +90,7 @@ namespace sw
 
     void JSONWriter::beginArray()
     {
-        if ( prepareValue() == false )
-            return;
-        if ( _depth >= WriteLimits::kMaxWriterDepth )
-        {
-            fail();
-            return;
-        }
-        appendChar( '[' );
-        _arrScope[_depth++] = Scope{ false, false };
+        openScope( false, '[' );
     }
 
     void JSONWriter::endArray()
@@ -156,18 +133,16 @@ namespace sw
     {
         if ( prepareValue() == false )
             return;
-        utf8                       arrText[JSONWriterInternal::kNumberBufferSize];
-        const std::to_chars_result result = std::to_chars( arrText, arrText + JSONWriterInternal::kNumberBufferSize, value );
-        append( string_view{ arrText, static_cast<size_t>( result.ptr - arrText ) } );
+        utf8 arrText[JSONWriterInternal::kNumberBufferSize];
+        append( JSONWriterInternal::formatNumber( value, arrText ) );
     }
 
     void JSONWriter::valueUint( uint64 value )
     {
         if ( prepareValue() == false )
             return;
-        utf8                       arrText[JSONWriterInternal::kNumberBufferSize];
-        const std::to_chars_result result = std::to_chars( arrText, arrText + JSONWriterInternal::kNumberBufferSize, value );
-        append( string_view{ arrText, static_cast<size_t>( result.ptr - arrText ) } );
+        utf8 arrText[JSONWriterInternal::kNumberBufferSize];
+        append( JSONWriterInternal::formatNumber( value, arrText ) );
     }
 
     void JSONWriter::valueFloat( float64 value )
@@ -181,9 +156,8 @@ namespace sw
             _bFailed = SW_TRUE;
             return;
         }
-        utf8                       arrText[JSONWriterInternal::kNumberBufferSize];
-        const std::to_chars_result result = std::to_chars( arrText, arrText + JSONWriterInternal::kNumberBufferSize, value );
-        const string_view          text{ arrText, static_cast<size_t>( result.ptr - arrText ) };
+        utf8              arrText[JSONWriterInternal::kNumberBufferSize];
+        const string_view text = JSONWriterInternal::formatNumber( value, arrText );
         append( text );
         // 정수처럼 보이는 실수는 `.0` 을 붙여 다시 읽을 때도 실수로 남긴다(nlohmann `dump` 와 같다).
         if ( text.find_first_of( ".e" ) == string_view::npos )
@@ -320,6 +294,19 @@ namespace sw
         }
         writeItemSeparator();
         return true;
+    }
+
+    void JSONWriter::openScope( bool bObject, utf8 opening )
+    {
+        if ( prepareValue() == false )
+            return;
+        if ( _depth >= WriteLimits::kMaxWriterDepth )
+        {
+            fail();
+            return;
+        }
+        appendChar( opening );
+        _arrScope[_depth++] = Scope{ bObject, false };
     }
 
     void JSONWriter::closeScope( bool bObject, utf8 closing )

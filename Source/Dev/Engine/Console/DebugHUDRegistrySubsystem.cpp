@@ -122,7 +122,7 @@ namespace sw
         : _mutex{}
         , _revision{ 0 }
         , _target{}
-        , _registration{ "DebugHUDRegistrySubsystem", RegistrationOrder::ByOrderThenName, true, TextCase::IgnoreCase,
+        , _registration{ "DebugHUDRegistrySubsystem", RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase,
                          SW_DELEGATE_METHOD( RegistrationList<const DebugHUDSectionRegistration>::ReleaseFunction, &DebugHUDRegistrySubsystem::releaseEntry, this ) }
     {
     }

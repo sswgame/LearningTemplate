@@ -15,6 +15,7 @@ namespace sw
     class AutomationHangWatchdog;
     class AutomationPerBackend;
     class SavedCleanupSubsystem;
+    struct CrashInjector;
 
     /** @struct DevToolsThreadAccess @brief 아래 개발 도구 주인에게만 스레드 열쇠를 냅니다. */
     struct DevToolsThreadAccess : private KeyIssuer<ThreadCreationKey>
@@ -26,6 +27,7 @@ namespace sw
         friend class AutomationHangWatchdog; // 멈춘 시나리오 감시. 게임 스레드 · 작업 풀이 멈춘 때에도 깨어 있어야 한다
         friend class AutomationPerBackend;   // 자식 프로세스 출력 파이프의 막히는 읽기
         friend class SavedCleanupSubsystem;  // 오래된 저장 파일 지우기. 디스크 훑기가 기동을 막지 않게 하고, 멈춤 요청을 받는다
+        friend struct CrashInjector;         // 새 스레드의 스택 오버플로 주입. `sw::thread` 진입점의 크래시 스택 준비를 태운다
 
         static ThreadCreationKey getKey() { return issueKey(); }
     };

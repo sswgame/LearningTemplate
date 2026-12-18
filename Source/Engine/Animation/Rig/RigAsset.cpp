@@ -77,7 +77,7 @@ namespace sw
     } // namespace
 
     RigNodeRegistrySubsystem::RigNodeRegistrySubsystem()
-        : _registry{ kSubsystemName, RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
+        : _registry{ kSubsystemName, RegistrationOrder::Insertion, TextCase::IgnoreCase }
         , _bEngineNodesRegistered{ SW_FALSE }
     {
         _bEngineNodesRegistered = RigNodeLibrary::registerEngineNodes( *this ) ? SW_TRUE : SW_FALSE;

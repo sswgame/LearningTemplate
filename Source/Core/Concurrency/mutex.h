@@ -2,7 +2,7 @@
  * @file mutex.h
  * @brief 엔진의 잠금 타입(`sw::mutex` · `sw::shared_mutex`)과 잠금 가드(`ScopedLock` · `ScopedSharedLock` · `UniqueLock`, `ScopedLock.h`)입니다.
  * @details 잠금은 잎 잠금이다 — 쥔 채 로그 · 콜백 · 장치 · 외부 호출을 하지 않는다(결정 5-3). 그 규칙을 세 겹으로 지킨다.
- *          - 형식: 잠금 타입은 `SW_CAPABILITY` 이고(`ThreadSafety.h`), clang 빌드는 `-Wthread-safety` 로 `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` 계약을 컴파일 때 본다.
+ *          - 형식: 잠금 타입은 `SW_CAPABILITY` 이고(`ThreadRole.h`), clang 빌드는 `-Wthread-safety` 로 `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` 계약을 컴파일 때 본다.
  *          - 실행(검사 구성): 이 스레드가 쥔 잠금 목록을 두고 로거가 쥔 수(`mutex::getHeldLockDepth`) 0 을 단언한다. 잠금 안의 호출이 남기는 줄은 `ScopedDeferredLog` 이 놓은 뒤로 미룬다 — 호출 그래프를 건너는 위반은 형식이 못 본다.
  *            같은 목록으로 같은 스레드의 다시 잠그기(독점 · 공유 어느 쪽이든)를 그 자리에서 멈춘다. 검출기를 켰는지와 상관없다.
  *          - 교착 검출(배포가 아닌 구성, 시작 인자 `-deadlock-detection` 으로 켠다 — `mutex::enableLockTracking`): 독점 · 공유 잠금의 시도 · 획득 · 해제를 관찰자에 알린다.
@@ -41,17 +41,13 @@ namespace sw
      */
     struct LockObserver
     {
-        /** @brief 사건 하나를 받는 함수입니다. @p pUser 는 표의 `_pUser` 입니다. */
-        using RecordFunc = void ( * )( void* pUser, void* pLock );
+        /** @brief 사건 하나를 받는 함수입니다. @p pUser 는 표의 `_pUser`, @p access 는 쥐는 방식입니다(합류 키는 `Exclusive`). */
+        using RecordFunc = void ( * )( void* pUser, void* pLock, LockAccess access );
 
         void*      _pUser{ nullptr };           ///< 함수들의 첫 인자로 그대로 넘긴다
         RecordFunc _pRecordAttempt{ nullptr };  ///< 락 획득을 시도하기 직전
         RecordFunc _pRecordAcquired{ nullptr }; ///< 락을 얻은 뒤
         RecordFunc _pRecordReleased{ nullptr }; ///< 락을 풀기 직전
-        // 공유 잠금은 주인이 여럿이라 따로 받는다. 비워 두면(합류만 듣는 관찰자) 알리지 않는다.
-        RecordFunc _pRecordSharedAttempt{ nullptr };  ///< 공유 락 획득을 시도하기 직전
-        RecordFunc _pRecordSharedAcquired{ nullptr }; ///< 공유 락을 얻은 뒤
-        RecordFunc _pRecordSharedReleased{ nullptr }; ///< 공유 락을 풀기 직전
     };
 #endif
 } // namespace sw
@@ -107,7 +103,7 @@ namespace sw
         /** @brief 걸린 잠금 관찰자입니다. 없으면 nullptr 입니다. */
         static const LockObserver* getLockObserver();
         /** @brief 걸린 잠금 관찰자의 @p pRecord 에 사건 하나를 재진입 가드 안에서 알립니다. 추적 깃발은 보지 않는다(`thread` 의 시작 · 끝 · 합류는 늘 알린다). 그 칸이 비었으면 알리지 않습니다. */
-        static void notifyLockObserver( LockObserver::RecordFunc LockObserver::* pRecord, void* pLock );
+        static void notifyLockObserver( LockObserver::RecordFunc LockObserver::* pRecord, void* pLock, LockAccess access );
 #endif
 
         /**
@@ -146,6 +142,26 @@ namespace sw
         static void notifyLockAttempt( void* pLock, LockAccess access );
         static void notifyAcquired( void* pLock, LockAccess access );
         static void notifyReleased( void* pLock, LockAccess access );
+
+        // 잠금 타입 여섯 입구(mutex · shared_mutex 의 독점 · 공유)가 같은 순서로 부른다: 재잠금 검사 · 알림 → 원시 잠금 → 알림 · 목록 넣기, 풀기는 목록 빼기 · 알림 → 원시 풀기.
+        /** @brief 기다리는 잠그기 앞입니다(재잠금 검사 뒤 시도 알림). */
+        static void trackLockAttempt( void* pLock, LockAccess access )
+        {
+            requireNotHeld( pLock, access );
+            notifyLockAttempt( pLock, access );
+        }
+        /** @brief 얻은 뒤입니다(얻음 알림 뒤 목록 넣기). */
+        static void trackLockAcquired( void* pLock, LockAccess access )
+        {
+            notifyAcquired( pLock, access );
+            recordHeld( pLock, access );
+        }
+        /** @brief 원시 풀기 앞입니다(목록 빼기 뒤 풀림 알림). */
+        static void trackLockReleased( void* pLock, LockAccess access )
+        {
+            recordReleased( pLock, access );
+            notifyReleased( pLock, access );
+        }
 
 #if defined( SW_DO_CHECKS )
         /** @brief 잠금을 관찰자에 알릴지입니다. 정의는 Engine 이미지의 `mutex.cpp` 하나다(모듈이 따로 갖지 않게 내보낸 클래스의 정적 멤버로 둔다). */
@@ -239,32 +255,32 @@ namespace sw
         uint8 _bEntered : 1;
     };
 
-    inline void mutex::notifyLockObserver( LockObserver::RecordFunc LockObserver::* pRecord, void* pLock )
+    inline void mutex::notifyLockObserver( LockObserver::RecordFunc LockObserver::* pRecord, void* pLock, LockAccess access )
     {
         MutexReentryGuard guard;
         if ( static_cast<bool>( guard ) == false )
             return;
         const LockObserver* const pObserver = getLockObserver();
         if ( pObserver != nullptr && pObserver->*pRecord != nullptr )
-            ( pObserver->*pRecord )( pObserver->_pUser, pLock );
+            ( pObserver->*pRecord )( pObserver->_pUser, pLock, access );
     }
 
     inline void mutex::notifyLockAttempt( void* pLock, LockAccess access )
     {
         if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            notifyLockObserver( access == LockAccess::Shared ? &LockObserver::_pRecordSharedAttempt : &LockObserver::_pRecordAttempt, pLock );
+            notifyLockObserver( &LockObserver::_pRecordAttempt, pLock, access );
     }
 
     inline void mutex::notifyAcquired( void* pLock, LockAccess access )
     {
         if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            notifyLockObserver( access == LockAccess::Shared ? &LockObserver::_pRecordSharedAcquired : &LockObserver::_pRecordAcquired, pLock );
+            notifyLockObserver( &LockObserver::_pRecordAcquired, pLock, access );
     }
 
     inline void mutex::notifyReleased( void* pLock, LockAccess access )
     {
         if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            notifyLockObserver( access == LockAccess::Shared ? &LockObserver::_pRecordSharedReleased : &LockObserver::_pRecordReleased, pLock );
+            notifyLockObserver( &LockObserver::_pRecordReleased, pLock, access );
     }
 #else
     inline void mutex::notifyLockAttempt( void* /*pLock*/, LockAccess /*access*/ )
@@ -282,79 +298,64 @@ namespace sw
     // 재잠금 검사는 기다리는 잠그기 앞, 목록 넣기는 얻은 뒤, 목록 빼기는 풀기 앞이다.
     SW_NO_THREAD_SAFETY_ANALYSIS inline void mutex::lock()
     {
-        mutex::requireNotHeld( this, LockAccess::Exclusive );
-        notifyLockAttempt( this, LockAccess::Exclusive );
+        trackLockAttempt( this, LockAccess::Exclusive );
         _mutex.lock();
-        notifyAcquired( this, LockAccess::Exclusive );
-        mutex::recordHeld( this, LockAccess::Exclusive );
+        trackLockAcquired( this, LockAccess::Exclusive );
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline bool mutex::try_lock()
     {
-        if ( mutex::isHeldByThisThread( this ) || _mutex.try_lock() == false )
+        if ( isHeldByThisThread( this ) || _mutex.try_lock() == false )
             return false;
-
-        notifyAcquired( this, LockAccess::Exclusive );
-        mutex::recordHeld( this, LockAccess::Exclusive );
+        trackLockAcquired( this, LockAccess::Exclusive );
         return true;
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline void mutex::unlock()
     {
-        mutex::recordReleased( this, LockAccess::Exclusive );
-        notifyReleased( this, LockAccess::Exclusive );
+        trackLockReleased( this, LockAccess::Exclusive );
         _mutex.unlock();
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline void shared_mutex::lock()
     {
-        mutex::requireNotHeld( this, LockAccess::Exclusive );
-        mutex::notifyLockAttempt( this, LockAccess::Exclusive );
+        mutex::trackLockAttempt( this, LockAccess::Exclusive );
         _mutex.lock();
-        mutex::notifyAcquired( this, LockAccess::Exclusive );
-        mutex::recordHeld( this, LockAccess::Exclusive );
+        mutex::trackLockAcquired( this, LockAccess::Exclusive );
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline bool shared_mutex::try_lock()
     {
         if ( mutex::isHeldByThisThread( this ) || _mutex.try_lock() == false )
             return false;
-
-        mutex::notifyAcquired( this, LockAccess::Exclusive );
-        mutex::recordHeld( this, LockAccess::Exclusive );
+        mutex::trackLockAcquired( this, LockAccess::Exclusive );
         return true;
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline void shared_mutex::unlock()
     {
-        mutex::recordReleased( this, LockAccess::Exclusive );
-        mutex::notifyReleased( this, LockAccess::Exclusive );
+        mutex::trackLockReleased( this, LockAccess::Exclusive );
         _mutex.unlock();
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline void shared_mutex::lock_shared()
     {
-        mutex::requireNotHeld( this, LockAccess::Shared );
-        mutex::notifyLockAttempt( this, LockAccess::Shared );
+        mutex::trackLockAttempt( this, LockAccess::Shared );
         _mutex.lock_shared();
-        mutex::notifyAcquired( this, LockAccess::Shared );
-        mutex::recordHeld( this, LockAccess::Shared );
+        mutex::trackLockAcquired( this, LockAccess::Shared );
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline bool shared_mutex::try_lock_shared()
     {
         if ( mutex::isHeldByThisThread( this ) || _mutex.try_lock_shared() == false )
             return false;
-
-        mutex::notifyAcquired( this, LockAccess::Shared );
-        mutex::recordHeld( this, LockAccess::Shared );
+        mutex::trackLockAcquired( this, LockAccess::Shared );
         return true;
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline void shared_mutex::unlock_shared()
     {
-        mutex::recordReleased( this, LockAccess::Shared );
-        mutex::notifyReleased( this, LockAccess::Shared );
+        mutex::trackLockReleased( this, LockAccess::Shared );
         _mutex.unlock_shared();
     }
 } // namespace sw

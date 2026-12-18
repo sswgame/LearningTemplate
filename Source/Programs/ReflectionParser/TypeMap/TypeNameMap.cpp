@@ -13,8 +13,6 @@ namespace sw
         : _mapAliasToCanonical{}
         , _listStripPrefix{}
         , _mapTraits{}
-        , _bLoaded{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 
@@ -22,7 +20,6 @@ namespace sw
     {
         _mapAliasToCanonical.clear();
         _mapTraits.clear();
-        _bLoaded = SW_FALSE;
     }
 
     void TypeNameMap::registerTraits( const string& canonical, const BuiltinTypeTraits& traits )
@@ -57,21 +54,13 @@ namespace sw
 
         addKey( canonical, canonical );
         if ( nameSpace.empty() == false )
-        {
-            StringBuilder<constant::buffer::kMax128> qualified;
-            qualified.appendFormat( "%#::%#", nameSpace, canonical );
-            addKey( string( qualified.view() ), canonical );
-        }
+            addKey( TypeSpelling::joinScope( nameSpace, canonical ), canonical );
 
         for ( const string& alias : aliases )
         {
             addKey( alias, canonical );
             if ( nameSpace.empty() == false )
-            {
-                StringBuilder<constant::buffer::kMax128> qualified;
-                qualified.appendFormat( "%#::%#", nameSpace, alias );
-                addKey( string( qualified.view() ), canonical );
-            }
+                addKey( TypeSpelling::joinScope( nameSpace, alias ), canonical );
         }
     }
 
@@ -127,7 +116,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> stripped;
             stripped.appendFormat( "std::%#", string_view( result ).substr( kCxx11Prefix.size() ) );
-            result = string( stripped.view() );
+            result = stripped.toString();
         }
 
         // 2) 템플릿 타입(예: map<K, V>, vector<T>)이면 재귀적으로 정규화
@@ -139,16 +128,12 @@ namespace sw
             const string stem  = string{ StringUtil::trim( string_view{ result }.substr( 0, openAngle ) ) };
             const string inner = string{ StringUtil::trim( string_view{ result }.substr( openAngle + 1, closeAngle - openAngle - 1 ) ) };
 
-            const string         normStem     = normalize( stem );
-            const vector<string> listArgument = TypeSpelling::splitCommaRespectingAngles( inner );
-
-            StringBuilder<constant::buffer::kMax256> rebuilt;
-            rebuilt.append( normStem );
-            rebuilt.append( '<' );
-            StringUtil::appendJoined( rebuilt, listArgument, ", ", [this]( const auto& argument )
-            { return normalize( argument ); } );
-            rebuilt.append( '>' );
-            return string( rebuilt.view() );
+            vector<string> listArgument = TypeSpelling::splitCommaRespectingAngles( inner );
+            for ( string& argument : listArgument )
+            {
+                argument = normalize( argument );
+            }
+            return TypeSpelling::joinTemplate( normalize( stem ), listArgument );
         }
 
         // 3) 사전(ReflectBuiltins 등)에서 직접 일치 확인

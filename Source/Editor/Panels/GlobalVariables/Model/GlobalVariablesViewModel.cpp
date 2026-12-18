@@ -305,6 +305,7 @@ namespace sw::editor
 
     const utf8* GlobalVariablesViewModel::findEnumName( const string& enumType, int32 value )
     {
-        return editor::getSubsystem<TypeRegistry>().enumToString( hashed_string( enumType.c_str() ), value );
+        const EnumInfo* pInfo = findEnumInfo( enumType );
+        return pInfo != nullptr ? pInfo->valueToCString( value ) : nullptr;
     }
 } // namespace sw::editor

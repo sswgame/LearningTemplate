@@ -132,6 +132,16 @@ namespace sw
         }
 
         /**
+         * @brief 성분 하나인 압축 형식 T 의 값 @p value 가 그 형식의 범위(`PackedValueTraits::kRangeMin` ~ `kRangeMax`)에 들면 true 입니다. NaN 은 거절됩니다.
+         * @details float32 로 줄이기 전에 float64 에서 거른다(범위를 넘는 float64 를 float32 로 바꾸면 값이 정의되지 않는다).
+         */
+        template <typename T>
+        [[nodiscard]] bool isInPackedRange( const float64 value )
+        {
+            return static_cast<float64>( PackedValueTraits<T>::kRangeMin ) <= value && value <= static_cast<float64>( PackedValueTraits<T>::kRangeMax );
+        }
+
+        /**
          * @brief 정수 값이 정수 형식 T 에 담기면 true 입니다. 정수끼리 견준다(float64 로 견주면 2^53 위의 경계 · int64 max · uint64 의 위쪽 절반이 틀린다).
          * @param bAboveInt64 값이 int64 상한을 넘는 uint64 이고 그 비트가 @p value 에 담겼으면 true 입니다.
          */
@@ -310,9 +320,7 @@ namespace sw
                     PackedFloats floats{};
                     if ( Traits::kComponentCount == 1 && source._bNumber )
                     {
-                        // float32 로 줄이기 전에 float64 에서 거른다(범위를 넘는 float64 를 float32 로 바꾸면 값이 정의되지 않는다).
-                        const bool bInRange = static_cast<float64>( Traits::kRangeMin ) <= source._floatValue && source._floatValue <= static_cast<float64>( Traits::kRangeMax );
-                        if ( bInRange == false )
+                        if ( isInPackedRange<T>( source._floatValue ) == false )
                             return false;
                         floats._arrValue[0] = static_cast<float32>( source._floatValue );
                     }
@@ -444,12 +452,7 @@ namespace sw
 
         struct ReflectValueInternal
         {
-            static constexpr const utf8* kArrBuiltinTypeName[] = {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, ... ) #Canon,
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
-#undef SW_REFLECT_BUILTIN_TYPE
-            };
-            static constexpr size_t kBuiltinTypeCount = SW_COUNT_OF( kArrBuiltinTypeName );
+            static constexpr size_t kBuiltinTypeCount = static_cast<size_t>( ReflectBuiltinIndex::kCount );
 
             /**
              * @brief 기본 타입 이름 표입니다(`ReflectBuiltins.xxx` 순서).
@@ -586,14 +589,12 @@ namespace sw
                 }
                 else if constexpr ( kIsPackedValue<T> )
                 {
-                    using Traits        = PackedValueTraits<T>;
-                    const bool bInRange = static_cast<float64>( Traits::kRangeMin ) <= value && value <= static_cast<float64>( Traits::kRangeMax );
-                    if ( bInRange == false )
+                    if ( isInPackedRange<T>( value ) == false )
                         return false;
                     const PackedFloats floats{ { static_cast<float32>( value ) } };
                     if ( floats.isInRange<T>() == false )
                         return false;
-                    *static_cast<T*>( pValue ) = Traits::fromFloats( floats );
+                    *static_cast<T*>( pValue ) = PackedValueTraits<T>::fromFloats( floats );
                     return true;
                 }
                 else if constexpr ( std::is_integral_v<T> )

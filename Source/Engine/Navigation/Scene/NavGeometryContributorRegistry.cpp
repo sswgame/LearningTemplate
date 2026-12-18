@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( NavGeometryContribution::getEntries, const NavGeometryContribution, "NavGeometryContributorRegistry", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( NavGeometryContribution::getEntries, const NavGeometryContribution, "NavGeometryContributorRegistry", RegistrationOrder::Insertion )
 } // namespace sw

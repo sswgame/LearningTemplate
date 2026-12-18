@@ -47,10 +47,6 @@ namespace sw
          */
         using ChildVisitFn = bool ( * )( void* pContext, string_view name, const FileStatus& status );
 
-        /** @brief 이 플랫폼의 경로 비교가 대소문자를 가리지 않으면 true 입니다(Windows). */
-        static constexpr bool kPathsAreCaseInsensitive = PathRules::kPathsAreCaseInsensitive; // 규칙 몸통은 Path 층에 하나다
-        /** @brief 이 플랫폼의 경로 구분자입니다(Windows `\`, POSIX `/`). */
-        static constexpr utf8 kNativeSeparator = PathRules::kNativeSeparator;
         /** @brief `createChildFile` 의 기본 권한입니다(POSIX 0666, umask 가 깎는다). */
         static constexpr uint32 kDefaultFileMode = 0666;
         /** @brief `createChildFile` 의 소유자만 권한입니다(POSIX 0600). 비밀 파일이다. */

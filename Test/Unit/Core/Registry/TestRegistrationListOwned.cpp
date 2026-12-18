@@ -18,7 +18,7 @@ namespace
 
 SW_TEST_CASE( RegistrationListOwnedTest, OverridingItemFallsBackToTheItemItCovered )
 {
-    OwnedList registry{ "TestOwnedList", RegistrationOrder::Insertion, true, TextCase::IgnoreCase };
+    OwnedList registry{ "TestOwnedList", RegistrationOrder::Insertion, TextCase::IgnoreCase };
     SW_EXPECT_TRUE( registry.addOwnedLogged( make_unique<int32>( 1 ), "Test value", "Percent" ) == RegistrationResult::Added ); // 구독 없는 기본값
     const uint32 generationBefore = registry.getGeneration();
     {
@@ -34,7 +34,7 @@ SW_TEST_CASE( RegistrationListOwnedTest, OverridingItemFallsBackToTheItemItCover
 
 SW_TEST_CASE( RegistrationListOwnedTest, ReplacedOverrideReleasingLaterKeepsTheNewItem )
 {
-    OwnedList    registry{ "TestOwnedList", RegistrationOrder::Insertion, true, TextCase::IgnoreCase };
+    OwnedList    registry{ "TestOwnedList", RegistrationOrder::Insertion, TextCase::IgnoreCase };
     Subscription oldOwner = registry.addOverride( make_unique<int32>( 10 ), "Test value", "QuitGame" );
     Subscription newOwner = registry.addOverride( make_unique<int32>( 20 ), "Test value", "QuitGame" ); // 핫 리로드의 새 인스턴스가 먼저 건다
     oldOwner.reset();                                                                                      // 옛 인스턴스가 내려간다 — 그림자만 버린다
@@ -47,7 +47,7 @@ SW_TEST_CASE( RegistrationListOwnedTest, ReplacedOverrideReleasingLaterKeepsTheN
 
 SW_TEST_CASE( RegistrationListOwnedTest, NewOverrideReleasingFirstRestoresTheOldOne )
 {
-    OwnedList    registry{ "TestOwnedList", RegistrationOrder::Insertion, true, TextCase::IgnoreCase };
+    OwnedList    registry{ "TestOwnedList", RegistrationOrder::Insertion, TextCase::IgnoreCase };
     Subscription oldOwner = registry.addOverride( make_unique<int32>( 10 ), "Test value", "Seconds" );
     {
         const Subscription newOwner = registry.addOverride( make_unique<int32>( 20 ), "Test value", "Seconds" );
@@ -61,7 +61,7 @@ SW_TEST_CASE( RegistrationListOwnedTest, NewOverrideReleasingFirstRestoresTheOld
 SW_TEST_CASE( RegistrationListOwnedTest, EmptyNameIsRejectedWithAnEmptySubscription )
 {
     SW_EXPECT_LOG( "Registration.EmptyName" );
-    OwnedList          registry{ "TestOwnedList", RegistrationOrder::Insertion, true, TextCase::IgnoreCase };
+    OwnedList          registry{ "TestOwnedList", RegistrationOrder::Insertion, TextCase::IgnoreCase };
     const Subscription subscription = registry.addOverride( make_unique<int32>( 1 ), "Test value", string_view{} );
     SW_EXPECT_FALSE( subscription.isActive() );
     SW_EXPECT_EQUAL( 0u, registry.getCount() );
@@ -73,7 +73,7 @@ SW_TEST_CASE( RegistrationListOwnedTest, EmptyNameIsRejectedWithAnEmptySubscript
 SW_TEST_CASE( RegistrationListOwnedTest, OwnedItemsRejectDuplicatesAndRemoveKeepsOrder )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    OwnedList registry{ "TestOwnedList", RegistrationOrder::Insertion, true, TextCase::IgnoreCase };
+    OwnedList registry{ "TestOwnedList", RegistrationOrder::Insertion, TextCase::IgnoreCase };
     SW_EXPECT_TRUE( registry.addOwnedLogged( make_unique<int32>( 1 ), "Test value", "a" ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( registry.addOwnedLogged( make_unique<int32>( 2 ), "Test value", "b" ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( registry.addOwnedLogged( make_unique<int32>( 3 ), "Test value", "c" ) == RegistrationResult::Added );

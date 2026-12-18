@@ -128,7 +128,6 @@ namespace sw
          * @brief 틱 순서에 맞는 위치에 끼워 넣습니다(늦게 온 옛 표본도 제자리에 들어갑니다). 같은 틱이 있으면 @p bReplaceSameTick 일 때만 바꿉니다(멈춤 확정이 움직이는 자세를 이깁니다).
          *        상한을 넘으면 가장 오래된 표본을 버립니다.
          * @warning `initialize` 전에는 부르지 않는다(상한이 0이라 넣자마자 버려진다).
-         * @warning `initialize` 전에는 부르지 않는다(상한 0 — 넣는 즉시 버린다).
          */
         void insert( uint32 tick, const T& value, bool bReplaceSameTick )
         {

@@ -22,9 +22,11 @@ namespace sw
     public:
         /** @brief 요청한 용량이 이보다 작아도 최소 이만큼은 잡습니다. */
         static constexpr size_t kMinCapacity = 8;
+        /** @brief 용량을 주지 않을 때의 칸 수입니다. */
+        static constexpr size_t kDefaultCapacity = 1024;
 
         /** @brief 용량을 2의 거듭제곱으로 올려 버퍼를 잡습니다. */
-        explicit WorkStealingDeque( size_t capacity = constant::memory::kDefaultDequeCapacity )
+        explicit WorkStealingDeque( size_t capacity = kDefaultCapacity )
             : _top{ 0 }
             , _bottom{ 0 }
             , _buffer{}

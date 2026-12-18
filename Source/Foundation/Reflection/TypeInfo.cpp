@@ -65,7 +65,7 @@ namespace sw
             static uint64 computeTypeNameHash( const hashed_string& typeName )
             {
                 const auto isIdentifierChar = []( const utf8 ch )
-                { return ( 'a' <= ch && ch <= 'z' ) || ( 'A' <= ch && ch <= 'Z' ) || StringUtil::isDigitChar( ch ) || ch == '_'; };
+                { return ( 'a' <= ch && ch <= 'z' ) || ( 'A' <= ch && ch <= 'Z' ) || CharUtil::isDigit( ch ) || ch == '_'; };
                 const string_view text = typeName.view();
                 Hasher            hasher;
                 size_t            from = 0;

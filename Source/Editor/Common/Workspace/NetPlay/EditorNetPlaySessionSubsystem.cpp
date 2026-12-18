@@ -12,6 +12,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ParsedLogLine.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Process/Process.h"
 #include "Core/String/Name/hashed_string.h"
@@ -821,7 +822,8 @@ namespace sw::editor
             }
             advanceStop( ExecutionPlacement::CallingThread );
             if ( _stopPhase == StopPhase::WaitingForExit )
-                _childActivity.commitWait( epoch, static_cast<uint32>( _stopDeadline.getRemaining().toMilliseconds() ) + 1 ); // 자식 줄 · 끝남이 깨우고, 없으면 강제 종료 시한에 깬다
+                // 자식 줄 · 끝남이 깨우고, 없으면 강제 종료 시한에 깬다. 위 판정 뒤 시한이 지났어도 1 ms 로 깬다 — 음수를 uint32 로 바꾸면 사실상 끝없는 대기였다
+                _childActivity.commitWait( epoch, static_cast<uint32>( MathUtil::max( _stopDeadline.getRemaining().toWaitMilliseconds(), 1 ) ) );
             else
                 _childActivity.cancelWait();
         }

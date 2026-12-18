@@ -1,7 +1,7 @@
 /**
  * @file CharUtil.h
  * @brief 글자 하나의 ASCII 판정 · 대소문자 변환과 16진수 글자 ↔ 값 변환입니다. 할당 · 로그가 없어 크래시 경로와 낮은 층도 씁니다.
- * @details `Hash::compute` 의 대소문자 무시와 `StringUtil::toLowerChar` 가 같은 대소문자 정의를 쓴다. `string` 을 돌려주는 16진 편의는 `HexUtil`(층 4)에 있다.
+ * @details `Hash::compute` 의 대소문자 무시와 `StringUtil` 의 글 단위 변환이 이 대소문자 정의를 쓴다. `string` 을 돌려주는 16진 편의는 `HexUtil`(층 4)에 있다.
  *          언리얼 `TChar`, Godot `char_utils.h` 자리다.
  */
 #pragma once
@@ -90,6 +90,14 @@ namespace sw
         {
             return ch == CharT( ' ' ) || ch == CharT( '\t' ) || ch == CharT( '\r' ) || ch == CharT( '\n' );
         }
+        /** @brief `isSpace` 에 `\f` · `\v` 를 더한 여섯 글자(C 로캘 `isspace`)인지입니다. 사람이 쓴 글 다듬기(`StringUtil::trim`)가 쓴다. */
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isWhiteSpace( const CharT ch ) noexcept
+        {
+            return isSpace( ch ) || ch == CharT( '\f' ) || ch == CharT( '\v' );
+        }
+        /** @brief 경로 구분자(`/` · `\`)인지입니다. 경로 규칙(`PathRules`)과 층 0 의 소스 경로 판정(`DevSourcePath.h`)이 함께 쓴다. */
+        [[nodiscard]] static constexpr bool isPathSeparator( const utf8 ch ) noexcept { return ch == '/' || ch == '\\'; }
         /** @brief C 식별자의 첫 글자(영문자 · `_`)인지입니다. */
         template <typename CharT>
         [[nodiscard]] static constexpr bool isIdentifierStart( const CharT ch ) noexcept
@@ -119,18 +127,46 @@ namespace sw
         /** @brief HTTP 토큰 글자(RFC 9110 `tchar` — 영숫자와 ``!#$%&'*+-.^_`|~``)인지입니다. 헤더 이름 · 메서드가 이 집합이다. */
         [[nodiscard]] static constexpr bool isHTTPTokenChar( const utf8 ch ) noexcept { return isAlphaNumeric( ch ) || isAnyOf( ch, "!#$%&'*+-.^_`|~" ); }
 
+        /** @brief UTF-8 글자 하나의 최대 바이트 수입니다. */
+        static constexpr uint32 kMaxUTF8CharacterBytes = 4;
+        /** @brief 이어지는 바이트(10xxxxxx)를 가리는 위 두 비트와 그 값입니다. */
+        static constexpr uint8 kUTF8ContinuationMask = 0xC0u;
+        static constexpr uint8 kUTF8ContinuationBits = 0x80u;
+
+        /** @brief UTF-8 글자의 이어지는 바이트(10xxxxxx)인가입니다. 글자의 선두 바이트(ASCII 포함)와 잘못된 바이트(0xF8 이상)는 false 입니다. */
+        template <typename TChar>
+        [[nodiscard]] static constexpr bool isUTF8Continuation( TChar value ) noexcept
+        {
+            return ( static_cast<uint8>( value ) & kUTF8ContinuationMask ) == kUTF8ContinuationBits;
+        }
+
+        /**
+         * @brief @p cut 위치에서 자를 때 글자 한가운데가 아니도록 가장 가까운 앞 글자 시작으로 물러난 위치를 돌려줍니다(길이를 모르는 버퍼 — 길이를 알면 `StringUtil::floorToUTF8Boundary`).
+         * @details @p pText 는 @p cut 위치를 읽을 수 있어야 한다(`pText[cut]` 이 잘려 나가는 첫 바이트). 잘못된 UTF-8 을 끝없이 거슬러 가지 않도록
+         *          이어지는 바이트를 `kMaxUTF8CharacterBytes - 1` 번까지만 물린다. 0 아래로는 가지 않는다. 층 0 이라 단언 보고 · 스레드 이름도 이것으로 자른다.
+         */
+        template <typename TChar>
+        [[nodiscard]] static constexpr size_t backOffToUTF8CharacterStart( const TChar* pText, size_t cut ) noexcept
+        {
+            for ( uint32 step = 0; step + 1 < kMaxUTF8CharacterBytes && cut > 0 && isUTF8Continuation( pText[cut] ); ++step )
+            {
+                --cut;
+            }
+            return cut;
+        }
+
         /** @brief ASCII 대문자를 소문자로 바꿉니다. 그 밖의 글자는 그대로입니다. */
         template <typename CharT>
         [[nodiscard]] static constexpr CharT toLower( const CharT ch ) noexcept
         {
-            return ( CharT( 'A' ) <= ch && ch <= CharT( 'Z' ) ) ? static_cast<CharT>( ch + ( CharT( 'a' ) - CharT( 'A' ) ) ) : ch;
+            return isUpper( ch ) ? static_cast<CharT>( ch + ( CharT( 'a' ) - CharT( 'A' ) ) ) : ch;
         }
 
         /** @brief ASCII 소문자를 대문자로 바꿉니다. 그 밖의 글자는 그대로입니다. */
         template <typename CharT>
         [[nodiscard]] static constexpr CharT toUpper( const CharT ch ) noexcept
         {
-            return ( CharT( 'a' ) <= ch && ch <= CharT( 'z' ) ) ? static_cast<CharT>( ch - ( CharT( 'a' ) - CharT( 'A' ) ) ) : ch;
+            return isLower( ch ) ? static_cast<CharT>( ch - ( CharT( 'a' ) - CharT( 'A' ) ) ) : ch;
         }
 
         /**
@@ -151,7 +187,7 @@ namespace sw
         /** @brief 글자 하나(`0`~`9` · `a`~`f` · `A`~`F`)를 0~15 로 읽습니다. 그 밖의 글자면 false 입니다. */
         [[nodiscard]] static constexpr bool tryParseHexDigit( utf8 digit, uint32& outValue ) noexcept
         {
-            if ( '0' <= digit && digit <= '9' )
+            if ( isDigit( digit ) )
             {
                 outValue = static_cast<uint32>( digit - '0' );
                 return true;

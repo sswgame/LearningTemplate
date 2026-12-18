@@ -14,7 +14,7 @@ namespace sw
 {
     /**
      * @brief 어빌리티 발동이 실패한 이유입니다. `AbilitySystemComponent::tryActivateAbility` 가 반환합니다.
-     * @details 언리얼은 실패 이유를 태그로 반환한다. 여기서는 UI 와 테스트가 바로 읽을 수 있도록 열거형으로 둔다(이름은 `TypeRegistry::enumToString` 으로 얻는다).
+     * @details 언리얼은 실패 이유를 태그로 반환한다. 여기서는 UI 와 테스트가 바로 읽을 수 있도록 열거형으로 둔다(이름은 `getEnumName` 으로 얻는다).
      */
     ENUM()
     enum class AbilityActivationResult : uint8

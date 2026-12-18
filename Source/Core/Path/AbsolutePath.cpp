@@ -27,6 +27,34 @@ namespace sw
          * @details 사람이 적은 `../Cooked` 를 그대로 이으면 포함 판정(`PathText::tryMakePathUnderRoot` — `..` 가 든 경로는 밖으로 본다)이 그 아래 파일을 모두 밖으로 봐
          *          쿠킹 스테이징이 팩에서 통째로 빠졌다. 받는 자리에서 한 번 푼다(언리얼 `FPaths::ConvertRelativePathToFull` 의 `CollapseRelativeDirectories`).
          */
+        /**
+         * @brief @p relative 의 구간을 @p inoutJoined 뒤에 `/` 로 이으며 `.` · 빈 구간은 버리고 `..` 는 한 구간 걷어 냅니다. `..` 가 @p floorLength 밑으로 내려가면 false 입니다.
+         * @details 절대 경로 정규화(`collapseDotSegments`)와 경로 잇기(`DiskPath::makeJoinedText`)가 같은 규칙을 쓴다. 바닥만 다르다(뿌리 길이 · 이을 앞 경로 길이).
+         */
+        bool appendCollapsedSegments( string& inoutJoined, const size_t floorLength, string_view relative )
+        {
+            bool bInside = true;
+            PathRules::forEachComponent( relative, [&inoutJoined, &bInside, floorLength]( string_view component )
+            {
+                if ( component.empty() || component == "." )
+                    return true;
+                if ( component == ".." )
+                {
+                    bInside = inoutJoined.size() > floorLength;
+                    if ( bInside == false )
+                        return false;
+                    const size_t slash = inoutJoined.rfind( '/' );
+                    inoutJoined.resize( slash < floorLength ? floorLength : slash );
+                    return true;
+                }
+                if ( inoutJoined.empty() == false && inoutJoined.back() != '/' )
+                    inoutJoined.push_back( '/' );
+                inoutJoined.append( component.data(), component.size() );
+                return true;
+            } );
+            return bInside;
+        }
+
         bool collapseDotSegments( string& path )
         {
             const size_t rootLength = PathRules::getRootLength( path );
@@ -34,26 +62,7 @@ namespace sw
             if ( hasOnlyNamedSegments( string_view( path ).substr( rootLength ) ) )
                 return true;
             string collapsed = path.substr( 0, rootLength );
-            bool   bInside   = true;
-            PathRules::forEachComponent( string_view( path ).substr( rootLength ), [&collapsed, &bInside, rootLength]( string_view component )
-            {
-                if ( component.empty() || component == "." )
-                    return true;
-                if ( component == ".." )
-                {
-                    bInside = collapsed.size() > rootLength;
-                    if ( bInside == false )
-                        return false;
-                    const size_t slash = collapsed.rfind( '/' );
-                    collapsed.resize( slash < rootLength ? rootLength : slash );
-                    return true;
-                }
-                if ( collapsed.size() > rootLength )
-                    collapsed.push_back( '/' );
-                collapsed.append( component.data(), component.size() );
-                return true;
-            } );
-            if ( bInside == false )
+            if ( appendCollapsedSegments( collapsed, rootLength, string_view( path ).substr( rootLength ) ) == false )
                 return false;
             path = std::move( collapsed );
             return true;
@@ -139,26 +148,7 @@ namespace sw
         }
         const size_t floorLength = joined.size(); // `..` 는 이 길이 밑으로 내려가지 못한다(상위 탈출)
         joined.reserve( joined.size() + 1 + relative.size() );
-        bool bInside = true;
-        PathRules::forEachComponent( relative, [&joined, &bInside, floorLength]( string_view component )
-        {
-            if ( component.empty() || component == "." )
-                return true;
-            if ( component == ".." )
-            {
-                bInside = joined.size() > floorLength;
-                if ( bInside == false )
-                    return false;
-                const size_t slash = joined.rfind( '/' );
-                joined.resize( slash < floorLength ? floorLength : slash );
-                return true;
-            }
-            if ( joined.back() != '/' )
-                joined.push_back( '/' );
-            joined.append( component.data(), component.size() );
-            return true;
-        } );
-        return bInside ? joined : string{};
+        return appendCollapsedSegments( joined, floorLength, relative ) ? joined : string{};
     }
 
     bool DiskPath::isSamePath( const DiskPath& other ) const noexcept

@@ -41,9 +41,6 @@ namespace sw
         TypeNameMap();
         ~TypeNameMap() = default;
 
-        /** @brief builtins 등록이 완료되었는지 반환합니다. */
-        bool isLoaded() const noexcept { return _bLoaded == SW_TRUE; }
-
         /** @brief clang 수식어를 제거한 뒤 alias → canonical 로 정규화합니다. */
         string normalize( const string& clangSpelling ) const;
 
@@ -64,24 +61,20 @@ namespace sw
         /** @brief 정규화 전에 떼어 낼 clang 수식어(`const ` · `class ` …)를 정합니다. parser_config 의 `type_strip_prefixes` 입니다. */
         void setStripPrefixes( const vector<string>& listPrefix ) { _listStripPrefix = listPrefix; }
 
+        /** @brief clang 수식어(`type_strip_prefixes` — const · class 등)와 참조를 제거합니다. 수식어 목록의 정본이라 컨테이너 규칙 맞추기도 이것을 거친다. */
+        string_view stripDecorations( string_view spelling ) const;
+
         /** @brief 등록 항목을 비웁니다. */
         void clear();
-        /** @brief 로드 완료 플래그를 설정합니다. */
-        void setLoaded( bool bLoaded ) { _bLoaded = bLoaded ? SW_TRUE : SW_FALSE; }
 
     private:
         /** @brief alias 키를 canonical 에 연결합니다. */
         void addKey( const string& key, const string& canonical );
 
-        /** @brief clang 수식어(const/class 등)와 참조를 제거합니다. */
-        string_view stripDecorations( string_view spelling ) const;
-
     private:
         unordered_map<string, string>            _mapAliasToCanonical;
         vector<string>                           _listStripPrefix;
         unordered_map<string, BuiltinTypeTraits> _mapTraits;
-        uint8                                    _bLoaded  : 1;
-        [[maybe_unused]] uint8                   _reserved : 7;
     };
 
 } // namespace sw

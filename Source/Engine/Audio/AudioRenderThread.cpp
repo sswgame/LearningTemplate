@@ -73,7 +73,6 @@ namespace sw
 
     void AudioRenderThread::run( const StopToken& stopToken )
     {
-        ThreadCrashStack::initializeCurrentThread();
         ThreadName::setCurrentThreadName( "AudioRender" );
         ThreadUtil::setCurrentThreadTimeCritical(); // 작업 풀이 코어를 모두 채워도 링이 비기 전에 돌아야 한다(언리얼 오디오 렌더 스레드 `TPri_TimeCritical`)
         while ( stopToken.isStopRequested() == false )

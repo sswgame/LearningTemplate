@@ -103,7 +103,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax64> closeTag;
                 closeTag.appendFormat( "/%#", token._name );
-                outListTag.push_back( string( closeTag.view() ) );
+                outListTag.push_back( closeTag.toString() );
             }
         }
     }

@@ -14,6 +14,9 @@ namespace sw
     /** @struct CrashHandlerProcessHook @brief OS 훅입니다. 처음 처리기가 설치될 때 걸고 마지막이 풀릴 때 뗍니다. */
     struct CrashHandlerProcessHook
     {
+        /** @brief 보고가 시한 안에 한 걸음도 나아가지 않아 버리고 끝낼 때 stderr 에 바로 쓰는 줄입니다(두 플랫폼이 같은 글을 쓴다. 크래시 테스트가 이 글을 찾는다). */
+        static constexpr utf8 kReportStalledMessage[] = "\n[CrashHandler] crash report made no progress before its deadline - exiting without it\n";
+
         /** @brief 훅을 겁니다(심볼 · 보고 스레드 · 덤프 함수를 미리 준비한다 — 크래시 순간에 로드 · 할당하지 않게). */
         static void install();
         /** @brief 훅을 떼고 이전 처리기를 되돌립니다. */

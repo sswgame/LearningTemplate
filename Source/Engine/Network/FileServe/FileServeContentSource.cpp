@@ -237,12 +237,6 @@ namespace sw
         return ensureMirrored( path.str(), mirrorPath ) && _disk.readFile( mirrorPath, range, outBytes );
     }
 
-    bool FileServeContentSource::readTextFile( const DiskPath& path, string& outText ) const
-    {
-        AbsolutePath mirrorPath;
-        return ensureMirrored( path.str(), mirrorPath ) && _disk.readTextFile( mirrorPath, outText );
-    }
-
     AsyncReadHandle FileServeContentSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const
     {
         // 받기는 망을 기다린다 — 부른 스레드(게임 · 렌더)가 아니라 여는 백엔드 스레드에서 한다. 소스는 매니저보다 오래 산다(`AndroidMain`).

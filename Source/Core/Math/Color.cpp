@@ -249,6 +249,11 @@ namespace sw
         return ColorInternal::srgbToLinear( srgb );
     }
 
+    float32 Color::encodeSRGB( const float32 linear ) noexcept
+    {
+        return ColorInternal::linearToSRGB( linear );
+    }
+
     float4 SRGBColor::toLinear() const noexcept
     {
         return float4{ ColorInternal::srgbToLinear( _r ), ColorInternal::srgbToLinear( _g ), ColorInternal::srgbToLinear( _b ), _a };

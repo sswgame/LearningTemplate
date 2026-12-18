@@ -35,6 +35,30 @@ namespace sw
     // (`Foundation/Base/FoundationThreadAccess.h` · `Engine/Base/EngineThreadAccess.h` 꼴). Core 는 위 층 형식 이름을 모른다.
 
     /**
+     * @struct ThreadCrashStack
+     * @brief 스레드마다 크래시 보고가 쓸 스택 영역을 준비합니다(스택 오버플로 대비).
+     * @details `sw::thread` 는 진입점(`runThread`)에서 스스로 부르므로 스레드 함수는 부르지 않는다. 손으로 부르는 곳은 `sw::thread` 밖의 스레드,
+     *          곧 본 스레드(`CrashHandler::install`)뿐이다. 크래시 보고(Diagnostics)보다 아래 층이라 보고기를 몰라도 된다.
+     */
+    struct SW_API ThreadCrashStack
+    {
+        /**
+         * @brief 이 스레드에서 스택 오버플로가 나도 리포트를 쓸 수 있게 준비합니다.
+         * @details 스택 오버플로는 스택이 바닥난 채로 핸들러에 들어옵니다. 준비가 없으면 핸들러가 첫 호출에서 다시 넘쳐 **아무것도 남기지
+         *          못합니다**(실측: 덤프 파일 0 바이트). Windows 는 `SetThreadStackGuarantee` 로 넘친 뒤에 쓸 영역을 남겨 두고, POSIX 는
+         *          이 스레드 전용 대체 시그널 스택을 깝니다. `sigaltstack` 은 스레드마다라 `CrashHandler::install` 을 부른 스레드만으로는 덮이지 않습니다.
+         *          핸들러 설치 전에 불러도 됩니다(로거 작업 스레드가 그렇다). 두 번 불러도 됩니다.
+         */
+        static void initializeCurrentThread();
+
+        /**
+         * @brief 이 스레드의 준비를 정리합니다(POSIX 는 대체 스택을 끄고 돌려줍니다, Windows 는 할 일이 없습니다).
+         * @details `CrashHandler::uninstall`(마지막 처리기)이 부른 스레드의 것을 정리합니다. 다른 스레드의 것은 그 스레드가 끝날 때 돌려줍니다.
+         */
+        static void releaseCurrentThread();
+    };
+
+    /**
      * @class ThreadCreationKey
      * @brief 스레드(`sw::thread` · `DedicatedWorker::start`)를 만드는 열쇠입니다. 위 주인만 만든다 — 목록 밖에서 스레드를 띄우는 코드는 컴파일되지 않는다.
      * @details 자체 스레드는 워커 수가 `TaskSubsystem` 와 따로 놀아 코어를 과포화하고 잠들며 묻는 폴링을 부른다. 그래서 스레드는 OS 를 막고 기다려야 하는
@@ -149,7 +173,7 @@ namespace sw
             join();
         }
 
-        /** @brief 새 스레드에서 부릅니다 — 관찰자에 자기 합류 키를 잡았다고 알립니다. */
+        /** @brief 새 스레드에서 부릅니다. 크래시 스택(`ThreadCrashStack`)을 깔고 관찰자에 자기 합류 키를 잡았다고 알립니다. */
         static void notifyStarted();
         /** @brief 끝나는 스레드에서 부릅니다 — 자기 합류 키를 놓았다고 알립니다. */
         static void notifyExiting();
@@ -167,9 +191,15 @@ namespace sw
     struct ThreadUtil
     {
         /** @brief @p duration 만큼 재웁니다. */
-        static void sleep( Duration duration ) { std::this_thread::sleep_for( std::chrono::nanoseconds( duration.toNanoseconds() ) ); }
+        static void sleep( Duration duration ) { std::this_thread::sleep_for( duration.toChrono() ); }
         /** @brief 남은 시간 조각을 다른 스레드에 넘깁니다. */
         static void yield() { std::this_thread::yield(); }
+        /**
+         * @brief 스레드 @p threadID 를 로그 · 보고에 적는 수입니다(`std::hash<std::thread::id>`). 레이스 · 교착 보고와 GL 컨텍스트 로그가 같은 값을 써야 서로 맞춰 볼 수 있다.
+         */
+        static uint64 getThreadNumber( std::thread::id threadID ) { return static_cast<uint64>( std::hash<std::thread::id>{}( threadID ) ); }
+        /** @brief 지금 스레드의 `getThreadNumber` 입니다. */
+        static uint64 getCurrentThreadNumber() { return getThreadNumber( std::this_thread::get_id() ); }
         /**
          * @brief 지금 스레드를 가장 높은 우선순위로 올립니다(언리얼 `TPri_TimeCritical`). 기한이 있는 짧은 일(오디오 렌더)만 씁니다.
          * @details 권한이 없는 환경(리눅스 일반 사용자) · 우선순위가 없는 웹에서는 그대로 둔다 — 우선순위는 힌트이고 올리지 못해도 동작은 같다.

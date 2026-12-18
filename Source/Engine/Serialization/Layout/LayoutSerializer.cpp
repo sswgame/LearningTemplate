@@ -995,7 +995,7 @@ namespace sw
         return readBodyWithSchema( schema, typeFqn, reader, pObject );
     }
 
-    SW_DEFINE_REGISTRATION_LIST( LayoutSchemaMigration::getEntries, const LayoutSchemaMigration, "LayoutSchemaMigrations", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( LayoutSchemaMigration::getEntries, const LayoutSchemaMigration, "LayoutSchemaMigrations", RegistrationOrder::Insertion )
 
     namespace
     {

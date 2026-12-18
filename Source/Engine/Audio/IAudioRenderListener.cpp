@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( AudioRenderListenerRegistration::getEntries, const AudioRenderListenerRegistration, "AudioRenderListenerRegistry", RegistrationOrder::ByOrderThenName, true )
+    SW_DEFINE_REGISTRATION_LIST( AudioRenderListenerRegistration::getEntries, const AudioRenderListenerRegistration, "AudioRenderListenerRegistry", RegistrationOrder::ByOrderThenName )
 
     void AudioRenderListenerRegistry::notifyRenderedBlock( const float32* pSample, uint32 frameCount, AudioChannelLayout layout )
     {

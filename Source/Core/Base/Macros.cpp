@@ -2,6 +2,7 @@
 
 #include "Core/Base/Macros.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/ObserverSlot.h"
 
@@ -49,16 +50,9 @@ namespace sw::internal
                 const size_t markerLength = std::strlen( constant::log::kTruncatedMarker );
                 if ( capacity <= markerLength )
                     return;
-                size_t kept = capacity - 1 - markerLength;
-                while ( kept > 0 && ( static_cast<uint8>( pBuffer[kept] ) & kUTF8LeadMask ) == kUTF8ContinuationBits )
-                {
-                    --kept; // 이어지는 바이트에서 자르면 글자가 반 토막 난다
-                }
+                const size_t kept = CharUtil::backOffToUTF8CharacterStart( pBuffer, capacity - 1 - markerLength );
                 std::memcpy( pBuffer + kept, constant::log::kTruncatedMarker, markerLength + 1 );
             }
-
-            static constexpr uint8 kUTF8LeadMask         = 0xC0u;
-            static constexpr uint8 kUTF8ContinuationBits = 0x80u;
         };
     } // namespace
 
@@ -156,6 +150,9 @@ namespace sw::internal
             IgnoredAssertSite                   _arrIgnoredSite[kMaxIgnoredSiteCount]{}; ///< Base 층이라 위 층 Core/Container 의 sw::array 를 쓸 수 없다
             uint32                              _ignoredSiteCount{ 0 };
             ObserverSlot<AssertDialogSignature> _dialogSlot{}; ///< 대화상자 하나(`registerAssertDialog`) — 둘째 등록은 단언
+
+            /** @brief 칸에 남은 자리 수입니다. 넘친 뒤에는 칸 수다(`_ignoredSiteCount` 는 덮어쓴 횟수까지 센다). 잠금을 쥐고 부른다. */
+            uint32 getStoredSiteCount() const { return _ignoredSiteCount < kMaxIgnoredSiteCount ? _ignoredSiteCount : kMaxIgnoredSiteCount; }
         };
 
         /**
@@ -217,7 +214,7 @@ namespace sw::internal
     {
         AssertDialogState&                state = s_dialogState;
         const std::lock_guard<std::mutex> lock{ state._mutex };
-        return state._ignoredSiteCount < AssertDialogState::kMaxIgnoredSiteCount ? state._ignoredSiteCount : AssertDialogState::kMaxIgnoredSiteCount;
+        return state.getStoredSiteCount();
     }
 
     void clearIgnoredAssertSites() noexcept
@@ -239,7 +236,7 @@ namespace sw::internal
         const AssertDialogFunc            pfnDialog = state._dialogSlot.get();
         if ( pfnDialog == nullptr )
             return true;
-        const uint32 storedCount = state._ignoredSiteCount < AssertDialogState::kMaxIgnoredSiteCount ? state._ignoredSiteCount : AssertDialogState::kMaxIgnoredSiteCount;
+        const uint32 storedCount = state.getStoredSiteCount();
         for ( uint32 index = 0; index < storedCount; ++index )
         {
             if ( isSameSite( state._arrIgnoredSite[index], pFile, line ) )

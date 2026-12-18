@@ -36,17 +36,6 @@ namespace sw
         inline constexpr ReflectAnnotationDesc kFunction{ "FUNCTION", SW_REFLECT_ANNOTATION_FUNCTION, "FUNCTION" };
         inline constexpr ReflectAnnotationDesc kReflectContainer{ "REFLECT_CONTAINER", SW_REFLECT_ANNOTATION_REFLECT_CONTAINER, "REFLECT_CONTAINER" };
 
-        // 설명자 칸을 가리키는 별칭이라 철자는 위 한 곳에만 있다.
-        inline constexpr const utf8* kReflectMacro           = kReflect._pMacroName;
-        inline constexpr const utf8* kEnumMacro              = kEnum._pMacroName;
-        inline constexpr const utf8* kPropertyMacro          = kProperty._pMacroName;
-        inline constexpr const utf8* kFunctionMacro          = kFunction._pMacroName;
-        inline constexpr const utf8* kReflectContainerMacro  = kReflectContainer._pMacroName;
-        inline constexpr const utf8* kEnumeratorPrefix       = kEnumerator._pPrefix;
-        inline constexpr const utf8* kPropertyPrefix         = kProperty._pPrefix;
-        inline constexpr const utf8* kFunctionPrefix         = kFunction._pPrefix;
-        inline constexpr const utf8* kReflectContainerPrefix = kReflectContainer._pPrefix;
-
         /**
          * @brief 넷 역할 필드의 정규 이름입니다.
          * @details `FUNCTION( Server )` 는 키가 아니라 역할 이름을 적습니다(토큰 자체가 값).
@@ -55,6 +44,12 @@ namespace sw
         inline constexpr const utf8* kNetRoleField = "NetRole";
 
         inline constexpr const utf8* kReflectBodyMacro = "REFLECT_BODY";
+        /**
+         * @brief 줄 머리에 오는 리플렉션 매크로 철자 전부입니다(ENUMERATOR 는 열거자 이름 뒤에 온다).
+         * @details `#if` 아래 매크로 검사(`AstVisitor::startsWithReflectMacro`)와 libclang 파싱을 건너뛸지 보는 키워드 찾기(`ReflectionPipeline`)가 함께 쓴다.
+         */
+        inline constexpr const utf8* kArrLeadingMacroName[] = { kReflect._pMacroName, kEnum._pMacroName, kProperty._pMacroName, kFunction._pMacroName,
+                                                                kReflectContainer._pMacroName, kReflectBodyMacro };
         /** @brief `REFLECT_BODY()` 표식 함수의 annotate 글 전체입니다. 머리 글로 견주지 않고 같은지로 본다. */
         inline constexpr const utf8* kReflectBodyAnnotation = SW_REFLECT_ANNOTATION_REFLECT_BODY;
         inline constexpr const utf8* kReflectBodyMarkerFn   = "__sw_reflect_body";
@@ -162,15 +157,4 @@ namespace sw
         /** @brief 나눠 쥐는 포인터 템플릿입니다(인자가 const 면 바꿀 수 없는 공유 데이터라 상태가 아니다). */
         inline constexpr const utf8* kArrSharedPointerTemplate[] = { "std::shared_ptr" };
     } // namespace typeidentity
-
-    // ------------------------------------------------------------------------------
-    // parse — 소스 키워드 스캔
-    // ------------------------------------------------------------------------------
-    inline static constexpr const utf8* kSourceKeywordScan[] = {
-        annotation::kReflectMacro,
-        annotation::kPropertyMacro,
-        annotation::kFunctionMacro,
-        annotation::kEnumMacro,
-    };
-
 } // namespace sw

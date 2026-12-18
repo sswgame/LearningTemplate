@@ -230,6 +230,22 @@ SW_TEST_CASE( FileTest, PlainFileNameStaysInItsFolder )
 }
 
 /**
+ * @brief [FileTest] `tryStripFolderPrefix` 는 폴더 자신이면 빈 글, 구간 경계 아래면 나머지를 주고, 이름만 겹치거나 대소문자가 다르면 밖이다
+ * @details 묶음 · 메모리 콘텐츠 소스가 함께 쓰는 판정이다. 변이: 경계 `/` 를 보지 않으면 `packs2/x` 가 안으로, 대소문자를 접으면 `Packs/x` 가 안으로 들어온다.
+ */
+SW_TEST_CASE( FileTest, StripFolderPrefixKeepsComponentBoundaryAndCase )
+{
+    sw::string_view rest;
+    SW_EXPECT_TRUE( sw::PathText::tryStripFolderPrefix( "packs", "packs", rest ) );
+    SW_EXPECT_TRUE( rest.empty() );
+    SW_EXPECT_TRUE( sw::PathText::tryStripFolderPrefix( "packs/sub/a.pak", "packs", rest ) );
+    SW_EXPECT_EQUAL( sw::string_view{ "sub/a.pak" }, rest );
+    SW_EXPECT_FALSE( sw::PathText::tryStripFolderPrefix( "packs2/a.pak", "packs", rest ) );
+    SW_EXPECT_FALSE( sw::PathText::tryStripFolderPrefix( "Packs/a.pak", "packs", rest ) );
+    SW_EXPECT_FALSE( sw::PathText::tryStripFolderPrefix( "pa", "packs", rest ) );
+}
+
+/**
  * @brief [FileTest] 할당 없는 `isSameDiskPath` 는 접은 글(`makeComparableDiskPath`) 둘을 견준 답과 같다 — 끝 구분자 · 구분자 · 대소문자 · 루트 · 빈 글
  * @details 변이: 비교에서 끝 구분자를 떼지 않거나 `\` 를 접지 않거나 대소문자를 OS 규칙과 다르게 접으면 짝 하나가 갈려 진다.
  */

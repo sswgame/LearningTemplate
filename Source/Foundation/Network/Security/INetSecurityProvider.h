@@ -11,7 +11,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -22,6 +21,8 @@
 
 namespace sw
 {
+    class SecretBuffer;
+
     /**
      * @class INetAEAD
      * @brief AEAD 하나(키 고정)입니다. `seal` 은 암호문 뒤에 태그 16 바이트를 붙이고, `open` 은 태그가 틀리면 false 입니다.
@@ -159,32 +160,16 @@ namespace sw
         /**
          * @brief 인증서 사슬(DER, 리프가 먼저)이 신뢰 루트(@p trustedRootsPem — PEM 여러 장)까지 이어지고 시각 @p unixSeconds 에 유효한지 확인해 리프의 공개 키를 꺼냅니다(스토어가 JWS 의 `x5c` 로 주는 사슬).
          * @param leafRequiredOid 비어 있지 않으면 리프가 이 OID 의 확장을 가져야 합니다. @param issuerRequiredOid 비어 있지 않으면 리프를 발급한 인증서가 가져야 합니다(애플의 사슬 표지).
-         * @details 구현하지 않는 제공자는 false 입니다(지원하지 않음 — 확인한 것처럼 true 를 주지 않는다). 사슬 길이는 8 장까지.
+         * @details 지원하지 않는 제공자도 직접 false 를 돌려준다(확인한 것처럼 true 를 주지 않는다). 순수 가상이라 새 제공자가 이 판정을 빠뜨릴 수 없다. 사슬 길이는 8 장까지.
          */
         [[nodiscard]] virtual bool verifyCertificateChain( const vector<vector<uint8>>& listChainDer, const string& trustedRootsPem, int64 unixSeconds, string_view leafRequiredOid,
-                                                           string_view issuerRequiredOid, NetPublicKey& outLeafPublicKey )
-        {
-            (void)listChainDer;
-            (void)trustedRootsPem;
-            (void)unixSeconds;
-            (void)leafRequiredOid;
-            (void)issuerRequiredOid;
-            outLeafPublicKey = NetPublicKey{};
-            return false;
-        }
+                                                           string_view issuerRequiredOid, NetPublicKey& outLeafPublicKey ) = 0;
         /**
          * @brief 루트 → 중간 → 리프(EC P-256) 인증서 사슬과 리프의 서명 키를 만듭니다 — 사슬을 확인하는 코드의 테스트가 가짜 스토어의 서명자로 씁니다.
          * @param outListChainPem 리프, 중간, 루트 순(PEM). @param leafOid · @param issuerOid 는 비어 있지 않으면 리프 · 중간 인증서에 그 OID 의 확장을 넣는다.
          */
-        [[nodiscard]] virtual bool tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPem, string& outLeafPrivateKeyPem )
-        {
-            (void)validDays;
-            (void)leafOid;
-            (void)issuerOid;
-            outListChainPem.clear();
-            outLeafPrivateKeyPem.clear();
-            return false;
-        }
+        [[nodiscard]] virtual bool tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPem,
+                                                                string& outLeafPrivateKeyPem ) = 0;
 
     private:
         MulticastDelegate<void()> _onRetiring; ///< 쥔 쪽이 놓을 일(`subscribeRetiring`)

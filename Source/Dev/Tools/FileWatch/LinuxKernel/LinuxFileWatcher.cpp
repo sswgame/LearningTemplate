@@ -152,9 +152,7 @@ namespace sw
     void LinuxFileWatcher::workerThreadMain( MemoryTag memoryTag )
     {
         // 이 스레드의 할당은 감시를 시작한 쪽의 용도로 센다.
-        const ScopedMemoryTag threadMemoryTag{ memoryTag };
-        // 이 스레드에서 스택이 넘쳐도 크래시 리포트가 남게 한다(ThreadCrashStack::initializeCurrentThread 설명).
-        ThreadCrashStack::initializeCurrentThread();
+        const ScopedMemoryTag          threadMemoryTag{ memoryTag };
         alignas( inotify_event ) uint8 buffer[kInotifyEventBufferSize];
 
         // poll 은 fd 번호에 상한이 없다 — select 의 `fd_set` 은 FD_SETSIZE(1024) 넘는 번호를 쓰면 스택을 넘어 쓴다(fd 가 많은 에디터 · 서버 프로세스).

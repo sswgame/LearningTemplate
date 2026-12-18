@@ -3,7 +3,7 @@
  * @brief 봇 실행기 — 전송 하나 · 엔드포인트 하나 · 요청 클라이언트 하나에 봇(연결) 여럿. 실행기(`LoadBotExecutor`)대로 봇을 띄우고, 틱마다 봇의 다음 단계를 낸다.
  * @details - 전송은 빌려 쓴다(테스트는 루프백 망의 전송, 실제는 `StreamTransportFactory::createPlatformTransport()` — Main 이 만든다). I/O 스레드 없이
  *            `tick` 이 `pollIO` 를 돈다 — 실행기 스레드 하나.
- *          - 시계: 기본은 `MonotonicClock`(`getNow` 는 나노초 단조 시각). 테스트는 `setManualClock` 으로 바깥이 밀리초를 정한다(결정적 — 지연도 그 밀리초).
+ *          - 시계: 설정의 `_pClock`(`getNow` 는 첫 틱부터의 나노초). 실행은 `SystemMonotonicClock`, 테스트는 `ManualClock` 을 밀어 결정적으로 돈다.
  *          - 받은 Message 프레임(알림)은 종류(첫 2 바이트)별로 센 뒤 그 봇에 넘긴다.
  *          - `per_vu_iterations`: 늘리는 시간 동안 봇 풀 전부를 고르게 띄운다. 시나리오를 다 돌았거나(모든 봇이 끝남) 늘린 뒤 `_duration` 이 지나면 `tick` 이 false 다.
  *          - `constant_arrival_rate`: 길이 동안 초당 `_arrivalRatePerSecond` 개를 띄운다(`LoadBotArrivalSchedule`). 풀이 바닥나면 그 도착은 버린 수로 센다(k6 `dropped_iterations`).
@@ -26,6 +26,7 @@
 
 namespace sw
 {
+    class IClock;
     class IStreamTransport;
     class ITLSContext;
     class LoadBot;
@@ -33,9 +34,10 @@ namespace sw
     /** @brief 실행기 설정입니다. */
     struct LoadBotRunnerSettings
     {
-        NetAddress   _serverAddress{};
-        NetAddress   _gameAddress{};          ///< 게임 UDP 포트 — 시나리오의 `game_connect` 가 붙는다. 비어 있으면(`isValid` 거짓) 그 동작은 `game.noaddress` 오류다
-        ITLSContext* _pTLSContext{ nullptr }; ///< 있으면 모든 연결이 TLS 1.3(전용 서버의 서비스 포트). 빌려 쓰며 실행기보다 오래 산다
+        NetAddress    _serverAddress{};
+        NetAddress    _gameAddress{};          ///< 게임 UDP 포트 — 시나리오의 `game_connect` 가 붙는다. 비어 있으면(`isValid` 거짓) 그 동작은 `game.noaddress` 오류다
+        ITLSContext*  _pTLSContext{ nullptr }; ///< 있으면 모든 연결이 TLS 1.3(전용 서버의 서비스 포트). 빌려 쓰며 실행기보다 오래 산다
+        const IClock* _pClock{ nullptr };      ///< 필수. 실행기 시각을 재는 단조 시계(실행은 `SystemMonotonicClock`, 결정적 테스트는 `ManualClock`). 빌려 쓴다
     };
 } // namespace sw
 
@@ -61,9 +63,6 @@ namespace sw
         /** @brief @p pTransport 를 빌려 엔드포인트 · 요청 클라이언트를 띄웁니다. 실패하면 false 와 @p outError. */
         [[nodiscard]] expected<void> initialize( IStreamTransport* pTransport, const LoadBotScenario& scenario, const LoadBotRunnerSettings& settings );
         void                         shutdown();
-
-        /** @brief 테스트 — 시계를 바깥이 정한다(밀리초, 처음 값이 시작). 한 번이라도 부르면 그 뒤로 이 값만 쓴다. */
-        void setManualClock( MonotonicMilliseconds now );
 
         /** @brief 한 틱 — 전송 · 엔드포인트 · 요청 시한을 돌고, 늘리는 중이면 봇을 더 띄우고, 봇마다 다음 단계를 본다. 시나리오가 끝났으면 false. */
         bool update();
@@ -110,13 +109,10 @@ namespace sw
         StreamMessageEndpoint          _endpoint;
         NetRequestClient               _requestClient;
         IStreamTransport*              _pTransport;
-        optional<MonotonicNanoseconds> _start; ///< 벽시계 실행의 첫 갱신 시각(가짜 시계 실행은 비어 있다)
+        optional<MonotonicNanoseconds> _start; ///< 첫 갱신의 시계 시각(설정의 `_pClock`)
         int64                          _runID;
-        MonotonicMilliseconds          _manualNow;
-        MonotonicMilliseconds          _manualStart;
         int64                          _arrivedCount; ///< 도착률 실행기 — 지금까지 도착한 수(띄운 수 + 버린 수)
         int32                          _launchedCount;
-        uint8                          _bManualClock;
         uint8                          _bInitialized;
     };
 } // namespace sw

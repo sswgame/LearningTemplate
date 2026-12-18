@@ -55,7 +55,7 @@ namespace sw
         hashed_string                        _hashName;
         string                               _returnTypeName; ///< 정규 타입 이름(예: void, int32)
         vector<FunctionParameterInfo>        _listParameter;  ///< 선언 순서대로 나열한 인자다. 이름, 타입, 기본 인자를 담는다
-        ReflectMetadataBox<FunctionMetadata> _metadata;       ///< `FUNCTION()` 에 적은 메타데이터(`ReflectionMetadata.h`)
+        ReflectMetadataBox<FunctionMetadata> _metadata;       ///< `FUNCTION()` 에 적은 메타데이터(`PropertyMetadata.h`)
         /**
          * @brief 인자 묶음을 받아 메서드를 부르는 함수입니다.
          * @details 인자는 그 C++ 타입 그대로(`args.get<T>`) 넣어야 한다. 타입이 다르면 Debug 는 단언하고 Release 는 잘못 읽는다.
@@ -65,7 +65,7 @@ namespace sw
         /** @brief 반환 타입의 이름과 값 변환입니다. void 이거나 생성자면 nullptr 입니다. */
         const ReflectTypeOps* _pReturnType;
 
-        /** @brief 빈 메서드 정보를 만듭니다(메타데이터 상자의 기본 생성이 `ReflectionMetadata.h` 를 봐야 해서 `FunctionInfo.cpp` 에 둔다). */
+        /** @brief 빈 메서드 정보를 만듭니다(메타데이터 상자의 기본 생성이 `PropertyMetadata.h` 를 봐야 해서 `FunctionInfo.cpp` 에 둔다). */
         FunctionInfo() noexcept;
         /** @brief 생성 코드의 서술자 한 줄(`FunctionDesc`)로 만듭니다. */
         explicit FunctionInfo( const FunctionDesc& desc );

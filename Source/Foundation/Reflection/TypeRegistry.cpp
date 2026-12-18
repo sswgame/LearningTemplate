@@ -377,7 +377,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> clash;
                 clash.appendFormat( "%# (already names %#)", name.c_str(), pExisting->_kind == WireTypeKind::Retired ? "a removed type" : pExisting->_name.c_str() );
-                inoutClash = string( clash.view() );
+                inoutClash = clash.toString();
             }
             return;
         }
@@ -688,7 +688,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax256> removedClash;
                         removedClash.appendFormat( "%# (a removed field) and a current field or alias", removed.c_str() );
-                        clash = string( removedClash.view() );
+                        clash = removedClash.toString();
                     }
                 }
             }
@@ -707,7 +707,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> missing;
             missing.appendFormat( "TYPE '%#' is not registered (no REFLECT, its module is not loaded, or a typo)\n", nameOrFqn.c_str() );
-            return string( missing.view() );
+            return missing.toString();
         }
 
         // 부모 체인은 기반부터 찍으려고 모은다. 찾을 수 없는 부모 이름도 그대로 적는다(부모가 늦게 등록된 경우가 여기서 보인다).
@@ -802,7 +802,7 @@ namespace sw
                 out.append( ")\n" );
             }
         }
-        return string( out.view() );
+        return out.toString();
     }
 
     string TypeRegistry::describeEnum( const hashed_string& nameOrFqn ) const
@@ -812,7 +812,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> missing;
             missing.appendFormat( "ENUM '%#' is not registered (no ENUM(), its module is not loaded, or a typo)\n", nameOrFqn.c_str() );
-            return string( missing.view() );
+            return missing.toString();
         }
 
         StringBuilder<constant::buffer::kMax4096> out;
@@ -835,7 +835,7 @@ namespace sw
             out.appendFormat( "  (Invalid = %#)\n", pEnum->_invalidValue );
         if ( pEnum->_bHasCount != SW_FALSE )
             out.appendFormat( "  (Count = %#)\n", pEnum->_countValue );
-        return string( out.view() );
+        return out.toString();
     }
 
     void TypeRegistry::populateLookupCaches() const
@@ -1152,12 +1152,6 @@ namespace sw
         return pEntry != nullptr ? pEntry->_name : hashed_string{};
     }
 
-    const utf8* TypeRegistry::enumToString( const hashed_string& enumName, int64 value ) const
-    {
-        const EnumInfo* pInfo = findEnum( enumName );
-        return pInfo != nullptr ? pInfo->valueToCString( value ) : nullptr;
-    }
-
     bool TypeRegistry::hasFlag( const hashed_string& enumName, int64 flags, int64 contains ) const
     {
         const EnumInfo* pInfo = findEnum( enumName );
@@ -1204,12 +1198,6 @@ namespace sw
                 listResult.push_back( pCandidate );
         }
         return listResult;
-    }
-
-    const utf8* TypeRegistry::enumToStringByTypeFqn( const hashed_string& fqn, const int64 value ) const
-    {
-        const EnumInfo* pInfo = findEnumByTypeFqn( fqn );
-        return pInfo != nullptr ? pInfo->valueToCString( value ) : nullptr;
     }
 
     bool TypeRegistry::isBitFlagByTypeFqn( const hashed_string& fqn ) const

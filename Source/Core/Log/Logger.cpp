@@ -6,6 +6,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
+#include "Core/Log/ParsedLogLine.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -132,7 +133,7 @@ namespace sw
         (void)std::fflush( stderr );
     }
 
-    bool Logger::reportAssertFailure( const utf8* pTag, const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line, [[maybe_unused]] const utf8* pFunction ) noexcept
+    bool Logger::reportAssertFailure( const utf8* pTag, const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line, const utf8* pFunction ) noexcept
     {
         const ScopedLeafLockExemption exemption; // 단언은 잠금을 쥔 자리에서도 진다 — 보고가 잎 잠금 단언으로 덮이지 않게
 #if defined( SW_DO_CHECKS )
@@ -140,25 +141,16 @@ namespace sw
 #endif
         if ( shouldLog( LogLevel::Error ) )
         {
-            utf8 arrLine[constant::buffer::kMax8192];
-#if defined( SW_DO_CHECKS )
+            utf8       arrLine[constant::buffer::kMax8192];
+            const bool bHasFunction = pFunction != nullptr; // 배포는 함수 서명을 넘기지 않는다(`SW_ASSERT_FUNCTION_SIGNATURE`) — 그 줄을 뺀다
             formatTruncated( arrLine, constant::buffer::kMax8192,
                              "ASSERT failed\n"
                              "Expression : %#\n"
                              "Message    : %#\n"
                              "FileName   : %#\n"
-                             "Function   : %#\n"
+                             "%#%#%#"
                              "Line       : %#",
-                             pExpression, pMessage, pFile, pFunction != nullptr ? pFunction : "", line );
-#else
-            formatTruncated( arrLine, constant::buffer::kMax8192,
-                             "ASSERT failed\n"
-                             "Expression : %#\n"
-                             "Message    : %#\n"
-                             "FileName   : %#\n"
-                             "Line       : %#",
-                             pExpression, pMessage, pFile, line );
-#endif
+                             pExpression, pMessage, pFile, bHasFunction ? "Function   : " : "", bHasFunction ? pFunction : "", bHasFunction ? "\n" : "", line );
             writeLogGlobal( LogLevel::Error, pTag, arrLine, pFile, line, SW_ASSERT_LOG_ID );
         }
 #if defined( SW_DO_CHECKS )
@@ -181,10 +173,7 @@ namespace sw
         if ( pBackend == nullptr )
         {
             // 백엔드가 없으면(기동 초기, 로거 없는 도구) 줄을 잃지 않게 stderr 에 남긴다. 상세도는 부르는 쪽이 이미 걸렀다.
-            const utf8* pLevelName = event._level == LogLevel::Error ? "Error" : event._level == LogLevel::Warning ? "Warning"
-                                                                           : event._level == LogLevel::Info        ? "Info"
-                                                                                                                   : "Trace";
-            (void)std::fprintf( stderr, "[%s][%s] %s:%d: %s\n", pLevelName, event._pTag != nullptr ? event._pTag : "", event._pFile != nullptr ? event._pFile : "", event._line, event._pMessage != nullptr ? event._pMessage : "" );
+            (void)std::fprintf( stderr, "[%s][%s] %s:%d: %s\n", ParsedLogLine::getLevelLabel( event._level ), event._pTag != nullptr ? event._pTag : "", event._pFile != nullptr ? event._pFile : "", event._line, event._pMessage != nullptr ? event._pMessage : "" );
             (void)std::fflush( stderr );
 
             ScopedLock<mutex> lock{ s_backlogMutex };

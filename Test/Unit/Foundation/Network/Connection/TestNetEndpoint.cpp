@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/String/fixed_string.h"
@@ -8,6 +9,7 @@
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Connection/NetFlowLog.h"
 #include "Foundation/Network/Connection/NetSlotTable.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/INetTransport.h"
@@ -140,7 +142,7 @@ SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
         SW_REQUIRE_TRUE( pair.getClient( 0 ).send( NetSendTarget::connection( 0 ), NetChannelKind::Unreliable, input ) );
         pair.run( 1.0 / 60.0 );
     }
-    SW_EXPECT_TRUE( pair.getServer().getRejectedPacketCount() > 0 );          // 깨진 패킷을 체크섬이 걸렀다
+    SW_EXPECT_TRUE( pair.getServer().getCounters()._rejectedPacketCount > 0 ); // 깨진 패킷을 체크섬이 걸렀다
     SW_EXPECT_TRUE( 0.12f < stats._rtt && stats._rtt < 0.3f );                // 지연 80 ms 왕복 + 흔들림
     SW_EXPECT_TRUE( 0.12f < stats._packetLoss && stats._packetLoss < 0.45f ); // 보낸 쪽 손실 20 % + 깨짐 5 %
     SW_EXPECT_EQUAL( 1, pair.getServer().getConnectedCount() );               // 나쁜 망에서도 끊기지 않았다

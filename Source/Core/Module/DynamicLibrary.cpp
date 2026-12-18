@@ -5,6 +5,7 @@
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PlatformFileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -40,12 +41,7 @@ namespace sw
 #if SW_WITH_DYNAMIC_MODULES
     #if defined( SW_PLATFORM_WINDOWS )
             /** @brief 이름이 @p pDLLName 인 DLL 이 로드돼 있으면 프로세스 끝까지 언로드되지 않게 고정합니다. 고정했으면 true 를 반환합니다. */
-            static bool pinLoadedModule( const utf8* pDLLName )
-            {
-                HMODULE       hModule  = nullptr;
-                const wstring wideName = StringUtil::utf8ToUTF16( pDLLName );
-                return GetModuleHandleExW( GET_MODULE_HANDLE_EX_FLAG_PIN, wideName.c_str(), &hModule ) != FALSE;
-            }
+            static bool pinLoadedModule( const utf8* pDLLName ) { return DynamicLibraryView::findLoadedAndPin( pDLLName ).isValid(); }
     #endif
 
             /** @brief 라이브러리 @p pHandle 이 import 하는 라이브러리 중 지금 로드된 것을 프로세스 끝까지 언로드되지 않게 고정하고, 고정한 수를 반환합니다. 아직 로드되지 않은 것은 로드하지 않는다. */
@@ -219,7 +215,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax128> sb;
         sb.append( getSharedLibraryPrefix() ).append( baseName ).append( getSharedLibraryExtension() );
-        return string( sb.view() );
+        return sb.toString();
     }
 
     AbsolutePath DynamicLibrary::getModuleFolder()
@@ -264,11 +260,10 @@ namespace sw
         HMODULE hModule = nullptr;
         if ( GetModuleHandleExW( GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>( pAddress ), &hModule ) == FALSE )
             return {};
-        utf16       arrPath[constant::buffer::kMax1024]{};
-        const DWORD length = GetModuleFileNameW( hModule, arrPath, static_cast<DWORD>( std::size( arrPath ) ) );
-        if ( length == 0 || length >= std::size( arrPath ) )
+        wstring modulePath;
+        if ( PlatformFileUtil::readModuleFilePath( hModule, modulePath ) == false )
             return {};
-        path = StringUtil::utf16ToUTF8( arrPath );
+        path = StringUtil::utf16ToUTF8( modulePath.c_str() );
 #elif defined( SW_PLATFORM_POSIX )
         Dl_info info{};
         if ( dladdr( pAddress, &info ) == 0 || info.dli_fname == nullptr )

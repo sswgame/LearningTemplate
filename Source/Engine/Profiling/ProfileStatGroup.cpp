@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( ProfileStatGroup::getEntries, const ProfileStatGroup, "ProfileStatGroup", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( ProfileStatGroup::getEntries, const ProfileStatGroup, "ProfileStatGroup", RegistrationOrder::Insertion )
 
     SW_DEFINE_PROFILE_STAT_GROUP( ProfileStatGroup::kSceneService, SceneService, ProfileDevice::CPU );
     SW_DEFINE_PROFILE_STAT_GROUP( ProfileStatGroup::kGPUPass, GPUPass, ProfileDevice::GPU );

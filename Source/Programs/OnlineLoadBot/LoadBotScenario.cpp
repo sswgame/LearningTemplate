@@ -314,43 +314,55 @@ namespace sw
                 uint32             _allowedTextCount;
             };
 
-            /** @brief 동작마다 받는 값 — 로그인 방식 · 접속 상태(봇이 같은 이름을 쓴다). 빈 값은 첫 값(기본). */
-            static constexpr string_view kArrLoginMode[]      = { "guest", "password" };
-            static constexpr string_view kArrPresenceStatus[] = { "online", "away", "busy", "in_game", "offline" };
+            /** @brief 보내기 방식 · 실행기의 철자 — 칸 i 가 열거 값 i 다. 읽기(`loadFromDetachedText`)와 보고서 쓰기(`toString`)가 이 표를 쓴다. */
+            static constexpr string_view kArrPacingName[]   = { "closed", "open" };
+            static constexpr string_view kArrExecutorName[] = { "per_vu_iterations", "constant_arrival_rate" };
+
+            /** @brief @p text 가 @p arrName 의 몇째 칸인지입니다. 없으면 빈 값입니다. */
+            template <size_t N>
+            static optional<uint8> findNameIndex( const string_view ( &arrName )[N], string_view text )
+            {
+                for ( size_t index = 0; index < N; ++index )
+                {
+                    if ( arrName[index] == text )
+                        return static_cast<uint8>( index );
+                }
+                return nullopt;
+            }
 
             /** @brief 동작 표 — 이름 찾기 · 칸 읽기 · 값 검사가 이 표 하나를 쓴다. 열거형 순서와 같다. */
             static constexpr auto kArrAction = makeKeyedEnumTable<LoadBotAction, ActionRow>( {
-                {             LoadBotAction::Login,                         { "login", &readStepParams<LoadBotModeParams>, kArrLoginMode, SW_COUNT_OF( kArrLoginMode ) }},
-                {            LoadBotAction::Logout,                                                                                    { "logout", nullptr, nullptr, 0 }},
-                {        LoadBotAction::Disconnect,                                                                                { "disconnect", nullptr, nullptr, 0 }},
-                {         LoadBotAction::Reconnect,                                                                                 { "reconnect", nullptr, nullptr, 0 }},
-                {              LoadBotAction::Wait,                                                           { "wait", &readStepParams<LoadBotWaitParams>, nullptr, 0 }},
-                {            LoadBotAction::Repeat,                                                 { "repeat", &readStepParams<LoadBotRepeatParams, true>, nullptr, 0 }},
-                {   LoadBotAction::DirectoryStatus,                                                                          { "directory_status", nullptr, nullptr, 0 }},
-                {   LoadBotAction::DirectoryAssign,                                               { "directory_assign", &readStepParams<LoadBotKindParams>, nullptr, 0 }},
-                {          LoadBotAction::ChatJoin,                                                   { "chat_join", &readStepParams<LoadBotChannelParams>, nullptr, 0 }},
-                {          LoadBotAction::ChatSend,                                                  { "chat_send", &readStepParams<LoadBotChatSendParams>, nullptr, 0 }},
-                {       LoadBotAction::ChatHistory,                                            { "chat_history", &readStepParams<LoadBotChatHistoryParams>, nullptr, 0 }},
-                {    LoadBotAction::SocialPresence, { "social_presence", &readStepParams<LoadBotPresenceParams>, kArrPresenceStatus, SW_COUNT_OF( kArrPresenceStatus ) }},
-                {LoadBotAction::SocialFriendRandom,                                                                      { "social_friend_random", nullptr, nullptr, 0 }},
-                {    LoadBotAction::LeaderboardTop,                                          { "leaderboard_top", &readStepParams<LoadBotBoardRangeParams>, nullptr, 0 }},
-                { LoadBotAction::LeaderboardAround,                                       { "leaderboard_around", &readStepParams<LoadBotBoardRangeParams>, nullptr, 0 }},
-                {  LoadBotAction::MatchmakingQueue,                                              { "matchmaking_queue", &readStepParams<LoadBotModeParams>, nullptr, 0 }},
-                {         LoadBotAction::WaitMatch,                                                  { "wait_match", &readStepParams<LoadBotTimeoutParams>, nullptr, 0 }},
-                {       LoadBotAction::PartyCreate,                                                                              { "party_create", nullptr, nullptr, 0 }},
-                {      LoadBotAction::LiveOpsState,                                                                             { "liveops_state", nullptr, nullptr, 0 }},
-                {       LoadBotAction::GameConnect,                                                                              { "game_connect", nullptr, nullptr, 0 }},
-                {    LoadBotAction::GameDisconnect,                                                                           { "game_disconnect", nullptr, nullptr, 0 }},
-                {              LoadBotAction::Pick,                                                                                      { "pick", nullptr, nullptr, 0 }},
-                {     LoadBotAction::EconomyWallet,                                                                            { "economy_wallet", nullptr, nullptr, 0 }},
-                {   LoadBotAction::EconomyPurchase,                                              { "economy_purchase", &readStepParams<LoadBotOfferParams>, nullptr, 0 }},
-                {     LoadBotAction::EconomyRedeem,                                              { "economy_redeem", &readStepParams<LoadBotProductParams>, nullptr, 0 }},
-                {   LoadBotAction::MailboxClaimAll,                                                                         { "mailbox_claim_all", nullptr, nullptr, 0 }},
-                {             LoadBotAction::Trade,                                                         { "trade", &readStepParams<LoadBotTradeParams>, nullptr, 0 }},
-                {       LoadBotAction::GuildCreate,                                                                              { "guild_create", nullptr, nullptr, 0 }},
-                {      LoadBotAction::GuildDeposit,                                                 { "guild_deposit", &readStepParams<LoadBotAssetParams>, nullptr, 0 }},
-                {     LoadBotAction::GuildWithdraw,                                                { "guild_withdraw", &readStepParams<LoadBotAssetParams>, nullptr, 0 }},
-                { LoadBotAction::LeaderboardSubmit,                                      { "leaderboard_submit", &readStepParams<LoadBotBoardSubmitParams>, nullptr, 0 }},
+                {             LoadBotAction::Login,                         { "login", &readStepParams<LoadBotModeParams>, LoadBotStep::kArrLoginMode, SW_COUNT_OF( LoadBotStep::kArrLoginMode ) }},
+                {            LoadBotAction::Logout,                                                                                                              { "logout", nullptr, nullptr, 0 }},
+                {        LoadBotAction::Disconnect,                                                                                                          { "disconnect", nullptr, nullptr, 0 }},
+                {         LoadBotAction::Reconnect,                                                                                                           { "reconnect", nullptr, nullptr, 0 }},
+                {              LoadBotAction::Wait,                                                                                     { "wait", &readStepParams<LoadBotWaitParams>, nullptr, 0 }},
+                {            LoadBotAction::Repeat,                                                                           { "repeat", &readStepParams<LoadBotRepeatParams, true>, nullptr, 0 }},
+                {   LoadBotAction::DirectoryStatus,                                                                                                    { "directory_status", nullptr, nullptr, 0 }},
+                {   LoadBotAction::DirectoryAssign,                                                                         { "directory_assign", &readStepParams<LoadBotKindParams>, nullptr, 0 }},
+                {          LoadBotAction::ChatJoin,                                                                             { "chat_join", &readStepParams<LoadBotChannelParams>, nullptr, 0 }},
+                {          LoadBotAction::ChatSend,                                                                            { "chat_send", &readStepParams<LoadBotChatSendParams>, nullptr, 0 }},
+                {       LoadBotAction::ChatHistory,                                                                      { "chat_history", &readStepParams<LoadBotChatHistoryParams>, nullptr, 0 }},
+                {    LoadBotAction::SocialPresence, { "social_presence", &readStepParams<LoadBotPresenceParams>, LoadBotStep::kArrPresenceStatus, SW_COUNT_OF( LoadBotStep::kArrPresenceStatus ) }},
+                {LoadBotAction::SocialFriendRandom,                                                                                                { "social_friend_random", nullptr, nullptr, 0 }},
+                {    LoadBotAction::LeaderboardTop,                                                                    { "leaderboard_top", &readStepParams<LoadBotBoardRangeParams>, nullptr, 0 }},
+                { LoadBotAction::LeaderboardAround,                                                                 { "leaderboard_around", &readStepParams<LoadBotBoardRangeParams>, nullptr, 0 }},
+                {  LoadBotAction::MatchmakingQueue,                                                                        { "matchmaking_queue", &readStepParams<LoadBotModeParams>, nullptr, 0 }},
+                {         LoadBotAction::WaitMatch,                                                                            { "wait_match", &readStepParams<LoadBotTimeoutParams>, nullptr, 0 }},
+                {       LoadBotAction::PartyCreate,                                                                                                        { "party_create", nullptr, nullptr, 0 }},
+                {      LoadBotAction::LiveOpsState,                                                                                                       { "liveops_state", nullptr, nullptr, 0 }},
+                {       LoadBotAction::GameConnect,                                                                                                        { "game_connect", nullptr, nullptr, 0 }},
+                {    LoadBotAction::GameDisconnect,                                                                                                     { "game_disconnect", nullptr, nullptr, 0 }},
+                {              LoadBotAction::Pick,                                                                                                                { "pick", nullptr, nullptr, 0 }},
+                {     LoadBotAction::EconomyWallet,                                                                                                      { "economy_wallet", nullptr, nullptr, 0 }},
+                {   LoadBotAction::EconomyPurchase,                                                                        { "economy_purchase", &readStepParams<LoadBotOfferParams>, nullptr, 0 }},
+                {     LoadBotAction::EconomyRedeem,                                                                        { "economy_redeem", &readStepParams<LoadBotProductParams>, nullptr, 0 }},
+                {   LoadBotAction::MailboxClaimAll,                                                                                                   { "mailbox_claim_all", nullptr, nullptr, 0 }},
+                {             LoadBotAction::Trade,                                                                                   { "trade", &readStepParams<LoadBotTradeParams>, nullptr, 0 }},
+                {       LoadBotAction::GuildCreate,                                                                                                        { "guild_create", nullptr, nullptr, 0 }},
+                {      LoadBotAction::GuildDeposit,                                                                           { "guild_deposit", &readStepParams<LoadBotAssetParams>, nullptr, 0 }},
+                {     LoadBotAction::GuildWithdraw,                                                                          { "guild_withdraw", &readStepParams<LoadBotAssetParams>, nullptr, 0 }},
+                { LoadBotAction::LeaderboardSubmit,                                                                { "leaderboard_submit", &readStepParams<LoadBotBoardSubmitParams>, nullptr, 0 }},
             } ); // LoadBotAction 을 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
 
             static const ActionRow& getRow( LoadBotAction action ) { return kArrAction[action]; }
@@ -387,6 +399,16 @@ namespace sw
         if ( action >= LoadBotAction::Count )
             return "unknown";
         return LoadBotScenarioInternal::getRow( action )._name.data();
+    }
+
+    const utf8* toString( LoadBotPacing pacing )
+    {
+        return LoadBotScenarioInternal::kArrPacingName[static_cast<size_t>( pacing )].data();
+    }
+
+    const utf8* toString( LoadBotExecutor executor )
+    {
+        return LoadBotScenarioInternal::kArrExecutorName[static_cast<size_t>( executor )].data();
     }
 
     expected<void> LoadBotScenarioInternal::readStepList( const JSONValue& listValue, vector<LoadBotStep>& outListStep, uint32 depth, bool bWeighted )
@@ -454,14 +476,12 @@ namespace sw
 
     expected<void> LoadBotScenarioInternal::readExecutor( const LoadBotScenarioRoot& root, LoadBotScenario& inoutScenario )
     {
-        if ( root._executor == "per_vu_iterations" )
-            inoutScenario._executor = LoadBotExecutor::PerUserIterations;
-        else if ( root._executor == "constant_arrival_rate" )
-            inoutScenario._executor = LoadBotExecutor::ConstantArrivalRate;
-        else
+        const optional<uint8> executor = findNameIndex( kArrExecutorName, root._executor );
+        if ( executor.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_executor must be \"per_vu_iterations\" or \"constant_arrival_rate\"", root._executor } );
-        const bool bArrival   = inoutScenario._executor == LoadBotExecutor::ConstantArrivalRate;
-        const bool bRateGiven = root._arrivalRatePerSecond.has_value() || root._gracefulStop.has_value();
+        inoutScenario._executor = static_cast<LoadBotExecutor>( *executor );
+        const bool bArrival     = inoutScenario._executor == LoadBotExecutor::ConstantArrivalRate;
+        const bool bRateGiven   = root._arrivalRatePerSecond.has_value() || root._gracefulStop.has_value();
         if ( bArrival == false )
         {
             if ( bRateGiven )
@@ -508,12 +528,10 @@ namespace sw
         scenario._seed   = head._seed;
         scenario._region = head._region;
         // 보내기 방식은 시나리오가 정한다. 같은 수치도 닫힌 루프인지 열린 루프인지에 따라 부하 결과가 달라진다.
-        if ( head._pacing == "closed" )
-            scenario._pacing = LoadBotPacing::Closed;
-        else if ( head._pacing == "open" )
-            scenario._pacing = LoadBotPacing::Open;
-        else
+        const optional<uint8> pacing = LoadBotScenarioInternal::findNameIndex( LoadBotScenarioInternal::kArrPacingName, head._pacing );
+        if ( pacing.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_pacing must be \"closed\" or \"open\"", head._pacing } );
+        scenario._pacing              = static_cast<LoadBotPacing>( *pacing );
         const expected<void> executor = LoadBotScenarioInternal::readExecutor( head, scenario );
         if ( executor.has_value() == false )
             return unexpected( executor.error() );

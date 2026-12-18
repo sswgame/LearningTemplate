@@ -52,7 +52,7 @@ namespace sw
     void ThreadedLocalStore::waitForCompletion( Duration timeout )
     {
         UniqueLock<mutex> lock{ _mutex };
-        (void)_completionReady.wait_for( lock, std::chrono::nanoseconds( timeout.toNanoseconds() ), [this]() SW_REQUIRES_LOCK( _mutex )
+        (void)_completionReady.wait_for( lock, timeout.toChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
         { return _listCompletion.empty() == false || _pendingCount == 0; } );
     }
 

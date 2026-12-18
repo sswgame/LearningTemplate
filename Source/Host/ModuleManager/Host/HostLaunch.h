@@ -96,10 +96,12 @@ namespace sw
             const ScopedMemoryTag memoryScope{ TService::kSubsystemMemoryTag };
             return _hostSubsystems.add( make_unique<TService>( std::forward<TArgs>( args )... ) );
         }
-        /** @brief 람다로 서는 호스트 서비스(`DelegateSubsystem`) 하나를 더합니다. 세우는 일은 `startHostSubsystems` 가 의존 순서로 한다. */
-        void addDelegateHostSubsystem( const utf8* pName, span<const utf8* const> listDependency, DelegateSubsystem::StartDelegate onStart, DelegateSubsystem::StopDelegate onStop )
+        /** @brief 람다 둘(@p onStart 는 bool 을 돌려준다)로 서는 호스트 서비스(`DelegateSubsystem`) 하나를 더합니다. 세우는 일은 `startHostSubsystems` 가 의존 순서로 한다. */
+        template <typename TStart, typename TStop>
+        void addDelegateHostSubsystem( const utf8* pName, span<const utf8* const> listDependency, TStart&& onStart, TStop&& onStop )
         {
-            (void)addHostSubsystem<DelegateSubsystem>( pName, listDependency, std::move( onStart ), std::move( onStop ) );
+            (void)addHostSubsystem<DelegateSubsystem>( pName, listDependency, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, std::forward<TStart>( onStart ) ),
+                                                       SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, std::forward<TStop>( onStop ) ) );
         }
         /** @brief 게임 호스트 서브시스템의 이름입니다. 게임 뒤에 서야 하는 호스트 서비스(개발 콘솔)가 의존으로 적는다. */
         static constexpr const utf8* kGameHostSubsystemName = "Game";

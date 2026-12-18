@@ -3,83 +3,11 @@
  * @brief 들여쓰기를 유지하며 .gen.cpp 를 출력하는 ReflectionParser 도우미입니다.
  */
 #pragma once
-#include "Core/Container/EnumArray.h"
 #include "Core/CoreMinimal.h"
 
 namespace sw
 {
     using CodeEmitBuffer = StringBuilder<constant::buffer::kMax8192>;
-
-    // ------------------------------------------------------------------------------
-    // 0) 방출 바이트 계측 — `.gen.cpp` 를 어느 방출 함수가 얼마나 내는가(`ReflectionParser.EmitBytes`)
-    // ------------------------------------------------------------------------------
-    /** @brief 바이트를 세는 방출 함수 구역입니다. 표로 바꿀 다음 후보를 숫자로 고르는 데 쓴다. */
-    enum class CodeEmitSection : uint8
-    {
-        FileHeader,        ///< 머리 · include
-        TypeRegistrar,     ///< 타입 서술자의 골격과 타입 칸(아래 구역을 뺀 몫)
-        PropertyBinding,   ///< 프로퍼티의 드문 칸 표(옛 이름 · 접근자 · 알림 · 검증 · 비트필드)
-        PropertyContainer, ///< 컨테이너 모양 표(중첩 단계)
-        PropertyDesc,      ///< 프로퍼티 서술자 표 · 값 검사
-        PropertyMetadata,  ///< 프로퍼티 메타데이터 표
-        EventList,
-        MethodList,    ///< 메서드 표(호출 함수를 뺀 몫)
-        MethodInvoker, ///< 메서드 호출 람다 — 형식이 있어야 해 표로 바꿀 수 없다
-        LayoutSchema,  ///< 스키마 결합형 서술자 표 · 스키마
-        TickBatch,
-        EnumRegistrar,
-        Count,
-    };
-
-    /** @brief 구역마다 낸 바이트(안쪽 구역을 뺀 몫)입니다. 방출 하나(헤더 하나)가 한 스레드에서 채운다. */
-    struct CodeEmitByteReport
-    {
-        array<uint64, kEnumCount<CodeEmitSection>> _arrBytes{};
-        vector<uint64>                             _listOpenChildBytes; ///< 열린 구역마다 그 안쪽 구역이 낸 바이트입니다(스택)
-
-        static const utf8* toString( const CodeEmitSection section ) noexcept
-        {
-            constexpr const utf8* kArrName[] = { "FileHeader", "TypeRegistrar", "PropertyBinding", "PropertyContainer", "PropertyDesc", "PropertyMetadata", "EventList",
-                                                 "MethodList", "MethodInvoker", "LayoutSchema", "TickBatch", "EnumRegistrar" };
-            static_assert( SW_COUNT_OF( kArrName ) == kEnumCount<CodeEmitSection>, "CodeEmitSection names are out of date" );
-            return kArrName[static_cast<size_t>( section )];
-        }
-    };
-
-    /**
-     * @class CodeEmitByteScope
-     * @brief 방출 함수 하나를 감싸 그 동안 @p buffer 가 늘어난 바이트를 구역에 더합니다. 안쪽 구역의 몫은 빼므로 구역 합이 전체와 같다.
-     * @details 안쪽 구역이 다른 버퍼에 쓰고 바깥이 그 글을 붙여도, 안쪽 몫을 바깥에서 빼니 두 번 세지 않는다.
-     */
-    class CodeEmitByteScope
-    {
-    public:
-        CodeEmitByteScope( CodeEmitByteReport& report, const CodeEmitBuffer& buffer, const CodeEmitSection section )
-            : _report{ report }
-            , _buffer{ buffer }
-            , _startSize{ buffer.view().size() }
-            , _section{ section }
-        {
-            _report._listOpenChildBytes.push_back( 0 );
-        }
-        ~CodeEmitByteScope()
-        {
-            const uint64 total = _buffer.view().size() - _startSize;
-            const uint64 child = _report._listOpenChildBytes.back();
-            _report._listOpenChildBytes.pop_back();
-            _report._arrBytes[static_cast<size_t>( _section )] += total > child ? total - child : 0;
-            if ( _report._listOpenChildBytes.empty() == false )
-                _report._listOpenChildBytes.back() += total;
-        }
-        CodeEmitByteScope( const CodeEmitByteScope& )            = delete;
-        CodeEmitByteScope& operator=( const CodeEmitByteScope& ) = delete;
-
-    private:
-        CodeEmitByteReport&   _report;
-        const CodeEmitBuffer& _buffer;
-        size_t                _startSize;
-        CodeEmitSection       _section;
-    };
 
     // ------------------------------------------------------------------------------
     // 1) emit — 들여쓰기·한 줄 서식 (.gen.cpp)
@@ -150,8 +78,11 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax1024> b;
             b.appendFormat( "\"%#\"", escapeCppString( value ) );
-            return string( b.view() );
+            return b.toString();
         }
+
+        /** @brief 빈 글이면 `nullptr`, 아니면 `quoted` 입니다(적지 않은 선택 글 칸을 서술자에 넣는 꼴). */
+        static string quotedOrNull( const string_view value ) { return value.empty() ? string( "nullptr" ) : quoted( value ); }
 
         /** @brief C++ 문자열 리터럴에 넣을 수 있도록 특수문자를 이스케이프합니다. */
         static string escapeCppString( const string_view value )
@@ -193,7 +124,7 @@ namespace sw
                     }
                 }
             }
-            return string( escaped.view() );
+            return escaped.toString();
         }
 
         // ------------------------------------------------------------------------------
@@ -206,15 +137,21 @@ namespace sw
          */
         static string floatLiteral( const float32 value )
         {
-            utf8 arrBuffer[constant::buffer::kMax64]{};
-            if ( formatInto( arrBuffer, sizeof( arrBuffer ), "%.9g", static_cast<float64>( value ) ).isTruncated() ) // 잘린 수는 다른 상수를 만든다
-                SW_LOW_LEVEL_FATAL( "float literal does not fit %u bytes", static_cast<uint32>( sizeof( arrBuffer ) ) );
             StringBuilder<constant::buffer::kMax64> literal;
-            literal.append( arrBuffer );
+            literal.append( floatText( static_cast<float64>( value ) ) );
             if ( literal.view().find_first_of( ".eE" ) == string_view::npos )
                 literal.append( ".0" );
             literal.append( 'f' );
-            return string( literal.view() );
+            return literal.toString();
+        }
+
+        /** @brief float32 가 되돌아오는 자릿수(9)의 수 글(`1.5`)입니다. 레이아웃 스키마의 정규 문자열과 `floatLiteral` 이 같은 글을 쓴다. */
+        static string floatText( const float64 value )
+        {
+            utf8 arrBuffer[constant::buffer::kMax64]{};
+            if ( formatInto( arrBuffer, sizeof( arrBuffer ), "%.9g", value ).isTruncated() ) // 잘린 수는 다른 상수를 만든다
+                SW_LOW_LEVEL_FATAL( "float literal does not fit %u bytes", static_cast<uint32>( sizeof( arrBuffer ) ) );
+            return string( arrBuffer );
         }
 
         /** @brief 이름들로 문자열 리터럴 표 `static constexpr const ::utf8* <이름>[]` 을 씁니다(옛 이름 · 지운 이름). */
@@ -239,7 +176,7 @@ namespace sw
             {
                 b.appendFormat( "%#%#::k%#", b.size() > 0 ? " | " : "", pFlagStruct, flag );
             }
-            return string( b.view() );
+            return b.toString();
         }
 
         /** @brief 집합체 칸(식, 엔진 쪽 기본값) 목록을 초기화 목록 글로 잇습니다. 뒤에서부터 기본값과 같은 칸은 뺀다 — 모두 기본값이면 빈 글입니다. */
@@ -256,7 +193,7 @@ namespace sw
                 b.append( index > 0 ? ", " : "" );
                 b.append( ( listCell.begin() + index )->first );
             }
-            return string( b.view() );
+            return b.toString();
         }
 
     private:

@@ -200,20 +200,10 @@ namespace sw
         bool isType( const hashed_string& nameOrFqn, const utf8* pCanonicalName ) const;
 
         // ------------------------------------------------------------------------------
-        // 5) Enum 변환과 비트플래그
+        // 5) 비트플래그(열거자 이름은 `EnumNameCache.h` 의 getEnumName · findEnumName)
         // ------------------------------------------------------------------------------
-        /** @brief enumerator 이름을 반환합니다. Invalid 나 Count 이거나 미등록이면 nullptr 입니다. */
-        const utf8* enumToString( const hashed_string& enumName, int64 value ) const;
         /** @brief ENUM(Flags) 비트플래그 EnumInfo 에 대해 `(flags & contains) == contains` 인지 검사합니다. */
         bool hasFlag( const hashed_string& enumName, int64 flags, int64 contains ) const;
-
-        /** @brief 템플릿 enum 값을 등록된 이름으로 변환합니다. */
-        template <typename E>
-        const utf8* enumToString( E value ) const
-        {
-            static_assert( std::is_enum_v<E>, "enumToString requires an enum type" );
-            return enumToStringByTypeFqn( typeFqn<E>(), static_cast<int64>( value ) );
-        }
 
         /**
          * @brief 템플릿 비트플래그 enum 에 대해 포함 여부를 검사합니다.
@@ -289,8 +279,6 @@ namespace sw
         vector<const EnumInfo*> collectEnums() const;
         /** @brief @p pBaseType 의 살아 있는 파생 타입입니다(자신은 뺀다). nullptr 이면 비었습니다. */
         vector<const TypeInfo*> collectDerivedTypes( const TypeInfo* pBaseType ) const;
-        /** @brief 열거형 @p fqn(`typeFqn<E>()`)의 @p value 이름입니다. 찾는 규칙은 `findEnumByTypeFqn` 이고 없으면 nullptr 입니다. */
-        const utf8* enumToStringByTypeFqn( const hashed_string& fqn, int64 value ) const;
         /** @brief 열거형 @p fqn(`typeFqn<E>()`)이 등록된 비트플래그면 true 입니다. */
         bool isBitFlagByTypeFqn( const hashed_string& fqn ) const;
 

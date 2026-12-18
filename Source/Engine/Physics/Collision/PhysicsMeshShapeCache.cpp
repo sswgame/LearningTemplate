@@ -28,7 +28,7 @@ namespace sw
             /** @brief 물리 셰이프 캐시의 계측 칸입니다. 표는 엔진을 다시 세우면 새로 서도 칸은 프로세스 끝까지 살아 이어 센다. */
             static const CacheStatsHandle& getStats()
             {
-                static const CacheStatsHandle s_stats = CacheStats::registerCache( kStatsName );
+                static const CacheStatsHandle s_stats = CacheStats::getOrCreate( kStatsName );
                 return s_stats;
             }
 

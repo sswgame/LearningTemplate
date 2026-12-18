@@ -96,8 +96,7 @@ namespace sw
         static constexpr uint32  kFlagMirror       = SW_LAYER_BAKE_FLAG_MIRROR;
         static constexpr uint32  kBlendShift       = 16;
         static constexpr uint32  kUnorm16Max       = 0xFFFFu; ///< 16 비트 격자의 끝 칸
-        static constexpr uint32  kUnorm8Max        = 0xFFu;
-        static constexpr uint32  kBlendMask        = 0x3u; ///< 섞기 두 비트
+        static constexpr uint32  kBlendMask        = 0x3u;    ///< 섞기 두 비트
 
         uint32 _arrDword[kRootDwordCount]{};
 
@@ -115,7 +114,5 @@ namespace sw
         /** @brief [minValue, maxValue] 의 값을 16 비트 격자로 바꿉니다(범위 밖은 끝에서 자른다). */
         static uint32  encodeUnorm16( float32 value, float32 minValue, float32 maxValue );
         static float32 decodeUnorm16( uint32 step, float32 minValue, float32 maxValue );
-        /** @brief 0..1 을 8 비트로 바꿉니다. */
-        static uint32 encodeUnorm8( float32 value );
     };
 } // namespace sw

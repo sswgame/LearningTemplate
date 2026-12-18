@@ -24,7 +24,7 @@ namespace sw
         Added,          ///< 새로 올렸습니다
         AlreadyPresent, ///< 같은 객체가 이미 올라 있습니다(멱등 — 할 일이 없습니다)
         NullItem,       ///< nullptr 은 올리지 않습니다
-        EmptyName,      ///< 이름을 요구하는 목록(`bRequireName`)에 이름이 비었습니다
+        EmptyName,      ///< 이름을 요구하는 목록(순서를 고른 `RegistrationList`)에 이름이 비었습니다
         DuplicateName,  ///< 같은 이름의 다른 객체가 이미 올라 있습니다 — 먼저 것을 둡니다
     };
 
@@ -51,17 +51,14 @@ namespace sw
      * @brief 거절된 등록(`DuplicateName` · `EmptyName` · `NullItem`)을 오류 로그로 남깁니다. `Added` · `AlreadyPresent` 는 아무것도 하지 않습니다.
      * @param pWhat 등록 대상의 영문 이름입니다("Debug HUD section"). 문자열 리터럴이어야 합니다.
      * @param name 거절된 항목의 이름입니다.
+     * @param pExistingItem 겹친 이름이면 먼저 오른 항목입니다. 그 정적 등록 자리와 지금 등록하는 정적 등록자의 자리를 함께 찍습니다.
+     * @param policy 겹친 이름일 때 할 일입니다(`Fatal` 이면 오류 줄 뒤에 멈춘다). 손으로 짠 표(번호 키 · 소유 값)도 겹침은 이것으로 알린다.
      * @details 로그 id 는 `Registration.DuplicateName` · `Registration.EmptyName` · `Registration.NullItem` 입니다. 레지스트리가 손으로 문구를 쓰지 않도록 `addLogged` 가 부릅니다.
+     *          정적 등록자(`StaticRegistrar`)가 올리는 중에 거절되면 정적 등록 거절로 센다(`collectRejectedStaticRegistrations`) — 시작 단계(`App --test` · `-scenario`)가 0 이 아니면
+     *          로드 오류로 멈춘다. 오류 줄 하나만 남기면 뒤의 등록이 조용히 빠져, 두 갈래가 같은 감시 값 · 단계를 더한 것이 전체 검증 중간에야 드러난다.
      */
-    SW_API void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name );
-    /**
-     * @brief 위와 같고, 겹친 이름이면 먼저 오른 항목 @p pExistingItem 의 정적 등록 자리와 지금 등록하는 정적 등록자의 자리를 함께 찍습니다.
-     * @details 정적 등록자(`StaticRegistrar`)가 올리는 중에 거절되면 정적 등록 거절로 센다(`collectRejectedStaticRegistrations`) — 시작 단계(`App --test` · `-scenario`)가 0 이 아니면
-     *          로드 오류로 멈춘다. 예전에는 오류 줄 하나만 남고 뒤의 등록이 조용히 빠져, 두 갈래가 같은 감시 값 · 단계를 더한 것이 전체 검증 중간에야 드러났다.
-     */
-    SW_API void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem );
-    /** @brief 위와 같고, 겹친 이름이면 @p policy 를 따릅니다(`Fatal` 이면 오류 줄 뒤에 멈춘다). 손으로 짠 표(번호 키 · 소유 값)도 겹침은 이것으로 알린다. */
-    SW_API void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem, DuplicateNamePolicy policy );
+    SW_API void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem = nullptr,
+                                            DuplicateNamePolicy policy = DuplicateNamePolicy::Reject );
 
     namespace internal
     {

@@ -67,11 +67,14 @@ namespace sw
         slot._linger         = Duration::zero();
         slot._lingerDeadline = MonotonicNanoseconds::min();
         if ( bHoldUntilReleased == false )
-        {
-            const auto freeIter = std::lower_bound( _listFreeSlot.begin(), _listFreeSlot.end(), slotIndex, []( int32 free, int32 index )
-            { return free > index; } );
-            _listFreeSlot.insert( freeIter, slotIndex );
-        }
+            insertFree( slotIndex );
+    }
+
+    void NetSlotTable::insertFree( int32 slotIndex )
+    {
+        const auto freeIter = std::lower_bound( _listFreeSlot.begin(), _listFreeSlot.end(), slotIndex, []( int32 free, int32 index )
+        { return free > index; } );
+        _listFreeSlot.insert( freeIter, slotIndex );
     }
 
     void NetSlotTable::release( int32 slotIndex )
@@ -80,9 +83,7 @@ namespace sw
         if ( slot._bReleasePending == SW_FALSE || slot._state != NetConnectionState::Disconnected )
             return;
         slot._bReleasePending = SW_FALSE;
-        const auto freeIter   = std::lower_bound( _listFreeSlot.begin(), _listFreeSlot.end(), slotIndex, []( int32 free, int32 index )
-          { return free > index; } );
-        _listFreeSlot.insert( freeIter, slotIndex );
+        insertFree( slotIndex );
     }
 
     void NetSlotTable::markDue( int32 slotIndex )

@@ -117,8 +117,6 @@ namespace sw
         static uint32 decodeUTF8( string_view text, size_t& inoutOffset );
         /** @brief UTF-8 글 @p text 의 코드 포인트 수입니다. 잘못된 바이트는 `decodeUTF8` 처럼 U+FFFD 한 글자로 센다(글자 수 제한 · 읽는 시간의 기준). */
         [[nodiscard]] static uint32 countCodepoints( string_view text );
-        /** @brief UTF-8 글자 하나의 최대 바이트 수입니다. */
-        static constexpr uint32 kMaxUTF8CharacterBytes = 4;
 
         /**
          * @brief 선두 바이트가 알리는 UTF-8 시퀀스 길이(1 ~ 4)입니다. 선두가 될 수 없는 바이트(이어지는 바이트 · 0xF8 이상)는 0 입니다.
@@ -134,31 +132,10 @@ namespace sw
             if ( ( leadByte & 0xF0u ) == 0xE0u )
                 return 3;
             if ( ( leadByte & 0xF8u ) == 0xF0u )
-                return kMaxUTF8CharacterBytes;
+                return CharUtil::kMaxUTF8CharacterBytes;
             return 0;
         }
 
-        /** @brief UTF-8 글자의 이어지는 바이트(10xxxxxx)인가입니다. 글자의 선두 바이트(ASCII 포함)와 잘못된 바이트(0xF8 이상)는 false 입니다. */
-        template <typename TChar>
-        [[nodiscard]] static constexpr bool isUTF8Continuation( TChar value )
-        {
-            return ( static_cast<uint8>( value ) & 0xC0u ) == 0x80u;
-        }
-
-        /**
-         * @brief @p cut 위치에서 자를 때 글자 한가운데가 아니도록 가장 가까운 앞 글자 시작으로 물러난 위치를 돌려줍니다(길이를 모르는 버퍼 — 길이를 알면 `floorToUTF8Boundary`).
-         * @details @p pText 는 @p cut 위치를 읽을 수 있어야 한다(`pText[cut]` 이 잘려 나가는 첫 바이트). 잘못된 UTF-8 을 끝없이 거슬러 가지 않도록
-         *          이어지는 바이트를 `kMaxUTF8CharacterBytes - 1` 번까지만 물린다. 0 아래로는 가지 않는다.
-         */
-        template <typename TChar>
-        [[nodiscard]] static constexpr size_t backOffToUTF8CharacterStart( const TChar* pText, size_t cut )
-        {
-            for ( uint32 step = 0; step + 1 < kMaxUTF8CharacterBytes && cut > 0 && isUTF8Continuation( pText[cut] ); ++step )
-            {
-                --cut;
-            }
-            return cut;
-        }
         /**
          * @brief @p text 를 바이트 @p cut 에서 자를 때 글자 한가운데가 아닌 가장 가까운 앞 경계(글자 시작)를 돌려줍니다.
          * @details @p cut 이 @p text 길이 이상이면 길이를 돌려준다. UTF-8 글자는 최대 4 바이트라 이어지는 바이트(10xxxxxx)를 세 번까지만 물린다(잘못된 UTF-8 을 끝없이 거슬러 가지 않는다).
@@ -167,7 +144,7 @@ namespace sw
         {
             if ( cut >= text.size() )
                 return text.size();
-            return backOffToUTF8CharacterStart( text.data(), cut );
+            return CharUtil::backOffToUTF8CharacterStart( text.data(), cut );
         }
         /**
          * @brief `decodeUTF8` 와 같게 글자 하나를 읽되, 올바른 UTF-8 이었는지 돌려줍니다(false 면 @p outCodepoint 는 U+FFFD).
@@ -213,9 +190,6 @@ namespace sw
         /** @brief 조각 @p pUnits 의 앞 @p count 단위 가운데 서로게이트 쌍을 자르지 않는 길이입니다. 끝이 짝 없는 상위 서로게이트면 그 하나를 뺀다(다음 조각과 이어 바꾼다). */
         static size_t findUTF16CompleteLength( const utf16* pUnits, size_t count );
 
-        /** @brief ASCII 숫자('0'~'9')인지 봅니다. */
-        static constexpr bool isDigitChar( const utf8 ch ) { return CharUtil::isDigit( ch ); }
-
         /** @brief C 식별자(영문자 · `_` 로 시작하고 영문자 · 숫자 · `_` 만)인지 봅니다. 빈 글은 아닙니다. */
         [[nodiscard]] static constexpr bool isIdentifier( const string_view text ) noexcept
         {
@@ -228,18 +202,6 @@ namespace sw
             }
             return true;
         }
-
-        /** @brief UTF-8 문자 하나를 소문자로 바꿉니다(ASCII 만). */
-        static constexpr utf8 toLowerChar( const utf8 ch ) { return CharUtil::toLower( ch ); }
-
-        /** @brief UTF-16 문자 하나를 소문자로 바꿉니다(ASCII 만). */
-        static constexpr utf16 toLowerChar( const utf16 ch ) { return CharUtil::toLower( ch ); }
-
-        /** @brief UTF-8 문자 하나를 대문자로 바꿉니다(ASCII 만). */
-        static constexpr utf8 toUpperChar( const utf8 ch ) { return CharUtil::toUpper( ch ); }
-
-        /** @brief UTF-16 문자 하나를 대문자로 바꿉니다(ASCII 만). */
-        static constexpr utf16 toUpperChar( const utf16 ch ) { return CharUtil::toUpper( ch ); }
 
         /** @brief UTF-8 문자열 전체를 대문자로 변환합니다. */
         static string toUpper( const utf8* pInput );
@@ -607,42 +569,20 @@ namespace sw
             if ( pOutBuffer == nullptr || capacity == 0 )
                 return 0;
 
+            utf8* const          pLast = pOutBuffer + capacity - 1; // 널 문자 한 칸을 남긴다
+            std::to_chars_result result{ pOutBuffer, std::errc::value_too_large };
             if constexpr ( std::is_floating_point_v<T> )
             {
-                if ( precisionOrBase < 0 )
-                {
-                    auto [pPointer, ec] = std::to_chars( pOutBuffer, pOutBuffer + capacity - 1, value );
-                    if ( ec == std::errc{} )
-                    {
-                        const uint32 writtenLength = static_cast<uint32>( pPointer - pOutBuffer );
-                        pOutBuffer[writtenLength]  = '\0';
-                        return writtenLength;
-                    }
-                }
-                else
-                {
-                    auto [pPointer, ec] = std::to_chars( pOutBuffer, pOutBuffer + capacity - 1, value, std::chars_format::fixed, precisionOrBase );
-                    if ( ec == std::errc{} )
-                    {
-                        const uint32 writtenLength = static_cast<uint32>( pPointer - pOutBuffer );
-                        pOutBuffer[writtenLength]  = '\0';
-                        return writtenLength;
-                    }
-                }
+                result = ( precisionOrBase < 0 ) ? std::to_chars( pOutBuffer, pLast, value ) : std::to_chars( pOutBuffer, pLast, value, std::chars_format::fixed, precisionOrBase );
             }
-            else if constexpr ( std::is_integral_v<T> || std::is_enum_v<T> )
+            else
             {
-                const int32 base    = ( precisionOrBase <= 0 ) ? 10 : precisionOrBase;
-                auto [pPointer, ec] = std::to_chars( pOutBuffer, pOutBuffer + capacity - 1, value, base );
-                if ( ec == std::errc{} )
-                {
-                    const uint32 writtenLength = static_cast<uint32>( pPointer - pOutBuffer );
-                    pOutBuffer[writtenLength]  = '\0';
-                    return writtenLength;
-                }
+                static_assert( std::is_integral_v<T> || std::is_enum_v<T>, "formatNumber: 정수 · 실수만 받는다" );
+                result = std::to_chars( pOutBuffer, pLast, value, ( precisionOrBase <= 0 ) ? 10 : precisionOrBase );
             }
-            pOutBuffer[0] = '\0';
-            return 0;
+            const uint32 writtenLength = ( result.ec == std::errc{} ) ? static_cast<uint32>( result.ptr - pOutBuffer ) : 0;
+            pOutBuffer[writtenLength]  = '\0';
+            return writtenLength;
         }
 
         /** @brief @p text 안의 @p character 개수입니다(줄 수 세기 등). */

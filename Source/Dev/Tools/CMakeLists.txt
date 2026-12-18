@@ -52,7 +52,8 @@ target_link_libraries(DevTools
 if(TARGET EngineDev)
 	target_link_libraries(DevTools PUBLIC EngineDev)
 endif()
-target_compile_definitions(DevTools PRIVATE "SW_LOG_TAG=\"DevTools\"" "SW_REGISTRAR_MODULE=\"DevTools\"" SW_TOOL_INTERNAL) # 호스트 쪽 도구라 엔진 서비스 표를 직접 찾는다
+sw_set_target_identity(DevTools)
+target_compile_definitions(DevTools PRIVATE SW_TOOL_INTERNAL) # 호스트 쪽 도구라 엔진 서비스 표를 직접 찾는다
 sw_configure_dll_exports(DevTools ${devtools_lib_type} DEV_TOOLS)
 sw_configure_pch(DevTools "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
 sw_set_unity_build(DevTools)

@@ -14,20 +14,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct INetTransportInternal
-        {
-            /** @brief 기다릴 시간을 `Futex::waitFor` 의 밀리초로 바꿉니다. 밀리초 아래는 올림한다 — 기한 전에 깨어 다시 도는 일이 없게. */
-            static uint32 toWaitMilliseconds( Duration timeout )
-            {
-                constexpr int64 kMaxWaitMilliseconds = 0x7fffffff;
-                const int64     milliseconds         = timeout.toMilliseconds() + 1;
-                return static_cast<uint32>( milliseconds < kMaxWaitMilliseconds ? milliseconds : kMaxWaitMilliseconds );
-            }
-        };
-    } // namespace
-
     // ------------------------------------------------------------------------------
     // INetTransport
     // ------------------------------------------------------------------------------
@@ -35,7 +21,7 @@ namespace sw
     {
         // 받을 것을 알릴 수단이 없는 전송이다 — `wake` 가 올리는 워드에서 기한까지 잠든다. 잠들기 전의 `wake` 는 워드를 올려 둬 바로 돌아온다.
         if ( timeout > Duration::zero() )
-            (void)Futex::waitFor( _wakeWord, 0, INetTransportInternal::toWaitMilliseconds( timeout ) );
+            (void)Futex::waitFor( _wakeWord, 0, static_cast<uint32>( timeout.toWaitMilliseconds() ) );
         _wakeWord.store( 0, std::memory_order_release );
         return false;
     }
@@ -116,14 +102,7 @@ namespace sw
             packet._from = from;
             packet._to   = to;
             _listInFlight.push_back( std::move( packet ) );
-            for ( LoopbackTransport& endpoint : _listEndpoint )
-            {
-                if ( endpoint.getLocalAddress() == to )
-                {
-                    pReceiver = &endpoint;
-                    break;
-                }
-            }
+            pReceiver = findEndpointLocked( to );
         }
         // 받는 엔드포인트가 `waitForReceive` 에서 자고 있으면 깨워 배달하게 한다. 엔드포인트는 망이 사는 동안 자리를 옮기지 않아 잠금 밖에서 불러도 된다.
         if ( pReceiver != nullptr )
@@ -136,21 +115,24 @@ namespace sw
         // 보낸 순서대로 — 한 엔드포인트가 보낸 것은 순서가 지켜진다.
         for ( InFlight& packet : _listInFlight )
         {
-            bool bDelivered = false;
-            for ( LoopbackTransport& endpoint : _listEndpoint )
-            {
-                if ( endpoint.getLocalAddress() == packet._to )
-                {
-                    endpoint.deliver( packet._from, std::move( packet._buffer ) );
-                    bDelivered = true;
-                    break;
-                }
-            }
+            LoopbackTransport* const pReceiver = findEndpointLocked( packet._to );
+            if ( pReceiver != nullptr )
+                pReceiver->deliver( packet._from, std::move( packet._buffer ) );
             // 받을 엔드포인트가 없으면(닫힌 포트) 버린다 — UDP 와 같다.
-            _deliveredCount += bDelivered ? 1u : 0u;
-            _droppedCount += bDelivered ? 0u : 1u;
+            _deliveredCount += pReceiver != nullptr ? 1u : 0u;
+            _droppedCount += pReceiver != nullptr ? 0u : 1u;
         }
         _listInFlight.clear();
+    }
+
+    LoopbackTransport* LoopbackNetwork::findEndpointLocked( const NetAddress& address )
+    {
+        for ( LoopbackTransport& endpoint : _listEndpoint )
+        {
+            if ( endpoint.getLocalAddress() == address )
+                return &endpoint;
+        }
+        return nullptr;
     }
 
     bool LoopbackNetwork::takeDatagram( LoopbackTransport* pEndpoint, NetAddress& outFrom, SecretBuffer& outBuffer )
@@ -205,7 +187,7 @@ namespace sw
             const Duration remaining = deadline.getRemaining();
             if ( _bWakeRequested.exchange( false, std::memory_order_acq_rel ) || remaining <= Duration::zero() )
                 return false;
-            (void)Futex::waitFor( _activityEpoch, epoch, INetTransportInternal::toWaitMilliseconds( remaining ) );
+            (void)Futex::waitFor( _activityEpoch, epoch, static_cast<uint32>( remaining.toWaitMilliseconds() ) );
         }
     }
 

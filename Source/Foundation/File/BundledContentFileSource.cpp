@@ -20,17 +20,15 @@ namespace sw
     {
         const string key  = PathText::trimTrailingSlashes( PathText::normalizeSeparators( path ) );
         const string root = PathText::trimTrailingSlashes( PathText::normalizeSeparators( mountRoot ) );
-        if ( root.empty() || key.compare( 0, root.size(), root ) != 0 )
+        string_view  rest;
+        if ( root.empty() || PathText::tryStripFolderPrefix( key, root, rest ) == false )
             return false;
-        if ( key.size() == root.size() )
-        {
-            outBundledName.assign( bundledFolder.data(), bundledFolder.size() );
-            return true;
-        }
-        if ( key[root.size()] != '/' )
-            return false; // `<root>x` 는 다른 폴더다
         outBundledName.assign( bundledFolder.data(), bundledFolder.size() );
-        outBundledName += key.substr( root.size() );
+        if ( rest.empty() == false )
+        {
+            outBundledName += '/';
+            outBundledName += rest;
+        }
         return true;
     }
 
@@ -87,16 +85,6 @@ namespace sw
             return true;
         outBytes.clear();
         return false;
-    }
-
-    bool BundledContentFileSource::readTextFile( const DiskPath& path, string& outText ) const
-    {
-        vector<uint8> bytes;
-        if ( readFile( path, ByteRange::whole(), bytes ) == false )
-            return false;
-        const string_view text = StringUtil::skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } );
-        outText.assign( text.data(), text.size() );
-        return true;
     }
 
     AsyncReadHandle BundledContentFileSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const

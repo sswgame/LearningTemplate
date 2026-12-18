@@ -219,6 +219,28 @@ SW_TEST_CASE( DelegateTest, MulticastDelegateRemoveSingle )
 }
 
 /**
+ * @brief [DelegateTest] 사본에 더한 구독을 풀면 그 항목만 빠지고 복사해 온 항목은 남는다
+ * @details 구독 번호는 인스턴스마다 매긴다. 사본이 번호를 처음부터 다시 매기면 새 구독이 복사해 온 항목과 같은 번호를 받아, 풀 때 복사해 온 항목이 빠진다.
+ */
+SW_TEST_CASE( DelegateTest, CopiedMulticastIssuesNumbersPastTheCopiedEntries )
+{
+    int32                                copiedCount{ 0 };
+    int32                                addedCount{ 0 };
+    sw::MulticastDelegate<void( int32 )> source;
+    const sw::Subscription               sourceSubscription = source.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&copiedCount]( int32 )
+    { ++copiedCount; } ) );
+
+    sw::MulticastDelegate<void( int32 )> copy{ source };
+    sw::Subscription                     addedSubscription = copy.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&addedCount]( int32 )
+    { ++addedCount; } ) );
+    addedSubscription.reset();
+
+    copy.broadcast( 0 );
+    SW_EXPECT_TRUE_MSG( copiedCount == 1, "사본에 더한 구독을 풀었더니 복사해 온 항목이 빠졌다 — 사본이 같은 번호를 다시 냈다" );
+    SW_EXPECT_EQUAL( 0, addedCount );
+}
+
+/**
  * @brief [DelegateTest] 멀티캐스트 델리게이트 전체 제거
  */
 SW_TEST_CASE( DelegateTest, MulticastDelegateRemoveAll )

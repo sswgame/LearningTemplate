@@ -1,42 +1,41 @@
 /**
  * @file PredefinedNameType.xxx
  * @brief 엔진이 늘 쓰는 이름을 intern 테이블 앞쪽에 고정으로 적재하는 목록입니다.
- * @details include 하기 전에 REGISTER_NAME( index, name ) 을 정의하십시오.
+ * @details include 하기 전에 REGISTER_NAME( name ) 을 정의하십시오.
  *
- *          **번호는 줄 순서(0부터)와 같아야 합니다.** 이 목록은 빈 intern 테이블에 줄 순서대로 적재되므로, 여기 적은
- *          번호가 곧 그 이름의 intern 인덱스입니다. basic_hashed_string 은 `PredefinedNameType` 을 인덱스로 그대로
- *          캐스팅합니다(getPredefinedType 은 그 반대입니다). 번호가 줄 순서와 어긋나면 hashed_string( NameType_float3 ) 이
- *          조용히 다른 문자열을 가리킵니다. hashed_string.h 의 static_assert 가 이를 막습니다.
+ *          줄 순서(0부터)가 곧 그 이름의 intern 인덱스이고 `PredefinedNameType` 열거자 값입니다. 이 목록은 빈 intern 테이블에
+ *          줄 순서대로 적재되고, basic_hashed_string 은 `PredefinedNameType` 을 인덱스로 그대로 캐스팅합니다(getPredefinedType 은 그 반대입니다).
+ *          번호를 따로 적지 않아 줄 순서와 어긋날 수 없다.
  *
  *          **대소문자만 다른 이름을 짓지 마십시오.** intern 테이블의 비교와 해시는 대소문자를 무시하므로 `TagID` 와
  *          `TAGID` 는 한 항목으로 합쳐지고, 그 뒤 줄의 인덱스가 모두 한 칸씩 밀립니다. AllocationInfo 생성자의 개수 확인이
  *          이를 잡습니다.
  *
- *          그러므로 새 이름은 **끝에 덧붙이십시오.** 중간에 끼워 넣거나 순서를 바꾸면 번호가 모두 바뀝니다.
+ *          새 이름은 **끝에 덧붙이십시오.** 중간에 끼워 넣거나 순서를 바꾸면 그 뒤 번호가 모두 바뀌어, 이 번호를 실은 바이트(`StringPool`)를 옛 판과 다르게 읽습니다.
  */
 
-REGISTER_NAME( 0, None )
-REGISTER_NAME( 1, bool )
-REGISTER_NAME( 2, int8 )
-REGISTER_NAME( 3, int16 )
-REGISTER_NAME( 4, int32 )
-REGISTER_NAME( 5, int64 )
-REGISTER_NAME( 6, uint8 )
-REGISTER_NAME( 7, uint16 )
-REGISTER_NAME( 8, uint32 )
-REGISTER_NAME( 9, uint64 )
-REGISTER_NAME( 10, float32 )
-REGISTER_NAME( 11, float64 )
-REGISTER_NAME( 12, utf8 )
-REGISTER_NAME( 13, utf16 )
-REGISTER_NAME( 14, hashed_string )
-REGISTER_NAME( 15, hashed_wstring )
-REGISTER_NAME( 16, string )
-REGISTER_NAME( 17, wstring )
-REGISTER_NAME( 18, float2 )
-REGISTER_NAME( 19, float3 )
-REGISTER_NAME( 20, float4 )
-REGISTER_NAME( 21, float4x4 )
-REGISTER_NAME( 22, quaternion )
-REGISTER_NAME( 23, atomic_bool )
-REGISTER_NAME( 24, TagID )
+REGISTER_NAME( None )
+REGISTER_NAME( bool )
+REGISTER_NAME( int8 )
+REGISTER_NAME( int16 )
+REGISTER_NAME( int32 )
+REGISTER_NAME( int64 )
+REGISTER_NAME( uint8 )
+REGISTER_NAME( uint16 )
+REGISTER_NAME( uint32 )
+REGISTER_NAME( uint64 )
+REGISTER_NAME( float32 )
+REGISTER_NAME( float64 )
+REGISTER_NAME( utf8 )
+REGISTER_NAME( utf16 )
+REGISTER_NAME( hashed_string )
+REGISTER_NAME( hashed_wstring )
+REGISTER_NAME( string )
+REGISTER_NAME( wstring )
+REGISTER_NAME( float2 )
+REGISTER_NAME( float3 )
+REGISTER_NAME( float4 )
+REGISTER_NAME( float4x4 )
+REGISTER_NAME( quaternion )
+REGISTER_NAME( atomic_bool )
+REGISTER_NAME( TagID )

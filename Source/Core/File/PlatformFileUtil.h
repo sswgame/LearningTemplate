@@ -19,6 +19,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
+#if defined( SW_PLATFORM_POSIX )
+    #include <cerrno> // retryInterruptedOpen
+#endif
+
 namespace sw
 {
     /**
@@ -228,8 +232,30 @@ namespace sw
          *          작업 폴더 설정(`SetCurrentDirectoryW`)처럼 접두를 받지 않는 API 에는 쓰지 않는다. 펴기가 실패하면 빈 글이라 그 OS 호출이 실패한다.
          */
         [[nodiscard]] static wstring toWindowsFilePath( string_view path );
+        /** @brief `toWindowsFilePath` 와 같되 확장 경로 접두를 붙이지 않습니다(구분자만 `\` 로 바꿔 넓힌다). 접두를 받지 않는 API(`SetCurrentDirectoryW`)용입니다. */
+        [[nodiscard]] static wstring toWindowsPlainPath( string_view path );
+        /**
+         * @brief 모듈 @p pModule(`HMODULE`, nullptr 이면 실행 파일)의 전체 경로를 `GetModuleFileNameW` 로 읽어 @p outPath 에 씁니다. 실패하면 false 이고 @p outPath 는 그대로다.
+         * @details 버퍼가 모자라면 `GetModuleFileNameW` 는 잘라서 버퍼 크기를 돌려주고 그 사실을 반환값으로만 알린다. 잘린 경로는 다른 파일을 가리키므로
+         *          다 담길 때까지 키운다(윈도우 경로 상한 32767 자까지). 할당하므로 크래시 처리기에서는 부르지 않는다.
+         */
+        [[nodiscard]] static bool readModuleFilePath( const void* pModule, wstring& outPath );
         /** @brief 이 길이(문자) 이상이면 확장 경로 접두를 붙입니다 — 폴더 만들기의 상한(MAX_PATH - 12 = 248)에 맞춘다. */
         static constexpr size_t kLongPathThreshold = 248;
+#elif defined( SW_PLATFORM_POSIX )
+        /** @brief 시그널에 끊긴(EINTR) 열기 @p openFn() 을 다시 부릅니다. 열지 못하면 음수입니다. POSIX 파일 코드의 `open` · `openat` 이 모두 이 길로 간다. 할당하지 않는다. */
+        template <typename TOpenFn>
+        static int32 retryInterruptedOpen( TOpenFn&& openFn )
+        {
+            for ( ;; )
+            {
+                const int32 descriptor = static_cast<int32>( openFn() );
+                if ( descriptor >= 0 || errno != EINTR )
+                    return descriptor;
+            }
+        }
+#else
+    #error "Unsupported platform"
 #endif
 
         /** @brief 프로세스 시작부터 `recordFileOpenedForRead` 가 센 열기 횟수입니다(기동 보고 `startup … ms, … file opens`). */

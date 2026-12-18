@@ -234,5 +234,25 @@ namespace sw::test
             outSignatureBytes.clear();
             return false;
         }
+        bool verifyCertificateChain( const vector<vector<uint8>>& listChainDer, const string& trustedRootsPem, int64 unixSeconds, string_view leafRequiredOid,
+                                     string_view issuerRequiredOid, NetPublicKey& outLeafPublicKey ) override
+        {
+            (void)listChainDer;
+            (void)trustedRootsPem;
+            (void)unixSeconds;
+            (void)leafRequiredOid;
+            (void)issuerRequiredOid;
+            outLeafPublicKey = NetPublicKey{};
+            return false;
+        }
+        bool tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPem, string& outLeafPrivateKeyPem ) override
+        {
+            (void)validDays;
+            (void)leafOid;
+            (void)issuerOid;
+            outListChainPem.clear();
+            outLeafPrivateKeyPem.clear();
+            return false;
+        }
     };
 } // namespace sw::test

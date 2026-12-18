@@ -186,7 +186,7 @@ namespace sw::editor
                     return;
                 }
                 const Duration wait = remaining < kUpdatePoll ? remaining : kUpdatePoll;
-                _childActivity.commitWait( epoch, static_cast<uint32>( wait.toMilliseconds() ) + 1 ); // 0 은 무제한이다 — 밀리초 아래를 올림한다
+                _childActivity.commitWait( epoch, static_cast<uint32>( wait.toWaitMilliseconds() ) ); // 남은 것이 양수라 1 이상이다(0 은 무제한)
             }
         }
 

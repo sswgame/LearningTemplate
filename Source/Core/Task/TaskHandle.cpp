@@ -88,7 +88,7 @@ namespace sw
         /** @brief 로그에 쓸 노드 이름입니다. Shipping 에는 이름이 없습니다. */
         const utf8* describeNode( const TaskNode* pNode )
         {
-            const utf8* pName = pNode->getName();
+            const utf8* pName = pNode->_name.c_str();
             return pName[0] != '\0' ? pName : "(unnamed)";
         }
 

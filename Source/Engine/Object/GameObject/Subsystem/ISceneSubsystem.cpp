@@ -8,5 +8,5 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( SceneSubsystemRegistration::getEntries, const SceneSubsystemRegistration, "SceneSubsystemRegistry", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( SceneSubsystemRegistration::getEntries, const SceneSubsystemRegistration, "SceneSubsystemRegistry", RegistrationOrder::Insertion )
 } // namespace sw

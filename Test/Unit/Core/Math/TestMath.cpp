@@ -1179,4 +1179,20 @@ SW_TEST_CASE( MathTest, RayGetPointWalksAlongTheDirection )
     SW_EXPECT_TRUE( ray.getPoint( 0.0f ) == ray._origin );
 }
 
+/**
+ * @brief [MathTest] lookRotation 은 앞(+Z)을 준 방향으로 돌리고, 0 방향 · 위와 나란한 방향에서도 단위 쿼터니언이다
+ * @details 기저를 뷰 · 월드 행렬과 같은 함수(`computeBasisFromForwardUp`)로 만든다. 변이: 나란한 경우의 다른 위 방향을 지우면 셋째 단언이 진다.
+ */
+SW_TEST_CASE( MathTest, LookRotationTurnsForwardOntoTheDirection )
+{
+    const float3     direction = float3( 1.0f, 0.0f, 1.0f ).normalize();
+    const quaternion look      = quaternion::lookRotation( direction, float3::Up );
+    SW_EXPECT_NEAR( 1.0f, look.rotateVector( float3::Forward ).dot( direction ), 1e-5 );
+
+    SW_EXPECT_NEAR( 1.0f, quaternion::lookRotation( float3::Zero, float3::Up ).norm(), 1e-5 );
+    const quaternion lookUp = quaternion::lookRotation( float3::Up, float3::Up );
+    SW_EXPECT_NEAR( 1.0f, lookUp.norm(), 1e-5 );
+    SW_EXPECT_NEAR( 1.0f, lookUp.rotateVector( float3::Forward ).dot( float3::Up ), 1e-5 );
+}
+
 SW_TEST_FILE_END()

@@ -168,7 +168,7 @@ namespace sw
     }
 
     // Reject(기본 정책): 겹친 id 의 기록은 먼저 서식으로 읽힌다. 개발 진단이라 멈추지 않고, 정적 등록 중의 겹침은 시작 로드 오류로 잡힌다.
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( GPUMessageFormat::getEntries, const GPUMessageFormat, "GPUMessageFormat", RegistrationOrder::Insertion, true )
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( GPUMessageFormat::getEntries, const GPUMessageFormat, "GPUMessageFormat", RegistrationOrder::Insertion )
 
     string GPUMessageFormat::getEntryName() const
     {

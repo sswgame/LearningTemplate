@@ -2,6 +2,8 @@
 
 #include "Foundation/Network/Transport/StreamPeer.h"
 
+#include "Core/Container/SecretBuffer.h"
+
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 
@@ -33,10 +35,7 @@ namespace sw
     bool StreamPeer::writePlain( IStreamTransport& transport, const uint8* pData, size_t size )
     {
         if ( _tlsSession == nullptr )
-        {
-            const StreamSendResult result = transport.send( _handle, pData, static_cast<int32>( size ) );
-            return result == StreamSendResult::Queued || result == StreamSendResult::QueuedAboveHighWatermark;
-        }
+            return isQueued( transport.send( _handle, pData, static_cast<int32>( size ) ) );
         if ( _tlsSession->writePlaintext( pData, static_cast<int32>( size ) ) == false )
             return false;
         return flushCiphertext( transport );
@@ -83,7 +82,6 @@ namespace sw
         _tlsSession->takeCiphertext( _cipherBytes );
         if ( _cipherBytes.empty() )
             return true;
-        const StreamSendResult result = transport.send( _handle, _cipherBytes.data(), static_cast<int32>( _cipherBytes.size() ) );
-        return result == StreamSendResult::Queued || result == StreamSendResult::QueuedAboveHighWatermark;
+        return isQueued( transport.send( _handle, _cipherBytes.data(), static_cast<int32>( _cipherBytes.size() ) ) );
     }
 } // namespace sw

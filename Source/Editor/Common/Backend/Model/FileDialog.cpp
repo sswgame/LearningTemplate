@@ -53,9 +53,8 @@ namespace sw
                      {
             // 이 스레드의 할당은 대화상자를 연 쪽의 용도로 센다.
             const ScopedMemoryTag threadMemoryTag{ memoryTag };
-            ThreadCrashStack::initializeCurrentThread();
-            vector<string> listResult;
-            bool           bSuccess{ false };
+            vector<string>        listResult;
+            bool                  bSuccess{ false };
 #if defined( SW_PLATFORM_WINDOWS )
             bSuccess = WindowsFileDialog::open( params, listResult );
 #elif defined( SW_PLATFORM_LINUX )

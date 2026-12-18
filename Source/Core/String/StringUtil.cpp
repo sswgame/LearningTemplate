@@ -43,16 +43,6 @@ namespace sw
             static constexpr uint32 kSurrogatePayloadMask = 0x3FF;
             static constexpr int32  kDecimalBase          = 10;
 
-            static SW_INLINE constexpr bool isWhitespace( utf8 c ) noexcept
-            {
-                return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
-            }
-
-            static SW_INLINE constexpr bool isWhitespace( utf16 c ) noexcept
-            {
-                return c == L' ' || c == L'\t' || c == L'\n' || c == L'\r' || c == L'\f' || c == L'\v';
-            }
-
             struct UTF8LeadInfo
             {
                 size_t _sequenceLength;
@@ -166,7 +156,7 @@ namespace sw
                 {
                     // 잘렸거나 연속 바이트가 아니면 거기까지를 한 글자로 치고, 그 바이트부터 다시 읽는다(삼키지 않는다).
                     const bool bTruncated = byteIndex >= remaining;
-                    if ( bTruncated || StringUtil::isUTF8Continuation( pData[byteIndex] ) == false )
+                    if ( bTruncated || CharUtil::isUTF8Continuation( pData[byteIndex] ) == false )
                         return { kReplacementCodepoint, byteIndex, false };
                     codepoint = ( codepoint << 6 ) | ( static_cast<uint8>( pData[byteIndex] ) & 0x3F );
                 }
@@ -287,10 +277,35 @@ namespace sw
                     return lhs == rhs;
                 for ( size_t charIndex = 0; charIndex < lhs.size(); ++charIndex )
                 {
-                    if ( lhs[charIndex] != rhs[charIndex] && StringUtil::toLowerChar( lhs[charIndex] ) != StringUtil::toLowerChar( rhs[charIndex] ) )
+                    if ( lhs[charIndex] != rhs[charIndex] && CharUtil::toLower( lhs[charIndex] ) != CharUtil::toLower( rhs[charIndex] ) )
                         return false;
                 }
                 return true;
+            }
+
+            /**
+             * @brief 글자를 부호 없이 견줘 첫 차이를, 앞이 같으면 길이 차이의 부호를 돌려줍니다. `string_view` · `wstring_view` 가 함께 씁니다.
+             * @details `char` 를 그대로 int 로 넓히면 UTF-8 의 0x80 이상 바이트가 음수가 되어, 한글처럼 ASCII 가 아닌 글자가 섞인 글이 ASCII 보다
+             *          작다고 나온다(strcmp 규약과 반대). 정렬 · 이진 검색이 이 함수를 쓰므로 부호 없이 견준다.
+             */
+            template <typename ViewType>
+            static int32 compareView( ViewType lhs, ViewType rhs, TextCase textCase ) noexcept
+            {
+                using UnsignedChar     = std::make_unsigned_t<typename ViewType::value_type>;
+                const size_t minLength = ( lhs.size() < rhs.size() ) ? lhs.size() : rhs.size();
+                const bool   bFold     = textCase == TextCase::IgnoreCase;
+                for ( size_t charIndex = 0; charIndex < minLength; ++charIndex )
+                {
+                    const int32 c1 = static_cast<int32>( static_cast<UnsignedChar>( bFold ? CharUtil::toLower( lhs[charIndex] ) : lhs[charIndex] ) );
+                    const int32 c2 = static_cast<int32>( static_cast<UnsignedChar>( bFold ? CharUtil::toLower( rhs[charIndex] ) : rhs[charIndex] ) );
+                    if ( c1 != c2 )
+                        return c1 - c2;
+                }
+                if ( lhs.size() < rhs.size() )
+                    return -1;
+                if ( lhs.size() > rhs.size() )
+                    return 1;
+                return 0;
             }
 
             /**
@@ -576,19 +591,19 @@ namespace sw
     string StringUtil::toUpper( const utf8* pInput )
     {
         return StringUtilInternal::mapEachChar<string>( pInput, []( utf8 ch )
-        { return toUpperChar( ch ); } );
+        { return CharUtil::toUpper( ch ); } );
     }
 
     wstring StringUtil::toUpper( const utf16* pInput )
     {
         return StringUtilInternal::mapEachChar<wstring>( pInput, []( utf16 ch )
-        { return CharUtil::isASCII( ch ) ? toUpperChar( ch ) : static_cast<utf16>( std::towupper( static_cast<wint_t>( ch ) ) ); } );
+        { return CharUtil::isASCII( ch ) ? CharUtil::toUpper( ch ) : static_cast<utf16>( std::towupper( static_cast<wint_t>( ch ) ) ); } );
     }
 
     string StringUtil::toLower( const utf8* pInput )
     {
         return StringUtilInternal::mapEachChar<string>( pInput, []( utf8 ch )
-        { return toLowerChar( ch ); } );
+        { return CharUtil::toLower( ch ); } );
     }
 
     string StringUtil::toLower( string_view text )
@@ -596,7 +611,7 @@ namespace sw
         string result( text );
         for ( utf8& ch : result )
         {
-            ch = toLowerChar( ch );
+            ch = CharUtil::toLower( ch );
         }
         return result;
     }
@@ -604,7 +619,7 @@ namespace sw
     wstring StringUtil::toLower( const utf16* pInput )
     {
         return StringUtilInternal::mapEachChar<wstring>( pInput, []( utf16 ch )
-        { return CharUtil::isASCII( ch ) ? toLowerChar( ch ) : static_cast<utf16>( std::towlower( static_cast<wint_t>( ch ) ) ); } );
+        { return CharUtil::isASCII( ch ) ? CharUtil::toLower( ch ) : static_cast<utf16>( std::towlower( static_cast<wint_t>( ch ) ) ); } );
     }
 
     string StringUtil::toSnakeCase( string_view pascalName, bool bUpper )
@@ -614,14 +629,14 @@ namespace sw
         for ( size_t index = 0; index < pascalName.size(); ++index )
         {
             const utf8 ch             = pascalName[index];
-            const bool bUpperChar     = 'A' <= ch && ch <= 'Z';
-            const bool bPreviousLower = index > 0 && ( ( 'a' <= pascalName[index - 1] && pascalName[index - 1] <= 'z' ) || ( '0' <= pascalName[index - 1] && pascalName[index - 1] <= '9' ) );
-            const bool bPreviousUpper = index > 0 && 'A' <= pascalName[index - 1] && pascalName[index - 1] <= 'Z';
-            const bool bNextLower     = index + 1 < pascalName.size() && 'a' <= pascalName[index + 1] && pascalName[index + 1] <= 'z';
+            const bool bUpperChar     = CharUtil::isUpper( ch );
+            const bool bPreviousLower = index > 0 && ( CharUtil::isLower( pascalName[index - 1] ) || CharUtil::isDigit( pascalName[index - 1] ) );
+            const bool bPreviousUpper = index > 0 && CharUtil::isUpper( pascalName[index - 1] );
+            const bool bNextLower     = index + 1 < pascalName.size() && CharUtil::isLower( pascalName[index + 1] );
             const bool bWordStart     = bUpperChar && ( bPreviousLower || ( bPreviousUpper && bNextLower ) ); // `HTTPMethod` 의 M 은 대문자 줄의 끝이자 새 낱말이다
             if ( bWordStart )
                 result.push_back( '_' );
-            result.push_back( bUpper ? toUpperChar( ch ) : toLowerChar( ch ) );
+            result.push_back( bUpper ? CharUtil::toUpper( ch ) : CharUtil::toLower( ch ) );
         }
         return result;
     }
@@ -682,18 +697,7 @@ namespace sw
             return true;
         if ( pLhs == nullptr || pRhs == nullptr )
             return false;
-        if ( textCase == TextCase::IgnoreCase )
-        {
-            while ( *pLhs != '\0' && *pRhs != '\0' )
-            {
-                if ( *pLhs != *pRhs && toLowerChar( *pLhs ) != toLowerChar( *pRhs ) )
-                    return false;
-                ++pLhs;
-                ++pRhs;
-            }
-            return *pLhs == *pRhs;
-        }
-        return std::strcmp( pLhs, pRhs ) == 0;
+        return StringUtilInternal::equalsView( string_view( pLhs ), string_view( pRhs ), textCase );
     }
 
     bool StringUtil::equals( const utf16* pLhs, const utf16* pRhs, TextCase textCase ) noexcept
@@ -702,83 +706,20 @@ namespace sw
             return true;
         if ( pLhs == nullptr || pRhs == nullptr )
             return false;
-        if ( textCase == TextCase::IgnoreCase )
-        {
-            while ( *pLhs != L'\0' && *pRhs != L'\0' )
-            {
-                if ( *pLhs != *pRhs && toLowerChar( *pLhs ) != toLowerChar( *pRhs ) )
-                    return false;
-                ++pLhs;
-                ++pRhs;
-            }
-            return *pLhs == *pRhs;
-        }
-        return std::wcscmp( pLhs, pRhs ) == 0;
+        return StringUtilInternal::equalsView( wstring_view( pLhs ), wstring_view( pRhs ), textCase );
     }
 
-    // 바이트를 부호 없이 비교한다. `char` 를 그대로 int 로 넓히면 UTF-8 의 0x80 이상 바이트가 음수가 되어, 한글처럼
-    // ASCII 가 아닌 문자가 섞인 문자열이 ASCII 보다 작다고 나온다(strcmp 규약과 반대다). 그러면 정렬 · 이진 검색에
-    // 이 함수를 쓰는 쪽이 일관되지 않게 동작한다.
     int32 StringUtil::compare( string_view lhs, string_view rhs, TextCase textCase ) noexcept
     {
-        const size_t minLength = ( lhs.size() < rhs.size() ) ? lhs.size() : rhs.size();
-        if ( textCase == TextCase::IgnoreCase )
-        {
-            for ( size_t charIndex = 0; charIndex < minLength; ++charIndex )
-            {
-                const int32 c1 = static_cast<int32>( static_cast<uint8>( toLowerChar( lhs[charIndex] ) ) );
-                const int32 c2 = static_cast<int32>( static_cast<uint8>( toLowerChar( rhs[charIndex] ) ) );
-                if ( c1 != c2 )
-                    return c1 - c2;
-            }
-        }
-        else
-        {
-            for ( size_t charIndex = 0; charIndex < minLength; ++charIndex )
-            {
-                const int32 c1 = static_cast<uint8>( lhs[charIndex] );
-                const int32 c2 = static_cast<uint8>( rhs[charIndex] );
-                if ( c1 != c2 )
-                    return c1 - c2;
-            }
-        }
-        if ( lhs.size() < rhs.size() )
-            return -1;
-        if ( lhs.size() > rhs.size() )
-            return 1;
-        return 0;
+        return StringUtilInternal::compareView( lhs, rhs, textCase );
     }
 
     int32 StringUtil::compare( wstring_view lhs, wstring_view rhs, TextCase textCase ) noexcept
     {
-        const size_t minLength = ( lhs.size() < rhs.size() ) ? lhs.size() : rhs.size();
-        if ( textCase == TextCase::IgnoreCase )
-        {
-            for ( size_t charIndex = 0; charIndex < minLength; ++charIndex )
-            {
-                const int32 c1 = static_cast<int32>( toLowerChar( lhs[charIndex] ) );
-                const int32 c2 = static_cast<int32>( toLowerChar( rhs[charIndex] ) );
-                if ( c1 != c2 )
-                    return c1 - c2;
-            }
-        }
-        else
-        {
-            for ( size_t charIndex = 0; charIndex < minLength; ++charIndex )
-            {
-                const int32 c1 = static_cast<int32>( lhs[charIndex] );
-                const int32 c2 = static_cast<int32>( rhs[charIndex] );
-                if ( c1 != c2 )
-                    return c1 - c2;
-            }
-        }
-        if ( lhs.size() < rhs.size() )
-            return -1;
-        if ( lhs.size() > rhs.size() )
-            return 1;
-        return 0;
+        return StringUtilInternal::compareView( lhs, rhs, textCase );
     }
 
+    // 널 포인터는 같은 포인터가 아니면 비어 있지 않은 글보다 작다. 그 밖은 뷰 판과 같은 규칙이다.
     int32 StringUtil::compare( const utf8* pLhs, const utf8* pRhs, TextCase textCase ) noexcept
     {
         if ( pLhs == pRhs )
@@ -787,20 +728,7 @@ namespace sw
             return -1;
         if ( pRhs == nullptr )
             return 1;
-        if ( textCase == TextCase::IgnoreCase )
-        {
-            while ( *pLhs != '\0' && *pRhs != '\0' )
-            {
-                const int32 c1 = static_cast<int32>( static_cast<uint8>( toLowerChar( *pLhs ) ) );
-                const int32 c2 = static_cast<int32>( static_cast<uint8>( toLowerChar( *pRhs ) ) );
-                if ( c1 != c2 )
-                    return c1 - c2;
-                ++pLhs;
-                ++pRhs;
-            }
-            return static_cast<int32>( static_cast<uint8>( *pLhs ) ) - static_cast<int32>( static_cast<uint8>( *pRhs ) );
-        }
-        return std::strcmp( pLhs, pRhs );
+        return StringUtilInternal::compareView( string_view( pLhs ), string_view( pRhs ), textCase );
     }
 
     int32 StringUtil::compare( const utf16* pLhs, const utf16* pRhs, TextCase textCase ) noexcept
@@ -811,20 +739,7 @@ namespace sw
             return -1;
         if ( pRhs == nullptr )
             return 1;
-        if ( textCase == TextCase::IgnoreCase )
-        {
-            while ( *pLhs != L'\0' && *pRhs != L'\0' )
-            {
-                const int32 c1 = static_cast<int32>( toLowerChar( *pLhs ) );
-                const int32 c2 = static_cast<int32>( toLowerChar( *pRhs ) );
-                if ( c1 != c2 )
-                    return c1 - c2;
-                ++pLhs;
-                ++pRhs;
-            }
-            return static_cast<int32>( *pLhs ) - static_cast<int32>( *pRhs );
-        }
-        return std::wcscmp( pLhs, pRhs );
+        return StringUtilInternal::compareView( wstring_view( pLhs ), wstring_view( pRhs ), textCase );
     }
 
     bool StringUtil::startsWith( string_view str, string_view prefix, TextCase textCase ) noexcept
@@ -886,7 +801,7 @@ namespace sw
             const bool bPatternLeft = patternIndex < pattern.size();
             // 별표를 글자 비교보다 먼저 본다. 글에 `*` 가 있으면 패턴의 `*` 가 그 글자로 먹혀 와일드카드 노릇을 못 한다.
             const bool bStar        = bPatternLeft && pattern[patternIndex] == '*';
-            const bool bCharMatches = bPatternLeft && bStar == false && ( pattern[patternIndex] == '?' || toLowerChar( pattern[patternIndex] ) == toLowerChar( text[textIndex] ) );
+            const bool bCharMatches = bPatternLeft && bStar == false && ( pattern[patternIndex] == '?' || CharUtil::toLower( pattern[patternIndex] ) == CharUtil::toLower( text[textIndex] ) );
             if ( bStar )
             {
                 starIndex  = patternIndex++;
@@ -938,7 +853,7 @@ namespace sw
     string_view StringUtil::trimStart( string_view input )
     {
         size_t start{ 0 };
-        while ( start < input.size() && StringUtilInternal::isWhitespace( input[start] ) )
+        while ( start < input.size() && CharUtil::isWhiteSpace( input[start] ) )
         {
             ++start;
         }
@@ -948,7 +863,7 @@ namespace sw
     wstring_view StringUtil::trimStart( wstring_view input )
     {
         size_t start{ 0 };
-        while ( start < input.size() && StringUtilInternal::isWhitespace( input[start] ) )
+        while ( start < input.size() && CharUtil::isWhiteSpace( input[start] ) )
         {
             ++start;
         }
@@ -958,7 +873,7 @@ namespace sw
     string_view StringUtil::trimEnd( string_view input )
     {
         size_t end = input.size();
-        while ( end > 0 && StringUtilInternal::isWhitespace( input[end - 1] ) )
+        while ( end > 0 && CharUtil::isWhiteSpace( input[end - 1] ) )
         {
             --end;
         }
@@ -968,7 +883,7 @@ namespace sw
     wstring_view StringUtil::trimEnd( wstring_view input )
     {
         size_t end = input.size();
-        while ( end > 0 && StringUtilInternal::isWhitespace( input[end - 1] ) )
+        while ( end > 0 && CharUtil::isWhiteSpace( input[end - 1] ) )
         {
             --end;
         }
@@ -1241,7 +1156,7 @@ namespace sw
                 ++line;
                 column = 1;
             }
-            else if ( StringUtil::isUTF8Continuation( byte ) == false ) // 이어지는 바이트(10xxxxxx)는 세지 않는다 — 열은 글자 수다
+            else if ( CharUtil::isUTF8Continuation( byte ) == false ) // 이어지는 바이트(10xxxxxx)는 세지 않는다 — 열은 글자 수다
             {
                 ++column;
             }

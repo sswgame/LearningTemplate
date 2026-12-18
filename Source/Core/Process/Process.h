@@ -384,6 +384,8 @@ namespace sw
         [[nodiscard]] static bool hasEnvironment( string_view name );
         /** @brief 변수 @p name 을 지웁니다(없던 변수도 true). 이름이 비었거나 `=` 를 품었거나 OS 가 거절하면 false 입니다. */
         [[nodiscard]] static bool tryUnsetEnvironment( string_view name );
+        /** @brief 두 OS 가 모두 받는 환경 변수 이름(비지 않고 `=` 가 없다)이면 true 입니다. 읽기 · 정하기 · 지우기와 자식 환경 덮어쓰기(`ProcessParams::_listEnvironment`)가 이것 하나로 본다. */
+        [[nodiscard]] static bool isValidEnvironmentName( string_view name );
 
         /**
          * @brief 이 실행을 다른 실행과 가르는 16 자리 16진수 세션 ID 입니다(언리얼 `FApp::GetSessionId`). 로그 파일 이름 · 크래시 파일 이름 · 텔레메트리가 같은 값을 써서 짝지어집니다.
@@ -402,6 +404,12 @@ namespace sw
 
     private:
         void shutdown();
+        /** @brief 이동 생성 · 이동 대입이 칸을 맞바꾸는 한 곳입니다. 칸을 더하면 여기만 고친다. */
+        void swapWith( Process& other ) noexcept;
+        /** @brief 두 플랫폼의 `launch` 가 띄우기 전에 함께 보는 조건(빈 실행 파일 · 잘못된 환경 이름)입니다. 어긋나면 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool validateLaunchRequest( const ProcessCommand& command, const ProcessParams& params );
+        /** @brief `launchDetached` 의 조건입니다. 분리 실행이 받지 않는 옵션(부모와 함께 끝내기 · 환경 덮어쓰기)을 거절한 뒤 `validateLaunchRequest` 를 본다. */
+        [[nodiscard]] static bool validateDetachedLaunchRequest( const ProcessCommand& command, const ProcessParams& params );
         /** @brief (플랫폼) 출력 파이프에서 바이트를 @p capacity 까지 읽습니다. 끝(EOF · 닫힘)이면 0 입니다. 읽을 것이 올 때까지 막힌다. */
         [[nodiscard]] size_t readOutputBytes( utf8* pBuffer, size_t capacity );
         /** @brief (플랫폼) `isOpenableURL` 을 통과한 @p url 을 기본 브라우저로 엽니다. */
@@ -422,35 +430,6 @@ namespace sw
         atomic<int32>      _processID;
         ProcessReleaseMode _releaseMode;      ///< 아직 도는 자식을 놓을 때 할 일(`launch` 의 옵션)
         bool               _bNewProcessGroup; ///< `requestStop` 이 보낼 수 있는 자식인가(Windows) NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
-        bool               _bEndWithParent;   ///< 놓을 때 자식 트리를 끝낸다(`ProcessParams::_bEndWithParent` — POSIX 의 shutdown 이 본다) NOLINT(sw-bool-flag): 위 칸과 같은 형식으로 둔다(이동 생성이 칸마다 옮긴다)
-    };
-} // namespace sw
-
-// ------------------------------------------------------------------------------
-// ThreadCrashStack — 스레드마다 크래시 보고가 쓸 스택 영역을 준비합니다(스택 오버플로 대비).
-// ------------------------------------------------------------------------------
-namespace sw
-{
-    // ------------------------------------------------------------------------------
-    // 1) ThreadCrashStack — 스레드 시작 때 부르는 준비. 크래시 보고(`CrashHandler`, Diagnostics)보다 아래층이라
-    //    작업 스레드를 띄우는 곳(로그 백엔드 · 파일 · 태스크)이 보고기를 몰라도 부를 수 있다
-    // ------------------------------------------------------------------------------
-    /** @brief 스레드별 크래시 스택 준비입니다. */
-    struct SW_API ThreadCrashStack
-    {
-        /**
-         * @brief 이 스레드에서 스택 오버플로가 나도 리포트를 쓸 수 있게 준비합니다. 엔진이 만드는 스레드는 시작할 때 부릅니다.
-         * @details 스택 오버플로는 스택이 바닥난 채로 핸들러에 들어옵니다. 준비가 없으면 핸들러가 첫 호출에서 다시 넘쳐 **아무것도 남기지
-         *          못합니다**(실측: 덤프 파일 0 바이트). Windows 는 `SetThreadStackGuarantee` 로 넘친 뒤에 쓸 영역을 남겨 두고, POSIX 는
-         *          이 스레드 전용 대체 시그널 스택을 깝니다 — `sigaltstack` 은 스레드마다라, `CrashHandler::install` 을 부른 스레드만으로는 덮이지 않습니다.
-         *          핸들러 설치 전에 불러도 됩니다(로거 작업 스레드가 그렇다). 두 번 불러도 됩니다.
-         */
-        static void initializeCurrentThread();
-
-        /**
-         * @brief 이 스레드의 준비를 정리합니다(POSIX 는 대체 스택을 끄고 돌려줍니다, Windows 는 할 일이 없습니다).
-         * @details `CrashHandler::uninstall`(마지막 처리기)이 부른 스레드의 것을 정리합니다. 다른 스레드의 것은 그 스레드가 끝날 때 돌려줍니다.
-         */
-        static void releaseCurrentThread();
+        bool               _bEndWithParent;   ///< 놓을 때 자식 트리를 끝낸다(`ProcessParams::_bEndWithParent` — POSIX 의 shutdown 이 본다) NOLINT(sw-bool-flag): 위 칸과 같은 형식으로 둔다(`swapWith` 가 칸마다 맞바꾼다 — 비트 필드는 참조로 맞바꿀 수 없다)
     };
 } // namespace sw

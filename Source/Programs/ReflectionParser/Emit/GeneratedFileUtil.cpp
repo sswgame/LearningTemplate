@@ -249,7 +249,7 @@ namespace sw
     {
         Hasher hasher;
         hasher.add( params._moduleName, TextCase::Exact ).add( params._bModuleLocal );
-        hasher.add( params._builtinsPath.str(), TextCase::Exact ).add( params._configPath.str(), TextCase::Exact ).add( params._emitTemplatesDir.str(), TextCase::Exact );
+        hasher.add( params._builtinsPath.str(), TextCase::Exact ).add( params._configPath.str(), TextCase::Exact );
         // libclang 판이 바뀌면(LLVM 올림) 같은 헤더도 AST · 형식 철자가 달라질 수 있다 — 파서 실행 파일 시각만으로는 공유 라이브러리 교체를 모른다.
         hasher.add( libclangVersion, TextCase::Exact );
         // 목록은 개수부터 섞는다 — 인자가 다른 목록으로 옮겨 가도(`--include X` → `--target-arg X`) 같은 해시가 되지 않게.
@@ -262,24 +262,19 @@ namespace sw
         , _argsHash{ makeArgsHash( params, libclangVersion ) }
     {
         vector<AbsolutePath> listToolFile;
+        // 생성 글의 골격도 파서 실행 파일 안에 있다 — 실행 파일 시각이 그 변경을 덮는다.
         listToolFile.push_back( FileUtil::getExecutablePath() );
         listToolFile.push_back( params._builtinsPath );
         for ( const AbsolutePath& configFile : config._listLoadedFile )
         {
             listToolFile.push_back( configFile );
         }
-        const bool bTemplateDir = params._emitTemplatesDir.empty() == false && FileUtil::isFolder( params._emitTemplatesDir );
-        const bool bListFailed  = bTemplateDir && FileUtil::collectFiles( params._emitTemplatesDir, sw::config::kExtReflectionTemplate, listToolFile, ScanDepth::TopOnly ) == false;
-
         for ( const AbsolutePath& toolFile : listToolFile )
         {
             const uint64 writeTime = GeneratedFileUtil::getWriteTime( toolFile );
             if ( writeTime > _newestToolWriteTime )
                 _newestToolWriteTime = writeTime;
         }
-        // 템플릿 목록을 다 읽지 못했으면 바뀐 템플릿을 놓칠 수 있다 — 모두 낡은 것으로 보고 다시 만든다(경로는 collectFiles 가 알린다).
-        if ( bListFailed )
-            _newestToolWriteTime = MathUtil::kMaxUInt64;
     }
 
     bool IncrementalCheck::isUpToDate( const AbsolutePath& inputFile, const GeneratedPaths& paths, const GeneratedManifest* pManifest ) const

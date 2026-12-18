@@ -328,7 +328,7 @@ namespace sw
         , _ticketAuthority{}
         , _limitSalt{}
         , _settings{}
-        , _registeredPlatformProvider{ "LoginLogicPlatformProvider", RegistrationOrder::Insertion, true }
+        , _registeredPlatformProvider{ "LoginLogicPlatformProvider", RegistrationOrder::Insertion }
         , _verifications{}
         , _listVerificationScratch{}
         , _listRevocationScratch{}

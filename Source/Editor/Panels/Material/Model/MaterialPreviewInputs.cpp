@@ -3,6 +3,7 @@
 #include "Editor/Panels/Material/Model/MaterialPreviewInputs.h"
 
 #include "Core/Base/Macros.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -19,17 +20,6 @@ namespace sw::editor
             static constexpr float32 kAmbient = 0.12f;
             /** @brief 평균을 낼 때 한 변의 표본 수입니다. */
             static constexpr int32 kSampleSide = 24;
-
-            static float32 toLinear( float32 srgb )
-            {
-                return srgb <= 0.04045f ? srgb / 12.92f : MathUtil::pow( ( srgb + 0.055f ) / 1.055f, 2.4f );
-            }
-
-            static float32 toSRGB( float32 linear )
-            {
-                const float32 clamped = MathUtil::clamp( linear, 0.0f, 1.0f );
-                return clamped <= 0.0031308f ? clamped * 12.92f : 1.055f * MathUtil::pow( clamped, 1.0f / 2.4f ) - 0.055f;
-            }
 
             /** @brief 표준 칸 @p property 의 프로퍼티입니다. 엔진 셰이더가 선언한 이름만 보고 비슷한 이름으로 짐작하지 않는다. 없으면 nullptr 입니다. */
             static const MaterialProperty* findStandard( const vector<MaterialProperty>& listProperty, MaterialStandardProperty property )
@@ -57,7 +47,7 @@ namespace sw::editor
                 if ( prop._bSRGB == SW_FALSE )
                     outColor = float3{ arrValue[0], arrValue[1], arrValue[2] };
                 else
-                    outColor = float3{ toLinear( arrValue[0] ), toLinear( arrValue[1] ), toLinear( arrValue[2] ) };
+                    outColor = Color::decodeSRGB( float3{ arrValue[0], arrValue[1], arrValue[2] } );
             }
 
             /** @brief 실수 하나를 읽어 0..1 로 잘라 @p outValue 에 씁니다. 못 읽으면 건드리지 않는다(`readColor` 와 같다). */
@@ -160,7 +150,7 @@ namespace sw::editor
             const float32 base         = arrChannel[channel];
             const float32 specularTint = 0.04f + ( base - 0.04f ) * inputs._metallic;
             const float32 linear       = base * diffuseWeight * ( MaterialPreviewShadingInternal::kAmbient + diffuse ) + specular * specularTint * 4.0f + arrEmissive[channel];
-            arrChannel[channel]        = MaterialPreviewShadingInternal::toSRGB( linear );
+            arrChannel[channel]        = Color::encodeSRGB( MathUtil::saturate( linear ) );
         }
         return float3{ arrChannel[0], arrChannel[1], arrChannel[2] };
     }

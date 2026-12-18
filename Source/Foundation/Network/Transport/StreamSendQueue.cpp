@@ -4,8 +4,6 @@
 
 #include "Foundation/Network/Transport/StreamConnectionState.h"
 
-#include <cstring>
-
 namespace sw
 {
     namespace

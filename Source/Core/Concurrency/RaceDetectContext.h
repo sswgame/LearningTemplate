@@ -143,62 +143,51 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 2) ScopedRaceRead / ScopedRaceWrite — RAII 로 enter/exit
     // ------------------------------------------------------------------------------
-    /**
-     * @struct ScopedRaceRead
-     * @brief 스코프 동안 읽기 접근을 기록합니다.
-     */
-    struct ScopedRaceRead
+    /** @brief 가드가 기록하는 접근 종류입니다. */
+    enum class RaceAccess : uint8
+    {
+        Read,
+        Write,
+    };
+
+    /** @brief 스코프 동안 @p kAccess 접근을 기록합니다(`ScopedRaceRead` · `ScopedRaceWrite`). */
+    template <RaceAccess kAccess>
+    struct ScopedRaceAccess
     {
 #if defined( SW_DO_CHECKS )
         RaceDetectContext& _context;
-        /** @brief context 에 읽기 진입을 알립니다. */
-        SW_INLINE explicit ScopedRaceRead( RaceDetectContext& context )
+        /** @brief context 에 진입을 알립니다. */
+        SW_INLINE explicit ScopedRaceAccess( RaceDetectContext& context )
             : _context{ context }
         {
-            _context.enterRead();
+            if constexpr ( kAccess == RaceAccess::Write )
+                _context.enterWrite();
+            else
+                _context.enterRead();
         }
 
-        /** @brief 읽기를 끝냅니다. */
-        SW_INLINE ~ScopedRaceRead() { _context.exitRead(); }
-
-        // 복사본이 소멸하며 진입 한 번에 퇴장을 두 번 기록한다 — 가드는 복사하지 않는다.
-        ScopedRaceRead( const ScopedRaceRead& )            = delete;
-        ScopedRaceRead& operator=( const ScopedRaceRead& ) = delete;
-#else
-        /** @brief Release 에서는 추적하지 않습니다. */
-        SW_INLINE explicit ScopedRaceRead( const RaceDetectContext& ) {}
-#endif
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
-     * @struct ScopedRaceWrite
-     * @brief 스코프 동안 쓰기 접근을 기록합니다.
-     */
-    struct ScopedRaceWrite
-    {
-#if defined( SW_DO_CHECKS )
-        RaceDetectContext& _context;
-        /** @brief context 에 쓰기 진입을 알립니다. */
-        SW_INLINE explicit ScopedRaceWrite( RaceDetectContext& context )
-            : _context{ context }
+        /** @brief 접근을 끝냅니다. */
+        SW_INLINE ~ScopedRaceAccess()
         {
-            _context.enterWrite();
+            if constexpr ( kAccess == RaceAccess::Write )
+                _context.exitWrite();
+            else
+                _context.exitRead();
         }
 
-        /** @brief 쓰기를 끝냅니다. */
-        SW_INLINE ~ScopedRaceWrite() { _context.exitWrite(); }
-
         // 복사본이 소멸하며 진입 한 번에 퇴장을 두 번 기록한다 — 가드는 복사하지 않는다.
-        ScopedRaceWrite( const ScopedRaceWrite& )            = delete;
-        ScopedRaceWrite& operator=( const ScopedRaceWrite& ) = delete;
+        ScopedRaceAccess( const ScopedRaceAccess& )            = delete;
+        ScopedRaceAccess& operator=( const ScopedRaceAccess& ) = delete;
 #else
         /** @brief Release 에서는 추적하지 않습니다. */
-        SW_INLINE explicit ScopedRaceWrite( const RaceDetectContext& ) {}
+        SW_INLINE explicit ScopedRaceAccess( const RaceDetectContext& ) {}
 #endif
     };
+
+    /** @brief 스코프 동안 읽기 접근을 기록합니다. */
+    using ScopedRaceRead = ScopedRaceAccess<RaceAccess::Read>;
+    /** @brief 스코프 동안 쓰기 접근을 기록합니다. */
+    using ScopedRaceWrite = ScopedRaceAccess<RaceAccess::Write>;
 } // namespace sw
 
 // ------------------------------------------------------------------------------
@@ -210,26 +199,16 @@ namespace sw
 
     // 가드는 `this->` 로 멤버를 짚는다 — 멤버가 템플릿 기반 형식(`internal::SortedContainerBase` · `internal::DenseHashTable`)에 있어도
     // 파생 템플릿의 멤버 함수에서 찾힌다(템플릿의 2 단계 이름 찾기는 의존 기반 형식의 멤버를 한정 없이는 보지 않는다).
-    #define SW_SCOPED_RACE_READ()                                      \
-        const ::sw::ScopedRaceRead SW_CONCAT( _swRaceRead_, __LINE__ ) \
-        {                                                              \
-            this->_raceContext                                         \
+    /** @brief 가드 하나를 둡니다. 이름 앞부분(@p prefix)이 갈래마다 달라 한 줄에 자기 것 · 남의 것 가드를 함께 둘 수 있다. */
+    #define SW_SCOPED_RACE_INTERNAL( kAccess, prefix, contextExpr )                           \
+        const ::sw::ScopedRaceAccess<::sw::RaceAccess::kAccess> SW_CONCAT( prefix, __LINE__ ) \
+        {                                                                                     \
+            contextExpr                                                                       \
         }
-    #define SW_SCOPED_RACE_WRITE()                                       \
-        const ::sw::ScopedRaceWrite SW_CONCAT( _swRaceWrite_, __LINE__ ) \
-        {                                                                \
-            this->_raceContext                                           \
-        }
-    #define SW_SCOPED_RACE_READ_OTHER( otherObj )                           \
-        const ::sw::ScopedRaceRead SW_CONCAT( _swRaceReadOther_, __LINE__ ) \
-        {                                                                   \
-            ( otherObj )._raceContext                                       \
-        }
-    #define SW_SCOPED_RACE_WRITE_OTHER( otherObj )                            \
-        const ::sw::ScopedRaceWrite SW_CONCAT( _swRaceWriteOther_, __LINE__ ) \
-        {                                                                     \
-            ( otherObj )._raceContext                                         \
-        }
+    #define SW_SCOPED_RACE_READ()                  SW_SCOPED_RACE_INTERNAL( Read, _swRaceRead_, this->_raceContext )
+    #define SW_SCOPED_RACE_WRITE()                 SW_SCOPED_RACE_INTERNAL( Write, _swRaceWrite_, this->_raceContext )
+    #define SW_SCOPED_RACE_READ_OTHER( otherObj )  SW_SCOPED_RACE_INTERNAL( Read, _swRaceReadOther_, ( otherObj )._raceContext )
+    #define SW_SCOPED_RACE_WRITE_OTHER( otherObj ) SW_SCOPED_RACE_INTERNAL( Write, _swRaceWriteOther_, ( otherObj )._raceContext )
 #else
     #define SW_RACE_CTX_MEMBER
     #define SW_SCOPED_RACE_READ()

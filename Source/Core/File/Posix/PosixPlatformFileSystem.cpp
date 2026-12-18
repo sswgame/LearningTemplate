@@ -13,6 +13,7 @@
 #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
     #include "Core/File/PlatformFileSystem.h"
     #include "Core/File/PlatformFileUtil.h"
+    #include "Core/Path/PathRules.h"
     #include "Core/Process/Process.h"
     #include "Core/String/StringBuilder.h"
     #include "Core/String/StringUtil.h"
@@ -63,6 +64,16 @@ namespace sw
 
             static int64 toTicks( const timespec& time ) { return static_cast<int64>( time.tv_sec ) * 10'000'000 + time.tv_nsec / 100 + kUnixEpochTicks; }
 
+            /** @brief `stat` 결과 @p info 를 @p outStatus 의 종류 · 크기 · 시각 · 읽기 전용에 옮깁니다(링크 칸은 부르는 쪽이 정한다). 상태를 묻는 세 길이 이 한 규칙을 쓴다. */
+            static void fillStatus( const struct stat& info, PlatformFileSystem::FileStatus& outStatus )
+            {
+                using FileKind        = PlatformFileSystem::FileKind;
+                outStatus._kind       = S_ISDIR( info.st_mode ) ? FileKind::Folder : ( S_ISREG( info.st_mode ) ? FileKind::File : FileKind::Other );
+                outStatus._size       = static_cast<uint64>( info.st_size );
+                outStatus._writeTicks = toTicks( info.st_mtim );
+                outStatus._bReadOnly  = ( info.st_mode & S_IWUSR ) == 0;
+            }
+
             static timespec fromTicks( const int64 ticks )
             {
                 const int64 sinceUnix = ticks - kUnixEpochTicks;
@@ -78,21 +89,6 @@ namespace sw
                 time.tv_nsec = static_cast<long>( rest * 100 );
                 return time;
             }
-
-            /** @brief 시그널에 끊긴 열기 @p openFn() 을 다시 부릅니다. 열지 못하면 음수입니다. */
-            template <typename OpenFn>
-            static int retryOpen( OpenFn openFn )
-            {
-                int descriptor = openFn();
-                while ( descriptor < 0 && errno == EINTR )
-                {
-                    descriptor = openFn();
-                }
-                return descriptor;
-            }
-
-            /** @brief 폴더 안 이름 하나(구분자 · `.` · `..` 없음)인지입니다. 연 폴더 밖을 가리키는 이름은 받지 않는다. */
-            static bool isChildName( string_view name ) { return name.empty() == false && name != "." && name != ".." && name.find_first_of( "/\\" ) == string_view::npos; }
 
             /**
              * @brief 연 폴더 서술자를 그 실제 자리와 함께 @p outFolder 에 담습니다. 자리를 읽지 못하면 닫고 false 입니다.
@@ -158,10 +154,8 @@ namespace sw
                             status._bLink = isLinkAt( dirfd( pDir ), pName );
                         if ( fstatat( dirfd( pDir ), pName, &info, 0 ) == 0 )
                         {
-                            status._kind       = S_ISDIR( info.st_mode ) ? FileKind::Folder : ( S_ISREG( info.st_mode ) ? FileKind::File : FileKind::Other );
-                            status._size       = static_cast<uint64>( info.st_size );
-                            status._writeTicks = toTicks( info.st_mtim );
-                            status._bReadOnly  = status._kind == FileKind::File && ( info.st_mode & S_IWUSR ) == 0; // `queryStatus` 와 같은 규칙
+                            fillStatus( info, status );
+                            status._bReadOnly = status._bReadOnly && status._kind == FileKind::File; // 나열은 폴더의 읽기 전용을 채우지 않는다(`forEachChild` 계약)
                         }
                     }
                     if ( visit( pContext, string_view{ pName }, status ) == false )
@@ -183,10 +177,7 @@ namespace sw
         outStatus._bLink = PosixFileSystemInternal::isLinkAt( AT_FDCWD, native.c_str() );
         if ( stat( native.c_str(), &info ) != 0 ) // 링크는 따라간다
             return false;
-        outStatus._kind       = S_ISDIR( info.st_mode ) ? FileKind::Folder : ( S_ISREG( info.st_mode ) ? FileKind::File : FileKind::Other );
-        outStatus._size       = static_cast<uint64>( info.st_size );
-        outStatus._writeTicks = PosixFileSystemInternal::toTicks( info.st_mtim );
-        outStatus._bReadOnly  = ( info.st_mode & S_IWUSR ) == 0;
+        PosixFileSystemInternal::fillStatus( info, outStatus );
         return true;
     }
 
@@ -194,17 +185,17 @@ namespace sw
     {
         if ( path.empty() )
             return false;
-        const int folderFd = PosixFileSystemInternal::retryOpen( [&path]
+        const int folderFd = PlatformFileUtil::retryInterruptedOpen( [&path]
         { return open( PosixFileSystemInternal::toNative( path ).c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC ); } );
         return PosixFileSystemInternal::holdFolder( folderFd, outFolder );
     }
 
     bool PlatformFileSystem::openHeldChildFolder( const HeldFolder& parent, string_view name, HeldFolder& outFolder )
     {
-        if ( PosixFileSystemInternal::isChildName( name ) == false || parent._handle < 0 )
+        if ( PathRules::isChildName( name ) == false || parent._handle < 0 )
             return false;
         const string childName{ name };
-        const int    folderFd = PosixFileSystemInternal::retryOpen( [&]
+        const int    folderFd = PlatformFileUtil::retryInterruptedOpen( [&]
         { return openat( static_cast<int>( parent._handle ), childName.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC ); } );
         return PosixFileSystemInternal::holdFolder( folderFd, outFolder );
     }
@@ -213,33 +204,33 @@ namespace sw
     {
         if ( folder._handle >= 0 )
             close( static_cast<int>( folder._handle ) );
-        folder._handle = HeldFolder::kClosedHandle;
+        folder._handle = kInvalidNativeFileHandle;
         folder._realPath.clear();
     }
 
     bool PlatformFileSystem::createChildFolder( const HeldFolder& parent, string_view name )
     {
-        if ( PosixFileSystemInternal::isChildName( name ) == false || parent._handle < 0 )
+        if ( PathRules::isChildName( name ) == false || parent._handle < 0 )
             return false;
         return mkdirat( static_cast<int>( parent._handle ), string( name ).c_str(), PosixFileSystemInternal::kFolderMode ) == 0; // umask 가 깎는다
     }
 
     FILE* PlatformFileSystem::createChildFile( const HeldFolder& parent, string_view name, const uint32 posixMode )
     {
-        if ( PosixFileSystemInternal::isChildName( name ) == false || parent._handle < 0 )
+        if ( PathRules::isChildName( name ) == false || parent._handle < 0 )
             return nullptr;
         const string childName{ name };
-        const int    fileFd = PosixFileSystemInternal::retryOpen( [&]
+        const int    fileFd = PlatformFileUtil::retryInterruptedOpen( [&]
         { return openat( static_cast<int>( parent._handle ), childName.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, static_cast<mode_t>( posixMode ) ); } );
         return PosixFileSystemInternal::toStream( fileFd, "wb" );
     }
 
     FILE* PlatformFileSystem::openChildForAppend( const HeldFolder& parent, string_view name )
     {
-        if ( PosixFileSystemInternal::isChildName( name ) == false || parent._handle < 0 )
+        if ( PathRules::isChildName( name ) == false || parent._handle < 0 )
             return nullptr;
         const string childName{ name };
-        const int    fileFd = PosixFileSystemInternal::retryOpen( [&]
+        const int    fileFd = PlatformFileUtil::retryInterruptedOpen( [&]
         { return openat( static_cast<int>( parent._handle ), childName.c_str(), O_WRONLY | O_APPEND | O_CREAT | O_NOFOLLOW | O_CLOEXEC, static_cast<mode_t>( kDefaultFileMode ) ); } );
         return PosixFileSystemInternal::toStream( fileFd, "ab" );
     }
@@ -247,7 +238,7 @@ namespace sw
     bool PlatformFileSystem::renameChild( const HeldFolder& fromParent, string_view fromName, const HeldFolder& toParent, string_view toName, const bool bReplace )
     {
         using Internal          = PosixFileSystemInternal;
-        const bool bNamesValid  = Internal::isChildName( fromName ) && Internal::isChildName( toName );
+        const bool bNamesValid  = PathRules::isChildName( fromName ) && PathRules::isChildName( toName );
         const bool bFoldersHeld = fromParent._handle >= 0 && toParent._handle >= 0;
         if ( bNamesValid == false || bFoldersHeld == false )
             return false;
@@ -286,7 +277,7 @@ namespace sw
 
     bool PlatformFileSystem::removeChild( const HeldFolder& parent, string_view name )
     {
-        if ( PosixFileSystemInternal::isChildName( name ) == false || parent._handle < 0 )
+        if ( PathRules::isChildName( name ) == false || parent._handle < 0 )
             return false;
         const string childName{ name };
         const int    folderFd = static_cast<int>( parent._handle );
@@ -300,7 +291,7 @@ namespace sw
 
     bool PlatformFileSystem::queryChildStatus( const HeldFolder& parent, string_view name, FileStatus& outStatus )
     {
-        if ( PosixFileSystemInternal::isChildName( name ) == false || parent._handle < 0 )
+        if ( PathRules::isChildName( name ) == false || parent._handle < 0 )
             return false;
         const string childName{ name };
         const int    folderFd = static_cast<int>( parent._handle );
@@ -311,10 +302,7 @@ namespace sw
         outStatus._bLink = S_ISLNK( info.st_mode );
         if ( outStatus._bLink && fstatat( folderFd, childName.c_str(), &info, 0 ) != 0 )
             return true; // 끊어진 링크도 항목이다
-        outStatus._kind       = S_ISDIR( info.st_mode ) ? FileKind::Folder : ( S_ISREG( info.st_mode ) ? FileKind::File : FileKind::Other );
-        outStatus._size       = static_cast<uint64>( info.st_size );
-        outStatus._writeTicks = PosixFileSystemInternal::toTicks( info.st_mtim );
-        outStatus._bReadOnly  = ( info.st_mode & S_IWUSR ) == 0;
+        PosixFileSystemInternal::fillStatus( info, outStatus );
         return true;
     }
 
@@ -346,11 +334,11 @@ namespace sw
     bool PlatformFileSystem::copyFileToChild( string_view source, const HeldFolder& parent, string_view name )
     {
         using Internal          = PosixFileSystemInternal;
-        const bool bTargetValid = Internal::isChildName( name ) && parent._handle >= 0;
+        const bool bTargetValid = PathRules::isChildName( name ) && parent._handle >= 0;
         if ( source.empty() || bTargetValid == false )
             return false;
         const string native   = Internal::toNative( source );
-        const int    sourceFd = Internal::retryOpen( [&native]
+        const int    sourceFd = PlatformFileUtil::retryInterruptedOpen( [&native]
         { return open( native.c_str(), O_RDONLY | O_CLOEXEC ); } );
         if ( sourceFd < 0 )
             return false;
@@ -362,7 +350,7 @@ namespace sw
         }
         // 없던 이름으로만 만든다(O_EXCL · O_NOFOLLOW) — 그 자리에 미리 둔 링크를 따라 밖에 쓰지 않는다. 원본의 권한 비트를 옮긴다.
         const string childName{ name };
-        const int    destinationFd = Internal::retryOpen( [&]
+        const int    destinationFd = PlatformFileUtil::retryInterruptedOpen( [&]
         { return openat( static_cast<int>( parent._handle ), childName.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, info.st_mode & Internal::kFileModeMask ); } );
         if ( destinationFd < 0 )
         {

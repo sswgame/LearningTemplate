@@ -12,12 +12,13 @@
 #include "Core/Concurrency/SeqlockCell.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionFwd.h"
+
 namespace sw
 {
     struct TypeInfo;
     struct EnumInfo;
     class TypeRegistry;
-    class StateIOBase;
     enum class ReflectBuiltinIndex : uint8; // 정의는 ReflectedValue.h — 이 머리는 그 표를 끌지 않는다
 
     /** @brief 형식 이름 하나의 레지스트리 사실입니다. 셋 다 비면 레지스트리가 모르는 이름입니다(처리기만 있는 형식일 수 있다). */
@@ -42,9 +43,6 @@ namespace sw
     class SW_API ReflectValueBinding
     {
     public:
-        /** @brief 값 형식이 낸 상태 코덱입니다(`PropertyInfo::StateValueFunction` 과 같은 꼴). */
-        using StateValueFunction = void ( * )( StateIOBase& io, void* pValue );
-
         ReflectValueBinding() noexcept = default;
         ReflectValueBinding( const ReflectValueBinding& other ) noexcept
             : _pStateValue{ other._pStateValue }

@@ -12,9 +12,9 @@
 #   // TARGET-DEFINE: <이름>=<값>  파서에 `-D<이름>=<값>` 을 대상 인자로 넘긴다(그 타깃의 컴파일 정의).
 #   // TARGET-OPTION: <옵션>     파서에 `--target-option <옵션>` 을 넘긴다(그 타깃의 컴파일 옵션).
 # 사례가 .cpp 면 산출물은 `<이름>.cpp.gen.inl` 하나라 EXPECT-GEN · EXPECT-NOT-GEN · EXPECT-META 가 모두 그 파일을 본다.
-# 입력: TARGET_ARGS · PARSER · FIXTURE · WORK_DIR · SOURCE_ROOT · GENERATED_DIR · BUILTINS · TEMPLATES · CONFIG · TYPES_LIST_NAME · ASSET_FIELDS_LIST_NAME · GEN_CPP_SUFFIX · GEN_META_CPP_SUFFIX · GEN_INLINE_SUFFIX
+# 입력: TARGET_ARGS · PARSER · FIXTURE · WORK_DIR · SOURCE_ROOT · GENERATED_DIR · BUILTINS · CONFIG · TYPES_LIST_NAME · ASSET_FIELDS_LIST_NAME · GEN_CPP_SUFFIX · GEN_META_CPP_SUFFIX · GEN_INLINE_SUFFIX
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
-sw_require_script_args(SCRIPT RunParserFixture DEFINED TARGET_ARGS PARSER FIXTURE WORK_DIR SOURCE_ROOT GENERATED_DIR BUILTINS TEMPLATES CONFIG
+sw_require_script_args(SCRIPT RunParserFixture DEFINED TARGET_ARGS PARSER FIXTURE WORK_DIR SOURCE_ROOT GENERATED_DIR BUILTINS CONFIG
 	TYPES_LIST_NAME ASSET_FIELDS_LIST_NAME GEN_CPP_SUFFIX GEN_META_CPP_SUFFIX GEN_INLINE_SUFFIX)
 
 set(module "ParserFixture")
@@ -93,7 +93,6 @@ execute_process(
 		--input "${batch_header}"
 		--output "${WORK_DIR}"
 		--builtins "${BUILTINS}"
-		--emit-templates "${TEMPLATES}"
 		--module "${module}"
 		--module-local
 		--config "${CONFIG}"

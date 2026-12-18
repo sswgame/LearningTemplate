@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPCacheStore.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Time/IClock.h"
@@ -764,12 +765,12 @@ namespace sw
                 if ( bTransportHasThread )
                 {
                     // I/O 스레드의 받기 · 닫힘 콜백이 깨운다(`_subscribeProgress`). 조건은 위에서 잠금 안에서 봤다.
-                    (void)_subscribeProgress.wait_for( lock, std::chrono::nanoseconds( remaining.toNanoseconds() ) );
+                    (void)_subscribeProgress.wait_for( lock, remaining.toChrono() );
                     continue;
                 }
             }
             // I/O 스레드가 없으면 이 스레드가 전송을 돌린다 — 소켓에 일이 생길 때까지 전송 안에서 기다린다(`HTTPClient::waitForProgress` 와 같다).
-            (void)_transport->pollIO( static_cast<int32>( remaining.toMilliseconds() ) + 1 );
+            (void)_transport->pollIO( remaining.toWaitMilliseconds() );
         }
         SW_LOG_WARNING_ID( "RespCacheStore.RESPSubscriptionNotConfirmed", "RESP subscription was not confirmed within %# ms", _settings->_timeout.toMilliseconds() );
     }

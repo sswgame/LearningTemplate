@@ -48,7 +48,7 @@ namespace sw
             /** @brief 칸의 값(컨테이너면 원소)이 시간 길이(`sw::Duration`)인지 형식의 정체로 봅니다. */
             static bool isDurationValue( const ParsedPropertyInfo& prop, const CXType valueType )
             {
-                const string identity = prop._bIsContainer == SW_TRUE ? prop._containerTree->_elementIdentity : CursorReader::getTypeIdentity( valueType );
+                const string identity = prop._container._bIsContainer == SW_TRUE ? prop._container._elementIdentity : CursorReader::getTypeIdentity( valueType );
                 return identity == typeidentity::kDuration;
             }
 
@@ -79,9 +79,7 @@ namespace sw
             /** @brief 조건식이 보는 이름이 @p type 이 선언한 프로퍼티(C++ 이름)인지 봅니다. */
             static bool hasEditConditionSubject( const ParsedTypeInfo& type, const string_view text )
             {
-                const string_view name = ParsedEditCondition::split( text )._subject;
-                return VectorUtil::containsIf( type._listProperty, [name]( const ParsedPropertyInfo& prop )
-                { return string_view( prop._memberName ) == name; } );
+                return type.findProperty( ParsedEditCondition::split( text )._subject ) != nullptr;
             }
 
             /** @brief @p type 이 부모를 가리키는 칸(`InheritParent`)을 선언했는지 봅니다. */
@@ -121,7 +119,7 @@ namespace sw
         {
             if ( prop._repNotify.empty() )
                 continue;
-            const string                 owner           = CursorReader::makeMemberOwnerName( type._fullyQualifiedName, prop._name );
+            const string                 owner           = TypeSpelling::joinScope( type._fullyQualifiedName, prop._name );
             const ParsedMethodSignature* pSignature      = DeclarationValidatorInternal::findMethodSignature( listMethodSignature, prop._repNotify, 1 );
             const bool                   bTakesOld       = pSignature != nullptr && pSignature->_listParameterTypeName.size() == 1;
             const bool                   bOldTypeDiffers = bTakesOld && pSignature->_listParameterTypeName[0] != prop._typeName;
@@ -143,9 +141,9 @@ namespace sw
         bool bValid = true;
         for ( const ParsedPropertyInfo& prop : type._listProperty )
         {
-            const string owner = CursorReader::makeMemberOwnerName( type._fullyQualifiedName, prop._name );
+            const string owner = TypeSpelling::joinScope( type._fullyQualifiedName, prop._name );
             // 기본값은 칸 하나에 넣는 대입으로 생성된다(`_pApplyDefault`) — 컨테이너는 읽기가 원소를 채우므로 기본값 자리가 없다.
-            if ( prop._defaultValue.empty() == false && prop._bIsContainer == SW_TRUE )
+            if ( prop._defaultValue.empty() == false && prop._container._bIsContainer == SW_TRUE )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYDefaultContainer", type._site, "PROPERTY( Default = \"%#\" ) on '%#' - a container has no single default value. Initialize it in C++.",
                                         prop._defaultValue, owner );
@@ -225,7 +223,7 @@ namespace sw
         {
             for ( const string& alias : prop._listAlias )
             {
-                const string owner = CursorReader::makeMemberOwnerName( type._fullyQualifiedName, prop._name );
+                const string owner = TypeSpelling::joinScope( type._fullyQualifiedName, prop._name );
                 for ( const ParsedPropertyInfo& other : listProperty )
                 {
                     if ( StringUtil::equals( alias, other._name, TextCase::IgnoreCase ) )
@@ -349,7 +347,7 @@ namespace sw
             return false;
         }
 
-        const bool bFixedArrayOfContainers = fieldType.kind == CXType_ConstantArray && prop._containerTree != nullptr && prop._containerTree->_elementNested != nullptr;
+        const bool bFixedArrayOfContainers = fieldType.kind == CXType_ConstantArray && prop._container._elementNested != nullptr;
         if ( bFixedArrayOfContainers )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYFixedArray", site, "PROPERTY() on '%#' is a fixed array of containers - use a container of containers (vector<array<…>>) instead.", owner );
@@ -363,7 +361,7 @@ namespace sw
         if ( prop._bInterp == SW_FALSE )
             return true;
         const BuiltinTypeTraits* pTraits             = typeNameMap.findTraits( prop._typeName );
-        const bool               bAnimatableProperty = pTraits != nullptr && pTraits->hasRole( ReflectBuiltinRole::Interp ) && prop._bIsContainer == SW_FALSE && prop._bIsBitField == SW_FALSE;
+        const bool               bAnimatableProperty = pTraits != nullptr && pTraits->hasRole( ReflectBuiltinRole::Interp ) && prop._container._bIsContainer == SW_FALSE && prop._bIsBitField == SW_FALSE;
         if ( bAnimatableProperty )
             return true;
         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYInterpOnly", site,
@@ -434,11 +432,11 @@ namespace sw
     {
         if ( prop._bRuntimeState == SW_FALSE || prop._bIsBitField == SW_TRUE )
             return true;
-        if ( prop._bIsContainer == SW_TRUE )
+        if ( prop._container._bIsContainer == SW_TRUE )
         {
             // 컨테이너는 표(`ReflectBuiltins.xxx` CONTAINER 줄)의 State 역할 — 순서가 정해지고 원소를 제자리에서 쓰는 시퀀스만 원소 차례대로 실린다.
-            const ContainerTypeRule* pRule    = containerTypeMap.findByWrapperStem( prop._containerType );
-            const bool               bNested  = prop._containerTree != nullptr && prop._containerTree->_elementNested != nullptr && prop._containerTree->_elementNested->_bIsContainer == SW_TRUE;
+            const ContainerTypeRule* pRule    = containerTypeMap.findByWrapperStem( prop._container._containerType );
+            const bool               bNested  = prop._container._elementNested != nullptr && prop._container._elementNested->_bIsContainer == SW_TRUE;
             const bool               bCarried = pRule != nullptr && pRule->_bState == SW_TRUE && bNested == false;
             if ( bCarried == false )
             {
@@ -449,7 +447,7 @@ namespace sw
                 return false;
             }
         }
-        const string&            leafType = prop._bIsContainer == SW_TRUE ? prop._elementTypeName : prop._typeName;
+        const string&            leafType = prop.getLeafTypeName();
         const BuiltinTypeTraits* pTraits  = typeNameMap.findTraits( leafType );
         if ( pTraits == nullptr || pTraits->hasRole( ReflectBuiltinRole::State ) ) // 내장 타입이 아니면 열거 · 반사 구조체다 — 실행 중 판정(`StateIO::reflected`)이 맡는다
             return true;

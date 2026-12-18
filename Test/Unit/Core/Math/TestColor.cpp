@@ -93,6 +93,11 @@ SW_TEST_CASE( ColorTest, SrgbConversionRoundTrips )
     SW_EXPECT_NEAR( srgb._r, back._r, 1e-4f );
     SW_EXPECT_NEAR( srgb._g, back._g, 1e-4f );
     SW_EXPECT_NEAR( srgb._b, back._b, 1e-4f );
+    // 채널 하나 판은 색 판과 같은 식이다(에디터 미리보기 · 임포터가 부른다).
+    SW_EXPECT_NEAR( linear._g, Color::decodeSRGB( srgb._g ), 1e-7f );
+    SW_EXPECT_NEAR( back._g, Color::encodeSRGB( linear._g ), 1e-7f );
+    // 벡터 휘도는 색 휘도와 같다.
+    SW_EXPECT_NEAR( srgb.getLuminance(), Color::getLuminance( float3{ srgb._r, srgb._g, srgb._b } ), 1e-7f );
 }
 
 /**

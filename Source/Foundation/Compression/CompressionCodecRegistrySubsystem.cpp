@@ -37,6 +37,18 @@ namespace sw
         return s_activeRegistrySlot.get();
     }
 
+    shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::findCodec( CompressionCodecKind type, const CompressionCodecRegistrySubsystem* pRegistry )
+    {
+        if ( pRegistry == nullptr )
+            pRegistry = getActive();
+        if ( pRegistry == nullptr )
+        {
+            SW_LOG_ERROR_ID( "Compression.NoRegistry", "No codec registry is bound - codec %# cannot be looked up", static_cast<uint32>( type ) );
+            return nullptr;
+        }
+        return pRegistry->getCodec( type );
+    }
+
     CompressionCodecRegistrySubsystem::CompressionCodecRegistrySubsystem()
         : _mutex{}
         , _mapCodec{}
@@ -46,7 +58,7 @@ namespace sw
 
     CompressionCodecRegistrySubsystem::~CompressionCodecRegistrySubsystem()
     {
-        // 슬롯 등록을 먼저 걷는다 — 소유자가 사라진 뒤의 압축 경로(`CompressionStream`)가 해제된 레지스트리를 읽지 않고 내장 코덱으로 간다. 다른 쪽이 건 토큰은 그쪽이 먼저 놓는다.
+        // 슬롯 등록을 먼저 걷는다 — 소유자가 사라진 뒤의 압축 경로(`CompressionStream`)는 해제된 레지스트리를 읽지 않고 실패한다. 다른 쪽이 건 토큰은 그쪽이 먼저 놓는다.
         _activeSubscription.reset();
         SW_ASSERT( s_activeRegistrySlot.get() != this && "CompressionCodecRegistrySubsystem destroyed while still bound as the active registry - release the bindActive token first" );
     }
@@ -61,9 +73,8 @@ namespace sw
     void CompressionCodecRegistrySubsystem::shutdown()
     {
         ScopedLock<mutex> lock{ _mutex };
+        // 구독 번호도 함께 사라진다 — 다시 선 뒤(`initialize` 의 내장 코덱) 옛 구독이 풀려도 같은 종류의 새 등록을 거두지 않는다.
         _mapCodec.clear();
-        // 등록 구독의 주인 표도 비운다. 남기면 다시 선 뒤(`initialize` 의 내장 코덱) 옛 구독이 풀릴 때 같은 종류의 새 등록을 거둔다.
-        _mapOwner.clear();
     }
 
     Subscription CompressionCodecRegistrySubsystem::registerCodec( unique_ptr<ICompressionCodec> codec )
@@ -77,9 +88,8 @@ namespace sw
         uint64 id{ 0 };
         {
             ScopedLock<mutex> lock{ _mutex };
-            _mapCodec[type] = std::move( codec );
             id              = _ownerIDAllocator.allocate();
-            _mapOwner[type] = id; // 교체 — 옛 구독은 이제 아무것도 거두지 않는다
+            _mapCodec[type] = CodecEntry{ shared_ptr<ICompressionCodec>( std::move( codec ) ), id }; // 교체 — 옛 구독은 이제 아무것도 거두지 않는다
         }
         return _subscriptions.issue( id );
     }
@@ -87,12 +97,11 @@ namespace sw
     void CompressionCodecRegistrySubsystem::releaseSubscription( uint64 id )
     {
         ScopedLock<mutex> lock{ _mutex };
-        for ( auto it = _mapOwner.begin(); it != _mapOwner.end(); ++it )
+        for ( auto it = _mapCodec.begin(); it != _mapCodec.end(); ++it )
         {
-            if ( it->second != id )
+            if ( it->second._ownerID != id )
                 continue;
-            _mapCodec.erase( it->first );
-            _mapOwner.erase( it );
+            _mapCodec.erase( it );
             return;
         }
     }
@@ -102,7 +111,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         const auto        iter = _mapCodec.find( type );
         if ( iter != _mapCodec.end() )
-            return iter->second;
+            return iter->second._pCodec;
 
         return nullptr;
     }
@@ -110,10 +119,10 @@ namespace sw
     shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::getCodec( string_view name ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        for ( const auto& [key, codec] : _mapCodec )
+        for ( const auto& [key, entry] : _mapCodec )
         {
-            if ( codec != nullptr && name == codec->getCodecName() )
-                return codec;
+            if ( entry._pCodec != nullptr && name == entry._pCodec->getCodecName() )
+                return entry._pCodec;
         }
         return nullptr;
     }
@@ -126,8 +135,8 @@ namespace sw
 
     void CompressionCodecRegistrySubsystem::registerBuiltinCodecs()
     {
-        _mapCodec[CompressionCodecKind::None] = sw::make_shared<NullCompressionCodec>();
-        _mapCodec[CompressionCodecKind::RLE]  = sw::make_shared<RLECompressionCodec>();
+        _mapCodec[CompressionCodecKind::None] = CodecEntry{ sw::make_shared<NullCompressionCodec>(), 0 };
+        _mapCodec[CompressionCodecKind::RLE]  = CodecEntry{ sw::make_shared<RLECompressionCodec>(), 0 };
     }
 
 } // namespace sw

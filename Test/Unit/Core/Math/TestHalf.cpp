@@ -234,7 +234,7 @@ SW_TEST_CASE( HalfTest, VectorsStoreComponentwise )
     SW_EXPECT_NEAR( 0.2f, back4._y, 0.2f * 0.0005f );
     SW_EXPECT_NEAR( 0.3f, back4._z, 0.3f * 0.0005f );
     SW_EXPECT_EQUAL( 1.0f, back4._w );
-    SW_EXPECT_EQUAL( 0x3C00u, static_cast<uint32>( packed4._w.getBits() ) );
+    SW_EXPECT_EQUAL( 0x3C00u, static_cast<uint32>( packed4._arrValue[3].getBits() ) );
 }
 
 /**

@@ -15,7 +15,7 @@ namespace sw
         /** @brief 에셋 id 비교 규칙의 글자 하나입니다(`normalizePath` 와 같다: `\` → `/`, 모든 OS 에서 소문자). */
         utf8 foldAssetIDChar( utf8 ch )
         {
-            return ch == '\\' ? '/' : StringUtil::toLowerChar( ch );
+            return ch == '\\' ? '/' : CharUtil::toLower( ch );
         }
     } // namespace
 
@@ -99,7 +99,7 @@ namespace sw
         if ( ext.front() != '.' )
             sb.append( '.' );
         sb.append( ext );
-        return string( sb.view() );
+        return sb.toString();
     }
 
     string_view PathText::removeExtension( string_view fileName )
@@ -125,10 +125,7 @@ namespace sw
         outPath.assign( path.data(), path.size() );
         for ( utf8& ch : outPath )
         {
-            if ( ch == '\\' )
-                ch = '/';
-            else
-                ch = StringUtil::toLowerChar( ch );
+            ch = foldAssetIDChar( ch );
         }
     }
 
@@ -202,35 +199,21 @@ namespace sw
             return {};
         }
 
-        const string_view r = PathRules::trimTrailingSlashes( root );
-
-        if ( relative.empty() )
-            return normalizeSeparators( r );
-
         string_view rel = relative;
         while ( rel.empty() == false && PathRules::isSeparator( rel.front() ) )
         {
             rel.remove_prefix( 1 );
         }
 
-        StringBuilder<constant::buffer::kMax512> sb;
-        sb.ensureCapacity( r.size() + 1 + rel.size() );
-        for ( const utf8 ch : r )
-        {
-            sb.append( ( ch == '\\' ) ? '/' : ch );
-        }
-
+        string result{ PathRules::trimTrailingSlashes( root ) };
         if ( rel.empty() == false )
         {
-            if ( sb.view().empty() == false && sb.view().back() != '/' )
-                sb.append( '/' );
-            for ( const utf8 ch : rel )
-            {
-                sb.append( ( ch == '\\' ) ? '/' : ch );
-            }
+            if ( result.empty() == false && PathRules::isSeparator( result.back() ) == false )
+                result.push_back( '/' );
+            result.append( rel );
         }
-
-        return string( sb.view() );
+        StringUtil::replaceChar( result, '\\', '/' );
+        return result;
     }
 
     bool PathText::hasParentComponent( string_view path )
@@ -258,6 +241,21 @@ namespace sw
         const string_view rootText               = PathRules::trimTrailingSlashes( root );
         const bool        bRootEndsWithSeparator = PathRules::isSeparator( rootText.back() );
         outRelative                              = normalizeSeparators( path.substr( rootText.size() + ( bRootEndsWithSeparator ? 0 : 1 ) ) );
+        return true;
+    }
+
+    bool PathText::tryStripFolderPrefix( string_view key, string_view folderKey, string_view& outRest )
+    {
+        if ( key.size() < folderKey.size() || key.compare( 0, folderKey.size(), folderKey ) != 0 )
+            return false;
+        if ( key.size() == folderKey.size() )
+        {
+            outRest = {};
+            return true;
+        }
+        if ( key[folderKey.size()] != '/' )
+            return false; // `<folder>x` 는 다른 폴더다
+        outRest = key.substr( folderKey.size() + 1 );
         return true;
     }
 

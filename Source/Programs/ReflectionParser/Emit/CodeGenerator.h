@@ -1,6 +1,6 @@
 /**
  * @file CodeGenerator.h
- * @brief 입력 하나에서 모은 타입 · 열거형으로 산출물(.gen.cpp · .gen.h · .gen.meta.cpp · .cpp.gen.inl)의 내용을 만듭니다(골격은 .tpl, 분기는 CodeEmit).
+ * @brief 입력 하나에서 모은 타입 · 열거형으로 산출물(.gen.cpp · .gen.h · .gen.meta.cpp · .cpp.gen.inl)의 내용을 만듭니다(글은 모두 C++ 의 CodeEmit · 서식 글로 낸다 — 언리얼 UHT 와 같은 자리).
  * @details 파일에 쓰는 일(내용이 같으면 건너뛰기 · 이름 충돌 검사 · 스탬프)은 `ReflectionPipeline` 이 합니다. 여기는 DTO 를
  *          텍스트로 바꾸기만 하므로 파일 없이 불러 볼 수 있습니다. 등록 코드는 CodeGenerator.cpp, 프로퍼티 서술자 표는
  *          CodeGeneratorProperty.cpp, 에디터 메타데이터는 CodeGeneratorEditorMetadata.cpp 가 만든다.
@@ -9,11 +9,11 @@
 #include "Core/CoreMinimal.h"
 
 #include "Programs/ReflectionParser/Emit/CodeEmit.h"
-#include "Programs/ReflectionParser/Run/ParserSession.h"
 
 namespace sw
 {
     class LayoutSchemaGenerator;
+    struct ParserSession;
     struct ParsedEnumInfo;
     struct ParsedFunctionInfo;
     struct ParsedHeader;
@@ -55,9 +55,6 @@ namespace sw
          *          배포 구성(`SW_SHIPPING`)에서 전처리로 빠진다. 파서가 그 .cpp 를 다시 읽을 때는 전체가 빠진다(`__REFLECT_PARSER__`).
          */
         string makeInlineText() const;
-
-        /** @brief 마지막 `makeSourceText` · `makeInlineText` 가 방출 함수 구역마다 낸 바이트입니다(`ReflectionParser.EmitBytes`). 구역 밖(이름공간 줄 등)은 세지 않는다. */
-        const CodeEmitByteReport& getEmitBytes() const { return _emitBytes; }
 
     private:
         // ------------------------------------------------------------------------------
@@ -107,8 +104,6 @@ namespace sw
         static string makeCtorLookupName( const ParsedFunctionInfo& method, const ParserSession& session );
         /** @brief 검증 함수 @p name 을 부르는 `ReflectValidateFunction` 람다입니다. const 든 아니든 부를 수 있게 인스턴스를 그 타입으로 돌려 부른다. */
         static string makeValidateLambda( const string& name );
-        /** @brief 로드된 EmitTemplateLibrary 골격을 렌더해 버퍼에 붙입니다. */
-        void appendTemplate( CodeEmitBuffer& outBuffer, EmitTemplate kind, const EmitTemplateLibrary::TemplateVars vars ) const;
 
     private:
         const ParsedHeader&          _header;
@@ -116,7 +111,5 @@ namespace sw
         const ParserSession&         _session;
         string                       _sourceFilePath;
         string                       _moduleName; ///< `--module` 그대로 - 경로 글자로 모듈을 추측하지 않는다(런타임 등록 · 내림이 이 이름을 쓴다)
-        /// @brief 방출 바이트 계측입니다. 계측은 출력 글을 바꾸지 않아 `const` 방출 함수가 채운다(생성기 하나는 한 스레드가 쓴다).
-        mutable CodeEmitByteReport _emitBytes;
     };
 } // namespace sw

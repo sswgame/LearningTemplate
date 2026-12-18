@@ -62,10 +62,11 @@ SW_TEST_CASE( TextureLayerBakeTest, ClampsOutOfRangeValues )
     using Constants = sw::TextureLayerBakeConstants;
     SW_EXPECT_EQUAL( 0u, Constants::encodeUnorm16( -1.0f, 0.0f, 1.0f ) );
     SW_EXPECT_EQUAL( 65535u, Constants::encodeUnorm16( 9.0f, 0.0f, 1.0f ) );
-    SW_EXPECT_EQUAL( 255u, Constants::encodeUnorm8( 2.0f ) );
     sw::TextureLayerBakeLayer plain{};
-    Constants                 constants{};
+    plain._roughness = 2.0f; // 8 비트 칸도 끝에서 자른다
+    Constants constants{};
     constants.packLayer( plain );
+    SW_EXPECT_EQUAL( 255u, constants.at( Constants::RootDword::Surface ) & 0xFFu );
     SW_EXPECT_EQUAL( 0u, constants.at( Constants::RootDword::RotationFlags ) & ( Constants::kFlagPlaced | Constants::kFlagMirror ) );
 }
 

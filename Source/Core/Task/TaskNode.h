@@ -18,6 +18,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/Memory/MemoryTag.h"
+#include "Core/String/fixed_string.h"
 #include "Core/Task/LockFreeObjectPool.h"
 #include "Core/Task/TaskArgs.h"
 #include "Core/Task/TaskHandle.h"
@@ -188,6 +189,39 @@ namespace sw
 namespace sw
 {
     /**
+     * @class TaskDebugName
+     * @brief 태스크 · 스테이지의 디버그 · 프로파일 이름 칸입니다. 배포는 칸이 없고 빈 글을 돌려준다 — 두 노드가 `#if` 를 따로 두지 않게 한 곳에 모았다.
+     */
+    class TaskDebugName
+    {
+    public:
+        /** @brief 이름을 담습니다(넘치면 글자 경계에서 잘라 표지를 붙인다). 풀에서 다시 쓰는 노드라 빈 이름도 덮어쓴다. */
+        void assign( [[maybe_unused]] string_view name )
+        {
+#if !defined( SW_SHIPPING )
+            _text.assignTruncated( name );
+#endif
+        }
+        /** @brief 이름입니다. 없으면(배포 포함) 빈 글입니다. */
+        const utf8* c_str() const
+        {
+#if !defined( SW_SHIPPING )
+            return _text.c_str();
+#else
+            return "";
+#endif
+        }
+
+    private:
+#if !defined( SW_SHIPPING )
+        fixed_string<TaskProfileHook::kNameCapacity> _text;
+#endif
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
      * @brief 스테이지입니다. 태스크 그룹의 완료를 기다리는 단위로, 매니저의 풀에서 오고 침입형 참조 계수로 수명을 관리합니다.
      * @details 스테이지는 남은 수만 셉니다. 태스크를 붙들지 않습니다. 태스크의 수명은 핸들과 큐가 잡은 참조가 정하고,
      *          스테이지는 완료 통지가 올 곳일 뿐입니다(태스크 목록을 들지 않으므로 `addTask` 마다 잠금 · 참조 계수 왕복이 없습니다).
@@ -202,30 +236,11 @@ namespace sw
         JoinCounter   _join;
         atomic<int32> _refCount{ 0 };
         TaskNodePool* _pPool{ nullptr };
-#if !defined( SW_SHIPPING )
-        utf8 _arrName[TaskProfileHook::kNameCapacity + 1]{}; ///< 디버그 · 프로파일 이름(`createStage( name )`). 비어 있으면 대기 구간을 내지 않는다
-#endif
+        TaskDebugName _name; ///< 디버그 · 프로파일 이름(`createStage( name )`). 비어 있으면 대기 구간을 내지 않는다
 
         void retain() { _refCount.fetch_add( 1, std::memory_order_relaxed ); }
         /** @brief 마지막 참조가 놓이면 풀로 돌아갑니다. */
         void release();
-
-        /** @brief 디버그 · 프로파일 이름을 정합니다(용량을 넘으면 잘라 담습니다). 풀에서 다시 쓰는 노드라 빈 이름도 덮어쓴다. 배포는 이름 칸이 없다. */
-        void setName( [[maybe_unused]] string_view name )
-        {
-#if !defined( SW_SHIPPING )
-            TaskProfileHook::copyName( _arrName, name );
-#endif
-        }
-        /** @brief 디버그 · 프로파일 이름입니다. 없으면(배포 포함) 빈 글입니다. */
-        const utf8* getName() const
-        {
-#if !defined( SW_SHIPPING )
-            return _arrName;
-#else
-            return "";
-#endif
-        }
     };
 } // namespace sw
 
@@ -233,17 +248,15 @@ namespace sw
 {
     /**
      * @struct InlineSuccessorList
-     * @brief 후속 태스크 목록을 인라인 버퍼(최대 4개)에 담아 힙 할당을 피하는 small-vector 구조체입니다.
+     * @brief 후속 태스크 목록입니다. 넷까지는 노드 안 인라인 버퍼(`small_vector`)라 힙 할당이 없다. 닫힘 표시와 잠금을 함께 든다.
      */
     struct InlineSuccessorList
     {
         static constexpr uint32 kInlineCapacity = 4;
 
-        uint32                        _count{ 0 };
-        bool                          _bClosed{ false }; ///< 이 태스크가 끝나 후속을 이미 풀었다. 더 붙일 수 없다(`tryPushBack` 이 false)
-        TaskNode*                     _arrInlineNode[kInlineCapacity]{};
-        unique_ptr<vector<TaskNode*>> _pOverflow;
-        mutable SpinLock              _lock;
+        small_vector<TaskNode*, kInlineCapacity> _listNode;
+        bool                                     _bClosed{ false }; ///< 이 태스크가 끝나 후속을 이미 풀었다. 더 붙일 수 없다(`tryPushBack` 이 false)
+        mutable SpinLock                         _lock;
 
         void lock() const noexcept SW_ACQUIRE_LOCK( _lock ) { _lock.lock(); }
         void unlock() const noexcept SW_RELEASE_LOCK( _lock ) { _lock.unlock(); }
@@ -262,17 +275,7 @@ namespace sw
                 unlock();
                 return false;
             }
-            if ( _count < kInlineCapacity )
-            {
-                _arrInlineNode[_count++] = pNode;
-            }
-            else
-            {
-                if ( _pOverflow == nullptr )
-                    _pOverflow = make_unique<vector<TaskNode*>>();
-                _pOverflow->push_back( pNode );
-                ++_count;
-            }
+            _listNode.push_back( pNode );
             unlock();
             return true;
         }
@@ -285,17 +288,9 @@ namespace sw
         void appendTo( vector<TaskNode*>& outList ) const
         {
             lock();
-            const uint32 inlineCount = _count < kInlineCapacity ? _count : kInlineCapacity;
-            for ( uint32 index = 0; index < inlineCount; ++index )
+            for ( TaskNode* pNode : _listNode )
             {
-                outList.push_back( _arrInlineNode[index] );
-            }
-            if ( _pOverflow != nullptr )
-            {
-                for ( TaskNode* pNode : *_pOverflow )
-                {
-                    outList.push_back( pNode );
-                }
+                outList.push_back( pNode );
             }
             unlock();
         }
@@ -304,26 +299,14 @@ namespace sw
         template <typename Func>
         void closeAndForEach( Func&& func )
         {
-            TaskNode*         arrInlineCopy[kInlineCapacity]{};
-            uint32            inlineCopyCount{ 0 };
-            vector<TaskNode*> listOverflowCopy;
-
+            // 잠금 밖에서 부르려고 사본을 뜬다(넷까지는 사본도 인라인이다). 닫힌 뒤로는 목록이 바뀌지 않는다.
+            small_vector<TaskNode*, kInlineCapacity> listCopy;
             lock();
-            _bClosed        = true;
-            inlineCopyCount = _count < kInlineCapacity ? _count : kInlineCapacity;
-            for ( uint32 index = 0; index < inlineCopyCount; ++index )
-            {
-                arrInlineCopy[index] = _arrInlineNode[index];
-            }
-            if ( _pOverflow != nullptr )
-                listOverflowCopy = *_pOverflow;
+            _bClosed = true;
+            listCopy = _listNode;
             unlock();
 
-            for ( uint32 index = 0; index < inlineCopyCount; ++index )
-            {
-                func( arrInlineCopy[index] );
-            }
-            for ( TaskNode* pNode : listOverflowCopy )
+            for ( TaskNode* pNode : listCopy )
             {
                 func( pNode );
             }
@@ -342,9 +325,7 @@ namespace sw
      */
     struct TaskNode
     {
-#if !defined( SW_SHIPPING )
-        utf8 _arrName[TaskProfileHook::kNameCapacity + 1]{};
-#endif
+        TaskDebugName       _name; ///< 디버깅 · 프로파일링 이름
         InlineSuccessorList _successors;
         /**
          * @brief `whenAny` 트리거만 채우는 숨은 후속입니다(트리거가 후속의 의존 수를 직접 내리는 간선 — 후속 목록에 없다). 참조를 하나 잡는다.
@@ -417,23 +398,6 @@ namespace sw
         void release();
         /** @brief 선행 하나가 채워졌음을 알립니다. 마지막이었으면 소유 매니저가 큐에 넣습니다. */
         void resolveOneDependency();
-
-        /** @brief 디버깅 · 프로파일링용 이름을 정합니다(용량을 넘으면 잘라 담습니다). 배포는 이름 칸이 없다. */
-        void setName( [[maybe_unused]] string_view name )
-        {
-#if !defined( SW_SHIPPING )
-            TaskProfileHook::copyName( _arrName, name );
-#endif
-        }
-        /** @brief 디버깅 · 프로파일링용 이름입니다. 없으면(배포 포함) 빈 글입니다. */
-        const utf8* getName() const
-        {
-#if !defined( SW_SHIPPING )
-            return _arrName;
-#else
-            return "";
-#endif
-        }
     };
 } // namespace sw
 

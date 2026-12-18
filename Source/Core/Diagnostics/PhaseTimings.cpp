@@ -2,9 +2,8 @@
 
 #include "Core/Diagnostics/PhaseTimings.h"
 
-#include "Core/Base/Constants.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 #include "Core/Time/MonotonicClock.h"
 
 namespace sw
@@ -23,15 +22,23 @@ namespace sw
         _lastMark = now;
     }
 
+    uint32 PhaseTimings::findIndex( const utf8* pPhaseName ) const
+    {
+        uint32 index = 0;
+        while ( index < _phaseCount && StringUtil::equals( _arrPhaseName[index], pPhaseName ) == false )
+        {
+            ++index;
+        }
+        return index;
+    }
+
     void PhaseTimings::add( const utf8* pPhaseName, Duration elapsed )
     {
-        for ( uint32 index = 0; index < _phaseCount; ++index )
+        const uint32 foundIndex = findIndex( pPhaseName );
+        if ( foundIndex < _phaseCount )
         {
-            if ( StringUtil::equals( _arrPhaseName[index], pPhaseName ) )
-            {
-                _arrPhaseDuration[index] += elapsed;
-                return;
-            }
+            _arrPhaseDuration[foundIndex] += elapsed;
+            return;
         }
         SW_ASSERT( _phaseCount < kMaxPhaseCount && "단계 수가 상한을 넘었다 - kMaxPhaseCount 를 올린다" );
         if ( _phaseCount >= kMaxPhaseCount )
@@ -43,28 +50,20 @@ namespace sw
 
     Duration PhaseTimings::findDuration( const utf8* pPhaseName ) const
     {
-        for ( uint32 index = 0; index < _phaseCount; ++index )
-        {
-            if ( StringUtil::equals( _arrPhaseName[index], pPhaseName ) )
-                return _arrPhaseDuration[index];
-        }
-        return Duration::zero();
+        const uint32 foundIndex = findIndex( pPhaseName );
+        return foundIndex < _phaseCount ? _arrPhaseDuration[foundIndex] : Duration::zero();
     }
 
     string PhaseTimings::describe() const
     {
         const MonotonicNanoseconds end = MonotonicClock::now();
-        string                     text;
-        utf8                       arrPart[constant::buffer::kMax64]{};
+        StringBuilder              text;
         for ( uint32 index = 0; index < _phaseCount; ++index )
         {
-            formatTruncated( arrPart, constant::buffer::kMax64, "%#%# %# ms", index == 0 ? "" : ", ", _arrPhaseName[index], _arrPhaseDuration[index].toMilliseconds() );
-            text += arrPart;
+            text.appendFormat( "%# %# ms, ", _arrPhaseName[index], _arrPhaseDuration[index].toMilliseconds() );
         }
-        formatTruncated( arrPart, constant::buffer::kMax64, "%#rest %# ms (total %# ms)", _phaseCount == 0 ? "" : ", ", ( end - _lastMark ).toMilliseconds(),
-                         ( end - _start ).toMilliseconds() );
-        text += arrPart;
-        return text;
+        text.appendFormat( "rest %# ms (total %# ms)", ( end - _lastMark ).toMilliseconds(), ( end - _start ).toMilliseconds() );
+        return text.toString();
     }
 
     ScopedPhaseTiming::ScopedPhaseTiming( PhaseTimings& table, const utf8* pPhaseName )

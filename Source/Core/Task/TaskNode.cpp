@@ -10,25 +10,12 @@ namespace sw
     void InlineSuccessorList::clearAndRelease()
     {
         lock();
-        const uint32 inlineCount = MathUtil::min<uint32>( _count, kInlineCapacity );
-        for ( uint32 index = 0; index < inlineCount; ++index )
+        for ( TaskNode* pNode : _listNode )
         {
-            if ( _arrInlineNode[index] != nullptr )
-            {
-                _arrInlineNode[index]->release();
-                _arrInlineNode[index] = nullptr;
-            }
+            if ( pNode != nullptr )
+                pNode->release();
         }
-        if ( _pOverflow != nullptr )
-        {
-            for ( TaskNode* pNode : *_pOverflow )
-            {
-                if ( pNode != nullptr )
-                    pNode->release();
-            }
-            _pOverflow.reset();
-        }
-        _count   = 0;
+        _listNode.clear(); // 넘쳐 늘린 힙 칸은 풀에서 다시 쓰는 노드가 그대로 든다(언리얼 `TArray::Reset`)
         _bClosed = false;
         unlock();
     }
@@ -143,7 +130,7 @@ namespace sw
         pMemory->_bParallelGroupParent.store( false, std::memory_order_relaxed );
         pMemory->_refCount.store( 1, std::memory_order_relaxed );
         pMemory->_pParent = nullptr;
-        pMemory->setName( {} );
+        pMemory->_name.assign( {} );
         pMemory->_affinity = TaskThreadAffinity::Any;
         pMemory->_priority = Priority::Normal;
         _liveCount.fetch_add( 1, std::memory_order_relaxed );
@@ -166,7 +153,7 @@ namespace sw
             pParent->release();
         pNode->_callable    = std::monostate{};
         pNode->_parentStage = nullptr;
-        pNode->setName( {} );
+        pNode->_name.assign( {} );
         if ( _freeQueue.enqueue( pNode ) == false )
         {
             ScopedLock<mutex> lock{ _slabMutex };
@@ -200,9 +187,9 @@ namespace sw
                     // 스테이지를 주면 그 스테이지에 든 태스크만 본다(주인의 기한 대기 진단 — `TaskSubsystem::waitStage`).
                     const bool bInStage         = pStage == nullptr || node._parentStage == pStage;
                     const bool bStillUnfinished = bInStage && node._bScheduled.load( std::memory_order_acquire ) && node._pendingChildren.load( std::memory_order_acquire ) > 0;
-                    if ( bStillUnfinished && node._arrName[0] != '\0' )
+                    if ( bStillUnfinished && node._name.c_str()[0] != '\0' )
                     {
-                        name  = string( node._arrName );
+                        name  = string( node._name.c_str() );
                         pHeld = &node;
                     }
                     else

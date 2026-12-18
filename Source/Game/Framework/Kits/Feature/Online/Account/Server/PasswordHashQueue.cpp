@@ -183,7 +183,7 @@ namespace sw
                 _finishedBroadcast.cancelWait();
                 return bAllDone;
             }
-            _finishedBroadcast.commitWait( epoch, static_cast<uint32>( remaining.toMilliseconds() ) + 1 ); // 0 은 무제한이다 — 밀리초 아래를 올림한다
+            _finishedBroadcast.commitWait( epoch, static_cast<uint32>( remaining.toWaitMilliseconds() ) ); // 남은 것이 양수라 1 이상이다(0 은 무제한)
         }
     }
 

@@ -849,7 +849,7 @@ namespace sw
             }
             else
             {
-                state._progressBroadcast.commitWait( epoch, static_cast<uint32>( remaining.toMilliseconds() ) + 1 ); // 0 은 무제한이다 — 밀리초 아래를 올림한다
+                state._progressBroadcast.commitWait( epoch, static_cast<uint32>( remaining.toWaitMilliseconds() ) ); // 남은 것이 양수라 1 이상이다(0 은 무제한)
             }
         }
         if ( state._table.getOpenCount() > 0 || state._pendingAcceptCount.load() > 0 )

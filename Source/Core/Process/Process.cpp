@@ -150,50 +150,66 @@ namespace sw
     }
 
     Process::Process( Process&& other ) noexcept
-        : _pNativeHandle{ other._pNativeHandle }
-        , _pStdOutRead{ other._pStdOutRead }
-        , _pNativeThread{ other._pNativeThread }
-        , _pNativeJob{ other._pNativeJob }
-        , _pStdInWrite{ other._pStdInWrite }
-        , _bufferedOutput{ std::move( other._bufferedOutput ) }
-        , _processID{ other._processID.load() }
-        , _releaseMode{ other._releaseMode }
-        , _bNewProcessGroup{ other._bNewProcessGroup }
-        , _bEndWithParent{ other._bEndWithParent }
+        : Process()
     {
-        other._pNativeHandle = nullptr;
-        other._pStdOutRead   = nullptr;
-        other._pNativeThread = nullptr;
-        other._pNativeJob    = nullptr;
-        other._pStdInWrite   = nullptr;
-        other._processID.store( 0 );
+        swapWith( other );
     }
 
     Process& Process::operator=( Process&& other ) noexcept
     {
         if ( this != &other )
         {
-            shutdown();
-
-            _pNativeHandle    = other._pNativeHandle;
-            _pStdOutRead      = other._pStdOutRead;
-            _pNativeThread    = other._pNativeThread;
-            _pNativeJob       = other._pNativeJob;
-            _pStdInWrite      = other._pStdInWrite;
-            _bufferedOutput   = std::move( other._bufferedOutput );
-            _bNewProcessGroup = other._bNewProcessGroup;
-            _releaseMode      = other._releaseMode;
-            _bEndWithParent   = other._bEndWithParent;
-            _processID.store( other._processID.load() );
-
-            other._pNativeHandle = nullptr;
-            other._pStdOutRead   = nullptr;
-            other._pNativeThread = nullptr;
-            other._pNativeJob    = nullptr;
-            other._pStdInWrite   = nullptr;
-            other._processID.store( 0 );
+            shutdown(); // 이 쪽 자식을 놓은 뒤 맞바꾼다 — @p other 는 빈 핸들(자식 없음)을 받는다
+            swapWith( other );
         }
         return *this;
+    }
+
+    void Process::swapWith( Process& other ) noexcept
+    {
+        std::swap( _pNativeHandle, other._pNativeHandle );
+        std::swap( _pStdOutRead, other._pStdOutRead );
+        std::swap( _pNativeThread, other._pNativeThread );
+        std::swap( _pNativeJob, other._pNativeJob );
+        std::swap( _pStdInWrite, other._pStdInWrite );
+        std::swap( _bufferedOutput, other._bufferedOutput );
+        std::swap( _releaseMode, other._releaseMode );
+        std::swap( _bNewProcessGroup, other._bNewProcessGroup );
+        std::swap( _bEndWithParent, other._bEndWithParent );
+        _processID.store( other._processID.exchange( _processID.load() ) );
+    }
+
+    bool Process::validateLaunchRequest( const ProcessCommand& command, const ProcessParams& params )
+    {
+        if ( command._executable.empty() )
+        {
+            SW_LOG_ERROR_ID( "Process.NoExecutable", "Process launch needs an executable" );
+            return false;
+        }
+        for ( const ProcessEnvironmentEntry& entry : params._listEnvironment )
+        {
+            if ( isValidEnvironmentName( entry._name ) == false )
+            {
+                SW_LOG_ERROR_ID( "Process.InvalidEnvironmentName", "Process launch got an environment entry with an empty name or '=' in the name" );
+                return false;
+            }
+        }
+        return true;
+    }
+
+    bool Process::validateDetachedLaunchRequest( const ProcessCommand& command, const ProcessParams& params )
+    {
+        if ( params._bEndWithParent )
+        {
+            SW_LOG_ERROR_ID( "Process.DetachedEndWithParent", "A detached process cannot end with its parent - launch it attached" );
+            return false;
+        }
+        if ( params._listEnvironment.empty() == false )
+        {
+            SW_LOG_ERROR_ID( "Process.DetachedEnvironment", "Detached process launch does not take environment overrides - use Process::launch" );
+            return false;
+        }
+        return validateLaunchRequest( command, params );
     }
 
     expected<int32> Process::execute( const ProcessCommand& command, const ProcessParams& params, const ProcessOutputDelegate& onOutput )
@@ -312,7 +328,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> unattended;
             unattended.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
-            VectorUtil::addUnique( listArgument, string( unattended.view() ) );
+            VectorUtil::addUnique( listArgument, unattended.toString() );
         }
         return at( executablePath, std::move( listArgument ) );
     }
@@ -332,6 +348,11 @@ namespace sw
     bool Process::tryReadEnvironmentNonEmpty( string_view name, string& outValue )
     {
         return tryReadEnvironment( name, outValue ) && outValue.empty() == false;
+    }
+
+    bool Process::isValidEnvironmentName( string_view name )
+    {
+        return name.empty() == false && name.find( '=' ) == string_view::npos;
     }
 } // namespace sw
 

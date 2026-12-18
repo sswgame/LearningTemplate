@@ -2,6 +2,7 @@
 
 #include "Core/Concurrency/ThreadName.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 
 #include <cstring>
@@ -20,13 +21,7 @@ namespace sw
 {
     namespace
     {
-        constexpr uint8 kUTF8LeadMask         = 0xC0u;
-        constexpr uint8 kUTF8ContinuationBits = 0x80u; ///< 이어지는 바이트(10xxxxxx)
-
-        /**
-         * @brief @p pName 을 @p maxBytes 바이트 안에서 UTF-8 글자 경계로 잘라 @p pOut(`maxBytes + 1` 칸)에 담습니다. 두 플랫폼이 같은 규칙으로 자른다.
-         * @details Concurrency(층 1)는 String(층 4)의 `StringUtil::floorToUTF8Boundary` 를 보지 못해 같은 규칙(`Macros.cpp` 의 `markTruncated`)을 여기 둔다.
-         */
+        /** @brief @p pName 을 @p maxBytes 바이트 안에서 UTF-8 글자 경계로 잘라 @p pOut(`maxBytes + 1` 칸)에 담습니다. 두 플랫폼이 같은 규칙으로 자른다. */
         [[maybe_unused]] void copyTruncatedAtCharacter( const utf8* pName, utf8* pOut, size_t maxBytes ) // 웹은 이름을 그대로 넘겨 쓰지 않는다
         {
             size_t length = 0;
@@ -34,11 +29,8 @@ namespace sw
             {
                 ++length;
             }
-            // 잘렸으면 `pName[length]` 가 잘려 나가는 첫 바이트다. 이어지는 바이트(10xxxxxx)면 글자가 반 토막 나므로 그 글자 앞까지 물린다.
-            while ( length > 0 && ( static_cast<uint8>( pName[length] ) & kUTF8LeadMask ) == kUTF8ContinuationBits )
-            {
-                --length;
-            }
+            // 잘렸으면 `pName[length]` 가 잘려 나가는 첫 바이트다.
+            length = CharUtil::backOffToUTF8CharacterStart( pName, length );
             std::memcpy( pOut, pName, length );
             pOut[length] = '\0';
         }

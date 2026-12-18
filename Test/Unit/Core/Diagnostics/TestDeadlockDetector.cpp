@@ -46,19 +46,16 @@ namespace
         int32  lockHeldByMain = 0;
         thread reader{ ThreadTestAccess::getKey(), [&]
         {
-            s_deadlockDetectorUnderTest.recordSharedLockAttempt( &sharedLock );
-            s_deadlockDetectorUnderTest.recordSharedLockAcquired( &sharedLock );
-            s_deadlockDetectorUnderTest.recordLockAttempt( &lockHeldByMain );
+            s_deadlockDetectorUnderTest.recordLockAttempt( &sharedLock, LockAccess::Shared );
+            s_deadlockDetectorUnderTest.recordLockAcquired( &sharedLock, LockAccess::Shared );
+            s_deadlockDetectorUnderTest.recordLockAttempt( &lockHeldByMain, LockAccess::Exclusive );
         } };
         reader.join();
-        s_deadlockDetectorUnderTest.recordLockAttempt( &lockHeldByMain );
-        s_deadlockDetectorUnderTest.recordLockAcquired( &lockHeldByMain );
+        s_deadlockDetectorUnderTest.recordLockAttempt( &lockHeldByMain, LockAccess::Exclusive );
+        s_deadlockDetectorUnderTest.recordLockAcquired( &lockHeldByMain, LockAccess::Exclusive );
 
         const test::ScopedAssertCapture capture;
-        if ( access == LockAccess::Shared )
-            s_deadlockDetectorUnderTest.recordSharedLockAttempt( &sharedLock );
-        else
-            s_deadlockDetectorUnderTest.recordLockAttempt( &sharedLock );
+        s_deadlockDetectorUnderTest.recordLockAttempt( &sharedLock, access );
         return capture.getCount();
     }
 } // namespace
@@ -79,8 +76,8 @@ SW_TEST_CASE( DeadlockDetectorTest, HierarchicalAcquisitionIsNotADeadlock )
     int32 arrLock[3]{};
     for ( int32& lock : arrLock )
     {
-        s_deadlockDetectorUnderTest.recordLockAttempt( &lock );
-        s_deadlockDetectorUnderTest.recordLockAcquired( &lock );
+        s_deadlockDetectorUnderTest.recordLockAttempt( &lock, LockAccess::Exclusive );
+        s_deadlockDetectorUnderTest.recordLockAcquired( &lock, LockAccess::Exclusive );
     }
     for ( int32 index = 2; index >= 0; --index )
     {
@@ -138,8 +135,8 @@ SW_TEST_CASE( DeadlockDetectorTest, ThreadWithoutHeldLocksLeavesNoState )
     thread          worker{ ThreadTestAccess::getKey(), [&]
     {
         workerID = std::this_thread::get_id();
-        s_deadlockDetectorUnderTest.recordLockAttempt( &probeLock );
-        s_deadlockDetectorUnderTest.recordLockAcquired( &probeLock );
+        s_deadlockDetectorUnderTest.recordLockAttempt( &probeLock, LockAccess::Exclusive );
+        s_deadlockDetectorUnderTest.recordLockAcquired( &probeLock, LockAccess::Exclusive );
         bTrackedWhileHeld = DeadlockDetectorTestAccess::hasThreadState( s_deadlockDetectorUnderTest, workerID );
         s_deadlockDetectorUnderTest.recordLockReleased( &probeLock );
     } };

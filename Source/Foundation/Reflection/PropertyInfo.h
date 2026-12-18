@@ -7,10 +7,11 @@
 #include "Core/ReflectionSchema/ContainerKind.h"
 
 #include "Foundation/Reflection/ReflectMetadataBox.h"
+#include "Foundation/Reflection/ReflectionFwd.h"
 
 namespace sw
 {
-    // 래퍼는 포인터로만 든다 — 연산을 부르는 TU 가 ReflectionContainers.h 를 읽는다
+    // 래퍼는 포인터로만 든다 — 연산을 부르는 TU 가 IContainerWrapper.h 를 읽는다
     struct IContainerWrapper;
     struct ISequenceContainerWrapper;
     // 관찰자는 기반 판정(is_base_of 는 기반이 불완전해도 된다)과 파생 형식을 통한 호출에만 쓴다 — 정의(ReflectionMacros.h)는 그 형식의 헤더가 읽는다.
@@ -20,7 +21,6 @@ namespace sw
      * @brief 컨테이너가 중첩된 프로퍼티의 스키마입니다(`vector&lt;vector&lt;T&gt;&gt;`, `map&lt;K,vector&lt;V&gt;&gt;` 등).
      */
     class ReflectValueBinding;
-    class StateIOBase;
 
     struct NestedContainerInfo
     {
@@ -59,31 +59,21 @@ namespace sw
     struct SW_API PropertyInfo
     {
         /**
-         * @brief 값이 객체 밖에 있는 프로퍼티의 값 주소를 반환하는 함수입니다. 참조를 반환하는 메서드에 `PROPERTY` 를 붙이면 생성됩니다.
-         * @details 인자는 오프셋의 기준이 되는 객체 주소(`getRawPointer` 의 인자와 같다)이고, 반환값은 그 인스턴스의 값 주소다.
-         *          씬 컴포넌트의 로컬 TRS 가 첫 번째 예다. 값은 트랜스폼 저장소의 슬롯에 있지만 이름(`_localPosition`)은 그대로라서,
-         *          직렬화기, 인스펙터, 비교 도구가 코드를 바꾸지 않고 그 위치를 읽고 쓴다.
-         */
-        using ValueAccessor = void* (*)( void* pInstance );
-        /**
-         * @brief `RepNotify` 함수를 호출하는 함수입니다. 생성 코드가 만듭니다.
-         * @details @p pOldValue 는 바뀌기 전 값의 주소이고, 타입은 프로퍼티의 선언 타입이다. 함수가 이전 값을 받지 않으면 쓰지 않는다.
-         */
-        using RepNotifyFunction = void ( * )( void* pInstance, const void* pOldValue );
-
-        /**
          * @brief 컨테이너 래퍼입니다. 생성 코드의 정적 `const` 객체(`ContainerWrapperOf`)를 가리킨다 — 상태가 없어 프로퍼티마다 힙에 짓지 않는다.
          * @details 함수 포인터(`_pRepNotify` 등)와 같이 그 타입을 등록한 모듈의 수명이다. 모듈을 내리면 타입 등록이 먼저 지워진다.
          */
         const IContainerWrapper*   _containerWrapper;
         const NestedContainerInfo* _nestedContainer; ///< 컨테이너일 때 중첩 구조 전체다(`_pNestedLevels` 의 맨 바깥 단계)
 
-        /** @brief 값이 객체 밖에 있을 때 그 주소를 찾는 함수입니다. nullptr 이면 값은 `인스턴스 + _offset` 에 있습니다. */
-        ValueAccessor _pValueAccessor;
+        /**
+         * @brief 값이 객체 밖에 있을 때 그 주소를 찾는 함수입니다. nullptr 이면 값은 `인스턴스 + _offset` 에 있습니다. 참조를 반환하는 메서드에 `PROPERTY` 를 붙이면 생성됩니다.
+         * @details 씬 컴포넌트의 로컬 TRS 가 첫 번째 예다. 값은 트랜스폼 저장소의 슬롯에 있지만 이름(`_localPosition`)은 그대로라서,
+         *          직렬화기, 인스펙터, 비교 도구가 코드를 바꾸지 않고 그 위치를 읽고 쓴다.
+         */
+        PropertyValueAccessor _pValueAccessor;
         /** @brief `RepNotify` 를 부르는 함수입니다. 없으면 nullptr 입니다(`PropertyRoleUtil::callRepNotify`). */
-        RepNotifyFunction _pRepNotify;
+        PropertyRepNotifyFunction _pRepNotify;
         /** @brief 상태 칸의 값을 싣는 함수입니다. 값 형식이 자기 코덱을 낼 때만 있다(`StateIO::findStateValue`) — 내장 · 열거 · 반사 구조체는 nullptr 이다. */
-        using StateValueFunction = void ( * )( StateIOBase& io, void* pValue );
         StateValueFunction _pStateValue;
 
         hashed_string _name;
@@ -97,7 +87,7 @@ namespace sw
          */
         hashed_string                        _handleTargetTypeName;
         vector<hashed_string>                _listAlias; ///< `PROPERTY( Alias = … )` 로 적은 다른 키 목록이다. 이름을 바꾸기 전의 키를 적는다
-        ReflectMetadataBox<PropertyMetadata> _metadata;  ///< `PROPERTY()` 에 적은 메타데이터(`ReflectionMetadata.h`)
+        ReflectMetadataBox<PropertyMetadata> _metadata;  ///< `PROPERTY()` 에 적은 메타데이터(`PropertyMetadata.h`)
         /**
          * @brief 값(`_typeName`) · 원소(`_elementTypeName`) · 키(`_keyTypeName`) 형식에 묶은 레지스트리 사실입니다(세대마다 한 번 찾는다, `ReflectValueBinding`).
          * @details 직렬화기가 값 · 원소마다 이름으로 처리기 · 열거형 · 구조체를 다시 찾지 않게 한다. 묶음은 이름과 함께 쓴다 — 칸 이름을 바꾼 사본은 다시 묶는다.
@@ -118,12 +108,11 @@ namespace sw
         /** @brief 오프셋 0, 컨테이너가 아닌 상태로 만듭니다. */
         PropertyInfo() noexcept;
 
-        /** @brief 이름, 타입, 오프셋으로 프로퍼티를 채웁니다. */
+        /** @brief 이름, 타입, 오프셋으로 프로퍼티를 채웁니다. 나머지 칸은 기본 생성과 같다. */
         PropertyInfo( hashed_string name, hashed_string typeName, size_t offset,
                       bool bIsContainer = false, ContainerKind containerKind = ContainerKind::None,
                       hashed_string elementTypeName = {}, hashed_string keyTypeName = {},
-                      const IContainerWrapper* pContainerWrapper = nullptr,
-                      hashed_string            alias             = {} );
+                      const IContainerWrapper* pContainerWrapper = nullptr );
 
         /** @brief 생성 코드의 서술자 한 줄(`PropertyDesc`)로 채웁니다. 비트필드면 이 구성의 레이아웃에서 자리를 찾습니다(`resolveBitField`). */
         explicit PropertyInfo( const PropertyDesc& desc );
@@ -201,9 +190,6 @@ namespace sw
          */
         const ISequenceContainerWrapper* findStateSequence() const;
 
-        /** @brief 비트필드에서 그 비트 하나만 1 로 세우는 함수입니다. 생성 코드가 만듭니다. 인자는 0 으로 채운, 그 타입 크기의 메모리입니다. */
-        using SetBitFunction = void ( * )( void* pInstance );
-
         /**
          * @brief 비트필드의 바이트와 마스크를 이 빌드 구성의 실제 레이아웃에서 찾아 이 프로퍼티를 비트필드로 만듭니다.
          * @details 0 으로 채운 메모리에서 그 비트만 세우는 함수를 부르고, 바뀐 바이트와 비트를 읽는다. 언리얼의 `FBoolProperty` 가 UHT 가 만든 SetBit 함수로 하는 것과 같은 방식이다.
@@ -214,7 +200,7 @@ namespace sw
          * @param pSetBit   그 비트만 세우는 함수
          * @return 바이트 하나의 비트 하나를 찾았으면 true 입니다. 못 찾으면 오류를 남기고 마스크를 0 으로 둡니다. 서술자로 만드는 생성자는 그때 멈춥니다(조용히 빠지는 칸을 남기지 않는다).
          */
-        [[nodiscard]] bool resolveBitField( size_t ownerSize, SetBitFunction pSetBit );
+        [[nodiscard]] bool resolveBitField( size_t ownerSize, PropertySetBitFunction pSetBit );
 
         /** @brief 인스턴스의 프로퍼티 값을 읽습니다(비트필드 지원). */
         template <typename T, typename ObjectType>

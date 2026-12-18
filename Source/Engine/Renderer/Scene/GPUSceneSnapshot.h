@@ -229,7 +229,7 @@ namespace sw
         size_t computeHash() const
         {
             size_t hash = reinterpret_cast<size_t>( _pMaterial ) * 1315423911u;
-            hash ^= reinterpret_cast<size_t>( _pInstance ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, reinterpret_cast<uint64>( _pInstance ) ) );
             return hash;
         }
     };

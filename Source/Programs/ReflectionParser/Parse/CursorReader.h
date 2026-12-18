@@ -34,9 +34,6 @@ namespace sw
         /** @brief 이름공간을 빼고 바깥 형식부터 이은 이름(`Outer::Inner`)입니다. 이름공간 바로 안의 형식이면 자기 이름뿐입니다. */
         static string makeNestedTypeName( CXCursor cursor );
 
-        /** @brief 오류 메시지에 쓸 `타입::멤버` 이름입니다. */
-        static string makeMemberOwnerName( string_view ownerFQN, string_view memberName );
-
         /**
          * @brief 형식의 정체 — 별칭 · 한정자를 벗긴 정규 형식의 선언 FQN 이고, 템플릿 특수화면 기본 템플릿의 FQN(`sw::AssetRef`)입니다. 레코드 · 열거형이 아니면 빈 문자열입니다.
          * @details 인라인 이름공간(`std::__1`)은 넣지 않는다 — 표(`typeidentity`)가 표준 라이브러리 구현과 무관하게 같은 이름을 쓰게.
@@ -52,6 +49,10 @@ namespace sw
         static bool containsTypeIdentity( CXType type, string_view identity );
         /** @brief 문자 원소가 `char` 인 문자열 템플릿(`sw::string` · `std::string`)이면 true 입니다. 넓은 문자열은 아니다. */
         static bool isTextStringType( CXType type );
+        /** @brief `char` 글 뷰(`string_view`)면 true 입니다. const · 참조는 벗겨 본다. */
+        static bool isTextViewType( CXType type );
+        /** @brief 정규 형식 철자입니다. 참조와 앞 `const ` 를 뗀다(인자의 `_canonicalTypeName` 과 기본 생성 판정이 같은 꼴을 쓴다). */
+        static string makeCanonicalTypeName( CXType type );
         /** @brief 이름 · 경로 칸 형식(글 · `typeidentity::kArrNameFieldType`)이거나 그 `vector` 면 true 입니다 — 형식의 정체로 가른다(소스 철자를 보지 않는다). */
         static bool isNameFieldType( CXType type );
         /** @brief 템플릿 특수화 @p type 의 @p index 번째 형식 인자를 적힌 철자 그대로(별칭 유지) 돌려줍니다. 없으면 빈 문자열입니다. */
@@ -64,6 +65,8 @@ namespace sw
          *          멈춰 팩토리가 생기지 않는다. 정규 타입(canonical)은 별칭을 벗긴 레코드 타입이다.
          */
         static CXCursor getBaseClassDeclaration( CXCursor baseSpecifier );
+        /** @brief @p record 의 기반 지정자마다 `getBaseClassDeclaration` 한 선언입니다(적힌 순서). 풀리지 않는 기반은 뺀다. */
+        static vector<CXCursor> collectBaseDeclarations( CXCursor record );
 
         /**
          * @brief @p type 을 선언한 형식의 정의 커서입니다. 정의가 없으면 선언, 선언도 없으면 null 커서입니다.
@@ -98,6 +101,11 @@ namespace sw
          * @return 값으로 평가할 수 없는 식(함수 호출 · 다른 형식의 생성 · 글이 아닌 객체)이면 없음
          */
         [[nodiscard]] static optional<string> evaluateDefaultArgument( CXCursor parameterCursor, string_view canonicalTypeName );
+        /**
+         * @brief clang 이 상수로 평가한 수입니다(정수는 열거자 · 불리언 포함). 수가 아니거나 @p bIntegerOnly 인데 실수면 없음입니다.
+         * @details float64 라 2^53 을 넘는 정수는 반올림된다. 경계 · 상한을 견주는 쪽(`MaxCount` · `Min` · `Max` 상수)만 쓴다.
+         */
+        [[nodiscard]] static optional<float64> evaluateNumber( CXCursor expression, bool bIntegerOnly );
 
         /**
          * @brief `MulticastDelegate<void( int32 amount, TagID tag )>` 의 인자 이름들을 소스 토큰에서 읽습니다.

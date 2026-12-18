@@ -257,7 +257,6 @@ namespace sw
         , _subsystemWorkerCount{ 0 }
         , _mainThreadID{}
         , _bStop{ false }
-        , _runningWorkerCount{ 0 }
         , _listWorkerSlot{}
         , _pHelperSlotPool{ make_shared<HelperSlotPool>() }
         , _instanceID{ s_instanceIDs.allocate() }
@@ -314,7 +313,6 @@ namespace sw
         _bStop = false;
         _idleWorkerMask.store( 0, std::memory_order_relaxed );
         _mainThreadParkedSlot.store( constant::invalid_index::kInt32, std::memory_order_relaxed );
-        _runningWorkerCount.store( threadCount, std::memory_order_relaxed ); // 스레드를 시작하기 전에 정한다. 워커는 나갈 때 하나씩 내린다
         // 슬롯을 모두 만든 뒤에 스레드를 시작한다. 워커는 서로의 데크를 훔치므로, 도는 동안 목록의 크기가 바뀌면 안 된다.
         _listWorkerSlot.reserve( threadCount );
         for ( uint32 workerIndex = 0; workerIndex < threadCount; ++workerIndex )
@@ -430,11 +428,6 @@ namespace sw
         SW_ASSERT( isMainThread() );
     }
 
-    bool TaskSubsystem::isWorkerThread() const
-    {
-        return t_currentWorkerIndex >= 0;
-    }
-
     uint32 TaskSubsystem::getCurrentThreadScratchSlot()
     {
         if ( t_currentWorkerIndex >= 0 )
@@ -530,7 +523,7 @@ namespace sw
 
         TaskNode* pNode    = _nodePool->allocate();
         pNode->_clearEpoch = _clearEpoch.load( std::memory_order_acquire );
-        pNode->setName( name );
+        pNode->_name.assign( name );
         pNode->_affinity = affinity;
         // 실행하는 스레드가 이 태그로 할당하게 만든 쪽의 태그를 담는다(워커에서 하는 로드가 Unknown 으로 새지 않게).
         if constexpr ( kMemoryTagScopesEnabled )
@@ -684,7 +677,7 @@ namespace sw
         // 제출은 노드마다 한 번이다. 두 번 내리면 선행 몫까지 내려 선행보다 먼저 돈다. 스테이지 넣기(`addTask`)도 이 표시로 제출 뒤를 가린다.
         if ( pNode->_bSubmitted.exchange( true, std::memory_order_acq_rel ) )
         {
-            SW_LOG_ERROR_ID( "Task.SubmittedTwice", "Task '%#' was already submitted - a task is submitted once, so the second submit was ignored.", pNode->getName() );
+            SW_LOG_ERROR_ID( "Task.SubmittedTwice", "Task '%#' was already submitted - a task is submitted once, so the second submit was ignored.", pNode->_name.c_str() );
             return false;
         }
         resolveDependency( pNode, bWakeWorker );
@@ -754,9 +747,14 @@ namespace sw
             return;
         }
         if ( schedule._split == ParallelSchedule::Split::ByCost )
-            pTasks->runByCost( count, body, schedule._pClock != nullptr ? schedule._pClock : &MonotonicClock::now );
+        {
+            const IClock& clock = schedule._pClock != nullptr ? *schedule._pClock : static_cast<const IClock&>( SystemMonotonicClock::get() );
+            pTasks->runByCost( count, body, clock );
+        }
         else
+        {
             pTasks->runBelowThreshold( count, schedule._serialThreshold, body );
+        }
     }
 
     void TaskSubsystem::runBelowThreshold( uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
@@ -775,7 +773,7 @@ namespace sw
         runParallelRange( 0, count, body );
     }
 
-    void TaskSubsystem::runByCost( uint32 count, const ParallelBlockDelegate& body, ParallelSchedule::NanosecondClock pClock )
+    void TaskSubsystem::runByCost( uint32 count, const ParallelBlockDelegate& body, const IClock& clock )
     {
         if ( _bInitialized == false || getWorkerCount() == 0 )
         {
@@ -793,7 +791,7 @@ namespace sw
         uint32 done = 0;
         {
             const ParallelTaskScope    bodyScope{ t_threadState._runningPriority };
-            const MonotonicNanoseconds start = pClock();
+            const MonotonicNanoseconds start = clock.now();
             uint32                     chunk = 1;
             while ( true )
             {
@@ -802,7 +800,7 @@ namespace sw
                 done = end;
                 if ( done == count )
                     return;
-                const Duration elapsed = pClock() - start;
+                const Duration elapsed = clock.now() - start;
                 if ( elapsed >= kCostProbe )
                 {
                     const Duration estimateRest = elapsed * static_cast<int64>( count - done ) / static_cast<int64>( done );
@@ -1096,7 +1094,7 @@ namespace sw
     {
         // 풀에서 가져온다. 프레임마다 레벨 수만큼 만드는 곳이라 힙을 쓰면 그 수만큼 할당과 해제가 반복된다(churn).
         StageNode* pStage = _nodePool->allocateStage();
-        pStage->setName( debugName );
+        pStage->_name.assign( debugName );
         return TaskStageHandle{ pStage };
     }
 
@@ -1106,7 +1104,7 @@ namespace sw
             return;
         // 이미 끝난 스테이지는 구간을 열지 않는다. 배포는 남은 수를 읽지도 않는다(`kCompiled`).
         const TaskProfileZone zone = ( TaskProfileHook::kCompiled && stage._pNode->_join.getPending() > 0 )
-                                       ? TaskProfileHook::beginZone( stage._pNode->getName(), TaskProfileZoneKind::WaitStage )
+                                       ? TaskProfileHook::beginZone( stage._pNode->_name.c_str(), TaskProfileZoneKind::WaitStage )
                                        : TaskProfileZone{};
         waitForJoin( stage._pNode->_join, true );
         TaskProfileHook::endZone( zone );
@@ -1236,7 +1234,7 @@ namespace sw
             if ( pDeadline != nullptr && pDeadline->getRemaining() < parkTime )
                 parkTime = pDeadline->getRemaining();
             // 1 ms 아래로 내리지 않는다 — `commitWait` 은 0 을 무제한으로 읽어 진단 · 기한을 지나쳐 잠든다.
-            const uint32 parkMilli = MathUtil::max( static_cast<uint32>( parkTime.toMilliseconds() ), 1u );
+            const uint32 parkMilli = static_cast<uint32>( MathUtil::max( parkTime.toWaitMilliseconds(), 1 ) );
             parkOnBroadcast( [&pendingCount]()
             { return pendingCount() > 0; }, parkMilli, true );
         }
@@ -1404,7 +1402,7 @@ namespace sw
                 t_threadState._runningPriority  = pNode->_priority; // 본문 안의 `parallelFor` 이 물려받는다
                 const ScopedMemoryTag    taskMemoryTag{ pNode->_memoryTag };
                 const DiskIOAllowedScope allowDiskIO; // 기다리다 돕는 스레드(렌더 스레드)의 금지는 그 스레드의 코드에만 걸린다
-                const TaskProfileZone    zone = TaskProfileHook::beginZone( pNode->getName(), TaskProfileZoneKind::Execute );
+                const TaskProfileZone    zone = TaskProfileHook::beginZone( pNode->_name.c_str(), TaskProfileZoneKind::Execute );
 
                 BLOCK( "Execute Task Delegate" )
                 {
@@ -1660,8 +1658,6 @@ namespace sw
 
     void TaskSubsystem::workerLoop( uint32 workerID )
     {
-        // 이 스레드에서 스택이 넘쳐도 크래시 리포트가 남게 한다(ThreadCrashStack::initializeCurrentThread 설명).
-        ThreadCrashStack::initializeCurrentThread();
         t_currentWorkerIndex = static_cast<int32>( workerID );
         {
             // 디버거 · 프로파일러(Tracy)가 같은 이름을 본다. 번호는 워커 슬롯 번호다.
@@ -1742,8 +1738,6 @@ namespace sw
         }
 
         t_currentWorkerIndex = -1;
-        // 맨 마지막이다. 이 뒤로 이 스레드는 매니저 멤버를 건드리지 않는다(`shutdown` 이 0 을 보고 매니저를 치워도 된다).
-        _runningWorkerCount.fetch_sub( 1, std::memory_order_acq_rel );
     }
 
 } // namespace sw

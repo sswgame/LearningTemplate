@@ -46,27 +46,12 @@ namespace sw
         /** @brief 탐지를 끄고 잠금 관찰자에서 뗍니다. */
         void shutdown();
 
-        /**
-         * @brief 락 획득을 시도하기 직전에, 이 락을 기다린다고 기록합니다.
-         */
-        void recordLockAttempt( void* pLock );
-
-        /**
-         * @brief 락을 얻은 뒤 보유 목록에 넣고 대기 기록을 지웁니다.
-         */
-        void recordLockAcquired( void* pLock );
-
-        /**
-         * @brief 락을 풀 때 보유 목록과 소유자 맵에서 뺍니다.
-         */
+        /** @brief 락 획득을 시도하기 직전에 이 락을 @p access 로 기다린다고 기록하고 사이클을 봅니다. 공유 요청은 독점 주인만 막는다. */
+        void recordLockAttempt( void* pLock, LockAccess access );
+        /** @brief 락을 얻은 뒤 보유 목록 · 주인 목록에 넣고 대기 기록을 지웁니다. */
+        void recordLockAcquired( void* pLock, LockAccess access );
+        /** @brief 락을 풀 때 보유 목록과 주인 목록에서 뺍니다(독점 · 공유 같다). */
         void recordLockReleased( void* pLock );
-
-        /** @brief 공유 락 획득을 시도하기 직전에 기다린다고 기록하고 사이클을 봅니다. 독점 주인만 이 요청을 막는다. */
-        void recordSharedLockAttempt( void* pLock );
-        /** @brief 공유 락을 얻은 뒤 주인 목록에 넣습니다. */
-        void recordSharedLockAcquired( void* pLock );
-        /** @brief 공유 락을 풀 때 주인 목록에서 뺍니다. */
-        void recordSharedLockReleased( void* pLock );
 
         /** @brief `mutex` 에 거는 함수 표입니다(`_pUser` 가 이 검출기). 테스트는 걸린 관찰자가 이 표인지 본다. */
         const LockObserver& getLockObserver() const { return _lockObserver; }
@@ -74,7 +59,7 @@ namespace sw
     private:
         friend struct DeadlockDetectorTestAccess; ///< 테스트만 스레드 항목 수를 본다. 공개 API 에 진단 조회를 두지 않는다
 
-        /** @brief 스레드 하나가 기다리는 락 · 잡고 있는 락 · 콜 스택입니다. 쥔 것도 기다리는 것도 없으면 항목을 지운다(`recordReleased`). */
+        /** @brief 스레드 하나가 기다리는 락 · 잡고 있는 락 · 콜 스택입니다. 쥔 것도 기다리는 것도 없으면 항목을 지운다(`recordLockReleased`). */
         struct ThreadState
         {
             std::thread::id                 _threadID;
@@ -91,10 +76,6 @@ namespace sw
             vector<std::thread::id> _listThreadID;
             LockAccess              _access{ LockAccess::Exclusive };
         };
-
-        void recordAttempt( void* pLock, LockAccess access );
-        void recordAcquired( void* pLock, LockAccess access );
-        void recordReleased( void* pLock );
 
         /** @brief startThreadID 가 pLockRequested 를 @p access 로 기다릴 때 대기 사이클이 생기는지 확인합니다. */
         bool hasCycle( std::thread::id startThreadID, void* pLockRequested, LockAccess access );

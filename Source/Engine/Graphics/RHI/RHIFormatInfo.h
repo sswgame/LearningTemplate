@@ -44,7 +44,7 @@ namespace sw
         uint8              _bSRGB       : 1;                      ///< 샘플러가 sRGB 에서 선형으로 풀어 읽는다. 렌더 타깃으로 만들지 않는다(출력 sRGB 인코딩은 쓰지 않는다)
         RHIFormat          _colorSpacePair{ RHIFormat::Unknown }; ///< 같은 바이트의 다른 색 공간 형식(선형 ↔ sRGB). 짝이 없으면 Unknown 이다
 
-        /** @brief 포맷의 이름입니다. 파이프라인 XML 이 쓰는 이름(리플렉션된 열거자 이름)이고, 모르는 값은 `(unknown)` 입니다. 렌더 타깃 목록 · 진단 표시가 읽습니다. */
+        /** @brief 포맷의 이름입니다. 파이프라인 XML 이 쓰는 이름(리플렉션된 열거자 이름)이고, 모르는 값은 `Unknown` 입니다(`getEnumName`). 렌더 타깃 목록 · 진단 표시가 읽고, 리플렉션 헤더를 RHI 헤더로 끌어들이지 않으려고 TU 안에서 부른다. */
         [[nodiscard]] SW_API static const utf8* getName( RHIFormat format );
 
         /** @brief 포맷의 블록 정보를 반환합니다. 네 백엔드가 밉 크기와 행 바이트를 같은 규칙으로 계산하게 하는 유일한 원본입니다. */

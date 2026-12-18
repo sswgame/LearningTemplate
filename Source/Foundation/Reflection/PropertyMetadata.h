@@ -2,10 +2,10 @@
  * @file PropertyMetadata.h
  * @brief `REFLECT()` · `PROPERTY()` · `FUNCTION()` 에 적은 런타임 메타데이터(속성 키 표)입니다. 기본값, 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.
  * @details 속성 키를 더할 때마다 바뀌는 구조라 `TypeInfo.h` 에서 갈랐습니다. `TypeInfo.h` 는
- *          `ReflectionMetadataBox` 로 이 구조를 값처럼 들 뿐 정의를 모르므로, `GameObject.h` · `Component.h` 를 거쳐 그 헤더를 읽는 TU 는
+ *          `ReflectMetadataBox` 로 이 구조를 값처럼 들 뿐 정의를 모르므로, `GameObject.h` · `Component.h` 를 거쳐 그 헤더를 읽는 TU 는
  *          이 파일이 바뀌어도 다시 컴파일되지 않습니다. 메타데이터 칸(`info._metadata->_bTransient` 등)을 읽거나 쓰는 TU 만 이 파일을 include 합니다.
  *          생성 코드(.gen.cpp)는 `ReflectGenerated.h` 가 include 합니다.
- *          에디터 · 문서만 읽는 칸(카테고리 · 툴팁 · 커스텀 메타 · 편집 조건 · 슬라이더 범위)은 옆 표(`ReflectionEditorMetadata.h`)에 있고 여기서는 포인터(`_pEditor`)로만
+ *          에디터 · 문서만 읽는 칸(카테고리 · 툴팁 · 커스텀 메타 · 편집 조건 · 슬라이더 범위)은 옆 표(`PropertyEditorMetadata.h`)에 있고 여기서는 포인터(`_pEditor`)로만
  *          가리킨다 — 그래서 이 구조체들의 배치는 구성(개발 · 배포)마다 같다(언리얼 `WITH_METADATA` 는 같은 칸을 `#if` 로 가른다).
  */
 #pragma once
@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    enum class ReflectUnitKind : uint8; // `ReflectionUnits.h` — 칸만 든다(표 · 변환은 읽는 쪽이 include 한다)
+    enum class ReflectUnitKind : uint8; // `ReflectUnit.h` — 칸만 든다(표 · 변환은 읽는 쪽이 include 한다)
     struct FunctionEditorMetadata;
     struct PropertyEditorMetadata;
     struct TypeEditorMetadata;
@@ -24,7 +24,7 @@ namespace sw
     /// @brief `REFLECT()` 를 붙인 클래스와 구조체의 메타데이터입니다. 에디터 메타데이터를 가리키는 칸과 생성기가 모은 재정의 특성을 담습니다(틱 레인은 생성된 `SW_REGISTER_TICK_TYPE` 줄이 `TickBatchRegistrySubsystem` 에 싣는다).
     struct SW_API TypeMetadata
     {
-        /** @brief 에디터 메타데이터(`ReflectionEditorMetadata.h`)입니다. 타입을 등록할 때 `TypeRegistry` 가 붙이고, 없으면(배포 · 적은 것 없음) nullptr 입니다. 읽기는 `getEditor` 로. */
+        /** @brief 에디터 메타데이터(`PropertyEditorMetadata.h`)입니다. 타입을 등록할 때 `TypeRegistry` 가 붙이고, 없으면(배포 · 적은 것 없음) nullptr 입니다. 읽기는 `getEditor` 로. */
         const TypeEditorMetadata* _pEditor;
         /**
          * @brief `REFLECT( Version = N )` 의 저장 판입니다. 적지 않으면 첫 판(0)이다.
@@ -82,7 +82,7 @@ namespace sw
     /// @brief `PROPERTY()` 에 적은 런타임 메타데이터입니다. 기본값, 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.
     struct SW_API PropertyMetadata
     {
-        /** @brief 에디터 메타데이터(`ReflectionEditorMetadata.h`)입니다. 타입을 등록할 때 붙고, 없으면 nullptr 입니다. 읽기는 `getEditor` 로. */
+        /** @brief 에디터 메타데이터(`PropertyEditorMetadata.h`)입니다. 타입을 등록할 때 붙고, 없으면 nullptr 입니다. 읽기는 `getEditor` 로. */
         const PropertyEditorMetadata* _pEditor;
         /**
          * @brief `PROPERTY( Default = "..." )` 에 적은 글입니다. 문서 · 덤프용이고, 적용은 `_pApplyDefault` 가 합니다.
@@ -129,7 +129,7 @@ namespace sw
          *          상한을 C++ 상수와 애노테이션 두 곳에 숫자로 적지 않습니다.
          */
         uint32 _maxCount;
-        /** @brief `PROPERTY( Units = … )` 의 저장 단위입니다(없으면 None). 표 · 변환은 `ReflectionUnits.h`. 자유 글 단위(`Meta = "Units=HP"`)는 커스텀 메타로 남는다. */
+        /** @brief `PROPERTY( Units = … )` 의 저장 단위입니다(없으면 None). 표 · 변환은 `ReflectUnit.h`. 자유 글 단위(`Meta = "Units=HP"`)는 커스텀 메타로 남는다. */
         ReflectUnitKind _unit;
         /**
          * @brief 아래 경계와 위 경계를 각각 적었는지 나타냅니다(`PROPERTY( Min = … )`, `Max = …`). 적은 쪽만 막습니다.
@@ -247,7 +247,7 @@ namespace sw
     /// @brief `FUNCTION()` 에 적은 런타임 메타데이터입니다. NetRole, static, const 를 담습니다.
     struct SW_API FunctionMetadata
     {
-        /** @brief 에디터 메타데이터(`ReflectionEditorMetadata.h`)입니다. 타입을 등록할 때 붙고, 없으면 nullptr 입니다. 읽기는 `getEditor` 로. */
+        /** @brief 에디터 메타데이터(`PropertyEditorMetadata.h`)입니다. 타입을 등록할 때 붙고, 없으면 nullptr 입니다. 읽기는 `getEditor` 로. */
         const FunctionEditorMetadata* _pEditor;
         /**
          * @brief `MaxCallsPerSecond = N` — 원격 호출 서버가 연결마다 이 함수에 거는 초당 상한(`RemoteCallServer`). 0 은 적지 않았다는 뜻이다.

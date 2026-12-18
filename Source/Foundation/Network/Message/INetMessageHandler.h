@@ -140,6 +140,8 @@ namespace sw
         }
         /** @brief 이 처리기의 메시지가 월드 세대를 싣는가입니다(`NetWorldMessageTable`). 표 기반 처리기는 표에서 저절로 낸다. */
         virtual bool isWorldScoped() const { return false; }
+        /** @brief 메시지 머리 바이트 수입니다 — 종류 한 바이트, 월드 메시지는 월드 세대 한 바이트가 더 붙는다(`NetMessageWriter` 가 쓰는 꼴). */
+        int32 getHeaderSize() const { return isWorldScoped() ? 2 : 1; }
         /**
          * @brief 클라이언트의 월드가 서버의 새 월드 세대가 됐습니다 — 알림이 오고 이쪽 씬이 그 씬일 때다. 같은 `poll` 의 뒤따르는 메시지보다 먼저 부른다.
          * @details 서버의 새 월드는 번호 · 틱을 처음부터 센다 — 월드의 상태를 든 처리기는 앞 월드의 것을 여기서 버린다(같은 씬을 다시 열면 이쪽 씬은 그대로일 수 있다).

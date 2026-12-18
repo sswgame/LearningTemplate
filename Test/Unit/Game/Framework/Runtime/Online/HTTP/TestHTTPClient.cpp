@@ -2,6 +2,7 @@
 // HTTP/2 연결(`h2` 를 협상한 연결)의 요청 부호화와 제어 프레임 상한도 여기서 본다. 시계는 가짜(`ManualClock`)이고 전송은 루프백 망이다. 깨우지 못하는 결함이면 긴 대기가 케이스 시한에 걸린다(nogpu).
 #include "pch.h"
 
+#include "Core/Container/SecretBuffer.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
 

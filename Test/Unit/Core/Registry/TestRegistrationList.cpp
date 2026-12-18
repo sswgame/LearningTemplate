@@ -237,7 +237,7 @@ SW_TEST_CASE( RegistrationListTest, OrdersByOrderThenNameAndRequiresNames )
     RegistrationProbe earlyA{};
     RegistrationProbe unnamed{};
 
-    RegistrationList<RegistrationProbe> list{ "TestList", RegistrationOrder::ByOrderThenName, true };
+    RegistrationList<RegistrationProbe> list{ "TestList", RegistrationOrder::ByOrderThenName };
     SW_EXPECT_TRUE( list.add( &late, "Late", 10 ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.add( &earlyB, "B", 0 ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.add( &earlyA, "A", 0 ) == RegistrationResult::Added );
@@ -262,7 +262,7 @@ SW_TEST_CASE( RegistrationListTest, NameIndexFollowsTheCaseRuleAndSurvivesRemova
     RegistrationProbe lower{ 2 };
     RegistrationProbe middle{ 3 };
 
-    RegistrationList<RegistrationProbe> caseSensitive{ "TestList", RegistrationOrder::ByOrderThenName, true };
+    RegistrationList<RegistrationProbe> caseSensitive{ "TestList", RegistrationOrder::ByOrderThenName };
     SW_EXPECT_TRUE( caseSensitive.add( &upper, "Foo", 5 ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( caseSensitive.add( &lower, "foo", 0 ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( caseSensitive.add( &middle, "Bar", 1 ) == RegistrationResult::Added );
@@ -274,7 +274,7 @@ SW_TEST_CASE( RegistrationListTest, NameIndexFollowsTheCaseRuleAndSurvivesRemova
     SW_EXPECT_NULL( caseSensitive.findByName( "Bar" ) );
     SW_EXPECT_EQUAL( &upper, caseSensitive.findByName( "Foo" ) );
 
-    RegistrationList<RegistrationProbe> ignoreCase{ "TestList", RegistrationOrder::Insertion, true, TextCase::IgnoreCase };
+    RegistrationList<RegistrationProbe> ignoreCase{ "TestList", RegistrationOrder::Insertion, TextCase::IgnoreCase };
     SW_EXPECT_TRUE( ignoreCase.add( &upper, "Foo" ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( ignoreCase.add( &lower, "FOO" ) == RegistrationResult::DuplicateName );
     SW_EXPECT_TRUE( ignoreCase.add( &middle, "Bar" ) == RegistrationResult::Added );

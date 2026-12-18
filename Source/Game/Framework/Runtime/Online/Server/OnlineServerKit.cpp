@@ -9,7 +9,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( OnlineServerKitFactory::getEntries, const OnlineServerKitFactory, "Online server kit", RegistrationOrder::ByOrderThenName, true )
+    SW_DEFINE_REGISTRATION_LIST( OnlineServerKitFactory::getEntries, const OnlineServerKitFactory, "Online server kit", RegistrationOrder::ByOrderThenName )
 } // namespace sw
 
 namespace sw

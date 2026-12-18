@@ -12,8 +12,8 @@
  */
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( TypeEditorMetadataSource::getEntries, const TypeEditorMetadataSource, "TypeEditorMetadataRegistry", RegistrationOrder::Insertion, true )
-    SW_DEFINE_REGISTRATION_LIST( EnumEditorMetadataSource::getEntries, const EnumEditorMetadataSource, "EnumEditorMetadataRegistry", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( TypeEditorMetadataSource::getEntries, const TypeEditorMetadataSource, "TypeEditorMetadataRegistry", RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRATION_LIST( EnumEditorMetadataSource::getEntries, const EnumEditorMetadataSource, "EnumEditorMetadataRegistry", RegistrationOrder::Insertion )
 
     namespace
     {
@@ -28,7 +28,7 @@ namespace sw
             /** @brief 그 대상에 없는 칸입니다 — 생성기가 낸 줄과 엔진 메타데이터 구조가 어긋났다. */
             [[noreturn]] static void failUnknownField( const EditorMetadataRow& row )
             {
-                reportFatalError( "Editor metadata row of '%#' has field %# that its target %# does not carry - the generator and ReflectionEditorMetadata.h disagree",
+                reportFatalError( "Editor metadata row of '%#' has field %# that its target %# does not carry - the generator and PropertyEditorMetadata.h disagree",
                                   row._pName != nullptr ? row._pName : "(type)", static_cast<uint32>( row._field ), static_cast<uint32>( row._target ) );
             }
 

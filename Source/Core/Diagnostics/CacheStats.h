@@ -182,21 +182,17 @@ namespace sw
     {
     public:
         /**
-         * @brief 칸 수 상한입니다. 넘치면 `registerCache` 가 오류로 멈춥니다.
+         * @brief 칸 수 상한입니다. 넘치면 `getOrCreate` 가 오류를 남기고 빈 핸들을 돌려줍니다.
          * @details 공유 캐시는 카탈로그 종류마다 하나라(키트가 늘면 함께 는다) 엔진 캐시(약 35)와 모든 키트의 카탈로그(약 60)를 싣고도 몇 배 남게 둔다. 칸 하나가 약 100 바이트라 정적 저장소는 약 50KB 다.
          */
         static constexpr uint32 kMaxCacheCount = 512;
 
         /**
-         * @brief 이름의 칸을 새로 올립니다. 같은 이름이 이미 있으면 오류를 남기고 거절하며(먼저 칸을 둡니다) 빈 핸들을 돌려줍니다.
-         * @details 프로세스에 한 번만 만들어지는 캐시(함수 정적 변수로 핸들을 쥐는 자리)가 씁니다. 엔진을 다시 세울 때 객체가 다시 만들어지는 캐시는 `getOrCreate`.
-         */
-        [[nodiscard]] static CacheStatsHandle registerCache( string_view name );
-        /**
          * @brief 이름의 칸을 돌려주고 없으면 올립니다. 객체가 여러 번 만들어지는 캐시(엔진을 다시 세울 때 다시 서는 표 · UI 시스템마다 하나)가 같은 칸을 이어 씁니다.
          * @details 서로 다른 두 캐시가 같은 이름으로 부르면 한 칸에 섞이므로 이름은 캐시 종류 이름(레지스트리 종류 이름과 같은 값)으로 정한다.
+         *          칸을 만드는 길은 이것 하나다. 함수 정적 변수로 핸들을 한 번 쥐는 캐시도 같은 칸을 받으므로 중복을 거절하는 길을 따로 두지 않는다.
          */
-        static CacheStatsHandle getOrCreate( string_view name );
+        [[nodiscard]] static CacheStatsHandle getOrCreate( string_view name );
 
         /** @brief 측정 창을 지금 시작합니다 — 이후 `collect` 의 적중 · 실패 · 비우기는 이 시점부터의 값입니다. 항목 수는 영향이 없습니다(지금 값). */
         static void markWindowStart();

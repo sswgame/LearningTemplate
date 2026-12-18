@@ -69,7 +69,7 @@ namespace sw
         if ( _pattern.empty() )
             return 1.0f;
         const int32 letterIndex = static_cast<int32>( static_cast<float32>( step ) * constant::time::kDefaultFixedStepSeconds * _rate ) % static_cast<int32>( _pattern.size() );
-        const utf8  letter      = StringUtil::toLowerChar( _pattern[static_cast<size_t>( letterIndex )] );
+        const utf8  letter      = CharUtil::toLower( _pattern[static_cast<size_t>( letterIndex )] );
         if ( letter < 'a' || 'z' < letter )
             return 1.0f;
         return static_cast<float32>( letter - 'a' ) / static_cast<float32>( 'm' - 'a' );

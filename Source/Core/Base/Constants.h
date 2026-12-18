@@ -91,10 +91,6 @@ namespace sw::constant::memory
     inline constexpr size_t kBytesPerMegabyte = size_t{ 1024 } * 1024;
     /** @brief 1 GiB 의 바이트 수입니다. */
     inline constexpr size_t kBytesPerGigabyte = kBytesPerMegabyte * 1024;
-    /** @brief 선형 할당기 기본 초기 용량 (64KB)입니다. */
-    inline constexpr size_t kDefaultLinearCapacity = size_t{ 64 } * 1024;
-    /** @brief 작업 훔치기(work stealing) 덱의 기본 용량(1024)입니다. */
-    inline constexpr size_t kDefaultDequeCapacity = 1024;
 } // namespace sw::constant::memory
 
 namespace sw::constant::texture
@@ -121,10 +117,6 @@ namespace sw::constant::ratio
 
 namespace sw::constant::log
 {
-    /** @brief 기본 로그 태그입니다. */
-    inline constexpr const utf8* kDefaultLogTag = "Engine";
-    /** @brief 기본 로그 파일 식별자입니다. */
-    inline constexpr const utf8* kDefaultLogFile = "unknown";
     /**
      * @brief 표시 · 로그 · 보고 글이 잘렸을 때 끝에 붙는 표지입니다(`FormatString::kEllipsis` 와 낮은 층 보고가 함께 쓴다).
      * @details ASCII 세 점이다. U+2026(…)은 콘솔 코드 페이지 · ImGui 글꼴에 없으면 다른 글자로 보인다(ImGui `RenderTextEllipsis` 도 글꼴에 없으면 점 셋을 쓴다).

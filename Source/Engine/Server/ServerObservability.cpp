@@ -46,6 +46,7 @@ namespace sw
         , _pServiceConnectionGauge{ nullptr }
         , _pTickUtilizationGauge{ nullptr }
         , _frameHistory{ nullptr }
+        , _crashExtraTextSource{ &ServerObservability::writeFrameCrashTail, this }
         , _crashExtraTextSubscription{}
         , _lastFrameDump{}
         , _loadWindowStart{}
@@ -100,7 +101,7 @@ namespace sw
         _frameHistory->initialize( static_cast<uint32>( config._frameHistoryTicks ) );
         // 크래시 때 이력을 새 파일로 쓰지 않고, 크래시 핸들러가 문맥 파일을 쓰며 이 링 버퍼를 읽어 끝에 싣는다(풀기는 `shutdown`).
         if ( _frameHistory->getCapacity() > 0 )
-            _crashExtraTextSubscription = engine::getSubsystem<CrashHandler>().registerExtraTextWriter( &ServerObservability::writeFrameCrashTail, this );
+            _crashExtraTextSubscription = engine::getSubsystem<CrashHandler>().registerExtraTextWriter( &_crashExtraTextSource );
         _processMetrics = make_unique<ProcessMetrics>();
         _processMetrics->initialize( _metricRegistry.get(), WallClock::nowUnixMilliseconds() - ( MonotonicClock::now() - processStart ) );
         if ( config._opsPort == 0 )
@@ -151,22 +152,22 @@ namespace sw
         _loadWindowBusyNanoseconds = 0;
     }
 
-    void ServerObservability::recordTick( int64 tickNanoseconds, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now )
+    void ServerObservability::recordTick( Duration tickTime, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now )
     {
-        _pTickHistogram->observe( Duration::fromNanoseconds( tickNanoseconds ).toSeconds() );
+        _pTickHistogram->observe( tickTime.toSeconds() );
         _healthRegistry->markTick( now );
-        _loadWindowBusyNanoseconds += tickNanoseconds;
+        _loadWindowBusyNanoseconds += tickTime.toNanoseconds();
         if ( _frameHistory == nullptr )
             return;
         ServerFrameSample sample;
         sample._tick             = tickCount;
-        sample._bodyMicroseconds = tickNanoseconds / constant::time::kNanosecondsPerMicrosecond;
+        sample._bodyMicroseconds = tickTime.toMicroseconds();
         sample._connectionCount  = static_cast<uint32>( connectionCount );
         sample._droppedTickTotal = droppedTickTotal;
         _frameHistory->record( sample );
-        const int64 slowNanoseconds = _pServerConfig->_slowTickDump.toNanoseconds();
-        const bool  bSlowTick       = slowNanoseconds > 0 && tickNanoseconds >= slowNanoseconds;
-        const bool  bDumpDue        = now - _lastFrameDump >= _pServerConfig->_ops._minFrameDumpInterval;
+        const Duration slowTick  = _pServerConfig->_slowTickDump;
+        const bool     bSlowTick = slowTick > Duration::zero() && tickTime >= slowTick;
+        const bool     bDumpDue  = now - _lastFrameDump >= _pServerConfig->_ops._minFrameDumpInterval;
         if ( bSlowTick && bDumpDue )
         {
             _lastFrameDump = now;

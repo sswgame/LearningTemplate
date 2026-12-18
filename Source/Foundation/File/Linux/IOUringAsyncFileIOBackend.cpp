@@ -218,7 +218,6 @@ namespace sw
         void run( MemoryTag memoryTag )
         {
             const ScopedMemoryTag threadMemoryTag{ memoryTag };
-            ThreadCrashStack::initializeCurrentThread();
             ThreadName::setCurrentThreadName( "IO.Uring" );
             if ( armWakeRead() == false )
             {
@@ -270,7 +269,7 @@ namespace sw
                 // 완료 항목이 생기면 링 서술자가 읽을 수 있게 된다(io_uring 의 poll 지원). enter 는 실패해 여기 왔으니 그 사건을 `poll` 로 남은 시한까지 기다린다.
                 // 걸린 읽기는 큐 상한(SQ 칸 수)을 넘지 않고 완료 링은 그 두 배라 넘치지 않는다 — 읽을 수 있다는 신호는 늘 거둘 항목이 있다는 뜻이다.
                 pollfd      ringPoll{ _ringFd, POLLIN, 0 };
-                const int32 readyCount  = ::poll( &ringPoll, 1, static_cast<int32>( remaining.toMilliseconds() ) + 1 );
+                const int32 readyCount  = ::poll( &ringPoll, 1, remaining.toWaitMilliseconds() );
                 const bool  bPollFailed = readyCount < 0 && errno != EINTR;
                 const bool  bRingGone   = readyCount > 0 && ( ringPoll.revents & POLLIN ) == 0; // POLLERR · POLLNVAL — 이 서술자로는 더 기다릴 수 없다
                 if ( bPollFailed || bRingGone )

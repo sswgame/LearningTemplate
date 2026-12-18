@@ -105,6 +105,9 @@ SW_TEST_CASE( ProcessEnvironmentTest, RejectsInvalidNames )
     SW_EXPECT_FALSE( Process::trySetEnvironment( "", "x" ) );
     SW_EXPECT_FALSE( Process::trySetEnvironment( "A=B", "x" ) );
     SW_EXPECT_FALSE( Process::tryUnsetEnvironment( "" ) );
+    SW_EXPECT_FALSE( Process::isValidEnvironmentName( "" ) );
+    SW_EXPECT_FALSE( Process::isValidEnvironmentName( "A=B" ) );
+    SW_EXPECT_TRUE( Process::isValidEnvironmentName( "PATH" ) );
 }
 
 SW_TEST_FILE_END()

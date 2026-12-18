@@ -29,7 +29,7 @@ namespace
     {
         static Subscription subscribe( const DuplicateProbe* pProbe ) { return getList().addSubscribed( pProbe, "Duplicate probe", pProbe->_pName ); }
 
-        static SW_DEFINE_REGISTRATION_LIST( getList, const DuplicateProbe, "DuplicateProbeRegistry", RegistrationOrder::Insertion, true )
+        static SW_DEFINE_REGISTRATION_LIST( getList, const DuplicateProbe, "DuplicateProbeRegistry", RegistrationOrder::Insertion )
     };
 
     SW_DEFINE_STATIC_REGISTRAR( DuplicateProbeRegistrar, const DuplicateProbe*, &DuplicateProbeRegistry::subscribe );

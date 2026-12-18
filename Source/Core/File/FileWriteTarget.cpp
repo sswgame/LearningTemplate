@@ -59,7 +59,7 @@ namespace sw
         , _listMissing{ std::move( other._listMissing ) }
         , _name{ std::move( other._name ) }
     {
-        other._folder._handle = HeldFolder::kClosedHandle;
+        other._folder._handle = kInvalidNativeFileHandle;
     }
 
     FileWriteTarget& FileWriteTarget::operator=( FileWriteTarget&& other ) noexcept
@@ -72,7 +72,7 @@ namespace sw
             _folder               = std::move( other._folder );
             _listMissing          = std::move( other._listMissing );
             _name                 = std::move( other._name );
-            other._folder._handle = HeldFolder::kClosedHandle;
+            other._folder._handle = kInvalidNativeFileHandle;
         }
         return *this;
     }

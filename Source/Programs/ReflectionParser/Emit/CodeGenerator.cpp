@@ -9,10 +9,10 @@
 #include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Emit/EmitTemplateLibrary.h"
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
+#include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
@@ -30,7 +30,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax1024> b;
                 b.appendFormat( "&::sw::ReflectTypeOpsOf<%#>::kOps", normalizedType );
-                return string( b.view() );
+                return b.toString();
             }
 
             /**
@@ -50,11 +50,10 @@ namespace sw
                 {
                     const string typeName = session._typeNameMap.normalize( parameter._typeName );
                     const string typeOps  = bWithTypeOps ? makeTypeOpsExpr( typeName ) : string( "nullptr" );
-                    const string target   = parameter._handleTargetTypeName.empty() ? string( "nullptr" ) : CodeEmit::quoted( parameter._handleTargetTypeName );
                     // 기본 인자가 없으면 값 칸은 nullptr 다 — 빈 글은 "그 형식의 기본 생성" 이라 둘을 가른다.
                     const string defaultArgument = parameter._defaultValue.empty() ? string( "nullptr" ) : CodeEmit::quoted( parameter._defaultArgument );
                     emit.linef( "{ %#, %#, %#, %#, %#, %# },", CodeEmit::quoted( parameter._name ), CodeEmit::quoted( typeName ), CodeEmit::quoted( parameter._defaultValue ), typeOps,
-                                target, defaultArgument );
+                                CodeEmit::quotedOrNull( parameter._handleTargetTypeName ), defaultArgument );
                 }
                 emit.pop();
                 emit.line( "};" );
@@ -79,7 +78,7 @@ namespace sw
                     else
                         b.appendFormat( "args.get<%#>( %# )", session._typeNameMap.normalize( listParameter[paramIndex]._typeName ), static_cast<uint32>( paramIndex ) );
                 }
-                return string( b.view() );
+                return b.toString();
             }
 
             /** @brief 등록할 옛 이름들입니다 — 빈 이름과 지금 이름(@p canonical)은 뺍니다. */
@@ -99,7 +98,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> b;
                 b.appendFormat( ".%#( %# )", pFunction, argument );
-                return string( b.view() );
+                return b.toString();
             }
 
             /**
@@ -119,7 +118,7 @@ namespace sw
                 const uint32 keyLength = builder.size() - keyStart;
                 builder.append( ";\n" );
                 // 열쇠 이름은 선언 글 안의 한 토막이다 — 버퍼가 다 자란 뒤에 잘라 낸다.
-                outKeyDeclaration = string( builder.view() );
+                outKeyDeclaration = builder.toString();
                 return string( builder.view().substr( keyStart, keyLength ) );
             }
 
@@ -169,54 +168,43 @@ namespace sw
         , _session{ session }
         , _sourceFilePath{ sourceFilePath }
         , _moduleName{ moduleName }
-        , _emitBytes{}
     {
-    }
-
-    void CodeGenerator::appendTemplate( CodeEmitBuffer& outBuffer, const EmitTemplate kind, const EmitTemplateLibrary::TemplateVars vars ) const
-    {
-        outBuffer.append( _session._emitTemplateStore.render( kind, vars ) );
     }
 
     string CodeGenerator::makeSourceText() const
     {
-        _emitBytes = CodeEmitByteReport{};
         CodeEmitBuffer buffer;
         if ( _header._listType.empty() && _header._listEnum.empty() )
         {
             buffer.appendFormat( "// No reflected types found in %#\n", _sourceFilePath );
-            return string( buffer.view() );
+            return buffer.toString();
         }
 
         emitFileHeader( buffer );
         emitRegistrationBody( buffer );
-        return string( buffer.view() );
+        return buffer.toString();
     }
 
     string CodeGenerator::makeInlineText() const
     {
-        _emitBytes = CodeEmitByteReport{};
         CodeEmitBuffer buffer;
         if ( _header._listType.empty() && _header._listEnum.empty() )
         {
             buffer.appendFormat( "// No reflected types found in %#\n", _sourceFilePath );
-            return string( buffer.view() );
+            return buffer.toString();
         }
 
-        {
-            const CodeEmitByteScope byteScope{ _emitBytes, buffer, CodeEmitSection::FileHeader };
-            // 원본을 include 하지 않는다. 이 파일은 원본(.cpp)의 끝에서 그 .cpp 안으로 들어간다.
-            buffer.appendFormat( "%#\n// Source: %#\n// Include this file at the end of the source, at global scope.\n\n", sw::config::kTextReflectionBanner, _sourceFilePath );
-            // 파서가 그 .cpp 를 다시 읽을 때 지난 생성 글을 보지 않게 한다. 지운 형식을 가리키는 옛 등록 코드가 파싱을 깨뜨린다.
-            buffer.appendFormat( "%#\n", emitdirective::kIfndefParser );
-            buffer.append( "#include \"Engine/Object/HasSerializeState.h\"\n\n" );
-        }
+        // 원본을 include 하지 않는다. 이 파일은 원본(.cpp)의 끝에서 그 .cpp 안으로 들어간다.
+        buffer.appendFormat( "%#\n// Source: %#\n// Include this file at the end of the source, at global scope.\n\n", sw::config::kTextReflectionBanner, _sourceFilePath );
+        // 파서가 그 .cpp 를 다시 읽을 때 지난 생성 글을 보지 않게 한다. 지운 형식을 가리키는 옛 등록 코드가 파싱을 깨뜨린다.
+        buffer.appendFormat( "%#\n", emitdirective::kIfndefParser );
+        buffer.append( "#include \"Engine/Object/HasSerializeState.h\"\n\n" );
         emitRegistrationBody( buffer );
         // 에디터 메타데이터는 헤더 입력이면 따로 짓는 개발 전용 단위다. 여기서는 따로 지을 수 없어 배포 구성에서 전처리로 뺀다.
         buffer.append( "#if !defined( SW_SHIPPING )\n" );
         emitEditorMetadata( buffer );
         buffer.appendFormat( "#endif // !defined( SW_SHIPPING )\n%#\n", emitdirective::kEndif );
-        return string( buffer.view() );
+        return buffer.toString();
     }
 
     void CodeGenerator::emitRegistrationBody( CodeEmitBuffer& buffer ) const
@@ -267,8 +255,7 @@ namespace sw
         const bool bNotCarried = prop._bTransient == SW_TRUE || prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE;
         if ( bNotCarried )
             return false;
-        const string& leafType = prop._bIsContainer == SW_TRUE ? prop._elementTypeName : prop._typeName;
-        return _session._typeNameMap.findTraits( leafType ) == nullptr;
+        return _session._typeNameMap.findTraits( prop.getLeafTypeName() ) == nullptr;
     }
 
     bool CodeGenerator::hasStateValueProperty() const
@@ -280,17 +267,13 @@ namespace sw
 
     void CodeGenerator::emitFileHeader( CodeEmitBuffer& outBuffer ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, outBuffer, CodeEmitSection::FileHeader };
-        appendTemplate( outBuffer, EmitTemplate::FileHeader, {
-                                                                 {templatekey::kSourcePath,                   _sourceFilePath},
-                                                                 {    templatekey::kBanner, sw::config::kTextReflectionBanner}
-        } );
+        outBuffer.appendFormat( "%#\n// Source: %#\n\n#include \"pch.h\"\n#include \"Engine/Object/HasSerializeState.h\"\n#include \"%#\"\n", sw::config::kTextReflectionBanner,
+                                _sourceFilePath, _sourceFilePath );
     }
 
     void CodeGenerator::emitMethodInvoker( CodeEmit& emit, const ParsedTypeInfo& typeInfo,
                                            const ParsedFunctionInfo& method, const string& callArgs ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, emit.buffer(), CodeEmitSection::MethodInvoker };
         // 표 칸에 들어가는 상태 없는 람다다 — 함수 포인터(`FunctionDesc::InvokeFunction`)로 바뀐다.
         emit.line( "[]( void* objPtr, const ::sw::TaskArgs& args ) -> ::sw::TaskValue" );
         emit.line( "{" );
@@ -312,10 +295,8 @@ namespace sw
                 if ( parameter._handleTargetTypeName.empty() )
                     continue;
                 emit.linef( "::%# typedArg%#{};", parameter._canonicalTypeName, static_cast<uint32>( paramIndex ) );
-                StringBuilder<constant::buffer::kMax256> methodName;
-                methodName.appendFormat( "%#::%#", typeInfo._fullyQualifiedName, method._name );
                 emit.linef( "if ( ::sw::ComponentHandleArgument::cast( *self, args.get<::sw::ComponentHandle>( %# ), typedArg%#, %# ) == false )", static_cast<uint32>( paramIndex ),
-                            static_cast<uint32>( paramIndex ), CodeEmit::quoted( methodName.view() ) );
+                            static_cast<uint32>( paramIndex ), CodeEmit::quoted( TypeSpelling::joinScope( typeInfo._fullyQualifiedName, method._name ) ) );
                 emit.line( "    return ::sw::TaskValue{};" );
             }
         }
@@ -341,7 +322,6 @@ namespace sw
 
     void CodeGenerator::emitMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, emit.buffer(), CodeEmitSection::MethodList };
         // 메서드는 상수 초기화되는 서술자 표 하나다(프로퍼티의 `kProperties` 와 같은 모양). 인자 표를 먼저 쓴다.
         vector<string> listParamTable;
         for ( size_t methodIndex = 0; methodIndex < typeInfo._listMethod.size(); ++methodIndex )
@@ -349,7 +329,7 @@ namespace sw
             const ParsedFunctionInfo&               method = typeInfo._listMethod[methodIndex];
             StringBuilder<constant::buffer::kMax64> tableName;
             tableName.appendFormat( "kMethodParams%#", static_cast<uint32>( methodIndex ) );
-            listParamTable.push_back( CodeGeneratorInternal::emitParameterTable( emit, string( tableName.view() ), method._listParameter, _session, true ) );
+            listParamTable.push_back( CodeGeneratorInternal::emitParameterTable( emit, tableName.toString(), method._listParameter, _session, true ) );
             // 상수가 0 이면 "함수 상한 없음" 과 구별되지 않는다 — 컴파일에서 멈춘다.
             if ( method._maxCallsPerSecondName.empty() == false )
                 emit.linef( "static_assert( ( %# ) >= 1, \"MaxCallsPerSecond must be at least 1\" );", method._maxCallsPerSecondName );
@@ -413,13 +393,12 @@ namespace sw
 
     void CodeGenerator::emitEventList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, emit.buffer(), CodeEmitSection::EventList };
-        vector<string>          listParamTable;
+        vector<string> listParamTable;
         for ( size_t eventIndex = 0; eventIndex < typeInfo._listEvent.size(); ++eventIndex )
         {
             StringBuilder<constant::buffer::kMax64> tableName;
             tableName.appendFormat( "kEventParams%#", static_cast<uint32>( eventIndex ) );
-            listParamTable.push_back( CodeGeneratorInternal::emitParameterTable( emit, string( tableName.view() ), typeInfo._listEvent[eventIndex]._listParameter, _session, false ) );
+            listParamTable.push_back( CodeGeneratorInternal::emitParameterTable( emit, tableName.toString(), typeInfo._listEvent[eventIndex]._listParameter, _session, false ) );
         }
         emit.line( "static constexpr EventDesc kEvents[] =" );
         emit.line( "{" );
@@ -437,15 +416,12 @@ namespace sw
 
     void CodeGenerator::emitTypeRegistrar( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo, const size_t typeIndex ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, outBuffer, CodeEmitSection::TypeRegistrar };
-        const string            registrarName = sanitizeIdentifier( typeInfo._fullyQualifiedName );
-        string                  keyDeclaration;
-        const string            registrarKey = CodeGeneratorInternal::makeRegistrarKey( typeInfo._bHidden == SW_TRUE, registrarName, typeInfo._fullyQualifiedName, keyDeclaration );
+        const string registrarName = sanitizeIdentifier( typeInfo._fullyQualifiedName );
+        string       keyDeclaration;
+        const string registrarKey = CodeGeneratorInternal::makeRegistrarKey( typeInfo._bHidden == SW_TRUE, registrarName, typeInfo._fullyQualifiedName, keyDeclaration );
         outBuffer.append( keyDeclaration );
-        appendTemplate( outBuffer, EmitTemplate::TypeRegistrarBegin, {
-                                                                         {templatekey::kFqn, typeInfo._fullyQualifiedName},
-                                                                         {templatekey::kKey,                 registrarKey},
-        } );
+        outBuffer.appendFormat( "\t// ── %#\n\ttemplate <>\n\tstruct Registrar<%#>\n\t{\n\t\tstatic const ::sw::TypeDesc& getDesc()\n\t\t{\n\t\t\tusing Self = %#;\n",
+                                typeInfo._fullyQualifiedName, registrarKey, typeInfo._fullyQualifiedName );
 
         CodeEmit emit( outBuffer );
         emit.push( 3 );
@@ -469,7 +445,7 @@ namespace sw
             if ( prop._tooltip.empty() )
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: PROPERTY( Watch ) needs a Tooltip - it is the help line\" );", typeInfo._name, prop._memberName );
             // 감시 값은 수 하나다(bool 은 0/1). 열거 · 글 · 컨테이너는 아직 읽지 않는다 — 그런 값은 FUNCTION( Watch ) 로 둔다.
-            if ( prop._bIsAccessor == SW_TRUE || prop._bIsContainer == SW_TRUE )
+            if ( prop._bIsAccessor == SW_TRUE || prop._container._bIsContainer == SW_TRUE )
             {
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: PROPERTY( Watch ) goes on a number or bool field\" );", typeInfo._name, prop._memberName );
             }
@@ -514,7 +490,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax512> head;
             head.appendFormat( "makeTypeDesc<Self>( %#, %#, %#, %# )", CodeEmit::quoted( typeInfo._name ), CodeEmit::quoted( typeInfo._fullyQualifiedName ),
                                CodeEmit::quoted( typeInfo._bParentReflected == SW_TRUE ? typeInfo._parentFQN : string{} ), CodeEmit::quoted( _moduleName ) );
-            listPart.push_back( string( head.view() ) );
+            listPart.push_back( head.toString() );
         }
         vector<string> listFlag;
         if ( typeInfo._bAbstract )
@@ -599,11 +575,8 @@ namespace sw
             emitMethodList( emit, typeInfo );
             listPart.push_back( CodeGeneratorInternal::makeCall( "withMethods", "kMethods" ) );
         }
-        {
-            const CodeEmitByteScope codecScope{ _emitBytes, outBuffer, CodeEmitSection::LayoutSchema };
-            _layoutSchema.emitRegistration( emit, typeIndex );
-            listPart.push_back( CodeGeneratorInternal::makeCall( "withLayoutSchema", "&s_layoutSchema" ) );
-        }
+        _layoutSchema.emitRegistration( emit, typeIndex );
+        listPart.push_back( CodeGeneratorInternal::makeCall( "withLayoutSchema", "&s_layoutSchema" ) );
 
         emit.line( "static constexpr TypeDesc kType =" );
         emit.push();
@@ -612,16 +585,11 @@ namespace sw
             emit.linef( "%#%#", listPart[partIndex], partIndex + 1 == listPart.size() ? ";" : "" );
         }
         emit.pop();
-        appendTemplate( outBuffer, EmitTemplate::TypeRegistrarEnd,
-                        {
-                            { templatekey::kID, registrarName},
-                            {templatekey::kKey,  registrarKey},
-        } );
+        outBuffer.appendFormat( "\t\t\treturn kType;\n\t\t}\n\t};\n\tstatic ::sw::TypeRegistrar s_%#_registrar{ &Registrar<%#>::getDesc };\n\n", registrarName, registrarKey );
     }
 
     void CodeGenerator::emitTickBatchRegistration( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, outBuffer, CodeEmitSection::TickBatch };
         // 등록 줄 모양은 틱 런타임(5-3)이 정한 `SW_REGISTER_TICK_TYPE( 타입, 모드 )` 하나다 — 손 등록과 같은 줄. 모드를 적지 않은 형식은 `makeDeclaredTickEntry` 줄이고,
         // 틱 함수를 직접 선언했는지는 그 줄이 컴파일에서 정한다(생성기는 메서드 이름 · 인자 수를 보지 않는다).
         if ( typeInfo.needsTickRegistration() == false )
@@ -654,8 +622,7 @@ namespace sw
 
     void CodeGenerator::emitEnumRegistrar( CodeEmitBuffer& outBuffer, const ParsedEnumInfo& enumInfo ) const
     {
-        const CodeEmitByteScope byteScope{ _emitBytes, outBuffer, CodeEmitSection::EnumRegistrar };
-        const string            registrarName = sanitizeIdentifier( enumInfo._fullyQualifiedName );
+        const string registrarName = sanitizeIdentifier( enumInfo._fullyQualifiedName );
 
         const ParsedEnumeratorInfo* invalidEn = CodeGeneratorInternal::findEnumerator( enumInfo, enumInfo._invalidEnumerator );
         const ParsedEnumeratorInfo* countEn   = CodeGeneratorInternal::findEnumerator( enumInfo, enumInfo._countEnumerator );
@@ -715,20 +682,13 @@ namespace sw
         string       keyDeclaration;
         const string registrarKey = CodeGeneratorInternal::makeRegistrarKey( enumInfo._bHidden == SW_TRUE, registrarName, enumInfo._fullyQualifiedName, keyDeclaration );
         outBuffer.append( keyDeclaration );
-        appendTemplate( outBuffer, EmitTemplate::EnumRegistrar, {
-                                                                    {           templatekey::kID,                                                                     registrarName},
-                                                                    {          templatekey::kFqn,                                                      enumInfo._fullyQualifiedName},
-                                                                    {          templatekey::kKey,                                                                      registrarKey},
-                                                                    {         templatekey::kName,                                                                    enumInfo._name},
-                                                                    {   templatekey::kModuleName,                                                                       _moduleName},
-                                                                    {    templatekey::kIsBitFlag,                                           enumInfo._bIsBitFlag ? "true" : "false"},
-                                                                    {  templatekey::kInvalidName, invalidEn != nullptr ? CodeEmit::quoted( invalidEn->_name ) : string( "nullptr" )},
-                                                                    {    templatekey::kCountName,     countEn != nullptr ? CodeEmit::quoted( countEn->_name ) : string( "nullptr" )},
-                                                                    {   templatekey::kEntryTable,                             enumInfo._listEnumerator.empty() ? "{}" : "kArrEntry"},
-                                                                    {templatekey::kRedirectTable,                                              bHasRedirect ? "kArrRedirect" : "{}"},
-                                                                    {      templatekey::kAliases,                                                                    aliases.view()},
-                                                                    {       templatekey::kTables,                                                                tableBuffer.view()},
-        } );
+        outBuffer.appendFormat( "\t// ── %#\n\ttemplate <>\n\tstruct Registrar<%#>\n\t{\n\t\tstatic const ::sw::EnumInfoDesc& getDesc()\n\t\t{\n\t\t\tusing E = ::%#;\n%#",
+                                enumInfo._fullyQualifiedName, registrarKey, enumInfo._fullyQualifiedName, tableBuffer.view() );
+        outBuffer.appendFormat( "\t\t\tstatic constexpr ::sw::EnumInfoDesc kEnum{ \"%#\", \"%#\", \"%#\", %#, %#, %#, %#, %#, sizeof( E ), std::is_signed_v<std::underlying_type_t<E>>%# };\n",
+                                enumInfo._name, enumInfo._fullyQualifiedName, _moduleName, enumInfo._listEnumerator.empty() ? "{}" : "kArrEntry",
+                                bHasRedirect ? "kArrRedirect" : "{}", invalidEn != nullptr ? CodeEmit::quoted( invalidEn->_name ) : string( "nullptr" ),
+                                countEn != nullptr ? CodeEmit::quoted( countEn->_name ) : string( "nullptr" ), enumInfo._bIsBitFlag ? "true" : "false", aliases.view() );
+        outBuffer.appendFormat( "\t\t\treturn kEnum;\n\t\t}\n\t};\n\tstatic ::sw::EnumRegistrar s_%#_registrar{ &Registrar<%#>::getDesc };\n\n", registrarName, registrarKey );
     }
 
     bool CodeGenerator::makeHeaderText( string& outText ) const
@@ -736,7 +696,7 @@ namespace sw
         CodeEmitBuffer buffer;
         CodeEmit       emit( buffer );
         emit.line( sw::config::kTextReflectionBanner );
-        emit.line( "#pragma once" );
+        emit.line( emitdirective::kPragmaOnce );
         emit.blank();
 
         bool bNeedFlags = false;
@@ -800,7 +760,7 @@ namespace sw
             }
         }
 
-        outText = string( buffer.view() );
+        outText = buffer.toString();
         return true;
     }
 
@@ -819,14 +779,14 @@ namespace sw
             }
             b.append( ')' );
         }
-        return string( b.view() );
+        return b.toString();
     }
 
     string CodeGenerator::makeValidateLambda( const string& name )
     {
         StringBuilder<constant::buffer::kMax256> b;
         b.appendFormat( "[]( const void* pInstance, ::sw::ValidationContext& context ) { static_cast<Self*>( const_cast<void*>( pInstance ) )->%#( context ); }", name );
-        return string( b.view() );
+        return b.toString();
     }
 
     string CodeGenerator::sanitizeIdentifier( string_view fqn )

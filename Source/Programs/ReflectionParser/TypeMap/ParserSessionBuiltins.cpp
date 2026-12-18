@@ -7,7 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Programs/ReflectionParser/Emit/EmitTemplateLibrary.h"
+#include "Programs/ReflectionParser/Emit/CodeEmit.h"
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
@@ -288,13 +288,6 @@ namespace sw
                 return true;
             }
 
-            static string makeQualifiedName( const string_view nameSpace, const string_view name )
-            {
-                StringBuilder<constant::buffer::kMax128> qualified;
-                qualified.appendFormat( "%#::%#", nameSpace, name );
-                return string( qualified.view() );
-            }
-
             /**
              * @brief 런타임 레지스트리에 올릴 별칭 목록입니다. 네임스페이스가 있으면 한정 이름도 함께 올립니다.
              * @details 공백이 든 별칭(`unsigned int`)이나 이미 한정된 별칭(`sw::string`)은 한정하지 않습니다.
@@ -304,13 +297,13 @@ namespace sw
                 const string_view nameSpace = getNamespace( listArgument );
                 vector<string>    listAlias;
                 if ( nameSpace.empty() == false )
-                    listAlias.push_back( makeQualifiedName( nameSpace, listArgument[0] ) );
+                    listAlias.push_back( TypeSpelling::joinScope( nameSpace, listArgument[0] ) );
                 for ( const string& alias : getAliases( listArgument ) )
                 {
                     listAlias.push_back( alias );
                     const bool bQualifiable = nameSpace.empty() == false && TypeSpelling::isQualified( alias ) == false && alias.find( ' ' ) == string::npos;
                     if ( bQualifiable )
-                        listAlias.push_back( makeQualifiedName( nameSpace, alias ) );
+                        listAlias.push_back( TypeSpelling::joinScope( nameSpace, alias ) );
                 }
                 return listAlias;
             }
@@ -370,8 +363,6 @@ namespace sw
             return false;
         }
 
-        typeNameMap.setLoaded( true );
-        containerTypeMap.setLoaded( true );
         _typeNameMap      = std::move( typeNameMap );
         _containerTypeMap = std::move( containerTypeMap );
         SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.TypesContainers", "types=%# containers=%# (%#)", typeCount, containerCount, absPath.str() );
@@ -384,13 +375,17 @@ namespace sw
         if ( ReflectBuiltinsLoaderInternal::readRows( builtinsAbsPath, listRow ) == false )
             return false;
 
-        // 골격은 시작할 때 모두 읽었다(`EmitTemplateLibrary::loadFolder` 가 하나라도 없으면 멈춘다).
-        const EmitTemplateLibrary& tpls = _emitTemplateStore;
-
-        string out       = tpls.render( EmitTemplate::BuiltinFileHeader, {
-                                                                       {templatekey::kSourcePath,             builtinsAbsPath.str()},
-                                                                       {    templatekey::kBanner, sw::config::kTextReflectionBanner}
-        } );
+        CodeEmitBuffer out;
+        out.appendFormat( "%#\n// Source: %#\n\n", sw::config::kTextReflectionBanner, builtinsAbsPath.str() );
+        out.append( "#include \"pch.h\"\n"
+                    "#include \"Core/Base/Duration.h\"\n"
+                    "#include \"Core/Math/Color.h\"\n"
+                    "#include \"Core/Math/PackedValues.h\"\n"
+                    "#include \"Core/String/Name/TagID.h\"\n"
+                    "#include \"Core/Time/TimePoint.h\"\n"
+                    "#include \"Engine/Object/HasSerializeState.h\"\n\n"
+                    "namespace sw::generated\n"
+                    "{\n" );
         uint32 typeCount = 0;
         for ( const ReflectBuiltinsLoaderInternal::BuiltinRow& row : listRow )
         {
@@ -409,17 +404,10 @@ namespace sw
             if ( bAlias )
                 aliasTable.append( " };\n" );
 
-            StringBuilder<constant::buffer::kMax128> id;
-            id.appendFormat( "Builtin_%#", canonical );
-            out += tpls.render( EmitTemplate::BuiltinTypeRegistrar,
-                                {
-                                    {        templatekey::kID,                                id.view()},
-                                    {      templatekey::kName,                                canonical},
-                                    {   templatekey::kCppType,                     row._listArgument[1]},
-                                    {templatekey::kAliasTable,                        aliasTable.view()},
-                                    {   templatekey::kAliases, bAlias ? ".withAliases( kAliases )" : ""},
-                                    {templatekey::kModuleName,                               moduleName}
-            } );
+            out.appendFormat( "\t// --- %# ---\n\tstatic const ::sw::TypeDesc& getBuiltin_%#Desc()\n\t{\n%#", canonical, canonical, aliasTable.view() );
+            out.appendFormat( "\t\tstatic constexpr ::sw::TypeDesc kType = ::sw::TypeDesc::makePrimitive( \"%#\", \"%#\", sizeof( %# ) )%#;\n\t\treturn kType;\n\t}\n", canonical, moduleName,
+                              row._listArgument[1], bAlias ? ".withAliases( kAliases )" : "" );
+            out.appendFormat( "\tstatic ::sw::TypeRegistrar s_Builtin_%#_registrar{ &getBuiltin_%#Desc };\n\n", canonical, canonical );
             ++typeCount;
         }
 
@@ -428,9 +416,15 @@ namespace sw
             SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.EmitNoTYPERows", "emit: no TYPE rows in %#", builtinsAbsPath.str() );
             return false;
         }
-        out += tpls.render( EmitTemplate::BuiltinFileFooter, {} );
+        out.append( "\tvoid forceLinkBuiltinTypes();\n"
+                    "\tvoid forceLinkBuiltinTypes()\n"
+                    "\t{\n"
+                    "\t\tvolatile const void* pAnchor = &s_Builtin_int8_registrar;\n"
+                    "\t\t(void)pAnchor;\n"
+                    "\t}\n"
+                    "} // namespace sw::generated\n" );
 
-        if ( GeneratedFileUtil::writeIfChanged( outCppAbsPath, out ) == false )
+        if ( GeneratedFileUtil::writeIfChanged( outCppAbsPath, out.toString() ) == false )
             return false;
         SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.EmittedTYPERegistrars", "Emitted %# TYPE registrars → %#", typeCount, outCppAbsPath.str() );
         return true;

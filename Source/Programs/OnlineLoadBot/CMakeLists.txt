@@ -56,7 +56,7 @@ target_link_libraries(OnlineLoadBotCore
 )
 # 봇 실행 파일이 올리는 모듈이라 엔진 ABI 도장이 있어야 한다(모듈 로더가 올리기 전에 대조한다). sw_add_module 을 거치지 않아 여기서 붙인다.
 sw_add_module_engine_abi_digest(OnlineLoadBotCore)
-target_compile_definitions(OnlineLoadBotCore PRIVATE "SW_LOG_TAG=\"OnlineLoadBot\"" "SW_REGISTRAR_MODULE=\"OnlineLoadBotCore\"")
+sw_set_target_identity(OnlineLoadBotCore LOG_TAG OnlineLoadBot)
 sw_configure_dll_exports(OnlineLoadBotCore SHARED MODULE_SHARED)
 sw_configure_pch(OnlineLoadBotCore "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
 # 리플렉션 — 시나리오 단계의 동작별 칸 구조체(`LoadBotScenario.cpp`). HEADERS 를 비워 모듈 소스 전체를 훑는다(EngineDev · DevTools 와 같다).
@@ -77,7 +77,8 @@ list(JOIN load_bot_dependency_list "\",\"" load_bot_dependency_text)
 sw_add_executable(OnlineLoadBot Main.cpp)
 # ModuleManager · DevTools: 전용 서버(`ServerApp`)와 같은 부팅 열(`HostLaunch`)과 개발 계층(헤드리스 단위 테스트의 등록자)으로 엔진(DedicatedServer)을 세운다.
 target_link_libraries(OnlineLoadBot PRIVATE ModuleManager DevTools Engine sw_public_source_includes sw_global_options)
-target_compile_definitions(OnlineLoadBot PRIVATE "SW_LOG_TAG=\"OnlineLoadBot\"" "SW_REGISTRAR_MODULE=\"OnlineLoadBot\"" "SW_LOADBOT_DEPENDENCIES=\"${load_bot_dependency_text}\"")
+sw_set_target_identity(OnlineLoadBot)
+target_compile_definitions(OnlineLoadBot PRIVATE "SW_LOADBOT_DEPENDENCIES=\"${load_bot_dependency_text}\"")
 add_dependencies(OnlineLoadBot OnlineLoadBotCore) # 실행 파일을 지으면 올릴 모듈(과 그것이 링크하는 키트)도 선다
 sw_configure_pch(OnlineLoadBot "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
 set_target_properties(OnlineLoadBot PROPERTIES FOLDER "Source/Programs")

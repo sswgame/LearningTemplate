@@ -339,7 +339,7 @@ namespace sw
 namespace sw
 {
     FitOperatorRegistry::FitOperatorRegistry()
-        : _registry{ "FitOperatorRegistry", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
+        : _registry{ "FitOperatorRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase }
     {
     }
 

@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( AssetCookRoot::getEntries, const AssetCookRoot, "AssetCookRoot", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( AssetCookRoot::getEntries, const AssetCookRoot, "AssetCookRoot", RegistrationOrder::Insertion )
 
     void AssetCookRoot::appendRoots( vector<string>& outListAssetID )
     {

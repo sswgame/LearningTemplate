@@ -4,21 +4,19 @@
 
 #include "Core/Log/Logger.h"
 
+#include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 namespace sw
 {
     ContainerTypeMap::ContainerTypeMap()
         : _listRule{}
-        , _bLoaded{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 
     void ContainerTypeMap::clear()
     {
         _listRule.clear();
-        _bLoaded = SW_FALSE;
     }
 
     bool ContainerTypeMap::registerRule( const ContainerTypeRule& rule )
@@ -57,18 +55,11 @@ namespace sw
         return nullptr;
     }
 
-    const ContainerTypeRule* ContainerTypeMap::match( const string_view clangTypeSpelling ) const
+    const ContainerTypeRule* ContainerTypeMap::match( const string_view clangTypeSpelling, const TypeNameMap& typeNameMap ) const
     {
         // 바깥 템플릿 이름이 규칙과 같아야 맞는다(`TypeSpelling::outerTemplateName` 설명 — 부분 문자열로 맞추면 `TextureAsset` 이
         // set 이 된다).
-        const string_view templateName = TypeSpelling::outerTemplateName( clangTypeSpelling );
-        if ( templateName.empty() )
-            return nullptr;
-        for ( const ContainerTypeRule& rule : _listRule )
-        {
-            if ( templateName == string_view{ rule._match } )
-                return &rule;
-        }
-        return nullptr;
+        const string_view templateName = TypeSpelling::outerTemplateName( typeNameMap.stripDecorations( clangTypeSpelling ) );
+        return templateName.empty() ? nullptr : findByMatch( templateName );
     }
 } // namespace sw

@@ -17,7 +17,7 @@ namespace sw
         const bool bMessageNotHandled = pData == nullptr || size <= 0 || isMessageKindHandled( pData[0] ) == false;
         if ( bMessageNotHandled )
             return NetHandleResult::NotMine;
-        const int32 headSize = isWorldScoped() ? 2 : 1; // 종류 · 월드 세대(직접 전달은 세대를 보지 않는다)
+        const int32 headSize = getHeaderSize(); // 직접 전달은 세대를 보지 않는다
         if ( size < headSize || connectionID < 0 )
             return NetHandleResult::Malformed;
         BitReader body( pData + headSize, size - headSize );

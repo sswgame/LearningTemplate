@@ -59,7 +59,7 @@ namespace sw
                     if ( result >= 0 || errno != EINTR )
                         return result;
                     if ( timeoutMilli >= 0 )
-                        wait = PlatformSocketUtil::toWaitMilliseconds( deadline.getRemaining().toMilliseconds() );
+                        wait = deadline.getRemaining().toWaitMilliseconds();
                 }
             }
             using PollEntry                       = pollfd;
@@ -434,12 +434,6 @@ namespace sw
     bool PlatformSocketUtil::waitWritable( uint64 socketHandle, int32 timeoutMilli )
     {
         return PlatformSocketUtilInternal::waitOne( socketHandle, PlatformSocketUtilInternal::kWritableEvent, timeoutMilli );
-    }
-
-    int32 PlatformSocketUtil::toWaitMilliseconds( int64 milliseconds )
-    {
-        constexpr int64 kMaxWait = std::numeric_limits<int32>::max();
-        return static_cast<int32>( milliseconds <= 0 ? 0 : ( milliseconds > kMaxWait ? kMaxWait : milliseconds ) );
     }
 
     bool PlatformSocketUtil::resolveAddress( string_view hostAndPort, uint16 defaultPort, NetAddress& outAddress )

@@ -183,17 +183,6 @@ namespace sw
             }
         }
 
-        return string( sb.view() );
+        return sb.toString();
     }
-
-    string CallStackCapture::symbolize( const CallStack& stack )
-    {
-        return symbolizeFrames( stack._arrFrame, stack._frameCount, nullptr );
-    }
-
-    string CallStackCapture::symbolize( const DeepCallStack& stack, atomic<uint32>* pFrameProgress )
-    {
-        return symbolizeFrames( stack._arrFrame, stack._frameCount, pFrameProgress );
-    }
-
 } // namespace sw

@@ -41,6 +41,9 @@ namespace sw
             /** @brief 게임 상태 스냅숏을 맡기는 호스트 맡김 칸(`IModuleStateTable`)의 키입니다. */
             static constexpr const utf8* kGameStateKey = "game.state";
 
+            /** @brief 엔진 서비스가 묶였으면 씬 서브시스템, 아니면(엔진 없이 도는 테스트 · 종료 뒤) nullptr 입니다. 리로드 · 종료 경로가 저장 막기 · 월드 플레이를 고칠 때 쓴다. */
+            static SceneSubsystem* findSceneSubsystem() { return engine::isEveryEngineSubsystemBound() ? &engine::getSubsystem<SceneSubsystem>() : nullptr; }
+
             /** @brief `StateBufferSink::allocate` — @p pContext 의 바이트 벡터를 @p size 로 맞춰 그 메모리를 돌려준다. */
             static void* allocateStateBuffer( void* pContext, uint32 size )
             {
@@ -70,6 +73,12 @@ namespace sw
         , _moduleLoader{ nullptr }
         , _hostModule{ nullptr }
     {
+    }
+
+    GameHostLoop::GameHostLoop( std::in_place_type_t<StaticGameModuleLoader> /*loader*/ )
+        : GameHostLoop{}
+    {
+        _moduleLoader = make_unique<StaticGameModuleLoader>( *this );
     }
 
     GameHostLoop::GameHostLoop( IHostDevLayer& devLayer )
@@ -151,31 +160,23 @@ namespace sw
     void GameHostLoop::updateGameFrame( StepSeconds fixedDeltaTime, uint32 fixedStepCount, GameSeconds deltaTime )
     {
         // 게임 모듈의 시간도 프로파일 표에 올린다 — 계측 밖이면 "frame breakdown" 에 게임 코드가 쓰는 시간이 한 줄도 없다.
+        // C-ABI 표는 맨 float 를 받는다. 모듈 쪽 표 항목이 다시 형식으로 받는다(`SW_IMPLEMENT_GAME_MODULE`).
+        // 걸음마다 다시 본다 — 게임 걸음 안에서 재시작(`restartGame`)이 인스턴스를 만들지 못하면 `_game` 이 비어 있다.
+        const auto isGameActive = [this]()
+        { return _game != nullptr && _frameState._bGameplayActive == SW_TRUE; };
         {
             SW_PROFILE_SCOPE( "GT.Game.fixedUpdate" );
             for ( uint32 stepIndex = 0; stepIndex < fixedStepCount; ++stepIndex )
             {
-                fixedUpdateGame( fixedDeltaTime );
+                if ( isGameActive() && _gameAPI.fixedUpdate != nullptr )
+                    _gameAPI.fixedUpdate( _game, fixedDeltaTime.count() );
             }
         }
         {
             SW_PROFILE_SCOPE( "GT.Game.update" );
-            updateGame( deltaTime );
+            if ( isGameActive() && _gameAPI.update != nullptr )
+                _gameAPI.update( _game, deltaTime.count() );
         }
-    }
-
-    void GameHostLoop::updateGame( GameSeconds deltaTime )
-    {
-        const bool bCanUpdate = _game != nullptr && _gameAPI.update != nullptr && _frameState._bGameplayActive == SW_TRUE;
-        if ( bCanUpdate )
-            _gameAPI.update( _game, deltaTime.count() ); // C-ABI 표는 맨 float 를 받는다. 모듈 쪽 표 항목이 다시 형식으로 받는다(`SW_IMPLEMENT_GAME_MODULE`)
-    }
-
-    void GameHostLoop::fixedUpdateGame( StepSeconds fixedDeltaTime )
-    {
-        const bool bCanFixedUpdate = _game != nullptr && _gameAPI.fixedUpdate != nullptr && _frameState._bGameplayActive == SW_TRUE;
-        if ( bCanFixedUpdate )
-            _gameAPI.fixedUpdate( _game, fixedDeltaTime.count() );
     }
 
     void GameHostLoop::updateHostModuleUI()
@@ -345,9 +346,9 @@ namespace sw
                 _hostModule->suspend( bReleaseAPITable );
             // 세션을 잇지 않는 내리기(종료)는 월드가 플레이 중으로 남지 않게 한다. 호스트 모듈 없이 다시 돌면 beginFrame 이 다시 켠다.
             // 잇는 내리기(PIE 중 리로드)는 월드를 그대로 둔다 — 끄면 endPlay 가 돌아 게임 상태가 바뀐다(언리얼 Live Coding 이 PIE 를 잇는 것과 같다).
-            const bool bCanStopWorld = bKeepWorldPlaying == false && engine::isEveryEngineSubsystemBound();
-            if ( bCanStopWorld && engine::getSubsystem<SceneSubsystem>().isWorldPlaying() )
-                engine::getSubsystem<SceneSubsystem>().setWorldPlaying( false );
+            SceneSubsystem* const pScenes = bKeepWorldPlaying ? nullptr : GameHostLoopInternal::findSceneSubsystem();
+            if ( pScenes != nullptr && pScenes->isWorldPlaying() )
+                pScenes->setWorldPlaying( false );
         }
         if ( bSuspendGame )
             destroyGameInstance( bReleaseAPITable );
@@ -422,24 +423,18 @@ namespace sw
         vector<uint8>            listSavedState;
         const bool               bHasSavedState = _gameAPI.deserializeState != nullptr && pStateStore != nullptr &&
                                     pStateStore->take( GameHostLoopInternal::kGameStateKey, listSavedState ) && listSavedState.empty() == false;
-        if ( bHasSavedState == false )
+        if ( bHasSavedState )
         {
-            if ( engine::isEveryEngineSubsystemBound() )
-                engine::getSubsystem<SceneSubsystem>().setSaveBlockReason( {} );
-            return;
-        }
-
-        if ( _gameAPI.deserializeState( _game, listSavedState.data(), static_cast<uint32>( listSavedState.size() ) ) )
-        {
+            if ( _gameAPI.deserializeState( _game, listSavedState.data(), static_cast<uint32>( listSavedState.size() ) ) == false )
+            {
+                SW_LOG_ERROR_ID( "GameHostLoop.FailedRestoreGameState", "Failed to restore game state — keeping saved state for subsequent reload." );
+                pStateStore->store( GameHostLoopInternal::kGameStateKey, std::move( listSavedState ) ); // 꺼내며 비운 칸을 되돌린다 — 저장 막기도 그대로 둔다
+                return;
+            }
             SW_LOG_INFO_ID( "GameHostLoop.SceneObjectStateRestored", "Scene object state restored from %# bytes.", listSavedState.size() );
-            if ( engine::isEveryEngineSubsystemBound() )
-                engine::getSubsystem<SceneSubsystem>().setSaveBlockReason( {} );
         }
-        else
-        {
-            SW_LOG_ERROR_ID( "GameHostLoop.FailedRestoreGameState", "Failed to restore game state — keeping saved state for subsequent reload." );
-            pStateStore->store( GameHostLoopInternal::kGameStateKey, std::move( listSavedState ) ); // 꺼내며 비운 칸을 되돌린다
-        }
+        if ( SceneSubsystem* const pScenes = GameHostLoopInternal::findSceneSubsystem() )
+            pScenes->setSaveBlockReason( {} );
     }
 
     bool GameHostLoop::applyPendingDeviceChange( QuitRequestSubsystem& quitRequest )
@@ -522,9 +517,9 @@ namespace sw
         { _moduleLoader->unregisterModuleTypes( sw::config::kTargetGameModule ); } );
         // 게임 컴포넌트를 모든 씬에서 제거했다. 복원할 때까지(`restoreGameState`) 씬을 저장하면 그것들이 빠진 채 저장된다. 리로드가 실패하거나
         // 중단되면 복원하는 쪽이 오지 않으므로 여기서 막는다. 정적 링크(배포 · 웹 · Android 개발)는 다시 올 리로드도 없다.
-        const bool bBlockSave = bReleaseAPITable && build::kStaticModules == false && engine::isEveryEngineSubsystemBound();
-        if ( bBlockSave )
-            engine::getSubsystem<SceneSubsystem>().setSaveBlockReason( "the game module's components were removed for a reload and have not been restored yet" );
+        SceneSubsystem* const pScenes = bReleaseAPITable && build::kStaticModules == false ? GameHostLoopInternal::findSceneSubsystem() : nullptr;
+        if ( pScenes != nullptr )
+            pScenes->setSaveBlockReason( "the game module's components were removed for a reload and have not been restored yet" );
     }
 
     bool GameHostLoop::createGameInstance()

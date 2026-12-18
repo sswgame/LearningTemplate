@@ -146,7 +146,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax512> errorBuilder;
             errorBuilder.appendFormat( "%#", result.error() );
-            _error = string( errorBuilder.view() );
+            _error = errorBuilder.toString();
             return false;
         }
         SubsystemGraph graph = std::move( result ).value();
@@ -161,7 +161,7 @@ namespace sw
                     continue;
                 StringBuilder<constant::buffer::kMax256> errorBuilder;
                 errorBuilder.appendFormat( "Subsystem '%#' runs on a host where its dependency '%#' does not", listNode[index]._pName, listNode[dependencyIndex]._pName );
-                _error = string( errorBuilder.view() );
+                _error = errorBuilder.toString();
                 return false;
             }
         }
@@ -188,29 +188,23 @@ namespace sw
         }
         StringBuilder<constant::buffer::kMax256> errorBuilder;
         errorBuilder.appendFormat( "looked up '%#' without declaring it as a dependency", frame._pUndeclared->getSubsystemName() );
-        _error = string( errorBuilder.view() );
+        _error = errorBuilder.toString();
         return SubsystemInitResult::Failed;
     }
 
-    bool SubsystemCollection::isDependencyOf( uint32 index, uint32 dependencyIndex ) const
+    vector<uint8> SubsystemCollection::computeDependentFlags( uint32 dependencyIndex ) const
     {
-        vector<uint8>  listVisited( _listOwned.size(), SW_FALSE );
-        vector<uint32> listPending{ index };
-        while ( listPending.empty() == false )
+        // 위상 순서로 훑으며 의존을 따라 표시한다 — 의존이 늘 먼저 오므로 한 번에 닫힌다(간접 의존 포함).
+        vector<uint8> listDependent( _listOwned.size(), SW_FALSE );
+        for ( const uint32 index : _listOrder )
         {
-            const uint32 current = listPending.back();
-            listPending.pop_back();
-            for ( const uint32 next : _listDependency[current] )
+            for ( const uint32 next : _listDependency[index] )
             {
-                if ( next == dependencyIndex )
-                    return true;
-                if ( listVisited[next] == SW_TRUE )
-                    continue;
-                listVisited[next] = SW_TRUE;
-                listPending.push_back( next );
+                if ( next == dependencyIndex || listDependent[next] == SW_TRUE )
+                    listDependent[index] = SW_TRUE;
             }
         }
-        return false;
+        return listDependent;
     }
 
     SubsystemCollection::HostedCommandletScope::HostedCommandletScope()
@@ -234,7 +228,7 @@ namespace sw
         {
             if ( collection._listOwned[targetIndex]._pSubsystem != &target )
                 continue;
-            if ( targetIndex != pFrame->_index && collection.isDependencyOf( pFrame->_index, targetIndex ) == false )
+            if ( targetIndex != pFrame->_index && collection.computeDependentFlags( targetIndex )[pFrame->_index] == SW_FALSE )
                 pFrame->_pUndeclared = &target;
             return;
         }
@@ -282,7 +276,7 @@ namespace sw
                 errorBuilder.appendFormat( "Subsystem '%#' failed to initialize", _listOwned[index]._pSubsystem->getSubsystemName() );
                 if ( _error.empty() == false )
                     errorBuilder.appendFormat( ": %#", _error );
-                _error = string( errorBuilder.view() );
+                _error = errorBuilder.toString();
                 return false;
             }
             _listInitialized.push_back( index );
@@ -365,16 +359,13 @@ namespace sw
 
     void SubsystemCollection::shutdownDependents( const Subsystem& subsystem )
     {
-        // 위상 순서로 훑으며 의존을 따라 표시한다 — 의존이 늘 먼저 오므로 한 번에 닫힌다(간접 의존 포함).
-        vector<uint8> listDependent( _listOwned.size(), SW_FALSE );
-        for ( const uint32 index : _listOrder )
+        // 소유하지 않은 서브시스템이면 자리가 목록 끝이라 아무 의존과도 맞지 않아 내릴 것이 없다.
+        uint32 subsystemIndex = 0;
+        while ( subsystemIndex < static_cast<uint32>( _listOwned.size() ) && _listOwned[subsystemIndex]._pSubsystem != &subsystem )
         {
-            for ( const uint32 dependencyIndex : _listDependency[index] )
-            {
-                if ( _listOwned[dependencyIndex]._pSubsystem == &subsystem || listDependent[dependencyIndex] == SW_TRUE )
-                    listDependent[index] = SW_TRUE;
-            }
+            ++subsystemIndex;
         }
+        const vector<uint8> listDependent = computeDependentFlags( subsystemIndex );
 
         // 내릴 것을 초기화 순서로 나누고, `shutdownAll` 과 같이 역순으로 모두 멈춘 뒤 역순으로 모두 종료한다.
         vector<uint32> listStopped;
@@ -408,7 +399,7 @@ namespace sw
                 errorBuilder.appendFormat( "Subsystem '%#' failed to restart", _listOwned[index]._pSubsystem->getSubsystemName() );
                 if ( _error.empty() == false )
                     errorBuilder.appendFormat( ": %#", _error );
-                _error     = string( errorBuilder.view() );
+                _error     = errorBuilder.toString();
                 bRestarted = false;
                 break;
             }

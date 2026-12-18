@@ -31,6 +31,6 @@ namespace sw
                 text.append( ", " );
             text.append( timing._pName ).append( '=' ).append( millis );
         }
-        return string{ text.view() };
+        return text.toString();
     }
 } // namespace sw

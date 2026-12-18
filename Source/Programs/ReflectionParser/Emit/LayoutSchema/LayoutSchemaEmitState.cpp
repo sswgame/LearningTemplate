@@ -44,9 +44,7 @@ namespace sw
         : _pHeader{ &header }
         , _pSourcePath{ &sourcePath }
         , _pRoot{ &root }
-        , _listRootNode{}
-        , _listDependency{}
-        , _listEnum{}
+        , _tables{}
         , _listScope{}
         , _listInlineFqn{}
         , _listResolvedFqn{}
@@ -58,26 +56,11 @@ namespace sw
     {
     }
 
-    string LayoutSchemaEmitState::formatFloat( const float64 value )
-    {
-        utf8 arrBuffer[constant::buffer::kMax64]{};
-        if ( formatInto( arrBuffer, sizeof( arrBuffer ), "%.9g", value ).isTruncated() ) // 잘린 수는 다른 상수를 만든다
-            SW_LOW_LEVEL_FATAL( "float literal does not fit %u bytes", static_cast<uint32>( sizeof( arrBuffer ) ) );
-        return string( arrBuffer );
-    }
-
-    string LayoutSchemaEmitState::formatInteger( const int64 value )
-    {
-        StringBuilder<constant::buffer::kMax64> b;
-        b.appendFormat( "%#", value );
-        return string( b.view() );
-    }
-
     string LayoutSchemaEmitState::makeEnumValueTableName( const ParsedLayoutEnum& enumInfo )
     {
         StringBuilder<constant::buffer::kMax256> b;
         b.appendFormat( "s_arrLayoutEnum_%#", CodeGenerator::sanitizeIdentifier( enumInfo._fullyQualifiedName ) );
-        return string( b.view() );
+        return b.toString();
     }
 
     void LayoutSchemaEmitState::reportError( const ParsedPropertyInfo& prop, const string_view message )
@@ -93,24 +76,25 @@ namespace sw
             return;
         StringBuilder<constant::buffer::kMax512> b;
         b.appendFormat( "field '%#': %#", prop._memberName, reason );
-        _reason = string( b.view() );
+        _reason = b.toString();
     }
 
     uint32 LayoutSchemaEmitState::addDependency( const string& fieldName, const string& fqn )
     {
-        const optional<uint32> found = VectorUtil::findIndexIf<uint32>( _listDependency, [&fqn]( const pair<string, string>& dependency )
-        { return dependency.second == fqn; } );
+        vector<pair<string, string>>& listDependency = _tables._listDependency;
+        const optional<uint32>        found          = VectorUtil::findIndexIf<uint32>( listDependency, [&fqn]( const pair<string, string>& dependency )
+                        { return dependency.second == fqn; } );
         if ( found.has_value() )
             return *found;
-        _listDependency.emplace_back( fieldName, fqn );
-        return static_cast<uint32>( _listDependency.size() - 1 );
+        listDependency.emplace_back( fieldName, fqn );
+        return static_cast<uint32>( listDependency.size() - 1 );
     }
 
     void LayoutSchemaEmitState::addEnum( const ParsedLayoutEnum& enumInfo )
     {
-        const bool bListed = VectorUtil::containsIf( _listEnum, [&enumInfo]( const ParsedLayoutEnum* pEnum )
+        const bool bListed = VectorUtil::containsIf( _tables._listEnum, [&enumInfo]( const ParsedLayoutEnum* pEnum )
         { return pEnum->_fullyQualifiedName == enumInfo._fullyQualifiedName; } );
         if ( bListed == false )
-            _listEnum.push_back( &enumInfo );
+            _tables._listEnum.push_back( &enumInfo );
     }
 } // namespace sw

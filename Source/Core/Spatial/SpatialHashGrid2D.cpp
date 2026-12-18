@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/Ray.h"
 
 namespace sw
 {
@@ -22,12 +23,7 @@ namespace sw
              */
             static int32 toCellCoord( float32 value, float32 cellSize )
             {
-                const float64 scaled = MathUtil::floor( static_cast<float64>( value ) / static_cast<float64>( cellSize ) );
-                if ( ( scaled >= static_cast<float64>( MathUtil::kMinInt32 ) ) == false ) // NaN 도 이쪽으로 온다
-                    return MathUtil::kMinInt32;
-                if ( scaled > static_cast<float64>( MathUtil::kMaxInt32 ) )
-                    return MathUtil::kMaxInt32;
-                return static_cast<int32>( scaled );
+                return MathUtil::floorToIntClamped( static_cast<float64>( value ) / static_cast<float64>( cellSize ), MathUtil::kMinInt32, MathUtil::kMaxInt32 ); // NaN 은 아래 끝이다
             }
 
             /** @brief 뒤집힌 상자도 받아 min ≤ max 로 맞춘 경계입니다. 넣기 · 옮기기 · 상자 질의가 같은 정규화를 쓴다. */
@@ -54,46 +50,15 @@ namespace sw
          * @param originX 광선 시작점 X. @param originY 광선 시작점 Y.
          * @param dirX 정규화된 방향 X. @param dirY 정규화된 방향 Y.
          * @param maxDist 광선 길이. @param bounds 대상 상자.
-         * @details 축마다 들어가는 t 와 나오는 t 를 구해 구간을 좁힙니다. 구간이 뒤집히면 맞지 않습니다.
-         *          방향 성분이 0 인 축은 그 축의 시작 좌표가 상자 안에 있어야만 통과합니다.
+         * @details 축마다 `Ray::clipSlab` 으로 구간을 좁힌다(3D 상자 광선과 같은 판정).
          */
         bool doesRayHitBounds( float32 originX, float32 originY, float32 dirX, float32 dirY, float32 maxDist,
                                const AABB2D& bounds )
         {
             float32 tEnter = 0.0f;
             float32 tExit  = maxDist;
-
-            const float32 arrOrigin[2]{ originX, originY };
-            const float32 arrDir[2]{ dirX, dirY };
-            const float32 arrMin[2]{ bounds._min._x, bounds._min._y };
-            const float32 arrMax[2]{ bounds._max._x, bounds._max._y };
-
-            for ( int32 axis = 0; axis < 2; ++axis )
-            {
-                if ( MathUtil::abs( arrDir[axis] ) <= MathUtil::kEpsilon )
-                {
-                    // 이 축으로는 움직이지 않는다. 시작부터 상자 밖이면 영영 만나지 못한다.
-                    if ( arrOrigin[axis] < arrMin[axis] || arrOrigin[axis] > arrMax[axis] )
-                        return false;
-                    continue;
-                }
-
-                const float32 invDir = 1.0f / arrDir[axis];
-                float32       tNear  = ( arrMin[axis] - arrOrigin[axis] ) * invDir;
-                float32       tFar   = ( arrMax[axis] - arrOrigin[axis] ) * invDir;
-                if ( tNear > tFar )
-                {
-                    const float32 swapT = tNear;
-                    tNear               = tFar;
-                    tFar                = swapT;
-                }
-
-                tEnter = MathUtil::max( tEnter, tNear );
-                tExit  = MathUtil::min( tExit, tFar );
-                if ( tEnter > tExit )
-                    return false;
-            }
-            return true;
+            return Ray::clipSlab( originX, dirX, bounds._min._x, bounds._max._x, tEnter, tExit ) &&
+                   Ray::clipSlab( originY, dirY, bounds._min._y, bounds._max._y, tEnter, tExit );
         }
     } // namespace
 

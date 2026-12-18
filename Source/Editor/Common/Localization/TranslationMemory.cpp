@@ -183,7 +183,7 @@ namespace sw
             if ( bPendingSpace )
                 normalized.push_back( ' ' );
             bPendingSpace = false;
-            normalized.push_back( StringUtil::toLowerChar( character ) );
+            normalized.push_back( CharUtil::toLower( character ) );
         }
         while ( normalized.empty() == false && TranslationMemoryInternal::isTrailingPunctuation( normalized.back() ) )
         {

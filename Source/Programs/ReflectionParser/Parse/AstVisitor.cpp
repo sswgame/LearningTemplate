@@ -14,6 +14,7 @@
 #include "Programs/ReflectionParser/Parse/MemberCollector.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
+#include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 namespace sw
 {
@@ -69,10 +70,8 @@ namespace sw
 
     bool AstVisitor::startsWithReflectMacro( const string_view line )
     {
-        // 줄 머리에 오는 매크로 전부다(ENUMERATOR 는 열거자 이름 뒤에 온다). `REFLECT_BODY` 도 — 구성마다 StaticType() 이 있다 없다 한다.
-        constexpr const utf8* kArrMacroName[] = { annotation::kReflectMacro, annotation::kEnumMacro, annotation::kPropertyMacro,
-                                                  annotation::kFunctionMacro, annotation::kReflectContainerMacro, annotation::kReflectBodyMacro };
-        for ( const utf8* pMacroName : kArrMacroName )
+        // `REFLECT_BODY` 도 본다. `#if` 아래 두면 구성마다 StaticType() 이 있다 없다 한다.
+        for ( const utf8* pMacroName : annotation::kArrLeadingMacroName )
         {
             if ( StringUtil::startsWith( line, pMacroName ) == false )
                 continue;
@@ -194,8 +193,8 @@ namespace sw
         if ( kind == CXCursor_FieldDecl )
         {
             self->reportUnpairedMarker( marker, cursor );
-            const bool bOrphanProperty = CursorReader::findAnnotateAttribute( cursor, annotation::kPropertyPrefix ).empty() == false &&
-                                         DeclarationValidator::isInsideReflectType( cursor, annotation::kPropertyMacro ) == false;
+            const bool bOrphanProperty = CursorReader::findAnnotateAttribute( cursor, annotation::kProperty._pPrefix ).empty() == false &&
+                                         DeclarationValidator::isInsideReflectType( cursor, annotation::kProperty._pMacroName ) == false;
             if ( bOrphanProperty )
                 self->markHeaderError( header );
             return CXChildVisit_Continue;
@@ -204,10 +203,10 @@ namespace sw
         if ( kind == CXCursor_CXXMethod )
         {
             self->reportUnpairedMarker( marker, cursor );
-            // REFLECT_BODY 표식 함수는 형식 쪽에서 본다 — REFLECT 와 서로 필수다(`onRecordDeclaration` · `onStructDeclaration`).
-            const bool  bHasFunction = CursorReader::findAnnotateAttribute( cursor, annotation::kFunctionPrefix ).empty() == false;
-            const bool  bHasProperty = CursorReader::findAnnotateAttribute( cursor, annotation::kPropertyPrefix ).empty() == false;
-            const utf8* pMacroName   = bHasFunction ? annotation::kFunctionMacro : annotation::kPropertyMacro;
+            // REFLECT_BODY 표식 함수는 형식 쪽에서 본다 — REFLECT 와 서로 필수다(`onStructDeclaration`).
+            const bool  bHasFunction = CursorReader::findAnnotateAttribute( cursor, annotation::kFunction._pPrefix ).empty() == false;
+            const bool  bHasProperty = CursorReader::findAnnotateAttribute( cursor, annotation::kProperty._pPrefix ).empty() == false;
+            const utf8* pMacroName   = bHasFunction ? annotation::kFunction._pMacroName : annotation::kProperty._pMacroName;
             const bool  bOrphanMacro = ( bHasFunction || bHasProperty ) && DeclarationValidator::isInsideReflectType( cursor, pMacroName ) == false;
             if ( bOrphanMacro )
                 self->markHeaderError( header );
@@ -245,7 +244,7 @@ namespace sw
                 self->reportUnpairedMarker( marker, cursor );
             else if ( bContainerMarker )
                 self->validateContainerMarker( marker, cursor );
-            self->onRecordDeclaration( cursor, bReflectMarker ? &marker._spelling : nullptr, header );
+            self->onStructDeclaration( cursor, bReflectMarker ? &marker._spelling : nullptr, header );
             return CXChildVisit_Recurse;
         }
 
@@ -301,31 +300,14 @@ namespace sw
     void AstVisitor::validateContainerMarker( const PendingMarker& marker, const CXCursor declaration )
     {
         // 종류가 틀린 REFLECT_CONTAINER 는 칸에서 읽을 때 "컨테이너가 아님" 으로 조용히 바뀐다 — 선언한 헤더에서 한 번 멈춘다.
-        const vector<string> listToken = AnnotationLookup::splitAnnotationArgs( AnnotationLookup::annotationArgumentText( marker._spelling, annotation::kReflectContainerPrefix ) );
-        ContainerKind        kind      = ContainerKind::None;
-        const bool           bValid    = listToken.empty() == false && listToken.size() <= 2 && tryParseContainerKind( listToken[0], kind ) && kind != ContainerKind::None;
-        if ( bValid )
+        ContainerKind kind = ContainerKind::None;
+        string        wrapperStem;
+        if ( AnnotationLookup::parseReflectContainer( marker._spelling, kind, wrapperStem ) )
             return;
         StringBuilder<constant::buffer::kMax256> reason;
         reason.appendFormat( "on '%#' needs a container kind (Sequence or Map) and at most a wrapper name - got '%#'", CursorReader::makeFullyQualifiedName( declaration ),
-                             AnnotationLookup::annotationArgumentText( marker._spelling, annotation::kReflectContainerPrefix ) );
+                             AnnotationLookup::annotationArgumentText( marker._spelling, annotation::kReflectContainer._pPrefix ) );
         reportMarker( marker, reason.view() );
-    }
-
-    void AstVisitor::onRecordDeclaration( const CXCursor cursor, const string* pReflectSpelling, ParsedHeader& outHeader )
-    {
-        if ( pReflectSpelling != nullptr )
-        {
-            onStructDeclaration( cursor, *pReflectSpelling, outHeader );
-            return;
-        }
-        // REFLECT_BODY() 만 있고 REFLECT() 가 없으면 등록기가 없어 StaticType() 이 링크에서야 멈춘다. 둘은 서로 필수다(반대쪽은 `onStructDeclaration`).
-        // 정의만 본다 — 전방 선언(`class GameObject;`)은 다른 헤더의 정의를 따라가 본문 표식을 찾으므로, 표식이 그 정의 앞에 있어도 여기서 잘못 멈춘다.
-        if ( clang_isCursorDefinition( cursor ) == 0 || CursorReader::isReflectedRecord( cursor ) == false )
-            return;
-        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORUsedClassStruct", CursorReader::makeSourceSite( cursor ), "%#() is used in class/struct '%#', but it lacks REFLECT()!",
-                                annotation::kReflectBodyMacro, CursorReader::makeFullyQualifiedName( cursor ) );
-        markHeaderError( outHeader );
     }
 
     bool AstVisitor::resolveHiddenNested( const CXCursor cursor, const string& fqn, bool& outHidden ) const
@@ -359,7 +341,7 @@ namespace sw
     }
 
     /**
-     * @brief `REFLECT(...)` 매크로가 붙은 struct/class 선언을 파싱합니다.
+     * @brief struct/class 선언 하나를 봅니다. `REFLECT(...)` 표식이 있으면 수집합니다.
      *
      * 수집 단계:
      * 1. 클래스 이름과 네임스페이스를 포함한 전체 경로(FQN)
@@ -368,8 +350,20 @@ namespace sw
      * 4. `REFLECT_BODY()` 매크로가 있는지 확인
      * 5. 멤버 변수(`PROPERTY`)와 멤버 함수(`FUNCTION`) 메타데이터 수집
      */
-    void AstVisitor::onStructDeclaration( const CXCursor cursor, const string& spelling, ParsedHeader& outHeader )
+    void AstVisitor::onStructDeclaration( const CXCursor cursor, const string* pReflectSpelling, ParsedHeader& outHeader )
     {
+        if ( pReflectSpelling == nullptr )
+        {
+            // REFLECT_BODY() 만 있고 REFLECT() 가 없으면 등록기가 없어 StaticType() 이 링크에서야 멈춘다. 둘은 서로 필수다(반대쪽은 아래 _bReflectBody 검사).
+            // 정의만 본다. 전방 선언(`class GameObject;`)은 다른 헤더의 정의를 따라가 본문 표식을 찾으므로, 표식이 그 정의 앞에 있어도 여기서 잘못 멈춘다.
+            if ( clang_isCursorDefinition( cursor ) == 0 || CursorReader::isReflectedRecord( cursor ) == false )
+                return;
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORUsedClassStruct", CursorReader::makeSourceSite( cursor ), "%#() is used in class/struct '%#', but it lacks REFLECT()!",
+                                    annotation::kReflectBodyMacro, CursorReader::makeFullyQualifiedName( cursor ) );
+            markHeaderError( outHeader );
+            return;
+        }
+
         ParsedTypeInfo typeInfo;
         typeInfo._name               = CursorReader::getCursorSpelling( cursor );
         typeInfo._fullyQualifiedName = CursorReader::makeFullyQualifiedName( cursor );
@@ -384,7 +378,7 @@ namespace sw
 
         BLOCK( "Parse REFLECT Annotation" )
         {
-            if ( AnnotationLookup::applyAnnotation( spelling, typeInfo, typeInfo._fullyQualifiedName, typeInfo._site ) == false )
+            if ( AnnotationLookup::applyAnnotation( *pReflectSpelling, typeInfo, typeInfo._fullyQualifiedName, typeInfo._site ) == false )
             {
                 markHeaderError( outHeader );
                 return;
@@ -468,13 +462,12 @@ namespace sw
         for ( size_t index = 0; index < listCursor.size(); ++index )
         {
             // 열거자 뒤의 속성은 그 열거자의 자식 AnnotateAttr 다.
-            const string spelling = CursorReader::findAnnotateAttribute( listCursor[index], annotation::kEnumeratorPrefix );
+            const string spelling = CursorReader::findAnnotateAttribute( listCursor[index], annotation::kEnumerator._pPrefix );
             if ( spelling.empty() )
                 continue;
-            ParsedEnumeratorInfo&                    enumerator = inoutEnum._listEnumerator[index];
-            StringBuilder<constant::buffer::kMax256> owner;
-            owner.appendFormat( "%#::%#", inoutEnum._fullyQualifiedName, enumerator._name );
-            bValid = AnnotationLookup::applyAnnotation( spelling, enumerator, owner.view(), CursorReader::makeSourceSite( listCursor[index] ) ) && bValid;
+            ParsedEnumeratorInfo& enumerator = inoutEnum._listEnumerator[index];
+            const string          owner      = TypeSpelling::joinScope( inoutEnum._fullyQualifiedName, enumerator._name );
+            bValid                           = AnnotationLookup::applyAnnotation( spelling, enumerator, owner, CursorReader::makeSourceSite( listCursor[index] ) ) && bValid;
         }
         return bValid;
     }

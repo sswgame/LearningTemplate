@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Delegate/Subscription.h"
+#include "Core/Diagnostics/CrashHandler.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
@@ -59,13 +59,13 @@ namespace sw
         void beginLoadWindow( MonotonicNanoseconds now );
         /**
          * @brief 틱 하나를 끝낸 뒤 부릅니다. 틱 지표 · 상태 박동을 남기고, 프레임 이력(O1)에 더하고, 느린 틱이면 이력을 덤프하고, 틱 사용률 창(O5)에 더합니다.
-         * @param tickNanoseconds 틱 본문 시간
+         * @param tickTime 틱 본문 시간
          * @param tickCount 끝낸 틱 수(덤프 파일 이름 · 이력 표본)
          * @param connectionCount 서버 서비스가 받고 있는 연결 수
          * @param droppedTickTotal 밀려 버린 틱 수(누적)
          * @param now 지금(단조)
          */
-        void recordTick( int64 tickNanoseconds, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now );
+        void recordTick( Duration tickTime, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, MonotonicNanoseconds now );
         /** @brief 밀려 버린 틱 @p dropped 개를 `server_dropped_ticks_total` 에 더합니다. */
         void addDroppedTicks( uint32 dropped );
         /** @brief 틱을 돌지 않아도(일시정지) 서버가 살아 있다고 상태 확인에 박동합니다. */
@@ -74,7 +74,7 @@ namespace sw
         void updateEverySecond( MonotonicNanoseconds now, int32 connectionCount );
 
     private:
-        /** @brief 크래시 핸들러가 부르는 글쓰기(`CrashHandler::registerExtraTextWriter`, @p pUser 는 이 객체)입니다. 이력과 설정의 꼬리 틱 수를 함께 읽어야 해 멤버다. */
+        /** @brief 크래시 핸들러가 부르는 글쓰기(`_crashExtraTextSource`, @p pUser 는 이 객체)입니다. 이력과 설정의 꼬리 틱 수를 함께 읽어야 해 멤버다. */
         static uint32 writeFrameCrashTail( void* pUser, utf8* pOutText, uint32 capacity );
         /** @brief 초마다 부릅니다 — 틱 사용률 지표 · 경고(O5)를 갱신합니다. */
         void updateLoad( MonotonicNanoseconds now );
@@ -82,21 +82,22 @@ namespace sw
         void dumpFrameHistory( const utf8* pReason, uint64 tickCount );
 
     private:
-        const ServerConfig*               _pServerConfig; ///< ConfigSubsystem 가 소유한다
-        unique_ptr<MetricRegistry>        _metricRegistry;
-        unique_ptr<ServiceHealthRegistry> _healthRegistry;
-        unique_ptr<OpsHTTPEndpoint>       _opsEndpoint;
-        unique_ptr<ProcessMetrics>        _processMetrics;
-        MetricHistogram*                  _pTickHistogram;             ///< server_tick_seconds. 틱 본문 시간.
-        MetricCounter*                    _pDroppedTickCounter;        ///< server_dropped_ticks_total
-        MetricGauge*                      _pServiceConnectionGauge;    ///< server_service_connections. 서버 서비스가 받고 있는 연결 수
-        MetricGauge*                      _pTickUtilizationGauge;      ///< server_tick_utilization_ratio. 최근 1 초 틱 본문 시간 ÷ 흐른 시간(O5)
-        unique_ptr<ServerFrameHistory>    _frameHistory;               ///< 최근 N 틱 기록(O1)
-        Subscription                      _crashExtraTextSubscription; ///< 크래시 문맥 파일에 `_frameHistory` 를 싣는 함수의 구독(이력보다 먼저 푼다)
-        MonotonicNanoseconds              _lastFrameDump;              ///< 마지막 덤프 시각(느린 틱 덤프의 간격 제한)
-        MonotonicNanoseconds              _loadWindowStart;            ///< 틱 사용률 창의 시작
-        int64                             _loadWindowBusyNanoseconds;  ///< 창 안의 틱 본문 시간 합
-        MonotonicNanoseconds              _lastLoadWarning;            ///< 마지막 사용률 경고(1 분에 한 번)
-        MonotonicNanoseconds              _nextProcessSample;          ///< 프로세스 지표를 다시 읽을 시각
+        const ServerConfig*                 _pServerConfig; ///< ConfigSubsystem 가 소유한다
+        unique_ptr<MetricRegistry>          _metricRegistry;
+        unique_ptr<ServiceHealthRegistry>   _healthRegistry;
+        unique_ptr<OpsHTTPEndpoint>         _opsEndpoint;
+        unique_ptr<ProcessMetrics>          _processMetrics;
+        MetricHistogram*                    _pTickHistogram;             ///< server_tick_seconds. 틱 본문 시간.
+        MetricCounter*                      _pDroppedTickCounter;        ///< server_dropped_ticks_total
+        MetricGauge*                        _pServiceConnectionGauge;    ///< server_service_connections. 서버 서비스가 받고 있는 연결 수
+        MetricGauge*                        _pTickUtilizationGauge;      ///< server_tick_utilization_ratio. 최근 1 초 틱 본문 시간 ÷ 흐른 시간(O5)
+        unique_ptr<ServerFrameHistory>      _frameHistory;               ///< 최근 N 틱 기록(O1)
+        CrashExtraTextSource                _crashExtraTextSource;       ///< 크래시 문맥 파일에 `_frameHistory` 를 싣는 함수와 이 객체(구독보다 먼저 서고 늦게 사라진다)
+        CrashHandler::ExtraTextSubscription _crashExtraTextSubscription; ///< `_crashExtraTextSource` 의 구독(이력보다 먼저 푼다)
+        MonotonicNanoseconds                _lastFrameDump;              ///< 마지막 덤프 시각(느린 틱 덤프의 간격 제한)
+        MonotonicNanoseconds                _loadWindowStart;            ///< 틱 사용률 창의 시작
+        int64                               _loadWindowBusyNanoseconds;  ///< 창 안의 틱 본문 시간 합
+        MonotonicNanoseconds                _lastLoadWarning;            ///< 마지막 사용률 경고(1 분에 한 번)
+        MonotonicNanoseconds                _nextProcessSample;          ///< 프로세스 지표를 다시 읽을 시각
     };
 } // namespace sw

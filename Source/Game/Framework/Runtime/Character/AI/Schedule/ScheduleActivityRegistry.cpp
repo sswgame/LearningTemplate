@@ -7,7 +7,7 @@
 namespace sw
 {
     ScheduleActivityRegistry::ScheduleActivityRegistry()
-        : _registry{ "ScheduleActivityRegistry", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
+        : _registry{ "ScheduleActivityRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase }
     {
         registerBuiltinActivities();
     }

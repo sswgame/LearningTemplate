@@ -257,12 +257,12 @@ namespace sw::editor
             }
 
             /** @brief 열거형 값의 미리보기 글입니다. 비트 플래그는 켜진 이름을 ` | ` 로 잇고, 하나도 없으면 `None`(0) · `<Unknown>` 입니다. */
-            static void formatEnumPreview( const TypeRegistry& registry, const EnumInfo& enumInfo, const PropertyInfo& prop, int64 value, string& outText )
+            static void formatEnumPreview( const EnumInfo& enumInfo, int64 value, string& outText )
             {
                 outText.clear();
                 if ( enumInfo._bIsBitFlag == false )
                 {
-                    const utf8* pName = registry.enumToString( prop._typeName, value );
+                    const utf8* pName = enumInfo.valueToCString( value );
                     outText           = pName != nullptr ? pName : "<Unknown>";
                     return;
                 }
@@ -673,7 +673,7 @@ namespace sw::editor
                 return;
             row._kind      = pEnumInfo->_bIsBitFlag ? PropertyRowKind::BitFlagEnum : PropertyRowKind::Enum;
             row._enumValue = pEnumInfo->readValueFromMemory( pEnumMemory );
-            Internal::formatEnumPreview( registry, *pEnumInfo, prop, row._enumValue, row._valueText );
+            Internal::formatEnumPreview( *pEnumInfo, row._enumValue, row._valueText );
             // 선언 순서로 보이고 `Count` 표식은 선택지가 아니다(`EnumInfo::_listEnumerator`). `ENUMERATOR( Hidden )` 은 숨기고 표시 이름은 현지화한 글이다.
             for ( const EnumeratorInfo& enumerator : pEnumInfo->_listEnumerator )
             {

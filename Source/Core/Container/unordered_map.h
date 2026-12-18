@@ -234,15 +234,8 @@ namespace sw
 
         using Base::erase;
 
-        iterator erase( iterator position )
-        {
-            if ( position == end() )
-                return end();
-            (void)*position; // 낡은 이터레이터면 여기서 단언한다(세대 검사)
-            SW_SCOPED_RACE_WRITE();
-            this->eraseAt( position.getIndex() );
-            return iterator( this, position.getIndex() );
-        }
+        /** @brief 가변 이터레이터 판입니다. std 처럼 두 판을 두어 키 형식이 이터레이터에서 만들어질 때 `Base::erase( const Key& )` 와 모호해지지 않게 한다. */
+        iterator erase( iterator position ) { return erase( const_iterator( position ) ); }
 
         iterator erase( const_iterator position )
         {

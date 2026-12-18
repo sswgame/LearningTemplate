@@ -66,6 +66,9 @@ namespace sw
             static constexpr uint8  kDeleteByte    = 0x7F; ///< ASCII DEL — 제어 문자다
             static constexpr size_t kEscapeReserve = 16;   ///< 바꾼 글자 몇 개 몫
 
+            static constexpr const utf8* kDefaultLogTag  = "Engine";  ///< 태그 없이 남긴 줄의 태그
+            static constexpr const utf8* kDefaultLogFile = "unknown"; ///< 파일 없이 남긴 줄의 파일
+
             /** @brief 로그 줄에 찍는 시각 문자열(밀리초까지)과, 레코드가 나르는 달력 값(로그 파일 이름용)입니다. */
             struct DateText
             {
@@ -132,8 +135,8 @@ namespace sw
                                     const utf8* pContextTag, const utf8* pIDTag, const utf8* pMessage, const utf8* pFile, int32 line )
             {
                 const utf8* pHeader = ParsedLogLine::getLevelLabel( level ); // 읽는 쪽(`ParsedLogLine::tryParse`)과 같은 표
-                (void)formatTruncated( outBuffer, constant::buffer::kMax8192, "[%#] [%#] [%#] %#%#- %#%#\n -> %#:%#\n", dateText._text.c_str(), pTag, pHeader, pTickTag,
-                                       pContextTag, pIDTag, pMessage, pFile, line );
+                (void)formatTruncated( outBuffer, constant::buffer::kMax8192, "[%#] [%#] [%#] %#%#%#%#%#\n -> %#:%#\n", dateText._text.c_str(), pTag, pHeader, pTickTag,
+                                       pContextTag, ParsedLogLine::kMessageSeparator, pIDTag, pMessage, pFile, line );
             }
 
             /** @brief 본문에 텍스트 줄의 모양을 바꾸는 글자(줄바꿈 · 탭 밖의 제어 문자)가 있으면 true 입니다. */
@@ -296,14 +299,9 @@ namespace sw
     {
         // 크래시 경로다. 로거 락을 쥔 채 죽은 스레드가 있으면 기다리지 않고 포기한다.
         ILogOutput* arrDevice[_s_kMaxOutput]{};
-        uint32      deviceCount{ 0 };
         if ( _mutex.try_lock() == false )
             return;
-        for ( unique_ptr<ILogOutput>& output : _listOutput )
-        {
-            if ( output != nullptr && deviceCount < SW_COUNT_OF( arrDevice ) )
-                arrDevice[deviceCount++] = output.get();
-        }
+        const uint32 deviceCount = copyOutputsLocked( arrDevice );
         _mutex.unlock();
 
         // 큐는 여러 스레드가 함께 꺼내도 되는 큐다. 작업 스레드가 동시에 꺼내도 한 줄은 한 번만 쓰인다.
@@ -395,8 +393,6 @@ namespace sw
     void AsyncLogBackend::workerLoop()
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        // 이 스레드에서 스택이 넘쳐도 크래시 리포트가 남게 한다(ThreadCrashStack::initializeCurrentThread 설명).
-        ThreadCrashStack::initializeCurrentThread();
         ThreadName::setCurrentThreadName( "Logger" );
         // 파일 출력은 Warning 이하를 stdio 버퍼에 둔다(줄마다 fflush 하면 느리다). 버퍼가 찰 때까지 디스크에 닿지 않으면, 로그 크기로 자식이 일하는지 보는 감시
         // (`AutomationPerBackend`)가 드문드문 줄을 내며 일하는 자식(긴 셰이더 컴파일의 진행 줄)을 멈춘 것으로 보고 죽였다. 쉬는 동안 쓴 것이 있으면 간격마다 내보낸다
@@ -474,8 +470,13 @@ namespace sw
     {
         // `_mutex` 는 잎 락이다 — 이 안에서는 목록과 리스너 사본만 만지고 로그 · 장치 · 리스너를 부르지 않는다. 부르면 그 로그가 이 백엔드로
         // 되돌아와 같은 `_mutex` 를 잡는다(재진입 불가 → 같은 스레드가 영구 정지). 장치 포인터를 복사해 락 밖에서 부르는 것이 그 규칙의 모양이다.
-        uint32            deviceCount{ 0 };
         ScopedLock<mutex> lock{ _mutex };
+        return copyOutputsLocked( outArrDevice );
+    }
+
+    uint32 AsyncLogBackend::copyOutputsLocked( ILogOutput* ( &outArrDevice )[_s_kMaxOutput] )
+    {
+        uint32 deviceCount{ 0 };
         for ( unique_ptr<ILogOutput>& output : _listOutput )
         {
             if ( output != nullptr && deviceCount < _s_kMaxOutput )
@@ -562,8 +563,8 @@ namespace sw
         // 1단계: 사건의 시각을 글로 바꾼다(같은 초 안에서는 캐시한 문자열을 재사용한다). 시각 · 시계 · 문맥은 남긴 순간의 것이다 — 여기서 재지 않는다
         const Internal::DateText dateText = Internal::makeDateText( event._metadata._time );
 
-        const utf8* pEffectiveTag     = ( StringUtil::isNullOrEmpty( event._pTag ) ) ? constant::log::kDefaultLogTag : event._pTag;
-        const utf8* pEffectiveFile    = ( StringUtil::isNullOrEmpty( event._pFile ) ) ? constant::log::kDefaultLogFile : event._pFile;
+        const utf8* pEffectiveTag     = ( StringUtil::isNullOrEmpty( event._pTag ) ) ? Internal::kDefaultLogTag : event._pTag;
+        const utf8* pEffectiveFile    = ( StringUtil::isNullOrEmpty( event._pFile ) ) ? Internal::kDefaultLogFile : event._pFile;
         const utf8* pEffectiveMessage = ( event._pMessage != nullptr ) ? event._pMessage : "";
 
         // 문맥이 없으면 꼬리표가 빈 글이다.

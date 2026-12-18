@@ -168,7 +168,8 @@ target_link_libraries(Engine
 	${list_engine_compression_lib}
 )
 
-target_compile_definitions(Engine PRIVATE "SW_LOG_TAG=\"Engine\"" "SW_REGISTRAR_MODULE=\"Engine\"" SW_ENGINE_INTERNAL)
+sw_set_target_identity(Engine)
+target_compile_definitions(Engine PRIVATE SW_ENGINE_INTERNAL)
 sw_configure_pch(Engine "${CMAKE_CURRENT_SOURCE_DIR}/pch.h")
 
 target_sources(Engine PRIVATE

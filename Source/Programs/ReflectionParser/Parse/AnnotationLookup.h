@@ -127,6 +127,12 @@ namespace sw
         static vector<string> splitAnnotationArgs( string_view args );
 
         /**
+         * @brief `REFLECT_CONTAINER(Kind [, WrapperStem])` 철자를 읽습니다. 선언 검사와 칸 읽기가 이 판정 하나를 쓴다.
+         * @return 종류가 None 이 아닌 컨테이너 종류이고 인자가 둘 이하면 true. 래퍼를 적지 않으면 종류의 기본 stem 입니다.
+         */
+        [[nodiscard]] static bool parseReflectContainer( string_view spelling, ContainerKind& outKind, string& outWrapperStem );
+
+        /**
          * @brief 애노테이션 문자열의 토큰을 대상 DTO 에 넣습니다. 스코프는 DTO 타입이 정합니다.
          * @param outListUnknownToken 필드 표에 없는 토큰을 받습니다(조용히 버리지 않습니다). 호출하는 쪽이 어느 타입 · 멤버인지 붙여 오류로 알립니다.
          */

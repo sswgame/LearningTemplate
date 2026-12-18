@@ -2,7 +2,7 @@
  * @file Main.cpp
  * @brief 온라인 부하 테스트 봇의 실행 파일 — 엔진(`DedicatedServer`)을 세우고, GameFramework · 키트 · 봇 모듈(`OnlineLoadBotCore`)을 이름으로 올려 봇 진입점을 부릅니다.
  * @details - 인자는 대시 수로 가른다: `-이름`(대시 하나 — `-log-file=<path>` · `-gv_…`)은 엔진 인자로 엔진이 읽고(모르면 기동 오류), `--이름`(대시 둘)은 봇 인자로
- *            봇 모듈이 읽는다(`LoadBotModuleEntry.cpp`). 종료 코드는 `LoadBotModuleEntry` 의 것이고, 엔진 · 모듈이 서지 못하면 3 이다.
+ *            봇 모듈이 읽는다(`LoadBotModuleEntry.cpp`). 종료 코드는 `ProcessExitCode` 이고(`PFN_RunOnlineLoadBot`), 엔진 · 모듈이 서지 못하면 InitializationFailed 다.
  *          - 이 실행 파일은 Engine · ModuleManager · DevTools(개발 계층 — 단위 테스트 같은 헤드리스 작업의 등록자)만 링크한다. GameFramework · 키트 DLL 은 정적 초기화에서 이름 풀(`hashed_string`)을 쓰므로, 실행 파일이 직접 링크해
  *            main 전에 올라오면 DLL 초기화가 실패하고(0xC0000142) 로그 한 줄 없이 죽는다(Windows 는 오류 대화상자를 띄워 CTest 가 시간 초과까지 기다렸다).
  *          - 프로세스 바닥은 전용 서버(`ServerApp`)와 같은 부팅 열(`HostLaunch`)이다. 호스트 범위(개발 계층 · 모듈 라이브러리 창구) 위에 `Engine`(`DedicatedServer`)을 세우고,
@@ -22,6 +22,8 @@
 #include "Host/ModuleManager/Host/HostLaunch.h"
 
 #include "Programs/OnlineLoadBot/LoadBotModuleEntry.h"
+
+#include "sw/config/ProcessExitCodes.gen.h"
 
 namespace sw
 {
@@ -86,14 +88,14 @@ namespace sw
             [[nodiscard]] int32 runBot( vector<utf8*>& listBotArgument )
             {
                 if ( _launch.getEngine().isHeadless() )
-                    return _launch.getEngine().hasCommandletFailed() ? LoadBotModuleEntry::kExitErrorRate : LoadBotModuleEntry::kExitOk;
+                    return static_cast<int32>( _launch.getEngine().hasCommandletFailed() ? ProcessExitCode::Failed : ProcessExitCode::Passed );
                 const GameHostLoop* const  pHostLoop = _launch.getHostLoop();
                 const DynamicLibraryView   botModule = pHostLoop != nullptr ? pHostLoop->getLoadedModuleHandle( LoadBotModuleEntry::kModuleName ) : DynamicLibraryView{};
                 const PFN_RunOnlineLoadBot pfnRun    = reinterpret_cast<PFN_RunOnlineLoadBot>( botModule.findSymbol( LoadBotModuleEntry::kEntrySymbol ) );
                 if ( pfnRun == nullptr )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotModuleDoesNot", "OnlineLoadBot: module %# does not export %#", LoadBotModuleEntry::kModuleName, LoadBotModuleEntry::kEntrySymbol );
-                    return LoadBotModuleEntry::kExitStartup;
+                    return static_cast<int32>( ProcessExitCode::InitializationFailed );
                 }
                 const int32 botArgumentCount = static_cast<int32>( listBotArgument.size() );
                 listBotArgument.push_back( nullptr );
@@ -134,6 +136,6 @@ int32 main( int32 argc, utf8* argv[] )
         ( bBotArgument ? listBotArgument : listEngineArgument ).push_back( argv[argumentIndex] );
     }
     if ( hostScope.initialize( listEngineArgument ) == false )
-        return LoadBotModuleEntry::kExitStartup;
+        return static_cast<int32>( ProcessExitCode::InitializationFailed );
     return hostScope.runBot( listBotArgument );
 }

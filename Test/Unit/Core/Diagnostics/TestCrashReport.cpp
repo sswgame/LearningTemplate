@@ -7,6 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -74,6 +75,47 @@ SW_TEST_CASE_F( CrashReportTest, RegisteredContextReachesTheContextFile )
     SW_EXPECT_TRUE( text.find( "DX12" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "CrashReportTest" ) != string::npos );
     SW_EXPECT_TRUE( text.find( Process::getSessionID() ) != string::npos );
+}
+
+namespace
+{
+    /** @brief 덧붙일 글 함수입니다. @p pUser 는 붙일 글(널 종료)이다. */
+    uint32 writeExtraTextForTest( void* pUser, utf8* pOutText, uint32 capacity )
+    {
+        const utf8* const pText  = static_cast<const utf8*>( pUser );
+        const uint32      length = StringUtil::strlen( pText );
+        if ( length >= capacity )
+            return 0;
+        Memory::copy( pOutText, pText, length );
+        return length;
+    }
+} // namespace
+
+/**
+ * @brief 건 글이 문맥 파일 끝에 붙고, 뒤에 건 묶음이 앞 묶음을 바꾸며, 바뀐 앞 구독을 풀어도 뒤 묶음은 남는다. 뒤 구독을 풀면 붙지 않는다.
+ */
+SW_TEST_CASE_F( CrashReportTest, ExtraTextWriterAppendsAndALaterOneReplacesIt )
+{
+    SW_REQUIRE_FALSE( useReportFolder( "extra" ).empty() );
+    utf8                       arrFirst[]  = "extra-first";
+    utf8                       arrSecond[] = "extra-second";
+    const CrashExtraTextSource first{ &writeExtraTextForTest, arrFirst };
+    const CrashExtraTextSource second{ &writeExtraTextForTest, arrSecond };
+
+    CrashHandler::ExtraTextSubscription firstSubscription  = _handler.registerExtraTextWriter( &first );
+    CrashHandler::ExtraTextSubscription secondSubscription = _handler.registerExtraTextWriter( &second );
+    firstSubscription.reset(); // 이미 바뀐 구독이라 뒤 묶음을 지우지 않는다
+
+    string text;
+    _handler.writeContextFile( "extra text", nullptr, 1, 2 );
+    SW_REQUIRE_TRUE( readReportFile( "txt", text ) );
+    SW_EXPECT_TRUE( text.find( "extra-second" ) != string::npos );
+    SW_EXPECT_TRUE( text.find( "extra-first" ) == string::npos );
+
+    secondSubscription.reset();
+    _handler.writeContextFile( "extra text", nullptr, 1, 2 );
+    SW_REQUIRE_TRUE( readReportFile( "txt", text ) );
+    SW_EXPECT_TRUE( text.find( "extra-second" ) == string::npos );
 }
 
 /**

@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( OnlineProtocolEntry::getEntries, OnlineProtocolEntry::EntryList, "Online protocol", RegistrationOrder::ByOrderThenName, true )
+    SW_DEFINE_REGISTRATION_LIST( OnlineProtocolEntry::getEntries, OnlineProtocolEntry::EntryList, "Online protocol", RegistrationOrder::ByOrderThenName )
 
     OnlineProtocolEntry::OnlineProtocolEntry( const utf8* pName, uint16 methodRange, SchemaHashFunction pComputeMethodHash, SchemaHashFunction pComputeMessageHash,
                                               SourceLocation site )

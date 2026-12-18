@@ -147,7 +147,7 @@ namespace sw
         _thread               = thread{ EngineThreadAccess::getKey(), &Win32SplashBackend::runMessageLoop, _pState, wsTitle };
 
         UniqueLock<mutex> lock{ state._mutex };
-        const bool        bReported = state._readyCondition.wait_for( lock, std::chrono::nanoseconds( kStartupTimeout.toNanoseconds() ), [&state]() SW_REQUIRES_LOCK( state._mutex )
+        const bool        bReported = state._readyCondition.wait_for( lock, kStartupTimeout.toChrono(), [&state]() SW_REQUIRES_LOCK( state._mutex )
                { return state._bWindowReady || state._bWindowFailed; } );
         if ( bReported == false )
         {

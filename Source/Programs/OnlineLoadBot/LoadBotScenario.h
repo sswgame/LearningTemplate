@@ -66,6 +66,13 @@ namespace sw
     /** @brief 단계 하나입니다. 동작마다 쓰는 칸만 채운다(읽기 표는 `LoadBotScenario.cpp`). */
     struct LoadBotStep
     {
+        // 동작마다 받는 `_text` 낱말 — 시나리오 검사(`LoadBotScenario.cpp`)와 봇(`LoadBot.cpp`)이 이 표를 함께 쓴다
+        static constexpr string_view kLoginModeGuest    = "guest"; ///< `login` 의 기본
+        static constexpr string_view kLoginModePassword = "password";
+        static constexpr string_view kArrLoginMode[]    = { kLoginModeGuest, kLoginModePassword };
+        /** @brief `social_presence` 의 상태 낱말. 칸 i 가 `SocialPresenceStatus` 값 i 다(Offline = 0). 비우면 online 이다. */
+        static constexpr string_view kArrPresenceStatus[] = { "offline", "online", "away", "busy", "in_game" };
+
         vector<LoadBotStep> _listStep{};    ///< Repeat 의 자식
         string              _text{};        ///< 채널 · 표 · 모드 · 종류 · 상태 · 로그인 방식 — 동작마다 한 칸
         string              _secondText{};  ///< 채팅 글 · 활동 글
@@ -86,6 +93,10 @@ namespace sw
         PerUserIterations = 0, ///< `per_vu_iterations` — 봇 `<Load clients>` 개를 늘리는 시간 동안 고르게 띄우고 봇마다 한 바퀴(동시 사용자 수가 정해진 닫힌 모델)
         ConstantArrivalRate    ///< `constant_arrival_rate` — 길이 동안 초당 `_arrivalRatePerSecond` 개씩 띄운다. `<Load clients>` 는 봇 풀이고 모자라면 그 도착은 버린다(k6 `dropped_iterations`)
     };
+
+    /** @brief 시나리오 · 보고서의 철자입니다(`closed` · `open`, `per_vu_iterations` · `constant_arrival_rate`). 읽기와 쓰기가 같은 표를 쓴다. */
+    const utf8* toString( LoadBotPacing pacing );
+    const utf8* toString( LoadBotExecutor executor );
 
     /** @brief 시나리오 하나입니다. */
     struct LoadBotScenario

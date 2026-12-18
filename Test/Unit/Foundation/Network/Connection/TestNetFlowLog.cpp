@@ -3,7 +3,7 @@
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Foundation/Network/Connection/NetConnection.h"
+#include "Foundation/Network/Connection/NetFlowLog.h"
 #include "Framework/TestCaseRegistration.h"
 
 // NetFlowLog — 흐름 id 계산과, 기록 중인 타임라인이 있을 때만 남는 흐름 링.

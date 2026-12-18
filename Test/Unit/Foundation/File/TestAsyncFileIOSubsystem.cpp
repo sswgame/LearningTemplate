@@ -663,7 +663,7 @@ SW_TEST_CASE( AsyncFileIOTest, CompletionRunsOnTaskWorkerWhenGivenATaskManager )
         sw::atomic<uint32>  callbackCount{ 0 };
         sw::AsyncReadHandle handle = io.read( sw::FileUtil::toDiskPath( path ), sw::ByteRange::whole(), sw::Priority::High, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&]( sw::AsyncReadResult& result )
         {
-            bOnWorker.store( taskManager.isWorkerThread() && result.isSucceeded() );
+            bOnWorker.store( sw::TaskSubsystem::isOnPoolWorkerThread() && result.isSucceeded() );
             callbackCount.fetch_add( 1 );
         } ) );
         SW_REQUIRE_TRUE( handle.waitFor( kReadWaitLimit ) );
@@ -765,8 +765,9 @@ SW_TEST_CASE( AsyncFileIOTest, ShutdownWhileAnotherThreadSubmitsKeepsTheQueueAli
 }
 
 /**
- * @brief [AsyncFileIOTest] 두 번째 initialize 는 같은 설정이면 true, 다른 설정이거나 내린 뒤면 false 다
+ * @brief [AsyncFileIOTest] 두 번째 initialize 는 같은 설정이든 다른 설정이든, 내린 뒤든 false 다
  * @details 다른 설정을 조용히 버리고 true 를 돌려주면 부른 쪽은 자기 설정(태스크 매니저 · 동시 진행 수)으로 돈다고 믿는다.
+ *          같은 설정만 받아 주면 설정 칸을 더할 때 비교가 빠지므로 모두 거절한다.
  */
 SW_TEST_CASE( AsyncFileIOTest, SecondInitializeRejectsOtherSettingsAndRestart )
 {
@@ -775,7 +776,7 @@ SW_TEST_CASE( AsyncFileIOTest, SecondInitializeRejectsOtherSettingsAndRestart )
     sw::AsyncFileIODesc      settings{};
     settings._backendKind = sw::AsyncIOBackendKind::ThreadPool;
     SW_REQUIRE_TRUE( io.initialize( settings ) );
-    SW_EXPECT_TRUE( io.initialize( settings ) );
+    SW_EXPECT_FALSE( io.initialize( settings ) );
 
     sw::AsyncFileIODesc other = settings;
     other._threadPoolThreadCount += 1;

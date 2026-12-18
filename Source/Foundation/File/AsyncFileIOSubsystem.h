@@ -221,7 +221,7 @@ namespace sw
         /**
          * @brief 백엔드를 골라 IO 스레드를 띄웁니다. 다른 스레드가 요청하기 전에, 인스턴스마다 한 번 부릅니다.
          * @return 시작했으면 true. 명시한 백엔드(`Iocp` · `IOUring`)를 이 플랫폼 · 커널에서 쓸 수 없으면 폴백하지 않고 false 입니다.
-         *         이미 시작했으면 같은 설정일 때만 true 이고, 다른 설정이거나 내린 뒤면 오류를 남기고 false 입니다.
+         *         두 번째 호출은 설정과 상관없이(내린 뒤 포함) 오류를 남기고 false 입니다.
          */
         [[nodiscard]] bool initialize( const AsyncFileIODesc& settings );
         /**
@@ -270,7 +270,6 @@ namespace sw
         unique_ptr<AsyncFileIOQueue>    _queue;
         unique_ptr<IAsyncFileIOBackend> _backend;
         AsyncFileIODesc                 _subsystemSettings; ///< `initializeSubsystem` 이 넘길 설정(`setSubsystemSettings`)
-        AsyncFileIODesc                 _startedSettings;   ///< 시작한 설정. 두 번째 `initialize` 가 다른 설정이면 거절한다
         uint8                           _bShutDown : 1;     ///< `shutdown` 을 마쳤다(소유 스레드만 읽고 쓴다)
 
         SW_SUBSYSTEM_SLOT( AsyncFileIOSubsystem, Required, HostOnly );

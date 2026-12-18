@@ -173,9 +173,7 @@ namespace sw
             return false;
         for ( const utf8 character : name )
         {
-            const bool bAllowed = ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || ( '0' <= character && character <= '9' ) ||
-                                  character == '_' || character == '-';
-            if ( bAllowed == false )
+            if ( ( CharUtil::isAlphaNumeric( character ) || CharUtil::isAnyOf( character, "_-" ) ) == false )
                 return false;
         }
         return true;

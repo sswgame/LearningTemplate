@@ -28,7 +28,7 @@ namespace sw::editor
             static constexpr const utf8* kSubsystemName = "MeshModifierRegistrySubsystem";
 
             MeshModifierRegistrySubsystem()
-                : _listRegistration{ "MeshModifierRegistry", RegistrationOrder::ByOrderThenName, true }
+                : _listRegistration{ "MeshModifierRegistry", RegistrationOrder::ByOrderThenName }
             {
             }
 

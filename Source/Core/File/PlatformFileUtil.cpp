@@ -8,6 +8,8 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Encoding/PercentUtil.h"
+#include "Core/File/PathText.h"
+#include "Core/File/UserDataPath.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
@@ -50,18 +52,14 @@ namespace sw
             inline static ObserverSlot<const FileWriteObserver> s_writeObserverSlot{};
 
 #if defined( SW_PLATFORM_POSIX )
-            /** @brief 배타 파일(`createExclusiveFile`)을 만들 때의 권한입니다(umask 가 깎는다). */
-            static constexpr mode_t kExclusiveFileMode = 0644;
+            /** @brief 파일을 만들 때의 권한입니다(umask 가 깎는다). 배타 파일 · 크래시 경로의 쓰기 파일이 같다. */
+            static constexpr mode_t kCreatedFileMode = 0644;
 
-            /** @brief 시그널에 끊긴 `open` 을 다시 부릅니다. 열지 못하면 음수입니다. */
+            /** @brief `open` 을 시그널에 끊기면 다시 부릅니다(`retryInterruptedOpen`). 열지 못하면 음수입니다. 할당하지 않는다(크래시 경로도 부른다). */
             static int32 openFileDescriptor( const utf8* pPath, int32 flags )
             {
-                for ( ;; )
-                {
-                    const int32 fileDescriptor = ::open( pPath, flags, kExclusiveFileMode );
-                    if ( fileDescriptor >= 0 || errno != EINTR )
-                        return fileDescriptor;
-                }
+                return PlatformFileUtil::retryInterruptedOpen( [pPath, flags]()
+                { return ::open( pPath, flags, kCreatedFileMode ); } );
             }
 
             /** @brief @p fileDescriptor 에 배타 잠금을 겁니다(@p bWait 이 거짓이면 쥔 쪽이 있을 때 바로 진다). 웹은 탭 하나가 프로세스 하나라 잠글 상대가 없다. 걸면 true 입니다. */
@@ -86,17 +84,11 @@ namespace sw
 #endif
 
 #if defined( SW_PLATFORM_LINUX )
-            /** @brief freedesktop 휴지통 폴더입니다(`$XDG_DATA_HOME/Trash`, 없으면 `~/.local/share/Trash`). 홈을 모르면 빈 글입니다. */
+            /** @brief freedesktop 휴지통 폴더입니다(`$XDG_DATA_HOME/Trash`, 없거나 상대면 `~/.local/share/Trash`). 홈을 모르면 빈 글입니다. */
             static string findTrashFolder()
             {
-                string folder;
-                if ( Process::tryReadEnvironmentNonEmpty( "XDG_DATA_HOME", folder ) )
-                    folder += "/Trash";
-                else if ( Process::tryReadEnvironmentNonEmpty( "HOME", folder ) )
-                    folder += "/.local/share/Trash";
-                else
-                    return {};
-                return folder;
+                const AbsolutePath dataHome = UserDataPath::findEnvironmentFolder( "XDG_DATA_HOME", ".local/share" );
+                return dataHome.empty() ? string{} : dataHome.join( "Trash" ).str();
             }
 
             /** @brief 폴더를 가는 길까지 만듭니다. */
@@ -116,15 +108,11 @@ namespace sw
                 filesFolder.appendFormat( "%#/files", trashFolder );
                 StringBuilder<constant::buffer::kMax1024> infoFolder;
                 infoFolder.appendFormat( "%#/info", trashFolder );
-                return ensureFolders( string( filesFolder.view() ) ) && ensureFolders( string( infoFolder.view() ) );
+                return ensureFolders( filesFolder.toString() ) && ensureFolders( infoFolder.toString() );
             }
 
-            /** @brief 경로의 부모 폴더입니다(`/a/b` → `/a`, `/a` → `/`). */
-            static string getParentFolder( const string& path )
-            {
-                const size_t slash = path.rfind( '/' );
-                return slash == 0 || slash == string::npos ? string( "/" ) : path.substr( 0, slash );
-            }
+            /** @brief 절대 경로의 부모 폴더입니다(`/a/b` → `/a`, `/a` → `/`). */
+            static string getParentFolder( const string& path ) { return string( PathText::getFolderPart( path ) ); }
 
             /**
              * @brief @p path 를 rename 으로 옮길 수 있는 휴지통 폴더입니다(freedesktop 휴지통 규격). 홈 휴지통과 같은 파일 시스템이면 홈 휴지통이고,
@@ -177,8 +165,7 @@ namespace sw
             [[nodiscard]] static bool moveToTrash( const string& path, const string& trashFolder )
             {
                 static constexpr int32 kMaxNameAttempt = 1000;
-                const size_t           slash           = path.rfind( '/' );
-                const string           baseName        = slash != string::npos ? path.substr( slash + 1 ) : path;
+                const string_view      baseName        = PathText::getFileNamePart( path );
                 utf8                   arrDate[32]{};
                 const time_t           deletionTime = ::time( nullptr );
                 tm                     localTime{};
@@ -296,11 +283,36 @@ namespace sw
     }
 
 #if defined( SW_PLATFORM_WINDOWS )
-    wstring PlatformFileUtil::toWindowsFilePath( string_view path )
+    bool PlatformFileUtil::readModuleFilePath( const void* pModule, wstring& outPath )
+    {
+        HMODULE hModule = static_cast<HMODULE>( const_cast<void*>( pModule ) );
+        wstring buffer( constant::file::kMaxPathSize, L'\0' );
+        while ( buffer.size() <= constant::file::kMaxExtendedPathSize )
+        {
+            const DWORD written = GetModuleFileNameW( hModule, buffer.data(), static_cast<DWORD>( buffer.size() ) );
+            if ( written == 0 )
+                return false;
+            if ( written < buffer.size() ) // 같으면 잘린 것이다
+            {
+                buffer.resize( written );
+                outPath = std::move( buffer );
+                return true;
+            }
+            buffer.resize( buffer.size() * 2 );
+        }
+        return false;
+    }
+
+    wstring PlatformFileUtil::toWindowsPlainPath( string_view path )
     {
         string separated{ path };
         StringUtil::replaceChar( separated, '/', '\\' );
-        wstring wide = StringUtil::utf8ToUTF16( separated.c_str() );
+        return StringUtil::utf8ToUTF16( separated.c_str() );
+    }
+
+    wstring PlatformFileUtil::toWindowsFilePath( string_view path )
+    {
+        wstring wide = toWindowsPlainPath( path );
         if ( wide.size() < kLongPathThreshold || wide.compare( 0, 4, L"\\\\?\\" ) == 0 )
             return wide;
         // 확장 경로는 `.` · `..` 를 풀지 않으므로 먼저 편다.
@@ -330,18 +342,11 @@ namespace sw
             return nullptr; // 형식이 엄격한 절대 경로를 보장한다 — 빈 경로(거절된 글)만 남는다
         FILE* pFile{ nullptr };
 #if defined( SW_PLATFORM_WINDOWS )
-        // 모드는 ASCII 몇 글자다("rb" · "wb" · "a+" ...). 그대로 넓힌다.
-        utf16  arrWideMode[constant::buffer::kMax16]{};
-        size_t modeLength = 0;
-        while ( pMode[modeLength] != '\0' && modeLength + 1 < constant::buffer::kMax16 )
-        {
-            arrWideMode[modeLength] = static_cast<utf16>( static_cast<uint8>( pMode[modeLength] ) );
-            ++modeLength;
-        }
+        const wstring wideMode = StringUtil::utf8ToUTF16( pMode );
         const wstring widePath = toWindowsFilePath( filePath.str() );
         // 공유를 막지 않는다(`_SH_DENYNO`) — POSIX `fopen` 과 같다. `_wfopen_s` 는 배타적으로 열어, 엔진이 쓰는 동안 그 로그 파일을
         // 다른 프로그램(편집기 · tail · 테스트)이 열지 못한다.
-        pFile = _wfsopen( widePath.c_str(), arrWideMode, _SH_DENYNO );
+        pFile = _wfsopen( widePath.c_str(), wideMode.c_str(), _SH_DENYNO );
 #elif defined( SW_PLATFORM_POSIX )
         pFile = fopen( filePath.c_str(), pMode );
 #else
@@ -482,11 +487,7 @@ namespace sw
             return kInvalidNativeFileHandle;
         return static_cast<NativeFileHandle>( reinterpret_cast<intptr_t>( hFile ) );
 #elif defined( SW_PLATFORM_POSIX )
-        int32 fileDescriptor{ -1 };
-        do
-        {
-            fileDescriptor = ::open( filePath.c_str(), O_RDONLY | O_CLOEXEC );
-        } while ( fileDescriptor < 0 && errno == EINTR );
+        const int32 fileDescriptor = PlatformFileUtilInternal::openFileDescriptor( filePath.c_str(), O_RDONLY | O_CLOEXEC );
         if ( fileDescriptor < 0 )
             return kInvalidNativeFileHandle;
         // 디렉터리는 열리지만 읽을 수 없다 — 파일로 다루지 않는다(Windows 는 CreateFileW 가 거절한다).
@@ -516,11 +517,7 @@ namespace sw
             return kInvalidNativeFileHandle;
         return static_cast<NativeFileHandle>( reinterpret_cast<intptr_t>( hFile ) );
 #elif defined( SW_PLATFORM_POSIX )
-        int32 fileDescriptor{ -1 };
-        do
-        {
-            fileDescriptor = ::open( pFilePath, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644 );
-        } while ( fileDescriptor < 0 && errno == EINTR );
+        const int32 fileDescriptor = PlatformFileUtilInternal::openFileDescriptor( pFilePath, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC );
         if ( fileDescriptor < 0 )
             return kInvalidNativeFileHandle;
         return static_cast<NativeFileHandle>( fileDescriptor );

@@ -60,6 +60,11 @@ namespace sw
          */
         [[nodiscard]] static bool tryMakePathUnderRoot( string_view root, string_view path, string& outRelative );
         /**
+         * @brief `/` 로 맞추고 끝 구분자를 뗀 @p key 가 @p folderKey 자신이면 빈 글, 그 아래면 `/` 뒤 글을 @p outRest 에 담고 true 입니다. 밖이면 false 입니다.
+         * @details 대소문자를 가린다(묶음 · 메모리 콘텐츠 소스의 이름 규칙). 디스크 경로는 OS 규칙을 따르는 `tryMakePathUnderRoot` 를 쓴다. @p outRest 는 @p key 를 가리킨다.
+         */
+        [[nodiscard]] static bool tryStripFolderPrefix( string_view key, string_view folderKey, string_view& outRest );
+        /**
          * @brief @p path 에 `..` 구간이 있으면 true 입니다. 포함 판정(`tryMakePathUnderRoot` · `isPathUnderRoot`)은 이런 경로를 밖으로 본다 —
          *        글 접두 비교라 `root/../x` 를 안으로 봤다(감사 C-18, 언리얼은 `FPaths::CollapseRelativeDirectories` 뒤 비교). 풀지 않고 거절한다(심볼릭 링크를 지나면 글로 푼 결과가 틀린다).
          */

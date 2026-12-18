@@ -28,6 +28,28 @@ namespace sw
         External, ///< 부르는 쪽이 제 잠금 · 스레드 하나로 모든 호출을 지킨다 — 표는 잠그지 않는다(전송의 망 잠금 · 경로 줄의 잠금 아래에서 쓰는 표)
     };
 
+    namespace internal
+    {
+        /**
+         * @brief 핸들 표 칸의 상태 값(점유 비트 | 세대) 규칙입니다. 두 잠금 정책(`SlotTableSync`)이 이 규칙 하나를 쓴다.
+         * @details 점유 여부와 세대를 한 값에 두는 까닭은 기본 정의의 `Slot` 설명에 있다(락 없는 읽기가 load 한 번으로 둘 다 본다).
+         */
+        struct SlotState
+        {
+            static constexpr uint32 kOccupiedBit     = 0x8000'0000u; ///< 켜져 있으면 점유 중이다
+            static constexpr uint32 kGenerationMask  = 0x7FFF'FFFFu; ///< 나머지 31 비트가 세대다. 0 은 무효 세대다
+            static constexpr uint32 kFirstGeneration = 1u;           ///< 새 칸의 세대다. 새 칸의 상태 값은 이것 하나(비어 있음)다
+
+            static constexpr bool   isOccupied( uint32 state ) { return ( state & kOccupiedBit ) != 0; }
+            static constexpr uint32 getGeneration( uint32 state ) { return state & kGenerationMask; }
+            static constexpr uint32 makeOccupied( uint32 generation ) { return kOccupiedBit | generation; }
+            /** @brief 세대 @p generation 의 칸을 비운 상태(빈 칸, 다음 세대)입니다. 점유 해제와 세대 증가를 한 값으로 내야 한 번에 발행된다. */
+            static constexpr uint32 makeReleased( uint32 generation ) { return SlotHandle::nextGeneration( generation, kGenerationMask ); }
+            /** @brief 세대 @p generation 의 칸을 비우면 세대가 한 바퀴 도는지입니다. 그 칸을 다시 쓰면 한 바퀴 전 핸들이 새 값을 가리키므로 은퇴시킨다. */
+            static constexpr bool isRetiredOnRelease( uint32 generation ) { return SlotHandle::isLastGeneration( generation, kGenerationMask ); }
+        };
+    } // namespace internal
+
     /**
      * @brief T 슬롯을 세대(generation)와 함께 보관합니다. @p kSync 가 `Internal`(기본)인 정의입니다 — `External` 은 아래 특수화입니다.
      * @details 슬롯 저장소로 `PagedArray` 를 쓰므로 슬롯이 늘어나도 이미 돌려준 원소 주소가 바뀌지 않습니다. 주의: `vector` 로
@@ -98,7 +120,7 @@ namespace sw
                 // 세대는 freeSlot 에서 이미 올려 두었으므로 그대로 쓴다. 옛 핸들은 계속 무효다.
                 const uint32 generation = pSlot->generation( std::memory_order_relaxed );
                 pSlot->_value           = std::move( value );
-                pSlot->_state.store( Slot::kOccupiedBit | generation, std::memory_order_release );
+                pSlot->_state.store( SlotState::makeOccupied( generation ), std::memory_order_release );
                 return THandle::fromSlot( SlotHandle::make( index, generation ) );
             }
 
@@ -109,9 +131,9 @@ namespace sw
             if ( pSlot == nullptr )
                 return THandle{};
             pSlot->_value = std::move( value );
-            pSlot->_state.store( Slot::kOccupiedBit | 1u, std::memory_order_release );
+            pSlot->_state.store( SlotState::makeOccupied( SlotState::kFirstGeneration ), std::memory_order_release );
             ++_slotCount;
-            return THandle::fromSlot( SlotHandle::make( index, 1u ) );
+            return THandle::fromSlot( SlotHandle::make( index, SlotState::kFirstGeneration ) );
         }
 
         /** @brief 핸들이 유효하면 슬롯 포인터를, 아니면 nullptr 을 반환합니다. 락을 잡지 않습니다. */
@@ -143,9 +165,9 @@ namespace sw
             if ( pSlot == nullptr )
                 return THandle{};
             const uint32 state = pSlot->_state.load( std::memory_order_acquire );
-            if ( ( state & Slot::kOccupiedBit ) == 0 )
+            if ( SlotState::isOccupied( state ) == false )
                 return THandle{};
-            return THandle::fromSlot( SlotHandle::make( index, state & Slot::kGenerationMask ) );
+            return THandle::fromSlot( SlotHandle::make( index, SlotState::getGeneration( state ) ) );
         }
 
         /** @brief 슬롯을 비우고 세대를 올린 뒤, 꺼낸 값을 outValue 에 담습니다. 핸들이 무효면 false 입니다. */
@@ -248,28 +270,25 @@ namespace sw
          *          중인 슬롯의 값을 가리키는 포인터가 그대로 반환되는 것입니다. x86 의 메모리 모델에서는 이 틈이 거의 닫히지만
          *          arm64(맥 타깃)에서는 그렇지 않습니다. 하나로 합치면 load 한 번으로 둘 다 알 수 있고, 더 빠르기도 합니다.
          */
+        using SlotState = internal::SlotState;
+
         struct Slot
         {
-            /** @brief `_state` 의 최상위 비트입니다. 켜져 있으면 점유 중입니다. */
-            static constexpr uint32 kOccupiedBit = 0x8000'0000u;
-            /** @brief `_state` 의 나머지 31비트가 세대입니다. 0 은 무효 세대입니다. */
-            static constexpr uint32 kGenerationMask = 0x7FFF'FFFFu;
-
             T              _value{};
-            atomic<uint32> _state{ 1 }; /**< kOccupiedBit | generation */
+            atomic<uint32> _state{ SlotState::kFirstGeneration }; /**< `SlotState` 의 상태 값 */
 
             /** @brief 점유 중이고 세대가 맞으면 true 입니다(원자값을 한 번만 읽습니다). */
             bool matches( uint32 generation, std::memory_order order ) const
             {
                 const uint32 state = _state.load( order );
-                return ( state & kOccupiedBit ) != 0 && ( state & kGenerationMask ) == generation;
+                return SlotState::isOccupied( state ) && SlotState::getGeneration( state ) == generation;
             }
 
             /** @brief 현재 세대입니다(점유 여부와 관계없음). */
-            uint32 generation( std::memory_order order ) const { return _state.load( order ) & kGenerationMask; }
+            uint32 generation( std::memory_order order ) const { return SlotState::getGeneration( _state.load( order ) ); }
 
             /** @brief 점유 중인지 반환합니다. */
-            bool isOccupied( std::memory_order order ) const { return ( _state.load( order ) & kOccupiedBit ) != 0; }
+            bool isOccupied( std::memory_order order ) const { return SlotState::isOccupied( _state.load( order ) ); }
         };
 
         /** @brief 핸들이 가리키는 점유된 슬롯을 찾습니다(뮤텍스를 잡은 상태에서 부릅니다). */
@@ -319,8 +338,8 @@ namespace sw
             const uint32 generation = slot.generation( std::memory_order_relaxed );
             // 점유 해제와 세대 증가를 한 번의 store 로 발행한다. 둘로 나누면 그 사이에 락 없이 읽는 쪽이
             // "점유 중 + 옛 세대" 를 보고 비워지는 중인 값의 주소를 받아 간다.
-            slot._state.store( SlotHandle::nextGeneration( generation, Slot::kGenerationMask ), std::memory_order_release );
-            if ( SlotHandle::isLastGeneration( generation, Slot::kGenerationMask ) == false )
+            slot._state.store( SlotState::makeReleased( generation ), std::memory_order_release );
+            if ( SlotState::isRetiredOnRelease( generation ) == false )
                 return true;
             ++_retiredCount; // 세대가 한 바퀴 돌았다 — 다시 쓰면 한 바퀴 전 핸들이 새 값을 가리킨다. 칸 하나를 버린다
             return false;
@@ -360,7 +379,7 @@ namespace sw
                 _listSlot.push_back( Slot{} );
             Slot& slot  = _listSlot[index];
             slot._value = std::move( value );
-            slot._state = Slot::kOccupiedBit | slot.generation();
+            slot._state = SlotState::makeOccupied( slot.generation() );
             return THandle::fromSlot( SlotHandle::make( index, slot.generation() ) );
         }
 
@@ -437,17 +456,16 @@ namespace sw
         }
 
     private:
-        /** @brief 칸 하나의 값과 상태입니다. 상태는 기본 정의와 같은 모양(점유 비트 | 세대)이라 두 정책의 세대 규칙이 같습니다. */
+        using SlotState = internal::SlotState;
+
+        /** @brief 칸 하나의 값과 상태입니다. 상태 값은 기본 정의와 같은 `SlotState` 규칙이라 두 정책의 세대 규칙이 같습니다. */
         struct Slot
         {
-            static constexpr uint32 kOccupiedBit    = 0x8000'0000u;
-            static constexpr uint32 kGenerationMask = 0x7FFF'FFFFu;
-
             T      _value{};
-            uint32 _state{ 1 }; /**< kOccupiedBit | generation */
+            uint32 _state{ SlotState::kFirstGeneration }; /**< `SlotState` 의 상태 값 */
 
-            uint32 generation() const { return _state & kGenerationMask; }
-            bool   isOccupied() const { return ( _state & kOccupiedBit ) != 0; }
+            uint32 generation() const { return SlotState::getGeneration( _state ); }
+            bool   isOccupied() const { return SlotState::isOccupied( _state ); }
         };
 
         /** @brief 핸들이 가리키는 점유된 칸입니다. 없으면 nullptr 입니다. */
@@ -464,8 +482,8 @@ namespace sw
         {
             slot._value             = T{};
             const uint32 generation = slot.generation();
-            slot._state             = SlotHandle::nextGeneration( generation, Slot::kGenerationMask );
-            if ( SlotHandle::isLastGeneration( generation, Slot::kGenerationMask ) )
+            slot._state             = SlotState::makeReleased( generation );
+            if ( SlotState::isRetiredOnRelease( generation ) )
             {
                 ++_retiredCount; // 기본 정의의 `freeSlot` 과 같다 — 한 바퀴 돈 칸은 다시 쓰지 않는다
                 return;

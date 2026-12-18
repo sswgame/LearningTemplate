@@ -84,7 +84,7 @@ namespace sw
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( AutomationWatchRegistration::getEntries, const AutomationWatchRegistration, "AutomationWatchRegistry", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( AutomationWatchRegistration::getEntries, const AutomationWatchRegistration, "AutomationWatchRegistry", RegistrationOrder::Insertion )
 
     void AutomationWatchRegistry::collectSceneWatches( string_view group, vector<const AutomationWatchRegistration*>& outListWatch )
     {

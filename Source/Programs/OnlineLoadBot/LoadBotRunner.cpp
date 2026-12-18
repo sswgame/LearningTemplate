@@ -4,7 +4,8 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Serialization/ByteReader.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
 #include "Programs/OnlineLoadBot/LoadBot.h"
@@ -27,11 +28,8 @@ namespace sw
         , _pTransport{ nullptr }
         , _start{}
         , _runID{ 0 }
-        , _manualNow{}
-        , _manualStart{}
         , _arrivedCount{ 0 }
         , _launchedCount{ 0 }
-        , _bManualClock{ SW_FALSE }
         , _bInitialized{ SW_FALSE }
     {
     }
@@ -44,9 +42,11 @@ namespace sw
     expected<void> LoadBotRunner::initialize( IStreamTransport* pTransport, const LoadBotScenario& scenario, const LoadBotRunnerSettings& settings )
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
-        _scenario                 = scenario;
-        _settings                 = settings;
-        _runID                    = WallClock::nowUnixMilliseconds().count();
+        _scenario = scenario;
+        _settings = settings;
+        _runID    = WallClock::nowUnixMilliseconds().count();
+        if ( settings._pClock == nullptr )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "load bot runner needs a clock (_pClock)" } );
         const bool bDurationValid = _scenario._duration > Duration::zero() && _scenario._rampUp >= Duration::zero();
         if ( _scenario._botCount <= 0 || bDurationValid == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the load (bots, ramp-up, duration) is not set - it comes from the <Load> declaration (--load)" } );
@@ -93,19 +93,9 @@ namespace sw
         _pTransport = nullptr;
     }
 
-    void LoadBotRunner::setManualClock( MonotonicMilliseconds now )
-    {
-        if ( _bManualClock == SW_FALSE )
-            _manualStart = now;
-        _bManualClock = SW_TRUE;
-        _manualNow    = now;
-    }
-
     MonotonicNanoseconds LoadBotRunner::getNow() const
     {
-        if ( _bManualClock == SW_TRUE )
-            return kRunStart + ( _manualNow - _manualStart );
-        return _start.has_value() ? kRunStart + ( MonotonicClock::now() - *_start ) : kRunStart;
+        return _start.has_value() ? kRunStart + ( _settings._pClock->now() - *_start ) : kRunStart;
     }
 
     Duration LoadBotRunner::computeLaunchOffset( int32 botIndex ) const
@@ -117,8 +107,8 @@ namespace sw
     {
         if ( _bInitialized == SW_FALSE )
             return false;
-        if ( _bManualClock == SW_FALSE && _start.has_value() == false )
-            _start = MonotonicClock::now();
+        if ( _start.has_value() == false )
+            _start = _settings._pClock->now();
         const MonotonicNanoseconds now = getNow();
         (void)_pTransport->pollIO( 0 );
         (void)_endpoint.poll( *this );
@@ -219,8 +209,11 @@ namespace sw
     {
         if ( _requestClient.handleFrame( handle, kind, pBody, bodySize ) )
             return;
-        if ( kind == StreamFrameKind::Message && bodySize >= 2 )
-            _metrics.recordPush( static_cast<uint16>( pBody[0] | ( pBody[1] << 8 ) ) ); // 알림 머리 — 종류 u16(리틀 엔디언)
+        if ( kind == StreamFrameKind::Message && bodySize >= static_cast<int32>( sizeof( uint16 ) ) )
+        {
+            ByteReader header{ pBody, static_cast<size_t>( bodySize ) };
+            _metrics.recordPush( header.readUint16() ); // 알림 머리 — 종류 u16(리틀 엔디언)
+        }
         LoadBot* pBot = findBotByConnection( handle );
         if ( pBot != nullptr )
             pBot->handleFrame( kind, pBody, bodySize );

@@ -220,28 +220,20 @@ namespace sw
          * @param pListName 전역 열거(`RegistrationListBase::collect`)에 나오는 목록 이름입니다. 문자열 리터럴이어야 합니다.
          */
         explicit RegistrationList( const utf8* pListName )
-            : RegistrationList( pListName, RegistrationOrder::Insertion, false )
+            : RegistrationList( pListName, RegistrationOrder::Insertion, false, TextCase::Exact, ReleaseFunction{} )
         {
         }
+
+        // 순서를 고르는 목록은 이름이 곧 id 다 — 이름 없는 등록을 거절한다. 이름 선택 목록은 순서를 받지 않는 두 생성자뿐이다
+        // (예전 bool 인자는 순서를 고른 호출처가 모두 true 를 넘겼다).
 
         /**
          * @param pListName 전역 열거에 나오는 목록 이름입니다. 문자열 리터럴이어야 합니다.
          * @param order 늘어놓는 순서입니다.
-         * @param bRequireName true 면 이름 없는 등록을 거절합니다(이름이 곧 id 인 목록).
-         */
-        RegistrationList( const utf8* pListName, RegistrationOrder order, bool bRequireName )
-            : RegistrationList( pListName, order, bRequireName, TextCase::Exact )
-        {
-        }
-
-        /**
-         * @param pListName 전역 열거에 나오는 목록 이름입니다. 문자열 리터럴이어야 합니다.
-         * @param order 늘어놓는 순서입니다.
-         * @param bRequireName true 면 이름 없는 등록을 거절합니다(이름이 곧 id 인 목록).
          * @param nameCase 이름 찾기 · 중복 판정이 대소문자를 보는지입니다(콘솔 명령처럼 사람이 치는 이름은 `IgnoreCase`).
          */
-        RegistrationList( const utf8* pListName, RegistrationOrder order, bool bRequireName, TextCase nameCase )
-            : RegistrationList( pListName, order, bRequireName, nameCase, ReleaseFunction{} )
+        RegistrationList( const utf8* pListName, RegistrationOrder order, TextCase nameCase = TextCase::Exact )
+            : RegistrationList( pListName, order, true, nameCase, ReleaseFunction{} )
         {
         }
 
@@ -256,9 +248,16 @@ namespace sw
         }
 
         /**
-         * @brief 모든 선택을 받는 빈 목록입니다(이름이 곧 id 인 칸이 자기 해제 함수를 줄 때 — `RegistrationSlot`).
+         * @brief 이름이 곧 id 이고 자기 해제 함수를 주는 빈 목록입니다(`RegistrationSlot`).
          * @param onRelease 구독이 풀리면 그 항목으로 부르는 주인의 함수입니다. 비었으면 목록이 그 항목을 뺀다.
          */
+        RegistrationList( const utf8* pListName, RegistrationOrder order, TextCase nameCase, const ReleaseFunction& onRelease )
+            : RegistrationList( pListName, order, true, nameCase, onRelease )
+        {
+        }
+
+    private:
+        /** @brief 위 생성자들이 부르는 몸통입니다. @p bRequireName 은 순서를 고른 목록이면 true 다. */
         RegistrationList( const utf8* pListName, RegistrationOrder order, bool bRequireName, TextCase nameCase, const ReleaseFunction& onRelease )
             : RegistrationListBase( pListName )
             , _listItem{}
@@ -282,6 +281,7 @@ namespace sw
         {
         }
 
+    public:
         ~RegistrationList() { unlink(); }
 
         /**
@@ -809,7 +809,7 @@ namespace sw
         /** @brief `addSubscribed` 의 구독이 풀렸을 때 부르는 함수입니다(이 목록이 잠금을 잡고 뺀다). */
         using ReleaseFunction = typename SubscriptionList<T*>::ReleaseFunction;
 
-        /** @brief 인자는 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 이름 필수 · 대소문자)입니다. */
+        /** @brief 인자는 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 대소문자)입니다. */
         template <typename... TArgs>
         explicit LockedRegistrationList( TArgs&&... args )
             : LockedRegistrationListBase{}
@@ -932,7 +932,7 @@ namespace sw
         /**
          * @param onRelease 구독이 풀리면 부르는 주인의 함수입니다.
          * @param pRejectedListName 거절 목록이 전역 열거에 나오는 이름입니다. 문자열 리터럴이어야 합니다.
-         * @param args 본 목록의 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 이름 필수 · 대소문자)입니다.
+         * @param args 본 목록의 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 대소문자)입니다.
          */
         template <typename... TArgs>
         LockedRegistrationListWithRejected( const ReleaseFunction& onRelease, const utf8* pRejectedListName, TArgs&&... args )
@@ -1022,7 +1022,7 @@ namespace sw
  *          `SW_DEFINE_LOCKED_REGISTRATION_LIST` · `SW_DEFINE_REGISTRATION_SLOT` · `SW_DEFINE_REGISTRATION_CHAIN`(할당 없는 침입형 사슬) 으로만 둔다(린트 `code-patterns` 의 mutableStatics) — 나머지 런타임 상태 · 정책 · 신호는 엔진 · 에디터 서브시스템이 든다.
  *          클래스 안에서는 앞에 `static` 을 붙인다(`static SW_DEFINE_REGISTRATION_LIST( getList, ... )`).
  * @param T 항목 형식, 또는 겹침 정책을 고른 목록 형식의 별칭(`using FatalList = RegistrationList<Item, DuplicateNamePolicy::Fatal>;`). 매크로 인자에는 쉼표를 둘 수 없어 별칭으로 받는다.
- *          나머지 인자는 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 이름 필수 · 대소문자 · 해제 함수)입니다.
+ *          나머지 인자는 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 대소문자 · 해제 함수)입니다.
  */
 #define SW_DEFINE_REGISTRATION_LIST( getName, T, ... )                          \
     ::sw::internal::RegistrationListTypeOf<T>& getName()                        \

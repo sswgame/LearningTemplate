@@ -71,7 +71,7 @@ namespace sw::editor
                 }
                 else if ( viewParams._channel == RenderTargetChannel::RGBA )
                 {
-                    outValue = Color::computeLuminance( value._x, value._y, value._z ) * exposureScale; // RGBA 보기의 분포는 휘도 한 값으로 센다
+                    outValue = Color::getLuminance( float3{ value._x, value._y, value._z } ) * exposureScale; // RGBA 보기의 분포는 휘도 한 값으로 센다
                 }
                 else
                 {

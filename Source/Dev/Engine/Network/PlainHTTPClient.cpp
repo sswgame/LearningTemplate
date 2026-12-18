@@ -50,7 +50,7 @@ namespace sw
             }
 
             /** @brief 남은 시한을 기다림 함수가 받는 ms 로 자릅니다(지났으면 0). */
-            static int32 remainingMilliseconds( const Deadline& deadline ) { return PlatformSocketUtil::toWaitMilliseconds( deadline.getRemaining().toMilliseconds() ); }
+            static int32 remainingMilliseconds( const Deadline& deadline ) { return deadline.getRemaining().toWaitMilliseconds(); }
         };
     } // namespace
 

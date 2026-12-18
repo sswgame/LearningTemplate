@@ -482,10 +482,9 @@ namespace sw
 
     private:
         /** @brief 종료 문자 `\0` 한 칸입니다. 버퍼 칸 수와 글 길이를 오갈 때 씁니다. */
-        static constexpr uint32      kTerminatorLength  = 1;
-        static constexpr string_view kDigitLower        = "0123456789abcdefghijklmnopqrstuvwxyz";
-        static constexpr string_view kDigitUpper        = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        static constexpr size_t      kIntegerBufferSize = 64;
+        static constexpr uint32 kTerminatorLength = 1;
+        /** @brief 정수 숫자 열의 최대 길이입니다(uint64 의 2 진수 64 자리). */
+        static constexpr size_t kIntegerBufferSize = 64;
         /** @brief 실수 고정소수점 표현의 최대 길이입니다. 부호 1 + 정수부 309(DBL_MAX) + '.' + 최대 정밀도 255 + NUL = 567 이라 to_chars 가 실패할 수 없습니다. */
         static constexpr size_t kFloatBufferSize = 640;
         static constexpr size_t kTempBufferSize  = kFloatBufferSize;
@@ -590,7 +589,7 @@ namespace sw
         {
             uint32 widthValue{ 0 };
             bool   bHasWidth{ false };
-            while ( inoutCursor < format.size() && StringUtil::isDigitChar( format[inoutCursor] ) )
+            while ( inoutCursor < format.size() && CharUtil::isDigit( format[inoutCursor] ) )
             {
                 widthValue = widthValue * 10u + static_cast<uint32>( format[inoutCursor] - '0' );
                 bHasWidth  = true;
@@ -606,7 +605,7 @@ namespace sw
             {
                 ++inoutCursor;
                 uint32 precisionValue{ 0 };
-                while ( inoutCursor < format.size() && StringUtil::isDigitChar( format[inoutCursor] ) )
+                while ( inoutCursor < format.size() && CharUtil::isDigit( format[inoutCursor] ) )
                 {
                     precisionValue = precisionValue * 10u + static_cast<uint32>( format[inoutCursor] - '0' );
                     ++inoutCursor;
@@ -1059,62 +1058,19 @@ namespace sw
                 absoluteValue = static_cast<uint64>( value );
             }
 
-            const optional<uint32> writtenLength = tryFastIntConversion( pPointer, absoluteValue, format.getBase() );
-            if ( writtenLength.has_value() )
-                return static_cast<uint32>( pPointer - pOutput ) + *writtenLength;
-
-            return static_cast<uint32>( pPointer - pOutput ) + fallbackIntegerToString( pPointer, absoluteValue, format.getBase() );
-        }
-
-        /** @brief 2진수 문자열을 만듭니다. tryFastIntConversion 이 맡지 않는 기수입니다. */
-        static uint32 fallbackIntegerToString( utf8* pOutput, uint64 value, Format::Base base ) noexcept
-        {
-            if ( value == 0 )
+            // 숫자 열은 StringBuilder::append( 수 ) 와 같은 StringUtil::formatNumber 가 쓴다(to_chars 는 2 진수도 받는다). 64 자리 2 진수와 널 문자가 들어가게 한 칸 더 준다.
+            const Format::Base base         = format.getBase();
+            const int32        baseValue    = ( base == Format::Base::HexUpper ) ? 16 : static_cast<int32>( base );
+            const uint32       digitLength  = StringUtil::formatNumber( pPointer, static_cast<uint32>( kIntegerBufferSize + 1 ), absoluteValue, baseValue );
+            const uint32       prefixLength = static_cast<uint32>( pPointer - pOutput );
+            if ( base == Format::Base::HexUpper )
             {
-                pOutput[0] = '0';
-                pOutput[1] = '\0';
-                return 1;
-            }
-
-            const auto&  digits    = ( base == Format::Base::HexUpper ) ? kDigitUpper : kDigitLower;
-            const uint64 baseValue = ( base == Format::Base::HexUpper ) ? 16ULL : static_cast<uint64>( base );
-
-            utf8* pStart = pOutput;
-            while ( value > 0 )
-            {
-                *pOutput++ = digits[value % baseValue];
-                value /= baseValue;
-            }
-
-            *pOutput = '\0';
-            std::reverse( pStart, pOutput );
-            return static_cast<uint32>( pOutput - pStart );
-        }
-
-        /** @brief to_chars 로 변환합니다(2진수 제외). 2진수이거나 실패하면 비어 있습니다. */
-        template <typename IntType>
-        [[nodiscard]] static optional<uint32> tryFastIntConversion( utf8* pOutput, IntType value, Format::Base base )
-        {
-            if ( base == Format::Base::Binary )
-                return nullopt;
-
-            int32 baseValue     = ( base == Format::Base::HexUpper ) ? 16 : static_cast<int32>( base );
-            auto [pPointer, ec] = std::to_chars( pOutput, pOutput + kIntegerBufferSize, value, baseValue );
-
-            if ( ec == std::errc{} )
-            {
-                if ( base == Format::Base::HexUpper )
+                for ( uint32 index = 0; index < digitLength; ++index )
                 {
-                    for ( utf8* p = pOutput; p != pPointer; ++p )
-                    {
-                        if ( 'a' <= *p && *p <= 'f' )
-                            *p = static_cast<utf8>( *p - 'a' + 'A' );
-                    }
+                    pPointer[index] = CharUtil::toUpper( pPointer[index] );
                 }
-                *pPointer = '\0';
-                return static_cast<uint32>( pPointer - pOutput );
             }
-            return nullopt;
+            return prefixLength + digitLength;
         }
 
         /** @brief 실수를 문자열로 바꿉니다. */

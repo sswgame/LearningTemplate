@@ -48,11 +48,6 @@ namespace sw
                 ByteOrderCodec::writeUint64( pOut + 28, header._keyID );
             }
 
-            static CompressionCodecRegistrySubsystem* findRegistry( const LocalSealContext& context )
-            {
-                return context._pCodecRegistry != nullptr ? context._pCodecRegistry : CompressionCodecRegistrySubsystem::getActive();
-            }
-
             /** @brief 장치 키에서 봉인 키 · 키 표시를 가릅니다. 보안 제공자나 키 제공자가 없으면 Invalid. */
             static LocalStoreResult deriveKeys( const LocalSealContext& context, uint8 ( &outSealKey )[NetSecurityConstant::kAEADKeySize], uint64& outKeyID )
             {
@@ -86,8 +81,7 @@ namespace sw
                 outBytes.assign( pBody, pBody + bodySize );
                 if ( codec == CompressionCodecKind::None || bodySize == 0 )
                     return LocalStoreResult::Ok;
-                CompressionCodecRegistrySubsystem*  pRegistry = findRegistry( context );
-                const shared_ptr<ICompressionCodec> pCodec    = pRegistry != nullptr ? pRegistry->getCodec( codec ) : nullptr;
+                const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( codec, context._pCodecRegistry );
                 if ( pCodec == nullptr )
                     return LocalStoreResult::Invalid; // 등록되지 않은 코덱으로 쓰지 않는다(읽을 수 없는 슬롯이 된다)
                 vector<uint8> compressed( pCodec->compressBound( bodySize ) );
@@ -112,8 +106,7 @@ namespace sw
                 CompressionCodecKind codecKind = CompressionCodecKind::None;
                 if ( CompressionCodecKindInfo::tryFromByte( header._codec, codecKind ) == false )
                     return LocalStoreResult::Corrupt;
-                CompressionCodecRegistrySubsystem*  pRegistry = findRegistry( context );
-                const shared_ptr<ICompressionCodec> pCodec    = pRegistry != nullptr ? pRegistry->getCodec( codecKind ) : nullptr;
+                const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( codecKind, context._pCodecRegistry );
                 if ( pCodec == nullptr )
                     return LocalStoreResult::Corrupt; // 이 구성에 없는 코덱 — 다른 코덱으로 바꾸지 않는다
                 if ( header._originalSize > pCodec->decompressBound( bodySize ) )

@@ -131,10 +131,10 @@ namespace sw
             bool bMatched = true;
             for ( const GlobalVariableRegistrar* pRegistrar = heads._pVariable; pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
             {
-                if ( moduleName == string_view{ pRegistrar->_pModuleName } )
+                if ( moduleName == pRegistrar->_desc._moduleName )
                     continue;
                 SW_LOG_ERROR_ID( "ModuleTypeRegistry.GlobalVariableBelongsModule", "Global variable %# belongs to module '%#' but was loaded with '%#' — load that module first (ModuleHotReloadManager::loadSharedModule)",
-                                 pRegistrar->_pName, pRegistrar->_pModuleName, moduleName );
+                                 pRegistrar->_desc._name, pRegistrar->_desc._moduleName, moduleName );
                 bMatched = false;
             }
             return bMatched;

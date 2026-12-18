@@ -36,7 +36,7 @@ namespace sw
         static CXType resolvePropertyAlias( CXType type, const ParserSession& session );
 
         /**
-         * @brief 필드 타입의 컨테이너 트리를 프로퍼티에 복사합니다.
+         * @brief 필드 타입의 컨테이너 트리를 프로퍼티의 `_container` 에 넣습니다.
          * @return 컨테이너인데 인자를 clang 형식으로 읽지 못했으면(인자 수 부족 · 형식이 아닌 인자) 알리고 false 입니다 — 철자로 이어 가지 않습니다.
          */
         [[nodiscard]] static bool fillContainerDetails( ParsedPropertyInfo& prop, CXType fieldType, const ParserSession& session );

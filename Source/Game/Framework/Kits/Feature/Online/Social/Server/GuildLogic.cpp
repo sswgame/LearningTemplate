@@ -148,7 +148,7 @@ namespace sw
                 string key;
                 for ( const utf8 character : name )
                 {
-                    const uint8 byte = static_cast<uint8>( StringUtil::toLowerChar( character ) );
+                    const uint8 byte = static_cast<uint8>( CharUtil::toLower( character ) );
                     HexUtil::appendBytes( key, &byte, 1 );
                 }
                 return key;

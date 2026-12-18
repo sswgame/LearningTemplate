@@ -5,13 +5,12 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/CoreFwd.h"
-#include "Core/Delegate/SubscriptionList.h"
 #include "Core/Diagnostics/CrashContextTable.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -19,7 +18,6 @@
 namespace sw
 {
     struct CrashHandlerProcessHook;
-    class Subscription;
 
     /**
      * @brief 크래시 문맥 파일(`crash_<세션>.txt`) 끝에 붙일 글을 쓰는 함수입니다. 할당 · 잠금 없이 @p pOutText 에 쓰고 쓴 길이를 돌려줍니다.
@@ -27,6 +25,16 @@ namespace sw
      *          죽어 가는 프로세스에서 새 파일을 쓰지 않고 이미 쓰는 문맥 파일에 얹으므로, 보고 묶음(`CrashReportSubsystem`)이 따로 챙길 것이 없습니다.
      */
     using CrashExtraTextWriter = uint32 ( * )( void* pUser, utf8* pOutText, uint32 capacity );
+
+    /**
+     * @brief 덧붙일 글 함수와 그 인자 한 벌입니다. 거는 쪽이 구독보다 오래 쥔다.
+     * @details 크래시 경로는 이 묶음을 포인터 하나로 읽으므로 걸기 · 풀기와 겹쳐도 새 함수에 옛 인자가 넘어가지 않는다.
+     */
+    struct CrashExtraTextSource
+    {
+        CrashExtraTextWriter _pWriter{ nullptr };
+        void*                _pUser{ nullptr };
+    };
 
     /**
      * @class CrashHandler
@@ -75,11 +83,13 @@ namespace sw
         void addBreadcrumb( string_view text );
         /** @brief 다른 스레드가 빵부스러기를 쓰는 중이면 기다리지 않고 넣지 않습니다(false). 멈춘 스레드를 대신 보고하는 행 감시가 씁니다. */
         bool addBreadcrumbWithoutWaiting( string_view text );
+        /** @brief 덧붙일 글 구독입니다. 사라지면 칸이 아직 그 묶음일 때만 비운다. */
+        using ExtraTextSubscription = ObserverSlot<const CrashExtraTextSource>::Subscription;
         /**
-         * @brief 문맥 파일 끝에 글을 붙일 함수를 걸고 그 구독을 돌려줍니다(칸은 하나 — 다시 걸면 바꾸고 옛 구독은 아무것도 풀지 않는다).
-         * @details 소유자는 @p pUser 와 같은 수명으로 구독을 든다 — 구독이 사라지면 풀리므로 지운 버퍼를 크래시 경로가 읽을 수 없다.
+         * @brief 문맥 파일 끝에 글을 붙일 함수 묶음을 걸고 그 구독을 돌려줍니다(칸은 하나 — 다시 걸면 바꾸고 옛 구독은 아무것도 풀지 않는다).
+         * @details 소유자는 @p pSource 와 그 `_pUser` 와 같은 수명으로 구독을 든다. 구독이 사라지면 풀리므로 지운 버퍼를 크래시 경로가 읽을 수 없다.
          */
-        [[nodiscard]] Subscription registerExtraTextWriter( CrashExtraTextWriter pWriter, void* pUser );
+        [[nodiscard]] ExtraTextSubscription registerExtraTextWriter( const CrashExtraTextSource* pSource );
 
         /**
          * @brief 멈춘 프로세스를 보고합니다 — 컨텍스트 · 빵부스러기 파일과, Windows 는 프로세스 스냅샷 미니덤프(모든 스레드의 스택)를 씁니다. 프로세스는 끝내지 않습니다.
@@ -150,8 +160,6 @@ namespace sw
         void writeBreadcrumbFile() const;
         /** @brief 심볼 변환한 콜 스택을 파일로 남깁니다(배포 환경에서는 아무도 stderr 를 보지 않는다 — 파일이어야 보내 줄 수 있다). */
         void writeStackFile( const utf8* pStackText ) const;
-        /** @brief 문맥 글 함수 구독이 풀렸습니다. 지금 걸린 것이 그 구독이면 칸을 비웁니다(`_extraTextSubscriptions` 의 해제 함수). */
-        void releaseExtraTextWriter( uint64 id );
 
         /** @brief 설치 · 해제가 처리기 사슬(`_pOuter`)을 바꿀 때 잡는 잠금입니다. 크래시 경로는 잡지 않는다(원자 포인터만 읽는다). */
         static mutex& getChainMutex();
@@ -186,21 +194,8 @@ namespace sw
         CrashBreadcrumbRing                                     _breadcrumbRing;
         atomic<uint32>                                          _reportDeadlineSeconds;
         atomic<uint32>                                          _reportProgress;
-        /**
-         * @brief 문맥 글 함수 · 그 인자 · 구독 번호 한 벌입니다. 크래시 경로가 잠그지 않고 읽으므로 셋이 한 seqlock 칸에 든다 — 따로 든 원자 셋이면
-         *        걸기 · 풀기와 겹친 읽기가 새 함수에 옛 인자를 넘길 수 있다. 쓰기는 `_extraTextWriterLock` 으로 한 줄로 세운다(풀기는 읽고 견준 뒤 쓴다).
-         */
-        struct ExtraTextBinding
-        {
-            CrashExtraTextWriter _pWriter{ nullptr };
-            void*                _pUser{ nullptr };
-            uint64               _id{ 0 }; ///< 걸린 함수의 구독 번호. 풀린 구독이 이 번호일 때만 칸을 비운다
-        };
-        SeqlockCell<ExtraTextBinding, SeqlockWriters::Multiple> _extraText;
-        SpinLock                                                _extraTextWriterLock;
-        IDAllocator<uint64, IDPolicy::AtomicMonotonic>          _extraTextWriterIDs; ///< 글 쓰기 함수의 구독 번호 공간(잠금 없이 아무 스레드에서나 건다)
-        SubscriptionList<>                                      _extraTextSubscriptions;
-        CrashHandler*                                           _pOuter; ///< 설치했을 때 앞서 설치돼 있던 처리기(떼면 그것이 다시 보고한다)
+        ObserverSlot<const CrashExtraTextSource>                _extraText; ///< 덧붙일 글 묶음. 크래시 경로가 잠그지 않고 포인터 하나를 읽는다
+        CrashHandler*                                           _pOuter;    ///< 설치했을 때 앞서 설치돼 있던 처리기(떼면 그것이 다시 보고한다)
         uint8                                                   _bInstalled : 1;
 
         SW_SUBSYSTEM_SLOT( CrashHandler, Required, GameVisible );

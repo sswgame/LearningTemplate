@@ -12,7 +12,6 @@
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
-#include <charconv>
 #include <limits>
 
 namespace sw
@@ -33,7 +32,7 @@ namespace sw
             /** @brief @p type 의 정체가 템플릿 @p identity(`sw::AssetRef` …)면 첫 형식 인자의 정규 이름(대상), 아니면 빈 문자열입니다. */
             static string readTypedTarget( const CXType type, const string_view identity, const ParserSession& session )
             {
-                if ( CursorReader::getTypeIdentity( type ) != identity )
+                if ( type.kind == CXType_Invalid || CursorReader::getTypeIdentity( type ) != identity )
                     return {};
                 return session._typeNameMap.normalize( CursorReader::getTemplateArgumentSpelling( type, 0 ) );
             }
@@ -52,9 +51,17 @@ namespace sw
             {
                 // 집합(`set` · `unordered_set`)은 원소의 순서 · 해시가 있어야 컴파일되는데 핸들 · 참조 · 키에는 둘 다 없다 — 생성 단계에서 막아 C++ 오류 대신 이 오류가 뜨게 한다.
                 // 집합은 표에서 State 역할이 없는 시퀀스다(래퍼 형식과 컴파일 때 대조된다) — 철자("Set")로 가르지 않는다.
-                const ParsedContainerNode* pTree = prop._containerTree.get();
-                const bool                 bFlat = pTree != nullptr && pTree->_elementNested == nullptr;
-                return prop._bIsContainer == SW_TRUE && prop._containerKind == ContainerKind::Sequence && prop._keyTypeName.empty() && bFlat && pTree->_bInPlaceElementWrite == SW_TRUE;
+                const ParsedContainerNode& tree = prop._container;
+                return tree._bIsContainer == SW_TRUE && tree._containerKind == ContainerKind::Sequence && tree._keyTypeName.empty() && tree._elementNested == nullptr &&
+                       tree._bInPlaceElementWrite == SW_TRUE;
+            }
+
+            /** @brief 값 하나면 그 형식, 한 겹 시퀀스면 원소 형식, 그 밖의 모양이면 무효 형식입니다(핸들 · 참조 · 키를 받을 수 있는 자리). */
+            static CXType getValueOrElementType( const ParsedPropertyInfo& prop, const CXType valueType )
+            {
+                if ( prop._container._bIsContainer == SW_FALSE )
+                    return valueType;
+                return isFlatOrderedSequence( prop ) ? getSequenceElementType( valueType ) : CXType{};
             }
 
             /**
@@ -63,9 +70,9 @@ namespace sw
              */
             static CXType getFlatKeyedValueType( const ParsedPropertyInfo& prop, const CXType valueType )
             {
-                const ParsedContainerNode* pTree = prop._containerTree.get();
-                const bool                 bMap  = prop._bIsContainer != SW_FALSE && prop._containerKind == ContainerKind::Map;
-                const bool                 bFlat = pTree != nullptr && pTree->_elementNested == nullptr;
+                const ParsedContainerNode& tree  = prop._container;
+                const bool                 bMap  = tree._bIsContainer != SW_FALSE && tree._containerKind == ContainerKind::Map;
+                const bool                 bFlat = tree._elementNested == nullptr;
                 if ( bMap == false || bFlat == false )
                     return CXType{};
                 return clang_Type_getTemplateArgumentAsType( valueType, 1 );
@@ -79,20 +86,8 @@ namespace sw
                     prop._typeName = canonical;
                     return;
                 }
-                const string typedSpelling = prop._elementTypeName;
-                replaceAllText( prop._typeName, typedSpelling, canonical );
-                prop._elementTypeName = canonical;
-                if ( prop._containerTree != nullptr )
-                    prop._containerTree->_elementTypeName = canonical;
-            }
-
-            /** @brief @p text 안의 @p from 을 모두 @p to 로 바꿉니다. */
-            static void replaceAllText( string& text, const string& from, const string& to )
-            {
-                for ( size_t position = text.find( from ); position != string::npos; position = text.find( from, position + to.size() ) )
-                {
-                    text.replace( position, from.size(), to );
-                }
+                prop._typeName                   = StringUtil::replace( prop._typeName, prop._container._elementTypeName, canonical );
+                prop._container._elementTypeName = canonical;
             }
 
             static CXChildVisitResult constantSearchVisitor( CXCursor cursor, CXCursor, CXClientData data )
@@ -191,32 +186,16 @@ namespace sw
                     return false;
                 }
 
-                constexpr int64    kMaxCountLimit = static_cast<int64>( std::numeric_limits<uint32>::max() );
-                int64              value          = 0;
-                bool               bInteger       = false;
-                const CXEvalResult result         = clang_Cursor_Evaluate( found );
-                if ( result != nullptr )
-                {
-                    bInteger = clang_EvalResult_getKind( result ) == CXEval_Int;
-                    if ( bInteger && clang_EvalResult_isUnsignedInt( result ) != 0 )
-                    {
-                        const uint64 unsignedValue = static_cast<uint64>( clang_EvalResult_getAsUnsigned( result ) );
-                        value                      = unsignedValue > static_cast<uint64>( kMaxCountLimit ) ? kMaxCountLimit + 1 : static_cast<int64>( unsignedValue );
-                    }
-                    else if ( bInteger )
-                    {
-                        value = static_cast<int64>( clang_EvalResult_getAsLongLong( result ) );
-                    }
-                    clang_EvalResult_dispose( result );
-                }
-                const bool bWithinLimit = 1 <= value && value <= kMaxCountLimit;
-                if ( bInteger == false || bWithinLimit == false )
+                constexpr float64       kMaxCountLimit = static_cast<float64>( std::numeric_limits<uint32>::max() );
+                const optional<float64> value          = CursorReader::evaluateNumber( found, true );
+                const bool              bWithinLimit   = value.has_value() && 1.0 <= *value && *value <= kMaxCountLimit;
+                if ( bWithinLimit == false )
                 {
                     SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYMaxCountConstant2", CursorReader::makeSourceSite( memberCursor ),
                                             "PROPERTY() '%#': MaxCount constant '%#' must be an integer constant between 1 and 4294967295", owner, prop._maxCountName.c_str() );
                     return false;
                 }
-                prop._maxCount     = static_cast<uint32>( value );
+                prop._maxCount     = static_cast<uint32>( *value );
                 prop._bHasMaxCount = SW_TRUE;
                 return true;
             }
@@ -260,39 +239,20 @@ namespace sw
                                                     "PROPERTY() '%#': %# constant '%#' is not declared in this type or an enclosing scope", owner, side._label, name );
                             return false;
                         }
-                        float64            value  = 0.0;
-                        bool               bValid = false;
-                        const CXEvalResult result = clang_Cursor_Evaluate( found );
-                        if ( result != nullptr )
-                        {
-                            const CXEvalResultKind kind = clang_EvalResult_getKind( result );
-                            if ( kind == CXEval_Float )
-                            {
-                                value  = clang_EvalResult_getAsDouble( result );
-                                bValid = true;
-                            }
-                            else if ( kind == CXEval_Int )
-                            {
-                                value  = clang_EvalResult_isUnsignedInt( result ) != 0 ? static_cast<float64>( clang_EvalResult_getAsUnsigned( result ) )
-                                                                                       : static_cast<float64>( clang_EvalResult_getAsLongLong( result ) );
-                                bValid = true;
-                            }
-                            clang_EvalResult_dispose( result );
-                        }
-                        if ( bValid == false )
+                        const optional<float64> value = CursorReader::evaluateNumber( found, false );
+                        if ( value.has_value() == false )
                         {
                             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYConstantMust", CursorReader::makeSourceSite( memberCursor ),
                                                     "PROPERTY() '%#': %# constant '%#' must be an integer or floating-point constant", owner, side._label, name );
                             return false;
                         }
-                        utf8       buffer[40]{};
-                        const auto converted = std::to_chars( buffer, buffer + sizeof( buffer ), bNegative ? -value : value );
-                        resolved.append( buffer, static_cast<uint32>( converted.ptr - buffer ) );
+                        utf8 arrNumber[constant::buffer::kMax64];
+                        resolved.append( arrNumber, StringUtil::formatNumber( arrNumber, constant::buffer::kMax64, bNegative ? -*value : *value ) );
                         bChanged = true;
                     }
                     if ( bChanged == false )
                         continue;
-                    side._pExpr->_text = string( resolved.view() );
+                    side._pExpr->_text = resolved.toString();
                     float32 parsed{ 0.0f };
                     if ( StringUtil::parseFloat( resolved.view(), parsed ) == false )
                         continue;
@@ -319,9 +279,8 @@ namespace sw
         if ( bHolds == false )
             return true;
 
-        const bool   bSingleValue = prop._bIsContainer == SW_FALSE;
-        const string target       = bSingleValue ? PropertyResolverInternal::readTypedTarget( valueType, typeidentity::kTypedComponentHandle, session )
-                                                 : ( PropertyResolverInternal::isFlatOrderedSequence( prop ) ? PropertyResolverInternal::readTypedTarget( PropertyResolverInternal::getSequenceElementType( valueType ), typeidentity::kTypedComponentHandle, session ) : string{} );
+        const bool   bSingleValue = prop._container._bIsContainer == SW_FALSE;
+        const string target       = PropertyResolverInternal::readTypedTarget( PropertyResolverInternal::getValueOrElementType( prop, valueType ), typeidentity::kTypedComponentHandle, session );
         if ( target.empty() )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYHoldsComponent", site,
@@ -348,7 +307,8 @@ namespace sw
         }
         if ( CursorReader::containsTypeIdentity( valueType, typeidentity::kDataPath ) )
         {
-            const bool bShape = prop._bIsContainer == SW_FALSE || ( PropertyResolverInternal::isFlatOrderedSequence( prop ) && CursorReader::getTypeIdentity( PropertyResolverInternal::getSequenceElementType( valueType ) ) == typeidentity::kDataPath );
+            const CXType pathType = PropertyResolverInternal::getValueOrElementType( prop, valueType );
+            const bool   bShape   = prop._container._bIsContainer == SW_FALSE || ( pathType.kind != CXType_Invalid && CursorReader::getTypeIdentity( pathType ) == typeidentity::kDataPath );
             if ( bShape == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYHoldsDataPath", site, "PROPERTY() '%#' holds a data path (%#) in a shape tools cannot rewrite. Use one DataPath, or a vector of DataPath.", owner,
@@ -360,9 +320,8 @@ namespace sw
         }
         if ( CursorReader::containsTypeIdentity( valueType, typeidentity::kAssetRef ) == false )
             return true;
-        const bool   bSingleValue = prop._bIsContainer == SW_FALSE;
-        const string target       = bSingleValue ? PropertyResolverInternal::readTypedTarget( valueType, typeidentity::kAssetRef, session )
-                                                 : ( PropertyResolverInternal::isFlatOrderedSequence( prop ) ? PropertyResolverInternal::readTypedTarget( PropertyResolverInternal::getSequenceElementType( valueType ), typeidentity::kAssetRef, session ) : string{} );
+        const bool   bSingleValue = prop._container._bIsContainer == SW_FALSE;
+        const string target       = PropertyResolverInternal::readTypedTarget( PropertyResolverInternal::getValueOrElementType( prop, valueType ), typeidentity::kAssetRef, session );
         if ( target.empty() )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYHoldsAssetRef", site,
@@ -379,11 +338,10 @@ namespace sw
     {
         if ( CursorReader::containsTypeIdentity( valueType, typeidentity::kCatalogKey ) == false )
             return true;
-        const bool   bSingleValue = prop._bIsContainer == SW_FALSE;
-        const CXType keyType      = bSingleValue                                            ? valueType
-                                  : PropertyResolverInternal::isFlatOrderedSequence( prop ) ? PropertyResolverInternal::getSequenceElementType( valueType )
-                                                                                            : PropertyResolverInternal::getFlatKeyedValueType( prop, valueType );
-        const string target       = keyType.kind == CXType_Invalid ? string{} : PropertyResolverInternal::readTypedTarget( keyType, typeidentity::kCatalogKey, session );
+        const bool   bSingleValue = prop._container._bIsContainer == SW_FALSE;
+        const CXType elementType  = PropertyResolverInternal::getValueOrElementType( prop, valueType );
+        const CXType keyType      = elementType.kind != CXType_Invalid ? elementType : PropertyResolverInternal::getFlatKeyedValueType( prop, valueType );
+        const string target       = PropertyResolverInternal::readTypedTarget( keyType, typeidentity::kCatalogKey, session );
         if ( target.empty() )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYHoldsCatalogKey", site,

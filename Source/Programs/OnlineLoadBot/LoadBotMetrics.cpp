@@ -47,7 +47,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax32> key;
                 key.appendFormat( "code%#", OnlineError::kBusy );
-                return string( key.view() );
+                return key.toString();
             }
 
             /** @brief 칸 하나를 너비에 맞춰 붙입니다(글은 왼쪽, 수는 오른쪽 정렬). */
@@ -213,7 +213,7 @@ namespace sw
         const JSONValue root = document.makeObject();
         root.set( "_scenario" ).setString( scenario._name );
         root.set( "_botCount" ).setInt( scenario._botCount );
-        root.set( "_pacing" ).setString( scenario._pacing == LoadBotPacing::Open ? "open" : "closed" ); // 지연이 보내려던 시각 기준인지(열린 루프) 보고서만 보고 안다
+        root.set( "_pacing" ).setString( toString( scenario._pacing ) ); // 지연이 보내려던 시각 기준인지(열린 루프) 보고서만 보고 안다
         root.set( "_elapsedMs" ).setInt( elapsed.toMilliseconds() );
         const JSONValue listAction = root.set( "_listAction" );
         listAction.setArray();
@@ -247,7 +247,7 @@ namespace sw
         connection.set( "_failed" ).setInt( _failedCount );
         connection.set( "_closed" ).setInt( _disconnectCount );
         root.set( "_matchCount" ).setInt( getDistinctMatchCount() );
-        root.set( "_executor" ).setString( scenario._executor == LoadBotExecutor::ConstantArrivalRate ? "constant_arrival_rate" : "per_vu_iterations" );
+        root.set( "_executor" ).setString( toString( scenario._executor ) );
         root.set( "_droppedArrivalCount" ).setInt( _droppedArrivalCount );
         const int64 busyCount = getBusyCount();
         root.set( "_busyCount" ).setInt( busyCount );

@@ -84,7 +84,22 @@ namespace sw
     #error "Unsupported platform"
 #endif
 
+        /** @brief 인터럽트(Ctrl+C · SIGINT) 하나를 세고 그 앞에 받은 수를 돌려줍니다. 플랫폼 처리기가 부른다 — 신호 처리기에서 불러도 된다(잠금 없는 원자). */
+        static uint32 countInterrupt();
+
     private:
-        static atomic<uint8> _s_requestedCause; ///< `ShutdownCause` — 신호 처리기가 쓰므로 잠금 없는 원자(상수 초기화라 첫 사용에 가드가 없다)
+        /**
+         * @brief 플랫폼 `install` 이 설치 차례를 얻습니다. 처음 부른 스레드만 true 이고, 그때 인터럽트 수를 0 으로 되돌립니다.
+         * @details 교환이라 두 스레드가 동시에 불러도 처리기는 한 번만 걸린다. 수를 되돌리지 않으면 앞 설치에서 받은 인터럽트가 남아 다시 건 뒤의 첫 인터럽트가 둘째로 세어진다.
+         *          밖에서 설치 표시를 거두면 처리기가 걸린 채 다음 `install` 이 한 번 더 건다 — 그래서 `install` · `uninstall` 만 부르게 private 이다.
+         */
+        [[nodiscard]] static bool tryBeginInstall();
+        /** @brief 설치됨 표시를 거둡니다. 설치돼 있었으면 true 다(되돌릴 처리기가 있다). 설치에 실패한 `install` 도 이것으로 설치 전으로 돌아간다. */
+        static bool endInstall();
+
+    private:
+        static atomic<uint8>  _s_requestedCause; ///< `ShutdownCause` — 신호 처리기가 쓰므로 잠금 없는 원자(상수 초기화라 첫 사용에 가드가 없다)
+        static atomic<bool>   _s_bInstalled;     ///< OS 처리기를 건 동안 true
+        static atomic<uint32> _s_interruptCount; ///< 이번 설치에서 받은 인터럽트 수
     };
 } // namespace sw

@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/Diagnostics/CrashHandlerProcessHook.h"
@@ -69,8 +70,8 @@ namespace sw
                         return;
                     }
                 }
-                constexpr utf8                 kMessage[] = "\n[CrashHandler] crash report made no progress before its deadline - exiting without it\n";
-                [[maybe_unused]] const ssize_t written    = ::write( STDERR_FILENO, kMessage, sizeof( kMessage ) - 1 );
+                [[maybe_unused]] const ssize_t written =
+                    ::write( STDERR_FILENO, CrashHandlerProcessHook::kReportStalledMessage, sizeof( CrashHandlerProcessHook::kReportStalledMessage ) - 1 );
                 ::_exit( 128 + s_reportSignalNumber.load() );
             }
 
@@ -166,8 +167,8 @@ namespace sw
     {
         CallStackCapture::initialize();
 
-        // SA_ONSTACK 은 대체 스택을 깐 스레드에서만 효과가 있다. 설치한 스레드는 `CrashHandler::install` 이 깔고, 다른 스레드는 시작할 때
-        // `ThreadCrashStack::initializeCurrentThread` 로 깐다. 깔지 않은 스레드는 평소 스택에서 핸들러를 돈다.
+        // SA_ONSTACK 은 대체 스택을 깐 스레드에서만 효과가 있다. 설치한 스레드는 `CrashHandler::install` 이 깔고, `sw::thread` 는 진입점이
+        // `ThreadCrashStack::initializeCurrentThread` 로 깐다. 깔지 않은 스레드(`sw::thread` 밖)는 평소 스택에서 핸들러를 돈다.
         struct sigaction action{};
         action.sa_sigaction = &PosixCrashHandlerInternal::onFatalSignal;
         sigemptyset( &action.sa_mask );

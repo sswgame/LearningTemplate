@@ -56,7 +56,6 @@ namespace sw
         bool            isFolder( const DiskPath& path ) const override;
         bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override;
         bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override;
-        bool            readTextFile( const DiskPath& path, string& outText ) const override;
         AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const override;
 
     private:

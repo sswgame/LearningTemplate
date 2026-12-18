@@ -5,16 +5,16 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Serialization/ByteReader.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
+#include "Core/Time/TokenBucket.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
-#include <cstring>
 #include <mutex>
 
 namespace sw
@@ -28,14 +28,6 @@ namespace sw
             Closed
         };
 
-        /** @brief 잠금 안에서 모은 로그의 사건입니다 — 사건마다 로그 id(테스트가 `SW_EXPECT_LOG` 로 찾는다)와 수준이 정해져 있다. */
-        enum class DeferredLogKind : uint8
-        {
-            StreamClosed = 0, ///< 엔드포인트가 연결을 끊었다(`Stream.ClosedForError`, Warning)
-            TLSFailed,        ///< 핸드셰이크 실패 · 레코드 거절(`Stream.TLSFailed`, Warning)
-            FrameTooLarge     ///< 보낼 프레임이 상한을 넘어 보내지 않았다(`Stream.FrameTooLarge`, Error)
-        };
-
         struct StreamMessageEndpointInternal
         {
             static constexpr int32 kPingBodySize = 8;
@@ -44,21 +36,6 @@ namespace sw
             static constexpr int32 kFrameOverheadBytes = 64;
             /// 핑 · 핸드셰이크 시한을 훑는 간격입니다. poll 마다 모든 연결을 훑지 않는다(간격이 더 짧으면 그 간격).
             static constexpr Duration kSweepInterval = Duration::fromMilliseconds( 250 );
-        };
-
-        /** @brief 범위를 벗어날 때 함수를 부릅니다. 잠금보다 먼저 선언하면 잠금을 놓은 뒤에 불립니다(잠금 밖에서 지연 로그를 쓰려고). */
-        template <typename TFunction>
-        struct AfterScope
-        {
-
-            TFunction _function;
-            explicit AfterScope( TFunction function )
-                : _function{ std::move( function ) }
-            {
-            }
-            ~AfterScope() { _function(); }
-            AfterScope( const AfterScope& )            = delete;
-            AfterScope& operator=( const AfterScope& ) = delete;
         };
     } // namespace
 } // namespace sw
@@ -84,24 +61,14 @@ namespace sw
         StreamOpenOrigin        _origin{ StreamOpenOrigin::Connected };
         atomic<bool>            _bOpenAnnounced{ false };   ///< 쓰기는 연결 잠금 안 — poll 의 핸드셰이크 시한이 잠금 없이 먼저 걸러 본다
         MonotonicNanoseconds    _streamOpenedTime{};        ///< 전송이 연 시각 — 이때부터 `_handshakeTimeout` 안에 열림이 알려져야 한다
-        MonotonicNanoseconds    _pingWindowStart{};         ///< 받은 핑을 세는 1 초 창의 시작(I/O 스레드, 연결 잠금 안)
-        int32                   _pingCountInWindow{ 0 };    ///< 이 창에서 답한 핑 수
+        TokenBucket             _pingBucket{};              ///< 답할 핑의 몫 — 몰아서 `_maxPingsPerSecond` 번, 그 뒤로 초당 그만큼(I/O 스레드, 연결 잠금 안)
         atomic<int32>           _outstandingPingCount{ 0 }; ///< 보낸 뒤 퐁이 오지 않은 핑 수. poll 이 올리고 I/O 스레드가 퐁에서 0 으로 되돌린다
         uint8                   _bReceivePaused{ SW_FALSE };
         uint8                   _bDetached{ SW_FALSE }; ///< `shutdown` 이 표에서 뗐다(연결 잠금 안에서 쓴다). 켜진 뒤로는 설정 · 전송을 짚지 않는다
-        /** @brief 잠금 안에서 모은 로그(사건, 글)입니다. `_mutex` 가 지키고 잠금을 놓은 뒤 `flushDeferredLog` 가 쓴다 — 잠금은 잎이라 쥔 채 로그를 쓰지 않는다. */
-        vector<pair<DeferredLogKind, string>> _listDeferredLog{};
-        atomic<bool>                          _bHasDeferredLog{ false }; ///< `_listDeferredLog` 가 비지 않았다 — 잠금 없이 먼저 보아 보내기 길을 늘리지 않는다
 
         explicit Connection( int32 maxBodySize )
             : _decoder{ maxBodySize }
         {
-        }
-
-        void deferLog( DeferredLogKind kind, const utf8* pText )
-        {
-            _listDeferredLog.emplace_back( kind, string( pText ) );
-            _bHasDeferredLog.store( true, std::memory_order_release );
         }
     };
 
@@ -195,38 +162,10 @@ namespace sw
         if ( connection._errorReason == StreamCloseReason::None )
         {
             connection._errorReason = reason;
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "Closing stream %# (%#): %#", connection._remote.toString().c_str(), connection._handle.packed(), getEnumName( reason ) );
-            connection.deferLog( DeferredLogKind::StreamClosed, text.c_str() ); // `connection._mutex` 를 쥔 채 불린다 — 로그는 잠금을 놓은 뒤 `flushDeferredLog` 가 쓴다
+            // `connection._mutex` 를 쥔 채 불린다 — 연결 잠금을 잡는 곳마다 그 앞에 둔 ScopedDeferredLog 가 잠금을 놓은 뒤에 쓴다
+            SW_LOG_WARNING_ID( "Stream.ClosedForError", "Closing stream %# (%#): %#", connection._remote.toString().c_str(), connection._handle.packed(), getEnumName( reason ) );
         }
         _pTransport->close( connection._handle, StreamCloseMode::Abort );
-    }
-
-    void StreamMessageEndpoint::flushDeferredLog( Connection& connection )
-    {
-        if ( connection._bHasDeferredLog.load( std::memory_order_acquire ) == false )
-            return;
-        vector<pair<DeferredLogKind, string>> listLog;
-        {
-            ScopedLock<mutex> lock{ connection._mutex };
-            listLog.swap( connection._listDeferredLog );
-            connection._bHasDeferredLog.store( false, std::memory_order_release );
-        }
-        for ( const pair<DeferredLogKind, string>& entry : listLog )
-        {
-            switch ( entry.first )
-            {
-                case DeferredLogKind::StreamClosed:
-                    SW_LOG_WARNING_ID( "Stream.ClosedForError", "%#", entry.second.c_str() );
-                    break;
-                case DeferredLogKind::TLSFailed:
-                    SW_LOG_WARNING_ID( "Stream.TLSFailed", "%#", entry.second.c_str() );
-                    break;
-                case DeferredLogKind::FrameTooLarge:
-                    SW_LOG_ERROR_ID( "Stream.FrameTooLarge", "%#", entry.second.c_str() );
-                    break;
-            }
-        }
     }
 
     // ---- I/O 스레드 ----
@@ -235,9 +174,10 @@ namespace sw
     {
         shared_ptr<Connection> connection = make_shared<Connection>( _settings->_maxFrameBodySize );
         connection->_streamOpenedTime     = MonotonicClock::now();
-        connection->_handle               = handle;
-        connection->_remote               = remote;
-        connection->_origin               = origin;
+        connection->_pingBucket.initialize( _settings->_maxPingsPerSecond, Duration::fromSeconds( 1 ) / _settings->_maxPingsPerSecond, connection->_streamOpenedTime );
+        connection->_handle = handle;
+        connection->_remote = remote;
+        connection->_origin = origin;
         // 세션은 테이블에 넣기 전에 만든다. 테이블에서 찾은 다른 스레드의 보내기가 세션 없이 평문을 내보내지 않게 하기 위해서다.
         if ( _settings->_security._pTLSContext != nullptr )
             connection->_tlsSession = _settings->_security._pTLSContext->createSession();
@@ -247,9 +187,8 @@ namespace sw
             if ( _settings->_handshakeTimeout > Duration::zero() )
                 _listUnopened.push_back( connection ); // poll 의 핸드셰이크 시한이 이 목록만 훑는다
         }
-        const AfterScope  flushLog{ [this, &connection]()
-        { flushDeferredLog( *connection ); } }; // 잠금보다 먼저 선언 — 잠금을 놓은 뒤에 지연 로그를 쓴다
-        ScopedLock<mutex> lock{ connection->_mutex };
+        const ScopedDeferredLog deferredLog; // 잠금보다 먼저 선언 — 잠금 안의 로그를 잠금을 놓은 뒤에 쓴다
+        ScopedLock<mutex>       lock{ connection->_mutex };
         if ( _settings->_security._pTLSContext == nullptr )
         {
             announceOpenLocked( *connection );
@@ -276,8 +215,6 @@ namespace sw
         shared_ptr<Connection> connection = findConnection( handle );
         if ( connection == nullptr )
             return;
-        const AfterScope        flushLog{ [this, &connection]()
-        { flushDeferredLog( *connection ); } }; // 잠금보다 먼저 선언 — 잠금을 놓은 뒤에 지연 로그를 쓴다
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ connection->_mutex };
         if ( connection->_errorReason != StreamCloseReason::None )
@@ -300,9 +237,7 @@ namespace sw
         (void)flushCiphertextLocked( connection ); // 핸드셰이크 응답, 세션 티켓, 실패 경고를 내보낸다.
         if ( bFed == false || session.getState() == TLSSessionState::Failed )
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "TLS handshake failed on stream %#: %#", connection._remote.toString().c_str(), session.getFailureText() );
-            connection.deferLog( DeferredLogKind::TLSFailed, text.c_str() );
+            SW_LOG_WARNING_ID( "Stream.TLSFailed", "TLS handshake failed on stream %#: %#", connection._remote.toString().c_str(), session.getFailureText() );
             closeForError( connection, StreamCloseReason::SecurityFailure );
             return false;
         }
@@ -314,9 +249,7 @@ namespace sw
         if ( session.readPlaintext( connection._plainScratch ) == false )
         {
             connection._plainScratch.secureZero();
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "TLS record rejected on stream %#: %#", connection._remote.toString().c_str(), session.getFailureText() );
-            connection.deferLog( DeferredLogKind::TLSFailed, text.c_str() );
+            SW_LOG_WARNING_ID( "Stream.TLSFailed", "TLS record rejected on stream %#: %#", connection._remote.toString().c_str(), session.getFailureText() );
             closeForError( connection, StreamCloseReason::SecurityFailure ); // 변조된 레코드(bad record mac).
             return false;
         }
@@ -349,14 +282,7 @@ namespace sw
                 {
                     // 엔드포인트가 스스로 응답한다. 게임 스레드를 거치지 않으므로 RTT 에 프레임 길이가 섞이지 않는다.
                     // 핑 본문은 보낸 시각 8 바이트뿐이고 빈도도 묶는다. 큰 핑을 그대로 되돌리면 대역 증폭이 된다(RFC 6455 제어 프레임 125 바이트 상한과 같은 자리).
-                    const MonotonicNanoseconds now = MonotonicClock::now();
-                    if ( now - connection._pingWindowStart >= Duration::fromSeconds( 1 ) )
-                    {
-                        connection._pingWindowStart   = now;
-                        connection._pingCountInWindow = 0;
-                    }
-                    ++connection._pingCountInWindow;
-                    if ( frame._bodySize > StreamMessageEndpointInternal::kPingBodySize || connection._pingCountInWindow > _settings->_maxPingsPerSecond )
+                    if ( frame._bodySize > StreamMessageEndpointInternal::kPingBodySize || connection._pingBucket.tryConsume( MonotonicClock::now() ) == false )
                     {
                         closeForError( connection, StreamCloseReason::ProtocolError );
                         return false;
@@ -462,8 +388,6 @@ namespace sw
         shared_ptr<Connection> connection = findConnection( handle );
         if ( connection == nullptr )
             return StreamSendResult::Closed;
-        const AfterScope        flushLog{ [this, &connection]()
-        { flushDeferredLog( *connection ); } }; // 잠금보다 먼저 선언 — 잠금을 놓은 뒤에 지연 로그를 쓴다
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ connection->_mutex };
         if ( connection->_bDetached == SW_TRUE )
@@ -482,9 +406,7 @@ namespace sw
         if ( bodySize > _settings->_maxFrameBodySize ||
              StreamFrameView::appendFrame( connection->_frameScratch, kind, flags, pFrameBody, frameBodySize, _settings->_maxFrameBodySize ) == false )
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "Stream frame of %# bytes exceeds the limit of %# bytes - not sent", bodySize, _settings->_maxFrameBodySize );
-            connection->deferLog( DeferredLogKind::FrameTooLarge, text.c_str() );
+            SW_LOG_ERROR_ID( "Stream.FrameTooLarge", "Stream frame of %# bytes exceeds the limit of %# bytes - not sent", bodySize, _settings->_maxFrameBodySize );
             connection->_compressScratch.secureZero();
             return StreamSendResult::TooLarge; // 보내지 않았고 연결은 그대로다 — 줄이 찬 것(QueueFull)과 가른다
         }
@@ -524,7 +446,8 @@ namespace sw
         }
         // 연결 잠금 안에서 뗐는지 보고 닫는다 — `shutdown` 은 연결마다 이 잠금을 잡고 뗀 뒤에야 전송을 놓는다(`sendFrame` 과 같은 규칙).
         // 전송의 닫힘 콜백(`onStreamClosed`)은 표 잠금만 잡으므로 연결 잠금을 쥔 채 불러도 잠금 순서(연결 → 표)가 같다.
-        ScopedLock<mutex> lock{ connection->_mutex };
+        const ScopedDeferredLog deferredLog; // close_notify 를 내보내다 줄이 차면 closeForError 가 로그를 남긴다
+        ScopedLock<mutex>       lock{ connection->_mutex };
         if ( connection->_bDetached == SW_TRUE )
             return;
         const bool bEstablished = connection->_tlsSession != nullptr && connection->_tlsSession->getState() == TLSSessionState::Established;
@@ -624,9 +547,8 @@ namespace sw
             }
             for ( const shared_ptr<Connection>& pConnection : listConnection )
             {
-                const AfterScope  flushLog{ [this, &pConnection]()
-                { flushDeferredLog( *pConnection ); } }; // 잠금보다 먼저 선언 — 잠금을 놓은 뒤에 지연 로그를 쓴다
-                ScopedLock<mutex> lock{ pConnection->_mutex };
+                const ScopedDeferredLog deferredLog;
+                ScopedLock<mutex>       lock{ pConnection->_mutex };
                 if ( pConnection->_bOpenAnnounced.load( std::memory_order_relaxed ) == false )
                     closeForError( *pConnection, StreamCloseReason::SecurityFailure );
             }
@@ -648,9 +570,8 @@ namespace sw
                     continue; // 닫혔다 — 닫힘 사건이 표에서 지운다
                 if ( connection->_outstandingPingCount.fetch_add( 1, std::memory_order_relaxed ) >= _settings->_maxOutstandingPings )
                 {
-                    const AfterScope  flushLog{ [this, &connection]()
-                    { flushDeferredLog( *connection ); } }; // 잠금보다 먼저 선언 — 잠금을 놓은 뒤에 지연 로그를 쓴다
-                    ScopedLock<mutex> lock{ connection->_mutex };
+                    const ScopedDeferredLog deferredLog;
+                    ScopedLock<mutex>       lock{ connection->_mutex };
                     closeForError( *connection, StreamCloseReason::IdleTimeout );
                     continue;
                 }

@@ -35,7 +35,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( LocalStoreFactory::getEntries, const LocalStoreFactory, "LocalStoreFactory", RegistrationOrder::Insertion, true )
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( LocalStoreFactory::getEntries, const LocalStoreFactory, "LocalStoreFactory", RegistrationOrder::Insertion )
 
     // 기반 백엔드 둘 — 이 이미지(GameFramework)의 정적 등록이라 이미지를 내려도 남는다(만들기 함수가 이 이미지에 있다).
     static const LocalStoreFactoryRegistration s_fileBackendRegistration{ LocalStoreFactory::kFileBackendName, LocalStoreFactoryInternal::createFileStorage };

@@ -100,7 +100,7 @@ namespace sw
                     // std::to_string 은 힙을 쓰므로 스택 버퍼로 바꾼다
                     StringBuilder<constant::buffer::kMax32> sb;
                     sb.append( value );
-                    return string( sb.view() );
+                    return sb.toString();
                 }
             }
 
@@ -131,7 +131,6 @@ namespace sw
          */
         struct GlobalVariableTypeOps
         {
-            GlobalVariableType _type;
             /** @brief 표시 · 프리셋용 타입 이름입니다(`GlobalVariableInfo::getTypeName`). */
             const utf8* _pName;
             /** @brief 현재 값을 문자열로 만듭니다. */
@@ -242,6 +241,7 @@ namespace sw
                 if ( commandLine.getArgument( info._name, value ) == false )
                     return false;
                 static_cast<GlobalString*>( info._pData )->set( value );
+                StringUtil::wipeSecret( value ); // 명령줄에서 꺼낸 사본이다 — 비밀 변수(`GlobalVariableSecretOps`)도 이 길을 쓴다
                 return true;
             }
         };
@@ -249,11 +249,10 @@ namespace sw
         /**
          * @brief 디스크 경로 변수의 처리입니다. 저장 · 읽기는 글(`GlobalVariableStringOps`)과 같고, 받을 때 절대화한다(빈 글은 "끔" 이라 그대로).
          * @details 명령줄은 `CommandLineDiskPath` 로 등록해 명령줄이 받을 때 절대화하고, 콘솔 · 에디터 · 보류 값은 `parseValue` 가 같은 `AbsolutePath::tryResolve` 로 푼다.
+         *          다르지 않은 처리(글 쓰기 · 기본값 · 명령줄 읽기)는 바탕에서 물려받는다.
          */
-        struct GlobalVariableDiskPathOps
+        struct GlobalVariableDiskPathOps : GlobalVariableStringOps
         {
-            static string formatValue( const GlobalVariableInfo& info ) { return GlobalVariableStringOps::formatValue( info ); }
-
             [[nodiscard]] static bool parseValue( GlobalVariableInfo& info, string_view text )
             {
                 if ( text.empty() )
@@ -267,22 +266,15 @@ namespace sw
                 return GlobalVariableStringOps::parseValue( info, resolved->str() );
             }
 
-            static void writeDefault( GlobalVariableInfo& info ) { GlobalVariableStringOps::writeDefault( info ); }
-
             static void addCommandLineArgument( CommandLine& commandLine, const GlobalVariableInfo& info )
             {
                 // 명령줄이 받을 때 절대화한다 - 같은 규칙(CommandLineDiskPath · AbsolutePath::tryResolve)이다. 기본값은 빈 글(끔)만 둔다.
                 commandLine.addArgument<CommandLineDiskPath>( { info._name }, CommandLineDiskPath{} );
             }
-
-            [[nodiscard]] static bool readCommandLineArgument( const CommandLine& commandLine, GlobalVariableInfo& info, string& outPendingText )
-            {
-                return GlobalVariableStringOps::readCommandLineArgument( commandLine, info, outPendingText );
-            }
         };
 
-        /** @brief 비밀 값 변수(`GlobalSecret`)의 처리입니다. 저장은 글과 같고, 글로 바꾸면 가린 글이며 가린 글은 받지 않는다. */
-        struct GlobalVariableSecretOps
+        /** @brief 비밀 값 변수(`GlobalSecret`)의 처리입니다. 저장은 글과 같고, 글로 바꾸면 가린 글이며 가린 글은 받지 않는다. 나머지는 바탕에서 물려받는다. */
+        struct GlobalVariableSecretOps : GlobalVariableStringOps
         {
             static string formatValue( const GlobalVariableInfo& info )
             {
@@ -292,20 +284,6 @@ namespace sw
             [[nodiscard]] static bool parseValue( GlobalVariableInfo& info, string_view text )
             {
                 return text != GlobalSecret::kMask && GlobalVariableStringOps::parseValue( info, text );
-            }
-
-            static void writeDefault( GlobalVariableInfo& info ) { GlobalVariableStringOps::writeDefault( info ); }
-
-            static void addCommandLineArgument( CommandLine& commandLine, const GlobalVariableInfo& info ) { GlobalVariableStringOps::addCommandLineArgument( commandLine, info ); }
-
-            [[nodiscard]] static bool readCommandLineArgument( const CommandLine& commandLine, GlobalVariableInfo& info, string& /*outPendingText*/ )
-            {
-                string value;
-                if ( commandLine.getArgument( info._name, value ) == false )
-                    return false;
-                static_cast<GlobalSecret*>( info._pData )->set( value );
-                StringUtil::wipeSecret( value ); // 명령줄에서 꺼낸 사본이다
-                return true;
             }
         };
 
@@ -366,17 +344,17 @@ namespace sw
 
         /** @brief 처리 구조체(`Ops`) 하나를 테이블 행으로 만듭니다. */
         template <typename Ops>
-        constexpr GlobalVariableTypeOps makeGlobalVariableTypeRow( GlobalVariableType type, const utf8* pName )
+        constexpr EnumTableRow<GlobalVariableType, GlobalVariableTypeOps> makeGlobalVariableTypeRow( GlobalVariableType type, const utf8* pName )
         {
-            return GlobalVariableTypeOps{ type, pName, &Ops::formatValue, &Ops::parseValue, &Ops::writeDefault, &Ops::addCommandLineArgument, &Ops::readCommandLineArgument };
+            return {
+                type, GlobalVariableTypeOps{ pName, &Ops::formatValue, &Ops::parseValue, &Ops::writeDefault, &Ops::addCommandLineArgument, &Ops::readCommandLineArgument }
+            };
         }
 
-        /** @brief 타입 처리 테이블입니다. 행 순서는 `GlobalVariableType` 열거자 순서와 같다(아래 `static_assert`). */
+        /** @brief 타입 처리 테이블입니다. 행 수 · 순서가 `GlobalVariableType` 과 어긋나면 컴파일되지 않는다(`makeKeyedEnumTable`). */
         struct GlobalVariableTypeTable
         {
-            static constexpr uint32 kTypeCount = static_cast<uint32>( GlobalVariableType::Count );
-
-            static constexpr GlobalVariableTypeOps kArrRow[] = {
+            static constexpr EnumArray<GlobalVariableType, GlobalVariableTypeOps> kArrRow = makeKeyedEnumTable<GlobalVariableType, GlobalVariableTypeOps>( {
                 makeGlobalVariableTypeRow<GlobalVariableScalarOps<bool>>( GlobalVariableType::Boolean, "Bool" ),
                 makeGlobalVariableTypeRow<GlobalVariableScalarOps<int32>>( GlobalVariableType::Int32, "Int32" ),
                 makeGlobalVariableTypeRow<GlobalVariableScalarOps<float32>>( GlobalVariableType::Float, "Float" ),
@@ -384,15 +362,13 @@ namespace sw
                 makeGlobalVariableTypeRow<GlobalVariableEnumOps>( GlobalVariableType::Enum, "Enum" ),
                 makeGlobalVariableTypeRow<GlobalVariableDiskPathOps>( GlobalVariableType::DiskPath, "DiskPath" ),
                 makeGlobalVariableTypeRow<GlobalVariableSecretOps>( GlobalVariableType::Secret, "Secret" ),
-            };
+            } );
 
-            static bool isValidType( GlobalVariableType type ) { return static_cast<uint32>( type ) < kTypeCount; }
+            static bool isValidType( GlobalVariableType type ) { return static_cast<size_t>( type ) < kEnumCount<GlobalVariableType>; }
 
             /** @brief @p type 의 행입니다. 등록이 범위 밖 타입을 거절하므로 등록된 변수의 타입은 늘 범위 안이다. */
-            static const GlobalVariableTypeOps& getRow( GlobalVariableType type ) { return kArrRow[static_cast<uint32>( type )]; }
+            static const GlobalVariableTypeOps& getRow( GlobalVariableType type ) { return kArrRow[type]; }
         };
-        static_assert( SW_COUNT_OF( GlobalVariableTypeTable::kArrRow ) == GlobalVariableTypeTable::kTypeCount, "GlobalVariableType needs one row per enumerator" );
-        static_assert( isEnumKeyedTableOrdered( GlobalVariableTypeTable::kArrRow, &GlobalVariableTypeOps::_type ), "GlobalVariableTypeTable rows must follow GlobalVariableType order" );
     } // namespace
 } // namespace sw
 
@@ -575,7 +551,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax128> rangeText;
             rangeText.appendFormat( "[%#, %#]", _range._minValue, _range._maxValue );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "is outside the declared range of the variable", string( rangeText.view() ) } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "is outside the declared range of the variable", rangeText.toString() } );
         }
         return unexpected( Error{ ErrorKind::InvalidArgument, "cannot be read as the variable type", getTypeName() } );
     }
@@ -613,11 +589,7 @@ namespace sw
         {
             ScopedLock<shared_mutex> lock{ _mutex };
             _pCommandLine = pCommandLineManager;
-            listInfo.reserve( _mapVariable.size() );
-            for ( const auto& [name, info] : _mapVariable )
-            {
-                listInfo.push_back( info.get() );
-            }
+            collectVariablesLocked( listInfo );
         }
         for ( GlobalVariableInfo* pInfo : listInfo )
         {
@@ -672,41 +644,40 @@ namespace sw
      *
      * std::unique_lock 을 잡아 동시 등록 경쟁을 막고, string_view 로 조회해 불필요한 string 을 만들지 않고 이미 있는지 확인합니다.
      */
-    bool GlobalVariableManager::registerStorage( string_view name, GlobalVariableType type, void* pData, const std::variant<bool, int32, float32, string>& defaultValue, string_view description, string_view enumType, string_view moduleName, uint32 typeSize, bool bTestOnly,
-                                                 const GlobalVariableRange& range )
+    bool GlobalVariableManager::registerStorage( const GlobalVariableDesc& desc )
     {
-        if ( name.empty() || pData == nullptr )
+        if ( desc._name.empty() || desc._pData == nullptr )
             return false;
-        if ( GlobalVariableTypeTable::isValidType( type ) == false )
+        if ( GlobalVariableTypeTable::isValidType( desc._type ) == false )
         {
-            SW_LOG_WARNING_ID( "GlobalVariableManager.VariableNoValidType", "Variable %# has no valid type (%#).", string( name ).c_str(), static_cast<uint32>( type ) );
+            SW_LOG_WARNING_ID( "GlobalVariableManager.VariableNoValidType", "Variable %# has no valid type (%#).", desc._name, static_cast<uint32>( desc._type ) );
             return false;
         }
 
         UniqueLock<shared_mutex> lock{ _mutex };
-        if ( ContainerUtil::find( _mapVariable, name ) != _mapVariable.end() )
+        if ( ContainerUtil::find( _mapVariable, desc._name ) != _mapVariable.end() )
         {
             lock.unlock(); // 잠금은 잎이다 — 로그는 놓은 뒤에 쓴다
-            reportRegistrationRejected( RegistrationResult::DuplicateName, "Global variable", name, nullptr, DuplicateNamePolicy::Reject );
+            reportRegistrationRejected( RegistrationResult::DuplicateName, "Global variable", desc._name, nullptr, DuplicateNamePolicy::Reject );
             return false;
         }
 
-        string stringName{ name };
+        string stringName{ desc._name };
 
         // 맵이 아니라 이 객체가 주소의 주인이다. 맵이 재할당돼도 findVariable 이 내준 포인터가 유효하려면, 값이 밀집
         // 배열 안에 있으면 안 된다.
         unique_ptr<GlobalVariableInfo> pInfo = make_unique<GlobalVariableInfo>();
         pInfo->_name                         = stringName;
-        pInfo->_type                         = type;
-        pInfo->_pData                        = pData;
-        pInfo->_defaultValue                 = defaultValue;
-        pInfo->_description                  = string{ description };
-        pInfo->_enumType                     = string{ enumType };
-        pInfo->_moduleName                   = string{ moduleName };
-        pInfo->_typeSize                     = typeSize;
-        pInfo->_range                        = range;
-        pInfo->_bTestOnly                    = bTestOnly;
-        pInfo->_pEnumTextParser              = type == GlobalVariableType::Enum ? &_enumTextParser : nullptr;
+        pInfo->_type                         = desc._type;
+        pInfo->_pData                        = desc._pData;
+        pInfo->_defaultValue                 = desc._defaultValue;
+        pInfo->_description                  = string{ desc._description };
+        pInfo->_enumType                     = string{ desc._enumType };
+        pInfo->_moduleName                   = string{ desc._moduleName };
+        pInfo->_typeSize                     = desc._typeSize;
+        pInfo->_range                        = desc._range;
+        pInfo->_bTestOnly                    = desc._bTestOnly;
+        pInfo->_pEnumTextParser              = desc._type == GlobalVariableType::Enum ? &_enumTextParser : nullptr;
 
         GlobalVariableInfo* pInserted = pInfo.get();
         _mapVariable.emplace( stringName, std::move( pInfo ) );
@@ -739,16 +710,7 @@ namespace sw
         while ( pCurrent != nullptr )
         {
             // 이름 중복 · 모르는 형식은 registerVariable 이 경고로 남긴다 — 나머지 변수는 이어서 등록한다.
-            (void)registerStorage( pCurrent->_pName,
-                                   pCurrent->_type,
-                                   pCurrent->_pData,
-                                   pCurrent->_defaultValue,
-                                   pCurrent->_pDescription,
-                                   pCurrent->_pEnumType,
-                                   pCurrent->_pModuleName,
-                                   pCurrent->_typeSize,
-                                   pCurrent->_bTestOnly,
-                                   pCurrent->_range );
+            (void)registerStorage( pCurrent->_desc );
             pCurrent = pCurrent->_pNext;
         }
     }
@@ -880,6 +842,11 @@ namespace sw
     void GlobalVariableManager::collectVariables( vector<GlobalVariableInfo*>& outListVariable ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
+        collectVariablesLocked( outListVariable );
+    }
+
+    void GlobalVariableManager::collectVariablesLocked( vector<GlobalVariableInfo*>& outListVariable ) const
+    {
         outListVariable.clear();
         outListVariable.reserve( _mapVariable.size() );
         for ( const auto& [name, pInfo] : _mapVariable )
@@ -901,18 +868,8 @@ namespace sw
     // GlobalVariableRegistrar 구현부
     // ============================================================================
 
-    GlobalVariableRegistrar::GlobalVariableRegistrar( const utf8* pName, GlobalVariableType type, void* pData, const std::variant<bool, int32, float32, string>& defaultValue, const utf8* pDescription, const utf8* pEnumType, const utf8* pModuleName, uint32 typeSize, bool bTestOnly,
-                                                      const GlobalVariableRange& range )
-        : _pName{ pName }
-        , _type{ type }
-        , _pData{ pData }
-        , _defaultValue{ defaultValue }
-        , _pDescription{ pDescription }
-        , _pEnumType{ pEnumType }
-        , _pModuleName{ pModuleName }
-        , _typeSize{ typeSize }
-        , _range{ range }
-        , _bTestOnly{ bTestOnly }
+    GlobalVariableRegistrar::GlobalVariableRegistrar( const GlobalVariableDesc& desc )
+        : _desc{ desc }
         , _pNext{ getChain().pushFront( this ) }
     {
     }

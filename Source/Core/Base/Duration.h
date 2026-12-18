@@ -12,6 +12,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
+#include <chrono>
 #include <type_traits>
 
 namespace sw
@@ -76,9 +77,7 @@ namespace sw
             }
             else
             {
-                const float64     nanoseconds = static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds );
-                constexpr float64 kLimit      = 9.2e18;                                        // int64 최댓값(약 9.22e18) 아래라 바꾸는 순간 넘치지 않는다
-                bInRange                      = -kLimit < nanoseconds && nanoseconds < kLimit; // NaN 은 비교가 모두 거짓이라 여기서 걸러진다
+                bInRange = isFloatNanosecondsInRange( static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds ) );
             }
             if ( bInRange == false )
                 return false;
@@ -91,10 +90,24 @@ namespace sw
 
         /** @brief 나노초입니다. */
         [[nodiscard]] constexpr int64 toNanoseconds() const noexcept { return _nanoseconds; }
+        /** @brief 표준 대기 함수(`condition_variable::wait_for` · `this_thread::sleep_for`)에 넘길 길이입니다. 표준 단위로 바꾸는 곳은 여기 하나다(밀리초로 자르지 않는다). */
+        [[nodiscard]] constexpr std::chrono::nanoseconds toChrono() const noexcept { return std::chrono::nanoseconds( _nanoseconds ); }
         /** @brief 마이크로초입니다(0 쪽으로 버린다). */
         [[nodiscard]] constexpr int64 toMicroseconds() const noexcept { return _nanoseconds / constant::time::kNanosecondsPerMicrosecond; }
         /** @brief 밀리초입니다(0 쪽으로 버린다). */
         [[nodiscard]] constexpr int64 toMilliseconds() const noexcept { return _nanoseconds / constant::time::kNanosecondsPerMillisecond; }
+        /**
+         * @brief OS 대기(poll · futex · 이벤트)의 밀리초 칸에 넘길 값입니다. 1 ms 아래 나머지는 올림하고 [0, 2^31-1] 로 자른다.
+         * @details 버리면 기한 전에 깨어 한 번 더 돌고, int32 로 그냥 바꾸면 2^31 ms 위가 음수(poll 의 "시한 없음")가 된다. 0 이하 길이는 0 이다.
+         */
+        [[nodiscard]] constexpr int32 toWaitMilliseconds() const noexcept
+        {
+            constexpr int64 kMaxWaitMilliseconds = 0x7fffffff;
+            if ( _nanoseconds <= 0 )
+                return 0;
+            const int64 milliseconds = ( _nanoseconds - 1 ) / constant::time::kNanosecondsPerMillisecond + 1;
+            return static_cast<int32>( milliseconds < kMaxWaitMilliseconds ? milliseconds : kMaxWaitMilliseconds );
+        }
         /** @brief 초(실수)입니다. 경과 · 지연을 초로 내는 곳(히스토그램 · 프로파일)이 씁니다. */
         [[nodiscard]] constexpr float64 toSeconds() const noexcept { return static_cast<float64>( _nanoseconds ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ); }
         /** @brief 초를 float32 로 낸 값입니다. 매 프레임 float 계산과 견주는 자리용이고 긴 길이는 `toSeconds` 를 쓴다. */
@@ -168,15 +181,21 @@ namespace sw
             }
             else
             {
-                constexpr float64 kLimit      = 9.2e18; // int64 최댓값(약 9.22e18) 아래라 바꾸는 순간 넘치지 않는다(`fromKeyUnit` 과 같은 끝)
-                const float64     nanoseconds = static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds );
-                if ( ( -kLimit < nanoseconds && nanoseconds < kLimit ) == false ) // NaN 은 비교가 모두 거짓이라 여기로 온다
-                    return Duration{ nanoseconds >= kLimit ? static_cast<int64>( kLimit ) : ( nanoseconds <= -kLimit ? -static_cast<int64>( kLimit ) : 0 ) };
+                constexpr int64 kLimit      = static_cast<int64>( kFloatNanosecondLimit );
+                const float64   nanoseconds = static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds );
+                if ( isFloatNanosecondsInRange( nanoseconds ) == false ) // NaN 은 0 이다
+                    return Duration{ nanoseconds >= kFloatNanosecondLimit ? kLimit : ( nanoseconds <= -kFloatNanosecondLimit ? -kLimit : 0 ) };
                 return Duration{ static_cast<int64>( nanoseconds >= 0.0 ? nanoseconds + 0.5 : nanoseconds - 0.5 ) };
             }
         }
 
     private:
+        /** @brief 실수 나노초의 끝입니다. int64 최댓값(약 9.22e18) 아래라 바꾸는 순간 넘치지 않는다. */
+        static constexpr float64 kFloatNanosecondLimit = 9.2e18;
+
+        /** @brief 실수 나노초가 int64 로 바꿀 수 있는 범위 안인가입니다. NaN 은 비교가 모두 거짓이라 false 다. */
+        [[nodiscard]] static constexpr bool isFloatNanosecondsInRange( const float64 count ) noexcept { return -kFloatNanosecondLimit < count && count < kFloatNanosecondLimit; }
+
         int64 _nanoseconds{ 0 };
     };
 

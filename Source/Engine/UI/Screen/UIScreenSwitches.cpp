@@ -6,5 +6,5 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( UIScreenSwitchRegistration::getEntries, const UIScreenSwitchRegistration, "UIScreenSwitchRegistry", RegistrationOrder::ByOrderThenName, true )
+    SW_DEFINE_REGISTRATION_LIST( UIScreenSwitchRegistration::getEntries, const UIScreenSwitchRegistration, "UIScreenSwitchRegistry", RegistrationOrder::ByOrderThenName )
 } // namespace sw

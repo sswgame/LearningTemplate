@@ -274,9 +274,9 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedEndpointsExchangeAndReconnectWithFre
         cluster.run( 0.3 );
         SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
     }
-    SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), cluster.getServer().getAuthenticationFailureCount() );
-    SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), cluster.getClient( 0 ).getAuthenticationFailureCount() );
-    SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), cluster.getServer().getReplayRejectedCount() );
+    SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), cluster.getServer().getCounters()._authenticationFailureCount );
+    SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), cluster.getClient( 0 ).getCounters()._authenticationFailureCount );
+    SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), cluster.getServer().getCounters()._replayRejectedCount );
 }
 
 /** @brief [NetPacketSealerTest] 클라이언트의 주소가 바뀌면(이동망 · NAT 재매핑) 서버가 새 주소를 확인하고 연결을 이어 간다 — 주소로만 찾으면 5 초 뒤 끊긴다 */
@@ -336,12 +336,12 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedConnectionFollowsTheClientToANewAddr
     clientTransport._pRelay = nullptr;
     run( 1.0 );
     // 이미 받은 패킷을 다시 보내면 재전송 창이 거른다 — 묻지도 않는다.
-    const uint64 replayedCount = server.getReplayRejectedCount();
+    const uint64 replayedCount = server.getCounters()._replayRejectedCount;
     SW_EXPECT_TRUE( pOtherTransport->send( NetAddress::makeLoopback( 4000 ), clientTransport._lastBytes.data(), static_cast<int32>( clientTransport._lastBytes.size() ) ) );
     run( 0.5 );
-    SW_EXPECT_EQUAL( replayedCount + 1, server.getReplayRejectedCount() );
+    SW_EXPECT_EQUAL( replayedCount + 1, server.getCounters()._replayRejectedCount );
     SW_EXPECT_TRUE( server.getConnectionAddress( 0 ) == NetAddress::makeLoopback( 4002 ) );
-    SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), server.getAuthenticationFailureCount() );
+    SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), server.getCounters()._authenticationFailureCount );
 }
 
 /**
@@ -477,7 +477,7 @@ SW_TEST_CASE( NetPacketSealerTest, RejectedChallengeResponseIsNotCheckedTwice )
     run( 2 );
     SW_EXPECT_EQUAL( 1, authenticator._callCount );
     SW_EXPECT_EQUAL( 5, serverTransport.sumSent( PacketKind::Denied )._sentCount );
-    SW_EXPECT_EQUAL( static_cast<uint64>( 1 ), server.getAuthenticationFailureCount() );
+    SW_EXPECT_EQUAL( static_cast<uint64>( 1 ), server.getCounters()._authenticationFailureCount );
 
     // 음성 대조: 막는 것은 같은 챌린지의 되풀이뿐이다. 새 연결은 새 솔트 · 새 챌린지라 다시 확인한다.
     SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ), &credentials } ) );
@@ -524,7 +524,7 @@ SW_TEST_CASE( NetPacketSealerTest, AuthenticationFailuresPerAddressAreLimited )
         SW_REQUIRE_TRUE( client.getConnectionState( 0 ) == NetConnectionState::Disconnected );
     }
     SW_EXPECT_EQUAL( 10, authenticator._callCount );
-    SW_EXPECT_EQUAL( static_cast<uint64>( kAttemptCount ), server.getAuthenticationFailureCount() );
+    SW_EXPECT_EQUAL( static_cast<uint64>( kAttemptCount ), server.getCounters()._authenticationFailureCount );
 }
 
 /** @brief [NetPacketSealerTest] 세션 비밀은 사라질 때 바이트를 지운다 — 핸드셰이크가 스택에 둔 사본이 남지 않는다 */

@@ -103,6 +103,9 @@ namespace sw
         size_t getWrittenSize() const { return _writtenSize; }
 
     private:
+        /** @brief 세 공개 생성자가 위임하는 생성자입니다(문자열 대상 @p pString 이나 고정 버퍼 @p pBuffer 하나). */
+        JSONWriter( string* pString, utf8* pBuffer, uint32 capacity, int32 indent );
+
         /** @brief 열린 객체 · 배열 하나입니다. */
         struct Scope
         {
@@ -120,6 +123,7 @@ namespace sw
         void writeItemSeparator();
         /** @brief 값 하나를 쓸 자리인지 확인하고 앞 구분자를 씁니다. 자리가 아니면 실패로 남기고 false 입니다. */
         [[nodiscard]] bool prepareValue();
+        void               openScope( bool bObject, utf8 opening );
         void               closeScope( bool bObject, utf8 closing );
         void               fail();
 

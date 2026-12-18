@@ -834,28 +834,28 @@ namespace sw
         }
     }
 
-    void GameObjectManager::collectSimulationStateEntries( vector<SubsystemSimulationEntry>& outListEntry ) const
+    void GameObjectManager::collectSimulationStateEntries( vector<Subsystem*>& outListSubsystem ) const
     {
-        outListEntry.clear();
-        outListEntry.reserve( _pState->_listSceneSubsystem.size() );
+        outListSubsystem.clear();
+        outListSubsystem.reserve( _pState->_listSceneSubsystem.size() );
         for ( const SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
         {
-            outListEntry.push_back( SubsystemSimulationEntry{ entry._pService, entry._pService->getSimulationState() } );
+            outListSubsystem.push_back( entry._pService );
         }
     }
 
     bool GameObjectManager::writeSimulationState( vector<uint8>& outBytes ) const
     {
-        vector<SubsystemSimulationEntry> listEntry;
-        collectSimulationStateEntries( listEntry );
-        return SubsystemSimulationChunks::write( listEntry, outBytes );
+        vector<Subsystem*> listSubsystem;
+        collectSimulationStateEntries( listSubsystem );
+        return SubsystemSimulationChunks::write( listSubsystem, outBytes );
     }
 
     bool GameObjectManager::restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
     {
-        vector<SubsystemSimulationEntry> listEntry;
-        collectSimulationStateEntries( listEntry );
-        return SubsystemSimulationChunks::restore( bytes, listEntry, context );
+        vector<Subsystem*> listSubsystem;
+        collectSimulationStateEntries( listSubsystem );
+        return SubsystemSimulationChunks::restore( bytes, listSubsystem, context );
     }
 
     ISceneFrameSystem* GameObjectManager::findFrameSystem( const hashed_string& key ) const

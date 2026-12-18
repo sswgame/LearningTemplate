@@ -28,7 +28,7 @@ namespace sw
              */
             static SW_DEFINE_LOCKED_REGISTRATION_LIST_WITH_REJECTED( getTypes, const AssetTypeDef,
                                                                      SW_DELEGATE_FUNCTION( LockedRegistrationListWithRejected<const AssetTypeDef>::ReleaseFunction, &AssetTypeRegistryInternal::releaseType ),
-                                                                     "AssetTypeRejected", "AssetTypeRegistry", RegistrationOrder::Insertion, true, TextCase::IgnoreCase )
+                                                                     "AssetTypeRejected", "AssetTypeRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
                 /**
                  * @brief 등록자의 구독이 풀렸습니다. 종류를 내리고(모듈 해제), 이 종류가 막았던 등록(같은 접미사 · 같은 이름)을 다시 올린다.

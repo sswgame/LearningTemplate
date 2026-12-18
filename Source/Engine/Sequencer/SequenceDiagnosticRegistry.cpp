@@ -8,7 +8,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( SequenceDiagnosticRegistration::getEntries, const SequenceDiagnosticRegistration, "SequenceDiagnosticRegistry", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( SequenceDiagnosticRegistration::getEntries, const SequenceDiagnosticRegistration, "SequenceDiagnosticRegistry", RegistrationOrder::Insertion )
 
     SequencePlaybackHistory::SequencePlaybackHistory()
         : _listEntry{}

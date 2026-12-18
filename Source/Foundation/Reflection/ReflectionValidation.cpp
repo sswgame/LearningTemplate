@@ -384,17 +384,12 @@ namespace sw
         return ReflectionValidationInternal::hasAnyValidator( type, TypeRegistry::getBound() );
     }
 
-    SW_DEFINE_REGISTRATION_LIST( DataValidator::getEntries, const DataValidator, "DataValidator", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( DataValidator::getEntries, const DataValidator, "DataValidator", RegistrationOrder::Insertion )
 
     bool ReflectionValidation::computeHasValidator( const TypeInfo& type, const TypeResolver& resolver )
     {
         unordered_set<const TypeInfo*> uniqueVisited;
         return ReflectionValidationInternal::computeHasValidator( type, resolver, false, uniqueVisited );
-    }
-
-    bool ReflectionValidation::hasReadValidator( const TypeInfo& type )
-    {
-        return type.hasReadValidator();
     }
 
     bool ReflectionValidation::computeHasReadValidator( const TypeInfo& type, const TypeResolver& resolver )

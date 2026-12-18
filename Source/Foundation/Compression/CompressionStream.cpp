@@ -7,48 +7,13 @@
 #include "Core/Memory/Memory.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Foundation/Compression/RLECompressionCodec.h"
 
 namespace sw
 {
     namespace
     {
-        /** @brief 레지스트리가 없을 때 쓰는 내장 코덱입니다(레지스트리를 걸지 않은 실행용). */
-        NullCompressionCodec s_nullCodec;
-        RLECompressionCodec  s_rleCodec;
-
         struct CompressionStreamInternal
         {
-            /**
-             * @brief 코덱을 고릅니다. 넘겨받은 레지스트리를 먼저 보고, 없으면 연결된 활성 레지스트리를 봅니다.
-             * @details 넘겨받는 호출부는 드물고(레지스트리는 엔진이 들고 있고 Foundation 은 거기 닿지 못합니다), 대개 활성 레지스트리가 답합니다.
-             *
-             *          찾지 못하면 nullptr 을 반환합니다. Null 코덱으로 대신하면 호출부의 오류 처리가 모두 죽은 코드가 되어
-             *          (1) Zstd 가 없는 상태에서 `compressBuffer( …, Zstd )` 가 헤더에는 `Zstd` 라고 적고 페이로드는 압축하지 않은 채
-             *              쓰고(Zstd 가 등록된 다른 기계에서 읽으면 쓰레기가 나옵니다),
-             *          (2) 알 수 없는 `_codecType` 이 든 스트림도 "해제" 해 체크섬에 가서야 걸립니다.
-             *          내장 코덱으로 대신하는 것은 실제로 구현된 두 가지(None · RLE)뿐입니다.
-             */
-            static shared_ptr<ICompressionCodec> findCodec( CompressionCodecKind type, const CompressionCodecRegistrySubsystem* pRegistry )
-            {
-                if ( pRegistry == nullptr )
-                    pRegistry = CompressionCodecRegistrySubsystem::getActive();
-
-                if ( pRegistry != nullptr )
-                {
-                    if ( shared_ptr<ICompressionCodec> pCodec = pRegistry->getCodec( type ) )
-                        return pCodec;
-                }
-
-                // 내장 코덱은 프로세스 수명의 정적 객체라 소유하지 않는 포인터로 내준다(별칭 생성자).
-                if ( type == CompressionCodecKind::None )
-                    return shared_ptr<ICompressionCodec>( shared_ptr<void>{}, &s_nullCodec );
-                if ( type == CompressionCodecKind::RLE )
-                    return shared_ptr<ICompressionCodec>( shared_ptr<void>{}, &s_rleCodec );
-
-                return nullptr;
-            }
-
             /**
              * @brief 검증한 헤더가 말하는 코덱을 찾고, 그 코덱으로 그 원본 크기가 나올 수 있는지 봅니다. 아니면 nullptr 입니다.
              * @details 헤더의 `_uncompressedSize` 는 그대로 할당 크기가 됩니다. `kMaxUncompressedSize` 만으로는 81 바이트짜리 입력이
@@ -58,7 +23,7 @@ namespace sw
              */
             static shared_ptr<ICompressionCodec> findCodecForHeader( const CompressionHeader& header, const CompressionCodecRegistrySubsystem* pRegistry )
             {
-                shared_ptr<ICompressionCodec> pCodec = findCodec( header._codecType, pRegistry );
+                shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( header._codecType, pRegistry );
                 if ( pCodec == nullptr )
                 {
                     SW_LOG_ERROR_ID( "Compression.UnsupportedCodec", "Unsupported codec type in stream: %#", static_cast<uint32>( header._codecType ) );
@@ -73,6 +38,38 @@ namespace sw
                     return nullptr;
                 }
                 return pCodec;
+            }
+
+            /**
+             * @brief 검증한 @p header 의 페이로드를 @p codec 으로 @p pDestination 에 풀고 크기 · 체크섬을 봅니다. 두 해제 경로가 헤더 검증 · 코덱 찾기를 한 번씩만 하고 부른다.
+             * @param destinationCapacity 원본 크기 이상이어야 합니다(부르는 쪽이 맞췄다).
+             */
+            static bool decompressPayload( const CompressionHeader& header, ICompressionCodec& codec, const void* pSource, void* pDestination, size_t destinationCapacity,
+                                           size_t& outUncompressedSize )
+            {
+                const uint8* const pSourcePayload    = static_cast<const uint8*>( pSource ) + sizeof( CompressionHeader );
+                const size_t       sourcePayloadSize = static_cast<size_t>( header._compressedSize );
+                if ( codec.decompress( pSourcePayload, sourcePayloadSize, pDestination, destinationCapacity, outUncompressedSize ) == false )
+                {
+                    SW_LOG_ERROR_ID( "Compression.DecompressFailed", "Decompression failed using codec: %#", codec.getCodecName() );
+                    return false;
+                }
+
+                // 헤더가 말한 크기만큼 풀리지 않았으면 실패다. 버퍼가 더 크면 짧게 풀린 채 성공으로 돌아간다.
+                if ( outUncompressedSize != static_cast<size_t>( header._uncompressedSize ) )
+                {
+                    SW_LOG_ERROR_ID( "Compression.SizeMismatch", "Decompressed %# bytes, header says %#", outUncompressedSize, header._uncompressedSize );
+                    outUncompressedSize = 0;
+                    return false;
+                }
+
+                const uint32 calculatedChecksum = CompressionStream::computeChecksum( pDestination, outUncompressedSize );
+                if ( calculatedChecksum != header._checksum )
+                {
+                    SW_LOG_ERROR_ID( "Compression.ChecksumMismatch", "Checksum mismatch: expected %x, got %x", header._checksum, calculatedChecksum );
+                    return false;
+                }
+                return true;
             }
         };
     } // namespace
@@ -143,7 +140,7 @@ namespace sw
         }
 
         // 요청한 코덱이 없으면 다른 코덱으로 바꾸지 않고 실패한다. 부른 쪽은 그 코덱으로 압축됐다고 믿는다.
-        const shared_ptr<ICompressionCodec> pCodec = CompressionStreamInternal::findCodec( codecType, pRegistry );
+        const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( codecType, pRegistry );
         if ( pCodec == nullptr )
         {
             SW_LOG_ERROR_ID( "Compression.CodecNotRegistered", "Requested codec %# is not registered", CompressionCodecKindInfo::toByte( codecType ) );
@@ -196,13 +193,14 @@ namespace sw
             return true;
 
         // 할당 전에 코덱의 상한과 비교한다(아래 resize 가 헤더 값을 그대로 쓴다).
-        if ( CompressionStreamInternal::findCodecForHeader( header, pRegistry ) == nullptr )
+        const shared_ptr<ICompressionCodec> pCodec = CompressionStreamInternal::findCodecForHeader( header, pRegistry );
+        if ( pCodec == nullptr )
             return false;
 
         outBytes.resize( static_cast<size_t>( header._uncompressedSize ) );
 
         size_t outUncompressedSize = 0;
-        if ( decompressBuffer( pSource, sourceSize, outBytes.data(), outBytes.size(), outUncompressedSize, pRegistry ) == false )
+        if ( CompressionStreamInternal::decompressPayload( header, *pCodec, pSource, outBytes.data(), outBytes.size(), outUncompressedSize ) == false )
         {
             outBytes.clear();
             return false;
@@ -235,32 +233,6 @@ namespace sw
         const shared_ptr<ICompressionCodec> pCodec = CompressionStreamInternal::findCodecForHeader( header, pRegistry );
         if ( pCodec == nullptr )
             return false;
-
-        const uint8* const pSourcePayload    = static_cast<const uint8*>( pSource ) + sizeof( CompressionHeader );
-        const size_t       sourcePayloadSize = static_cast<size_t>( header._compressedSize );
-
-        const bool bSuccess = pCodec->decompress( pSourcePayload, sourcePayloadSize, pDestination, destinationCapacity, outUncompressedSize );
-        if ( bSuccess == false )
-        {
-            SW_LOG_ERROR_ID( "Compression.DecompressFailed", "Decompression failed using codec: %#", pCodec->getCodecName() );
-            return false;
-        }
-
-        // 헤더가 말한 크기만큼 풀리지 않았으면 실패다. 버퍼가 더 크면 짧게 풀린 채 성공으로 돌아간다.
-        if ( outUncompressedSize != static_cast<size_t>( header._uncompressedSize ) )
-        {
-            SW_LOG_ERROR_ID( "Compression.SizeMismatch", "Decompressed %# bytes, header says %#", outUncompressedSize, header._uncompressedSize );
-            outUncompressedSize = 0;
-            return false;
-        }
-
-        const uint32 calculatedChecksum = computeChecksum( pDestination, outUncompressedSize );
-        if ( calculatedChecksum != header._checksum )
-        {
-            SW_LOG_ERROR_ID( "Compression.ChecksumMismatch", "Checksum mismatch: expected %x, got %x", header._checksum, calculatedChecksum );
-            return false;
-        }
-
-        return true;
+        return CompressionStreamInternal::decompressPayload( header, *pCodec, pSource, pDestination, destinationCapacity, outUncompressedSize );
     }
 } // namespace sw

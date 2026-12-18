@@ -201,22 +201,11 @@ namespace sw
 
     quaternion quaternion::lookRotation( const float3& direction, const float3& up ) noexcept
     {
-        float3 f = direction.normalize();
-        if ( f.getLengthSquared() < MathUtil::kEpsilon )
-            return Identity;
-
-        float3 upVec = up.normalize();
-        if ( upVec.getLengthSquared() < MathUtil::kEpsilon )
-            upVec = float3::Up;
-
-        float3 r = upVec.cross( f ).normalize();
-        if ( r.getLengthSquared() < MathUtil::kEpsilon )
-        {
-            const float3 altUp = MathUtil::abs( f._y ) > 0.99f ? float3::Forward : float3::Up;
-            r                  = altUp.cross( f ).normalize();
-        }
-
-        const float3   u = f.cross( r );
+        // 기저는 뷰 · 월드 행렬과 같은 함수로 만든다(방향이 0 이면 +Z 라 단위 회전이다).
+        float3 r{};
+        float3 u{};
+        float3 f{};
+        MatrixMathInternal::computeBasisFromForwardUp( direction, up, r, u, f );
         const float4x4 m{ r._x, r._y, r._z, 0.f, u._x, u._y, u._z, 0.f, f._x, f._y, f._z, 0.f, 0.f, 0.f, 0.f, 1.f };
         return makeFromRotationMatrix( m );
     }
@@ -575,7 +564,7 @@ namespace sw
 
     float4x4 float4x4::makeFromYawPitchRoll( const float3& angles ) noexcept
     {
-        return makeFromYawPitchRoll( angles._y, angles._x, angles._z );
+        return makeFromQuaternion( quaternion::makeFromYawPitchRoll( angles ) ); // 칸 순서(x 피치 · y 요 · z 롤)를 푸는 곳은 쿼터니언 판 하나다
     }
 
     float4x4 float4x4::makeTrs( const float3& position, const quaternion& rotation, const float3& scale ) noexcept
@@ -598,7 +587,7 @@ namespace sw
         const bool bNoRotation = rotation._x == 0.f && rotation._y == 0.f && rotation._z == 0.f;
         if ( bNoRotation )
             return float4x4{ scale._x, 0.f, 0.f, 0.f, 0.f, scale._y, 0.f, 0.f, 0.f, 0.f, scale._z, 0.f, position._x, position._y, position._z, 1.f };
-        return makeTrs( position, quaternion::makeFromYawPitchRoll( rotation._y, rotation._x, rotation._z ), scale );
+        return makeTrs( position, quaternion::makeFromYawPitchRoll( rotation ), scale );
     }
 
     float4x4 float4x4::lerp( const float4x4& from, const float4x4& to, float32 t ) noexcept

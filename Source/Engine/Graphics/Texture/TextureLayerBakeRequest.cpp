@@ -3,6 +3,7 @@
 #include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/PackedValues.h"
 
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 
@@ -25,15 +26,9 @@ namespace sw
         return minValue + static_cast<float32>( step & kUnorm16Max ) / static_cast<float32>( kUnorm16Max ) * ( maxValue - minValue );
     }
 
-    uint32 TextureLayerBakeConstants::encodeUnorm8( float32 value )
-    {
-        return MathUtil::roundToInt<uint32>( MathUtil::saturate( value ) * static_cast<float32>( kUnorm8Max ) );
-    }
-
     void TextureLayerBakeConstants::packLayer( const TextureLayerBakeLayer& layer )
     {
-        at( RootDword::Color ) = encodeUnorm8( layer._color._x ) | ( encodeUnorm8( layer._color._y ) << 8 ) | ( encodeUnorm8( layer._color._z ) << 16 ) |
-                                 ( encodeUnorm8( layer._color._w ) << 24 );
+        at( RootDword::Color )  = PackUtil::packUnorm8x4( layer._color );
         at( RootDword::Offset ) = encodeUnorm16( layer._offset._x, 0.0f, 1.0f ) | ( encodeUnorm16( layer._offset._y, 0.0f, 1.0f ) << 16 );
         at( RootDword::Scale )  = encodeUnorm16( layer._scale._x, kMinScale, kMaxScale ) | ( encodeUnorm16( layer._scale._y, kMinScale, kMaxScale ) << 16 );
         uint32 rotationFlags    = encodeUnorm16( layer._rotationRadians * MathUtil::kRadianToDegree, -kMaxRotation, kMaxRotation ) | ( static_cast<uint32>( layer._blend & kBlendMask ) << kBlendShift );
@@ -44,7 +39,6 @@ namespace sw
         at( RootDword::RotationFlags ) = rotationFlags;
         at( RootDword::RegionMin )     = encodeUnorm16( layer._regionMin._x, 0.0f, 1.0f ) | ( encodeUnorm16( layer._regionMin._y, 0.0f, 1.0f ) << 16 );
         at( RootDword::RegionMax )     = encodeUnorm16( layer._regionMax._x, 0.0f, 1.0f ) | ( encodeUnorm16( layer._regionMax._y, 0.0f, 1.0f ) << 16 );
-        at( RootDword::Surface )       = encodeUnorm8( layer._roughness ) | ( encodeUnorm8( layer._roughnessWeight ) << 8 ) | ( encodeUnorm8( layer._metallic ) << 16 ) |
-                                   ( encodeUnorm8( layer._metallicWeight ) << 24 );
+        at( RootDword::Surface )       = PackUtil::packUnorm8x4( float4{ layer._roughness, layer._roughnessWeight, layer._metallic, layer._metallicWeight } );
     }
 } // namespace sw

@@ -8,6 +8,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
 
+#include "Dev/Tools/DevToolsThreadAccess.h"
+
 #include <cstdio>
 #include <cstdlib>
 #include <thread>
@@ -64,7 +66,6 @@ namespace sw
 
             static void overflowStackOnWorker()
             {
-                ThreadCrashStack::initializeCurrentThread();
                 volatile bool bStop = false;
                 overflowStack( 0, bStop );
             }
@@ -92,7 +93,8 @@ namespace sw
             case CrashInjectionKind::WorkerStackOverflow:
             {
                 SW_LOG_ERROR_ID( "CrashInjection.OverflowingStackNewThread", "[CrashTest] overflowing the stack of a new thread" );
-                std::thread worker( &CrashInjectionInternal::overflowStackOnWorker );
+                // `sw::thread` 진입점이 크래시 스택을 까는지 본다. 스레드 함수는 따로 깔지 않는다.
+                sw::thread worker( DevToolsThreadAccess::getKey(), &CrashInjectionInternal::overflowStackOnWorker );
                 worker.join();
                 break;
             }

@@ -65,6 +65,22 @@ namespace sw::internal
         /** @brief 널 문자 한 칸 · 힙 표식 한 비트를 뺀 가장 긴 글자 수입니다. */
         static constexpr size_t max_size() noexcept { return ( kHeapFlag - 1 ) / sizeof( CharT ) - 1; }
 
+        /** @brief 글자 수가 0 이면 널 포인터를 넘겨도 되는 복사입니다(겹치지 않는 구간). `basic_string` 도 이것을 쓴다. */
+        static void copyChars( CharT* pDestination, const CharT* pSource, size_t count )
+        {
+            if ( count > 0 )
+                Traits::copy( pDestination, pSource, count );
+        }
+
+        /** @brief @p required 글자를 담게 키울 때의 용량 — 지금의 1.5 배와 큰 쪽입니다(한 글자씩 붙여도 전체가 O(n)이다). 키우는 길은 모두 이것을 쓴다. */
+        size_t computeGrowth( size_t required ) const
+        {
+            if ( required > max_size() )
+                throw std::bad_alloc();
+            const size_t grown = capacity() + capacity() / 2;
+            return roundCapacity( required > grown ? required : grown );
+        }
+
         /** @brief 빈 글을 @p count 글자로 채웁니다(생성자가 쓴다). 꼭 맞는 용량만 잡는다. */
         void initialize( const CharT* pSource, size_t count )
         {
@@ -205,12 +221,6 @@ namespace sw::internal
             pData[count]           = CharT();
         }
 
-        static void copyChars( CharT* pDestination, const CharT* pSource, size_t count )
-        {
-            if ( count > 0 )
-                Traits::copy( pDestination, pSource, count );
-        }
-
         static CharT* allocate( size_t capacity )
         {
             Allocator alloc{};
@@ -224,15 +234,6 @@ namespace sw::internal
         }
 
         static constexpr size_t roundCapacity( size_t capacity ) noexcept { return capacity | kRoundMask; }
-
-        /** @brief @p required 글자를 담게 키울 때의 용량 — 지금의 1.5 배와 큰 쪽입니다(한 글자씩 붙여도 전체가 O(n)이다). */
-        size_t computeGrowth( size_t required ) const
-        {
-            if ( required > max_size() )
-                throw std::bad_alloc();
-            const size_t grown = capacity() + capacity() / 2;
-            return roundCapacity( required > grown ? required : grown );
-        }
 
         void release() noexcept
         {
@@ -274,7 +275,8 @@ namespace sw
         static_assert( std::is_trivially_copyable_v<CharT> && std::is_trivially_destructible_v<CharT>, "sw::basic_string needs a plain character type" );
         static_assert( std::is_empty_v<Allocator>, "sw::basic_string does not store its allocator - it must be stateless" );
 
-        using View = std::basic_string_view<CharT, Traits>;
+        using View    = std::basic_string_view<CharT, Traits>;
+        using Storage = internal::StringStorage<CharT, Traits, Allocator>;
 
         /** @brief @p It 가 글자를 내는 입력 반복자면 선언을 켭니다(정수 둘 `string( 5, 'c' )` 이 반복자 쌍으로 잡히지 않게). */
         template <typename It>
@@ -896,7 +898,7 @@ namespace sw
         size_type copy( CharT* pDestination, size_type count, size_type position = 0 ) const
         {
             const View source = slice( View( *this ), position, count );
-            copyChars( pDestination, source.data(), source.size() );
+            Storage::copyChars( pDestination, source.data(), source.size() );
             return source.size();
         }
 
@@ -985,13 +987,6 @@ namespace sw
         size_type    sizeInternal() const noexcept { return _storage.size(); }
         View         viewInternal() const noexcept { return View( _storage.data(), _storage.size() ); }
 
-        /** @brief 글자 수가 0 이면 널 포인터를 넘겨도 되는 복사입니다(겹치지 않는 구간). */
-        static void copyChars( CharT* pDestination, const CharT* pSource, size_type count )
-        {
-            if ( count > 0 )
-                Traits::copy( pDestination, pSource, count );
-        }
-
         size_type clampPosition( size_type position ) const noexcept
         {
             const size_type size = sizeInternal();
@@ -1025,10 +1020,10 @@ namespace sw
             if ( sourceCount > 0 && isOwnText( pSource ) )
             {
                 const basic_string copied( pSource, sourceCount );
-                copyChars( _storage.openGap( position, removeCount, sourceCount ), copied.dataInternal(), sourceCount );
+                Storage::copyChars( _storage.openGap( position, removeCount, sourceCount ), copied.dataInternal(), sourceCount );
                 return;
             }
-            copyChars( _storage.openGap( position, removeCount, sourceCount ), pSource, sourceCount );
+            Storage::copyChars( _storage.openGap( position, removeCount, sourceCount ), pSource, sourceCount );
         }
 
         void fillGap( size_type position, size_type removeCount, size_type fillCount, CharT ch )
@@ -1067,10 +1062,8 @@ namespace sw
                 if constexpr ( std::is_convertible_v<typename std::iterator_traits<InputIt>::iterator_category, std::forward_iterator_tag> )
                 {
                     const size_type required = sizeInternal() + static_cast<size_type>( std::distance( first, last ) );
-                    const size_type capacity = _storage.capacity();
-                    const size_type grown    = capacity + capacity / 2; // 작은 구간을 거듭 붙여도 전체가 O(n) 이게 1.5 배보다 작게 키우지 않는다
-                    if ( required > capacity )
-                        _storage.reserve( required > grown ? required : grown );
+                    if ( required > _storage.capacity() )
+                        _storage.reserve( _storage.computeGrowth( required ) );
                 }
                 for ( ; first != last; ++first )
                 {
@@ -1161,8 +1154,7 @@ namespace sw
                 uint64 word = 0;
                 // 정렬되지 않은 8바이트 읽기. 크기가 상수라 load 한 번으로 접힌다(`Memory::copy` 는 함수 호출이다).
                 std::memcpy( &word, pByte, 8 );
-                hash ^= word * RandomMix::kSplitMixMultiplier0;
-                hash = ( ( hash << 27 ) | ( hash >> 37 ) ) * RandomMix::kSplitMixMultiplier1;
+                hash = absorbWord( hash, word );
                 pByte += 8;
                 byteCount -= 8;
             }
@@ -1173,15 +1165,9 @@ namespace sw
                 {
                     word |= static_cast<uint64>( pByte[byteIndex] ) << ( byteIndex * 8 );
                 }
-                hash ^= word * RandomMix::kSplitMixMultiplier0;
-                hash = ( ( hash << 27 ) | ( hash >> 37 ) ) * RandomMix::kSplitMixMultiplier1;
+                hash = absorbWord( hash, word );
             }
-            hash ^= hash >> 30;
-            hash *= RandomMix::kSplitMixMultiplier0;
-            hash ^= hash >> 27;
-            hash *= RandomMix::kSplitMixMultiplier1;
-            hash ^= hash >> 31;
-            return hash;
+            return RandomMix::mix64( hash );
         }
 
         /**
@@ -1189,6 +1175,14 @@ namespace sw
          * @details 함수 지역 정적 값이라 정적 초기화 중의 등록 표가 먼저 불러도 같은 값을 받는다. 줄 밖(string.cpp)에 두어 모듈 DLL 마다 사본이 생기지 않는다.
          */
         static uint64 getProcessSeed() noexcept;
+
+    private:
+        /** @brief 8 바이트 낱말 하나를 해시에 섞습니다(곱 · 회전 · 곱). 꽉 찬 낱말과 꼬리 낱말이 같은 걸음을 쓴다. */
+        static uint64 absorbWord( const uint64 hash, const uint64 word ) noexcept
+        {
+            const uint64 mixed = hash ^ ( word * RandomMix::kSplitMixMultiplier0 );
+            return ( ( mixed << 27 ) | ( mixed >> 37 ) ) * RandomMix::kSplitMixMultiplier1;
+        }
     };
 
     /**

@@ -1,11 +1,10 @@
 // 시퀀스 애셋(오브젝트 없이) — 종류 표, 칸 규칙, 바인딩 id, 키 트랙 키 찍기 · 지우기 · 옮기기, 읽기 실패 때 남는 것 없음, 프레임 번호 한도.
 #include "pch.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/Sequencer/SequenceTimelineUtil.h"
 
-#include "Foundation/Reflection/TypeRegistry.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestSequenceAsset )
@@ -24,11 +23,10 @@ SW_TEST_CASE( SequencerTest, ItemKindTableCoversEveryKind )
         SW_EXPECT_EQUAL( kindIndex, static_cast<int32>( pInfo->_kind ) );
     }
     // 에디터 트랙 이름은 리플렉션 enum 이름이다.
-    const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
-    SW_EXPECT_EQUAL( string( "Clip" ), string( registry.enumToString( SequenceItemKind::Clip ) ) );
-    SW_EXPECT_EQUAL( string( "Event" ), string( registry.enumToString( SequenceItemKind::Event ) ) );
-    SW_EXPECT_EQUAL( string( "CameraCut" ), string( registry.enumToString( SequenceItemKind::CameraCut ) ) );
-    SW_EXPECT_EQUAL( string( "Subtitle" ), string( registry.enumToString( SequenceItemKind::Subtitle ) ) );
+    SW_EXPECT_EQUAL( string( "Clip" ), string( getEnumName( SequenceItemKind::Clip ) ) );
+    SW_EXPECT_EQUAL( string( "Event" ), string( getEnumName( SequenceItemKind::Event ) ) );
+    SW_EXPECT_EQUAL( string( "CameraCut" ), string( getEnumName( SequenceItemKind::CameraCut ) ) );
+    SW_EXPECT_EQUAL( string( "Subtitle" ), string( getEnumName( SequenceItemKind::Subtitle ) ) );
     SW_EXPECT_NULL( SequenceAsset::findItemKindInfo( SequenceItemKind::Count ) );
     SW_EXPECT_NULL( SequenceAsset::findItemKindInfo( static_cast<SequenceItemKind>( -1 ) ) );
 }

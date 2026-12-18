@@ -173,7 +173,7 @@ namespace sw::test
             struct Registry
             {
                 mutex                                        _mutex;
-                RegistrationList<const TestCaseRegistration> _registration{ "TestCaseRegistry", RegistrationOrder::Insertion, true, TextCase::Exact,
+                RegistrationList<const TestCaseRegistration> _registration{ "TestCaseRegistry", RegistrationOrder::Insertion, TextCase::Exact,
                                                                             SW_DELEGATE_METHOD( RegistrationList<const TestCaseRegistration>::ReleaseFunction, &Registry::releaseCase, this ) };
 
                 /** @brief 케이스 등록자의 구독 해제입니다. 잠금을 잡고 그 케이스를 뺀다. */

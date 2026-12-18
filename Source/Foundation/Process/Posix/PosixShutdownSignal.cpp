@@ -19,13 +19,11 @@ namespace sw
 
             static inline struct sigaction s_arrPreviousAction[SW_COUNT_OF( kArrHandledSignal )]{};
             static inline struct sigaction s_previousPipeAction{};
-            static inline atomic<bool>     s_bInstalled{ false };
-            static inline atomic<uint32>   s_interruptCount{ 0 };
 
             /** @brief 신호 처리기 — async-signal-safe 함수만 부른다(원자 연산 · write · _exit). */
             static void onSignal( int32 signalNumber )
             {
-                const uint32               earlier = signalNumber == SIGINT ? s_interruptCount.fetch_add( 1, std::memory_order_relaxed ) : 0u;
+                const uint32               earlier = signalNumber == SIGINT ? ShutdownSignal::countInterrupt() : 0u;
                 const ShutdownSignalAction action  = ShutdownSignal::decideSignal( signalNumber, earlier );
                 if ( action._bPassToDefault )
                 {
@@ -40,10 +38,8 @@ namespace sw
 
     bool ShutdownSignal::install()
     {
-        if ( PosixShutdownSignalInternal::s_bInstalled.exchange( true ) ) // 첫 호출 하나만 설치한다
+        if ( tryBeginInstall() == false )
             return true;
-        // 인터럽트 수는 설치 한 번마다 센다. 앞 설치에서 받은 SIGINT 가 남으면 다시 건 뒤의 첫 SIGINT 가 둘째로 세어져 `_exit(130)` 한다.
-        PosixShutdownSignalInternal::s_interruptCount.store( 0, std::memory_order_relaxed );
         struct sigaction action{};
         action.sa_handler = &PosixShutdownSignalInternal::onSignal;
         sigemptyset( &action.sa_mask );
@@ -67,13 +63,13 @@ namespace sw
         {
             (void)sigaction( PosixShutdownSignalInternal::kArrHandledSignal[index], &PosixShutdownSignalInternal::s_arrPreviousAction[index], nullptr );
         }
-        PosixShutdownSignalInternal::s_bInstalled.store( false );
+        (void)endInstall();
         return false;
     }
 
     void ShutdownSignal::uninstall()
     {
-        if ( PosixShutdownSignalInternal::s_bInstalled.exchange( false ) == false )
+        if ( endInstall() == false )
             return;
         for ( size_t index = 0; index < SW_COUNT_OF( PosixShutdownSignalInternal::kArrHandledSignal ); ++index )
         {

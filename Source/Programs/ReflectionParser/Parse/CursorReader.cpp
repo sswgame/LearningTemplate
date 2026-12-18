@@ -166,7 +166,7 @@ namespace sw
                         joined.append( "::" );
                     joined.append( *it );
                 }
-                return string( joined.view() );
+                return joined.toString();
             }
 
             struct EnumeratorCollector
@@ -220,14 +220,12 @@ namespace sw
                 if ( kind != CXCursor_AnnotateAttr && kind != CXCursor_UnexposedAttr )
                     return CXChildVisit_Continue;
 
-                AttributeSearch* pSearch    = static_cast<AttributeSearch*>( data );
-                const CXString   cxSpelling = clang_getCursorSpelling( cursor );
-                const utf8*      pText      = clang_getCString( cxSpelling );
-                const bool       bMatch     = pText != nullptr && StringUtil::startsWith( pText, pSearch->_prefix );
-                if ( bMatch )
-                    pSearch->_spelling = pText;
-                clang_disposeString( cxSpelling );
-                return bMatch ? CXChildVisit_Break : CXChildVisit_Continue;
+                AttributeSearch* pSearch  = static_cast<AttributeSearch*>( data );
+                string           spelling = CursorReader::getCursorSpelling( cursor );
+                if ( StringUtil::startsWith( spelling, pSearch->_prefix ) == false )
+                    return CXChildVisit_Continue;
+                pSearch->_spelling = std::move( spelling );
+                return CXChildVisit_Break;
             }
 
             static CXChildVisitResult stringLiteralVisitor( CXCursor cursor, CXCursor, CXClientData data )
@@ -377,31 +375,65 @@ namespace sw
                 return {};
             }
 
+            /** @brief `clang_Cursor_Evaluate` 결과를 해제 전에 옮긴 값입니다. `_kind` 가 정한 칸만 뜻이 있다(상수가 아니면 `CXEval_UnExposed`). */
+            struct EvaluatedConstant
+            {
+                string           _text;
+                uint64           _unsigned{ 0 };
+                int64            _signed{ 0 };
+                float64          _float{ 0.0 };
+                CXEvalResultKind _kind{ CXEval_UnExposed };
+                bool             _bUnsigned{ false };
+            };
+
+            /** @brief clang 평가 결과를 읽고 해제하는 곳은 여기 하나다. 정수 · 실수 · 글 리터럴이 아니면 `CXEval_UnExposed` 입니다. */
+            static EvaluatedConstant evaluate( const CXCursor expression )
+            {
+                EvaluatedConstant  evaluated;
+                const CXEvalResult result = clang_Cursor_Evaluate( expression );
+                if ( result == nullptr )
+                    return evaluated;
+                evaluated._kind = clang_EvalResult_getKind( result );
+                if ( evaluated._kind == CXEval_Int )
+                {
+                    evaluated._bUnsigned = clang_EvalResult_isUnsignedInt( result ) != 0;
+                    evaluated._unsigned  = static_cast<uint64>( clang_EvalResult_getAsUnsigned( result ) );
+                    evaluated._signed    = static_cast<int64>( clang_EvalResult_getAsLongLong( result ) );
+                }
+                else if ( evaluated._kind == CXEval_Float )
+                {
+                    evaluated._float = clang_EvalResult_getAsDouble( result );
+                }
+                else if ( evaluated._kind == CXEval_StrLiteral && clang_EvalResult_getAsStr( result ) != nullptr )
+                {
+                    evaluated._text = string( clang_EvalResult_getAsStr( result ) );
+                }
+                else
+                {
+                    evaluated._kind = CXEval_UnExposed;
+                }
+                clang_EvalResult_dispose( result );
+                return evaluated;
+            }
+
             /**
              * @brief clang 이 상수로 평가한 값을 런타임이 읽는 글로 돌려줍니다 — 정수(열거자 · 불리언 포함)는 십진 정수, 실수는 17 자리, 글은 그 바이트. 상수가 아니면 없음입니다.
              * @details 실수 17 자리는 float64 를 되읽으면 같은 값이다(`float32` 기본값도 넓힌 값이라 줄여도 같다). @p bTextOnly 면 글로 평가될 때만 돌려준다.
              */
             static optional<string> evaluateConstant( const CXCursor expression, const bool bTextOnly )
             {
-                const CXEvalResult result = clang_Cursor_Evaluate( expression );
-                if ( result == nullptr )
-                    return {};
-                optional<string>                        text;
+                const EvaluatedConstant evaluated = evaluate( expression );
+                const bool              bNumber   = bTextOnly == false && ( evaluated._kind == CXEval_Int || evaluated._kind == CXEval_Float );
+                if ( bNumber == false )
+                    return evaluated._kind == CXEval_StrLiteral ? evaluated._text : optional<string>{};
                 StringBuilder<constant::buffer::kMax64> number;
-                const CXEvalResultKind                  kind    = clang_EvalResult_getKind( result );
-                const bool                              bNumber = bTextOnly == false && ( kind == CXEval_Int || kind == CXEval_Float );
-                if ( bNumber && kind == CXEval_Float )
-                    number.appendFormat( "%.17g", clang_EvalResult_getAsDouble( result ) );
-                else if ( bNumber && clang_EvalResult_isUnsignedInt( result ) != 0 )
-                    number.appendFormat( "%#", static_cast<uint64>( clang_EvalResult_getAsUnsigned( result ) ) );
-                else if ( bNumber )
-                    number.appendFormat( "%#", static_cast<int64>( clang_EvalResult_getAsLongLong( result ) ) );
-                if ( bNumber )
-                    text = string( number.view() );
-                else if ( kind == CXEval_StrLiteral && clang_EvalResult_getAsStr( result ) != nullptr )
-                    text = string( clang_EvalResult_getAsStr( result ) );
-                clang_EvalResult_dispose( result );
-                return text;
+                if ( evaluated._kind == CXEval_Float )
+                    number.appendFormat( "%.17g", evaluated._float );
+                else if ( evaluated._bUnsigned )
+                    number.appendFormat( "%#", evaluated._unsigned );
+                else
+                    number.appendFormat( "%#", evaluated._signed );
+                return number.toString();
             }
 
             /** @brief 식 아래에서 clang 이 글로 평가하는 첫 식의 글입니다. 글 리터럴을 받는 형식 변환(`string` 생성)은 바깥 식이 상수가 아니라 안쪽 리터럴을 읽는다. */
@@ -430,13 +462,11 @@ namespace sw
                 }
             }
 
-            /** @brief 식의 정규 형식 철자입니다(const 를 뗀다 — 인자의 `_canonicalTypeName` 과 같은 꼴). */
-            static string makeCanonicalSpelling( const CXCursor expression )
+            /** @brief 템플릿 형식 @p canonical 의 첫 인자가 `char` 면 true 입니다(넓은 문자 글은 아니다). */
+            static bool hasCharArgument( const CXType canonical )
             {
-                string spelling = CursorReader::takeString( clang_getTypeSpelling( clang_getCanonicalType( clang_getCursorType( expression ) ) ) );
-                if ( StringUtil::startsWith( spelling, "const " ) )
-                    spelling.erase( 0, 6 );
-                return spelling;
+                const CXTypeKind characterKind = clang_getCanonicalType( clang_Type_getTemplateArgumentAsType( canonical, 0 ) ).kind;
+                return characterKind == CXType_Char_S || characterKind == CXType_Char_U;
             }
 
             /** @brief @p expression 이 @p canonicalTypeName 형식의 인자 없는 생성(`{}` · `T{}` · `T()`)인지 봅니다. 함수 호출(`makeDefault()`)은 아니다. */
@@ -444,7 +474,7 @@ namespace sw
             {
                 const CXCursor     inner = skipImplicitWrapper( expression );
                 const CXCursorKind kind  = clang_getCursorKind( inner );
-                if ( makeCanonicalSpelling( inner ) != canonicalTypeName )
+                if ( CursorReader::makeCanonicalTypeName( clang_getCursorType( inner ) ) != canonicalTypeName )
                     return false;
                 if ( kind == CXCursor_InitListExpr )
                     return findExpressionChildren( inner )._count == 0;
@@ -467,6 +497,16 @@ namespace sw
                         }
                     }
                 }
+                return CXChildVisit_Continue;
+            }
+
+            static CXChildVisitResult baseDeclarationVisitor( CXCursor cursor, CXCursor, CXClientData data )
+            {
+                if ( clang_getCursorKind( cursor ) != CXCursor_CXXBaseSpecifier )
+                    return CXChildVisit_Continue;
+                const CXCursor baseDecl = CursorReader::getBaseClassDeclaration( cursor );
+                if ( clang_Cursor_isNull( baseDecl ) == 0 )
+                    static_cast<vector<CXCursor>*>( data )->push_back( baseDecl );
                 return CXChildVisit_Continue;
             }
 
@@ -518,6 +558,16 @@ namespace sw
         }
         if ( CursorReaderInternal::isDefaultConstruction( expression, canonicalTypeName ) )
             return string();
+        return {};
+    }
+
+    optional<float64> CursorReader::evaluateNumber( const CXCursor expression, const bool bIntegerOnly )
+    {
+        const CursorReaderInternal::EvaluatedConstant evaluated = CursorReaderInternal::evaluate( expression );
+        if ( evaluated._kind == CXEval_Int )
+            return evaluated._bUnsigned ? static_cast<float64>( evaluated._unsigned ) : static_cast<float64>( evaluated._signed );
+        if ( evaluated._kind == CXEval_Float && bIntegerOnly == false )
+            return evaluated._float;
         return {};
     }
 
@@ -670,10 +720,21 @@ namespace sw
     bool CursorReader::isTextStringType( const CXType type )
     {
         const CXType canonical = clang_getCanonicalType( type );
-        if ( isAnyIdentity( getTypeIdentity( canonical ), typeidentity::kArrStringTemplate ) == false )
-            return false;
-        const CXTypeKind characterKind = clang_getCanonicalType( clang_Type_getTemplateArgumentAsType( canonical, 0 ) ).kind;
-        return characterKind == CXType_Char_S || characterKind == CXType_Char_U;
+        return isAnyIdentity( getTypeIdentity( canonical ), typeidentity::kArrStringTemplate ) && CursorReaderInternal::hasCharArgument( canonical );
+    }
+
+    bool CursorReader::isTextViewType( const CXType type )
+    {
+        const CXType canonical = clang_getCanonicalType( clang_getNonReferenceType( type ) );
+        return getTypeIdentity( canonical ) == typeidentity::kStringView && CursorReaderInternal::hasCharArgument( canonical );
+    }
+
+    string CursorReader::makeCanonicalTypeName( const CXType type )
+    {
+        string spelling = takeString( clang_getTypeSpelling( clang_getCanonicalType( clang_getNonReferenceType( type ) ) ) );
+        if ( StringUtil::startsWith( spelling, "const " ) )
+            spelling.erase( 0, 6 );
+        return spelling;
     }
 
     bool CursorReader::isNameFieldType( const CXType type )
@@ -696,16 +757,16 @@ namespace sw
         return takeString( clang_getTypeSpelling( argumentType ) );
     }
 
-    string CursorReader::makeMemberOwnerName( const string_view ownerFQN, const string_view memberName )
-    {
-        StringBuilder<constant::buffer::kMax1024> b;
-        b.appendFormat( "%#::%#", ownerFQN, memberName );
-        return string( b.view() );
-    }
-
     CXCursor CursorReader::getBaseClassDeclaration( const CXCursor baseSpecifier )
     {
         return getTypeDefinition( clang_getCursorType( baseSpecifier ) );
+    }
+
+    vector<CXCursor> CursorReader::collectBaseDeclarations( const CXCursor record )
+    {
+        vector<CXCursor> listBase;
+        clang_visitChildren( record, CursorReaderInternal::baseDeclarationVisitor, &listBase );
+        return listBase;
     }
 
     CXCursor CursorReader::getTypeDefinition( const CXType type )

@@ -48,10 +48,7 @@ namespace sw
          * @brief 모듈 PCH(`pch.h`)를 굽는 번역 단위 수의 하한입니다(`tuning.min_translation_units_for_pch`, 필수 · 2 이상).
          * @details 번역 단위가 적으면 굽기 · 저장 · 읽기 비용이 아낀 파싱보다 크다 — 헤더 묶음 하나와 .cpp 하나인 키트는 PCH 로 3.5~4.2 초가 들었다(통합 측정, 대부분 pch).
          */
-        uint32                  _minTranslationUnitsForPch;
-        uint8                   _bLoaded  : 1;
-        [[maybe_unused]] uint8  _reserved : 7;
-        [[maybe_unused]] uint16 _padding;
+        uint32 _minTranslationUnitsForPch;
 
         ParserConfig() noexcept;
 
@@ -88,15 +85,6 @@ namespace sw
 namespace sw
 {
     // ------------------------------------------------------------------------------
-    // path — config 파일 이름 (ConfigConstants)
-    // ------------------------------------------------------------------------------
-    namespace parserpath
-    {
-        inline constexpr const utf8* kParserConfig         = sw::config::kFileParserConfig;
-        inline constexpr const utf8* kParserConfigDefaults = sw::config::kFileParserDefaults;
-    } // namespace parserpath
-
-    // ------------------------------------------------------------------------------
     // parse — CLI 플래그 (cmake/Modules/Build/ReflectionCodeGen.cmake 계약)
     // ------------------------------------------------------------------------------
     namespace cli
@@ -107,15 +95,14 @@ namespace sw
         inline constexpr const utf8* kBuiltins        = "--builtins";
         inline constexpr const utf8* kModule          = "--module";
         inline constexpr const utf8* kConfig          = "--config";
-        inline constexpr const utf8* kEmitTemplates   = "--emit-templates";
         inline constexpr const utf8* kEmitBuiltinsGen = "--emit-builtins-gen";
         inline constexpr const utf8* kDepfile         = "--depfile";
         inline constexpr const utf8* kModuleLocal     = "--module-local";
         inline constexpr const utf8* kTargetArgument  = "--target-arg";
         inline constexpr const utf8* kTargetOption    = "--target-option";
+        inline constexpr const utf8* kDump            = "--dump";
+        inline constexpr const utf8* kHelp            = "--help";
     } // namespace cli
-
-    // emit — *.tpl 골격 이름은 `EmitTemplate`(EmitTemplateLibrary.h) 열거형 하나다.
 
     // ------------------------------------------------------------------------------
     // parse — parser JSON 섹션/키 (defaults.json 스키마)

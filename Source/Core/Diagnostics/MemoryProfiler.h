@@ -463,6 +463,10 @@ namespace sw
          * @details 최고치는 할당 경로가 아니라 합을 읽는 곳이 올립니다(`MemoryProfileStats::_peakAllocatedBytes`).
          */
         void computeTagLive( uint32 tagIndex, uint64& outLiveBytes, uint64& outLiveCount ) const;
+        /** @brief 모든 태그의 `computeTagLive` 합입니다(`getLiveAllocatedBytes` · `getLiveAllocationCount` 의 몸통). */
+        void computeLiveTotals( uint64& outLiveBytes, uint64& outLiveCount ) const;
+        /** @brief 모든 칸 · 태그의 @p pCounter 누계 합입니다(`getTotalAllocatedBytes` · `getTotalAllocationCount` 의 몸통). */
+        uint64 sumTotalCounter( atomic<uint64> MemoryTagShardCounter::* pCounter ) const;
 
     private:
         atomic<bool> _bInitialized;

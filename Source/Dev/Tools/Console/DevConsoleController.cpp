@@ -48,7 +48,7 @@ namespace sw
                     const uint8 last = static_cast<uint8>( inoutText.back() );
                     inoutText.back() = '\0';
                     inoutText.pop_back();
-                    if ( StringUtil::isUTF8Continuation( last ) == false )
+                    if ( CharUtil::isUTF8Continuation( last ) == false )
                         return;
                 }
             }
@@ -71,7 +71,7 @@ namespace sw
         , _reserved{ 0 }
     {
         // 입력 줄에는 비밀 인자(`set gv_… <토큰>`)가 든다. 상한까지 한 번 잡아 두면 치는 동안 늘며 옛 블록을 지우지 않고 놓는 일이 없다.
-        _inputLine.reserve( kMaxInputLength + StringUtil::kMaxUTF8CharacterBytes );
+        _inputLine.reserve( kMaxInputLength + CharUtil::kMaxUTF8CharacterBytes );
         _pendingText.reserve( kMaxInputLength ); // 한 프레임 글자(붙여 넣기 포함)도 같다 — 넘치는 붙여 넣기는 입력 줄이 받지 않는다
     }
 

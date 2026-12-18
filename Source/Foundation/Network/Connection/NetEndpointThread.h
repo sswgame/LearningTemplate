@@ -61,7 +61,8 @@ namespace sw
         /** @brief 멈추고 합류합니다 — 자는 스레드를 깨운다(깨울 수단이 없는 전송이면 최대 `_maxWait` 남짓). 돌고 있지 않으면 아무것도 하지 않는다. */
         void stop();
 
-        bool isRunning() const { return _bRunning.load( std::memory_order_acquire ); }
+        /** @brief `start` 뒤 `stop` 전입니다(소유 스레드에서 묻는다 — 띄우고 합류하는 스레드와 같다). */
+        bool isRunning() const { return _thread.joinable(); }
         /** @brief 스레드가 `update` 를 돈 수입니다(진단 · 테스트). */
         uint64 getUpdateCount() const { return _updateCount.load( std::memory_order_relaxed ); }
 
@@ -74,6 +75,5 @@ namespace sw
         NetEndpoint*          _pHost;
         NetEndpointThreadDesc _settings;
         atomic<uint64>        _updateCount;
-        atomic<bool>          _bRunning;
     };
 } // namespace sw

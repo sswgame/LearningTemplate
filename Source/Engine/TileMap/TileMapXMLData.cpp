@@ -235,7 +235,7 @@ namespace sw
                         ++cursor;
                     }
                     const size_t start = cursor;
-                    while ( cursor < cells.size() && StringUtil::isDigitChar( cells[cursor] ) )
+                    while ( cursor < cells.size() && CharUtil::isDigit( cells[cursor] ) )
                     {
                         ++cursor;
                     }

@@ -2,7 +2,7 @@
  * @file TypeInfo.h
  * @brief 형식 하나의 리플렉션 정보입니다.
  * @details `GameObject.h` · `Component.h` 를 거쳐 TU 약 700 개가 읽는 묶음 헤더다(EnumInfo · FunctionInfo · PropertyInfo). 속성 키를 더할 때마다 바뀌는 메타데이터 구조
- *          (`TypeMetadata` · `PropertyMetadata` · `FunctionMetadata`)는 `ReflectionMetadata.h` 에 있고 여기서는 `ReflectionMetadataBox` 로만 든다 — 메타데이터 칸을 읽는 인라인 본문을 두지 않는다.
+ *          (`TypeMetadata` · `PropertyMetadata` · `FunctionMetadata`)는 `PropertyMetadata.h` 에 있고 여기서는 `ReflectMetadataBox` 로만 든다 — 메타데이터 칸을 읽는 인라인 본문을 두지 않는다.
  *          옛 껍데기 `ReflectionTypes.h`(이 헤더 하나만 포함했다)는 지웠다(헤더 팬인 다이어트 ④).
  */
 #pragma once
@@ -330,7 +330,7 @@ namespace sw
     {
         /**
          * @brief 루트부터 자기까지의 이름(FQN 의 intern 인덱스) 을 깊이 순서로 적은 조상 테이블과 자기 깊이입니다. 맨 앞 멤버다 — `castTo` 가
-         *        이 타입을 전방 선언만 보고 그 주소에서 읽는다(`TypeCastHeader::of`, Reflection.cpp 의 `static_assert` 가 지킨다).
+         *        이 타입을 전방 선언만 보고 그 주소에서 읽는다(`TypeCastHeader::of`, TypeInfo.cpp 의 `static_assert` 가 지킨다).
          * @details 캐스트의 핫패스는 이 테이블만 본다. `테이블[pTarget 의 깊이] == pTarget 의 이름` 이면 파생 관계다.
          *          포인터가 아니라 이름을 비교하므로, 레지스트리 밖 사본(테스트 목이 손으로 만든 `StaticType()`)도 이름이 같으면 같은 타입으로 본다.
          *          이 규칙은 부모를 따라가는 `isSameTypeName` 과 같다. `_typeID` 를 쓰지 않는 이유도 그 사본이다. 사본은 자기 id 를 따로 가진다.
@@ -373,7 +373,7 @@ namespace sw
          * @details 직렬화하지 않는다 — 형식의 성질이다(언리얼 `UClass::Interfaces` 와 같은 자리).
          */
         TypeInterfaceTable               _ownInterfaces;
-        ReflectMetadataBox<TypeMetadata> _metadata; ///< `REFLECT()` 에 적은 메타데이터(`ReflectionMetadata.h`)
+        ReflectMetadataBox<TypeMetadata> _metadata; ///< `REFLECT()` 에 적은 메타데이터(`PropertyMetadata.h`)
         /** @brief 선언에서 파생된 캐시 묶음입니다(`TypeDerivedCache`). 비우기는 `_derived = {}` 한 줄입니다. */
         TypeDerivedCache _derived;
         uint32           _typeID;
@@ -449,7 +449,7 @@ namespace sw
         bool hasSaveGameProperty() const;
         /** @brief 검증 함수 유무입니다(`ReflectionValidation::hasValidator` 가 읽는다). */
         bool hasValidator() const;
-        /** @brief 읽기 검사 함수(`REFLECT( ReadValidate )`, 값으로 든 구조체 포함) 유무입니다(`ReflectionValidation::hasReadValidator` 가 읽는다). */
+        /** @brief 읽기 검사 함수(`REFLECT( ReadValidate )`, 값으로 든 구조체 포함) 유무입니다(`ReflectionValidation::validateRead` 가 읽는다). */
         bool hasReadValidator() const;
         /** @brief 상속한 기반까지 포함해 필수 칸(`PROPERTY( Required )`)이 하나라도 있으면 true 입니다. 시작 때의 필수 칸 검사(`ObjectValidation::reportEmptyRequired`)가 칸을 훑기 전에 본다. */
         bool hasRequiredProperty() const;

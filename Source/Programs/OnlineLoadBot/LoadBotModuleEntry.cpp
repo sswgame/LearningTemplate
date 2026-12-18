@@ -3,15 +3,14 @@
  * @brief 온라인 부하 테스트 봇의 진입점(모듈 `OnlineLoadBotCore` 가 내보낸다) — `OnlineLoadBot --scenario=<json> --load=<.scenario.xml> (--server=<ip:port> [--tls=<신뢰 PEM>] | --local-server=<port> --online-config=<json>
  *        [--store-config=<서버 설정 json>]) [--game=<ip:port>] [--report=<json>] [--max-error-percent=N] [--light-hash]`.
  * @details - 실행 파일(`Main.cpp`)이 엔진을 세우고 이 모듈을 올린 뒤 부른다(`LoadBotModuleEntry.h`). 로그는 엔진 로거(콘솔 · 파일)로 간다.
- *          - 인자는 `CommandLine` 이 읽는다(경로는 기동 폴더 기준으로 한 번 절대화, 틀린 인자는 모두 모아 종료 코드 2).
+ *          - 인자는 `CommandLine` 이 읽는다(경로는 기동 폴더 기준으로 한 번 절대화, 틀린 인자는 모두 모아 `ProcessExitCode::UsageError`).
  *          - 부하 값(봇 수 · 늘리는 시간 · 길이)은 `--load` 의 Automation `<Load>` 한 곳에서 온다 — 시나리오 JSON 은 단계만 든다.
  *          - `--local-server` 는 같은 프로세스에 서버 조립(`LoadBotLocalServer` — 전용 서버와 같은 `OnlineServerRuntime`)을 띄우고 루프백 TCP(플랫폼 전송, 평문)로 붙는다.
- *            키트 목록 · 옵션은 `--online-config`(`LoadBot.online.json`)를 전용 서버와 같은 로더로 읽는다. 포트 0 이면 OS 가 고른다. 서버 시각은 UTC 벽시계, 봇 지연은 `MonotonicClock`.
+ *            키트 목록 · 옵션은 `--online-config`(`LoadBot.online.json`)를 전용 서버와 같은 로더로 읽는다. 포트 0 이면 OS 가 고른다. 서버 시각은 UTC 벽시계, 봇 지연은 주입한 `SystemMonotonicClock`.
  *          - `--server` 는 전용 서버(`Server` 의 온라인 서비스)에 붙는다. 그 서비스 포트는 TLS 1.3 이므로 `--tls=<신뢰 PEM>` 을 함께 준다(값이 없으면 오류 - 개발용 인증서로 대신하지 않는다).
  *          - `--store-config` 는 로컬 서버가 쓸 저장소 · 캐시를 전용 서버의 서버 설정(`Hub.external.json` — PostgreSQL · RESP, 비밀은 환경 변수)에서 고른다. 없으면 메모리.
- *          - 로컬 서버면 끝에 원장 감사(재화 총량 보존 — `LedgerAuditReport`)와 저장소 커밋 · 충돌 수를 읽어 보고서에 싣는다. 감사가 균형이 아니면 종료 코드 5.
- *          - 끝에 동작별 지연 백분위 표를 로그로, `--report` 면 JSON 을 파일로 쓴다. 오류율이 상한(기본 1 %)을 넘으면 종료 코드 1, 인자 · 시나리오 오류는 2,
- *            보고서를 쓰지 못하면 4, 원장 감사가 깨지면 5(`LoadBotModuleEntry`).
+ *          - 로컬 서버면 끝에 원장 감사(재화 총량 보존 — `LedgerAuditReport`)와 저장소 커밋 · 충돌 수를 읽어 보고서에 싣는다.
+ *          - 끝에 동작별 지연 백분위 표를 로그로, `--report` 면 JSON 을 파일로 쓴다. 종료 코드의 뜻은 `PFN_RunOnlineLoadBot` 한 곳에 적는다.
  */
 #include "pch.h"
 
@@ -24,7 +23,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
-#include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
@@ -39,6 +37,8 @@
 #include "Programs/OnlineLoadBot/LoadBotLocalServer.h"
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
+
+#include "sw/config/ProcessExitCodes.gen.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
@@ -70,6 +70,19 @@ namespace sw
             static constexpr Duration kIdleSleep    = Duration::fromMicroseconds( 200 ); ///< 틱 사이 — 전송을 I/O 스레드 없이 돌리므로 짧게
             static constexpr int32    kPercentScale = 100;
 
+            // 인자 철자 — 등록(`addArgument`)과 읽기(`getArgument`)가 같은 이름을 쓴다(틀린 철자는 조용히 "안 줌" 이 된다)
+            static constexpr string_view kArgumentScenario        = "scenario";
+            static constexpr string_view kArgumentLoad            = "load";
+            static constexpr string_view kArgumentOnlineConfig    = "online-config";
+            static constexpr string_view kArgumentStoreConfig     = "store-config";
+            static constexpr string_view kArgumentReport          = "report";
+            static constexpr string_view kArgumentTLS             = "tls";
+            static constexpr string_view kArgumentServer          = "server";
+            static constexpr string_view kArgumentGame            = "game";
+            static constexpr string_view kArgumentLocalServer     = "local-server";
+            static constexpr string_view kArgumentMaxErrorPercent = "max-error-percent";
+            static constexpr string_view kArgumentLightHash       = "light-hash";
+
             /**
              * @brief 봇 인자를 `CommandLine` 으로 읽습니다(엔진 표준 인자는 등록하지 않는다 — 봇 인자만 받는다).
              * @details 경로 인자는 `CommandLineDiskPath` 라 받을 때 기동 폴더 기준으로 한 번 절대화되고 비면 거절된다. 값 없는 `--tls` 도 그래서 거절된다
@@ -81,17 +94,17 @@ namespace sw
                 if ( baseFolder.has_value() == false )
                     return unexpected( string( "cannot read the startup directory - path arguments cannot be resolved" ) );
                 CommandLine commandLine;
-                commandLine.addArgument( { "scenario" }, CommandLineDiskPath{} );
-                commandLine.addArgument( { "load" }, CommandLineDiskPath{} );
-                commandLine.addArgument( { "online-config" }, CommandLineDiskPath{} );
-                commandLine.addArgument( { "store-config" }, CommandLineDiskPath{} );
-                commandLine.addArgument( { "report" }, CommandLineDiskPath{} );
-                commandLine.addArgument( { "tls" }, CommandLineDiskPath{} );
-                commandLine.addArgument( { "server" }, string{} );
-                commandLine.addArgument( { "game" }, string{} );
-                commandLine.addArgument( { "local-server" }, int32{ 0 } );
-                commandLine.addArgument( { "max-error-percent" }, int32{ 1 } );
-                commandLine.addArgument( { "light-hash" }, false );
+                commandLine.addArgument( { kArgumentScenario }, CommandLineDiskPath{} );
+                commandLine.addArgument( { kArgumentLoad }, CommandLineDiskPath{} );
+                commandLine.addArgument( { kArgumentOnlineConfig }, CommandLineDiskPath{} );
+                commandLine.addArgument( { kArgumentStoreConfig }, CommandLineDiskPath{} );
+                commandLine.addArgument( { kArgumentReport }, CommandLineDiskPath{} );
+                commandLine.addArgument( { kArgumentTLS }, CommandLineDiskPath{} );
+                commandLine.addArgument( { kArgumentServer }, string{} );
+                commandLine.addArgument( { kArgumentGame }, string{} );
+                commandLine.addArgument( { kArgumentLocalServer }, int32{ 0 } );
+                commandLine.addArgument( { kArgumentMaxErrorPercent }, int32{ 1 } );
+                commandLine.addArgument( { kArgumentLightHash }, false );
                 commandLine.parse( argc, argv, *baseFolder );
                 if ( commandLine.getParseErrors().empty() == false )
                 {
@@ -101,26 +114,24 @@ namespace sw
                         usage.appendFormat( "%#\n", error );
                     }
                     usage.appendFormat( "usage:\n%#", commandLine.makeUsageText() );
-                    return unexpected( string( usage.view() ) );
+                    return unexpected( usage.toString() );
                 }
 
                 LoadBotParams params;
-                (void)commandLine.getArgument( "scenario", params._scenarioPath );
-                (void)commandLine.getArgument( "load", params._loadPath );
-                (void)commandLine.getArgument( "online-config", params._onlineConfigPath );
-                (void)commandLine.getArgument( "store-config", params._storeConfigPath );
-                (void)commandLine.getArgument( "report", params._reportPath );
-                (void)commandLine.getArgument( "tls", params._tlsTrustFile );
-                (void)commandLine.getArgument( "server", params._serverAddress );
-                (void)commandLine.getArgument( "game", params._gameAddress );
-                (void)commandLine.getArgument( "max-error-percent", params._maxErrorPercent );
-                bool bLightHash = false;
-                (void)commandLine.getArgument( "light-hash", bLightHash );
-                params._bLightHash = bLightHash ? SW_TRUE : SW_FALSE;
+                (void)commandLine.getArgument( kArgumentScenario, params._scenarioPath );
+                (void)commandLine.getArgument( kArgumentLoad, params._loadPath );
+                (void)commandLine.getArgument( kArgumentOnlineConfig, params._onlineConfigPath );
+                (void)commandLine.getArgument( kArgumentStoreConfig, params._storeConfigPath );
+                (void)commandLine.getArgument( kArgumentReport, params._reportPath );
+                (void)commandLine.getArgument( kArgumentTLS, params._tlsTrustFile );
+                (void)commandLine.getArgument( kArgumentServer, params._serverAddress );
+                (void)commandLine.getArgument( kArgumentGame, params._gameAddress );
+                (void)commandLine.getArgument( kArgumentMaxErrorPercent, params._maxErrorPercent );
+                params._bLightHash = commandLine.isFlagGiven( kArgumentLightHash ) ? SW_TRUE : SW_FALSE;
                 // 준 값이 음수여도 로컬 서버를 청한 것이다. "안 줌" 으로 읽으면 `--server` 와 함께 준 틀린 포트가 조용히 버려진다(아래 범위 검사가 거절한다).
-                const bool bLocalServer = commandLine.isArgumentProvided( "local-server" );
+                const bool bLocalServer = commandLine.isArgumentProvided( kArgumentLocalServer );
                 if ( bLocalServer )
-                    (void)commandLine.getArgument( "local-server", params._localServerPort );
+                    (void)commandLine.getArgument( kArgumentLocalServer, params._localServerPort );
 
                 const bool bNoTarget      = params._serverAddress.empty() && bLocalServer == false;
                 const bool bTwoTarget     = params._serverAddress.empty() == false && bLocalServer;
@@ -162,6 +173,15 @@ namespace sw
                 return {};
             }
 
+            /** @brief 설정 파일 읽기 결과가 `Read` 가 아니면 어느 파일이 왜(없음 · 틀림) 안 읽혔는지 남기고 false 입니다. */
+            [[nodiscard]] static bool validateConfigRead( ReadResult read, string_view what, const AbsolutePath& path )
+            {
+                if ( read == ReadResult::Read )
+                    return true;
+                SW_LOG_ERROR_ID( "OnlineLoadBot.ConfigUnread", "OnlineLoadBot: %# '%#' is %#", what, path.str(), read == ReadResult::Missing ? "missing" : "invalid" );
+                return false;
+            }
+
             static void logLines( LogLevel level, const string& text )
             {
                 StringUtil::forEachLine( text, [level]( const string_view line )
@@ -173,15 +193,14 @@ namespace sw
                 } );
             }
 
-            /** @brief 인자를 읽고 시나리오 · 서버 · 봇을 세워 끝까지 돌립니다. 종료 코드는 `LoadBotModuleEntry` 의 것입니다. */
-            [[nodiscard]] static int32 run( int32 argc, utf8* argv[] )
+            /** @brief 인자를 읽고 시나리오 · 서버 · 봇을 세워 끝까지 돌립니다. 종료 코드의 뜻은 `PFN_RunOnlineLoadBot` 에 적었다. */
+            [[nodiscard]] static ProcessExitCode run( int32 argc, utf8* argv[] )
             {
-                using Exit                                             = LoadBotModuleEntry;
                 const expected<LoadBotParams, string> readParamsResult = readParams( argc, argv );
                 if ( readParamsResult.has_value() == false )
                 {
                     logLines( LogLevel::Error, readParamsResult.error() );
-                    return Exit::kExitUsage;
+                    return ProcessExitCode::UsageError;
                 }
                 const LoadBotParams& params       = *readParamsResult;
                 const bool           bLocalServer = params._localServerPort >= 0;
@@ -191,48 +210,38 @@ namespace sw
                 if ( loaded.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBot", "OnlineLoadBot: %#", loaded.error() );
-                    return Exit::kExitUsage;
+                    return ProcessExitCode::UsageError;
                 }
                 const LoadBotScenario& scenario = *loadedScenario;
 
-                LoadBotRunnerSettings        runnerSettings;
-                unique_ptr<IStreamTransport> serverTransport;
-                SystemMonotonicClock         serverClock; // 로컬 서버가 빌린다(메모리 캐시 만료). 서버보다 먼저 선언한다
-                ServerConfig                 storeConfig; // 로컬 서버가 빌린다(`--store-config`). 서버보다 먼저 선언한다
-                LoadBotLocalServer           localServer;
+                SystemMonotonicClock  clock; // 로컬 서버(메모리 캐시 만료)와 실행기가 빌린다. 둘보다 먼저 선언한다
+                LoadBotRunnerSettings runnerSettings;
+                runnerSettings._pClock = &clock;
+                ServerConfig       storeConfig; // 로컬 서버가 빌린다(`--store-config`). 서버보다 먼저 선언한다
+                LoadBotLocalServer localServer;
                 if ( bLocalServer )
                 {
                     LoadBotLocalServerSettings serverSettings;
                     // 전용 서버의 `<이름>.online.json` 과 같은 로더로 읽는다(모르는 키 · 범위 밖 값은 오류).
-                    const ReadResult configRead = OnlineServerConfig::readFile( serverSettings._config, params._onlineConfigPath );
-                    if ( configRead != ReadResult::Read )
-                    {
-                        SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotOnlineConfig", "OnlineLoadBot: online config '%#' is %#", params._onlineConfigPath.str(), configRead == ReadResult::Missing ? "missing" : "invalid" );
-                        return Exit::kExitUsage;
-                    }
+                    if ( validateConfigRead( OnlineServerConfig::readFile( serverSettings._config, params._onlineConfigPath ), "online config", params._onlineConfigPath ) == false )
+                        return ProcessExitCode::UsageError;
                     if ( params._storeConfigPath.empty() == false )
                     {
                         // 전용 서버의 `<이름>.json` 과 같은 로더로 읽는다 — 저장소 · 캐시 항목과 비밀 환경 변수 이름만 쓴다
-                        const ReadResult storeRead = ConfigSubsystem::readConfigFile( storeConfig, params._storeConfigPath );
-                        if ( storeRead != ReadResult::Read )
-                        {
-                            SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotStoreConfig", "OnlineLoadBot: store config '%#' is %#", params._storeConfigPath.str(), storeRead == ReadResult::Missing ? "missing" : "invalid" );
-                            return Exit::kExitUsage;
-                        }
+                        if ( validateConfigRead( ConfigSubsystem::readConfigFile( storeConfig, params._storeConfigPath ), "store config", params._storeConfigPath ) == false )
+                            return ProcessExitCode::UsageError;
                         serverSettings._pStoreConfig = &storeConfig;
                     }
-                    serverTransport                    = StreamTransportFactory::createPlatformTransport();
                     serverSettings._port               = static_cast<uint16>( params._localServerPort );
                     serverSettings._region             = scenario._region;
                     serverSettings._maxConnections     = scenario._botCount + LoadBotRunner::kSpareConnectionCount;
                     serverSettings._bLightPasswordHash = params._bLightHash;
-                    serverSettings._pClock             = &serverClock;
-                    const expected<void> started       = serverTransport != nullptr ? localServer.initialize( serverTransport.get(), serverSettings )
-                                                                                    : expected<void>( unexpected( Error{ ErrorKind::ExternalFailure, "no platform stream transport" } ) );
+                    serverSettings._pClock             = &clock;
+                    const expected<void> started       = localServer.initialize( serverSettings );
                     if ( started.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotLocalServerDid", "OnlineLoadBot: local server did not start: %#", started.error() );
-                        return Exit::kExitUsage;
+                        return ProcessExitCode::UsageError;
                     }
                     // 포트 0 이면 OS 가 고른 포트다 — 받은 포트로 붙는다.
                     runnerSettings._serverAddress = NetAddress::makeLoopback( localServer.getListenPort() );
@@ -240,13 +249,13 @@ namespace sw
                 else if ( NetAddress::parse( params._serverAddress, OnlineProtocolConstant::kDefaultPort, runnerSettings._serverAddress ) == false )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotCannotReadServer", "OnlineLoadBot: cannot read server address '%#'", params._serverAddress );
-                    return Exit::kExitUsage;
+                    return ProcessExitCode::UsageError;
                 }
 
                 if ( params._gameAddress.empty() == false && NetAddress::parse( params._gameAddress, 0, runnerSettings._gameAddress ) == false )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotCannotReadGame", "OnlineLoadBot: cannot read game address '%#' (--game=<ip:port>)", params._gameAddress );
-                    return Exit::kExitUsage;
+                    return ProcessExitCode::UsageError;
                 }
 
                 unique_ptr<ITLSContext> tlsContext;
@@ -256,7 +265,7 @@ namespace sw
                     if ( created.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotTLSClientContext", "OnlineLoadBot: TLS client context failed: %#", created.error() );
-                        return Exit::kExitUsage;
+                        return ProcessExitCode::UsageError;
                     }
                     tlsContext                  = std::move( *created );
                     runnerSettings._pTLSContext = tlsContext.get();
@@ -264,12 +273,11 @@ namespace sw
 
                 unique_ptr<IStreamTransport> botTransport = StreamTransportFactory::createPlatformTransport();
                 LoadBotRunner                runner;
-                const expected<void>         runnerStarted = botTransport != nullptr ? runner.initialize( botTransport.get(), scenario, runnerSettings )
-                                                                                     : expected<void>( unexpected( Error{ ErrorKind::ExternalFailure, "no platform stream transport" } ) );
+                const expected<void>         runnerStarted = runner.initialize( botTransport.get(), scenario, runnerSettings ); // 전송이 없으면 실행기가 오류로 돌려준다
                 if ( runnerStarted.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBot", "OnlineLoadBot: %#", runnerStarted.error() );
-                    return Exit::kExitUsage;
+                    return ProcessExitCode::UsageError;
                 }
                 SW_LOG_INFO_ID( "OnlineLoadBot.OnlineLoadBotScenarioBotsAgainst", "OnlineLoadBot: scenario '%#' with %# bots against %#", scenario._name, scenario._botCount, runnerSettings._serverAddress.toString() );
 
@@ -309,19 +317,19 @@ namespace sw
                 localServer.shutdown();
 
                 if ( bReportFailed )
-                    return Exit::kExitReport;
+                    return ProcessExitCode::ReportWriteFailed;
                 if ( bLedgerFailed )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.LedgerNotBalanced", "OnlineLoadBot: the ledger is not balanced after the run (held != issued - burned for %# assets) - currency was created or lost",
                                      metrics.getServerStats()._mismatchedAssetCount );
-                    return Exit::kExitLedger;
+                    return ProcessExitCode::LedgerUnbalanced;
                 }
                 const int64 completedCount = metrics.getTotalCompletedCount();
                 const int64 errorCount     = metrics.getTotalErrorCount();
                 const bool  bTooManyErrors = completedCount == 0 || errorCount * kPercentScale > completedCount * params._maxErrorPercent;
                 if ( bTooManyErrors )
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotErrorsCompletedActions", "OnlineLoadBot: %# errors in %# completed actions - over the limit of %# percent", errorCount, completedCount, params._maxErrorPercent );
-                return bTooManyErrors ? Exit::kExitErrorRate : Exit::kExitOk;
+                return bTooManyErrors ? ProcessExitCode::Failed : ProcessExitCode::Passed;
             }
         };
     } // namespace
@@ -330,5 +338,5 @@ namespace sw
 extern "C" SW_MODULE_API int32 swRunOnlineLoadBot( int32 argc, utf8** argv )
 {
     static_assert( std::is_same_v<decltype( &swRunOnlineLoadBot ), sw::PFN_RunOnlineLoadBot> );
-    return sw::LoadBotModuleEntryInternal::run( argc, argv );
+    return static_cast<int32>( sw::LoadBotModuleEntryInternal::run( argc, argv ) );
 }

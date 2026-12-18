@@ -58,7 +58,7 @@ namespace sw
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( PropertyNameSource::getEntries, const PropertyNameSource, "PropertyNameSource", RegistrationOrder::Insertion, true )
+    SW_DEFINE_REGISTRATION_LIST( PropertyNameSource::getEntries, const PropertyNameSource, "PropertyNameSource", RegistrationOrder::Insertion )
 
     bool PropertyNameSource::collectNames( const hashed_string& source, vector<hashed_string>& outListName )
     {

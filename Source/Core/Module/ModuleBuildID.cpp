@@ -8,6 +8,7 @@
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PlatformFileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -26,11 +27,6 @@ namespace sw
     {
         struct ModuleBuildIDInternal
         {
-            static void appendHex( StringBuilder<constant::buffer::kMax256>& text, const uint8* pBytes, size_t count, bool bUpper )
-            {
-                text.append( HexUtil::encodeBytes( pBytes, count, bUpper ? HexCase::Upper : HexCase::Lower ) );
-            }
-
 #if defined( SW_PLATFORM_WINDOWS )
             /** @brief CodeView 7(RSDS) 레코드 — 링커가 PE 디버그 디렉터리에 적는다(`/DEBUG`). */
             struct CodeViewRecord
@@ -91,9 +87,7 @@ namespace sw
                         const bool   bValidGnuBuildIDNote = pNote->n_type == NT_GNU_BUILD_ID && bGnu && pDesc + pNote->n_descsz <= pEnd;
                         if ( bValidGnuBuildIDNote )
                         {
-                            StringBuilder<constant::buffer::kMax256> text;
-                            appendHex( text, pDesc, pNote->n_descsz, false );
-                            pQuery->_result._id = text.c_str();
+                            pQuery->_result._id = HexUtil::encodeBytes( pDesc, pNote->n_descsz, HexCase::Lower );
                             return 1;
                         }
                         pCursor = pDesc + descSize;
@@ -125,21 +119,9 @@ namespace sw
             return result;
         if ( hModule == nullptr )
             return result;
-        // 버퍼가 모자라면 GetModuleFileNameW 는 잘라서 버퍼 크기를 돌려준다 - 다 담길 때까지 키운다(긴 경로 작업 트리의 모듈 경로가 잘려 다른 파일을 가리켰다).
-        wstring modulePath( constant::file::kMaxPathSize, L' ' );
-        while ( modulePath.size() <= constant::file::kMaxExtendedPathSize )
-        {
-            const DWORD written = GetModuleFileNameW( hModule, modulePath.data(), static_cast<DWORD>( modulePath.size() ) );
-            if ( written == 0 )
-                break;
-            if ( written < modulePath.size() )
-            {
-                modulePath.resize( written );
-                result._modulePath = StringUtil::utf16ToUTF8( modulePath.c_str() );
-                break;
-            }
-            modulePath.resize( modulePath.size() * 2 );
-        }
+        wstring modulePath;
+        if ( PlatformFileUtil::readModuleFilePath( hModule, modulePath ) )
+            result._modulePath = StringUtil::utf16ToUTF8( modulePath.c_str() );
         const uint8*            pBase = reinterpret_cast<const uint8*>( hModule );
         const IMAGE_NT_HEADERS* pNt   = static_cast<const IMAGE_NT_HEADERS*>( DynamicLibrary::findImageNtHeaders( pBase ) );
         if ( pNt == nullptr )
@@ -159,7 +141,7 @@ namespace sw
             text.appendFormat( "%#%#%#", Fmt( static_cast<uint32>( pRecord->_guid.Data1 ), Format().hexUpper().width( 8 ).zeroPad() ),
                                Fmt( static_cast<uint32>( pRecord->_guid.Data2 ), Format().hexUpper().width( 4 ).zeroPad() ),
                                Fmt( static_cast<uint32>( pRecord->_guid.Data3 ), Format().hexUpper().width( 4 ).zeroPad() ) );
-            Internal::appendHex( text, pRecord->_guid.Data4, sizeof( pRecord->_guid.Data4 ), true );
+            text.append( HexUtil::encodeBytes( pRecord->_guid.Data4, sizeof( pRecord->_guid.Data4 ), HexCase::Upper ) );
             text.appendFormat( "%#", Fmt( static_cast<uint32>( pRecord->_age ), Format().hexUpper() ) );
             result._id        = text.c_str();
             result._debugFile = pRecord->_arrPDBPath;

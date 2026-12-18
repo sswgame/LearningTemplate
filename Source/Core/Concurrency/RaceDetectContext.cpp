@@ -2,6 +2,8 @@
 
 #include "Core/Concurrency/RaceDetectContext.h"
 
+#include "Core/Concurrency/thread.h"
+
 #if defined( SW_DO_CHECKS )
     #include <cstdio>
     #include <functional>
@@ -28,7 +30,7 @@ namespace sw
          */
         uint64 currentThreadID()
         {
-            const uint64 id = static_cast<uint64>( std::hash<std::thread::id>{}( std::this_thread::get_id() ) );
+            const uint64 id = ThreadUtil::getCurrentThreadNumber();
             return ( id != 0 && id != kSharedReaders ) ? id : 1;
         }
 #endif
@@ -134,7 +136,7 @@ namespace sw
         const uint32                 writers = ( state >> kWriterBitShift ) & kCountMask;
         const DataRaceReportFunction pReport = s_reportFunctionSlot.get();
         // 보고 스택은 지금(늦게 들어온) 스레드 것뿐이다 — 먼저 들어와 있던 스레드(쓰기 · 읽기 주인)를 id 로 함께 적어 상대를 찾을 수 있게 한다.
-        // id 는 GL 컨텍스트 로그 · 크래시 보고와 같은 `std::hash<std::thread::id>` 값이라 렌더 스레드 등과 맞춰 볼 수 있다.
+        // id 는 GL 컨텍스트 로그 · 교착 보고와 같은 `ThreadUtil::getThreadNumber` 값이라 렌더 스레드 등과 맞춰 볼 수 있다.
         char arrMessage[256]{};
         (void)std::snprintf( arrMessage, sizeof( arrMessage ), "%s (this thread %llu, already inside: writer %llu, reader %llu)", pMessage,
                              static_cast<unsigned long long>( currentThreadID() ), static_cast<unsigned long long>( _writerThreadID.load( std::memory_order_relaxed ) ),

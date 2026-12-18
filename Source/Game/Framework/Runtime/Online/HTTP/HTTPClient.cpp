@@ -592,7 +592,7 @@ namespace sw
             }
         }
         // 1 ms 아래로 내리지 않는다 — 대기의 0 은 무제한(`commitWait`) · 기다리지 않음(`pollIO`)이라 시한을 지나치거나 헛돈다.
-        const uint32 waitMilli = static_cast<uint32>( MathUtil::max( waitTime.toMilliseconds(), static_cast<int64>( 1 ) ) );
+        const uint32 waitMilli = static_cast<uint32>( MathUtil::max( waitTime.toWaitMilliseconds(), 1 ) );
         if ( _ioThreadCount == 0 )
         {
             _progressBroadcast.cancelWait();

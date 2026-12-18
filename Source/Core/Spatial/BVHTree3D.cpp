@@ -6,6 +6,7 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Math/Frustum.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/Ray.h"
 
 namespace sw
 {
@@ -51,27 +52,6 @@ namespace sw
                         arrStack[stackCount++] = node._rightChild;
                 }
             }
-
-            /**
-             * @brief 광선을 축 하나의 슬랩으로 잘라 [inoutNear, inoutFar] 를 좁힙니다. 이 축에서 빗나가면 false 입니다.
-             * @details 슬랩 검사는 축마다 똑같아 세 축이 이것 하나를 씁니다(`Physics/Collision/SweepHit.cpp` 의 `clipSlab` 과 같은 모양).
-             *          이 축으로 나아가지 않으면 시작 좌표가 슬랩 안에 있는지만 봅니다.
-             */
-            static bool clipRaySlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear,
-                                     float32& inoutFar )
-            {
-                if ( MathUtil::abs( direction ) < MathUtil::kEpsilon )
-                    return slabMin <= origin && origin <= slabMax;
-
-                const float32 invDirection = 1.0f / direction;
-                float32       tEnter       = ( slabMin - origin ) * invDirection;
-                float32       tExit        = ( slabMax - origin ) * invDirection;
-                if ( tEnter > tExit )
-                    std::swap( tEnter, tExit );
-                inoutNear = MathUtil::max( inoutNear, tEnter );
-                inoutFar  = MathUtil::min( inoutFar, tExit );
-                return inoutNear <= inoutFar;
-            }
         };
     } // namespace
 
@@ -104,14 +84,9 @@ namespace sw
 
     void BVHTree3D::freeNode( int32 nodeIndex )
     {
+        // 칸은 비우지 않는다 — `allocateNode` 가 다시 줄 때 기본 노드로 덮는다.
         if ( 0 <= nodeIndex && static_cast<size_t>( nodeIndex ) < _listNode.size() )
-        {
-            _listNode[static_cast<size_t>( nodeIndex )]._parent     = constant::invalid_index::kInt32;
-            _listNode[static_cast<size_t>( nodeIndex )]._leftChild  = constant::invalid_index::kInt32;
-            _listNode[static_cast<size_t>( nodeIndex )]._rightChild = constant::invalid_index::kInt32;
-            _listNode[static_cast<size_t>( nodeIndex )]._handle     = SlotHandle{};
             _freeNode.push( static_cast<uint32>( nodeIndex ) );
-        }
     }
 
     void BVHTree3D::insert( SlotHandle handle, const AABB& bounds )
@@ -131,11 +106,6 @@ namespace sw
 
         insertLeaf( leafIndex );
         _mapHandleToNode[handle] = leafIndex;
-    }
-
-    void BVHTree3D::update( SlotHandle handle, const AABB& bounds )
-    {
-        insert( handle, bounds );
     }
 
     void BVHTree3D::remove( SlotHandle handle )
@@ -379,9 +349,9 @@ namespace sw
         {
             float32 tNear = 0.0f;
             float32 tFar  = maxDist;
-            return BVHTree3DInternal::clipRaySlab( origin._x, unitDirection._x, box._min._x, box._max._x, tNear, tFar ) &&
-                   BVHTree3DInternal::clipRaySlab( origin._y, unitDirection._y, box._min._y, box._max._y, tNear, tFar ) &&
-                   BVHTree3DInternal::clipRaySlab( origin._z, unitDirection._z, box._min._z, box._max._z, tNear, tFar );
+            return Ray::clipSlab( origin._x, unitDirection._x, box._min._x, box._max._x, tNear, tFar ) &&
+                   Ray::clipSlab( origin._y, unitDirection._y, box._min._y, box._max._y, tNear, tFar ) &&
+                   Ray::clipSlab( origin._z, unitDirection._z, box._min._z, box._max._z, tNear, tFar );
         };
         BVHTree3DInternal::collectOverlapping( _listNode, _rootIndex, rayIntersects, outListHandle );
     }

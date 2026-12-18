@@ -121,6 +121,8 @@ endforeach()
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/CoreMinimal.h" list_core_minimal_line ENCODING UTF-8 REGEX "^#include \"Core/[^\"]+\"")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/CoreMinimal.h")
 set(list_core_objects "")
+# 층 부분과 Core STATIC 이 같은 목록을 링크한다
+set(list_core_windows_system_library bcrypt comdlg32 ole32 shell32 dbghelp synchronization ntdll)
 foreach(layer IN LISTS list_core_layer)
 	set(part_name Core_layer${layer}_objects)
 	set(pch_entry_dir "${CMAKE_BINARY_DIR}/generated/sw/pchentry/corelayer${layer}")
@@ -151,12 +153,12 @@ foreach(layer IN LISTS list_core_layer)
 		target_compile_definitions(${part_name} PRIVATE SW_EXPORTS)
 	endif()
 	if(WIN32)
-		target_link_libraries(${part_name} PUBLIC bcrypt comdlg32 ole32 shell32 dbghelp synchronization ntdll)
+		target_link_libraries(${part_name} PUBLIC ${list_core_windows_system_library})
 	endif()
 	# `SW_LOG_TAG` · 등록자의 모듈 이름(`SW_REGISTRAR_MODULE` — Core 오브젝트가 들어가는 이미지 이름, Engine 과 같다)은 로그가 있는 층만 정의한다.
 	# 부분마다 pch 를 따로 지으므로(clang 은 pch 와 `-D` 가 다르면 거부) 정의가 달라도 된다.
 	if(NOT layer LESS SW_CORE_FOLDER_LAYER_Log)
-		target_compile_definitions(${part_name} PRIVATE "SW_LOG_TAG=\"Engine\"" "SW_REGISTRAR_MODULE=\"Engine\"")
+		sw_set_target_identity(${part_name} MODULE Engine)
 	endif()
 	sw_configure_pch(${part_name} "${pch_entry_dir}/pch.h")
 	sw_set_unity_build(${part_name})
@@ -183,7 +185,7 @@ target_link_libraries(Core PUBLIC sw_public_source_includes)
 target_link_libraries(Core PUBLIC sw_third_party_includes)
 
 if(WIN32)
-	target_link_libraries(Core PUBLIC bcrypt comdlg32 ole32 shell32 dbghelp synchronization ntdll)
+	target_link_libraries(Core PUBLIC ${list_core_windows_system_library})
 endif()
 
 # Engine 이 $<TARGET_OBJECTS:...> 를 가져갈 수 있도록 의존성을 드러낸다

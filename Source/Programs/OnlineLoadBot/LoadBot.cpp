@@ -7,7 +7,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Config/NetSendThrottleSettings.h"
@@ -35,7 +34,6 @@ namespace sw
             _transport.close();
             return false;
         }
-        _bOpen      = true;
         _failReason = NetDisconnectReason::None;
         _state      = _host.connect( NetConnectDesc{ serverAddress } ) ? State::Connecting : State::Failed;
         if ( _state == State::Failed )
@@ -45,18 +43,17 @@ namespace sw
 
     void LoadBotGameSession::stop()
     {
-        if ( _bOpen == false )
+        if ( _state == State::Idle )
             return;
         _host.disconnectAll();
         _host.update( LoadBotRunner::kRunStart ); // 끊김 패킷이 나가게 한 번 돈다
         _transport.close();
-        _bOpen = false;
         _state = State::Idle;
     }
 
     void LoadBotGameSession::update( MonotonicNanoseconds now )
     {
-        if ( _bOpen == false )
+        if ( _state == State::Idle )
             return;
         _host.update( now );
 
@@ -81,19 +78,7 @@ namespace sw
     {
         struct LoadBotInternal
         {
-            struct StatusName
-            {
-                SocialPresenceStatus _status;
-                string_view          _name;
-            };
-
-            static constexpr StatusName kArrStatusName[] = {
-                { SocialPresenceStatus::Online,  "online"},
-                {   SocialPresenceStatus::Away,    "away"},
-                {   SocialPresenceStatus::Busy,    "busy"},
-                { SocialPresenceStatus::InGame, "in_game"},
-                {SocialPresenceStatus::Offline, "offline"},
-            };
+            static_assert( SW_COUNT_OF( LoadBotStep::kArrPresenceStatus ) == static_cast<size_t>( SocialPresenceStatus::Count ), "상태 낱말 표는 SocialPresenceStatus 값 순서와 수가 같다" );
 
             static constexpr string_view kGameBuild           = "loadbot";
             static constexpr string_view kClientBuild         = "1.0.0";
@@ -110,17 +95,28 @@ namespace sw
             /** @brief 봇마다 다른 씨앗 — 시나리오 씨앗과 봇 번호를 섞는다(같은 씨앗 → 같은 난수열). */
             static uint64 makeBotKey( uint32 seed, int32 botIndex ) { return RandomMix::mix64( ( static_cast<uint64>( seed ) << 32 ) | static_cast<uint32>( botIndex ) ); }
 
-            static SocialPresenceStatus findStatus( string_view name )
+            /** @brief 시나리오 상태 낱말의 값입니다. 비면 online, 표에 없으면 빈 값입니다(시나리오 읽기가 이미 거절한다 — 대신할 값을 고르지 않는다). */
+            static optional<SocialPresenceStatus> findStatus( string_view name )
             {
-                for ( const StatusName& entry : kArrStatusName )
+                if ( name.empty() )
+                    return SocialPresenceStatus::Online;
+                for ( size_t index = 0; index < SW_COUNT_OF( LoadBotStep::kArrPresenceStatus ); ++index )
                 {
-                    if ( entry._name == name )
-                        return entry._status;
+                    if ( LoadBotStep::kArrPresenceStatus[index] == name )
+                        return static_cast<SocialPresenceStatus>( index );
                 }
-                return SocialPresenceStatus::Online;
+                return nullopt;
             }
         };
     } // namespace
+
+    template <typename... TArgs>
+    void LoadBot::finishStepFormat( const utf8* format, const TArgs&... args )
+    {
+        StringBuilder<constant::buffer::kMax64> errorKey; // 글 인자(열거 이름)도 받는다 — 키는 잘리면 안 된다
+        errorKey.appendFormat( format, args... );
+        finishStep( errorKey.view() );
+    }
 
     LoadBot::LoadBot( LoadBotRunner* pRunner, int32 botIndex )
         : _client{}
@@ -464,7 +460,7 @@ namespace sw
     void LoadBot::startLogin( const LoadBotStep& step )
     {
         _awaitKind      = AwaitKind::Response;
-        _bPasswordLogin = step._text == "password" ? SW_TRUE : SW_FALSE;
+        _bPasswordLogin = step._text == LoadBotStep::kLoginModePassword ? SW_TRUE : SW_FALSE;
         if ( _bPasswordLogin == SW_TRUE )
         {
             _pendingAccountOperation = AccountMethodName::Register;                              // 처음이면 가입 — 이름이 있으면 그대로 로그인
@@ -490,7 +486,7 @@ namespace sw
         {
             case LoadBotAction::DirectoryStatus:
             {
-                (void)_directoryClient.call<ServerDirectoryMethod::GetStatus>( SW_DELEGATE_METHOD( OnlineReplyDelegate<ServerDirectoryMethod::GetStatus>, &LoadBot::onDirectoryStatus, this ) );
+                callKit<ServerDirectoryMethod::GetStatus>( _directoryClient, ServerDirectoryMethod::GetStatus::Request{} );
                 return true;
             }
             case LoadBotAction::DirectoryAssign:
@@ -498,7 +494,7 @@ namespace sw
                 ServerAssignmentRequest request;
                 request._kind   = step._text.empty() ? string( LoadBotInternal::kDefaultKind ) : step._text;
                 request._region = region;
-                (void)_directoryClient.call<ServerDirectoryMethod::AssignServer>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<ServerDirectoryMethod::AssignServer>, &LoadBot::onDirectoryAssignment, this ) );
+                callKit<ServerDirectoryMethod::AssignServer>( _directoryClient, request ); // NoServer · Maintenance 결과는 실패로 센다
                 return true;
             }
             case LoadBotAction::ChatJoin:
@@ -526,8 +522,11 @@ namespace sw
             }
             case LoadBotAction::SocialPresence:
             {
+                const optional<SocialPresenceStatus> status = LoadBotInternal::findStatus( step._text );
+                if ( status.has_value() == false )
+                    return false;
                 SocialPresenceRequest request;
-                request._status = LoadBotInternal::findStatus( step._text );
+                request._status = *status;
                 request._text   = step._secondText;
                 callKit<SocialMethod::SetPresence>( _socialClient, request );
                 return true;
@@ -641,9 +640,7 @@ namespace sw
             }
             case LoadBotGameSession::State::Failed:
             {
-                StringBuilder<constant::buffer::kMax64> errorKey;
-                errorKey.appendFormat( "game.%#", getEnumName( _gameSession.getFailReason() ) );
-                finishStep( errorKey.view() );
+                finishStepFormat( "game.%#", getEnumName( _gameSession.getFailReason() ) );
                 return;
             }
             case LoadBotGameSession::State::Idle:
@@ -707,12 +704,10 @@ namespace sw
             {
                 if ( _tradeID != 0 )
                     (void)_tradeClient.cancel( _tradeID ); // 짝이 시한까지 기다리지 않게 닫는다
-                fixed_string<constant::buffer::kMax64> errorKey;
                 if ( reply._errorCode != 0 )
-                    errorKey.assignFormat( "code%#", reply._errorCode );
+                    finishStepFormat( "code%#", reply._errorCode );
                 else
-                    errorKey.assignFormat( "trade.result%#", static_cast<int64>( reply._result ) );
-                finishStep( errorKey.view() );
+                    finishStepFormat( "trade.result%#", static_cast<int64>( reply._result ) );
                 return;
             }
             if ( _tradeID == 0 )
@@ -726,10 +721,10 @@ namespace sw
         const bool bThisTrade = _tradeID != 0 && snapshot._tradeID == _tradeID && sideIndex.has_value();
         if ( bThisTrade && snapshot.isClosed() )
         {
-            fixed_string<constant::buffer::kMax64> errorKey;
             if ( snapshot._state != TradeState::Settled )
-                errorKey.assignFormat( "trade.closed%#", static_cast<int64>( snapshot._closeReason ) );
-            finishStep( errorKey.view() );
+                finishStepFormat( "trade.closed%#", static_cast<int64>( snapshot._closeReason ) );
+            else
+                finishStep( string_view{} );
             return;
         }
         if ( now >= _waitUntil )
@@ -788,14 +783,14 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax64> name;
         name.appendFormat( "bot%#_%#", _pRunner->getScenario()._seed, _botIndex );
-        return string( name.view() );
+        return name.toString();
     }
 
     string LoadBot::makeGuildName() const
     {
         StringBuilder<constant::buffer::kMax64> name;
         name.appendFormat( "lb%#_%#", _pRunner->getScenario()._seed, _botIndex );
-        return string( name.view() );
+        return name.toString();
     }
 
     string LoadBot::makeReceiptPayload( const string& productID )
@@ -804,7 +799,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> payload;
         payload.appendFormat( "%#|%#|lb%#.%#.%#.%#|ok", LoadBotInternal::kFakeStoreName, productID, _pRunner->getRunID(), _pRunner->getScenario()._seed, _botIndex, _sendSequence );
         ++_sendSequence;
-        return string( payload.view() );
+        return payload.toString();
     }
 
     void LoadBot::finishStep( string_view errorKey )
@@ -821,16 +816,12 @@ namespace sw
             return; // 내리는 중 · 늦게 온 응답
         if ( errorCode != 0 )
         {
-            fixed_string<constant::buffer::kMax64> errorKey;
-            errorKey.assignFormat( "code%#", errorCode );
-            finishStep( errorKey.view() );
+            finishStepFormat( "code%#", errorCode );
             return;
         }
         if ( result != 0 )
         {
-            StringBuilder<constant::buffer::kMax64> errorKey;
-            errorKey.appendFormat( "%#.result%#", toString( _pendingAction ), static_cast<int32>( result ) );
-            finishStep( errorKey.view() );
+            finishStepFormat( "%#.result%#", toString( _pendingAction ), static_cast<int32>( result ) );
             return;
         }
         finishStep( string_view{} );
@@ -863,7 +854,7 @@ namespace sw
         for ( const SocialNotification& notification : _listSocialNotification )
         {
             if ( notification._kind == SocialNotificationKind::FriendRequested ) // 받은 신청은 바로 수락한다(측정하지 않는다)
-                (void)_socialClient.call<SocialMethod::RespondFriend>( SocialRespondRequest{ notification._otherID, SW_TRUE }, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::RespondFriend>, &LoadBot::onFriendAccepted, this ) );
+                (void)_socialClient.call<SocialMethod::RespondFriend>( SocialRespondRequest{ notification._otherID, SW_TRUE }, OnlineReplyDelegate<SocialMethod::RespondFriend>{} );
         }
     }
 
@@ -915,23 +906,11 @@ namespace sw
                 finishStep( string_view{} );
                 return;
             }
-            fixed_string<constant::buffer::kMax64> errorKey;
-            errorKey.assignFormat( "wait_match.outcome%#", static_cast<int64>( assignment._result ) );
-            finishStep( errorKey.view() );
+            finishStepFormat( "wait_match.outcome%#", static_cast<int64>( assignment._result ) );
             return;
         }
         if ( now >= _waitUntil )
             finishStep( "wait_match.timeout" );
-    }
-
-    void LoadBot::onDirectoryStatus( const OnlineResult<ServerDirectoryStatus>& result )
-    {
-        finishWithResult( result._errorCode, 0 );
-    }
-
-    void LoadBot::onDirectoryAssignment( const OnlineResult<ServerAssignment>& result )
-    {
-        finishWithResult( result._errorCode, 0 );
     }
 
     void LoadBot::onGuildCreated( const OnlineResult<GuildInfoReply>& result )
@@ -939,10 +918,5 @@ namespace sw
         // 같은 씨앗으로 다시 돌리면(저장소가 남는 PostgreSQL) 게스트 계정이 같아 이미 길드에 있다 — 창고 단계가 그 길드를 쓴다
         const bool bAlreadyIn = result._errorCode == 0 && result._reply._result == SocialResult::AlreadyInGuild;
         finishWithResult( result._errorCode, bAlreadyIn ? uint8{ 0 } : static_cast<uint8>( result._reply._result ) );
-    }
-
-    void LoadBot::onFriendAccepted( const OnlineResult<SocialLinkReply>& reply )
-    {
-        (void)reply;
     }
 } // namespace sw

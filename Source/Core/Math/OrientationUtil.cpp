@@ -21,7 +21,7 @@ namespace sw
             return float3{ pitch, yaw, 0.0f };
         }
 
-        const float32 yaw         = MathUtil::atan2( unitForward._x, unitForward._z );
+        const float32 yaw         = computeYaw( unitForward );
         const float32 sinPitch    = MathUtil::sin( pitch );
         const float32 cosPitch    = MathUtil::cos( pitch );
         const float32 sinYaw      = MathUtil::sin( yaw );

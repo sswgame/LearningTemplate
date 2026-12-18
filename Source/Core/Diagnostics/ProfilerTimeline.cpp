@@ -34,6 +34,29 @@ namespace sw
 
         /** @brief 기록 중인 타임라인 수입니다(`ProfilerTimeline::isAnyTimelineRecording`). 네트워크 흐름 링이 메시지마다 읽는 프로세스 칸이다. */
         [[maybe_unused]] atomic<uint32> s_recordingTimelineCount{ 0 };
+
+        /**
+         * @brief 긴 캡처 목록 @p list 에 @p value 를 덧붙입니다. 캡처가 꺼졌으면 아무것도 하지 않고, 상한을 넘으면 @p bLongTruncated 를 세웁니다.
+         * @details 멈추는 쪽(`endLongCapture`)과 맞물린다: 바쁨 표시 @p bBusy 를 먼저 올리고 상한을 다시 읽는다(seq_cst) — 멈춘 뒤에는 덧붙이지 않거나, 멈추는 쪽이 끝나기를 기다린다.
+         *          @p prepare( limit ) 는 덧붙이기 전에 부른다(스레드 버퍼가 새 캡처면 비운다).
+         */
+        template <typename T, typename TPrepare>
+        void appendLongCapture( const atomic<uint32>& longLimit, atomic<bool>& bLongTruncated, atomic<bool>& bBusy, vector<T>& list, const T& value, TPrepare&& prepare )
+        {
+            if ( longLimit.load( std::memory_order_relaxed ) == 0 )
+                return;
+            bBusy.store( true, std::memory_order_seq_cst );
+            const uint32 limit = longLimit.load( std::memory_order_seq_cst );
+            if ( limit != 0 )
+            {
+                prepare( limit );
+                if ( list.size() < limit )
+                    list.push_back( value );
+                else
+                    bLongTruncated.store( true, std::memory_order_relaxed );
+            }
+            bBusy.store( false, std::memory_order_release );
+        }
     } // namespace
 } // namespace sw
 
@@ -76,6 +99,11 @@ namespace sw
         }
     }
 
+    uint32 ProfilerTimeline::getRegisteredThreadCount() const
+    {
+        return MathUtil::min( _threadCount.load( std::memory_order_acquire ), kMaxThread );
+    }
+
     ProfilerTimeline::ThreadBuffer* ProfilerTimeline::ensureThreadBuffer()
     {
         ThreadBufferCache&    cache         = t_threadBufferCache;
@@ -99,7 +127,7 @@ namespace sw
         cache._pOwner           = this;
         cache._slot             = kMaxThread;
         cache._pBuffer          = nullptr;
-        const uint32 registered = MathUtil::min( _threadCount.load( std::memory_order_acquire ), kMaxThread );
+        const uint32 registered = getRegisteredThreadCount();
         for ( uint32 bufferIndex = 0; bufferIndex < registered; ++bufferIndex )
         {
             ThreadBuffer* pExisting = _arrThreadBuffer[bufferIndex].load( std::memory_order_acquire );
@@ -129,7 +157,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax32> nameBuilder;
             nameBuilder.appendFormat( "Thread %#", index );
-            pBuffer->_name = string( nameBuilder.view() );
+            pBuffer->_name = nameBuilder.toString();
         }
         _arrThreadBuffer[index].store( pBuffer, std::memory_order_release );
         cache._slot    = index;
@@ -178,27 +206,15 @@ namespace sw
         pBuffer->_ring.push( event );
 
 #if !defined( SW_SHIPPING )
-        if ( _longLimit.load( std::memory_order_relaxed ) != 0 )
+        appendLongCapture( _longLimit, _bLongTruncated, pBuffer->_bLongBusy, pBuffer->_listLong, event, [this, pBuffer]( const uint32 limit )
         {
-            // 멈추는 쪽과 맞물린다: 바쁨 표시를 먼저 올리고 상한을 다시 읽는다(seq_cst) — 멈춘 뒤에는 덧붙이지 않거나, 멈추는 쪽이 끝나기를 기다린다.
-            pBuffer->_bLongBusy.store( true, std::memory_order_seq_cst );
-            const uint32 limit = _longLimit.load( std::memory_order_seq_cst );
-            if ( limit != 0 )
-            {
-                const uint32 epoch = _longEpoch.load( std::memory_order_relaxed );
-                if ( pBuffer->_longEpoch != epoch )
-                {
-                    pBuffer->_listLong.clear();
-                    pBuffer->_longEpoch = epoch;
-                    pBuffer->_listLong.reserve( MathUtil::min<uint32>( limit, 65536 ) );
-                }
-                if ( pBuffer->_listLong.size() < limit )
-                    pBuffer->_listLong.push_back( event );
-                else
-                    _bLongTruncated.store( true, std::memory_order_relaxed );
-            }
-            pBuffer->_bLongBusy.store( false, std::memory_order_release );
-        }
+            const uint32 epoch = _longEpoch.load( std::memory_order_relaxed );
+            if ( pBuffer->_longEpoch == epoch )
+                return;
+            pBuffer->_listLong.clear();
+            pBuffer->_longEpoch = epoch;
+            pBuffer->_listLong.reserve( MathUtil::min<uint32>( limit, 65536 ) );
+        } );
 #endif
     }
 
@@ -209,19 +225,7 @@ namespace sw
         _frameBeginRing.push( nanos );
 
 #if !defined( SW_SHIPPING )
-        if ( _longLimit.load( std::memory_order_relaxed ) != 0 )
-        {
-            _bLongFrameBusy.store( true, std::memory_order_seq_cst );
-            const uint32 limit = _longLimit.load( std::memory_order_seq_cst );
-            if ( limit != 0 )
-            {
-                if ( _listLongFrameBegin.size() < limit )
-                    _listLongFrameBegin.push_back( nanos );
-                else
-                    _bLongTruncated.store( true, std::memory_order_relaxed );
-            }
-            _bLongFrameBusy.store( false, std::memory_order_release );
-        }
+        appendLongCapture( _longLimit, _bLongTruncated, _bLongFrameBusy, _listLongFrameBegin, nanos, []( uint32 ) {} );
 #endif
     }
 
@@ -242,7 +246,7 @@ namespace sw
         if ( _longLimit.exchange( 0, std::memory_order_seq_cst ) == 0 )
             return;
         // 덧붙이는 중인 쓰기가 끝나기를 기다린다(바쁨 표시는 상한을 읽기 전에 올라간다).
-        const uint32 threadCount = MathUtil::min( _threadCount.load( std::memory_order_acquire ), kMaxThread );
+        const uint32 threadCount = getRegisteredThreadCount();
         for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
         {
             ThreadBuffer* pBuffer = _arrThreadBuffer[threadIndex].load( std::memory_order_acquire );
@@ -265,7 +269,7 @@ namespace sw
         outListFrameBegin        = _listLongFrameBegin;
         outTruncated             = _bLongTruncated.load( std::memory_order_relaxed );
         const uint32 epoch       = _longEpoch.load( std::memory_order_relaxed );
-        const uint32 threadCount = MathUtil::min( _threadCount.load( std::memory_order_acquire ), kMaxThread );
+        const uint32 threadCount = getRegisteredThreadCount();
         for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
         {
             const ThreadBuffer* pBuffer           = _arrThreadBuffer[threadIndex].load( std::memory_order_acquire );
@@ -314,7 +318,7 @@ namespace sw
     void ProfilerTimeline::collectSpan( uint64 beginNanos, uint64 endNanos, vector<ProfilerTimelineThread>& outListThread ) const
     {
         outListThread.clear();
-        const uint32 threadCount = MathUtil::min( _threadCount.load( std::memory_order_acquire ), kMaxThread );
+        const uint32 threadCount = getRegisteredThreadCount();
         for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
         {
             const ThreadBuffer* pBuffer = _arrThreadBuffer[threadIndex].load( std::memory_order_acquire );
@@ -352,7 +356,7 @@ namespace sw
         if ( tryGetRecentSpan( frameCount, beginNanos, endNanos ) == false )
             return 0;
         uint32       activeCount = 0;
-        const uint32 threadCount = MathUtil::min( _threadCount.load( std::memory_order_acquire ), kMaxThread );
+        const uint32 threadCount = getRegisteredThreadCount();
         for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
         {
             const ThreadBuffer* pBuffer = _arrThreadBuffer[threadIndex].load( std::memory_order_acquire );
@@ -368,7 +372,7 @@ namespace sw
 
     void ProfilerTimeline::clear()
     {
-        const uint32 threadCount = MathUtil::min( _threadCount.load( std::memory_order_acquire ), kMaxThread );
+        const uint32 threadCount = getRegisteredThreadCount();
         for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
         {
             ThreadBuffer* pBuffer = _arrThreadBuffer[threadIndex].load( std::memory_order_acquire );

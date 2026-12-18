@@ -131,11 +131,6 @@ namespace sw
         /** @brief 이미 남긴 사건을 전역 백엔드로 넘깁니다(미룬 줄 — `ScopedDeferredLog`). 사건의 시각 · 순번은 그대로입니다. */
         static void writeEventGlobal( const LogEvent& event );
         /**
-         * @brief `SW_LOG_ASSERT`(Debug)가 멈추기 전에 식 · 메시지 · 위치를 stderr 에 동기로 쓰고 비웁니다.
-         * @details 로거는 비동기라 멈추면 큐의 메시지를 잃을 수 있습니다(`SW_ASSERT` 의 `printAssertFailure` 와 같은 이유). 매크로가 이 함수를 거치지 않고는 멈출 수 없게 한 곳에 둡니다.
-         */
-        static void printAssertFailureToStderr( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line, const utf8* pFunction ) noexcept;
-        /**
          * @brief `SW_LOG_ASSERT` · `SW_ENSURE` 실패 한 건의 줄 밖 몸통입니다. 검사 구성은 stderr 에 동기로 쓰고 Error 줄(`SW_ASSERT_LOG_ID`)을 남긴 뒤 멈출지 정합니다(가로채기 · 대화상자).
          * @return 부른 자리에서 멈춰야 하면 true. 배포(Shipping)에서는 Error 줄만 남기고 늘 false 입니다. @p pFunction 은 배포에서 nullptr 입니다.
          */
@@ -183,6 +178,13 @@ namespace sw
          */
         template <typename... TArgs>
         static int32 consumeDiscarded( const TArgs&... args );
+
+    private:
+        /**
+         * @brief `SW_LOG_ASSERT`(Debug)가 멈추기 전에 식 · 메시지 · 위치를 stderr 에 동기로 쓰고 비웁니다(`reportAssertFailure` 가 부른다).
+         * @details 로거는 비동기라 멈추면 큐의 메시지를 잃을 수 있습니다(`SW_ASSERT` 의 `printAssertFailure` 와 같은 이유).
+         */
+        static void printAssertFailureToStderr( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line, const utf8* pFunction ) noexcept;
     };
 } // namespace sw
 
@@ -193,28 +195,17 @@ namespace sw
 //    없어서 덤프만으로 원인을 찾아야 한다. 그래서 언리얼처럼 카테고리 상세도로 자른다. 상한을 넘는 호출만 컴파일에서 사라지고, 그 아래는 Shipping 에도 남는다. 관례대로 Warning
 //    이상은 어떤 빌드에서도 남긴다.
 //
-//    SW_LOG_COMPILED_VERBOSITY 는 LogLevel 의 순서와 같은 숫자다. 아래 SW_LOG_VERBOSITY_* 가 그 이름이고,
-//    static_assert 가 열거자와 어긋나지 않게 지킨다. 전처리기 조건에는 열거자를 쓸 수 없어서 매크로가 필요하다.
+//    SW_LOG_COMPILED_VERBOSITY 는 LogLevel 의 숫자다. 그 이름 SW_LOG_VERBOSITY_* 는 LogRecord.h 에 있고 열거자가 그 값으로 정의된다.
 // ------------------------------------------------------------------------------
-
-/// @brief 수준 번호의 이름입니다. `SW_LOG_LEVEL_COMPILED( 2 )` 처럼 숫자로 적으면 읽는 사람이 2 가 무엇인지 알 수 없습니다.
-#define SW_LOG_VERBOSITY_ERROR   0
-#define SW_LOG_VERBOSITY_WARNING 1
-#define SW_LOG_VERBOSITY_INFO    2
-#define SW_LOG_VERBOSITY_TRACE   3
-static_assert( static_cast<int32>( sw::LogLevel::Error ) == SW_LOG_VERBOSITY_ERROR, "SW_LOG_VERBOSITY_ERROR 가 LogLevel 과 어긋났다" );
-static_assert( static_cast<int32>( sw::LogLevel::Warning ) == SW_LOG_VERBOSITY_WARNING, "SW_LOG_VERBOSITY_WARNING 이 LogLevel 과 어긋났다" );
-static_assert( static_cast<int32>( sw::LogLevel::Info ) == SW_LOG_VERBOSITY_INFO, "SW_LOG_VERBOSITY_INFO 가 LogLevel 과 어긋났다" );
-static_assert( static_cast<int32>( sw::LogLevel::Trace ) == SW_LOG_VERBOSITY_TRACE, "SW_LOG_VERBOSITY_TRACE 가 LogLevel 과 어긋났다" );
 
 #if !defined( SW_LOG_COMPILED_VERBOSITY )
     #if defined( SW_SHIPPING )
-    /// @brief 배포본은 Warning 까지만 컴파일합니다. Info · Trace 는 호출 자체가 사라집니다. 전용 서버 배포본은 Info 까지다(`cmake/Modules/Build/OutputLayout.cmake` 가 정의).
+  /// @brief 배포본은 Warning 까지만 컴파일합니다. Info · Trace 는 호출 자체가 사라집니다. 전용 서버 배포본은 Info 까지다(`cmake/Modules/Build/OutputLayout.cmake` 가 정의).
         #define SW_LOG_COMPILED_VERBOSITY SW_LOG_VERBOSITY_WARNING
     #elif defined( SW_DEBUG )
         #define SW_LOG_COMPILED_VERBOSITY SW_LOG_VERBOSITY_TRACE
     #else
-    /// @brief 개발(Release) 빌드는 Info 까지입니다. Trace 는 비용이 커서 뺍니다.
+  /// @brief 개발(Release) 빌드는 Info 까지입니다. Trace 는 비용이 커서 뺍니다.
         #define SW_LOG_COMPILED_VERBOSITY SW_LOG_VERBOSITY_INFO
     #endif
 #endif
@@ -253,13 +244,7 @@ namespace sw
 #define SW_LOG_FORMAT_OF_EXPAND( x )         x // MSVC 호환 전처리기는 __VA_ARGS__ 를 인자 하나로 넘긴다 - 한 번 더 펼쳐야 나뉜다
 #define SW_LOG_FORMAT_OF( ... )              SW_LOG_FORMAT_OF_EXPAND( SW_LOG_FORMAT_OF_IMPL( __VA_ARGS__, 0 ) )
 
-/// @brief 로그 서식을 컴파일에서 대조하는 문장입니다(`LogFormatCheck`).
-#define SW_LOG_CHECK_FORMAT( ... )                                                                                                                                        \
-    static_assert( ::sw::LogFormatCheck::hasMatchingArguments( SW_LOG_FORMAT_OF( __VA_ARGS__ ), decltype( ::sw::LogFormatCheck::countArguments( __VA_ARGS__ ) )::value ), \
-                   "log format: the number of placeholders and arguments differ" );                                                                                       \
-    static_assert( ::sw::FormatString::hasBareConversion( SW_LOG_FORMAT_OF( __VA_ARGS__ ) ) == false, "log format: write %# instead of a bare %d, %i, %u or %s" )
-
-/// @brief `SW_LOG_CHECK_FORMAT` 의 식 판입니다(값은 void).
+/// @brief 로그 서식을 컴파일에서 대조하는 식입니다(값은 void, `LogFormatCheck::require`). 문장 자리(`SW_LOG_*`)와 식 자리(`SW_ENSURE`)가 함께 쓴다.
 #define SW_LOG_REQUIRE_FORMAT( ... )                                                                                                                                                         \
     ::sw::LogFormatCheck::require<( ::sw::LogFormatCheck::hasMatchingArguments( SW_LOG_FORMAT_OF( __VA_ARGS__ ), decltype( ::sw::LogFormatCheck::countArguments( __VA_ARGS__ ) )::value ) ), \
                                   ( ::sw::FormatString::hasBareConversion( SW_LOG_FORMAT_OF( __VA_ARGS__ ) ) )>()
@@ -306,7 +291,7 @@ namespace sw::internal
 #define SW_LOG_WRITE( level, pID, ... )                                                                                         \
     do                                                                                                                          \
     {                                                                                                                           \
-        SW_LOG_CHECK_FORMAT( __VA_ARGS__ );                                                                                     \
+        SW_LOG_REQUIRE_FORMAT( __VA_ARGS__ );                                                                                   \
         if ( ::sw::Logger::shouldLog( level ) )                                                                                 \
             ::sw::internal::writeFormattedLog( level, SW_LOG_TAG, __FILE__, static_cast<int32>( __LINE__ ), pID, __VA_ARGS__ ); \
     } while ( false )
@@ -360,7 +345,7 @@ namespace sw::internal
 #define SW_LOG_ASSERT( expr, ... )                                                                                                                 \
     do                                                                                                                                             \
     {                                                                                                                                              \
-        SW_LOG_CHECK_FORMAT( __VA_ARGS__ );                                                                                                        \
+        SW_LOG_REQUIRE_FORMAT( __VA_ARGS__ );                                                                                                      \
         if ( !( expr ) )                                                                                                                           \
         {                                                                                                                                          \
             if ( ::sw::internal::reportFormattedAssert( SW_LOG_TAG, #expr, __FILE__, static_cast<int32>( __LINE__ ), SW_ASSERT_FUNCTION_SIGNATURE, \

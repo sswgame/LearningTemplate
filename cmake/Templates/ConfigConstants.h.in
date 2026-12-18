@@ -42,11 +42,8 @@ namespace sw::config
     inline constexpr const utf8* kFileSourceTree = "@SW_FILE_SOURCE_TREE@";
 
     // -------------------------------------------------------------------------
-    // 4) 리플렉션 템플릿 파일
+    // 4) 리플렉션 생성 파일
     // -------------------------------------------------------------------------
-    inline constexpr const utf8* kFileTplBuiltinFooter    = "@SW_FILE_TPL_BUILTIN_FOOTER@";
-    inline constexpr const utf8* kFileTplBuiltinHeader    = "@SW_FILE_TPL_BUILTIN_HEADER@";
-    inline constexpr const utf8* kFileTplBuiltinRegistrar = "@SW_FILE_TPL_BUILTIN_REGISTRAR@";
     /** @brief 리플렉션 대상마다 파서가 쓰는 타입 목록(`<FQN>\t<모듈>` 줄)입니다 — 콘텐츠 모듈 검사가 읽는다. */
     inline constexpr const utf8* kFileReflectedTypesList = "@SW_FILE_REFLECTED_TYPES_LIST@";
     /** @brief 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄)입니다 — 참조 칸 생성 목록이 읽는다. */
@@ -56,7 +53,6 @@ namespace sw::config
     inline constexpr const utf8* kExtReflectionGenMetaCpp = "@SW_EXT_REFLECTION_GEN_META_CPP@"; ///< 개발 전용 에디터 메타데이터 단위(배포는 짓지 않는다)
     inline constexpr const utf8* kExtReflectionGenHeader = "@SW_EXT_REFLECTION_GEN_HEADER@";
     inline constexpr const utf8* kExtReflectionGenInline = "@SW_EXT_REFLECTION_GEN_INLINE@"; ///< .cpp 입력의 산출물(`<이름>.cpp.gen.inl`, 그 .cpp 끝에서 include 한다)
-    inline constexpr const utf8* kExtReflectionTemplate  = "@SW_EXT_REFLECTION_TEMPLATE@";
     inline constexpr const utf8* kExtReflectionManifest     = "@SW_EXT_REFLECTION_MANIFEST@";
     inline constexpr const utf8* kFileReflectionFlagOps  = "@SW_FILE_REFLECTION_FLAG_OPS@";
     inline constexpr const utf8* kTextReflectionBanner   = "@SW_TEXT_REFLECTION_BANNER@";

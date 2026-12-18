@@ -200,6 +200,12 @@ namespace sw
 
 namespace sw
 {
+    NetSessionSubsystem* NetSessionSubsystem::findListening()
+    {
+        NetSessionSubsystem* const pSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
+        return pSession != nullptr && pSession->getRole() == NetSessionRole::Server ? pSession : nullptr;
+    }
+
     NetSessionSubsystem::NetSessionSubsystem( const AssetComposition& composition )
         : _listShard{}
         , _transportDecorator{}

@@ -609,6 +609,23 @@ namespace sw::editor
         return MathUtil::max( bounds.getSize().getLength() * kJacobianStepRatio, kMinJacobianStep );
     }
 
+    float32 MeshModifier::pickTextureChannel( const float4& color, int32 channel )
+    {
+        switch ( channel )
+        {
+            case 0:
+                return color._x;
+            case 1:
+                return color._y;
+            case 2:
+                return color._z;
+            case 3:
+                return color._w;
+            default:
+                return Color::getLuminance( float3{ color._x, color._y, color._z } );
+        }
+    }
+
     bool MeshModifier::packGPUTextureGrid( const MeshModifierContext& context, const string& assetPath, int32 channel, vector<float4>& outListValue )
     {
         const IMeshModifierInputs* pInputs = context.getInputs();
@@ -640,23 +657,6 @@ namespace sw::editor
             outListValue.push_back( float4{ listHeight[texel], listHeight[texel + 1], listHeight[texel + 2], listHeight[texel + 3] } );
         }
         return true;
-    }
-
-    float32 MeshModifier::pickTextureChannel( const float4& color, int32 channel )
-    {
-        switch ( channel )
-        {
-            case 0:
-                return color._x;
-            case 1:
-                return color._y;
-            case 2:
-                return color._z;
-            case 3:
-                return color._w;
-            default:
-                return Color::computeLuminance( color._x, color._y, color._z );
-        }
     }
 
     float32 MeshModifier::getComponent( const float3& value, uint32 axisIndex )

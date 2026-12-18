@@ -188,6 +188,23 @@ namespace sw
             , _reserved{ 0 }
         {
         }
+
+        /** @brief 등록 값이 되는 열거자입니다(선언 순서). 개수 표식과, 앞 열거자와 값이 겹친 열거자는 뺀다. */
+        vector<const ParsedEnumeratorInfo*> collectDistinctValues() const
+        {
+            vector<const ParsedEnumeratorInfo*> listDistinct;
+            for ( const ParsedEnumeratorInfo& enumerator : _listEnumerator )
+            {
+                bool bSkip = enumerator._name == _countEnumerator;
+                for ( const ParsedEnumeratorInfo* pSeen : listDistinct )
+                {
+                    bSkip = bSkip || pSeen->_value == enumerator._value;
+                }
+                if ( bSkip == false )
+                    listDistinct.push_back( &enumerator );
+            }
+            return listDistinct;
+        }
     };
 } // namespace sw
 
@@ -227,6 +244,17 @@ namespace sw
             , _reserved{ 0 }
         {
         }
+
+        /** @brief 쓰기 · 읽기 · 비교 · 정규 문자열이 볼 원소 종류입니다. 컨테이너(Vector · StaticArray, `_element` 가 있는 종류)는 원소까지 내려갑니다. */
+        const ParsedLayoutType& getLeaf() const noexcept
+        {
+            const ParsedLayoutType* pType = this;
+            while ( pType->_element != nullptr )
+            {
+                pType = pType->_element.get();
+            }
+            return *pType;
+        }
     };
 } // namespace sw
 
@@ -256,12 +284,10 @@ namespace sw
         string                       _watch;         ///< `Watch = "Save.Written"` — 이 이름의 자동화 감시 값
         string                       _units;         ///< `Units = m` — 단위 표(`ReflectUnit.h`)에 있어야 한다. 런타임 메타데이터 `PropertyMetadata::_unit` 으로 실린다. `Duration` 칸은 시간 단위가 필수다
         vector<pair<string, string>> _listCustomMeta;
-        string                       _containerType;
-        string                       _elementTypeName;
-        string                       _keyTypeName;
         /** @brief 타입 핸들(`TComponentHandle<T>`)의 대상 타입 `T` 입니다. 타입 핸들이 아니면 비어 있습니다. 이때 위 타입 이름은 내장 `ComponentHandle` 로 바뀌어 있습니다. */
-        string                          _handleTargetTypeName;
-        shared_ptr<ParsedContainerNode> _containerTree;
+        string _handleTargetTypeName;
+        /** @brief 값 형식의 컨테이너 트리 뿌리입니다. 컨테이너가 아니면 `_bIsContainer` 가 꺼진 노드입니다. */
+        ParsedContainerNode _container;
         /** @brief 레이아웃 스키마에서의 분류입니다. 필드면 늘 있고, 접근자 프로퍼티는 Ineligible 입니다. */
         shared_ptr<ParsedLayoutType> _layoutType;
         ParsedRangeExpr              _minRangeExpr; ///< `Min` 의 글입니다. 숫자 하나면 `_minRange` 에도 들어갑니다
@@ -271,24 +297,22 @@ namespace sw
          * @details 애노테이션 단계는 이름만 받아 두고, 선언을 아는 `PropertyResolver` 가 그 상수를 찾아 값을 `_maxCount` 에 넣습니다(`resolveMaxCountName`).
          *          상한의 기준을 C++ 상수 하나로 두려는 것입니다 — 숫자를 두 곳에 적으면 둘이 어긋나도 아무도 모릅니다.
          */
-        string        _maxCountName;
-        float32       _minRange;
-        float32       _maxRange;
-        float32       _uiMinRange; ///< `UIMin` — 슬라이더 범위(허용 범위와 따로)
-        float32       _uiMaxRange;
-        float32       _step;     ///< `Step` 양자화 간격입니다(`_bHasStep`)
-        uint32        _maxCount; ///< `MaxCount` 문자열 · 컨테이너 최대 길이입니다(`_bHasMaxCount`)
-        uint32        _line;     ///< 선언 줄입니다. 생성 오류 메시지에 씁니다
-        ContainerKind _containerKind;
-        uint8         _bIsBitField   : 1;
-        uint8         _bReadOnly     : 1;
-        uint8         _bXMLAttribute : 1;
-        uint8         _bAssetPath    : 1;
+        string  _maxCountName;
+        float32 _minRange;
+        float32 _maxRange;
+        float32 _uiMinRange; ///< `UIMin` — 슬라이더 범위(허용 범위와 따로)
+        float32 _uiMaxRange;
+        float32 _step;     ///< `Step` 양자화 간격입니다(`_bHasStep`)
+        uint32  _maxCount; ///< `MaxCount` 문자열 · 컨테이너 최대 길이입니다(`_bHasMaxCount`)
+        uint32  _line;     ///< 선언 줄입니다. 생성 오류 메시지에 씁니다
+        uint8   _bIsBitField   : 1;
+        uint8   _bReadOnly     : 1;
+        uint8   _bXMLAttribute : 1;
+        uint8   _bAssetPath    : 1;
         /** @brief 값이 쓰는 자리인 `DataPath` 칸입니다(PROPERTY(WriteTarget)). `AssetReferenceFields.list` 의 셋째 열이 `write` 다. */
         uint8 _bWriteTarget : 1;
         uint8 _bHasMinRange : 1;
         uint8 _bHasMaxRange : 1;
-        uint8 _bIsContainer : 1;
         uint8 _bTransient   : 1;
         /** @brief 값이 비어 있으면 직렬화에서 생략합니다(PROPERTY(SkipIfEmpty)). */
         uint8 _bSkipIfEmpty : 1;
@@ -356,11 +380,8 @@ namespace sw
             , _watch{}
             , _units{}
             , _listCustomMeta{}
-            , _containerType{}
-            , _elementTypeName{}
-            , _keyTypeName{}
             , _handleTargetTypeName{}
-            , _containerTree{ nullptr }
+            , _container{}
             , _layoutType{ nullptr }
             , _minRangeExpr{}
             , _maxRangeExpr{}
@@ -372,7 +393,6 @@ namespace sw
             , _step{ 0.0f }
             , _maxCount{ 0 }
             , _line{ 0 }
-            , _containerKind{ ContainerKind::None }
             , _bIsBitField{ SW_FALSE }
             , _bReadOnly{ SW_FALSE }
             , _bXMLAttribute{ SW_FALSE }
@@ -380,7 +400,6 @@ namespace sw
             , _bWriteTarget{ SW_FALSE }
             , _bHasMinRange{ SW_FALSE }
             , _bHasMaxRange{ SW_FALSE }
-            , _bIsContainer{ SW_FALSE }
             , _bTransient{ SW_FALSE }
             , _bSkipIfEmpty{ SW_FALSE }
             , _bRequired{ SW_FALSE }
@@ -416,6 +435,8 @@ namespace sw
          * @details 생성기(`ReflectionParserEmit`)는 libclang include 경로가 없어 AST 를 읽는 `DeclarationValidator` 를 include 하지 못한다. 그래서 DTO 에 둔다.
          */
         [[nodiscard]] int64 getDurationUnitNanoseconds() const noexcept { return ReflectUnit::getNanosecondsOf( ReflectUnit::getKindOf( _units ) ); }
+        /** @brief 값의 정규 타입 이름입니다. 컨테이너면 원소 타입입니다. */
+        const string& getLeafTypeName() const noexcept { return _container._bIsContainer == SW_TRUE ? _container._elementTypeName : _typeName; }
     };
 } // namespace sw
 
@@ -630,6 +651,17 @@ namespace sw
         {
         }
 
+        /** @brief 이 타입이 선언한 프로퍼티 중 C++ 이름이 @p memberName 인 것입니다. 없으면(기반의 이름 포함) nullptr 입니다. */
+        const ParsedPropertyInfo* findProperty( const string_view memberName ) const
+        {
+            for ( const ParsedPropertyInfo& prop : _listProperty )
+            {
+                if ( string_view( prop._memberName ) == memberName )
+                    return &prop;
+            }
+            return nullptr;
+        }
+
         bool needsTypeAPI() const noexcept { return _bReflectBody == SW_TRUE; }
         bool needsComponentFactory() const noexcept { return _bComponentFactory == SW_TRUE; }
         /**
@@ -729,7 +761,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax512> site;
             site.appendFormat( "%#:%#", path, line );
-            return string( site.view() );
+            return site.toString();
         }
     };
 } // namespace sw
