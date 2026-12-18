@@ -210,9 +210,11 @@ namespace sw
         /** @brief 드로우의 백엔드 몸통입니다. 개수가 0 인 드로우는 기반이 거르므로 오지 않는다. 인스턴스 없는 `draw` 도 인스턴스 1 개로 여기 온다. */
         virtual void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )                        = 0;
         virtual void drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance ) = 0;
-        /** @brief 간접 드로우의 백엔드 몸통입니다. 인자 · 개수 버퍼의 범위 · 정렬은 `validateIndirectArgs` 가 보았으니 백엔드는 다시 보지 않는다. */
-        virtual void drawIndirectNative( const RHICheckedIndirectArgs& args )                                              = 0;
-        virtual void drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )                                       = 0;
+        /**
+         * @brief 간접 드로우의 백엔드 몸통입니다(@p bIndexed 면 인덱스 판). 인자 · 개수 버퍼의 범위 · 정렬은 `validateIndirectArgs` 가 보았으니 백엔드는 다시 보지 않는다.
+         * @details 두 판은 부르는 API 와 인자 크기만 다르다. 개수 버퍼 · 멀티 드로우가 있는 백엔드는 길을 `RHIIndirectDrawPathInfo::select` 로 고른다.
+         */
+        virtual void drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed )                               = 0;
         virtual void dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) = 0;
         /** @brief 간접 디스패치의 백엔드 몸통입니다. 커맨드는 하나이고 개수 버퍼는 없다. */
         virtual void dispatchIndirectNative( const RHICheckedIndirectArgs& args ) = 0;

@@ -764,22 +764,29 @@ namespace sw
         }
     }
 
-    void D3D11RHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
+    void D3D11RHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed )
     {
-        // D3D11 에는 멀티 드로우도 countBuffer 도 없다. 커맨드마다 한 번씩 부른다.
-        // (countBuffer 는 GPU 가 정한 개수라 CPU 가 읽을 수 없으므로 커맨드 수를 상한으로 그대로 쓴다.)
-
+        // D3D11 에는 멀티 드로우도 개수 버퍼도 없다. 커맨드마다 한 번씩 부른다.
+        // (개수 버퍼는 GPU 가 정한 개수라 CPU 가 읽을 수 없으므로 커맨드 수를 상한으로 그대로 쓴다.)
         ID3D11Buffer* pArgumentBuffer = _pDevice->resolveBuffer( args.getArgumentBuffer() );
         if ( pArgumentBuffer == nullptr )
             return;
-
-        drawWith<false>( [&]( ID3D11DeviceContext& context )
+        const auto drawEach = [&]( ID3D11DeviceContext& context )
         {
+            const uint32 stride = static_cast<uint32>( bIndexed ? sizeof( RHIDrawIndexedIndirectCommand ) : sizeof( RHIDrawIndirectCommand ) );
             for ( uint32 commandIndex = 0; commandIndex < args.getCommandCount(); ++commandIndex )
             {
-                context.DrawInstancedIndirect( pArgumentBuffer, args.getArgumentOffset() + commandIndex * static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ) );
+                const uint32 offset = args.getArgumentOffset() + commandIndex * stride;
+                if ( bIndexed )
+                    context.DrawIndexedInstancedIndirect( pArgumentBuffer, offset );
+                else
+                    context.DrawInstancedIndirect( pArgumentBuffer, offset );
             }
-        } );
+        };
+        if ( bIndexed )
+            drawWith<true>( drawEach );
+        else
+            drawWith<false>( drawEach );
     }
 
     bool D3D11RHICommandContext::bindIndexBufferForDraw()
@@ -798,23 +805,6 @@ namespace sw
     {
         drawWith<true>( [&]( ID3D11DeviceContext& context )
         { context.DrawIndexedInstanced( indexCount, instanceCount, startIndex, baseVertex, startInstance ); } );
-    }
-
-    void D3D11RHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
-    {
-        // D3D11 에는 멀티 드로우도 개수 버퍼도 없다. 커맨드마다 한 번씩 부른다(`drawIndirect` 와 같다).
-
-        ID3D11Buffer* pArgumentBuffer = _pDevice->resolveBuffer( args.getArgumentBuffer() );
-        if ( pArgumentBuffer == nullptr )
-            return;
-
-        drawWith<true>( [&]( ID3D11DeviceContext& context )
-        {
-            for ( uint32 commandIndex = 0; commandIndex < args.getCommandCount(); ++commandIndex )
-            {
-                context.DrawIndexedInstancedIndirect( pArgumentBuffer, args.getArgumentOffset() + commandIndex * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
-            }
-        } );
     }
 
     void D3D11RHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )

@@ -684,8 +684,7 @@ namespace sw::test
         void   endRenderPassNative() override { ++_endNativeCount; }
         void   drawInstancedNative( uint32, uint32, uint32, uint32 ) override { ++_drawNativeCount; }
         void   drawIndexedInstancedNative( uint32, uint32, uint32, int32, uint32 ) override { ++_drawNativeCount; }
-        void   drawIndirectNative( const RHICheckedIndirectArgs& ) override { ++_drawNativeCount; }
-        void   drawIndexedIndirectNative( const RHICheckedIndirectArgs& ) override { ++_drawNativeCount; }
+        void   drawIndirectNative( const RHICheckedIndirectArgs&, bool ) override { ++_drawNativeCount; }
         void   dispatchComputeNative( uint32, uint32, uint32 ) override { ++_dispatchNativeCount; }
         void   dispatchIndirectNative( const RHICheckedIndirectArgs& ) override { ++_dispatchNativeCount; }
         void   transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override

@@ -3,8 +3,10 @@
 #include "Engine/Graphics/RHI/GL/OpenGLRHICommandContext.h"
 
 #include "Core/Container/EnumArray.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Graphics/RHI/Backend/RHIIndirectDrawPath.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -783,51 +785,81 @@ namespace sw
         _pDevice->_recordingState._bScissorEnabled = SW_TRUE;
     }
 
-    void OpenGLRHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
+    void OpenGLRHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed )
     {
         const uint32          argumentBufferOffset = args.getArgumentOffset();
         const uint32          drawCount            = args.getCommandCount();
         const RHIBufferHandle countBuffer          = args.getCountBuffer();
-        const uint32          countBufferOffset    = args.getCountOffset();
-
-        GLenum mode{ GL_TRIANGLES };
-        bindDrawPipeline( mode );
-
+        const GLuint          argumentBuffer       = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
+        const GLuint          countName            = countBuffer != nullptr ? _pDevice->resolveGlBuffer( countBuffer ) : 0;
+        // 개수 버퍼(4.6) → 멀티(4.3) → 하나씩. 준 개수 버퍼가 부서졌으면 걸린 GL_PARAMETER_BUFFER 없이 부르지 않고 버린다.
+        const bool                bCountSupported = bIndexed ? glad_glMultiDrawElementsIndirectCount != nullptr : glad_glMultiDrawArraysIndirectCount != nullptr;
+        const bool                bMultiDraw      = bIndexed ? glad_glMultiDrawElementsIndirect != nullptr : glad_glMultiDrawArraysIndirect != nullptr;
+        const RHIIndirectDrawPath path            = RHIIndirectDrawPathInfo::select( countBuffer != nullptr, bCountSupported, countName != 0, bMultiDraw );
+        if ( path == RHIIndirectDrawPath::Drop )
+        {
+            SW_LOG_ERROR_ONCE_ID( "OpenGL.IndirectCountBufferDestroyed", "OpenGL indirect draw: the count buffer %# is destroyed - the draw is dropped", countBuffer.getPacked() );
+            return;
+        }
+        if ( argumentBuffer == 0 )
+            return;
         // 메시를 걸지 않은 간접 드로우(GPU 입자 — SV_VertexID 로 정점을 만든다)는 정점 입력이 없는 PSO 라 빈 VAO 로 그린다(drawInstancedNative 와 같다).
-        const GLuint argumentBuffer = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
-        if ( argumentBuffer == 0 || bindVertexInputsForDraw() == false )
+        GLenum mode{ GL_TRIANGLES };
+        GLenum indexType{ GL_UNSIGNED_INT };
+        bool   bBound = false;
+        if ( bIndexed )
+        {
+            bBound = bindIndexedMeshForDraw( mode, indexType );
+        }
+        else
+        {
+            bindDrawPipeline( mode );
+            bBound = bindVertexInputsForDraw();
+        }
+        if ( bBound == false )
             return;
         glBindBuffer( GL_DRAW_INDIRECT_BUFFER, argumentBuffer );
 
-        constexpr GLsizei stride  = sizeof( RHIDrawIndirectCommand );
-        const void*       pOffset = reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset ) );
-
-        if ( countBuffer != nullptr && glad_glMultiDrawArraysIndirectCount != nullptr )
+        const GLsizei stride  = static_cast<GLsizei>( bIndexed ? sizeof( RHIDrawIndexedIndirectCommand ) : sizeof( RHIDrawIndirectCommand ) );
+        const void*   pOffset = reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset ) );
+        if ( path == RHIIndirectDrawPath::CountBuffer )
         {
-            const GLuint count = _pDevice->resolveGlBuffer( countBuffer );
-            if ( count != 0 )
-                glBindBuffer( GL_PARAMETER_BUFFER, count );
-            glMultiDrawArraysIndirectCount( mode, pOffset, static_cast<GLintptr>( countBufferOffset ),
-                                            static_cast<GLsizei>( drawCount ), stride );
+            glBindBuffer( GL_PARAMETER_BUFFER, countName );
+            const GLintptr countOffset = static_cast<GLintptr>( args.getCountOffset() );
+            if ( bIndexed )
+                glMultiDrawElementsIndirectCount( mode, indexType, pOffset, countOffset, static_cast<GLsizei>( drawCount ), stride );
+            else
+                glMultiDrawArraysIndirectCount( mode, pOffset, countOffset, static_cast<GLsizei>( drawCount ), stride );
             glBindBuffer( GL_PARAMETER_BUFFER, 0 );
         }
-        else if ( drawCount > 1 && glad_glMultiDrawArraysIndirect != nullptr )
+        else if ( path == RHIIndirectDrawPath::MultiDraw )
         {
-            glMultiDrawArraysIndirect( mode, pOffset, static_cast<GLsizei>( drawCount ), stride );
+            if ( bIndexed )
+                glMultiDrawElementsIndirect( mode, indexType, pOffset, static_cast<GLsizei>( drawCount ), stride );
+            else
+                glMultiDrawArraysIndirect( mode, pOffset, static_cast<GLsizei>( drawCount ), stride );
         }
-        else if ( glad_glDrawArraysIndirect != nullptr )
+        else
         {
             for ( uint32 commandIndex = 0; commandIndex < drawCount; ++commandIndex )
             {
-                const void* pCmdOffset =
-                    reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset + commandIndex * stride ) );
-                glDrawArraysIndirect( mode, pCmdOffset );
+                const void* pCmdOffset = reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset + commandIndex * stride ) );
+                if ( bIndexed )
+                    glDrawElementsIndirect( mode, indexType, pCmdOffset );
+                else
+                    glDrawArraysIndirect( mode, pCmdOffset );
             }
         }
-
         glBindBuffer( GL_DRAW_INDIRECT_BUFFER, 0 );
-        glBindVertexArray( 0 );
-        glBindBuffer( GL_ARRAY_BUFFER, 0 );
+        if ( bIndexed )
+        {
+            unbindIndexedMesh();
+        }
+        else
+        {
+            glBindVertexArray( 0 );
+            glBindBuffer( GL_ARRAY_BUFFER, 0 );
+        }
     }
 
     bool OpenGLRHICommandContext::bindIndexedMeshForDraw( uint32& outMode, uint32& outIndexType )
@@ -874,43 +906,6 @@ namespace sw
         unbindIndexedMesh();
     }
 
-    void OpenGLRHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
-    {
-        const uint32          argumentBufferOffset = args.getArgumentOffset();
-        const uint32          drawCount            = args.getCommandCount();
-        const RHIBufferHandle countBuffer          = args.getCountBuffer();
-        const uint32          countBufferOffset    = args.getCountOffset();
-        const GLuint          argumentBuffer       = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
-        GLenum                mode{ GL_TRIANGLES };
-        GLenum                indexType{ GL_UNSIGNED_INT };
-        if ( argumentBuffer == 0 || bindIndexedMeshForDraw( mode, indexType ) == false )
-            return;
-        glBindBuffer( GL_DRAW_INDIRECT_BUFFER, argumentBuffer );
-        constexpr GLsizei stride  = sizeof( RHIDrawIndexedIndirectCommand );
-        const void*       pOffset = reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset ) );
-        // drawIndirect 와 같은 순서 — 개수 버퍼(4.6) → 멀티(4.3) → 하나씩.
-        if ( countBuffer != nullptr && glad_glMultiDrawElementsIndirectCount != nullptr )
-        {
-            const GLuint count = _pDevice->resolveGlBuffer( countBuffer );
-            if ( count != 0 )
-                glBindBuffer( GL_PARAMETER_BUFFER, count );
-            glMultiDrawElementsIndirectCount( mode, indexType, pOffset, static_cast<GLintptr>( countBufferOffset ), static_cast<GLsizei>( drawCount ), stride );
-            glBindBuffer( GL_PARAMETER_BUFFER, 0 );
-        }
-        else if ( drawCount > 1 && glad_glMultiDrawElementsIndirect != nullptr )
-        {
-            glMultiDrawElementsIndirect( mode, indexType, pOffset, static_cast<GLsizei>( drawCount ), stride );
-        }
-        else if ( glad_glDrawElementsIndirect != nullptr )
-        {
-            for ( uint32 commandIndex = 0; commandIndex < drawCount; ++commandIndex )
-            {
-                glDrawElementsIndirect( mode, indexType, reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset + commandIndex * stride ) ) );
-            }
-        }
-        glBindBuffer( GL_DRAW_INDIRECT_BUFFER, 0 );
-        unbindIndexedMesh();
-    }
     void OpenGLRHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )
     {
         const uint32 argumentBufferOffset = args.getArgumentOffset();

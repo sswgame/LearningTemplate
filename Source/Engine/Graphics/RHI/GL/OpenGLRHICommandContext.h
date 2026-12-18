@@ -37,8 +37,7 @@ namespace sw
         void                     dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) override;
         void                     setViewportNative( const RHIViewport& viewport ) override;
         void                     setScissorRectNative( const RHIScissorRect& rect ) override;
-        void                     drawIndirectNative( const RHICheckedIndirectArgs& args ) override;
-        void                     drawIndexedIndirectNative( const RHICheckedIndirectArgs& args ) override;
+        void                     drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed ) override;
         void                     drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance ) override;
         void                     dispatchIndirectNative( const RHICheckedIndirectArgs& args ) override;
         void                     beginEventMarker( const utf8* pName ) override;

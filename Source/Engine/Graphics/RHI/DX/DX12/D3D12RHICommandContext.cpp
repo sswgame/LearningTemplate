@@ -4,8 +4,10 @@
 
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Log/LogOnce.h"
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
+#include "Engine/Graphics/RHI/Backend/RHIIndirectDrawPath.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIDevice.h"
 #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Graphics/RHI/DX/RHIDxRenderState.h"
@@ -627,21 +629,24 @@ namespace sw
         commandListForRecord()->RSSetScissorRects( 1, &scissor );
     }
 
-    void D3D12RHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
+    void D3D12RHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed )
     {
-        if ( _pDevice->_drawCommandSignature == nullptr )
+        ID3D12CommandSignature* const pSignature = bIndexed ? _pDevice->_drawIndexedCommandSignature.Get() : _pDevice->_drawCommandSignature.Get();
+        ID3D12Resource* const         pArgs      = _pDevice->resolveBuffer( args.getArgumentBuffer() );
+        if ( pSignature == nullptr || pArgs == nullptr )
             return;
-
-        ID3D12Resource* pArgs = _pDevice->resolveBuffer( args.getArgumentBuffer() );
-        if ( pArgs == nullptr )
+        // 개수 버퍼가 있으면 GPU 가 적어 둔 개수를 쓴다(커맨드 수는 상한). ExecuteIndirect 는 둘을 같이 받는다. 준 개수 버퍼가 부서졌으면 상한만큼 그리지 않고 버린다.
+        const RHIBufferHandle     countBuffer    = args.getCountBuffer();
+        ID3D12Resource* const     pCountResource = countBuffer != nullptr ? _pDevice->resolveBuffer( countBuffer ) : nullptr;
+        const RHIIndirectDrawPath path           = RHIIndirectDrawPathInfo::select( countBuffer != nullptr, true, pCountResource != nullptr, true );
+        if ( path == RHIIndirectDrawPath::Drop )
+        {
+            SW_LOG_ERROR_ONCE_ID( "D3D12.IndirectCountBufferDestroyed", "D3D12 indirect draw: the count buffer %# is destroyed - the draw is dropped", countBuffer.getPacked() );
             return;
-
-        if ( prepareDraw( false ) == false )
+        }
+        if ( prepareDraw( bIndexed ) == false )
             return;
-
-        // countBuffer 가 있으면 GPU 가 적어 둔 개수를 쓴다(커맨드 수는 상한). ExecuteIndirect 는 둘을 같이 받는다.
-        ID3D12Resource* pCountResource = ( args.getCountBuffer() != nullptr ) ? _pDevice->resolveBuffer( args.getCountBuffer() ) : nullptr;
-        commandListForRecord()->ExecuteIndirect( _pDevice->_drawCommandSignature.Get(), args.getCommandCount(), pArgs, args.getArgumentOffset(), pCountResource,
+        commandListForRecord()->ExecuteIndirect( pSignature, args.getCommandCount(), pArgs, args.getArgumentOffset(), pCountResource,
                                                  ( pCountResource != nullptr ) ? args.getCountOffset() : 0 );
     }
 
@@ -650,23 +655,6 @@ namespace sw
         if ( prepareDraw( true ) == false )
             return;
         commandListForRecord()->DrawIndexedInstanced( indexCount, instanceCount, startIndex, baseVertex, startInstance );
-    }
-
-    void D3D12RHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
-    {
-        if ( _pDevice->_drawIndexedCommandSignature == nullptr )
-            return;
-
-        ID3D12Resource* pArgs = _pDevice->resolveBuffer( args.getArgumentBuffer() );
-        if ( pArgs == nullptr )
-            return;
-
-        if ( prepareDraw( true ) == false )
-            return;
-        // 개수 버퍼가 있으면 GPU 가 적어 둔 개수를 쓴다(커맨드 수는 상한). `drawIndirect` 와 같다.
-        ID3D12Resource* pCountResource = ( args.getCountBuffer() != nullptr ) ? _pDevice->resolveBuffer( args.getCountBuffer() ) : nullptr;
-        commandListForRecord()->ExecuteIndirect( _pDevice->_drawIndexedCommandSignature.Get(), args.getCommandCount(), pArgs, args.getArgumentOffset(), pCountResource,
-                                                 ( pCountResource != nullptr ) ? args.getCountOffset() : 0 );
     }
 
     void D3D12RHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )

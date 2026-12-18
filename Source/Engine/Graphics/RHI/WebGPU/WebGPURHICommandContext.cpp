@@ -550,34 +550,25 @@ namespace sw
         wgpuRenderPassEncoderDrawIndexed( _state._renderPass, indexCount, instanceCount, startIndex, baseVertex, startInstance );
     }
 
-    void WebGPURHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
+    void WebGPURHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed )
     {
         // 멀티 드로우 · count 버퍼가 없다(`_bMultiDrawIndirect` 거짓) — 인자마다 한 번씩 낸다(DX11 의 루프와 같다). count 버퍼를 넘긴 호출은 능력을 무시한 결함이다.
         if ( args.getCountBuffer() != nullptr )
-            reportFatalError( "WebGPU drawIndirect with a count buffer - the backend reports no multi-draw-indirect" );
+            reportFatalError( "WebGPU %# with a count buffer - the backend reports no multi-draw-indirect", bIndexed ? "drawIndexedIndirect" : "drawIndirect" );
         const WebGPUBufferRecord* pArgs     = _pDevice->findBuffer( args.getArgumentBuffer() );
         const bool                bNoTarget = _state._renderPass == nullptr || pArgs == nullptr;
         if ( bNoTarget || prepareDraw() == false )
             return;
+        if ( bIndexed && prepareIndexBuffer() == false )
+            return;
+        const uint64 stride = bIndexed ? sizeof( RHIDrawIndexedIndirectCommand ) : sizeof( RHIDrawIndirectCommand );
         for ( uint32 drawIndex = 0; drawIndex < args.getCommandCount(); ++drawIndex )
         {
-            wgpuRenderPassEncoderDrawIndirect( _state._renderPass, pArgs->_buffer, args.getArgumentOffset() + drawIndex * sizeof( RHIDrawIndirectCommand ) );
-        }
-    }
-
-    void WebGPURHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
-    {
-        if ( args.getCountBuffer() != nullptr )
-            reportFatalError( "WebGPU drawIndexedIndirect with a count buffer - the backend reports no multi-draw-indirect" );
-        const WebGPUBufferRecord* pArgs     = _pDevice->findBuffer( args.getArgumentBuffer() );
-        const bool                bNoTarget = _state._renderPass == nullptr || pArgs == nullptr;
-        if ( bNoTarget || prepareDraw() == false )
-            return;
-        if ( prepareIndexBuffer() == false )
-            return;
-        for ( uint32 drawIndex = 0; drawIndex < args.getCommandCount(); ++drawIndex )
-        {
-            wgpuRenderPassEncoderDrawIndexedIndirect( _state._renderPass, pArgs->_buffer, args.getArgumentOffset() + drawIndex * sizeof( RHIDrawIndexedIndirectCommand ) );
+            const uint64 offset = args.getArgumentOffset() + drawIndex * stride;
+            if ( bIndexed )
+                wgpuRenderPassEncoderDrawIndexedIndirect( _state._renderPass, pArgs->_buffer, offset );
+            else
+                wgpuRenderPassEncoderDrawIndirect( _state._renderPass, pArgs->_buffer, offset );
         }
     }
 

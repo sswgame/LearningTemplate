@@ -616,7 +616,7 @@ namespace sw
             return;
         validateRootConstants( RHIBindPoint::Graphics, "drawIndirect" );
         recordIndirectArgsUse( args );
-        drawIndirectNative( args );
+        drawIndirectNative( args, false );
     }
 
     void IRHICommandContext::drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
@@ -640,7 +640,7 @@ namespace sw
             return;
         validateRootConstants( RHIBindPoint::Graphics, "drawIndexedIndirect" );
         recordIndirectArgsUse( args );
-        drawIndexedIndirectNative( args );
+        drawIndirectNative( args, true );
     }
 
     void IRHICommandContext::setComputePipelineState( RHIPipelineStateHandle pso )

@@ -60,8 +60,7 @@ namespace sw
         void                     dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) override;
         void                     setViewportNative( const RHIViewport& viewport ) override;
         void                     setScissorRectNative( const RHIScissorRect& rect ) override;
-        void                     drawIndirectNative( const RHICheckedIndirectArgs& args ) override;
-        void                     drawIndexedIndirectNative( const RHICheckedIndirectArgs& args ) override;
+        void                     drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed ) override;
         void                     drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance ) override;
         void                     dispatchIndirectNative( const RHICheckedIndirectArgs& args ) override;
         void                     beginEventMarker( const utf8* pName ) override;
@@ -85,29 +84,6 @@ namespace sw
         /** @brief 새 커맨드 버퍼에 기록을 시작합니다 — 걸린 것이 없다(`VulkanRecordingState` 를 되돌리는 자리와 짝이다). */
         void beginRecording() { resetBindings(); }
 
-        /** @enum IndirectDrawPath @brief 간접 드로우 하나를 내는 길입니다(`selectIndirectDrawPath`). */
-        enum class IndirectDrawPath : uint8
-        {
-            CountBuffer, ///< vkCmdDraw*IndirectCount 한 번
-            MultiDraw,   ///< vkCmdDraw*Indirect 한 번에 drawCount 개
-            EachCommand, ///< 멀티 드로우가 없어 커맨드마다 한 번
-            Drop,        ///< 준 개수 버퍼가 부서져 버린다
-        };
-        /**
-         * @brief 간접 드로우의 길을 고릅니다. 개수 버퍼 → 멀티 드로우 → 커맨드마다 차례다.
-         * @param bCountBufferGiven     부르는 쪽이 개수 버퍼를 줬는가
-         * @param bCountBufferSupported 장치가 개수 버퍼 그리기를 하는가(`_bDrawIndirectCount`)
-         * @param bCountBufferResolved  준 개수 버퍼가 산 VkBuffer 로 풀렸는가
-         * @details 개수 버퍼를 줬고 장치가 하는데 버퍼가 부서졌으면 버린다. 상한만큼 그리면 GPU 가 적지 않은 뒤쪽 인자까지 그린다.
-         *          장치가 못 하면 상한만큼 그리는 것이 `drawIndirect` 계약이다. 부르는 쪽은 `RHICapabilities::_bDrawIndirectCount` 로 압축 여부를 정한다.
-         */
-        static constexpr IndirectDrawPath selectIndirectDrawPath( bool bCountBufferGiven, bool bCountBufferSupported, bool bCountBufferResolved, uint32 drawCount, bool bMultiDrawIndirect )
-        {
-            if ( bCountBufferGiven && bCountBufferSupported )
-                return bCountBufferResolved ? IndirectDrawPath::CountBuffer : IndirectDrawPath::Drop;
-            return ( drawCount == 1 || bMultiDrawIndirect ) ? IndirectDrawPath::MultiDraw : IndirectDrawPath::EachCommand;
-        }
-
     private:
         /**
          * @brief 바뀐 셰이더 슬롯을 슬롯 세트(set 0)로 확정해 그 바인드 포인트에 바인딩하고 바뀐 루트 상수를 푸시합니다. 텍스처 세트(set 1)는 커맨드 버퍼마다 한 번 두 바인드 포인트에 바인딩합니다.
@@ -130,8 +106,6 @@ namespace sw
          * @return 슬롯 세트를 걸지 못했으면 false 이고 디스패치를 내지 않습니다.
          */
         [[nodiscard]] bool prepareDispatch();
-        /** @brief 간접 드로우를 기록합니다(@p bIndexed 면 인덱스 판). 길은 `selectIndirectDrawPath` 가 고릅니다. */
-        void recordIndirectDraw( const RHICheckedIndirectArgs& args, bool bIndexed );
 
         /** @brief 파이프라인이 선언한 바인딩(@p layout — 셰이더가 읽는 슬롯)에만 정점 버퍼를 겁니다. 읽는 슬롯이 비었거나 건 버퍼가 부서졌으면 알리고 false 이며 드로우를 버립니다. */
         [[nodiscard]] bool bindMeshVertexBufferForDraw( const RHIVertexLayout& layout );

@@ -8,6 +8,7 @@
 #include "Core/Log/LogOnce.h"
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
+#include "Engine/Graphics/RHI/Backend/RHIIndirectDrawPath.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
@@ -824,17 +825,7 @@ namespace sw
         vkCmdDrawIndexed( commandBuffer(), indexCount, instanceCount, startIndex, baseVertex, startInstance );
     }
 
-    void VulkanRHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
-    {
-        recordIndirectDraw( args, true );
-    }
-
-    void VulkanRHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
-    {
-        recordIndirectDraw( args, false );
-    }
-
-    void VulkanRHICommandContext::recordIndirectDraw( const RHICheckedIndirectArgs& args, bool bIndexed )
+    void VulkanRHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed )
     {
         static_assert( sizeof( VkDrawIndexedIndirectCommand ) == sizeof( RHIDrawIndexedIndirectCommand ), "the indexed indirect layout must match Vulkan's" );
         static_assert( sizeof( VkDrawIndirectCommand ) == sizeof( RHIDrawIndirectCommand ), "the indirect layout must match Vulkan's" );
@@ -842,9 +833,9 @@ namespace sw
         const RHIBufferHandle                      countBuffer = args.getCountBuffer();
         const VulkanRHIDevice::VulkanBufferRecord* pCount      = countBuffer != nullptr ? _pDevice->resolveAllocatedBuffer( countBuffer ) : nullptr;
         const uint32                               drawCount   = args.getCommandCount();
-        const IndirectDrawPath                     path        = selectIndirectDrawPath( countBuffer != nullptr, _pDevice->_bDrawIndirectCount != 0, pCount != nullptr && pCount->_buffer != VK_NULL_HANDLE,
-                                                                                         drawCount, _pDevice->_bMultiDrawIndirect != SW_FALSE );
-        if ( path == IndirectDrawPath::Drop )
+        const RHIIndirectDrawPath                  path        = RHIIndirectDrawPathInfo::select( countBuffer != nullptr, _pDevice->_bDrawIndirectCount != 0,
+                                                                                                  pCount != nullptr && pCount->_buffer != VK_NULL_HANDLE, _pDevice->_bMultiDrawIndirect != SW_FALSE );
+        if ( path == RHIIndirectDrawPath::Drop )
         {
             SW_LOG_ERROR_ONCE_ID( "Vulkan.IndirectCountBufferDestroyed", "Vulkan indirect draw: the count buffer %# is destroyed - the draw is dropped", countBuffer.getPacked() );
             return;
@@ -859,12 +850,12 @@ namespace sw
         const uint32                     stride  = static_cast<uint32>( bIndexed ? sizeof( VkDrawIndexedIndirectCommand ) : sizeof( VkDrawIndirectCommand ) );
         const uint32                     offset  = args.getArgumentOffset();
         VkCommandBuffer                  cmd     = commandBuffer();
-        if ( path == IndirectDrawPath::CountBuffer )
+        if ( path == RHIIndirectDrawPath::CountBuffer )
         {
             countFn( cmd, pArgs->_buffer, offset, pCount->_buffer, args.getCountOffset(), drawCount, stride );
             return;
         }
-        if ( path == IndirectDrawPath::MultiDraw )
+        if ( path == RHIIndirectDrawPath::MultiDraw )
         {
             drawFn( cmd, pArgs->_buffer, offset, drawCount, stride );
             return;
