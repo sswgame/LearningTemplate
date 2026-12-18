@@ -32,9 +32,20 @@ namespace sw
     /** @brief 곡선 위 한 위치입니다. */
     struct SplineSample
     {
+        static constexpr float32 kMinFlatLength = 1.0e-4f; ///< 이보다 짧은 수평 접선은 수직으로 본다
+
         float3  _position{};
         float3  _tangent{ 0.0f, 0.0f, 1.0f }; ///< 단위 접선(진행 방향)
         float32 _distance{ 0.0f };            ///< 시작부터의 호 길이(감긴 값)
+
+        /** @brief 진행 방향 오른쪽 수평 단위 벡터 (tz, 0, -tx) 를 수평 길이로 나눈 값입니다(`SplineProjection::getFlatRight` 와 같은 축). 접선이 수직이면 +X 입니다. */
+        float3 getFlatRight() const
+        {
+            const float32 length = MathUtil::sqrt( _tangent._x * _tangent._x + _tangent._z * _tangent._z );
+            if ( length < kMinFlatLength )
+                return float3{ 1.0f, 0.0f, 0.0f };
+            return float3{ _tangent._z / length, 0.0f, -_tangent._x / length };
+        }
     };
 } // namespace sw
 

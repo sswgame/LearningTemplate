@@ -1,6 +1,6 @@
 /**
- * @file AutosaveDataKindWatches.cpp
- * @brief `AutosaveDataKind` 의 자동화 감시 값입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
+ * @file AutosaveControllerWatches.cpp
+ * @brief `AutosaveController` 의 자동화 감시 값입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
  */
 #include "pch.h"
 

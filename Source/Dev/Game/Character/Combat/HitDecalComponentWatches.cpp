@@ -26,7 +26,7 @@ namespace sw
             /** @brief 감시 값 `Hit.DecalCount` 입니다. 대상이 지금까지 세운 맞음 데칼 수입니다. */
             [[nodiscard]] static bool tryGetDecalCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const HitDecalComponent* pDecals = query.findTargetComponent<HitDecalComponent>( "HitDecalComponent", outValue );
+                const HitDecalComponent* pDecals = query.findTargetComponent<HitDecalComponent>( outValue );
                 if ( pDecals == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pDecals->getSpawnedCount() ) );

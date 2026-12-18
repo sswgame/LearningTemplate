@@ -232,7 +232,7 @@ namespace sw
              */
             [[nodiscard]] static bool readPlacement( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const HousingPlotComponent* pPlot = query.findTargetComponent<HousingPlotComponent>( "housing plot", outValue );
+                const HousingPlotComponent* pPlot = query.findTargetComponent<HousingPlotComponent>( outValue );
                 if ( pPlot == nullptr )
                     return false;
                 uint32                  placementID = 0;

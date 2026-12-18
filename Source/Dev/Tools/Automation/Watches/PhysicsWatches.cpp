@@ -188,7 +188,7 @@ namespace sw
         /** @brief 감시 값 `Cloth.HorizontalOffset` 입니다. 대상 천의 아랫줄 가운데가 윗줄 가운데에서 수평으로 벗어난 거리(m)입니다 — 바람에 날린 정도. */
         [[nodiscard]] bool tryGetClothHorizontalOffset( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const ClothComponent* pCloth = query.findTargetComponent<ClothComponent>( "Cloth", outValue );
+            const ClothComponent* pCloth = query.findTargetComponent<ClothComponent>( outValue );
             if ( pCloth == nullptr )
                 return false;
             const vector<float3>& listVertex = pCloth->getVertices();
@@ -211,7 +211,7 @@ namespace sw
         template <bool bHighest>
         [[nodiscard]] bool tryGetClothHeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const ClothComponent* pCloth = query.findTargetComponent<ClothComponent>( "cloth", outValue );
+            const ClothComponent* pCloth = query.findTargetComponent<ClothComponent>( outValue );
             if ( pCloth == nullptr || pCloth->getVertices().empty() )
                 return false;
             float32 height = pCloth->getVertices().front()._y;

@@ -11,14 +11,16 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
+
 namespace sw
 {
     template <typename TComponent>
-    const TComponent* AutomationWatchQuery::findTargetComponent( const utf8* pWhat, AutomationWatchValue& outValue ) const
+    const TComponent* AutomationWatchQuery::findTargetComponent( AutomationWatchValue& outValue ) const
     {
         const TComponent* pComponent = _pTargetObject != nullptr ? _pTargetObject->getComponent<TComponent>() : nullptr;
         if ( pComponent == nullptr )
-            outValue.setText( describeMissing( pWhat ) );
+            outValue.setText( describeMissing( TComponent::StaticType()->_name.c_str() ) );
         return pComponent;
     }
 

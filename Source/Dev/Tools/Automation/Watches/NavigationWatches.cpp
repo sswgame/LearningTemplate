@@ -148,7 +148,7 @@ namespace sw
             /** @brief 감시 값 `Nav.AgentStatus` — 대상의 내비메시 에이전트 이동 상태 글(`Idle` · `Moving` · `Arrived` · `Failed`)입니다. 에이전트가 없으면 값이 없습니다. */
             [[nodiscard]] static bool tryGetAgentStatus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const NavMeshAgentComponent* pAgent = query.findTargetComponent<NavMeshAgentComponent>( "navmesh agent", outValue );
+                const NavMeshAgentComponent* pAgent = query.findTargetComponent<NavMeshAgentComponent>( outValue );
                 if ( pAgent == nullptr )
                     return false;
                 outValue.setEnum( pAgent->getMoveStatus() );

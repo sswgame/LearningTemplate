@@ -123,7 +123,6 @@ namespace sw
         };
     } // namespace
 
-    // 등록 줄은 기능 파일로 옮길 때(165e16647c) 빠졌다 — 함수만 남아 명령이 없었다.
     SW_DEBUG_HUD_SECTION( quest, "quest", "Quests", PlayerStateDebugSectionsInternal::kQuestHUDOrder, DebugHUDSectionFlag::kNone, &PlayerStateDebugSectionsInternal::writeQuest );
     SW_DEBUG_HUD_SECTION( progress, "progress", "Progress (flags, wallet, bag)", PlayerStateDebugSectionsInternal::kProgressHUDOrder, DebugHUDSectionFlag::kNone, &PlayerStateDebugSectionsInternal::writeProgress );
 } // namespace sw

@@ -181,7 +181,7 @@ namespace sw
         /** @brief 감시 값 `Camera.DrawnAspect` 입니다. 대상 오브젝트의 카메라가 마지막으로 그린 뷰의 가로세로 비이고, 그린 적이 없으면 0 입니다. */
         [[nodiscard]] bool tryGetCameraDrawnAspect( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const CameraComponent* pCamera = query.findTargetComponent<CameraComponent>( "CameraComponent", outValue );
+            const CameraComponent* pCamera = query.findTargetComponent<CameraComponent>( outValue );
             if ( pCamera == nullptr )
                 return false;
             outValue.setNumber( static_cast<float64>( pCamera->getDrawnAspect() ) );

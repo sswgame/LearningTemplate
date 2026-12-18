@@ -19,7 +19,7 @@ namespace sw
         /** @brief 감시 값 `PairedAnimation.SessionState` — 대상 오브젝트의 `PairedAnimationComponent` 가 마지막으로 시작한 세션의 상태(0 Idle · 1 Playing · 2 Finished · 3 Aborted). */
         [[nodiscard]] bool tryGetPairedSessionState( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const PairedAnimationComponent* pComponent = query.findTargetComponent<PairedAnimationComponent>( "PairedAnimationComponent", outValue );
+            const PairedAnimationComponent* pComponent = query.findTargetComponent<PairedAnimationComponent>( outValue );
             if ( pComponent == nullptr )
                 return false;
             outValue.setEnum( pComponent->getSessionState() );

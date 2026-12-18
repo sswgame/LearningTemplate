@@ -314,16 +314,10 @@ namespace sw
     {
         struct BoatWatchesInternal
         {
-            /** @brief 질의 대상의 배입니다. 없으면 까닭을 적고 nullptr 입니다. */
-            static const BoatComponent* findTargetBoat( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                return query.findTargetComponent<BoatComponent>( "Boat", outValue );
-            }
-
             /** @brief 감시 값 `Boat.ForwardSpeed` 입니다. 선수 방향 속도(m/s, 땅 기준)입니다. */
             [[nodiscard]] static bool tryGetForwardSpeed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const BoatComponent* pBoat = findTargetBoat( query, outValue );
+                const BoatComponent* pBoat = query.findTargetComponent<BoatComponent>( outValue );
                 if ( pBoat == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pBoat->getState()._forwardSpeed ) );
@@ -333,7 +327,7 @@ namespace sw
             /** @brief 감시 값 `Boat.TurnRadius` 입니다. 선수 방향 속도 / 위 축 회전 속도(m)이고, 거의 돌지 않으면 글 `straight` 입니다. */
             [[nodiscard]] static bool tryGetTurnRadius( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const BoatComponent* pBoat = findTargetBoat( query, outValue );
+                const BoatComponent* pBoat = query.findTargetComponent<BoatComponent>( outValue );
                 if ( pBoat == nullptr )
                     return false;
                 const BoatState& state = pBoat->getState();
@@ -347,7 +341,7 @@ namespace sw
             /** @brief 감시 값 `Boat.RollPeak` 입니다. 최근 4 ~ 8 초의 옆 기울기 크기 최댓값(rad)입니다. */
             [[nodiscard]] static bool tryGetRollPeak( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const BoatComponent* pBoat = findTargetBoat( query, outValue );
+                const BoatComponent* pBoat = query.findTargetComponent<BoatComponent>( outValue );
                 if ( pBoat == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pBoat->getRollPeak() ) );
@@ -357,7 +351,7 @@ namespace sw
             /** @brief 감시 값 `Boat.PitchPeak` 입니다. 최근 4 ~ 8 초의 앞뒤 기울기 크기 최댓값(rad)입니다. */
             [[nodiscard]] static bool tryGetPitchPeak( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const BoatComponent* pBoat = findTargetBoat( query, outValue );
+                const BoatComponent* pBoat = query.findTargetComponent<BoatComponent>( outValue );
                 if ( pBoat == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pBoat->getPitchPeak() ) );
@@ -367,7 +361,7 @@ namespace sw
             /** @brief 감시 값 `Boat.SailForce` 입니다. 마지막 스텝에 돛이 낸 앞 힘(N)입니다. */
             [[nodiscard]] static bool tryGetSailForce( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const BoatComponent* pBoat = findTargetBoat( query, outValue );
+                const BoatComponent* pBoat = query.findTargetComponent<BoatComponent>( outValue );
                 if ( pBoat == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pBoat->getState()._sailForce ) );
@@ -390,7 +384,7 @@ namespace sw
             /** @brief 감시 값 `Water.RiverPointCount` 입니다. 대상 물의 강 경로 점 수입니다(스플라인 어댑터가 몰면 곡선을 샘플한 수). */
             [[nodiscard]] static bool tryGetRiverPointCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const WaterBodyComponent* pWater = query.findTargetComponent<WaterBodyComponent>( "water body", outValue );
+                const WaterBodyComponent* pWater = query.findTargetComponent<WaterBodyComponent>( outValue );
                 if ( pWater == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pWater->getRiverPoints().size() ) );
@@ -452,7 +446,7 @@ namespace sw
             /** @brief 감시 값 `Surface.GroundKind` 입니다. 대상의 `GroundSurfaceComponent` 가 마지막으로 읽은 표면 종류입니다(디딘 것이 없으면 값이 없다). */
             [[nodiscard]] static bool tryGetGroundKind( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const GroundSurfaceComponent* pGround = query.findTargetComponent<GroundSurfaceComponent>( "GroundSurfaceComponent", outValue );
+                const GroundSurfaceComponent* pGround = query.findTargetComponent<GroundSurfaceComponent>( outValue );
                 if ( pGround == nullptr )
                     return false;
                 if ( pGround->getGroundKind().empty() )
@@ -467,7 +461,7 @@ namespace sw
             /** @brief 감시 값 `Surface.MoveScale` 입니다. 대상 캐릭터 컨트롤러가 지난 물리 프레임에 걷는 속도에 곱한 계수입니다. */
             [[nodiscard]] static bool tryGetMoveScale( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const CharacterControllerComponent* pController = query.findTargetComponent<CharacterControllerComponent>( "CharacterControllerComponent", outValue );
+                const CharacterControllerComponent* pController = query.findTargetComponent<CharacterControllerComponent>( outValue );
                 if ( pController == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pController->getMoveScale() ) );

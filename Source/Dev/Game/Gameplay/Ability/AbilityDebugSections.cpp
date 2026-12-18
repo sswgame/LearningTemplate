@@ -58,15 +58,10 @@ namespace sw
                     label.assignFormatTruncated( "effect %#", pEffect->_spec._pDef->_id.c_str() );
                     writer.addLine( label.view(), value.view() );
                 }
-                StringBuilder<constant::buffer::kMax512> tags;
-                for ( const TagID& tag : pAbility->getOwnedTagCounts().getTags().getTags() )
-                {
-                    const utf8* pName = tag.getString();
-                    if ( tags.size() > 0 )
-                        tags.append( ", " );
-                    tags.append( pName != nullptr ? pName : "?" );
-                }
-                writer.addLine( "tags", tags.size() == 0 ? string_view( "-" ) : tags.view() );
+                string tags;
+                StringUtil::appendJoined( tags, pAbility->getOwnedTagCounts().getTags().getTags(), ", ", []( const TagID& tag )
+                { return tag.getString() != nullptr ? tag.getString() : "?"; } );
+                writer.addLine( "tags", tags.empty() ? string_view( "-" ) : string_view( tags ) );
                 vector<AbilityEffectLogEntry> listLog;
                 pAbility->collectEffectLog( listLog );
                 for ( auto it = listLog.rbegin(); it != listLog.rend() && ++lineCount <= GameplayDebugTarget::kMaxLines; ++it )

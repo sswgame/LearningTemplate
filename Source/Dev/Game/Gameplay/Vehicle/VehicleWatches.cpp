@@ -25,7 +25,7 @@ namespace sw
         /** @brief 감시 값 `Pawn.Seat` 입니다. 폰이 앉은 좌석의 탈것 오브젝트 이름이고, 앉지 않았으면 `none` 입니다. */
         [[nodiscard]] bool tryGetPawnSeat( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const PawnComponent* pPawn = query.findTargetComponent<PawnComponent>( "pawn", outValue );
+            const PawnComponent* pPawn = query.findTargetComponent<PawnComponent>( outValue );
             if ( pPawn == nullptr )
                 return false;
             const VehicleSeatComponent* pSeat = VehicleSeatComponent::findSeatOf( *pPawn );

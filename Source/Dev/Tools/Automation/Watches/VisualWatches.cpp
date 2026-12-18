@@ -109,7 +109,7 @@ namespace sw
             /** @brief 감시 값 `Mesh.LODIndex` — 대상 오브젝트 첫 메시 컴포넌트의 지금 단계입니다. */
             [[nodiscard]] static bool tryGetLODIndex( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const MeshComponent* pMesh = query.findTargetComponent<MeshComponent>( "mesh component", outValue );
+                const MeshComponent* pMesh = query.findTargetComponent<MeshComponent>( outValue );
                 if ( pMesh == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pMesh->getLODIndex() ) );
@@ -129,7 +129,7 @@ namespace sw
             /** @brief 감시 값 `Light.Intensity` 입니다. 대상 빛의 지금 세기(적은 세기 × 날씨 배율)입니다. */
             [[nodiscard]] static bool tryGetIntensity( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const LightComponent* pLight = query.findTargetComponent<LightComponent>( "Light", outValue );
+                const LightComponent* pLight = query.findTargetComponent<LightComponent>( outValue );
                 if ( pLight == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pLight->getIntensity() ) );
@@ -175,7 +175,7 @@ namespace sw
             /** @brief 감시 값 `VFX.ParticlesInBox` 입니다. 대상 효과의 CPU 입자 가운데 월드 상자 key("최소 x y z 최대 x y z") 안에 있는 수입니다. */
             [[nodiscard]] static bool tryGetParticlesInBox( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const VFXComponent* pEffect = query.findTargetComponent<VFXComponent>( "VFXComponent", outValue );
+                const VFXComponent* pEffect = query.findTargetComponent<VFXComponent>( outValue );
                 if ( pEffect == nullptr )
                     return false;
                 float32 arrBound[6]{};

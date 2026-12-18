@@ -82,7 +82,6 @@ namespace sw
         };
     } // namespace
 
-    // 등록 줄은 기능 파일로 옮길 때(165e16647c) 빠졌다 — 함수만 남아 명령이 없었다.
     SW_DEV_COMMAND( CheatGive, "cheat.give", "cheat.give <itemID> [count]", "Add items to the player's inventory (partly when slots or weight run out)", &PlayerStateDevCommandsInternal::runGive );
     SW_DEV_COMMAND( CheatMoney, "cheat.money", "cheat.money <amount> [currency]", "Add money to the player's wallet (default currency when none is given)", &PlayerStateDevCommandsInternal::runMoney );
 } // namespace sw

@@ -113,7 +113,7 @@ namespace sw
             /** @brief 질의 감시 값 `Animation.BoneX` 입니다. 대상 오브젝트의 스켈레탈 메시에서 본 `key` 의 월드 X(m)입니다(지난 포즈의 모델 공간 × 유닛의 월드). */
             [[nodiscard]] static bool tryGetBoneX( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SkeletalMeshComponent* pMesh = query.findTargetComponent<SkeletalMeshComponent>( "SkeletalMeshComponent", outValue );
+                const SkeletalMeshComponent* pMesh = query.findTargetComponent<SkeletalMeshComponent>( outValue );
                 if ( pMesh == nullptr )
                     return false;
                 float4x4 boneModel;
@@ -130,7 +130,7 @@ namespace sw
             /** @brief 질의 감시 값 `Animation.MorphWeight` 입니다. 대상 오브젝트가 그리는 메시의 모프 타깃 `key` 의 지난 프레임 가중치입니다(표정 · 비즘 · 커브가 더해진 값). */
             [[nodiscard]] static bool tryGetMorphWeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SkeletalMeshComponent* pMesh = query.findTargetComponent<SkeletalMeshComponent>( "SkeletalMeshComponent", outValue );
+                const SkeletalMeshComponent* pMesh = query.findTargetComponent<SkeletalMeshComponent>( outValue );
                 if ( pMesh == nullptr )
                     return false;
                 const optional<uint32> targetIndex = pMesh->findMorphTargetIndex( hashed_string( query._key ) );
@@ -146,7 +146,7 @@ namespace sw
             /** @brief 질의 감시 값 `Facial.Speaking` 입니다. 대상 오브젝트의 얼굴이 말하는 중이면 1 입니다. */
             [[nodiscard]] static bool tryGetSpeaking( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const FacialAnimationComponent* pFace = query.findTargetComponent<FacialAnimationComponent>( "FacialAnimationComponent", outValue );
+                const FacialAnimationComponent* pFace = query.findTargetComponent<FacialAnimationComponent>( outValue );
                 if ( pFace == nullptr )
                     return false;
                 outValue.setNumber( pFace->isSpeaking() ? 1.0 : 0.0 );
@@ -191,7 +191,7 @@ namespace sw
             /** @brief 질의 감시 값 `Animation.State` 입니다. 대상 오브젝트의 애니메이터가 지금 재생하는 상태(클립) 이름입니다. */
             [[nodiscard]] static bool tryGetState( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SkeletalAnimatorComponent* pAnimator = query.findTargetComponent<SkeletalAnimatorComponent>( "SkeletalAnimatorComponent", outValue );
+                const SkeletalAnimatorComponent* pAnimator = query.findTargetComponent<SkeletalAnimatorComponent>( outValue );
                 if ( pAnimator == nullptr )
                     return false;
                 outValue.setText( pAnimator->getCurrentStateName().c_str() );

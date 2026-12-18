@@ -82,7 +82,7 @@ namespace sw
             /** @brief 감시 값 `TestbedNav.TestPathLength` — 탐침이 마지막으로 받은 비동기 경로의 길이(m)입니다. 아직 받지 못했으면 값이 없습니다. */
             [[nodiscard]] static bool readPathLength( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const NavPathTestComponent* pProbe = query.findTargetComponent<NavPathTestComponent>( "NavPathTestComponent", outValue );
+                const NavPathTestComponent* pProbe = query.findTargetComponent<NavPathTestComponent>( outValue );
                 if ( pProbe == nullptr )
                     return false;
                 if ( pProbe->getLastPathLength() < 0.0f )

@@ -112,14 +112,8 @@ namespace sw
                 forEachZone( *query._pManager, *pTarget, [&listName]( const hashed_string& source, const ZoneSample& /*sample*/ )
                 { listName.push_back( source.c_str() ); } );
                 VectorUtil::sort( listName );
-                StringBuilder<constant::buffer::kMax512> joined;
-                for ( const string& name : listName )
-                {
-                    if ( joined.size() > 0 )
-                        joined.append( ',' );
-                    joined.append( name );
-                }
-                outValue.setText( joined.size() == 0 ? string_view( "None" ) : joined.view() );
+                const string joined = StringUtil::join( listName, "," );
+                outValue.setText( joined.empty() ? string_view( "None" ) : string_view( joined ) );
                 return true;
             }
 
@@ -142,14 +136,10 @@ namespace sw
                 const ZoneVolumeComponent* pVolume = findVolume( query, outValue );
                 if ( pVolume == nullptr )
                     return false;
-                StringBuilder<constant::buffer::kMax512> joined;
-                for ( const ZoneCompiledModule& module : pVolume->getCompiledProfile().getModules() )
-                {
-                    if ( joined.size() > 0 )
-                        joined.append( ',' );
-                    joined.append( module._name.c_str() );
-                }
-                outValue.setText( joined.view() );
+                string joined;
+                StringUtil::appendJoined( joined, pVolume->getCompiledProfile().getModules(), ",", []( const ZoneCompiledModule& module )
+                { return module._name.c_str(); } );
+                outValue.setText( joined );
                 return true;
             }
 
@@ -157,16 +147,17 @@ namespace sw
             [[nodiscard]] static bool tryGetParam( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const ZoneVolumeComponent* pVolume = findVolume( query, outValue );
-                const size_t               dot     = query._key.find( '.' );
+                string_view                moduleText;
+                string_view                paramText;
                 if ( pVolume == nullptr )
                     return false;
-                if ( dot == string_view::npos )
+                if ( StringUtil::trySplitOnce( query._key, '.', moduleText, paramText ) == false )
                 {
                     outValue.setText( "key must be <module>.<parameter>" );
                     return false;
                 }
-                const hashed_string moduleName{ query._key.substr( 0, dot ) };
-                const hashed_string paramName{ query._key.substr( dot + 1 ) };
+                const hashed_string moduleName{ moduleText };
+                const hashed_string paramName{ paramText };
                 for ( const ZoneCompiledModule& module : pVolume->getCompiledProfile().getModules() )
                 {
                     const ZoneCompiledParam* pParam = module._name == moduleName ? module.findParam( paramName ) : nullptr;
@@ -190,7 +181,7 @@ namespace sw
                     outValue.setEnum( pController2D->getMovementMode() );
                     return true;
                 }
-                const CharacterControllerComponent* pController = query.findTargetComponent<CharacterControllerComponent>( "CharacterControllerComponent", outValue );
+                const CharacterControllerComponent* pController = query.findTargetComponent<CharacterControllerComponent>( outValue );
                 if ( pController == nullptr )
                     return false;
                 outValue.setEnum( pController->getMovementMode() );

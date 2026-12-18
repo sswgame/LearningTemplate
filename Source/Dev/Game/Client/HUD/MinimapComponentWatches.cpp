@@ -28,7 +28,7 @@ namespace sw
             /** @brief 감시 값 `Minimap.ShownCount` — 미니맵(target) 패널에 보이는 점의 수입니다. */
             [[nodiscard]] static bool tryGetShownCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const MinimapComponent* pMinimap = query.findTargetComponent<MinimapComponent>( "minimap", outValue );
+                const MinimapComponent* pMinimap = query.findTargetComponent<MinimapComponent>( outValue );
                 if ( pMinimap == nullptr )
                     return false;
                 const CanvasPanel* pPanel = pMinimap->findPanel();
@@ -49,7 +49,7 @@ namespace sw
             /** @brief 감시 값 `Minimap.MarkerX` · `MarkerY` — 미니맵(target)에서 표시 오브젝트 key 가 놓일 자리(패널 반 크기의 비율, 오른쪽 · 아래 +)입니다. */
             [[nodiscard]] static bool tryGetMarker( const AutomationWatchQuery& query, AutomationWatchValue& outValue, bool bVertical )
             {
-                const MinimapComponent* pMinimap = query.findTargetComponent<MinimapComponent>( "minimap", outValue );
+                const MinimapComponent* pMinimap = query.findTargetComponent<MinimapComponent>( outValue );
                 if ( pMinimap == nullptr )
                     return false;
                 const expected<const MinimapMarkerComponent*> marker = AutomationTarget::findComponent<const MinimapMarkerComponent>( query._pManager, query._key );

@@ -1,5 +1,5 @@
 /**
- * @file GameStateWatches.cpp
+ * @file QuestLogWatches.cpp
  * @brief 플레이어 퀘스트 일지(`QuestLogComponent`)의 자동화 감시 값 `Quest.Status` 입니다. 씬의 열린 퀘스트 일지(하나 — 둘이면 `PlayerComponentUtil::findOpen` 이 오류로 멈춘다)를 읽습니다.
  * @details 대상(`target`)이 오브젝트가 아니라 퀘스트 id 라 반사 감시 값(대상은 오브젝트)으로 옮기지 않는다. 시계 · 플래그 · 지갑 감시 값은 `GameStateComponent` · `WalletComponent` 의
  *          `FUNCTION( Watch )` 이다. 시계를 감는 단계 `AdvanceGameTime` 은 영역을 넘는 단계라 `GameplayAutomationSteps.cpp` 에 있다.

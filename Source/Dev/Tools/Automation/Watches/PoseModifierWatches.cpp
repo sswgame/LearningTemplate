@@ -23,7 +23,7 @@ namespace sw
             /** @brief `Rig.Output` 의 몸통입니다. 대상 · 리그 · 키 모양(`노드.출력`) · 노드 출력 중 하나가 없으면 까닭을 적고 false 입니다. */
             [[nodiscard]] static bool tryGetRigOutput( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const PoseModifierComponent* pRig = query.findTargetComponent<PoseModifierComponent>( "PoseModifierComponent", outValue );
+                const PoseModifierComponent* pRig = query.findTargetComponent<PoseModifierComponent>( outValue );
                 if ( pRig == nullptr )
                     return false;
                 const size_t dot       = query._key.find( '.' );

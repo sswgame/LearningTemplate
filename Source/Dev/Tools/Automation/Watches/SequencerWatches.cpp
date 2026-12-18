@@ -30,15 +30,10 @@ namespace sw
     {
         struct SequencePlayerComponentWatchesInternal
         {
-            static const SequencePlayerComponent* findTargetPlayer( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                return query.findTargetComponent<SequencePlayerComponent>( "sequence player", outValue );
-            }
-
             /** @brief 감시 값 `Sequence.BoundObject` 입니다 — 바인딩 id key 가 묶인 오브젝트의 이름이고, 묶이지 않았으면 `none` 입니다. */
             [[nodiscard]] static bool tryGetBoundObject( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SequencePlayerComponent* pPlayer = findTargetPlayer( query, outValue );
+                const SequencePlayerComponent* pPlayer = query.findTargetComponent<SequencePlayerComponent>( outValue );
                 if ( pPlayer == nullptr )
                     return false;
                 int32 bindingID = 0;
@@ -55,7 +50,7 @@ namespace sw
             /** @brief 감시 값 `Sequence.Frame` 입니다 — 대상 플레이어의 지금 프레임입니다. */
             [[nodiscard]] static bool tryGetFrame( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SequencePlayerComponent* pPlayer = findTargetPlayer( query, outValue );
+                const SequencePlayerComponent* pPlayer = query.findTargetComponent<SequencePlayerComponent>( outValue );
                 if ( pPlayer == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pPlayer->getCurrentFrame() ) );
@@ -65,7 +60,7 @@ namespace sw
             /** @brief 감시 값 `Sequence.History` 입니다 — 대상 플레이어의 기록에서 종류 key(`Event` · `CameraSignal` · `Finished` ...)의 줄 수입니다. */
             [[nodiscard]] static bool tryGetHistory( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SequencePlayerComponent* pPlayer = findTargetPlayer( query, outValue );
+                const SequencePlayerComponent* pPlayer = query.findTargetComponent<SequencePlayerComponent>( outValue );
                 if ( pPlayer == nullptr )
                     return false;
                 const optional<SequenceHistoryKind> kind = tryParseEnum<SequenceHistoryKind>( query._key );
@@ -81,7 +76,7 @@ namespace sw
             /** @brief 감시 값 `Sequence.InputBlocked` 입니다 — 대상 플레이어가 컷씬 레이어로 플레이어 입력(이동 · 시선 · 게임 동작)을 막고 있으면 1 입니다. */
             [[nodiscard]] static bool tryGetInputBlocked( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SequencePlayerComponent* pPlayer = findTargetPlayer( query, outValue );
+                const SequencePlayerComponent* pPlayer = query.findTargetComponent<SequencePlayerComponent>( outValue );
                 if ( pPlayer == nullptr )
                     return false;
                 outValue.setNumber( pPlayer->isBlockingPlayerInput() ? 1.0 : 0.0 );
@@ -91,7 +86,7 @@ namespace sw
             /** @brief 감시 값 `Sequence.PlayRate` 입니다 — 지금 걸린 재생 속도(빨리감기 배율 포함, 음수 = 역방향 속도 값)입니다. */
             [[nodiscard]] static bool tryGetPlayRate( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SequencePlayerComponent* pPlayer = findTargetPlayer( query, outValue );
+                const SequencePlayerComponent* pPlayer = query.findTargetComponent<SequencePlayerComponent>( outValue );
                 if ( pPlayer == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pPlayer->getEffectivePlayRate() ) );
@@ -101,7 +96,7 @@ namespace sw
             /** @brief 감시 값 `Sequence.Reversed` 입니다 — 지금 거꾸로 진행하면 1(속도 부호와 왕복이 뒤집은 방향)입니다. */
             [[nodiscard]] static bool tryGetReversed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SequencePlayerComponent* pPlayer = findTargetPlayer( query, outValue );
+                const SequencePlayerComponent* pPlayer = query.findTargetComponent<SequencePlayerComponent>( outValue );
                 if ( pPlayer == nullptr )
                     return false;
                 outValue.setNumber( pPlayer->isReversed() ? 1.0 : 0.0 );

@@ -62,7 +62,7 @@ namespace sw
         };
     } // namespace
 
-    // 지갑 · 가방 명령(`cheat.money` · `cheat.give`)은 플레이어 상태 개발 도구(GameFrameworkDev 의 `PlayerStateDevTools.cpp`)에 있다.
+    // 지갑 · 가방 명령(`cheat.money` · `cheat.give`)은 `PlayerStateDevCommands.cpp`에 있다.
     SW_DEV_COMMAND( CheatWeather, "cheat.weather", "cheat.weather <weatherID> [duration]", "Switch the session state's weather now, without the transition (duration in game seconds; none picks from the definition)",
                     &GameStateDevCommandsInternalDev::runWeather );
 } // namespace sw

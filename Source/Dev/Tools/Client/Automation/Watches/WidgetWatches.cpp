@@ -35,7 +35,7 @@ namespace sw
          */
         [[nodiscard]] bool tryGetWidgetMarkerVisible( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const WidgetComponent* pWidget = query.findTargetComponent<WidgetComponent>( "widget component", outValue );
+            const WidgetComponent* pWidget = query.findTargetComponent<WidgetComponent>( outValue );
             if ( pWidget == nullptr )
                 return false;
             const Widget* pContent = pWidget->getSpace() == WidgetSpace::Screen ? pWidget->getContent() : nullptr;
