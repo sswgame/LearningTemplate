@@ -7,7 +7,7 @@
  * @details App 이 직접 아는 것은 네 가지로 제한합니다. 부팅 순서, 창, 프레임 순서, 그리고 호스트 ↔ 모듈 콜백 연결입니다.
  *          시간 정책은 FrameClock, 장치 교체 · 다시 만들기와 모듈 수명은 게임 호스트 루프(`GameHostLoop` — 교체 요청은 개발 도구의 RHIBackendSwitchSubsystem)가 맡습니다.
  *          개발 전용 몫(에디터 호스트 모듈 · 자동화 실행기 · 핫 리로드 · 개발 콘솔 · 셸 액션 · 에디터 모듈 헤드리스 작업 · 초상화 굽기 · 기동 측정)은 개발 계층(`IHostDevLayer` — Server 와 같이 쓴다)이
- *          DevTools 에 든다 — 배포 App 은 그 코드를 컴파일하지 않고, 개발 전용 인자를 받으면 오류로 멈춘다. 크래시 보고 프로세스는 배포도 쓰므로 이 TU 의 `AppCommandlets` 다.
+ *          DevTools 에 든다 — 배포 App 은 그 코드를 컴파일하지 않고, 개발 전용 인자를 받으면 오류로 멈춘다. 크래시 보고 프로세스는 배포도 쓰므로 이 TU 의 `AppInternal::runHeadlessCommandlets` 다.
  *          자동화가 찾아야 하는 호스트 객체(핫 리로드 컨트롤러)는 정적 포인터가 아니라 호스트 범위(`HostLaunch::getHostScope`)에 걸고 `engine::findSubsystem<T>()` 로 찾게 합니다.
  *          런타임 UI 에 끼우는 것(일시정지 메뉴의 "끝내기", 운영체제 클립보드, 스크린 리더)은 엔진의 `UIPlatformBinding` 이 맡습니다.
  */
@@ -192,13 +192,7 @@ namespace sw
 {
     namespace
     {
-        /**
-         * @struct AppCommandlets
-         * @brief 창과 RHI 없이 시작한 App 이 인자에 따라 실행하는 작업들입니다. 엔진의 `Headless` 단계가 하지 못하는 일(크래시 보고, 엔진이 선 뒤의 에디터 모듈 작업)만 둡니다.
-         * @details 에디터 모듈 작업(로컬라이제이션, 임포트, 참조 검사)은 개발 계층의 표가 든다(`Dev/Tools/Host/EditorModuleCommandlets`). 여기서는 부르기만 한다.
-         *          실패한 작업이 하나라도 있으면 `App::initialize` 가 false 를 반환한다(종료 코드가 0 이 아님).
-         */
-        struct AppCommandlets
+        struct AppInternal
         {
             /**
              * @brief 크래시 보고 프로세스(`-crash-reporter=<폴더>`)입니다. 엔진은 명령줄 처리까지만 시작한 상태이며(서비스와 게임 모듈이 없습니다) 번들만 보내고 끝냅니다. 청해지지 않았으면 false 입니다.
@@ -217,10 +211,12 @@ namespace sw
             }
 
             /**
-             * @brief 헤드리스로 선 App 의 작업을 실행합니다 — 크래시 보고(`-crash-reporter`)면 그것만 하고, 아니면 개발 계층 @p pDevLayer 의 에디터 모듈 작업 표를 돌립니다(배포는 nullptr).
+             * @brief 창과 RHI 없이 선 App 의 작업(헤드리스)을 실행합니다. 엔진의 `Headless` 단계가 하지 못하는 일만 둡니다.
+             * @details 크래시 보고(`-crash-reporter`)면 그것만 하고, 아니면 개발 계층 @p pDevLayer 의 에디터 모듈 작업 표(로컬라이제이션 · 임포트 · 참조 검사,
+             *          `Dev/Tools/Host/EditorModuleCommandlets`)를 돌립니다(배포는 nullptr). 실패한 작업이 하나라도 있으면 `App::initialize` 가 false 를 반환합니다.
              * @return 실패한 작업이 없으면 true 입니다(명령줄이 없으면 아무것도 실행하지 않고 true).
              */
-            [[nodiscard]] static bool runAll( const CommandLine* pCommandLine, IHostDevLayer* pDevLayer )
+            [[nodiscard]] static bool runHeadlessCommandlets( const CommandLine* pCommandLine, IHostDevLayer* pDevLayer )
             {
                 if ( pCommandLine == nullptr )
                     return true;
@@ -229,10 +225,7 @@ namespace sw
                 // 에디터 모듈 작업은 개발 계층의 표가 든다 — 배포에는 개발 계층도 그 인자도 없다.
                 return pDevLayer == nullptr || pDevLayer->runEditorModuleCommandlets( *pCommandLine );
             }
-        };
 
-        struct AppInternal
-        {
             /**
              * @brief 개발 계층에만 있는 일(에디터 · 자동화 시나리오 · 초상화 굽기)을 청하는 인자가 있으면 true 입니다. 배포는 그 일을 조용히 건너뛰지 않고 기동 오류로 멈춘다.
              */
@@ -326,9 +319,9 @@ namespace sw
             return false;
         markStartupPhase( "engine" );
         // 헤드리스 모드(예: --cook-shaders, --cook-scenes)면 스플래시와 창 UI 를 건너뛴다.
-        // App 이 맡는 헤드리스 작업은 크래시 보고와, 개발 계층의 에디터 모듈 작업 표(로컬라이제이션 도구, 원본 임포트)를 부르는 일이다(`AppCommandlets`).
+        // App 이 맡는 헤드리스 작업은 크래시 보고와, 개발 계층의 에디터 모듈 작업 표(로컬라이제이션 도구, 원본 임포트)를 부르는 일이다(`AppInternal::runHeadlessCommandlets`).
         if ( engineStart == HostEngineStart::Headless )
-            return AppCommandlets::runAll( _launch.getEngine().getCommandLine(), _launch.getDevLayer() );
+            return AppInternal::runHeadlessCommandlets( _launch.getEngine().getCommandLine(), _launch.getDevLayer() );
 
         // 무인 실행(-unattended)은 보는 사람이 없다 — 스플래시도 메인 창도 띄우지 않고 그리기 · 캡처만 한다(언리얼 -RenderOffScreen). 화면 표시를 보는 시나리오
         // (present="true")는 그 단계에서 자동화 세션이 메인 창을 띄운다(`AutomationSessionSubsystem::applyPresentPolicy`).
