@@ -58,8 +58,8 @@ namespace sw
 
 namespace sw
 {
+    class UIDocumentCacheSubsystem;
     class UIScreen;
-    class UIStyleSheetCacheSubsystem;
 
     /** @brief 지금 테마가 바뀌었다는 알림의 칸입니다. 화면을 가진 서비스(화면 스택 · 오프스크린 화면)가 걸고 자기 화면의 스타일 세트를 다시 짓습니다. */
     using UIThemeChangedEvent = MulticastDelegate<void()>;
@@ -115,11 +115,11 @@ namespace sw
         hashed_string findSettingTheme() const;
 
     private:
-        UIThemeCatalog              _catalog;
-        hashed_string               _themeName;      ///< 지금 테마입니다(없으면 빈 이름이며 문서 시트만 씁니다).
-        string                      _setting;        ///< 마지막으로 본 `gv_uiTheme` 값입니다(바뀔 때만 테마를 고릅니다).
-        UIStyleSheetCacheSubsystem* _pStyleSheets;   ///< 테마 · 문서 시트를 읽는 캐시(기동이 찾는다)
-        UIThemeChangedEvent         _onThemeChanged; ///< 테마가 바뀐 알림(화면 스택 · 오프스크린 화면)
+        UIThemeCatalog            _catalog;
+        hashed_string             _themeName;      ///< 지금 테마입니다(없으면 빈 이름이며 문서 시트만 씁니다).
+        string                    _setting;        ///< 마지막으로 본 `gv_uiTheme` 값입니다(바뀔 때만 테마를 고릅니다).
+        UIDocumentCacheSubsystem* _pStyleSheets;   ///< 테마 · 문서 시트를 읽는 캐시(기동이 찾는다)
+        UIThemeChangedEvent       _onThemeChanged; ///< 테마가 바뀐 알림(화면 스택 · 오프스크린 화면)
 
         SW_SUBSYSTEM_SLOT( UIThemeSubsystem, Required );
     };

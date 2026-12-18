@@ -18,7 +18,6 @@
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
-#include "Engine/UI/Style/UIStyleSheetCacheSubsystem.h"
 #include "Engine/UI/Style/UIThemeSubsystem.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/UISubsystem.h"
@@ -31,7 +30,6 @@ namespace sw
         : _ui{ ui }
         , _screens{ screens }
         , _pDocumentCache{ nullptr }
-        , _pStyleSheetCache{ nullptr }
         , _pThemes{ nullptr }
         , _documentReloadedSubscription{}
         , _styleSheetReloadedSubscription{}
@@ -42,13 +40,12 @@ namespace sw
 
     UIScreenDocuments::~UIScreenDocuments() = default;
 
-    void UIScreenDocuments::bind( UIDocumentCacheSubsystem& documents, UIStyleSheetCacheSubsystem& styleSheets, UIWidgetSkinSubsystem& widgetSkin, UIThemeSubsystem& themes )
+    void UIScreenDocuments::bind( UIDocumentCacheSubsystem& documents, UIWidgetSkinSubsystem& widgetSkin, UIThemeSubsystem& themes )
     {
         _pDocumentCache                 = &documents;
-        _pStyleSheetCache               = &styleSheets;
         _pThemes                        = &themes;
-        _documentReloadedSubscription   = documents.onReloaded().add( SW_DELEGATE_METHOD( UIAssetReloadedDelegate, &UIScreenDocuments::onDocumentReloaded, this ) );
-        _styleSheetReloadedSubscription = styleSheets.onReloaded().add( SW_DELEGATE_METHOD( UIAssetReloadedDelegate, &UIScreenDocuments::onStyleSheetReloaded, this ) );
+        _documentReloadedSubscription   = documents.onDocumentReloaded().add( SW_DELEGATE_METHOD( UIAssetReloadedDelegate, &UIScreenDocuments::onDocumentReloaded, this ) );
+        _styleSheetReloadedSubscription = documents.onStyleSheetReloaded().add( SW_DELEGATE_METHOD( UIAssetReloadedDelegate, &UIScreenDocuments::onStyleSheetReloaded, this ) );
         _widgetSkinChangedSubscription  = widgetSkin.onSkinChanged().add( SW_DELEGATE_METHOD( Delegate<void()>, &UIScreenDocuments::onWidgetSkinChanged, this ) );
         _themeChangedSubscription       = themes.onThemeChanged().add( SW_DELEGATE_METHOD( Delegate<void()>, &UIScreenDocuments::onThemeChanged, this ) );
     }
@@ -59,16 +56,15 @@ namespace sw
         _styleSheetReloadedSubscription.reset();
         _widgetSkinChangedSubscription.reset();
         _themeChangedSubscription.reset();
-        _pDocumentCache   = nullptr;
-        _pStyleSheetCache = nullptr;
-        _pThemes          = nullptr;
+        _pDocumentCache = nullptr;
+        _pThemes        = nullptr;
     }
 
     unique_ptr<Widget> UIScreenDocuments::instantiate( string_view documentPath, const AssetTagSet& tagOverride, UIScreenDef& outDesc, vector<UIBindingDef>& outListBinding,
                                                        vector<string>& outListStyleSheet )
     {
         unique_ptr<Widget>                                root;
-        const expected<shared_ptr<const UIDocumentAsset>> loaded = _pDocumentCache->acquire( documentPath, tagOverride );
+        const expected<shared_ptr<const UIDocumentAsset>> loaded = _pDocumentCache->acquireDocument( documentPath, tagOverride );
         if ( loaded.has_value() == false )
         {
             SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentNotLoaded", "[UI] Screen document is not loaded: %#", loaded.error() );
@@ -87,7 +83,7 @@ namespace sw
         vector<string> listDocument{ document->_path };
         for ( size_t index = 0; index < listDocument.size(); ++index )
         {
-            const expected<shared_ptr<const UIDocumentAsset>> current = _pDocumentCache->acquire( listDocument[index], tagOverride );
+            const expected<shared_ptr<const UIDocumentAsset>> current = _pDocumentCache->acquireDocument( listDocument[index], tagOverride );
             if ( current.has_value() == false )
                 continue;
             for ( const string& sheet : ( *current )->_listStyleSheet )
@@ -129,7 +125,7 @@ namespace sw
     {
         // 애니메이션은 문서의 것을 쓴다(방금 만들었으므로 캐시에 이미 있다).
         screen._animationPlayer.stopAll();
-        const expected<shared_ptr<const UIDocumentAsset>> document = _pDocumentCache->acquire( screen._documentPath, screen._assetTagOverride );
+        const expected<shared_ptr<const UIDocumentAsset>> document = _pDocumentCache->acquireDocument( screen._documentPath, screen._assetTagOverride );
         screen._animationPlayer.setAnimations( document.has_value() ? ( *document )->_listAnimation : vector<UIAnimation>{} );
     }
 
@@ -140,7 +136,7 @@ namespace sw
         {
             if ( listDocument[index] == usedPath )
                 return true;
-            const expected<shared_ptr<const UIDocumentAsset>> document = _pDocumentCache->acquire( listDocument[index], screen._assetTagOverride );
+            const expected<shared_ptr<const UIDocumentAsset>> document = _pDocumentCache->acquireDocument( listDocument[index], screen._assetTagOverride );
             if ( document.has_value() == false )
                 continue;
             for ( const string& fragment : ( *document )->_listFragment )

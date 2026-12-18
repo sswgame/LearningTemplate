@@ -17,6 +17,7 @@ namespace sw
     /**
      * @struct LocalCalendarTime
      * @brief 이 기계의 시간대로 본 달력 시각입니다(월 · 일은 1 부터).
+     * @details 파일 이름 서식(`yyyyMMdd-HHmmss`)은 쓰는 곳(스크린샷 · BugReport · MemorySnapshot)이 짓는다. Core/Time 층은 글 빌더(Core/String)를 볼 수 없다.
      */
     struct LocalCalendarTime
     {

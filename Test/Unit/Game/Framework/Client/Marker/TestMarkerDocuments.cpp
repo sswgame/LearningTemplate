@@ -45,7 +45,7 @@ SW_TEST_CASE( MarkerDocumentTest, ObjectiveMarkerFillsTheEngineDocument )
     pMarker->setLabel( "Reach the mill" );
 
     UIDocumentCacheSubsystem                          cache;
-    const expected<shared_ptr<const UIDocumentAsset>> document = cache.acquire( game::getSubsystem<EngineDefaultAssets>()._uiObjectiveMarker.get() );
+    const expected<shared_ptr<const UIDocumentAsset>> document = cache.acquireDocument( game::getSubsystem<EngineDefaultAssets>()._uiObjectiveMarker.get() );
     SW_REQUIRE_TRUE( document.has_value() );
     vector<UIBindingDef>     listBinding;
     const unique_ptr<Widget> content = ( **document ).instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );

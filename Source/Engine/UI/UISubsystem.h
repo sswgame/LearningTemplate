@@ -98,7 +98,7 @@ namespace sw
      *          틱은 둘로 나뉜다. `processInput` 은 입력 갱신 직후, 게임 틱 앞에서 돌아서 UI 가 처리한 입력을 폰이 보지 못하게 한다.
      *          `update` 는 게임 틱 뒤, 렌더 패킷 앞에서 돌며 이번 프레임의 게임 상태로 애니메이션, 바인딩, 스타일, 레이아웃, 그리기를 순서대로 처리한다.
      *          엔진에서는 서브시스템 `UI`(Client 대상)입니다 — 배율 규칙 · 메뉴를 팩 설정(`PackEngineSettings`)이 가리키는 데이터로 정하고
-     *          문서 · 스타일 시트 캐시(서브시스템 `UIDocuments` · `UIStyleSheets`)의 다시 읽기 알림을 받으며, Dev 에서는 디버그 HUD 를 붙입니다(`initializeSubsystem`).
+     *          문서 · 스타일 시트 캐시(서브시스템 `UIDocuments`)의 다시 읽기 알림을 받으며, Dev 에서는 디버그 HUD 를 붙입니다(`initializeSubsystem`).
      *
      *          화면 스택: 화면은 레이어(`UILayer`)마다 쌓인다. 그리기 순서는 레이어 순서, 같은 레이어 안에서는 쌓인 순서이고, 입력은 그 역순이다.
      *          맨 위에서 포커스를 받는 화면이 활성 화면이며 포커스와 UI 액션을 받는다.
@@ -121,7 +121,7 @@ namespace sw
      *          `addLayerHideRequest` 가 이 클래스에 있다). 활성 화면 · 닫기 지연 · 프레임 순서도 이 클래스에 남는다(순서는 `processInput` 과 `update` 본문이 기준이다).
      *          소유한 부품: 화면 목록과 핸들 번호 `UIScreenStack`, 문서로 화면을 짓고 다시 읽기 · 테마 알림에 화면을 다시 맞추는 `UIScreenDocuments`(`getScreenDocuments`).
      *          따로 선 서브시스템(값 멤버가 아니다, `engine::getSubsystem<T>()`): 이 시스템이 의존하는 것: 클립보드 `UIClipboardSubsystem` · 전역 명령 표 `UIGlobalCommandRegistrySubsystem` ·
-     *          바인딩 변환기 `UIBindingConverterRegistrySubsystem`, 문서 묶음이 받는 문서 캐시 `UIDocumentCacheSubsystem` · 스타일 시트 캐시 `UIStyleSheetCacheSubsystem` · 테마 `UIThemeSubsystem`.
+     *          바인딩 변환기 `UIBindingConverterRegistrySubsystem`, 문서 묶음이 받는 문서 · 스타일 시트 캐시 `UIDocumentCacheSubsystem` · 테마 `UIThemeSubsystem`.
      *          이 시스템에 의존하고 UI 갱신 칸(`onPointerProcessed` · `onUpdateBeforeScreens` · `onUpdateAfterScreens` · `onUpdateBeforeLayout` · `onUpdateAfterPaint`)에 거는 것 —
      *          알림 `UINotificationSubsystem` · 자막 `UISubtitleSubsystem` · 툴팁 `UITooltipSubsystem` · 접근성 `UIAccessibilitySubsystem` ·
      *          위젯 컴포넌트(화면 마커 · World 위젯) `UIWidgetComponentSubsystem` · 오프스크린 화면 `UIOffscreenScreensSubsystem`.

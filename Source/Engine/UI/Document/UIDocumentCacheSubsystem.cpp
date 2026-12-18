@@ -7,18 +7,21 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
+#include "Engine/UI/Style/UIStyleSheetAsset.h"
 
 namespace sw
 {
     namespace
     {
-        expected<shared_ptr<const void>> parseDocument( string_view text, string_view path, const AssetComposeContext& context )
+        /** @brief 글을 @p TAsset 으로 파싱해 형식 지운 에셋으로 돌려줍니다(문서 · 시트의 `parse` 가 같은 서명이다). */
+        template <typename TAsset>
+        expected<shared_ptr<const void>> parseTextAsset( string_view text, string_view path, const AssetComposeContext& context )
         {
-            shared_ptr<UIDocumentAsset> document = make_shared<UIDocumentAsset>();
-            expected<void>              parsed   = UIDocumentAsset::parse( text, path, context, *document );
+            shared_ptr<TAsset> asset  = make_shared<TAsset>();
+            expected<void>     parsed = TAsset::parse( text, path, context, *asset );
             if ( parsed.has_value() == false )
                 return unexpected( parsed.error() );
-            return shared_ptr<const void>( std::move( document ) );
+            return shared_ptr<const void>( std::move( asset ) );
         }
     } // namespace
 } // namespace sw
@@ -26,8 +29,10 @@ namespace sw
 namespace sw
 {
     UIDocumentCacheSubsystem::UIDocumentCacheSubsystem()
-        : _cache{ "UIDocument", "UI document", &parseDocument }
-        , _assetCacheRegistration{}
+        : _documents{ "UIDocument", "UI document", &parseTextAsset<UIDocumentAsset> }
+        , _styleSheets{ "UIStyleSheet", "UI style sheet", &parseTextAsset<UIStyleSheetAsset> }
+        , _documentRegistration{}
+        , _styleSheetRegistration{}
     {
     }
 
@@ -36,14 +41,18 @@ namespace sw
     SubsystemInitResult UIDocumentCacheSubsystem::initializeSubsystem()
     {
         // 핫 리로드 · 종료 · 진단이 다른 에셋 캐시와 같은 길로 간다.
-        _assetCacheRegistration = engine::getSubsystem<AssetManager>().registerAssetCache( &_cache, getAssetCacheReloadFunction<UITextAssetCache>() );
+        AssetManager& assetManager = engine::getSubsystem<AssetManager>();
+        _documentRegistration      = assetManager.registerAssetCache( &_documents, getAssetCacheReloadFunction<UITextAssetCache>() );
+        _styleSheetRegistration    = assetManager.registerAssetCache( &_styleSheets, getAssetCacheReloadFunction<UITextAssetCache>() );
         return SubsystemInitResult::Succeeded;
     }
 
     void UIDocumentCacheSubsystem::shutdownSubsystem()
     {
-        _assetCacheRegistration.reset();
-        _cache.clear();
+        _documentRegistration.reset();
+        _styleSheetRegistration.reset();
+        _documents.clear();
+        _styleSheets.clear();
     }
 
     span<const utf8* const> UIDocumentCacheSubsystem::getSubsystemDependencies() const
@@ -52,15 +61,26 @@ namespace sw
         return kArrDependency;
     }
 
-    expected<shared_ptr<const UIDocumentAsset>> UIDocumentCacheSubsystem::acquire( string_view path )
+    expected<shared_ptr<const UIDocumentAsset>> UIDocumentCacheSubsystem::acquireDocument( string_view path )
     {
-        return acquire( path, AssetTagSet{} );
+        return acquireDocument( path, AssetTagSet{} );
     }
 
-    expected<shared_ptr<const UIDocumentAsset>> UIDocumentCacheSubsystem::acquire( string_view path, const AssetTagSet& tagOverride )
+    expected<shared_ptr<const UIDocumentAsset>> UIDocumentCacheSubsystem::acquireDocument( string_view path, const AssetTagSet& tagOverride )
     {
-        return _cache.acquireAsset( path, tagOverride ).transform( []( const shared_ptr<const void>& pAsset )
+        return _documents.acquireAsset( path, tagOverride ).transform( []( const shared_ptr<const void>& pAsset )
         { return std::static_pointer_cast<const UIDocumentAsset>( pAsset ); } );
+    }
+
+    expected<shared_ptr<const UIStyleSheetAsset>> UIDocumentCacheSubsystem::acquireStyleSheet( string_view path )
+    {
+        return acquireStyleSheet( path, AssetTagSet{} );
+    }
+
+    expected<shared_ptr<const UIStyleSheetAsset>> UIDocumentCacheSubsystem::acquireStyleSheet( string_view path, const AssetTagSet& tagOverride )
+    {
+        return _styleSheets.acquireAsset( path, tagOverride ).transform( []( const shared_ptr<const void>& pAsset )
+        { return std::static_pointer_cast<const UIStyleSheetAsset>( pAsset ); } );
     }
 } // namespace sw
 

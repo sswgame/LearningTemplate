@@ -18,7 +18,6 @@
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
-#include "Engine/UI/Style/UIStyleSheetCacheSubsystem.h"
 #include "Engine/UI/Style/UIThemeSubsystem.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/UISubsystem.h"
@@ -43,13 +42,14 @@ namespace sw
 
     SubsystemInitResult UIOffscreenScreensSubsystem::initializeSubsystem()
     {
-        _pUI                            = &engine::getSubsystem<UISubsystem>();
-        _pThemes                        = &engine::getSubsystem<UIThemeSubsystem>();
-        _updateSubscription             = _pUI->onUpdateAfterPaint().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIOffscreenScreensSubsystem::update, this ) );
-        _documentReloadedSubscription   = engine::getSubsystem<UIDocumentCacheSubsystem>().onReloaded().add( SW_DELEGATE_METHOD( UIAssetReloadedDelegate, &UIOffscreenScreensSubsystem::onDocumentReloaded, this ) );
-        _styleSheetReloadedSubscription = engine::getSubsystem<UIStyleSheetCacheSubsystem>().onReloaded().add( SW_DELEGATE_METHOD( UIAssetReloadedDelegate, &UIOffscreenScreensSubsystem::onStyleSheetReloaded, this ) );
-        _widgetSkinChangedSubscription  = engine::getSubsystem<UIWidgetSkinSubsystem>().onSkinChanged().add( SW_DELEGATE_METHOD( Delegate<void()>, &UIOffscreenScreensSubsystem::onWidgetSkinChanged, this ) );
-        _themeChangedSubscription       = _pThemes->onThemeChanged().add( SW_DELEGATE_METHOD( Delegate<void()>, &UIOffscreenScreensSubsystem::onThemeChanged, this ) );
+        _pUI                                = &engine::getSubsystem<UISubsystem>();
+        _pThemes                            = &engine::getSubsystem<UIThemeSubsystem>();
+        _updateSubscription                 = _pUI->onUpdateAfterPaint().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIOffscreenScreensSubsystem::update, this ) );
+        UIDocumentCacheSubsystem& documents = engine::getSubsystem<UIDocumentCacheSubsystem>();
+        _documentReloadedSubscription       = documents.onDocumentReloaded().add( SW_DELEGATE_METHOD( UIAssetReloadedDelegate, &UIOffscreenScreensSubsystem::onDocumentReloaded, this ) );
+        _styleSheetReloadedSubscription     = documents.onStyleSheetReloaded().add( SW_DELEGATE_METHOD( UIAssetReloadedDelegate, &UIOffscreenScreensSubsystem::onStyleSheetReloaded, this ) );
+        _widgetSkinChangedSubscription      = engine::getSubsystem<UIWidgetSkinSubsystem>().onSkinChanged().add( SW_DELEGATE_METHOD( Delegate<void()>, &UIOffscreenScreensSubsystem::onWidgetSkinChanged, this ) );
+        _themeChangedSubscription           = _pThemes->onThemeChanged().add( SW_DELEGATE_METHOD( Delegate<void()>, &UIOffscreenScreensSubsystem::onThemeChanged, this ) );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -67,7 +67,7 @@ namespace sw
 
     span<const utf8* const> UIOffscreenScreensSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName, UIThemeSubsystem::kSubsystemName, UIDocumentCacheSubsystem::kSubsystemName, UIStyleSheetCacheSubsystem::kSubsystemName, UIWidgetSkinSubsystem::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName, UIThemeSubsystem::kSubsystemName, UIDocumentCacheSubsystem::kSubsystemName, UIWidgetSkinSubsystem::kSubsystemName };
         return kArrDependency;
     }
 

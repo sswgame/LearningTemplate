@@ -14,10 +14,10 @@
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
-#include "Engine/UI/Style/UIStyleSheetCacheSubsystem.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/UserSettings/UserSettingsVariables.h"
@@ -51,11 +51,11 @@ namespace sw
     {
         /** @brief 시트를 캐시에서 읽습니다(변형 @p tagOverride — 빈 집합이면 엔진 판. 읽지 못한 것은 오류를 남기고 제외합니다). */
         template <typename TPath>
-        void appendStyleSheets( UIStyleSheetCacheSubsystem& styleSheetCache, const vector<TPath>& listPath, const AssetTagSet& tagOverride, vector<shared_ptr<const UIStyleSheetAsset>>& inoutListSheet )
+        void appendStyleSheets( UIDocumentCacheSubsystem& styleSheetCache, const vector<TPath>& listPath, const AssetTagSet& tagOverride, vector<shared_ptr<const UIStyleSheetAsset>>& inoutListSheet )
         {
             for ( const TPath& path : listPath )
             {
-                const expected<shared_ptr<const UIStyleSheetAsset>> sheet = styleSheetCache.acquire( path, tagOverride );
+                const expected<shared_ptr<const UIStyleSheetAsset>> sheet = styleSheetCache.acquireStyleSheet( path, tagOverride );
                 if ( sheet.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "UIThemeSubsystem.StyleSheetNotLoaded", "[UI] Style sheet is not loaded: %#", sheet.error() );
@@ -82,7 +82,7 @@ namespace sw
 
     SubsystemInitResult UIThemeSubsystem::initializeSubsystem()
     {
-        _pStyleSheets = &engine::getSubsystem<UIStyleSheetCacheSubsystem>();
+        _pStyleSheets = &engine::getSubsystem<UIDocumentCacheSubsystem>();
         // 테마 목록은 팩 설정(`_uiThemes`, 필수)이 가리킨다. 모르는 키는 기동 오류다(배율 규칙과 같다).
         UIThemeCatalog themes{};
         if ( themes.loadFromAsset( AssetID{ engine::getSubsystem<PackEngineSettings>()._uiThemes.get() } ) == false )
@@ -101,7 +101,7 @@ namespace sw
 
     span<const utf8* const> UIThemeSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { PackEngineSettingsSubsystem::kSubsystemName, UIStyleSheetCacheSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { PackEngineSettingsSubsystem::kSubsystemName, UIDocumentCacheSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
@@ -160,7 +160,7 @@ namespace sw
 
     void UIThemeSubsystem::rebuildStyleResolver( UIScreen& screen, const hashed_string& themeName ) const
     {
-        UIStyleSheetCacheSubsystem&                 styleSheetCache = *_pStyleSheets;
+        UIDocumentCacheSubsystem&                   styleSheetCache = *_pStyleSheets;
         vector<shared_ptr<const UIStyleSheetAsset>> listSheet;
         const UIThemeDef*                           pTheme = findTheme( themeName );
         if ( pTheme != nullptr )

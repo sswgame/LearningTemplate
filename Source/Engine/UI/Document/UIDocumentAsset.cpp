@@ -403,7 +403,7 @@ namespace sw
                             widget = failInstantiate( document, node, chain.view() );
                             return widget;
                         }
-                        const expected<shared_ptr<const UIDocumentAsset>> loaded = _pCache->acquire( node._fragment, *_pTagOverride );
+                        const expected<shared_ptr<const UIDocumentAsset>> loaded = _pCache->acquireDocument( node._fragment, *_pTagOverride );
                         if ( loaded.has_value() == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
