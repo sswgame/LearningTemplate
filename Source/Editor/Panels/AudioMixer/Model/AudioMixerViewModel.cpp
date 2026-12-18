@@ -8,6 +8,7 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Panels/AudioEvents/Model/AudioEventEditModel.h"
 
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
@@ -84,17 +85,11 @@ namespace sw::editor
         return MathUtil::clamp( ( decibel - kMeterFloorDb ) / -kMeterFloorDb, 0.0f, 1.0f );
     }
 
-    void AudioMixerViewModel::refreshEventNames( AudioEngine& engine )
+    void AudioMixerViewModel::refreshEventNames()
     {
-        const bool bEventNameStale = _pEventNameEngine != &engine || _eventNameGeneration != engine.getEventLibraryGeneration();
-        if ( bEventNameStale )
-        {
-            _pEventNameEngine    = &engine;
-            _eventNameGeneration = engine.getEventLibraryGeneration();
-            engine.collectEventNames( _listEventName );
-            // 라이브러리 로드 순서는 정해져 있지 않으므로 사전순으로 보인다.
+        // 엔진 · 라이브러리 세대를 보고 다시 모으는 규칙은 오디오 이벤트 창과 하나다. 라이브러리 로드 순서는 정해져 있지 않으므로 사전순으로 보인다.
+        if ( AudioEventEditModel::collectEventNamesIfChanged( _pEventNameEngine, _eventNameGeneration, _listEventName ) )
             VectorUtil::sort( _listEventName, HashedStringLexicalLess{} );
-        }
         if ( _selectedEvent.isIn( _listEventName.size() ) == false )
             _selectedEvent.select( 0 );
     }
@@ -106,7 +101,7 @@ namespace sw::editor
             return AudioMixerStatus::ServiceStopped;
         if ( refreshBuses( audio.getEngine() ) == false )
             return AudioMixerStatus::NoMixerGraph;
-        refreshEventNames( audio.getEngine() );
+        refreshEventNames();
         return AudioMixerStatus::Ready;
     }
 

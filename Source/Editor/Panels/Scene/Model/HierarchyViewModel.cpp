@@ -523,23 +523,24 @@ namespace sw::editor
         } );
     }
 
-    void HierarchyViewModel::selectAllWith( uint64 objectID, uint32 itemIndex )
+    void HierarchyViewModel::selectAllWith( const HierarchySelectSameItem& item )
     {
         GameObjectManager* pManager = editor::getActiveObjectManager();
-        GameObject*        pFound   = editor::findActiveObject( objectID );
-        if ( pManager == nullptr || pFound == nullptr )
+        if ( pManager == nullptr )
             return;
-        vector<const TypeInfo*> listType;
-        HierarchyViewModelInternal::collectSelectSameTypes( *pFound, listType );
-        vector<GameObject*>  listMatch;
-        const vector<TagID>& listTag = pFound->getTags().getTags();
-        if ( itemIndex < listType.size() )
-            EditorSceneCommands::collectObjectsWithComponent( *pManager, listType[itemIndex], listMatch );
-        else if ( itemIndex - listType.size() < listTag.size() )
-            EditorSceneCommands::collectObjectsWithTag( *pManager, listTag[itemIndex - listType.size()], listMatch );
+        vector<GameObject*> listMatch;
+        if ( item._typeName.empty() )
+        {
+            EditorSceneCommands::collectObjectsWithTag( *pManager, item._tag, listMatch );
+        }
         else
-            return;
-        (void)EditorSceneCommands::selectObjects( listMatch ); // 이 오브젝트가 늘 들어 있어 0 이 아니다
+        {
+            const TypeInfo* pType = editor::getSubsystem<TypeRegistry>().findType( item._typeName );
+            if ( pType == nullptr )
+                return; // 메뉴를 그린 뒤 모듈이 내려 형식이 사라졌다
+            EditorSceneCommands::collectObjectsWithComponent( *pManager, pType, listMatch );
+        }
+        (void)EditorSceneCommands::selectObjects( listMatch ); // 0 이면 고를 것이 없다(메뉴를 그린 뒤 오브젝트가 지워졌다)
     }
 
     void HierarchyViewModel::collectTypeFilterNames( vector<string>& outListName ) const
@@ -552,7 +553,7 @@ namespace sw::editor
 
     void HierarchyViewModel::collectSelectSameMenu( uint64 objectID, HierarchySelectSameMenu& outMenu ) const
     {
-        outMenu._listLabel.clear();
+        outMenu._listItem.clear();
         outMenu._typeCount       = 0;
         const GameObject* pFound = editor::findActiveObject( objectID );
         if ( pFound == nullptr )
@@ -561,14 +562,14 @@ namespace sw::editor
         HierarchyViewModelInternal::collectSelectSameTypes( *pFound, listType );
         for ( const TypeInfo* pType : listType )
         {
-            outMenu._listLabel.emplace_back( pType->_name.c_str() );
+            outMenu._listItem.push_back( HierarchySelectSameItem{ string( pType->_name.c_str() ), pType->_name, TagID{} } );
         }
         outMenu._typeCount = static_cast<uint32>( listType.size() );
         for ( const TagID tag : pFound->getTags().getTags() )
         {
             fixed_string<constant::buffer::kMax128> label;
             label.assignFormatTruncated( "Tag %#", tag.getString() );
-            outMenu._listLabel.emplace_back( label.view() );
+            outMenu._listItem.push_back( HierarchySelectSameItem{ string( label.view() ), hashed_string{}, tag } );
         }
     }
 

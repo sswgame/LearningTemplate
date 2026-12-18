@@ -12,8 +12,6 @@
 
 #include "Engine/Localization/LocalizedText.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
-
 #include <imgui.h>
 
 namespace sw::editor
@@ -25,18 +23,8 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bLocked );
             ImGui::SetNextItemWidth( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldModeEm" ) ) );
-            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##NetMode", LocalizedText::findEnum( playParams._mode ) ) )
-            {
-                constexpr EditorNetMode kArrMode[] = { EditorNetMode::Standalone, EditorNetMode::DedicatedServer, EditorNetMode::ListenHost };
-                for ( const EditorNetMode mode : kArrMode )
-                {
-                    if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), getEnumName( mode ) ), playParams._mode == mode } ) )
-                    {
-                        playParams._mode = mode;
-                        bChanged         = true;
-                    }
-                }
-            }
+            if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##NetMode" ), playParams._mode ) )
+                bChanged = true;
             EditorAutomationMarks::record( pMark );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetMode" ) );
             if ( playParams._mode != EditorNetMode::Standalone )

@@ -130,12 +130,12 @@ namespace sw::editor
                 HierarchyViewModel&     viewModel = HierarchyViewModel::get();
                 HierarchySelectSameMenu menu{};
                 viewModel.collectSelectSameMenu( objectID, menu );
-                for ( uint32 itemIndex = 0; itemIndex < menu._listLabel.size(); ++itemIndex )
+                for ( uint32 itemIndex = 0; itemIndex < menu._listItem.size(); ++itemIndex )
                 {
                     if ( itemIndex == menu._typeCount )
                         ImGui::Separator(); // 종류와 태그 사이
-                    if ( EditorWidgets::drawMenuItem( { menu._listLabel[itemIndex].c_str() } ) )
-                        viewModel.selectAllWith( objectID, itemIndex );
+                    if ( EditorWidgets::drawMenuItem( { menu._listItem[itemIndex]._label.c_str() } ) )
+                        HierarchyViewModel::selectAllWith( menu._listItem[itemIndex] );
                 }
             }
 

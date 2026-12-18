@@ -12,6 +12,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
 
@@ -89,11 +90,19 @@ namespace sw::editor
         uint8                     _bRenameStarted{ SW_FALSE }; ///< 이름 바꾸기 요청이 이번 프레임에 그 행의 입력 칸을 연다
     };
 
-    /** @brief "모두 선택" 하위 메뉴(이 오브젝트의 컴포넌트 종류 · 태그를 가진 오브젝트 모두)의 항목입니다. 앞 `_typeCount` 개가 종류, 나머지가 태그입니다. */
+    /** @brief "모두 선택" 하위 메뉴의 항목 하나입니다. 고를 기준(종류 이름 또는 태그)을 값으로 들어, 메뉴를 그린 뒤 컴포넌트가 바뀌어도 다른 것을 고르지 않는다. */
+    struct HierarchySelectSameItem
+    {
+        string        _label{};
+        hashed_string _typeName{}; ///< 컴포넌트 종류 항목이면 그 형식 이름, 태그 항목이면 빈 이름
+        TagID         _tag{};      ///< 태그 항목의 태그
+    };
+
+    /** @brief "모두 선택" 하위 메뉴(이 오브젝트의 컴포넌트 종류 · 태그를 가진 오브젝트 모두)입니다. 앞 `_typeCount` 개가 종류, 나머지가 태그입니다. */
     struct HierarchySelectSameMenu
     {
-        vector<string> _listLabel{};
-        uint32         _typeCount{ 0 };
+        vector<HierarchySelectSameItem> _listItem{};
+        uint32                          _typeCount{ 0 };
     };
 
     /**
@@ -176,8 +185,8 @@ namespace sw::editor
         void spawnPrefab( const utf8* pPath, uint64 parentID );
         /** @brief @p objectID 오브젝트에 @p typeName 컴포넌트를 더합니다("Add Component" 하위 메뉴). */
         void addComponent( uint64 objectID, const hashed_string& typeName );
-        /** @brief "모두 선택" 하위 메뉴의 @p itemIndex 번째 항목(`collectSelectSameMenu` 순서)을 가진 오브젝트를 모두 고릅니다. */
-        void selectAllWith( uint64 objectID, uint32 itemIndex );
+        /** @brief "모두 선택" 하위 메뉴의 항목 @p item 의 종류 · 태그를 가진 오브젝트를 모두 고릅니다. */
+        static void selectAllWith( const HierarchySelectSameItem& item );
 
         // ------------------------------------------------------------------------------
         // 메뉴가 열렸을 때만 묻는 값 — 씬 전체를 훑으므로 프레임마다 모으지 않는다

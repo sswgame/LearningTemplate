@@ -248,17 +248,8 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerWeightParamTip" ) );
 
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Blend" ) );
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##layerBlend", getEnumName( inoutLayer._blend ) ) )
-        {
-            for ( const AnimationLayerBlend blend : { AnimationLayerBlend::Override, AnimationLayerBlend::Additive, AnimationLayerBlend::OverrideMeshSpace } )
-            {
-                if ( EditorWidgets::drawSelectable( { getEnumName( blend ), inoutLayer._blend == blend } ) )
-                {
-                    inoutLayer._blend = blend;
-                    pInoutEdit        = "Edit Animation Layer";
-                }
-            }
-        }
+        if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##layerBlend" ), inoutLayer._blend ) )
+            pInoutEdit = "Edit Animation Layer";
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerBlendTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Loop" ) );
         bool bLoop = inoutLayer._loopMode == LoopMode::Loop; // 체크 상자는 Once · Loop 둘만 고른다(레이어는 왕복을 못 한다)
