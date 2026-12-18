@@ -68,8 +68,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&MoveCatalog::loadMove>( "Move" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
-        return result;
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool MoveCatalog::loadMove( const XMLNode& node, ValidationContext& context )

@@ -69,12 +69,8 @@ namespace sw
 
     bool ExperienceCurve::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument       doc;
-        XMLNode           root;
-        ValidationContext context( sourceName );
-        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "ExperienceCurve", root ) && load( root, context );
-        (void)context.report();
-        return bLoaded;
+        return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "ExperienceCurve", [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return load( root, context ); } );
     }
 
     bool ExperienceCurve::load( const XMLNode& node, ValidationContext& context )

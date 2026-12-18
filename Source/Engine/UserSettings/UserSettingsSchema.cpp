@@ -14,6 +14,7 @@
 #include "Engine/Reflection/InstancedStruct.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Serialization/XML/XMLReadUtil.h"
 #include "Engine/UserSettings/HardwareDetectionResult.h"
 #include "Engine/UserSettings/UserSettingsHandlerRegistry.h"
 
@@ -568,42 +569,19 @@ namespace sw
 
     bool UserSettingsSchema::loadFromAsset( const AssetID& assetID )
     {
-        const string_view assetPath = assetID.view();
-        XMLDocument       doc;
-        if ( doc.loadAsset( assetID ) == false )
-        {
-            SW_LOG_ERROR_ID( "UserSettingsSchema.FailedReadUserSettings", "Failed to read the user settings schema '%#'", assetPath );
-            return false;
-        }
-        ValidationContext context( assetPath );
-        const bool        bLoaded = loadRoot( doc.getRoot( "UserSettingsSchema" ), context );
-        (void)context.report();
-        return bLoaded;
+        return XMLReadUtil::readAssetDocument( assetID, "UserSettingsSchema", [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return loadRoot( root, context ); } );
     }
 
     bool UserSettingsSchema::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument doc;
-        if ( doc.parse( xmlText, sourceName ) == false )
-        {
-            SW_LOG_ERROR_ID( "UserSettingsSchema.FailedParseUserSettings", "Failed to parse the user settings schema '%#'", sourceName );
-            return false;
-        }
-        ValidationContext context( sourceName );
-        const bool        bLoaded = loadRoot( doc.getRoot( "UserSettingsSchema" ), context );
-        (void)context.report();
-        return bLoaded;
+        return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "UserSettingsSchema", [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return loadRoot( root, context ); } );
     }
 
     bool UserSettingsSchema::loadRoot( const XMLNode& root, ValidationContext& context )
     {
         using Internal = UserSettingsSchemaInternal;
-        if ( root.isValid() == false )
-        {
-            context.addError( "UserSettingsSchema.RootElementNotUserSettingsSchema", "the root element is not <UserSettingsSchema>" );
-            return false;
-        }
-
         // 다 읽은 뒤에만 합친다. 반쯤 읽은 덧붙이기가 남으면 다음 검사가 엉뚱한 줄을 탓하기 때문이다.
         UserSettingsSchema overlay;
         auto [rootParams, bOk] = XMLFields::readProperties<UserSettingsSchemaRootParams>( root, context );

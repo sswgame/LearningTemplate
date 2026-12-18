@@ -28,8 +28,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&RuleViewCatalog::loadView>( "View" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
-        return result;
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool RuleViewCatalog::loadView( const XMLNode& node, ValidationContext& context )

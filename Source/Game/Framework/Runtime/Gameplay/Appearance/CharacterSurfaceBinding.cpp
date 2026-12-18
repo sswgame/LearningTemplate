@@ -18,19 +18,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 텍스처 캐시입니다. 에셋 서비스가 내려갔으면(종료) nullptr 입니다. */
-        TextureCache* findTextureCache()
-        {
-            AssetManager* pAssetManager = game::findSubsystem<AssetManager>();
-            return pAssetManager != nullptr ? &pAssetManager->getAssetCache<TextureCache>() : nullptr;
-        }
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     hashed_string SurfaceParameterNames::makeChannel( const hashed_string& channel )
     {
         StringBuilder<constant::buffer::kMax128> name;
@@ -160,7 +147,7 @@ namespace sw
 
     void CharacterSurfaceBinding::applyMasks( uint64 ownerKey, const CharacterSurfaceState& state, uint32 part, MaterialInstance& instance )
     {
-        TextureCache* pCache = findTextureCache();
+        TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() );
         if ( pCache == nullptr )
             return;
         vector<uint8> listPixel;
@@ -204,7 +191,7 @@ namespace sw
 
     void CharacterSurfaceBinding::releaseTextures()
     {
-        TextureCache* pCache = findTextureCache();
+        TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() ); // 에셋 서비스가 먼저 내려갔으면(종료) 놓을 것이 없다
         if ( pCache != nullptr )
         {
             for ( const MaskTexture& texture : _listMaskTexture )

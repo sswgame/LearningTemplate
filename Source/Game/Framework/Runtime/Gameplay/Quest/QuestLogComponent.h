@@ -88,8 +88,7 @@ namespace sw
         bool isOwnedPawn( GameObjectHandle pawn ) const;
 
     private:
-        SharedAssetRef<QuestCatalog>   _catalog;       ///< 연 카탈로그(다시 읽히면 새 판을 가리킨다). 카탈로그 없이 열었으면 비었다
-        shared_ptr<const QuestCatalog> _pBoundCatalog; ///< 일지가 가리키는 판
+        SharedAssetBinding<QuestCatalog> _catalog; ///< 연 카탈로그와 일지가 가리키는 판. 카탈로그 없이 열었으면 비었다
         PROPERTY( RuntimeState )
         QuestLog _questLog{};
         PROPERTY( CustomState )

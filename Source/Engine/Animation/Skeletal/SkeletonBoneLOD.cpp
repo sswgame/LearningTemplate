@@ -75,17 +75,8 @@ namespace sw
     {
         return StagedRead::into( *this, [&]( SkeletonBoneLOD& staged )
         {
-            // 문서 하나의 판정은 문맥 하나에 적고 읽기를 끝낸 이 자리에서 낸다.
-            ValidationContext context( sourceLabel );
-            XMLDocument       document;
-            XMLNode           root;
-            if ( XMLReadUtil::parseRoot( document, xml, sourceLabel, "SkeletonBoneLOD", root ) != XMLRootStatus::Found )
-            {
-                context.addError( "SkeletonBoneLOD.BoneLODMalformedXML", "malformed XML (expected a <SkeletonBoneLOD> root)" );
-                return context.report();
-            }
-            const bool bRead = staged.parseRoot( root, context );
-            (void)context.report();
+            const bool bRead = XMLReadUtil::readDetachedDocument( xml, sourceLabel, "SkeletonBoneLOD", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+            { return staged.parseRoot( root, context ); } );
             if ( bRead )
                 staged._revision = IdentityToken::make(); // 번호 발급기 대신 정체성 토큰 — 마스크를 만든 쪽이 들고 비교한다
             return bRead;

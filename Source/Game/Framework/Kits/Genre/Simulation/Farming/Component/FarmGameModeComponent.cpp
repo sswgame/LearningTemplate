@@ -294,11 +294,7 @@ namespace sw
 
     optional<PawnControllerKind> FarmGameModeComponent::findFarmerControllerKind() const
     {
-        const GameObjectManager* const pManager = getObjectManager();
-        const PawnComponent* const     pPawn    = findFarmerPawn();
-        if ( pManager == nullptr || pPawn == nullptr )
-            return nullopt;
-        return ControlSystem::findControllerKind( *pManager, *pPawn );
+        return ControlSystem::findControllerKind( findFarmerPawn() );
     }
 
     const utf8* FarmGameModeComponent::getButtonName( FarmButton button )

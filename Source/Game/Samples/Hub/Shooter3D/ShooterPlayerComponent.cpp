@@ -211,12 +211,8 @@ namespace sw
 
     optional<PawnControllerKind> ShooterPlayerComponent::findControllerKind() const
     {
-        const GameObject* const        pOwner   = getOwner();
-        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
-        const PawnComponent* const     pPawn    = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        if ( pPawn == nullptr || pManager == nullptr )
-            return nullopt;
-        return ControlSystem::findControllerKind( *pManager, *pPawn );
+        const GameObject* const pOwner = getOwner();
+        return ControlSystem::findControllerKind( pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr );
     }
 
     void ShooterPlayerComponent::copySetup( const ShooterPlayerComponent& source, const float3& spawnPosition )

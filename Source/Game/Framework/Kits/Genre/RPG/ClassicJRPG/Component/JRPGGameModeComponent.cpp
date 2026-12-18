@@ -6,7 +6,6 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
@@ -189,11 +188,7 @@ namespace sw
 
     bool JRPGGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        outFocusObject   = GameObjectHandle{};
-        outFocusPosition = getPlayerPosition()._value;
-        if ( const GameObjectManager* const pManager = getObjectManager() )
-            outFocusPosition = pManager->getWorldOrigin().toLocal( getPlayerPosition() );
-        return isStarted();
+        return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
     }
 
     bool JRPGGameModeComponent::submitMove( float2 move )

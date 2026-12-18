@@ -150,6 +150,15 @@ namespace sw
         return PawnControllerKind::Other;
     }
 
+    optional<PawnControllerKind> ControlSystem::findControllerKind( const PawnComponent* pPawn )
+    {
+        const GameObject* const        pOwner   = pPawn != nullptr ? pPawn->getOwner() : nullptr;
+        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        if ( pManager == nullptr )
+            return nullopt;
+        return findControllerKind( *pManager, *pPawn );
+    }
+
     bool ControlSystem::isLocallyControlled( const GameObjectManager& manager, const PawnComponent& pawn )
     {
         const ControllerComponent* pController = manager.resolveComponent( pawn.getController() );

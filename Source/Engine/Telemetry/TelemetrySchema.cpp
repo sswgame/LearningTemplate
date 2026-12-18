@@ -7,11 +7,11 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -63,32 +63,14 @@ namespace sw
 
     bool TelemetrySchema::loadFromAsset( const AssetID& assetID )
     {
-        const string_view path = assetID.view();
-        XMLDocument       doc;
-        AssetReadOrigin   origin;
-        if ( doc.loadAsset( assetID, &origin ) == false )
-        {
-            SW_LOG_WARNING_ID( "TelemetrySchema.FailedReadTelemetrySchema", "Failed to read telemetry schema %#", path );
-            return false;
-        }
-        ValidationContext context( origin.toString() );
-        const bool        bLoaded = loadRoot( doc.getRoot( TelemetrySchemaInternal::kRootName ), context );
-        (void)context.report();
-        return bLoaded;
+        return XMLReadUtil::readAssetDocument( assetID, TelemetrySchemaInternal::kRootName, [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return loadRoot( root, context ); } );
     }
 
     bool TelemetrySchema::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument doc;
-        if ( doc.parse( xmlText, sourceName ) == false )
-        {
-            SW_LOG_WARNING_ID( "TelemetrySchema.FailedParseTelemetrySchema", "Failed to parse telemetry schema %#", sourceName );
-            return false;
-        }
-        ValidationContext context( sourceName );
-        const bool        bLoaded = loadRoot( doc.getRoot( TelemetrySchemaInternal::kRootName ), context );
-        (void)context.report();
-        return bLoaded;
+        return XMLReadUtil::readDetachedDocument( xmlText, sourceName, TelemetrySchemaInternal::kRootName, [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return loadRoot( root, context ); } );
     }
 
     void TelemetrySchema::clear()
@@ -106,12 +88,6 @@ namespace sw
     bool TelemetrySchema::loadRoot( const XMLNode& root, ValidationContext& context )
     {
         using Internal = TelemetrySchemaInternal;
-        // 판정은 문맥에 적고 파일을 받을지 정하는 자리에서 낸다.
-        if ( root.isValid() == false )
-        {
-            context.addWarning( "TelemetrySchema.MissingRoot", "missing <%#> root", Internal::kRootName );
-            return false;
-        }
         // 파일 하나는 통째로 받거나 통째로 버린다 — 반쯤 읽힌 스키마는 어느 사건이 빠졌는지 보이지 않는다.
         auto [rootParams, bValid]           = XMLFields::readProperties<TelemetrySchemaRootParams>( root, context );
         vector<TelemetryEventDef> listEvent = _listEvent;

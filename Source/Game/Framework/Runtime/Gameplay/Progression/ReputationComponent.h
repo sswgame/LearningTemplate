@@ -73,8 +73,7 @@ namespace sw
         void relinkCatalog();
 
     private:
-        SharedAssetRef<ReputationCatalog>   _catalog;       ///< 연 카탈로그(다시 읽히면 새 판을 가리킨다). 카탈로그 없이 열었으면 비었다
-        shared_ptr<const ReputationCatalog> _pBoundCatalog; ///< 평판이 가리키는 판
+        SharedAssetBinding<ReputationCatalog> _catalog; ///< 연 카탈로그와 평판이 가리키는 판. 카탈로그 없이 열었으면 비었다
         PROPERTY( RuntimeState )
         ReputationState _reputation{};
         PROPERTY( CustomState )

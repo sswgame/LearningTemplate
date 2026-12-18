@@ -3,16 +3,15 @@
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
@@ -38,43 +37,25 @@ namespace sw
 
     bool ModSupportSettings::parseXMLText( string_view text, string_view sourceName, ModSupportSettings& outSettings )
     {
-        // 데이터 문서 길로 읽는다 — 조건(`_when`)을 푼다.
-        XMLDocument doc;
-        if ( doc.parseData( text, sourceName ) == false )
-        {
-            SW_LOG_ERROR_ID( "ModSupportSettings.NotXML", "Mod support settings '%#' could not be parsed: %#", sourceName, doc.getLastError() );
-            return false;
-        }
-        return parseDocument( doc, sourceName, outSettings );
+        // 데이터 문서 길로 읽는다 — 조건(`_when`)을 푼다(`XMLReadUtil::parseRootOrWarn` 이 `parseData` 다).
+        return XMLReadUtil::readDetachedDocument( text, sourceName, kRootElement, [&outSettings]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        { return readRoot( document, root, context, outSettings ); } );
     }
 
-    bool ModSupportSettings::parseDocument( const XMLDocument& doc, string_view sourceName, ModSupportSettings& outSettings )
+    bool ModSupportSettings::readRoot( const XMLDocument& document, const XMLNode& root, ValidationContext& context, ModSupportSettings& outSettings )
     {
-        // 문서 하나의 판정은 문맥 하나에 적고, 어느 자리에서 멈추든 끝에서 한 번 낸다.
-        ValidationContext context( sourceName );
-        const bool        bRead = [&]
-        {
-            const XMLNode root = doc.getRoot( kRootElement );
-            if ( root.isValid() == false )
-            {
-                context.addError( "ModSupportSettings.WrongRoot", "has no <%#> root", kRootElement );
-                return false;
-            }
-            // 한계는 리플렉션 칸이다 — 빠진 칸(XMLFields.RequiredFieldMissing) · 0 인 한계(XMLFields.ValueOutOfRange) · 숫자가 아닌 글을 모두 이름과 함께 알린다.
-            auto [settings, bSettingsRead] = XMLFields::readProperties<ModSupportSettings>( root, context );
-            if ( bSettingsRead == false )
-                return false;
-            using Element                          = XMLCatalogElement<ModSupportSettings>;
-            static constexpr Element kArrElement[] = {
-                Element::of<&ModSupportSettings::readOverridable>( "Overridable" ).uncounted(), // 없으면 덮어쓰기를 받지 않는 정책이다(빈 목록이 맞다)
-            };
-            if ( XMLCatalogLoader::readInDocumentOrder( settings, XMLCatalogRoot{ doc, root }, context, kArrElement ).isClean() == false )
-                return false;
-            outSettings = std::move( settings );
-            return true;
-        }();
-        (void)context.report();
-        return bRead;
+        // 한계는 리플렉션 칸이다 — 빠진 칸(XMLFields.RequiredFieldMissing) · 0 인 한계(XMLFields.ValueOutOfRange) · 숫자가 아닌 글을 모두 이름과 함께 알린다.
+        auto [settings, bSettingsRead] = XMLFields::readProperties<ModSupportSettings>( root, context );
+        if ( bSettingsRead == false )
+            return false;
+        using Element                          = XMLCatalogElement<ModSupportSettings>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&ModSupportSettings::readOverridable>( "Overridable" ).uncounted(), // 없으면 덮어쓰기를 받지 않는 정책이다(빈 목록이 맞다)
+        };
+        if ( XMLCatalogLoader::readInDocumentOrder( settings, XMLCatalogRoot{ document, root }, context, kArrElement ).isClean() == false )
+            return false;
+        outSettings = std::move( settings );
+        return true;
     }
 
     bool ModSupportSettings::readOverridable( const XMLNode& node, ValidationContext& context )
@@ -113,20 +94,9 @@ namespace sw
 
     bool ModSupportSettings::loadFromAsset( const AssetID& assetID, ModSupportSettings& outSettings )
     {
-        string text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "ModSupportSettings.NotFound", "Mod support settings '%#' could not be read", assetID.view() );
-            return false;
-        }
         // 에셋 id 로 합친다 — 조건 · 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조를 받는다(글 입구 `parseXMLText` 는 id 가 없다).
-        XMLDocument doc;
-        if ( doc.parseAssetText( text, assetID ) == false )
-        {
-            SW_LOG_ERROR_ID( "ModSupportSettings.NotXML", "Mod support settings '%#' could not be parsed: %#", assetID.view(), doc.getLastError() );
-            return false;
-        }
-        return parseDocument( doc, assetID.view(), outSettings );
+        return XMLReadUtil::readAssetDocument( assetID, kRootElement, [&outSettings]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        { return readRoot( document, root, context, outSettings ); } );
     }
 
     bool ModSupportSettings::isOverridable( string_view assetID ) const

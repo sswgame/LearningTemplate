@@ -23,31 +23,24 @@ namespace sw
 
     bool TagTable::loadFromAsset( const AssetID& assetID )
     {
-        XMLDocument       doc;
-        XMLNode           root;
-        ValidationContext context;
-        const bool        bRootFound = XMLReadUtil::loadRootOrWarn( doc, assetID, "Tags", root, context );
-        return readRoot( bRootFound, root, context );
+        _listRow.clear();
+        return XMLReadUtil::readAssetDocument( assetID, "Tags", [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return readRoot( root, context ); } );
     }
 
     bool TagTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument       doc;
-        XMLNode           root;
-        ValidationContext context( sourceName );
-        const bool        bRootFound = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "Tags", root );
-        return readRoot( bRootFound, root, context );
+        _listRow.clear();
+        return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "Tags", [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return readRoot( root, context ); } );
     }
 
-    bool TagTable::readRoot( const bool bRootFound, const XMLNode& root, ValidationContext& context )
+    bool TagTable::readRoot( const XMLNode& root, ValidationContext& context )
     {
-        _listRow.clear();
-        if ( bRootFound )
-            readChildren( root, kNoParent, context );
-        const bool bRead = context.report() && bRootFound;
-        if ( bRead == false )
+        readChildren( root, kNoParent, context );
+        if ( context.hasError() )
             _listRow.clear();
-        return bRead;
+        return context.hasError() == false;
     }
 
     void TagTable::readChildren( const XMLNode& node, uint32 parentIndex, ValidationContext& context )

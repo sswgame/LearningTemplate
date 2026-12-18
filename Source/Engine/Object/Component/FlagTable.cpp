@@ -23,26 +23,21 @@ namespace sw
 
     bool FlagTable::loadFromAsset( const AssetID& assetID )
     {
-        XMLDocument       doc;
-        XMLNode           root;
-        ValidationContext context;
-        const bool        bRootFound = XMLReadUtil::loadRootOrWarn( doc, assetID, "Flags", root, context );
-        return readRoot( bRootFound, root, context );
+        _listName.clear();
+        return XMLReadUtil::readAssetDocument( assetID, "Flags", [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return readRoot( root, context ); } );
     }
 
     bool FlagTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument       doc;
-        XMLNode           root;
-        ValidationContext context( sourceName );
-        const bool        bRootFound = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "Flags", root );
-        return readRoot( bRootFound, root, context );
+        _listName.clear();
+        return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "Flags", [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return readRoot( root, context ); } );
     }
 
-    bool FlagTable::readRoot( const bool bRootFound, const XMLNode& root, ValidationContext& context )
+    bool FlagTable::readRoot( const XMLNode& root, ValidationContext& context )
     {
-        _listName.clear();
-        for ( XMLNode child = bRootFound ? root.findChild() : XMLNode{}; child.isValid(); child = child.findNextSibling() )
+        for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
         {
             if ( child.isNamed( "Flag" ) == false )
             {
@@ -59,10 +54,9 @@ namespace sw
             }
             _listName.push_back( params._name );
         }
-        const bool bRead = context.report() && bRootFound;
-        if ( bRead == false )
+        if ( context.hasError() )
             _listName.clear();
-        return bRead;
+        return context.hasError() == false;
     }
 
     bool FlagTable::declareAll( string_view sourceName, vector<FlagName>* pOutListAdded ) const

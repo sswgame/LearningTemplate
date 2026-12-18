@@ -21,8 +21,6 @@ namespace sw
 {
     struct CharacterLODSectionRule;
     class ValidationContext;
-
-    enum class XMLRootStatus : uint8;
 } // namespace sw
 
 namespace sw
@@ -75,8 +73,7 @@ namespace sw
         static const CharacterLODSettings& getDefault();
 
     private:
-        /** @brief 찾은 루트를 읽습니다. 글 입구(`loadFromDetachedText`)와 에셋 입구(`loadFromAsset` — `XMLReadUtil::parseAssetRoot` 로 층 · 다시 읽기 기록 · 접속 대조를 받는다)가 함께 쓴다. */
-        [[nodiscard]] bool loadFromRoot( XMLRootStatus status, const XMLNode& root, ValidationContext& context );
+        /** @brief 찾은 루트를 새 값에 읽습니다. 글 입구와 에셋 입구가 `XMLReadUtil` 의 문서 읽기로 함께 쓴다. */
         [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& context );
 
     public:

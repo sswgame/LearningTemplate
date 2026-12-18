@@ -166,25 +166,21 @@ namespace sw
 
     bool ElementRuleCatalog::loadFromAsset( const AssetID& assetID )
     {
-        XMLDocument       doc;
-        XMLNode           root;
-        ValidationContext context;
-        // 새 표에 읽고 통과해야 옮긴다 — 진 다시 읽기가 쓰던 표를 지우지 않는다.
-        const bool bLoaded = XMLReadUtil::loadRootOrWarn( doc, assetID, ElementRuleCatalogInternal::kRootName, root, context ) && StagedRead::into( *this, [&]( ElementRuleCatalog& staged )
-        { return staged.loadRoot( XMLCatalogRoot{ doc, root }, context ); } );
-        (void)context.report();
-        return bLoaded;
+        // 새 표에 읽고 판정을 통과해야 옮긴다. 진 다시 읽기가 쓰던 표를 지우지 않는다.
+        return StagedRead::into( *this, [&assetID]( ElementRuleCatalog& staged )
+        {
+            return XMLReadUtil::readAssetDocument( assetID, ElementRuleCatalogInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            { return staged.loadRoot( XMLCatalogRoot{ document, root }, context ); } );
+        } );
     }
 
     bool ElementRuleCatalog::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument       doc;
-        XMLNode           root;
-        ValidationContext context( sourceName );
-        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, ElementRuleCatalogInternal::kRootName, root ) && StagedRead::into( *this, [&]( ElementRuleCatalog& staged )
-               { return staged.loadRoot( XMLCatalogRoot{ doc, root }, context ); } );
-        (void)context.report();
-        return bLoaded;
+        return StagedRead::into( *this, [&]( ElementRuleCatalog& staged )
+        {
+            return XMLReadUtil::readDetachedDocument( xmlText, sourceName, ElementRuleCatalogInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            { return staged.loadRoot( XMLCatalogRoot{ document, root }, context ); } );
+        } );
     }
 
     bool ElementRuleCatalog::readIndex( const hashed_string& name, const XMLNode& node, const utf8* pAttribute, optional<int32> ( ElementRuleCatalog::*pFind )( const hashed_string& ) const,

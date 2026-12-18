@@ -226,8 +226,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&ShopCatalog::loadShop>( "Shop" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
-        return result;
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool ShopCatalog::loadShop( const XMLNode& node, ValidationContext& context )

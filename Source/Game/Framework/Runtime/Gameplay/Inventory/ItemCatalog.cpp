@@ -217,8 +217,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&ItemCatalog::loadItem>( "Item" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
-        return result;
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool ItemCatalog::loadItem( const XMLNode& node, ValidationContext& context )

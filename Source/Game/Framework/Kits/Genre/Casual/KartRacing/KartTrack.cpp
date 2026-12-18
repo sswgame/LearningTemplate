@@ -320,8 +320,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&KartTrackCatalog::loadTrack>( "Track" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
-        return result;
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool KartTrackCatalog::loadTrack( const XMLNode& trackNode, ValidationContext& context )

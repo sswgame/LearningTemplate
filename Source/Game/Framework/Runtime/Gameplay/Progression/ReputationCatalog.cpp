@@ -45,8 +45,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&ReputationCatalog::loadFaction>( "Faction" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
-        return result;
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool ReputationCatalog::loadFaction( const XMLNode& node, ValidationContext& context )

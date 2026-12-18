@@ -349,6 +349,8 @@ SW_TEST_CASE( AutoPlayPossessionTest, OnTakesThePawnAndOffHandsItBack )
 
     SW_EXPECT_TRUE( autoPlay.sync( rig._manager, *rig._pPawn, false, spawnAI ) == nullptr );
     SW_EXPECT_TRUE( ControlSystem::findControllerKind( rig._manager, *rig._pPawn ) == PawnControllerKind::Player );
+    SW_EXPECT_TRUE( ControlSystem::findControllerKind( rig._pPawn ) == PawnControllerKind::Player ); // 감시 값 판은 매니저를 폰의 오브젝트에서 얻는다
+    SW_EXPECT_FALSE( ControlSystem::findControllerKind( nullptr ).has_value() );
     SW_EXPECT_FALSE( autoPlay.isStale( rig._manager, rig._pPawn, false ) );
     rig.update();
     SW_EXPECT_TRUE( rig._manager.resolveGameObject( aiObject ) == nullptr );

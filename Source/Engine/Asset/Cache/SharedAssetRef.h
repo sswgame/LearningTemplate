@@ -179,4 +179,46 @@ namespace sw
         shared_ptr<WeakInternFollowerList<const T>> _pFollowers;          ///< 오른 따라가기 목록. 따라가지 않으면 nullptr
         const T*                                    _pForeign{ nullptr }; ///< 표에서 오지 않은 객체(따라가지 않는다)
     };
+
+    /**
+     * @class SharedAssetBinding
+     * @brief 따라가는 참조(`SharedAssetRef`)와, 쥔 상태가 지금 가리키는 판(스냅숏)을 한 벌로 듭니다. 다시 읽힌 카탈로그를 틱 뒤에 따라가는 상태(일지 · 가방 · 평판 · 날씨 · 통계)가 씁니다.
+     * @details 상태가 판의 항목 포인터를 쥐므로 다시 묶을 때까지 앞 판을 놓지 않는다(`relink`). 틱 안에서는 `isStale` 만 묻고 다시 묶기는 틱 뒤에 한다.
+     */
+    template <typename T>
+    class SharedAssetBinding
+    {
+    public:
+        /** @brief @p ref 를 쥐고 그 최신 판에 묶습니다. 빈 참조면 묶인 판도 없습니다. */
+        void bind( SharedAssetRef<T> ref )
+        {
+            _ref    = std::move( ref );
+            _pBound = _ref.snapshot();
+        }
+        /** @brief 묶인 판입니다. 묶지 않았으면 nullptr 입니다. */
+        [[nodiscard]] const T* findBound() const { return _pBound.get(); }
+        /** @brief 다시 읽혀 묶인 판이 최신 판이 아니면 true 입니다. */
+        [[nodiscard]] bool isStale() const { return _ref.get() != _pBound.get(); }
+        /** @brief 최신 판이 묶인 판과 다르면 새 판에 묶고 @p rebind( 새 판 ) 을 부릅니다. 부르는 동안 앞 판을 쥔다. */
+        template <typename TRebind>
+        void relink( const TRebind& rebind )
+        {
+            shared_ptr<const T> pLatest = _ref.snapshot();
+            if ( pLatest == nullptr || pLatest == _pBound )
+                return;
+            const shared_ptr<const T> pPrevious = std::move( _pBound );
+            _pBound                             = std::move( pLatest );
+            rebind( *_pBound );
+        }
+        /** @brief 놓습니다. 묶인 판을 먼저 놓는다. */
+        void reset()
+        {
+            _pBound.reset();
+            _ref.reset();
+        }
+
+    private:
+        SharedAssetRef<T>   _ref;    ///< 연 에셋(다시 읽히면 새 판을 가리킨다)
+        shared_ptr<const T> _pBound; ///< 상태가 가리키는 판. `_ref` 뒤에 둬 먼저 사라진다
+    };
 } // namespace sw

@@ -33,13 +33,6 @@ namespace sw
         {
             /** @brief 아틀라스 렌더 타깃의 이름입니다(텍스처 캐시 밖 — 렌더러가 소유한다). */
             static constexpr string_view kAtlasName = "lightcookieatlas";
-
-            static TextureCache* findTextureCache()
-            {
-                if ( engine::isEveryEngineSubsystemBound() == false )
-                    return nullptr;
-                return &engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
-            }
         };
     } // namespace
 
@@ -78,7 +71,7 @@ namespace sw
     {
         using Internal       = LightCookieAtlasInternal;
         _bHasCookies         = SW_FALSE;
-        TextureCache* pCache = Internal::findTextureCache();
+        TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
         if ( pDevice == nullptr || pCache == nullptr )
             return;
         for ( Entry& entry : _listEntry )

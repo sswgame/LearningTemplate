@@ -49,8 +49,7 @@ namespace sw
             Element::of<&WeatherCatalog::loadSceneBinding>( "SceneBinding" ),
             Element::of<&WeatherCatalog::loadSoundBinding>( "SoundBinding" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
-        return result;
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool WeatherCatalog::loadWeather( const XMLNode& node, ValidationContext& context )

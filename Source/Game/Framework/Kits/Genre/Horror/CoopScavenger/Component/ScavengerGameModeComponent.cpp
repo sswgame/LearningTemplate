@@ -8,7 +8,6 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
@@ -468,13 +467,9 @@ namespace sw
 
     bool ScavengerGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        outFocusObject                            = GameObjectHandle{};
         const ScavengerCrewMember* const pPlayer  = _expedition.findCrewMember( ScavengerGameModeComponentInternal::kPlayer );
         const AbsolutePosition           position = pPlayer != nullptr ? computeAreaPosition( pPlayer->_areaID ) : AbsolutePosition{};
-        outFocusPosition                          = position._value;
-        if ( const GameObjectManager* const pManager = getObjectManager() )
-            outFocusPosition = pManager->getWorldOrigin().toLocal( position );
-        return isStarted();
+        return answerCameraFocus( position._value, outFocusObject, outFocusPosition );
     }
 
     bool ScavengerGameModeComponent::isPlayerInShip() const

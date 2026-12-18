@@ -82,6 +82,8 @@ namespace sw
         static bool isPawnControlledBy( const GameObjectManager& manager, const PawnComponent& pawn, GameObjectHandle controllerObject );
         /** @brief @p pawn 을 지금 쥔 조종자의 종류입니다. */
         [[nodiscard]] static PawnControllerKind findControllerKind( const GameObjectManager& manager, const PawnComponent& pawn );
+        /** @brief 감시 값(`*.ControllerKind`)이 읽는 판입니다. 매니저는 폰의 오브젝트에서 얻고, 폰 · 오브젝트 · 매니저가 없으면 값이 없습니다. */
+        [[nodiscard]] static optional<PawnControllerKind> findControllerKind( const PawnComponent* pPawn );
         /**
          * @brief @p pawn 을 이 월드의 로컬 플레이어가 조종하면 true 입니다 — 쥔 조종자가 플레이어 조종자이고 입력 피어가 로컬(0)이다.
          * @details 언리얼 `APawn::IsLocallyControlled`(`APlayerController::IsLocalController`), Godot `is_multiplayer_authority` 자리의 정본 창구다. 클라이언트 월드의 복제 폰 ·

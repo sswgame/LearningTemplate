@@ -12,7 +12,6 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -28,39 +27,20 @@ namespace sw
 {
     bool CharacterLODSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        XMLDocument       document;
-        XMLNode           root;
-        ValidationContext context( sourceLabel );
-        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseRoot( document, xml, sourceLabel, "CharacterLODSettings", root ), root, context );
-        (void)context.report();
-        return bLoaded;
-    }
-
-    bool CharacterLODSettings::loadFromRoot( XMLRootStatus status, const XMLNode& root, ValidationContext& context )
-    {
-        if ( status != XMLRootStatus::Found )
-        {
-            context.addError( "CharacterMeshLOD.SettingsMalformed", "malformed XML (expected a <CharacterLODSettings> root)" );
-            return false;
-        }
         return StagedRead::into( *this, [&]( CharacterLODSettings& staged )
-        { return staged.parseRoot( root, context ); } );
+        {
+            return XMLReadUtil::readDetachedDocument( xml, sourceLabel, "CharacterLODSettings", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+            { return staged.parseRoot( root, context ); } );
+        } );
     }
 
     bool CharacterLODSettings::loadFromAsset( const AssetID& assetID )
     {
-        string text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
+        return StagedRead::into( *this, [&assetID]( CharacterLODSettings& staged )
         {
-            SW_LOG_ERROR_ID( "CharacterMeshLOD.SettingsCouldNotRead", "Character LOD settings '%#' could not be read", assetID.view() );
-            return false;
-        }
-        XMLDocument       document;
-        XMLNode           root;
-        ValidationContext context( assetID.view() );
-        const bool        bLoaded = loadFromRoot( XMLReadUtil::parseAssetRoot( document, text, assetID, "CharacterLODSettings", root ), root, context );
-        (void)context.report();
-        return bLoaded;
+            return XMLReadUtil::readAssetDocument( assetID, "CharacterLODSettings", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+            { return staged.parseRoot( root, context ); } );
+        } );
     }
 
     // 기동이 한 번 읽는다. 표는 엔진 기본 데이터이고 합친 메시의 캐시 키에 들지 않는다(표를 고치면 다시 시작한다).
