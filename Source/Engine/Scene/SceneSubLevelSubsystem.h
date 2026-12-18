@@ -143,11 +143,9 @@ namespace sw
 
             SW_DECLARE_STATE_IO();
         };
-        /** @brief 하위 레벨마다 이름 · 씬 · 자리 · 지금 상태를 @p outBytes 에 씁니다(비우고 채운다). 실패 · 빼는 중인 하위 레벨은 싣지 않습니다. */
-        void writeSaveState( vector<uint8>& outBytes ) const;
-        /** @brief `writeSaveState` 가 쓸 값을 @p outState 에 채웁니다(바이트 없이 — 세이브 봉투의 씬 몫이 제 선언 안에서 쓴다). */
+        /** @brief 하위 레벨마다 이름 · 씬 · 자리 · 지금 상태를 @p outState 에 채웁니다(비우고 채운다). 실패 · 빼는 중인 하위 레벨은 싣지 않습니다. 바이트로는 세이브 봉투의 씬 몫이 쓴다(`StateIO`). */
         void captureSaveState( SaveState& outState ) const;
-        /** @brief `writeSaveState` 의 짝입니다(검증 — 씬을 건드리지 않는다). 잘렸거나 자리 · 회전이 유한하지 않으면 오류를 남기고 false 입니다. 씬을 못 푸는 하위 레벨은 오류를 남기고 그것만 뺍니다. */
+        /** @brief `SaveState` 를 쓴 바이트를 풉니다(검증 — 씬을 건드리지 않는다). 잘렸거나 자리 · 회전이 유한하지 않으면 오류를 남기고 false 입니다. 씬을 못 푸는 하위 레벨은 오류를 남기고 그것만 뺍니다. */
         [[nodiscard]] static bool readSaveState( const uint8* pData, size_t size, SaveState& outState );
         /** @brief 세이브의 하위 레벨을 @p scene 에 다시 세웁니다(매니저를 비운 뒤). 다음 갱신이 실린 상태로 짓습니다. 이름이 겹치면 오류를 남기고 뒤의 것을 건너뜁니다. */
         void applySaveState( Scene& scene, SaveState state );

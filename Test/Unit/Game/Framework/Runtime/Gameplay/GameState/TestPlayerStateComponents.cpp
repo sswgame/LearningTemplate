@@ -11,6 +11,7 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
@@ -266,7 +267,9 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
 
     findWallet()->getWallet().add( Wallet::getDefaultCurrency(), 5 );
     vector<uint8> bytes;
-    streaming.writeSaveState( bytes ); // 올라 있는 셀을 지금 떠서 싣는다
+    SceneStreamingSubsystem::SaveState written; // 올라 있는 셀을 지금 떠서 싣는다
+    streaming.captureSaveState( written );
+    StateIO::writeBytes( written, bytes );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listCell.size() );
@@ -367,7 +370,9 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
 
     find( "Wheel" )->getComponent<WalletComponent>()->getWallet().add( Wallet::getDefaultCurrency(), 5 );
     vector<uint8> bytes;
-    streaming.writeSaveState( bytes );
+    SceneStreamingSubsystem::SaveState written;
+    streaming.captureSaveState( written );
+    StateIO::writeBytes( written, bytes );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listCell.size() );

@@ -1092,13 +1092,6 @@ namespace sw
         io.end();
     }
 
-    void SceneStreamingSubsystem::writeSaveState( vector<uint8>& outBytes ) const
-    {
-        SaveState state;
-        captureSaveState( state );
-        StateIO::writeBytes( state, outBytes );
-    }
-
     void SceneStreamingSubsystem::captureSaveState( SaveState& outState ) const
     {
         // 문서 내용 그대로인 조각(쿠킹 내용만 들고 들어온 것도 없다)은 싣지 않는다 — 올라 있는 조각은 지금 떠서 싣는다(그동안 바뀌었을 수 있다).

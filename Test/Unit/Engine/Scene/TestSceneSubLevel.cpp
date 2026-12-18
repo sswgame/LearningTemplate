@@ -14,6 +14,7 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -291,7 +292,9 @@ SW_TEST_CASE( SceneSubLevelTest, SaveStateRestoresOverAClearedManager )
     pBox->getPrimarySceneComponent()->setLocalPosition( float3{ 5.0f, 1.0f, 0.0f } );
 
     vector<uint8> bytes;
-    subLevels.writeSaveState( bytes );
+    SceneSubLevelSubsystem::SaveState written;
+    subLevels.captureSaveState( written );
+    StateIO::writeBytes( written, bytes );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
@@ -334,7 +337,9 @@ SW_TEST_CASE( SceneSubLevelTest, SaveWhileReadingReadsAgainOnRestore )
                                                                          float3{}
     } ) );
     vector<uint8> bytes;
-    subLevels.writeSaveState( bytes );
+    SceneSubLevelSubsystem::SaveState written;
+    subLevels.captureSaveState( written );
+    StateIO::writeBytes( written, bytes );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
@@ -368,7 +373,9 @@ SW_TEST_CASE( SceneSubLevelTest, RestoredSubLevelBuildsWithoutUpdate )
                                                                          float3{}
     } ) );
     vector<uint8> bytes;
-    subLevels.writeSaveState( bytes );
+    SceneSubLevelSubsystem::SaveState written;
+    subLevels.captureSaveState( written );
+    StateIO::writeBytes( written, bytes );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
@@ -511,7 +518,9 @@ SW_TEST_CASE( SceneSubLevelTest, NonFinitePlacementIsRefused )
         captured._listSubLevel.push_back( CapturedSubLevel{ "Shop", shopPath, placement, 0, {} } );
         subLevels.restoreState( scene, std::move( captured ) );
         vector<uint8> bytes;
-        subLevels.writeSaveState( bytes );
+        SceneSubLevelSubsystem::SaveState written;
+        subLevels.captureSaveState( written );
+        StateIO::writeBytes( written, bytes );
         SceneSubLevelSubsystem::SaveState state;
         return SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state );
     };

@@ -70,7 +70,7 @@ namespace sw
         /**
          * @brief 쓰기 2 단계: 봉투(머리 · 씬 오브젝트 · @p pStateInstance 의 리플렉션 상태 · 컴포넌트 상태 · 씬 몫)를 한 번 직렬화해 @p outBytes 에 담습니다.
          * @details 씬 몫은 늘 올라 있는 오브젝트의 파일 id · 스트리밍 셀 상태 · 데이터 레이어 상태다 — 셀 · 레이어 묶음에 든 오브젝트는 씬 섹션에서 빼고 그 상태로 싣는다
-         *          (`SceneStreamingSubsystem::writeSaveState` · `SceneDataLayerSubsystem::writeSaveState`).
+         *          (`SceneStreamingSubsystem::captureSaveState` · `SceneDataLayerSubsystem::captureSaveState`).
          * @param playTime 찍을 때까지의 플레이 시간(초)과 저장 시각은 머리에 싣는다(`readSaveInfo`).
          * @param minigameBytes 찍은 미니게임 칸 스택(`MinigameStack::writeSaveState`) — 머리에 실어 불러오기가 씬을 열기 전에 읽는다. 미니게임 밖이거나 세이브가 아니면 빈 바이트다.
          * @details 씬이 없는 것은 실패가 아니다(빈 섹션). 씬 오브젝트나 리플렉션 상태를 하나라도 싣지 못하면 false 입니다(이유는 직렬화기가 알린다).

@@ -35,7 +35,7 @@
  * 문서의 조각이 없는 셀(늘 올라 있는 지형만)은 바닥이 있다고 본다.
  *
  * [세이브] 떠 둔 상태는 목적 `Snapshot` 이다(런타임 칸까지 — `Scene::captureCellNodes`). 세이브 봉투(`GameStateSnapshot`)는 셀이 든 오브젝트를 씬 섹션에서 빼고(`isCellObject`)
- * 조각마다 문서 내용에서 달라진 상태를 따로 싣는다(`writeSaveState`, 올라 있으면 지금 떠서). 복원은 매니저를 비우면 조각을 문서 내용으로 되돌리고(`onSceneCleared`, 월드는 놓지 않는다)
+ * 조각마다 문서 내용에서 달라진 상태를 따로 싣는다(`captureSaveState`, 올라 있으면 지금 떠서). 복원은 매니저를 비우면 조각을 문서 내용으로 되돌리고(`onSceneCleared`, 월드는 놓지 않는다)
  * 세이브의 상태를 얹는다(`applySaveState`) — 다음 갱신이 원점 둘레를 그 상태로 짓는다. 짓기는 씬 오브젝트를 모두 숨긴 채 만들고 배치를 이은 뒤 한 번에 드러내 등록하므로
  * 물리 · 내비 · AI 는 서로가 모두 선 뒤에 찾는다.
  * 결정적 실행(`FrameJobCompletion`)은 읽기를 그 프레임에 기다리고 예산 없이 짓는다(`FrameTimeBudget` 이 무제한이 된다) — 도착이 워커 순서에 달리지 않게.
@@ -162,7 +162,7 @@ namespace sw
         /** @brief 바깥 원점을 쓰는 중이면 true 입니다. */
         bool usesExternalSources() const { return _bExternalSources; }
 
-        /** @brief 세이브에 싣는 조각 하나의 상태입니다(`writeSaveState` · `readSaveState`). 문서 내용 그대로인 조각은 싣지 않습니다. */
+        /** @brief 세이브에 싣는 조각 하나의 상태입니다(`captureSaveState` · `readSaveState`). 문서 내용 그대로인 조각은 싣지 않습니다. */
         struct SW_API SavedCell
         {
             StreamingCellCoord                     _cell{};
@@ -182,13 +182,12 @@ namespace sw
             SW_DECLARE_STATE_IO();
         };
         /**
-         * @brief 조각마다 문서 내용에서 달라진 상태를 @p outBytes 에 씁니다(비우고 채운다). 올라 있는 조각은 지금 떠서 쓴다(목적 `Snapshot`). 스트리밍하지 않으면 빈 목록입니다.
+         * @brief 조각마다 문서 내용에서 달라진 상태를 @p outState 에 채웁니다(비우고 채운다). 올라 있는 조각은 지금 떠서 쓴다(목적 `Snapshot`). 스트리밍하지 않으면 빈 목록입니다.
          * @details 씬 오브젝트의 읽을 목적(`SceneObjectNode::_statePurpose`)도 씬 오브젝트마다 싣는다 — 쿠킹 내용은 저작, 떠 둔 것은 스냅숏이다.
+         *          바이트로는 세이브 봉투의 씬 몫이 제 선언 안에서 쓴다(`StateIO`).
          */
-        void writeSaveState( vector<uint8>& outBytes ) const;
-        /** @brief `writeSaveState` 가 쓸 값을 @p outState 에 채웁니다(바이트 없이 — 세이브 봉투의 씬 몫이 제 선언 안에서 쓴다). */
         void captureSaveState( SaveState& outState ) const;
-        /** @brief `writeSaveState` 가 쓴 바이트를 풉니다(검증 — 씬을 건드리지 않는다). 잘렸거나 목적 값이 틀리면 오류를 남기고 false 입니다. */
+        /** @brief `SaveState` 를 쓴 바이트를 풉니다(검증 — 씬을 건드리지 않는다). 잘렸거나 목적 값이 틀리면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool readSaveState( const uint8* pData, size_t size, SaveState& outState );
         /** @brief 세이브의 상태를 조각에 얹습니다(없는 조각은 만든다). 매니저를 비운 뒤(`onSceneCleared` — 조각이 문서 내용으로 돌아왔다) 부릅니다. 올라 있는 조각은 먼저 상태 없이 내립니다. */
         void applySaveState( SaveState state );
@@ -198,7 +197,7 @@ namespace sw
          *          조각 차례로 지어 같은 좌표의 앞 조각이 먼저 선다. 카메라 원점이 다시 서면 다음 갱신이 반경 밖 조각을 상태를 떠 내린다.
          */
         void buildRestoredCells();
-        /** @brief 오브젝트(또는 그 조상)가 셀에 들어 있으면 true 입니다 — 세이브의 씬 섹션이 빼는 오브젝트입니다(셀 몫은 `writeSaveState` 가 싣는다). */
+        /** @brief 오브젝트(또는 그 조상)가 셀에 들어 있으면 true 입니다 — 세이브의 씬 섹션이 빼는 오브젝트입니다(셀 몫은 `captureSaveState` 가 싣는다). */
         bool isCellObject( uint64 objectID ) const;
         /** @brief 오브젝트 자신이 이 서비스의 목록에 들어 있으면 true 입니다(조상은 보지 않는다) — 조상이 다른 묶음에 든 오브젝트를 두 번 뜨지 않게 가린다(`Scene::collectCellGroup`). */
         bool isListedObject( uint64 objectID ) const;

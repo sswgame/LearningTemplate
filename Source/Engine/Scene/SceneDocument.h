@@ -169,7 +169,7 @@ namespace sw
             /**
              * @brief 런타임 칸. 글 · 바이너리 상태를 읽을 목적입니다. 씬 파일 · 쿠킹본에서 읽은 씬 오브젝트는 `Authoring` 이고 파일에는 쓰지 않습니다.
              * @details 스트리밍이 셀을 내릴 때 떠 둔 씬 오브젝트(`Scene::captureCellNodes`)는 `Snapshot` 이다 — 런타임 칸(`RuntimeState`)까지 실려 있어 저작 목적으로 읽으면 로드 오류다.
-             *          세이브에 실을 때는 스트리밍이 씬 오브젝트마다 따로 적는다(`SceneStreamingSubsystem::writeSaveState`).
+             *          세이브에 실을 때는 스트리밍이 씬 오브젝트마다 따로 적는다(`SceneStreamingSubsystem::captureSaveState`).
              */
             SerializePurpose _statePurpose{ SerializePurpose::Authoring };
             /**
@@ -270,7 +270,7 @@ namespace sw
         SW_API static void writeStreamingCellContent( const vector<SceneObjectNode>& listNode, vector<uint8>& outBytes );
         /**
          * @brief 세이브에 싣는 씬 오브젝트 목록을 씁니다(비우고 채운다) — 셀 내용 형식에 씬 오브젝트마다 런타임 칸(읽을 목적 `_statePurpose` · 쿠킹 상태 범위 · 월드 원점 · 컴포넌트 상태)을 더한다. 떠 둔 상태(스냅숏)와 문서 내용(저작)이 섞여도 제 목적으로 읽힌다.
-         * @details 스트리밍 셀(`SceneStreamingSubsystem::writeSaveState`)과 데이터 레이어 묶음(`SceneDataLayerSubsystem::writeSaveState`)이 같은 형식을 쓴다.
+         * @details 스트리밍 셀(`SceneStreamingSubsystem::captureSaveState`)과 데이터 레이어 묶음(`SceneDataLayerSubsystem::captureSaveState`)이 같은 형식을 쓴다.
          */
         SW_API static void writeSavedNodes( const vector<SceneObjectNode>& listNode, vector<uint8>& outBytes );
         /**

@@ -242,13 +242,6 @@ namespace sw
         io.end();
     }
 
-    void SceneDataLayerSubsystem::writeSaveState( vector<uint8>& outBytes ) const
-    {
-        SaveState state;
-        captureSaveState( state );
-        StateIO::writeBytes( state, outBytes );
-    }
-
     void SceneDataLayerSubsystem::captureSaveState( SaveState& outState ) const
     {
         SaveState& state = outState;
