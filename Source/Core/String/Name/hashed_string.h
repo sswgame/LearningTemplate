@@ -44,37 +44,13 @@ namespace sw
      */
     enum class PredefinedNameType : uint8
     {
-#define REGISTER_NAME( index, name ) NameType_##name = ( index ),
+// 열거자 값(줄 순서)이 곧 intern 인덱스다. 미리 정의된 이름은 빈 테이블에 줄 순서대로 적재되고, basic_hashed_string 은 이 값을 그대로 인덱스로 캐스팅한다.
+#define REGISTER_NAME( name ) NameType_##name,
 #include "Core/Predefined/PredefinedNameType.xxx"
 
 #undef REGISTER_NAME
         Count
     };
-
-    /** @brief REGISTER_NAME 번호를 줄 순서대로 늘어놓은 테이블입니다(아래 static_assert 전용). */
-    inline constexpr uint32 kArrPredefinedNameIndex[] = {
-#define REGISTER_NAME( index, name ) static_cast<uint32>( PredefinedNameType::NameType_##name ),
-#include "Core/Predefined/PredefinedNameType.xxx"
-
-#undef REGISTER_NAME
-    };
-
-    /** @brief 미리 정의된 이름 번호가 0 부터 빈틈없이 이어지는지 확인합니다. */
-    constexpr bool isPredefinedNameIndexContiguous() noexcept
-    {
-        for ( uint32 nameIndex = 0; nameIndex < static_cast<uint32>( SW_COUNT_OF( kArrPredefinedNameIndex ) ); ++nameIndex )
-        {
-            if ( kArrPredefinedNameIndex[nameIndex] != nameIndex )
-                return false;
-        }
-        return true;
-    }
-
-    // 번호가 곧 intern 인덱스다. 미리 정의된 이름은 빈 테이블에 줄 순서대로 적재되고, basic_hashed_string 은
-    // PredefinedNameType 을 그대로 인덱스로 캐스팅한다. 중간에 줄 하나를 끼워 넣고 번호를 다시 매기지 않으면 그 뒤의
-    // 이름이 모두 다른 문자열을 가리킨다.
-    static_assert( isPredefinedNameIndexContiguous(),
-                   "PredefinedNameType.xxx: REGISTER_NAME 번호는 줄 순서(0부터)와 같아야 합니다." );
 } // namespace sw
 
 namespace sw
@@ -634,7 +610,7 @@ namespace sw
         void createPredefinedNameTypes()
         {
             static_assert( std::is_same_v<T, utf8>, "hashed_string 은 UTF-8 하나다(쓰지 않던 UTF-16 판은 지웠다)" );
-#define REGISTER_NAME( index, name ) basic_hashed_string<T, N> predefined_##name{ *this, #name };
+#define REGISTER_NAME( name ) basic_hashed_string<T, N> predefined_##name{ *this, #name };
 #include "Core/Predefined/PredefinedNameType.xxx"
 #undef REGISTER_NAME
 

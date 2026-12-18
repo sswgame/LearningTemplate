@@ -23,12 +23,11 @@ namespace sw
         _listString.reserve( kPredefinedCount + 32 );
         _mapStringToID.reserve( kPredefinedCount + 32 );
 
-#define REGISTER_NAME( index, name )                               \
-    {                                                              \
-        const string stringKey     = #name;                        \
-        const uint32 expectedIndex = static_cast<uint32>( index ); \
-        _listString.push_back( stringKey );                        \
-        _mapStringToID.emplace( stringKey, expectedIndex );        \
+#define REGISTER_NAME( name )                                                                            \
+    {                                                                                                    \
+        const string stringKey = #name;                                                                  \
+        _listString.push_back( stringKey );                                                              \
+        _mapStringToID.emplace( stringKey, static_cast<uint32>( PredefinedNameType::NameType_##name ) ); \
     }
 #include "Core/Predefined/PredefinedNameType.xxx"
 #undef REGISTER_NAME
