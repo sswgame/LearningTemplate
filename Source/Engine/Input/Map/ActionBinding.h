@@ -79,16 +79,16 @@ namespace sw
      *
      * [왜 리플렉션을 쓰지 않는가]
      * 키 이름은 `getEnumName`(리플렉션 레지스트리)으로 얻지만, 여기서는 쓰지 않습니다.
-     * 첫째, XML 에 적히는 이름("single", "axis1d")은 파일 포맷이라 열거자 이름과 일부러 다릅니다.
+     * 첫째, XML 원소 이름("bind", "axis1d")은 파일 포맷이라 열거자 이름과 일부러 다릅니다.
      * 둘째, 레지스트리는 엔진 서비스가 바인딩되어 있어야 답합니다. 바인딩되지 않은 채 저장하면
      * 키 이름이 "Unknown" 이 되듯 종류 이름도 "Unknown" 이 되어 저장이 조용히 망가집니다.
      * 저장 경로가 서비스 바인딩에 기대야 할 이유는 없고, 아홉 줄짜리 테이블이라 직접 두는 비용도 작습니다.
      */
     struct SW_API BindingKinds
     {
-        /** @brief XML `kind` 특성에 적는 이름입니다. 저장과 로드가 이 이름 하나를 함께 씁니다. */
+        /** @brief 입력 맵 XML 의 바인딩 원소 이름입니다(`<bind>` · `<axis1d>` …). 저장과 로드가 이 이름 하나를 함께 쓴다. 단축키는 `<bind>` 라 단일 슬롯과 이름이 같다. */
         static const utf8* toName( BindingKind kind );
-        /** @brief 이름으로 종류를 찾습니다. 모르는 이름이면 `BindingKind::Count` 를 반환합니다. */
+        /** @brief 원소 이름으로 종류를 찾습니다. `bind` 는 `SingleSlot`(단축키인지는 `modifier` 특성이 정한다)이고, 모르는 이름이면 `BindingKind::Count` 를 반환합니다. */
         static BindingKind fromName( string_view name );
         /**
          * @brief 이 종류에서 키 충돌 검사가 훑어야 할 슬롯 수입니다.

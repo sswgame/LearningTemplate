@@ -27,7 +27,7 @@ namespace sw
          */
         struct BindingKindInfo
         {
-            const utf8*     _pXMLName;          ///< XML `kind` 특성에 적는 이름입니다.
+            const utf8*     _pXMLName;          ///< 입력 맵 XML 의 바인딩 원소 이름입니다(`InputMapXML` 이 읽기 · 쓰기에 쓴다). 단축키는 `<bind modifier=…>` 라 단일 슬롯과 같다.
             uint32          _conflictSlotCount; ///< 키 충돌 검사가 훑을 슬롯 수입니다(0 이면 특정 키를 점유하지 않음).
             uint32          _rebindSlotIndex;   ///< 키 하나로 다시 잡을 때 바뀌는 슬롯입니다(`kNoRebind` 이면 키 하나로는 못 바꿈).
             bool            _bRelative;         ///< 이번 프레임의 이동량인지 나타냅니다. 묶지 않고, 액션 값 단계에서 반전하지 않습니다(`BindingKinds::isRelative`).
@@ -40,13 +40,13 @@ namespace sw
         // 종류를 추가하면 이 테이블에 한 줄을 더한다. 빠뜨리거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 막는다(이름과 충돌 슬롯 수가 여기서 온다).
         // 키보드 · 마우스 전용 칸은 파일 형식(`<chord>` · `<vector2d>` · `<virtualJoystick>`)이 슬롯을 키 · 마우스 버튼 이름으로만 적어서다.
         constexpr auto kArrBindingKindInfo = makeKeyedEnumTable<BindingKind, BindingKindInfo>( {
-            {       BindingKind::SingleSlot,                              { "single", 1, 0, false, kAnyDevice }},
+            {       BindingKind::SingleSlot,                                { "bind", 1, 0, false, kAnyDevice }},
             {  BindingKind::Axis1DComposite,                      { "axis1d", 2, kNoRebind, false, kAnyDevice }},
             {BindingKind::Vector2DComposite,     { "vector2d", 4, kNoRebind, false, InputDeviceKind::Keyboard }},
             {   BindingKind::GamepadStick2D,                       { "stick", 0, kNoRebind, false, kAnyDevice }},
             {            BindingKind::Chord,                { "chord", 2, 1, false, InputDeviceKind::Keyboard }},
             {     BindingKind::MouseDelta2D,                   { "mouseDelta", 0, kNoRebind, true, kAnyDevice }},
-            {         BindingKind::Shortcut,             { "shortcut", 1, 0, false, InputDeviceKind::Keyboard }},
+            {         BindingKind::Shortcut,                 { "bind", 1, 0, false, InputDeviceKind::Keyboard }},
             {           BindingKind::AnyKey,                      { "anyKey", 0, kNoRebind, false, kAnyDevice }},
             {BindingKind::VirtualJoystick2D, { "virtualJoystick", 1, kNoRebind, false, InputDeviceKind::Mouse }},
             {     BindingKind::MouseWheel1D,                   { "mouseWheel", 0, kNoRebind, true, kAnyDevice }},
