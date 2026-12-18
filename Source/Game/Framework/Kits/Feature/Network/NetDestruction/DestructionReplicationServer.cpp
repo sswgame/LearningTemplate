@@ -114,6 +114,14 @@ namespace sw
                 return true;
             }
 
+            /** @brief (연결, netID) 가 같은 항목입니다(스냅숏 요청 · 보낸 스냅숏 줄). 없으면 nullptr 입니다. */
+            template <typename TList>
+            static auto findByConnectionAndNetID( TList& list, int32 connectionID, NetObjectID netID )
+            {
+                return VectorUtil::findIf( list, [connectionID, netID]( const auto& item )
+                { return item._connectionID == connectionID && item._netID == netID; } );
+            }
+
             static FractureBaseComponent* resolveFracture( GameObjectManager* pManager, TComponentHandle<FractureBaseComponent> handle )
             {
                 if ( pManager == nullptr )
@@ -200,25 +208,17 @@ namespace sw
 
     bool DestructionReplicationServer::isSnapshotCoolingDown( const Request& request, uint32 serverTick ) const
     {
-        for ( const SentSnapshot& sent : _listSentSnapshot )
-        {
-            if ( sent._connectionID == request._connectionID && sent._netID == request._netID )
-                return static_cast<float32>( serverTick - sent._tick ) * NetClock::kTickStep < _settings._snapshotInterval.toSecondsFloat32();
-        }
-        return false;
+        const SentSnapshot* pSent = DestructionReplicationInternal::findByConnectionAndNetID( _listSentSnapshot, request._connectionID, request._netID );
+        return pSent != nullptr && static_cast<float32>( serverTick - pSent->_tick ) * NetClock::kTickStep < _settings._snapshotInterval.toSecondsFloat32();
     }
 
     void DestructionReplicationServer::recordSnapshotSent( const Request& request, uint32 serverTick )
     {
-        for ( SentSnapshot& sent : _listSentSnapshot )
-        {
-            if ( sent._connectionID == request._connectionID && sent._netID == request._netID )
-            {
-                sent._tick = serverTick;
-                return;
-            }
-        }
-        _listSentSnapshot.push_back( SentSnapshot{ request._connectionID, request._netID, serverTick } );
+        SentSnapshot* pSent = DestructionReplicationInternal::findByConnectionAndNetID( _listSentSnapshot, request._connectionID, request._netID );
+        if ( pSent != nullptr )
+            pSent->_tick = serverTick;
+        else
+            _listSentSnapshot.push_back( SentSnapshot{ request._connectionID, request._netID, serverTick } );
     }
 
     NetHandleResult DestructionReplicationServer::receive( NetDestructionMessage::SnapshotRequest, const NetMessageContext& context, const DestructionSnapshotRequestBody& body )
@@ -234,15 +234,11 @@ namespace sw
     void DestructionReplicationServer::queueRequest( int32 connectionID, NetObjectID netID, uint8 bAnswer )
     {
         // (연결, netID) 하나에 요청 하나 — 같은 요청을 거듭 보내도 줄은 늘지 않고, 줄의 길이는 연결 수 × 파괴 복제 객체 수로 묶인다.
-        for ( Request& request : _listRequest )
-        {
-            if ( request._connectionID == connectionID && request._netID == netID )
-            {
-                request._bAnswer = static_cast<uint8>( request._bAnswer | bAnswer );
-                return;
-            }
-        }
-        _listRequest.push_back( Request{ connectionID, netID, bAnswer } );
+        Request* pRequest = DestructionReplicationInternal::findByConnectionAndNetID( _listRequest, connectionID, netID );
+        if ( pRequest != nullptr )
+            pRequest->_bAnswer = static_cast<uint8>( pRequest->_bAnswer | bAnswer );
+        else
+            _listRequest.push_back( Request{ connectionID, netID, bAnswer } );
     }
 
     bool DestructionReplicationServer::sendUnavailable( int32 connectionID, NetObjectID netID, uint32 eventCount )
@@ -264,12 +260,8 @@ namespace sw
 
     int32 DestructionReplicationServer::broadcastMessage()
     {
-        const int32 peerCount = _pHost->getInWorldCount();
-        return recordBroadcast( peerCount, _writer.send( *_pHost, NetSendTarget::all() ) );
-    }
-
-    int32 DestructionReplicationServer::recordBroadcast( int32 connectedCount, int32 sentCount )
-    {
+        const int32 connectedCount = _pHost->getInWorldCount();
+        const int32 sentCount      = _writer.send( *_pHost, NetSendTarget::all() );
         _stats._sentBytes += static_cast<uint64>( _writer.getByteCount() ) * static_cast<uint64>( MathUtil::max( 0, sentCount ) );
         // 신뢰 창이 찬 연결은 거절한다(`NetConnection::kReliableWindow`). 그 클라이언트는 이벤트가 빠지지만 다음 해시 비교에서 스냅숏으로 바로잡힌다.
         if ( sentCount < connectedCount )
@@ -438,12 +430,10 @@ namespace sw
             if ( pose._bGone == SW_TRUE || component.isChunkVolume( pose._volume ) == false )
                 continue;
             ChunkSendState state;
-            state._groupID = pose._groupID;
-            for ( const ChunkSendState& previous : entry._listChunk )
-            {
-                if ( previous._groupID == pose._groupID )
-                    state = previous;
-            }
+            state._groupID                  = pose._groupID;
+            const ChunkSendState* pPrevious = VectorUtil::findBy<&ChunkSendState::_groupID>( entry._listChunk, pose._groupID );
+            if ( pPrevious != nullptr )
+                state = *pPrevious;
             if ( pose._bResting == SW_TRUE )
             {
                 if ( state._bRestSent == SW_FALSE )
@@ -823,12 +813,7 @@ namespace sw
         for ( const pair<uint32, RigidTransform>& received : listPose )
         {
             const uint32 groupID = received.first;
-            ChunkTrack*  pTrack  = nullptr;
-            for ( ChunkTrack& track : pEntry->_listChunk )
-            {
-                if ( track._groupID == groupID )
-                    pTrack = &track;
-            }
+            ChunkTrack*  pTrack  = VectorUtil::findBy<&ChunkTrack::_groupID>( pEntry->_listChunk, groupID );
             if ( pTrack == nullptr && pEntry->_listChunk.size() >= kMaxChunkTrackCount )
             {
                 ++_stats._overflowCount; // 그룹 번호는 서버가 준 값이다 — 번호마다 트랙을 새로 만들지 않는다

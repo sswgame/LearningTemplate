@@ -197,8 +197,6 @@ namespace sw
         void sendNewSessions( const PairedAnimationSystem& system );
         /** @brief 들어온 연결에 보낼 세션 @p sessionID 의 지금 상태를 씁니다. 재생 중이 아니거나 쓸 수 없으면 false 입니다. */
         [[nodiscard]] bool writeJoinState( const PairedAnimationSystem* pSystem, uint32 sessionID );
-        bool               hasAnnounced( uint32 sessionID ) const;
-        bool               hasRefused( uint32 sessionID ) const;
 
     private:
         NetLiveItemList<uint32>         _liveSession;   ///< 상태를 보냈고 아직 끝을 보내지 않은 세션과 늦게 들어온 연결

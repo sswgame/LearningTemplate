@@ -107,12 +107,7 @@ namespace sw
 
     const SequenceReplicationServer::Play* SequenceReplicationServer::findPlay( uint32 playID ) const
     {
-        for ( const Play& play : _livePlay.getItems() )
-        {
-            if ( play._playID == playID )
-                return &play;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&Play::_playID>( _livePlay.getItems(), playID );
     }
 
     bool SequenceReplicationServer::makePlay( const SequenceTriggerComponent& trigger, const SequenceTriggerPlay& triggerPlay, Play& outPlay )
@@ -200,12 +195,7 @@ namespace sw
         for ( SequenceTriggerComponent* pTrigger : _pManager->getComponentRegistry().getAll<SequenceTriggerComponent>() )
         {
             const TComponentHandle<SequenceTriggerComponent> handle( pTrigger );
-            SeenTrigger*                                     pSeen = nullptr;
-            for ( SeenTrigger& seen : _listSeenTrigger )
-            {
-                if ( seen._trigger == handle )
-                    pSeen = &seen;
-            }
+            SeenTrigger*                                     pSeen = VectorUtil::findBy<&SeenTrigger::_trigger>( _listSeenTrigger, handle );
             if ( pSeen == nullptr )
             {
                 _listSeenTrigger.push_back( SeenTrigger{ handle, 0 } ); // 시작 뒤에 생긴 트리거(스트리밍 셀) — 0 부터 센다

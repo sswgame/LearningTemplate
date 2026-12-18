@@ -304,10 +304,8 @@ namespace sw
          */
         void sendPoseList( const Entry& entry, const vector<const FractureGroupPose*>& listPose, bool bRest, bool bReliable, uint32 serverTick );
         void sendHash( const Entry& entry, const FractureBaseComponent& component );
-        /** @brief 쓴 메시지를 서술자에 묶인 채널(시작에서 정했다)로 모두에게 보내고 셉니다. */
+        /** @brief 쓴 메시지를 서술자에 묶인 채널(시작에서 정했다)로 모두에게 보내고 보낸 수를 통계에 더합니다. 신뢰 창이 찬 연결은 거절로 센다. */
         int32 broadcastMessage();
-        /** @brief 보낸 수 @p sentCount 를 통계에 더합니다. 신뢰 창이 찬 연결은 거절로 센다. */
-        int32 recordBroadcast( int32 connectedCount, int32 sentCount );
 
     private:
         vector<Entry>                             _listEntry;

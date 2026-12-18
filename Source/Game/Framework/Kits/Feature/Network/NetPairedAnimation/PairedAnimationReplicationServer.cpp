@@ -204,13 +204,11 @@ namespace sw
 
     void PairedAnimationReplicationServer::removeEndedRefused( const PairedAnimationSystem* pSystem )
     {
-        for ( size_t index = _listRefusedID.size(); index > 0; --index )
+        (void)VectorUtil::removeIf( _listRefusedID, [pSystem]( uint32 sessionID )
         {
-            const PairedAnimationSession* pSession = pSystem != nullptr ? pSystem->findSession( _listRefusedID[index - 1] ) : nullptr;
-            const bool                    bEnded   = pSession == nullptr || pSession->isPlaying() == false;
-            if ( bEnded )
-                _listRefusedID.erase( _listRefusedID.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-        }
+            const PairedAnimationSession* pSession = pSystem != nullptr ? pSystem->findSession( sessionID ) : nullptr;
+            return pSession == nullptr || pSession->isPlaying() == false;
+        } );
     }
 
     void PairedAnimationReplicationServer::sendNewSessions( const PairedAnimationSystem& system )
@@ -218,7 +216,7 @@ namespace sw
         for ( uint32 index = 0; index < system.getSessionCount(); ++index )
         {
             const PairedAnimationSession& session  = system.getSessionAt( index );
-            const bool                    bIsKnown = hasAnnounced( session.getID() ) || hasRefused( session.getID() );
+            const bool                    bIsKnown = VectorUtil::contains( _liveSession.getItems(), session.getID() ) || VectorUtil::contains( _listRefusedID, session.getID() );
             if ( session.isPlaying() == false || bIsKnown )
                 continue;
             PairedAnimationNetState state{};
@@ -246,15 +244,5 @@ namespace sw
             return false; // 처음에 복제한 세션이라 여기서 실패하지 않는다. 실패하면 오류는 남겼다
         SW_LOG_INFO_ID( "PairedAnimationReplication.ServerJoin", "%#", NetPairedAnimationMessage::formatEventLine( "server", "join", sessionID, state._snapshot._anchorTime ).c_str() );
         return true;
-    }
-
-    bool PairedAnimationReplicationServer::hasAnnounced( uint32 sessionID ) const
-    {
-        return VectorUtil::contains( _liveSession.getItems(), sessionID );
-    }
-
-    bool PairedAnimationReplicationServer::hasRefused( uint32 sessionID ) const
-    {
-        return VectorUtil::contains( _listRefusedID, sessionID );
     }
 } // namespace sw
