@@ -713,12 +713,8 @@ namespace sw
             /** @brief 폴더 성분 가운데 @p name 이 있으면 true 입니다(대소문자 무시). */
             static bool containsFolder( const vector<string_view>& listFolder, string_view name )
             {
-                for ( const string_view directory : listFolder )
-                {
-                    if ( StringUtil::equals( directory, name, TextCase::IgnoreCase ) )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( listFolder, [name]( string_view directory )
+                { return StringUtil::equals( directory, name, TextCase::IgnoreCase ); } );
             }
 
             /**

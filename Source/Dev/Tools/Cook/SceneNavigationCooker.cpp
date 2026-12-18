@@ -40,11 +40,8 @@ namespace sw
         vector<hashed_string>     listAgentType;
         navigation.collectSurfaceAgentTypes( listAgentType ); // 런타임이 쿠킹본을 기대하는 범위와 같은 판정(켜진 표면)
         // 매니저 순회는 순서를 약속하지 않는다. 쿠킹 항목이 방문 순서에 따라 달라지지 않게 이름순으로 정렬하고, 같은 에이전트 타입은 한 번만 베이크한다.
-        VectorUtil::sort( listAgentType, []( const hashed_string& lhs, const hashed_string& rhs )
-        {
-            return lhs.view() < rhs.view();
-        } );
-        listAgentType.erase( std::unique( listAgentType.begin(), listAgentType.end() ), listAgentType.end() );
+        VectorUtil::sortUnique( listAgentType, []( const hashed_string& lhs, const hashed_string& rhs )
+        { return lhs.view() < rhs.view(); } );
         bool bAll = true;
         for ( const hashed_string& agentType : listAgentType )
         {

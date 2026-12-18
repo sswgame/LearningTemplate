@@ -99,20 +99,11 @@ namespace sw
                 return missingCount;
             }
 
-            /** @brief @p layerSet 이 @p targetLayers 를 모두 품으면 true 입니다(둘 다 정렬돼 있다). */
+            /** @brief @p layerSet 이 @p targetLayers 를 모두 품으면 true 입니다. */
             static bool containsLayers( const vector<string>& layerSet, const vector<string>& targetLayers )
             {
-                for ( const string& layer : targetLayers )
-                {
-                    bool bFound = false;
-                    for ( const string& owned : layerSet )
-                    {
-                        bFound = bFound || owned == layer;
-                    }
-                    if ( bFound == false )
-                        return false;
-                }
-                return true;
+                return VectorUtil::allOf( targetLayers, [&layerSet]( const string& layer )
+                { return VectorUtil::contains( layerSet, layer ); } );
             }
 
             /**
@@ -577,10 +568,7 @@ namespace sw
     void SceneCooker::collectRenderFeatures( const GameObjectManager& manager, vector<RenderPipelineFeature>& outList )
     {
         const auto addFeature = [&outList]( RenderPipelineFeature feature )
-        {
-            if ( VectorUtil::contains( outList, feature ) == false )
-                outList.push_back( feature );
-        };
+        { VectorUtil::addUnique( outList, feature ); };
         // 새 씬 기능(그것을 그리는 패스가 계열마다 다를 수 있는 컴포넌트)은 여기 한 줄을 더하고 `RenderPipelineAsset::supportsFeature` · `RenderSettings::isFeatureScaledOff` 에 그 기능을 적는다.
         manager.forEachComponentOfType<SkyComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const SkyComponent* pSky )
         {
