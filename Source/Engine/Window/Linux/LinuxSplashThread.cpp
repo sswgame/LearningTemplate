@@ -2,7 +2,10 @@
 
 #include "Engine/Window/Linux/LinuxSplashThread.h"
 
+#include "Core/String/StringUtil.h"
+
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Window/SplashWindow.h"
 
 #if defined( SW_PLATFORM_LINUX )
     #include <cerrno>
@@ -163,11 +166,33 @@ namespace sw
         pChannel->markFailed(); // 본문이 어느 쪽도 알리지 않고 돌아왔으면 `start` 가 시한까지 기다리지 않게 한다(이미 알렸으면 바꾸지 않는다)
     }
 
+    bool LinuxSplashThread::startSplash( const SplashWindow& splash, const utf8* pTitle, FrameRunFunction pfnRun, Duration readyTimeout )
+    {
+        LinuxSplashFrame frame;
+        frame._title           = StringUtil::isNullOrEmpty( pTitle ) ? string( "SW Engine" ) : string( pTitle );
+        frame._listScaledPixel = splash.createScaledImage();
+        frame._width           = splash.getWidth();
+        frame._height          = splash.getHeight();
+        PaintState initialState;
+        initialState._status   = splash.getStatus();
+        initialState._progress = splash.getProgress();
+        return start( [pfnRun, frame]( LinuxSplashChannel& channel )
+        { pfnRun( channel, frame ); }, initialState, readyTimeout );
+    }
+
     void LinuxSplashThread::requestRedraw( const PaintState& state )
     {
         if ( _pChannel == nullptr )
             return;
         _pChannel->request( LinuxSplashWakeReason::Redraw, &state );
+    }
+
+    void LinuxSplashThread::requestRedraw( const SplashWindow& splash )
+    {
+        PaintState state;
+        state._status   = splash.getStatus();
+        state._progress = splash.getProgress();
+        requestRedraw( state );
     }
 
     void LinuxSplashThread::stop()

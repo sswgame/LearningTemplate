@@ -284,15 +284,7 @@ namespace sw::editor
             return _pso.isValid(); // 이 포맷으로 만들다 실패했으면 포맷이 바뀔 때까지 다시 짓지 않는다(프레임마다 같은 오류를 내지 않게)
 
         // 곧은 알파(ImGui 의 규약 — 글꼴 아틀라스 · 색 모두 곱하지 않은 알파다), 깊이 · 컬링 없음. 캡처 텍스처와 보조 창도 이 포맷이라 PSO 는 하나다.
-        RHIPipelineStateDesc desc{};
-        desc._vertexShaderPath               = Internal::kShaderPath;
-        desc._pixelShaderPath                = Internal::kShaderPath;
-        desc._vertexEntryPoint               = "VSMain";
-        desc._pixelEntryPoint                = "PSMain";
-        desc._numRenderTargets               = 1;
-        desc._arrRTVFormat[0]                = format;
-        desc._depthStencilFormat             = RHIFormat::Unknown;
-        desc._renderState._bEnableDepthWrite = SW_FALSE;
+        RHIPipelineStateDesc desc = RHIPipelineStateDesc::makeFullScreen( Internal::kShaderPath, format, 1 );
         desc._renderState.setAllBlendTargets( BlendTargetState::makeStraightAlpha() );
         _pso.release( &device ); // 옛 포맷 PSO 는 그것을 쓴 프레임의 GPU 완료 뒤에 놓인다(`IRHIDevice::releaseHandle`)
         _psoFormat = format;

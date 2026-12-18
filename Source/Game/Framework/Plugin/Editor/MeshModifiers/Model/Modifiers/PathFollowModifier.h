@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/PathModifierUtil.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
@@ -74,5 +75,57 @@ namespace sw::editor
         mutable PathModifierUtil::PathFrameCache _frameCache; ///< `applyToMesh` 동안만 채워지는 경로 프레임 표
         uint32                                   _pathParam;
         PathModifierUtil::PathSpace              _space;
+    };
+
+    /**
+     * @class PathBendModifier
+     * @brief 주축 좌표(상자 아래 끝이 0)를 호 길이로, 주축에 수직인 두 성분을 단면 좌표로 놓는 휘기입니다(Path Deform · World Path Deform).
+     * @details 둘은 시작 자리 칸만 다르다(경로 길이에 대한 비율 · 거리). 매개변수 순서는 Path · Stretch · 시작 자리 · Rotate · Twist · Loop 로 저장된 스택 · GPU 프로그램이 읽는 순서다.
+     */
+    class PathBendModifier : public PathFollowModifier
+    {
+    public:
+        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const final
+        {
+            float32 length = 0.0f;
+            if ( tryGetPathLength( context, length ) == false )
+                return point._position;
+            const uint32  axis     = context._axisIndex;
+            const float32 height   = MeshModifier::getComponent( point._position, axis ) - MeshModifier::getComponent( context._bounds._min, axis );
+            const float32 start    = _bStartIsPathFraction ? getFloat( _startParam ) * length : getFloat( _startParam );
+            const float32 distance = start + height * getFloat( _stretchParam );
+            float32       coordU   = MeshModifier::getComponent( point._position, ( axis + 1 ) % 3 );
+            float32       coordV   = MeshModifier::getComponent( point._position, ( axis + 2 ) % 3 );
+            const float32 fraction = MeshModifier::getAxisFraction( point._position, context );
+            PathModifierUtil::rotate2D( MathUtil::toRadian( getFloat( _rotateParam ) + getFloat( _twistParam ) * fraction ), coordU, coordV );
+            return placeOnPath( point, context, length, distance, getBool( _loopParam ), coordU, coordV );
+        }
+
+    protected:
+        /**
+         * @param startDef 시작 자리 칸(Stretch 다음 칸)
+         * @param bStartIsPathFraction 시작 자리 값이 경로 길이에 대한 비율이면 true, 거리면 false
+         */
+        PathBendModifier( PathModifierUtil::PathSpace space, const utf8* pPathTooltip, const MeshModifierParamDef& startDef, bool bStartIsPathFraction )
+            : PathFollowModifier( space, pPathTooltip )
+            , _stretchParam{
+                  addParam( MeshModifierParamDef{ "Stretch", MeshModifierParamKind::Float, kStretchRange, float3{ 1.0f, 0.0f, 0.0f } }
+                                .withLayout( "Path", "Scale of the mesh length along the path" ) )
+        },
+            _startParam{ addParam( startDef ) },
+            _rotateParam{ addParam( MeshModifierParamDef{ "Rotate", MeshModifierParamKind::Float, kAngleRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Orientation", "Roll of the mesh around the path", "deg" ) ) },
+            _twistParam{ addParam( MeshModifierParamDef{ "Twist", MeshModifierParamKind::Float, kMultiTurnRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Orientation", "Extra roll added along the path", "deg" ) ) },
+            _loopParam{ addParam( MeshModifierParamDef{ "Loop", MeshModifierParamKind::Bool, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Path", "Wrap around when the mesh runs past the path ends" ) ) },
+            _bStartIsPathFraction{ bStartIsPathFraction ? SW_TRUE : SW_FALSE }
+        {
+        }
+
+    private:
+        uint32 _stretchParam;
+        uint32 _startParam;
+        uint32 _rotateParam;
+        uint32 _twistParam;
+        uint32 _loopParam;
+        uint8  _bStartIsPathFraction : 1;
     };
 } // namespace sw::editor

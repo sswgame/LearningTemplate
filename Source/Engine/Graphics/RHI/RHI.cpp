@@ -63,6 +63,29 @@ namespace sw
         }
     }
 
+    RHIPipelineStateDesc RHIPipelineStateDesc::makeFullScreen( const string& shaderPath, RHIFormat targetFormat, uint32 targetCount )
+    {
+        SW_ASSERT( 1 <= targetCount && targetCount <= kMaxColorAttachments );
+        RHIPipelineStateDesc desc{};
+        desc.setVertexPixelShader( shaderPath );
+        desc._numRenderTargets = targetCount;
+        for ( uint32 attachmentIndex = 0; attachmentIndex < targetCount; ++attachmentIndex )
+        {
+            desc._arrRTVFormat[attachmentIndex] = targetFormat;
+        }
+        desc._depthStencilFormat             = RHIFormat::Unknown;
+        desc._renderState._bEnableDepthWrite = SW_FALSE;
+        return desc;
+    }
+
+    void RHIPipelineStateDesc::setVertexPixelShader( const string& shaderPath )
+    {
+        _vertexShaderPath = shaderPath;
+        _pixelShaderPath  = shaderPath;
+        _vertexEntryPoint = string( ShaderStageInfo::resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
+        _pixelEntryPoint  = string( ShaderStageInfo::resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
+    }
+
     uint64 RHIPipelineStateDesc::computeHash() const noexcept
     {
         uint64 hash = Hash::compute<HashAlgorithm::Local>( _vertexShaderPath, _vertexEntryPoint, _pixelShaderPath, _pixelEntryPoint, _computeShaderPath, _computeEntryPoint, _geometryEntryPoint, _hullEntryPoint, _domainEntryPoint );

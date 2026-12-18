@@ -54,18 +54,6 @@ namespace sw
                 return diskPath.has_value() ? *diskPath : DiskPath{};
             }
 
-            /** @brief 글자 수를 UTF-8 코드 포인트 단위로 셉니다. */
-            static uint32 countCharacters( string_view text )
-            {
-                uint32 count{ 0 };
-                for ( size_t offset = 0; offset < text.size(); )
-                {
-                    (void)StringUtil::decodeUTF8( text, offset );
-                    ++count;
-                }
-                return count;
-            }
-
             static void applyAssetRule( const LocalizationAssetRule& rule, const XMLNode& node, TextGatherer& gatherer, string_view origin, uint32 depth )
             {
                 if ( gatherer.allowsXMLDepth( origin, depth ) == false )
@@ -112,7 +100,7 @@ namespace sw
                     inoutReport._listIssue.push_back( { location, "translation arguments differ from the source arguments", LogLevel::Warning } );
                 if ( MarkupToken::hasSameTags( source._source, translation._text ) == false )
                     inoutReport._listIssue.push_back( { location, "translation rich text tags differ from the source tags", LogLevel::Warning } );
-                const uint32 length = countCharacters( translation._text );
+                const uint32 length = StringUtil::countCodepoints( translation._text );
                 if ( source._maxLength != 0 && length > source._maxLength )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;

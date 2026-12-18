@@ -13,7 +13,6 @@
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
@@ -94,10 +93,7 @@ namespace sw
     RHIPipelineStateDesc VFXParticleRenderer::makePSODesc( const RHIPipelineStateDesc& transparentDesc, const string& shaderPath )
     {
         RHIPipelineStateDesc desc = transparentDesc;
-        desc._vertexShaderPath    = shaderPath;
-        desc._pixelShaderPath     = shaderPath;
-        desc._vertexEntryPoint    = string( ShaderStageInfo::resolveEntryPoint( string_view{}, ShaderStage::Vertex ) );
-        desc._pixelEntryPoint     = string( ShaderStageInfo::resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
+        desc.setVertexPixelShader( shaderPath );
         desc._listShaderDefine.clear();
         desc._renderState._cullMode = CullMode::None;
         desc._renderState._fillMode = FillMode::Solid;
