@@ -356,7 +356,7 @@ namespace sw
                 const size_t endPosition = _cursor.getPosition();
                 _cursor.setPosition( listBodyStart[chosen] );
                 if ( bPlural )
-                    _listPluralNumber.push_back( formatPluralNumber( *pArgument, value - offset ) );
+                    _listPluralNumber.push_back( formatPluralNumber( *pArgument, offset, value - offset ) );
                 const bool bWritten = parseMessage( depth + 1, bPlural, true, outText );
                 if ( bPlural )
                     _listPluralNumber.pop_back();
@@ -386,9 +386,19 @@ namespace sw
                     }
                     for ( size_t index = 0; index < listSelector.size(); ++index )
                     {
-                        float64    exactValue{ 0.0 };
-                        const bool bExact = listSelector[index][0] == '=' && StringUtil::parseDouble( string_view( listSelector[index] ).substr( 1 ), exactValue );
-                        if ( bExact && exactValue == outValue )
+                        if ( listSelector[index][0] != '=' )
+                            continue;
+                        // 정수 인자는 정수로 견준다. float64 로 견주면 2^53 위의 이웃 정수가 같은 값이 된다.
+                        const string_view exactText = string_view( listSelector[index] ).substr( 1 );
+                        int64             exactInteger{ 0 };
+                        if ( argument._kind == TextArgumentKind::Integer && StringUtil::parseInt64( exactText, exactInteger ) )
+                        {
+                            if ( exactInteger == argument._integer )
+                                return index;
+                            continue;
+                        }
+                        float64 exactValue{ 0.0 };
+                        if ( StringUtil::parseDouble( exactText, exactValue ) && exactValue == outValue )
                             return index;
                     }
                     wanted = categorySelector( argument, kind == TextChoiceKind::Ordinal, offset, outValue );
@@ -422,27 +432,40 @@ namespace sw
                 // 무한대 · NaN 에는 범주가 없다(ICU `PluralRules::select` 도 other 다).
                 if ( _pCulture == nullptr || MathUtil::isFinite( shown ) == false )
                     return "other";
-                const PluralOperands operands = isIntegerShown( argument, shown )
-                                                  ? PluralOperands::makeInteger( static_cast<int64>( shown ) )
-                                                  : PluralOperands::makeDecimal( shown, CultureInfo::countVisibleFraction( shown, argument._minFraction, argument._maxFraction ) );
-                const PluralCategory category = bOrdinal ? _pCulture->selectOrdinal( operands ) : _pCulture->selectPlural( operands );
+                const optional<int64> shownInteger = findShownInteger( argument, offset );
+                const PluralOperands  operands     = shownInteger.has_value() ? PluralOperands::makeInteger( shownInteger.value() )
+                                                                              : PluralOperands::makeDecimal( shown, CultureInfo::countVisibleFraction( shown, argument._minFraction, argument._maxFraction ) );
+                const PluralCategory  category     = bOrdinal ? _pCulture->selectOrdinal( operands ) : _pCulture->selectPlural( operands );
                 return CultureInfo::getPluralKeyword( category );
             }
 
-            string formatPluralNumber( const TextArgument& argument, float64 shownValue ) const
+            string formatPluralNumber( const TextArgument& argument, float64 offset, float64 shownValue ) const
             {
                 if ( _pCulture == nullptr )
                     return {};
-                if ( isIntegerShown( argument, shownValue ) )
-                    return _pCulture->formatInteger( static_cast<int64>( shownValue ) );
+                const optional<int64> shownInteger = findShownInteger( argument, offset );
+                if ( shownInteger.has_value() )
+                    return _pCulture->formatInteger( shownInteger.value() );
                 return _pCulture->formatDecimal( shownValue, argument._minFraction, argument._maxFraction );
             }
 
             /**
-             * @brief 정수 인자에서 offset 을 뺀 값을 정수로 쓸 수 있으면 true 입니다.
-             * @details offset 은 번역 글의 실수라(`offset:1e30`) 뺀 값이 int64 밖일 수 있다. 범위 밖 실수를 int64 로 바꾸면 정의되지 않은 동작이라 그때는 소수 길로 간다.
+             * @brief 정수 인자에서 offset 을 뺀 보이는 값을 int64 로 셉니다. 정수 인자가 아니거나, offset 이 int64 정수가 아니거나, 뺀 값이 int64 밖이면 없음입니다.
+             * @details float64 로 빼면 2^53 위 자리가 반올림되어 `#` 이 다른 수를 쓴다. offset 은 번역 글의 실수(`offset:1e30`)라 범위 밖 실수를 int64 로 바꾸면 정의되지 않은 동작이다.
+             *          없음이면 소수 길(float64)로 간다(ICU 도 offset 을 정수로 다룬다).
              */
-            static bool isIntegerShown( const TextArgument& argument, float64 shown ) { return argument._kind == TextArgumentKind::Integer && PluralOperands::canMakeInteger( shown ); }
+            static optional<int64> findShownInteger( const TextArgument& argument, float64 offset )
+            {
+                const bool bIntegerOffset = PluralOperands::canMakeInteger( offset ) && MathUtil::floor( offset ) == offset;
+                if ( argument._kind != TextArgumentKind::Integer || bIntegerOffset == false )
+                    return nullopt;
+                const int64 offsetInteger = static_cast<int64>( offset );
+                const bool  bUnderflow    = offsetInteger > 0 && argument._integer < std::numeric_limits<int64>::min() + offsetInteger;
+                const bool  bOverflow     = offsetInteger < 0 && argument._integer > std::numeric_limits<int64>::max() + offsetInteger;
+                if ( bUnderflow || bOverflow )
+                    return nullopt;
+                return argument._integer - offsetInteger;
+            }
 
             void appendSimpleArgument( string_view name, string& outText )
             {
@@ -610,9 +633,11 @@ namespace sw
     TextArgumentList& TextArgumentList::addDecimal( string_view name, float64 value, uint32 fractionDigits )
     {
         (void)addDecimal( name, value );
+        // 자리 수는 uint8 칸이다. 그냥 줄이면 256 자리가 0 자리로 돈다. 칸의 끝 값에 붙인다.
+        const uint8   digits   = static_cast<uint8>( MathUtil::min( fractionDigits, static_cast<uint32>( std::numeric_limits<uint8>::max() ) ) );
         TextArgument& argument = getOrCreateArgument( name );
-        argument._minFraction  = static_cast<uint8>( fractionDigits );
-        argument._maxFraction  = static_cast<uint8>( fractionDigits );
+        argument._minFraction  = digits;
+        argument._maxFraction  = digits;
         return *this;
     }
 
