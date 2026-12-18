@@ -85,22 +85,28 @@ namespace sw
                 return text.find_first_of( "\"<>&\n\r" ) == string_view::npos;
             }
 
-            [[nodiscard]] static string formatFloatLiteral( float32 value )
+            [[nodiscard]] static string formatPlainFloat( float32 value )
             {
                 fixed_string<constant::buffer::kMax64> buffer;
                 buffer.assignFormat( "%g", value );
-                string text{ buffer.c_str() };
+                return string{ buffer.c_str() };
+            }
+
+            /** @brief HLSL float 상수 글(`1.0f` · `0.5f`)입니다. */
+            [[nodiscard]] static string formatFloatLiteral( float32 value )
+            {
+                string text = formatPlainFloat( value );
                 if ( text.find_first_of( ".en" ) == string::npos )
                     text.append( ".0" );
                 text.append( "f" );
                 return text;
             }
 
-            [[nodiscard]] static string formatPlainFloat( float32 value )
+            /** @brief @p type 이 float ~ float4 면 true 입니다(Custom 핀 · 출력, 하위 그래프 입력이 받는 형식). */
+            [[nodiscard]] static bool isVectorKind( MaterialGraphValueKind type )
             {
-                fixed_string<constant::buffer::kMax64> buffer;
-                buffer.assignFormat( "%g", value );
-                return string{ buffer.c_str() };
+                const uint32 width = static_cast<uint32>( type );
+                return 1 <= width && width <= 4;
             }
 
             /** @brief @p value 를 @p type 으로 편 식입니다. float 만 넓어지고, 다른 벡터 크기는 false 입니다. */
@@ -276,7 +282,7 @@ namespace sw
                     if ( entry.empty() )
                         continue;
                     MaterialGraphPinDecl pin;
-                    const bool           bVectorPin = MaterialGraphNodeRegistry::parsePinDecl( entry, pin ) && 1 <= static_cast<uint32>( pin._type ) && static_cast<uint32>( pin._type ) <= 4;
+                    const bool           bVectorPin = MaterialGraphNodeRegistry::parsePinDecl( entry, pin ) && isVectorKind( pin._type );
                     if ( bVectorPin == false )
                         return "Inputs must be 'Name:type' entries split by '|' with type float, float2, float3 or float4";
                     if ( isFreeName( pin._name ) == false )
@@ -863,7 +869,7 @@ namespace sw
                         return;
                     }
                     const MaterialGraphValueKind outputType = MaterialGraphNodeRegistry::parseValueType( readSettingText( kind, node, "Output" ) );
-                    if ( static_cast<uint32>( outputType ) < 1 || static_cast<uint32>( outputType ) > 4 )
+                    if ( isVectorKind( outputType ) == false )
                     {
                         report( scope, node._name, "BadCustom", "Output must be float, float2, float3 or float4" );
                         return;
@@ -1077,7 +1083,7 @@ namespace sw
                         const string pinName = readSettingText( *pInputKind, inner, "Name" );
                         listPinName.push_back( pinName );
                         const MaterialGraphValueKind type = MaterialGraphNodeRegistry::parseValueType( readSettingText( *pInputKind, inner, "Type" ) );
-                        if ( static_cast<uint32>( type ) < 1 || static_cast<uint32>( type ) > 4 )
+                        if ( isVectorKind( type ) == false )
                         {
                             report( scope, inner._name, "BadValue", "GraphInput type must be float, float2, float3 or float4" );
                             bAllRead = false;
@@ -1462,17 +1468,17 @@ namespace sw
                     return _listIssue.size() == issueCount;
                 }
 
-                /** @brief 칸 선언입니다. 원소 크기가 16 의 배수여야 해 float4 를 앞에 두고 끝을 채운다(`ShaderBindingValidatorIssue::validateStructuredElementLayouts`). */
-                [[nodiscard]] string makeFieldLines() const
+                /** @brief 칸 @p listField 의 선언입니다. 원소 크기가 16 의 배수여야 해 float4 를 앞에 두고 끝을 채운다(`ShaderBindingValidatorIssue::validateStructuredElementLayouts`). */
+                [[nodiscard]] static string makeFieldLines( const vector<MaterialGraphField>& listField )
                 {
                     string text;
-                    for ( const MaterialGraphField& field : _listField )
+                    for ( const MaterialGraphField& field : listField )
                     {
                         if ( field._hlslType == "float4" )
                             text.append( "    float4 " ).append( field._name ).append( ";\n" );
                     }
                     uint32 scalarCount = 0;
-                    for ( const MaterialGraphField& field : _listField )
+                    for ( const MaterialGraphField& field : listField )
                     {
                         if ( field._hlslType == "float4" )
                             continue;
@@ -1523,9 +1529,7 @@ namespace sw
         if ( shadingModel._id == ShadingModelID::Hair )
             MaterialGraphCompilerInternal::appendHairProperties( outResult._listField );
 
-        MaterialGraphCompilerInternal::Session fieldLines;
-        fieldLines._listField = outResult._listField;
-        string& hlsl          = outResult._hlsl;
+        string& hlsl = outResult._hlsl;
         hlsl.append( "// clang-format off\n// Generated from " ).append( sourceName ).append( " by MaterialGraphCompiler - edit the graph, not this file.\n" );
         // 겹 모델은 lighting.hlsli 가 겹 BRDF(shading_model.hlsli)를 고르도록 그 앞에 엽을 적는다. 번호는 ShadingModelID 의 값이다(shading_model_ids.hlsli 와 같은 표).
         if ( shadingModel._bLayered )
@@ -1540,7 +1544,7 @@ namespace sw
             ids.appendFormat( "#define SW_MATERIAL_GRAPH_SHADING_MODEL %#\n#define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL %#\n", static_cast<uint32>( shadingModel._id ), static_cast<uint32>( shadingModel._coatID ) );
             hlsl.append( ids.view() );
         }
-        hlsl.append( "#include \"lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( fieldLines.makeFieldLines() ).append( "}\nSW_MATERIAL_END\n\n" );
+        hlsl.append( "#include \"lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( MaterialGraphCompilerInternal::Session::makeFieldLines( outResult._listField ) ).append( "}\nSW_MATERIAL_END\n\n" );
         // 겹 모델 · Unlit 의 발광은 뼈대의 발광 훅(기본 PBR 전용)이 아니라 조명 · 셰이딩 훅이 더한다(material_graph_main.hlsli).
         const bool bSkeletonEmissiveHook = shadingModel._id == ShadingModelID::DefaultLit || shadingModel._id == ShadingModelID::Hair;
         if ( session._bEmissive && bSkeletonEmissiveHook )
