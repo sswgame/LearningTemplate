@@ -161,16 +161,16 @@ namespace
 /** @brief [SteamReceiptValidatorTest] 주문 번호는 1~20 자리 십진 숫자뿐이다 — 쿼리 인자를 끼워 넣는 글자 · 부호 · 공백은 거절한다 */
 SW_TEST_CASE( SteamReceiptValidatorTest, OrderIDIsOneToTwentyDecimalDigits )
 {
-    SW_EXPECT_TRUE( SteamReceiptValidator::isOrderID( "0" ) );
-    SW_EXPECT_TRUE( SteamReceiptValidator::isOrderID( "12345678901234567890" ) );
-    SW_EXPECT_FALSE( SteamReceiptValidator::isOrderID( "" ) );
-    SW_EXPECT_FALSE( SteamReceiptValidator::isOrderID( "123456789012345678901" ) );
-    SW_EXPECT_FALSE( SteamReceiptValidator::isOrderID( "12a" ) );
-    SW_EXPECT_FALSE( SteamReceiptValidator::isOrderID( "-1" ) );
-    SW_EXPECT_FALSE( SteamReceiptValidator::isOrderID( "+1" ) );
-    SW_EXPECT_FALSE( SteamReceiptValidator::isOrderID( " 1" ) );
-    SW_EXPECT_FALSE( SteamReceiptValidator::isOrderID( "1&orderid=2" ) );
-    SW_EXPECT_FALSE( SteamReceiptValidator::isOrderID( string_view( "1\0", 2 ) ) );
+    SW_EXPECT_TRUE( StoreReceiptValidator::isNumericID( "0" ) );
+    SW_EXPECT_TRUE( StoreReceiptValidator::isNumericID( "12345678901234567890" ) );
+    SW_EXPECT_FALSE( StoreReceiptValidator::isNumericID( "" ) );
+    SW_EXPECT_FALSE( StoreReceiptValidator::isNumericID( "123456789012345678901" ) );
+    SW_EXPECT_FALSE( StoreReceiptValidator::isNumericID( "12a" ) );
+    SW_EXPECT_FALSE( StoreReceiptValidator::isNumericID( "-1" ) );
+    SW_EXPECT_FALSE( StoreReceiptValidator::isNumericID( "+1" ) );
+    SW_EXPECT_FALSE( StoreReceiptValidator::isNumericID( " 1" ) );
+    SW_EXPECT_FALSE( StoreReceiptValidator::isNumericID( "1&orderid=2" ) );
+    SW_EXPECT_FALSE( StoreReceiptValidator::isNumericID( string_view( "1\0", 2 ) ) );
 }
 
 /** @brief [SteamReceiptValidatorTest] 상태 표: 성공과 부분 환불은 Valid(돌려준 품목은 환불 보고가 거둔다), 주문 전체 환불류는 Refunded, 마무리 전은 Retry, 그 밖과 대소문자가 다른 값 · 빈 값은 Invalid 다 */

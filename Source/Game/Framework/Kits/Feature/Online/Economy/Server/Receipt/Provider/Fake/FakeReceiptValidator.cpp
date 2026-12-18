@@ -2,31 +2,15 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Fake/FakeReceiptValidator.h"
 
+#include "Core/String/StringUtil.h"
+
 namespace sw
 {
     namespace
     {
         struct FakeReceiptValidatorInternal
         {
-            static constexpr int32 kFieldCount = 4;
-
-            /** @brief `a|b|c|d` 를 네 부분으로 자릅니다. 부분의 수가 다르면 false 를 반환합니다. */
-            static bool splitProperties( string_view payload, string_view* pOutProperties )
-            {
-                int32  fieldIndex = 0;
-                size_t start      = 0;
-                for ( size_t charIndex = 0; charIndex <= payload.size(); ++charIndex )
-                {
-                    const bool bEnd = charIndex == payload.size() || payload[charIndex] == '|';
-                    if ( bEnd == false )
-                        continue;
-                    if ( fieldIndex >= kFieldCount )
-                        return false;
-                    pOutProperties[fieldIndex++] = payload.substr( start, charIndex - start );
-                    start                        = charIndex + 1;
-                }
-                return fieldIndex == kFieldCount;
-            }
+            static constexpr size_t kFieldCount = 4; ///< `fake|상품|거래|상태`
 
             static ReceiptStatus parseStatus( string_view status, uint8& outbSandbox )
             {
@@ -71,13 +55,13 @@ namespace sw
     {
         (void)now; // 결과가 영수증 글로 정해진다 — 시각을 보지 않는다
         _completionBuffer.push( ReceiptValidationResult{} );
-        ReceiptValidationResult& result = _completionBuffer.getLast();
-        result._storeName               = request._storeName;
-        result._ticket                  = request._ticket;
-        result._accountID               = request._accountID;
-        string_view arrField[FakeReceiptValidatorInternal::kFieldCount];
-        const bool  bSplit   = FakeReceiptValidatorInternal::splitProperties( request._payload, arrField );
-        const bool  bShapeOk = bSplit && arrField[0] == "fake" && arrField[1].empty() == false && arrField[2].empty() == false;
+        ReceiptValidationResult& result    = _completionBuffer.getLast();
+        result._storeName                  = request._storeName;
+        result._ticket                     = request._ticket;
+        result._accountID                  = request._accountID;
+        const vector<string_view> arrField = StringUtil::split( request._payload, "|" );
+        const bool                bSplit   = arrField.size() == FakeReceiptValidatorInternal::kFieldCount;
+        const bool                bShapeOk = bSplit && arrField[0] == "fake" && arrField[1].empty() == false && arrField[2].empty() == false;
         if ( bShapeOk == false )
         {
             result._status      = ReceiptStatus::Invalid;

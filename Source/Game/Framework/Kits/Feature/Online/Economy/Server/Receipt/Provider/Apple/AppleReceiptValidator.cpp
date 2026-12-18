@@ -86,7 +86,6 @@ namespace sw
     {
         struct AppleReceiptValidatorInternal
         {
-            static constexpr size_t      kMaxTransactionIDSize  = 20;
             static constexpr Duration    kAuthLifetime          = Duration::fromSeconds( 20 * constant::time::kSecondsPerMinute );
             static constexpr Duration    kAuthRefreshMargin     = Duration::fromSeconds( 5 * constant::time::kSecondsPerMinute );
             static constexpr const utf8* kEnvironmentProduction = "Production";
@@ -107,18 +106,6 @@ namespace sw
         _pSecurity{ pSecurity },
         _authExpires{}
     {
-    }
-
-    bool AppleReceiptValidator::isTransactionID( string_view text )
-    {
-        if ( text.empty() || text.size() > AppleReceiptValidatorInternal::kMaxTransactionIDSize )
-            return false;
-        for ( const utf8 character : text )
-        {
-            if ( character < '0' || character > '9' )
-                return false;
-        }
-        return true;
     }
 
     string AppleReceiptValidator::makeTransactionURL( string_view transactionID ) const
@@ -191,7 +178,7 @@ namespace sw
 
     expected<void> AppleReceiptValidator::readPayload( string_view payload, ReceiptQuery& outQuery ) const
     {
-        if ( isTransactionID( payload ) == false )
+        if ( isNumericID( payload ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "apple receipt must be the numeric transaction id" } );
         outQuery._transactionID = string( payload );
         return {};
@@ -310,7 +297,7 @@ namespace sw
             }
             const PropertyReadResult<AppleSignedTransaction> transactionRead     = JSONFields::readExternal<AppleSignedTransaction>( transaction->getClaims(), "apple refunded transaction", listIgnoredKey );
             const AppleSignedTransaction&                    refundedTransaction = transactionRead._value;
-            const bool                                       bOurTransaction     = transactionRead._bValid && isTransactionID( refundedTransaction._transactionID ) && refundedTransaction._bundleID == _settings._bundleID;
+            const bool                                       bOurTransaction     = transactionRead._bValid && isNumericID( refundedTransaction._transactionID ) && refundedTransaction._bundleID == _settings._bundleID;
             if ( bOurTransaction == false ) // 지급 때의 거래 id 는 늘 숫자 글이다 — 다른 모양 · 다른 앱은 깨진 줄이다
                 continue;
             const UnixMilliseconds refunded = refundedTransaction._revocationTime.has_value() ? UnixMilliseconds{ *refundedTransaction._revocationTime } : now;

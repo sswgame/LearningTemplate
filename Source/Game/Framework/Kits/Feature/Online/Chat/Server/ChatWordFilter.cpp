@@ -14,6 +14,28 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct ChatTextNormalizerInternal
+        {
+            static constexpr uint32 kFullwidthASCIIFirst  = 0xFF01u; ///< 전각 `!`
+            static constexpr uint32 kFullwidthASCIILast   = 0xFF5Eu; ///< 전각 `~`
+            static constexpr uint32 kFullwidthToASCIIDiff = 0xFEE0u; ///< 전각 글자 - 반각 글자
+
+            /** @brief 목록 파일의 줄마다 끝 공백을 떼어 @p callback 에 넘깁니다. 빈 줄과 `#` 주석 줄은 건너뜁니다. */
+            template <typename TCallback>
+            static void forEachEntryLine( string_view content, TCallback&& callback )
+            {
+                StringUtil::forEachLine( content, [&]( string_view line )
+                {
+                    line = StringUtil::trimEnd( line );
+                    if ( line.empty() == false && line.front() != '#' )
+                        callback( line );
+                } );
+            }
+        };
+    } // namespace
+
     bool ChatTextNormalizer::loadFromFile( const AbsolutePath& path )
     {
         _listIgnored.clear();
@@ -25,11 +47,8 @@ namespace sw
         }
         vector<uint32> listCodepoint;
         bool           bValid = true;
-        StringUtil::forEachLine( content, [&]( string_view line )
+        ChatTextNormalizerInternal::forEachEntryLine( content, [&]( string_view line )
         {
-            line = StringUtil::trimEnd( line );
-            if ( line.empty() || line.front() == '#' )
-                return;
             uint32 codepoint{ 0 };
             if ( StringUtil::tryParseCodepointNotation( line, codepoint ) == false || codepoint == 0 )
             {
@@ -50,16 +69,6 @@ namespace sw
         VectorUtil::sortUnique( listCodepoint );
         _listIgnored = std::move( listCodepoint );
     }
-
-    namespace
-    {
-        struct ChatTextNormalizerInternal
-        {
-            static constexpr uint32 kFullwidthASCIIFirst  = 0xFF01u; ///< 전각 `!`
-            static constexpr uint32 kFullwidthASCIILast   = 0xFF5Eu; ///< 전각 `~`
-            static constexpr uint32 kFullwidthToASCIIDiff = 0xFEE0u; ///< 전각 글자 - 반각 글자
-        };
-    } // namespace
 
     uint32 ChatTextNormalizer::normalize( uint32 codepoint ) const
     {
@@ -205,12 +214,8 @@ namespace sw
             return false;
         }
         vector<string> listWord;
-        StringUtil::forEachLine( content, [&]( string_view line )
-        {
-            line = StringUtil::trimEnd( line );
-            if ( line.empty() == false && line.front() != '#' )
-                listWord.emplace_back( line );
-        } );
+        ChatTextNormalizerInternal::forEachEntryLine( content, [&]( string_view line )
+        { listWord.emplace_back( line ); } );
         initialize( listWord, mode, normalizer );
         return true;
     }

@@ -60,8 +60,6 @@ namespace sw
 
         const utf8* getStoreName() const override { return PlatformStoreName::kSteam; }
 
-        /** @brief 주문 번호(1~20 자리 십진 숫자)면 true 입니다. 쿼리에 그대로 싣기 전의 검사다. */
-        static bool isOrderID( string_view text );
         /** @brief 스팀 상태 글을 영수증 상태로 바꿉니다. 모르는 값은 Invalid 입니다. */
         static ReceiptStatus mapOrderStatus( string_view status );
         /** @brief 주문 전체의 환불 상태(환불 · 결제 취소 · 의심 · 사기)면 true 입니다. */

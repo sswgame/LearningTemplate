@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 
+#include "Core/Base/ReadResult.h"
+
 #include "Engine/Config/Server/ServerSecret.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/ServiceAccountTokenSource.h"
@@ -42,8 +44,7 @@ namespace sw
     expected<OwnedHTTPClient*> OnlineProviderClients::startServiceAccountClient( const ServiceAccountClientDesc& desc, ServiceAccountCredentials& outCredentials, SecureURL& inoutBaseURL )
     {
         SecretText serviceAccountJSON; // 키가 든 글이라 사라질 때 지워진다
-        const bool bSecretRead = desc._environment.empty() == false && ServerSecret::read( desc._environment, serviceAccountJSON ) && serviceAccountJSON.empty() == false;
-        if ( bSecretRead == false )
+        if ( ServerSecret::read( desc._environment, Requirement::Required, serviceAccountJSON ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the service account environment variable is not set", desc._environment } );
         const expected<void> read = ServiceAccountCredentials::read( serviceAccountJSON.reveal(), outCredentials ).and_then( [&]
         { return outCredentials._tokenURL.overrideFromConfig( desc._tokenURL ); } )

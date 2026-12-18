@@ -159,6 +159,17 @@ namespace sw
 
             static bool isClientJoinable( ChatChannelKind kind ) { return kind == ChatChannelKind::World || kind == ChatChannelKind::Custom; }
 
+            /** @brief 클라이언트가 들어가고 나가는 채널 id 를 검사합니다. 읽지 못하는 id 는 잘못된 요청, 클라이언트가 드나들 수 없는 종류는 `NotJoinable` 이고, 받으면 nullopt 입니다. */
+            static optional<ChatServiceResult> findClientChannelError( string_view channelID )
+            {
+                ChatChannelKind kind = ChatChannelKind::World;
+                if ( ChatChannelID::tryParse( channelID, kind ) == false )
+                    return ChatServiceResult::fail( OnlineError::kInvalidRequest );
+                if ( isClientJoinable( kind ) == false )
+                    return ChatServiceResult( ChatResult::NotJoinable );
+                return nullopt;
+            }
+
             static uint16 toMethod( bool bWhisper ) { return bWhisper ? ChatMethod::Whisper::kID : ChatMethod::Send::kID; }
 
             /** @brief 참여자 색인 키에서 날짜 끝을 읽습니다(TTL 쓸기). */
@@ -716,26 +727,16 @@ namespace sw
 
     void ChatLogic::joinChannel( AccountID accountID, string_view channelID, UnixMilliseconds now, uint64 requestTag )
     {
-        ChatChannelKind kind = ChatChannelKind::World;
-        if ( ChatChannelID::tryParse( channelID, kind ) == false )
-        {
-            completeSimple( ChatMethod::Join::kID, requestTag, ChatServiceResult::fail( OnlineError::kInvalidRequest ) );
-            return;
-        }
-        if ( ChatLogicInternal::isClientJoinable( kind ) == false )
-        {
-            completeSimple( ChatMethod::Join::kID, requestTag, ChatResult::NotJoinable );
-            return;
-        }
-        completeSimple( ChatMethod::Join::kID, requestTag, addMember( accountID, channelID, now ) );
+        const optional<ChatServiceResult> channelError = ChatLogicInternal::findClientChannelError( channelID );
+        completeSimple( ChatMethod::Join::kID, requestTag, channelError.has_value() ? *channelError : addMember( accountID, channelID, now ) );
     }
 
     void ChatLogic::leaveChannel( AccountID accountID, string_view channelID, uint64 requestTag )
     {
-        ChatChannelKind kind = ChatChannelKind::World;
-        if ( ChatChannelID::tryParse( channelID, kind ) == false || ChatLogicInternal::isClientJoinable( kind ) == false )
+        const optional<ChatServiceResult> channelError = ChatLogicInternal::findClientChannelError( channelID );
+        if ( channelError.has_value() )
         {
-            completeSimple( ChatMethod::Leave::kID, requestTag, ChatResult::NotJoinable );
+            completeSimple( ChatMethod::Leave::kID, requestTag, *channelError );
             return;
         }
         removeMember( accountID, channelID );

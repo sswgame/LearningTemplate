@@ -5,6 +5,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Encoding/PercentUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
@@ -123,11 +124,10 @@ namespace sw
 
     bool GoogleReceiptValidator::splitPayload( string_view payload, string& outProductID, string& outPurchaseToken )
     {
-        const size_t bar = payload.find( '|' );
-        if ( bar == string_view::npos )
+        string_view product;
+        string_view token;
+        if ( StringUtil::trySplitOnce( payload, '|', product, token ) == false )
             return false;
-        const string_view product = payload.substr( 0, bar );
-        const string_view token   = payload.substr( bar + 1 );
         if ( GoogleReceiptValidatorInternal::isFieldText( product ) == false || GoogleReceiptValidatorInternal::isFieldText( token ) == false )
             return false;
         outProductID     = string( product );

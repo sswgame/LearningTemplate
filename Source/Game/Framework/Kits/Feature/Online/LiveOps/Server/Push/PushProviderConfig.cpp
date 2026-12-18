@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderConfig.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Base/ReadResult.h"
 
 #include "Engine/Config/Server/ServerSecret.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -85,9 +86,7 @@ namespace sw
             [[nodiscard]] static expected<unique_ptr<IPushNotificationProvider>> createAPNS( const PushProviderConfig& config, string_view trustFile, OwnedHTTPClient& httpClient )
             {
                 SecretText privateKeyPem;
-                const bool bNamed      = config._keyEnvironment.empty() == false;
-                const bool bSecretRead = bNamed && ServerSecret::read( config._keyEnvironment, privateKeyPem ) && privateKeyPem.empty() == false;
-                if ( bSecretRead == false )
+                if ( ServerSecret::read( config._keyEnvironment, Requirement::Required, privateKeyPem ) == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the APNs authentication key environment variable is not set", config._keyEnvironment } );
                 APNSPushSettings settings;
                 settings._privateKeyPem   = privateKeyPem;

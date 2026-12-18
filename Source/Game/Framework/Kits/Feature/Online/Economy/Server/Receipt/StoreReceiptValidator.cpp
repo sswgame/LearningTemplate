@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
@@ -17,6 +18,7 @@ namespace sw
         struct StoreReceiptValidatorInternal
         {
             static constexpr size_t kMaxNotifiedRefundCount = 100000; ///< 겹친 조회에서 같은 거래를 두 번 알리지 않으려고 기억하는 상한
+            static constexpr size_t kMaxNumericIDSize       = 20;     ///< uint64 의 최대 자릿수
 
             /** @brief 겹친 조회에서 같은 환불을 가르는 키입니다. 같은 거래의 부분 환불은 id 가 달라 따로 알린다. */
             static string makeNotifiedKey( const ReceiptRefundNotification& notification )
@@ -146,6 +148,18 @@ namespace sw
         return true;
     }
 
+    bool StoreReceiptValidator::isNumericID( string_view text )
+    {
+        if ( text.empty() || text.size() > StoreReceiptValidatorInternal::kMaxNumericIDSize )
+            return false;
+        for ( const utf8 character : text )
+        {
+            if ( StringUtil::isDigitChar( character ) == false )
+                return false;
+        }
+        return true;
+    }
+
     ReceiptResponseKind StoreReceiptValidator::classifyResponse( const HTTPClientResponse& response )
     {
         // 리다이렉트는 스토어 주소나 앞단 장비의 상태라 영수증을 버리지 않고 다시 묻는다. 스토어의 영수증 판단은 2xx 본문이나 4xx 로만 온다.
@@ -214,7 +228,6 @@ namespace sw
 
     void StoreReceiptValidator::addRefund( ReceiptRefundNotification notification )
     {
-        notification._storeName = getStoreName();
         if ( notification.isValid() == false )
             return;
         string key = StoreReceiptValidatorInternal::makeNotifiedKey( notification );
@@ -244,11 +257,11 @@ namespace sw
         return result;
     }
 
-    void StoreReceiptValidator::completeRetry( const ReceiptCall& call, string failureText )
+    void StoreReceiptValidator::completeRetry( const ReceiptCall& call, string_view failureText )
     {
         ReceiptValidationResult result = makeResult( call );
         result._status                 = ReceiptStatus::Retry;
-        result._failureText            = std::move( failureText );
+        result._failureText            = string( failureText );
         _completionBuffer.push( std::move( result ) );
     }
 
@@ -316,7 +329,7 @@ namespace sw
         {
             case ReceiptCall::Kind::Validate:
             {
-                completeRetry( call, string( reason ) );
+                completeRetry( call, reason );
                 break;
             }
             case ReceiptCall::Kind::ConfirmDelivery:
@@ -360,7 +373,7 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax256> reason;
                 reason.appendFormat( "%# answered status %#", getStoreName(), response.getStatusCode() );
-                completeRetry( call, string( reason.view() ) );
+                completeRetry( call, reason.view() );
                 return;
             }
             case ReceiptResponseKind::CredentialRejected:
@@ -368,7 +381,7 @@ namespace sw
                 onCredentialRejected( response );
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%# rejected our credentials (status %#)", getStoreName(), response.getStatusCode() );
-                completeRetry( call, string( textBuilder.view() ) );
+                completeRetry( call, textBuilder.view() );
                 return;
             }
             case ReceiptResponseKind::Refused:
@@ -392,7 +405,7 @@ namespace sw
             // 2xx 인데 읽을 수 없다 — 영수증이 없다는 답이 아니다(프록시 · 잘린 몸). Invalid 면 결제한 사람의 영수증을 버린다.
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "%# answered a body that is not JSON", getStoreName() );
-            completeRetry( call, string( textBuilder.view() ) );
+            completeRetry( call, textBuilder.view() );
             return;
         }
         ReceiptOrderInfo info;
@@ -583,16 +596,15 @@ namespace sw
         // 날아가던 검증은 같은 영수증으로 다시 시도하게 Retry 로 끝낸다. 지급 알림(저장소에 남아 있다) · 조회는 다음 기동의 일이다.
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "%# validation was interrupted by shutdown", getStoreName() );
-        const string text{ textBuilder.view() };
         for ( const auto& [requestID, call] : _mapRequestToCall )
         {
             if ( call._kind == ReceiptCall::Kind::Validate )
-                completeRetry( call, text );
+                completeRetry( call, textBuilder.view() );
         }
         for ( const ReceiptCall& call : _listWaiting )
         {
             if ( call._kind == ReceiptCall::Kind::Validate )
-                completeRetry( call, text );
+                completeRetry( call, textBuilder.view() );
         }
         _mapRequestToCall.clear();
         _listWaiting.clear();

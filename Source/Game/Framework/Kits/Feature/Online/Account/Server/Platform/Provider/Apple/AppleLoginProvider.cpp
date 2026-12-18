@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/Provider/Apple/AppleLoginProvider.h"
 
+#include "Core/Base/ReadResult.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringUtil.h"
 
@@ -29,7 +30,7 @@ namespace sw
                                                                    HTTPClient* pAppleHTTPClient )
     {
         SecretText signingKeyPem;
-        if ( ServerSecret::read( settings._keySecretEnvironment, signingKeyPem ) == false || signingKeyPem.empty() )
+        if ( ServerSecret::read( settings._keySecretEnvironment, Requirement::Required, signingKeyPem ) == false )
         {
             SW_LOG_ERROR_ID( "AppleLoginProvider.LoginProviderSigningKey", "Login provider '%#': the signing key environment variable '%#' is not set", settings._name, settings._keySecretEnvironment );
             return nullptr;

@@ -160,6 +160,8 @@ namespace sw
     public:
         static constexpr int32 kMaxRefundPages = 200; ///< 한 조회가 따라가는 쪽 수의 상한. 토큰이 맴돌아도 끝난다 — 넘으면 구간을 옮기지 않고 경고한다
 
+        /** @brief 1~20 자리 십진 숫자(uint64 가 담는 자릿수)면 true 입니다. 스토어 거래 id · 주문 번호 · 앱 id 를 주소 · 쿼리에 그대로 싣기 전의 검사다(부호 · 공백 · 구분 글자를 받지 않는다). */
+        [[nodiscard]] static bool isNumericID( string_view text );
         /** @brief 응답을 분류합니다. */
         static ReceiptResponseKind classifyResponse( const HTTPClientResponse& response );
         /** @brief 답의 사실을 물은 것과 대조해 결과를 채웁니다. @p inoutResult 의 표 · 계정 · 물은 값은 이미 있습니다. */
@@ -218,7 +220,7 @@ namespace sw
         }
         /** @brief 기다리던 호출을 보냅니다. @p bGranted 가 false 면 검증은 Retry 로, 환불 조회는 다음 주기로 넘깁니다. */
         void flushWaiting( bool bGranted, UnixMilliseconds now );
-        /** @brief 환불 하나를 알립니다(스토어 이름은 이 제공자의 것으로 채운다). 겹친 조회의 같은 환불(거래 id + 환불 id)은 한 번만 알리고, 처리할 수 없는 알림(`isValid`)은 버립니다. */
+        /** @brief 환불 하나를 알립니다(스토어 이름은 `ReceiptRefundNotification::make*` 에 `getStoreName()` 으로 준다). 겹친 조회의 같은 환불(거래 id + 환불 id)은 한 번만 알리고, 처리할 수 없는 알림(`isValid`)은 버립니다. */
         void                     addRefund( ReceiptRefundNotification notification );
         const ReceiptPollWindow& getRefundWindow() const { return _refundWindow; }
 
@@ -227,7 +229,7 @@ namespace sw
         void                    send( ReceiptCall call, UnixMilliseconds now );
         void                    failCall( const ReceiptCall& call, string_view reason );
         ReceiptValidationResult makeResult( const ReceiptCall& call ) const;
-        void                    completeRetry( const ReceiptCall& call, string failureText );
+        void                    completeRetry( const ReceiptCall& call, string_view failureText );
         void                    finishValidation( const ReceiptCall& call, const HTTPClientResponse& response, UnixMilliseconds now );
         void                    finishDelivery( const ReceiptCall& call, const HTTPClientResponse& response );
         void                    completeDelivery( const ReceiptCall& call, ReceiptDeliveryStatus status );
