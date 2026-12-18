@@ -24,6 +24,23 @@ namespace sw
     class RHIMemoryTracker;
 
     /**
+     * @struct MemoryCacheRow
+     * @brief 캐시 한 줄 — 캐시 계수(`CacheStats`)와 에셋 캐시 목록을 합친 것입니다. 측정 창 로그와 캐시 시트가 같은 줄을 쓴다.
+     * @details 항목 수를 계수에 알리지 않은 캐시는 같은 이름의 에셋 캐시에게 묻는다. 계수 칸이 없는 에셋 캐시(조회가 없는 어댑터 — 오디오 · 현지화)도 줄을 낸다(`_bCounted` 거짓).
+     */
+    struct MemoryCacheRow
+    {
+        string _name{};
+        uint64 _hitCount{ 0 };
+        uint64 _missCount{ 0 };
+        uint64 _clearCount{ 0 };
+        int64  _itemCount{ 0 };
+        bool   _bItemCountKnown{ false };
+        bool   _bCounted{ false };
+        string _uncountedReason{}; ///< `_bCounted` 가 아닐 때 캐시가 선언한 사유(`CacheTracking::uncounted`). 칸이 없는데 선언도 없으면 비어 있다(오류)
+    };
+
+    /**
      * @struct MemorySnapshotSources
      * @brief 스냅숏 하나를 모을 원천과, 그 원천에서 스냅숏을 짓는 함수들입니다. 없는 원천(nullptr · 빈 목록)의 시트는 빈다. 포인터는 `collect` 가 도는 동안만 쓴다.
      * @details 시트마다 함수 하나다(시트를 더하면 함수 하나가 는다).
@@ -53,6 +70,8 @@ namespace sw
         uint64 collectGPUResources( MemorySheet& outSheet ) const;
         void   collectTypes( MemorySheet& outSheet ) const;
         void   collectCaches( MemorySheet& outSheet ) const;
+        /** @brief 캐시마다 한 줄(`MemoryCacheRow`)을 이름 순으로 돌려줍니다. */
+        [[nodiscard]] vector<MemoryCacheRow> collectCacheRows() const;
     };
 } // namespace sw
 

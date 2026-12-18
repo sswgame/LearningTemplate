@@ -7,7 +7,6 @@
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
 
 #include "Core/Algorithm/SampleStatistics.h"
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -22,10 +21,9 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 #include "Dev/Tools/Profiling/ProfilerTraceExport.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -63,26 +61,10 @@ namespace sw
             static constexpr uint64 kPermille           = 1000; ///< 적중률을 천분율로 셈한다
             static constexpr uint64 kPermillePerPercent = 10;   ///< 천분율 → 백분율 소수 한 자리
 
-            /** @brief 보고 한 줄입니다. 계측 칸이 있으면 `_bCounted`, 없으면 레지스트리에만 있는 `AssetCacheBase` 입니다. */
-            struct Row
-            {
-                string _name{};
-                uint64 _hitCount{ 0 };
-                uint64 _missCount{ 0 };
-                uint64 _clearCount{ 0 };
-                int64  _itemCount{ 0 };
-                bool   _bItemCountKnown{ false };
-                bool   _bCounted{ false };
-                string _uncountedReason{}; ///< `_bCounted` 가 아닐 때 캐시가 선언한 사유(`CacheTracking::uncounted`). 칸이 없는데 선언도 없으면 비어 있다(오류)
-            };
-
-            static bool isNameBefore( const Row& lhs, const Row& rhs ) { return lhs._name < rhs._name; }
-
             /**
              * @brief 캐시 계측(`CacheStats`)의 센 값과 `AssetManager` 의 캐시 목록을 합쳐 캐시마다 한 줄로 남기는 보고입니다.
-             * @details 한 줄은 이름 · 항목 수 · 적중 · 실패 · 적중률 · 비우기 횟수입니다. 항목 수는 캐시가 계측에 알린 값(`CacheStatsCounters::addItemCount`)이고, 알리지 않은 캐시는
-             *          `AssetCacheBase::getCachedCount` 로 묻습니다. 계측에 칸이 없는 `AssetCacheBase`(조회가 없는 어댑터 — 오디오 · 현지화)는 적중 · 실패 자리에 `n/a` 를 찍어
-             *          "세지 않는 캐시" 가 보고에서 빠지지 않고 보이게 합니다. 보고는 Info 로그라 Shipping 에서는 본문이 사라집니다.
+             * @details 한 줄은 이름 · 항목 수 · 적중 · 실패 · 적중률 · 비우기 횟수입니다. 줄은 메모리 스냅숏의 캐시 시트와 같다(`MemorySnapshotSources::collectCacheRows`).
+             *          계측에 칸이 없는 캐시는 적중 · 실패 자리에 사유를 찍는다. 보고는 Info 로그라 Shipping 에서는 본문이 사라집니다.
              *
              *          `-gv_profileFrames=N` 측정 창 보고가 나온 프레임에 개발 도구의 측정 세션(`Dev/Tools/Profiling/FrameProfileSessionSubsystem`)이 GPU 메모리 표와 함께 부릅니다.
              *          적중 · 실패는 창 시작(워밍업 뒤, `CacheStats::markWindowStart`)부터의 값입니다.
@@ -92,55 +74,11 @@ namespace sw
             {
                 // 보고는 Info 로그로만 나간다. 그것이 사라지는 구성(Shipping)에는 본문도 두지 않는다.
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
-                vector<CacheStatsSnapshot> listSnapshot;
-                CacheStats::collect( listSnapshot );
-                AssetManager* pAssetManager = engine::findSubsystem<AssetManager>(); // 바인딩 전이면 nullptr — 항목 수만 모른다
-                vector<Row>   listRow;
-                listRow.reserve( listSnapshot.size() );
-                for ( const CacheStatsSnapshot& snapshot : listSnapshot )
-                {
-                    Row row{};
-                    row._name            = snapshot._name;
-                    row._hitCount        = snapshot._hitCount;
-                    row._missCount       = snapshot._missCount;
-                    row._clearCount      = snapshot._clearCount;
-                    row._itemCount       = snapshot._itemCount;
-                    row._bItemCountKnown = snapshot._bItemCountKnown;
-                    row._bCounted        = true;
-                    if ( row._bItemCountKnown == false && pAssetManager != nullptr )
-                    {
-                        const AssetCacheBase* pCache = pAssetManager->findAssetCache( row._name );
-                        if ( pCache != nullptr )
-                        {
-                            row._itemCount       = static_cast<int64>( pCache->getCachedCount() );
-                            row._bItemCountKnown = true;
-                        }
-                    }
-                    listRow.push_back( std::move( row ) );
-                }
-                // 계측 칸이 없는 캐시도 보인다 — 세지 않는 캐시가 보고에서 조용히 빠지지 않게.
-                if ( pAssetManager != nullptr )
-                {
-                    for ( const AssetCacheBase* pCache : pAssetManager->getAllAssetCache() )
-                    {
-                        const utf8* pKindName = pCache->getAssetKindName();
-                        if ( pKindName == nullptr || VectorUtil::containsIf( listRow, [pKindName]( const Row& row )
-                        { return string_view{ row._name } == pKindName; } ) )
-                            continue;
-                        Row row{};
-                        row._name            = pKindName;
-                        row._itemCount       = static_cast<int64>( pCache->getCachedCount() );
-                        row._bItemCountKnown = true;
-                        if ( pCache->getUncountedReason() != nullptr )
-                            row._uncountedReason = pCache->getUncountedReason();
-                        listRow.push_back( std::move( row ) );
-                    }
-                }
-                VectorUtil::sort( listRow, &isNameBefore );
+                const vector<MemoryCacheRow> listRow = MemorySnapshotSources::makeEngine( 0 ).collectCacheRows();
 
                 SW_LOG_INFO_ID( "CacheStats.CachesHitMissClear", "[CacheStats] %# - %# caches (hit / miss / clear counted since the measure window started; 'no counters' = the cache has no lookup to count)", pTitle,
                                 listRow.size() );
-                for ( const Row& row : listRow )
+                for ( const MemoryCacheRow& row : listRow )
                 {
                     utf8 arrItemCount[kItemCountTextSize]{};
                     formatTruncated( arrItemCount, static_cast<uint32>( sizeof( arrItemCount ) ), "%#", row._itemCount );
