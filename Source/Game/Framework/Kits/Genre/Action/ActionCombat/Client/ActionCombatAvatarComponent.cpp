@@ -67,8 +67,6 @@ namespace sw
         AssetRef<PrefabAsset> _spherePrefab{};
         PROPERTY( Category = "View", DisplayName = "Room Look" )
         ActionCombatRoomLook _roomLook{};
-        PROPERTY( Category = "View", DisplayName = "Player Radius", Min = 0.01, Units = m )
-        float32 _playerRadius{ 0.28f };
         PROPERTY( Category = "View", DisplayName = "Player Height", Tooltip = "Height of the player's center above the floor", Units = m )
         float32 _playerHeight{ 0.5f };
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
@@ -147,7 +145,7 @@ namespace sw
         const ActionCombatRoom& room  = director.getRoom();
         const ActionCombatPhase phase = director.getCombatPhase();
         _sphereViews.begin();
-        (void)_sphereViews.show( manager, _spherePrefab, ActionCombatRoomLook::makePosition( director.getPlayerPosition(), _playerHeight ), float3{ _playerRadius * 2.0f }, 0.0f,
+        (void)_sphereViews.show( manager, _spherePrefab, ActionCombatRoomLook::makePosition( director.getPlayerPosition(), _playerHeight ), float3{ room.getSettings()._playerRadius * 2.0f }, 0.0f,
                                  room.isPlayerInvulnerable() ? _invulnerableColor : _playerColor );
         if ( phase == ActionCombatPhase::Hall || phase == ActionCombatPhase::Boss )
         {

@@ -30,7 +30,7 @@
 					                               _playerMaxHP="100"
 					                               _playerSpeed="4"
 					                               _bossDelayDuration="1">
-						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" />
+						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" _playerRadius="0.28" _attackReach="0.85" _attackRadius="0.45" />
 						<_listHallMonster>
 							<item>demo_grunt</item>
 							<item>demo_grunt</item>

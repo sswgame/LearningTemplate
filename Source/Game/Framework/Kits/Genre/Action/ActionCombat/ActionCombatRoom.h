@@ -166,6 +166,12 @@ namespace sw
         Duration _attackCooldown{};
         PROPERTY( Required, Min = 0.0 )
         float32 _playerAttackDamage{ 0.0f }; ///< 적의 방어(`MonsterDef::_def`)를 뺀 값이 들어간다
+        PROPERTY( Required, Min = 0.01, Units = m )
+        float32 _playerRadius{ 0.0f }; ///< 피격 상자 반지름이다. 뷰(`ActionCombatAvatarComponent`)도 이 값으로 그려 판정과 그림이 한 값이다
+        PROPERTY( Required, Min = 0.0, Units = m )
+        float32 _attackReach{ 0.0f }; ///< 공격 상자 중심이 바라보는 쪽으로 떨어진 거리
+        PROPERTY( Required, Min = 0.01, Units = m )
+        float32 _attackRadius{ 0.0f };
     };
 } // namespace sw
 

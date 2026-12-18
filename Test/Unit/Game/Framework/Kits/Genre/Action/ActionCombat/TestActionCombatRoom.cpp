@@ -83,6 +83,9 @@ namespace
             settings._hitInvulnerable    = sw::Duration::fromMilliseconds( 700 );
             settings._attackCooldown     = sw::Duration::fromMilliseconds( 280 );
             settings._playerAttackDamage = 34.0f;
+            settings._playerRadius       = 0.28f;
+            settings._attackReach        = 0.85f;
+            settings._attackRadius       = 0.45f;
             return settings;
         }
 
@@ -151,6 +154,27 @@ SW_TEST_CASE( ActionCombatRoomTest, AttackHitsFacingBoxWithArmorAndCooldown )
     SW_EXPECT_TRUE( result._bClearedThisFrame == SW_TRUE );
     SW_EXPECT_TRUE( result._bBossDefeated == SW_TRUE );
     SW_EXPECT_TRUE( room.isCleared() );
+}
+
+/** @brief [ActionCombatRoomTest] 공격 상자의 거리 · 크기는 룸 규칙에서 온다. 코드 상수였을 때는 데이터를 바꿔도 판정이 그대로였다(AC-02). */
+SW_TEST_CASE( ActionCombatRoomTest, AttackBoxFollowsRules )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+
+    sw::ActionCombatRoom room;
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startBossWith( room, kGrunt, sw::float2{ 2.0f, 0.0f } ); // 맞음 상자 1.5 ~ 2.5
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() ); // 0.4 ~ 1.3 은 닿지 않는다
+    SW_EXPECT_NEAR( 1.0f, room.getBossHPFill(), kRoomTolerance );
+
+    sw::ActionCombatRoomRules settings = ActionCombatRoomTestUtil::makeSettings();
+    settings._attackReach              = 1.8f;
+    room.setSettings( settings );
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() ); // 쿨다운 0.28 초를 넘긴다
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() ); // 1.35 ~ 2.25 가 닿는다
+    SW_EXPECT_NEAR( 0.4f, room.getBossHPFill(), kRoomTolerance );
 }
 
 /**

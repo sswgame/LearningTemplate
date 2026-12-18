@@ -395,7 +395,7 @@ namespace sw
 
     AABB ActionCombatRoom::playerHurtBox( float32 x, float32 y ) const
     {
-        constexpr float32 radius = 0.28f;
+        const float32 radius = _settings._playerRadius;
         return AABB{
             float3{x - radius, 0.0f, y - radius},
             float3{x + radius, 1.0f, y + radius}
@@ -410,28 +410,28 @@ namespace sw
         {
             case FacingDirection::Up:
             {
-                oy = -0.85f;
+                oy = -_settings._attackReach;
                 break;
             }
             case FacingDirection::Down:
             {
-                oy = 0.85f;
+                oy = _settings._attackReach;
                 break;
             }
             case FacingDirection::Left:
             {
-                ox = -0.85f;
+                ox = -_settings._attackReach;
                 break;
             }
             case FacingDirection::Right:
             {
-                ox = 0.85f;
+                ox = _settings._attackReach;
                 break;
             }
         }
-        constexpr float32 radius  = 0.45f;
-        const float32     centerX = x + ox;
-        const float32     centerY = y + oy;
+        const float32 radius  = _settings._attackRadius;
+        const float32 centerX = x + ox;
+        const float32 centerY = y + oy;
         return AABB{
             float3{centerX - radius, 0.0f, centerY - radius},
             float3{centerX + radius, 1.0f, centerY + radius}
