@@ -20,16 +20,7 @@ namespace sw::editor
         };
 
         /** @brief 머티리얼 — 스페큘러 음영을 넣은 구 썸네일. 열기는 머티리얼 패널이 맡는다(종류 등록의 패널 제목). */
-        class MaterialAssetTypeActions final : public IEditorAssetTypeActions
-        {
-        public:
-            bool drawThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition ) const override
-            {
-                return EditorAssetThumbnailRenderer::drawMaterial( pDrawList, minPosition, maxPosition );
-            }
-        };
-
-        const MaterialAssetTypeActions s_materialActions{};
+        const EditorThumbnailActions s_materialActions{ &EditorAssetThumbnailRenderer::drawMaterial };
 
         /** @brief 새 머티리얼의 틀입니다. 엔진 머티리얼을 베낀다(손으로 만든 머티리얼 XML 은 퍼뮤테이션을 빠뜨리기 쉽다). */
         constexpr EditorNewAssetTemplate kMaterialTemplate{ "material", "Material", "new_material", Material::kExtension.data(), &MaterialAssetTypeActionsInternal::selectDefaultMaterial, nullptr, "name=\"DefaultMaterial\"" };
@@ -39,5 +30,5 @@ namespace sw::editor
     } // namespace
 
     SW_EDITOR_ASSET_TYPE( Material, Material::kAssetType.getNameText(), 500, "Material", "Materials", "Material", SW_EDITOR_ICON_NAME( "Material" ), SW_THEME_COLOR_KEY( "Asset", "Material" ), true, true,
-                          kArrMaterialRule, SW_COUNT_OF( kArrMaterialRule ), &kMaterialTemplate, &s_materialActions );
+                          kArrMaterialRule, &kMaterialTemplate, &s_materialActions );
 } // namespace sw::editor
