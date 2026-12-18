@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Source/Game/Framework/Kits/Feature/Online/Admin/Server/CMakeLists.txt
-# @brief GM 도구 키트(서버) — 권한 등급 문지기 · 조회 · 지급/회수 · 제재 · 우편 · 일괄 지급 · 전체 우편 · 감사 열람 · 권한, 모두 감사 + 멱등
+# @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다
 # ==============================================================================
 
 sw_add_game_framework_kit(Game_Server_Admin)

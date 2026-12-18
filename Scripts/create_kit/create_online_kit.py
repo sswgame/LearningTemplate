@@ -57,7 +57,7 @@ def make_files(name: str) -> dict[str, str]:
 '''
     files["Runtime/CMakeLists.txt"] = f'''# ==============================================================================
 # @file {KIT_ROOT}/{name}/Runtime/CMakeLists.txt
-# @brief {name} 키트(공유) — 메서드 · 요청/응답 형식 · 클라이언트
+# @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다
 # ==============================================================================
 
 sw_add_game_framework_kit(Game_{name})
@@ -204,7 +204,7 @@ namespace sw
 '''
     files["Server/CMakeLists.txt"] = f'''# ==============================================================================
 # @file {KIT_ROOT}/{name}/Server/CMakeLists.txt
-# @brief {name} 키트(서버) — 서비스 · 서버 조립
+# @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다
 # ==============================================================================
 
 sw_add_game_framework_kit(Game_Server_{name})

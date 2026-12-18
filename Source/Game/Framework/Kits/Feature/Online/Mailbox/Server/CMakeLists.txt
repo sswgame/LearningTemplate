@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Source/Game/Framework/Kits/Feature/Online/Mailbox/Server/CMakeLists.txt
-# @brief 우편함 키트(서버) — 목록 · 읽음 · 수령(원장 이동) · 모두 받기 · 지우기 · 만료 쓸기 · 전체 우편 · 서비스
+# @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다
 # ==============================================================================
 
 sw_add_game_framework_kit(Game_Server_Mailbox)

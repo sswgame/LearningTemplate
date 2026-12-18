@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Source/Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/CMakeLists.txt
-# @brief SQL 저장 키트(공유) — 드라이버 레지스트리 · 마이그레이션 실행기 · SQLite 드라이버(드라이버 계약 · 연결 풀은 런타임 Base/SQL)
+# @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다
 # ==============================================================================
 
 sw_add_game_framework_kit(Game_SQLStore)

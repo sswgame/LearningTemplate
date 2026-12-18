@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Source/Game/Framework/Kits/Feature/Online/Economy/Server/CMakeLists.txt
-# @brief 경제 키트(서버) — 구매 · 영수증 논리, 영수증 검증 제공자(제품 이름은 Receipt/Provider/<제품>/ 안에만) · 서비스
+# @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다
 # ==============================================================================
 
 sw_add_game_framework_kit(Game_Server_Economy)
