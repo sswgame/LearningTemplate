@@ -215,7 +215,8 @@ namespace sw
         return result;
     }
 
-    DynamicBitset& DynamicBitset::operator&=( const DynamicBitset& other )
+    template <typename TBlockOp>
+    DynamicBitset& DynamicBitset::combineBlocks( const DynamicBitset& other, TBlockOp blockOp )
     {
         // 크기가 다르면 아무것도 하지 않는다. assert 는 검사 구성(배포가 아닌 구성)에서만 멈추므로, 그 밖의 빌드에서 아래 루프가 돌면 짧은 쪽
         // `_listBlock` 의 범위 밖을 읽는다. 계약 위반이 메모리 오류로 번지는 것이다.
@@ -230,49 +231,24 @@ namespace sw
         const size_t     blockCount  = _listBlock.size();
         for ( size_t blockIndex = 0; blockIndex < blockCount; ++blockIndex )
         {
-            pBlock[blockIndex] &= pOtherBlock[blockIndex];
+            pBlock[blockIndex] = blockOp( pBlock[blockIndex], pOtherBlock[blockIndex] );
         }
         return *this;
+    }
+
+    DynamicBitset& DynamicBitset::operator&=( const DynamicBitset& other )
+    {
+        return combineBlocks( other, std::bit_and<BlockType>{} );
     }
 
     DynamicBitset& DynamicBitset::operator|=( const DynamicBitset& other )
     {
-        // 크기가 다르면 아무것도 하지 않는다. assert 는 검사 구성(배포가 아닌 구성)에서만 멈추므로, 그 밖의 빌드에서 아래 루프가 돌면 짧은 쪽
-        // `_listBlock` 의 범위 밖을 읽는다. 계약 위반이 메모리 오류로 번지는 것이다.
-        if ( _bitCount != other._bitCount )
-        {
-            SW_LOW_LEVEL_ASSERT( false, "Bitset sizes must match (%u vs %u)", _bitCount, other._bitCount );
-            return *this;
-        }
-
-        BlockType*       pBlock      = _listBlock.data();
-        const BlockType* pOtherBlock = other._listBlock.data();
-        const size_t     blockCount  = _listBlock.size();
-        for ( size_t blockIndex = 0; blockIndex < blockCount; ++blockIndex )
-        {
-            pBlock[blockIndex] |= pOtherBlock[blockIndex];
-        }
-        return *this;
+        return combineBlocks( other, std::bit_or<BlockType>{} );
     }
 
     DynamicBitset& DynamicBitset::operator^=( const DynamicBitset& other )
     {
-        // 크기가 다르면 아무것도 하지 않는다. assert 는 검사 구성(배포가 아닌 구성)에서만 멈추므로, 그 밖의 빌드에서 아래 루프가 돌면 짧은 쪽
-        // `_listBlock` 의 범위 밖을 읽는다. 계약 위반이 메모리 오류로 번지는 것이다.
-        if ( _bitCount != other._bitCount )
-        {
-            SW_LOW_LEVEL_ASSERT( false, "Bitset sizes must match (%u vs %u)", _bitCount, other._bitCount );
-            return *this;
-        }
-
-        BlockType*       pBlock      = _listBlock.data();
-        const BlockType* pOtherBlock = other._listBlock.data();
-        const size_t     blockCount  = _listBlock.size();
-        for ( size_t blockIndex = 0; blockIndex < blockCount; ++blockIndex )
-        {
-            pBlock[blockIndex] ^= pOtherBlock[blockIndex];
-        }
-        return *this;
+        return combineBlocks( other, std::bit_xor<BlockType>{} );
     }
 
     DynamicBitset DynamicBitset::operator&( const DynamicBitset& other ) const

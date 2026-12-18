@@ -66,24 +66,27 @@ namespace sw
 
     public:
         /**
-         * @brief 밀집 데이터 배열(_listDenseData)을 차례로 순회하는 이터레이터입니다.
+         * @brief 밀집 데이터 배열(_listDenseData)을 차례로 순회하는 이터레이터입니다. @p kConst 가 참이면 `const_iterator` 입니다.
          */
-        class iterator
+        template <bool kConst>
+        class IteratorBase
         {
+            using Map = std::conditional_t<kConst, const unordered_map, unordered_map>;
+
         public:
             using iterator_category = std::forward_iterator_tag;
-            using value_type        = value_type;
+            using value_type        = pair<const Key, T>;
             using difference_type   = ptrdiff_t;
-            using pointer           = value_type*;
-            using reference         = value_type&;
+            using pointer           = std::conditional_t<kConst, const value_type*, value_type*>;
+            using reference         = std::conditional_t<kConst, const value_type&, value_type&>;
 
-            unordered_map* _pMap;
-            size_t         _index;
+            Map*   _pMap;
+            size_t _index;
     #if defined( SW_DO_CHECKS )
             uint32 _generation; ///< 만들 때의 표 세대(`DenseHashTable::assertIteratorGeneration`)
     #endif
 
-            iterator( unordered_map* pMap, size_t index )
+            IteratorBase( Map* pMap, size_t index )
                 : _pMap{ pMap }
                 , _index{ index }
     #if defined( SW_DO_CHECKS )
@@ -92,23 +95,39 @@ namespace sw
             {
             }
 
-            iterator& operator++()
+            /** @brief 상수 이터레이터는 가변 이터레이터에서 만들 수 있습니다(반대는 안 된다). */
+            template <bool kOtherConst, typename = std::enable_if_t<kConst && kOtherConst == false>>
+            IteratorBase( const IteratorBase<kOtherConst>& other )
+                : _pMap{ other._pMap }
+                , _index{ other._index }
+    #if defined( SW_DO_CHECKS )
+                , _generation{ other._generation }
+    #endif
+            {
+            }
+
+            IteratorBase& operator++()
             {
                 assertGeneration();
                 ++_index;
                 return *this;
             }
 
-            bool      operator==( const iterator& other ) const { return _index == other._index; }
-            bool      operator!=( const iterator& other ) const { return _index != other._index; }
-            reference operator*() const
+            template <bool kOtherConst>
+            bool operator==( const IteratorBase<kOtherConst>& other ) const
             {
-                assertGeneration();
-                return *reinterpret_cast<pointer>( const_cast<pair<Key, T>*>( &std::as_const( _pMap->_listDenseData )[_index]._keyValuePair ) );
+                return _index == other._index;
             }
-            pointer operator->() const
+            template <bool kOtherConst>
+            bool operator!=( const IteratorBase<kOtherConst>& other ) const
+            {
+                return _index != other._index;
+            }
+            reference operator*() const { return *operator->(); }
+            pointer   operator->() const
             {
                 assertGeneration();
+                // 칸은 pair<Key, T> 로 두고 밖에는 pair<const Key, T> 로 보인다(std::unordered_map 의 value_type).
                 return reinterpret_cast<pointer>( const_cast<pair<Key, T>*>( &std::as_const( _pMap->_listDenseData )[_index]._keyValuePair ) );
             }
 
@@ -121,68 +140,8 @@ namespace sw
             }
         };
 
-        /** @brief 밀집 배열을 순회하는 상수 이터레이터입니다. */
-        class const_iterator
-        {
-        public:
-            using iterator_category = std::forward_iterator_tag;
-            using value_type        = value_type;
-            using difference_type   = ptrdiff_t;
-            using pointer           = const value_type*;
-            using reference         = const value_type&;
-
-            const unordered_map* _pMap;
-            size_t               _index;
-    #if defined( SW_DO_CHECKS )
-            uint32 _generation; ///< 만들 때의 표 세대(`DenseHashTable::assertIteratorGeneration`)
-    #endif
-
-            const_iterator( const unordered_map* pMap, size_t index )
-                : _pMap{ pMap }
-                , _index{ index }
-    #if defined( SW_DO_CHECKS )
-                , _generation{ pMap != nullptr ? pMap->getIteratorGeneration() : 0u }
-    #endif
-            {
-            }
-
-            const_iterator( const iterator& other )
-                : _pMap{ other._pMap }
-                , _index{ other._index }
-    #if defined( SW_DO_CHECKS )
-                , _generation{ other._generation }
-    #endif
-            {
-            }
-
-            const_iterator& operator++()
-            {
-                assertGeneration();
-                ++_index;
-                return *this;
-            }
-
-            bool      operator==( const const_iterator& other ) const { return _index == other._index; }
-            bool      operator!=( const const_iterator& other ) const { return _index != other._index; }
-            reference operator*() const
-            {
-                assertGeneration();
-                return *reinterpret_cast<pointer>( &std::as_const( _pMap->_listDenseData )[_index]._keyValuePair );
-            }
-            pointer operator->() const
-            {
-                assertGeneration();
-                return reinterpret_cast<pointer>( &std::as_const( _pMap->_listDenseData )[_index]._keyValuePair );
-            }
-
-        private:
-            void assertGeneration() const noexcept
-            {
-    #if defined( SW_DO_CHECKS )
-                _pMap->assertIteratorGeneration( _generation );
-    #endif
-            }
-        };
+        using iterator       = IteratorBase<false>;
+        using const_iterator = IteratorBase<true>;
 
         // ------------------------------------------------------------------------------
         // 1) 생성 — 복사 · 이동 · 대입은 몸통의 것을 암시적으로 부른다
@@ -349,15 +308,8 @@ namespace sw
 
         using Base::erase;
 
-        iterator erase( iterator position )
-        {
-            if ( position == end() )
-                return end();
-            (void)*position; // 낡은 이터레이터면 여기서 단언한다(세대 검사)
-            SW_SCOPED_RACE_WRITE();
-            this->eraseAt( position._index );
-            return iterator( this, position._index );
-        }
+        /** @brief 가변 이터레이터 판입니다. std 처럼 두 판을 두어 키 형식이 이터레이터에서 만들어질 때 `Base::erase( const Key& )` 와 모호해지지 않게 한다. */
+        iterator erase( iterator position ) { return erase( const_iterator( position ) ); }
 
         iterator erase( const_iterator position )
         {

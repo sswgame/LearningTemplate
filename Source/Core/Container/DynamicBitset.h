@@ -225,6 +225,10 @@ namespace sw
          */
         static void reportOutOfRange( uint32 bitPosition, uint32 bitCount );
 
+        /** @brief 크기가 같은 @p other 와 블록마다 @p blockOp( 이쪽, 저쪽 ) 을 이쪽에 씁니다(`&=` · `|=` · `^=`). 크기가 다르면 단언하고 그대로 둡니다. */
+        template <typename TBlockOp>
+        DynamicBitset& combineBlocks( const DynamicBitset& other, TBlockOp blockOp );
+
         /**
          * @brief 마지막 블록에서 쓰지 않는 비트를 0 으로 지웁니다.
          */

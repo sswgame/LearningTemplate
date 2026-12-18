@@ -1,11 +1,11 @@
 /**
  * @file RingBuffer.h
- * @brief 넣은 차례로 다루는 링 버퍼입니다. 스레드 모델(`RingThreading`)과 넘침 정책(`RingOverflow`)을 템플릿 인자로 고릅니다.
- * @details 용량은 2 의 거듭제곱이라 위치를 나머지 대신 마스크로 셉니다. 쓰는 조합은 셋입니다.
- *          - `SingleThread` + `OverwriteOldest`: 최근 N 개의 기록(프레임 시간, 지연 표본, 입력 기록). 첨자 · 순회 · `popFront` 가 있다.
- *          - `SingleProducerSingleConsumer` + `RejectNew`: 생산자 하나가 묶음으로 넣고 소비자 하나가 묶음으로 꺼낸다(오디오 샘플, 언리얼 `Audio::TCircularAudioBuffer`).
+ * @brief 넣은 차례로 다루는 링 버퍼입니다. 스레드 모델(`RingThreading`)을 템플릿 인자로 고르고, 가득 찼을 때 하는 일은 스레드 모델이 정합니다.
+ * @details 용량은 2 의 거듭제곱이라 위치를 나머지 대신 마스크로 셉니다. 스레드 모델마다 넘침 정책이 하나뿐이다.
+ *          - `SingleThread`(가장 오래된 값을 덮는다): 최근 N 개의 기록(프레임 시간, 지연 표본, 입력 기록). 첨자 · 순회 · `popFront` 가 있다.
+ *          - `SingleProducerSingleConsumer`(빈 자리만큼만 넣는다 — 소비자가 가장 오래된 칸을 읽는 중일 수 있다): 생산자 하나가 묶음으로 넣고 소비자 하나가 묶음으로 꺼낸다(오디오 샘플, 언리얼 `Audio::TCircularAudioBuffer`).
  *            위치는 늘기만 하는 `uint32` 라 2^32 에서 넘쳐도 차(`write - read`)와 마스크가 맞다. 용량을 실행 중에 정하려면 `kRingDynamicCapacity` 를 준다.
- *          - `SeqlockSingleWriter` · `SeqlockMultipleWriters` + `OverwriteOldest`: 잠금 없이 넣고 다른 스레드가 읽는 진단 기록(프로파일러, 네트워크 흐름, 크래시 빵부스러기).
+ *          - `SeqlockSingleWriter` · `SeqlockMultipleWriters`(가장 오래된 값을 덮는다 — 쓰기는 읽기를 기다리지 않는다): 잠금 없이 넣고 다른 스레드가 읽는 진단 기록(프로파일러, 네트워크 흐름, 크래시 빵부스러기).
  *            칸마다 순번을 두는 seqlock(`SeqlockCell`)이다(언리얼 Trace 의 스레드 버퍼, 리눅스 커널 seqlock).
  *          정책마다 저장 꼴(평범한 배열, 캐시 라인을 뗀 원자 위치 둘, 칸마다 원자 낱말)이 달라 스레드 모델마다 부분 특수화로 둔다. 한 꼴로 합치면 단일 스레드 링도 원자 연산 값을 낸다.
  *          키(틱 · 시퀀스)로 칸을 찾는 링은 `KeyedRingBuffer`, 여러 스레드가 넣고 빼는 큐는 `ConcurrentQueue` 다.
@@ -35,13 +35,6 @@ namespace sw
         SeqlockMultipleWriters,       ///< 넣기와 읽기 모두 어느 스레드에서나
     };
 
-    /** @brief 가득 찼을 때 넣기가 하는 일입니다. */
-    enum class RingOverflow : uint8
-    {
-        OverwriteOldest, ///< 가장 오래된 값을 덮는다
-        RejectNew,       ///< 빈 자리만큼만 넣고 넣은 수를 돌려준다
-    };
-
     /** @brief 용량을 실행 중에 정하는 링의 용량 인자입니다(`std::dynamic_extent` 자리). */
     constexpr uint32 kRingDynamicCapacity = 0;
 
@@ -53,15 +46,12 @@ namespace sw
      *          (잠금 없이 칸을 다투면 한 바퀴 차이 나는 두 쓰기가 같은 칸에 섞여 쓴다), 읽기는 잠그지 않는다. 멈춘 스레드를 대신 보고하는 쪽은 `tryPushWithoutWaiting`.
      * @tparam T          값 형식(복사가 바이트 복사인 형식)
      * @tparam TCapacity  용량(2 의 거듭제곱)
-     * @tparam TThreading 스레드 모델
-     * @tparam TOverflow  넘침 정책. 스레드 모델마다 맞는 것이 하나이고 기본값이 그것이다
+     * @tparam TThreading 스레드 모델(넘침 정책도 이것이 정한다)
      */
-    template <typename T, uint32 TCapacity, RingThreading TThreading = RingThreading::SingleThread,
-              RingOverflow TOverflow = TThreading == RingThreading::SingleProducerSingleConsumer ? RingOverflow::RejectNew : RingOverflow::OverwriteOldest>
+    template <typename T, uint32 TCapacity, RingThreading TThreading = RingThreading::SingleThread>
     class RingBuffer
     {
         static_assert( TThreading == RingThreading::SeqlockSingleWriter || TThreading == RingThreading::SeqlockMultipleWriters, "the primary RingBuffer is the seqlock ring" );
-        static_assert( TOverflow == RingOverflow::OverwriteOldest, "a seqlock ring overwrites the oldest value (writers never wait for readers)" );
         static_assert( TCapacity != kRingDynamicCapacity && ( TCapacity & ( TCapacity - 1 ) ) == 0, "a seqlock RingBuffer needs a fixed power-of-2 capacity" );
         static_assert( std::is_default_constructible<T>::value, "a seqlock RingBuffer rebuilds a value into a default-constructed one" );
 
@@ -142,11 +132,10 @@ namespace sw
      * @brief 한 스레드만 만지는 고정 용량 링입니다. 가득 차면 가장 오래된 값을 덮어쓰고, 오래된 것부터 새것 순서로 순회합니다.
      * @tparam T 요소 타입(기본 생성 가능)
      */
-    template <typename T, uint32 TCapacity, RingOverflow TOverflow>
-    class RingBuffer<T, TCapacity, RingThreading::SingleThread, TOverflow>
+    template <typename T, uint32 TCapacity>
+    class RingBuffer<T, TCapacity, RingThreading::SingleThread>
     {
         static_assert( TCapacity != kRingDynamicCapacity && ( TCapacity & ( TCapacity - 1 ) ) == 0, "a single-thread RingBuffer needs a fixed power-of-2 capacity" );
-        static_assert( TOverflow == RingOverflow::OverwriteOldest, "a single-thread RingBuffer keeps the newest values (a bounded hand-off is the SingleProducerSingleConsumer ring)" );
         static constexpr uint32 kMask = TCapacity - 1;
 
     public:
@@ -257,10 +246,9 @@ namespace sw
      * @tparam T         값 형식(기본 생성 가능)
      * @tparam TCapacity 용량(2 의 거듭제곱), `kRingDynamicCapacity` 면 생성자가 받는다
      */
-    template <typename T, uint32 TCapacity, RingOverflow TOverflow>
-    class RingBuffer<T, TCapacity, RingThreading::SingleProducerSingleConsumer, TOverflow>
+    template <typename T, uint32 TCapacity>
+    class RingBuffer<T, TCapacity, RingThreading::SingleProducerSingleConsumer>
     {
-        static_assert( TOverflow == RingOverflow::RejectNew, "an SPSC RingBuffer cannot overwrite: the consumer may be reading the oldest slots" );
         static_assert( ( TCapacity & ( TCapacity - 1 ) ) == 0, "an SPSC RingBuffer capacity must be a power of 2 (or kRingDynamicCapacity)" );
         // 바깥 소비자(JS `Atomics` 의 Int32Array)가 위치를 4 바이트 정수로 읽는다.
         static_assert( sizeof( atomic<uint32> ) == sizeof( uint32 ), "the outside consumer reads the indices as plain 32-bit words" );

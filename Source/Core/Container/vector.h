@@ -357,6 +357,8 @@ namespace sw
         T*             get_inline_pointer();
         const T*       get_inline_pointer() const;
         size_t         get_inline_cap() const;
+        void           resetToInlineBuffer() noexcept;
+        void           shiftTailInternal( size_t offset, size_t count );
         bool           is_inline( const T* p ) const;
         T*             do_allocate( size_t n );
         void           do_deallocate( T* p, size_t n );
@@ -478,6 +480,33 @@ namespace sw
         if constexpr ( has_inline_allocator<Allocator>::value )
             return const_cast<vector*>( this )->Allocator::get_inline_capacity();
         return 0;
+    }
+
+    /** @brief 버퍼를 빈 처음 상태로 둡니다. 인라인 버퍼가 있으면 그것, 없으면 nullptr · 0 이다(두 조회가 인라인 없는 할당자에서 nullptr · 0 을 돌려준다). 원소 · 옛 버퍼는 부르는 쪽이 정리했다. */
+    template <typename T, typename Allocator>
+    inline void vector<T, Allocator>::resetToInlineBuffer() noexcept
+    {
+        _pData    = get_inline_pointer();
+        _capacity = get_inline_cap();
+    }
+
+    /**
+     * @brief 비재배치 형식의 삽입에서 [@p offset, `_size`) 를 @p count 칸 뒤로 밉니다(용량은 부르는 쪽이 잡았다). 뒤에서부터 옮겨 아직 읽지 않은 원소를 덮지 않는다.
+     * @details 목적지가 살아 있는 슬롯이면 이동 대입, 초기화되지 않은 슬롯이면 생성한다. `_size` 는 바꾸지 않는다.
+     */
+    template <typename T, typename Allocator>
+    inline void vector<T, Allocator>::shiftTailInternal( const size_t offset, const size_t count )
+    {
+        const size_t tailCount = _size - offset;
+        for ( size_t movedCount = 0; movedCount < tailCount; ++movedCount )
+        {
+            const size_t fromIndex = _size - 1 - movedCount;
+            const size_t toIndex   = fromIndex + count;
+            if ( toIndex >= _size )
+                sw_placement_new( ( _pData + ( toIndex ) ) ) T( std::move( _pData[fromIndex] ) );
+            else
+                _pData[toIndex] = std::move( _pData[fromIndex] );
+        }
     }
 
     template <typename T, typename Allocator>
@@ -633,33 +662,21 @@ namespace sw
     inline vector<T, Allocator>::vector() noexcept( noexcept( Allocator() ) )
         : Allocator()
     {
-        if ( has_inline_buffer() )
-        {
-            _pData    = get_inline_pointer();
-            _capacity = get_inline_cap();
-        }
+        resetToInlineBuffer();
     }
 
     template <typename T, typename Allocator>
     inline vector<T, Allocator>::vector( const Allocator& alloc ) noexcept
         : Allocator( alloc )
     {
-        if ( has_inline_buffer() )
-        {
-            _pData    = get_inline_pointer();
-            _capacity = get_inline_cap();
-        }
+        resetToInlineBuffer();
     }
 
     template <typename T, typename Allocator>
     inline vector<T, Allocator>::vector( size_type count, const T& value, const Allocator& alloc )
         : Allocator( alloc )
     {
-        if ( has_inline_buffer() )
-        {
-            _pData    = get_inline_pointer();
-            _capacity = get_inline_cap();
-        }
+        resetToInlineBuffer();
         assign( count, value );
     }
 
@@ -667,11 +684,7 @@ namespace sw
     inline vector<T, Allocator>::vector( size_type count, const Allocator& alloc )
         : Allocator( alloc )
     {
-        if ( has_inline_buffer() )
-        {
-            _pData    = get_inline_pointer();
-            _capacity = get_inline_cap();
-        }
+        resetToInlineBuffer();
         resize( count );
     }
 
@@ -680,11 +693,7 @@ namespace sw
     inline vector<T, Allocator>::vector( InputIt first, InputIt last, const Allocator& alloc )
         : Allocator( alloc )
     {
-        if ( has_inline_buffer() )
-        {
-            _pData    = get_inline_pointer();
-            _capacity = get_inline_cap();
-        }
+        resetToInlineBuffer();
         assign( first, last );
     }
 
@@ -693,11 +702,7 @@ namespace sw
         : Allocator( std::allocator_traits<Allocator>::select_on_container_copy_construction( other.get_allocator() ) )
     {
         SW_SCOPED_RACE_READ_OTHER( other );
-        if ( has_inline_buffer() )
-        {
-            _pData    = get_inline_pointer();
-            _capacity = get_inline_cap();
-        }
+        resetToInlineBuffer();
         reserveInternal( other._size );
         copyFromInternal( other._pData, other._size );
         _size = other._size;
@@ -723,16 +728,7 @@ namespace sw
             _pData    = other._pData;
             _size     = other._size;
             _capacity = other._capacity;
-            if ( other.has_inline_buffer() )
-            {
-                other._pData    = other.get_inline_pointer();
-                other._capacity = other.get_inline_cap();
-            }
-            else
-            {
-                other._pData    = nullptr;
-                other._capacity = 0;
-            }
+            other.resetToInlineBuffer();
             other._size = 0;
         }
     }
@@ -741,11 +737,7 @@ namespace sw
     inline vector<T, Allocator>::vector( std::initializer_list<T> init, const Allocator& alloc )
         : Allocator( alloc )
     {
-        if ( has_inline_buffer() )
-        {
-            _pData    = get_inline_pointer();
-            _capacity = get_inline_cap();
-        }
+        resetToInlineBuffer();
         assign( init.begin(), init.end() );
     }
 
@@ -807,16 +799,7 @@ namespace sw
             if ( is_inline( _pData ) == false )
             {
                 do_deallocate( _pData, _capacity );
-                if ( has_inline_buffer() )
-                {
-                    _pData    = get_inline_pointer();
-                    _capacity = get_inline_cap();
-                }
-                else
-                {
-                    _pData    = nullptr;
-                    _capacity = 0;
-                }
+                resetToInlineBuffer();
             }
 
             if ( other.is_inline( other._pData ) )
@@ -829,16 +812,7 @@ namespace sw
                 swapHeapGenerationInternal( other ); // 이쪽 옛 블록(올린 세대)은 저쪽이 들고, 저쪽 블록은 버퍼와 함께 넘어와 저쪽 반복자가 이쪽 원소를 그대로 가리킨다
                 _pData    = other._pData;
                 _capacity = other._capacity;
-                if ( other.has_inline_buffer() )
-                {
-                    other._pData    = other.get_inline_pointer();
-                    other._capacity = other.get_inline_cap();
-                }
-                else
-                {
-                    other._pData    = nullptr;
-                    other._capacity = 0;
-                }
+                other.resetToInlineBuffer();
             }
             _size       = other._size;
             other._size = 0;
@@ -1235,16 +1209,7 @@ namespace sw
             //    목적지가 이미 살아 있는 슬롯이면 이동 대입, 초기화되지 않은 슬롯이면 placement new 다.
             //    주의: 이 구분을 `itemIndex - count >= offset` 으로 하면 `count > _size` 일 때 그 뺄셈이 언더플로해 조건이
             //    언제나 참이 되고, 존재하지 않는 원소에서 이동해 온다(`{10}` 에 `insert( begin, 2, 7 )` 이면 바로 걸린다).
-            const size_t tailCount = _size - offset;
-            for ( size_t movedCount = 0; movedCount < tailCount; ++movedCount )
-            {
-                const size_t fromIndex = _size - 1 - movedCount;
-                const size_t toIndex   = fromIndex + count;
-                if ( toIndex >= _size )
-                    sw_placement_new( ( _pData + ( toIndex ) ) ) T( std::move( _pData[fromIndex] ) );
-                else
-                    _pData[toIndex] = std::move( _pData[fromIndex] );
-            }
+            shiftTailInternal( offset, count );
 
             // 2) 빈 슬롯 [offset, offset + count) 를 채운다. 원래 살아 있던 슬롯은 대입하고, 그 뒤 슬롯은 생성한다.
             for ( size_t index = 0; index < count; ++index )
@@ -1320,17 +1285,7 @@ namespace sw
             }
             else
             {
-                const size_t tailCount = _size - offset;
-                // `insert( position, count, value )` 와 같은 규칙: 뒤에서부터 옮기고, 살아 있는 슬롯은 대입 · 빈 슬롯은 생성한다.
-                for ( size_t movedCount = 0; movedCount < tailCount; ++movedCount )
-                {
-                    const size_t fromIndex = _size - 1 - movedCount;
-                    const size_t toIndex   = fromIndex + count;
-                    if ( toIndex >= _size )
-                        sw_placement_new( ( _pData + ( toIndex ) ) ) T( std::move( _pData[fromIndex] ) );
-                    else
-                        _pData[toIndex] = std::move( _pData[fromIndex] );
-                }
+                shiftTailInternal( offset, count );
                 for ( size_t targetIndex = offset; first != last; ++first, ++targetIndex )
                 {
                     if ( targetIndex < _size )
@@ -1423,37 +1378,13 @@ namespace sw
     template <typename T, typename Allocator>
     inline void vector<T, Allocator>::push_back( const T& value )
     {
-        SW_SCOPED_RACE_WRITE();
-        bumpIteratorGeneration();
-        if ( _size >= _capacity )
-        {
-            T copy = value;
-            reserveInternal( _capacity == 0 ? 4 : _capacity * 2 );
-            sw_placement_new( ( _pData + ( _size ) ) ) T( std::move( copy ) );
-        }
-        else
-        {
-            sw_placement_new( ( _pData + ( _size ) ) ) T( value );
-        }
-        ++_size;
+        (void)emplace_back( value ); // 꽉 찼으면 키우기 전에 사본을 뜬다 — 자기 원소(`v.push_back( v[0] )`)도 안전하다
     }
 
     template <typename T, typename Allocator>
     inline void vector<T, Allocator>::push_back( T&& value )
     {
-        SW_SCOPED_RACE_WRITE();
-        bumpIteratorGeneration();
-        if ( _size >= _capacity )
-        {
-            T temp( std::move( value ) );
-            reserveInternal( _capacity == 0 ? 4 : _capacity * 2 );
-            sw_placement_new( ( _pData + ( _size ) ) ) T( std::move( temp ) );
-        }
-        else
-        {
-            sw_placement_new( ( _pData + ( _size ) ) ) T( std::move( value ) );
-        }
-        ++_size;
+        (void)emplace_back( std::move( value ) );
     }
 
     template <typename T, typename Allocator>
