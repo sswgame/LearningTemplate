@@ -24,17 +24,6 @@
 
 namespace sw::editor
 {
-    EditorInputActionSubsystem* EditorInputActionSubsystem::findInEditorScope()
-    {
-        const bool bEditorActive = editor::isEditorShellActive();
-        return bEditorActive ? &editor::getSubsystem<EditorInputActionSubsystem>() : nullptr;
-    }
-
-    EditorInputActionSubsystem& EditorInputActionSubsystem::getInEditorScope()
-    {
-        return editor::getSubsystem<EditorInputActionSubsystem>();
-    }
-
     namespace
     {
         /** @brief 에디터 UI 가 넘긴 키 사건으로 넣습니다(`_bEditorUI` — 배타 가상 입력(시나리오)이 OS 이벤트를 버려도 이 키는 남는다). 큐가 차면 false 입니다. */

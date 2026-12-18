@@ -17,17 +17,6 @@
 
 namespace sw::editor
 {
-    EditorSourceControlSubsystem* EditorSourceControlSubsystem::findInEditorScope()
-    {
-        const bool bEditorActive = editor::isEditorShellActive();
-        return bEditorActive ? &editor::getSubsystem<EditorSourceControlSubsystem>() : nullptr;
-    }
-
-    EditorSourceControlSubsystem& EditorSourceControlSubsystem::getInEditorScope()
-    {
-        return editor::getSubsystem<EditorSourceControlSubsystem>();
-    }
-
     namespace
     {
         struct SourceControlDevCommandsInternal
@@ -36,7 +25,7 @@ namespace sw::editor
             static DevCommandResult runHistory( const vector<string>& listArgument )
             {
                 string                              reply;
-                EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
+                EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
                 if ( pSourceControl == nullptr )
                     return DevCommandFailure::invalidArguments();
                 if ( pSourceControl->requestHistory( listArgument[0] ) )

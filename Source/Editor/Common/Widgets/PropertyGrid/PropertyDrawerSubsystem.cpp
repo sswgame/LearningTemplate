@@ -265,7 +265,7 @@ namespace sw::editor
             /** @brief 그 에셋을 콘텐츠 브라우저에서 보입니다(명령 `asset.browseTo` — 창은 그 명령이 연다. 이 그리드는 패널을 모른다). */
             static void revealInContentBrowser( string_view assetPath )
             {
-                EditorCommandSubsystem* pCommands = EditorCommandSubsystem::findInEditorScope();
+                EditorCommandSubsystem* pCommands = findInEditorScope<EditorCommandSubsystem>();
                 if ( pCommands == nullptr )
                     return;
                 (void)pCommands->execute( editorcommand::kAssetBrowseTo, PropertyGridLayout::makeAssetCommandTarget( assetPath ) ); // 디스크에 없는 에셋이면 명령이 꺼져 있다

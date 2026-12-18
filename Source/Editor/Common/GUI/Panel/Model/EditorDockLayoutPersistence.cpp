@@ -24,7 +24,7 @@ namespace sw::editor
             static EditorPanelVisibility captureVisibility()
             {
                 EditorPanelVisibility visibility;
-                for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorScope().getPanels() )
+                for ( const EditorPanelEntry& entry : getInEditorScope<EditorPanelRegistrySubsystem>().getPanels() )
                 {
                     if ( entry._pInstance != nullptr )
                         visibility._mapOpen[entry._id] = entry._pInstance->isOpen();
@@ -113,7 +113,7 @@ namespace sw::editor
 
     void EditorDockLayout::loadPanelVisibility()
     {
-        const EditorPanelRegistrySubsystem& panelManager = EditorPanelRegistrySubsystem::getInEditorScope();
+        const EditorPanelRegistrySubsystem& panelManager = getInEditorScope<EditorPanelRegistrySubsystem>();
 
         // 진단 스위치가 켜져 있으면 저장된 가시성을 읽지 않는다. 도구 패널은 기본이 닫힘이고
         // windows.json 도 닫힘으로 기억하므로, 등록 시점에 열어 두어도 여기서 곧바로 닫힌다.

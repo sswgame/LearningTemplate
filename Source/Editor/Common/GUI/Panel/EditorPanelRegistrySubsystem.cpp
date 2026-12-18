@@ -135,17 +135,6 @@ namespace sw::editor
         return kArrDependency;
     }
 
-    EditorPanelRegistrySubsystem* EditorPanelRegistrySubsystem::findInEditorScope()
-    {
-        const bool bEditorActive = editor::isEditorShellActive();
-        return bEditorActive ? &editor::getSubsystem<EditorPanelRegistrySubsystem>() : nullptr;
-    }
-
-    EditorPanelRegistrySubsystem& EditorPanelRegistrySubsystem::getInEditorScope()
-    {
-        return editor::getSubsystem<EditorPanelRegistrySubsystem>();
-    }
-
     EditorPanel* EditorPanelRegistrySubsystem::findPanelByID( string_view panelID ) const
     {
         for ( const EditorPanelEntry& entry : _listPanel )

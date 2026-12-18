@@ -200,7 +200,7 @@ namespace sw::editor
             static void requestSceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const optional<SceneKey>& sceneKey, vector<PropertyEditTarget>&& listOther,
                                           PropertyEditRequest&& request )
             {
-                EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), request = std::move( request )]( EditorTransaction& /*transaction*/ )
+                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), request = std::move( request )]( EditorTransaction& /*transaction*/ )
                 { applySceneEdit( scope, objectID, componentID, sceneKey, listOther, request ); } ) );
             }
 
@@ -213,7 +213,7 @@ namespace sw::editor
                                        const hashed_string& methodName, const string& label, const vector<ReflectedValue>& listArgument,
                                        const shared_ptr<PropertyGridInvokeResult>& pResult )
             {
-                EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), methodName, label, listArgument, pResult]( EditorTransaction& transaction )
+                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), methodName, label, listArgument, pResult]( EditorTransaction& transaction )
                 {
                     pResult->begin( methodName.c_str() );
                     SceneTarget target;
@@ -252,7 +252,7 @@ namespace sw::editor
              */
             static void requestBroadcast( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const hashed_string& eventName )
             {
-                EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, eventName]( EditorTransaction& /*transaction*/ )
+                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, eventName]( EditorTransaction& /*transaction*/ )
                 {
                     if ( EditorPlaySessionSubsystem::routeSceneEdit( "Broadcast event" ) == EditorSceneEditRoute::Refused )
                         return;
@@ -1423,7 +1423,7 @@ namespace sw::editor
         if ( listClosed.empty() )
             return;
         // 마감도 게임 단계다 — 이번 프레임의 쓰기 요청 뒤에 서서(요청 순서) 쓰기가 적용된 다음 지금 값과 견준다. 끌기 한 번이 되돌리기 한 단계다.
-        EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [listClosed]( EditorTransaction& transaction )
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [listClosed]( EditorTransaction& transaction )
         {
             vector<PropertyEditSpan> listSpan = listClosed;
             PropertyEditSpan::commit( transaction, listSpan );

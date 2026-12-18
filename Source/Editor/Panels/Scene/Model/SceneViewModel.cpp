@@ -79,7 +79,7 @@ namespace sw::editor
 
     bool SceneViewModel::requestFocus( const float3& target, float32 radius )
     {
-        if ( EditorPanelRegistrySubsystem::getInEditorScope().findPanelByID( editorpanel::kSceneView.c_str() ) == nullptr )
+        if ( getInEditorScope<EditorPanelRegistrySubsystem>().findPanelByID( editorpanel::kSceneView.c_str() ) == nullptr )
             return false;
         SceneViewRequest request{ SceneViewRequestKind::CameraFocus };
         request._arrPose[0] = target._x;

@@ -74,9 +74,6 @@ namespace sw::editor
             registerDefaultPopups();
         }
 
-        /** @brief 지금 에디터 범위의 팝업 관리자입니다. 에디터가 서 있을 때만 부른다. 팝업 View 가 작업 공간 헤더(`EditorSubsystems.h`) 없이 찾는 창구다(`docs/agents/EditorUI.md` MVVM). */
-        [[nodiscard]] static EditorPopupSubsystem& getInEditorScope();
-
         EditorPopup* findPopup( string_view id );
 
         template <typename TPopup>

@@ -63,7 +63,7 @@ namespace sw::editor
             /** @brief 검사가 적은 에셋 @p assetID 를 콘텐츠 브라우저에서 보입니다(디스크에 없는 에셋이면 명령이 꺼져 있다). */
             static void browseTo( const string& assetID )
             {
-                EditorCommandSubsystem* pCommands = EditorCommandSubsystem::findInEditorScope();
+                EditorCommandSubsystem* pCommands = findInEditorScope<EditorCommandSubsystem>();
                 if ( pCommands == nullptr )
                     return;
                 EditorCommandTarget target;

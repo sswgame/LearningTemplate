@@ -84,7 +84,7 @@ namespace sw::editor
             template <typename TEdit>
             static void requestSceneEdit( const TEdit& edit )
             {
-                EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, edit ) );
+                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, edit ) );
             }
 
             static EditorWorkspaceSubsystem& getWorkspace()

@@ -10,11 +10,6 @@
 
 namespace sw::editor
 {
-    EditorPopupSubsystem& EditorPopupSubsystem::getInEditorScope()
-    {
-        return editor::getSubsystem<EditorPopupSubsystem>();
-    }
-
     EditorPopup* EditorPopupSubsystem::findPopup( string_view id )
     {
         syncWithRegistry();

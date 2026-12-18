@@ -804,12 +804,12 @@ namespace sw::editor
     {
         if ( entry._bIsFolder )
             return {};
-        return EditorSourceControlSubsystem::getInEditorScope().describeStatus( entry._absolutePath, entry._bReadOnly );
+        return getInEditorScope<EditorSourceControlSubsystem>().describeStatus( entry._absolutePath, entry._bReadOnly );
     }
 
     bool ContentBrowserViewModel::isLocked( const AssetEntry& entry )
     {
-        return EditorSourceControlSubsystem::getInEditorScope().findLock( entry._absolutePath ) != nullptr;
+        return getInEditorScope<EditorSourceControlSubsystem>().findLock( entry._absolutePath ) != nullptr;
     }
 
     bool ContentBrowserViewModel::openAsset( string_view assetPath )

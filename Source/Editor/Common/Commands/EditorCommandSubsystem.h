@@ -186,14 +186,6 @@ namespace sw::editor
         const utf8*                  getSubsystemName() const override { return kSubsystemName; }
         void                         resetToFreshEditor() override;
 
-        /**
-         * @brief 지금 에디터 범위의 커맨드 레지스트리입니다. 컨텍스트가 없으면(에디터 밖 테스트 · 종료 뒤) nullptr 입니다.
-         * @details 패널 View 가 명령을 부르거나 이름 · 단축키를 찾는 길이다 — View 는 작업 공간 헤더(`EditorSubsystems.h`)를 보지 않는다(`docs/agents/EditorUI.md` MVVM 계약, `EditorPanelRegistrySubsystem::findInEditorScope` 와 같은 모양).
-         */
-        [[nodiscard]] static EditorCommandSubsystem* findInEditorScope();
-        /** @brief 지금 에디터 범위의 커맨드 레지스트리입니다. 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. */
-        [[nodiscard]] static EditorCommandSubsystem& getInEditorScope();
-
         /** @brief 등록된 커맨드를 모두 지웁니다. */
         void clear();
         /** @brief 커맨드 여럿을 등록하고 메뉴를 한 번만 다시 만듭니다(등록 줄 전체를 올리는 길). 하나씩 올리면 메뉴 정렬이 명령 수만큼 돈다. id 가 빈 것은 건너뜁니다. */

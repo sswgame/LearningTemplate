@@ -31,7 +31,7 @@ namespace sw::editor
             static void formatShortcut( const void* pContext, string& outLabel )
             {
                 const EditorCommandDesc& desc = *static_cast<const EditorCommandDesc*>( pContext );
-                EditorInputActionSubsystem::getInEditorScope().getShortcuts().formatShortcutLabel( desc._inputAction, outLabel );
+                getInEditorScope<EditorInputActionSubsystem>().getShortcuts().formatShortcutLabel( desc._inputAction, outLabel );
             }
 
             // ------------------------------------------------------------------------------
@@ -42,7 +42,7 @@ namespace sw::editor
             {
                 const EditorCommandDesc& desc = registry.getCommands()[commandIndex];
                 if ( EditorCommandGUI::drawCommandMenuItem( desc, registry.isEnabledInSnapshot( commandIndex ) ) )
-                    (void)EditorCommandSubsystem::getInEditorScope().request( desc._id, EditorCommandTarget::none() ); // 씬 편집은 게임 스레드가 실행한다
+                    (void)getInEditorScope<EditorCommandSubsystem>().request( desc._id, EditorCommandTarget::none() ); // 씬 편집은 게임 스레드가 실행한다
             }
 
             /** @brief 메뉴 하나의 항목을 구분선과 함께 그립니다. */
@@ -63,7 +63,7 @@ namespace sw::editor
 {
     void EditorCommandGUI::drawMainMenus()
     {
-        const EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorScope();
+        const EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
         for ( const EditorMenu& menu : registry.getMenus() )
         {
             if ( menu._parentPath != commandmenu::kMainMenuBar )
@@ -79,7 +79,7 @@ namespace sw::editor
 
     void EditorCommandGUI::drawMenuItems( string_view menuPath )
     {
-        const EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorScope();
+        const EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
         const EditorMenu*             pMenu    = registry.findMenu( menuPath );
         if ( pMenu != nullptr )
             EditorCommandGUIInternal::drawMenu( registry, *pMenu );
@@ -101,13 +101,13 @@ namespace sw::editor
 
     bool EditorCommandGUI::drawCommandMenuItem( string_view commandID, const EditorCommandTarget& target )
     {
-        const EditorCommandDesc* pDesc = EditorCommandSubsystem::getInEditorScope().find( commandID );
+        const EditorCommandDesc* pDesc = getInEditorScope<EditorCommandSubsystem>().find( commandID );
         if ( pDesc == nullptr )
             reportFatalError( "Menu item names command '%#' which is not registered", string( commandID ).c_str() );
         const bool bPressed = drawCommandMenuItem( *pDesc, EditorCommandSubsystem::isEnabled( *pDesc, target ) );
         EditorAutomationMarks::recordFormat( "menu.%#", pDesc->_id.c_str() );
         if ( bPressed )
-            EditorInputActionSubsystem::getInEditorScope().queueCommand( pDesc->_id, target );
+            getInEditorScope<EditorInputActionSubsystem>().queueCommand( pDesc->_id, target );
         return bPressed;
     }
 
@@ -126,11 +126,11 @@ namespace sw::editor
 {
     bool EditorCommandGUIInternal::drawCommandButton( string_view commandID, bool bIconOnly )
     {
-        const EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorScope();
+        const EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
         const EditorCommandDesc*      pDesc    = registry.find( commandID );
         if ( pDesc == nullptr )
             reportFatalError( "Toolbar button names command '%#' which is not registered", string( commandID ).c_str() );
-        EditorInputActionSubsystem& inputActions = EditorInputActionSubsystem::getInEditorScope();
+        EditorInputActionSubsystem& inputActions = getInEditorScope<EditorInputActionSubsystem>();
 
         const bool bEnabled = registry.isEnabledInSnapshot( static_cast<uint32>( pDesc - registry.getCommands().data() ) );
         // 툴팁은 이름 줄, 설명 줄, 흐린 단축키 순이다. 단추가 툴팁을 띄우는 프레임에만 그린다.

@@ -55,21 +55,21 @@ namespace sw::editor
 
             static bool canLock( const EditorCommandTarget& target )
             {
-                return hasFileTarget( target ) && EditorSourceControlSubsystem::getInEditorScope().getProvider().canLock() && EditorSourceControlSubsystem::getInEditorScope().findLock( findTargetPath( target ) ) == nullptr;
+                return hasFileTarget( target ) && getInEditorScope<EditorSourceControlSubsystem>().getProvider().canLock() && getInEditorScope<EditorSourceControlSubsystem>().findLock( findTargetPath( target ) ) == nullptr;
             }
 
             static bool canUnlock( const EditorCommandTarget& target )
             {
-                return hasFileTarget( target ) && EditorSourceControlSubsystem::getInEditorScope().getProvider().canLock() && EditorSourceControlSubsystem::getInEditorScope().findLock( findTargetPath( target ) ) != nullptr;
+                return hasFileTarget( target ) && getInEditorScope<EditorSourceControlSubsystem>().getProvider().canLock() && getInEditorScope<EditorSourceControlSubsystem>().findLock( findTargetPath( target ) ) != nullptr;
             }
 
-            static bool canRefreshSourceControl( const EditorCommandTarget& target ) { return hasFileTarget( target ) && EditorSourceControlSubsystem::getInEditorScope().getProvider().canLock(); }
+            static bool canRefreshSourceControl( const EditorCommandTarget& target ) { return hasFileTarget( target ) && getInEditorScope<EditorSourceControlSubsystem>().getProvider().canLock(); }
 
-            static void lockAsset( const EditorCommandTarget& target ) { (void)EditorSourceControlSubsystem::getInEditorScope().requestLock( findTargetPath( target ) ); } // 결과는 공급자가 알린다
+            static void lockAsset( const EditorCommandTarget& target ) { (void)getInEditorScope<EditorSourceControlSubsystem>().requestLock( findTargetPath( target ) ); } // 결과는 공급자가 알린다
 
-            static void unlockAsset( const EditorCommandTarget& target ) { (void)EditorSourceControlSubsystem::getInEditorScope().requestUnlock( findTargetPath( target ) ); } // 결과는 공급자가 알린다
+            static void unlockAsset( const EditorCommandTarget& target ) { (void)getInEditorScope<EditorSourceControlSubsystem>().requestUnlock( findTargetPath( target ) ); } // 결과는 공급자가 알린다
 
-            static void refreshSourceControl( const EditorCommandTarget& /*target*/ ) { EditorSourceControlSubsystem::getInEditorScope().requestRefresh(); }
+            static void refreshSourceControl( const EditorCommandTarget& /*target*/ ) { getInEditorScope<EditorSourceControlSubsystem>().requestRefresh(); }
 
             static void showInExplorer( const EditorCommandTarget& target ) { ContentBrowserViewModel::showInFileExplorer( findTargetPath( target ).str() ); }
 

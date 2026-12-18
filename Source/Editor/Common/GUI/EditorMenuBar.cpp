@@ -66,7 +66,7 @@ namespace sw::editor
             // 핵심 패널과 도구 패널은 같은 토글 항목이고 범주로만 나뉜다.
             const auto drawPanelToggles = []( bool bCore )
             {
-                for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorScope().getPanels() )
+                for ( const EditorPanelEntry& entry : getInEditorScope<EditorPanelRegistrySubsystem>().getPanels() )
                 {
                     if ( entry._pInstance == nullptr || ( entry._category == EditorPanelCategory::Core ) != bCore )
                         continue;
@@ -254,7 +254,7 @@ namespace sw::editor
         vector<EditorPanelOpenRequest> listRequest;
         if ( EditorMenuBarViewModel::takeOpenPanelRequests( listRequest ) == false )
             return;
-        const EditorPanelRegistrySubsystem& panelManager = EditorPanelRegistrySubsystem::getInEditorScope();
+        const EditorPanelRegistrySubsystem& panelManager = getInEditorScope<EditorPanelRegistrySubsystem>();
         for ( const EditorPanelOpenRequest& request : listRequest )
         {
             EditorPanel* pPanel = request._documentKind.isUnknown() == false ? panelManager.findDocumentPanel( request._documentKind ) : panelManager.findPanelByID( request._panelID );

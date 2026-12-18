@@ -22,17 +22,6 @@
 
 namespace sw::editor
 {
-    EditorCommandSubsystem* EditorCommandSubsystem::findInEditorScope()
-    {
-        const bool bEditorActive = editor::isEditorShellActive();
-        return bEditorActive ? &editor::getSubsystem<EditorCommandSubsystem>() : nullptr;
-    }
-
-    EditorCommandSubsystem& EditorCommandSubsystem::getInEditorScope()
-    {
-        return editor::getSubsystem<EditorCommandSubsystem>();
-    }
-
     namespace
     {
         struct EditorCommandSubsystemInternal

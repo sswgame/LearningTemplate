@@ -10,6 +10,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Editor/Common/EditorSubsystem.h"
+
 namespace sw
 {
     class CommandStack;
@@ -61,21 +63,8 @@ namespace sw::editor
     void linkEditorSubsystems( const ISubsystemLocator& hostServices );
     void unlinkEditorSubsystems();
 
-    /**
-     * @brief 지금 에디터 범위입니다. 셸이 범위를 세우지 않았고 테스트가 건 범위도 없으면 nullptr 입니다.
-     * @details 범위를 등록한 스레드(에디터 UI 스레드)에서만 부릅니다. 범위는 락 없이 읽고 쓰므로, 워커가 읽는 동안 종료가 범위를 허물면 해제된 범위를 본다.
-     *          그래서 `findSubsystem<T>()` · `getSubsystem<T>()` 도 워커 본문에서 부르지 않는다. 일을 낼 때(호출 스레드) 필요한 서비스를 찾아 값(포인터 · 인자)으로 넘긴다
-     *          (`TextureImporter::importTexture` 의 작업 시스템 인자). 다른 스레드의 호출은 모든 구성에서 오류 로그를 남기고 멈춘다.
-     */
-    SW_EDITOR_API SubsystemCollection* findEditorScope();
     /** @brief 지금 에디터 범위를 등록합니다(nullptr 이면 해제합니다). 셸이 서브시스템을 넣은 뒤(`ImGuiEditor::initializeEditorScope`) 부릅니다. */
     SW_EDITOR_API void setEditorScope( SubsystemCollection* pScope );
-    /**
-     * @brief 에디터 셸이 세운 범위(와 그 아래 테스트 범위)에서 도는 중이면 true 입니다. 셸이 범위를 세우기 전 · 내린 뒤와, 셸 없이 범위만 건 테스트(`ScopedEditorScope`)는 false 다.
-     * @details 셸이 자기 범위에 자신(`ImGuiEditor`)을 건다. 언리얼의 `GEditor != nullptr` 검사 자리다. 셸이 서 있어야 도는 곳(그리기 · 패널 · 명령)은 확인 없이
-     *          서비스를 `getSubsystem<T>()` 로 받고, 셸 없이도 부르는 정상 경로(종료 정리 · 셸 없는 테스트 · 감시 값)가 이것으로 먼저 가른다.
-     */
-    [[nodiscard]] SW_EDITOR_API bool isEditorShellActive();
 
     /** @brief 에디터 수명의 찾기입니다. 지금 에디터 범위(그 상위까지)에서 먼저 찾고, 없으면 호스트 서브시스템 범위를 본다(`SubsystemLookup`). */
     struct EditorSubsystemLookup : SubsystemLookup<EditorSubsystemLookup>

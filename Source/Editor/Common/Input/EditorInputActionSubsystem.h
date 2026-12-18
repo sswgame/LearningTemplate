@@ -48,14 +48,7 @@ namespace sw::editor
             _bCommandsSuspended = SW_FALSE;
         }
 
-        /**
-         * @brief 지금 에디터 범위의 입력 어댑터입니다. 컨텍스트가 없으면(에디터 밖 테스트 · 종료 뒤) nullptr 입니다.
-         * @details 패널 View 가 단축키 표를 찾는 길이다 — View 는 작업 공간 헤더(`EditorSubsystems.h`)를 보지 않는다(`docs/agents/EditorUI.md` MVVM 계약, `EditorPanelRegistrySubsystem::findInEditorScope` 와 같은 모양).
-         */
-        [[nodiscard]] static EditorInputActionSubsystem* findInEditorScope();
-        /** @brief 지금 에디터 범위의 입력 어댑터입니다. 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. */
-        [[nodiscard]] static EditorInputActionSubsystem& getInEditorScope();
-        span<const utf8* const>                          getSubsystemDependencies() const override;
+        span<const utf8* const> getSubsystemDependencies() const override;
         /** @brief Model 맵을 엔진 입력 매니저에 붙이고 `editor.input.xml` · 확장 맵 · 사용자 재배치를 읽습니다. 못 읽으면 실패입니다(단축키 없는 에디터로 서지 않는다). */
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;

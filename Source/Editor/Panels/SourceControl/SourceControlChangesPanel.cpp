@@ -71,7 +71,7 @@ namespace sw::editor
 
             static const SourceControlChange* findChange( string_view path )
             {
-                for ( const SourceControlChange& change : EditorSourceControlSubsystem::getInEditorScope().getChanges() )
+                for ( const SourceControlChange& change : getInEditorScope<EditorSourceControlSubsystem>().getChanges() )
                 {
                     if ( change._path == path )
                         return &change;
@@ -82,7 +82,7 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.SourceControlChangeCount` — 바뀐 파일 수입니다. 아직 목록을 읽지 못했으면 -1 입니다. */
             [[nodiscard]] static bool readChangeCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
+                const EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
                 if ( pSourceControl == nullptr )
                     return false;
                 outValue = pSourceControl->hasStatus() ? static_cast<float64>( pSourceControl->getChanges().size() ) : -1.0;
@@ -92,7 +92,7 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.SourceControlTracksChanges` — 공급자가 변경 목록을 다루면(git) 1 입니다. */
             [[nodiscard]] static bool readTracksChanges( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
+                const EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
                 if ( pSourceControl == nullptr )
                     return false;
                 outValue = pSourceControl->getProvider().canTrackChanges() ? 1.0 : 0.0;
@@ -102,7 +102,7 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.SourceControlDetailLines` — 지난 diff · 이력의 줄 수입니다. */
             [[nodiscard]] static bool readDetailLines( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
+                const EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
                 if ( pSourceControl == nullptr )
                     return false;
                 outValue = static_cast<float64>( pSourceControl->getDetailLines().size() );
@@ -131,7 +131,7 @@ namespace sw::editor
 
     void SourceControlChangesPanel::drawContent()
     {
-        EditorSourceControlSubsystem& sourceControl = EditorSourceControlSubsystem::getInEditorScope();
+        EditorSourceControlSubsystem& sourceControl = getInEditorScope<EditorSourceControlSubsystem>();
         if ( _bRequested == SW_FALSE )
         {
             (void)sourceControl.requestStatus(); // git 이 없으면 아래 빈 칸 글이 이유를 말한다
@@ -218,7 +218,7 @@ namespace sw::editor
     void SourceControlChangesPanel::drawSelectedDetail()
     {
         using Internal                              = SourceControlChangesPanelInternal;
-        EditorSourceControlSubsystem& sourceControl = EditorSourceControlSubsystem::getInEditorScope();
+        EditorSourceControlSubsystem& sourceControl = getInEditorScope<EditorSourceControlSubsystem>();
         const SourceControlChange*    pSelected     = Internal::findChange( _selectedPath );
         if ( pSelected == nullptr )
         {
@@ -295,7 +295,7 @@ namespace sw::editor
         {
             const SourceControlChange* pChange = Internal::findChange( _revertPath );
             if ( pChange != nullptr )
-                (void)EditorSourceControlSubsystem::getInEditorScope().requestRevert( *pChange ); // 결과와 실패 이유는 창 머리 · 로그에 남는다
+                (void)getInEditorScope<EditorSourceControlSubsystem>().requestRevert( *pChange ); // 결과와 실패 이유는 창 머리 · 로그에 남는다
             _revertPath.clear();
             ImGui::CloseCurrentPopup();
         }

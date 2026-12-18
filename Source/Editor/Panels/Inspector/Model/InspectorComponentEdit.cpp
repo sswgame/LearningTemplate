@@ -133,7 +133,7 @@ namespace sw::editor
         const EditorPropertyGridScope scope       = target._scope;
         const uint64                  objectID    = target._objectID;
         const uint64                  componentID = target._componentID;
-        EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, edit]( EditorTransaction& transaction )
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, edit]( EditorTransaction& transaction )
         {
             // 기록은 인스펙터 틀의 확장 영역 구간이 `Record` 일 때만 남긴다 — 베이크 잠금(`Refused`)에서 쓰면 기록 없는 편집이 된다.
             if ( EditorPlaySessionSubsystem::routeSceneEdit( "Edit component" ) == EditorSceneEditRoute::Refused )

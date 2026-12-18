@@ -45,7 +45,7 @@ namespace sw::editor
 
     PrefabEditorPanel* PrefabEditorPanel::findWindow()
     {
-        return EditorPanelRegistrySubsystem::getInEditorScope().findPanel<PrefabEditorPanel>();
+        return getInEditorScope<EditorPanelRegistrySubsystem>().findPanel<PrefabEditorPanel>();
     }
 
     PrefabEditorPanel* PrefabEditorPanel::findIsolatingWindow()
