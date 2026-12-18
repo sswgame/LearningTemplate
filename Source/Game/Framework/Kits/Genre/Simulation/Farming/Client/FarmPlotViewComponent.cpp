@@ -83,7 +83,7 @@ namespace sw
     namespace
     {
 
-        /** @brief 밭 칸의 모습입니다(뷰 동기화의 규칙 id — 바뀐 칸만 다시 세운다). 0 은 "칸 없음" 이다. */
+        /** @brief 밭 칸의 모습입니다(뷰 동기화의 규칙 id — 바뀐 칸만 다시 세운다). 0 은 "칸 없음" 이고, 풀 · 갈림 · 물 줌은 `FarmSoilState` 차례다. */
         enum TileLook : uint8
         {
             kTileLookNone = 0,
@@ -101,9 +101,7 @@ namespace sw
             {
                 if ( tile._bReady != SW_FALSE )
                     return kTileLookReady;
-                if ( tile._bWatered != SW_FALSE )
-                    return kTileLookWatered;
-                return tile._bTilled != SW_FALSE ? kTileLookTilled : kTileLookGrass;
+                return static_cast<uint8>( kTileLookGrass + static_cast<uint8>( tile.getSoilState() ) );
             }
         };
     } // namespace

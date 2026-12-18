@@ -69,9 +69,6 @@ namespace sw
                 {       FarmButton::Sleep,                "Farm.Sleep"},
                 {      FarmButton::Status, CommonInputActions::kStatus},
             } );
-
-            /** @brief 공유 시계의 계절 이름입니다(시계 설정과 작물 카탈로그가 함께 씁니다). */
-            static vector<hashed_string> makeSeasons() { return { hashed_string( "Spring" ), hashed_string( "Summer" ), hashed_string( "Fall" ), hashed_string( "Winter" ) }; }
         };
     } // namespace
 } // namespace sw
@@ -90,7 +87,7 @@ namespace sw
         , _autoPlay{}
         , _stamina{ _maxStamina }
         , _lastLoggedHour{ -1 }
-        , _hourOfDay{ _wakeHour }
+        , _hourOfDay{ _stateSettings._clock._startHour }
         , _lastUsedTool{ FarmTool::Hoe }
         , _toolUseCount{ 0 }
         , _bRaining{ SW_FALSE }
@@ -148,14 +145,7 @@ namespace sw
         io.header( FarmGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        io.section( FarmField::kStateFormat, [this]( StateIO& bodyIO )
-        { (void)bodyIO.valueInitialized( _field, [this]( FarmField& field )
-          {
-              if ( _pCropCatalog == nullptr )
-                  return false;
-              field.initialize( _fieldWidth, _fieldHeight, *_pCropCatalog );
-              return true;
-          } ); } ); // 실패는 아카이브에 남는다
+        _field.serializeSection( io, _fieldWidth, _fieldHeight, _pCropCatalog.get() );
         io.section( FarmShippingBin::kStateFormat, [this]( StateIO& bodyIO )
         { bodyIO.value( _shipment ); } );
         // 날씨(난수 · 지금 날씨)는 판 상태가 싣는다. 농부 자리 · 기력 · 도구 · 하루는 상태 칸이다(`GameModeComponent::serializeState`).
@@ -222,13 +212,9 @@ namespace sw
             return false;
         }
         applyCropCatalog();
-        GameStateDesc settings;
-        settings._clock._listSeason    = FarmGameModeComponentInternal::makeSeasons();
-        settings._clock._dayLength     = _dayLength;
-        settings._clock._startHour     = _wakeHour;
-        settings._clock._daysPerSeason = _daysPerSeason;
-        settings._pWeatherCatalog      = std::move( pWeatherCatalog ); // 비는 판 상태 날씨다(계절 가중치 · 하루 길이 — 카탈로그 데이터)
-        GameStateComponent* pState     = GameStateComponent::openOnOwner( *this, settings );
+        GameStateDesc settings     = _stateSettings;
+        settings._pWeatherCatalog  = std::move( pWeatherCatalog ); // 비는 판 상태 날씨다(계절 가중치 · 하루 길이 — 카탈로그 데이터)
+        GameStateComponent* pState = GameStateComponent::openOnOwner( *this, settings );
         if ( pState == nullptr )
             return false; // 범위 밖(하루 길이 · 계절 날 수 등)은 판 상태가 오류를 남겼다
         InventoryDesc bagSettings;
@@ -510,7 +496,7 @@ namespace sw
         [[maybe_unused]] const int64 earned       = _shipment.settleShipping( *_pCropCatalog, pWallet->getWallet() );
         const hashed_string          seasonBefore = clock.getSeasonName();
         const float32                hoursBefore  = static_cast<float32>( clock.getDay() ) * 24.0f + clock.getHour();
-        clock.advanceToHour( _wakeHour ); // 수면. 다음 날 아침이 된다.
+        clock.advanceToHour( _stateSettings._clock._startHour ); // 수면. 다음 날 아침이 된다.
         _dayStarted                               = clock.getDay();
         _hourOfDay                                = clock.getHour();
         [[maybe_unused]] const bool bSeasonChange = clock.getSeasonName() != seasonBefore;

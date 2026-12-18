@@ -14,17 +14,31 @@
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
-#include "Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmCropComponent.h"
-#include "Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmSoilComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct FarmFieldViewComponentInternal
+        {
+            static constexpr float32 kGrowthStageCount = 4.0f; ///< 자람 비율을 단계 0..4 로 나눈다(다 자람이 4)
+            static constexpr float32 kGrowingScaleMin  = 0.7f; ///< 갓 심은 작물의 크기(다 자란 크기 대비) — 자라며 1 까지 커진다
+
+            static MeshComponent* findMesh( GameObjectManager& manager, GameObjectHandle handle )
+            {
+                GameObject* const pObject = manager.resolveGameObject( handle );
+                return pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
+            }
+        };
+    } // namespace
+
     FarmFieldViewComponent::FarmFieldViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&FarmFieldViewComponent::updateView>() )
         , _listTileObject{}
+        , _listTileView{}
         , _tintCache{}
         , _listCropLook{}
         , _listCropMesh{}
@@ -44,29 +58,18 @@ namespace sw
     {
         manager.destroyGameObjects( _listTileObject );
         _listTileObject.clear();
+        _listTileView.clear();
         _bSpawned = SW_FALSE;
-    }
-
-    const shared_ptr<MaterialInstance>& FarmFieldViewComponent::getSoilLook( int32 soilState ) const
-    {
-        return _arrSoilLook[MathUtil::clamp( soilState, 0, 2 )];
     }
 
     const shared_ptr<MaterialInstance>& FarmFieldViewComponent::findCropLook( const hashed_string& cropID, bool bWithered, bool bCropColored ) const
     {
         if ( bWithered )
             return _witheredCropLook;
-        if ( bCropColored )
-        {
-            // 뷰가 워커에서 부른다. 컨테이너 인덱스 대신 포인터로 읽는다.
-            const CropLook* pLook = _listCropLook.data();
-            for ( size_t lookIndex = 0; lookIndex < _listCropLook.size(); ++lookIndex )
-            {
-                if ( pLook[lookIndex]._cropID == cropID )
-                    return pLook[lookIndex]._instance;
-            }
-        }
-        return _plainCropLook;
+        const CropLook* pLook = bCropColored ? VectorUtil::findIf( _listCropLook, [&cropID]( const CropLook& look )
+        { return look._cropID == cropID; } )
+                                             : nullptr;
+        return pLook != nullptr ? pLook->_instance : _plainCropLook;
     }
 
     const string* FarmFieldViewComponent::findReadyModel( const hashed_string& cropID ) const
@@ -92,15 +95,74 @@ namespace sw
     void FarmFieldViewComponent::updateView( GameObjectManager& manager, const FarmGameModeComponent& director )
     {
         updateCameraFocus( manager, director );
-        if ( _bSpawned == SW_TRUE || _bRejected == SW_TRUE )
+        if ( _bRejected == SW_TRUE )
             return;
-        if ( validateModels( director ) == false )
+        if ( _bSpawned == SW_FALSE )
         {
-            _bRejected = SW_TRUE; // 씬 데이터가 틀렸다 — 오류는 한 번 남겼다
-            return;
+            if ( validateModels( director ) == false )
+            {
+                _bRejected = SW_TRUE; // 씬 데이터가 틀렸다 — 오류는 한 번 남겼다
+                return;
+            }
+            spawnField( manager, director );
+            _bSpawned = SW_TRUE;
         }
-        spawnField( manager, director );
-        _bSpawned = SW_TRUE;
+        syncTiles( manager, director );
+    }
+
+    void FarmFieldViewComponent::syncTiles( GameObjectManager& manager, const FarmGameModeComponent& director )
+    {
+        const FarmField& field = director.getField();
+        for ( int32 y = 0; y < field.getHeight(); ++y )
+        {
+            for ( int32 x = 0; x < field.getWidth(); ++x )
+            {
+                const size_t    tileIndex = static_cast<size_t>( field.getTopology().toIndex( x, y ) );
+                const FarmTile* pTile     = field.findTile( x, y );
+                if ( pTile == nullptr || _listTileView.size() <= tileIndex )
+                    continue; // 칸을 세운 뒤 밭이 커졌다 — 세운 칸만 맞춘다
+                TileView&                           view      = _listTileView[tileIndex];
+                MeshComponent* const                pSoilMesh = FarmFieldViewComponentInternal::findMesh( manager, view._soil );
+                const shared_ptr<MaterialInstance>& soilLook  = _arrSoilLook[static_cast<size_t>( pTile->getSoilState() )];
+                if ( pSoilMesh != nullptr && soilLook != nullptr )
+                    pSoilMesh->setMaterialInstance( soilLook ); // 같은 모습이면 메시가 거른다
+                syncCrop( manager, field, x, y, *pTile, view );
+            }
+        }
+    }
+
+    void FarmFieldViewComponent::syncCrop( GameObjectManager& manager, const FarmField& field, int32 x, int32 y, const FarmTile& tile, TileView& inoutView ) const
+    {
+        using Internal             = FarmFieldViewComponentInternal;
+        MeshComponent* const pMesh = Internal::findMesh( manager, inoutView._crop );
+        if ( pMesh == nullptr )
+            return;
+        const float32 ratio      = field.computeGrowthRatio( x, y );
+        const int32   stage      = static_cast<int32>( ratio * Internal::kGrowthStageCount );
+        const bool    bReady     = tile._bReady != SW_FALSE;
+        const bool    bWithered  = tile._bWithered != SW_FALSE;
+        const bool    bUnchanged = inoutView._shownCrop == tile._cropID && inoutView._shownStage == stage && inoutView._bShownReady == bReady && inoutView._bShownWithered == bWithered;
+        if ( bUnchanged )
+            return;
+        if ( tile.hasCrop() )
+        {
+            // 모델은 단계마다 바꾸고(작물 모델 표), 색은 정점 색 그대로(흰 모습). 시든 작물은 갈색으로, 제 모델이 없는 작물은 다 자라면 잎에 작물 색을 입힌다.
+            const string*                       pReadyModel = bReady ? findReadyModel( tile._cropID ) : nullptr;
+            const string&                       model       = pReadyModel != nullptr ? *pReadyModel : findGrowingModel( tile._cropID, stage );
+            const shared_ptr<MaterialInstance>& look        = findCropLook( tile._cropID, bWithered, bReady && pReadyModel == nullptr );
+            if ( look == nullptr )
+                return; // 모습을 아직 만들지 않았다 — 다음 프레임에 다시 본다
+            const float32 size = _modelScale * ( bReady ? 1.0f : Internal::kGrowingScaleMin + ( 1.0f - Internal::kGrowingScaleMin ) * ratio );
+            pMesh->setMeshID( model );
+            pMesh->setMaterialInstance( look );
+            pMesh->setLocalScale( float3{ size } );
+            pMesh->setLocalPosition( manager.getWorldOrigin().toLocal( FarmGameModeComponent::computeTileCenter( x, y ) + float3{ 0.0f, _soilTop + _modelFloor * size, 0.0f } ) );
+        }
+        pMesh->setVisible( tile.hasCrop() );
+        inoutView._shownCrop      = tile._cropID;
+        inoutView._shownStage     = stage;
+        inoutView._bShownReady    = bReady;
+        inoutView._bShownWithered = bWithered;
     }
 
     bool FarmFieldViewComponent::validateModels( const FarmGameModeComponent& director ) const
@@ -125,9 +187,9 @@ namespace sw
 
     void FarmFieldViewComponent::spawnField( GameObjectManager& manager, const FarmGameModeComponent& director )
     {
-        // 타일마다 흙과 작물을 하나씩 둔다. 각 뷰가 밭의 같은 타일을 따라 모습을 맞춘다(PostUpdate).
-        const GameObjectHandle owner = getOwner()->getHandle();
-        const FarmField&       field = director.getField();
+        // 타일마다 흙과 작물을 하나씩 둔다. 모습은 `syncTiles` 가 칸마다 맞춘다.
+        const FarmField& field = director.getField();
+        _listTileView.assign( static_cast<size_t>( field.getTopology().getCellCount() ), TileView{} );
         for ( int32 y = 0; y < field.getHeight(); ++y )
         {
             for ( int32 x = 0; x < field.getWidth(); ++x )
@@ -147,12 +209,9 @@ namespace sw
                     pSoilMesh->setLocalPosition( center + float3{ 0.0f, pSoilMesh->getLocalScale()._y * 0.5f, 0.0f } );
                 if ( pCropMesh != nullptr )
                     pCropMesh->setLocalPosition( center );
-                FarmSoilComponent* pSoilView = pSoil->getComponent<FarmSoilComponent>();
-                if ( pSoilView != nullptr )
-                    pSoilView->assignTile( owner, tileIndex );
-                FarmCropComponent* pCropView = pCrop->getComponent<FarmCropComponent>();
-                if ( pCropView != nullptr )
-                    pCropView->assignTile( owner, tileIndex );
+                TileView& view = _listTileView[static_cast<size_t>( tileIndex )];
+                view._soil     = pSoil->getHandle();
+                view._crop     = pCrop->getHandle();
             }
         }
     }
@@ -169,8 +228,9 @@ namespace sw
 
     void FarmFieldViewComponent::prepareLooks( const FarmGameModeComponent& director, Material* pSoilMaterial, Material* pCropMaterial )
     {
-        const SRGBColor arrSoilColor[3] = { _grassSoilColor, _tilledSoilColor, _wateredSoilColor };
-        for ( int32 soilState = 0; soilState < 3; ++soilState )
+        const SRGBColor arrSoilColor[] = { _grassSoilColor, _tilledSoilColor, _wateredSoilColor }; // `FarmSoilState` 차례
+        static_assert( SW_COUNT_OF( arrSoilColor ) == static_cast<size_t>( FarmSoilState::Count ) );
+        for ( size_t soilState = 0; soilState < SW_COUNT_OF( arrSoilColor ); ++soilState )
         {
             _arrSoilLook[soilState] = _tintCache.acquire( pSoilMaterial, arrSoilColor[soilState] );
         }

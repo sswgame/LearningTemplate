@@ -2,7 +2,7 @@
  * @file FarmGameModeComponent.h
  * @brief 농장 생활 키트(`Game_Farming`)의 디렉터 — 농부 이동, 도구, 체력, 시간, 가게, 출하, 수면, 날씨, 자동 농부, 로그를 맡습니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트 — 밭 · 출하함 · 작물 카탈로그)을 들고 씬과 잇는다. 밭 타일의 모습 · 농부 몸 · 카메라 초점은 클라이언트 모듈(`Game_Client_Farming` 의
- *          `FarmFieldViewComponent` · `FarmSoilComponent` · `FarmCropComponent` · `FarmerComponent`)이 이 디렉터의 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
+ *          `FarmFieldViewComponent` · `FarmerComponent`)이 이 디렉터의 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          농부가 무엇을 누르는가는 농부 폰의 의도(`PawnComponent`. 플레이어 조종자 또는 `FarmAutoFarmerAIComponent` 가 낸다)이고 디렉터는 입력 맵을 읽지 않는다.
  *          해는 Runtime `DaylightComponent` 가 `readHourOfDay` 로 읽는다. 씬에 하나만 둔다.
  *
@@ -29,6 +29,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
@@ -220,12 +221,9 @@ namespace sw
         int32 _maxStamina{ 100 };
         PROPERTY( Category = "Economy", DisplayName = "Starting Gold", Tooltip = "Gold a new game starts with", Min = 0 )
         int32 _startingGold{ 500 };
-        PROPERTY( Category = "Time", DisplayName = "Seconds Per Day", Tooltip = "Real seconds in one game day (1 s = 10 game minutes)", Min = 1.0, Units = s )
-        Duration _dayLength{ Duration::fromSeconds( 144 ) };
-        PROPERTY( Category = "Time", DisplayName = "Days Per Season", Min = 1 )
-        int32 _daysPerSeason{ 28 };
-        PROPERTY( Category = "Time", DisplayName = "Wake Hour", Tooltip = "Hour of day a new game and every morning after sleep start at", Min = 0.0, Max = 24.0 )
-        float32 _wakeHour{ 6.0f };
+        /** @brief 판 상태를 여는 설정입니다(시계 · 계절). 시계의 시작 시각(`_clock._startHour`)이 새 판과 잠에서 깬 아침의 시각이다. 날씨는 `_weatherPath` 가 채운다. */
+        PROPERTY( Category = "Time", DisplayName = "State Settings", Tooltip = "Settings the shared state opens with (clock, seasons); the clock start hour is also the hour every morning after sleep starts at" )
+        GameStateDesc _stateSettings{};
         PROPERTY( Category = "Time", DisplayName = "Pass Out Hour", Tooltip = "Hour past midnight at which a farmer still awake passes out", Min = 0.0, Max = 24.0 )
         float32 _passOutHour{ 2.0f };
         PROPERTY( Category = "Farmer", DisplayName = "Hoe Stamina Cost", Min = 0 )

@@ -51,6 +51,18 @@ namespace sw
         { return tile.hasCrop() == false && tile._bTilled == SW_FALSE; } );
     }
 
+    void FarmField::serializeSection( StateIO& io, int32 width, int32 height, const CropCatalog* pCatalog )
+    {
+        io.section( kStateFormat, [this, width, height, pCatalog]( StateIO& bodyIO )
+        { (void)bodyIO.valueInitialized( *this, [width, height, pCatalog]( FarmField& field )
+          {
+              if ( pCatalog == nullptr )
+                  return false;
+              field.initialize( width, height, *pCatalog );
+              return true;
+          } ); } );
+    }
+
     void FarmField::serializeTile( StateIO& io, FarmTile& tile ) const
     {
         if ( io.isReading() )
@@ -262,6 +274,12 @@ namespace sw
             return false;
         _bin.addItem( itemID, count );
         return true;
+    }
+
+    void FarmShippingBin::addItem( const hashed_string& itemID, int32 count )
+    {
+        if ( 0 < count )
+            _bin.addItem( itemID, count );
     }
 
     int64 FarmShippingBin::settleShipping( const CropCatalog& catalog, Wallet& inoutWallet )
