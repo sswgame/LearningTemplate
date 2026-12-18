@@ -15,21 +15,6 @@ namespace sw
     {
         struct LagCompensationInternal
         {
-            /** @brief 광선과 구의 첫 교차 거리입니다. 출발점이 구 안이거나 구가 뒤에 있으면 false 입니다. */
-            [[nodiscard]] static bool intersectSphere( const float3& center, float32 radius, const float3& origin, const float3& direction, float32& outDistance )
-            {
-                const float3  toCenter = center - origin;
-                const float32 along    = toCenter.dot( direction );
-                if ( along < 0.0f )
-                    return false;
-                const float32 closestSquared = toCenter.getLengthSquared() - along * along;
-                const float32 radiusSquared  = radius * radius;
-                if ( closestSquared > radiusSquared )
-                    return false;
-                outDistance = along - MathUtil::sqrt( radiusSquared - closestSquared );
-                return outDistance >= 0.0f;
-            }
-
             /** @brief 두 선분의 최단 거리 제곱입니다(길이 0 인 선분은 점이다). */
             static float32 computeSegmentDistanceSquared( const float3& startA, const float3& endA, const float3& startB, const float3& endB )
             {
@@ -177,46 +162,23 @@ namespace sw
 
     bool LagCompensationHistory::intersectBody( const LagRecord& body, const float3& origin, const float3& direction, float32& outDistance )
     {
-        using Internal         = LagCompensationInternal;
-        const float32 diameter = body._radius * 2.0f;
+        // 판정은 `Ray` 의 구 · 캡슐 하나다(에디터 피킹 · 히트스캔과 같다). 정본은 시작점이 몸 안이면 거리 0 으로 맞히지만,
+        // 몸 안에서 쏜 광선은 그 몸을 맞히지 않는다(`raycastAt` 계약) — 거리 0 을 빗나감으로 본다.
+        Ray ray;
+        ray._origin    = origin;
+        ray._direction = direction;
+        bool bHit      = false;
         if ( body._height <= 0.0f )
-            return Internal::intersectSphere( body._position, body._radius, origin, direction, outDistance );
-        const float3 bottom = body._position + float3{ 0.0f, body._radius, 0.0f };
-        if ( body._height <= diameter )
-            return Internal::intersectSphere( bottom, body._radius, origin, direction, outDistance );
-        // 세로 원기둥(XZ 의 원) 옆면을 먼저 본다. 교차가 두 반구 사이 높이면 그것이 첫 교차다.
-        const float32 axisLength = body._height - diameter;
-        const float3  toOrigin   = origin - bottom;
-        const float32 quadA      = direction._x * direction._x + direction._z * direction._z;
-        if ( quadA > MathUtil::kEpsilon )
         {
-            const float32 quadB        = toOrigin._x * direction._x + toOrigin._z * direction._z;
-            const float32 quadC        = toOrigin._x * toOrigin._x + toOrigin._z * toOrigin._z - body._radius * body._radius;
-            const float32 discriminant = quadB * quadB - quadA * quadC;
-            if ( discriminant >= 0.0f )
-            {
-                const float32 distance = ( -quadB - MathUtil::sqrt( discriminant ) ) / quadA;
-                const float32 height   = toOrigin._y + direction._y * distance;
-                const bool    bOnAxis  = 0.0f <= height && height <= axisLength;
-                if ( distance >= 0.0f && bOnAxis )
-                {
-                    outDistance = distance;
-                    return true;
-                }
-            }
+            bHit = Ray::intersectSphere( ray, body._position, body._radius, MathUtil::kMaxFloat, outDistance );
         }
-        // 옆면이 아니면 두 반구 중 가까운 쪽이다.
-        float32    bottomDistance = 0.0f;
-        float32    topDistance    = 0.0f;
-        const bool bBottomHit     = Internal::intersectSphere( bottom, body._radius, origin, direction, bottomDistance );
-        const bool bTopHit        = Internal::intersectSphere( bottom + float3{ 0.0f, axisLength, 0.0f }, body._radius, origin, direction, topDistance );
-        if ( bBottomHit == false && bTopHit == false )
-            return false;
-        if ( bBottomHit && bTopHit )
-            outDistance = MathUtil::min( bottomDistance, topDistance );
         else
-            outDistance = bBottomHit ? bottomDistance : topDistance;
-        return true;
+        {
+            const float3  bottom     = body._position + float3{ 0.0f, body._radius, 0.0f };
+            const float32 axisLength = MathUtil::max( body._height - body._radius * 2.0f, 0.0f ); // 지름보다 낮으면 구 하나다
+            bHit                     = Ray::intersectCapsule( ray, bottom, bottom + float3{ 0.0f, axisLength, 0.0f }, body._radius, MathUtil::kMaxFloat, outDistance );
+        }
+        return bHit && outDistance > 0.0f;
     }
 
     uint32 LagCompensationHistory::raycastAt( float64 tick, const float3& origin, const float3& direction, float32 maxDistance, uint32 ignoreNetObjectID,

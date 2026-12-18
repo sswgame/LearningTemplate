@@ -256,7 +256,7 @@ namespace sw::editor
             {
                 const float32 padding = ( pRow != nullptr ) ? pRow->_pickPadding : 0.0f;
                 float32       sphereT = 0.0f;
-                if ( EditorViewportRayPick::rayHitsSphere( ray._origin, ray._direction, center, radius + padding, sphereT ) == false || sphereT > maxDistance )
+                if ( Ray::intersectSphere( ray, center, radius + padding, maxDistance, sphereT ) == false )
                     return false;
 
                 const PickShape shape = ( pRow != nullptr ) ? pRow->_shape : PickShape::Box;
@@ -302,9 +302,8 @@ namespace sw::editor
                     float32 hitT{ 0.0f };
                     if ( pScene->getWorldBounds( center, radius ) == false )
                     {
-                        const bool bCloser = EditorViewportRayPick::rayHitsSphere( ray._origin, ray._direction, pScene->getWorldPosition(), EditorViewportRayPick::kFallbackRadius,
-                                                                                   hitT ) &&
-                                             hitT < fallbackT;
+                        // 카메라가 구 안이면 거리 0 이다(정본 `Ray::intersectSphere`) — 그 컴포넌트가 가장 가깝다.
+                        const bool bCloser = Ray::intersectSphere( ray, pScene->getWorldPosition(), EditorViewportRayPick::kFallbackRadius, fallbackT, hitT ) && hitT < fallbackT;
                         if ( bCloser )
                         {
                             fallbackT     = hitT;
@@ -368,31 +367,6 @@ namespace sw::editor
             return false;
 
         outResult = best;
-        return true;
-    }
-
-    bool EditorViewportRayPick::rayHitsSphere( const float3& origin, const float3& dir, const float3& center,
-                                               float32 radius, float32& outHitT )
-    {
-        const float3  toCenter = origin - center;
-        const float32 b        = toCenter.dot( dir );
-        const float32 c        = toCenter.dot( toCenter ) - radius * radius;
-        const bool    bAway    = ( c > 0.0f && b > 0.0f );
-        if ( bAway )
-            return false;
-
-        const float32 discr = b * b - c;
-        if ( discr < 0.0f )
-            return false;
-
-        const float32 sqrtDiscr = MathUtil::sqrt( discr );
-        float32       hitT      = -b - sqrtDiscr;
-        if ( hitT < 0.0f )
-            hitT = -b + sqrtDiscr;
-        if ( hitT < 0.0f )
-            return false;
-
-        outHitT = hitT;
         return true;
     }
 
