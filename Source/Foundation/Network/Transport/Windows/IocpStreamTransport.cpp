@@ -986,17 +986,12 @@ namespace sw
 
     void IocpStreamTransport::markHandshakeComplete( StreamConnectionHandle handle )
     {
-        IocpConnection* pConnection = _state->_table.find( handle );
-        if ( pConnection == nullptr )
-            return;
-        ScopedLock<mutex> lock{ pConnection->getMutex() };
-        pConnection->markHandshakeCompleteLocked( handle );
+        _state->_table.markHandshakeComplete( handle );
     }
 
     bool IocpStreamTransport::setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote )
     {
-        IocpConnection* pConnection = _state->_table.find( handle );
-        return pConnection != nullptr && _state->_table.rebindRemote( *pConnection, handle, remote, _state->_settings->_maxConnectionsPerRemote );
+        return _state->_table.rebindRemote( handle, remote, _state->_settings->_maxConnectionsPerRemote );
     }
 
     int32 IocpStreamTransport::pollIO( int32 timeoutMilli )
@@ -1012,11 +1007,7 @@ namespace sw
 
     NetAddress IocpStreamTransport::getRemoteAddress( StreamConnectionHandle handle ) const
     {
-        IocpConnection* pConnection = _state->_table.find( handle );
-        if ( pConnection == nullptr )
-            return NetAddress{};
-        ScopedLock<mutex> lock{ pConnection->getMutex() };
-        return pConnection->findRemoteLocked( handle );
+        return _state->_table.findRemote( handle );
     }
 
     StreamTransportStats IocpStreamTransport::getStats() const

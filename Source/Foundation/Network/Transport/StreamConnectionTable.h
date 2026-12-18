@@ -105,8 +105,12 @@ namespace sw
          * @brief 받은 연결의 원래 주소를 @p remote 로 바꾸고 그 주소로 다시 셉니다. 주소당 상한을 넘거나 살아 있는 연결이 아니면 false 이고 세지 않는다(부르는 쪽이 닫는다).
          * @param maxConnectionsPerRemote 0 이면 세지 않고 주소만 바꾼다.
          */
-        [[nodiscard]] bool rebindRemote( TConnection& connection, StreamConnectionHandle handle, const NetAddress& remote, int32 maxConnectionsPerRemote )
+        [[nodiscard]] bool rebindRemote( StreamConnectionHandle handle, const NetAddress& remote, int32 maxConnectionsPerRemote )
         {
+            TConnection* const pConnection = find( handle );
+            if ( pConnection == nullptr )
+                return false;
+            TConnection&      connection = *pConnection;
             ScopedLock<mutex> lock{ _mutex };
             ScopedLock<mutex> connectionLock{ connection.getMutex() };
             if ( connection.isLiveLocked( handle ) == false )
@@ -120,6 +124,26 @@ namespace sw
             connection.setLimitKeyLocked( limitKey );
             connection.setRemoteLocked( remote );
             return true;
+        }
+
+        /** @brief 살아 있는 @p handle 의 시작 교환(TLS · 프록시 첫머리)이 끝났음을 그 연결의 잠금 안에서 적습니다. 없는 슬롯이면 아무것도 하지 않는다. */
+        void markHandshakeComplete( StreamConnectionHandle handle )
+        {
+            TConnection* const pConnection = find( handle );
+            if ( pConnection == nullptr )
+                return;
+            ScopedLock<mutex> lock{ pConnection->getMutex() };
+            pConnection->markHandshakeCompleteLocked( handle );
+        }
+
+        /** @brief 살아 있는 @p handle 의 상대 주소입니다(그 연결의 잠금 안에서 읽는다). 없는 슬롯 · 지난 세대면 빈 주소다. */
+        NetAddress findRemote( StreamConnectionHandle handle ) const
+        {
+            TConnection* const pConnection = find( handle );
+            if ( pConnection == nullptr )
+                return NetAddress{};
+            ScopedLock<mutex> lock{ pConnection->getMutex() };
+            return pConnection->findRemoteLocked( handle );
         }
 
         /** @brief 핸들의 슬롯입니다. 잠금을 잡지 않는다. 무효 · 범위 밖 · 아직 없는 칸이면 nullptr 이다. 세대는 부르는 쪽이 연결 잠금 안에서 본다. */
