@@ -6,7 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/formatString.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -227,16 +227,15 @@ namespace sw
             level._listIndex = listLevelIndex;
             listLevel.push_back( std::move( level ) );
         }
-        utf8 arrSummary[constant::buffer::kMax256]{};
+        StringBuilder<constant::buffer::kMax256> summary;
         for ( const MeshLODLevel& level : listLevel )
         {
-            formatTruncated( arrSummary + std::strlen( arrSummary ), constant::buffer::kMax256 - std::strlen( arrSummary ), " %#/%# (error %#)", static_cast<uint32>( level._listIndex.size() / 3u ),
-                             static_cast<uint32>( level._listVertex.size() ), level._error );
+            summary.appendFormat( " %#/%# (error %#)", static_cast<uint32>( level._listIndex.size() / 3u ), static_cast<uint32>( level._listVertex.size() ), level._error );
         }
         if ( inoutMesh.setLODs( std::move( listLevel ) ) == false )
             return false; // setLODs 가 까닭을 남겼다
         // 단계마다 남은 삼각형 / 정점과 단계 오차(메시 공간) — 표(characterlod.xml)를 맞출 때 본다. 차림마다 한 번이다.
-        SW_LOG_INFO_ID( "CharacterMeshLOD.LevelsBuilt", "Character LODs built from %# triangles / %# vertices:%#", inoutMesh.getIndexCount() / 3u, inoutMesh.getVertexCount(), arrSummary );
+        SW_LOG_INFO_ID( "CharacterMeshLOD.LevelsBuilt", "Character LODs built from %# triangles / %# vertices:%#", inoutMesh.getIndexCount() / 3u, inoutMesh.getVertexCount(), summary.view() );
         return true;
     }
 
