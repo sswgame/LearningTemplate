@@ -59,6 +59,8 @@ namespace sw
      */
     class SW_KIT_SERVER_API RESPCacheStore final : public ICacheStore
     {
+        friend class StreamHandlerRelay<RESPCacheStore>;
+
     public:
         /**
          * @param clock 요청 시한과 다시 연결 백오프를 측정하는 시계이다(운영 `SystemMonotonicClock`, 테스트는 손으로 미는 시계). I/O 스레드에서도 읽는다.
@@ -99,27 +101,11 @@ namespace sw
             uint8                _bDone{ SW_FALSE };
         };
 
-        /** @brief 전송에 넘기는 처리기입니다. 저장소의 `onStream*` 로 넘깁니다. 저장소가 멤버로 들어 수명이 같다(전송보다 먼저 선언해 나중에 사라진다). */
-        class StreamEvents final : public IStreamHandler
-        {
-        public:
-            explicit StreamEvents( RESPCacheStore& store )
-                : _store{ store }
-            {
-            }
-
-            void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override { _store.onStreamOpened( handle, remote, origin ); }
-            void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override { _store.onStreamReceived( handle, pData, size ); }
-            void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override { _store.onStreamClosed( handle, reason ); }
-
-        private:
-            RESPCacheStore& _store;
-        };
-
-        // 전송 콜백(I/O 스레드) — `StreamEvents` 가 넘긴다
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin );
-        void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size );
-        void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason );
+        // 전송 콜백(I/O 스레드) — `_streamEvents` 가 넘긴다
+        void handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin );
+        void handleReceived( StreamConnectionHandle handle, const uint8* pData, int32 size );
+        void handleWritable( StreamConnectionHandle handle ) { (void)handle; }
+        void handleClosed( StreamConnectionHandle handle, StreamCloseReason reason );
 
         void       pollTransport();
         Operation* findOperation( uint64 requestID );
@@ -155,7 +141,7 @@ namespace sw
 
     private:
         const IClock&                               _clock;
-        StreamEvents                                _streamEvents; ///< 전송에 넘기는 처리기(`initialize`)
+        StreamHandlerRelay<RESPCacheStore>          _streamEvents; ///< 전송에 넘기는 처리기(`initialize`). 전송보다 먼저 선언해 나중에 사라진다
         OnceInit<RESPStoreDesc>                     _settings;
         OnceInit<StreamTransportDesc>               _transportSettings;
         mutable mutex                               _mutex;             ///< 두 연결과 받은 메시지를 보호한다. I/O 스레드와 함께 쓴다

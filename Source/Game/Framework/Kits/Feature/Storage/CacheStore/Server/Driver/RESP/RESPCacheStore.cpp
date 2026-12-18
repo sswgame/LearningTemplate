@@ -236,7 +236,7 @@ namespace sw
         _blockingRequestID = 0;
     }
 
-    void RESPCacheStore::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
+    void RESPCacheStore::handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
         (void)remote;
         (void)origin;
@@ -246,7 +246,7 @@ namespace sw
             (void)_subscribeConnection.handleOpened( *_transport.get(), handle );
     }
 
-    void RESPCacheStore::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
+    void RESPCacheStore::handleReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
     {
         {
             const ScopedDeferredLog deferredLog;
@@ -259,7 +259,7 @@ namespace sw
         _subscribeProgress.notify_all(); // 구독 연결이 답을 받았다 — 확인을 기다리는 `waitForSubscriptionAck` 가 다시 본다
     }
 
-    void RESPCacheStore::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason )
+    void RESPCacheStore::handleClosed( StreamConnectionHandle handle, StreamCloseReason reason )
     {
         {
             const ScopedDeferredLog deferredLog;

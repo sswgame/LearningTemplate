@@ -8094,6 +8094,16 @@
     "StreamFrameFlag": "StreamFrameView — 깃발 비트는 StreamFrameView::kCompressedFlag · kKnownFlagMask 다(2026-12-18)",
     "WebGPUBindlessEntry": "RHIBindlessResourceEntry — 기록 때 번호를 자원으로 푸는 백엔드의 bindless 칸 값은 공용 하나다(GL · DX11 버퍼 · Vulkan UAV 와 같은 모양, 2026-12-18)",
     "SurfaceReactionPairKey": "PhysicsBodyPairKey — 바디 쌍 열쇠는 공용 하나다(접촉 추적 · 표면 반응 · Box2D 쌍 충돌 끄기, 2026-12-18)",
+    "ShutdownSignalSubsystem": "DelegateHostSubsystem — 종료 신호 처리기는 델리게이트 호스트 하나가 든다(2026-12-18)",
+    "AccountClientRegistration": "AccountClientInternal —.cpp 지역 도우미 형식은 그 파일의 Internal 하나다(2026-12-18)",
+    "ActionPlatformerBodyPostRead": "ActionPlatformerBodyInternal —.cpp 지역 도우미 형식은 그 파일의 Internal 하나다(2026-12-18)",
+    "ServerPoseOverlayCommands": "ServerPoseOverlaySubsystemInternal —.cpp 지역 도우미 형식은 그 파일의 Internal 하나다(2026-12-18)",
+    "QuickLauncherLayoutUtil": "QuickLauncherPopupInternal — .cpp 지역 도우미 형식은 그 파일의 Internal 하나다(2026-12-18)",
+    "QuickLauncherLayoutInternal": "QuickLauncherPopupInternal — .cpp 지역 도우미 형식은 그 파일의 Internal 하나다(2026-12-18)",
+    "EditorLabelLayoutUtil": "EditorWidgetsInternal — .cpp 지역 도우미 형식은 그 파일의 Internal 하나다(2026-12-18)",
+    "EditorLabelLayoutInternal": "EditorWidgetsInternal —.cpp 지역 도우미 형식은 그 파일의 Internal 하나다(2026-12-18)",
+    "LobbyStartRequest": "EventBuffer<LobbySnapshot> — 로비 시작 알림은 스냅숏을 그대로 나른다(2026-12-18)",
+    "EditorAssetImportItemResult": "AssetSourceBatchItem — 임포트 잡 결과는 임포터가 채운 원본 항목을 그대로 든다(2026-12-18)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

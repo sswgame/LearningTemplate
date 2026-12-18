@@ -809,9 +809,10 @@ namespace sw::editor
             ++_finishedImportCount;
             // 손 에셋을 덮게 되어 멈춘 원본 — 사람이 있는 실행이면 확인 창이 묻는다. 자동 실행은 잡이 남긴 오류 로그가 실패 보고다.
             const bool bAskOverwrite = itemResult._listOverwriteTarget.empty() == false && index < _listRunningImport.size() && getSubsystem<CommandLine>().isAutomatedRun() == false &&
-                                       VectorUtil::findBy<&OverwriteQuestion::_relativePath>( _listOverwriteQuestion, itemResult._relativePath ) == nullptr;
+                                       VectorUtil::containsIf( _listOverwriteQuestion, [&itemResult]( const OverwriteQuestion& question )
+            { return question._item._relativePath == itemResult._relativePath; } ) == false;
             if ( bAskOverwrite )
-                _listOverwriteQuestion.push_back( OverwriteQuestion{ itemResult._relativePath, _listRunningImport[index]._pfnImport, itemResult._listOverwriteTarget } );
+                _listOverwriteQuestion.push_back( OverwriteQuestion{ _listRunningImport[index], itemResult._listOverwriteTarget } );
             if ( itemResult._bHandled == false )
             {
                 // 임포터가 원본으로 보지 않은 파일 — 옛 길처럼 캐시가 다시 읽는다. 표가 임포터를 달아 둔 파일에서만 일어난다.
@@ -840,12 +841,12 @@ namespace sw::editor
         {
             if ( bOverwrite == false )
             {
-                SW_LOG_INFO_ID( "AssetHotReloadSubsystem.OverwriteDeclined", "Kept %# file(s) - '%#' stays unimported", question._listTarget.size(), question._relativePath.c_str() );
+                SW_LOG_INFO_ID( "AssetHotReloadSubsystem.OverwriteDeclined", "Kept %# file(s) - '%#' stays unimported", question._listTarget.size(), question._item._relativePath.c_str() );
                 continue;
             }
             // 지우지 못한 파일이 남으면 다시 거절된다 — 까닭은 지우기가 오류로 남겼다.
             if ( AssetImportDigestUtil::removeOverwriteTargets( question._listTarget ) )
-                requestSourceImport( question._relativePath, question._pfnImport );
+                requestSourceImport( question._item._relativePath, question._item._pfnImport );
         }
     }
 
@@ -853,7 +854,7 @@ namespace sw::editor
     {
         for ( const OverwriteQuestion& question : listQuestion )
         {
-            VectorUtil::addUnique( inoutListPath, question._relativePath );
+            VectorUtil::addUnique( inoutListPath, question._item._relativePath );
         }
     }
 

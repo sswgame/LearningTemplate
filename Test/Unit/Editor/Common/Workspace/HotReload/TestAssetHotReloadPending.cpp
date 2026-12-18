@@ -68,8 +68,8 @@ SW_TEST_CASE( AssetHotReloadPendingTest, PendingPathsRoundTripOnce )
 SW_TEST_CASE( AssetHotReloadPendingTest, OverwriteQuestionsAreHandedOver )
 {
     vector<AssetHotReloadSubsystem::OverwriteQuestion> listQuestion( 2 );
-    listQuestion[0]._relativePath = "game/hub/models/a.fbx";
-    listQuestion[1]._relativePath = "game/hub/models/c.fbx";
+    listQuestion[0]._item._relativePath = "game/hub/models/a.fbx";
+    listQuestion[1]._item._relativePath = "game/hub/models/c.fbx";
     vector<string> listPath{ "game/hub/models/a.fbx", "game/hub/textures/b.png" };
     AssetHotReloadSubsystem::appendQuestionPaths( listQuestion, listPath );
     const vector<string> listExpected{ "game/hub/models/a.fbx", "game/hub/textures/b.png", "game/hub/models/c.fbx" };

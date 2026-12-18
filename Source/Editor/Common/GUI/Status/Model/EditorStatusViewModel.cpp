@@ -64,7 +64,7 @@ namespace sw::editor
         {
             for ( const AbsolutePath& target : question._listTarget )
             {
-                outListRow.push_back( EditorAssetOverwriteRow{ question._relativePath, target.str() } );
+                outListRow.push_back( EditorAssetOverwriteRow{ question._item._relativePath, target.str() } );
             }
         }
         return outListRow.empty() == false;

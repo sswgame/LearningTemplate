@@ -176,9 +176,8 @@ namespace sw::editor
         /** @brief 임포트가 제 산출물이 아닌 파일을 덮게 되어 멈춘 원본 하나입니다(`AssetImportSummary::_listOverwriteRefused` 의 에디터 쪽 — 다시 올릴 임포터를 함께 든다). */
         struct OverwriteQuestion
         {
-            string                       _relativePath;
-            AssetSourceBatchImporterFunc _pfnImport{ nullptr };
-            vector<AbsolutePath>         _listTarget; ///< 덮게 될 파일(머리 · 곁 `.meta` 를 든 손 에셋)
+            EditorAssetImportItem _item;       ///< 멈춘 원본과 다시 올릴 임포터
+            vector<AbsolutePath>  _listTarget; ///< 덮게 될 파일(머리 · 곁 `.meta` 를 든 손 에셋)
         };
         /** @brief 답을 기다리는 덮어쓰기 질문입니다(상태줄의 확인 창이 보인다). 자동 실행(`-unattended`)은 묻지 않아 늘 비어 있다 — 그 실행에서는 임포트 실패로 남는다. */
         [[nodiscard]] const vector<OverwriteQuestion>& getOverwriteQuestionList() const { return _listOverwriteQuestion; }
