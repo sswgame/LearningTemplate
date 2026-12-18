@@ -18,7 +18,6 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
-#include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -96,12 +95,6 @@ namespace sw
 
             /** @brief 지금 이펙트 품질의 생성 배율(0 이상)입니다. */
             static float32 readSpawnScale() { return static_cast<float32>( gv_effectsSpawnScale ); }
-
-            /** @brief 메시 id 의 로드입니다(`.mesh` 경로는 메시 캐시가 워커에서 읽고, 내장 도형은 메모리에서 바로 만들므로 빈 핸들이다 — `MeshComponent` 와 같은 규칙). */
-            static MeshHandle requestMesh( const string& meshID )
-            {
-                return MeshAssetFormat::isMeshAssetPath( meshID ) ? MeshCache::request( meshID, MeshCPUAccess::ReleaseAfterUpload ) : MeshHandle{};
-            }
 
             /**
              * @brief 방출기 @p def 의 시뮬레이션 대상입니다. 모듈이 한 곳만 허락하면(`computeSupportedTargets`) 데이터가 정한 그곳이고, 둘 다 허락하면 GPU 입니다
@@ -533,7 +526,7 @@ namespace sw
             if ( def._renderMode != VFXRenderMode::Mesh )
                 continue;
             const MeshHandle& load = _listMeshLoad[emitterIndex];
-            shared_ptr<Mesh>  mesh = load.isValid() ? load.get() : PrimitiveMeshBuilder::acquirePrimitive( def._mesh._meshID );
+            shared_ptr<Mesh>  mesh = MeshCache::resolveRequested( load, def._mesh._meshID.path() );
             if ( mesh == nullptr )
             {
                 // 대신 그릴 메시를 고르지 않는다 — 이 방출기는 그리지 않고(시뮬레이션은 돈다) 원인을 남긴다.
@@ -578,7 +571,7 @@ namespace sw
             const VFXEmitterDef& def = getEmitterDef( emitterIndex );
             if ( def._renderMode != VFXRenderMode::Mesh )
                 continue;
-            listLoad[emitterIndex] = VFXComponentInternal::requestMesh( def._mesh._meshID.path() );
+            listLoad[emitterIndex] = MeshCache::requestAssetPath( def._mesh._meshID.path(), MeshCPUAccess::ReleaseAfterUpload );
             bAllArrived            = bAllArrived && listLoad[emitterIndex].isLoading() == false;
         }
         _listMeshLoad = std::move( listLoad );

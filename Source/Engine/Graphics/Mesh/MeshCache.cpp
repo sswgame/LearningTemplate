@@ -162,6 +162,21 @@ namespace sw
         return requestWith( path, cpuAccess, ExecutionPlacement::CallingThread ).wait();
     }
 
+    MeshHandle MeshCache::requestAssetPath( string_view meshID, MeshCPUAccess cpuAccess )
+    {
+        return MeshAssetFormat::isMeshAssetPath( meshID ) ? request( meshID, cpuAccess ) : MeshHandle{};
+    }
+
+    shared_ptr<Mesh> MeshCache::resolveRequested( const MeshHandle& load, string_view meshID )
+    {
+        return load.isValid() ? load.get() : PrimitiveMeshBuilder::acquirePrimitive( meshID );
+    }
+
+    shared_ptr<Mesh> MeshCache::acquireAssetOrPrimitive( string_view meshID, MeshCPUAccess cpuAccess )
+    {
+        return MeshAssetFormat::isMeshAssetPath( meshID ) ? acquire( meshID, cpuAccess ) : PrimitiveMeshBuilder::acquirePrimitive( meshID );
+    }
+
     shared_ptr<Mesh> MeshCache::findLiveMesh( string_view path )
     {
         return MeshCacheInternal::findLive( path );

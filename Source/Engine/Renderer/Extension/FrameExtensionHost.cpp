@@ -12,10 +12,8 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
-#include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
@@ -366,31 +364,17 @@ namespace sw
         {
             pMesh = it->second;
         }
-        else if ( MeshAssetFormat::isMeshAssetPath( meshID.view() ) )
-        {
-            // 철자는 `MeshComponent::_meshID` 와 같다. `.mesh` 경로는 워커가 읽고, 다 읽을 때까지 그 요소는 그리지 않는다(렌더 스레드가 디스크를 기다리지 않게 —
-            // 언리얼 · 유니티도 메시 스트리밍이 끝나기 전 프레임은 그 드로를 빼거나 낮은 LOD 로 둔다). 메시 캐시는 약한 참조라 렌더러가 쥔다.
-            auto loadIt = _mapMeshLoad.find( meshID );
-            if ( loadIt == _mapMeshLoad.end() )
-                loadIt = _mapMeshLoad.insert_or_assign( meshID, MeshCache::request( meshID.view(), MeshCPUAccess::ReleaseAfterUpload ) ).first;
-            const MeshHandle& load = loadIt->second;
-            if ( load.isLoading() )
-                return nullptr;
-            pMesh = load.get();
-            _mapMeshLoad.erase( loadIt );
-            if ( pMesh == nullptr )
-            {
-                StringBuilder<constant::buffer::kMax256> failureKey;
-                failureKey.appendFormat( "mesh:%#", meshID.view() );
-                logFailureOnce( failureKey.view(), "draw element mesh could not be loaded - the element is not drawn", meshID.view() );
-                return nullptr;
-            }
-            _mapMesh.insert_or_assign( meshID, pMesh );
-        }
         else
         {
-            // 내장 도형은 메모리에서 바로 만든다(디스크가 없다).
-            pMesh = PrimitiveMeshBuilder::acquirePrimitive( meshID.view() );
+            // 철자는 `MeshComponent::_meshID` 와 같다. `.mesh` 경로는 워커가 읽고, 다 읽을 때까지 그 요소는 그리지 않는다(렌더 스레드가 디스크를 기다리지 않게 —
+            // 언리얼 · 유니티도 메시 스트리밍이 끝나기 전 프레임은 그 드로를 빼거나 낮은 LOD 로 둔다). 내장 도형은 빈 핸들이라 바로 만든다. 메시 캐시는 약한 참조라 렌더러가 쥔다.
+            auto loadIt = _mapMeshLoad.find( meshID );
+            if ( loadIt == _mapMeshLoad.end() )
+                loadIt = _mapMeshLoad.insert_or_assign( meshID, MeshCache::requestAssetPath( meshID.view(), MeshCPUAccess::ReleaseAfterUpload ) ).first;
+            if ( loadIt->second.isLoading() )
+                return nullptr;
+            pMesh = MeshCache::resolveRequested( loadIt->second, meshID.view() );
+            _mapMeshLoad.erase( loadIt );
             if ( pMesh == nullptr )
             {
                 StringBuilder<constant::buffer::kMax256> failureKey;
