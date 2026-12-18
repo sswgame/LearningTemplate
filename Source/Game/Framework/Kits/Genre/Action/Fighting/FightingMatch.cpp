@@ -65,10 +65,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     const FighterMove* FighterInstance::findCurrentMove() const
     {
-        const bool bMoveIndexInvalid = _pDef == nullptr || _moveIndex < 0 || _moveIndex >= static_cast<int32>( _pDef->_listMove.size() );
-        if ( bMoveIndexInvalid )
-            return nullptr;
-        return &_pDef->_listMove[static_cast<size_t>( _moveIndex )];
+        return _pDef != nullptr ? VectorUtil::findAt( _pDef->_listMove, _moveIndex ) : nullptr;
     }
 
     // ------------------------------------------------------------------------------

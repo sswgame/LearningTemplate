@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterBattle.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
@@ -726,8 +727,8 @@ namespace sw
 
     bool MonsterBattle::isSwitchTarget( int32 team, int32 partyIndex ) const
     {
-        const vector<MonsterInstance>& listMonster = _arrTeam[team]._listMonster;
-        return 0 <= partyIndex && partyIndex < static_cast<int32>( listMonster.size() ) && listMonster[static_cast<size_t>( partyIndex )].isFainted() == false;
+        const MonsterInstance* const pMonster = VectorUtil::findAt( _arrTeam[team]._listMonster, partyIndex );
+        return pMonster != nullptr && pMonster->isFainted() == false;
     }
 
     void MonsterBattle::pushEvent( MonsterBattleEvent::Kind kind, int32 team, int32 value, const hashed_string& id, float32 multiplier )

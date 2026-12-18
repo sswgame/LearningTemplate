@@ -145,10 +145,11 @@ namespace sw
 
     bool RestaurantSimulation::fireStaff( int32 staffIndex )
     {
-        const bool bInvalidStaffIndex = staffIndex < 0 || staffIndex >= static_cast<int32>( _listStaff.size() ) || _listStaff[static_cast<size_t>( staffIndex )]._bHired == SW_FALSE;
+        StaffMember* const pStaff             = VectorUtil::findAt( _listStaff, staffIndex );
+        const bool         bInvalidStaffIndex = pStaff == nullptr || pStaff->_bHired == SW_FALSE;
         if ( bInvalidStaffIndex )
             return false;
-        StaffMember& staff = _listStaff[static_cast<size_t>( staffIndex )];
+        StaffMember& staff = *pStaff;
         for ( KitchenOrder& order : _listOrder )
         {
             if ( order._cook == staffIndex )

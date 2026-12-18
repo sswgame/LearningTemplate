@@ -174,9 +174,10 @@ namespace sw
 
     int32 KartTrack::computeGateCrossing( int32 gateIndex, const float3& from, const float3& to ) const
     {
-        if ( gateIndex < 0 || gateIndex >= static_cast<int32>( _listGate.size() ) )
+        const KartTrackGate* const pGate = VectorUtil::findAt( _listGate, gateIndex );
+        if ( pGate == nullptr )
             return 0;
-        const KartTrackGate& gate  = _listGate[static_cast<size_t>( gateIndex )];
+        const KartTrackGate& gate  = *pGate;
         const float32        moveX = to._x - from._x;
         const float32        moveZ = to._z - from._z;
         const float32        gateX = gate._right._x - gate._left._x;

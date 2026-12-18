@@ -75,10 +75,8 @@ namespace sw
 
     bool MonsterHuntMutagens::isGroupOpen( int32 group ) const
     {
-        const bool bGroupOutOfRange = _pCatalog == nullptr || group < 0 || group >= static_cast<int32>( _pCatalog->getSlotGroups().size() );
-        if ( bGroupOutOfRange )
-            return false;
-        return _characterLevel >= _pCatalog->getSlotGroups()[static_cast<size_t>( group )]._requiredLevel;
+        const MonsterHuntSlotGroupDef* const pGroup = _pCatalog != nullptr ? VectorUtil::findAt( _pCatalog->getSlotGroups(), group ) : nullptr;
+        return pGroup != nullptr && _characterLevel >= pGroup->_requiredLevel;
     }
 
     hashed_string MonsterHuntMutagens::getSkill( int32 group, int32 slot ) const

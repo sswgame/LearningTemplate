@@ -927,7 +927,8 @@ namespace sw
 
     bool KartRace::isItemBoxActive( int32 boxIndex ) const
     {
-        return 0 <= boxIndex && boxIndex < static_cast<int32>( _listItemBoxTimer.size() ) && _listItemBoxTimer[static_cast<size_t>( boxIndex )].isActive() == false;
+        const Countdown* const pTimer = VectorUtil::findAt( _listItemBoxTimer, boxIndex );
+        return pTimer != nullptr && pTimer->isActive() == false;
     }
 
     void KartRace::placeRacer( int32 racer, const float3& position, float32 yaw )

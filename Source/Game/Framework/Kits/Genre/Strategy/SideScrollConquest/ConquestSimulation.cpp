@@ -167,9 +167,10 @@ namespace sw
 
     ConquestResult ConquestSimulation::assignWorkers( int32 buildingIndex, int32 workerCount )
     {
-        if ( buildingIndex < 0 || buildingIndex >= static_cast<int32>( _listBuilding.size() ) )
+        ConquestBuilding* const pBuilding = VectorUtil::findAt( _listBuilding, buildingIndex );
+        if ( pBuilding == nullptr )
             return ConquestResult::InvalidBuilding;
-        ConquestBuilding& building = _listBuilding[static_cast<size_t>( buildingIndex )];
+        ConquestBuilding& building = *pBuilding;
         if ( _listSite[static_cast<size_t>( building._siteIndex )]._owner != kConquestPlayerTeam )
             return ConquestResult::SiteNotOwned;
         const int32 wanted = MathUtil::clamp( workerCount, 0, building._pDef->_workerSlots );
@@ -181,9 +182,10 @@ namespace sw
 
     ConquestResult ConquestSimulation::trainUnit( int32 buildingIndex, const hashed_string& unitID )
     {
-        if ( buildingIndex < 0 || buildingIndex >= static_cast<int32>( _listBuilding.size() ) )
+        ConquestBuilding* const pBuilding = VectorUtil::findAt( _listBuilding, buildingIndex );
+        if ( pBuilding == nullptr )
             return ConquestResult::InvalidBuilding;
-        ConquestBuilding&      building = _listBuilding[static_cast<size_t>( buildingIndex )];
+        ConquestBuilding&      building = *pBuilding;
         const ConquestUnitDef* pUnit    = _pCatalog->findUnit( unitID );
         if ( pUnit == nullptr )
             return ConquestResult::UnknownDef;

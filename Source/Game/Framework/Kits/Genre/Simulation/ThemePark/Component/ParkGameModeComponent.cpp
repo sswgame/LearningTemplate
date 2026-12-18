@@ -278,9 +278,10 @@ namespace sw
 
     bool ParkGameModeComponent::buildPlacement( int32 placementIndex )
     {
-        if ( placementIndex < 0 || placementIndex >= static_cast<int32>( _listPlacement.size() ) )
+        RidePlacement* const pPlacement = VectorUtil::findAt( _listPlacement, placementIndex );
+        if ( pPlacement == nullptr )
             return false;
-        RidePlacement& placement = _listPlacement[static_cast<size_t>( placementIndex )];
+        RidePlacement& placement = *pPlacement;
         if ( placement._rideIndex >= 0 )
             return false;
         if ( _wallet.canAfford( _settings._currency, placement._buildCost ) == false )
@@ -330,9 +331,10 @@ namespace sw
 
     unique_ptr<ParkGameModeComponent::CoasterState> ParkGameModeComponent::createCoaster( int32 placementIndex ) const
     {
-        if ( placementIndex < 0 || placementIndex >= static_cast<int32>( _listPlacement.size() ) )
+        const RidePlacement* const pPlacement = VectorUtil::findAt( _listPlacement, placementIndex );
+        if ( pPlacement == nullptr )
             return nullptr;
-        const RidePlacement&    placement = _listPlacement[static_cast<size_t>( placementIndex )];
+        const RidePlacement&    placement = *pPlacement;
         const CoasterLayoutDef* pLayout   = _pLayoutCatalog->find( placement._layoutID );
         if ( pLayout == nullptr )
             return nullptr;

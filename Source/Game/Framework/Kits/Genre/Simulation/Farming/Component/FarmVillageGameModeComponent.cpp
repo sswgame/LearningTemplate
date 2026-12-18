@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmVillageGameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -247,15 +248,15 @@ namespace sw
 
     AbsolutePosition FarmVillageGameModeComponent::getVillagerPosition( int32 npcIndex ) const
     {
-        const bool bInRange = 0 <= npcIndex && npcIndex < static_cast<int32>( _listPosition.size() );
-        return AbsolutePosition{ bInRange ? _listPosition[static_cast<size_t>( npcIndex )] : float3{} };
+        const float3* const pPosition = VectorUtil::findAt( _listPosition, npcIndex );
+        return AbsolutePosition{ pPosition != nullptr ? *pPosition : float3{} };
     }
 
     NavAgentSettings FarmVillageGameModeComponent::makeBodySettings( int32 npcIndex ) const
     {
-        const bool       bInRange = 0 <= npcIndex && npcIndex < static_cast<int32>( _listBodySpeed.size() );
-        NavAgentSettings settings;
-        settings._maxSpeed        = bInRange ? _listBodySpeed[static_cast<size_t>( npcIndex )] : 0.0f;
+        const float32* const pSpeed = VectorUtil::findAt( _listBodySpeed, npcIndex );
+        NavAgentSettings     settings;
+        settings._maxSpeed        = pSpeed != nullptr ? *pSpeed : 0.0f;
         settings._maxAcceleration = settings._maxSpeed * _bodyAccelerationPerSpeed;
         settings._slowDistance    = _bodySlowDistance;
         return settings;

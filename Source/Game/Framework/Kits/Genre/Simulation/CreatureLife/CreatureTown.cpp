@@ -343,10 +343,11 @@ namespace sw
         const optional<int32> foundCreature = findCreatureIndex( speciesID );
         if ( foundCreature.has_value() == false )
             return CreatureHouseResult::UnknownCreature;
-        if ( houseIndex < 0 || houseIndex >= static_cast<int32>( _listHouse.size() ) )
+        CreatureHouse* const pHouse = VectorUtil::findAt( _listHouse, houseIndex );
+        if ( pHouse == nullptr )
             return CreatureHouseResult::UnknownHouse;
         TownCreature&  creature = _listCreature[static_cast<size_t>( *foundCreature )];
-        CreatureHouse& house    = _listHouse[static_cast<size_t>( houseIndex )];
+        CreatureHouse& house    = *pHouse;
         if ( creature._house == houseIndex )
             return CreatureHouseResult::Ok;
         if ( static_cast<int32>( house._listResident.size() ) >= house._capacity )

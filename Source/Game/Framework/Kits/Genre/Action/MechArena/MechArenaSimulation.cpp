@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechArenaSimulation.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
@@ -174,14 +175,13 @@ namespace sw
             {
                 if ( pilot._comboStage < 0 )
                     return pilot._meleeSlot == constant::invalid_index::kInt32 && pilot._melee.isPlaying() == false;
-                const MechDef*                   pMech       = pilot.getMech();
-                const vector<MechWeaponSlotDef>& listWeapon  = pMech->_listMode[static_cast<size_t>( pilot._mode )]._listWeapon;
-                const int32                      slotInMode  = pilot._meleeSlot - pMech->computeSlotOffset( pilot._mode );
-                const bool                       bSlotInMode = 0 <= slotInMode && slotInMode < static_cast<int32>( listWeapon.size() );
-                if ( pilot._melee.isPlaying() == false || bSlotInMode == false )
+                const MechDef*                   pMech      = pilot.getMech();
+                const vector<MechWeaponSlotDef>& listWeapon = pMech->_listMode[static_cast<size_t>( pilot._mode )]._listWeapon;
+                const int32                      slotInMode = pilot._meleeSlot - pMech->computeSlotOffset( pilot._mode );
+                const MechWeaponSlotDef* const   pSlot      = VectorUtil::findAt( listWeapon, slotInMode );
+                if ( pilot._melee.isPlaying() == false || pSlot == nullptr )
                     return false;
-                const MechWeaponSlotDef& slot = listWeapon[static_cast<size_t>( slotInMode )];
-                return slot._kind == MechWeaponKind::Melee && pilot._comboStage < static_cast<int32>( slot._listMoveID.size() );
+                return pSlot->_kind == MechWeaponKind::Melee && pilot._comboStage < static_cast<int32>( pSlot->_listMoveID.size() );
             }
 
             /** @brief 읽은 조종사 상태와 체력 상태가 맞는지 봅니다. 나와 있으면 살아 있고, 격추됐으면 죽어 있습니다(판이 끝나 내려간 조종사와 출격 전은 어느 쪽이든 됩니다). */

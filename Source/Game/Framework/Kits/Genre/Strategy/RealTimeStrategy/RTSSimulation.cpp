@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Math/MathUtil.h"
@@ -339,7 +340,7 @@ namespace sw
 
     const RTSPlayer* RTSSimulation::findPlayer( int32 player ) const
     {
-        return 0 <= player && player < static_cast<int32>( _listPlayer.size() ) ? &_listPlayer[static_cast<size_t>( player )] : nullptr;
+        return VectorUtil::findAt( _listPlayer, player );
     }
 
     float3 RTSSimulation::computeFootprintCenter( const int2& cell, int32 footprint ) const

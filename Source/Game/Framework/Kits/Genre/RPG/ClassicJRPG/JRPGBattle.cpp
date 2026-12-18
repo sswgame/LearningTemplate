@@ -274,10 +274,11 @@ namespace sw
 
     void JRPGBattle::executeMember( int32 memberIndex )
     {
-        const bool bCannotExecuteMember = memberIndex < 0 || memberIndex >= static_cast<int32>( _listCommand.size() ) || _pParty->getMember( memberIndex ).isAlive() == false;
+        const JRPGCommand* const pCommand             = VectorUtil::findAt( _listCommand, memberIndex );
+        const bool               bCannotExecuteMember = pCommand == nullptr || _pParty->getMember( memberIndex ).isAlive() == false;
         if ( bCannotExecuteMember )
             return;
-        const JRPGCommand command = _listCommand[static_cast<size_t>( memberIndex )];
+        const JRPGCommand command = *pCommand;
         switch ( command._kind )
         {
             case JRPGCommandKind::None:
@@ -455,9 +456,10 @@ namespace sw
 
     void JRPGBattle::executeEnemy( int32 enemyIndex )
     {
-        if ( enemyIndex < 0 || enemyIndex >= static_cast<int32>( _listEnemy.size() ) )
+        JRPGEnemyState* const pState = VectorUtil::findAt( _listEnemy, enemyIndex );
+        if ( pState == nullptr )
             return;
-        JRPGEnemyState&     enemy  = _listEnemy[static_cast<size_t>( enemyIndex )];
+        JRPGEnemyState&     enemy  = *pState;
         const JRPGEnemyDef* pEnemy = _pCatalog->findEnemy( enemy._enemyID );
         if ( enemy.isAlive() == false || pEnemy == nullptr )
             return;
@@ -605,7 +607,8 @@ namespace sw
 
     optional<int32> JRPGBattle::findLivingEnemy( int32 preferred ) const
     {
-        const bool bPreferredEnemyAlive = 0 <= preferred && preferred < static_cast<int32>( _listEnemy.size() ) && _listEnemy[static_cast<size_t>( preferred )].isAlive();
+        const JRPGEnemyState* const pPreferred           = VectorUtil::findAt( _listEnemy, preferred );
+        const bool                  bPreferredEnemyAlive = pPreferred != nullptr && pPreferred->isAlive();
         if ( bPreferredEnemyAlive )
             return preferred;
         for ( int32 enemyIndex = 0; enemyIndex < static_cast<int32>( _listEnemy.size() ); ++enemyIndex )

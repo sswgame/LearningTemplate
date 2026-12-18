@@ -357,10 +357,11 @@ namespace sw
 
     bool MonsterStorage::withdrawFromBox( int32 boxIndex )
     {
-        const bool bCannotWithdraw = boxIndex < 0 || boxIndex >= static_cast<int32>( _listBox.size() ) || static_cast<int32>( _listParty.size() ) >= kPartySize;
+        const MonsterInstance* const pStored         = VectorUtil::findAt( _listBox, boxIndex );
+        const bool                   bCannotWithdraw = pStored == nullptr || static_cast<int32>( _listParty.size() ) >= kPartySize;
         if ( bCannotWithdraw )
             return false;
-        _listParty.push_back( _listBox[static_cast<size_t>( boxIndex )] );
+        _listParty.push_back( *pStored );
         _listBox.erase( _listBox.begin() + boxIndex );
         return true;
     }

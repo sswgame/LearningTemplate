@@ -176,9 +176,10 @@ namespace sw
 
     void ThemeParkSimulation::setRideOpen( int32 rideIndex, bool bOpen )
     {
-        if ( rideIndex < 0 || rideIndex >= static_cast<int32>( _listRide.size() ) )
+        ParkRide* const pRide = VectorUtil::findAt( _listRide, rideIndex );
+        if ( pRide == nullptr )
             return;
-        ParkRide& ride = _listRide[static_cast<size_t>( rideIndex )];
+        ParkRide& ride = *pRide;
         ride._bOpen    = bOpen ? SW_TRUE : SW_FALSE;
         if ( bOpen )
             return;
@@ -198,8 +199,9 @@ namespace sw
 
     void ThemeParkSimulation::setRidePrice( int32 rideIndex, int32 price )
     {
-        if ( 0 <= rideIndex && rideIndex < static_cast<int32>( _listRide.size() ) )
-            _listRide[static_cast<size_t>( rideIndex )]._price = MathUtil::max( 0, price );
+        ParkRide* const pRide = VectorUtil::findAt( _listRide, rideIndex );
+        if ( pRide != nullptr )
+            pRide->_price = MathUtil::max( 0, price );
     }
 
     bool ThemeParkSimulation::admitGuest( int32 cash, float32 minIntensity, float32 maxIntensity, float32 nauseaTolerance )

@@ -682,12 +682,12 @@ namespace sw
 
     SRPGUnit* SRPGBattlefield::findUnit( int32 unitIndex )
     {
-        return 0 <= unitIndex && unitIndex < static_cast<int32>( _listUnit.size() ) ? &_listUnit[static_cast<size_t>( unitIndex )] : nullptr;
+        return VectorUtil::findAt( _listUnit, unitIndex );
     }
 
     const SRPGUnit* SRPGBattlefield::findUnit( int32 unitIndex ) const
     {
-        return 0 <= unitIndex && unitIndex < static_cast<int32>( _listUnit.size() ) ? &_listUnit[static_cast<size_t>( unitIndex )] : nullptr;
+        return VectorUtil::findAt( _listUnit, unitIndex );
     }
 
     int32 SRPGBattlefield::computeNearestHostileDistance( const SRPGUnit& unit, const int2& cell ) const

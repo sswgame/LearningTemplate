@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/Countdown.h"
@@ -219,9 +220,7 @@ namespace sw
 
     const BattleRoyaleZonePhaseDef* BattleRoyaleZone::findPhase() const
     {
-        if ( _phaseIndex < 0 || _phaseIndex >= static_cast<int32>( _settings._listPhase.size() ) )
-            return nullptr;
-        return &_settings._listPhase[static_cast<size_t>( _phaseIndex )];
+        return VectorUtil::findAt( _settings._listPhase, _phaseIndex );
     }
 
     void BattleRoyaleZone::pushEvent( BattleRoyaleZoneEvent::Kind kind )

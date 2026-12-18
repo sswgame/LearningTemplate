@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CityCatalog.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -31,7 +33,7 @@ namespace sw
 
     const CityHouseLevelDef* CityCatalog::findHouseLevel( int32 level ) const
     {
-        return 0 <= level && level < static_cast<int32>( _listHouseLevel.size() ) ? &_listHouseLevel[static_cast<size_t>( level )] : nullptr;
+        return VectorUtil::findAt( _listHouseLevel, level );
     }
 
     bool CityCatalog::loadRules( const XMLNode& node, ValidationContext& context )
