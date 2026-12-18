@@ -33,6 +33,7 @@ from common.git import get_main_working_tree, run_git_or_raise  # noqa: E402
 from common.layer_table import MODULE_ROOT_FOLDER, read_layer_table  # noqa: E402
 from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
+from generators.target_guards import make_dev_allow_files, write_guard_set  # noqa: E402
 from generators.module_layer_guards import collect_module_layer_guards, get_layer_guard_name  # noqa: E402
 
 SOURCE_ROOT = Path(__file__).resolve().parents[3] / "Source"
@@ -98,10 +99,10 @@ class MakeUnitsTest(unittest.TestCase):
         self.assertEqual(rewrite_guard_paths(command, main_root, guard_dir, rebuild_target_guards=True),
                          r'cl -IC:\T\sw-guards\1\generated\sw\EngineLayerGuards\layer2 "-IC:/T/sw-guards/1/generated/sw/EditorPanelViewGuards" -IC:\T\sw-guards\1\guards\core'
                          r' -IC:\T\sw-guards\1\guards\devallow\editor -ID:\m\build\X\generated\reflection\Engine')
-        # 타깃 표가 main 과 같으면 타깃 가드는 본 트리 것을 읽는다.
+        # 타깃 표가 main 과 같으면 단위 가드는 본 트리 것을 읽는다. 잇는 파일은 Source 절대 경로를 include 하므로 늘 이 트리 것이다.
         self.assertEqual(rewrite_guard_paths(command, main_root, guard_dir, rebuild_target_guards=False),
                          r'cl -IC:\T\sw-guards\1\generated\sw\EngineLayerGuards\layer2 "-IC:/T/sw-guards/1/generated/sw/EditorPanelViewGuards" -ID:\m\build\X\guards\core'
-                         r' -ID:\m\build\X\guards\devallow\editor -ID:\m\build\X\generated\reflection\Engine')
+                         r' -IC:\T\sw-guards\1\guards\devallow\editor -ID:\m\build\X\generated\reflection\Engine')
         self.assertEqual(strip_arguments(r"cl -ID:\x\build\guards\m /Fo1.obj -c -- a.cpp"), r"cl -ID:\x\build\guards\m")
         self.assertEqual(add_first_include('"C:/a b/clang-cl.exe" -TP', Path("C:/s")), '"C:/a b/clang-cl.exe" "-IC:/s" -TP')
 
@@ -237,6 +238,10 @@ class SelectUnitsTest(unittest.TestCase):
             self.assertEqual(retarget_target_guard(borrowed, "Source/Game/Samples/Hub/Dev/A.cpp", "source/game/samples/old/b.cpp"),
                              r"cl -IC:\B\guards\devallow\game -IC:\B\guards\path\Editor -IC:\B\guards\game -IC:\B\guards\module\3")
             self.assertNotIn("devallow", retarget_target_guard(borrowed, "Source/Game/Samples/Hub/A.cpp", "source/game/samples/old/b.cpp"))
+            # 워크트리는 잇는 폴더만 자기 가드 폴더에 있다 — 단위 가드는 본 트리 뿌리를 지킨다.
+            split = r"cl -IC:\T\guards\devallow\game -IC:\B\guards\module\9 -IC:\B\guards\path\Editor -IC:\B\guards\game"
+            self.assertEqual(retarget_target_guard(split, "Source/Game/Samples/Hub/Dev/A.cpp", "source/game/samples/old/b.cpp"),
+                             r"cl -IC:\T\guards\devallow\game -IC:\B\guards\path\Editor -IC:\B\guards\game -IC:\B\guards\module\3")
 
     def test_server_pass_reflection_input_uses_only_its_own_folder(self) -> None:
         """서버 응답 파일에 없는 리플렉션 헤더(Renderer)는 서버 구성에서 위 폴더 대상(Engine 층 0)을 빌리지 않는다."""
@@ -509,13 +514,23 @@ class TreeGuardTest(unittest.TestCase):
             map_guard = {"CoreLayerGuards/layer1": (["Core/A.h"], "#error x")}
             with mock.patch("verify.cpp_syntax_check.collect_all_module_layer_guards", side_effect=lambda: dict(map_guard)), \
                  mock.patch("verify.cpp_syntax_check.collect_editor_guards", return_value={}), mock.patch("verify.cpp_syntax_check.read_editor_layer_rules"), \
-                 mock.patch("verify.cpp_syntax_check.write_guard_set") as write_guard_set:
+                 mock.patch("verify.cpp_syntax_check.write_guard_set") as write_guard_set, \
+                 mock.patch("verify.cpp_syntax_check.write_dev_allow_folders") as write_dev_allow_folders:
                 write_tree_guards(guard_dir, False)
                 write_tree_guards(guard_dir, False)
                 self.assertEqual(write_guard_set.call_count, 1)
                 map_guard["CoreLayerGuards/layer1"] = (["Core/A.h", "Core/B.h"], "#error x")
                 write_tree_guards(guard_dir, False)
                 self.assertEqual(write_guard_set.call_count, 2)
+                # 타깃 표가 main 과 같아도 잇는 파일은 실행마다 이 트리 것으로 맞춘다(스탬프가 같으면 쓰지 않는다)
+                self.assertEqual(write_dev_allow_folders.call_count, 3)
+
+    def test_dev_allow_files_include_the_given_source(self) -> None:
+        """잇는 파일은 받은 Source 의 그 헤더를 include 한다 — 워크트리는 자기 Source 를 넘겨 main 헤더를 읽지 않는다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            guard_dir, tree_source = Path(temporary).resolve() / "guards", Path(temporary).resolve() / "tree" / "Source"
+            write_guard_set(guard_dir, make_dev_allow_files(tree_source, {"game": ["Dev/A.h"]}))
+            self.assertEqual((guard_dir / "devallow/game/Dev/A.h").read_text(encoding="utf-8"), f'#include "{tree_source.as_posix()}/Dev/A.h"\n')
 
 
 class IncludeIndexCacheTest(unittest.TestCase):

@@ -100,7 +100,7 @@ from generators.editor_layer_guards import collect_editor_guards, read_editor_la
 from generators.generator_output import GeneratorError, find_generators, write_generated_file
 from generators.module_layer_guards import collect_all_module_layer_guards
 from generators.target_guards import (CLIENT_GUARD_NAME, DEV_ALLOW_FOLDER_NAME, GUARD_FOLDER_NAME, MODULE_KINDS, RULE_FILE as TARGET_RULE_FILE, SERVER_GUARD_NAME, get_guard_name,
-                                      read_guard_units, write_guard_set, write_target_guard_folders)
+                                      read_guard_units, write_dev_allow_folders, write_guard_set, write_target_guard_folders)
 from common.config_file import require_config, require_value
 from common.cpp_text import is_reflection_input
 from common.module_manifest import read_module_manifests
@@ -119,7 +119,9 @@ OUTPUT_ARGUMENT_PATTERN = re.compile(r"\s/F[od]\S+")
 #: 본 트리 빌드 폴더 안의 가드 자리(`<빌드>/generated/sw/<X>Guards` 층 가드, `<빌드>/guards` 타깃 가드). 워크트리는 자기 표로 다시 만든 폴더로 바꾼다.
 LAYER_GUARD_PATH_TAIL = r"build[/\\][^/\\\s\"]+[/\\](?=generated[/\\]sw[/\\]\w*Guards\b)"
 TARGET_GUARD_PATH_TAIL = r"build[/\\][^/\\\s\"]+[/\\](?=" + GUARD_FOLDER_NAME + r"[/\\])"
-#: 타깃 가드(단위 폴더 1 만 3 천여 장)를 처음 쓰는 값을 아끼려고 입력 표가 main 과 같으면 본 트리 것을 읽는다(층 가드 1 만 1 천 장은 47 초, 다음부터 4 초).
+#: `Dev/` 소스의 잇는 파일 폴더(`<빌드>/guards/devallow`). 잇는 파일이 Source 절대 경로를 include 하므로 워크트리는 표가 같아도 늘 자기 것을 쓴다(`write_dev_allow_folders`).
+DEV_ALLOW_GUARD_PATH_TAIL = r"build[/\\][^/\\\s\"]+[/\\](?=" + GUARD_FOLDER_NAME + r"[/\\]" + DEV_ALLOW_FOLDER_NAME + r"[/\\])"
+#: 타깃 가드(단위 폴더 1 만 3 천여 장)를 처음 쓰는 값을 아끼려고 입력 표가 main 과 같으면 본 트리 것을 읽는다(층 가드 1 만 1 천 장은 47 초, 다음부터 4 초). 잇는 파일만은 예외다.
 #: shortcut: 이 트리에만 있는 새 헤더의 타깃 가드는 없다 — 새 헤더를 다른 타깃이 include 하는 위반은 통합 빌드가 본다.
 TARGET_RULE_BASE = "main"
 TARGET_RULE_PATHS = ("Config/Rules/Layers/TargetLayers.toml", "Config/Rules/Build/TargetFolders.json", ":(glob)Source/**/*.module.json")
@@ -224,9 +226,9 @@ def strip_arguments(command: str) -> str:
 
 
 def rewrite_guard_paths(command: str, main_root: Path, tree_guard_dir: Path, rebuild_target_guards: bool) -> str:
-    """본 트리 빌드의 층 가드 폴더(@p rebuild_target_guards 면 타깃 가드 폴더도)를 @p tree_guard_dir(이 트리의 표로 쓴 같은 꼴의 폴더) 로 바꾼다.
+    """본 트리 빌드의 층 가드 폴더와 `Dev/` 잇는 파일 폴더(@p rebuild_target_guards 면 타깃 가드 폴더 전부)를 @p tree_guard_dir(이 트리의 표로 쓴 같은 꼴의 폴더) 로 바꾼다.
     확장 모듈 자기 View 가드(`<빌드>/Source/…ModelViewGuards`)는 본 트리 것이다."""
-    tail = f"(?:{LAYER_GUARD_PATH_TAIL}|{TARGET_GUARD_PATH_TAIL})" if rebuild_target_guards else LAYER_GUARD_PATH_TAIL
+    tail = f"(?:{LAYER_GUARD_PATH_TAIL}|{TARGET_GUARD_PATH_TAIL})" if rebuild_target_guards else f"(?:{LAYER_GUARD_PATH_TAIL}|{DEV_ALLOW_GUARD_PATH_TAIL})"
     for separator in ("/", "\\"):
         main_text = str(main_root).replace("\\", "/").replace("/", separator) + separator
         guard_text = str(tree_guard_dir).replace("\\", "/").replace("/", separator) + separator
@@ -261,7 +263,7 @@ def get_tree_guard_dir(tree_root: Path) -> Path:
 
 
 def write_tree_guards(tree_guard_dir: Path, rebuild_target_guards: bool) -> None:
-    """이 트리의 층 표(@p rebuild_target_guards 면 타깃 표도)로 가드를 @p tree_guard_dir 에 쓴다 — configure 생성기와 같은 함수라 판정이 같다.
+    """이 트리의 층 표(@p rebuild_target_guards 면 타깃 표도, 아니면 타깃 표의 `Dev/` 잇는 파일만)로 가드를 @p tree_guard_dir 에 쓴다 — configure 생성기와 같은 함수라 판정이 같다.
     표가 틀리면 GeneratorError(configure 와 같은 글)."""
     map_guard = collect_all_module_layer_guards()
     map_guard.update(collect_editor_guards(get_project_root(), read_editor_layer_rules(get_project_root())))
@@ -275,6 +277,8 @@ def write_tree_guards(tree_guard_dir: Path, rebuild_target_guards: bool) -> None
         digest_file.write_text(digest, encoding="utf-8")
     if rebuild_target_guards:
         write_target_guard_folders(tree_guard_dir / GUARD_FOLDER_NAME)
+    else:
+        write_dev_allow_folders(tree_guard_dir / GUARD_FOLDER_NAME)
 
 
 def render_config_constants(template_text: str, main_header_text: str) -> str:
@@ -534,7 +538,11 @@ def retarget_target_guard(arguments: str, relative: str, borrowed: str) -> str:
     list_match = list(TARGET_GUARD_INCLUDE_PATTERN.finditer(arguments))
     if not list_match:
         return arguments
-    prefix = list_match[0].group(1)
+    # 워크트리의 잇는 파일 폴더는 단위 가드와 뿌리가 다르다(`rewrite_guard_paths`). 빌린 명령에 잇는 파일이 없으면 단위 가드의 뿌리를 쓴다.
+    dev_allow_head = DEV_ALLOW_FOLDER_NAME + "/"
+    list_unit_match = [match for match in list_match if not match.group(2).replace("\\", "/").startswith(dev_allow_head)] or list_match
+    prefix = list_unit_match[0].group(1)
+    dev_allow_prefix = next((match.group(1) for match in list_match if match.group(2).replace("\\", "/").startswith(dev_allow_head)), prefix)
     separator = prefix[-1]
     map_guard_unit = read_tree_guard_units()
     set_present = {match.group(2).replace("\\", "/") for match in list_match}
@@ -545,10 +553,11 @@ def retarget_target_guard(arguments: str, relative: str, borrowed: str) -> str:
     list_name = [f"{DEV_ALLOW_FOLDER_NAME}/{kind_guard}"] if is_dev_source and kind_guard in read_dev_allow_guards() else []
     for guard in (*owner[1], *list_config):
         list_name += [unit for unit in map_guard_unit[guard] if unit not in list_name]
-    list_missing = [name for name in list_name if not Path(prefix + name.replace("/", separator)).is_dir()]
+    list_path = [(dev_allow_prefix if name.startswith(dev_allow_head) else prefix) + name.replace("/", separator) for name in list_name]
+    list_missing = [path for path in list_path if not Path(path).is_dir()]
     if list_missing:
-        raise RuntimeError(f"타깃 가드 단위 폴더가 없다: {prefix}{list_missing[0]} 등 {len(list_missing)} 개 — 그 가드 폴더를 쓴 configure 가 이 트리의 가드 꼴보다 낡았다. 본 트리를 다시 configure 한다")
-    flags = "".join(f" -I{prefix}{name.replace('/', separator)}" for name in list_name)
+        raise RuntimeError(f"타깃 가드 단위 폴더가 없다: {list_missing[0]} 등 {len(list_missing)} 개 — 그 가드 폴더를 쓴 configure 가 이 트리의 가드 꼴보다 낡았다. 본 트리를 다시 configure 한다")
+    flags = "".join(f" -I{path}" for path in list_path)
     kept = TARGET_GUARD_INCLUDE_PATTERN.sub("", arguments)
     position = list_match[0].start()
     return kept[:position] + flags + kept[position:]
