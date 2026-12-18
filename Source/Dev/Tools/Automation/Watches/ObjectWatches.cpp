@@ -177,9 +177,9 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( objectX, "Object.X", "World X of the target object (m)", \& tryGetObjectAxis<0>, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( objectY, "Object.Y", "World Y of the target object (m)", \& tryGetObjectAxis<1>, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( objectZ, "Object.Z", "World Z of the target object (m)", \& tryGetObjectAxis<2>, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectX, "Object.X", "World X of the target object (m)", &tryGetObjectAxis<0>, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectY, "Object.Y", "World Y of the target object (m)", &tryGetObjectAxis<1>, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectZ, "Object.Z", "World Z of the target object (m)", &tryGetObjectAxis<2>, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( objectExists, "Object.Exists", "1 when the active scene has an object named target", &tryGetObjectExists, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( objectProperty, "Object.Property", "Component property of the target object (key = <ComponentType>.<property>; numbers and strings)",
                                &tryGetObjectProperty, true, true, Simulation );

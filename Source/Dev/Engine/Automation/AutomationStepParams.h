@@ -12,6 +12,7 @@
 #include "Core/Container/string.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Sequencer/SequencePlayerComponent.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -144,7 +145,7 @@ namespace sw
 
     /**
      * @brief `PlaySequence` · `WaitSequence` · `SkipSequence` 의 인자입니다.
-     * @details 재생 칸(`PlaySequence` 만 본다)은 컴포넌트의 공개 설정을 그대로 거는 것이다 — 비우면 씬에 적힌 값으로 튼다. 열거 값은 이름이다(시퀀서 층이 이 층 위라 형식을 쓰지 않는다).
+     * @details 재생 칸(`PlaySequence` 만 본다)은 컴포넌트의 공개 설정을 그대로 거는 것이다. 비우면 씬에 적힌 값으로 튼다. 열거 칸은 읽을 때(시작 검사) 이름을 확인한다.
      *          범위는 둘 다 0 이면 시퀀스 전체다(재생기는 시작 < 끝이 아닌 범위를 거절하므로 0..0 은 범위가 아니다).
      */
     REFLECT()
@@ -160,10 +161,10 @@ namespace sw
         float32 _rate{ 0.0f };
         PROPERTY( Tooltip = "PlaySequence: Forward plays from the start, Reverse from the end" )
         PlayDirection _direction{ PlayDirection::Forward };
-        PROPERTY( Tooltip = "PlaySequence: loop mode name (Once, Loop, PingPong); empty keeps the scene's mode" )
-        string _loop{};
-        PROPERTY( Tooltip = "PlaySequence: player movement name (Free, Blocked, Confined); empty keeps the scene's policy" )
-        string _movement{};
+        PROPERTY( Tooltip = "PlaySequence: loop mode; empty keeps the scene's mode" )
+        optional<LoopMode> _loop{};
+        PROPERTY( Tooltip = "PlaySequence: player movement; empty keeps the scene's policy" )
+        optional<SequencePlayerMovement> _movement{};
         PROPERTY( Tooltip = "PlaySequence: first frame of the playback range (with rangeEnd; both 0 play the whole sequence)" )
         int32 _rangeStart{ 0 };
         PROPERTY( Tooltip = "PlaySequence: last frame of the playback range" )
@@ -202,7 +203,7 @@ namespace sw
         uint32 _height{ 1 };
     };
 
-    /** @brief `SwapBackend` 의 인자입니다(`AutomationBackendSteps::tryParseBackend` 의 이름 · `other` · `start`). */
+    /** @brief `SwapBackend` 의 인자입니다(`RHIBackendInfoTable::findByCommandLineName` 의 이름 · `other` · `start`). */
     REFLECT()
     struct SW_DEV_ENGINE_API AutomationSwapBackendParams
     {

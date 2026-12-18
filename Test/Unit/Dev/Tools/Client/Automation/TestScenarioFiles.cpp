@@ -237,10 +237,10 @@ namespace ScenarioFilesTestUtil
         const expected<void> parsed = outScenario.parse( text.view(), "test.scenario.xml" );
         if ( parsed.has_value() == false )
             return parsed;
-        AutomationStepValidateFunction pfnValidate = nullptr;
-        if ( AutomationStepValidation::findValidator( "WaitUntil", pfnValidate ) != AutomationValidatorResult::Found )
+        const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( "WaitUntil" );
+        if ( pRegistration == nullptr || pRegistration->_pValidate == nullptr )
             return sw::unexpected( Error{ ErrorKind::NotFound, "WaitUntil has no validator in this process" } );
-        return pfnValidate( outScenario.getSteps()[0] );
+        return pRegistration->_pValidate( outScenario.getSteps()[0] );
     }
 } // namespace ScenarioFilesTestUtil
 

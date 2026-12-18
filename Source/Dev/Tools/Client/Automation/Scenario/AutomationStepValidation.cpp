@@ -133,15 +133,6 @@ namespace sw
         };
     } // namespace
 
-    AutomationValidatorResult AutomationStepValidation::findValidator( string_view kind, AutomationStepValidateFunction& outValidate )
-    {
-        const AutomationStepRegistration* pStep = AutomationStepRegistry::find( kind );
-        if ( pStep == nullptr )
-            return AutomationValidatorResult::Unknown;
-        outValidate = pStep->_pValidate;
-        return outValidate != nullptr ? AutomationValidatorResult::Found : AutomationValidatorResult::NoValidator;
-    }
-
     AutomationStepDependency AutomationStepValidation::findUnresolvedDependency( const AutomationStep& step, string& outName )
     {
         outName                                         = step._kind;

@@ -1,7 +1,8 @@
 /**
  * @file UIWatches.cpp
  * @brief 자동화 시나리오의 UI 감시 값과 `UILayoutDump`(위젯 사각형을 파일에 쓴다) 단계를 정의합니다.
- *        감시 값: 활성 화면 · 포커스 위젯 · 메뉴 스택 깊이 · 입력 칸의 글과 조합 · 액션 글리프 · 입력 장치 글리프 종류 · 글 넘침 수 · 게임 시간 정지.
+ *        감시 값: 활성 화면 · 포커스 위젯 · 메뉴 스택 깊이 · 입력 칸의 글과 조합 · 액션 글리프 · 입력 장치 글리프 종류 · 글 넘침 수 · 게임 시간 정지,
+ *        화면 마커 · 미룬 글리프 · 뷰포트(안전 영역 · 크기 · 터치 칸) · 자막 · HUD 숨김.
  * @details UI 단언은 `<Expect watch="UI.ActiveScreen" isAsset="guid:…"/>` · `<Expect watch="UI.FocusedWidget" is="이름"/>` 처럼 감시 값 단계 하나로 한다
  *          (언리얼 Automation Spec 의 `TestEqual( What, Actual, Expected )` 처럼 읽을 값과 연산을 인자로 받는다).
  *          단계 · 감시 값은 등록(`AutomationStepRegistry` · `AutomationWatchRegistry`)으로만 닿고 이름으로 부르는 곳이 없어 헤더를 두지 않는다.
@@ -17,6 +18,7 @@
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Engine/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 
@@ -24,7 +26,10 @@
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/InputSubsystem.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/UI/Input/UIInputRouter.h"
+#include "Engine/UI/Overlay/UISubtitleSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
@@ -32,6 +37,7 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/TextInputWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
+#include "Engine/UI/World/WidgetComponent.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 
@@ -44,14 +50,14 @@ namespace sw
             static constexpr utf8 kNone[] = "none";
 
             /** @brief 포커스 위젯입니다(없으면 nullptr). */
-            static const Widget* findFocusedWidget( const UISubsystem\& ui )
+            static const Widget* findFocusedWidget( const UISubsystem& ui )
             {
-                const UIFocusManager\& focus = ui.getInputRouter().getFocusManager();
-                const WidgetTree*      pTree = focus.getFocusedTree();
+                const UIFocusManager& focus = ui.getInputRouter().getFocusManager();
+                const WidgetTree*     pTree = focus.getFocusedTree();
                 return pTree != nullptr ? pTree->findWidgetByID( focus.getFocusedWidget() ) : nullptr;
             }
 
-            static string describeFocus( const UISubsystem\& ui )
+            static string describeFocus( const UISubsystem& ui )
             {
                 const Widget* const pWidget = findFocusedWidget( ui );
                 if ( pWidget == nullptr )
@@ -67,15 +73,19 @@ namespace sw
                 return pScreen->getDocumentPath();
             }
 
-            /** @brief 초기화된 UI 시스템입니다. 없으면 @p outValue 에 까닭을 적고 nullptr 입니다. */
-            static const UISubsystem* findReadyUI( AutomationWatchValue& outValue )
+            /** @brief 초기화된 UI 시스템입니다(없거나 초기화 전이면 nullptr). 이 파일의 UI 감시 값이 모두 이것으로 고른다. */
+            static const UISubsystem* findReadyUI()
             {
                 const UISubsystem* pUISystem = engine::findSubsystem<UISubsystem>();
-                if ( pUISystem == nullptr || pUISystem->isInitialized() == false )
-                {
+                return pUISystem != nullptr && pUISystem->isInitialized() ? pUISystem : nullptr;
+            }
+
+            /** @brief `findReadyUI` 에 더해, 없으면 @p outValue 에 까닭을 적습니다. */
+            static const UISubsystem* findReadyUI( AutomationWatchValue& outValue )
+            {
+                const UISubsystem* pUISystem = findReadyUI();
+                if ( pUISystem == nullptr )
                     outValue.setText( "no UI system" );
-                    return nullptr;
-                }
                 return pUISystem;
             }
 
@@ -239,11 +249,132 @@ namespace sw
              */
             static AutomationReadiness getLoadingScreenReadiness()
             {
-                const UISubsystem* pUISystem = engine::findSubsystem<UISubsystem>();
-                if ( pUISystem == nullptr || pUISystem->isInitialized() == false )
+                const UISubsystem* pUISystem = findReadyUI();
+                if ( pUISystem == nullptr )
                     return AutomationReadiness::notApplicable();
                 const bool bCovering = pUISystem->isOnScreenSuppressed() == false && pUISystem->isLoadingScreenShown();
                 return bCovering ? AutomationReadiness::waiting( 0, "the loading screen is shown" ) : AutomationReadiness::ready();
+            }
+
+            /**
+             * @brief 감시 값 `UI.MarkerVisible` 입니다. 대상 오브젝트의 위젯 컴포넌트(목표 마커 포함)가 화면 마커로 지금 보이면 1 입니다.
+             * @details 보임은 마커 내용 위젯의 가시성이다(`applyPlacement` 가 숨길 때 접는다) — 카메라 밖 · 최대 거리 밖 · 코드가 숨김 · 목표가 닫힘이 모두 0 이다.
+             *          Screen 공간만 뜻이 있다(World 위젯은 마커가 아니라 0 이다). 마커는 UI 갱신이 놓으므로 단언은 그 갱신이 지난 프레임에 둔다.
+             */
+            [[nodiscard]] static bool tryGetWidgetMarkerVisible( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const WidgetComponent* pWidget = query.findTargetComponent<WidgetComponent>( outValue );
+                if ( pWidget == nullptr )
+                    return false;
+                const Widget* pContent = pWidget->getSpace() == WidgetSpace::Screen ? pWidget->getContent() : nullptr;
+                outValue.setNumber( pContent != nullptr && pContent->getVisibility() != WidgetVisibility::Collapsed ? 1.0 : 0.0 );
+                return true;
+            }
+
+            /**
+             * @brief 감시 값 `UI.DeferredGlyphs` 입니다. 지난 UI 그리기가 글리프 래스터화 예산 때문에 미룬 글리프 수이며 0 이면 화면의 글자가 다 그려졌다.
+             * @details 예산이 다음 프레임에 살아나지 않거나 미룬 위젯이 다시 칠해지지 않으면 이 값이 0 이 되지 않아 `WaitUntil` 이 시한으로 지고, 글자가 빈 화면이 통과하지 못한다.
+             */
+            [[nodiscard]] static bool tryGetDeferredGlyphs( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const UISubsystem* pUI = findReadyUI();
+                outValue               = pUI != nullptr ? static_cast<float64>( pUI->getPaintState().getDeferredGlyphCount() ) : 0.0;
+                return pUI != nullptr;
+            }
+
+            /**
+             * @brief 지금 UI 뷰포트의 칸 하나(멤버 포인터 사슬 @p kPath)를 읽는 감시 값입니다. 초기화 전이면 false 입니다.
+             * @details `UI.SafeInsetTop` · `UI.SafeInsetBottom`(안전 영역 위 · 아래, 노치 · 시스템 바가 SafeZonePanel 에 닿는지), `UI.ViewportWidth` · `UI.ViewportHeight`(회전 · 크기 변경 뒤 배치가 따라왔는지),
+             *          `UI.TouchTargetSize`(손가락 조작의 가장 작은 상자, 데이터 `uiscale.xml`)가 쓴다. 모두 UI 단위다.
+             */
+            template <auto... kPath>
+            [[nodiscard]] static bool tryGetViewportValue( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const UISubsystem* pUI = findReadyUI();
+                if ( pUI == nullptr )
+                    return false;
+                outValue = static_cast<float64>( ( pUI->getViewport().*....*kPath ) );
+                return true;
+            }
+
+            /** @brief 자막 서비스입니다. 없으면(UI 없는 실행) 까닭을 적고 nullptr 입니다. */
+            static const UISubtitleSubsystem* findSubtitles( AutomationWatchValue& outValue )
+            {
+                const UISubtitleSubsystem* pSubtitles = engine::findSubsystem<UISubtitleSubsystem>();
+                if ( pSubtitles == nullptr )
+                    outValue.setText( "no subtitle service" );
+                return pSubtitles;
+            }
+
+            /** @brief 감시 값 `UI.SubtitleSpeaker` 입니다 — 가장 최근에 보이기 시작한 자막 줄의 화자(현지화한 글)이고, 보이는 줄이 없으면 `none` 입니다. 시퀀서 자막 · 대화가 화자를 바인딩 표시 이름으로 냈는지 본다. */
+            [[nodiscard]] static bool tryGetSubtitleSpeaker( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
+                if ( pSubtitles == nullptr )
+                    return false;
+                const uint32 count = pSubtitles->getActiveLineCount();
+                outValue.setText( count > 0 ? LocalizedText::resolveNow( pSubtitles->getActiveLine( count - 1 )._speaker ) : string( kNone ) );
+                return true;
+            }
+
+            /** @brief 감시 값 `UI.SubtitleLineCount` 입니다 — 지금 보이는(시간이 흐르는) 자막 줄 수. 설정으로 화면을 꺼도 센다. */
+            [[nodiscard]] static bool tryGetSubtitleLineCount( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
+                if ( pSubtitles == nullptr )
+                    return false;
+                outValue.setNumber( static_cast<float64>( pSubtitles->getActiveLineCount() ) );
+                return true;
+            }
+
+            /** @brief 감시 값 `UI.SubtitleShown` 입니다 — 자막 화면이 열려 있으면 1(사용자 설정 `accessibility.subtitles` 를 끄면 줄이 있어도 0). */
+            [[nodiscard]] static bool tryGetSubtitleShown( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
+                if ( pSubtitles == nullptr )
+                    return false;
+                outValue.setNumber( pSubtitles->getScreen() != kInvalidUIScreenHandle ? 1.0 : 0.0 );
+                return true;
+            }
+
+            /** @brief 감시 값 `UI.SubtitleTextSize` 입니다 — 가장 최근 줄의 본문 글 크기(문서 크기 × 크기 설정 배율, UI 단위). 화면이 없으면 0. */
+            [[nodiscard]] static bool tryGetSubtitleTextSize( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
+                if ( pSubtitles == nullptr )
+                    return false;
+                outValue.setNumber( static_cast<float64>( pSubtitles->makeLayoutReport()._newestTextFontSize ) );
+                return true;
+            }
+
+            /** @brief 감시 값 `UI.SubtitleWrappedLines` 입니다 — 보이는 줄 가운데 가장 많이 접힌 본문의 줄 수(긴 언어가 최대 폭에서 접히는지). */
+            [[nodiscard]] static bool tryGetSubtitleWrappedLines( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
+                if ( pSubtitles == nullptr )
+                    return false;
+                outValue.setNumber( static_cast<float64>( pSubtitles->makeLayoutReport()._maxWrappedLineCount ) );
+                return true;
+            }
+
+            /** @brief 감시 값 `UI.SubtitleOverflow` 입니다 — 보이는 본문이 잘렸거나 자기 칸 · 화면 폭을 넘었으면 1(의사 문화권 qps-ploc 처럼 길어지는 언어). */
+            [[nodiscard]] static bool tryGetSubtitleOverflow( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
+                if ( pSubtitles == nullptr )
+                    return false;
+                outValue.setNumber( pSubtitles->makeLayoutReport()._bOverflow ? 1.0 : 0.0 );
+                return true;
+            }
+
+            /** @brief 감시 값 `UI.HUDHidden` 입니다 — 레이어 숨김 요청이 HUD 레이어에 걸려 있으면 1 입니다(컷씬 `_bHideHUD` · 포토 모드). */
+            [[nodiscard]] static bool tryGetHUDHidden( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const UISubsystem* pUI = findReadyUI();
+                if ( pUI == nullptr )
+                    return false;
+                outValue = hasUILayer( pUI->getPaintState().getHiddenLayers(), UILayer::HUD ) ? 1.0 : 0.0;
+                return true;
             }
         };
     } // namespace
@@ -265,4 +396,31 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIWatchesInternal::tryGetTimePaused, false, false, Simulation );
     SW_AUTOMATION_BLOCKER( uiLoadingScreen, "UILoadingScreen", &UIWatchesInternal::getLoadingScreenReadiness, Start );
     SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIWatchesInternal::runLayoutDump, &AutomationStep::validateProperties<AutomationFileStepParams>, AutomationStepDesc{}, Render );
+    SW_AUTOMATION_WATCH( uiHUDHidden, "UI.HUDHidden", "1 while a layer hide request covers the HUD layer (cutscene Hide HUD, photo mode)", &UIWatchesInternal::tryGetHUDHidden, Simulation );
+    SW_AUTOMATION_WATCH( uiSafeInsetTop, "UI.SafeInsetTop", "Top safe-area inset of the UI viewport in UI units (notch or status bar, or the debug safe zone)",
+                         &UIWatchesInternal::tryGetViewportValue<&UIViewport::_safeInsets, &float4::_y>, Simulation );
+    SW_AUTOMATION_WATCH( uiSafeInsetBottom, "UI.SafeInsetBottom", "Bottom safe-area inset of the UI viewport in UI units (gesture bar or the debug safe zone)",
+                         &UIWatchesInternal::tryGetViewportValue<&UIViewport::_safeInsets, &float4::_w>, Simulation );
+    SW_AUTOMATION_WATCH( uiViewportWidth, "UI.ViewportWidth", "UI viewport width in UI units (follows resize and rotation)", &UIWatchesInternal::tryGetViewportValue<&UIViewport::_size, &float2::_x>,
+                         Simulation );
+    SW_AUTOMATION_WATCH( uiViewportHeight, "UI.ViewportHeight", "UI viewport height in UI units (follows resize and rotation)", &UIWatchesInternal::tryGetViewportValue<&UIViewport::_size, &float2::_y>,
+                         Simulation );
+    SW_AUTOMATION_WATCH( uiTouchTargetSize, "UI.TouchTargetSize", "Smallest touch target in UI units (uiscale.xml _minTouchTargetSize)", &UIWatchesInternal::tryGetViewportValue<&UIViewport::_touchTargetSize>,
+                         Simulation );
+    SW_AUTOMATION_WATCH( uiDeferredGlyphs, "UI.DeferredGlyphs", "Glyphs the last UI paint left for the next frame because the glyph raster budget ran out (0: all text is drawn)",
+                         &UIWatchesInternal::tryGetDeferredGlyphs, Render );
+    SW_AUTOMATION_QUERY_WATCH( widgetMarkerVisible, "UI.MarkerVisible", "1 while the target object's screen-space widget marker is shown (0: collapsed, world space or no content)",
+                               &UIWatchesInternal::tryGetWidgetMarkerVisible, true, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( uiSubtitleSpeaker, "UI.SubtitleSpeaker", "Speaker of the newest visible subtitle line (none: no line is shown)", &UIWatchesInternal::tryGetSubtitleSpeaker, false, false,
+                               Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiSubtitleLineCount, "UI.SubtitleLineCount", "Subtitle lines on screen whose time runs (counted even while the subtitles setting is off)",
+                               &UIWatchesInternal::tryGetSubtitleLineCount, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( uiSubtitleShown, "UI.SubtitleShown", "1 while the subtitle screen is open (0 when the subtitles setting is off, even with lines)", &UIWatchesInternal::tryGetSubtitleShown,
+                               false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiSubtitleTextSize, "UI.SubtitleTextSize", "Body font size of the newest subtitle line (document size times the size setting scale; 0 without the screen)",
+                               &UIWatchesInternal::tryGetSubtitleTextSize, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( uiSubtitleWrappedLines, "UI.SubtitleWrappedLines", "Most wrapped text lines among the visible subtitle lines (last UI layout)", &UIWatchesInternal::tryGetSubtitleWrappedLines,
+                               false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( uiSubtitleOverflow, "UI.SubtitleOverflow", "1 when a visible subtitle body is truncated or wider than its box or the screen (long languages such as qps-ploc)",
+                               &UIWatchesInternal::tryGetSubtitleOverflow, false, false, Render );
 } // namespace sw

@@ -29,7 +29,7 @@ namespace sw
                     return false;
                 string_view nodeName;
                 string_view outputName;
-                const bool  bTwoNames = StringUtil::trySplitOnce( query._key, '.', nodeName, outputName ) \&\& nodeName.empty() == false \&\& outputName.empty() == false;
+                const bool  bTwoNames = StringUtil::trySplitOnce( query._key, '.', nodeName, outputName ) && nodeName.empty() == false && outputName.empty() == false;
                 if ( bTwoNames == false )
                 {
                     outValue.setText( "key must be '<node>.<output>'" );

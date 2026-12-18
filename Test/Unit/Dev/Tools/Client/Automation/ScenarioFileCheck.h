@@ -106,10 +106,10 @@ namespace sw::test
                 SW_EXPECT_EQUAL( string(), makeScenarioFailureText( bResolved, location.view(), dependencyError.view() ) );
                 if ( bResolved == false )
                     continue;
-                AutomationStepValidateFunction pfnValidate = nullptr;
-                if ( AutomationStepValidation::findValidator( step._kind, pfnValidate ) != AutomationValidatorResult::Found )
+                const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+                if ( pRegistration == nullptr || pRegistration->_pValidate == nullptr )
                     continue;
-                SW_EXPECT_EQUAL( string(), makeScenarioFailureText( pfnValidate( step ), location.view() ) );
+                SW_EXPECT_EQUAL( string(), makeScenarioFailureText( pRegistration->_pValidate( step ), location.view() ) );
             }
         }
         return listScenario.empty() == false;

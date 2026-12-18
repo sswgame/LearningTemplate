@@ -1,6 +1,6 @@
 /**
  * @file AutomationStepValidation.h
- * @brief 시나리오 단계를 실행기 없이 검사할 때, 검사 함수(`AutomationStepRegistration::_pValidate`)를 찾고 그것이 답할 수 있는 단계인지 가립니다.
+ * @brief 시나리오 단계를 실행기 없이 검사할 때, 검사 함수(`AutomationStepRegistration::_pValidate`)가 답할 수 있는 단계인지 가립니다.
  * @details 검사 함수는 순수 함수(단계 → 참 · 거짓과 이유)라 실행기 없이 부를 수 있다. 다만 두 가지가 이 프로세스에 모듈이 올라와 있어야 답이 나온다.
  *          (1) 단계 종류 자체 — 단계는 그것을 등록하는 모듈(에디터 · DevTools)이 올라와야 등록되고, 검사 함수는 그 등록(`SW_AUTOMATION_STEP`)에만 적는다.
  *              검사만 따로 올리는 길은 두지 않는다. 같은 종류를 두 목록에 적으면 한쪽만 고치게 된다(언리얼 Automation 도 등록 매크로 하나다).
@@ -33,27 +33,9 @@ namespace sw
         Count,          ///< 종류 수(이름 표 크기)
     };
 
-    /** @brief `findValidator` 의 답입니다. */
-    enum class AutomationValidatorResult : uint8
-    {
-        Unknown,     ///< 이 단계 종류의 등록이 없습니다.
-        NoValidator, ///< 단계 종류는 있으나 검사 함수가 없습니다(속성 검사를 하지 않는 단계).
-        Found,       ///< 검사 함수를 찾았습니다.
-    };
-
-} // namespace sw
-
-namespace sw
-{
-    /** @struct AutomationStepValidation @brief 단계를 실행 없이 검사하기 전의 확인 모음입니다. */
+    /** @struct AutomationStepValidation @brief 단계를 실행 없이 검사하기 전의 확인 모음입니다. 검사 함수는 `AutomationStepRegistry::find( kind )->_pValidate` 다. */
     struct SW_DEV_TOOLS_API AutomationStepValidation
     {
-        /**
-         * @brief @p kind 의 검사 함수를 올라온 단계 등록(`AutomationStepRegistry`)에서 찾습니다.
-         * @param outValidate `Found` 일 때만 채웁니다.
-         */
-        [[nodiscard]] static AutomationValidatorResult findValidator( string_view kind, AutomationStepValidateFunction& outValidate );
-
         /**
          * @brief @p step 의 검사가 기대는 이름 가운데 이 프로세스에 등록되지 않은 첫 번째의 종류를 반환합니다. 모두 있으면 `Resolved` 입니다.
          * @param outName 등록되지 않은 이름(단계 종류 · 감시 값 · 변수 · 개발 명령)입니다. 모두 있으면 단계 종류를 적습니다.

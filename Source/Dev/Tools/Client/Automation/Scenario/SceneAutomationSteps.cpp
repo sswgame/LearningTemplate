@@ -29,8 +29,6 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Sequencer/SequencePlayerComponent.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
-
 namespace sw
 {
     namespace
@@ -119,26 +117,10 @@ namespace sw
                 }
                 SequencePlayerComponent* const     pSequence = *sequence;
                 const AutomationSequenceStepParams params    = step.readValidatedProperties<AutomationSequenceStepParams>();
-                if ( params._loop.empty() == false )
-                {
-                    const optional<LoopMode> loopMode = tryParseEnum<LoopMode>( params._loop );
-                    if ( loopMode.has_value() == false )
-                    {
-                        context.recordFailure( step, "loop must be Once, Loop or PingPong" );
-                        return true;
-                    }
-                    pSequence->setLoopMode( *loopMode );
-                }
-                if ( params._movement.empty() == false )
-                {
-                    const optional<SequencePlayerMovement> movement = tryParseEnum<SequencePlayerMovement>( params._movement );
-                    if ( movement.has_value() == false )
-                    {
-                        context.recordFailure( step, "movement must be Free, Blocked or Confined" );
-                        return true;
-                    }
-                    pSequence->setPlayerMovement( *movement );
-                }
+                if ( params._loop.has_value() )
+                    pSequence->setLoopMode( *params._loop );
+                if ( params._movement.has_value() )
+                    pSequence->setPlayerMovement( *params._movement );
                 if ( params._rate != 0.0f && pSequence->setPlayRate( params._rate ) == false )
                 {
                     context.recordFailure( step, "the sequence player rejected the rate" );
