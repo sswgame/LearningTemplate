@@ -50,11 +50,10 @@ namespace sw
                 {
                     const string typeName = session._typeNameMap.normalize( parameter._typeName );
                     const string typeOps  = bWithTypeOps ? makeTypeOpsExpr( typeName ) : string( "nullptr" );
-                    const string target   = parameter._handleTargetTypeName.empty() ? string( "nullptr" ) : CodeEmit::quoted( parameter._handleTargetTypeName );
                     // 기본 인자가 없으면 값 칸은 nullptr 다 — 빈 글은 "그 형식의 기본 생성" 이라 둘을 가른다.
                     const string defaultArgument = parameter._defaultValue.empty() ? string( "nullptr" ) : CodeEmit::quoted( parameter._defaultArgument );
                     emit.linef( "{ %#, %#, %#, %#, %#, %# },", CodeEmit::quoted( parameter._name ), CodeEmit::quoted( typeName ), CodeEmit::quoted( parameter._defaultValue ), typeOps,
-                                target, defaultArgument );
+                                CodeEmit::quotedOrNull( parameter._handleTargetTypeName ), defaultArgument );
                 }
                 emit.pop();
                 emit.line( "};" );
@@ -303,10 +302,8 @@ namespace sw
                 if ( parameter._handleTargetTypeName.empty() )
                     continue;
                 emit.linef( "::%# typedArg%#{};", parameter._canonicalTypeName, static_cast<uint32>( paramIndex ) );
-                StringBuilder<constant::buffer::kMax256> methodName;
-                methodName.appendFormat( "%#::%#", typeInfo._fullyQualifiedName, method._name );
                 emit.linef( "if ( ::sw::ComponentHandleArgument::cast( *self, args.get<::sw::ComponentHandle>( %# ), typedArg%#, %# ) == false )", static_cast<uint32>( paramIndex ),
-                            static_cast<uint32>( paramIndex ), CodeEmit::quoted( methodName.view() ) );
+                            static_cast<uint32>( paramIndex ), CodeEmit::quoted( TypeSpelling::joinScope( typeInfo._fullyQualifiedName, method._name ) ) );
                 emit.line( "    return ::sw::TaskValue{};" );
             }
         }

@@ -26,14 +26,16 @@ namespace sw
 
 namespace sw
 {
+    class TypeNameMap;
+
     class ContainerTypeMap
     {
     public:
         ContainerTypeMap();
         ~ContainerTypeMap() = default;
 
-        /** @brief clang 타입 표기에 맞는 규칙을 찾습니다. */
-        const ContainerTypeRule* match( const string_view clangTypeSpelling ) const;
+        /** @brief clang 타입 표기에 맞는 규칙을 찾습니다. 수식어는 @p typeNameMap 의 `stripDecorations` 로 뗀다(수식어 목록은 설정 하나). */
+        const ContainerTypeRule* match( string_view clangTypeSpelling, const TypeNameMap& typeNameMap ) const;
 
         /** @brief 정규 이름(`array` · `vector` …)이 같은 규칙입니다. 없으면 nullptr 입니다. */
         const ContainerTypeRule* findByMatch( string_view match ) const;

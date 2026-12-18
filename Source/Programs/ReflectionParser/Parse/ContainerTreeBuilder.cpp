@@ -146,17 +146,16 @@ namespace sw
                     // 표의 `array` 줄이 래퍼를 정한다 — 로더가 그 줄이 고정 시퀀스로 있는지 시작할 때 봤다.
                     const ContainerTypeRule& fixedArray = *session._containerTypeMap.findByMatch( annotation::kFixedArrayTypeName );
                     markContainer( *node, fixedArray._kind, fixedArray._type, session );
-                    node->_typeName        = fixedArray._match;
-                    node->_elementTypeName = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( elementType ) ) );
+                    node->_typeName = fixedArray._match;
+                    // 원소는 템플릿 인자와 같은 길로 읽는다(별칭을 벗기고, 읽지 못한 중첩은 무효 노드로 남겨 오류가 트리에 남는다).
+                    node->_elementTypeName = resolveTemplateArgumentName( elementType, session );
                     node->_elementIdentity = CursorReader::getTypeIdentity( elementType );
-                    node->_elementNested   = makeContainerFromType( elementType, session );
-                    if ( node->_elementNested != nullptr && node->_elementNested->_bIsContainer == SW_FALSE )
-                        node->_elementNested.reset();
+                    node->_elementNested   = makeNestedContainer( elementType, session );
                     return node;
                 }
 
                 const string             spelling = CursorReader::takeString( clang_getTypeSpelling( type ) );
-                const ContainerTypeRule* rule     = session._containerTypeMap.match( spelling );
+                const ContainerTypeRule* rule     = session._containerTypeMap.match( spelling, session._typeNameMap );
 
                 ContainerKind kind = ContainerKind::None;
                 string        wrapperStem;
@@ -183,7 +182,7 @@ namespace sw
         // 컨테이너의 인자만 다시 짠다. 알려진 이름(`string` 은 `basic_string<utf8>`)의 인자를 벗기면 `string<char>` 같은 모르는 이름이 된다.
         ContainerKind kind = ContainerKind::None;
         string        wrapperStem;
-        const bool    bContainer    = session._containerTypeMap.match( outSpelling ) != nullptr || ContainerTreeBuilderInternal::findReflectContainer( resolved, kind, wrapperStem );
+        const bool    bContainer    = session._containerTypeMap.match( outSpelling, session._typeNameMap ) != nullptr || ContainerTreeBuilderInternal::findReflectContainer( resolved, kind, wrapperStem );
         const int32   argumentCount = clang_Type_getNumTemplateArguments( resolved );
         if ( bContainer == false || argumentCount <= 0 )
             return bChanged;
@@ -203,17 +202,7 @@ namespace sw
         if ( bArgumentChanged == false )
             return bChanged;
 
-        StringBuilder<constant::buffer::kMax256> rebuilt;
-        rebuilt.append( string_view( outSpelling ).substr( 0, outSpelling.find( '<' ) ) );
-        rebuilt.append( '<' );
-        for ( size_t argumentIndex = 0; argumentIndex < listArgumentSpelling.size(); ++argumentIndex )
-        {
-            if ( argumentIndex > 0 )
-                rebuilt.append( ", " );
-            rebuilt.append( listArgumentSpelling[argumentIndex] );
-        }
-        rebuilt.append( '>' );
-        outSpelling = rebuilt.toString();
+        outSpelling = TypeSpelling::joinTemplate( string_view( outSpelling ).substr( 0, outSpelling.find( '<' ) ), listArgumentSpelling );
         return true;
     }
 
@@ -228,7 +217,7 @@ namespace sw
             ContainerKind kind     = ContainerKind::None;
             string        wrapperStem;
             const CXType  named         = current.kind == CXType_Elaborated ? clang_Type_getNamedType( current ) : current;
-            const bool    bResolvedType = session._containerTypeMap.match( spelling ) != nullptr || ContainerTreeBuilderInternal::findReflectContainer( current, kind, wrapperStem ) ||
+            const bool    bResolvedType = session._containerTypeMap.match( spelling, session._typeNameMap ) != nullptr || ContainerTreeBuilderInternal::findReflectContainer( current, kind, wrapperStem ) ||
                                        session._typeNameMap.isKnown( spelling ) || named.kind != CXType_Typedef;
             if ( bResolvedType )
             {

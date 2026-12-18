@@ -81,6 +81,9 @@ namespace sw
             return b.toString();
         }
 
+        /** @brief 빈 글이면 `nullptr`, 아니면 `quoted` 입니다(적지 않은 선택 글 칸을 서술자에 넣는 꼴). */
+        static string quotedOrNull( const string_view value ) { return value.empty() ? string( "nullptr" ) : quoted( value ); }
+
         /** @brief C++ 문자열 리터럴에 넣을 수 있도록 특수문자를 이스케이프합니다. */
         static string escapeCppString( const string_view value )
         {

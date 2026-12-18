@@ -288,13 +288,6 @@ namespace sw
                 return true;
             }
 
-            static string makeQualifiedName( const string_view nameSpace, const string_view name )
-            {
-                StringBuilder<constant::buffer::kMax128> qualified;
-                qualified.appendFormat( "%#::%#", nameSpace, name );
-                return qualified.toString();
-            }
-
             /**
              * @brief 런타임 레지스트리에 올릴 별칭 목록입니다. 네임스페이스가 있으면 한정 이름도 함께 올립니다.
              * @details 공백이 든 별칭(`unsigned int`)이나 이미 한정된 별칭(`sw::string`)은 한정하지 않습니다.
@@ -304,13 +297,13 @@ namespace sw
                 const string_view nameSpace = getNamespace( listArgument );
                 vector<string>    listAlias;
                 if ( nameSpace.empty() == false )
-                    listAlias.push_back( makeQualifiedName( nameSpace, listArgument[0] ) );
+                    listAlias.push_back( TypeSpelling::joinScope( nameSpace, listArgument[0] ) );
                 for ( const string& alias : getAliases( listArgument ) )
                 {
                     listAlias.push_back( alias );
                     const bool bQualifiable = nameSpace.empty() == false && TypeSpelling::isQualified( alias ) == false && alias.find( ' ' ) == string::npos;
                     if ( bQualifiable )
-                        listAlias.push_back( makeQualifiedName( nameSpace, alias ) );
+                        listAlias.push_back( TypeSpelling::joinScope( nameSpace, alias ) );
                 }
                 return listAlias;
             }

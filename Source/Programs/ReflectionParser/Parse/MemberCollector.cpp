@@ -497,7 +497,7 @@ namespace sw
         event._annotation._memberName = event._memberName;
         event._annotation._name       = event._memberName;
         event._annotation._typeName   = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( fieldType ) ) );
-        const string owner            = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, event._memberName );
+        const string owner            = TypeSpelling::joinScope( _pType->_fullyQualifiedName, event._memberName );
         if ( AnnotationLookup::applyAnnotation( spelling, event._annotation, owner, CursorReader::makeSourceSite( cursor ) ) == false )
         {
             _bHasError = SW_TRUE;
@@ -589,7 +589,7 @@ namespace sw
             prop._bIsBitField = SW_TRUE;
         }
 
-        const string owner = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, prop._memberName );
+        const string owner = TypeSpelling::joinScope( _pType->_fullyQualifiedName, prop._memberName );
         if ( AnnotationLookup::applyAnnotation( spelling, prop, owner, CursorReader::makeSourceSite( cursor ) ) == false || PropertyResolver::resolvePropertyConstants( cursor, prop, owner ) == false )
         {
             _bHasError = SW_TRUE;
@@ -624,7 +624,7 @@ namespace sw
         prop._memberName   = CursorReader::getCursorSpelling( cursor );
         prop._name         = prop._memberName;
         prop._bIsAccessor  = SW_TRUE;
-        const string owner = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, prop._memberName );
+        const string owner = TypeSpelling::joinScope( _pType->_fullyQualifiedName, prop._memberName );
 
         const CXType resultType = clang_getCursorResultType( cursor );
         const CXType valueType  = clang_getPointeeType( resultType );
@@ -688,7 +688,7 @@ namespace sw
 #endif
 
         ParsedFunctionInfo method = MemberCollectorInternal::makeConstructorInfo();
-        const string       owner  = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, annotation::kCtorLookupName );
+        const string       owner  = TypeSpelling::joinScope( _pType->_fullyQualifiedName, annotation::kCtorLookupName );
         if ( MemberCollectorInternal::fillParameters( cursor, method, *_pSession, owner ) == false )
         {
             _bHasError = SW_TRUE;
@@ -735,7 +735,7 @@ namespace sw
         method._bReturnsVoid   = clang_getCanonicalType( clang_getCursorResultType( cursor ) ).kind == CXType_Void ? SW_TRUE : SW_FALSE;
         method._bStatic        = clang_CXXMethod_isStatic( cursor ) != 0 ? SW_TRUE : SW_FALSE;
         method._bConst         = clang_CXXMethod_isConst( cursor ) != 0 ? SW_TRUE : SW_FALSE;
-        const string owner     = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, method._name );
+        const string owner     = TypeSpelling::joinScope( _pType->_fullyQualifiedName, method._name );
         if ( CursorReader::isTextViewType( clang_getCursorResultType( cursor ) ) )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONReturnsTextView", CursorReader::makeSourceSite( cursor ),
@@ -829,7 +829,7 @@ namespace sw
                 {
                     SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORBothPROPERTYFUNCTION", CursorReader::makeSourceSite( cursor ),
                                             "'%#' has both PROPERTY() and FUNCTION(). A method is either a value accessor (PROPERTY) or a callable (FUNCTION).",
-                                            CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, spelling ) );
+                                            TypeSpelling::joinScope( _pType->_fullyQualifiedName, spelling ) );
                     _bHasError = SW_TRUE;
                     return;
                 }
@@ -844,7 +844,7 @@ namespace sw
         if ( kind == CXCursor_FunctionTemplate && functionSpelling.empty() == false )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.FUNCTIONMemberFunctionTemplate", CursorReader::makeSourceSite( cursor ), "FUNCTION on a member function template is not supported: %#",
-                                    CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, spelling ) );
+                                    TypeSpelling::joinScope( _pType->_fullyQualifiedName, spelling ) );
             _bHasError = SW_TRUE;
         }
     }

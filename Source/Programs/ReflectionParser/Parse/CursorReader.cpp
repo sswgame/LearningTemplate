@@ -757,13 +757,6 @@ namespace sw
         return takeString( clang_getTypeSpelling( argumentType ) );
     }
 
-    string CursorReader::makeMemberOwnerName( const string_view ownerFQN, const string_view memberName )
-    {
-        StringBuilder<constant::buffer::kMax1024> b;
-        b.appendFormat( "%#::%#", ownerFQN, memberName );
-        return b.toString();
-    }
-
     CXCursor CursorReader::getBaseClassDeclaration( const CXCursor baseSpecifier )
     {
         return getTypeDefinition( clang_getCursorType( baseSpecifier ) );

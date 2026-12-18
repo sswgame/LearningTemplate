@@ -54,21 +54,13 @@ namespace sw
 
         addKey( canonical, canonical );
         if ( nameSpace.empty() == false )
-        {
-            StringBuilder<constant::buffer::kMax128> qualified;
-            qualified.appendFormat( "%#::%#", nameSpace, canonical );
-            addKey( qualified.toString(), canonical );
-        }
+            addKey( TypeSpelling::joinScope( nameSpace, canonical ), canonical );
 
         for ( const string& alias : aliases )
         {
             addKey( alias, canonical );
             if ( nameSpace.empty() == false )
-            {
-                StringBuilder<constant::buffer::kMax128> qualified;
-                qualified.appendFormat( "%#::%#", nameSpace, alias );
-                addKey( qualified.toString(), canonical );
-            }
+                addKey( TypeSpelling::joinScope( nameSpace, alias ), canonical );
         }
     }
 
@@ -136,20 +128,12 @@ namespace sw
             const string stem  = string{ StringUtil::trim( string_view{ result }.substr( 0, openAngle ) ) };
             const string inner = string{ StringUtil::trim( string_view{ result }.substr( openAngle + 1, closeAngle - openAngle - 1 ) ) };
 
-            const string         normStem     = normalize( stem );
-            const vector<string> listArgument = TypeSpelling::splitCommaRespectingAngles( inner );
-
-            StringBuilder<constant::buffer::kMax256> rebuilt;
-            rebuilt.append( normStem );
-            rebuilt.append( '<' );
-            for ( size_t index = 0; index < listArgument.size(); ++index )
+            vector<string> listArgument = TypeSpelling::splitCommaRespectingAngles( inner );
+            for ( string& argument : listArgument )
             {
-                if ( index > 0 )
-                    rebuilt.append( ", " );
-                rebuilt.append( normalize( listArgument[index] ) );
+                argument = normalize( argument );
             }
-            rebuilt.append( '>' );
-            return rebuilt.toString();
+            return TypeSpelling::joinTemplate( normalize( stem ), listArgument );
         }
 
         // 3) 사전(ReflectBuiltins 등)에서 직접 일치 확인

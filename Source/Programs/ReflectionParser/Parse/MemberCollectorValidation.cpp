@@ -135,7 +135,7 @@ namespace sw
         bool       bValid             = true;
         for ( const CollectedField& field : _listField )
         {
-            const string owner   = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, field._name );
+            const string owner   = TypeSpelling::joinScope( _pType->_fullyQualifiedName, field._name );
             const bool   bMarked = field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::Transient;
             if ( bMarked && bStateType == false )
             {

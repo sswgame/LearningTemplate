@@ -278,15 +278,13 @@ namespace sw
         {
             wrapper.appendFormat( "ContainerWrapperOf<%#>::getOfKind<%#>()", wrapperType, toCppExpr( prop._containerKind ) );
         }
-        const auto textOrNull = []( const string& text )
-        { return text.empty() ? string( "nullptr" ) : CodeEmit::quoted( text ); };
         StringBuilder<constant::buffer::kMax64> nested;
         if ( listLevel.empty() )
             nested.append( "nullptr" );
         else
             nested.appendFormat( "&kNested%#_0", propIndex );
         emit.linef( "static constexpr PropertyContainerDesc kContainer%#{ %#, %#, %#, %#, %# };", propIndex, toCppExpr( prop._containerKind ),
-                    textOrNull( _session._typeNameMap.normalize( prop._elementTypeName ) ), textOrNull( _session._typeNameMap.normalize( prop._keyTypeName ) ), wrapper.view(),
+                    CodeEmit::quotedOrNull( _session._typeNameMap.normalize( prop._elementTypeName ) ), CodeEmit::quotedOrNull( _session._typeNameMap.normalize( prop._keyTypeName ) ), wrapper.view(),
                     nested.view() );
         StringBuilder<constant::buffer::kMax64> address;
         address.appendFormat( "&kContainer%#", propIndex );
@@ -350,15 +348,15 @@ namespace sw
 
         // 칸 차례는 엔진 `PropertyBindingDesc` 와 같다.
         const string cells = CodeEmit::cellList( {
-            {prop._handleTargetTypeName.empty() ? string( "nullptr" ) : CodeEmit::quoted( prop._handleTargetTypeName ), "nullptr"},
-            {                                                                                               aliasTable, "nullptr"},
-            {                                                                                    aliasCount.toString(),      "0u"},
-            {                                                                                                 accessor, "nullptr"},
-            {                                                                                                repNotify, "nullptr"},
-            {                                                                                                   setBit, "nullptr"},
-            {                               prop._bIsBitField == SW_TRUE ? string( "sizeof( Self )" ) : string( "0u" ),      "0u"},
-            {                                                                                               stateValue, "nullptr"},
-            {                                                        string( prop._externalKey.empty() ? "0u" : "1u" ),      "0u"},
+            {                      CodeEmit::quotedOrNull( prop._handleTargetTypeName ), "nullptr"},
+            {                                                                aliasTable, "nullptr"},
+            {                                                     aliasCount.toString(),      "0u"},
+            {                                                                  accessor, "nullptr"},
+            {                                                                 repNotify, "nullptr"},
+            {                                                                    setBit, "nullptr"},
+            {prop._bIsBitField == SW_TRUE ? string( "sizeof( Self )" ) : string( "0u" ),      "0u"},
+            {                                                                stateValue, "nullptr"},
+            {                         string( prop._externalKey.empty() ? "0u" : "1u" ),      "0u"},
         } );
         if ( cells.empty() )
             return string( "nullptr" );

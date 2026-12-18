@@ -122,7 +122,7 @@ namespace sw
         {
             if ( prop._repNotify.empty() )
                 continue;
-            const string                 owner           = CursorReader::makeMemberOwnerName( type._fullyQualifiedName, prop._name );
+            const string                 owner           = TypeSpelling::joinScope( type._fullyQualifiedName, prop._name );
             const ParsedMethodSignature* pSignature      = DeclarationValidatorInternal::findMethodSignature( listMethodSignature, prop._repNotify, 1 );
             const bool                   bTakesOld       = pSignature != nullptr && pSignature->_listParameterTypeName.size() == 1;
             const bool                   bOldTypeDiffers = bTakesOld && pSignature->_listParameterTypeName[0] != prop._typeName;
@@ -144,7 +144,7 @@ namespace sw
         bool bValid = true;
         for ( const ParsedPropertyInfo& prop : type._listProperty )
         {
-            const string owner = CursorReader::makeMemberOwnerName( type._fullyQualifiedName, prop._name );
+            const string owner = TypeSpelling::joinScope( type._fullyQualifiedName, prop._name );
             // 기본값은 칸 하나에 넣는 대입으로 생성된다(`_pApplyDefault`) — 컨테이너는 읽기가 원소를 채우므로 기본값 자리가 없다.
             if ( prop._defaultValue.empty() == false && prop._bIsContainer == SW_TRUE )
             {
@@ -226,7 +226,7 @@ namespace sw
         {
             for ( const string& alias : prop._listAlias )
             {
-                const string owner = CursorReader::makeMemberOwnerName( type._fullyQualifiedName, prop._name );
+                const string owner = TypeSpelling::joinScope( type._fullyQualifiedName, prop._name );
                 for ( const ParsedPropertyInfo& other : listProperty )
                 {
                     if ( StringUtil::equals( alias, other._name, TextCase::IgnoreCase ) )

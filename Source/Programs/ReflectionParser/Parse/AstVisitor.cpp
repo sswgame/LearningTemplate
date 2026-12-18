@@ -14,6 +14,7 @@
 #include "Programs/ReflectionParser/Parse/MemberCollector.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
+#include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 namespace sw
 {
@@ -465,10 +466,9 @@ namespace sw
             const string spelling = CursorReader::findAnnotateAttribute( listCursor[index], annotation::kEnumerator._pPrefix );
             if ( spelling.empty() )
                 continue;
-            ParsedEnumeratorInfo&                    enumerator = inoutEnum._listEnumerator[index];
-            StringBuilder<constant::buffer::kMax256> owner;
-            owner.appendFormat( "%#::%#", inoutEnum._fullyQualifiedName, enumerator._name );
-            bValid = AnnotationLookup::applyAnnotation( spelling, enumerator, owner.view(), CursorReader::makeSourceSite( listCursor[index] ) ) && bValid;
+            ParsedEnumeratorInfo& enumerator = inoutEnum._listEnumerator[index];
+            const string          owner      = TypeSpelling::joinScope( inoutEnum._fullyQualifiedName, enumerator._name );
+            bValid                           = AnnotationLookup::applyAnnotation( spelling, enumerator, owner, CursorReader::makeSourceSite( listCursor[index] ) ) && bValid;
         }
         return bValid;
     }

@@ -61,15 +61,15 @@ namespace sw
         /** @brief 정규화 전에 떼어 낼 clang 수식어(`const ` · `class ` …)를 정합니다. parser_config 의 `type_strip_prefixes` 입니다. */
         void setStripPrefixes( const vector<string>& listPrefix ) { _listStripPrefix = listPrefix; }
 
+        /** @brief clang 수식어(`type_strip_prefixes` — const · class 등)와 참조를 제거합니다. 수식어 목록의 정본이라 컨테이너 규칙 맞추기도 이것을 거친다. */
+        string_view stripDecorations( string_view spelling ) const;
+
         /** @brief 등록 항목을 비웁니다. */
         void clear();
 
     private:
         /** @brief alias 키를 canonical 에 연결합니다. */
         void addKey( const string& key, const string& canonical );
-
-        /** @brief clang 수식어(const/class 등)와 참조를 제거합니다. */
-        string_view stripDecorations( string_view spelling ) const;
 
     private:
         unordered_map<string, string>            _mapAliasToCanonical;
