@@ -5,10 +5,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -32,40 +32,11 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 angle = MathUtil::toRadian( getFloat( _angleParam ) );
-            if ( MathUtil::abs( angle ) < MathUtil::kEpsilon )
-                return point._position;
-            const uint32  axis       = context._axisIndex;
-            const uint32  axisU      = ( axis + 1 ) % 3;
-            const uint32  axisV      = ( axis + 2 ) % 3;
-            const float32 length     = MeshModifier::getAxisLength( context );
-            const float32 lowerBound = MeshModifier::getComponent( context._bounds._min, axis );
-            const float32 lower      = lowerBound + MathUtil::min( getFloat( _lowerParam ), getFloat( _upperParam ) ) * length;
-            const float32 upper      = lowerBound + MathUtil::max( getFloat( _lowerParam ), getFloat( _upperParam ) ) * length;
-
-            const float32 direction = MathUtil::toRadian( getFloat( _directionParam ) );
-            const float32 cosDir    = MathUtil::cos( direction );
-            const float32 sinDir    = MathUtil::sin( direction );
-            const float32 coordU    = MeshModifier::getComponent( point._position, axisU );
-            const float32 coordV    = MeshModifier::getComponent( point._position, axisV );
-            const float32 bendX     = coordU * cosDir + coordV * sinDir; // 휘는 방향 성분
-            const float32 sideY     = -coordU * sinDir + coordV * cosDir;
-
-            const float32 height  = MeshModifier::getComponent( point._position, axis );
-            const float32 clamped = MathUtil::clamp( height, lower, upper );
-            const float32 radius  = length / angle;
-            const float32 phi     = clamped / radius;
-            const float32 cosPhi  = MathUtil::cos( phi );
-            const float32 sinPhi  = MathUtil::sin( phi );
-            const float32 extra   = height - clamped; // 범위 밖은 끝 접선을 따라 곧게
-            const float32 newX    = radius - ( radius - bendX ) * cosPhi + extra * sinPhi;
-            const float32 newH    = ( radius - bendX ) * sinPhi + extra * cosPhi;
-
-            float3 result = point._position;
-            MeshModifier::setComponent( result, axis, newH );
-            MeshModifier::setComponent( result, axisU, newX * cosDir - sideY * sinDir );
-            MeshModifier::setComponent( result, axisV, newX * sinDir + sideY * cosDir );
-            return result;
+            const uint32 axis = context._axisIndex;
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyBend( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _angleParam ), getFloat( _directionParam ),
+                                                                                         getFloat( _lowerParam ), getFloat( _upperParam ), MeshModifier::getAxisLowerBound( context ),
+                                                                                         MeshModifier::getAxisLength( context ) ),
+                                                axis );
         }
 
     private:

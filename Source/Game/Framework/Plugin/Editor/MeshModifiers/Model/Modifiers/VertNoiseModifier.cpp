@@ -5,11 +5,12 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/ValueNoise.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -35,13 +36,12 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 amplitude = getFloat( _amplitudeParam );
-            if ( MathUtil::abs( amplitude ) < MathUtil::kEpsilon )
-                return point._position;
             const uint32  seed   = static_cast<uint32>( getInt( _seedParam ) );
             const float32 drift  = getFloat( _speedParam ) * context.getTime();
             const float3  sample = point._position * getFloat( _frequencyParam ) + float3{ drift, drift * 0.5f, drift * 0.25f };
-            return point._position + point._normal * ( ValueNoise::sampleValue3D( sample, seed ) * amplitude );
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyVertNoise( MeshModifier::toAxisPoint( point._position, 0 ), MeshModifier::toAxisPoint( point._normal, 0 ),
+                                                                                              ValueNoise::sampleValue3D( sample, seed ), getFloat( _amplitudeParam ) ),
+                                                0 );
         }
 
     private:

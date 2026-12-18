@@ -5,10 +5,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -31,17 +31,11 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 height = getFloat( _heightParam );
-            const float32 radius = getFloat( _radiusParam );
-            if ( MathUtil::abs( height ) < MathUtil::kEpsilon || radius < MathUtil::kEpsilon )
-                return point._position;
             const uint32 axis   = context._axisIndex;
             float3       offset = point._position - getVector3( _centerParam );
             MeshModifier::setComponent( offset, axis, 0.0f );
-            const float32 ratio  = offset.getLength() / radius;
-            float3        result = point._position;
-            MeshModifier::setComponent( result, axis, MeshModifier::getComponent( result, axis ) + height * MathUtil::exp( -ratio * ratio ) );
-            return result;
+            return MeshModifier::fromAxisPoint(
+                shadermath::MeshModifierMath::applyHump( MeshModifier::toAxisPoint( point._position, axis ), offset.getLength(), getFloat( _heightParam ), getFloat( _radiusParam ) ), axis );
         }
 
     private:

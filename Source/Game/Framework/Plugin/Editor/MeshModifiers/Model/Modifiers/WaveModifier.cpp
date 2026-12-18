@@ -5,10 +5,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -33,17 +33,10 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 amplitude = getFloat( _amplitudeParam );
-            if ( MathUtil::abs( amplitude ) < MathUtil::kEpsilon )
-                return point._position;
-            const uint32  axis   = context._axisIndex;
-            const float32 coordU = MeshModifier::getComponent( point._position, ( axis + 1 ) % 3 );
-            const float32 phase  = MathUtil::toRadian( getFloat( _phaseParam ) + getFloat( _speedParam ) * context.getTime() );
-            const float32 angle  = MathUtil::kTwoPi * coordU / getFloat( _wavelengthParam ) + phase;
-            const float32 offset = amplitude * MathUtil::sin( angle ) * MathUtil::exp( -getFloat( _decayParam ) * MathUtil::abs( coordU ) );
-            float3        result = point._position;
-            MeshModifier::setComponent( result, axis, MeshModifier::getComponent( result, axis ) + offset );
-            return result;
+            const uint32 axis = context._axisIndex;
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyWave( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _amplitudeParam ), getFloat( _wavelengthParam ),
+                                                                                         getFloat( _phaseParam ), getFloat( _decayParam ), getFloat( _speedParam ), context.getTime(), false ),
+                                                axis );
         }
 
     private:

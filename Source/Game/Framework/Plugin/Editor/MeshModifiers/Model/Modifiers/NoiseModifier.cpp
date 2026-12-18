@@ -5,13 +5,13 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/ValueNoise.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
-#include "hash.hlsli" // GPU 판(mesh_modifier.hlsli)이 쓰는 값 노이즈 축 이동
+#include "hash.hlsli"               // GPU 판(mesh_modifier.hlsli)이 쓰는 값 노이즈 축 이동
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -40,16 +40,13 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 amplitude = getFloat( _amplitudeParam );
-            if ( amplitude < MathUtil::kEpsilon )
-                return point._position;
-            const uint32  seed     = static_cast<uint32>( getInt( _seedParam ) );
-            const float32 drift    = getFloat( _speedParam ) * context.getTime();
-            const float3  sample   = point._position * getFloat( _frequencyParam ) + float3{ drift, drift, drift };
-            const float3& strength = getVector3( _strengthParam );
-            const float3  noise    = ValueNoise::sampleVector3D( sample, seed );
-            const float3  offset{ noise._x * strength._x, noise._y * strength._y, noise._z * strength._z };
-            return point._position + offset * amplitude;
+            const uint32  seed   = static_cast<uint32>( getInt( _seedParam ) );
+            const float32 drift  = getFloat( _speedParam ) * context.getTime();
+            const float3  sample = point._position * getFloat( _frequencyParam ) + float3{ drift, drift, drift };
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyNoise( MeshModifier::toAxisPoint( point._position, 0 ),
+                                                                                          MeshModifier::toAxisPoint( ValueNoise::sampleVector3D( sample, seed ), 0 ),
+                                                                                          MeshModifier::toAxisPoint( getVector3( _strengthParam ), 0 ), getFloat( _amplitudeParam ) ),
+                                                0 );
         }
 
     private:

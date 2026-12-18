@@ -6,10 +6,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -36,40 +36,11 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 radius = getFloat( _radiusParam );
-            const float32 turns  = getFloat( _turnsParam );
-            if ( radius < MathUtil::kEpsilon || turns < MathUtil::kEpsilon )
-                return point._position;
-            const uint32  axis   = context._axisIndex;
-            const uint32  axisU  = ( axis + 1 ) % 3;
-            const uint32  axisV  = ( axis + 2 ) % 3;
-            const float32 start  = MeshModifier::getComponent( context._bounds._min, axis ) + getFloat( _startParam ) * MeshModifier::getAxisLength( context );
-            const float32 height = MeshModifier::getComponent( point._position, axis );
-            if ( height <= start )
-                return point._position;
-
-            const float32 direction = MathUtil::toRadian( getFloat( _directionParam ) );
-            const float32 cosDir    = MathUtil::cos( direction );
-            const float32 sinDir    = MathUtil::sin( direction );
-            const float32 coordU    = MeshModifier::getComponent( point._position, axisU );
-            const float32 coordV    = MeshModifier::getComponent( point._position, axisV );
-            const float32 rollX     = coordU * cosDir + coordV * sinDir; // 말리는 방향 성분
-            const float32 sideY     = -coordU * sinDir + coordV * cosDir;
-
-            const float32 arc    = height - start;
-            const float32 rolled = MathUtil::min( arc, turns * MathUtil::kTwoPi * radius );
-            const float32 extra  = arc - rolled; // 다 말린 뒤는 끝 접선을 따라 곧게
-            const float32 phi    = rolled / radius;
-            const float32 cosPhi = MathUtil::cos( phi );
-            const float32 sinPhi = MathUtil::sin( phi );
-            const float32 newX   = radius - ( radius - rollX ) * cosPhi + extra * sinPhi;
-            const float32 newH   = start + ( radius - rollX ) * sinPhi + extra * cosPhi;
-
-            float3 result = point._position;
-            MeshModifier::setComponent( result, axis, newH );
-            MeshModifier::setComponent( result, axisU, newX * cosDir - sideY * sinDir );
-            MeshModifier::setComponent( result, axisV, newX * sinDir + sideY * cosDir );
-            return result;
+            const uint32 axis = context._axisIndex;
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyRolled( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _radiusParam ), getFloat( _startParam ),
+                                                                                           getFloat( _turnsParam ), getFloat( _directionParam ), MeshModifier::getAxisLowerBound( context ),
+                                                                                           MeshModifier::getAxisLength( context ) ),
+                                                axis );
         }
 
     private:

@@ -11,8 +11,13 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "mesh_modifier_math.hlsli" // 모디파이어 점 변형 식(GPU 실행기 mesh_modifier.hlsli 와 한 벌)
+
 namespace sw::editor
 {
+    // 공유 식의 켜짐 문턱이 CPU 의 문턱(MathUtil::kEpsilon)과 같아야 GPU 미리보기와 굽기가 같은 점에서 꺼진다.
+    static_assert( shadermath::kModifierEpsilon == MathUtil::kEpsilon, "mesh_modifier_math.hlsli 의 kModifierEpsilon 이 MathUtil::kEpsilon 과 다르다" );
+
     namespace
     {
         struct MeshModifierInternal
@@ -693,14 +698,31 @@ namespace sw::editor
 
     float32 MeshModifier::getAxisLength( const MeshModifierContext& context )
     {
-        const float32 length = getComponent( context._bounds.getSize(), context._axisIndex );
-        return length > MathUtil::kEpsilon ? length : 1.0f;
+        return shadermath::MeshModifierMath::computeAxisLength( getComponent( context._bounds.getSize(), context._axisIndex ) );
     }
 
     float32 MeshModifier::getAxisFraction( const float3& point, const MeshModifierContext& context )
     {
-        const float32 lower = getComponent( context._bounds._min, context._axisIndex );
-        return ( getComponent( point, context._axisIndex ) - lower ) / getAxisLength( context );
+        return shadermath::MeshModifierMath::computeAxisFraction( getComponent( point, context._axisIndex ), getAxisLowerBound( context ), getAxisLength( context ) );
+    }
+
+    float32 MeshModifier::getAxisLowerBound( const MeshModifierContext& context )
+    {
+        return getComponent( context._bounds._min, context._axisIndex );
+    }
+
+    shadermath::ModifierAxisPoint MeshModifier::toAxisPoint( const float3& value, uint32 axisIndex )
+    {
+        return shadermath::MeshModifierMath::makeAxisPoint( getComponent( value, axisIndex ), getComponent( value, ( axisIndex + 1 ) % 3 ), getComponent( value, ( axisIndex + 2 ) % 3 ) );
+    }
+
+    float3 MeshModifier::fromAxisPoint( const shadermath::ModifierAxisPoint& point, uint32 axisIndex )
+    {
+        float3 result{ 0.0f, 0.0f, 0.0f };
+        setComponent( result, axisIndex, point._height );
+        setComponent( result, ( axisIndex + 1 ) % 3, point._u );
+        setComponent( result, ( axisIndex + 2 ) % 3, point._v );
+        return result;
     }
 
     void MeshModifier::computeFaceNormals( const vector<float3>& listPosition, vector<float3>& inoutListNormal )

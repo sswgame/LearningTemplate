@@ -5,10 +5,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -31,20 +31,12 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 angle = MathUtil::toRadian( getFloat( _angleParam ) );
-            if ( MathUtil::abs( angle ) < MathUtil::kEpsilon )
-                return point._position;
             const uint32 axis   = context._axisIndex;
             float3       radial = point._position;
             MeshModifier::setComponent( radial, axis, 0.0f );
-            const float32 distance = radial.getLength();
-            if ( distance < MathUtil::kEpsilon )
-                return point._position;
-            const float32 height = MeshModifier::getComponent( point._position, axis ) - MeshModifier::getComponent( context._bounds._min, axis );
-            const float32 target = MathUtil::max( distance + MathUtil::tan( angle ) * height, 0.0f );
-            float3        result = radial * ( target / distance );
-            MeshModifier::setComponent( result, axis, MeshModifier::getComponent( point._position, axis ) );
-            return result;
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyRadialSkew( MeshModifier::toAxisPoint( point._position, axis ), radial.getLength(), getFloat( _angleParam ),
+                                                                                               MeshModifier::getAxisLowerBound( context ) ),
+                                                axis );
         }
 
     private:

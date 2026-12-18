@@ -44,7 +44,7 @@ namespace sw::shadermath
     {
         return a < b ? a : b;
     }
-    // sin · cos 는 MathUtil 의 결정적 판이다. 부력처럼 시뮬레이션이 부르는 공유 식(gerstner.hlsli)이 구성마다 같은 비트를 내야 한다(MathUtil.h 삼각함수 주석).
+    // sin · cos · tan 은 MathUtil 의 결정적 판이다. 부력처럼 시뮬레이션이 부르는 공유 식(gerstner.hlsli)이 구성마다 같은 비트를 내야 한다(MathUtil.h 삼각함수 주석).
     [[nodiscard]] inline float32 sin( float32 radian )
     {
         return MathUtil::sin( radian );
@@ -52,6 +52,10 @@ namespace sw::shadermath
     [[nodiscard]] inline float32 cos( float32 radian )
     {
         return MathUtil::cos( radian );
+    }
+    [[nodiscard]] inline float32 tan( float32 radian )
+    {
+        return MathUtil::tan( radian );
     }
     using std::abs;
     using std::acos;

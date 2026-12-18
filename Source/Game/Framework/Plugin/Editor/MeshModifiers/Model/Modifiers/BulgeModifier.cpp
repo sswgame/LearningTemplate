@@ -5,10 +5,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -34,21 +34,11 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 amount = getFloat( _amountParam );
-            const float32 lower  = MathUtil::min( getFloat( _lowerParam ), getFloat( _upperParam ) );
-            const float32 upper  = MathUtil::max( getFloat( _lowerParam ), getFloat( _upperParam ) );
-            if ( MathUtil::abs( amount ) < MathUtil::kEpsilon || upper - lower < MathUtil::kEpsilon )
-                return point._position;
-            const float32 fraction = MeshModifier::getAxisFraction( point._position, context );
-            if ( fraction <= lower || fraction >= upper )
-                return point._position;
-            const float32 ratio   = ( fraction - lower ) / ( upper - lower );
-            const float32 profile = 1.0f - MathUtil::pow( MathUtil::abs( 2.0f * ratio - 1.0f ), getFloat( _curvatureParam ) );
-            const float32 scale   = MathUtil::max( 1.0f + amount * profile, 0.0f );
-            const uint32  axis    = context._axisIndex;
-            float3        result  = point._position * scale;
-            MeshModifier::setComponent( result, axis, MeshModifier::getComponent( point._position, axis ) );
-            return result;
+            const uint32 axis = context._axisIndex;
+            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyBulge( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _amountParam ), getFloat( _curvatureParam ),
+                                                                                          getFloat( _lowerParam ), getFloat( _upperParam ), MeshModifier::getAxisLowerBound( context ),
+                                                                                          MeshModifier::getAxisLength( context ) ),
+                                                axis );
         }
 
     private:

@@ -8,10 +8,10 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -36,44 +36,14 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32 progress = getFloat( _progressParam );
-            if ( progress < MathUtil::kEpsilon || context._bounds.isValid() == false )
-                return point._position;
-            const uint32 liftAxis = context._axisIndex;
-            uint32       flipAxis = getAxisIndex( _flipAxisParam );
-            if ( flipAxis == liftAxis )
-                flipAxis = ( liftAxis + 1 ) % 3;
-
-            const float32 minU  = MeshModifier::getComponent( context._bounds._min, flipAxis );
-            const float32 maxU  = MeshModifier::getComponent( context._bounds._max, flipAxis );
-            const float32 width = maxU - minU;
-            if ( width < MathUtil::kEpsilon )
-                return point._position;
-            const float32 radius = MathUtil::max( getFloat( _radiusParam ), 0.001f );
-            const float32 curl   = maxU - MathUtil::saturate( progress ) * width;
-            const float32 coordU = MeshModifier::getComponent( point._position, flipAxis );
-            const float32 arc    = coordU - curl;
-            if ( arc <= 0.0f )
-                return point._position;
-
-            const float32 height   = MeshModifier::getComponent( point._position, liftAxis );
-            const float32 halfTurn = MathUtil::kPi * radius;
-            float32       newU     = 0.0f;
-            float32       newH     = 0.0f;
-            if ( arc <= halfTurn )
-            {
-                const float32 theta = arc / radius;
-                newU                = curl + ( radius - height ) * MathUtil::sin( theta );
-                newH                = radius - ( radius - height ) * MathUtil::cos( theta );
-            }
-            else
-            {
-                newU = curl - ( arc - halfTurn );
-                newH = 2.0f * radius - height;
-            }
+            const uint32                        liftAxis = context._axisIndex;
+            const uint32                        flipAxis = shadermath::MeshModifierMath::selectOtherAxis( getAxisIndex( _flipAxisParam ), liftAxis );
+            const shadermath::ModifierPagePoint page     = shadermath::MeshModifierMath::applyPageFlip(
+                MeshModifier::getComponent( point._position, flipAxis ), MeshModifier::getComponent( point._position, liftAxis ), getFloat( _progressParam ), getFloat( _radiusParam ),
+                MeshModifier::getComponent( context._bounds._min, flipAxis ), MeshModifier::getComponent( context._bounds._max, flipAxis ), context._bounds.isValid() );
             float3 result = point._position;
-            MeshModifier::setComponent( result, flipAxis, newU );
-            MeshModifier::setComponent( result, liftAxis, newH );
+            MeshModifier::setComponent( result, flipAxis, page._coordinate );
+            MeshModifier::setComponent( result, liftAxis, page._height );
             return result;
         }
 
