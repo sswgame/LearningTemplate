@@ -28,6 +28,16 @@ namespace sw
     {
         struct GPUSceneInternal
         {
+            /** @brief 풀 밖 메시 @p mesh 의 자기 정점 · 인덱스 버퍼(렌더 프록시)를 배치 값 @p inoutBinding 에 겁니다. 프록시가 만들어져 있어야 한다. */
+            static void bindMeshBuffers( GPUMeshBatchBinding& inoutBinding, const Mesh& mesh )
+            {
+                const MeshRenderData& renderData = mesh.getRenderData();
+                inoutBinding._vertexBuffer       = renderData.getVertexBuffer();
+                inoutBinding._attributeOffset    = mesh.getAttributeStreamOffset();
+                inoutBinding._indexBuffer        = renderData.getIndexBuffer();
+                inoutBinding._indexStride        = renderData.getIndexStride();
+            }
+
             /**
              * @brief 배치마다 머리 원소의 프록시에 사본을 올리고(바뀐 것만), 그 상수 버퍼 인덱스와 텍스처 슬롯을 배치에 덧씁니다.
              * @details 머티리얼의 GPU 자원은 렌더 스레드만 만든다 — 게임 스레드는 불변 사본만 실어 보낸다(`MaterialRenderProxy`). 원소 업로드(g_SwMaterials)는
@@ -269,28 +279,11 @@ namespace sw
                 continue;
             // 만드는 쪽은 하나다 — 게임 스레드가 넘기기 전에 만든 스냅샷이면(동적 메시 밖) 여기서 다시 만들지 않는다. 없으면 그 쪽이 실패했다(그쪽이 이미 알렸다).
             const bool bCreatedBeforeHandoff = _snapshot._bMeshesCreatedBeforeHandoff == SW_TRUE && batch._mesh->isDynamic() == false;
-            if ( bCreatedBeforeHandoff )
-            {
-                if ( batch._mesh->getRenderData().isRHIValid() )
-                {
-                    gpu._vertexBuffer    = batch._mesh->getRenderData().getVertexBuffer();
-                    gpu._attributeOffset = batch._mesh->getAttributeStreamOffset();
-                    gpu._indexBuffer     = batch._mesh->getRenderData().getIndexBuffer();
-                    gpu._indexStride     = batch._mesh->getRenderData().getIndexStride();
-                }
-                else
-                {
-                    SW_LOG_ERROR_ONCE_ID( "GPUScene.MeshNotCreatedBeforeHandoff", "A mesh in the snapshot has no vertex buffer although the upload queue owns its creation - it is not drawn" );
-                }
-                continue;
-            }
-            if ( batch._mesh->getRenderData().initRHI( pDevice ) )
-            {
-                gpu._vertexBuffer    = batch._mesh->getRenderData().getVertexBuffer();
-                gpu._attributeOffset = batch._mesh->getAttributeStreamOffset();
-                gpu._indexBuffer     = batch._mesh->getRenderData().getIndexBuffer();
-                gpu._indexStride     = batch._mesh->getRenderData().getIndexStride();
-            }
+            const bool bReady                = bCreatedBeforeHandoff ? batch._mesh->getRenderData().isRHIValid() : batch._mesh->getRenderData().initRHI( pDevice );
+            if ( bReady )
+                GPUSceneInternal::bindMeshBuffers( gpu, *batch._mesh );
+            else if ( bCreatedBeforeHandoff )
+                SW_LOG_ERROR_ONCE_ID( "GPUScene.MeshNotCreatedBeforeHandoff", "A mesh in the snapshot has no vertex buffer although the upload queue owns its creation - it is not drawn" );
         }
     }
 
@@ -924,6 +917,10 @@ namespace sw
         {
             gpu._materialBuffer = nullptr;
             gpu._materialSRV    = kInvalidDescriptorIndex;
+            gpu._vertexBuffer   = nullptr; // 아래에서 풀을 놓는다. 다음 upload 가 다시 정한다
+            gpu._indexBuffer    = nullptr;
+            gpu._baseVertex     = 0;
+            gpu._firstIndex     = 0;
         }
         // 슬롯이 뷰 등록 해제와 버퍼 파괴를 순서까지 맞춰 처리한다. 손으로 풀어 쓰면 뷰 하나를 빠뜨려도 컴파일은 통과한다.
         _instances.release( pDevice );
@@ -941,13 +938,6 @@ namespace sw
         }
         _instanceSlotStream.release( pDevice );
         _instanceSlotStreamCapacity = 0;
-        for ( GPUMeshBatchBinding& gpu : _listBatchBinding )
-        {
-            gpu._vertexBuffer = nullptr; // 풀을 놓았다. 다음 upload 가 다시 정한다
-            gpu._indexBuffer  = nullptr;
-            gpu._baseVertex   = 0;
-            gpu._firstIndex   = 0;
-        }
         _cullVisible.release( pDevice );
         _cullLODState.release( pDevice );
         _cullArgs.release( pDevice );
