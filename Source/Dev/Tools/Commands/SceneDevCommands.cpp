@@ -109,9 +109,8 @@ namespace sw
                     }
                     return DevCommandReply::ok( string( reply.view() ) );
                 }
-                const bool bOn  = listArgument[1] == "on";
-                const bool bOff = listArgument[1] == "off";
-                if ( bOn == false && bOff == false )
+                bool bOn = false;
+                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 1, bOn ) == false )
                     return DevCommandFailure::invalidArguments();
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( layers.setLayerActive( listArgument[0], bOn ) == false )
@@ -119,7 +118,7 @@ namespace sw
                     reply.appendFormat( "the active scene does not declare data layer '%#'", listArgument[0] );
                     return DevCommandFailure::make( reply.view() );
                 }
-                reply.appendFormat( "data layer %# %#", listArgument[0], listArgument[1] );
+                reply.appendFormat( "data layer %# %#", listArgument[0], bOn ? "on" : "off" );
                 return DevCommandReply::ok( string( reply.view() ) );
             }
 

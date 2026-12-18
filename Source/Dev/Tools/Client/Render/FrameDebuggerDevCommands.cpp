@@ -50,14 +50,13 @@ namespace sw
                     return DevCommandFailure::make( "no renderer debug registry in this process" );
                 FrameDebuggerSettings settings    = pRegistry->getFrameDebugger();
                 const bool            bStepsEvent = listArgument.size() == 1 && ( listArgument[0] == "next" || listArgument[0] == "prev" );
-                if ( listArgument.size() == 1 && listArgument[0] == "off" )
+                bool                  bEnabled    = false;
+                const bool            bToggles    = listArgument.size() == 1 && DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 0, bEnabled );
+                if ( bToggles )
                 {
-                    settings._bEnabled = SW_FALSE;
-                }
-                else if ( listArgument.size() == 1 && listArgument[0] == "on" )
-                {
-                    settings           = FrameDebuggerSettings{};
-                    settings._bEnabled = SW_TRUE;
+                    if ( bEnabled )
+                        settings = FrameDebuggerSettings{}; // 켤 때는 멈춤 자리를 비운다
+                    settings._bEnabled = bEnabled ? SW_TRUE : SW_FALSE;
                 }
                 else if ( bStepsEvent )
                 {

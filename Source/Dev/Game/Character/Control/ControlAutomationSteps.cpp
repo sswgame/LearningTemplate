@@ -96,14 +96,10 @@ namespace sw
                 intent._moveUp       = params._up;
                 intent._controlYaw   = params._yaw.value_or( Radians::fromRadians( pPawn->getIntent()._controlYaw ) ).radians(); // 적지 않으면 지금 바라보는 쪽을 둔다
                 intent._controlPitch = params._pitch.value_or( Radians::fromRadians( pPawn->getIntent()._controlPitch ) ).radians();
-                string_view rest     = params._buttons;
-                while ( rest.empty() == false )
+                size_t      cursor   = 0;
+                string_view buttonName;
+                while ( StringUtil::takeToken( params._buttons, cursor, ",", StringUtil::kSplitTrimDropEmpty, buttonName ) )
                 {
-                    const size_t      comma      = rest.find( ',' );
-                    const string_view buttonName = StringUtil::trim( rest.substr( 0, comma ) );
-                    rest                         = comma == string_view::npos ? string_view{} : rest.substr( comma + 1 );
-                    if ( buttonName.empty() )
-                        continue;
                     const optional<int32> buttonIndex = pPawn->findButton( hashed_string( buttonName ) );
                     if ( buttonIndex.has_value() == false )
                     {
