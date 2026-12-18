@@ -683,7 +683,7 @@ namespace sw::editor
 
     bool EditorNetPlaySessionSubsystem::sendServerCommand( string_view command )
     {
-        return sendProcessCommand( kServerProcessIndex, command );
+        return sendProcessCommand( EditorNetPlayParams::kServerProcessIndex, command );
     }
 
     bool EditorNetPlaySessionSubsystem::sendProcessCommand( int32 processIndex, string_view command )

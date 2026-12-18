@@ -70,9 +70,6 @@ namespace sw::editor
     class SW_EDITOR_API MultiplayerSessionViewModel
     {
     public:
-        /** @brief 서버(전용 서버 · 리슨 호스트)의 프로세스 번호입니다. `EditorNetPlaySessionSubsystem::kServerProcessIndex` 와 같다(.cpp 의 static_assert 가 맞춘다). */
-        static constexpr int32 kServerProcessIndex = 0;
-
         /** @brief 에디터 문맥의 세션입니다. 문맥이 없으면 nullptr 입니다(감시 값 · 개발 명령 — 에디터 밖에서도 불린다). */
         static EditorNetPlaySessionSubsystem* findSession();
         /** @brief 돌고 있는 세션입니다. 문맥이 없거나 세션이 돌고 있지 않으면 nullptr 입니다(개발 명령이 "no multiplayer session is running" 으로 거절한다). */

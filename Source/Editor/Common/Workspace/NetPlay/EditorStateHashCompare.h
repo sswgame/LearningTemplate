@@ -14,6 +14,8 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
+
 #include "Engine/Scene/SceneObjectHash.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 
@@ -50,7 +52,7 @@ namespace sw::editor
     {
     public:
         /** @brief 이력 슬롯 수입니다(A · B). */
-        static constexpr int32 kSourceCount = 2;
+        static constexpr int32 kSourceCount = EditorNetPlayParams::kSyncSourceCount;
         /** @brief 채널에서 한 번에 묻는 틱 수의 상한입니다 — 서버 이력 용량보다 크면 가진 만큼만 온다. */
         static constexpr uint32 kMaxRequestedTicks = 65536;
         /** @brief 채널 연결 · 답을 기다리는 시한입니다. 이력이 길면 답이 크다. */

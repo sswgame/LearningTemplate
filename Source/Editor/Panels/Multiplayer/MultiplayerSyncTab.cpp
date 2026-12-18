@@ -8,6 +8,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
 #include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSyncViewModel.h"
 
@@ -23,7 +24,7 @@ namespace sw::editor
         struct MultiplayerSyncTabInternal
         {
             /** @brief 슬롯 이름입니다(탭 · 명령 답). */
-            static constexpr const utf8* kArrSourceName[MultiplayerSyncViewModel::kSourceCount] = { "A", "B" };
+            static constexpr const utf8* kArrSourceName[EditorNetPlayParams::kSyncSourceCount] = { "A", "B" };
         };
     } // namespace
 
@@ -61,13 +62,13 @@ namespace sw::editor
     private:
         MultiplayerSyncViewModel                _viewModel;
         MultiplayerSyncViewState                _viewState;
-        string                                  _channelName;                                        ///< 읽을 해시 줄 이름(편집 필드)
-        string                                  _arrPath[MultiplayerSyncViewModel::kSourceCount];    ///< 슬롯마다 파일 경로(편집 필드)
-        fixed_string<constant::buffer::kMax64>  _arrAddress[MultiplayerSyncViewModel::kSourceCount]; ///< 슬롯마다 채널 주소(편집 필드)
-        fixed_string<constant::buffer::kMax128> _arrToken[MultiplayerSyncViewModel::kSourceCount];   ///< 슬롯마다 채널 토큰(편집 필드)
-        string                                  _arrReplayPath;                                      ///< 재생할 `.swreplay` 경로(편집 필드)
-        int32                                   _replayStepCount;                                    ///< 재생 서버를 한 번에 진행할 틱 수(편집 필드)
-        uint8                                   _bChannelNameLoaded : 1;                             ///< 줄 이름 칸을 모델 값으로 한 번 채웠다
+        string                                  _channelName;                                       ///< 읽을 해시 줄 이름(편집 필드)
+        string                                  _arrPath[EditorNetPlayParams::kSyncSourceCount];    ///< 슬롯마다 파일 경로(편집 필드)
+        fixed_string<constant::buffer::kMax64>  _arrAddress[EditorNetPlayParams::kSyncSourceCount]; ///< 슬롯마다 채널 주소(편집 필드)
+        fixed_string<constant::buffer::kMax128> _arrToken[EditorNetPlayParams::kSyncSourceCount];   ///< 슬롯마다 채널 토큰(편집 필드)
+        string                                  _arrReplayPath;                                     ///< 재생할 `.swreplay` 경로(편집 필드)
+        int32                                   _replayStepCount;                                   ///< 재생 서버를 한 번에 진행할 틱 수(편집 필드)
+        uint8                                   _bChannelNameLoaded : 1;                            ///< 줄 이름 칸을 모델 값으로 한 번 채웠다
     };
 } // namespace sw::editor
 
@@ -179,7 +180,7 @@ namespace sw::editor
         if ( bEntered || ImGui::IsItemDeactivatedAfterEdit() )
             _viewModel.setHashChannel( _channelName.c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncChannel" ) );
-        for ( int32 sourceIndex = 0; sourceIndex < MultiplayerSyncViewModel::kSourceCount; ++sourceIndex )
+        for ( int32 sourceIndex = 0; sourceIndex < EditorNetPlayParams::kSyncSourceCount; ++sourceIndex )
         {
             drawSource( sourceIndex );
         }

@@ -20,6 +20,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
 #include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
 
@@ -79,7 +80,7 @@ namespace sw::editor
         , _viewState{}
         , _listTab{}
         , _tabGeneration{ constant::invalid_index::kUint32 }
-        , _targetProcessIndex{ MultiplayerSessionViewModel::kServerProcessIndex }
+        , _targetProcessIndex{ EditorNetPlayParams::kServerProcessIndex }
     {
     }
 

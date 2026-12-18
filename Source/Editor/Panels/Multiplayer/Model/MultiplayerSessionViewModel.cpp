@@ -16,8 +16,6 @@
 
 namespace sw::editor
 {
-    static_assert( MultiplayerSessionViewModel::kServerProcessIndex == EditorNetPlaySessionSubsystem::kServerProcessIndex, "the view model's server index follows the session" );
-
     namespace
     {
         struct MultiplayerSessionViewModelInternal

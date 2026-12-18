@@ -23,8 +23,6 @@
 
 namespace sw::editor
 {
-    static_assert( MultiplayerSyncViewModel::kSourceCount == EditorStateHashCompare::kSourceCount, "the view model's slot count follows the comparison" );
-
     namespace
     {
         struct MultiplayerSyncViewModelInternal
@@ -231,7 +229,7 @@ namespace sw::editor
     void MultiplayerSyncViewModel::gather( MultiplayerSyncViewState& outState ) const
     {
         const EditorStateHashCompare& compare = MultiplayerSyncViewModelInternal::getCompare();
-        for ( int32 sourceIndex = 0; sourceIndex < kSourceCount; ++sourceIndex )
+        for ( int32 sourceIndex = 0; sourceIndex < EditorNetPlayParams::kSyncSourceCount; ++sourceIndex )
         {
             const EditorStateHashSource& source = compare.getSource( sourceIndex );
             MultiplayerSyncSourceRow&    row    = outState._arrSource[sourceIndex];
@@ -253,7 +251,7 @@ namespace sw::editor
             row._label                                     = status._label;
             row._processIndex                              = processIndex;
             row._bRunning                                  = status._bRunning ? SW_TRUE : SW_FALSE;
-            for ( int32 sourceIndex = 0; sourceIndex < kSourceCount; ++sourceIndex )
+            for ( int32 sourceIndex = 0; sourceIndex < EditorNetPlayParams::kSyncSourceCount; ++sourceIndex )
             {
                 row._arrWaiting[sourceIndex] = _pClientQuery->isWaitingForHistory( sourceIndex, processIndex ) ? SW_TRUE : SW_FALSE;
             }

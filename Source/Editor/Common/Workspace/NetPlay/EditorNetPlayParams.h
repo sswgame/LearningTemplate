@@ -41,6 +41,10 @@ namespace sw::editor
         static constexpr int32 kMaxPlayerCount = 8;
         /** @brief 창 배치의 가장 작은 클라이언트 영역 한 변(픽셀)입니다. 세션 시작 검사가 본다. PROPERTY 의 Min · Max 는 리터럴만 받아 같은 값을 다시 적고, 테스트가 둘을 맞춘다. */
         static constexpr int32 kMinWindowSide = 64;
+        /** @brief 서버(전용 서버 · 리슨 호스트)의 프로세스 번호입니다. 클라이언트는 1 부터다. 세션과 Multiplayer 창 View 가 함께 보도록 이 값 헤더에 둔다. */
+        static constexpr int32 kServerProcessIndex = 0;
+        /** @brief Sync 탭이 견주는 상태 해시 이력 칸 수(A · B)입니다. `EditorStateHashCompare` 와 Sync 탭 View 가 함께 본다. */
+        static constexpr int32 kSyncSourceCount = 2;
 
         PROPERTY( Required )
         string _serverExecutablePath{}; ///< 비어 있으면 에디터 실행 파일 옆의 `Server`

@@ -286,7 +286,7 @@ namespace sw::editor
                 EditorWidgets::drawChip( text.c_str(), SW_THEME_COLOR( "Signal", "Warning" ) );
             }
             ImGui::TableNextColumn();
-            ImGui::TextUnformatted( processIndex == MultiplayerSessionViewModel::kServerProcessIndex ? "server" : ( status._bConnected != SW_FALSE ? "connected" : "-" ) );
+            ImGui::TextUnformatted( processIndex == EditorNetPlayParams::kServerProcessIndex ? "server" : ( status._bConnected != SW_FALSE ? "connected" : "-" ) );
             ImGui::TableNextColumn();
             ImGui::TextUnformatted( status._lastLine.c_str() );
         }
