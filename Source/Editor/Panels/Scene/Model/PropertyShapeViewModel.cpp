@@ -889,11 +889,30 @@ namespace sw::editor
 
     void PropertyShapeHandleSession::collectDeclarations( const TypeInfo& type, vector<PropertyShapeDecl>& outListDecl )
     {
+        // 선택한 오브젝트 · 컴포넌트마다 프레임마다 부른다 — 메타 글을 다시 풀지 않게 타입마다 모아 둔다. 핫 리로드가 타입을 바꾸면 세대가 올라 비운다.
+        // 알린 타입 목록도 주소가 열쇠라 함께 비운다. 다시 읽은 타입이 옛 주소에 놓여도 틀린 선언을 다시 알린다.
+        const uint32 generation = TypeRegistry::getGeneration();
+        if ( generation != _declarationGeneration )
+        {
+            _mapDeclaration.clear();
+            _listReportedType.clear();
+            _declarationGeneration = generation;
+        }
+        const auto cached = _mapDeclaration.find( &type );
+        if ( cached != _mapDeclaration.end() )
+        {
+            outListDecl = cached->second;
+            return;
+        }
         outListDecl.clear();
         const expected<void> result = PropertyShapeDecl::collect( type, outListDecl );
         if ( result.has_value() )
+        {
+            _mapDeclaration[&type] = outListDecl;
             return;
+        }
         outListDecl.clear();
+        _mapDeclaration[&type] = outListDecl; // 틀린 선언은 빈 목록으로 둔다 — 오류는 아래에서 한 번만 알린다
         if ( VectorUtil::contains( _listReportedType, &type ) )
             return;
         _listReportedType.push_back( &type );

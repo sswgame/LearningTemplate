@@ -641,6 +641,41 @@ SW_TEST_CASE( PropertyShapeTest, SequenceElementHandlesCarryTheirPathAndWriteOnl
 }
 
 /**
+ * @brief [PropertyShapeTest] 타입마다 모아 둔 선언은 타입 표 세대가 바뀌면 버린다 — 옛 세대에 빈 선언을 심어 두어도 손잡이는 다시 모은 선언으로 선다.
+ *        결함이면 핫 리로드 전에 모은 선언(옛 프로퍼티 포인터 · 옛 메타)을 계속 써 손잡이가 없거나 지워진 프로퍼티를 가리킨다
+ */
+SW_TEST_CASE( PropertyShapeTest, DeclarationCacheIsDroppedWhenTheTypeTableChanges )
+{
+    sw::PhysicsAssetBodyDef body;
+    body._listShape.resize( 1 );
+    body._listShape[0]._type        = sw::PhysicsShapeType3D::Box;
+    body._listShape[0]._halfExtents = sw::float3{ 0.5f, 0.5f, 0.5f };
+    const sw::TypeInfo* pBodyType   = sw::PhysicsAssetBodyDef::StaticType();
+    SW_REQUIRE_NOT_NULL( pBodyType );
+
+    sw::editor::PropertyShapeHandleSession session;
+    sw::vector<PropertyShapeHandle>        listHandle;
+    session.collectInstanceHandles( *pBodyType, &body, sw::editor::PropertyShapeFrame{}, 9, listHandle );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, listHandle.size() );
+    SW_REQUIRE_FALSE( session._mapDeclaration.empty() );
+
+    // 같은 세대에서는 모아 둔 선언을 쓴다 — 모든 타입에 빈 선언을 심으면 손잡이가 없다.
+    for ( auto& entry : session._mapDeclaration )
+    {
+        entry.second.clear();
+    }
+    listHandle.clear();
+    session.collectInstanceHandles( *pBodyType, &body, sw::editor::PropertyShapeFrame{}, 9, listHandle );
+    SW_EXPECT_EQUAL( size_t{ 0 }, listHandle.size() );
+
+    // 세대가 다르면 심은 선언을 버리고 메타데이터에서 다시 모은다.
+    session._declarationGeneration = sw::TypeRegistry::getGeneration() + 1;
+    listHandle.clear();
+    session.collectInstanceHandles( *pBodyType, &body, sw::editor::PropertyShapeFrame{}, 9, listHandle );
+    SW_EXPECT_EQUAL( size_t{ 6 }, listHandle.size() );
+}
+
+/**
  * @brief [PropertyShapeTest] 구조체 칸 하나의 손잡이 — 리버브 존의 볼륨 모양(`_volume`)은 고른 종류(상자)의 손잡이만 서고, 끌기는 그 칸의 필드를 쓴다.
  *        결함이면 구조체 칸 안의 선언을 보지 못해 볼륨에 손잡이가 없거나, 끌기가 컴포넌트 깊이 0 에서 같은 이름을 찾다 실패한다
  */

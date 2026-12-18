@@ -45,6 +45,26 @@ SW_TEST_CASE( BugReportTest, EnvironmentAndInputPropertiesRoundTrip )
     SW_EXPECT_NEAR( 2.0f, read._inputSeconds, 1.0e-3f );
 }
 
+/**
+ * @brief [BugReportTest] 여러 줄 메모는 info.txt 에 한 줄로 남는다 — 줄 바꿈은 공백이 되고, 메모 안의 `scene = …` 줄이 씬 칸을 덮지 않는다.
+ *        결함이면 둘째 줄부터 잃고 읽은 씬이 메모 글이 된다
+ */
+SW_TEST_CASE( BugReportTest, MultiLineNoteStaysOneProperty )
+{
+    const AbsolutePath folder = test::makeScratchPath( "SwBugReportMultiLineNote" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
+    BugReport written;
+    written._note      = "first\r\nscene = fake";
+    written._scenePath = "maps/real.scene";
+    SW_REQUIRE_TRUE( written.writeInfo( folder ) );
+
+    BugReport read;
+    SW_REQUIRE_TRUE( BugReport::readInfo( folder, read ) );
+    SW_EXPECT_EQUAL( string( "maps/real.scene" ), read._scenePath );
+    SW_EXPECT_TRUE( StringUtil::contains( read._note, "first" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( read._note, "scene = fake" ) );
+}
+
 /** @brief [BugReportTest] 환경 대조는 다른 칸만 `칸: 기록 -> 지금` 으로 낸다. 기록하지 못한 빈 칸은 대조하지 않는다 */
 SW_TEST_CASE( BugReportTest, EnvironmentMismatchListsOnlyDifferingProperties )
 {

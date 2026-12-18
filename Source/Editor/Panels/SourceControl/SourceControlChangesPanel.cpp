@@ -24,6 +24,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/SourceControl/Model/SourceControlChangesViewModel.h"
 
@@ -184,25 +185,30 @@ namespace sw::editor
         },
                                                                              kFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( tableHeight ) } ) )
         {
-            for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listChange.size() ); ++rowIndex )
+            EditorVirtualList virtualList( static_cast<int32>( listChange.size() ) ); // 에셋을 한꺼번에 가져오면 바뀐 파일이 수천 줄이다 — 보이는 줄만 그린다
+            while ( virtualList.step() )
             {
-                const SourceControlChange& change = listChange[rowIndex];
-                const EditorIDScope        idScope( static_cast<int32>( rowIndex ) );
-                ImGui::TableNextRow();
-                ImGui::TableSetColumnIndex( 0 );
-                if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( change._kind ), change._path == _selectedPath, EditorSelectableFlags::SpanAllColumns } ) )
+                for ( int32 rowPosition = virtualList.getBegin(); rowPosition < virtualList.getEnd(); ++rowPosition )
                 {
-                    _selectedPath = change._path;
-                    (void)sourceControl.requestDiff( change._path );
+                    const uint32               rowIndex = static_cast<uint32>( rowPosition );
+                    const SourceControlChange& change   = listChange[rowIndex];
+                    const EditorIDScope        idScope( rowPosition );
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex( 0 );
+                    if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( change._kind ), change._path == _selectedPath, EditorSelectableFlags::SpanAllColumns } ) )
+                    {
+                        _selectedPath = change._path;
+                        (void)sourceControl.requestDiff( change._path );
+                    }
+                    EditorAutomationMarks::recordFormat( "sourceControl.row.%#", rowIndex );
+                    ImGui::TableSetColumnIndex( 1 );
+                    if ( change._originalPath.empty() )
+                        ImGui::TextUnformatted( change._path.c_str() );
+                    else
+                        ImGui::Text( "%s  <-  %s", change._path.c_str(), change._originalPath.c_str() );
+                    ImGui::TableSetColumnIndex( 2 );
+                    ImGui::TextDisabled( "%s", change._bStaged ? "yes" : "-" );
                 }
-                EditorAutomationMarks::recordFormat( "sourceControl.row.%#", rowIndex );
-                ImGui::TableSetColumnIndex( 1 );
-                if ( change._originalPath.empty() )
-                    ImGui::TextUnformatted( change._path.c_str() );
-                else
-                    ImGui::Text( "%s  <-  %s", change._path.c_str(), change._originalPath.c_str() );
-                ImGui::TableSetColumnIndex( 2 );
-                ImGui::TextDisabled( "%s", change._bStaged ? "yes" : "-" );
             }
         }
         drawSelectedDetail();

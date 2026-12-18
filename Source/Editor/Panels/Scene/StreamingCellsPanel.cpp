@@ -17,6 +17,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Scene/Model/StreamingCellsViewModel.h"
 
@@ -122,17 +123,22 @@ namespace sw::editor
                                                                                  kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
-        for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _viewState._listViolation.size() ); ++rowIndex )
+        EditorVirtualList virtualList( static_cast<int32>( _viewState._listViolation.size() ) ); // 큰 월드는 위반이 수천 줄이다 — 보이는 줄만 그린다
+        while ( virtualList.step() )
         {
-            const StreamingCellViolationRow& violation = _viewState._listViolation[rowIndex];
-            const EditorIDScope              idScope( static_cast<int32>( rowIndex ) );
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex( 0 );
-            if ( EditorWidgets::drawSelectable( { violation._fromName.c_str(), false, EditorSelectableFlags::SpanAllColumns } ) )
-                _viewModel.selectViolationObjects( rowIndex );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorStreamingCells", "ViolationTip" ) );
-            ImGui::TableSetColumnIndex( 1 );
-            ImGui::TextUnformatted( violation._toName.c_str() );
+            for ( int32 rowPosition = virtualList.getBegin(); rowPosition < virtualList.getEnd(); ++rowPosition )
+            {
+                const uint32                     rowIndex  = static_cast<uint32>( rowPosition );
+                const StreamingCellViolationRow& violation = _viewState._listViolation[rowIndex];
+                const EditorIDScope              idScope( rowPosition );
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex( 0 );
+                if ( EditorWidgets::drawSelectable( { violation._fromName.c_str(), false, EditorSelectableFlags::SpanAllColumns } ) )
+                    _viewModel.selectViolationObjects( rowIndex );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorStreamingCells", "ViolationTip" ) );
+                ImGui::TableSetColumnIndex( 1 );
+                ImGui::TextUnformatted( violation._toName.c_str() );
+            }
         }
     }
 
@@ -152,24 +158,29 @@ namespace sw::editor
                                                                         kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
-        for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _viewState._listCell.size() ); ++rowIndex )
+        EditorVirtualList virtualList( static_cast<int32>( _viewState._listCell.size() ) ); // 셀은 월드 넓이의 제곱으로 는다 — 보이는 줄만 그린다
+        while ( virtualList.step() )
         {
-            const StreamingCellRow& cell = _viewState._listCell[rowIndex];
-            const EditorIDScope     idScope( static_cast<int32>( rowIndex ) );
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex( 0 );
-            fixed_string<constant::buffer::kMax64> label;
-            label.assignFormat( "%#, %#", cell._cellX, cell._cellZ );
-            if ( EditorWidgets::drawSelectable( { label.c_str(), false, EditorSelectableFlags::SpanAllColumns } ) )
-                _viewModel.selectCellObjects( rowIndex );
-            EditorAutomationMarks::recordFormat( "streamingCells.cell.%#", rowIndex );
-            ImGui::TableSetColumnIndex( 1 );
-            ImGui::Text( "%u", cell._objectCount );
-            ImGui::TableSetColumnIndex( 2 );
-            const Color stateColor = cell._state == StreamingCellPreviewState::Load ? SW_THEME_COLOR( "Signal", "Success" )
-                                   : cell._state == StreamingCellPreviewState::Keep ? SW_THEME_COLOR( "Signal", "Warning" )
-                                                                                    : SW_THEME_COLOR( "Base", "TextMuted" );
-            ImGui::TextColored( EditorColorUtil::toImVec4( stateColor ), "%s", LocalizedText::findEnum( cell._state ) );
+            for ( int32 rowPosition = virtualList.getBegin(); rowPosition < virtualList.getEnd(); ++rowPosition )
+            {
+                const uint32            rowIndex = static_cast<uint32>( rowPosition );
+                const StreamingCellRow& cell     = _viewState._listCell[rowIndex];
+                const EditorIDScope     idScope( rowPosition );
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex( 0 );
+                fixed_string<constant::buffer::kMax64> label;
+                label.assignFormat( "%#, %#", cell._cellX, cell._cellZ );
+                if ( EditorWidgets::drawSelectable( { label.c_str(), false, EditorSelectableFlags::SpanAllColumns } ) )
+                    _viewModel.selectCellObjects( rowIndex );
+                EditorAutomationMarks::recordFormat( "streamingCells.cell.%#", rowIndex );
+                ImGui::TableSetColumnIndex( 1 );
+                ImGui::Text( "%u", cell._objectCount );
+                ImGui::TableSetColumnIndex( 2 );
+                const Color stateColor = cell._state == StreamingCellPreviewState::Load ? SW_THEME_COLOR( "Signal", "Success" )
+                                       : cell._state == StreamingCellPreviewState::Keep ? SW_THEME_COLOR( "Signal", "Warning" )
+                                                                                        : SW_THEME_COLOR( "Base", "TextMuted" );
+                ImGui::TextColored( EditorColorUtil::toImVec4( stateColor ), "%s", LocalizedText::findEnum( cell._state ) );
+            }
         }
     }
 } // namespace sw::editor
