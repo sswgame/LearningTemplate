@@ -38,6 +38,10 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
+if __name__ == "__main__":
+    # 파일 경로로 불리면(옛 pre-push 훅) `common` 을 찾도록 Scripts 를 먼저 둔다. 아래 import 보다 늦으면 ModuleNotFoundError 로 push 가 막히고 훅도 다시 깔리지 않는다
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from common.config_file import read_json
 from common.automation_report_keys import ReportKey  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
@@ -359,8 +363,6 @@ def write_ok(project_root: Path, sha: str) -> int:
 
 if __name__ == "__main__":
     # shortcut: 옛 git 훅(파일 경로로 부른다) 자리 — 훅을 입구 꼴로 다시 깔고 이번 검사는 그대로 돈다(조용히 통과시키지 않는다). 모든 PC 의 훅이 바뀐 뒤 지운다.
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
-    from common.git import get_main_working_tree
     from environment_setup.git_hooks import install_pre_commit_hook
     from verify.verify_history import VerifyHistoryCommand
     install_pre_commit_hook(get_main_working_tree(Path.cwd()))
