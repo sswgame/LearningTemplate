@@ -137,6 +137,15 @@ namespace sw::editor
                 return outTarget._pType != nullptr;
             }
 
+            /** @brief 경로 칸 @p prop(인스턴스 @p pInstance)이 @p path 를 받으면 true 입니다 — `AssetRef<T>` 는 대상 종류(언리얼 `TSoftObjectPtr<T>`), 그 밖의 경로 칸은 `FileFilter`. */
+            static bool isAssetPathAccepted( const PropertyInfo& prop, const void* pInstance, string_view path )
+            {
+                if ( prop._typeName != hashed_string( AssetRefBase::kTypeName ) )
+                    return PropertyGridLayout::matchesFileFilter( prop._metadata->getEditor()._fileFilter, path );
+                const AssetRefBase* pRef = prop.getValuePointer<AssetRefBase>( pInstance );
+                return pRef != nullptr && AssetRefBase::isPathOfTarget( path, pRef->getTargetType() );
+            }
+
             /**
              * @brief 씬 대상 편집 하나를 적용합니다(게임 단계) — 대상을 id 로 다시 찾고, 경로를 풀어 쓰고, 모델의 쓰기 길대로 알린다(깊이 0 프로퍼티로).
              * @details 다중 선택은 깊이 0 프로퍼티를 통째로 나머지에 입힌다(되돌리기 구간도 그 단위다). 그 사이 사라진 대상은 조용히 건너뛰고,
@@ -409,19 +418,13 @@ namespace sw::editor
         }
         else
         {
-            GameObject* pObject = findSceneObject( target._scope, target._objectID );
-            if ( pObject == nullptr )
+            PropertyGridViewModelInternal::SceneTarget sceneTarget;
+            if ( PropertyGridViewModelInternal::resolveSceneTarget( target._scope, target._objectID, target._componentID, sceneTarget ) == false )
                 return false;
-            Component* pComponent = target._componentID != 0 ? pObject->findComponentByID( target._componentID ) : nullptr;
-            if ( target._componentID != 0 && pComponent == nullptr )
-                return false;
-            const TypeInfo* pType = pComponent != nullptr ? pComponent->getTypeInfo() : pObject->getTypeInfo();
-            if ( pType == nullptr )
-                return false;
-            _pObject    = pObject;
-            _pComponent = pComponent;
-            _pInstance  = pComponent != nullptr ? static_cast<void*>( pComponent ) : static_cast<void*>( pObject );
-            _pType      = pType;
+            _pObject    = sceneTarget._pObject;
+            _pComponent = sceneTarget._pComponent;
+            _pInstance  = sceneTarget._pInstance;
+            _pType      = sceneTarget._pType;
             _targetSalt = Hash::compute<HashAlgorithm::Local>( static_cast<uint64>( target._scope ), target._objectID, target._componentID );
             // 쓰기 요청은 포인터가 아니라 이 값으로 대상을 다시 찾는다(`submitEdit`).
             _targetScope       = target._scope;
@@ -457,7 +460,7 @@ namespace sw::editor
         return pInstance != nullptr && pInstance == _pInstance && ( _pComponent != nullptr || _pObject != nullptr );
     }
 
-    bool PropertyGridViewModel::isMixed( const PropertyInfo& prop )
+    bool PropertyGridViewModel::isMixed( const PropertyInfo& prop ) const
     {
         return _isMixed.isBound() && _isMixed( prop );
     }
@@ -1033,7 +1036,12 @@ namespace sw::editor
                                                         vector<PropertyGridGroup>& outListGroup )
     {
         PropertyGridViewModelInternal::filterGroups( listSource, nullptr, outListGroup, [this, instance, defaultInstance]( const PropertyGridItem& item )
-        { return isMixed( *item._pProperty ) || EditorDefaultObjectSubsystem::isDefaultValue( *item._pProperty, instance, defaultInstance ) == false; } );
+        { return isModifiedItem( item, instance, defaultInstance ); } );
+    }
+
+    bool PropertyGridViewModel::isModifiedItem( const PropertyGridItem& item, const ObjectAddress instance, const ObjectAddress defaultInstance ) const
+    {
+        return isMixed( *item._pProperty ) || EditorDefaultObjectSubsystem::isDefaultValue( *item._pProperty, instance, defaultInstance ) == false;
     }
 
     void PropertyGridViewModel::toggleFavorite( string_view favoriteKey )
@@ -1062,7 +1070,7 @@ namespace sw::editor
         for ( PropertyGridGroup& group : inoutListGroup )
         {
             VectorUtil::removeIf( group._listItem, [this, instance, defaultInstance]( const PropertyGridItem& item )
-            { return isMixed( *item._pProperty ) == false && EditorDefaultObjectSubsystem::isDefaultValue( *item._pProperty, instance, defaultInstance ); } );
+            { return isModifiedItem( item, instance, defaultInstance ) == false; } );
         }
         VectorUtil::removeIf( inoutListGroup, []( const PropertyGridGroup& group )
         { return group._listItem.empty(); } );
@@ -1135,15 +1143,7 @@ namespace sw::editor
     bool PropertyGridViewModel::canAcceptAssetPath( uint32 rowID, string_view path ) const
     {
         const RowBinding* pBinding = findValueBinding( rowID );
-        if ( pBinding == nullptr )
-            return false;
-        const PropertyInfo& prop = *pBinding->_pProp;
-        if ( prop._typeName == hashed_string( AssetRefBase::kTypeName ) )
-        {
-            const AssetRefBase* pRef = prop.getValuePointer<AssetRefBase>( pBinding->_instance.get() );
-            return pRef != nullptr && AssetRefBase::isPathOfTarget( path, pRef->getTargetType() );
-        }
-        return PropertyGridLayout::matchesFileFilter( prop._metadata->getEditor()._fileFilter, path );
+        return pBinding != nullptr && PropertyGridViewModelInternal::isAssetPathAccepted( *pBinding->_pProp, pBinding->_instance.get(), path );
     }
 
     bool PropertyGridViewModel::canPasteText( uint32 rowID, string_view text ) const
@@ -1481,12 +1481,11 @@ namespace sw::editor
             return;
         // 에디터의 에셋 색인에서 읽는다 — 팝업을 열 때마다 콘텐츠 트리를 걷지 않는다.
         EditorAssetClassifier::collectEntriesOnUIThread( EditorPaths::getAssetPaths(), outListEntry );
-        // 타입 있는 참조는 대상 종류가 거른다(언리얼 `TSoftObjectPtr<T>` 의 선택기와 같다). 그 밖의 경로 칸은 `FileFilter` 를 본다.
-        const PropertyInfo& prop = *pBinding->_pProp;
-        const AssetRefBase* pRef = prop._typeName == hashed_string( AssetRefBase::kTypeName ) ? prop.getValuePointer<AssetRefBase>( pBinding->_instance.get() ) : nullptr;
-        const string_view   fileFilter{ prop._metadata->getEditor()._fileFilter };
-        VectorUtil::removeIf( outListEntry, [pRef, fileFilter]( const EditorAssetIndexEntry& entry )
-        { return ( pRef != nullptr ? AssetRefBase::isPathOfTarget( entry._path, pRef->getTargetType() ) : PropertyGridLayout::matchesFileFilter( fileFilter, entry._path ) ) == false; } );
+        // 받는 종류만 남긴다 — 고른 뒤 쓰기(`setAssetPath`)와 같은 술어다.
+        const PropertyInfo& prop      = *pBinding->_pProp;
+        const void*         pInstance = pBinding->_instance.get();
+        VectorUtil::removeIf( outListEntry, [&prop, pInstance]( const EditorAssetIndexEntry& entry )
+        { return PropertyGridViewModelInternal::isAssetPathAccepted( prop, pInstance, entry._path ) == false; } );
     }
 
     bool PropertyGridViewModel::collectCatalogKeyEntries( uint32 rowID, vector<string>& outListID ) const

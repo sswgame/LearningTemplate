@@ -19,6 +19,7 @@
 #include "Editor/Common/Commands/Asset/EditorAssetIndexEntry.h"
 #include "Editor/Common/Commands/EditorCommandIDs.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
+#include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -111,11 +112,10 @@ namespace sw::editor
             {
                 EditorWidgets::drawTooltip( row._tooltip.c_str() );
             }
+            /** @brief 읽기 전용 값을 흐린 글로 그립니다(언리얼 Details 의 읽기 전용 칸). 이름표는 행 앞 열에 있다 — 글 위젯은 `##` 를 숨기지 않아 숨은 id 를 그리면 그대로 보인다. */
             void drawReadOnlyText( const PropertyValueRow& row, const utf8* pValue )
             {
-                ImGui::TextDisabled( "%s", _pLabel );
-                ImGui::SameLine();
-                ImGui::TextUnformatted( pValue != nullptr ? pValue : "" );
+                ImGui::TextDisabled( "%s", pValue != nullptr ? pValue : "" );
                 showTooltipIfHovered( row );
             }
             /** @brief 색 편집 플래그입니다. `ColorHDR` 이면 1 을 넘는 값을 받습니다. */
@@ -268,10 +268,7 @@ namespace sw::editor
                 EditorCommandSubsystem* pCommands = EditorCommandSubsystem::findInEditorScope();
                 if ( pCommands == nullptr )
                     return;
-                EditorCommandTarget target;
-                target._kind      = EditorCommandTargetKind::Asset;
-                target._hoveredID = EditorDragPayload::registerAssetID( PathText::normalizePath( assetPath ).str() );
-                (void)pCommands->execute( editorcommand::kAssetBrowseTo, target ); // 디스크에 없는 에셋이면 명령이 꺼져 있다
+                (void)pCommands->execute( editorcommand::kAssetBrowseTo, PropertyGridLayout::makeAssetCommandTarget( assetPath ) ); // 디스크에 없는 에셋이면 명령이 꺼져 있다
             }
 
         protected:

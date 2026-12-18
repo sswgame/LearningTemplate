@@ -57,6 +57,15 @@ namespace sw::editor
                 }
                 return nullptr;
             }
+
+            /** @brief 행 @p rowID 의 참조 값과 그 프로퍼티(@p outpProp)입니다. 행이 없거나 참조 칸이 아니면 nullptr 입니다. */
+            static const SceneObjectReference* findRowReference( const PropertyGridViewModel& model, uint32 rowID, const PropertyInfo*& outpProp )
+            {
+                MutableObjectAddress instance{ nullptr };
+                if ( model.findRowValue( rowID, instance, outpProp ) == false )
+                    return nullptr;
+                return outpProp->getValuePointer<SceneObjectReference>( instance.get() );
+            }
         };
     } // namespace
 
@@ -71,15 +80,12 @@ namespace sw::editor
 
     bool SceneObjectReferencePickerState::gatherPreview( const PropertyGridViewModel& model, uint32 rowID, SceneObjectReferencePickerState& outChoices )
     {
-        using Internal = SceneObjectReferencePickerStateInternal;
-        MutableObjectAddress instance{ nullptr };
-        const PropertyInfo*  pProp = nullptr;
-        if ( model.findRowValue( rowID, instance, pProp ) == false )
-            return false;
-        const PropertyInfo&         prop   = *pProp;
-        const SceneObjectReference* pValue = prop.getValuePointer<SceneObjectReference>( instance.get() );
+        using Internal                     = SceneObjectReferencePickerStateInternal;
+        const PropertyInfo*         pProp  = nullptr;
+        const SceneObjectReference* pValue = Internal::findRowReference( model, rowID, pProp );
         if ( pValue == nullptr )
             return false;
+        const PropertyInfo&   prop         = *pProp;
         const SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
 
         uint64                                  resolvedID{ 0 };
@@ -124,11 +130,8 @@ namespace sw::editor
     void SceneObjectReferencePickerState::gatherScenes( const PropertyGridViewModel& model, uint32 rowID, SceneObjectReferencePickerState& inoutChoices )
     {
         inoutChoices._listScene.clear();
-        MutableObjectAddress instance{ nullptr };
-        const PropertyInfo*  pProp = nullptr;
-        if ( model.findRowValue( rowID, instance, pProp ) == false )
-            return;
-        const SceneObjectReference* pValue = pProp->getValuePointer<SceneObjectReference>( instance.get() );
+        const PropertyInfo*         pProp  = nullptr;
+        const SceneObjectReference* pValue = SceneObjectReferencePickerStateInternal::findRowReference( model, rowID, pProp );
         if ( pValue == nullptr )
             return;
         for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneSubsystem>().getLoadedScenes() )
@@ -163,12 +166,11 @@ namespace sw::editor
 
     bool SceneObjectReferencePickerState::makeObjectValueText( const PropertyGridViewModel& model, uint32 rowID, uint64 objectID, string& outValueText )
     {
-        using Internal = SceneObjectReferencePickerStateInternal;
-        MutableObjectAddress instance{ nullptr };
+        using Internal              = SceneObjectReferencePickerStateInternal;
         const PropertyInfo*  pProp  = nullptr;
         Scene*               pScene = Internal::findObjectScene( objectID ); // 참조를 만들면 파일 id 를 새로 줄 수 있다
         SceneObjectReference candidate{};
-        const bool           bReferenceMade = pScene != nullptr && model.findRowValue( rowID, instance, pProp ) && SceneObjectReference::makeReference( *pScene, objectID, candidate );
+        const bool           bReferenceMade = pScene != nullptr && Internal::findRowReference( model, rowID, pProp ) != nullptr && SceneObjectReference::makeReference( *pScene, objectID, candidate );
         if ( bReferenceMade == false )
             return false;
         outValueText = Internal::formatValue( candidate, *pProp );

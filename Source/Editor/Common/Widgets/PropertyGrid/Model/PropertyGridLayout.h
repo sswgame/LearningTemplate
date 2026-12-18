@@ -21,6 +21,7 @@ namespace sw
 namespace sw::editor
 {
     class EditorListFilter;
+    struct EditorCommandTarget;
 
     /**
      * @brief 리플렉션 프로퍼티를 인스펙터에 표시하는 단위입니다. 표시 값은 저장 값에 `_scale` 을 곱한 값입니다.
@@ -169,6 +170,12 @@ namespace sw::editor
          * @details 경로 입력란이 드래그해 놓은 경로를 받을지 판단한다.
          */
         static bool matchesFileFilter( string_view filter, string_view path );
+
+        /**
+         * @brief 경로 칸 값 @p assetPath 를 콘텐츠 브라우저 에셋 명령(`asset.browseTo` · `asset.findReferences`)의 대상으로 만듭니다. 대상 id 는 끌기 · 콘텐츠 브라우저와 같은 에셋 페이로드 id 다.
+         * @details 에셋 id 가 아니면(빈 글 · 디스크 경로) 대상 항목이 없어 명령의 켜짐 판정이 끈다. 디스크에 없는 에셋도 그 판정(`hasFileTarget`)이 끈다.
+         */
+        static EditorCommandTarget makeAssetCommandTarget( string_view assetPath );
 
     private:
         /** @brief 경계 @p bound 를 형식 @p TInteger 로 바꿉니다. 형식의 범위를 넘으면 그 끝입니다(`static_cast` 의 넘침은 정의되지 않는다). */

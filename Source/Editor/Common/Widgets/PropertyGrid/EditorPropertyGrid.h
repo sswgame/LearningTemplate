@@ -196,7 +196,7 @@ namespace sw::editor
         void drawLastInvokeResult();
         /** @brief 메서드 줄 앞의 별(액션 즐겨찾기 토글)을 그리고 같은 줄을 잇습니다. 액션 즐겨찾기를 쓰지 않는 그리드는 그리지 않습니다. */
         void drawMethodFavoriteToggle( const TypeInfo* pTypeInfo, const FunctionInfo& method );
-        /** @brief 이 메서드를 목록에 그리면 true 입니다 — `CallInEditor` 이거나 진단 보기가 켜져 있을 때입니다. */
+        /** @brief 이 메서드를 목록에 그리면 true 입니다 — 생성자가 아니고 `CallInEditor` 이거나 진단 보기가 켜져 있을 때입니다. */
         [[nodiscard]] bool isMethodListed( const FunctionInfo& method ) const;
         /** @brief 메서드의 인자 입력란을 인자 슬롯마다 그립니다. */
         void drawMethodArgumentInputs( const FunctionInfo& method, vector<PropertyGridMethodArgumentSlot>& inoutListSlot );
@@ -219,6 +219,10 @@ namespace sw::editor
             AddKeyedElement,
         };
 
+        /** @brief 지울 수 있는 원소 행(@p row)의 지우기 단추를 그리고 누르면 지우기 @p edit 를 미룹니다(부모 행 · 원소 번호로). 같은 줄을 잇는다. */
+        void drawRemoveElementButton( const PropertyValueRow& row, PendingRowEdit edit );
+
+    private:
         /** @brief 메서드 하나의 인자 슬롯과 그 키 원문(타입 · 메서드 이름)입니다. 해시가 부딪혀 원문이 다르면 슬롯을 비우고 새 메서드 것으로 쓴다. */
         struct MethodArgumentSlots
         {

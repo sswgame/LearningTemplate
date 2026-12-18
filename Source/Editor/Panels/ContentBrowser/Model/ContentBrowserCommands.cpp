@@ -127,7 +127,7 @@ namespace sw::editor
     SW_EDITOR_COMMAND( AssetCopyRelativePath, "asset.copyRelativePath", &ContentBrowserCommandsInternal::copyRelativePath, &ContentBrowserCommandsInternal::hasTarget, NoScene, nullptr );
     SW_EDITOR_COMMAND( AssetCopyAbsolutePath, "asset.copyAbsolutePath", &ContentBrowserCommandsInternal::copyAbsolutePath, &ContentBrowserCommandsInternal::hasTarget, NoScene, nullptr );
     SW_EDITOR_COMMAND( AssetBrowseTo, editorcommand::kAssetBrowseTo, &ContentBrowserCommandsInternal::revealAsset, &ContentBrowserCommandsInternal::hasFileTarget, NoScene, nullptr );
-    SW_EDITOR_COMMAND( AssetFindReferences, "asset.findReferences", &ContentBrowserCommandsInternal::findReferences, &ContentBrowserCommandsInternal::hasFileTarget, NoScene, nullptr );
+    SW_EDITOR_COMMAND( AssetFindReferences, editorcommand::kAssetFindReferences, &ContentBrowserCommandsInternal::findReferences, &ContentBrowserCommandsInternal::hasFileTarget, NoScene, nullptr );
     SW_EDITOR_COMMAND( AssetShowDependencies, "asset.showDependencies", &ContentBrowserCommandsInternal::showDependencies, &ContentBrowserCommandsInternal::hasTextAssetTarget, NoScene, nullptr );
     SW_EDITOR_COMMAND( AssetLock, "asset.lock", &ContentBrowserCommandsInternal::lockAsset, &ContentBrowserCommandsInternal::canLock, NoScene, nullptr );
     SW_EDITOR_COMMAND( AssetUnlock, "asset.unlock", &ContentBrowserCommandsInternal::unlockAsset, &ContentBrowserCommandsInternal::canUnlock, NoScene, nullptr );

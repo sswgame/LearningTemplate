@@ -386,8 +386,10 @@ namespace sw::editor
         void keepModifiedProperties( ObjectAddress instance, ObjectAddress defaultInstance, const vector<PropertyGridGroup>& listSource, vector<PropertyGridGroup>& outListGroup );
         /** @brief 기본값과 같은 프로퍼티를 제자리에서 빼고, 남은 것이 없는 카테고리는 머리째 뺍니다. 다중 선택에서 값이 갈린 프로퍼티는 남깁니다. */
         void removeDefaultValued( ObjectAddress instance, ObjectAddress defaultInstance, vector<PropertyGridGroup>& inoutListGroup );
+        /** @brief @p item 이 기본값과 다르거나 다중 선택에서 값이 갈렸으면 true 입니다(바뀐 것만 보기 · 기본값 빼기가 함께 쓴다). */
+        bool isModifiedItem( const PropertyGridItem& item, ObjectAddress instance, ObjectAddress defaultInstance ) const;
         /** @brief 다중 선택에서 @p prop 값이 오브젝트마다 다르면 true 입니다. */
-        bool isMixed( const PropertyInfo& prop );
+        bool isMixed( const PropertyInfo& prop ) const;
         /** @brief 키 @p favoriteKey 가 즐겨찾기이면 true 입니다. */
         bool isFavorite( string_view favoriteKey ) const;
         /** @brief 행 @p rowID 의 편집을 묶은 대상에 알립니다 — 깊이 0 조상 프로퍼티로(`notifyPropertyEdited`). */

@@ -8,8 +8,12 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Common/Workspace/EditorDragPayload.h"
+
+#include "Engine/Content/AssetPaths.h"
 
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
@@ -191,6 +195,19 @@ namespace sw::editor
             return bMatched == false;
         } );
         return bMatched;
+    }
+
+    EditorCommandTarget PropertyGridLayout::makeAssetCommandTarget( string_view assetPath )
+    {
+        EditorCommandTarget target{};
+        target._kind         = EditorCommandTargetKind::Asset;
+        const string assetID = AssetPaths::normalizeAssetID( assetPath );
+        if ( assetID.empty() == false )
+        {
+            target._hoveredID = EditorDragPayload::registerAssetID( assetID );
+            target._listSelectedID.push_back( target._hoveredID );
+        }
+        return target;
     }
 
     string PropertyGridLayout::formatParameterList( const vector<FunctionParameterInfo>& listParameter )

@@ -16,6 +16,22 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        struct EditorNodeGraphRulesInternal
+        {
+            /** @brief @p inoutMin · @p inoutMax 를 노드 사각형 @p listRect 가 모두 들도록 넓힙니다. */
+            static void expandBounds( const vector<EditorGraphNodeRect>& listRect, float2& inoutMin, float2& inoutMax )
+            {
+                for ( const EditorGraphNodeRect& rect : listRect )
+                {
+                    inoutMin = float2{ MathUtil::min( inoutMin._x, rect._position._x ), MathUtil::min( inoutMin._y, rect._position._y ) };
+                    inoutMax = float2{ MathUtil::max( inoutMax._x, rect._position._x + rect._size._x ), MathUtil::max( inoutMax._y, rect._position._y + rect._size._y ) };
+                }
+            }
+        };
+    } // namespace
+
     float2 EditorNodeGraphRules::findTopLeft( const vector<float2>& listPosition )
     {
         SW_ASSERT( listPosition.empty() == false );
@@ -187,11 +203,7 @@ namespace sw::editor
             return false;
         float2 boundsMin = ioListRect[0]._position;
         float2 boundsMax = ioListRect[0]._position + ioListRect[0]._size;
-        for ( const EditorGraphNodeRect& rect : ioListRect )
-        {
-            boundsMin = float2{ MathUtil::min( boundsMin._x, rect._position._x ), MathUtil::min( boundsMin._y, rect._position._y ) };
-            boundsMax = float2{ MathUtil::max( boundsMax._x, rect._position._x + rect._size._x ), MathUtil::max( boundsMax._y, rect._position._y + rect._size._y ) };
-        }
+        EditorNodeGraphRulesInternal::expandBounds( ioListRect, boundsMin, boundsMax );
         const float2 center = ( boundsMin + boundsMax ) * 0.5f;
         if ( bDistribute == false )
         {
@@ -241,11 +253,7 @@ namespace sw::editor
             return false;
         float2 boundsMin = viewMin;
         float2 boundsMax = viewMax;
-        for ( const EditorGraphNodeRect& rect : listRect )
-        {
-            boundsMin = float2{ MathUtil::min( boundsMin._x, rect._position._x ), MathUtil::min( boundsMin._y, rect._position._y ) };
-            boundsMax = float2{ MathUtil::max( boundsMax._x, rect._position._x + rect._size._x ), MathUtil::max( boundsMax._y, rect._position._y + rect._size._y ) };
-        }
+        EditorNodeGraphRulesInternal::expandBounds( listRect, boundsMin, boundsMax );
         const float2 extent = boundsMax - boundsMin;
         if ( extent._x <= 0.0f || extent._y <= 0.0f )
             return false;
