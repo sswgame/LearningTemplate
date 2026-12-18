@@ -34,123 +34,6 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
-// EditorLabelLayout — 이 파일만 쓴다(한 파일 전용 도우미는 따로 헤더를 두지 않는다)
-namespace sw::editor
-{
-    /**
-     * @struct EditorLabelLayoutUtil
-     * @brief 이름을 폭 안의 줄로 나눕니다. 끊는 위치는 공백 · '_' · '-' · '.' 뒤가 먼저이고, 없을 때만 글자 단위입니다.
-     * @details ImGui 의 TextWrap 은 공백만 보므로 `nilecity` 같은 이름이 글자 가운데서 끊깁니다. 그리는 쪽은
-     *          `EditorWidgets::drawClampedLabel` 이고(마지막 줄 말줄임 · 전체 이름 툴팁), 여기는 어디서 끊는지만 정합니다.
-     */
-    struct EditorLabelLayoutUtil
-    {
-        /** @brief 글자열 너비를 측정하는 함수입니다(ImGui 는 CalcTextSize, 테스트는 글자 수 × 고정 폭). */
-        using MeasureFunc = float32 ( * )( string_view text, void* pUserData );
-
-        /**
-         * @brief @p text 를 @p width 안의 줄로 최대 @p maxLineCount 개 나눠 @p outListLine 에 채웁니다(먼저 비운다).
-         * @details 마지막 줄은 넘쳐도 남은 전부다 — 말줄임은 그리는 쪽이 한다. 줄 머리의 공백은 버린다. 빈 글은 빈 줄 하나다.
-         *          UTF-8 글자 가운데서 끊지 않는다.
-         */
-        static void breakLines( string_view text, float32 width, uint32 maxLineCount, MeasureFunc pfnMeasure, void* pUserData,
-                                vector<string_view>& outListLine );
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    namespace
-    {
-        struct EditorLabelLayoutInternal
-        {
-            /** @brief 이 글자 뒤에서 줄을 끊어도 되는가(단어 경계)입니다. */
-            static bool isBreakAfter( utf8 character ) { return character == ' ' || character == '_' || character == '-' || character == '.'; }
-
-            /** @brief 줄 머리의 공백을 건너뜁니다. */
-            static string_view skipLeadingSpace( string_view text )
-            {
-                size_t offset = 0;
-                while ( offset < text.size() && text[offset] == ' ' )
-                {
-                    ++offset;
-                }
-                return text.substr( offset );
-            }
-        };
-    } // namespace
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    void EditorLabelLayoutUtil::breakLines( string_view text, float32 width, uint32 maxLineCount, MeasureFunc pfnMeasure, void* pUserData,
-                                            vector<string_view>& outListLine )
-    {
-        outListLine.clear();
-        const bool bCannotWrapLabel = text.empty() || maxLineCount == 0 || pfnMeasure == nullptr;
-        if ( bCannotWrapLabel )
-        {
-            outListLine.push_back( text );
-            return;
-        }
-
-        string_view remaining = text;
-        while ( outListLine.size() + 1 < maxLineCount && pfnMeasure( remaining, pUserData ) > width )
-        {
-            // 폭에 들어가는 가장 긴 앞부분(글자 경계)을 찾는다. 첫 글자는 넘쳐도 싣는다 — 빈 줄이 끝없이 생기지 않게.
-            // 앞부분 폭은 길수록 줄지 않으므로 두 배씩 늘려 넘치는 자리를 잡고 그 사이를 이분 탐색한다. 글자마다 앞부분을 다시 재면 줄 길이의 제곱이다.
-            size_t fitEnd = 0;
-            (void)StringUtil::decodeUTF8( remaining, fitEnd );
-            size_t overEnd    = remaining.size(); // 남은 글 전체는 넘친다(반복 조건)
-            size_t step       = 1;
-            bool   bGalloping = true;
-            while ( fitEnd < overEnd )
-            {
-                size_t target = fitEnd + step;
-                if ( bGalloping == false || target >= overEnd )
-                {
-                    bGalloping = false;
-                    target     = fitEnd + ( overEnd - fitEnd ) / 2;
-                }
-                size_t probe = StringUtil::floorToUTF8Boundary( remaining, target );
-                if ( probe <= fitEnd )
-                {
-                    probe = fitEnd;
-                    (void)StringUtil::decodeUTF8( remaining, probe ); // 바로 다음 글자 경계
-                }
-                if ( probe >= overEnd )
-                    break; // 사이에 글자 경계가 없다
-                if ( pfnMeasure( remaining.substr( 0, probe ), pUserData ) > width )
-                {
-                    overEnd    = probe;
-                    bGalloping = false;
-                }
-                else
-                {
-                    fitEnd = probe;
-                    step *= 2;
-                }
-            }
-
-            // 그 안에서 마지막 단어 경계 뒤를 고른다. 없으면 글자 단위다.
-            size_t cut = fitEnd;
-            for ( size_t index = fitEnd; index > 0; --index )
-            {
-                if ( EditorLabelLayoutInternal::isBreakAfter( remaining[index - 1] ) )
-                {
-                    cut = index;
-                    break;
-                }
-            }
-            outListLine.push_back( remaining.substr( 0, cut ) );
-            remaining = EditorLabelLayoutInternal::skipLeadingSpace( remaining.substr( cut ) );
-            if ( remaining.empty() )
-                return;
-        }
-        outListLine.push_back( remaining );
-    }
-} // namespace sw::editor
-
 namespace sw::editor
 {
     namespace
@@ -179,10 +62,93 @@ namespace sw::editor
                 EditorAutomationMarks::recordRect( pMark, float2{ min.x, min.y }, float2{ fieldMax, max.y } );
             }
 
-            /** @brief ImGui 글꼴로 글자열 너비를 측정합니다(`EditorLabelLayoutUtil::MeasureFunc`). */
-            static float32 measureImGuiText( string_view text, void* /*pUserData*/ )
+            /** @brief ImGui 글꼴로 글자열 너비를 측정합니다. */
+            static float32 measureImGuiText( string_view text ) { return ImGui::CalcTextSize( text.data(), text.data() + text.size() ).x; }
+
+            /** @brief 이 글자 뒤에서 줄을 끊어도 되는가(단어 경계)입니다. */
+            static bool isBreakAfter( utf8 character ) { return character == ' ' || character == '_' || character == '-' || character == '.'; }
+
+            /** @brief 줄 머리의 공백을 건너뜁니다. */
+            static string_view skipLeadingSpace( string_view text )
             {
-                return ImGui::CalcTextSize( text.data(), text.data() + text.size() ).x;
+                size_t offset = 0;
+                while ( offset < text.size() && text[offset] == ' ' )
+                {
+                    ++offset;
+                }
+                return text.substr( offset );
+            }
+
+            /**
+             * @brief @p text 를 @p width 안의 줄로 최대 @p maxLineCount 개 나눠 @p outListLine 에 채웁니다(먼저 비운다).
+             * @details 끊는 위치는 공백 · '_' · '-' · '.' 뒤가 먼저이고, 없을 때만 글자 단위입니다. ImGui 의 TextWrap 은 공백만 보므로 `nilecity` 같은 이름이
+             *          글자 가운데서 끊긴다. 마지막 줄은 넘쳐도 남은 전부다(말줄임은 `drawClampedLabel` 이 한다). 줄 머리의 공백은 버린다. 빈 글은 빈 줄 하나다.
+             *          UTF-8 글자 가운데서 끊지 않는다.
+             */
+            static void breakLines( string_view text, float32 width, uint32 maxLineCount, vector<string_view>& outListLine )
+            {
+                outListLine.clear();
+                const bool bCannotWrapLabel = text.empty() || maxLineCount == 0;
+                if ( bCannotWrapLabel )
+                {
+                    outListLine.push_back( text );
+                    return;
+                }
+
+                string_view remaining = text;
+                while ( outListLine.size() + 1 < maxLineCount && measureImGuiText( remaining ) > width )
+                {
+                    // 폭에 들어가는 가장 긴 앞부분(글자 경계)을 찾는다. 첫 글자는 넘쳐도 싣는다 — 빈 줄이 끝없이 생기지 않게.
+                    // 앞부분 폭은 길수록 줄지 않으므로 두 배씩 늘려 넘치는 자리를 잡고 그 사이를 이분 탐색한다. 글자마다 앞부분을 다시 재면 줄 길이의 제곱이다.
+                    size_t fitEnd = 0;
+                    (void)StringUtil::decodeUTF8( remaining, fitEnd );
+                    size_t overEnd    = remaining.size(); // 남은 글 전체는 넘친다(반복 조건)
+                    size_t step       = 1;
+                    bool   bGalloping = true;
+                    while ( fitEnd < overEnd )
+                    {
+                        size_t target = fitEnd + step;
+                        if ( bGalloping == false || target >= overEnd )
+                        {
+                            bGalloping = false;
+                            target     = fitEnd + ( overEnd - fitEnd ) / 2;
+                        }
+                        size_t probe = StringUtil::floorToUTF8Boundary( remaining, target );
+                        if ( probe <= fitEnd )
+                        {
+                            probe = fitEnd;
+                            (void)StringUtil::decodeUTF8( remaining, probe ); // 바로 다음 글자 경계
+                        }
+                        if ( probe >= overEnd )
+                            break; // 사이에 글자 경계가 없다
+                        if ( measureImGuiText( remaining.substr( 0, probe ) ) > width )
+                        {
+                            overEnd    = probe;
+                            bGalloping = false;
+                        }
+                        else
+                        {
+                            fitEnd = probe;
+                            step *= 2;
+                        }
+                    }
+
+                    // 그 안에서 마지막 단어 경계 뒤를 고른다. 없으면 글자 단위다.
+                    size_t cut = fitEnd;
+                    for ( size_t index = fitEnd; index > 0; --index )
+                    {
+                        if ( isBreakAfter( remaining[index - 1] ) )
+                        {
+                            cut = index;
+                            break;
+                        }
+                    }
+                    outListLine.push_back( remaining.substr( 0, cut ) );
+                    remaining = skipLeadingSpace( remaining.substr( cut ) );
+                    if ( remaining.empty() )
+                        return;
+                }
+                outListLine.push_back( remaining );
             }
 
             /** @brief 애셋 슬롯 버튼 바탕(평소 · 호버)입니다. */
@@ -555,7 +521,7 @@ namespace sw::editor
     {
         const float32       width = labelWidth.computeScreen();
         vector<string_view> listLine;
-        EditorLabelLayoutUtil::breakLines( text, width, maxLineCount, &EditorWidgetsInternal::measureImGuiText, nullptr, listLine );
+        EditorWidgetsInternal::breakLines( text, width, maxLineCount, listLine );
         ImDrawList*   pDrawList  = ImGui::GetWindowDrawList();
         const float32 lineHeight = ImGui::GetTextLineHeight();
         ImVec2        cursor     = ImGui::GetCursorScreenPos();
@@ -573,7 +539,7 @@ namespace sw::editor
         const uint32 rowCount = maxLineCount > 0 ? maxLineCount : 1u;
         ImGui::Dummy( ImVec2{ width, lineHeight * static_cast<float32>( rowCount ) } );
         // 마지막 줄이 넘쳤거나(말줄임) 줄 수가 모자라 남은 글이 있으면 전체 이름을 툴팁으로 보인다.
-        const bool bLastLineOverflows = listLine.empty() == false && EditorWidgetsInternal::measureImGuiText( listLine.back(), nullptr ) > width;
+        const bool bLastLineOverflows = listLine.empty() == false && EditorWidgetsInternal::measureImGuiText( listLine.back() ) > width;
         if ( bLastLineOverflows && EditorWidgetsInternal::isTooltipHovered() )
             showTooltip( text );
     }

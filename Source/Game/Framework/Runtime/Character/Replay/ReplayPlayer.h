@@ -34,6 +34,13 @@ namespace sw
     class SW_GAME_API ReplayPlayer
     {
     public:
+        /** @brief 틱 하나의 기록 해시입니다(`.cpp` 의 해시 모으기도 쓴다). */
+        struct HashEntry
+        {
+            uint32 _tick{ 0 };
+            uint64 _hash{ 0 };
+        };
+
         ReplayPlayer();
 
         /**
@@ -109,13 +116,6 @@ namespace sw
             uint32 _tick{ 0 };
             size_t _chunkIndex{ 0 };
         };
-        /** @brief 틱 하나의 기록 해시입니다. */
-        struct HashEntry
-        {
-            uint32 _tick{ 0 };
-            uint64 _hash{ 0 };
-        };
-
         const ReplayFile*   _pFile;
         IIntentRewindWorld* _pWorld;
         vector<KeyEntry>    _listKey;       ///< 틱 오름차순

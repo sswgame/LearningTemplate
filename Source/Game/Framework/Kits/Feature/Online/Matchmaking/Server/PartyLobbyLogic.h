@@ -100,15 +100,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 로비가 시작됐음을 알립니다. 대기열 서비스의 전용 서버 배정이 받으며, 실패하면 `reopenLobby` 를 부릅니다. */
-    struct LobbyStartRequest
-    {
-        LobbySnapshot _lobby{};
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class PartyLobbyLogic
      * @brief 파티와 로비 로직입니다.
@@ -202,7 +193,8 @@ namespace sw
 
         void takeCompletions( vector<PartyLobbyCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
         void pollNotifications( vector<PartyLobbyNotification>& outListNotification ) { _notificationBuffer.moveAllTo( outListNotification ); }
-        void pollLobbyStarts( vector<LobbyStartRequest>& outListStart ) { _lobbyStartBuffer.moveAllTo( outListStart ); }
+        /** @brief 시작한 로비입니다. 대기열 서비스의 전용 서버 배정이 받으며, 실패하면 `reopenLobby` 를 부릅니다. */
+        void pollLobbyStarts( vector<LobbySnapshot>& outListLobby ) { _lobbyStartBuffer.moveAllTo( outListLobby ); }
         /** @brief 멤버가 바뀌어 대기열에서 빠져야 할 파티 티켓입니다. */
         void pollBrokenTickets( vector<uint64>& outListTicketID ) { _brokenTicketBuffer.moveAllTo( outListTicketID ); }
 
@@ -265,7 +257,7 @@ namespace sw
         unordered_map<AccountID, uint64>    _mapAccountToLobby; ///< 이 서버가 들여보낸 로비이다
         EventBuffer<PartyLobbyCompletion>   _completionBuffer;
         EventBuffer<PartyLobbyNotification> _notificationBuffer;
-        EventBuffer<LobbyStartRequest>      _lobbyStartBuffer;
+        EventBuffer<LobbySnapshot>          _lobbyStartBuffer;
         EventBuffer<uint64>                 _brokenTicketBuffer;
         CacheStoreRouter*                   _pRouter;
         Subscription                        _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)

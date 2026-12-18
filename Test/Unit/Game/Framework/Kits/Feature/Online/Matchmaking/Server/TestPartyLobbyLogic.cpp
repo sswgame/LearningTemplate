@@ -518,14 +518,14 @@ SW_TEST_CASE( PartyLobbyLogicTest, StartRequiresReadyAndReopens )
     SW_EXPECT_TRUE( rig.start( kAlice, lobbyID ) == MatchmakingResult::LobbyNotReady );
     SW_EXPECT_TRUE( rig.ready( kBob, lobbyID ) == MatchmakingResult::Ok );
 
-    vector<LobbyStartRequest> listStart;
+    vector<LobbySnapshot> listStart;
     rig._service.pollLobbyStarts( listStart );
     SW_EXPECT_TRUE( listStart.empty() );
     SW_EXPECT_TRUE( rig.start( kAlice, lobbyID ) == MatchmakingResult::Ok );
     rig._service.pollLobbyStarts( listStart );
     SW_REQUIRE_EQUAL( size_t( 1 ), listStart.size() );
-    SW_EXPECT_EQUAL( lobbyID, listStart[0]._lobby._lobbyID );
-    SW_EXPECT_TRUE( listStart[0]._lobby._state == LobbyState::Starting );
+    SW_EXPECT_EQUAL( lobbyID, listStart[0]._lobbyID );
+    SW_EXPECT_TRUE( listStart[0]._state == LobbyState::Starting );
 
     SW_EXPECT_TRUE( rig.join( kCarol, lobbyID )._result.hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.start( kAlice, lobbyID ).hasError( OnlineError::kInvalidRequest ) );

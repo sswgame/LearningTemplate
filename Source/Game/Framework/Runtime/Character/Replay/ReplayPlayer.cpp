@@ -24,13 +24,6 @@ namespace sw
             /** @brief 기록 dt 합의 상한(약 3 년)입니다. int64 나노초(약 292 년)에 넉넉히 들어간다. */
             static constexpr Duration kMaxRecordedLength = Duration::fromSeconds( int64{ 100'000'000 } );
 
-            /** @brief 틱 하나의 기록 해시입니다. */
-            struct TickHash
-            {
-                uint32 _tick{ 0 };
-                uint64 _hash{ 0 };
-            };
-
             /** @brief 상태 해시 덩이 하나(u64 하나)를 읽습니다. 8 바이트가 아니면 false 입니다. */
             static bool readHash( const ReplayChunk& chunk, uint64& outHash )
             {
@@ -40,7 +33,7 @@ namespace sw
             }
 
             /** @brief @p file 의 상태 해시를 틱 오름차순으로 모으고 같은 틱은 처음 것만 남깁니다. 깨진 덩이가 있으면 그 틱을 @p outBadTick 에 두고 false 입니다. */
-            static bool collectHashes( const ReplayFile& file, vector<TickHash>& outListHash, uint32& outBadTick )
+            static bool collectHashes( const ReplayFile& file, vector<ReplayPlayer::HashEntry>& outListHash, uint32& outBadTick )
             {
                 outListHash.clear();
                 for ( const ReplayChunk& chunk : file.getChunks() )
@@ -53,11 +46,11 @@ namespace sw
                         outBadTick = chunk._tick;
                         return false;
                     }
-                    outListHash.push_back( TickHash{ chunk._tick, hash } );
+                    outListHash.push_back( ReplayPlayer::HashEntry{ chunk._tick, hash } );
                 }
-                std::stable_sort( outListHash.begin(), outListHash.end(), []( const TickHash& lhs, const TickHash& rhs )
+                std::stable_sort( outListHash.begin(), outListHash.end(), []( const ReplayPlayer::HashEntry& lhs, const ReplayPlayer::HashEntry& rhs )
                 { return lhs._tick < rhs._tick; } );
-                outListHash.erase( std::unique( outListHash.begin(), outListHash.end(), []( const TickHash& lhs, const TickHash& rhs )
+                outListHash.erase( std::unique( outListHash.begin(), outListHash.end(), []( const ReplayPlayer::HashEntry& lhs, const ReplayPlayer::HashEntry& rhs )
                 { return lhs._tick == rhs._tick; } ),
                                    outListHash.end() );
                 return true;
@@ -346,9 +339,9 @@ namespace sw
 
     expected<optional<uint32>> ReplayPlayer::findFirstHashMismatch( const ReplayFile& left, const ReplayFile& right )
     {
-        vector<ReplayPlayerInternal::TickHash> listLeft;
-        vector<ReplayPlayerInternal::TickHash> listRight;
-        uint32                                 badTick = 0;
+        vector<HashEntry> listLeft;
+        vector<HashEntry> listRight;
+        uint32            badTick = 0;
         if ( ReplayPlayerInternal::collectHashes( left, listLeft, badTick ) == false || ReplayPlayerInternal::collectHashes( right, listRight, badTick ) == false )
         {
             StringBuilder<constant::buffer::kMax64> detail;
@@ -372,9 +365,9 @@ namespace sw
         }
         while ( leftIndex < listLeft.size() && rightIndex < listRight.size() )
         {
-            const ReplayPlayerInternal::TickHash& leftHash  = listLeft[leftIndex];
-            const ReplayPlayerInternal::TickHash& rightHash = listRight[rightIndex];
-            const uint32                          tick      = MathUtil::min( leftHash._tick, rightHash._tick );
+            const HashEntry& leftHash  = listLeft[leftIndex];
+            const HashEntry& rightHash = listRight[rightIndex];
+            const uint32     tick      = MathUtil::min( leftHash._tick, rightHash._tick );
             if ( tick > lastTick )
                 break;
             if ( leftHash._tick != rightHash._tick || leftHash._hash != rightHash._hash )

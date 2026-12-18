@@ -193,6 +193,7 @@ namespace sw
             static constexpr const utf8* kStandardInput  = "StandardInput";
             static constexpr const utf8* kDevConsole     = "DevConsole";
             static constexpr const utf8* kDebugChannel   = "DebugChannel";
+            static constexpr const utf8* kShutdownSignal = "ShutdownSignal";
             /** @brief 클라이언트 산출물에 없어야 할 표식(`BuildTargetImageTest`)입니다. 서버 실행 파일 자신도 서버 전용입니다. */
             static constexpr utf8 kArrServerImageMarker[] = "sw-server-only-module:Server";
             /** @brief 이 종료 까닭은 접속이 비기를 기다린다. 오케스트레이터의 종료 신호만 — 사람이 내린 것(콘솔 · Ctrl+C) · 테스트 틱 상한 · OS 가 시한을 주는 창 닫기 · 시스템 종료는 바로 내린다. */
@@ -209,23 +210,6 @@ namespace sw
             }
         };
         const ServerImageMarker s_serverImageMarker{};
-
-        /**
-         * @brief 호스트 범위의 종료 신호 처리기(POSIX SIGTERM · SIGINT, Windows 콘솔 제어)입니다. 엔진보다 먼저 걸고 엔진 종료가 끝난 뒤 뗀다.
-         * @details 걸지 못해도 서버는 선다(표준 입력 `quit` 로 끝낸다) — 로거가 서기 전이라 로그 아래 층(`SW_LOW_LEVEL_WARNING`)로 알린다. 떼기는 건 것이 없으면 아무것도 하지 않는다.
-         */
-        class ShutdownSignalSubsystem final : public Subsystem
-        {
-        public:
-            SubsystemInitResult initializeSubsystem() override
-            {
-                if ( ShutdownSignal::install() == false )
-                    SW_LOW_LEVEL_WARNING( "Shutdown signal handlers are not installed - stop the server with the 'quit' console command" );
-                return SubsystemInitResult::Succeeded;
-            }
-            void        shutdownSubsystem() override { ShutdownSignal::uninstall(); }
-            const utf8* getSubsystemName() const override { return "ShutdownSignal"; }
-        };
     } // namespace
 
     /**
@@ -371,7 +355,19 @@ namespace sw
         _startTime = MonotonicClock::now();
         // 호스트 범위를 먼저 세운다 — 엔진 범위의 부모다. 엔진의 `ModuleLoadStage` 단계가 여기서 모듈 라이브러리 창구를 찾아 서버 대상 모듈을 올린다(`loadModuleLibraries`).
         // 종료 신호 처리기도 이 범위에 둔다 — 엔진 종료가 끝날 때까지 걸려 있어야 하고, 기동 중에 온 신호는 깃발로 남아 루프 첫 바퀴가 정상 종료한다.
-        _launch.getHostScope().emplaceSubsystem<ShutdownSignalSubsystem>();
+        // 걸지 못해도 서버는 선다(표준 입력 `quit` 로 끝낸다). 로거가 서기 전이라 낮은 층 보고로 알린다. 형식 하나에 인스턴스가 여럿인 서비스라 형식으로 찾게 하지 않는다(`add`).
+        {
+            const ScopedMemoryTag memoryScope{ DelegateHostSubsystem::kSubsystemMemoryTag };
+            (void)_launch.getHostScope().add( make_unique<DelegateHostSubsystem>(
+                ServerAppInternal::kShutdownSignal, span<const utf8* const>{}, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, []()
+            {
+                if ( ShutdownSignal::install() == false )
+                    SW_LOW_LEVEL_WARNING( "Shutdown signal handlers are not installed - stop the server with the 'quit' console command" );
+                return true;
+            } ),
+                SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, []()
+            { ShutdownSignal::uninstall(); } ) ) );
+        }
         // 개발 계층(핫 리로드 · 개발 도구 · 개발 조종)은 DevTools.dll 이 구현한다 — ModuleManager 는 DevTools 를 보지 않아 호스트가 만들어 넘긴다. 배포는 짓지 않는다.
         unique_ptr<IHostDevLayer> pDevLayer;
         if constexpr ( build::kShipping == false )

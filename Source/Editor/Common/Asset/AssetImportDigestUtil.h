@@ -122,7 +122,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    /** @brief 바뀐 원본 하나와 그 결과입니다(`AssetSourceBatch`). */
+    /** @brief 바뀐 원본 하나와 그 결과입니다(`AssetSourceBatch`, 임포트 잡 결과 `EditorAssetImportResult` 의 원소). */
     struct AssetSourceBatchItem
     {
         string               _relativePath{};        ///< 콘텐츠 루트 기준 원본 경로

@@ -919,7 +919,7 @@ namespace sw
                 case PartyLobbyOperation::LobbyStart:
                 {
                     notifyLobby( lobby, kInvalidAccountID );
-                    _lobbyStartBuffer.push( LobbyStartRequest{ lobby } );
+                    _lobbyStartBuffer.push( lobby );
                     break;
                 }
                 default:

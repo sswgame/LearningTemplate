@@ -210,9 +210,9 @@ namespace sw
 
         _listLobbyStartScratch.clear();
         _pPartyLobby->pollLobbyStarts( _listLobbyStartScratch );
-        for ( const LobbyStartRequest& start : _listLobbyStartScratch )
+        for ( const LobbySnapshot& lobby : _listLobbyStartScratch )
         {
-            _pQueue->placeLobby( start._lobby, now );
+            _pQueue->placeLobby( lobby, now );
         }
         _listBrokenTicketScratch.clear();
         _pPartyLobby->pollBrokenTickets( _listBrokenTicketScratch );

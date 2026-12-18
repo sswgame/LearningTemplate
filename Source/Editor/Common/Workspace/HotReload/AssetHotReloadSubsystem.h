@@ -15,6 +15,7 @@
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 
 #include "Editor/Common/EditorSubsystem.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetImportJob.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 #include "Engine/Content/AssetID.h"
@@ -35,11 +36,8 @@ namespace sw
 
 namespace sw::editor
 {
-    struct EditorAssetImportResult;
-
     class AssetIdentityReadJob;
     class AssetReferenceTracker;
-    class EditorAssetImportJob;
     class EditorAssetIndex;
 
     /**
@@ -233,13 +231,6 @@ namespace sw::editor
         void routeChangedFile( string relativePath );
 
     private:
-        /** @brief 잡에 올렸거나 기다리는 원본 하나와 그 임포터입니다. */
-        struct ImportRequest
-        {
-            string                       _relativePath;
-            AssetSourceBatchImporterFunc _pfnImport{ nullptr };
-        };
-
         /** @brief 바뀐 파일을 반영합니다(`applyChangedFile`). 에디터가 저장하며 이미 반영한 그 내용이면(`applySavedAsset` 의 내용 해시) 건너뛴다. */
         void handleChangedFile( const string& relativePath );
         /** @brief 바뀐 파일의 캐시를 다시 읽고(`reloadChangedAsset`) 그것을 펼쳐 넣은 로드된 에셋을 연쇄로 다시 읽습니다(`reloadDependents`). */
@@ -282,8 +273,8 @@ namespace sw::editor
         unordered_map<string, uint64>        _mapAppliedContentHash; ///< `applySavedAsset` 이 반영한 파일(루트 기준 경로, 소문자)의 내용 해시
         uint64                               _cascadeReloadCount;    ///< 연쇄로 다시 읽은 에셋의 누적 수
         unique_ptr<EditorAssetImportJob>     _pImportJob;
-        vector<ImportRequest>                _listQueuedImport;          ///< 아직 잡에 싣지 않은 원본(중복 없음)
-        vector<ImportRequest>                _listRunningImport;         ///< 지금 도는 잡의 원본
+        vector<EditorAssetImportItem>        _listQueuedImport;          ///< 아직 잡에 싣지 않은 원본(중복 없음)
+        vector<EditorAssetImportItem>        _listRunningImport;         ///< 지금 도는 잡의 원본
         vector<string>                       _listDeferredFile;          ///< 임포트가 도는 동안 미룬 바뀐 파일(중복 없음)
         vector<OverwriteQuestion>            _listOverwriteQuestion;     ///< 답을 기다리는 덮어쓰기 질문(`answerOverwrite`)
         unordered_set<string>                _uniqueSetQueuedImportKey;  ///< `_listQueuedImport` 의 중복 검사 키(소문자 경로). 목록과 같이 바꾼다
