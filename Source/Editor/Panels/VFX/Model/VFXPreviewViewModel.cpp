@@ -19,6 +19,8 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -102,12 +104,12 @@ namespace sw::editor
     {
         if ( _pDocument->saveToFile( writer, _loadedDiskPath ) == false )
         {
-            _status = "The effect could not be saved - see the log";
+            _status = SW_LOCKEY( "EdStatus", "VFXSaveFailed" );
             return false;
         }
         (void)updateContentHash( _loadedDiskPath, _loadedContentHash ); // 내가 쓴 글이다 — 자동 갱신이 문서를 다시 읽어 되돌리기를 비우지 않게
         requestResync();                                                // 저장 뒤 공유 캐시가 다시 읽은 효과를 미리보기에 다시 건다
-        _status = "Saved";
+        _status = SW_LOCKEY( "EdStatus", "Saved" );
         return true;
     }
 
@@ -252,15 +254,15 @@ namespace sw::editor
             const expected<GameObject*> spawned = _target.respawn( *pManager );
             if ( spawned.has_value() == false )
             {
-                _status = toString( spawned.error() );
+                _status = SW_LOCKEYFORMAT( "EdStatus", "PreviewPrefabSpawnFailed", TextArgumentList().addText( "path", _target.getActivePath() ) );
                 return;
             }
             if ( *spawned == nullptr )
             {
-                _status = "Target cleared";
+                _status = SW_LOCKEY( "EdStatus", "VFXTargetCleared" );
                 return;
             }
-            _status = "Target spawned";
+            _status = SW_LOCKEY( "EdStatus", "VFXTargetSpawned" );
         }
         GameObject* pTarget = pManager->resolveGameObject( _target.getObject() );
         if ( pTarget == nullptr || _bTargetAttached == SW_TRUE )
@@ -268,7 +270,7 @@ namespace sw::editor
         // 몸을 따라 움직이는 효과(트레일 · 리본)가 보이게 몸의 자식으로 가슴께에 붙인다.
         if ( pEffect->attachToParent( pTarget, AttachRule::KeepRelative ) == false )
         {
-            _status = "The effect could not be attached to the target";
+            _status = SW_LOCKEY( "EdStatus", "VFXAttachFailed" );
             return;
         }
         SceneComponent* pEffectRoot = pEffect->getPrimarySceneComponent();
@@ -290,7 +292,7 @@ namespace sw::editor
         outStaged._pEffect = SharedAssetCache<VFXEffectDef>::acquire( path ).snapshot();
         if ( outStaged._pEffect == nullptr )
         {
-            outStatus = "The effect could not be read - see the log";
+            outStatus = SW_LOCKEY( "EdStatus", "VFXReadFailed" );
             return ToolAssetLoadResult::Malformed;
         }
         outStaged._bTextRead = outStaged._diskPath.empty() == false && FileUtil::readTextFile( outStaged._diskPath, outStaged._text ).has_value() ? SW_TRUE : SW_FALSE;
@@ -320,7 +322,7 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "VFXPreview.EditCopyNotRead", "VFX Preview cannot edit '%#': %#", path, opened.error() );
             }
         }
-        _status = "Loaded";
+        _status = SW_LOCKEY( "EdStatus", "Loaded" );
     }
 
     bool VFXPreviewViewModel::pollFileChanged()
@@ -417,7 +419,7 @@ namespace sw::editor
             const shared_ptr<const VFXEffectDef> pEdited = VFXEffectDef::makeFromXMLText( _pDocument->getText(), assetPath );
             if ( pEdited == nullptr )
             {
-                _status = "The edited effect has an invalid value - the preview keeps the last valid one (see the log)";
+                _status = SW_LOCKEY( "EdStatus", "VFXEditedValueInvalid" );
                 return;
             }
             pVFX->setEffect( pEdited );

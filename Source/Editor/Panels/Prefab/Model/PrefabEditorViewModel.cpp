@@ -68,7 +68,7 @@ namespace sw::editor
         outStaged = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( path );
         if ( outStaged != nullptr )
             return ToolAssetLoadResult::Loaded;
-        outStatus = "The prefab could not be read - see the log"; // 열린 루트 · 고름은 그대로다
+        outStatus = SW_LOCKEY( "EdStatus", "PrefabReadFailed" ); // 열린 루트 · 고름은 그대로다
         return ToolAssetLoadResult::Malformed;
     }
 
@@ -157,7 +157,7 @@ namespace sw::editor
         GameObject*  pRoot = EditorAssetCommands::spawnPrefab( pManager, path.c_str(), { nullptr, nullptr, EditorSpawnUndo::Skip } );
         if ( pRoot == nullptr )
         {
-            _status = "Could not spawn the prefab";
+            _status = SW_LOCKEY( "EdStatus", "PrefabSpawnFailed" );
             return false;
         }
         _status.clear();
@@ -178,7 +178,7 @@ namespace sw::editor
         if ( _pendingNestedPath.empty() )
             return;
         _pendingNestedPath.clear();
-        _status = "Save the prefab before opening a nested prefab";
+        _status = SW_LOCKEY( "EdStatus", "PrefabSaveBeforeNested" );
     }
 
     void PrefabEditorViewModel::enterPendingNested( Scene* pScene, EditorSelectionSubsystem& selection )
@@ -188,7 +188,7 @@ namespace sw::editor
         const string path = std::move( _pendingNestedPath );
         _pendingNestedPath.clear();
         if ( enterNested( pScene, selection, path ) == false )
-            _status = "Could not open the nested prefab";
+            _status = SW_LOCKEY( "EdStatus", "PrefabNestedOpenFailed" );
     }
 
     bool PrefabEditorViewModel::enterNested( Scene* pScene, EditorSelectionSubsystem& selection, string_view prefabPath )
@@ -253,10 +253,10 @@ namespace sw::editor
         GameObject*                 pRoot    = ( pManager != nullptr && pFrame != nullptr ) ? pManager->findGameObjectByID( pFrame->_rootObjectID ) : nullptr;
         if ( pRoot == nullptr || EditorInspectorCommands::applyToPrefab( writer, pRoot, AssetID{ pFrame->_prefabPath } ) == false )
         {
-            _status = "Could not save the prefab";
+            _status = SW_LOCKEY( "EdStatus", "PrefabSaveFailed" );
             return false;
         }
-        _status = "Saved";
+        _status = SW_LOCKEY( "EdStatus", "Saved" );
         return true;
     }
 

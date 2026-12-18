@@ -47,6 +47,8 @@
 		       text="추천 액센트 색상 팔레트입니다. 클릭하면 적용됩니다." />
 		<entry source="A required field is empty. Leaving it empty restores the previous value."
 		       text="필수 칸이 비었습니다. 비운 채 떠나면 이전 값으로 돌아갑니다." />
+		<entry source="A rule tile keeps at least one rule"
+		       text="룰 타일에는 규칙이 하나 이상 있어야 합니다" />
 		<entry source="Ability Catalog" text="어빌리티 카탈로그" />
 		<entry source="Ability Debugger" text="어빌리티 디버거" />
 		<entry source="Accent Color" text="강조색" />
@@ -278,6 +280,8 @@
 		<entry source="Blend" text="블렌드" />
 		<entry source="Block" text="막기" />
 		<entry source="Bodies" text="바디" />
+		<entry source="Body placed - bodies stand once the scene ticks (a mismatch between the asset's bones and the skeleton is logged)"
+		       text="몸을 놓았습니다 — 씬이 틱하면 바디가 섭니다(에셋의 본과 스켈레톤이 맞지 않으면 로그에 남습니다)" />
 		<entry source="Body prefab (skeletal animator on its root)"
 		       text="몸 프리팹(뿌리에 스켈레탈 애니메이터)" />
 		<entry source="Body prefab (skeletal mesh on its root)" text="몸 프리팹(뿌리에 스켈레탈 메시)" />
@@ -303,6 +307,8 @@
 		       text="카메라를 미리보기 대상으로 되돌립니다(F)" />
 		<entry source="Broadcast" text="방송" />
 		<entry source="Browse to Asset" text="에셋 위치로 이동" />
+		<entry source="Brush name '{name}' is empty or already used - the name stays '{current}'"
+		       text="브러시 이름 '{name}' 이 비었거나 이미 쓰였습니다 — 이름은 '{current}' 그대로입니다" />
 		<entry source="Brushes" text="브러시" />
 		<entry source="Budget: {budgetBuf}" text="예산: {budgetBuf}" />
 		<entry source="Buffers" text="버퍼" />
@@ -529,10 +535,13 @@
 		       text="에디터 창 및 팝업 대화상자 모서리의 둥글기(px, 0 ~ 12)" />
 		<entry source="Could not build the document (see the log)."
 		       text="문서를 만들지 못했습니다(로그를 확인합니다)." />
+		<entry source="Could not open the nested prefab" text="중첩 프리팹을 열지 못했습니다" />
 		<entry source="Could not read the buffer. Press Read to try again."
 		       text="버퍼를 읽지 못했습니다. 읽기를 눌러 다시 시도합니다." />
 		<entry source="Could not register this target as an ImGui texture."
 		       text="이 타깃을 ImGui 텍스처로 등록하지 못했습니다." />
+		<entry source="Could not save the prefab" text="프리팹을 저장하지 못했습니다" />
+		<entry source="Could not spawn the prefab" text="프리팹을 스폰하지 못했습니다" />
 		<entry source="Counters" text="카운터" />
 		<entry source="Create Action" text="액션 만들기" />
 		<entry source="Create Child GameObject" text="자식 GameObject 만들기" />
@@ -768,6 +777,8 @@
 		<entry source="Failed to launch the Tracy viewer (see the log)"
 		       text="Tracy 뷰어를 띄우지 못했습니다(로그를 보세요)" />
 		<entry source="Failed to open the scene" text="씬을 열지 못했습니다" />
+		<entry source="Failed to save {path} (see the log)"
+		       text="{path} 를 저장하지 못했습니다(로그를 확인하십시오)" />
 		<entry source="Failed to write the preset file" text="프리셋 파일을 쓰지 못했습니다" />
 		<entry source="Falloff" text="감쇠" />
 		<entry source="False" text="거짓" />
@@ -1358,6 +1369,7 @@
 		<entry source="No other modules change." text="다른 모듈은 바뀌지 않습니다." />
 		<entry source="No path from a start node reaches this node - it never runs"
 		       text="시작 노드에서 이 노드로 가는 길이 없어 실행되지 않습니다" />
+		<entry source="No physics settings file yet" text="아직 물리 설정 파일이 없습니다" />
 		<entry source="No presets found." text="프리셋이 없습니다." />
 		<entry source="No processes - pick a Net Mode and press Play (toolbar or here)."
 		       text="프로세스가 없습니다 - Net Mode 를 고르고 Play 를 누르세요(툴바 또는 여기)." />
@@ -1403,6 +1415,11 @@
 		<entry source="Normals" text="노멀" />
 		<entry source="Not in the skeleton: {bones}. The game drops this mask until they are fixed."
 		       text="스켈레톤에 없는 본: {bones}. 고치기 전까지 게임은 이 마스크를 버립니다." />
+		<entry source="Not saved: the file could not be written (see the log)"
+		       text="저장하지 않았습니다: 파일을 쓰지 못했습니다(로그를 확인하십시오)" />
+		<entry source="Not saved: the file is read-only or changed on disk"
+		       text="저장하지 않았습니다: 파일이 읽기 전용이거나 디스크에서 바뀌었습니다" />
+		<entry source="Not saved: {reason}" text="저장하지 않았습니다: {reason}" />
 		<entry source="Not spawned yet" text="아직 스폰되지 않음" />
 		<entry source="Note to attach (what you did and what went wrong)"
 		       text="붙일 메모(무엇을 했고 무엇이 잘못됐는지)" />
@@ -1698,6 +1715,12 @@
 		<entry source="Position: {position}" text="위치: {position}" />
 		<entry source="Post Event" text="이벤트 재생" />
 		<entry source="Prefab" text="프리팹" />
+		<entry source="Prefab '{path}' could not be spawned - see the log"
+		       text="프리팹 '{path}' 을 스폰하지 못했습니다 — 로그를 보세요" />
+		<entry source="Prefab '{path}' has no skeletal animator on its root - the clip cannot play"
+		       text="프리팹 '{path}' 의 루트에 스켈레탈 애니메이터가 없어 클립을 재생할 수 없습니다" />
+		<entry source="Prefab '{path}' has no skeletal mesh on its root - the ragdoll cannot stand"
+		       text="프리팹 '{path}' 의 루트에 스켈레탈 메시가 없어 래그돌이 설 수 없습니다" />
 		<entry source="Prefab Overrides" text="프리팹 덮어쓰기" />
 		<entry source="Prefab Window" text="프리팹 창" />
 		<entry source="Prefab Window: {prefabPath}" text="프리팹 창: {prefabPath}" />
@@ -1968,6 +1991,8 @@
 		<entry source="Reset to Theme Defaults" text="테마 기본값으로 되돌리기" />
 		<entry source="Reset to default" text="기본값으로 되돌리기" />
 		<entry source="Reset to the default value" text="기본값으로 되돌립니다" />
+		<entry source="Reset to the default values - Save writes the file"
+		       text="기본값으로 되돌렸습니다 — 저장하면 파일에 씁니다" />
 		<entry source="Reset to x1.00" text="x1.00 으로" />
 		<entry source="Reset zoom and pan to the start (wheel: zoom, middle or right drag: pan)"
 		       text="확대와 이동을 처음으로 되돌립니다 (휠: 확대, 가운데 · 오른쪽 끌기: 이동)" />
@@ -2021,6 +2046,7 @@
 		<entry source="Revert to Prefab" text="프리팹으로 되돌리기" />
 		<entry source="Revert {file} to HEAD? Its staged and unsaved edits are lost."
 		       text="{file} 을(를) HEAD 로 되돌릴까요? 스테이징한 편집과 저장하지 않은 편집을 잃습니다." />
+		<entry source="Reverted to the file" text="파일 내용으로 되돌렸습니다" />
 		<entry source="Rig Debug" text="리그 디버그" />
 		<entry source="Rig Target" text="리그 대상" />
 		<entry source="Rig slot" text="리그 칸" />
@@ -2072,6 +2098,7 @@
 		<entry source="Save Session" text="세션 저장" />
 		<entry source="Save Trace" text="추적 저장" />
 		<entry source="Save failed" text="저장하지 못했습니다" />
+		<entry source="Save failed - see the log" text="저장하지 못했습니다 — 로그를 보세요" />
 		<entry source="Save or load named sets of global variable values"
 		       text="이름 붙인 전역 변수 값 묶음을 저장하거나 불러옵니다" />
 		<entry source="Save or revert the open file first" text="열린 파일을 먼저 저장하거나 되돌리세요" />
@@ -2096,6 +2123,8 @@
 		       text="컴파일되면 그래프를 저장합니다. 생성된 셰이더와 머티리얼이 뒤따릅니다" />
 		<entry source="Save the prefab and leave isolation mode"
 		       text="프리팹을 저장하고 격리 모드를 나갑니다" />
+		<entry source="Save the prefab before opening a nested prefab"
+		       text="중첩 프리팹을 열기 전에 프리팹을 저장하세요" />
 		<entry source="Save the scene before opening prefab isolation"
 		       text="프리팹 격리를 열기 전에 씬을 저장하십시오" />
 		<entry source="Save the scene first. The new window opens the saved file."
@@ -2114,12 +2143,17 @@
 		       text="이 부품의 변경사항을 바깥 프리팹 원본 파일에 저장합니다" />
 		<entry source="Save to rig" text="리그에 저장" />
 		<entry source="Saved" text="저장했습니다" />
+		<entry source="Saved - applies on the next start" text="저장했습니다 — 다음 시작부터 적용됩니다" />
+		<entry source="Saved - read again by its tool or on the next start"
+		       text="저장했습니다 — 그 도구가 다시 읽거나 다음 시작에 적용됩니다" />
+		<entry source="Saved - the running host reloaded the file"
+		       text="저장했습니다 — 실행 중인 호스트가 파일을 다시 읽었습니다" />
 		<entry source="Saved Presets:" text="저장한 프리셋:" />
 		<entry source="Saved in the engine user settings (debug.hud, debug.hudSections, debug.hudCorner, debug.hudOpacity)"
 		       text="엔진 사용자 설정에 저장됩니다 (debug.hud, debug.hudSections, debug.hudCorner, debug.hudOpacity)" />
 		<entry source="Saved multiplayer setups (Saved/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
 		       text="저장한 멀티플레이 구성입니다(Saved/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다" />
-		<entry source="Saved {path}" text="{path} 저장됨" />
+		<entry source="Saved {path}" text="{path} 를 저장했습니다" />
 		<entry source="Saves the active scene to disk" text="현재 활성화된 씬을 디스크에 저장합니다" />
 		<entry source="Saves the focused asset or the active scene"
 		       text="현재 포커스된 에셋 또는 활성 씬을 저장합니다" />
@@ -2496,11 +2530,13 @@
 		<entry source="Target Object" text="대상 오브젝트" />
 		<entry source="Target X" text="대상 X" />
 		<entry source="Target Y" text="대상 Y" />
+		<entry source="Target cleared" text="타깃을 치웠습니다" />
 		<entry source="Target has no Camera" text="대상에 Camera 가 없습니다" />
 		<entry source="Target has no Pose Modifier" text="대상에 Pose Modifier 가 없습니다" />
 		<entry source="Target object not found" text="대상 오브젝트를 찾을 수 없습니다" />
 		<entry source="Target or numeric property not found"
 		       text="대상이나 숫자 프로퍼티를 찾을 수 없습니다" />
+		<entry source="Target spawned" text="타깃을 스폰했습니다" />
 		<entry source="Target: {target}" text="대상: {target}" />
 		<entry source="Targets on other units or objects are placed by the host - move that object instead"
 		       text="다른 단위 · 오브젝트의 목표는 호스트가 놓습니다 — 그 오브젝트를 옮기세요" />
@@ -2530,6 +2566,8 @@
 		<entry source="The audio service is not running" text="오디오 서비스가 실행 중이 아닙니다" />
 		<entry source="The blend curve an Eased key follows to the next key (the same curves as camera and UI blends)."
 		       text="Eased 키가 다음 키까지 따르는 블렌드 곡선입니다(카메라 · UI 블렌드와 같은 곡선)." />
+		<entry source="The body could not play the clip '{clip}' - see the log"
+		       text="몸이 클립 '{clip}' 을 재생하지 못했습니다 — 로그를 보세요" />
 		<entry source="The bug report could not be saved (see the log)"
 		       text="버그 리포트를 저장하지 못했습니다(로그를 확인하십시오)" />
 		<entry source="The build failed. See the console window for the detailed errors."
@@ -2538,10 +2576,20 @@
 		       text="호출 트리는 타임라인 녹화를 접어 보여 줍니다(Timeline 탭과 같은 녹화)" />
 		<entry source="The camera is under water. Underwater fog has no volume."
 		       text="카메라가 물속입니다. 물속 안개에는 볼륨이 없습니다." />
+		<entry source="The clip '{clip}' could not be read - see the log"
+		       text="클립 '{clip}' 을 읽지 못했습니다 — 로그를 보세요" />
 		<entry source="The curve's value at this key." text="이 키에서 곡선이 가지는 값입니다." />
+		<entry source="The edited effect has an invalid value - the preview keeps the last valid one (see the log)"
+		       text="고친 효과에 잘못된 값이 있습니다 — 미리보기는 마지막으로 올바른 값을 둡니다(로그를 확인하십시오)" />
+		<entry source="The effect could not be attached to the target" text="효과를 타깃에 붙이지 못했습니다" />
+		<entry source="The effect could not be read - see the log"
+		       text="효과를 읽지 못했습니다 — 로그를 보세요" />
+		<entry source="The effect could not be saved - see the log"
+		       text="효과를 저장하지 못했습니다 — 로그를 보세요" />
 		<entry source="The effect text could not be opened for editing - see the log."
 		       text="효과 원문을 편집용으로 열지 못했습니다. 로그를 보세요." />
 		<entry source="The file is not valid XML: {error}" text="올바른 XML 파일이 아닙니다: {error}" />
+		<entry source="The file is not well-formed XML" text="파일이 올바른 XML 이 아닙니다" />
 		<entry source="The first rule that matches its neighbors wins." text="이웃이 맞는 첫 규칙이 이깁니다." />
 		<entry source="The game is paused." text="게임 일시 정지됨" />
 		<entry source="The game is running. The game view draws the game camera, and the scene view lets you look around with the editor camera."
@@ -2562,15 +2610,32 @@
 		       text="이 게임의 맵을 읽는 차례대로 보입니다. 키트 맵이 먼저, 그다음 게임 설정이 적은 맵이고, 맨 끝이 게임의 차이입니다. 저장하면 액션은 그것을 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다." />
 		<entry source="The memory snapshot settings could not be read: {reason}"
 		       text="메모리 스냅숏 설정을 읽지 못했습니다: {reason}" />
+		<entry source="The mesh could not be read - see the log"
+		       text="메시를 읽지 못했습니다 — 로그를 보세요" />
 		<entry source="The network role is a declaration only: calling it here runs it in this process, not over the network"
 		       text="네트워크 역할은 선언일 뿐입니다. 여기서 부르면 네트워크가 아니라 이 프로세스에서 실행됩니다" />
 		<entry source="The node canvas could not be drawn" text="노드 캔버스를 그리지 못했습니다" />
+		<entry source="The physics asset could not be read - see the log"
+		       text="피직스 에셋을 읽지 못했습니다 — 로그를 보세요" />
+		<entry source="The physics asset could not be saved - see the log"
+		       text="피직스 에셋을 저장하지 못했습니다 — 로그를 보세요" />
+		<entry source="The physics settings file could not be read" text="물리 설정 파일을 읽지 못했습니다" />
+		<entry source="The physics settings file could not be read: {reason}"
+		       text="물리 설정 파일을 읽지 못했습니다: {reason}" />
+		<entry source="The prefab could not be read - see the log"
+		       text="프리팹을 읽지 못했습니다 — 로그를 보세요" />
 		<entry source="The process reports no replication counters (a replication kit raises them with NetSessionSubsystem::setReplicaStats)"
 		       text="프로세스가 복제 셈을 보고하지 않습니다(복제 키트가 NetSessionSubsystem::setReplicaStats 로 올립니다)" />
+		<entry source="The profile is not written in the file" text="파일에 이 프로필이 적혀 있지 않습니다" />
+		<entry source="The ragdoll could not be added to the body - see the log"
+		       text="몸에 래그돌을 더하지 못했습니다 — 로그를 보세요" />
 		<entry source="The reference index is still building." text="참조 색인을 아직 짓는 중입니다." />
 		<entry source="The renderer has no device this frame, so nothing is drawn."
 		       text="이번 프레임에 렌더러의 디바이스가 없어 그리지 않습니다." />
 		<entry source="The renderer is not attached yet." text="렌더러가 아직 붙지 않았습니다" />
+		<entry source="The response could not be written" text="응답을 쓰지 못했습니다" />
+		<entry source="The response list could not be added to the profile"
+		       text="프로필에 응답 목록을 더하지 못했습니다" />
 		<entry source="The rig is not bound yet (check the rig asset and skeleton)"
 		       text="리그가 아직 바인딩되지 않았습니다(리그 에셋과 스켈레톤을 확인하세요)" />
 		<entry source="The same checklist as a runtime UI window (shows in the game view while playing)"

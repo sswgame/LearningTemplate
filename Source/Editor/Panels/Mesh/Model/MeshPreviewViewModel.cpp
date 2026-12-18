@@ -9,6 +9,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Graphics/Mesh/Mesh.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
@@ -42,7 +43,7 @@ namespace sw::editor
     ToolAssetLoadResult MeshPreviewViewModel::readDocument( string_view /*path*/, string& /*outStaged*/, string& outStatus ) const
     {
         // 메시는 미리보기 메시 컴포넌트가 읽는다(비동기) — 읽기 실패는 컴포넌트가 로그로 남기고 상태 줄 · 표가 알린다(`syncSubject`).
-        outStatus = "Loaded";
+        outStatus = SW_LOCKEY( "EdStatus", "Loaded" );
         return ToolAssetLoadResult::Loaded;
     }
 
@@ -88,7 +89,7 @@ namespace sw::editor
         if ( pLoaded == nullptr )
         {
             if ( pMesh->isMeshLoading() == false )
-                _status = "The mesh could not be read - see the log";
+                _status = SW_LOCKEY( "EdStatus", "MeshReadFailed" );
             return false; // 읽는 중 — 읽힌 뒤 한 번 카메라를 맞춘다
         }
         const float3& boundsMin = pLoaded->getLocalBoundsMin();
@@ -96,7 +97,7 @@ namespace sw::editor
         outCenter               = float3{ ( boundsMin._x + boundsMax._x ) * 0.5f, ( boundsMin._y + boundsMax._y ) * 0.5f, ( boundsMin._z + boundsMax._z ) * 0.5f };
         outRadius               = MathUtil::max( pLoaded->getBoundingRadius(), 0.01f ) * MeshPreviewViewModelInternal::kFrameMargin;
         _bFramed                = SW_TRUE;
-        _status                 = "Loaded";
+        _status                 = SW_LOCKEY( "EdStatus", "Loaded" );
         return true;
     }
 

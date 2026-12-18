@@ -13,6 +13,8 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Content/AssetID.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
@@ -30,7 +32,7 @@ namespace sw::editor
     ToolAssetLoadResult AnimationClipPreviewViewModel::readDocument( string_view /*path*/, string& /*outStaged*/, string& outStatus ) const
     {
         // 클립은 몸의 애니메이터가 읽는다 — 읽기 실패는 playClip 이 상태 줄로 알린다.
-        outStatus = "Loaded";
+        outStatus = SW_LOCKEY( "EdStatus", "Loaded" );
         return ToolAssetLoadResult::Loaded;
     }
 
@@ -84,7 +86,7 @@ namespace sw::editor
             const expected<GameObject*> spawned = _body.respawn( *pManager );
             if ( spawned.has_value() == false )
             {
-                _status = toString( spawned.error() );
+                _status = SW_LOCKEYFORMAT( "EdStatus", "PreviewPrefabSpawnFailed", TextArgumentList().addText( "path", _body.getActivePath() ) );
                 return;
             }
         }
@@ -93,11 +95,7 @@ namespace sw::editor
         if ( pAnimator == nullptr )
         {
             if ( pManager->resolveGameObject( _body.getObject() ) != nullptr )
-            {
-                StringBuilder<constant::buffer::kMax256> statusBuilder;
-                statusBuilder.appendFormat( "Prefab '%#' has no skeletal animator on its root - the clip cannot play", _body.getActivePath() );
-                _status = string( statusBuilder.view() );
-            }
+                _status = SW_LOCKEYFORMAT( "EdStatus", "ClipBodyHasNoAnimator", TextArgumentList().addText( "path", _body.getActivePath() ) );
             return;
         }
         if ( string_view{ _playedClipPath } != clipPath )
@@ -114,20 +112,16 @@ namespace sw::editor
         const AnimationClip* pClip = animator.preloadClipFile( clipName, AssetID{ clipPath } ) ? animator.findClip( clipName ) : nullptr;
         if ( pClip == nullptr )
         {
-            StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "The clip '%#' could not be read - see the log", stem );
-            _status = string( statusBuilder.view() );
+            _status = SW_LOCKEYFORMAT( "EdStatus", "ClipReadFailed", TextArgumentList().addText( "clip", stem ) );
             return;
         }
         if ( animator.crossfade( clipName, _loopMode, Duration::zero() ) == false )
         {
-            StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "The body could not play the clip '%#' - see the log", stem );
-            _status = string( statusBuilder.view() );
+            _status = SW_LOCKEYFORMAT( "EdStatus", "ClipPlayFailed", TextArgumentList().addText( "clip", stem ) );
             return;
         }
         _clipLength = pClip->getDuration();
-        _status     = "Playing";
+        _status     = SW_LOCKEY( "EdStatus", "Playing" );
         SW_LOG_INFO_ID( "AnimationClipPreviewPanel.ClipPreviewPlaying", "Clip Preview playing '%#' on '%#'", _playedClipPath, _body.getActivePath() );
     }
 

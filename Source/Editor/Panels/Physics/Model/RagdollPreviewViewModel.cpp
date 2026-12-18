@@ -21,6 +21,8 @@
 #include "Engine/Character/Hit/RagdollComponent.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Asset/PhysicsAsset.h"
@@ -111,11 +113,11 @@ namespace sw::editor
     {
         if ( _pDocument->saveToFile( writer, _loadedDiskPath ) == false )
         {
-            _status = "The physics asset could not be saved - see the log";
+            _status = SW_LOCKEY( "EdStatus", "PhysicsAssetSaveFailed" );
             return false;
         }
         requestRespawn(); // 저장 뒤 공유 캐시가 다시 읽은 에셋으로 몸을 다시 놓는다
-        _status = "Saved";
+        _status = SW_LOCKEY( "EdStatus", "Saved" );
         return true;
     }
 
@@ -238,7 +240,7 @@ namespace sw::editor
         outStaged._pAsset = SharedAssetCache<PhysicsAsset>::acquire( path ).snapshot();
         if ( outStaged._pAsset == nullptr )
         {
-            outStatus = "The physics asset could not be read - see the log";
+            outStatus = SW_LOCKEY( "EdStatus", "PhysicsAssetReadFailed" );
             return ToolAssetLoadResult::Malformed;
         }
         const optional<DiskPath> diskPath = AbsolutePath::isStrictAbsolute( path ) ? optional<DiskPath>{ FileUtil::toDiskPath( path ) }
@@ -267,7 +269,7 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "RagdollPreview.EditCopyNotRead", "Ragdoll Preview cannot edit '%#': %#", path, opened.error() );
             }
         }
-        _status = "Loaded";
+        _status = SW_LOCKEY( "EdStatus", "Loaded" );
     }
 
     void RagdollPreviewViewModel::populateScene( Scene& scene )
@@ -320,16 +322,14 @@ namespace sw::editor
         const expected<GameObject*> spawned = _body.respawn( *pManager );
         if ( spawned.has_value() == false )
         {
-            _status = toString( spawned.error() );
+            _status = SW_LOCKEYFORMAT( "EdStatus", "PreviewPrefabSpawnFailed", TextArgumentList().addText( "path", _body.getActivePath() ) );
             return;
         }
         GameObject*            pSpawned  = *spawned; // 경로가 비지 않았으니(맨 위 검사) 값은 널이 아니다
         SkeletalMeshComponent* pBodyMesh = pSpawned->getComponent<SkeletalMeshComponent>();
         if ( pBodyMesh == nullptr )
         {
-            StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "Prefab '%#' has no skeletal mesh on its root - the ragdoll cannot stand", _body.getActivePath() );
-            _status = string( statusBuilder.view() );
+            _status = SW_LOCKEYFORMAT( "EdStatus", "RagdollBodyHasNoSkeletalMesh", TextArgumentList().addText( "path", _body.getActivePath() ) );
             return;
         }
         // 래그돌 히트 존은 화면 밖에서도 본을 요구한다(`validateBonesWhenNotRendered`) — 미리보기 몸은 고른 프리팹과 상관없이 맞춘다.
@@ -339,11 +339,11 @@ namespace sw::editor
             pRagdoll = pSpawned->addComponent<RagdollComponent>();
         if ( pRagdoll == nullptr )
         {
-            _status = "The ragdoll could not be added to the body - see the log";
+            _status = SW_LOCKEY( "EdStatus", "RagdollNotAdded" );
             return;
         }
         pRagdoll->setPhysicsAssetPath( assetPath ); // 미리보는 것은 열린 에셋이다(프리팹이 건 경로가 아니라)
-        _status = "Body placed - bodies stand once the scene ticks (a mismatch between the asset's bones and the skeleton is logged)";
+        _status = SW_LOCKEY( "EdStatus", "RagdollBodyPlaced" );
         SW_LOG_INFO_ID( "RagdollPreviewPanel.RagdollPreviewHangs", "Ragdoll Preview hangs '%#' on '%#'", assetPath, _body.getActivePath() );
     }
 

@@ -3,6 +3,7 @@
 
 #include "Editor/Panels/Mesh/Model/MeshPreviewViewModel.h"
 
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
@@ -45,11 +46,12 @@ SW_TEST_CASE( MeshPreviewViewModelTest, PopulatedSubjectWithoutAMesh )
     SW_EXPECT_TRUE( state._listLOD.empty() );
 
     SW_EXPECT_TRUE( model.loadDocument( "" ) == ToolAssetLoadResult::Loaded );
-    SW_EXPECT_EQUAL( string( "Loaded" ), model.getStatus() );
+    const string loaded{ SW_LOCKEY( "EdStatus", "Loaded" ) }; // 상태 줄은 현지화 글이다 — 테스트가 고른 문화권과 무관하게 같은 키로 견준다
+    SW_EXPECT_EQUAL( loaded, model.getStatus() );
     float3  center{};
     float32 radius = 0.0f;
     SW_EXPECT_FALSE( model.syncSubject( &scene, "", center, radius ) );
-    SW_EXPECT_FALSE( model.getStatus() == "Loaded" );
+    SW_EXPECT_FALSE( model.getStatus() == loaded );
 }
 
 /** @brief [MeshPreviewViewModelTest] 다른 문서를 열면 고른 LOD 가 Auto 로 돌아간다 — 앞 메시에서 고른 단계가 새 메시에 남아 없는 단계를 고정했다 */

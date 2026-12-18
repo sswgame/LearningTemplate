@@ -3234,6 +3234,239 @@
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdStatus.BrushNameRejected"
+		       source="Brush name '{name}' is empty or already used - the name stays '{current}'">
+			<origins>
+				<item>Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.ClipBodyHasNoAnimator"
+		       source="Prefab '{path}' has no skeletal animator on its root - the clip cannot play">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.ClipPlayFailed" source="The body could not play the clip '{clip}' - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.ClipReadFailed" source="The clip '{clip}' could not be read - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.CollisionProfileNotInFile" source="The profile is not written in the file">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.CollisionResponseListNotAdded" source="The response list could not be added to the profile">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.CollisionResponseNotWritten" source="The response could not be written">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.FileNotWellFormedXML" source="The file is not well-formed XML">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.Loaded" source="Loaded">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp</item>
+				<item>Source/Editor/Panels/Mesh/Model/MeshPreviewViewModel.cpp</item>
+				<item>Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp</item>
+				<item>Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.MeshReadFailed" source="The mesh could not be read - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Mesh/Model/MeshPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.NotSavedIssue" source="Not saved: {reason}">
+			<origins>
+				<item>Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.NotSavedReadOnly" source="Not saved: the file is read-only or changed on disk">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.NotSavedWriteFailed" source="Not saved: the file could not be written (see the log)">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.PhysicsAssetReadFailed" source="The physics asset could not be read - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.PhysicsAssetSaveFailed" source="The physics asset could not be saved - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.PhysicsSettingsMissing" source="No physics settings file yet">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.PhysicsSettingsReadFailed" source="The physics settings file could not be read">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.PhysicsSettingsUnreadable" source="The physics settings file could not be read: {reason}">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.Playing" source="Playing">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.PrefabNestedOpenFailed" source="Could not open the nested prefab">
+			<origins>
+				<item>Source/Editor/Panels/Prefab/Model/PrefabEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.PrefabReadFailed" source="The prefab could not be read - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Prefab/Model/PrefabEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.PrefabSaveBeforeNested" source="Save the prefab before opening a nested prefab">
+			<origins>
+				<item>Source/Editor/Panels/Prefab/Model/PrefabEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.PrefabSaveFailed" source="Could not save the prefab">
+			<origins>
+				<item>Source/Editor/Panels/Prefab/Model/PrefabEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.PrefabSpawnFailed" source="Could not spawn the prefab">
+			<origins>
+				<item>Source/Editor/Panels/Prefab/Model/PrefabEditorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.PreviewPrefabSpawnFailed" source="Prefab '{path}' could not be spawned - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.cpp</item>
+				<item>Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp</item>
+				<item>Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.RagdollBodyHasNoSkeletalMesh"
+		       source="Prefab '{path}' has no skeletal mesh on its root - the ragdoll cannot stand">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.RagdollBodyPlaced"
+		       source="Body placed - bodies stand once the scene ticks (a mismatch between the asset's bones and the skeleton is logged)">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.RagdollNotAdded" source="The ragdoll could not be added to the body - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.RuleTileKeepsOneRule" source="A rule tile keeps at least one rule">
+			<origins>
+				<item>Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.SaveFailedPath" source="Failed to save {path} (see the log)">
+			<origins>
+				<item>Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.SaveFailedSeeLog" source="Save failed - see the log">
+			<origins>
+				<item>Source/Editor/Panels/ProjectSettings/ProjectSettingsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.Saved" source="Saved">
+			<origins>
+				<item>Source/Editor/Panels/Physics/Model/CollisionResponseEditModel.cpp</item>
+				<item>Source/Editor/Panels/Physics/Model/RagdollPreviewViewModel.cpp</item>
+				<item>Source/Editor/Panels/Prefab/Model/PrefabEditorViewModel.cpp</item>
+				<item>Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.SavedPath" source="Saved {path}">
+			<origins>
+				<item>Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.SettingsResetToDefaults" source="Reset to the default values - Save writes the file">
+			<origins>
+				<item>Source/Editor/Panels/ProjectSettings/ProjectSettingsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.SettingsReverted" source="Reverted to the file">
+			<origins>
+				<item>Source/Editor/Panels/ProjectSettings/ProjectSettingsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.SettingsSavedNextStart" source="Saved - applies on the next start">
+			<origins>
+				<item>Source/Editor/Panels/ProjectSettings/ProjectSettingsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.SettingsSavedReadByTool" source="Saved - read again by its tool or on the next start">
+			<origins>
+				<item>Source/Editor/Panels/ProjectSettings/ProjectSettingsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.SettingsSavedReloaded" source="Saved - the running host reloaded the file">
+			<origins>
+				<item>Source/Editor/Panels/ProjectSettings/ProjectSettingsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.VFXAttachFailed" source="The effect could not be attached to the target">
+			<origins>
+				<item>Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.VFXEditedValueInvalid"
+		       source="The edited effect has an invalid value - the preview keeps the last valid one (see the log)">
+			<origins>
+				<item>Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.VFXReadFailed" source="The effect could not be read - see the log">
+			<origins>
+				<item>Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.VFXSaveFailed" source="The effect could not be saved - see the log">
+			<origins>
+				<item>Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.VFXTargetCleared" source="Target cleared">
+			<origins>
+				<item>Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.VFXTargetSpawned" source="Target spawned">
+			<origins>
+				<item>Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdText.AccentSwatches" source="Accent Swatches:">
 			<origins>
 				<item>Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp</item>

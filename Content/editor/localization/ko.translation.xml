@@ -1046,6 +1046,122 @@
 		<entry key="EdSection.Transitions" text="전이" sourceHash="5798e7f4322a6963" />
 		<entry key="EdSection.UnitTests" text="단위 테스트" sourceHash="02fb39ac5c0f71e2" />
 		<entry key="EdSection.ViewportHUD" text="뷰포트 HUD" sourceHash="f3d8a3defa991eb2" />
+		<entry key="EdStatus.BrushNameRejected"
+		       text="브러시 이름 '{name}' 이 비었거나 이미 쓰였습니다 — 이름은 '{current}' 그대로입니다"
+		       sourceHash="77f51f626dab3ad0" />
+		<entry key="EdStatus.ClipBodyHasNoAnimator"
+		       text="프리팹 '{path}' 의 루트에 스켈레탈 애니메이터가 없어 클립을 재생할 수 없습니다"
+		       sourceHash="e0002623ab96e257" />
+		<entry key="EdStatus.ClipPlayFailed"
+		       text="몸이 클립 '{clip}' 을 재생하지 못했습니다 — 로그를 보세요"
+		       sourceHash="a3c10a11e4dcd5d2" />
+		<entry key="EdStatus.ClipReadFailed"
+		       text="클립 '{clip}' 을 읽지 못했습니다 — 로그를 보세요"
+		       sourceHash="a8fa4ec575a779e0" />
+		<entry key="EdStatus.CollisionProfileNotInFile"
+		       text="파일에 이 프로필이 적혀 있지 않습니다"
+		       sourceHash="d263ccf75a5ab22b" />
+		<entry key="EdStatus.CollisionResponseListNotAdded"
+		       text="프로필에 응답 목록을 더하지 못했습니다"
+		       sourceHash="dd7fed51674087f7" />
+		<entry key="EdStatus.CollisionResponseNotWritten"
+		       text="응답을 쓰지 못했습니다"
+		       sourceHash="de9c22e878d8225b" />
+		<entry key="EdStatus.FileNotWellFormedXML"
+		       text="파일이 올바른 XML 이 아닙니다"
+		       sourceHash="3f84a9a10b4196be" />
+		<entry key="EdStatus.Loaded" text="읽음" sourceHash="9388a164976d0160" />
+		<entry key="EdStatus.MeshReadFailed"
+		       text="메시를 읽지 못했습니다 — 로그를 보세요"
+		       sourceHash="613c96cf10b4a8b7" />
+		<entry key="EdStatus.NotSavedIssue" text="저장하지 않았습니다: {reason}" sourceHash="dbd16f7db93cba97" />
+		<entry key="EdStatus.NotSavedReadOnly"
+		       text="저장하지 않았습니다: 파일이 읽기 전용이거나 디스크에서 바뀌었습니다"
+		       sourceHash="aa94c18456156df8" />
+		<entry key="EdStatus.NotSavedWriteFailed"
+		       text="저장하지 않았습니다: 파일을 쓰지 못했습니다(로그를 확인하십시오)"
+		       sourceHash="4636f20c34e3379b" />
+		<entry key="EdStatus.PhysicsAssetReadFailed"
+		       text="피직스 에셋을 읽지 못했습니다 — 로그를 보세요"
+		       sourceHash="dc30d5af8751fc3f" />
+		<entry key="EdStatus.PhysicsAssetSaveFailed"
+		       text="피직스 에셋을 저장하지 못했습니다 — 로그를 보세요"
+		       sourceHash="8924de5b8709ac9c" />
+		<entry key="EdStatus.PhysicsSettingsMissing"
+		       text="아직 물리 설정 파일이 없습니다"
+		       sourceHash="8d28fb818189ad50" />
+		<entry key="EdStatus.PhysicsSettingsReadFailed"
+		       text="물리 설정 파일을 읽지 못했습니다"
+		       sourceHash="12a35e7765dd76df" />
+		<entry key="EdStatus.PhysicsSettingsUnreadable"
+		       text="물리 설정 파일을 읽지 못했습니다: {reason}"
+		       sourceHash="b9cf2ae62b7908d1" />
+		<entry key="EdStatus.Playing" text="재생 중" sourceHash="308604b3ae13fbb5" />
+		<entry key="EdStatus.PrefabNestedOpenFailed"
+		       text="중첩 프리팹을 열지 못했습니다"
+		       sourceHash="76087d3383df0fa9" />
+		<entry key="EdStatus.PrefabReadFailed"
+		       text="프리팹을 읽지 못했습니다 — 로그를 보세요"
+		       sourceHash="cdcb3598859686bc" />
+		<entry key="EdStatus.PrefabSaveBeforeNested"
+		       text="중첩 프리팹을 열기 전에 프리팹을 저장하세요"
+		       sourceHash="73c94d26a90f199a" />
+		<entry key="EdStatus.PrefabSaveFailed"
+		       text="프리팹을 저장하지 못했습니다"
+		       sourceHash="5a8447ac8586aea7" />
+		<entry key="EdStatus.PrefabSpawnFailed"
+		       text="프리팹을 스폰하지 못했습니다"
+		       sourceHash="8a50571872573b57" />
+		<entry key="EdStatus.PreviewPrefabSpawnFailed"
+		       text="프리팹 '{path}' 을 스폰하지 못했습니다 — 로그를 보세요"
+		       sourceHash="9537434b982e8c6e" />
+		<entry key="EdStatus.RagdollBodyHasNoSkeletalMesh"
+		       text="프리팹 '{path}' 의 루트에 스켈레탈 메시가 없어 래그돌이 설 수 없습니다"
+		       sourceHash="20c4b36610e606a4" />
+		<entry key="EdStatus.RagdollBodyPlaced"
+		       text="몸을 놓았습니다 — 씬이 틱하면 바디가 섭니다(에셋의 본과 스켈레톤이 맞지 않으면 로그에 남습니다)"
+		       sourceHash="de750c7f0eadf9b0" />
+		<entry key="EdStatus.RagdollNotAdded"
+		       text="몸에 래그돌을 더하지 못했습니다 — 로그를 보세요"
+		       sourceHash="749a184e922874a1" />
+		<entry key="EdStatus.RuleTileKeepsOneRule"
+		       text="룰 타일에는 규칙이 하나 이상 있어야 합니다"
+		       sourceHash="e6d980f58ce9fa12" />
+		<entry key="EdStatus.SaveFailedPath"
+		       text="{path} 를 저장하지 못했습니다(로그를 확인하십시오)"
+		       sourceHash="397ec3686221fe4a" />
+		<entry key="EdStatus.SaveFailedSeeLog"
+		       text="저장하지 못했습니다 — 로그를 보세요"
+		       sourceHash="d6314586325ba83c" />
+		<entry key="EdStatus.Saved" text="저장했습니다" sourceHash="44fa1773e1e78784" />
+		<entry key="EdStatus.SavedPath" text="{path} 를 저장했습니다" sourceHash="64082e1c62b27c21" />
+		<entry key="EdStatus.SettingsResetToDefaults"
+		       text="기본값으로 되돌렸습니다 — 저장하면 파일에 씁니다"
+		       sourceHash="fccc25be5e63a682" />
+		<entry key="EdStatus.SettingsReverted" text="파일 내용으로 되돌렸습니다" sourceHash="67328acd811bc8f6" />
+		<entry key="EdStatus.SettingsSavedNextStart"
+		       text="저장했습니다 — 다음 시작부터 적용됩니다"
+		       sourceHash="2c81d7114bc6d368" />
+		<entry key="EdStatus.SettingsSavedReadByTool"
+		       text="저장했습니다 — 그 도구가 다시 읽거나 다음 시작에 적용됩니다"
+		       sourceHash="11ae2d5bcead5648" />
+		<entry key="EdStatus.SettingsSavedReloaded"
+		       text="저장했습니다 — 실행 중인 호스트가 파일을 다시 읽었습니다"
+		       sourceHash="c8f941d80d58fd18" />
+		<entry key="EdStatus.VFXAttachFailed"
+		       text="효과를 타깃에 붙이지 못했습니다"
+		       sourceHash="2ad1d7037daf68d9" />
+		<entry key="EdStatus.VFXEditedValueInvalid"
+		       text="고친 효과에 잘못된 값이 있습니다 — 미리보기는 마지막으로 올바른 값을 둡니다(로그를 확인하십시오)"
+		       sourceHash="be355f8732dca325" />
+		<entry key="EdStatus.VFXReadFailed"
+		       text="효과를 읽지 못했습니다 — 로그를 보세요"
+		       sourceHash="2c264daebc85a57b" />
+		<entry key="EdStatus.VFXSaveFailed"
+		       text="효과를 저장하지 못했습니다 — 로그를 보세요"
+		       sourceHash="25eb391fce2228b8" />
+		<entry key="EdStatus.VFXTargetCleared" text="타깃을 치웠습니다" sourceHash="5ea6ed1eede19f0c" />
+		<entry key="EdStatus.VFXTargetSpawned" text="타깃을 스폰했습니다" sourceHash="08c53618b2cd72e6" />
 		<entry key="EdText.AccentSwatches" text="강조색 견본:" sourceHash="9428798bb0025f2d" />
 		<entry key="EdText.Accept" text="확인" sourceHash="13be1af9766661e9" />
 		<entry key="EdText.ActiveDevice" text="활성 장치:" sourceHash="53bafb9a72e7bfd3" />
