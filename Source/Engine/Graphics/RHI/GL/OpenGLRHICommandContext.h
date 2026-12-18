@@ -69,7 +69,7 @@ namespace sw
         /** @brief u 슬롯에 겁니다 — 버퍼는 SSBO `kUAVBinding0 + slot`, RW 텍스처(u5..)는 이미지 유닛입니다. 무효 번호면 뗍니다. */
         void bindUnorderedAccessSlot( uint32 slot, RHIDescriptorIndex index );
         /**
-         * @brief 건 PSO 가 읽는 정점 슬롯만 VAO 로 겁니다(정점 입력이 없으면 빈 VAO). 읽는 슬롯에 버퍼가 없거나 건 버퍼가 부서졌으면 알리고 false 이며, 드로우를 버립니다(네 백엔드가 같다).
+         * @brief 건 PSO 가 읽는 정점 슬롯만 VAO 로 겁니다(정점 입력이 없으면 빈 VAO). 읽는 슬롯에 버퍼가 없거나 건 버퍼가 부서졌으면 알리고 false 이며, 드로우를 버립니다(다섯 백엔드가 같다).
          * @details 모든 드로우 진입점이 이것을 씁니다. draw 뒤의 언바인드는 부르는 쪽이 각자 맡습니다.
          */
         [[nodiscard]] bool bindVertexInputsForDraw();
@@ -79,7 +79,7 @@ namespace sw
          */
         void bindDrawPipeline( uint32& outMode );
         /**
-         * @brief 디스패치가 쓸 프로그램을 `setComputePipelineState` 로 건 컴퓨트 PSO 에서 고릅니다. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약 — 네 백엔드가 같습니다).
+         * @brief 디스패치가 쓸 프로그램을 `setComputePipelineState` 로 건 컴퓨트 PSO 에서 고릅니다. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약 — 다섯 백엔드가 같습니다).
          */
         [[nodiscard]] uint32 resolveComputeProgram() const;
         /**

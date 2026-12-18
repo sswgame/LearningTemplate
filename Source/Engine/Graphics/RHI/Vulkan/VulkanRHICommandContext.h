@@ -102,7 +102,7 @@ namespace sw
          */
         [[nodiscard]] bool prepareDraw( bool bIndexed );
         /**
-         * @brief 디스패치 하나의 준비입니다: 컴퓨트 파이프라인 · 슬롯 세트 · 루트 상수. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약이고 네 백엔드가 같습니다).
+         * @brief 디스패치 하나의 준비입니다: 컴퓨트 파이프라인 · 슬롯 세트 · 루트 상수. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약이고 다섯 백엔드가 같습니다).
          * @return 슬롯 세트를 걸지 못했으면 false 이고 디스패치를 내지 않습니다.
          */
         [[nodiscard]] bool prepareDispatch();

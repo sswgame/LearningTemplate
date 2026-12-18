@@ -45,7 +45,7 @@ namespace sw
     {
         struct RHIMemoryTrackerInternal
         {
-            /** @brief 깊이 첨부(D24S8)의 텍셀 바이트입니다. 네 백엔드 모두 24 비트 깊이 + 8 비트 스텐실 한 칸으로 만듭니다. */
+            /** @brief 깊이 첨부(D24S8)의 텍셀 바이트입니다. 다섯 백엔드 모두 24 비트 깊이 + 8 비트 스텐실 한 칸으로 만듭니다. */
             static constexpr uint64 kDepthStencilTexelBytes = 4;
 
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
@@ -140,7 +140,7 @@ namespace sw
     {
         const uint32 spaceIndex  = static_cast<uint32>( key._space );
         const uint32 kindIndex   = static_cast<uint32>( kind );
-        const bool   bInvalidKey = spaceIndex >= kRHIMemoryKeySpaceCount || kindIndex >= kRHIMemoryKindCount || key._id == 0;
+        const bool   bInvalidKey = spaceIndex >= kEnumCount<RHIMemoryKeySpace> || kindIndex >= kEnumCount<RHIMemoryKind> || key._id == 0;
         if ( bInvalidKey )
             return;
 
@@ -176,7 +176,7 @@ namespace sw
     void RHIMemoryTracker::recordFree( const RHIMemoryKey& key )
     {
         const uint32 spaceIndex = static_cast<uint32>( key._space );
-        if ( spaceIndex >= kRHIMemoryKeySpaceCount )
+        if ( spaceIndex >= kEnumCount<RHIMemoryKeySpace> )
             return;
 
         ScopedLock<mutex>                 lock{ _mutex };
@@ -202,7 +202,7 @@ namespace sw
     void RHIMemoryTracker::setLabel( const RHIMemoryKey& key, string_view label )
     {
         const uint32 spaceIndex = static_cast<uint32>( key._space );
-        if ( spaceIndex >= kRHIMemoryKeySpaceCount )
+        if ( spaceIndex >= kEnumCount<RHIMemoryKeySpace> )
             return;
         ScopedLock<mutex> lock{ _mutex };
         const auto        entryIt = _arrMapIDToEntry[spaceIndex].find( key._id );
@@ -220,7 +220,7 @@ namespace sw
             entryCount += mapIDToEntry.size();
         }
         outListEntry.reserve( entryCount );
-        for ( uint32 spaceIndex = 0; spaceIndex < kRHIMemoryKeySpaceCount; ++spaceIndex )
+        for ( uint32 spaceIndex = 0; spaceIndex < kEnumCount<RHIMemoryKeySpace>; ++spaceIndex )
         {
             for ( const auto& [id, entry] : _arrMapIDToEntry[spaceIndex] )
             {
@@ -237,7 +237,7 @@ namespace sw
     RHIMemoryKindStats RHIMemoryTracker::getStats( RHIMemoryKind kind ) const
     {
         const uint32 kindIndex = static_cast<uint32>( kind );
-        if ( kindIndex >= kRHIMemoryKindCount )
+        if ( kindIndex >= kEnumCount<RHIMemoryKind> )
             return RHIMemoryKindStats{};
         ScopedLock<mutex> lock{ _mutex };
         return _arrStat[kindIndex];
@@ -254,14 +254,14 @@ namespace sw
         return total;
     }
 
-    array<RHIMemoryKind, kRHIMemoryKindCount> RHIMemoryTracker::makeKindOrderByLiveBytes() const
+    array<RHIMemoryKind, kEnumCount<RHIMemoryKind>> RHIMemoryTracker::makeKindOrderByLiveBytes() const
     {
         // 정렬하는 동안 다른 스레드가 값을 바꿔도 비교가 흔들리지 않게 한 번 읽어 둔다.
-        array<uint64, kRHIMemoryKindCount>        arrLiveBytes{};
-        array<RHIMemoryKind, kRHIMemoryKindCount> arrKind{};
+        array<uint64, kEnumCount<RHIMemoryKind>>        arrLiveBytes{};
+        array<RHIMemoryKind, kEnumCount<RHIMemoryKind>> arrKind{};
         {
             ScopedLock<mutex> lock{ _mutex };
-            for ( uint32 kindIndex = 0; kindIndex < kRHIMemoryKindCount; ++kindIndex )
+            for ( uint32 kindIndex = 0; kindIndex < kEnumCount<RHIMemoryKind>; ++kindIndex )
             {
                 arrLiveBytes[kindIndex] = _arrStat[kindIndex]._liveBytes;
                 arrKind[kindIndex]      = static_cast<RHIMemoryKind>( kindIndex );
@@ -312,7 +312,7 @@ namespace sw
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
         const RHIMemorySummary summary = makeSummary();
         uint32                 liveCount{ 0 };
-        for ( uint32 kindIndex = 0; kindIndex < kRHIMemoryKindCount; ++kindIndex )
+        for ( uint32 kindIndex = 0; kindIndex < kEnumCount<RHIMemoryKind>; ++kindIndex )
         {
             liveCount += getStats( static_cast<RHIMemoryKind>( kindIndex ) )._liveCount;
         }

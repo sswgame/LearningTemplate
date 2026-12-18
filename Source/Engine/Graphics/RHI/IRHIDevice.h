@@ -193,7 +193,7 @@ namespace sw
      *          다른 하나는 패스마다 만드는 커맨드 리스트(`createCommandList`)다.
      *
      *          완료 · 동기화 계약 — 다섯 백엔드가 모두 같은 약속을 지킨다. 한 백엔드만 약하면 그 백엔드에서만 되읽기가 실패하거나 자원이 일찍 풀린다.
-     *          각 줄을 `RHIDeviceTest` 의 네 백엔드 테스트가 건다(괄호 안).
+     *          각 줄을 `RHIDeviceTest` 의 다섯 백엔드 테스트가 건다(괄호 안).
      *          - `waitIdle`: 앞서 제출한 모든 GPU 작업이 끝난 뒤 돌아오고 해제 큐를 비운다. 돌아온 직후 읽기 버퍼를 콜백 없이 읽을 수 있다
      *            (`WaitIdleLeavesTheSubmittedCopyReadableOnEveryBackend`). 잃은 장치(DX12 제거, Vulkan 손실)는 끝나지 않을 일을 기다리지 않고 큐만 비운다.
      *            기다림을 확인했으면 남은 통지(`notifyFrameCompletion`)는 `Completed`, 못 기다렸으면(잃은 장치 · 시간 초과) `Abandoned` 다. 해제(`enqueueGPURelease`)는 어느 쪽이든 놓는다.
@@ -316,7 +316,7 @@ namespace sw
         /**
          * @brief 지금 기록 중인 프레임의 GPU 작업이 끝난 뒤에 @p releaseDelegate 를 부릅니다. 프레임 밖이면 다음에 제출하는 프레임을 기준으로 합니다.
          * @details 장치 해제 큐(`RHIReleaseQueue`)에 기록 중인 프레임의 시리얼(`RHIFrameFenceRing::getRecordingSerial`)로 넣는다. DX12 와 Vulkan 은 GPU 펜스를, DX11 은 프레임 끝 이벤트 쿼리를, GL 은 프레임 끝 `glFenceSync` 를 쓴다.
-         *          네 백엔드 모두 GPU 가 그 프레임을 끝낸 뒤에만 부른다(프레임 수로 짐작하지 않는다). 그래서 콜백 안에서 `readReadbackBuffer` 를 기다리지 않고 부를 수 있다.
+         *          다섯 백엔드 모두 GPU 가 그 프레임을 끝낸 뒤에만 부른다(프레임 수로 짐작하지 않는다). 그래서 콜백 안에서 `readReadbackBuffer` 를 기다리지 않고 부를 수 있다.
          *          엔진 바깥 모듈(에디터의 ImGui 렌더러)이 자기 네이티브 자원(디스크립터)을 엔진 자원과 같은 기준으로 해제할 때 쓰는 함수다.
          *          프레임을 기록하는 스레드(렌더 스레드)에서 불러야 한다. 펜스 값을 읽는 스레드가 그 값을 올리는 스레드여야 "이 프레임" 이 맞는다.
          *          콜백은 백엔드가 완료를 확인하는 스레드에서 불리고, `waitIdle` 과 `shutdown` 이 남은 콜백을 모두 부른다.
@@ -352,13 +352,13 @@ namespace sw
         void reportDeviceLost( const utf8* pCause );
         /** @brief 버퍼 @p buffer 가 놓인 메모리를 나눠 쓰는 · 앞서 쓴 할당을 로그로 남깁니다(개발 진단 — `MeshVertexCheck`). 자리를 아는 백엔드(Vulkan)만 남긴다. */
         virtual void reportBufferPlacement( RHIBufferHandle buffer ) const { (void)buffer; }
+        /** @brief 손실 보고(`reportDeviceLost`)가 처음 한 번 부르는 백엔드 결함 상세 훅입니다(DX12 DRED · Vulkan `VK_EXT_device_fault`). 기본은 없다. */
+        virtual void reportDeviceFaultInternal() {}
         /**
          * @brief 장치를 잃은 뒤 GPU 가 마지막으로 닿은 브레드크럼 id 들을 읽습니다(`IRHICommandList::writeBreadcrumb` 가 남긴 값). DX12 는 [시작 칸, 끝 칸] 둘, Vulkan 은 파이프라인 단계마다 하나씩이다. 끝 표지는 `GPUBreadcrumbs::kEndMarkerBit` 을 가진다(푸는 일은 `GPUBreadcrumbs::parse`).
          * @param pOutID   id 를 받을 배열입니다. 0 이 아닌 값만 채운다.
          * @return 채운 개수입니다. GPU 표지를 쓰지 않는 백엔드(DX11 · OpenGL — `RHICapabilities::_bGPUBreadcrumbs` 가 거짓)와 표지가 없었으면 0 입니다.
          */
-        /** @brief 손실 보고(`reportDeviceLost`)가 처음 한 번 부르는 백엔드 결함 상세 훅입니다(DX12 DRED · Vulkan `VK_EXT_device_fault`). 기본은 없다. */
-        virtual void   reportDeviceFaultInternal() {}
         virtual uint32 readLastBreadcrumbs( uint32* pOutID, uint32 capacity )
         {
             (void)pOutID;
@@ -516,7 +516,7 @@ namespace sw
         virtual bool isFrameStarted() const { return true; }
         /**
          * @brief 기록을 닫고 큐에 제출합니다. bPresent=false 면 제출만 하고 Present 는 하지 않습니다. 렌더 스레드에서만 부른다(`beginFrame` 과 같다).
-         * @details 프레임 스트림에 열린 렌더 패스를 먼저 닫는다 — 패스는 프레임을 넘지 못한다(네 백엔드가 같다, `IRHICommandContext`). 예전에는 DX12 · Vulkan 만 백엔드에서 닫아
+         * @details 프레임 스트림에 열린 렌더 패스를 먼저 닫는다 — 패스는 프레임을 넘지 못한다(다섯 백엔드가 같다, `IRHICommandContext`). 예전에는 DX12 · Vulkan 만 백엔드에서 닫아
          *          DX11 · GL 은 열린 패스가 다음 프레임으로 넘어갔다.
          */
         void endFrame( bool vsync = true, bool bPresent = true );
@@ -792,7 +792,7 @@ namespace sw
          * @brief 텍스처의 면(`arraySlice`: 배열 원소 또는 큐브 면, 2D 는 0) 하나의 밉 하나를 CPU 로 읽도록 요청합니다. 행은 빈틈없이(업로드와 같은 배치,
          *        BC 는 블록 행) 채웁니다.
          * @param outLayout 밉 크기와 행 바이트입니다. 제출 시점에 바로 채웁니다(_pData 는 쓰지 않는다). 결과 바이트는 `takeTextureReadback` 이 준다.
-         * @details 깊이 텍스처는 네 백엔드 모두 `kRHIDepthReadbackFormat` 배치(텍셀마다 0..1 깊이 float32, 스텐실 없음)로 채운다.
+         * @details 깊이 텍스처는 다섯 백엔드 모두 `kRHIDepthReadbackFormat` 배치(텍셀마다 0..1 깊이 float32, 스텐실 없음)로 채운다.
          *          요청 시점까지 제출된 이 텍스처의 쓰기가 읽기에 보인다(순서 규칙 3).
          * @return 포맷이 대상이 아니거나 밉이나 면이 범위 밖이면 `Rejected` 다. 열린 프레임이 이 텍스처를 기록했어도 `Rejected` 다(`acceptTextureReadback`, 다음 프레임에 다시 낸다).
          */
@@ -837,8 +837,8 @@ namespace sw
          *          첫 업로드가 끝나지 않은 텍스처는 등록하지 않는다. 공통 입구가 레코드의 첫 업로드 시리얼이 완료 워터마크 아래인지 확인하고, 아니면 오류를 남기고
          *          `kInvalidDescriptorIndex` 를 돌려준다(소비자는 `pollTransfer` 가 `Ready` 를 돌려준 뒤에 등록한다). 뒤의 구간 갱신이 남아도 막지 않는다 — 이미 내보낸
          *          텍스처를 다른 쪽(에디터 UI)이 등록할 수 있다(`RHITextureTransferSerials`).
-         *          등록마다 새 번호다(네 백엔드가 같다). 같은 텍스처를 여러 쪽(엔진 · 에디터 UI)이 등록해도 각자의 번호를 각자 해제한다 — 번호를 나눠 주면 한쪽의 해제가
-         *          다른 쪽이 쓰는 번호를 놓는다(Vulkan 이 그랬다, 2026-11-02 에디터 RHI 렌더러). 텍스처 해제(`releaseHandle`)는 그 텍스처의 번호를 모두 놓는다(네 백엔드가 같다 —
+         *          등록마다 새 번호다(다섯 백엔드가 같다). 같은 텍스처를 여러 쪽(엔진 · 에디터 UI)이 등록해도 각자의 번호를 각자 해제한다 — 번호를 나눠 주면 한쪽의 해제가
+         *          다른 쪽이 쓰는 번호를 놓는다(Vulkan 이 그랬다, 2026-11-02 에디터 RHI 렌더러). 텍스처 해제(`releaseHandle`)는 그 텍스처의 번호를 모두 놓는다(다섯 백엔드가 같다 —
          *          DX12 만 번호를 남겨 늦은 해제가 다시 발급된 번호를 놓았다). 텍스처 주인이 아닌 쪽은 번호를 해제하지 않고 파괴에 맡긴다.
          */
         RHITextureSRVIndex registerBindlessTexture( RHITextureHandle texture );

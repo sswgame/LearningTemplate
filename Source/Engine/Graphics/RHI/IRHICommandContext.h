@@ -1,6 +1,6 @@
 /**
  * @file IRHICommandContext.h
- * @brief 커맨드 컨텍스트 — 네 백엔드가 같은 렌더 패스 규칙으로 기록하는 기반입니다. 백엔드는 네이티브 동작(`...Native`)만 구현합니다.
+ * @brief 커맨드 컨텍스트 — 다섯 백엔드가 같은 렌더 패스 규칙으로 기록하는 기반입니다. 백엔드는 네이티브 동작(`...Native`)만 구현합니다.
  */
 #pragma once
 #include "Engine/Graphics/RHI/IRHICommandList.h"
@@ -44,7 +44,7 @@ namespace sw
 
     /**
      * @class IRHICommandContext
-     * @brief 곧바로 기록하는 커맨드 컨텍스트입니다. 렌더 패스의 규칙을 네 백엔드가 이 한 곳에서 같이 지킵니다.
+     * @brief 곧바로 기록하는 커맨드 컨텍스트입니다. 렌더 패스의 규칙을 다섯 백엔드가 이 한 곳에서 같이 지킵니다.
      * @details 규칙(언리얼 RHI 의 렌더 패스 · Vulkan 과 같은 모양):
      *          - 패스는 겹치지 않는다. `beginRenderPass` 는 열린 패스를 먼저 닫는다.
      *          - 패스 밖의 일(텍스처 · 버퍼 상태 전이, 블릿, 되읽기 복사, UAV 배리어, 컴퓨트 PSO · 디스패치)은 열린 패스를 먼저 닫는다 — Vulkan · D3D12 네이티브

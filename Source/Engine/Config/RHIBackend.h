@@ -4,7 +4,7 @@
  *
  * @details 이 열거형이 Config 에 있는 이유: 이것은 "지금 어느 백엔드를 쓰는가" 라는 설정값이고,
  *          `EngineConfig::_window._defaultRHI` 와 전역 변수 `gv_rhiBackend` 가 그 값을 듭니다.
- *          설정 헤더가 이름 하나를 쓰려고 `Graphics/RHI/RHITypes.h` 전부를 끌어오지 않게 여기 둡니다.
+ *          설정 헤더가 이름 하나를 쓰려고 `Graphics/RHI` 서술체 헤더를 끌어오지 않게 여기 둡니다.
  *          의존 방향은 Graphics → Config 입니다.
  *
  * @note 여기서 이름을 바꾸거나 값을 재배치하면 이미 저장된 설정과 씬이 깨집니다. 값은

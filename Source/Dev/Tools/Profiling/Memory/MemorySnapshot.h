@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/array.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -23,11 +24,8 @@ namespace sw
         GPUResources,    ///< GPU 자원(텍스처 · 버퍼 · 렌더 타깃 — 이름 · 포맷 · 크기 · 밉 · 바이트)
         Types,           ///< 오브젝트 · 컴포넌트 형식별 수 · 바이트(리플렉션 형식 이름)
         Caches,          ///< 캐시 계수(항목 · 적중 · 실패 · 비우기)
-        MaxKinds
+        Count
     };
-
-    /** @brief 시트 수입니다. */
-    inline constexpr uint32 kMemorySheetCount = static_cast<uint32>( MemorySheetKind::MaxKinds );
 
     /** @brief 칸의 값 종류입니다. */
     enum class MemoryColumnKind : uint8
@@ -98,12 +96,12 @@ namespace sw
      */
     struct SW_DEV_TOOLS_API MemorySnapshot
     {
-        string                                _label{};           ///< 사람용 이름(찍은 시각 `yyyyMMdd-HHmmss` · 원천)
-        string                                _source{};          ///< 원천 — `local` 또는 원격 주소
-        string                                _gpuDescription{};  ///< GPU 백엔드 이름과 바이트 기준(`allocation` · `logical`). GPU 가 없으면 비어 있다
-        uint64                                _cpuLiveBytes{ 0 }; ///< 태그 표의 지금 바이트 합
-        uint64                                _gpuLiveBytes{ 0 }; ///< GPU 자원 표의 바이트 합
-        array<MemorySheet, kMemorySheetCount> _arrSheet{};
+        string                                          _label{};           ///< 사람용 이름(찍은 시각 `yyyyMMdd-HHmmss` · 원천)
+        string                                          _source{};          ///< 원천 — `local` 또는 원격 주소
+        string                                          _gpuDescription{};  ///< GPU 백엔드 이름과 바이트 기준(`allocation` · `logical`). GPU 가 없으면 비어 있다
+        uint64                                          _cpuLiveBytes{ 0 }; ///< 태그 표의 지금 바이트 합
+        uint64                                          _gpuLiveBytes{ 0 }; ///< GPU 자원 표의 바이트 합
+        array<MemorySheet, kEnumCount<MemorySheetKind>> _arrSheet{};
 
         MemorySheet&       getSheet( MemorySheetKind kind ) { return _arrSheet[static_cast<uint32>( kind )]; }
         const MemorySheet& getSheet( MemorySheetKind kind ) const { return _arrSheet[static_cast<uint32>( kind )]; }

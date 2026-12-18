@@ -95,7 +95,7 @@ namespace sw
          * @brief 삼각형 리스트를 그립니다.
          * @details 상수 버퍼(b0/b1)는 여기 인자가 아니라 **bindConstantBuffer( index, shaderslot::k*ConstantBuffer )** 로
          *          미리 바인딩한다. 슬롯은 항상 이름(계약 상수)으로 지정한다. 상수 버퍼를 위치 인자로 받으면 순서를 하나
-         *          바꿔 넘긴 호출 한 줄이 네 백엔드에서 동시에 검은 화면을 낸다.
+         *          바꿔 넘긴 호출 한 줄이 다섯 백엔드에서 동시에 검은 화면을 낸다.
          * @param startVertex 시작 정점입니다. `SV_VertexID` 가 이 값을 포함하는지는 API 마다 다르다(D3D11 · D3D12 는 더하지 않는다 — D3D11.3 기능 명세 8.16).
          *                    셰이더가 시작을 알아야 하면 루트 상수나 PassCB 로 넘긴다(화면 회전 g_SwSurfaceQuarterTurns, 렌즈 플레어 g_SwDrawFirst).
          */
@@ -121,7 +121,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /**
          * @brief 컴퓨트 PSO 를 건다. 다른 PSO 면 컴퓨트 셰이더 슬롯을 비운다 — 슬롯은 PSO 뒤에 건다. 등록되지 않은 핸들도 기록하므로 앞 컴퓨트 PSO 가 남지 않는다.
-         * @note 디스패치(`dispatchCompute` · `dispatchIndirect`)는 등록된 컴퓨트 PSO 가 걸려 있어야 한다 — 없으면 네 백엔드 모두 오류로 멈춘다(드로우의 그래픽스 PSO 와 같은 계약).
+         * @note 디스패치(`dispatchCompute` · `dispatchIndirect`)는 등록된 컴퓨트 PSO 가 걸려 있어야 한다 — 없으면 다섯 백엔드 모두 오류로 멈춘다(드로우의 그래픽스 PSO 와 같은 계약).
          *       PSO 가 0 이면 부르는 쪽이 디스패치를 건너뛰는 것이 렌더러의 규칙이다.
          */
         virtual void setComputePipelineState( RHIPipelineStateHandle pso )                                           = 0;
@@ -402,7 +402,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /**
          * @brief 버퍼를 @p newState 로 쓰기 전에 앞선 접근이 끝나고 보이게 합니다.
-         * @details 백엔드마다 상태를 이렇게 옮긴다. 네 백엔드의 `switch` 는 `default:` 없이 모든 `RHIBufferState` 를 다뤄(DX11 은 UAV 를 뗄지, 나머지는 아래 값) 새 상태를 더하면
+         * @details 백엔드마다 상태를 이렇게 옮긴다. 다섯 백엔드의 `switch` 는 `default:` 없이 모든 `RHIBufferState` 를 다뤄(DX11 은 UAV 를 뗄지, 나머지는 아래 값) 새 상태를 더하면
          *          컴파일 경고로 모든 백엔드가 결정을 요구한다. 텍스처 상태는 RHI 계약에 없다(백엔드가 렌더 패스 · 복사 안에서 스스로 옮긴다).
          *
          *          | 상태 | DX11 | DX12 (리소스 상태) | Vulkan (접근 / 스테이지) | GL (`glMemoryBarrier`) |

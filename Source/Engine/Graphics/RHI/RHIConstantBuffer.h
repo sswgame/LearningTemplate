@@ -11,7 +11,7 @@
  *          죽은 핸들을 가리키는 항목이 남습니다(`RHIStructuredBuffer` 과 같은 이유).
  *
  * @note 구조버퍼가 아니라 상수버퍼입니다. 용량이 프레임마다 변하지 않으므로 `ensureCapacity` 가 아니라 `create` 입니다.
- *       에셋(Material · MaterialInstance)은 이 타입이 아니라 `RHIDeviceBuffer` 를 씁니다: 그쪽은 "어느 디바이스의
+ *       메시 버퍼(`MeshRenderData`)는 이 타입이 아니라 `RHIDeviceBuffer` 를 씁니다: 그쪽은 "어느 디바이스의
  *       것인가" 를 함께 알아야 하고(디바이스 수명 통보를 받습니다) 여기는 소유자가 해제 시점을 이미 압니다.
  */
 #pragma once
@@ -55,7 +55,7 @@ namespace sw
 
         /**
          * @brief 상수버퍼를 만들고 bindless 에 등록합니다. 이미 있으면 그대로 둡니다.
-         * @details 버퍼는 만들어졌는데 등록이 실패하면 `_index` 만 무효로 남습니다. 그 상태를 `isValid()` 가
+         * @details 버퍼는 만들어졌는데 등록이 실패하면 버퍼도 놓아 둘 다 비운 채 false 입니다. 빈 상태를 `isValid()` 가
          *          거릅니다(그리기는 살고 그 디스패치만 꺼집니다).
          * @return 바인딩할 수 있는 상태면 true 입니다.
          */

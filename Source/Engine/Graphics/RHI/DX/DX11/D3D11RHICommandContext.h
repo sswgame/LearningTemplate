@@ -107,7 +107,7 @@ namespace sw
         void drawWith( TIssue&& issue );
         /** @brief 드로우 직전에 그래픽스 파이프라인을 실제로 바인딩합니다. 바인딩할 수 없으면 false 입니다(드로우하지 말 것). `drawWith` 만 부릅니다. */
         [[nodiscard]] bool bindGraphicsPipelineForDraw();
-        /** @brief 건 인덱스 버퍼를 겁니다. 걸지 않았거나 부서졌으면 알리고 false 이며 드로우를 버립니다(네 백엔드가 같다 — `RHIBufferBinding::bindForDraw`). `drawWith` 만 부릅니다. */
+        /** @brief 건 인덱스 버퍼를 겁니다. 걸지 않았거나 부서졌으면 알리고 false 이며 드로우를 버립니다(다섯 백엔드가 같다 — `RHIBufferBinding::bindForDraw`). `drawWith` 만 부릅니다. */
         [[nodiscard]] bool bindIndexBufferForDraw();
         /** @brief beginEventMarker 와 endEventMarker 용 어노테이션 인터페이스를 처음 한 번만 QueryInterface 해 캐시합니다. */
         ID3DUserDefinedAnnotation* getAnnotation();
@@ -129,7 +129,7 @@ namespace sw
          * @details 같은 버퍼가 다른 CS 칸에 남아 있으면 먼저 떼고 그림자를 맞춘다. @p pendingMask(이번 flush 가 낼 칸)에 든 칸이면 한 디스패치가 한 버퍼를 두 칸에 건 것이라 오류로 알린다.
          */
         void setComputeUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV, RHIBufferHandle buffer, uint64 pendingMask );
-        /** @brief 디스패치 직전에 컴퓨트 PSO · 슬롯 · 루트 상수를 겁니다. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약 — 네 백엔드가 같습니다). */
+        /** @brief 디스패치 직전에 컴퓨트 PSO · 슬롯 · 루트 상수를 겁니다. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약 — 다섯 백엔드가 같습니다). */
         void bindComputePipelineForDispatch();
         /** @brief 즉시 컨텍스트를 바깥 코드가 만졌으면 그림자를 버립니다(`D3D11RHIDevice::_nativeContextSerial`). */
         void syncNativeState();

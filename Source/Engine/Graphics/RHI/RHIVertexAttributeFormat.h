@@ -1,7 +1,7 @@
 /**
  * @file RHIVertexAttributeFormat.h
  * @brief 메시 정점 스트림의 계약입니다: 속성 스트림 원소(Packed · HighPrecision), 정점 속성 선언 표, 정점 버퍼 슬롯 상수.
- * @details 네 백엔드의 입력 레이아웃과 메시 업로드만 읽는다 — 서술체 묶음(`RHITypes.h`)에서 떼어 half · 메시 정점 헤더를 그 몇 곳만 끈다.
+ * @details 백엔드의 입력 레이아웃과 메시 업로드만 읽는다 — 다른 서술체 헤더와 나눠 half · 메시 정점 헤더를 그 몇 곳만 끈다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -21,7 +21,7 @@ namespace sw
         /// half — 감사 R-15(float4 16 B → 8 B). 8 비트 unorm(언리얼 `FColor`)이 아닌 까닭: 물이 정점 색에 깊이(1 넘음)와 부호 있는 흐름을 싣는다. 색은 half 의 11 비트 가수로 충분하다
         half _arrColor[4];
     };
-    /// @brief Packed 속성 원소 크기(바이트)입니다 — 네 백엔드의 입력 레이아웃이 이 보폭을 받는다.
+    /// @brief Packed 속성 원소 크기(바이트)입니다 — 다섯 백엔드의 입력 레이아웃이 이 보폭을 받는다.
     inline constexpr uint32 kPackedMeshAttributesBytes = 24;
     static_assert( sizeof( RHIPackedMeshAttributes ) == kPackedMeshAttributesBytes, "packed mesh attributes are 24 bytes (imported by four backends' layouts)" );
 
@@ -42,7 +42,7 @@ namespace sw
 {
     /**
      * @struct RHIVertexAttribute
-     * @brief 정점 속성 하나의 선언입니다. 네 백엔드가 같은 테이블을 읽어 각자의 입력 레이아웃을 만듭니다.
+     * @brief 정점 속성 하나의 선언입니다. 다섯 백엔드가 같은 테이블을 읽어 각자의 입력 레이아웃을 만듭니다.
      * @details 백엔드마다 테이블을 손으로 적으면 속성을 추가할 때 한 곳을 빠뜨린 백엔드만 조용히 다른 이미지를 낸다.
      *          테이블을 하나로 두면 이런 문제가 생기지 않는다.
      * @note `_location` 은 HLSL 선언 순서와 같아야 한다(Vulkan location, GL 정점 속성 번호).
@@ -95,7 +95,7 @@ namespace sw
         inline constexpr uint32 kVertexBufferSlotCount = 3;
 
         /**
-         * @brief 정점 입력 레이아웃의 기준입니다 — 메시 정점 형식마다 하나. 네 백엔드가 PSO 의 형식(`RHIPipelineStateDesc::_meshVertexFormat`)으로 표를 고른다.
+         * @brief 정점 입력 레이아웃의 기준입니다 — 메시 정점 형식마다 하나. 다섯 백엔드가 PSO 의 형식(`RHIPipelineStateDesc::_meshVertexFormat`)으로 표를 고른다.
          * @details 두 표는 순서 · 시맨틱 · location · 슬롯이 같고 형식 · 오프셋만 다르다(아래 static_assert) — 그래서 리플렉션이 준 "읽는 속성" 마스크가
          *          어느 표에도 같은 칸을 가리킨다. location 은 셰이더의 `SW_VK_LOCATION` 과 같다(선언 순서에 기대지 않는다).
          *          PSO 의 입력 레이아웃은 표에서 그 정점 셰이더가 읽는 속성만 골라 만든다(`RHIShaderRequest::computeConsumedVertexAttributeMask`).

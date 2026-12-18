@@ -1,8 +1,8 @@
 /**
  * @file VulkanRHIRequiredVersion.h
- * @brief Vulkan 백엔드가 요구하는 API 버전의 인코딩과 비교입니다. 버전 값은 RHITypes.h 의 `constant::render::kVulkanRequiredMajor` 와 `kVulkanRequiredMinor` 입니다.
+ * @brief Vulkan 백엔드가 요구하는 API 버전의 인코딩과 비교입니다. 버전 값은 RHIConstants.h 의 `constant::render::kVulkanRequiredMajor` 와 `kVulkanRequiredMinor` 입니다.
  * @details Vulkan 헤더 없이 읽히도록 버전 번호를 `VK_MAKE_API_VERSION( 0, major, minor, 0 )` 과 같은 비트 배치로 직접 만듭니다
- *          (디바이스 선택과 테스트가 이 헤더를 씁니다). 셰이더 컴파일러는 버전 값만 읽으므로 RHITypes.h 만 봅니다.
+ *          (디바이스 선택과 테스트가 이 헤더를 씁니다). 셰이더 컴파일러는 버전 값만 읽으므로 RHIConstants.h 만 봅니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
