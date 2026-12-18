@@ -16,6 +16,12 @@
 
 namespace sw
 {
+    bool DefaultAssetTable::isMissingForHost( const string& path )
+    {
+        const bool bNotInThisPackage = engine::getSubsystem<AssetPaths>().isExcludedForHost( path ) || ( AssetIO::getContentSource() == ContentSource::Cooked && ShaderSourceAsset::isRawSource( path ) );
+        return bNotInThisPackage == false && AssetIO::hasAsset( AssetID{ path } ) == false;
+    }
+
     bool DefaultAssetTable::validateRead( const bool bRead, const AssetID& assetID, const void* pTable, const TypeInfo& typeInfo )
     {
         const string_view path  = assetID.view();
@@ -38,8 +44,7 @@ namespace sw
                 bComplete = false;
                 continue;
             }
-            const bool bNotInThisPackage = engine::getSubsystem<AssetPaths>().isExcludedForHost( pValue->get() ) || ( AssetIO::getContentSource() == ContentSource::Cooked && ShaderSourceAsset::isRawSource( pValue->get() ) );
-            if ( bNotInThisPackage == false && AssetIO::hasAsset( AssetID{ pValue->get() } ) == false )
+            if ( isMissingForHost( pValue->get() ) )
             {
                 SW_LOG_ERROR_ID( "DefaultAssetTable.PointsWhichDoesNot", "%#: <%#> points to '%#', which does not exist", path, prop._name.c_str(), pValue->c_str() );
                 bComplete = false;

@@ -5,10 +5,9 @@
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Config/DefaultAssetTable.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -63,10 +62,9 @@ namespace sw
         {
             if ( prop._typeName != dataPathType )
                 continue;
-            const DataPath* pValue    = prop.getValuePointer<DataPath>( &staged );
-            const bool      bNotSet   = pValue == nullptr || pValue->isSet() == false;
-            const bool      bSkipHost = bNotSet || engine::getSubsystem<AssetPaths>().isExcludedForHost( pValue->get() );
-            if ( bSkipHost || AssetIO::hasAsset( AssetID{ pValue->get() } ) )
+            const DataPath* pValue  = prop.getValuePointer<DataPath>( &staged );
+            const bool      bNotSet = pValue == nullptr || pValue->isSet() == false;
+            if ( bNotSet || DefaultAssetTable::isMissingForHost( pValue->get() ) == false )
                 continue;
             SW_LOG_ERROR_ID( "PackSettings.FileMissing", "%#: <%# %#> points to '%#', which does not exist", label.c_str(), kElementName, prop._name.c_str(), pValue->c_str() );
             bComplete = false;

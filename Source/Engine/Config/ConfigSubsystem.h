@@ -183,18 +183,17 @@ namespace sw
         {
             static_assert( std::is_base_of_v<IConfig, T>, "T must inherit from IConfig" );
 
-            const AbsolutePath resolvedPath         = resolveConfigPath( filePath );
-            const AbsolutePath resolvedOverridePath = overridePath.empty() ? AbsolutePath{} : resolveConfigPath( overridePath );
-            const AbsolutePath resolvedQualityPath  = resolveQualityPath( qualityPath, qualityTier );
-            string             jsonString;
-            string             label;
-            const ReadResult   read = readLayeredFile( resolvedPath, resolvedOverridePath, resolvedQualityPath, qualityTier, jsonString, label );
+            HotReloadKind    layers = resolveDiskLayers( filePath, overridePath, qualityPath, qualityTier );
+            string           jsonString;
+            string           label;
+            const ReadResult read = readLayeredFile( layers, jsonString, label );
             if ( read != ReadResult::Read )
                 return read; // 없으면 Missing, 틀리면 Invalid(이유는 읽기 · 합치기가 오류로 남겼다)
             if ( loadConfigFromDetachedText<T>( jsonString, label.c_str() ) == false )
                 return ReadResult::Invalid;
-            _mapSource[getConfigKey<T>()] = HotReloadKind{ resolvedPath, resolvedOverridePath, resolvedQualityPath, qualityTier, T::StaticType()->_name,
-                                                           SW_DEV_ONLY_FUNCTION( &ConfigSubsystem::reloadFromSource<T> ) }; // 배포는 다시 읽지 않는다
+            layers._typeName              = T::StaticType()->_name;
+            layers._pReload               = SW_DEV_ONLY_FUNCTION( &ConfigSubsystem::reloadFromSource<T> ); // 배포는 다시 읽지 않는다
+            _mapSource[getConfigKey<T>()] = std::move( layers );
             return ReadResult::Read;
         }
 
@@ -503,13 +502,18 @@ namespace sw
             ReloadFunc    _pReload{ nullptr };   ///< 배포 빌드는 늘 nullptr(`SW_DEV_ONLY_FUNCTION`)
         };
 
+        /** @brief 디스크 출처의 층 경로를 프로젝트 루트 기준으로 풉니다. 형식 이름 · 다시 읽기 함수는 비어 있다(`loadConfigFile` 이 채운다). */
+        [[nodiscard]] static HotReloadKind resolveDiskLayers( const string& filePath, const string& overridePath, const string& qualityPath, const string& qualityTier )
+        {
+            return HotReloadKind{ resolveConfigPath( filePath ), overridePath.empty() ? AbsolutePath{} : resolveConfigPath( overridePath ), resolveQualityPath( qualityPath, qualityTier ),
+                                  qualityTier };
+        }
         /**
-         * @brief 바탕 파일을 읽고(맨 위 `_base` 가 있으면 바탕 사슬 위에 덮는다, `PlatformConfigOverride::applyBaseFile`) 덮어쓰기 파일(@p resolvedOverridePath, 비었거나 없으면 건너뛴다), 그 위에 품질 단계(@p qualityTier, 비면 건너뛴다)를 덮은 글을 @p outJSON 에 씁니다.
+         * @brief 바탕 파일을 읽고(맨 위 `_base` 가 있으면 바탕 사슬 위에 덮는다, `PlatformConfigOverride::applyBaseFile`) 덮어쓰기 파일(비었거나 없으면 건너뛴다), 그 위에 품질 단계(비면 건너뛴다)를 덮은 글을 @p outJSON 에 씁니다.
          *        @p outLabel 은 오류 표시용 출처입니다.
          * @return 바탕이 없으면 `Missing`(로그 없음), 어느 쪽이든 읽지 못했거나 합치지 못했거나 단계를 골랐는데 표가 없으면 `Failed`(오류를 남겼다)입니다.
          */
-        [[nodiscard]] static ReadResult readLayeredFile( const AbsolutePath& resolvedPath, const AbsolutePath& resolvedOverridePath, const AbsolutePath& resolvedQualityPath,
-                                                         const string& qualityTier, string& outJSON, string& outLabel );
+        [[nodiscard]] static ReadResult readLayeredFile( const HotReloadKind& layers, string& outJSON, string& outLabel );
 
         /** @brief T 를 @p source 의 바탕(+ 덮어쓰기) 파일에서 새로 읽어 테이블의 객체에 값으로 덮어씁니다. */
         template <typename T>
@@ -522,7 +526,7 @@ namespace sw
             string label;
             // 깨진 JSON 은 바탕 합치기(`readConfigText`)에서도, 엄격 읽기에서도 걸린다. 어느 단계에서 지든 이전 값을 지킨다는 같은 경고를 낸다.
             unique_ptr<T> reloaded = make_unique<T>();
-            if ( readLayeredFile( source._resolvedPath, source._resolvedOverridePath, source._resolvedQualityPath, source._qualityTier, jsonString, label ) != ReadResult::Read ||
+            if ( readLayeredFile( source, jsonString, label ) != ReadResult::Read ||
                  readConfigJSON( *reloaded, jsonString, label.c_str() ) == false )
             {
                 SW_LOG_WARNING_ID( "Config.ReloadInvalid", "Config reload: %# could not be read or is not valid - keeping the previous values", source._resolvedPath.c_str() );

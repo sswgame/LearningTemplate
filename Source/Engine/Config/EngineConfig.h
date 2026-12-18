@@ -771,7 +771,6 @@ namespace sw
          */
         void validate( ValidationContext& context ) const
         {
-            _occlusionCulling.validate( context );
             _autoRenderScale.validate( context );
             if ( _taaHistoryWeight < _taaMinHistoryWeight )
                 context.addError( "RenderSettings.TAAMinHistoryAboveMax", "_render._taaMinHistoryWeight %# is above _taaHistoryWeight %#", _taaMinHistoryWeight, _taaHistoryWeight );
