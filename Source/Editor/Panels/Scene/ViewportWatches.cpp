@@ -11,6 +11,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
+#include "Editor/Common/Workspace/View/EditorViewRect.h"
 #include "Editor/Panels/Scene/Model/GameViewModel.h"
 #include "Editor/Panels/Scene/Model/SceneViewModel.h"
 #include "Editor/Panels/Scene/SceneViewPanel.h"
@@ -294,12 +295,12 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 씬 뷰(툴바)나 주 출력(게임 뷰)의 보기 모드(`RenderViewMode` 이름)를 뷰 모델의 읽기 @p TFind 로 읽습니다. 렌더러가 없으면 false 입니다. */
-        template <auto TFind>
+        /** @brief 뷰 @p TKind(씬 뷰는 툴바, 게임 뷰는 주 출력)의 보기 모드(`RenderViewMode` 이름)를 읽습니다. 렌더러가 없으면 false 입니다. */
+        template <EditorViewKind TKind>
         [[nodiscard]] bool tryGetViewMode( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             RenderViewMode mode = RenderViewMode::Lit;
-            if ( TFind( mode ) == false )
+            if ( SceneViewModel::findViewMode( TKind, mode ) == false )
                 return false;
             outValue.setEnum( mode );
             return true;
@@ -362,9 +363,9 @@ namespace sw::editor
                          &tryGetOverlayFlags, Simulation );
     SW_AUTOMATION_WATCH( editorGizmoOperation, "Editor.GizmoOperation", "GizmoOperation name of the scene view gizmo", &tryGetGizmoOperation, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewMode, "Editor.SceneViewMode", "RenderViewMode name of the scene view",
-                         &tryGetViewMode<&SceneViewModel::findViewMode>, Simulation );
+                         &tryGetViewMode<EditorViewKind::Scene>, Simulation );
     SW_AUTOMATION_WATCH( editorGameViewMode, "Editor.GameViewMode", "RenderViewMode name of the main output (game view) - stays Lit while the scene view changes",
-                         &tryGetViewMode<&GameViewModel::findViewMode>, Simulation );
+                         &tryGetViewMode<EditorViewKind::Game>, Simulation );
     SW_AUTOMATION_WATCH( editorPlacementGhostShown, "Editor.PlacementGhostShown", "1 while an asset dragged over the scene view draws its placement ghost",
                          &tryGetPlacementGhostShown, Simulation );
     SW_AUTOMATION_WATCH( editorPlacementSurface, "Editor.PlacementSurface",

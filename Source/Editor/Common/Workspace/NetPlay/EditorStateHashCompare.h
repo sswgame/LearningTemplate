@@ -129,6 +129,8 @@ namespace sw::editor
             bool       _bValid{ false };
         };
         [[nodiscard]] bool validateSourceIndex( int32 sourceIndex );
+        /** @brief @p remote 의 디버그 채널에 붙어 @p commandLine 하나를 묻고 끊습니다. 못 붙거나 답이 오류면 `_lastError` 에 이유를 남기고 false 입니다. */
+        [[nodiscard]] bool requestOnce( const NetAddress& remote, string_view token, string_view commandLine, string& outBody );
 
     private:
         EditorStateHashSource     _arrSource[kSourceCount];

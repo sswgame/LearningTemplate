@@ -99,7 +99,7 @@
     "Source/Editor/Panels/Profiler/Model/EditorTracyLauncher.h": {"try-out": 1},
     "Source/Editor/Panels/ProjectSettings/Model/ProjectSettingsDocument.cpp": {"try-out": 1},
     "Source/Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h": {"try-out": 1},
-    "Source/Editor/Panels/Scene/Model/GameViewModel.h": {"try-out": 2},
+    "Source/Editor/Panels/Scene/Model/GameViewModel.h": {"try-out": 1},
     "Source/Editor/Panels/Scene/Model/SceneViewModel.h": {"try-out": 2},
     "Source/Editor/Panels/Scene/ViewportWatches.cpp": {"try-out": 1},
     "Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h": {"try-out": 4},

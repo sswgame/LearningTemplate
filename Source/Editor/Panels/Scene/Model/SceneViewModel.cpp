@@ -15,6 +15,7 @@
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
+#include "Editor/Common/Workspace/View/EditorViewRect.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
@@ -109,7 +110,7 @@ namespace sw::editor
         return true;
     }
 
-    bool SceneViewModel::findViewMode( RenderViewMode& outMode )
+    bool SceneViewModel::findViewMode( EditorViewKind kind, RenderViewMode& outMode )
     {
         const FrameRenderer* pRenderer = editor::findSubsystem<FrameRenderer>();
         if ( pRenderer == nullptr ) // 필수 서비스: 없으면 버그
@@ -117,7 +118,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "SceneViewModel.ViewModeFrameRenderer", "[Scenario] view mode watch: FrameRenderer is missing" );
             return false;
         }
-        outMode = pRenderer->getSceneViewMode();
+        outMode = kind == EditorViewKind::Scene ? pRenderer->getSceneViewMode() : pRenderer->getViewMode();
         return true;
     }
 
