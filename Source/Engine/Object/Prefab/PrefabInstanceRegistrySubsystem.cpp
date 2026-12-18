@@ -78,11 +78,6 @@ namespace sw
         return false;
     }
 
-    void PrefabInstanceRegistrySubsystem::unregisterNestedPart( uint64 objectID )
-    {
-        _mapNestedPart.erase( objectID );
-    }
-
     const PrefabNestedPart* PrefabInstanceRegistrySubsystem::findNestedPart( uint64 objectID ) const
     {
         const auto partIt = _mapNestedPart.find( objectID );

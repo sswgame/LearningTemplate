@@ -469,11 +469,6 @@ namespace sw
         return true;
     }
 
-    bool SceneSubsystem::requestLoadAsync( string_view path, SceneLoadKind kind )
-    {
-        return requestLoadFuture( path, kind ).isValid();
-    }
-
     void SceneSubsystem::loadSceneAsyncJob( const TaskArgs& args )
     {
         shared_ptr<AsyncLoadSlot> slot       = args.get<shared_ptr<AsyncLoadSlot>>( 0 );

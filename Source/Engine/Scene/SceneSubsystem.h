@@ -165,8 +165,6 @@ namespace sw
          * @details 기다리는 쪽(시나리오 `LoadScene` · 시작 씬)이 실패한 로드를 시한까지 붙잡지 않고 바로 실패로 끝내게 판정을 한 곳에 둔다.
          */
         [[nodiscard]] SceneLoadProgress readLoadProgress( const TaskFuture<SceneHandle>& future ) const;
-        /** @brief 씬 파일의 비동기 로드를 요청합니다(TaskSubsystem 워커). */
-        bool requestLoadAsync( string_view path, SceneLoadKind kind );
         /**
          * @brief 지금 로드하는 씬의 프리로드 진행(0~1)을 @p outProgress 에 채웁니다. 프리로드 세트가 없으면(쿠킹 전 Dev 실행 · 목록이 빈 씬 · 끈 경우) false 입니다.
          * @details 요청이 들어가면 쿠킹이 옆에 구운 프리로드 목록(`ScenePreloadList`, `<씬>.preload.json`)을 `PreloadJob` 으로 연다 — 씬을 읽고 짓는 동안 그 씬이 쓸 파일을

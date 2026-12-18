@@ -172,10 +172,6 @@ namespace sw
          *          풀리므로(`getScratchFolderPath`) 자리에서 id 를 뗀 앞부분이다. 자리가 그 꼴로 끝나지 않을 만큼 짧으면 없음입니다.
          */
         [[nodiscard]] static optional<AbsolutePath> findContentRoot( const DiskPath& diskPath, string_view assetID );
-        /** @brief 도메인 @p domain(`common` · `game/<팩>`)의 팩이 담는 에셋 @p assetID 의 팩 안 경로(도메인을 뗀 나머지)입니다. 그 팩의 것이 아니면 빈 글입니다. 짝은 `makePackedAssetID`. */
-        [[nodiscard]] static string makePathInPack( string_view domain, string_view assetID );
-        /** @brief `makePathInPack` 의 짝입니다. 도메인 @p domain 팩의 항목 경로 @p pathInPack 의 에셋 id(정규화)입니다. 팩 색인을 거는 쪽(`AssetManager`)과 패치 빌더가 이 함수로 id 를 짓는다. */
-        [[nodiscard]] static string makePackedAssetID( string_view domain, string_view pathInPack );
 
         /**
          * @brief @p assetPath 가 빌드 타깃 @p target 이 패키지에서 빼는 에셋 종류면 true 입니다. Game 은 아무것도 빼지 않는다.

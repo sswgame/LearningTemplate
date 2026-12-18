@@ -74,8 +74,6 @@ namespace sw
          * @details 같은 id 로 오브젝트를 다시 만드는 쪽(되돌리기 · 플레이 종료 복원)이 부른다. 순서를 새로 주면 프리팹으로 저장할 때 부품 순서가 바뀐다.
          */
         void restoreNestedPart( uint64 objectID, const PrefabNestedPart& part );
-        /** @brief 기록을 지웁니다. 없으면 아무것도 하지 않습니다. */
-        void unregisterNestedPart( uint64 objectID );
         /** @brief @p objectID 의 부품 기록입니다. 부품이 아니면 nullptr 입니다. */
         const PrefabNestedPart* findNestedPart( uint64 objectID ) const;
         /**

@@ -27,23 +27,32 @@ namespace sw
         return ObjectValidationInternal::getValidatorSlot().bind( pValidator, "Object validator" );
     }
 
-    // 입구(`ObjectValidation`)는 개발 구성에서만 여기로 온다 — `find` 가 창구 없이 돌아오지 않는다.
-    uint32 ObjectValidation::validateGameObjectInternal( const GameObject& object, ValidationContext& context )
+    // 개발 구성에서 `find` 는 창구 없이 돌아오지 않는다(배포는 창구가 없어 0 이다).
+    uint32 ObjectValidation::validateGameObject( const GameObject& object, ValidationContext& context )
     {
-        return IObjectValidator::find()->validateGameObject( object, context );
+        if constexpr ( kEnabled )
+            return IObjectValidator::find()->validateGameObject( object, context );
+        else
+            return 0;
     }
 
-    uint32 ObjectValidation::reportGameObjectInternal( const GameObject& object, const bool bLog )
+    uint32 ObjectValidation::reportGameObject( const GameObject& object, const bool bLog )
     {
-        return IObjectValidator::find()->reportGameObject( object, bLog );
+        if constexpr ( kEnabled )
+            return IObjectValidator::find()->reportGameObject( object, bLog );
+        else
+            return 0;
     }
 
-    uint32 ObjectValidation::reportEmptyRequiredInternal( const Component& component )
+    uint32 ObjectValidation::reportEmptyRequired( const Component& component )
     {
-        return IObjectValidator::find()->reportEmptyRequired( component );
+        if constexpr ( kEnabled )
+            return IObjectValidator::find()->reportEmptyRequired( component );
+        else
+            return 0;
     }
 
-    void ObjectValidation::removeGameObjectIssuesInternal( GameObjectManager* const pManager, const uint64 objectID )
+    void ObjectValidation::removeGameObjectIssues( GameObjectManager* const pManager, const uint64 objectID )
     {
         // 지우기는 창구가 없어도 멈추지 않는다. 결과 표가 EngineDev 안에 있어 창구가 떨어졌으면(종료 중 이미지 내림) 지울 표도 없다.
         const IObjectValidator* pValidator = ObjectValidationInternal::getValidatorSlot().get();

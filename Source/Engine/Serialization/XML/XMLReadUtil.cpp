@@ -22,23 +22,19 @@ namespace sw
     {
         struct XMLReadUtilInternal
         {
-            /** @brief @p text 가 정확히 `Count` 개의 실수로 읽힐 때만 @p outArr 를 채우고 true 입니다(규칙은 `StringUtil::parseExactFloats`). */
-            template <uint32 Count>
-            [[nodiscard]] static bool parseExactFloats( string_view text, float32 ( &outArr )[Count] )
+            /** @brief @p text 가 정확히 성분 수만큼의 실수로 읽힐 때만 @p outValue 를 채우고 true 입니다(규칙은 `StringUtil::parseExactFloats`). */
+            template <typename TVector>
+            [[nodiscard]] static bool parseVector( string_view text, TVector& outValue )
             {
-                return StringUtil::parseExactFloats( text, XMLReadUtil::kListSeparators, outArr, Count );
+                constexpr uint32 kCount           = static_cast<uint32>( TVector::kComponentCount );
+                float32          arrValue[kCount] = {};
+                if ( StringUtil::parseExactFloats( text, XMLReadUtil::kListSeparators, arrValue, kCount ) == false )
+                    return false;
+                outValue = TVector( arrValue );
+                return true;
             }
 
             static const utf8* getElementName( const XMLNode& node ) { return node.getName() != nullptr ? node.getName() : "?"; }
-
-            /** @brief 없는 속성의 판정입니다. 선택이면 true, 필수면 `Xml.MissingRequired`(`XMLNode::readAttribute` 와 같은 글)와 false 입니다. */
-            [[nodiscard]] static bool acceptMissing( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context )
-            {
-                if ( requirement == Requirement::Optional )
-                    return true;
-                context.addError( "Xml.MissingRequired", "<%#> has no required attribute '%#'", getElementName( node ), pAttribute );
-                return false;
-            }
 
             /** @brief 이름 목록 글을 @p outListName 뒤에 덧붙입니다. 빈 이름의 철자는 오류로 적고 넣지 않으며, 그런 토큰이 있으면 false 입니다. */
             static bool appendNames( string_view text, ValidationContext& context, vector<hashed_string>& outListName )
@@ -63,31 +59,6 @@ namespace sw
             static const utf8* getShape( const float2& ) { return "x y"; }
             static const utf8* getShape( const float3& ) { return "x y z"; }
             static const utf8* getShape( const float4& ) { return "x y z w"; }
-            static bool        parseVector( string_view text, float2& outValue ) { return XMLReadUtil::parseFloat2( text, outValue ); }
-            static bool        parseVector( string_view text, float3& outValue ) { return XMLReadUtil::parseFloat3( text, outValue ); }
-            static bool        parseVector( string_view text, float4& outValue ) { return XMLReadUtil::parseFloat4( text, outValue ); }
-
-            /** @brief 실수 묶음 속성을 읽습니다. 모양이 틀리면 `Xml.AttributeShapeMismatch` 오류와 false 이고 값은 그대로입니다. */
-            template <typename TVector>
-            [[nodiscard]] static bool readVector( const XMLNode& node, const utf8* pAttribute, const utf8* pShape, Requirement requirement, ValidationContext& context,
-                                                  TVector& inoutValue )
-            {
-                const utf8* const pText = node.findAttribute( pAttribute );
-                if ( pText == nullptr )
-                    return acceptMissing( node, pAttribute, requirement, context );
-                TVector parsed{};
-                if ( parseVector( string_view( pText ), parsed ) == false )
-                    return reportShapeMismatch( node, pAttribute, string_view( pText ), pShape, context );
-                inoutValue = parsed;
-                return true;
-            }
-
-            /** @brief 모양이 틀린 속성 글을 `Xml.AttributeShapeMismatch` 로 적고 false 입니다. 실수 묶음과 정수 배열(`readIntArray`)이 같은 글을 쓴다. */
-            [[nodiscard]] static bool reportShapeMismatch( const XMLNode& node, const utf8* pAttribute, string_view text, const utf8* pShape, ValidationContext& context )
-            {
-                context.addError( "Xml.AttributeShapeMismatch", "<%#> %#=\"%#\" must be numbers shaped \"%#\"", getElementName( node ), pAttribute, text, pShape );
-                return false;
-            }
         };
     } // namespace
 } // namespace sw
@@ -128,7 +99,7 @@ namespace sw
         {
             const string_view text = StringUtil::trim( node.getAttributeText( pAttribute ) );
             if ( text.empty() )
-                return Internal::acceptMissing( node, pAttribute, requirement, context );
+                return acceptMissingAttribute( node, pAttribute, requirement, context );
             if constexpr ( std::is_same_v<T, hashed_string> )
             {
                 const hashed_string name( text );
@@ -151,19 +122,22 @@ namespace sw
             }
             return true;
         }
-        else if constexpr ( std::is_same_v<T, quaternion> )
+        else if constexpr ( std::is_same_v<T, quaternion> || bFloatVector )
         {
-            if ( node.findAttribute( pAttribute ) == nullptr )
-                return Internal::acceptMissing( node, pAttribute, requirement, context );
-            float3 degrees{};
-            if ( Internal::readVector( node, pAttribute, "pitch yaw roll", requirement, context, degrees ) == false )
-                return false;
-            inoutValue = quaternion::makeFromYawPitchRoll( degrees * MathUtil::kDegreeToRadian );
+            // 회전은 도 단위 "pitch yaw roll" 세 실수로 적는다.
+            constexpr bool bRotation = std::is_same_v<T, quaternion>;
+            using TVector            = std::conditional_t<bRotation, float3, T>;
+            const utf8* const pText  = node.findAttribute( pAttribute );
+            if ( pText == nullptr )
+                return acceptMissingAttribute( node, pAttribute, requirement, context );
+            TVector parsed{};
+            if ( Internal::parseVector( string_view( pText ), parsed ) == false )
+                return reportShapeMismatch( node, pAttribute, string_view( pText ), bRotation ? "pitch yaw roll" : Internal::getShape( parsed ), context );
+            if constexpr ( bRotation )
+                inoutValue = quaternion::makeFromYawPitchRoll( parsed * MathUtil::kDegreeToRadian );
+            else
+                inoutValue = parsed;
             return true;
-        }
-        else if constexpr ( bFloatVector )
-        {
-            return Internal::readVector( node, pAttribute, Internal::getShape( inoutValue ), requirement, context, inoutValue );
         }
         else
         {
@@ -198,12 +172,16 @@ namespace sw
 
     bool XMLReadUtil::acceptMissingAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context )
     {
-        return XMLReadUtilInternal::acceptMissing( node, pAttribute, requirement, context );
+        if ( requirement == Requirement::Optional )
+            return true;
+        context.addError( "Xml.MissingRequired", "<%#> has no required attribute '%#'", XMLReadUtilInternal::getElementName( node ), pAttribute );
+        return false;
     }
 
     bool XMLReadUtil::reportShapeMismatch( const XMLNode& node, const utf8* pAttribute, string_view text, const utf8* pShape, ValidationContext& context )
     {
-        return XMLReadUtilInternal::reportShapeMismatch( node, pAttribute, text, pShape, context );
+        context.addError( "Xml.AttributeShapeMismatch", "<%#> %#=\"%#\" must be numbers shaped \"%#\"", XMLReadUtilInternal::getElementName( node ), pAttribute, text, pShape );
+        return false;
     }
 
     bool XMLReadUtil::readFloatList( string_view text, float32* pOutValue, uint32 count )
@@ -343,29 +321,17 @@ namespace sw
 
     bool XMLReadUtil::parseFloat2( string_view text, float2& outValue )
     {
-        float32 arrValue[2] = {};
-        if ( XMLReadUtilInternal::parseExactFloats( text, arrValue ) == false )
-            return false;
-        outValue = float2{ arrValue[0], arrValue[1] };
-        return true;
+        return XMLReadUtilInternal::parseVector( text, outValue );
     }
 
     bool XMLReadUtil::parseFloat3( string_view text, float3& outValue )
     {
-        float32 arrValue[3] = {};
-        if ( XMLReadUtilInternal::parseExactFloats( text, arrValue ) == false )
-            return false;
-        outValue = float3{ arrValue[0], arrValue[1], arrValue[2] };
-        return true;
+        return XMLReadUtilInternal::parseVector( text, outValue );
     }
 
     bool XMLReadUtil::parseFloat4( string_view text, float4& outValue )
     {
-        float32 arrValue[4] = {};
-        if ( XMLReadUtilInternal::parseExactFloats( text, arrValue ) == false )
-            return false;
-        outValue = float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
-        return true;
+        return XMLReadUtilInternal::parseVector( text, outValue );
     }
 
 } // namespace sw

@@ -87,7 +87,7 @@ namespace sw
                             return false;
                         }
                         Source source;
-                        source._fullPath    = AssetPaths::makePackedAssetID( domain, pathInPack );
+                        source._fullPath    = AssetPaths::makeAssetID( domain, pathInPack );
                         source._contentHash = Hash::compute( bytes.data(), bytes.size() );
                         source._packIndex   = packIndex;
                         source._pathInPack  = pathInPack;

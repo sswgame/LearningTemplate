@@ -463,12 +463,6 @@ namespace sw
         return _bAnyDirty.load( std::memory_order_acquire ) != 0u;
     }
 
-    void PrimitiveRegistry::clearDirty()
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        clearDirtyLocked();
-    }
-
     void PrimitiveRegistry::consumeDirty( vector<uint32>& outListStateSlot, vector<uint32>& outListTransformSlot )
     {
         outListStateSlot.clear();

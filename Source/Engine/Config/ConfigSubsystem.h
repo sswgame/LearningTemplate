@@ -510,10 +510,6 @@ namespace sw
          */
         [[nodiscard]] static ReadResult readLayeredFile( const AbsolutePath& resolvedPath, const AbsolutePath& resolvedOverridePath, const AbsolutePath& resolvedQualityPath,
                                                          const string& qualityTier, string& outJSON, string& outLabel );
-        /** @brief `PlatformConfigOverride::apply` 를 부릅니다(헤더가 그 형식을 모르게 둔다). */
-        [[nodiscard]] static bool applyOverride( const string& baseJSON, const utf8* pOverrideJSON, const utf8* pOverrideLabel, string& outJSON );
-        /** @brief `RenderQualityOverride::apply` 를 부릅니다(헤더가 그 형식을 모르게 둔다). */
-        [[nodiscard]] static bool applyQualityTier( const string& baseJSON, const string& tiersJSON, const string& qualityTier, const utf8* pLabel, string& outJSON );
 
         /** @brief T 를 @p source 의 바탕(+ 덮어쓰기) 파일에서 새로 읽어 테이블의 객체에 값으로 덮어씁니다. */
         template <typename T>

@@ -2186,7 +2186,7 @@ namespace sw
         if ( gv_stressTestSceneLoadPath.get().empty() == false )
         {
             SceneSubsystem*             pSceneManager = game::findSubsystem<SceneSubsystem>();
-            [[maybe_unused]] const bool bRequested    = pSceneManager != nullptr && pSceneManager->requestLoadAsync( gv_stressTestSceneLoadPath.get(), SceneLoadKind::Travel );
+            [[maybe_unused]] const bool bRequested    = pSceneManager != nullptr && pSceneManager->requestLoadFuture( gv_stressTestSceneLoadPath.get(), SceneLoadKind::Travel ).isValid();
             SW_LOG_INFO_ID( "StressTestScene.ProbeFrameAsyncScene", "[Bench] probe frame %#: async scene load '%#' %#", _probeFrame, gv_stressTestSceneLoadPath.get().c_str(), bRequested ? "requested" : "failed" );
         }
     }

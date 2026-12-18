@@ -70,12 +70,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 이름이 같은 첫 자식 원소입니다. 부모가 무효이거나 없으면 무효 노드입니다. */
-            static XMLNode findChildElement( const XMLNode& parent, const utf8* pName )
-            {
-                return parent.isValid() ? parent.findChild( pName ) : XMLNode{};
-            }
-
             /** @brief 원소에 속성이나 자식이 있으면 true 입니다(차이가 있는가). */
             static bool hasContent( const XMLNode& node )
             {
@@ -198,7 +192,7 @@ namespace sw
                     {
                         if ( element.isElement() == false || DataInheritance::isWhenElement( element ) )
                             continue;
-                        const XMLNode                childElement = findChildElement( child, element.getName() );
+                        const XMLNode                childElement = child.findChild( element.getName() );
                         const DataInheritanceSchema* pField       = schema.findField( element.getName() );
                         if ( childElement.isValid() == false )
                         {
@@ -225,7 +219,7 @@ namespace sw
                     for ( XMLNode element = child.findChild(); element.isValid(); element = element.findNextSibling() )
                     {
                         const bool bNotField = element.isElement() == false || DataInheritance::isWhenElement( element );
-                        if ( bNotField || findChildElement( parent, element.getName() ).isValid() )
+                        if ( bNotField || parent.findChild( element.getName() ).isValid() )
                             continue;
                         const DataInheritanceSchema* pField = schema.findField( element.getName() );
                         if ( pField == nullptr )
@@ -508,7 +502,7 @@ namespace sw
                 {
                     if ( element.isElement() == false || DataInheritance::isWhenElement( element ) )
                         continue;
-                    const XMLNode                inherited = findChildElement( parent, element.getName() );
+                    const XMLNode                inherited = parent.findChild( element.getName() );
                     const DataInheritanceSchema* pField    = schema.findField( element.getName() );
                     if ( inherited.isValid() == false )
                     {
@@ -536,7 +530,7 @@ namespace sw
                 for ( XMLNode element = parent.findChild(); element.isValid(); element = element.findNextSibling() )
                 {
                     const bool bNotField = element.isElement() == false || DataInheritance::isWhenElement( element );
-                    if ( bNotField || findChildElement( full, element.getName() ).isValid() )
+                    if ( bNotField || full.findChild( element.getName() ).isValid() )
                         continue;
                     const DataInheritanceSchema* pField = schema.findField( element.getName() );
                     if ( pField != nullptr && pField->_keyAttribute.empty() == false )

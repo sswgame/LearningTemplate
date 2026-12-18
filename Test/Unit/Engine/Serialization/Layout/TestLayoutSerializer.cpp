@@ -248,21 +248,6 @@ SW_TEST_CASE( LayoutSerializerTest, DescriptorCodecRefusesOutOfBoundValuesOnWrit
     }
 }
 
-/**
- * @brief [LayoutSerializerTest] 비트 플래그 열거형은 기반 타입 전체 폭으로 쓰고 읽는다 — uint8 플래그는 한 바이트이고, 등록되지 않은 비트 조합도 그대로 돌아온다
- */
-SW_TEST_CASE( LayoutSerializerTest, EnumBitsUseTheWholeUnderlyingWidth )
-{
-    const LayoutSampleFlags flags = static_cast<LayoutSampleFlags>( 0xA5 );
-    BitWriter               writer;
-    LayoutFieldCodec::writeEnumBits( writer, flags );
-    const vector<uint8> bytes = writer.getBytes();
-    SW_REQUIRE_EQUAL( size_t{ 1 }, bytes.size() );
-
-    BitReader reader( bytes.data(), static_cast<int32>( bytes.size() ) );
-    SW_EXPECT_TRUE( LayoutFieldCodec::readEnumBits<LayoutSampleFlags>( reader ) == flags );
-}
-
 /** @brief [LayoutSerializerTest] `EnumArray<E, int32>` 칸은 원소 수가 같은 `array<int32, N>` 과 같은 본문 바이트를 쓰고, 읽으면 열거자 칸마다 같은 값이다 */
 SW_TEST_CASE( LayoutSerializerTest, EnumArrayMatchesStaticArrayBytes )
 {

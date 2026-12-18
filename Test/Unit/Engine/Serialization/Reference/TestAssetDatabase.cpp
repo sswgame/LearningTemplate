@@ -110,12 +110,12 @@ SW_TEST_CASE( AssetDatabaseTest, RootKindIsSourceOrAuthored )
 /** @brief [AssetDatabaseTest] 산출물은 손 에셋과 같은 콘텐츠 id 라 팩 안 경로도 같은 규칙이다 */
 SW_TEST_CASE( AssetDatabaseTest, OutputsRideTheirSourcePack )
 {
-    SW_EXPECT_EQUAL( string( "maps/a.scene.xml" ), AssetPaths::makePathInPack( "game/x", "game/x/maps/a.scene.xml" ) );
-    SW_EXPECT_EQUAL( string( "models/a.mesh" ), AssetPaths::makePathInPack( "game/x", "game/x/models/a.mesh" ) );
-    SW_EXPECT_TRUE( AssetPaths::makePathInPack( "game/y", "game/x/models/a.mesh" ).empty() ); // 다른 팩의 산출물
-    SW_EXPECT_TRUE( AssetPaths::makePathInPack( "common", "engine/textures/a.dds" ).empty() );
-    SW_EXPECT_EQUAL( string( "game/x/maps/a.scene.xml" ), AssetPaths::makePackedAssetID( "game/x", "maps/a.scene.xml" ) );
-    SW_EXPECT_EQUAL( string( "game/x/models/a.mesh" ), AssetPaths::makePackedAssetID( "game/x", "models/a.mesh" ) );
+    SW_EXPECT_EQUAL( string( "maps/a.scene.xml" ), string( AssetPaths::findUnderDomain( "game/x/maps/a.scene.xml", "game/x" ) ) );
+    SW_EXPECT_EQUAL( string( "models/a.mesh" ), string( AssetPaths::findUnderDomain( "game/x/models/a.mesh", "game/x" ) ) );
+    SW_EXPECT_TRUE( AssetPaths::findUnderDomain( "game/x/models/a.mesh", "game/y" ).empty() ); // 다른 팩의 산출물
+    SW_EXPECT_TRUE( AssetPaths::findUnderDomain( "engine/textures/a.dds", "common" ).empty() );
+    SW_EXPECT_EQUAL( string( "game/x/maps/a.scene.xml" ), AssetPaths::makeAssetID( "game/x", "maps/a.scene.xml" ) );
+    SW_EXPECT_EQUAL( string( "game/x/models/a.mesh" ), AssetPaths::makeAssetID( "game/x", "models/a.mesh" ) );
 }
 
 SW_TEST_CASE( AssetDatabaseTest, IndexesHeadersAndSidecarsBothWays )

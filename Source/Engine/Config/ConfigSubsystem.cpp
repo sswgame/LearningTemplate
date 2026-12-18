@@ -210,10 +210,10 @@ namespace sw
         }
         outLabel = "baked_config";
         outJSON  = source.getBakedJSON();
-        if ( source.getBakedOverrideJSON() != nullptr && applyOverride( string( outJSON ), source.getBakedOverrideJSON(), "baked_config override", outJSON ) == false )
+        if ( source.getBakedOverrideJSON() != nullptr && PlatformConfigOverride::apply( string( outJSON ), source.getBakedOverrideJSON(), "baked_config override", outJSON ) == false )
             return ReadResult::Invalid;
         if ( source.getQualityTier().empty() == false &&
-             applyQualityTier( string( outJSON ), source.getQualityTiers(), source.getQualityTier(), "baked_config render quality", outJSON ) == false )
+             RenderQualityOverride::apply( string( outJSON ), source.getQualityTiers(), source.getQualityTier(), "baked_config render quality", outJSON ) == false )
             return ReadResult::Invalid;
         return ReadResult::Read;
     }
@@ -376,7 +376,7 @@ namespace sw
             if ( overrideRead == ReadResult::Read ) // 덮어쓰기 층은 선택이다 — 없으면 바탕만
             {
                 const string base = std::move( outJSON );
-                if ( applyOverride( base, overrideJSON.c_str(), resolvedOverridePath.c_str(), outJSON ) == false )
+                if ( PlatformConfigOverride::apply( base, overrideJSON.c_str(), resolvedOverridePath.c_str(), outJSON ) == false )
                     return ReadResult::Invalid;
                 // 합친 글의 모르는 키 · 범위 밖 값은 어느 층에서 왔는지 모른다 — 출처에 층을 모두 적는다.
                 outLabel += " + ";
@@ -395,21 +395,11 @@ namespace sw
         StringBuilder<constant::buffer::kMax512> qualityLabel;
         qualityLabel.appendFormat( "%#[%#]", resolvedQualityPath.str(), qualityTier );
         const string base = std::move( outJSON );
-        if ( applyQualityTier( base, tiersJSON, qualityTier, qualityLabel.c_str(), outJSON ) == false )
+        if ( RenderQualityOverride::apply( base, tiersJSON, qualityTier, qualityLabel.c_str(), outJSON ) == false )
             return ReadResult::Invalid;
         outLabel += " + ";
         outLabel += qualityLabel.view();
         return ReadResult::Read;
-    }
-
-    bool ConfigSubsystem::applyOverride( const string& baseJSON, const utf8* pOverrideJSON, const utf8* pOverrideLabel, string& outJSON )
-    {
-        return PlatformConfigOverride::apply( baseJSON, pOverrideJSON, pOverrideLabel, outJSON );
-    }
-
-    bool ConfigSubsystem::applyQualityTier( const string& baseJSON, const string& tiersJSON, const string& qualityTier, const utf8* pLabel, string& outJSON )
-    {
-        return RenderQualityOverride::apply( baseJSON, tiersJSON, qualityTier, pLabel, outJSON );
     }
 } // namespace sw
 
