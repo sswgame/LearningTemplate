@@ -277,14 +277,14 @@ namespace sw
                 registry.publish( std::move( listTarget ) );
             }
 
-            void serviceAfterFrameEnd( IRHIDevice& factory ) override
+            void serviceAfterFrameEnd( IRHIDevice& device ) override
             {
                 RenderTargetRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderTargetRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return;
-                serviceRenderTargetRead( factory, *pRegistry );
+                serviceRenderTargetRead( device, *pRegistry );
                 if ( GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>() )
-                    dumpPixelAttachments( factory, *pInspector, *pRegistry );
+                    dumpPixelAttachments( device, *pInspector, *pRegistry );
             }
 
             void discardRenderTargetRead() override { _pPendingTargetRead.reset(); }
@@ -303,7 +303,7 @@ namespace sw
             /** @brief 받은 렌더 타깃 읽기 하나입니다. 티켓을 직접 쥐고 소멸할 때 버립니다 — `PendingReadback` 은 쥔 동안 같은 스레드의 `...AndWait`(스크린샷)를 단언으로 막아 쓰지 않는다. */
             struct PendingRenderTargetRead
             {
-                IRHIDevice*          _pFactory{ nullptr };
+                IRHIDevice*          _pDevice{ nullptr };
                 RHITransferTicket    _ticket{};   ///< 제출했으면 유효하다(`Busy` 로 아직 못 냈으면 무효)
                 RenderTargetReadback _readback{}; ///< 요청의 텍스처 · 번호와, 제출할 때 받은 행 배치
                 uint8                _bSubmitted{ SW_FALSE };
@@ -315,14 +315,14 @@ namespace sw
 
                 void discardTicket()
                 {
-                    if ( _pFactory != nullptr && _ticket.isValid() )
-                        _pFactory->discardTextureReadback( _ticket );
+                    if ( _pDevice != nullptr && _ticket.isValid() )
+                        _pDevice->discardTextureReadback( _ticket );
                     _ticket = RHITransferTicket{};
                 }
             };
 
             /** @brief 렌더 타깃 창의 CPU 읽기 요청을 처리합니다 — 기다리지 않는 전송이라 끝남은 이후 프레임이 폴링한다. 읽는 중이면 새 요청은 우편함에 둔 채 이 읽기부터 끝낸다. */
-            void serviceRenderTargetRead( IRHIDevice& factory, RenderTargetRegistrySubsystem& registry )
+            void serviceRenderTargetRead( IRHIDevice& device, RenderTargetRegistrySubsystem& registry )
             {
                 if ( _pPendingTargetRead == nullptr )
                 {
@@ -332,7 +332,7 @@ namespace sw
                     if ( registry.takeReadbackRequest( texture, mip, serial ) == false )
                         return;
                     _pPendingTargetRead                     = make_unique<PendingRenderTargetRead>();
-                    _pPendingTargetRead->_pFactory          = &factory;
+                    _pPendingTargetRead->_pDevice           = &device;
                     _pPendingTargetRead->_readback._texture = texture;
                     _pPendingTargetRead->_readback._mip     = mip;
                     _pPendingTargetRead->_readback._serial  = serial;
@@ -358,7 +358,7 @@ namespace sw
                         publishFailure();
                         return;
                     }
-                    const RHITransferSubmit submit = factory.submitTextureReadback( pending._readback._texture, pending._readback._mip, 0, pending._readback._layout );
+                    const RHITransferSubmit submit = device.submitTextureReadback( pending._readback._texture, pending._readback._mip, 0, pending._readback._layout );
                     if ( submit._result == RHISubmitResult::Busy )
                         return; // 스테이징이 찼다 — 같은 요청을 다음 프레임에 다시 낸다
                     if ( submit.isAccepted() == false )
@@ -371,13 +371,13 @@ namespace sw
                     return; // 끝남은 이후 프레임이 폴링한다(요청한 프레임에는 기다리지 않는다)
                 }
 
-                const AsyncLoadState status = factory.pollTransfer( pending._ticket );
+                const AsyncLoadState status = device.pollTransfer( pending._ticket );
                 if ( status == AsyncLoadState::Pending )
                     return;
                 bool bTaken = false;
                 if ( status == AsyncLoadState::Ready )
                 {
-                    bTaken = factory.takeTextureReadback( pending._ticket, pending._readback._byte );
+                    bTaken = device.takeTextureReadback( pending._ticket, pending._readback._byte );
                     if ( bTaken )
                         pending._ticket = RHITransferTicket{}; // 가져갔다 — 소멸자가 버리지 않는다
                 }
@@ -396,7 +396,7 @@ namespace sw
              * @brief `gpu.inspect` 의 첨부 값 읽기 요청이 있으면 공개된 첨부(이름이 맞는 것, 비면 모두)를 읽어 그 픽셀 값을 `GPUInspect.Pixel` 줄로 냅니다.
              * @details GPU 를 기다리는 읽기다(`RHITransferUtil::readbackTexture2DAndWait`) — 개발 명령 한 번에 한 번이라 프레임 경로의 멈춤을 감수한다(RenderDoc 픽셀 기록과 같은 일회성 조회).
              */
-            static void dumpPixelAttachments( IRHIDevice& factory, GPUPixelInspectorSubsystem& inspector, const RenderTargetRegistrySubsystem& registry )
+            static void dumpPixelAttachments( IRHIDevice& device, GPUPixelInspectorSubsystem& inspector, const RenderTargetRegistrySubsystem& registry )
             {
                 uint32 x = 0;
                 uint32 y = 0;
@@ -422,7 +422,7 @@ namespace sw
                     vector<uint8>     bytes;
                     RHITextureMipSpan layout{};
                     float4            value{};
-                    const bool        bRead = RHITransferUtil::readbackTexture2DAndWait( factory, target._texture, 0, 0, bytes, layout ) &&
+                    const bool        bRead = RHITransferUtil::readbackTexture2DAndWait( device, target._texture, 0, 0, bytes, layout ) &&
                                        RenderTargetReadback::readPixel( bytes, layout, target._format, bDepth, x, y, value );
                     if ( bRead == false )
                     {

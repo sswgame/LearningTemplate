@@ -81,8 +81,8 @@ namespace sw
          * @brief 렌더 스레드 프레임 끝(endFrame 뒤 — 그 프레임이 그린 내용이 들어 있다)입니다. 렌더 타깃 창의 CPU 읽기 요청과 `gpu.inspect` 의 첨부 값 덤프를 처리한다.
          * @details 렌더 타깃 읽기는 기다리지 않는 전송(다음 프레임들이 폴링), 픽셀 덤프는 개발 명령 한 번에 한 번 GPU 를 기다린다.
          */
-        virtual void serviceAfterFrameEnd( IRHIDevice& factory ) = 0;
-        /** @brief 진행 중인 렌더 타깃 읽기의 전송 티켓을 버립니다 — 팩토리보다 오래 살지 않게 렌더 스레드를 멈출 때 부른다. */
+        virtual void serviceAfterFrameEnd( IRHIDevice& device ) = 0;
+        /** @brief 진행 중인 렌더 타깃 읽기의 전송 티켓을 버립니다 — 장치보다 오래 살지 않게 렌더 스레드를 멈출 때 부른다. */
         virtual void discardRenderTargetRead() = 0;
         /** @brief 장치 자원을 놓습니다(렌더러가 장치 자원을 놓을 때). 여러 번 불러도 된다. */
         virtual void release( IRHIDevice* pDevice ) = 0;
@@ -95,7 +95,7 @@ namespace sw
         /** @brief 걸린 만들기 함수로 하나 만듭니다. 걸린 것이 없으면(배포 · 전용 서버) nullptr 입니다. */
         [[nodiscard]] static unique_ptr<IRenderDebugChecks> create();
         /** @brief 만들기 함수를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 것이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(이미지에 하나다). */
-        [[nodiscard]] static Subscription subscribe( const Factory* pFactory );
+        [[nodiscard]] static Subscription subscribe( const Factory* pDevice );
 
         /** @struct Registrar @brief 개발 도구가 정적 객체로 만들기 함수를 겁니다 — 공통 틀 `StaticRegistrar` 라 건 이미지가 내려가면 뗀다. */
         SW_DEFINE_STATIC_REGISTRAR( Registrar, const Factory*, &IRenderDebugChecks::subscribe );

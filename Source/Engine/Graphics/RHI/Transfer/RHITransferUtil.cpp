@@ -69,7 +69,7 @@ namespace sw
         SW_ASSERT( s_forbidBlockingDepth == 0 );
     }
 
-    bool RHITransferUtil::waitForTransfer( IRHIDevice& factory, RHITransferTicket ticket )
+    bool RHITransferUtil::waitForTransfer( IRHIDevice& device, RHITransferTicket ticket )
     {
         assertBlockingAllowed();
         if ( ticket.isValid() == false )
@@ -77,45 +77,45 @@ namespace sw
             SW_LOG_ERROR_ID( "RHITransferUtil.WaitForTransferTicketInvalidSubmit", "waitForTransfer: the ticket is invalid (the submit was not accepted)." );
             return false;
         }
-        const RHITransferWaitResult result = waitWhilePending( [&factory, ticket]()
-        { return factory.pollTransfer( ticket ); } );
+        const RHITransferWaitResult result = waitWhilePending( [&device, ticket]()
+        { return device.pollTransfer( ticket ); } );
         return result == RHITransferWaitResult::Complete;
     }
 
     template <typename SubmitFn>
-    bool RHITransferUtil::submitUploadAndWait( IRHIDevice& factory, SubmitFn&& submit )
+    bool RHITransferUtil::submitUploadAndWait( IRHIDevice& device, SubmitFn&& submit )
     {
         assertNoHeldReadbackBeforeSubmit();
         RHITransferSubmit result{};
         const bool        bCompleted = submitWhileBusy( submit, result );
-        return bCompleted && result.isAccepted() && waitForTransfer( factory, result._ticket );
+        return bCompleted && result.isAccepted() && waitForTransfer( device, result._ticket );
     }
 
-    bool RHITransferUtil::uploadTexture2DAndWait( IRHIDevice& factory, RHITextureHandle texture, const RHITextureUploadDesc& desc )
+    bool RHITransferUtil::uploadTexture2DAndWait( IRHIDevice& device, RHITextureHandle texture, const RHITextureUploadDesc& desc )
     {
-        return submitUploadAndWait( factory, [&]()
-        { return factory.submitTextureUpload( texture, desc ); } );
+        return submitUploadAndWait( device, [&]()
+        { return device.submitTextureUpload( texture, desc ); } );
     }
 
-    bool RHITransferUtil::uploadTexture2DRegionAndWait( IRHIDevice& factory, RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
+    bool RHITransferUtil::uploadTexture2DRegionAndWait( IRHIDevice& device, RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
     {
-        return submitUploadAndWait( factory, [&]()
-        { return factory.submitTextureRegionUpload( texture, desc ); } );
+        return submitUploadAndWait( device, [&]()
+        { return device.submitTextureRegionUpload( texture, desc ); } );
     }
 
-    bool RHITransferUtil::readbackTexture2DAndWait( IRHIDevice& factory, RHITextureHandle texture, uint32 mip, uint32 arraySlice, vector<uint8>& outBytes,
+    bool RHITransferUtil::readbackTexture2DAndWait( IRHIDevice& device, RHITextureHandle texture, uint32 mip, uint32 arraySlice, vector<uint8>& outBytes,
                                                     RHITextureMipSpan& outLayout )
     {
         assertNoHeldReadbackBeforeSubmit();
         RHITransferSubmit submit{};
         const bool        bCompleted = submitWhileBusy( [&]()
-        { return factory.submitTextureReadback( texture, mip, arraySlice, outLayout ); }, submit );
+        { return device.submitTextureReadback( texture, mip, arraySlice, outLayout ); }, submit );
         if ( bCompleted == false || submit.isAccepted() == false )
             return false;
 
         // 여기부터 티켓은 소유자가 쥔다. 기다림이 실패하거나 시간이 다 되어 돌아가면 소멸자가 결과를 버린다.
-        PendingReadback pending{ factory, submit._ticket };
-        if ( waitForTransfer( factory, submit._ticket ) == false )
+        PendingReadback pending{ device, submit._ticket };
+        if ( waitForTransfer( device, submit._ticket ) == false )
             return false;
         return pending.take( outBytes );
     }
