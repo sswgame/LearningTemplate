@@ -42,6 +42,7 @@ namespace sw
     class ValidationContext;
     class TagContainer;
     class XMLNode;
+    struct XMLSourceText;
     struct VFXEffectDef;
 
     /** @brief 상태 태그 하나가 지글 동작 배율을 정합니다(`<ActionScale tag scale/>`). 맞는 태그가 여럿이면 가장 큰 배율, 없으면 1 입니다. */
@@ -181,7 +182,7 @@ namespace sw
     class SW_GAME_API CharacterBodyProfileCatalog
     {
     public:
-        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
+        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
         void               clear() { _profileCatalog.clear(); }
 
         const CharacterBodyProfileDef*         findProfile( const hashed_string& id ) const { return _profileCatalog.find( id ); }

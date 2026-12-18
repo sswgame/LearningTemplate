@@ -178,7 +178,7 @@ SW_TEST_CASE( SkinLayerTest, PresetLineRoundTripsThroughReflectedParams )
 
     SkinLayerValue    read;
     ValidationContext context( "test" );
-    SW_REQUIRE_TRUE( read.readFromXML( document.getRoot(), context, "test" ) );
+    SW_REQUIRE_TRUE( read.readFromXML( document.getRoot(), context, XMLSourceText{ "test", document.getSourceText() } ) );
     SW_EXPECT_FALSE( context.hasError() );
     SW_EXPECT_TRUE( read._layer == value._layer );
     SW_EXPECT_NEAR( 0.25f, read._color._g, 1e-6f );

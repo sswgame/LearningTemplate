@@ -247,7 +247,7 @@ SW_TEST_CASE( BodyProfileTest, InheritsAndOverridesByKey )
     SW_REQUIRE_TRUE( document.parse( flatText ) );
     CharacterBodyProfileCatalog catalog;
     ValidationContext           context;
-    SW_REQUIRE_TRUE( catalog.load( document.getRoot( "BodyProfileCatalog" ), context, "test" ) );
+    SW_REQUIRE_TRUE( catalog.load( document.getRoot( "BodyProfileCatalog" ), context, XMLSourceText{ "test", document.getSourceText() } ) );
     const CharacterBodyProfileDef* pHeroine = catalog.findProfile( hashed_string( "Heroine" ) );
     SW_REQUIRE_NOT_NULL( pHeroine );
     SW_REQUIRE_EQUAL( size_t{ 1 }, pHeroine->_listJiggle.size() );
@@ -284,7 +284,7 @@ SW_TEST_CASE( BodyProfileTest, ValuesOutsideTheirRangeAreErrors )
         SW_REQUIRE_TRUE( document.parse( text.view() ) );
         CharacterBodyProfileCatalog catalog;
         ValidationContext           context;
-        SW_EXPECT_EQUAL( row.second == 0u, catalog.load( document.getRoot( "BodyProfileCatalog" ), context, "test" ) );
+        SW_EXPECT_EQUAL( row.second == 0u, catalog.load( document.getRoot( "BodyProfileCatalog" ), context, XMLSourceText{ "test", document.getSourceText() } ) );
         SW_EXPECT_EQUAL( row.second, context.countWithLogID( "XMLFields.ValueOutOfRange" ) );
     }
 }

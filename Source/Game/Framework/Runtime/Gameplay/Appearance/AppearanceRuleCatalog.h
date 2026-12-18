@@ -23,6 +23,7 @@
 namespace sw
 {
     class XMLNode;
+    struct XMLSourceText;
 
     /** @brief 규칙 조건의 종류입니다. */
     enum class AppearanceRuleConditionKind : uint8
@@ -270,7 +271,7 @@ namespace sw
     class SW_GAME_API AppearanceRuleCatalog
     {
     public:
-        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
+        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
         void               clear() { _ruleCatalog.clear(); }
 
         const vector<AppearanceRuleDef>& getRules() const { return _ruleCatalog.getAll(); }
@@ -279,7 +280,7 @@ namespace sw
         static bool isExclusive( const AppearanceRuleDef& lhs, const AppearanceRuleDef& rhs );
 
     private:
-        void reportConflicts( ValidationContext& context, string_view sourceName ) const;
+        void reportConflicts( ValidationContext& context, const XMLSourceText& source ) const;
 
     private:
         GameCatalog<AppearanceRuleDef> _ruleCatalog{};

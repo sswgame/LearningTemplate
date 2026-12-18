@@ -216,8 +216,15 @@ SW_TEST_CASE( AppearanceSectionsTest, ElementAttributesComeFromTheirParams )
         </AppearanceRuleCatalog>)" ) );
         AppearanceRuleCatalog rules;
         ValidationContext     context;
-        (void)rules.load( document.getRoot( "AppearanceRuleCatalog" ), context, "test" );
+        (void)rules.load( document.getRoot( "AppearanceRuleCatalog" ), context, XMLSourceText{ "test", document.getSourceText() } );
         SW_EXPECT_EQUAL( context.countWithLogID( "XMLFields.UnknownField" ), uint32{ 2 } );
+        // 동작 칸 오류는 그 원소의 줄(`Wrong` 규칙은 원문 11 번째 줄)을 `경로:줄:` 로 단다. 읽기가 원문을 버리면 `test:` 뿐이다.
+        for ( const ValidationIssue& issue : context.getIssues() )
+        {
+            const bool bUnknownField = issue._pLogID != nullptr && string_view( issue._pLogID ) == "XMLFields.UnknownField";
+            if ( bUnknownField )
+                SW_EXPECT_TRUE( string_view( issue._message.c_str() ).substr( 0, 8 ) == "test:11:" );
+        }
     }
     {
         XMLDocument document;

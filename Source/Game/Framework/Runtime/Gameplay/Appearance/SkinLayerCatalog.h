@@ -31,6 +31,7 @@ namespace sw
     class ValidationContext;
     class Texture2D;
     class XMLNode;
+    struct XMLSourceText;
 
     /** @brief 층이 아래 색과 섞이는 방법입니다(`skin_layer_composite.hlsli` 와 같은 식). */
     ENUM()
@@ -137,7 +138,7 @@ namespace sw
          * @brief 프리셋의 `<SkinLayer …/>` 하나를 읽습니다(NPC 화장 · 문신). 층 이름만 필수이고, 적지 않은 칸은 지금 값이 남는다.
          * @return 층 이름이 없으면 false 이고 오류는 @p context 에 있다.
          */
-        [[nodiscard]] bool readFromXML( const XMLNode& node, ValidationContext& context, string_view sourceName );
+        [[nodiscard]] bool readFromXML( const XMLNode& node, ValidationContext& context, const XMLSourceText& source );
         /** @brief `readFromXML` 이 새 값(`SkinLayerValue{}`) 위에 같은 값으로 다시 읽는 원소로 씁니다. 초기값과 같은 칸은 쓰지 않는다. */
         void writeToXML( const XMLNode& node ) const;
     };
@@ -231,7 +232,7 @@ namespace sw
     class SW_GAME_API SkinLayerCatalog
     {
     public:
-        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
+        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
         void               clear() { _layerCatalog.clear(); }
 
         const SkinLayerDef*         findLayer( const hashed_string& id ) const { return _layerCatalog.find( id ); }

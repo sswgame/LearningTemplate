@@ -76,10 +76,10 @@ namespace sw
         return bMirrorCopy ? float2{ 1.0f - layerUV._x, layerUV._y } : layerUV;
     }
 
-    bool SkinLayerValue::readFromXML( const XMLNode& node, ValidationContext& context, string_view sourceName )
+    bool SkinLayerValue::readFromXML( const XMLNode& node, ValidationContext& context, const XMLSourceText& source )
     {
         // 속성은 이 형식의 리플렉션 칸이다(필수 층 이름 · 범위 · 모르는 속성은 XMLFields 가 알린다). 회전 범위는 kMaxRotation 과 같다(PROPERTY 는 글자 범위만 받는다).
-        const bool bRead = GameDataXML::overlayProperties( node, *this, XMLSourceText{ sourceName, {} }, context );
+        const bool bRead = GameDataXML::overlayProperties( node, *this, source, context );
         return bRead && _layer.empty() == false;
     }
 
@@ -248,26 +248,26 @@ namespace sw
         return result;
     }
 
-    bool SkinLayerCatalog::load( const XMLNode& root, ValidationContext& context, string_view sourceName )
+    bool SkinLayerCatalog::load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source )
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
+        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
         /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
         struct CatalogReader
         {
-            SkinLayerCatalog& _catalog;
-            string_view       _sourceName;
+            SkinLayerCatalog&    _catalog;
+            const XMLSourceText& _source;
 
             bool readLayer( const XMLNode& node, ValidationContext& context )
             {
-                auto [layer, bLayerRead] = GameDataXML::readDef<SkinLayerDef>( node, XMLSourceText{ _sourceName, {} }, context );
+                auto [layer, bLayerRead] = GameDataXML::readDef<SkinLayerDef>( node, _source, context );
                 if ( bLayerRead == false )
                     return true;
                 const bool bInvalidRegion = layer._regionMin._x >= layer._regionMax._x || layer._regionMin._y >= layer._regionMax._y;
                 if ( bInvalidRegion )
-                    context.addError( "Appearance.SkinLayerRegionInvalid", "%#: skin layer '%#' needs regionMin < regionMax", _sourceName, layer._id.c_str() );
-                (void)GameDataXML::addUnique( layer, node, XMLSourceText{ _sourceName, {} }, context, _catalog._layerCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
+                    context.addError( "Appearance.SkinLayerRegionInvalid", "%#: skin layer '%#' needs regionMin < regionMax", _source._path, layer._id.c_str() );
+                (void)GameDataXML::addUnique( layer, node, _source, context, _catalog._layerCatalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
         };
@@ -275,8 +275,8 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&CatalogReader::readLayer>( "SkinLayer" ),
         };
-        CatalogReader reader{ *this, sourceName };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, XMLSourceText{ sourceName, {} } );
+        CatalogReader reader{ *this, source };
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         return context.getIssues().size() == errorCountBefore;
     }
 

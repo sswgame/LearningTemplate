@@ -677,10 +677,10 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, SameSourceReloadReplacesThePreset 
     ValidationContext          context;
     XMLDocument                first;
     SW_REQUIRE_TRUE( first.parse( R"(<CharacterAppearance id="Soldier" face="face_a"/>)", "test" ) );
-    SW_REQUIRE_TRUE( catalog.loadPresetFromNode( first.getRoot(), context, "presets/soldier.appearance.xml" ) );
+    SW_REQUIRE_TRUE( catalog.loadPresetFromNode( first.getRoot(), context, XMLSourceText{ "presets/soldier.appearance.xml", first.getSourceText() } ) );
     XMLDocument second;
     SW_REQUIRE_TRUE( second.parse( R"(<CharacterAppearance id="Soldier" face="face_b"/>)", "test" ) );
-    SW_EXPECT_TRUE( catalog.loadPresetFromNode( second.getRoot(), context, "presets/soldier.appearance.xml" ) );
+    SW_EXPECT_TRUE( catalog.loadPresetFromNode( second.getRoot(), context, XMLSourceText{ "presets/soldier.appearance.xml", second.getSourceText() } ) );
 
     SW_EXPECT_FALSE( context.hasError() );
     SW_REQUIRE_EQUAL( catalog.getPresets().size(), size_t{ 1 } );
@@ -697,22 +697,22 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, OtherSourceWithTheSameIDIsRejected
     ValidationContext          context;
     XMLDocument                catalogDoc;
     SW_REQUIRE_TRUE( catalogDoc.parse( R"(<CharacterAppearanceCatalog><CharacterAppearance id="Soldier" face="face_a"/></CharacterAppearanceCatalog>)", "test" ) );
-    SW_REQUIRE_TRUE( catalog.load( catalogDoc.getRoot(), context, "presets.xml" ) );
+    SW_REQUIRE_TRUE( catalog.load( catalogDoc.getRoot(), context, XMLSourceText{ "presets.xml", catalogDoc.getSourceText() } ) );
     XMLDocument presetDoc;
     SW_REQUIRE_TRUE( presetDoc.parse( R"(<CharacterAppearance id="Soldier" face="face_b"/>)", "test" ) );
-    SW_EXPECT_FALSE( catalog.loadPresetFromNode( presetDoc.getRoot(), context, "presets/soldier.appearance.xml" ) );
+    SW_EXPECT_FALSE( catalog.loadPresetFromNode( presetDoc.getRoot(), context, XMLSourceText{ "presets/soldier.appearance.xml", presetDoc.getSourceText() } ) );
     SW_EXPECT_EQUAL( context.countWithLogID( "GameDataXML.DuplicateID" ), uint32{ 1 } );
     SW_REQUIRE_EQUAL( context.getIssues().size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets/soldier.appearance.xml: id 'Soldier' is defined twice (first in 'presets.xml')" ) );
+    SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets/soldier.appearance.xml:1: id 'Soldier' is defined twice (first in 'presets.xml')" ) );
 
     // 프리셋 에셋끼리 겹쳐도 같다
     XMLDocument otherDoc;
     SW_REQUIRE_TRUE( otherDoc.parse( R"(<CharacterAppearance id="Medic" face="face_a"/>)", "test" ) );
-    SW_REQUIRE_TRUE( catalog.loadPresetFromNode( otherDoc.getRoot(), context, "presets/medic.appearance.xml" ) );
-    SW_EXPECT_FALSE( catalog.loadPresetFromNode( otherDoc.getRoot(), context, "presets/medic_copy.appearance.xml" ) );
+    SW_REQUIRE_TRUE( catalog.loadPresetFromNode( otherDoc.getRoot(), context, XMLSourceText{ "presets/medic.appearance.xml", otherDoc.getSourceText() } ) );
+    SW_EXPECT_FALSE( catalog.loadPresetFromNode( otherDoc.getRoot(), context, XMLSourceText{ "presets/medic_copy.appearance.xml", otherDoc.getSourceText() } ) );
     SW_EXPECT_EQUAL( context.countWithLogID( "GameDataXML.DuplicateID" ), uint32{ 2 } );
     SW_REQUIRE_EQUAL( context.getIssues().size(), size_t{ 2 } );
-    SW_EXPECT_EQUAL( context.getIssues()[1]._message, string( "presets/medic_copy.appearance.xml: id 'Medic' is defined twice (first in 'presets/medic.appearance.xml')" ) );
+    SW_EXPECT_EQUAL( context.getIssues()[1]._message, string( "presets/medic_copy.appearance.xml:1: id 'Medic' is defined twice (first in 'presets/medic.appearance.xml')" ) );
 
     SW_REQUIRE_EQUAL( catalog.getPresets().size(), size_t{ 2 } );
     const CharacterAppearanceDef* pSoldier = catalog.findPreset( hashed_string( "Soldier" ) );
@@ -729,11 +729,11 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedIDInOneFileIsRejected )
     XMLDocument                catalogDoc;
     SW_REQUIRE_TRUE( catalogDoc.parse(
         R"(<CharacterAppearanceCatalog><CharacterAppearance id="Soldier" face="face_a"/><CharacterAppearance id="Soldier" face="face_b"/></CharacterAppearanceCatalog>)", "test" ) );
-    SW_EXPECT_FALSE( catalog.load( catalogDoc.getRoot(), context, "presets.xml" ) );
+    SW_EXPECT_FALSE( catalog.load( catalogDoc.getRoot(), context, XMLSourceText{ "presets.xml", catalogDoc.getSourceText() } ) );
 
     SW_EXPECT_EQUAL( context.countWithLogID( "GameDataXML.DuplicateID" ), uint32{ 1 } );
     SW_REQUIRE_EQUAL( context.getIssues().size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets.xml: id 'Soldier' is defined twice (first in 'presets.xml')" ) );
+    SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets.xml:1: id 'Soldier' is defined twice (first in 'presets.xml')" ) );
     SW_EXPECT_TRUE( context.getIssues()[0]._sourceLabel.empty() ); // 파일 이름은 글 머리에 달고 문맥의 출처 이름은 바꾸지 않는다
     SW_REQUIRE_EQUAL( catalog.getPresets().size(), size_t{ 1 } );
     SW_EXPECT_TRUE( catalog.getPresets()[0]._listFace[0] == hashed_string( "face_a" ) );
@@ -747,10 +747,10 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedChildEntryNamesItsOwner )
     XMLDocument                presetDoc;
     SW_REQUIRE_TRUE( presetDoc.parse( R"(<CharacterAppearanceCatalog><CharacterAppearance id="Soldier"><Value name="Height" value="0.5"/><Value name="Height" value="0.7"/></CharacterAppearance></CharacterAppearanceCatalog>)",
                                       "test" ) );
-    SW_EXPECT_FALSE( catalog.load( presetDoc.getRoot(), context, "presets.xml" ) );
+    SW_EXPECT_FALSE( catalog.load( presetDoc.getRoot(), context, XMLSourceText{ "presets.xml", presetDoc.getSourceText() } ) );
     SW_REQUIRE_EQUAL( context.getIssues().size(), size_t{ 1 } );
     SW_EXPECT_EQUAL( context.countWithLogID( "GameDataXML.DuplicateID" ), uint32{ 1 } );
-    SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets.xml: <Value> 'Height' is listed twice in 'Soldier'" ) );
+    SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets.xml:1: <Value> 'Height' is listed twice in 'Soldier'" ) );
     const CharacterAppearanceDef* pSoldier = catalog.findPreset( hashed_string( "Soldier" ) );
     SW_REQUIRE_NOT_NULL( pSoldier );
     SW_REQUIRE_EQUAL( pSoldier->_listValue.size(), size_t{ 1 } );

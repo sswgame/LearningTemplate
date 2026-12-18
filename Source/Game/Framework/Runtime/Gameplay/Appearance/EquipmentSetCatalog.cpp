@@ -21,13 +21,13 @@ namespace sw
         struct EquipmentSetCatalogInternal
         {
 
-            [[nodiscard]] static bool readPiece( const XMLNode& node, EquipmentSetPieceDef& outPiece, ValidationContext& context, string_view sourceName, const hashed_string& setID )
+            [[nodiscard]] static bool readPiece( const XMLNode& node, EquipmentSetPieceDef& outPiece, ValidationContext& context, const XMLSourceText& source, const hashed_string& setID )
             {
-                outPiece = GameDataXML::readDef<EquipmentSetPieceDef>( node, XMLSourceText{ sourceName, {} }, context )._value; // 오류는 보고서에 쌓인다
+                outPiece = GameDataXML::readDef<EquipmentSetPieceDef>( node, source, context )._value; // 오류는 보고서에 쌓인다
                 AppearanceXMLUtil::readNameList( node, "items", outPiece._listItem, context );
                 if ( outPiece._slot.empty() || outPiece._listItem.empty() )
                 {
-                    context.addError( "Appearance.SetPieceShape", "%#: set '%#' <Piece> needs a slot and items", sourceName, setID.c_str() );
+                    context.addError( "Appearance.SetPieceShape", "%#: set '%#' <Piece> needs a slot and items", source._path, setID.c_str() );
                     return false;
                 }
                 return true;
@@ -48,7 +48,7 @@ namespace sw
                 bool readPiece( const XMLNode& node, ValidationContext& context )
                 {
                     EquipmentSetPieceDef piece;
-                    if ( EquipmentSetCatalogInternal::readPiece( node, piece, context, _source._path, _setID ) == false )
+                    if ( EquipmentSetCatalogInternal::readPiece( node, piece, context, _source, _setID ) == false )
                         return true;
                     (void)GameDataXML::addUnique<&EquipmentSetPieceDef::_slot>( piece, node, _source, context, _variant._listPiece, _setID.c_str() ); // 한 변형의 같은 슬롯 둘은 오류다(뒤 것이 말없이 이기지 않게)
                     return true;
@@ -64,7 +64,7 @@ namespace sw
                 bool readPiece( const XMLNode& node, ValidationContext& context )
                 {
                     EquipmentSetPieceDef piece;
-                    if ( EquipmentSetCatalogInternal::readPiece( node, piece, context, _source._path, _set._id ) == false )
+                    if ( EquipmentSetCatalogInternal::readPiece( node, piece, context, _source, _set._id ) == false )
                         return true;
                     (void)GameDataXML::addUnique<&EquipmentSetPieceDef::_slot>( piece, node, _source, context, _set._listPiece, _set._id.c_str() ); // 한 슬롯의 두 조각은 오류로 남는다
                     return true;
@@ -105,7 +105,7 @@ namespace sw
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source._path );
+        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
         /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. */
         struct CatalogReader
         {
