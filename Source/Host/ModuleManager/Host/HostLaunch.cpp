@@ -29,56 +29,29 @@ namespace sw
                     SW_LOG_WARNING_ID( "HostSubsystems.NoSuchGlobalVariable", "%#: no such global variable. Ignored", pendingName.c_str() );
             }
         }
-
-        /** @brief 게임(과 에디터) 인스턴스 — 모듈 호스트입니다(`HostLaunch::addGameHostSubsystem`). 게임 호스트 루프가 인스턴스를 만든다(라이브러리는 `loadModuleLibraries` 가 이미 올렸다). */
-        class GameHostSubsystem final : public Subsystem
-        {
-        public:
-            static constexpr const utf8* kSubsystemName = HostLaunch::kGameHostSubsystemName;
-
-            GameHostSubsystem( HostLaunch& launch, unique_ptr<GameHostLoop>& hostLoop, GenericWindow* pWindow, span<const utf8* const> listDependency )
-                : _launch{ launch }
-                , _hostLoop{ hostLoop }
-                , _pWindow{ pWindow }
-                , _listDependency{ listDependency }
-            {
-            }
-
-            SubsystemInitResult initializeSubsystem() override
-            {
-                GameHostLoop* const pHostLoop = _hostLoop.get();
-                const Engine&       engine    = _launch.getEngine();
-                if ( pHostLoop == nullptr || pHostLoop->initialize( engine.getRHI(), _pWindow, engine.getEngineRenderer() ) == false )
-                {
-                    SW_LOG_ERROR_ID( "HostLaunch.GameModuleCouldNotStart", "The game module could not be started" );
-                    return SubsystemInitResult::Failed;
-                }
-                // 시나리오 체인이 단계마다 게임을 처음부터 다시 세운다(`AutomationSessionSubsystem::startStage` 가 `engine::findSubsystem<IGameRestarter>()` 로 찾는다).
-                return _launch.getHostScope().registerBorrowed<IGameRestarter>( &pHostLoop->getGameRestarter() ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
-            }
-            void shutdownSubsystem() override
-            {
-                _launch.getHostScope().unregisterBorrowed<IGameRestarter>();
-                // 에디터 shutdown 이 씬 뷰 · 게임 뷰 RT 를 놓을 때 렌더 스레드와 RHI 디바이스를 쓴다. 호스트 서비스는 엔진 종료 앞에서 내려간다.
-                // 에디터 렌더 훅은 에디터 호스트 모듈이 스스로 뗀다(소멸자 — 렌더 스레드가 사라진 객체를 부르지 않는다).
-                if ( _hostLoop != nullptr )
-                    _hostLoop->shutdown();
-                _hostLoop.reset();
-            }
-            const utf8*             getSubsystemName() const override { return kSubsystemName; }
-            span<const utf8* const> getSubsystemDependencies() const override { return _listDependency; }
-
-        private:
-            HostLaunch&               _launch;
-            unique_ptr<GameHostLoop>& _hostLoop; ///< 부팅 열의 칸(`HostLaunch` 의 멤버 — 이것보다 오래 산다)
-            GenericWindow*            _pWindow;  ///< 소유하지 않는다.
-            span<const utf8* const>   _listDependency;
-        };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
+    DelegateHostSubsystem::DelegateHostSubsystem( const utf8* pName, span<const utf8* const> listDependency, StartDelegate onStart, StopDelegate onStop )
+        : _pName{ pName }
+        , _listDependency{ listDependency }
+        , _onStart{ std::move( onStart ) }
+        , _onStop{ std::move( onStop ) }
+    {
+    }
+
+    SubsystemInitResult DelegateHostSubsystem::initializeSubsystem()
+    {
+        if ( _onStart.isBound() && _onStart() == false )
+            return SubsystemInitResult::Failed;
+        return SubsystemInitResult::Succeeded;
+    }
+
+    void DelegateHostSubsystem::shutdownSubsystem()
+    {
+        if ( _onStop.isBound() )
+            _onStop();
+    }
+
     HostLaunch::HostLaunch()
         : _host{}
         , _pModuleLoader{ nullptr }
@@ -194,7 +167,28 @@ namespace sw
 
     void HostLaunch::addGameHostSubsystem( GenericWindow* pWindow, span<const utf8* const> listDependency )
     {
-        (void)addHostSubsystem<GameHostSubsystem>( *this, _hostLoop, pWindow, listDependency );
+        // 게임(과 에디터) 인스턴스는 게임 호스트 루프가 만든다(라이브러리는 `loadModuleLibraries` 가 이미 올렸다).
+        addDelegateHostSubsystem(
+            kGameHostSubsystemName, listDependency, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this, pWindow]()
+        {
+            const Engine& engine = getEngine();
+            if ( _hostLoop == nullptr || _hostLoop->initialize( engine.getRHI(), pWindow, engine.getEngineRenderer() ) == false )
+            {
+                SW_LOG_ERROR_ID( "HostLaunch.GameModuleCouldNotStart", "The game module could not be started" );
+                return false;
+            }
+            // 시나리오 체인이 단계마다 게임을 처음부터 다시 세운다(`AutomationSessionSubsystem::startStage` 가 `engine::findSubsystem<IGameRestarter>()` 로 찾는다).
+            return getHostScope().registerBorrowed<IGameRestarter>( &_hostLoop->getGameRestarter() );
+        } ),
+            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, [this]()
+        {
+            getHostScope().unregisterBorrowed<IGameRestarter>();
+            // 에디터 shutdown 이 씬 뷰 · 게임 뷰 RT 를 놓을 때 렌더 스레드와 RHI 디바이스를 쓴다. 호스트 서비스는 엔진 종료 앞에서 내려간다.
+            // 에디터 렌더 훅은 에디터 호스트 모듈이 스스로 뗀다(소멸자 — 렌더 스레드가 사라진 객체를 부르지 않는다).
+            if ( _hostLoop != nullptr )
+                _hostLoop->shutdown();
+            _hostLoop.reset();
+        } ) );
     }
 
     bool HostLaunch::startHostSubsystems()

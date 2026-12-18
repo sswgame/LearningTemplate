@@ -118,13 +118,8 @@ namespace sw
          *          배포 전에 CI · 이미지 빌드(`Scripts/packaging/server_image.py`)가 돌린다(언리얼 `-run=` 커맨드릿 · 서버 `-validate` 자리).
          */
         [[nodiscard]] static bool validateServerConfig( const ServerConfig& config );
-        // 호스트 서비스 — 이름 · 의존 · 몸통을 한 형식에 둔다(`ServerApp.cpp`). 중첩 형식이라 ServerApp 의 멤버를 쓴다. `initialize` 가 `HostLaunch::addHostSubsystem` 로 더한다(게임은 `addGameHostSubsystem`).
-        class ObservabilityHostSubsystem;
-        class CrashReportsHostSubsystem;
-        class ServiceContextHostSubsystem;
-        class StandardInputHostSubsystem;
-        class DevConsoleHostSubsystem;
-        class DebugChannelHostSubsystem;
+        /** @brief 호스트 서비스(관측 · 크래시 묶음 · 서버 문맥 · 게임 · 표준 입력 · 개발 콘솔 · 디버그 채널)를 `HostLaunch::addDelegateHostSubsystem` 로 더합니다. 이름 · 의존 · 몸통이 한곳에 있다(`ServerApp.cpp`). */
+        void addHostServices();
         /** @brief 서버 서비스 연결 수입니다(서비스가 없으면 0). 관측 · 드레인 · 상태가 읽는다. */
         [[nodiscard]] int32 getServiceConnectionCount() const;
         /** @brief 모듈 서브시스템이 공개한 서버 서비스(온라인 서비스 호스트)를 찾아 시작합니다. 없으면 할 일이 없고, 시작에 지면 false 입니다(기동 실패). */
@@ -191,6 +186,13 @@ namespace sw
         {
             /** @brief 밀림 경고를 몇 번에 한 번만 남길지 정합니다. 과부하 서버가 로그 때문에 더 느려지지 않게 하기 위해서입니다. */
             static constexpr uint32 kDroppedTickWarningInterval = 100;
+            /** @brief 호스트 서비스 이름입니다. 다른 서비스의 의존 선언이 이 글로 찾는다. */
+            static constexpr const utf8* kObservability  = "Observability";
+            static constexpr const utf8* kCrashReports   = "CrashReports";
+            static constexpr const utf8* kServiceContext = "ServiceContext";
+            static constexpr const utf8* kStandardInput  = "StandardInput";
+            static constexpr const utf8* kDevConsole     = "DevConsole";
+            static constexpr const utf8* kDebugChannel   = "DebugChannel";
             /** @brief 클라이언트 산출물에 없어야 할 표식(`BuildTargetImageTest`)입니다. 서버 실행 파일 자신도 서버 전용입니다. */
             static constexpr utf8 kArrServerImageMarker[] = "sw-server-only-module:Server";
             /** @brief 이 종료 까닭은 접속이 비기를 기다린다. 오케스트레이터의 종료 신호만 — 사람이 내린 것(콘솔 · Ctrl+C) · 테스트 틱 상한 · OS 가 시한을 주는 창 닫기 · 시스템 종료는 바로 내린다. */
@@ -226,203 +228,96 @@ namespace sw
         };
     } // namespace
 
-    /** @brief 지표 · 상태 레지스트리 · 운영 HTTP · 프로세스 지표를 제공하는 호스트 서브시스템입니다. */
-    class ServerApp::ObservabilityHostSubsystem final : public Subsystem
+    /**
+     * @brief 호스트 서비스를 더합니다. 세우는 순서는 서비스마다 적은 의존이 정하고, 내리는 것은 `shutdown` 의 역순 한 줄이다.
+     * @details 게임 인스턴스(창과 디바이스는 없다)는 서버 문맥 뒤에 선다. 게임과 키트가 기동하며 서버 지표 · 상태 레지스트리에 자기 것을 올리고 게임 포트 소켓을 묶기 때문이다.
+     *          접속은 아직 받지 않는다. `initialize` 가 서버 서비스를 세운 뒤 `NetSessionSubsystem::startListening` 을 부른다.
+     */
+    void ServerApp::addHostServices()
     {
-    public:
-        static constexpr const utf8* kSubsystemName = "Observability";
+        using Name                                             = ServerAppInternal;
+        static constexpr const utf8* kArrAfterObservability[]  = { Name::kObservability };
+        static constexpr const utf8* kArrAfterServiceContext[] = { Name::kServiceContext };
+        static constexpr const utf8* kArrAfterGame[]           = { HostLaunch::kGameHostSubsystemName };
+        static constexpr const utf8* kArrAfterDevConsole[]     = { Name::kDevConsole };
 
-        explicit ObservabilityHostSubsystem( ServerApp& server )
-            : _server{ server }
-        {
-        }
-
-        SubsystemInitResult initializeSubsystem() override
-        {
-            return ( _server._observability.initialize( *_server._pServerConfig, _server._startTime ) ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
-        }
-        void shutdownSubsystem() override
-        {
+        // 지표 · 상태 레지스트리 · 운영 HTTP · 프로세스 지표.
+        _launch.addDelegateHostSubsystem(
+            Name::kObservability, {}, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
+        { return _observability.initialize( *_pServerConfig, _startTime ); } ),
             // 운영 엔드포인트는 게임을 내리는 동안에도 비우는 중(/readyz 503)을 알리다가 마지막에 닫는다. 로그를 남기므로 엔진(로거)보다 먼저 닫는다.
-            _server._observability.shutdown();
-        }
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
-
-    private:
-        ServerApp& _server;
-    };
-
-    /** @brief 지난 실행의 크래시를 묶어 지표로 냅니다(남은 묶음 수를 지표로 내므로 관측 뒤). */
-    class ServerApp::CrashReportsHostSubsystem final : public Subsystem
-    {
-    public:
-        static constexpr const utf8* kSubsystemName = "CrashReports";
-
-        explicit CrashReportsHostSubsystem( ServerApp& server )
-            : _server{ server }
+            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, [this]()
+        { _observability.shutdown(); } ) );
+        // 지난 실행의 크래시를 묶어 지표로 낸다(남은 묶음 수를 지표로 내므로 관측 뒤).
+        _launch.addDelegateHostSubsystem(
+            Name::kCrashReports, kArrAfterObservability, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
+        { return collectPreviousCrashes(); } ),
+            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, []()
+        { engine::getSubsystem<CrashReportSubsystem>().shutdown(); } ) ); // 묶을 폴더가 없어 초기화하지 않았어도 된다
+        // 서버 문맥을 호스트 범위에 빌려 건다. 문맥이 지표 · 상태 레지스트리를 빌려주므로 관측 뒤, 게임 · 키트가 기동하며 찾으므로 게임 앞.
+        _launch.addDelegateHostSubsystem(
+            Name::kServiceContext, kArrAfterObservability, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
         {
-        }
-
-        SubsystemInitResult initializeSubsystem() override
-        {
-            return ( _server.collectPreviousCrashes() ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
-        }
-        void shutdownSubsystem() override
-        {
-            engine::getSubsystem<CrashReportSubsystem>().shutdown(); // 묶을 폴더가 없어 초기화하지 않았어도 된다
-        }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
-        span<const utf8* const> getSubsystemDependencies() const override
-        {
-            static constexpr const utf8* kArrDependency[] = { ObservabilityHostSubsystem::kSubsystemName };
-            return kArrDependency;
-        }
-
-    private:
-        ServerApp& _server;
-    };
-
-    /** @brief 서버 문맥을 호스트 범위에 빌려 겁니다 — 문맥이 지표 · 상태 레지스트리를 빌려주므로 관측 뒤, 게임 · 키트가 기동하며 찾으므로 게임 앞. */
-    class ServerApp::ServiceContextHostSubsystem final : public Subsystem
-    {
-    public:
-        static constexpr const utf8* kSubsystemName = "ServiceContext";
-
-        explicit ServiceContextHostSubsystem( ServerApp& server )
-            : _server{ server }
-        {
-        }
-
-        SubsystemInitResult initializeSubsystem() override
-        {
-            ServerApp&            server         = _server;
-            MetricRegistry&       metricRegistry = *server._observability.getMetricRegistry(); // 이 서브시스템은 관측 뒤에 선다(의존 선언)
-            ServerServiceContext& context        = server._serverServiceContext.emplace( metricRegistry );
-            context._serverConfigPath            = server._serverConfigPath;
-            context._pServerConfig               = server._pServerConfig;
-            context._pHealthRegistry             = server._observability.getHealthRegistry();
-            context._pKitDirectory               = &server._kitFolder;
-            // 게임 쪽(네트워크 세션)에는 공유 형식인 설정과 지표 레지스트리만 건다 — 서버 서비스 문맥은 `Engine/Server/` 형식이라 클라이언트와 함께 짓는 코드가 알면 안 된다.
+            MetricRegistry&       metricRegistry = *_observability.getMetricRegistry(); // 관측 뒤에 선다(의존 선언)
+            ServerServiceContext& context        = _serverServiceContext.emplace( metricRegistry );
+            context._serverConfigPath            = _serverConfigPath;
+            context._pServerConfig               = _pServerConfig;
+            context._pHealthRegistry             = _observability.getHealthRegistry();
+            context._pKitDirectory               = &_kitFolder;
+            // 게임 쪽(네트워크 세션)에는 공유 형식인 설정과 지표 레지스트리만 건다. 서버 서비스 문맥은 `Engine/Server/` 형식이라 클라이언트와 함께 짓는 코드가 알면 안 된다.
             engine::getSubsystem<NetSessionSubsystem>().linkMetricRegistry( metricRegistry ); // 게임이 포트를 열 때 샤드별 지표를 올린다
-            // 키트 창구는 게임 모듈 범위에도 걸린다(`GameHostLoop::fillModuleSubsystemScope`) — 게임 서버 코드가 백필 같은 키트 인터페이스를 찾는다.
+            // 키트 창구는 게임 모듈 범위에도 걸린다(`GameHostLoop::fillModuleSubsystemScope`). 게임 서버 코드가 백필 같은 키트 인터페이스를 찾는다.
             // 설정은 `engine::findSubsystem<const ServerConfig>()` 로 찾는다.
-            return ( server._launch.getHostScope().registerBorrowed( server._pServerConfig ) && server._launch.getHostScope().registerBorrowed<IServerKitLocator>( &server._kitFolder ) ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
-        }
-        void shutdownSubsystem() override
+            return _launch.getHostScope().registerBorrowed( _pServerConfig ) && _launch.getHostScope().registerBorrowed<IServerKitLocator>( &_kitFolder );
+        } ),
+            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, [this]()
         {
-            _server._launch.getHostScope().unregisterBorrowed<const ServerConfig>(); // 게임과 모듈이 내려간 뒤 — 레지스트리를 지우기 전
-            _server._launch.getHostScope().unregisterBorrowed<IServerKitLocator>();
-            // 세션은 엔진 종료에 닫힌다(관측보다 늦다) — 지운 레지스트리에 쓰지 않게 여기서 푼다.
+            _launch.getHostScope().unregisterBorrowed<const ServerConfig>(); // 게임과 모듈이 내려간 뒤, 레지스트리를 지우기 전
+            _launch.getHostScope().unregisterBorrowed<IServerKitLocator>();
+            // 세션은 엔진 종료에 닫힌다(관측보다 늦다). 지운 레지스트리에 쓰지 않게 여기서 푼다.
             engine::getSubsystem<NetSessionSubsystem>().unlinkMetricRegistry();
-        }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
-        span<const utf8* const> getSubsystemDependencies() const override
+        } ) );
+        _launch.addGameHostSubsystem( nullptr, kArrAfterServiceContext );
+        // 표준 입력 명령 채널.
+        _launch.addDelegateHostSubsystem(
+            Name::kStandardInput, {}, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
         {
-            static constexpr const utf8* kArrDependency[] = { ObservabilityHostSubsystem::kSubsystemName };
-            return kArrDependency;
-        }
-
-    private:
-        ServerApp& _server;
-    };
-
-    /** @brief 표준 입력 명령 채널입니다. */
-    class ServerApp::StandardInputHostSubsystem final : public Subsystem
-    {
-    public:
-        static constexpr const utf8* kSubsystemName = "StandardInput";
-
-        explicit StandardInputHostSubsystem( ServerApp& server )
-            : _server{ server }
+            if ( _pServerConfig->_bConsoleInput )
+                _console.start();
+            return true;
+        } ),
+            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, [this]()
+        { _console.stop(); } ) ); // 읽기 스레드를 멈추고, 줄 버퍼도 엔진 종료의 누수 보고 전에 해제한다
+        // 개발 콘솔(명령 처리기). 명령이 게임이 올린 개발 명령 · 변수를 부르므로 게임 뒤에 서고 게임보다 먼저 내려간다.
+        _launch.addDelegateHostSubsystem(
+            Name::kDevConsole, kArrAfterGame, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
         {
-        }
-
-        SubsystemInitResult initializeSubsystem() override
+            if ( _pDebugControl != nullptr )
+                _pDebugControl->startConsole();
+            return true;
+        } ),
+            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, [this]()
         {
-            if ( _server._pServerConfig->_bConsoleInput )
-                _server._console.start();
-            return SubsystemInitResult::Succeeded;
-        }
-        void shutdownSubsystem() override
+            if ( _pDebugControl != nullptr )
+                _pDebugControl->stopConsole();
+        } ) );
+        // 원격 개발 명령 채널(개발 구성)과 관리 채널. 원격 줄을 개발 콘솔로 돌리므로 콘솔 뒤.
+        _launch.addDelegateHostSubsystem(
+            Name::kDebugChannel, kArrAfterDevConsole, SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StartDelegate, [this]()
         {
-            _server._console.stop(); // 읽기 스레드를 멈추고, 줄 버퍼도 엔진 종료의 누수 보고 전에 해제한다
-        }
-        const utf8* getSubsystemName() const override { return kSubsystemName; }
-
-    private:
-        ServerApp& _server;
-    };
-
-    /** @brief 개발 콘솔(명령 처리기)입니다. 명령이 게임이 올린 개발 명령 · 변수를 부른다 — 게임 뒤에 서고 게임보다 먼저 내려간다. */
-    class ServerApp::DevConsoleHostSubsystem final : public Subsystem
-    {
-    public:
-        static constexpr const utf8* kSubsystemName = "DevConsole";
-
-        explicit DevConsoleHostSubsystem( ServerApp& server )
-            : _server{ server }
-        {
-        }
-
-        SubsystemInitResult initializeSubsystem() override
-        {
-            if ( _server._pDebugControl != nullptr )
-                _server._pDebugControl->startConsole();
-            return SubsystemInitResult::Succeeded;
-        }
-        void shutdownSubsystem() override
-        {
-            if ( _server._pDebugControl != nullptr )
-                _server._pDebugControl->stopConsole();
-        }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
-        span<const utf8* const> getSubsystemDependencies() const override
-        {
-            static constexpr const utf8* kArrDependency[] = { HostLaunch::kGameHostSubsystemName };
-            return kArrDependency;
-        }
-
-    private:
-        ServerApp& _server;
-    };
-
-    /** @brief 원격 개발 명령 채널(개발 구성)과 관리 채널입니다. 원격 줄을 개발 콘솔로 돌리므로 콘솔 뒤. */
-    class ServerApp::DebugChannelHostSubsystem final : public Subsystem
-    {
-    public:
-        static constexpr const utf8* kSubsystemName = "DebugChannel";
-
-        explicit DebugChannelHostSubsystem( ServerApp& server )
-            : _server{ server }
-        {
-        }
-
-        SubsystemInitResult initializeSubsystem() override
-        {
-            ServerApp& server = _server;
-            if ( server._pDebugControl != nullptr && server._pDebugControl->startChannel() == false )
-                return SubsystemInitResult::Failed;
+            if ( _pDebugControl != nullptr && _pDebugControl->startChannel() == false )
+                return false;
             // 관리 채널은 Shipping 도 여는 길이다(기본 꺼짐, 켜면 토큰 필수). 상태는 서버 루프가 답한다.
-            const bool bStarted = server._adminChannel.start( *server._pServerConfig, *server._observability.getHealthRegistry(), SW_DELEGATE_LAMBDA( ServerAdminStatusDelegate, [pServer = &server]()
-            { return ServerAdminStatus{ pServer->_tickCount, pServer->getServiceConnectionCount(), pServer->_bDraining == SW_TRUE }; } ) );
-            return bStarted ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
-        }
-        void shutdownSubsystem() override
+            return _adminChannel.start( *_pServerConfig, *_observability.getHealthRegistry(), SW_DELEGATE_LAMBDA( ServerAdminStatusDelegate, [this]()
+            { return ServerAdminStatus{ _tickCount, getServiceConnectionCount(), _bDraining == SW_TRUE }; } ) );
+        } ),
+            SW_DELEGATE_LAMBDA( DelegateHostSubsystem::StopDelegate, [this]()
         {
-            if ( _server._pDebugControl != nullptr )
-                _server._pDebugControl->stopChannel();
-            _server._adminChannel.stop();
-        }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
-        span<const utf8* const> getSubsystemDependencies() const override
-        {
-            static constexpr const utf8* kArrDependency[] = { DevConsoleHostSubsystem::kSubsystemName };
-            return kArrDependency;
-        }
-
-    private:
-        ServerApp& _server;
-    };
+            if ( _pDebugControl != nullptr )
+                _pDebugControl->stopChannel();
+            _adminChannel.stop();
+        } ) );
+    }
 
     ServerApp::ServerApp()
         : _launch{}
@@ -500,16 +395,7 @@ namespace sw
         _tickNanoseconds = constant::time::kNanosecondsPerSecond / static_cast<int64>( _pServerConfig->_tickRateHz );
         // 호스트 서브시스템(관측 · 크래시 묶음 · 서버 문맥 · 게임 · 개발 콘솔 · 디버그 채널 · 표준 입력)를 의존 순서로 세운다. 순서는 각 서비스 형식의 의존 선언이 정하고,
         // 내리는 것은 `shutdown` 의 역순 한 줄이다.
-        _launch.addHostSubsystem<ObservabilityHostSubsystem>( *this );
-        _launch.addHostSubsystem<CrashReportsHostSubsystem>( *this );
-        _launch.addHostSubsystem<ServiceContextHostSubsystem>( *this );
-        // 게임 인스턴스(창과 디바이스는 없다). 게임과 키트가 기동하며 서버 지표 · 상태 레지스트리에 자기 것을 올리고 게임 포트 소켓을 묶으므로 서버 문맥 뒤에 선다.
-        // 접속은 아직 받지 않는다 — 아래에서 서버 서비스를 세운 뒤 `NetSessionSubsystem::startListening` 을 부른다.
-        static constexpr const utf8* kArrGameDependency[] = { ServiceContextHostSubsystem::kSubsystemName };
-        _launch.addGameHostSubsystem( nullptr, kArrGameDependency );
-        _launch.addHostSubsystem<StandardInputHostSubsystem>( *this );
-        _launch.addHostSubsystem<DevConsoleHostSubsystem>( *this );
-        _launch.addHostSubsystem<DebugChannelHostSubsystem>( *this );
+        addHostServices();
         if ( _launch.startHostSubsystems() == false )
             return false;
         // 서버 서비스는 모듈 서브시스템이 들고 있다. 게임 뒤에 시작해 서비스가 게임이 정한 상태를 보게 하고, `shutdown` 이 호스트 서브시스템보다 먼저 멈춘다.

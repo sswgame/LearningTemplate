@@ -15,6 +15,7 @@
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -41,6 +42,31 @@ namespace sw
 
     private:
         map<string, vector<uint8>> _mapStored;
+    };
+
+    /**
+     * @brief 이름 · 의존 · 시작 · 정지로 서는 호스트 서비스입니다. 서비스마다 `Subsystem` 파생 클래스를 만들지 않는다.
+     * @details 몸통은 호스트 멤버를 쓰는 람다다(`HostLaunch::addDelegateHostSubsystem`). 시작이 false 를 돌려주면 기동이 멈추고, 정지는 비워 둘 수 있다.
+     */
+    class SW_MODULEMANAGER_API DelegateHostSubsystem final : public Subsystem
+    {
+    public:
+        using StartDelegate = Delegate<bool()>;
+        using StopDelegate  = Delegate<void()>;
+
+        /** @param pName 프로그램 내내 사는 글(의존 선언이 이 글로 찾는다) */
+        DelegateHostSubsystem( const utf8* pName, span<const utf8* const> listDependency, StartDelegate onStart, StopDelegate onStop );
+
+        SubsystemInitResult     initializeSubsystem() override;
+        void                    shutdownSubsystem() override;
+        const utf8*             getSubsystemName() const override { return _pName; }
+        span<const utf8* const> getSubsystemDependencies() const override { return _listDependency; }
+
+    private:
+        const utf8*             _pName;
+        span<const utf8* const> _listDependency;
+        StartDelegate           _onStart;
+        StopDelegate            _onStop;
     };
 
     /** @brief 엔진을 세운 결과입니다. */
@@ -94,6 +120,11 @@ namespace sw
         {
             const ScopedMemoryTag memoryScope{ TService::kSubsystemMemoryTag };
             return _hostSubsystems.add( make_unique<TService>( std::forward<TArgs>( args )... ) );
+        }
+        /** @brief 람다로 서는 호스트 서비스(`DelegateHostSubsystem`) 하나를 더합니다. 세우는 일은 `startHostSubsystems` 가 의존 순서로 한다. */
+        void addDelegateHostSubsystem( const utf8* pName, span<const utf8* const> listDependency, DelegateHostSubsystem::StartDelegate onStart, DelegateHostSubsystem::StopDelegate onStop )
+        {
+            (void)addHostSubsystem<DelegateHostSubsystem>( pName, listDependency, std::move( onStart ), std::move( onStop ) );
         }
         /** @brief 게임 호스트 서브시스템의 이름입니다. 게임 뒤에 서야 하는 호스트 서비스(개발 콘솔)가 의존으로 적는다. */
         static constexpr const utf8* kGameHostSubsystemName = "Game";
