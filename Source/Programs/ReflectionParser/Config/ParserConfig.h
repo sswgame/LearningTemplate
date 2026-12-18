@@ -95,7 +95,6 @@ namespace sw
         inline constexpr const utf8* kBuiltins        = "--builtins";
         inline constexpr const utf8* kModule          = "--module";
         inline constexpr const utf8* kConfig          = "--config";
-        inline constexpr const utf8* kEmitTemplates   = "--emit-templates";
         inline constexpr const utf8* kEmitBuiltinsGen = "--emit-builtins-gen";
         inline constexpr const utf8* kDepfile         = "--depfile";
         inline constexpr const utf8* kModuleLocal     = "--module-local";
@@ -104,8 +103,6 @@ namespace sw
         inline constexpr const utf8* kDump            = "--dump";
         inline constexpr const utf8* kHelp            = "--help";
     } // namespace cli
-
-    // emit — *.tpl 골격 이름은 `EmitTemplate`(EmitTemplateLibrary.h) 열거형 하나다.
 
     // ------------------------------------------------------------------------------
     // parse — parser JSON 섹션/키 (defaults.json 스키마)

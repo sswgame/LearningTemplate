@@ -674,7 +674,6 @@
     "Source/Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.cpp": {"float": 6, "hex": 1},
     "Source/Host/App/App.cpp": {"minus-one": 1, "float": 4},
     "Source/Programs/OnlineLoadBot/LoadBotModuleEntry.cpp": {"minus-one": 1},
-    "Source/Programs/ReflectionParser/Emit/EmitTemplateLibrary.cpp": {"integer": 1},
     "Source/Programs/ReflectionParser/Parse/CursorReader.cpp": {"minus-one": 1}
   }
 }

@@ -7,7 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Programs/ReflectionParser/Emit/EmitTemplateLibrary.h"
+#include "Programs/ReflectionParser/Emit/CodeEmit.h"
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
@@ -375,13 +375,17 @@ namespace sw
         if ( ReflectBuiltinsLoaderInternal::readRows( builtinsAbsPath, listRow ) == false )
             return false;
 
-        // 골격은 시작할 때 모두 읽었다(`EmitTemplateLibrary::loadFolder` 가 하나라도 없으면 멈춘다).
-        const EmitTemplateLibrary& tpls = _emitTemplateStore;
-
-        string out       = tpls.render( EmitTemplate::BuiltinFileHeader, {
-                                                                       {templatekey::kSourcePath,             builtinsAbsPath.str()},
-                                                                       {    templatekey::kBanner, sw::config::kTextReflectionBanner}
-        } );
+        CodeEmitBuffer out;
+        out.appendFormat( "%#\n// Source: %#\n\n", sw::config::kTextReflectionBanner, builtinsAbsPath.str() );
+        out.append( "#include \"pch.h\"\n"
+                    "#include \"Core/Base/Duration.h\"\n"
+                    "#include \"Core/Math/Color.h\"\n"
+                    "#include \"Core/Math/PackedValues.h\"\n"
+                    "#include \"Core/String/Name/TagID.h\"\n"
+                    "#include \"Core/Time/TimePoint.h\"\n"
+                    "#include \"Engine/Object/HasSerializeState.h\"\n\n"
+                    "namespace sw::generated\n"
+                    "{\n" );
         uint32 typeCount = 0;
         for ( const ReflectBuiltinsLoaderInternal::BuiltinRow& row : listRow )
         {
@@ -400,17 +404,10 @@ namespace sw
             if ( bAlias )
                 aliasTable.append( " };\n" );
 
-            StringBuilder<constant::buffer::kMax128> id;
-            id.appendFormat( "Builtin_%#", canonical );
-            out += tpls.render( EmitTemplate::BuiltinTypeRegistrar,
-                                {
-                                    {        templatekey::kID,                                id.view()},
-                                    {      templatekey::kName,                                canonical},
-                                    {   templatekey::kCppType,                     row._listArgument[1]},
-                                    {templatekey::kAliasTable,                        aliasTable.view()},
-                                    {   templatekey::kAliases, bAlias ? ".withAliases( kAliases )" : ""},
-                                    {templatekey::kModuleName,                               moduleName}
-            } );
+            out.appendFormat( "\t// --- %# ---\n\tstatic const ::sw::TypeDesc& getBuiltin_%#Desc()\n\t{\n%#", canonical, canonical, aliasTable.view() );
+            out.appendFormat( "\t\tstatic constexpr ::sw::TypeDesc kType = ::sw::TypeDesc::makePrimitive( \"%#\", \"%#\", sizeof( %# ) )%#;\n\t\treturn kType;\n\t}\n", canonical, moduleName,
+                              row._listArgument[1], bAlias ? ".withAliases( kAliases )" : "" );
+            out.appendFormat( "\tstatic ::sw::TypeRegistrar s_Builtin_%#_registrar{ &getBuiltin_%#Desc };\n\n", canonical, canonical );
             ++typeCount;
         }
 
@@ -419,9 +416,15 @@ namespace sw
             SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.EmitNoTYPERows", "emit: no TYPE rows in %#", builtinsAbsPath.str() );
             return false;
         }
-        out += tpls.render( EmitTemplate::BuiltinFileFooter, {} );
+        out.append( "\tvoid forceLinkBuiltinTypes();\n"
+                    "\tvoid forceLinkBuiltinTypes()\n"
+                    "\t{\n"
+                    "\t\tvolatile const void* pAnchor = &s_Builtin_int8_registrar;\n"
+                    "\t\t(void)pAnchor;\n"
+                    "\t}\n"
+                    "} // namespace sw::generated\n" );
 
-        if ( GeneratedFileUtil::writeIfChanged( outCppAbsPath, out ) == false )
+        if ( GeneratedFileUtil::writeIfChanged( outCppAbsPath, out.toString() ) == false )
             return false;
         SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.EmittedTYPERegistrars", "Emitted %# TYPE registrars → %#", typeCount, outCppAbsPath.str() );
         return true;

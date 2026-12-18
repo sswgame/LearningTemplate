@@ -243,7 +243,6 @@ if(TARGET ReflectionParser)
 				"-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
 				"-DGENERATED_DIR=${CMAKE_BINARY_DIR}/generated"
 				"-DBUILTINS=${CMAKE_SOURCE_DIR}/${SW_FILE_REFLECT_BUILTINS}"
-				"-DTEMPLATES=${CMAKE_SOURCE_DIR}/${SW_DIR_TOOLS_REFLECTION_TEMPLATES}"
 				"-DCONFIG=${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_DEFAULTS}"
 				"-DTYPES_LIST_NAME=${SW_FILE_REFLECTED_TYPES_LIST}"
 				"-DASSET_FIELDS_LIST_NAME=${SW_FILE_ASSET_REFERENCE_FIELD_LIST}"
@@ -253,8 +252,8 @@ if(TARGET ReflectionParser)
 				"-DTARGET_ARGS=${parser_test_target_args}"
 				-P "${CMAKE_CURRENT_SOURCE_DIR}/ReflectionParser/RunParserFixture.cmake")
 	endforeach()
-	# 도구 입력 — 같은 입력 두 번이면 같은 바이트 · 시각 그대로, 명령줄만 바꾸면 다시 파싱, 설정 · 템플릿 · 철자 표 · 내장 표가 깨지면 0 이 아닌 종료(`ReflectionParser/RunParserToolInputs.cmake`).
-	foreach(parser_tool_mode IN ITEMS determinism args-changed broken-config broken-templates broken-builtins-interp broken-builtins-widget broken-builtins-layout broken-builtins-container)
+	# 도구 입력 — 같은 입력 두 번이면 같은 바이트 · 시각 그대로, 명령줄만 바꾸면 다시 파싱, 설정 · 철자 표 · 내장 표가 깨지면 0 이 아닌 종료(`ReflectionParser/RunParserToolInputs.cmake`).
+	foreach(parser_tool_mode IN ITEMS determinism args-changed broken-config broken-builtins-interp broken-builtins-widget broken-builtins-layout broken-builtins-container)
 		sw_add_test(ReflectionParser.ToolInputs.${parser_tool_mode} LABEL nogpu TIMEOUT 120 WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
 			COMMAND ${CMAKE_COMMAND}
 				"-DMODE=${parser_tool_mode}"
@@ -264,7 +263,6 @@ if(TARGET ReflectionParser)
 				"-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
 				"-DGENERATED_DIR=${CMAKE_BINARY_DIR}/generated"
 				"-DBUILTINS=${CMAKE_SOURCE_DIR}/${SW_FILE_REFLECT_BUILTINS}"
-				"-DTEMPLATES=${CMAKE_SOURCE_DIR}/${SW_DIR_TOOLS_REFLECTION_TEMPLATES}"
 				"-DCONFIG=${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_DEFAULTS}"
 				"-DGEN_CPP_SUFFIX=${SW_EXT_REFLECTION_GEN_CPP}"
 				"-DTARGET_ARGS=${parser_test_target_args}"

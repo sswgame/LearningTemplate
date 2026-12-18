@@ -7,8 +7,8 @@
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Emit/CodeGenerator.h"
-#include "Programs/ReflectionParser/Emit/EmitTemplateLibrary.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
+#include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
@@ -83,10 +83,15 @@ namespace sw
 
     void CodeGenerator::emitEditorMetadata( CodeEmitBuffer& buffer ) const
     {
-        appendTemplate( buffer, EmitTemplate::EditorMetadataFileHeader, {
-                                                                            {templatekey::kSourcePath,                   _sourceFilePath},
-                                                                            {    templatekey::kBanner, sw::config::kTextReflectionBanner}
-        } );
+        buffer.appendFormat( "%#\n// Source: %#\n", sw::config::kTextReflectionBanner, _sourceFilePath );
+        buffer.append( "// 개발 전용 단위 — 에디터 메타데이터(표시 · 편집 필드, 슬라이더 범위) 줄 표를 정적 등록으로 올린다. 배포 구성은 짓지 않는다(언리얼 WITH_METADATA 와 같은 자리).\n\n"
+                       "#include \"pch.h\"\n"
+                       "#include \"Core/Registry/RegistrationList.h\"\n"
+                       "#include \"Foundation/Reflection/PropertyEditorMetadata.h\"\n\n"
+                       "namespace sw::generated::editormetadata\n"
+                       "{\n"
+                       "using Target = ::sw::EditorMetadataTarget;\n"
+                       "using Field  = ::sw::EditorMetadataField;\n\n" );
         CodeEmit emit( buffer );
         bool     bAny = false;
         for ( const ParsedTypeInfo& typeInfo : _header._listType )

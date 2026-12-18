@@ -31,7 +31,6 @@ namespace sw
             {        cli::kInclude,     &ParserParams::_listIncludePath,                 "<dir>",                                                                           "clang include path (repeatable)"},
             {         cli::kConfig,          &ParserParams::_configPath,   "<abs defaults.json>",                       "committed parser_config.defaults.json (local and toolchain settings sit next to it)"},
             {       cli::kBuiltins,        &ParserParams::_builtinsPath, "<ReflectBuiltins.xxx>",                                                                        "scalar aliases and container rules"},
-            {  cli::kEmitTemplates,    &ParserParams::_emitTemplatesDir,                 "<dir>",                                                                                 "Templates/*.tpl directory"},
             {         cli::kModule,          &ParserParams::_moduleName,                "<name>",                                       "runtime module the types register under (the CMake target's module)"},
             {cli::kEmitBuiltinsGen, &ParserParams::_emitBuiltinsGenPath,            "<file.cpp>",                                                               "only write ReflectBuiltins.gen.cpp and exit"},
             { cli::kTargetArgument,  &ParserParams::_listTargetArgument,           "<clang arg>", "clang argument describing the build target: -D target macro, --target=, --sysroot=, -isystem (repeatable)"},
@@ -180,7 +179,6 @@ namespace sw
         if ( isBuiltinsGenMode() )
         {
             return ParserParamsInternal::isGiven( _builtinsPath.str(), cli::kBuiltins, cli::kEmitBuiltinsGen ) &&
-                   ParserParamsInternal::isGiven( _emitTemplatesDir.str(), cli::kEmitTemplates, cli::kEmitBuiltinsGen ) &&
                    ParserParamsInternal::isGiven( _moduleName, cli::kModule, cli::kEmitBuiltinsGen );
         }
 
@@ -193,7 +191,6 @@ namespace sw
         return ParserParamsInternal::isGiven( _outputDir.str(), cli::kOutput, cli::kInput ) &&
                ParserParamsInternal::isGiven( _builtinsPath.str(), cli::kBuiltins, cli::kInput ) &&
                ParserParamsInternal::isGiven( _configPath.str(), cli::kConfig, cli::kInput ) &&
-               ParserParamsInternal::isGiven( _emitTemplatesDir.str(), cli::kEmitTemplates, cli::kInput ) &&
                ParserParamsInternal::isGiven( _moduleName, cli::kModule, cli::kInput ) && hasTargetArgs();
     }
 
@@ -208,8 +205,8 @@ namespace sw
     void ParserParams::printUsage()
     {
         StringBuilder<constant::buffer::kMax4096> out;
-        out.append( "Usage: ReflectionParser --input <header.h> ... --output <dir> --module <name> --config <file> --emit-templates <dir> [...]\n" );
-        out.append( "   or: ReflectionParser --builtins <file> --emit-templates <dir> --module <name> --emit-builtins-gen <file.cpp>\n" );
+        out.append( "Usage: ReflectionParser --input <header.h> ... --output <dir> --module <name> --config <file> [...]\n" );
+        out.append( "   or: ReflectionParser --builtins <file> --module <name> --emit-builtins-gen <file.cpp>\n" );
         out.append( "  @<file>  read more arguments from a response file, one per line\n" );
         for ( const OptionRow& row : kArrOptionRow )
         {

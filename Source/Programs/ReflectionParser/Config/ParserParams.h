@@ -19,7 +19,6 @@ namespace sw
         AbsolutePath         _outputDir;           ///< --output
         AbsolutePath         _builtinsPath;        ///< --builtins
         AbsolutePath         _configPath;          ///< --config: 커밋된 parser_config.defaults.json 의 절대 경로(로컬 · 툴체인 설정은 그 옆)
-        AbsolutePath         _emitTemplatesDir;    ///< --emit-templates
         string               _moduleName;          ///< --module: 이 대상의 타입이 오르는 런타임 모듈 이름(CMake 가 정한다 - 경로로 추측하지 않는다)
         AbsolutePath         _emitBuiltinsGenPath; ///< --emit-builtins-gen: ReflectBuiltins.gen.cpp 만 쓰는 모드
         AbsolutePath         _depfilePath;         ///< --depfile: 입력들이 include 한 헤더를 Makefile 꼴 의존 파일로 쓴다(빌드 체계의 DEPFILE)

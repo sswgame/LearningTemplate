@@ -9,10 +9,10 @@
 #include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Emit/EmitTemplateLibrary.h"
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
+#include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
@@ -171,11 +171,6 @@ namespace sw
     {
     }
 
-    void CodeGenerator::appendTemplate( CodeEmitBuffer& outBuffer, const EmitTemplate kind, const EmitTemplateLibrary::TemplateVars vars ) const
-    {
-        outBuffer.append( _session._emitTemplateStore.render( kind, vars ) );
-    }
-
     string CodeGenerator::makeSourceText() const
     {
         CodeEmitBuffer buffer;
@@ -272,10 +267,8 @@ namespace sw
 
     void CodeGenerator::emitFileHeader( CodeEmitBuffer& outBuffer ) const
     {
-        appendTemplate( outBuffer, EmitTemplate::FileHeader, {
-                                                                 {templatekey::kSourcePath,                   _sourceFilePath},
-                                                                 {    templatekey::kBanner, sw::config::kTextReflectionBanner}
-        } );
+        outBuffer.appendFormat( "%#\n// Source: %#\n\n#include \"pch.h\"\n#include \"Engine/Object/HasSerializeState.h\"\n#include \"%#\"\n", sw::config::kTextReflectionBanner,
+                                _sourceFilePath, _sourceFilePath );
     }
 
     void CodeGenerator::emitMethodInvoker( CodeEmit& emit, const ParsedTypeInfo& typeInfo,
@@ -427,10 +420,8 @@ namespace sw
         string       keyDeclaration;
         const string registrarKey = CodeGeneratorInternal::makeRegistrarKey( typeInfo._bHidden == SW_TRUE, registrarName, typeInfo._fullyQualifiedName, keyDeclaration );
         outBuffer.append( keyDeclaration );
-        appendTemplate( outBuffer, EmitTemplate::TypeRegistrarBegin, {
-                                                                         {templatekey::kFqn, typeInfo._fullyQualifiedName},
-                                                                         {templatekey::kKey,                 registrarKey},
-        } );
+        outBuffer.appendFormat( "\t// ── %#\n\ttemplate <>\n\tstruct Registrar<%#>\n\t{\n\t\tstatic const ::sw::TypeDesc& getDesc()\n\t\t{\n\t\t\tusing Self = %#;\n",
+                                typeInfo._fullyQualifiedName, registrarKey, typeInfo._fullyQualifiedName );
 
         CodeEmit emit( outBuffer );
         emit.push( 3 );
@@ -594,11 +585,7 @@ namespace sw
             emit.linef( "%#%#", listPart[partIndex], partIndex + 1 == listPart.size() ? ";" : "" );
         }
         emit.pop();
-        appendTemplate( outBuffer, EmitTemplate::TypeRegistrarEnd,
-                        {
-                            { templatekey::kID, registrarName},
-                            {templatekey::kKey,  registrarKey},
-        } );
+        outBuffer.appendFormat( "\t\t\treturn kType;\n\t\t}\n\t};\n\tstatic ::sw::TypeRegistrar s_%#_registrar{ &Registrar<%#>::getDesc };\n\n", registrarName, registrarKey );
     }
 
     void CodeGenerator::emitTickBatchRegistration( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo ) const
@@ -695,20 +682,13 @@ namespace sw
         string       keyDeclaration;
         const string registrarKey = CodeGeneratorInternal::makeRegistrarKey( enumInfo._bHidden == SW_TRUE, registrarName, enumInfo._fullyQualifiedName, keyDeclaration );
         outBuffer.append( keyDeclaration );
-        appendTemplate( outBuffer, EmitTemplate::EnumRegistrar, {
-                                                                    {           templatekey::kID,                                                                     registrarName},
-                                                                    {          templatekey::kFqn,                                                      enumInfo._fullyQualifiedName},
-                                                                    {          templatekey::kKey,                                                                      registrarKey},
-                                                                    {         templatekey::kName,                                                                    enumInfo._name},
-                                                                    {   templatekey::kModuleName,                                                                       _moduleName},
-                                                                    {    templatekey::kIsBitFlag,                                           enumInfo._bIsBitFlag ? "true" : "false"},
-                                                                    {  templatekey::kInvalidName, invalidEn != nullptr ? CodeEmit::quoted( invalidEn->_name ) : string( "nullptr" )},
-                                                                    {    templatekey::kCountName,     countEn != nullptr ? CodeEmit::quoted( countEn->_name ) : string( "nullptr" )},
-                                                                    {   templatekey::kEntryTable,                             enumInfo._listEnumerator.empty() ? "{}" : "kArrEntry"},
-                                                                    {templatekey::kRedirectTable,                                              bHasRedirect ? "kArrRedirect" : "{}"},
-                                                                    {      templatekey::kAliases,                                                                    aliases.view()},
-                                                                    {       templatekey::kTables,                                                                tableBuffer.view()},
-        } );
+        outBuffer.appendFormat( "\t// ── %#\n\ttemplate <>\n\tstruct Registrar<%#>\n\t{\n\t\tstatic const ::sw::EnumInfoDesc& getDesc()\n\t\t{\n\t\t\tusing E = ::%#;\n%#",
+                                enumInfo._fullyQualifiedName, registrarKey, enumInfo._fullyQualifiedName, tableBuffer.view() );
+        outBuffer.appendFormat( "\t\t\tstatic constexpr ::sw::EnumInfoDesc kEnum{ \"%#\", \"%#\", \"%#\", %#, %#, %#, %#, %#, sizeof( E ), std::is_signed_v<std::underlying_type_t<E>>%# };\n",
+                                enumInfo._name, enumInfo._fullyQualifiedName, _moduleName, enumInfo._listEnumerator.empty() ? "{}" : "kArrEntry",
+                                bHasRedirect ? "kArrRedirect" : "{}", invalidEn != nullptr ? CodeEmit::quoted( invalidEn->_name ) : string( "nullptr" ),
+                                countEn != nullptr ? CodeEmit::quoted( countEn->_name ) : string( "nullptr" ), enumInfo._bIsBitFlag ? "true" : "false", aliases.view() );
+        outBuffer.appendFormat( "\t\t\treturn kEnum;\n\t\t}\n\t};\n\tstatic ::sw::EnumRegistrar s_%#_registrar{ &Registrar<%#>::getDesc };\n\n", registrarName, registrarKey );
     }
 
     bool CodeGenerator::makeHeaderText( string& outText ) const

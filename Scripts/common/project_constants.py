@@ -69,14 +69,11 @@ DIR_SOURCE_EDITOR = "Source/Editor"
 DIR_SOURCE_GAMES = "Source/Game/Samples"
 
 FILE_REFLECT_BUILTINS = "Source/Foundation/Reflection/ReflectBuiltins.xxx"
-FILE_TPL_BUILTIN_HEADER = "BuiltinFileHeader.tpl"
-FILE_TPL_BUILTIN_REGISTRAR = "BuiltinTypeRegistrar.tpl"
-FILE_TPL_BUILTIN_FOOTER = "BuiltinFileFooter.tpl"
 # 리플렉션 대상마다 파서가 쓰는 타입 목록(`<FQN>\t<모듈>` 줄) — 콘텐츠 모듈 검사가 읽는다
 FILE_REFLECTED_TYPES_LIST = "ReflectedTypes.list"
 # 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄) — Scripts/generators/asset_reference_field_list.py 가 모은다
 FILE_ASSET_REFERENCE_FIELD_LIST = "AssetReferenceFields.list"
-# 리플렉션 생성 계약: 파서(`sw::config`) · CMake(`SW_*`) · 템플릿(`$Banner`)이 이 표 하나를 쓴다(JSON `emit` · 파서 기본값 · CMake 글자 · 템플릿 네 곳에 나눠 두지 않는다).
+# 리플렉션 생성 계약: 파서(`sw::config`) · CMake(`SW_*`)가 이 표 하나를 쓴다(JSON `emit` · 파서 기본값 · CMake 글자에 나눠 두지 않는다).
 # 자리 표시자는 "스탬프 없음" 하나로 알아본다 — CMake 가 자리 표시자를 심을 때 스탬프(`<.gen.cpp><kExtReflectionStamp>`)를 지운다.
 EXT_REFLECTION_GEN_CPP = ".gen.cpp"
 # 헤더마다의 개발 전용 단위 — 에디터 메타데이터(표시 · 편집 필드)를 채워 올린다. 배포 구성은 짓지 않는다(`sw_add_reflection_step`, 언리얼 WITH_METADATA 자리)
@@ -84,7 +81,6 @@ EXT_REFLECTION_GEN_META_CPP = ".gen.meta.cpp"
 EXT_REFLECTION_GEN_HEADER = ".gen.h"
 # .cpp 입력의 산출물(`<이름>.cpp.gen.inl`). 그 .cpp 가 끝에서 include 한다. 다른 TU 는 그 형식을 못 보므로 등록 코드와 에디터 메타데이터가 이 파일 하나에 든다
 EXT_REFLECTION_GEN_INLINE = ".gen.inl"
-EXT_REFLECTION_TEMPLATE = ".tpl"
 EXT_REFLECTION_MANIFEST = ".stamp"
 FILE_REFLECTION_FLAG_OPS = "FlagOps.gen.h"
 TEXT_REFLECTION_BANNER = "// AUTO-GENERATED -- DO NOT EDIT"
@@ -120,7 +116,6 @@ SHADER_SOURCE_EXTENSIONS: set[str] = {".hlsl", ".hlsli"}
 MINIMUM_PYTHON_VERSION: tuple[int, int] = (3, 11)
 
 DIR_TOOLS_CACHE = "Tools/_cache"
-DIR_TOOLS_REFLECTION_TEMPLATES = "Source/Programs/ReflectionParser/Emit/Templates"
 
 # =============================================================================
 # --- 4. JSON Schema Keys & Environment Variables (JSON 필드명 및 환경변수 심볼) -
