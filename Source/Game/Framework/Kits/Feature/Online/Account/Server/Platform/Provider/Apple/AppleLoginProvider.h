@@ -62,7 +62,7 @@ namespace sw
         ~AppleLoginProvider() override;
 
         const utf8* getName() const override { return _settings._name.c_str(); }
-        /** @brief `_bRequireNonce` 면 티켓의 가운데 칸(nonce)을 꺼냅니다. 안쪽 OIDC 의 쪼개기는 `nonce|코드` 를 통째로 nonce 로 읽어서 여기서 따로 꺼낸다. */
+        /** @brief `_bRequireNonce` 면 티켓의 가운데 칸(nonce)을 꺼냅니다. 쪼개기는 안쪽 OIDC 와 같다(`OidcLoginProvider::splitTicket`). */
         bool   findServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const override;
         uint64 submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now ) override;
         int32  pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
@@ -71,15 +71,13 @@ namespace sw
         uint64 submitRevocation( string_view linkSecret, UnixMilliseconds now ) override;
         int32  pollRevocations( vector<PlatformLoginRevocation>& outListRevocation ) override;
 
-        /** @brief 티켓 `ID 토큰|nonce|인가 코드` 를 나눕니다. 인가 코드가 없으면 @p outCode 가 빕니다. */
-        static void splitTicket( string_view ticket, string& outIDToken, string& outNonce, string& outCode );
         /** @brief 지금 쓸 client secret(JWT)을 반환합니다. 서명하지 못하면 빈 값입니다. 테스트가 봅니다. @p now 는 `iat` · `exp` 의 유닉스 시각입니다. */
         SecretText makeClientSecret( UnixMilliseconds now );
 
     private:
         /** @brief ID 토큰 확인이 끝났습니다. 확인됐고 인가 코드가 있으면 교환으로 잇고, 아니면 그대로 끝냅니다. */
-        void   onVerified( PlatformLoginVerification verified, const string& code );
-        void   submitExchange( PlatformLoginVerification verified, const string& code );
+        void   onVerified( PlatformLoginVerification verified, const SecretText& code );
+        void   submitExchange( PlatformLoginVerification verified, const SecretText& code );
         void   finishExchange( PlatformLoginVerification verified, const HTTPClientResponse& response );
         void   finishRevocation( uint64 revocationID, const HTTPClientResponse& response );
         uint64 submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm, UnixMilliseconds now );

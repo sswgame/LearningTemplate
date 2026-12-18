@@ -124,6 +124,9 @@ namespace sw
         /** @brief 이번 조회의 끝 시각입니다. */
         UnixMilliseconds getTo() const { return _start; }
         bool             isInFlight() const { return _bInFlight == SW_TRUE; }
+        /** @brief 이번 조회의 한 쪽에 읽지 못한 항목이 있었습니다. 끝까지 가면 `finishIncomplete` 로 맺습니다. 새 조회(잇는 조회가 아닌)가 시작될 때 지워집니다. */
+        void markIncomplete() { _bIncomplete = SW_TRUE; }
+        bool isIncomplete() const { return _bIncomplete == SW_TRUE; }
         /** @brief 끝까지 읽었습니다. 다음 조회의 기준을 이번 조회로 옮깁니다. */
         void finishRead();
         /** @brief 읽지 못했습니다. 다음 조회가 같은 시작점에서 다시 읽습니다. */
@@ -141,7 +144,8 @@ namespace sw
         UnixMilliseconds _last;   ///< 시작점의 기준(지난 성공한 조회의 시작 시각, 없으면 첫 조회의 시각)
         UnixMilliseconds _start;  ///< 지금 조회의 시작 시각
         UnixMilliseconds _cursor; ///< 잘린 조회를 잇는 시각(유닉스 시각 0 이면 잇는 중이 아니다)
-        uint8            _bInFlight : 1;
+        uint8            _bInFlight   : 1;
+        uint8            _bIncomplete : 1; ///< 지금 조회(잇는 조회 포함)의 어느 쪽에 읽지 못한 것이 있었다
     };
 } // namespace sw
 
@@ -156,6 +160,8 @@ namespace sw
     public:
         static constexpr int32 kMaxRefundPages = 200; ///< 한 조회가 따라가는 쪽 수의 상한. 토큰이 맴돌아도 끝난다 — 넘으면 구간을 옮기지 않고 경고한다
 
+        /** @brief 1~20 자리 십진 숫자(uint64 가 담는 자릿수)면 true 입니다. 스토어 거래 id · 주문 번호 · 앱 id 를 주소 · 쿼리에 그대로 싣기 전의 검사다(부호 · 공백 · 구분 글자를 받지 않는다). */
+        [[nodiscard]] static bool isNumericID( string_view text );
         /** @brief 응답을 분류합니다. */
         static ReceiptResponseKind classifyResponse( const HTTPClientResponse& response );
         /** @brief 답의 사실을 물은 것과 대조해 결과를 채웁니다. @p inoutResult 의 표 · 계정 · 물은 값은 이미 있습니다. */
@@ -214,7 +220,7 @@ namespace sw
         }
         /** @brief 기다리던 호출을 보냅니다. @p bGranted 가 false 면 검증은 Retry 로, 환불 조회는 다음 주기로 넘깁니다. */
         void flushWaiting( bool bGranted, UnixMilliseconds now );
-        /** @brief 환불 하나를 알립니다(스토어 이름은 이 제공자의 것으로 채운다). 겹친 조회의 같은 환불(거래 id + 환불 id)은 한 번만 알리고, 처리할 수 없는 알림(`isValid`)은 버립니다. */
+        /** @brief 환불 하나를 알립니다(스토어 이름은 `ReceiptRefundNotification::make*` 에 `getStoreName()` 으로 준다). 겹친 조회의 같은 환불(거래 id + 환불 id)은 한 번만 알리고, 처리할 수 없는 알림(`isValid`)은 버립니다. */
         void                     addRefund( ReceiptRefundNotification notification );
         const ReceiptPollWindow& getRefundWindow() const { return _refundWindow; }
 
@@ -223,7 +229,7 @@ namespace sw
         void                    send( ReceiptCall call, UnixMilliseconds now );
         void                    failCall( const ReceiptCall& call, string_view reason );
         ReceiptValidationResult makeResult( const ReceiptCall& call ) const;
-        void                    completeRetry( const ReceiptCall& call, string failureText );
+        void                    completeRetry( const ReceiptCall& call, string_view failureText );
         void                    finishValidation( const ReceiptCall& call, const HTTPClientResponse& response, UnixMilliseconds now );
         void                    finishDelivery( const ReceiptCall& call, const HTTPClientResponse& response );
         void                    completeDelivery( const ReceiptCall& call, ReceiptDeliveryStatus status );
@@ -239,9 +245,8 @@ namespace sw
         EventBuffer<ReceiptDeliveryResult>     _deliveryResultBuffer; ///< 지급 알림 결과 — `pollDeliveryResults`
         unordered_set<string>                  _uniqueSetNotifiedRefund;
         HTTPClient*                            _pHTTPClient;
-        uint8                                  _bRefundIncomplete : 1; ///< 지금 조회의 어느 쪽에 읽지 못한 것이 있었다
-        uint8                                  _bStopped          : 1; ///< `shutdown` 뒤에는 새 요청을 보내지 않는다
-        uint8                                  _bCursorRestored   : 1; ///< 저장소의 기준 시각을 받았다. 그 전에는 조회하지 않는다
-        uint8                                  _bCursorMoved      : 1; ///< 끝까지 읽은 조회가 기준을 옮겼고 아직 꺼내 가지 않았다
+        uint8                                  _bStopped        : 1; ///< `shutdown` 뒤에는 새 요청을 보내지 않는다
+        uint8                                  _bCursorRestored : 1; ///< 저장소의 기준 시각을 받았다. 그 전에는 조회하지 않는다
+        uint8                                  _bCursorMoved    : 1; ///< 끝까지 읽은 조회가 기준을 옮겼고 아직 꺼내 가지 않았다
     };
 } // namespace sw

@@ -32,7 +32,7 @@ namespace sw
 namespace sw
 {
     MatchQueueLogic::MatchQueueLogic()
-        : _modeCatalog{}
+        : _listModeID{}
         , _mapModeState{}
         , _mapLocalTicket{}
         , _mapAccountToTicket{}
@@ -84,9 +84,13 @@ namespace sw
         return MatchQueueBus::kAssignTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
     }
 
-    void MatchQueueLogic::storeMatchRecord( PendingPlacement placement )
+    void MatchQueueLogic::storeMatchRecord( PendingPlacement placement, MatchFormed match, string recordName, uint64 serverID, UnixMilliseconds now )
     {
-        const MatchModeDef* pMode = _modeCatalog.find( placement._match._modeID );
+        placement._match          = std::move( match );
+        placement._match._placed  = now;
+        placement._recordName     = std::move( recordName );
+        placement._serverID       = serverID;
+        const MatchModeDef* pMode = findMode( placement._match._modeID );
         SW_ASSERT( pMode != nullptr ); // 배정은 등록한 모드만 한다(로비 · 백필도 모드 상태를 찾은 뒤에 온다)
         CacheValue value;
         if ( pMode == nullptr || CacheRecordTable<MatchFormed>{}.makeValue( placement._match, value ) == false )
@@ -121,7 +125,7 @@ namespace sw
 
     void MatchQueueLogic::completePlacement( const PendingPlacement& placement )
     {
-        const MatchModeDef* pMode = _modeCatalog.find( placement._match._modeID );
+        const MatchModeDef* pMode = findMode( placement._match._modeID );
         if ( pMode != nullptr )
             _dependencies._pRouter->submit( CacheRequest::makeExpire( MatchListKey{ placement._serverID }.view(), pMode->_matchTimeLimit ) );      // 목록은 마지막 기록과 함께 사라진다. 지난 멤버는 게임 서버가 지운다
         if ( _dependencies._pBus != nullptr )                                                                                                      // 빠른 길이다. 잃어도 게임 서버가 기록을 읽는다
@@ -191,7 +195,7 @@ namespace sw
         _dependencies = dependencies;
         _replyOwner   = dependencies._pRouter != nullptr ? dependencies._pRouter->openReplyOwner() : Subscription{};
         _sequence     = static_cast<uint32>( SecureRandom::nextUint64() ); // 순번은 난수에서 시작한다 — 0 에서 시작하면 재시작 뒤 캐시에 살아 있는 옛 기록(파티 30 분 · 로비 2 시간 · 티켓)과 id 가 겹친다(감사 O-7). 32 비트 순번이 한 바퀴 돌 때까지 겹치지 않는다
-        _modeCatalog.clear();
+        _listModeID.clear();
         for ( const MatchModeDef& mode : listMode )
         {
             if ( isValidMatchModeID( mode._modeID ) == false )
@@ -202,12 +206,13 @@ namespace sw
             MatchMaker maker;
             if ( maker.initialize( mode ) == false )
                 continue; // 범위 밖 규칙은 `MatchMaker` 가 오류를 남겼다. 맞춰 돌리지 않고 이 모드를 등록하지 않는다
-            if ( _modeCatalog.tryAdd( mode ).has_value() == false )
+            if ( findModeState( mode._modeID ) != nullptr )
             {
                 SW_LOG_ERROR_ID( "MatchQueueLogic.MatchQueueModeIdTwice", "MatchQueue: mode id '%#' is defined twice - the later one is skipped", mode._modeID );
                 continue;
             }
-            ModeState& state = _mapModeState[mode._modeID];
+            _listModeID.push_back( mode._modeID );
+            ModeState& state = _mapModeState[mode._modeID]; // 모드 정의의 정본은 매처가 든 것 하나다(`findMode`)
             state._maker     = std::move( maker );
             state._reader    = make_unique<ServerDirectoryReader>();
             state._reader->initialize( dependencies._pRouter, mode._serverKind, dependencies._registryRefreshPeriod, dependencies._seatReservationTTL );
@@ -245,12 +250,12 @@ namespace sw
 
     bool MatchQueueLogic::hasMode( string_view modeID ) const
     {
-        return _modeCatalog.find( string( modeID ) ) != nullptr;
+        return findMode( modeID ) != nullptr;
     }
 
     MatchmakingServiceResult MatchQueueLogic::validateLobby( const LobbySnapshot& lobby ) const
     {
-        const MatchModeDef* pMode = _modeCatalog.find( lobby._modeID );
+        const MatchModeDef* pMode = findMode( lobby._modeID );
         if ( pMode == nullptr )
             return MatchmakingResult::UnknownMode;
         if ( lobby._maxMemberCount > pMode->_teamCount * pMode->_teamSize )
@@ -264,16 +269,28 @@ namespace sw
         return stateIt == _mapModeState.end() ? nullptr : &stateIt->second;
     }
 
-    bool MatchQueueLogic::isAuthority( string_view modeID ) const
+    const MatchQueueLogic::ModeState* MatchQueueLogic::findModeState( string_view modeID ) const
     {
         const auto stateIt = _mapModeState.find( string( modeID ) );
-        return stateIt != _mapModeState.end() && stateIt->second._bAuthority != SW_FALSE;
+        return stateIt == _mapModeState.end() ? nullptr : &stateIt->second;
+    }
+
+    const MatchModeDef* MatchQueueLogic::findMode( string_view modeID ) const
+    {
+        const ModeState* const pState = findModeState( modeID );
+        return pState != nullptr ? &pState->_maker.getDefinition() : nullptr;
+    }
+
+    bool MatchQueueLogic::isAuthority( string_view modeID ) const
+    {
+        const ModeState* const pState = findModeState( modeID );
+        return pState != nullptr && pState->_bAuthority != SW_FALSE;
     }
 
     int32 MatchQueueLogic::getQueuedTicketCount( string_view modeID ) const
     {
-        const auto stateIt = _mapModeState.find( string( modeID ) );
-        return stateIt == _mapModeState.end() ? 0 : stateIt->second._maker.getTicketCount();
+        const ModeState* const pState = findModeState( modeID );
+        return pState != nullptr ? pState->_maker.getTicketCount() : 0;
     }
 
     bool MatchQueueLogic::findRating( AccountID accountID, const MatchModeDef& mode, int32& outRating ) const
@@ -468,7 +485,7 @@ namespace sw
 
     void MatchQueueLogic::prepareTicket( const PendingJoin& join, const vector<AccountID>& listAccount, uint64 partyID )
     {
-        const MatchModeDef* pMode = _modeCatalog.find( join._modeID );
+        const MatchModeDef* pMode = findMode( join._modeID );
         if ( pMode == nullptr )
         {
             _completionBuffer.push( MatchQueueCompletion{ join._requestTag, 0, MatchmakingResult::UnknownMode } );
@@ -509,7 +526,7 @@ namespace sw
         for ( size_t index = 0; index < _listRatingWait.size(); )
         {
             const RatingWait&   wait    = _listRatingWait[index];
-            const MatchModeDef* pMode   = _modeCatalog.find( wait._join._modeID );
+            const MatchModeDef* pMode   = findMode( wait._join._modeID );
             bool                bLoaded = true;
             for ( const AccountID accountID : wait._listAccount )
             {
@@ -529,7 +546,7 @@ namespace sw
 
     void MatchQueueLogic::submitTicket( const PendingJoin& join, const vector<AccountID>& listAccount, uint64 partyID )
     {
-        const MatchModeDef* pMode = _modeCatalog.find( join._modeID );
+        const MatchModeDef* pMode = findMode( join._modeID );
         if ( pMode == nullptr )
         {
             _completionBuffer.push( MatchQueueCompletion{ join._requestTag, 0, MatchmakingResult::UnknownMode } );
@@ -578,7 +595,7 @@ namespace sw
         const PartyReservation reservation = std::move( reservationIt->second );
         _mapTicketToReservation.erase( reservationIt );
         const bool          bDropped = reservation._bDropped != SW_FALSE;
-        const MatchModeDef* pMode    = _modeCatalog.find( reservation._join._modeID );
+        const MatchModeDef* pMode    = findMode( reservation._join._modeID );
         if ( result == MatchmakingResult::Ok && pMode == nullptr )
             result = MatchmakingResult::UnknownMode; // 잡은 파티 기록은 아래에서 푼다
         if ( result == MatchmakingResult::Ok && bDropped == false )
@@ -685,14 +702,17 @@ namespace sw
             assignment._listTeammate.push_back( member._accountID ); // 경기 중인 팀원은 게임 서버가 알려 준다
         }
         PendingPlacement placement;
-        placement._match = std::move( joined );              // 게임 서버의 배정 주제로 가면 같은 경기 id 에 더해진다
+        placement._listDelivery.push_back( PendingDelivery{ std::move( assignment ), backfilled._ticket._originServerID, kInvalidAccountID } );
         StringBuilder<constant::buffer::kMax128> recordName; // 경기의 첫 명단 기록은 그대로 두고 더한 사람만 따로 남긴다
         recordName.appendFormat( "%#.%#", ServiceKeyUtil::makeHex64( request._matchID ), ServiceKeyUtil::makeHex64( backfilled._ticket._ticketID ) );
-        placement._recordName    = string( recordName.view() );
-        placement._serverID      = request._serverID;
-        placement._match._placed = now;
-        placement._listDelivery.push_back( PendingDelivery{ std::move( assignment ), backfilled._ticket._originServerID, kInvalidAccountID } );
-        storeMatchRecord( std::move( placement ) );
+        storeMatchRecord( std::move( placement ), std::move( joined ), string( recordName.view() ), request._serverID, now ); // 게임 서버의 배정 주제로 가면 같은 경기 id 에 더해진다
+    }
+
+    void MatchQueueLogic::assignServer( const ServerDescriptor& server, AccountID shardAccountID, MatchAssignment& inoutAssignment )
+    {
+        inoutAssignment._serverID = server._serverID;
+        inoutAssignment._address  = server._address;
+        inoutAssignment._port     = server.pickPort( shardAccountID );
     }
 
     MatchmakingServiceResult MatchQueueLogic::submitBackfill( const MatchBackfillRequest& request )
@@ -755,19 +775,15 @@ namespace sw
         for ( const MatchTicket& ticket : match._listTicket )
         {
             MatchAssignment assignment;
-            assignment._ticketID = ticket._ticketID;
-            assignment._matchID  = match._matchID;
-            assignment._modeID   = match._modeID;
-            assignment._result   = bPlaced ? MatchQueueResult::Found : failResult;
+            assignment._ticketID     = ticket._ticketID;
+            assignment._matchID      = match._matchID;
+            assignment._modeID       = match._modeID;
+            assignment._result       = bPlaced ? MatchQueueResult::Found : failResult;
+            const AccountID leaderID = ticket._listMember.empty() ? AccountID{ 0 } : ticket._listMember.front()._accountID;
             if ( bPlaced )
-            {
-                assignment._serverID = picked._descriptor._serverID;
-                assignment._address  = picked._descriptor._address;
-                // 포트 샤딩 — 티켓(파티)은 한 샤드에 함께 간다. 대표 계정이 샤드를 정한다.
-                assignment._port = picked._descriptor.pickPort( ticket._listMember.empty() ? 0 : ticket._listMember.front()._accountID );
-            }
+                assignServer( picked._descriptor, leaderID, assignment );
             if ( ticket._listMember.empty() == false )
-                fillTeam( match, ticket._listMember.front()._accountID, assignment ); // 티켓 하나는 한 팀에 들어간다
+                fillTeam( match, leaderID, assignment ); // 티켓 하나는 한 팀에 들어간다
             if ( bPlaced )
                 placement._listDelivery.push_back( PendingDelivery{ std::move( assignment ), ticket._originServerID, kInvalidAccountID } );
             else
@@ -778,11 +794,7 @@ namespace sw
             SW_LOG_WARNING_ID( "MatchQueueLogic.MatchQueueNoServerMatch", "MatchQueue: no '%#' server for match %# in region '%#' — gave up", mode._serverKind, match._matchID, match._region );
             return false;
         }
-        placement._match         = match;
-        placement._recordName    = ServiceKeyUtil::makeHex64( match._matchID );
-        placement._serverID      = picked._descriptor._serverID;
-        placement._match._placed = now;
-        storeMatchRecord( std::move( placement ) ); // 게임 서버가 수락을 판정하는 원본이다. Found 는 기록이 남은 뒤에 간다
+        storeMatchRecord( std::move( placement ), match, ServiceKeyUtil::makeHex64( match._matchID ), picked._descriptor._serverID, now ); // 게임 서버가 수락을 판정하는 원본이다. Found 는 기록이 남은 뒤에 간다
         return true;
     }
 
@@ -793,7 +805,7 @@ namespace sw
         match._modeID  = lobby._modeID;
         match._matchID = allocateID();
         match._listTeam.resize( static_cast<size_t>( PartyLobbyLimit::kLobbyTeamCount ) );
-        const MatchModeDef* pMode       = _modeCatalog.find( lobby._modeID );
+        const MatchModeDef* pMode       = findMode( lobby._modeID );
         const int32         lobbyRating = pMode != nullptr ? pMode->_initialRating : 0; // 모르는 모드는 아래 배치가 거절한다
         for ( const LobbyMember& member : lobby._listMember )
         {
@@ -820,11 +832,7 @@ namespace sw
             assignment._modeID  = lobby._modeID;
             assignment._result  = bPlaced ? MatchQueueResult::Found : MatchQueueResult::NoServer;
             if ( bPlaced )
-            {
-                assignment._serverID = picked._descriptor._serverID;
-                assignment._address  = picked._descriptor._address;
-                assignment._port     = picked._descriptor.pickPort( member._accountID ); // 포트 샤딩 — 계정마다 정해진 샤드의 포트
-            }
+                assignServer( picked._descriptor, member._accountID, assignment ); // 로비 멤버는 계정마다 샤드를 정한다
             fillTeam( match, member._accountID, assignment );
             if ( bPlaced )
                 placement._listDelivery.push_back( PendingDelivery{ std::move( assignment ), 0, member._accountID } );
@@ -837,12 +845,9 @@ namespace sw
                 _dependencies._pPartyLobby->reopenLobby( lobby._lobbyID ); // 다시 시작할 수 있게 한다
             return;
         }
-        placement._match         = std::move( match );
-        placement._recordName    = ServiceKeyUtil::makeHex64( placement._match._matchID );
-        placement._serverID      = picked._descriptor._serverID;
-        placement._lobbyID       = lobby._lobbyID;
-        placement._match._placed = now;
-        storeMatchRecord( std::move( placement ) ); // 게임 서버가 수락을 판정하는 원본이다. Found 는 기록이 남은 뒤에 간다
+        placement._lobbyID      = lobby._lobbyID;
+        const string recordName = ServiceKeyUtil::makeHex64( match._matchID );
+        storeMatchRecord( std::move( placement ), std::move( match ), recordName, picked._descriptor._serverID, now ); // 게임 서버가 수락을 판정하는 원본이다. Found 는 기록이 남은 뒤에 간다
     }
 
     void MatchQueueLogic::deliverToTicket( uint64 originServerID, const MatchAssignment& assignment )
@@ -1061,9 +1066,9 @@ namespace sw
         if ( _dependencies._pBus != nullptr && originServerID != _dependencies._serverID )
             (void)MatchQueueBus::kOriginCancelTopic.publish( *_dependencies._pBus, ServiceKeyUtil::makeHex64( originServerID ), MatchTicketCancel{ ticketID } ); // 실패는 발행이 로그에 남겼다 — 아래 권한 서버의 취소와 티켓의 시한이 남는다
         // 낸 서버가 죽었을 수 있으므로 권한에서도 뺀다. 모드를 모르므로 모든 모드의 권한에서 뺀다 — 실제로 뺀 권한 서버가 낸 서버에 Cancelled 를 알린다
-        for ( const MatchModeDef& mode : _modeCatalog.getAll() )
+        for ( const string& modeID : _listModeID )
         {
-            removeFromQueue( mode._modeID, ticketID );
+            removeFromQueue( modeID, ticketID );
         }
     }
 

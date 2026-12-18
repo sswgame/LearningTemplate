@@ -10,8 +10,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Network/NetSessionSubsystem.h"
-
 namespace sw
 {
     ModSetDigest ModSetDigest::make( vector<ModDigestEntry> listEntry )
@@ -32,14 +30,6 @@ namespace sw
         const uint64 hash  = hasher.finish();
         digest._configHash = hash != 0 ? hash : 1; // 0 은 빈 구성의 값이다
         return digest;
-    }
-
-    uint32 ModSetDigest::foldWireVersion( uint32 wireVersion ) const
-    {
-        // 섞는 규칙은 넷 세션 한 곳이다 — 게임 인스턴스가 세션을 열 때 이 구성 해시(`IContentConfiguration`)를 같은 함수로 섞는다.
-        NetSessionWireContent wireContent;
-        wireContent._contentConfigHash = _listEntry.empty() ? uint64{ 0 } : _configHash;
-        return NetSessionSubsystem::combineWireContent( wireVersion, wireContent );
     }
 
     string ModSetDigest::describeDifference( const ModSetDigest& other ) const

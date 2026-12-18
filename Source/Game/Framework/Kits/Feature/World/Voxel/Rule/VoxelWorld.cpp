@@ -18,9 +18,6 @@ namespace sw
     {
         struct VoxelWorldInternal
         {
-            /** @brief 청크 안 블록의 인덱스입니다. */
-            static constexpr int32 computeLocalIndex( int32 localX, int32 y, int32 localZ ) { return ( y * kVoxelChunkSize + localZ ) * kVoxelChunkSize + localX; }
-
             static constexpr int32 kNeighborReach = 1; ///< 청크를 올리고 내릴 때 다시 메싱할 이웃의 거리(여덟 이웃)
 
             /** @brief 블록을 같은 값이 이어지는 구간으로 줄입니다. */
@@ -125,14 +122,7 @@ namespace sw
             return false;
         chunk._revision = ++_lastRevision;
         _mapChunk[key]  = std::move( chunk );
-        for ( int32 offsetZ = -VoxelWorldInternal::kNeighborReach; offsetZ <= VoxelWorldInternal::kNeighborReach; ++offsetZ )
-        {
-            for ( int32 offsetX = -VoxelWorldInternal::kNeighborReach; offsetX <= VoxelWorldInternal::kNeighborReach; ++offsetX )
-            {
-                if ( offsetX != 0 || offsetZ != 0 )
-                    advanceChunkRevision( chunkX + offsetX, chunkZ + offsetZ ); // 이웃의 경계 면과 꼭짓점 그늘이 바뀐다
-            }
-        }
+        advanceNeighborRevision( chunkX, chunkZ );
         return true;
     }
 
@@ -145,14 +135,7 @@ namespace sw
         if ( chunkIt->second._bModified != SW_FALSE )
             VoxelWorldInternal::compressRuns( chunkIt->second._listBlock, _mapStoredChunk[key] );
         _mapChunk.erase( chunkIt );
-        for ( int32 offsetZ = -VoxelWorldInternal::kNeighborReach; offsetZ <= VoxelWorldInternal::kNeighborReach; ++offsetZ )
-        {
-            for ( int32 offsetX = -VoxelWorldInternal::kNeighborReach; offsetX <= VoxelWorldInternal::kNeighborReach; ++offsetX )
-            {
-                if ( offsetX != 0 || offsetZ != 0 )
-                    advanceChunkRevision( chunkX + offsetX, chunkZ + offsetZ );
-            }
-        }
+        advanceNeighborRevision( chunkX, chunkZ );
     }
 
     uint32 VoxelWorld::updateResidency( int32 centerChunkX, int32 centerChunkZ, int32 radius, int32 maxLoads )
@@ -206,7 +189,7 @@ namespace sw
         const VoxelChunk* pChunk = findChunk( x / kVoxelChunkSize, z / kVoxelChunkSize );
         if ( pChunk == nullptr )
             return kVoxelAirBlock;
-        return pChunk->_listBlock[static_cast<size_t>( VoxelWorldInternal::computeLocalIndex( x % kVoxelChunkSize, y, z % kVoxelChunkSize ) )];
+        return pChunk->_listBlock[VoxelChunk::computeLocalIndex( x % kVoxelChunkSize, y, z % kVoxelChunkSize )];
     }
 
     bool VoxelWorld::setBlock( int32 x, int32 y, int32 z, VoxelBlockIndex block )
@@ -220,7 +203,7 @@ namespace sw
         VoxelChunk* pChunk = findChunkMutable( chunkX, chunkZ );
         if ( pChunk == nullptr )
             return false;
-        VoxelBlockIndex& slot = pChunk->_listBlock[static_cast<size_t>( VoxelWorldInternal::computeLocalIndex( localX, y, localZ ) )];
+        VoxelBlockIndex& slot = pChunk->_listBlock[VoxelChunk::computeLocalIndex( localX, y, localZ )];
         if ( slot == block )
             return true;
         slot               = block;
@@ -430,5 +413,17 @@ namespace sw
         VoxelChunk* pChunk = findChunkMutable( chunkX, chunkZ );
         if ( pChunk != nullptr )
             pChunk->_revision = ++_lastRevision;
+    }
+
+    void VoxelWorld::advanceNeighborRevision( int32 chunkX, int32 chunkZ )
+    {
+        for ( int32 offsetZ = -VoxelWorldInternal::kNeighborReach; offsetZ <= VoxelWorldInternal::kNeighborReach; ++offsetZ )
+        {
+            for ( int32 offsetX = -VoxelWorldInternal::kNeighborReach; offsetX <= VoxelWorldInternal::kNeighborReach; ++offsetX )
+            {
+                if ( offsetX != 0 || offsetZ != 0 )
+                    advanceChunkRevision( chunkX + offsetX, chunkZ + offsetZ );
+            }
+        }
     }
 } // namespace sw

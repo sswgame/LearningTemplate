@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTicketSubsystem.h"
 
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
@@ -26,13 +25,6 @@ namespace sw
         {
             /** @brief 소켓에 일이 없을 때 전송 안에서 기다리는 가장 긴 폭입니다(전송 스레드 없이 `update` 가 돌린다). 시한 · 클라이언트의 시간 일은 이 간격 안에 다시 본다. */
             static constexpr Duration kPollInterval = Duration::fromMilliseconds( 5 );
-
-            static string describeFailure( const AccountClientReply& reply )
-            {
-                StringBuilder<constant::buffer::kMax256> resultBuilder;
-                resultBuilder.appendFormat( "error %#, result %#", static_cast<int32>( reply._errorCode ), static_cast<int32>( reply._result._result ) );
-                return string( resultBuilder.view() );
-            }
         };
     } // namespace
 } // namespace sw
@@ -137,11 +129,8 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the account client could not be registered (method range already taken)" } );
             _bServiceRegistered = SW_TRUE;
         }
-        OnlineServiceClientDesc settings{ security, OnlineRetryPolicy::none() }; // 막는 개발 도구다 — 시한 안의 실패를 바로 보인다
-        settings._transportSettings._ioThreadCount = 0;                          // `poll` 의 `update` 가 전송을 돌린다
-        settings._serverAddress                    = *loginAddress;
-        settings._gameBuild                        = request._gameBuild;
-        expected<void> result                      = _client.initialize( &transport, settings );
+        // 막는 개발 도구다 — 시한 안의 실패를 바로 보이고, `poll` 의 `update` 가 전송을 돌린다
+        expected<void> result = _client.initialize( &transport, OnlineServiceClientDesc::makeTool( security, *loginAddress, request._gameBuild ) );
         if ( result.has_value() == false )
             return result;
         _loginName   = std::move( request._loginName );
@@ -179,8 +168,8 @@ namespace sw
         {
             if ( reply._operation == AccountMethodName::Login )
             {
-                if ( reply._errorCode != 0 || reply._result != LoginResult::Ok )
-                    return fail( Error{ ErrorKind::ExternalFailure, "login refused", AccountTicketSubsystemInternal::describeFailure( reply ) } );
+                if ( reply.isOk() == false )
+                    return fail( Error{ ErrorKind::ExternalFailure, "login refused", reply.describeFailure() } );
                 if ( _bTicketSent == SW_FALSE )
                 {
                     _bTicketSent = SW_TRUE;
@@ -189,8 +178,8 @@ namespace sw
             }
             else if ( reply._operation == AccountMethodName::IssueGameTicket )
             {
-                if ( reply._errorCode != 0 || reply._result != LoginResult::Ok )
-                    return fail( Error{ ErrorKind::ExternalFailure, "game ticket refused", AccountTicketSubsystemInternal::describeFailure( reply ) } );
+                if ( reply.isOk() == false )
+                    return fail( Error{ ErrorKind::ExternalFailure, "game ticket refused", reply.describeFailure() } );
                 // 티켓 시한(`_expiresAt`)은 여기서 보지 않는다 — 시한은 봉인된 토큰 안에 있어 게임 서버(LoginTicketAuthority)가 판정하고, 클라이언트 벽시계로 보면 시계가 어긋난 기기만 막는다(EOS · Steam 세션 티켓도 서버가 본다).
                 AccountClient::makeConnectCredentials( reply._ticket, outCredentials );
                 _bPending = SW_FALSE;

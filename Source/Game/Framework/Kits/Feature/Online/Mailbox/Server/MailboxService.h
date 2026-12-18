@@ -78,16 +78,16 @@ namespace sw
         /** @brief 맡긴 작업(요청, 만료 정리, 캠페인)이 끝날 때까지 저장소를 회수합니다. 상한은 5초이며 저장소를 종료하기 전에 부릅니다. */
         void shutdown();
 
-        // 프로토콜 표의 메서드 - 저장소 작업 하나를 맡기고 완료에서 응답한다. 로그인 · 본문 · 멱등 키는 기반이 먼저 걸렀다.
-        void handleCall( OnlineServerCall<MailboxMethod::List> call, const OnlineCallContext& context, const MailboxListRequest& request );
-        void handleCall( OnlineServerCall<MailboxMethod::MarkRead> call, const OnlineCallContext& context, const MailboxMailRequest& request );
-        void handleCall( OnlineServerCall<MailboxMethod::Claim> call, const OnlineCallContext& context, const MailboxMailRequest& request );
-        void handleCall( OnlineServerCall<MailboxMethod::ClaimAll> call, const OnlineCallContext& context, const OnlineNoBody& request );
-        void handleCall( OnlineServerCall<MailboxMethod::Delete> call, const OnlineCallContext& context, const MailboxMailRequest& request );
+        /**
+         * @brief 프로토콜 표의 메서드입니다. 요청 하나의 저장소 작업을 맡기고 완료에서 응답한다. 내려가는 중이면 일시 장애로 답하고, 캠페인은 목록의 첫 페이지에만 싣는다.
+         * @details 로그인 · 본문 · 멱등 키는 기반이 먼저 걸렀다. 몸통과 메서드마다의 명시적 인스턴스는 .cpp 에 있다.
+         */
+        template <typename TMethod>
+        void handleCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const typename TMethod::Request& request );
 
         /** @brief 주기가 되면 만료 정리와 캠페인 다시 읽기 작업을 맡깁니다. 앞의 작업이 끝나지 않았으면 건너뜁니다. */
         void update( UnixMilliseconds now );
-        /** @brief 예약 작업이 부르는 만료 정리 한 번입니다. 주기와 별개이며 다음 `tick` 에 맡기고, 이미 돌고 있으면 무시합니다. */
+        /** @brief 만료 정리 한 번을 다음 `update` 에 맡깁니다. 주기와 별개이며 이미 돌고 있으면 무시합니다. 테스트가 주기를 기다리지 않고 정리를 돌릴 때 쓴다(예약 작업은 `onScheduledRun` 으로 온다). */
         void requestSweep();
 
         // IOnlineServerService
@@ -104,9 +104,6 @@ namespace sw
         void completeNotifications( ServiceStoreResult result, vector<ServiceMailNotification>& inoutListNotification );
         /** @brief 캠페인 다시 읽기의 완료입니다. 활성 캠페인과 곧 열릴 캠페인만 남겨 캐시를 바꿉니다. */
         void completeCampaignRefresh( ServiceStoreResult result, vector<ServiceMailCampaign>& inoutListCampaign, ServiceStoreCompletion completion );
-        /** @brief 요청 하나의 저장소 작업을 맡깁니다. 내려가는 중이면 일시 장애로 답합니다. 캠페인은 목록의 첫 페이지에만 싣습니다. */
-        template <typename TMethod>
-        void submitCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const typename TMethod::Request& request );
         /** @brief 다른 서버에 있을 수 있는 계정을 찾은 답입니다. 붙어 있으면 중계하고, 아니면 기기 푸시를 보낸다. */
         void handleMailPresenceResult( AccountID accountID, const AccountPresenceResult& result, const MailboxNewMail& newMail );
         void sendOfflinePush( AccountID accountID );

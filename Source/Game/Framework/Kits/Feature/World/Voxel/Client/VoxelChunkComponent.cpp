@@ -16,7 +16,7 @@ namespace sw
     {
         struct VoxelChunkComponentInternal
         {
-            /** @brief 메시 컴포넌트 하나에 정점을 옮겨 담습니다(비면 숨긴다). */
+            /** @brief 메시 컴포넌트 하나에 정점으로 지은 메시를 답니다(비면 숨긴다). GPU 정점 칸으로 옮기는 일은 메시가 한다(`Mesh::setBuildVertices`). */
             static void applyVertices( MeshComponent* pMeshComponent, const vector<MeshBuildVertex>& listVertex )
             {
                 if ( pMeshComponent == nullptr )

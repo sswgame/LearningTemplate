@@ -37,7 +37,7 @@ namespace sw
                 UnixMilliseconds         end{};
                 if ( read == ServiceStoreResult::Ok && ServiceMailCampaign::readEndTimeMs( campaignRecord, end ) == false )
                     return false; // 읽지 못하는 캠페인의 표식은 남긴다
-                if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound )
+                if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
                     return false;                                                                                        // 저장소 문제면 줄을 만들지 않는다 - 다음 판이 아니라 이 레코드만 건너뛴다
                 outIndexKey = ServiceTTLRule::makeTTLIndexKey( end, string_view( record._key ).substr( 0, slash + 1 ) ); // `<캠페인 id>/` 접두어
                 return true;

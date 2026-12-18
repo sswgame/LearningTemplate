@@ -31,10 +31,8 @@ namespace sw
         : _listEntry{}
         , _listPolled{}
         , _pClient{ nullptr }
-        , _revision{ 0 }
+        , _status{}
         , _pendingRequestCount{ 0 }
-        , _errorCode{ OnlineError::kOk }
-        , _state{ AsyncLoadState::Idle }
         , _bStale{ SW_FALSE }
     {
     }
@@ -43,27 +41,23 @@ namespace sw
     {
         _listEntry.clear(); // 낡은 목록을 새것처럼 남기지 않는다
         _pendingRequestCount = 0;
-        _errorCode           = errorCode;
-        _state               = AsyncLoadState::Failed;
-        ++_revision;
+        _status.fail( errorCode );
     }
 
     bool FriendList::refresh()
     {
-        if ( _state == AsyncLoadState::Pending )
+        if ( _status.isPending() )
             return false;
         if ( _pClient == nullptr )
         {
             fail( OnlineError::kUnavailable );
             return false;
         }
-        _state     = AsyncLoadState::Pending;
-        _errorCode = OnlineError::kOk;
-        _bStale    = SW_FALSE;
-        ++_revision; // 로딩 표시를 그리게 한다
+        _status.begin();
+        _bStale = SW_FALSE;
         // 준비되지 않은 클라이언트는 이 호출 안에서 바로 onLinksReply(오류)로 끝난다.
         (void)_pClient->call<SocialMethod::ListLinks>( SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::ListLinks>, &FriendList::onLinksReply, this ) );
-        return _state != AsyncLoadState::Failed;
+        return _status._state != AsyncLoadState::Failed;
     }
 
     void FriendList::onLinksReply( const OnlineResult<SocialLinksReply>& reply )
@@ -112,17 +106,10 @@ namespace sw
         }
         for ( const SocialPresence& presence : reply._reply._listPresence )
         {
-            for ( SocialPresence& entry : _listEntry )
-            {
-                if ( entry._accountID != presence._accountID )
-                    continue;
-                entry = presence;
-                break;
-            }
+            (void)applyPresence( presence );
         }
         sortEntries();
-        _state = AsyncLoadState::Ready;
-        ++_revision;
+        _status.finish();
     }
 
     void FriendList::applyNotification( const SocialNotification& notification )
@@ -131,14 +118,10 @@ namespace sw
         {
             case SocialNotificationKind::PresenceChanged:
             {
-                for ( SocialPresence& entry : _listEntry )
+                if ( applyPresence( notification._presence ) )
                 {
-                    if ( entry._accountID != notification._presence._accountID )
-                        continue;
-                    entry = notification._presence;
                     sortEntries();
-                    ++_revision;
-                    break;
+                    _status.touch();
                 }
                 break;
             }
@@ -179,9 +162,17 @@ namespace sw
             applyNotification( notification );
         }
         // 아직 한 번도 받지 않았거나 받는 중이면 다시 묻지 않는다 — 처음 받는 목록이 이미 최신이다.
-        const bool bSettled = _state == AsyncLoadState::Ready || _state == AsyncLoadState::Failed;
-        if ( _bStale && bSettled )
+        if ( _bStale && _status.isCompleted() )
             (void)refresh();
+    }
+
+    bool FriendList::applyPresence( const SocialPresence& presence )
+    {
+        SocialPresence* const pEntry = VectorUtil::findBy<&SocialPresence::_accountID>( _listEntry, presence._accountID );
+        if ( pEntry == nullptr )
+            return false;
+        *pEntry = presence;
+        return true;
     }
 
     void FriendList::sortEntries()

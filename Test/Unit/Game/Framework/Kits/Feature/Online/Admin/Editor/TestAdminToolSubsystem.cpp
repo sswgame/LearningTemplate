@@ -34,20 +34,6 @@ namespace
             return 0;
         }
     };
-
-    /** @brief 처리기 자리에 거는 기록 장치입니다. */
-    struct AdminCredentialsRecorder
-    {
-        int32 _callCount{ 0 };
-
-        bool accept( string_view loginName, string_view password )
-        {
-            (void)loginName;
-            (void)password;
-            ++_callCount;
-            return true;
-        }
-    };
 } // namespace
 
 SW_TEST_CASE( AdminToolSubsystemTest, StartsOnTheInMemoryProviderWithNoResults )
@@ -220,7 +206,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, LiveProviderWithoutClientAnswersUnavailabl
 SW_TEST_CASE( AdminToolSubsystemTest, FailedConnectionCanBeRetried )
 {
     AdminToolSubsystem session;
-    const auto         failed1 = session.connectLive( "nohost", "editor" );
+    const auto         failed1 = session.connectWithLogin( "nohost", "editor", "gm", "pw" );
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
     error1Builder.appendFormat( "%#", failed1.error() );
@@ -237,25 +223,18 @@ SW_TEST_CASE( AdminToolSubsystemTest, FailedConnectionCanBeRetried )
     SW_EXPECT_TRUE( session.getConnection().canOpen() );
 }
 
-SW_TEST_CASE( AdminToolSubsystemTest, LoginNeedsAHandlerAndCredentials )
+/** @brief 이름 · 비밀번호가 비면 연결 단계까지 가지 않는다(로그인 없는 연결 길이 없다). 둘 다 있으면 로그인 도우미가 받고 연결 단계에서 진다. */
+SW_TEST_CASE( AdminToolSubsystemTest, LoginNeedsCredentials )
 {
     AdminToolSubsystem session;
-    const auto         failed1 = session.connectWithLogin( "nohost", "editor", "gm", "pw" );
-    SW_REQUIRE_FALSE( failed1.has_value() );
-    StringBuilder<constant::buffer::kMax512> error1Builder;
-    error1Builder.appendFormat( "%#", failed1.error() );
-    const sw::string error1( error1Builder.view() );
-    SW_EXPECT_TRUE( error1.find( "login handler" ) != string::npos );
-    SW_EXPECT_FALSE( session.hasCredentialsHandler() );
-
-    AdminCredentialsRecorder recorder;
-    const Subscription       subscription = session.registerCredentialsHandler( SW_DELEGATE_METHOD( AdminToolSubsystem::CredentialsHandler, &AdminCredentialsRecorder::accept, &recorder ) );
-    SW_EXPECT_TRUE( session.hasCredentialsHandler() );
     SW_EXPECT_FALSE( session.connectWithLogin( "nohost", "editor", "", "pw" ) );
     SW_EXPECT_FALSE( session.connectWithLogin( "nohost", "editor", "gm", "" ) );
-    SW_EXPECT_EQUAL( 0, recorder._callCount );
-    SW_EXPECT_FALSE( session.connectWithLogin( "nohost", "editor", "gm", "pw" ) ); // 처리기는 받고 연결 단계에서 진다
-    SW_EXPECT_EQUAL( 1, recorder._callCount );
+    SW_EXPECT_TRUE( session.getConnection().getState() == AdminToolConnectionState::Disconnected );
+    SW_EXPECT_EQUAL( SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", SW_LOCKEY( "EdPlugin", "AdminLoginNeedsCredentials" ) ) ), session.getStatusLine() );
+
+    SW_EXPECT_FALSE( session.connectWithLogin( "nohost", "editor", "gm", "pw" ) ); // 로그인 도우미는 받고 연결 단계(포트 없는 주소)에서 진다
+    SW_EXPECT_TRUE( session.getConnection().getState() == AdminToolConnectionState::Failed );
+    SW_EXPECT_TRUE( session.getConnection().getLogin().getState() == AccountGMLoginState::Idle );
 }
 
 SW_TEST_CASE( AdminToolSubsystemTest, AccountIDsParseAsHex )
@@ -356,10 +335,10 @@ SW_TEST_CASE( AdminToolSubsystemTest, MethodNames )
     SW_EXPECT_EQUAL( string( "AdjustAsset" ), string( AdminToolSubsystem::getMethodName( AdminMethod::AdjustAsset::kID ) ) );
     SW_EXPECT_EQUAL( string( "SetSanction" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SetSanction::kID ) ) );
     SW_EXPECT_EQUAL( string( "ListAudit" ), string( AdminToolSubsystem::getMethodName( AdminMethod::ListAudit::kID ) ) );
-    SW_EXPECT_EQUAL( string( "Report" ), string( AdminToolSubsystem::getMethodName( AdminMethod::ResolveReport::kID ) ) );
-    SW_EXPECT_EQUAL( string( "ServerDirectory" ), string( AdminToolSubsystem::getMethodName( AdminMethod::PostAnnouncement::kID ) ) );
-    SW_EXPECT_EQUAL( string( "LiveEvent" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SetLiveEvent::kID ) ) );
-    SW_EXPECT_EQUAL( string( "Command" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SendMail::kID ) ) );
+    SW_EXPECT_EQUAL( string( "ResolveReport" ), string( AdminToolSubsystem::getMethodName( AdminMethod::ResolveReport::kID ) ) ); // 이름은 메서드 열거자 그대로다
+    SW_EXPECT_EQUAL( string( "PostAnnouncement" ), string( AdminToolSubsystem::getMethodName( AdminMethod::PostAnnouncement::kID ) ) );
+    SW_EXPECT_EQUAL( string( "SendMail" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SendMail::kID ) ) );
+    SW_EXPECT_EQUAL( string( "Unknown" ), string( AdminToolSubsystem::getMethodName( 0 ) ) );
 }
 
 SW_TEST_FILE_END()

@@ -135,8 +135,7 @@ namespace sw
         GridTopology getTopology() const { return GridTopology{ _data._width, _data._height }; }
 
     private:
-        uint64 getWarpKey( int32 x, int32 y ) const { return ( static_cast<uint64>( static_cast<uint32>( x ) ) << 32 ) | static_cast<uint32>( y ); }
-        void   rebuildWarpIndex();
+        void rebuildWarpIndex();
 
     private:
         TileMapXMLData                        _data;          ///< 맵 데이터. 파일 스키마 그대로 보관한다

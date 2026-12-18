@@ -67,14 +67,11 @@ namespace sw
     /** @brief 채팅의 상한 값들입니다. */
     struct ChatLimit
     {
-        static constexpr int32 kMaxTextSize      = 512; ///< UTF-8 바이트 수이다
+        static constexpr int32 kMaxTextSize      = ServiceReportConstant::kMaxLineTextSize; ///< UTF-8 바이트 수이다. 신고 맥락 줄이 채팅 글을 그대로 싣는다
         static constexpr int32 kMaxChannelIDSize = 48;
         static constexpr int32 kMaxHistoryPage   = 50;
-        static constexpr int32 kMaxReasonSize    = 64; ///< 신고 사유 코드의 상한이며 `ServiceReportConstant::kMaxReasonSize` 와 같다
+        static constexpr int32 kMaxReasonSize    = ServiceReportConstant::kMaxReasonSize; ///< 신고 사유 코드의 상한이다
     };
-
-    static_assert( ChatLimit::kMaxTextSize == ServiceReportConstant::kMaxLineTextSize && ChatLimit::kMaxReasonSize == ServiceReportConstant::kMaxReasonSize,
-                   "the chat text limit and the report context line limit, and the chat report reason limit and the report reason limit, are one wire value each" );
 } // namespace sw
 
 namespace sw

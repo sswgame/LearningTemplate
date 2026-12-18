@@ -3,14 +3,14 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
+#include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
-
-#include <cstring>
 
 namespace sw
 {
@@ -29,6 +29,11 @@ namespace sw
             static constexpr size_t kTimeSize   = sizeof( int64 );
             static constexpr size_t kHeaderSize = kHashSize + kTimeSize;
             static constexpr int32  kErasePage  = ServiceTransaction::kMaxWriteCount / 2; ///< 기록 하나에 지우기 둘(기록 · 색인 줄)
+
+            static ServiceIdempotencyKey makeKey( const ServiceIdempotentRequest& request )
+            {
+                return ServiceIdempotencyKey{ request._ownerID, request._scope, request._key.getHigh(), request._key.getLow() };
+            }
         };
     } // namespace
 
@@ -44,43 +49,41 @@ namespace sw
         return s_table;
     }
 
-    ServiceStoreResult ServiceIdempotency::findReply( IServiceStoreConnection& connection, AccountID ownerID, string_view scope, uint64 keyHigh, uint64 keyLow, uint64 requestHash,
-                                                      vector<uint8>& outReplyBytes )
+    ServiceStoreResult ServiceIdempotency::findReply( IServiceStoreConnection& connection, const ServiceIdempotentRequest& request, vector<uint8>& outReplyBytes )
     {
         using Internal = ServiceIdempotencyInternal;
         ServiceRecord            record;
-        const ServiceStoreResult result = connection.readRecord( getTable(), ServiceIdempotencyKey{ ownerID, scope, keyHigh, keyLow }.view(), record );
+        const ServiceStoreResult result = connection.readRecord( getTable(), Internal::makeKey( request ).view(), record );
         if ( result != ServiceStoreResult::Ok )
             return result;
         const SecretBytes    stored      = ServiceOpaqueTable::takeBytes( record );
         const vector<uint8>& storedBytes = stored.reveal();
-        uint64               storedHash  = 0;
         if ( storedBytes.size() < Internal::kHeaderSize )
             return ServiceStoreResult::Invalid; // 지문 없는 기록은 어느 요청의 것인지 모른다
-        std::memcpy( &storedHash, storedBytes.data(), Internal::kHashSize );
-        if ( storedHash != requestHash )
+        ByteReader reader( storedBytes.data(), storedBytes.size() );
+        if ( reader.readUint64() != request._requestHash )
             return ServiceStoreResult::Invalid;
         outReplyBytes.assign( storedBytes.begin() + Internal::kHeaderSize, storedBytes.end() ); // 답 바이트는 그 키트의 응답 형식이다. 여기서는 뜻을 읽지 않는다
         return ServiceStoreResult::Ok;
     }
 
-    ServiceStoreResult ServiceIdempotency::commit( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, AccountID ownerID, string_view scope, uint64 keyHigh,
-                                                   uint64 keyLow, uint64 requestHash, UnixMilliseconds now, vector<uint8> replyBytes )
+    ServiceStoreResult ServiceIdempotency::commit( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, const ServiceIdempotentRequest& request, UnixMilliseconds now,
+                                                   vector<uint8> replyBytes )
     {
-        using Internal        = ServiceIdempotencyInternal;
-        const int64   written = now.count();
-        vector<uint8> storedBytes( Internal::kHeaderSize );
-        std::memcpy( storedBytes.data(), &requestHash, Internal::kHashSize );
-        std::memcpy( storedBytes.data() + Internal::kHashSize, &written, Internal::kTimeSize );
-        storedBytes.insert( storedBytes.end(), replyBytes.begin(), replyBytes.end() );
-        const ServiceIdempotencyKey key{ ownerID, scope, keyHigh, keyLow };
+        vector<uint8> storedBytes;
+        ByteWriter    writer( storedBytes );
+        writer.reserve( ServiceIdempotencyInternal::kHeaderSize + replyBytes.size() );
+        writer.writeUint64( request._requestHash );
+        writer.writeInt64( now.count() );
+        writer.writeBytes( replyBytes.data(), replyBytes.size() );
+        const ServiceIdempotencyKey key = ServiceIdempotencyInternal::makeKey( request );
         inoutTransaction.put( getTable(), key.view(), SecretBytes( storedBytes.data(), storedBytes.size() ), ServiceRecord::kAbsentVersion );
         inoutTransaction.put( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( now, key.view() ), ServiceRecord::kAnyVersion );
         const ServiceStoreResult committed = attempt.commit( inoutTransaction );
         if ( committed != ServiceStoreResult::Unavailable )
             return committed;
         vector<uint8> foundBytes;
-        return findReply( attempt, ownerID, scope, keyHigh, keyLow, requestHash, foundBytes ) == ServiceStoreResult::Ok ? ServiceStoreResult::Ok : ServiceStoreResult::Unavailable;
+        return findReply( attempt, request, foundBytes ) == ServiceStoreResult::Ok ? ServiceStoreResult::Ok : ServiceStoreResult::Unavailable;
     }
 
     ServiceStoreResult ServiceIdempotency::deleteAccount( IServiceStoreConnection& connection, AccountID accountID )
@@ -113,15 +116,10 @@ namespace sw
         const vector<uint8>& storedBytes = ServiceOpaqueTable::getBytes( record ).reveal();
         if ( storedBytes.size() < Internal::kHeaderSize )
             return false;
-        int64 written = 0;
-        std::memcpy( &written, storedBytes.data() + Internal::kHashSize, Internal::kTimeSize );
-        outTime = UnixMilliseconds{ written };
-        return true;
-    }
-
-    const ServiceTTLConfig& ServiceIdempotency::getTTLConfig( const OnlineServerConfig& config )
-    {
-        return config._ledgerRetention;
+        ByteReader reader( storedBytes.data(), storedBytes.size() );
+        const bool bSkipped = reader.skipBytes( Internal::kHashSize );
+        outTime             = UnixMilliseconds{ reader.readInt64() };
+        return bSkipped;
     }
 
     ServiceTTLRule ServiceIdempotency::makeTTLRule( Duration expireAfter )
@@ -132,5 +130,11 @@ namespace sw
         rule._expireAfter   = expireAfter;
         rule._pfnReadTime   = &readWrittenTime; // 지운 뒤 같은 키로 다시 쓴 기록은 새 시각이라 낡은 색인 줄만 지운다
         return rule;
+    }
+
+    expected<void> ServiceIdempotency::addTTLRule( OnlineServerKitContext& context, const OnlineServerKitEntry& entry )
+    {
+        const ServiceTTLConfig& retention = context._pConfig->_ledgerRetention;
+        return IOnlineServerKit::addSharedTTLRule( context, entry, makeTTLRule( retention.getExpireAfter() ), retention );
     }
 } // namespace sw

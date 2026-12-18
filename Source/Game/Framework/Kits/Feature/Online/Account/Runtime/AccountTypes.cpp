@@ -44,9 +44,4 @@ namespace sw
         }
         return 0;
     }
-
-    bool AccountUtil::isValidLowerToken( string_view text, int32 maxSize )
-    {
-        return StringUtil::isTokenText( text, maxSize, "_" );
-    }
 } // namespace sw

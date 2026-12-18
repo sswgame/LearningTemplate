@@ -27,10 +27,8 @@ namespace sw
     {
         struct ServerPickerScreenInternal
         {
-            static constexpr const utf8* kServersName    = "Servers";
-            static constexpr const utf8* kPickCommand    = "Pick";
-            static constexpr const utf8* kRefreshCommand = "Refresh";
-            static constexpr const utf8* kCloseCommand   = "Close";
+            static constexpr const utf8* kServersName = "Servers";
+            static constexpr const utf8* kPickCommand = "Pick";
 
             static string makeRowText( const ServerListEntry& server )
             {
@@ -40,25 +38,18 @@ namespace sw
     } // namespace
 
     ServerPickerScreen::ServerPickerScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
-        : UIScreen{ desc, std::move( root ) }
+        : UIModelScreen{ desc, std::move( root ) }
         , _onPicked{}
         , _kind{}
         , _model{}
-        , _viewModel{}
     {
-        setViewModel( &_viewModel );
-    }
-
-    ServerPickerScreen::~ServerPickerScreen()
-    {
-        setViewModel( nullptr );
     }
 
     UIScreenHandle ServerPickerScreen::open( UISubsystem& ui, string_view documentPath, ServerList& model, string_view kind, const ServerPickedDelegate& onPicked )
     {
         return ui.openScreen<ServerPickerScreen>( documentPath, [&model, kind, &onPicked]( ServerPickerScreen& screen )
         {
-            screen._model.bind( model );
+            screen._model    = WeakRef<ServerList>{ model };
             screen._kind     = string( kind );
             screen._onPicked = onPicked;
             if ( model.getState() == AsyncLoadState::Idle )
@@ -85,18 +76,7 @@ namespace sw
 
     bool ServerPickerScreen::onCommand( const hashed_string& command, Widget& source )
     {
-        using Internal = ServerPickerScreenInternal;
-        if ( command == hashed_string( Internal::kCloseCommand ) )
-        {
-            close();
-            return true;
-        }
-        if ( command == hashed_string( Internal::kRefreshCommand ) )
-        {
-            if ( ServerList* const pModel = _model.get() )
-                (void)pModel->refresh( _kind ); // 묻는 중이면 보내지 않는다 — 상태 글이 이미 받는 중이다
-            return true;
-        }
+        using Internal                 = ServerPickerScreenInternal;
         const ServerList* const pModel = _model.get();
         if ( command == hashed_string( Internal::kPickCommand ) && pModel != nullptr )
         {
@@ -112,14 +92,20 @@ namespace sw
             close();
             return true;
         }
-        return UIScreen::onCommand( command, source );
+        return UIModelScreen::onCommand( command, source );
     }
 
-    void ServerPickerScreen::onTick( float32 deltaSeconds )
+    optional<uint64> ServerPickerScreen::findModelRevision() const
     {
-        UIScreen::onTick( deltaSeconds );
-        if ( _model.findOrClose( *this ) != nullptr && _model.isStale() )
-            rebuild();
+        const ServerList* const pModel = _model.get();
+        return pModel != nullptr ? optional<uint64>{ pModel->getRevision() } : nullopt;
+    }
+
+    bool ServerPickerScreen::refreshModel()
+    {
+        if ( ServerList* const pModel = _model.get() )
+            (void)pModel->refresh( _kind ); // 묻는 중이면 보내지 않는다 — 상태 글이 이미 받는 중이다
+        return true;
     }
 
     void ServerPickerScreen::rebuild()
@@ -133,7 +119,7 @@ namespace sw
         if ( pServers == nullptr )
         {
             SW_LOG_ERROR_ID( "ServerPickerScreen.ServerPickerDocumentNeeds", "Server picker document %# needs a '%#' list view", getDocumentPath().c_str(), Internal::kServersName );
-            _model.markShown(); // 문서가 틀렸다 — 프레임마다 같은 오류를 되풀이하지 않는다
+            markShown( pModel->getRevision() ); // 문서가 틀렸다. 판이 바뀔 때까지 같은 오류를 되풀이하지 않는다
             return;
         }
         // 줄은 목록이 보이는 만큼만 만들고 다시 쓴다(서버 수와 무관하다). 항목 수를 다시 넣으면 모든 줄을 다시 잇는다.
@@ -146,29 +132,30 @@ namespace sw
         } ) );
         const vector<ServerListEntry>& listEntry = pModel->getEntries();
         pServers->setItemCount( static_cast<uint32>( listEntry.size() ) );
+        UIStatusViewModel& status = getStatusViewModel();
         switch ( pModel->getState() )
         {
             case AsyncLoadState::Idle:
             {
-                _viewModel.setStatus( SW_LOCKEYREF( "ServerPicker", "Idle" ) );
+                status.setStatus( SW_LOCKEYREF( "ServerPicker", "Idle" ) );
                 break;
             }
             case AsyncLoadState::Pending:
             {
-                _viewModel.setStatus( SW_LOCKEYREF( "ServerPicker", "Loading" ) );
+                status.setStatus( SW_LOCKEYREF( "ServerPicker", "Loading" ) );
                 break;
             }
             case AsyncLoadState::Ready:
             {
-                _viewModel.setStatus( listEntry.empty() ? SW_LOCKEYREF( "ServerPicker", "None" ) : SW_LOCKEYREF( "ServerPicker", "Pick" ) );
+                status.setStatus( listEntry.empty() ? SW_LOCKEYREF( "ServerPicker", "None" ) : SW_LOCKEYREF( "ServerPicker", "Pick" ) );
                 break;
             }
             case AsyncLoadState::Failed:
             {
-                _viewModel.setStatus( SW_LOCALIZED_MESSAGE( "ServerPicker", "LoadFailed" ).addInteger( "error", static_cast<int64>( pModel->getErrorCode() ) ).str() );
+                status.setStatus( SW_LOCALIZED_MESSAGE( "ServerPicker", "LoadFailed" ).addInteger( "error", static_cast<int64>( pModel->getErrorCode() ) ).str() );
                 break;
             }
         }
-        _model.markShown();
+        markShown( pModel->getRevision() );
     }
 } // namespace sw

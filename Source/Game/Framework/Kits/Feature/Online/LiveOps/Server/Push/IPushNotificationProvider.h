@@ -44,7 +44,7 @@ namespace sw
 {
     /**
      * @class PushDeliveryQueue
-     * @brief 제공자가 끝난 배달의 결과를 `pollResults` 까지 쌓고, HTTP 로 보낸 요청 id 를 배달 id 로 이어 두는 곳입니다. 제공자가 멤버로 든다(서비스 스레드 하나).
+     * @brief 제공자가 끝난 배달의 결과를 `pollResults` 까지 쌓고, HTTP 로 보낸 요청 id 를 배달 id 로 이어 두는 곳입니다. 제공자 기반(`IPushNotificationProvider`)이 든다(서비스 스레드 하나).
      * @details 응답을 배달로 되돌리는 일(잇기 꺼내기)과 결과 쌓기 · 넘기기만 맡는다. 응답을 상태로 바꾸는 규칙 · 자격 버리기는 제품마다 달라 제공자에 남는다.
      */
     class PushDeliveryQueue
@@ -104,6 +104,9 @@ namespace sw
         /** @brief 서비스 틱마다 한 번 불립니다. 제공자의 HTTP 전송과 인증 갱신을 돌립니다. */
         virtual void update( UnixMilliseconds now ) { (void)now; }
         /** @brief 끝난 배달의 결과를 @p outListResult 뒤에 붙이고 붙인 개수를 반환합니다. */
-        virtual int32 pollResults( vector<PushDeliveryResult>& outListResult ) = 0;
+        int32 pollResults( vector<PushDeliveryResult>& outListResult ) { return _deliveryQueue.pollResults( outListResult ); }
+
+    protected:
+        PushDeliveryQueue _deliveryQueue{}; ///< 결과 쌓기 · 요청 잇기는 제공자마다 같아 기반이 든다
     };
 } // namespace sw

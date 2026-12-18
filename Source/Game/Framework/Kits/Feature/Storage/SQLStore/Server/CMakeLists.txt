@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/CMakeLists.txt
-# @brief SQL 저장 키트(서버) — 서비스 저장소(ServiceStore)의 SQL 구현 · PostgreSQL 드라이버 · 서버 설정 → 저장소
+# @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다
 # ==============================================================================
 
 sw_add_game_framework_kit(Game_Server_SQLStore)

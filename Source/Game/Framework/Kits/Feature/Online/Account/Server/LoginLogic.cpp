@@ -86,6 +86,29 @@ namespace sw
         string            _familiarAccountKey{}; ///< 낯익은 곳의 계정 창 키. 규칙 밖 이름이면 비어 있다
         string            _familiarKey{};        ///< 이 (이름, 주소) 의 낯익은 곳 표지 키. 규칙 밖 이름이면 비어 있다. 로그인이 되면 쓴다
         uint8             _bUpdateRecommended{ SW_FALSE };
+
+        /** @brief 빌드 확인 결과 @p buildGrant 의 권장 표시와 상점 주소를 싣습니다. */
+        void setBuildGrant( const LoginGrant& buildGrant )
+        {
+            _bUpdateRecommended = buildGrant._bUpdateRecommended;
+            _storeURL           = buildGrant._storeURL;
+        }
+        /** @brief 성공한 완료 @p inoutCompletion 에 권장 표시와 상점 주소를 옮깁니다. */
+        void applyBuildGrant( LoginCompletion& inoutCompletion ) const
+        {
+            if ( inoutCompletion._result != LoginResult::Ok || _bUpdateRecommended == SW_FALSE )
+                return;
+            inoutCompletion._grant._bUpdateRecommended = SW_TRUE;
+            inoutCompletion._grant._storeURL           = _storeURL;
+        }
+    };
+
+    /** @brief 저장 일이 저장소 스레드로 가져가는 도구와 설정입니다(`LoginLogic::makeStoreContext`). 설정은 값 복사이고 도구 둘은 저장소 스레드가 읽기만 한다. */
+    struct LoginStoreContext
+    {
+        ILoginCrypto*               _pCrypto{ nullptr };
+        const LoginTicketAuthority* _pAuthority{ nullptr };
+        LoginLogicDesc              _settings{};
     };
 
     /** @brief 끊김, 세션 다시 읽기, 탈퇴 정리의 입력입니다. 완료가 없고 부작용만 있습니다. */
@@ -143,14 +166,14 @@ namespace sw
         /** @brief 저장소 스레드에서 도는 로그인 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
         struct LoginStoreRun
         {
-            static LoginCallResult runCall( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& authority,
+            static LoginCallResult runCall( IServiceStoreConnection& connection, const LoginStoreContext& context,
                                             LoginCallInput& inoutInput )
             {
                 LoginCallInput& input = inoutInput;
                 LoginCallResult done;
                 done._completion._operation  = input._operation;
                 done._completion._requestTag = input._requestTag;
-                runOperation( connection, crypto, settings, authority, input, done );
+                runOperation( connection, context, input, done );
                 // 워커를 떠나면 비밀번호, 장치 비밀, 외부 주체를 보관하지 않는다. 별도로 지우기(secureZero)는 하지 않으며 서버의 관례를 따른다.
                 input._credential._password.secureZero();
                 input._subject.clear();
@@ -158,11 +181,11 @@ namespace sw
                 return done;
             }
 
-            static void runOperation( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& authority,
+            static void runOperation( IServiceStoreConnection& connection, const LoginStoreContext& context,
                                       LoginCallInput& input, LoginCallResult& done )
             {
                 LoginCompletion&       completion = done._completion;
-                LoginStoreLogic        logic{ connection, crypto, settings, authority, done._serviceResult };
+                LoginStoreLogic        logic{ connection, *context._pCrypto, context._settings, *context._pAuthority, done._serviceResult };
                 const UnixMilliseconds now = input._now;
                 switch ( input._operation )
                 {
@@ -241,18 +264,14 @@ namespace sw
                         break;
                     }
                 }
-                if ( completion._result == LoginResult::Ok && input._bUpdateRecommended == SW_TRUE )
-                {
-                    completion._grant._bUpdateRecommended = SW_TRUE;
-                    completion._grant._storeURL           = input._storeURL;
-                }
+                input.applyBuildGrant( completion );
             }
 
-            static LoginStoreResult runMaintenance( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& authority,
+            static LoginStoreResult runMaintenance( IServiceStoreConnection& connection, const LoginStoreContext& context,
                                                     const LoginMaintenanceInput& input )
             {
                 LoginStoreResult serviceResult;
-                LoginStoreLogic  logic{ connection, crypto, settings, authority, serviceResult };
+                LoginStoreLogic  logic{ connection, *context._pCrypto, context._settings, *context._pAuthority, serviceResult };
                 if ( input._disconnectedSessionID != 0 )
                     logic.markDisconnected( input._disconnectedSessionID, input._now );
                 if ( input._listOnline.empty() == false )
@@ -272,24 +291,22 @@ namespace sw
             }
 
             /** @brief 비밀번호 로그인의 읽기 단계입니다(저장소 스레드). 비밀번호는 오지 않는다. */
-            static LoginChallengeRead runReadChallenge( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings,
-                                                        const LoginTicketAuthority& authority, const string& loginName )
+            static LoginChallengeRead runReadChallenge( IServiceStoreConnection& connection, const LoginStoreContext& context, const string& loginName )
             {
                 LoginStoreResult   unused;
-                LoginStoreLogic    logic{ connection, crypto, settings, authority, unused };
+                LoginStoreLogic    logic{ connection, *context._pCrypto, context._settings, *context._pAuthority, unused };
                 LoginChallengeRead read;
                 read._result = logic.readLoginChallenge( loginName, read._challenge );
                 return read;
             }
 
             /** @brief 가입 · 이름 연동의 커밋 단계입니다(저장소 스레드). @p input 의 비밀번호는 이미 지웠다 — 해시를 마친 @p prepared 만 쓴다. */
-            static LoginCallResult runPasswordRegisterOrLink( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings,
-                                                              const LoginTicketAuthority& authority, const LoginCallInput& input, const PasswordHashRecord& prepared )
+            static LoginCallResult runPasswordRegisterOrLink( IServiceStoreConnection& connection, const LoginStoreContext& context, const LoginCallInput& input, const PasswordHashRecord& prepared )
             {
                 LoginCallResult done;
                 done._completion._operation  = input._operation;
                 done._completion._requestTag = input._requestTag;
-                LoginStoreLogic logic{ connection, crypto, settings, authority, done._serviceResult };
+                LoginStoreLogic logic{ connection, *context._pCrypto, context._settings, *context._pAuthority, done._serviceResult };
                 if ( input._operation == LoginOperation::Register )
                 {
                     uint64 accountID                        = 0;
@@ -303,13 +320,13 @@ namespace sw
             }
 
             /** @brief 비밀번호 로그인의 커밋 단계입니다(저장소 스레드). */
-            static PasswordLoginResult runPasswordLogin( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& authority,
+            static PasswordLoginResult runPasswordLogin( IServiceStoreConnection& connection, const LoginStoreContext& context,
                                                          const LoginCallInput& input, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult )
             {
                 PasswordLoginResult commit;
                 commit._done._completion._operation  = input._operation;
                 commit._done._completion._requestTag = input._requestTag;
-                LoginStoreLogic logic{ connection, crypto, settings, authority, commit._done._serviceResult };
+                LoginStoreLogic logic{ connection, *context._pCrypto, context._settings, *context._pAuthority, commit._done._serviceResult };
                 bool            bHashStale       = false;
                 commit._done._completion._result = logic.passwordLogin( challenge, hashResult, input._now, commit._done._completion._grant, bHashStale );
                 commit._bHashStale               = bHashStale ? SW_TRUE : SW_FALSE;
@@ -421,7 +438,7 @@ namespace sw
 
     bool LoginLogic::registerPlatformProvider( IPlatformLoginProvider* pProvider )
     {
-        if ( pProvider == nullptr || AccountUtil::isValidLowerToken( pProvider->getName(), LoginConstant::kMaxProviderNameSize ) == false )
+        if ( pProvider == nullptr || StringUtil::isTokenText( pProvider->getName(), LoginConstant::kMaxProviderNameSize, "_" ) == false )
         {
             SW_LOG_ERROR_ID( "LoginLogic.PlatformLoginProviderNo", "platform login provider has no valid name" );
             return false;
@@ -691,17 +708,12 @@ namespace sw
 
     void LoginLogic::login( const LoginCredential& credential, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginGrant               buildGrant;
-        const LoginServiceResult build = evaluateClientBuild( clientInfo, buildGrant );
-        if ( build != LoginResult::Ok )
-        {
-            pushImmediate( LoginOperation::Login, requestTag, build, buildGrant );
+        LoginGrant buildGrant;
+        if ( tryAcceptBuild( LoginOperation::Login, clientInfo, requestTag, buildGrant ) == false )
             return;
-        }
-        LoginCallInput input      = makeCallInput( LoginOperation::Login, requestTag, now );
-        input._credential         = credential;
-        input._bUpdateRecommended = buildGrant._bUpdateRecommended;
-        input._storeURL           = buildGrant._storeURL;
+        LoginCallInput input = makeCallInput( LoginOperation::Login, requestTag, now );
+        input._credential    = credential;
+        input.setBuildGrant( buildGrant );
         // 비밀번호 시도 창은 좁은 것부터 센다(OWASP 인증 치트시트: 계정 단위와 주소 단위를 따로 제한한다).
         // (이름, 주소) 쌍 `_maxFailedCount` → 주소 `_maxAddressAttemptCount`(이름을 바꿔 가며 훑기) → 계정 `_maxAccountFailedCount`(여러 주소로 나눈 추측).
         // 계정 창을 마지막에 둬 앞 창이 끊은 시도는 피해자의 계정 창에 세지 않는다. 없는 이름도 같은 셈 · 같은 답(kRateLimited)이라 계정 열거가 안 된다.
@@ -772,17 +784,12 @@ namespace sw
     void LoginLogic::guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now,
                                  uint64 requestTag )
     {
-        LoginGrant               buildGrant;
-        const LoginServiceResult build = evaluateClientBuild( clientInfo, buildGrant );
-        if ( build != LoginResult::Ok )
-        {
-            pushImmediate( LoginOperation::GuestLogin, requestTag, build, buildGrant );
+        LoginGrant buildGrant;
+        if ( tryAcceptBuild( LoginOperation::GuestLogin, clientInfo, requestTag, buildGrant ) == false )
             return;
-        }
         LoginCallInput input = makeCallInput( LoginOperation::GuestLogin, requestTag, now );
         Memory::copy( input._deviceSecret.reveal(), arrDeviceSecret, LoginConstant::kDeviceSecretSize );
-        input._bUpdateRecommended = buildGrant._bUpdateRecommended;
-        input._storeURL           = buildGrant._storeURL;
+        input.setBuildGrant( buildGrant );
         acceptAttempt( clientKey, LoginOperation::GuestLogin, requestTag, buildGrant, [this, input = std::move( input )]() mutable
         { submitCall( std::move( input ) ); } );
     }
@@ -790,46 +797,33 @@ namespace sw
     void LoginLogic::platformLogin( string_view provider, const SecretBytes& ticketBytes, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now,
                                     uint64 requestTag )
     {
-        LoginGrant               buildGrant;
-        const LoginServiceResult build = evaluateClientBuild( clientInfo, buildGrant );
-        if ( build != LoginResult::Ok )
-        {
-            pushImmediate( LoginOperation::PlatformLogin, requestTag, build, buildGrant );
+        LoginGrant buildGrant;
+        if ( tryAcceptBuild( LoginOperation::PlatformLogin, clientInfo, requestTag, buildGrant ) == false )
             return;
-        }
         acceptAttempt( clientKey, LoginOperation::PlatformLogin, requestTag, buildGrant, [this, provider = string( provider ), ticketBytes, buildGrant, now, requestTag]()
         { prepareVerification( LoginOperation::PlatformLogin, provider, ticketBytes, LoginSessionToken{}, buildGrant, now, requestTag ); } );
     }
 
     void LoginLogic::resumeSession( const LoginSessionToken& token, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginGrant               buildGrant;
-        const LoginServiceResult build = evaluateClientBuild( clientInfo, buildGrant );
-        if ( build != LoginResult::Ok )
-        {
-            pushImmediate( LoginOperation::Resume, requestTag, build, buildGrant );
+        LoginGrant buildGrant;
+        if ( tryAcceptBuild( LoginOperation::Resume, clientInfo, requestTag, buildGrant ) == false )
             return;
-        }
-        LoginCallInput input      = makeCallInput( LoginOperation::Resume, requestTag, now );
-        input._token              = token;
-        input._bUpdateRecommended = buildGrant._bUpdateRecommended;
-        input._storeURL           = buildGrant._storeURL;
+        LoginCallInput input = makeCallInput( LoginOperation::Resume, requestTag, now );
+        input._token         = token;
+        input.setBuildGrant( buildGrant );
         acceptAttempt( clientKey, LoginOperation::Resume, requestTag, buildGrant, [this, input = std::move( input )]() mutable
         { submitCall( std::move( input ) ); } );
     }
 
     void LoginLogic::validateSession( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginCallInput input = makeCallInput( LoginOperation::Validate, requestTag, now );
-        input._token         = token;
-        submitCall( std::move( input ) );
+        submitTokenCall( LoginOperation::Validate, token, now, requestTag );
     }
 
     void LoginLogic::logout( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginCallInput input = makeCallInput( LoginOperation::Logout, requestTag, now );
-        input._token         = token;
-        submitCall( std::move( input ) );
+        submitTokenCall( LoginOperation::Logout, token, now, requestTag );
     }
 
     void LoginLogic::issueGameTicket( const LoginSessionToken& token, const hashed_string& serverID, UnixMilliseconds now, uint64 requestTag )
@@ -873,23 +867,17 @@ namespace sw
 
     void LoginLogic::listLinks( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginCallInput input = makeCallInput( LoginOperation::ListLinks, requestTag, now );
-        input._token         = token;
-        submitCall( std::move( input ) );
+        submitTokenCall( LoginOperation::ListLinks, token, now, requestTag );
     }
 
     void LoginLogic::requestDeletion( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginCallInput input = makeCallInput( LoginOperation::RequestDeletion, requestTag, now );
-        input._token         = token;
-        submitCall( std::move( input ) );
+        submitTokenCall( LoginOperation::RequestDeletion, token, now, requestTag );
     }
 
     void LoginLogic::cancelDeletion( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginCallInput input = makeCallInput( LoginOperation::CancelDeletion, requestTag, now );
-        input._token         = token;
-        submitCall( std::move( input ) );
+        submitTokenCall( LoginOperation::CancelDeletion, token, now, requestTag );
     }
 
     void LoginLogic::deleteDueAccounts( UnixMilliseconds now, int32 maxCount )
@@ -977,10 +965,8 @@ namespace sw
             pushImmediate( input._operation, input._requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), LoginGrant{} );
             return;
         }
-        ILoginCrypto*               pCrypto    = _pCrypto;
-        const LoginTicketAuthority* pAuthority = &_ticketAuthority; // 저장소 스레드는 읽기만 한다
-        _store.submit( [pCrypto, pAuthority, settings = _settings, input = std::move( input )]( IServiceStoreConnection& connection ) mutable
-        { return LoginStoreRun::runCall( connection, *pCrypto, settings, *pAuthority, input ); },
+        _store.submit( [context = makeStoreContext(), input = std::move( input )]( IServiceStoreConnection& connection ) mutable
+        { return LoginStoreRun::runCall( connection, context, input ); },
                        [this]( LoginCallResult& done )
         { applyCompletion( std::move( done._completion ), done._serviceResult ); } );
     }
@@ -1031,11 +1017,9 @@ namespace sw
         const auto callIt = _mapPasswordCall.find( callID );
         if ( callIt == _mapPasswordCall.end() )
             return;
-        ILoginCrypto*               pCrypto    = _pCrypto;
-        const LoginTicketAuthority* pAuthority = &_ticketAuthority;
-        const string                loginName  = callIt->second->_input._credential._loginName; // 비밀번호는 저장소 일로 가지 않는다
-        _store.submit( [pCrypto, pAuthority, settings = _settings, loginName]( IServiceStoreConnection& connection )
-        { return LoginStoreRun::runReadChallenge( connection, *pCrypto, settings, *pAuthority, loginName ); },
+        const string loginName = callIt->second->_input._credential._loginName; // 비밀번호는 저장소 일로 가지 않는다
+        _store.submit( [context = makeStoreContext(), loginName]( IServiceStoreConnection& connection )
+        { return LoginStoreRun::runReadChallenge( connection, context, loginName ); },
                        [this, callID]( LoginChallengeRead& read )
         {
             const auto readIt = _mapPasswordCall.find( callID );
@@ -1115,15 +1099,13 @@ namespace sw
             finishPasswordCall( callID, std::move( failed ), LoginStoreResult{} );
             return;
         }
-        ILoginCrypto*               pCrypto    = _pCrypto;
-        const LoginTicketAuthority* pAuthority = &_ticketAuthority;
-        LoginCallInput              input      = call._input;
+        LoginCallInput input = call._input;
         input._credential._password.secureZero(); // 커밋은 해시만 쓴다 — 비밀번호는 저장소 일로 가지 않는다
         if ( call._input._operation != LoginOperation::Login )
         {
             Memory::copy( call._prepared._arrHash, completion._arrHash[0], LoginConstant::kPasswordHashSize );
-            _store.submit( [pCrypto, pAuthority, settings = _settings, input = std::move( input ), prepared = call._prepared]( IServiceStoreConnection& connection )
-            { return LoginStoreRun::runPasswordRegisterOrLink( connection, *pCrypto, settings, *pAuthority, input, prepared ); },
+            _store.submit( [context = makeStoreContext(), input = std::move( input ), prepared = call._prepared]( IServiceStoreConnection& connection )
+            { return LoginStoreRun::runPasswordRegisterOrLink( connection, context, input, prepared ); },
                            [this, callID]( LoginCallResult& done )
             { finishPasswordCall( callID, std::move( done._completion ), done._serviceResult ); } );
             return;
@@ -1136,8 +1118,8 @@ namespace sw
             Memory::copy( hashResult._rehash._arrHash, completion._arrHash[1], LoginConstant::kPasswordHashSize );
             hashResult._bHasRehash = SW_TRUE;
         }
-        _store.submit( [pCrypto, pAuthority, settings = _settings, input = std::move( input ), challenge = call._challenge, hashResult]( IServiceStoreConnection& connection )
-        { return LoginStoreRun::runPasswordLogin( connection, *pCrypto, settings, *pAuthority, input, challenge, hashResult ); },
+        _store.submit( [context = makeStoreContext(), input = std::move( input ), challenge = call._challenge, hashResult]( IServiceStoreConnection& connection )
+        { return LoginStoreRun::runPasswordLogin( connection, context, input, challenge, hashResult ); },
                        [this, callID]( PasswordLoginResult& commit )
         {
             const auto commitIt = _mapPasswordCall.find( callID );
@@ -1169,11 +1151,7 @@ namespace sw
         if ( callIt == _mapPasswordCall.end() )
             return;
         LoginPasswordCall& call = *callIt->second;
-        if ( completion._result == LoginResult::Ok && call._input._bUpdateRecommended == SW_TRUE )
-        {
-            completion._grant._bUpdateRecommended = SW_TRUE;
-            completion._grant._storeURL           = call._input._storeURL;
-        }
+        call._input.applyBuildGrant( completion );
         call._input._credential._password.secureZero();
         // 맞는 비밀번호로 들어왔으면 그 쌍과 이번에 센 계정 창(낯선 곳 · 낯익은 곳 중 하나)의 셈을 지운다. 같은 주소(NAT)의 본인이 앞선 오타 때문에 창 끝까지 막히지 않게 한다.
         // 주소 창은 지우지 않는다. 지우면 공격자가 제 계정 로그인을 섞어 주소의 셈을 비운다.
@@ -1192,10 +1170,8 @@ namespace sw
 
     void LoginLogic::submitMaintenance( LoginMaintenanceInput&& input )
     {
-        ILoginCrypto*               pCrypto    = _pCrypto;
-        const LoginTicketAuthority* pAuthority = &_ticketAuthority;
-        _store.submit( [pCrypto, pAuthority, settings = _settings, input = std::move( input )]( IServiceStoreConnection& connection )
-        { return LoginStoreRun::runMaintenance( connection, *pCrypto, settings, *pAuthority, input ); },
+        _store.submit( [context = makeStoreContext(), input = std::move( input )]( IServiceStoreConnection& connection )
+        { return LoginStoreRun::runMaintenance( connection, context, input ); },
                        [this]( const LoginStoreResult& serviceResult )
         {
             LoginCompletion none;
@@ -1211,6 +1187,27 @@ namespace sw
         input._requestTag = requestTag;
         input._now        = now;
         return input;
+    }
+
+    LoginStoreContext LoginLogic::makeStoreContext() const
+    {
+        return LoginStoreContext{ _pCrypto, &_ticketAuthority, _settings };
+    }
+
+    void LoginLogic::submitTokenCall( LoginOperation operation, const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag )
+    {
+        LoginCallInput input = makeCallInput( operation, requestTag, now );
+        input._token         = token;
+        submitCall( std::move( input ) );
+    }
+
+    bool LoginLogic::tryAcceptBuild( LoginOperation operation, const AccountClientInfo& clientInfo, uint64 requestTag, LoginGrant& outBuildGrant )
+    {
+        const LoginServiceResult build = evaluateClientBuild( clientInfo, outBuildGrant );
+        if ( build == LoginResult::Ok )
+            return true;
+        pushImmediate( operation, requestTag, build, outBuildGrant );
+        return false;
     }
 
     void LoginLogic::applyCompletion( LoginCompletion&& completion, const LoginStoreResult& serviceResult )
@@ -1297,7 +1294,7 @@ namespace sw
     {
         if ( _pRemoteConfig == nullptr )
             return LoginResult::Ok;
-        if ( AccountUtil::isValidLowerToken( clientInfo._platform, LoginConstant::kMaxPlatformTextSize ) == false )
+        if ( StringUtil::isTokenText( clientInfo._platform, LoginConstant::kMaxPlatformTextSize, "_" ) == false )
             return LoginResult::Ok; // 플랫폼을 모르면 빌드 버전을 확인할 수 없다. 온라인 스키마 해시(Hello)가 따로 막는다
         string minimumBuild;
         string recommendedBuild;

@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Observability/MetricRegistry.h"
@@ -16,27 +17,24 @@ namespace sw
     {
         struct ServiceMetricsInternal
         {
-            struct ErrorLabel
-            {
-                uint16      _errorCode;
-                const utf8* _pName;
-            };
-
-            /** @brief 서비스가 낼 수 있는 공통 범주의 라벨입니다. 키트 결과 라벨과 겹치지 않게 앞에 `error_` 를 붙입니다. 맨 끝은 표에 없는 코드가 드는 자리입니다. */
-            static constexpr ErrorLabel kArrErrorLabel[] = {
-                {  OnlineError::kUnauthenticated,    "error_unauthenticated"},
-                {        OnlineError::kForbidden,          "error_forbidden"},
-                {      OnlineError::kRateLimited,       "error_rate_limited"},
-                {   OnlineError::kInvalidRequest,    "error_invalid_request"},
-                {      OnlineError::kUnavailable,        "error_unavailable"},
-                {             OnlineError::kBusy,               "error_busy"},
-                {   OnlineError::kUpdateRequired,    "error_update_required"},
-                {         OnlineError::kNotFound,          "error_not_found"},
-                {         OnlineError::kConflict,           "error_conflict"},
-                {  OnlineError::kFeatureDisabled,   "error_feature_disabled"},
-                {OnlineError::kInsufficientFunds, "error_insufficient_funds"},
-                {      OnlineError::kCapExceeded,       "error_cap_exceeded"},
-                {         OnlineError::kInternal,           "error_internal"},
+            /**
+             * @brief 서비스가 낼 수 있는 공통 범주입니다. 라벨은 `OnlineError::getName` 의 snake_case 에 `error_` 를 붙인 것이다(키트 결과 라벨과 겹치지 않게).
+             *        맨 끝은 표에 없는 코드가 드는 자리입니다.
+             */
+            static constexpr uint16 kArrErrorCode[] = {
+                OnlineError::kUnauthenticated,
+                OnlineError::kForbidden,
+                OnlineError::kRateLimited,
+                OnlineError::kInvalidRequest,
+                OnlineError::kUnavailable,
+                OnlineError::kBusy,
+                OnlineError::kUpdateRequired,
+                OnlineError::kNotFound,
+                OnlineError::kConflict,
+                OnlineError::kFeatureDisabled,
+                OnlineError::kInsufficientFunds,
+                OnlineError::kCapExceeded,
+                OnlineError::kInternal,
             };
         };
     } // namespace
@@ -56,36 +54,30 @@ namespace sw
     {
     }
 
-    void ServiceMetrics::appendErrorLabelNames( vector<string>& inoutListName )
-    {
-        for ( const ServiceMetricsInternal::ErrorLabel& label : ServiceMetricsInternal::kArrErrorLabel )
-        {
-            inoutListName.push_back( label._pName );
-        }
-    }
-
     void ServiceMetrics::observeError( int32 methodIndex, uint16 errorCode, MonotonicNanoseconds received )
     {
-        const int32 labelCount = static_cast<int32>( SW_COUNT_OF( ServiceMetricsInternal::kArrErrorLabel ) );
+        const int32 labelCount = static_cast<int32>( SW_COUNT_OF( ServiceMetricsInternal::kArrErrorCode ) );
         int32       labelIndex = labelCount - 1; // 표에 없는 코드는 `error_internal` 이다
         for ( int32 index = 0; index < labelCount; ++index )
         {
-            if ( ServiceMetricsInternal::kArrErrorLabel[index]._errorCode == errorCode )
+            if ( ServiceMetricsInternal::kArrErrorCode[index] == errorCode )
                 labelIndex = index;
         }
         observeRequest( methodIndex, _errorResultBase >= 0 ? _errorResultBase + labelIndex : constant::invalid_index::kInt32, received );
     }
 
-    void ServiceMetrics::initializeWithNames( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& listMethodName, const vector<string>& listResultName )
+    void ServiceMetrics::initializeWithNames( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& listMethodName, vector<string> listResultName )
     {
+        _errorResultBase = static_cast<int32>( listResultName.size() );
+        for ( const uint16 errorCode : ServiceMetricsInternal::kArrErrorCode )
+        {
+            StringBuilder<constant::buffer::kMax64> labelBuilder;
+            labelBuilder.appendFormat( "error_%#", StringUtil::toSnakeCase( OnlineError::getName( errorCode ), false ) );
+            listResultName.push_back( string( labelBuilder.view() ) );
+        }
         _listRequestCounter.clear();
         _listLatency.clear();
-        _pPending                       = nullptr;
-        _pPendingPeak                   = nullptr;
         _pendingPeakCount               = 0;
-        _methodCount                    = 0;
-        _resultCount                    = 0;
-        _errorResultBase                = constant::invalid_index::kInt32;
         _methodCount                    = static_cast<int32>( listMethodName.size() );
         _resultCount                    = static_cast<int32>( listResultName.size() );
         const vector<float64> listBound = MetricRegistry::makeLatencyBounds();

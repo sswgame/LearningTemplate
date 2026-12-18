@@ -101,7 +101,6 @@ namespace sw
         , _pCheckedOffers{}
         , _pRefusedOffers{}
     {
-        setReady( false );
     }
 
     EconomyService::~EconomyService()
@@ -239,7 +238,7 @@ namespace sw
 
     void EconomyService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        attachToHost( host );
+        (void)attachHostOnce( host );
         update( now );
     }
 
@@ -633,7 +632,7 @@ namespace sw
     void EconomyService::onHostShutdown( OnlineServiceHost& host )
     {
         (void)host;
-        detachFromHost();
+        detachHost();
         _presenceFinds.unlink(); // 접속 상태 답은 호스트가 이미 회수했다 — 기다리던 알림은 버린다
     }
 
@@ -686,10 +685,7 @@ namespace sw
 
     void EconomyService::completeRefund( const ReceiptRefundNotification& notification, EconomyServiceResult result, const vector<LedgerBalanceChange>& listChange, ServiceStoreCompletion completion )
     {
-        for ( const LedgerBalanceChange& change : listChange )
-        {
-            notifyBalancesChanged( change._accountID, vector<LedgerBalance>{ change._balance } );
-        }
+        _balanceNotification.notifyChanges( listChange );
         const bool bFailed = result != EconomyResult::Ok && result != EconomyResult::AlreadyRefunded;
         if ( bFailed && completion.isCancelled() == false ) // 종료 때문에 취소된 회수는 오류가 아니다(다음 기동의 겹친 조회가 다시 읽는다)
         {
@@ -743,8 +739,7 @@ namespace sw
 
 namespace sw
 {
-    const OnlinePushRelayEntry kEconomyBalanceChangedRelay{ "Economy.BalanceChanged", EconomyMethod{}, EconomyPushName::BalanceChanged, EconomyProtocol::MessageTypes{},
-                                                            OnlinePushBody<EconomyBalanceChanged>{} };
+    const OnlinePushRelayEntry kEconomyBalanceChangedRelay{ "Economy.BalanceChanged", EconomyMethod::BalanceChanged{}, EconomyProtocol::MessageTypes{} };
 
     SW_REGISTER_DEV_ONLINE_EXTENSION( EconomyDevExtension, EconomyDevOnlineInternal::kDevExtension );
 } // namespace sw

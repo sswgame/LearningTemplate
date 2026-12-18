@@ -18,10 +18,6 @@ namespace sw
     {
         struct NetSnapshotInternal
         {
-            /** @brief id 오름차순 목록에서 @p netObjectID 를 찾는 `lower_bound` 비교자입니다. */
-            static bool isNetObjectBefore( const NetObjectState& netObject, uint32 netObjectID ) { return netObject._netObjectID < netObjectID; }
-            static bool isSentNetObjectBefore( const NetSentObject& netObject, uint32 netObjectID ) { return netObject._netObjectID < netObjectID; }
-
             /**
              * @brief 사라진 복제 객체 id 를 예산이 허락하는 만큼 앞에서부터 씁니다. 개수 필드는 가장 큰 값으로 잡습니다.
              * @return 실은 개수입니다. 나머지는 다음 델타가 다시 고릅니다.
@@ -113,7 +109,7 @@ namespace sw
 {
     const NetObjectState* NetSnapshot::findNetObject( uint32 netObjectID ) const
     {
-        const auto netObjectIter = std::lower_bound( _listNetObject.begin(), _listNetObject.end(), netObjectID, &NetSnapshotInternal::isNetObjectBefore );
+        const auto netObjectIter = std::lower_bound( _listNetObject.begin(), _listNetObject.end(), netObjectID, Ascending<&NetObjectState::_netObjectID>{} );
         return netObjectIter != _listNetObject.end() && netObjectIter->_netObjectID == netObjectID ? &*netObjectIter : nullptr;
     }
 
@@ -124,7 +120,7 @@ namespace sw
 
     const NetSentObject* NetSentSnapshot::findNetObject( uint32 netObjectID ) const
     {
-        const auto netObjectIter = std::lower_bound( _listNetObject.begin(), _listNetObject.end(), netObjectID, &NetSnapshotInternal::isSentNetObjectBefore );
+        const auto netObjectIter = std::lower_bound( _listNetObject.begin(), _listNetObject.end(), netObjectID, Ascending<&NetSentObject::_netObjectID>{} );
         return netObjectIter != _listNetObject.end() && netObjectIter->_netObjectID == netObjectID ? &*netObjectIter : nullptr;
     }
 
@@ -219,7 +215,7 @@ namespace sw
             // 붙이면 저장 공간이 옮겨질 수 있으므로 시작 위치는 매번 다시 읽는다. 복제 객체는 순서에 한 번만 나오므로 찾은 항목의 판은 아직 기준의 판이다.
             NetSentObject* const pBegin      = listWritten.data();
             NetSentObject* const pEnd        = pBegin + baselineCount;
-            NetSentObject* const pFound      = std::lower_bound( pBegin, pEnd, netObject._netObjectID, &NetSnapshotInternal::isSentNetObjectBefore );
+            NetSentObject* const pFound      = std::lower_bound( pBegin, pEnd, netObject._netObjectID, Ascending<&NetSentObject::_netObjectID>{} );
             const bool           bInBaseline = pFound != pEnd && pFound->_netObjectID == netObject._netObjectID;
             if ( bInBaseline && pFound->_revision == netObject._revision )
             {
@@ -321,7 +317,7 @@ namespace sw
             const bool            bChunks     = reader.readBool();
             NetObjectState* const pBegin      = outSnapshot._listNetObject.data();
             NetObjectState* const pEnd        = pBegin + baselineCount;
-            NetObjectState*       pNetObject  = std::lower_bound( pBegin, pEnd, netObjectID, &NetSnapshotInternal::isNetObjectBefore );
+            NetObjectState*       pNetObject  = std::lower_bound( pBegin, pEnd, netObjectID, Ascending<&NetObjectState::_netObjectID>{} );
             const bool            bInBaseline = pNetObject != pEnd && pNetObject->_netObjectID == netObjectID;
             if ( bChunks )
             {

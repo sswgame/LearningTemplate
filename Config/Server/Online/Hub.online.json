@@ -33,15 +33,9 @@
     "_publicAddress": "127.0.0.1",
     "_mapKit": {
         "account": {
-            "_login": { "_sessionLifetime": 43200000, "_reconnectGrace": 120000, "_tombstoneLifetime": 600000, "_ticketLifetime": 60000, "_lockout": 300000, "_attemptRefill": 2000, "_deletionGrace": 2592000000, "_revocationScan": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5, "_accountLockout": 900000, "_maxAccountFailedCount": 20, "_familiarLocationLifetime": 2592000000, "_addressLockout": 3600000, "_maxAddressAttemptCount": 300 },
+            "_login": { "_sessionLifetime": 43200000, "_reconnectGrace": 120000, "_tombstoneLifetime": 600000, "_ticketLifetime": 60000, "_lockout": 300000, "_attemptRefill": 2000, "_deletionGrace": 2592000000, "_revocationScan": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5, "_accountLockout": 900000, "_maxAccountFailedCount": 20, "_familiarLocationLifetime": 2592000000, "_addressLockout": 3600000, "_maxAddressAttemptCount": 300, "_attemptBurst": 10, "_maxConcurrentPasswordHashes": 2, "_maxQueuedPasswordHashes": 64, "_sharedAttemptLimit": 60, "_sharedAttemptWindow": 60, "_loginNonceLifetime": 300 },
             "_server": { "_deleteInterval": 60000, "_refreshInterval": 10000, "_refreshCount": 64, "_deleteCount": 32, "_presence": { "_ttl": 60000, "_refreshInterval": 30000 } },
-            "_attemptBurst": 10,
             "_expiredSessionTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
-            "_maxConcurrentPasswordHashes": 2,
-            "_maxQueuedPasswordHashes": 64,
-            "_sharedAttemptLimit": 60,
-            "_sharedAttemptWindow": 60,
-            "_loginNonceLifetime": 300,
             "_bLightPasswordHash": true,
             "_listSeedTestAccount": [
                 {

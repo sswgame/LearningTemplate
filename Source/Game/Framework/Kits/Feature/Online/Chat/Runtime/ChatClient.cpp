@@ -9,15 +9,8 @@
 namespace sw
 {
     ChatClient::ChatClient()
-        : _messageConsumerLock{}
-        , _messageBuffer{}
+        : _messageBuffer{}
     {
-    }
-
-    void ChatClient::onPush( ChatMethod::Message, const ChatMessage& body )
-    {
-        ChatMessage message = body;
-        _messageBuffer.push( std::move( message ) );
     }
 } // namespace sw
 

@@ -5,6 +5,7 @@
  *          서버 전용 타입(설정, 저장, 암호)은 `Game_Server_Account` 의 `LoginLogicDesc.h` 에 있다.
  */
 #pragma once
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -20,21 +21,21 @@
 
 namespace sw
 {
-    /** @brief 계정 키트의 크기 상수입니다. */
+    /** @brief 계정 키트의 크기 상수입니다. 비밀 칸의 크기는 그 값 형식(`Secret32` · `SecretText` · `SecretBytes`)이 정한다. */
     struct LoginConstant
     {
         static constexpr int32 kSaltSize              = 16;
-        static constexpr int32 kPasswordHashSize      = 32;
-        static constexpr int32 kDigestSize            = 32;
+        static constexpr int32 kPasswordHashSize      = Secret32::kSize;
+        static constexpr int32 kDigestSize            = Secret32::kSize;
         static constexpr int32 kDigestHexSize         = kDigestSize * 2; ///< 다이제스트를 16 진 글로 적은 길이
-        static constexpr int32 kTokenSecretSize       = 32;
+        static constexpr int32 kTokenSecretSize       = Secret32::kSize;
         static constexpr int32 kMinLoginNameSize      = 3;
         static constexpr int32 kMaxLoginNameSize      = 16;
-        static constexpr int32 kMinPasswordSize       = 8;    ///< NIST 800-63B 를 따라 길이만 검사하고 조합 규칙은 두지 않는다
-        static constexpr int32 kMaxPasswordSize       = 128;  ///< 느린 해시에 거대한 입력을 넣는 공격을 막기 위한 상한이다
-        static constexpr int32 kDeviceSecretSize      = 32;   ///< 게스트 장치 비밀이다. 클라이언트가 처음 실행할 때 만든다
-        static constexpr int32 kMaxProviderNameSize   = 16;   ///< 외부 로그인 제공자 이름 `[a-z0-9_]`
-        static constexpr int32 kMaxPlatformTicketSize = 8192; ///< 외부 로그인 티켓(ID 토큰, 액세스 토큰)의 최대 크기이다
+        static constexpr int32 kMinPasswordSize       = 8;                         ///< NIST 800-63B 를 따라 길이만 검사하고 조합 규칙은 두지 않는다
+        static constexpr int32 kMaxPasswordSize       = SecretText::kMaxWireSize;  ///< 느린 해시에 거대한 입력을 넣는 공격을 막기 위한 상한이다(128)
+        static constexpr int32 kDeviceSecretSize      = Secret32::kSize;           ///< 게스트 장치 비밀이다. 클라이언트가 처음 실행할 때 만든다
+        static constexpr int32 kMaxProviderNameSize   = 16;                        ///< 외부 로그인 제공자 이름 `[a-z0-9_]`
+        static constexpr int32 kMaxPlatformTicketSize = SecretBytes::kMaxWireSize; ///< 외부 로그인 티켓(ID 토큰, 액세스 토큰)의 최대 크기이다(8192)
         static constexpr int32 kMaxDisplayNameSize    = 32;
         static constexpr int32 kMaxBuildTextSize      = 32;
         static constexpr int32 kMaxPlatformTextSize   = 16;
@@ -64,7 +65,7 @@ namespace sw
                 return false;
             for ( const utf8 character : text )
             {
-                const bool bHex = ( '0' <= character && character <= '9' ) || ( 'a' <= character && character <= 'f' );
+                const bool bHex = CharUtil::isHexDigit( character ) && CharUtil::isUpper( character ) == false; // 소문자 16진만
                 if ( bHex == false )
                     return false;
             }
@@ -163,7 +164,7 @@ namespace sw
         static constexpr int32 kBodySize   = 48;
         static constexpr int32 kTagSize    = 16;
         static constexpr int32 kTokenSize  = kBodySize + kTagSize; ///< 64
-        static constexpr int32 kSecretSize = 32;
+        static constexpr int32 kSecretSize = Secret32::kSize;
 
         PROPERTY( Min = 0, Max = 255 )
         uint8 _arrToken[kTokenSize]{};
@@ -176,11 +177,6 @@ namespace sw
 
 namespace sw
 {
-    // 비밀 칸의 크기는 값 형식이 정한다
-    static_assert( LoginConstant::kTokenSecretSize == Secret32::kSize && LoginConstant::kDeviceSecretSize == Secret32::kSize && NetGameTicket::kSecretSize == Secret32::kSize );
-    static_assert( LoginConstant::kDigestSize == Secret32::kSize && LoginConstant::kPasswordHashSize == Secret32::kSize );
-    static_assert( LoginConstant::kMaxPasswordSize == SecretText::kMaxWireSize );
-
     /** @brief 로그인과 재접속의 결과입니다. 문구 상한은 `LoginConstant::kMaxReasonCodeSize` 와 상점 주소 상한(512)입니다. */
     REFLECT()
     struct LoginGrant
@@ -263,15 +259,5 @@ namespace sw
 
         /** @brief 남은 로그인 수단의 수입니다. 이름과 외부 계정을 세고, 게스트 장치는 재설치로 잃을 수 있으므로 세지 않습니다. */
         int32 getLoginMethodCount() const { return static_cast<int32>( _listProvider.size() ) + ( _bHasCredential == SW_TRUE ? 1 : 0 ); }
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 계정 키트의 보조 함수 모음입니다. */
-    struct SW_KIT_API AccountUtil
-    {
-        /** @brief 제공자나 플랫폼 이름 규칙(`[a-z0-9_]`, 1~@p maxSize 자)에 맞으면 true 입니다. */
-        static bool isValidLowerToken( string_view text, int32 maxSize );
     };
 } // namespace sw

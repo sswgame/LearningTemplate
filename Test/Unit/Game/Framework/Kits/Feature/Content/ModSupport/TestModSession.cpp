@@ -4,6 +4,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Behavior/FlagRegistry.h"
 
@@ -136,6 +137,27 @@ SW_TEST_CASE( ModSessionTest, SourceModOverridesAndReleases )
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
     SW_EXPECT_EQUAL( string( "base" ), Internal::read( Internal::kBasePath ) );
     SW_EXPECT_EQUAL( string( "<missing>" ), Internal::read( "mods/lantern/data/lamp.txt" ) );
+}
+
+/**
+ * @brief [ModSessionTest] 덮어쓰는 파일이 기본 에셋의 머리 GUID(`<?asset guid?>`)를 그대로 지녀도 모드가 켜진다
+ * @details 옛 빌더는 덮어쓰기 파일의 정체성까지 팩 색인에 실어, 마운트 검사가 `mods/<id>/` 밖 줄(`ModSession.IndexOutsideMod`)로 모드 전체를 거절했다.
+ */
+SW_TEST_CASE( ModSessionTest, OverrideKeepingTheBaseGUIDHeaderApplies )
+{
+    using Internal = TestModSessionInternal;
+    test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), R"(<?asset guid="5b0f3c1e2d6a4f7e9c8b1a2d3e4f5a6b"?>base)" ) );
+    const AbsolutePath      root    = test::makeScratchPath( "ModGUIDRoot" );
+    const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
+    SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
+    const AbsolutePath content = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
+    SW_REQUIRE_TRUE( Internal::writeText( content.join( Internal::kBasePath ), R"(<?asset guid="5b0f3c1e2d6a4f7e9c8b1a2d3e4f5a6b"?>modded)" ) );
+    SW_REQUIRE_TRUE( Internal::writeText( content.join( "mods/lantern/data/flags.xml" ), R"(<?asset guid="6c1a4d2f3e7b4a8f0d9c2b3e4f5a6b7c"?><Flags/>)" ) ); // 색인이 생기는 모드 자기 에셋
+
+    ModSession session( engine::getSubsystem<AssetManager>() );
+    SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+    SW_EXPECT_TRUE( StringUtil::contains( Internal::read( Internal::kBasePath ), "modded" ) );
 }
 
 /**

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
@@ -346,7 +347,7 @@ namespace sw
         outSettings._store._driver     = ( *pStore )->_driver;
         outSettings._store._connection = ( *pStore )->_connection;
         SecretText secret;
-        if ( ServerSecret::read( ( *pStore )->_secretEnvironment, secret ) == false )
+        if ( ServerSecret::read( ( *pStore )->_secretEnvironment, Requirement::Optional, secret ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the store is not set", onlineConfig._storeName } );
         outSettings._store._secret                     = secret; // 런타임이 드라이버에 넘긴 뒤 지운다
         const expected<const ServerCacheEntry*> pCache = Internal::findEntry( serverConfig._mapCache, onlineConfig._cacheName, "_cacheName", "_mapCache" );
@@ -358,7 +359,7 @@ namespace sw
         if ( linkDelayCheck.has_value() == false )
             return unexpected( linkDelayCheck.error() );
         outSettings._cacheLinkDelay = ( *pCache )->_linkDelay;
-        if ( ServerSecret::read( ( *pCache )->_secretEnvironment, secret ) == false )
+        if ( ServerSecret::read( ( *pCache )->_secretEnvironment, Requirement::Optional, secret ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the cache is not set", onlineConfig._cacheName } );
         outSettings._cache._secret = secret;
         return {};

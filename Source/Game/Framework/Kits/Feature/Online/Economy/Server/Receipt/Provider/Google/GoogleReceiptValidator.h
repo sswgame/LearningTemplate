@@ -34,16 +34,16 @@ namespace sw
     {
         static constexpr const utf8* kDefaultBaseURL    = "https://androidpublisher.googleapis.com";
         static constexpr const utf8* kScope             = "https://www.googleapis.com/auth/androidpublisher";
-        static constexpr Duration    kAcknowledgeWindow = Duration::fromSeconds( 3 * constant::time::kSecondsPerDay ); ///< 구글 문서: 이 안에 확인하지 않으면 자동 환불된다
+        static constexpr Duration    kAcknowledgeWindow = Duration::fromDays( 3 ); ///< 구글 문서: 이 안에 확인하지 않으면 자동 환불된다
 
         ServiceAccountCredentials _credentials{}; ///< `_tokenURL` 은 서비스 계정의 `token_uri` 이고 설정이 덮어쓸 수 있다(가짜 서버)
         string                    _packageName{};
         SecureURL                 _baseURL{ SecureURL::parse( kDefaultBaseURL ).value() }; ///< 액세스 토큰을 싣는 주소라 https 만(개발 빌드는 루프백 평문도)
         ReceiptBuyerRule          _buyerRule{};                                            ///< 설정의 `buyerBinding`(`ReceiptProviderConfig`). 구글은 `AccountToken` 이나 명시적 `None` 이다
         Duration                  _requestTimeout{ HTTPConstant::kDefaultTimeout };
-        Duration                  _voidedPollInterval{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
-        Duration                  _voidedLookback{ Duration::fromSeconds( 2 * constant::time::kSecondsPerDay ) }; ///< 무효 구매 목록을 지난 조회 시각보다 이만큼 앞에서부터 읽는다
-        Duration                  _voidedMaxAge{ Duration::fromSeconds( 29 * constant::time::kSecondsPerDay ) };  ///< 시작점의 한계 — 구글은 지난 30 일까지만 받는다
+        Duration                  _voidedPollInterval{ Duration::fromHours( 1 ) };
+        Duration                  _voidedLookback{ Duration::fromDays( 2 ) }; ///< 무효 구매 목록을 지난 조회 시각보다 이만큼 앞에서부터 읽는다
+        Duration                  _voidedMaxAge{ Duration::fromDays( 29 ) };  ///< 시작점의 한계 — 구글은 지난 30 일까지만 받는다
     };
 } // namespace sw
 

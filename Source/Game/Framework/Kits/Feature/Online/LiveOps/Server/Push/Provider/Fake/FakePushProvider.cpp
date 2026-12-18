@@ -6,7 +6,6 @@ namespace sw
 {
     FakePushProvider::FakePushProvider()
         : _listSent{}
-        , _deliveryQueue{}
         , _mapTokenToScript{}
     {
     }
@@ -45,10 +44,5 @@ namespace sw
         Script& script = scriptIt->second;
         --script._remainingCount;
         _deliveryQueue.complete( deliveryID, script._status, script._retryAfter );
-    }
-
-    int32 FakePushProvider::pollResults( vector<PushDeliveryResult>& outListResult )
-    {
-        return _deliveryQueue.pollResults( outListResult );
     }
 } // namespace sw

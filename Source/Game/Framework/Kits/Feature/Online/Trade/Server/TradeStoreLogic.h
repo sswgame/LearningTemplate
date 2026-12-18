@@ -23,7 +23,6 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
-#include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 
 namespace sw
 {
@@ -34,9 +33,12 @@ namespace sw
 
 namespace sw
 {
+    struct ServiceRecord;
     struct ServiceTTLRule;
 
     class IAccountBlockList;
+    class ServiceIndexTable;
+    class ServiceLinkTable;
     class IServiceStoreConnection;
     class ServiceCommitAttempt;
     class ServiceTransaction;
@@ -46,6 +48,9 @@ namespace sw
     {
         Duration _idleTimeout{};   ///< 수락한 거래가 움직임 없이 열려 있을 수 있는 시간이다(키트 설정 `_idleTimeout`)
         Duration _inviteTimeout{}; ///< 신청이 답을 기다리는 시간이다(키트 설정 `_inviteTimeout`)
+
+        /** @brief 열린 거래 @p trade 가 움직임 없이 닫히는 시각입니다. 신청 중이면 신청 시한, 아니면 유휴 시한이다. */
+        UnixMilliseconds computeIdleDeadline( const TradeSnapshot& trade ) const { return trade._updated + ( trade._state == TradeState::Invited ? _inviteTimeout : _idleTimeout ); }
     };
 } // namespace sw
 
@@ -121,26 +126,27 @@ namespace sw
             bool                  _bStaged{ false }; ///< 이 시도가 분개를 새로 붙였으면 true 이다(이미 있던 분개를 되풀이한 것이면 false)
         };
 
-        TradeServiceResult readSession( uint64 tradeID, SessionRead& outSession );
-        /** @brief 주인 줄 @p owned(키 앞 @p prefix 뒤가 거래 id)의 거래가 열려 있으면 ServerRestart 로 닫고, 이미 닫혔거나 없으면 주인 줄만 지웁니다. */
-        TradeServiceResult recoverOne( const ServiceRecord& owned, const string& prefix, UnixMilliseconds now, vector<TradeSnapshot>& outListClosed );
-        /** @brief 거래를 @p reason 이유로 Cancelled 로 닫아 커밋합니다. 닫은 스냅숏은 @p outClosed 에 담습니다. */
+        /** @brief 거래 레코드를 읽습니다. 시도 안에서는 시도 연결(@p connection)로 읽어 그 커밋의 조건이 되게 한다. */
+        TradeServiceResult readSession( IServiceStoreConnection& connection, uint64 tradeID, SessionRead& outSession );
+        /** @brief 주인 줄 @p owned 의 거래가 열려 있으면 ServerRestart 로 닫고, 이미 닫혔거나 없으면 주인 줄만 지웁니다. */
+        TradeServiceResult recoverOne( const ServiceRecord& owned, UnixMilliseconds now, vector<TradeSnapshot>& outListClosed );
+        /** @brief 거래를 @p reason 이유로 Cancelled 로 닫아 커밋합니다. 커밋이 Ok 일 때만 닫은 스냅숏을 @p outClosed 에 담습니다(실패면 그대로 둔다). */
         optional<TradeServiceResult> closeSession( ServiceCommitAttempt& attempt, const SessionRead& session, TradeCloseReason reason, UnixMilliseconds now, TradeSnapshot& outClosed );
         /**
          * @brief 둘 다 확정한 거래의 정산 분개를 @p inoutTransaction 에 붙이고 @p inoutNext 를 닫습니다(Settled 또는 Failed).
          * @details 정산할 항목이 없으면 원장을 건드리지 않고 Settled 로 닫습니다. 잔액이나 상한이 모자라면 원장 부분을 붙이지 않고 Failed 로 닫습니다. Ok 가 아니면 호출부가 그 결과로 끝냅니다.
          */
-        TradeServiceResult stageSettlement( uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& inoutNext, ServiceTransaction& inoutTransaction, SettlementStage& outStage,
+        TradeServiceResult stageSettlement( ServiceCommitAttempt& attempt, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& inoutNext, ServiceTransaction& inoutTransaction, SettlementStage& outStage,
                                             LedgerTransferResult& outLedger );
         /** @brief 닫힌 거래를 트랜잭션에 붙이고 정산 감사 기록을 남깁니다(취소는 남기지 않습니다). 레코드를 못 쓰면 false 입니다. */
         [[nodiscard]] bool stageClosedTrade( const SessionRead& session, const TradeSnapshot& closed, uint64 tradeID, UnixMilliseconds now, ServiceTransaction& inoutTransaction );
         /** @brief 닫힌 레코드, 활성 링크 지우기, 주인 인덱스 지우기를 트랜잭션에 붙입니다. 레코드를 못 쓰면 false 이며 호출부는 요청을 Invalid 로 끝냅니다. */
         [[nodiscard]] bool stageClose( const SessionRead& session, const TradeSnapshot& closed, ServiceTransaction& inoutTransaction );
         /** @brief 잠그는 쪽의 항목을 원장 잔액과 비교합니다. 미리 확인하는 것이며 정산할 때 다시 확인합니다. */
-        TradeServiceResult evaluateFunds( const TradeSide& side );
+        TradeServiceResult evaluateFunds( ServiceCommitAttempt& attempt, const TradeSide& side );
 
     private:
-        ServiceReadSetConnection _connection; ///< 읽은 레코드를 다음 커밋의 조건으로 붙인다(커밋마다 비우므로 시도마다 다시 읽는다)
+        IServiceStoreConnection& _connection; ///< 시도를 만들고(`ServiceCommitRunner::run`) 시도 밖 읽기를 한다. 시도 안의 읽기는 시도 연결로 해 그 커밋의 조건이 된다
         OfferPolicy              _policy;     ///< 거래 정책과 원장 정책을 함께 본다
         const ILedgerPolicy&     _ledgerPolicy;
         const TradeLogicDesc&    _settings;

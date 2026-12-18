@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -125,9 +126,21 @@ namespace
         }
     };
 
-    /** @brief 씬 데이터(`island.scene.xml`)와 같은 지형 설정입니다(코드에는 기본값이 없다 — 눈 · 광석은 테스트가 더한다). */
+    /** @brief 씬 데이터(`island.scene.xml`)와 같은 지형 설정입니다(코드에는 기본값이 없다 — 눈은 맨 위보다 높게 두고 광석은 테스트가 더한다). */
     struct VoxelTerrainTestUtil
     {
+        /** @brief 픽스처(돌 · 물 · 유리)에 지형이 부르는 나머지 블록을 싣습니다. 지형은 설정의 블록이 모두 있어야 생성한다(`resolvePalette`). */
+        static void addTerrainBlocks( VoxelFixture& rig )
+        {
+            for ( const utf8* pID : { "grass", "dirt", "sand", "bedrock", "log", "snow" } )
+            {
+                (void)rig.addBlock( pID, true, true );
+            }
+            (void)rig.addBlock( "leaves", true, false );
+        }
+
+        static VoxelBlockIndex findBlock( const VoxelFixture& rig, const utf8* pID ) { return rig._catalog.findBlockIndex( hashed_string( pID ) ).value(); }
+
         static VoxelTerrainRules makeSettings()
         {
             VoxelTerrainRules settings;
@@ -147,6 +160,8 @@ namespace
             settings._bedrockBlock    = CatalogKey<VoxelBlockDef>{ hashed_string( "bedrock" ) };
             settings._logBlock        = CatalogKey<VoxelBlockDef>{ hashed_string( "log" ) };
             settings._leavesBlock     = CatalogKey<VoxelBlockDef>{ hashed_string( "leaves" ) };
+            settings._snowBlock       = CatalogKey<VoxelBlockDef>{ hashed_string( "snow" ) };
+            settings._snowHeight      = kVoxelChunkHeight;
             return settings;
         }
     };
@@ -851,11 +866,11 @@ SW_TEST_CASE( VoxelHotbarTest, SaveSurvivesCatalogReorder )
 
 SW_TEST_CASE( VoxelTerrainTest, SameSeedSameWorldAndColumnsAreLayered )
 {
-    VoxelFixture          rig;
-    const VoxelBlockIndex grass   = rig.addBlock( "grass", true, true );
-    const VoxelBlockIndex dirt    = rig.addBlock( "dirt", true, true );
-    const VoxelBlockIndex bedrock = rig.addBlock( "bedrock", true, true );
-    (void)rig.addBlock( "sand", true, true );
+    VoxelFixture rig;
+    VoxelTerrainTestUtil::addTerrainBlocks( rig );
+    const VoxelBlockIndex grass   = VoxelTerrainTestUtil::findBlock( rig, "grass" );
+    const VoxelBlockIndex dirt    = VoxelTerrainTestUtil::findBlock( rig, "dirt" );
+    const VoxelBlockIndex bedrock = VoxelTerrainTestUtil::findBlock( rig, "bedrock" );
 
     VoxelTerrainRules settings = VoxelTerrainTestUtil::makeSettings();
     settings._treeChance       = 0.0f;
@@ -892,14 +907,30 @@ SW_TEST_CASE( VoxelTerrainTest, SameSeedSameWorldAndColumnsAreLayered )
     }
 }
 
+// 설정의 블록이 카탈로그에 없으면 그 층을 공기로 건너뛰지 않고 풀기가 거절한다. 시작 검사와 청크 생성이 같은 함수를 쓴다.
+SW_TEST_CASE( VoxelTerrainTest, MissingTerrainBlockRefusesPalette )
+{
+    SW_EXPECT_LOG( "VoxelTerrain.BlockNotInCatalog" );
+    VoxelFixture            rig; // 돌 · 물 · 유리뿐이다
+    const VoxelTerrainRules settings = VoxelTerrainTestUtil::makeSettings();
+    SW_EXPECT_FALSE( VoxelTerrainRules::resolvePalette( rig._catalog, settings ).has_value() );
+    vector<VoxelBlockIndex> listBlock;
+    (void)VoxelTerrainRules::fillChunk( rig._world, settings, 0, 0, listBlock );
+    SW_EXPECT_TRUE( VectorUtil::allOf( listBlock, []( VoxelBlockIndex block ) { return block == kVoxelAirBlock; } ) );
+
+    VoxelTerrainTestUtil::addTerrainBlocks( rig );
+    const optional<VoxelTerrainPalette> palette = VoxelTerrainRules::resolvePalette( rig._catalog, settings );
+    SW_REQUIRE_TRUE( palette.has_value() );
+    SW_EXPECT_TRUE( palette->_snow == VoxelTerrainTestUtil::findBlock( rig, "snow" ) );
+}
+
 // 청크마다 따로 생성해도 청크 경계를 넘는 나무가 맞물린다 — 나무 자리는 이웃 청크를 읽지 않고 정해지고, 잎은 걸친 청크마다 같은 자리에 온다.
 SW_TEST_CASE( VoxelTerrainTest, TreesMatchAcrossChunksGeneratedApart )
 {
-    VoxelFixture          rig;
-    const VoxelBlockIndex log    = rig.addBlock( "log", true, true );
-    const VoxelBlockIndex leaves = rig.addBlock( "leaves", true, false );
-    (void)rig.addBlock( "grass", true, true );
-    (void)rig.addBlock( "dirt", true, true );
+    VoxelFixture rig;
+    VoxelTerrainTestUtil::addTerrainBlocks( rig );
+    const VoxelBlockIndex log    = VoxelTerrainTestUtil::findBlock( rig, "log" );
+    const VoxelBlockIndex leaves = VoxelTerrainTestUtil::findBlock( rig, "leaves" );
     VoxelTerrainRules settings = VoxelTerrainTestUtil::makeSettings();
     settings._treeChance       = 0.3f;
     settings._waterLevel       = 0; // 물 · 모래가 없어 모든 기둥이 풀이다
@@ -919,8 +950,8 @@ SW_TEST_CASE( VoxelTerrainTest, TreesMatchAcrossChunksGeneratedApart )
         {
             for ( int32 y = settings._baseHeight + 4; y < kVoxelChunkHeight; ++y ) // 줄기 맨 위 아래 두 칸까지가 잎 높이다
             {
-                const VoxelBlockIndex leftEdge  = listLeft[static_cast<size_t>( ( y * kVoxelChunkSize + z ) * kVoxelChunkSize + kVoxelChunkSize - 1 )];
-                const VoxelBlockIndex rightEdge = listRight[MathUtil::multiplySize( y * kVoxelChunkSize + z, kVoxelChunkSize )];
+                const VoxelBlockIndex leftEdge  = listLeft[VoxelChunk::computeLocalIndex( kVoxelChunkSize - 1, y, z )];
+                const VoxelBlockIndex rightEdge = listRight[VoxelChunk::computeLocalIndex( 0, y, z )];
                 if ( leftEdge == log )
                 {
                     SW_EXPECT_TRUE( rightEdge == leaves );
@@ -940,7 +971,8 @@ SW_TEST_CASE( VoxelTerrainTest, TreesMatchAcrossChunksGeneratedApart )
 /** @brief [VoxelTerrainTest] 광석 자리는 지형 씨앗을 따른다: 같은 씨앗이면 같은 자리, 다른 씨앗이면 다른 자리다(감사 K-8 — 씨앗 없는 해시로 꾸미면 씨앗을 바꿔도 그대로다) */
 SW_TEST_CASE( VoxelTerrainTest, DecorationsFollowSeed )
 {
-    VoxelFixture          fixture;
+    VoxelFixture fixture;
+    VoxelTerrainTestUtil::addTerrainBlocks( fixture );
     const VoxelBlockIndex coal             = fixture.addBlock( "coal", true, true );
     const auto            computeOreDigest = [&]( uint32 seed )
     {

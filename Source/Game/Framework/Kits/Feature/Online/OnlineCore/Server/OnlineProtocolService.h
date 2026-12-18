@@ -27,6 +27,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceMetrics.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
@@ -41,31 +42,6 @@
 namespace sw
 {
     class MetricRegistry;
-
-    /**
-     * @class OnlineServerCallTableBase
-     * @brief 서버 호출 표(`OnlineServerCallTable`)의 템플릿이 아닌 몫입니다. 표준 지표, 서비스 이름, 호출 id, 로그를 맡습니다.
-     * @details 모르는 호출 id 의 완료는 경고 하나(`ServiceServerCallTable.UnknownCall`)로 같고, 종료 때 남은 호출은 오류 하나(`ServiceServerCallTable.AbandonedCalls`)로 남깁니다.
-     *          gRPC 비동기 서버의 호출 태그 표, 언리얼 HTTP 서버의 요청 핸들과 같은 자리입니다(기억에 의존).
-     */
-    class SW_ONLINE_CORE_SERVER_API OnlineServerCallTableBase
-    {
-    public:
-        /** @brief 모르는 호출 id 의 완료를 경고로 남깁니다. 호출 표 앞에 자기 표를 둔 키트(GM)도 같은 경고를 씁니다. */
-        void warnUnknownCall( uint64 callID ) const;
-
-    protected:
-        OnlineServerCallTableBase();
-
-        uint64                      allocateCallID() { return _callIDAllocator.allocate(); }
-        void                        reportAbandoned( size_t callCount ) const;
-        static MonotonicNanoseconds now();
-
-    protected:
-        ServiceMetrics      _metrics;
-        string              _serviceName;
-        IDAllocator<uint64> _callIDAllocator;
-    };
 
     /** @brief 응답을 기다리는 호출의 표지입니다. 메서드가 타입에 있어 그 메서드의 응답만 받습니다. 값으로 복사해 저장소 작업에 넘깁니다. */
     template <typename TMethod>
@@ -82,10 +58,17 @@ namespace sw
      * @brief 응답을 기다리는 호출(토큰, 받은 시각, 메서드 번호)의 표입니다. 응답 타입을 모르며, 타입 있는 앞은 `OnlineProtocolService` 입니다.
      * @details 호출 번호로 색인합니다(같은 프로세스 표 `OnlineLocalCallTable` 과 같은 모양). 완료는 `isOpen` + `take` 로 두 번 찾으므로 선형 표면 대기 수 P 에 O(P) 둘이다.
      *          측정: `OnlineServerCallTableTest.CompletionCostByPending` · 지표 `service_store_pending_peak`.
+     *          모르는 호출 id 의 완료는 경고 하나(`ServiceServerCallTable.UnknownCall`)로 같고, 종료 때 남은 호출은 오류 하나(`ServiceServerCallTable.AbandonedCalls`)로 남깁니다.
+     *          gRPC 비동기 서버의 호출 태그 표, 언리얼 HTTP 서버의 요청 핸들과 같은 자리입니다(기억에 의존).
      */
-    class OnlineServerCallTable final : public OnlineServerCallTableBase
+    class SW_ONLINE_CORE_SERVER_API OnlineServerCallTable final
     {
     public:
+        OnlineServerCallTable();
+
+        /** @brief 모르는 호출 id 의 완료를 경고로 남깁니다. 호출 표 앞에 자기 표를 둔 키트(GM)도 같은 경고를 씁니다. */
+        void warnUnknownCall( uint64 callID ) const;
+
         /** @brief 지표를 등록합니다. 결과 라벨은 @p TResult 의 열거자와 공통 범주입니다. */
         template <typename TMethodName, typename TResult>
         void initializeWithErrors( MetricRegistry& registry, const utf8* pServiceName )
@@ -96,22 +79,19 @@ namespace sw
 
         uint64 open( OnlineServiceHost& host, const NetRequestToken& token, int32 methodIndex )
         {
-            const uint64 callID = allocateCallID();
+            const uint64 callID = _callIDAllocator.allocate();
             _mapCall.emplace( callID, Call{ token, &host, callID, now(), methodIndex } );
             return callID;
         }
 
-        /** @brief @p message 로 응답하고 @p resultIndex 로 셉니다. 끝난 결과이므로 요청 층이 기억합니다. 모르는 id 면 경고를 남기고 false 입니다. */
+        /** @brief @p message 로 응답하고 @p resultIndex 로 셉니다. 기억 여부는 응답 형식의 재시도 판정이 정합니다(`OnlineServiceHost::respondReply`). 모르는 id 면 경고를 남기고 false 입니다. */
         template <typename TMessages, typename TMessage>
         bool respond( uint64 callID, const TMessage& message, int32 resultIndex )
         {
             Call call;
             if ( take( callID, call ) == false )
                 return false;
-            if constexpr ( OnlineReplyHasRetryCheck<TMessage>::value )
-                (void)call._pHost->template respondReply<TMessages>( call._token, message );
-            else
-                (void)call._pHost->template respondMessage<TMessages>( call._token, message );
+            (void)call._pHost->template respondReply<TMessages>( call._token, message );
             _metrics.observeRequest( call._methodIndex, resultIndex, call._received );
             return true;
         }
@@ -199,8 +179,14 @@ namespace sw
             return true;
         }
 
+        void                        reportAbandoned( size_t callCount ) const;
+        static MonotonicNanoseconds now();
+
     private:
-        unordered_map<uint64, Call> _mapCall{};
+        ServiceMetrics              _metrics;
+        string                      _serviceName;
+        IDAllocator<uint64>         _callIDAllocator;
+        unordered_map<uint64, Call> _mapCall;
     };
 } // namespace sw
 
@@ -285,6 +271,12 @@ namespace sw
             if ( TProtocol::Table::visitMethod( context._method, visitor ) == false )
                 (void)host.respondError( context._token, OnlineError::kInvalidRequest ); // 메서드 라벨이 없어 지표에 들지 않는다
             _pRequestHost = nullptr;
+        }
+        /** @brief 호스트가 내려갑니다. `attachHostOnce` 로 붙은 호스트와 버스 구독을 놓습니다. 파생이 더 할 일이 있으면 재정의하고 `detachHost` 를 부른다. */
+        void onHostShutdown( OnlineServiceHost& host ) override
+        {
+            (void)host;
+            detachHost();
         }
 
         /** @brief 키트 응답 @p reply 로 끝냅니다. 저장소 완료가 부릅니다. */
@@ -377,39 +369,56 @@ namespace sw
             return OnlineError::kOk;
         }
 
-        /** @brief 요청을 받을지 정합니다. 받지 않는 동안(로직을 잇기 전 · 내린 뒤) 모든 요청이 `kUnavailable` 로 끝납니다. 처음에는 받습니다. */
+        /** @brief 요청을 받을지 정합니다. 받지 않는 동안(로직을 잇기 전 · 내린 뒤) 모든 요청이 `kUnavailable` 로 끝납니다. 처음에는 받지 않고 파생의 `initialize` 가 켭니다. */
         void setReady( bool bReady ) { _bReady = bReady ? SW_TRUE : SW_FALSE; }
         /** @brief 지금 처리하는 요청의 호스트입니다. `handleCall` 안에서만 있습니다. */
         OnlineServiceHost* getRequestHost() const { return _pRequestHost; }
+
+        /**
+         * @brief 첫 서비스 틱에 호스트를 붙입니다. 이미 붙었으면 아무 일도 없이 false 입니다.
+         * @details 서버가 여럿이면(버스가 있으면) @p listTopic 의 버스 주제를 듣는다. 구독은 호스트가 내려갈 때(`onHostShutdown`) 또는 `detachHost` 가 푼다.
+         */
+        bool attachHostOnce( OnlineServiceHost& host, std::initializer_list<string_view> listTopic = {} )
+        {
+            if ( _pAttachedHost != nullptr )
+                return false;
+            _pAttachedHost = &host;
+            if ( host.getServerBus() == nullptr )
+                return true; // 서버가 한 대면 들을 버스가 없다
+            for ( const string_view topic : listTopic )
+            {
+                _listBusSubscription.push_back( host.subscribeServerBus( topic, this ) );
+            }
+            return true;
+        }
+        /** @brief 붙은 호스트를 놓고 버스 구독을 풉니다. 파생의 `shutdown` 이 부르고, 호스트가 내려갈 때 기본 `onHostShutdown` 이 부릅니다. */
+        void detachHost()
+        {
+            _listBusSubscription.clear();
+            _pAttachedHost = nullptr;
+        }
+        /** @brief `attachHostOnce` 로 붙은 호스트입니다. 붙기 전과 놓은 뒤는 null 입니다. */
+        OnlineServiceHost* getAttachedHost() const { return _pAttachedHost; }
+
+        /**
+         * @brief 알림 @p pushName 을 계정 @p accountID 에 보냅니다. 이 서버에 접속해 있지 않으면 @p pPresence 가 그 계정의 서버로 넘깁니다(서버 여럿일 때, 없으면 null).
+         * @details 본문을 쓰지 못하면(범위 밖 값 — `write` 가 로그를 남긴다) 보내지 않는다. 그 알림은 클라이언트의 다음 조회가 대신한다.
+         */
+        template <typename TBody>
+        void sendPushOrRelay( OnlineServiceHost& host, AccountPresence* pPresence, AccountID accountID, typename TProtocol::Table::MethodTable::PushName pushName, const TBody& body )
+        {
+            BitWriter writer;
+            if ( TProtocol::MessageTypes::write( writer, body ) == false )
+                return;
+            if ( host.sendPush( accountID, TProtocol::Table::MethodTable::toPush( pushName ), writer ) == false && pPresence != nullptr )
+                (void)pPresence->sendRemotePush( accountID, pushName, body );
+        }
 
         /** @brief 호출 표의 지표를 등록합니다. 파생의 `initialize` 가 부릅니다. */
         void initializeCalls( MetricRegistry& registry, const utf8* pServiceName )
         {
             _calls.template initializeWithErrors<typename TProtocol::Table::MethodTable::MethodName, typename TProtocol::ResultName>( registry, pServiceName );
         }
-
-        /**
-         * @brief 호스트를 붙잡고 고정 버스 주제를 구독합니다. 파생이 첫 서비스 틱에 부르고, `detachFromHost` 가 같은 짝으로 놓습니다.
-         * @details 서버가 한 대면 들을 버스가 없어 호스트만 붙잡는다(`subscribeServerBus` 는 버스 없이 부르면 오류다).
-         */
-        void attachToHost( OnlineServiceHost& host, std::initializer_list<string_view> listTopic = {} )
-        {
-            _pAttachedHost = &host;
-            if ( host.getServerBus() == nullptr )
-                return;
-            for ( const string_view topic : listTopic )
-            {
-                _listBusSubscription.push_back( host.subscribeServerBus( topic, this ) );
-            }
-        }
-        /** @brief 버스 구독을 풀고 호스트를 놓습니다. 호스트가 내려가거나(`onHostShutdown`) 서비스가 종료할 때 부릅니다. */
-        void detachFromHost()
-        {
-            _listBusSubscription.clear();
-            _pAttachedHost = nullptr;
-        }
-        /** @brief `attachToHost` 로 붙잡은 호스트입니다. 붙기 전과 놓은 뒤에는 null 입니다. */
-        OnlineServiceHost* getAttachedHost() const { return _pAttachedHost; }
 
     private:
         struct RequestVisitor
@@ -504,9 +513,9 @@ namespace sw
         ServiceStoreTracker   _store{}; ///< 저장소에 맡긴 일의 앞이다. 파생의 `initialize` 가 `linkStore` 로 잇고, 종료가 `flushUntilIdle` 로 기다린다
 
     private:
-        vector<Subscription> _listBusSubscription{}; ///< `attachToHost` 가 건 버스 구독이다. 서버가 한 대면 비어 있다
         OnlineServiceHost*   _pRequestHost{ nullptr };
-        OnlineServiceHost*   _pAttachedHost{ nullptr }; ///< 첫 서비스 틱에 붙은 호스트(`attachToHost`)
-        uint8                _bReady{ SW_TRUE };
+        OnlineServiceHost*   _pAttachedHost{ nullptr }; ///< `attachHostOnce` 가 잇고 `detachHost` 가 놓는다
+        vector<Subscription> _listBusSubscription{};    ///< `attachHostOnce` 가 건 버스 구독. 호스트가 내려가면 푼다
+        uint8                _bReady{ SW_FALSE };
     };
 } // namespace sw

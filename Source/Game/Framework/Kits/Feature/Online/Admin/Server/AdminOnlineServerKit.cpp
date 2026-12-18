@@ -94,15 +94,14 @@ namespace sw
                         return unexpected( Error{ ErrorKind::InvalidArgument, "_listSeedAdmin needs a role of Viewer, Support, Operator or Super" } );
                 }
                 _listSeed                                  = std::move( kitConfig._listSeedAdmin );
-                _roleLimit._supportMaxSanction             = Duration::fromSeconds( static_cast<int64>( kitConfig._supportMaxSanctionDays ) * constant::time::kSecondsPerDay );
-                _roleLimit._operatorMaxSanction            = Duration::fromSeconds( static_cast<int64>( kitConfig._operatorMaxSanctionDays ) * constant::time::kSecondsPerDay );
+                _roleLimit._supportMaxSanction             = Duration::fromDays( kitConfig._supportMaxSanctionDays );
+                _roleLimit._operatorMaxSanction            = Duration::fromDays( kitConfig._operatorMaxSanctionDays );
                 _roleLimit._operatorMaxGrant               = kitConfig._operatorMaxGrantAmount;
                 _roleLimit._superMaxGrant                  = kitConfig._superMaxGrantAmount;
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_service );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;
-                const ServiceTTLConfig& idempotencyTTL = ServiceIdempotency::getTTLConfig( *context._pConfig );
-                return addSharedTTLRule( context, entry, ServiceIdempotency::makeTTLRule( idempotencyTTL.getExpireAfter() ), idempotencyTTL );
+                return ServiceIdempotency::addTTLRule( context, entry );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override

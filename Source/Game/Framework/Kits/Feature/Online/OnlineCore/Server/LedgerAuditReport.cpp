@@ -85,29 +85,22 @@ namespace sw
         if ( carried != ServiceStoreResult::Ok )
             return carried;
 
-        string cursor;
-        while ( true )
+        const ServiceStoreResult journalRead = ServiceRecordReader::visitAll( connection, Ledger::getJournalTable(), "", LedgerAuditInternal::kPageSize,
+                                                                              [&]( const ServiceRecord& record )
         {
-            vector<ServiceRecord>    listRecord;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Ledger::getJournalTable(), "", cursor, LedgerAuditInternal::kPageSize, SortOrder::Ascending, listRecord )._result;
-            if ( listed != ServiceStoreResult::Ok )
-                return listed;
-            for ( const ServiceRecord& record : listRecord )
+            LedgerJournalEntry       entry;
+            const ServiceStoreResult found = Ledger::findJournal( connection, record._key, entry ); // 해독을 한 곳에 둔다(읽기 한 번 더 — 검사 작업이라 괜찮다)
+            if ( found != ServiceStoreResult::Ok )
             {
-                LedgerJournalEntry       entry;
-                const ServiceStoreResult found = Ledger::findJournal( connection, record._key, entry ); // 해독을 한 곳에 둔다(읽기 한 번 더 — 검사 작업이라 괜찮다)
-                if ( found != ServiceStoreResult::Ok )
-                {
-                    ++outReport._unreadableRecordCount;
-                    continue;
-                }
-                ++outReport._journalCount;
-                Ledger::addSupply( entry, mapSupply );
+                ++outReport._unreadableRecordCount;
+                return true;
             }
-            if ( static_cast<int32>( listRecord.size() ) < LedgerAuditInternal::kPageSize )
-                break;
-            cursor = listRecord.back()._key;
-        }
+            ++outReport._journalCount;
+            Ledger::addSupply( entry, mapSupply );
+            return true;
+        } );
+        if ( journalRead != ServiceStoreResult::Ok )
+            return journalRead;
 
         for ( const auto& [assetID, supply] : mapSupply )
         {
@@ -116,30 +109,23 @@ namespace sw
             audit._burned += supply._burned;
         }
 
-        cursor.clear();
-        while ( true )
+        const ServiceStoreResult balanceRead = ServiceRecordReader::visitAll( connection, Ledger::getBalanceTable(), "", LedgerAuditInternal::kPageSize,
+                                                                              [&]( const ServiceRecord& record )
         {
-            vector<ServiceRecord>    listRecord;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Ledger::getBalanceTable(), "", cursor, LedgerAuditInternal::kPageSize, SortOrder::Ascending, listRecord )._result;
-            if ( listed != ServiceStoreResult::Ok )
-                return listed;
-            for ( const ServiceRecord& record : listRecord )
+            LedgerHolder  holder;
+            LedgerAssetID assetID;
+            int64         amount   = 0;
+            const bool    bDecoded = Ledger::parseBalanceKey( record._key, holder, assetID ) && Ledger::decodeBalanceRecord( record, amount );
+            if ( bDecoded == false || LedgerAuditInternal::countNegative( holder._kind, amount, outReport ) == false )
             {
-                LedgerHolder  holder;
-                LedgerAssetID assetID;
-                int64         amount   = 0;
-                const bool    bDecoded = Ledger::parseBalanceKey( record._key, holder, assetID ) && Ledger::decodeBalanceRecord( record, amount );
-                if ( bDecoded == false || LedgerAuditInternal::countNegative( holder._kind, amount, outReport ) == false )
-                {
-                    ++outReport._unreadableRecordCount;
-                    continue;
-                }
-                LedgerAuditInternal::getOrCreate( mapAsset, assetID )._held += amount;
+                ++outReport._unreadableRecordCount;
+                return true;
             }
-            if ( static_cast<int32>( listRecord.size() ) < LedgerAuditInternal::kPageSize )
-                break;
-            cursor = listRecord.back()._key;
-        }
+            LedgerAuditInternal::getOrCreate( mapAsset, assetID )._held += amount;
+            return true;
+        } );
+        if ( balanceRead != ServiceStoreResult::Ok )
+            return balanceRead;
 
         outReport._listAsset.reserve( mapAsset.size() );
         for ( auto& [assetID, audit] : mapAsset )

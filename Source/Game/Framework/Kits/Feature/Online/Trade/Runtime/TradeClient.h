@@ -13,7 +13,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeSessionRecord.h"
+#include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeProtocol.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
@@ -54,7 +54,7 @@ namespace sw
      * @class TradeClient
      * @brief 거래 클라이언트입니다.
      */
-    class SW_KIT_API TradeClient final : public OnlineProtocolClient<TradeClient, TradeSessionRecord>
+    class SW_KIT_API TradeClient final : public OnlineProtocolClient<TradeClient, TradeProtocol>
     {
     public:
         /**

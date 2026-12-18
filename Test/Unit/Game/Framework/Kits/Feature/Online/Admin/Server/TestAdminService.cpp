@@ -279,7 +279,7 @@ namespace
             return take();
         }
 
-        void update() { _service.update( kNow ); }
+        void update() { _service.update(); }
     };
 
     AdminRequest makeRequest()

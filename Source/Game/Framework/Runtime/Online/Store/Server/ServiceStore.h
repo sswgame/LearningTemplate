@@ -53,6 +53,13 @@ namespace sw
         Invalid,     ///< 빈 테이블이나 키, 키 규칙이나 상한 위반, 한 트랜잭션에 같은 키 둘, 표 형식으로 쓰지 못한 값
         Corrupt      ///< 읽은 값이 표 형식으로 읽히지 않는다(`ServiceRecordTable::read` 가 오류 로그를 남겼다). 없는 것과 다르다 — 부르는 쪽은 요청을 실패로 돌려준다
     };
+
+    /** @brief `ServiceStoreResult` 의 판정입니다. */
+    struct ServiceStoreResultInfo
+    {
+        /** @brief 읽기가 답을 받았으면 true 입니다. 없는 키(`NotFound`)도 답이고, 그 밖(장애 · 손상)은 요청을 실패로 돌려준다. */
+        [[nodiscard]] static constexpr bool isReadAnswered( ServiceStoreResult result ) { return result == ServiceStoreResult::Ok || result == ServiceStoreResult::NotFound; }
+    };
 } // namespace sw
 
 namespace sw

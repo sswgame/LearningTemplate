@@ -56,20 +56,8 @@ namespace sw
                 expected<void>   settings = entry.readSettings( kitConfig );
                 if ( settings.has_value() == false )
                     return settings;
-                const expected<optional<AbsolutePath>> providersFile = entry.resolveFile( kitConfig._platformProvidersFile, "_platformProvidersFile" );
-                if ( providersFile.has_value() == false )
-                    return unexpected( providersFile.error() );
-                const expected<optional<AbsolutePath>> trustFile = entry.resolveFile( kitConfig._platformTrustFile, "_platformTrustFile" );
-                if ( trustFile.has_value() == false )
-                    return unexpected( trustFile.error() );
                 LoginLogicDesc loginSettings;
                 static_cast<LoginPolicy&>( loginSettings ) = kitConfig._login;
-                loginSettings._attemptBurst                = kitConfig._attemptBurst;
-                loginSettings._maxConcurrentPasswordHashes = kitConfig._maxConcurrentPasswordHashes;
-                loginSettings._maxQueuedPasswordHashes     = kitConfig._maxQueuedPasswordHashes;
-                loginSettings._sharedAttemptLimit          = kitConfig._sharedAttemptLimit;
-                loginSettings._sharedAttemptWindow         = kitConfig._sharedAttemptWindow;
-                loginSettings._loginNonceLifetime          = kitConfig._loginNonceLifetime;
                 // 개발 설정은 DevOnline 단위가 있을 때만 받는다 — 그 단위가 없는 구성(배포)은 기동 오류다.
                 const bool bDevOption = kitConfig._bLightPasswordHash || kitConfig._listSeedTestAccount.empty() == false;
                 if ( bDevOption )
@@ -87,10 +75,8 @@ namespace sw
                 // 쓸 매개변수로 Argon2id 를 한 번 돌려 본다. 못 쓰는 OpenSSL(3.2 미만)이면 서버가 뜬 뒤 가입 · 로그인이 모두 kUnavailable 이 되니 여기서 멈춘다. 대체 해시는 두지 않는다.
                 if ( _hasher.isPasswordHashSupported( loginSettings._passwordHashParams ) == false )
                     return unexpected( Error{ ErrorKind::Unsupported, "the network security provider cannot compute Argon2id with the configured parameters (OpenSSL 3.2 or later is required)" } );
-                const string&  ticketKeyEnvironment     = kitConfig._ticketKeySecretEnvironment;
-                const string&  linkSecretKeyEnvironment = kitConfig._linkSecretKeySecretEnvironment;
                 uint8          arrTicketKey[LoginTicketAuthority::kMasterKeySize];
-                expected<void> result = LoginTicketAuthority::readMasterKey( ticketKeyEnvironment, arrTicketKey );
+                expected<void> result = LoginTicketAuthority::readMasterKey( kitConfig._ticketKeySecretEnvironment, arrTicketKey );
                 if ( result.has_value() == false )
                     return result;
                 // 비밀번호 해시는 작업 풀 위의 줄에서 돈다 — 이 프로세스(전용 서버 · 프로세스 안 서버 · 부하 봇은 엔진을 세운다)에 작업 풀이 없으면 기동 오류다(감사 O-3).
@@ -103,7 +89,7 @@ namespace sw
                     return loginReady;
                 // 여기부터 실패하면 세운 로그인 서비스를 스스로 내린다 — 초기화에 실패한 키트는 shutdown 을 받지 않는다.
                 expected<void> assembled =
-                    createPlatformProviders( *providersFile, *trustFile, linkSecretKeyEnvironment, context )
+                    createPlatformProviders( entry, context, kitConfig )
                         .and_then( [&]
                 { return exposeAccount( context, entry, kitConfig ); } )
                         .and_then( [&]
@@ -160,10 +146,8 @@ namespace sw
             [[nodiscard]] expected<void> exposeAccount( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const AccountKitConfig& kitConfig )
             {
                 _loginLogic.setRemoteConfig( context._pRemoteConfig );
-                AccountServiceDesc serverSettings;
-                static_cast<AccountServicePolicy&>( serverSettings ) = kitConfig._server;
-                AccountService& accountService                       = _accountService.emplace( context._metricRegistry );
-                accountService.initialize( &_loginLogic, serverSettings );
+                AccountService& accountService = _accountService.emplace( context._metricRegistry );
+                accountService.initialize( &_loginLogic, kitConfig._server );
                 return registerServerService( context, entry, &accountService )
                     .and_then( [&]
                 { return exposeInterface<IAccountDirectory>( context, entry, _loginLogic ); } )
@@ -178,12 +162,9 @@ namespace sw
             }
 
             /** @brief 제공자 설정 파일을 읽어 제공자를 만들고 로그인 서비스에 등록합니다. 파일을 정하지 않았으면 외부 로그인이 없습니다. */
-            [[nodiscard]] expected<void> createPlatformProviders( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const string& linkSecretKeyEnvironment,
-                                                                  const OnlineServerKitContext& context )
+            [[nodiscard]] expected<void> createPlatformProviders( const OnlineServerKitEntry& entry, const OnlineServerKitContext& context, const AccountKitConfig& kitConfig )
             {
-                HTTP2ConnectionDesc http2Settings;
-                http2Settings._maxControlRepliesPerSecond = context._pConfig->_maxHTTP2ControlRepliesPerSecond;
-                expected<void> result                     = _platformProviders.initialize( providersFile, trustFile, context._clock, http2Settings );
+                expected<void> result = _platformProviders.initialize( entry, context, kitConfig._platformProvidersFile, kitConfig._platformTrustFile );
                 if ( result.has_value() == false )
                     return result;
                 bool bNeedsSecretVault = false;
@@ -196,10 +177,10 @@ namespace sw
                 if ( bNeedsSecretVault == false )
                     return {};
                 // 탈퇴 때 토큰을 철회하는 제공자가 있다 — 연동 비밀을 암호화할 키가 반드시 있어야 한다(개발용 키로 대신하지 않는다).
-                if ( linkSecretKeyEnvironment.empty() )
+                if ( kitConfig._linkSecretKeySecretEnvironment.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a login provider revokes link secrets on account deletion - set _linkSecretKeySecretEnvironment" } );
                 uint8          arrVaultKey[LoginSecretVault::kKeySize];
-                expected<void> readMasterKeyResult = LoginTicketAuthority::readMasterKey( linkSecretKeyEnvironment, arrVaultKey );
+                expected<void> readMasterKeyResult = LoginTicketAuthority::readMasterKey( kitConfig._linkSecretKeySecretEnvironment, arrVaultKey );
                 if ( readMasterKeyResult.has_value() == false )
                     return readMasterKeyResult;
                 _secretVault.initialize( &game::getSubsystem<INetSecurityProvider>(), arrVaultKey );

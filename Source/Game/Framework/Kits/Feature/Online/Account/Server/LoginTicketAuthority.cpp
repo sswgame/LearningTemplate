@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 
 #include "Core/Base/CharUtil.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Memory/Memory.h"
@@ -155,7 +156,7 @@ namespace sw
             return {};
         }
         SecretText secret;
-        if ( ServerSecret::read( environment, secret ) == false || secret.empty() )
+        if ( ServerSecret::read( environment, Requirement::Required, secret ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the game ticket master key environment variable is not set", environment } );
         if ( parseMasterKeyHex( secret.reveal(), outArrKey ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the game ticket master key must be 64 hexadecimal digits (32 bytes)" } );

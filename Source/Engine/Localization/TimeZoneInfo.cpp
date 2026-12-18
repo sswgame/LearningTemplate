@@ -3,6 +3,7 @@
 #include "Engine/Localization/TimeZoneInfo.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/CalendarDate.h"
 
@@ -46,7 +47,7 @@ namespace sw
                 if ( zone._daylightRule == DaylightRule::None )
                     return false;
                 const int64 standardSeconds = static_cast<int64>( zone._standardOffsetMinutes ) * constant::time::kSecondsPerMinute;
-                const int32 year            = static_cast<int32>( CalendarDate::fromUnixDays( CalendarDate::floorDivide( unixSeconds + standardSeconds, constant::time::kSecondsPerDay ) )._year );
+                const int32 year            = static_cast<int32>( CalendarDate::fromUnixDays( MathUtil::floorDivide( unixSeconds + standardSeconds, constant::time::kSecondsPerDay ) )._year );
                 int64       startSeconds{ 0 };
                 int64       endSeconds{ 0 };
                 if ( zone._daylightRule == DaylightRule::UnitedStates )
@@ -95,10 +96,10 @@ namespace sw
 
     TextDateTime TimeZoneInfo::convertUnixMilliseconds( int64 unixMilliseconds, const TimeZoneInfo& zone )
     {
-        const int64 unixSeconds   = CalendarDate::floorDivide( unixMilliseconds, constant::time::kMillisecondsPerSecond );
+        const int64 unixSeconds   = MathUtil::floorDivide( unixMilliseconds, constant::time::kMillisecondsPerSecond );
         const int32 offsetMinutes = computeOffsetMinutes( unixSeconds, zone );
         const int64 localSeconds  = unixSeconds + static_cast<int64>( offsetMinutes ) * constant::time::kSecondsPerMinute;
-        const int64 days          = CalendarDate::floorDivide( localSeconds, constant::time::kSecondsPerDay );
+        const int64 days          = MathUtil::floorDivide( localSeconds, constant::time::kSecondsPerDay );
         const int64 secondOfDay   = localSeconds - days * constant::time::kSecondsPerDay;
 
         const CalendarDate date = CalendarDate::fromUnixDays( days );

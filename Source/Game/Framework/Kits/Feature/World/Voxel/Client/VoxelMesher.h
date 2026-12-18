@@ -18,7 +18,8 @@ namespace sw
 
     /**
      * @brief 청크 메시입니다. 반투명 블록(색 알파가 1보다 작은 물과 유리)은 따로 모아 투명 머티리얼로 그립니다.
-     * @details 정점 `_uv` 는 아틀라스 좌표가 아니라 `타일 칸(열, 행) × VoxelMesher::kTileUVStride + 면 안 블록 좌표` 다. 셰이더(voxel_blocks.hlsl)가 풀어 타일을 블록마다 되풀이한다.
+     * @details 정점은 엔진이 메시를 짓는 정점(`MeshBuildVertex`) 그대로다 — 메시에 옮겨 담지 않고 넘긴다. `_uv` 는 아틀라스 좌표가 아니라
+     *          `타일 칸(열, 행) × VoxelMesher::kTileUVStride + 면 안 블록 좌표` 다. 셰이더(voxel_blocks.hlsl)가 풀어 타일을 블록마다 되풀이한다.
      */
     struct VoxelChunkMesh
     {

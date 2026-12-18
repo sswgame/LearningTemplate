@@ -17,15 +17,8 @@ namespace sw
 namespace sw
 {
     SocialClient::SocialClient()
-        : _notificationConsumerLock{}
-        , _notificationBuffer{}
+        : _notificationBuffer{}
     {
-    }
-
-    void SocialClient::onPush( SocialMethod::Notification, const SocialNotification& body )
-    {
-        SocialNotification notification = body;
-        _notificationBuffer.push( std::move( notification ) );
     }
 } // namespace sw
 

@@ -53,9 +53,13 @@ namespace sw
         void onAccountJoined( OnlineServiceHost& host, AccountID accountID ) override;
         void onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override;
 
-    private:
-        /** @brief 완료 하나를 그 메서드의 응답 타입(`_operation`)으로 끝냅니다. 공통 범주면 공통 오류입니다. */
-        void respondCompletion( LeaderboardCompletion& completion );
+        // 완료를 호출의 메서드가 정한 응답 타입으로 옮긴다(`completeByMethod`)
+        static void fillReply( LeaderboardSubmitReply& reply, LeaderboardCompletion& completion );
+        static void fillReply( LeaderboardEntriesReply& reply, LeaderboardCompletion& completion );
+        static void fillReply( LeaderboardStatsReply& reply, LeaderboardCompletion& completion );
+        static void fillReply( LeaderboardAchievementsReply& reply, LeaderboardCompletion& completion );
+        static void fillReply( LeaderboardProgressReply& reply, LeaderboardCompletion& completion );
+        static void fillReply( LeaderboardSeasonReply& reply, LeaderboardCompletion& completion );
 
     private:
         vector<LeaderboardCompletion> _listCompletionScratch;

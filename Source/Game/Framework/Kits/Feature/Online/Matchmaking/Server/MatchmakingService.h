@@ -93,11 +93,11 @@ namespace sw
         /** @brief 이 서버 계정 @p recipientID 가 받은 파티 스냅숏으로 파티 채널 멤버를 맞춥니다. 멤버가 비었으면 빠진 것이다. */
         void syncPartyChannel( AccountID recipientID, const PartySnapshot& party );
         /**
-         * @brief 알림 @p kind 를 한 번 인코딩해 받는 계정마다 이 서버면 B 로 보내고, 없으면 다른 서버로 중계합니다(`AccountPresence::sendRemotePushFrom`). 정의는 `.cpp` 에만 있습니다.
+         * @brief 알림 @p pushName 을 한 번 인코딩해 받는 계정마다 이 서버면 B 로 보내고, 없으면 다른 서버로 중계합니다(`AccountPresence::sendRemotePushFrom`). 정의는 `.cpp` 에만 있습니다.
          * @details @p senderID 는 알림을 낳은 계정(파티 초대한 사람)이고 받는 계정이 막았으면 받는 서버가 거른다(`OnlineServiceHost::sendPushFrom`). 시스템 알림은 `kInvalidAccountID` 입니다.
          */
         template <typename TBody>
-        void push( OnlineServiceHost& host, AccountID senderID, span<const AccountID> listRecipientID, uint16 kind, const TBody& message );
+        void push( OnlineServiceHost& host, AccountID senderID, span<const AccountID> listRecipientID, MatchmakingPushName pushName, const TBody& message );
 
     private:
         vector<PartyLobbyCompletion>               _listPartyCompletionScratch;

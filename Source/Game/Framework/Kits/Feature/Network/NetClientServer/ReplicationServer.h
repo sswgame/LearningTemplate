@@ -61,35 +61,17 @@ namespace sw
         IReplicationPolicy( const IReplicationPolicy& )            = default;
         IReplicationPolicy& operator=( const IReplicationPolicy& ) = default;
 
-        /** @brief 이 클라이언트에게 이 복제 객체를 보내야 하면 true 를 반환합니다. 보내지 않으면 클라이언트에서 그 복제 객체가 사라집니다. */
-        virtual bool isRelevant( int32 connectionID, const NetObjectState& netObject ) const
-        {
-            (void)connectionID;
-            (void)netObject;
-            return true;
-        }
         /**
-         * @brief 스냅샷마다 쌓는 우선도를 반환합니다. 클수록 자주 보냅니다.
-         * @details 쌓인 우선도가 큰 복제 객체부터 예산에 싣고, 실으면 0으로 되돌린다.
-         *          예산이 항상 차 있어도 낮은 우선도가 계속 쌓이므로 언젠가는 전송된다(`NetPrioritizer`).
-         *          우선도 1인 복제 객체는 우선도 10인 복제 객체가 예산을 채우는 틱 열 번에 한 번쯤 전송된다.
-         */
-        virtual float32 computePriority( int32 connectionID, const NetObjectState& netObject ) const
-        {
-            (void)connectionID;
-            (void)netObject;
-            return 1.0f;
-        }
-        /**
-         * @brief 관련 여부와 우선도를 함께 구합니다. 답은 `isRelevant` · `computePriority` 와 같아야 합니다.
-         * @details 복제 객체 × 연결마다 불리므로 두 질문이 같은 표를 찾는 정책은 한 번에 답하게 재정의한다(`InterestReplicationPolicy`).
+         * @brief 이 클라이언트에게 이 복제 객체를 보낼지와 스냅샷마다 쌓을 우선도를 구합니다. 기본은 모두 보내고 우선도는 1 이다.
+         * @details 보내지 않으면 클라이언트에서 그 복제 객체가 사라진다. 우선도가 클수록 자주 보낸다: 쌓인 우선도가 큰 복제 객체부터 예산에 싣고 실으면 0 으로 되돌리므로,
+         *          예산이 늘 차 있어도 낮은 우선도가 쌓여 언젠가는 전송된다(`NetPrioritizer`). 복제 객체 × 연결마다 불리므로 두 답을 한 번에 낸다.
          * @return 관련 있으면 true 이고 @p outPriority 를 채웁니다.
          */
         virtual bool evaluateNetObject( int32 connectionID, const NetObjectState& netObject, float32& outPriority ) const
         {
-            if ( isRelevant( connectionID, netObject ) == false )
-                return false;
-            outPriority = computePriority( connectionID, netObject );
+            (void)connectionID;
+            (void)netObject;
+            outPriority = 1.0f;
             return true;
         }
         /**
@@ -194,15 +176,15 @@ namespace sw
         void onPeerLeftWorld( int32 connectionID ) override;
 
         /**
-         * @brief 그 틱의 입력을 꺼냅니다. 아직 도착하지 않았으면 가장 최근 입력을 반복하고 @p outbExact 를 false 로 둡니다. 받은 입력이 하나도 없으면 false 를 반환합니다.
-         * @details 그 틱까지는 처리한 것으로 본다. 그 틱 이전의 입력은 더 받지 않고, 스냅샷의 확인 틱도 다음 틱으로 넘어간다.
-         */
-        /**
          * @brief 이 연결에서 받아 둔 가장 오래된 입력 틱입니다. 없으면 비어 있습니다.
          * @details 클라이언트는 접속 전에도 틱을 세므로 첫 입력의 틱을 서버가 미리 알 수 없다. 조종을 맡을 때 여기서 시작한다.
          */
         [[nodiscard]] optional<uint32> findOldestInputTick( int32 connectionID ) const;
-        [[nodiscard]] bool             popInput( int32 connectionID, uint32 tick, vector<uint8>& outInputBuffer, bool& outbExact );
+        /**
+         * @brief 그 틱의 입력을 꺼냅니다. 아직 도착하지 않았으면 가장 최근 입력을 반복하고 @p outbExact 를 false 로 둡니다. 받은 입력이 하나도 없으면 false 를 반환합니다.
+         * @details 그 틱까지는 처리한 것으로 본다. 그 틱 이전의 입력은 더 받지 않고, 스냅샷의 확인 틱도 다음 틱으로 넘어간다.
+         */
+        [[nodiscard]] bool popInput( int32 connectionID, uint32 tick, vector<uint8>& outInputBuffer, bool& outbExact );
         /**
          * @brief `popInput` 의 바이트를 의도와 근접 맞음 주장으로 읽습니다. 클라이언트의 `ReplicationClient::sendIntent` 와 짝입니다.
          * @details 되풀이한 입력(@p outbExact 가 false)이면 발동 비트 · 발동 순간의 시선 · 주장을 지웁니다 — 한 번 누름 · 한 번 맞음이 두 번 되지 않게. 받은 입력이 없거나 깨졌으면 false 이고

@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
@@ -17,6 +18,7 @@ namespace sw
         struct StoreReceiptValidatorInternal
         {
             static constexpr size_t kMaxNotifiedRefundCount = 100000; ///< 겹친 조회에서 같은 거래를 두 번 알리지 않으려고 기억하는 상한
+            static constexpr size_t kMaxNumericIDSize       = 20;     ///< uint64 의 최대 자릿수
 
             /** @brief 겹친 조회에서 같은 환불을 가르는 키입니다. 같은 거래의 부분 환불은 id 가 달라 따로 알린다. */
             static string makeNotifiedKey( const ReceiptRefundNotification& notification )
@@ -46,6 +48,7 @@ namespace sw
         , _start{}
         , _cursor{}
         , _bInFlight{ SW_FALSE }
+        , _bIncomplete{ SW_FALSE }
     {
     }
 
@@ -56,8 +59,9 @@ namespace sw
         _bInFlight = SW_TRUE;
         _next      = now + _interval;
         if ( _cursor != UnixMilliseconds{} )
-            return true; // 잘린 조회를 잇는다 — 끝 시각은 처음 정한 그대로다
-        _start = now;
+            return true;         // 잘린 조회를 잇는다 — 끝 시각도, 앞 쪽의 읽지 못한 표시도 그대로다
+        _bIncomplete = SW_FALSE; // 실패로 끝난 조회의 표시가 새 조회의 구간을 묶지 않게 한다
+        _start       = now;
         if ( _last == UnixMilliseconds{} )
             _last = now;
         return true;
@@ -96,8 +100,9 @@ namespace sw
 
     void ReceiptPollWindow::finishIncomplete()
     {
-        _cursor    = UnixMilliseconds{};
-        _bInFlight = SW_FALSE;
+        _cursor      = UnixMilliseconds{};
+        _bInFlight   = SW_FALSE;
+        _bIncomplete = SW_FALSE;
     }
 
     void ReceiptPollWindow::continueFrom( UnixMilliseconds cursor )
@@ -120,7 +125,6 @@ namespace sw
         , _deliveryResultBuffer{}
         , _uniqueSetNotifiedRefund{}
         , _pHTTPClient{ pHTTPClient }
-        , _bRefundIncomplete{ SW_FALSE }
         , _bStopped{ SW_FALSE }
         , _bCursorRestored{ SW_FALSE }
         , _bCursorMoved{ SW_FALSE }
@@ -141,6 +145,18 @@ namespace sw
             return false;
         _bCursorMoved = SW_FALSE;
         outLastRead   = _refundWindow.getLastRead();
+        return true;
+    }
+
+    bool StoreReceiptValidator::isNumericID( string_view text )
+    {
+        if ( text.empty() || text.size() > StoreReceiptValidatorInternal::kMaxNumericIDSize )
+            return false;
+        for ( const utf8 character : text )
+        {
+            if ( StringUtil::isDigitChar( character ) == false )
+                return false;
+        }
         return true;
     }
 
@@ -212,7 +228,6 @@ namespace sw
 
     void StoreReceiptValidator::addRefund( ReceiptRefundNotification notification )
     {
-        notification._storeName = getStoreName();
         if ( notification.isValid() == false )
             return;
         string key = StoreReceiptValidatorInternal::makeNotifiedKey( notification );
@@ -242,11 +257,11 @@ namespace sw
         return result;
     }
 
-    void StoreReceiptValidator::completeRetry( const ReceiptCall& call, string failureText )
+    void StoreReceiptValidator::completeRetry( const ReceiptCall& call, string_view failureText )
     {
         ReceiptValidationResult result = makeResult( call );
         result._status                 = ReceiptStatus::Retry;
-        result._failureText            = std::move( failureText );
+        result._failureText            = string( failureText );
         _completionBuffer.push( std::move( result ) );
     }
 
@@ -314,7 +329,7 @@ namespace sw
         {
             case ReceiptCall::Kind::Validate:
             {
-                completeRetry( call, string( reason ) );
+                completeRetry( call, reason );
                 break;
             }
             case ReceiptCall::Kind::ConfirmDelivery:
@@ -358,7 +373,7 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax256> reason;
                 reason.appendFormat( "%# answered status %#", getStoreName(), response.getStatusCode() );
-                completeRetry( call, string( reason.view() ) );
+                completeRetry( call, reason.view() );
                 return;
             }
             case ReceiptResponseKind::CredentialRejected:
@@ -366,7 +381,7 @@ namespace sw
                 onCredentialRejected( response );
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%# rejected our credentials (status %#)", getStoreName(), response.getStatusCode() );
-                completeRetry( call, string( textBuilder.view() ) );
+                completeRetry( call, textBuilder.view() );
                 return;
             }
             case ReceiptResponseKind::Refused:
@@ -390,7 +405,7 @@ namespace sw
             // 2xx 인데 읽을 수 없다 — 영수증이 없다는 답이 아니다(프록시 · 잘린 몸). Invalid 면 결제한 사람의 영수증을 버린다.
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "%# answered a body that is not JSON", getStoreName() );
-            completeRetry( call, string( textBuilder.view() ) );
+            completeRetry( call, textBuilder.view() );
             return;
         }
         ReceiptOrderInfo info;
@@ -483,7 +498,7 @@ namespace sw
         ReceiptRefundPage page;
         parseRefundPage( document.getRoot(), now, page );
         if ( page._bIncomplete == SW_TRUE )
-            _bRefundIncomplete = SW_TRUE;
+            _refundWindow.markIncomplete();
         if ( page._nextPageToken.empty() == false )
         {
             const bool bLooping = page._nextPageToken == call._pageToken || call._page + 1 >= kMaxRefundPages;
@@ -511,9 +526,8 @@ namespace sw
             _refundWindow.finishFailed();
             return;
         }
-        if ( _bRefundIncomplete == SW_TRUE )
+        if ( _refundWindow.isIncomplete() )
         {
-            _bRefundIncomplete = SW_FALSE;
             _refundWindow.finishIncomplete(); // 끝까지 갔지만 읽지 못한 항목이 있다 — 그 항목을 지나치지 않게 처음부터 다시 읽는다
             return;
         }
@@ -582,16 +596,15 @@ namespace sw
         // 날아가던 검증은 같은 영수증으로 다시 시도하게 Retry 로 끝낸다. 지급 알림(저장소에 남아 있다) · 조회는 다음 기동의 일이다.
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "%# validation was interrupted by shutdown", getStoreName() );
-        const string text{ textBuilder.view() };
         for ( const auto& [requestID, call] : _mapRequestToCall )
         {
             if ( call._kind == ReceiptCall::Kind::Validate )
-                completeRetry( call, text );
+                completeRetry( call, textBuilder.view() );
         }
         for ( const ReceiptCall& call : _listWaiting )
         {
             if ( call._kind == ReceiptCall::Kind::Validate )
-                completeRetry( call, text );
+                completeRetry( call, textBuilder.view() );
         }
         _mapRequestToCall.clear();
         _listWaiting.clear();

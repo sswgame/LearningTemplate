@@ -8,6 +8,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
+
 #include <algorithm>
 
 namespace sw
@@ -118,10 +120,9 @@ namespace sw
             }
             return;
         }
-        // 내림차순 — 커서 바로 앞(커서가 없으면 접두어 범위 끝)에서 거꾸로 순회한다. 키는 ASCII(키 규칙)라 접두어 + 0x7F 가 범위 끝이다.
-        string upperKey{ keyPrefix };
-        upperKey.push_back( static_cast<utf8>( 0x7F ) );
-        auto it = cursorKey.empty() ? entries.upper_bound( string_view{ upperKey } ) : entries.lower_bound( cursorKey );
+        // 내림차순 — 커서 바로 앞(커서가 없으면 접두어 범위 끝)에서 거꾸로 순회한다.
+        const string upperKey = ServiceKeyUtil::makePrefixUpperBound( keyPrefix );
+        auto         it       = cursorKey.empty() ? entries.upper_bound( string_view{ upperKey } ) : entries.lower_bound( cursorKey );
         while ( it != entries.begin() && addedCount < maxCount )
         {
             --it;

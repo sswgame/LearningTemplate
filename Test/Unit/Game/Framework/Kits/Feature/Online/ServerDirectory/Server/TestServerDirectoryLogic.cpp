@@ -204,6 +204,17 @@ namespace
             return finishOne();
         }
 
+        /** @brief 다른 서버가 쓴 것처럼 서비스를 거치지 않고 끝이 없는 공지 @p firstID .. @p lastID 를 넣습니다. */
+        void writeAnnouncementRange( uint64 firstID, uint64 lastID )
+        {
+            for ( uint64 announcementID = firstID; announcementID <= lastID; ++announcementID )
+            {
+                ServiceTransaction transaction;
+                transaction.put( ServerDirectoryLogic::getAnnouncementTable(), ServiceKeyUtil::makeHex64( announcementID ), makeAnnouncement( announcementID, kNow - Duration::fromMilliseconds( 1 ), UnixMilliseconds{} ), 0 );
+                SW_REQUIRE_TRUE( _database.commit( transaction ) == ServiceStoreResult::Ok );
+            }
+        }
+
         /** @brief 다른 서버가 쓴 것처럼 서비스를 거치지 않고 점검을 넣습니다. */
         void writeMaintenanceDirectly( const MaintenanceWindow& window )
         {
@@ -423,7 +434,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, StoreFailuresKeepPreviousState )
 /** @brief [ServerDirectoryLogicTest] 손상 레코드: 규칙을 어긴 레코드가 있으면 그 읽기 전체를 버리고 있던 값을 지킨다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, BadRecordKeepsPreviousState )
 {
-    SW_EXPECT_LOG( "ServerDirectoryLogic.ServerDirectoryMaintenanceRecord" );
+    SW_EXPECT_LOG( "ServerDirectoryLogic.RecordBreaksWriteRules" );
     DirectoryServiceFixture rig;
     const UnixMilliseconds  now{ kNow };
     SW_REQUIRE_TRUE( rig.setMaintenance( makeWindow() ) == ServerDirectoryResult::Ok );
@@ -434,6 +445,25 @@ SW_TEST_CASE( ServerDirectoryLogicTest, BadRecordKeepsPreviousState )
     rig.update( kNow );
     SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
     SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
+}
+
+/** @brief [ServerDirectoryLogicTest] 공지 표가 읽기 상한(128)에 닿으면 새 공지 게시를 거절하고, 넘쳐도 점검은 반영한다 — 공지가 점검 · 기동을 막지 않는다 */
+SW_TEST_CASE( ServerDirectoryLogicTest, AnnouncementOverflowDoesNotBlockMaintenance )
+{
+    SW_EXPECT_LOG( "ServerDirectoryLogic.TableTooLarge" );
+    DirectoryServiceFixture rig;
+    const UnixMilliseconds  now{ kNow };
+    rig.writeAnnouncementRange( 1, 128 );
+    rig._service.notifyChanged();
+    rig.update( kNow );
+    SW_EXPECT_TRUE( rig.postAnnouncement( makeAnnouncement( 500 ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( rig.postAnnouncement( makeAnnouncement( 7 ) ) == ServerDirectoryResult::Ok ); // 있는 공지를 고치는 것은 받는다
+
+    rig.writeAnnouncementRange( 129, 129 ); // 다른 서버가 넘겼다
+    rig.writeMaintenanceDirectly( makeWindow() );
+    rig._service.notifyChanged();
+    rig.update( kNow );
+    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
 }
 
 /**

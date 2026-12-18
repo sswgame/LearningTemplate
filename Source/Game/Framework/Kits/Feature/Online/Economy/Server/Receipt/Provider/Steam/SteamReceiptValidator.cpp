@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Steam/SteamReceiptValidator.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/CalendarDate.h"
@@ -98,8 +99,7 @@ namespace sw
     {
         struct SteamReceiptValidatorInternal
         {
-            static constexpr size_t      kMaxOrderIDSize = 20;
-            static constexpr const utf8* kMalformedText  = "steam answered a body with missing or malformed fields";
+            static constexpr const utf8* kMalformedText = "steam answered a body with missing or malformed fields";
 
             /** @brief 답의 머리를 읽습니다. 뿌리 · `response` 가 객체가 아니거나 `result` 가 없으면 nullopt 입니다(오류 글은 `JSONFields` 가 남겼다). */
             static optional<SteamAnswerHead> readHead( const JSONValue& root )
@@ -109,19 +109,6 @@ namespace sw
                 if ( answer._bValid == false )
                     return nullopt;
                 return std::move( answer._value._response );
-            }
-
-            /** @brief 비어 있지 않고 모두 십진 숫자면 true 입니다. 부호 · 공백을 받아 주는 `StringUtil::parseInt64` 앞에서 거른다. */
-            static bool isAllDigits( string_view text )
-            {
-                if ( text.empty() )
-                    return false;
-                for ( const utf8 character : text )
-                {
-                    if ( character < '0' || character > '9' )
-                        return false;
-                }
-                return true;
             }
         };
     } // namespace
@@ -139,11 +126,6 @@ namespace sw
     }
 
     SteamReceiptValidator::~SteamReceiptValidator() = default; // 키는 _settings 의 SecretText 가 지운다
-
-    bool SteamReceiptValidator::isOrderID( string_view text )
-    {
-        return text.size() <= SteamReceiptValidatorInternal::kMaxOrderIDSize && SteamReceiptValidatorInternal::isAllDigits( text );
-    }
 
     ReceiptStatus SteamReceiptValidator::mapOrderStatus( string_view status )
     {
@@ -173,7 +155,6 @@ namespace sw
 
     bool SteamReceiptValidator::parseTime( string_view text, UnixMilliseconds& outTime )
     {
-        using Internal = SteamReceiptValidatorInternal;
         if ( text.size() > 0 && text.back() == 'Z' )
             text.remove_suffix( 1 );
         const bool bShapeOk = text.size() == 19 && text[4] == '-' && text[7] == '-' && text[10] == 'T' && text[13] == ':' && text[16] == ':';
@@ -185,7 +166,7 @@ namespace sw
         for ( int32 index = 0; index < 6; ++index )
         {
             const string_view field = text.substr( arrStart[index], arrSize[index] );
-            if ( Internal::isAllDigits( field ) == false || StringUtil::parseInt64( field, arrField[index] ) == false )
+            if ( isNumericID( field ) == false || StringUtil::parseInt64( field, arrField[index] ) == false ) // 부호 · 공백을 받아 주는 `parseInt64` 앞에서 거른다
                 return false;
         }
         const bool bRangeOk = 1 <= arrField[1] && arrField[1] <= 12 && 1 <= arrField[2] && arrField[2] <= 31 && arrField[3] <= 23 && arrField[4] <= 59 && arrField[5] <= 60;
@@ -201,7 +182,7 @@ namespace sw
     string SteamReceiptValidator::formatTime( UnixMilliseconds time )
     {
         const int64                             totalSec = time.toSeconds();
-        const int64                             days     = CalendarDate::floorDivide( totalSec, constant::time::kSecondsPerDay );
+        const int64                             days     = MathUtil::floorDivide( totalSec, constant::time::kSecondsPerDay );
         const int64                             secOfDay = totalSec - days * constant::time::kSecondsPerDay;
         const CalendarDate                      date     = CalendarDate::fromUnixDays( days );
         StringBuilder<constant::buffer::kMax64> text;
@@ -229,7 +210,7 @@ namespace sw
 
     expected<void> SteamReceiptValidator::readPayload( string_view payload, ReceiptQuery& outQuery ) const
     {
-        if ( isOrderID( payload ) == false )
+        if ( isNumericID( payload ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "steam receipt must be the numeric order id" } );
         outQuery._transactionID = string( payload );
         return {};
@@ -331,7 +312,7 @@ namespace sw
             const bool             bPartial      = isPartialRefundStatus( order._status );
             const UnixMilliseconds refunded      = bHasTime ? orderTime : now;
             const bool             bRefundStatus = bWhole || bPartial;
-            if ( bRefundStatus == false || isOrderID( order._orderID ) == false ) // 지급 때의 거래 id 는 늘 주문 번호다 — 다른 모양은 깨진 줄이다
+            if ( bRefundStatus == false || isNumericID( order._orderID ) == false ) // 지급 때의 거래 id 는 늘 주문 번호다 — 다른 모양은 깨진 줄이다
                 continue;
             if ( bWhole )
             {

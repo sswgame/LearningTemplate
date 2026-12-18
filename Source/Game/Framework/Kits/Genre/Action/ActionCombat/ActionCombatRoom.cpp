@@ -398,34 +398,10 @@ namespace sw
 
     AABB ActionCombatRoom::playerAttackBox( float32 x, float32 y, FacingDirection facing ) const
     {
-        float32 ox{ 0.0f };
-        float32 oy{ 0.0f };
-        switch ( facing )
-        {
-            case FacingDirection::Up:
-            {
-                oy = -0.85f;
-                break;
-            }
-            case FacingDirection::Down:
-            {
-                oy = 0.85f;
-                break;
-            }
-            case FacingDirection::Left:
-            {
-                ox = -0.85f;
-                break;
-            }
-            case FacingDirection::Right:
-            {
-                ox = 0.85f;
-                break;
-            }
-        }
+        constexpr float32 reach   = 0.85f; ///< 바라보는 쪽으로 상자 가운데를 내미는 거리
         constexpr float32 radius  = 0.45f;
-        const float32     centerX = x + ox;
-        const float32     centerY = y + oy;
+        const float32     centerX = x + reach * static_cast<float32>( FacingDirectionInfo::getStepX( facing ) );
+        const float32     centerY = y + reach * static_cast<float32>( FacingDirectionInfo::getStepY( facing ) );
         return AABB{
             float3{centerX - radius, 0.0f, centerY - radius},
             float3{centerX + radius, 1.0f, centerY + radius}

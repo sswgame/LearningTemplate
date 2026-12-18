@@ -51,8 +51,8 @@ namespace sw
         [[nodiscard]] bool sampleAt( float64 tick, uint32 netObjectID, LagRecord& outRecord ) const;
         /** @brief 지금도 있고 그 시각에도 있던 몸의 표본을 모두 @p outListRecord 에 모읍니다(@p ignoreNetObjectID 는 뺀다). 쓰러진 몸은 지금 없으므로 들지 않습니다. */
         void collectAt( float64 tick, uint32 ignoreNetObjectID, vector<LagRecord>& outListRecord ) const;
-        /** @brief 광선과 캡슐 · 구 몸의 첫 교차 거리입니다. 닿지 않으면 false 입니다. */
-        [[nodiscard]] static bool intersectBody( const LagRecord& body, const float3& origin, const float3& direction, float32& outDistance );
+        /** @brief 광선과 캡슐 · 구 몸의 첫 교차 거리입니다. 닿지 않거나 광선의 출발점이 몸 안이면 false 입니다. */
+        [[nodiscard]] static bool intersectBody( const LagRecord& body, const Ray& ray, float32& outDistance );
         /** @brief 그 시각의 광선 명중을 판정해 가장 가까운 몸을 반환합니다(@p direction 은 단위 벡터). 맞은 몸이 없으면 0을 반환하고 @p outDistance 는 @p maxDistance 입니다. 광선의 출발점이 몸 안이면 그 몸은 맞지 않습니다. */
         uint32 raycastAt( float64 tick, const float3& origin, const float3& direction, float32 maxDistance, uint32 ignoreNetObjectID, float32& outDistance ) const;
         /**

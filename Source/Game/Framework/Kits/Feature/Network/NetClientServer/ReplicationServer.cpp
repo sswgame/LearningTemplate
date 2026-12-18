@@ -7,10 +7,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Character/Hit/MeleeSweepHistory.h"
-
+#include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationIntentWire.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetSendBudget.h"
@@ -223,8 +221,7 @@ namespace sw
         auto   worldIt         = world._listNetObject.begin();
         for ( const RelevantRecord& record : client._listLastRelevant )
         {
-            worldIt = std::lower_bound( worldIt, world._listNetObject.end(), record._netObjectID, []( const NetObjectState& netObject, uint32 id )
-            { return netObject._netObjectID < id; } );
+            worldIt = std::lower_bound( worldIt, world._listNetObject.end(), record._netObjectID, Ascending<&NetObjectState::_netObjectID>{} );
             if ( worldIt == world._listNetObject.end() )
                 break;
             if ( worldIt->_netObjectID != record._netObjectID || isNetObjectDormant( *worldIt ) == false )
@@ -394,36 +391,22 @@ namespace sw
         ClientState* const pClient = _clientTable.find( connectionID );
         if ( pClient == nullptr || takeInput( *pClient, tick, outbExact ) == false )
             return false;
-        ClientState&  client     = *pClient;
-        const int32   inputBytes = static_cast<int32>( client._lastInput.size() );
-        BitReader     reader( client._lastInput.data(), inputBytes );
-        ControlIntent received;
-        if ( received.read( reader ) == false )
+        ClientState&                            client     = *pClient;
+        const int32                             inputBytes = static_cast<int32>( client._lastInput.size() );
+        BitReader                               reader( client._lastInput.data(), inputBytes );
+        ControlIntent                           received;
+        uint32                                  claimCount      = 0;
+        uint32                                  pawnNetObjectID = 0;
+        const ReplicationIntentWire::ReadResult readResult      = ReplicationIntentWire::read( reader, received, outListClaim, claimCount, pawnNetObjectID );
+        if ( readResult != ReplicationIntentWire::ReadResult::Ok )
         {
             const bool bFirstMalformed = client._malformedIntentCount == 0;
-            if ( bFirstMalformed )
+            if ( bFirstMalformed && readResult == ReplicationIntentWire::ReadResult::BadIntent )
             {
                 SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformed", "ReplicationServer: connection %# sent a malformed control intent for tick %# (%# byte(s))", connectionID, tick,
                                    inputBytes );
             }
-            rejectMalformedIntent( connectionID, client );
-            return false;
-        }
-        const uint32 claimCount = reader.readVarUint<uint32>();
-        bool         bClaimsOk  = reader.hasFailed() == false && claimCount <= static_cast<uint32>( NetClientServerMessage::kMaxClaimsPerIntent );
-        for ( uint32 claimIndex = 0; bClaimsOk && claimIndex < claimCount; ++claimIndex )
-        {
-            MeleeHitClaim claim;
-            bClaimsOk = MeleeHitClaim::read( reader, claim );
-            if ( bClaimsOk )
-                outListClaim.push_back( claim );
-        }
-        const uint32 pawnNetObjectID = bClaimsOk ? reader.readVarUint<uint32>() : 0u;
-        bClaimsOk                    = bClaimsOk && reader.hasFailed() == false;
-        if ( bClaimsOk == false )
-        {
-            outListClaim.clear(); // 반쯤 읽은 주장을 남기지 않는다
-            if ( client._malformedIntentCount == 0 )
+            if ( bFirstMalformed && readResult == ReplicationIntentWire::ReadResult::BadClaims )
                 SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformedClaims", "ReplicationServer: connection %# sent malformed melee claims for tick %# (%# claim(s))", connectionID, tick, claimCount );
             rejectMalformedIntent( connectionID, client );
             return false;
@@ -525,8 +508,7 @@ namespace sw
         _pPolicy->collectWokenNetObjects( _listWokenScratch );
         for ( const uint32 netObjectID : _listWokenScratch )
         {
-            const auto netObjectIt = std::lower_bound( listWorld.begin(), listWorld.end(), netObjectID, []( const NetObjectState& netObject, uint32 id )
-            { return netObject._netObjectID < id; } );
+            const auto netObjectIt = std::lower_bound( listWorld.begin(), listWorld.end(), netObjectID, Ascending<&NetObjectState::_netObjectID>{} );
             if ( netObjectIt != listWorld.end() && netObjectIt->_netObjectID == netObjectID )
                 netObjectIt->_wakeTick = _world._tick;
         }

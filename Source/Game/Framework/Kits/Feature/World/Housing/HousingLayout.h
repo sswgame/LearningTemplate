@@ -193,6 +193,8 @@ namespace sw
          *        어기면 까닭을 남기고 지금 배치를 그대로 둔 채 false 입니다. 되면 이력을 비우고 판이 오른다.
          */
         [[nodiscard]] bool applyPlacements( uint32 nextPlacementID, vector<HousingPlacement> listPlacement );
+        /** @brief id 오름차순 목록 @p listPlacement 에서 @p placementID 가 들 자리입니다(같은 id 가 있으면 그 자리, 없으면 끼울 자리). */
+        [[nodiscard]] static size_t findPlacementSlot( const vector<HousingPlacement>& listPlacement, uint32 placementID );
 
         bool                            canUndo() const { return _editCursor > 0; }
         bool                            canRedo() const { return _editCursor < _listEdit.size(); }

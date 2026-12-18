@@ -115,7 +115,7 @@ namespace sw
 
         struct ChatLogicInternal
         {
-            static constexpr Duration kIndexDay = Duration::fromSeconds( constant::time::kSecondsPerDay ); ///< TTL 색인 줄 하나가 맡는 날짜 폭
+            static constexpr Duration kIndexDay = Duration::fromDays( 1 ); ///< TTL 색인 줄 하나가 맡는 날짜 폭
 
             static UnixMilliseconds getDayEnd( UnixMilliseconds sent )
             {
@@ -158,6 +158,17 @@ namespace sw
             static constexpr const utf8* kReportScope = "chat.report"; ///< 신고의 멱등 기록 범위(`ServiceIdempotency`). 주인은 신고자다
 
             static bool isClientJoinable( ChatChannelKind kind ) { return kind == ChatChannelKind::World || kind == ChatChannelKind::Custom; }
+
+            /** @brief 클라이언트가 들어가고 나가는 채널 id 를 검사합니다. 읽지 못하는 id 는 잘못된 요청, 클라이언트가 드나들 수 없는 종류는 `NotJoinable` 이고, 받으면 nullopt 입니다. */
+            static optional<ChatServiceResult> findClientChannelError( string_view channelID )
+            {
+                ChatChannelKind kind = ChatChannelKind::World;
+                if ( ChatChannelID::tryParse( channelID, kind ) == false )
+                    return ChatServiceResult::fail( OnlineError::kInvalidRequest );
+                if ( isClientJoinable( kind ) == false )
+                    return ChatServiceResult( ChatResult::NotJoinable );
+                return nullopt;
+            }
 
             static uint16 toMethod( bool bWhisper ) { return bWhisper ? ChatMethod::Whisper::kID : ChatMethod::Send::kID; }
 
@@ -388,14 +399,12 @@ namespace sw
                 report._created    = now;
                 // 같은 신고자가 같은 메시지를 다시 내면(응답을 잃은 재시도 포함) 열린 신고를 하나 더 쌓지 않고 Ok 로 답한다. 메시지 id 를 멱등 키로 신고와 같은 트랜잭션에 넣는다.
                 // 키 아래 64 비트는 서버 id 를 32 비트로 보고(서버가 낸 id 와 같은 약속) 순번과 합친다. 겹쳐도 그 신고자 자기 신고만 하나로 접힌다. 속도 창은 이미 셌다.
-                const utf8*  scope       = ChatLogicInternal::kReportScope;
-                const uint64 keyHigh     = static_cast<uint64>( request._sent.count() );
-                const uint64 keyLow      = ( request._serverID << 32 ) | request._sequence;
-                const uint64 requestHash = Hasher{}.add( request._channelID, TextCase::Exact ).finish();
+                const NetIdempotencyKey        messageID{ static_cast<uint64>( request._sent.count() ), ( request._serverID << 32 ) | request._sequence };
+                const ServiceIdempotentRequest idempotent{ reporterID, ChatLogicInternal::kReportScope, messageID, Hasher{}.add( request._channelID, TextCase::Exact ).finish() };
                 return ServiceCommitRunner::run<ChatServiceResult>( connection, "Chat.Report", [&]( ServiceCommitAttempt& attempt ) -> optional<ChatServiceResult>
                 {
                     vector<uint8>            listReply;
-                    const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, reporterID, scope, keyHigh, keyLow, requestHash, listReply );
+                    const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, idempotent, listReply );
                     if ( found == ServiceStoreResult::Ok )
                         return ChatServiceResult( ChatResult::Ok ); // 이미 낸 신고다
                     if ( found == ServiceStoreResult::Invalid )
@@ -405,8 +414,7 @@ namespace sw
                     ServiceTransaction transaction;
                     if ( ServiceReportStore::stageOpen( transaction, report, uniqueID ) == false )
                         return ChatServiceResult::fail( OnlineError::kInvalidRequest );
-                    const ServiceStoreResult committed =
-                        ServiceIdempotency::commit( attempt, transaction, reporterID, scope, keyHigh, keyLow, requestHash, now, vector<uint8>{ static_cast<uint8>( ChatResult::Ok ) } );
+                    const ServiceStoreResult committed = ServiceIdempotency::commit( attempt, transaction, idempotent, now, vector<uint8>{ static_cast<uint8>( ChatResult::Ok ) } );
                     if ( committed == ServiceStoreResult::Conflict )
                         return nullopt; // 같은 신고가 그사이 커밋됐으면 다음 시도의 findReply 가 찾는다
                     if ( committed == ServiceStoreResult::Ok )
@@ -716,26 +724,16 @@ namespace sw
 
     void ChatLogic::joinChannel( AccountID accountID, string_view channelID, UnixMilliseconds now, uint64 requestTag )
     {
-        ChatChannelKind kind = ChatChannelKind::World;
-        if ( ChatChannelID::tryParse( channelID, kind ) == false )
-        {
-            completeSimple( ChatMethod::Join::kID, requestTag, ChatServiceResult::fail( OnlineError::kInvalidRequest ) );
-            return;
-        }
-        if ( ChatLogicInternal::isClientJoinable( kind ) == false )
-        {
-            completeSimple( ChatMethod::Join::kID, requestTag, ChatResult::NotJoinable );
-            return;
-        }
-        completeSimple( ChatMethod::Join::kID, requestTag, addMember( accountID, channelID, now ) );
+        const optional<ChatServiceResult> channelError = ChatLogicInternal::findClientChannelError( channelID );
+        completeSimple( ChatMethod::Join::kID, requestTag, channelError.has_value() ? *channelError : addMember( accountID, channelID, now ) );
     }
 
     void ChatLogic::leaveChannel( AccountID accountID, string_view channelID, uint64 requestTag )
     {
-        ChatChannelKind kind = ChatChannelKind::World;
-        if ( ChatChannelID::tryParse( channelID, kind ) == false || ChatLogicInternal::isClientJoinable( kind ) == false )
+        const optional<ChatServiceResult> channelError = ChatLogicInternal::findClientChannelError( channelID );
+        if ( channelError.has_value() )
         {
-            completeSimple( ChatMethod::Leave::kID, requestTag, ChatResult::NotJoinable );
+            completeSimple( ChatMethod::Leave::kID, requestTag, *channelError );
             return;
         }
         removeMember( accountID, channelID );

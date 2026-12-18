@@ -94,7 +94,7 @@ namespace sw
                         for ( int32 y = 0; y < kVoxelChunkHeight; ++y )
                         {
                             outVolume._arrBlock[static_cast<size_t>( VoxelMesherVolume::computeIndex( localX, y, localZ ) )] =
-                                pChunk->_listBlock[MathUtil::multiplySize( y * kVoxelChunkSize + sourceZ, kVoxelChunkSize ) + static_cast<size_t>( sourceX )];
+                                pChunk->_listBlock[VoxelChunk::computeLocalIndex( sourceX, y, sourceZ )];
                         }
                     }
                 }
@@ -184,7 +184,7 @@ namespace sw
                 const int32           atlasRow  = tile / catalog.getAtlasColumns();
                 const float2          tileBase  = float2{ static_cast<float32>( tile % catalog.getAtlasColumns() ) * VoxelMesher::kTileUVStride,
                                                 static_cast<float32>( atlasRow ) * VoxelMesher::kTileUVStride };
-                const float32         faceShade = getFaceShadeValue( face );
+                const float32         faceShade = VoxelMesher::getFaceShade( face );
                 const float4          linear    = block._color.toLinear(); // 정점 색은 셰이더가 선형으로 곱한다
 
                 constexpr int32 kArrCornerU[4] = { 0, 1, 1, 0 };
@@ -278,24 +278,6 @@ namespace sw
                     }
                 }
             }
-
-            static constexpr float32 getFaceShadeValue( VoxelFace face )
-            {
-                switch ( face )
-                {
-                    case VoxelFace::PositiveY:
-                        return 1.0f;
-                    case VoxelFace::NegativeY:
-                        return 0.6f;
-                    case VoxelFace::PositiveZ:
-                    case VoxelFace::NegativeZ:
-                        return 0.85f;
-                    case VoxelFace::PositiveX:
-                    case VoxelFace::NegativeX:
-                        return 0.75f;
-                }
-                return 1.0f;
-            }
         };
 
         static_assert( VoxelMesher::kTileUVStride > static_cast<float32>( kVoxelChunkHeight ), "the tile stride must exceed the longest merged face" );
@@ -306,7 +288,20 @@ namespace sw
 {
     float32 VoxelMesher::getFaceShade( VoxelFace face )
     {
-        return VoxelMesherInternal::getFaceShadeValue( face );
+        switch ( face )
+        {
+            case VoxelFace::PositiveY:
+                return 1.0f;
+            case VoxelFace::NegativeY:
+                return 0.6f;
+            case VoxelFace::PositiveZ:
+            case VoxelFace::NegativeZ:
+                return 0.85f;
+            case VoxelFace::PositiveX:
+            case VoxelFace::NegativeX:
+                return 0.75f;
+        }
+        return 1.0f;
     }
 
     float32 VoxelMesher::getOcclusionShade( int32 occlusionLevel )

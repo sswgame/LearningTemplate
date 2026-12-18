@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Source/Game/Framework/Kits/Feature/Network/NetTurnRelay/CMakeLists.txt
-# @brief 턴제 중계 네트워크 키트 — 방 · 자리 · 턴 정책 · 행동 기록 방송 · 재접속 복구 (카드 · 보드 · SRPG · 턴제 RPG)
+# @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다
 # ==============================================================================
 
 sw_add_game_framework_kit(Game_NetTurnRelay)

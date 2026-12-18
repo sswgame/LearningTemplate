@@ -158,6 +158,23 @@ SW_TEST_CASE( TradeStateMachineTest, OfferRulesRejectBadLegs )
     SW_EXPECT_EQUAL( trade._updated.count(), 0 );
 }
 
+/** @brief [TradeStateMachineTest] 닫힌 거래의 확정 결과: 정산 실패는 그 까닭대로다 — 상대가 탈퇴해 실패한 거래를 잔액 부족으로 답하지 않는다 */
+SW_TEST_CASE( TradeStateMachineTest, ConfirmResultFollowsTheCloseReason )
+{
+    TradeSnapshot trade = makeTrade( TradeState::Open );
+    TradeStateMachine::close( trade, TradeState::Failed, TradeCloseReason::PartyLeft, UnixMilliseconds{ 5 } );
+    SW_EXPECT_TRUE( trade.getConfirmResult().hasError( OnlineError::kNotFound ) );
+    trade = makeTrade( TradeState::Open );
+    TradeStateMachine::close( trade, TradeState::Failed, TradeCloseReason::InsufficientFunds, UnixMilliseconds{ 5 } );
+    SW_EXPECT_TRUE( trade.getConfirmResult().hasError( OnlineError::kInsufficientFunds ) );
+    trade = makeTrade( TradeState::Open );
+    TradeStateMachine::close( trade, TradeState::Failed, TradeCloseReason::CapExceeded, UnixMilliseconds{ 5 } );
+    SW_EXPECT_TRUE( trade.getConfirmResult().hasError( OnlineError::kCapExceeded ) );
+    trade = makeTrade( TradeState::Open );
+    TradeStateMachine::close( trade, TradeState::Cancelled, TradeCloseReason::Timeout, UnixMilliseconds{ 5 } );
+    SW_EXPECT_TRUE( trade.getConfirmResult() == TradeResult::WrongState );
+}
+
 /** @brief [TradeStateMachineTest] 취소는 어느 상태에서든 닫고, 닫은 뒤의 닫기는 이유를 바꾸지 않는다 */
 SW_TEST_CASE( TradeStateMachineTest, CancelClosesOnceAndKeepsTheFirstReason )
 {

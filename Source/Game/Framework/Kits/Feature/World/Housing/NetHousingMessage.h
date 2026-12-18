@@ -188,11 +188,17 @@ namespace sw
     };
 
     /** @brief 편집 요청 하나입니다. 놓기는 `_candidate`, 치우기는 `_placementID`, 옮기기는 둘 다(부품 id 는 쓰지 않는다)를 씁니다. */
-    struct HousingEditRequest
+    struct SW_KIT_API HousingEditRequest
     {
         HousingEditOp    _op{ HousingEditOp::Claim };
         HousingCandidate _candidate{};
         uint32           _placementID{ 0 };
+
+        /**
+         * @brief 레이아웃 편집(놓기 · 치우기 · 옮기기 · 되돌리기 · 다시 하기)을 @p layout 에 적용합니다. 놓기가 아니면 @p outPlacementID 는 그대로입니다.
+         * @details 혼자 하는 부지와 서버 판정이 같은 적용 갈래를 쓴다. 차지(`Claim`)는 주인의 일이라 레이아웃 편집이 아니다 — `UnknownPlacement` 입니다.
+         */
+        [[nodiscard]] HousingPlaceResult applyTo( HousingLayout& layout, uint32& outPlacementID ) const;
     };
 
     /** @brief `update` 한 번 동안 빌려 주는 부지 하나입니다. 레이아웃은 지갑을 빌려 열렸고 셋 다 `update` 가 끝날 때까지 산다. */
@@ -439,16 +445,26 @@ namespace sw
             HousingPlotOwner _owner{ HousingPlotOwner::None };
         };
 
+        /** @brief 다시 맞추기를 요청한 부지 하나입니다. 상태가 올 때까지 그 부지의 델타는 버린다. */
+        struct AwaitingSnapshot
+        {
+            uint64 _plotHash{ 0 };
+            int32  _idleUpdateCount{ 0 }; ///< 요청을 보낸 뒤 조각이 오지 않은 갱신 수. 다시 보낼 때가 되면(보내지 못한 요청 포함) 다시 보낸다
+            bool   _bRetry{ true };       ///< 받은 상태가 이 클라이언트의 카탈로그에 맞지 않았으면 false — 다시 받아도 같으므로 더 청하지 않는다
+        };
+
         /** @brief 델타 하나를 부지에 적용합니다. 모르는 부품이거나 규칙을 어기면 false 입니다(부지는 그대로). */
         [[nodiscard]] static bool applyDelta( const HousingNetPlotRef& plot, const PendingOp& op );
         void                      requestSnapshot( uint64 plotHash );
-        void                      setOwner( uint64 plotHash, HousingPlotOwner owner );
+        /** @brief 답(첫 조각)이 오지 않은 다시 맞추기 요청을 다시 보냅니다. 보내지 못했거나 서버가 틱 요청 상한으로 버린 요청을 잃지 않는다. */
+        void resendSnapshotRequests();
+        void setOwner( uint64 plotHash, HousingPlotOwner owner );
 
     private:
         vector<PendingOp>        _listOp;
         vector<Assembly>         _listAssembly;
-        vector<uint64>           _listAwaitingSnapshot; ///< 다시 맞추기를 요청한 부지 — 상태가 올 때까지 그 부지의 델타는 버린다
-        vector<HousingReplyBody> _listReply;            ///< 받은 판정 — `update` 가 부지 번호를 찾아 넘긴다
+        vector<AwaitingSnapshot> _listAwaitingSnapshot; ///< 다시 맞추기를 요청한 부지 — 상태가 올 때까지 그 부지의 델타는 버린다
+        vector<HousingReplyBody> _listReply;            ///< 받은 판정 — 등록 열거자 밖 결과는 본문 읽기가 거절했다
         vector<OwnerEntry>       _listOwner;
         HousingReplicationStats  _stats;
         NetMessageWriter         _writer;

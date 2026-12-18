@@ -15,23 +15,6 @@ namespace sw::editor
 
     namespace
     {
-        /** @brief 계정 이름 · 비밀번호 처리기 자리에 거는 기록 장치입니다. */
-        struct CredentialsRecorder
-        {
-            string _loginName{};
-            string _password{};
-            int32  _callCount{ 0 };
-            bool   _bAccept{ true };
-
-            bool accept( string_view loginName, string_view password )
-            {
-                _loginName = string( loginName );
-                _password  = string( password );
-                ++_callCount;
-                return _bAccept;
-            }
-        };
-
         struct AdminToolSelfTestsInternal
         {
             static int64 findGold( const AdminReply& lookup )
@@ -82,27 +65,23 @@ namespace sw::editor
             }
 
             /**
-             * @brief 이름 · 비밀번호 설정 화면의 규칙을 확인합니다 — 처리기가 없거나 이름 · 비밀번호가 비었거나 처리기가 거절하면 연결하지 않고(로그인한 척하지 않는다),
-             *        받아들여지면 처리기가 받은 값이 입력 그대로이며 포트 없는 주소는 연결 단계에서 거절되어 메모리 제공자로 돌아온다(네트워크 없이 확인하려고 일부러 포트를 뺐다).
+             * @brief 이름 · 비밀번호 설정 화면의 규칙을 확인합니다 — 이름 · 비밀번호가 비면 연결 단계까지 가지 않고(로그인한 척하지 않는다),
+             *        둘 다 있으면 로그인 도우미가 받아 연결 단계로 가며 포트 없는 주소는 거기서 거절되어 메모리 제공자로 돌아온다(네트워크 없이 확인하려고 일부러 포트를 뺐다).
              */
             static test::TestStep runCredentialsHandoff( test::TestStepContext& context )
             {
-                AdminToolSubsystem   session;
-                const expected<void> unbound = session.connectWithLogin( "nohost", "editor", "gm", "pw" );
-                context.expect( unbound.has_value() == false && unbound.error().message().empty() == false, "without a login handler the connection must be refused" );
+                AdminToolSubsystem session;
+                context.expect( session.connectWithLogin( "nohost", "editor", "", "pw" ).has_value() == false &&
+                                    session.getConnection().getState() == AdminToolConnectionState::Disconnected,
+                                "an empty account name must not reach the connection step" );
+                context.expect( session.connectWithLogin( "nohost", "editor", "gm", "" ).has_value() == false &&
+                                    session.getConnection().getState() == AdminToolConnectionState::Disconnected,
+                                "an empty password must not reach the connection step" );
 
-                CredentialsRecorder recorder;
-                const Subscription  subscription = session.registerCredentialsHandler( SW_DELEGATE_METHOD( AdminToolSubsystem::CredentialsHandler, &CredentialsRecorder::accept, &recorder ) );
-                context.expect( session.hasCredentialsHandler(), "the credentials handler should be bound" );
-                context.expect( session.connectWithLogin( "nohost", "editor", "", "pw" ).has_value() == false && recorder._callCount == 0, "an empty account name must not reach the handler" );
-                context.expect( session.connectWithLogin( "nohost", "editor", "gm", "" ).has_value() == false && recorder._callCount == 0, "an empty password must not reach the handler" );
-
-                recorder._bAccept = false;
-                context.expect( session.connectWithLogin( "nohost", "editor", "gm", "pw" ).has_value() == false && recorder._callCount == 1, "a refused login must not connect" );
-                recorder._bAccept     = true;
                 const bool bConnected = session.connectWithLogin( "nohost", "editor", "gm", "pw" ).has_value();
-                context.expect( bConnected == false && recorder._callCount == 2, "an address without a port is refused at the connection step, after the handler took the credentials" );
-                context.expect( recorder._loginName == "gm" && recorder._password == "pw", "the handler should receive the typed account name and password" );
+                context.expect( bConnected == false && session.getConnection().getState() == AdminToolConnectionState::Failed,
+                                "an address without a port is refused at the connection step, after the login helper took the credentials" );
+                context.expect( session.getConnection().getLogin().getState() == AccountGMLoginState::Idle, "the login waits for a ready connection" );
                 context.expect( session.getProvider().isLive() == false, "a failed connection falls back to the in-memory provider" );
                 return test::TestStep::Done;
             }

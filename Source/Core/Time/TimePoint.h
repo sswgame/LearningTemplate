@@ -49,7 +49,14 @@ namespace sw
         template <typename TTag = TClockTag, std::enable_if_t<std::is_same_v<TTag, UnixClockTag>, int> = 0>
         constexpr int64 toSeconds() const noexcept
         {
-            return CalendarDate::floorDivide( _count, constant::time::kMillisecondsPerSecond );
+            return MathUtil::floorDivide( _count, constant::time::kMillisecondsPerSecond );
+        }
+
+        /** @brief 이 시각이 기간 [@p start, @p end) 안이면 true 입니다. @p end 가 기준점(0)이면 끝이 열려 있다(판매 · 점검 · 공지 기간의 데이터 규약). 유닉스 시각에만 있다. */
+        template <typename TTag = TClockTag, std::enable_if_t<std::is_same_v<TTag, UnixClockTag>, int> = 0>
+        constexpr bool isWithinPeriod( TimePoint start, TimePoint end ) const noexcept
+        {
+            return start <= *this && ( end == TimePoint{} || *this < end );
         }
 
         friend constexpr bool operator==( TimePoint left, TimePoint right ) noexcept { return left._count == right._count; }

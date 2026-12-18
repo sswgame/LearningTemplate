@@ -13,7 +13,6 @@ namespace sw
     ServerDirectoryService::ServerDirectoryService()
         : _pService{ nullptr }
     {
-        setReady( false );
     }
 
     void ServerDirectoryService::initialize( ServerDirectoryLogic* pService, MetricRegistry& metricRegistry )
@@ -25,16 +24,10 @@ namespace sw
 
     void ServerDirectoryService::shutdown()
     {
-        detachFromHost();
+        detachHost();
         _calls.clear();
         _pService = nullptr;
         setReady( false );
-    }
-
-    void ServerDirectoryService::onHostShutdown( OnlineServiceHost& host )
-    {
-        (void)host;
-        detachFromHost();
     }
 
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::GetStatus> call, const OnlineCallContext& context, const OnlineNoBody& request )
@@ -57,8 +50,7 @@ namespace sw
 
     void ServerDirectoryService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        if ( getAttachedHost() == nullptr )
-            attachToHost( host, { ServerDirectoryBus::kChangedTopic.getName() } );
+        (void)attachHostOnce( host, { ServerDirectoryBus::kChangedTopic.getName() } );
         if ( _pService == nullptr )
             return;
         _pService->update( now );

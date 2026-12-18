@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Source/Game/Framework/Kits/Feature/Online/Trade/Runtime/CMakeLists.txt
-# @brief 거래 키트(공유) — 와이어 타입(다리 · 상태 · 스냅숏) · 메서드 표 · 코덱 · TradeClient · 인벤토리 칸 → 다리
+# @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다
 # ==============================================================================
 
 sw_add_game_framework_kit(Game_Trade)

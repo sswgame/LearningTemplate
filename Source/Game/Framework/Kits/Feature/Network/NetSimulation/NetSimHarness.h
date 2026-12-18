@@ -392,6 +392,8 @@ namespace sw
         const NetSimWorld& getServer() const { return *_pServer; }
         /** @brief 살아 있는 클라이언트 월드입니다. 없으면 nullptr 입니다. */
         NetSimWorld* findClient( int32 worldIndex ) const;
+        /** @brief 월드 번호의 월드입니다(0 = 서버, N = 클라이언트). 없으면 nullptr 입니다. */
+        NetSimWorld* findWorld( int32 worldIndex ) const;
         /** @brief 살아 있는 클라이언트 월드를 들어온 순서대로 모읍니다. */
         void  collectClients( vector<NetSimWorld*>& outListWorld ) const;
         int32 getClientCount() const { return static_cast<int32>( _listClient.size() ); }

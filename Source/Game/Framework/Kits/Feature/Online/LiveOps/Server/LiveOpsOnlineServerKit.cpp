@@ -16,7 +16,7 @@
 #include "Foundation/Network/DevOnlineExtension.h"
 
 // 라이브 운영 키트의 서버 조립 — 기간 이벤트 · 원격 설정 값 · 기기 등록 · 푸시 발송 서비스와 바인딩을 만든다.
-// 실제 푸시 제공자는 설정이 있을 때만 만든다 — 자격(서비스 계정 키)은 환경 변수에서 읽고, 없으면 서버 기동이 실패한다. 지금은 FCM 이다.
+// 실제 푸시 제공자(FCM · APNS, `PushProviderConfig`)는 설정이 있을 때만 만든다. 자격은 환경 변수에서 읽고, 없으면 서버 기동이 실패한다.
 // 설정은 `LiveOpsKitConfig` 이다.
 
 namespace sw
@@ -90,16 +90,10 @@ namespace sw
                 expected<void>   settings = entry.readSettings( kitConfig );
                 if ( settings.has_value() == false )
                     return settings;
-                const expected<optional<AbsolutePath>> providersFile = entry.resolveFile( kitConfig._pushProvidersFile, "_pushProvidersFile" );
-                if ( providersFile.has_value() == false )
-                    return unexpected( providersFile.error() );
-                const expected<optional<AbsolutePath>> trustFile = entry.resolveFile( kitConfig._pushTrustFile, "_pushTrustFile" );
-                if ( trustFile.has_value() == false )
-                    return unexpected( trustFile.error() );
                 if ( _dispatcher.initialize( context._pStore, kitConfig ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the push dispatcher refused its settings (it logged which one)" } );
                 // 오프라인 푸시는 우편함 키트가 접속하지 않은 계정의 새 우편에, 이벤트 운영은 GM 키트가 쓴다. 부르는 것은 모든 키트가 시작한 뒤다.
-                expected<void> assembled = createPushProviders( *providersFile, *trustFile, context )
+                expected<void> assembled = createPushProviders( entry, context, kitConfig )
                                                .and_then( [&]
                 { return registerFakePush( kitConfig._bFakePush ); } )
                                                .and_then( [&]
@@ -166,11 +160,9 @@ namespace sw
             }
 
             /** @brief 설정 파일을 읽어 실제 푸시 제공자를 만들고 발송기에 등록합니다. 파일을 정하지 않았으면 실제 제공자가 없습니다. */
-            [[nodiscard]] expected<void> createPushProviders( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const OnlineServerKitContext& context )
+            [[nodiscard]] expected<void> createPushProviders( const OnlineServerKitEntry& entry, const OnlineServerKitContext& context, const LiveOpsKitConfig& kitConfig )
             {
-                HTTP2ConnectionDesc http2Settings;
-                http2Settings._maxControlRepliesPerSecond = context._pConfig->_maxHTTP2ControlRepliesPerSecond;
-                expected<void> providers                  = _providerSet.initialize( providersFile, trustFile, context._clock, http2Settings );
+                expected<void> providers = _providerSet.initialize( entry, context, kitConfig._pushProvidersFile, kitConfig._pushTrustFile );
                 if ( providers.has_value() == false )
                     return providers;
                 for ( int32 index = 0; index < _providerSet.getProviderCount(); ++index )

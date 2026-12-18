@@ -71,7 +71,7 @@ namespace sw
         HTTPClient& getHTTPClient() { return _httpClient; }
         uint16      getRedirectPort() const { return _redirectServer.getListenPort(); }
 
-        // 요청 처리 함수(`HTTPRequestFunction`)이며 `tick` 을 부르는 스레드에서 실행한다
+        // 요청 처리 함수(`HTTPRequestFunction`)이며 `update` 를 부르는 스레드에서 실행한다
         void onHTTPRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse );
 
     private:
@@ -102,7 +102,6 @@ namespace sw
         NotificationBuffer<PlatformLoginClientResult>   _resultBuffer;
         INetSecurityProvider*                           _pProvider;
         IExternalBrowser*                               _pBrowser;
-        MonotonicMilliseconds                           _now;
         IDAllocator<uint64>                             _requestIDAllocator;
     };
 } // namespace sw

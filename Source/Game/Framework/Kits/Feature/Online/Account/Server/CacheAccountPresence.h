@@ -8,7 +8,7 @@
  *            비교가 어긋나면 "없을 때만" 쓴다. 키가 없는 경우와 남의 값이 있는 경우를 캐시가 구분하지 못하기 때문이다.
  *          - 떠날 때는 "내 것일 때만" 지운다(CompareAndErase). 같은 계정이 이미 다른 서버에 새로 접속했으면 그 기록을 남긴다.
  *          - 알림은 최대 한 번 배달된다(버스). 놓치면 클라이언트가 다시 읽으며, 거래 스냅샷은 저장소에 있다.
- *          - 캐시나 버스가 없는 호스트(테스트 — 서버 조립은 늘 준다)에서는 찾기가 다음 `tick` 에 실패(`ReadResult::Invalid`, 계정 0 은 Missing)로 끝나고 원격 알림은 false 를 반환한다. 찾기 결과는 항상 맡긴 델리게이트로 한 번 전달한다.
+ *          - 캐시나 버스가 없는 호스트(테스트 — 서버 조립은 늘 준다)에서는 찾기가 다음 `update` 에 실패(`ReadResult::Invalid`, 계정 0 은 Missing)로 끝나고 원격 알림은 false 를 반환한다. 찾기 결과는 항상 맡긴 델리게이트로 한 번 전달한다.
  *
  *          계정 키트의 `AccountService` 가 소유하며 호스트 틱 스레드에서 쓴다. Nakama 의 status registry 와 PlayFab 의 presence 에 해당한다.
  */
@@ -112,8 +112,8 @@ namespace sw
     private:
         /** @brief 찾기 주인 몫 @p ownerID 가 풀렸습니다. 그 몫으로 맡긴 찾기를 버립니다(캐시 답은 그대로 받아서 버린다). */
         void releaseSubscription( uint64 ownerID ) override;
-        /** @brief 찾기 하나를 열고 그 번호를 돌려줍니다. 결과는 `_lookupTable` 가 부른 쪽에 넘긴다. */
-        uint64 openLookup( const AccountPresenceDelegate& onFound, uint64 ownerID );
+        /** @brief @p owner 몫의 찾기 하나를 열고 그 번호를 돌려줍니다. 결과는 `_lookupTable` 가 부른 쪽에 넘긴다. 이 객체가 낸 살아 있는 몫이 아니면 오류 로그를 남기고 0 이다. */
+        uint64 openLookup( const AccountPresenceDelegate& onFound, const Subscription& owner );
         /** @brief 캐시에 맡기고 답을 @p complete 로 받습니다. */
         template <typename TComplete>
         void submitCache( const CacheRequest& request, TComplete&& complete );
@@ -131,7 +131,7 @@ namespace sw
     private:
         PendingRequestTable<uint64, AccountPresenceResult> _lookupTable;          ///< 부른 쪽에 준 번호 → 찾기(주인 몫의 번호가 주인이다)
         unordered_map<AccountID, AccountIdentity>          _mapAccountToIdentity; ///< 이 프로세스에 접속한 계정이다
-        vector<AccountPresenceResult>                      _listDeferredLookup;   ///< 캐시 없이 끝난 찾기와 그 답이다. 맡긴 함수 안에서 부르지 않고 다음 `tick` 에 알린다
+        vector<AccountPresenceResult>                      _listDeferredLookup;   ///< 캐시 없이 끝난 찾기와 그 답이다. 맡긴 함수 안에서 부르지 않고 다음 `update` 에 알린다
         CacheAccountPresenceConfig                         _settings;
         OnlineServiceHost*                                 _pHost;
         const OnlinePushRelayLog*                          _pRelayLog;  ///< `attach` 가 받은 중계 거절 기록이다. 붙은 동안만 쓴다

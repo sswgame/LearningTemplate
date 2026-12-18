@@ -93,7 +93,7 @@ namespace sw
      * @details 키트의 `XxxMethod` 가 이 테이블을 상속해 와이어 상수를 `toMethod` 와 `toPush` 로 만들고, 등록 항목(`OnlineProtocolEntry`)이 이 테이블을 받아
      *          두 열거형의 이름 순서를 온라인 스키마 해시에 섞습니다. 그래서 같은 타입을 받는 두 메서드의 번호를 맞바꾸면(열거자 순서를 바꾸면) 해시가 바뀌어
      *          빌드가 다른 서버와 클라이언트가 접속 때 갈립니다. 번호를 손으로 적는 곳이 없으므로 테이블 밖의 번호가 생기지 않습니다.
-     *          서비스 지표(`ServiceMetrics::initialize`)는 메서드 열거자 이름의 snake_case 를 메서드 라벨로 씁니다.
+     *          서비스 지표(`ServiceMetrics::initializeWithErrors`)는 메서드 열거자 이름의 snake_case 를 메서드 라벨로 씁니다.
      *          새 메서드와 알림은 열거형 끝(`Count` 앞)에 더합니다. 중간에 넣어도 해시가 바뀌어 접속에서 갈리지만, 지표 라벨의 번호가 밀립니다.
      */
     template <typename TMethodName, uint16 RangeBase, typename TPushName>
@@ -149,6 +149,13 @@ namespace sw
         {
             const int32 index = static_cast<int32>( method ) - static_cast<int32>( kFirstMethod );
             return 0 <= index && index < kCount ? index : constant::invalid_index::kInt32;
+        }
+        /** @brief `toMethod` 의 역입니다. 이 표의 메서드 번호만 받습니다(아니면 어서션). */
+        static TMethodName toMethodName( uint16 method )
+        {
+            const int32 index = toIndex( method );
+            SW_ASSERT( index >= 0 && "not a method of this table" );
+            return static_cast<TMethodName>( index );
         }
 
         static_assert( OnlineMethodRange::isInRange( static_cast<uint16>( kFirstMethod + kCount - 1 ), RangeBase ) &&

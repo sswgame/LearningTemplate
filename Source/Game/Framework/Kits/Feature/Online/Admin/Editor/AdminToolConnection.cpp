@@ -16,7 +16,7 @@ namespace sw::editor
         , _pTransport{}
         , _client{}
         , _admin{}
-        , _onReady{}
+        , _login{}
         , _state{ AdminToolConnectionState::Disconnected }
         , _bServiceRegistered{ SW_FALSE }
         , _bReadyReported{ SW_FALSE }
@@ -51,6 +51,14 @@ namespace sw::editor
                 _state = AdminToolConnectionState::Failed;
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the GM client could not be registered (method range already taken)" } );
             }
+            AccountClientInfo info;
+            info._build    = kGMToolBuild;
+            info._platform = kGMToolPlatform;
+            if ( _login.attach( _client, info ) == false ) // 로그인 없는 반쪽 연결은 열지 않는다
+            {
+                _state = AdminToolConnectionState::Failed;
+                return unexpected( Error{ ErrorKind::InvalidArgument, "the GM account client could not be registered (method range already taken)" } );
+            }
             _bServiceRegistered = SW_TRUE;
         }
         expected<unique_ptr<ITLSContext>> tlsContext = NetSecurity::createClientTLSContext( game::getSubsystem<INetSecurityProvider>(), tlsTrustFile, "" );
@@ -60,11 +68,8 @@ namespace sw::editor
             return unexpected( tlsContext.error() );
         }
         _tlsContext = std::move( *tlsContext );
-        OnlineServiceClientDesc settings{ OnlineClientSecurity::tls( *_tlsContext ), OnlineRetryPolicy::none() }; // 운영 도구 — 사람이 오류를 보고 다시 한다
-        settings._transportSettings._ioThreadCount = 0;                                                           // 에디터 프레임의 update 가 전송을 돌린다
-        settings._serverAddress                    = serverAddress;
-        settings._gameBuild                        = string( gameBuild );
-        expected<void> started                     = _client.initialize( _pTransport.get(), settings );
+        // 에디터 프레임의 update 가 전송을 돌린다
+        expected<void> started = _client.initialize( _pTransport.get(), OnlineServiceClientDesc::makeTool( OnlineClientSecurity::tls( *_tlsContext ), serverAddress, gameBuild ) );
         if ( started.has_value() == false )
         {
             _state = AdminToolConnectionState::Failed;
@@ -89,6 +94,7 @@ namespace sw::editor
         if ( _state != AdminToolConnectionState::Connecting && _state != AdminToolConnectionState::Ready )
             return;
         _client.update( now );
+        _login.update();
         const OnlineClientState clientState = _client.getState();
         if ( clientState == OnlineClientState::VersionMismatch || clientState == OnlineClientState::HandshakeFailed )
         {
@@ -105,15 +111,12 @@ namespace sw::editor
         if ( _bReadyReported == false )
         {
             _bReadyReported = SW_TRUE;
-            if ( _onReady.isBound() )
-                _onReady.get()( _client );
+            _login.onReady( _client );
         }
     }
 
     const utf8* AdminToolConnection::getStateText() const
     {
-        if ( _state == AdminToolConnectionState::Ready )
-            return _onReady.isBound() ? "Ready (login hook ran)" : "Ready (no login hook - GM commands are refused as not logged in)";
         return getEnumName( _state );
     }
 } // namespace sw::editor

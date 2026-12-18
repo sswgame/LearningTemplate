@@ -3,7 +3,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
@@ -11,7 +10,6 @@
 #include "Game/Framework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationServer.h"
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -44,8 +42,8 @@ namespace sw
         void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
 
     private:
-        /** @brief 누적 셈을 `NetSessionSubsystem::setReplicaStats( "paired_animation" … )` 로 올립니다(Profiler 탭의 `replicas=` 표). */
-        void reportReplicaStats();
+        /** @brief 누적 셈을 `paired_animation` 줄로 올립니다(`reportReplicaStats`, Profiler 탭의 `replicas=` 표). */
+        void reportPairedAnimationStats();
 
     private:
         PROPERTY( Transient )
@@ -68,25 +66,13 @@ namespace sw
 
     void PairedAnimationNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
-        _bServer                     = link._role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
-        INetMessageHandler* pHandler = nullptr;
+        _bServer = link._role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
         if ( _bServer == SW_TRUE )
-        {
             _server.initialize( link._pPeers, &manager, key );
-            pHandler = &_server;
-        }
         else
-        {
             _client.initialize( &manager, key );
-            pHandler = &_client;
-        }
-        _routerSubscription = link._pRouter->registerHandler( pHandler );
-        if ( _routerSubscription.isActive() == false )
-        {
-            SW_LOG_ERROR_ID( "PairedAnimationNetSessionComponent.PairedAnimationNetSession", "Paired animation net session not started: another handler owns the paired animation message range" );
-            return;
-        }
-        SW_LOG_INFO_ID( "PairedAnimationNetSessionComponent.PairedAnimationNetSession2", "Paired animation net session started as %#", _bServer == SW_TRUE ? "server" : "client" );
+        INetMessageHandler& handler = _bServer == SW_TRUE ? static_cast<INetMessageHandler&>( _server ) : static_cast<INetMessageHandler&>( _client );
+        _routerSubscription         = registerSessionHandler( link, handler, "Paired animation" );
     }
 
     void PairedAnimationNetSessionComponent::onEndPlay()
@@ -95,27 +81,30 @@ namespace sw
         Component::onEndPlay();
     }
 
-    void PairedAnimationNetSessionComponent::reportReplicaStats()
+    void PairedAnimationNetSessionComponent::reportPairedAnimationStats()
     {
-        // 복제 표(프로파일러의 `replicas=`)는 전역 세션의 것이다 - 이 월드의 링크가 전역 세션의 창구일 때만 올린다(가상 서버 하니스의 월드는 올리지 않는다).
-        NetSessionSubsystem* pNetSession = game::findSubsystem<NetSessionSubsystem>();
-        if ( pNetSession == nullptr )
-            return;
         // 이 키트는 바이트를 세지 않는다(0) — 갱신 수만 오른다. 서버는 보낸 상태 · 끝 메시지, 클라이언트는 복원 · 끝으로 중단한 수이다.
         const PairedAnimationReplicationStats& stats       = _bServer == SW_TRUE ? _server.getStats() : _client.getStats();
         const uint64                           updateCount = _bServer == SW_TRUE ? static_cast<uint64>( stats._stateSentCount ) + stats._endSentCount
                                                                                  : static_cast<uint64>( stats._appliedCount ) + stats._endAppliedCount;
-        (void)pNetSession->setWorldReplicaStats( *this, "paired_animation", updateCount, 0 ); // 다른 월드(하니스 · 에디터의 가상 서버)면 올리지 않는다
+        reportReplicaStats( "paired_animation", updateCount, 0 );
     }
 
     void PairedAnimationNetSessionComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const bool bSends = _routerSubscription.isActive() && _bServer == SW_TRUE;
-        if ( bSends )
-            _server.update();
-        if ( _routerSubscription.isActive() )
-            reportReplicaStats();
+        if ( _routerSubscription.isActive() == false )
+            return;
+        // 보내기는 연결에 쓰고 복제 표는 전역 세션에 쓴다 — 틱은 자기 오브젝트만 쓰므로 틱 뒤 게임 스레드에서 한다(형제 세션 컴포넌트와 같다).
+        context.deferPostTickOnComponent( *this, []( PairedAnimationNetSessionComponent& component, GameObjectManager& manager )
+        {
+            (void)manager;
+            if ( component._routerSubscription.isActive() == false )
+                return; // 틱과 틱 뒤 사이에 세션이 닫혔다
+            if ( component._bServer == SW_TRUE )
+                component._server.update();
+            component.reportPairedAnimationStats();
+        } );
     }
 } // namespace sw
 

@@ -73,7 +73,7 @@ namespace sw
         SW_ASSERT( _bInitialized == SW_FALSE );
         if ( transport == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "RESP store needs a stream transport" } );
-        if ( settings._address.isValid() == false )
+        if ( settings._endpoint._address.isValid() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "RESP store needs a host:port endpoint" } );
         _settings.set( settings );
         _transportSettings.set( transportSettings );
@@ -322,10 +322,7 @@ namespace sw
             }
             case CacheOperation::Set:
             {
-                RESPCommand command{ "SET" };
-                command.addText( key ).addBytes( accessValue( request ).reveal() );
-                if ( request._ttl > Duration::zero() )
-                    command.addText( "PX" ).addInteger( request._ttl.toMilliseconds() ); // RESP `PX` · `PEXPIRE` 는 정수 밀리초다
+                RESPCommand command = makeSetCommand( request, key );
                 if ( request._condition == CacheCondition::IfAbsent )
                     command.addText( "NX" );
                 else if ( request._condition == CacheCondition::IfPresent )
@@ -598,17 +595,9 @@ namespace sw
                 const string key = makeKey( operation._request._key );
                 sendCommand( operation, RESPCommand{ "MULTI" }, RESPCacheStoreInternal::kStepCompareMulti );
                 if ( operation._request._operation == CacheOperation::CompareAndSet )
-                {
-                    RESPCommand command{ "SET" };
-                    command.addText( key ).addBytes( accessValue( operation._request ).reveal() );
-                    if ( operation._request._ttl > Duration::zero() )
-                        command.addText( "PX" ).addInteger( operation._request._ttl.toMilliseconds() );
-                    sendCommand( operation, command, RESPCacheStoreInternal::kStepCompareWrite );
-                }
+                    sendCommand( operation, makeSetCommand( operation._request, key ), RESPCacheStoreInternal::kStepCompareWrite );
                 else
-                {
                     sendCommand( operation, RESPCommand{ "DEL" }.addText( key ), RESPCacheStoreInternal::kStepCompareWrite );
-                }
                 sendCommand( operation, RESPCommand{ "EXEC" }, RESPCacheStoreInternal::kStepCompareExec );
             }
             // 이 요청의 명령은 모두 전송됐으므로 뒤 요청이 이어서 나가도 WATCH 사이에 끼지 않는다.
@@ -652,22 +641,14 @@ namespace sw
     {
         if ( _commandConnection.getState() != RESPConnectionState::Closed )
             return true;
-        if ( _commandConnection.canConnect() == false )
-            return false;
-        const RESPCommand authCommand = makeAuthCommand();
-        const bool        bAuth       = _settings->_password.empty() == false;
-        return _commandConnection.beginConnect( *_transport.get(), _settings->_address, _tlsContext.get().get(), bAuth ? &authCommand : nullptr, _settings->_maxBackoff );
+        return beginConnection( _commandConnection );
     }
 
     bool RESPCacheStore::ensureSubscribeConnection()
     {
         if ( _subscribeConnection.getState() != RESPConnectionState::Closed )
             return true;
-        if ( _subscribeConnection.canConnect() == false )
-            return false;
-        const RESPCommand authCommand = makeAuthCommand();
-        const bool        bAuth       = _settings->_password.empty() == false;
-        if ( _subscribeConnection.beginConnect( *_transport.get(), _settings->_address, _tlsContext.get().get(), bAuth ? &authCommand : nullptr, _settings->_maxBackoff ) == false )
+        if ( beginConnection( _subscribeConnection ) == false )
             return false;
         _subscribeActivityTime = _clock.now();
         // 새 연결에는 구독이 없으므로 채널을 모두 다시 구독한다. 끊긴 동안의 메시지는 받지 못하며, 배달은 최대 한 번이다.
@@ -688,7 +669,7 @@ namespace sw
                 if ( silent >= RESPCacheStoreInternal::kSubscribePingPeriod )
                     sendSubscribeCommand( RESPCommand{ "PING" } ); // 구독 중에도 받는 명령이다(RESP2 의 답은 `pong` 배열)
             }
-            else if ( silent > _settings->_timeout )
+            else if ( silent > _settings->_endpoint._timeout )
             {
                 _subscribeConnection.abort( *_transport.get(), "subscription commands timed out" );
             }
@@ -705,7 +686,7 @@ namespace sw
 
     void RESPCacheStore::abortTimedOutRequests()
     {
-        const Duration             timeout  = _settings->_timeout;
+        const Duration             timeout  = _settings->_endpoint._timeout;
         const MonotonicNanoseconds now      = _clock.now();
         bool                       bExpired = false;
         for ( const Operation& operation : _listOperation )
@@ -737,11 +718,11 @@ namespace sw
         if ( value._listElement.size() < 3 ) // 연결이 `message` 배열만 넘긴다
             return;
         const string_view channel = value._listElement[1].getText();
-        if ( channel.substr( 0, _settings->_keyPrefix.size() ) != _settings->_keyPrefix )
+        if ( channel.substr( 0, _settings->_endpoint._keyPrefix.size() ) != _settings->_endpoint._keyPrefix )
             return;
         _messageBuffer.push( CacheMessage{} );
         CacheMessage& message    = _messageBuffer.getLast();
-        message._channel         = string( channel.substr( _settings->_keyPrefix.size() ) );
+        message._channel         = string( channel.substr( _settings->_endpoint._keyPrefix.size() ) );
         const SecretBuffer& body = value._listElement[2]._bytes;
         accessBytes( message ).assign( body.data(), body.size() );
     }
@@ -749,7 +730,7 @@ namespace sw
     void RESPCacheStore::waitForSubscriptionAck()
     {
         // 실제 소켓의 답을 잠들며 기다린다. 주입 시계(`_clock`, 테스트는 ManualClock)로 재면 답이 오지 않을 때 끝나지 않는다.
-        const Deadline deadline            = Deadline::after( SystemMonotonicClock::get(), _settings->_timeout );
+        const Deadline deadline            = Deadline::after( SystemMonotonicClock::get(), _settings->_endpoint._timeout );
         const bool     bTransportHasThread = _transportSettings->_ioThreadCount != 0;
         for ( ;; )
         {
@@ -772,21 +753,39 @@ namespace sw
             // I/O 스레드가 없으면 이 스레드가 전송을 돌린다 — 소켓에 일이 생길 때까지 전송 안에서 기다린다(`HTTPClient::waitForProgress` 와 같다).
             (void)_transport->pollIO( remaining.toWaitMilliseconds() );
         }
-        SW_LOG_WARNING_ID( "RespCacheStore.RESPSubscriptionNotConfirmed", "RESP subscription was not confirmed within %# ms", _settings->_timeout.toMilliseconds() );
+        SW_LOG_WARNING_ID( "RespCacheStore.RESPSubscriptionNotConfirmed", "RESP subscription was not confirmed within %# ms", _settings->_endpoint._timeout.toMilliseconds() );
     }
 
     string RESPCacheStore::makeKey( string_view key ) const
     {
-        string prefixed = _settings->_keyPrefix;
+        string prefixed = _settings->_endpoint._keyPrefix;
         prefixed.append( key.data(), key.size() );
         return prefixed;
+    }
+
+    RESPCommand RESPCacheStore::makeSetCommand( const CacheRequest& request, string_view key )
+    {
+        RESPCommand command{ "SET" };
+        command.addText( key ).addBytes( accessValue( request ).reveal() );
+        if ( request._ttl > Duration::zero() )
+            command.addText( "PX" ).addInteger( request._ttl.toMilliseconds() ); // RESP `PX` · `PEXPIRE` 는 정수 밀리초다
+        return command;
+    }
+
+    bool RESPCacheStore::beginConnection( RESPConnection& connection )
+    {
+        if ( connection.canConnect() == false )
+            return false;
+        const RESPCommand authCommand = makeAuthCommand();
+        const bool        bAuth       = _settings->_password.empty() == false;
+        return connection.beginConnect( *_transport.get(), _settings->_endpoint._address, _tlsContext.get().get(), bAuth ? &authCommand : nullptr, _settings->_maxBackoff );
     }
 
     RESPCommand RESPCacheStore::makeAuthCommand() const
     {
         RESPCommand command{ "AUTH" };
-        if ( _settings->_userName.empty() == false )
-            command.addText( _settings->_userName );
+        if ( _settings->_endpoint._userName.empty() == false )
+            command.addText( _settings->_endpoint._userName );
         command.addText( _settings->_password.reveal() );
         return command;
     }

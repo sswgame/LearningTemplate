@@ -137,8 +137,8 @@ namespace sw
 
         /** @brief 결과를 남기고 뷰 맞추기를 잡습니다. */
         HousingPlaceResult finishEdit( HousingPlaceResult result );
-        /** @brief 클라이언트면 요청을 줄에 쌓고 `Pending` 을 @p outResult 에 둔 뒤 true 입니다. 클라이언트가 아니면 false(바로 적용한다). */
-        [[nodiscard]] bool queueRemoteEdit( const HousingEditRequest& request, HousingPlaceResult& outResult );
+        /** @brief 편집 하나를 냅니다. 클라이언트면 요청을 줄에 쌓고 `Pending` 이고, 아니면 바로 적용합니다(차지는 주인만 정한다). 새 배치 id 는 바로 놓았을 때만 @p outPlacementID 에 담긴다. */
+        HousingPlaceResult applyEdit( const HousingEditRequest& request, uint32& outPlacementID );
         // ---- 세션(`HousingNetSessionComponent`)이 틱 뒤 게임 스레드에서 부른다 ----
         HousingNetPlotRef makeNetPlot();
         /** @brief 쌓인 요청을 @p outListRequest 로 옮깁니다. */

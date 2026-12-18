@@ -19,34 +19,96 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+#include <variant>
+
+// 제공자 파일의 항목은 종류마다 반사 구조체 하나로 읽고(`JSONFields`) 그 구조체를 그대로 든다. 받는 키는 그 구조체의 칸과 `kind` 뿐이라 다른 스토어의 키도 철자 오류와 같이 거절된다.
+// 환불 조회 주기는 1 분 이상이고 적지 않으면 1 시간이다.
+namespace sw
+{
+    /** @brief 모든 스토어 항목에 있는 칸입니다. 구매자 규칙 글은 스토어마다 받는 값이 달라 읽은 뒤 검사해 `ReceiptProviderConfig::_buyerRule` 에 담는다. */
+    REFLECT()
+    struct ReceiptStoreEntry
+    {
+        REFLECT_BODY();
+        PROPERTY( Required )
+        string _buyerBinding{};
+        PROPERTY()
+        string _buyerLoginProvider{};
+        PROPERTY( Name = "baseUrl" )
+        string _baseURL{}; ///< 비우면 제공자의 공식 주소
+    };
+
+    /** @brief `steam` 항목입니다. */
+    REFLECT()
+    struct SteamReceiptEntry : public ReceiptStoreEntry
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Name = "appId" )
+        string _appID{}; ///< 십진 숫자 글
+        PROPERTY( Required )
+        string _keySecretEnvironment{}; ///< 퍼블리셔 웹 API 키를 담은 환경 변수 이름
+        PROPERTY()
+        bool _bSandbox{ false };
+        PROPERTY( Min = 60, Units = s )
+        Duration _reportPoll{ Duration::fromHours( 1 ) };
+    };
+
+    /** @brief `google` 항목입니다. */
+    REFLECT()
+    struct GoogleReceiptEntry : public ReceiptStoreEntry
+    {
+        REFLECT_BODY();
+        PROPERTY( Required )
+        string _packageName{};
+        PROPERTY( Required )
+        string _serviceAccountEnvironment{}; ///< 서비스 계정 JSON 을 담은 환경 변수 이름
+        PROPERTY( Name = "tokenUrl" )
+        string _tokenURL{}; ///< 비우면 서비스 계정의 `token_uri`
+        PROPERTY( Min = 60, Units = s )
+        Duration _voidedPoll{ Duration::fromHours( 1 ) };
+    };
+
+    /** @brief `apple` 항목입니다. */
+    REFLECT()
+    struct AppleReceiptEntry : public ReceiptStoreEntry
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Name = "issuerId" )
+        string _issuerID{}; ///< 앱 스토어 커넥트 발급자 id
+        PROPERTY( Required, Name = "keyId" )
+        string _keyID{}; ///< 서명 키 id
+        PROPERTY( Required, Name = "bundleId" )
+        string _bundleID{};
+        PROPERTY( Required )
+        string _signingKeySecretEnvironment{}; ///< 서명 키(.p8 PEM)를 담은 환경 변수 이름
+        PROPERTY( Required )
+        string _rootCertificateFile{}; ///< 애플 루트 인증서(Apple Root CA - G3) PEM 파일(프로젝트 루트 기준)
+        PROPERTY()
+        bool _bSandbox{ false };
+        PROPERTY( Min = 60, Units = s )
+        Duration _historyPoll{ Duration::fromHours( 1 ) };
+    };
+} // namespace sw
+
 namespace sw
 {
     class JSONValue;
     class OnlineProviderClients;
 
-    /** @brief 영수증 제공자 하나의 설정입니다. 쓰지 않는 칸은 비워 둡니다. */
+    /** @brief 영수증 제공자 하나의 설정입니다. 종류의 항목을 읽은 그대로 듭니다. */
     struct SW_KIT_SERVER_API ReceiptProviderConfig
     {
         using Provider = IReceiptValidator;
+        using Entry    = std::variant<SteamReceiptEntry, GoogleReceiptEntry, AppleReceiptEntry>;
 
         static constexpr const utf8* kProvidersOption = "_receiptProvidersFile";
         static constexpr const utf8* kTrustOption     = "_receiptTrustFile";
 
-        string           _kind{};                        ///< 제공자 종류(`steam`, `google`, `apple`)
-        string           _appID{};                       ///< steam — 앱 id(십진 숫자 글)
-        string           _keySecretEnvironment{};        ///< steam — 퍼블리셔 웹 API 키를 담은 환경 변수 이름
-        string           _packageName{};                 ///< google — 앱 패키지 이름
-        string           _serviceAccountEnvironment{};   ///< google — 서비스 계정 JSON 을 담은 환경 변수 이름
-        string           _issuerID{};                    ///< apple — 앱 스토어 커넥트 발급자 id
-        string           _keyID{};                       ///< apple — 서명 키 id
-        string           _bundleID{};                    ///< apple — 앱 번들 id
-        string           _signingKeySecretEnvironment{}; ///< apple — 서명 키(.p8 PEM)를 담은 환경 변수 이름
-        string           _rootCertificateFile{};         ///< apple — 애플 루트 인증서(Apple Root CA - G3) PEM 파일(프로젝트 루트 기준)
-        string           _baseURL{};                     ///< 비우면 제공자의 공식 주소
-        string           _tokenURL{};                    ///< google — 비우면 서비스 계정의 `token_uri`
-        ReceiptBuyerRule _buyerRule{};                   ///< 구매자를 계정과 어떻게 잇는가(`buyerBinding` · `buyerLoginProvider`, 필수)
-        Duration         _pollInterval{};                ///< 환불 조회 주기(steam 보고서, google 무효 구매 목록, apple 알림 기록). `readEntry` 가 채운다(키가 없으면 1 시간)
-        uint8            _bSandbox{ SW_FALSE };          ///< steam · apple — 샌드박스 서버를 쓴다
+        string           _kind{};      ///< 제공자 종류(`steam`, `google`, `apple`)
+        Entry            _entry{};     ///< 종류의 항목
+        ReceiptBuyerRule _buyerRule{}; ///< 구매자를 계정과 어떻게 잇는가(`buyerBinding` · `buyerLoginProvider`, 필수)
 
         /** @brief 제공자 파일(`OnlineProviderFile::read`)의 항목 하나를 읽습니다. 모르는 키, 모르는 종류, 빠진 필수 키는 오류입니다. 철자가 틀린 설정이 조용히 기본값이 되지 않게 한다. */
         [[nodiscard]] static expected<void> readEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig );

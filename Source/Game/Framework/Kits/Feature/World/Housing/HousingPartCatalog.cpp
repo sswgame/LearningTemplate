@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Housing/HousingPartCatalog.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -59,14 +60,8 @@ namespace sw
         }
         if ( part._snapKind.empty() == false )
         {
-            bool bKnownKind = false;
-            for ( const HousingPartDef& other : getParts() )
-            {
-                for ( const HousingSocketDef& socket : other._listSocket )
-                {
-                    bKnownKind = bKnownKind || socket._kind == part._snapKind;
-                }
-            }
+            const bool bKnownKind = VectorUtil::containsIf( getParts(), [&part]( const HousingPartDef& other )
+            { return VectorUtil::containsBy<&HousingSocketDef::_kind>( other._listSocket, part._snapKind ); } );
             if ( bKnownKind == false )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;

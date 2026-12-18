@@ -391,6 +391,8 @@ SW_TEST_CASE( ChatLogicTest, JoinAndLeaveRules )
 
     rig._service.leaveChannel( kAlice, ChatChannelID::makeGuild( 1 ), 50 );
     SW_EXPECT_TRUE( rig.take( 50 )._result == ChatResult::NotJoinable );
+    rig._service.leaveChannel( kAlice, "Bad Channel", 52 );
+    SW_EXPECT_TRUE( rig.take( 52 )._result.hasError( OnlineError::kInvalidRequest ) ); // 들어가기와 같은 답이다
     rig._service.leaveChannel( kAlice, kWorld, 51 );
     SW_EXPECT_TRUE( rig.take( 51 )._result == ChatResult::Ok );
     SW_EXPECT_EQUAL( 0, rig._service.getLocalMemberCount( kWorld ) );

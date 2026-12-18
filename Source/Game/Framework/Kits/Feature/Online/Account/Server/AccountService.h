@@ -36,10 +36,8 @@ namespace sw
 {
     class MetricRegistry;
 
-    /** @brief 계정 바인딩 설정입니다. */
-    struct AccountServiceDesc : AccountServicePolicy
-    {
-    };
+    /** @brief 계정 바인딩 설정입니다. 키트 설정의 정책 칸 그대로이며, 정책 밖의 칸(다른 바인딩의 스케줄러 등)이 생기면 그때 형식을 가른다. */
+    using AccountServiceDesc = AccountServicePolicy;
 } // namespace sw
 
 namespace sw
@@ -148,6 +146,8 @@ namespace sw
         bool respondCommonError( uint64 callID, LoginServiceResult result, const LoginGrant& grant );
         /** @brief 세션의 연결에 알림을 보내고 끊습니다. 세션 테이블에서 먼저 빼서 `onAccountLeft` 가 유예를 걸지 않게 합니다. */
         void revokeBound( OnlineServiceHost& host, AccountID accountID, LoginRevokeReason reason );
+        /** @brief 운영 끊기가 남긴 계정의 사유 코드를 꺼내고 지웁니다. 없으면 빈 글입니다. */
+        string takeReasonCode( AccountID accountID );
         /** @brief 처음 틱에서 호스트의 캐시와 버스를 연결하고 주제를 구독합니다. */
         void attachHost( OnlineServiceHost& host );
         /** @brief 다른 서버에 접속한 세션을 끊은 기록을 버스로 알립니다. */

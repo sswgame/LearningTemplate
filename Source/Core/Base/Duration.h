@@ -2,7 +2,7 @@
  * @file Duration.h
  * @brief 시간 길이 하나를 정수 나노초로 드는 값 형식(`Duration`)입니다. 인자 · 칸의 단위를 이름 접미(…Ms · …Ns · …Seconds)로 고르지 않고 형식이 든다.
  * @details 언리얼 `FTimespan`(int64 100 ns 틱)과 `std::chrono::nanoseconds`(int64 ns)를 따랐다. 크기는 int64 하나이고 모든 연산이 인라인 constexpr 이다.
- *          단위 생성(`fromNanoseconds` · `fromMicroseconds` · `fromMilliseconds` · `fromSeconds`)은 정수면 곱하기만 하고 실수면 가장 가까운 나노초로 반올림한다(0.5 ms 가 0 이 되지 않는다).
+ *          단위 생성(`fromNanoseconds` · `fromMicroseconds` · `fromMilliseconds` · `fromSeconds` · `fromHours` · `fromDays`)은 정수면 곱하기만 하고 실수면 가장 가까운 나노초로 반올림한다(0.5 ms 가 0 이 되지 않는다).
  *          단위 생성은 범위를 보지 않는다(코드 안 상수용). 바깥 데이터의 수는 범위를 보는 `fromKeyUnit`(단위는 부르는 쪽이 적는다)으로 바꾼다.
  *          시각(시계의 한 점)은 `TimePoint`(`IClock::now` 가 돌려준다)이고 이 형식은 둘의 차이 · 시한 길이다.
  *          스레드 잠들기(`ThreadUtil::sleep`, Concurrency 층)도 받으므로 시계 폴더(Core/Time)가 아니라 바닥 층에 둔다.
@@ -52,6 +52,18 @@ namespace sw
         static constexpr Duration fromSeconds( TNumber seconds ) noexcept
         {
             return fromUnits( seconds, constant::time::kNanosecondsPerSecond );
+        }
+        /** @brief 시간 @p hours 입니다(언리얼 `FTimespan::FromHours`). */
+        template <typename TNumber>
+        static constexpr Duration fromHours( TNumber hours ) noexcept
+        {
+            return fromUnits( hours, constant::time::kNanosecondsPerSecond * constant::time::kSecondsPerHour );
+        }
+        /** @brief 일 @p days 입니다(언리얼 `FTimespan::FromDays`). 하루는 86400 초로 센다(윤초 · 일광 절약 시간을 보지 않는다). */
+        template <typename TNumber>
+        static constexpr Duration fromDays( TNumber days ) noexcept
+        {
+            return fromUnits( days, constant::time::kNanosecondsPerSecond * constant::time::kSecondsPerDay );
         }
 
         /**

@@ -27,10 +27,10 @@
 
 #include "Engine/Serialization/Serializer/SecretText.h"
 
+#include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/CacheEndpoint.h"
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPConnection.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 
-#include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 
 #include <condition_variable>
@@ -39,15 +39,16 @@ namespace sw
 {
     class IClock;
 
-    /** @brief RESP 구현의 설정입니다. */
+    /**
+     * @brief RESP 구현의 설정입니다.
+     * @details 저장소가 쓰는 엔드포인트 칸은 `_address` · `_keyPrefix`(모든 키와 채널 앞의 접두어, 예: `game1:`) · `_userName`(비면 `AUTH <비밀번호>`) ·
+     *          `_timeout`(요청 하나의 시한 — 넘으면 그 연결을 끊고 다시 연다. 답 순서에 기대므로 하나가 늦으면 뒤의 요청도 모두 늦어진다)이다.
+     */
     struct RESPStoreDesc
     {
-        string     _keyPrefix{}; ///< 모든 키와 채널 앞에 붙이는 접두어이다(예: `game1:`)
-        string     _userName{};  ///< 비면 `AUTH <비밀번호>` 형식으로 보낸다
-        SecretText _password{};  ///< 비면 AUTH 를 보내지 않는다. 다시 이을 때마다 쓰므로 저장소가 사는 동안 든다
-        NetAddress _address{};
-        Duration   _timeout{ Duration::fromMilliseconds( 2000 ) };    ///< 요청 하나의 시한이다. 넘으면 그 연결을 끊고 다시 연다. 답 순서에 기대므로 하나가 늦으면 뒤의 요청도 모두 늦어진다
-        Duration   _maxBackoff{ Duration::fromMilliseconds( 5000 ) }; ///< 다시 연결할 때 백오프의 상한이다. 100 ms 부터 두 배씩 늘어난다
+        CacheEndpoint _endpoint{};                                       ///< 엔드포인트 글을 읽은 값(`CacheEndpoint::parseEndpoint`)
+        SecretText    _password{};                                       ///< 비면 AUTH 를 보내지 않는다. 다시 이을 때마다 쓰므로 저장소가 사는 동안 든다
+        Duration      _maxBackoff{ Duration::fromMilliseconds( 5000 ) }; ///< 다시 연결할 때 백오프의 상한이다. 100 ms 부터 두 배씩 늘어난다
     };
 } // namespace sw
 
@@ -128,6 +129,8 @@ namespace sw
         /** @brief 명령 연결이 열려 있거나 연결 중이면 true 입니다. 아니면 백오프가 지났을 때 다시 연결합니다. */
         [[nodiscard]] bool ensureCommandConnection() SW_REQUIRES_LOCK( _mutex );
         [[nodiscard]] bool ensureSubscribeConnection() SW_REQUIRES_LOCK( _mutex );
+        /** @brief 닫힌 @p connection 을 다시 엽니다. 백오프 중이면 false 입니다. 비밀번호가 있으면 연결 직후 AUTH 를 보냅니다. */
+        [[nodiscard]] bool beginConnection( RESPConnection& connection ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 답이 늦은 구독 연결을 끊고, 말이 없으면 PING 을 보내고, 끊겨 있으면 다시 연결합니다. 구독한 채널이 있을 때 펌프마다 부릅니다. */
         void maintainSubscribeConnection() SW_REQUIRES_LOCK( _mutex );
         /** @brief 구독 연결에 명령 하나를 보냅니다. 보내지 못하면 연결이 끊기고 다음 펌프가 채널을 모두 다시 구독합니다. */
@@ -135,9 +138,11 @@ namespace sw
         void abortTimedOutRequests();
         void handlePushValue( const RESPValue& value );
         /** @brief 구독 연결이 보낸 명령의 확인을 모두 받을 때까지(또는 끊길 때까지) 기다립니다. 전송이 별도 스레드 없이 돌면 직접 돌립니다. */
-        void        waitForSubscriptionAck();
-        string      makeKey( string_view key ) const;
-        RESPCommand makeAuthCommand() const SW_REQUIRES_LOCK( _mutex );
+        void   waitForSubscriptionAck();
+        string makeKey( string_view key ) const;
+        /** @brief `SET 키 값 [PX 만료]` 입니다(조건 `NX` · `XX` 는 부르는 쪽이 붙인다). */
+        static RESPCommand makeSetCommand( const CacheRequest& request, string_view key );
+        RESPCommand        makeAuthCommand() const SW_REQUIRES_LOCK( _mutex );
 
     private:
         const IClock&                               _clock;

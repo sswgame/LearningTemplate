@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/IPlatformLoginClient.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Process/Process.h"
 
 namespace sw
@@ -16,15 +17,11 @@ namespace sw
 
     void FakePlatformLoginClient::setTicket( string_view provider, string_view ticketText )
     {
-        for ( Preset& preset : _listPreset )
-        {
-            if ( preset._provider == provider )
-            {
-                preset._ticketText = string( ticketText );
-                return;
-            }
-        }
-        _listPreset.push_back( Preset{ string( provider ), string( ticketText ) } );
+        Preset* pPreset = VectorUtil::findBy<&Preset::_provider>( _listPreset, provider );
+        if ( pPreset != nullptr )
+            pPreset->_ticketText = string( ticketText );
+        else
+            _listPreset.push_back( Preset{ string( provider ), string( ticketText ) } );
     }
 
     uint64 FakePlatformLoginClient::beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds now )
@@ -42,12 +39,7 @@ namespace sw
         (void)now;
         for ( PlatformLoginClientResult& result : _listPending )
         {
-            const Preset* pPreset = nullptr;
-            for ( const Preset& preset : _listPreset )
-            {
-                if ( preset._provider == result._provider )
-                    pPreset = &preset;
-            }
+            const Preset* pPreset = VectorUtil::findBy<&Preset::_provider>( _listPreset, result._provider );
             if ( pPreset == nullptr )
             {
                 result._failureText = "no ticket for this provider";

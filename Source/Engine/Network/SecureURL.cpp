@@ -68,30 +68,23 @@ namespace sw
     {
         if ( authority.empty() || authority.find( '@' ) != string_view::npos )
             return false;
-        // 호스트와 그 뒤(`:포트` 또는 없음)로 가른다. IPv6 의 쌍점은 대괄호 안에서만 나온다.
-        string_view afterHost;
-        if ( authority.front() == '[' )
+        NetHostPortText parts;
+        if ( NetAddress::splitHostPort( authority, parts ) == false )
+            return false;
+        if ( parts._bIpv6Literal )
         {
-            const size_t close = authority.find( ']' );
-            NetAddress   literal{};
-            if ( close == string_view::npos || NetAddress::parse( authority.substr( 0, close + 1 ), 0, literal ) == false )
-                return false;
-            inoutAddress._host = StringUtil::toLower( authority.substr( 1, close - 1 ) );
-            afterHost          = authority.substr( close + 1 );
-        }
-        else
-        {
-            const string_view host = authority.substr( 0, authority.find( ':' ) );
-            if ( host.find_first_of( "[]" ) != string_view::npos )
-                return false;
-            inoutAddress._host = StringUtil::toLower( host );
-            afterHost          = authority.substr( host.size() );
-        }
-        if ( afterHost.empty() == false )
-        {
-            if ( afterHost.front() != ':' || SecureURLInternal::parsePort( afterHost.substr( 1 ), inoutAddress._port ) == false )
+            // 대괄호 안은 IPv6 글자 그대로여야 한다. 대괄호까지(`[` + 호스트 + `]`)를 주소로 읽어 본다.
+            NetAddress literal{};
+            if ( NetAddress::parse( authority.substr( 0, parts._host.size() + 2 ), 0, literal ) == false )
                 return false;
         }
+        else if ( parts._host.find_first_of( "[]:" ) != string_view::npos )
+        {
+            return false; // IPv6 의 쌍점은 대괄호 안에서만 나온다(RFC 3986 3.2.2)
+        }
+        if ( parts._bHasPort && SecureURLInternal::parsePort( parts._port, inoutAddress._port ) == false )
+            return false;
+        inoutAddress._host = StringUtil::toLower( parts._host );
         return inoutAddress.isWritable(); // 빈 호스트 · 이름 글자가 아닌 호스트를 거른다
     }
 

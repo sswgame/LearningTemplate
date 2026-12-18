@@ -99,21 +99,4 @@ namespace sw
 
         ServiceRecordUnknownFields _unknownProperties{};
     };
-
-    /** @brief 계정 하나의 관계 수(`social_count`)입니다. */
-    REFLECT()
-    struct SocialCountStoreRecord
-    {
-        REFLECT_BODY();
-        PROPERTY( Min = 0 )
-        int32 _friendCount{ 0 };
-        PROPERTY( Min = 0 )
-        int32 _outgoingCount{ 0 };
-        PROPERTY( Min = 0 )
-        int32 _incomingCount{ 0 };
-        PROPERTY( Min = 0 )
-        int32 _blockedCount{ 0 };
-
-        ServiceRecordUnknownFields _unknownProperties{};
-    };
 } // namespace sw

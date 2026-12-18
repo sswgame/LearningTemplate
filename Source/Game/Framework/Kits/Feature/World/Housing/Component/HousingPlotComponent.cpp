@@ -215,38 +215,39 @@ namespace sw
         return result;
     }
 
-    bool HousingPlotComponent::queueRemoteEdit( const HousingEditRequest& request, HousingPlaceResult& outResult )
+    HousingPlaceResult HousingPlotComponent::applyEdit( const HousingEditRequest& request, uint32& outPlacementID )
     {
-        if ( _netRole != HousingNetRole::Client )
-            return false;
-        _outgoingEditBuffer.push( request );
-        ++_pendingRequestCount;
-        _lastResult = HousingPlaceResult::Pending;
-        outResult   = HousingPlaceResult::Pending;
-        return true;
+        outPlacementID = 0;
+        if ( _netRole == HousingNetRole::Client )
+        {
+            _outgoingEditBuffer.push( request ); // 새 id 는 서버가 정한다 — 방송된 상태로 온다
+            ++_pendingRequestCount;
+            _lastResult = HousingPlaceResult::Pending;
+            return _lastResult;
+        }
+        if ( request._op != HousingEditOp::Claim )
+            return finishEdit( request.applyTo( _layout, outPlacementID ) );
+        if ( _netRole == HousingNetRole::Standalone )
+            _ownerID = HousingOwnerID::kLocal; // 로컬 주체 — 세이브에 실린다
+        _lastResult = _netRole == HousingNetRole::Standalone ? HousingPlaceResult::Ok : HousingPlaceResult::NotOwner;
+        return _lastResult;
     }
 
     HousingPlaceResult HousingPlotComponent::place( const HousingCandidate& candidate, uint32& outPlacementID )
     {
-        outPlacementID = 0;
         HousingEditRequest request;
-        request._op               = HousingEditOp::Place;
-        request._candidate        = candidate;
-        HousingPlaceResult result = HousingPlaceResult::Ok;
-        if ( queueRemoteEdit( request, result ) )
-            return result; // 새 id 는 서버가 정한다 — 방송된 상태로 온다
-        return finishEdit( _layout.place( candidate, outPlacementID ) );
+        request._op        = HousingEditOp::Place;
+        request._candidate = candidate;
+        return applyEdit( request, outPlacementID );
     }
 
     HousingPlaceResult HousingPlotComponent::remove( uint32 placementID )
     {
         HousingEditRequest request;
-        request._op               = HousingEditOp::Remove;
-        request._placementID      = placementID;
-        HousingPlaceResult result = HousingPlaceResult::Ok;
-        if ( queueRemoteEdit( request, result ) )
-            return result;
-        return finishEdit( _layout.remove( placementID ) );
+        request._op          = HousingEditOp::Remove;
+        request._placementID = placementID;
+        uint32 unusedID      = 0;
+        return applyEdit( request, unusedID );
     }
 
     HousingPlaceResult HousingPlotComponent::move( uint32 placementID, const HousingTransform& rawTransform, HousingPlacementMode mode )
@@ -256,43 +257,26 @@ namespace sw
         request._placementID          = placementID;
         request._candidate._transform = rawTransform;
         request._candidate._mode      = mode;
-        HousingPlaceResult result     = HousingPlaceResult::Ok;
-        if ( queueRemoteEdit( request, result ) )
-            return result;
-        return finishEdit( _layout.move( placementID, rawTransform, mode ) );
+        uint32 unusedID               = 0;
+        return applyEdit( request, unusedID );
     }
 
     HousingPlaceResult HousingPlotComponent::undo()
     {
-        HousingEditRequest request;
-        request._op               = HousingEditOp::Undo;
-        HousingPlaceResult result = HousingPlaceResult::Ok;
-        if ( queueRemoteEdit( request, result ) )
-            return result;
-        return finishEdit( _layout.undo() );
+        uint32 unusedID = 0;
+        return applyEdit( HousingEditRequest{ HousingEditOp::Undo, {}, 0 }, unusedID );
     }
 
     HousingPlaceResult HousingPlotComponent::redo()
     {
-        HousingEditRequest request;
-        request._op               = HousingEditOp::Redo;
-        HousingPlaceResult result = HousingPlaceResult::Ok;
-        if ( queueRemoteEdit( request, result ) )
-            return result;
-        return finishEdit( _layout.redo() );
+        uint32 unusedID = 0;
+        return applyEdit( HousingEditRequest{ HousingEditOp::Redo, {}, 0 }, unusedID );
     }
 
     HousingPlaceResult HousingPlotComponent::claim()
     {
-        HousingEditRequest request;
-        request._op               = HousingEditOp::Claim;
-        HousingPlaceResult result = HousingPlaceResult::Ok;
-        if ( queueRemoteEdit( request, result ) )
-            return result;
-        if ( _netRole == HousingNetRole::Standalone )
-            _ownerID = HousingOwnerID::kLocal; // 로컬 주체 — 세이브에 실린다
-        _lastResult = _netRole == HousingNetRole::Standalone ? HousingPlaceResult::Ok : HousingPlaceResult::NotOwner;
-        return _lastResult;
+        uint32 unusedID = 0;
+        return applyEdit( HousingEditRequest{ HousingEditOp::Claim, {}, 0 }, unusedID );
     }
 
     bool HousingPlotComponent::isOwnedLocally() const

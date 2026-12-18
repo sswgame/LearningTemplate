@@ -165,40 +165,55 @@ namespace sw
 
 namespace sw
 {
-    bool NetAddress::parse( string_view text, uint16 defaultPort, NetAddress& outAddress )
+    bool NetAddress::splitHostPort( string_view text, NetHostPortText& outParts )
     {
-        int32 port = defaultPort;
+        outParts = NetHostPortText{};
         if ( text.empty() == false && text.front() == '[' )
         {
             // "[IPv6]" 또는 "[IPv6]:포트"
             const size_t close = text.find( ']' );
             if ( close == string_view::npos )
                 return false;
-            const string_view rest          = text.substr( close + 1 );
-            const bool        bPortAccepted = rest.empty() || ( rest.front() == ':' && NetAddressTextInternal::parsePort( rest.substr( 1 ), port ) );
-            if ( bPortAccepted == false )
+            const string_view rest = text.substr( close + 1 );
+            if ( rest.empty() == false && rest.front() != ':' )
                 return false;
-            uint8 arrByte[kByteCount]{};
-            if ( NetAddressTextInternal::parseIpv6( text.substr( 1, close - 1 ), arrByte ) == false )
-                return false;
-            outAddress = makeIpv6( arrByte, static_cast<uint16>( port ) ).toUnmapped();
+            outParts._host         = text.substr( 1, close - 1 );
+            outParts._port         = rest.empty() ? string_view{} : rest.substr( 1 );
+            outParts._bHasPort     = rest.empty() == false;
+            outParts._bIpv6Literal = true;
             return true;
         }
-        if ( text.find( ':' ) != text.rfind( ':' ) )
+        const size_t colon = text.rfind( ':' );
+        if ( colon == string_view::npos || text.find( ':' ) != colon )
         {
-            // 쌍점이 둘 이상인데 대괄호가 없으면 포트 없는 IPv6 다 — 끝 묶음을 포트로 읽지 않는다.
+            outParts._host = text; // 쌍점이 없거나, 둘 이상인데 대괄호가 없으면 포트 없는 IPv6 다 — 끝 묶음을 포트로 읽지 않는다
+            return true;
+        }
+        outParts._host     = text.substr( 0, colon );
+        outParts._port     = text.substr( colon + 1 );
+        outParts._bHasPort = true;
+        return true;
+    }
+
+    bool NetAddress::parse( string_view text, uint16 defaultPort, NetAddress& outAddress )
+    {
+        NetHostPortText parts;
+        if ( splitHostPort( text, parts ) == false )
+            return false;
+        int32 port = defaultPort;
+        if ( parts._bHasPort && NetAddressTextInternal::parsePort( parts._port, port ) == false )
+            return false;
+        const bool bIpv6 = parts._bIpv6Literal || parts._host.find( ':' ) != string_view::npos;
+        if ( bIpv6 )
+        {
             uint8 arrByte[kByteCount]{};
-            if ( NetAddressTextInternal::parseIpv6( text, arrByte ) == false )
+            if ( NetAddressTextInternal::parseIpv6( parts._host, arrByte ) == false )
                 return false;
             outAddress = makeIpv6( arrByte, static_cast<uint16>( port ) ).toUnmapped();
             return true;
         }
-        const size_t      colon = text.rfind( ':' );
-        const string_view host  = colon == string_view::npos ? text : text.substr( 0, colon );
-        uint8             arrOctet[kIpv4ByteCount]{};
-        if ( NetAddressTextInternal::parseIpv4( host, arrOctet ) == false )
-            return false;
-        if ( colon != string_view::npos && NetAddressTextInternal::parsePort( text.substr( colon + 1 ), port ) == false )
+        uint8 arrOctet[kIpv4ByteCount]{};
+        if ( NetAddressTextInternal::parseIpv4( parts._host, arrOctet ) == false )
             return false;
         outAddress = make( arrOctet[0], arrOctet[1], arrOctet[2], arrOctet[3], static_cast<uint16>( port ) );
         return true;

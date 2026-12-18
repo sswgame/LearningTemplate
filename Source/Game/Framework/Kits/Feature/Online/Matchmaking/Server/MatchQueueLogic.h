@@ -33,7 +33,6 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchMaker.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServerDirectoryReader.h"
-#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
 
@@ -316,8 +315,9 @@ namespace sw
         /**
          * @brief 배정한 명단을 캐시 기록으로 남기고, 기록 · 목록 쓰기가 모두 Ok 를 받은 뒤에야 버스 배정과 Found 를 냅니다(감사 O-6).
          * @details 게임 서버는 기록으로 수락을 판정하므로, 쓰지 못한 배정에 Found 를 내면 그 사람은 접속에서 거절된다. 쓰기가 지면 모두 NoServer 를 받고 다시 줄을 선다.
+         *          @p placement 는 배달(과 로비 id)만 채워 오고, 경기 · 기록 이름 · 서버 · 배정 시각은 여기서 채운다(새 경기 · 로비 · 백필이 같은 칸을 따로 채우지 않게).
          */
-        void storeMatchRecord( PendingPlacement placement );
+        void storeMatchRecord( PendingPlacement placement, MatchFormed match, string recordName, uint64 serverID, UnixMilliseconds now );
         /** @brief 기록이 남은 배정을 게임 서버의 목록에 올립니다. */
         void listMatchRecord( PendingPlacement placement );
         /** @brief 기록이 남은 배정의 버스 배정과 Found 를 냅니다. */
@@ -333,14 +333,17 @@ namespace sw
         void               notifyLocalTicket( uint64 ticketID, const MatchAssignment& assignment );
         void               removeFromQueue( const string& modeID, uint64 ticketID );
         ModeState*         findModeState( string_view modeID );
+        const ModeState*   findModeState( string_view modeID ) const;
+        /** @brief 등록한 모드의 정의입니다. 정본은 그 모드 매처가 든 것 하나다. 모르는 모드는 null 입니다. */
+        const MatchModeDef* findMode( string_view modeID ) const;
         /** @brief 모드의 실력입니다. 실력 모드인데 이 서버가 그 계정의 통계를 아직 읽지 않았으면 false 입니다. */
         [[nodiscard]] bool findRating( AccountID accountID, const MatchModeDef& mode, int32& outRating ) const;
         static void        fillTeam( const MatchFormed& match, AccountID accountID, MatchAssignment& inoutAssignment );
+        /** @brief 고른 게임 서버 @p server 를 배정에 옮깁니다. 포트는 @p shardAccountID(티켓의 대표 계정)가 정하는 샤드의 것이라 파티는 한 샤드에 함께 간다. */
+        static void assignServer( const ServerDescriptor& server, AccountID shardAccountID, MatchAssignment& inoutAssignment );
 
     private:
-        using ModeCatalog = GameCatalog<MatchModeDef, GameCatalogNoBase, &MatchModeDef::_modeID>;
-
-        ModeCatalog                              _modeCatalog; ///< 등록 순서다. 모드를 모르는 빠지기가 이 순서로 모든 모드에서 뺀다
+        vector<string>                           _listModeID; ///< 등록 순서다. 모드를 모르는 빠지기가 이 순서로 모든 모드에서 뺀다
         unordered_map<string, ModeState>         _mapModeState;
         unordered_map<uint64, LocalTicket>       _mapLocalTicket; ///< 이 서버가 낸 티켓이다
         unordered_map<AccountID, uint64>         _mapAccountToTicket;

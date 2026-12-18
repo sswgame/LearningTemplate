@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
@@ -74,7 +75,7 @@ namespace sw
             return false;
         for ( const utf8 ch : id )
         {
-            const bool bAllowed = ( 'a' <= ch && ch <= 'z' ) || ( '0' <= ch && ch <= '9' ) || ch == '_';
+            const bool bAllowed = CharUtil::isLower( ch ) || CharUtil::isDigit( ch ) || ch == '_';
             if ( bAllowed == false )
                 return false;
         }
@@ -189,22 +190,7 @@ namespace sw
         return true;
     }
 
-    bool ModManifest::readOverride( const XMLNode& node, ValidationContext& context )
-    {
-        auto [def, bDefRead] = XMLFields::readProperties<ModPathDef>( node, context );
-        if ( bDefRead == false || ModManifestInternal::validateOverridePath( def._path, context ) == false )
-            return false;
-        const string_view path = def._path;
-        if ( VectorUtil::contains( _listOverride, string{ path } ) || VectorUtil::contains( _listLayer, string{ path } ) )
-        {
-            context.addError( "ModManifest.DuplicateOverride", "'%#' is listed twice (as an override or a layer)", path );
-            return false;
-        }
-        _listOverride.emplace_back( path );
-        return true;
-    }
-
-    bool ModManifest::readLayer( const XMLNode& node, ValidationContext& context )
+    bool ModManifest::readAssetPath( const XMLNode& node, ValidationContext& context, vector<string>& outList )
     {
         // 층은 덮어쓰기와 같은 경로 규칙이다(정규형 · 기본 에셋만) — 한 에셋을 통째로 바꾸면서 그 위에 차이를 얹는 것은 뜻이 없어 겹치면 거절한다.
         auto [def, bDefRead] = XMLFields::readProperties<ModPathDef>( node, context );
@@ -216,7 +202,7 @@ namespace sw
             context.addError( "ModManifest.DuplicateOverride", "'%#' is listed twice (as an override or a layer)", path );
             return false;
         }
-        _listLayer.emplace_back( path );
+        outList.emplace_back( path );
         return true;
     }
 

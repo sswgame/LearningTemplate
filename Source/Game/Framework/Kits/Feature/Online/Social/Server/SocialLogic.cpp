@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialLogic.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
@@ -78,28 +79,6 @@ namespace sw
                 return true;
             }
 
-            static SocialCountStoreRecord encodeCounts( const SocialCounts& counts )
-            {
-                SocialCountStoreRecord record;
-                record._friendCount   = counts._friendCount;
-                record._incomingCount = counts._incomingCount;
-                record._outgoingCount = counts._outgoingCount;
-                record._blockedCount  = counts._blockedCount;
-                return record;
-            }
-
-            [[nodiscard]] static bool decodeCounts( const ServiceRecord& raw, SocialCounts& outCounts )
-            {
-                SocialCountStoreRecord record;
-                if ( SocialLogic::getCountTable().decode( raw, record ) == false )
-                    return false;
-                outCounts._friendCount   = record._friendCount;
-                outCounts._incomingCount = record._incomingCount;
-                outCounts._outgoingCount = record._outgoingCount;
-                outCounts._blockedCount  = record._blockedCount;
-                return true;
-            }
-
             /** @brief 읽히지 않는 관계 · 개수 레코드를 알립니다. 그 계정의 소셜 호출은 레코드를 고칠 때까지 실패한다(막음 · 상한을 없는 것으로 읽지 않는다). */
             static void reportCorrupt( const ServiceRecord& raw )
             {
@@ -121,7 +100,7 @@ namespace sw
             [[nodiscard]] static bool readCounts( const ServiceRecord& raw, SocialCounts& outCounts )
             {
                 outCounts = SocialCounts{};
-                if ( raw._version == ServiceRecord::kAbsentVersion || decodeCounts( raw, outCounts ) )
+                if ( raw._version == ServiceRecord::kAbsentVersion || SocialLogic::getCountTable().decode( raw, outCounts ) )
                     return true;
                 reportCorrupt( raw );
                 return false;
@@ -139,7 +118,7 @@ namespace sw
             [[nodiscard]] static bool readOrAbsent( IServiceStoreConnection& connection, const hashed_string& table, string_view key, ServiceRecord& outRecord )
             {
                 const ServiceStoreResult result = connection.readRecord( table, key, outRecord );
-                return result == ServiceStoreResult::Ok || result == ServiceStoreResult::NotFound;
+                return ServiceStoreResultInfo::isReadAnswered( result );
             }
 
             /** @brief 줄 `<주인 @p ownerID>/<상대 @p otherID>` 의 새 상태를 트랜잭션에 붙입니다. 상태가 같으면 아무것도 쓰지 않습니다. */
@@ -172,7 +151,7 @@ namespace sw
                 if ( delta.isZero() )
                     return;
                 addCounts( counts, delta );
-                inoutTransaction.put( SocialLogic::getCountTable(), key, encodeCounts( counts ), record._version );
+                inoutTransaction.put( SocialLogic::getCountTable(), key, counts, record._version );
             }
         };
 
@@ -223,6 +202,44 @@ namespace sw
                 if ( otherState == SocialLinkState::Blocked || pSelfLink == nullptr )
                     transaction.erase( SocialLogic::getBlockedByTable(), SocialBlockedByKey{ selfID, otherID }.view() );
                 return ServiceCommitRunner::commitOnce( connection, transaction );
+            }
+
+            /**
+             * @brief 표 @p table 에서 `<@p selfID>/` 로 시작하는 줄이 없어질 때까지 앞 쪽을 다시 읽으며 줄마다 짝(`removePair`)을 지웁니다.
+             * @details @p bSelfLink 면 읽은 줄이 내 관계 줄이라 짝 지우기에 함께 넘긴다(역색인 줄은 아니다). 키가 깨진 줄은 그 줄만 지운다(지운 계정의 줄이다).
+             */
+            template <typename TKey, typename TTable>
+            static ServiceStoreResult removeListedPairs( IServiceStoreConnection& connection, const TTable& table, AccountID selfID, bool bSelfLink, vector<AccountID>* pOutListCounterpart )
+            {
+                constexpr int32 kPage  = 64;
+                const string    prefix = TKey::makePrefix( selfID );
+                while ( true )
+                {
+                    vector<ServiceRecord>    listRecord;
+                    const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, table, prefix, "", kPage, SortOrder::Ascending, listRecord )._result;
+                    if ( listed != ServiceStoreResult::Ok || listRecord.empty() )
+                        return listed;
+                    for ( const ServiceRecord& record : listRecord )
+                    {
+                        AccountID          parsedID = kInvalidAccountID; // 열거 접두로 고른 줄이라 첫 칸은 selfID 다
+                        AccountID          otherID  = kInvalidAccountID;
+                        ServiceStoreResult erased   = ServiceStoreResult::Ok;
+                        if ( TKey::tryParse( record._key, parsedID, otherID ) == false )
+                        {
+                            ServiceTransaction broken;
+                            broken.erase( table, record._key, record._version );
+                            erased = ServiceCommitRunner::commitOnce( connection, broken );
+                        }
+                        else
+                        {
+                            erased = removePair( connection, selfID, otherID, bSelfLink ? &record : nullptr );
+                            if ( erased == ServiceStoreResult::Ok && pOutListCounterpart != nullptr )
+                                pOutListCounterpart->push_back( otherID );
+                        }
+                        if ( erased != ServiceStoreResult::Ok )
+                            return erased;
+                    }
+                }
             }
         };
 
@@ -482,66 +499,15 @@ namespace sw
 
     ServiceStoreResult SocialLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/, vector<AccountID>* pOutListCounterpart )
     {
-        constexpr int32 kPage    = 64;
-        AccountID       parsedID = kInvalidAccountID; // 열거 접두로 고른 줄이라 첫 칸은 accountID 다
         // 내 줄과 상대 쪽 짝 줄
-        const string linkPrefix = SocialLinkKey::makePrefix( accountID );
-        while ( true )
-        {
-            vector<ServiceRecord>    listLink;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, SocialLogic::getLinkTable(), linkPrefix, "", kPage, SortOrder::Ascending, listLink )._result;
-            if ( listed != ServiceStoreResult::Ok )
-                return listed;
-            if ( listLink.empty() )
-                break;
-            for ( const ServiceRecord& link : listLink )
-            {
-                AccountID otherID = kInvalidAccountID;
-                if ( SocialLinkKey::tryParse( link._key, parsedID, otherID ) == false )
-                {
-                    ServiceTransaction broken; // 지운 계정의 깨진 줄이다 — 지우기만 한다
-                    broken.erase( SocialLogic::getLinkTable(), link._key, link._version );
-                    const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, broken );
-                    if ( committed != ServiceStoreResult::Ok )
-                        return committed;
-                    continue;
-                }
-                const ServiceStoreResult erased = SocialDeleteAccountInternal::removePair( connection, accountID, otherID, &link );
-                if ( erased != ServiceStoreResult::Ok )
-                    return erased;
-                if ( pOutListCounterpart != nullptr )
-                    pOutListCounterpart->push_back( otherID );
-            }
-        }
+        const ServiceStoreResult links = SocialDeleteAccountInternal::removeListedPairs<SocialLinkKey>( connection, SocialLogic::getLinkTable(), accountID, true, pOutListCounterpart );
+        if ( links != ServiceStoreResult::Ok )
+            return links;
         // 나를 막은 사람 — 내 쪽 줄이 없어 역색인으로 찾는다
-        const string blockedByPrefix = SocialBlockedByKey::makePrefix( accountID );
-        while ( true )
-        {
-            vector<ServiceRecord>    listBlocker;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, SocialLogic::getBlockedByTable(), blockedByPrefix, "", kPage, SortOrder::Ascending, listBlocker )._result;
-            if ( listed != ServiceStoreResult::Ok )
-                return listed;
-            if ( listBlocker.empty() )
-                break;
-            for ( const ServiceRecord& blocker : listBlocker )
-            {
-                AccountID blockerID = kInvalidAccountID;
-                if ( SocialBlockedByKey::tryParse( blocker._key, parsedID, blockerID ) == false )
-                {
-                    ServiceTransaction broken;
-                    broken.erase( SocialLogic::getBlockedByTable(), blocker._key, blocker._version );
-                    const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, broken );
-                    if ( committed != ServiceStoreResult::Ok )
-                        return committed;
-                    continue;
-                }
-                const ServiceStoreResult erased = SocialDeleteAccountInternal::removePair( connection, accountID, blockerID, nullptr );
-                if ( erased != ServiceStoreResult::Ok )
-                    return erased;
-                if ( pOutListCounterpart != nullptr )
-                    pOutListCounterpart->push_back( blockerID );
-            }
-        }
+        const ServiceStoreResult blockers =
+            SocialDeleteAccountInternal::removeListedPairs<SocialBlockedByKey>( connection, SocialLogic::getBlockedByTable(), accountID, false, pOutListCounterpart );
+        if ( blockers != ServiceStoreResult::Ok )
+            return blockers;
         ServiceTransaction counts;
         counts.erase( SocialLogic::getCountTable(), SocialCountKey{ accountID }.view() );
         return ServiceCommitRunner::commitOnce( connection, counts );
@@ -607,7 +573,6 @@ namespace sw
 
     void SocialLogic::listLinks( AccountID accountID, uint64 requestTag )
     {
-        (void)_mapAccountToLocal[accountID];
         startLoad( accountID, requestTag ); // 목록은 항상 저장소에서 읽고, 메모리는 그 결과로 교체한다
     }
 
@@ -643,12 +608,8 @@ namespace sw
         const auto localIt = _mapAccountToLocal.find( ownerID );
         if ( localIt == _mapAccountToLocal.end() || localIt->second._bLoaded == SW_FALSE )
             return AccountBlockState::Unknown; // 읽기 전에는 막음이 있는지 모른다 — 막지 않음으로 답하면 로그인 직후에 막은 사람의 말이 샌다
-        for ( const SocialLink& link : localIt->second._listLink )
-        {
-            if ( link._otherID == otherID )
-                return link._state == SocialLinkState::Blocked ? AccountBlockState::Blocked : AccountBlockState::NotBlocked;
-        }
-        return AccountBlockState::NotBlocked;
+        const SocialLink* pLink = VectorUtil::findBy<&SocialLink::_otherID>( localIt->second._listLink, otherID );
+        return pLink != nullptr && pLink->_state == SocialLinkState::Blocked ? AccountBlockState::Blocked : AccountBlockState::NotBlocked;
     }
 
     void SocialLogic::attachAccount( AccountID accountID )
@@ -882,9 +843,9 @@ namespace sw
         return s_table;
     }
 
-    const ServiceRecordTable<SocialCountStoreRecord>& SocialLogic::getCountTable()
+    const ServiceRecordTable<SocialCounts>& SocialLogic::getCountTable()
     {
-        static const ServiceRecordTable<SocialCountStoreRecord> s_table{ "social_count" };
+        static const ServiceRecordTable<SocialCounts> s_table{ "social_count" };
         return s_table;
     }
 

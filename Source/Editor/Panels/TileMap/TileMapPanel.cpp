@@ -293,8 +293,7 @@ namespace sw::editor
             uniqueWarpCells.reserve( map._listWarp.size() );
             for ( const TileMapXMLData::Warp& warp : map._listWarp )
             {
-                uniqueWarpCells.insert( ( static_cast<uint64>( static_cast<uint32>( warp._tileY ) ) << 32 ) |
-                                        static_cast<uint32>( warp._tileX ) );
+                uniqueWarpCells.insert( MathUtil::packInt32Pair( warp._tileY, warp._tileX ) );
             }
         }
 
@@ -314,8 +313,7 @@ namespace sw::editor
                     }
                     case PaintLayer::Warp:
                     {
-                        const uint64 key = ( static_cast<uint64>( static_cast<uint32>( tileY ) ) << 32 ) | static_cast<uint32>( tileX );
-                        color            = uniqueWarpCells.count( key ) ? dataColor : emptyColor;
+                        color = uniqueWarpCells.count( MathUtil::packInt32Pair( tileY, tileX ) ) ? dataColor : emptyColor;
                         break;
                     }
                     case PaintLayer::Tile:

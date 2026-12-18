@@ -1251,7 +1251,7 @@ namespace sw
             {
                 // 다른 플레이어다 — 되감은 캡슐이 곧 맞음 상자다(몸 프리팹에 히트박스가 없다).
                 const size_t seatIndex = past._netObjectID - kPawnNetObjectID;
-                if ( seatIndex >= _listServerPawn.size() || LagCompensationHistory::intersectBody( past, absoluteRay._origin, absoluteRay._direction, hit._distance ) == false )
+                if ( seatIndex >= _listServerPawn.size() || LagCompensationHistory::intersectBody( past, absoluteRay, hit._distance ) == false )
                     continue;
                 hit._pObject = manager.resolveGameObject( _listServerPawn[seatIndex]._object );
                 hit._point   = ray.getPoint( hit._distance );

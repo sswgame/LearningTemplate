@@ -310,19 +310,6 @@ namespace sw
         return pObserver != nullptr ? static_cast<int32>( pObserver->_mapVisible.size() ) : 0;
     }
 
-    void MMOReplicator::collectObserverPositions( vector<float3>& outListPosition ) const
-    {
-        outListPosition.clear();
-        for ( const Observer& observer : _observerTable.getSlots() )
-        {
-            if ( observer._bActive == SW_FALSE )
-                continue;
-            const auto netObjectIter = _mapNetObject.find( observer._netObjectID );
-            if ( netObjectIter != _mapNetObject.end() )
-                outListPosition.push_back( netObjectIter->second._position._value );
-        }
-    }
-
     void MMOReplicator::collectStreamingSources( vector<StreamingSource>& outListSource ) const
     {
         outListSource.clear();

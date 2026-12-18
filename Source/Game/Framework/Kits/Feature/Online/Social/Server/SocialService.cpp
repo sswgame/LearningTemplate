@@ -22,7 +22,6 @@ namespace sw
         , _pGuildLogic{ nullptr }
         , _pPresence{ nullptr }
     {
-        setReady( false );
     }
 
     void SocialService::initialize( SocialLogic* pSocialLogic, GuildLogic* pGuildLogic, AccountPresence* pPresence, MetricRegistry& metricRegistry )
@@ -36,18 +35,12 @@ namespace sw
 
     void SocialService::shutdown()
     {
-        detachFromHost();
+        detachHost();
         _calls.clear();
         _pSocialLogic = nullptr;
         _pGuildLogic  = nullptr;
         _pPresence    = nullptr;
         setReady( false );
-    }
-
-    void SocialService::onHostShutdown( OnlineServiceHost& host )
-    {
-        (void)host;
-        detachFromHost();
     }
 
     void SocialService::handleCall( OnlineServerCall<SocialMethod::RequestFriend> call, const OnlineCallContext& context, const SocialAccountRequest& request )
@@ -249,8 +242,7 @@ namespace sw
 
     void SocialService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        if ( getAttachedHost() == nullptr )
-            attachToHost( host, { SocialBus::kLinksTopic.getName(), SocialBus::kPresenceTopic.getName() } );
+        (void)attachHostOnce( host, { SocialBus::kLinksTopic.getName(), SocialBus::kPresenceTopic.getName() } );
         if ( _pSocialLogic == nullptr || _pGuildLogic == nullptr )
             return;
         _pSocialLogic->update( now );
@@ -352,11 +344,7 @@ namespace sw
         _pGuildLogic->pollNotifications( _listNotificationScratch );
         for ( const SocialNotification& notification : _listNotificationScratch )
         {
-            BitWriter body;
-            if ( SocialProtocol::MessageTypes::write( body, notification ) == false )
-                continue; // write 가 범위 밖 값을 로그에 남겼다. 알림은 다음 조회로 대신한다
-            if ( host.sendPush( notification._recipientID, SocialMethod::Notification::kKind, body ) == false && _pPresence != nullptr )
-                (void)_pPresence->sendRemotePush( notification._recipientID, SocialPushName::Notification, notification ); // 다른 서버에 접속해 있다
+            sendPushOrRelay( host, _pPresence, notification._recipientID, SocialPushName::Notification, notification );
         }
         _listNotificationScratch.clear();
     }
@@ -365,5 +353,5 @@ namespace sw
 namespace sw
 {
     // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
-    const OnlinePushRelayEntry kSocialNotificationRelay{ "Social.Notification", SocialMethod{}, SocialPushName::Notification, SocialProtocol::MessageTypes{}, OnlinePushBody<SocialNotification>{} };
+    const OnlinePushRelayEntry kSocialNotificationRelay{ "Social.Notification", SocialMethod::Notification{}, SocialProtocol::MessageTypes{} };
 } // namespace sw

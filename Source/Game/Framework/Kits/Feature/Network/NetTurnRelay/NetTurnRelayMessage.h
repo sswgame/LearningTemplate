@@ -466,16 +466,10 @@ namespace sw
         const ITurnPolicy*                 _pPolicy;
         SipHashKey                         _tokenKey; ///< 자리 토큰 PRF 의 비밀 키
         uint64                             _tokenCount;
-        Duration                           _finishedRoom;     ///< 끝난 방을 되돌리기까지 기다리는 길이
-        Duration                           _abandonedRoom;    ///< 아무도 잇지 않은 방을 되돌리기까지 기다리는 길이
+        TurnRelayDesc                      _settings;
         int64                              _totalActionBytes; ///< 모든 방의 `TurnRoom::_actionByteCount` 합
         uint32                             _lastGeneration;   ///< 마지막으로 만든 방의 세대
-        int32                              _seatCount;
-        int32                              _maxRoomCount;
-        int32                              _maxActionsPerRoom;
-        int32                              _maxActionBytesPerRoom;
-        int32                              _maxTotalActionBytes;
-        NetMessageWriter                   _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
+        NetMessageWriter                   _messageWriter;    ///< 보낼 메시지. 버퍼를 재사용한다
     };
 } // namespace sw
 

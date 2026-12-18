@@ -95,7 +95,7 @@ namespace sw
         int32 _maxCountPerPurchase{ 1 };
 
         bool isRealMoney() const { return _listProduct.empty() == false; }
-        bool isOnSale( UnixMilliseconds now ) const { return ( _start == UnixMilliseconds{} || _start <= now ) && ( _end == UnixMilliseconds{} || now < _end ); }
+        bool isOnSale( UnixMilliseconds now ) const { return now.isWithinPeriod( _start, _end ); } // 시작은 음수가 없어(`addOffer`) 0 이 곧 열린 시작이다
     };
 } // namespace sw
 

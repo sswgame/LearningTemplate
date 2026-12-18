@@ -47,17 +47,12 @@ namespace sw
 {
     FCMPushProvider::FCMPushProvider( FCMPushSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
         : _tokenSource{ std::move( settings._credentials ), FCMPushSettings::kScope, pSecurity, pHTTPClient, settings._requestTimeout }
-        , _sendURL{}
+        , _sendURL{ std::move( settings._sendURL ) }
         , _listWaiting{}
-        , _deliveryQueue{}
         , _pHTTPClient{ pHTTPClient }
         , _requestTimeout{ settings._requestTimeout }
     {
-        expected<SecureURL> sendURL = makeSendURL( settings._sendBaseURL, _tokenSource.getProjectID() ); // 자격은 위에서 토큰 소스로 옮겼다
-        if ( sendURL.has_value() )
-            _sendURL = std::move( *sendURL );
-        else
-            SW_LOG_ERROR_ID( "FcmPushProvider.SendURLLeavesBaseURL", "FCM deliveries will be rejected: %#", sendURL.error() );
+        SW_ASSERT( _sendURL.empty() == false ); // 필수 칸이다 — 기동이 `makeSendURL` 로 검사해 채운다
     }
 
     FCMPushProvider::~FCMPushProvider() = default;
@@ -123,23 +118,17 @@ namespace sw
 
     PushDeliveryStatus FCMPushProvider::mapStatus( const HTTPClientResponse& response )
     {
-        const HTTPResponseKind kind = response.getKind();
-        if ( kind == HTTPResponseKind::Success )
-            return PushDeliveryStatus::Delivered;
         // 기기를 지우는 것은 FCM 이 토큰이 죽었다고 밝힌 때(`errorCode == "UNREGISTERED"`)뿐이다 — 404 만으로 지우면 끝점 · 프로젝트 설정이 틀린 한 번에 등록이 모두 지워진다(감사 O-15).
-        if ( kind != HTTPResponseKind::TransportFailed && FCMPushProviderInternal::findErrorCode( response.getBodyText() ) == "UNREGISTERED" )
-            return PushDeliveryStatus::InvalidToken;
-        if ( kind == HTTPResponseKind::RateLimited )
-            return PushDeliveryStatus::RateLimited;
-        return response.isTransientFailure() ? PushDeliveryStatus::Transient : PushDeliveryStatus::Rejected; // 401 · 403 과 그 밖의 4xx 는 다시 보내지 않는다
+        // 401 · 403 과 그 밖의 4xx 는 다시 보내지 않는다.
+        const HTTPResponseKind kind       = response.getKind();
+        const bool             bAnswered  = kind != HTTPResponseKind::Success && kind != HTTPResponseKind::TransportFailed; // 오류 몸이 있을 수 있는 응답만 해석한다
+        const bool             bTokenGone = bAnswered && FCMPushProviderInternal::findErrorCode( response.getBodyText() ) == "UNREGISTERED";
+        return PushPayloadUtil::mapDeliveryStatus( response, bTokenGone );
     }
 
     Duration FCMPushProvider::computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now )
     {
-        const Duration retryAfter = response.getRetryAfter( now );
-        if ( retryAfter > Duration::zero() )
-            return retryAfter;
-        return response.getKind() == HTTPResponseKind::RateLimited ? FCMPushProviderInternal::kQuotaMinimumRetry : Duration::zero();
+        return PushPayloadUtil::computeRetryAfter( response, now, HTTPResponseKind::RateLimited, FCMPushProviderInternal::kQuotaMinimumRetry );
     }
 
     void FCMPushProvider::send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds now )
@@ -166,23 +155,18 @@ namespace sw
         StringUtil::wipeSecret( bodyJSON ); // 기기 토큰이 든 글 — 지우는 버퍼로 옮긴 뒤 지운다
         if ( _tokenSource.hasValidToken( now ) )
         {
-            submitSend( deliveryID, bodyBytes, now );
+            submitSend( deliveryID, bodyBytes );
             return;
         }
         Waiting& waiting    = _listWaiting.emplace_back();
         waiting._deliveryID = deliveryID;
         waiting._bodyBytes  = std::move( bodyBytes );
         if ( _tokenSource.request( now ) == false )
-            flushWaiting( ServiceAccountTokenSource::ResponseResult::Rejected, now ); // 서명하지 못했다 — 키가 틀렸다
+            flushWaiting( ServiceAccountTokenSource::ResponseResult::Rejected ); // 서명하지 못했다 — 키가 틀렸다
     }
 
-    void FCMPushProvider::submitSend( uint64 deliveryID, const SecretBuffer& bodyBytes, UnixMilliseconds /*now*/ )
+    void FCMPushProvider::submitSend( uint64 deliveryID, const SecretBuffer& bodyBytes )
     {
-        if ( _sendURL.empty() )
-        {
-            _deliveryQueue.complete( deliveryID, PushDeliveryStatus::Rejected ); // 보낼 주소가 기반 주소를 벗어났다(생성 때 오류 로그). 다른 출처로 토큰을 보내지 않는다
-            return;
-        }
         HTTPClientRequest request;
         request._method  = HTTPMethod::Post;
         request._url     = _sendURL;
@@ -193,14 +177,14 @@ namespace sw
         _deliveryQueue.trackRequest( _pHTTPClient->submitRequest( request ), deliveryID );
     }
 
-    void FCMPushProvider::flushWaiting( ServiceAccountTokenSource::ResponseResult serviceResult, UnixMilliseconds now )
+    void FCMPushProvider::flushWaiting( ServiceAccountTokenSource::ResponseResult serviceResult )
     {
         vector<Waiting> listWaiting;
         listWaiting.swap( _listWaiting );
         for ( const Waiting& waiting : listWaiting )
         {
             if ( serviceResult == ServiceAccountTokenSource::ResponseResult::Granted )
-                submitSend( waiting._deliveryID, waiting._bodyBytes, now );
+                submitSend( waiting._deliveryID, waiting._bodyBytes );
             else
                 _deliveryQueue.complete( waiting._deliveryID, serviceResult == ServiceAccountTokenSource::ResponseResult::Retryable ? PushDeliveryStatus::Transient : PushDeliveryStatus::Rejected );
         }
@@ -227,17 +211,12 @@ namespace sw
             const ServiceAccountTokenSource::ResponseResult serviceResult = _tokenSource.handleResponse( response, now );
             if ( serviceResult != ServiceAccountTokenSource::ResponseResult::None )
             {
-                flushWaiting( serviceResult, now );
+                flushWaiting( serviceResult );
                 continue;
             }
             const optional<uint64> deliveryID = _deliveryQueue.takeDelivery( response._requestID );
             if ( deliveryID.has_value() )
                 finishSend( *deliveryID, response, now );
         }
-    }
-
-    int32 FCMPushProvider::pollResults( vector<PushDeliveryResult>& outListResult )
-    {
-        return _deliveryQueue.pollResults( outListResult );
     }
 } // namespace sw

@@ -41,8 +41,7 @@ namespace sw
         _playerCount = 0;
         _listNextInputTick.clear();
         _listLeaveTick.clear();
-        const bool bPlayersValid = playerCount >= 1 && 0 <= localPlayer && localPlayer < playerCount;
-        if ( bPlayersValid == false )
+        if ( NetLockstepMessage::isValidPlayerSetup( playerCount, localPlayer ) == false )
         {
             SW_LOG_ERROR_ID( "Lockstep.RefusedToStart", "LockstepSession: refused to start - players %#, local player %#", playerCount, localPlayer );
             return false;
@@ -270,7 +269,7 @@ namespace sw
     void LockstepSession::onConnectionClosed( int32 connectionID, NetDisconnectReason reason )
     {
         (void)reason;
-        const int32 player            = connectionID + 1;
+        const int32 player            = NetLockstepMessage::getConnectionPlayer( connectionID );
         const bool  bIgnoreDisconnect = _pHost == nullptr || _pHost->isServer() == false || player <= 0 || player >= _playerCount || hasLeft( player );
         if ( bIgnoreDisconnect )
             return;
@@ -300,11 +299,10 @@ namespace sw
 
     NetHandleResult LockstepSession::receive( NetLockstepMessage::Input, const NetMessageContext& context, const LockstepInputBody& body )
     {
-        const int32  player = body._player;
-        const uint32 tick   = body._tick;
-        // 서버는 클라이언트가 자기 번호로만 보내게 한다. 다른 플레이어의 입력을 위조하지 못하게 하려는 것이다.
-        const bool bServer      = _pHost != nullptr && _pHost->isServer();
-        const bool bWrongPlayer = bServer && player != context._connectionID + 1;
+        const int32  player       = body._player;
+        const uint32 tick         = body._tick;
+        const bool   bServer      = _pHost != nullptr && _pHost->isServer();
+        const bool   bWrongPlayer = NetLockstepMessage::isSpoofedPlayer( bServer, context._connectionID, player );
         if ( body._matchID != _matchID || bWrongPlayer )
             return NetHandleResult::Handled; // 지난 판의 늦은 입력이거나 남의 번호다
         if ( storeInput( player, tick, body._input ) == false || _pHost == nullptr )
@@ -327,7 +325,7 @@ namespace sw
     {
         const int32 player       = body._player;
         const bool  bServer      = _pHost != nullptr && _pHost->isServer();
-        const bool  bWrongPlayer = bServer && player != context._connectionID + 1;
+        const bool  bWrongPlayer = NetLockstepMessage::isSpoofedPlayer( bServer, context._connectionID, player );
         if ( body._matchID != _matchID || bWrongPlayer )
             return NetHandleResult::Handled;
         storeChecksum( player, body._tick, body._checksum );

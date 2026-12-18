@@ -50,11 +50,10 @@ namespace sw
 
     void VoxelGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
+        (void)frameTime; // 상주 갱신은 몸 자리만 본다
         updateResidency();
         SW_PROFILE_COUNT( "GT.VoxelWorld.residentChunks", _world.getResidentChunkCount() ); // 감사 K-12 전후 비교
         SW_PROFILE_COUNT( "GT.VoxelWorld.storedChunks", _world.getStoredChunkCount() );
-        (void)deltaTime;
     }
 
     void VoxelGameModeComponent::onViewsDespawned()
@@ -76,11 +75,9 @@ namespace sw
 
     AbsolutePosition VoxelGameModeComponent::findSpawnPosition() const
     {
-        // 가운데에서 시작해 나선으로 찾은, 물이 아닌 첫 땅입니다.
-        // 게임이 시작되었다면 카탈로그와 블록 이름은 startGame 이 이미 확인했습니다.
-        const VoxelBlockIndex water   = _world.getCatalog()->findBlockIndex( _terrain._waterBlock.key() ).value(); // startGame 이 확인했다 — 없으면 멈춘다
-        const int32           centerX = _world.getSizeX() / 2;
-        const int32           centerZ = _world.getSizeZ() / 2;
+        // 가운데에서 시작해 나선으로 찾은, 위가 공기인 첫 땅입니다(물 아래 땅은 위가 물이라 빠진다).
+        const int32 centerX = _world.getSizeX() / 2;
+        const int32 centerZ = _world.getSizeZ() / 2;
         for ( int32 radius = 0; radius < _world.getSizeX() / 2; ++radius )
         {
             for ( int32 dz = -radius; dz <= radius; ++dz )
@@ -92,7 +89,7 @@ namespace sw
                     const int32           x            = centerX + dx;
                     const int32           z            = centerZ + dz;
                     const optional<int32> topY         = _world.findTopSolidY( x, z );
-                    const bool            bOpenAirSpot = topY.has_value() && _world.getBlock( x, *topY + 1, z ) != water && _world.getBlock( x, *topY + 1, z ) == kVoxelAirBlock;
+                    const bool            bOpenAirSpot = topY.has_value() && _world.getBlock( x, *topY + 1, z ) == kVoxelAirBlock;
                     if ( bOpenAirSpot )
                     {
                         return AbsolutePosition{
@@ -130,16 +127,8 @@ namespace sw
             SW_LOG_ERROR_ID( "VoxelGameMode.BlockCatalogEmpty", "[Voxel] the block catalog lists no block - the world cannot start" );
             return false;
         }
-        bool bBlocksKnown = true;
-        _terrain.forEachBlock( [&]( const CatalogKey<VoxelBlockDef>& block )
-        {
-            if ( _pCatalog->findBlockIndex( block.key() ).has_value() )
-                return;
-            SW_LOG_ERROR_ID( "VoxelGameMode.DirectorBlockNotBlock", "[Voxel] the game mode's terrain block '%#' is not in the block catalog - the world cannot start", block.c_str() );
-            bBlocksKnown = false;
-        } );
-        if ( bBlocksKnown == false )
-            return false;
+        if ( VoxelTerrainRules::resolvePalette( *_pCatalog, _terrain ).has_value() == false )
+            return false; // 없는 블록마다 오류를 남겼다
         if ( _world.initialize( _chunkCountX, _chunkCountZ, *_pCatalog ) == false )
             return false;
         // 지형은 청크를 올릴 때 생성한다(생성 훅). 처음에는 스폰 자리를 찾는 월드 가운데 둘레를 한 번에 올린다 — 몸을 놓기 전이다.

@@ -42,8 +42,8 @@ namespace sw
         static constexpr const utf8* kLeafOid           = "1.2.840.113635.100.6.11.1"; ///< 영수증 서명 리프 인증서의 애플 표지
         static constexpr const utf8* kIntermediateOid   = "1.2.840.113635.100.6.2.1";  ///< 그 리프를 발급한 중간 인증서의 애플 표지
 
-        static constexpr Duration kProductionHistoryMaxAge = Duration::fromSeconds( 179LL * constant::time::kSecondsPerDay ); ///< 시작점의 한계(하루 여유) — 애플 문서: 운영은 지난 180 일까지 받는다
-        static constexpr Duration kSandboxHistoryMaxAge    = Duration::fromSeconds( 29LL * constant::time::kSecondsPerDay );  ///< 시작점의 한계(하루 여유) — 애플 문서: 샌드박스는 지난 30 일까지 받는다
+        static constexpr Duration kProductionHistoryMaxAge = Duration::fromDays( 179LL ); ///< 시작점의 한계(하루 여유) — 애플 문서: 운영은 지난 180 일까지 받는다
+        static constexpr Duration kSandboxHistoryMaxAge    = Duration::fromDays( 29LL );  ///< 시작점의 한계(하루 여유) — 애플 문서: 샌드박스는 지난 30 일까지 받는다
 
         string           _issuerID{};
         string           _keyID{};
@@ -53,10 +53,10 @@ namespace sw
         string           _trustedRootsPem{};                                         ///< 애플 루트 인증서(Apple Root CA - G3) PEM
         ReceiptBuyerRule _buyerRule{};                                               ///< 설정의 `buyerBinding`(`ReceiptProviderConfig`). 애플은 `AccountToken` 이나 명시적 `None` 이다
         Duration         _requestTimeout{ HTTPConstant::kDefaultTimeout };
-        Duration         _historyPollInterval{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
-        Duration         _historyLookback{ Duration::fromSeconds( 2 * constant::time::kSecondsPerDay ) }; ///< 알림 기록을 지난 성공 조회 시각보다 이만큼 앞에서부터 읽는다
-        uint8            _bRequireAppleMarkers{ SW_TRUE };                                                ///< 리프와 발급 인증서의 애플 확장 표지를 요구한다. 끄는 것은 표지를 만들지 않는 가짜 사슬(테스트)뿐이다
-        uint8            _bSandboxServer{ SW_FALSE };                                                     ///< 샌드박스 서버를 쓰는 설정이다(결과를 샌드박스 결제로 표시한다)
+        Duration         _historyPollInterval{ Duration::fromHours( 1 ) };
+        Duration         _historyLookback{ Duration::fromDays( 2 ) }; ///< 알림 기록을 지난 성공 조회 시각보다 이만큼 앞에서부터 읽는다
+        uint8            _bRequireAppleMarkers{ SW_TRUE };            ///< 리프와 발급 인증서의 애플 확장 표지를 요구한다. 끄는 것은 표지를 만들지 않는 가짜 사슬(테스트)뿐이다
+        uint8            _bSandboxServer{ SW_FALSE };                 ///< 샌드박스 서버를 쓰는 설정이다(결과를 샌드박스 결제로 표시한다)
 
         /** @brief 이 환경에서 알림 이력의 시작점으로 쓸 수 있는 가장 오랜 나이입니다. 칸으로 두지 않는다 — 서버(`_bSandboxServer`)와 어긋난 한계는 조회를 영원히 거절당하게 한다. */
         Duration getHistoryMaxAge() const { return _bSandboxServer == SW_TRUE ? kSandboxHistoryMaxAge : kProductionHistoryMaxAge; }
@@ -77,8 +77,6 @@ namespace sw
 
         const utf8* getStoreName() const override { return "apple"; }
 
-        /** @brief 거래 id(1~20 자리 십진 숫자)면 true 입니다. 경로에 그대로 싣기 전의 검사다. */
-        static bool isTransactionID( string_view text );
         /** @brief JWS 를 확인합니다 — `x5c` 사슬이 애플 루트까지 이어지고 리프 키로 서명이 맞아야 본문이 담긴 값이고, 아니면 비어 있다. */
         [[nodiscard]] optional<JWTVerified> verifyJws( string_view compact, int64 unixSeconds ) const;
 

@@ -9,15 +9,8 @@
 namespace sw
 {
     LeaderboardClient::LeaderboardClient()
-        : _unlockConsumerLock{}
-        , _unlockBuffer{}
+        : _unlockBuffer{}
     {
-    }
-
-    void LeaderboardClient::onPush( LeaderboardMethod::Achievement, const AchievementState& body )
-    {
-        AchievementState achievement = body;
-        _unlockBuffer.push( std::move( achievement ) );
     }
 } // namespace sw
 

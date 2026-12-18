@@ -190,6 +190,16 @@ namespace sw
             , _retryPolicy{ retryPolicy }
         {
         }
+
+        /** @brief 개발 · 운영 도구(GM 도구 · 티켓 받기)의 연결 설정입니다. 사람이 실패를 보고 다시 하므로 재시도가 없고, 부르는 쪽의 `update` 가 전송을 돌린다(전송 스레드 없음). */
+        static OnlineServiceClientDesc makeTool( OnlineClientSecurity security, const NetAddress& serverAddress, string_view gameBuild )
+        {
+            OnlineServiceClientDesc settings{ security, OnlineRetryPolicy::none() };
+            settings._transportSettings._ioThreadCount = 0;
+            settings._serverAddress                    = serverAddress;
+            settings._gameBuild                        = string( gameBuild );
+            return settings;
+        }
     };
 } // namespace sw
 

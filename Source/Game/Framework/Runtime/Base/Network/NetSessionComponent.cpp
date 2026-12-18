@@ -2,10 +2,17 @@
 
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 
+#include "Core/Delegate/Subscription.h"
+#include "Core/Log/Logger.h"
+
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/GameFrameworkSceneIterationAccess.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Network/Message/NetMessageRouter.h"
 
 namespace sw
 {
@@ -18,5 +25,24 @@ namespace sw
         if ( pManager == nullptr || pLink == nullptr )
             return; // 혼자 하는 게임 - 복제할 상대가 없다
         onNetSessionBegin( *pLink, *pManager, GameFrameworkSceneIterationAccess::getKey() );
+    }
+
+    Subscription NetSessionComponent::registerSessionHandler( const NetLinkValue& link, INetMessageHandler& handler, const utf8* pSessionName )
+    {
+        Subscription subscription = link._pRouter->registerHandler( &handler );
+        if ( subscription.isActive() == false )
+        {
+            SW_LOG_ERROR_ID( "NetSessionComponent.RangeTaken", "%# net session not started: another handler owns its message range", pSessionName );
+            return subscription;
+        }
+        SW_LOG_INFO_ID( "NetSessionComponent.Started", "%# net session started as %#", pSessionName, link._role == NetPeerRole::Server ? "server" : "client" );
+        return subscription;
+    }
+
+    void NetSessionComponent::reportReplicaStats( string_view name, uint64 updateCount, uint64 byteCount ) const
+    {
+        NetSessionSubsystem* pNetSession = game::findSubsystem<NetSessionSubsystem>();
+        if ( pNetSession != nullptr )
+            (void)pNetSession->setWorldReplicaStats( *this, name, updateCount, byteCount ); // 다른 월드(하니스 · 에디터의 가상 서버)면 올리지 않는다
     }
 } // namespace sw

@@ -140,45 +140,38 @@ namespace sw
                     vector<ServiceRecord> listRecord;
                     if ( Internal::listDevices( connection, accountID, listRecord ) != ServiceStoreResult::Ok )
                         return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
-                    bool             bReplacing = false;
-                    const string*    pOldestKey = nullptr;
-                    UnixMilliseconds oldest{};
-                    int32            deviceCount = 0;
+                    bool                   bReplacing = false;
+                    const string*          pOldestKey = nullptr;
+                    PushDeviceRegistration oldest;
                     for ( const ServiceRecord& record : listRecord )
                     {
-                        ++deviceCount;
                         bReplacing = bReplacing || record._key == key;
                         PushDeviceRegistration registration;
-                        if ( PushNotificationDispatcher::getDeviceTable().decode( record, registration ) == false )
+                        if ( table.decode( record, registration ) == false )
                             return LiveOpsServiceResult::fail( OnlineError::kUnavailable ); // 손상된 영속 레코드는 건너뛰지 않고 이 쓰기를 Unavailable 로 끝낸다
-                        const bool bOlder = pOldestKey == nullptr || registration._registeredMs < oldest;
+                        const bool bOlder = pOldestKey == nullptr || registration._registeredMs < oldest._registeredMs;
                         if ( record._key != key && bOlder )
                         {
                             pOldestKey = &record._key;
-                            oldest     = registration._registeredMs;
+                            oldest     = std::move( registration );
                         }
                     }
-                    const bool bEvictOldestDevice = bReplacing == false && deviceCount >= maxDevicePerAccount && pOldestKey != nullptr;
+                    const bool bAtLimit           = static_cast<int32>( listRecord.size() ) >= maxDevicePerAccount;
+                    const bool bEvictOldestDevice = bReplacing == false && bAtLimit && pOldestKey != nullptr;
                     if ( bEvictOldestDevice )
                     {
                         outTransaction.erase( table, *pOldestKey ); // 한도를 넘었으므로 가장 오래 등록된 기기를 밀어낸다
-                        for ( const ServiceRecord& record : listRecord )
-                        {
-                            PushDeviceRegistration evicted;
-                            const bool             bEvicted = record._key == *pOldestKey && PushNotificationDispatcher::getDeviceTable().decode( record, evicted );
-                            // 제공자 id 가 키 모양 밖이면 등록 때도 역색인을 쓰지 못했다 — 지울 줄이 없다
-                            const optional<PushDeviceOwnerKey> evictedOwnerKey =
-                                bEvicted ? PushDeviceOwnerKey::tryMake( evicted._providerID, Internal::hashToken( evicted._token ) ) : nullopt;
-                            if ( evictedOwnerKey.has_value() && Internal::stageOwnerRemoval( connection, evictedOwnerKey->str(), record._key, outTransaction ) != ServiceStoreResult::Ok )
-                                return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
-                        }
+                        // 제공자 id 가 키 모양 밖이면 등록 때도 역색인을 쓰지 못했다 — 지울 줄이 없다
+                        const optional<PushDeviceOwnerKey> evictedOwnerKey = PushDeviceOwnerKey::tryMake( oldest._providerID, Internal::hashToken( oldest._token ) );
+                        if ( evictedOwnerKey.has_value() && Internal::stageOwnerRemoval( connection, evictedOwnerKey->str(), *pOldestKey, outTransaction ) != ServiceStoreResult::Ok )
+                            return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
                     }
                     outTransaction.put( table, key, *pRegistration );
                     // 역색인 — 다른 계정이 이 토큰을 가졌으면 그 기기를 지우고 이 계정으로 옮긴다
                     PushDeviceOwnerRecord    owner;
                     uint64                   ownerVersion = ServiceRecord::kAbsentVersion;
                     const ServiceStoreResult ownerRead    = PushNotificationDispatcher::getDeviceOwnerTable().read( connection, ownerKey, owner, &ownerVersion );
-                    if ( ownerRead != ServiceStoreResult::Ok && ownerRead != ServiceStoreResult::NotFound )
+                    if ( ServiceStoreResultInfo::isReadAnswered( ownerRead ) == false )
                         return LiveOpsServiceResult::fail( OnlineError::kUnavailable ); // 깨진 역색인(Corrupt)도 — 토큰이 두 계정에 남지 않게 고칠 때까지 등록하지 않는다
                     const string& previousKey = owner._deviceKey;
                     if ( ownerRead == ServiceStoreResult::Ok && previousKey != key )
@@ -209,10 +202,7 @@ namespace sw
                     const LiveOpsServiceResult staged = stageDevice( attempt, accountID, key, ownerKey, pRegistration, maxDevicePerAccount, transaction );
                     if ( staged != LiveOpsResult::Ok )
                         return staged;
-                    const ServiceStoreResult committed = attempt.commit( transaction );
-                    if ( committed == ServiceStoreResult::Conflict )
-                        return nullopt; // 그사이 다른 기기가 등록됐거나 토큰이 옮겨 갔다
-                    return committed == ServiceStoreResult::Ok ? LiveOpsServiceResult{ LiveOpsResult::Ok } : LiveOpsServiceResult::fail( OnlineError::kUnavailable );
+                    return attempt.commitAnswer( transaction, LiveOpsServiceResult{ LiveOpsResult::Ok } ); // 그사이 다른 기기가 등록됐거나 토큰이 옮겨 갔다
                 } );
             }
         };
@@ -502,17 +492,15 @@ namespace sw
     {
         // 길이 상한(토큰 · 언어)은 `PushDeviceRegistration` 의 `PROPERTY( MaxCount )` 가 원본이다. 요청 본문 읽기(스키마 결합형)와 레코드 쓰기(기기 표의 형식)가 막으므로 여기 다시 적지 않는다.
         const bool bValid = accountID != kInvalidAccountID && PushLimit::isValidProviderID( registration._providerID ) && registration._token.empty() == false;
-        if ( bValid == false || _store.hasStore() == false )
+        if ( bValid == false )
         {
-            if ( requestTag != 0 )
-                _completionBuffer.push( LiveOpsCompletion{ requestTag, bValid ? LiveOpsServiceResult::fail( OnlineError::kUnavailable ) : LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
+            applyWrite( requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
         SecretBytes probe; // 쓰기 전에 표 형식(선언 범위)으로 쓸 수 있는지 본다 — 못 쓰는 등록을 저장 일까지 보내지 않는다
         if ( PushNotificationDispatcher::getDeviceTable().encode( registration, probe ) == false )
         {
-            if ( requestTag != 0 )
-                _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } ); // 쓰기가 오류 로그를 남겼다
+            applyWrite( requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) ); // 쓰기가 오류 로그를 남겼다
             return;
         }
         submitDeviceWrite( accountID, registration._providerID, registration._token, optional<PushDeviceRegistration>{ registration }, requestTag );
@@ -520,11 +508,9 @@ namespace sw
 
     void PushNotificationDispatcher::unregisterDevice( AccountID accountID, string_view providerID, string_view token, uint64 requestTag )
     {
-        const bool bInvalidUnregister = PushLimit::isValidProviderID( providerID ) == false || token.empty() || _store.hasStore() == false;
-        if ( bInvalidUnregister )
+        if ( PushLimit::isValidProviderID( providerID ) == false || token.empty() )
         {
-            if ( requestTag != 0 )
-                _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
+            applyWrite( requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
         submitDeviceWrite( accountID, providerID, token, nullopt, requestTag );
@@ -532,22 +518,21 @@ namespace sw
 
     void PushNotificationDispatcher::submitDeviceWrite( AccountID accountID, string_view providerID, string_view token, optional<PushDeviceRegistration>&& registration, uint64 requestTag )
     {
+        if ( _store.hasStore() == false )
+        {
+            applyWrite( requestTag, LiveOpsServiceResult::fail( OnlineError::kUnavailable ) ); // 등록 · 해제 모두 요청은 맞고 서버가 못 받는다
+            return;
+        }
         const uint64                       tokenHash = PushNotificationDispatcherInternal::hashToken( token );
         const optional<PushDeviceKey>      key       = PushDeviceKey::tryMake( accountID, providerID, tokenHash );
         const optional<PushDeviceOwnerKey> ownerKey  = PushDeviceOwnerKey::tryMake( providerID, tokenHash );
         if ( key.has_value() == false || ownerKey.has_value() == false )
         {
             // 제공자 id 에 '.' 이 들면 다른 제공자의 키와 겹칠 수 있다(`PushLimit::isValidProviderID` 가 먼저 막는다)
-            if ( requestTag != 0 )
-                _completionBuffer.push( LiveOpsCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
+            applyWrite( requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
-        submitWrite( accountID, string( key->view() ), string( ownerKey->view() ), std::move( registration ), requestTag );
-    }
-
-    void PushNotificationDispatcher::submitWrite( AccountID accountID, string&& key, string&& ownerKey, optional<PushDeviceRegistration>&& registration, uint64 requestTag )
-    {
-        _store.submit( [accountID, key = std::move( key ), ownerKey = std::move( ownerKey ), registration = std::move( registration ), maxDevice = _settings._pushMaxDevicePerAccount]( IServiceStoreConnection& connection )
+        _store.submit( [accountID, key = string( key->view() ), ownerKey = string( ownerKey->view() ), registration = std::move( registration ), maxDevice = _settings._pushMaxDevicePerAccount]( IServiceStoreConnection& connection )
         { return PushStoreRun::writeDevice( connection, accountID, key, ownerKey, registration.has_value() ? &*registration : nullptr, maxDevice ); },
                        [this, requestTag]( LiveOpsServiceResult result )
         { applyWrite( requestTag, result ); } );

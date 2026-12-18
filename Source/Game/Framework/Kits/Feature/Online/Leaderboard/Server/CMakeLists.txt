@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Source/Game/Framework/Kits/Feature/Online/Leaderboard/Server/CMakeLists.txt
-# @brief 순위표 키트(서버) — 점수 · 통계 영속 + 캐시 순위(잃으면 다시 채움) · 업적 보상 우편 · 시즌 정산 · 서비스 호스트 바인딩
+# @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다
 # ==============================================================================
 
 sw_add_game_framework_kit(Game_Server_Leaderboard)

@@ -44,7 +44,6 @@ namespace sw
         , _now{ 0 }
         , _reconnectGrace{ MatchmakingServiceInternal::kDefaultReconnectGrace }
     {
-        setReady( false );
     }
 
     void MatchmakingService::initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerAgent* pAgent, AccountPresence* pPresence, MetricRegistry& metricRegistry )
@@ -72,7 +71,7 @@ namespace sw
         _mapTopicSubscription.clear(); // 구독이 사라지며 버스 구독을 끊는다
         _calls.clear();
         setReady( false );
-        detachFromHost();
+        detachHost();
         _pPartyLobby    = nullptr;
         _pQueue         = nullptr;
         _pAgent         = nullptr;
@@ -83,7 +82,7 @@ namespace sw
     {
         (void)host;
         _mapTopicSubscription.clear();
-        detachFromHost();
+        detachHost();
     }
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyCreate> call, const OnlineCallContext& context, const OnlineNoBody& request )
@@ -237,18 +236,18 @@ namespace sw
         _pPartyLobby->pollNotifications( _listPartyNotificationScratch );
         for ( const PartyLobbyNotification& notification : _listPartyNotificationScratch )
         {
-            if ( notification._pushKind == MatchmakingMethod::PartyInvited::kKind )
+            if ( notification._pushName == MatchmakingPushName::PartyInvite )
             {
                 // 초대한 사람을 막은 계정에게는 가지 않는다. 초대한 쪽은 그대로 Ok 를 받아 막음을 알지 못한다(길드 초대와 같은 규칙)
-                push( host, notification._invite._inviterID, notification._listRecipientID, notification._pushKind, notification._invite );
+                push( host, notification._invite._inviterID, notification._listRecipientID, notification._pushName, notification._invite );
             }
-            else if ( notification._pushKind == MatchmakingMethod::Lobby::kKind )
+            else if ( notification._pushName == MatchmakingPushName::Lobby )
             {
-                push( host, kInvalidAccountID, notification._listRecipientID, notification._pushKind, notification._lobby );
+                push( host, kInvalidAccountID, notification._listRecipientID, notification._pushName, notification._lobby );
             }
             else
             {
-                push( host, kInvalidAccountID, notification._listRecipientID, notification._pushKind, notification._party );
+                push( host, kInvalidAccountID, notification._listRecipientID, notification._pushName, notification._party );
                 for ( const AccountID recipientID : notification._listRecipientID )
                 {
                     syncPartyChannel( recipientID, notification._party );
@@ -259,7 +258,7 @@ namespace sw
         _pQueue->pollNotifications( _listQueueNotificationScratch );
         for ( const MatchQueueNotification& notification : _listQueueNotificationScratch )
         {
-            push( host, kInvalidAccountID, span<const AccountID>( &notification._recipientID, 1 ), MatchmakingMethod::Match::kKind, notification._assignment );
+            push( host, kInvalidAccountID, span<const AccountID>( &notification._recipientID, 1 ), MatchmakingPushName::Match, notification._assignment );
         }
 
         _listTopicChangeScratch.clear();
@@ -385,7 +384,7 @@ namespace sw
 
     void MatchmakingService::attachHost( OnlineServiceHost& host )
     {
-        attachToHost( host ); // 배정 주제는 큐 주제와 같은 맵에 둔다(`applyServerBusTopicChanges` 가 주제 → 구독 맵을 고친다)
+        (void)attachHostOnce( host ); // 배정 주제는 큐 주제와 같은 맵에 둔다(`applyServerBusTopicChanges` 가 주제 → 구독 맵을 고친다)
         if ( _pAgent == nullptr || host.getServerBus() == nullptr )
             return; // 배정 받을 서버가 아니거나 서버가 한 대이다
         const string topic = _pAgent->getAssignTopic();
@@ -393,17 +392,18 @@ namespace sw
     }
 
     template <typename TBody>
-    void MatchmakingService::push( OnlineServiceHost& host, AccountID senderID, span<const AccountID> listRecipientID, uint16 kind, const TBody& message )
+    void MatchmakingService::push( OnlineServiceHost& host, AccountID senderID, span<const AccountID> listRecipientID, MatchmakingPushName pushName, const TBody& message )
     {
         BitWriter body;
         if ( MatchmakingProtocol::MessageTypes::write( body, message ) == false )
             return; // write 가 범위 밖 값을 로그에 남겼다
+        const uint16 kind = MatchmakingMethod::toPush( pushName );
         for ( const AccountID accountID : listRecipientID )
         {
             if ( host.sendPushFrom( senderID, accountID, kind, body ) )
                 continue;
             if ( _presenceFinds.hasPresence() ) // 다른 서버에 접속한 멤버이다. 받는 서버가 자기 빌드의 번호와 B 로 다시 쓰고 차단을 거른다
-                (void)_presenceFinds.getPresence()->sendRemotePushFrom( senderID, accountID, static_cast<MatchmakingPushName>( kind - MatchmakingMethod::kFirstPush ), message );
+                (void)_presenceFinds.getPresence()->sendRemotePushFrom( senderID, accountID, pushName, message );
         }
     }
 } // namespace sw
@@ -411,8 +411,8 @@ namespace sw
 namespace sw
 {
     // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
-    const OnlinePushRelayEntry kMatchmakingPartyRelay{ "Matchmaking.Party", MatchmakingMethod{}, MatchmakingPushName::Party, MatchmakingProtocol::MessageTypes{}, OnlinePushBody<PartySnapshot>{} };
-    const OnlinePushRelayEntry kMatchmakingPartyInviteRelay{ "Matchmaking.PartyInvite", MatchmakingMethod{}, MatchmakingPushName::PartyInvite, MatchmakingProtocol::MessageTypes{}, OnlinePushBody<PartyInvite>{} };
-    const OnlinePushRelayEntry kMatchmakingLobbyRelay{ "Matchmaking.Lobby", MatchmakingMethod{}, MatchmakingPushName::Lobby, MatchmakingProtocol::MessageTypes{}, OnlinePushBody<LobbySnapshot>{} };
-    const OnlinePushRelayEntry kMatchmakingMatchRelay{ "Matchmaking.Match", MatchmakingMethod{}, MatchmakingPushName::Match, MatchmakingProtocol::MessageTypes{}, OnlinePushBody<MatchAssignment>{} };
+    const OnlinePushRelayEntry kMatchmakingPartyRelay{ "Matchmaking.Party", MatchmakingMethod::Party{}, MatchmakingProtocol::MessageTypes{} };
+    const OnlinePushRelayEntry kMatchmakingPartyInviteRelay{ "Matchmaking.PartyInvite", MatchmakingMethod::PartyInvited{}, MatchmakingProtocol::MessageTypes{} };
+    const OnlinePushRelayEntry kMatchmakingLobbyRelay{ "Matchmaking.Lobby", MatchmakingMethod::Lobby{}, MatchmakingProtocol::MessageTypes{} };
+    const OnlinePushRelayEntry kMatchmakingMatchRelay{ "Matchmaking.Match", MatchmakingMethod::Match{}, MatchmakingProtocol::MessageTypes{} };
 } // namespace sw

@@ -162,6 +162,8 @@ namespace sw
 
         /** @brief 로그인 없이 부를 수 있는 메서드인지입니다. */
         static constexpr bool isAnonymous( uint16 methodID ) { return ( ( methodID == TMethod::kID && TMethod::kAnonymous ) || ... ); }
+        /** @brief 멱등 키가 필수인(상태를 바꾸는) 메서드인지입니다. 서술자의 호출 규칙(`RequiresIdempotencyKey`)을 읽는다. */
+        static constexpr bool needsIdempotencyKey( uint16 methodID ) { return ( ( methodID == TMethod::kID && TMethod::kRequiresIdempotencyKey ) || ... ); }
 
         /** @brief 메서드마다 (요청, 응답, 호출 규칙), 알림마다 본문을 차례로 섞습니다. 그래서 한 메서드의 타입만 목록 안의 다른 타입으로 바꾼 빌드도 값이 다릅니다. */
         [[nodiscard]] static uint64 computeMessageHash()

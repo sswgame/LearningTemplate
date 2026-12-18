@@ -47,7 +47,7 @@ namespace sw
                 _settings._sweepInterval                         = kitConfig._sweepInterval;
                 _settings._maxClaimAllCount                      = kitConfig._maxClaimAllCount;
                 _settings._maxClaimAllScanCount                  = kitConfig._maxClaimAllScanCount;
-                _settings._claimedRetention                      = Duration::fromSeconds( static_cast<int64>( kitConfig._claimedRetentionDays ) * constant::time::kSecondsPerDay );
+                _settings._claimedRetention                      = Duration::fromDays( kitConfig._claimedRetentionDays );
                 expected<void> registerServerServiceResult       = registerServerService( context, entry, &_service );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;

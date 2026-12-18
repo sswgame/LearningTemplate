@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -62,17 +63,29 @@ namespace sw
 {
     struct SocialLinkDecision;
 
-    /** @brief 한 사람의 관계 개수입니다. `social_count` 레코드에 저장합니다. */
+    /**
+     * @brief 한 사람의 관계 개수입니다. 그대로 `social_count` 레코드이고(`SocialLogic::getCountTable`), 규칙의 개수 변화(`SocialLinkDecision`)도 이 형식입니다.
+     * @details 변화는 음수일 수 있다. `Min = 0` 은 저장소에 쓰고 읽을 때만 본다(변화는 저장하지 않는다).
+     */
+    REFLECT()
     struct SW_KIT_SERVER_API SocialCounts
     {
+        REFLECT_BODY();
+        PROPERTY( Min = 0 )
         int32 _friendCount{ 0 };
-        int32 _incomingCount{ 0 };
+        PROPERTY( Min = 0 )
         int32 _outgoingCount{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _incomingCount{ 0 };
+        PROPERTY( Min = 0 )
         int32 _blockedCount{ 0 };
+
+        /// 이 빌드가 모르는 칸이다. 읽은 개수를 고쳐 쓸 때 새 빌드가 더한 칸을 그대로 싣는다(`ServiceRecordUtil`).
+        ServiceRecordUnknownFields _unknownProperties{};
 
         bool isZero() const { return _friendCount == 0 && _incomingCount == 0 && _outgoingCount == 0 && _blockedCount == 0; }
 
-        // 관계 바꾸기 규칙을 담은 순수 함수 모음입니다. */
+        /** @brief 관계 바꾸기 규칙입니다(순수 함수). */
         static SocialLinkDecision decide( const SocialLinkPolicy& policy, SocialLinkOperation operation, SocialLinkState selfState, SocialLinkState otherState,
                                           const SocialCounts& selfCounts, const SocialCounts& otherCounts );
     };

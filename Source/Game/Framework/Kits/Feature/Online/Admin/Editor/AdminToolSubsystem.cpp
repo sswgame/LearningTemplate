@@ -26,8 +26,6 @@ namespace sw::editor
         , _live{}
         , _pActive{ &_fake }
         , _connection{}
-        , _onCredentials{}
-        , _onFrame{}
         , _lookup{}
         , _lookupAudit{}
         , _reports{}
@@ -78,28 +76,12 @@ namespace sw::editor
 
     expected<void> AdminToolSubsystem::connectWithLogin( string_view address, string_view gameBuild, string_view loginName, string_view password )
     {
-        // 오류 글은 호출자 · 로그가 읽는 영어로 두고, 상태 줄만 GM 이 읽는 번역 글로 쓴다
-        const utf8* pRefusal = nullptr;
-        const utf8* pShown   = nullptr;
-        if ( _onCredentials.isBound() == false )
+        // 빈 칸은 GM 의 입력 실수라 로그인 도우미(오류 로그)까지 보내지 않는다. 오류 글은 호출자 · 로그가 읽는 영어로 두고, 상태 줄만 GM 이 읽는 번역 글로 쓴다
+        const bool bHasCredentials = loginName.empty() == false && password.empty() == false;
+        if ( bHasCredentials == false || _connection.getLogin().setCredentials( loginName, password ) == false )
         {
-            pRefusal = "no login handler is registered - the tool assembly must register one (registerCredentialsHandler)";
-            pShown   = SW_LOCKEY( "EdPlugin", "AdminLoginNoHandler" );
-        }
-        else if ( loginName.empty() || password.empty() )
-        {
-            pRefusal = "the account name and the password are required";
-            pShown   = SW_LOCKEY( "EdPlugin", "AdminLoginNeedsCredentials" );
-        }
-        else if ( _onCredentials.get()( loginName, password ) == false )
-        {
-            pRefusal = "the login handler refused the account name or the password";
-            pShown   = SW_LOCKEY( "EdPlugin", "AdminLoginRefused" );
-        }
-        if ( pRefusal != nullptr )
-        {
-            _statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", pShown ) );
-            return unexpected( Error{ ErrorKind::InvalidArgument, pRefusal } );
+            _statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", SW_LOCKEY( "EdPlugin", "AdminLoginNeedsCredentials" ) ) );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the account name and the password are required" } );
         }
         return connectLive( address, gameBuild );
     }
@@ -133,8 +115,6 @@ namespace sw::editor
     void AdminToolSubsystem::updateConnection()
     {
         _connection.update( SystemMonotonicClock{}.nowMilliseconds() );
-        if ( _onFrame.isBound() )
-            _onFrame.get()();
     }
 
     AdminRequest AdminToolSubsystem::makeLookupRequest( AccountID accountID )
@@ -165,7 +145,7 @@ namespace sw::editor
         request._amount    = amount;
         request._bRefund   = bRefund ? SW_TRUE : SW_FALSE;
         request._memo      = string( memo );
-        send( { AdminMethod::AdjustAsset::kID, std::move( request ), NetIdempotencyKey::create() } );
+        send( { AdminMethod::AdjustAsset::kID, std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestSanction( AccountID accountID, ServiceSanctionKind kind, int64 durationSeconds, string_view reasonCode, string_view memo )
@@ -181,7 +161,7 @@ namespace sw::editor
             rejectLocally( AdminMethod::SetSanction::kID );
             return;
         }
-        send( { AdminMethod::SetSanction::kID, std::move( request ), NetIdempotencyKey::create() } );
+        send( { AdminMethod::SetSanction::kID, std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestAudit( string_view subjectPrefix )
@@ -203,7 +183,7 @@ namespace sw::editor
         request._reportKey    = string( reportKey );
         request._reportStatus = status;
         request._memo         = string( memo );
-        send( { AdminMethod::ResolveReport::kID, std::move( request ), NetIdempotencyKey::create() } );
+        send( { AdminMethod::ResolveReport::kID, std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestSetMaintenance( string_view scope, string_view messageKey, int64 durationSeconds, string_view memo )
@@ -219,7 +199,7 @@ namespace sw::editor
             rejectLocally( AdminMethod::SetMaintenance::kID );
             return;
         }
-        send( { AdminMethod::SetMaintenance::kID, std::move( request ), NetIdempotencyKey::create() } );
+        send( { AdminMethod::SetMaintenance::kID, std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestClearMaintenance( string_view scope, string_view memo )
@@ -227,7 +207,7 @@ namespace sw::editor
         AdminRequest request;
         request._scope = string( scope );
         request._memo  = string( memo );
-        send( { AdminMethod::ClearMaintenance::kID, std::move( request ), NetIdempotencyKey::create() } );
+        send( { AdminMethod::ClearMaintenance::kID, std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestPostAnnouncement( uint64 announcementID, string_view text, int32 priority, int64 durationSeconds, string_view memo )
@@ -244,7 +224,7 @@ namespace sw::editor
             rejectLocally( AdminMethod::PostAnnouncement::kID );
             return;
         }
-        send( { AdminMethod::PostAnnouncement::kID, std::move( request ), NetIdempotencyKey::create() } );
+        send( { AdminMethod::PostAnnouncement::kID, std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestRemoveAnnouncement( uint64 announcementID, string_view memo )
@@ -252,7 +232,7 @@ namespace sw::editor
         AdminRequest request;
         request._announcementID = announcementID;
         request._memo           = string( memo );
-        send( { AdminMethod::RemoveAnnouncement::kID, std::move( request ), NetIdempotencyKey::create() } );
+        send( { AdminMethod::RemoveAnnouncement::kID, std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestLiveEvents()
@@ -265,7 +245,7 @@ namespace sw::editor
         AdminRequest request;
         request._eventJSON = string( definitionJSON );
         request._memo      = string( memo );
-        send( { AdminMethod::SetLiveEvent::kID, std::move( request ), NetIdempotencyKey::create() } );
+        send( { AdminMethod::SetLiveEvent::kID, std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestRemoveLiveEvent( string_view eventID, string_view memo )
@@ -273,7 +253,7 @@ namespace sw::editor
         AdminRequest request;
         request._eventID = string( eventID );
         request._memo    = string( memo );
-        send( { AdminMethod::RemoveLiveEvent::kID, std::move( request ), NetIdempotencyKey::create() } );
+        send( { AdminMethod::RemoveLiveEvent::kID, std::move( request ) } );
     }
 
     void AdminToolSubsystem::send( const AdminSendDesc& desc )
@@ -283,7 +263,7 @@ namespace sw::editor
         AdminClient::ReplyDelegate onReplyDelegate = desc._route == ReplyRoute::Refresh
                                                        ? SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &AdminToolSubsystem::onRefreshReply, this )
                                                        : SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &AdminToolSubsystem::onReply, this );
-        _pActive->sendCommand( desc._method, desc._request, desc._key, std::move( onReplyDelegate ) );
+        _pActive->sendCommand( desc._method, desc._request, NetIdempotencyKey{}, std::move( onReplyDelegate ) );
     }
 
     string AdminToolSubsystem::makeReplyLine( const AdminClient::Reply& reply )
@@ -324,16 +304,16 @@ namespace sw::editor
         // 새로 고침은 결과 칸을 덮지 않는 길로 보낸다. 예전에는 같은 길이라 지급 뒤의 상태 줄 · 결과 · 재전송 표시가 조회의 것이 되어 GM 이 명령의 답을 보지 못했다.
         if ( reply._method == AdminMethod::ResolveReport::kID )
         {
-            send( { AdminMethod::ListReports::kID, makeReportsRequest( true ), NetIdempotencyKey{}, ReplyRoute::Refresh } ); // 처리한 신고가 열린 목록에서 빠진다
+            send( { AdminMethod::ListReports::kID, makeReportsRequest( true ), ReplyRoute::Refresh } ); // 처리한 신고가 열린 목록에서 빠진다
         }
         else if ( reply._method == AdminMethod::SetLiveEvent::kID || reply._method == AdminMethod::RemoveLiveEvent::kID )
         {
-            send( { AdminMethod::ListLiveEvents::kID, AdminRequest{}, NetIdempotencyKey{}, ReplyRoute::Refresh } ); // 서버가 다시 읽은 뒤의 목록이다. 다른 서버는 주기와 버스로 따라온다
+            send( { AdminMethod::ListLiveEvents::kID, AdminRequest{}, ReplyRoute::Refresh } ); // 서버가 다시 읽은 뒤의 목록이다. 다른 서버는 주기와 버스로 따라온다
         }
         else if ( reply._method == AdminMethod::AdjustAsset::kID || reply._method == AdminMethod::SetSanction::kID )
         {
             // 명령의 대상을 다시 읽는다. 예전에는 보이던 계정을 읽어, 다른 계정에 지급하면 화면이 그 결과를 보이지 않았고 조회 전이면 아무것도 읽지 않았다. 공지 · 점검 뒤에도 쓸데없이 읽었다.
-            send( { AdminMethod::LookupAccount::kID, makeLookupRequest( reply._reply._targetAccountID ), NetIdempotencyKey{}, ReplyRoute::Refresh } );
+            send( { AdminMethod::LookupAccount::kID, makeLookupRequest( reply._reply._targetAccountID ), ReplyRoute::Refresh } );
         }
     }
 
@@ -393,7 +373,7 @@ namespace sw::editor
 
     string AdminToolSubsystem::formatAccountID( AccountID accountID )
     {
-        return ServiceKeyUtil::makeHex64( accountID ); // 감사 주체(`acct.<16진>/`)와 같은 모양
+        return ServiceKeyUtil::makeHex64( accountID ); // 서버 감사 주체(`acct.<16진>`)와 같은 꼴
     }
 
     string AdminToolSubsystem::formatBalance( const LedgerBalance& balance )
@@ -447,21 +427,8 @@ namespace sw::editor
 
     const utf8* AdminToolSubsystem::getMethodName( uint16 method )
     {
-        if ( method == AdminMethod::LookupAccount::kID )
-            return "LookupAccount";
-        if ( method == AdminMethod::AdjustAsset::kID )
-            return "AdjustAsset";
-        if ( method == AdminMethod::SetSanction::kID )
-            return "SetSanction";
-        if ( method == AdminMethod::ListAudit::kID )
-            return "ListAudit";
-        if ( method == AdminMethod::ListReports::kID || method == AdminMethod::ResolveReport::kID )
-            return "Report";
-        if ( AdminMethod::isDirectoryMethod( method ) )
-            return "ServerDirectory";
-        if ( AdminMethod::isLiveEventMethod( method ) )
-            return "LiveEvent";
-        return "Command";
+        const int32 index = AdminMethod::toIndex( method );
+        return index < 0 ? "Unknown" : getEnumName( static_cast<AdminMethodName>( index ) ); // 표 밖 번호는 제공자가 kInvalidRequest 로 돌려준 것이다
     }
 
     namespace

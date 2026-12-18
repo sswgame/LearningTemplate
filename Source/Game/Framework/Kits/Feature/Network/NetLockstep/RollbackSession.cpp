@@ -42,7 +42,7 @@ namespace sw
         // 실패하면 시작하지 않은 세션으로 남긴다. 값을 범위 안으로 맞춰 돌지 않는다.
         // 설정 칸의 범위는 `RollbackDesc` 의 `PROPERTY( Min · Max )` 가 원본이다. 여기서는 칸 사이의 관계(내 번호 < 플레이어 수)만 따로 본다.
         _pGame                   = nullptr;
-        const bool bPlayersValid = playerCount >= 1 && 0 <= localPlayer && localPlayer < playerCount;
+        const bool bPlayersValid = NetLockstepMessage::isValidPlayerSetup( playerCount, localPlayer );
         if ( pGame == nullptr || bPlayersValid == false )
         {
             SW_LOG_ERROR_ID( "Rollback.RefusedToStart", "RollbackSession: refused to start - game %#, players %#, local player %#", pGame != nullptr ? "set" : "missing", playerCount, localPlayer );
@@ -270,9 +270,8 @@ namespace sw
         const bool bIgnoreInput = player < 0 || player >= _playerCount || player == _localPlayer;
         if ( bIgnoreInput )
             return NetHandleResult::Handled; // 시작 전이거나 다른 판의 메시지이다
-        // 서버는 클라이언트가 자기 번호로만 보내게 한다. 다른 플레이어의 입력을 위조하지 못하게 하려는 것이다.
-        const bool bSpoofedPlayerNumber = _pHost != nullptr && _pHost->isServer() && player != context._connectionID + 1;
-        if ( bSpoofedPlayerNumber )
+        const bool bServer = _pHost != nullptr && _pHost->isServer();
+        if ( NetLockstepMessage::isSpoofedPlayer( bServer, context._connectionID, player ) )
             return NetHandleResult::Handled;
         int32 ackedLocalFrame = constant::invalid_index::kInt32;
         int32 advantage       = 0;

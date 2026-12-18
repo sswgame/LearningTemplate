@@ -18,7 +18,6 @@ namespace sw
         , _pService{ nullptr }
         , _pDispatcher{ nullptr }
     {
-        setReady( false );
     }
 
     void LiveOpsService::initialize( LiveOpsLogic* pService, PushNotificationDispatcher* pDispatcher, MetricRegistry& metricRegistry )
@@ -26,22 +25,16 @@ namespace sw
         _pService    = pService;
         _pDispatcher = pDispatcher;
         initializeCalls( metricRegistry, "liveops" );
-        setReady( pService != nullptr );
+        setReady( pService != nullptr && pDispatcher != nullptr );
     }
 
     void LiveOpsService::shutdown()
     {
-        detachFromHost();
+        detachHost();
         _calls.clear();
         _pService    = nullptr;
         _pDispatcher = nullptr;
         setReady( false );
-    }
-
-    void LiveOpsService::onHostShutdown( OnlineServiceHost& host )
-    {
-        (void)host;
-        detachFromHost();
     }
 
     void LiveOpsService::handleCall( OnlineServerCall<LiveOpsMethod::GetLiveState> call, const OnlineCallContext& context, const LiveOpsStateRequest& request )
@@ -53,11 +46,6 @@ namespace sw
 
     void LiveOpsService::handleCall( OnlineServerCall<LiveOpsMethod::RegisterDevice> call, const OnlineCallContext& context, const PushDeviceRegistration& request )
     {
-        if ( _pDispatcher == nullptr )
-        {
-            (void)fail( call, OnlineError::kUnavailable );
-            return;
-        }
         PushDeviceRegistration registration = request;
         registration._registeredMs          = context._now; // 등록 시각은 서버 시계로 정한다. 한도를 넘으면 가장 오래된 것을 밀어낸다
         _pDispatcher->registerDevice( context._accountID, registration, call._callID );
@@ -65,33 +53,24 @@ namespace sw
 
     void LiveOpsService::handleCall( OnlineServerCall<LiveOpsMethod::UnregisterDevice> call, const OnlineCallContext& context, const LiveOpsDeviceKey& request )
     {
-        if ( _pDispatcher == nullptr )
-        {
-            (void)fail( call, OnlineError::kUnavailable );
-            return;
-        }
         _pDispatcher->unregisterDevice( context._accountID, request._providerID, request._token, call._callID );
     }
 
     void LiveOpsService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        if ( getAttachedHost() == nullptr )
-            attachToHost( host, { LiveOpsBus::kChangedTopic.getName() } );
+        (void)attachHostOnce( host, { LiveOpsBus::kChangedTopic.getName() } );
         _calls.publishPendingCount();
-        if ( _pDispatcher != nullptr )
-        {
-            _pDispatcher->update( now );
-            _listDeviceCompletionScratch.clear();
-            _pDispatcher->takeCompletions( _listDeviceCompletionScratch );
-            for ( const LiveOpsCompletion& completion : _listDeviceCompletionScratch )
-            {
-                LiveOpsDeviceReply reply;
-                reply._result = completion._result._result;
-                (void)finishCall( completion._requestTag, completion._result, reply );
-            }
-        }
         if ( _pService == nullptr )
-            return;
+            return; // 잇기 전 · 내린 뒤. 로직과 발송기는 `initialize` 가 함께 잇는다
+        _pDispatcher->update( now );
+        _listDeviceCompletionScratch.clear();
+        _pDispatcher->takeCompletions( _listDeviceCompletionScratch );
+        for ( const LiveOpsCompletion& completion : _listDeviceCompletionScratch )
+        {
+            LiveOpsDeviceReply reply;
+            reply._result = completion._result._result;
+            (void)finishCall( completion._requestTag, completion._result, reply );
+        }
         _pService->update( now );
         announceStarts( now );
         if ( _pService->takeStateChange() )
@@ -110,8 +89,6 @@ namespace sw
     {
         _listStartScratch.clear();
         _pService->takeStartedEvents( _listStartScratch );
-        if ( _pDispatcher == nullptr )
-            return;
         for ( const LiveEventStart& start : _listStartScratch )
         {
             // 지역마다 토픽 하나, 지역 제한이 없으면 전체 토픽 하나. 같은 창은 표(`liveops_push`)로 서버 여럿 중 하나만 보낸다.

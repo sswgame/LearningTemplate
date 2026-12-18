@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/Provider/Apple/AppleLoginProvider.h"
 
+#include "Core/Base/ReadResult.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringUtil.h"
 
@@ -17,8 +18,8 @@ namespace sw
     {
         struct AppleLoginProviderInternal
         {
-            static constexpr Duration kSecretLifetime      = Duration::fromSeconds( 24 * constant::time::kSecondsPerHour );
-            static constexpr Duration kSecretRefreshMargin = Duration::fromSeconds( constant::time::kSecondsPerHour );
+            static constexpr Duration kSecretLifetime      = Duration::fromHours( 24 );
+            static constexpr Duration kSecretRefreshMargin = Duration::fromHours( 1 );
         };
     } // namespace
 } // namespace sw
@@ -29,7 +30,7 @@ namespace sw
                                                                    HTTPClient* pAppleHTTPClient )
     {
         SecretText signingKeyPem;
-        if ( ServerSecret::read( settings._keySecretEnvironment, signingKeyPem ) == false || signingKeyPem.empty() )
+        if ( ServerSecret::read( settings._keySecretEnvironment, Requirement::Required, signingKeyPem ) == false )
         {
             SW_LOG_ERROR_ID( "AppleLoginProvider.LoginProviderSigningKey", "Login provider '%#': the signing key environment variable '%#' is not set", settings._name, settings._keySecretEnvironment );
             return nullptr;
@@ -69,22 +70,6 @@ namespace sw
     SecureURL AppleLoginProvider::resolveRevokeURL( const PlatformLoginProviderConfig& settings )
     {
         return settings._revokeURL.empty() ? SecureURL::parse( kDefaultRevokeURL ).value() : settings._revokeURL;
-    }
-
-    void AppleLoginProvider::splitTicket( string_view ticket, string& outIDToken, string& outNonce, string& outCode )
-    {
-        outIDToken.clear();
-        outNonce.clear();
-        outCode.clear();
-        const size_t firstBar = ticket.find( '|' );
-        outIDToken            = string( ticket.substr( 0, firstBar ) );
-        if ( firstBar == string_view::npos )
-            return;
-        const string_view rest      = ticket.substr( firstBar + 1 );
-        const size_t      secondBar = rest.find( '|' );
-        outNonce                    = string( rest.substr( 0, secondBar ) );
-        if ( secondBar != string_view::npos )
-            outCode = string( rest.substr( secondBar + 1 ) );
     }
 
     SecretText AppleLoginProvider::makeClientSecret( UnixMilliseconds now )
@@ -137,29 +122,16 @@ namespace sw
 
     bool AppleLoginProvider::findServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const
     {
-        if ( _settings._bRequireNonce == SW_FALSE )
-            return false;
-        const string_view text     = ticketBytes.revealText();
-        const size_t      firstBar = text.find( '|' );
-        const string_view rest     = firstBar == string_view::npos ? string_view{} : text.substr( firstBar + 1 );
-        outNonce                   = string( rest.substr( 0, rest.find( '|' ) ) ); // 없으면 빈 글이고 로그인 서비스가 거절한다
-        return true;
+        return _oidc.findServerNonce( ticketBytes, outNonce );
     }
 
     uint64 AppleLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now )
     {
-        string idToken;
-        string nonce;
-        string code;
-        splitTicket( ticketBytes.revealText(), idToken, nonce, code );
-        // 안쪽 OIDC 구현은 `ID 토큰|nonce` 를 읽는다. 인가 코드는 이 제공자가 들고 있다.
-        StringBuilder<constant::buffer::kMax2048> innerTicket;
-        innerTicket.appendFormat( "%#", idToken );
-        if ( nonce.empty() == false )
-            innerTicket.appendFormat( "|%#", nonce );
-        const uint64 outerID = _verificationIDAllocator.allocate();
-        const uint64 innerID = _oidc.submitVerification( SecretBytes( innerTicket.view().data(), innerTicket.view().size() ), now );
-        (void)_innerVerifications.track( innerID, 0, [this, outerID, code = std::move( code )]( const PlatformLoginVerification& inner )
+        (void)now;
+        const OidcLoginProvider::TicketParts parts   = OidcLoginProvider::splitTicket( ticketBytes.revealText() );
+        const uint64                         outerID = _verificationIDAllocator.allocate();
+        const uint64                         innerID = _oidc.submitParts( parts._idToken, parts._nonce ); // 인가 코드는 이 제공자가 든다
+        (void)_innerVerifications.track( innerID, 0, [this, outerID, code = SecretText( parts._code )]( const PlatformLoginVerification& inner )
         {
             PlatformLoginVerification verified = inner;
             verified._verificationID           = outerID;
@@ -168,7 +140,7 @@ namespace sw
         return outerID;
     }
 
-    void AppleLoginProvider::onVerified( PlatformLoginVerification verified, const string& code )
+    void AppleLoginProvider::onVerified( PlatformLoginVerification verified, const SecretText& code )
     {
         if ( verified.isVerified() && code.empty() == false )
             submitExchange( std::move( verified ), code );
@@ -176,7 +148,7 @@ namespace sw
             _verificationBuffer.push( std::move( verified ) );
     }
 
-    void AppleLoginProvider::submitExchange( PlatformLoginVerification verified, const string& code )
+    void AppleLoginProvider::submitExchange( PlatformLoginVerification verified, const SecretText& code )
     {
         const SecretText clientSecret = makeClientSecret( _now );
         if ( clientSecret.empty() )
@@ -187,7 +159,7 @@ namespace sw
         vector<HTTPHeader> listForm;
         listForm.push_back( HTTPHeader{ "client_id", _settings._listClientID.front() } );
         listForm.push_back( HTTPHeader{ "client_secret", string( clientSecret.reveal() ) } ); // 폼 칸은 사라질 때 지운다(`HTTPHeader`)
-        listForm.push_back( HTTPHeader{ "code", code } );
+        listForm.push_back( HTTPHeader{ "code", string( code.reveal() ) } );
         listForm.push_back( HTTPHeader{ "grant_type", "authorization_code" } );
         (void)_exchangeTable.track( submitForm( _tokenURL, listForm, _now ), 0, [this, verified = std::move( verified )]( const HTTPClientResponse& response )
         { finishExchange( verified, response ); } ); // 요청 번호는 겹치지 않는다

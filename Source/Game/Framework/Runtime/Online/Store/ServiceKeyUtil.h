@@ -30,6 +30,11 @@ namespace sw
         static void appendHex32( string& outKey, uint32 value );
         /** @brief `appendHex32` 의 8자를 읽습니다. 형식이 틀리면 false 이고 출력은 그대로입니다. */
         [[nodiscard]] static bool parseHex32( string_view text, uint32& outValue );
+        /**
+         * @brief 접두어 범위의 끝(제외)입니다. 키는 ASCII(키 규칙)라 @p prefix 뒤에 0x7F 를 붙이면 그 접두어로 시작하는 모든 키보다 큽니다.
+         * @details 저장소 구현(메모리 · SQL)과 로컬 SQL 백엔드가 `[prefix, upper)` 범위 조회에 함께 쓴다. 키 규칙이 바뀌면 여기 하나를 고친다.
+         */
+        static string makePrefixUpperBound( string_view prefix );
 
         /** @brief 길이 + UTF-8 바이트를 씁니다. */
         static void writeString( BitWriter& outWriter, string_view text );

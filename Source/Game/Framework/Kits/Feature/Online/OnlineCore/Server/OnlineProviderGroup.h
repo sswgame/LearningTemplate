@@ -20,6 +20,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTP2Connection.h"
+#include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
+#include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 
 namespace sw
 {
@@ -114,13 +116,28 @@ namespace sw
                     provider = unexpected( Error{ ErrorKind::InvalidArgument, "the online provider has invalid settings" } );
                 if ( provider.has_value() == false )
                 {
-                    const Error error = OnlineProviderFile::makeProviderError( provider.error(), config.getProviderName() );
+                    Error error = provider.error();
+                    error.prependDetail( ": " ).prependDetail( config.getProviderName() ); // 여러 제공자 가운데 어느 것이 틀렸는지 기동 오류가 말한다
                     shutdown();
                     return unexpected( error );
                 }
                 entry._provider = std::move( *provider );
             }
             return {};
+        }
+
+        /** @brief 키트 설정의 두 경로 @p providersFile · @p trustFile 을 풀고(`OnlineServerKitEntry::resolveFile`, 옵션 이름은 `TConfig` 의 것) 서버 설정의 HTTP/2 상한으로 위 `initialize` 를 부릅니다. 키트 조립이 쓰는 길입니다. */
+        [[nodiscard]] expected<void> initialize( const OnlineServerKitEntry& entry, const OnlineServerKitContext& context, const string& providersFile, const string& trustFile )
+        {
+            const expected<optional<AbsolutePath>> providers = entry.resolveFile( providersFile, TConfig::kProvidersOption );
+            if ( providers.has_value() == false )
+                return unexpected( providers.error() );
+            const expected<optional<AbsolutePath>> trust = entry.resolveFile( trustFile, TConfig::kTrustOption );
+            if ( trust.has_value() == false )
+                return unexpected( trust.error() );
+            HTTP2ConnectionDesc http2Settings;
+            http2Settings._maxControlRepliesPerSecond = context._pConfig->_maxHTTP2ControlRepliesPerSecond;
+            return initialize( *providers, *trust, context._clock, http2Settings );
         }
 
         /** @brief HTTP 클라이언트를 먼저 종료하고 제공자와 컨텍스트를 버립니다. */

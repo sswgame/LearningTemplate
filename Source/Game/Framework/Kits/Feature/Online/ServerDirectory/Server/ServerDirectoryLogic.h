@@ -185,9 +185,6 @@ namespace sw
         uint64 getStatusRevision() const { return _statusRevision; }
         int32  getPendingCount() const { return _store.getOpenCount(); }
 
-        /** @brief 저장소 작업의 `complete` 가 호출합니다. 키트 안에서만 씁니다. */
-        void applyReload( vector<MaintenanceWindow>&& listMaintenance, vector<ServiceAnnouncement>&& listAnnouncement, bool bReadOk, UnixMilliseconds now );
-
     private:
         void                   startReload( UnixMilliseconds now );
         void                   markStatusIfChanged( UnixMilliseconds now );

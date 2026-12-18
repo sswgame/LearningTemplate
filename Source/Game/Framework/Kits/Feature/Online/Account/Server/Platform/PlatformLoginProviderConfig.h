@@ -86,13 +86,13 @@ namespace sw
         SecureURL                 _tokenURL{};                               ///< AppleSignIn — 인가 코드 교환 주소. 비우면 제공자의 공식 주소이고 가짜 서버(테스트)를 가리킬 때만 쓴다
         SecureURL                 _revokeURL{};                              ///< AppleSignIn — 토큰 철회 주소. 비우면 제공자의 공식 주소
         Duration                  _clockSkew{ Duration::fromSeconds( 60 ) }; ///< exp 와 iat 의 허용 오차이다
-        Duration                  _jwksRefreshInterval{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
+        Duration                  _jwksRefreshInterval{ Duration::fromHours( 1 ) };
         Duration                  _minRefetchInterval{ Duration::fromSeconds( 30 ) }; ///< 모르는 kid 때문에 JWKS 를 다시 받는 최소 간격이다. 키 회전에 대응하면서 요청이 몰리는 것을 막는다
         Duration                  _requestTimeout{ HTTPConstant::kDefaultTimeout };
         PlatformLoginProviderKind _kind{ PlatformLoginProviderKind::Oidc };
         uint8                     _bRequireNonce{ SW_FALSE }; ///< Oidc 에서 티켓에 `|<nonce>` 가 있고 토큰의 `nonce` 와 같아야 한다
 
-        // 설정에서 제공자를 만들고 설정 목록을 읽는 팩토리입니다. */
+        // 설정에서 제공자를 만들고 설정 목록을 읽는 팩토리입니다.
         /** @brief 설정으로 공통 구현을 만듭니다. @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. 응답을 다른 쪽과 나누지 않습니다. 설정이 틀리면 nullptr 을 반환합니다. */
         static unique_ptr<IPlatformLoginProvider> create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient );
         /**

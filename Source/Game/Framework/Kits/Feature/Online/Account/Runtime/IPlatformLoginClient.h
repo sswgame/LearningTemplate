@@ -91,7 +91,7 @@ namespace sw
 {
     /**
      * @class FakePlatformLoginClient
-     * @brief 테스트와 개발용 구현입니다. `setTicket` 으로 정한 티켓을 다음 `tick` 에 돌려주며, 정하지 않은 제공자는 실패합니다.
+     * @brief 테스트와 개발용 구현입니다. `setTicket` 으로 정한 티켓을 다음 `update` 에 돌려주며, 정하지 않은 제공자는 실패합니다.
      */
     class SW_KIT_API FakePlatformLoginClient final : public IPlatformLoginClient
     {

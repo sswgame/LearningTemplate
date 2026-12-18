@@ -269,7 +269,6 @@ namespace sw
             _mapTradeToDeadline.erase( snapshot._tradeID );
             return;
         }
-        const Duration timeout                 = snapshot._state == TradeState::Invited ? _settings._inviteTimeout : _settings._idleTimeout;
-        _mapTradeToDeadline[snapshot._tradeID] = snapshot._updated + timeout;
+        _mapTradeToDeadline[snapshot._tradeID] = _settings.computeIdleDeadline( snapshot );
     }
 } // namespace sw

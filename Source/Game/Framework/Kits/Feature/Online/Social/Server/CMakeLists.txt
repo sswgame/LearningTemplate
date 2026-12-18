@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Source/Game/Framework/Kits/Feature/Online/Social/Server/CMakeLists.txt
-# @brief 친구 키트(서버) — 관계 규칙 · 관계 저장(양쪽 레코드 + 개수 한 트랜잭션) · 접속 상태(캐시 · 버스) · 길드 · 서비스 호스트 바인딩
+# @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다
 # ==============================================================================
 
 sw_add_game_framework_kit(Game_Server_Social)

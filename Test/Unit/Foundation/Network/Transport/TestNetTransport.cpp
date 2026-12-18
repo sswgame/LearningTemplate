@@ -310,5 +310,24 @@ SW_TEST_CASE( NetTransportTest, Ipv6AddressTextRoundTrips )
     SW_EXPECT_TRUE( NetAddress::makeLoopback( 1 ) != NetAddress::makeIpv6Loopback( 1 ) );
 }
 
+/**
+ * @brief [NetTransportTest] `host[:port]` 가르기는 주소 읽기 · URL 권한부 · 캐시 엔드포인트가 함께 쓴다. 대괄호 밖 쌍점이 둘 이상이면 포트가 없다
+ */
+SW_TEST_CASE( NetTransportTest, HostPortTextSplitsLikeAddressParse )
+{
+    NetHostPortText parts;
+    SW_REQUIRE_TRUE( NetAddress::splitHostPort( "cache.local:6380", parts ) );
+    SW_EXPECT_TRUE( parts._host == "cache.local" && parts._port == "6380" && parts._bHasPort && parts._bIpv6Literal == false );
+    SW_REQUIRE_TRUE( NetAddress::splitHostPort( "[::1]:7777", parts ) );
+    SW_EXPECT_TRUE( parts._host == "::1" && parts._port == "7777" && parts._bHasPort && parts._bIpv6Literal );
+    SW_REQUIRE_TRUE( NetAddress::splitHostPort( "[::1]", parts ) );
+    SW_EXPECT_TRUE( parts._host == "::1" && parts._bHasPort == false );
+    SW_REQUIRE_TRUE( NetAddress::splitHostPort( "2001:db8::1", parts ) );
+    SW_EXPECT_TRUE( parts._host == "2001:db8::1" && parts._bHasPort == false && parts._bIpv6Literal == false );
+    SW_REQUIRE_TRUE( NetAddress::splitHostPort( "host:", parts ) );
+    SW_EXPECT_TRUE( parts._host == "host" && parts._port.empty() && parts._bHasPort ); // 빈 포트는 부르는 쪽의 포트 검사가 거절한다
+    SW_EXPECT_FALSE( NetAddress::splitHostPort( "[::1", parts ) );
+    SW_EXPECT_FALSE( NetAddress::splitHostPort( "[::1]x", parts ) );
+}
 
 SW_TEST_FILE_END()

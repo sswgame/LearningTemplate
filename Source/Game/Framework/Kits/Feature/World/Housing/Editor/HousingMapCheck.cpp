@@ -1,7 +1,7 @@
 /**
  * @file HousingMapCheck.cpp
  * @brief 맵 검사 "하우징 부품 프리팹" — 활성 팩의 부품 카탈로그(housingparts)마다 부품이 가리키는 프리팹 파일이 있는지 봅니다.
- * @details 부지 하나의 검사(크기 · 겹침 · 같은 id)는 `HousingPlotComponent::validatePlot` 이 한다 — 여기는 씬에 부지가 없어도 걸려야 하는 카탈로그 쪽만 본다.
+ * @details 부지 하나의 검사(크기 · 겹침 · 같은 id)는 맵 검사 등록 `validatePlot`(`Source/Dev/Features/Housing/HousingPlotComponentDevCommands.cpp`)이 한다 — 여기는 씬에 부지가 없어도 걸려야 하는 카탈로그 쪽만 본다.
  *          없는 프리팹은 플레이어가 그 부품을 놓을 때 처음 드러나 저장 뒤에야 알게 된다.
  */
 #include "pch.h"

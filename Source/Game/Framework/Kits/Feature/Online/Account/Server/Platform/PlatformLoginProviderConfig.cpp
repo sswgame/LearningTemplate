@@ -47,25 +47,11 @@ namespace sw
         string _displayNamePath{};
     };
 
-    /** @brief `AppleSignIn` 항목입니다. OIDC 칸에 client secret 서명 키와 교환 · 철회 주소가 붙는다. */
+    /** @brief `AppleSignIn` 항목입니다. OIDC 칸에 client secret 서명 키와 교환 · 철회 주소가 붙는다(`JSONFields` 는 기반 칸도 읽는다). */
     REFLECT()
-    struct AppleSignInLoginEntry
+    struct AppleSignInLoginEntry : public OidcLoginEntry
     {
         REFLECT_BODY();
-        PROPERTY( Required )
-        string _name{};
-        PROPERTY( Required )
-        string _issuer{};
-        PROPERTY( Required, Name = "jwksUrl" )
-        string _jwksURL{};
-        PROPERTY( Required, Name = "clientIds" )
-        vector<string> _listClientID{};
-        PROPERTY()
-        bool _bRequireNonce{ false };
-        PROPERTY( DefaultName ) // OIDC 표준 주체 클레임
-        string _subjectPath{ "sub" };
-        PROPERTY()
-        string _displayNamePath{};
         PROPERTY( Required, Name = "teamId" )
         string _teamID{};
         PROPERTY( Required, Name = "signingKeyId" )
@@ -171,13 +157,10 @@ namespace sw
 
             [[nodiscard]] static expected<void> apply( const AppleSignInLoginEntry& entry, PlatformLoginProviderConfig& outSettings )
             {
-                outSettings._issuer               = entry._issuer;
-                outSettings._listClientID         = entry._listClientID;
-                outSettings._bRequireNonce        = entry._bRequireNonce ? SW_TRUE : SW_FALSE;
                 outSettings._teamID               = entry._teamID;
                 outSettings._signingKeyID         = entry._signingKeyID;
                 outSettings._keySecretEnvironment = entry._keySecretEnvironment;
-                return parseURL( entry._jwksURL, "jwksUrl", entry._name, outSettings._jwksURL )
+                return apply( static_cast<const OidcLoginEntry&>( entry ), outSettings )
                     .and_then( [&]
                 { return parseURL( entry._tokenURL, "tokenUrl", entry._name, outSettings._tokenURL ); } )
                     .and_then( [&]
@@ -306,14 +289,15 @@ namespace sw
 
     bool PlatformLoginProviderConfig::isValidSettings( const PlatformLoginProviderConfig& settings )
     {
-        if ( AccountUtil::isValidLowerToken( settings._name, LoginConstant::kMaxProviderNameSize ) == false || settings._subjectPath.empty() )
+        if ( StringUtil::isTokenText( settings._name, LoginConstant::kMaxProviderNameSize, "_" ) == false || settings._subjectPath.empty() )
             return false;
+        // 빈 글 검사는 `PROPERTY( Required )`(키가 있는지)와 다른 사실이고, 코드가 채운 설정(`create`)도 지난다.
+        const bool bOidcOk = settings._issuer.empty() == false && settings._jwksURL.empty() == false && settings._listClientID.empty() == false;
         if ( settings._kind == PlatformLoginProviderKind::Oidc )
-            return settings._issuer.empty() == false && settings._jwksURL.empty() == false && settings._listClientID.empty() == false;
+            return bOidcOk;
         if ( settings._kind == PlatformLoginProviderKind::AppleSignIn )
         {
-            const bool bOidcOk = settings._issuer.empty() == false && settings._jwksURL.empty() == false && settings._listClientID.empty() == false;
-            const bool bKeyOk  = settings._teamID.empty() == false && settings._signingKeyID.empty() == false && settings._keySecretEnvironment.empty() == false;
+            const bool bKeyOk = settings._teamID.empty() == false && settings._signingKeyID.empty() == false && settings._keySecretEnvironment.empty() == false;
             return bOidcOk && bKeyOk;
         }
         if ( settings._kind == PlatformLoginProviderKind::TicketQuery )

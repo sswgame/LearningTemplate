@@ -64,6 +64,14 @@ namespace sw
         return key;
     }
 
+    string ServiceKeyUtil::makePrefixUpperBound( string_view prefix )
+    {
+        static constexpr utf8 kAboveASCII = static_cast<utf8>( 0x7F ); // ASCII 키 글자 모두보다 크다(DEL)
+        string                upperKey{ prefix };
+        upperKey.push_back( kAboveASCII );
+        return upperKey;
+    }
+
     void ServiceKeyUtil::writeString( BitWriter& outWriter, string_view text )
     {
         outWriter.writeBlob( reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) );

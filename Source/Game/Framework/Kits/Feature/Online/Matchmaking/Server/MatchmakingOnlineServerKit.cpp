@@ -45,27 +45,16 @@ namespace sw
                 , _server{}
                 , _agent{}
                 , _backfill{}
-                , _maxPartySize{ 0 }
-                , _reconnectGrace{}
-                , _cancelConfirmWait{}
-                , _partyLobbyPolicy{}
-                , _queuePolicy{}
-                , _bGameServer{ SW_FALSE }
+                , _settings{}
             {
             }
 
             [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
             {
-                MatchmakingKitConfig kitConfig;
-                expected<void>       result = entry.readSettings( kitConfig );
+                expected<void> result = entry.readSettings( _settings );
                 if ( result.has_value() == false )
                     return result;
-                _maxPartySize      = kitConfig._maxPartySize;
-                _reconnectGrace    = kitConfig._reconnectGrace;
-                _cancelConfirmWait = kitConfig._cancelConfirmWait;
-                _partyLobbyPolicy  = kitConfig._partyLobby;
-                _queuePolicy       = kitConfig._queue;
-                _bGameServer       = kitConfig._bGameServer ? SW_TRUE : SW_FALSE;
+                const MatchmakingKitConfig& kitConfig = _settings;
                 if ( kitConfig._catalog.empty() == false )
                 {
                     _pCatalog = kitConfig._catalog.acquire();
@@ -79,7 +68,7 @@ namespace sw
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_server );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;
-                if ( _bGameServer == SW_FALSE )
+                if ( kitConfig._bGameServer == false )
                     return {};
                 // 배정받은 계정만 게임 포트에 들이는 정책이다. 계정 키트의 `gameConnect` 가 `start` 에서 찾는다.
                 _agent.initialize( context._serverDescriptor._serverID, context._serverDescriptor._capacity, kitConfig._agent );
@@ -92,7 +81,7 @@ namespace sw
             {
                 if ( context._pRouter == nullptr )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "matchmaking needs a cache (authority leases and server lists)" } );
-                if ( _partyLobby.initialize( context._pRouter, context._serverID, _partyLobbyPolicy, _maxPartySize ) == false )
+                if ( _partyLobby.initialize( context._pRouter, context._serverID, _settings._partyLobby, _settings._maxPartySize ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "matchmaking setting _maxPartySize is out of range (the party lobby service logged the range)" } );
                 _partyLobby.linkBlockList( context._pStore, interfaces.find<const IAccountBlockList>() ); // 친구 키트(초대의 차단 확인)
                 MatchQueueDependencies dependencies;
@@ -100,8 +89,8 @@ namespace sw
                 dependencies._pBus               = context._pBus;
                 dependencies._pPartyLobby        = &_partyLobby;
                 dependencies._serverID           = context._serverID;
-                dependencies._cancelConfirmWait  = _cancelConfirmWait;
-                dependencies._policy             = _queuePolicy;
+                dependencies._cancelConfirmWait  = _settings._cancelConfirmWait;
+                dependencies._policy             = _settings._queue;
                 dependencies._seatReservationTTL = context._pConfig->_seatReservation;
                 dependencies._pStatSource        = interfaces.find<IAccountStatSource>(); // 실력 모드의 통계이다. 순위표 키트가 없으면 실력 모드는 기동 오류다
                 if ( _queue.initialize( dependencies, _listMode ) == false )
@@ -109,10 +98,10 @@ namespace sw
                     _partyLobby.shutdown(); // 실패한 start 는 `stop` 이 보지 않으므로 세운 파티 · 로비를 여기서 내린다
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the match queue refused its settings (it logged which one - lease times, cancel wait, seat reservation or a rated mode without the leaderboard kit)" } );
                 }
-                if ( _bGameServer == SW_TRUE )
-                    _agent.startReading( context._pRouter );                                                                                                           // 대기열이 남긴 명단 기록을 읽는다(버스 배정은 잃을 수 있다)
-                _server.initialize( &_partyLobby, &_queue, _bGameServer == SW_TRUE ? &_agent : nullptr, interfaces.find<AccountPresence>(), context._metricRegistry ); // 배정 구독 · 시한은 서버가 돈다
-                _server.setReconnectGrace( _reconnectGrace );
+                if ( _settings._bGameServer )
+                    _agent.startReading( context._pRouter );                                                                                                          // 대기열이 남긴 명단 기록을 읽는다(버스 배정은 잃을 수 있다)
+                _server.initialize( &_partyLobby, &_queue, _settings._bGameServer ? &_agent : nullptr, interfaces.find<AccountPresence>(), context._metricRegistry ); // 배정 구독 · 시한은 서버가 돈다
+                _server.setReconnectGrace( _settings._reconnectGrace );
                 _server.setGroupChannels( interfaces.find<IGroupChannelMembership>() );
                 return {};
             }
@@ -147,12 +136,7 @@ namespace sw
             MatchmakingService               _server;
             MatchServerAgent                 _agent;    ///< `gameServer` 일 때만 쓴다 — 배정받은 계정 목록(접속 인증기가 네트워크 스레드에서 묻는다)
             MatchBackfillSender              _backfill; ///< `gameServer` 일 때만 건다 — 경기 중 빈 슬롯을 맡기는 입구
-            int32                            _maxPartySize;
-            Duration                         _reconnectGrace;
-            Duration                         _cancelConfirmWait;
-            PartyLobbyPolicy                 _partyLobbyPolicy; ///< `initialize` 가 설정에서 읽어 `start` 가 서비스에 넘긴다
-            MatchQueuePolicy                 _queuePolicy;      ///< 같다
-            uint8                            _bGameServer : 1;
+            MatchmakingKitConfig             _settings; ///< `initialize` 가 읽어 `start` 가 서비스에 넘긴다
         };
     } // namespace
 } // namespace sw

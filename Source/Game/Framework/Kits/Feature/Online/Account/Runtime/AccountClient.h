@@ -38,6 +38,10 @@ namespace sw
         LoginServiceResult _result{ LoginResult::Ok };
         AccountMethodName  _operation{ AccountMethodName::Login };
         uint8              _bAutomatic{ SW_FALSE }; ///< 다시 연결된 뒤 이 객체가 스스로 보낸 재접속이다
+
+        bool isOk() const { return _errorCode == 0 && _result == LoginResult::Ok; }
+        /** @brief 실패의 짧은 글("error 7, result 3")입니다. 로그 · 오류 상세에 쓴다(비밀 값은 싣지 않는다). */
+        SW_KIT_API string describeFailure() const;
     };
 } // namespace sw
 
@@ -63,7 +67,7 @@ namespace sw
         /** @brief 보관 중인 토큰으로 재접속합니다. 토큰이 없으면 바로 InvalidToken 으로 응답합니다. */
         uint64 resume();
         uint64 logout();
-        uint64 linkCredential( string_view loginName, string_view password );
+        uint64 linkCredential( string_view loginName, const SecretText& password );
         uint64 linkPlatform( string_view provider, const SecretBuffer& ticket );
         uint64 issueGameTicket( string_view serverID );
         uint64 unlinkPlatform( string_view provider );
@@ -98,7 +102,11 @@ namespace sw
         void   onLinkReply( const OnlineResult<AccountLinkReply>& result );
         void   onNonceReply( const OnlineResult<AccountNonceReply>& result );
         /** @brief 응답의 공통 부분(번호, 종류, 결과, 공통 오류의 자세한 몸)을 채웁니다. */
-        static AccountClientReply makeReply( uint64 requestID, uint16 method, uint16 errorCode, const vector<uint8>& errorDetail );
+        template <typename TReply>
+        static AccountClientReply makeReply( const OnlineResult<TReply>& result );
+        /** @brief 성공이면 응답 칸 @p ReplyMember 를 답 칸 @p ClientMember 에 옮겨 쌓습니다(티켓 · nonce · 연동 요약 응답). */
+        template <auto ReplyMember, auto ClientMember, typename TReply>
+        void pushFieldReply( const OnlineResult<TReply>& result );
         /** @brief 재접속 응답 뒤입니다. 죽은 토큰을 버리고 세션 요청 보류를 풉니다(실패면 모은 요청을 그 이유로 끝낸다). */
         void finishResume( const AccountClientReply& reply );
 
@@ -108,7 +116,6 @@ namespace sw
         AccountClientInfo                      _clientInfo;
         AccountIdentity                        _identity;
         LoginSessionToken                      _token;
-        OnlineServiceClient*                   _pServiceClient; ///< 세션 요청 보류를 걸고 푸는 데 쓴다. 기반의 서비스 클라이언트와 같다
         uint8                                  _bLoggedIn;
         uint8                                  _bResuming;
         uint8                                  _bAutomaticResume; ///< 날아가는 재접속이 다시 연결된 뒤 이 객체가 스스로 보낸 것이다

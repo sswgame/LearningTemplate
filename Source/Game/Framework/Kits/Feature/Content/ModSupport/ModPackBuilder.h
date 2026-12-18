@@ -37,7 +37,8 @@ namespace sw
     private:
         /**
          * @brief 모드 파일 하나(@p relativePath, 바이트 @p bytes)의 정체성을 팩 색인 @p inoutIndex 에 더합니다 — 우리 형식 글은 머리 `<?asset guid?>`, 원본은 곁의 `.meta`.
-         * @details 팩 루트의 `assetindex.xml` 로 실려 런타임 색인이 도메인 색인 뒤 층으로 합친다 — 모드가 새로 더한 에셋도 GUID 참조로 풀린다. 정체성이 없는 파일은 건너뛴다.
+         * @details 팩 루트의 `assetindex.xml` 로 실려 런타임 색인이 도메인 색인 뒤 층으로 합친다 — 모드가 새로 더한 에셋도 GUID 참조로 풀린다. 정체성이 없는 파일과
+         *          `mods/` 밖의 덮어쓰기 파일(기본 GUID 를 지닌다)은 건너뛴다.
          */
         static void addIdentity( const string& relativePath, const vector<uint8>& bytes, AssetPackIndex& inoutIndex );
         /**

@@ -14,6 +14,8 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Serialization/Serializer/SecretText.h"
+
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
@@ -30,13 +32,26 @@ namespace sw
     class SW_KIT_SERVER_API OidcLoginProvider final : public IPlatformLoginProvider
     {
     public:
+        /** @brief 티켓 `ID 토큰[|nonce[|인가 코드]]` 의 조각입니다. 원본 티켓 글을 가리키므로 그 수명 안에서만 씁니다. */
+        struct TicketParts
+        {
+            string_view _idToken{};
+            string_view _nonce{};
+            string_view _code{}; ///< 애플만 싣는다(`AppleLoginProvider`)
+        };
+
         /** @brief @p pProvider 와 @p pHTTPClient 는 빌려 씁니다. @p pHTTPClient 의 응답은 이 객체만 회수합니다. */
         OidcLoginProvider( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient );
 
+        /** @brief 티켓을 조각으로 나눕니다. 티켓을 나누는 곳은 여기 하나다. */
+        static TicketParts splitTicket( string_view ticket );
+
         const utf8* getName() const override { return _settings._name.c_str(); }
-        /** @brief `_bRequireNonce` 면 티켓 `토큰|nonce` 의 nonce 를 꺼냅니다(서버가 낸 nonce 를 한 번 쓴다). */
+        /** @brief `_bRequireNonce` 면 티켓의 nonce 칸을 꺼냅니다(서버가 낸 nonce 를 한 번 쓴다). */
         bool   findServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const override;
         uint64 submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now ) override;
+        /** @brief 나눈 ID 토큰 · nonce 로 확인을 겁니다. 인가 코드를 떼어 든 애플 제공자가 부른다. */
+        uint64 submitParts( string_view idToken, string_view nonce );
         int32  pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
         void   update( UnixMilliseconds now ) override;
 
@@ -46,10 +61,10 @@ namespace sw
     private:
         struct PendingTicket
         {
-            string _token{};
-            string _nonce{};
-            uint64 _verificationID{ 0 };
-            uint32 _waitedFetchGeneration{ 0 }; ///< 이 세대의 받기가 끝나면 다시 확인한다. 0이면 기다리지 않는다
+            SecretText _token{}; ///< 외부 티켓이라 확인이 끝나 사라질 때 지운다(`IPlatformLoginProvider` 계약)
+            SecretText _nonce{};
+            uint64     _verificationID{ 0 };
+            uint32     _waitedFetchGeneration{ 0 }; ///< 이 세대의 받기가 끝나면 다시 확인한다. 0이면 기다리지 않는다
         };
 
         enum class Decision : uint8

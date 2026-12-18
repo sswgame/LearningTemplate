@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/ProfileAPILoginProvider.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/Server/ServerSecret.h"
@@ -18,7 +19,7 @@ namespace sw
         if ( settings._kind != PlatformLoginProviderKind::TicketQuery )
             return sw::make_unique<ProfileAPILoginProvider>( settings, pHTTPClient );
         SecretText key;
-        if ( ServerSecret::read( settings._keySecretEnvironment, key ) == false || key.empty() )
+        if ( ServerSecret::read( settings._keySecretEnvironment, Requirement::Required, key ) == false )
         {
             SW_LOG_ERROR_ID( "ProfileAPILoginProvider.LoginProviderKeyEnvironment", "Login provider '%#': the key environment variable '%#' is not set", settings._name, settings._keySecretEnvironment );
             return nullptr;

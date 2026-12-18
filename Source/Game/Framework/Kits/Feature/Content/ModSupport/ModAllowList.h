@@ -2,7 +2,7 @@
  * @file ModAllowList.h
  * @brief 서버 운영자가 허락한 모드 목록(id · 판 · 팩 내용 해시)입니다. 서버는 이 목록에 정확히 맞는 모드만 켠다.
  * @details 팩의 CRC 는 손상 검사이고 패치 서명(`PackPatchTrust`)은 패치 사슬의 것이다 — 모드의 출처 신뢰는 운영자가 고른 내용 해시로 정한다(같은 id · 판의 다른 내용을 거절).
- *          클라이언트 대조는 같은 구성 해시로 한다(`ModSetDigest::foldWireVersion` — 다르면 핸드셰이크가 갈린다).
+ *          클라이언트 대조는 같은 구성 해시로 한다(넷 세션이 `getContentConfigHash` 를 와이어 버전에 섞는다 — 다르면 핸드셰이크가 갈린다).
  *
  *          <ModAllowList>
  *              <Mod id="demo_lantern" version="1.0.0" contentHash="<SHA-256 64 자리, 서버의 mod.status 가 적는 값>"/>

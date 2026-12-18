@@ -307,7 +307,7 @@ namespace sw
         {
             ServiceRecord            record;
             const ServiceStoreResult read = connection.readRecord( rule._table, target, record );
-            if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound )
+            if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
                 return read;
             if ( read == ServiceStoreResult::Ok )
             {

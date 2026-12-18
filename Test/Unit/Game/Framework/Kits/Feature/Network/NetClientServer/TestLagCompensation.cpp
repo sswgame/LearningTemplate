@@ -110,6 +110,8 @@ SW_TEST_CASE( LagCompensationTest, BodyIsAVerticalCapsule )
     // 위에서 곧장 내려오는 광선(원기둥과 평행)은 위 반구에 닿는다.
     SW_EXPECT_EQUAL( 1u, history.raycastAt( 0.0f, float3{ 0.0f, 5.0f, 10.0f }, float3{ 0.0f, -1.0f, 0.0f }, 100.0f, 0, distance ) );
     SW_EXPECT_NEAR( 3.0f, distance, 1e-3f );
+    // 몸 안(원기둥 부분)에서 아래로 쏜 광선은 그 몸을 맞히지 않는다 — 옛 구현은 옆면을 건너뛰고 아래 반구에 0.2 거리로 맞았다.
+    SW_EXPECT_EQUAL( 0u, history.raycastAt( 0.0f, float3{ 0.0f, 1.2f, 10.0f }, float3{ 0.0f, -1.0f, 0.0f }, 100.0f, 0, distance ) );
 }
 
 /** @brief [LagCompensationTest] 두꺼운 선분은 보던 시각의 캡슐에 닿은 몸을 모두 모은다 — 몸 안에서 시작해도 닿고, 지금 자리 · 빼라는 몸 · 두께 밖은 닿지 않는다. */

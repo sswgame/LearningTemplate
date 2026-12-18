@@ -146,8 +146,14 @@ namespace sw
         return CacheAccountPresenceBus::kPushTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
     }
 
-    uint64 CacheAccountPresence::openLookup( const AccountPresenceDelegate& onFound, uint64 ownerID )
+    uint64 CacheAccountPresence::openLookup( const AccountPresenceDelegate& onFound, const Subscription& owner )
     {
+        const uint64 ownerID = _subscriptions.findIssued( owner );
+        if ( ownerID == 0 )
+        {
+            SW_LOG_ERROR_ID( "CacheAccountPresence.CacheAccountPresenceFindWithoutLive", "CacheAccountPresence: find without a live find owner of this presence - nothing is submitted" );
+            return 0;
+        }
         const uint64 lookupID = _lookupIDAllocator.allocate();
         (void)_lookupTable.track( lookupID, ownerID, [onFound]( const AccountPresenceResult& result )
         {
@@ -165,13 +171,9 @@ namespace sw
 
     uint64 CacheAccountPresence::submitFindByDisplayName( string_view displayName, const AccountPresenceDelegate& onFound, const Subscription& owner )
     {
-        const uint64 ownerID = _subscriptions.findIssued( owner );
-        if ( ownerID == 0 )
-        {
-            SW_LOG_ERROR_ID( "CacheAccountPresence.CacheAccountPresenceFindWithoutLive", "CacheAccountPresence: find without a live find owner of this presence - nothing is submitted" );
+        const uint64 lookupID = openLookup( onFound, owner );
+        if ( lookupID == 0 )
             return 0;
-        }
-        const uint64 lookupID = openLookup( onFound, ownerID );
         if ( _pHost == nullptr )
         {
             _listDeferredLookup.push_back( AccountPresenceResult{ AccountIdentity{}, lookupID, 0, ReadResult::Invalid } ); // 캐시에 붙지 않아 접속 여부를 모른다
@@ -184,13 +186,9 @@ namespace sw
 
     uint64 CacheAccountPresence::submitFindByAccount( AccountID accountID, const AccountPresenceDelegate& onFound, const Subscription& owner )
     {
-        const uint64 ownerID = _subscriptions.findIssued( owner );
-        if ( ownerID == 0 )
-        {
-            SW_LOG_ERROR_ID( "CacheAccountPresence.CacheAccountPresenceFindWithoutLive", "CacheAccountPresence: find without a live find owner of this presence - nothing is submitted" );
+        const uint64 lookupID = openLookup( onFound, owner );
+        if ( lookupID == 0 )
             return 0;
-        }
-        const uint64 lookupID = openLookup( onFound, ownerID );
         if ( _pHost == nullptr || accountID == kInvalidAccountID )
         {
             // 없는 계정은 접속해 있지 않다. 캐시에 붙지 않았으면 접속 여부를 모른다

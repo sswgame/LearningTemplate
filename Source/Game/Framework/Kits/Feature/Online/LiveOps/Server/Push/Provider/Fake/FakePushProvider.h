@@ -35,7 +35,6 @@ namespace sw
         void        send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds now ) override;
         bool        supportsTopics() const override { return true; }
         void        sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now ) override;
-        int32       pollResults( vector<PushDeliveryResult>& outListResult ) override;
 
         const vector<SentRecord>& getSent() const { return _listSent; }
 
@@ -51,7 +50,6 @@ namespace sw
 
     private:
         vector<SentRecord>            _listSent;
-        PushDeliveryQueue             _deliveryQueue;
         unordered_map<string, Script> _mapTokenToScript;
     };
 } // namespace sw

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/ReadResult.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/IClock.h"
@@ -237,7 +238,7 @@ namespace sw
         settings._tlsCertificateFile = serverConfig._tlsCertificateFile;
         settings._tlsPrivateKeyFile  = serverConfig._tlsPrivateKeyFile;
         SecretText passphrase;
-        if ( ServerSecret::read( serverConfig._tlsPrivateKeySecretEnvironment, passphrase ) == false )
+        if ( ServerSecret::read( serverConfig._tlsPrivateKeySecretEnvironment, Requirement::Optional, passphrase ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the TLS private key passphrase environment variable is not set", serverConfig._tlsPrivateKeySecretEnvironment } );
         settings._tlsPrivateKeyPassphrase = passphrase;
         expected<void> started            = _runtime.initialize( std::move( settings ), WallClock::nowUnixMilliseconds() );

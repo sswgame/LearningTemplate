@@ -57,9 +57,7 @@ namespace sw
 
     VoxelBlockCatalog::VoxelBlockCatalog()
         : _catalog{}
-        , _atlasColumns{ VoxelBlockCatalogRootDef{}._atlasColumns }
-        , _atlasRows{ VoxelBlockCatalogRootDef{}._atlasRows }
-        , _tileTexels{ VoxelBlockCatalogRootDef{}._tileTexels }
+        , _rootDef{}
     {
     }
 
@@ -103,12 +101,12 @@ namespace sw
 
     bool VoxelBlockCatalog::validateAtlasGrid( const float4& atlasGrid, string_view materialName ) const
     {
-        const bool bSame = atlasGrid._x == static_cast<float32>( _atlasColumns ) && atlasGrid._y == static_cast<float32>( _atlasRows ) &&
-                           atlasGrid._z == static_cast<float32>( _tileTexels );
+        const bool bSame = atlasGrid._x == static_cast<float32>( _rootDef._atlasColumns ) && atlasGrid._y == static_cast<float32>( _rootDef._atlasRows ) &&
+                           atlasGrid._z == static_cast<float32>( _rootDef._tileTexels );
         if ( bSame == false )
         {
             SW_LOG_ERROR_ID( "VoxelBlockCatalog.AtlasGridMismatch", "VoxelBlockCatalog: material '%#' _atlasGrid (%#, %#, %#) differs from the catalog atlas %# x %# with %# texel tiles",
-                             materialName, atlasGrid._x, atlasGrid._y, atlasGrid._z, _atlasColumns, _atlasRows, _tileTexels );
+                             materialName, atlasGrid._x, atlasGrid._y, atlasGrid._z, _rootDef._atlasColumns, _rootDef._atlasRows, _rootDef._tileTexels );
         }
         return bSame;
     }
@@ -130,9 +128,7 @@ namespace sw
         auto [rootDef, bRootDefRead] = root.readProperties<VoxelBlockCatalogRootDef>( context );
         if ( bRootDefRead == false )
             return XMLElementReadResult::makeFailed();
-        _atlasColumns                          = rootDef._atlasColumns;
-        _atlasRows                             = rootDef._atlasRows;
-        _tileTexels                            = rootDef._tileTexels;
+        _rootDef                               = rootDef;
         using Element                          = XMLCatalogElement<VoxelBlockCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&VoxelBlockCatalog::loadBlock>( "Block" ),
@@ -167,12 +163,12 @@ namespace sw
             context.addError( "VoxelBlockCatalog.BlockNeedsEitherTile", "block '%#' needs either tile=\"...\" alone or all of top, bottom and side", block._id.c_str() );
             bValid = false;
         }
-        const int32 tileCount = _atlasColumns * _atlasRows;
+        const int32 tileCount = _rootDef._atlasColumns * _rootDef._atlasRows;
         for ( const int32 faceTile : { top, bottom, side } )
         {
             if ( faceTile < 0 || faceTile >= tileCount )
             {
-                context.addError( "VoxelBlockCatalog.BlockUsesTileOutside", "block '%#' uses tile %# outside the %#x%# atlas", block._id.c_str(), faceTile, _atlasColumns, _atlasRows );
+                context.addError( "VoxelBlockCatalog.BlockUsesTileOutside", "block '%#' uses tile %# outside the %#x%# atlas", block._id.c_str(), faceTile, _rootDef._atlasColumns, _rootDef._atlasRows );
                 bValid = false;
             }
         }

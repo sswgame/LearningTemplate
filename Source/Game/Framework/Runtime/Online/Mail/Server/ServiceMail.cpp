@@ -257,6 +257,18 @@ namespace sw
         return fundingHolder._kind == LedgerHolderKind::Account ? ServiceMailExpiryAction::ReturnToSender : ServiceMailExpiryAction::Discard;
     }
 
+    ServiceMailMessage ServiceMail::makeMintMessage( uint64 recipientAccountID, string idempotencyKey, UnixMilliseconds now )
+    {
+        ServiceMailMessage message;
+        message._idempotencyKey     = std::move( idempotencyKey );
+        message._fundingHolder      = LedgerHolder::makeMint();
+        message._recipientAccountID = recipientAccountID;
+        message._created            = now;
+        message._expires            = now + ServiceMailConstant::kDefaultRetention;
+        message._expiryAction       = getDefaultExpiryAction( message._fundingHolder );
+        return message;
+    }
+
     LedgerHolder ServiceMail::makeEscrowHolder( string_view mailKey )
     {
         return LedgerHolder::makeEscrow( "mail", ServiceMailInternal::makeMailToken( mailKey ) );

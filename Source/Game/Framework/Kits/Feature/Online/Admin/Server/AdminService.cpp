@@ -23,7 +23,6 @@ namespace sw
         , _settings{}
         , _pLedgerPolicy{ nullptr }
     {
-        setReady( false );
     }
 
     AdminService::~AdminService()
@@ -118,9 +117,8 @@ namespace sw
         { completeSeed( result, completion ); } );
     }
 
-    void AdminService::update( UnixMilliseconds now )
+    void AdminService::update()
     {
-        (void)now; // 요청마다 시각을 인자로 받으므로 틱 시각을 들고 있지 않는다
         (void)pollForwardedCompletions();
         _calls.publishPendingCount();
     }
@@ -128,7 +126,8 @@ namespace sw
     void AdminService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
         (void)host;
-        update( now );
+        (void)now; // 요청마다 시각을 인자로 받으므로 틱 시각을 들고 있지 않는다
+        update();
     }
 
     void AdminService::completeCall( uint64 callID, AdminServiceResult serviceResult, AdminReply& inoutReply )

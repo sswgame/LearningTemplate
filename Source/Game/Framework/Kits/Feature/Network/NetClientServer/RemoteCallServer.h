@@ -247,8 +247,6 @@ namespace sw
         /** @brief 규칙을 어긴 연결을 끊고 셉니다. */
         void disconnectViolator( int32 connectionID, uint32 functionID, const utf8* pWhy );
         using CallBucket = TokenBucket;
-        /** @brief @p mapBucket 에서 연결의 버킷(없으면 호출률 설정으로 만든다)을 하나 씁니다. 비었으면 false 입니다. */
-        [[nodiscard]] bool tryConsumeBucket( unordered_map<int32, CallBucket>& mapBucket, int32 connectionID, MonotonicNanoseconds now );
         /** @brief 함수에 `MaxCallsPerSecond` 가 있으면 그 연결 · 그 함수의 버킷에서 하나를 씁니다. 없으면 늘 true(연결 상한만 받는다), 비었으면 false 입니다. */
         [[nodiscard]] bool tryConsumeFunctionCall( int32 connectionID, const FunctionInfo& function, MonotonicNanoseconds now );
         /** @brief 대상의 구독이 풀렸습니다(번호는 대상 id + 1 — 0 은 빈 구독이다). */

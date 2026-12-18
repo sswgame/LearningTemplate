@@ -6,7 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
-#include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeSessionRecord.h"
+#include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeService.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
@@ -147,11 +147,11 @@ namespace
         vector<uint16>            _listKind{};
         vector<TradeNotification> _listReply{};
 
-        const OnlineProtocolEntry& getProtocol() const override { return TradeSessionRecord::kOnlineEntry; }
+        const OnlineProtocolEntry& getProtocol() const override { return TradeProtocol::kOnlineEntry; }
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
             TradeNotification reply;
-            SW_EXPECT_TRUE( TradeSessionRecord::MessageTypes::read( body, reply ) == LayoutReadResult::Ok );
+            SW_EXPECT_TRUE( TradeProtocol::MessageTypes::read( body, reply ) == LayoutReadResult::Ok );
             _listKind.push_back( kind );
             _listReply.push_back( std::move( reply ) );
         }
@@ -184,7 +184,7 @@ namespace
             TradeReply reply;
             BitReader  reader( _bodyBytes.data(), static_cast<int32>( _bodyBytes.size() ) );
             SW_EXPECT_TRUE( _bOk == SW_TRUE );
-            SW_EXPECT_TRUE( TradeSessionRecord::MessageTypes::read( reader, reply ) == LayoutReadResult::Ok );
+            SW_EXPECT_TRUE( TradeProtocol::MessageTypes::read( reader, reply ) == LayoutReadResult::Ok );
             return reply;
         }
     };
@@ -290,7 +290,7 @@ namespace
         const TradeResponseSink& send( int32 slot, uint16 method, const TMessage& message )
         {
             BitWriter body;
-            SW_EXPECT_TRUE( TradeSessionRecord::MessageTypes::write( body, message ) );
+            SW_EXPECT_TRUE( TradeProtocol::MessageTypes::write( body, message ) );
             return sendRaw( slot, method, body );
         }
 
@@ -676,7 +676,7 @@ SW_TEST_CASE( TradeServiceTest, FeatureFlagBlocksRequests )
 /** @brief [TradeServiceTest] 다시 시도할 공통 범주(저장소 일시 장애)는 요청 층이 기억하지 않아 같은 멱등 키의 거래 명령 재시도가 서비스에 다시 닿고, 끝난 결과는 기억한다 */
 SW_TEST_CASE( TradeServiceTest, RetryableReplyReachesTheServiceAgain )
 {
-    test::ReplyRetentionFixture<TradeSessionRecord, TradeReply> rig;
+    test::ReplyRetentionFixture<TradeProtocol, TradeReply> rig;
     TradeReply                                                  finished;
     finished._result = TradeResult::Ok;
     rig.expectFailureReachesService( TradeMethod::Invite::kID, OnlineError::kUnavailable, finished );

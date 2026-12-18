@@ -10,6 +10,8 @@
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQLMigrationRunner.h"
 #include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
+#include "Game/Framework/Runtime/Base/SQL/SQLTransaction.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
@@ -112,15 +114,15 @@ namespace sw
                     const SQLResult beginResult = _connection.executeScript( _connection.getDialect()._pBeginWrite );
                     if ( beginResult != SQLResult::Ok )
                         return toStoreResult( beginResult == SQLResult::Constraint ? SQLResult::Error : beginResult );
+                    SQLTransaction     sqlTransaction( _connection ); // 커밋하지 못한 갈래는 범위를 나가며 되돌린다(SQLite 는 COMMIT 이 잠금에 져도 트랜잭션을 연 채로 둔다)
                     ServiceStoreResult result = applyWrites( transaction, info );
                     if ( result != ServiceStoreResult::Ok )
                     {
-                        (void)_connection.executeScript( "ROLLBACK" ); // 이미 실패한 트랜잭션의 정리다 — 원래 오류를 돌려준다
                         if ( pOutInfo != nullptr )
                             *pOutInfo = info;
                         return result;
                     }
-                    const SQLResult commitResult = _connection.executeScript( "COMMIT" );
+                    const SQLResult commitResult = sqlTransaction.commit();
                     if ( commitResult == SQLResult::SerializationFailure )
                     {
                         result              = ServiceStoreResult::Conflict; // PostgreSQL 은 COMMIT 에서 직렬화 실패를 낼 수 있으며, 이때는 적용되지 않은 것이다
@@ -132,9 +134,6 @@ namespace sw
                         result              = ServiceStoreResult::Unavailable; // 적용됐는지 알 수 없다 - 커밋 버전을 알리지 않는다(`_commitVersion` 은 Ok 일 때만 뜻이 있다)
                         info._commitVersion = 0;
                     }
-                    // SQLite 의 COMMIT 은 잠금에 지면(SQLITE_BUSY) 트랜잭션을 연 채로 돌아온다. 그대로 두면 이 워커의 다음 BEGIN 이 모두 "트랜잭션 안의 트랜잭션" 으로 진다 - 연결이 살아 있어 다시 열리지도 않는다.
-                    if ( commitResult != SQLResult::Ok )
-                        (void)_connection.executeScript( "ROLLBACK" ); // 이미 실패한 커밋의 정리다 — 위의 결과를 돌려준다
                     if ( pOutInfo != nullptr )
                         *pOutInfo = info;
                     return result;
@@ -147,10 +146,8 @@ namespace sw
                     const string_view keyPrefix = query._keyPrefix;
                     const string_view cursorKey = query._cursorKey;
                     const int32       maxCount  = query._maxCount;
-                    // 키는 ASCII(키 규칙)이므로 접두어 + 0x7F 가 범위의 끝이다.
-                    string upperKey{ keyPrefix };
-                    upperKey.push_back( static_cast<utf8>( 0x7F ) );
-                    SQLResult result = SQLResult::Ok;
+                    const string      upperKey  = ServiceKeyUtil::makePrefixUpperBound( keyPrefix );
+                    SQLResult         result    = SQLResult::Ok;
                     if ( query._order == SortOrder::Ascending )
                     {
                         const SQLValue arrParam[] = { makeTableValue( table ), SQLValue::makeText( keyPrefix ), SQLValue::makeText( upperKey ), SQLValue::makeText( cursorKey ),
@@ -343,18 +340,11 @@ namespace sw
         const expected<ISQLDriver*> driver = SQLDriverRegistry::findDriver( driverName );
         if ( driver.has_value() == false )
             return unexpected( driver.error() );
-        ISQLDriver* const    pDriver = *driver;
-        vector<SQLMigration> listMigration;
-        expected<void>       result = SQLMigrationRunner::loadMigrations( migrationFolder, pDriver->getName(), listMigration );
-        if ( result.has_value() == false )
-            return result;
-        expected<unique_ptr<ISQLConnection>> connection = pDriver->openConnection( settings._connection, settings._secret.reveal() );
-        if ( connection.has_value() == false )
-            return unexpected( connection.error() );
-        expected<void> applyResult = SQLMigrationRunner::apply( **connection, listMigration, now );
-        if ( applyResult.has_value() == false )
-            return applyResult;
-        connection->reset();
+        ISQLDriver* const                    pDriver             = *driver;
+        expected<unique_ptr<ISQLConnection>> migrationConnection = SQLMigrationRunner::openAndApply( *pDriver, migrationFolder, settings._connection, settings._secret.reveal(), now );
+        if ( migrationConnection.has_value() == false )
+            return unexpected( migrationConnection.error() );
+        migrationConnection->reset(); // 마이그레이션 연결은 풀이 제 연결을 열기 전에 닫는다
         return _pool.initialize( pDriver, settings );
     }
 

@@ -42,13 +42,12 @@ namespace sw
         , _nextDelete{ 0 }
         , _nextRefresh{ 0 }
     {
-        setReady( false );
     }
 
     void AccountService::initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings )
     {
         // 앞이 틀려도 뒤를 함께 보고 알린다.
-        const bool bPolicyOk   = ConfigRangeUtil::acceptRanges( static_cast<const AccountServicePolicy&>( settings ), "AccountService (account kit _server)" );
+        const bool bPolicyOk   = ConfigRangeUtil::acceptRanges( settings, "AccountService (account kit _server)" );
         const bool bPresenceOk = ConfigRangeUtil::acceptRanges( settings._presence, "AccountService (account kit _server._presence)" );
         if ( bPolicyOk == false || bPresenceOk == false )
             return; // 준비되지 않은 서비스로 남는다
@@ -67,7 +66,7 @@ namespace sw
         _mapAccountToSession.clear();
         _mapAccountToReasonCode.clear();
         _mapLoginConnectionToCall.clear();
-        detachFromHost();
+        detachHost();
         _presence.shutdown();
         _pLoginLogic = nullptr;
     }
@@ -75,7 +74,7 @@ namespace sw
     void AccountService::onHostShutdown( OnlineServiceHost& host )
     {
         (void)host;
-        detachFromHost();   // attachHost 가 건 구독을 같은 짝에서 푼다(다른 키트 서버와 같이)
+        detachHost();       // attachHost 가 건 구독을 같은 짝에서 푼다(다른 키트 서버와 같이)
         _presence.detach(); // 캐시 응답은 호스트가 이미 Unavailable 로 회수했다
     }
 
@@ -444,17 +443,20 @@ namespace sw
     void AccountService::revokeBound( OnlineServiceHost& host, AccountID accountID, LoginRevokeReason reason )
     {
         _mapAccountToSession.erase( accountID );
-        string     reasonCode;
-        const auto codeIt = _mapAccountToReasonCode.find( accountID );
-        if ( codeIt != _mapAccountToReasonCode.end() )
-        {
-            reasonCode = codeIt->second;
-            _mapAccountToReasonCode.erase( codeIt );
-        }
         BitWriter push;
-        if ( AccountProtocol::MessageTypes::write( push, AccountRevokedPush{ reasonCode, reason } ) ) // 쓰지 못했으면 write 가 로그를 남겼고, 연결은 아래에서 그대로 끊는다
+        if ( AccountProtocol::MessageTypes::write( push, AccountRevokedPush{ takeReasonCode( accountID ), reason } ) ) // 쓰지 못했으면 write 가 로그를 남겼고, 연결은 아래에서 그대로 끊는다
             (void)host.sendPush( accountID, AccountMethod::Revoked::kKind, push );
         host.unlinkAccount( accountID );
+    }
+
+    string AccountService::takeReasonCode( AccountID accountID )
+    {
+        const auto codeIt = _mapAccountToReasonCode.find( accountID );
+        if ( codeIt == _mapAccountToReasonCode.end() )
+            return string{};
+        string reasonCode = std::move( codeIt->second );
+        _mapAccountToReasonCode.erase( codeIt );
+        return reasonCode;
     }
 
     void AccountService::attachHost( OnlineServiceHost& host )
@@ -462,10 +464,10 @@ namespace sw
         _presence.attach( &host, _relayLog );
         if ( _presence.isEnabled() == false )
         {
-            attachToHost( host ); // 서버가 한 대이거나 캐시가 없다. 주제는 접속 상태가 켜질 때만 듣는다
+            (void)attachHostOnce( host ); // 서버가 한 대이거나 캐시가 없다. 주제는 접속 상태가 켜질 때만 듣는다
             return;
         }
-        attachToHost( host, { AccountBus::kRevokeTopic.getName(), CacheAccountPresence::makePushTopic( host.getServerBus()->getServerID() ) } );
+        (void)attachHostOnce( host, { AccountBus::kRevokeTopic.getName(), CacheAccountPresence::makePushTopic( host.getServerBus()->getServerID() ) } );
     }
 
     void AccountService::publishRemoteRevocations( OnlineServiceHost& host )
@@ -475,13 +477,7 @@ namespace sw
         ServerBus* pBus = host.getServerBus();
         for ( const LoginEvent& event : _listEventScratch )
         {
-            string     reasonCode;
-            const auto codeIt = _mapAccountToReasonCode.find( event._accountID );
-            if ( codeIt != _mapAccountToReasonCode.end() )
-            {
-                reasonCode = codeIt->second;
-                _mapAccountToReasonCode.erase( codeIt );
-            }
+            const string reasonCode = takeReasonCode( event._accountID );
             if ( pBus == nullptr )
                 continue;                                                                                                                     // 서버가 한 대이므로 접속해 있지 않은 세션(재접속 유예)은 알릴 곳이 없다
             (void)AccountBus::kRevokeTopic.publish( *pBus, AccountRevoked{ reasonCode, event._accountID, event._sessionID, event._reason } ); // 실패는 발행이 오류 로그로 남겼다

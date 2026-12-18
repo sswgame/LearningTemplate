@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
@@ -101,20 +102,14 @@ namespace sw
             static ServiceMailMessage makeGMMail( const AdminCommand& command, AccountID recipient, string idempotencyKey )
             {
                 const AdminRequest& request = command._request;
-                ServiceMailMessage  message;
-                message._recipientAccountID = recipient;
+                ServiceMailMessage  message = ServiceMail::makeMintMessage( recipient, std::move( idempotencyKey ), command._now );
                 message._listAttachment     = request._listAttachment;
                 message._titleKey           = request._titleKey;
                 message._body               = request._body;
                 message._senderName         = kGMSenderName;
                 message._bLiteralText       = SW_TRUE;
-                message._fundingHolder      = LedgerHolder::makeMint();
                 message._instigatorID       = command._adminID;
                 message._instigatorKind     = LedgerInstigatorKind::Admin;
-                message._created            = command._now;
-                message._expires            = command._now + ServiceMailConstant::kDefaultRetention;
-                message._expiryAction       = ServiceMail::getDefaultExpiryAction( message._fundingHolder );
-                message._idempotencyKey     = std::move( idempotencyKey );
                 return message;
             }
 
@@ -484,7 +479,7 @@ namespace sw
             static bool isWellFormed( const AdminCommand& command )
             {
                 const AdminRequest& request = command._request;
-                if ( AdminMethod::isMutating( command._method ) == false )
+                if ( AdminProtocol::Table::needsIdempotencyKey( command._method ) == false )
                     return true;
                 const bool bKeyOk  = ( command._keyHigh | command._keyLow ) != 0;
                 const bool bMemoOk = request._memo.empty() == false && request._memo.size() <= static_cast<size_t>( AdminProtocol::kMaxMemoSize );
@@ -568,12 +563,7 @@ namespace sw
                     line._time             = entry._time;
                     line._instigatorID     = entry._instigatorID;
                     line._instigatorKind   = entry._instigatorKind;
-                    for ( const LedgerPosting& posting : entry._listPosting )
-                    {
-                        const int64 sign = posting._to == account ? 1 : ( posting._from == account ? -1 : 0 );
-                        if ( sign != 0 )
-                            line._listChange.push_back( LedgerBalance{ posting._assetID, sign * posting._amount, 0 } );
-                    }
+                    entry.collectChanges( account, line._listChange );
                 }
                 StringBuilder<constant::buffer::kMax32> subject;
                 subject.appendFormat( "%#/", ServiceAuditLog::makeAccountInstigator( request._accountID ) );
@@ -681,13 +671,15 @@ namespace sw
         if ( command._method == AdminMethod::ListReports::kID )
         {
             const bool               bOpen    = command._request._reportStatus == ServiceReportStatus::Open;
-            const int32              maxCount = command._request._maxCount < AdminProtocol::kMaxReportListCount ? command._request._maxCount : AdminProtocol::kMaxReportListCount;
+            const int32              maxCount = MathUtil::min( command._request._maxCount, AdminProtocol::kMaxReportListCount );
             const ServiceStoreResult listed   = ServiceReportStore::listReports( connection, bOpen, command._request._cursor, maxCount, outReply._listReport, outReply._nextCursor );
             return AdminStoreLogicInternal::finish( outReply, listed == ServiceStoreResult::Ok ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable ) );
         }
 
-        const utf8*  scope       = AdminStoreLogicInternal::kIdempotencyScope;
-        const uint64 requestHash = AdminStoreLogicInternal::computeRequestHash( command );
+        const ServiceIdempotentRequest idempotent{
+            command._adminID, AdminStoreLogicInternal::kIdempotencyScope, NetIdempotencyKey{ command._keyHigh, command._keyLow },
+            AdminStoreLogicInternal::computeRequestHash( command )
+        };
         return AdminStoreLogicInternal::finish( outReply, ServiceCommitRunner::run<AdminServiceResult>( connection, "Admin.Command", [&]( ServiceCommitAttempt& attempt ) -> optional<AdminServiceResult>
         {
             // 시도마다 운영자 등급부터 다시 읽어 커밋 조건으로 건다 — 읽기와 커밋 사이에 강등된 운영자의 명령이 들어가지 않는다(읽은 대상 상태 · 등급도 같이 조건이 된다).
@@ -701,7 +693,7 @@ namespace sw
             if ( AdminStoreLogicInternal::isWithinRoleLimit( command, attemptRole ) == false )
                 return AdminStoreLogicInternal::refuseForRole( attempt, command, "role-limit", outReply );
             vector<uint8>            listStoredReply;
-            const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, command._adminID, scope, command._keyHigh, command._keyLow, requestHash, listStoredReply );
+            const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, idempotent, listStoredReply );
             if ( found == ServiceStoreResult::Invalid )
                 return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kInvalidRequest ) ); // 같은 키로 다른 명령을 보냈다
             if ( found == ServiceStoreResult::Ok )
@@ -722,8 +714,8 @@ namespace sw
                 outReply = attemptReply;
                 return AdminStoreLogicInternal::finish( outReply, staged );
             }
-            const ServiceStoreResult committed = ServiceIdempotency::commit( attempt, transaction, command._adminID, scope, command._keyHigh, command._keyLow, requestHash,
-                                                                             command._now, vector<uint8>{ static_cast<uint8>( AdminResult::Ok ) } );
+            const ServiceStoreResult committed =
+                ServiceIdempotency::commit( attempt, transaction, idempotent, command._now, vector<uint8>{ static_cast<uint8>( AdminResult::Ok ) } );
             if ( committed == ServiceStoreResult::Conflict )
                 return nullopt; // 다음 시도의 멱등 기록 확인이 "이미 됐다" 를 가려 준다
             if ( committed != ServiceStoreResult::Ok )

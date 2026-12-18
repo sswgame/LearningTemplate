@@ -104,7 +104,7 @@ namespace
             StringBuilder<constant::buffer::kMax64> tokenURL;
             tokenURL.appendFormat( "%#/token", baseURL );
             settings._credentials._tokenURL = SecureURL::parseFromConfig( tokenURL.view() ).value(); // 평문 루프백은 개발 빌드만 받는다
-            settings._sendBaseURL           = SecureURL::parseFromConfig( baseURL ).value();
+            settings._sendURL               = FCMPushProvider::makeSendURL( SecureURL::parseFromConfig( baseURL ).value(), settings._credentials._projectID ).value();
             _pProvider                      = make_unique<FCMPushProvider>( std::move( settings ), &_security, &_client );
         }
 
@@ -362,14 +362,18 @@ SW_TEST_CASE( PushProviderSetTest, ReadEntry )
     {
         PushProviderConfig config;
         SW_EXPECT_TRUE( read( R"({"kind":"fcm","serviceAccountEnvironment":"K","sendUrl":"http://x"})", config ) );
-        SW_EXPECT_EQUAL( string( "K" ), config._serviceAccountEnvironment );
-        SW_EXPECT_EQUAL( string( "http://x" ), config._sendBaseURL );
+        const FCMPushEntry* const pFCM = std::get_if<FCMPushEntry>( &config._entry );
+        SW_REQUIRE_TRUE( pFCM != nullptr );
+        SW_EXPECT_EQUAL( string( "K" ), pFCM->_serviceAccountEnvironment );
+        SW_EXPECT_EQUAL( string( "http://x" ), pFCM->_sendBaseURL );
     }
     {
         PushProviderConfig config;
         SW_EXPECT_TRUE( read( R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":1200})", config ) );
-        SW_EXPECT_EQUAL( string( "b" ), config._topic );
-        SW_EXPECT_TRUE( Duration::fromSeconds( 1200 ) == config._tokenRefreshMin );
+        const APNSPushEntry* const pAPNS = std::get_if<APNSPushEntry>( &config._entry );
+        SW_REQUIRE_TRUE( pAPNS != nullptr );
+        SW_EXPECT_EQUAL( string( "b" ), pAPNS->_topic );
+        SW_EXPECT_TRUE( Duration::fromSeconds( 1200 ) == pAPNS->_tokenRefreshMin );
         SW_EXPECT_TRUE( read( R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":2400})", config ) ); // 정기 재서명 간격(40 분)까지
     }
     // 아래 줄들의 거절 로그(키 이름이 든 JSONFields 로그)가 이 구간이 보려는 동작이다.

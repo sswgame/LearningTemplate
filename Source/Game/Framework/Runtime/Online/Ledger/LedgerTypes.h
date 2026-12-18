@@ -5,6 +5,7 @@
  *          원장은 자산의 뜻을 모른다. 자산 id 는 `[0-9a-z_.-]` 48 자 이하이고, 종류(`LedgerAssetKind`)는 `LedgerAssetID::getKind` 가 접두 표 하나로 정한다. 뜻은 카탈로그가 준다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -384,6 +385,24 @@ namespace sw
         uint64                _instigatorID{ 0 };
         uint64                _contentHash{ 0 }; ///< 레그, 사유, 빚 허용의 해시. 같은 키의 다른 내용을 판정한다
         LedgerInstigatorKind  _instigatorKind{ LedgerInstigatorKind::System };
+
+        /** @brief 보유자 @p holder 의 자산별 증감(받으면 +, 내면 -)을 @p outListChange 에 더합니다. 그 보유자와 상관없는 다리는 건너뛴다(플레이어 내역 · GM 조회가 같은 셈을 쓴다). */
+        void collectChanges( const LedgerHolder& holder, vector<LedgerBalance>& outListChange ) const
+        {
+            for ( const LedgerPosting& posting : _listPosting )
+            {
+                const int64 sign = posting._to == holder ? 1 : ( posting._from == holder ? -1 : 0 );
+                if ( sign == 0 )
+                    continue;
+                LedgerBalance* pChange = VectorUtil::findBy<&LedgerBalance::_assetID>( outListChange, posting._assetID );
+                if ( pChange == nullptr )
+                {
+                    pChange           = &outListChange.emplace_back();
+                    pChange->_assetID = posting._assetID;
+                }
+                pChange->_amount += sign * posting._amount;
+            }
+        }
     };
 } // namespace sw
 

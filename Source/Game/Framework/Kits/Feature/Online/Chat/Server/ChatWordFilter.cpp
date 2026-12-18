@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatWordFilter.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
@@ -13,6 +14,28 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct ChatTextNormalizerInternal
+        {
+            static constexpr uint32 kFullwidthASCIIFirst  = 0xFF01u; ///< 전각 `!`
+            static constexpr uint32 kFullwidthASCIILast   = 0xFF5Eu; ///< 전각 `~`
+            static constexpr uint32 kFullwidthToASCIIDiff = 0xFEE0u; ///< 전각 글자 - 반각 글자
+
+            /** @brief 목록 파일의 줄마다 끝 공백을 떼어 @p callback 에 넘깁니다. 빈 줄과 `#` 주석 줄은 건너뜁니다. */
+            template <typename TCallback>
+            static void forEachEntryLine( string_view content, TCallback&& callback )
+            {
+                StringUtil::forEachLine( content, [&]( string_view line )
+                {
+                    line = StringUtil::trimEnd( line );
+                    if ( line.empty() == false && line.front() != '#' )
+                        callback( line );
+                } );
+            }
+        };
+    } // namespace
+
     bool ChatTextNormalizer::loadFromFile( const AbsolutePath& path )
     {
         _listIgnored.clear();
@@ -24,11 +47,8 @@ namespace sw
         }
         vector<uint32> listCodepoint;
         bool           bValid = true;
-        StringUtil::forEachLine( content, [&]( string_view line )
+        ChatTextNormalizerInternal::forEachEntryLine( content, [&]( string_view line )
         {
-            line = StringUtil::trimEnd( line );
-            if ( line.empty() || line.front() == '#' )
-                return;
             uint32 codepoint{ 0 };
             if ( StringUtil::tryParseCodepointNotation( line, codepoint ) == false || codepoint == 0 )
             {
@@ -46,27 +66,15 @@ namespace sw
 
     void ChatTextNormalizer::setIgnored( vector<uint32> listCodepoint )
     {
-        VectorUtil::sort( listCodepoint );
-        listCodepoint.erase( std::unique( listCodepoint.begin(), listCodepoint.end() ), listCodepoint.end() );
+        VectorUtil::sortUnique( listCodepoint );
         _listIgnored = std::move( listCodepoint );
     }
-
-    namespace
-    {
-        struct ChatTextNormalizerInternal
-        {
-            static constexpr uint32 kFullwidthASCIIFirst  = 0xFF01u; ///< 전각 `!`
-            static constexpr uint32 kFullwidthASCIILast   = 0xFF5Eu; ///< 전각 `~`
-            static constexpr uint32 kFullwidthToASCIIDiff = 0xFEE0u; ///< 전각 글자 - 반각 글자
-        };
-    } // namespace
 
     uint32 ChatTextNormalizer::normalize( uint32 codepoint ) const
     {
         if ( ChatTextNormalizerInternal::kFullwidthASCIIFirst <= codepoint && codepoint <= ChatTextNormalizerInternal::kFullwidthASCIILast )
             codepoint -= ChatTextNormalizerInternal::kFullwidthToASCIIDiff; // 전각 ASCII 를 반각으로 바꾼다
-        if ( 'A' <= codepoint && codepoint <= 'Z' )
-            codepoint = codepoint - 'A' + 'a';
+        codepoint = CharUtil::toLower( codepoint );
         return std::binary_search( _listIgnored.begin(), _listIgnored.end(), codepoint ) ? 0u : codepoint;
     }
 
@@ -206,12 +214,8 @@ namespace sw
             return false;
         }
         vector<string> listWord;
-        StringUtil::forEachLine( content, [&]( string_view line )
-        {
-            line = StringUtil::trimEnd( line );
-            if ( line.empty() == false && line.front() != '#' )
-                listWord.emplace_back( line );
-        } );
+        ChatTextNormalizerInternal::forEachEntryLine( content, [&]( string_view line )
+        { listWord.emplace_back( line ); } );
         initialize( listWord, mode, normalizer );
         return true;
     }

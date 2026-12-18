@@ -24,31 +24,14 @@ namespace sw
             {
                 return x >= _originX && z >= _originZ && x < _originX + kVoxelChunkSize && z < _originZ + kVoxelChunkSize && 0 <= y && y < kVoxelChunkHeight;
             }
-            size_t computeIndex( int32 x, int32 y, int32 z ) const
-            {
-                const int32 localX = x - _originX;
-                return MathUtil::multiplySize( y * kVoxelChunkSize + ( z - _originZ ), kVoxelChunkSize ) + static_cast<size_t>( localX );
-            }
+            size_t          computeIndex( int32 x, int32 y, int32 z ) const { return VoxelChunk::computeLocalIndex( x - _originX, y, z - _originZ ); }
             VoxelBlockIndex get( int32 x, int32 y, int32 z ) const { return contains( x, y, z ) ? _listBlock[computeIndex( x, y, z )] : kVoxelAirBlock; }
-            /** @brief 카탈로그에 있으면 쓰고 없으면(공기) 건너뜁니다. 청크 밖도 건너뜁니다. */
+            /** @brief 청크 안이면 씁니다. 청크 밖은 건너뜁니다. */
             void place( int32 x, int32 y, int32 z, VoxelBlockIndex block )
             {
-                if ( block != kVoxelAirBlock && contains( x, y, z ) )
+                if ( contains( x, y, z ) )
                     _listBlock[computeIndex( x, y, z )] = block;
             }
-        };
-
-        /** @brief 생성에 쓰는 블록 번호입니다(카탈로그에 없는 id 는 공기 — 그 층을 건너뛴다). */
-        struct VoxelTerrainPalette
-        {
-            VoxelBlockIndex _grass;
-            VoxelBlockIndex _dirt;
-            VoxelBlockIndex _stone;
-            VoxelBlockIndex _sand;
-            VoxelBlockIndex _water;
-            VoxelBlockIndex _bedrock;
-            VoxelBlockIndex _log;
-            VoxelBlockIndex _leaves;
         };
 
         struct VoxelTerrainInternal
@@ -75,12 +58,15 @@ namespace sw
                 return treeHash;
             }
 
-            /** @brief 나무 자리 중 이웃 자리(거리 `kTreeSpacing` 안)보다 해시가 크면(같으면 좌표가 큰 쪽) 섭니다. 생성 순서와 상관없이 같은 나무가 선다. */
-            static bool isTreeRoot( int32 x, int32 z, const VoxelTerrainRules& settings, int32 sizeX, int32 sizeZ )
+            /**
+             * @brief 나무 자리 중 이웃 자리(거리 `kTreeSpacing` 안)보다 해시가 크면(같으면 좌표가 큰 쪽) 서고, 그 나무 해시를 돌려줍니다. 서지 않으면 비어 있습니다.
+             * @details 생성 순서와 상관없이 같은 나무가 선다. 해시는 줄기 높이도 정한다.
+             */
+            static optional<uint32> findTreeRoot( int32 x, int32 z, const VoxelTerrainRules& settings, int32 sizeX, int32 sizeZ )
             {
                 const optional<uint32> treeHash = findTreeSite( x, z, settings, sizeX, sizeZ );
                 if ( treeHash.has_value() == false )
-                    return false;
+                    return nullopt;
                 for ( int32 dz = -kTreeSpacing; dz <= kTreeSpacing; ++dz )
                 {
                     for ( int32 dx = -kTreeSpacing; dx <= kTreeSpacing; ++dx )
@@ -90,10 +76,10 @@ namespace sw
                         const optional<uint32> otherHash  = findTreeSite( x + dx, z + dz, settings, sizeX, sizeZ );
                         const bool             bOtherWins = otherHash.has_value() && ( *otherHash > *treeHash || ( *otherHash == *treeHash && ( dz > 0 || ( dz == 0 && dx > 0 ) ) ) );
                         if ( bOtherWins )
-                            return false;
+                            return nullopt;
                     }
                 }
-                return true;
+                return treeHash;
             }
 
             /** @brief 나무 하나를 세웁니다. 줄기와 위가 둥근 잎 덩어리로 이루어지며, 잎은 빈 블록에만 놓고 줄기는 잎을 덮는다(어느 나무를 먼저 세워도 같다). */
@@ -136,13 +122,6 @@ namespace sw
             /** @brief 높은 풀 꼭대기의 눈과 돌 속 광석입니다. 광석 해시는 나무와 다른 소금을 섞은 같은 씨앗이다. */
             static void decorate( VoxelTerrainChunk& chunk, const VoxelBlockCatalog& catalog, const VoxelTerrainRules& settings, const VoxelTerrainPalette& blocks )
             {
-                const VoxelBlockIndex   snowBlock = catalog.findBlockIndex( settings._snowBlock.key() ).value_or( kVoxelAirBlock ); // 카탈로그에 없으면 눈이 없다(설정 머리)
-                vector<VoxelBlockIndex> listOreBlock;
-                listOreBlock.reserve( settings._listOreLayer.size() );
-                for ( const VoxelOreLayer& layer : settings._listOreLayer )
-                {
-                    listOreBlock.push_back( catalog.findBlockIndex( layer._block.key() ).value_or( kVoxelAirBlock ) ); // 없으면 그 층을 건너뛴다(설정 머리) — 아래에서 공기를 놓지 않는다
-                }
                 for ( int32 z = chunk._originZ; z < chunk._originZ + kVoxelChunkSize; ++z )
                 {
                     for ( int32 x = chunk._originX; x < chunk._originX + kVoxelChunkSize; ++x )
@@ -150,11 +129,10 @@ namespace sw
                         const optional<int32> foundTop = findTopSolidY( chunk, catalog, x, z );
                         if ( foundTop.has_value() == false )
                             continue; // 빈 기둥에는 눈도 광석도 없다
-                        const int32 topY           = *foundTop;
-                        const bool  bShouldSnowCap = snowBlock != kVoxelAirBlock && topY >= settings._snowHeight && chunk.get( x, topY, z ) == blocks._grass;
-                        if ( bShouldSnowCap )
-                            chunk.place( x, topY, z, snowBlock );
-                        if ( listOreBlock.empty() || blocks._stone == kVoxelAirBlock )
+                        const int32 topY = *foundTop;
+                        if ( topY >= settings._snowHeight && chunk.get( x, topY, z ) == blocks._grass )
+                            chunk.place( x, topY, z, blocks._snow );
+                        if ( blocks._listOre.empty() )
                             continue;
                         for ( int32 y = 1; y < topY - 3; ++y )
                         {
@@ -162,14 +140,14 @@ namespace sw
                                 continue;
                             const float32 roll      = RandomMix::toUnitFloat( RandomMix::hashCoord( x, y, z, settings._seed ^ kOreSalt ) );
                             float32       threshold = 0.0f;
-                            for ( size_t layerIndex = 0; layerIndex < listOreBlock.size(); ++layerIndex )
+                            for ( size_t layerIndex = 0; layerIndex < blocks._listOre.size(); ++layerIndex )
                             {
                                 const VoxelOreLayer& layer = settings._listOreLayer[layerIndex];
                                 threshold += layer._chance;
                                 if ( roll >= threshold )
                                     continue;
-                                if ( y < layer._maxHeight && listOreBlock[layerIndex] != kVoxelAirBlock )
-                                    chunk.place( x, y, z, listOreBlock[layerIndex] );
+                                if ( y < layer._maxHeight )
+                                    chunk.place( x, y, z, blocks._listOre[layerIndex] );
                                 break;
                             }
                         }
@@ -200,13 +178,12 @@ namespace sw
         outBlocks.assign( static_cast<size_t>( kVoxelChunkVolume ), kVoxelAirBlock );
         if ( pCatalog == nullptr )
             return report;
-
-        // 카탈로그에 없는 층은 공기로 건너뛴다(설정 머리의 약속 — 테스트 카탈로그는 몇 블록만 싣는다).
-        const auto findPaletteBlock = [pCatalog]( const hashed_string& blockID )
-        { return pCatalog->findBlockIndex( blockID ).value_or( kVoxelAirBlock ); };
-        const VoxelTerrainPalette blocks{ findPaletteBlock( settings._grassBlock.key() ), findPaletteBlock( settings._dirtBlock.key() ), findPaletteBlock( settings._stoneBlock.key() ), findPaletteBlock( settings._sandBlock.key() ),
-                                          findPaletteBlock( settings._waterBlock.key() ), findPaletteBlock( settings._bedrockBlock.key() ), findPaletteBlock( settings._logBlock.key() ), findPaletteBlock( settings._leavesBlock.key() ) };
-        VoxelTerrainChunk         chunk{ outBlocks, chunkX * kVoxelChunkSize, chunkZ * kVoxelChunkSize };
+        // 카탈로그를 다시 읽으면 번호가 바뀔 수 있어 청크마다 푼다(블록 열 개 남짓의 해시 조회다).
+        const optional<VoxelTerrainPalette> palette = resolvePalette( *pCatalog, settings );
+        if ( palette.has_value() == false )
+            return report;
+        const VoxelTerrainPalette& blocks = *palette;
+        VoxelTerrainChunk          chunk{ outBlocks, chunkX * kVoxelChunkSize, chunkZ * kVoxelChunkSize };
 
         for ( int32 z = chunk._originZ; z < chunk._originZ + kVoxelChunkSize; ++z )
         {
@@ -219,7 +196,7 @@ namespace sw
                 for ( int32 y = 0; y <= height; ++y )
                 {
                     VoxelBlockIndex block = blocks._stone;
-                    if ( y == 0 && blocks._bedrock != kVoxelAirBlock )
+                    if ( y == 0 )
                         block = blocks._bedrock;
                     else if ( y == height )
                         block = bBeach ? blocks._sand : blocks._grass;
@@ -235,18 +212,17 @@ namespace sw
         }
 
         // 나무는 지형을 다 채운 뒤에 세운다. 이웃 청크에 줄기가 선 나무도 잎이 이 청크에 걸칠 수 있어 테두리만큼 넓게 본다.
-        const bool bTreeBlocks = blocks._log != kVoxelAirBlock && blocks._grass != kVoxelAirBlock;
-        if ( bTreeBlocks && settings._treeChance > 0.0f )
+        if ( settings._treeChance > 0.0f )
         {
             const int32 margin = VoxelTerrainInternal::kTreeMargin;
             for ( int32 z = chunk._originZ - margin; z < chunk._originZ + kVoxelChunkSize + margin; ++z )
             {
                 for ( int32 x = chunk._originX - margin; x < chunk._originX + kVoxelChunkSize + margin; ++x )
                 {
-                    if ( VoxelTerrainInternal::isTreeRoot( x, z, settings, world.getSizeX(), world.getSizeZ() ) == false )
+                    const optional<uint32> treeHash = VoxelTerrainInternal::findTreeRoot( x, z, settings, world.getSizeX(), world.getSizeZ() );
+                    if ( treeHash.has_value() == false )
                         continue;
-                    const uint32 treeHash    = RandomMix::hashCoord( x, z, settings._seed ^ VoxelTerrainInternal::kTreeSalt );
-                    const int32  trunkHeight = 4 + static_cast<int32>( ( treeHash >> 16 ) % 3u );
+                    const int32 trunkHeight = 4 + static_cast<int32>( ( *treeHash >> 16 ) % 3u );
                     VoxelTerrainInternal::placeTree( chunk, x, computeSurfaceHeight( x, z, settings ), z, trunkHeight, blocks );
                     if ( chunk.contains( x, 0, z ) )
                         ++report._treeCount;
@@ -255,6 +231,29 @@ namespace sw
         }
         VoxelTerrainInternal::decorate( chunk, *pCatalog, settings, blocks );
         return report;
+    }
+
+    optional<VoxelTerrainPalette> VoxelTerrainRules::resolvePalette( const VoxelBlockCatalog& catalog, const VoxelTerrainRules& settings )
+    {
+        bool       bAllKnown = true;
+        const auto resolve   = [&catalog, &bAllKnown]( const CatalogKey<VoxelBlockDef>& block )
+        {
+            const optional<VoxelBlockIndex> index = catalog.findBlockIndex( block.key() );
+            if ( index.has_value() )
+                return *index;
+            SW_LOG_ERROR_ID( "VoxelTerrain.BlockNotInCatalog", "[Voxel] terrain block '%#' is not in the block catalog - the terrain cannot generate", block.c_str() );
+            bAllKnown = false;
+            return kVoxelAirBlock;
+        };
+        VoxelTerrainPalette palette{ resolve( settings._grassBlock ), resolve( settings._dirtBlock ), resolve( settings._stoneBlock ), resolve( settings._sandBlock ), resolve( settings._waterBlock ), resolve( settings._bedrockBlock ), resolve( settings._logBlock ), resolve( settings._leavesBlock ), resolve( settings._snowBlock ), {} };
+        palette._listOre.reserve( settings._listOreLayer.size() );
+        for ( const VoxelOreLayer& layer : settings._listOreLayer )
+        {
+            palette._listOre.push_back( resolve( layer._block ) );
+        }
+        if ( bAllKnown == false )
+            return nullopt;
+        return palette;
     }
 
     VoxelChunkGenerator VoxelTerrainRules::makeChunkGenerator( const VoxelTerrainRules& settings )

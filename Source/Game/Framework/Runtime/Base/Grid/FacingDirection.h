@@ -23,4 +23,26 @@ namespace sw
         Right,
         Up
     };
+
+    /** @brief `FacingDirection` 의 값 도우미입니다. 화면 위가 -y 다(타일 맵 행 · 룸 평면이 같다). */
+    struct FacingDirectionInfo
+    {
+        static constexpr int32 kStepBackward = -1; ///< 축의 음 방향 한 칸(왼쪽 · 위)
+        static constexpr int32 kStepForward  = 1;  ///< 축의 양 방향 한 칸(오른쪽 · 아래)
+
+        /** @brief 바라보는 쪽으로 한 칸 갈 때의 x 변위입니다. */
+        static constexpr int32 getStepX( FacingDirection facing )
+        {
+            if ( facing == FacingDirection::Left )
+                return kStepBackward;
+            return facing == FacingDirection::Right ? kStepForward : 0;
+        }
+        /** @brief 바라보는 쪽으로 한 칸 갈 때의 y 변위입니다. */
+        static constexpr int32 getStepY( FacingDirection facing )
+        {
+            if ( facing == FacingDirection::Up )
+                return kStepBackward;
+            return facing == FacingDirection::Down ? kStepForward : 0;
+        }
+    };
 } // namespace sw

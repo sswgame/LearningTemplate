@@ -24,6 +24,26 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct RemoteCallServerInternal
+        {
+            /** @brief @p mapBucket 에서 @p key 의 버킷(없으면 @p burstCount · @p refillInterval 로 만든다)을 하나 씁니다. 비었으면 false 입니다. */
+            template <typename TKey>
+            [[nodiscard]] static bool tryConsumeBucket( unordered_map<TKey, TokenBucket>& mapBucket, TKey key, int32 burstCount, Duration refillInterval, MonotonicNanoseconds now )
+            {
+                auto bucketIt = mapBucket.find( key );
+                if ( bucketIt == mapBucket.end() )
+                {
+                    TokenBucket bucket;
+                    bucket.initialize( burstCount, refillInterval, now );
+                    bucketIt = mapBucket.emplace( key, bucket ).first;
+                }
+                return bucketIt->second.tryConsume( now );
+            }
+        };
+    } // namespace
+
     // ------------------------------------------------------------------------------
     // RemoteCallTargets
     // ------------------------------------------------------------------------------
@@ -193,29 +213,11 @@ namespace sw
         const uint32 callsPerSecond = function._metadata->_maxCallsPerSecond;
         if ( callsPerSecond == 0 )
             return true; // 함수 상한을 적지 않았다 — 연결 상한만 받는다(계약)
-        const uint64 key      = ( static_cast<uint64>( static_cast<uint32>( connectionID ) ) << 32 ) | RemoteCallTargets::getFunctionID( function );
-        auto         bucketIt = _mapFunctionCallBucket.find( key );
-        if ( bucketIt == _mapFunctionCallBucket.end() )
-        {
-            // 한꺼번에 N 번, 그 뒤로 1 초에 N 번이다. 간격을 나노초로 나눠 밀리초로 버릴 때 상한이 N 보다 커지지 않게 한다.
-            const Duration refillInterval = Duration::fromSeconds( 1 ) / static_cast<int64>( callsPerSecond );
-            CallBucket     bucket;
-            bucket.initialize( static_cast<int32>( MathUtil::min( callsPerSecond, static_cast<uint32>( std::numeric_limits<int32>::max() ) ) ), refillInterval, now );
-            bucketIt = _mapFunctionCallBucket.emplace( key, bucket ).first;
-        }
-        return bucketIt->second.tryConsume( now );
-    }
-
-    bool RemoteCallServer::tryConsumeBucket( unordered_map<int32, CallBucket>& mapBucket, int32 connectionID, MonotonicNanoseconds now )
-    {
-        auto bucketIt = mapBucket.find( connectionID );
-        if ( bucketIt == mapBucket.end() )
-        {
-            CallBucket bucket;
-            bucket.initialize( _config._callBurstCount, _config._callRefillInterval, now );
-            bucketIt = mapBucket.emplace( connectionID, bucket ).first;
-        }
-        return bucketIt->second.tryConsume( now );
+        const uint64 key = ( static_cast<uint64>( static_cast<uint32>( connectionID ) ) << 32 ) | RemoteCallTargets::getFunctionID( function );
+        // 한꺼번에 N 번, 그 뒤로 1 초에 N 번이다. 간격을 나노초로 나눠 밀리초로 버릴 때 상한이 N 보다 커지지 않게 한다.
+        const Duration refillInterval = Duration::fromSeconds( 1 ) / static_cast<int64>( callsPerSecond );
+        const int32    burstCount     = static_cast<int32>( MathUtil::min( callsPerSecond, static_cast<uint32>( std::numeric_limits<int32>::max() ) ) );
+        return RemoteCallServerInternal::tryConsumeBucket( _mapFunctionCallBucket, key, burstCount, refillInterval, now );
     }
 
     Subscription RemoteCallServer::registerTarget( uint32 targetID, const TypeInfo& type, void* pInstance, int32 ownerConnectionID )
@@ -322,7 +324,7 @@ namespace sw
             return NetHandleResult::Malformed;
         // 상한은 대상 · 함수 찾기 앞에서 본다 — 없는 대상 · 함수를 쏟아붓는 호출도 같은 버킷을 쓴다.
         const MonotonicNanoseconds now = _pClock();
-        if ( tryConsumeBucket( _mapCallBucket, context._connectionID, now ) == false )
+        if ( RemoteCallServerInternal::tryConsumeBucket( _mapCallBucket, context._connectionID, _config._callBurstCount, _config._callRefillInterval, now ) == false )
         {
             ++_stats._rateLimitedCount;
             sendRejected( context._connectionID, call._sequence, RemoteCallError::RateLimited );
@@ -435,7 +437,7 @@ namespace sw
         if ( _pPeers == nullptr )
             return;
         // 거절 알림은 신뢰 채널을 쓰므로 작은 요청을 쏟아 신뢰 창을 채우는 증폭이 된다 — 호출과 같은 비율로만 답하고 넘치면 센다.
-        if ( tryConsumeBucket( _mapRejectBucket, connectionID, _pClock() ) == false )
+        if ( RemoteCallServerInternal::tryConsumeBucket( _mapRejectBucket, connectionID, _config._callBurstCount, _config._callRefillInterval, _pClock() ) == false )
         {
             ++_stats._rejectSuppressedCount;
             return;

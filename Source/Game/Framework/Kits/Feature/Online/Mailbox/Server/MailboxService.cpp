@@ -143,6 +143,7 @@ namespace sw
                 return false;
             }
         }
+        setReady( true );
         return true;
     }
 
@@ -151,9 +152,10 @@ namespace sw
         _store.flushUntilIdle( [this]()
         { return isIdle(); } );
         _calls.abandonAll();
+        setReady( false );       // 저장소를 놓은 뒤 온 요청이 빈 저장소로 가지 않게 한다
         _presenceFinds.unlink(); // 기다리던 찾기의 알림을 잃는다. 우편은 목록에 있다
         _store.linkStore( nullptr );
-        detachFromHost();
+        detachHost();
     }
 
     void MailboxService::update( UnixMilliseconds now )
@@ -258,12 +260,12 @@ namespace sw
 
     void MailboxService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        attachToHost( host );
+        (void)attachHostOnce( host );
         update( now );
     }
 
     template <typename TMethod>
-    void MailboxService::submitCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const typename TMethod::Request& request )
+    void MailboxService::handleCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const typename TMethod::Request& request )
     {
         if ( _store.hasStore() == false )
         {
@@ -297,30 +299,12 @@ namespace sw
         } );
     }
 
-    void MailboxService::handleCall( OnlineServerCall<MailboxMethod::List> call, const OnlineCallContext& context, const MailboxListRequest& request )
-    {
-        submitCall( call, context, request );
-    }
-
-    void MailboxService::handleCall( OnlineServerCall<MailboxMethod::MarkRead> call, const OnlineCallContext& context, const MailboxMailRequest& request )
-    {
-        submitCall( call, context, request );
-    }
-
-    void MailboxService::handleCall( OnlineServerCall<MailboxMethod::Claim> call, const OnlineCallContext& context, const MailboxMailRequest& request )
-    {
-        submitCall( call, context, request );
-    }
-
-    void MailboxService::handleCall( OnlineServerCall<MailboxMethod::ClaimAll> call, const OnlineCallContext& context, const OnlineNoBody& request )
-    {
-        submitCall( call, context, request );
-    }
-
-    void MailboxService::handleCall( OnlineServerCall<MailboxMethod::Delete> call, const OnlineCallContext& context, const MailboxMailRequest& request )
-    {
-        submitCall( call, context, request );
-    }
+    // 프로토콜 표의 메서드마다 한 벌 — 몸통이 이 TU 에 있어 표가 부르는 꼴을 여기서 만든다
+    template void MailboxService::handleCall<MailboxMethod::List>( OnlineServerCall<MailboxMethod::List>, const OnlineCallContext&, const MailboxListRequest& );
+    template void MailboxService::handleCall<MailboxMethod::MarkRead>( OnlineServerCall<MailboxMethod::MarkRead>, const OnlineCallContext&, const MailboxMailRequest& );
+    template void MailboxService::handleCall<MailboxMethod::Claim>( OnlineServerCall<MailboxMethod::Claim>, const OnlineCallContext&, const MailboxMailRequest& );
+    template void MailboxService::handleCall<MailboxMethod::ClaimAll>( OnlineServerCall<MailboxMethod::ClaimAll>, const OnlineCallContext&, const OnlineNoBody& );
+    template void MailboxService::handleCall<MailboxMethod::Delete>( OnlineServerCall<MailboxMethod::Delete>, const OnlineCallContext&, const MailboxMailRequest& );
 
     void MailboxService::completeSweep( const MailboxSweepStats& stats, ServiceStoreCompletion completion )
     {
@@ -332,13 +316,8 @@ namespace sw
                 _arrExpiredCounter[actionIndex]->add( static_cast<uint64>( arrCount[actionIndex] ) );
         }
         if ( _settings._pBalanceNotification != nullptr )
-        {
-            for ( const LedgerBalanceChange& change : stats._listChange )
-            {
-                _settings._pBalanceNotification->notifyBalancesChanged( change._accountID, vector<LedgerBalance>{ change._balance } ); // 돌려받은 계정이 접속해 있으면 지갑이 바로 맞는다
-            }
-        }
-        if ( stats._failedCount > 0 && completion.isCancelled() == false ) // 종료 때문에 취소된 정리는 경고하지 않는다
+            _settings._pBalanceNotification->notifyChanges( stats._listChange ); // 돌려받은 계정이 접속해 있으면 지갑이 바로 맞는다
+        if ( stats._failedCount > 0 && completion.isCancelled() == false )       // 종료 때문에 취소된 정리는 경고하지 않는다
             SW_LOG_WARNING_ID( "MailboxService.MailSweepLeftExpired", "Mail sweep left %# expired mails for the next pass", stats._failedCount );
         if ( stats._bMore == SW_TRUE )
         {

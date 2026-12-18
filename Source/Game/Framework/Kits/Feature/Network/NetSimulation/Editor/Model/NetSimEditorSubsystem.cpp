@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Model/NetSimEditorSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 
@@ -99,6 +100,7 @@ namespace sw::editor
                 return unexpected( Error{ ErrorKind::ExternalFailure, "a client did not start", detailBuilder.view() } );
             }
         }
+        (void)_pHarness->setInputFocus( 1 ); // 첫 클라이언트가 입력을 받으며 시작한다(창의 시작 단추와 `netsim.start` 가 같다). 클라이언트가 하나 이상이라 월드 1 이 있다
         SW_LOG_INFO_ID( "NetSim.PlayStarted", "In-process play started: %# with %# client(s)", settings._gameName, settings._clientCount );
         return {};
     }
@@ -168,12 +170,10 @@ namespace sw::editor
     {
         if ( _pHarness == nullptr || _pSceneSource == nullptr )
             return nullptr;
-        for ( WorldView& view : _listView )
-        {
-            if ( view._worldIndex == worldIndex )
-                return view._pViewport.get();
-        }
-        NetSimWorld* pWorld = worldIndex == 0 ? &_pHarness->getServer() : _pHarness->findClient( worldIndex );
+        const WorldView* pView = VectorUtil::findBy<&WorldView::_worldIndex>( _listView, worldIndex );
+        if ( pView != nullptr )
+            return pView->_pViewport.get();
+        NetSimWorld* pWorld = _pHarness->findWorld( worldIndex );
         if ( pWorld == nullptr )
             return nullptr;
         unique_ptr<EditorPreviewViewport> pViewport = make_unique<EditorPreviewViewport>();
