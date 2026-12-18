@@ -383,14 +383,7 @@ namespace sw
         _store.submit( [pendingJob = std::move( pendingJob )]( IServiceStoreConnection& connection )
         { return pendingJob.commit( connection ); },
                        [this, requestTag]( ServiceAuditedWriteResult result )
-        {
-            const LiveOpsServiceResult serviceResult = result == ServiceAuditedWriteResult::Ok        ? LiveOpsServiceResult{ LiveOpsResult::Ok }
-                                                     : result == ServiceAuditedWriteResult::NotFound  ? LiveOpsServiceResult::fail( OnlineError::kNotFound )
-                                                     : result == ServiceAuditedWriteResult::Forbidden ? LiveOpsServiceResult::fail( OnlineError::kForbidden )
-                                                     : result == ServiceAuditedWriteResult::Busy      ? LiveOpsServiceResult::fail( OnlineError::kBusy )
-                                                                                                      : LiveOpsServiceResult::fail( OnlineError::kUnavailable );
-            applyWrite( requestTag, serviceResult );
-        } );
+        { applyWrite( requestTag, LiveOpsServiceResult::fail( ServiceAuditedWrite::toErrorCode( result ) ) ); } ); // `fail( kOk )` 는 Ok 결과다
     }
 
     void LiveOpsLogic::applyWrite( uint64 requestTag, LiveOpsServiceResult result )

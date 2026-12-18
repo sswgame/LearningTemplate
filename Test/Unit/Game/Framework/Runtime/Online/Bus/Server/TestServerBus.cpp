@@ -214,6 +214,35 @@ SW_TEST_CASE( ServerBusTest, TopicRejectsVersionMismatchAndBrokenBytes )
 }
 
 /**
+ * @brief [ServerBusTest] readFromPeer 는 다른 서버가 낸 이 주제 메시지만 읽는다. 자기 서버가 낸 것 · 다른 주제는 읽지 않고(거절로 세지 않는다), 깨진 바이트는 거절로 센다
+ */
+SW_TEST_CASE( ServerBusTest, ReadFromPeerSkipsOwnMessagesAndOtherTopics )
+{
+    SW_EXPECT_LOG( "ServerBus.MessageRejected" );
+    sw::MetricRegistry    registry;
+    sw::ServerBusReadLog  readLog( registry );
+    sw::LocalServerBusHub hub;
+    sw::LocalServerBus    transport( &hub, kServerA );
+    sw::ServerBus         bus( transport, readLog );
+    sw::vector<uint8>     listBytes;
+    SW_REQUIRE_TRUE( sw::MixedBuildCodec::encode( sw::ServiceSanctionChanged::kBusVersion, makeChanged( 11 ), listBytes ) );
+    const sw::ServerBusMessage fromPeer( listBytes, kTestTopic.getName(), kServerB, 1 );
+    const sw::ServerBusMessage fromSelf( listBytes, kTestTopic.getName(), kServerA, 2 );
+    const sw::ServerBusMessage otherTopic( listBytes, kOtherTopic.getName(), kServerB, 3 );
+    const sw::ServerBusMessage broken( { 1, 0 }, kTestTopic.getName(), kServerB, 4 );
+
+    sw::ServiceSanctionChanged read = makeChanged( 0 );
+    SW_EXPECT_FALSE( kTestTopic.readFromPeer( bus, fromSelf, read ) );
+    SW_EXPECT_FALSE( kTestTopic.readFromPeer( bus, otherTopic, read ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), read._accountID );
+    SW_EXPECT_EQUAL( uint64( 0 ), readLog.getRejectedCount() );
+    SW_EXPECT_FALSE( kTestTopic.readFromPeer( bus, broken, read ) );
+    SW_EXPECT_EQUAL( uint64( 1 ), readLog.getRejectedCount() );
+    SW_REQUIRE_TRUE( kTestTopic.readFromPeer( bus, fromPeer, read ) );
+    SW_EXPECT_EQUAL( uint64( 11 ), read._accountID );
+}
+
+/**
  * @brief [ServerBusTest] 주제 가족: 접두사 + 빈 아닌 접미사만 제 주제이고, 접미사를 돌려주며, 가족으로 쓴 것을 가족으로 읽는다
  */
 SW_TEST_CASE( ServerBusTest, TopicFamilyMatchesPrefixWithNonEmptySuffix )

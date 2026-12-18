@@ -282,11 +282,9 @@ namespace sw
             (void)_presence.handlePushMessage( bus, message );
             return;
         }
-        if ( message.getOriginServerID() == bus.getServerID() )
-            return; // 이 서버가 보낸 알림이므로 이미 끊었다
         AccountRevoked notification;
-        if ( AccountBus::kRevokeTopic.read( bus, message, notification ) != ServerBusReadResult::Read )
-            return; // 읽기가 (타입, 결과, 버전)마다 한 번 오류 로그와 카운터를 남겼다 — 그 세션은 영속 레코드 다시 읽기로 끊긴다
+        if ( AccountBus::kRevokeTopic.readFromPeer( bus, message, notification ) == false )
+            return; // 이 서버가 보낸 알림은 이미 끊었다. 읽기 거절은 (타입, 결과, 버전)마다 한 번 로그와 카운터를 남겼고, 그 세션은 영속 레코드 다시 읽기로 끊긴다
         if ( notification._reasonCode.empty() == false && findSessionID( notification._accountID ) == notification._sessionID )
             _mapAccountToReasonCode[notification._accountID] = notification._reasonCode;
         _pLoginLogic->recordRevokedElsewhere( notification._accountID, notification._sessionID, notification._reason );

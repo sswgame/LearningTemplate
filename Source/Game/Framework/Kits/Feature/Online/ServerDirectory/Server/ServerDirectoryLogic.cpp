@@ -590,14 +590,7 @@ namespace sw
         _store.submit( [pendingJob = std::move( pendingJob )]( IServiceStoreConnection& connection )
         { return pendingJob.commit( connection ); },
                        [this, requestTag]( ServiceAuditedWriteResult result )
-        {
-            const ServerDirectoryServiceResult serviceResult = result == ServiceAuditedWriteResult::Ok        ? ServerDirectoryServiceResult{ ServerDirectoryResult::Ok }
-                                                             : result == ServiceAuditedWriteResult::NotFound  ? ServerDirectoryServiceResult::fail( OnlineError::kNotFound )
-                                                             : result == ServiceAuditedWriteResult::Forbidden ? ServerDirectoryServiceResult::fail( OnlineError::kForbidden )
-                                                             : result == ServiceAuditedWriteResult::Busy      ? ServerDirectoryServiceResult::fail( OnlineError::kBusy )
-                                                                                                              : ServerDirectoryServiceResult::fail( OnlineError::kUnavailable );
-            applyWrite( requestTag, serviceResult );
-        } );
+        { applyWrite( requestTag, ServerDirectoryServiceResult::fail( ServiceAuditedWrite::toErrorCode( result ) ) ); } ); // `fail( kOk )` 는 Ok 결과다
     }
 
     void ServerDirectoryLogic::applyWrite( uint64 requestTag, ServerDirectoryServiceResult result )
