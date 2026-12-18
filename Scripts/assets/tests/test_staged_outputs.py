@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.git import run_git  # noqa: E402
+from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from assets.asset_guid import RULES_PATH, find_staged_asset_guid_problems, make_meta_text  # noqa: E402
 
@@ -26,25 +26,17 @@ class StagedOutputTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
 
-            def write(path: str, text: str) -> None:
-                (root / path).parent.mkdir(parents=True, exist_ok=True)
-                (root / path).write_text(text, encoding="utf-8", newline="\n")
-
-            def git(*args: str) -> None:
-                result = run_git(["-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=root)
-                self.assertTrue(result.succeeded, result.stderr)
-
             (root / RULES_PATH).parent.mkdir(parents=True)
             shutil.copyfile(get_project_root() / RULES_PATH, root / RULES_PATH)
-            write("Content_Raw/game/x/models/rock.glb", "glb")
-            write("Content_Raw/game/x/models/rock.glb.meta", make_meta_text("raw/game/x/models/rock.glb", "0123456789abcdef0123456789abcdef",
-                                                                             outputs=(("/rock.mesh", "11111111111111111111111111111111"),)))
-            git("init", "-q")
-            git("add", ".")
-            git("commit", "-q", "-m", "원본")
+            write_fixture_file(root / "Content_Raw/game/x/models/rock.glb", "glb")
+            write_fixture_file(root / "Content_Raw/game/x/models/rock.glb.meta", make_meta_text("raw/game/x/models/rock.glb", "0123456789abcdef0123456789abcdef",
+                                                                                                outputs=(("/rock.mesh", "11111111111111111111111111111111"),)))
+            run_fixture_git(root, "init", "-q")
+            run_fixture_git(root, "add", ".")
+            run_fixture_git(root, "commit", "-q", "-m", "원본")
             for path, text in map_staged.items():
-                write(path, text)
-            git("add", ".")
+                write_fixture_file(root / path, text)
+            run_fixture_git(root, "add", ".")
             return find_staged_asset_guid_problems(root) or []
 
     def test_outputs_resolve_through_the_unstaged_source_meta(self) -> None:

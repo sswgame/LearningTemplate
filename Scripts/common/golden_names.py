@@ -22,6 +22,8 @@ from .content_roots import AUTHORED, KINDS, SCENARIO_FIXTURE, load_content_roots
 from .project_paths import get_project_root
 
 SCENARIO_SUFFIX = ".scenario.xml"
+#: 시나리오 XML 이 감시 값을 쓰는 자리(`<Expect watch="…">` · `<WaitUntil watch="…">`). 린트 feature-refs 와 바뀐 시나리오 고르기가 함께 읽는다
+SCENARIO_WATCH_USE = re.compile(r'\bwatch="([^"]+)"')
 CONTENT_FOLDER = load_content_roots(get_project_root())[KINDS.index(AUTHORED)].folder   # 사람이 적는 콘텐츠 뿌리(`assets.asset_guid.CONTENT_FOLDER` 와 같은 표 줄)
 #: 픽스처 도메인을 붙이는 소스 트리 폴더(C++ `kAutomationFixtureFolder` 와 같은 글)
 FIXTURE_FOLDER = "Test/Integration/Scenario/Fixtures"

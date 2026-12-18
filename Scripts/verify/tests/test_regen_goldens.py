@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.content_roots import CONFIG_RELATIVE  # noqa: E402
+from common.project_constants import CONTENT_FOLDERS_FILE  # noqa: E402
 from common.golden_names import (  # noqa: E402
     GOLDEN_ROOT, GoldenImageName, GoldenMetaError, make_golden_folder, make_golden_id, make_golden_path, make_meta_path, parse_golden_image,
     parse_mismatched_goldens, parse_recorded_goldens, read_meta_scenario, read_scenario_name_text,
@@ -75,8 +75,8 @@ class RegenGoldensTest(unittest.TestCase):
     def setUp(self) -> None:
         self.folder = tempfile.TemporaryDirectory()
         self.root = Path(self.folder.name)
-        (self.root / CONFIG_RELATIVE).parent.mkdir(parents=True)
-        shutil.copyfile(get_project_root() / CONFIG_RELATIVE, self.root / CONFIG_RELATIVE)   # 픽스처 도메인 이름은 저장소 표가 정한다
+        (self.root / CONTENT_FOLDERS_FILE).parent.mkdir(parents=True)
+        shutil.copyfile(get_project_root() / CONTENT_FOLDERS_FILE, self.root / CONTENT_FOLDERS_FILE)   # 픽스처 도메인 이름은 저장소 표가 정한다
         self.image = self.root / GOLDEN_PATH
         self.image.parent.mkdir(parents=True)
         self.image.write_bytes(b"old")

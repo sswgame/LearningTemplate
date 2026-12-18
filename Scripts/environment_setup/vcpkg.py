@@ -47,7 +47,7 @@ def _resolve_vcpkg_commit(search: dict) -> str:
     새 체크아웃은 PC 마다 다른 포트 판을 쓰게 되므로 둘을 함께 올립니다.
     """
     commit = require_commit_sha(search.get(KEY_VCPKG_GIT_COMMIT), "Vcpkg")
-    manifest_path = Path(__file__).resolve().parents[2] / "vcpkg.json"
+    manifest_path = get_project_root() / "vcpkg.json"
     baseline = str(read_json(manifest_path)["builtin-baseline"]).strip().lower()
     if commit != baseline:
         raise RuntimeError(f"[Vcpkg] {KEY_VCPKG_GIT_COMMIT} ({commit}) differs from vcpkg.json builtin-baseline ({baseline}) — bump both together")

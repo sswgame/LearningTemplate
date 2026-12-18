@@ -39,14 +39,13 @@ from common.config_file import require_config, require_table, require_value
 from common.project_paths import list_files_under
 from common.host_platform import is_windows_host
 from common.module_manifest import ModuleManifest, read_module_manifests, collect_dependency_closure
-from common.project_paths import get_project_root
+from common.project_paths import SOURCE_ROOT, get_project_root
 from common.project_constants import CPP_HEADER_SUFFIXES
 from generators.generator_output import CodeGenerator, GeneratorError, require_build_output_dir, write_generated_file
 
 TAG = "TargetLayers"
-RULE_FILE = Path(__file__).resolve().parents[2] / "Config" / "Rules" / "Layers" / "TargetLayers.toml"
-TARGET_FOLDER_FILE = Path(__file__).resolve().parents[2] / "Config" / "Rules" / "Build" / "TargetFolders.json"
-SOURCE_PREFIX = "Source/"
+RULE_FILE = get_project_root() / "Config" / "Rules" / "Layers" / "TargetLayers.toml"
+TARGET_FOLDER_FILE = get_project_root() / "Config" / "Rules" / "Build" / "TargetFolders.json"
 MODULE_KINDS = {"Kit", "EditorExtension", "Game", "DevFeature"}   # 모듈별 가드를 받는 종류
 GUARD_FOLDER_NAME = "guards"   # 빌드 루트 바로 밑 — 가드 파일 경로가 키트 헤더의 깊은 경로를 그대로 이어 받아 워크트리에서 260 자를 넘었다
 WRITE_THREADS = 16   # 가드 파일 쓰기를 겹치는 수(6,000 개 표본: 1 스레드 1.1 ms/파일, 16 스레드 0.2 ms/파일)
@@ -72,9 +71,9 @@ def read_guard_rules(table: dict) -> dict[str, list[str]]:
     list_server_prefix = require_value(map_rule, SERVER_GUARD_NAME, list, RULE_FILE)
     require_value(map_rule, CLIENT_GUARD_NAME, list, RULE_FILE)   # CMake(`sw_apply_target_layer_guard`)가 Client 구성에 거는 가드
     map_engine_folder = require_value(require_table(TARGET_FOLDER_FILE), "_serverExcludedEngineFolders", dict, TARGET_FOLDER_FILE)
-    if not map_engine_folder or not all(prefix.startswith(SOURCE_PREFIX + "Engine/") and prefix.endswith("/") for prefix in map_engine_folder):
+    if not map_engine_folder or not all(prefix.startswith(SOURCE_ROOT + "Engine/") and prefix.endswith("/") for prefix in map_engine_folder):
         raise GeneratorError(TARGET_FOLDER_FILE, "_serverExcludedEngineFolders 는 비지 않은 `Source/Engine/<폴더>/` 목록이어야 한다")
-    map_rule[SERVER_GUARD_NAME] = [*list_server_prefix, *(prefix[len(SOURCE_PREFIX):-1] for prefix in map_engine_folder)]
+    map_rule[SERVER_GUARD_NAME] = [*list_server_prefix, *(prefix[len(SOURCE_ROOT):-1] for prefix in map_engine_folder)]
     return map_rule
 
 

@@ -21,7 +21,7 @@ from assets.asset_guid import (
     is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, open_index_outputs, parse_meta, read_header,
     read_output_ids, read_worktree_texts, write_header,
 )
-from common.project_constants import DIR_CONFIG
+from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG
 from assets.asset_reference_scan import (CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
                                          extract_config_patterns, extract_references, find_undeclared_path_values, is_checked_path, is_config_referrer, list_pattern_files,
                                          list_referrers, load_config, make_asset_set, read_staged_texts, resolves)
@@ -229,7 +229,6 @@ class ReferencePart(RulePart):
         return collect_reference_problems(map_reference, assets, config) + list_problem
 
 
-CONTENT_FOLDERS_PATH = "Config/Rules/Lint/ContentFolders.json"
 PLACEMENT = "placement"
 CHECKED_DOUBLE_EXTENSIONS = (".xml", ".json")   # 이중 접미사(`.x.xml`)가 형식을 말하는 끝 확장자 — 그 밖(`foo.v2.png`)은 이름의 점일 수 있다
 
@@ -253,7 +252,7 @@ def find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
     set_folder = set(table["_rawFolders"]) if is_raw else {*map_format.values(), *table["_folders"], *table["_importFolders"], *table["_exemptFolders"]}
     folder = rest[0]
     if folder not in set_folder:
-        return f"{path}: '{folder}' 는 형식 폴더가 아니다 — {'/'.join(segments[1:domain_length])} 의 첫 층은 {CONTENT_FOLDERS_PATH} 의 형식 폴더다"
+        return f"{path}: '{folder}' 는 형식 폴더가 아니다 — {'/'.join(segments[1:domain_length])} 의 첫 층은 {CONTENT_FOLDERS_FILE} 의 형식 폴더다"
     if is_raw or folder in table["_exemptFolders"]:
         return None
     if folder in table["_importFolders"]:
@@ -264,7 +263,7 @@ def find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
         return None if map_format[suffix] == folder else f"{path}: '{suffix}' 는 {map_format[suffix]}/ 에 둔다(지금 {folder}/)"
     parts = name.split(".")
     if len(parts) >= 3 and name.endswith(CHECKED_DOUBLE_EXTENSIONS):
-        return f"{path}: 접미사 '.{'.'.join(parts[-2:])}' 가 {CONTENT_FOLDERS_PATH} 의 _formatFolders 에 없다 — 형식 폴더와 함께 한 줄 더한다"
+        return f"{path}: 접미사 '.{'.'.join(parts[-2:])}' 가 {CONTENT_FOLDERS_FILE} 의 _formatFolders 에 없다 — 형식 폴더와 함께 한 줄 더한다"
     return None
 
 
@@ -274,7 +273,7 @@ class PlacementPart(RulePart):
     key = PLACEMENT
 
     def find_problems(self, list_path: list[str]) -> dict[str, str]:
-        table = read_table(self.root, CONTENT_FOLDERS_PATH)
+        table = read_table(self.root, CONTENT_FOLDERS_FILE)
         return {path: problem for path in list_path if (problem := find_placement_problem(path, table))}
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
@@ -284,7 +283,7 @@ class PlacementPart(RulePart):
         map_old = read_staged_renames(self.root, scope) if list_path else {}
         list_change = baseline.find_changes({path: {PLACEMENT: 1} for path in map_problem}, list_path, map_old, (PLACEMENT,))
         # 기준선 밖의 새 자리는 자리 문제를, 옮겨서 규칙 안에 든 옛 자리는 기준선 낮추기를 낸다.
-        list_problem = [map_problem[path] if count > limit else Baseline.describe_lowered(path, kind, limit, count, f"py -3 -m Scripts lint {self.id} --ratchet")
+        list_problem = [map_problem[path] if count > limit else Baseline.describe_lowered(path, kind, limit, count, self.id)
                         for path, kind, limit, count in list_change]
         if scope.whole_repo:
             list_problem += baseline.list_missing(set(scope.list_file))
@@ -312,7 +311,7 @@ class AssetsRule(LintRule):
     why_not_type = ("정체성은 파일 글(머리 · 곁 .meta)이라 형식이 말하지 못하고, 글로 남는 참조(CMake · 명령 줄 · 정체성 없는 폴더 · 작업 사본)가 있는지도 형식이 말하지 못한다"
                     "(고치는 것은 `asset-ids --fix` · `move-asset`). 에셋 자리는 파일 경로라 형식이 말하지 못한다")
     tables = ("Baseline",)
-    inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", "Config/Dev/AssetReferenceFields.generated.json", CONTENT_FOLDERS_PATH)
+    inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", "Config/Dev/AssetReferenceFields.generated.json", CONTENT_FOLDERS_FILE)
     parts = (IdentityPart, ReferencePart, PlacementPart)
     baseline_comment = ("Content 배치 이전 기준선(assets 의 placement) — ContentFolders.json 규칙 밖에 있는 옛 자리. 옮기면 `py -3 -m Scripts lint assets --ratchet` 으로 줄을 지운다. "
                         "새 줄을 더하지 않는다(새 파일은 규칙 자리에 둔다).")

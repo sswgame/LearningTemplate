@@ -160,13 +160,14 @@ class Baseline:
         return list_change
 
     @staticmethod
-    def describe_lowered(path: str, kind: str, limit: int, count: int, ratchet_command: str) -> str:
-        return f"{path}: {kind} {limit} -> {count} — 줄었다: `{ratchet_command}` 로 기준선을 낮추고 함께 커밋한다"
+    def describe_lowered(path: str, kind: str, limit: int, count: int, rule_id: str) -> str:
+        """줄어든 줄의 안내 — 래칫 명령은 규칙 id 하나로 짓는다(규칙마다 명령 글을 따로 적으면 id 를 바꿀 때 안내만 낡는다)."""
+        return f"{path}: {kind} {limit} -> {count} — 줄었다: `py -3 -m Scripts lint {rule_id} --ratchet` 로 기준선을 낮추고 함께 커밋한다"
 
     def compare(self, actual: Mapping[str, Mapping[str, int]], list_path: Iterable[str], map_old: Mapping[str, str], kinds: Sequence[str],
-                advise: Callable[[str], str], ratchet_command: str) -> list[str]:
+                advise: Callable[[str], str], rule_id: str) -> list[str]:
         """@p list_path 파일마다 지금 수(@p actual)를 기준선과 견준다 — 늘면 `advise` 의 안내, 줄면 래칫 안내."""
-        return [f"{path}: {kind} {limit} -> {count} — 늘었다: {advise(kind)}" if count > limit else self.describe_lowered(path, kind, limit, count, ratchet_command)
+        return [f"{path}: {kind} {limit} -> {count} — 늘었다: {advise(kind)}" if count > limit else self.describe_lowered(path, kind, limit, count, rule_id)
                 for path, kind, limit, count in self.find_changes(actual, list_path, map_old, kinds)]
 
     def list_missing(self, set_existing: set[str]) -> list[str]:

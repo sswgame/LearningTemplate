@@ -26,6 +26,7 @@ from common import verify_config  # noqa: E402
 from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.condition_wait import wait_until  # noqa: E402
 from common.host_platform import is_process_alive, read_available_commit_bytes  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import CancellationToken, run_process  # noqa: E402
 from common.time_limits import read_script_time_limit  # noqa: E402
 from verify import preflight_stages  # noqa: E402
@@ -1074,7 +1075,7 @@ class MemoryJobsTest(unittest.TestCase):
 
     def test_real_query_and_config(self) -> None:
         self.assertGreater(read_available_commit_bytes(), 0)
-        root = Path(__file__).resolve().parents[3]
+        root = get_project_root()
         for kind in ("tidy", *(preset.preset for preset in (preflight_stages.RELEASE, preflight_stages.SANITIZER, preflight_stages.SERVER))):
             self.assertGreaterEqual(verify_config.count_memory_jobs(kind, 4, root), 1)
         self.assertEqual(verify_config.MemoryAdmission("tidy", 4, root, cpu_slots=self.slots).run(lambda: "tidy"), "tidy")

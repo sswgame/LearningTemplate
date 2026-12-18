@@ -11,15 +11,14 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
+from common.project_constants import CMAKE_PRESETS_FILE
 from common.run_process import ProcessResult, run_process
-
-PRESET_FILE_NAME = "CMakePresets.json"
 
 
 @functools.lru_cache(maxsize=None)
 def read_preset_names(project_root: Path, section: str) -> frozenset[str]:
     """`CMakePresets.json` 의 @p section(`configurePresets` · `buildPresets`)에 있는 프리셋 이름(hidden 은 뺀다)."""
-    data = json.loads((project_root / PRESET_FILE_NAME).read_text(encoding="utf-8"))
+    data = json.loads((project_root / CMAKE_PRESETS_FILE).read_text(encoding="utf-8"))
     return frozenset(entry["name"] for entry in data[section] if not entry.get("hidden"))
 
 
@@ -27,7 +26,7 @@ def require_preset(name: str, section: str, project_root: Path) -> None:
     """@p name 이 @p section 에 없으면 이름과 있는 목록을 적고 멈춘다. cmake 의 "No such preset" 보다 먼저, 무엇이 빠졌는지 알린다."""
     names = read_preset_names(project_root, section)
     if name not in names:
-        raise SystemExit(f"[Scripts] {PRESET_FILE_NAME} 의 {section} 에 '{name}' 이 없다(있는 것: {', '.join(sorted(names))})")
+        raise SystemExit(f"[Scripts] {CMAKE_PRESETS_FILE} 의 {section} 에 '{name}' 이 없다(있는 것: {', '.join(sorted(names))})")
 
 
 def find_preset_argument(list_argument: Sequence[str | Path]) -> tuple[str, str] | None:

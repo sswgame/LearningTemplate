@@ -41,6 +41,7 @@ from common.host_platform import executable_name, is_windows_host
 from common.run_process import run_process
 from common.tool_download import resolve_tools_subdir
 from common.config_file import require_config, require_value
+from common.project_constants import CMAKE_PRESETS_FILE
 from common.toolchain_config import load_search_paths
 from packaging.pack_files import PackageError, PACK_FOLDER_NAME, select_staged_packs
 
@@ -53,7 +54,6 @@ JAVA_SOURCE_ROOT = Path("Source/Engine/Window/Android/Java")
 JAVA_LANGUAGE_LEVEL = "8"
 #: APK 뿌리의 dex 이름(첫 dex — 런타임이 이 이름부터 연다).
 DEX_FILE_NAME = "classes.dex"
-PRESET_FILE_NAME = "CMakePresets.json"
 #: 팩 확장자 — aapt2 가 압축하지 않게 한다(AAsset 이 오프셋으로 바로 읽는다).
 PACK_EXTENSION = "pack"
 #: 매니페스트 `android:screen_orientation` 이 받는 값(Android 문서의 열거, 기억) — 오타가 설치 뒤 조용히 기본값이 되지 않게 패키징에서 막는다.
@@ -106,10 +106,10 @@ def collect_preset_cache_variables(list_preset: list[dict[str, Any]], preset_nam
 
     def collect(name: str, visiting: tuple[str, ...]) -> dict[str, Any]:
         if name in visiting:
-            raise ApkError(f"{PRESET_FILE_NAME}: preset '{name}' inherits itself ({' -> '.join(visiting + (name,))})")
+            raise ApkError(f"{CMAKE_PRESETS_FILE}: preset '{name}' inherits itself ({' -> '.join(visiting + (name,))})")
         preset = by_name.get(name)
         if preset is None:
-            raise ApkError(f"{PRESET_FILE_NAME}: no configure preset '{name}'")
+            raise ApkError(f"{CMAKE_PRESETS_FILE}: no configure preset '{name}'")
         parents = preset.get("inherits", [])
         list_parent = [parents] if isinstance(parents, str) else list(parents)
         merged: dict[str, Any] = {}
@@ -273,7 +273,7 @@ def make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, proj
     """프리셋 @p preset_name 으로 지은 게임 @p game 의 서명한 디버그 APK 를 `<buildDir>/Apk/<게임>-debug.apk` 에 만들고 그 경로를 돌려줍니다."""
     search = load_search_paths()
     tools = AndroidTools(search)
-    preset_path = project_root / PRESET_FILE_NAME
+    preset_path = project_root / CMAKE_PRESETS_FILE
     min_sdk, abi = read_preset_android(require_value(require_config(preset_path), "configurePresets", list, preset_path), preset_name)
     config = require_config(project_root / PACKAGE_CONFIG_PATH)
     settings = resolve_settings(config, game, min_sdk, tools.target_sdk, abi, project_root)

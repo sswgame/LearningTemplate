@@ -28,16 +28,14 @@ from pathlib import Path
 from common.script_command import Command, ScriptContext
 from common import app_arguments
 from common.exit_code import ExitCode
-from common.time_limits import read_script_time_limit
-from network_sessions.process_session import DEFAULT_PRESET, NET_LISTENING_ID, USER_DATA_ROOT_ENVIRONMENT, ChildProcess, MultiProcessSession, finish_session, report
+from common.project_constants import ENV_SW_USER_DATA_ROOT
+from network_sessions.process_session import (DEFAULT_PRESET, MATCH_MINIGAME, NET_LISTENING_ID, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS, ChildProcess,
+                                              MultiProcessSession, finish_session, report)
 from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
 
 _TICKET_KEY_ENVIRONMENT = "SW_NETPAIR_TICKET_KEY"
 _TICKET_KEY = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"  # 시나리오 전용 임시 키(32 B) — 개발용 키 경고를 피한다
-_FOLDER = "game/testbed/automation/netpair"
-_TIMEOUT_SECONDS = read_script_time_limit("_sessionEventWaitSeconds")  # 서버 기동 · 사건을 기다리는 최대 초
-_SCENARIO_TIMEOUT_SECONDS = read_script_time_limit("_sessionScenarioSeconds")  # 시나리오 하나가 끝나기를 기다리는 최대 초
 _FLOOR_TOLERANCE = 0.3  # 바닥 위에 선 자리(m) - 절대 자리로 보내면 보간 지연만큼 어긋난다
 # 서버 사건의 로그 id
 _CONNECTED_ID = "Net.ClientConnected"
@@ -49,7 +47,7 @@ _BORN_AGAIN_ID = "ShooterPlayer.BornAgain"
 
 
 def _scenario(name: str) -> str:
-    return f"{_FOLDER}/{name}.scenario.xml"
+    return f"{PAIR_SCENARIO_FOLDER}/{name}.scenario.xml"
 
 
 def make_online_config(list_kit: list[dict], server_id: int = 1, topology: str = "SingleServer") -> dict:
@@ -180,8 +178,8 @@ def _run_mmo(argument: argparse.Namespace) -> int:
         shutil.rmtree(server_user_data, ignore_errors=True)
         server_user_data.mkdir(parents=True)
         server = group.start("server", [server_exe, app_arguments.option("server-config", server_config)],
-                             environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, USER_DATA_ROOT_ENVIRONMENT: str(server_user_data)})
-        if not server.wait_for_log(NET_LISTENING_ID, _TIMEOUT_SECONDS):
+                             environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, ENV_SW_USER_DATA_ROOT: str(server_user_data)})
+        if not server.wait_for_log(NET_LISTENING_ID, SESSION_EVENT_SECONDS):
             return group.fail(f"the server never opened its game port (log: {server.log})")
         addresses = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}", "gv_gameServerAddress": f"127.0.0.1:{game_port}"}
         list_client = []
@@ -191,22 +189,22 @@ def _run_mmo(argument: argparse.Namespace) -> int:
             if index == 0:
                 # 하위 레벨은 서버가 들어가고, 클라이언트가 같은 것을 세웠다고 답한 뒤 나온다. 줄이 나오지 않으면 시나리오가 져서 종료 코드가 알린다.
                 for count, line in ((1, _MMO_SUBLEVEL_ENTER), (2, _MMO_SUBLEVEL_LEAVE)):
-                    if client.wait_for_log(_MMO_STATUS_ID, _SCENARIO_TIMEOUT_SECONDS, count):
+                    if client.wait_for_log(_MMO_STATUS_ID, SESSION_SCENARIO_SECONDS, count):
                         server.send_if_running(line)
-            client.wait(_SCENARIO_TIMEOUT_SECONDS)
+            client.wait(SESSION_SCENARIO_SECONDS)
             if client.return_code != 0:
                 server.stop()
                 return _finish([server], list_client, [], "")
             # 재접속은 앞 진행이 저장된 뒤에 읽는다 — 서버가 나간 연결을 알아챈 사건과 저장한 사건을 기다린다.
             # 두 번째 클라이언트는 진행을 바꾸지 않아 서버가 다시 쓰지 않는다(`HubProfileStore::requestSave` 가 같은 바이트를 건너뛴다) — 저장은 첫 번째 것만 본다.
             for log_id, count in ((_DISCONNECTED_ID, index + 1), (_HUB_SAVED_ID, 1)):
-                if not server.wait_for_log(log_id, _TIMEOUT_SECONDS, count):
+                if not server.wait_for_log(log_id, SESSION_EVENT_SECONDS, count):
                     server.stop()
                     return _finish([server], list_client, [f"the server log has no '{log_id}' (x{count}) after {client.name} left"], "")
         # 두 클라이언트를 함께 — 서로의 폰이 걷는 것을 보고, 회선 흉내 아래에서 어긋난 예측이 되돌아온다.
         north, south = (group.start_scenario(account, client_exe, scenario, {**addresses, **_MMO_EMULATION}) for scenario, account in _MMO_PAWN_CLIENTS)
         for client in (north, south):
-            client.wait(_SCENARIO_TIMEOUT_SECONDS)
+            client.wait(SESSION_SCENARIO_SECONDS)
         server.stop()
     # 접속 넷(처음 · 재접속 · 걷는 둘) — 첫 접속이 새 계정이고 재접속이 저장된 진행이라는 것은 시나리오가 값(레벨 · 경험)으로 본다.
     problems = _find_count_problems(server, (_HUB_ENTERED_ID, 2 + len(_MMO_PAWN_CLIENTS)))
@@ -219,7 +217,6 @@ def _run_mmo(argument: argparse.Namespace) -> int:
 # 계정 · 허브 이름은 온라인 흐름의 개발 계정 · gamesettings onlineHubServerID 와 같아야 한다.
 _MATCH_ACCOUNTS = (("hub_dev", "hub_dev_pw"), ("hub_dev2", "hub_dev2_pw"))
 _MATCH_SERVER_ID = 2
-_MATCH_MINIGAME = "shooter3d_match"
 _MATCH_SCENARIO = _scenario("match_roundtrip")
 _FLOOR_MINIGAME = "shooter3d_floormatch"  # 움직이는 바닥 맵의 매치 - 매칭 모드(floor_solo)의 서버 종류가 아레나와 다르다
 _FLOOR_SERVER_KIND = "floor"
@@ -425,7 +422,7 @@ class _CacheServer(socketserver.ThreadingTCPServer):
 
 
 def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_server: _CacheServer, accounts: tuple[tuple[str, str], ...], match_arguments: tuple[str, ...] = (),
-                         minigame: str = _MATCH_MINIGAME, server_kind: str = "game") -> tuple[list[ChildProcess], dict[str, str]] | None:
+                         minigame: str = MATCH_MINIGAME, server_kind: str = "game") -> tuple[list[ChildProcess], dict[str, str]] | None:
     """허브 서버와 매치 서버를 띄운다(저장소 SQLite 파일 하나 · 캐시 하나를 나눠 가진다). (서버들, 클라이언트에 줄 주소 변수)이고, 게임 포트를 열지 못하면 까닭을 찍고 None."""
     store = {"_driver": "sqlite", "_connection": (group.out_dir / "match.sqlite").as_posix()}
     cache = {"_driver": "resp", "_endpoint": f"127.0.0.1:{cache_server.server_address[1]}?prefix=netpair:"}
@@ -454,8 +451,8 @@ def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_ser
         user_data = group.out_dir / f"{name}_userdata"
         user_data.mkdir()
         server = group.start(name, [server_exe, app_arguments.option("server-config", config), *list_extra],
-                             environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, USER_DATA_ROOT_ENVIRONMENT: str(user_data)})
-        if not server.wait_for_log(NET_LISTENING_ID, _TIMEOUT_SECONDS):
+                             environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, ENV_SW_USER_DATA_ROOT: str(user_data)})
+        if not server.wait_for_log(NET_LISTENING_ID, SESSION_EVENT_SECONDS):
             group.fail(f"the {name} server never opened its game port (log: {server.log})")
             return None
         list_server.append(server)
@@ -465,7 +462,7 @@ def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_ser
 def _stop_servers(list_server: list[ChildProcess]) -> None:
     """모든 클라이언트가 나간 뒤 부른다 — 서버가 접속마다 끊김을 알아챈(진행 · 점수를 저장하는 자리) 뒤에 멈춘다."""
     for server in list_server:
-        server.wait_for_log(_DISCONNECTED_ID, _TIMEOUT_SECONDS, server.count_log(_CONNECTED_ID))
+        server.wait_for_log(_DISCONNECTED_ID, SESSION_EVENT_SECONDS, server.count_log(_CONNECTED_ID))
         server.stop()
 
 
@@ -480,7 +477,7 @@ def _run_match(argument: argparse.Namespace) -> int:
             return int(ExitCode.FAILURE)
         list_server, addresses = started
         client = group.start_scenario("client", list_exe[1], _MATCH_SCENARIO, addresses)
-        client.wait(_SCENARIO_TIMEOUT_SECONDS)
+        client.wait(SESSION_SCENARIO_SECONDS)
         _stop_servers(list_server)
     hub, match = list_server
     problems = _find_count_problems(hub, (_HUB_ENTERED_ID, 2))  # 처음 · 매치에서 돌아옴
@@ -503,10 +500,10 @@ def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[s
         list_server, addresses = started
         first = group.start_scenario("first", list_exe[1], scenarios[0], addresses)
         list_client = [first]
-        if first.wait_for_log("MinigameSubsystem.Entered", _SCENARIO_TIMEOUT_SECONDS):
+        if first.wait_for_log("MinigameSubsystem.Entered", SESSION_SCENARIO_SECONDS):
             list_client.append(group.start_scenario("second", list_exe[1], scenarios[1], addresses))
         for client in list_client:
-            client.wait(_SCENARIO_TIMEOUT_SECONDS)
+            client.wait(SESSION_SCENARIO_SECONDS)
         _stop_servers(list_server)
     if len(list_client) == 1:
         return _finish(list_server, list_client, ["the first player did not enter the match server"], "")
@@ -518,7 +515,7 @@ def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[s
 
 
 def _run_respawn(argument: argparse.Namespace) -> int:
-    return _run_two_players(argument, "respawn", _RESPAWN_SCENARIOS, _MATCH_MINIGAME, "game", (app_arguments.variable("gv_shooterNoEnemies", 1),),
+    return _run_two_players(argument, "respawn", _RESPAWN_SCENARIOS, MATCH_MINIGAME, "game", (app_arguments.variable("gv_shooterNoEnemies", 1),),
                             ((_DOWNED_ID, 2), (_BORN_AGAIN_ID, 2)), None, None,
                             "two players in one match server shoot each other down -> born again in the same match -> hub, no errors or warnings")
 

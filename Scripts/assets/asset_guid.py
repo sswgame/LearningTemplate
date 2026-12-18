@@ -204,15 +204,16 @@ def iterate_imported_sources(output_id: str, list_imported: tuple[ImportedFolder
 
 
 _MASK64 = (1 << 64) - 1
-_FNV_OFFSET64 = 14695981039346656037
-_FNV_PRIME64 = 1099511628211
+FNV_OFFSET64 = 0xCBF29CE484222325
+FNV_PRIME64 = 0x100000001B3
 _GOLDEN_RATIO64 = 0x9E3779B97F4A7C15
 
 
-def _fnv64(data: bytes, seed: int) -> int:
+def fnv1a64(data: bytes, seed: int = FNV_OFFSET64) -> int:
+    """64 비트 FNV-1a. 에셋 이름 GUID(`AssetGUID::fromName`)와 번역 원문 해시(`SourceTextEntry::computeSourceHash`)가 함께 쓴다."""
     value = seed
     for byte in data:
-        value = ((value ^ byte) * _FNV_PRIME64) & _MASK64
+        value = ((value ^ byte) * FNV_PRIME64) & _MASK64
     return value
 
 
@@ -225,7 +226,7 @@ def _mix64(value: int) -> int:
 def make_name_guid(name: str) -> str:
     """C++ `AssetGUID::fromName( name )` — 씨앗이 다른 FNV-1a 64 두 개를 섞은 값(ASCII 대소문자 무시)."""
     data = bytes(byte + 32 if 0x41 <= byte <= 0x5A else byte for byte in name.encode("utf-8"))
-    high, low = _mix64(_fnv64(data, _FNV_OFFSET64)), _mix64(_fnv64(data, _FNV_OFFSET64 ^ _GOLDEN_RATIO64))
+    high, low = _mix64(fnv1a64(data)), _mix64(fnv1a64(data, FNV_OFFSET64 ^ _GOLDEN_RATIO64))
     return f"{high:016x}{low if high or low else _GOLDEN_RATIO64:016x}"
 
 

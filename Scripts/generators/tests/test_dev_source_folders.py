@@ -15,7 +15,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.project_paths import get_project_root  # noqa: E402
-from generators.dev_source_folders import CONFIG_RELATIVE, load_tables, make_header_text  # noqa: E402
+from common.project_constants import DEV_FOLDERS_FILE  # noqa: E402
+from generators.dev_source_folders import load_tables, make_header_text  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
 
 GOOD = {"_comment": "테스트 표", "_devFolderAllowed": {"Source/Game/Samples/": "x"}, "_devModuleRoots": {"Source/Dev/Tools/": "x"}, "_editorFolderAllowed": {"Source/Game/Samples/": "x"}}
@@ -27,7 +28,7 @@ class DevSourceFoldersTest(unittest.TestCase):
             root = Path(folder)
             (root / "Source/Game/Samples").mkdir(parents=True)
             (root / "Source/Dev/Tools").mkdir(parents=True)
-            path = root / CONFIG_RELATIVE
+            path = root / DEV_FOLDERS_FILE
             path.parent.mkdir(parents=True)
             path.write_text(json.dumps(data), encoding="utf-8")
             return load_tables(root)

@@ -30,8 +30,9 @@ from typing import Any, Mapping
 from common.script_command import Command, ScriptContext
 from common.config_file import ConfigError, require_table, require_value
 from common.exit_code import ExitCode
+from common.project_constants import DEV_CONFIG_FILE
 
-DEV_CONFIG_PATH = Path("Config") / "Dev" / "DevConfig.json"
+DEV_CONFIG_PATH = Path(DEV_CONFIG_FILE)
 SAVED_FOLDER = "Saved"   # 엔진 `ProcessRoots::_derivedData`(<본 트리>/Saved)
 SECONDS_PER_DAY = 86400
 BYTES_PER_GIGABYTE = 1 << 30

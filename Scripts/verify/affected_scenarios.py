@@ -21,15 +21,14 @@ from pathlib import Path, PurePosixPath
 from typing import Callable, Iterable, Mapping, Sequence
 from common.compile_database import QUOTED_INCLUDE  # noqa: E402
 
-from common.golden_names import SCENARIO_SUFFIX  # noqa: E402
+from common.golden_names import SCENARIO_SUFFIX, SCENARIO_WATCH_USE  # noqa: E402
+from common.project_constants import CPP_TEXT_SUFFIXES  # noqa: E402
 from common.project_paths import is_test_path  # noqa: E402
 from assets.asset_guid import (META_EXTENSION, ImportedFolder, find_asset_id, iterate_imported_sources, make_import_source_id,  # noqa: E402
                                make_source_disk_path, parse_meta)
 
 #: 다른 파일을 적는 글 에셋. 나머지(그림 · 소리 · 모델)는 잎이다.
 TEXT_SUFFIXES = (".xml", ".material", ".json", ".hlsl", ".hlsli", ".pipeline")
-#: 이름을 정의하는 소스. 반사 감시 값(`FUNCTION( Watch = … )`)은 헤더에, 인라인 등록은 `.inl` 에도 있다.
-SOURCE_SUFFIXES = (".cpp", ".h", ".hpp", ".inl")
 COMMENT = re.compile(r"<!--.*?-->|/\*.*?\*/", re.S)
 # 낱말 머리에서만 시작하고 첫 마디를 되물리지 않는다. 없으면 `/` 없는 긴 낱말(직렬화한 바이트 · 해시)마다 위치를 하나씩 옮겨 다시 맞춰 보아
 # 길이의 제곱으로 느려진다(Content 2053 개에 2.6 초). 찾는 낱말은 같다.
@@ -40,7 +39,6 @@ WATCH_DEFINITION = re.compile(r'\bSW_AUTOMATION_(?:\w+_)?WATCH\(\s*\w+,\s*"([^"]
 REFLECTED_WATCH_DEFINITION = re.compile(r'\bFUNCTION\([^)]*\bWatch\s*=\s*"([^"]+)"')  # 반사 감시 값은 런타임 헤더의 `FUNCTION( Watch = "…" )` 다(`ReflectedDevEntrySubsystem`)
 STEP_DEFINITION = re.compile(r'\bSW_AUTOMATION_STEP\(\s*\w+,\s*"([^"]+)"')
 LOG_DEFINITION = re.compile(r'\bSW_LOG_\w+_ID\(\s*"([^"]+)"')
-WATCH_USE = re.compile(r'\bwatch="([^"]+)"')
 STEP_USE = re.compile(r"<([A-Za-z]\w*)\b")
 LOG_USE = re.compile(r'<ExpectLog\b[^>]*\bid="([^"]+)"')
 
@@ -157,7 +155,7 @@ def find_source_reach(map_source: Mapping[str, str], map_scenario_text: Mapping[
     map_use: dict[tuple[str, str], set[str]] = {}
     for scenario, text in map_scenario_text.items():
         plain = strip_comments(text)
-        for kind, pattern in (("watch", WATCH_USE), ("step", STEP_USE), ("log", LOG_USE)):
+        for kind, pattern in (("watch", SCENARIO_WATCH_USE), ("step", STEP_USE), ("log", LOG_USE)):
             for name in pattern.findall(plain):
                 map_use.setdefault((kind, name), set()).add(scenario)
     list_reach: list[Reach] = []
@@ -203,7 +201,7 @@ def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Se
     map_text, map_reference = read_reference_map(project_root, list_content)
     list_changed_content = [asset_id for path in list_changed if (asset_id := find_asset_id(path)) is not None]
     map_source = {path: (project_root / path).read_text(encoding="utf-8", errors="replace")
-                  for path in list_changed if path.startswith("Source/") and path.endswith(SOURCE_SUFFIXES) and not is_test_path(path)}
+                  for path in list_changed if path.startswith("Source/") and path.endswith(CPP_TEXT_SUFFIXES) and not is_test_path(path)}
     map_scenario_text = {path: text for path, text in map_text.items() if path.endswith(SCENARIO_SUFFIX)}
     return find_asset_reach(list_changed_content, map_reference) + find_source_reach(map_source, map_scenario_text)
 

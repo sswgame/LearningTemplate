@@ -20,8 +20,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.config_file import ConfigError, require_table  # noqa: E402
 from verify.clean_dev_caches import BYTES_PER_GIGABYTE, DEV_CONFIG_PATH, EvictionPolicy, evict_caches, evict_folder  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+REPOSITORY_ROOT = get_project_root()
 DAY = 86400
 
 

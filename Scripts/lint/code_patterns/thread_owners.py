@@ -21,6 +21,7 @@ import re
 from typing import Mapping
 
 from common.project_constants import CPP_PAIR_SUFFIXES
+from common.project_paths import SOURCE_ROOT
 from lint.lint_rule import RulePart, SourceFile
 from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
@@ -51,7 +52,7 @@ def find_problems(found: Mapping[str, list[int]], table: ExceptionTable, whole_r
 class ThreadOwnersPart(RulePart):
     key = "threadOwners"
 
-    roots = ("Source/",)
+    roots = (SOURCE_ROOT,)
     suffixes = CPP_PAIR_SUFFIXES
     skip_tests = True
 

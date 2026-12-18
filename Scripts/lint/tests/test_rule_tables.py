@@ -92,13 +92,13 @@ class BaselineTest(unittest.TestCase):
         return Baseline("x.json", {**HEAD, "_files": files})
 
     def compare(self, baseline: Baseline, actual: dict, list_path: list[str], map_old: dict | None = None) -> list[str]:
-        return baseline.compare(actual, list_path, map_old or {}, ("float", "integer"), lambda kind: f"{kind} 를 옮긴다", "lint x --ratchet")
+        return baseline.compare(actual, list_path, map_old or {}, ("float", "integer"), lambda kind: f"{kind} 를 옮긴다", "x")
 
     def test_ratchet(self) -> None:
         baseline = self.make({"Source/A.cpp": {"float": 2}, "Source/Old.cpp": {"integer": 1}})
         self.assertEqual([], self.compare(baseline, {"Source/A.cpp": {"float": 2}}, ["Source/A.cpp"]))
         self.assertIn("늘었다: float 를 옮긴다", self.compare(baseline, {"Source/A.cpp": {"float": 3}}, ["Source/A.cpp"])[0])
-        self.assertIn("줄었다: `lint x --ratchet`", self.compare(baseline, {"Source/A.cpp": {"float": 1}}, ["Source/A.cpp"])[0])
+        self.assertIn("줄었다: `py -3 -m Scripts lint x --ratchet`", self.compare(baseline, {"Source/A.cpp": {"float": 1}}, ["Source/A.cpp"])[0])
         self.assertEqual(1, len(self.compare(baseline, {"Source/New.cpp": {"integer": 1}}, ["Source/New.cpp"])), "새 파일은 0 에서 시작한다")
         self.assertEqual([], self.compare(baseline, {"Source/Moved.cpp": {"integer": 1}}, ["Source/Moved.cpp"], {"Source/Moved.cpp": "Source/Old.cpp"}), "옮긴 파일은 옛 기준선을 잇는다")
         self.assertEqual(["Source/Old.cpp: 없는 파일의 기준선 — `--ratchet` 으로 지운다"], baseline.list_missing({"Source/A.cpp"}))

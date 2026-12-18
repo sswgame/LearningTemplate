@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-import json
 import sys
 import tempfile
 import unittest
@@ -15,7 +14,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.config_file import ConfigError  # noqa: E402
-from common.content_roots import CONFIG_RELATIVE, KINDS, ROLES, ContentRoot, load_content_roots, load_domain_roles  # noqa: E402
+from common.content_roots import KINDS, ROLES, ContentRoot, load_content_roots, load_domain_roles  # noqa: E402
+from common.fixture_files import write_fixture_json  # noqa: E402
+from common.project_constants import CONTENT_FOLDERS_FILE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from generators.content_roots import make_header_text  # noqa: E402
 
@@ -26,9 +27,7 @@ GOOD_ROLES = [{"_role": "Scratch", "_domain": "work"}, {"_role": "ImportScratch"
 
 class ContentRootsTest(unittest.TestCase):
     def _write(self, folder: str, rows: object, role_rows: object) -> Path:
-        path = Path(folder) / CONFIG_RELATIVE
-        path.parent.mkdir(parents=True)
-        path.write_text(json.dumps({"_comment": "테스트 표", "_roots": rows, "_domainRoles": role_rows}), encoding="utf-8")
+        write_fixture_json(Path(folder) / CONTENT_FOLDERS_FILE, {"_comment": "테스트 표", "_roots": rows, "_domainRoles": role_rows})
         return Path(folder)
 
     def _load(self, rows: object) -> tuple[ContentRoot, ...]:

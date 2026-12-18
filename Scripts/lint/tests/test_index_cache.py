@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.fixture_files import run_fixture_git  # noqa: E402
 from common.git import run_git  # noqa: E402
 from lint.index_cache import CACHE_FOLDER, compute_blob_id, open_facts  # noqa: E402
 
@@ -60,7 +61,7 @@ class IndexCacheTest(unittest.TestCase):
             main = Path(folder) / "main"
             main.mkdir()
             run_git(["init", "-q"], cwd=main)
-            run_git(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "t"], cwd=main)
+            run_fixture_git(main, "commit", "-q", "--allow-empty", "-m", "t")
             worktree = Path(folder) / "wt"
             run_git(["worktree", "add", "-q", str(worktree)], cwd=main)
             tree_main = {f"d{index % 5}/f{index}.txt": f"a w{index}" for index in range(60)}

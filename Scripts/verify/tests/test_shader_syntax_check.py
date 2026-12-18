@@ -16,11 +16,13 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.exit_code import ExitCode  # noqa: E402
+from common.fixture_files import write_fixture_file as write  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 from verify.shader_syntax_check import (DXC_TOOL_PATH, ShaderSyntaxCommand, ShaderVariant, cover_variants, find_disallowed_warnings, is_standalone_header,  # noqa: E402
                                   make_compile_command, read_dependency_dump, read_variants, select_variants, write_header_probes)
 
-MAIN_ROOT = get_main_working_tree(Path(__file__).resolve().parents[3])   # 워크트리에는 build 가 없다
+MAIN_ROOT = get_main_working_tree(get_project_root())   # 워크트리에는 build 가 없다
 DXC = MAIN_ROOT / "build/vcpkg_installed/x64-windows" / DXC_TOOL_PATH
 
 PLAN = {
@@ -34,12 +36,6 @@ PLAN = {
     "requests": [{"source": "Game/Pack/shaders/a.hlsl", "entry": "", "stage": "vs", "defines": ["A=1"], "formats": ["dx11", "vk"]}],
 }
 ALL = ("dx11", "vk", "web")
-
-
-def write(path: Path, text: str = "") -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
-    return path
 
 
 class ReadVariantsTest(unittest.TestCase):

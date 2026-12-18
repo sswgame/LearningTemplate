@@ -27,8 +27,8 @@ from typing import Iterable
 from common.script_command import Command, CommandError, ScriptContext
 from common.exit_code import ExitCode
 from common.git import run_git, run_git_or_raise
+from common.project_constants import NEXT_DOCUMENT, PUSHED_BASE
 
-NEXT_PATH = "docs/NEXT.md"
 DONE_LINE = re.compile(r"^NEXT:\s*(\S.*?)\s*끝\.?\s*$", re.M)
 LIST_HEAD = re.compile(r"^\s*(?:[-*]|\d+\.)\s+")
 
@@ -84,9 +84,9 @@ def remove_lines(head_text: str, list_remove: list[str]) -> str:
 
 def read_next_text(root: Path, revision: str) -> str:
     """@p revision 의 NEXT 글. 읽지 못하면(모르는 기준 · 문서가 없는 커밋) 멈춘다 — 빈 글로 보면 남은 줄이 없다고 통과했다."""
-    result = run_git(["show", f"{revision}:{NEXT_PATH}"], cwd=root)
+    result = run_git(["show", f"{revision}:{NEXT_DOCUMENT}"], cwd=root)
     if not result.succeeded:
-        raise CommandError(f"git show {revision}:{NEXT_PATH} 실패: {(result.stderr or result.stdout).strip()}")
+        raise CommandError(f"git show {revision}:{NEXT_DOCUMENT} 실패: {(result.stderr or result.stdout).strip()}")
     return result.stdout
 
 
@@ -95,7 +95,7 @@ class NextDoneCommand(Command):
     help = "커밋 꼬리말 `NEXT: <줄 앞말> 끝` 이 가리킨 줄이 docs/NEXT.md 에 그대로 남아 있는지 본다(--base, 묶음 검증 시작에서). --fix 는 그 줄을 지운다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--base", default="origin/main", help="기준 커밋(검증해 push 한 것)")
+        parser.add_argument("--base", default=PUSHED_BASE, help="기준 커밋(검증해 push 한 것)")
         parser.add_argument("--fix", action="store_true", help="남은 줄을 작업 폴더의 docs/NEXT.md 에서 지운다(커밋은 직접). 검증 앞에서는 쓰지 않는다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
@@ -106,12 +106,12 @@ class NextDoneCommand(Command):
         for warning in list_warning:
             print(f"[check-next-done] 알림: {warning}")
         if args.fix and list_remaining:
-            path = root / NEXT_PATH
+            path = root / NEXT_DOCUMENT
             path.write_text(remove_lines(head_text, list_remaining), encoding="utf-8", newline="")
             for line in list_remaining:
                 print(f"[check-next-done] 지움: {line}")
-            print(f"[check-next-done] {NEXT_PATH} 에서 {len(list_remaining)} 줄을 지웠다 — 커밋한다")
+            print(f"[check-next-done] {NEXT_DOCUMENT} 에서 {len(list_remaining)} 줄을 지웠다 — 커밋한다")
             return ExitCode.PASSED
         for line in list_remaining:
-            print(f"[check-next-done] 끝났다고 적힌 줄이 {NEXT_PATH} 에 그대로다 — 지우거나 남은 몫으로 고친다: {line}")
+            print(f"[check-next-done] 끝났다고 적힌 줄이 {NEXT_DOCUMENT} 에 그대로다 — 지우거나 남은 몫으로 고친다: {line}")
         return ExitCode.FAILURE if list_remaining else ExitCode.PASSED

@@ -1,11 +1,8 @@
 # `sw_add_reflection_step` 의 구성 · 생성 경로를 작은 프로젝트(Test/Integration/ReflectionParser/ReflectionStep)로 구성하고 산출물을 본다(cmake -P).
 # 왜: 자리 표시자 · OBJECT_DEPENDS · 후보 검사 명령 · 타깃 응답 파일은 구성 때만 돌아 파서 사례가 지나지 않는다(file(GENERATE) 인자 꼴 오류가 모든 구성을 멈춘 뒤에야 보였다).
 # 입력: SOURCE_ROOT · WORK_DIR · GENERATED_CMAKE_VARS · GENERATOR · MAKE_PROGRAM · C_COMPILER · CXX_COMPILER
-foreach(required SOURCE_ROOT WORK_DIR GENERATED_CMAKE_VARS GENERATOR MAKE_PROGRAM C_COMPILER CXX_COMPILER)
-	if(NOT DEFINED ${required})
-		message(FATAL_ERROR "RunReflectionStepCheck: ${required} is not given")
-	endif()
-endforeach()
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
+sw_require_script_args(SCRIPT RunReflectionStepCheck DEFINED SOURCE_ROOT WORK_DIR GENERATED_CMAKE_VARS GENERATOR MAKE_PROGRAM C_COMPILER CXX_COMPILER)
 
 file(REMOVE_RECURSE "${WORK_DIR}")
 set(project_dir "${SOURCE_ROOT}/Test/Integration/ReflectionParser/ReflectionStep")

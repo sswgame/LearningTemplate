@@ -10,11 +10,8 @@
 #   MODE=broken-builtins-container  내장 표의 TArray 줄에서 State 를 뺀다 — 같은 래퍼(Vector)의 vector 줄과 역할이 다르다.
 #   깨진 입력은 0 이 아닌 종료여야 한다 — 기본값으로 이어 가면 빌드가 틀린 생성 코드로 지나간다(폴백 없음).
 # 입력: MODE · TARGET_ARGS · PARSER · FIXTURE · WORK_DIR · SOURCE_ROOT · GENERATED_DIR · BUILTINS · TEMPLATES · CONFIG · GEN_CPP_SUFFIX
-foreach(required MODE TARGET_ARGS PARSER FIXTURE WORK_DIR SOURCE_ROOT GENERATED_DIR BUILTINS TEMPLATES CONFIG GEN_CPP_SUFFIX)
-	if(NOT DEFINED ${required})
-		message(FATAL_ERROR "RunParserToolInputs: ${required} is not given")
-	endif()
-endforeach()
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
+sw_require_script_args(SCRIPT RunParserToolInputs DEFINED MODE TARGET_ARGS PARSER FIXTURE WORK_DIR SOURCE_ROOT GENERATED_DIR BUILTINS TEMPLATES CONFIG GEN_CPP_SUFFIX)
 
 file(REMOVE_RECURSE "${WORK_DIR}")
 file(MAKE_DIRECTORY "${WORK_DIR}/out")

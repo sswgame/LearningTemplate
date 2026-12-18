@@ -131,12 +131,50 @@ function(sw_add_load_scenario load_path)
 	string(REGEX REPLACE "^(engine|game/[^/]+)/automation/(.+)\\.scenario\\.xml$" "\\1/\\2" load_name "${load_path}")
 	string(REPLACE "game/" "" load_name "${load_name}")
 	string(REPLACE "/" "." load_name "${load_name}")
-	sw_read_scenario_launch("${load_path}" list_load_launch)
-	set(load_test_name Scenario.${load_name})
-	sw_register_scenarios("${load_path}")
-	sw_add_app_test(${load_test_name} LABEL load TIMEOUT ${load_timeout}
-		ARGS ${ARGN} -scenario=${load_path} ${list_load_launch}
+	sw_add_serial_scenario(Scenario.${load_name} load ${load_timeout} "${load_path}" ${ARGN})
+endfunction()
+
+# 혼자 도는 시나리오 항목 하나 — 기본 백엔드 한 프로세스(RUN_SERIAL). App 인자는 ARGN(`-EnableEditor` …) · `-scenario=` · 그 시나리오의 `<Launch>` 차례다.
+function(sw_add_serial_scenario test_name label timeout scenario_path)
+	sw_read_scenario_launch("${scenario_path}" list_launch)
+	sw_register_scenarios("${scenario_path}")
+	sw_add_app_test(${test_name} LABEL ${label} TIMEOUT ${timeout}
+		ARGS ${ARGN} -scenario=${scenario_path} ${list_launch}
 		PROPERTIES RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
+endfunction()
+
+# 혼자 도는 시나리오 묶음 — SCENARIOS(Content 기준 경로)마다 `hostgpu` 항목 `<test_prefix>.<파일 줄기>` 하나. ARGS 는 App 에 더 줄 인자다.
+function(sw_add_serial_scenarios test_prefix timeout)
+	cmake_parse_arguments(PARSE_ARGV 2 ARG "" "" "SCENARIOS;ARGS")
+	foreach(scenario_path IN LISTS ARG_SCENARIOS)
+		get_filename_component(scenario_name "${scenario_path}" NAME)
+		string(REGEX REPLACE "\\.scenario\\.xml$" "" scenario_name "${scenario_name}")
+		sw_add_serial_scenario(${test_prefix}.${scenario_name} hostgpu ${timeout} "${scenario_path}" ${ARG_ARGS})
+	endforeach()
+endfunction()
+
+# 두 번 기동 쌍 — FIRST_PATHS(`<묶음>.1.scenario.xml`)마다 항목 `<test_prefix>.<묶음>` 하나. 빈 상태 폴더로 .1 을, 같은 폴더로 .2 를 RunStateDirPair.cmake 가 잇는다.
+#   상태 폴더는 `Testing/StateDir/<STATE_PREFIX><묶음>`(STATE_PREFIX 는 없어도 된다), 사용자 데이터 뿌리는 `<App 폴더>/Saved/Automation/UserData/<USER_DATA_PREFIX><묶음>` 이다.
+#   STATE_ARG 는 상태 자리를 가리키는 App 인자이고 `{state}` 가 상태 폴더로 바뀐다. EDITOR 면 편집기를 켠다. 상태를 같이 쓰므로 기본 백엔드 하나다.
+function(sw_add_state_dir_pairs test_prefix)
+	cmake_parse_arguments(PARSE_ARGV 1 ARG "EDITOR" "STATE_PREFIX;USER_DATA_PREFIX;STATE_ARG" "FIRST_PATHS")
+	set(list_editor_define "")
+	if(ARG_EDITOR)
+		set(list_editor_define -DEDITOR=ON)
+	endif()
+	foreach(first_path IN LISTS ARG_FIRST_PATHS)
+		string(REGEX REPLACE "\\.1\\.scenario\\.xml$" "" pair_path "${first_path}")
+		get_filename_component(pair_name "${pair_path}" NAME)
+		set(pair_test_name ${test_prefix}.${pair_name})
+		set(state_dir "${CMAKE_BINARY_DIR}/Testing/StateDir/${ARG_STATE_PREFIX}${pair_name}")
+		string(REPLACE "{state}" "${state_dir}" state_arg "${ARG_STATE_ARG}")
+		sw_register_scenarios("${pair_path}.1.scenario.xml" "${pair_path}.2.scenario.xml")
+		sw_add_test(${pair_test_name} LABEL hostgpu TIMEOUT 600
+			COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> -DSCENARIO_ROOT=${scenario_root} "-DSCENARIOS=${pair_path}.1.scenario.xml,${pair_path}.2.scenario.xml" -DSTATE_DIR=${state_dir} "-DSTATE_ARG=${state_arg}"
+				-DUSER_DATA_DIR=$<TARGET_FILE_DIR:App>/Saved/Automation/UserData/${ARG_USER_DATA_PREFIX}${pair_name} ${list_editor_define}
+				-DLOG_NAME=${pair_test_name} -DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs -DSKIP_CODE=${SW_EXIT_CODE_Skipped} -P ${CMAKE_CURRENT_SOURCE_DIR}/RunStateDirPair.cmake
+			PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
+	endforeach()
 endfunction()
 
 sw_glob_source_tree(list_engine_load_scenario RELATIVE "${scenario_root}" "${scenario_root}/engine/automation/load/*.scenario.xml")
@@ -208,31 +246,13 @@ if(active_game_target)
 	# 하나씩 기본 백엔드 한 프로세스로 혼자 돈다(RUN_SERIAL — 다른 항목의 창이 전경을 빼앗지 않게). 언리얼 Gauntlet 이 데스크톱 테스트를 따로 도는 것과 같다.
 	list(TRANSFORM list_automation_dir APPEND "/desktop/*.scenario.xml" OUTPUT_VARIABLE list_desktop_glob)
 	sw_glob_source_tree(list_desktop_scenario RELATIVE "${scenario_root}" ${list_desktop_glob})
-	foreach(desktop_path IN LISTS list_desktop_scenario)
-		get_filename_component(desktop_name "${desktop_path}" NAME)
-		string(REGEX REPLACE "\\.scenario\\.xml$" "" desktop_name "${desktop_name}")
-		sw_read_scenario_launch("${desktop_path}" list_desktop_launch)
-		set(desktop_test_name Scenario.${pack}.desktop.${desktop_name})
-		sw_register_scenarios("${desktop_path}")
-		sw_add_app_test(${desktop_test_name} LABEL hostgpu TIMEOUT 300
-			ARGS -scenario=${desktop_path} ${list_desktop_launch}
-			PROPERTIES RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
-	endforeach()
+	sw_add_serial_scenarios(Scenario.${pack}.desktop 300 SCENARIOS ${list_desktop_scenario})
 	# 편집기를 켠 데스크톱 시나리오 — 프로세스 밖 상태(빌드 트리의 모듈 판 머리 · 다시 지은 모듈 · Config/Editor)를 바꾸므로 백엔드 넷이 함께 도는 체인에 넣지 못한다.
 	# 하나씩 기본 백엔드 한 프로세스로 혼자 돈다(RUN_SERIAL). 모듈을 다시 짓는 동안을 담아 시한이 길다. 예: 플레이 중 리로드(`playreload`).
 	if(TARGET EditorModule)
 		list(TRANSFORM list_automation_dir APPEND "/desktop/editor/*.scenario.xml" OUTPUT_VARIABLE list_desktop_editor_glob)
 		sw_glob_source_tree(list_desktop_editor_scenario RELATIVE "${scenario_root}" ${list_desktop_editor_glob})
-		foreach(desktop_path IN LISTS list_desktop_editor_scenario)
-			get_filename_component(desktop_name "${desktop_path}" NAME)
-			string(REGEX REPLACE "\\.scenario\\.xml$" "" desktop_name "${desktop_name}")
-			sw_read_scenario_launch("${desktop_path}" list_desktop_launch)
-			set(desktop_test_name Scenario.${pack}.desktop.editor.${desktop_name})
-			sw_register_scenarios("${desktop_path}")
-			sw_add_app_test(${desktop_test_name} LABEL hostgpu TIMEOUT 900
-				ARGS -EnableEditor -scenario=${desktop_path} ${list_desktop_launch}
-				PROPERTIES RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
-		endforeach()
+		sw_add_serial_scenarios(Scenario.${pack}.desktop.editor 900 SCENARIOS ${list_desktop_editor_scenario} ARGS -EnableEditor)
 	endif()
 
 	list(TRANSFORM list_automation_dir APPEND "/load/*.scenario.xml" OUTPUT_VARIABLE list_load_glob)
@@ -245,18 +265,8 @@ if(active_game_target)
 	# (편집기 상태 쌍과 같은 실행기 — 프로세스를 다시 띄우는 것 자체가 검사 대상이다). 설정 파일을 같이 쓰므로 기본 백엔드 하나다.
 	list(TRANSFORM list_automation_dir APPEND "/sequence/*.1.scenario.xml" OUTPUT_VARIABLE list_sequence_glob)
 	sw_glob_source_tree(list_sequence_first RELATIVE "${scenario_root}" ${list_sequence_glob})
-	foreach(first_path IN LISTS list_sequence_first)
-		string(REGEX REPLACE "\\.1\\.scenario\\.xml$" "" pair_path "${first_path}")
-		get_filename_component(pair_name "${pair_path}" NAME)
-		set(sequence_test_name Scenario.${pack}.sequence.${pair_name})
-		sw_register_scenarios("${pair_path}.1.scenario.xml" "${pair_path}.2.scenario.xml")
-		set(sequence_state_dir "${CMAKE_BINARY_DIR}/Testing/StateDir/${pack}.${pair_name}")
-		sw_add_test(${sequence_test_name} LABEL hostgpu TIMEOUT 600
-			COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> -DSCENARIO_ROOT=${scenario_root} "-DSCENARIOS=${pair_path}.1.scenario.xml,${pair_path}.2.scenario.xml" -DSTATE_DIR=${sequence_state_dir} "-DSTATE_ARG=-gv_userSettingsFile=${sequence_state_dir}/usersettings.json"
-				-DUSER_DATA_DIR=$<TARGET_FILE_DIR:App>/Saved/Automation/UserData/sequence.${pack}.${pair_name}
-				-DLOG_NAME=${sequence_test_name} -DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs -DSKIP_CODE=${SW_EXIT_CODE_Skipped} -P ${CMAKE_CURRENT_SOURCE_DIR}/RunStateDirPair.cmake
-			PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
-	endforeach()
+	sw_add_state_dir_pairs(Scenario.${pack}.sequence STATE_PREFIX "${pack}." USER_DATA_PREFIX "sequence.${pack}."
+		STATE_ARG "-gv_userSettingsFile={state}/usersettings.json" FIRST_PATHS ${list_sequence_first})
 
 	# 게임의 편집기 시나리오 — 그 게임의 데이터를 편집기로 다루는 흐름이라 그 게임을 싣는 편집기 체인(`Scenario.<팩>.editor`)으로 돈다. 플래그는 엔진 편집기 체인(아래)과 같다.
 	if(TARGET EditorModule)
@@ -279,28 +289,14 @@ if(TARGET EditorModule)
 	# 저장된 상태 쌍(`statedir/<묶음>.1` · `.2`) — 끄고 다시 켜면 상태가 돌아오는지가 검사 대상이라 프로세스를 다시 띄우는 것 자체가 필요하다.
 	# 빈 상태 폴더로 .1 을, 같은 폴더로 .2 를 잇는다(언리얼이 설정 저장을 에디터 재시작으로 보는 것과 같다). 상태 폴더를 같이 쓰므로 기본 백엔드 하나다.
 	sw_glob_source_tree(list_state_dir_first RELATIVE "${scenario_root}" "${scenario_root}/engine/automation/editor/statedir/*.1.scenario.xml")
-	foreach(first_path IN LISTS list_state_dir_first)
-		string(REGEX REPLACE "\\.1\\.scenario\\.xml$" "" pair_path "${first_path}")
-		get_filename_component(pair_name "${pair_path}" NAME)
-		sw_register_scenarios("${pair_path}.1.scenario.xml" "${pair_path}.2.scenario.xml")
-		sw_add_test(Scenario.editor.statedir.${pair_name} LABEL hostgpu TIMEOUT 600
-			COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> -DSCENARIO_ROOT=${scenario_root} "-DSCENARIOS=${pair_path}.1.scenario.xml,${pair_path}.2.scenario.xml" -DSTATE_DIR=${CMAKE_BINARY_DIR}/Testing/StateDir/${pair_name}
-				"-DSTATE_ARG=-gv_editorStateDir=${CMAKE_BINARY_DIR}/Testing/StateDir/${pair_name}" -DUSER_DATA_DIR=$<TARGET_FILE_DIR:App>/Saved/Automation/UserData/statedir.${pair_name} -DEDITOR=ON -DLOG_NAME=Scenario.editor.statedir.${pair_name} -DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs -DSKIP_CODE=${SW_EXIT_CODE_Skipped} -P ${CMAKE_CURRENT_SOURCE_DIR}/RunStateDirPair.cmake
-			PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
-	endforeach()
+	sw_add_state_dir_pairs(Scenario.editor.statedir EDITOR USER_DATA_PREFIX "statedir."
+		STATE_ARG "-gv_editorStateDir={state}" FIRST_PATHS ${list_state_dir_first})
 endif()
 
 # 백엔드 교체 — 한 프로세스가 네 백엔드를 차례로 건넌다. 넷이 모두 있는 Windows 에서만 통과하므로 체인(백엔드마다 자식)에 넣지 않고 혼자 돈다.
 if(WIN32)
 	sw_glob_source_tree(list_swap_scenario RELATIVE "${scenario_root}" "${scenario_root}/engine/automation/rhiswap/*.scenario.xml")
-	foreach(swap_path IN LISTS list_swap_scenario)
-		get_filename_component(swap_name "${swap_path}" NAME)
-		string(REGEX REPLACE "\\.scenario\\.xml$" "" swap_name "${swap_name}")
-		sw_register_scenarios("${swap_path}")
-		sw_add_app_test(Scenario.engine.rhiswap.${swap_name} LABEL hostgpu TIMEOUT 600
-			ARGS -scenario=${swap_path}
-			PROPERTIES RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
-	endforeach()
+	sw_add_serial_scenarios(Scenario.engine.rhiswap 600 SCENARIOS ${list_swap_scenario})
 	# 음성 시나리오: 일부러 지는 판정을 본다. 종료 코드는 보지 않고 실패 이유 글(실행기가 로그 · 표준 출력에 남긴다)이 나와야 통과다(언리얼 AddExpectedError 자리).
 	# 이유 글이 없으면(다른 까닭으로 졌다 · 통과했다) 진다. 창 최소화가 OS 에 달려 Windows 만 돈다.
 	sw_register_scenarios("engine/automation/negative/capturewindowminimized.scenario.xml")

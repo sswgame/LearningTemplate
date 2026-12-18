@@ -507,9 +507,12 @@ def find_undeclared_path_values(relative_path: str, text: str, config: FieldConf
     return out
 
 
-def _rewrite_pattern_path(path: str, list_rule: list[tuple[str, str, bool]]) -> str | None:
-    """패턴(뿌리를 붙인 글)의 앞머리가 옮기는 자리면 새 자리로 바꾼 글. 와일드카드 앞의 글자 그대로인 부분만 맞춘다(`move_asset.rewrite_path` 와 같은 경계)."""
-    lowered = path.lower()
+def rewrite_asset_path(path: str, list_rule: list[tuple[str, str, bool]], ignore_case: bool = False) -> str | None:
+    """
+    @p path 가 옮기는 자리(규칙의 옛 자리 그 자체, 또는 폴더 · 산출물 접두 규칙이면 그 아래 `/` · `.`)면 새 자리로 바꾼 글, 아니면 None.
+    규칙 접두는 소문자다(`move_asset.make_rules`). 옮기기의 참조 · 리터럴은 글자 그대로 견주고, 설정 패턴 칸(C++ `rewriteConfigPatterns`)만 @p ignore_case 로 견준다.
+    """
+    lowered = path.lower() if ignore_case else path
     for old_prefix, new_prefix, is_prefix in list_rule:
         if lowered == old_prefix:
             return new_prefix
@@ -531,7 +534,7 @@ def rewrite_config_patterns(relative_path: str, text: str, list_rule: list[tuple
     for key_path, start, end in iterate_json_strings(text):
         if key_path not in set_key_path:
             continue
-        rewritten = _rewrite_pattern_path(text[start:end], list_rule)
+        rewritten = rewrite_asset_path(text[start:end], list_rule, ignore_case=True)
         if rewritten is not None:
             list_edit.append((start, end, rewritten))
     for start, end, rewritten in sorted(list_edit, reverse=True):

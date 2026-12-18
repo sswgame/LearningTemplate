@@ -23,6 +23,7 @@ from verify.verify_record import (  # noqa: E402
 )
 from environment_setup.git_hooks import install_pre_commit_hook  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
 from common import HOOK_GIT_ENVIRONMENT  # noqa: E402
@@ -57,7 +58,7 @@ class VerifyRecordTest(unittest.TestCase):
         assert not decide_skip("cpu", "b" * 40, {"cpu": "a" * 40}, None, prefixes)[0], "견주지 못하면 돈다"
         assert decide_skip("cpu", "a" * 40, {"cpu": "a" * 40}, None, prefixes)[0], "같은 커밋은 건너뛴다"
         # build 의 하위 일(preflight_run `_is_step_covered`) — 저장소 목록으로. 린트 기준선만 바뀐 커밋은 통과한 빌드를 다시 돌지 않는다(2026-11-30 3f83874e94)
-        list_real = read_verify_list("_nonInputPaths", Path(__file__).resolve().parents[3])
+        list_real = read_verify_list("_nonInputPaths", get_project_root())
         record = {"build.Ninja-Release": "a" * 40}
         assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Rules/Lint/MagicLiteralsBaseline.json"], list_real)[0]
         assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Rules/Lint/MagicLiteralsBaseline.json", "Source/a.cpp"], list_real)[0]

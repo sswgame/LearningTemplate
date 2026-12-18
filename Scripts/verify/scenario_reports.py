@@ -17,11 +17,11 @@ from common.config_file import read_json
 from common.automation_report_keys import ReportKey
 from common.git import list_changed_files, read_head_commit
 from common.golden_names import read_scenario_name_text
-from common.project_paths import get_bin_dir
+from common.project_paths import get_bin_dir, get_project_root
 from common.stage_report import PASSED_RESULTS, to_stage_report
 from verify.history_store import DEFAULT_DATABASE, PARENT_REPORT_NAME, find_report_commits, ingest, open_database, read_parent_report, read_reports
 
-REPO = pathlib.Path(__file__).resolve().parents[2]
+REPO = get_project_root()
 
 
 def record_rerun(run_dir: pathlib.Path) -> None:

@@ -40,11 +40,11 @@ from collections import Counter
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext
-from common.compile_database import (split_unity_entry, DEFAULT_BASE, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INCLUDE_INDEX_FOLDER_NAME, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files,
+from common.compile_database import (split_unity_entry, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INCLUDE_INDEX_FOLDER_NAME, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files,
                                      expand_pch_headers, validate_skipped, lower_priority, read_database, read_other_platform_folders, require_current_build,
                                      rewrite_command, unquote_argument)
 from common.exit_code import ExitCode
-from common.project_constants import KEY_LLVM_TOOLS_SUBDIR, SANITIZER_PRESET
+from common.project_constants import KEY_LLVM_TOOLS_SUBDIR, PUSHED_BASE, SANITIZER_PRESET
 from common.include_closure import IncludeClosure
 from common.result_cache import ResultCache, normalize_path
 from common.run_process import run_process
@@ -189,7 +189,7 @@ class TidyCommand(Command):
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         mode = parser.add_mutually_exclusive_group()
-        mode.add_argument("--changed", nargs="?", const=DEFAULT_BASE, metavar="기준", help=f"기준(기본 {DEFAULT_BASE})과 다른 파일만")
+        mode.add_argument("--changed", nargs="?", const=PUSHED_BASE, metavar="기준", help=f"기준(기본 {PUSHED_BASE})과 다른 파일만")
         mode.add_argument("--files", nargs="+", type=Path, help="지정한 파일만")
         parser.add_argument("--out", type=Path, help="중복을 뺀 진단 전체를 JSON 으로 쓴다")
         parser.add_argument("extra", nargs="*", help="`--` 뒤는 clang-tidy 에 그대로")

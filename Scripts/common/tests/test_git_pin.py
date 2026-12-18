@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.fixture_files import run_fixture_git  # noqa: E402
 from common.git import checkout_pin_commit, require_commit_sha, run_git_or_raise  # noqa: E402
 
 
@@ -32,7 +33,7 @@ class GitPinTest(unittest.TestCase):
             for index in range(2):
                 (source / "a.txt").write_text(str(index), encoding="utf-8")
                 run_git_or_raise(["-C", str(source), "add", "a.txt"])
-                run_git_or_raise(["-C", str(source), "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--no-verify", "-m", str(index)])
+                run_fixture_git(source, "commit", "-q", "--no-verify", "-m", str(index))
                 list_commit.append(run_git_or_raise(["-C", str(source), "rev-parse", "HEAD"]).strip())
 
             run_git_or_raise(["init", "-q", str(clone)])

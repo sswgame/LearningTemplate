@@ -17,8 +17,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.web_package_check import RunReport, evaluate_run, evaluate_scenario, AUDIO_STARTED_LINE, PROBE_PATH, write_check_page, write_scenario_page  # noqa: E402
 from packaging.web_package_builder import IsolatedRequestHandler, WebPackageError, INDEX_HTML, PACK_LOADER_NAME, make_web_package  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+PROJECT_ROOT = get_project_root()
 
 
 class WebPackageTest(unittest.TestCase):

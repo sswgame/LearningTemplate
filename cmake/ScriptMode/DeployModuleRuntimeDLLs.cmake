@@ -10,11 +10,8 @@
 # ==============================================================================
 cmake_minimum_required(VERSION 3.21)
 
-foreach(argument MODULE_FILE STAGE_DIR BIN_DIR VCPKG_EXECUTABLE INSTALLED_BIN_DIR)
-	if(NOT DEFINED ${argument} OR "${${argument}}" STREQUAL "")
-		message(FATAL_ERROR "[DeployModuleRuntimeDLLs] ${argument} is required")
-	endif()
-endforeach()
+include("${CMAKE_CURRENT_LIST_DIR}/../Modules/Config/ScriptArgs.cmake")
+sw_require_script_args(SCRIPT DeployModuleRuntimeDLLs NON_EMPTY MODULE_FILE STAGE_DIR BIN_DIR VCPKG_EXECUTABLE INSTALLED_BIN_DIR)
 
 get_filename_component(module_name "${MODULE_FILE}" NAME)
 file(REMOVE_RECURSE "${STAGE_DIR}")

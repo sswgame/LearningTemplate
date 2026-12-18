@@ -24,20 +24,16 @@ from common.config_file import require_config
 from common.script_command import Command, ScriptContext
 from common import app_arguments
 from common.exit_code import ExitCode
-from common.time_limits import read_script_time_limit
 from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS
 from common.project_paths import get_project_root
-from network_sessions.process_session import DEFAULT_PRESET, ChildProcess, MultiProcessSession, finish_session, report
+from network_sessions.process_session import (DEFAULT_PRESET, MATCH_MINIGAME, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS, ChildProcess, MultiProcessSession,
+                                              finish_session, report)
 from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
 
 _DEFAULT_CONFIG = "Config/Server/Online/Hub.json"
-_FOLDER = "game/testbed/automation/netpair"
-_RUN_SCENARIO = f"{_FOLDER}/online_run.scenario.xml"
-_PEOPLE_SCENARIOS = (f"{_FOLDER}/people_first.scenario.xml", f"{_FOLDER}/people_second.scenario.xml")
-_MATCH_MINIGAME = "shooter3d_match"  # 서버의 첫 씬이자 클라이언트가 줄을 서는 매치형 미니게임
-_TIMEOUT_SECONDS = read_script_time_limit("_sessionEventWaitSeconds")  # 서버 기동 · 사건을 기다리는 최대 초
-_SCENARIO_TIMEOUT_SECONDS = read_script_time_limit("_sessionScenarioSeconds")  # 시나리오 하나가 끝나기를 기다리는 최대 초
+_RUN_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/online_run.scenario.xml"
+_PEOPLE_SCENARIOS = (f"{PAIR_SCENARIO_FOLDER}/people_first.scenario.xml", f"{PAIR_SCENARIO_FOLDER}/people_second.scenario.xml")
 _ALLOWED_IDS = frozenset({"LoginTicketKey.AccountKitNoTicketKeySecretEnvironment"}) | SERVER_ON_SHARED_HOST_LOG_IDS
 
 _RUN_ITEM = CtestItem(("online-service-session", "run"), 900, (_RUN_SCENARIO,))
@@ -60,7 +56,7 @@ def write_server_config(out_dir: Path, server_config: Path) -> tuple[Path, int]:
 def _start_server(group: MultiProcessSession, server_exe: Path, server_config: str, *extra: str) -> tuple[ChildProcess, int] | None:
     copied, service_port = write_server_config(group.out_dir, (get_project_root() / server_config).resolve())
     server = group.start("server", [server_exe, app_arguments.option("server-config", copied), *extra])
-    if not server.wait_for_log("OnlineServerRuntime.OnlineServicesListeningPort", _TIMEOUT_SECONDS):
+    if not server.wait_for_log("OnlineServerRuntime.OnlineServicesListeningPort", SESSION_EVENT_SECONDS):
         group.fail(f"the server never opened its service port (log: {server.log})")
         return None
     return server, service_port
@@ -76,17 +72,17 @@ def _run(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config, app_arguments.variable("gv_firstMinigame", _MATCH_MINIGAME))
+        started = _start_server(group, list_exe[0], argument.server_config, app_arguments.variable("gv_firstMinigame", MATCH_MINIGAME))
         if started is None:
             return int(ExitCode.FAILURE)
         server, service_port = started
         client = group.start_scenario("client", list_exe[1], _RUN_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}, stdin=True)
         # 서버가 점수를 저장한 뒤라야 순위표에 있다 — 그 사건을 보고 순위표를 읽게 한다(값은 시나리오가 본다). 클라이언트가 먼저 끝났으면 기다리지 않는다.
-        if server.wait_for_log("Leaderboard.ServerScoreStored", _SCENARIO_TIMEOUT_SECONDS, while_running=client):
+        if server.wait_for_log("Leaderboard.ServerScoreStored", SESSION_SCENARIO_SECONDS, while_running=client):
             client.send_if_running("hub.online.topkills")
         else:
             problems.append("the match server did not store the score of the player who left")
-        client.wait(_SCENARIO_TIMEOUT_SECONDS)
+        client.wait(SESSION_SCENARIO_SECONDS)
         server.stop()
     if server.count_log("Shooter.MatchScoreReported") == 0:
         problems.append("the match server did not submit the score of the player who left")
@@ -108,14 +104,14 @@ def _run_people(argument: argparse.Namespace) -> int:
         first = group.start_scenario("client1", list_exe[1], _PEOPLE_SCENARIOS[0], variables, stdin=True)
         second = group.start_scenario("client2", list_exe[1], _PEOPLE_SCENARIOS[1], variables)
         # 금화 우편은 접속한 계정에게만 간다 — 로그인을 보고 서버 콘솔로 넣고, 저장된 뒤 받는 쪽이 목록을 다시 읽게 한다(값은 시나리오가 본다).
-        if first.wait_for_log("Hub.OnlineLoggedIn", _SCENARIO_TIMEOUT_SECONDS):
+        if first.wait_for_log("Hub.OnlineLoggedIn", SESSION_SCENARIO_SECONDS):
             server.send_if_running("hub.online.sendmail 100 hub_dev")
-            if server.wait_for_log("Hub.OnlineSelfMailSent", _TIMEOUT_SECONDS):
+            if server.wait_for_log("Hub.OnlineSelfMailSent", SESSION_EVENT_SECONDS):
                 first.send_if_running("hub.online.listmail")
             else:
                 problems.append("the server did not store the gold mail")
         for client in (first, second):
-            client.wait(_SCENARIO_TIMEOUT_SECONDS)
+            client.wait(SESSION_SCENARIO_SECONDS)
         server.stop()
     return _finish(server, [first, second], problems, "friend request -> accept -> list, gold trade settled, short trade refused, no unexpected errors or warnings")
 

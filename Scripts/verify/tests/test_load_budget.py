@@ -20,8 +20,9 @@ from common.script_command import CommandError  # noqa: E402
 from verify.load_budget import (  # noqa: E402
     BUDGETS_PATH, LoadScenario, LoadSample, collect_samples, find_budget_problems, list_load_scenarios, make_filled_table, read_engine_tags,
 )
+from common.project_paths import get_project_root  # noqa: E402
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = get_project_root()
 TAGS = ["Mesh", "Texture"]
 CONDITION = ("Release", "Windows", "DX12")
 SCENARIO = LoadScenario("game.testbed.load.characters", "characters")

@@ -15,6 +15,7 @@ import hook_policy  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Scripts"))
 from common.config_file import require_table  # noqa: E402  표 머리 확인은 Scripts 의 한 곳
 from common.verify_config import read_verify_number  # noqa: E402  Verify.json 읽기는 Scripts 의 한 곳
+from common.project_paths import get_project_root  # noqa: E402
 
 
 class ToolPolicyTest(unittest.TestCase):
@@ -517,7 +518,7 @@ class RuleTableHeadTest(unittest.TestCase):
 
     def test_rules_point_at_existing_skills_and_scripts(self):
         """없는 스킬 · 스크립트를 가리키는 규칙은 영영 안 걸리거나(스크립트) 영영 못 푼다(스킬)."""
-        root = Path(__file__).resolve().parents[2]
+        root = get_project_root()
         rules = json.loads(Path(__file__).with_name("HookRules.json").read_text(encoding="utf-8"))["_rules"]
         for rule in rules:
             for marker in rule["requiresAny"]:
@@ -528,7 +529,7 @@ class RuleTableHeadTest(unittest.TestCase):
 
     def test_required_documents_are_in_the_agents_index(self):
         """규칙이 요구하는 문서(doc:<이름>)는 docs/agents 에 있고 AGENTS.md 표가 가리킨다 — 둘이 어긋나면 훅이 없는 문서를 요구하거나 표가 강제를 모른다."""
-        root = Path(__file__).resolve().parents[2]
+        root = get_project_root()
         rules = json.loads(Path(__file__).with_name("HookRules.json").read_text(encoding="utf-8"))["_rules"]
         index = (root / "AGENTS.md").read_text(encoding="utf-8")
         names = {marker[len("doc:"):] for rule in rules for marker in rule["requiresAny"] if marker.startswith("doc:")}

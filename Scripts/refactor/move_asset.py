@@ -42,12 +42,13 @@ from common.script_command import Command, ScriptContext
 from common.cpp_text import CPP_TOKEN
 from common.exit_code import ExitCode
 from common.git import list_tracked_files, move_tracked_file, run_git
+from common.project_constants import CPP_TEXT_SUFFIXES
 from common.golden_names import (GOLDEN_ROOT, IMAGE_SUFFIX, META_SCENARIO_KEY, META_SUFFIX, SCENARIO_SUFFIX, is_golden_path, make_golden_folder, read_golden_scenario_id,
                                  read_scenario_name_text)
 from assets.asset_guid import (IMPORT_SOURCE_DOMAIN, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_output_id,
                                make_source_disk_path, parse_meta)
 from assets.asset_reference_scan import (FieldConfig, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, load_config,
-                                         make_redirect_table_id, rewrite_config_patterns)
+                                         make_redirect_table_id, rewrite_asset_path, rewrite_config_patterns)
 
 NAME_CHARACTERS = set("abcdefghijklmnopqrstuvwxyz0123456789_.-/")
 # 옮긴 뒤 옛 경로가 칸 밖에 남았는지 훑는 글 파일 — 경로 칸의 글 에셋 · 문서 · 출처 표 · 테스트 CMake.
@@ -60,7 +61,6 @@ PACK_STRING_FILE_NAME = ("CMakeLists.txt", ".gitignore")
 # 옮기기가 문자열 리터럴을 고치는 코드 폴더. 고치기 전용이라 없는 참조 검사(lint assets · ToolCheckAssetRefs)는 이 목록을 보지 않는다(테스트의 가짜 경로가 걸린다).
 # 공유 규칙 파일(AssetReferenceFields.json)에 두지 않는다: C++ 짝(에디터 옮기기)은 소스를 고치지 않아 이 칸을 읽을 일이 없는데, 설정 읽기가 엄격해 칸을 더하면 C++ 형식에도 칸이 생긴다.
 REWRITE_ONLY_CODE_FOLDERS = ("Source/", "Test/", "Scripts/")
-CPP_SUFFIX = (".cpp", ".h", ".hpp", ".inl")
 # C++ 은 `cpp_text.CPP_TOKEN` 으로 리터럴을 고른다. 파이썬 삼중 따옴표(독스트링)는 설명 글이라 고치지 않는다.
 # 골든 메타의 시나리오 칸 줄(C++ `AutomationGoldenUtil::makeMetaText` 가 한 줄에 쓴다)
 META_SCENARIO_LINE = re.compile(r'(?P<head>"' + META_SCENARIO_KEY + r'"\s*:\s*")(?P<id>[^"]*)(?P<tail>")')
@@ -176,7 +176,7 @@ def rewrite_golden_meta_scenario(text: str, list_rule: list[tuple[str, str, bool
 
     def replace(match: re.Match[str]) -> str:
         nonlocal count
-        rewritten = rewrite_path(match.group("id"), list_rule)
+        rewritten = rewrite_asset_path(match.group("id"), list_rule)
         if rewritten is None:
             return match.group(0)
         count += 1
@@ -309,20 +309,11 @@ def make_rules(old_id: str, new_id: str, is_folder: bool, config: FieldConfig) -
     return list_rule
 
 
-def rewrite_path(path: str, list_rule: list[tuple[str, str, bool]]) -> str | None:
-    for old_prefix, new_prefix, is_prefix in list_rule:
-        if path == old_prefix:
-            return new_prefix
-        if is_prefix and (path.startswith(old_prefix + "/") or path.startswith(old_prefix + ".")):
-            return new_prefix + path[len(old_prefix):]
-    return None
-
-
 def rewrite_references(relative_path: str, text: str, list_rule: list[tuple[str, str, bool]], config: FieldConfig) -> tuple[str, int]:
     """참조 칸의 값 가운데 규칙에 맞는 낱말만 바꿉니다. 뒤에서부터 바꿔 앞 자리가 밀리지 않게 한다."""
     list_edit = []
     for reference in extract_references(relative_path, text, config):
-        if (rewritten := rewrite_path(reference.path, list_rule)) is not None:
+        if (rewritten := rewrite_asset_path(reference.path, list_rule)) is not None:
             list_edit.append((reference.start, reference.end, rewritten))
     for start, end, rewritten in sorted(list_edit, reverse=True):
         text = text[:start] + rewritten + text[end:]
@@ -330,12 +321,12 @@ def rewrite_references(relative_path: str, text: str, list_rule: list[tuple[str,
 
 
 def is_rewrite_only_code_file(relative_path: str) -> bool:
-    return relative_path.startswith(REWRITE_ONLY_CODE_FOLDERS) and relative_path.endswith((*CPP_SUFFIX, ".py"))
+    return relative_path.startswith(REWRITE_ONLY_CODE_FOLDERS) and relative_path.endswith((*CPP_TEXT_SUFFIXES, ".py"))
 
 
 def rewrite_code_literals(relative_path: str, text: str, list_rule: list[tuple[str, str, bool]]) -> tuple[str, int]:
     """C++ · 파이썬 문자열 리터럴 가운데 글 전체가 규칙에 맞는 경로(앞에 `Content/` 가 붙어도)인 것만 바꿉니다. 주석 · 독스트링 · 다른 경로는 그대로다."""
-    pattern = CPP_TOKEN if relative_path.endswith(CPP_SUFFIX) else PYTHON_LITERAL
+    pattern = CPP_TOKEN if relative_path.endswith(CPP_TEXT_SUFFIXES) else PYTHON_LITERAL
     count = 0
 
     def replace(match: re.Match[str]) -> str:
@@ -344,7 +335,7 @@ def rewrite_code_literals(relative_path: str, text: str, list_rule: list[tuple[s
         if body is None:
             return match.group(0)
         asset_id = find_asset_id(body)   # `Content/…` · `Content_Raw/…` 는 디스크 경로 꼴로 되돌려 쓴다
-        rewritten = rewrite_path(body if asset_id is None else asset_id, list_rule)
+        rewritten = rewrite_asset_path(body if asset_id is None else asset_id, list_rule)
         if rewritten is None:
             return match.group(0)
         count += 1

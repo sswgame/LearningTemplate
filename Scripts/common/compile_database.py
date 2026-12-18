@@ -18,9 +18,9 @@ from pathlib import Path
 from common.config_file import read_json
 from common.git import find_merge_base, list_changed_files, run_git
 from common.host_platform import is_windows_host, list_platform_folders
+from common.project_constants import PUSHED_BASE
 from common.shared_file_update import replace_text_atomically
 
-DEFAULT_BASE = "origin/main"
 #: 컴파일 DB 를 뜬 호스트의 플랫폼 폴더 — 나머지 플랫폼 폴더의 파일은 이 DB 에 없는 것이 맞다.
 HOST_PLATFORM_FOLDER = "Windows"
 #: 빌드가 컴파일하는 C++ 폴더. 테스트 TU(`Test/Unit/…`)도 모듈 대상(`<모듈>_layerN_objects`)에 들어 함께 컴파일되므로 역 포함 표(`make_include_index`)는 둘 다 본다.
@@ -150,7 +150,7 @@ def find_change_base(tree_root: Path, base: str) -> str:
     작업자 갈래는 push 전 main 에서 갈라지므로, origin/main 과 견주면 아직 push 하지 않은 main 의 병합 전부가 갈래 몫으로 잡혀
     트리 전체를 다시 컴파일했다(2026-12-05, 작업자 여섯이 동시에 한 시간 넘게 막혔다).
     """
-    if base == DEFAULT_BASE:
+    if base == PUSHED_BASE:
         branch = run_git(["branch", "--show-current"], cwd=tree_root).stdout.strip()
         if branch not in ("", "main") and run_git(["rev-parse", "--verify", "-q", "main"], cwd=tree_root).return_code == 0:
             return find_merge_base(tree_root, "main")

@@ -22,7 +22,7 @@ from __future__ import annotations
 import re
 from typing import Mapping
 
-from common.project_paths import CODE_ROOTS
+from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from common.cpp_text import BODY_OPEN, find_param_list_end, match_brace, strip_code
 from lint.lint_rule import RulePart, SourceFile
@@ -123,7 +123,7 @@ class ResultTypesPart(RulePart):
 
     roots = CODE_ROOTS
     suffixes = ENGINE_CPP_SUFFIXES
-    skip_parts = frozenset({"ThirdParty"})
+    skip_parts = SKIP_THIRD_PARTY
 
     def inspect(self, file: SourceFile) -> dict[str, int]:
         return count_kinds(file.code)

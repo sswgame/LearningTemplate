@@ -13,9 +13,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.config_file import ConfigError, require_config  # noqa: E402
-from common.layer_table import DEV_FOLDERS_FILE, GRID_FILE, find_runtime_dev_roots, make_grid  # noqa: E402
+from common.layer_table import GRID_FILE, find_runtime_dev_roots, make_grid  # noqa: E402
+from common.project_constants import DEV_FOLDERS_FILE  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = get_project_root()
 
 
 class LayerGridTest(unittest.TestCase):

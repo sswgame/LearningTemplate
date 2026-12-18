@@ -13,49 +13,21 @@
 # **다른 타겟으로 옮겨 짓는 것(키트 폴더 · RHI 모듈)은 적지 않는다** — 지어지지 않으면 게이트가 잡아야 한다.
 # ------------------------------------------------------------------------------
 include("${CMAKE_CURRENT_LIST_DIR}/PlatformFolders.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/SourceFolderTable.cmake")
 
 # 게이트는 빌드 트리 기준 같은 상대 경로(`generated/sw/config/ExcludedSources.txt`)를 읽는다.
 set(SW_EXCLUDED_SOURCE_LIST "${CMAKE_BINARY_DIR}/generated/sw/config/ExcludedSources.txt")
 
-# ------------------------------------------------------------------------------
-# sw_read_source_folder_table — 자리 표(TABLE 의 KEY: `Source/` 폴더 → 까닭)를 읽어 이름이 FOLDER_NAME 인 폴더의 경로 정규식을 OUT_VAR 에 돌려준다.
-#   값이 `<FOLDER_NAME>/` 로 끝나면 그 폴더 하나, 아니면 그 아래 어느 `<FOLDER_NAME>/` 든이다. 정규식은 저장소 기준 경로 앞에 `/` 를 붙인 모양에 맞는다.
-#   값의 꼴이 틀리면 멈춘다. 표가 실제 폴더와 맞는지(표 밖 `<FOLDER_NAME>/` · 가리키는 폴더가 없는 줄)는 린트 `folder-layout` 이 본다.
-#   폴더 이름만 보고 빼면 옮기거나 이름을 바꿀 때 다른 구성이 조용히 짓는다 — 언리얼 UBT 가 모듈 규칙(`Type`)으로 가르는 자리를 표로 둔다.
-# ------------------------------------------------------------------------------
-function(sw_read_source_folder_table TABLE KEY FOLDER_NAME OUT_VAR)
-	set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${TABLE}")
-	file(READ "${TABLE}" table_json)
-	string(JSON entry_count ERROR_VARIABLE table_error LENGTH "${table_json}" ${KEY})
-	if(table_error)
-		message(FATAL_ERROR "${TABLE}: ${KEY} 를 읽지 못했다 (${table_error})")
-	endif()
-	# 빈 표는 멈춘다 — `foreach(RANGE -1)` 의 알아보기 힘든 오류 대신 까닭을 낸다. 표를 다 비웠으면 그 표를 읽는 줄도 함께 지운다.
-	if(entry_count EQUAL 0)
-		message(FATAL_ERROR "${TABLE}: ${KEY} 가 비었다 — 자리가 없으면 이 표를 읽는 sw_read_source_folder_table 줄(cmake/Modules/Build/ExcludedSources.cmake)도 지운다")
-	endif()
-	set(list_pattern "")
-	math(EXPR entry_last "${entry_count} - 1")
-	foreach(entry_index RANGE ${entry_last})
-		string(JSON folder_prefix MEMBER "${table_json}" ${KEY} ${entry_index})
-		if(NOT folder_prefix MATCHES "^Source/[A-Za-z0-9_/]+/$")
-			message(FATAL_ERROR "${TABLE}: ${KEY} 의 '${folder_prefix}' 는 `Source/` 폴더(끝에 /)가 아니다")
-		endif()
-		if(folder_prefix MATCHES "/${FOLDER_NAME}/$")
-			list(APPEND list_pattern "/${folder_prefix}")
-		else()
-			list(APPEND list_pattern "/${folder_prefix}(.*/)?${FOLDER_NAME}/")
-		endif()
-	endforeach()
-	set(${OUT_VAR} ${list_pattern} PARENT_SCOPE)
-endfunction()
+set(SW_DEV_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Rules/Build/DevFolders.json")
+set(SW_TARGET_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Rules/Build/TargetFolders.json")
+set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${SW_DEV_FOLDER_TABLE}" "${SW_TARGET_FOLDER_TABLE}")
 
 # 배포 구성이 짓지 않는 개발 전용 단위 폴더(`Dev/` — 호스트의 개발 계층 · 서버 개발 조종 · 에디터 모듈 개발 경로). 테스트는 여기 없다 — 배포 구성은 `Test/` 뿌리를 훑지 않는다(SourceTree.cmake).
 # 파일 이름 꼬리로 빼지 않는다: 개발 명령 · 캐시 리로드 · 온라인 개발 대체물은 기능 파일에 두고 등록 매크로가 배포에서 등록하지 않는다(`docs/agents/CppStyle.md "Build configuration switches"`).
 #
 # `Dev/` 는 아무 폴더에나 붙는 패턴이 아니라 표(`Config/Rules/Build/DevFolders.json`)에 적은 자리만이다 — 예전 `/Dev/` 한 줄은 어디든 `Dev/` 를 만들면 배포에서 빠지는
 # 편의라 개발 기능이 DevTools 대신 엔진 곳곳에 쌓였다. 표 밖 `Source/` 의 `Dev/` 폴더는 린트 `folder-layout` 이 멈춘다. 언리얼이 개발 코드를 Developer 모듈 단위로만 빼는 자리다.
-sw_read_source_folder_table("${CMAKE_SOURCE_DIR}/Config/Rules/Build/DevFolders.json" _devFolderAllowed Dev dev_folder_patterns)
+sw_read_source_folder_table("${SW_DEV_FOLDER_TABLE}" _devFolderAllowed Dev "/" dev_folder_patterns)
 set(SW_DEV_ONLY_SOURCE_PATTERNS ${dev_folder_patterns})
 
 # 전용 서버가 짓지 않는 클라이언트 전용 소스와 클라이언트 구성이 짓지 않는 서버 전용 소스 — 자리는 표(`SW_TARGET_FOLDER_TABLE`)에 적는다.
@@ -63,21 +35,19 @@ set(SW_DEV_ONLY_SOURCE_PATTERNS ${dev_folder_patterns})
 # (`TargetLayers.toml` 의 `[guardFolder]`. 표 밖 같은 이름 폴더가 없으니 이름으로 막아도 표와 같다). 서버가 클라이언트 전용 컴포넌트를 씬에서 만나면 MissingComponent 가 아니라
 # 조용히 건너뛴다(서버 빌드가 만드는 `Bin/ClientOnlyTypes.json` — Source/Host/Server/CMakeLists.txt). 세션이 서버를 띄우는 일은 창구(`IOnlineLocalServerFactory`)로 부른다.
 # 언리얼 `WITH_SERVER_CODE` 와 ClientOnly · ServerOnly 모듈 자리다.
-set(SW_TARGET_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Rules/Build/TargetFolders.json")
-sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _clientOnlyFolders Client SW_CLIENT_ONLY_SOURCE_PATTERNS)
-sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _serverOnlyFolders Server SW_SERVER_ONLY_SOURCE_PATTERNS)
+sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _clientOnlyFolders Client "/" SW_CLIENT_ONLY_SOURCE_PATTERNS)
+sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _serverOnlyFolders Server "/" SW_SERVER_ONLY_SOURCE_PATTERNS)
 
 # 전용 서버가 통째로 짓지 않는 엔진 폴더(`Source/Engine/` 기준) — 같은 표의 `_serverExcludedEngineFolders`. 서버 가드 생성기(`Scripts/generators/target_guards.py`)도 이 칸으로 헤더를 막는다.
 # 칸이 없거나 비었으면 멈춘다(빈 목록이면 서버가 렌더러를 조용히 짓는다). 줄이 가리키는 폴더가 있는지는 린트 `folder-layout` 이 본다.
-file(READ "${SW_TARGET_FOLDER_TABLE}" target_folder_json)
-string(JSON engine_folder_count ERROR_VARIABLE engine_folder_error LENGTH "${target_folder_json}" _serverExcludedEngineFolders)
-if(engine_folder_error OR engine_folder_count EQUAL 0)
-	message(FATAL_ERROR "${SW_TARGET_FOLDER_TABLE}: _serverExcludedEngineFolders 가 없거나 비었다 (${engine_folder_error})")
+sw_require_json_value(engine_folder_count "${SW_TARGET_FOLDER_TABLE}" LENGTH _serverExcludedEngineFolders)
+if(engine_folder_count EQUAL 0)
+	message(FATAL_ERROR "${SW_TARGET_FOLDER_TABLE}: _serverExcludedEngineFolders 가 비었다")
 endif()
 set(SW_SERVER_EXCLUDED_ENGINE_FOLDERS "")
 math(EXPR engine_folder_last "${engine_folder_count} - 1")
 foreach(engine_folder_index RANGE ${engine_folder_last})
-	string(JSON engine_folder_prefix MEMBER "${target_folder_json}" _serverExcludedEngineFolders ${engine_folder_index})
+	sw_require_json_value(engine_folder_prefix "${SW_TARGET_FOLDER_TABLE}" MEMBER _serverExcludedEngineFolders ${engine_folder_index})
 	if(NOT engine_folder_prefix MATCHES "^Source/Engine/([A-Za-z0-9_/]+)/$")
 		message(FATAL_ERROR "${SW_TARGET_FOLDER_TABLE}: _serverExcludedEngineFolders 의 '${engine_folder_prefix}' 는 `Source/Engine/` 아래 폴더(끝에 /)가 아니다")
 	endif()
@@ -100,7 +70,7 @@ foreach(engine_folder IN LISTS SW_SERVER_EXCLUDED_ENGINE_FOLDERS)
 	list(APPEND SW_SERVER_EXCLUDED_SOURCE_PATTERNS "/Source/Engine/${engine_folder}/")
 endforeach()
 # 창 없는 서버의 창 · 입력(`Headless/`)은 전용 서버 구성(Server 대상)만 짓는다 — Game 대상도 짓지 않는다(플랫폼 폴더가 같은 함수를 정의한다).
-sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _dedicatedServerOnlyFolders Headless SW_DEDICATED_SERVER_ONLY_SOURCE_PATTERNS)
+sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _dedicatedServerOnlyFolders Headless "/" SW_DEDICATED_SERVER_ONLY_SOURCE_PATTERNS)
 
 # ------------------------------------------------------------------------------
 # 이 구성이 짓지 않는 소스의 표 하나(SW_EXCLUDED_SOURCE_PATTERNS). 플랫폼 폴더, 배포 구성의 개발 전용 폴더, 전용 서버의 `Client/`, 클라이언트 구성의 `Server/` 가 든다.

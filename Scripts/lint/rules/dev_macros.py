@@ -24,14 +24,14 @@ import functools
 import re
 from typing import Mapping
 
-from common.project_constants import ENGINE_CPP_SUFFIXES
-from generators.dev_source_folders import CONFIG_RELATIVE, SOURCE_PREFIX, is_dev_kind_path, load_tables
+from common.project_constants import DEV_FOLDERS_FILE, ENGINE_CPP_SUFFIXES
+from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT
+from generators.dev_source_folders import is_dev_kind_path, load_tables
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, read_staged_renames
 from lint.rule_tables import Baseline
 
 GROWN_ADVICE = "개발 기능은 Dev 모듈(EngineDev · DevTools · GameFrameworkDev)이나 DevFolders.json 의 `Dev/` 폴더로 옮긴다. 핫 경로 검사는 SW_DO_CHECKS 로 둔다"
-RATCHET_COMMAND = "py -3 -m Scripts lint dev-macros --ratchet"
 KINDS = ("if-shipping", "k-shipping", "dev-only-function")
 
 IF_SHIPPING = re.compile(r"^[ \t]*#[ \t]*(?:if|ifdef|ifndef|elif)\b[^\n]*\bSW_SHIPPING\b", re.M)
@@ -53,14 +53,14 @@ class DevMacrosRule(LintRule):
     blocks = "런타임 모듈(Dev · Editor 밖)의 배포 분기(SW_SHIPPING · kShipping · SW_DEV_ONLY_FUNCTION)가 파일마다 늘어남"
     why_not_type = "같은 DLL 안의 배포 분기는 형식이 가르지 못한다. Dev 모듈로 옮기는 동안 늘지 않게만 막는다"
     tables = ("Baseline",)
-    inputs = (CONFIG_RELATIVE,)
+    inputs = (DEV_FOLDERS_FILE,)
     caches_inspect = True
     baseline_comment = ("배포 분기 래칫 기준선(Scripts/lint/rules/dev_macros.py). 런타임 모듈 파일마다 SW_SHIPPING 조건 줄 · kShipping · SW_DEV_ONLY_FUNCTION 수다. "
                         "늘면 커밋이 멈추고, 줄면 `py -3 -m Scripts lint dev-macros --ratchet` 으로 낮춘다. 손으로 올리지 않는다.")
 
-    roots = (SOURCE_PREFIX,)
+    roots = (SOURCE_ROOT,)
     suffixes = ENGINE_CPP_SUFFIXES
-    skip_parts = frozenset({"ThirdParty"})
+    skip_parts = SKIP_THIRD_PARTY
     skip_tests = True
 
     @functools.cached_property
@@ -77,7 +77,7 @@ class DevMacrosRule(LintRule):
         """늘면 옮기기를, 줄면 기준선 낮추기를 요구한다. 저장소 전체일 때는 고르지 않는 파일(지웠거나 Dev 로 옮긴 파일)의 기준선 줄도 낸다."""
         baseline = Baseline.load(self.root, self.id)
         list_path = [path for path in scope.list_file if self.selects(path)]
-        list_problem = baseline.compare(found, list_path, read_staged_renames(self.root, scope), KINDS, lambda _: GROWN_ADVICE, RATCHET_COMMAND) if list_path else []
+        list_problem = baseline.compare(found, list_path, read_staged_renames(self.root, scope), KINDS, lambda _: GROWN_ADVICE, self.id) if list_path else []
         return list_problem + (baseline.list_missing(set(list_path)) if scope.whole_repo else [])
 
     def self_check(self) -> None:

@@ -59,7 +59,7 @@ from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
 from common.project_paths import CODE_ROOTS, is_test_path, to_source_form
 from common.project_constants import ENGINE_CPP_SUFFIXES
-from common.cpp_text import match_brace, strip_comments_and_strings
+from common.cpp_text import CPP_IDENTIFIER, match_brace, strip_comments_and_strings
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, is_under, list_files_with_text, read_parent_texts, read_staged_renames, read_text
 from lint.name_collection import (
@@ -71,7 +71,6 @@ from lint.rule_tables import Baseline, ExceptionTable, get_table_path
 CONFIG_PATH = get_table_path("naming-words")   # 안내 글이 가리키는 낱말 표
 NAME_RULES = ("verb", "term", "phrase", "predicate", "lookup", "word", "kind", "component", "suffix", "interface", "exception", "cmake-verb", "timing")   # 이름마다 한 줄씩 모으는 판정(같은 이름은 처음 자리 하나만)
 KEEP_SECTIONS = ("_keep", "_acronymKeep", "_timingAccessorKeep")   # 이름 하나씩의 예외. 판정을 막은 줄은 inspect 가 "kept" 줄로 돌려준다(낡은 줄 판정)
-RATCHET_COMMAND = "py -3 -m Scripts lint naming-words --ratchet"
 #: 이름 이력 표 맨 끝에 고정하는 표지 줄. 갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다(2026-11-28). 새 줄은 늘 이 위에 들어간다.
 BANNED_NAMES_END_KEY = "~"
 BANNED_NAMES_ADVICE = re.compile(r"^([A-Za-z_]\w*) — ")   # 이름 이력 줄의 안내 `새 이름 — 까닭`
@@ -133,7 +132,6 @@ BASELINE_COMMENT = ("naming-words 의 기준선 — 파일 → 판정 종류(판
                     "줄면 `py -3 -m Scripts lint naming-words --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).")
 FUNCTION = re.compile(r"\b_?([a-z][a-z0-9]*)[A-Z]\w*\s*\(")
 BOOL_FUNCTION = re.compile(r"\bbool\s+(?:\w+::)*(_?[a-z][A-Za-z0-9]*)\s*\(")
-IDENTIFIER = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\b")
 WORD_RUN = re.compile(r"\w+")   # `\b` 사이의 글자 덩어리 — 옛 이름이 맞을 수 있는 자리는 그 이름의 첫 덩어리와 같은 덩어리에서만 시작한다
 #: 기반 목록이 있는 형식 정의(`class X : public Y {`) — 전방 선언(`class X;`)은 `{` 가 없어 빠진다. 기반 목록은 둘째 무리(없으면 None)
 TYPE_DEFINITION = re.compile(r"\b(?:class|struct)\s+(?:(?:SW_\w+|alignas\s*\([^)]*\)|\[\[[^\]]*\]\])\s+)*([A-Za-z_]\w*)\s*(?:final\s*)?(?::(?!:)\s*([^{;()]*))?\{")
@@ -388,7 +386,7 @@ class NameTable:
                 record("predicate", name, f"bool 함수 '{name}' 가 3인칭 문장형('{first}')이다 — is · has · can · should · uses · needs · requires · supports 로(_predicateWords, 언리얼 Is/Has/Uses/Requires…)")
         if self.banned_terms or self.banned_phrases:
             set_term: set[str] = set()
-            for match in IDENTIFIER.finditer(code):
+            for match in CPP_IDENTIFIER.finditer(code):
                 name = match.group(0)
                 if name in set_term or self.keeps(name):
                     continue
@@ -478,7 +476,7 @@ class NameTable:
             name = segment.split(".")[0]
             if (list_bad := find_bad_words(name, self.acronyms)) and not self.keeps(name, "_acronymKeep"):
                 list_row.append(Row("acronym", name, f"{path}: 경로 낱말 '{name}' 의 약어는 모두 대문자({', '.join(list_bad)}) — NamingCpp Acronyms", path))
-        for name in sorted(set(IDENTIFIER.findall(code))):
+        for name in sorted(set(CPP_IDENTIFIER.findall(code))):
             if (list_bad := find_bad_words(name, self.acronyms)) and not self.keeps(name, "_acronymKeep"):
                 list_row.append(Row("acronym", name, f"{path}: '{name}' 의 약어는 모두 대문자({', '.join(list_bad)}) — 바깥 이름 · 데이터 철자면 {CONFIG_PATH} 의 _acronymKeep 에 까닭과 함께", path))
         return list_row
@@ -528,7 +526,7 @@ def compare_rows(rows: Sequence[Row], baseline: Baseline, list_path: Iterable[st
         if count > limit:
             set_over.add((path, kind))
         else:
-            list_lowered.append(baseline.describe_lowered(path, kind, limit, count, RATCHET_COMMAND))
+            list_lowered.append(baseline.describe_lowered(path, kind, limit, count, NamingWordsRule.id))
     return [row for row in rows if (row.path, row.kind) in set_over], list_lowered
 
 

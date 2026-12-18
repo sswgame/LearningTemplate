@@ -26,14 +26,12 @@ from pathlib import Path
 
 from common.exit_code import ExitCode
 from common.script_command import Command, CommandError, ScriptContext
-from assets.asset_guid import CONTENT_FOLDER
+from assets.asset_guid import CONTENT_FOLDER, fnv1a64
 
 HEADER = re.compile(r'<\?asset guid="[0-9a-f]+"\?>\n')
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 LONE_QUOTE_BEFORE_ARGUMENT = re.compile(r"(?<!')'\{")
 WRAP_COLUMN = 120   # `XMLDocument.cpp` 의 kXMLWrapColumn
-FNV_OFFSET = 0xCBF29CE484222325
-FNV_PRIME = 0x100000001B3
 PO_HEADER = ('"MIME-Version: 1.0\\n"\n"Content-Type: text/plain; charset=UTF-8\\n"\n"Content-Transfer-Encoding: 8bit\\n"\n'
              '"X-Message-Format: ICU\\n"\n"X-Generator: SWEngine LocalizationTools\\n"\n')
 
@@ -61,10 +59,7 @@ class TranslationRow:
 
 def compute_source_hash(text: str) -> int:
     """`SourceTextEntry::computeSourceHash` — UTF-8 바이트의 64 비트 FNV-1a, 0 은 1 로 바꾼다."""
-    value = FNV_OFFSET
-    for byte in text.encode("utf-8"):
-        value = ((value ^ byte) * FNV_PRIME) & 0xFFFFFFFFFFFFFFFF
-    return value or 1
+    return fnv1a64(text.encode("utf-8")) or 1
 
 
 def escape_xml(text: str, attribute: bool) -> str:

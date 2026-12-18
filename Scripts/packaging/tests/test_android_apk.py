@@ -20,8 +20,9 @@ from packaging.android_apk_builder import (  # noqa: E402
     ApkError, JAVA_SOURCE_ROOT, MANIFEST_TEMPLATE_PATH, collect_java_sources, make_d8_command, make_javac_command, read_preset_android, render_manifest,
     resolve_settings,
 )
+from common.project_paths import get_project_root  # noqa: E402
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+PROJECT_ROOT = get_project_root()
 CONFIG = {
     "application_id_prefix": "com.swengine.",
     "lib_name": "App",

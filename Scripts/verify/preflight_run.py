@@ -31,6 +31,7 @@ from common.exit_code import ExitCode
 from common.git import get_main_working_tree, run_git_or_raise
 from common.host_platform import is_windows_host
 from common.log_lines import find_result_lines, is_passed_result, read_last_result_line
+from common.project_constants import PUSHED_BASE
 from common.run_process import CancellationToken, run_process, spawn_process
 from common.stage_report import PASSED_RESULTS, read_stage_report
 from common.time_limits import read_script_time_limit
@@ -42,7 +43,6 @@ from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
 
 SCRIPTS = ("py", "-3", "-m", "Scripts")
-PUSHED_BASE = "origin/main"   # push 는 검증한 커밋만 한다 — 통과 기록이 없으면 여기서부터 본다
 NINJA_DENIED_TEXT = "failed recompaction: Permission denied"
 PER_BACKEND_FAILURE = re.compile(r"per-backend failure: .*")
 # ctest 의 끝난 항목 줄 `  3/183 Test  #14: UnitTests.Editor .....***Failed   13.02 sec` — 통과는 `   Passed`, 진 것은 `***<종류>`(Failed · Timeout · Exception: … · Not Run)

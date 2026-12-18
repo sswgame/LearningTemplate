@@ -32,12 +32,12 @@ from typing import Mapping, NamedTuple
 
 from common.cpp_text import strip_code
 from common.project_constants import ENGINE_CPP_SUFFIXES
+from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT
 from lint.class_members import FunctionDeclaration, collect_functions
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, read_staged_renames
 from lint.rule_tables import Baseline
 
-RATCHET_COMMAND = "py -3 -m Scripts lint naming-contracts --ratchet"
 ADVICE = {
     "try-out": "bool 과 출력 인자로 답하면 try* 로 시작하거나 optional 을 돌려준다",
     "mutable-query": "묻는 이름인데 const 가 아니다. const 를 붙이거나 하는 일로 부른다(update · poll · acquire · getOrCreate · record)",
@@ -100,9 +100,9 @@ class NamingContractsRule(LintRule):
     baseline_comment = ("naming-contracts 의 기준선. 파일 → 꼴 → 선언 수. 규칙을 세울 때 있던 이름만 둔다. "
                         "줄면 `py -3 -m Scripts lint naming-contracts --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).")
 
-    roots = ("Source/",)   # 테스트 픽스처는 시뮬레이션을 돌려 세는 도우미(`countEvents`)라 const 일 수 없고 API 도 아니다
+    roots = (SOURCE_ROOT,)   # 테스트 픽스처는 시뮬레이션을 돌려 세는 도우미(`countEvents`)라 const 일 수 없고 API 도 아니다
     suffixes = ENGINE_CPP_SUFFIXES
-    skip_parts = frozenset({"ThirdParty", "Generated"})
+    skip_parts = SKIP_THIRD_PARTY | {"Generated"}
 
     def inspect(self, file: SourceFile) -> list[ContractRow]:
         return find_contract_rows(file.code)
@@ -119,7 +119,7 @@ class NamingContractsRule(LintRule):
             if count > limit:
                 list_problem += [f"{path}:{row.line}: [{kind}] {row.label} ({limit} -> {count}) — {ADVICE[kind]}(docs/agents/NamingCpp.md)" for row in found[path] if row.kind == kind]
             else:
-                list_problem.append(baseline.describe_lowered(path, kind, limit, count, RATCHET_COMMAND))
+                list_problem.append(baseline.describe_lowered(path, kind, limit, count, self.id))
         return list_problem + (baseline.list_missing(set(scope.list_file)) if scope.whole_repo else [])
 
     def self_check(self) -> None:

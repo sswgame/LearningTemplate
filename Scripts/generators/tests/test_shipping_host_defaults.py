@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.config_file import ConfigError  # noqa: E402
+from common.fixture_files import write_fixture_file  # noqa: E402
 from common.project_constants import DIR_RUNTIME_PLATFORM_CONFIG, FILE_RUNTIME_RENDER_QUALITY  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
 from generators.shipping_host_defaults import _platform_override_lines, collect_platform_overrides, load_render_quality  # noqa: E402
@@ -22,9 +23,7 @@ from generators.shipping_host_defaults import _platform_override_lines, collect_
 
 class PlatformOverrideTest(unittest.TestCase):
     def _write(self, root: Path, platform: str, text: str) -> None:
-        folder = root / DIR_RUNTIME_PLATFORM_CONFIG / platform
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "EngineConfig.json").write_text(text, encoding="utf-8")
+        write_fixture_file(root / DIR_RUNTIME_PLATFORM_CONFIG / platform / "EngineConfig.json", text)
 
     def test_collect_platform_files_and_select_by_platform_name(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -53,9 +52,7 @@ class PlatformOverrideTest(unittest.TestCase):
 
 class RenderQualityTest(unittest.TestCase):
     def _write(self, root: Path, text: str) -> None:
-        path = root / FILE_RUNTIME_RENDER_QUALITY
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        write_fixture_file(root / FILE_RUNTIME_RENDER_QUALITY, text)
 
     def test_quality_level_table_is_required_object_of_objects(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

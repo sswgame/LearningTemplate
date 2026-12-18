@@ -20,7 +20,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
-from common.git import run_git_or_raise  # noqa: E402
+from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.stage_report import make_stage_report_path  # noqa: E402
 from verify.history_store import PARENT_REPORT_NAME, ingest, open_database  # noqa: E402
 from verify.scenario_reports import (  # noqa: E402
@@ -70,16 +70,13 @@ class RetryFailedStagesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
 
-            def git(*list_argument: str) -> None:
-                run_git_or_raise(['-c', 'user.name=t', '-c', 'user.email=t@localhost', '-c', 'core.autocrlf=false', *list_argument], cwd=root)
-
             def commit(text: str, moment: str) -> None:
-                (root / 'a.txt').write_text(text, encoding='utf-8')
-                git('add', '.')
+                write_fixture_file(root / 'a.txt', text)
+                run_fixture_git(root, 'add', '.')
                 with mock.patch.dict(os.environ, {'GIT_AUTHOR_DATE': moment, 'GIT_COMMITTER_DATE': moment}):
-                    git('commit', '-qm', text)
+                    run_fixture_git(root, 'commit', '-qm', text)
 
-            git('init', '-q', '-b', 'main')
+            run_fixture_git(root, 'init', '-q', '-b', 'main')
             commit('one', '2026-01-01T00:00:00+0000')
             report = {'name': 's', 'backend': 'vk', 'result': 'Failed', 'startedAtUnixMs': 1767229200000}   # 2026-01-01T01:00:00Z
             self.assertIsNone(describe_code_change([report], root))

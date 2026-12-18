@@ -20,7 +20,8 @@ from pathlib import Path
 from typing import Mapping
 
 from .config_file import ConfigError, require_config, require_value
-from .project_paths import get_project_root
+from .project_constants import DEV_FOLDERS_FILE
+from .project_paths import SOURCE_ROOT, get_project_root
 
 EDITOR_ROOT_LAYER = "<root>"
 EDITOR_COMMON_FOLDER = "Common"
@@ -89,8 +90,6 @@ def get_editor_layer_name(relative: str) -> str:
 
 
 GRID_FILE = "Config/Rules/Layers/LayerGrid.toml"
-DEV_FOLDERS_FILE = "Config/Rules/Build/DevFolders.json"
-GRID_SOURCE = "Source/"
 # DevFolders.json 칸 → 그 칸이 여는 폴더 이름(그 이름이 곧 종류다)
 FOLDER_SECTIONS = (("_devFolderAllowed", "Dev"), ("_editorFolderAllowed", "Editor"))
 
@@ -143,7 +142,7 @@ def make_grid(table: Mapping, dev_folders: Mapping, path: Path) -> LayerGrid:
         if not isinstance(value, list) or len(value) != 2:
             raise ConfigError(path, f"[cell] '{key}' 는 [높이, 종류] 여야 한다")
         map_cell[key] = (find_index(list_height, value[0], key), find_index(list_kind, value[1], key))
-    list_folder = tuple(FolderKind(value[len(GRID_SOURCE):], folder, find_index(list_kind, folder, section), value.endswith(f"/{folder}/"))
+    list_folder = tuple(FolderKind(value[len(SOURCE_ROOT):], folder, find_index(list_kind, folder, section), value.endswith(f"/{folder}/"))
                         for section, folder in FOLDER_SECTIONS for value in dev_folders.get(section, {}))
     return LayerGrid(list_height, list_kind, map_cell, list_folder)
 
@@ -151,5 +150,5 @@ def make_grid(table: Mapping, dev_folders: Mapping, path: Path) -> LayerGrid:
 def find_runtime_dev_roots(grid: LayerGrid, dev_folders: Mapping) -> list[str]:
     """개발 전용 모듈 뿌리(`_devModuleRoots`)인데 격자가 Runtime 칸으로 읽는 곳 — 두 표가 엇갈리면 배포 분류가 둘이 된다."""
     return [f"{GRID_FILE}: `{root}` 는 {DEV_FOLDERS_FILE} 의 개발 전용 모듈인데 격자는 Runtime 칸이다 — [cell] 에 Dev · Editor 종류로 적는다"
-            for root in dev_folders.get("_devModuleRoots", {}) if (cell := grid.find_cell(root[len(GRID_SOURCE):] + "x.h")) is not None and cell[1] == 0]
+            for root in dev_folders.get("_devModuleRoots", {}) if (cell := grid.find_cell(root[len(SOURCE_ROOT):] + "x.h")) is not None and cell[1] == 0]
 

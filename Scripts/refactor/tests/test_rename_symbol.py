@@ -28,6 +28,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import script_command as command  # noqa: E402
+from common.fixture_files import write_fixture_file  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
 from lint.rules.naming_words import BANNED_NAMES_END_TEXT, find_banned_names_cycle_problem, find_banned_names_end_problem  # noqa: E402
 from refactor.rename_scan import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
@@ -170,9 +171,7 @@ class RenameSymbolTest(unittest.TestCase):
         self._pairs_folder.cleanup()
 
     def write(self, relative: str, text: str) -> None:
-        path = self.root / relative
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8", newline="\n")
+        write_fixture_file(self.root / relative, text)
 
     def read(self, relative: str) -> str:
         return (self.root / relative).read_text(encoding="utf-8")

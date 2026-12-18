@@ -24,9 +24,9 @@ from common.script_command import Command, ScriptContext
 from common import app_arguments
 from common.exit_code import ExitCode
 from common.http_server import QuietRequestHandler, make_server, read_request_body, serve_in_background
-from common.time_limits import read_script_time_limit
 from common.log_lines import count_id, payloads, problem_lines, read_log
-from network_sessions.process_session import DEFAULT_PRESET, USER_DATA_ROOT_ENVIRONMENT, MultiProcessSession, report
+from common.project_constants import ENV_SW_USER_DATA_ROOT
+from network_sessions.process_session import DEFAULT_PRESET, SESSION_EVENT_SECONDS, MultiProcessSession, report
 from network_sessions.network_test_items import CtestItem
 
 _RUN_ITEM = CtestItem(("telemetry-session", "run"), 400)
@@ -37,7 +37,6 @@ _CRASH_SENT_ID = "TelemetryUploadSubsystem.CrashReportsSent"  # 본문 JSON: sen
 _MAIN_LOOP_ID = "App.EnteringAppMainLoop"  # 기동을 마치고 프레임 루프에 들었다(`HostDevLayer::onMainLoopEntered`) — 무인 실행은 주 창을 띄우지 않아 창 줄이 없다
 _CONSENT_GIVEN_ID = "Telemetry.TelemetryConsentGivenSession"
 _FAKE_SESSION = "telemetrylocalrun"
-_TIMEOUT_SECONDS = read_script_time_limit("_sessionEventWaitSeconds")  # 로그 줄 하나를 기다리는 최대 초
 
 
 @dataclass
@@ -126,8 +125,8 @@ def _run_once(group: MultiProcessSession, app_exe: Path, port: int, index: int, 
     ], environment=environment)
     # 프레임 루프에 들면 게임 인스턴스 · 동의 설정 연결이 서 있고, 루프가 표준 입력 줄을 개발 콘솔로 넘긴다.
     for log_id in (_CRASH_SENT_ID, _MAIN_LOOP_ID):
-        if not client.wait_for_log(log_id, _TIMEOUT_SECONDS):
-            problems.append(f"run {index} logged no {log_id} line within {_TIMEOUT_SECONDS}s (log: {client.log})")
+        if not client.wait_for_log(log_id, SESSION_EVENT_SECONDS):
+            problems.append(f"run {index} logged no {log_id} line within {SESSION_EVENT_SECONDS}s (log: {client.log})")
             client.stop()
             return client.log
     if consent:
@@ -138,8 +137,8 @@ def _run_once(group: MultiProcessSession, app_exe: Path, port: int, index: int, 
         except OSError:
             problems.append(f"run {index} exited before it took the commands (log: {client.log})")
         # 동의 줄은 session.start 를 기록한 뒤에 나온다(`TelemetrySubsystem::setConsent` 의 미룬 로그) — 그 뒤 종료가 스풀 파일을 닫아 보낸다.
-        if not client.wait_for_log(_CONSENT_GIVEN_ID, _TIMEOUT_SECONDS):
-            problems.append(f"run {index} logged no {_CONSENT_GIVEN_ID} line within {_TIMEOUT_SECONDS}s (log: {client.log})")
+        if not client.wait_for_log(_CONSENT_GIVEN_ID, SESSION_EVENT_SECONDS):
+            problems.append(f"run {index} logged no {_CONSENT_GIVEN_ID} line within {SESSION_EVENT_SECONDS}s (log: {client.log})")
     client.stop()
     return client.log
 
@@ -157,7 +156,7 @@ def _run(argument: argparse.Namespace) -> int:
         if user_data_root.exists():
             shutil.rmtree(user_data_root)
         user_data_root.mkdir(parents=True)
-        environment = {USER_DATA_ROOT_ENVIRONMENT: str(user_data_root)}
+        environment = {ENV_SW_USER_DATA_ROOT: str(user_data_root)}
         sink = Sink()
         server = make_server(_make_handler(sink), "127.0.0.1", 0)
         serve_in_background(server)

@@ -15,6 +15,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from environment_setup import toolchain_detect  # noqa: E402
+from common.fixture_files import write_fixture_file  # noqa: E402
 from common.project_paths import normalize_path  # noqa: E402
 
 
@@ -29,9 +30,7 @@ class ManifestToolPathTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def _touch(self, path: Path) -> str:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(b"")
-        return normalize_path(path)
+        return normalize_path(write_fixture_file(path))
 
     def _find(self, version: str = "10.0.2") -> str:
         return toolchain_detect.find_manifest_tool_path(str(self._sdk), version)

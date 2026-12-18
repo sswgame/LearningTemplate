@@ -16,6 +16,7 @@ Scripts/lint/rules/code_patterns.py
 from __future__ import annotations
 
 from common.host_platform import PLATFORM_FOLDER_RULE
+from common.project_constants import CONTENT_FOLDERS_FILE
 from lint.code_patterns.domain_names import DomainNamesPart
 from lint.code_patterns.hand_written_patterns import HandWrittenPart
 from lint.code_patterns.mutable_statics import MutableStaticsPart
@@ -38,5 +39,5 @@ class CodePatternsRule(LintRule):
     # shortcut: 선언 없는 입력, assets 규칙이 예외 표를 갖게 되면 이 갈래를 그쪽으로 옮긴다
     inputs = (PLATFORM_FOLDER_RULE.as_posix(),)
     caches_inspect = True
-    result_inputs = ("Config/Rules/Lint/ContentFolders.json",)   # domainNames 갈래가 읽는다(위 shortcut). 결과 캐시의 판에는 넣는다
+    result_inputs = (CONTENT_FOLDERS_FILE,)   # domainNames 갈래가 읽는다(위 shortcut). 결과 캐시의 판에는 넣는다
     parts = (HandWrittenPart, ResultTypesPart, MutableStaticsPart, ThreadOwnersPart, PlatformChainsPart, DomainNamesPart)

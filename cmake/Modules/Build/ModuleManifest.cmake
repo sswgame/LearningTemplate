@@ -95,7 +95,7 @@ function(sw_get_module_folders_of_kind KIND OUT_VAR)
 	set(${OUT_VAR} ${directories} PARENT_SCOPE)
 endfunction()
 
-# 모듈 NAME 의 매니페스트 의존 가운데 종류가 KIND(Kit · GameFramework · …)인 것을 OUT_VAR 에(선언 순서 그대로).
+# 모듈 NAME 의 매니페스트 의존 가운데 종류가 KIND(목록 — `Kit` 하나 또는 `"Kit;GameFramework"`)에 드는 것을 OUT_VAR 에(선언 순서 그대로).
 function(sw_get_module_dependencies_of_kind NAME KIND OUT_VAR)
 	get_property(list_dependency GLOBAL PROPERTY SW_MODULE_${NAME}_DEPENDENCIES)
 	set(list_of_kind "")
@@ -103,7 +103,7 @@ function(sw_get_module_dependencies_of_kind NAME KIND OUT_VAR)
 	foreach(dependency IN LISTS list_dependency)
 		get_property(dependency_kind GLOBAL PROPERTY SW_MODULE_${dependency}_KIND)
 
-		if(dependency_kind STREQUAL KIND)
+		if(dependency_kind IN_LIST KIND)
 			list(APPEND list_of_kind ${dependency})
 		endif()
 	endforeach()

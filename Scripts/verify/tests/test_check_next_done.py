@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.git import run_git  # noqa: E402
+from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.script_command import CommandError, ScriptContext  # noqa: E402
 from verify.check_next_done import NextDoneCommand, find_remaining, remove_lines  # noqa: E402
 from lint.commit_message import find_problems  # noqa: E402
@@ -65,9 +65,9 @@ class NextDoneTest(unittest.TestCase):
         """기준 · HEAD 의 NEXT 를 읽지 못하면 멈춘다(빈 글로 보면 남은 줄 없이 통과했다). 이 테스트만 임시 저장소에 git 을 띄운다."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / "a.txt").write_text("a", encoding="utf-8")
-            for arguments in (["init", "-q"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "a"]):
-                self.assertTrue(run_git(arguments, cwd=root).succeeded, arguments)
+            write_fixture_file(root / "a.txt", "a")
+            for arguments in (["init", "-q"], ["add", "."], ["commit", "-q", "-m", "a"]):
+                run_fixture_git(root, *arguments)
             with self.assertRaises(CommandError):
                 NextDoneCommand().run(ScriptContext(root), argparse.Namespace(base="HEAD", fix=False))
 

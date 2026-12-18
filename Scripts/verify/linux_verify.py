@@ -44,6 +44,7 @@ from common.golden_names import GOLDEN_ROOT, parse_golden_image  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.log_lines import read_last_result_line  # noqa: E402
 from common.parallel import map_in_threads  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import run_process, spawn_process  # noqa: E402
 from common.time_limits import read_script_time_limit  # noqa: E402
 from common.wsl_path import to_wsl_path  # noqa: E402
@@ -53,7 +54,7 @@ from verify import history_store, scenario_reports  # noqa: E402
 from verify.verify_record import VerifyFailure, append_failures  # noqa: E402
 
 DISTRO = 'Ubuntu-26.04'
-REPO = pathlib.Path(__file__).resolve().parents[2]
+REPO = get_project_root()
 # 저장소의 WSL 경로 — WSL 안에서는 이 파일의 자리가 곧 그 경로다(/mnt/<드라이브>/…, 체크아웃 위치를 고정하지 않는다).
 # Windows 쪽은 쓰지 않고 다시 띄울 때 `wslpath -a` 로 구해 넘긴다(run_in_wsl). 예전에는 /mnt/d/… 로 고정해 다른 드라이브 · 위치의 클론에서 다른 트리를 가리켰다.
 WSL_REPO = None if is_windows_host() else REPO.as_posix()
