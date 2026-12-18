@@ -346,23 +346,13 @@ namespace sw
             NetHandleResult receive( NetSimSampleGameInternal::StateMessage, const NetMessageContext& context, const NetSimSampleStateBody& body )
             {
                 (void)context; // 서버(연결 0)가 보낸 것뿐이다
-                const uint32   serverTick = body._serverTick;
-                vector<Target> listParsed;
-                listParsed.reserve( body._listAvatar.size() );
-                for ( const NetSimSampleAvatarState& state : body._listAvatar )
-                {
-                    Target target;
-                    target._netObjectID = state._netObjectID;
-                    target._x           = state._x;
-                    target._z           = state._z;
-                    listParsed.push_back( target );
-                }
+                const uint32 serverTick = body._serverTick;
                 // 비신뢰 채널이라 순서가 뒤바뀔 수 있다 — 더 낡은 틱의 목록은 버린다.
                 if ( _bHasState && serverTick <= _lastStateTick )
                     return NetHandleResult::Handled;
                 _bHasState     = SW_TRUE;
                 _lastStateTick = serverTick;
-                _listTarget    = std::move( listParsed );
+                _listTarget    = body._listAvatar;
                 return NetHandleResult::Handled;
             }
 
@@ -394,21 +384,6 @@ namespace sw
                 NetSimSampleClientSession& _owner;
             };
 
-            struct Target
-            {
-                uint32  _netObjectID{ 0 };
-                float32 _x{ 0.0f };
-                float32 _z{ 0.0f };
-            };
-
-            /** @brief 지금 그리는 위치입니다. 받은 위치로 틱마다 다가간다. */
-            struct Shown
-            {
-                uint32  _netObjectID{ 0 };
-                float32 _x{ 0.0f };
-                float32 _z{ 0.0f };
-            };
-
             /** @brief 이번 틱의 이동 입력을 서버로 보냅니다. 입력 초점이 없는 월드도 0 이동을 보낸다(서버가 마지막 입력을 계속 쓰지 않게). */
             void sendMove( NetSimWorld& world )
             {
@@ -428,12 +403,12 @@ namespace sw
             void showAvatars( NetSimWorld& world )
             {
                 GameObjectManager& manager = world.getObjectManager();
-                for ( const Target& target : _listTarget )
+                for ( const NetSimSampleAvatarState& target : _listTarget )
                 {
-                    Shown* pShown = findShown( target._netObjectID );
+                    NetSimSampleAvatarState* pShown = findShown( target._netObjectID );
                     if ( pShown == nullptr )
                     {
-                        _listShown.push_back( Shown{ target._netObjectID, target._x, target._z } ); // 처음 보이면 그 위치에 선다
+                        _listShown.push_back( target ); // 처음 보이면 그 위치에 선다
                         pShown = &_listShown.back();
                     }
                     pShown->_x = approach( pShown->_x, target._x );
@@ -443,7 +418,7 @@ namespace sw
                 for ( size_t shownIndex = 0; shownIndex < _listShown.size(); )
                 {
                     const uint32 shownID = _listShown[shownIndex]._netObjectID;
-                    const bool   bKept   = VectorUtil::containsIf( _listTarget, [shownID]( const Target& target )
+                    const bool   bKept   = VectorUtil::containsIf( _listTarget, [shownID]( const NetSimSampleAvatarState& target )
                         { return target._netObjectID == shownID; } );
                     if ( bKept )
                     {
@@ -455,9 +430,9 @@ namespace sw
                 }
             }
 
-            Shown* findShown( uint32 netObjectID )
+            NetSimSampleAvatarState* findShown( uint32 netObjectID )
             {
-                return VectorUtil::findBy<&Shown::_netObjectID>( _listShown, netObjectID );
+                return VectorUtil::findBy<&NetSimSampleAvatarState::_netObjectID>( _listShown, netObjectID );
             }
 
             static float32 approach( float32 current, float32 target )
@@ -467,15 +442,15 @@ namespace sw
             }
 
         private:
-            NetSimSampleSettings _settings;
-            vector<Target>       _listTarget; ///< 마지막으로 받은 아바타 목록
-            vector<Shown>        _listShown;
-            NetMessageWriter     _inputWriter;
-            uint32               _nextInputTick;
-            uint32               _lastStateTick;
-            uint8                _bHasState : 1;
-            MessageHandler       _messageHandler;     ///< 라우터에 거는 처리기. 등록(`_routerSubscription`)보다 앞에 두어 등록이 먼저 떨어진다
-            Subscription         _routerSubscription; ///< 월드 라우터에 단 이 세션의 등록. 세션이 사라지면 뗀다
+            NetSimSampleSettings            _settings;
+            vector<NetSimSampleAvatarState> _listTarget; ///< 마지막으로 받은 아바타 목록
+            vector<NetSimSampleAvatarState> _listShown;  ///< 지금 그리는 위치. 받은 위치로 틱마다 다가간다
+            NetMessageWriter                _inputWriter;
+            uint32                          _nextInputTick;
+            uint32                          _lastStateTick;
+            uint8                           _bHasState : 1;
+            MessageHandler                  _messageHandler;     ///< 라우터에 거는 처리기. 등록(`_routerSubscription`)보다 앞에 두어 등록이 먼저 떨어진다
+            Subscription                    _routerSubscription; ///< 월드 라우터에 단 이 세션의 등록. 세션이 사라지면 뗀다
         };
     } // namespace
 } // namespace sw
