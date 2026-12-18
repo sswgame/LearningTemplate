@@ -145,8 +145,6 @@ namespace sw
          *          그 뷰의 배치 순서 안에 자리를 준다(`GPUViewTransparentOrder::_listParticleSlot`). 메시 투명이 없으면 입자 자리만 싣는다.
          */
         void computeViewTransparentOrders( const vector<RenderViewRequest>& listView );
-        /** @brief 투명 정렬의 깊이 축입니다. 영벡터면 거리를 씁니다. */
-        const float3& getTransparentSortAxis() const { return _transparentSorter.getAxis(); }
         /**
          * @brief 스냅샷(GT 에서 RT 로 넘어가는 모든 데이터)을 outSnapshot 으로 복사합니다. GPU 쪽 데이터는 타입상 담을 수 없습니다.
          * @details GT 가 프레임마다 RenderFramePacket 에 담을 때 쓴다. 부른 뒤 dirty 플래그는 소비된 것으로 보고
@@ -179,13 +177,9 @@ namespace sw
          * @details 켜면 LOD 그룹 후보가 디더 변형으로 그려져(`DrawCandidate::_bLODDither`) 배치를 다시 나눈다. 값은 스냅샷이 RT 로 실어 나른다(`GPUSceneSnapshot::_lodCrossfade`).
          */
         void setGPUInstanceLODCrossfadeSeconds( Duration fadeTime );
-        /** @brief GPU 인스턴스 LOD 를 쓸 수 있도록 정했으면 true 입니다(`setGPUInstanceLODEnabled`). */
-        bool isGPUInstanceLODEnabled() const { return _bGPUInstanceLODEnabled == SW_TRUE; }
         /** @brief 불투명 배치를 셰이더 퍼뮤테이션 단위로 묶고 있으면 true 입니다(`setMergeBatchesAcrossMaterials`). */
         bool shouldMergeBatchesAcrossMaterials() const { return _bMergeAcrossMaterials == SW_TRUE; }
 
-        /** @brief 칸 순 인스턴스 목록을 반환합니다(원소 번호 = 후보 번호, 실리지 않은 칸은 구멍). */
-        const vector<GPUInstance>& getInstances() const { return _snapshot.getInstances(); }
         /**
          * @brief 렌더 프리미티브 번호(`PrimitiveComponent::getPrimitiveIndex`)가 지금 스냅샷에서 차지한 불투명 인스턴스 칸을 돌려줍니다. 없으면 비어 있습니다.
          * @details 화면 마커 투영 컴퓨트가 GPUScene 인스턴스 변환을 읽는 대응입니다(`CanvasMarkerRecord::_instanceSlot`). 이번 프레임 수집(`populateFromScene`) 뒤 · 다음 수집 전에만 쓴다.
@@ -193,28 +187,6 @@ namespace sw
          *          투명 꼬리는 프레임마다 다시 정렬되어 칸이 흔들리므로 풀지 않는다(그 마커는 월드 점을 쓴다).
          */
         optional<uint32> findOpaqueInstanceSlot( uint32 primitiveIndex ) const;
-        /** @brief 불투명 배치 구간을 반환합니다. */
-        vector_reference<const GPUMeshBatch> getOpaqueBatches() const { return _snapshot.getOpaqueBatches(); }
-        /** @brief 투명 배치 구간을 반환합니다. */
-        vector_reference<const GPUMeshBatch> getTransparentBatches() const { return _snapshot.getTransparentBatches(); }
-        /** @brief 방출기마다의 입자 그리기(주 시점에서 먼 것부터)를 반환합니다. */
-        const vector<GPUParticleBatch>& getParticleBatches() const { return _snapshot._listParticleBatch; }
-        /** @brief 주 시점에서 입자 그리기의 메시 투명 배치 사이 자리(`getParticleBatches` 와 같은 순서)를 반환합니다. */
-        const vector<GPUTransparentParticleSlot>& getParticleSlots() const { return _snapshot._listParticleSlot; }
-        /** @brief GPU 로 시뮬레이션하는 메시 방출기들(배치 항목마다의 인스턴스 칸)을 반환합니다. */
-        const vector<GPUVFXMeshEmitter>& getVFXMeshEmitters() const { return _snapshot._listVFXMeshEmitter; }
-        /** @brief 마지막 `computeViewTransparentOrders` 가 만든 추가 뷰마다의 투명 순서입니다. */
-        const vector<GPUViewTransparentOrder>& getViewTransparentOrders() const { return _snapshot._listViewTransparentOrder; }
-        /** @brief 셰이더 타입별 머티리얼 데이터 그룹(CPU 스냅샷)을 반환합니다. */
-        const vector<GPUMaterialGroup>& getMaterialGroups() const { return _snapshot.getMaterialGroups(); }
-        /** @brief 퍼뮤테이션 하나를 반환합니다. 인덱스가 없으면 nullptr 입니다. */
-        const GPUShaderPermutation* findShaderPermutation( uint32 index ) const
-        {
-            const vector<GPUShaderPermutation>* pList = _snapshot._pListShaderPermutation.get();
-            return ( pList != nullptr && index < pList->size() ) ? &( *pList )[index] : nullptr;
-        }
-        /** @brief 마지막 populateFromScene 이 CPU 스냅샷을 바꿨으면 true 를 반환합니다. 내보내면 다시 false 가 됩니다. */
-        bool isCPUSnapshotDirty() const { return _snapshot._bCPUDirty != SW_FALSE; }
 
     private:
         /** @brief 이번 프레임 수집의 입력입니다(레지스트리 목록과 지난 프레임과의 같음 여부). `populateMeshesFromScene` 이 한 번 정합니다. */
