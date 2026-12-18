@@ -402,10 +402,7 @@ namespace sw
         {
             if ( MaterialPacking::isTextureType( prop._type ) == false || prop._assetPath.empty() )
                 continue;
-            // _value 도 비운다. setTextureParameter 가 인덱스를 문자열로도 남기므로, 그대로 두면
-            // 다음 패킹이 이미 해제된 인덱스를 숫자 오버라이드로 복원한다.
-            prop._textureIndex = kInvalidDescriptorIndex;
-            prop._value.clear();
+            prop._textureIndex = kInvalidDescriptorIndex; // 놓은 텍스처의 번호를 다음 패킹이 쓰지 않게 한다. 저작 값(`_value`)은 그대로다
         }
     }
 
@@ -820,10 +817,10 @@ namespace sw
         MaterialProperty* pProp = findProperty( name );
         if ( pProp == nullptr )
             return false;
-        if ( MaterialPacking::isTextureType( pProp->_type ) == false && pProp->_shaderType != MaterialPropertyKind::Uint )
+        if ( MaterialPacking::isTextureType( pProp->_type ) == false )
             return false;
+        // 실행 중의 번호는 `_textureIndex` 에만 둔다(패킹이 먼저 읽는다). `_value` 는 저작 값이라 저장(`saveToString`)이 그대로 쓴다 — 번호를 섞지 않는다.
         pProp->_textureIndex = shaderTextureIndex;
-        pProp->_value        = to_string( shaderTextureIndex );
         if ( MaterialPacking::packPropertyIntoBuffer( *pProp, _data._bytes ) == false )
             return false;
         _bufferGeneration.bump( this );

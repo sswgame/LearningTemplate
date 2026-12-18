@@ -430,6 +430,19 @@ SW_TEST_CASE( MaterialRenderStateTest, TextureCountAboveEmulatedSlotsIsLoadError
 }
 
 /**
+ * @brief [MaterialRenderStateTest] 실행 중에 담은 텍스처 번호는 저장한 글에 들지 않는다 — 저작 값 칸(`value`)은 파일의 값 그대로다.
+ * @details 변이: setTextureParameter 가 번호를 `_value` 에도 적으면 저장한 글에 value="777" 이 들어 단언이 진다.
+ */
+SW_TEST_CASE( MaterialRenderStateTest, RuntimeTextureIndexStaysOutOfSavedText )
+{
+    shared_ptr<Material> material = Material::create();
+    SW_REQUIRE_TRUE( RenderStateTestUtil::load( *material, "", "<_properties><item name=\"_albedoMap\" type=\"Texture2D\"/></_properties>" ) );
+    SW_REQUIRE_TRUE( material->setTextureParameter( hashed_string( "_albedoMap" ), 777u ) );
+    const string saved = material->saveToString();
+    SW_EXPECT_TRUE( saved.find( "777" ) == string::npos );
+}
+
+/**
  * @brief [MaterialRenderStateTest] 표면 모델은 셰이더 define 을 낸다 — 포워드 전용 모델(툰 · 머리카락 · 자체 조명)은 `MATERIAL_FORWARD_ONLY` 도 모델이 낸다(G버퍼 패스가 뺀다).
  *        저장한 글을 다시 읽어도 같은 모델 · 같은 변형이다.
  */
