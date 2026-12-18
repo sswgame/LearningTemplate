@@ -32,18 +32,15 @@ namespace sw
         , _mapLoginConnectionToCall{}
         , _listCompletionScratch{}
         , _listEventScratch{}
-        , _listBusSubscription{}
         , _metricRegistry{ metricRegistry }
         , _relayLog{ metricRegistry }
         , _presence{}
         , _sessionControl{ *this }
         , _settings{}
         , _pLoginLogic{ nullptr }
-        , _pHost{ nullptr }
         , _now{ 0 }
         , _nextDelete{ 0 }
         , _nextRefresh{ 0 }
-        , _bHostAttached{ SW_FALSE }
     {
         setReady( false );
     }
@@ -70,7 +67,7 @@ namespace sw
         _mapAccountToSession.clear();
         _mapAccountToReasonCode.clear();
         _mapLoginConnectionToCall.clear();
-        _listBusSubscription.clear();
+        detachFromHost();
         _presence.shutdown();
         _pLoginLogic = nullptr;
     }
@@ -78,10 +75,8 @@ namespace sw
     void AccountService::onHostShutdown( OnlineServiceHost& host )
     {
         (void)host;
-        _listBusSubscription.clear(); // attachHost 가 건 구독을 같은 짝에서 푼다(다른 키트 서버와 같이)
-        _presence.detach();           // 캐시 응답은 호스트가 이미 Unavailable 로 회수했다
-        _bHostAttached = SW_FALSE;
-        _pHost         = nullptr;
+        detachFromHost();   // attachHost 가 건 구독을 같은 짝에서 푼다(다른 키트 서버와 같이)
+        _presence.detach(); // 캐시 응답은 호스트가 이미 Unavailable 로 회수했다
     }
 
     uint16 AccountService::validateRequest( OnlineServiceHost& host, const OnlineCallContext& context )
@@ -223,7 +218,7 @@ namespace sw
     void AccountService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
         _now = now;
-        if ( _bHostAttached == SW_FALSE )
+        if ( getAttachedHost() == nullptr )
             attachHost( host );
         _calls.publishPendingCount();
         _pLoginLogic->update( now );
@@ -306,8 +301,9 @@ namespace sw
     {
         (void)_logins.track( callID, 0, [this, call]( const LoginCompletion& completion )
         {
-            if ( _pHost != nullptr )
-                handleCompletion( *_pHost, call, completion );
+            OnlineServiceHost* const pHost = getAttachedHost();
+            if ( pHost != nullptr )
+                handleCompletion( *pHost, call, completion );
         } ); // 호출 번호는 겹치지 않는다
     }
 
@@ -463,13 +459,13 @@ namespace sw
 
     void AccountService::attachHost( OnlineServiceHost& host )
     {
-        _bHostAttached = SW_TRUE;
-        _pHost         = &host;
         _presence.attach( &host, _relayLog );
         if ( _presence.isEnabled() == false )
-            return; // 서버가 한 대이다
-        _listBusSubscription.push_back( host.subscribeServerBus( AccountBus::kRevokeTopic.getName(), this ) );
-        _listBusSubscription.push_back( host.subscribeServerBus( CacheAccountPresence::makePushTopic( host.getServerBus()->getServerID() ), this ) );
+        {
+            attachToHost( host ); // 서버가 한 대이거나 캐시가 없다. 주제는 접속 상태가 켜질 때만 듣는다
+            return;
+        }
+        attachToHost( host, { AccountBus::kRevokeTopic.getName(), CacheAccountPresence::makePushTopic( host.getServerBus()->getServerID() ) } );
     }
 
     void AccountService::publishRemoteRevocations( OnlineServiceHost& host )

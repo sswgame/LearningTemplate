@@ -48,7 +48,6 @@ namespace sw
         void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message ) override;
 
     private:
-        void attachHost( OnlineServiceHost& host );
         /** @brief 새로 열린 이벤트 창의 시작 푸시를 지역 토픽으로 한 번 보냅니다(`LiveOpsPush`). 발송기가 없으면 버립니다. */
         void announceStarts( UnixMilliseconds now );
 
@@ -57,7 +56,5 @@ namespace sw
         vector<LiveEventStart>      _listStartScratch;
         LiveOpsLogic*               _pService;
         PushNotificationDispatcher* _pDispatcher;
-        OnlineServiceHost*          _pHost;           ///< 붙은 호스트이다(첫 서비스 틱에 붙는다). 붙었는지만 본다
-        Subscription                _busSubscription; ///< 버스 주제의 구독. 서버가 한 대면 비어 있다
     };
 } // namespace sw

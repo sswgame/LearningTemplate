@@ -160,17 +160,14 @@ namespace sw
         unordered_map<uint64, uint64>                _mapLoginConnectionToCall; ///< 로그인을 맡겨 두고 완료를 기다리는 연결(packed) → 호출 번호다 — 묶기 전이라 호스트의 연결 주체로는 겹친 로그인을 가리지 못한다
         vector<LoginCompletion>                      _listCompletionScratch;
         vector<LoginEvent>                           _listEventScratch;
-        vector<Subscription>                         _listBusSubscription; ///< 취소 주제와 이 서버의 알림 주제 구독(`attachHost`). 호스트가 내려가면 `onHostShutdown` 이 푼다
-        MetricRegistry&                              _metricRegistry;      ///< 호출 표 지표를 올린다(`initialize`)
-        OnlinePushRelayLog                           _relayLog;            ///< 다른 서버가 보낸 중계를 바꾸지 못한 일의 지표다. 접속 상태보다 오래 산다
+        MetricRegistry&                              _metricRegistry; ///< 호출 표 지표를 올린다(`initialize`)
+        OnlinePushRelayLog                           _relayLog;       ///< 다른 서버가 보낸 중계를 바꾸지 못한 일의 지표다. 접속 상태보다 오래 산다
         CacheAccountPresence                         _presence;
         SessionControl                               _sessionControl; ///< 세션 끊기 창구(`getSessionControl`)
         AccountServiceDesc                           _settings;
         LoginLogic*                                  _pLoginLogic;
-        OnlineServiceHost*                           _pHost; ///< 붙은 호스트(`attachHost` 가 잇고 `onHostShutdown` 이 놓는다)
         UnixMilliseconds                             _now;
         UnixMilliseconds                             _nextDelete;
         UnixMilliseconds                             _nextRefresh;
-        uint8                                        _bHostAttached;
     };
 } // namespace sw

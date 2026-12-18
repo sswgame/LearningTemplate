@@ -88,7 +88,6 @@ namespace sw
         , _settings{}
         , _pLedgerPolicy{ nullptr }
         , _presenceFinds{}
-        , _pHost{ nullptr }
         , _arrExpiredCounter{}
         , _now{ 0 }
         , _sweepJob{}
@@ -154,7 +153,7 @@ namespace sw
         _calls.abandonAll();
         _presenceFinds.unlink(); // 기다리던 찾기의 알림을 잃는다. 우편은 목록에 있다
         _store.linkStore( nullptr );
-        _pHost = nullptr;
+        detachFromHost();
     }
 
     void MailboxService::update( UnixMilliseconds now )
@@ -183,7 +182,7 @@ namespace sw
             }, [this]( const MailboxSweepStats& stats, ServiceStoreCompletion completion )
             { completeSweep( stats, completion ); } );
         }
-        if ( _pHost != nullptr && _notificationJob.tryStart( now ) )
+        if ( getAttachedHost() != nullptr && _notificationJob.tryStart( now ) )
         {
             const int32 batchCount = _settings._notificationBatchCount;
             _store.submit( [batchCount]( IServiceStoreConnection& connection )
@@ -202,7 +201,8 @@ namespace sw
         _notificationJob.finish();
         if ( result == ServiceStoreResult::Invalid )
             SW_LOG_ERROR_ID( "MailboxService.MailboxServiceNewMailNotification", "MailboxService: a new-mail notice record is corrupt - notices stop until it is fixed" );
-        if ( result != ServiceStoreResult::Ok || _pHost == nullptr )
+        OnlineServiceHost* const pHost = getAttachedHost();
+        if ( result != ServiceStoreResult::Ok || pHost == nullptr )
             return; // Conflict 는 다른 서버가 가져갔다. 그 밖은 다음 주기에 다시 한다
         if ( static_cast<int32>( inoutListNotification.size() ) == _settings._notificationBatchCount )
             _notificationJob.request(); // 더 있을 수 있으므로 다음 틱에 바로 다시 가져간다
@@ -212,7 +212,7 @@ namespace sw
             MailboxNewMail  newMail{ std::move( notification._mailKey ), std::move( notification._titleKey ) };
             BitWriter       body;
             const bool      bWritten = MailboxProtocol::MessageTypes::write( body, newMail );
-            if ( bWritten && _pHost->sendPush( accountID, MailboxMethod::NewMail::kKind, body ) )
+            if ( bWritten && pHost->sendPush( accountID, MailboxMethod::NewMail::kKind, body ) )
                 continue; // 이 서버에 붙어 있다
             const bool bFinding = _presenceFinds.findByAccount( accountID, accountID, [this, accountID, newMail = std::move( newMail )]( const AccountPresenceResult& result )
             { handleMailPresenceResult( accountID, result, newMail ); } );
@@ -258,7 +258,7 @@ namespace sw
 
     void MailboxService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        _pHost = &host;
+        attachToHost( host );
         update( now );
     }
 

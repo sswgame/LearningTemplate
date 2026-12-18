@@ -41,7 +41,6 @@ namespace sw
         , _mapAccountToGraceEnd{}
         , _presenceFinds{}
         , _pGroupChannels{ nullptr }
-        , _pHost{ nullptr }
         , _now{ 0 }
         , _reconnectGrace{ MatchmakingServiceInternal::kDefaultReconnectGrace }
     {
@@ -73,7 +72,7 @@ namespace sw
         _mapTopicSubscription.clear(); // 구독이 사라지며 버스 구독을 끊는다
         _calls.clear();
         setReady( false );
-        _pHost          = nullptr;
+        detachFromHost();
         _pPartyLobby    = nullptr;
         _pQueue         = nullptr;
         _pAgent         = nullptr;
@@ -84,7 +83,7 @@ namespace sw
     {
         (void)host;
         _mapTopicSubscription.clear();
-        _pHost = nullptr;
+        detachFromHost();
     }
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyCreate> call, const OnlineCallContext& context, const OnlineNoBody& request )
@@ -96,11 +95,12 @@ namespace sw
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyInvite> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
     {
         // 받는 계정이 어디에도 접속해 있지 않으면(없는 계정 포함) 초대 키 · 알림을 만들지 않는다. EOS 로비 초대처럼 받을 수 있는 상대에게만 보낸다
-        const AccountID        leaderID = context._accountID;
-        const AccountID        targetID = request._id;
-        StreamConnectionHandle localConnection;
-        const bool             bLocalTarget = _pHost != nullptr && _pHost->findConnection( targetID, localConnection );
-        const bool             bEmptyOrSelf = targetID == kInvalidAccountID || targetID == leaderID;
+        const AccountID                leaderID = context._accountID;
+        const AccountID                targetID = request._id;
+        StreamConnectionHandle         localConnection;
+        const OnlineServiceHost* const pHost        = getAttachedHost();
+        const bool                     bLocalTarget = pHost != nullptr && pHost->findConnection( targetID, localConnection );
+        const bool                     bEmptyOrSelf = targetID == kInvalidAccountID || targetID == leaderID;
         if ( bLocalTarget || bEmptyOrSelf )
         {
             _pPartyLobby->inviteToParty( leaderID, targetID, context._now, call._callID ); // 빈 · 자기 대상은 로직이 거절한다
@@ -197,7 +197,7 @@ namespace sw
     void MatchmakingService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
         _now = now;
-        if ( _pHost == nullptr )
+        if ( getAttachedHost() == nullptr )
             attachHost( host );
         if ( _pPartyLobby == nullptr || _pQueue == nullptr )
             return;
@@ -355,9 +355,10 @@ namespace sw
 
     void MatchmakingService::syncPartyChannel( AccountID recipientID, const PartySnapshot& party )
     {
-        StreamConnectionHandle connection;
-        const bool             bLocal    = _pHost != nullptr && _pHost->findConnection( recipientID, connection );
-        const bool             bSyncHere = _pGroupChannels != nullptr && bLocal && party._partyID != 0;
+        StreamConnectionHandle         connection;
+        const OnlineServiceHost* const pHost     = getAttachedHost();
+        const bool                     bLocal    = pHost != nullptr && pHost->findConnection( recipientID, connection );
+        const bool                     bSyncHere = _pGroupChannels != nullptr && bLocal && party._partyID != 0;
         if ( bSyncHere == false )
             return; // 다른 서버의 멤버는 그 서버가 맞춘다
         const bool bMember = VectorUtil::contains( party._listMemberID, recipientID );
@@ -381,7 +382,7 @@ namespace sw
 
     void MatchmakingService::attachHost( OnlineServiceHost& host )
     {
-        _pHost = &host;
+        attachToHost( host ); // 배정 주제는 큐 주제와 같은 맵에 둔다(`applyServerBusTopicChanges` 가 주제 → 구독 맵을 고친다)
         if ( _pAgent == nullptr || host.getServerBus() == nullptr )
             return; // 배정 받을 서버가 아니거나 서버가 한 대이다
         const string topic = _pAgent->getAssignTopic();
