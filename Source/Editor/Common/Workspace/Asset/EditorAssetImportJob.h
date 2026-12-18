@@ -11,6 +11,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
@@ -50,24 +51,12 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    /** @brief 원본 하나의 임포트 결과입니다. */
-    struct EditorAssetImportItemResult
-    {
-        string               _relativePath{};
-        bool                 _bRan{ false };         ///< 임포터를 불렀다(취소로 건너뛰었으면 false)
-        bool                 _bHandled{ false };     ///< 임포터가 원본으로 처리했다(false 면 호출한 쪽이 캐시를 다시 읽어야 한다)
-        vector<AbsolutePath> _listOverwriteTarget{}; ///< 덮게 될 제 산출물이 아닌 파일 — 있으면 임포트하지 않았다(가져간 쪽이 덮을지 묻는다, `AssetSourceBatchItem`)
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
     /** @brief 임포트 잡 한 번의 결과입니다. 입력 순서와 같습니다. */
     struct EditorAssetImportResult
     {
-        vector<EditorAssetImportItemResult> _listItem;
-        vector<string>                      _listDependent;      ///< 바뀐 파일을 입력으로 적은 원본(`AssetImportInputIndex`) — 가져간 쪽이 그 원본의 임포터로 다음 잡에 올린다
-        bool                                _bCanceled{ false }; ///< 취소를 만나 남은 원본을 건너뛰었다
+        vector<AssetSourceBatchItem> _listItem;           ///< 원본마다 임포터가 채운 결과. 덮을 파일이 있으면 가져간 쪽이 덮을지 묻는다
+        vector<string>               _listDependent;      ///< 바뀐 파일을 입력으로 적은 원본(`AssetImportInputIndex`) — 가져간 쪽이 그 원본의 임포터로 다음 잡에 올린다
+        bool                         _bCanceled{ false }; ///< 취소를 만나 남은 원본을 건너뛰었다
     };
 } // namespace sw::editor
 

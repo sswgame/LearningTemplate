@@ -795,7 +795,7 @@ namespace sw::editor
         size_t skippedCount{ 0 };
         for ( size_t index = 0; index < result._listItem.size(); ++index )
         {
-            const EditorAssetImportItemResult& itemResult = result._listItem[index];
+            const AssetSourceBatchItem& itemResult = result._listItem[index];
             if ( itemResult._bRan == false )
             {
                 // 취소로 건너뛴 원본 — 다시 올린다(그 사이 같은 원본이 또 올라왔으면 합쳐진다).
