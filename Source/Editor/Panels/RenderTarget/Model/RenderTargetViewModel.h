@@ -14,6 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h"
 
 #include "Engine/Graphics/Debug/RenderTargetInfo.h"
@@ -115,8 +116,6 @@ namespace sw::editor
         bool hasSnapshot() const;
         /** @brief 고른 타깃의 ImGui 텍스처 등록을 현재 선택에 맞춥니다. */
         void syncPreviewTexture();
-        /** @brief 등록한 미리보기 텍스처를 해제합니다. 여러 번 불러도 안전합니다. */
-        void releasePreviewTexture();
         /** @brief 스냅샷을 다시 읽을 때가 되었으면 요청하고, 도착한 결과를 받아 미리보기 이미지를 다시 만듭니다. */
         void syncSnapshot();
         /** @brief 스냅샷으로 미리보기 RGBA8 텍스처를 다시 만듭니다. */
@@ -133,10 +132,8 @@ namespace sw::editor
         string _selectedName;
         /** @brief 마지막으로 읽은 레지스트리 세대입니다. 값이 같으면 다시 읽지 않습니다. */
         uint64 _lastGeneration;
-        /** @brief ImGui 에 등록한 미리보기 텍스처 id 입니다. 선택이 바뀌면 해제하고 다시 등록합니다. */
-        void* _pPreviewTextureID;
-        /** @brief 그 id 가 가리키는 RHI 텍스처 핸들입니다. 같으면 다시 등록하지 않습니다. */
-        RHITextureHandle _previewTexture;
+        /** @brief 고른 타깃의 ImGui 등록입니다. 선택이 바뀌면 놓고 다시 등록합니다. */
+        EditorViewImageSlot _previewImage;
 
         RenderTargetViewParams _viewParams;
         /** @brief 고른 타깃을 CPU 로 읽은 마지막 결과입니다. `_texture` 가 고른 타깃과 다르면 쓰지 않습니다. */

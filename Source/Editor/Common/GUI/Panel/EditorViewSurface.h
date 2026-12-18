@@ -40,16 +40,37 @@ namespace sw::editor
         static void recordFocusedView( EditorViewKind kind );
         /** @brief 뷰 @p kind 의 스크린숏을 찍습니다(다음 프레임에 저장한다). */
         static void captureScreenshot( EditorViewKind kind );
-        /** @brief RHI 텍스처 @p texture 를 ImGui 이미지로 등록합니다(렌더 타깃 미리보기 · UI 미리보기). 렌더러가 아직 없거나 텍스처가 0 이면 nullptr 입니다(다음 프레임에 다시 부른다). */
-        static void* registerImage( RHITextureHandle texture );
-        /** @brief `registerImage` 가 준 id 를 돌려줍니다. 에디터 범위가 먼저 내려갔으면 아무것도 하지 않습니다. */
-        static void unregisterImage( void* pTextureID );
-        /**
-         * @brief RHI 텍스처 @p texture 를 ImGui 이미지로 등록하고 UI 캡처에서 뺍니다(게임 뷰 위 개발 겹치기). 렌더러가 아직 없으면 nullptr 입니다(다음 프레임에 다시 부른다).
-         * @details 받은 id 는 `unregisterOverlayTexture` 로 돌려준다.
-         */
-        static void* registerOverlayTexture( RHITextureHandle texture );
-        /** @brief `registerOverlayTexture` 가 준 id 를 돌려줍니다. 에디터 범위가 먼저 내려갔으면 아무것도 하지 않습니다. */
-        static void unregisterOverlayTexture( void* pTextureID );
+    };
+
+    /** @brief `EditorViewImageSlot` 이 등록하는 이미지의 쓰임입니다. 색 공간과 UI 캡처 여부를 정한다. */
+    enum class EditorViewImageUse : uint8
+    {
+        Canvas,      ///< Canvas 가 감마 공간에 그린 신호(UI 미리보기)
+        Overlay,     ///< `Canvas` 와 같되 UI 캡처에서 뺀다(게임 뷰 위 개발 겹치기)
+        DebugTarget, ///< 색 공간을 모르는 렌더 그래프 첨부(렌더 타깃 창, 담긴 값 그대로)
+    };
+
+    /**
+     * @class EditorViewImageSlot
+     * @brief 패널 · 뷰모델이 든 ImGui 이미지 등록 하나입니다(RHI 텍스처와 받은 id). 텍스처가 바뀌면 옛 id 를 놓고 다시 등록한다.
+     * @details 렌더러가 아직 없거나 렌더 스레드가 텍스처를 아직 만들지 않았으면 id 가 비고, 다음 `sync` 가 다시 등록한다.
+     *          사라질 때 놓지 않는다. 주인이 `shutdown` 에서 `release` 를 부른다(에디터 범위가 먼저 내려가면 놓을 상대가 없다).
+     */
+    class SW_EDITOR_API EditorViewImageSlot
+    {
+    public:
+        explicit EditorViewImageSlot( EditorViewImageUse use );
+
+        /** @brief 등록을 @p texture 에 맞춥니다. 0 이면 놓기만 한다. 프레임마다 그리기 앞에서 부른다. */
+        void sync( RHITextureHandle texture );
+        /** @brief 등록을 놓습니다. 여러 번 불러도 된다. 에디터 범위가 먼저 내려갔으면 id 만 비운다. */
+        void release();
+        /** @brief ImGui 이미지 id 입니다. 등록하지 못했으면 nullptr 입니다. */
+        void* getTextureID() const { return _pTextureID; }
+
+    private:
+        void*              _pTextureID;
+        RHITextureHandle   _texture; ///< 그 id 의 RHI 텍스처
+        EditorViewImageUse _use;
     };
 } // namespace sw::editor

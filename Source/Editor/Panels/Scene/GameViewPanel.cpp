@@ -34,44 +34,23 @@ namespace sw::editor
 
     GameViewPanel::GameViewPanel()
         : _model{}
-        , _pDevOverlayTextureID{ nullptr }
-        , _devOverlayTexture{ 0 }
+        , _devOverlayImage{ EditorViewImageUse::Overlay }
     {
     }
 
     void GameViewPanel::shutdown()
     {
-        releaseDevOverlayTexture();
-    }
-
-    void GameViewPanel::releaseDevOverlayTexture()
-    {
-        if ( _pDevOverlayTextureID == nullptr )
-            return;
-        EditorViewSurface::unregisterOverlayTexture( _pDevOverlayTextureID );
-        _pDevOverlayTextureID = nullptr;
-        _devOverlayTexture    = nullptr;
-    }
-
-    void GameViewPanel::syncDevOverlayTexture()
-    {
-        const RHITextureHandle texture     = GameViewModel::findDevOverlayTexture();
-        const bool             bRegistered = _pDevOverlayTextureID != nullptr || texture == nullptr;
-        if ( texture == _devOverlayTexture && bRegistered )
-            return;
-        releaseDevOverlayTexture();
-        _pDevOverlayTextureID = EditorViewSurface::registerOverlayTexture( texture ); // 겹치기가 없거나 렌더 스레드가 아직 만들지 않았으면 nullptr(다음 프레임)
-        _devOverlayTexture    = _pDevOverlayTextureID != nullptr ? texture : RHITextureHandle{ 0 };
+        _devOverlayImage.release();
     }
 
     void GameViewPanel::drawDevOverlay( const float2& imagePosition, const float2& imageSize )
     {
         // 렌더 텍스처는 겹치기가 처음 실린 뒤 캐시에 남는다(내용이 빈 프레임도 지운 채로 남는다) — 겹치기가 없으면 투명이라 그려도 보이지 않는다.
-        syncDevOverlayTexture();
+        _devOverlayImage.sync( GameViewModel::findDevOverlayTexture() );
         const bool bEmptyImage = imageSize._x <= 1.0f || imageSize._y <= 1.0f;
-        if ( _pDevOverlayTextureID == nullptr || bEmptyImage )
+        if ( _devOverlayImage.getTextureID() == nullptr || bEmptyImage )
             return;
-        ImGui::GetWindowDrawList()->AddImage( reinterpret_cast<ImTextureID>( _pDevOverlayTextureID ), ImVec2{ imagePosition._x, imagePosition._y },
+        ImGui::GetWindowDrawList()->AddImage( reinterpret_cast<ImTextureID>( _devOverlayImage.getTextureID() ), ImVec2{ imagePosition._x, imagePosition._y },
                                               ImVec2{ imagePosition._x + imageSize._x, imagePosition._y + imageSize._y } );
     }
 

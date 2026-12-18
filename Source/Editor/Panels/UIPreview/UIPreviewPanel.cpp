@@ -120,8 +120,7 @@ namespace sw::editor
         /** @brief 모델이 문서 dirty 를 바꿀 때 부릅니다(패널의 dirty 가 원본 하나다). */
         void setDocumentDirty( bool bDirty );
         /** @brief 렌더 텍스처를 ImGui 텍스처로 등록합니다(핸들이 바뀌면 다시). */
-        void syncTexture();
-        void releaseTexture();
+        void releaseTexture() { _image.release(); }
         void drawToolbar();
         void drawLanguageCombo();
         void drawInteractionBar( UIScreen& screen );
@@ -163,8 +162,7 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax64> _treeFilter;          ///< 위젯 목록 검색어
         string                                 _slotDragBaseline;    ///< 슬롯 손잡이를 끌기 시작할 때의 `_slot` 텍스트
         string                                 _slotFieldBaseline;   ///< Slot 필드 컨트롤을 끌기 시작할 때의 `_slot` 텍스트
-        void*                                  _pTextureID;          ///< ImGui 텍스처 id(이 패널 소유)
-        RHITextureHandle                       _texture;             ///< 그 id 의 RHI 텍스처
+        EditorViewImageSlot                    _image;               ///< 미리보기 화면의 ImGui 등록(이 패널 소유)
         optional<uint32>                       _slotDragOrdinal;     ///< 슬롯 손잡이를 끄는 위젯의 문서 순서 번호(고른 위젯이 없으면 비어 있다)
         EditorTimelineState                    _animationTimeline;   ///< 애니메이션 시간 막대(`EditorTimeline` 눈금자)의 입력 칸 상태
         bool                                   _bShowLayout;         ///< 레이아웃 사각형을 겹쳐 그린다 NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
@@ -252,8 +250,7 @@ namespace sw::editor
         , _treeFilter{}
         , _slotDragBaseline{}
         , _slotFieldBaseline{}
-        , _pTextureID{ nullptr }
-        , _texture{ 0 }
+        , _image{ EditorViewImageUse::Canvas }
         , _slotDragOrdinal{}
         , _animationTimeline{}
         , _bShowLayout{ true }
@@ -283,25 +280,6 @@ namespace sw::editor
     {
         releaseTexture();
         _model.shutdown();
-    }
-
-    void UIPreviewPanel::releaseTexture()
-    {
-        if ( _pTextureID == nullptr )
-            return;
-        EditorViewSurface::unregisterImage( _pTextureID );
-        _pTextureID = nullptr;
-        _texture    = nullptr;
-    }
-
-    void UIPreviewPanel::syncTexture()
-    {
-        const RHITextureHandle texture = _model.findTargetTexture();
-        if ( texture == _texture && _pTextureID != nullptr )
-            return;
-        releaseTexture();
-        _pTextureID = EditorViewSurface::registerImage( texture ); // 렌더 스레드가 아직 만들지 않았으면 nullptr(다음 프레임)
-        _texture    = _pTextureID != nullptr ? texture : RHITextureHandle{ 0 };
     }
 
     bool UIPreviewPanel::canSaveDocument() const
@@ -974,7 +952,7 @@ namespace sw::editor
                                                  TextArgumentList().addText( "width", width.c_str() ).addText( "height", height.c_str() ).addText( "scale", scale.c_str() ) );
             ImGui::TextDisabled( "%s", hint.c_str() );
         }
-        if ( _pTextureID == nullptr )
+        if ( _image.getTextureID() == nullptr )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorUIPreview", "WaitingForTexture" ) );
             return;
@@ -983,7 +961,7 @@ namespace sw::editor
         const float2 drawSize = UIPreviewLogic::fitImage( viewport._physicalSize, float2{ avail.x, avail.y } );
         const ImVec2 cursor   = ImGui::GetCursorScreenPos();
         const float2 origin{ cursor.x, cursor.y };
-        EditorWidgets::image( _pTextureID, EditorSize::measured( drawSize._x, drawSize._y ) );
+        EditorWidgets::image( _image.getTextureID(), EditorSize::measured( drawSize._x, drawSize._y ) );
         const bool bImageHovered = ImGui::IsItemHovered();
         EditorAutomationMarks::record( "uipreview.image" );
         string draggedType;
@@ -1058,7 +1036,7 @@ namespace sw::editor
         drawToolbar();
         _model.syncPreview( getLoadedAssetPath() ); // 렌더 텍스처를 바꾸면 그 전에 releaseTexture 를 부른다
         _model.syncLanguage();
-        syncTexture();
+        _image.sync( _model.findTargetTexture() );
         UIScreen* pScreen = _model.findPreviewScreen();
         if ( pScreen != nullptr )
         {
@@ -1094,6 +1072,6 @@ namespace sw::editor
         }
         ImGui::SameLine();
         drawImage( *pScreen );
-        _model.updateWatchValues( pScreen, isDocumentDirty(), _pTextureID != nullptr );
+        _model.updateWatchValues( pScreen, isDocumentDirty(), _image.getTextureID() != nullptr );
     }
 } // namespace sw::editor
