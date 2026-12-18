@@ -100,6 +100,16 @@ namespace sw
         int64                       _score{ 0 }; ///< Submit 과 StatChange 의 적용 뒤 값이다
         LeaderboardServiceResult    _result{ LeaderboardResult::Ok };
         LeaderboardOperation        _operation{ LeaderboardOperation::Submit };
+
+        /** @brief 요청 태그 · 종류 · 결과를 채운 완료입니다. 나머지 칸(목록 · 커서 · 기간)은 부르는 쪽이 채운다. */
+        static LeaderboardCompletion make( uint64 requestTag, LeaderboardOperation operation, LeaderboardServiceResult result )
+        {
+            LeaderboardCompletion completion;
+            completion._requestTag = requestTag;
+            completion._operation  = operation;
+            completion._result     = result;
+            return completion;
+        }
     };
 } // namespace sw
 
@@ -261,14 +271,9 @@ namespace sw
         /** @brief 저장소 일의 완료입니다. */
         void applyScoreWrite( const string& boardID, uint64 periodID, AccountID accountID, const string& displayName, int64 finalScore, bool bApplied,
                               LeaderboardServiceResult result, uint64 requestTag, LeaderboardOperation operation, UnixMilliseconds now );
-        void applyStats( uint64 requestTag, LeaderboardServiceResult result, vector<LeaderboardStat>&& listStat, string&& nextCursor );
         void applyStatCache( AccountID accountID, bool bReadOk, ServiceStoreCompletion completion, vector<LeaderboardStat>&& listStat );
         void applyRebuildRead( const string& rankKey, vector<LeaderboardScoreRow>&& listScore, bool bReadOk );
         void applyAchievementUnlock( AccountID accountID, const AchievementState& achievement, bool bUnlocked );
-        void applyAchievements( uint64 requestTag, LeaderboardServiceResult result, vector<AchievementState>&& listAchievement, string&& nextCursor );
-        void applyAchievementProgress( uint64 requestTag, LeaderboardServiceResult result, vector<AchievementProgress>&& listProgress );
-        void applyScores( uint64 requestTag, uint64 periodID, LeaderboardServiceResult result, vector<LeaderboardEntry>&& listEntry );
-        void applySeasonResult( uint64 requestTag, uint32 seasonID, LeaderboardServiceResult result, const LeaderboardEntry& entry );
         /** @brief 정산의 순위 읽기가 끝났습니다. 순위대로 정렬한 점수를 받아 첫 페이지를 맡깁니다. */
         void applySettlementRanking( uint64 settlementID, bool bReadOk, vector<LeaderboardScoreRow>&& listRanked );
         /** @brief 정산 페이지 하나가 끝났습니다. 다 썼으면 다음 페이지를, 실패했거나 끝이면 정산을 마칩니다. */
@@ -317,6 +322,8 @@ namespace sw
             size_t                      _nextIndex{ 0 }; ///< 다음 페이지의 첫 사람(0 부터, 순위 - 1)
         };
 
+        /** @brief 보드 @p boardID 의 지금 기간 순위 읽기 @p read 를 시작합니다. 모르는 보드는 UnknownBoard, 범위 밖 요청(@p bInRange 가 false)은 잘못된 요청으로 끝납니다. */
+        void startBoardRead( PendingRead read, string_view boardID, bool bInRange, UnixMilliseconds now );
         void startRead( const PendingRead& read );
         void onReadyReply( const PendingRead& read, const CacheReply& reply );
         void onRankReply( uint64 queryID, const CacheReply& reply );

@@ -5,6 +5,7 @@
  *          점수는 서버 게임 로직이 낸다. 클라이언트 제출은 보드마다 `_bClientSubmit` 을 켠 보드만 받으며, 위조를 감수하는 캐주얼과 싱글 기록용이라는 것이 사용자가 정한 방침이다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -131,6 +132,9 @@ namespace sw
         LeaderboardReset _reset{ LeaderboardReset::None };
         PROPERTY()
         bool _bClientSubmit{ false }; ///< true 이면 클라이언트의 점수 제출을 받는다
+
+        /** @brief 시즌 id @p seasonID 의 시즌입니다. 없으면 nullptr 입니다. */
+        [[nodiscard]] const LeaderboardSeason* findSeason( uint64 seasonID ) const { return VectorUtil::findBy<&LeaderboardSeason::_seasonID>( _listSeason, seasonID ); }
     };
 } // namespace sw
 
