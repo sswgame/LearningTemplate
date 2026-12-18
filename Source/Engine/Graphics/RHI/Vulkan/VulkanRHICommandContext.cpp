@@ -194,7 +194,7 @@ namespace sw
         else
             _pDevice->transitionTextureLayout( cmd, *pSourceRecord, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         // 대상 백버퍼의 앞 레이아웃은 UNDEFINED 로 둔다. 복사가 전체를 덮어 내용을 버려도 되고, 아직 한 번도 present 하지 않은 이미지(실제로 UNDEFINED)에도 맞다.
-        // PRESENT_SRC 로 못박으면 첫 프레임에 검증 레이어가 "PRESENT_SRC 를 기대했는데 UNDEFINED" 를 찍는다(RenderPassGPUTest.FusedPostChainMatchesStaged).
+        // PRESENT_SRC 로 못박으면 첫 프레임에 검증 레이어가 "PRESENT_SRC 를 기대했는데 UNDEFINED" 를 찍는다(옛 RenderPassGPUTest.FusedPostChainMatchesStaged 에서 드러났고, 그 테스트는 3f70e665f3 에서 지웠다).
         if ( bDestinationBack )
             _pDevice->transitionImageLayout( cmd, backImage, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         else

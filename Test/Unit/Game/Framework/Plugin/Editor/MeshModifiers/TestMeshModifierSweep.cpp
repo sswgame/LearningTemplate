@@ -11,6 +11,7 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 
@@ -256,6 +257,26 @@ SW_TEST_CASE( MeshModifierSweepTest, CollisionDeformPushesOutOfEachShape )
         const float3& before = original._listPosition[index];
         const float3  lifted{ before._x, MathUtil::max( before._y, 0.0f ), before._z };
         SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( plane._listPosition[index], lifted ) );
+    }
+}
+
+// GPU 종류 표와 등록이 맞물린다: supportsGPU 인 모디파이어는 표에 있고(없으면 make 가 조용히 CPU 로 떨어진다), 표의 id 는 모두 등록돼 있다(오타).
+// 묶음(카테고리 Group — Deformable · World Warp)은 제 기록 없이 하위 스택을 잇는 것이라 표에 없다. 번호와 표 위치는 MeshModifierGPUProgram.cpp 의 static_assert 가 본다.
+SW_TEST_CASE( MeshModifierSweepTest, GPUKindTableMatchesTheRegistrations )
+{
+    vector<const MeshModifierRegistration*> listRegistration;
+    MeshModifierRegistry::getRegistrations( listRegistration );
+    for ( const MeshModifierRegistration* pRegistration : listRegistration )
+    {
+        const unique_ptr<MeshModifier> modifier = MeshModifierRegistry::create( pRegistration->_pID );
+        SW_REQUIRE_TRUE( modifier != nullptr );
+        const bool bGroup = string_view( pRegistration->_pCategory ) == "Group";
+        if ( modifier->supportsGPU() && bGroup == false )
+            SW_EXPECT_TRUE_MSG( MeshModifierGPUProgram::findKind( pRegistration->_pID ).has_value(), pRegistration->_pID );
+    }
+    for ( uint32 kind = 0; kind < MeshModifierGPUProgram::getKindCount(); ++kind )
+    {
+        SW_EXPECT_TRUE( MeshModifierRegistry::findRegistration( MeshModifierGPUProgram::getKindTypeID( kind ) ) != nullptr );
     }
 }
 

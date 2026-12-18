@@ -452,7 +452,7 @@
 // 굽는 쪽(MeshVertexAnimation · GPUVertexAnimationPool)과 읽는 쪽(binding.hlsli)이 같아야 한다.
 #define SW_VERTEX_ANIMATION_HEADER_WORDS      10u
 #define SW_VERTEX_ANIMATION_WORDS_PER_ELEMENT 2u
-// 거스트너 파도 칸 수. 부력 · 수면 질의(WaterWaveMath)가 CPU 에서 같은 식을 다시 계산한다(RenderPassGPUTest.WaterWaveShaderMatchesCPU).
+// 거스트너 파도 칸 수. 부력 · 수면 질의(WaterWaveMath)가 CPU 에서 같은 식(gerstner.hlsli 공유 헤더)을 다시 계산한다.
 #define SW_GERSTNER_WAVE_COUNT 4
 // 방향광 캐스케이드 상한 — PassCB 의 g_ShadowCascade0..3 넷이다. 그림자 아틀라스의 네 사분면에 하나씩 든다(DirectionalShadowProjection).
 #define SW_SHADOW_CASCADE_MAX 4u
