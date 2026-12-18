@@ -97,7 +97,7 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
     EditorCommandDesc single;
     single._id               = "test.renameOne";
     single._edit             = EditorCommandEdit::NoScene;
-    single._contextMenuKind  = EditorCommandTargetKind::GameObject;
+    single._contextMenu  = EditorCommandTargetKind::GameObject;
     single._contextMenuOrder = 20;
     single._action           = []( const EditorCommandTarget& /*target*/ ) {};
     single._enabledPredicate = []( const EditorCommandTarget& target )
@@ -107,7 +107,7 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
     EditorCommandDesc always;
     always._id               = "test.copy";
     always._edit             = EditorCommandEdit::NoScene;
-    always._contextMenuKind  = EditorCommandTargetKind::GameObject;
+    always._contextMenu  = EditorCommandTargetKind::GameObject;
     always._contextMenuOrder = 10;
     always._action           = []( const EditorCommandTarget& /*target*/ ) {};
     registry.registerCommands( { always } );
@@ -115,7 +115,7 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
     EditorCommandDesc otherKind;
     otherKind._id              = "test.assetOnly";
     otherKind._edit            = EditorCommandEdit::NoScene;
-    otherKind._contextMenuKind = EditorCommandTargetKind::Asset;
+    otherKind._contextMenu = EditorCommandTargetKind::Asset;
     otherKind._action          = []( const EditorCommandTarget& /*target*/ ) {};
     registry.registerCommands( { otherKind } );
 

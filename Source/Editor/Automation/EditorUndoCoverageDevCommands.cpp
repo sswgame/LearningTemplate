@@ -46,13 +46,13 @@ namespace sw::editor
                 outListTarget.clear();
                 // 명령 자신의 맥락 종류(맥락 메뉴 명령은 등록이 종류를 정하지 않아 None 일 수 있다 — 그래서 아래 후보를 종류와 상관없이 더한다).
                 EditorCommandTarget base{};
-                base._kind = desc._contextMenuKind;
-                if ( desc._contextMenuKind == EditorCommandTargetKind::GameObject )
+                base._kind = desc._contextMenu;
+                if ( desc._contextMenu == EditorCommandTargetKind::GameObject )
                     base._listSelectedID = listSelectedID;
-                if ( desc._contextMenuKind == EditorCommandTargetKind::Viewport )
+                if ( desc._contextMenu == EditorCommandTargetKind::Viewport )
                     base._bHasWorldPosition = true; // 원점 — 뷰포트 빈 곳 메뉴가 바닥 평면과 만난 점을 주는 자리
                 outListTarget.push_back( base );
-                if ( desc._contextMenuKind == EditorCommandTargetKind::Viewport )
+                if ( desc._contextMenu == EditorCommandTargetKind::Viewport )
                     return;
                 // 오브젝트: 선택 전체 → 하나씩(누른 항목).
                 EditorCommandTarget all{};

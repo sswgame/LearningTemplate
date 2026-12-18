@@ -261,7 +261,7 @@ namespace sw::editor
         vector<uint32> listIndex;
         for ( uint32 index = 0; index < static_cast<uint32>( _listCommand.size() ); ++index )
         {
-            if ( _listCommand[index]._contextMenuKind == kind )
+            if ( _listCommand[index]._contextMenu == kind )
                 listIndex.push_back( index );
         }
         VectorUtil::sort<SortStability::Stable>( listIndex, [this]( uint32 lhsIndex, uint32 rhsIndex )
@@ -317,7 +317,7 @@ namespace sw::editor
                     outReport += "\n";
                 }
 
-                const bool bSameContextSlot = desc._contextMenuKind != EditorCommandTargetKind::None && desc._contextMenuKind == other._contextMenuKind &&
+                const bool bSameContextSlot = desc._contextMenu != EditorCommandTargetKind::None && desc._contextMenu == other._contextMenu &&
                                               desc._contextMenuOrder == other._contextMenuOrder;
                 if ( bSameContextSlot )
                 {
@@ -363,9 +363,9 @@ namespace sw::editor
     void EditorCommandSubsystem::formatMenuLabel( const EditorCommandDesc& desc, StringBuilder<constant::buffer::kMax128>& outLabel )
     {
         outLabel.clear();
-        if ( desc._iconName.empty() == false )
+        if ( desc._icon.empty() == false )
         {
-            outLabel.append( EditorIconGlyphTable::findGlyphByName( desc._iconName.c_str() ) );
+            outLabel.append( EditorIconGlyphTable::findGlyphByName( desc._icon.c_str() ) );
             outLabel.append( "  " );
         }
         outLabel.append( desc._label.c_str() );

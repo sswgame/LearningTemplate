@@ -13,6 +13,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Editor/Common/Commands/EditorCommandInfo.h"
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/EditorExtensionRegistration.h"
 #include "Editor/Common/EditorSubsystem.h"
@@ -73,41 +74,18 @@ namespace sw::editor
 namespace sw::editor
 {
     /**
-     * @brief 에디터 커맨드 하나의 정의입니다.
-     * @details 한 커맨드는 메뉴바, 전역 단축키, 커맨드 팔레트의 최대 세 곳에 나타난다. 곳마다 따로 적으면 서로 어긋나므로
-     *          정의는 여기에 한 번만 둔다.
+     * @brief 에디터 커맨드 하나의 정의입니다. 표시 · 배치 칸은 데이터 줄(`EditorCommandInfo`)을 물려받고, 보이는 글(이름 · 툴팁 · 설명)은 지금 언어로 바꾼 값이다.
+     * @details 한 커맨드는 메뉴바, 전역 단축키, 커맨드 팔레트의 최대 세 곳에 나타난다. 곳마다 따로 적으면 서로 어긋나므로 정의는 여기에 한 번만 둔다.
+     *          입력 맵 액션(`_inputAction`)은 액션 이름만 든다 — 키 · 범위 · 재배치는 입력 맵이 정한다(`docs/agents/EditorUI.md` 입력 절).
+     *          메뉴 순서(`_menuOrder` · `_contextMenuOrder`)는 백의 자리(`commandmenu::kGroupSpan`)가 바뀌는 위치에 구분선이 들어가고, 메뉴바의 메뉴끼리 차례도 가장 작은 값으로 정한다.
+     *          맥락 메뉴 종류(`_contextMenu`)는 대상 종류다 — 같은 종류는 어느 패널에서 열어도 같은 메뉴다(`EditorUI.md` R5).
      */
-    struct SW_EDITOR_API EditorCommandDesc
+    struct SW_EDITOR_API EditorCommandDesc : EditorCommandInfo
     {
-        string _id;       ///< "scene.save" 처럼 점으로 구분한 고유 id
-        string _label;    ///< 메뉴와 팔레트에 보이는 이름
-        string _iconName; ///< 메뉴 라벨 앞에 붙는 아이콘 이름(아이콘 표 — 그릴 때 찾는다). 비어도 된다
-        string _category; ///< 팔레트 그룹 이름
-        string _tooltip;  ///< 메뉴 항목 툴팁(한국어)
-        string _detail;   ///< 팔레트 오른쪽 설명(영어)
-        /**
-         * @brief 이 커맨드를 부르는 에디터 입력 맵(`editor.input.xml`)의 액션 이름입니다. 비어 있으면 단축키가 없습니다.
-         * @details 키 · 수정 키 · 범위(레이어) · 사용자 재배치는 입력 맵이 정한다 — 명령은 액션 이름만 든다(`docs/agents/EditorUI.md` 입력 절). 액션 이름은 관례로 명령 id 와 같다.
-         */
-        string _inputAction;
-        /**
-         * @brief 메뉴 안의 순서입니다. 작을수록 위이고, 백의 자리(`commandmenu::kGroupSpan`)가 바뀌는 위치에 구분선이 들어갑니다.
-         * @details 메뉴바에서 메뉴끼리의 순서(왼쪽에서 오른쪽)도 이 값으로 정한다. 가장 작은 값이 더 작은 메뉴가 앞에 온다.
-         */
-        int32                                                            _menuOrder{ 0 };
         Delegate<void( const EditorCommandTarget& )>                     _action;                             ///< 대상을 받는 동작(`Scene` 이 아닌 명령). 전역 명령은 대상을 무시한다
         Delegate<void( const EditorCommandTarget&, EditorTransaction& )> _sceneAction;                        ///< 거래를 받는 명령(`EditorCommandSubsystem::isTransacted`)의 동작 — 레지스트리가 연 거래 구간을 받는다
         Delegate<bool( const EditorCommandTarget& )>                     _enabledPredicate;                   ///< 바인딩하지 않으면 항상 활성이다
         EditorCommandEdit                                                _edit{ EditorCommandEdit::NoScene }; ///< `NoScene` 이 아니면 편집 허용 답도 묻는다(`EditorCommandEdit`)
-        /** @brief 이 커맨드가 놓일 메뉴 경로(`"MainMenu/File"`)입니다. 비어 있으면 어느 메뉴에도 나오지 않습니다. */
-        string _menuPath;
-        bool   _bPaletteVisible{ true };
-        /**
-         * @brief 이 커맨드가 놓일 맥락(우클릭) 메뉴의 종류입니다. `None` 이면 어느 맥락 메뉴에도 나오지 않습니다.
-         * @details 메뉴 종류는 대상 종류다 — 같은 종류는 어느 패널에서 열어도 같은 메뉴다(`EditorUI.md` R5). 순서 · 구분선 규칙은 메뉴바와 같다(`_contextMenuOrder`).
-         */
-        EditorCommandTargetKind _contextMenuKind{ EditorCommandTargetKind::None };
-        int32                   _contextMenuOrder{ 0 }; ///< 맥락 메뉴 안 순서. 백의 자리가 바뀌면 구분선이 들어간다
         /**
          * @brief 바인딩되어 있으면 이 커맨드는 맥락 메뉴에서 실행 항목이 아니라 하위 메뉴(라벨이 이름)이고, 이 함수가 그 안을 그립니다.
          * @details "Add Component" 의 검색 목록, "Select All With" 의 종류 · 태그 목록처럼 대상에 따라 항목이 바뀌는 메뉴다. 그리는 함수는 어댑터(`EditorInputGUI`)가

@@ -1078,6 +1078,7 @@
     "readMetaValue": "EditorAutosaveCommands::findMetaValue — 없을 수 있는 값을 찾는 조회는 find(read 는 바이트 스트림 · Archive)",
     "shouldSaveBeforeAction": "EditorSessionPolicy::applyUnsavedChoice — 저장 · 버리기 · 이어 하기 차례는 한 함수다",
     "shouldClearDirtyWithoutSave": "EditorSessionPolicy::applyUnsavedChoice — 저장 · 버리기 · 이어 하기 차례는 한 함수다",
+    "_contextMenuKind": "_contextMenu — 명령 정의(EditorCommandDesc)는 데이터 줄 EditorCommandInfo 의 칸을 물려받는다",
     "FavFolder": "FavoriteFolder — 줄임말 금지",
     "_testVibLeft": "_testVibrationLeft — 줄임말 금지",
     "_testVibRight": "_testVibrationRight — 줄임말 금지",

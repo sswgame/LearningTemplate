@@ -139,10 +139,10 @@ namespace sw::editor
         button._shortcut        = { &EditorCommandGUIInternal::formatShortcut, pDesc };
         button._pTooltipDetail  = pDesc->_tooltip.c_str();
         bool bPressed           = false;
-        if ( bIconOnly && pDesc->_iconName.empty() == false )
+        if ( bIconOnly && pDesc->_icon.empty() == false )
         {
             // 아이콘 모양은 명령 id 를 PushID 한 뒤 아이콘 글자로 단추를 만든다. 옛 ImGui id 와 같다.
-            button._pIcon = EditorIconGlyphTable::findGlyphByName( pDesc->_iconName.c_str() );
+            button._pIcon = EditorIconGlyphTable::findGlyphByName( pDesc->_icon.c_str() );
             bPressed      = EditorWidgets::drawButton( button );
         }
         else
