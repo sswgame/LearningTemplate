@@ -171,8 +171,7 @@ namespace sw
             ScopedLock<mutex> lock{ _libraryMutex };
             _pGameMixerDesc = make_shared<AudioMixerDef>( mixerDesc );
         }
-        Command command;
-        command._type   = CommandKind::SwapMixer;
+        Command command = Command::make( CommandKind::SwapMixer );
         command._pMixer = std::move( pMixer );
         pushCommand( std::move( command ) );
         return true;
@@ -256,8 +255,7 @@ namespace sw
                 _clipStore.requestClip( clip._path.key() );
             }
         }
-        Command command;
-        command._type     = CommandKind::SetLibrary;
+        Command command   = Command::make( CommandKind::SetLibrary );
         command._name     = libraryName;
         command._pLibrary = std::move( pLibrary );
         pushCommand( std::move( command ) );
@@ -329,9 +327,8 @@ namespace sw
                 return;
             _libraryGeneration.fetch_add( 1, std::memory_order_release );
         }
-        Command command;
-        command._type = CommandKind::SetLibrary;
-        command._name = libraryName;
+        Command command = Command::make( CommandKind::SetLibrary );
+        command._name   = libraryName;
         pushCommand( std::move( command ) );
     }
 
@@ -408,9 +405,8 @@ namespace sw
 
     void AudioEngine::setRandomSeed( uint64 seed )
     {
-        Command command;
-        command._type = CommandKind::SetRandomSeed;
-        command._seed = seed;
+        Command command = Command::make( CommandKind::SetRandomSeed );
+        command._seed   = seed;
         pushCommand( std::move( command ) );
     }
 
@@ -438,11 +434,10 @@ namespace sw
             _clipStore.requestClip( clip._path.key() );
         }
 
-        Command command;
-        command._type      = CommandKind::PostEvent;
+        Command command    = Command::make( CommandKind::PostEvent );
         command._name      = eventName;
         command._emitterID = emitterID;
-        return pushPlayCommand( std::move( command ) );
+        return pushCommand( std::move( command ) );
     }
 
     AudioPlayingID AudioEngine::playClip( const hashed_string& path, const hashed_string& bus, const AudioClipPlayParams& params )
@@ -450,18 +445,16 @@ namespace sw
         if ( path.empty() )
             return AudioPlayingID{};
         _clipStore.requestClip( path );
-        Command command;
-        command._type       = CommandKind::PlayClip;
+        Command command     = Command::make( CommandKind::PlayClip );
         command._path       = path;
         command._name       = bus;
         command._clipParams = params;
-        return pushPlayCommand( std::move( command ) );
+        return pushCommand( std::move( command ) );
     }
 
     void AudioEngine::stop( AudioPlayingID playingID, Duration fadeSeconds )
     {
-        Command command;
-        command._type      = CommandKind::Stop;
+        Command command    = Command::make( CommandKind::Stop );
         command._playingID = playingID;
         command._fade      = fadeSeconds;
         pushCommand( std::move( command ) );
@@ -469,8 +462,7 @@ namespace sw
 
     void AudioEngine::stopEmitter( AudioEmitterID emitterID, Duration fadeSeconds )
     {
-        Command command;
-        command._type      = CommandKind::StopEmitter;
+        Command command    = Command::make( CommandKind::StopEmitter );
         command._emitterID = emitterID;
         command._fade      = fadeSeconds;
         pushCommand( std::move( command ) );
@@ -478,15 +470,12 @@ namespace sw
 
     void AudioEngine::stopAllPlayback()
     {
-        Command command;
-        command._type = CommandKind::StopAll;
-        pushCommand( std::move( command ) );
+        pushCommand( Command::make( CommandKind::StopAll ) );
     }
 
     void AudioEngine::setPaused( AudioPlayingID playingID, bool bPaused )
     {
-        Command command;
-        command._type      = CommandKind::SetPaused;
+        Command command    = Command::make( CommandKind::SetPaused );
         command._playingID = playingID;
         command._bFlag     = bPaused;
         pushCommand( std::move( command ) );
@@ -494,9 +483,8 @@ namespace sw
 
     void AudioEngine::setGamePaused( bool bPaused )
     {
-        Command command;
-        command._type  = CommandKind::SetGamePaused;
-        command._bFlag = bPaused;
+        Command command = Command::make( CommandKind::SetGamePaused );
+        command._bFlag  = bPaused;
         pushCommand( std::move( command ) );
     }
 
@@ -530,26 +518,23 @@ namespace sw
         {
             _clipStore.requestClip( transition._stinger.key() );
         }
-        Command command;
-        command._type   = CommandKind::StartMusic;
+        Command command = Command::make( CommandKind::StartMusic );
         command._pMusic = std::move( pMusic );
         command._fade   = fadeSeconds;
-        return pushPlayCommand( std::move( command ) );
+        return pushCommand( std::move( command ) );
     }
 
     void AudioEngine::setMusicSegment( const hashed_string& segment )
     {
-        Command command;
-        command._type = CommandKind::SetMusicSegment;
-        command._name = segment;
+        Command command = Command::make( CommandKind::SetMusicSegment );
+        command._name   = segment;
         pushCommand( std::move( command ) );
     }
 
     void AudioEngine::stopMusic( Duration fadeSeconds )
     {
-        Command command;
-        command._type = CommandKind::StopMusic;
-        command._fade = fadeSeconds;
+        Command command = Command::make( CommandKind::StopMusic );
+        command._fade   = fadeSeconds;
         pushCommand( std::move( command ) );
     }
 
@@ -560,44 +545,38 @@ namespace sw
 
     void AudioEngine::setBusUserVolume( const hashed_string& bus, float32 volume )
     {
-        Command command;
-        command._type  = CommandKind::SetBusUserVolume;
-        command._name  = bus;
-        command._value = volume;
+        Command command = Command::make( CommandKind::SetBusUserVolume );
+        command._name   = bus;
+        command._value  = volume;
         pushCommand( std::move( command ) );
     }
 
     void AudioEngine::setBusMuted( const hashed_string& bus, bool bMuted )
     {
-        Command command;
-        command._type  = CommandKind::SetBusMuted;
-        command._name  = bus;
-        command._bFlag = bMuted;
+        Command command = Command::make( CommandKind::SetBusMuted );
+        command._name   = bus;
+        command._bFlag  = bMuted;
         pushCommand( std::move( command ) );
     }
 
     void AudioEngine::setBusSolo( const hashed_string& bus, bool bSolo )
     {
-        Command command;
-        command._type  = CommandKind::SetBusSolo;
-        command._name  = bus;
-        command._bFlag = bSolo;
+        Command command = Command::make( CommandKind::SetBusSolo );
+        command._name   = bus;
+        command._bFlag  = bSolo;
         pushCommand( std::move( command ) );
     }
 
     void AudioEngine::resetBusUserState()
     {
-        Command command;
-        command._type = CommandKind::ResetBusUserState;
-        pushCommand( std::move( command ) );
+        pushCommand( Command::make( CommandKind::ResetBusUserState ) );
     }
 
     void AudioEngine::setParameter( const hashed_string& name, float32 value )
     {
-        Command command;
-        command._type  = CommandKind::SetParameter;
-        command._name  = name;
-        command._value = value;
+        Command command = Command::make( CommandKind::SetParameter );
+        command._name   = name;
+        command._value  = value;
         pushCommand( std::move( command ) );
     }
 
@@ -605,8 +584,7 @@ namespace sw
     {
         if ( emitterID.isValid() == false )
             return;
-        Command command;
-        command._type      = CommandKind::SetEmitterParameter;
+        Command command    = Command::make( CommandKind::SetEmitterParameter );
         command._emitterID = emitterID;
         command._name      = name;
         command._value     = value;
@@ -615,26 +593,23 @@ namespace sw
 
     void AudioEngine::startSnapshot( const hashed_string& name )
     {
-        Command command;
-        command._type = CommandKind::StartSnapshot;
-        command._name = name;
+        Command command = Command::make( CommandKind::StartSnapshot );
+        command._name   = name;
         pushCommand( std::move( command ) );
     }
 
     void AudioEngine::stopSnapshot( const hashed_string& name )
     {
-        Command command;
-        command._type = CommandKind::StopSnapshot;
-        command._name = name;
+        Command command = Command::make( CommandKind::StopSnapshot );
+        command._name   = name;
         pushCommand( std::move( command ) );
     }
 
     void AudioEngine::setSnapshotIntensity( const hashed_string& name, float32 intensity )
     {
-        Command command;
-        command._type  = CommandKind::SetSnapshotIntensity;
-        command._name  = name;
-        command._value = MathUtil::saturate( intensity );
+        Command command = Command::make( CommandKind::SetSnapshotIntensity );
+        command._name   = name;
+        command._value  = MathUtil::saturate( intensity );
         pushCommand( std::move( command ) );
     }
 
@@ -642,8 +617,7 @@ namespace sw
     {
         if ( listenerIndex >= kMaxListenerCount )
             return;
-        Command command;
-        command._type     = CommandKind::SetListener;
+        Command command   = Command::make( CommandKind::SetListener );
         command._index    = listenerIndex;
         command._listener = state;
         pushCommand( std::move( command ) );
@@ -653,8 +627,7 @@ namespace sw
     {
         if ( emitterID.isValid() == false )
             return;
-        Command command;
-        command._type      = CommandKind::SetEmitter;
+        Command command    = Command::make( CommandKind::SetEmitter );
         command._emitterID = emitterID;
         command._position  = position;
         command._velocity  = velocity;
@@ -665,8 +638,7 @@ namespace sw
     {
         if ( emitterID.isValid() == false )
             return;
-        Command command;
-        command._type                     = CommandKind::SetEmitterPropagation;
+        Command command                   = Command::make( CommandKind::SetEmitterPropagation );
         command._emitterID                = emitterID;
         command._propagation              = propagation;
         command._propagation._occlusion   = MathUtil::saturate( propagation._occlusion );
@@ -676,16 +648,14 @@ namespace sw
 
     void AudioEngine::removeEmitter( AudioEmitterID emitterID )
     {
-        Command command;
-        command._type      = CommandKind::RemoveEmitter;
+        Command command    = Command::make( CommandKind::RemoveEmitter );
         command._emitterID = emitterID;
         pushCommand( std::move( command ) );
     }
 
     void AudioEngine::shiftWorldOrigin( const float3& delta )
     {
-        Command command;
-        command._type     = CommandKind::ShiftWorldOrigin;
+        Command command   = Command::make( CommandKind::ShiftWorldOrigin );
         command._position = delta;
         pushCommand( std::move( command ) );
     }
@@ -718,30 +688,26 @@ namespace sw
         return owner == std::thread::id{} || owner == std::this_thread::get_id();
     }
 
-    void AudioEngine::pushCommand( Command&& command )
+    bool AudioEngine::Command::startsPlayback() const
     {
-        {
-            ScopedLock<mutex> lock{ _stagingMutex };
-            _listStagedCommand.push_back( std::move( command ) );
-        }
-        // 게임 스레드는 바로 큐에 넣는다(지연 없음). 워커(병렬 틱)의 요청은 게임 스레드의 다음 요청이나 프레임(`flushCommands`)에 들어간다 — 생산자는 늘 하나다.
-        if ( isOnGameThread() )
-        {
-            _gameThread.assumeHeld();
-            submitStagedCommands();
-        }
+        const bool bClipOrEvent = _type == CommandKind::PlayClip || _type == CommandKind::PostEvent;
+        return bClipOrEvent || _type == CommandKind::StartMusic;
     }
 
-    AudioPlayingID AudioEngine::pushPlayCommand( Command&& command )
+    AudioPlayingID AudioEngine::pushCommand( Command&& command )
     {
         // id 는 대기 목록에 넣는 잠금 안에서 매긴다. 대기 목록은 순서 그대로 큐에 들어가므로 큐 순서와 id 순서가 같다 — "아직 처리되지 않은 id" 판정(`isPlaying`)이 맞다.
         AudioPlayingID playingID;
         {
             ScopedLock<mutex> lock{ _stagingMutex };
-            playingID          = AudioPlayingID{ _playingIDs.allocate() };
-            command._playingID = playingID;
+            if ( command.startsPlayback() )
+            {
+                playingID          = AudioPlayingID{ _playingIDs.allocate() };
+                command._playingID = playingID;
+            }
             _listStagedCommand.push_back( std::move( command ) );
         }
+        // 게임 스레드는 바로 큐에 넣는다(지연 없음). 워커(병렬 틱)의 요청은 게임 스레드의 다음 요청이나 프레임(`flushCommands`)에 들어간다. 생산자는 늘 하나다.
         if ( isOnGameThread() )
         {
             _gameThread.assumeHeld();

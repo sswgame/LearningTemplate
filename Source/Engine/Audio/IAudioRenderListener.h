@@ -2,8 +2,9 @@
  * @file Engine/Audio/IAudioRenderListener.h
  * @brief 장치 없는 오프라인 렌더(믹서 최종 출력)를 보는 리스너 등록입니다 — 보는 쪽이 `SW_AUDIO_RENDER_LISTENER` 한 줄로 스스로 등록하고, 오디오 서비스는 렌더한 블록을 등록에 넘기기만 합니다.
  * @details 오프라인 렌더 덤프(`Dev/Tools/Client/Audio/AudioDumpSubsystem.cpp` 의 `-gv_audioDumpPath` — 배포 구성이 짓지 않는다)가 등록한다. 배포본에는 등록이 없어 서비스는 블록을 넘기지 않는다.
- *          언리얼 오디오 믹서의
- *          `ISubmixBufferListener`(마스터 서브믹스 출력에 붙는 관찰자 등록)와 같은 자리다.
+ *          언리얼 오디오 믹서의 `ISubmixBufferListener`(마스터 서브믹스 출력에 붙는 관찰자 등록)와 같은 자리다.
+ *          오디오 서비스의 멤버 칸(`ObserverSlot`)으로 두지 않는 까닭: 서비스는 게임 인스턴스마다 다시 서고, 덤프는 기동 범위에서 Dev DLL 정적 객체로 산다.
+ *          정적 등록은 그 DLL 을 내리면 함께 빠져 두 수명을 잇는 자리가 따로 없다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -30,7 +31,7 @@ namespace sw
         virtual void onStreamEnded( AudioChannelLayout layout ) = 0;
     };
 
-    /** @struct AudioRenderListenerRegistration @brief 등록 항목 하나입니다. 이름과 리스너은 등록한 이미지의 정적 저장소에 있습니다. */
+    /** @struct AudioRenderListenerRegistration @brief 등록 항목 하나입니다. 이름과 리스너는 등록한 이미지의 정적 저장소에 있습니다. */
     struct AudioRenderListenerRegistration
     {
         static constexpr const utf8* kEntryKind = "audio render listener";
@@ -66,5 +67,5 @@ namespace sw
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( AudioRenderListenerRegistrar, AudioRenderListenerRegistration );
 } // namespace sw
 
-/** @brief 오프라인 렌더 리스너을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p pListener 은 정적 수명의 리스너 객체 주소입니다. */
+/** @brief 오프라인 렌더 리스너를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p pListener 은 정적 수명의 리스너 객체 주소입니다. */
 #define SW_AUDIO_RENDER_LISTENER( id, pName, pListener ) SW_STATIC_REGISTRATION( audioRenderListener, ::sw::AudioRenderListenerRegistration, ::sw::AudioRenderListenerRegistrar, id, pName, pListener )
