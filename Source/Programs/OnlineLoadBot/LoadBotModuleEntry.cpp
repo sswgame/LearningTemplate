@@ -117,16 +117,19 @@ namespace sw
                 bool bLightHash = false;
                 (void)commandLine.getArgument( "light-hash", bLightHash );
                 params._bLightHash = bLightHash ? SW_TRUE : SW_FALSE;
-                if ( commandLine.isArgumentProvided( "local-server" ) )
+                // 준 값이 음수여도 로컬 서버를 청한 것이다. "안 줌" 으로 읽으면 `--server` 와 함께 준 틀린 포트가 조용히 버려진다(아래 범위 검사가 거절한다).
+                const bool bLocalServer = commandLine.isArgumentProvided( "local-server" );
+                if ( bLocalServer )
                     (void)commandLine.getArgument( "local-server", params._localServerPort );
 
-                const bool bLocalServer   = params._localServerPort >= 0;
                 const bool bNoTarget      = params._serverAddress.empty() && bLocalServer == false;
                 const bool bTwoTarget     = params._serverAddress.empty() == false && bLocalServer;
                 const bool bInvalidTarget = params._scenarioPath.empty() || params._loadPath.empty() || bNoTarget || bTwoTarget;
                 if ( bInvalidTarget )
                     return unexpected( string( "need --scenario=<json>, --load=<.scenario.xml> and exactly one of --server=<ip:port> or --local-server=<port>" ) );
-                if ( params._localServerPort > constant::network::kMaxPort || params._maxErrorPercent < 0 )
+                const bool bPortInRange = 0 <= params._localServerPort && params._localServerPort <= constant::network::kMaxPort;
+                const bool bBadPort     = bLocalServer && bPortInRange == false;
+                if ( bBadPort || params._maxErrorPercent < 0 )
                     return unexpected( string( "--local-server port must be 0..65535 (0 = any free port) and --max-error-percent not negative" ) );
                 if ( bLocalServer && params._onlineConfigPath.empty() )
                     return unexpected( string( "--local-server needs --online-config=<LoadBot.online.json> (the kits and options the local server runs)" ) );
