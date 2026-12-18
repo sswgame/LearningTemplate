@@ -5,26 +5,16 @@
  */
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Base/FormatDesc.h"
-#include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {

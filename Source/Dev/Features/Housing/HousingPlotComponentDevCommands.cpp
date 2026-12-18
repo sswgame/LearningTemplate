@@ -14,14 +14,10 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Base/WorldOrigin.h"
-#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
@@ -63,7 +59,7 @@ namespace sw
             static DevCommandResult describe( const HousingPlotComponent& plot, HousingPlaceResult result, string_view prefix )
             {
                 StringBuilder<constant::buffer::kMax256> resultBuilder;
-                resultBuilder.appendFormat( "%#%# placements %# funds %#", prefix, getEnumName( result ), plot.getLayout().getPlacements().size(), plot.getFunds() );
+                resultBuilder.appendFormat( "%#%# placements %# funds %#", prefix, getEnumName( result ), plot.getPlacementCount(), plot.getFunds() );
                 if ( result != HousingPlaceResult::Ok )
                     return DevCommandFailure::make( resultBuilder.view() );
                 return DevCommandReply::ok( string( resultBuilder.view() ) );
@@ -230,75 +226,13 @@ namespace sw
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
-            static const HousingPlotComponent* findTarget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                return query.findTargetComponent<HousingPlotComponent>( "housing plot", outValue );
-            }
-
-            /** @brief 감시 값 `Housing.PlacementCount` 입니다. */
-            [[nodiscard]] static bool readPlacementCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const HousingPlotComponent* pPlot = findTarget( query, outValue );
-                if ( pPlot == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pPlot->getLayout().getPlacements().size() ) );
-                return true;
-            }
-
-            /** @brief 감시 값 `Housing.ViewCount` 입니다. 서 있는 부품 뷰 수(배치 수와 같아야 한다). */
-            [[nodiscard]] static bool readViewCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const HousingPlotComponent* pPlot = findTarget( query, outValue );
-                if ( pPlot == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pPlot->getViewCount() ) );
-                return true;
-            }
-
-            /** @brief 감시 값 `Housing.Funds` 입니다. 카탈로그 통화의 잔액입니다. */
-            [[nodiscard]] static bool readFunds( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const HousingPlotComponent* pPlot = findTarget( query, outValue );
-                if ( pPlot == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pPlot->getFunds() ) );
-                return true;
-            }
-
-            /** @brief 감시 값 `Housing.LastResult` 입니다. 마지막 미리보기 · 편집의 결과 이름(배치 불가 까닭)입니다. */
-            [[nodiscard]] static bool readLastResult( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const HousingPlotComponent* pPlot = findTarget( query, outValue );
-                if ( pPlot == nullptr )
-                    return false;
-                outValue.setEnum( pPlot->getLastResult() );
-                return true;
-            }
-
-            /** @brief 감시 값 `Housing.GhostPlaceable` 입니다. 고스트가 서 있고 놓을 수 있으면 1 입니다. */
-            [[nodiscard]] static bool readGhostPlaceable( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const HousingPlotComponent* pPlot = findTarget( query, outValue );
-                if ( pPlot == nullptr )
-                    return false;
-                outValue.setNumber( pPlot->isGhostPlaceable() ? 1.0 : 0.0 );
-                return true;
-            }
-
-            /** @brief 감시 값 `Housing.LandBound` 입니다. 부지가 판 상태의 공유 땅을 차지했으면 1 입니다. */
-            [[nodiscard]] static bool readLandBound( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const HousingPlotComponent* pPlot = findTarget( query, outValue );
-                if ( pPlot == nullptr )
-                    return false;
-                outValue.setNumber( pPlot->getLayout().hasClaimedLand() ? 1.0 : 0.0 );
-                return true;
-            }
-
-            /** @brief 감시 값 `Housing.Placement` 입니다. 배치 id `key` 의 "x(cm) z(cm) 층 요(도)" 입니다(스냅 결과). 없는 id 면 값이 없습니다. */
+            /**
+             * @brief 감시 값 `Housing.Placement` 입니다. 배치 id `key` 의 "x(cm) z(cm) 층 요(도)" 입니다(스냅 결과). 없는 id 면 값이 없습니다.
+             * @details 키를 받고 글을 조립해 Dev 파일에 남는다. 값 하나를 읽는 감시 값(`Housing.Funds` 등)은 컴포넌트의 `FUNCTION( Watch )` 다.
+             */
             [[nodiscard]] static bool readPlacement( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const HousingPlotComponent* pPlot = findTarget( query, outValue );
+                const HousingPlotComponent* pPlot = query.findTargetComponent<HousingPlotComponent>( "housing plot", outValue );
                 if ( pPlot == nullptr )
                     return false;
                 uint32                  placementID = 0;
@@ -451,12 +385,6 @@ namespace sw
     SW_DEV_COMMAND( HousingMove, "housing.move", "housing.move <plot> <placementID> <x> <z> <level> <yawDegrees> [free]", "Move a placement on a housing plot", &HousingPlotComponentDevCommandsInternal::runMove );
     SW_DEV_COMMAND( HousingSave, "housing.save", "housing.save <plot> <file>", "Write a housing plot's layout and funds to a file", &HousingPlotComponentDevCommandsInternal::runSave );
     SW_DEV_COMMAND( HousingLoad, "housing.load", "housing.load <plot> <file>", "Replace a housing plot's layout and funds from a file and rebuild its parts", &HousingPlotComponentDevCommandsInternal::runLoad );
-    SW_AUTOMATION_QUERY_WATCH( housingPlacementCount, "Housing.PlacementCount", "Placements on the target housing plot", &HousingPlotComponentDevCommandsInternal::readPlacementCount, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( housingViewCount, "Housing.ViewCount", "Part objects standing for the target housing plot", &HousingPlotComponentDevCommandsInternal::readViewCount, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( housingFunds, "Housing.Funds", "Balance of the target housing plot's wallet", &HousingPlotComponentDevCommandsInternal::readFunds, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( housingLastResult, "Housing.LastResult", "Result of the target housing plot's last preview or edit", &HousingPlotComponentDevCommandsInternal::readLastResult, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( housingGhostPlaceable, "Housing.GhostPlaceable", "1 when the target housing plot's ghost stands where the part can go", &HousingPlotComponentDevCommandsInternal::readGhostPlaceable, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( housingLandBound, "Housing.LandBound", "1 when the target housing plot claimed its cells on the shared land", &HousingPlotComponentDevCommandsInternal::readLandBound, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( housingPlacement, "Housing.Placement", "\"xCm zCm level yawDegrees\" of placement id key on the target housing plot", &HousingPlotComponentDevCommandsInternal::readPlacement, true, true, Simulation );
     SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, HousingPlot, "HousingPlotComponent", &findStaticType<HousingPlotComponent>, nullptr,
                             &HousingPlotComponentDevCommandsInternal::validatePlot );

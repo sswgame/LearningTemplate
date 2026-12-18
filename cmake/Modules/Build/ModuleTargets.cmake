@@ -464,6 +464,12 @@ function(sw_add_dev_feature MODULE_NAME)
 	sw_glob_source_tree(list_dev_feature_source RECURSE "*.cpp" "*.h")
 	sw_get_module_folder_regex(dev_feature_directory_regex "${CMAKE_CURRENT_SOURCE_DIR}") # 짝 `Test/Unit/` 의 하위 모듈 테스트도 함께 뺀다
 	list(FILTER list_dev_feature_source EXCLUDE REGEX "${dev_feature_directory_regex}/(Client|Server)/")
+	set(list_dev_feature_cpp ${list_dev_feature_source})
+	list(FILTER list_dev_feature_cpp INCLUDE REGEX "\\.cpp$")
+	if(NOT list_dev_feature_cpp)
+		# 등록할 것이 없는 개발 기능 DLL 은 빈 DLL 을 짓고 올린다 — 마지막 소스를 옮기면 폴더 · 매니페스트도 지운다
+		message(FATAL_ERROR "sw_add_dev_feature(${MODULE_NAME}): ${CMAKE_CURRENT_SOURCE_DIR} 에 .cpp 가 없다 — 빈 개발 기능 폴더와 매니페스트를 지운다")
+	endif()
 	set(list_linked_module "")
 	get_property(list_dependency GLOBAL PROPERTY SW_MODULE_${MODULE_NAME}_DEPENDENCIES)
 	foreach(dependency IN LISTS list_dependency)
