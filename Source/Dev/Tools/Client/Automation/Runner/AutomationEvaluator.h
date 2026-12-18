@@ -208,6 +208,11 @@ namespace sw
 
         /** @brief 시작할 때 `<ExpectVisited>` 가 보는 감시 값마다 이력을 만듭니다. */
         void prepareWatches( const AutomationScenario& scenario );
+        /** @brief 감시 값 @p watchName 을 대상 · 키로 읽습니다(빈 글은 적지 않은 칸). 단계 판(`readWatchValue( context, step, … )`)과 이력 모으기가 함께 쓴다. */
+        [[nodiscard]] bool readWatchValue( const IAutomationStepContext& context, string_view watchName, string_view target, string_view key, AutomationWatchValue& outValue,
+                                           string& outMessage ) const;
+        /** @brief (감시 값, 대상, 키)의 이력입니다. 없으면 nullptr 입니다. */
+        const WatchHistory* findWatchHistory( string_view watch, string_view target, string_view key ) const;
         /** @brief 미룬 `<ExpectImage>` 하나를 판정합니다(@p backendTag 는 단언한 때의 백엔드). 판정은 `AutomationGoldenUtil::evaluate` · `decide` 한 식이다. */
         void evaluateImage( IAutomationStepContext& context, const AutomationStep& step, string_view backendTag );
         /** @brief 기록 실행에서 골든 @p goldenID 와 그 메타(`*.golden.json`)를 씁니다. @p pPrevious 는 쓰기 전 골든과의 차이(견주지 못했으면 nullptr)입니다. */

@@ -137,7 +137,15 @@ namespace sw
 
     bool AutomationEvaluator::readWatchValue( const IAutomationStepContext& context, const AutomationStep& step, AutomationWatchValue& outValue, string& outMessage ) const
     {
-        const string&                      watchName     = *step.findAttribute( "watch" );
+        const string* pTarget = step.findAttribute( "target" );
+        const string* pKey    = step.findAttribute( "key" );
+        return readWatchValue( context, *step.findAttribute( "watch" ), pTarget != nullptr ? string_view{ *pTarget } : string_view{}, pKey != nullptr ? string_view{ *pKey } : string_view{},
+                               outValue, outMessage );
+    }
+
+    bool AutomationEvaluator::readWatchValue( const IAutomationStepContext& context, string_view watchName, string_view target, string_view key, AutomationWatchValue& outValue,
+                                              string& outMessage ) const
+    {
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( watchName );
         // 모듈을 언로드했다 로드하면 감시 값이 빠질 수 있다. 시작 때 있었어도 다시 찾는다.
         if ( pRegistration == nullptr )
@@ -147,20 +155,16 @@ namespace sw
             outMessage = string( text.view() );
             return false;
         }
-        const string*        pTarget = step.findAttribute( "target" );
-        const string*        pKey    = step.findAttribute( "key" );
-        const string_view    target  = pTarget != nullptr ? string_view{ *pTarget } : string_view{};
-        const string_view    key     = pKey != nullptr ? string_view{ *pKey } : string_view{};
-        AutomationWatchQuery query   = AutomationWatchQuery::make( context.findActiveObjectManager(), target, key );
-        query._pLogCounter           = &_logCapture; // 로그 수 감시 값(`Log.Count`)이 이 실행의 줄을 센다
+        AutomationWatchQuery query = AutomationWatchQuery::make( context.findActiveObjectManager(), target, key );
+        query._pLogCounter         = &_logCapture; // 로그 수 감시 값(`Log.Count`)이 이 실행의 줄을 센다
         StringBuilder<constant::buffer::kMax256> subject;
-        subject.append( string_view{ watchName } );
-        if ( pTarget != nullptr && pKey != nullptr )
-            subject.appendFormat( "(%#, %#)", *pTarget, *pKey );
-        else if ( pTarget != nullptr )
-            subject.appendFormat( "(%#)", *pTarget );
-        else if ( pKey != nullptr )
-            subject.appendFormat( "(%#)", *pKey );
+        subject.append( watchName );
+        if ( target.empty() == false && key.empty() == false )
+            subject.appendFormat( "(%#, %#)", target, key );
+        else if ( target.empty() == false )
+            subject.appendFormat( "(%#)", target );
+        else if ( key.empty() == false )
+            subject.appendFormat( "(%#)", key );
         if ( AutomationWatchRegistry::read( *pRegistration, query, outValue ) == false )
         {
             const string reason = outValue._bText && outValue._text.empty() == false ? outValue._text : string( "no target in the scene" );
@@ -347,30 +351,29 @@ namespace sw
             watch._watch  = *pWatch;
             watch._target = pTarget != nullptr ? *pTarget : string();
             watch._key    = pKey != nullptr ? *pKey : string();
-            bool bKnown   = false;
-            for ( const WatchHistory& existing : _listWatch )
-            {
-                bKnown = bKnown || ( existing._watch == watch._watch && existing._target == watch._target && existing._key == watch._key );
-            }
-            if ( bKnown == false )
+            if ( findWatchHistory( watch._watch, watch._target, watch._key ) == nullptr )
                 _listWatch.push_back( std::move( watch ) );
         }
+    }
+
+    const AutomationEvaluator::WatchHistory* AutomationEvaluator::findWatchHistory( string_view watch, string_view target, string_view key ) const
+    {
+        for ( const WatchHistory& history : _listWatch )
+        {
+            const bool bSame = history._watch == watch && history._target == target && history._key == key;
+            if ( bSame )
+                return &history;
+        }
+        return nullptr;
     }
 
     void AutomationEvaluator::sampleWatches( IAutomationStepContext& context )
     {
         for ( WatchHistory& watch : _listWatch )
         {
-            AutomationStep step{};
-            step._kind = "ExpectVisited";
-            step._listAttribute.push_back( AutomationAttribute{ "watch", watch._watch } );
-            if ( watch._target.empty() == false )
-                step._listAttribute.push_back( AutomationAttribute{ "target", watch._target } );
-            if ( watch._key.empty() == false )
-                step._listAttribute.push_back( AutomationAttribute{ "key", watch._key } );
             AutomationWatchValue value{};
             string               message;
-            if ( readWatchValue( context, step, value, message ) == false )
+            if ( readWatchValue( context, watch._watch, watch._target, watch._key, value, message ) == false )
                 continue;
             string text = AutomationStepArgsUtil::makeValueText( value );
             if ( watch._listValue.empty() == false && watch._listValue.back() == text )
@@ -383,18 +386,9 @@ namespace sw
     void AutomationEvaluator::runExpectVisited( IAutomationStepContext& context, const AutomationStep& step )
     {
         const AutomationExpectVisitedParams params = step.readValidatedProperties<AutomationExpectVisitedParams>();
-        const string_view                   watch  = params._watch;
-        const string_view                   target = params._target;
-        const string_view                   key    = params._key;
-        const WatchHistory*                 pWatch = nullptr;
-        for ( const WatchHistory& history : _listWatch )
-        {
-            const bool bSame = history._watch == watch && history._target == target && history._key == key;
-            if ( bSame )
-                pWatch = &history;
-        }
-        const uint32   since = params._since; // 적지 않으면 처음부터 본다
-        vector<string> listWant;
+        const WatchHistory* const           pWatch = findWatchHistory( params._watch, params._target, params._key );
+        const uint32                        since  = params._since; // 적지 않으면 처음부터 본다
+        vector<string>                      listWant;
         if ( step.findAttribute( "is" ) != nullptr )
         {
             listWant.push_back( params._is );
@@ -402,10 +396,8 @@ namespace sw
         else
         {
             // `sequence` 는 쉼표로 가른 값 목록이다(앞뒤 공백을 떼고 빈 항목은 버린다).
-            for ( const string_view value : StringUtil::split( params._sequence, ",", { ._bTrim = true, ._bDropEmpty = true } ) )
-            {
-                listWant.emplace_back( value );
-            }
+            StringUtil::forEachToken( params._sequence, ",", StringUtil::kSplitTrimDropEmpty, [&listWant]( string_view value )
+            { listWant.emplace_back( value ); } );
         }
         // `since` 프레임에 이미 들어 있던 값(그 앞의 마지막 바뀜)도 거친 것으로 본다.
         size_t first = 0;
@@ -425,9 +417,9 @@ namespace sw
         if ( wantIndex == listWant.size() )
             return;
         StringBuilder<constant::buffer::kMax256> text;
-        text.append( watch );
-        if ( target.empty() == false || key.empty() == false )
-            text.appendFormat( "(%#%#%#)", target, target.empty() || key.empty() ? "" : ", ", key );
+        text.append( string_view{ params._watch } );
+        if ( params._target.empty() == false || params._key.empty() == false )
+            text.appendFormat( "(%#%#%#)", params._target, params._target.empty() || params._key.empty() ? "" : ", ", params._key );
         text.append( " never went through '" );
         for ( size_t index = 0; index < listWant.size(); ++index )
         {
