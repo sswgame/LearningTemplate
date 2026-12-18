@@ -430,7 +430,7 @@ namespace sw
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || pManager->isStructuralMutationFrozen() == false )
             return true;
-        return GameObjectManager::getTickingObject() == pOwner;
+        return StructuralChangeBuffer::getTickingObject() == pOwner;
     }
 
     void AbilitySystemComponent::spawnDamageNumber( float32 amount )
