@@ -9,6 +9,7 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -54,7 +55,7 @@ namespace sw::editor
             static void drawRightAligned( const utf8* pText, bool bMuted )
             {
                 const float32 textWidth = ImGui::CalcTextSize( pText ).x;
-                ImGui::SetCursorPosX( ImGui::GetCursorPosX() + MathUtil::max( 0.0f, ImGui::GetContentRegionAvail().x - textWidth ) );
+                EditorChrome::alignNextRight( textWidth );
                 if ( bMuted )
                     ImGui::TextDisabled( "%s", pText );
                 else

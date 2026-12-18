@@ -239,6 +239,11 @@ namespace sw::editor
         ImGui::SetNextItemWidth( measureColumns( columns ) );
     }
 
+    void EditorChrome::alignNextRight( float32 itemWidth )
+    {
+        ImGui::SetCursorPosX( ImGui::GetCursorPosX() + MathUtil::max( 0.0f, ImGui::GetContentRegionAvail().x - itemWidth ) );
+    }
+
     float32 EditorChrome::measureColumns( float32 columns )
     {
         return columns * ImGui::CalcTextSize( "0" ).x;

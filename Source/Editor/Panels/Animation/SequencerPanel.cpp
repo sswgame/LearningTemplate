@@ -547,7 +547,7 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 fixed_string<constant::buffer::kMax32> text;
                 text.assignFormat( "%#", value );
-                ImGui::SetCursorPosX( ImGui::GetCursorPosX() + MathUtil::max( 0.0f, ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( text.c_str() ).x ) );
+                EditorChrome::alignNextRight( ImGui::CalcTextSize( text.c_str() ).x );
                 ImGui::TextUnformatted( text.c_str() );
             }
         }

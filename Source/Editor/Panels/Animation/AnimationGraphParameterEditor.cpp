@@ -151,7 +151,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax32> useText;
                 useText.assignFormat( "%#", useCount );
                 ImGui::AlignTextToFramePadding();
-                ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( useText.c_str() ).x );
+                EditorChrome::alignNextRight( ImGui::CalcTextSize( useText.c_str() ).x );
                 if ( useCount == 0 )
                     ImGui::TextDisabled( "%s", useText.c_str() );
                 else

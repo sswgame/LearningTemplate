@@ -403,6 +403,8 @@ namespace sw::editor
          * @details 음수면 ImGui 규칙대로 오른쪽 여백이 그 칸 수만큼 남는 폭입니다. 글꼴 크기(UI 배율 포함)를 따라가므로 배율을 따로 곱하지 않는다.
          */
         static void setNextItemWidthColumns( float32 columns );
+        /** @brief 폭 @p itemWidth 인 다음 항목(글 · 단추)이 지금 칸의 오른쪽 끝에 붙도록 커서를 옮깁니다. 칸이 좁으면 옮기지 않는다(왼쪽으로 넘어가 잘리지 않게). */
+        static void alignNextRight( float32 itemWidth );
         /** @brief 숫자 "0" 폭의 @p columns 배인 폭입니다(`setNextItemWidthColumns` 와 같은 값 — 줄바꿈 판단에 쓴다). */
         [[nodiscard]] static float32 measureColumns( float32 columns );
         /** @brief 글꼴 크기의 @p em 배인 화면 폭입니다. 테마 `Layout.Field*Em` 토큰을 화면 px 로 푸는 한 곳이다. */

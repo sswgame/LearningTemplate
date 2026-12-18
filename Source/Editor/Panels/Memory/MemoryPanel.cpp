@@ -40,10 +40,7 @@ namespace sw::editor
             /** @brief 칸 안에서 글을 오른쪽 끝에 맞춥니다(숫자 칸 — 자릿수가 같은 오른쪽 끝에 선다). */
             static void textRightAligned( const string& text )
             {
-                const float32 width = ImGui::CalcTextSize( text.c_str() ).x;
-                const float32 room  = ImGui::GetContentRegionAvail().x;
-                if ( room > width )
-                    ImGui::SetCursorPosX( ImGui::GetCursorPosX() + room - width );
+                EditorChrome::alignNextRight( ImGui::CalcTextSize( text.c_str() ).x );
                 ImGui::TextUnformatted( text.c_str() );
             }
 
@@ -51,12 +48,7 @@ namespace sw::editor
             static void drawStatusText( const string& text, MemoryDiffStatus status, bool bRightAligned )
             {
                 if ( bRightAligned )
-                {
-                    const float32 width = ImGui::CalcTextSize( text.c_str() ).x;
-                    const float32 room  = ImGui::GetContentRegionAvail().x;
-                    if ( room > width )
-                        ImGui::SetCursorPosX( ImGui::GetCursorPosX() + room - width );
-                }
+                    EditorChrome::alignNextRight( ImGui::CalcTextSize( text.c_str() ).x );
                 switch ( status )
                 {
                     case MemoryDiffStatus::New:
@@ -252,10 +244,7 @@ namespace sw::editor
             const bool bWarning = row._fragmentation >= MemoryPanelInternal::kFragmentationWarning;
             if ( bWarning )
             {
-                const float32 width = ImGui::CalcTextSize( row._fragmentationText.c_str() ).x;
-                const float32 room  = ImGui::GetContentRegionAvail().x;
-                if ( room > width )
-                    ImGui::SetCursorPosX( ImGui::GetCursorPosX() + room - width );
+                EditorChrome::alignNextRight( ImGui::CalcTextSize( row._fragmentationText.c_str() ).x );
                 EditorThemeUtil::textWarning( row._fragmentationText.c_str() );
             }
             else
