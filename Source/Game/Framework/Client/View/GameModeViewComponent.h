@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Object/Component/Component.h"
 
@@ -20,6 +21,7 @@ namespace sw
     struct ControlIntent;
     class GameInputView;
     class GameModeComponent;
+    class UIViewModel;
     class GameModeViewComponent;
     class GameObject;
     class GameObjectManager;
@@ -214,12 +216,26 @@ namespace sw
         void dispatchInput( GameObjectManager& manager, GameModeComponent& gameMode );
         /** @brief 이번 틱의 시간이 흘렀으면 true 입니다(멈춘 프레임에도 갱신은 온다). */
         bool isTimeRunning() const { return _bTimeRunning == SW_TRUE; }
+        /**
+         * @brief HUD 뷰모델 @p viewModel 이 비었으면 만들고 이 오브젝트의 HUD 에 겁니다. 뷰모델은 이 컴포넌트가 소유하고 HUD 는 빌려 쓴다.
+         * @details 같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬이면 값만 들고 보일 곳이 없다. 걷기는 `destroyViews` 에서 `viewModel.reset()` 이다(지워지는 뷰모델은 HUD 가 스스로 뗀다).
+         */
+        template <class TViewModel>
+        TViewModel& ensureHUDViewModel( unique_ptr<TViewModel>& viewModel )
+        {
+            if ( viewModel == nullptr )
+                viewModel = make_unique<TViewModel>();
+            bindHUDViewModel( viewModel.get() );
+            return *viewModel;
+        }
 
     private:
         /** @brief 틱 뒤 게임 스레드: 판이 열렸으면 갱신 함수를 부릅니다. */
         void updateOpenGame( GameObjectManager& manager );
         /** @brief 로컬 사용자 @p localUser 의 디렉터 입력 트랙 이름입니다(오브젝트 이름 + 뷰 형식 + 사용자. 트랙 종류는 `ControlIntentTrackKind::GameModeInput` 이 가르므로 이름에 표지를 붙이지 않는다). 재생은 이 이름으로 답을 찾는다. */
         hashed_string makeInputTrackName( uint32 localUser ) const;
+        /** @brief `ensureHUDViewModel` 의 형식 없는 몸통: 이 오브젝트의 HUD 에 @p pViewModel 을 겁니다. */
+        void bindHUDViewModel( UIViewModel* pViewModel );
 
     private:
         PROPERTY( Transient )

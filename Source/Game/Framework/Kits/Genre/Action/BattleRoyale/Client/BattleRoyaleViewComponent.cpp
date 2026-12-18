@@ -19,7 +19,6 @@
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/Client/BattleRoyaleHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/Component/BattleRoyaleGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
-#include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -200,13 +199,7 @@ namespace sw
 
     void BattleRoyaleViewComponent::updateHUD( const BattleRoyaleGameModeComponent& director )
     {
-        if ( _hudViewModel == nullptr )
-            _hudViewModel = make_unique<BattleRoyaleHUDViewModel>();
-        // 같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬이면 값만 들고 보일 곳이 없다.
-        IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
-        GameObject* const          pOwner  = getOwner();
-        if ( pBinder != nullptr && pOwner != nullptr )
-            (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
+        (void)ensureHUDViewModel( _hudViewModel );
         const bool bEnded = director.getPhase() == BattleRoyalePhase::Ended;
         _hudViewModel->setHealth( director.computePlayerHealthRatio() );
         _hudViewModel->setRemaining( director.getRemaining() );

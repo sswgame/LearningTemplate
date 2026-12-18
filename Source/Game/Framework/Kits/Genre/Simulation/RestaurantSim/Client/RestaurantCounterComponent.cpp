@@ -17,7 +17,6 @@
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
 #include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/Client/RestaurantHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/Component/RestaurantGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
@@ -181,11 +180,7 @@ namespace sw
         const RestaurantCatalog* const pCatalog = director.findCatalog();
         if ( pOwner == nullptr || pCatalog == nullptr )
             return;
-        if ( _hudViewModel == nullptr )
-            _hudViewModel = make_unique<RestaurantHUDViewModel>();
-        // 같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬이면 값만 들고 보일 곳이 없다.
-        if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
-            (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
+        (void)ensureHUDViewModel( _hudViewModel );
         const RestaurantSimulation& simulation = director.getSimulation();
         _hudViewModel->setPhase( director.getPhase(), director.getMatchResult() );
         _hudViewModel->setDay( director.getDay(), director.getDayCount() );

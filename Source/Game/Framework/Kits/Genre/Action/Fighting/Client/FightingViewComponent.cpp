@@ -15,7 +15,6 @@
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Kits/Genre/Action/Fighting/Client/FightingHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/Fighting/Component/FightingGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
@@ -135,13 +134,7 @@ namespace sw
 
     void FightingViewComponent::updateHUD( const FightingGameModeComponent& director )
     {
-        if ( _hudViewModel == nullptr )
-            _hudViewModel = make_unique<FightingHUDViewModel>();
-        // 같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬이면 값만 들고 보일 곳이 없다.
-        IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
-        GameObject* const          pOwner  = getOwner();
-        if ( pBinder != nullptr && pOwner != nullptr )
-            (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
+        (void)ensureHUDViewModel( _hudViewModel );
         _hudViewModel->setHealth( director.computeHealthRatio( FightingGameModeComponent::kPlayer ), director.computeHealthRatio( FightingGameModeComponent::kOpponent ) );
         _hudViewModel->setRounds( director.getPlayerRounds(), director.getOpponentRounds() );
         _hudViewModel->setSecondsRemaining( director.computeSecondsRemaining() );

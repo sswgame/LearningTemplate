@@ -17,6 +17,7 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -304,5 +305,13 @@ namespace sw
     const GameModeComponent* GameModeViewComponent::findGameMode( const GameObjectManager& manager ) const
     {
         return manager.resolveComponent( _gameMode );
+    }
+
+    void GameModeViewComponent::bindHUDViewModel( UIViewModel* pViewModel )
+    {
+        IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
+        GameObject* const          pOwner  = getOwner();
+        if ( pBinder != nullptr && pOwner != nullptr )
+            (void)pBinder->bindHUDViewModel( *pOwner, pViewModel );
     }
 } // namespace sw

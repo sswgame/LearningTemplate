@@ -16,7 +16,6 @@
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/Client/MonsterCollectorHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/Component/MonsterCollectorGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
@@ -222,11 +221,7 @@ namespace sw
         const bool                           bLeadKnown = pCatalog != nullptr && pLead != nullptr;
         if ( pOwner == nullptr || bLeadKnown == false )
             return;
-        if ( _hudViewModel == nullptr )
-            _hudViewModel = make_unique<MonsterCollectorHUDViewModel>();
-        // 같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬이면 값만 들고 보일 곳이 없다.
-        if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
-            (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
+        (void)ensureHUDViewModel( _hudViewModel );
         const bool bBattle = director.getPhase() == MonsterCollectorPhase::Battle;
         _hudViewModel->setPhase( director.getPhase(), director.getMatchResult(), director.isAwaitingSwitch() );
         _hudViewModel->setLead( Internal::findSpeciesName( *pCatalog, *pLead ), pLead->_level, pLead->_hp, pLead->getMaxHP() );
