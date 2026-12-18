@@ -29,7 +29,7 @@ namespace sw
         CompressionCodecRegistrySubsystem&     registry         = scope.emplaceSubsystem<CompressionCodecRegistrySubsystem>();
         const shared_ptr<vector<Subscription>> pSubscription    = make_shared<vector<Subscription>>( CompressionCodecInfo::registerAll( registry ) );
         static constexpr const utf8*           kArrDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName };
-        (void)scope.getScope().add( make_unique<DelegateSubsystem>( "EngineCompressionCodecsSubsystem", kArrDependency, nullptr, SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [pSubscription]()
+        (void)scope.getScope().add( make_unique<DelegateSubsystem>( "CompressionCodecs", kArrDependency, nullptr, SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [pSubscription]()
         { pSubscription->clear(); } ) ) );
     } );
 
