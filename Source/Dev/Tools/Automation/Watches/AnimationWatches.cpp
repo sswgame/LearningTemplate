@@ -65,22 +65,6 @@ namespace sw
                 return tryGetCrowdModeCount( pManager, AnimationCrowdMode::VertexAnimation, outValue );
             }
 
-            [[nodiscard]] static bool tryGetActiveUnits( const GameObjectManager* pManager, float64& outValue )
-            {
-                if ( pManager == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSubsystem>().getActiveMeshCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool tryGetPoseEvaluatedUnits( const GameObjectManager* pManager, float64& outValue )
-            {
-                if ( pManager == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSubsystem>().getPoseEvaluatedMeshCount() );
-                return true;
-            }
-
             /** @brief 씬의 애니메이터마다 블렌드 스페이스가 지금 샘플하는 표본 수를 더합니다. 부하 시나리오가 파라미터가 표본 위가 아니라 삼각형 안에 있는지 본다. */
             [[nodiscard]] static bool tryGetBlendSpaceActiveSamples( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
             {
@@ -90,23 +74,6 @@ namespace sw
                 pManager->forEachComponentOfType<SkeletalAnimatorComponent>( key, [&active]( const SkeletalAnimatorComponent* pAnimator )
                 { active += pAnimator->countActiveBlendSpaceSamples(); } );
                 outValue = static_cast<float64>( active );
-                return true;
-            }
-
-            /** @brief 씬에 등록된 스켈레탈 메시 수입니다. 부하 시나리오가 잴 캐릭터가 다 섰는지 본다. */
-            [[nodiscard]] static bool tryGetSkeletalMeshes( const GameObjectManager* pManager, float64& outValue )
-            {
-                if ( pManager == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSubsystem>().getSkeletalMeshCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool tryGetEvaluatedBones( const GameObjectManager* pManager, float64& outValue )
-            {
-                if ( pManager == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSubsystem>().getPoseEvaluatedBoneCount() );
                 return true;
             }
 
@@ -216,17 +183,17 @@ namespace sw
                          &AnimationWatchesInternal::tryGetCrowdSoloMeshes, Render );
     SW_AUTOMATION_WATCH( animationCrowdVertexAnimationMeshes, "Animation.CrowdVertexAnimationMeshes", "Units drawn with vertex animation last frame (very far crowd skeletalMeshes)",
                          &AnimationWatchesInternal::tryGetCrowdVertexAnimationMeshes, Render );
-    SW_AUTOMATION_WATCH( animationActiveUnits, "Animation.ActiveSkeletalMeshes", "Skeletal skeletalMeshes that worked last frame (not resting)", &AnimationWatchesInternal::tryGetActiveUnits, Simulation );
+    SW_AUTOMATION_WATCH( animationActiveUnits, "Animation.ActiveSkeletalMeshes", "Skeletal skeletalMeshes that worked last frame (not resting)", &tryGetSceneSubsystemValue<&AnimationSubsystem::getActiveMeshCount>, Simulation );
     SW_AUTOMATION_WATCH( animationPoseEvaluatedUnits, "Animation.PoseEvaluatedSkeletalMeshes", "Skeletal skeletalMeshes that built their own pose last frame (crowd-shared skeletalMeshes do not)",
-                         &AnimationWatchesInternal::tryGetPoseEvaluatedUnits, Render );
+                         &tryGetSceneSubsystemValue<&AnimationSubsystem::getPoseEvaluatedMeshCount>, Render );
     SW_AUTOMATION_QUERY_WATCH( animationBoneX, "Animation.BoneX", "World X of the bone named key on the target object's skeletal mesh (m)", &AnimationWatchesInternal::tryGetBoneX, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( animationMorphWeight, "Animation.MorphWeight", "Weight of the morph target named key on the target object's skeletal mesh", &AnimationWatchesInternal::tryGetMorphWeight, true, true, Simulation );
     SW_DEV_COMMAND( FaceExpression, "face.expression", "face.expression <object> <expression> <weight>", "Set an expression weight of a named object's face", &AnimationWatchesInternal::runExpression );
     SW_DEV_COMMAND( FaceSpeak, "face.speak", "face.speak <object> <audio>", "Make a named object's face speak a voice asset", &AnimationWatchesInternal::runSpeak );
     SW_AUTOMATION_QUERY_WATCH( animationState, "Animation.State", "State (or clip) the target object's skeletal animator plays now", &AnimationWatchesInternal::tryGetState, true, false, Simulation );
     SW_AUTOMATION_WATCH( animationEvaluatedBones, "Animation.EvaluatedBones", "Bones the skeletalMeshes that built their own pose evaluated last frame (bone LOD skips the rest)",
-                         &AnimationWatchesInternal::tryGetEvaluatedBones, Render );
-    SW_AUTOMATION_WATCH( animationSkeletalMeshes, "Animation.SkeletalMeshes", "Skeletal meshes registered with the scene's animation system", &AnimationWatchesInternal::tryGetSkeletalMeshes, Simulation );
+                         &tryGetSceneSubsystemValue<&AnimationSubsystem::getPoseEvaluatedBoneCount>, Render );
+    SW_AUTOMATION_WATCH( animationSkeletalMeshes, "Animation.SkeletalMeshes", "Skeletal meshes registered with the scene's animation system", &tryGetSceneSubsystemValue<&AnimationSubsystem::getSkeletalMeshCount>, Simulation );
     SW_AUTOMATION_SCENE_WATCH( animationBlendSpaceActiveSamples, "Animation.BlendSpaceActiveSamples",
                                "Blend space samples the playing states of the scene's animators sample now (a 2D triangulation uses at most three each)",
                                &AnimationWatchesInternal::tryGetBlendSpaceActiveSamples, Simulation );

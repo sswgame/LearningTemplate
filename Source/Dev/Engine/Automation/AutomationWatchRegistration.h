@@ -54,6 +54,46 @@ namespace sw
         float64 value = 0.0;
         return kRead( pManager, value ) ? static_cast<uint64>( value ) : 0u;
     }
+
+    /** @brief 감시 값 getter 의 주인 형식입니다(`tryGetSceneSubsystemValue` 가 그 서브시스템을 찾는다). */
+    template <typename TGetter>
+    struct AutomationGetterOwner;
+    template <typename TOwner, typename TValue>
+    struct AutomationGetterOwner<TValue ( TOwner::* )() const>
+    {
+        using Type = TOwner;
+    };
+    template <typename TOwner, typename TValue>
+    struct AutomationGetterOwner<TValue ( TOwner::* )() const noexcept>
+    {
+        using Type = TOwner;
+    };
+
+    /** @brief getter 값 하나를 감시 값의 수로 바꿉니다. bool 은 1 · 0, 셈 형식(`get()` 을 가진 것)은 그 값입니다. */
+    template <typename TValue>
+    [[nodiscard]] float64 toWatchNumber( const TValue& value )
+    {
+        if constexpr ( std::is_same_v<TValue, bool> )
+            return value ? 1.0 : 0.0;
+        else if constexpr ( std::is_arithmetic_v<TValue> )
+            return static_cast<float64>( value );
+        else
+            return static_cast<float64>( value.get() );
+    }
+
+    /**
+     * @brief 씬 서브시스템 getter 하나를 읽는 감시 값 함수입니다. 등록 줄이 `&tryGetSceneSubsystemValue<&AnimationSubsystem::getActiveMeshCount>` 를 넘긴다. 씬이 없으면 값이 없다.
+     * @details @p TManager 는 넘기지 않는다. 이 헤더는 매니저를 앞 선언만 하므로, 본문이 그 정의를 include 한 .cpp 에서 풀리게 매니저 형식을 템플릿 인자로 미룬다.
+     */
+    template <auto kGetter, typename TManager = GameObjectManager>
+    [[nodiscard]] bool tryGetSceneSubsystemValue( const TManager* pManager, float64& outValue )
+    {
+        using TSubsystem = typename AutomationGetterOwner<decltype( kGetter )>::Type;
+        if ( pManager == nullptr )
+            return false;
+        outValue = toWatchNumber( ( pManager->template getSubsystem<TSubsystem>().*kGetter )() );
+        return true;
+    }
 } // namespace sw
 
 namespace sw
