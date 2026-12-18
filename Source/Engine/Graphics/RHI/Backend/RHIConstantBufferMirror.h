@@ -8,8 +8,8 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Hash/Hash.h"
 
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -45,7 +45,7 @@ namespace sw
             Shard&            shard = getShard( buffer );
             ScopedLock<mutex> lock{ shard._mutex };
             writeSlot( buffer, slot, offset, pData, size );
-            rememberWrite( shard, Key{ buffer, offset }, slot, pData, size );
+            rememberWrite( shard, RHIBufferOffsetKey{ buffer, offset }, slot, pData, size );
         }
 
         /**
@@ -70,7 +70,7 @@ namespace sw
                         shard._listFilledScratch.push_back( key );
                 }
                 // 지우기는 순회가 끝난 뒤에 한다. 이 맵의 erase 는 마지막 원소를 빈 위치로 옮기므로 순회 도중에 지우면 원소를 건너뛴다.
-                for ( const Key& key : shard._listFilledScratch )
+                for ( const RHIBufferOffsetKey& key : shard._listFilledScratch )
                 {
                     shard._mapPendingWrite.erase( key );
                 }
@@ -113,16 +113,6 @@ namespace sw
         }
 
     private:
-        /** @brief 쓰는 자리입니다 — 버퍼와 그 안의 오프셋(페이지 구간). */
-        struct Key
-        {
-            RHIBufferHandle _buffer{ 0 };
-            uint32          _offset{ 0 };
-
-            bool   operator==( const Key& other ) const { return _buffer == other._buffer && _offset == other._offset; }
-            uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _buffer.getPacked(), _offset ); }
-        };
-
         /**
          * @struct PendingWrite
          * @brief 마지막으로 쓴 값과, 아직 그 값을 받지 못한 슬롯들입니다.
@@ -138,16 +128,16 @@ namespace sw
         /** @brief 버퍼 핸들로 나눈 칸 하나입니다. 잠금 · 대기 목록이 칸마다 따로다. */
         struct Shard
         {
-            unordered_map<Key, PendingWrite> _mapPendingWrite SW_GUARDED_BY( _mutex );
-            vector<Key> _listFilledScratch                    SW_GUARDED_BY( _mutex ); ///< 지울 자리를 모으는 임시 목록(프레임마다 다시 쓴다)
-            mutable mutex                                     _mutex;
+            unordered_map<RHIBufferOffsetKey, PendingWrite> _mapPendingWrite SW_GUARDED_BY( _mutex );
+            vector<RHIBufferOffsetKey> _listFilledScratch                    SW_GUARDED_BY( _mutex ); ///< 지울 자리를 모으는 임시 목록(프레임마다 다시 쓴다)
+            mutable mutex                                                    _mutex;
         };
         static constexpr uint32 kShardCount = 16; ///< 2 의 거듭제곱 — 기록 워커 수보다 넉넉하다
 
         /** @brief @p buffer 가 드는 칸입니다(핸들 번호의 아래 비트라 이웃 버퍼가 갈린다). */
         Shard& getShard( RHIBufferHandle buffer ) { return _arrShard[static_cast<size_t>( buffer.getPacked() & ( kShardCount - 1u ) )]; }
         /** @brief 쓴 값을 기억하고 나머지 슬롯을 옛 값으로 표시합니다. 칸의 잠금 안에서 부릅니다. */
-        static void rememberWrite( Shard& shard, const Key& key, uint32 slot, const void* pData, uint32 size ) SW_REQUIRES_LOCK( shard._mutex );
+        static void rememberWrite( Shard& shard, const RHIBufferOffsetKey& key, uint32 slot, const void* pData, uint32 size ) SW_REQUIRES_LOCK( shard._mutex );
         /** @brief 칸에서 @p buffer 의 열쇠를 모두 지웁니다. 칸의 잠금 안에서 부릅니다. */
         static void removeKeys( Shard& shard, RHIBufferHandle buffer ) SW_REQUIRES_LOCK( shard._mutex );
 

@@ -233,18 +233,12 @@ namespace sw
      */
     struct FrameRecorder::PassExecutorTable
     {
-        PassExecutor _arrExecutor[kRenderPassKindCount]{};
-        bool         _bValid{ true }; ///< 뷰 패스 종류마다 실행 함수가 하나이고 다른 종류는 칸이 비었다
+        using Table = RenderPassExecutorTable<PassExecutor>;
 
-        static constexpr PassExecutorTable make()
+        static constexpr Table make()
         {
-            struct Row
-            {
-                RenderPassKind _type;
-                PassExecutor   _executor;
-            };
             // clang-format off
-            const Row arrRow[] = {
+            const Table::Row arrRow[] = {
                 { RenderPassKind::Shadow,                &FrameRecorder::executeShadowPass },
                 { RenderPassKind::DepthPrepass,          &FrameRecorder::executeDepthPrepass },
                 { RenderPassKind::LateOcclusion,         &FrameRecorder::executeLateOcclusionPass },
@@ -273,32 +267,24 @@ namespace sw
                 { RenderPassKind::Canvas,                &FrameRecorder::executeCanvasPass },
             };
             // clang-format on
-            PassExecutorTable table{};
+            Table table{};
             for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
             {
                 if ( RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) ).isGenericFullscreen() )
                     table._arrExecutor[index] = &FrameRecorder::executeGenericFullscreenPass;
             }
-            for ( const Row& row : arrRow )
-            {
-                PassExecutor& cell = table._arrExecutor[static_cast<uint32>( row._type )];
-                table._bValid      = table._bValid && cell == nullptr && row._executor != nullptr;
-                cell               = row._executor;
-            }
-            for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
-            {
-                const bool bViewPass = RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) ).isViewPass();
-                table._bValid        = table._bValid && ( table._arrExecutor[index] != nullptr ) == bViewPass;
-            }
+            table.addRows( arrRow );
+            table.requireExactly( []( const RenderPassKindInfo& info )
+            { return info.isViewPass(); } );
             return table;
         }
     };
 
     FrameRecorder::PassExecutor FrameRecorder::findPassExecutor( RenderPassKind type )
     {
-        static constexpr PassExecutorTable kTable = PassExecutorTable::make();
+        static constexpr PassExecutorTable::Table kTable = PassExecutorTable::make();
         static_assert( kTable._bValid, "뷰 패스 종류마다 실행 함수가 하나 있어야 하고 다른 종류는 칸이 없어야 한다(FrameRecorder::PassExecutorTable::make)" );
-        return kTable._arrExecutor[static_cast<uint32>( RenderPassKindInfo::find( type ).getType() )];
+        return kTable.find( type );
     }
 
     bool FrameRecorder::hasPassExecutor( RenderPassKind type )

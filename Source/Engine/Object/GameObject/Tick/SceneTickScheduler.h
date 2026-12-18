@@ -77,16 +77,20 @@ namespace sw
         FixedStepTickList& getFixedStepTickList() { return _fixedStepTickList; }
 
     private:
-        /** @brief Task 모드 오브젝트 하나를 도는 태스크입니다(`tickGroupModes` 가 그룹마다 띄운다). 원소 주소를 태스크가 들므로 목록은 띄우기 전에 크기를 정한다. */
+        /**
+         * @brief 오브젝트 칸을 도는 잡입니다. Task 모드는 오브젝트 하나마다 태스크로 띄우고(`run`), 일괄 경로를 끈 기준 길 · 작업 풀 없는 Task 모드 · Main 모드는 칸 목록 [start, end) 를 돈다(`tickRange`).
+         * @details 원소 주소를 태스크가 들므로 목록은 띄우기 전에 크기를 정한다. 한 칸 = 한 오브젝트라 나눠지지 않는다.
+         */
         struct EntryTask
         {
             const TickObjectEntry*   _pEntry{ nullptr };
             SceneTransformHierarchy* _pHierarchy{ nullptr };
             uint32                   _dispatchOrdinal{ 0 };
             TickFrameTime            _time{};
-            uint8                    _group{ 0 }; ///< 이 태스크의 틱 그룹(`TickThreadState::_parallelTickGroup`)
+            uint8                    _group{ 0 }; ///< 병렬이면 그 틱 그룹, Main 모드는 없음 값(`TickThreadState::_parallelTickGroup`)
 
             void run() const;
+            void tickRange( uint32 start, uint32 end ) const;
         };
 
         /** @brief 순서만 간선이 있는 스테이지의 항목 하나를 도는 태스크입니다(`dispatchStageGraph`). 일괄 목록 하나(원소 0 또는 1)를 그 함수에 넘긴다. */

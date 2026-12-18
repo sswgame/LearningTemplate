@@ -43,13 +43,13 @@ namespace sw
             if ( key._buffer == buffer )
                 shard._listFilledScratch.push_back( key );
         }
-        for ( const Key& key : shard._listFilledScratch )
+        for ( const RHIBufferOffsetKey& key : shard._listFilledScratch )
         {
             shard._mapPendingWrite.erase( key );
         }
     }
 
-    void RHIConstantBufferMirror::rememberWrite( Shard& shard, const Key& key, uint32 slot, const void* pData, uint32 size )
+    void RHIConstantBufferMirror::rememberWrite( Shard& shard, const RHIBufferOffsetKey& key, uint32 slot, const void* pData, uint32 size )
     {
         if ( pData == nullptr || size == 0 )
             return;
