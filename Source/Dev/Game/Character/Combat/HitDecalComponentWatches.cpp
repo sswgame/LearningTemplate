@@ -7,8 +7,13 @@
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
+#include "Engine/Character/Hit/CharacterRayHit.h"
+#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/Physics/IPhysicsScene.h"
+#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Combat/HitDecalComponent.h"
 

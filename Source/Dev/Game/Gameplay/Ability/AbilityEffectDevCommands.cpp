@@ -13,6 +13,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
@@ -62,7 +64,7 @@ namespace sw
                 if ( result == AbilityActivationResult::Activated )
                     replyBuilder.appendFormat( "ability.activate -> activated %#", listArgument[0] );
                 else
-                    replyBuilder.appendFormat( "ability.activate -> rejected %# (result %#)", listArgument[0], static_cast<int32>( result ) );
+                    replyBuilder.appendFormat( "ability.activate -> rejected %# (result %#)", listArgument[0], getEnumName( result ) );
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };

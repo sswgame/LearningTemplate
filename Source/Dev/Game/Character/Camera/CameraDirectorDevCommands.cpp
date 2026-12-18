@@ -10,7 +10,9 @@
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
+#include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

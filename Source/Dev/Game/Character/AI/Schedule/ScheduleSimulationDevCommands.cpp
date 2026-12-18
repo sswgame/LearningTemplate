@@ -13,6 +13,8 @@
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Game/Character/AI/Schedule/ScheduleDebugText.h"
 
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"

@@ -14,7 +14,10 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
+#include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/GrabberComponent.h"

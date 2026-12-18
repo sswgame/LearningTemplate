@@ -8,8 +8,11 @@
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Localization/TextFormatter.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
+#include "Engine/UI/Widgets/ListViewWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Game/Framework/Client/Shop/ShopScreen.h"
