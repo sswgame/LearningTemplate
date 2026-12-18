@@ -104,6 +104,21 @@ namespace sw
         {
             return readDetachedDocument( xmlText, sourceName, pRootName, &fnRead, &XMLReadUtil::invokeDocumentRead<TRead> );
         }
+        /** @brief 루트만 보는 읽기 멤버 @p pfnReadRoot( root, context ) 를 @p owner 에 부르는 `readAssetDocument` 입니다. 에셋 판과 글 판이 같은 멤버를 넘긴다. */
+        template <typename TOwner>
+        [[nodiscard]] static bool readAssetDocument( const AssetID& assetID, const utf8* pRootName, TOwner& owner, bool ( TOwner::*pfnReadRoot )( const XMLNode&, ValidationContext& ) )
+        {
+            return readAssetDocument( assetID, pRootName, [&owner, pfnReadRoot]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+            { return ( owner.*pfnReadRoot )( root, context ); } );
+        }
+        /** @brief 루트만 보는 읽기 멤버를 넘기는 `readDetachedDocument` 입니다. */
+        template <typename TOwner>
+        [[nodiscard]] static bool readDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, TOwner& owner,
+                                                        bool ( TOwner::*pfnReadRoot )( const XMLNode&, ValidationContext& ) )
+        {
+            return readDetachedDocument( xmlText, sourceName, pRootName, [&owner, pfnReadRoot]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+            { return ( owner.*pfnReadRoot )( root, context ); } );
+        }
 
         /** @brief 원소 이름 @p name 이 @p pElement 와 같은 이름인지(`XMLNode::isSameName` 과 같은 규칙) 답합니다. 원소 이름으로 갈라 읽을 때 씁니다. */
         [[nodiscard]] static bool isElement( string_view name, const utf8* pElement ) { return hashed_string::matchesWrittenName( name, pElement ); }

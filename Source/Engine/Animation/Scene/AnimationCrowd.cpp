@@ -62,8 +62,7 @@ namespace sw
     {
         return StagedRead::into( *this, [&]( AnimationCrowdSettings& staged )
         {
-            return XMLReadUtil::readDetachedDocument( xml, sourceLabel, "AnimationCrowdSettings", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-            { return staged.parseRoot( root, context ); } );
+            return XMLReadUtil::readDetachedDocument( xml, sourceLabel, "AnimationCrowdSettings", staged, &AnimationCrowdSettings::parseRoot );
         } );
     }
 
@@ -71,8 +70,7 @@ namespace sw
     {
         return StagedRead::into( *this, [&assetID]( AnimationCrowdSettings& staged )
         {
-            return XMLReadUtil::readAssetDocument( assetID, "AnimationCrowdSettings", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-            { return staged.parseRoot( root, context ); } );
+            return XMLReadUtil::readAssetDocument( assetID, "AnimationCrowdSettings", staged, &AnimationCrowdSettings::parseRoot );
         } );
     }
 
