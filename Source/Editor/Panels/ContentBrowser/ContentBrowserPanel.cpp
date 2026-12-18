@@ -1226,19 +1226,8 @@ namespace sw::editor
                         {
                             const EditorChromeScope groupScope = EditorChrome::beginGroup();
                             const ImVec2            cursor     = ImGui::GetCursorScreenPos();
-                            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "##tile", EditorSize::measured( cell, cell ) ) ) )
-                                _model.selectAsset( entry );
-                            EditorAutomationMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
-                            drawAssetContextMenu( entry );
-                            if ( EditorInputGUI::wasItemDoubleClicked() )
-                                _model.openAsset( entry );
-                            // 폴더도 끌기 원본이다(폴더째 옮기기 — 언리얼 콘텐츠 브라우저와 같다). 폴더는 놓을 자리이기도 하다
-                            EditorInputGUI::beginDragSource( EditorDragSourceDesc::ofAsset( entry._relativePath.c_str(), EditorDragItemID::AllowNull ) );
-                            if ( entry._bIsFolder )
-                            {
-                                recordFolderDropRect( entry );
-                                acceptMoveDrop( entry._absolutePath );
-                            }
+                            const bool              bPressed   = EditorWidgets::drawButton( EditorButtonDesc::sizedText( "##tile", EditorSize::measured( cell, cell ) ) );
+                            handleEntryInteraction( entry, bPressed, EditorDragItemID::AllowNull );
 
                             ImDrawList*       pDrawList = ImGui::GetWindowDrawList();
                             constexpr float32 inset     = 6.0f;
@@ -1269,6 +1258,22 @@ namespace sw::editor
                 }
             }
         }
+    }
+
+    void ContentBrowserPanel::handleEntryInteraction( const AssetEntry& entry, bool bPressed, EditorDragItemID dragItemID )
+    {
+        if ( bPressed )
+            _model.selectAsset( entry );
+        if ( EditorInputGUI::wasItemDoubleClicked() ) // 단추는 놓을 때 눌린다 — 두 번째 누름의 프레임에는 bPressed 가 아니다
+            _model.openAsset( entry );
+        EditorAutomationMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
+        drawAssetContextMenu( entry );
+        // 폴더도 끌기 원본이다(폴더째 옮기기 — 언리얼 콘텐츠 브라우저와 같다). 폴더는 놓을 자리이기도 하다
+        EditorInputGUI::beginDragSource( EditorDragSourceDesc::ofAsset( entry._relativePath.c_str(), dragItemID ) );
+        if ( entry._bIsFolder == false )
+            return;
+        recordFolderDropRect( entry );
+        acceptMoveDrop( entry._absolutePath );
     }
 
     float32 ContentBrowserPanel::drawSubAssetToggle( const AssetEntry& entry )
@@ -1333,22 +1338,8 @@ namespace sw::editor
                         const EditorChromeScope indentScope = EditorChrome::beginIndent( EditorPx{ 0.0f } );
                         bSelected                           = drawNameRow();
                     }
-                    if ( bSelected )
-                    {
-                        _model.selectAsset( entry );
-                        if ( EditorInputGUI::wasItemDoubleClicked() )
-                            _model.openAsset( entry );
-                    }
                     EditorWidgets::drawTooltip( statusText.c_str() );
-                    EditorAutomationMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
-                    drawAssetContextMenu( entry );
-                    // 폴더도 끌기 원본이다(타일 보기와 같다)
-                    EditorInputGUI::beginDragSource( EditorDragSourceDesc::ofAsset( entry._relativePath.c_str() ) );
-                    if ( entry._bIsFolder )
-                    {
-                        recordFolderDropRect( entry );
-                        acceptMoveDrop( entry._absolutePath );
-                    }
+                    handleEntryInteraction( entry, bSelected, EditorDragItemID::Required );
                     if ( _model.isRenaming( entry ) )
                     {
                         ImGui::SameLine();
