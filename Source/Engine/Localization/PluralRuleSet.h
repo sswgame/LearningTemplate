@@ -36,7 +36,9 @@ namespace sw
 
         /** @brief 정수의 피연산자입니다(v = 0). */
         static PluralOperands makeInteger( int64 value );
-        /** @brief 소수 @p visibleFractionCount 자리로 보일 실수의 피연산자를 만듭니다. */
+        /** @brief @p value 를 int64 로 바꿔 `makeInteger` 에 넘길 수 있으면 true 입니다. 범위 밖 · 무한대 · NaN 을 바꾸면 정의되지 않은 동작이라 `makeDecimal` 로 간다. */
+        static bool canMakeInteger( float64 value );
+        /** @brief 소수 @p visibleFractionCount 자리로 보일 실수의 피연산자를 만듭니다. 정수부가 uint64 를 넘거나 무한대 · NaN 이면 정수부를 가장 큰 값에 붙입니다. */
         static PluralOperands makeDecimal( float64 value, uint32 visibleFractionCount );
         /**
          * @brief CLDR 보기 글 하나(`15`, `1.50`, `1c6`, `1.0000001c6`)의 피연산자를 만듭니다. 보이는 자리를 글에서 그대로 센다(`1.50` 은 v = 2, f = 50).

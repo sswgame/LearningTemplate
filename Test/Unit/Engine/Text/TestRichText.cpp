@@ -77,6 +77,30 @@ SW_TEST_CASE( RichTextTest, NamedColorSizeAndItalic )
     SW_EXPECT_FALSE( sw::RichTextParser::hasSameTags( "[b]Start[/b]", "시작" ) );
 }
 
+/** @brief [RichTextTest] 포갠 크기 태그의 배율 곱도 태그 하나의 상한(16)에서 멈춘다 — 서른두 겹이면 곱이 float 무한대가 된다 */
+SW_TEST_CASE( RichTextTest, NestedSizeScaleStaysWithinTagLimit )
+{
+    sw::string markup;
+    for ( int32 depth = 0; depth < 40; ++depth )
+    {
+        markup += "[size=16]";
+    }
+    markup += "x";
+    for ( int32 depth = 0; depth < 40; ++depth )
+    {
+        markup += "[/size]";
+    }
+    sw::RichTextParseResult result{};
+    sw::RichTextParser::parse( markup, result );
+    SW_EXPECT_EQUAL( 0u, result._problemCount );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( result._listSpan.size() ) );
+    SW_EXPECT_NEAR( 16.0f, result._listSpan[0]._sizeScale, 1e-5 );
+
+    sw::RichTextParser::parse( "[size=4][size=0.5]x[/size][/size]", result );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( result._listSpan.size() ) );
+    SW_EXPECT_NEAR( 2.0f, result._listSpan[0]._sizeScale, 1e-5 );
+}
+
 /** @brief [RichTextTest] 배치는 구간 경계에서 런을 끊는다 — 굵게는 가짜 굵게, 색은 글리프 색, 크기 배율은 글리프 크기 · 펜 진행 · 줄 높이에 든다 */
 SW_TEST_CASE( RichTextTest, LayoutSplitsRunsAtSpanBoundaries )
 {

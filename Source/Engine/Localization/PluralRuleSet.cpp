@@ -283,6 +283,12 @@ namespace sw
         return operands;
     }
 
+    bool PluralOperands::canMakeInteger( float64 value )
+    {
+        // int64 끝 값을 float64 로 바꾸면 -2^63 · 2^63 이다. 2^63 은 int64 에 들지 않아 미만으로 견준다.
+        return static_cast<float64>( std::numeric_limits<int64>::min() ) <= value && value < static_cast<float64>( std::numeric_limits<int64>::max() );
+    }
+
     PluralOperands PluralOperands::makeDecimal( float64 value, uint32 visibleFractionCount )
     {
         PluralOperands operands;
@@ -295,9 +301,17 @@ namespace sw
         const float64 scaled           = MathUtil::floor( ( value < 0.0 ? -value : value ) * scale + PluralRulesInternal::kRoundingHalf );
         const float64 absoluteValue    = scaled / scale;
         operands._absoluteValue        = absoluteValue;
-        operands._integerDigits        = static_cast<uint64>( absoluteValue );
         operands._visibleFractionCount = visibleFractionCount;
-        operands._fractionDigits       = static_cast<int64>( scaled - static_cast<float64>( operands._integerDigits ) * scale + PluralRulesInternal::kRoundingHalf );
+        // 정수형에 들지 않는 실수(2^64 이상 · 무한대 · NaN)를 정수로 바꾸면 정의되지 않은 동작이다. 이런 값은 정수부를 가장 큰 값에 붙이고, 소수부(소수 자리 19 이상이면 int64 를 넘는다)는 잘라 담는다.
+        constexpr uint64 kMaxIntegerDigits = std::numeric_limits<uint64>::max();
+        if ( ( absoluteValue < static_cast<float64>( kMaxIntegerDigits ) ) == false )
+        {
+            operands._integerDigits = kMaxIntegerDigits;
+            return operands;
+        }
+        const float64 integerPart = MathUtil::floor( absoluteValue );
+        operands._integerDigits   = static_cast<uint64>( integerPart );
+        operands._fractionDigits  = MathUtil::floorToIntClamped<int64>( scaled - integerPart * scale + PluralRulesInternal::kRoundingHalf, 0, std::numeric_limits<int64>::max() );
         return operands;
     }
 

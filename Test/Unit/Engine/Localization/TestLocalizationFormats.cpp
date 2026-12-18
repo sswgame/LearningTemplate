@@ -245,6 +245,49 @@ SW_TEST_CASE( CultureDataTest, PluralSampleTextKeepsVisibleDigits )
 }
 
 /**
+ * @brief [CultureDataTest] 정수형에 들지 않는 실수(2^64 이상 · 무한대 · NaN · 소수 자리 19 이상)는 피연산자가 가장 큰 값에 붙는다
+ */
+SW_TEST_CASE( CultureDataTest, PluralOperandsSaturateOutOfRangeDecimals )
+{
+    using Operands = sw::PluralOperands;
+    SW_EXPECT_EQUAL( std::numeric_limits<uint64>::max(), Operands::makeDecimal( 1e300, 0 )._integerDigits );
+    SW_EXPECT_EQUAL( std::numeric_limits<uint64>::max(), Operands::makeDecimal( std::numeric_limits<float64>::infinity(), 0 )._integerDigits );
+    SW_EXPECT_EQUAL( std::numeric_limits<uint64>::max(), Operands::makeDecimal( std::numeric_limits<float64>::quiet_NaN(), 2 )._integerDigits );
+    const Operands wide = Operands::makeDecimal( 0.5, 30 );
+    SW_EXPECT_EQUAL( uint64( 0 ), wide._integerDigits );
+    SW_EXPECT_EQUAL( std::numeric_limits<int64>::max(), wide._fractionDigits );
+    SW_EXPECT_EQUAL( int64( 25 ), Operands::makeDecimal( 3.25, 2 )._fractionDigits );
+
+    SW_EXPECT_TRUE( Operands::canMakeInteger( -9.2e18 ) );
+    SW_EXPECT_FALSE( Operands::canMakeInteger( 1e19 ) );
+    SW_EXPECT_FALSE( Operands::canMakeInteger( std::numeric_limits<float64>::quiet_NaN() ) );
+}
+
+/**
+ * @brief [CultureDataTest] 복수형의 정수 인자는 float64 를 거치지 않는다 — 2^53 위 자리도 `#` 에 그대로이고, int64 밖으로 가는 offset 은 소수 길로 고른다
+ */
+SW_TEST_CASE( CultureDataTest, PluralIntegerArgumentKeepsEveryDigit )
+{
+    using Internal = LocalizationFormatsTestInternal;
+    // 2^53 + 1 은 float64 로 바꾸면 2^53 이 된다.
+    const sw::TextArgumentList big = sw::TextArgumentList().addInteger( "n", 9007199254740993 );
+    SW_EXPECT_EQUAL( sw::string( "9,007,199,254,740,993 items" ), Internal::format( "en", "{n, plural, one {# item} other {# items}}", big ) );
+    SW_EXPECT_EQUAL( sw::string( "9,007,199,254,740,992" ), Internal::format( "en", "{n, plural, offset:1 one {#} other {#}}", big ) );
+    SW_EXPECT_EQUAL( sw::string( "other" ), Internal::format( "en", "{n, plural, =9007199254740992 {exact} other {other}}", big ) );
+    SW_EXPECT_EQUAL( sw::string( "exact" ), Internal::format( "en", "{n, plural, =9007199254740993 {exact} other {other}}", big ) );
+
+    const sw::TextArgumentList minimum = sw::TextArgumentList().addInteger( "n", sw::MathUtil::kMinInt64 );
+    SW_EXPECT_EQUAL( sw::string( "other" ), Internal::format( "en", "{n, plural, offset:1 one {one} other {other}}", minimum ) ); // 빼면 int64 아래로 넘친다
+    SW_EXPECT_EQUAL( sw::string( "other" ), Internal::format( "en", "{n, plural, offset:1e30 one {one} other {other}}", sw::TextArgumentList().addInteger( "n", 1 ) ) );
+
+    // 소수 자리 수는 uint8 칸이라 256 은 0 으로 돌지 않고 255 에 붙는다.
+    const sw::TextArgumentList wide     = sw::TextArgumentList().addDecimal( "p", 1.5, 256 );
+    const sw::TextArgument*    pDecimal = wide.findArgument( "p" );
+    SW_REQUIRE_NOT_NULL( pDecimal );
+    SW_EXPECT_EQUAL( uint8( 255 ), pDecimal->_maxFraction );
+}
+
+/**
  * @brief [CultureDataTest] 언어 하나는 데이터 한 장이다 — 새 숫자 체계 · 통화 · 복수형 규칙을 표에 더하면 코드 없이 형식이 선다(힌디어 데바나가리 숫자 · INR)
  */
 SW_TEST_CASE( CultureDataTest, NewLanguageIsOneDataSheet )
