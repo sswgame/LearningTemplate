@@ -43,6 +43,26 @@ namespace sw
                 }
             }
 
+            /** @brief 부피 하나를 섞습니다(전체 해시와 구역 해시가 같은 칸을 본다). */
+            static void addVolume( Hasher& hasher, const NavConvexVolume& volume )
+            {
+                addPoints( hasher, volume._listPoint.data(), volume._listPoint.size() );
+                hasher.add( volume._minY );
+                hasher.add( volume._maxY );
+                hasher.add( volume._area );
+            }
+
+            /** @brief 링크 하나를 필드마다 섞습니다(구조체의 채움 바이트는 값이 정해지지 않는다). */
+            static void addLink( Hasher& hasher, const NavOffMeshLink& link )
+            {
+                addPoints( hasher, &link._start, 1 );
+                addPoints( hasher, &link._end, 1 );
+                hasher.add( link._radius );
+                hasher.add( link._userID );
+                hasher.add( link._area );
+                hasher.add( link._bBidirectional );
+            }
+
             /** @brief 삼각형 하나가 덮는 색인 셀 범위입니다(양 끝 포함). */
             struct CellRange
             {
@@ -503,10 +523,7 @@ namespace sw
             if ( overlapsRegionXZ( bounds._min, bounds._max ) == false )
                 continue;
             Hasher hasher;
-            NavMeshGeometryInternal::addPoints( hasher, volume._listPoint.data(), volume._listPoint.size() );
-            hasher.add( volume._minY );
-            hasher.add( volume._maxY );
-            hasher.add( volume._area );
+            NavMeshGeometryInternal::addVolume( hasher, volume );
             hash += hasher.finish();
         }
         for ( const NavOffMeshLink& link : _listLink )
@@ -515,12 +532,7 @@ namespace sw
             if ( overlapsRegionXZ( bounds._min, bounds._max ) == false )
                 continue;
             Hasher hasher;
-            NavMeshGeometryInternal::addPoints( hasher, &link._start, 1 );
-            NavMeshGeometryInternal::addPoints( hasher, &link._end, 1 );
-            hasher.add( link._radius );
-            hasher.add( link._userID );
-            hasher.add( link._area );
-            hasher.add( link._bBidirectional );
+            NavMeshGeometryInternal::addLink( hasher, link );
             hash += hasher.finish();
         }
         return hash != 0 ? hash : Hash::kSeed64;
@@ -534,20 +546,11 @@ namespace sw
         hasher.add( reinterpret_cast<const uint8*>( _listTriangleArea.data() ), _listTriangleArea.size() );
         for ( const NavConvexVolume& volume : _listVolume )
         {
-            NavMeshGeometryInternal::addPoints( hasher, volume._listPoint.data(), volume._listPoint.size() );
-            hasher.add( volume._minY );
-            hasher.add( volume._maxY );
-            hasher.add( volume._area );
+            NavMeshGeometryInternal::addVolume( hasher, volume );
         }
-        // 링크는 필드마다 섞는다(구조체의 채움 바이트는 값이 정해지지 않는다).
         for ( const NavOffMeshLink& link : _listLink )
         {
-            NavMeshGeometryInternal::addPoints( hasher, &link._start, 1 );
-            NavMeshGeometryInternal::addPoints( hasher, &link._end, 1 );
-            hasher.add( link._radius );
-            hasher.add( link._userID );
-            hasher.add( link._area );
-            hasher.add( link._bBidirectional );
+            NavMeshGeometryInternal::addLink( hasher, link );
         }
         return hasher.finish();
     }

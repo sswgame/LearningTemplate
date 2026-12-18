@@ -52,22 +52,16 @@ namespace sw
             const NavAreaDef& area = _listArea[areaIndex];
             if ( area._name.empty() )
                 context.addError( "NavMeshSettings.NavigationAreaNeedsName", "Navigation area %# needs a name", areaIndex );
-            for ( size_t otherIndex = areaIndex + 1; otherIndex < _listArea.size(); ++otherIndex )
-            {
-                if ( _listArea[otherIndex]._name == area._name )
-                    context.addError( "NavMeshSettings.NavigationAreaDeclaredTwice", "Navigation area '%#' is declared twice", area._name.c_str() );
-            }
+            if ( VectorUtil::hasLaterDuplicateBy<&NavAreaDef::_name>( _listArea, areaIndex ) )
+                context.addError( "NavMeshSettings.NavigationAreaDeclaredTwice", "Navigation area '%#' is declared twice", area._name.c_str() );
         }
         for ( size_t typeIndex = 0; typeIndex < _listAgentType.size(); ++typeIndex )
         {
             const NavAgentTypeDef& agentType = _listAgentType[typeIndex];
             if ( agentType._name.empty() )
                 context.addError( "NavMeshSettings.NavigationAgentTypeNo", "Navigation agent type %# has no name", typeIndex );
-            for ( size_t otherIndex = typeIndex + 1; otherIndex < _listAgentType.size(); ++otherIndex )
-            {
-                if ( _listAgentType[otherIndex]._name == agentType._name )
-                    context.addError( "NavMeshSettings.NavigationAgentTypeDeclared", "Navigation agent type '%#' is declared twice", agentType._name.c_str() );
-            }
+            if ( VectorUtil::hasLaterDuplicateBy<&NavAgentTypeDef::_name>( _listAgentType, typeIndex ) )
+                context.addError( "NavMeshSettings.NavigationAgentTypeDeclared", "Navigation agent type '%#' is declared twice", agentType._name.c_str() );
         }
         if ( _defaultAgentType.empty() == false && findAgentType( _defaultAgentType ) == nullptr )
             context.addError( "NavMeshSettings.NavigationDefaultAgentType", "Navigation default agent type '%#' is not declared", _defaultAgentType.c_str() );
