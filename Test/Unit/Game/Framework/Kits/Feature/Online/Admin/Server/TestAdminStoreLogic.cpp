@@ -22,15 +22,16 @@ using namespace sw;
 
 namespace
 {
-    constexpr AccountID        kSuper    = 6;
-    constexpr AccountID        kOperator = 7;
-    constexpr AccountID        kViewer   = 8;
-    constexpr AccountID        kPlayer   = 99;
+    constexpr AccountID        kSecondSuper = 5;
+    constexpr AccountID        kSuper       = 6;
+    constexpr AccountID        kOperator    = 7;
+    constexpr AccountID        kViewer      = 8;
+    constexpr AccountID        kPlayer      = 99;
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr int64            kOperatorMaxGrant = 1000; ///< 등급별 지급 최대 양(키트 설정 값)
     constexpr int64            kSuperMaxGrant    = 100000;
 
-    /** @brief kPlayer 만 있는 계정 이름 색인입니다(대상 계정 확인). */
+    /** @brief kPlayer 와 운영자 계정이 있는 계정 이름 색인입니다(대상 계정 확인). 운영자 자기 대상 명령이 계정 확인 전에 막히는지 보려고 운영자도 둔다. */
     class StoreLogicNameIndex final : public IAccountNameIndex
     {
     public:
@@ -41,7 +42,8 @@ namespace
 
         ServiceStoreResult readIdentity( IServiceStoreConnection& /*connection*/, AccountID accountID, AccountIdentity& outIdentity ) const override
         {
-            if ( accountID != kPlayer )
+            const bool bKnown = accountID == kPlayer || accountID == kSuper || accountID == kSecondSuper || accountID == kOperator;
+            if ( bKnown == false )
                 return ServiceStoreResult::NotFound;
             outIdentity._accountID = accountID;
             return ServiceStoreResult::Ok;
@@ -68,11 +70,28 @@ namespace
         return command;
     }
 
-    int64 getGoldOf( MemoryServiceDatabase& database )
+    AdminCommand makeSetRole( AccountID adminID, AccountID target, AdminRole role, uint64 keyLow )
+    {
+        AdminCommand command        = makeAdjust( adminID, 0, keyLow );
+        command._method             = AdminMethod::SetRole::kID;
+        command._request._accountID = target;
+        command._request._role      = role;
+        return command;
+    }
+
+    int64 getGoldOf( MemoryServiceDatabase& database, AccountID accountID = kPlayer )
     {
         LedgerBalance balance;
-        SW_EXPECT_TRUE( Ledger::readBalance( database, LedgerHolder::makeAccount( kPlayer ), *LedgerAssetID::tryParse( "cur.gold" ), balance ) == ServiceStoreResult::Ok );
+        SW_EXPECT_TRUE( Ledger::readBalance( database, LedgerHolder::makeAccount( accountID ), *LedgerAssetID::tryParse( "cur.gold" ), balance ) == ServiceStoreResult::Ok );
         return balance._amount;
+    }
+
+    AdminRole getRoleOf( MemoryServiceDatabase& database, AccountID accountID )
+    {
+        AdminRole role    = AdminRole::None;
+        uint64    version = 0;
+        SW_EXPECT_TRUE( AdminStoreLogic::readRole( database, accountID, role, version ) == ServiceStoreResult::Ok );
+        return role;
     }
 
     /** @brief 운영자 @p adminID 의 등급을 @p role 로 내립니다(다른 운영자의 강등이 끼어든 것). */
@@ -275,6 +294,60 @@ SW_TEST_CASE( AdminStoreLogicTest, DemotedSuperIsHeldToTheOperatorLimit )
 
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, kOperatorMaxGrant, 12 ), reply ) == AdminResult::Ok ); // 상한까지는 된다
     SW_EXPECT_EQUAL( kOperatorMaxGrant, getGoldOf( fixture.database ) );
+}
+
+/**
+ * @brief [AdminStoreLogicTest] Super 는 다른 Super 를 강등할 수 있고 자기 등급은 바꾸지 못한다(Forbidden, 거절 감사 줄). 그래서 마지막 Super 는 남는다
+ * @details 변이: 자기 등급 거절이 감사 줄 없이 나가던 때는 거절 감사 수가 0 이었다.
+ */
+SW_TEST_CASE( AdminStoreLogicTest, SuperDemotesAnotherSuperButNeverItself )
+{
+    Fixture fixture;
+    SW_REQUIRE_TRUE( AdminStoreLogic::seedRole( fixture.database, kSecondSuper, AdminRole::Super, kNow ) == AdminResult::Ok );
+    AdminReply reply;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeSetRole( kSuper, kSecondSuper, AdminRole::Operator, 21 ), reply ) == AdminResult::Ok );
+    SW_EXPECT_TRUE( getRoleOf( fixture.database, kSecondSuper ) == AdminRole::Operator );
+    SW_EXPECT_EQUAL( 0, test::AdminTestAudit::countDenied( fixture.database, kSuper ) );
+
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeSetRole( kSuper, kSuper, AdminRole::Operator, 22 ), reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( getRoleOf( fixture.database, kSuper ) == AdminRole::Super );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture.database, kSuper ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeSetRole( kSecondSuper, kSuper, AdminRole::None, 23 ), reply ).hasError( OnlineError::kForbidden ) ); // 강등된 쪽은 SetRole 을 내지 못한다
+    SW_EXPECT_TRUE( getRoleOf( fixture.database, kSuper ) == AdminRole::Super );
+}
+
+/**
+ * @brief [AdminStoreLogicTest] 두 Super 가 서로를 함께 강등하면 둘 다 들어가지 않는다 — 뒤에 커밋하는 쪽은 자기 강등을 다시 읽고 Forbidden 이라 Super 하나가 남는다
+ * @details 앞 커밋(상대가 나를 Operator 로)을 끼워 넣은 연결로 뒤 커밋을 본다. 변이: 시도마다 내 등급을 다시 읽지 않으면 두 강등이 모두 들어가 Super 가 0 이 된다.
+ */
+SW_TEST_CASE( AdminStoreLogicTest, MutualSuperDemotionLeavesOneSuper )
+{
+    Fixture fixture;
+    SW_REQUIRE_TRUE( AdminStoreLogic::seedRole( fixture.database, kSecondSuper, AdminRole::Super, kNow ) == AdminResult::Ok );
+    AdminReply             reply;
+    InterleavingConnection connection( fixture.database, kSuper, AdminRole::Operator );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( connection, makeSetRole( kSuper, kSecondSuper, AdminRole::Operator, 24 ), reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( getRoleOf( fixture.database, kSecondSuper ) == AdminRole::Super );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture.database, kSuper ) );
+}
+
+/**
+ * @brief [AdminStoreLogicTest] 운영자는 자기 계정에 지급하지 못한다(Forbidden, 거절 감사 줄, 잔액 그대로). 같은 운영자의 다른 계정 지급은 된다
+ * @details 변이: 자기 지급을 보지 않던 때는 Operator 가 상한까지 자기 계정에 재화를 찍었다.
+ */
+SW_TEST_CASE( AdminStoreLogicTest, OperatorCannotGrantToItself )
+{
+    Fixture      fixture;
+    AdminReply   reply;
+    AdminCommand selfGrant        = makeAdjust( kOperator, 100, 25 );
+    selfGrant._request._accountID = kOperator;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, selfGrant, reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( fixture.database, kOperator ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture.database, kOperator ) );
+
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, 100, 26 ), reply ) == AdminResult::Ok );
+    SW_EXPECT_EQUAL( int64( 100 ), getGoldOf( fixture.database ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture.database, kOperator ) );
 }
 
 SW_TEST_FILE_END()

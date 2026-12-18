@@ -4,6 +4,8 @@
  * @details - 프로토콜 표(`OnlineProtocolService`)로 선다. 요청이 들어오는 경로는 둘이다. 호스트(`handleCall`)는 호스트가 인증, 도배 제한, 스키마 해시 비교를 이미 마친 요청을 넘긴다. `submitCall` 은 같은 프로세스의 서버 코드와 테스트가 쓴다. 둘 다 같은 작업으로 이어진다.
  *          - 저장소 완료는 호스트(`OnlineServiceHost::update`)가 서비스 틱 전에 회수한다. 호스트 없이 쓰면 호출하는 쪽이 `ServiceStore::pollCompletions` 를 부른 뒤 `tick` 을 부른다.
  *          - 구매에는 멱등 키가 필수이다. 분개 키는 `acct.<계정>/<키>` 이다. 영수증은 레지스트리에 맡기고, `tick` 이 결과를 회수해 지급 작업을 맡긴다.
+ *          - 영수증 지급 요청은 레지스트리에 맡기기 전에 계정마다 서버 전체 창(`econ/rcpt/<계정>`, `_receiptRedeemLimit` / `_receiptRedeemWindow`)으로 센다. 넘으면 `kRateLimited` 와 거절 감사 줄(`economy.redeem.denied`),
+ *            캐시가 세지 못하면 `kUnavailable` 이다. 요청마다 스토어 검증 HTTP 가 나가므로 한 계정의 연타가 스토어 쿼터를 비우지 못하게 한다.
  *          - 원격 설정 `feature.shop_enabled`(기본값은 켬)가 꺼지면 구매와 지급은 `kFeatureDisabled` 로 끝나고 조회는 된다. Shipping 빌드는 개발 전용 영수증 제공자를 거절한다.
  *          - 환불 알림은 `update` 가 레지스트리에서 거두어 회수 작업(`EconomyStoreLogic::revokeRefund`)을 맡긴다. 응답이 없고 결과는 지표 `economy_refund_total{result}` 이다.
  *          - 환불 조회의 기준 시각은 저장소(`econ_refund_cursor`)에 남는다. 기동 때 읽어 제공자에 넘기고(`restoreRefundCursor`, 그 전에 제공자는 조회하지 않는다), 끝까지 읽은 조회마다 쓴다. 못 읽으면 조회를 시작하지 않고 다시 읽는다.
@@ -36,6 +38,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresenceTracker.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
+#include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
@@ -188,6 +191,11 @@ namespace sw
         /** @brief 카탈로그나 저장소가 없거나 Shipping 에 개발 전용 영수증 제공자가 있으면 false 를 반환합니다. 호스트에 등록하는 일은 호출하는 쪽이 합니다(`host.registerServerService( &service )`). */
         [[nodiscard]] bool initialize( ServiceStore& store, const EconomyServiceDesc& settings );
         void               shutdown();
+        /**
+         * @brief 영수증 지급 요청 창(`_receiptRedeemLimit` / `_receiptRedeemWindow`)을 세는 캐시를 붙입니다. 호스트가 선 뒤(키트 `start`)에 부른다. @p router 는 빌려 쓴다.
+         * @details 붙이지 않으면 창을 세지 못해 모든 지급 요청이 `kUnavailable` 이다(fail-closed).
+         */
+        void attachCache( CacheStoreRouter& router ) { _receiptWindow.initialize( router ); }
 
         /** @brief 요청 하나를 맡깁니다. 서비스 스레드에서 부릅니다. @p onReply 는 정확히 한 번 불리며, 규칙 위반 거절은 바로, 나머지는 저장소 완료에서 불립니다. */
         void submitCall( const EconomyCall& call, const ReplyDelegate& onReply );
@@ -238,8 +246,8 @@ namespace sw
         /** @brief 호출을 공통 범주 @p errorCode 로 끝냅니다. 원격이면 공통 오류, 같은 프로세스면 `OnlineResult::_errorCode` 입니다. 공통 범주는 기억하지 않는다. */
         void  failCallByID( uint64 callID, uint16 errorCode );
         int32 getPendingCallCount() const { return _calls.getCount() + _localCalls.getCount(); }
-        /** @brief 종료 드레인이 기다리는 일 수입니다 — 원격 · 같은 프로세스 호출과 저장소에 맡긴 일. */
-        int32 getOpenJobCount() const { return getPendingCallCount() + _store.getOpenCount(); }
+        /** @brief 종료 드레인이 기다리는 일 수입니다 — 원격 · 같은 프로세스 호출과 저장소에 맡긴 일, 캐시에 맡긴 영수증 창 셈. */
+        int32 getOpenJobCount() const { return getPendingCallCount() + _store.getOpenCount() + _receiptWindow.getPendingCount(); }
 
     protected:
         /** @brief 구매 · 지급 · 철회는 원격 설정의 기능 플래그가 꺼져 있으면 본문을 읽기 전에 `kFeatureDisabled` 로 끝냅니다. 조회는 된다. */
@@ -262,6 +270,10 @@ namespace sw
         };
 
         void startCall( const EconomyCall& call, uint64 callID );
+        /** @brief 창을 지난 영수증 지급 요청을 레지스트리에 맡깁니다. 검증 결과는 `pollReceipts` 가 거둔다. */
+        void submitRedeem( uint64 callID, AccountID accountID, UnixMilliseconds now, const EconomyRedeemRequest& redeem );
+        /** @brief 창 한도를 넘은 지급 요청의 거절 감사 줄(`economy.redeem.denied`, 대상은 계정)을 맡깁니다. 서버 요청 한도가 이 쓰기의 빈도를 묶는다. */
+        void auditRedeemRefusal( AccountID accountID, UnixMilliseconds now );
         /** @brief 요청 하나의 저장 함수 @p run( 연결, 응답& ) -> EconomyServiceResult 을 맡기고 완료에서 `completeCall` 로 끝냅니다. */
         template <typename TReply, typename TRun>
         void submitStoreCall( uint64 callID, TRun&& run );
@@ -307,6 +319,8 @@ namespace sw
         ServicePeriodicJob                        _auditJob;                  ///< 원장 보존 검사이다. 주기 없이 예약 회차와 `requestLedgerAudit` 로 돈다
         ServicePeriodicJob                        _refundCursorJob;           ///< 환불 조회 기준 시각 읽기이다. 못 읽으면 `_refundCursorRetry` 뒤에 다시 읽는다
         ServicePeriodicJob                        _deliveryJob;               ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanInterval` 마다
+        SharedWindowCounter                       _receiptWindow;             ///< 계정마다 영수증 지급 요청을 세는 서버 전체 창이다(`attachCache` 가 붙이고 `shutdown` 이 뗀다)
+        unordered_set<uint64>                     _uniqueSetWindowCall;       ///< 창 셈의 답을 기다리는 지급 요청이다. `shutdown` 이 창을 떼며 `kUnavailable` 로 끝낸다
         uint8                                     _bLastAuditBalanced;
         uint8                                     _bRefundCursorsRestored; ///< 기준 시각을 제공자에 넘겼다(넘길 제공자가 없어도 선다)
         UnixMilliseconds                          _now;

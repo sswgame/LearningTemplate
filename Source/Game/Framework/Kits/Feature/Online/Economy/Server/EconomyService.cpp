@@ -17,9 +17,11 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Foundation/Network/DevOnlineExtension.h"
 
@@ -46,6 +48,13 @@ namespace sw
                 return call;
             }
         };
+
+        /** @brief 계정의 서버 전체 영수증 지급 요청 창 `econ/rcpt/<계정 16진>` 입니다. */
+        struct ReceiptRedeemWindowKeyShape
+        {
+            static constexpr const utf8* kLayout = "econ/rcpt/%x";
+        };
+        using ReceiptRedeemWindowKey = ServiceKey<ReceiptRedeemWindowKeyShape>;
 
         /** @brief 환불 회수 한 번이 완료로 넘기는 값입니다. */
         struct EconomyRefundResult
@@ -84,6 +93,8 @@ namespace sw
         , _auditJob{}
         , _refundCursorJob{}
         , _deliveryJob{}
+        , _receiptWindow{}
+        , _uniqueSetWindowCall{}
         , _bLastAuditBalanced{ SW_FALSE }
         , _bRefundCursorsRestored{ SW_FALSE }
         , _now{ 0 }
@@ -160,6 +171,14 @@ namespace sw
         // 날아가던 검증을 먼저 Retry 로 끝낸다. 스토어 응답은 `update` 만 진행하므로 그대로 두면 아래 대기는 시한까지 서고 호출을 답 없이 버린다.
         if ( _settings._pReceiptRegistry != nullptr )
             _settings._pReceiptRegistry->shutdown();
+        // 창 셈의 답은 라우터의 `poll` 만 가져오므로 기다리지 않는다. 창을 떼면 그 답은 오지 않으니 기다리던 지급 요청을 여기서 끝낸다.
+        _receiptWindow.shutdown();
+        const unordered_set<uint64> uniqueSetWaiting = std::move( _uniqueSetWindowCall ); // 답 델리게이트가 새 요청을 내도 도는 집합이 바뀌지 않게 옮긴다
+        _uniqueSetWindowCall.clear();
+        for ( const uint64 callID : uniqueSetWaiting )
+        {
+            failCallByID( callID, OnlineError::kUnavailable );
+        }
         // 영수증 검증 완료도 호출을 끝내므로 단계마다 같이 회수한다.
         _store.flushUntilIdle( [this]()
         { return getOpenJobCount() == 0; }, [this]()
@@ -430,23 +449,21 @@ namespace sw
             }
             case EconomyServiceInternal::kRedeemIndex:
             {
-                uint64                    ticket    = 0;
-                const ReceiptSubmitStatus submitted = _settings._pReceiptRegistry != nullptr
-                                                        ? _settings._pReceiptRegistry->submitValidation( call._redeem._storeName, call._redeem._payload, accountID, call._now, ticket )
-                                                        : ReceiptSubmitStatus::UnknownStore;
-                if ( submitted == ReceiptSubmitStatus::Busy )
+                // 스토어 검증 HTTP 를 부르기 전에 센다. 한도를 넘은 거절은 감사 줄로 남긴다(세지 못한 거절은 캐시 장애라 남기지 않는다).
+                const SharedWindowLimit limit = SharedWindowLimit::fromWindow( _settings._receiptRedeemLimit, _settings._receiptRedeemWindow );
+                _uniqueSetWindowCall.insert( callID );
+                _receiptWindow.record( ReceiptRedeemWindowKey{ accountID }.view(), limit, [this, callID, accountID, now, redeem = call._redeem]( const SharedWindowReply& windowReply )
                 {
-                    failCallByID( callID, OnlineError::kBusy ); // 영수증은 그대로 두고 다시 한다
-                    return;
-                }
-                if ( submitted != ReceiptSubmitStatus::Submitted )
-                {
-                    EconomyRedeemReply invalid;
-                    invalid._result = EconomyResult::ReceiptInvalid;
-                    completeCall( callID, EconomyServiceResult{ EconomyResult::ReceiptInvalid }, invalid );
-                    return;
-                }
-                _mapTicketToCall[ticket] = EconomyReceiptCall{ callID, accountID }; // 지급 작업은 검증 결과가 오면 맡긴다(pollReceipts)
+                    _uniqueSetWindowCall.erase( callID );
+                    if ( windowReply.isAllowed() )
+                    {
+                        submitRedeem( callID, accountID, now, redeem );
+                        return;
+                    }
+                    if ( windowReply._result == SharedWindowResult::OverLimit )
+                        auditRedeemRefusal( accountID, now );
+                    failCallByID( callID, windowReply.getError() );
+                } );
                 return;
             }
             case EconomyServiceInternal::kWithdrawIndex:
@@ -467,6 +484,38 @@ namespace sw
                 return;
             }
         }
+    }
+
+    void EconomyService::submitRedeem( uint64 callID, AccountID accountID, UnixMilliseconds now, const EconomyRedeemRequest& redeem )
+    {
+        uint64                    ticket    = 0;
+        const ReceiptSubmitStatus submitted = _settings._pReceiptRegistry != nullptr ? _settings._pReceiptRegistry->submitValidation( redeem._storeName, redeem._payload, accountID, now, ticket )
+                                                                                     : ReceiptSubmitStatus::UnknownStore;
+        if ( submitted == ReceiptSubmitStatus::Busy )
+        {
+            failCallByID( callID, OnlineError::kBusy ); // 영수증은 그대로 두고 다시 한다
+            return;
+        }
+        if ( submitted != ReceiptSubmitStatus::Submitted )
+        {
+            EconomyRedeemReply invalid;
+            invalid._result = EconomyResult::ReceiptInvalid;
+            completeCall( callID, EconomyServiceResult{ EconomyResult::ReceiptInvalid }, invalid );
+            return;
+        }
+        _mapTicketToCall[ticket] = EconomyReceiptCall{ callID, accountID }; // 지급 작업은 검증 결과가 오면 맡긴다(pollReceipts)
+    }
+
+    void EconomyService::auditRedeemRefusal( AccountID accountID, UnixMilliseconds now )
+    {
+        ServiceAuditEntry audit;
+        audit._instigator = ServiceAuditLog::makeAccountInstigator( accountID );
+        audit._action     = "economy.redeem";
+        audit._subject    = audit._instigator;
+        audit._after      = "rate-limited"; // 영수증 · 스토어 이름은 클라이언트가 보낸 글이라 싣지 않는다
+        audit._time       = now;
+        _store.submit( [audit]( IServiceStoreConnection& connection )
+        { ServiceAuditLog::commitRejection( connection, audit ); }, []() {} );
     }
 
     template <typename TReply, typename TRun>

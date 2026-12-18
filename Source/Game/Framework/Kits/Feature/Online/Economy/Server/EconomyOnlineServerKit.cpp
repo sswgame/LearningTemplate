@@ -124,7 +124,9 @@ namespace sw
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& ) override
             {
-                (void)context;
+                if ( context._pRouter == nullptr )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the economy kit needs a cache (per-account receipt redeem window across servers)" } );
+                _service->attachCache( *context._pRouter ); // 호스트가 선 뒤에야 라우터가 있다. 서비스는 `initialize` 에서 섰다
                 return {};
             }
 

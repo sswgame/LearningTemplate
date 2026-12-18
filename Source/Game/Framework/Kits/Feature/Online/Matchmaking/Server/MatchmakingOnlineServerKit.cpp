@@ -16,6 +16,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
@@ -23,7 +24,7 @@
 // 매칭 키트의 서버 조립 — 파티 · 로비 · 대기열(권한 매처는 모드마다 캐시 임대) · 바인딩을 만든다. 다른 서버의 파티원에게 결과를 알리려고 접속 상태를 받는다.
 // 전용 서버 배정은 디렉터리에 등록된 서버(런타임이 `_publicAddress` 로 등록한다)에서 고른다.
 // 설정은 `MatchmakingKitConfig` 이다.
-// 채팅 키트가 있으면 파티 채널 멤버를 맞춘다.
+// 채팅 키트가 있으면 파티 채널 멤버를 맞추고, 친구 키트가 있으면 파티 초대가 받는 사람의 차단을 본다.
 
 namespace sw
 {
@@ -33,7 +34,7 @@ namespace sw
          * @class MatchmakingOnlineServerKit
          * @brief 매칭 키트의 서버 조립입니다.
          */
-        class MatchmakingOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<IAccountStatSource, AccountPresence, IGroupChannelMembership>>
+        class MatchmakingOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<IAccountStatSource, AccountPresence, IGroupChannelMembership, const IAccountBlockList>>
         {
         public:
             MatchmakingOnlineServerKit()
@@ -93,6 +94,7 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "matchmaking needs a cache (authority leases and server lists)" } );
                 if ( _partyLobby.initialize( context._pRouter, context._serverID, _partyLobbyPolicy, _maxPartySize ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "matchmaking setting _maxPartySize is out of range (the party lobby service logged the range)" } );
+                _partyLobby.linkBlockList( context._pStore, interfaces.find<const IAccountBlockList>() ); // 친구 키트(초대의 차단 확인)
                 MatchQueueDependencies dependencies;
                 dependencies._pRouter            = context._pRouter;
                 dependencies._pBus               = context._pBus;

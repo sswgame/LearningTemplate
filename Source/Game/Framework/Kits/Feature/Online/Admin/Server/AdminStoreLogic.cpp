@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Server/AdminStoreLogic.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
@@ -64,8 +65,8 @@ namespace sw
 
             /**
              * @brief 등급이 허락하지 않는 명령을 거절합니다. 거절 감사 줄(`admin.command.denied`, 대상은 운영자 `gm.<16 진>`)을 남기고 kForbidden 으로 끝낸다.
-             * @details 등급 거절(모자란 등급 · 등급의 상한 · 같거나 높은 등급의 대상)은 모두 이 함수로만 나가 감사를 빠뜨릴 수 없다. 감사 줄은 읽기 집합 조건 없이 바깥 연결로 커밋한다(효과가 없어 조건이 필요 없다).
-             * @param pReason 감사 줄 `_after` 에 붙는 거절 갈래(`role` · `role-limit` · `target-role`)
+             * @details 등급 거절(모자란 등급 · 등급의 상한 · 같거나 높은 등급의 대상 · 자기 계정 대상)은 모두 이 함수로만 나가 감사를 빠뜨릴 수 없다. 감사 줄은 읽기 집합 조건 없이 바깥 연결로 커밋한다(효과가 없어 조건이 필요 없다).
+             * @param pReason 감사 줄 `_after` 에 붙는 거절 갈래(`role` · `role-limit` · `target-role` · `self-role` · `self-grant`)
              */
             static AdminServiceResult refuseForRole( IServiceStoreConnection& connection, const AdminCommand& command, const utf8* pReason, AdminReply& outReply )
             {
@@ -235,11 +236,9 @@ namespace sw
 
             static AdminServiceResult stageSetRole( IServiceStoreConnection& connection, const AdminCommand& command, ServiceTransaction& inoutTransaction, ServiceAuditEntry& inoutAudit )
             {
-                const AdminRequest& request = command._request;
-                if ( request._accountID == command._adminID )
-                    return AdminServiceResult::fail( OnlineError::kForbidden ); // 자기 등급은 바꿀 수 없다. 마지막 Super 가 스스로 권한을 잃지 않게 하려는 것이다
-                AdminRole current = AdminRole::None;
-                uint64    version = 0;
+                const AdminRequest& request = command._request; // 자기 등급 바꾸기는 `execute` 가 감사 줄과 함께 막았다(`findSelfTargetRefusal`)
+                AdminRole           current = AdminRole::None;
+                uint64              version = 0;
                 if ( AdminStoreLogic::readRole( connection, request._accountID, current, version ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 const AdminRoleKey key{ request._accountID };
@@ -329,6 +328,33 @@ namespace sw
             {
                 const bool bSanctionOk = command._method != AdminMethod::SetSanction::kID || isSanctionWithinLimit( command, role );
                 return bSanctionOk && isGrantWithinLimit( command, role );
+            }
+
+            /**
+             * @brief 운영자가 자기 계정을 대상으로 낸 명령 가운데 막는 것의 거절 갈래입니다. 막지 않으면 nullptr 입니다.
+             * @details `self-role`: 자기 등급은 바꾸지 못한다. SetRole 은 Super 만 내므로 명령을 낸 Super 가 늘 남아 마지막 Super 를 강등할 길이 없다(Google Workspace 최고 관리자와 같은 규칙).
+             *          두 Super 가 서로를 함께 강등하면 시도마다 다시 읽는 내 등급이 커밋 조건이라 뒤 커밋이 충돌하고, 다시 읽은 등급으로 `role` 거절된다.
+             *          `self-grant`: 지급 · 첨부 있는 우편 · 일괄 우편으로 자기 계정에 재화를 만들지 못한다(직무 분리). 자기 회수 · 자기 제재는 `validateTargetRole` 이 같은 등급으로 막는다.
+             *          캠페인은 대상을 고르지 않고 모든 계정에 가서 막지 않는다. 받는 계정 하나의 몫이 등급의 지급 상한에 묶이고 Super 만 낸다.
+             */
+            static const utf8* findSelfTargetRefusal( const AdminCommand& command )
+            {
+                const AdminRequest& request   = command._request;
+                const bool          bHasGrant = VectorUtil::containsIf( request._listAttachment, []( const LedgerAssetAmount& attachment )
+                         { return attachment._amount > 0; } );
+                switch ( command._method )
+                {
+                    case AdminMethod::SetRole::kID:
+                        return request._accountID == command._adminID ? "self-role" : nullptr;
+                    case AdminMethod::AdjustAsset::kID:
+                        return request._amount > 0 && request._accountID == command._adminID ? "self-grant" : nullptr;
+                    case AdminMethod::SendMail::kID:
+                        return bHasGrant && request._accountID == command._adminID ? "self-grant" : nullptr;
+                    case AdminMethod::BulkMail::kID:
+                        return bHasGrant && VectorUtil::contains( request._listAccountID, command._adminID ) ? "self-grant" : nullptr;
+                    default:
+                        return nullptr;
+                }
             }
 
             /** @brief 대상 계정 @p accountID 가 있는지 계정 키트의 이름 색인으로 봅니다. 색인이 없으면 확인할 수 없어 Unavailable 이다(오타 계정에 재화가 Ok 로 들어가지 않게). */
@@ -639,6 +665,9 @@ namespace sw
             return AdminStoreLogicInternal::refuseForRole( connection, command, "role", outReply );
         if ( AdminStoreLogicInternal::isWellFormed( command ) == false )
             return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kInvalidRequest ) );
+        const utf8* const pSelfRefusal = AdminStoreLogicInternal::findSelfTargetRefusal( command ); // 저장소를 읽지 않는 판정이라 시도 밖에서 한 번 본다
+        if ( pSelfRefusal != nullptr )
+            return AdminStoreLogicInternal::refuseForRole( connection, command, pSelfRefusal, outReply );
         if ( AdminMethod::isForwardedMethod( command._method ) )
             return AdminStoreLogicInternal::finish( outReply, AdminResult::Ok ); // 등급과 형식만 확인했다. 효과와 감사 기록은 서비스가 넘긴 키트(서버 디렉터리, 라이브 운영)가 쓴다
         if ( command._method == AdminMethod::LookupAccount::kID )

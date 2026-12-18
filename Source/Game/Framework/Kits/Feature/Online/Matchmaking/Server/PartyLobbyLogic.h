@@ -24,6 +24,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/CacheRecordUpdater.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -50,6 +51,8 @@ namespace sw
 {
     struct CacheReply;
     struct CacheRequest;
+
+    class IAccountBlockList;
 
     /** @brief 파티와 로비 연산 종류입니다. */
     enum class PartyLobbyOperation : uint8
@@ -139,6 +142,7 @@ namespace sw
             UnixMilliseconds    _now{ 0 };
             PartyLobbyOperation _operation{ PartyLobbyOperation::PartyCreate };
             uint8               _bReady{ SW_FALSE };
+            uint8               _bBlockedByTarget{ SW_FALSE }; ///< PartyInvite 의 받는 계정이 보낸 계정을 막았다. 초대를 쓰지도 알리지도 않고 Ok 로 끝낸다(막음을 드러내지 않는다)
         };
 
         PartyLobbyLogic();
@@ -153,14 +157,21 @@ namespace sw
          *          예전에는 범위 안으로 조용히 맞췄다(폴백 금지 원칙).
          */
         [[nodiscard]] bool initialize( CacheStoreRouter* pRouter, uint64 serverID, const PartyLobbyPolicy& policy, int32 maxPartySize );
-        /** @brief 기다리던 캐시 요청을 취소합니다. 라우터보다 먼저 종료될 때 부릅니다. */
+        /** @brief 기다리던 캐시 요청을 취소하고 맡긴 차단 읽기를 거둡니다. 라우터 · 저장소보다 먼저 종료될 때 부릅니다. */
         void shutdown();
+        /**
+         * @brief 초대가 볼 차단 목록(친구 키트)과 그것을 읽을 저장소를 겁니다. 둘 다 빌려 씁니다. 하나라도 null 이면 차단을 보지 않습니다(친구 키트가 없는 조립).
+         * @details 받는 계정이 보낸 계정을 막았으면 초대 기록과 알림을 만들지 않고 Ok 로 답하며, 받는 계정의 초대 창도 세지 않는다(막힌 사람이 막은 사람의 창을 채우지 못한다).
+         *          받는 계정이 다른 서버에 있어도 답하도록 저장소에서 읽는다. 읽지 못하면 `kUnavailable` 이다(길드 · 거래 초대와 같다).
+         */
+        void linkBlockList( ServiceStore* pStore, const IAccountBlockList* pBlockList );
 
         // 파티
         void createParty( AccountID accountID, uint64 requestTag );
         /**
          * @brief 초대를 보냅니다. 보낸 계정 · 받는 계정마다 속도 제한(`kInviteSentLimit` …)을 넘으면 `kRateLimited` 입니다. 초대마다 캐시 키와 푸시가 생겨 도배가 된다.
          * @details 한도는 서버 전체 창(`mm/pinvs/<보낸 계정>` · `mm/pinvr/<받는 계정>`, INCR + TTL)에서 센다. 서버를 옮겨 다녀도 한도가 곱해지지 않고, 캐시가 세지 못하면 `kUnavailable` 이다.
+         *          보낸 창 다음에 차단을 본다(`linkBlockList`). 받는 계정이 막은 사람의 초대는 받는 창에 세지 않는다.
          */
         void inviteToParty( AccountID leaderID, AccountID targetID, UnixMilliseconds now, uint64 requestTag );
         void acceptPartyInvite( AccountID accountID, uint64 partyID, uint64 requestTag );
@@ -253,6 +264,10 @@ namespace sw
         void moveAccountToLobby( AccountID accountID, uint64 lobbyID );
         /** @brief 서버 전체 초대 창의 판정이 허용이 아니면 그 사유(`kRateLimited` · `kUnavailable`)로 끝내고 true 입니다. */
         [[nodiscard]] bool finishInviteIfRejected( const Request& request, const SharedWindowReply& windowReply );
+        /** @brief 받는 계정이 보낸 계정을 막았는지 저장소에서 읽고 다음 단계로 갑니다. 막혔으면 받는 창을 건너뛰고 기록 없이 끝낼 요청으로 갑니다. */
+        void readInviteBlock( const Request& request );
+        /** @brief 받는 계정의 초대 창을 세고, 넘지 않았으면 파티장 인덱스를 읽습니다. */
+        void recordReceivedInvite( const Request& request );
 
     private:
         CacheRecordUpdater                  _updater;
@@ -267,6 +282,8 @@ namespace sw
         uint64                              _serverID;
         IDAllocator<uint64>                 _lobbyListIDAllocator;
         SharedWindowCounter                 _inviteWindow; ///< 보낸 계정 · 받는 계정 초대 한도의 서버 전체 셈이다
+        ServiceStoreTracker                 _store;        ///< 초대의 차단 읽기를 맡긴 저장소다(`linkBlockList`)
+        const IAccountBlockList*            _pBlockList;   ///< 친구 키트의 차단 목록이다. 없으면 null 이다
         int32                               _maxPartySize;
         PartyLobbyPolicy                    _policy; ///< 레코드 수명(`initialize`)
         uint32                              _sequence;

@@ -4,6 +4,7 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Observability/MetricRegistry.h"
 
@@ -17,6 +18,9 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Fake/FakeReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Steam/SteamReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
+#include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
+#include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
+#include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
@@ -44,8 +48,37 @@ namespace
         policy._deliveryAlarmMargin  = Duration::fromMilliseconds( 86400000 );
         policy._deliveryScanMaxCount = 200;
         policy._auditMinuteOfDay     = 270;
+        policy._receiptRedeemLimit   = 1000; // 한 픽스처가 같은 계정으로 여러 번 지급한다. 창 한도는 `RedeemWindowIsPerAccount` 가 좁혀 본다
+        policy._receiptRedeemWindow  = Duration::fromMilliseconds( 60000 );
         return policy;
     }
+
+    /** @brief 영수증 지급 요청 창을 세는 메모리 캐시입니다(서비스 `attachCache`). 시계를 움직이지 않아 창은 케이스 동안 닫히지 않는다. */
+    struct ReceiptWindowCache
+    {
+        ManualClock         _clock;
+        MemoryCacheDatabase _data;
+        MemoryCacheStore    _store;
+        CacheStoreRouter    _router;
+
+        ReceiptWindowCache()
+            : _clock{ MonotonicMilliseconds{ 1000 } }
+            , _data{ _clock }
+            , _store{ &_data }
+            , _router{}
+        {
+            _router.initialize( _store );
+        }
+
+        ~ReceiptWindowCache() { _router.shutdown(); }
+
+        void poll()
+        {
+            while ( _router.poll() > 0 )
+            {
+            }
+        }
+    };
 
     constexpr AccountID        kBuyer = 42;
     constexpr AccountID        kOther = 43;
@@ -374,16 +407,18 @@ namespace
         FakeReceiptValidator     _validator;
         ReceiptValidatorRegistry _registry;
         MetricRegistry           _metricRegistry;
+        ReceiptWindowCache       _cache;
         EconomyService           _service;
         EconomyReplySink         _sink;
         EconomyServiceResult     _lastServiceResult; ///< 마지막 `call` 의 결과이다
 
-        explicit EconomyServiceFixture( bool bAcceptSandbox = false )
+        explicit EconomyServiceFixture( bool bAcceptSandbox = false, int32 redeemLimit = makeEconomyPolicy()._receiptRedeemLimit )
             : _data{}
             , _store{ &_data._database }
             , _validator{}
             , _registry{}
             , _metricRegistry{}
+            , _cache{}
             , _service{ _metricRegistry }
             , _sink{}
             , _lastServiceResult{}
@@ -396,7 +431,9 @@ namespace
             settings._pReceiptRegistry              = &_registry;
             settings._bAcceptSandboxReceipts        = bAcceptSandbox ? SW_TRUE : SW_FALSE;
             settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
+            settings._receiptRedeemLimit            = redeemLimit;
             SW_EXPECT_TRUE( _service.initialize( _store, settings ) );
+            _service.attachCache( _cache._router );
         }
 
         ~EconomyServiceFixture() { _service.shutdown(); } // 서비스 종료가 레지스트리를 먼저 내린다
@@ -405,6 +442,7 @@ namespace
         {
             for ( int32 round = 0; round < 4; ++round )
             {
+                _cache.poll(); // 지급 요청은 창 셈의 답을 받은 뒤에 레지스트리로 간다
                 _service.update( kNow );
                 while ( _store.pollCompletions() > 0 )
                 {
@@ -442,6 +480,7 @@ namespace
         DeliveryRecordingValidator _validator;
         ReceiptValidatorRegistry   _registry;
         MetricRegistry             _metricRegistry;
+        ReceiptWindowCache         _cache;
         EconomyService             _service;
         EconomyReplySink           _sink;
         MemoryServiceStore&        _store;
@@ -451,6 +490,7 @@ namespace
             : _validator{}
             , _registry{}
             , _metricRegistry{}
+            , _cache{}
             , _service{ _metricRegistry }
             , _sink{}
             , _store{ store }
@@ -467,6 +507,7 @@ namespace
             settings._deliveryScanMaxCount          = scanMaxCount;
             settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
             SW_EXPECT_TRUE( _service.initialize( store, settings ) );
+            _service.attachCache( _cache._router );
         }
 
         ~DeliveryServiceFixture() { _service.shutdown(); } // 서비스 종료가 레지스트리를 먼저 내린다
@@ -475,6 +516,7 @@ namespace
         {
             for ( int32 round = 0; round < 4; ++round )
             {
+                _cache.poll();
                 _service.update( _now );
                 while ( _store.pollCompletions() > 0 )
                 {
@@ -1529,9 +1571,11 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
     settings._pReceiptRegistry              = &registry;
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
-    MetricRegistry metricRegistry;
-    EconomyService service{ metricRegistry };
+    MetricRegistry     metricRegistry;
+    ReceiptWindowCache cache;
+    EconomyService     service{ metricRegistry };
     SW_REQUIRE_TRUE( service.initialize( store, settings ) );
+    service.attachCache( cache._router );
 
     EconomyReplySink sink;
     EconomyCall      call{ kNow };
@@ -1540,6 +1584,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     call._redeem._storeName = "hold";
     call._redeem._payload   = "r";
     service.submitCall( call, SW_DELEGATE_METHOD( EconomyService::ReplyDelegate, &EconomyReplySink::onReply, &sink ) );
+    cache.poll();
     service.update( kNow );
     while ( store.pollCompletions() > 0 )
     {
@@ -1549,6 +1594,47 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     service.shutdown();
     SW_REQUIRE_EQUAL( size_t( 1 ), sink._listReply.size() );
     SW_EXPECT_TRUE( EconomyReplySink::toResult( sink._listReply[0] ) == EconomyResult::ReceiptPending );
+}
+
+namespace
+{
+    /** @brief 계정 @p accountID 의 영수증 지급 거절 감사 줄(`economy.redeem.denied`) 수입니다. */
+    int32 countRedeemDeniedOf( MemoryServiceDatabase& database, AccountID accountID )
+    {
+        vector<ServiceAuditEntry>               listEntry;
+        string                                  nextCursor;
+        StringBuilder<constant::buffer::kMax32> subjectPrefix;
+        subjectPrefix.appendFormat( "%#/", ServiceAuditLog::makeAccountInstigator( accountID ) );
+        SW_EXPECT_TRUE( ServiceAuditLog::listEntries( database, subjectPrefix.view(), "", 16, listEntry, nextCursor ) == ServiceStoreResult::Ok );
+        int32 count = 0;
+        for ( const ServiceAuditEntry& entry : listEntry )
+        {
+            if ( entry._action == "economy.redeem.denied" )
+                ++count;
+        }
+        return count;
+    }
+} // namespace
+
+/**
+ * @brief [EconomyReceiptsTest] 영수증 지급 요청은 계정마다 창 한도까지만 레지스트리로 간다. 넘은 요청은 kRateLimited 이고 스토어 검증을 부르지 않으며(그 거래를 다른 계정이 지급받는다), 다른 계정은 제 창을 쓴다. 캐시가 세지 못하면 kUnavailable 이다
+ * @details 변이: 창이 없던 때는 한 계정의 연타가 모두 스토어 검증으로 갔다(계정마다 동시 검증 상한만 있었다).
+ */
+SW_TEST_CASE( EconomyReceiptsTest, RedeemWindowIsPerAccount )
+{
+    EconomyServiceFixture rig{ false, 2 };
+    SW_EXPECT_TRUE( rig.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" )._result == EconomyResult::Ok );
+    SW_EXPECT_TRUE( rig.redeem( kBuyer, "fake|com.x.gem100|tx2|ok" )._result == EconomyResult::Ok );
+    (void)rig.redeem( kBuyer, "fake|com.x.gem100|tx3|ok" );
+    SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( rig.redeem( kOther, "fake|com.x.gem100|tx3|ok" )._result == EconomyResult::Ok ); // kBuyer 의 셋째 요청은 tx3 를 쓰지 않았다
+    SW_EXPECT_EQUAL( 1, countRedeemDeniedOf( rig._data._database, kBuyer ) );
+    SW_EXPECT_EQUAL( 0, countRedeemDeniedOf( rig._data._database, kOther ) );
+
+    rig._cache._store.shutdown(); // 캐시가 닿지 않는다
+    (void)rig.redeem( kOther, "fake|com.x.gem100|tx4|ok" );
+    SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( 0, countRedeemDeniedOf( rig._data._database, kOther ) ); // 세지 못한 거절은 한도 거절이 아니다
 }
 
 SW_TEST_FILE_END()
