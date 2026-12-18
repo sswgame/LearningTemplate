@@ -425,9 +425,7 @@ namespace sw
         };
         const SortKey& oldKey = _listScratchOpaqueEntry[entryIndex]._key;
         const SortKey  newKey = keyAfterSwap( entryIndex );
-        const auto     isTied = [this]( const void* pAddress )
-        { return _setRankTieAddress.find( pAddress ) != _setRankTieAddress.end(); };
-        if ( isTied( oldKey._pMesh ) || isTied( newKey._pMesh ) )
+        if ( isRankTieAddress( oldKey._pMesh ) || isRankTieAddress( newKey._pMesh ) )
             return false;
         // 머티리얼이 다른 이웃은 머티리얼 값 · 순위가 차례를 정해 메시와 무관하다. 같은 머티리얼 안은 메시 에셋 → 구간 값 순이라 이웃만 보면 된다.
         if ( entryIndex > 0 )
