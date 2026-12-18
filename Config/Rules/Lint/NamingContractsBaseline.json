@@ -28,7 +28,6 @@
     "Source/Dev/Tools/Cook/IShaderCookProvider.h": {"try-out": 1},
     "Source/Dev/Tools/Cook/PackCooker.cpp": {"try-out": 1},
     "Source/Dev/Tools/Cook/PackReachableSet.h": {"mutable-query": 1},
-    "Source/Dev/Tools/Cook/SceneCooker.h": {"try-out": 1},
     "Source/Dev/Tools/DebugDraw/VisualLoggerSubsystem.h": {"try-out": 1},
     "Source/Dev/Tools/Material/MaterialGraphCompileResult.cpp": {"try-out": 2},
     "Source/Dev/Tools/Material/MaterialGraphGeneratedPaths.h": {"try-out": 1},

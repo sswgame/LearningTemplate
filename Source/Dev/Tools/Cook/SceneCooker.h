@@ -50,7 +50,10 @@ namespace sw
         /** @brief @p listGap 과 범위 @p pReachedAsset(팩이 담을 원본의 에셋 id, nullptr 이면 모든 원본)으로 만듭니다. 집합은 이 값보다 오래 산다. */
         ShippedRenderFeatureCheck( vector<SceneRenderFeatureGap> listGap, const unordered_set<string>* pReachedAsset );
 
-        /** @brief 배포 층과 팩 요구로 자리를 구해(`SceneCooker::findShippedMissingRenderFeatures`) 범위 @p pReachedAsset 와 함께 둡니다. 쿠킹 세션 밖에서 부릅니다. */
+        /**
+         * @brief 배포 설정 층(`ShippedRenderLayer::collect`)과 활성 팩의 요구(`PackEngineSettings::_listRequiredRenderFeature`)로 렌더러 창구의 `IShaderCookProvider::findMissingRenderFeatures` 를 구해
+         *        범위 @p pReachedAsset 와 함께 둡니다. 렌더러를 짓지 않는 구성(전용 서버)은 자리가 없다. 쿠킹 세션 밖에서 부릅니다.
+         */
         [[nodiscard]] bool collectShipped( const unordered_set<string>* pReachedAsset );
 
         /** @brief 원본 @p assetID 를 대조해야 하면 true 입니다(자리가 있고 범위 안). */
@@ -115,9 +118,6 @@ namespace sw
          * @details 적은 값(품질이 바꾸기 전)을 본다. 꺼 둔 오브젝트의 컴포넌트도 센다(실행 중에 켤 수 있다). 실행 중에 세우는 데칼(탄흔 · 피)은 데칼 프리팹 쿠킹이, 실행 중에 렌즈를 쓰는 카메라 프리셋은 데이터 파일 출처(`RenderFeatureSource`)가 본다.
          */
         static void collectRenderFeatures( const GameObjectManager& manager, vector<RenderPipelineFeature>& outList );
-
-        /** @brief 배포 설정 층(`ShippedRenderLayer::collect`)과 활성 팩의 요구(`PackEngineSettings::_listRequiredRenderFeature`)로 렌더러 창구의 `IShaderCookProvider::findMissingRenderFeatures` 를 구합니다(`ShippedRenderFeatureCheck::collectShipped`). 렌더러를 짓지 않는 구성(전용 서버)은 자리가 없다. */
-        [[nodiscard]] static bool findShippedMissingRenderFeatures( vector<SceneRenderFeatureGap>& outListGap );
 
         /**
          * @brief @p sourceRoot 아래의 모든 `*.scene.xml` 을 `<cookedDir>/<상대경로>/<이름>.scene.bin` 으로 쿠킹합니다(이름은 `AssetCookPath`).

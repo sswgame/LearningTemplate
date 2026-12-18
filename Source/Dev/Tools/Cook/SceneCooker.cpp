@@ -619,16 +619,6 @@ namespace sw
         } );
     }
 
-    bool SceneCooker::findShippedMissingRenderFeatures( vector<SceneRenderFeatureGap>& outListGap )
-    {
-        // 파이프라인 질의는 렌더러의 일이다. 렌더러를 짓지 않는 구성(전용 서버)은 그릴 파이프라인이 없어 자리도 없다(`IShaderCookProvider`).
-        IShaderCookProvider* const pService = IShaderCookProvider::find();
-        if ( pService == nullptr )
-            return true;
-        vector<ShippedRenderLayer> listLayer;
-        return ShippedRenderLayer::collect( listLayer ) && pService->findMissingRenderFeatures( listLayer, engine::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature, outListGap );
-    }
-
     ShippedRenderFeatureCheck::ShippedRenderFeatureCheck( vector<SceneRenderFeatureGap> listGap, const unordered_set<string>* pReachedAsset )
         : _listGap{ std::move( listGap ) }
         , _pReachedAsset{ pReachedAsset }
@@ -639,7 +629,12 @@ namespace sw
     {
         _listGap.clear();
         _pReachedAsset = pReachedAsset;
-        return SceneCooker::findShippedMissingRenderFeatures( _listGap );
+        // 파이프라인 질의는 렌더러의 일이다. 렌더러를 짓지 않는 구성(전용 서버)은 그릴 파이프라인이 없어 자리도 없다(`IShaderCookProvider`).
+        IShaderCookProvider* const pService = IShaderCookProvider::find();
+        if ( pService == nullptr )
+            return true;
+        vector<ShippedRenderLayer> listLayer;
+        return ShippedRenderLayer::collect( listLayer ) && pService->findMissingRenderFeatures( listLayer, engine::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature, _listGap );
     }
 
     bool ShippedRenderFeatureCheck::shouldCheck( string_view assetID ) const
