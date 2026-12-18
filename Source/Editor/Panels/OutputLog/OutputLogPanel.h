@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -55,13 +56,7 @@ namespace sw::editor
         /** @brief 필터를 통과한 로그 목록을 그립니다. */
         void drawLogList( bool bNewLogs );
         /** @brief 툴바에 보이는 레벨별 줄 수입니다. */
-        struct LevelCounts
-        {
-            size_t _error{ 0 };
-            size_t _warning{ 0 };
-            size_t _info{ 0 };
-            size_t _trace{ 0 };
-        };
+        using LevelCounts = EnumArray<LogLevel, size_t>;
         /** @brief 툴바의 첫 줄(지우기 · 자동 스크롤 · 접기 · 재생 때 지우기 · 오류 때 멈춤)입니다. 지우면 @p bNewLogs 를 끕니다. */
         void drawToolbarToggles( bool& bNewLogs );
         /** @brief 레벨 보기 토글 칩(오류 · 경고 · 정보 · 추적)입니다. */
@@ -142,9 +137,9 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax128>    _filterBuffer;
         DevConsole                                 _devConsole;
         fixed_string<constant::buffer::kMax512>    _commandBuffer;
-        bool                                       _arrLevelEnabled[4];
-        bool                                       _arrCachedLevelEnabled[4];
-        bool                                       _bAutoScroll; ///< NOLINT(sw-bool-flag): 로그 스레드가 쓰는 `_bHasNewLogs` 와 같은 바이트에 두지 않는다
+        EnumArray<LogLevel, bool>                  _arrLevelEnabled;       ///< 레벨마다 보이는지
+        EnumArray<LogLevel, bool>                  _arrCachedLevelEnabled; ///< 목록을 지은 때의 `_arrLevelEnabled`
+        bool                                       _bAutoScroll;           ///< NOLINT(sw-bool-flag): 로그 스레드가 쓰는 `_bHasNewLogs` 와 같은 바이트에 두지 않는다
         uint8                                      _bHasNewLogs     : 1 SW_GUARDED_BY( _entriesMutex );
         uint8                                      _bCollapse       : 1; ///< 같은 행을 한 행으로 접는다(유니티의 Collapse)
         uint8                                      _bClearOnPlay    : 1; ///< Play 를 시작하면 지운다

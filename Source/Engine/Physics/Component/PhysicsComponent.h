@@ -47,6 +47,19 @@ namespace sw
     };
 
     /**
+     * @brief 월드 배율이 셰이프 칸마다 먹이는 배율입니다(`PhysicsComponent::computeShapeScale3D` · `computeShapeScale2D`). 모두 절댓값이다.
+     * @details `makeScaledShape` 와 에디터 모양 손잡이(`ShapeScale=Physics`)가 이 값 하나를 읽어, 그리는 모양이 곧 시뮬레이션하는 모양이다.
+     */
+    struct PhysicsShapeScale
+    {
+        float3  _halfExtents{ 1.0f, 1.0f, 1.0f }; ///< 상자 반 크기(축마다. 2D 는 Z 가 1)
+        float32 _radius{ 1.0f };                  ///< 구 · 캡슐이 아닌 반지름(3D 원기둥 · 원은 max(X, Z), 2D 원은 max(X, Y))
+        float32 _sphereRadius{ 1.0f };            ///< 구 반지름(3D 는 세 축 중 큰 쪽, 2D 는 `_radius`)
+        float32 _capsuleRadius{ 1.0f };           ///< 캡슐 반지름(3D 는 `_radius`, 2D 는 X)
+        float32 _halfHeight{ 1.0f };              ///< 캡슐 · 원기둥 반 높이(Y)
+    };
+
+    /**
      * @brief 바깥(코드 · 부모)이 바꾼 트랜스폼의 몫입니다(`PhysicsComponent::consumeTransformChange`). 바꾸지 않은 몫은 시뮬레이션의 것을 잇는다.
      * @details 그린 자리 · 회전은 두 스텝 사이를 보간한 값이라, 회전만 쓴 코드의 트랜스폼에서 자리까지 바디로 옮기면 걸은 · 날아간 만큼이 되돌아간다(반대도 같다).
      *          "바뀌었다" 하나만 돌려주면 받는 쪽이 몫을 가리지 않고 통째로 옮길 수 있어 몫마다 답한다.
@@ -95,7 +108,11 @@ namespace sw
         static float32 getAngle2D( const quaternion& rotation );
         /** @brief Z 축 둘레 각의 회전입니다. */
         static quaternion makeRotation2D( float32 angle );
-        /** @brief 셰이프를 월드 배율로 키웁니다(상자 · 자리 · 점은 축마다, 반지름은 가로 축 중 큰 쪽, 캡슐 높이는 Y). */
+        /** @brief 3D 셰이프의 칸별 배율입니다(상자는 축마다, 반지름은 가로 축 중 큰 쪽, 구는 세 축 중 큰 쪽, 높이는 Y). */
+        static PhysicsShapeScale computeShapeScale3D( const float3& scale );
+        /** @brief 2D 셰이프(XY)의 칸별 배율입니다(상자는 X · Y, 캡슐 반지름은 X, 다른 반지름은 X · Y 중 큰 쪽, 높이는 Y). */
+        static PhysicsShapeScale computeShapeScale2D( const float3& scale );
+        /** @brief 셰이프를 월드 배율로 키웁니다(`computeShapeScale3D`, 자리 · 점은 부호를 지닌 축마다). */
         static PhysicsShapeDesc3D makeScaledShape( const PhysicsShapeDesc3D& shape, const float3& scale );
         /** @brief 2D 셰이프를 월드 배율(XY)로 키웁니다. */
         static PhysicsShapeDesc2D makeScaledShape( const PhysicsShapeDesc2D& shape, const float3& scale );

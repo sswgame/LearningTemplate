@@ -145,6 +145,18 @@ namespace sw
             }
         }
 
+        /** @brief 칸마다 같으면 true 입니다(지난 값과 견주는 캐시 — 칸 수를 글자로 적은 비교 반복을 두지 않는다). */
+        [[nodiscard]] constexpr bool operator==( const EnumArray& other ) const
+        {
+            for ( size_t index = 0; index < kSize; ++index )
+            {
+                if ( ( _arrValue[index] == other._arrValue[index] ) == false )
+                    return false;
+            }
+            return true;
+        }
+        [[nodiscard]] constexpr bool operator!=( const EnumArray& other ) const { return ( *this == other ) == false; }
+
     private:
         /** @brief 줄 배열을 베껴 채우는 생성자 표식입니다. */
         struct CopyTag
