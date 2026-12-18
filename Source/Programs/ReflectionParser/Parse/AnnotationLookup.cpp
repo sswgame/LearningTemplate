@@ -628,6 +628,17 @@ namespace sw
         return listToken;
     }
 
+    bool AnnotationLookup::parseReflectContainer( const string_view spelling, ContainerKind& outKind, string& outWrapperStem )
+    {
+        const vector<string> listToken = splitAnnotationArgs( annotationArgumentText( spelling, annotation::kReflectContainer._pPrefix ) );
+        if ( listToken.empty() || listToken.size() > 2 )
+            return false;
+        if ( tryParseContainerKind( listToken[0], outKind ) == false || outKind == ContainerKind::None )
+            return false;
+        outWrapperStem = ( listToken.size() == 2 ) ? listToken[1] : string( defaultContainerWrapperStem( outKind ) );
+        return true;
+    }
+
     /**
      * @details 토큰 하나는 두 꼴입니다 — 단독 토큰 `X`(플래그 · 넷 역할)와 `key = value`. 키 철자가 곧 필드 표(`PredefinedAnnotationField.xxx`)의
      *          줄 이름이고, 그 줄이 값을 넣습니다. 네 스코프가 이 루프 하나를 씁니다(같은 철자가 스코프마다 다르게 동작하지 않게).

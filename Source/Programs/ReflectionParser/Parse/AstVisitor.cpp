@@ -300,10 +300,9 @@ namespace sw
     void AstVisitor::validateContainerMarker( const PendingMarker& marker, const CXCursor declaration )
     {
         // 종류가 틀린 REFLECT_CONTAINER 는 칸에서 읽을 때 "컨테이너가 아님" 으로 조용히 바뀐다 — 선언한 헤더에서 한 번 멈춘다.
-        const vector<string> listToken = AnnotationLookup::splitAnnotationArgs( AnnotationLookup::annotationArgumentText( marker._spelling, annotation::kReflectContainer._pPrefix ) );
-        ContainerKind        kind      = ContainerKind::None;
-        const bool           bValid    = listToken.empty() == false && listToken.size() <= 2 && tryParseContainerKind( listToken[0], kind ) && kind != ContainerKind::None;
-        if ( bValid )
+        ContainerKind kind = ContainerKind::None;
+        string        wrapperStem;
+        if ( AnnotationLookup::parseReflectContainer( marker._spelling, kind, wrapperStem ) )
             return;
         StringBuilder<constant::buffer::kMax256> reason;
         reason.appendFormat( "on '%#' needs a container kind (Sequence or Map) and at most a wrapper name - got '%#'", CursorReader::makeFullyQualifiedName( declaration ),

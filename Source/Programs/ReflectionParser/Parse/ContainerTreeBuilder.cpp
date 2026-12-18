@@ -43,20 +43,8 @@ namespace sw
                 if ( clang_Cursor_isNull( declaration ) )
                     return false;
 
-                const ReflectAnnotationDesc& desc     = annotation::kReflectContainer;
-                const string                 spelling = CursorReader::findPreviousSiblingMarker( declaration, desc );
-                if ( spelling.empty() )
-                    return false;
-
-                const vector<string> listToken =
-                    sw::AnnotationLookup::splitAnnotationArgs( sw::AnnotationLookup::annotationArgumentText( spelling, desc._pPrefix ) );
-                if ( listToken.empty() )
-                    return false;
-                if ( tryParseContainerKind( listToken[0], outKind ) == false || outKind == ContainerKind::None )
-                    return false;
-
-                outWrapperStem = ( listToken.size() >= 2 ) ? listToken[1] : string( defaultContainerWrapperStem( outKind ) );
-                return true;
+                const string spelling = CursorReader::findPreviousSiblingMarker( declaration, annotation::kReflectContainer );
+                return spelling.empty() == false && AnnotationLookup::parseReflectContainer( spelling, outKind, outWrapperStem );
             }
 
             /** @brief 노드를 그 종류 · 래퍼의 컨테이너로 표시합니다. */
