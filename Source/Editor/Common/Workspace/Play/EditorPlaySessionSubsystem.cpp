@@ -19,6 +19,7 @@
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -532,7 +533,7 @@ namespace sw::editor
         GameObject* pTagged   = nullptr;
         manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&pTagged, playerTag]( GameObject* pSceneObject )
         {
-            const bool bFirstTaggedPlayer = pTagged == nullptr && pSceneObject != nullptr && pSceneObject->isPendingDestroy() == false && pSceneObject->hasTag( playerTag, TagMatch::Exact );
+            const bool bFirstTaggedPlayer = pTagged == nullptr && pSceneObject != nullptr && pSceneObject->isPendingDestroy() == false && pSceneObject->getTags().hasTag( playerTag, TagMatch::Exact );
             if ( bFirstTaggedPlayer )
                 pTagged = pSceneObject;
         } );

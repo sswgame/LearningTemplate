@@ -559,24 +559,6 @@ namespace sw
             pTagComp->clearTags();
     }
 
-    bool GameObject::hasTag( TagID tag, TagMatch match ) const
-    {
-        // 태그 쓰기는 틱 중이면 틱 뒤로 미뤄지므로(`addTag`) 병렬 틱의 남 읽기도 된다 — 병렬 틱 검사 없는 찾기다.
-        const TagComponent* pTagComp = findComponentOfType<TagComponent>();
-        if ( pTagComp == nullptr )
-            return false;
-        return pTagComp->hasTag( tag, match );
-    }
-
-    bool GameObject::matchesTagQuery( const TagQuery& query ) const
-    {
-        // 태그 쓰기는 틱 중이면 틱 뒤로 미뤄지므로(`addTag`) 병렬 틱의 남 읽기도 된다 — 병렬 틱 검사 없는 찾기다.
-        const TagComponent* pTagComp = findComponentOfType<TagComponent>();
-        if ( pTagComp == nullptr )
-            return query.matches( s_emptyTags );
-        return pTagComp->matchesQuery( query );
-    }
-
     const TagContainer& GameObject::getTags() const
     {
         // 태그 쓰기는 틱 중이면 틱 뒤로 미뤄지므로(`addTag`) 병렬 틱의 남 읽기도 된다 — 병렬 틱 검사 없는 찾기다.

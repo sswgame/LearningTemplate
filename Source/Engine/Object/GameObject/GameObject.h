@@ -27,14 +27,12 @@ namespace sw
     struct ObjectIdentity;
     struct ObjectSaveParams;
     struct TagID;
-    enum class TagMatch : uint8;
 
     class GameObjectManager;
     class ObjectStateSerializer;
     class PoolAllocator;
     class SceneComponent;
     class TagContainer;
-    class TagQuery;
 
     /**
      * @brief 오브젝트의 컴포넌트 목록입니다(인라인 슬롯 4개). 보통의 오브젝트(씬 컴포넌트, 메시, 로직 한두 개)는 힙을 쓰지 않습니다.
@@ -243,16 +241,13 @@ namespace sw
         void addTag( TagID tag );
         /** @brief 태그를 제거합니다. TagComponent 가 없으면 아무것도 하지 않습니다. */
         void removeTag( TagID tag );
-        /** @brief 태그를 모두 제거합니다(직렬화 로드 전 정리용). */
+        /** @brief 태그를 모두 제거합니다. 틱 중이면 `addTag` 처럼 미룹니다. */
         void clearTags();
-        /** @brief 태그를 가졌는지 검사합니다. TagComponent 가 없으면 false 입니다. */
-        bool hasTag( TagID tag, TagMatch match = TagMatch{} ) const; // `TagMatch{}` 는 `Hierarchy`(0) 다 — 앞 선언만 보이는 헤더라 열거자 이름을 쓸 수 없다
-        /** @brief TagQuery(불리언 복합 질의)를 만족하는지 검사합니다. */
-        bool matchesTagQuery( const TagQuery& query ) const;
         /**
          * @brief TagComponent 의 태그 컨테이너입니다. 없으면 빈 컨테이너입니다. 읽기 전용이며, 쓰기는 `addTag`, `removeTag`, `clearTags` 로만 합니다.
-         * @details 컨테이너를 쓰기용으로 내주지 않는다. 내주면 미루기 규칙을 거치지 않고 살아 있는 컨테이너에 쓰게 된다.
-         *          쓰기는 미루기 규칙을 지키는 함수로만 한다.
+         * @details 질의는 이 컨테이너 하나에 한다(`getTags().hasTag( tag, match )` · `query.matches( getTags() )`). 오브젝트에 같은 뜻의 질의 함수를 따로 두지 않는다.
+         *          태그 쓰기는 틱 중이면 틱 뒤로 미뤄지므로 병렬 틱에서 남의 오브젝트를 읽어도 된다.
+         *          컨테이너를 쓰기용으로 내주지 않는다. 내주면 미루기 규칙을 거치지 않고 살아 있는 컨테이너에 쓰게 된다.
          */
         const TagContainer& getTags() const;
 

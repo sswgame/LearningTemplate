@@ -24,6 +24,7 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -420,7 +421,7 @@ namespace sw::editor
             return;
         manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [tag, &outListObject]( GameObject* pObject )
         {
-            const bool bMatchingLiveObject = pObject != nullptr && pObject->isPendingDestroy() == false && pObject->hasTag( tag );
+            const bool bMatchingLiveObject = pObject != nullptr && pObject->isPendingDestroy() == false && pObject->getTags().hasTag( tag );
             if ( bMatchingLiveObject )
                 outListObject.push_back( pObject );
         } );

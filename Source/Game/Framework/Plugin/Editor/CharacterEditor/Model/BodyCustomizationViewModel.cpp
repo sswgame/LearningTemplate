@@ -12,6 +12,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Character/Fit/BodyShapeSet.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
@@ -236,7 +237,7 @@ namespace sw::editor
             }
             for ( const BodyActionScaleDef& action : pProfile->_listActionScale )
             {
-                const bool bActive = pBody->hasTag( action._tag, TagMatch::Exact );
+                const bool bActive = pBody->getTags().hasTag( action._tag, TagMatch::Exact );
                 outState._listAction.push_back( BodyCustomizationViewState::ActionRow{ hashed_string( action._tag.getString() ), action._scale, static_cast<uint8>( bActive ? SW_TRUE : SW_FALSE ) } );
             }
         }

@@ -124,10 +124,10 @@ SW_TEST_CASE( TagIndexTest, SpawnResetDropsRuntimeTags )
     TagComponent* pTags = pEnemy->getComponent<TagComponent>();
     SW_REQUIRE_NOT_NULL( pTags );
     SW_EXPECT_TRUE( pTags->resetToSpawnState() == SpawnStateReset::Reset );
-    SW_EXPECT_FALSE( pEnemy->hasTag( "State.Test"_tag ) );
+    SW_EXPECT_FALSE( pEnemy->getTags().hasTag( "State.Test"_tag ) );
     SW_EXPECT_TRUE( findSorted( manager, "State.Test" ).empty() ); // 색인도 맞췄다
     pEnemy->addTag( "State.Test"_tag );
-    SW_EXPECT_TRUE( pEnemy->hasTag( "State.Test"_tag ) );
+    SW_EXPECT_TRUE( pEnemy->getTags().hasTag( "State.Test"_tag ) );
 }
 
 // 결함: 직렬화기는 태그 목록을 적힌 차례대로 채워, 정렬 · 유일을 믿는 이분 탐색(`hasTag( Exact )` · `removeTag`)이 조용히 틀렸다.
@@ -150,8 +150,8 @@ SW_TEST_CASE( TagIndexTest, LoadedTagListIsSortedAndUnique )
     const vector<TagID>& listTag = pTags->getTags().getTags();
     SW_EXPECT_EQUAL( size_t{ 2 }, listTag.size() );
     SW_EXPECT_TRUE( std::is_sorted( listTag.begin(), listTag.end() ) );
-    SW_EXPECT_TRUE( pTags->hasTag( first, TagMatch::Exact ) );
-    SW_EXPECT_TRUE( pTags->hasTag( second, TagMatch::Exact ) );
+    SW_EXPECT_TRUE( pTags->getTags().hasTag( first, TagMatch::Exact ) );
+    SW_EXPECT_TRUE( pTags->getTags().hasTag( second, TagMatch::Exact ) );
 
     const TagContainer withInvalid{ TagID{}, first };
     SW_EXPECT_EQUAL( 1u, withInvalid.getTagCount() );

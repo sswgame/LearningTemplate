@@ -20,6 +20,8 @@ namespace sw
     REFLECT( Category = "Gameplay", DisplayName = "Tag Component", Tooltip = "GameObject Tag Container Component", Meta = "Icon=Tag" )
     class SW_API TagComponent : public Component
     {
+        friend class GameObject; ///< 태그 쓰기는 `GameObject::addTag` · `removeTag` · `clearTags` 하나로 들어온다(틱 중이면 그쪽이 미룬다)
+
     public:
         REFLECT_BODY();
         TagComponent();
@@ -28,21 +30,8 @@ namespace sw
         TagComponent( const TagComponent& )            = delete;
         TagComponent& operator=( const TagComponent& ) = delete;
 
-        /** @brief 태그 컨테이너입니다. 읽기 전용 — 쓰기는 아래 셋을 지난다(틱 중이면 미룬다). */
+        /** @brief 태그 컨테이너입니다. 읽기 전용이고 질의(`hasTag` · `matchesTags` · `TagQuery::matches`)는 이 컨테이너에 한다. 쓰기는 `GameObject::addTag` 를 지난다. */
         const TagContainer& getTags() const;
-
-        /**
-         * @brief 태그를 더합니다. 컴포넌트 틱 중이면 오브젝트의 미룸 길(`GameObject::addTag`)로 틱 뒤에 적용합니다.
-         * @details 주의: 틱 안에서 살아 있는 컨테이너에 바로 쓰면 다른 워커의 `hasTag` · 태그 질의와 같은 컨테이너를 동시에 만진다.
-         */
-        void addTag( TagID tag );
-        /** @brief 태그를 뺍니다. 틱 중이면 `addTag` 처럼 미룹니다. */
-        void removeTag( TagID tag );
-        /** @brief 태그를 모두 지웁니다. 틱 중이면 `addTag` 처럼 미룹니다. */
-        void clearTags();
-        bool hasTag( TagID tag, TagMatch match = TagMatch::Hierarchy ) const;
-        bool matchesTags( const TagContainer& required, const TagContainer& forbidden ) const;
-        bool matchesQuery( const TagQuery& query ) const;
 
         /** @brief 매니저의 태그 색인(`TagIndex`)을 받아 두고 지금 태그로 칸을 맞춥니다. */
         void onRegister( GameObjectManager& manager ) override;
@@ -56,10 +45,14 @@ namespace sw
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
 
     private:
+        /** @brief 태그를 더합니다. 틱 중 미루기는 부르는 쪽(`GameObject::addTag`)이 이미 했다. 살아 있는 컨테이너에 틱 중에 쓰면 다른 워커의 읽기와 겹친다. */
+        void addTag( TagID tag );
+        /** @brief 태그를 뺍니다(`GameObject::removeTag` 가 부른다). */
+        void removeTag( TagID tag );
+        /** @brief 태그를 모두 지웁니다(`GameObject::clearTags` 가 부른다). */
+        void clearTags();
         /** @brief 실행 중의 첫 쓰기 앞에서 지금 태그를 스폰 태그로 적습니다. 저작 값은 직렬화기가 `_tags` 를 직접 채우므로 이 길을 지나지 않습니다. */
         void captureSpawnTags();
-        /** @brief 소유 매니저가 구조 변경을 얼려 두었으면(컴포넌트 틱 중) true 입니다. */
-        bool isStructureFrozen() const;
         /** @brief 색인의 칸을 지금 태그에 맞춥니다. 등록 전(색인이 없음)이면 할 일이 없습니다. `_tags` 를 바꾸는 곳은 모두 이 함수를 부릅니다. */
         void syncTagIndex();
 

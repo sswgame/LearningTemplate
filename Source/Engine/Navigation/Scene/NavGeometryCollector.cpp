@@ -22,6 +22,7 @@
 #include "Engine/Navigation/Scene/NavGeometryContributorRegistry.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
@@ -80,7 +81,7 @@ namespace sw
                     {
                         for ( const TagID& tag : pSurface->getExcludeTags() )
                         {
-                            if ( tag.isValid() && pCurrent->hasTag( tag ) )
+                            if ( tag.isValid() && pCurrent->getTags().hasTag( tag ) )
                                 return result;
                         }
                     }

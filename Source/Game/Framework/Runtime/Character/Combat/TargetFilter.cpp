@@ -4,6 +4,7 @@
 
 #include "Core/String/Name/TagRegistry.h"
 
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 
 namespace sw
@@ -20,6 +21,9 @@ namespace sw
 
     bool TargetFilter::isSelectable( const GameObject& object )
     {
-        return object.isActiveInHierarchy() && object.hasTag( getHiddenTag(), TagMatch::Exact ) == false && object.hasTag( getDeadTag(), TagMatch::Exact ) == false;
+        if ( object.isActiveInHierarchy() == false )
+            return false;
+        const TagContainer& tags = object.getTags();
+        return tags.hasTag( getHiddenTag(), TagMatch::Exact ) == false && tags.hasTag( getDeadTag(), TagMatch::Exact ) == false;
     }
 } // namespace sw

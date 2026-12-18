@@ -104,7 +104,7 @@ SW_TEST_CASE( PrefabPoolTest, RecycledInstanceStartsFromItsSpawnState )
     SW_REQUIRE_TRUE( pObject != nullptr );
     pObject->addTag( "State.Test"_tag );
     SW_REQUIRE_TRUE( pool.acquireRecycling( manager, 1, "Shot" ) == pObject );
-    SW_EXPECT_FALSE( pObject->hasTag( "State.Test"_tag ) );
+    SW_EXPECT_FALSE( pObject->getTags().hasTag( "State.Test"_tag ) );
 }
 
 /** @brief [PrefabPoolTest] 결함: 풀이 돌려받은 오브젝트는 id 가 같아 앞 생을 겨누던 핸들(잠금 조준 · 포탑 · 킬캠)이 다시 꺼낸 생을 가리켰다 — 돌려받기 · 다시 내주기가 핸들을 끊는다 */

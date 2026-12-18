@@ -8,6 +8,7 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -283,7 +284,7 @@ namespace sw
 
     bool TriggerComponent::hasActivatorTag( const GameObject& object ) const
     {
-        return _activatorTag.isValid() == false || object.hasTag( _activatorTag );
+        return _activatorTag.isValid() == false || object.getTags().hasTag( _activatorTag );
     }
 
     GameObject* TriggerComponent::resolveMutableActivator( const GameObject& activator ) const

@@ -22,11 +22,6 @@ namespace sw
 
     void TagComponent::addTag( TagID tag )
     {
-        if ( isStructureFrozen() )
-        {
-            getOwner()->addTag( tag ); // 오브젝트의 길이 미룬다 — 틱 뒤에 이 함수로 다시 온다
-            return;
-        }
         captureSpawnTags();
         _tags.addTag( tag );
         syncTagIndex();
@@ -34,11 +29,6 @@ namespace sw
 
     void TagComponent::removeTag( TagID tag )
     {
-        if ( isStructureFrozen() )
-        {
-            getOwner()->removeTag( tag );
-            return;
-        }
         captureSpawnTags();
         _tags.removeTag( tag );
         syncTagIndex();
@@ -46,11 +36,6 @@ namespace sw
 
     void TagComponent::clearTags()
     {
-        if ( isStructureFrozen() )
-        {
-            getOwner()->clearTags();
-            return;
-        }
         captureSpawnTags();
         _tags.clear();
         syncTagIndex();
@@ -107,26 +92,5 @@ namespace sw
             return;
         _pTagIndex->update( *this, getOwner(), _tags );
         GameObjectEvents::broadcast( *getOwner(), &GameObjectEvents::_tagsChanged, _tags );
-    }
-
-    bool TagComponent::isStructureFrozen() const
-    {
-        const GameObject* pOwner = getOwner();
-        return pOwner != nullptr && pOwner->getManager() != nullptr && pOwner->getManager()->isStructuralMutationFrozen();
-    }
-
-    bool TagComponent::hasTag( TagID tag, TagMatch match ) const
-    {
-        return _tags.hasTag( tag, match );
-    }
-
-    bool TagComponent::matchesTags( const TagContainer& required, const TagContainer& forbidden ) const
-    {
-        return _tags.matchesTags( required, forbidden );
-    }
-
-    bool TagComponent::matchesQuery( const TagQuery& query ) const
-    {
-        return query.matches( _tags );
     }
 } // namespace sw

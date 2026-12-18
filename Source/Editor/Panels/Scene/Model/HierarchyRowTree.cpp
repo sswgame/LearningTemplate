@@ -15,6 +15,7 @@
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
@@ -89,7 +90,7 @@ namespace sw::editor
         {
             // 계층으로 찾는다 — `tag:Faction` 이 `Faction.Player` 까지 찾는다. 선언되지 않은 이름은 어느 오브젝트에도 붙을 수 없어 맞는 것이 없다.
             const optional<TagID> tag = TagRegistry::find( string_view{ pFilter + 4 } );
-            return tag.has_value() && pObject->hasTag( *tag );
+            return tag.has_value() && pObject->getTags().hasTag( *tag );
         }
 
         // 3) 일반 이름 매칭
