@@ -127,6 +127,15 @@
 | 온라인 서버 테스트의 계정 차단 목록 가짜 | `test::FakeAccountBlockList`(`_listBlocked` 방향 있는 쌍 · `_listUnknownOwner` · `_bReadFails`) | Test/Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h | 테스트 파일마다 둔 `IAccountBlockList` 파생 가짜. 계정 쌍마다 Unknown 을 정하고 읽기가 늘 실패해야 하는 `TestCacheAccountPresence` 의 `RecipientBlockList` 만 따로 둔다 |
 | 온라인 서버 테스트가 감사 줄 수 세기(행위자 · 동작 코드) | `test::ServiceAuditTestCount::countAction`(운영자 거절은 `test::AdminTestAudit::countDenied`) | Test/Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceAuditTestCount.h | 키트 테스트마다 둔 `listEntries` + 동작 코드 세기 손 루프 |
 | 테스트가 결정적 실행 정책(프레임마다 에셋 일 끝내기)을 바꿨다 되돌리기 | `test::ScopedDeterministicRunPolicy`(기본 생성은 지금 값을 기억만, bool 생성은 바꾼다, 소멸이 되돌린다) | Test/Unit/Engine/Base/ScopedDeterministicRunPolicy.h | 테스트 파일마다 이름만 다른 RAII 사본, 손 저장 · 복원(가운데 `SW_REQUIRE` 가 끊으면 되돌림이 건너뛰어진다) |
+| 같은 오브젝트의 다른 컴포넌트 찾기 | `Component::findSiblingComponent<T>()`(소유자가 없으면 nullptr) | Engine/Object/Component/Component.h | `getOwner()->getComponent<T>()`(소유자 널 검사를 빠뜨린다), `getOwner() != nullptr ? … : nullptr` 삼항 |
+| 축을 놓았다가 다시 기울일 때만 한 칸 옮기는 입력(메뉴 커서 · 카드 고르기 · 칸 커서) | `AxisStepEdge` | Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h | 뷰마다 든 `_lastStep` 칸과 문턱 비교 손 코드 |
+| 2D 캐릭터의 바라보는 4방향, 그 방향의 한 칸 변위 · 가로 축으로 좌우 고르기 | `FacingDirection` · `FacingDirectionInfo`(`getStepX` · `getStepY` · `turnByAxisX`, 데드존 `kAxisDeadZone`) | Game/Framework/Runtime/Base/Grid/FacingDirection.h | 키트마다 선언한 방향 열거, 방향마다 `switch` 로 ±1 을 고르는 손 코드, 키트마다 둔 축 문턱 상수 |
+| 게임 모드 뷰가 HUD 뷰모델을 만들고 HUD 에 걸기 | `GameModeViewComponent::ensureHUDViewModel( unique_ptr<T>& )`(비었으면 만들고 걸어 참조를 돌려준다) | Game/Framework/Client/View/GameModeViewComponent.h | 뷰마다 `make_unique` 뒤 HUD 에 손으로 걸기, 만들기와 걸기를 다른 함수 둘로 두기 |
+| 방 그래프의 방 바닥 · 문 표식 그리기 | `PrefabViewBatch::showAreaFloor` · `showAreaDoor` | Game/Framework/Client/View/PrefabViewBatch.h | 뷰마다 든 바닥 높이 · 틈 상수와 방 크기에서 표식 크기를 셈하는 손 코드 |
+| 판 번호로 다시 그리는 모델 화면(모델이 사라지면 닫기) | `UIModelScreen`(`findModelRevision` · `updateModel` · `rebuild`) | Engine/UI/Screen/UIModelScreen.h | 화면마다 판 번호 칸 · 약한 참조 검사 · `Refresh` 명령 손 처리 |
+| 원장 자산 한 줄(자산 id + 양: 거래 다리 · 우편 첨부 · 발행 줄) | `LedgerAssetAmount`(계정 잔액은 판을 든 `LedgerBalance`) | Game/Framework/Runtime/Online/Ledger/LedgerTypes.h | 기능마다 든 `{ _assetID, _amount }` 형식(옛 `TradeLeg` · `ServiceMailAttachment`) |
+| 재원을 발행하는 서비스 우편(운영 · 보상)의 틀 | `ServiceMail::makeMintMessage( 받는 계정, 멱등 키, now )`(보관 기간 · 만료 처리를 채운다, 첨부 · 글은 부르는 쪽) | Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h | 키트마다 `ServiceMailMessage` 칸을 손으로 채우기(만료 처리 · 보관 기간을 빠뜨린다) |
+| XML 노드의 자식 돌기(이름으로 거르기 포함) | `XMLNode::children( 이름 )` → `XMLChildRange` | Engine/Serialization/XML/XMLDocument.h | `findChild` · `findNextSibling` 손 루프 |
 
 ## 만들지 않은 공용 형식
 
