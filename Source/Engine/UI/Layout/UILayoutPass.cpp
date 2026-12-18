@@ -281,6 +281,24 @@ namespace sw
         clearLayoutFlags( root );
     }
 
+    float2 UILayoutPass::measureOverlayChildren( const PanelWidget& panel, const UILayoutContext& context, const float2& availableSize )
+    {
+        float2 desiredMax{};
+        for ( uint32 index = 0; index < panel.getChildCount(); ++index )
+        {
+            Widget& child = *panel.getChild( index );
+            if ( child.getVisibility() == WidgetVisibility::Collapsed )
+                continue;
+            const float4& padding = child.getLayoutSlot()._padding;
+            const float32 padX    = padding._x + padding._z;
+            const float32 padY    = padding._y + padding._w;
+            const float2  desired = measure( child, context, float2{ computeRemaining( availableSize._x, padX ), computeRemaining( availableSize._y, padY ) } );
+            desiredMax._x         = MathUtil::max( desiredMax._x, desired._x + padX );
+            desiredMax._y         = MathUtil::max( desiredMax._y, desired._y + padY );
+        }
+        return desiredMax;
+    }
+
     float32 UILayoutPass::computeRemaining( float32 available, float32 used )
     {
         if ( isUnbounded( available ) )

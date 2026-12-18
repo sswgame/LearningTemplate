@@ -46,15 +46,12 @@ namespace sw
 
         /**
          * @brief 문서를 나눠 받습니다. 처음이면 읽고 파싱합니다.
+         * @param tagOverride 엔진 태그에 이 축을 바꿔 끼워 합친 변형을 받습니다(에디터 UI 미리보기 — `UITextAssetCache` 의 변형). 빈 집합이면 엔진 판입니다.
          * @return 읽지 못하거나 파싱이 실패하면 오류(`<경로>:<줄>: <이유>`)입니다. 실패는 캐시에 남기지 않습니다(고치면 다음 요청이 다시 읽는다).
          */
-        expected<shared_ptr<const UIDocumentAsset>> acquireDocument( string_view path );
-        /** @brief `acquireDocument` 와 같되 엔진 태그에 @p tagOverride 의 축을 바꿔 끼워 합친 변형입니다(에디터 UI 미리보기 — `UITextAssetCache` 의 변형). 빈 집합이면 엔진 판입니다. */
-        expected<shared_ptr<const UIDocumentAsset>> acquireDocument( string_view path, const AssetTagSet& tagOverride );
-        /** @brief 시트를 나눠 받습니다. 규칙은 `acquireDocument` 와 같습니다. */
-        expected<shared_ptr<const UIStyleSheetAsset>> acquireStyleSheet( string_view path );
-        /** @brief `acquireStyleSheet` 의 변형 판입니다(@p tagOverride 가 빈 집합이면 엔진 판). */
-        expected<shared_ptr<const UIStyleSheetAsset>> acquireStyleSheet( string_view path, const AssetTagSet& tagOverride );
+        expected<shared_ptr<const UIDocumentAsset>> acquireDocument( string_view path, const AssetTagSet& tagOverride = AssetTagSet{} );
+        /** @brief 시트를 나눠 받습니다. 규칙 · @p tagOverride 는 `acquireDocument` 와 같습니다. */
+        expected<shared_ptr<const UIStyleSheetAsset>> acquireStyleSheet( string_view path, const AssetTagSet& tagOverride = AssetTagSet{} );
         /** @brief 파일 대신 읽을 문서 텍스트를 경로에 등록합니다(테스트와 도구용). 이미 읽어 둔 그 경로의 문서는 버립니다. */
         void registerMemoryDocument( string_view path, string_view text ) { _documents.registerMemoryText( path, text ); }
         /** @brief 파일 대신 읽을 시트 글을 경로에 겁니다(테스트). 이미 읽어 둔 그 경로는 버립니다. */

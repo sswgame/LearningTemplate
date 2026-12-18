@@ -302,23 +302,15 @@ namespace sw
             /** @brief 위젯의 스타일 클래스(공백으로 나눈 이름들)에 @p className 이 있으면 true 입니다. */
             static bool hasStyleClass( const string& styleClass, const hashed_string& className )
             {
+                // 고르기마다 불려 할당하지 않는 토큰 순회를 쓴다.
                 const string_view wanted( className.c_str() );
-                size_t            position = 0;
-                while ( position < styleClass.size() )
+                bool              bFound = false;
+                StringUtil::forEachToken( styleClass, " ", [&wanted, &bFound]( string_view token )
                 {
-                    while ( position < styleClass.size() && styleClass[position] == ' ' )
-                    {
-                        ++position;
-                    }
-                    const size_t start = position;
-                    while ( position < styleClass.size() && styleClass[position] != ' ' )
-                    {
-                        ++position;
-                    }
-                    if ( position > start && string_view( styleClass ).substr( start, position - start ) == wanted )
-                        return true;
-                }
-                return false;
+                    bFound = token == wanted;
+                    return bFound == false;
+                } );
+                return bFound;
             }
         };
     } // namespace
@@ -328,23 +320,11 @@ namespace sw
 {
     expected<void> UIStyleSelector::parse( string_view text, UIStyleSelector& outSelector )
     {
-        outSelector     = UIStyleSelector{};
-        size_t position = 0;
-        while ( position < text.size() )
+        outSelector = UIStyleSelector{};
+        for ( const string_view token : StringUtil::split( text, " ", StringUtil::kSplitDropEmpty ) )
         {
-            while ( position < text.size() && text[position] == ' ' )
-            {
-                ++position;
-            }
-            const size_t start = position;
-            while ( position < text.size() && text[position] != ' ' )
-            {
-                ++position;
-            }
-            if ( position == start )
-                break;
             UIStyleSelectorPart part{};
-            expected<void>      parsed = UIStyleSheetInternal::parsePart( text.substr( start, position - start ), part, outSelector._specificity );
+            expected<void>      parsed = UIStyleSheetInternal::parsePart( token, part, outSelector._specificity );
             if ( parsed.has_value() == false )
                 return parsed;
             outSelector._listPart.push_back( std::move( part ) );

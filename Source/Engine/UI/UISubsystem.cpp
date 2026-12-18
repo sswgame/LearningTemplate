@@ -102,6 +102,21 @@ namespace sw
                 }
             }
 
+            /** @brief 글자 배율입니다(`gv_uiTextScale`, 0 이하면 1). 칠하기 · 레이아웃 문맥이 같은 값을 받는다. */
+            static float32 getTextScale() { return gv_uiTextScale > 0.0f ? static_cast<float32>( gv_uiTextScale ) : 1.0f; }
+
+            /** @brief 지금 텍스트 버전입니다(언어 · 표를 바꾸면 오른다). 지역화가 없으면 0 입니다. */
+            static uint32 getTextRevision( const LocalizationSubsystem* pLocalization ) { return pLocalization != nullptr ? pLocalization->getTextRevision() : 0; }
+
+            /** @brief 모든 화면의 바인딩을 다음 갱신에 다시 묶게 합니다(변환기 표 · 사용자 설정이 바뀐 뒤). */
+            static void markRebindAll( const vector<unique_ptr<UIScreen>>& listScreen )
+            {
+                for ( const unique_ptr<UIScreen>& screen : listScreen )
+                {
+                    screen->getBindingManager().markRebind();
+                }
+            }
+
             /** @brief @p pType 이 @p moduleName 의 타입이면 true 입니다. */
             static bool isTypeOfModule( const TypeInfo* pType, string_view moduleName )
             {
@@ -559,7 +574,7 @@ namespace sw
         context._pConverters                                  = &converters;
         context._pSettings                                    = findUserSettings();
         // 텍스트 버전: 언어를 바꾸거나 테이블을 다시 읽으면 오른다. 정수 하나 비교라 매 프레임 확인한다(언리얼 FTextLocalizationManager 의 TextRevision 에 해당).
-        const uint32 textRevision = context._pLocalization != nullptr ? context._pLocalization->getTextRevision() : 0;
+        const uint32 textRevision = UISystemInternal::getTextRevision( context._pLocalization );
         if ( _bTextRevisionKnown == SW_TRUE && textRevision != _textRevision )
         {
             if ( _pFontSubsystem != nullptr && _pFontSubsystem->isInitialized() )
@@ -572,10 +587,7 @@ namespace sw
         if ( converters.getRevision() != _converterRevision )
         {
             _converterRevision = converters.getRevision();
-            for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
-            {
-                screen->getBindingManager().markRebind();
-            }
+            UISystemInternal::markRebindAll( _screens->getScreens() );
         }
         uint32 polledCount = 0;
         for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
@@ -590,10 +602,7 @@ namespace sw
     void UISubsystem::setUserSettings( UserSettingsSubsystem* pSettings )
     {
         _pUserSettings = pSettings;
-        for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
-        {
-            screen->getBindingManager().markRebind();
-        }
+        UISystemInternal::markRebindAll( _screens->getScreens() );
     }
 
     const LocalizationSubsystem* UISubsystem::findLocalization() const
@@ -748,9 +757,9 @@ namespace sw
         context._pScratch      = _paintState.getPaintScratch();
         context._pTextLayout   = _textLayout.get();
         context._uiScale       = _viewport._uiScale > 0.0f ? _viewport._uiScale : 1.0f;
-        context._textScale     = gv_uiTextScale > 0.0f ? static_cast<float32>( gv_uiTextScale ) : 1.0f;
+        context._textScale     = UISystemInternal::getTextScale();
         context._pLocalization = findLocalization();
-        context._textRevision  = context._pLocalization != nullptr ? context._pLocalization->getTextRevision() : 0;
+        context._textRevision  = UISystemInternal::getTextRevision( context._pLocalization );
         context._pActionGlyphs = &_actionGlyphs;
         if ( _pFontSubsystem != nullptr && _pFontSubsystem->isInitialized() )
         {
@@ -878,10 +887,10 @@ namespace sw
         context._safeInsets       = _viewport._safeInsets;
         context._viewportSize     = _viewport._size;
         context._uiScale          = _viewport._uiScale;
-        context._textScale        = gv_uiTextScale > 0.0f ? static_cast<float32>( gv_uiTextScale ) : 1.0f;
+        context._textScale        = UISystemInternal::getTextScale();
         context._pLocalization    = findLocalization();
         context._cultureDirection = UILayoutPass::getCultureDirection( context._pLocalization ); // 운영 경로는 기동 때 받은 엔진 서비스의 문화권이다
-        context._textRevision     = context._pLocalization != nullptr ? context._pLocalization->getTextRevision() : 0;
+        context._textRevision     = UISystemInternal::getTextRevision( context._pLocalization );
         context._glyphRevision    = _glyphRevision;
         context._pActionGlyphs    = &_actionGlyphs;
         return context;

@@ -55,56 +55,34 @@ namespace sw
             /** @brief 항목 하나(`_field 0.2 EaseOut`)를 @p inoutTransition 에 더합니다. */
             [[nodiscard]] static expected<void> parseEntry( string_view item, UIStyleTransition& inoutTransition )
             {
-                // 공백으로 나눈 단어를 셋까지 읽는다. 필드, 길이, 곡선 순서다.
-                string_view arrToken[4]{};
-                uint32      tokenCount = 0;
-                size_t      position   = 0;
-                while ( position < item.size() )
-                {
-                    while ( position < item.size() )
-                    {
-                        const bool bBlank = item[position] == ' ' || item[position] == '\t';
-                        if ( bBlank == false )
-                            break;
-                        ++position;
-                    }
-                    const size_t begin = position;
-                    while ( true )
-                    {
-                        const bool bInsideToken = position < item.size() && item[position] != ' ' && item[position] != '\t';
-                        if ( bInsideToken == false )
-                            break;
-                        ++position;
-                    }
-                    if ( position == begin )
-                        break;
-                    if ( tokenCount == 4 )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has more than four words", item } );
-                    arrToken[tokenCount++] = item.substr( begin, position - begin );
-                }
+                // 공백으로 나눈 단어를 넷까지 읽는다. 필드, 길이, 곡선, 지연 순서다.
+                const vector<string_view> listToken  = StringUtil::split( item, " \t", StringUtil::kSplitDropEmpty );
+                const uint32              tokenCount = static_cast<uint32>( listToken.size() );
+                if ( tokenCount > 4 )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has more than four words", item } );
                 if ( tokenCount < 2 )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item must be 'field seconds [curve] [delay]'", item } );
                 UIStyleTransition::Entry entry{};
-                if ( parseSeconds( arrToken[1], entry._duration ) == false || entry._duration < Duration::zero() )
+                if ( parseSeconds( listToken[1], entry._duration ) == false || entry._duration < Duration::zero() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has an unreadable duration", item } );
                 // 길이 다음 단어: 숫자면 지연(곡선 없음), 아니면 곡선이다. 곡선 다음 숫자는 지연이다.
                 uint32   nextToken = 2;
                 Duration delay{};
-                if ( nextToken < tokenCount && parseSeconds( arrToken[nextToken], delay ) )
+                if ( nextToken < tokenCount && parseSeconds( listToken[nextToken], delay ) )
                 {
                     entry._delay = delay;
                     ++nextToken;
                 }
                 else if ( nextToken < tokenCount )
                 {
-                    const optional<BlendCurve> curve = tryParseEnum<BlendCurve>( arrToken[nextToken] );
+                    const optional<BlendCurve> curve = tryParseEnum<BlendCurve>( listToken[nextToken] );
                     if ( curve.has_value() == false )
                         return unexpected( Error{ ErrorKind::NotFound, "a transition item has an unknown curve", item } );
                     entry._curve = *curve;
                     ++nextToken;
                     if ( nextToken < tokenCount )
                     {
-                        if ( parseSeconds( arrToken[nextToken], delay ) == false )
+                        if ( parseSeconds( listToken[nextToken], delay ) == false )
                             return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has an unreadable delay", item } );
                         entry._delay = delay;
                         ++nextToken;
@@ -112,13 +90,13 @@ namespace sw
                 }
                 if ( nextToken < tokenCount || entry._delay < Duration::zero() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item must be 'field seconds [curve] [delay]' with a delay of zero or more", item } );
-                const bool bAll = StringUtil::equals( arrToken[0], string_view( kAllName ) );
+                const bool bAll = StringUtil::equals( listToken[0], string_view( kAllName ) );
                 if ( bAll == false )
                 {
-                    if ( UIStyleFieldTable::tryFindField( arrToken[0], entry._field ) == false )
-                        return unexpected( Error{ ErrorKind::NotFound, "a transition names an unknown style property", arrToken[0] } );
+                    if ( UIStyleFieldTable::tryFindField( listToken[0], entry._field ) == false )
+                        return unexpected( Error{ ErrorKind::NotFound, "a transition names an unknown style property", listToken[0] } );
                     if ( UIStyleTransition::isInterpolable( entry._field ) == false )
-                        return unexpected( Error{ ErrorKind::Unsupported, "the style property cannot transition (not a number, size or color)", arrToken[0] } );
+                        return unexpected( Error{ ErrorKind::Unsupported, "the style property cannot transition (not a number, size or color)", listToken[0] } );
                 }
                 for ( const UIStyleField field : EnumRange<UIStyleField>{} )
                 {
