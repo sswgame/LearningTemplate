@@ -1,7 +1,7 @@
 /**
  * @file RigTargetGizmoVisualizer.cpp
  * @brief 리그 대상 오프셋 기즈모 시각화(MVVM View)입니다 — 값(`RigTargetGizmoViewModel::gather`)으로 기즈모를 그리고 ImGuizmo 조작을 명령으로 냅니다.
- * @details 모으기 · 적용과 리그 파일 되쓰기(되돌리기 하나)는 Model `RigTargetGizmoViewModel`, 명령 순서는 `RigTargetGizmoCommand::step`. 편집 상태는 리그 디버그 창과 함께 보는 `RigTargetGizmoViewModel` 다.
+ * @details 모으기 · 적용과 리그 파일 되쓰기(되돌리기 하나)는 Model `RigTargetGizmoViewModel`, 명령 순서는 트랜스폼 기즈모와 같은 `EditorGizmoDragTracker`. 편집 상태는 리그 디버그 창과 함께 보는 `RigTargetGizmoViewModel` 다.
  */
 #include "pch.h"
 
@@ -31,9 +31,10 @@ namespace sw::editor
              */
             static void process( const EditorViewportVisualizerArgs& args )
             {
-                const float32           aspect = args._canvasSize._x / ( args._canvasSize._y > 0.0f ? args._canvasSize._y : 1.0f );
-                RigTargetGizmoViewState state;
-                RigTargetGizmoViewModel::get().gather( args._pActiveCamera, aspect, state );
+                const float32            aspect = args._canvasSize._x / ( args._canvasSize._y > 0.0f ? args._canvasSize._y : 1.0f );
+                RigTargetGizmoViewState  state;
+                RigTargetGizmoViewModel& edit = RigTargetGizmoViewModel::get();
+                edit.gather( args._pActiveCamera, aspect, state );
                 if ( state._bAvailable == false )
                     return;
 
@@ -51,10 +52,11 @@ namespace sw::editor
                 const bool                bMoved = ImGuizmo::Manipulate( arrView, arrProj, operation, ImGuizmo::LOCAL, arrMatrix, nullptr, nullptr );
                 if ( bMoved )
                     EditorViewportProjection::loadGizmoMatrix( movedWorld, arrMatrix );
-                vector<RigTargetGizmoCommand> listCommand;
-                RigTargetGizmoCommand::step( state._bDragging, bMoved ? &movedWorld : nullptr, ImGuizmo::IsUsing(), listCommand );
+                // 잡기 스냅샷이 없다(되돌리기는 놓을 때 쓴 파일 글 전후) — 누름은 넘기지 않는다.
+                vector<EditorGizmoCommand> listCommand;
+                edit._drag.stepSingle( EditorGizmoTarget{ state._object, state._world }, false, ImGuizmo::IsUsing(), bMoved ? &movedWorld : nullptr, false, listCommand );
                 if ( listCommand.empty() == false )
-                    RigTargetGizmoViewModel::get().apply( listCommand );
+                    edit.apply( listCommand );
             }
         };
     } // namespace

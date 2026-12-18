@@ -86,15 +86,6 @@ namespace sw::editor
         };
     } // namespace
 
-    void RigTargetGizmoCommand::step( bool bDragging, const float4x4* pMovedWorld, bool bUsing, vector<RigTargetGizmoCommand>& outListCommand )
-    {
-        if ( pMovedWorld != nullptr )
-            outListCommand.push_back( RigTargetGizmoCommand{ RigTargetGizmoCommandKind::Drag, *pMovedWorld } );
-        const bool bDragOpen = bDragging || pMovedWorld != nullptr;
-        if ( bDragOpen && bUsing == false )
-            outListCommand.push_back( RigTargetGizmoCommand{ RigTargetGizmoCommandKind::Release, float4x4{} } );
-    }
-
     void RigTargetGizmoViewModel::gather( const CameraComponent* pActiveCamera, float32 canvasAspect, RigTargetGizmoViewState& outState )
     {
         using Internal                = RigTargetGizmoViewModelInternal;
@@ -119,16 +110,16 @@ namespace sw::editor
         outState._view       = pActiveCamera->getViewMatrix();
         outState._projection = pActiveCamera->getProjectionMatrix( canvasAspect );
         outState._world      = offset.toMatrix() * target._parentWorld;
+        outState._object     = target._pModifier->getOwner()->getHandle();
         outState._bRotate    = editor::getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation() == GizmoOperation::Rotate;
-        outState._bDragging  = edit._bDragging == SW_TRUE;
         outState._bAvailable = true;
     }
 
-    void RigTargetGizmoViewModel::apply( const vector<RigTargetGizmoCommand>& listCommand )
+    void RigTargetGizmoViewModel::apply( const vector<EditorGizmoCommand>& listCommand )
     {
         using Internal                = RigTargetGizmoViewModelInternal;
         RigTargetGizmoViewModel& edit = *this;
-        for ( const RigTargetGizmoCommand& command : listCommand )
+        for ( const EditorGizmoCommand& command : listCommand )
         {
             Internal::Target target{};
             if ( Internal::resolveTarget( edit, target ) == false )
@@ -136,15 +127,21 @@ namespace sw::editor
                 edit._bDragging = SW_FALSE; // 대상이 사라졌다 — 저장할 곳이 없다
                 return;
             }
-            if ( command._kind == RigTargetGizmoCommandKind::Drag )
+            if ( command._kind == EditorDragCommandKind::Capture )
+                continue;
+            if ( command._kind == EditorDragCommandKind::Drag )
             {
-                BoneTransform moved = BoneTransform::makeFromMatrix( command._world * target._parentWorld.inverse() );
+                if ( command._listTarget.empty() )
+                    continue; // 쥐고 있지만 이번 프레임에 옮기지 않았다
+                BoneTransform moved = BoneTransform::makeFromMatrix( command._listTarget[0]._world * target._parentWorld.inverse() );
                 moved._scale        = float3{ 1.0f, 1.0f, 1.0f };
                 edit._pending       = moved;
                 edit._bPending      = SW_TRUE;
                 edit._bDragging     = SW_TRUE;
                 continue;
             }
+            if ( edit._bDragging == SW_FALSE )
+                continue; // 옮기지 않은 끌기다
             edit._bDragging = SW_FALSE;
             RigSaveParams params;
             params._listTarget.push_back( RigTargetSaveParams{ target._pDef->_name, edit._pending._translation, edit._pending._rotation } );
