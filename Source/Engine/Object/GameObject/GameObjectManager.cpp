@@ -392,13 +392,6 @@ namespace sw
         return _pState->_registry.createGameObject( name );
     }
 
-    vector<GameObject*> GameObjectManager::getAllGameObjects( const SceneIterationKey& /*key*/ ) const
-    {
-        vector<GameObject*> listAllGameObject;
-        _pState->_registry.getAllGameObjects( listAllGameObject );
-        return listAllGameObject;
-    }
-
     uint32 GameObjectManager::destroyComponentsOfModule( string_view moduleName )
     {
         // 나눠 짓던 것을 먼저 버린다 — 숨긴 오브젝트(`stageGameObjects`)는 순회에 보이지 않아 아래에서 거둘 수 없다. 버린 오브젝트는 아래 지연 파괴가 해체한다.
@@ -762,16 +755,6 @@ namespace sw
     void GameObjectManager::markTickStagesDirty()
     {
         _pState->_tickScheduler.getTickRegistry().markAllDirty();
-    }
-
-    void GameObjectManager::notifyTransformDirty()
-    {
-        _pState->_transformHierarchy.notifyDirty();
-    }
-
-    uint64 GameObjectManager::getTransformGeneration() const
-    {
-        return _pState->_transformHierarchy.getGeneration();
     }
 
     void GameObjectManager::clear()
@@ -1180,16 +1163,6 @@ namespace sw
         {
             _pState->_transformHierarchy.applyBatch( *this, &write, 1 );
         } );
-    }
-
-    void GameObjectManager::registerRootSceneComponent( SceneComponent* pComp )
-    {
-        _pState->_transformHierarchy.registerRoot( pComp );
-    }
-
-    void GameObjectManager::unregisterRootSceneComponent( SceneComponent* pComp )
-    {
-        _pState->_transformHierarchy.unregisterRoot( pComp );
     }
 
     void GameObjectManager::registerComponent( Component& comp )

@@ -258,7 +258,9 @@ SW_TEST_CASE( ObjectLifetimeTest, LookupsInsideIterationDoNotLockTheRegistryAgai
         ++visitCount;
         foundCount += manager.findGameObjectByID( pSecond->getObjectID() ) == pSecond ? 1u : 0u;
         foundCount += manager.findGameObjectByName( hashed_string( "IterOwner" ) ) == pFirst ? 1u : 0u;
-        foundCount += manager.getAllGameObjects( SceneIterationTestAccess::getKey() ).size() == 2u ? 1u : 0u;
+        vector<GameObject*> listObject;
+        manager.getAllGameObjects( SceneIterationTestAccess::getKey(), listObject );
+        foundCount += listObject.size() == 2u ? 1u : 0u;
         uint32 innerCount = 0;
         manager.forEachGameObject( SceneIterationTestAccess::getKey(), [&innerCount]( GameObject* ) { ++innerCount; } );
         foundCount += innerCount == 2u ? 1u : 0u;
