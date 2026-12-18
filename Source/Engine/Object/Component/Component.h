@@ -153,7 +153,7 @@ namespace sw
         TickPhase                   _phase;
         uint8                       _priority;
         uint8                       _bActive;
-        atomic<uint8>               _bRunnable;
+        reflected_atomic<uint8>     _bRunnable; ///< 목록 재배치 · 복사가 값만 옮긴다(복사되는 원자 값)
         vector<SubTickPrerequisite> _listPrerequisite;
 
         SubTickInfo()
@@ -166,49 +166,6 @@ namespace sw
             , _bRunnable{ SW_TRUE }
             , _listPrerequisite{}
         {
-        }
-
-        SubTickInfo( const SubTickInfo& other )
-            : _subTickID{ other._subTickID }
-            , _interval{ other._interval }
-            , _group{ other._group }
-            , _phase{ other._phase }
-            , _priority{ other._priority }
-            , _bActive{ other._bActive }
-            , _bRunnable{ other._bRunnable.load( std::memory_order_relaxed ) }
-            , _listPrerequisite{ other._listPrerequisite }
-        {
-        }
-
-        SubTickInfo( SubTickInfo&& other ) noexcept
-            : _subTickID{ other._subTickID }
-            , _interval{ other._interval }
-            , _group{ other._group }
-            , _phase{ other._phase }
-            , _priority{ other._priority }
-            , _bActive{ other._bActive }
-            , _bRunnable{ other._bRunnable.load( std::memory_order_relaxed ) }
-            , _listPrerequisite{ std::move( other._listPrerequisite ) }
-        {
-        }
-
-        SubTickInfo& operator=( const SubTickInfo& other )
-        {
-            SubTickInfo copy( other );
-            return *this = std::move( copy );
-        }
-
-        SubTickInfo& operator=( SubTickInfo&& other ) noexcept
-        {
-            _subTickID = other._subTickID;
-            _interval  = other._interval;
-            _group     = other._group;
-            _phase     = other._phase;
-            _priority  = other._priority;
-            _bActive   = other._bActive;
-            _bRunnable.store( other._bRunnable.load( std::memory_order_relaxed ), std::memory_order_relaxed );
-            _listPrerequisite = std::move( other._listPrerequisite );
-            return *this;
         }
 
         /** @brief 지금 실행해도 되면 true 입니다. 틱 중에 다른 스레드가 바꿀 수 있습니다. */

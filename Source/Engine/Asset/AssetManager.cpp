@@ -57,6 +57,18 @@ namespace sw
             return pKindName != nullptr ? string_view{ pKindName } : string_view{};
         }
 
+        /** @brief 팩 색인 @p index 를 색인 층 하나로 옮깁니다. @p domain 이 있으면 줄의 경로를 그 도메인의 에셋 id 로, 없으면 그대로 씁니다(이미 전체 에셋 id). */
+        AssetIndexLayer makePackIndexLayer( const string& source, const AssetPackIndex& index, string_view domain )
+        {
+            AssetIndexLayer layer{ source, {}, index._listRedirect };
+            layer._listEntry.reserve( index._listEntry.size() );
+            for ( const AssetPackIndexEntry& entry : index._listEntry )
+            {
+                layer._listEntry.push_back( AssetIndexEntry{ entry._guid, domain.empty() ? string{ entry._path } : AssetPaths::makeAssetID( domain, entry._path ) } );
+            }
+            return layer;
+        }
+
         /** @brief 읽기가 싣는 설정 사본(데이터 상속 깊이 상한 — `AssetComposition::setInheritanceMaxDepth`)을 뜹니다. 게임 스레드(기동 · 다시 읽기 알림)만 부른다. */
         void publishLoadPolicy()
         {
@@ -267,11 +279,9 @@ namespace sw
         warnAboutRemainingModuleCaches();
     }
 
-    void AssetManager::garbageCollectUnusedAssets()
+    void AssetManager::clearStreamingCompletionRecord()
     {
         engine::getSubsystem<AssetStreamingQueueSubsystem>().clearCompletionRecord();
-        // 캐시 자체는 참조가 0 이 되는 자리에서 스스로 지운다(`MaterialCache::release`).
-        // 여기서는 아직 할 일이 없다. 있게 되면 레지스트리를 훑는다.
     }
 
     uint32 AssetManager::reloadComposedDependents() const
@@ -280,16 +290,8 @@ namespace sw
         engine::getSubsystem<AssetComposition>().takePendingReload( listAssetID );
         if ( listAssetID.empty() )
             return 0;
-        const vector<AssetCacheBase*> listCache     = getAllAssetCache();
-        uint32                        reloadedCount = 0;
-        for ( const string& assetID : listAssetID )
-        {
-            for ( AssetCacheBase* pCache : listCache )
-            {
-                if ( pCache->reloadComposed( assetID ) )
-                    ++reloadedCount;
-            }
-        }
+        vector<string> listStale; // 태그 · 층이 바뀐 것만 다시 읽는다 — 다시 읽지 못한 것은 다음 바뀜이 다시 고른다
+        const uint32   reloadedCount = reloadChangedPaths( listAssetID, listStale );
         if ( reloadedCount > 0 )
             SW_LOG_INFO_ID( "Asset.ReloadedComposed", "Reloaded %# held asset(s) whose asset tags or layers changed", reloadedCount );
         return reloadedCount;
@@ -544,14 +546,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "AssetManager.PackIndexInvalid", "Cooked content: %# - %#", indexID, index.error() );
                     return false;
                 }
-                AssetIndexLayer layer{ indexID, {} };
-                layer._listRedirect = index->_listRedirect;
-                layer._listEntry.reserve( index->_listEntry.size() );
-                for ( const AssetPackIndexEntry& entry : index->_listEntry )
-                {
-                    layer._listEntry.push_back( AssetIndexEntry{ entry._guid, AssetPaths::makeAssetID( domain, entry._path ) } );
-                }
-                outListLayer.push_back( std::move( layer ) );
+                outListLayer.push_back( makePackIndexLayer( indexID, *index, domain ) );
             }
         }
         else
@@ -612,12 +607,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "AssetManager.PatchIndexInvalid", "%# of '%#' - %#", AssetPackIndex::kFileName, listPatchSource[patchIndex], index.error() );
                 return false;
             }
-            AssetIndexLayer layer{ listPatchSource[patchIndex], {}, index->_listRedirect };
-            for ( const AssetPackIndexEntry& entry : index->_listEntry )
-            {
-                layer._listEntry.push_back( AssetIndexEntry{ entry._guid, entry._path } );
-            }
-            listLayer.push_back( std::move( layer ) );
+            listLayer.push_back( makePackIndexLayer( listPatchSource[patchIndex], *index, {} ) ); // 패치 · 모드 팩 색인의 줄은 이미 전체 에셋 id 다
         }
         expected<AssetIndex> registry = AssetIndex::merge( listLayer );
         if ( registry.has_value() == false )

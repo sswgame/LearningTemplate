@@ -391,8 +391,6 @@ namespace sw
         void carryPersistentObjects( Scene* pFrom, Scene* pTo );
         /** @brief `onSceneObjectsInvalidated` 구독자에게 알립니다(활성 씬이 바뀔 때 · 종료). */
         void broadcastSceneObjectsInvalidated();
-        /** @brief 받은 에셋 매니저에 더 이상 참조되지 않는 에셋을 정리하게 합니다(활성 씬이 바뀐 뒤). 없으면 아무것도 하지 않습니다. */
-        void garbageCollectUnusedAssets() const;
         /**
          * @brief 워커에 로드를 실제로 띄웁니다. 이 로드의 결과를 받을 약속을 함께 넘깁니다.
          * @details 요청 경로와 대기열 경로가 같은 자리로 모입니다 — 대기열에 넣은 요청자가 쥔 future 와 실제 로드의 약속이

@@ -214,7 +214,8 @@ namespace sw
         {
             unloadScene( _listLoadedScene.back().get() );
         }
-        garbageCollectUnusedAssets();
+        if ( _services._pAssetManager != nullptr )
+            _services._pAssetManager->clearStreamingCompletionRecord();
     }
 
     Scene* SceneSubsystem::applyScene( unique_ptr<Scene> scene, SceneRole role )
@@ -249,7 +250,8 @@ namespace sw
         broadcastSceneObjectsInvalidated();
         if ( pPrevious != nullptr )
             unloadScene( pPrevious );
-        garbageCollectUnusedAssets();
+        if ( _services._pAssetManager != nullptr )
+            _services._pAssetManager->clearStreamingCompletionRecord();
         return pScene;
     }
 
@@ -1244,12 +1246,6 @@ namespace sw
     void SceneSubsystem::broadcastSceneObjectsInvalidated()
     {
         _onSceneObjectsInvalidated.broadcast();
-    }
-
-    void SceneSubsystem::garbageCollectUnusedAssets() const
-    {
-        if ( _services._pAssetManager != nullptr )
-            _services._pAssetManager->garbageCollectUnusedAssets();
     }
 } // namespace sw
 

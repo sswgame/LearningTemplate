@@ -137,8 +137,8 @@ namespace sw
     };
 
     /**
-     * @brief 리플렉션 프로퍼티용 복사되는 원자 값입니다(`PROPERTY()` 칸 · 리플렉션 기본형 `atomic_bool`). 복사 · 대입은 저장된 값만 옮깁니다.
-     * @details 리플렉션의 값 복사(`TypeInfo` 의 칸 대입) · 스키마 이전이 칸을 대입으로 옮긴다. 일반 원자 칸은 `sw::atomic` 을 쓴다 — 이 이름이 복사됨을 알린다.
+     * @brief 복사되는 원자 값입니다(`PROPERTY()` 칸 · 리플렉션 기본형 `atomic_bool` · 값째 복사되는 기록의 원자 칸). 복사 · 대입은 저장된 값만 옮깁니다.
+     * @details 리플렉션의 값 복사(`TypeInfo` 의 칸 대입) · 스키마 이전 · 목록 재배치가 칸을 대입으로 옮긴다(`SubTickInfo::_bRunnable`). 일반 원자 칸은 `sw::atomic` 을 쓴다 — 이 이름이 복사됨을 알린다.
      */
     template <typename T>
     class reflected_atomic final : public atomic<T>
