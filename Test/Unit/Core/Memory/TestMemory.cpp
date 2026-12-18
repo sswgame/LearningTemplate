@@ -76,7 +76,7 @@ SW_TEST_CASE( MemoryTest, SmallAlignmentKeepsTheHeaderAligned )
 SW_TEST_CASE( MemoryTest, PoolAllocatorAndTypedPool )
 {
     // 1) PoolAllocator 기본 할당 & 해제 & 프리리스트 재활용
-    sw::PoolAllocator pool( 64, 4, true );
+    sw::PoolAllocator pool( 64, 4 );
 
     void* pBlock1 = pool.allocate();
     void* pBlock2 = pool.allocate();
@@ -113,7 +113,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorAndTypedPool )
     };
 
     bool                                   bDestroyed = false;
-    sw::TypedPoolAllocator<TestPoolObject> typedPool( 8, false );
+    sw::TypedPoolAllocator<TestPoolObject> typedPool( 8 );
 
     TestPoolObject* pObject = typedPool.create( 999, &bDestroyed );
     SW_REQUIRE_NOT_NULL( pObject );
@@ -135,7 +135,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorMultiChunkStress )
     constexpr uint32 kBlocksPerChunk = 8;
     constexpr size_t kAllocCount     = 64; // 8개 청크 생성
 
-    sw::PoolAllocator pool( kBlockSize, kBlocksPerChunk, true );
+    sw::PoolAllocator pool( kBlockSize, kBlocksPerChunk );
     sw::vector<void*> listBlocks;
     listBlocks.reserve( kAllocCount );
 
@@ -185,7 +185,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorMultiChunkStress )
 SW_TEST_CASE( MemoryTest, PoolAllocatorHandsOutSixteenByteAlignedBlocks )
 {
     // 일부러 16 의 배수가 아닌 크기를 준다 — 올림이 도는지 같이 본다.
-    sw::PoolAllocator pool{ 20, 8, false };
+    sw::PoolAllocator pool{ 20, 8 };
 
     sw::vector<void*> listBlock;
     for ( uint32 index = 0; index < 32; ++index )
@@ -220,8 +220,8 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorHonoursLargerAlignment )
     {
         float32 _arrValue[16];
     };
-    sw::TypedPoolAllocator<WideBlock> typedPool( 4, false );
-    sw::PoolAllocator                 pool{ 40, 4, false, 32 }; // 블록 크기도 정렬의 배수로 올린다
+    sw::TypedPoolAllocator<WideBlock> typedPool( 4 );
+    sw::PoolAllocator                 pool{ 40, 4, 32 }; // 블록 크기도 정렬의 배수로 올린다
     for ( uint32 index = 0; index < 12; ++index )
     {
         WideBlock* pWide = typedPool.create();
@@ -242,7 +242,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorRejectsPointerOffABlockBoundary )
 {
     if constexpr ( sw::test::ScopedAssertCapture::kAssertsAreActive == false )
         return; // 가로채기가 없는 구성은 단언이 멈춘다
-    sw::PoolAllocator pool{ 32, 4, false };
+    sw::PoolAllocator pool{ 32, 4 };
     sw::vector<void*> listBlock;
     for ( uint32 index = 0; index < 9; ++index ) // 청크 셋 - 표가 정렬돼 있어야 가운데 청크도 찾는다
     {
@@ -269,7 +269,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorRejectsPointerOffABlockBoundary )
  */
 SW_TEST_CASE( MemoryTest, ThreadSafePoolNeverHandsOutTheSameBlockTwice )
 {
-    sw::PoolAllocator pool{ 32, 64, true };
+    sw::PoolAllocator pool{ 32, 64 };
 
     constexpr uint32        kThreadCount     = 4;
     constexpr uint32        kBlocksPerThread = 200;
@@ -319,7 +319,7 @@ SW_TEST_CASE( MemoryTest, ThreadSafePoolNeverHandsOutTheSameBlockTwice )
  */
 SW_TEST_CASE( MemoryTest, ThreadSafePoolSurvivesInterleavedAllocateAndFree )
 {
-    sw::PoolAllocator pool{ 32, 16, true };
+    sw::PoolAllocator pool{ 32, 16 };
 
     constexpr uint32        kThreadCount = 4;
     constexpr uint32        kRoundCount  = 2000;
@@ -475,7 +475,7 @@ SW_TEST_CASE( MemoryTest, AllocatorRejectsElementCountThatOverflows )
 SW_TEST_CASE( MemoryTest, PoolFreeListDoesNotLoopAfterChurn )
 {
     constexpr uint32  kBlockCount = 16;
-    sw::PoolAllocator pool{ 64, kBlockCount, false };
+    sw::PoolAllocator pool{ 64, kBlockCount };
 
     sw::vector<void*> listBlock;
     listBlock.reserve( kBlockCount );

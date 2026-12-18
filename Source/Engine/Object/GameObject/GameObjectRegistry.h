@@ -61,7 +61,7 @@ namespace sw
         const TypeInfo*    _pType;         ///< 버킷의 타입이다. 버킷이 비면 nullptr 이다
         /** @brief 블록 크기 @p typeSize · 정렬 @p alignment 의 풀로 만듭니다(`alignas( 32 )` 컴포넌트가 어긋난 주소에 지어지지 않게). 버킷은 비어 있습니다. */
         ComponentPoolEntry( size_t typeSize, size_t alignment )
-            : _pool{ typeSize, 64u, true, alignment }
+            : _pool{ typeSize, 64u, alignment }
             , _listComponent{}
             , _pType{ nullptr }
         {

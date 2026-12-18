@@ -2,6 +2,7 @@
 
 #include "Core/Memory/PoolAllocator.h"
 
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Memory/Memory.h"
 
 #include <algorithm>
@@ -16,7 +17,7 @@ namespace sw
     } // namespace
 #endif
 
-    PoolAllocator::PoolAllocator( size_t blockSize, uint32 blocksPerChunk, bool bThreadSafe, size_t alignment )
+    PoolAllocator::PoolAllocator( size_t blockSize, uint32 blocksPerChunk, size_t alignment )
         : _alignment{ normalizeAlignment( alignment ) }
         , _blockSize{ roundUp( blockSize < sizeof( FreeNode ) ? sizeof( FreeNode ) : blockSize, normalizeAlignment( alignment ) ) }
         , _pChunkList{ nullptr }
@@ -28,7 +29,6 @@ namespace sw
 #endif
         , _spinLock{}
         , _blocksPerChunk{ blocksPerChunk }
-        , _bThreadSafe{ bThreadSafe }
     {
         SW_ASSERT( ( _alignment & ( _alignment - 1 ) ) == 0 && "PoolAllocator: alignment must be a power of two" );
     }
@@ -73,11 +73,7 @@ namespace sw
 
     void* PoolAllocator::allocate()
     {
-        // 잠금 해제를 잊을 곳을 없앤다 — 일찍 반환하는 곳마다 unlock 을 손으로 적으면 하나만 빠져도 데드락이다.
-        // 잠글지 말지는 `_bThreadSafe` 가 정한다.
-        UniqueLock<SpinLock> lock{ _spinLock, std::defer_lock };
-        if ( _bThreadSafe )
-            lock.lock();
+        const ScopedLock<SpinLock> lock{ _spinLock };
 
         if ( _pFreeList == nullptr )
             allocateChunk();
@@ -99,10 +95,7 @@ namespace sw
         if ( pBlock == nullptr )
             return;
 
-        // 잠금 해제를 잊을 곳을 없앤다(allocate 와 같다).
-        UniqueLock<SpinLock> lock{ _spinLock, std::defer_lock };
-        if ( _bThreadSafe )
-            lock.lock();
+        const ScopedLock<SpinLock> lock{ _spinLock };
 
 #if defined( SW_DO_CHECKS )
         // 청크 안이고 블록 경계에 선 주소여야 한다. 블록 가운데를 넣으면 자유 목록이 두 블록에 걸친 노드를 내준다.
@@ -130,10 +123,7 @@ namespace sw
 
     void PoolAllocator::clear()
     {
-        // 잠금 해제를 잊을 곳을 없앤다(allocate 와 같다).
-        UniqueLock<SpinLock> lock{ _spinLock, std::defer_lock };
-        if ( _bThreadSafe )
-            lock.lock();
+        const ScopedLock<SpinLock> lock{ _spinLock };
 
         Chunk* pCurrent = _pChunkList;
         while ( pCurrent != nullptr )
