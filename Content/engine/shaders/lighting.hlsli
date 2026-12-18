@@ -320,7 +320,7 @@ static float Shadow::filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, flo
     return lit * ( 1.0f / 16.0f );
 }
 
-/** @brief 원근 그림자의 NDC 깊이(D3D 0 ~ 1)를 시선 깊이(m)로 되돌린다 — C++ ShadowFilter::linearizePerspectiveDepth 와 같은 식이다. */
+/** @brief 원근 그림자의 NDC 깊이(D3D 0 ~ 1)를 시선 깊이(m)로 되돌린다 — CPU 기준 구현(TestShadowFilter 의 ShadowFilterReference)과 같은 식이다. */
 static float Shadow::linearizePerspectiveDepth( float ndcDepth, float nearPlane, float farPlane )
 {
     return nearPlane * farPlane / max( farPlane - ndcDepth * ( farPlane - nearPlane ), 1e-6f );
@@ -358,7 +358,7 @@ static float Shadow::sampleCascade( uint cascadeIndex, float3 worldPosition, flo
     {
         SW_BRANCH if ( Shadow::usesSoftFilter() )
         {
-            // PCSS — 반그림자 폭은 NDC 깊이 차 × g_ShadowFilter.y(기준 볼륨 텍셀) × 캐스케이드 배율이다(C++ ShadowFilter::computeDirectionalKernelRadius 와 같은 식).
+            // PCSS — 반그림자 폭은 NDC 깊이 차 × g_ShadowFilter.y(기준 볼륨 텍셀) × 캐스케이드 배율이다(CPU 기준 구현 TestShadowFilter 와 같은 식).
             // 가리개 찾기 반지름은 이 점이 가질 수 있는 가장 넓은 반그림자(가리개가 깊이 0)다.
             const float searchTexels = clamp( 0.5f * depth * g_ShadowFilter.y * scale, g_ShadowFilter.w, g_ShadowFilter.z );
             bool        bBlocked     = false;
@@ -465,7 +465,7 @@ float LightData::sampleLocalShadow( float3 worldPosition, float3 worldNormal )
         SW_BRANCH if ( Shadow::usesSoftFilter() )
         {
             // PCSS — info._directionType 은 (가까운 면, 먼 면, 거리 1 m 의 텍셀 길이, 원천 반지름)이다(C++ FrameShadowData::populateLocalShadows).
-            // 반그림자 반지름(텍셀) = 원천 반지름 × (받는 깊이 − 가리개 깊이) / 가리개 깊이 ÷ (텍셀 길이 × 받는 깊이) — C++ ShadowFilter::computeLocalKernelRadius 와 같은 식.
+            // 반그림자 반지름(텍셀) = 원천 반지름 × (받는 깊이 − 가리개 깊이) / 가리개 깊이 ÷ (텍셀 길이 × 받는 깊이) — CPU 기준 구현 TestShadowFilter 와 같은 식.
             const float4 soft          = info._directionType;
             const float  receiverDepth = Shadow::linearizePerspectiveDepth( ndc.z, soft.x, soft.y );
             bool         bBlocked      = false;
@@ -870,7 +870,7 @@ float4 LightData::sampleReflectionProbe( float3 worldPosition, float3 reflectDir
     float3       radiance   = float3( 0.0f, 0.0f, 0.0f );
     if ( bUsable )
     {
-        // 시차 보정: 표면에서 반사 방향으로 상자 벽에 닿는 점을 찾고, 찍은 위치에서 그 점을 보는 방향으로 읽는다(언리얼 Box Reflection Capture 와 같다). C++ `ReflectionProbeAsset::computeParallaxDirection` 과 같은 식이다.
+        // 시차 보정: 표면에서 반사 방향으로 상자 벽에 닿는 점을 찾고, 찍은 위치에서 그 점을 보는 방향으로 읽는다(언리얼 Box Reflection Capture 와 같다). CPU 기준 구현은 테스트 TestReflectionProbeAsset 에 있다.
         const float3 safeDirection = float3( abs( reflectDirection.x ) < 1e-5f ? 1e-5f : reflectDirection.x, abs( reflectDirection.y ) < 1e-5f ? 1e-5f : reflectDirection.y,
                                              abs( reflectDirection.z ) < 1e-5f ? 1e-5f : reflectDirection.z );
         const float3 toMax       = ( _positionRadius.xyz + halfExtent - worldPosition ) / safeDirection;

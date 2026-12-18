@@ -522,8 +522,8 @@ SW_TEST_CASE( SceneVoxelizerTest, EmissionKeepsTheBrightestRank )
                                                     sw::SceneVoxelPaintTarget{ &scene, nullptr, 0u, emissionOffset }
     } ),
                                                 words );
-    SW_EXPECT_EQUAL( 2u, words[emissionOffset + scene._grid.computeCellIndex( 0, 2, 0 )] );
-    SW_EXPECT_EQUAL( 0u, words[emissionOffset + scene._grid.computeCellIndex( 0, 0, 0 )] ); // 발광하지 않는 칸
+    SW_EXPECT_EQUAL( 2u, words[emissionOffset + sw::test::SceneVoxelReference::computeCellIndex( scene._grid, 0, 2, 0 )] );
+    SW_EXPECT_EQUAL( 0u, words[emissionOffset + sw::test::SceneVoxelReference::computeCellIndex( scene._grid, 0, 0, 0 )] ); // 발광하지 않는 칸
 }
 
 /**

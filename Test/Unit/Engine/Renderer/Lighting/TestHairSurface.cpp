@@ -2,20 +2,20 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Renderer/Lighting/HairSurface.h"
-
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Renderer/Lighting/HairSurfaceReference.h"
 
 SW_TEST_FILE_BEGIN( TestHairSurface )
 
-// 머리카락 셰이딩(hair_shading.hlsli 의 C++ 사본)의 식을 CPU 에서 본다 — 갈래 넓이 · 구 적분(에너지) · 큐티클 이동 · 탄젠트 이동 · 흡수 색.
+// 머리카락 셰이딩(hair_shading.hlsli)의 식을 CPU 기준 구현으로 본다 — 갈래 넓이 · 구 적분(에너지) · 큐티클 이동 · 탄젠트 이동 · 흡수 색.
 
 using namespace sw;
+using sw::test::HairSurfaceReference;
 
 namespace
 {
     /** @brief 가닥 +Y 에 대해 빛 방향을 구 위 격자(z 고르게 · 방위 고르게)로 돌며 갈래 합의 구 적분(입체각)을 구합니다. */
-    float3 integrateOverSphere( const HairSurface& surface, const float3& toView )
+    float3 integrateOverSphere( const HairSurfaceReference& surface, const float3& toView )
     {
         constexpr uint32 kHeightSteps  = 240;
         constexpr uint32 kAzimuthSteps = 480;
@@ -46,7 +46,7 @@ SW_TEST_CASE( HairShadingTest, LongitudinalLobeHasUnitArea )
         for ( uint32 index = 0; index < kSteps; ++index )
         {
             const float32 offset = -kHalfSpan + ( static_cast<float32>( index ) + 0.5f ) * 2.0f * kHalfSpan / static_cast<float32>( kSteps );
-            area += HairSurface::computeLongitudinal( width, offset ) * 2.0f * kHalfSpan / static_cast<float32>( kSteps );
+            area += HairSurfaceReference::computeLongitudinal( width, offset ) * 2.0f * kHalfSpan / static_cast<float32>( kSteps );
         }
         SW_EXPECT_NEAR( area, 1.0f, 1.0e-3f );
     }
@@ -55,7 +55,7 @@ SW_TEST_CASE( HairShadingTest, LongitudinalLobeHasUnitArea )
 // 흰 머리카락의 세 갈래 구 적분은 1 근처다(언리얼 근사의 에너지 — 빛 세기를 머티리얼마다 맞출 일이 없다). 시선을 바꿔도 같다.
 SW_TEST_CASE( HairShadingTest, WhiteHairLobesIntegrateNearOne )
 {
-    HairSurface surface{};
+    HairSurfaceReference surface{};
     surface._baseColor     = float3{ 1.0f, 1.0f, 1.0f };
     surface._roughness     = 0.3f;
     const float3 arrView[] = {
@@ -76,7 +76,7 @@ SW_TEST_CASE( HairShadingTest, WhiteHairLobesIntegrateNearOne )
 // 검은 머리카락은 투과 갈래(TT · TRT)를 흡수해 R 만 남는다 — 구 적분이 R 의 몫(0.1 안쪽)으로 떨어진다.
 SW_TEST_CASE( HairShadingTest, BlackHairKeepsOnlyTheSurfaceReflection )
 {
-    HairSurface surface{};
+    HairSurfaceReference surface{};
     surface._baseColor  = float3{ 0.0f, 0.0f, 0.0f };
     const float3 energy = integrateOverSphere( surface, float3{ 0.0f, 0.0f, 1.0f } );
     SW_EXPECT_TRUE( 0.02f < energy._x && energy._x < 0.1f );
@@ -85,7 +85,7 @@ SW_TEST_CASE( HairShadingTest, BlackHairKeepsOnlyTheSurfaceReflection )
 // 큐티클 이동: R 하이라이트는 sin θi + sin θr = −2α 에서 가장 밝다(뿌리 쪽으로 옮겨 간다). 이동이 0 이면 정반사(합 0)가 가장 밝다.
 SW_TEST_CASE( HairShadingTest, CuticleShiftMovesTheReflectionPeak )
 {
-    HairSurface surface{};
+    HairSurfaceReference surface{};
     surface._roughness = 0.25f;
     surface._shift     = 0.1f;
     const float3 toView{ 0.0f, 0.0f, 1.0f };
@@ -108,7 +108,7 @@ SW_TEST_CASE( HairShadingTest, CuticleShiftMovesTheReflectionPeak )
 // 역광: 빛이 가닥 뒤(눈 반대쪽)에 있으면 투과(TT)가 앞에서 비출 때보다 훨씬 밝다.
 SW_TEST_CASE( HairShadingTest, BacklightTransmitsMoreThanFrontLight )
 {
-    HairSurface surface{};
+    HairSurfaceReference surface{};
     surface._baseColor = float3{ 0.8f, 0.6f, 0.4f };
     const float3 toView{ 0.0f, 0.0f, 1.0f };
     const float3 behind = surface.evaluateLobes( toView, float3{ 0.0f, 0.0f, -1.0f } );
@@ -122,9 +122,9 @@ SW_TEST_CASE( HairShadingTest, ShiftTangentTiltsTowardTheNormal )
 {
     const float3 tangent{ 0.0f, 1.0f, 0.0f };
     const float3 normal{ 0.0f, 0.0f, 1.0f };
-    const float3 same = HairSurface::shiftTangent( tangent, normal, 0.0f );
+    const float3 same = HairSurfaceReference::shiftTangent( tangent, normal, 0.0f );
     SW_EXPECT_NEAR( ( same - tangent ).getLength(), 0.0f, 1.0e-6f );
-    const float3 tilted = HairSurface::shiftTangent( tangent, normal, 0.2f );
+    const float3 tilted = HairSurfaceReference::shiftTangent( tangent, normal, 0.2f );
     SW_EXPECT_NEAR( tilted.getLength(), 1.0f, 1.0e-5f );
     SW_EXPECT_NEAR( MathUtil::acos( tilted.dot( tangent ) ), MathUtil::atan2( 0.2f, 1.0f ), 1.0e-4f );
     SW_EXPECT_TRUE( tilted._z > 0.0f );

@@ -46,6 +46,11 @@ namespace sw::test
         SceneVoxelGrid _grid{};
         vector<uint32> _listWord{}; ///< 점유 비트(칸 번호 / 32 번째 단어의 칸 번호 % 32 번째 비트)
 
+        /** @brief @p grid 의 칸 (x, y, z) 번호입니다(scene_voxelize.hlsl `computeCellIndex` 와 같은 (z × Y + y) × X + x). */
+        static uint32 computeCellIndex( const SceneVoxelGrid& grid, uint32 cellX, uint32 cellY, uint32 cellZ ) { return ( cellZ * grid._dimY + cellY ) * grid._dimX + cellX; }
+        /** @brief 칸 (x, y, z) 가 @p grid 안인지입니다. */
+        static bool containsCell( const SceneVoxelGrid& grid, uint32 cellX, uint32 cellY, uint32 cellZ ) { return cellX < grid._dimX && cellY < grid._dimY && cellZ < grid._dimZ; }
+
         /** @brief @p grid 모양의 빈 격자입니다. */
         explicit SceneVoxelReference( const SceneVoxelGrid& grid )
             : _grid{ grid }
@@ -62,9 +67,9 @@ namespace sw::test
         /** @brief 칸이 켜졌는지입니다. 범위 밖이면 false 입니다. */
         bool isOccupied( uint32 cellX, uint32 cellY, uint32 cellZ ) const
         {
-            if ( _grid.containsCell( cellX, cellY, cellZ ) == false )
+            if ( containsCell( _grid, cellX, cellY, cellZ ) == false )
                 return false;
-            const uint32 index = _grid.computeCellIndex( cellX, cellY, cellZ );
+            const uint32 index = computeCellIndex( _grid, cellX, cellY, cellZ );
             return ( _listWord[index >> 5] & ( 1u << ( index & 31u ) ) ) != 0u;
         }
 
@@ -94,7 +99,7 @@ namespace sw::test
             {
                 const float3 center = _grid._origin + float3{ static_cast<float32>( cellX ) + 0.5f, static_cast<float32>( cellY ) + 0.5f, static_cast<float32>( cellZ ) + 0.5f } * _grid._cellSize;
                 if ( overlapsTriangleBox( center, half, a, b, c ) )
-                    setBit( _listWord, 0u, _grid.computeCellIndex( cellX, cellY, cellZ ) );
+                    setBit( _listWord, 0u, computeCellIndex( _grid, cellX, cellY, cellZ ) );
             } );
         }
 
@@ -300,7 +305,7 @@ namespace sw::test
                     const uint32  staticEmissionOffset = readBits( staticRow._y );
                     forEachCell( job._clip, [&job, &inoutWords, staticWordOffset, staticEmissionOffset]( uint32 cellX, uint32 cellY, uint32 cellZ )
                     {
-                        const uint32 index = job._grid.computeCellIndex( cellX, cellY, cellZ );
+                        const uint32 index = computeCellIndex( job._grid, cellX, cellY, cellZ );
                         const uint32 bit   = 1u << ( index & 31u );
                         uint32&      word  = inoutWords[job._wordOffset + ( index >> 5 )];
                         word               = ( word & ~bit ) | ( inoutWords[staticWordOffset + ( index >> 5 )] & bit );
@@ -313,7 +318,7 @@ namespace sw::test
                 {
                     forEachCell( job._clip, [&job, &inoutWords]( uint32 cellX, uint32 cellY, uint32 cellZ )
                     {
-                        const uint32 index = job._grid.computeCellIndex( cellX, cellY, cellZ );
+                        const uint32 index = computeCellIndex( job._grid, cellX, cellY, cellZ );
                         inoutWords[job._wordOffset + ( index >> 5 )] &= ~( 1u << ( index & 31u ) );
                         if ( job._emissionOffset != SceneVoxelizer::kNoEmission )
                             inoutWords[job._emissionOffset + index] = 0u;
@@ -396,7 +401,7 @@ namespace sw::test
                             continue;
                         // 투영의 역(scene_voxelize.hlsl fromProjectedCell) — 두 번 더 돌리면 제자리다.
                         const float3 cell  = toProjected( toProjected( float3{ columnU, columnV, layer }, axis ), axis );
-                        const uint32 index = job._grid.computeCellIndex( static_cast<uint32>( cell._x ), static_cast<uint32>( cell._y ), static_cast<uint32>( cell._z ) );
+                        const uint32 index = computeCellIndex( job._grid, static_cast<uint32>( cell._x ), static_cast<uint32>( cell._y ), static_cast<uint32>( cell._z ) );
                         setBit( inoutWords, job._wordOffset, index );
                         if ( job._emissionRank != 0u && job._emissionOffset != SceneVoxelizer::kNoEmission )
                             inoutWords[job._emissionOffset + index] = MathUtil::max( inoutWords[job._emissionOffset + index], job._emissionRank );

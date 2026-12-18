@@ -3,7 +3,7 @@
  *
  * 스프라이트 원소는 C++ 와 함께 컴파일하는 `LensFlareSprite`(lens_flare_sprite.hlsli)다. 렌더 스레드가 빛을 주 시점에 투영하고 가장자리 감쇠를 곱해 올린다.
  * 모양은 절차적(`LensFlareShape` 의 번호): 빛무리 · 원판 · 고리 · 줄. 가림은 픽셀 셰이더가 빛 자리 둘레 장면 깊이 표본 아홉으로 본다 —
- * 표본 깊이가 빛 깊이 - 여유 이상이면 가리지 않은 것이다(C++ `LensFlareSpriteBuffer::computeVisibility` 와 같은 식). 방향광의 깊이는 1 이라 하늘만 보인다.
+ * 표본 깊이가 빛 깊이 - 여유 이상이면 가리지 않은 것이다(CPU 기준 구현은 테스트 TestLensFlare). 방향광의 깊이는 1 이라 하늘만 보인다.
  * 구조 버퍼는 정점 단계에서만 읽는다 — GL 은 두 단계가 같은 구조 버퍼를 읽으면 링크를 거절한다(binding.hlsli 9 절). 픽셀이 쓸 값은 보간하지 않는 칸으로 넘긴다.
  * 출력은 가산 블렌드(SrcAlpha, One — XML `_blendPreset="Additive"`)라 알파 1 이면 rgb 가 그대로 더해진다.
  * Image 모양은 구간의 텍스처(루트 상수 g_SwDrawTexture — 머티리얼 칸 0 을 빌린다, 데칼과 같은 방식)를 스프라이트 사각형에 펴서 rgb × 알파를 곱한다.
@@ -23,7 +23,7 @@ static const uint  kLensFlareShapeGlow   = SW_LENS_FLARE_SHAPE_GLOW;  // LensFla
 static const uint  kLensFlareShapeDisc   = SW_LENS_FLARE_SHAPE_DISC;  // LensFlareShape::Disc
 static const uint  kLensFlareShapeRing   = SW_LENS_FLARE_SHAPE_RING;  // LensFlareShape::Ring
 static const uint  kLensFlareShapeImage  = SW_LENS_FLARE_SHAPE_IMAGE; // LensFlareShape::Image
-static const float kLensFlareDepthBias   = SW_LENS_FLARE_DEPTH_BIAS;  // LensFlareSpriteBuffer::kDepthBias 와 같다
+static const float kLensFlareDepthBias   = SW_LENS_FLARE_DEPTH_BIAS;  // 빛 깊이보다 이만큼 앞의 표본까지는 가리지 않은 것으로 본다
 static const uint  kLensFlareSampleCount = 9u;
 
 struct PSInput
@@ -66,7 +66,7 @@ float computeShapeMask( float2 local, uint shape )
     return shape == kLensFlareShapeGlow ? glow : ( shape == kLensFlareShapeDisc ? disc : ( shape == kLensFlareShapeRing ? ring : streak ) );
 }
 
-/** @brief 빛 자리 둘레 깊이 표본 중 가리지 않은 몫입니다(C++ LensFlareSpriteBuffer::computeVisibility 와 같은 식). */
+/** @brief 빛 자리 둘레 깊이 표본 중 가리지 않은 몫입니다(CPU 기준 구현 TestLensFlare 와 같은 식). */
 float computeVisibility( float2 lightUv, float2 kernelRadius, float lightDepth )
 {
     float visible = 0.0f;

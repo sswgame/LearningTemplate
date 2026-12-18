@@ -61,10 +61,6 @@ namespace sw
         uint32 getWordCount() const { return MathUtil::divideAndRoundUp( getCellCount(), kCellsPerWord ); }
         /** @brief 격자가 덮는 상자입니다. */
         AABB getBounds() const;
-        /** @brief 칸 (x, y, z) 의 번호입니다. */
-        uint32 computeCellIndex( uint32 cellX, uint32 cellY, uint32 cellZ ) const { return ( cellZ * _dimY + cellY ) * _dimX + cellX; }
-        /** @brief 칸 (x, y, z) 가 격자 안인지입니다. */
-        bool containsCell( uint32 cellX, uint32 cellY, uint32 cellZ ) const { return cellX < _dimX && cellY < _dimY && cellZ < _dimZ; }
         /** @brief 모양(시작점 · 칸 크기 · 칸 수)이 같으면 true 입니다. */
         bool hasSameShape( const SceneVoxelGrid& other ) const
         {

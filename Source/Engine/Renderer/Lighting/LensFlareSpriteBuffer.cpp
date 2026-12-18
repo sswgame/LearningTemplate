@@ -52,18 +52,6 @@ namespace sw
         return lightNdc * ( 1.0f - axisPosition );
     }
 
-    float32 LensFlareSpriteBuffer::computeVisibility( const float32* pSampleDepth, uint32 sampleCount, float32 lightDepth )
-    {
-        if ( pSampleDepth == nullptr || sampleCount == 0 )
-            return 0.0f;
-        uint32 visibleCount = 0;
-        for ( uint32 sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex )
-        {
-            visibleCount += pSampleDepth[sampleIndex] >= lightDepth - kDepthBias ? 1u : 0u;
-        }
-        return static_cast<float32>( visibleCount ) / static_cast<float32>( sampleCount );
-    }
-
     void LensFlareSpriteBuffer::computeSprites( const vector<LensFlareRequest>& listRequest, const float4x4& viewProj, float32 aspect, vector<LensFlareSprite>& outListSprite,
                                                 vector<LensFlareDrawRange>& outListRange )
     {

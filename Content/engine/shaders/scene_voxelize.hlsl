@@ -94,7 +94,7 @@ VoxelJob loadJob( uint row )
     return job;
 }
 
-/** @brief 칸 번호입니다(SceneVoxelGrid::computeCellIndex 와 같다). */
+/** @brief 칸 번호입니다(테스트 SceneVoxelReference::computeCellIndex 와 같다). */
 uint computeCellIndex( VoxelJob job, uint3 cell )
 {
     return ( cell.z * job._dimension.y + cell.y ) * job._dimension.x + cell.x;

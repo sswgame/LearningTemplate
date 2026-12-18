@@ -9,7 +9,36 @@
 
 SW_TEST_FILE_BEGIN( TestShadowFilter )
 
-// PCSS 커널 크기 식(셰이더 lighting.hlsli 의 Shadow::sampleCascade · LightData::sampleLocalShadow 와 같은 식)을 GPU 없이 본다. 픽셀은 시나리오 game.testbed.shadow_pcss 가 본다.
+// PCSS 커널 크기 식(셰이더 lighting.hlsli 의 Shadow::sampleCascade · LightData::sampleLocalShadow)을 CPU 기준 구현으로 본다. 픽셀은 시나리오 game.testbed.shadow_pcss 가 본다.
+
+namespace
+{
+    /** @brief PCSS 커널 식의 CPU 기준 구현입니다. 제품 코드는 부르지 않는다. 셰이더 식을 고치면 여기도 고친다. */
+    struct ShadowFilterReference
+    {
+        /** @brief 방향광 커널 반지름(텍셀)입니다(`Shadow::sampleCascade`). 깊이는 NDC, @p cascadeScale 은 기준 볼륨 폭 / 캐스케이드 폭이다. */
+        static sw::float32 computeDirectionalKernelRadius( sw::float32 receiverDepth, sw::float32 blockerDepth, sw::float32 penumbraScale, sw::float32 cascadeScale )
+        {
+            const sw::float32 penumbraWidth = sw::MathUtil::max( receiverDepth - blockerDepth, 0.0f ) * penumbraScale * cascadeScale;
+            return sw::MathUtil::clamp( penumbraWidth * 0.5f, sw::ShadowFilter::kMinKernelRadiusTexels, sw::ShadowFilter::kMaxKernelRadiusTexels );
+        }
+
+        /** @brief 점광 · 스폿 커널 반지름(텍셀)입니다(`LightData::sampleLocalShadow`). 닮은 삼각형의 반그림자 반폭을 받는 면의 텍셀 길이(texelAngle · 받는 깊이)로 나눈다. */
+        static sw::float32 computeLocalKernelRadius( sw::float32 receiverDistance, sw::float32 blockerDistance, sw::float32 sourceRadius, sw::float32 texelAngle )
+        {
+            const sw::float32 penumbraHalfWidth = sourceRadius * sw::MathUtil::max( receiverDistance - blockerDistance, 0.0f ) / sw::MathUtil::max( blockerDistance, sw::MathUtil::kEpsilon );
+            const sw::float32 receiverTexel     = sw::MathUtil::max( texelAngle * receiverDistance, sw::MathUtil::kEpsilon );
+            return sw::MathUtil::clamp( penumbraHalfWidth / receiverTexel, sw::ShadowFilter::kMinKernelRadiusTexels, sw::ShadowFilter::kMaxKernelRadiusTexels );
+        }
+
+        /** @brief 원근 NDC 깊이(D3D 0 ~ 1)를 시선 깊이로 되돌립니다(`Shadow::linearizePerspectiveDepth`). ndc = f / (f − n) · (1 − n / z) 를 거꾸로 푼 z = n f / (f − ndc (f − n)) 이다. */
+        static sw::float32 linearizePerspectiveDepth( sw::float32 ndcDepth, sw::float32 nearPlane, sw::float32 farPlane )
+        {
+            const sw::float32 denominator = sw::MathUtil::max( farPlane - ndcDepth * ( farPlane - nearPlane ), sw::MathUtil::kEpsilon );
+            return nearPlane * farPlane / denominator;
+        }
+    };
+} // namespace
 
 /**
  * @brief [ShadowFilterTest] 범위 밖 필터 값은 단언으로 알리고(검사 구성), 범위 안 값은 그대로 고른다
@@ -42,7 +71,7 @@ SW_TEST_CASE( ShadowFilterTest, DirectionalPenumbraScaleFollowsSourceAngle )
  */
 SW_TEST_CASE( ShadowFilterTest, DirectionalKernelGrowsWithBlockerDistanceAndClamps )
 {
-    using Filter           = sw::ShadowFilter;
+    using Filter           = ShadowFilterReference;
     const float32 touching = Filter::computeDirectionalKernelRadius( 0.50f, 0.49f, 200.0f, 1.0f );
     const float32 distant  = Filter::computeDirectionalKernelRadius( 0.50f, 0.45f, 200.0f, 1.0f );
     const float32 zoomed   = Filter::computeDirectionalKernelRadius( 0.50f, 0.49f, 200.0f, 2.0f );
@@ -60,7 +89,7 @@ SW_TEST_CASE( ShadowFilterTest, DirectionalKernelGrowsWithBlockerDistanceAndClam
  */
 SW_TEST_CASE( ShadowFilterTest, LocalKernelFollowsSimilarTriangles )
 {
-    using Filter               = sw::ShadowFilter;
+    using Filter               = ShadowFilterReference;
     const float32 texelAngle   = 0.002f; // 거리 1 m 에서 텍셀 2 mm
     const float32 sourceRadius = 0.01f;
     // 받는 면 4 m, 가리개 2 m: 반폭 = 0.01 · (4 − 2) / 2 = 0.01 m, 받는 면 텍셀 = 0.008 m → 1.25 텍셀.
@@ -78,11 +107,11 @@ SW_TEST_CASE( ShadowFilterTest, LinearizePerspectiveDepthInvertsProjection )
 {
     const float32 nearPlane = 0.05f;
     const float32 farPlane  = 6.0f;
-    SW_EXPECT_NEAR( sw::ShadowFilter::linearizePerspectiveDepth( 0.0f, nearPlane, farPlane ), nearPlane, 1e-5f );
-    SW_EXPECT_NEAR( sw::ShadowFilter::linearizePerspectiveDepth( 1.0f, nearPlane, farPlane ), farPlane, 1e-3f );
+    SW_EXPECT_NEAR( ShadowFilterReference::linearizePerspectiveDepth( 0.0f, nearPlane, farPlane ), nearPlane, 1e-5f );
+    SW_EXPECT_NEAR( ShadowFilterReference::linearizePerspectiveDepth( 1.0f, nearPlane, farPlane ), farPlane, 1e-3f );
     const float32 viewDepth = 2.5f;
     const float32 ndc       = farPlane / ( farPlane - nearPlane ) * ( 1.0f - nearPlane / viewDepth );
-    SW_EXPECT_NEAR( sw::ShadowFilter::linearizePerspectiveDepth( ndc, nearPlane, farPlane ), viewDepth, 1e-3f );
+    SW_EXPECT_NEAR( ShadowFilterReference::linearizePerspectiveDepth( ndc, nearPlane, farPlane ), viewDepth, 1e-3f );
 }
 
 /**

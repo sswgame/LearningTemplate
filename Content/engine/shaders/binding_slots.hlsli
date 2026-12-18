@@ -607,7 +607,7 @@
 #define SW_FOG_SMALL_EXPONENT 1.0e-3f
 // 표면 거칠기 하한(lighting.hlsli · C++ ReflectionProbeAsset 프리필터). 거칠기 0 의 GGX 는 점 하나라 나눗셈이 터진다(필라멘트 하한).
 #define SW_SURFACE_MIN_ROUGHNESS 0.045f
-// 머리카락 셰이딩(hair_shading.hlsli · C++ HairSurface 기준 구현)의 F0 와 거칠기 하한.
+// 머리카락 셰이딩(hair_shading.hlsli · 테스트의 CPU 기준 구현 HairSurfaceReference)의 F0 와 거칠기 하한.
 #define SW_HAIR_F0            0.04652f
 #define SW_HAIR_MIN_ROUGHNESS 0.05f
 // 임포스터 프레임 바탕축(impostor.hlsl · C++ MeshImpostor 굽기) — 오른쪽 축이 이보다 짧으면 방향이 거의 수직이라 +X 로 둔다.
