@@ -61,11 +61,7 @@ namespace sw
     void DestructibleComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const int32 stepCount = context.getIntervalCount( *this );
-        for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
-        {
-            stepOnce();
-        }
+        context.forEachStep( *this, &DestructibleComponent::stepOnce );
     }
 
     void DestructibleComponent::stepOnce()

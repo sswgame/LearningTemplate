@@ -55,6 +55,20 @@ namespace sw
         }
 
         /**
+         * @brief 이번 틱에 찬 주기 수(`getIntervalCount`)만큼 @p self 의 한 걸음 함수 @p step 을 부릅니다. 고정 걸음을 세는 기믹의 `onTick` 이 쓴다.
+         * @details 걸음 수 셈과 반복을 한 곳에 둬 기믹마다 같은 반복문을 다시 쓰지 않게 한다. 주기 선언 검사는 `getIntervalCount` 의 static_assert 가 그대로 맡는다.
+         */
+        template <typename TComponent>
+        void forEachStep( TComponent& self, void ( TComponent::*step )() ) const
+        {
+            const int32 stepCount = getIntervalCount( self );
+            for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
+            {
+                ( self.*step )();
+            }
+        }
+
+        /**
          * @brief 남의 오브젝트 @p object 의 첫 @p T 를 읽기 전용으로 찾습니다 — 병렬 틱 안의 남 읽기 길입니다(몸체는 `GameObjectManager.inl`).
          * @details @p T 는 틱 중에 바뀌지 않는 형식(`T::kTickReadSafe`)이어야 컴파일된다(`GameObject::getTickSafeComponent`). 오브젝트가 없거나 그 형식이 없으면 nullptr 입니다.
          */
