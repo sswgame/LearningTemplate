@@ -955,6 +955,7 @@ namespace sw
         _gpuLightCount     = 0;
         _maskVolumeCount   = 0;
         _bUAVDenied        = SW_FALSE;
+        _bProbeUAVDenied   = SW_FALSE; // 거절은 그 장치의 답이다 — 장치를 바꾸면 다시 해 본다
         _gpuGridViewCount  = 0;
         _gridProducer      = LightGridProducer::None;
         _listGridBase.clear();

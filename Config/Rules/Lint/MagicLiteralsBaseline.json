@@ -409,7 +409,6 @@
     "Source/Engine/Renderer/Scene/GPUMeshBatchBinding.h": {"integer": 1},
     "Source/Engine/Renderer/Scene/GPUMeshMorphPool.h": {"integer": 1},
     "Source/Engine/Renderer/Scene/GPUScene.cpp": {"integer": 2},
-    "Source/Engine/Renderer/Scene/GPUSceneBuilder.cpp": {"minus-one": 1},
     "Source/Engine/Renderer/Scene/GPUSceneSnapshot.h": {"integer": 1},
     "Source/Engine/Scene/Scene.cpp": {"float": 2},
     "Source/Engine/Scene/SceneObjectHash.cpp": {"integer": 11, "hex": 2},

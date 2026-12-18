@@ -23,6 +23,7 @@
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Renderer/Lighting/SceneVoxelReference.h"
 
 SW_TEST_FILE_BEGIN( TestRealtimeProbe )
@@ -1193,6 +1194,36 @@ SW_TEST_CASE( RealtimeProbeTest, CollectsRealtimeVolumeWithPlaceholderAndRequest
     collectSceneLights( &scene, listLight, nullptr, &probeElement );
     SW_EXPECT_EQUAL( size_t( 0 ), listLight.size() );
     SW_EXPECT_TRUE( probeElement.getElements() == nullptr );
+}
+
+/**
+ * @brief [RealtimeProbeTest] 백엔드가 프로브 버퍼 UAV 를 거절한 기록은 `release`(장치 교체 · 종료)와 함께 풀려, 새 장치에서는 UAV 를 다시 잡는다
+ * @details 변이: `release` 가 라이트 버퍼의 거절 표시만 풀면 UAV 를 받는 장치로 바꿔도 실시간 프로브 볼륨이 검게 남는다.
+ */
+SW_TEST_CASE( RealtimeProbeTest, ReleaseClearsProbeUAVDenial )
+{
+    SW_EXPECT_LOG( "GPULightBuffer.LightProbeBufferNo" );
+    sw::FakeRHIDevice device;
+    device._bFailBufferUAV = SW_TRUE;
+    const sw::vector<sw::GPULight>                    listEmpty;
+    const sw::shared_ptr<const sw::vector<sw::float4>> pProbe = sw::make_shared<const sw::vector<sw::float4>>( size_t( 9 ), sw::float4{} );
+    sw::GPULightBuffer                                lightBuffer;
+    lightBuffer.populate( listEmpty, listEmpty, listEmpty, pProbe, true );
+    {
+        const sw::RHIUploadPhase phase = sw::RHIUploadPhaseTestAccess::open( device );
+        lightBuffer.update( phase, {}, sw::LightGridProducer::None, 0u );
+    }
+    SW_EXPECT_TRUE( lightBuffer.getProbeUAV() == sw::kInvalidDescriptorIndex );
+
+    lightBuffer.release( &device );
+    device._bFailBufferUAV = SW_FALSE;
+    lightBuffer.populate( listEmpty, listEmpty, listEmpty, pProbe, true );
+    {
+        const sw::RHIUploadPhase phase = sw::RHIUploadPhaseTestAccess::open( device );
+        lightBuffer.update( phase, {}, sw::LightGridProducer::None, 0u );
+    }
+    SW_EXPECT_TRUE( lightBuffer.getProbeUAV() != sw::kInvalidDescriptorIndex );
+    lightBuffer.release( &device );
 }
 
 SW_TEST_FILE_END()

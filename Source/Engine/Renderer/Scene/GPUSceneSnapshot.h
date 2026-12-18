@@ -314,6 +314,24 @@ namespace sw
     {
         uint32 _start{ 0 };
         uint32 _count{ 0 };
+
+        /**
+         * @brief 칸 @p slot 을 @p inoutListRun 의 끝 구간에 잇거나 새 구간으로 붙입니다.
+         * @details 이어짐은 끝 구간의 끝으로만 판정한다. 따로 든 "직전 칸" 값으로 판정하면 미리 차 있던 목록과 어긋난다.
+         * @return 새 구간이 필요한데 이미 @p maxRunCount 개면 false 이고 목록은 그대로입니다.
+         */
+        [[nodiscard]] static bool appendSlot( vector<GPUInstanceDirtyRange>& inoutListRun, uint32 slot, uint32 maxRunCount )
+        {
+            if ( inoutListRun.empty() == false && inoutListRun.back()._start + inoutListRun.back()._count == slot )
+            {
+                ++inoutListRun.back()._count;
+                return true;
+            }
+            if ( inoutListRun.size() >= maxRunCount )
+                return false;
+            inoutListRun.push_back( GPUInstanceDirtyRange{ slot, 1u } );
+            return true;
+        }
     };
 } // namespace sw
 

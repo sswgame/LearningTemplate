@@ -486,13 +486,8 @@ namespace sw
     {
         if ( ioTooManyRuns )
             return;
-        vector<GPUInstanceDirtyRange>& listRange = _snapshot._listDirtyInstanceRange;
-        if ( listRange.empty() == false && listRange.back()._start + listRange.back()._count == slot )
-            ++listRange.back()._count;
-        else if ( listRange.size() >= kMaxDirtyInstanceRange )
+        if ( GPUInstanceDirtyRange::appendSlot( _snapshot._listDirtyInstanceRange, slot, kMaxDirtyInstanceRange ) == false )
             ioTooManyRuns = true;
-        else
-            listRange.push_back( GPUInstanceDirtyRange{ slot, 1u } );
     }
 
     // 길이 유지(긴 함수 정리 기준): 확인 → 칸 쓰기 → 차례 다시 쓰기 → 꼬리 순서가 한 덩어리다 — 확인을 모두 마친 뒤에야 고치기 시작해야 실패가 아무것도 남기지 않는다.
@@ -2223,22 +2218,15 @@ namespace sw
                 continue;
             if ( Memory::compare( &pendingJob[slot], &listPublishedInstance[slot], sizeof( GPUInstance ) ) == 0 )
                 continue;
-            vector<GPUInstanceDirtyRange>& listRange = _snapshot._listDirtyInstanceRange;
-            if ( listRange.empty() == false && listRange.back()._start + listRange.back()._count == slot )
-                ++listRange.back()._count;
-            else if ( listRange.size() >= kMaxDirtyInstanceRange )
-                ioTooManyRuns = true;
-            else
-                listRange.push_back( GPUInstanceDirtyRange{ slot, 1u } );
+            appendDirtySlot( slot, ioTooManyRuns );
         }
     }
 
     bool GPUSceneBuilder::refreshDirtyInstances( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool& ioTooManyRuns, const uint8* pSkipFlag )
     {
         // 부분 훑기는 더티 목록 순서라 직렬 루프다. 회전 인스턴스 수는 증감으로 유지한다. 인스턴스 배열은 칸 순이라 후보 번호가 곧 원소 번호다.
-        vector<GPUInstance>& pendingJob    = acquireInstanceWriteSlot();
-        const uint32         rawCount      = static_cast<uint32>( _listScratchRaw.size() );
-        size_t               lastDirtySlot = static_cast<size_t>( -1 );
+        vector<GPUInstance>& pendingJob = acquireInstanceWriteSlot();
+        const uint32         rawCount   = static_cast<uint32>( _listScratchRaw.size() );
         for ( const uint32 primitiveSlot : _listDirtyPrimitive )
         {
             if ( primitiveSlot >= _listPrimitiveToCandidate.size() )
@@ -2273,16 +2261,9 @@ namespace sw
             else if ( previousSpinSeed == 0 && instance._spinSeed != 0 )
                 ++_snapshot._spinInstanceCount;
 
-            if ( bChanged == false || ioTooManyRuns )
-                continue;
-
-            if ( lastDirtySlot + 1 == slot && _snapshot._listDirtyInstanceRange.empty() == false )
-                ++_snapshot._listDirtyInstanceRange.back()._count;
-            else if ( _snapshot._listDirtyInstanceRange.size() >= kMaxDirtyInstanceRange )
-                ioTooManyRuns = true;
-            else
-                _snapshot._listDirtyInstanceRange.push_back( GPUInstanceDirtyRange{ static_cast<uint32>( slot ), 1 } );
-            lastDirtySlot = slot;
+            // 목록은 구성원 고치기가 미리 채웠을 수 있다. 이어짐은 `appendDirtySlot` 이 끝 구간으로만 본다.
+            if ( bChanged )
+                appendDirtySlot( static_cast<uint32>( slot ), ioTooManyRuns );
         }
         return true;
     }
@@ -2290,7 +2271,6 @@ namespace sw
     void GPUSceneBuilder::refreshInstanceChunk( GPUInstance* pInstance, const GPUInstance* pPrevious, const GPUInstance* pRaw, uint32 rawCount, uint32 skipBatchFrom,
                                                 InstanceRefreshChunk& chunk )
     {
-        uint32 lastDirtySlot = 0xFFFFFFFFu;
         for ( uint32 slot = chunk._start; slot < chunk._end; ++slot )
         {
             // 칸 순이다. 구멍(실리지 않은 칸)은 그대로 두고, 꼬리를 다시 만드는 프레임의 투명 칸은 꼬리 재방출이 쓴다(배치 키가 같아 두 집합이 지난 발행과 같다).
@@ -2323,13 +2303,14 @@ namespace sw
             if ( bChanged == false || chunk._bTooManyRun != SW_FALSE )
                 continue;
 
-            if ( lastDirtySlot + 1 == slot && chunk._runCount > 0 )
+            // 이어짐은 `GPUInstanceDirtyRange::appendSlot` 처럼 끝 구간의 끝으로만 본다(고정 배열이라 그 함수를 못 쓴다).
+            const bool bContinuesRun = chunk._runCount > 0 && chunk._arrRun[chunk._runCount - 1]._start + chunk._arrRun[chunk._runCount - 1]._count == slot;
+            if ( bContinuesRun )
                 ++chunk._arrRun[chunk._runCount - 1]._count;
             else if ( chunk._runCount >= kMaxDirtyInstanceRange )
                 chunk._bTooManyRun = SW_TRUE;
             else
                 chunk._arrRun[chunk._runCount++] = GPUInstanceDirtyRange{ slot, 1 };
-            lastDirtySlot = slot;
         }
     }
 
