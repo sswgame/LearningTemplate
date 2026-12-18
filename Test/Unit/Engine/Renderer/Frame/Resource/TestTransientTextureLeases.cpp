@@ -24,12 +24,7 @@ SW_TEST_CASE( TransientTextureLeasesTest, ViewsShareButOneViewDoesNotAlias )
     test::FakeRHIDevice device;
     device._nextTexture = 1;
     TransientTextureLeases leases;
-    RHITextureDesc         desc{};
-    desc._width             = 64;
-    desc._height            = 32;
-    desc._format            = RHIFormat::R16G16B16A16_FLOAT;
-    desc._bIsRenderTarget   = SW_TRUE;
-    desc._bIsShaderResource = SW_TRUE;
+    const RHITextureDesc   desc = RHITextureDesc::makeColorTarget( 64, 32, RHIFormat::R16G16B16A16_FLOAT );
     const uint32 viewA{ 0 };
     const uint32 viewB{ 0 };
 

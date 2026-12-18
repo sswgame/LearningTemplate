@@ -64,6 +64,9 @@ namespace sw
         /** @brief 기본 크기, 포맷, 클리어 값으로 만듭니다(Texture2D, 면 하나). */
         RHITextureDesc() noexcept;
 
+        /** @brief 렌더 타깃과 셰이더 읽기를 받는 2D 컬러 텍스처(밉 하나)입니다. UAV 가 필요한 곳은 받은 뒤 `_bIsUnorderedAccess` 를 켠다. */
+        [[nodiscard]] static RHITextureDesc makeColorTarget( uint32 width, uint32 height, RHIFormat format ) noexcept;
+
         /** @brief 칸이 모두 같으면 true 입니다. 칸을 더하면 정의 옆 `static_assert( sizeof )` 가 비교를 고치라고 멈춘다. */
         [[nodiscard]] bool operator==( const RHITextureDesc& other ) const noexcept;
         [[nodiscard]] bool operator!=( const RHITextureDesc& other ) const noexcept { return ( *this == other ) == false; }

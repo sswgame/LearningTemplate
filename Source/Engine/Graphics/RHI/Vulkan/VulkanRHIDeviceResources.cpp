@@ -428,14 +428,9 @@ namespace sw
     {
         // 메모리 종류는 힙에 놓일 첨부(렌더 타깃 · 샘플 — `TransientAttachmentPool::allocatePlaced`)의 이미지가 받는 종류에서 고른다. 놓을 때 그 이미지의 memoryTypeBits 가
         // 이 종류를 받는지 다시 본다(VUID-VkBindImageMemoryInfo-memory-01612) — 받지 않으면 그 첨부는 만들지 않는다.
-        constexpr uint32 kProbeExtent = 64; // 메모리 종류만 묻는 이미지다 — 크기는 종류에 상관없다
-        RHITextureDesc   probeDesc{};
-        probeDesc._width             = kProbeExtent;
-        probeDesc._height            = kProbeExtent;
-        probeDesc._format            = RHIFormat::R8G8B8A8_UNORM;
-        probeDesc._bIsRenderTarget   = SW_TRUE;
-        probeDesc._bIsShaderResource = SW_TRUE;
-        VkImageCreateInfo imageInfo{};
+        constexpr uint32     kProbeExtent = 64; // 메모리 종류만 묻는 이미지다 — 크기는 종류에 상관없다
+        const RHITextureDesc probeDesc    = RHITextureDesc::makeColorTarget( kProbeExtent, kProbeExtent, RHIFormat::R8G8B8A8_UNORM );
+        VkImageCreateInfo    imageInfo{};
         if ( populateImageCreateInfo( probeDesc, imageInfo ) == false )
             return nullptr;
         const optional<VkMemoryRequirements> probeRequirements = _memoryAllocator.queryImageRequirements( imageInfo, "vkCreateImage (transient heap probe)" );

@@ -98,14 +98,7 @@ namespace sw
 
     RHITextureEnsureResult FrameDisplayEncode::ensureTarget( RHITextureSlot& target, RHIFormat format, uint32 width, uint32 height, const utf8* pDebugName ) const
     {
-        RHITextureDesc desc{};
-        desc._width             = width;
-        desc._height            = height;
-        desc._format            = format;
-        desc._bIsRenderTarget   = SW_TRUE;
-        desc._bIsShaderResource = SW_TRUE;
-
-        const RHITextureEnsureResult result = target.ensure( *_pDevice, desc, pDebugName );
+        const RHITextureEnsureResult result = target.ensure( *_pDevice, RHITextureDesc::makeColorTarget( width, height, format ), pDebugName );
         if ( result == RHITextureEnsureResult::Failed )
             reportFatalError( "Failed to create the HDR display target %# (%#x%#, format %#) - the HDR back buffer cannot be presented", pDebugName, width, height, getEnumName( format ) );
         return result;

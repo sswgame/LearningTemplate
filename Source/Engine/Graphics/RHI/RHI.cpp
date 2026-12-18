@@ -129,6 +129,17 @@ namespace sw
     {
     }
 
+    RHITextureDesc RHITextureDesc::makeColorTarget( uint32 width, uint32 height, RHIFormat format ) noexcept
+    {
+        RHITextureDesc desc{};
+        desc._width             = width;
+        desc._height            = height;
+        desc._format            = format;
+        desc._bIsRenderTarget   = SW_TRUE;
+        desc._bIsShaderResource = SW_TRUE;
+        return desc;
+    }
+
     RHITextureInfo RHITextureInfo::fromDesc( const RHITextureDesc& desc )
     {
         const bool     bDepth = desc._bIsDepthStencil != SW_FALSE;

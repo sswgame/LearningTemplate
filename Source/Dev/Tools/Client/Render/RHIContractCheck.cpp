@@ -52,13 +52,7 @@ namespace sw
             /** @brief 검사 대상 하나의 서술입니다(RGBA8, 5x1). */
             static RHITextureDesc makeTargetDesc()
             {
-                RHITextureDesc desc{};
-                desc._width             = kTargetWidth;
-                desc._height            = 1;
-                desc._format            = RHIFormat::R8G8B8A8_UNORM;
-                desc._bIsRenderTarget   = SW_TRUE;
-                desc._bIsShaderResource = SW_TRUE;
-                return desc;
+                return RHITextureDesc::makeColorTarget( kTargetWidth, 1, RHIFormat::R8G8B8A8_UNORM );
             }
 
             /** @brief 검사 셰이더의 PSO 하나를 만듭니다(둘을 만들어 서로 다른 파이프라인으로 쓴다). */

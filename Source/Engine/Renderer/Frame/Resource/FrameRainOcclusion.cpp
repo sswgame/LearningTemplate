@@ -71,12 +71,8 @@ namespace sw
         }
         if ( bParticles )
         {
-            RHITextureDesc particleDesc{};
-            particleDesc._width              = settings._resolution;
-            particleDesc._height             = settings._resolution;
-            particleDesc._format             = RenderPassKindInfo::find( RenderPassKind::DepthHistory ).getColorFormats()[0]; // 복사 PSO 와 같은 포맷 한 곳
-            particleDesc._bIsRenderTarget    = SW_TRUE;
-            particleDesc._bIsShaderResource  = SW_TRUE;
+            // 복사 PSO 와 같은 포맷 한 곳
+            RHITextureDesc particleDesc      = RHITextureDesc::makeColorTarget( settings._resolution, settings._resolution, RenderPassKindInfo::find( RenderPassKind::DepthHistory ).getColorFormats()[0] );
             particleDesc._bIsUnorderedAccess = SW_TRUE;
             if ( _particleDepth.ensure( *pDevice, particleDesc, "RainOcclusionParticles" ) == RHITextureEnsureResult::Failed )
                 SW_LOG_ERROR_ONCE_ID( "FrameRainOcclusion.FailedCreateParticleDepth", "Failed to create the rain occlusion copy (R32 float RT + UAV) - GPU rain is not occluded" );

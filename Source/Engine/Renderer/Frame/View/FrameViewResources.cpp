@@ -450,12 +450,8 @@ namespace sw
         if ( depth._texture == nullptr )
             return; // 장면 깊이가 없는 파이프라인(2D) — 옮길 깊이가 없다
 
-        RHITextureDesc historyDesc{};
-        historyDesc._width              = depth._width;
-        historyDesc._height             = depth._height;
-        historyDesc._format             = RenderPassKindInfo::find( RenderPassKind::DepthHistory ).getColorFormats()[0]; // 복사 PSO 와 같은 포맷 한 곳
-        historyDesc._bIsRenderTarget    = SW_TRUE;
-        historyDesc._bIsShaderResource  = SW_TRUE;
+        // 복사 PSO 와 같은 포맷 한 곳
+        RHITextureDesc historyDesc      = RHITextureDesc::makeColorTarget( depth._width, depth._height, RenderPassKindInfo::find( RenderPassKind::DepthHistory ).getColorFormats()[0] );
         historyDesc._bIsUnorderedAccess = SW_TRUE;
         if ( view._depthHistory.ensure( *_pDevice, historyDesc, "DepthHistory" ) == RHITextureEnsureResult::Failed )
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateDepthHistory", "Failed to create the depth history (%#x%#, R32 float RT + UAV) - GPU particles do not collide with the scene depth", depth._width, depth._height );
@@ -473,13 +469,8 @@ namespace sw
         if ( _pDevice == nullptr || history.isValid() )
             return;
         // 기록은 출력의 복사본이다 — 크기(시간 업스케일의 TAA 는 출력 공간) · 형식이 같아야 한다(CopyResource).
-        const TransientAttachmentPool::Attachment output = pool.find( outputName );
-        RHITextureDesc                            historyDesc{};
-        historyDesc._width             = output._width;
-        historyDesc._height            = output._height;
-        historyDesc._format            = output._format;
-        historyDesc._bIsRenderTarget   = SW_TRUE;
-        historyDesc._bIsShaderResource = SW_TRUE;
+        const TransientAttachmentPool::Attachment output      = pool.find( outputName );
+        const RHITextureDesc                      historyDesc = RHITextureDesc::makeColorTarget( output._width, output._height, output._format );
         if ( output._texture == nullptr || history.ensure( *_pDevice, historyDesc, pDebugName ) == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateOutputHistory", "Failed to create '%#' (%#x%#, copy of '%#') - that pass does not accumulate on this view", pDebugName, output._width, output._height,

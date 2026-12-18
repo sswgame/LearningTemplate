@@ -553,13 +553,7 @@ namespace sw
         if ( clearForNewUpload( pDevice ) == false )
             return Texture2DUploadStep::AlreadyResident;
 
-        RHITextureDesc desc{};
-        desc._width                   = width;
-        desc._height                  = height;
-        desc._mipLevels               = 1;
-        desc._format                  = format;
-        desc._bIsRenderTarget         = SW_TRUE;
-        desc._bIsShaderResource       = SW_TRUE;
+        const RHITextureDesc   desc   = RHITextureDesc::makeColorTarget( width, height, format );
         const RHITextureHandle handle = pDevice->createTexture( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
         {

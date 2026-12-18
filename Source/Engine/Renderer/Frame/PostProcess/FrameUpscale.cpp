@@ -89,12 +89,8 @@ namespace sw
             releaseUpscaleIntermediate( view );
             return;
         }
-        RHITextureDesc desc{};
-        desc._width             = viewportWidth;
-        desc._height            = viewportHeight;
-        desc._format            = RenderPassKindInfo::find( RenderPassKind::UpscaleEasu ).getColorFormats()[0]; // EASU PSO 와 같은 포맷 한 곳
-        desc._bIsRenderTarget   = SW_TRUE;
-        desc._bIsShaderResource = SW_TRUE;
+        // EASU PSO 와 같은 포맷 한 곳
+        const RHITextureDesc desc = RHITextureDesc::makeColorTarget( viewportWidth, viewportHeight, RenderPassKindInfo::find( RenderPassKind::UpscaleEasu ).getColorFormats()[0] );
         if ( view._upscaleIntermediate.ensure( *_pDevice, desc, "UpscaleIntermediate" ) == RHITextureEnsureResult::Failed )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameUpscale.FailedCreateFSRIntermediate", "Failed to create the FSR 1 intermediate (%#x%#, RGBA8 RT) - this view is upscaled linearly", viewportWidth, viewportHeight );

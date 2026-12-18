@@ -98,13 +98,7 @@ namespace sw
                 const RHIFormat partnerFormat   = exchangeFormat != RHIFormat::Unknown ? exchangeFormat : constant::render::kBackBufferFormat;
                 _format                         = RHICheckedTextureBlit::findCopyableFormat( constant::render::kBackBufferFormat, partnerFormat, bChannelSwizzle );
                 _bChannelSwizzle                = bChannelSwizzle ? SW_TRUE : SW_FALSE;
-                RHITextureDesc captureDesc{};
-                captureDesc._width             = width;
-                captureDesc._height            = height;
-                captureDesc._format            = _format;
-                captureDesc._bIsRenderTarget   = SW_TRUE;
-                captureDesc._bIsShaderResource = SW_TRUE;
-                if ( _texture.ensure( *_pDevice, captureDesc, "PresentCapture" ) == RHITextureEnsureResult::Failed )
+                if ( _texture.ensure( *_pDevice, RHITextureDesc::makeColorTarget( width, height, _format ), "PresentCapture" ) == RHITextureEnsureResult::Failed )
                     SW_LOG_ERROR_ID( "FrameRenderer.PresentCaptureTexture", "Present capture texture (%#x%#) could not be created - the present is not captured", width, height );
             }
 
@@ -126,12 +120,7 @@ namespace sw
                     return;
                 // 사본은 스왑체인 이미지와 크기 · 형식이 같아야 복사된다(`RHICheckedTextureBlit`). 회전 중이면 이미지 크기는 논리 크기와 너비 · 높이가 맞바뀐다.
                 const RHIPhysicalExtent image = _pDevice->getSurfaceRotation().getPhysicalExtent();
-                RHITextureDesc          desc{};
-                desc._width             = image._width;
-                desc._height            = image._height;
-                desc._format            = _pDevice->getBackBufferFormat();
-                desc._bIsRenderTarget   = SW_TRUE;
-                desc._bIsShaderResource = SW_TRUE;
+                const RHITextureDesc    desc  = RHITextureDesc::makeColorTarget( image._width, image._height, _pDevice->getBackBufferFormat() );
                 if ( _backBufferCopy.ensure( *_pDevice, desc, "BackBufferCopy" ) == RHITextureEnsureResult::Failed )
                 {
                     SW_LOG_ERROR_ID( "FrameRenderer.BackBufferCopyTexture", "Back buffer copy texture (%#x%#) could not be created - the swap chain image is not captured", image._width,

@@ -266,14 +266,8 @@ SW_TEST_CASE( RHIMemoryTrackerTest, ReportPrintsUsedKindsAndUnknownDriverValues 
 SW_TEST_CASE( RHIMemoryTrackerTest, CollectResourcesListsShapeAndLabel )
 {
     RHIMemoryTracker tracker;
-    RHITextureDesc   target{};
-    target._width            = 128;
-    target._height           = 64;
-    target._mipLevels        = 1;
-    target._arraySize        = 1;
-    target._format           = RHIFormat::R16G16B16A16_FLOAT;
-    target._bIsRenderTarget  = SW_TRUE;
-    constexpr uint64 kHandle = 7;
+    const RHITextureDesc target  = RHITextureDesc::makeColorTarget( 128, 64, RHIFormat::R16G16B16A16_FLOAT );
+    constexpr uint64     kHandle = 7;
     tracker.recordTexture( RHITextureHandle{ kHandle }, target, 65536 );
     tracker.setLabel( RHIMemoryKey::makeTexture( RHITextureHandle{ kHandle } ), "SceneColor" );
     tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 3 } ), RHIMemoryKind::Buffer, 256 );

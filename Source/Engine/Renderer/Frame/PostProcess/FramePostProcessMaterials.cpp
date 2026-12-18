@@ -120,12 +120,9 @@ namespace sw
         const RenderPassAttachment* pOutput = findOutputAttachment( location );
         if ( pOutput == nullptr )
             return;
-        RHITextureDesc desc{};
-        desc._width             = view._transientPool.getExtent( pOutput->_resolutionSpace, true );
-        desc._height            = view._transientPool.getExtent( pOutput->_resolutionSpace, false );
-        desc._format            = pOutput->_format;
-        desc._bIsRenderTarget   = SW_TRUE; // 블릿 대상이다
-        desc._bIsShaderResource = SW_TRUE;
+        // 블릿 대상이라 렌더 타깃이다
+        const RHITextureDesc desc = RHITextureDesc::makeColorTarget( view._transientPool.getExtent( pOutput->_resolutionSpace, true ),
+                                                                     view._transientPool.getExtent( pOutput->_resolutionSpace, false ), pOutput->_format );
         if ( chain.ensure( *_pDevice, desc, "PostProcessChain" ) == RHITextureEnsureResult::Failed )
         {
             SW_LOG_ERROR_ONCE_ID( "FramePostProcessMaterials.FailedCreateChain", "Failed to create the post process chain copy (%#x%#) - later materials at the same location read the original", desc._width,

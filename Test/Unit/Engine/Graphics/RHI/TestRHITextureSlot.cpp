@@ -26,12 +26,7 @@ namespace
     /** @brief SRV · UAV 를 가진 렌더 타깃 서술입니다. */
     RHITextureDesc makeDesc( uint32 width )
     {
-        RHITextureDesc desc{};
-        desc._width              = width;
-        desc._height             = 16;
-        desc._format             = RHIFormat::R16G16B16A16_FLOAT;
-        desc._bIsRenderTarget    = SW_TRUE;
-        desc._bIsShaderResource  = SW_TRUE;
+        RHITextureDesc desc      = RHITextureDesc::makeColorTarget( width, 16, RHIFormat::R16G16B16A16_FLOAT );
         desc._bIsUnorderedAccess = SW_TRUE;
         return desc;
     }
