@@ -35,7 +35,6 @@ namespace sw
         : _settings{ std::move( settings ) }
         , _providerToken{}
         , _deviceURLPrefix{}
-        , _deliveryQueue{}
         , _pSecurity{ pSecurity }
         , _pHTTPClient{ pHTTPClient }
         , _tokenIssued{ 0 }
@@ -85,22 +84,12 @@ namespace sw
 
     PushDeliveryStatus APNSPushProvider::mapStatus( const HTTPClientResponse& response )
     {
-        const HTTPResponseKind kind = response.getKind();
-        if ( kind == HTTPResponseKind::Success )
-            return PushDeliveryStatus::Delivered;
-        if ( kind == HTTPResponseKind::Gone )
-            return PushDeliveryStatus::InvalidToken;
-        if ( kind == HTTPResponseKind::RateLimited )
-            return PushDeliveryStatus::RateLimited;
-        return response.isTransientFailure() ? PushDeliveryStatus::Transient : PushDeliveryStatus::Rejected; // 403(제공자 토큰)과 그 밖의 4xx 는 다시 보내지 않는다
+        return PushPayloadUtil::mapDeliveryStatus( response, response.getKind() == HTTPResponseKind::Gone ); // 403(제공자 토큰)과 그 밖의 4xx 는 다시 보내지 않는다
     }
 
     Duration APNSPushProvider::computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now )
     {
-        const Duration retryAfter = response.getRetryAfter( now );
-        if ( retryAfter > Duration::zero() )
-            return retryAfter;
-        return response.getKind() == HTTPResponseKind::ServerError ? APNSPushProviderInternal::kServerErrorRetry : Duration::zero();
+        return PushPayloadUtil::computeRetryAfter( response, now, HTTPResponseKind::ServerError, APNSPushProviderInternal::kServerErrorRetry );
     }
 
     Duration APNSPushProvider::ensureProviderToken( UnixMilliseconds now )
@@ -188,7 +177,6 @@ namespace sw
 
     void APNSPushProvider::update( UnixMilliseconds now )
     {
-        (void)now;
         _pHTTPClient->update();
         vector<HTTPClientResponse> listResponse;
         (void)_pHTTPClient->pollResponses( listResponse );
@@ -198,10 +186,5 @@ namespace sw
             if ( deliveryID.has_value() )
                 finishSend( *deliveryID, response, now );
         }
-    }
-
-    int32 APNSPushProvider::pollResults( vector<PushDeliveryResult>& outListResult )
-    {
-        return _deliveryQueue.pollResults( outListResult );
     }
 } // namespace sw

@@ -11,7 +11,7 @@
  *            서명하지 않고 남은 시간만큼 `RateLimited` — 403 마다 곧바로 다시 서명하면 APNs 가 갱신이 잦다며 429 로 막는다),
  *            그 밖의 4xx Rejected(400 `BadDeviceToken` 은 개발 · 운영 환경이 어긋난 토큰일 수 있어 기기를 지우지 않는다).
  *          - 토픽 발송은 없다(APNs 에 토픽 구독이 없다) — `supportsTopics` 는 false 다.
- *          제품 이름(`apns`)은 이 설정의 `kind` 값과 `Provider/APNS/` 안에만 쓴다.
+ *          제품 이름(`apns`)은 `kProviderID` 한 곳에 쓰고, 설정의 `kind` 도 그 상수와 견준다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -49,21 +49,21 @@ namespace sw
 {
     /**
      * @class APNSPushProvider
-     * @brief id 가 "apns" 인 APNs 제공자입니다. 서비스 스레드 하나에서 씁니다.
+     * @brief id 가 `kProviderID` 인 APNs 제공자입니다. 서비스 스레드 하나에서 씁니다.
      */
     class SW_KIT_SERVER_API APNSPushProvider final : public IPushNotificationProvider
     {
     public:
-        static constexpr Duration kTokenRefresh = Duration::fromSeconds( 40 * constant::time::kSecondsPerMinute ); ///< 제공자 토큰을 새로 서명하는 간격(APNs 허용 20~60 분의 가운데)
+        static constexpr const utf8* kProviderID   = "apns";                                                          ///< 제공자 id 이자 제공자 파일의 `kind` 값
+        static constexpr Duration    kTokenRefresh = Duration::fromSeconds( 40 * constant::time::kSecondsPerMinute ); ///< 제공자 토큰을 새로 서명하는 간격(APNs 허용 20~60 분의 가운데)
 
         /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. 요청은 모두 `HTTPProtocolMode::RequireHTTP2` 로 맡긴다. @p pSecurity 는 JWT 서명에 씁니다. */
         APNSPushProvider( APNSPushSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient );
         ~APNSPushProvider() override;
 
-        string_view getProviderID() const override { return "apns"; }
+        string_view getProviderID() const override { return kProviderID; }
         void        send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds now ) override;
         void        update( UnixMilliseconds now ) override;
-        int32       pollResults( vector<PushDeliveryResult>& outListResult ) override;
 
         /** @brief 알림 본문(JSON)입니다. 문구가 없으면(`PushNotificationMessage::hasAlert` 가 false — `apns-push-type` 이 `background`) 조용한 알림(`content-available`)입니다. 테스트가 봅니다. */
         static string makePayloadJSON( const PushNotificationMessage& message );
@@ -86,7 +86,6 @@ namespace sw
         APNSPushSettings      _settings;
         string                _providerToken;
         string                _deviceURLPrefix; ///< `<기준 주소>/3/device/`
-        PushDeliveryQueue     _deliveryQueue;
         INetSecurityProvider* _pSecurity;
         HTTPClient*           _pHTTPClient;
         UnixMilliseconds      _tokenIssued;

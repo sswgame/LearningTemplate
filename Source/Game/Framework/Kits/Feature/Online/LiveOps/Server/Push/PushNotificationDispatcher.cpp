@@ -140,38 +140,31 @@ namespace sw
                     vector<ServiceRecord> listRecord;
                     if ( Internal::listDevices( connection, accountID, listRecord ) != ServiceStoreResult::Ok )
                         return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
-                    bool             bReplacing = false;
-                    const string*    pOldestKey = nullptr;
-                    UnixMilliseconds oldest{};
-                    int32            deviceCount = 0;
+                    bool                   bReplacing = false;
+                    const string*          pOldestKey = nullptr;
+                    PushDeviceRegistration oldest;
                     for ( const ServiceRecord& record : listRecord )
                     {
-                        ++deviceCount;
                         bReplacing = bReplacing || record._key == key;
                         PushDeviceRegistration registration;
-                        if ( PushNotificationDispatcher::getDeviceTable().decode( record, registration ) == false )
+                        if ( table.decode( record, registration ) == false )
                             return LiveOpsServiceResult::fail( OnlineError::kUnavailable ); // 손상된 영속 레코드는 건너뛰지 않고 이 쓰기를 Unavailable 로 끝낸다
-                        const bool bOlder = pOldestKey == nullptr || registration._registeredMs < oldest;
+                        const bool bOlder = pOldestKey == nullptr || registration._registeredMs < oldest._registeredMs;
                         if ( record._key != key && bOlder )
                         {
                             pOldestKey = &record._key;
-                            oldest     = registration._registeredMs;
+                            oldest     = std::move( registration );
                         }
                     }
-                    const bool bEvictOldestDevice = bReplacing == false && deviceCount >= maxDevicePerAccount && pOldestKey != nullptr;
+                    const bool bAtLimit           = static_cast<int32>( listRecord.size() ) >= maxDevicePerAccount;
+                    const bool bEvictOldestDevice = bReplacing == false && bAtLimit && pOldestKey != nullptr;
                     if ( bEvictOldestDevice )
                     {
                         outTransaction.erase( table, *pOldestKey ); // 한도를 넘었으므로 가장 오래 등록된 기기를 밀어낸다
-                        for ( const ServiceRecord& record : listRecord )
-                        {
-                            PushDeviceRegistration evicted;
-                            const bool             bEvicted = record._key == *pOldestKey && PushNotificationDispatcher::getDeviceTable().decode( record, evicted );
-                            // 제공자 id 가 키 모양 밖이면 등록 때도 역색인을 쓰지 못했다 — 지울 줄이 없다
-                            const optional<PushDeviceOwnerKey> evictedOwnerKey =
-                                bEvicted ? PushDeviceOwnerKey::tryMake( evicted._providerID, Internal::hashToken( evicted._token ) ) : nullopt;
-                            if ( evictedOwnerKey.has_value() && Internal::stageOwnerRemoval( connection, evictedOwnerKey->str(), record._key, outTransaction ) != ServiceStoreResult::Ok )
-                                return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
-                        }
+                        // 제공자 id 가 키 모양 밖이면 등록 때도 역색인을 쓰지 못했다 — 지울 줄이 없다
+                        const optional<PushDeviceOwnerKey> evictedOwnerKey = PushDeviceOwnerKey::tryMake( oldest._providerID, Internal::hashToken( oldest._token ) );
+                        if ( evictedOwnerKey.has_value() && Internal::stageOwnerRemoval( connection, evictedOwnerKey->str(), *pOldestKey, outTransaction ) != ServiceStoreResult::Ok )
+                            return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
                     }
                     outTransaction.put( table, key, *pRegistration );
                     // 역색인 — 다른 계정이 이 토큰을 가졌으면 그 기기를 지우고 이 계정으로 옮긴다
