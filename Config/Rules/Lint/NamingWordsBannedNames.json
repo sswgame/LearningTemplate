@@ -1,6 +1,8 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "requestAssetFuture": "AssetStreamingQueueSubsystem::requestAssetData — 스트리밍 요청은 바이트 읽기 하나다(성공이 곧 있음, 2026-12-19)",
+    "OnStreamingCompleteDelegate": "OnStreamingDataCompleteDelegate — 스트리밍 요청은 바이트 읽기 하나다(2026-12-19)",
     "readJSONSource": "PrefabAsset::readXMLSource — 프리팹 저작 형식은 XML 하나다(.prefab.json 형식 삭제, 2026-12-19)",
     "writeJSONSource": "PrefabAsset::writeXMLSource — 프리팹 저작 형식은 XML 하나다(.prefab.json 형식 삭제, 2026-12-19)",
     "omitDefaultValuesFromJSON": "PrefabOverrides::omitDefaultValues — 프리팹 저작 형식은 XML 하나다(2026-12-19)",
